@@ -796,7 +796,7 @@ without the detector, 0.88-1.04 µs with it, and 0.87-0.99 µs with `GO2CS_DEADL
 
 <!-- Source: G's deadlock seat, 2026-12-01 (owner D4: on by default, GO2CS_DEADLOCK=0 the switch). Bench: two
      goroutines ping-pong 200,000 values over unbuffered channels, then 20,000 `go wg.Done()`; Release JIT, the last
-     three of five repetitions in each of three interleaved runs per arm, on GRETCHEN (Windows 11, otherwise idle).
+     three of five repetitions in each of three interleaved runs per arm, on G-LAPTOP (Windows 11, otherwise idle).
      Round trip / go+exit, per run min-max: master golib (g-cga tree, golib = 4e3850f0b8) 887-983 / 633-704 ns;
      detection on 881-1039 / 565-745 ns; GO2CS_DEADLOCK=0 870-990 / 617-747 ns. The variables:
      src/core/golib/runtime/Goroutine.Deadlock.cs:161
