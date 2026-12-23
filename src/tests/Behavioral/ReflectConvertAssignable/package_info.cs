@@ -27,6 +27,8 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("696e746572666163657b4572726f72282920737472696e677d", "interfaces_typeᴛ1")]
+[assembly: GoDynamicTypeLift("696e746572666163657b49735a65726f282920626f6f6c7d", "interfaces_type")]
 [assembly: GoDynamicTypeLift("7374727563747b42205b5d627974653b204d206d61705b737472696e675d696e747d", "main_i")]
 // </ExportedTypeAliases>
 
@@ -37,6 +39,9 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<number, alsoZeroer>]
+[assembly: GoImplement<number, zeroStringer>]
+[assembly: GoImplement<number, zeroer>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -50,7 +55,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AC9wAAkIgoKCgpyCgoKagoKCgoKCgpaCgoKCnIKCgoKClJqCAAEcgoKEhIKYgoKCggABEoKCgoKCgoKCjIKIgoIAARaCgoKCggABFoKCgoI=", "181-181:1;182-182:2;183-183:3;184-184:4")]
+[assembly: GoPositionMap("ifaces.go", "ifaces.cs", "ADVWlAAIEqKCgpSmgoKCpoIACQSCgoSCgoKCgoKCgoKClKKCooCAkoCAkoKAgJKCgpSCgpCAkpCAkpKClIaCgoI=", "63-67:1;90-90:1;91-91:2;93-93:3;94-97:4;100-100:5;101-101:6;102-105:7;103-103:7.1;106-108:8;109-113:9", "", "94=TypeFor/4/7/1,TypeFor/5/7/1,TypeFor/6/7/1,TypeFor/7/7/1", "", "76:43,77:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "AC9wAAkIgoKCgpyCgoKagoKCgoKCgpaCgoKCnIKCgoKClJqCAAEcgoKEhIKYgoKCggABEoKCgoKCgoKCjIKIgoIAARaCgoKCggABFoKCgoKU", "181-181:1;182-182:2;183-183:3;184-184:4")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -66,6 +72,15 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface countsZeros {}
+    internal partial interface doCloser {}
+    internal partial interface doer {}
+    internal partial interface embedsBoth {}
+    internal partial interface interfaces_type {}
+    internal partial interface interfaces_typeᴛ1 {}
+    internal partial interface sliceDoer {}
+    internal partial interface zeroer {}
+    internal partial struct cells {}
     internal partial struct fieldsA {}
     internal partial struct fieldsRenamed {}
     internal partial struct fieldsShort {}
@@ -85,7 +100,10 @@ public static partial class main_package
     internal partial struct myWideMap {}
     internal partial struct myWidePtr {}
     internal partial struct namedFieldsA {}
+    internal partial struct number {}
     internal partial struct speaker {}
+    public partial interface alsoZeroer {}
+    public partial interface zeroStringer {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -95,7 +113,9 @@ public static partial class main_package
     // item of the project guarantees.
 
     // <ImportInitializers>
+    [GoInit] internal static void initᴛᴛimportꓸerrors() => builtin.initPackage(typeof(errors_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸio() => builtin.initPackage(typeof(io_package));
     [GoInit] internal static void initᴛᴛimportꓸreflect() => builtin.initPackage(typeof(reflect_package));
     // </ImportInitializers>
 }

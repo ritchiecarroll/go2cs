@@ -214,7 +214,7 @@ is a golib slice-model capability rather than a per-GOOS hand-own (`src/core/gol
      Mprotect(b[:pagesize],
      PROT_NONE) and Munmap(b) answered `invalid argument` (the kernel was handed a managed element address); writes
      landed
-     in the copy. The native-backed arm that retires it: src/core/unsafe/unsafe.cs:2457
+     in the copy. The native-backed arm that retires it: src/core/unsafe/unsafe.cs:2469
      (`A pointer that ALIASES a GENUINELY NATIVE address yields a NATIVE-BACKED slice over that`); the door:
      src/core/golib/slice.cs:411 (`The single creation door for a native-backed slice`). -->
 
@@ -480,7 +480,7 @@ semantic boundary onto the SAME golib machinery emitted asserts use: `rtype.Impl
 `rtype.AssignableTo` over `GoReflect.GoImplements` (mirroring the reflectlite increment-1 forms),
 `PointerTo` synthesizing the managed `ж<T>` pointer type (canonical via `toType`),
 `rtype.FieldByName` over the shared `GoFields` projection (direct fields first, then Go's
-breadth-first promoted-field search over embedded fields, `promotedFieldByName`),
+breadth-first search over embedded fields, `fieldByMatch`), `rtype.FieldByNameFunc` over the same search,
 and `Value.Convert` over `GoReflect.TryConvertTo` — THE convertibility relation<!-- the recorded R-13 remedy -->,
 severing the `cvtInt → makeInt → unsafe_New` stub chain (internal/fmtsort's
 package-level `ct()` table)<!-- R-14 -->. `Value.Cap`/`Value.SetLen` join over the golib container interfaces
@@ -995,8 +995,12 @@ problem: a result has no value to measure, and a multi-result func returns a `Va
 elements have no attribute position. So a declaration states each array result's dims as a comment
 before that result's type, a lone result or a tuple element, and go2cs-gen records the results as
 one `GoParamSigDimsAttribute` at position `-1`, "the method's own results", whose text is the
-results' signature with no parameters, `func()(` slots `)`. A func literal, a local function or an
-interface member carries the same text on its return value, `[return: GoSigDims("func()([3])")]`.
+results' signature with no parameters, `func()(` slots `)`. A func literal, a local function, an
+interface member or the delegate of a defined func type carries the same text on its return value,
+`[return: GoSigDims("func()([3])")]`. The delegate's makes a defined func type ONE type to `reflect`,
+whether reached through a value or through a field, a type argument or a nil value, which have only
+the type (`GoReflect.DelegateTypeDims`). For a generic type over an array the declaration cannot state
+the type argument's length, so `GoSigDims.Union` joins what the declaration and a value state.
 
 ```go
 func retArr() [4]int32 { return [4]int32{} }
@@ -1032,6 +1036,14 @@ partial interface IR {
 }
 ```
 
+```go
+type hashFunc func([]byte) [32]byte
+```
+<!-- source: src/tests/Behavioral/ReflectDefinedFuncResultDims/main.cs.target:11 -->
+```csharp
+[return: GoSigDims("func()([32])")] public delegate array<byte> hashFunc(slice<byte> _);
+```
+
 The reader stores the results one slot past the parameters, and `GoReflect.FuncSigDims` and
 `GoReflect.MethodSigDims` fold them into the same `GoSigDims` as the results' dims, so `Out(i)` of the
 top-level func type knows its length exactly as `Out(i)` of a nested one does. A `-1` record on a
@@ -1057,7 +1069,8 @@ an interface method,
 checks that `FuncOf` over arrays, a pointer to an array and a func-typed parameter equals `TypeOf` of
 the matching declaration with the same lengths on both sides, and checks that the two uncarried
 positions refuse rather than answer a wrong length. `tests/Behavioral/ArrayTypeArgZeroRefusals` pins
-the attribute form on two lambdas. `GenTests.MemberRecordGeneratorTests` pins the `-1` record.
+the attribute form on two lambdas. `tests/Behavioral/ReflectDefinedFuncResultDims` compares each defined
+func type's field, value and nil value. `GenTests.MemberRecordGeneratorTests` pins the `-1` record.
 
 <!-- 2026-12-06, i9 P1 (claude/i9-g5-sig-dims-nested), COORD rulings that day: G5's reflect sweep read
      TestReflectMakeFuncCallABI and its three subtests undisclosed (the B2 Zero refusal firing on In(0).In(0));
@@ -1270,7 +1283,7 @@ borrow expressions; each word-size function is a single expression with no `Uint
 behavioral test, whose output matches Go over the edge cases and a 100,000-value sweep.
 <!-- src/core/math/bits/bits_impl.cs:159 `public static (uint64 hi, uint64 lo) Mul64(uint64 x, uint64 y)`,
      :129 `public static (uint64 sum, uint64 carryOut) Add64(uint64 x, uint64 y, uint64 carry)`,
-     :70-71 (`MEASURED (linux/amd64, min over seven`); src/go2cs/manualTypeOperations.go:2929 (`"math/bits": {`);
+     :70-71 (`MEASURED (linux/amd64, min over seven`); src/go2cs/manualTypeOperations.go:2933 (`"math/bits": {`);
      src/tests/Behavioral/MathBitsLeaves/main.go:37 (`for i := 0; i < 100000; i++ {`); commit d89ec81a23. -->
 
 ## A cross-package `//go:linkname` PULL emits a forwarder, not a throwing stub
@@ -3798,7 +3811,7 @@ no marker — so it reported non-variadic and `In(1)` handed back the raw tail t
 ``func(string, Span`1)`` in the releases whose tail was a `Span<T>`. A `variadic<T>` parameter cannot
 arise any other way in converted code (Go has no such type, and the converter emits one only for a
 variadic tail), so testing for it subsumes the name test rather than widening it.
-<!-- the shape test: src/core/golib/GoReflect.TypeLayout.cs:2028 `tail.GetGenericTypeDefinition() == typeof(variadic<>);` (wall E moved it from Span<>). -->
+<!-- the shape test: src/core/golib/GoReflect.TypeLayout.cs:2038 `tail.GetGenericTypeDefinition() == typeof(variadic<>);` (wall E moved it from Span<>). -->
 
 Every defined func type, with or without methods, is its own delegate and keeps its name: `%T`,
 `Name()` and `String()` answer `main.F`, `"F"` and `"main.F"` for `type F func(string) error`. Until

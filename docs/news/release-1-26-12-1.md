@@ -421,6 +421,52 @@ well-known modules.
        UnexportedMethodPackageMatches read a twin's package from the twins class, which has none; behavioral
        EmbeddedIfaceSecondAssert. The text: ConversionStrategies-Reference/interfaces.md, "A twin's Go package is
        the package of the interface it forwards to". -->
+- **A constant stored into a map inside a map has its Go type.** With `config` a `map[string]map[string]any`, a whole number
+  written without a type was stored as an `int32`:
+
+  <!-- illustration: the shape of row NestedMapStore -->
+  ```go
+  config["server"]["port"] = 8080
+  port, ok := config["server"]["port"].(int) // ok was false, and port was 0
+  ```
+
+  `%T` printed `int32`, and a type switch did not take `case int`. A key had the same error: with `names` a
+  `map[string]map[any]string`, a value stored as `names["en"][1]` was not found with an `int` variable that holds 1. A map
+  that is not inside another map was right.
+  <!-- Train 39, merge 1989e4e0f1 (row 326) for the value, merge 1a2a037387 (row 338) for the key; row NestedMapStore. The
+       published 1.26.11.1 gives both wrong results (probes mapval and mapkey, linux, 2026-12-23). -->
+- **A string passed to a `go` func literal arrives.** With `name` a string, the goroutine saw nil:
+
+  <!-- illustration: the shape of row GoStmtValueReturn -->
+  ```go
+  go func(x any) {
+      fmt.Println("hello", x) // printed "hello <nil>"
+  }(name)
+  ```
+
+  It took a func literal with one parameter, of type `any`, and an argument of type `string`. A number, a second
+  parameter and `defer` were right.
+  <!-- Train 39, merge 1989e4e0f1 (row 326); row GoStmtValueReturn. The published 1.26.11.1 prints nil for a variable and
+       for a literal (probe gostr, linux, 2026-12-23); the number and the second parameter are in the probe, defer is
+       from fe7ca5d2fd's message. -->
+- **A type assertion finds an interface embedded two levels down.** Where a struct embeds a struct that embeds an
+  interface, an assertion to that interface was false:
+
+  <!-- illustration: the shape of row EmbeddedIfaceSecondAssert -->
+  ```go
+  type base struct{ Store } // Store is an interface
+  type service struct{ base }
+
+  var v any = service{base{memory{}}}
+  s, ok := v.(Store) // ok was false
+  ```
+
+  A `case Store:` was not taken, and an assertion to a smaller interface, with some of `Store`'s methods, was false too.
+  The assertion was false, and is true now, also when a field of the struct has the interface's name, as in
+  `type labeled struct{ base; Store string }`.
+  <!-- Train 21, merge f74324baa4 (claude/p2-embed-iface-depth2); for the hidden name train 39, merge b92a06feba (row 339); row
+       EmbeddedIfaceSecondAssert. The published 1.26.11.1 answers false for the value, the pointer, the smaller interface
+       and the hidden name (probes deepassert, deepother and hidden, linux, 2026-12-23). -->
 
 ### Starting, stopping and stack traces
 
@@ -965,6 +1011,19 @@ group, which go2cs refuses by name.
        one); behavioral EmbeddedIfaceSecondAssert depth-two arms. The text:
        ConversionStrategies-Reference/interfaces.md, "An interface embedded below a struct embed promotes its
        methods, as a Promoted pair or one forwarder each". -->
+- **A struct may have the name of the interface it embeds, and be embedded itself.** With
+  `type Reader struct{ io.Reader; N int }` and `type Doc struct{ Reader }`, `doc.Read(b)` did not build.
+  `github.com/miekg/dns` has this form: its `Transfer` embeds a `*Conn`, and that `Conn` embeds `net.Conn`.
+  <!-- Train 21, merge f74324baa4, and train 39, merge b92a06feba (row 339, claude/p2-embed-path db299a3a27); row
+       EmbeddedIfaceSecondAssert. The published 1.26.11.1 stops with CS0120 (probes reader and dns, linux, 2026-12-23).
+       miekg/dns beside Go: v1.1.57 by P2 (20261223T215801Z), v1.1.74 by a small program that parses a record; with
+       the pointer embed it did not build before row 339 either. -->
+- **A struct declared in a function gets the methods of an interface below its embed**, also when the embedded struct has
+  one of those methods itself. With `type statement struct{ Pool }`, where `Pool` is an interface, a method of `Pool` called
+  on a function's own `type entry struct{ *statement }` did not build. gorm's migrator has this form.
+  <!-- Train 21, merge f74324baa4, and train 39, merge 74f3416807 (row 329); row EmbedIfacePartialPromotion. The published
+       1.26.11.1 stops with CS1929, and with CS1510 where the embedded struct has a method of its own (probes localtype
+       and gorm3, linux, 2026-12-23). gorm.io/gorm's migrator v1.31.2 builds and runs in a small program. -->
 - **A struct that embeds a defined func type converts**, and the func type's methods are its own: go-redis's `Client`
   embeds `cmdable`, and `client.Ping()` through a `*Client` compiles. A generic struct that embeds a generic func
   type, `struct{ Pipe[T] }`, converts to a generic interface too.
@@ -994,6 +1053,10 @@ group, which go2cs refuses by name.
   chain of defined types, a comparison such as `b == [2]int{1, 2}` for `type board [2]int`, and a conversion in either
   direction.
   <!-- Train 39, merges 8a23070ac9, 38ea1d7607, 23aeeb1f0b (rows 127 to 129) and fd6876d161 (row 140). -->
+- **A type defined over an array of pointers builds when the struct they point at holds an array**, as in
+  `type nodes [3]*node` with `type node struct{ keys [2]int }`. wazero has such types.
+  <!-- Train 39, merge 6a445f188d (row 341, claude/r-array-of-pointers); row NamedArrayZeroValue. The published 1.26.11.1
+       stops with CS0144 (probe ptrarr, linux, 2026-12-23); wazero's regalloc: R, 0b2b022a46. -->
 - **A Go type may be named like a .NET one.** A type named `Action`, `Exception` or `Func` broke the C# beside it, and a
   generic type named like a generic .NET type (`Lazy[T]`, `Tuple[A, B]`, `Span[T]`) did not build when it was converted
   to an interface in a generic function. An import may have such a name too: `import Exception "errors"` did
@@ -1088,6 +1151,10 @@ group, which go2cs refuses by name.
   literal; and a `switch` on a string literal.
   <!-- Train 39, merges ea90ecac62, cdd4e71368, de3abf95e0 (rows 134, 126, 110), 7c3420541f (row 123), 6a504892e0
        (row 106), d0b77c68ea (row 145), 81d43ff210 (row 82); claude/c5-hex-float-complex-2 (row 162). -->
+- **A pointer stored as an error into a map inside a map builds**, `failures["db"]["read"] = &timeoutError{}` for a
+  `map[string]map[string]error`, and so does one stored as another interface.
+  <!-- Train 39, merge 1989e4e0f1 (row 326); row NestedMapStore. The published 1.26.11.1 stops with CS1503 (probe mapiface,
+       linux, 2026-12-23). -->
 - **Two methods or functions with one name and parameter list, called with the same string literals in one file, each
   reach their own callee**: logr's `Logger.Info` beside slog's, and `fmt.Println` beside `log.Println`.
   <!-- 2026-12-05 (G): COORD's Monday item 1, the target atlas's interceptor-signature-mismatch root (go-logr/logr
@@ -2143,7 +2210,10 @@ changes the announcement names.
      2026-12-22 (C5), trains 26 to 39: the rows added at the end of each table come from
      `git log --merges --first-parent b84fd81611..coord/t39-assembly`, one row for the merges about one thing. Merges
      that cure a defect made in this cycle, move cited lines, regenerate output or change only the project's own tests
-     and publishing scripts have no row. -->
+     and publishing scripts have no row.
+     2026-12-23 (C2), the merges after dd13a45f23: rows 326, 329, 338, 339, 341, 344 and 345 of the train have a line.
+     Rows 318 to 322, 324, 325, 327, 328, 332 to 337, 340, 342, 343 and 346 cure defects of this cycle (337: go.arrays is
+     not in 1.26.11.1); 323, 330, 331, 347 and 348 are documents and goldens. -->
 
 ### Package initialization
 
@@ -2236,6 +2306,8 @@ changes the announcement names.
 | d010755862 | A masked shift is an `int` where its type is read, so arithmetic on it is not done in 32 bits; a func value from a slice, a map or a method expression keeps its `recover` when it is deferred. |
 | ef262be2ff | A pointer to an element of a type parameter's array, over arrays of several lengths, points into the array. |
 | a5b07ec14b | A type assertion to an interface with an unexported method finds a struct with several embeds, and a generic one. |
+| f74324baa4, b92a06feba | A type assertion finds an interface embedded two levels down, also where a field has the interface's name. |
+| 1989e4e0f1, 1a2a037387 | An untyped constant stored into a map that is inside a map, as the value or the key, has Go's default type; a string passed to a `go` func literal with one `any` parameter arrives. |
 
 ### `reflect` and `unsafe`
 
@@ -2373,6 +2445,9 @@ changes the announcement names.
 | 1476c85aa1 | Two imported packages with one name each keep their own types. |
 | 331c528f7e | A blank name beside another in a `for` clause builds. |
 | 68769dc714 | grpc's test projects compile: two packages of one name that no file imports are told apart, and four smaller causes. |
+| 74f3416807 | A struct declared in a function promotes the methods of an interface below its embed when the embedded struct has one of them itself. |
+| b92a06feba | A struct that embeds a pointer to a struct named like the interface below it, as miekg/dns's `Transfer` does, has the interface's methods. |
+| 6a445f188d | A type defined over an array of pointers builds when the struct they point at holds an array. |
 
 ### Code that reads closer to Go
 
@@ -2461,6 +2536,7 @@ changes the announcement names.
 | 4f2beb7e57 | A module's converted tests run a package's `init` that starts a goroutine and waits for it. |
 | 2bd9290173 | A captured variable that nothing writes again needs no temporary in the converted code. |
 | 47995ca819 | A single package converted outside the repository takes `GoTwinsFor` and the Native AOT defaults, as a module does. |
+| 9ebf56a538, 050431475d | A type with thousands of methods, and a very large file, take the C# compiler minutes, where one package took about an hour. |
 
 ### Breaks
 

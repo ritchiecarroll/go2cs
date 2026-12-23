@@ -100,6 +100,37 @@ public sealed class GoSigDims
             return parsed;
         });
 
+    /// <summary>
+    /// What two statements of ONE func type say together: a defined type's declaration (<see cref="GoReflect.DelegateTypeDims"/>)
+    /// and the method of a value of the type. Either can say less than the other: a declaration <c>P[T any] func(T) (T, [2]int)</c>
+    /// has no length for a type argument <c>[3]int</c>, and a method on a generic receiver can have no record. Each slot
+    /// takes the longer dims, which begin with the shorter.
+    /// </summary>
+    public static GoSigDims? Union(GoSigDims? left, GoSigDims? right)
+    {
+        if (left is null || right is null || left.Text == right.Text)
+            return left ?? right;
+
+        return new GoSigDims(
+            slots(left.Ins, right.Ins, longer), slots(left.Outs, right.Outs, longer),
+            slots(left.NestedIns, right.NestedIns, Union), slots(left.NestedOuts, right.NestedOuts, Union));
+
+        static nint[]? longer(nint[]? one, nint[]? other) => (one?.Length ?? 0) >= (other?.Length ?? 0) ? one : other;
+
+        static T?[]? slots<T>(T?[]? one, T?[]? other, Func<T?, T?, T?> join) where T : class
+        {
+            if (one is null || other is null)
+                return one ?? other;
+
+            T?[] joined = new T?[Math.Max(one.Length, other.Length)];
+
+            for (int i = 0; i < joined.Length; i++)
+                joined[i] = join(at(one, i), at(other, i));
+
+            return joined;
+        }
+    }
+
     /// <summary>The nested signature of input <paramref name="i"/> of an optional value, or null.</summary>
     public static GoSigDims? InSigOf(GoSigDims? sig, int i) => sig?.InSig(i);
 

@@ -183,7 +183,11 @@ public static ж<Type> synthType(System.Type? st, nint[]? arrayDims, nint[]?[]? 
     // wrapper's [GoMapKeyDims] and the delegate's own Invoke [GoArrayDims], read when no cargo arrived, so a nil
     // or TypeFor route and a value route intern to one descriptor.
     keyDims ??= GoReflect.TypeStampedKeyDims(st);
-    funcParamDims ??= GoReflect.DelegateTypeParamDims(st);
+    // The rest of a defined func's signature, its results' lengths and its func-typed parameters', is what the declaration
+    // and the value's method state together: either can state less.
+    (nint[]?[]? declaredParamDims, GoSigDims? declaredSig) = GoReflect.DelegateTypeDims(st);
+    funcParamDims ??= declaredParamDims;
+    funcSig = GoSigDims.Union(declaredSig, funcSig);
     if (keyDims is not null && GoReflect.KeyType(st) is { } keyType) {
         keyDims = GoReflect.ElementArrayDims(keyType, keyDims);
     }

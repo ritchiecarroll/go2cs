@@ -121,7 +121,8 @@ func TestSection11AttributesLeftConvertedCode(t *testing.T) {
 
 // isLocalNameDelegateLine reports whether code is a delegate declaration that opens with its [GoLocalName] stamp: a
 // lifted function-local func type (visitFuncType.go). A delegate cannot be partial, so no accessibility record can
-// carry the stamp, and it stays on the declaration. Any other attribute on that line is still guarded.
+// carry the stamp, and it stays on the declaration, before the result's array lengths when it has any. Any other
+// attribute on that line is still guarded.
 func isLocalNameDelegateLine(code string) bool {
 	trimmed := strings.TrimSpace(code)
 
@@ -130,6 +131,10 @@ func isLocalNameDelegateLine(code string) bool {
 	}
 
 	_, rest, found := strings.Cut(trimmed, ")] ")
+
+	if strings.HasPrefix(rest, "[return: GoSigDims(") {
+		_, rest, found = strings.Cut(rest, ")] ")
+	}
 
 	return found && (strings.HasPrefix(rest, "public delegate ") || strings.HasPrefix(rest, "internal delegate "))
 }

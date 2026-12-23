@@ -119,4 +119,5 @@ func main() {
 
 	elements()
 	boxes()
+	stores()
 }
