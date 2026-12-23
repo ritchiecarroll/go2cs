@@ -1219,6 +1219,20 @@ does not build or behaves otherwise:
        linux, another conversion running beside both: csc over 9 min of CPU before, 1 min 43 s after. -->
   <!-- The library build: train 39, merge e007d7015d (row 86), measured on Linux x64, one machine, the whole library both
        ways (COORD, 2026-12-22). -->
+- **Converted SQLite is faster and needs less memory.** A program that works on a table of 100,000 rows through the
+  converted `modernc.org/sqlite` takes about a fifth less time than with 1.26.11.1, and about a third less memory
+  (measured on linux/amd64, under the JIT).
+  <!-- C1's readings against the published 1.26.11.1, linux/amd64, JIT, COORD 2026-12-23: 47.4 s against 60.1 (-21%), and
+       467 MB against 688 (-32%). -->
+- **A small program starts more slowly.** A program that prints two lines and ends takes about a fifth longer than with
+  1.26.11.1, up to a tenth of a second more at each start (measured on linux/amd64 with four processors, under the JIT).
+  A program that runs for minutes does not notice it; a command-line tool that is called often can. With one processor,
+  as in a small container, setting `GoCallCountingDelayMs` to `runtime` wins back more than was lost; with four it
+  changes nothing ([Tuning](../Tuning.md#start-up-or-steady-state-the-call-counting-delay)).
+  <!-- HELD SPEED 2: P1 looks for a part of it to win back (COORD, 2026-12-23); read it again before the release, or delete
+       this mark. C1's readings against the published 1.26.11.1, linux/amd64, JIT: 435 ms against 361 (+20%, 74 ms). C5's,
+       another box, 40 starts each, medians, 1.26.11.1 / dbcca8e098 / the same with the delay at runtime: 487 / 582 / 572 ms
+       with four CPUs, 610 / 750 / 549 ms on one (taskset). -->
 - **Taking the address of one slice element many times no longer slows down as it goes.** Each `&b[0]` converted to
   `unsafe.Pointer` was checked against every earlier one at that address, so gorilla/websocket's mask loop, which does
   this once per 8-byte word, slowed down as a message grew. Each one now costs the same (measured on windows/amd64).
@@ -1245,12 +1259,12 @@ does not build or behaves otherwise:
   keeps the .NET default.
   <!-- golib buildTransitive/go.lib.aot.targets, pinned by TestRecurseLocalRefsImportTheAotFoldDefault; owner ruling
        relayed by COORD 2026-12-15; readings in Tuning.md's comment beside the section. -->
-- **Faster reslicing, smaller Native AOT builds, faster start-up.**
+- **Faster reslicing, smaller Native AOT builds, and faster method sets.**
   Reslicing inlines again: a string-building benchmark that ran markedly slower on 1.26.11.1 than on 1.26.10.2
   under the JIT and ReadyToRun is back at the 1.26.10.2 speed (measured on win-x64). golib's pointer boxes keep their
   per-type tables in one shared holder, so a Native AOT publish of the converted TypeScript parser demo on win-x64 has
   fewer symbol names and a smaller image, and the AOT compiler needs less memory. A program with many types builds
-  its method sets at start-up faster, measured on linux-x64.
+  its method sets, a part of its start, faster (measured on linux-x64).
   <!-- 2026-12-04 (G), the .5 release docs seat: the draft's figures ("about twice as slow", "about 29% fewer symbol
        names and a 13% smaller image", "about 25% lower", "about 0.3 s less") moved into this comment, by the
        dispatch's rule of no exact figures in durable docs; the measurements are the comment below. -->
@@ -1264,9 +1278,6 @@ does not build or behaves otherwise:
        allocation about 53 KB lower per run." Start-up: train 1, merge 2506d6d48f (claude/p5-b3-a1-keys ec60592f47,
        golib 0a59f08ab1), docs/phase4/DATA-startup-method-sets-a1.md: BigAst wall -297 ms paired median, 30/30 faster
        (cloud linux/amd64, 4 vCPU, JIT). -->
-<!-- HELD SPEED 1 (C1 measures it against the published 1.26.11.1): converted SQLite's speed. No reading, no sentence. -->
-<!-- HELD SPEED 2 (C1 measures it against the published 1.26.11.1): how long a program takes to start. No reading, no
-     sentence. -->
 
 ### The standard library, the runtime and platforms
 
