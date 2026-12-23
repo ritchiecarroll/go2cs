@@ -4330,6 +4330,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckTypeInference() => CheckTarget("TypeInference");
 
     [TestMethod]
+    public void CheckTypeParamArrayLengths() => CheckTarget("TypeParamArrayLengths");
+
+    [TestMethod]
     public void CheckTypeParamArraySlice() => CheckTarget("TypeParamArraySlice");
 
     [TestMethod]
