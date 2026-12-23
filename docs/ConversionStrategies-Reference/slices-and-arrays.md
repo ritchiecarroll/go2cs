@@ -2519,6 +2519,18 @@ anys = append(anys.slice(0, len(anys), len(anys)), (any)(data));
 ```
 Guarded by `InterfaceCasting` (non-empty interface) and `AppendUntypedConst` (the empty-interface `[]byte`-into-`[]any` and scalar-into-`[]any` cases).
 
+## Appending a string constant to a defined slice type casts it
+A DEFINED slice type binds golib's `append<T>(ISlice, params T[])` alone, so C# takes `T` from the elements. A string constant gives it none: the empty literal and a literal concat render as a `u8` span or a `System.String` (CS9244, CS1503), and for a defined element type every untyped constant renders as something other than that type (CS0029). The converter casts those elements to the element type:
+<!-- source: src/tests/Behavioral/AppendUntypedConst/main.cs.target:52 -->
+```csharp
+t = append(t, (@string)(""u8));
+```
+<!-- source: src/tests/Behavioral/AppendUntypedConst/main.cs.target:65 -->
+```csharp
+l = append(l, (label)((@string)"x"));
+```
+An append that passes the stack-append buffer (`append(tᴷ, t, ""u8)`, `-stack-append`) has its element type fixed by the buffer and keeps its text. A `[]string` or `[]label` written without a defined slice type binds `append<T>(slice<T>, params Span<T>)` and needs no cast. Guarded by `AppendUntypedConst`, output-compared with Go.
+
 ## A `nil` element appended to a slice casts to the element type
 A bare `nil` appended as a single element -- `append(b.lines, nil)` on `[][]cell` -- renders `nil` as `default`, which
 C# overload resolution would bind to `append`'s `params` parameter as the **whole null array** (a non-expanded params

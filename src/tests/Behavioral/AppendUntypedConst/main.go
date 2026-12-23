@@ -46,4 +46,46 @@ func main() {
 	anys = append(anys[:len(anys):len(anys)], data)        // []byte element -> cast to any
 	anys = append(anys, 5)                                 // int element -> cast to any
 	fmt.Println(len(anys), len(anys[0].([]byte)), anys[1]) // 2 3 5
+
+	appendStringConsts()
+}
+
+// A string constant appended to a DEFINED slice type. Only the ISlice overload binds there, so C# takes T from
+// the element: the empty literal and a literal concat rendered as a u8 span or a System.String (CS9244), and
+// for a defined element type every untyped constant rendered as something else than that type (CS0029).
+type tags []string
+
+type label string
+
+type labels []label
+
+const (
+	blank    = ""
+	fallback = "none"
+)
+
+var kept tags
+
+func appendStringConsts() {
+	var t tags
+	x := "x"
+	t = append(t, "")
+	t = append(t, ``)
+	t = append(t, (""))
+	t = append(t, "a", "")
+	t = append(t, "b"+"c")
+	t = append(t, blank)
+	t = append(t, x, "")
+	t = append(t, x, "d"+"e")
+	kept = append(kept, "")
+	fmt.Printf("%d %q %d\n", len(t), t, len(kept))
+
+	var l labels
+	l = append(l, "")
+	l = append(l, "x")
+	l = append(l, "y", "z")
+	l = append(l, fallback)
+	l = append(l, "p"+"q")
+	l = append(l, blank, label("r"))
+	fmt.Printf("%d %q\n", len(l), l)
 }

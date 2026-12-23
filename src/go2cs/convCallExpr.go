@@ -3782,6 +3782,28 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 						}
 					}
 
+					// A DEFINED slice type binds golib's `append<T>(ISlice, params T[])` alone, so T comes from the
+					// elements, and a string constant gives it none: the empty literal and a literal concat render as
+					// a `u8` span or a System.String (CS9244), and for a defined element type every untyped
+					// constant renders as something else than that type (CS0029). Cast each to the element type. A
+					// site that passes the stack-append buffer has E fixed by the buffer and keeps its text.
+					if _, isNamed := types.Unalias(sliceType).(*types.Named); isNamed && packageStackAppendSites[callExpr] == nil {
+						if elemBasic, ok := sliceUnder.Elem().Underlying().(*types.Basic); ok && elemBasic.Info()&types.IsString != 0 {
+							definedElem := !types.Identical(sliceUnder.Elem(), types.Typ[types.String])
+
+							for i := 1; i < len(callExpr.Args); i++ {
+								arg := callExpr.Args[i]
+
+								if definedElem && v.isUntypedStringConstArg(arg) || !definedElem && v.isUncastStringConstArg(arg) {
+									if callExprContext.castArgToType == nil {
+										callExprContext.castArgToType = make(map[int]string)
+									}
+									callExprContext.castArgToType[i] = convertToCSTypeName(v.getAliasQualifiedTypeName(sliceUnder.Elem(), false))
+								}
+							}
+						}
+					}
+
 					// An INTERFACE element appended from a value of a DIFFERENT type — a pointer
 					// rendering as the *T→iface ADAPTER ctor (`new rtypeᴵΔType(Ꮡt)`) or a raw
 					// struct value (`new Dog(nil)`) — leaves both append overloads applicable
@@ -5494,6 +5516,43 @@ func isAliasedNumericType(targetType types.Type) bool {
 	} else if namedType, ok := targetType.(*types.Named); ok {
 		underlyingType := namedType.Underlying()
 		return isNumericType(underlyingType)
+	}
+
+	return false
+}
+
+// isUncastStringConstArg reports whether arg is a string constant the literal pass writes with no `(@string)`
+// cast: the empty literal, or a `+` of literals.
+func (v *Visitor) isUncastStringConstArg(arg ast.Expr) bool {
+	if lit, ok := ast.Unparen(arg).(*ast.BasicLit); ok {
+		tv, ok := v.info.Types[lit]
+
+		return ok && tv.Value != nil && tv.Value.Kind() == constant.String && constant.StringVal(tv.Value) == ""
+	}
+
+	return isStringLiteralConcat(arg)
+}
+
+// isUntypedStringConstArg reports whether arg is an untyped string constant: a literal, a named untyped constant,
+// or a `+` of those. go/types records such an argument with the parameter's type, so the syntax decides.
+func (v *Visitor) isUntypedStringConstArg(arg ast.Expr) bool {
+	var constObj types.Object
+
+	switch a := ast.Unparen(arg).(type) {
+	case *ast.BasicLit:
+		return a.Kind == token.STRING
+	case *ast.BinaryExpr:
+		return a.Op == token.ADD && v.isUntypedStringConstArg(a.X) && v.isUntypedStringConstArg(a.Y)
+	case *ast.Ident:
+		constObj = v.info.Uses[a]
+	case *ast.SelectorExpr:
+		constObj = v.info.Uses[a.Sel]
+	}
+
+	if c, ok := constObj.(*types.Const); ok {
+		basic, ok := c.Type().(*types.Basic)
+
+		return ok && basic.Kind() == types.UntypedString
 	}
 
 	return false
