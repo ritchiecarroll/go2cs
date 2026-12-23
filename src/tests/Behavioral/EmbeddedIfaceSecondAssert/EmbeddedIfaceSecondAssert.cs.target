@@ -1,5 +1,6 @@
 namespace go;
 
+using errors = errors_package;
 using fmt = fmt_package;
 using ifacelib = EmbeddedIfaceSecondAssert.ifacelib_package;
 using EmbeddedIfaceSecondAssert;
@@ -131,6 +132,45 @@ partial struct otherPair {
 
 internal static @string First(this otherPair _) { return "other first"; }
 internal static @string Second(this otherPair _) { return "other second"; }
+
+partial struct hiddenByField {
+    /*embed*/ internal pairHolder pairHolder;
+    internal @string pair;
+}
+
+partial struct hiddenByMethod {
+    /*embed*/ internal pairHolder pairHolder;
+}
+
+internal static @string pair⁔(/*this*/ hiddenByMethod _) { return "a method"; }
+
+partial struct libHolder {
+    /*embed*/ public EmbeddedIfaceSecondAssert.ifacelib_package.Pair Pair;
+}
+
+partial struct ownHolder {
+    /*embed*/ public Pair Pair;
+}
+
+partial interface Pair {
+    @string Third();
+}
+
+partial struct third {
+}
+
+internal static @string Third(this third _) { return "third"; }
+
+partial struct hiddenByTwo {
+    /*embed*/ internal libHolder libHolder;
+    /*embed*/ internal ownHolder ownHolder;
+}
+
+partial struct hiddenInLib {
+    /*embed*/ public EmbeddedIfaceSecondAssert.ifacelib_package.Failure Failure;
+}
+
+internal static @string Text(this hiddenInLib h) { return "own "u8 + h.Failure.Text(); }
 
 partial struct NV {
     /*embed*/ public Worker Worker;
@@ -278,6 +318,12 @@ internal static void main() {
     }
     var (_, isPair) = ((any)(near.Value))._<pair>(ᐧ);
     fmt.Println("nearPair pair", isPair, (~near).pair.Second(), new throughNear(near).Second());
+
+    var (byField, byMethod) = (new hiddenByField(new pairHolder(new pairImpl()), "a field"), new hiddenByMethod(new pairHolder(new pairImpl())));
+    var byTwo = new hiddenByTwo(new libHolder(new ifacelib.Impl(ID: "lib")), new ownHolder(new third()));
+    fmt.Println("hidden by", byField.pair, byField.pairHolder.pair.First(), "/", byMethod.pair(), byMethod.pairHolder.pair.Second());
+    fmt.Println("hidden by two", byTwo.libHolder.Pair.Other(), "/", byTwo.ownHolder.Pair.Third());
+    fmt.Println("hidden in lib", new hiddenInLib(ifacelib.NewFailure(errors.New("an error"))).Text());
 
     {
         var (s, okΔ4) = ((any)new outerG(new wrapG(new sourceImpl())))._<Source<nint>>(ᐧ); if (okΔ4) {

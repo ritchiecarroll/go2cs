@@ -7,6 +7,10 @@ partial interface Hidden {
     @string Other();
 }
 
+partial interface Pair {
+    @string Other();
+}
+
 partial interface tagger {
     @string tag();
 }
@@ -25,5 +29,13 @@ public static partial @string Tagged(any v) {
 
     return "false";
 }
+
+partial struct Failure {
+    /*embed*/ internal error error;
+}
+
+public static Failure NewFailure(error err) { return new Failure(err); }
+
+internal static @string Text⁔(/*this*/ Failure f) { return "failure: "u8 + f.error.Error(); }
 
 } // end ifacelib_package
