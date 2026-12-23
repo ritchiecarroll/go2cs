@@ -3665,9 +3665,10 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 
 			// `p := new(T)` whose next statement is `*p = x`: one box built from x, so no zero is minted for the store to
 			// overwrite (collectUnsizedNewStores; the store statement itself is absorbed in visitStmt). It comes before
-			// every zero below, the companion's too: the store is gone, so a box with a zero would keep it.
-			if stored, ok := v.unsizedNewStores[callExpr]; ok {
-				return fmt.Sprintf("%s(%s)", AddressPrefix, v.convExpr(stored, nil))
+			// every zero below, the companion's too: the store is gone, so a box with a zero would keep it. The box takes
+			// what the store would have written, a copy of a value that another name still reaches (`*p = b.V`).
+			if store, ok := v.unsizedNewStores[callExpr]; ok {
+				return fmt.Sprintf("%s(%s)", AddressPrefix, v.cloneValueCopy(store.Lhs[0], store.Rhs[0], v.convExpr(store.Rhs[0], nil)))
 			}
 
 			// `new(T)` of a type parameter that carries an array-dims companion: the box holds an array

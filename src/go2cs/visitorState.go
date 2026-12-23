@@ -905,10 +905,10 @@ type Visitor struct {
 	// (collectUnsizedZeroExemptReads); their miss passes no builtin.GoZero factory.
 	unsizedZeroExempt map[*ast.IndexExpr]bool
 
-	// unsizedNewStores maps a `p := new(T)` whose zero a type parameter can leave short to the x of the `*p = x` that
-	// overwrites it on the next statement (collectUnsizedNewStores); the pair emits as one box built from x, and
+	// unsizedNewStores maps a `p := new(T)` whose zero a type parameter can leave short to the `*p = x` that overwrites
+	// it on the next statement (collectUnsizedNewStores); the pair emits as one box built from x, and
 	// unsizedNewStoreStmts holds the store statements that pairing absorbs.
-	unsizedNewStores     map[*ast.CallExpr]ast.Expr
+	unsizedNewStores     map[*ast.CallExpr]*ast.AssignStmt
 	unsizedNewStoreStmts map[ast.Stmt]bool
 
 	// untypedConstContexts maps an UNTYPED constant subexpression to the resolved type of its

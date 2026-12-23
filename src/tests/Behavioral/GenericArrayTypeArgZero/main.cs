@@ -84,7 +84,7 @@ internal static ж<T> boxed<T, Tᴀ>(T v)
 {
     v = v.ΔCopy();
 
-    var p = Ꮡ(v);
+    var p = Ꮡ(v.ΔCopy());
     return p;
 }
 
@@ -93,7 +93,7 @@ internal static (T, bool) boxedCopy<T, Tᴀ>(T v)
 {
     v = v.ΔCopy();
 
-    var p = Ꮡ(v);
+    var p = Ꮡ(v.ΔCopy());
     return (p.ValueSlot.ΔCopy(), AreEqual(p.ValueSlot, v));
 }
 
@@ -146,6 +146,7 @@ internal static partial void main() {
 
     elements();
     boxes();
+    stores();
 }
 
 } // end main_package
