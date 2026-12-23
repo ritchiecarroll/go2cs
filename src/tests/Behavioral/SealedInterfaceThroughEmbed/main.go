@@ -87,6 +87,26 @@ type overText struct {
 	textBelow
 	lib.V
 }
+
+// Two pointer embeds hold each method, one of them deeper, beside a value embed that holds none.
+type noText struct {
+	text
+	otherText
+}
+type otherText struct{}
+
+func (otherText) Decode() string { return "other text" }
+
+type twoPointers struct {
+	*lib.Holder
+	noText
+	*lib.V
+}
+type counterPointer struct {
+	*lib.Counter
+	noText
+	*lib.Holder
+}
 type twiceAgain twice
 type mixedAgain mixed
 type twiceMid struct{ mid.Twice }
@@ -168,6 +188,11 @@ func main() {
 	show("*mixed", &mixed{byValue: byValue{v}})
 	show("overText", overText{V: v})
 	show("*overText", &overText{V: v})
+	holder := lib.NewHolder("holder")
+	show("twoPointers", twoPointers{Holder: &holder, V: &v})
+	show("*twoPointers", &twoPointers{Holder: &holder, V: &v})
+	show("counterPointer", counterPointer{Counter: &lib.Counter{}, Holder: &holder})
+	show("*counterPointer", &counterPointer{Counter: &lib.Counter{}, Holder: &holder})
 	show("twiceAgain", twiceAgain{byValue{low}, v})
 	show("*twiceAgain", &twiceAgain{byValue{low}, v})
 	show("mixedAgain", mixedAgain{byValue: byValue{v}})

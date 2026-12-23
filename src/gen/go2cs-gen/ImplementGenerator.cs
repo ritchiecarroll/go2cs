@@ -823,8 +823,9 @@ public class ImplementGenerator : ISourceGenerator
             // hop path PER MEMBER instead, routing each to the UNIQUE embed declaring it exactly as Go's
             // depth-1 promotion does; a name two embeds declare is promoted from neither (Go rejects the
             // tie), and the struct's own method, already bound above, wins over both.
+            Dictionary<string, List<string>> contestedHopPaths = new(StringComparer.Ordinal);
             Dictionary<string, string> multiEmbedHopPaths = embedHops.Count > 1
-                ? GetMultiEmbedHopPaths(context, syntaxContext.SemanticModel.Compilation, structType, embedHops)
+                ? GetMultiEmbedHopPaths(context, syntaxContext.SemanticModel.Compilation, structType, embedHops, contestedHopPaths)
                 : [];
 
             // Go selects a member through ONE embed, the one holding its shallowest occurrence. A pointer hop took a member
@@ -832,7 +833,9 @@ public class ImplementGenerator : ISourceGenerator
             // levels down, forwarded to D where Go calls Y's, through the value adapter and the pointer one alike
             // (silent), and `struct{ lib.Direct; *M }` forwarded to the X.Decode M promotes. A member Go selects
             // through ANOTHER embed is left to the arms that serve that embed (hopExcluded), and each per-member hop
-            // path of several pointers to the one Go selects; a member the walk cannot rank keeps the hop, as before.
+            // path of several pointers to the one Go selects; a member the walk cannot rank keeps the hop, as before. A name
+            // several pointers hold, at different depths, goes to the selected one: dropped as a tie, it fell to the struct's
+            // one value embed, `struct{ *lib.V; own; *lib.BelowV }` to own (CS1929).
             HashSet<string> hopExcluded = new(StringComparer.Ordinal);
 
             if (embedHops.Count > 0 && structType is INamedTypeSymbol selectionStruct)
@@ -853,6 +856,9 @@ public class ImplementGenerator : ISourceGenerator
                         hopExcluded.Add(name);
                     else if (multiEmbedHopPaths.TryGetValue(declaredName, out string? path) && path.Split('.')[0].TrimStart('@') != selected)
                         multiEmbedHopPaths.Remove(declaredName);
+                    else if (contestedHopPaths.TryGetValue(declaredName, out List<string>? contested) &&
+                             contested.Find(each => each.Split('.')[0].TrimStart('@') == selected) is { } selectedPath)
+                        multiEmbedHopPaths[declaredName] = selectedPath;
                 }
 
                 foreach (string name in hopExcluded)
@@ -2437,7 +2443,7 @@ public class ImplementGenerator : ISourceGenerator
     /// Indexes, for a struct with SEVERAL embedded POINTER fields, the hop path each promoted method
     /// name forwards through — the embed's ж field itself (<c>PipeReader</c>) for a direct-ж primary,
     /// its deref'd value (<c>Reader.Value</c>) for a value/ref-receiver method. A name TWO embeds
-    /// declare is dropped: Go's depth-1 promotion rejects the tie, so nothing is promoted and only a
+    /// declare has no path here: Go's depth-1 promotion rejects the tie, so nothing is promoted and only a
     /// method the struct declares itself can satisfy the member (jsonrpc's <c>*pipe.Close</c>, over
     /// the <c>Close</c> both <c>*io.PipeReader</c> and <c>*io.PipeWriter</c> declare).
     /// </summary>
@@ -2450,13 +2456,14 @@ public class ImplementGenerator : ISourceGenerator
     /// and from METADATA where it is not — a referenced assembly exposes both the converter's direct-ж
     /// primaries and the public <c>RecvGenerator</c> ж-twins as ordinary symbols, which is the whole
     /// jsonrpc case (<c>*io.PipeReader</c>/<c>*io.PipeWriter</c> live in the compiled io assembly).
-    /// A member neither resolution places is left out, so it keeps the caller's existing fallback.
+    /// A member neither resolution places is left out, so it keeps the caller's existing fallback. A name several embeds
+    /// have goes to <paramref name="contested"/> with each embed's path: they may hold it at different depths, which the
+    /// caller asks Go's walk about.
     /// </remarks>
-    private static Dictionary<string, string> GetMultiEmbedHopPaths(GeneratorExecutionContext context, Compilation compilation, ITypeSymbol structType, List<(string Name, string TypeName)> embedHops)
+    private static Dictionary<string, string> GetMultiEmbedHopPaths(GeneratorExecutionContext context, Compilation compilation, ITypeSymbol structType, List<(string Name, string TypeName)> embedHops, Dictionary<string, List<string>> contested)
     {
         List<(string Name, INamedTypeSymbol Type)> pointerEmbeds = StructDeclarationSyntaxExtensions.GetPointerEmbeds(structType);
         Dictionary<string, string> hopPaths = new(StringComparer.Ordinal);
-        HashSet<string> ambiguous = new(StringComparer.Ordinal);
 
         foreach ((string hopName, string hopTypeName) in embedHops)
         {
@@ -2481,16 +2488,24 @@ public class ImplementGenerator : ISourceGenerator
 
             foreach (string methodName in boxMethods.Union(valueMethods))
             {
-                // Seen on an EARLIER embed: ambiguous at depth 1, so Go promotes it from neither.
-                if (!hopPaths.ContainsKey(methodName))
-                    hopPaths[methodName] = boxMethods.Contains(methodName) ? hopName : $"{hopName}.Value";
+                string path = boxMethods.Contains(methodName) ? hopName : $"{hopName}.Value";
+
+                // Seen on an EARLIER embed: Go promotes it from neither where both hold it as deep, and the shallower's otherwise.
+                if (contested.TryGetValue(methodName, out List<string>? paths))
+                {
+                    paths.Add(path);
+                }
+                else if (hopPaths.TryGetValue(methodName, out string? earlier))
+                {
+                    contested[methodName] = [earlier, path];
+                    hopPaths.Remove(methodName);
+                }
                 else
-                    ambiguous.Add(methodName);
+                {
+                    hopPaths[methodName] = path;
+                }
             }
         }
-
-        foreach (string methodName in ambiguous)
-            hopPaths.Remove(methodName);
 
         return hopPaths;
     }
