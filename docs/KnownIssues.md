@@ -3030,6 +3030,28 @@ its packages: `go list ./...` prints the import paths, and none should end in `_
      renamed all 11 equal go test. A module of four packages, one of them a test-only folder and one an imported folder of
      such a name, was converted to see the two symptoms. The cure is J38. -->
 
+## <a id="a-module-with-a-vendor-folder-does-not-build"></a>A module with a `vendor` folder converts, and its C# does not build {#a-module-with-a-vendor-folder-does-not-build}
+
+**Symptom.** A module that carries its dependencies in a `vendor` folder, as github.com/jesseduffield/lazygit does, converts
+with `-recurse` and no error. The build of the C# then stops with many `CS0234` errors that a part of a dependency's import
+path does not exist, such as `The type or namespace name 'golang' does not exist in the namespace 'go'`, and with others that
+follow from them in generated files (`CS0708`, `CS0102`, `CS0246`).
+
+**Cause.** Go reads such a module's dependencies from the folder, and go2cs then names the converted package by its place
+there, `github.com/jesseduffield/lazygit/vendor/golang.org/x/exp/slices`, while the code that uses it names it as Go does,
+`golang.org/x/exp/slices`.
+
+**Workaround.** Set `GOFLAGS=-mod=mod` for the conversion, so that Go reads the dependencies from its module cache and not
+from the folder. In PowerShell: `$env:GOFLAGS = '-mod=mod'`, then run go2cs as before, into an empty output folder. Go downloads what
+the cache does not hold yet, and it may add lines to `go.mod` and `go.sum`, so use a copy of the module or look at `git diff`
+afterwards. If the folder holds changes of the module's own, those are not in the conversion.
+<!-- 2026-12-23, claude/h-vendor-entry (COORD's order), windows/amd64, the converter of 856bc00890 beside go1.26.12. lazygit v0.67.0 with
+     its folder: 171 of 171 packages convert, 18 projects build, 160 errors. With GOFLAGS=-mod=mod the output has no vendor path and
+     is the same, file for file, as that of the module without the folder; go.mod and go.sum did not change. A module of two
+     packages, one of them vendored: red in the same way with 1.26.11.1, and with GOFLAGS=-mod=mod it converts, builds and prints what
+     Go prints. What lazygit needs beyond this is not of the folder: a generic embed's methods from another package (its own entry
+     above), one interface met under its own name and an alias's (CS0102), and goid's assembly (GO2CS2012). For January. -->
+
 ## <a id="a-test-package-that-converts-the-packages-struct-to-its-own-may-not-build"></a>A `_test` package that converts one of the package's structs to its own struct may not build {#a-test-package-that-converts-the-packages-struct-to-its-own-may-not-build}
 
 **Symptom.** With `-tests`, the test project of a package does not build: error `CS0246` in a generated file, naming a
