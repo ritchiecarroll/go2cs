@@ -160,9 +160,9 @@ partial class slog_internal_testᴛlogValueName {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static global::go.log.slog_package.Value LogValue(this logValueName n) => slog_internal_test_package.LogValue⁔(n);
 }
 partial class slog_internal_testᴛmockFailingHandler {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool Enabled(this mockFailingHandler recvᴛ, context.Context arg1ᴛ, global::go.log.slog_package.Level arg2ᴛ) => slog_internal_test_package.Enabled⁔(recvᴛ, arg1ᴛ, arg2ᴛ);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static global::go.log.slog_package.Handler WithAttrs(this mockFailingHandler recvᴛ, slice<global::go.log.slog_package.Attr> attrs) => slog_internal_test_package.WithAttrs⁔(recvᴛ, attrs);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static global::go.log.slog_package.Handler WithGroup(this mockFailingHandler recvᴛ, @string name) => slog_internal_test_package.WithGroup⁔(recvᴛ, name);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool Enabled(this mockFailingHandler recvᴛ, context.Context arg1ᴛ, global::go.log.slog_package.Level arg2ᴛ) => slog_internal_test_package.Enabled⁔(recvᴛ, arg1ᴛ, arg2ᴛ);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static global::go.log.slog_package.Handler WithAttrs(this mockFailingHandler recvᴛ, slice<global::go.log.slog_package.Attr> attrs) => slog_internal_test_package.WithAttrs⁔(recvᴛ, attrs);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static global::go.log.slog_package.Handler WithGroup(this mockFailingHandler recvᴛ, @string name) => slog_internal_test_package.WithGroup⁔(recvᴛ, name);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Handle(this ref mockFailingHandler h, context.Context ctx, global::go.log.slog_package.Record r) => slog_internal_test_package.Handle⁔(ref h, ctx, r);
 }
 partial class slog_internal_testᴛname {
