@@ -557,9 +557,8 @@ private static unsafe class StdCallTrampoline {
             // the stub makes no check of its own, as the C# function-pointer call it stands for makes none. With Native
             // AOT the process checks its own indirect calls, the call to the stub included, so the page keeps the default
             // protection, every location valid, and the stub checks Fn with the process's own check routine, read from
-            // its own page's guard_check slot. IsDynamicCodeSupported stands for "this caller's indirect calls are not
-            // checked": a wrong "narrow" ends the process at the first call of the stub.
-            bool narrow = cfg && RuntimeFeature.IsDynamicCodeSupported;
+            // its own page's guard_check slot. A wrong "narrow" ends the process at the first call of the stub.
+            bool narrow = cfg && managedCallsAreUnchecked();
             nuint guardCheck = 0;
 
             if (cfg && !narrow && (guardCheck = guardCheckRoutine()) == 0) {
@@ -614,6 +613,13 @@ private static unsafe class StdCallTrampoline {
             return release(ref page, $"{e.GetType().Name} ({e.Message})", out unavailable);
         }
     }
+
+    // Whether managed code makes its indirect calls without a CFG check: the JIT's code and ReadyToRun's do, Native
+    // AOT's does not when the program is built with CFG. IsDynamicCodeSupported alone is not the answer: the SDK turns
+    // it off in every run of a project that sets PublishAot, `dotnet run` under the JIT included. The host hands each
+    // CoreCLR process the list of its platform assemblies, and a Native AOT process has none.
+    private static bool managedCallsAreUnchecked() =>
+        RuntimeFeature.IsDynamicCodeSupported || AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") is not null;
 
     // The process image's own CFG check routine (IMAGE_LOAD_CONFIG_DIRECTORY64.GuardCFCheckFunctionPointer, which the
     // loader fills), or 0 where the image carries none. Read from the loaded image's headers; no call is made.
