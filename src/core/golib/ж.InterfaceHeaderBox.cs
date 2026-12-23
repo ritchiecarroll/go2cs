@@ -514,6 +514,13 @@ internal sealed class InterfaceHeaderBox<TDst> : ж<TDst>
                         value;
             }
 
+            // Or as the type of the node at the struct's offset 0, as a pointer Type is above. json-iterator hands a struct's
+            // address to the encoder of its first field, whose packEFace stores it under that field's type (client_golang's
+            // queryResult, whose first field is a ValueType with its own MarshalJSON).
+            if (value is not null && !dynamic.IsInstanceOfType(value) && dataWord is ж<uintptr> { IsNull: false } address &&
+                GoReflect.ResolveNewAtSource(carried, address.Value.Value, dynamic) is IGoReflectPointer node0)
+                value = node0.ReadReflectSlot();
+
             if (value is not null && !dynamic.IsInstanceOfType(value))
                 return $"its Data word holds a {value.GetType().Name} where the Type names {dynamic.Name}";
         }
