@@ -1261,6 +1261,18 @@ func markImportedTypeAliasUsed(alias string) {
 
 func getAliasedTypeName(typeName string) string {
 	packageLock.Lock()
+
+	// An expression writes a package qualifier that is one of csReservedTypeNames with '@' (convIdent), `record.A{…}` as
+	// `@record.A`. The alias of another package's `type A = …` is recorded and declared under the bare name, `recordꓸA`,
+	// as a type position reads it.
+	if bare, escaped := strings.CutPrefix(typeName, "@"); escaped {
+		if qualifier, _, _ := strings.Cut(bare, "."); csReservedTypeNames.Contains(qualifier) {
+			if _, published := importedTypeAliases[bare]; published && !constImportedTypeAliases.Contains(bare) {
+				typeName = bare
+			}
+		}
+	}
+
 	alias, exists := importedTypeAliases[typeName]
 	isConst := constImportedTypeAliases.Contains(typeName)
 	isQualified := qualifiedImportedTypeAliases.Contains(typeName)
