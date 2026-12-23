@@ -238,11 +238,13 @@ public static void TestPageCacheFlush(ж<testing.T> t) {
         }
 
         // Set up the expected after state.
+        var evalᴛ1 = bits64ToBitRangesʗ1(~cache, @base);
         var afterAlloc = new map<global::go.runtime_internal_test_package.ChunkIdx, slice<global::go.runtime_internal_test_package.BitRange>>{
-            [runtime_internal_test_package.BaseChunkIdx] = bits64ToBitRangesʗ1(~cache, @base)
+            [runtime_internal_test_package.BaseChunkIdx] = evalᴛ1
         };
+        var evalᴛ2 = bits64ToBitRangesʗ1(scav, @base);
         var afterScav = new map<global::go.runtime_internal_test_package.ChunkIdx, slice<global::go.runtime_internal_test_package.BitRange>>{
-            [runtime_internal_test_package.BaseChunkIdx] = bits64ToBitRangesʗ1(scav, @base)
+            [runtime_internal_test_package.BaseChunkIdx] = evalᴛ2
         };
         var want = runtime_internal_test_package.NewPageAlloc(afterAlloc, afterScav);
         defer(runtime_internal_test_package.FreePageAlloc, want, ref ᒐ);

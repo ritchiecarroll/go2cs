@@ -118,7 +118,8 @@ public static void BenchmarkWorkerFuzz(ж<testing.B> Ꮡb) {
             Limit: (int64)b.N - i,
             Timeout: workerFuzzDuration
         );
-        var (_, resp, _, err) = w.client.fuzz(context.Background(), entry, args);
+        var evalᴛ1 = context.Background();
+        var (_, resp, _, err) = w.client.fuzz(evalᴛ1, entry, args);
         if (err != nil) {
             Ꮡb.Fatal(err);
         }
@@ -159,8 +160,7 @@ internal static ж<global::go.@internal.fuzz_package.worker> newWorkerForTest(te
             tb.Error(errΔ1);
         }
     });
-    var evalᴛ1 = context.Background();
-    var errΔ2 = w.startAndPing(evalᴛ1); if (errΔ2 != nil) {
+    var errΔ2 = w.startAndPing(context.Background()); if (errΔ2 != nil) {
         tb.Fatal(errΔ2);
     }
     var wʗ2 = w;
@@ -216,10 +216,9 @@ public static void BenchmarkWorkerMinimize(ж<testing.B> b) { GoFrame ᒐ = defa
         mem = ᐸꟷ(ws.memMu);
         mem.setValue(encodedVals);
         ws.memMu.ᐸꟷ(mem);
-        var evalᴛ1 = strconv.Itoa(sz);
         var ctxʗ1 = ctx;
         var wsʗ1 = ws;
-        b.Run(evalᴛ1, [GoFunc("BenchmarkWorkerMinimize.func2")] (ж<testing.B> bΔ1) => {
+        b.Run(strconv.Itoa(sz), [GoFunc("BenchmarkWorkerMinimize.func2")] (ж<testing.B> bΔ1) => {
             nint i = 0;
             wsʗ1.fuzzFn = [GoFunc("BenchmarkWorkerMinimize.func2.1")] (CorpusEntry _) => {
                 if (i == 0) {

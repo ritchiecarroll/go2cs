@@ -51,6 +51,74 @@ internal static void report(@string name, nint have, nint want) {
     fmt.Println(name, have == want);
 }
 
+internal static partial void handler(@string name, any a) { got = viaCallers(); }
+
+internal static void spare(@string name, any a) { got = -1; }
+
+internal static slice<Action<@string, any>> handlers = [handler, handler];
+
+internal static slice<nint> /*lines*/ overHandlers(@string name, any a) {
+    slice<nint> lines = default;
+
+    name += "!"u8;
+    foreach (var (_, fn) in range(handlers)) {
+        fn(name, a);
+        lines = append(lines, got);
+    }
+    return lines;
+}
+
+partial struct step {
+    internal Action trigger;
+    internal nint more;
+}
+
+internal static void funcValues() {
+    nint @base = line();
+    var lines = overHandlers("n", (nint)1);
+    report("S10 func value, in a range loop:", lines[0], @base - 12);
+    report("S10 func value, second pass:", lines[1], @base - 12);
+
+    foreach (var (_, call) in range(new Actionꓸꓸꓸ<P, Action, Action<@string, any>>[]{
+        [GoFunc("funcValues.func1")] (P p, Action trigger, params variadic<Action<@string, any>> moreʗp) => {
+            var more = moreʗp.sslice();
+            trigger();
+            got = viaCallers() + p.a - p.b + len(more) - 1;
+        }
+    }.slice())) {
+        foreach (var (_, vᴛ1) in range(new step[]{new([GoFunc("funcValues.func2")] () => {
+        }, 1)}.slice())) {
+            ref var tt = ref heap(new step(), out var Ꮡtt);
+            tt = vᴛ1;
+
+            var callʗ1 = call;
+            var ttʗ1 = tt;
+            func([GoFunc("funcValues.func3")] () => {
+                ref var @out = ref heap<slice<@string>>(out var Ꮡout);
+                var p = new P(len(Ꮡout.ValueSlot), ttʗ1.more - 1);
+                var more = [GoFunc("funcValues.func3.1")] (@string name, any a) => {
+                    Ꮡout.ValueSlot = append(Ꮡout.ValueSlot, name);
+                };
+
+                nint lΔ1 = line();
+                callʗ1(p, ttʗ1.trigger, more);
+                if (ttʗ1.more != 0) {
+                    report("S11 func value, variadic, captured:", got, lΔ1 + 1);
+                }
+                callʗ1(p, ttʗ1.trigger, more);
+                lΔ1 = line();
+                report("S12 func value, the same call again:", got, lΔ1 - 1);
+            })();
+        }
+    }
+
+    var fn = handlers[0];
+    fn("x", new P(1, 2));
+    nint l = line();
+    report("S13 func value, struct literal arg:", got, l - 1);
+    spare("", default);
+}
+
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly object looksDeliciousˢ = (@string)"looks delicious"u8;
 private static readonly object litˢ = (@string)"lit"u8;
@@ -94,6 +162,8 @@ internal static void main() {
     e.One(litˢ);
     l = line();
     report("S9 method, one literal, not variadic:", got, l - 1);
+
+    funcValues();
 }
 
 } // end main_package

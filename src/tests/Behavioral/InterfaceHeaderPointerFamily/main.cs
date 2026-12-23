@@ -28,9 +28,44 @@ internal static @unsafe.Pointer dataOf(any obj) {
     return unpackEFace(obj).data;
 }
 
+internal static @unsafe.Pointer wordAt(@unsafe.Pointer ptr) {
+    return @unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(ptr));
+}
+
 partial struct pair {
     public nint A;
     internal @string b;
+}
+
+public partial struct kind /*num:nint*/;
+
+public static @string String(this kind k) { return fmt.Sprintf("kind(%d)"u8, (nint)k); }
+
+partial struct result {
+    public kind Type;
+    public any Value;
+}
+
+partial struct nested {
+    /*embed*/ internal result result;
+    internal @string more;
+}
+
+partial struct listed {
+    internal array<kind> kinds = new(2);
+    internal @string more;
+}
+
+partial struct tags /*map[@string, nint]*/;
+
+partial struct tagged {
+    internal tags tags;
+    internal @string more;
+}
+
+partial struct pointed {
+    internal ж<pair> p;
+    internal @string more;
 }
 
 internal static void @try(@string name, Func<@string> f) { GoFrame ᒐ = default; try {
@@ -150,6 +185,41 @@ internal static void main() {
         @unsafe.Pointer b = @unsafe.Pointer.FromPinnedBox(Ꮡp.Ꮡb);
         @unsafe.Pointer got = reflect.ValueOf(@unsafe.Pointer.OrTypedNil(b)).UnsafePointer();
         return fmt.Sprint(got == b, " ", got == @unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡp), /* unsafe.Offsetof(p.b) */ (uintptr)8));
+    });
+
+    @unsafe.Pointer kindWord = unpackEFace((kind)0).rtype;
+    ref var r = ref heap<result>(new result(Type: 2, Value: (@string)"v"), out var Ꮡr);
+    @try("pack a struct's address under its first field's type", [GoFunc("main.func22")] () => {
+        @string first = fmt.Sprint(packEFace(kindWord, @unsafe.Pointer.FromPinnedBox(Ꮡr)));
+        Ꮡr.Value.Type = 3;
+        return fmt.Sprint(first, " ", packEFace(kindWord, @unsafe.Pointer.FromPinnedBox(Ꮡr))._<fmt.Stringer>().String());
+    });
+    @try("pack a nested first field", [GoFunc("main.func23")] () => fmt.Sprint(packEFace(kindWord, @unsafe.Pointer.FromPinnedBox(Ꮡ(new nested(result: Ꮡr.Value, more: "m"))))));
+    @try("pack a slice element's first field", [GoFunc("main.func24")] () => {
+        var rs = slice<result>([new(Type: 5), new(Type: 6)]);
+        return fmt.Sprint(packEFace(kindWord, @unsafe.Pointer.FromPinnedBox(Ꮡ(rs, 1))));
+    });
+    @try("pack an array first field, and its first element", [GoFunc("main.func25")] () => {
+        ref var l = ref heap<listed>(new listed(kinds: array<kind>([7, 8])), out var Ꮡl);
+        return fmt.Sprint(packEFace(kindWord, @unsafe.Pointer.FromPinnedBox(Ꮡl)), " ", packEFace(unpackEFace(l.kinds.Clone()).rtype, @unsafe.Pointer.FromPinnedBox(Ꮡl)));
+    });
+    @try("pack a map first field", [GoFunc("main.func26")] () => {
+        ref var t = ref heap<tagged>(new tagged(tags: new tags(new map<@string, nint>{["a"] = 1})), out var Ꮡt);
+        var evalᴛ7 = unpackEFace(t.tags);
+        var evalᴛ8 = wordAt(@unsafe.Pointer.FromPinnedBox(Ꮡt));
+
+        var ᴛ1 = fmt.Sprint(packEFace(evalᴛ7.rtype, evalᴛ8)._<tags>()["a"]);
+        System.GC.KeepAlive(Ꮡt);
+        return ᴛ1;
+    });
+    @try("pack a pointer first field", [GoFunc("main.func27")] () => {
+        ref var q = ref heap<pointed>(new pointed(p: Ꮡp), out var Ꮡq);
+        var evalᴛ9 = unpackEFace(q.p.OrTypedNil());
+        var evalᴛ10 = wordAt(@unsafe.Pointer.FromPinnedBox(Ꮡq));
+
+        var ᴛ2 = fmt.Sprint(packEFace(evalᴛ9.rtype, evalᴛ10)._<ж<pair>>() == Ꮡp);
+        System.GC.KeepAlive(Ꮡq);
+        return ᴛ2;
     });
 }
 

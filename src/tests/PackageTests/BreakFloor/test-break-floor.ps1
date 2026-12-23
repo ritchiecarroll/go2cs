@@ -35,12 +35,13 @@
     The feed: a local folder of .nupkg files (a pack rehearsal's output) or a URL. Default nuget.org.
 
 .PARAMETER TargetsFile
-    PRE-PACK ONLY: import this go.lib.targets explicitly, to test the working-tree file against an
-    already-published go.lib that does not carry the floor yet.
+    PRE-PACK ONLY: import this go.lib.targets explicitly, against an already-published go.lib. Take it from
+    buildTransitive/ of a packed go.lib: the targets add go2cs-consumer-analyzers.dll from their own folder, which
+    the working tree does not hold. AT needs a hashset built on the release that file names as its floor.
 
 .EXAMPLE
-    (hashset 1.0.0's fourth and fifth revisions, as nuget.org spells them, built on go.* 1.26.10.2 and 1.26.10.3)
-    pwsh ./test-break-floor.ps1 -Version 1.26.10.3 -BelowHashSet <revision 4> -AtHashSet <revision 5> -TargetsFile ../../../core/golib/buildTransitive/go.lib.targets
+    (hashset 1.0.0's fourth and sixth revisions, as nuget.org spells them, built on go.* 1.26.10.2 and 1.26.11.1)
+    pwsh ./test-break-floor.ps1 -Version 1.26.11.1 -BelowHashSet <revision 4> -AtHashSet <revision 6>
 #>
 param(
     [Parameter(Mandatory)] [string] $Version,

@@ -707,9 +707,7 @@ private static readonly @string compressedˢᵇ = "Compressed"u8;
 
 internal static void testInvalidPublicKeys(ж<testing.T> t, elliptic.Curve curve) {
     t.Run(infinityˢ, [GoFunc("testInvalidPublicKeys.func1")] (ж<testing.T> tΔ1) => {
-        var evalᴛ1 = big.NewInt(0);
-        var evalᴛ2 = big.NewInt(0);
-        var k = Ꮡ(new PublicKey(Curve: curve, X: evalᴛ1, Y: evalᴛ2));
+        var k = Ꮡ(new PublicKey(Curve: curve, X: big.NewInt(0), Y: big.NewInt(0)));
         {
             var (_, err) = k.Bytes(); if (err == nil) {
                 tΔ1.Errorf("PublicKey.Bytes accepted infinity");
@@ -732,8 +730,8 @@ internal static void testInvalidPublicKeys(ж<testing.T> t, elliptic.Curve curve
     });
     t.Run(notOnCurveˢ, [GoFunc("testInvalidPublicKeys.func2")] (ж<testing.T> tΔ2) => {
         var (k, _) = GenerateKey(curve, rand.Reader);
-        var evalᴛ3 = big.NewInt(1);
-        k.X = k.X.Add(k.X, evalᴛ3);
+        var evalᴛ1 = big.NewInt(1);
+        k.X = k.X.Add(k.X, evalᴛ1);
         {
             var (_, err) = k.Bytes(); if (err == nil) {
                 tΔ2.Errorf("PublicKey.Bytes accepted not on curve");
@@ -773,10 +771,7 @@ private static readonly @string lengthˢᵇ = "Length"u8;
 
 internal static void testInvalidPrivateKeys(ж<testing.T> t, elliptic.Curve curve) {
     t.Run(zeroˢ, [GoFunc("testInvalidPrivateKeys.func1")] (ж<testing.T> tΔ1) => {
-        var evalᴛ1 = big.NewInt(0);
-        var evalᴛ2 = big.NewInt(0);
-        var evalᴛ3 = big.NewInt(0);
-        var k = Ꮡ(new PrivateKey(new PublicKey(curve, evalᴛ1, evalᴛ2), evalᴛ3));
+        var k = Ꮡ(new PrivateKey(new PublicKey(curve, big.NewInt(0), big.NewInt(0)), big.NewInt(0)));
         {
             var (_, err) = k.Bytes(); if (err == nil) {
                 tΔ1.Errorf("PrivateKey.Bytes accepted zero key");
@@ -791,9 +786,9 @@ internal static void testInvalidPrivateKeys(ж<testing.T> t, elliptic.Curve curv
         }
     });
     t.Run(overflowˢ, [GoFunc("testInvalidPrivateKeys.func2")] (ж<testing.T> tΔ2) => {
-        var evalᴛ4 = curve.Params();
-        var evalᴛ5 = big.NewInt(5);
-        var d = @new<big.Int>().Add(evalᴛ4.N, evalᴛ5);
+        var evalᴛ1 = curve.Params();
+        var evalᴛ2 = big.NewInt(5);
+        var d = @new<big.Int>().Add(evalᴛ1.N, evalᴛ2);
         var (x, y) = curve.ScalarBaseMult(d.Bytes());
         var k = Ꮡ(new PrivateKey(new PublicKey(curve, x, y), d));
         {

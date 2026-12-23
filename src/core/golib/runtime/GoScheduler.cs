@@ -157,6 +157,18 @@ public static class GoScheduler
     // TEST-ONLY: puts the carrier stack size back to a row's starting state.
     internal static void ResetCarrierStackForTest(int size) => Volatile.Write(ref s_carrierStackSize, size);
 
+    // TEST-ONLY, null in every program: GolibTests' SchedulerRetakeRaceTests sets it. The monitor calls it between its
+    // reading of a carrier (in a step, and in a native call or a managed wait for two ticks) and the exchange that
+    // publishes the retake, with that carrier's thread, so a row can let the step move on in between.
+    internal static Action<Thread?>? BeforeRetakeForTest;
+
+    // TEST-ONLY, null in every program: called after an exchange that published a retake, before the monitor reads the
+    // step again, so a row can let the step meet the retake in between.
+    internal static Action<Thread?>? AfterRetakeForTest;
+
+    // TEST-ONLY: the pinned carriers counted blocked now.
+    internal static int PinnedBlocked => Volatile.Read(ref s_pinnedBlocked);
+
     // GO2CS_MN_PREEMPT_MS: how long a step may run before the monitor injects a P beside it (default 10 ms,
     // Go's forcePreemptNS). 0 turns injection off: a measurement arm, not a mode.
     private static readonly long s_preemptTicks = ReadPreemptTicks();
@@ -552,8 +564,11 @@ public static class GoScheduler
             return;
         }
 
-        // A waker locked to its carrier does not use the run-next slot: that carrier serves one goroutine.
-        if (s_runNext && t_carrier is { InStep: true, Chain: < MaxRunNextChain } carrier && carrier.Mounted is not { LockedToThread: true })
+        // A waker locked to its carrier does not use the run-next slot: that carrier serves one goroutine. Nor does a step
+        // that has handed its P off (RunningSince is 0 from EnterBlocked to ExitBlocked): its thread is about to block, and
+        // the monitor empties the slot of a running step only.
+        if (s_runNext && t_carrier is { InStep: true, Chain: < MaxRunNextChain } carrier && carrier.Mounted is not { LockedToThread: true } &&
+            Volatile.Read(ref carrier.RunningSince) != 0)
         {
             goroutine.m_readyStep = step;
 
@@ -938,14 +953,14 @@ public static class GoScheduler
             if (s_retake && (queued || Volatile.Read(ref s_pWaiters) > 0))
             {
                 int retake = 0;
-                int retakePinned = 0;
                 int sensed = 0;
 
                 lock (s_carriersLock)
                 {
                     foreach (Carrier carrier in s_carriers)
                     {
-                        bool inStep = Volatile.Read(ref carrier.RunningSince) != 0 && carrier.Mounted is not null;
+                        long since = Volatile.Read(ref carrier.RunningSince);
+                        bool inStep = since != 0 && carrier.Mounted is not null;
                         bool native = inStep && carrier.Mounted is { } mounted && (Volatile.Read(ref mounted.m_nativeDepth) & 1) != 0;
 
                         // N5 3a: in a step, holding its P (RunningSince is cleared at a hand-off, and a retaken step is
@@ -961,20 +976,49 @@ public static class GoScheduler
 
                         if ((native && ++carrier.NativeTicks >= 2) || (waiting && ++carrier.SensedTicks >= 2))
                         {
-                            // DESIGN-mn-pin.md 15.2: the flag is set BEFORE the retake is published, so a step that releases
-                            // the retake at once still lowers the pinned count it raises.
+                            // DESIGN-mn-pin.md 15.2: the pinned share is raised BEFORE the retake is published, so a step
+                            // that releases the retake at once lowers the share this raised. The step may have counted
+                            // itself blocked since the reading above (it handed its P off): the carrier then holds two
+                            // shares, its own and this one, and each is lowered where its s_blocked falls.
                             bool pinned = carrier.IsPinned && !s_retakeUnpinned;
-                            carrier.BlockedPinned = pinned;
+
+                            if (pinned)
+                                carrier.RaisePinnedShare();
+
+                            BeforeRetakeForTest?.Invoke(carrier.Thread);
 
                             if (Interlocked.CompareExchange(ref carrier.Retaken, 1, 0) == 0)
                             {
-                                retake++;
+                                AfterRetakeForTest?.Invoke(carrier.Thread);
 
-                                if (!native)
-                                    sensed++;
+                                // The step read above may have ended, or handed its P off, before this exchange: its own
+                                // exchange found no retake then, and gave the P back. This retake would stand against
+                                // the carrier's next step, or against none if the carrier retires first, with one P
+                                // released too many. The carrier clears RunningSince before either of its exchanges, so
+                                // a step that got there first is seen here, and the retake is withdrawn. If the carrier
+                                // has met the retake meanwhile, the withdrawal fails and the retake counts.
+                                if (Volatile.Read(ref carrier.RunningSince) != since && Interlocked.CompareExchange(ref carrier.Retaken, 0, 1) == 1)
+                                {
+                                    if (pinned)
+                                        carrier.UnblockCounted();
+                                }
+                                else
+                                {
+                                    // s_blocked rises here, under the lock and beside the pinned share, so that no reader
+                                    // of SharedUnblocked (each holds this lock) sees the share without it. The P is
+                                    // released after the walk.
+                                    Interlocked.Increment(ref s_blocked);
+                                    retake++;
 
-                                if (pinned)
-                                    retakePinned++;
+                                    if (!native)
+                                        sensed++;
+                                }
+                            }
+                            else if (pinned)
+                            {
+                                // An earlier retake still stands against this step: nothing was published, so the share
+                                // raised for it is taken back.
+                                carrier.UnblockCounted();
                             }
                         }
                     }
@@ -986,11 +1030,6 @@ public static class GoScheduler
                         Interlocked.Increment(ref s_sensed);
                     else
                         Interlocked.Increment(ref s_retakes);
-
-                    Interlocked.Increment(ref s_blocked);
-
-                    if (i < retakePinned)
-                        Interlocked.Increment(ref s_pinnedBlocked);
 
                     ReleaseP();
                     EnsureCarrier();
@@ -1106,27 +1145,38 @@ public static class GoScheduler
 
         internal bool IsPinned => m_pinned is not null;
 
-        // DESIGN-mn-pin.md 15.2: whether this carrier's share of s_blocked is a pinned one. Set where its s_blocked rises (by
-        // the monitor before a retake is published), read and cleared where it falls.
-        internal bool BlockedPinned;
+        // DESIGN-mn-pin.md 15.2: how many of this carrier's shares of s_blocked are pinned ones, and so how much of
+        // s_pinnedBlocked is this carrier's. A count, not a flag: a carrier can hold two shares at once, its own (it
+        // handed its P off, or it waits for its pinned goroutine) and the monitor's (a retake published against the same
+        // step a moment later). Every raise of s_pinnedBlocked for a carrier goes through RaisePinnedShare, and every
+        // fall of a share of s_blocked through UnblockCounted, which lowers one of each while a share stands.
+        internal int PinnedShares;
 
         internal void BlockCounted()
         {
             if (IsPinned)
-            {
-                BlockedPinned = true;
-                Interlocked.Increment(ref s_pinnedBlocked);
-            }
+                RaisePinnedShare();
+        }
+
+        // The monitor's raise, before it publishes a retake of a pinned carrier's P; and BlockCounted's.
+        internal void RaisePinnedShare()
+        {
+            Interlocked.Increment(ref PinnedShares);
+            Interlocked.Increment(ref s_pinnedBlocked);
         }
 
         internal void UnblockCounted()
         {
-            if (BlockedPinned)
+            while (Volatile.Read(ref PinnedShares) is var shares and > 0)
             {
-                BlockedPinned = false;
+                if (Interlocked.CompareExchange(ref PinnedShares, shares - 1, shares) != shares)
+                    continue;
+
                 Interlocked.Decrement(ref s_pinnedBlocked);
+                return;
             }
         }
+
         private object? m_pinnedStep;
         private SemaphoreSlim? m_pinWake;
         private bool m_retiring;
@@ -1213,6 +1263,11 @@ public static class GoScheduler
                 // 3.4: the goroutine ended locked to this thread, so the thread ends with it, as Go terminates it.
                 if (m_retiring)
                 {
+                    // A goroutine this one readied before it locked its thread still waits in the run-next slot: it goes
+                    // to the queue, or it would end with the thread.
+                    if (Interlocked.Exchange(ref Next, null) is { } left)
+                        Enqueue(left, left.TakeReadyStep());
+
                     // DESIGN-mn-pin.md 15 (review MUST (i)): the retiring thread starts its replacement whenever fewer
                     // than P shared carriers remain, whatever the queue holds: a later Enqueue would strand too.
                     lock (s_carriersLock)

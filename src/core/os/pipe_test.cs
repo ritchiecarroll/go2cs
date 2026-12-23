@@ -158,8 +158,8 @@ public static void TestStdPipe(ж<Δtesting.T> t) {
                 }
             } else if (!errΔ4._<ж<exec.ExitError>>(out var ee)) {
                 t.Errorf("unexpected exec error type %T: %v", errΔ4, errΔ4);
-            } else if (!ee.Value.ProcessState.Value.Sys()._<syscall.WaitStatus>(out var ws)) {
-                t.Errorf("unexpected wait status type %T: %v", ee.Value.ProcessState.Value.Sys(), ee.Value.ProcessState.Value.Sys());
+            } else if (!ee.Value.ProcessState.Sys()._<syscall.WaitStatus>(out var ws)) {
+                t.Errorf("unexpected wait status type %T: %v", ee.Value.ProcessState.Sys(), ee.Value.ProcessState.Sys());
             } else if (ws.Signaled() && ws.Signal() == syscall.SIGPIPE) {
                 if (sig || dest > 2) {
                     t.Errorf("unexpected SIGPIPE signal for descriptor %d sig %t", dest, sig);
@@ -180,8 +180,8 @@ public static void TestStdPipe(ж<Δtesting.T> t) {
         t.Errorf("unexpected success of write to closed stdout");
     } else if (!errΔ5._<ж<exec.ExitError>>(out var ee)) {
         t.Errorf("unexpected exec error type %T: %v", errΔ5, errΔ5);
-    } else if (!ee.Value.ProcessState.Value.Sys()._<syscall.WaitStatus>(out var ws)) {
-        t.Errorf("unexpected wait status type %T: %v", ee.Value.ProcessState.Value.Sys(), ee.Value.ProcessState.Value.Sys());
+    } else if (!ee.Value.ProcessState.Sys()._<syscall.WaitStatus>(out var ws)) {
+        t.Errorf("unexpected wait status type %T: %v", ee.Value.ProcessState.Sys(), ee.Value.ProcessState.Sys());
     } else if (!ws.Signaled() || ws.Signal() != syscall.SIGPIPE) {
         t.Errorf("unexpected exit status %v for write to closed stdout", errΔ5);
     }
@@ -447,8 +447,7 @@ internal static partial void testPipeEOF(ж<Δtesting.T> t, Δio.ReadCloser r, �
         if (errΔ4 != nil) {
             t.Fatal(errΔ4);
         }
-        var evalᴛ1 = bytes.TrimSpace(bΔ1);
-        t.Logf("%s\n", evalᴛ1);
+        t.Logf("%s\n", bytes.TrimSpace(bΔ1));
     }
 
     close(write);
@@ -515,9 +514,7 @@ public static partial void TestFdReadRace(ж<Δtesting.T> t) { GoFrame ᒐ = def
     goǃ([GoFunc("TestFdReadRace.func1")] () => { GoFrame ᒐ = default; try {
         defer(Ꮡwg.Done, ref ᒐ);
         ref var buf = ref heap(new array<byte>(10), out var Ꮡbuf);
-        var evalᴛ1 = time.Now();
-        var evalᴛ2 = evalᴛ1.Add(time.Minute);
-        rʗ2.SetReadDeadline(evalᴛ2);
+        rʗ2.SetReadDeadline(time.Now().Add(time.Minute));
         cʗ1.ᐸꟷ(true);
         var (_, errΔ1) = rʗ2.Read(buf[..]); if (Δos.IsTimeout(errΔ1)) {
             t.Error(readTimedOutˢ);

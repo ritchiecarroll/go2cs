@@ -87,146 +87,86 @@ public static void BenchmarkAttrs(ж<testing.B> b) {
                     // should only be from Duration.String and Time.String.
                     "5 args",
                     [GoFunc("BenchmarkAttrs.func1.1")] () => {
-                        var evalᴛ1 = slog.String(stringˢ, testString);
-                        var evalᴛ2 = slog.Int(statusˢ, testInt);
-                        var evalᴛ3 = slog.Duration(durationˢ, testDuration);
-                        var evalᴛ4 = slog.Time(timeˢ2, testTime);
-                        var evalᴛ5 = slog.Any(errorˢ, testError);
                         loggerʗ2.LogAttrs(default, slog.LevelInfo, testMessage,
-                            evalᴛ1,
-                            evalᴛ2,
-                            evalᴛ3,
-                            evalᴛ4,
-                            evalᴛ5);
+                            slog.String(stringˢ, testString),
+                            slog.Int(statusˢ, testInt),
+                            slog.Duration(durationˢ, testDuration),
+                            slog.Time(timeˢ2, testTime),
+                            slog.Any(errorˢ, testError));
                     }
                 ),
                 new(
                     "5 args ctx",
                     [GoFunc("BenchmarkAttrs.func1.2")] () => {
-                        var evalᴛ6 = slog.String(stringˢ, testString);
-                        var evalᴛ7 = slog.Int(statusˢ, testInt);
-                        var evalᴛ8 = slog.Duration(durationˢ, testDuration);
-                        var evalᴛ9 = slog.Time(timeˢ2, testTime);
-                        var evalᴛ10 = slog.Any(errorˢ, testError);
                         loggerʗ3.LogAttrs(ctxʗ2, slog.LevelInfo, testMessage,
-                            evalᴛ6,
-                            evalᴛ7,
-                            evalᴛ8,
-                            evalᴛ9,
-                            evalᴛ10);
+                            slog.String(stringˢ, testString),
+                            slog.Int(statusˢ, testInt),
+                            slog.Duration(durationˢ, testDuration),
+                            slog.Time(timeˢ2, testTime),
+                            slog.Any(errorˢ, testError));
                     }
                 ),
                 new(
                     "10 args",
                     [GoFunc("BenchmarkAttrs.func1.3")] () => {
-                        var evalᴛ11 = slog.String(stringˢ, testString);
-                        var evalᴛ12 = slog.Int(statusˢ, testInt);
-                        var evalᴛ13 = slog.Duration(durationˢ, testDuration);
-                        var evalᴛ14 = slog.Time(timeˢ2, testTime);
-                        var evalᴛ15 = slog.Any(eventˢ, testEvent);
-                        var evalᴛ16 = slog.String(stringˢ, testString);
-                        var evalᴛ17 = slog.Int(statusˢ, testInt);
-                        var evalᴛ18 = slog.Duration(durationˢ, testDuration);
-                        var evalᴛ19 = slog.Time(timeˢ2, testTime);
-                        var evalᴛ20 = slog.Any(eventˢ, testEvent);
                         loggerʗ4.LogAttrs(default, slog.LevelInfo, testMessage,
-                            evalᴛ11,
-                            evalᴛ12,
-                            evalᴛ13,
-                            evalᴛ14,
-                            evalᴛ15,
-                            evalᴛ16,
-                            evalᴛ17,
-                            evalᴛ18,
-                            evalᴛ19,
-                            evalᴛ20);
+                            slog.String(stringˢ, testString),
+                            slog.Int(statusˢ, testInt),
+                            slog.Duration(durationˢ, testDuration),
+                            slog.Time(timeˢ2, testTime),
+                            slog.Any(eventˢ, testEvent),
+                            slog.String(stringˢ, testString),
+                            slog.Int(statusˢ, testInt),
+                            slog.Duration(durationˢ, testDuration),
+                            slog.Time(timeˢ2, testTime),
+                            slog.Any(eventˢ, testEvent));
                     }
                 ),
                 new(
                     // Try an extreme value to see if the results are reasonable.
                     "40 args",
                     [GoFunc("BenchmarkAttrs.func1.4")] () => {
-                        var evalᴛ21 = slog.String(stringˢ, testString);
-                        var evalᴛ22 = slog.Int(statusˢ, testInt);
-                        var evalᴛ23 = slog.Duration(durationˢ, testDuration);
-                        var evalᴛ24 = slog.Time(timeˢ2, testTime);
-                        var evalᴛ25 = slog.Any(errorˢ, testError);
-                        var evalᴛ26 = slog.String(stringˢ, testString);
-                        var evalᴛ27 = slog.Int(statusˢ, testInt);
-                        var evalᴛ28 = slog.Duration(durationˢ, testDuration);
-                        var evalᴛ29 = slog.Time(timeˢ2, testTime);
-                        var evalᴛ30 = slog.Any(eventˢ, testEvent);
-                        var evalᴛ31 = slog.String(stringˢ, testString);
-                        var evalᴛ32 = slog.Int(statusˢ, testInt);
-                        var evalᴛ33 = slog.Duration(durationˢ, testDuration);
-                        var evalᴛ34 = slog.Time(timeˢ2, testTime);
-                        var evalᴛ35 = slog.Any(eventˢ, testEvent);
-                        var evalᴛ36 = slog.String(stringˢ, testString);
-                        var evalᴛ37 = slog.Int(statusˢ, testInt);
-                        var evalᴛ38 = slog.Duration(durationˢ, testDuration);
-                        var evalᴛ39 = slog.Time(timeˢ2, testTime);
-                        var evalᴛ40 = slog.Any(eventˢ, testEvent);
-                        var evalᴛ41 = slog.String(stringˢ, testString);
-                        var evalᴛ42 = slog.Int(statusˢ, testInt);
-                        var evalᴛ43 = slog.Duration(durationˢ, testDuration);
-                        var evalᴛ44 = slog.Time(timeˢ2, testTime);
-                        var evalᴛ45 = slog.Any(eventˢ, testEvent);
-                        var evalᴛ46 = slog.String(stringˢ, testString);
-                        var evalᴛ47 = slog.Int(statusˢ, testInt);
-                        var evalᴛ48 = slog.Duration(durationˢ, testDuration);
-                        var evalᴛ49 = slog.Time(timeˢ2, testTime);
-                        var evalᴛ50 = slog.Any(eventˢ, testEvent);
-                        var evalᴛ51 = slog.String(stringˢ, testString);
-                        var evalᴛ52 = slog.Int(statusˢ, testInt);
-                        var evalᴛ53 = slog.Duration(durationˢ, testDuration);
-                        var evalᴛ54 = slog.Time(timeˢ2, testTime);
-                        var evalᴛ55 = slog.Any(eventˢ, testEvent);
-                        var evalᴛ56 = slog.String(stringˢ, testString);
-                        var evalᴛ57 = slog.Int(statusˢ, testInt);
-                        var evalᴛ58 = slog.Duration(durationˢ, testDuration);
-                        var evalᴛ59 = slog.Time(timeˢ2, testTime);
-                        var evalᴛ60 = slog.Any(eventˢ, testEvent);
                         loggerʗ5.LogAttrs(default, slog.LevelInfo, testMessage,
-                            evalᴛ21,
-                            evalᴛ22,
-                            evalᴛ23,
-                            evalᴛ24,
-                            evalᴛ25,
-                            evalᴛ26,
-                            evalᴛ27,
-                            evalᴛ28,
-                            evalᴛ29,
-                            evalᴛ30,
-                            evalᴛ31,
-                            evalᴛ32,
-                            evalᴛ33,
-                            evalᴛ34,
-                            evalᴛ35,
-                            evalᴛ36,
-                            evalᴛ37,
-                            evalᴛ38,
-                            evalᴛ39,
-                            evalᴛ40,
-                            evalᴛ41,
-                            evalᴛ42,
-                            evalᴛ43,
-                            evalᴛ44,
-                            evalᴛ45,
-                            evalᴛ46,
-                            evalᴛ47,
-                            evalᴛ48,
-                            evalᴛ49,
-                            evalᴛ50,
-                            evalᴛ51,
-                            evalᴛ52,
-                            evalᴛ53,
-                            evalᴛ54,
-                            evalᴛ55,
-                            evalᴛ56,
-                            evalᴛ57,
-                            evalᴛ58,
-                            evalᴛ59,
-                            evalᴛ60);
+                            slog.String(stringˢ, testString),
+                            slog.Int(statusˢ, testInt),
+                            slog.Duration(durationˢ, testDuration),
+                            slog.Time(timeˢ2, testTime),
+                            slog.Any(errorˢ, testError),
+                            slog.String(stringˢ, testString),
+                            slog.Int(statusˢ, testInt),
+                            slog.Duration(durationˢ, testDuration),
+                            slog.Time(timeˢ2, testTime),
+                            slog.Any(eventˢ, testEvent),
+                            slog.String(stringˢ, testString),
+                            slog.Int(statusˢ, testInt),
+                            slog.Duration(durationˢ, testDuration),
+                            slog.Time(timeˢ2, testTime),
+                            slog.Any(eventˢ, testEvent),
+                            slog.String(stringˢ, testString),
+                            slog.Int(statusˢ, testInt),
+                            slog.Duration(durationˢ, testDuration),
+                            slog.Time(timeˢ2, testTime),
+                            slog.Any(eventˢ, testEvent),
+                            slog.String(stringˢ, testString),
+                            slog.Int(statusˢ, testInt),
+                            slog.Duration(durationˢ, testDuration),
+                            slog.Time(timeˢ2, testTime),
+                            slog.Any(eventˢ, testEvent),
+                            slog.String(stringˢ, testString),
+                            slog.Int(statusˢ, testInt),
+                            slog.Duration(durationˢ, testDuration),
+                            slog.Time(timeˢ2, testTime),
+                            slog.Any(eventˢ, testEvent),
+                            slog.String(stringˢ, testString),
+                            slog.Int(statusˢ, testInt),
+                            slog.Duration(durationˢ, testDuration),
+                            slog.Time(timeˢ2, testTime),
+                            slog.Any(eventˢ, testEvent),
+                            slog.String(stringˢ, testString),
+                            slog.Int(statusˢ, testInt),
+                            slog.Duration(durationˢ, testDuration),
+                            slog.Time(timeˢ2, testTime),
+                            slog.Any(eventˢ, testEvent));
                     }
                 )
             }.slice())) {

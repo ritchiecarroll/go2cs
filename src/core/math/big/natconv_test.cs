@@ -296,7 +296,8 @@ public static void BenchmarkScanPi(ж<testing.B> Ꮡb) {
 
 public static void BenchmarkStringPiParallel(ж<testing.B> b) {
     global::go.math.big_package.nat x = default;
-    (x, _, _, _) = x.scan(new big_test_package.strings_ReaderжByteScanner(strings.NewReader(pi)), 0, false);
+    var evalᴛ1 = strings.NewReader(pi);
+    (x, _, _, _) = x.scan(new big_test_package.strings_ReaderжByteScanner(evalᴛ1), 0, false);
     if (((sstring)x.utoa(10)) != pi) {
         throw panic("benchmark incorrect: conversion failed");
     }

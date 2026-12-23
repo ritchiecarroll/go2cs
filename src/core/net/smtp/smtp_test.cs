@@ -1164,8 +1164,7 @@ public static partial void TestSendMailWithAuth(ж<testing.T> t) { GoFrame ᒐ =
         defer(ᴛ1 => close(ᴛ1), errChʗ1, ref ᒐ);
         var (conn, errΔ1) = lʗ1.Accept();
         if (errΔ1 != nil) {
-            var evalᴛ1 = fmt.Errorf("Accept: %v"u8, errΔ1);
-            errChʗ1.ᐸꟷ(evalᴛ1);
+            errChʗ1.ᐸꟷ(fmt.Errorf("Accept: %v"u8, errΔ1));
             return;
         }
         deferᶠ(conn.Close, ref ᒐ);
@@ -1174,20 +1173,17 @@ public static partial void TestSendMailWithAuth(ж<testing.T> t) { GoFrame ᒐ =
         tc.of(textproto.Conn.ᏑWriter).PrintfLine(helloWorldˢ);
         (var msg, errΔ1) = tc.of(textproto.Conn.ᏑReader).ReadLine();
         if (errΔ1 != nil) {
-            var evalᴛ2 = fmt.Errorf("ReadLine error: %v"u8, errΔ1);
-            errChʗ1.ᐸꟷ(evalᴛ2);
+            errChʗ1.ᐸꟷ(fmt.Errorf("ReadLine error: %v"u8, errΔ1));
             return;
         }
         @string wantMsg = wantMsgᶜ;
         if (msg != wantMsg) {
-            var evalᴛ3 = fmt.Errorf("unexpected response %q; want %q"u8, msg, wantMsg);
-            errChʗ1.ᐸꟷ(evalᴛ3);
+            errChʗ1.ᐸꟷ(fmt.Errorf("unexpected response %q; want %q"u8, msg, wantMsg));
             return;
         }
         errΔ1 = tc.of(textproto.Conn.ᏑWriter).PrintfLine(mxGoogleComAtYourServiceˢ);
         if (errΔ1 != nil) {
-            var evalᴛ4 = fmt.Errorf("PrintfLine: %v"u8, errΔ1);
-            errChʗ1.ᐸꟷ(evalᴛ4);
+            errChʗ1.ᐸꟷ(fmt.Errorf("PrintfLine: %v"u8, errΔ1));
             return;
         }
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
@@ -1268,10 +1264,7 @@ public static partial void TestTLSClient(ж<testing.T> t) { GoFrame ᒐ = defaul
     var errcʗ1 = errc;
     var lnʗ1 = ln;
     goǃ([GoFunc("TestTLSClient.func1")] () => {
-        var evalᴛ1 = lnʗ1.Addr();
-        var evalᴛ2 = evalᴛ1.String();
-        var evalᴛ3 = sendMail(evalᴛ2);
-        errcʗ1.ᐸꟷ(evalᴛ3);
+        errcʗ1.ᐸꟷ(sendMail(lnʗ1.Addr().String()));
     });
     var (conn, err) = ln.Accept();
     if (err != nil) {

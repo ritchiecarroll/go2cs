@@ -545,6 +545,20 @@ public sealed partial class TwinGenerator
                 Block("earlier:" + bare.Kind());
             }
 
+            // Go calls what a store's target holds (`*f() = g()`, `a[i()] = <-c`) before what its right side holds. A left call
+            // that awaits is not a spill of the plan pass, so it stops the move by name.
+            void EarlierInTarget(ExpressionSyntax target)
+            {
+                foreach (InvocationExpressionSyntax call in target.DescendantNodesAndSelf(inner => inner is not (InvocationExpressionSyntax or AnonymousFunctionExpressionSyntax) || inner is InvocationExpressionSyntax outer && !IsGoCall(outer))
+                             .OfType<InvocationExpressionSyntax>().Where(IsGoCall))
+                {
+                    if (m_run.Sites.TryGetValue(call, out Site? site) && site.Go == GoKind.None && m_run.ShouldAwait(site))
+                        Block("store-left-call");
+                    else
+                        Earlier(call);
+                }
+            }
+
             SyntaxNode? moved = null;
 
             for (SyntaxNode? parent = node.Parent; parent is not null && moved is null; child = parent, parent = parent.Parent)
@@ -671,6 +685,7 @@ public sealed partial class TwinGenerator
                         // again (Rule S), and the store runs after: every store still lands in the box the Go variable
                         // names. Go's two-phase assignment leaves the order between reading a plain variable on the
                         // left and the call on the right unspecified, so reading the left after the call is Go-legal.
+                        // A CALL on the left is ordered before the calls on the right, so EarlierInTarget spills it ahead first.
                         // M:N row 19, M8: a deconstruction into new locals (`var (r, errΔ1) = d.CharsetReader(…)`) stores into
                         // fresh locals, as a local declaration does, so it moves as one. A deconstruction that mixes a new
                         // local with an existing target is a tuple on the left and stays blocked by name.
@@ -678,7 +693,10 @@ public sealed partial class TwinGenerator
                             break;
 
                         if (WritesThroughRef(assignment.Left))
+                        {
                             refTarget = true;
+                            EarlierInTarget(assignment.Left);
+                        }
                         else if (m_model.GetSymbolInfo(assignment.Left).Symbol is not (ILocalSymbol { RefKind: RefKind.None } or IParameterSymbol { RefKind: RefKind.None }))
                             Block("store-left:" + assignment.Left.Kind());
 
@@ -715,6 +733,20 @@ public sealed partial class TwinGenerator
                 .Where(reason => reason is not null)) + "|" + (blocker ?? "movable");
 
             return refLike || refTarget || readAfter;
+        }
+
+        // Whether an invocation is a call Go orders. Every one is, except golib's own methods and unsafe's: the accessors and
+        // builtins the converter writes (`Ꮡp.DerefOrNull()`, `.at<T>(i)`, `len(x)`, `unsafe.Pointer.To<T>(p)`). Asked by assembly, as
+        // Go's methods live in several classes besides their package's (GoMethodHosts). Of golib's, a receive is one, and so is
+        // whatever runs Go code: a func value's type, an interface (`error`), a helper handed a function literal.
+        private bool IsGoCall(InvocationExpressionSyntax call)
+        {
+            if (m_model.GetSymbolInfo(call).Symbol is not IMethodSymbol method || method.ContainingAssembly?.Name is not ("golib" or "go.unsafe"))
+                return true;
+
+            return method.MethodKind == MethodKind.DelegateInvoke || method.ContainingType?.TypeKind == TypeKind.Interface ||
+                   method.Name.StartsWith("ᐸꟷ", System.StringComparison.Ordinal) ||
+                   call.ArgumentList.Arguments.Any(argument => argument.Expression is AnonymousFunctionExpressionSyntax);
         }
 
         // Stage (c): a receiver passed by reference (a struct value: its instance members take `this` by ref) that reaches

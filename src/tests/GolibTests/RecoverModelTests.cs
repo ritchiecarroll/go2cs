@@ -68,6 +68,98 @@ public class RecoverModelTests
         Assert.IsNull(recover(), "a recoverable panic outlived its sequence");
     }
 
+    // Functions as the converter writes them. The first three call recover; the others call the first, and recover nothing.
+    private static string s_read = "";
+
+    private static void Recoverer()
+    {
+        bool calledByDefer = GoFrame.TakeDeferredCall();
+        s_read = $"{recover(calledByDefer) ?? "nil"}";
+    }
+
+    private static void RecovererOf(nint n)
+    {
+        bool calledByDefer = GoFrame.TakeDeferredCall();
+        s_read = $"{recover(calledByDefer) ?? "nil"}";
+    }
+
+    private static bool RecovererWithResult()
+    {
+        bool calledByDefer = GoFrame.TakeDeferredCall();
+        s_read = $"{recover(calledByDefer) ?? "nil"}";
+        return true;
+    }
+
+    private interface IRecovers
+    {
+        void Method();
+    }
+
+    // As go2cs-gen implements an interface of the converter's: explicitly, so the method's name holds the interface's.
+    private sealed class Implementation : IRecovers
+    {
+        void IRecovers.Method() => Method();
+
+        private static void Method()
+        {
+            bool calledByDefer = GoFrame.TakeDeferredCall();
+            s_read = $"{recover(calledByDefer) ?? "nil"}";
+        }
+    }
+
+    private static void Helper() => Recoverer();
+
+    private static void HelperOf(nint n) => Recoverer();
+
+    private static bool HelperWithResult()
+    {
+        Recoverer();
+        return true;
+    }
+
+    // `f := helper; defer f()`: the converter marks the defer, since the value may hold a function that recovers. A helper
+    // leaves the mark, and the recovering function it calls took it, stopped the panic and said nothing; Go's recover
+    // returns nil there and the panic goes on. The mark names the function of the defer now.
+    [TestMethod]
+    public void OnlyTheFunctionADeferNamesTakesItsMark()
+    {
+        Action over = Helper;
+        IRecovers implementation = new Implementation();
+
+        (string name, FrameBody register, bool recovers)[] rows =
+        [
+            ("a recovering function", (ref GoFrame frame) => defer(Recoverer, ref frame, recovers: true), true),
+            ("with an argument", (ref GoFrame frame) => defer(RecovererOf, (nint)1, ref frame, recovers: true), true),
+            ("with a result", (ref GoFrame frame) => deferᶠ(RecovererWithResult, ref frame, recovers: true), true),
+            ("behind the converter's closure", (ref GoFrame frame) => defer(() => Recoverer(), ref frame, recovers: true), true),
+            ("a delegate over its delegate", (ref GoFrame frame) => defer(new Action(((Action)Recoverer).Invoke), ref frame, recovers: true), true),
+            ("a method of an interface", (ref GoFrame frame) => defer(implementation.Method, ref frame, recovers: true), true),
+            ("a helper", (ref GoFrame frame) => defer(Helper, ref frame, recovers: true), false),
+            ("a helper with an argument", (ref GoFrame frame) => defer(HelperOf, (nint)1, ref frame, recovers: true), false),
+            ("a helper with a result", (ref GoFrame frame) => deferᶠ(HelperWithResult, ref frame, recovers: true), false),
+            ("a delegate over a helper's", (ref GoFrame frame) => defer(new Action(over.Invoke), ref frame, recovers: true), false),
+            ("a Go function literal", (ref GoFrame frame) => defer([GoFunc("f.func1")] () => Recoverer(), ref frame, recovers: true), false),
+        ];
+
+        foreach ((string name, FrameBody register, bool recovers) in rows)
+        {
+            s_read = "not called";
+
+            PanicException? escaped = RunInFrame((ref GoFrame frame) =>
+            {
+                register(ref frame);
+                throw panic("raised");
+            });
+
+            Assert.AreEqual(recovers ? "raised" : "nil", s_read, name);
+            Assert.AreEqual(recovers, escaped is null, name + ": the panic");
+        }
+
+        // Without a panic the mark changes nothing, and it does not outlive its call.
+        Assert.IsNull(RunInFrame((ref GoFrame frame) => defer(Helper, ref frame, recovers: true)));
+        Assert.IsFalse(GoFrame.TakeDeferredCall(), "a mark outlived its deferred call");
+    }
+
     [TestMethod]
     public void ARecoverInADeferredFunctionsOwnDefersReadsNil()
     {
@@ -247,6 +339,44 @@ public class RecoverModelTests
     public void RecoverOutsideAnyDeferredSequenceReadsNil()
     {
         Assert.IsNull(recover());
+    }
+
+    // A func value made in a twin body is bound to a pair (go2cs-gen's go2cs.TwinPairs), whose Invoke stands on the stack
+    // between the literal and its caller. Deferred, straight or through the converter's own closure, the literal is still
+    // the deferred call; called by the deferred literal, it still is not. Optimized code leaves no frame for Invoke, so
+    // this was wrong only in the code the JIT makes first.
+    [TestMethod]
+    public void ALiteralBehindATwinPairIsTheDeferredCallAndNotAHelper()
+    {
+        object? read = null;
+        Action f = new global::go2cs.TwinPairs.RecoverTestPair([GoFunc("pair.func1")] () => { read = recoverChecked(); }).Invoke;
+
+        PanicException? escaped = RunInFrame((ref GoFrame frame) =>
+        {
+            defer(f, ref frame);
+            throw panic("straight");
+        });
+
+        Assert.AreEqual("straight", read?.ToString());
+        Assert.IsNull(escaped);
+
+        escaped = RunInFrame((ref GoFrame frame) =>
+        {
+            defer(() => f(), ref frame);
+            throw panic("through the converter's closure");
+        });
+
+        Assert.AreEqual("through the converter's closure", read?.ToString());
+        Assert.IsNull(escaped);
+
+        escaped = RunInFrame((ref GoFrame frame) =>
+        {
+            defer([GoFunc("pair.func2")] () => { f(); }, ref frame);
+            throw panic("called");
+        });
+
+        Assert.IsNull(read);
+        Assert.AreEqual("called", escaped?.State?.ToString());
     }
 
     // KnownIssues.md, "A recover in a function literal passed to a deferred literal can stop the panic": in

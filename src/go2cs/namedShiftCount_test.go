@@ -172,3 +172,90 @@ func main() {
 		}
 	}
 }
+
+// Guards a shift that a bounded count keeps within 32 bits where C# would read its int as one (int32ShiftMisread).
+// Arithmetic on it ran in 32 bits, so `(1 << (n & 15)) * 1000000` read -1591738368 at 15 where Go reads 32768000000, and
+// an interface or a type parameter took an int32, so `any(1 << (n & 7)).(int)` failed. The controls keep the literal as Go
+// writes it: arithmetic that cannot leave 32 bits, an operand C# widens to, and every place that is declared an int.
+func TestBoundedShiftIsAnIntWhereItsTypeIsTaken(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	root := t.TempDir()
+
+	writeModuleFile(t, filepath.Join(root, "app", "go.mod"), "module example.com/fieldaccess\n\ngo 1.24\n")
+	writeModuleFile(t, filepath.Join(root, "app", "main.go"), `package main
+
+import "fmt"
+
+type pair struct{ low, high int }
+
+func id[T any](v T) T { return v }
+func take(v int) int  { return v }
+
+func product(n int) int       { return (1 << (n & 15)) * 1000000 }
+func sum(n int) int           { return 1<<(n&30) + 1<<(n&30) }
+func deep(n int) int          { return (1<<(n&15) - 1) * 65536 * 4 }
+func negated(n int) int       { return -(1 << (n & 30)) * 3 }
+func inverted(n int) int      { return ^(1 << (n & 15)) * 1000000 }
+func again(n int) int         { return 1 << (n & 15) << (n & 31) }
+func further(n int, m uint) int { return (1 << (n & 7)) << m }
+func right(n int) int         { return (1000000 >> (n & 3)) * (1 << (n & 15)) }
+func argument(n int) int      { return take((1 << (n & 15)) * 1000000) }
+func boxed(n int) any         { return 1 << (n & 7) }
+func generic(n int) any       { return id(1 << (n & 7)) }
+func smallest(n int) any      { return min(1<<(n&7), 5) }
+func elements(n int) []any    { return []any{1 << (n & 7)} }
+func equal(n int, a any) bool { return a == 1<<(n&7) }
+
+func mask(n int) int               { return 1<<(n&7) - 1 }
+func small(n int) int              { return (1<<(n&7) | 3) * 1000 }
+func beside(n, base int) int       { return base + 1<<(n&7) }
+func times(n, base int) int        { return base * (1 << (n & 30)) * 4 }
+func indexed(n int, s []int) int   { return s[1<<(n&3)] }
+func compared(n, x int) bool       { return 1<<(n&7) == x }
+func literal(n int) ([]int, pair)  { return []int{1 << (n & 3)}, pair{low: 1 << (n & 7), high: 2} }
+func converted(n int) uint8        { return uint8(int(1<<(n&7)) + n) }
+func passed(n int) int             { return take(1 << (n & 7)) }
+func constant() any                { return 1 << 3 }
+
+func main() {
+	fmt.Println(product(1), sum(1), deep(1), negated(1), inverted(1), again(1), further(1, 2), right(1), argument(1), boxed(1), generic(1),
+		smallest(1), elements(1), equal(1, 2), mask(1), small(1), beside(1, 2), times(1, 2), indexed(1, []int{1, 2, 3}),
+		compared(1, 2), converted(1), passed(1), constant())
+	fmt.Println(literal(1))
+}
+`)
+
+	cs := readGenerated(t, filepath.Join(convertFieldAccessModule(t, root), "main.cs"))
+
+	for _, want := range []struct{ fn, form string }{
+		{"product(", "((nint)1 << (int)(n & 15)) * 1000000"},
+		{"sum(", "((nint)1 << (int)(n & 30)) + ((nint)1 << (int)(n & 30))"},
+		{"deep(", "(((nint)1 << (int)(n & 15)) - 1) * 65536 * 4"},
+		{"negated(", "-((nint)1 << (int)(n & 30)) * 3"},
+		{"inverted(", "~((nint)1 << (int)(n & 15)) * 1000000"},
+		{"again(", "((nint)1 << (int)(n & 15)) << (int)(n & 31)"},
+		{"further(", "((nint)1 << (int)(n & 7)).Lsh(m)"},
+		{"right(", "((nint)1000000 >> (int)(n & 3)) * ((nint)1 << (int)(n & 15))"},
+		{"argument(", "take(((nint)1 << (int)(n & 15)) * 1000000)"},
+		{"boxed(", "(nint)1 << (int)(n & 7)"},
+		{"generic(", "id((nint)1 << (int)(n & 7))"},
+		{"smallest(", "min((nint)1 << (int)(n & 7), 5)"},
+		{"elements(", "(nint)1 << (int)(n & 7)"},
+		{"equal(", "(nint)1 << (int)(n & 7)"},
+	} {
+		if body := funcBody(t, cs, want.fn); !strings.Contains(body, want.form) {
+			t.Errorf("a bounded shift read as C#'s int in %s (want %q):\n%s", want.fn, want.form, body)
+		}
+	}
+
+	for _, fn := range []string{"mask(", "small(", "beside(", "times(", "indexed(", "compared(", "literal(", "converted(", "passed("} {
+		if body := funcBody(t, cs, fn); strings.Contains(body, "(nint)1 <<") || !strings.Contains(body, "1 << (int)(n & ") {
+			t.Errorf("a control left its emission in %s (no added cast wanted):\n%s", fn, body)
+		}
+	}
+
+	if body := funcBody(t, cs, "constant("); strings.Contains(body, "(nint)1 <<") {
+		t.Errorf("a constant shift takes no cast on its operand:\n%s", body)
+	}
+}

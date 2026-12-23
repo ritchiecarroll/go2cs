@@ -170,8 +170,7 @@ public static void TestRootSymlinkRelativity(ж<Δtesting.T> t) { GoFrame ᒐ = 
         var testʗ1 = test;
         t.Run(test.name, [GoFunc("TestRootSymlinkRelativity.func1")] (ж<Δtesting.T> tΔ1) => {
             @string name = fmt.Sprintf("symlink_%v"u8, i);
-            var evalᴛ1 = filepath.Join(dir, name);
-            var errΔ1 = Δos.Symlink(testʗ1.target, evalᴛ1); if (errΔ1 != nil) {
+            var errΔ1 = Δos.Symlink(testʗ1.target, filepath.Join(dir, name)); if (errΔ1 != nil) {
                 tΔ1.Fatal(errΔ1);
             }
             var errΔ2 = rootʗ2.Symlink(testʗ1.target, name + "_at"u8); if (errΔ2 != nil) {

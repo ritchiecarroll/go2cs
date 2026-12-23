@@ -115,7 +115,7 @@ public static partial class lib_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class libᴛDual {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string LocalAddr(this Dual recvᴛ) => lib_package.LocalAddr⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 2)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string LocalAddr(this Dual recvᴛ) => lib_package.LocalAddr⁔(recvᴛ);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name(this Dual d) => lib_package.Name⁔(d);
 }
 // </MethodForwarders>

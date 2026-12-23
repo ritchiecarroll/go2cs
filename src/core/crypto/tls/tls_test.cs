@@ -601,8 +601,7 @@ public static partial void TestTLSUniqueMatches(ж<testing.T> t) { GoFrame ᒐ =
                 return;
             }
             var parentDoneᴛ1 = parentDoneʗ1;
-            var evalᴛ1 = srv.ConnectionState();
-            var serverTLSUniquesᴛ1 = serverTLSUniquesʗ1.ᐸꟷ(evalᴛ1.TLSUnique, ꓸꓸꓸ);
+            var serverTLSUniquesᴛ1 = serverTLSUniquesʗ1.ᐸꟷ(srv.ConnectionState().TLSUnique, ꓸꓸꓸ);
             switch (select(ᐸꟷ(parentDoneᴛ1, ꓸꓸꓸ), serverTLSUniquesᴛ1)) {
             case 0 when parentDoneᴛ1.ꟷᐳ(out _): {
                 return;
@@ -917,14 +916,12 @@ public static partial void TestConnCloseWrite(ж<testing.T> t) { GoFrame ᒐ = d
     var errChanʗ1 = errChan;
     var serverCloseWriteʗ1 = serverCloseWrite;
     goǃ([GoFunc("TestConnCloseWrite.func3")] () => {
-        var evalᴛ1 = serverCloseWriteʗ1();
-        errChanʗ1.ᐸꟷ(evalᴛ1);
+        errChanʗ1.ᐸꟷ(serverCloseWriteʗ1());
     });
     var clientCloseWriteʗ1 = clientCloseWrite;
     var errChanʗ2 = errChan;
     goǃ([GoFunc("TestConnCloseWrite.func4")] () => {
-        var evalᴛ2 = clientCloseWriteʗ1();
-        errChanʗ2.ᐸꟷ(evalᴛ2);
+        errChanʗ2.ᐸꟷ(clientCloseWriteʗ1());
     });
 
     for (nint i = 0; i < 2; i++) {
@@ -1006,8 +1003,7 @@ public static partial void TestWarningAlertFlood(ж<testing.T> t) { GoFrame ᒐ 
     var errChanʗ1 = errChan;
     var serverʗ1 = server;
     goǃ([GoFunc("TestWarningAlertFlood.func2")] () => {
-        var evalᴛ1 = serverʗ1();
-        errChanʗ1.ᐸꟷ(evalᴛ1);
+        errChanʗ1.ᐸꟷ(serverʗ1());
     });
 
     var clientConfig = testConfig.Clone();
@@ -2680,7 +2676,8 @@ public static void TestX509KeyPairPopulateCertificate(ж<testing.T> t) {
         SerialNumber: big.NewInt(1),
         Subject: new pkix.Name(CommonName: "test")
     ));
-    (var certDER, err) = Δx509.CreateCertificate(rand.Reader, tmpl, tmpl, key.Public(), key.OrTypedNil());
+    var evalᴛ1 = key.Public();
+    (var certDER, err) = Δx509.CreateCertificate(rand.Reader, tmpl, tmpl, evalᴛ1, key.OrTypedNil());
     if (err != nil) {
         t.Fatal(err);
     }
@@ -2766,7 +2763,8 @@ public static void TestLargeCertMsg(ж<testing.T> t) {
             )
         ])
     ));
-    (var cert, err) = Δx509.CreateCertificate(rand.Reader, tmpl, tmpl, k.Public(), k.OrTypedNil());
+    var evalᴛ1 = k.Public();
+    (var cert, err) = Δx509.CreateCertificate(rand.Reader, tmpl, tmpl, evalᴛ1, k.OrTypedNil());
     if (err != nil) {
         t.Fatal(err);
     }
@@ -2810,7 +2808,8 @@ public static void TestECH(ж<testing.T> t) {
         NotBefore: time.Now().Add(-time.Hour),
         NotAfter: time.Now().Add(time.Hour)
     ));
-    (var publicCertDER, err) = Δx509.CreateCertificate(rand.Reader, tmpl, tmpl, k.Public(), k.OrTypedNil());
+    var evalᴛ1 = k.Public();
+    (var publicCertDER, err) = Δx509.CreateCertificate(rand.Reader, tmpl, tmpl, evalᴛ1, k.OrTypedNil());
     if (err != nil) {
         t.Fatal(err);
     }
@@ -2819,7 +2818,8 @@ public static void TestECH(ж<testing.T> t) {
         t.Fatal(err);
     }
     tmpl.DNSNames[0] = secretExampleˢ;
-    (var secretCertDER, err) = Δx509.CreateCertificate(rand.Reader, tmpl, tmpl, k.Public(), k.OrTypedNil());
+    var evalᴛ2 = k.Public();
+    (var secretCertDER, err) = Δx509.CreateCertificate(rand.Reader, tmpl, tmpl, evalᴛ2, k.OrTypedNil());
     if (err != nil) {
         t.Fatal(err);
     }
@@ -2873,13 +2873,11 @@ public static void TestECH(ж<testing.T> t) {
     clientConfig.Time = default;
     clientConfig.MinVersion = VersionTLS13;
     clientConfig.ServerName = secretExampleˢ;
-    var evalᴛ1 = Δx509.NewCertPool();
-    clientConfig.RootCAs = evalᴛ1;
+    clientConfig.RootCAs = Δx509.NewCertPool();
     clientConfig.RootCAs.AddCert(secretCert);
     clientConfig.RootCAs.AddCert(publicCert);
     clientConfig.EncryptedClientHelloConfigList = echConfigList;
-    var evalᴛ2 = NewLRUClientSessionCache(2);
-    clientConfig.ClientSessionCache = evalᴛ2;
+    clientConfig.ClientSessionCache = NewLRUClientSessionCache(2);
     serverConfig.InsecureSkipVerify = false;
     serverConfig.Rand = rand.Reader;
     serverConfig.Time = default;
@@ -2889,9 +2887,8 @@ public static void TestECH(ж<testing.T> t) {
         new(ΔCertificate: [publicCertDER], PrivateKey: k.OrTypedNil()),
         new(ΔCertificate: [secretCertDER], PrivateKey: k.OrTypedNil())
     ];
-    var evalᴛ3 = echKey.Bytes();
     serverConfig.EncryptedClientHelloKeys = slice<global::go.crypto.tls_package.EncryptedClientHelloKey>([
-        new(Config: echConfig, PrivateKey: evalᴛ3, SendAsRetry: true)
+        new(Config: echConfig, PrivateKey: echKey.Bytes(), SendAsRetry: true)
     ]);
 
     var clientConfigʗ1 = clientConfig;
@@ -2926,18 +2923,14 @@ public static void TestECH(ж<testing.T> t) {
 
     var echConfigʗ2 = echConfig;
     var echKeyʗ1 = echKey;
-    serverConfig.GetEncryptedClientHelloKeys = [GoFunc("TestECH.func4")] (slice<global::go.crypto.tls_package.EncryptedClientHelloKey>, error) (ж<global::go.crypto.tls_package.ClientHelloInfo> _) => {
-        var evalᴛ4 = echKeyʗ1.Bytes();
-        return (slice<global::go.crypto.tls_package.EncryptedClientHelloKey>([new(Config: echConfigʗ2, PrivateKey: evalᴛ4, SendAsRetry: true)]), default);
-    };
+    serverConfig.GetEncryptedClientHelloKeys = [GoFunc("TestECH.func4")] (slice<global::go.crypto.tls_package.EncryptedClientHelloKey>, error) (ж<global::go.crypto.tls_package.ClientHelloInfo> _) => (slice<global::go.crypto.tls_package.EncryptedClientHelloKey>([new(Config: echConfigʗ2, PrivateKey: echKeyʗ1.Bytes(), SendAsRetry: true)]), default);
     (var randKey, err) = ecdh.X25519().GenerateKey(rand.Reader);
     if (err != nil) {
         t.Fatal(err);
     }
     var randConfig = marshalECHConfig(32, randKey.PublicKey().Bytes(), randomExampleˢ, 32);
-    var evalᴛ5 = randKey.Bytes();
     serverConfig.EncryptedClientHelloKeys = slice<global::go.crypto.tls_package.EncryptedClientHelloKey>([
-        new(Config: randConfig, PrivateKey: evalᴛ5, SendAsRetry: true)
+        new(Config: randConfig, PrivateKey: randKey.Bytes(), SendAsRetry: true)
     ]);
 
     check();

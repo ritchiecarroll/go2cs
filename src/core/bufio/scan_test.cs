@@ -396,8 +396,7 @@ public static void TestErrAtEOF(ж<Δtesting.T> t) {
     while (s.Scan()) {
     }
     if (!AreEqual(s.Err(), testError)) {
-        var evalᴛ1 = s.Err();
-        t.Fatal(wrongErrorˢ, evalᴛ1);
+        t.Fatal(wrongErrorˢ, s.Err());
     }
 }
 
@@ -533,8 +532,7 @@ public static void TestDontLoopForever(ж<Δtesting.T> t) { GoFrame ᒐ = defaul
         }
     }
     if (s.Err() != nil) {
-        var evalᴛ1 = s.Err();
-        t.Fatal(afterScanˢ, evalᴛ1);
+        t.Fatal(afterScanˢ, s.Err());
     }
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 

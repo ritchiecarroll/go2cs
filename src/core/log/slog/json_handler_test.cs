@@ -219,18 +219,13 @@ public static void TestJSONAllocs(ж<testing.T> t) {
         var testErrʗ2 = testErrʗ1;
         var testEventʗ2 = testEventʗ1;
         wantAllocs(tΔ2, 1, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestJSONAllocs.func2.1")] () => {
-            var evalᴛ1 = go.log.slog_package.String(componentˢ, subtestˢ);
-            var evalᴛ2 = Int("id", 67890);
-            var evalᴛ3 = go.log.slog_package.Bool(flagˢ, true);
-            var evalᴛ4 = go.log.slog_package.Any(errorˢ2, testErrʗ2);
-            var evalᴛ5 = go.log.slog_package.Any(eventˢ, testEventʗ2);
             lʗ4.LogAttrs(ctxʗ4, LevelInfo,
                 helloWorldˢ,
-                evalᴛ1,
-                evalᴛ2,
-                evalᴛ3,
-                evalᴛ4,
-                evalᴛ5);
+                go.log.slog_package.String(componentˢ, subtestˢ),
+                Int("id", 67890),
+                go.log.slog_package.Bool(flagˢ, true),
+                go.log.slog_package.Any(errorˢ2, testErrʗ2),
+                go.log.slog_package.Any(eventˢ, testEventʗ2));
         });
     });
 }
@@ -398,15 +393,11 @@ public static void BenchmarkPreformatting(ж<testing.B> b) { GoFrame ᒐ = defau
             bΔ1.ReportAllocs();
             bΔ1.ResetTimer();
             for (nint i = 0; i < (~bΔ1).N; i++) {
-                var evalᴛ7 = go.log.slog_package.String(moduleˢ, githubComGoogleGoCmpˢ);
-                var evalᴛ8 = go.log.slog_package.String(versionˢ, v1234ˢ);
-                var evalᴛ9 = Int(countˢ, 23);
-                var evalᴛ10 = Int(numberˢ, 123456);
                 l.LogAttrs(ctxʗ1, LevelInfo, thisIsATypicalLogMessageˢ,
-                    evalᴛ7,
-                    evalᴛ8,
-                    evalᴛ9,
-                    evalᴛ10);
+                    go.log.slog_package.String(moduleˢ, githubComGoogleGoCmpˢ),
+                    go.log.slog_package.String(versionˢ, v1234ˢ),
+                    Int(countˢ, 23),
+                    Int(numberˢ, 123456));
             }
         });
     }

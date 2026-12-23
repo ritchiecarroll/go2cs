@@ -795,19 +795,17 @@ public static void TestInstanceInfo(ж<testing.T> t) {
             if (err != nil && (pkgΔ1 == nil || pkgΔ1.Name() != "issue51803"u8)) {
                 t.Fatal(err);
             }
-            var evalᴛ1 = pkgΔ1.Name();
-            importsʗ1[evalᴛ1] = pkgΔ1;
+            importsʗ1[pkgΔ1.Name()] = pkgΔ1;
             return pkgΔ1;
         }
         makePkg(lib);
         var pkg = makePkg(test.src);
 
-        var evalᴛ2 = pkg.Name();
         var instMapʗ2 = instMap;
         var pkgʗ1 = pkg;
         var testʗ1 = test;
         var useMapʗ2 = useMap;
-        t.Run(evalᴛ2, [GoFunc("TestInstanceInfo.func2")] (ж<testing.T> tΔ1) => {
+        t.Run(pkg.Name(), [GoFunc("TestInstanceInfo.func2")] (ж<testing.T> tΔ1) => {
             // Sort instances in source order for stability.
             var instances = sortedInstances(instMapʗ2);
             {
@@ -1063,12 +1061,10 @@ public static void TestGenericMethodInfo(ж<testing.T> t) {
                     var use = Ꮡinfo.Value.Uses[sel.Sel]._<ж<types.Func>>();
                     var selection = Ꮡinfo.Value.Selections[sel];
                     if (selection.Kind() != MethodVal) {
-                        var evalᴛ1 = selection.Kind();
-                        t.Errorf("Selection kind = %v, want %v", evalᴛ1, MethodVal);
+                        t.Errorf("Selection kind = %v, want %v", selection.Kind(), MethodVal);
                     }
                     if (!AreEqual(selection.Obj(), use)) {
-                        var evalᴛ2 = selection.Obj();
-                        t.Errorf("info.Selections contains %v, want %v", evalᴛ2, use.OrTypedNil());
+                        t.Errorf("info.Selections contains %v, want %v", selection.Obj(), use.OrTypedNil());
                     }
                     var exprᴛ2 = sel.Sel.Name;
                     switch (ᐧ) {
@@ -1984,10 +1980,8 @@ public static void TestSelection(ж<testing.T> t) {
     foreach (var (e, sel) in selections) {
         _ = sel.String(); // assertion: must not panic
 
-        var evalᴛ1 = e.Pos();
-        nint start = fset.Position(evalᴛ1).Offset;
-        var evalᴛ2 = e.End();
-        nint end = fset.Position(evalᴛ2).Offset;
+        nint start = fset.Position(e.Pos()).Offset;
+        nint end = fset.Position(e.End()).Offset;
         @string syntax = mainSrc.slice(start, end); // (all SelectorExprs are in main, not lib)
 
         @string direct = ".";
@@ -2015,9 +2009,7 @@ public static void TestSelection(ж<testing.T> t) {
                 t.Errorf("%s: Recv() = %s, want %s", syntax, gotΔ1, wantΔ1);
             }
         } else if (sig != nil && sig.Recv() != nil) {
-            var evalᴛ3 = sig.Recv();
-            var evalᴛ4 = evalᴛ3.Type();
-            t.Errorf("%s: signature has receiver %s", sig.OrTypedNil(), evalᴛ4);
+            t.Errorf("%s: signature has receiver %s", sig.OrTypedNil(), sig.Recv().Type());
         }
     }
     // Assert that all wantOut entries were used exactly once.
@@ -2700,8 +2692,7 @@ public static void TestFailedImport(ж<testing.T> t) {
         }
         var imp = imports[0];
         if (imp.Name() != "foo"u8) {
-            var evalᴛ1 = imp.Name();
-            t.Errorf(@"for %s importer, got %q, want ""foo""", compiler, evalᴛ1);
+            t.Errorf(@"for %s importer, got %q, want ""foo""", compiler, imp.Name());
             continue;
         }
 
@@ -2710,8 +2701,7 @@ public static void TestFailedImport(ж<testing.T> t) {
             if (ident.Name == "foo"u8) {
                 var (objΔ1, ok) = obj._<ж<types.PkgName>>(ᐧ); if (ok) {
                     if (objΔ1.Imported() != imp) {
-                        var evalᴛ2 = objΔ1.Imported();
-                        t.Errorf("%s resolved to %v; want %v", ident.OrTypedNil(), evalᴛ2.OrTypedNil(), imp.OrTypedNil());
+                        t.Errorf("%s resolved to %v; want %v", ident.OrTypedNil(), objΔ1.Imported().OrTypedNil(), imp.OrTypedNil());
                     }
                 } else {
                     t.Errorf("%s resolved to %v; want package name", ident.OrTypedNil(), objΔ1.OrTypedNil());
@@ -2896,9 +2886,7 @@ public static void TestInstanceIdentity(ж<testing.T> t) {
     var a = imports["a"].Scope().Lookup("A");
     var b = imports["b"].Scope().Lookup("B");
     if (!Identical(a.Type(), b.Type())) {
-        var evalᴛ1 = a.Type();
-        var evalᴛ2 = b.Type();
-        t.Errorf("mismatching types: a.A: %s, b.B: %s", evalᴛ1, evalᴛ2);
+        t.Errorf("mismatching types: a.A: %s, b.B: %s", a.Type(), b.Type());
     }
 }
 
@@ -3526,8 +3514,7 @@ public static void TestAnyHijacking_Check(ж<testing.T> t) {
                     var pkg = mustTypecheck(packagePVarXAnyˢ, nil, nil);
                     var x = pkg.Scope().Lookup("x");
                     var (_, gotAlias) = x.Type()._<ж<types.Alias>>(ᐧ); if (gotAlias != enableAlias) {
-                        var evalᴛ1 = x.Type();
-                        tΔ1.Errorf(@"Lookup(""x"").Type() is %T: got Alias: %t, want %t", evalᴛ1, gotAlias, enableAlias);
+                        tΔ1.Errorf(@"Lookup(""x"").Type() is %T: got Alias: %t, want %t", x.Type(), gotAlias, enableAlias);
                     }
                 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
             }

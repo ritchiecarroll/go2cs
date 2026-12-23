@@ -450,8 +450,7 @@ internal static ж<transportDialTester> newTransportDialTester(ж<testing.T> t, 
             return (default, errors.New(testFinishedˢ));
         }}
 
-        var evalᴛ1 = dtʗ1.cst.li.connect();
-        c.fakeNetConn = evalᴛ1;
+        c.fakeNetConn = dtʗ1.cst.li.connect();
         var cʗ1 = c;
         t.Cleanup([GoFunc("newTransportDialTester.func1.1")] () => {
             cʗ1.fakeNetConn.Close();
@@ -460,12 +459,18 @@ internal static ж<transportDialTester> newTransportDialTester(ж<testing.T> t, 
         // to let tests associate requests with connections.
         return (c, default);
     }
+
     var dialContextʗ1 = dialContext;
     var dtʗ2 = dt;
-    var evalᴛ2 = appendꓸꓸꓸ(new any[]{optFakeNet.OrTypedNil(), [GoFunc("newTransportDialTester.func3")] (ж<Δhttp.Transport> tr) => {
+    dt.cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("newTransportDialTester.func2")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         // Write response headers when we receive a request.
+        Δhttp.NewResponseController(w).EnableFullDuplex();
+        w.WriteHeader(200);
+        Δhttp.NewResponseController(w).Flush();
         // Wait for the client to send the request body,
         // to synchronize with the rest of the test.
+        io.ReadAll(r.Body);
+    })), appendꓸꓸꓸ(new any[]{optFakeNet.OrTypedNil(), [GoFunc("newTransportDialTester.func3")] (ж<Δhttp.Transport> tr) => {
         var dialContextʗ2 = dialContextʗ1;
         var dtʗ3 = dtʗ2;
         tr.DialContext = [GoFunc("newTransportDialTester.func3.1")] (net.Conn, error) (context.Context ctx, @string network, @string addr) => {
@@ -493,14 +498,7 @@ internal static ж<transportDialTester> newTransportDialTester(ж<testing.T> t, 
             return (new tls.ConnжConn(tc), default);
         };
     }
-    }.slice(), opts);
-    var evalᴛ3 = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("newTransportDialTester.func2")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-        Δhttp.NewResponseController(w).EnableFullDuplex();
-        w.WriteHeader(200);
-        Δhttp.NewResponseController(w).Flush();
-        io.ReadAll(r.Body);
-    })), evalᴛ2.ꓸꓸꓸ);
-    dt.cst = evalᴛ3;
+    }.slice(), opts).ꓸꓸꓸ);
     return dt;
 }
 

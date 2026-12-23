@@ -356,10 +356,8 @@ public static partial void TestCallDepth(ж<testing.T> t) {
             }
 
             // spawn test executable
-            var evalᴛ1 = tΔ1.Name();
-            var evalᴛ2 = Δregexp.QuoteMeta(evalᴛ1);
             var cmd = testenv.Command(new log_test_package.testing_TжTB(tΔ1), ep,
-                "-test.run=^"u8 + evalᴛ2 + "$"u8,
+                "-test.run=^"u8 + Δregexp.QuoteMeta(tΔ1.Name()) + "$"u8,
                 testCount1ˢ);
             cmd.Env = append(cmd.Environ(), envVar + "=1");
 

@@ -81,8 +81,7 @@ public static void TestForCompiler(ж<testing.T> t) {
         // Check that the fileset positions are accurate.
         // https://github.com/golang/go#28995
         var mathBigInt = pkg.Scope().Lookup(intˢ);
-        var evalᴛ1 = mathBigInt.Pos();
-        var posn = fsetʗ1.Position(evalᴛ1); // "$GOROOT/src/math/big/int.go:25:1"
+        var posn = fsetʗ1.Position(mathBigInt.Pos()); // "$GOROOT/src/math/big/int.go:25:1"
         @string filename = strings.Replace(posn.Filename, gorootˢ, testenv.GOROOT(new importer_internal_test_package.testing_TжTB(tΔ1)), 1);
         (var data, errΔ1) = os.ReadFile(filename);
         if (errΔ1 != nil) {
@@ -124,8 +123,7 @@ public static void TestForCompiler(ж<testing.T> t) {
         // Even though we open math/big.a, the import request was for math/bigger
         // and that should be recorded in pkg.Path(), at least for the gc toolchain.
         if (pkg.Path() != "math/bigger"u8) {
-            var evalᴛ2 = pkg.Path();
-            tΔ2.Fatalf("Path() = %q, want %q", evalᴛ2, mathBiggerˢ);
+            tΔ2.Fatalf("Path() = %q, want %q", pkg.Path(), mathBiggerˢ);
         }
     });
 }

@@ -817,8 +817,7 @@ internal static void testTraceProg(ж<testing.T> t, @string progName, Action<ж<
                 }
                 return defaultˢ;
             }
-            var evalᴛ1 = suffix(stress);
-            testtrace.Dump(tΔ1, fmt.Sprintf("%s.%s"u8, testName, evalᴛ1), tb, dumpTraces.Value);
+            testtrace.Dump(tΔ1, fmt.Sprintf("%s.%s"u8, testName, suffix(stress)), tb, dumpTraces.Value);
         }
     }
     var runTestʗ1 = runTest;

@@ -264,10 +264,7 @@ internal static void benchmarkDecodeSlice(ж<testing.B> Ꮡb, any a) {
     Ꮡb.RunParallel([GoFunc("benchmarkDecodeSlice.func1")] (ж<testing.PB> pb) => {
         // TODO(#19025): Move per-thread allocation before ResetTimer.
         var rp = reflect.New(rtʗ1);
-        var evalᴛ1 = rp.Elem();
-        var evalᴛ2 = raʗ1.Len();
-        var evalᴛ3 = raʗ1.Cap();
-        evalᴛ1.Set(reflect.MakeSlice(rtʗ1, evalᴛ2, evalᴛ3));
+        rp.Elem().Set(reflect.MakeSlice(rtʗ1, raʗ1.Len(), raʗ1.Cap()));
         var p = rp.Interface();
 
         ref var bbuf = ref heap<benchmarkBuf>(new benchmarkBuf(data: Ꮡbuf.Value.Bytes()), out var Ꮡbbuf);

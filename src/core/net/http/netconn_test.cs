@@ -510,14 +510,12 @@ internal static void setDeadline⁔(/*this*/ ж<deadlineContext> Ꮡt, time.Time
         return;
     }
     // Create a new timer to cancel the context at the deadline.
-    var evalᴛ2 = deadline.Sub(now);
-    var evalᴛ3 = time.AfterFunc(evalᴛ2, [GoFunc("(*deadlineContext).setDeadline.func1")] () => { GoFrame ᒐ = default; try {
+    t.timer = time.AfterFunc(deadline.Sub(now), [GoFunc("(*deadlineContext).setDeadline.func1")] () => { GoFrame ᒐ = default; try {
         Ꮡt.Value.mu.Lock();
         defer(Ꮡt.Ꮡmu.Unlock, ref ᒐ);
         Ꮡt.Value.cancel(os.ErrDeadlineExceeded);
         Ꮡt.Value.cancel = default;
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
-    t.timer = evalᴛ3;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end http_test_package

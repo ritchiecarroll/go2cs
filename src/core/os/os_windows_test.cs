@@ -2301,9 +2301,7 @@ public static partial void TestFileAssociatedWithExternalIOCP(ж<Δtesting.T> t)
     _ = newFileOverlapped(new os_test_package.testing_TжTB(t), name, true); // just open a pipe client
 
     // Use a file to exercise WriteAt.
-    var evalᴛ1 = t.TempDir();
-    var evalᴛ2 = filepath.Join(evalᴛ1, "a");
-    var @file = newFileOverlapped(new os_test_package.testing_TжTB(t), evalᴛ2, true);
+    var @file = newFileOverlapped(new os_test_package.testing_TжTB(t), filepath.Join(t.TempDir(), "a"), true);
 
     var (iocp, err) = windows.CreateIoCompletionPort(syscall.InvalidHandle, 0, 0, 0);
     if (err != nil) {
@@ -2376,9 +2374,7 @@ public static partial void TestFileAssociatedWithExternalIOCP(ж<Δtesting.T> t)
 public static partial void TestFileWriteFdRace(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
     t.Parallel();
 
-    var evalᴛ1 = t.TempDir();
-    var evalᴛ2 = filepath.Join(evalᴛ1, "a");
-    var f = newFileOverlapped(new os_test_package.testing_TжTB(t), evalᴛ2, true);
+    var f = newFileOverlapped(new os_test_package.testing_TжTB(t), filepath.Join(t.TempDir(), "a"), true);
 
     ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
     Ꮡwg.Add(2);
@@ -2665,11 +2661,7 @@ public static void TestNewFileStdinBlocked(ж<Δtesting.T> t) {
     });
 
     time.Sleep(100 * time.Millisecond); // Give time for the read to start.
-    var evalᴛ1 = t.Context();
-    var evalᴛ2 = testenv.Executable(new os_test_package.testing_TжTB(t));
-    var evalᴛ3 = t.Name();
-    var evalᴛ4 = fmt.Sprintf("-test.run=^%s$"u8, evalᴛ3);
-    var cmd = testenv.CommandContext(new os_test_package.testing_TжTB(t), evalᴛ1, evalᴛ2, evalᴛ4);
+    var cmd = testenv.CommandContext(new os_test_package.testing_TжTB(t), t.Context(), testenv.Executable(new os_test_package.testing_TжTB(t)), fmt.Sprintf("-test.run=^%s$"u8, t.Name()));
     cmd.Env = cmd.Environ();
     cmd.Env = append(cmd.Env, (@string)"GO_WANT_HELPER_PROCESS=1");
     cmd.Stdin = new os_test_package.os_FileжReader(stdin);

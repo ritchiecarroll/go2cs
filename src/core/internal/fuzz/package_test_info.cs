@@ -45,10 +45,10 @@ using System.Runtime.CompilerServices;
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("internal/fuzz/encoding_test.go", "encoding_test.cs", "ACQcggDgAfgClKioAAoUspKCgoKUlIKUgoKmgoKUgoKCAAUSsoKCppKSgoIABRKygoKmkoKSgoLcgoKCgoKClIKCyoKCgoKCgpSCgsqigoKCgoKCgpSClIKUgoKUgpSCgoLKooKCgoKCgoKCgpSCgpSCgpSClIKCyqKCgpSCgpSCgpSClIKC", "202-215:1;224-249:2;263-268:1;283-288:1;332-350:1;365-380:1;388-403:1", "", "38=Invoke/1/1/200")]
 [assembly: GoPositionMap("internal/fuzz/minimize_test.go", "minimize_test.cs", "ACAqggADFIKCgoKmgpQABxCCgpSClAAHEIKClIKUAAcQgoKUAAcQgoKCgqaClAAHEIKClAAHEIKCgpTuspKCuoKCgoKUgpSClIIAChKyloKCgoKClIKUgg==", "31-43:1;49-58:2;64-73:3;79-85:4;91-103:5;109-115:6;121-128:7;135-157:8;138-140:8.1;165-167:1")]
-[assembly: GoPositionMap("internal/fuzz/mutator_test.go", "mutator_test.cs", "AA8egoKAkoKUAAcQkoKUlIKSuJSCgoCSgpQABxCSgpSUgpK4lIKCgJKClAAQIoKigpK4xIKCgoKCgoKClII=", "17-17:1;29-39:2;45-45:1;57-67:2;73-73:1;95-100:2", "", "", "", "18:57,19:9,50:58,51:9,82:65,83:9")]
+[assembly: GoPositionMap("internal/fuzz/mutator_test.go", "mutator_test.cs", "AA8egoKAkoKUAAcQkoKUlIKCuJSCgoCSgpQABxCSgpSUgoK4lIKCgJKClAAQIoKigoK4xIKCgoKCgoKClII=", "17-17:1;29-39:2;45-45:1;57-67:2;73-73:1;95-100:2", "", "", "", "18:57,19:9,49:58,50:9,80:65,81:9")]
 [assembly: GoPositionMap("internal/fuzz/mutators_byteslice_test.go", "mutators_byteslice_test.cs", "ABImgoKCpoKCgqaCgoKmgoKCpoKmggAKBoIAceoBkoKClIKCggAKDIIAFDCykpKSgoKC", "169-179:1;209-219:1;211-217:1.1")]
 [assembly: GoPositionMap("internal/fuzz/queue_test.go", "queue_test.cs", "AAoSpJKAgqSAgsiCgoKClIKCgtyCgoKCgoKClJSCgqaCgoI=")]
-[assembly: GoPositionMap("internal/fuzz/worker_test.go", "worker_test.cs", "ABgslIKCgoKU1qKClIKAkpTKgoKUkoK4goKUlIKCgoKUlJjCgpSCgoKS/sKClIKCgoKCuIKClIKUgpQAAxDCgriClIKCgoKCgpSSgqaSlJKCpqaCgpKCgpTUgoKmuJKClIKCppSCgpKCgoKCgrKCgoKClJSCgrg=", "38-38:1;42-42:2;50-54:3;137-141:1;145-149:2;156-156:1;175-179:1;190-203:2;192-198:2.1", "", "141=TypeOf/1/1/1", "178:17", "46:63,47:9,61:63,62:9,203:59,204:9")]
+[assembly: GoPositionMap("internal/fuzz/worker_test.go", "worker_test.cs", "ABgslIKCgoKU1qKClIKAkpTKgoKUkoK4goKUlIKCgoKUlJjCgpSCgoKS/sKClIKCgoKCuJKClIKUgpQAAxDCgriClIKCgoKCgpSSgqaClJKCpqaCgpKCgpTUgoKmuJKClIKCppSCgpKCgoKCgqKCgoKClJSCgrg=", "38-38:1;42-42:2;50-54:3;137-141:1;145-149:2;156-156:1;175-179:1;190-203:2;192-198:2.1", "", "142=TypeOf/1/1/1", "178:17", "46:63,47:9,61:63,62:9,203:59,204:9")]
 // </GoSourcePositionMaps>
 
 namespace go.@internal;

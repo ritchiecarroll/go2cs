@@ -173,6 +173,53 @@ internal static nint besideTyped(nint n, nint @base) {
     return @base + ((nint)1 << (int)(n & 63));
 }
 
+internal static (nint, nint, nint, nint) smallArithmetic(nint n) {
+    nint a = ((nint)1 << (int)(n & 15)) * 1000000;
+    nint b = ((nint)1 << (int)(n & 30)) + ((nint)1 << (int)(n & 30));
+    nint c = (((nint)1 << (int)(n & 15)) - 1) * 65536 * 4;
+    nint d = -((nint)1 << (int)(n & 30)) * 3;
+    return (a, b, c, d);
+}
+
+internal static (nint, nint, nint) smallShifted(nint n) {
+    nint a = ((nint)1 << (int)(n & 15)) << (int)(n & 31);
+    nint b = ((nint)1000000 >> (int)(n & 3)) * ((nint)1 << (int)(n & 15));
+    nint c = ~((nint)1 << (int)(n & 15)) * 1000000;
+    return (a, b, c);
+}
+
+internal static (nint, nint, any, any) smallShiftedFurther(nint n, nuint m) {
+    return (((nint)1 << (int)(n & 7)).Lsh(m), (((nint)1 << (int)(n & 7)) + 1).Lsh(m), (-((nint)1 << (int)(n & 7))).Lsh(m), ((nint)1000 << (int)(n & 7)).Rsh(m));
+}
+
+internal static (nint, nint, bool) smallOperand(nint n, nint @base) {
+    nint total = 3 * ((nint)1 << (int)(n & 30));
+    total += ((nint)1 << (int)(n & 30)) * 2;
+    return (total, @base * (1 << (int)(n & 30)) * 4, ((nint)1 << (int)(n & 15)) * 1000000 > unchecked((nint)(2147483648L)));
+}
+
+internal static (slice<nint>, pair, nint) smallElement(nint n) {
+    var table = new slice<nint>(6);
+    table[(1 << (int)(n & 2)) + 1] = ((nint)1 << (int)(n & 30)) * 5;
+    return (table, new pair(low: ((nint)1 << (int)(n & 15)) * 1000000, high: 7 * ((nint)1 << (int)(n & 30)) / 7), take(((nint)1 << (int)(n & 15)) * 1000000));
+}
+
+internal static (any, any, any) smallBoxed(nint n) {
+    any a = ((nint)1 << (int)(n & 7));
+    var b = slice<any>([(nint)1 << (int)(n & 7), (nint)1000 >> (int)(n & 31)]);
+    return (a, b[1], new map<any, any>{[((nint)1 << (int)(n & 3))] = -((nint)1 << (int)(n & 7))}[((nint)1 << (int)(n & 3))]);
+}
+
+internal static (nint, bool, bool) smallAsserted(nint n) {
+    any a = ((nint)1 << (int)(n & 7));
+    var (v, ok) = a._<nint>(ᐧ);
+    return (v, ok, AreEqual(a, ((nint)1 << (int)(n & 7))));
+}
+
+internal static (any, any) smallGeneric(nint n) {
+    return (id((nint)1 << (int)(n & 7)), (any)max((nint)1 << (int)(n & 3), 5));
+}
+
 internal static nint genericCount<N>(N n)
     where N : /* int | uint */ IAdditionOperators<N, N, N>, ISubtractionOperators<N, N, N>, IMultiplyOperators<N, N, N>, IDivisionOperators<N, N, N>, IIncrementOperators<N>, IDecrementOperators<N>, IUnaryNegationOperators<N, N>, IModulusOperators<N, N, N>, IBitwiseOperators<N, N, N>, IShiftOperators<N, int, N>, IEqualityOperators<N, N, bool>, IComparisonOperators<N, N, bool>, new()
 {
@@ -211,6 +258,22 @@ internal static void main() {
         fmt.Println(literalArithmetic(n), typedReceiver(n), unmasked(n));
         var (ᴛ14, ᴛ15) = inLiteral(n);
         fmt.Println(ᴛ14, ᴛ15);
+        var (ᴛ16, ᴛ17, ᴛ18, ᴛ19) = smallArithmetic(n);
+        fmt.Println(ᴛ16, ᴛ17, ᴛ18, ᴛ19);
+        var (ᴛ20, ᴛ21, ᴛ22) = smallShifted(n);
+        fmt.Println(ᴛ20, ᴛ21, ᴛ22);
+        var (ᴛ23, ᴛ24, ᴛ25, ᴛ26) = smallShiftedFurther(n, (nuint)n);
+        fmt.Println(ᴛ23, ᴛ24, ᴛ25, ᴛ26);
+        var (ᴛ27, ᴛ28, ᴛ29) = smallOperand(n, 3);
+        fmt.Println(ᴛ27, ᴛ28, ᴛ29);
+        var (ᴛ30, ᴛ31, ᴛ32) = smallElement(n);
+        fmt.Println(ᴛ30, ᴛ31, ᴛ32);
+        var (c, d, e) = smallBoxed(n);
+        fmt.Printf("%v %T %v %T %v %T\n"u8, c, c, d, d, e, e);
+        var (ᴛ33, ᴛ34, ᴛ35) = smallAsserted(n);
+        fmt.Println(ᴛ33, ᴛ34, ᴛ35);
+        var (h, i) = smallGeneric(n);
+        fmt.Printf("%v %T %v %T\n"u8, h, h, i, i);
         fmt.Println(besideTyped(n, 5), genericCount(n), genericCount((nuint)n), genericResult<nint>(n), genericResult<int64>(n));
     }
 }

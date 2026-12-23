@@ -1,12 +1,34 @@
 # Async twins: goroutines on a small pool of threads
 
-By default, each goroutine in a converted program runs on its own operating-system thread. A goroutine that waits,
-on a channel, a lock or a timer, keeps that thread while it waits. Go itself runs goroutines on a small pool of
-threads instead: a goroutine that waits gives its thread back, and another goroutine runs on it.
+By default, each goroutine in a converted program runs on its own operating-system thread, and a goroutine that waits,
+on a channel, a lock or a timer, keeps its thread while it waits. That works up to a few thousand goroutines. Go runs
+goroutines on a small pool of threads instead: one that waits gives its thread back, and another runs on it. **Async
+twins** let a converted program work the same way, on a pool of threads that stays small however many goroutines wait.
+A program with 100,000 goroutines waiting on a channel runs on fewer than 30 threads with them, and ends with an error
+on Linux without them. They change how many threads a program uses, not what it prints.
+<!-- 2026-12-23 (C5), dbcca8e098, linux-x64, vm.max_map_count 65530, n goroutines each receiving once from one channel: with
+     the scheduler 5,000 / 20,000 / 100,000 end in 1 / 1 / 2 s with 22 / 22 / 27 threads; without it 5,000 runs and 20,000
+     ends with "Out of memory.", exit 134. -->
 
-**Async twins** let a converted program work the same way. They are experimental and opt-in: a program gets them
-only when it is built with twins and run with the scheduler switched on, as [How to opt in](#how-to-opt-in) describes.
-A program that does not opt in runs exactly as it does without them.
+**When to use them, and when not.** Try them when your program keeps thousands of goroutines waiting at the same time on
+channels, timers or a `select`, and runs out of threads or memory. Leave them alone otherwise. A program with a few
+hundred goroutines, or one that mostly computes, gains nothing. A network server gains little: a goroutine that waits
+for a connection to send or receive keeps its thread. They are experimental, some common ways to wait
+[still hold a thread](#waits-that-hold-a-thread), and a program that deadlocks hangs where it would otherwise stop with
+Go's error ([Limits](#limits)).
+
+Nothing changes unless you ask for it: a program gets twins only when it is built with them and started with the
+scheduler switched on. Your Go source and the converted C# stay the same.
+
+In short, for a converted program whose project file is `pool.csproj`:
+
+```shell
+dotnet build -c Release -p:GoTwinsFor=pool pool.csproj
+GO2CS_MN=1 GO2CS_MN_READING=1 dotnet run -c Release --no-build --project pool.csproj
+```
+
+The program prints what it always prints, and a line that starts with `READING go-scheduler` when it exits.
+[How to opt in](#how-to-opt-in) explains both commands and what the line tells you.
 
 Only the environment variables and build properties named on this page are supported. Others that you find in the
 generated files or in golib may change or go away in any release.
@@ -42,10 +64,10 @@ the converted program's entry point starts `main`'s twin when the program is bui
   functions, methods, promoted methods of embedded structs and interface members. Members that are not public get one
   where the analysis needs it.
 - **The standard library.** Every converted package of the standard library is built with twins, so a
-  standard-library call from a twinned program that waits on a channel, a `select`, a timer or another goroutine
-  parks as your own code does. A call that waits in the operating system, such as a file read, still keeps its thread
-  (see [What stays on a thread](#what-you-get-and-what-it-costs)). The `go.*` packages carry
-  their twins from 1.26.12.1; those published as 1.26.11.1 carry none ([Limits](#limits)).
+  standard-library call from a twinned program that waits on a channel, a `select` or a timer usually parks as your own
+  code does. `sync.RWMutex` does not. A call that waits in the operating system, such as a file or network read, still
+  keeps its thread (see [Waits that hold a thread](#waits-that-hold-a-thread)). The `go.*` packages carry their twins
+  from 1.26.12.1; those published as 1.26.11.1 carry none ([Limits](#limits)).
   <!-- Row 17 (G, 2026-11-29; the owner's ruling of 2026-11-27, COORD's of 2026-11-29): GoStdlibTwins defaults to
        true in src/core/Directory.Build.props, so the build, and push-nuget.ps1's pack of it, twin every converted
        package but golib and the hand-owned ones (repoguard TestStdlibTwinsDefaultOn). The size this costs a Native
@@ -53,17 +75,17 @@ the converted program's entry point starts `main`'s twin when the program is bui
 - **Three operations, written by hand.** `sync.Mutex.Lock`, `sync.WaitGroup.Wait` and `time.Sleep` have twins written
   by hand. A `time.Sleep` parks in any twinned function, and so does a `sync.WaitGroup.Wait` that has to wait. A
   `sync.Mutex.Lock` that has to wait parks only inside a function that can also wait on something else: a channel
-  operation, a `select`, a `time.Sleep`, or a call that parks. A function whose only wait is `Lock` keeps its plain
-  form, and a contended `Lock` there blocks its thread. Channel operations and `select` park in the runtime library
-  itself.
+  operation, a `select`, a `time.Sleep`, or a call that parks; or in a function literal that a `go` statement starts.
+  Any other function whose only wait is `Lock` keeps its plain form, and a contended `Lock` there blocks its thread.
+  Channel operations and `select` park in the runtime library itself.
   <!-- src/core/sync/mutex.cs, Lockꞏtwin: [GoParkWeak], "a call to Lock never makes its caller a twin"
        (P3's read, 2026-11-24). src/core/time/time_impl.cs, Sleepꞏtwin: no weak mark. src/core/sync/waitgroup.cs,
        Waitꞏtwin: "NOT WEAK: a Wait with a non-zero count always parks" (merge 6b75691b6a). -->
 - **Hand-written bodies.** A function whose body is written by hand rather than converted gets a forwarder twin,
   unless its author wrote the twin too, as for `sync.Mutex.Lock`. A forwarder runs the plain body, so a wait inside it
   keeps the thread.
-- **Not twinned:** generic functions, methods of generic types and members of generic interfaces. A call to one of
-  them is a plain call.
+- **Generic code.** A generic function that waits gets a twin, for the calls in its own project. Methods of generic
+  types and members of generic interfaces get none: a call to one of them is a plain call.
 - **A function literal stored in a package-level variable** gets no twin, so a goroutine that runs it stays on a
   thread, whatever it waits on: `var units = []unit{ {run: func() { ... }} }`. Move its body to a named function and
   store the name. To see whether your goroutines park, run with `GO2CS_MN_READING=1`: a `parks=` count near zero in
@@ -90,6 +112,38 @@ the converted program's entry point starts `main`'s twin when the program is bui
      started, as the function it was generated from"). -->
 
 
+## Waits that hold a thread
+
+These waits work, and the program prints the same, but each goroutine in one of them holds a thread, as it does without
+twins. **The build does not warn about them.** Where one matters, the form on the right parks.
+
+| Holds its thread | Write instead |
+|---|---|
+| `for v := range ch { … }` over a channel | `for { v, ok := <-ch; if !ok { break }; … }` |
+| A send on a channel of a defined type, `type sem chan struct{}` and `s <- struct{}{}` | `var c chan struct{} = s`, then `c <- struct{}{}`. A receive or a `select` on `s` parks |
+| A wait inside a deferred function, `defer func() { <-s }()` | the wait as a statement at the end of the function, where a panic need not reach it |
+| `sync.RWMutex`, `Lock` and `RLock` | a `sync.Mutex`, where readers need not share it |
+| `sync.Mutex.Lock` in a function that waits on nothing else | nothing, when the lock is held briefly |
+| A method taken as a value, `f := x.run` and then `f(ch)` | `x.run(ch)`; through an interface it parks too |
+| A method of a generic type | a function, generic or not |
+| A network read, write or accept, and so an HTTP request | nothing yet. Go parks these |
+| A file read, a cgo or system call | nothing: Go gives these a thread as well |
+
+In a `for` loop with a `switch` or `select` inside, use a label for the `break`, or `return`.
+
+The first one is the usual form of a worker pool. With 400 workers that range over a channel, a program uses about 400
+threads with or without twins. With the loop on the right it uses fewer than 30 (measured on linux/amd64 with four
+processors, also as Native AOT).
+<!-- 2026-12-23 (C5), a stranger's walk at dbcca8e098, linux-x64, GOMAXPROCS 4, 400 goroutines each, output equal to Go's in
+     every run. parks / peak-os-threads: range over a channel 7 / 413, the ok loop 2396 / 21; send on a defined channel
+     type 2 / 414 (through a chan variable 402 / 16; receive and select on it 402 / 16); receive in a deferred literal
+     2 / 414; RWMutex.RLock and Lock 2 / 414; Mutex.Lock in a method 2 / 415, in a go literal 402 / 21; a method value
+     100 of 300 goroutines held; 300 open TCP connections 1 / 316, 200 HTTP requests at once 1502 / 434 (835 threads
+     without the scheduler); a generic type's method 2 / 414, a generic function 402 / 16. Cause of the first: the
+     converter writes foreach over the channel, and TwinGenerator has no case for it; the enumerator receives with
+     block: true (src/core/golib/channel.cs GetEnumerator). None gives a GO2CS00xx warning. The pool as Native AOT, the
+     ok loop: 460 threads without the scheduler, 12 to 18 with it. -->
+
 ## How to opt in
 
 Opting in takes two switches: one when you build, one when you run.
@@ -111,9 +165,13 @@ Upgrading a program converted before this release: re-run the conversion, so the
 `Directory.Build.targets` imports go.lib's twin file. A NuGet consumer needs nothing more than the new packages.
 
 - `GoTwinsFor` names the projects to build with twins: their project file names without `.csproj`, separated by `;`.
-  Set it in the environment, or on the `dotnet build` command line with each `;` written as `%3B` (MSBuild otherwise
-  ends the property at the `;`). Name every converted project of your program that should park, the executable
-  included.
+  Name every converted project of your program that should park, the executable included. To list the names, look for
+  the `.csproj` files under your output folder: the package `two/lib` of a module becomes `two.lib.csproj`, so its
+  name is `two.lib`. **A name that matches no project is ignored without a message.**
+- Set `GoTwinsFor` in the environment, or on the `dotnet build` command line with each `;` written as `%3B` (MSBuild
+  otherwise ends the property at the `;`). In the environment it reaches every later command. On the command line it
+  counts for that command alone: a `dotnet run` or `dotnet publish` after it builds the program again, without twins,
+  and says nothing. Give the property again, or use `dotnet run --no-build`.
 - `GoTwins=true` in one project's own file also builds that project with twins, but go2cs writes the project file
   again on each conversion, and the property is lost then, with no error. Use `GoTwinsFor`.
 
@@ -129,33 +187,53 @@ the program runs.
 
 Without `GO2CS_MN=1`, a program built with twins runs each goroutine on its own thread, as it would without them.
 
-**How to tell it is on.** Run with `GO2CS_MN_READING=1` as well. The scheduler then writes one line to standard error
-when the program exits, starting `READING go-scheduler`, with what it counted: `parks=` is how many times a goroutine
-parked, and `peak-os-threads=` is the most threads the program ran at once. No line means the scheduler never
-started: `GO2CS_MN` was not `1`, or no goroutine started on a twin, for example because the executable was not named
-in `GoTwinsFor`. The line is for reading, and its fields may change between releases.
+**How to tell it is on.** Run with `GO2CS_MN_READING=1` as well. The scheduler then writes one long line to standard
+error when the program exits, starting `READING go-scheduler`. Two of its fields matter to you: `parks=` is how many
+times a goroutine gave its thread back, and `peak-os-threads=` is the most threads the program ran at once. About a
+dozen of those are .NET's own.
+
+| You see | It means | What to do |
+|---|---|---|
+| Many parks, and few threads | It works | |
+| No line | The scheduler never started | Set `GO2CS_MN` to exactly `1`; build again with the executable named in `GoTwinsFor`. A program that you stop, because it hangs, writes none either |
+| `parks=` near zero, or about as many threads as goroutines | The goroutines wait where nothing parks | Name the libraries in `GoTwinsFor` too; then look for the [waits that hold a thread](#waits-that-hold-a-thread) |
+
+The line is for reading, and its fields may change between releases.
 <!-- src/core/golib/runtime/GoScheduler.cs: GO2CS_MN is read as exactly "1"; the line is registered in Start(), which
      runs at the first Ready; Reading() writes parks= and peak-os-threads=. -->
 
-**An example.** A converted program whose executable project is `App.csproj` and whose library project is
-`Lib.csproj`:
+**An example with a library.** The module `two` has a program and the package `two/lib`, so its projects are
+`two.csproj` and `two.lib.csproj`:
 
 ```shell
-dotnet build -c Release -p:GoTwinsFor=App%3BLib App.csproj
-GO2CS_MN=1 GO2CS_MN_READING=1 dotnet run -c Release --no-build --project App.csproj
+dotnet build -c Release -p:GoTwinsFor=two%3Btwo.lib two.csproj
+GO2CS_MN=1 GO2CS_MN_READING=1 dotnet run -c Release --no-build --project two.csproj
 ```
+
+In PowerShell, set the variables first: `$env:GO2CS_MN = '1'`, `$env:GO2CS_MN_READING = '1'`, then `dotnet run …`.
+
+**With Native AOT.** Give `GoTwinsFor` to the publish, with the runtime identifier of your system, and start the
+executable with the same variables:
+
+```shell
+dotnet publish -c Release -r linux-x64 -p:PublishAot=true -p:GoTwinsFor=pool pool.csproj
+GO2CS_MN=1 GO2CS_MN_READING=1 bin/Release/net10.0/linux-x64/publish/pool
+```
+
+The publish takes minutes, and needs what [any Native AOT publish](FAQ.md#does-it-work-with-native-aot) needs. A
+publish without `PublishAot` takes `GoTwinsFor` the same way.
 
 ## What you get, and what it costs
 
 **What you get.** A program with many goroutines that spend most of their time waiting no longer needs a thread for
-each of them. Goroutines that wait in twinned code park and give their thread back, so the program runs on a pool of
-threads near `GOMAXPROCS` in size instead of one per waiting goroutine.
+each of them. Goroutines that wait in twinned code park and give their thread back, so the program runs on a small pool
+of threads, somewhat more than `GOMAXPROCS`, instead of one per waiting goroutine.
 
 **What stays on a thread.** A goroutine still holds its thread while it is inside a plain call that waits: a call into
-code built without twins, a function whose only wait is a `sync.Mutex.Lock`, a hand-written body, a native or system
-call, or a call the generator could not make awaitable (the
-diagnostics below name each such site). The scheduler adds a thread when all of its threads are held this way, so
-the program keeps running, but those goroutines cost a thread each, as they do by default.
+code built without twins, a hand-written body, a native or system call, a call the generator could not make awaitable,
+or one of the [waits that hold a thread](#waits-that-hold-a-thread). The diagnostics below name some of these places,
+not all. The scheduler adds a thread when all of its threads are held this way, so the program keeps running, but those
+goroutines cost a thread each, as they do by default.
 
 **Build cost.** A project built with twins compiles a twin for each public member, so its build takes a little longer
 and its assembly grows by a little. A project built without twins is unchanged. The standard library's own twins are
@@ -174,6 +252,11 @@ nothing from twins.
 
 - **Experimental.** The scheduler and the twins are new. The scheduler is off, and no twin runs, unless you opt in.
   Report anything that behaves differently with them than without them.
+- **A deadlock hangs.** When every goroutine waits and nothing can wake one, a program without the scheduler ends as
+  Go's does, with `all goroutines are asleep - deadlock!` and exit status 2. With `GO2CS_MN=1` it waits forever. To
+  look for a deadlock, run the program without `GO2CS_MN`.
+  <!-- 2026-12-23 (C5): measured at dbcca8e098, linux-x64, three goroutines and main on one channel. Limitations.md, "Some
+       deadlocks hang", has the rule. -->
 - **The published packages.** From 1.26.12.1 the standard library in the `go.*` packages is built and packed with
   its twins, as it is in a repository clone or a `deploy-core` root. The packages published as 1.26.11.1 carry no
   twins: their go.gen has no twin generator, so a project that references them builds without twins whatever it
@@ -209,10 +292,12 @@ nothing from twins.
        blocked in pipe reads; with GO2CS_MN=1 "program exceeds 50-thread limit", exit status 2; without it, it passes. -->
 - **Profiling.** With the block or mutex profile switched on, a `sync.Mutex.Lock` that has to wait takes the plain path
   and blocks its thread, so the profile records it exactly as it would without twins.
-- **Expression order.** In an expression such as `fmt.Println(a, f())`, Go orders only the calls, so the read of `a`
-  may come before or after `f()`. Converted code reads operands left to right by default; with twins, a call that can
-  wait is sometimes evaluated ahead of the plain reads beside it. Both orders are allowed by the Go specification
-  ([Known issues](KnownIssues.md#goroutines-on-a-shared-pool-of-threads-mn-are-experimental-and-off-unless-you-build-and-run-for-them)).
+- **Expression order.** Go orders only the calls in an expression such as `fmt.Println(a, f())`, and its compiler
+  reads `a` after `f()`. Converted code does the same, with twins and without. A few statement forms do not
+  ([Known issues](KnownIssues.md#operand-order-limits)). In those, a program built with twins can print another value
+  than the same program without them, when the call can wait: usually the one Go prints.
+  <!-- 2026-12-23 (C5), linux-x64 at dbcca8e098: nine statements with a call that waits equal Go in both builds; of the listed
+       forms, p.a, p.b = two(&p) equals Go with twins only, and a case expression differs in both. -->
 - **Stack frames.** A frame inside a twin is named for the function the twin was generated from, so stack traces and
   `runtime.Caller` read as they do without twins.
 

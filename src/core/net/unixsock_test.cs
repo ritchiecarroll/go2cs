@@ -73,9 +73,7 @@ public static partial void TestReadUnixgramWithUnnamedSocket(ж<testing.T> t) { 
 
     ᐸꟷ(off);
     var b = new slice<byte>(64);
-    var evalᴛ1 = time.Now();
-    var evalᴛ2 = evalᴛ1.Add(100 * time.Millisecond);
-    c.of(global::go.net_package.UnixConn.Ꮡconn).SetReadDeadline(evalᴛ2);
+    c.of(global::go.net_package.UnixConn.Ꮡconn).SetReadDeadline(time.Now().Add(100 * time.Millisecond));
     (var n, var from, err) = c.ReadFrom(b);
     if (err != nil) {
         t.Fatal(err);

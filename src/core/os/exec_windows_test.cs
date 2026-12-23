@@ -115,10 +115,7 @@ public static void TestProcessWithHandleWindows(ж<Δtesting.T> t) { GoFrame ᒐ
         return;
     }
 
-    var evalᴛ1 = t.Context();
-    var evalᴛ2 = testenv.Executable(new os_test_package.testing_TжTB(t));
-    var evalᴛ3 = t.Name();
-    var cmd = testenv.CommandContext(new os_test_package.testing_TжTB(t), evalᴛ1, evalᴛ2, "-test.run=^"u8 + evalᴛ3 + "$"u8);
+    var cmd = testenv.CommandContext(new os_test_package.testing_TжTB(t), t.Context(), testenv.Executable(new os_test_package.testing_TжTB(t)), "-test.run=^"u8 + t.Name() + "$"u8);
     cmd = testenv.CleanCmdEnv(cmd);
     cmd.Env = append(cmd.Env, envVar + "=1");
     var errΔ1 = cmd.Start(); if (errΔ1 != nil) {
@@ -137,8 +134,7 @@ public static void TestProcessWithHandleWindows(ж<Δtesting.T> t) { GoFrame ᒐ
         ref var u = ref heap(new syscall.Rusage(), out var Ꮡu);
         var e = syscall.GetProcessTimes((syscall.Handle)handle, Ꮡu.ᏑCreationTime, Ꮡu.ᏑExitTime, Ꮡu.ᏑKernelTime, Ꮡu.ᏑUserTime);
         if (e != nil) {
-            var evalᴛ4 = NewSyscallError(getProcessTimesˢ, e);
-            t.Errorf("Using process handle failed: %v", evalᴛ4);
+            t.Errorf("Using process handle failed: %v", NewSyscallError(getProcessTimesˢ, e));
         }
     });
     if (err != nil) {

@@ -153,9 +153,7 @@ public static partial void TestScalarSetCanonicalBytes(ж<testing.T> t) {
 
 public static void TestScalarSetUniformBytes(ж<testing.T> t) {
     var (mod, _) = @new<big.Int>().SetString("27742317777372353535851937790883648493", 10);
-    var evalᴛ1 = big.NewInt(1);
-    var evalᴛ2 = @new<big.Int>().Lsh(evalᴛ1, 252);
-    mod.Add(mod, evalᴛ2);
+    mod.Add(mod, @new<big.Int>().Lsh(big.NewInt(1), 252));
     var modʗ1 = mod;
     var f = [GoFunc("TestScalarSetUniformBytes.func1")] ([GoArrayDims(64)] array<byte> @in, global::go.crypto.@internal.fips140.edwards25519_package.Scalar scʗp) => {
         @in = @in.Clone();

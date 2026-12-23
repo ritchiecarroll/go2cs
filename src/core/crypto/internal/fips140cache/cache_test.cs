@@ -91,8 +91,7 @@ public static partial void TestCache(ж<testing.T> t) {
     // but the map must shrink to 0.
     var keys = new slice<ж<key>>(100);
     foreach (var i in range(len(keys))) {
-        var evalᴛ1 = newKey();
-        keys[i] = evalᴛ1;
+        keys[i] = newKey();
         var (v1Δ1, v2Δ1) = (Ꮡ(new value()), Ꮡ(new value()));
         var start = new channel<EmptyStruct>(0);
         ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);

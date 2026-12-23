@@ -242,105 +242,6 @@ public static void TestJSONAndTextHandlers(ж<testing.T> t) {
     var attrs = slice<global::go.log.slog_package.Attr>([go.log.slog_package.String("a", oneˢ), Int("b", 2), go.log.slog_package.Any(""u8, default)]);
     var preAttrs = slice<global::go.log.slog_package.Attr>([Int(preˢ, 3), go.log.slog_package.String("x", "y")]);
 
-    var evalᴛ1 = slices.Clip<slice<global::go.log.slog_package.Attr>, global::go.log.slog_package.Attr>(attrs);
-    var evalᴛ2 = go.log.slog_package.Any(""u8, "v");
-    var evalᴛ3 = append(evalᴛ1, evalᴛ2);
-    var evalᴛ4 = removeKeys(TimeKey, LevelKey, MessageKey);
-    var evalᴛ5 = removeKeys(TimeKey, LevelKey, MessageKey);
-    var evalᴛ6 = removeKeys(TimeKey, LevelKey);
-    var evalᴛ7 = Int("a", 1);
-    var evalᴛ8 = Int("b", 2);
-    var evalᴛ9 = Int("c", 3);
-    var evalᴛ10 = Group("h", evalᴛ9);
-    var evalᴛ11 = Int("d", 4);
-    var evalᴛ12 = Group("g",
-        evalᴛ8,
-        evalᴛ10,
-        evalᴛ11);
-    var evalᴛ13 = Int("e", 5);
-    var evalᴛ14 = removeKeys(TimeKey, LevelKey);
-    var evalᴛ15 = Group("g");
-    var evalᴛ16 = Int("a", 1);
-    var evalᴛ17 = Group("h", evalᴛ16);
-    var evalᴛ18 = removeKeys(TimeKey, LevelKey);
-    var evalᴛ19 = Group("i");
-    var evalᴛ20 = Group("j");
-    var evalᴛ21 = Group("h",
-        evalᴛ19, evalᴛ20);
-    var evalᴛ22 = Group("g",
-        evalᴛ21);
-    var evalᴛ23 = removeKeys(TimeKey, LevelKey);
-    var evalᴛ24 = Group("i");
-    var evalᴛ25 = Int("a", 1);
-    var evalᴛ26 = Group("j", evalᴛ25);
-    var evalᴛ27 = Group("h",
-        evalᴛ24, evalᴛ26);
-    var evalᴛ28 = Group("g",
-        evalᴛ27);
-    var evalᴛ29 = removeKeys(TimeKey, LevelKey);
-    var evalᴛ30 = go.log.slog_package.String("a b", "x\t\n\u0000y");
-    var evalᴛ31 = go.log.slog_package.String("d=e", "f.g\"");
-    var evalᴛ32 = Int("m.d", 1);
-    var evalᴛ33 = Group(bCX2Eˢ,
-        evalᴛ31,
-        evalᴛ32);
-    var evalᴛ34 = removeKeys(TimeKey, LevelKey);
-    var evalᴛ35 = Int("a", 1);
-    var evalᴛ36 = new logValueName("Ren", "Hoek");
-    var evalᴛ37 = go.log.slog_package.Any(nameˢ, evalᴛ36);
-    var evalᴛ38 = Int("b", 2);
-    var evalᴛ39 = Ꮡ(new replace(new Value()));
-    var evalᴛ40 = go.log.slog_package.Any(""u8, evalᴛ39);
-    var evalᴛ41 = new logValueName("Ren", "Hoek");
-    var evalᴛ42 = go.log.slog_package.Any(nameˢ, evalᴛ41);
-    var evalᴛ43 = removeKeys(TimeKey, LevelKey);
-    var evalᴛ44 = removeKeys(TimeKey, LevelKey);
-    var evalᴛ45 = removeKeys(TimeKey, LevelKey);
-    var evalᴛ46 = removeKeys(TimeKey, LevelKey);
-    var evalᴛ47 = removeKeys(TimeKey, LevelKey);
-    var evalᴛ48 = removeKeys(TimeKey, LevelKey);
-    var evalᴛ49 = Group("h");
-    var evalᴛ50 = Group("g", evalᴛ49);
-    var evalᴛ51 = removeKeys(TimeKey, LevelKey);
-    var evalᴛ52 = IntValue(3);
-    var evalᴛ53 = AnyValue(evalᴛ52);
-    var evalᴛ54 = removeKeys(TimeKey, LevelKey);
-    var evalᴛ55 = go.log.slog_package.Any("bs", slice<byte>([1, 2, 3, 4]));
-    var evalᴛ56 = removeKeys(TimeKey, LevelKey);
-    var evalᴛ57 = slice<byte>("1234"u8);
-    var evalᴛ58 = go.log.slog_package.Any("bs", (json.RawMessage)evalᴛ57);
-    var evalᴛ59 = removeKeys(TimeKey, LevelKey);
-    var evalᴛ60 = Int("a", 1);
-    var evalᴛ61 = Int("b", 2);
-    var evalᴛ62 = Int("c", 3);
-    var evalᴛ63 = Group(""u8, evalᴛ61, evalᴛ62);
-    var evalᴛ64 = Int("d", 4);
-    var evalᴛ65 = Int("a", 1);
-    var evalᴛ66 = Group("g", evalᴛ65);
-    var evalᴛ67 = Int("b", 2);
-    var evalᴛ68 = Group("h", evalᴛ67);
-    var evalᴛ69 = Int("c", 3);
-    var evalᴛ70 = Group("i", evalᴛ69);
-    var evalᴛ71 = Int("a", 1);
-    var evalᴛ72 = Int("c", 3);
-    var evalᴛ73 = Group(""u8, evalᴛ72);
-    var evalᴛ74 = Int("c", 3);
-    var evalᴛ75 = Group("i", evalᴛ74);
-    var evalᴛ76 = Int("c", 3);
-    var evalᴛ77 = Group("i", evalᴛ76);
-    var evalᴛ78 = Int("c", 3);
-    var evalᴛ79 = Group("i", evalᴛ78);
-    var evalᴛ80 = new logValueName("Perry", "Platypus");
-    var evalᴛ81 = go.log.slog_package.Any(nameˢ, evalᴛ80);
-    var evalᴛ82 = removeKeys(TimeKey, LevelKey);
-    var evalᴛ83 = go.log.slog_package.String(needsQuotingˢ, "v");
-    var evalᴛ84 = go.log.slog_package.String(notNeedsQuotingˢ, "v");
-    var evalᴛ85 = Group(prefixˢ,
-        evalᴛ83, evalᴛ84);
-    var evalᴛ86 = go.log.slog_package.String(needsQuotingˢ, "v");
-    var evalᴛ87 = go.log.slog_package.String(notNeedsQuotingˢ, "v");
-    var evalᴛ88 = Group(prefixNeedsQuotingˢ,
-        evalᴛ86, evalᴛ87);
             var preAttrsʗ1 = preAttrs;
 
             var preAttrsʗ2 = preAttrs;
@@ -382,7 +283,7 @@ public static void TestJSONAndTextHandlers(ж<testing.T> t) {
         ),
         new(
             name: "empty key",
-            attrs: evalᴛ3,
+            attrs: append(slices.Clip<slice<global::go.log.slog_package.Attr>, global::go.log.slog_package.Attr>(attrs), go.log.slog_package.Any(""u8, "v")),
             wantText: @"time=2000-01-02T03:04:05.000Z level=INFO msg=message a=one b=2 """"=v",
             wantJSON: @"{""time"":""2000-01-02T03:04:05Z"",""level"":""INFO"",""msg"":""message"",""a"":""one"",""b"":2,"""":""v""}"
         ),
@@ -428,14 +329,14 @@ public static void TestJSONAndTextHandlers(ж<testing.T> t) {
         ),
         new(
             name: "remove built-in",
-            replace: evalᴛ4,
+            replace: removeKeys(TimeKey, LevelKey, MessageKey),
             attrs: attrs,
             wantText: "a=one b=2",
             wantJSON: @"{""a"":""one"",""b"":2}"
         ),
         new(
             name: "preformatted remove built-in",
-            replace: evalᴛ5,
+            replace: removeKeys(TimeKey, LevelKey, MessageKey),
             with: [GoFunc("TestJSONAndTextHandlers.func5")] (global::go.log.slog_package.Handler h) => h.WithAttrs(preAttrsʗ4),
             attrs: attrs,
             wantText: "pre=3 x=y a=one b=2",
@@ -443,57 +344,66 @@ public static void TestJSONAndTextHandlers(ж<testing.T> t) {
         ),
         new(
             name: "groups",
-            replace: evalᴛ6, // to simplify the result
+            replace: removeKeys(TimeKey, LevelKey), // to simplify the result
             attrs: slice<global::go.log.slog_package.Attr>([
-                evalᴛ7,
-                evalᴛ12,
-                evalᴛ13
+                Int("a", 1),
+                Group("g",
+                    Int("b", 2),
+                    Group("h", Int("c", 3)),
+                    Int("d", 4)),
+                Int("e", 5)
             ]),
             wantText: "msg=message a=1 g.b=2 g.h.c=3 g.d=4 e=5",
             wantJSON: @"{""msg"":""message"",""a"":1,""g"":{""b"":2,""h"":{""c"":3},""d"":4},""e"":5}"
         ),
         new(
             name: "empty group",
-            replace: evalᴛ14,
-            attrs: slice<global::go.log.slog_package.Attr>([evalᴛ15, evalᴛ17]),
+            replace: removeKeys(TimeKey, LevelKey),
+            attrs: slice<global::go.log.slog_package.Attr>([Group("g"), Group("h", Int("a", 1))]),
             wantText: "msg=message h.a=1",
             wantJSON: @"{""msg"":""message"",""h"":{""a"":1}}"
         ),
         new(
             name: "nested empty group",
-            replace: evalᴛ18,
+            replace: removeKeys(TimeKey, LevelKey),
             attrs: slice<global::go.log.slog_package.Attr>([
-                evalᴛ22
+                Group("g",
+                    Group("h",
+                        Group("i"), Group("j")))
             ]),
             wantText: @"msg=message",
             wantJSON: @"{""msg"":""message""}"
         ),
         new(
             name: "nested non-empty group",
-            replace: evalᴛ23,
+            replace: removeKeys(TimeKey, LevelKey),
             attrs: slice<global::go.log.slog_package.Attr>([
-                evalᴛ28
+                Group("g",
+                    Group("h",
+                        Group("i"), Group("j", Int("a", 1))))
             ]),
             wantText: @"msg=message g.h.j.a=1",
             wantJSON: @"{""msg"":""message"",""g"":{""h"":{""j"":{""a"":1}}}}"
         ),
         new(
             name: "escapes",
-            replace: evalᴛ29,
+            replace: removeKeys(TimeKey, LevelKey),
             attrs: slice<global::go.log.slog_package.Attr>([
-                evalᴛ30,
-                evalᴛ33 // dot is not escaped
+                go.log.slog_package.String("a b", "x\t\n\u0000y"),
+                Group(bCX2Eˢ,
+                    go.log.slog_package.String("d=e", "f.g\""),
+                    Int("m.d", 1)) // dot is not escaped
             ]),
             wantText: @"msg=message ""a b""=""x\t\n\x00y"" "" b.c=\""\\x2E\t.d=e""=""f.g\"""" "" b.c=\""\\x2E\t.m.d""=1",
             wantJSON: @"{""msg"":""message"",""a b"":""x\t\n\u0000y"","" b.c=\""\\x2E\t"":{""d=e"":""f.g\"""",""m.d"":1}}"
         ),
         new(
             name: "LogValuer",
-            replace: evalᴛ34,
+            replace: removeKeys(TimeKey, LevelKey),
             attrs: slice<global::go.log.slog_package.Attr>([
-                evalᴛ35,
-                evalᴛ37,
-                evalᴛ38
+                Int("a", 1),
+                go.log.slog_package.Any(nameˢ, new logValueName("Ren", "Hoek")),
+                Int("b", 2)
             ]),
             wantText: "msg=message a=1 name.first=Ren name.last=Hoek b=2",
             wantJSON: @"{""msg"":""message"",""a"":1,""name"":{""first"":""Ren"",""last"":""Hoek""},""b"":2}"
@@ -502,15 +412,15 @@ public static void TestJSONAndTextHandlers(ж<testing.T> t) {
             // Test resolution when there is no ReplaceAttr function.
             name: "resolve",
             attrs: slice<global::go.log.slog_package.Attr>([
-                evalᴛ40, // should be elided
-                evalᴛ42
+                go.log.slog_package.Any(""u8, Ꮡ(new replace(new Value()))), // should be elided
+                go.log.slog_package.Any(nameˢ, new logValueName("Ren", "Hoek"))
             ]),
             wantText: "time=2000-01-02T03:04:05.000Z level=INFO msg=message name.first=Ren name.last=Hoek",
             wantJSON: @"{""time"":""2000-01-02T03:04:05Z"",""level"":""INFO"",""msg"":""message"",""name"":{""first"":""Ren"",""last"":""Hoek""}}"
         ),
         new(
             name: "with-group",
-            replace: evalᴛ43,
+            replace: removeKeys(TimeKey, LevelKey),
             with: [GoFunc("TestJSONAndTextHandlers.func6")] (global::go.log.slog_package.Handler h) => h.WithAttrs(preAttrsʗ5).WithGroup("s"),
             attrs: attrs,
             wantText: "msg=message pre=3 x=y s.a=one s.b=2",
@@ -518,7 +428,7 @@ public static void TestJSONAndTextHandlers(ж<testing.T> t) {
         ),
         new(
             name: "preformatted with-groups",
-            replace: evalᴛ44,
+            replace: removeKeys(TimeKey, LevelKey),
             with: [GoFunc("TestJSONAndTextHandlers.func7")] (global::go.log.slog_package.Handler h) => h.WithAttrs(slice<global::go.log.slog_package.Attr>([Int("p1", 1)])).WithGroup("s1").WithAttrs(slice<global::go.log.slog_package.Attr>([Int("p2", 2)])).WithGroup("s2").WithAttrs(slice<global::go.log.slog_package.Attr>([Int("p3", 3)])),
             attrs: attrs,
             wantText: "msg=message p1=1 s1.p2=2 s1.s2.p3=3 s1.s2.a=one s1.s2.b=2",
@@ -526,7 +436,7 @@ public static void TestJSONAndTextHandlers(ж<testing.T> t) {
         ),
         new(
             name: "two with-groups",
-            replace: evalᴛ45,
+            replace: removeKeys(TimeKey, LevelKey),
             with: [GoFunc("TestJSONAndTextHandlers.func8")] (global::go.log.slog_package.Handler h) => h.WithAttrs(slice<global::go.log.slog_package.Attr>([Int("p1", 1)])).WithGroup("s1").WithGroup("s2"),
             attrs: attrs,
             wantText: "msg=message p1=1 s1.s2.a=one s1.s2.b=2",
@@ -534,54 +444,54 @@ public static void TestJSONAndTextHandlers(ж<testing.T> t) {
         ),
         new(
             name: "empty with-groups",
-            replace: evalᴛ46,
+            replace: removeKeys(TimeKey, LevelKey),
             with: [GoFunc("TestJSONAndTextHandlers.func9")] (global::go.log.slog_package.Handler h) => h.WithGroup("x").WithGroup("y"),
             wantText: "msg=message",
             wantJSON: @"{""msg"":""message""}"
         ),
         new(
             name: "empty with-groups, no non-empty attrs",
-            replace: evalᴛ47,
+            replace: removeKeys(TimeKey, LevelKey),
             with: [GoFunc("TestJSONAndTextHandlers.func10")] (global::go.log.slog_package.Handler h) => h.WithGroup("x").WithAttrs(slice<global::go.log.slog_package.Attr>([Group("g")])).WithGroup("y"),
             wantText: "msg=message",
             wantJSON: @"{""msg"":""message""}"
         ),
         new(
             name: "one empty with-group",
-            replace: evalᴛ48,
+            replace: removeKeys(TimeKey, LevelKey),
             with: [GoFunc("TestJSONAndTextHandlers.func11")] (global::go.log.slog_package.Handler h) => h.WithGroup("x").WithAttrs(slice<global::go.log.slog_package.Attr>([Int("a", 1)])).WithGroup("y"),
-            attrs: slice<global::go.log.slog_package.Attr>([evalᴛ50]),
+            attrs: slice<global::go.log.slog_package.Attr>([Group("g", Group("h"))]),
             wantText: "msg=message x.a=1",
             wantJSON: @"{""msg"":""message"",""x"":{""a"":1}}"
         ),
         new(
             name: "GroupValue as Attr value",
-            replace: evalᴛ51,
-            attrs: slice<global::go.log.slog_package.Attr>([new("v", evalᴛ53)]),
+            replace: removeKeys(TimeKey, LevelKey),
+            attrs: slice<global::go.log.slog_package.Attr>([new("v", AnyValue(IntValue(3)))]),
             wantText: "msg=message v=3",
             wantJSON: @"{""msg"":""message"",""v"":3}"
         ),
         new(
             name: "byte slice",
-            replace: evalᴛ54,
-            attrs: slice<global::go.log.slog_package.Attr>([evalᴛ55]),
+            replace: removeKeys(TimeKey, LevelKey),
+            attrs: slice<global::go.log.slog_package.Attr>([go.log.slog_package.Any("bs", slice<byte>([1, 2, 3, 4]))]),
             wantText: @"msg=message bs=""\x01\x02\x03\x04""",
             wantJSON: @"{""msg"":""message"",""bs"":""AQIDBA==""}"
         ),
         new(
             name: "json.RawMessage",
-            replace: evalᴛ56,
-            attrs: slice<global::go.log.slog_package.Attr>([evalᴛ58]),
+            replace: removeKeys(TimeKey, LevelKey),
+            attrs: slice<global::go.log.slog_package.Attr>([go.log.slog_package.Any("bs", (json.RawMessage)slice<byte>("1234"u8))]),
             wantText: @"msg=message bs=""1234""",
             wantJSON: @"{""msg"":""message"",""bs"":1234}"
         ),
         new(
             name: "inline group",
-            replace: evalᴛ59,
+            replace: removeKeys(TimeKey, LevelKey),
             attrs: slice<global::go.log.slog_package.Attr>([
-                evalᴛ60,
-                evalᴛ63,
-                evalᴛ64
+                Int("a", 1),
+                Group(""u8, Int("b", 2), Int("c", 3)),
+                Int("d", 4)
             ]),
             wantText: @"msg=message a=1 b=2 c=3 d=4",
             wantJSON: @"{""msg"":""message"",""a"":1,""b"":2,""c"":3,""d"":4}"
@@ -617,7 +527,7 @@ public static void TestJSONAndTextHandlers(ж<testing.T> t) {
         new(
             name: "replace empty",
             replace: [GoFunc("TestJSONAndTextHandlers.func14")] (slice<@string> _Δp0, global::go.log.slog_package.Attr _Δp1) => new Attr(),
-            attrs: slice<global::go.log.slog_package.Attr>([evalᴛ66]),
+            attrs: slice<global::go.log.slog_package.Attr>([Group("g", Int("a", 1))]),
             wantText: "",
             wantJSON: @"{}"
         ),
@@ -625,7 +535,7 @@ public static void TestJSONAndTextHandlers(ж<testing.T> t) {
             name: "replace empty 1",
             with: [GoFunc("TestJSONAndTextHandlers.func15")] (global::go.log.slog_package.Handler h) => h.WithGroup("g").WithAttrs(slice<global::go.log.slog_package.Attr>([Int("a", 1)])),
             replace: [GoFunc("TestJSONAndTextHandlers.func16")] (slice<@string> _Δp0, global::go.log.slog_package.Attr _Δp1) => new Attr(),
-            attrs: slice<global::go.log.slog_package.Attr>([evalᴛ68]),
+            attrs: slice<global::go.log.slog_package.Attr>([Group("h", Int("b", 2))]),
             wantText: "",
             wantJSON: @"{}"
         ),
@@ -633,7 +543,7 @@ public static void TestJSONAndTextHandlers(ж<testing.T> t) {
             name: "replace empty 2",
             with: [GoFunc("TestJSONAndTextHandlers.func17")] (global::go.log.slog_package.Handler h) => h.WithGroup("g").WithAttrs(slice<global::go.log.slog_package.Attr>([Int("a", 1)])).WithGroup("h").WithAttrs(slice<global::go.log.slog_package.Attr>([Int("b", 2)])),
             replace: [GoFunc("TestJSONAndTextHandlers.func18")] (slice<@string> _Δp0, global::go.log.slog_package.Attr _Δp1) => new Attr(),
-            attrs: slice<global::go.log.slog_package.Attr>([evalᴛ70]),
+            attrs: slice<global::go.log.slog_package.Attr>([Group("i", Int("c", 3))]),
             wantText: "",
             wantJSON: @"{}"
         ),
@@ -641,7 +551,7 @@ public static void TestJSONAndTextHandlers(ж<testing.T> t) {
             name: "replace empty 3",
             with: [GoFunc("TestJSONAndTextHandlers.func19")] (global::go.log.slog_package.Handler h) => h.WithGroup("g"),
             replace: [GoFunc("TestJSONAndTextHandlers.func20")] (slice<@string> _Δp0, global::go.log.slog_package.Attr _Δp1) => new Attr(),
-            attrs: slice<global::go.log.slog_package.Attr>([evalᴛ71]),
+            attrs: slice<global::go.log.slog_package.Attr>([Int("a", 1)]),
             wantText: "",
             wantJSON: @"{}"
         ),
@@ -649,7 +559,7 @@ public static void TestJSONAndTextHandlers(ж<testing.T> t) {
             name: "replace empty inline",
             with: [GoFunc("TestJSONAndTextHandlers.func21")] (global::go.log.slog_package.Handler h) => h.WithGroup("g").WithAttrs(slice<global::go.log.slog_package.Attr>([Int("a", 1)])).WithGroup("h").WithAttrs(slice<global::go.log.slog_package.Attr>([Int("b", 2)])),
             replace: [GoFunc("TestJSONAndTextHandlers.func22")] (slice<@string> _Δp0, global::go.log.slog_package.Attr _Δp1) => new Attr(),
-            attrs: slice<global::go.log.slog_package.Attr>([evalᴛ73]),
+            attrs: slice<global::go.log.slog_package.Attr>([Group(""u8, Int("c", 3))]),
             wantText: "",
             wantJSON: @"{}"
         ),
@@ -657,7 +567,7 @@ public static void TestJSONAndTextHandlers(ж<testing.T> t) {
             name: "replace partial empty attrs 1",
             with: [GoFunc("TestJSONAndTextHandlers.func23")] (global::go.log.slog_package.Handler h) => h.WithGroup("g").WithAttrs(slice<global::go.log.slog_package.Attr>([Int("a", 1)])).WithGroup("h").WithAttrs(slice<global::go.log.slog_package.Attr>([Int("b", 2)])),
             replace: [GoFunc("TestJSONAndTextHandlers.func24")] (slice<@string> groups, global::go.log.slog_package.Attr attr) => removeKeys(TimeKey, LevelKey, MessageKey, "a")(groups, attr),
-            attrs: slice<global::go.log.slog_package.Attr>([evalᴛ75]),
+            attrs: slice<global::go.log.slog_package.Attr>([Group("i", Int("c", 3))]),
             wantText: "g.h.b=2 g.h.i.c=3",
             wantJSON: @"{""g"":{""h"":{""b"":2,""i"":{""c"":3}}}}"
         ),
@@ -665,7 +575,7 @@ public static void TestJSONAndTextHandlers(ж<testing.T> t) {
             name: "replace partial empty attrs 2",
             with: [GoFunc("TestJSONAndTextHandlers.func25")] (global::go.log.slog_package.Handler h) => h.WithGroup("g").WithAttrs(slice<global::go.log.slog_package.Attr>([Int("a", 1)])).WithAttrs(slice<global::go.log.slog_package.Attr>([Int("n", 4)])).WithGroup("h").WithAttrs(slice<global::go.log.slog_package.Attr>([Int("b", 2)])),
             replace: [GoFunc("TestJSONAndTextHandlers.func26")] (slice<@string> groups, global::go.log.slog_package.Attr attr) => removeKeys(TimeKey, LevelKey, MessageKey, "a", "b")(groups, attr),
-            attrs: slice<global::go.log.slog_package.Attr>([evalᴛ77]),
+            attrs: slice<global::go.log.slog_package.Attr>([Group("i", Int("c", 3))]),
             wantText: "g.n=4 g.h.i.c=3",
             wantJSON: @"{""g"":{""n"":4,""h"":{""i"":{""c"":3}}}}"
         ),
@@ -673,7 +583,7 @@ public static void TestJSONAndTextHandlers(ж<testing.T> t) {
             name: "replace partial empty attrs 3",
             with: [GoFunc("TestJSONAndTextHandlers.func27")] (global::go.log.slog_package.Handler h) => h.WithGroup("g").WithAttrs(slice<global::go.log.slog_package.Attr>([Int("x", 0)])).WithAttrs(slice<global::go.log.slog_package.Attr>([Int("a", 1)])).WithAttrs(slice<global::go.log.slog_package.Attr>([Int("n", 4)])).WithGroup("h").WithAttrs(slice<global::go.log.slog_package.Attr>([Int("b", 2)])),
             replace: [GoFunc("TestJSONAndTextHandlers.func28")] (slice<@string> groups, global::go.log.slog_package.Attr attr) => removeKeys(TimeKey, LevelKey, MessageKey, "a", "c")(groups, attr),
-            attrs: slice<global::go.log.slog_package.Attr>([evalᴛ79]),
+            attrs: slice<global::go.log.slog_package.Attr>([Group("i", Int("c", 3))]),
             wantText: "g.x=0 g.n=4 g.h.b=2",
             wantJSON: @"{""g"":{""x"":0,""n"":4,""h"":{""b"":2}}}"
         ),
@@ -685,16 +595,18 @@ public static void TestJSONAndTextHandlers(ж<testing.T> t) {
                 }
                 return removeKeys(TimeKey, LevelKey, MessageKey)(groups, a);
             },
-            attrs: slice<global::go.log.slog_package.Attr>([evalᴛ81]),
+            attrs: slice<global::go.log.slog_package.Attr>([go.log.slog_package.Any(nameˢ, new logValueName("Perry", "Platypus"))]),
             wantText: "name.first=Perry name.last=Platypus",
             wantJSON: @"{""name"":{""first"":""Perry"",""last"":""Platypus""}}"
         ),
         new(
             name: "group and key (or both) needs quoting",
-            replace: evalᴛ82,
+            replace: removeKeys(TimeKey, LevelKey),
             attrs: slice<global::go.log.slog_package.Attr>([
-                evalᴛ85,
-                evalᴛ88
+                Group(prefixˢ,
+                    go.log.slog_package.String(needsQuotingˢ, "v"), go.log.slog_package.String(notNeedsQuotingˢ, "v")),
+                Group(prefixNeedsQuotingˢ,
+                    go.log.slog_package.String(needsQuotingˢ, "v"), go.log.slog_package.String(notNeedsQuotingˢ, "v"))
             ]),
             wantText: @"msg=message ""prefix. needs quoting ""=v prefix.NotNeedsQuoting=v ""prefix needs quoting. needs quoting ""=v ""prefix needs quoting.NotNeedsQuoting""=v",
             wantJSON: @"{""msg"":""message"",""prefix"":{"" needs quoting "":""v"",""NotNeedsQuoting"":""v""},""prefix needs quoting"":{"" needs quoting "":""v"",""NotNeedsQuoting"":""v""}}"
@@ -703,8 +615,8 @@ public static void TestJSONAndTextHandlers(ж<testing.T> t) {
         ref var test = ref heap(new TestJSONAndTextHandlers_type(), out var Ꮡtest);
         test = vᴛ1;
 
-        var evalᴛ89 = callerPC(2);
-        ref var r = ref heap<global::go.log.slog_package.Record>(NewRecord(testTime, LevelInfo, messageˢ, evalᴛ89), out var Ꮡr);
+        var evalᴛ1 = callerPC(2);
+        ref var r = ref heap<global::go.log.slog_package.Record>(NewRecord(testTime, LevelInfo, messageˢ, evalᴛ1), out var Ꮡr);
         var source = r.Source();
         if (source == nil) {
             t.Fatal(sourceIsNilˢ);
@@ -715,11 +627,9 @@ public static void TestJSONAndTextHandlers(ж<testing.T> t) {
         ref var opts = ref heap<global::go.log.slog_package.HandlerOptions>(new HandlerOptions(ReplaceAttr: test.replace, AddSource: test.addSource), out var Ꮡopts);
         var testʗ1 = test;
         t.Run(test.name, [GoFunc("TestJSONAndTextHandlers.func30")] (ж<testing.T> tΔ1) => {
-            var evalᴛ90 = NewTextHandler(new slog_test_package.bytes_BufferжWriter(Ꮡbuf), Ꮡopts);
-            var evalᴛ91 = NewJSONHandler(new slog_test_package.bytes_BufferжWriter(Ꮡbuf), Ꮡopts);
             foreach (var (_, vᴛ2) in range(slice<TestJSONAndTextHandlers_typeᴛ1>([
-                new("text", new global::go.log.slog_package.TextHandlerжHandler(evalᴛ90), testʗ1.wantText),
-                new("json", new global::go.log.slog_package.JSONHandlerжHandler(evalᴛ91), testʗ1.wantJSON)
+                new("text", new global::go.log.slog_package.TextHandlerжHandler(NewTextHandler(new slog_test_package.bytes_BufferжWriter(Ꮡbuf), Ꮡopts)), testʗ1.wantText),
+                new("json", new global::go.log.slog_package.JSONHandlerжHandler(NewJSONHandler(new slog_test_package.bytes_BufferжWriter(Ꮡbuf), Ꮡopts)), testʗ1.wantJSON)
             ]))) {
                 ref var handler = ref heap(new TestJSONAndTextHandlers_typeᴛ1(), out var Ꮡhandler);
                 handler = vᴛ2;
@@ -837,8 +747,7 @@ public static void TestJSONAndTextHandlersWithUnavailableSource(ж<testing.T> t)
         t.Run(test.name, [GoFunc("TestJSONAndTextHandlersWithUnavailableSource.func1")] (ж<testing.T> tΔ1) => {
             Ꮡbuf.Value.Reset();
             var r = NewRecord(new time.Time(), LevelInfo, messageˢ, 0);
-            var evalᴛ1 = tΔ1.Context();
-            var err = testʗ1.h.Handle(evalᴛ1, r);
+            var err = testʗ1.h.Handle(tΔ1.Context(), r);
             if (err != nil) {
                 tΔ1.Fatal(err);
             }

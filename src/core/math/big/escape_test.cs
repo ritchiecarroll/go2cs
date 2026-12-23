@@ -42,8 +42,7 @@ public static void TestEscape(ж<testing.T> t) {
     seqᴛ1([GoFunc("TestEscape-range1")] (@string line) => {
         rangeᴛ1.Enter();
         if (strings.Contains(line, natmulGoˢ) && strings.Contains(line, intˢ) && strings.Contains(line, escapesˢ)) {
-            var evalᴛ1 = strings.TrimSpace(line);
-            t.Error(evalᴛ1);
+            t.Error(strings.TrimSpace(line));
         }
         return rangeᴛ1.Continue();
     });

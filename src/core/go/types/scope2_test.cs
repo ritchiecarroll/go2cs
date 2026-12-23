@@ -108,10 +108,8 @@ public static void TestScopeLookupParent(ж<testing.T> t) {
             // Parse the assertion in the comment.
             var m = rx.FindStringSubmatch(comment.Text);
             if (m == nil) {
-                var evalᴛ1 = comment.Pos();
-                var evalᴛ2 = fset.Position(evalᴛ1);
                 t.Errorf("%s: bad comment: %s",
-                    evalᴛ2, comment.Text);
+                    fset.Position(comment.Pos()), comment.Text);
                 continue;
             }
             @string name = m[1];
@@ -120,23 +118,18 @@ public static void TestScopeLookupParent(ж<testing.T> t) {
             // Look up the name in the innermost enclosing scope.
             var inner = mainScope.Innermost(comment.Pos());
             if (inner == nil) {
-                var evalᴛ3 = comment.Pos();
-                var evalᴛ4 = fset.Position(evalᴛ3);
                 t.Errorf("%s: at %s: can't find innermost scope",
-                    evalᴛ4, comment.Text);
+                    fset.Position(comment.Pos()), comment.Text);
                 continue;
             }
             @string got = undefˢ;
             var (_, obj) = inner.LookupParent(name, comment.Pos()); if (obj != nil) {
                 @string kind = strings.ToLower(strings.TrimPrefix(reflect.TypeOf(obj).String(), typesˢ2));
-                var evalᴛ5 = obj.Pos();
-                got = fmt.Sprintf("%s:%d"u8, kind, fset.Position(evalᴛ5).Line);
+                got = fmt.Sprintf("%s:%d"u8, kind, fset.Position(obj.Pos()).Line);
             }
             if (got != want) {
-                var evalᴛ6 = comment.Pos();
-                var evalᴛ7 = fset.Position(evalᴛ6);
                 t.Errorf("%s: at %s: %s resolved to %s, want %s",
-                    evalᴛ7, comment.Text, name, got, want);
+                    fset.Position(comment.Pos()), comment.Text, name, got, want);
             }
         }
     }
@@ -148,10 +141,8 @@ public static void TestScopeLookupParent(ж<testing.T> t) {
     foreach (var (id, wantObj) in info.Uses) {
         var inner = mainScope.Innermost(id.Pos());
         if (inner == nil) {
-            var evalᴛ8 = id.Pos();
-            var evalᴛ9 = fset.Position(evalᴛ8);
             t.Errorf("%s: can't find innermost scope enclosing %q",
-                evalᴛ9, id.Name);
+                fset.Position(id.Pos()), id.Name);
             continue;
         }
 
@@ -163,40 +154,37 @@ public static void TestScopeLookupParent(ж<testing.T> t) {
             continue;
         }
 
-        var (_, gotObj) = inner.LookupParent(id.Name, id.Pos());
+        var evalᴛ1 = id.Pos();
+        var (_, gotObj) = inner.LookupParent(id.Name, evalᴛ1);
         if (!AreEqual(gotObj, wantObj)) {
             // Print the scope tree of mainScope in case of error.
             ref var printScopeTree = ref heap<Action<@string, ж<types.Scope>>>(out var ᏑprintScopeTree);
             printScopeTree = [GoFunc("TestScopeLookupParent.func2")] (@string indent, ж<types.Scope> s) => {
-                var evalᴛ10 = types_internal_test_package.ScopeComment(s);
-                var evalᴛ11 = s.Pos();
-                var evalᴛ12 = s.End();
-                var evalᴛ13 = s.Names();
                 t.Logf("%sscope %s %v-%v = %v",
                     indent,
-                    evalᴛ10,
-                    evalᴛ11,
-                    evalᴛ12,
-                    evalᴛ13);
+                    types_internal_test_package.ScopeComment(s),
+                    s.Pos(),
+                    s.End(),
+                    s.Names());
                 foreach (var i in range(s.NumChildren())) {
                     ᏑprintScopeTree.ValueSlot(indent + "  "u8, s.Child(i));
                 }
             };
             printScopeTree(""u8, mainScope);
 
-            var evalᴛ14 = id.Pos();
-            var evalᴛ15 = fset.Position(evalᴛ14);
-            var evalᴛ16 = types_internal_test_package.ScopeComment(inner);
-            var evalᴛ17 = id.Pos();
-            var evalᴛ18 = types_internal_test_package.ObjectScopePos(wantObj);
+            var evalᴛ2 = id.Pos();
+            var evalᴛ3 = fset.Position(evalᴛ2);
+            var evalᴛ4 = types_internal_test_package.ScopeComment(inner);
+            var evalᴛ5 = id.Pos();
+            var evalᴛ6 = types_internal_test_package.ObjectScopePos(wantObj);
             t.Errorf("%s: Scope(%s).LookupParent(%s@%v) got %v, want %v [scopePos=%v]",
-                evalᴛ15,
-                evalᴛ16,
+                evalᴛ3,
+                evalᴛ4,
                 id.Name,
-                evalᴛ17,
+                evalᴛ5,
                 gotObj,
                 wantObj,
-                evalᴛ18);
+                evalᴛ6);
             continue;
         }
     }

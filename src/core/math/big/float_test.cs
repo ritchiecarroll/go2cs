@@ -675,8 +675,7 @@ public static void TestFloatSetFloat64(ж<testing.T> t) { GoFrame ᒐ = default;
             ref var fΔ1 = ref heap(new global::go.math.big_package.Float(), out var ᏑfΔ1);
             ᏑfΔ1.SetFloat64(want);
             var (got, acc) = ᏑfΔ1.Float64(); if (got != want || acc != Exact) {
-                var evalᴛ1 = ᏑfΔ1.Text((byte)'p', 0);
-                t.Errorf("got %g (%s, %s); want %g (Exact)", got, evalᴛ1, acc, want);
+                t.Errorf("got %g (%s, %s); want %g (Exact)", got, ᏑfΔ1.Text((byte)'p', 0), acc, want);
             }
         }
     }
@@ -688,8 +687,7 @@ public static void TestFloatSetFloat64(ж<testing.T> t) { GoFrame ᒐ = default;
         var (got, _) = fΔ2.Float64();
         var want = (float64)(x & ~(((uint64)1).Lsh((52 - prec)) - 1)); // cut off (round to zero) low 53-prec bits
         if (got != want) {
-            var evalᴛ2 = fΔ2.Text((byte)'p', 0);
-            t.Errorf("got %g (%s); want %g", got, evalᴛ2, want);
+            t.Errorf("got %g (%s); want %g", got, fΔ2.Text((byte)'p', 0), want);
         }
     }
 
@@ -703,8 +701,7 @@ public static void TestFloatSetFloat64(ж<testing.T> t) { GoFrame ᒐ = default;
     ref var f = ref heap(new global::go.math.big_package.Float(), out var Ꮡf);
     Ꮡf.SetFloat64(math.NaN());
     // should not reach here
-    var evalᴛ3 = Ꮡf.Text((byte)'p', 0);
-    t.Errorf("got %s; want ErrNaN panic", evalᴛ3);
+    t.Errorf("got %s; want ErrNaN panic", Ꮡf.Text((byte)'p', 0));
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestFloatSetInt(ж<testing.T> t) {

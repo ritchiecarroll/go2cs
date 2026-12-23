@@ -181,8 +181,7 @@ internal static partial void testSendfile(ж<testing.T> t, @string filePath, @st
             }
 
             if (sbytes != size) {
-                var evalᴛ1 = fmt.Errorf("sent %d bytes; expected %d"u8, sbytes, size);
-                errcʗ2.ᐸꟷ(evalᴛ1);
+                errcʗ2.ᐸꟷ(fmt.Errorf("sent %d bytes; expected %d"u8, sbytes, size));
                 return;
             }
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
@@ -343,8 +342,7 @@ public static partial void TestSendfileSeeked(ж<testing.T> t) { GoFrame ᒐ = d
     buf.ReadFrom(net_test_package.net_ConnᴠReader.ᐧFrom(c));
 
     if (buf.Len() != sendSize) {
-        var evalᴛ1 = buf.Len();
-        t.Errorf("Got %d bytes; want %d", evalᴛ1, (nint)(sendSize));
+        t.Errorf("Got %d bytes; want %d", buf.Len(), (nint)(sendSize));
     }
 
     foreach (var errΔ4 in errc) {
@@ -440,9 +438,7 @@ public static partial void TestSendfilePipe(ж<testing.T> t) { GoFrame ᒐ = def
     ᐸꟷ(copied);
 
     // Set a very short deadline on the read end of the pipe.
-    var evalᴛ1 = time.Now();
-    var evalᴛ2 = evalᴛ1.Add(time.Microsecond);
-    var errΔ4 = r.SetDeadline(evalᴛ2); if (errΔ4 != nil) {
+    var errΔ4 = r.SetDeadline(time.Now().Add(time.Microsecond)); if (errΔ4 != nil) {
         t.Fatal(errΔ4);
     }
 

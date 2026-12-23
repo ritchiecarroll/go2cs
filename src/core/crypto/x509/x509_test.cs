@@ -3297,7 +3297,8 @@ public static void TestUnknownExtKey(ж<testing.T> t) {
         ExtKeyUsage: [(global::go.crypto.x509_package.ExtKeyUsage)(-1)]
     ));
 
-    var (_, err) = CreateCertificate(rand.Reader, template, template, testPrivateKey.Public(), testPrivateKey.OrTypedNil());
+    var evalᴛ1 = testPrivateKey.Public();
+    var (_, err) = CreateCertificate(rand.Reader, template, template, evalᴛ1, testPrivateKey.OrTypedNil());
     if (!strings.Contains(err.Error(), errorContains)) {
         t.Errorf("expected error containing %q, got %s", errorContains, err);
     }
@@ -3366,7 +3367,8 @@ public static void TestIA5SANEnforcement(ж<testing.T> t) {
         var kʗ1 = k;
         var tcʗ1 = tc;
         t.Run(tc.name, [GoFunc("TestIA5SANEnforcement.func1")] (ж<testing.T> tΔ1) => {
-            var (_, errΔ1) = CreateCertificate(rand.Reader, tcʗ1.template, tcʗ1.template, kʗ1.Public(), kʗ1.OrTypedNil());
+            var evalᴛ1 = kʗ1.Public();
+            var (_, errΔ1) = CreateCertificate(rand.Reader, tcʗ1.template, tcʗ1.template, evalᴛ1, kʗ1.OrTypedNil());
             if (errΔ1 == nil) {
                 tΔ1.Errorf("expected CreateCertificate to fail with template: %v", tcʗ1.template.OrTypedNil());
             } else if (errΔ1.Error() != tcʗ1.expectedError) {
@@ -3449,7 +3451,8 @@ public static void BenchmarkCreateCertificate(ж<testing.B> Ꮡb) {
         var templateʗ1 = template;
         Ꮡb.Run(tc.name, [GoFunc("BenchmarkCreateCertificate.func3")] (ж<testing.B> bΔ1) => {
             for (nint i = 0; i < (~bΔ1).N; i++) {
-                var (_, err) = CreateCertificate(rand.Reader, templateʗ1, templateʗ1, kʗ1.Public(), kʗ1);
+                var evalᴛ1 = kʗ1.Public();
+                var (_, err) = CreateCertificate(rand.Reader, templateʗ1, templateʗ1, evalᴛ1, kʗ1);
                 if (err != nil) {
                     bΔ1.Fatalf("failed to create certificate: %s", err);
                 }
@@ -3481,7 +3484,9 @@ public static void TestCreateCertificateBrokenSigner(ж<testing.T> t) {
         DNSNames: ["example.com"]
     ));
     @string expectedErr = signatureReturnedByˢ;
-    var (_, err) = CreateCertificate(rand.Reader, template, template, testPrivateKey.Public(), Ꮡ(new brokenSigner(testPrivateKey.Public())));
+    var evalᴛ1 = testPrivateKey.Public();
+    var evalᴛ2 = testPrivateKey.Public();
+    var (_, err) = CreateCertificate(rand.Reader, template, template, evalᴛ1, Ꮡ(new brokenSigner(evalᴛ2)));
     if (err == nil) {
         t.Fatal(expectedˢ5);
     } else if (!strings.Contains(err.Error(), expectedErr)) {
@@ -3499,7 +3504,9 @@ public static void TestCreateCertificateLegacy(ж<testing.T> t) {
         DNSNames: ["example.com"],
         SignatureAlgorithm: sigAlg
     ));
-    var (_, err) = CreateCertificate(rand.Reader, template, template, testPrivateKey.Public(), Ꮡ(new brokenSigner(testPrivateKey.Public())));
+    var evalᴛ1 = testPrivateKey.Public();
+    var evalᴛ2 = testPrivateKey.Public();
+    var (_, err) = CreateCertificate(rand.Reader, template, template, evalᴛ1, Ꮡ(new brokenSigner(evalᴛ2)));
     if (err == nil) {
         t.Fatal(createCertificateDidnTˢ);
     }
@@ -3999,7 +4006,8 @@ public static void TestDisableSHA1ForCertOnly(ж<testing.T> t) {
         IsCA: true,
         KeyUsage: (global::go.crypto.x509_package.KeyUsage)(KeyUsageCertSign | KeyUsageCRLSign)
     ));
-    var (certDER, err) = CreateCertificate(rand.Reader, tmpl, tmpl, rsaPrivateKey.Public(), rsaPrivateKey.OrTypedNil());
+    var evalᴛ1 = rsaPrivateKey.Public();
+    var (certDER, err) = CreateCertificate(rand.Reader, tmpl, tmpl, evalᴛ1, rsaPrivateKey.OrTypedNil());
     if (err != nil) {
         t.Fatalf("failed to generate test cert: %s", err);
     }
@@ -4015,11 +4023,16 @@ public static void TestDisableSHA1ForCertOnly(ж<testing.T> t) {
         t.Errorf("expected InsecureAlgorithmError error, got %T", err);
     }
 
+    var evalᴛ2 = big.NewInt(1);
+    var evalᴛ3 = time.Now();
+    var evalᴛ4 = evalᴛ3.Add(-time.Hour);
+    var evalᴛ5 = time.Now();
+    var evalᴛ6 = evalᴛ5.Add(time.Hour);
     (var crlDER, err) = CreateRevocationList(rand.Reader, Ꮡ(new RevocationList(
         SignatureAlgorithm: SHA1WithRSA,
-        Number: big.NewInt(1),
-        ThisUpdate: time.Now().Add(-time.Hour),
-        NextUpdate: time.Now().Add(time.Hour)
+        Number: evalᴛ2,
+        ThisUpdate: evalᴛ4,
+        NextUpdate: evalᴛ6
     )), cert, new x509_test_package.rsa_PrivateKeyжSigner(rsaPrivateKey));
     if (err != nil) {
         t.Fatalf("failed to generate test CRL: %s", err);
@@ -4161,7 +4174,8 @@ public static void TestRevocationListCheckSignatureFrom(ж<testing.T> t) {
         var goodKeyʗ1 = goodKey;
         var tcʗ1 = tc;
         t.Run(tc.name, [GoFunc("TestRevocationListCheckSignatureFrom.func1")] (ж<testing.T> tΔ1) => {
-            var (crlDER, errΔ1) = CreateRevocationList(rand.Reader, Ꮡ(new RevocationList(Number: big.NewInt(1))), crlIssuerʗ1, new x509_test_package.ecdsa_PrivateKeyжSigner(goodKeyʗ1));
+            var evalᴛ1 = big.NewInt(1);
+            var (crlDER, errΔ1) = CreateRevocationList(rand.Reader, Ꮡ(new RevocationList(Number: evalᴛ1)), crlIssuerʗ1, new x509_test_package.ecdsa_PrivateKeyжSigner(goodKeyʗ1));
             if (errΔ1 != nil) {
                 tΔ1.Fatalf("failed to generate CRL: %s", errΔ1);
             }
@@ -4195,7 +4209,8 @@ public static void TestOmitEmptyExtensions(ж<testing.T> t) {
         NotAfter: time.Now().Add(time.Hour),
         NotBefore: time.Now().Add(-time.Hour)
     ));
-    (var der, err) = CreateCertificate(rand.Reader, tmpl, tmpl, k.Public(), k.OrTypedNil());
+    var evalᴛ1 = k.Public();
+    (var der, err) = CreateCertificate(rand.Reader, tmpl, tmpl, evalᴛ1, k.OrTypedNil());
     if (err != nil) {
         t.Fatal(err);
     }
@@ -4242,7 +4257,8 @@ public static void TestCreateNegativeSerial(ж<testing.T> t) {
         NotBefore: time.Now().Add(-time.Hour)
     ));
     @string expectedErr = x509SerialNumberMustBeˢ;
-    (_, err) = CreateCertificate(rand.Reader, tmpl, tmpl, k.Public(), k.OrTypedNil());
+    var evalᴛ1 = k.Public();
+    (_, err) = CreateCertificate(rand.Reader, tmpl, tmpl, evalᴛ1, k.OrTypedNil());
     if (err == nil || err.Error() != expectedErr) {
         t.Errorf("CreateCertificate returned unexpected error: want %q, got %q", expectedErr, err);
     }
@@ -4357,7 +4373,8 @@ public static void TestCertificateOIDPoliciesGODEBUG(ж<testing.T> t) {
         mustNewOIDFromInts([1, 2, 3])
     ]);
 
-    var (certDER, err) = CreateCertificate(rand.Reader, Ꮡtemplate, Ꮡtemplate, rsaPrivateKey.Public(), rsaPrivateKey.OrTypedNil());
+    var evalᴛ1 = rsaPrivateKey.Public();
+    var (certDER, err) = CreateCertificate(rand.Reader, Ꮡtemplate, Ꮡtemplate, evalᴛ1, rsaPrivateKey.OrTypedNil());
     if (err != nil) {
         t.Fatalf("CreateCertificate() unexpected error: %v", err);
     }
@@ -4396,7 +4413,8 @@ public static void TestCertificatePolicies(ж<testing.T> t) {
     ), out var Ꮡtemplate);
 
     var expectPolicies = slice<global::go.crypto.x509_package.OID>([mustNewOIDFromInts([1, 2, math.MaxUint32 + 1])]);
-    var (certDER, err) = CreateCertificate(rand.Reader, Ꮡtemplate, Ꮡtemplate, rsaPrivateKey.Public(), rsaPrivateKey.OrTypedNil());
+    var evalᴛ1 = rsaPrivateKey.Public();
+    var (certDER, err) = CreateCertificate(rand.Reader, Ꮡtemplate, Ꮡtemplate, evalᴛ1, rsaPrivateKey.OrTypedNil());
     if (err != nil) {
         t.Fatalf("CreateCertificate() unexpected error: %v", err);
     }
@@ -4413,7 +4431,8 @@ public static void TestCertificatePolicies(ж<testing.T> t) {
     t.Setenv(godebugˢ, x509usepolicies1ˢ);
     expectPolicies = slice<global::go.crypto.x509_package.OID>([mustNewOIDFromInts([1, 2, math.MaxUint32 + 1])]);
 
-    (certDER, err) = CreateCertificate(rand.Reader, Ꮡtemplate, Ꮡtemplate, rsaPrivateKey.Public(), rsaPrivateKey.OrTypedNil());
+    var evalᴛ2 = rsaPrivateKey.Public();
+    (certDER, err) = CreateCertificate(rand.Reader, Ꮡtemplate, Ꮡtemplate, evalᴛ2, rsaPrivateKey.OrTypedNil());
     if (err != nil) {
         t.Fatalf("CreateCertificate() unexpected error: %v", err);
     }
@@ -4452,7 +4471,8 @@ public static void TestRejectCriticalAKI(ж<testing.T> t) {
             )
         ]
     ), out var Ꮡtemplate);
-    var (certDER, err) = CreateCertificate(rand.Reader, Ꮡtemplate, Ꮡtemplate, rsaPrivateKey.Public(), rsaPrivateKey.OrTypedNil());
+    var evalᴛ1 = rsaPrivateKey.Public();
+    var (certDER, err) = CreateCertificate(rand.Reader, Ꮡtemplate, Ꮡtemplate, evalᴛ1, rsaPrivateKey.OrTypedNil());
     if (err != nil) {
         t.Fatalf("CreateCertificate() unexpected error: %v", err);
     }
@@ -4477,7 +4497,8 @@ public static void TestRejectCriticalAIA(ж<testing.T> t) {
             )
         ]
     ), out var Ꮡtemplate);
-    var (certDER, err) = CreateCertificate(rand.Reader, Ꮡtemplate, Ꮡtemplate, rsaPrivateKey.Public(), rsaPrivateKey.OrTypedNil());
+    var evalᴛ1 = rsaPrivateKey.Public();
+    var (certDER, err) = CreateCertificate(rand.Reader, Ꮡtemplate, Ꮡtemplate, evalᴛ1, rsaPrivateKey.OrTypedNil());
     if (err != nil) {
         t.Fatalf("CreateCertificate() unexpected error: %v", err);
     }
@@ -4502,7 +4523,8 @@ public static void TestRejectCriticalSKI(ж<testing.T> t) {
             )
         ]
     ), out var Ꮡtemplate);
-    var (certDER, err) = CreateCertificate(rand.Reader, Ꮡtemplate, Ꮡtemplate, rsaPrivateKey.Public(), rsaPrivateKey.OrTypedNil());
+    var evalᴛ1 = rsaPrivateKey.Public();
+    var (certDER, err) = CreateCertificate(rand.Reader, Ꮡtemplate, Ꮡtemplate, evalᴛ1, rsaPrivateKey.OrTypedNil());
     if (err != nil) {
         t.Fatalf("CreateCertificate() unexpected error: %v", err);
     }
@@ -4551,7 +4573,8 @@ public static void TestMessageSigner(ж<testing.T> t) {
         BasicConstraintsValid: true,
         IsCA: true
     ), out var Ꮡtemplate);
-    var (certDER, err) = CreateCertificate(rand.Reader, Ꮡtemplate, Ꮡtemplate, rsaPrivateKey.Public(), Ꮡ(new messageSigner()));
+    var evalᴛ1 = rsaPrivateKey.Public();
+    var (certDER, err) = CreateCertificate(rand.Reader, Ꮡtemplate, Ꮡtemplate, evalᴛ1, Ꮡ(new messageSigner()));
     if (err != nil) {
         t.Fatalf("CreateCertificate failed: %s", err);
     }
@@ -4577,13 +4600,15 @@ public static void TestCreateCertificateNegativeMaxPathLength(ж<testing.T> t) {
         MaxPathLen: -1
     ), out var Ꮡtemplate);
 
-    var (_, err) = CreateCertificate(rand.Reader, Ꮡtemplate, Ꮡtemplate, rsaPrivateKey.Public(), rsaPrivateKey.OrTypedNil());
+    var evalᴛ1 = rsaPrivateKey.Public();
+    var (_, err) = CreateCertificate(rand.Reader, Ꮡtemplate, Ꮡtemplate, evalᴛ1, rsaPrivateKey.OrTypedNil());
     if (err != nil) {
         t.Fatalf("CreateCertificate() unexpected error: %v", err);
     }
 
     template.MaxPathLen = -2;
-    (_, err) = CreateCertificate(rand.Reader, Ꮡtemplate, Ꮡtemplate, rsaPrivateKey.Public(), rsaPrivateKey.OrTypedNil());
+    var evalᴛ2 = rsaPrivateKey.Public();
+    (_, err) = CreateCertificate(rand.Reader, Ꮡtemplate, Ꮡtemplate, evalᴛ2, rsaPrivateKey.OrTypedNil());
     if (err == nil || err.Error() != "x509: invalid MaxPathLen, must be greater or equal to -1"u8) {
         t.Fatalf(@"CreateCertificate() = %v; want = ""x509: invalid MaxPathLen, must be greater or equal to -1""", err);
     }

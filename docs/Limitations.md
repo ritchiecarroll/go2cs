@@ -97,16 +97,27 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
 
 ## What converts, but doesn't behave exactly like Go
 
-* **Where Go leaves the order open, go2cs can read a value at a different moment than gc does.** Go orders a
-  statement's calls, but not a plain read of a variable against them. In a few such statements gc reads the variable
-  before a later call writes it, and go2cs reads it after: a map key built from a struct field beside a method call
-  that changes the field (`m[key{s.g, "a"}] + s.poke()`), a local struct passed to an `any` parameter beside a closure
-  call that changes it (`fmt.Println(s, set())`), and a map key a closure captures and changes (`m[k] + setK()`). Both
-  results are valid Go. Code that depends on one of them depends on the compiler, so read the value into a variable
-  before the call.
-  <!-- COORD's measurement at master 4e3850f0b8 (2026-11-30), StatementCallOrder's inplace-mapkey-lit,
-       inplace-iface-closure and inplace-mapkey-closure arms; BOARD row of 2026-11-30 (C2). docs/DESIGN-operand-order.md,
-       "What is never moved", carries the rule. -->
+* **Where Go leaves the order open, go2cs can read a value at a different moment than `go run` does.** Go orders a
+  statement's calls, but not a plain read of a variable against them. With `l` a local struct and `set` a closure that
+  changes it, `fmt.Println(l, set())` has two answers in Go itself: `go run` prints `l` as it was before the call,
+  because Go's compiler inlined the closure, and `go run -gcflags=-l`, which turns inlining off, prints the changed `l`.
+  The converted program prints the changed one, with no message. go2cs 1.26.11.1 printed the other. Both are valid Go.
+  * It takes a local variable, or a parameter of a small function that Go inlines, which a closure changes by name. The
+    same statement calls the closure, or passes it to a small function that does. The value becomes an `any` there: a small struct or a field of one, a `bool`, a one-byte integer, a complex number, a pointer or a map.
+    `return l, set()`, `[]any{l, set()}` and `append(xs, l, set())` do the same. So do a comparison of two structs
+    (`eq, n = l == other, set()`) and a map index with a struct key (`m[l] + set()`).
+  * An `int`, a `float64`, a string and a slice are read after the call in both of Go's builds and in go2cs. So is a
+    package variable, a value reached through a pointer, and a variable that a pointer method changes.
+
+  Copy the value into a variable first, `c := l`, and then `fmt.Println(c, set())` prints the same everywhere. A few
+  statement forms where Go has one answer and go2cs another are in [Known issues](KnownIssues.md#operand-order-limits).
+  <!-- 2026-12-23 (C4, and the account A reviewer's generator): 17 forms on linux/amd64 at go1.26.12, `go run` beside
+       `go run -gcflags=-l` and `-gcflags='-N -l'`, the converter of 1.26.12.1 and the published 1.26.11.1. The converter
+       equals Go without inlining on each. The reviewer's 5,505 units: 54 differ between Go's two builds, and the converter
+       is off `go run` on the same 54 and off Go without inlining on none. The inlined parameter and the passed closure are
+       from C4's generator, claude/c4-struct-into-interface-order, unmerged. Left as it is: a rule that follows gc's inliner
+       would change with its budget (COORD, 2026-12-23). `m[key{s.g, "a"}] + s.poke()`, named here before, prints Go's one
+       answer now. docs/DESIGN-operand-order.md, "What is never moved", carries the rule. -->
 * **Reflection cannot read a struct whose arrays are held inline.** When a package reads native memory as a
   struct, through `(*T)(unsafe.Pointer(p))`, go2cs lays that struct out as Go does and holds its array fields inside
   it. Indexing, `len`, `range` and printing one of those arrays work as in Go. Reflection over the struct that holds
@@ -328,23 +339,19 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
          packageDefaultGODEBUG). A go 1.21 probe printed Go's `cap 1`, `Stop false` and the stale value under -recurse
          and with GODEBUG=asynctimerchan=1 in the environment, and `cap 0`, `Stop true`, no value in a plain
          conversion, both scheduler arms. -->
-  * A variadic function that keeps, returns or captures its `...T` parameter, or `append`s or `copy`s
-    into it, works on a private copy: after `f(s...)`, its writes are not the caller's `s`.
   <!-- 2026-12-01 (P4): retired "A variadic function that keeps, returns or captures its `...T` parameter, or
        `append`s or `copy`s into it, works on a private copy". The variadic<T> pack hands a spread the caller's slice
        itself (src/core/golib/variadicPack.cs:118-119#b93221); src/tests/Behavioral/VariadicSpreadShares checks 21
        shapes against Go and fails on 20 of them with that line made to copy. -->
-  * Copying a struct by value shares any fixed-size array inside an embedded struct.
 <!--  * Copying a struct by value shares any fixed-size array inside an embedded struct.
      RETIRED 2026-11-30 (P2, S1 seat): cured by bf4926798c (W-embed-array), guarded by
      src/tests/Behavioral/EmbeddedArrayCopy; the bullet outlived its cure. -->
-  * A slice of one number type laid over another's storage
-       (`unsafe.Slice((*uint64)(unsafe.Pointer(&b[0])), n)`) is a copy: writes through it never reach `b`". Measured
   <!-- 2026-12-01 (P5, the pin census): retired "Copying a struct by value shares any fixed-size array inside an
        embedded struct". Cured 2026-11-17 (bf4926798c, the W-embed-array seat: the struct is stamped to clone its
        embed and every copy site clones it); re-measured at master 4e3850f0b8 on linux/amd64, the copy's write does
        not reach the source. Held by src/tests/Behavioral/EmbeddedArrayCopy, ten copy routes against go run. -->
   <!-- 2026-12-01 (P5, the pin census): retired "A slice of one number type laid over another's storage
+       (`unsafe.Slice((*uint64)(unsafe.Pointer(&b[0])), n)`) is a copy: writes through it never reach `b`". Measured
        at master 4e3850f0b8 on linux/amd64: the write through the uint64 view reaches b[0] and b[8], and a write to
        b[15] is read back through the view, as in Go (ConversionStrategies-Reference/manual-conversions.md, "unsafe.Slice
        over MANAGED element storage ALIASES it"). No single cure commit was found: that aliasing rule is in the

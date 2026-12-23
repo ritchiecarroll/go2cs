@@ -1809,8 +1809,7 @@ public static void TestInvalidNilValues(ж<testing.T> t) {
                 tΔ1.Fatal(expectedErrorWhenˢ);
             }
             if (err.Error() != ttʗ1.expectedError) {
-                var evalᴛ1 = err.Error();
-                tΔ1.Fatalf("Expected error: %s\nReceived: %s", ttʗ1.expectedError, evalᴛ1);
+                tΔ1.Fatalf("Expected error: %s\nReceived: %s", ttʗ1.expectedError, err.Error());
             }
 
             err = conn.PingContext(ctx);
@@ -2969,8 +2968,7 @@ public static void TestCloseConnBeforeStmts(ж<testing.T> t) { GoFrame ᒐ = def
     var dbʗ1 = db;
     setHookpostCloseConn([GoFunc("TestCloseConnBeforeStmts.func1")] (ж<fakeConn> _, error errΔ1) => {
         if (errΔ1 != nil) {
-            var evalᴛ1 = stack();
-            t.Errorf("Error closing fakeConn: %v; from %s", errΔ1, evalᴛ1);
+            t.Errorf("Error closing fakeConn: %v; from %s", errΔ1, stack());
             dbʗ1.dumpDeps(t);
             t.Errorf("DB = %#v", dbʗ1.OrTypedNil());
         }

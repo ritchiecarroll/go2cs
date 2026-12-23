@@ -223,7 +223,8 @@ public static void TestPlatformVerifier(ж<testing.T> t) {
             if (tcʗ1.selfSigned) {
                 parent = tcʗ1.cert;
             }
-            var (certDER, errΔ2) = CreateCertificate(rand.Reader, tcʗ1.cert, parent, leafKeyʗ1.Public(), testRootKeyʗ1.OrTypedNil());
+            var evalᴛ1 = leafKeyʗ1.Public();
+            var (certDER, errΔ2) = CreateCertificate(rand.Reader, tcʗ1.cert, parent, evalᴛ1, testRootKeyʗ1.OrTypedNil());
             if (errΔ2 != nil) {
                 tΔ1.Fatalf("CreateCertificate failed: %s", errΔ2);
             }

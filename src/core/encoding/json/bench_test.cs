@@ -560,8 +560,7 @@ public static void BenchmarkTypeFieldsCache(ж<testing.B> Ꮡb) {
     ]);
     foreach (var i in range(len(types))) {
         fs[0].Name = fmt.Sprintf("TypeFieldsCache%d"u8, i);
-        var evalᴛ1 = reflect.StructOf(fs);
-        types[i] = evalᴛ1;
+        types[i] = reflect.StructOf(fs);
     }
 
     // clearClear clears the cache. Other JSON operations, must not be running.

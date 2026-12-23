@@ -434,10 +434,7 @@ internal static void testVectors(ж<testing.T> t, @string name) {
             if (!bytes.Equal(kemRecipientBytes, privKeyBytes) && vectorʗ1.KEM != DHKEM(ecdh.X25519()).ID()) {
                 tΔ1.Errorf("unexpected KEM bytes: got %x, want %x", kemRecipientBytes, privKeyBytes);
             }
-            var evalᴛ1 = ecdh.X25519();
-            var evalᴛ2 = DHKEM(evalᴛ1);
-            var evalᴛ3 = evalᴛ2.ID();
-            if (vectorʗ1.KEM == evalᴛ3) {
+            if (vectorʗ1.KEM == DHKEM(ecdh.X25519()).ID()) {
                 var (kem2, errΔ3) = kem.NewPrivateKey(kemRecipientBytes);
                 if (errΔ3 != nil) {
                     tΔ1.Fatal(errΔ3);
@@ -703,9 +700,7 @@ internal static void setupDerandomizedEncap(ж<testing.T> t, slice<byte> randByt
         break;
     }
     default: {
-        var evalᴛ1 = pk.KEM();
-        var evalᴛ2 = evalᴛ1.ID();
-        t.Fatalf("unsupported KEM %04x", evalᴛ2);
+        t.Fatalf("unsupported KEM %04x", pk.KEM().ID());
         break;
     }}
 }

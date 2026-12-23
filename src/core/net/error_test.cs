@@ -304,8 +304,7 @@ public static void TestDialAddrError(ж<testing.T> t) {
             @string op = default;
             if (ttʗ1.lit != ""u8) {
                 (c, err) = Dial(ttʗ1.network, JoinHostPort(ttʗ1.lit, "0"));
-                var evalᴛ1 = JoinHostPort(ttʗ1.lit, "0");
-                op = fmt.Sprintf("Dial(%q, %q)"u8, ttʗ1.network, evalᴛ1);
+                op = fmt.Sprintf("Dial(%q, %q)"u8, ttʗ1.network, JoinHostPort(ttʗ1.lit, "0"));
             } else {
                 var (ᴛ1, ᴛ2) = DialTCP(ttʗ1.network, nil, ttʗ1.addr);
                 (c, err) = (new global::go.net_package.TCPConnжConn(ᴛ1), ᴛ2);
@@ -375,10 +374,7 @@ public static void TestListenError(ж<testing.T> t) { GoFrame ᒐ = default; try
         t.Run(fmt.Sprintf("%s_%s"u8, tt.network, tt.address), [GoFunc("TestListenError.func4")] (ж<testing.T> tΔ1) => {
             var (ln, err) = Listen(ttʗ1.network, ttʗ1.address);
             if (err == nil) {
-                var evalᴛ1 = ln.Addr();
-                var evalᴛ2 = evalᴛ1.Network();
-                var evalᴛ3 = ln.Addr();
-                tΔ1.Errorf("#%d: should fail; %s:%s->", i, evalᴛ2, evalᴛ3);
+                tΔ1.Errorf("#%d: should fail; %s:%s->", i, ln.Addr().Network(), ln.Addr());
                 ln.Close();
                 return;
             }
@@ -439,10 +435,7 @@ public static void TestListenPacketError(ж<testing.T> t) { GoFrame ᒐ = defaul
         t.Run(fmt.Sprintf("%s_%s"u8, tt.network, tt.address), [GoFunc("TestListenPacketError.func3")] (ж<testing.T> tΔ1) => {
             var (c, err) = ListenPacket(ttʗ1.network, ttʗ1.address);
             if (err == nil) {
-                var evalᴛ1 = c.LocalAddr();
-                var evalᴛ2 = evalᴛ1.Network();
-                var evalᴛ3 = c.LocalAddr();
-                tΔ1.Errorf("#%d: should fail; %s:%s->", i, evalᴛ2, evalᴛ3);
+                tΔ1.Errorf("#%d: should fail; %s:%s->", i, c.LocalAddr().Network(), c.LocalAddr());
                 c.Close();
                 return;
             }

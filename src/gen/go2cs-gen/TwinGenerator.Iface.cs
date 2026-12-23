@@ -70,7 +70,7 @@ public sealed partial class TwinGenerator
 
             HashSet<SyntaxTree> own = [];
 
-            foreach (SyntaxTree tree in Context.Compilation.SyntaxTrees)
+            foreach (SyntaxTree tree in m_trees)
             {
                 own.Add(tree);
 

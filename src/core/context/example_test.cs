@@ -235,8 +235,7 @@ public static void ExampleAfterFunc_connection() { GoFrame ᒐ = default; try {
         var stopc = new channel<EmptyStruct>(0);
         var stopcʗ1 = stopc;
         var stop = context.AfterFunc(ctxΔ1, [GoFunc("ExampleAfterFunc_connection.func1.1")] () => {
-            var evalᴛ1 = time.Now();
-            connΔ1.SetReadDeadline(evalᴛ1);
+            connΔ1.SetReadDeadline(time.Now());
             close(stopcʗ1);
         });
         (n, errΔ1) = connΔ1.Read(bΔ1);

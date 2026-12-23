@@ -1230,8 +1230,7 @@ public static void TestDivPanicOverflow(ж<testing.T> t) { GoFrame ᒐ = default
         var err = recover(); if (err == nil) {
             t.Error(divShouldHavePanickedˢ);
         } else if (err._<runtime.Error>(ᐧ) is var (e, ok) && (!ok || e.Error() != overflowError)) {
-            var evalᴛ1 = e.Error();
-            t.Errorf("Div expected panic: %q, got: %q ", overflowError, evalᴛ1);
+            t.Errorf("Div expected panic: %q, got: %q ", overflowError, e.Error());
         }
     }, ref ᒐ);
     var (q, r) = Div(1, 0, 1);
@@ -1247,8 +1246,7 @@ public static void TestDiv32PanicOverflow(ж<testing.T> t) { GoFrame ᒐ = defau
         var err = recover(); if (err == nil) {
             t.Error(div32ShouldHavePanickedˢ);
         } else if (err._<runtime.Error>(ᐧ) is var (e, ok) && (!ok || e.Error() != overflowError)) {
-            var evalᴛ1 = e.Error();
-            t.Errorf("Div32 expected panic: %q, got: %q ", overflowError, evalᴛ1);
+            t.Errorf("Div32 expected panic: %q, got: %q ", overflowError, e.Error());
         }
     }, ref ᒐ);
     var (q, r) = Div32(1, 0, 1);
@@ -1264,8 +1262,7 @@ public static void TestDiv64PanicOverflow(ж<testing.T> t) { GoFrame ᒐ = defau
         var err = recover(); if (err == nil) {
             t.Error(div64ShouldHavePanickedˢ);
         } else if (err._<runtime.Error>(ᐧ) is var (e, ok) && (!ok || e.Error() != overflowError)) {
-            var evalᴛ1 = e.Error();
-            t.Errorf("Div64 expected panic: %q, got: %q ", overflowError, evalᴛ1);
+            t.Errorf("Div64 expected panic: %q, got: %q ", overflowError, e.Error());
         }
     }, ref ᒐ);
     var (q, r) = Div64(1, 0, 1);
@@ -1281,8 +1278,7 @@ public static void TestDivPanicZero(ж<testing.T> t) { GoFrame ᒐ = default; tr
         var err = recover(); if (err == nil) {
             t.Error(divShouldHavePanickedˢ2);
         } else if (err._<runtime.Error>(ᐧ) is var (e, ok) && (!ok || e.Error() != divZeroError)) {
-            var evalᴛ1 = e.Error();
-            t.Errorf("Div expected panic: %q, got: %q ", divZeroError, evalᴛ1);
+            t.Errorf("Div expected panic: %q, got: %q ", divZeroError, e.Error());
         }
     }, ref ᒐ);
     var (q, r) = Div(1, 1, 0);
@@ -1298,8 +1294,7 @@ public static void TestDiv32PanicZero(ж<testing.T> t) { GoFrame ᒐ = default; 
         var err = recover(); if (err == nil) {
             t.Error(div32ShouldHavePanickedˢ2);
         } else if (err._<runtime.Error>(ᐧ) is var (e, ok) && (!ok || e.Error() != divZeroError)) {
-            var evalᴛ1 = e.Error();
-            t.Errorf("Div32 expected panic: %q, got: %q ", divZeroError, evalᴛ1);
+            t.Errorf("Div32 expected panic: %q, got: %q ", divZeroError, e.Error());
         }
     }, ref ᒐ);
     var (q, r) = Div32(1, 1, 0);
@@ -1315,8 +1310,7 @@ public static void TestDiv64PanicZero(ж<testing.T> t) { GoFrame ᒐ = default; 
         var err = recover(); if (err == nil) {
             t.Error(div64ShouldHavePanickedˢ2);
         } else if (err._<runtime.Error>(ᐧ) is var (e, ok) && (!ok || e.Error() != divZeroError)) {
-            var evalᴛ1 = e.Error();
-            t.Errorf("Div64 expected panic: %q, got: %q ", divZeroError, evalᴛ1);
+            t.Errorf("Div64 expected panic: %q, got: %q ", divZeroError, e.Error());
         }
     }, ref ᒐ);
     var (q, r) = Div64(1, 1, 0);

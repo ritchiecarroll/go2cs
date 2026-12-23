@@ -514,14 +514,12 @@ public static void TestReadTimeoutUnblocksRead(ж<testing.T> t) {
                 time.Sleep(100 * time.Millisecond);
 
                 // Interrupt the upcoming Read, unblocking it:
-                var evalᴛ1 = time.Unix(123, 0);
-                cs.of(global::go.net_package.TCPConn.Ꮡconn).SetReadDeadline(evalᴛ1); // time in the past
+                cs.of(global::go.net_package.TCPConn.Ꮡconn).SetReadDeadline(time.Unix(123, 0)); // time in the past
             });
             ref var buf = ref heap(new array<byte>(1), out var Ꮡbuf);
             var (n, err) = cs.of(global::go.net_package.TCPConn.Ꮡconn).Read(buf[..1]);
             if (n != 0 || err == nil) {
-                var evalᴛ2 = fmt.Errorf("Read = %v, %v; want 0, non-nil"u8, n, err);
-                errcʗ1.ᐸꟷ(evalᴛ2);
+                errcʗ1.ᐸꟷ(fmt.Errorf("Read = %v, %v; want 0, non-nil"u8, n, err));
             }
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
         var errcᴛ1 = errc;

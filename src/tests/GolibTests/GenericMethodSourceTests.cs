@@ -14,7 +14,8 @@ namespace GolibTests;
 // (GoTypeExtensions.CloseGoMethod, G's design of 2026-10-19), so no consumer is ever handed an open method:
 //   1. through the type's generated IGoMethodSource (go2cs-gen), the only route Native AOT can always answer;
 //   2. with dynamic code, by unifying the receiver with the value's element type;
-//   3. otherwise refused BY NAME, as a Go panic.
+//   3. otherwise kept OPEN in the list as a refused method: its name counts, and reading or binding it refuses BY NAME,
+//      as a Go panic. So a type with one such method can still be printed, encoded and asked for its other methods.
 // Each fixture type is used by one route only: the candidate cache is keyed by the closed element type.
 [TestClass]
 public class GenericMethodSourceTests
@@ -74,8 +75,8 @@ public class GenericMethodSourceTests
         Assert.AreEqual(1.5, GoReflect.GoMethodFunc(value, 0)!.DynamicInvoke(new genmeth_package.Duo<@string, double>("a", 1.5)));
     }
 
-    // Route 3: no source and no dynamic code. The method set is refused BY NAME, as a Go panic a recover sees, never an
-    // open method handed to a binder and never a CLR exception that ends the process.
+    // Route 3: no source and no dynamic code. The method counts, and its use is refused BY NAME, as a Go panic a recover
+    // sees, never an open method handed to a binder and never a CLR exception that ends the process.
     [TestMethod]
     public void WithoutASourceOrDynamicCodeTheMethodIsRefusedByName()
     {
@@ -83,7 +84,9 @@ public class GenericMethodSourceTests
 
         try
         {
-            PanicException panic = Assert.ThrowsException<PanicException>(() => GoReflect.GoMethodCount(typeof(genmeth_package.Duo<sbyte, byte>)));
+            CollectionAssert.AreEqual(new[] { "Second" }, Names(typeof(genmeth_package.Duo<sbyte, byte>)));
+
+            PanicException panic = Assert.ThrowsException<PanicException>(() => GoReflect.GoMethodFunc(typeof(genmeth_package.Duo<sbyte, byte>), 0));
 
             StringAssert.Contains(panic.Message, "Second");
             StringAssert.Contains(panic.Message, "Duo");
@@ -92,6 +95,88 @@ public class GenericMethodSourceTests
         {
             GoTypeExtensions.DynamicCodeSupportedOverride = null;
         }
+    }
+
+    // A type whose source answers one method and not the others, as a generic struct that promotes methods from an
+    // embedded field has it in a Native AOT program. Dynamic code is off, so nothing else can close them.
+    private static void WithoutDynamicCode(Action body)
+    {
+        GoTypeExtensions.DynamicCodeSupportedOverride = false;
+
+        try
+        {
+            body();
+        }
+        finally
+        {
+            GoTypeExtensions.DynamicCodeSupportedOverride = null;
+        }
+    }
+
+    private static void AssertRefuses(string method, Action use)
+    {
+        PanicException panic = Assert.ThrowsException<PanicException>(use);
+        StringAssert.StartsWith(panic.Message, $"go2cs: cannot close method {method} of ");
+        StringAssert.Contains(panic.Message, "Half");
+    }
+
+    [TestMethod]
+    public void ARefusedMethodCountsAndOnlyItsUseRefuses() => WithoutDynamicCode(static () =>
+    {
+        Type value = typeof(genmeth_package.Half<sbyte>);
+
+        CollectionAssert.AreEqual(new[] { "Get", "GoString" }, Names(value));
+        CollectionAssert.AreEqual(new[] { "Get", "GoString", "Lock" }, Names(typeof(ж<genmeth_package.Half<sbyte>>)));
+        Assert.AreEqual((sbyte)7, GoReflect.GoMethodFunc(value, 0)!.DynamicInvoke(new genmeth_package.Half<sbyte>(7)));
+
+        AssertRefuses("GoString", () => GoReflect.GoMethodFunc(value, 1));
+        AssertRefuses("GoString", () => GoReflect.GoMethodFuncType(value, 1));
+        AssertRefuses("GoString", () => GoReflect.GoMethodValueType(value, 1));
+        AssertRefuses("GoString", () => GoReflect.GoMethodValue(value, 1, new genmeth_package.Half<sbyte>(7)));
+    });
+
+    // An interface that asks for no refused name is answered as Go answers; one whose answer hangs on a refused method
+    // is refused, never read as "does not implement".
+    [TestMethod]
+    public void AnInterfaceIsRefusedOnlyWhenItsAnswerHangsOnARefusedMethod() => WithoutDynamicCode(static () =>
+    {
+        Type value = typeof(genmeth_package.Half<short>), pointer = typeof(ж<genmeth_package.Half<short>>);
+
+        Assert.IsTrue(value.StructurallyImplements(typeof(genmeth_package.Getter)));
+        Assert.IsFalse(value.StructurallyImplements(typeof(genmeth_package.Stringer)), "no String");
+        Assert.IsFalse(value.StructurallyImplements(typeof(genmeth_package.Locker)), "Lock is a pointer-receiver method");
+        Assert.IsFalse(pointer.StructurallyImplements(typeof(genmeth_package.LockerLast)), "Zzz is missing, asked after Lock");
+        Assert.IsFalse(pointer.StructurallyImplements(typeof(genmeth_package.LockerFirst)), "Aaa is missing, asked before Lock");
+        Assert.AreEqual("Zzz", pointer.FirstMissingMethod(typeof(genmeth_package.LockerLast)));
+
+        AssertRefuses("Lock", () => pointer.StructurallyImplements(typeof(genmeth_package.Locker)));
+    });
+
+    // The shell binder answers by the same rule: fmt asks every value it prints for these interfaces.
+    [TestMethod]
+    public void TheShellBinderRefusesOnlyARefusedMethod() => WithoutDynamicCode(static () =>
+    {
+        object value = new genmeth_package.Half<int>(1), pointer = Ꮡ(new genmeth_package.Half<int>(1));
+
+        foreach (object source in (object[])[value, pointer])
+        {
+            Assert.IsFalse(AdapterBinder.TryCreate(source, typeof(fmt_package.Stringer), out _), "no String");
+            Assert.IsFalse(AdapterBinder.TryCreate(source, typeof(fmt_package.Formatter), out _), "no Format");
+            AssertRefuses("GoString", () => AdapterBinder.TryCreate(source, typeof(fmt_package.GoStringer), out _));
+        }
+
+        AdapterBinder.ResolveReceiverMethods(typeof(genmeth_package.Half<int>), "Get", out _, out MethodInfo? get);
+        Assert.IsFalse(get!.ContainsGenericParameters);
+        AssertRefuses("Lock", () => AdapterBinder.ResolveReceiverMethods(typeof(genmeth_package.Half<int>), "Lock", out _, out _));
+    });
+
+    // With dynamic code the same type refuses nothing.
+    [TestMethod]
+    public void WithDynamicCodeNoMethodIsRefused()
+    {
+        Assert.IsFalse(GoTypeExtensions.GetGoMethodSetCandidates(typeof(genmeth_package.Half<long>), true).Any(GoTypeExtensions.IsRefusedGoMethod));
+        Assert.IsTrue(typeof(ж<genmeth_package.Half<long>>).StructurallyImplements(typeof(genmeth_package.Locker)));
+        Assert.IsTrue(AdapterBinder.TryCreate(new genmeth_package.Half<long>(1), typeof(fmt_package.GoStringer), out _));
     }
 
     // golib's OWN generic extension methods (`slice<T>(this in slice<T>)`) are plumbing, never Go methods, and are not
@@ -194,6 +279,45 @@ public static class genmeth_package
         public A a = a;
         public B b = b;
     }
+
+    // Its source has an arm for Get alone: GoString and Lock are closed by dynamic code or not at all.
+    public struct Half<T>(T v) : IGoMethodSource
+    {
+        public T v = v;
+
+        private delegate T ᴛGoMethod0(Half<T> arg0);
+
+        MethodInfo? IGoMethodSource.GoMethod(string name, bool pointerReceiver) =>
+            (name, pointerReceiver) is ("Get", false) ? ((ᴛGoMethod0)Get<T>).Method : null;
+    }
+
+    public interface Getter
+    {
+        short Get();
+    }
+
+    public interface Locker
+    {
+        void Lock();
+    }
+
+    public interface LockerLast
+    {
+        void Lock();
+        void Zzz();
+    }
+
+    public interface LockerFirst
+    {
+        void Aaa();
+        void Lock();
+    }
+
+    public static T Get<T>(this Half<T> h) => h.v;
+
+    public static @string GoString<T>(this Half<T> h) => $"half {h.v}";
+
+    public static void Lock<T>(this ж<Half<T>> Ꮡh) { }
 
     public struct Odd;
 

@@ -569,7 +569,9 @@ public static void TestTrailingZeroBits(ж<testing.T> t) {
 }
 
 public static void TestRightShift(ж<testing.T> t) {
-    var (nb, err) = cryptorand.Int(cryptorand.Reader, @new<big.Int>().Lsh(big.NewInt(1), 1024));
+    var evalᴛ1 = big.NewInt(1);
+    var evalᴛ2 = @new<big.Int>().Lsh(evalᴛ1, 1024);
+    var (nb, err) = cryptorand.Int(cryptorand.Reader, evalᴛ2);
     if (err != nil) {
         t.Fatal(err);
     }

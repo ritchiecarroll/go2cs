@@ -1051,7 +1051,8 @@ public static void TestReverseProxy_Post(ж<testing.T> t) { GoFrame ᒐ = defaul
     var frontendʗ1 = frontend;
     defer(frontendʗ1.Close, ref ᒐ);
 
-    var (postReq, _) = http.NewRequest(postˢ, frontend.URL, new httputil_test_package.bytes_ReaderжReader(bytes.NewReader(requestBody)));
+    var evalᴛ1 = bytes.NewReader(requestBody);
+    var (postReq, _) = http.NewRequest(postˢ, frontend.URL, new httputil_test_package.bytes_ReaderжReader(evalᴛ1));
     (var res, err) = frontend.Client().Do(postReq);
     if (err != nil) {
         t.Fatalf("Do: %v", err);
@@ -1320,8 +1321,7 @@ public static void TestReverseProxy_CopyBuffer(ж<testing.T> t) { GoFrame ᒐ = 
 
     ref var proxyLog = ref heap(new bytes.Buffer(), out var ᏑproxyLog);
     var rproxy = NewSingleHostReverseProxy(rpURL);
-    var evalᴛ1 = log.New(new httputil_test_package.bytes_BufferжWriter(ᏑproxyLog), ""u8, log.Lshortfile);
-    rproxy.ErrorLog = evalᴛ1;
+    rproxy.ErrorLog = log.New(new httputil_test_package.bytes_BufferжWriter(ᏑproxyLog), ""u8, log.Lshortfile);
     var donec = new channel<bool>(1);
     var donecʗ1 = donec;
     var rproxyʗ1 = rproxy;
@@ -1729,8 +1729,7 @@ public static void TestReverseProxyWebSocket(ж<testing.T> t) { GoFrame ᒐ = de
         io.WriteString(httputil_test_package.net_ConnᴠWriter.ᐧFrom(cΔ1), http11101Switchingˢ);
         var bsΔ1 = bufio.NewScanner(httputil_test_package.net_ConnᴠReader.ᐧFrom(cΔ1));
         if (!bsΔ1.Scan()) {
-            var evalᴛ1 = bsΔ1.Err();
-            t.Errorf("backend failed to read line from client: %v", evalᴛ1);
+            t.Errorf("backend failed to read line from client: %v", bsΔ1.Err());
             return;
         }
         fmt.Fprintf(httputil_test_package.net_ConnᴠWriter.ᐧFrom(cΔ1), "backend got %q\n"u8, bsΔ1.Text());
@@ -1740,8 +1739,7 @@ public static void TestReverseProxyWebSocket(ж<testing.T> t) { GoFrame ᒐ = de
 
     var (backURL, _) = url.Parse(backendServer.URL);
     var rproxy = NewSingleHostReverseProxy(backURL);
-    var evalᴛ2 = log.New(io.Discard, ""u8, 0);
-    rproxy.ErrorLog = evalᴛ2; // quiet for tests
+    rproxy.ErrorLog = log.New(io.Discard, ""u8, 0); // quiet for tests
     rproxy.ModifyResponse = [GoFunc("TestReverseProxyWebSocket.func2")] error (ж<http.Response> resΔ1) => {
         resΔ1.Header.Add(xModifiedˢ, trueˢ);
         return default;
@@ -1797,8 +1795,7 @@ public static void TestReverseProxyWebSocket(ж<testing.T> t) { GoFrame ᒐ = de
     io.WriteString(rwc, helloˢ);
     var bs = bufio.NewScanner(rwc);
     if (!bs.Scan()) {
-        var evalᴛ3 = bs.Err();
-        t.Fatalf("Scan: %v", evalᴛ3);
+        t.Fatalf("Scan: %v", bs.Err());
     }
     got = bs.Text();
     want = backendGotHelloˢ;
@@ -1840,14 +1837,14 @@ public static void TestReverseProxyWebSocketCancellation(ж<testing.T> t) { GoFr
             t.Error(errΔ2);
             return;
         }
-        var (_, _, errΔ3) = bufrw.Value.Reader.Value.ReadLine(); if (errΔ3 != nil) {
+        var (_, _, errΔ3) = bufrw.Value.Reader.ReadLine(); if (errΔ3 != nil) {
             t.Errorf("Failed to read line from client: %v", errΔ3);
             return;
         }
 
         for (nint i = 0; i < n; i++) {
             {
-                var (_, errΔ4) = bufrw.Value.Writer.Value.WriteString(nthResponseʗ1(i)); if (errΔ4 != nil) {
+                var (_, errΔ4) = bufrw.Value.Writer.WriteString(nthResponseʗ1(i)); if (errΔ4 != nil) {
                     var triggerCancelChᴛ1 = triggerCancelChʗ1;
                     switch (builtin.trySelect(ᐸꟷ(triggerCancelChᴛ1, ꓸꓸꓸ))) {
                     case 0 when triggerCancelChᴛ1.ꟷᐳ(out _): {
@@ -1860,11 +1857,11 @@ public static void TestReverseProxyWebSocketCancellation(ж<testing.T> t) { GoFr
                     return;
                 }
             }
-            bufrw.Value.Writer.Value.Flush();
+            bufrw.Value.Writer.Flush();
             time.Sleep(time.Second);
         }
         {
-            var (_, errΔ5) = bufrw.Value.Writer.Value.WriteString(terminalMsg); if (errΔ5 != nil) {
+            var (_, errΔ5) = bufrw.Value.Writer.WriteString(terminalMsg); if (errΔ5 != nil) {
                 var triggerCancelChᴛ2 = triggerCancelChʗ1;
                 switch (builtin.trySelect(ᐸꟷ(triggerCancelChᴛ2, ꓸꓸꓸ))) {
                 case 0 when triggerCancelChᴛ2.ꟷᐳ(out _): {
@@ -1876,15 +1873,14 @@ public static void TestReverseProxyWebSocketCancellation(ж<testing.T> t) { GoFr
                 }}
             }
         }
-        bufrw.Value.Writer.Value.Flush();
+        bufrw.Value.Writer.Flush();
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })));
     var cstʗ1 = cst;
     defer(cstʗ1.Close, ref ᒐ);
 
     var (backendURL, _) = url.Parse(cst.URL);
     var rproxy = NewSingleHostReverseProxy(backendURL);
-    var evalᴛ1 = log.New(io.Discard, ""u8, 0);
-    rproxy.ErrorLog = evalᴛ1; // quiet for tests
+    rproxy.ErrorLog = log.New(io.Discard, ""u8, 0); // quiet for tests
     rproxy.ModifyResponse = [GoFunc("TestReverseProxyWebSocketCancellation.func3")] error (ж<http.Response> resΔ1) => {
         resΔ1.Header.Add(xModifiedˢ, trueˢ);
         return default;
@@ -1901,8 +1897,7 @@ public static void TestReverseProxyWebSocketCancellation(ж<testing.T> t) { GoFr
             ᐸꟷ(triggerCancelChʗ3);
             cancelʗ1();
         });
-        var evalᴛ2 = reqΔ1.WithContext(ctx);
-        rproxyʗ1.ServeHTTP(rw, evalᴛ2);
+        rproxyʗ1.ServeHTTP(rw, reqΔ1.WithContext(ctx));
     });
 
     var frontendProxy = httptest.NewServer(new httputil_test_package.http_HandlerFuncᴠHandler(handler));
@@ -2115,8 +2110,7 @@ public static void TestReverseProxyWebSocketHalfTCP(ж<testing.T> t) {
 
             var (backendURL, _) = url.Parse(backendServer.URL);
             var rproxy = NewSingleHostReverseProxy(backendURL);
-            var evalᴛ1 = log.New(io.Discard, ""u8, 0);
-            rproxy.ErrorLog = evalᴛ1; // quiet for tests
+            rproxy.ErrorLog = log.New(io.Discard, ""u8, 0); // quiet for tests
             var rproxyʗ1 = rproxy;
             var frontendProxy = httptest.NewServer(new httputil_test_package.http_HandlerFuncᴠHandler(new http.HandlerFunc([MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestReverseProxyWebSocketHalfTCP.func10.2")] (http.ResponseWriter rw, ж<http.Request> reqΔ1) => {
                 rproxyʗ1.ServeHTTP(rw, reqΔ1);
@@ -2398,8 +2392,7 @@ public static void Test1xxHeadersNotModifiedAfterRoundTrip(ж<testing.T> t) { Go
         t.Fatal(err);
     }
     var proxyHandler = NewSingleHostReverseProxy(backendURL);
-    var evalᴛ1 = log.New(io.Discard, ""u8, 0);
-    proxyHandler.ErrorLog = evalᴛ1; // quiet for tests
+    proxyHandler.ErrorLog = log.New(io.Discard, ""u8, 0); // quiet for tests
 
     var rw = Ꮡ(new testResponseWriter());
     var proxyHandlerʗ1 = proxyHandler;
@@ -2813,7 +2806,8 @@ public static void TestReverseProxyCONNECT(ж<testing.T> t) { GoFrame ᒐ = defa
     var frontendʗ1 = frontend;
     defer(frontendʗ1.Close, ref ᒐ);
 
-    var (req, _) = http.NewRequest(connectˢ, frontend.URL, new httputil_test_package.strings_ReaderжReader(strings.NewReader(bodyˢ)));
+    var evalᴛ1 = strings.NewReader(bodyˢ);
+    var (req, _) = http.NewRequest(connectˢ, frontend.URL, new httputil_test_package.strings_ReaderжReader(evalᴛ1));
     var (resp, err) = frontend.Client().Do(req);
     if (err != nil) {
         t.Fatal(err);

@@ -800,9 +800,8 @@ public static void TestEscape(ж<testing.T> t) {
                 }
             }
             {
-                var evalᴛ1 = b.String();
                 @string w = testʗ1.output;
-                @string g = evalᴛ1; if (w != g) {
+                @string g = b.String(); if (w != g) {
                     tΔ1.Fatalf("%s: escaped output: want\n\t%q\ngot\n\t%q", testʗ1.name, w, g);
                 }
             }
@@ -813,9 +812,8 @@ public static void TestEscape(ж<testing.T> t) {
                 }
             }
             {
-                var evalᴛ2 = b.String();
                 @string w = testʗ1.output;
-                @string g = evalᴛ2; if (w != g) {
+                @string g = b.String(); if (w != g) {
                     tΔ1.Fatalf("%s: escaped output for pointer: want\n\t%q\ngot\n\t%q", testʗ1.name, w, g);
                 }
             }

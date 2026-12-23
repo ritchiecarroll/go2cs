@@ -99,8 +99,7 @@ public static void TestWithoutEnforcement(ж<testing.T> t) {
         fips140.WithoutEnforcement([MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestWithoutEnforcement.func3.1")] () => {
             var chʗ2 = chʗ1;
             goǃ([GoFunc("TestWithoutEnforcement.func3.1.1")] () => {
-                var evalᴛ1 = isAllowed();
-                chʗ2.ᐸꟷ(evalᴛ1);
+                chʗ2.ᐸꟷ(isAllowed());
             });
         });
         var allowed = ᐸꟷ(ch);
@@ -109,8 +108,7 @@ public static void TestWithoutEnforcement(ж<testing.T> t) {
         }
         var chʗ3 = ch;
         goǃ([GoFunc("TestWithoutEnforcement.func3.2")] () => {
-            var evalᴛ2 = isAllowed();
-            chʗ3.ᐸꟷ(evalᴛ2);
+            chʗ3.ᐸꟷ(isAllowed());
         });
         allowed = ᐸꟷ(ch);
         if (allowed) {

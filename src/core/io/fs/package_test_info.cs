@@ -79,7 +79,7 @@ using System.Runtime.CompilerServices;
 [assembly: GoPositionMap("io/fs/readlink_test.go", "readlink_test.cs", "ACIaggASMIKCgoK4goKmgoKmgqaCABIwgoKCgoKUgriCpoKClA==", "38-44:1;85-95:1")]
 [assembly: GoPositionMap("io/fs/stat_test.go", "stat_test.cs", "ABEe9IKCgoKCgpTKgqaC", "18-27:1")]
 [assembly: GoPositionMap("io/fs/sub_test.go", "sub_test.cs", "ABEeAA0EgoKCgoKUgoKmgoKCgpTKgqaClIKClIKClIKmgoI=", "18-37:1")]
-[assembly: GoPositionMap("io/fs/walk_test.go", "walk_test.cs", "ABkuABc0ooKCuIKCkoKUpqzSgoKCpoKCgpSUpoKkgoKCmIKClIKUgoKUuILu7oKigoKCgpSClLiCgpSCggAKCoKCgoKmgoKUgoKCgpSClJSClIKClA==", "58-64:1;73-77:1;94-96:1;105-110:2;129-140:1;167-175:1")]
+[assembly: GoPositionMap("io/fs/walk_test.go", "walk_test.cs", "ABkuABc0ooKCuIKCkoKUpqzSgoKCpoKCgpSUpoKUgoKCmIKClIKUgoKUuILu7oKigoKCgpSClLiCgpSCggAKCoKCgoKmgoKUgoKCgpSClJSClIKClA==", "58-64:1;73-77:1;94-96:1;105-110:2;129-140:1;167-175:1")]
 // </GoSourcePositionMaps>
 
 namespace go.io;

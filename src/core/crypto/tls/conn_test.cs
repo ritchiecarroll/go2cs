@@ -398,8 +398,7 @@ public static partial void TestKeyUpdateSpamPostHandshakeTLS13(ж<testing.T> t) 
 
     var clientʗ1 = client;
     goǃ([GoFunc("TestKeyUpdateSpamPostHandshakeTLS13.func1")] () => {
-        var evalᴛ1 = testConfig.Clone();
-        var c = Client(clientʗ1, evalᴛ1);
+        var c = Client(clientʗ1, testConfig.Clone());
         var errΔ1 = c.Handshake(); if (errΔ1 != nil) {
             t.Error(errΔ1);
             return;

@@ -100,8 +100,7 @@ internal static partial (global::go.crypto.tls_package.ConnectionState serverSta
         var cli = Client(cʗ1, clientConfig);
         var errΔ1 = cli.Handshake();
         if (errΔ1 != nil) {
-            var evalᴛ1 = fmt.Errorf("client: %v"u8, errΔ1);
-            errChanʗ1.ᐸꟷ(evalᴛ1);
+            errChanʗ1.ᐸꟷ(fmt.Errorf("client: %v"u8, errΔ1));
             cʗ1.Close();
             return;
         }
@@ -112,8 +111,7 @@ internal static partial (global::go.crypto.tls_package.ConnectionState serverSta
                 // In TLS 1.3, client certificates are sent after the server's
                 // handshake has completed, and the client only learns about it
                 // reading the alert after the handshake.
-                var evalᴛ2 = fmt.Errorf("client (from Read): %v"u8, errΔ1);
-                errChanʗ1.ᐸꟷ(evalᴛ2);
+                errChanʗ1.ᐸꟷ(fmt.Errorf("client (from Read): %v"u8, errΔ1));
                 cʗ1.Close();
                 return;
             } else {
@@ -172,10 +170,9 @@ public static void TestPolicyCurves(ж<testing.T> t) {
         ref var test = ref heap(new TestPolicyCurves_tests(), out var Ꮡtest);
         test = vᴛ1;
 
-        var evalᴛ1 = VersionName(test.version);
         var allʗ1 = all;
         var testʗ1 = test;
-        t.Run(fmt.Sprintf("tlskex=%s/tlsauth=%s/%s"u8, test.kex, test.auth, evalᴛ1), [GoFunc("TestPolicyCurves.func1")] (ж<testing.T> tΔ1) => {
+        t.Run(fmt.Sprintf("tlskex=%s/tlsauth=%s/%s"u8, test.kex, test.auth, VersionName(test.version)), [GoFunc("TestPolicyCurves.func1")] (ж<testing.T> tΔ1) => {
             setPolicy(tΔ1, testʗ1.kex, testʗ1.auth);
             var want = slices.DeleteFunc(slices.Clone<slice<global::go.crypto.tls_package.CurveID>, global::go.crypto.tls_package.CurveID>(testʗ1.want), [GoFunc("TestPolicyCurves.func1.1")] (global::go.crypto.tls_package.CurveID c) => fips140tls.Required() && c == X25519);
             // The policy is a filter, so it applies to CurvePreferences, too.
@@ -223,9 +220,8 @@ public static void TestPolicySignatureAlgorithms(ж<testing.T> t) {
         ref var test = ref heap(new TestPolicySignatureAlgorithms_tests(), out var Ꮡtest);
         test = vᴛ1;
 
-        var evalᴛ1 = VersionName(test.version);
         var testʗ1 = test;
-        t.Run(fmt.Sprintf("tlskex=%s/tlsauth=%s/%s"u8, test.kex, test.auth, evalᴛ1), [GoFunc("TestPolicySignatureAlgorithms.func1")] (ж<testing.T> tΔ1) => {
+        t.Run(fmt.Sprintf("tlskex=%s/tlsauth=%s/%s"u8, test.kex, test.auth, VersionName(test.version)), [GoFunc("TestPolicySignatureAlgorithms.func1")] (ж<testing.T> tΔ1) => {
             setPolicy(tΔ1, testʗ1.kex, testʗ1.auth);
             var got = supportedSignatureAlgorithms(testʗ1.version); if (!slices.Equal<slice<global::go.crypto.tls_package.SignatureScheme>, global::go.crypto.tls_package.SignatureScheme>(got, testʗ1.want)) {
                 tΔ1.Errorf("got signature algorithms %v, want %v", got, testʗ1.want);
@@ -478,9 +474,8 @@ public static void TestPolicyCertificates(ж<testing.T> t) {
         test = vᴛ1;
 
         foreach (var (_, version) in range(slice<uint16>([VersionTLS12, VersionTLS13]))) {
-            var evalᴛ1 = VersionName(version);
             var testʗ1 = test;
-            t.Run(test.name + "/"u8 + evalᴛ1, [GoFunc("TestPolicyCertificates.func1")] (ж<testing.T> tΔ1) => {
+            t.Run(test.name + "/"u8 + VersionName(version), [GoFunc("TestPolicyCertificates.func1")] (ж<testing.T> tΔ1) => {
                 setPolicy(tΔ1, allˢ, no256eccˢ);
                 var (clientConfig, serverConfig) = testʗ1.peers.configs(version);
                 var (ss, cs, err) = policyHandshake(tΔ1, clientConfig, serverConfig);
@@ -629,9 +624,8 @@ public static void TestPolicyResumption(ж<testing.T> t) {
         ref var test = ref heap(new TestPolicyResumption_tests(), out var Ꮡtest);
         test = vᴛ1;
 
-        var evalᴛ1 = VersionName(test.version);
         var testʗ1 = test;
-        t.Run(test.name + "/"u8 + evalᴛ1, [GoFunc("TestPolicyResumption.func1")] (ж<testing.T> tΔ1) => {
+        t.Run(test.name + "/"u8 + VersionName(test.version), [GoFunc("TestPolicyResumption.func1")] (ж<testing.T> tΔ1) => {
             var (clientConfig, serverConfig) = testʗ1.peers.configs(testʗ1.version);
             clientConfig.ClientSessionCache = NewLRUClientSessionCache(1);
             clientConfig.CurvePreferences = [p256];
@@ -738,10 +732,9 @@ public static void TestPolicyResumptionChains(ж<testing.T> t) {
         var versionʗ1 = version;
         t.Run(VersionName(version), [GoFunc("TestPolicyResumptionChains.func3")] (ж<testing.T> tΔ2) => {
             // Both peers authenticate with cert.
-            var evalᴛ1 = NewLRUClientSessionCache(1);
             var clientConfig = Ꮡ(new Config(ServerName: "example.com", Time: nowʗ2, MaxVersion: versionʗ1,
                 RootCAs: rootsʗ1, Certificates: [certʗ1],
-                ClientSessionCache: evalᴛ1));
+                ClientSessionCache: NewLRUClientSessionCache(1)));
             var serverConfig = Ꮡ(new Config(Time: nowʗ2, Certificates: [certʗ1],
                 ClientAuth: RequireAndVerifyClientCert, ClientCAs: rootsʗ1));
 

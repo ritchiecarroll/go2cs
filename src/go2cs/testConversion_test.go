@@ -3080,6 +3080,41 @@ func TestUnsupportedTestingCapabilityIsDiscovered(t *testing.T) {
 	}
 }
 
+// go-sqlite3's TestSuite reads the two fields of a table of testing.InternalTest that it runs itself through t.Run. The
+// host declares the struct, so the test must be in the run: until both fields were listed it was left out, and the
+// eight tests under it with it.
+func TestInternalTestFieldsAreSupported(t *testing.T) {
+	dir := t.TempDir()
+	writeModuleFiles(t, dir, map[string]string{
+		"go.mod":   "module example/suitetable\n\ngo 1.23\n",
+		"value.go": "package suitetable\n",
+		"value_test.go": "package suitetable\n" +
+			"import \"testing\"\n" +
+			"var tests = []testing.InternalTest{{Name: \"TestResult\", F: testResult}}\n" +
+			"func testResult(t *testing.T) {}\n" +
+			"func TestSuite(t *testing.T) { for _, test := range tests { t.Run(test.Name, test.F) } }\n",
+	})
+	_, internal := loadTestVariantForDir(t, dir)
+
+	analysis := analyzeTestingCapabilities(internal)
+	declarations, _ := discoverTestDeclarations(internal, testFileEntries(internal), dir, analysis, hashset.NewHashSet(supportedTestCapabilities()))
+
+	if len(declarations) != 1 || declarations[0].Name != "TestSuite" {
+		t.Fatalf("declarations = %#v, want just TestSuite", declarations)
+	}
+
+	// The control: the analysis sees both reads, so the status below is about the list and not about a missed read.
+	for _, field := range []string{"InternalTest.F", "InternalTest.Name"} {
+		if !hashset.NewHashSet(declarations[0].RequiredCapabilities).Contains(field) {
+			t.Errorf("required capabilities %v do not contain %s", declarations[0].RequiredCapabilities, field)
+		}
+	}
+
+	if declarations[0].Status == "unsupported" {
+		t.Errorf("TestSuite is left out of the run: %s", declarations[0].Reason)
+	}
+}
+
 // A helper declared `func h(t testing.TB)` records its calls under the TB receiver, NOT under T, so
 // the two spellings are separate capability names over one implementation. The whole TB surface must
 // stay listed: it was the absence of every TB member that excluded os/exec's 26 process-spawn tests

@@ -262,16 +262,13 @@ public static void TestFIPSServerCipherSuites(ж<testing.T> t) {
         serverConfig.BuildNameToCertificate();
         var serverConfigʗ1 = serverConfig;
         t.Run(fmt.Sprintf("suite=%s"u8, CipherSuiteName(id)), [GoFunc("TestFIPSServerCipherSuites.func1")] (ж<testing.T> tΔ1) => {
-            var evalᴛ1 = new slice<byte>(32);
-            var evalᴛ2 = defaultCurvePreferences();
-            var evalᴛ3 = generateKeyShare(CurveP384);
             var clientHello = Ꮡ(new clientHelloMsg(
                 vers: VersionTLS12,
-                random: evalᴛ1,
+                random: new slice<byte>(32),
                 cipherSuites: [id],
                 compressionMethods: [compressionNone],
-                supportedCurves: evalᴛ2,
-                keyShares: slice<global::go.crypto.tls_package.keyShare>([evalᴛ3]),
+                supportedCurves: defaultCurvePreferences(),
+                keyShares: slice<global::go.crypto.tls_package.keyShare>([generateKeyShare(CurveP384)]),
                 supportedPoints: [pointFormatUncompressed],
                 supportedVersions: [VersionTLS12],
                 supportedSignatureAlgorithms: allowedSignatureAlgorithmsFIPS
@@ -359,8 +356,7 @@ internal static partial (error clientErr, error serverErr) fipsHandshake(ж<test
     var clientʗ1 = client;
     var doneʗ1 = done;
     goǃ([GoFunc("fipsHandshake.func1")] () => {
-        var evalᴛ1 = clientʗ1.Handshake();
-        doneʗ1.ᐸꟷ(evalᴛ1);
+        doneʗ1.ᐸꟷ(clientʗ1.Handshake());
         cʗ1.Close();
     });
     serverErr = server.Handshake();

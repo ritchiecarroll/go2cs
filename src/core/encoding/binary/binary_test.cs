@@ -327,9 +327,9 @@ public static void TestSliceRoundTrip(ж<testing.T> t) {
                                 srcʗ1.Index(i).SetInt((int64)(i * 0x07654321));
                             }
                         }
-                        var evalᴛ1 = srcʗ1.Len();
-                        var srcSlice = srcʗ1.Slice(0, evalᴛ1);
-                        var (buf, err) = encʗ2.fn(BigEndian, srcSlice.Interface());
+                        var srcSlice = srcʗ1.Slice(0, srcʗ1.Len());
+                        var evalᴛ1 = srcSlice.Interface();
+                        var (buf, err) = encʗ2.fn(BigEndian, evalᴛ1);
                         if (err != nil) {
                             tΔ2.Fatal(err);
                         }
@@ -375,7 +375,9 @@ public static void TestWriteT(ж<testing.T> t) {
                 if (typ == "[4]int"u8) {
                     typ = intˢ; // the problem is int, not the [4]
                 }
-                var (_, err) = encʗ1.fn(BigEndian, tv.Field(i).Interface()); if (err == nil) {
+                var evalᴛ1 = tv.Field(i);
+                var evalᴛ2 = evalᴛ1.Interface();
+                var (_, err) = encʗ1.fn(BigEndian, evalᴛ2); if (err == nil) {
                     tΔ1.Errorf("WriteT.%v: have err == nil, want non-nil", tv.Field(i).Type());
                 } else if (!strings.Contains(err.Error(), typ)) {
                     tΔ1.Errorf("WriteT: have err == %q, want it to mention %s", err, typ);
@@ -595,9 +597,7 @@ public static void TestReadErrorMsg(ж<testing.T> t) {
             var decʗ2 = decʗ1;
             [GoFunc("TestReadErrorMsg.func1.1")] void read(any data) {
                 var err = decʗ2.fn(LittleEndian, data, default);
-                var evalᴛ1 = reflect.TypeOf(data);
-                var evalᴛ2 = evalᴛ1.String();
-                @string want = fmt.Sprintf("binary.%s: invalid type %s"u8, decʗ2.name, evalᴛ2);
+                @string want = fmt.Sprintf("binary.%s: invalid type %s"u8, decʗ2.name, reflect.TypeOf(data).String());
                 if (err == nil) {
                     tΔ1.Errorf("%T: got no error; want %q", data, want);
                     return;

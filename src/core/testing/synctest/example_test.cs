@@ -27,12 +27,10 @@ public static void TestTime(ж<testing.T> t) {
         var startʗ1 = start;
         goǃ([GoFunc("TestTime.func1.1")] () => {
             time.Sleep(1 * time.Nanosecond);
-            var evalᴛ1 = time.Since(startʗ1);
-            tΔ1.Log(evalᴛ1); // always logs "1ns"
+            tΔ1.Log(time.Since(startʗ1)); // always logs "1ns"
         });
         time.Sleep(2 * time.Nanosecond); // the AfterFunc will run before this Sleep returns
-        var evalᴛ2 = time.Since(start);
-        tΔ1.Log(evalᴛ2);                 // always logs "2ns"
+        tΔ1.Log(time.Since(start));      // always logs "2ns"
     });
 }
 

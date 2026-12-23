@@ -26,6 +26,9 @@ namespace GolibTests;
 //   blocker    blocks its carrier in a managed wait, and the monitor retakes its P for the next goroutine queued;
 //   locker     takes the second carrier and spins, so that carrier counts as free to serve and none is added;
 //   stranded   is queued now, then the locker locks its thread and ends, and the second carrier ends with it.
+//
+// The second row: a goroutine that readies another, then locks its thread and ends, must not take the readied one with
+// it. That one waits in the run-next slot of the carrier that ends, and nothing else knows of it.
 [TestClass]
 public class SchedulerStrandedQueueTests
 {
@@ -74,10 +77,51 @@ public class SchedulerStrandedQueueTests
         Assert.IsTrue(ran, "the queued goroutine ran");
     }
 
+    // The CHILD of the run-next row. A goroutine readied by another waits in the run-next slot of the waker's carrier; the
+    // waker then locks its thread and ends in the same step, and the carrier ends with it, the slot still full.
     [TestMethod]
-    public void AQueuedGoroutineIsServedWhenEveryCarrierLeftIsBlocked()
+    public void ChildGoroutineReadiedByOneThatThenEndsLocked()
     {
-        string filter = $"FullyQualifiedName={typeof(SchedulerStrandedQueueTests).FullName}.{nameof(ChildQueuedGoroutineWhileTheLastFreeCarrierEnds)}";
+        if (Environment.GetEnvironmentVariable(ChildVariable) != "1")
+            return;
+
+        Assert.IsTrue(GoScheduler.Enabled, "the child runs with GO2CS_MN=1");
+
+        // The monitor empties the slot of a step that runs past a millisecond, so the step must be short: the first rounds
+        // compile it, and a later one ends before the monitor looks.
+        const int Rounds = 200;
+        int round = 0;
+        bool ran = true;
+
+        for (; ran && round < Rounds; round++)
+        {
+            using ManualResetEventSlim served = new();
+
+            Go(() =>
+            {
+                Go(served.Set);
+                runtime_package.LockOSThread();
+            });
+
+            ran = served.Wait(TimeSpan.FromSeconds(20));
+        }
+
+        Console.WriteLine($"STRANDED {(ran ? "SERVED" : "NEVER RAN")} round={round}: {GoScheduler.Reading()}");
+
+        Assert.IsTrue(ran, $"the readied goroutine ran, round {round}");
+    }
+
+    [TestMethod]
+    public void AQueuedGoroutineIsServedWhenEveryCarrierLeftIsBlocked() =>
+        RunChild(nameof(ChildQueuedGoroutineWhileTheLastFreeCarrierEnds), "1 ");
+
+    [TestMethod]
+    public void AReadiedGoroutineOutlivesTheCarrierOfAWakerThatEndsLocked() =>
+        RunChild(nameof(ChildGoroutineReadiedByOneThatThenEndsLocked), "");
+
+    private static void RunChild(string row, string retired)
+    {
+        string filter = $"FullyQualifiedName={typeof(SchedulerStrandedQueueTests).FullName}.{row}";
 
         ProcessStartInfo start = new("dotnet", ["test", typeof(SchedulerStrandedQueueTests).Assembly.Location, "--filter", filter, "--logger", "console;verbosity=detailed"])
         {
@@ -105,7 +149,7 @@ public class SchedulerStrandedQueueTests
 
         // The locker's thread ended with it (pin-retired), or the row did not reach the state it guards.
         Assert.IsTrue(child.Contains("STRANDED SERVED", StringComparison.Ordinal), $"the queued goroutine ran:\n{child}");
-        Assert.IsTrue(child.Contains("pin-retired=1", StringComparison.Ordinal), $"the locked goroutine's carrier ended with it:\n{child}");
+        Assert.IsTrue(child.Contains($"pin-retired={retired}", StringComparison.Ordinal), $"each locked goroutine's carrier ended with it:\n{child}");
         Assert.AreEqual(0, process.ExitCode, $"the child failed:\n{child}");
     }
 

@@ -169,15 +169,11 @@ public static void TestResolveIdents(ж<testing.T> t) {
                 var (x, okΔ1) = s.X._<ж<ast.Ident>>(ᐧ); if (okΔ1) {
                     var obj = usesʗ1[x];
                     if (obj == nil) {
-                        var evalᴛ1 = x.Pos();
-                        var evalᴛ2 = fsetʗ1.Position(evalᴛ1);
-                        t.Errorf("%s: unresolved qualified identifier %s", evalᴛ2, x.Name);
+                        t.Errorf("%s: unresolved qualified identifier %s", fsetʗ1.Position(x.Pos()), x.Name);
                         return false;
                     }
                     var (_, okΔ2) = obj._<ж<types.PkgName>>(ᐧ); if (okΔ2 && usesʗ1[s.Sel] == nil) {
-                        var evalᴛ3 = s.Sel.Pos();
-                        var evalᴛ4 = fsetʗ1.Position(evalᴛ3);
-                        t.Errorf("%s: unresolved selector %s", evalᴛ4, s.Sel.Name);
+                        t.Errorf("%s: unresolved selector %s", fsetʗ1.Position(s.Sel.Pos()), s.Sel.Name);
                         return false;
                     }
                     return false;
@@ -190,9 +186,7 @@ public static void TestResolveIdents(ж<testing.T> t) {
 
     foreach (var (id, obj) in uses) {
         if (obj == nil) {
-            var evalᴛ5 = id.Pos();
-            var evalᴛ6 = fset.Position(evalᴛ5);
-            t.Errorf("%s: Uses[%s] == nil", evalᴛ6, id.Name);
+            t.Errorf("%s: Uses[%s] == nil", fset.Position(id.Pos()), id.Name);
         }
     }
 
@@ -214,9 +208,7 @@ public static void TestResolveIdents(ж<testing.T> t) {
                     delete(defsʗ1, x);
                 }
                 if (objects == 0) {
-                    var evalᴛ7 = x.Pos();
-                    var evalᴛ8 = fsetʗ2.Position(evalᴛ7);
-                    t.Errorf("%s: unresolved identifier %s", evalᴛ8, x.Name);
+                    t.Errorf("%s: unresolved identifier %s", fsetʗ2.Position(x.Pos()), x.Name);
                 } else if (objects == 3) {
                     Ꮡboth.ValueSlot = append(Ꮡboth.ValueSlot, x.Name);
                 }
@@ -235,14 +227,10 @@ public static void TestResolveIdents(ж<testing.T> t) {
 
     // any left-over identifiers didn't exist in the source
     foreach (var (x, _) in uses) {
-        var evalᴛ9 = x.Pos();
-        var evalᴛ10 = fset.Position(evalᴛ9);
-        t.Errorf("%s: identifier %s not present in source", evalᴛ10, x.Name);
+        t.Errorf("%s: identifier %s not present in source", fset.Position(x.Pos()), x.Name);
     }
     foreach (var (x, _) in defs) {
-        var evalᴛ11 = x.Pos();
-        var evalᴛ12 = fset.Position(evalᴛ11);
-        t.Errorf("%s: identifier %s not present in source", evalᴛ12, x.Name);
+        t.Errorf("%s: identifier %s not present in source", fset.Position(x.Pos()), x.Name);
     }
 
     // TODO(gri) add tests to check ImplicitObj callbacks

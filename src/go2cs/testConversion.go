@@ -4693,11 +4693,11 @@ func supportedTestCapabilities() []string {
 		// NOWHERE (net/http and runtime/debug only name it inside expected-traceback strings), and
 		// of the modules only testify's suite_test.go does, 8 tests admitted there.
 		"testing.RunTests",
-		// InternalBenchmark's two fields: a test that builds a table of {Name, F} and reads it, as go-sqlite3's
-		// sqlite3_test.go does for the benchmarks its BenchmarkSuite runs through b.Run. The host declares the struct
-		// beside InternalTest (core/testing/testing.cs). Roster impact measured before widening: no *_test.go under
-		// GOROOT (go1.26.11) names InternalBenchmark, so no validated package gains or loses a test by this.
-		"InternalBenchmark.F", "InternalBenchmark.Name",
+		// InternalTest's and InternalBenchmark's two fields: a test that builds a table of {Name, F} and reads it, as
+		// go-sqlite3's sqlite3_test.go does for its TestSuite (t.Run) and its BenchmarkSuite (b.Run). The host declares both
+		// structs (core/testing/testing.cs). Roster impact measured before widening: no *_test.go under GOROOT (go1.26.12)
+		// names either type, so no validated package gains or loses a test by this.
+		"InternalBenchmark.F", "InternalBenchmark.Name", "InternalTest.F", "InternalTest.Name",
 		// Go 1.25's Attr and Output and Go 1.26's ArtifactDir, on T and on the TB interface. The host
 		// implements all three (core/testing/testing.cs on TestExecution's ReportAttr, Output and
 		// ArtifactDir; === ATTR and === ARTIFACTS print in Go's layout), and TB's members forward to

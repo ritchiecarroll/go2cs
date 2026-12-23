@@ -308,14 +308,11 @@ public static partial void TestLibraryCtrlHandler(ж<testing.T> t) { GoFrame ᒐ
     var outReaderʗ1 = outReader;
     goǃ([GoFunc("TestLibraryCtrlHandler.func1")] () => {
         var (line, errΔ2) = outReaderʗ1.ReadString((byte)'\n'); if (errΔ2 != nil) {
-            var evalᴛ1 = fmt.Errorf("could not read stdout: %v"u8, errΔ2);
-            errChʗ1.ᐸꟷ(evalᴛ1);
+            errChʗ1.ᐸꟷ(fmt.Errorf("could not read stdout: %v"u8, errΔ2));
         } else if (strings.TrimSpace(line) != "ready"u8) {
-            var evalᴛ2 = fmt.Errorf("unexpected message: %v"u8, line);
-            errChʗ1.ᐸꟷ(evalᴛ2);
+            errChʗ1.ᐸꟷ(fmt.Errorf("unexpected message: %v"u8, line));
         } else {
-            var evalᴛ3 = sendCtrlBreak(cmdʗ1.Process.Pid);
-            errChʗ1.ᐸꟷ(evalᴛ3);
+            errChʗ1.ᐸꟷ(sendCtrlBreak(cmdʗ1.Process.Pid));
         }
     });
 
@@ -355,8 +352,7 @@ public static void TestIssue59213(ж<testing.T> t) {
     testenv.MustHaveCGO(new runtime_test_package.testing_TжTB(t));
 
     [GoFunc("TestIssue59213.func1")] @string goEnv(@string arg) {
-        var evalᴛ1 = testenv.GoToolPath(new runtime_test_package.testing_TжTB(t));
-        var cmdΔ1 = testenv.Command(new runtime_test_package.testing_TжTB(t), evalᴛ1, envˢ, arg);
+        var cmdΔ1 = testenv.Command(new runtime_test_package.testing_TжTB(t), testenv.GoToolPath(new runtime_test_package.testing_TжTB(t)), envˢ, arg);
         cmdΔ1.Stderr = new runtime_test_package.bytes_BufferжWriter(@new<bytes.Buffer>());
 
         var (line, errΔ1) = cmdΔ1.Output();
@@ -378,8 +374,7 @@ public static void TestIssue59213(ж<testing.T> t) {
     @string exefile = filepath.Join(tmpdir, gotestExeˢ);
 
     // build go dll
-    var evalᴛ2 = testenv.GoToolPath(new runtime_test_package.testing_TжTB(t));
-    var cmd = testenv.Command(new runtime_test_package.testing_TжTB(t), evalᴛ2, buildˢ, "-o", dllfile, buildmodeˢ, cSharedˢ, testdataTestwintlsMainGoˢ);
+    var cmd = testenv.Command(new runtime_test_package.testing_TжTB(t), testenv.GoToolPath(new runtime_test_package.testing_TжTB(t)), buildˢ, "-o", dllfile, buildmodeˢ, cSharedˢ, testdataTestwintlsMainGoˢ);
     var (@out, err) = testenv.CleanCmdEnv(cmd).CombinedOutput();
     if (err != nil) {
         t.Fatalf("failed to build go library: %s\n%s", err, @out);

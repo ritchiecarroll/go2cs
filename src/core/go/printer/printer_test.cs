@@ -314,9 +314,10 @@ internal static void testComment(ж<testing.T> t, ж<ast.File> Ꮡf, nint srclen
             }
         }
         {
-            var (_, err) = parser.ParseFile(fset, ""u8, buf.Bytes(), 0); if (err != nil) {
-                var evalᴛ1 = Ꮡbuf.String();
-                t.Fatalf("incorrect program for pos = %d:\n%s", comment.Slash, evalᴛ1);
+            var evalᴛ1 = buf.Bytes();
+            var (_, err) = parser.ParseFile(fset, ""u8, evalᴛ1, 0); if (err != nil) {
+                var evalᴛ2 = Ꮡbuf.String();
+                t.Fatalf("incorrect program for pos = %d:\n%s", comment.Slash, evalᴛ2);
             }
         }
         // Position information is just an offset.
@@ -445,7 +446,8 @@ public static void TestSourcePos(ж<testing.T> t) {
 
     // parse pretty printed original
     // (//line directives must be interpreted even w/o parser.ParseComments set)
-    (var f2, err) = parser.ParseFile(fset, ""u8, buf.Bytes(), 0);
+    var evalᴛ1 = buf.Bytes();
+    (var f2, err) = parser.ParseFile(fset, ""u8, evalᴛ1, 0);
     if (err != nil) {
         t.Fatalf("%s\n%s", err, buf.Bytes());
     }
@@ -473,10 +475,10 @@ public static void TestSourcePos(ж<testing.T> t) {
         }
 
         // here we care about the relative (line-directive adjusted) positions
-        var evalᴛ1 = i1.Pos();
-        nint l1 = fset.Position(evalᴛ1).Line;
-        var evalᴛ2 = i2.Pos();
-        nint l2 = fset.Position(evalᴛ2).Line;
+        var evalᴛ2 = i1.Pos();
+        nint l1 = fset.Position(evalᴛ2).Line;
+        var evalᴛ3 = i2.Pos();
+        nint l2 = fset.Position(evalᴛ3).Line;
         if (l2 != l1) {
             t.Errorf("got line %d; want %d for %s", l2, l1, i1.Name);
         }

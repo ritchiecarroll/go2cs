@@ -28,7 +28,7 @@ partial struct Wrapper<T> {
 
 // Go method set entry for the promoted 'Getter.Get()' - provided ONLY by the embedded
 // interface field in *Wrapper's method set; see the pointer-only satisfaction record.
-public static T Get<T>(this Wrapper<T> recvᴛ) => recvᴛ.Getter.Get();
+[global::go.GoPromoted(Depth = 1)] public static T Get<T>(this Wrapper<T> recvᴛ) => recvᴛ.Getter.Get();
 
 partial struct Pair<K, V> {
     /*embed*/ public Getter<V> Getter;
@@ -37,7 +37,7 @@ partial struct Pair<K, V> {
 
 // Go method set entry for the promoted 'Getter.Get()' - provided ONLY by the embedded
 // interface field in *Pair's method set; see the pointer-only satisfaction record.
-public static V Get<K, V>(this Pair<K, V> recvᴛ) => recvᴛ.Getter.Get();
+[global::go.GoPromoted(Depth = 1)] public static V Get<K, V>(this Pair<K, V> recvᴛ) => recvᴛ.Getter.Get();
 
 partial struct Ptr<T> {
     /*embed*/ public Getter<T> Getter;

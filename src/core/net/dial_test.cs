@@ -275,10 +275,9 @@ public static void TestDialParallel(ж<testing.T> t) {
         ref var tt = ref heap(new TestDialParallel_type(), out var Ꮡtt);
         tt = vᴛ1;
 
-        var evalᴛ1 = fmt.Sprint(i);
         var makeAddrsʗ1 = makeAddrs;
         var ttʗ1 = tt;
-        t.Run(evalᴛ1, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestDialParallel.func3")] (ж<testing.T> tΔ1) => {
+        t.Run(fmt.Sprint(i), [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestDialParallel.func3")] (ж<testing.T> tΔ1) => {
             var ttʗ2 = ttʗ1;
             var dialTCP = [GoFunc("TestDialParallel.func3.1")] (ж<global::go.net_package.TCPConn>, error) (context.Context ctxΔ1, @string network, ж<global::go.net_package.TCPAddr> laddr, ж<global::go.net_package.TCPAddr> raddr) => {
                 @string n = tcp6ˢ;

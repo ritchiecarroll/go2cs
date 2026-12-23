@@ -1144,16 +1144,17 @@ internal sealed class ChanCore<T> : ChanCore
             throw RuntimeErrorPanic.PlainError("send on closed channel");
     }
 
-    // M:N: Go's chanrecv for a hidden TWIN; see SendTwin.
-    internal GoTask<(T value, bool ok)> RecvTwin()
+    // M:N: Go's chanrecv for a hidden TWIN; see SendTwin. unseen: RecvUnseen's caller, a range, which shows the program no
+    // value when the channel is closed and drained.
+    internal GoTask<(T value, bool ok)> RecvTwin(bool unseen = false)
     {
-        if (Recv(out T value, out bool ok, block: false))
+        if (unseen ? RecvUnseen(out T value, out bool ok, block: false) : Recv(out value, out ok, block: false))
             return new GoTask<(T value, bool ok)>((value, ok));
 
-        return RecvTwinSlow();
+        return RecvTwinSlow(unseen);
     }
 
-    private async GoTask<(T value, bool ok)> RecvTwinSlow()
+    private async GoTask<(T value, bool ok)> RecvTwinSlow(bool unseen)
     {
         GoParkSlot slot = new();
         Waiter parked;
@@ -1164,7 +1165,7 @@ internal sealed class ChanCore<T> : ChanCore
             // Again under the lock that publishes the waiter: a send or a close may have landed since.
             if (TryCommitRecvLocked(out object? committed, out bool committedOk))
             {
-                T received = committedOk ? (committed is null ? default! : (T)committed) : ClosedZero();
+                T received = committedOk ? (committed is null ? default! : (T)committed) : unseen ? default! : ClosedZero();
                 return (received, committedOk);
             }
 
@@ -1177,7 +1178,7 @@ internal sealed class ChanCore<T> : ChanCore
         scope.Dispose();
 
         // As Recv's parked arm: woken by close, Elem is null and the receive yields the Go zero value.
-        return (parked.Elem is null ? ClosedZero() : (T)parked.Elem, parked.Ok);
+        return (parked.Elem is not null ? (T)parked.Elem : unseen && !parked.Ok ? default! : ClosedZero(), parked.Ok);
     }
 
     private async Task awaitSend(Waiter parked, CancellationToken token)
@@ -2128,7 +2129,8 @@ public struct channel<T> : IChannel<T>, IEnumerable<T>, ISupportMake<channel<T>>
             return new GoTask<(T value, bool ok)>((val, ok));
         }
 
-        return m_core.RecvTwin();
+        // The converter always hands ꟷ, false. The twin of a range hands true (TwinGenerator.Lowering.cs).
+        return m_core.RecvTwin(unseen: _);
     }
 
     // The hidden twin of the send operator method, which a generated twin awaits (B2).

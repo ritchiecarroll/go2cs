@@ -32,8 +32,7 @@ internal static ж<Δtime.Timer> newTimerFunc(Δtime.Duration d) {
     var c = new channel<Δtime.Time>(1);
     var cʗ1 = c;
     var t = AfterFunc(d, [GoFunc("newTimerFunc.func1")] () => {
-        var evalᴛ1 = Now();
-        cʗ1.ᐸꟷ(evalᴛ1);
+        cʗ1.ᐸꟷ(Now());
     });
     t.C = c.AsRecvOnly();
     return t;

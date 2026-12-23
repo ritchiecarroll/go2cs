@@ -306,27 +306,22 @@ public static void TestConversions(ж<testing.T> t) {
             errf("want RawBytes %q, got %q", ct.wantraw, scanraw);
         }
         if (ct.wantint != 0 && ct.wantint != intValue(ct.d)) {
-            var evalᴛ1 = intValue(ct.d);
-            errf("want int %d, got %d", ct.wantint, evalᴛ1);
+            errf("want int %d, got %d", ct.wantint, intValue(ct.d));
         }
         if (ct.wantuint != 0 && ct.wantuint != uintValue(ct.d)) {
-            var evalᴛ2 = uintValue(ct.d);
-            errf("want uint %d, got %d", ct.wantuint, evalᴛ2);
+            errf("want uint %d, got %d", ct.wantuint, uintValue(ct.d));
         }
         if (ct.wantf32 != 0F && ct.wantf32 != float32Value(ct.d)) {
-            var evalᴛ3 = float32Value(ct.d);
-            errf("want float32 %v, got %v", ct.wantf32, evalᴛ3);
+            errf("want float32 %v, got %v", ct.wantf32, float32Value(ct.d));
         }
         if (ct.wantf64 != 0D && ct.wantf64 != float64Value(ct.d)) {
-            var evalᴛ4 = float64Value(ct.d);
-            errf("want float32 %v, got %v", ct.wantf64, evalᴛ4);
+            errf("want float32 %v, got %v", ct.wantf64, float64Value(ct.d));
         }
         var (bp, boolTest) = ct.d._<ж<bool>>(ᐧ); if (boolTest && bp.Value != ct.wantbool && ct.wanterr == ""u8) {
             errf("want bool %v, got %v", ct.wantbool, bp.Value);
         }
         if (!ct.wanttime.IsZero() && !ct.wanttime.Equal(timeValue(ct.d))) {
-            var evalᴛ5 = timeValue(ct.d);
-            errf("want time %v, got %v", ct.wanttime, evalᴛ5);
+            errf("want time %v, got %v", ct.wanttime, timeValue(ct.d));
         }
         if (ct.wantnil && ct.d._<ж<ж<int64>>>().ValueSlot != nil) {
             errf("want nil, got %v", intPtrValue(ct.d));
@@ -335,10 +330,10 @@ public static void TestConversions(ж<testing.T> t) {
             if (ct.d._<ж<ж<int64>>>().ValueSlot == nil) {
                 errf("want pointer to %v, got nil", ct.wantptr.Value);
             } else {
-                var evalᴛ6 = intPtrValue(ct.d);
-                if (!AreEqual(ct.wantptr.Value, evalᴛ6)) {
-                    var evalᴛ7 = intPtrValue(ct.d);
-                    errf("want pointer to %v, got %v", ct.wantptr.Value, evalᴛ7);
+                var evalᴛ1 = intPtrValue(ct.d);
+                if (!AreEqual(ct.wantptr.Value, evalᴛ1)) {
+                    var evalᴛ2 = intPtrValue(ct.d);
+                    errf("want pointer to %v, got %v", ct.wantptr.Value, evalᴛ2);
                 }
             }
         }

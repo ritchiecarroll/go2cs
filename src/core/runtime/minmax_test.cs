@@ -148,16 +148,12 @@ public static void TestMinMaxStringTies(ж<testing.T> t) {
     [GoFunc("TestMinMaxStringTies.func1")] void test(nint i, nint j, nint k) {
         {
             @string z = min(xʗ1[i], xʗ1[j], xʗ1[k]); if (@unsafe.StringData(z) != @unsafe.StringData(xʗ1[i])) {
-                var evalᴛ1 = @unsafe.StringData(z);
-                var evalᴛ2 = @unsafe.StringData(xʗ1[i]);
-                t.Errorf("min(x[%v], x[%v], x[%v]) = %p, want %p", i, j, k, evalᴛ1.OrTypedNil(), evalᴛ2.OrTypedNil());
+                t.Errorf("min(x[%v], x[%v], x[%v]) = %p, want %p", i, j, k, @unsafe.StringData(z).OrTypedNil(), @unsafe.StringData(xʗ1[i]).OrTypedNil());
             }
         }
         {
             @string z = max(xʗ1[i], xʗ1[j], xʗ1[k]); if (@unsafe.StringData(z) != @unsafe.StringData(xʗ1[i])) {
-                var evalᴛ3 = @unsafe.StringData(z);
-                var evalᴛ4 = @unsafe.StringData(xʗ1[i]);
-                t.Errorf("max(x[%v], x[%v], x[%v]) = %p, want %p", i, j, k, evalᴛ3.OrTypedNil(), evalᴛ4.OrTypedNil());
+                t.Errorf("max(x[%v], x[%v], x[%v]) = %p, want %p", i, j, k, @unsafe.StringData(z).OrTypedNil(), @unsafe.StringData(xʗ1[i]).OrTypedNil());
             }
         }
     }

@@ -106,6 +106,29 @@ public class InterfaceHeaderFirstFieldTests
         Assert.AreEqual((nint)4, o.Value.In.N, "the store reached o.inner.N");
     }
 
+    // json-iterator's shape: a struct's address under its first field's OWN type, not a pointer to it.
+    [TestMethod]
+    public void AStructsDataWordUnderItsFirstFieldsTypeIsThatFieldsValue()
+    {
+        @unsafe.Pointer intType = Header((nint)0).rtype;
+        heap(new Outer { In = new Inner { N = 3, S = "in" }, A = "a" }, out ж<Outer> o);
+
+        Assert.AreEqual((nint)3, Pack(intType, Header(o).data), "o.inner.N, two first fields down");
+        Assert.AreEqual((nint)3, Pack(intType, Header(o.of(Outer.ᏑIn)).data), "and from the embedded struct's own address");
+
+        o.Value.In.N = 4;
+        Assert.AreEqual((nint)4, Pack(intType, Header(o).data), "the word names the variable: a later pack reads its new value");
+    }
+
+    [TestMethod]
+    public void AValueTypeWhoseNodeIsNotAtOffsetZeroIsRefusedByName()
+    {
+        heap(new Outer { In = new Inner { N = 3, S = "in" }, A = "a" }, out ж<Outer> o);
+
+        PanicException panic = Assert.ThrowsException<PanicException>(() => Pack(Header((@string)"").rtype, Header(o).data));
+        StringAssert.Contains(panic.Message, "its Data word holds a Outer where the Type names string");
+    }
+
     [TestMethod]
     public void ATypeWhoseNodeIsNotAtOffsetZeroIsRefusedByName()
     {

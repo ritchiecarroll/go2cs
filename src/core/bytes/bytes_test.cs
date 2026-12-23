@@ -831,12 +831,10 @@ public static void BenchmarkEqual(ж<testing.B> b) {
 
     var sizesʗ1 = sizes;
     b.Run(sameˢ, [GoFunc("BenchmarkEqual.func2")] (ж<testing.B> bΔ2) => {
-        var evalᴛ1 = bmEqual([GoFunc("BenchmarkEqual.func2.1")] (slice<byte> a, slice<byte> bΔ3) => Equal(a, a));
-        benchBytes(bΔ2, sizesʗ1, evalᴛ1);
+        benchBytes(bΔ2, sizesʗ1, bmEqual([GoFunc("BenchmarkEqual.func2.1")] (slice<byte> a, slice<byte> bΔ3) => Equal(a, a)));
     });
 
-    var evalᴛ2 = bmEqual(Equal);
-    benchBytes(b, sizes, evalᴛ2);
+    benchBytes(b, sizes, bmEqual(Equal));
 }
 
 internal static Action<ж<testing.B>, nint> bmEqual(Func<slice<byte>, slice<byte>, bool> equal) {
@@ -1730,14 +1728,12 @@ public static void TestTrim(ж<testing.T> t) {
             }
         }
         if (len(actual) != 0) {
-            var evalᴛ1 = report(tc.@in);
-            t.Errorf("%s(%s, %q) returned non-empty value", name, evalᴛ1, tc.arg);
+            t.Errorf("%s(%s, %q) returned non-empty value", name, report(tc.@in), tc.arg);
         } else {
             var actualNil = actual == nil;
             var outNil = tc.@out == nil;
             if (actualNil != outNil) {
-                var evalᴛ2 = report(tc.@in);
-                t.Errorf("%s(%s, %q) got nil %t; want nil %t", name, evalᴛ2, tc.arg, actualNil, outNil);
+                t.Errorf("%s(%s, %q) got nil %t; want nil %t", name, report(tc.@in), tc.arg, actualNil, outNil);
             }
         }
     }
