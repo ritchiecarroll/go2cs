@@ -5,7 +5,9 @@ package main
 // expected line is read with runtime.Caller beside the call. The shapes that once read the NEXT
 // statement's line in the converted program: a struct literal argument (S6, S7) and a variadic call
 // with one literal argument (S1, S8) -- each puts a value-type `newobj` last before the call, where the
-// CLR reports the suspended call's own offset (runtime's suspendedAtReportedCall).
+// CLR reports the suspended call's own offset (runtime's suspendedAtReportedCall). S10 to S13 call through a
+// function VALUE, whose IL names the delegate's Invoke and not the callee (runtime's invokedCallSite): S10 read
+// the `for` line, and S11 and S12 the next statement's in a Debug build.
 
 import (
 	"fmt"
@@ -41,6 +43,63 @@ func line() int {
 
 func report(name string, have, want int) {
 	fmt.Println(name, have == want)
+}
+
+func handler(name string, a any) { got = viaCallers() }
+
+func spare(name string, a any) { got = -1 }
+
+var handlers = []func(string, any){handler, handler}
+
+func overHandlers(name string, a any) (lines []int) {
+	name += "!"
+	for _, fn := range handlers {
+		fn(name, a)
+		lines = append(lines, got)
+	}
+	return lines
+}
+
+type step struct {
+	trigger func()
+	more    int
+}
+
+func funcValues() {
+	base := line()
+	lines := overHandlers("n", 1)
+	report("S10 func value, in a range loop:", lines[0], base-12)
+	report("S10 func value, second pass:", lines[1], base-12)
+
+	for _, call := range []func(p P, trigger func(), more ...func(string, any)){
+		func(p P, trigger func(), more ...func(string, any)) {
+			trigger()
+			got = viaCallers() + p.a - p.b + len(more) - 1
+		},
+	} {
+		for _, tt := range []step{{func() {}, 1}} {
+			func() {
+				var out []string
+				p := P{len(out), tt.more - 1}
+				more := func(name string, a any) { out = append(out, name) }
+
+				l := line()
+				call(p, tt.trigger, more)
+				if tt.more != 0 {
+					report("S11 func value, variadic, captured:", got, l+1)
+				}
+				call(p, tt.trigger, more)
+				l = line()
+				report("S12 func value, the same call again:", got, l-1)
+			}()
+		}
+	}
+
+	fn := handlers[0]
+	fn("x", P{1, 2})
+	l := line()
+	report("S13 func value, struct literal arg:", got, l-1)
+	spare("", nil)
 }
 
 func main() {
@@ -81,4 +140,6 @@ func main() {
 	e.One("lit")
 	l = line()
 	report("S9 method, one literal, not variadic:", got, l-1)
+
+	funcValues()
 }

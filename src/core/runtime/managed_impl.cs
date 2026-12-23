@@ -5240,8 +5240,8 @@ partial class runtime_package
         // First sight of this site with this callee: read what the callee settles (the IL only), outside the lock.
         bool atReportedCall = returnAddress && callee is not null && suspendedAtReportedCall(method, ilOffset, callee);
         System.Reflection.MethodBase? settlingCallee = returnAddress && callee is not null && !atReportedCall && callsCalleeAfter(method, ilOffset, callee) ? callee : null;
+        if (returnAddress && callee is not null && !atReportedCall && settlingCallee is null && invokedCallSite(method, ilOffset, callee) is >= 0 and var invoked) (ilOffset, offset, atReportedCall) = (invoked, invoked, true);
         CallSiteKey key = new(method.MethodHandle, offset, nativeOffset, returnAddress, atReportedCall, settlingCallee);
-
         lock (s_callerTableLock)
         {
             if (!s_callSiteTokens.TryGetValue(key, out nuint token))
@@ -7673,3 +7673,75 @@ partial class runtime_package
 // This file takes field views of metricData and the emission does not, so its stamp is this file's
 // (the converter stamps the types its emission views).
 partial class runtime_package { [GoBoxViews] partial struct metricData {} }
+
+// THE CALL THROUGH A FUNCTION VALUE. The IL names the delegate's Invoke, never the function the frame inside is, so no rule
+// above relates that call to its callee, and the line was the one returnSiteILOffset's first call gave: `for _, fn := range
+// handlers { fn(l, r) }` read the `for` line, and a call whose last argument builds the variadic wrapper read the statement
+// after it (k8s.io/apimachinery's TestHandleCrashContextual: klog's header one line late).
+partial class runtime_package {
+    // The IL offset of the delegate Invoke `method` is suspended in, given the reported offset and the frame inside it, or -1
+    // where that is not settled. The IL only: it runs at capture, which opens no symbol file.
+    //
+    // The JIT records an offset for every call it does not inline, and a frame reports the last record at or before its return
+    // address: the suspended call's own, or the previous one's. So the suspended call is never past an Invoke that follows the
+    // reported offset, and the FIRST Invoke there is it when its signature is the callee's. A first Invoke of another
+    // signature, a calli, or a call that names the callee settles nothing. An Invoke AT the reported offset is the suspended
+    // one in two cases, and the previous call's record otherwise: the call before it is a value-type newobj
+    // (suspendedAtReportedCall's measured case), or the code is unoptimized, where the JIT starts a statement after each call.
+    private static int invokedCallSite(System.Reflection.MethodBase method, int ilOffset, System.Reflection.MethodBase callee)
+    {
+        if (ilOffset < 0 || callee.DeclaringType is null || callSiteOffsets(method) is not { } calls)
+            return -1;
+
+        int index = Array.BinarySearch(calls, ilOffset);
+
+        if (index >= 0)
+        {
+            if (callTarget(method, ilOffset) is { } reported && invokes(reported, callee) &&
+                (isUnoptimized(method) || (index > 0 && ilByte(method, calls[index - 1]) == 0x73 && callTarget(method, calls[index - 1])?.DeclaringType is { IsValueType: true })))
+                return ilOffset;
+
+            index++;
+        }
+        else
+        {
+            index = ~index;
+        }
+
+        for (; index < calls.Length; index++)
+        {
+            if (callTarget(method, calls[index]) is not { } target || targetsCallee(target, callee))
+                return -1;
+
+            if (isDelegateInvoke(target))
+                return invokes(target, callee) ? calls[index] : -1;
+        }
+
+        return -1;
+    }
+
+    // Whether the assembly of `method` was compiled for debugging, so that the JIT does not optimize it.
+    private static bool isUnoptimized(System.Reflection.MethodBase method) =>
+        Attribute.GetCustomAttribute(method.Module.Assembly, typeof(System.Diagnostics.DebuggableAttribute)) is System.Diagnostics.DebuggableAttribute { IsJITOptimizerDisabled: true };
+
+    // Whether `target` is the Invoke of a delegate with the signature of `callee`.
+    private static bool invokes(System.Reflection.MethodBase target, System.Reflection.MethodBase callee)
+    {
+        if (!isDelegateInvoke(target) || target is not System.Reflection.MethodInfo invoke || callee is not System.Reflection.MethodInfo function || invoke.ReturnType != function.ReturnType)
+            return false;
+
+        System.Reflection.ParameterInfo[] wanted = invoke.GetParameters();
+        System.Reflection.ParameterInfo[] given = function.GetParameters();
+
+        if (wanted.Length != given.Length)
+            return false;
+
+        for (int i = 0; i < wanted.Length; i++)
+        {
+            if (wanted[i].ParameterType != given[i].ParameterType)
+                return false;
+        }
+
+        return true;
+    }
+}
