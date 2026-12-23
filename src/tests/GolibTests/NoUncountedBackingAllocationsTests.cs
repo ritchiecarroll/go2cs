@@ -79,6 +79,7 @@ public class NoUncountedBackingAllocationsTests
     // a path the program executes, so they are not program memory a Go allocation count could see.
     private static readonly (string Site, string Reason)[] Infrastructure =
     [
+        ("GoSigDims.cs|T?[] joined = new T?[Math.Max(one.Length, other.Length)];", "reflection metadata: the slots of a func signature that a defined type's declaration and a value state together"),
         ("GoReflect.TypeLayout.cs|nint[] lengths = new nint[dims.Length];", "reflection metadata: the lengths record of an interned nil slice or map box (P2-DIMS-FOLLOWON E2), made once per (type, lengths) inside the intern factory and kept for the process like a type descriptor; Go keeps the lengths in the static type and boxes a nil slice with no malloc (runtime.convTslice)"),
         ("ChanCargo.cs|GoChanDir[] chain = cargo.DirChain is { Length: > 0 } ? (GoChanDir[])cargo.DirChain.Clone() : new GoChanDir[1];", "type cargo: the direction chain of a narrowed channel whose element is a channel or has array lengths; Go keeps a channel's directions in its static type, and the conversion to <-chan T allocates nothing (a channel of anything else shares one interned record)"),
         ("builtin.SizedAssertions.cs|SizedAssert(target, default, dims, out T value) ? value : throw RuntimeErrorPanic.TypeAssertion(typeof(object), target, typeof(T), dims.ToArray(), null);", "a failed assertion's panic: the lengths it names, copied from the caller's stack span for the message; an assertion that holds allocates nothing here"),
