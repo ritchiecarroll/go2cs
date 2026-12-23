@@ -1,0 +1,21 @@
+00001 copy of a zero struct with a mutex is independent | true true
+00002 copy of a locked mutex is locked | false true false true false
+00003 mutexes in arrays, slices and maps | true true false false true false true
+00004 copies of Once, atomics and RWMutex | 11 5 6 false true
+00005 a struct with a mutex in a channel and a closure | false 7 true
+00006 a go statement reads its arguments when it starts | 1 20 1 5
+00007 go with a method value and a value receiver | 1 2 1
+00008 senders blocked on a channel that closes | send on closed channel,send on closed channel,send on closed channel
+00009 recursion 10,000 deep, plain, with defers, with a panic | 10000 10000 10001 10001 bottom
+00010 recursion 10,000 deep in a goroutine | 10000 10000 10001 10001 bottom
+00011 a panic recovered and raised again at every second level, 200 deep | 198 5 -1
+00012 recursion 100,000 deep, plain | 100000
+00013 recursion 100,000 deep in a goroutine, with defers | 100000 100001
+00014 recursion 1,000,000 deep, plain | 1000000
+00015 a timer that fired unread, then Stop and Reset | 0 0 truenonetruenonetrue
+00016 AfterFunc stopped before it fires, and two in order | true false 0 [10 90]
+00017 a ticker reset and stopped | none
+00018 Sleep and After keep their order | true true true
+00019 WaitGroup reused, Wait with no goroutines | 180
+00020 a thousand goroutines each wait on its own channel | 499500
+00021 a ring of goroutines passes a token | 200

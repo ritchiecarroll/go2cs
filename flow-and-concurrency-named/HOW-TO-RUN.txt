@@ -1,0 +1,14 @@
+flow-and-concurrency-named (70 units, project n1) and flow-and-concurrency-2-named (21 units, project n2): the two
+programs beside them with one change. Each unit's body is a named function (unitBody1, unitBody2, ...) and not a
+function literal in the package-level table. A literal in a package-level variable gets no async twin, so the
+originals run every unit on a thread even with the scheduler on. go1.txt is the originals' Go output, unchanged.
+
+In a copy of the folder, outside the repository:
+
+    go2cs -go2cspath <tree>/src . .
+    dotnet build n1.csproj -c Debug -p:GoTwinsFor=n1
+    GO2CS_MN=1 GO2CS_MN_READING=1 ./bin/Debug/net10.0/n1 > mn.txt 2> mn-err.txt
+    diff go1.txt mn.txt                    (strip \r first on Windows)
+
+The originals read parks=70 and 20 or 21, one for each unit. These read, at 7cc3e2bd64 on 4 processors, 138 to 152 and
+1,243 to 1,246, on at most 34 and 18 threads. Without the two variables the same binary is the scheduler-off arm.
