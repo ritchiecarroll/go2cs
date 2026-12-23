@@ -65,6 +65,21 @@ internal static /*[3]*/ array<V> both<V>(this ж<two<V>> Ꮡt, V v) { GoFrame �
     return array<V>([t.m[0].v.ΔCopy(), t.m[1].v.ΔCopy(), v.ΔCopy()]);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡt.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
+partial struct three<V> {
+    internal V v;
+}
+
+internal static /*[2]*/ array<V> value<V>(this three<V> o, V v) { return array<V>([o.v.ΔCopy(), v.ΔCopy()]); }
+
+internal static /*[3]*/ array<V> value<V>(this ж<two<V>> Ꮡt, V v) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    v = v.ΔCopy();
+    ref var t = ref Ꮡt.DerefOrNull();
+
+    t.mu.Lock();
+    /* defer t.mu.Unlock() */ ᒐd1 = true;
+    return array<V>([t.m[0].v.ΔCopy(), t.m[1].v.ΔCopy(), v.ΔCopy()]);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡt.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
+
 internal static partial /*[5]*/ array<nint> plain(/*func([4])*/ Func<array<nint>, nint> f) { return array<nint>(5, [f(array<nint>([1, 2, 3, 4]))]); }
 
 internal static void main() {
@@ -84,6 +99,7 @@ internal static void main() {
         fmt.Println(a);
     });
     fmt.Println(t.m[0].both(7), Ꮡt.both(8));
+    fmt.Println(new three<nint>(8).value(9), Ꮡt.value(10));
 
     var p = reflect.TypeOf(plain);
     fmt.Println(plain([GoFunc("main.func4")] ([GoArrayDims(4)] array<nint> a) => {

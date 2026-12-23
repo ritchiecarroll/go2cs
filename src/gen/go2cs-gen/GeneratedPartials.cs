@@ -138,8 +138,8 @@ public static class GeneratedPartials
             .Where(candidate => !SymbolEqualityComparer.Default.Equals(candidate, method) && KeyMatches(candidate, method.Parameters.Select(parameter => KeyOf(parameter.Type)).ToArray()));
 
     /// <summary>
-    /// Whether <paramref name="method"/>'s key would match the ж&lt;T&gt; overload that RecvGenerator adds for another pointer
-    /// method of its name, one with a <c>ref</c> receiver: the overload is in the same class and invisible here, and the
+    /// Whether <paramref name="method"/>'s key would match the ж&lt;T&gt; overload that another generator adds for a method of
+    /// its name whose receiver is a <c>ref</c> or a value: the overload is in the same class and invisible here, and the
     /// open ж&lt;&gt; of a generic receiver matches any. golib refuses such a record when the class's records are first read.
     /// </summary>
     public static bool KeyMatchesBoxedOverload(IMethodSymbol method)
@@ -152,8 +152,7 @@ public static class GeneratedPartials
         key[0] = null;
 
         return method.ContainingType.GetMembers(method.Name).OfType<IMethodSymbol>()
-            .Any(candidate => !SymbolEqualityComparer.Default.Equals(candidate, method) && candidate.IsPointerSetMethod() &&
-                              candidate.Parameters.FirstOrDefault()?.RefKind == RefKind.Ref && KeyMatches(candidate, key));
+            .Any(candidate => !SymbolEqualityComparer.Default.Equals(candidate, method) && candidate.IsExtensionMethod && KeyMatches(candidate, key));
     }
 
     /// <summary>The boxed receiver key a pointer-receiver method's ж&lt;T&gt; overload is matched by: <c>typeof(global::go.ж&lt;T&gt;)</c>, or its open definition.</summary>
