@@ -39,15 +39,6 @@ Issues fixed in 1.26.12.1 that remain only in earlier releases are at the end of
        silently; "Fix owed" restated as still open (the three golib projections are unchanged at 97cca467a2);
      - runtime.Caller: tests compiled unoptimized is master only (GoTestOptimize absent at the tag). -->
 
-## Writes through the address of another package's pointer or interface variable are lost
-
-Taking the address of a variable that another package exports gives a pointer to the variable itself when its
-type is a value type. When its type is a pointer or an interface (`&otherpkg.ErrMissing`, for an
-`ErrMissing error`), the pointer refers to a copy, and so does the address of `runtime.MemProfileRate` and of a
-variable declared with a two-argument `//go:linkname`.
-[Limitations](Limitations.md#what-converts-but-doesnt-behave-exactly-like-go) describes the cases and the
-workarounds.
-
 ## <a id="an-interfaces-type-and-data-words-through-unsafe-have-four-limits"></a>An interface's Type and Data words through `unsafe` have four limits {#an-interfaces-type-and-data-words-through-unsafe-have-four-limits}
 
 Reading an interface as Go's two words, `(*eface)(unsafe.Pointer(&i))`, and writing them back, whole or one at a time,
@@ -6220,6 +6211,25 @@ which evaluates the whole right side first.
      40 40, a field's pointer 2 2, append qrst, a generic function e, where Go has 1 2, 40 1, 2 1, mnop and b; the
      workaround equals go run. -->
 
+## <a id="writes-through-the-address-of-another-packages-pointer-or-interface-variable-are-lost"></a>With go2cs 1.26.12.1 or earlier, a write through the address of another package's pointer or interface variable is lost {#writes-through-the-address-of-another-packages-pointer-or-interface-variable-are-lost}
+
+**Symptom.** `p := &otherpkg.ErrMissing; *p = err`, for an `ErrMissing error`, leaves `otherpkg.ErrMissing` as it was. So
+does a helper that is handed the address, such as a test's `setForTest(t, &http.DefaultServeMux, mux)`. The program
+builds and nothing reports it. It takes a variable that another package exports and whose type is a pointer or an
+interface, or `runtime.MemProfileRate`. A variable of any other type is right.
+
+**Cause.** The package keeps such a variable in a plain C# field, and the converter took the address of a copy of it.
+
+**Fix.** Fixed in the next go2cs release: the pointer reads and writes the package's own field. Convert the program again
+with it; the package itself needs no new conversion. One kind is still a copy: a variable that its own package declares
+with a two-argument `//go:linkname`.
+
+**Workaround on 1.26.12.1.** Assign to the variable by name, `otherpkg.ErrMissing = err`, or take the address in the
+declaring package and export a function that returns it.
+<!-- 2026-12-23 (P5). Cured by the importer: importedGlobalIsPlainField and importedFieldPointer in
+     src/go2cs/globalAddressOperations.go, golib's PackageVarBox<T>; row CrossPackageExportedVarAddress. Met as
+     golang.org/x/net v0.58.0's http2 TestServeConnNilOpts (SetForTest(t, &http.DefaultServeMux, &mux)). -->
+
 ## <a id="with-go2cs-126111-or-earlier-a-store-to-a-dot-imported-variable-is-lost"></a>With go2cs 1.26.11.1 or earlier, a store to a variable of a dot-imported package is lost {#with-go2cs-126111-or-earlier-a-store-to-a-dot-imported-variable-is-lost}
 
 **Symptom.** With `import . "example.com/app/lib"` and a variable `Count` of that package, `Count = 5` leaves `lib`'s
@@ -6228,9 +6238,9 @@ reports it. `Count += 2`, or an assignment beside a second use of the name, stop
 
 **Cause.** The converter took the name for a new variable and declared one, and the address was that of a copy.
 
-**Fix.** Fixed in go2cs 1.26.12.1; re-convert with it. The address of a variable whose type is a pointer or an interface
+**Fix.** Fixed in go2cs 1.26.12.1; re-convert with it. In that release the address of a variable whose type is a pointer or an interface
 [is still a copy](#writes-through-the-address-of-another-packages-pointer-or-interface-variable-are-lost), as it is for
-`lib.Count`. One form still does not build: a local variable declared with the same name after the function has used the
+`lib.ErrMissing`. One form still does not build: a local variable declared with the same name after the function has used the
 imported one, `Count, k := 30, *p` below `fmt.Println(Count)` (CS0841). Give the local another name.
 
 **Workaround on 1.26.11.1.** Import the package by its name and write `lib.Count = 5` and `&lib.Count`.

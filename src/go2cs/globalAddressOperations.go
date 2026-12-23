@@ -505,6 +505,74 @@ func importedGlobalIsBoxed(varObj *types.Var) bool {
 	return boxed[varObj]
 }
 
+// importedForwardedGlobals caches, per imported package, linknameForwardVars over THAT package's syntax.
+var importedForwardedGlobals = map[*types.Package]map[string]bool{}
+
+// importedGlobalIsPlainField reports whether the package-level var `varObj` of an IMPORTED package is a static field of
+// its owner's class, or a `ref` property over one, so that C# can take a `ref` to it. An exported pointer or interface
+// that its owner never addresses is (markExportedBoxOnlyGlobals leaves it unboxed), and so is a var whose storage golib
+// holds (externalStorageVars). A linkname forward is not: it is a get/set property over another symbol. False when the
+// owner's syntax is not reachable, which keeps the copy.
+func importedGlobalIsPlainField(varObj *types.Var) bool {
+	owner := varObj.Pkg()
+
+	if owner == nil || currentLoadedPackage == nil || !varObj.Exported() || importedGlobalIsBoxed(varObj) {
+		return false
+	}
+
+	if _, external := externalStorageVars[owner.Path()+"."+varObj.Name()]; external {
+		return true
+	}
+
+	packageLock.Lock()
+	defer packageLock.Unlock()
+
+	forwards, cached := importedForwardedGlobals[owner]
+
+	if !cached {
+		if loaded := loadedPackageSource(currentLoadedPackage, owner); loaded != nil && len(loaded.Syntax) > 0 {
+			forwards = linknameForwardVars(owner, loaded.Syntax)
+		}
+
+		importedForwardedGlobals[owner] = forwards
+	}
+
+	return forwards != nil && !forwards[varObj.Name()]
+}
+
+// importedVarHasIdentity reports whether expr names an IMPORTED package's package-level var, `pkg.V` or a dot-imported
+// `V`, whose address is the variable's own: the box its owner declares, or a pointer over its plain field.
+func (v *Visitor) importedVarHasIdentity(expr ast.Expr) bool {
+	var ident *ast.Ident
+
+	switch operand := expr.(type) {
+	case *ast.SelectorExpr:
+		if v.selectorBasePackageObj(operand) == nil {
+			return false
+		}
+
+		ident = operand.Sel
+	case *ast.Ident:
+		ident = operand
+	default:
+		return false
+	}
+
+	varObj, ok := v.info.ObjectOf(ident).(*types.Var)
+
+	if !ok || varObj.Pkg() == nil || varObj.Pkg() == v.pkg || varObj.Parent() != varObj.Pkg().Scope() {
+		return false
+	}
+
+	return importedGlobalIsBoxed(varObj) || importedGlobalIsPlainField(varObj)
+}
+
+// importedFieldPointer renders the address of an imported package's plain-field var: golib's pointer over an accessor
+// that returns the field by `ref`. Its name is the variable's identity, so every `&pkg.V` of a program is one pointer.
+func (v *Visitor) importedFieldPointer(operand ast.Expr, varObj *types.Var) string {
+	return fmt.Sprintf("%s(static () => ref %s, \"%s.%s\")", AddressPrefix, v.convExpr(operand, nil), varObj.Pkg().Path(), varObj.Name())
+}
+
 // importedBoxedGlobal reports whether expr is a package-qualified selector `pkg.V` naming ANOTHER
 // package's package-level value var whose owner emission declares its box (importedGlobalIsBoxed), so
 // `&pkg.V` is `pkg.ᏑV`. The importer's field and element arms root an address inside the var on it.

@@ -458,6 +458,35 @@ for (var pp = Ꮡhead; pp.ValueSlot != nil; pp = (pp.ValueSlot).of(node.Ꮡnext)
 
 This is exactly the runtime's `allm`/`itabTable` shape (`for pprev := &allm; *pprev != nil; pprev = &(*pprev).alllink`). (Guarded by the `GlobalPointerWalk` behavioral test — ordered insertion, head/middle removal, and a method call through the pointer global, all via `**node` writes, output-compared against Go.)
 
+## The address of another package's exported pointer or interface is that variable
+A package declares a box beside an exported variable of its own when an importer could need one: `lib.ᏑFlag` for
+`&lib.Flag`. It declares none for an exported pointer or interface whose address the package itself never takes, because
+such a variable has no methods of its own and almost no program takes its address. The variable is then a plain static
+field of the package's class, and the importer builds the pointer over the field:
+
+```go
+restore := swap(&lib.ErrMissing, errors.New("replaced"))
+```
+
+<!-- source: src/tests/Behavioral/CrossPackageExportedVarAddress/main.cs.target:56 -->
+```csharp
+    var restore = swap(Ꮡ(static () => ref lib.ErrMissing, "go/xpkgvar.ErrMissing"), errors.New("replaced"));
+```
+
+The lambda returns the field by `ref`, so a read or a write through the pointer is a read or a write of the variable. The
+name is the variable's identity: golib keeps one pointer for each name, and so `&lib.ErrMissing` in two packages of one
+program is one pointer, equal to itself and usable as a map key. A dot-imported variable takes the same form.
+
+Two kinds of variable keep `Ꮡ(lib.V)`, a pointer to a copy: a variable that is bound to another package's with
+`//go:linkname`, which C# holds as a property, and a variable of a package whose source the converter cannot read.
+
+Guarded by `CrossPackageExportedVarAddress` (a write and its undo through a generic helper, a nil variable, equality with
+another file's address of the same variable, map keys) and golib's `PackageVarBoxTests`.
+<!-- 2026-12-23 (P5): x/net's http2 TestServeConnNilOpts does SetForTest(t, &http.DefaultServeMux, &mux), and the write went
+     to a copy. Census the same day: each of std's 459 exported pointer and interface variables is a field, a [GoLazy]
+     field or a ref property. The owner declares no box (DESIGN-crosspkg-exported-box.md OQ-1, value kinds only), so this
+     moves only the importer. -->
+
 ## Capturing the address of a heap-boxed local in a closure
 A local whose address is taken (`&m`) is heap-boxed: the converter emits `ref var m = ref heap(new T(), out var Ꮡm)`, where `Ꮡm` is the box and `m` is a `ref`-local alias of `Ꮡm.Value`. When a **function literal captures such a local and takes its address inside the closure**, the variable must be referenced through the box, not snapshot-copied. A C# `ref`-local cannot be captured by a lambda (CS8175), and a snapshot capture (`var mʗ1 = m;`) would be wrong twice over: it copies the *value* out of the box (so writes through the captured `&m` are lost), and the copy declaration is a statement that has nowhere valid to land when the literal sits in an expression position — e.g. a func literal passed as a **call argument** (`run(func(){ use(&m) })`) or a local initializer (`f := func(){ use(&m) }`).
 

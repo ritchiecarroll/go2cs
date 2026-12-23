@@ -2666,6 +2666,16 @@ public static partial class builtin
     }
 
     /// <summary>
+    /// Gets a pointer to another package's variable that its own package keeps in a plain static field, as Go's
+    /// <c>&amp;http.DefaultServeMux</c>.
+    /// </summary>
+    /// <typeparam name="T">Type of the variable.</typeparam>
+    /// <param name="variable">Returns a <c>ref</c> to the variable.</param>
+    /// <param name="name">The variable's Go name, <c>net/http.DefaultServeMux</c>: one name, one pointer.</param>
+    /// <returns>Pointer to the variable itself (<see cref="PackageVarBox{T}"/>).</returns>
+    public static ж<T> Ꮡ<T>(PackageVarRef<T> variable, string name) => PackageVarBox<T>.Of(variable, name);
+
+    /// <summary>
     /// Gets a pointer to slice or array element at <paramref name="index"/>.
     /// </summary>
     /// <typeparam name="T">Target type of reference.</typeparam>

@@ -1514,7 +1514,8 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 		// REMOVES entries via `*pprev = mp.alllink` from `pprev := &allm`) — fall through to
 		// the identity-box branches below for those.
 		if _, ok := types.Unalias(v.getType(unaryExpr.X, true)).(*types.Pointer); ok {
-			identityBoxed := false
+			// Another package's exported pointer has the owner's box, or a pointer over its field.
+			identityBoxed := v.importedVarHasIdentity(unaryExpr.X)
 
 			if ident := getIdentifier(unaryExpr.X); ident != nil {
 				if v.isAddressedGlobal(ident) {
@@ -1543,7 +1544,7 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 		// a `ref T` primary, for which the box-free call is the in-place one.
 		if selectorExpr, ok := unaryExpr.X.(*ast.SelectorExpr); ok && v.selectorBasePackageObj(selectorExpr) != nil {
 			if varObj, ok := v.info.ObjectOf(selectorExpr.Sel).(*types.Var); ok && varObj.Pkg() != nil && varObj.Parent() == varObj.Pkg().Scope() {
-				if _, isPtr := types.Unalias(varObj.Type()).(*types.Pointer); !isPtr && importedGlobalIsBoxed(varObj) {
+				if importedGlobalIsBoxed(varObj) {
 					// The owner declares the box beside the var under the var's DECLARED name, so a var the owner
 					// collision-renamed (`var Tid` beside `func (*T) Tid()`, declared `ΔTid`) is boxed `ᏑΔTid`: take the
 					// renamed member from the owner's published `const:` record, as a value reference does (W13's
@@ -1555,6 +1556,12 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 					}
 
 					return fmt.Sprintf("%s.%s%s", v.convExpr(selectorExpr.X, nil), AddressPrefix, member)
+				}
+
+				// An exported pointer or interface has no box: its owner keeps it in a plain static field. The pointer
+				// reads and writes that field, `Ꮡ(static () => ref http.DefaultServeMux, "net/http.DefaultServeMux")`.
+				if importedGlobalIsPlainField(varObj) {
+					return v.importedFieldPointer(unaryExpr.X, varObj)
 				}
 			}
 		}
@@ -1602,6 +1609,18 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 			// name — `convExpr` yields the shadow-renamed value alias (`Δp`), giving `ᏑΔp` which is
 			// not in scope (CS0103). boxBaseName is a no-op when nothing is shadow-renamed (no churn).
 			return AddressPrefix + v.boxBaseName(ident)
+		}
+
+		// A dot-imported package's exported pointer or interface, `&ErrMissing`: its owner's plain field, or the box the
+		// owner declares because it takes the address itself.
+		if varObj, ok := obj.(*types.Var); ok && varObj.Pkg() != nil && varObj.Pkg() != v.pkg && varObj.Parent() == varObj.Pkg().Scope() {
+			if importedGlobalIsBoxed(varObj) {
+				return AddressPrefix + strings.TrimPrefix(v.globalBoxOperand(ident, v.convExpr(unaryExpr.X, nil)), "@")
+			}
+
+			if importedGlobalIsPlainField(varObj) {
+				return v.importedFieldPointer(unaryExpr.X, varObj)
+			}
 		}
 
 		// Otherwise, call the address of function to get a pointer reference

@@ -435,6 +435,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [A pointer parameter whose every use is a dereference is a `ref` parameter — the ж-box ref-lowering](pointers.md#a-pointer-parameter-whose-every-use-is-a-dereference-is-a-ref-parameter--the-ж-box-ref-lowering)
   - [The lowered emission, row by row — the seven argument shapes in emitted code](pointers.md#the-lowered-emission-row-by-row--the-seven-argument-shapes-in-emitted-code)
   - [Pointer-typed globals and double-pointer walks (`&head`, `*pp`, `ValueSlot`)](pointers.md#pointer-typed-globals-and-double-pointer-walks-head-pp-valueslot)
+  - [The address of another package's exported pointer or interface is that variable](pointers.md#the-address-of-another-packages-exported-pointer-or-interface-is-that-variable)
   - [Capturing the address of a heap-boxed local in a closure](pointers.md#capturing-the-address-of-a-heap-boxed-local-in-a-closure)
   - [A capture that is WRITTEN after the capture point routes to shared storage, not a snapshot](pointers.md#a-capture-that-is-written-after-the-capture-point-routes-to-shared-storage-not-a-snapshot)
   - [A write that ENCLOSES the literal counts as written-after-capture — the self-recursive closure](pointers.md#a-write-that-encloses-the-literal-counts-as-written-after-capture--the-self-recursive-closure)

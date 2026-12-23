@@ -52,7 +52,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AAoYggARHqaW")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AAseggARHqaWmIKogg==")]
 // </GoSourcePositionMaps>
 
 namespace go.go;
@@ -80,6 +80,7 @@ public static partial class xpkgvar_package
     // item of the project guarantees.
 
     // <ImportInitializers>
+    [GoInit] internal static void initᴛᴛimportꓸerrors() => builtin.initPackage(typeof(errors_package));
     [GoInit] internal static void initᴛᴛimportꓸsync() => builtin.initPackage(typeof(sync_package));
     // </ImportInitializers>
 }
