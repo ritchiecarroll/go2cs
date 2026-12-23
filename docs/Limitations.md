@@ -101,8 +101,8 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
   statement's calls, but not a plain read of a variable against them. In most statements go2cs reads the variable when gc
   does; [the exceptions](KnownIssues.md#operand-order-limits) are listed in Known issues. Both results are valid Go. Code
   that depends on one of them depends on the compiler, so read the value into a variable before the call.
-  <!-- 2026-12-23 (C4, truth pass): three examples retired. `m[key{s.g, "a"}] + s.poke()`, `fmt.Println(s, set())` and
-       `m[k] + setK()` print what go run prints at 1.26.12 on linux/amd64. -->
+  <!-- 2026-12-23 (C4, truth pass): two examples retired. `m[key{s.g, "a"}] + s.poke()` and `m[k] + setK()` print what
+       go run prints at 1.26.12 on linux/amd64. The third, a local struct passed to an `any` parameter, is in Known issues. -->
   <!-- COORD's measurement at master 4e3850f0b8 (2026-11-30), StatementCallOrder's inplace-mapkey-lit,
        inplace-iface-closure and inplace-mapkey-closure arms; BOARD row of 2026-11-30 (C2). docs/DESIGN-operand-order.md,
        "What is never moved", carries the rule. -->
