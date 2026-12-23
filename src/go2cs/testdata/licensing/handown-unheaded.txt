@@ -59,6 +59,7 @@ own os/tempfile_impl.cs
 own os/windows/exec_windows_impl.cs
 own runtime/amd64/cputicks_impl.cs
 own runtime/amd64/test_amd64_impl.cs
+own runtime/auxv_impl.cs
 own runtime/cpusampler_impl.cs
 own runtime/darwin-amd64/goarch_darwin_impl.cs
 own runtime/darwin/lock_sema_impl.cs
