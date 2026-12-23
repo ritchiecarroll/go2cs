@@ -64,6 +64,13 @@ the converted program's entry point starts `main`'s twin when the program is bui
   keeps the thread.
 - **Not twinned:** generic functions, methods of generic types and members of generic interfaces. A call to one of
   them is a plain call.
+- **A function literal stored in a package-level variable** gets no twin, so a goroutine that runs it stays on a
+  thread, whatever it waits on: `var units = []unit{ {run: func() { ... }} }`. Move its body to a named function and
+  store the name. To see whether your goroutines park, run with `GO2CS_MN_READING=1`: a `parks=` count near zero in
+  the line it prints at exit means that they do not.
+  <!-- 2026-12-23 (C1): the concurrency reviewer's programs at 7cc3e2bd64, 70 and 21 units in such a table: parks=70 and
+       20 to 21 (one per unit) and up to 947 threads; with the bodies in named functions, 138 to 152 and 1,243 to 1,246
+       parks on 27 to 34 and 17 to 18 threads. Output equal to Go's in every run of both. -->
 - **Variadic standard-library functions that can wait.** A twin calls another assembly's twin only when every
   parameter type matches, and the twin of a variadic member such as `fmt.Fprintf`, `fmt.Fprintln` or
   `text/template.HTMLEscaper` declares its last parameter differently. So a call to one from your twinned code is a
@@ -188,6 +195,11 @@ nothing from twins.
        on refusal with one named stderr line. Before it, carriers reserved a fixed 1 MiB (GoScheduler's
        CarrierStackSize at cb6def82a2). Goroutine.Multiplexed.cs RunMainTwin: goroutine 1 runs main's twin multiplexed, except when an init
        locked the main goroutine to the startup thread. -->
+- **The name `await`.** A Go function or variable named `await`, used inside a function that gets a twin, does not
+  build with twins (`CS1525`), because `await` is a keyword in the twin's C#. Rename it in the Go source. Without
+  `GoTwinsFor` it builds.
+  <!-- 2026-12-23 (C1): time's own sleep_test.go at 7cc3e2bd64, CS1525 at sleep_test.cs(512,22); the converter's keyword
+       list does not hold await. Written as @await, the suite builds and passes with twins. -->
 - **`runtime.LockOSThread`.** A goroutine that locks its thread keeps that thread to itself until it unlocks it, as in
   Go; the thread leaves the shared pool while it is locked.
 - **Profiling.** With the block or mutex profile switched on, a `sync.Mutex.Lock` that has to wait takes the plain path
