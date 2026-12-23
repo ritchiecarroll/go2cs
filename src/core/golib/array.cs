@@ -458,7 +458,7 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
             if (source is not null and not ж<array<T>> && GoReflect.PointeeArrayDims(source) is { Length: > 1 } dims && length <= product(dims))
                 return new RefusedArrayBox<array<T>>(source, [length, .. inner]);
 
-            if (ReinterpretAliasing.UltimateRoot(p) is ElemRefBox<array<T>> row && row.TryGetElementStorage(out array<T>[]? rows, out nint first) &&
+            if (ReinterpretAliasing.UltimateRoot(p) is ж<array<T>> row && row.TryGetElementStorage(out array<T>[]? rows, out nint first) &&
                 length <= (rows.Length - first) * available)
             {
                 return new RefusedArrayBox<array<T>>(row, [length, .. inner]);
