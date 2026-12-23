@@ -1838,6 +1838,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckInlineArrayFields() => CheckTarget("InlineArrayFields");
 
     [TestMethod]
+    public void CheckInlineArrayUses() => CheckTarget("InlineArrayUses");
+
+    [TestMethod]
     public void CheckInlineConstraintLift() => CheckTarget("InlineConstraintLift");
 
     [TestMethod]

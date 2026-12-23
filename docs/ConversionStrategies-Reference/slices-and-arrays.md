@@ -1209,17 +1209,51 @@ Its element, slice, address, `range`, `len` and `cap`, and a comparison the memb
 ```
 
 A func literal that slices such a field cuts the slice from the field's address, so it shares the variable with the
-function around it instead of taking a snapshot. The declaring package never reads its own inline array whole: that use
-keeps the type out of the admission (GO2CS2009). Guarded by `InlineArrayFields` (`foreign_read.go`), output-compared vs
-`go run`, and by `TestInlineArrayForeignValueReads`.
+function around it instead of taking a snapshot. The declaring package reads its own inline array the same way. Guarded
+by `InlineArrayFields` (`foreign_read.go`), output-compared vs `go run`, and by `TestInlineArrayForeignValueReads`.
 
-A store of any OTHER array value into an inline array (a variable, a call result) has no spelling and is a C# compile
-error ([Known issues](../KnownIssues.md#a-non-literal-array-stored-into-another-packages-inline-array-does-not-compile),
-pinned by `TestInlineArrayForeignNonLiteralStorePinned`), and in the declaring package the admission's face rule still counts a literal store as unspelled, so it keeps
-an automatically admitted type out. Guarded by `InlineArrayFields` (the `mreqn` sub-library and its two stores),
-output-compared vs `go run`. <!-- P6 x/net roots, 2026-12-11 (atlas rank 9, x/net v0.58.0): ipv4's sys_asmreqn.go
-stores `mreqn.Multiaddr = [4]byte{…}` into x/sys/unix's admitted IPMreqn; the in-place copy read CS1929. COORD 204118Z:
-non-literal stores stay unspelled; the x/net closure has none (26 .Assign stores, one into an admitted field). -->
+### An inline array is sliced, stored and addressed over the struct's own storage
+A slice of an inline array, `x.f[:]`, is a window on the struct's storage, `Ꮡx.Ꮡf.ΔInlineSlice<E>()`, so a write through
+it is a write to the struct, as in Go. The address of an element, `&x.f[i]`, is the element of that slice. The struct may
+also hold strings and pointers; the window keeps the struct alive and reaches it through its own box.
+
+<!-- source: src/tests/Behavioral/InlineArrayUses/main.go:29-29 -->
+```go
+func (r *request) data() []byte { return r.Addr.Data[1:4] }
+```
+<!-- source: src/tests/Behavioral/InlineArrayUses/main.cs.target:26-26 -->
+```csharp
+internal static slice<byte> data(this ж<request> Ꮡr) { return Ꮡr.ᏑAddr.ᏑData.ΔInlineSlice<byte>()[1..4]; }
+```
+
+A store of an array value into the field copies it into the storage, `x.f.Assign(value)`, whatever the value is: a
+variable, a call result, or another inline array. A field that a struct literal fills from such a value is made from it,
+`InlineArrays.From<member, E>(value)`. A tuple assignment (a swap) reads each value as its `array<T>` copy first.
+
+<!-- source: src/tests/Behavioral/InlineArrayUses/main.go:91-93 -->
+```go
+	a.Data = arr
+	arr[0] = 100
+	b.Data = a.Data
+```
+<!-- source: src/tests/Behavioral/InlineArrayUses/main.cs.target:99-101 -->
+```csharp
+    a.Data.Assign(arr);
+    arr[0] = 100;
+    b.Data.Assign(a.Data);
+```
+
+What is not spelled keeps the struct out of the admission, with GO2CS2009 naming the use: the array's own address
+(`&x.f`, other than inside `unsafe.Pointer(&x.f)`), a slice or an element's address where the element is not a number or
+a bool, an address below an element (`&x.f[i].g`), and a store of a whole array of arrays that is not a literal. Reflection
+and `fmt` see the field as Go's `[N]T`: `Field(i)` has its type, `Index`, `Set`, `Slice` and `Addr` reach the struct.
+Guarded by `InlineArrayUses`, output-compared vs `go run`, and by `TestInlineArrayAdmissionKeepsOutAnUnspelledFace`.
+<!-- 2026-12-23, P5 (January): x/sys v0.51.0's own tests on linux/amd64 went from the socket-address panic to 199 of 206
+     equal to Go. Until then a slice, an address or a whole use kept the struct out, so x/sys/unix's RawSockaddrInet4 (its
+     Addr is sliced and copied whole) stayed on array<T> beside an admitted RawSockaddr, and the view of one as the other
+     went through GoReflect's interior walk. Earlier text here: a non-literal store had no spelling (COORD 204118Z,
+     2026-12-11, on P6's x/net roots), pinned by TestInlineArrayForeignNonLiteralStorePinned, which
+     TestInlineArrayForeignNonLiteralStore replaces. -->
 
 ## Nil-vs-empty slice identity (`s == nil` is representation nilness, not emptiness)
 Go distinguishes a **nil** slice (nil backing pointer) from a **non-nil empty** slice (a real backing

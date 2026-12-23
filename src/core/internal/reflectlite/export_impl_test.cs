@@ -50,12 +50,13 @@ partial class reflectlite_internal_test_package
             (global::go.@internal.reflectlite_package.flag)((global::go.@internal.reflectlite_package.flag)(v.flag & flagStickyRO) |
             (f.Exported ? default : f.Embedded ? flagEmbedRO : flagStickyRO));
 
-        if (v.addrBox is not null)
+        // A field with no alias (a [0]T alignment carrier, an array of inline arrays) is read below, never addressed.
+        if (v.addrBox is not null && GoReflect.FieldAliasBox(v.addrBox, f) is { } alias)
         {
             global::go.@internal.reflectlite_package.Value elem = makeTypedValue(null, f.Type, f.ArrayDims, ro, f.ChanDir);
 
             elem.flag |= (global::go.@internal.reflectlite_package.flag)(flagAddr | flagIndir);
-            elem.addrBox = GoReflect.FieldAliasBox(v.addrBox, f);
+            elem.addrBox = alias;
 
             return elem;
         }

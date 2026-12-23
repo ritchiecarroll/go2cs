@@ -644,9 +644,10 @@ array outside the struct, and the struct no longer has the layout of the bytes.
   field**, a common shape for a hash key (`struct{ a uint64; b uint32; c uint16; d [2]byte }`), that go2cs does not hold
   inline. It holds the array inline, and the bytes read and write as in Go, when both are true: the struct's own package
   converts that struct type, by a cast such as `(*byte)(unsafe.Pointer(&k))` with `k` of the type, and nothing in the
-  package uses the array field but by index, `len` and `range`. A cast inside a generic function, `unsafe.Pointer(p)` with
-  `p` a `*T`, names no struct type and does not count. Passing the field whole (`f(k.d)`), slicing it (`k.d[:]`) or taking
-  its address keeps the array outside the struct, and the conversion then warns with `GO2CS2009`, naming the use.
+  package takes the address of the array field. With go2cs 1.26.12.1 and earlier, the package may use the array field
+  only by index, `len` and `range`. A cast inside a generic function, `unsafe.Pointer(p)` with
+  `p` a `*T`, names no struct type and does not count. Taking the array's address (and, with go2cs 1.26.12.1 and earlier, passing it
+  whole, `f(k.d)`, or slicing it, `k.d[:]`) keeps the array outside the struct, and the conversion then warns with `GO2CS2009`, naming the use.
   Workaround: write the fields into a `[N]byte` or a slice, with `encoding/binary`'s
   `binary.LittleEndian.PutUint64` and its kin or `binary.Append` and `copy` for the array.
 - `p` is a number field of a struct that also holds a pointer, a string, a slice or a map, and `n` passes the end of that
@@ -926,8 +927,11 @@ A call of `golang.org/x/sys/unix` that returns a socket address, `Getsockname`, 
 
 So does a read of one UDP message through `golang.org/x/net`: `ReadFrom` on `ipv4.PacketConn` and `ipv6.PacketConn`.
 
-The package reads the kernel's bytes as one struct type after another, by the address family, and go2cs keeps the arrays of
-those struct types outside the struct. The converter warns with `GO2CS2009` when it converts the package. Calls that only
+**Fixed in the next go2cs release**: it holds the arrays of those structs inside them, so the package reads the kernel's
+bytes as Go does. Convert the package again with it.
+
+The package reads the kernel's bytes as one struct type after another, by the address family, and go2cs 1.26.12.1 and
+earlier keep the arrays of those struct types outside the struct. The converter warns with `GO2CS2009` when it converts the package. Calls that only
 send an address (`Bind`, `Connect`, `Sendto`, `SendmsgBuffers`) work, and so does the whole `net` package.
 
 **To avoid it:**
@@ -3208,6 +3212,8 @@ The rule and its guard are in docs/phase4/DESIGN-array-pointer-doors.md, section
 
 ## A non-literal array stored into another package's inline array does not compile {#a-non-literal-array-stored-into-another-packages-inline-array-does-not-compile}
 
+**Fixed in the next go2cs release**: the store copies the array into the struct, and the comparison reads the field.
+
 **Symptom.** A converted package fails to build (CS1929 on `Assign`) when it stores an array value other than a
 literal into an array field of a struct that another package holds inline: a variable (`m.Multiaddr = arr`), a call
 result (`m.Address = four()`), another such field (`o.Multiaddr = m.Multiaddr`), or a swap of two of them.
@@ -3215,7 +3221,7 @@ Comparing such a field with an array value other than a literal (`m.Multiaddr ==
 under `switch m.Multiaddr`) does not build either: CS0019 on `==`.
 
 **Cause.** A package that converts a struct whole through `unsafe.Pointer` (x/sys/unix's `IPMreqn` is one) holds its
-array fields inline, as `array4<byte>` and its kin, so the struct has Go's layout. go2cs writes a store into such a
+array fields inline, as `array4<byte>` and its kin, so the struct has Go's layout. go2cs 1.26.12.1 and earlier write a store into such a
 field as an in-place copy (`.Assign`, and `.Clone()` for each side of a swap), and the inline array types declare
 neither. A literal store converts and runs: it is written as the field type's constructor,
 `m.Multiaddr = new array4<byte>(...)`. So does a literal compared with the field, and a comparison of two such
@@ -3229,7 +3235,7 @@ For a comparison, compare with a literal, or element by element.
      between two of the same member (go2cs-arrays-gen), and no conversion from golib's array<T>. -->
 
 The rule is in
-[the conversion reference](ConversionStrategies-Reference/slices-and-arrays.md#an-array-literal-stored-into-an-inline-array-is-the-members-constructor).
+[the conversion reference](ConversionStrategies-Reference/slices-and-arrays.md#an-inline-array-is-sliced-stored-and-addressed-over-the-structs-own-storage).
 <!-- 2026-12-12, P6 x/net roots (claude/p6-xnet-roots), COORD 013704Z item 1 from P3's full read 002532Z (SHOULD-FIX:
      a disclosed shape owes a Known issue and a pin). The literal store was cured for x/net ipv4 (sys_asmreqn.go); COORD
      204118Z ruled the non-literal stores stay unspelled. Not a regression: the same .Assign at d9b1b9f4d5. Census: the
