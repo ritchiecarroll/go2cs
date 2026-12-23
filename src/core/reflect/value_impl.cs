@@ -2073,7 +2073,7 @@ public static Value NewAt(Type typ, @unsafe.Pointer p) {
     // AOT-CONSTRUCT: type-only -- P5's linux-x64 Native AOT probe (2026-12-09) passed NewAt over a value-type struct nothing else instantiates
     System.Type pt = typeof(ж<>).MakeGenericType(st);
     object box = GoReflect.ResolveNewAtSource(p?.RetainedSource, (nuint)(uintptr)p, st) ??
-                 GoReflect.ResolveNewAtPointee((nuint)(uintptr)p, st) ??
+                 GoReflect.ResolveNewAtPointee((nuint)(uintptr)p, st) ?? GoReflect.ResolveNewAtCarried(p?.RetainedSource, (nuint)(uintptr)p, st) ??
                  GoReflect.ReinterpretNewAtSource(p?.RetainedSource, (nuint)(uintptr)p, st, pt) ??
                  GoReflect.OpenNewAtPointerArray((nuint)(uintptr)p, st, dims) ??
                  steppedPointerAt(typ, p) ??
@@ -2123,7 +2123,7 @@ private static Value typedmemmoveTarget(Type t, @unsafe.Pointer p, string which,
     nint[]? dims = arrayDimsOfReflectType(t);
     object? box = which == "source" ? GoReflect.MapBoxOfWordSlot(p?.RetainedSource, st) : null;
     box ??= GoReflect.ResolveNewAtSource(p?.RetainedSource, (nuint)(uintptr)p, st) ??
-            GoReflect.ResolveNewAtPointee((nuint)(uintptr)p, st) ??
+            GoReflect.ResolveNewAtPointee((nuint)(uintptr)p, st) ?? GoReflect.ResolveNewAtCarried(p?.RetainedSource, (nuint)(uintptr)p, st) ??
             GoReflect.OpenNewAtPointerArray((nuint)(uintptr)p, st, dims) ??
             steppedPointerAt(t, p);
     if (box is null) {

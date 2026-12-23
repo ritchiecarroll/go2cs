@@ -61,6 +61,18 @@ type label struct {
 	Count int
 }
 
+type message struct {
+	ID   *int
+	Tags []string
+	Next *label
+}
+
+type holder struct {
+	Name string
+	Msg  message
+	Tail []int
+}
+
 func try(name string, f func() string) {
 	defer func() {
 		if r := recover(); r != nil {
@@ -128,5 +140,23 @@ func main() {
 		v := reflect.NewAt(lt, unsafe.Pointer(&n.Name)).Elem()
 		v.Field(1).SetInt(6)
 		return fmt.Sprint(v.Interface(), " ", n)
+	})
+
+	// A message held by value: its fields found by offset from the pointer to IT, where no pointer to the holder was
+	// ever a number (protobuf's reflection over a message embedded in a struct).
+	id := 7
+	h := &holder{Name: "h", Msg: message{ID: &id, Tags: []string{"a", "b"}, Next: &label{Text: "t", Count: 1}}}
+	try("fields of a struct held by value", func() string {
+		mt, base := reflect.TypeOf(h.Msg), unsafe.Pointer(&h.Msg)
+		out := ""
+		for i := 0; i < mt.NumField(); i++ {
+			f := mt.Field(i)
+			v := reflect.NewAt(f.Type, unsafe.Pointer(uintptr(base)+f.Offset)).Elem()
+			out += fmt.Sprint(f.Name, " ", v.IsNil(), " ")
+			if f.Name == "Tags" {
+				v.Set(reflect.Append(v, reflect.ValueOf("c")))
+			}
+		}
+		return out + fmt.Sprint(h.Msg.Tags)
 	})
 }

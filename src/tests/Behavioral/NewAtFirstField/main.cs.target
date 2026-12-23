@@ -51,9 +51,21 @@ partial struct named {
     public nint N;
 }
 
-partial struct label {
+public partial struct label {
     public @string Text;
     public nint Count;
+}
+
+public partial struct message {
+    public ж<nint> ID;
+    public slice<@string> Tags;
+    public ж<label> Next;
+}
+
+partial struct holder {
+    public @string Name;
+    public message Msg;
+    public slice<nint> Tail;
 }
 
 internal static void @try(@string name, Func<@string> f) { GoFrame ᒐ = default; try {
@@ -125,6 +137,24 @@ internal static void main() {
         var v = reflect.NewAt(ltʗ1, @unsafe.Pointer.FromPinnedBox(Ꮡn.ᏑName)).Elem();
         v.Field(1).SetInt(6);
         return fmt.Sprint(v.Interface(), " ", Ꮡn.Value);
+    });
+
+    ref var id = ref heap<nint>(7, out var Ꮡid);
+    var h = Ꮡ(new holder(Name: "h", Msg: new message(ID: Ꮡid, Tags: ["a", "b"], Next: Ꮡ(new label(Text: "t", Count: 1)))));
+    var hʗ1 = h;
+    @try("fields of a struct held by value", [GoFunc("main.func14")] () => {
+        var mt = reflect.TypeOf(hʗ1.Msg);
+        @unsafe.Pointer @base = @unsafe.Pointer.FromPinnedBox(hʗ1.ᏑMsg);
+        @string @out = "";
+        for (nint i = 0; i < mt.NumField(); i++) {
+            var f = mt.Field(i);
+            var v = reflect.NewAt(f.Type, @unsafe.Add(@base, f.Offset)).Elem();
+            @out += fmt.Sprint(f.Name, " ", v.IsNil(), " ");
+            if (f.Name == "Tags"u8) {
+                v.Set(reflect.Append(v, reflect.ValueOf("c")));
+            }
+        }
+        return @out + fmt.Sprint(hʗ1.Msg.Tags);
     });
 }
 

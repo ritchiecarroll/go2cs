@@ -95,6 +95,31 @@ public class TokenOwnerTests
         GC.KeepAlive(m);
     }
 
+    // reflect.NewAt asks the same: a pointer to a field moved to another field of the struct, where no pointer to the
+    // struct was ever a number. It answered a zero, so protobuf's reflection read a message held by value as empty.
+    [TestMethod]
+    public void NewAtAsksThePointerToo()
+    {
+        ж<message> m = New();
+        ж<object> first = m.of(message.Ꮡfirst);
+        nuint name = (nuint)(uintptr)first + 16;
+
+        Assert.IsNull(GoReflect.ResolveNewAtPointee(name, typeof(@string)), "the premise: the table names the view alone");
+
+        ж<@string>? found = GoReflect.ResolveNewAtCarried(first, name, typeof(@string)) as ж<@string>;
+        Assert.IsTrue(found == m.of(message.Ꮡname));
+        found!.ValueSlot = "cd";
+        Assert.AreEqual((@string)"cd", m.Value.name);
+
+        // Exact only: another type, the inside of a field, past the struct, another struct, no pointer.
+        Assert.IsNull(GoReflect.ResolveNewAtCarried(first, name, typeof(long)));
+        Assert.IsNull(GoReflect.ResolveNewAtCarried(first, name + 4, typeof(@string)));
+        Assert.IsNull(GoReflect.ResolveNewAtCarried(first, name + 48, typeof(@string)));
+        Assert.IsNull(GoReflect.ResolveNewAtCarried(first, (nuint)(uintptr)New() + 16, typeof(@string)));
+        Assert.IsNull(GoReflect.ResolveNewAtCarried(null, name, typeof(@string)));
+        GC.KeepAlive(m);
+    }
+
     [TestMethod]
     public void ReadersAndPassingViewsUnderCollection()
     {
