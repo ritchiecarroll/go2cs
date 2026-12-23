@@ -59,7 +59,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("hand.go", "hand.cs", "AB0myAAJBqgACAbIlIKmlOaQlMCkwAAIBKimkJSQ2O6QlJAABxDA")]
+[assembly: GoPositionMap("hand.go", "hand.cs", "AB0myAAJBqgACAbIlIKmlOaQlMCkwAAIBKimkJSQ2O6QlJAABxDApsA=")]
 // </GoSourcePositionMaps>
 
 namespace go.ForeignValueTypeConstraint.lib;

@@ -147,4 +147,12 @@ public static @string Big<S>(S s)
     return lib.Name(s) + " "u8 + named.Own<named.Namer>(((any)(s).OrTypedNilOf())?._<named.Namer>());
 }
 
+public static named.Namer BigAs<S>(S s)
+    where S : big
+{
+    s = s.ΔCopy();
+
+    return ((any)(s).OrTypedNilOf())?._<named.Namer>();
+}
+
 } // end hand_package

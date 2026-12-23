@@ -26,6 +26,8 @@ func based() {
 	fmt.Println(named.Read(f), named.Read(l), named.Read(c))
 	fmt.Println(hand.Renamed(small(1)), hand.Renamed(fmt.Stringer(small(2))), hand.Nested(small(3)))
 	fmt.Println(hand.Big(small(4)), hand.Big(text(small(5))))
+	n := hand.BigAs(small(6))
+	fmt.Println(n, n == named.Namer(small(6)), hand.BigAs(text(nil)) == nil)
 }
 
 type later interface {
