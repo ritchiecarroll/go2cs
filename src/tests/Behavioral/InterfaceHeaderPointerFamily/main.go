@@ -29,9 +29,46 @@ func dataOf(obj any) unsafe.Pointer {
 	return unpackEFace(obj).data
 }
 
+// wordAt reads the pointer word at ptr, as reflect2's UnsafeIndirect does for a type an interface holds as one word.
+func wordAt(ptr unsafe.Pointer) unsafe.Pointer {
+	return *(*unsafe.Pointer)(ptr)
+}
+
 type pair struct {
 	A int
 	b string
+}
+
+// kind has its own text form, as a json-iterator Marshaler has, and is the FIRST field of result.
+type kind int
+
+func (k kind) String() string { return fmt.Sprintf("kind(%d)", int(k)) }
+
+type result struct {
+	Type  kind
+	Value any
+}
+
+type nested struct {
+	result
+	more string
+}
+
+type listed struct {
+	kinds [2]kind
+	more  string
+}
+
+type tags map[string]int
+
+type tagged struct {
+	tags tags
+	more string
+}
+
+type pointed struct {
+	p    *pair
+	more string
 }
 
 func try(name string, f func() string) {
@@ -147,5 +184,35 @@ func main() {
 		b := unsafe.Pointer(&p.b)
 		got := reflect.ValueOf(b).UnsafePointer()
 		return fmt.Sprint(got == b, " ", got == unsafe.Add(unsafe.Pointer(&p), unsafe.Offsetof(p.b)))
+	})
+
+	// A struct's address is its first field's too: packed under the first field's type, it is that field's value.
+	// json-iterator's struct encoder hands its first field's encoder the struct's address.
+	kindWord := unpackEFace(kind(0)).rtype
+	r := result{Type: 2, Value: "v"}
+	try("pack a struct's address under its first field's type", func() string {
+		first := fmt.Sprint(packEFace(kindWord, unsafe.Pointer(&r)))
+		r.Type = 3
+		return fmt.Sprint(first, " ", packEFace(kindWord, unsafe.Pointer(&r)).(fmt.Stringer).String())
+	})
+	try("pack a nested first field", func() string {
+		return fmt.Sprint(packEFace(kindWord, unsafe.Pointer(&nested{result: r, more: "m"})))
+	})
+	try("pack a slice element's first field", func() string {
+		rs := []result{{Type: 5}, {Type: 6}}
+		return fmt.Sprint(packEFace(kindWord, unsafe.Pointer(&rs[1])))
+	})
+	try("pack an array first field, and its first element", func() string {
+		l := listed{kinds: [2]kind{7, 8}}
+		return fmt.Sprint(packEFace(kindWord, unsafe.Pointer(&l)), " ", packEFace(unpackEFace(l.kinds).rtype, unsafe.Pointer(&l)))
+	})
+	// A map or a pointer is stored in the interface itself, so what is packed is the word at the struct's address.
+	try("pack a map first field", func() string {
+		t := tagged{tags: tags{"a": 1}}
+		return fmt.Sprint(packEFace(unpackEFace(t.tags).rtype, wordAt(unsafe.Pointer(&t))).(tags)["a"])
+	})
+	try("pack a pointer first field", func() string {
+		q := pointed{p: &p}
+		return fmt.Sprint(packEFace(unpackEFace(q.p).rtype, wordAt(unsafe.Pointer(&q))).(*pair) == &p)
 	})
 }
