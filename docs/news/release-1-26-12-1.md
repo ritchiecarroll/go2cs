@@ -42,8 +42,9 @@ with the 1.26.12.1 packages.
 - **`github.com/json-iterator/go` converts, builds and runs with reflect2 as its authors publish it**
   ([more](#json-iterator-and-go-toml-run)).
 
-Of the 25 most used Go modules, 24 build whole, and 98 percent of their own tests give Go's answer (measured on Linux).
-<!-- P5's run of the 25 modules' own tests, confirmed at the closing code (COORD, 2026-12-23). -->
+All of the 25 most used Go modules build whole, and 98 percent of their own tests give Go's answer (measured on Linux).
+<!-- P5, hosted run 51209270264 at 65e2f23e4c, linux/amd64, 2026-12-23: 1,153 of 1,153 packages build; 41,366 of 41,848 tests end as in
+     Go. -->
 
 The standard library is converted from Go 1.26.12, Go's December 2026 security release
 ([below](#the-standard-library-the-runtime-and-platforms)).

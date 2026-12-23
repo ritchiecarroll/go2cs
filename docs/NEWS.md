@@ -36,7 +36,7 @@ release.
   [The code to look for](news/release-1-26-12-1.md#wrong-results-with-no-error-now-gos).
 - **protobuf and json-iterator run.** `google.golang.org/protobuf` works from several goroutines at once, and
   `github.com/json-iterator/go` runs with reflect2 as its authors publish it.
-  Of the 25 most used Go modules, 24 build whole, and 98 percent of their own tests give Go's answer (measured on Linux).
+  All of the 25 most used Go modules build whole, and 98 percent of their own tests give Go's answer (measured on Linux).
   [More](news/release-1-26-12-1.md#go-code-that-did-not-build).
 - **More wrong results with no error are fixed.** Copies of arrays, constant arithmetic, arithmetic on a masked
   shift, the order of assignments, type assertions, struct and pointer comparison, map keys and embedded methods now
