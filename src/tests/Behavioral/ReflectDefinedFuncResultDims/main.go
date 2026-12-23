@@ -65,10 +65,12 @@ func (g generic[T]) second(v T) T { return g(v)[1] }
 type (
 	over[T any]    func(T) (T, [2]int)
 	arrayOf[T any] func() [2]T
+	apart          func(a [3]int, b [2]int)
 )
 
 func over3(a [3]int) ([3]int, [2]int) { return a, [2]int{} }
 func over4(a [4]int) ([4]int, [2]int) { return a, [2]int{} }
+func first[T any](a T, b [2]int)      {}
 func array3() [2][3]int               { return [2][3]int{} }
 func array4() [2][4]int               { return [2][4]int{} }
 
@@ -137,6 +139,7 @@ func main() {
 	fmt.Println(o3.In(0), o3.Out(0), o3.Out(1), o4.In(0), o4.Out(0), o4.Out(1), o3 == o4)
 	a3, a4 := reflect.TypeOf(arrayOf[[3]int](array3)), reflect.TypeOf(arrayOf[[4]int](array4))
 	fmt.Println(a3.Out(0), a4.Out(0), a3 == a4)
+	fmt.Println(reflect.TypeOf(apart(first[[3]int])) == reflect.TypeFor[apart]())
 
 	made := reflect.MakeFunc(reflect.TypeFor[single](), func([]reflect.Value) []reflect.Value {
 		return []reflect.Value{reflect.ValueOf([2]int{7, 8})}

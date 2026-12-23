@@ -31,6 +31,17 @@ public class DefinedContainerDimsTests
 
     public delegate void DefinedFuncParam([GoSigDims("func([2])")] Func<array<nint>, nint> f);
 
+    // `type G[T any] func(T) (T, [2]int)`, as the converter emits it.
+    [return: GoSigDims("func()(,[2])")]
+    public delegate (T, array<nint>) GenericFunc<T>(T _);
+
+    // `type S struct { G3 G[[3]int]; G4 G[[4]int] }`.
+    public struct GenericFuncFields
+    {
+        public GenericFunc<array<nint>> G3;
+        public GenericFunc<array<nint>> G4;
+    }
+
     [GoMapKeyDims(2)]
     private struct KeyStamped;
 
@@ -88,6 +99,39 @@ public class DefinedContainerDimsTests
         Assert.AreSame(value, SigDims.Union(null, value), "no declaration");
         Assert.AreSame(declared, SigDims.Union(declared, SigDims.Parse(declared.Text)), "one text");
         Assert.IsNull(SigDims.Union(null, null));
+    }
+
+    // `type N func([3]int, [2]int)` over a generic function `func f[T any](T, [2]int)`: its method knows only the 2.
+    [TestMethod]
+    public void ADeclarationAndAValueCompleteEachOthersParameters()
+    {
+        nint[]?[] declared = [[3], [2]];
+        nint[]?[] value = [null, [2]];
+
+        Assert.AreSame(declared, SigDims.UnionDims(value, declared), "the declaration says all that the value does");
+        Assert.AreSame(declared, SigDims.UnionDims(declared, value));
+        Assert.AreSame(declared, SigDims.UnionDims(null, declared), "no value");
+        Assert.IsNull(SigDims.UnionDims(null, null));
+
+        nint[]?[] joined = SigDims.UnionDims([null, [2]], [[4, 6]])!;
+        CollectionAssert.AreEqual(new nint[] { 4, 6 }, joined[0]);
+        CollectionAssert.AreEqual(new nint[] { 2 }, joined[1]);
+        Assert.AreSame(abi.synthType(typeof(DefinedFunc), null, null), abi.synthType(typeof(DefinedFunc), null, [null]), "a value that states no length");
+    }
+
+    // PIN, known issue "Reflection refuses the length of a func type's array result without a func value": G[[3]int]
+    // and G[[4]int] are one C# type, and no route without a value knows the length of the type argument. A cure turns
+    // the last three lines red.
+    [TestMethod]
+    public void AGenericFuncTypeOverAnArrayIsKnownOnlyByItsValues()
+    {
+        GenericFunc<array<nint>> value = [return: GoSigDims("func()([3],[2])")] ([GoArrayDims(3)] array<nint> a) => (a, new nint[] { 1, 2 }.array(2));
+
+        Assert.AreEqual((nint)3, reflect.TypeOf(value).Out(0).Len(), "TypeOf(g).Out(0).Len()");
+        Assert.IsFalse(builtin.AreEqual(reflect.TypeFor<GenericFunc<array<nint>>>(), reflect.TypeOf(value)), "TypeFor[G[[3]int]]() == TypeOf(g), true in Go");
+        reflect.Type fields = reflect.TypeFor<GenericFuncFields>();
+        Assert.IsFalse(builtin.AreEqual(fields.Field(0).Type, reflect.TypeOf(value)), "TypeFor[S]().Field(0).Type == TypeOf(g), true in Go");
+        Assert.IsTrue(builtin.AreEqual(fields.Field(0).Type, fields.Field(1).Type), "the types of G3 and G4 are equal, false in Go");
     }
 
     [TestMethod]

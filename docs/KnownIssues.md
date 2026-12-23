@@ -4506,8 +4506,7 @@ runtime error: the length of [?]int is not known (the length of [?]int is not ca
 ```
 
 where Go answers. `reflect.TypeOf(f).Out(0).Len()` gives `3` for `f := func() [3]int { … }`, as Go does, and every
-route to a defined type, `type FR func() [3]int`, gives `3` too (of a generic type `K[T any] func() T`, only a value knows
-the length that a type argument `[3]int` has). These panic:
+route to a defined type, `type FR func() [3]int`, gives `3` too. These panic:
 
 - `reflect.TypeFor[func() [3]int]().Out(0).Len()`, and any other unnamed func type named only as a type argument;
 - the type of a nil func value, `reflect.TypeOf(g).Out(0)` for `var g func() [3]int`;
@@ -4520,6 +4519,10 @@ The two types are also not equal, with no panic. For a field `F func() [4]int16`
 `reflect.TypeOf(s).Field(0).Type == reflect.TypeOf(s.F)` is false where Go says true, and a map keyed by `reflect.Type`
 that has the one does not find the other. `AssignableTo` between the two is true, as in Go. 1.26.11.1 said the two are
 equal.
+
+A generic defined type over an array has the same fault. For `type K[T any] func(T) T`, only a func value knows the 3 of
+`K[[3]int]`. A struct field of that type is not equal to the type of its own value, where Go says they are equal, and
+two fields of types `K[[3]int]` and `K[[4]int]` have equal types, where Go says they differ.
 
 The parameter side has the same cause: `reflect.TypeFor[func([3]int)]().In(0).Len()` panics the same way, for an
 unnamed func type named only as a type argument.
@@ -4534,7 +4537,7 @@ value carries its result lengths in what the conversion records on the func itse
 type has nowhere to carry them, so `reflect` refuses the length rather than answer 0, and the type's name is spelled
 from the C# type. A defined func type has them on its declaration.
 
-**Workaround.** Define the func type (`type FR func() [3]int`) and use that name, take the type from a func value
+**Workaround.** Define the func type (`type FR func() [3]int`, not generic) and use that name, take the type from a func value
 (`reflect.TypeOf(f)`), or read the length from a value the func returns (`len(f())`).
 <!-- 2026-12-08, P1 (R-NADIM-ELEM seat; COORD 20261208T071944Z files it as R-FUNCRESULT-DIMS). Measured in the seat's
      probe at the G1 tip c6a8f377c5: `type FR func() [3]int`, TypeOf(FR(f)).Out(0).Len() and TypeFor[FR]().Out(0).Len()
