@@ -343,6 +343,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckAtomicValue() => CheckTarget("AtomicValue");
 
     [TestMethod]
+    public void CheckAwaitName() => CheckTarget("AwaitName");
+
+    [TestMethod]
     public void CheckAtomicValueTypedNilFunc() => CheckTarget("AtomicValueTypedNilFunc");
 
     [TestMethod]

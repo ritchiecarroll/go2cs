@@ -395,6 +395,7 @@
     <Project Path="tests/Behavioral/ApproxStringMethodConstraintImport/lib/ApproxStringMethodConstraintImport.lib.csproj" />
     <Project Path="tests/Behavioral/AssignThroughTypeAssert/AssignThroughTypeAssert.csproj" />
     <Project Path="tests/Behavioral/AtomicValue/AtomicValue.csproj" />
+    <Project Path="tests/Behavioral/AwaitName/AwaitName.csproj" />
     <Project Path="tests/Behavioral/BareReturnResultCopy/BareReturnResultCopy.csproj" />
     <Project Path="tests/Behavioral/BclTypeNameShadow/BclTypeNameShadow.csproj" />
     <Project Path="tests/Behavioral/BindingTempNames/BindingTempNames.csproj" />
