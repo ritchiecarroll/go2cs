@@ -804,6 +804,11 @@ func typeReachesAnonymousComposite(t types.Type) bool {
 	return false
 }
 
+// spellsVariadicFunc reports whether the Go text of t holds a func type with a variadic parameter, at any depth.
+func spellsVariadicFunc(t types.Type) bool {
+	return strings.Contains(t.String(), "...")
+}
+
 // typeReachesSlashedPath reports whether t is, or is composed of, a named type of another package whose import path has a
 // slash. A type argument and a function's parameters and results count as parts.
 func (v *Visitor) typeReachesSlashedPath(t types.Type) bool {
@@ -954,8 +959,17 @@ func (v *Visitor) getFullyQualifiedTypeName(t types.Type, isUnderlying bool) str
 		// So does one whose key or value reaches a type of a package with a slash in its path: the fall-through keeps what
 		// follows the last slash, and dropped the map with the rest of the path (grpc's `type intermediateBalancerConfig
 		// []map[string]json.RawMessage` was marked `[]json.RawMessage`, and ranging it was CS1503).
-		if v.inUsingAliasTarget || typeReachesAnonymousComposite(composite) || v.typeReachesSlashedPath(composite) {
+		//
+		// And one that spells a variadic func type, as in the arm below.
+		if v.inUsingAliasTarget || typeReachesAnonymousComposite(composite) || v.typeReachesSlashedPath(composite) || spellsVariadicFunc(composite) {
 			return fmt.Sprintf("map[%s]%s", v.getFullyQualifiedTypeName(composite.Key(), isUnderlying), v.getFullyQualifiedTypeName(composite.Elem(), isUnderlying))
+		}
+	case *types.Signature:
+		// A func type with a variadic parameter, its own or a nested func type's: the fall-through takes two of the
+		// three dots away, and hclog's `type ExcludeFuncs []func(level Level, msg string, args ...interface{}) bool`
+		// marked its element `Func<Level, @string, .interface{}, bool>`, which does not parse.
+		if spellsVariadicFunc(composite) {
+			return signatureText(composite, func(element types.Type) string { return v.getFullyQualifiedTypeName(element, isUnderlying) })
 		}
 	}
 
