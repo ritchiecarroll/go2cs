@@ -1051,9 +1051,18 @@ internal static ж<rack<ж<box<T>>, boxжsizerΔshape<T>>> rackOf<T>(params vari
 The constraint's type arguments are written over the element's parameters, read from the element's methods: `*cache[V]`,
 whose `Get` takes a `string` and returns a `V`, implements `store[string, V]`, so its pair is
 `cacheжstoreΔshape<V> : storeΔshape<ж<cache<V>>, @string, V>`. The pair repeats the `where` clause of the element's
-declaration, since C# checks `ж<named<T>>` wherever it is written. Three elements are refused with `GO2CS2013`: one that
-takes witness parameters itself, one whose clause another package keeps in a form this package cannot repeat, and one
-whose methods leave a type argument of the constraint undetermined.
+declaration, since C# checks `ж<named<T>>` wherever it is written. Two elements are refused with `GO2CS2013`: one whose
+clause another package keeps in a form this package cannot repeat, and one whose methods leave a type argument of the
+constraint undetermined.
+
+An element that takes witness parameters itself has no pair, since a pair has no witness to hand on. A pointer to it takes
+the constraint's dynamic witness over the whole instantiation, in every package that names it: `Store[*Word, *Equal[*Word]]`,
+with `type Equal[T Item[T]] struct{ … }`, is
+`Store<ж<Word>, ж<Equal<ж<Word>, WordжItemΔshape>>, ComparatorΔshapeDyn<ж<Equal<ж<Word>, WordжItemΔshape>>, ж<Word>>>`.
+Under a constraint with an unexported method it is refused with `GO2CS2013`. A struct like `Equal`, self-constrained and
+with methods over `T` but no field that names it, takes a shape witness rather than the constraint proxy: its methods must
+take the `T` the other parameter is. (Guarded by `PointerToWitnessedGeneric`, one package and across two, values vs Go;
+`TestShapeWitnessPointerToWitnessedGeneric`.)
 
 A constraint written in place on a function or a type (`[T interface{ Len() int }]`) is lifted to an interface,
 and the declaration takes a witness over the lift as it does over a named one. An unexported declaration, or one of

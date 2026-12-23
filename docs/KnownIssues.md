@@ -782,15 +782,17 @@ package is still converted.
 
 | Module | What is refused | Code |
 |:--|:--|:--|
-| `github.com/antlr4-go/antlr/v4` | the package itself, so also what imports it, directly or not: `cel-go`'s parser, `k8s.io/apiserver` from `pkg/server` to `pkg/admission`, and `controller-runtime`'s `pkg/metrics/filters` | `GO2CS2013` |
 | `github.com/onsi/ginkgo/v2` | the root package, `types` and `dsl/decorators` | `GO2CS2025` |
-| `entgo.io/ent` | `dialect/sql`, and `ariga.io/atlas/schemahcl`, which ent's migrations use | `GO2CS2025`, `GO2CS2013` |
+| `entgo.io/ent` | `dialect/sql` | `GO2CS2025` |
 | `github.com/samber/lo` | the `it` package only | `GO2CS2025` |
 
 **Cause.** Each code is a shape of generic code that go2cs cannot write in C# yet ([diagnostic codes](DiagnosticCodes.md)).
-`GO2CS2025` is a type parameter whose constraint is a func type, such as `[I ~func(func(T) bool)]`. In these modules
-`GO2CS2013` is a method constraint met only by shape: by an interface or a pointer that has the methods, where C# needs
-the type to declare that it meets the constraint.
+`GO2CS2025` is a type parameter whose constraint is a func type, such as `[I ~func(func(T) bool)]`.
+
+`ariga.io/atlas/schemahcl`, which ent's migrations use, converts but does not build: `error CS1503` at two lines of
+`spec.cs`, where a value of another package's named struct type goes into a field that a third package declares with an
+unnamed struct type. Write the struct out there, field by field:
+`Start: new schema.SetStart_s(r.Start.Line, r.Start.Column, r.Start.Byte)`, and `End` the same way.
 
 **What to do.** There is no switch that turns these refusals into warnings. A program that imports none of these
 packages is not affected: a program that uses `ginkgo` only in its tests is one, because `-recurse` does not convert
@@ -800,7 +802,7 @@ test files. For `lo`, the root package converts, so keep to it and do without `l
 `testify`, `google/uuid`, `cobra`, `golang.org/x/crypto`, `google.golang.org/protobuf`, `pkg/errors`, `logrus`,
 `golang.org/x/net`, `google.golang.org/grpc`, `viper`, `gin`, `zap`, `yaml.v3`, `yaml.v2`, `client_golang`, `k8s.io/apimachinery`, `k8s.io/api`,
 `golang.org/x/sync`, `godotenv`, `golang/protobuf`, `gorilla/mux`, `golang.org/x/sys`, `lib/pq`,
-`gorilla/websocket` and `k8s.io/client-go`. Building is not the same as behaving like Go: the modules whose own tests are verified are in
+`gorilla/websocket`, `antlr4-go/antlr/v4` and `k8s.io/client-go`. Building is not the same as behaving like Go: the modules whose own tests are verified are in
 [Validated Modules](ValidatedModules.md).
 
 **Modules that need care.** `golang.org/x/net` and `golang.org/x/sys` build, but some of their own tests for socket
