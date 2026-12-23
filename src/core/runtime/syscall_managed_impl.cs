@@ -117,6 +117,15 @@ partial class runtime_package
         gp.Value.waitsince = 0;
     }
 
+    // golib refuses a system call by name, a panic, from inside syscall.Syscall, which Go's kernel never does and whose
+    // body therefore has no deferred exitsyscall. The refusal leaves the system call here (GoNativeCall.Abandon).
+    [System.Runtime.CompilerServices.ModuleInitializer]
+    internal static void ᴛRegisterAbandonSyscall() => GoNativeCall.AbandonSyscall = static () =>
+    {
+        if (readgstatus(getg()) == (uint32)_Gsyscall)
+            exitsyscall();
+    };
+
     // syscall's crossing into the family, managed_impl.cs's syscallXxx convention: a syscall-package native call
     // whose Go original goes through cgocall (windows' trampoline, its hand-owned rows) enters the system call here,
     // ONE path per transition (DESIGN-native-call-seam §12.2).

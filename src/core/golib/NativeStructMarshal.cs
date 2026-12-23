@@ -100,10 +100,21 @@ namespace go;
     {
         Span<nuint> args = [(nuint)a1, (nuint)a2, (nuint)a3, (nuint)a4, (nuint)a5, (nuint)a6];
 
-        if (carriesPointerFields(args) && !retainsItsArgument((nuint)num))
-            return callDeep(args, keepUnprovable: true, (num, invoke), &invokeSyscall6);
+        try
+        {
+            if (carriesPointerFields(args) && !retainsItsArgument((nuint)num))
+                return callDeep(args, keepUnprovable: true, (num, invoke), &invokeSyscall6);
 
-        return marshalCall(args, nilPointersAsZero: false, (num, invoke), &invokeSyscall6);
+            return marshalCall(args, nilPointersAsZero: false, (num, invoke), &invokeSyscall6);
+        }
+        catch
+        {
+            // syscall.Syscall has no finally around the call, since Go's cannot panic there. A refusal by name does, and
+            // without this the goroutine stayed inside the system call: the next one a deferred Close made was refused
+            // too, and that second panic hid the first.
+            GoNativeCall.Abandon();
+            throw;
+        }
     }
 
     private static (uintptr, uintptr, uintptr) invokeSyscall6((uintptr num, Syscall6Invoker invoke) state, ReadOnlySpan<nuint> a) =>

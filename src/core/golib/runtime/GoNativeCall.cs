@@ -113,6 +113,19 @@ namespace go.golib;
             DrainCallbackPanic(goroutine);
     }
 
+    /// <summary>
+    /// The runtime's half of leaving a system call that ends in a panic: registered by its module initializer, since golib
+    /// cannot name the runtime's <c>g</c>.
+    /// </summary>
+    internal static Action? AbandonSyscall { get; set; }
+
+    /// <summary>
+    /// A system call is refused with a panic after <c>entersyscall</c> and before the kernel was asked, under a caller that
+    /// leaves it only on a normal return: the goroutine is running Go code again. Nothing happens outside a system call
+    /// (<c>RawSyscall</c>, which never enters one).
+    /// </summary>
+    internal static void Abandon() => AbandonSyscall?.Invoke();
+
     /// <summary>Native code calls back into Go: <c>cgocallbackg</c>'s <c>exitsyscall</c>.</summary>
     public static void ReenterManaged()
     {

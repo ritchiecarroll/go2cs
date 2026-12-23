@@ -192,19 +192,19 @@ public unsafe class NamedUnsafePointerKindTests
     private static nuint ReadWord(int state, ReadOnlySpan<nuint> args) => Unsafe.ReadUnaligned<nuint>((byte*)args[0] + 8);
 
     [TestMethod]
-    public void TheDeepFormCrossesANilOneAsZeroAndRefusesANonNilOneByName()
+    public void TheDeepFormCrossesANilOneAsZeroAndANonNilOneAsWhatItWasMintedOver()
     {
         ref WithP record = ref heap(new WithP(), out ж<WithP> box);
         record.N = 3;
 
         nuint token = (nuint)(uintptr)box;
         Assert.IsTrue(ManagedPointerTokens.IsTaggedToken(token), "the fixture must reach the funnel as a token");
-        Assert.AreEqual((nuint)0, NativeStructMarshal.CallDeep<int, nuint>([token], 0, &ReadWord), "a nil P holds no pointer to refuse");
+        Assert.AreEqual((nuint)0, NativeStructMarshal.CallDeep<int, nuint>([token], 0, &ReadWord), "a nil P is a 0 word");
 
-        record.Word = new P(@unsafe.Pointer.FromBox(Ꮡ(1)));
+        ж<int> one = Ꮡ(1);
+        record.Word = new P(@unsafe.Pointer.FromBox(one));
 
-        PanicException refusal = Assert.ThrowsException<PanicException>(() => NativeStructMarshal.CallDeep<int, nuint>([token], 0, &ReadWord));
-        StringAssert.Contains(refusal.Message, "unsafe.Pointer in field Word");
+        Assert.AreEqual((nuint)(uintptr)one, NativeStructMarshal.CallDeep<int, nuint>([token], 0, &ReadWord), "the address of the storage it names");
     }
 
     [TestMethod]

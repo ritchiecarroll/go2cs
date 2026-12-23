@@ -8,6 +8,7 @@ using System;
 using System.Runtime.InteropServices;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using go;
+using @unsafe = go.unsafe_package;
 
 namespace GolibTests;
 
@@ -445,6 +446,106 @@ public unsafe class NativeStructMarshalDeepTests
 
         PanicException refused = Assert.ThrowsException<PanicException>(() => call(probe, token(pairBox), token(e0)));
         StringAssert.Contains(refused.Message, "freed when the call returns");
+    }
+
+    // Go's ifreq with a data pointer (golang.org/x/sys/unix's ifreqData). Go layout: Name 0, Data 16; size 24.
+    public struct Request
+    {
+        public array<byte> Name;
+        public @unsafe.Pointer Data;
+
+        public Request() => Name = new array<byte>(16);
+    }
+
+    public struct Flat
+    {
+        public uint Command;
+        public uint Answer;
+    }
+
+    [TestMethod]
+    public void AnUnsafePointerCrossesAsTheStorageItWasMintedOver()
+    {
+        ref Request request = ref heap(new Request(), out ж<Request> box);
+        nuint seen = 0;
+
+        // Storage with an address: the callee fills the caller's own memory, as in Go.
+        ref Flat flat = ref heap(new Flat { Command = 3 }, out ж<Flat> flatBox);
+        request.Data = @unsafe.Pointer.FromBox(flatBox);
+
+        call(new Probe
+        {
+            Body = args =>
+            {
+                seen = *(nuint*)((byte*)args[0] + 16);
+                ((Flat*)seen)->Answer = ((Flat*)seen)->Command + 1;
+                return 0;
+            }
+        }, token(box));
+
+        Assert.AreEqual(4u, flatBox.Value.Answer);
+        Assert.AreEqual((nuint)(uintptr)flatBox, seen, "the pinned address, not the number read while nothing held the storage");
+        Assert.IsTrue(request.Data == @unsafe.Pointer.FromBox(flatBox), "a word the callee left alone is the same pointer");
+
+        // Storage with none: a copy that comes back.
+        ref ProtoInfo info = ref heap(new ProtoInfo { Version = 3 }, out ж<ProtoInfo> infoBox);
+        request.Data = @unsafe.Pointer.FromBox(infoBox);
+
+        call(new Probe
+        {
+            Body = args =>
+            {
+                byte* record = *(byte**)((byte*)args[0] + 16);
+                Assert.AreEqual(3, *(int*)(record + 36));
+                *(ushort*)(record + 40) = 'n';
+                return 0;
+            }
+        }, token(box));
+
+        Assert.AreEqual((ushort)'n', infoBox.Value.Name[0]);
+        Assert.IsTrue(request.Data == @unsafe.Pointer.FromBox(infoBox));
+
+        // A number of its own, and one the callee writes.
+        nuint memory = (nuint)NativeMemory.AllocZeroed(16);
+
+        try
+        {
+            request.Data = new @unsafe.Pointer((uintptr)memory);
+
+            call(new Probe
+            {
+                Body = args =>
+                {
+                    Assert.AreEqual(memory, *(nuint*)((byte*)args[0] + 16));
+                    *(nuint*)((byte*)args[0] + 16) = memory + 8;
+                    return 0;
+                }
+            }, token(box));
+
+            Assert.AreEqual(memory + 8, request.Data.Value.Value);
+        }
+        finally
+        {
+            NativeMemory.Free((void*)memory);
+        }
+    }
+
+    [TestMethod]
+    public void AnUnsafePointerLeftInsideACopyIsRefusedByName()
+    {
+        ref Request request = ref heap(new Request(), out ж<Request> box);
+        GC.KeepAlive(request.Name);
+
+        PanicException refused = Assert.ThrowsException<PanicException>(() => call(new Probe
+        {
+            Body = args =>
+            {
+                *(nuint*)((byte*)args[0] + 16) = args[0] + 4;
+                return 0;
+            }
+        }, token(box)));
+
+        StringAssert.Contains(refused.Message, "unsafe.Pointer field naming Go memory");
     }
 
     [TestMethod]

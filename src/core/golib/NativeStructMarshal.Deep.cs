@@ -12,6 +12,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using go.golib;
 using static go.GoReflect;
 
 namespace go;
@@ -52,9 +53,14 @@ public static unsafe partial class NativeStructMarshal
     ///     caller's <c>LocalFree</c> as the real address.
     ///   </description></item>
     ///   <item><description>
-    ///     WHAT HAS NO NATIVE IMAGE IS REFUSED BY NAME: a string, slice, map, channel, func, interface or
-    ///     non-nil unsafe.Pointer anywhere inside a copied pointee, a layout this class cannot prove, and a box
-    ///     that is another VIEW (a field view beside its struct's box, either order) of storage already copied.
+    ///     AN unsafe.Pointer FIELD CROSSES AS THE ARGUMENT <c>uintptr(p)</c> WOULD: the pinned address of the storage it
+    ///     was minted over, the number it carries when it was minted over none (a mapping, C memory), and a copy where
+    ///     the storage has no address. SIOCETHTOOL's <c>ifreq</c> is one: its data field names the record the kernel fills.
+    ///   </description></item>
+    ///   <item><description>
+    ///     WHAT HAS NO NATIVE IMAGE IS REFUSED BY NAME: a string, slice, map, channel, func or interface anywhere
+    ///     inside a copied pointee, an unsafe.Pointer over a func, a layout this class cannot prove, and a box that is
+    ///     another VIEW (a field view beside its struct's box, either order) of storage already copied.
     ///   </description></item>
     /// </list>
     /// <para>
@@ -192,7 +198,7 @@ public static unsafe partial class NativeStructMarshal
 
                 int fieldKind = KindOf(field.Type);
 
-                // unsafe.Pointer has no box to follow: it crosses only as nil, checked per value.
+                // unsafe.Pointer names no type here; what it was minted over is judged per value.
                 if (fieldKind == GoReflect.UnsafePointer)
                     continue;
 
@@ -449,12 +455,7 @@ public static unsafe partial class NativeStructMarshal
 
                 if (KindOf(field.Type) == GoReflect.UnsafePointer)
                 {
-                    if (!IsNilGoValue(value))
-                    {
-                        throw panic($"syscall: the Go {type.Name} passed to native code holds a non-nil " +
-                                    $"unsafe.Pointer in field {field.Name}, which has no native image");
-                    }
-
+                    encodeUnsafePointer(value, $"the unsafe.Pointer in field {field.Name} of a Go {type.Name}", destination + offsets[i]);
                     continue;
                 }
 
@@ -478,6 +479,42 @@ public static unsafe partial class NativeStructMarshal
 
             *(nuint*)at = word;
             m_words[(nint)at] = word;
+        }
+
+        // An unsafe.Pointer word: 0 for nil, and otherwise what a pointer word holds, asked of the storage the pointer was
+        // minted over. A FromBox mint's own number is a transient address, so it is never the one written.
+        private void encodeUnsafePointer(object? pointer, string where, byte* at)
+        {
+            nuint word = 0;
+
+            if (!IsNilGoValue(pointer))
+            {
+                word = numberOf(pointer!);
+
+                if (GoFuncCookie.IsCookie(word))
+                    throw panic($"syscall: {where} names a Go func, which has no native image");
+
+                if (ManagedPointerTokens.IsTaggedToken(word))
+                    word = AddressOf(word, where);
+            }
+
+            *(nuint*)at = word;
+            m_words[(nint)at] = word;
+        }
+
+        private static nuint numberOf(object value)
+        {
+            // `type P unsafe.Pointer` holds the pointer in its wrapper.
+            object pointer = value is IUnsafePointer ? value : TryUnwrapWrapperValue(value, out object? inner) ? inner! : value;
+            nuint number = (nuint)((ж<uintptr>)pointer).Value;
+
+            if (ManagedPointerTokens.IsTaggedToken(number) || GoFuncCookie.IsCookie(number))
+                return number;
+
+            // A pointer moved by unsafe.Add carries the native box of where it arrived, whose address is the number.
+            return ((IUnsafePointer)pointer).RetainedSource is IGoReflectBox { NativeAddress: 0, IsNilPointer: false, NamesZeroBase: false } source
+                ? source.NativeArgumentAddress()
+                : number;
         }
 
         // ---- decode ----
@@ -567,10 +604,21 @@ public static unsafe partial class NativeStructMarshal
                     {
                         GoFieldInfo field = fields[i];
 
-                        if (KindOf(field.Type) == GoReflect.UnsafePointer || field.IsAlignmentCarrier)
+                        if (field.IsAlignmentCarrier)
                             continue;
 
                         FieldInfo member = field.Path[0];
+
+                        if (KindOf(field.Type) == GoReflect.UnsafePointer)
+                        {
+                            if (!changed(at + offsets[i], given + offsets[i], (nuint)sizeof(nuint)))
+                                continue;
+
+                            member.SetValue(value, decodeUnsafePointer(field.Type, at + offsets[i]));
+                            any = true;
+                            continue;
+                        }
+
                         object? held = member.GetValue(value);
 
                         if (!decodeValue(ref held, field.Type, at + offsets[i], given + offsets[i]))
@@ -677,6 +725,18 @@ public static unsafe partial class NativeStructMarshal
             }
 
             return NewNativeBox(pointerFieldElement(pointerType)!, now);
+        }
+
+        // An unsafe.Pointer the callee wrote is the address it wrote. One that names this call's copies would dangle, and
+        // one that names Go memory has no box to carry, so each is refused by name.
+        private object? decodeUnsafePointer(Type type, byte* at)
+        {
+            nuint now = *(nuint*)at;
+
+            if (m_copies.Exists(copy => now >= (nuint)copy.Buffer && now < (nuint)copy.Buffer + copy.Size) || GoPointerWords.NamesGoMemory(now))
+                throw panic("syscall: native code left an unsafe.Pointer field naming Go memory the call was given, which has no Go pointer to come back as");
+
+            return CgoPointerWords.DecodeWord(type, at, overGoMemory: false);
         }
 
         public void FreeAll()
