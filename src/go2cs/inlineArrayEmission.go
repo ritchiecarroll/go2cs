@@ -419,6 +419,19 @@ func (v *Visitor) inlineArraySliceBase(array ast.Expr) (string, bool) {
 	return fmt.Sprintf("%s.ΔInlineSlice<%s>()", address, convertToCSTypeName(v.getAliasQualifiedTypeName(arrayType.Elem(), false))), true
 }
 
+// inlineArraySliceCall renders call, `ident.slice(<bounds>)`, as the bounds' own form of the member where ident is the
+// base inlineArraySliceBase spells: `x.ΔInlineSlice<E>(<bounds>)`, which checks them against the array's LENGTH with Go's
+// text ("with length 6"), where golib's slice names a capacity. Every other call is returned as it is.
+func inlineArraySliceCall(ident, call string) string {
+	base, isInline := strings.CutSuffix(ident, ">()")
+
+	if !isInline || !strings.Contains(base[strings.LastIndex(base, ".")+1:], "ΔInlineSlice<") {
+		return call
+	}
+
+	return base + ">(" + strings.TrimPrefix(call, ident+".slice(")
+}
+
 // inlineSliceElementIsPlain reports whether an inline array of elem can be sliced as a native window: a numeric or
 // boolean element, whose C# form holds no managed reference.
 func inlineSliceElementIsPlain(elem types.Type) bool {

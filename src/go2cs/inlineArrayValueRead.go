@@ -108,8 +108,9 @@ func (v *Visitor) collectInlineArrayValueReads() map[ast.Expr]*types.Array {
 			for i, target := range node.Lhs {
 				keep(target)
 
-				// A store of one inline array into another is not spelled (docs/KnownIssues.md), and keeps its form.
-				if len(node.Lhs) == len(node.Rhs) && v.isInlineArrayExpr(target) {
+				// A store of one inline array into another copies the member whole (InlineArrays.Assign). In a tuple
+				// assignment each value is read before any store, so it is the array<T> copy there.
+				if len(node.Lhs) == 1 && len(node.Rhs) == 1 && v.isInlineArrayExpr(target) {
 					keep(node.Rhs[i])
 				}
 			}

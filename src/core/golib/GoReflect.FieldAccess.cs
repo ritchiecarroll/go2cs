@@ -284,7 +284,7 @@ public static partial class GoReflect
         public Type? DeclaringType => Path is { Length: > 0 } ? Path[^1].DeclaringType : null;
         internal readonly bool[] BoxHop;
 
-        /// <summary>Whether the field is a Go array held inline (go.arrays), which reflection does not read or address.</summary>
+        /// <summary>Whether the field is a Go array held inline (go.arrays), read as a copy and addressed through its struct's storage.</summary>
         internal readonly bool IsInlineArray;
 
         /// <summary>Whether the field is the readonly alignment carrier of a Go [0]T field (<see cref="GoAlignmentCarrierAttribute"/>).</summary>
@@ -322,9 +322,6 @@ public static partial class GoReflect
             if (IsAlignmentCarrier)
                 return ZeroValueOf(Type, ArrayDims);
 
-            if (IsInlineArray)
-                throw inlineFieldPanic(this);
-
             object? current = structValue;
 
             for (int i = 0; i < Path.Length && current is not null; i++)
@@ -334,6 +331,10 @@ public static partial class GoReflect
                 if (BoxHop[i] && current is not null)
                     current = ReadPointerSlot(current);
             }
+
+            // Interface space holds every Go array as golib's array<T>: a copy of the inline one.
+            if (IsInlineArray && current is golib.IGoInlineArray inline)
+                return inline.ToGoArray() ?? current;
 
             // A twin's C# field holds the cell; the Go field is the generic struct it stores.
             return IsTwin && current is not null ? GoTwin.Rebox(current, Type) : current;
@@ -609,15 +610,23 @@ public static partial class GoReflect
     /// The struct's GENERATED field-box table answers first (<see cref="IGoFieldBoxSource"/>, trim stage 3d family E): it
     /// builds the very view converted code builds for <c>&amp;s.f</c> (<c>box.of(S.Ꮡf)</c>), compiled, so Native AOT needs
     /// neither the accessor's IL nor a generic method closed at run time. The DynamicMethod below remains for a struct with
-    /// no table, where only the JIT can run it.
+    /// no table, where only the JIT can run it. Null for the two kinds of field with no alias, which the caller reads: a [0]T
+    /// alignment carrier, and an array of inline arrays.
     /// </remarks>
-    [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("AOT", "IL3050", Justification = global::go.GoTypeRegistry.AotReflectOnlyJustification)]
-    public static object FieldAliasBox(object parentBox, GoFieldInfo field)
+    public static object? FieldAliasBox(object parentBox, GoFieldInfo field)
     {
-        // An inline array, and a readonly [0]T carrier, have no writable alias here (7.7.4, item 2).
-        if (field.IsInlineArray || field.IsAlignmentCarrier)
-            throw inlineFieldPanic(field);
+        // A readonly [0]T carrier has no bytes to alias: the caller reads the field instead.
+        if (field.IsAlignmentCarrier)
+            return null;
 
+        object box = fieldAliasBox(parentBox, field);
+
+        return field.IsInlineArray ? inlineArrayPointer(box, field.Type) : box;
+    }
+
+    [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("AOT", "IL3050", Justification = global::go.GoTypeRegistry.AotReflectOnlyJustification)]
+    private static object fieldAliasBox(object parentBox, GoFieldInfo field)
+    {
         if (fieldBoxFromTable(parentBox, field) is { } tabled)
             return tabled;
 
@@ -770,6 +779,13 @@ public static partial class GoReflect
 
         return box.ReflectElementAt(index, elemType);
     }
+
+    /// <summary>
+    /// The elements of the array <paramref name="containerBox"/> points to, sharing its memory, where that memory starts no
+    /// Go array of its own: an array held inline in its struct, or C's. Null for every other pointer.
+    /// </summary>
+    public static ISlice? NativeArrayElements(object containerBox, Type elemType) =>
+        containerBox is IGoReflectBox { IsNilPointer: false } box ? box.ReflectNativeElements(elemType) : null;
 
     /// <summary>
     /// An element-alias <c>ж&lt;E&gt;</c> over a DETACHED container VALUE (a slice result of

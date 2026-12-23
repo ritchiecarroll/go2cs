@@ -2436,10 +2436,7 @@ public readonly partial struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>,
             if (words is not null)
                 return words.Window(low, high, max);
 
-            if (low < 0 || high < low || max < high || max > view.Length)
-                throw RuntimeErrorPanic.LengthSliceBoundsOutOfRange(low, high, max, view.Length);
-
-            return view.slice(low, high, max);
+            return nativeArraySlice3(view, low, high, max);
         }
 
         return (~pointer).slice(low, high, max);
@@ -2480,12 +2477,20 @@ public readonly partial struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>,
 
     // array<T>.Slice2's checks over a native window: high against the array's length, then low against high,
     // both unsigned, with the array's text.
-    private static slice<T> nativeArraySlice2<T>(slice<T> view, nint low, nint high)
+    internal static slice<T> nativeArraySlice2<T>(slice<T> view, nint low, nint high)
     {
         if ((nuint)high > (nuint)view.Length || (nuint)low > (nuint)high)
             throw RuntimeErrorPanic.LengthSliceBoundsOutOfRange(low, high, view.Length);
 
         return view.slice(low, high);
+    }
+
+    internal static slice<T> nativeArraySlice3<T>(slice<T> view, nint low, nint high, nint max)
+    {
+        if (low < 0 || high < low || max < high || max > view.Length)
+            throw RuntimeErrorPanic.LengthSliceBoundsOutOfRange(low, high, max, view.Length);
+
+        return view.slice(low, high, max);
     }
 
     // Go's 2-index slice of a string LITERAL, which converted code holds as a `"..."u8` span: s[low:] and

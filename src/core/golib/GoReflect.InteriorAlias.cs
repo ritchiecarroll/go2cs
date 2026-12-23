@@ -407,9 +407,15 @@ public static partial class GoReflect
                         return null;
                     }
 
-                    node = FieldAliasBox(node, field);
+                    if (FieldAliasBox(node, field) is not { } alias)
+                    {
+                        shape += $" refused: no alias of .{field.Name}";
+                        return null;
+                    }
+
+                    node = alias;
                     offset -= (nuint)offsets[chosen];
-                    nodeType = field.Type;
+                    nodeType = GoArrayForm(field.Type);
                     dims = KindOf(field.Type) == Array ? field.ArrayDims : null;
                     shape += $".{field.Name}";
                     continue;

@@ -1087,6 +1087,8 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     // Whether WriteBoxSlot stores through IGoValueAssign<T>, decided once per T (a type test, no code built).
     private static readonly bool s_assignsInPlace = typeof(IGoValueAssign<T>).IsAssignableFrom(typeof(T));
 
+    ISlice? IGoReflectBox.ReflectNativeElements(Type elementType) => TryGetNativeArrayView(elementType) as ISlice;
+
     // reflect's element door (GoReflect.ElementAliasBoxOfBox; trim stage 3c-1): at<Telem>'s body for an element type
     // known only at run time. The same view and publish (arrayView), the same bounds panic, and the same ElemRefBox over
     // the published view, built by the view's own sequence face, which is compiled for every array and slice type.

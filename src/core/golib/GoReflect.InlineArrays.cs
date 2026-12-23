@@ -21,9 +21,10 @@ namespace go;
 // come from the type, so GoSizeOf, GoAlignOf and GoFieldOffsets derive a holder's Go layout. A [0]T field of a holder
 // is a readonly alignment CARRIER ([GoAlignmentCarrier]); GoFields projects it as the Go field it stands for.
 //
-// VALUE-LEVEL reflection does not reach an inline field yet: reflect's array operations go through IArray, which a
-// member does not implement, so Len would read 0 and Index would refuse with the wrong text. A read or an address of
-// an inline field therefore panics, naming the field (7.7.4, item 2).
+// VALUE-LEVEL reflection holds every Go [N]T in one form, golib's array<T>, so a read of an inline field answers a COPY
+// in that form and the address of one answers a *[N]T over the struct's own bytes (IGoInlineArray.GoArrayPointer). A
+// descriptor made from a member is the array<T> descriptor of its length (GoArrayForm). An inline array of inline
+// arrays has no such form: it reads as the member itself, a value reflect.Value walks element by element, never addressable.
 //
 // THE GATE, InlineLayoutMismatch, proves a holder's CLR layout IS its Go layout, at every level, from four checks:
 // Go's offsets are known; every CLR field offset equals Go's; the CLR size equals Go's; the CLR alignment equals Go's.
@@ -71,9 +72,26 @@ public static partial class GoReflect
         return false;
     }
 
-    // The panic for a value-level reflective access to an inline field (7.7.4, item 2).
-    private static PanicException inlineFieldPanic(GoFieldInfo field) =>
-        new((@string)$"reflect: field {field.DeclaringType?.Name}.{field.Name} is a Go array held inline (go.arrays); reflection does not read or address it");
+    /// <summary>
+    /// The managed type a reflect descriptor names for <paramref name="t"/>: golib's <c>array&lt;T&gt;</c> for a member of the
+    /// inline-array family whose elements are not inline arrays, and <paramref name="t"/> itself for every other type.
+    /// </summary>
+    public static Type GoArrayForm(Type t) =>
+        InlineArrayLength(t) == 0 ? t : s_goArrayForms.GetOrAdd(t, static type => ((IGoInlineArray)DefaultValueOf(type)!).ToGoArray()?.GetType() ?? type);
+
+    /// <summary><see cref="GoArrayForm(Type)"/>, with the member's own lengths, outermost first, or null for another type.</summary>
+    public static Type GoArrayForm(Type t, out nint[]? dims)
+    {
+        dims = InlineArrayLength(t) > 0 ? DeclaredArrayDims(t) : null;
+        return GoArrayForm(t);
+    }
+
+    private static readonly ConcurrentDictionary<Type, Type> s_goArrayForms = new();
+
+    // The address of an inline field, given the box over the member itself: a *[N]T over the same bytes, or null for an
+    // array of inline arrays, which reflection reads and does not address.
+    private static object? inlineArrayPointer(object memberBox, Type member) =>
+        ((IGoInlineArray)DefaultValueOf(member)!).GoArrayPointer(memberBox);
 
     private static readonly ConcurrentDictionary<Type, string> s_inlineLayoutMismatch = new();
 

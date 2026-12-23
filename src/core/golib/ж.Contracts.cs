@@ -401,6 +401,12 @@ internal interface IGoReflectBox
     /// (<c>GoReflect.ElementAliasBoxOfBox</c>; trim stage 3c-1): an element alias over the array or slice this box names.
     /// </summary>
     object ReflectElementAt(nint index, Type elementType);
+
+    /// <summary>
+    /// The elements of an array in memory that starts no <c>array&lt;T&gt;</c> of its own, as the slice over that memory, or
+    /// null for a pointer to any other value (<c>TryGetNativeArrayView</c>).
+    /// </summary>
+    ISlice? ReflectNativeElements(Type elementType);
 }
 
 /// <summary>

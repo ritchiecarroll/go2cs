@@ -256,7 +256,7 @@ func (v *Visitor) convSliceExpr(sliceExpr *ast.SliceExpr) string {
 	// a deref-aliased parameter), so every receiver the Range reached has the method.
 	if !sliceExpr.Slice3 {
 		if call, ok := v.sliceMethodCall(ident, sliceExpr); ok {
-			return call
+			return inlineArraySliceCall(ident, call)
 		}
 	}
 
@@ -282,12 +282,12 @@ func (v *Visitor) convSliceExpr(sliceExpr *ast.SliceExpr) string {
 	// (uintptr/uint/…) is cast to nint (CS1503 otherwise — runtime/mprof `stk[:b.nstk:b.nstk]` with a
 	// uintptr b.nstk); see castWideIntegerToNint for why nint and not int.
 	if sliceExpr.Low == nil && sliceExpr.High != nil && sliceExpr.Slice3 {
-		return ident + ".slice(0, " + v.castWideIntegerToNint(sliceExpr.High) + ", " + v.castWideIntegerToNint(sliceExpr.Max) + ")"
+		return inlineArraySliceCall(ident, ident+".slice(0, "+v.castWideIntegerToNint(sliceExpr.High)+", "+v.castWideIntegerToNint(sliceExpr.Max)+")")
 	}
 
 	// sliceExpr[Low:High:Max] => sliceExpr.slice(Low, High, Max)
 	if sliceExpr.Low != nil && sliceExpr.High != nil && sliceExpr.Slice3 {
-		return ident + ".slice(" + v.castWideIntegerToNint(sliceExpr.Low) + ", " + v.castWideIntegerToNint(sliceExpr.High) + ", " + v.castWideIntegerToNint(sliceExpr.Max) + ")"
+		return inlineArraySliceCall(ident, ident+".slice("+v.castWideIntegerToNint(sliceExpr.Low)+", "+v.castWideIntegerToNint(sliceExpr.High)+", "+v.castWideIntegerToNint(sliceExpr.Max)+")")
 	}
 
 	expr := v.getPrintedNode(sliceExpr)

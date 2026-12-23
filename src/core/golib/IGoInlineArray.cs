@@ -25,4 +25,17 @@ namespace go.golib;
 
     /// <summary>A copy of the element at <paramref name="index"/>, boxed.</summary>
     object? this[nint index] { get; }
+
+    /// <summary>
+    /// The copy of the array in the one form interface space and reflection hold a Go <c>[N]T</c> in, golib's
+    /// <see cref="array{T}"/>, boxed; or null for an array of inline arrays, which has no such form of its own here.
+    /// </summary>
+    object? ToGoArray();
+
+    /// <summary>
+    /// The Go pointer to the array <paramref name="box"/> names, <c>*[N]T</c> as a <c>ж&lt;array&lt;T&gt;&gt;</c> over the
+    /// member's own storage; or null where <see cref="ToGoArray"/> is null.
+    /// </summary>
+    /// <param name="box">A <c>ж&lt;TArray&gt;</c> of the member's own type.</param>
+    object? GoArrayPointer(object box);
 }

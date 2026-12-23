@@ -21,9 +21,8 @@ import (
 	"golang.org/x/tools/go/packages"
 )
 
-// facesFixture converts ten named structs whole (twelve types with the two anonymous element structs); one uses its
-// array fields only through spelled faces, eight each through one unspelled face, and one through a face only its
-// _test.go file uses.
+// facesFixture converts ten named structs whole (twelve types with the two anonymous element structs): three use an
+// array field through an unspelled face, the others only through spelled faces.
 const facesFixture = `package lib
 
 import (
@@ -108,19 +107,17 @@ func TestInlineArrayAdmissionKeepsOutAnUnspelledFace(t *testing.T) {
 	testFile := [2]string{"lib_test.go", "package lib\n\nfunc probe(x *TestOnly) []int32 { return x.A[:] }\n"}
 	a, _ := admitFixture(t, "", Options{}, [2]string{"lib.go", facesFixture}, testFile)
 
-	if got := admittedKeys(a); got != "anon:struct{G int32} example.com/lib.Spelled example.com/lib.TestOnly" {
-		t.Fatalf("admitted %q, want Spelled (with its element struct) and TestOnly", got)
+	const spelled = "anon:struct{G int32} example.com/lib.ElemAddr example.com/lib.NestedStored example.com/lib.Passed " +
+		"example.com/lib.Sliced example.com/lib.Spelled example.com/lib.Stored example.com/lib.TestOnly"
+
+	if got := admittedKeys(a); got != spelled {
+		t.Fatalf("admitted %q, want %q", got, spelled)
 	}
 
 	want := map[string]string{
-		"Sliced":       "field A is sliced (x.f[:]) at lib.go:",
-		"Addressed":    "field A is its address (&x.f) at lib.go:",
-		"ElemAddr":     "field A is an element's address (&x.f[i]) at lib.go:",
-		"BelowAddr":    "field A is an address below an element (&x.f[i].g, &x.f[i][j]) at lib.go:",
-		"NestedAddr":   "field M is an address below an element (&x.f[i].g, &x.f[i][j]) at lib.go:",
-		"NestedStored": "field M is a whole value (copied, stored, compared or returned) at lib.go:",
-		"Passed":       "field A is a whole value passed as an argument at lib.go:",
-		"Stored":       "field A is a whole value (copied, stored, compared or returned) at lib.go:",
+		"Addressed":  "field A is its address (&x.f) at lib.go:",
+		"BelowAddr":  "field A is an address below an element (&x.f[i].g, &x.f[i][j]) at lib.go:",
+		"NestedAddr": "field M is an address below an element (&x.f[i].g, &x.f[i][j]) at lib.go:",
 	}
 
 	if len(a.warnings) != len(want) {
