@@ -268,6 +268,97 @@ func TestKnownIssueForeignUnexportedMethodRecordsNoUnexportedInterface(t *testin
 func TestKnownIssueForeignUnexportedMethodRunsWithTheDisclosedAnswers(t *testing.T) {
 	dotnet := requireInlineBuild(t)
 	out := convertKnownIssueModule(t, "kipmark", knownIssueForeignMarkerModule)
+
+	if got, want := runKnownIssueModule(t, dotnet, out), "assertion: true\nhidden: false\nmarker count: 1\n"; got != want {
+		t.Errorf("the converted program now prints %q where it printed %q (Go prints \"hidden: true\"): if that assertion now matches Go, retire that part of the KnownIssues entry and turn this arm into Go's answer", got, want)
+	}
+}
+
+// docs/KnownIssues.md, "An assertion can miss a pointer to a struct with unexported methods of one name from two other
+// packages": mixed has hub's seal and lib's. The converter records the pointer for hub.Sealer, whose method is hub's, and
+// not for lib.Sealed, so the run-time library is left to choose between two methods named seal. go run prints
+// "value: true pointer: true hub", the converted program "pointer: false". Named mid, which sorts after lib, the
+// middle package's method is not the one it takes, and the pointer is found.
+var knownIssueTwoSealsModule = map[string]string{
+	"lib/lib.go": `package lib
+
+type Sealed interface {
+	Dec() string
+	seal() string
+}
+
+type V struct{}
+
+func (V) Dec() string  { return "dec" }
+func (V) seal() string { return "lib" }
+
+func Is(v any) bool {
+	_, ok := v.(Sealed)
+	return ok
+}
+`,
+	"hub/hub.go": `package hub
+
+import "example.com/kiseals/lib"
+
+type Own struct{ lib.Sealed }
+
+func (Own) seal() string { return "hub" }
+
+type Sealer interface{ seal() string }
+
+func Seal(s Sealer) string { return s.seal() }
+`,
+	"main.go": `package main
+
+import (
+	"example.com/kiseals/lib"
+	"example.com/kiseals/hub"
+)
+
+type mixed struct {
+	hub.Own
+	lib.Sealed
+}
+
+func main() {
+	m := mixed{hub.Own{Sealed: lib.V{}}, lib.V{}}
+	println("value:", lib.Is(m), "pointer:", lib.Is(&m), hub.Seal(&m))
+}
+`,
+}
+
+// The emission half: mixed is recorded against lib.Sealed as a value, and its pointer against hub.Sealer alone.
+func TestKnownIssueTwoUnexportedMethodsOfOneNameRecordNoPointer(t *testing.T) {
+	out := convertKnownIssueModule(t, "kiseals", knownIssueTwoSealsModule)
+	info := readGenerated(t, filepath.Join(out, "package_info.cs"))
+
+	if !regexp.MustCompile(`(?m)^\[assembly: GoImplement<mixed, [\w.]*\blib_package\.Sealed>\(Promoted = true\)\]\r?$`).MatchString(info) {
+		t.Errorf("mixed is not recorded against lib.Sealed:\n%s", info)
+	}
+
+	if !regexp.MustCompile(`(?m)^\[assembly: GoImplement<mixed, [\w.]*\bhub_package\.Sealer>\(Pointer = true\)\]\r?$`).MatchString(info) {
+		t.Errorf("*mixed is not recorded against hub.Sealer:\n%s", info)
+	}
+
+	if regexp.MustCompile(`(?m)^\[assembly: GoImplement<mixed, [\w.]*\blib_package\.Sealed>\(Pointer = true\)\]\r?$`).MatchString(info) {
+		t.Errorf("*mixed is recorded against lib.Sealed: re-measure the assertion to it against go run and, if it reads true, retire the KnownIssues entry and this arm:\n%s", info)
+	}
+}
+
+// The run half, opt-in as above.
+func TestKnownIssueTwoUnexportedMethodsOfOneNameRunWithTheDisclosedAnswer(t *testing.T) {
+	dotnet := requireInlineBuild(t)
+	out := convertKnownIssueModule(t, "kiseals", knownIssueTwoSealsModule)
+
+	if got, want := runKnownIssueModule(t, dotnet, out), "value: true pointer: false hub\n"; got != want {
+		t.Errorf("the converted program now prints %q where it printed %q (Go prints \"pointer: true\"): if the pointer is found, retire the KnownIssues entry and turn this arm into Go's answer", got, want)
+	}
+}
+
+// runKnownIssueModule builds the module convertKnownIssueModule wrote to out, runs its main and returns what it prints.
+func runKnownIssueModule(t *testing.T, dotnet, out string) string {
+	t.Helper()
 	projects, err := filepath.Glob(filepath.Join(out, "*.csproj"))
 
 	if err != nil || len(projects) != 1 {
@@ -289,7 +380,5 @@ func TestKnownIssueForeignUnexportedMethodRunsWithTheDisclosedAnswers(t *testing
 		t.Fatalf("the converted program failed: %v\n%s", err, ran)
 	}
 
-	if got, want := strings.ReplaceAll(string(ran), "\r\n", "\n"), "assertion: true\nhidden: false\nmarker count: 1\n"; got != want {
-		t.Errorf("the converted program now prints %q where it printed %q (Go prints \"hidden: true\"): if that assertion now matches Go, retire that part of the KnownIssues entry and turn this arm into Go's answer", got, want)
-	}
+	return strings.ReplaceAll(string(ran), "\r\n", "\n")
 }
