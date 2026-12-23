@@ -2128,13 +2128,17 @@ declares the method (`v.(lib.I)`) works from go2cs 1.26.12.1. These still read f
   `lib`'s, or to an interface of a third package over `lib.I`. `net.Buffers.WriteTo`'s `w.(buffersWriter)` is one: for a
   type that embeds `*net.TCPConn`, Go uses the connection's vectored write and the converted program takes the plain write
   loop. The bytes written are the same;
-- any such assertion of a struct with no name (`struct{ lib.T }{}`), or of a pointer to a generic type;
-- a type with several embeds where two of them have an exported method the interface asks for, or where one of the
-  interface's unexported methods comes from an embedded interface and is the type's only method of that name;
+- any such assertion of a struct with no name (`struct{ lib.T }{}`);
+- a type where one of the interface's unexported methods comes from an embedded interface and is the type's only method of
+  that name;
 - one of the two refused shapes above.
 
-A conversion in the package that declares the type, `var _ lib.I = U{}`, makes the assertion to an exported interface work
-for a type with several embeds, where that conversion compiles.
+For a named type, a conversion in the package that declares it, `var _ lib.I = U{}`, makes the assertion to an exported
+interface work where that conversion compiles.
+<!-- 2026-12-23 (R, claude/r-sealed-two-depths, COORD 20261223T015134Z): two shapes dropped, both cured: several embeds with
+     an exported method of the name, at different depths, and a pointer to a generic type. The entry "An assertion can miss a
+     pointer to a struct with unexported methods of one name from two other packages" went with them: the record is written
+     at the declaration now. Rows SealedInterfaceThroughEmbed and UnexportedNameIdentity. -->
 
 The refusal came with go2cs 1.26.12.1, which refused every method `m` that returned a value or had a rival on `U`: etcd's
 client, whose `retryOption` embeds `grpc.EmptyCallOption`, was one. go2cs 1.26.11.1 converts such a conversion and calls
@@ -2171,17 +2175,6 @@ CS0111. **Workaround:** give the method in your package another name. Declaring 
 (`interface { lib.A; seal() string }`) builds.
 <!-- 2026-12-22 (C4, claude/c4-unexported-name-identity): measured on linux/amd64, before that seat and with it. A STRUCT with
      both methods is right (row UnexportedNameIdentity). -->
-
-## An assertion can miss a pointer to a struct with unexported methods of one name from two other packages {#pointer-to-a-struct-with-unexported-methods-of-one-name-from-two-packages}
-
-`type mixed struct { mid.Own; lib.Sealed }`, where the struct `mid.Own` declares an unexported `seal` and `lib.Sealed` is an
-interface with a `seal` of `lib`'s, has both methods in Go. With `*mixed` in an `any`, an assertion to `lib.Sealed` can report
-false: the run-time library sees two methods named `seal` and can take `mid`'s. The value `mixed` is found, and so is a pointer
-to a struct whose other `seal` your own package declares. **Workaround:** store the value, or pass the pointer as a
-`lib.Sealed` rather than as an `any`.
-<!-- 2026-12-22 (C4, claude/c4-unexported-name-identity): measured on linux/amd64 with a struct and a generic struct, by
-     pointer; both were missed before that seat too. Row UnexportedNameIdentity's `asserted` has the shape and is found. The
-     cure is a pointer record for lib.Sealed, which the converter writes only where it sees the conversion. -->
 
 ## A method value bound past another package's unexported embed is refused {#method-value-past-unexported-embed-refused}
 

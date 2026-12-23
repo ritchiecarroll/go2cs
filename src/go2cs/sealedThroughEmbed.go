@@ -138,71 +138,22 @@ func sealedPairIsCallable(source types.Type, target *types.Named, current *types
 
 	for i := range iface.NumMethods() {
 		method := iface.Method(i)
-		object, index, _ := types.LookupFieldOrMethod(source, false, method.Pkg(), method.Name())
+		object, _, _ := types.LookupFieldOrMethod(source, false, method.Pkg(), method.Name())
 		met, ok := object.(*types.Func)
 
 		if !ok {
 			return false
 		}
 
+		// A method C# can name is reached as in a call: go2cs-gen ranks the embeds that have one of its name as Go does.
 		if method.Exported() || method.Pkg() == current {
-			if !forwarderReachesMethod(source, method, index, current) {
-				return false
-			}
-		} else if types.IsInterface(met.Signature().Recv().Type()) && !embeddedInterfaceMethodNeedsRecord(source, met, current) {
+			continue
+		}
+
+		if types.IsInterface(met.Signature().Recv().Type()) && !embeddedInterfaceMethodNeedsRecord(source, met, current) {
 			// Beside a method of another embed, go2cs-gen does not forward this one to the interface field that has it.
 			return false
 		}
-	}
-
-	return true
-}
-
-// forwarderReachesMethod reports whether go2cs-gen writes the right receiver for a method C# can name that source has at
-// index: a method of its own, or of an embed that is the only one with that name. Between several it can take another
-// than Go does (CS1501, CS1929), and it does not read the embeds of a type defined over a struct with more than one.
-// Past an embed of another package's type there is nothing to find: that package's assembly has a forwarder on it.
-func forwarderReachesMethod(source types.Type, method *types.Func, index []int, current *types.Package) bool {
-	owner := source
-
-	for _, i := range index[:len(index)-1] {
-		structType, ok := derefStructUnderlying(owner)
-
-		if !ok || i >= structType.NumFields() {
-			return false
-		}
-
-		named := namedOrPointerNamed(owner)
-
-		if named != nil && named.Obj().Pkg() != current {
-			return true
-		}
-
-		overStruct := named != nil && definedOverStruct(named)
-
-		for other := range structType.NumFields() {
-			field := structType.Field(other)
-
-			if other == i || !field.Embedded() {
-				continue
-			}
-
-			if overStruct {
-				return false
-			}
-
-			embedded := field.Type()
-
-			if _, isPointer := types.Unalias(embedded).(*types.Pointer); !isPointer && !types.IsInterface(embedded) {
-				embedded = types.NewPointer(embedded)
-			}
-
-			if rival, _, _ := types.LookupFieldOrMethod(embedded, true, method.Pkg(), method.Name()); rival != nil {
-				return false
-			}
-		}
-
-		owner = structType.Field(i).Type()
 	}
 
 	return true
