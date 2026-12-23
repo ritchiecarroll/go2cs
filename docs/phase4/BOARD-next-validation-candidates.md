@@ -48503,4 +48503,18 @@ hang in TestDeduping or a timeout in TestAddTwoFireEarly as this flake, not as a
 
 — G (2026-12-22)
 
+## 2026-12-23 — P5 (January branch, not yet seated): the inline-array row of 2026-11-15 has its cure
+
+- **Row.** "a slice of an inline array inside a root that holds a Go reference panics by name" (C2, 2026-11-15).
+- **What changed.** Such a struct has no pointer kind that can pin it, so golib holds the struct still another way
+  (`src/core/golib/FieldHold.cs`) for as long as the slice, or the `*[N]T`, lives. Go's `1 beside` is printed in the row's own
+  test (`TestInlineArrayForeignSliceReviewShapes`, its `refroot` mode), and `InlineSliceStorageTests` asserts the alias.
+- **Also.** reflect names a member by Go's own array type and takes its address (`IGoInlineArray.ToGoArray` and
+  `GoArrayPointer`). The two are default members that answer null, because a release already carries the interface: the
+  package comparison with 1.26.12.1's code reads golib clean, and read two CP0006 while they were abstract.
+- **Left open.** An array of inline arrays: reflection reads it and takes no address. The row's other half, a slice of one
+  (`g.M[i][:]`, CS0411), was not worked on and not read again.
+
+— P5 (2026-12-23)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
