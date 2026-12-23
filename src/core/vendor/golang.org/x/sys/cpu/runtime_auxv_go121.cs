@@ -9,7 +9,9 @@ namespace go.vendor.golang.org.x.sys;
 partial class cpu_package {
 
 //go:linkname runtime_getAuxv runtime.getAuxv
-internal static partial slice<uintptr> runtime_getAuxv();
+/*linkname*/ internal static partial slice<uintptr> runtime_getAuxv() {
+    return go.runtime_package.GoLinknameGetAuxv();
+}
 
 [GoInit] internal static void initΔ1() {
     getAuxvFn = runtime_getAuxv;

@@ -298,7 +298,8 @@ func TestRecurseLinknameMapBridgeShapes(t *testing.T) {
 
 // TestRecurseLinknameSocketOptionShapes holds the socket option forwards to golang.org/x/net's two declarations
 // (internal/socket/sys_unix.go): a *uint32 length for getsockopt, a uintptr length for setsockopt, an error result.
-// A pull whose length is a *int32, and one that answers a bool, stay bodyless partials.
+// A pull whose length is a *int32, and one that answers a bool, stay bodyless partials. The same fixture holds
+// golang.org/x/sys's pull of runtime.getAuxv, a []uintptr result, beside one that answers []uint32.
 func TestRecurseLinknameSocketOptionShapes(t *testing.T) {
 	isolateConverterPathGlobals(t)
 	if testing.Short() {
@@ -315,7 +316,9 @@ func TestRecurseLinknameSocketOptionShapes(t *testing.T) {
 			"//go:linkname setOption syscall.setsockopt\nfunc setOption(s, level, name int, val unsafe.Pointer, vallen uintptr) error\n\n"+
 			"//go:linkname signedGet syscall.getsockopt\nfunc signedGet(s, level, name int, val unsafe.Pointer, vallen *int32) error\n\n"+
 			"//go:linkname boolSet syscall.setsockopt\nfunc boolSet(s, level, name int, val unsafe.Pointer, vallen uintptr) bool\n\n"+
-			"func main() {\n\t_ = getOption(0, 0, 0, nil, nil)\n\t_ = setOption(0, 0, 0, nil, 0)\n\t_ = signedGet(0, 0, 0, nil, nil)\n\t_ = boolSet(0, 0, 0, nil, 0)\n}\n")
+			"//go:linkname auxv runtime.getAuxv\nfunc auxv() []uintptr\n\n"+
+			"//go:linkname narrowAuxv runtime.getAuxv\nfunc narrowAuxv() []uint32\n\n"+
+			"func main() {\n\t_ = auxv()\n\t_ = narrowAuxv()\n\t_ = getOption(0, 0, 0, nil, nil)\n\t_ = setOption(0, 0, 0, nil, 0)\n\t_ = signedGet(0, 0, 0, nil, nil)\n\t_ = boolSet(0, 0, 0, nil, 0)\n}\n")
 
 	goRoot := build.Default.GOROOT
 	if goRoot == "" {
@@ -345,13 +348,14 @@ func TestRecurseLinknameSocketOptionShapes(t *testing.T) {
 	for _, want := range []string{
 		"return go.syscall_package.GoLinknameGetsockopt(s, level, name, val, vallen);",
 		"return go.syscall_package.GoLinknameSetsockopt(s, level, name, val, (uintptr)vallen);",
+		"return go.runtime_package.GoLinknameGetAuxv();",
 	} {
 		if got := strings.Count(mainCs, want); got != 1 {
 			t.Errorf("want one forward %q, got %d:\n%s", want, got, mainCs)
 		}
 	}
 
-	for _, name := range []string{"signedGet", "boolSet"} {
+	for _, name := range []string{"signedGet", "boolSet", "narrowAuxv"} {
 		if !regexp.MustCompile(`static partial [^\n]*\b` + name + `\([^\n]*\);`).MatchString(mainCs) {
 			t.Errorf("a pull of another shape is not left the bodyless partial (%s):\n%s", name, mainCs)
 		}

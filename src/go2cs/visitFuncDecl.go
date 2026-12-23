@@ -2927,6 +2927,9 @@ var linknameForwardTargets = map[string]bool{
 	// each (linknameForwardBridges, linknameForwardBridgeOverBody).
 	"syscall.getsockopt": true,
 	"syscall.setsockopt": true,
+	// golang.org/x/sys's pull of the kernel's auxiliary vector (cpu/runtime_auxv_go121.go, unix/auxv.go). getAuxv has a
+	// Go body and a handle, and a hand-owned bridge answers it (linknameForwardBridgeOverBody says why).
+	"runtime.getAuxv": true,
 }
 
 // linknameForwardHandleElsewhere names linknameForwardTargets rows that packageFuncAccess widens
@@ -2993,6 +2996,7 @@ var linknameForwardBridges = map[string]string{
 	"reflect.typelinks":    "reflect.GoLinknameTypelinks",
 	"syscall.getsockopt":   "syscall.GoLinknameGetsockopt",
 	"syscall.setsockopt":   "syscall.GoLinknameSetsockopt",
+	"runtime.getAuxv":      "runtime.GoLinknameGetAuxv",
 
 	"reflect.unsafe_NewArray": "reflect.GoLinknameUnsafeNewArray",
 	"reflect.typedslicecopy":  "reflect.GoLinknameTypedslicecopy",
@@ -3014,12 +3018,15 @@ var linknameForwardPushOnly = map[string]string{
 // passes an unsafe.Pointer, so the converter's own emission is not callable from the pull and the bridge answers it.
 // syscall.getsockopt takes a *_Socklen where golang.org/x/net passes a *uint32, which is the same case.
 // syscall.setsockopt's own signature is the puller's, and it is here so that the pair is answered in one place and the
-// generated wrapper keeps its Go access. Explicit rows naming the target, never a general loosening of the bodyless
+// generated wrapper keeps its Go access. runtime.getAuxv returns a variable that Go's start-up code fills from the
+// process's initial stack; that code does not run in a converted program, so Go's body would always answer nil and the
+// bridge reads the vector where the kernel publishes it. Explicit rows naming the target, never a general loosening of the bodyless
 // rule (COORD's T36 ruling (c)).
 var linknameForwardBridgeOverBody = map[string]bool{
 	"reflect.mapassign":  true,
 	"syscall.getsockopt": true,
 	"syscall.setsockopt": true,
+	"runtime.getAuxv":    true,
 }
 
 // linknameBridgeIterWords is a linknameForwardBridgeShapes parameter element that is not a basic kind: a pointer to a
@@ -3051,6 +3058,10 @@ const (
 // forwarder passes the header's Data and Len, which are the words Go's typedslicecopy reads.
 const linknameBridgeSliceHeader types.BasicKind = -6
 
+// linknameBridgeUintptrSlice is a linknameForwardBridgeShapes result element, a []uintptr: getAuxv's (tag, value)
+// pairs. It is the same golib slice type on both sides of the forward.
+const linknameBridgeUintptrSlice types.BasicKind = -7
+
 // linknameBridgeShape is the one pull shape a linknameForwardBridges bridge answers: the puller's parameter kinds and
 // result kinds, in order, with no variadic.
 type linknameBridgeShape struct {
@@ -3062,7 +3073,7 @@ type linknameBridgeShape struct {
 // signature for a pull, so a puller may declare another (a typed first parameter, `t *rtype`); forwarding that to the
 // bridge would not compile, since nothing converts a ж<T> to unsafe.Pointer, so funcLinknameForward forwards only a
 // pull of exactly this shape (P3, C45 TYPEDMEMMOVE-FORWARD review). Each row is the puller's own declaration: reflect2's
-// for the reflect rows, golang.org/x/net's for the syscall rows.
+// for the reflect rows, golang.org/x/net's for the syscall rows, golang.org/x/sys's for the runtime row.
 var linknameForwardBridgeShapes = map[string]linknameBridgeShape{
 	// func typedmemmove(rtype unsafe.Pointer, dst, src unsafe.Pointer)
 	"reflect.typedmemmove": {params: []types.BasicKind{types.UnsafePointer, types.UnsafePointer, types.UnsafePointer}},
@@ -3088,6 +3099,8 @@ var linknameForwardBridgeShapes = map[string]linknameBridgeShape{
 	"syscall.getsockopt": {params: []types.BasicKind{types.Int, types.Int, types.Int, types.UnsafePointer, linknameBridgeUint32Pointer}, results: []types.BasicKind{linknameBridgeError}},
 	// func syscall_setsockopt(s, level, name int, val unsafe.Pointer, vallen uintptr) error
 	"syscall.setsockopt": {params: []types.BasicKind{types.Int, types.Int, types.Int, types.UnsafePointer, types.Uintptr}, results: []types.BasicKind{linknameBridgeError}},
+	// func runtime_getAuxv() []uintptr
+	"runtime.getAuxv": {params: []types.BasicKind{}, results: []types.BasicKind{linknameBridgeUintptrSlice}},
 }
 
 // linknameBridgeShapeHolds reports whether a pull's own declaration has the one shape its bridge answers.
@@ -3156,7 +3169,7 @@ func linknameSignatureHasShape(signature *types.Signature, shape linknameBridgeS
 }
 
 // linknameResultHasKind reports whether t is a linknameForwardBridgeShapes result element: a basic kind, or one of the
-// slice elements linknameBridgePointerSlice and linknameBridgeInt32Slices name.
+// elements the linknameBridge constants name.
 func linknameResultHasKind(t types.Type, kind types.BasicKind) bool {
 	switch kind {
 	case linknameBridgePointerSlice:
@@ -3165,6 +3178,8 @@ func linknameResultHasKind(t types.Type, kind types.BasicKind) bool {
 		return isSliceOf(t, func(elem types.Type) bool {
 			return isSliceOf(elem, func(inner types.Type) bool { return isBasicKind(inner, types.Int32) })
 		})
+	case linknameBridgeUintptrSlice:
+		return isSliceOf(t, func(elem types.Type) bool { return isBasicKind(elem, types.Uintptr) })
 	case linknameBridgeError:
 		return types.Identical(t, types.Universe.Lookup("error").Type())
 	}
