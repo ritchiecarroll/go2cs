@@ -1108,7 +1108,7 @@ internal static (float64, Accuracy) Float64⁔(/*this*/ ж<Float> Ꮡx) {
         } else {
             // normal number: emin <= e <= emax
             bexp = (uint64)(e + (int32)bias) << (int)(mbits);
-            mant = msb64(r.mant) >> (int)(ebits) & (uint64)((uint64)(4503599627370496L - 1)); // cut off msb (implicit 1 bit)
+            mant = msb64(r.mant) >> (int)(ebits) & (uint64)(4503599627370496L - 1); // cut off msb (implicit 1 bit)
         }
 
         return (math.Float64frombits(sign | bexp | mant), r.acc);

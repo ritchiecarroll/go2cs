@@ -1877,6 +1877,10 @@ func (v *Visitor) overflowingConstLiteral(expr ast.Expr) string {
 		// Go uint render under different names for the same native width; both are in scope.
 		csType := v.getCSharpTypeName(basic)
 
+		if v.unsignedConstShiftNeedsFold(expr, tv.Type, basic, val) {
+			return v.foldedUnsignedConst(tv.Type, basic, csType, val)
+		}
+
 		// A NARROWER unsigned target (uint8/16/32) is folded too, and for a reason the wider
 		// arms never meet: the operator form's own OPERAND overflows. `1<<32 - 2` against a
 		// `uint32` slot emitted `4294967296L - 2` — the literal path widens the beyond-int32
@@ -2302,7 +2306,35 @@ func (v *Visitor) floatLiteralShiftOperand(operand ast.Expr) (string, bool) {
 // that arithmetic differs from Go's. Folding those here replaced `-(half + half)` and
 // `(m | 1) % 1000`, which were right, with bare numbers.
 func (v *Visitor) constExprHasUnrenderableLiteralStep(expr ast.Expr) bool {
-	return v.constExprHasBeyondInt64UntypedOperatorSubexpr(expr) && !v.containsUntypedNamedConstRef(expr)
+	return v.constExprHasBeyondInt64UntypedOperatorSubexpr(expr) &&
+		(!v.containsUntypedNamedConstRef(expr) || v.rendersInt32ConstShift(expr)) || v.constExprHasMaskedShift(expr)
+}
+
+// constExprHasMaskedShift reports whether a constant expression holds a right shift around a named constant whose count
+// is 32 or more: it runs in C#'s `int`, which takes the count modulo 32, so `1<<b30 >> b32` was 1073741824, not 0.
+func (v *Visitor) constExprHasMaskedShift(expr ast.Expr) bool {
+	found := false
+
+	ast.Inspect(expr, func(n ast.Node) bool {
+		shift, ok := n.(*ast.BinaryExpr)
+
+		if found || !ok || shift.Op != token.SHR || !v.rendersInt32ConstShift(shift) {
+			return !found
+		}
+
+		count, value := v.info.Types[shift.Y].Value, v.info.Types[shift].Value
+
+		if count == nil || value == nil {
+			return true
+		}
+
+		bits, exact := constant.Uint64Val(constant.ToInt(count))
+		found = !exact || bits >= 32
+
+		return !found
+	})
+
+	return found
 }
 
 // constExprHasBeyondInt64UntypedOperatorSubexpr reports whether any PROPER subexpression of the
@@ -2635,7 +2667,7 @@ func (v *Visitor) floatContextConstLiteral(expr ast.Expr) string {
 		return ""
 	}
 
-	if !constExprIsIntLiteralArithmetic(expr) {
+	if !constExprIsIntLiteralArithmetic(expr) && !v.rendersInt32ConstShift(expr) {
 		return ""
 	}
 
@@ -2856,9 +2888,9 @@ func (v *Visitor) widenedConstExprCastType(expr ast.Expr) string {
 // C# `int` that does not convert to t by itself, or "". A shift of literals by a named untyped constant is a constant
 // in Go and an `int` computed at run time in C#, so `var mask uint32 = 1<<bits - 1` was CS0266 (andybalholm/brotli,
 // and with it gofiber/fiber v2). The shift alone carries the cast (`((uint32)1 << (int)(bits))`); below an operator
-// go/types leaves it untyped, and the type stands on the root only. No value is lost: a constant that leaves int32
-// is folded at any depth (overflowingConstLiteral), and the final value fits t. An `int` converts to the types of 32
-// bits and more that are signed by itself. A named type takes its underlying type's cast, which it converts from.
+// go/types leaves it untyped, and the type stands on the root only. No value is lost: overflowingConstLiteral folds an
+// untyped constant that leaves int32 at any depth, and a root that leaves it for an unsigned type of 64 bits; at 32 bits
+// and less the cast drops what differs. An `int` converts to the types of 32 bits and more that are signed by itself. A named type takes its underlying type's cast, which it converts from.
 func (v *Visitor) int32ConstShiftCastType(expr ast.Expr, t types.Type) string {
 	if binary, ok := expr.(*ast.BinaryExpr); ok {
 		switch binary.Op {
@@ -2888,6 +2920,122 @@ func (v *Visitor) int32ConstShiftCastType(expr ast.Expr, t types.Type) string {
 	}
 
 	return convertToCSTypeName(v.getAliasQualifiedTypeName(basic, false))
+}
+
+// fitsInt32 reports whether an integer constant is in the range of C#'s `int`.
+func fitsInt32(val constant.Value) bool {
+	i, exact := constant.Int64Val(val)
+
+	return exact && i >= math.MinInt32 && i <= math.MaxInt32
+}
+
+// unsignedConstShiftNeedsFold reports whether a constant of an unsigned type that holds a shift by a named constant has
+// no operator form C# computes to Go's value. The operators run in C#'s `int`, and a cast of a wrapped `int` to 64 bits
+// extends its sign: `var v uint64 = 1<<b30 * 3` was 18446744072635809792. A target of 32 bits or less keeps the operators
+// there, since its cast drops the bits that differ, but not around a step past int64, which nothing renders.
+func (v *Visitor) unsignedConstShiftNeedsFold(expr ast.Expr, t types.Type, basic *types.Basic, val constant.Value) bool {
+	if !v.rendersInt32ConstShift(expr) {
+		return false
+	}
+
+	narrow := basic.Kind() == types.Uint8 || basic.Kind() == types.Uint16 || basic.Kind() == types.Uint32
+
+	// At 64 bits the arm for such a step below folds it already
+	if v.constExprHasBeyondInt64UntypedOperatorSubexpr(expr) {
+		return narrow
+	}
+
+	if v.constExprHasMaskedShift(expr) {
+		return true
+	}
+
+	_, isNamed := types.Unalias(t).(*types.Named)
+
+	binary, ok := expr.(*ast.BinaryExpr)
+
+	if v.int32ConstShiftCastType(expr, t) != "" {
+		// A named type over uintptr has no operator with the `uintptr` of the cast (CS9342), and the count of a shift
+		// takes no width that fits both the `int` and a narrow named type (CS0019)
+		if isNamed && (basic.Kind() == types.Uintptr || narrow && ok && (binary.Op == token.SHL || binary.Op == token.SHR)) {
+			return true
+		}
+
+		_, fitsInt64 := constant.Int64Val(val)
+
+		return !narrow && !fitsInt32(val) && !(fitsInt64 && v.constShiftOperandWidened(expr))
+	}
+
+	if !ok {
+		return false
+	}
+
+	switch binary.Op {
+	case token.OR, token.XOR, token.AND, token.AND_NOT:
+	default:
+		return false
+	}
+
+	// A bitwise operation is cast to its type whole: a named type has no conversion from `int` (CS0030), a narrow one
+	// none from a constant `long` past its range (CS0221), and a cast on one operand alone leaves two types (CS0019).
+	return isNamed || narrow && v.constExprOperandExceeds(expr, math.MaxInt32) ||
+		v.isInt32ConstShiftArithmetic(binary.X) != v.isInt32ConstShiftArithmetic(binary.Y) &&
+			v.rendersInt32ConstShift(binary.X) && v.rendersInt32ConstShift(binary.Y)
+}
+
+// constShiftOperandWidened reports whether an operand of constant arithmetic renders as a folded `long`, in which the
+// operator then runs.
+func (v *Visitor) constShiftOperandWidened(expr ast.Expr) bool {
+	switch e := expr.(type) {
+	case *ast.BinaryExpr:
+		return v.operandRendersWidenedFold(e.X) || v.operandRendersWidenedFold(e.Y)
+	case *ast.UnaryExpr:
+		return v.operandRendersWidenedFold(e.X)
+	}
+
+	return false
+}
+
+// isInt32ConstShiftArithmetic reports whether expr is `+`, `-`, `*`, `/` or `%` around a shift by a named constant.
+func (v *Visitor) isInt32ConstShiftArithmetic(expr ast.Expr) bool {
+	binary, ok := ast.Unparen(expr).(*ast.BinaryExpr)
+
+	if !ok {
+		return false
+	}
+
+	switch binary.Op {
+	case token.ADD, token.SUB, token.MUL, token.QUO, token.REM:
+		return v.rendersInt32ConstShift(binary)
+	}
+
+	return false
+}
+
+// foldedUnsignedConst renders the value of a constant of unsigned type t, whose underlying type is basic (csType in C#).
+func (v *Visitor) foldedUnsignedConst(t types.Type, basic *types.Basic, csType string, val constant.Value) string {
+	u, exact := constant.Uint64Val(val)
+
+	if !exact {
+		return ""
+	}
+
+	lit := strconv.FormatUint(u, 10) + "UL"
+
+	switch basic.Kind() {
+	case types.Uint64:
+	case types.Uint, types.Uintptr:
+		lit = uncheckedIfBeyond32Bit(csType, lit, u > math.MaxUint32)
+	default:
+		if _, isNamed := types.Unalias(t).(*types.Named); !isNamed {
+			return "(" + csType + ")(" + lit + ")"
+		}
+	}
+
+	if named, isNamed := types.Unalias(t).(*types.Named); isNamed {
+		return "(" + convertToCSTypeName(v.getScopeCheckedTypeName(named)) + ")(" + lit + ")"
+	}
+
+	return lit
 }
 
 // ownConstShiftCast returns the rendering of a constant operand that carries its own cast to csType already
