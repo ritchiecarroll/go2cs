@@ -401,11 +401,11 @@ public class MemberRecordGeneratorTests
     }
 
     [TestMethod]
-    public void ASignatureRecordWhoseKeyWouldMatchAnotherMethodIsNotWritten()
+    public void ARecordWhoseKeyWouldMatchAnotherMethodIsNotWritten()
     {
         // Two generic types of one package with a pointer method of one name: a key spells both receivers typeof(ж<>), so
-        // no record can say which of the two it means. A record of a signature (the results', a func-typed parameter's) is
-        // left out: an error here stopped go.opentelemetry.io/otel/sdk/metric, whose two bound maps each have a pin. The
+        // no record can say which of the two it means. The record (an array parameter's, the results', a func-typed
+        // parameter's) is left out: an error here stopped go.opentelemetry.io/otel/sdk/metric, whose two bound maps each have a pin. The
         // ж<T> overload that a ref receiver (mix) or a value receiver (value) gets is such a method too, one golib alone
         // would see. A method whose key is its own (alone, far with a parameter more, mix's ref form, value's value form)
         // keeps its record.
@@ -434,6 +434,17 @@ public class MemberRecordGeneratorTests
                 internal static /*[8]*/ array<V> far<V>(this ж<two<V>> t, nint n) => default!;
 
                 internal static /*[9]*/ array<V> alone<V>(this ж<two<V>> t) => default!;
+
+                internal static V par<V>(this ж<one<V>> o, /*[2]*/ array<V> a) => default!;
+                internal static V par<V>(this ж<two<V>> t, /*[3]*/ array<V> a) => default!;
+
+                internal static V parMix<V>(this ref one<V> o, /*[2]*/ array<V> a) => default!;
+                internal static V parMix<V>(this ж<two<V>> t, /*[3]*/ array<V> a) => default!;
+
+                internal static V parValue<V>(this one<V> o, /*[2]*/ array<V> a) => default!;
+                internal static V parValue<V>(this ж<two<V>> t, /*[3]*/ array<V> a) => default!;
+
+                internal static V parAlone<V>(this ж<two<V>> t, /*[4]*/ array<V> a) => default!;
             }
             """;
 
@@ -444,6 +455,8 @@ public class MemberRecordGeneratorTests
 
         CollectionAssert.AreEqual(new[] { "alone -1 func()([9])", "far -1 func()([7])", "far -1 func()([8])", "mix -1 func()([5])", "value -1 func()([5])" },
             Recorded(generated, "GoParamSigDims").Select(record => Regex.Replace(record, " new .* }", "")).ToArray());
+        CollectionAssert.AreEqual(new[] { "parAlone 1 4", "parMix 1 2", "parValue 1 2" },
+            Recorded(generated, "GoParamDims").Select(record => Regex.Replace(record, " new .* }", "")).ToArray());
     }
 
     [TestMethod]

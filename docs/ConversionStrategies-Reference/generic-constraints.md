@@ -1748,7 +1748,7 @@ func isZero[T Number](v T) bool { return v == 0 }
 type Ints2 interface{ Ints }
 func head[S Ints2](s S) int { return s[0] }
 ```
-<!-- source: src/tests/Behavioral/NestedConstraint/main.cs:42-44, 118-120 -->
+<!-- source: src/tests/Behavioral/NestedConstraint/main.cs:45-123 -->
 ```csharp
 internal static bool isZero<T>(T v)
     where T : /* Number */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()

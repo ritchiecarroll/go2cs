@@ -188,7 +188,10 @@
 
     <ProjectReference Include="$(go2csPath)core/errors/errors.csproj" />
     <ProjectReference Include="$(go2csPath)core/fmt/fmt.csproj" />
+    <ProjectReference Include="$(go2csPath)core/io/io.csproj" />
+    <ProjectReference Include="$(go2csPath)core/strings/strings.csproj" />
     <ProjectReference Include="ifacelib/EmbeddedIfaceSecondAssert.ifacelib.csproj" />
+    <ProjectReference Include="shapes/EmbeddedIfaceSecondAssert.shapes.csproj" />
   </ItemGroup>
 
   <ItemGroup>

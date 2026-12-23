@@ -121,12 +121,14 @@ internal static class MethodSet
 
         body.Append($"    global::System.Delegate? {Interface}.{TempVarMarker}Method(string method, bool pointer, bool bound, object? receiver)\r\n");
         body.Append("    {\r\n");
-        body.Append("        switch ((method, pointer))\r\n");
+        // One test per label: over the pair (method, pointer) the C# compiler's check for a redundant label takes time
+        // that grows with the cube of their number, most of an hour for the 2,227 methods of aws-sdk-go's EC2.
+        body.Append("        switch (method)\r\n");
         body.Append("        {\r\n");
 
         foreach ((string name, bool pointer, string? unbound, string? bound, string? register) in arms)
         {
-            body.Append($"            case ({SymbolDisplay.FormatLiteral(name, true)}, {(pointer ? "true" : "false")}):\r\n");
+            body.Append($"            case {SymbolDisplay.FormatLiteral(name, true)} when {(pointer ? "pointer" : "!pointer")}:\r\n");
 
             if (register is not null)
                 body.Append(register);

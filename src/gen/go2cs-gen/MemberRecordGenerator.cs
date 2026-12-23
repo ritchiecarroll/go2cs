@@ -576,7 +576,9 @@ public class MemberRecordGenerator : ISourceGenerator
                 // A parameter is keyed as GoSigChanDir keys a method: name, typeof each parameter type (the one
                 // spelling, GeneratedPartials.TypeOf; an open definition or null where a type parameter is), and
                 // position. A key no typeof can spell (a pointer) or one that would also match another method of the
-                // type is an error, naming what it collides with, never a silent loss.
+                // type is an error, naming what it collides with, never a silent loss. Go writes one such pair itself:
+                // two generic types of one package with a pointer method of one name, `*one[V]` and `*two[V]`, are both
+                // typeof(ж<>). There no record is written, and golib refuses the length by name when reflect asks for it.
                 case MethodDeclarationSyntax method:
                     if (semanticModel.GetDeclaredSymbol(method) is not IMethodSymbol methodSymbol)
                         break;
@@ -587,12 +589,10 @@ public class MemberRecordGenerator : ISourceGenerator
                         break;
                     }
 
-                    IMethodSymbol? collision = GeneratedPartials.KeyCollisions(methodSymbol).FirstOrDefault();
+                    if (GeneratedPartials.SharesBoxedKey(methodSymbol))
+                        break;
 
-                    // A signature's record (a func-typed parameter's, the results') is not written where its key would match
-                    // another method: two generic types of one package with a pointer method of one name, `*one[V]` and
-                    // `*two[V]`, are both typeof(ж<>). golib then refuses the length by name when reflect asks for it.
-                    bool signatureKeyed = collision is null && !GeneratedPartials.KeyMatchesBoxedOverload(methodSymbol);
+                    IMethodSymbol? collision = GeneratedPartials.KeyCollisions(methodSymbol).FirstOrDefault();
 
                     if (collision is not null && method.ParameterList.Parameters.Any(parameter => MemberMarkers.DimsOf(parameter) is not null))
                     {
@@ -613,7 +613,7 @@ public class MemberRecordGenerator : ISourceGenerator
                             recordedAny = true;
                         }
                         // A func-typed parameter's signature dims, keyed the same way (golib's GoParamSigDims).
-                        else if (signatureKeyed && MemberMarkers.SigOf(method.ParameterList.Parameters[position]) is { } parameterSig)
+                        else if (collision is null && MemberMarkers.SigOf(method.ParameterList.Parameters[position]) is { } parameterSig)
                         {
                             add(method, methodSymbol.ContainingType, $"[global::go.GoParamSigDims({SymbolDisplay.FormatLiteral(methodSymbol.Name, true)}, " +
                                 $"new global::System.Type[] {{ {parameterTypes} }}, {position}, {SymbolDisplay.FormatLiteral(parameterSig, true)})]");
@@ -622,7 +622,7 @@ public class MemberRecordGenerator : ISourceGenerator
                     }
 
                     // The method's own results, at position -1: `func()(` slots `)` (golib's GoReflect.ParamSigDimsRecords).
-                    if (signatureKeyed && MemberMarkers.ResultSig(method) is { } resultSig)
+                    if (collision is null && MemberMarkers.ResultSig(method) is { } resultSig)
                     {
                         add(method, methodSymbol.ContainingType, $"[global::go.GoParamSigDims({SymbolDisplay.FormatLiteral(methodSymbol.Name, true)}, " +
                             $"new global::System.Type[] {{ {parameterTypes} }}, -1, {SymbolDisplay.FormatLiteral(resultSig, true)})]");

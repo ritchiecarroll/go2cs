@@ -240,7 +240,7 @@ public class GoMethodSetTests
 
         Assert.AreEqual(0, errors.Length, "the package, its method sets and the ж twins compile: " + string.Join("; ", errors.Take(3)));
         Assert.AreEqual(5, sources.Count, "Plain, Pair, file, Inner and Outer each carry a method set");
-        StringAssert.Contains(sources.Single(source => source.Key.Contains("Outer")).Value, "case (\"Bump\", true):", "Outer's set holds its promoted pointer method");
+        StringAssert.Contains(sources.Single(source => source.Key.Contains("Outer")).Value, "case \"Bump\" when pointer:", "Outer's set holds its promoted pointer method");
         StringAssert.Contains(sources.Single(source => source.Key.Contains("Plain")).Value, "partial struct Plain : global::go.IGoMethodSet");
 
         using MemoryStream image = new();
@@ -264,7 +264,7 @@ public class GoMethodSetTests
 
         Assert.AreEqual(0, errors.Length, string.Join("; ", errors.Take(3)));
         string plain = sources.Single(source => source.Key.Contains("Plain")).Value;
-        StringAssert.Contains(plain, "case (\"Set\", true):", "the plain pointer method keeps its arm");
+        StringAssert.Contains(plain, "case \"Set\" when pointer:", "the plain pointer method keeps its arm");
         Assert.IsFalse(plain.Contains("Lockꞏtwin", StringComparison.Ordinal), "no arm names the twin:\n" + plain);
     }
 

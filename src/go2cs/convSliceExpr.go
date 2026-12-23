@@ -734,7 +734,8 @@ func (v *Visitor) unaliasedSliceViewRefusal(sliceExpr *ast.SliceExpr, conversion
 // Integer | Float }`, golang.org/x/exp/constraints' spelling) or embedded alone (`interface{ Ints }`), gives its
 // own terms, recursively; an embedded interface with none (a method set, `comparable`) gives nothing. The type
 // set of several embedded elements is their intersection, and a predicate that holds for every term listed here
-// holds for that intersection too.
+// holds for that intersection too. A UNION with an unrestricted term (`any | string`) admits every type, so it gives
+// nothing either: a predicate answered from the terms beside the `any` would refuse what Go takes.
 func constraintTermTypes(iface *types.Interface) []types.Type {
 	return appendConstraintTermTypes(nil, iface, 0)
 }
@@ -744,22 +745,34 @@ func appendConstraintTermTypes(terms []types.Type, iface *types.Interface, depth
 		return terms
 	}
 
-	add := func(t types.Type) {
+	termsOf := func(t types.Type) []types.Type {
 		if inner, ok := t.Underlying().(*types.Interface); ok {
-			terms = appendConstraintTermTypes(terms, inner, depth+1)
-		} else {
-			terms = append(terms, t)
+			return appendConstraintTermTypes(nil, inner, depth+1)
 		}
+
+		return []types.Type{t}
 	}
 
 	for i := range iface.NumEmbeddeds() {
 		switch et := iface.EmbeddedType(i).(type) {
 		case *types.Union:
+			var union []types.Type
+
 			for j := range et.Len() {
-				add(et.Term(j).Type())
+				// An interface in a union has no methods (the spec forbids it), so one without terms is `any`.
+				term := termsOf(et.Term(j).Type())
+
+				if len(term) == 0 {
+					union = nil
+					break
+				}
+
+				union = append(union, term...)
 			}
+
+			terms = append(terms, union...)
 		default:
-			add(et)
+			terms = append(terms, termsOf(et)...)
 		}
 	}
 

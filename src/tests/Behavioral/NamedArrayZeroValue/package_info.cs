@@ -14,6 +14,9 @@
 
 using go;
 using static go.main_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -41,6 +44,11 @@ using static go.main_package;
 // <ImplicitConversions>
 // </ImplicitConversions>
 
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(cell<>))]
+[assembly: GoFieldAccess(typeof(wa))]
+
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
 // can name the GO file and line a frame was converted from rather than the emitted C# one.
@@ -49,10 +57,12 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABhosKSEgoKCgoKCgpaCgoKCgoKCloKCloKCmoKWgoKCgpiCgoKCgg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "ACeIAaAABxKwpISCgoKCgoKCloKCgoKCgoKWgoKWgoKagpaCgoKCmIKCgoKClKqCgoKUgoKUgoKUgoKCgpSCgoKUgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go;
+
+using static go.main_package;
 
 [GoPackage("main")]
 [GoTestMatchingConsoleOutput]
@@ -65,12 +75,19 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    [GoValueClone("v")] internal partial struct box<T> {}
+    [GoValueClone("a", "v")] internal partial struct cell<T> {}
+    internal partial struct cells<T> {}
     [GoValueClone("f", "g")] internal partial struct holder {}
     internal partial struct nb {}
     internal partial struct ni {}
     internal partial struct nn {}
     internal partial struct no {}
+    internal partial struct np {}
+    internal partial struct npa {}
+    internal partial struct npp {}
     internal partial struct ns {}
+    [GoValueClone("p", "pp")] internal partial struct ptrHolder {}
     [GoValueClone("a")] internal partial struct wa {}
     // </TypeAccessibility>
 
@@ -84,3 +101,23 @@ public static partial class main_package
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(main_package.box<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class mainᴛbox;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class mainᴛbox {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static T /*z*/ zero<T>(this ref box<T> b) => main_package.zero⁔<T>(ref b);
+}
+// </MethodForwarders>

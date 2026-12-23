@@ -10,6 +10,7 @@
 // importing type aliases at a namespace level.
 
 // <ImportedTypeAliases>
+global using ifacelibꓸFigure = go.EmbeddedIfaceSecondAssert.shapes_package.Shape;
 // </ImportedTypeAliases>
 
 using go;
@@ -43,10 +44,17 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<DeepDoc, io_package.Reader>]
 [assembly: GoImplement<NV, Namer>]
 [assembly: GoImplement<NV, Worker>(Promoted = true)]
 [assembly: GoImplement<NV, Worker>]
+[assembly: GoImplement<ReadWriter, io_package.Reader>]
+[assembly: GoImplement<ReadWriter, io_package.Writer>(Promoted = true)]
+[assembly: GoImplement<ReadWriter, io_package.Writer>]
+[assembly: GoImplement<Reader, io_package.Reader>(Promoted = true)]
 [assembly: GoImplement<Registry, go.EmbeddedIfaceSecondAssert.ifacelib_package.Registry>]
+[assembly: GoImplement<figure, Namer>]
+[assembly: GoImplement<hiddenByNumber, go.EmbeddedIfaceSecondAssert.ifacelib_package.Registry>]
 [assembly: GoImplement<impl, Namer>]
 [assembly: GoImplement<impl, Worker>]
 [assembly: GoImplement<impl, worker>]
@@ -68,6 +76,8 @@ using System.Runtime.CompilerServices;
 [assembly: GoImplement<partialG, Namer>]
 [assembly: GoImplement<sourceImpl, Namer>]
 [assembly: GoImplement<sourceImpl, Source<nint>>]
+[assembly: GoImplement<strings_package.Builder, io_package.Writer>(Pointer = true)]
+[assembly: GoImplement<strings_package.Reader, io_package.Reader>(Pointer = true)]
 [assembly: GoImplement<third, Pair>]
 [assembly: GoImplement<throughNear, pair>(Pointer = true)]
 [assembly: GoImplement<throughNear, pair>]
@@ -80,6 +90,10 @@ using System.Runtime.CompilerServices;
 // <ImplicitConversions>
 // </ImplicitConversions>
 
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(Doc))]
+
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
 // can name the GO file and line a frame was converted from rather than the emitted C# one.
@@ -88,7 +102,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("EmbeddedIfaceSecondAssert.go", "EmbeddedIfaceSecondAssert.cs", "ACREgoKCABgoABIeggAIDAAUHgARFoIAChYAEBQAChIAM0SCAAwQAA4OgoKUpoKUpoKUgpSUtMQAHQiCgpSCgoKUgoKCgoKCgoKCgoKCgoKWgoKCloKCgoKUlICClKSClJSUgoKUgpSCgoKClLKKooKCgqaClICClKSUgoKSgpSkgg==", "305-310:1", "", "407=Invoke/1/1/5")]
+[assembly: GoPositionMap("EmbeddedIfaceSecondAssert.go", "EmbeddedIfaceSecondAssert.cs", "ACdKgoKCABgoABIeggAIDAAUHgARFoIAGhYAEBQAFhIAhAGMAYIADBAADg6CgpSmgpSmgpSClJS0xAAdCIKClIKCgpSCgoKCgoKCgoKCgoKCgpaCgoKWgoKCgpSUgIKUpIKUlJSCgpSClKKCgoKCgoKCgoKmgoKCgoKCgpSCgoKCpoKCgpSyiqKCgoKmgoKCgrKCgoKClICClKSUgoKSgpSkgg==", "380-385:1", "", "560=Invoke/1/1/5")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -115,9 +129,11 @@ public static partial class main_package
     internal partial interface namer {}
     internal partial interface pair {}
     internal partial interface worker {}
+    internal partial struct figure {}
     internal partial struct firstOwn {}
     internal partial struct hiddenByField {}
     internal partial struct hiddenByMethod {}
+    internal partial struct hiddenByNumber {}
     internal partial struct hiddenByTwo {}
     internal partial struct hiddenInLib {}
     internal partial struct impl {}
@@ -152,7 +168,14 @@ public static partial class main_package
     public partial interface Pair {}
     public partial interface Source<T> {}
     public partial interface Worker {}
+    public partial struct DeepDoc {}
+    [GoBoxViews] public partial struct Doc {}
+    public partial struct Drawing {}
     public partial struct NV {}
+    public partial struct PointerDoc {}
+    public partial struct PointerDrawing {}
+    public partial struct ReadWriter {}
+    public partial struct Reader {}
     public partial struct Registry {}
     // </TypeAccessibility>
 
@@ -165,6 +188,8 @@ public static partial class main_package
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸerrors() => builtin.initPackage(typeof(errors_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸio() => builtin.initPackage(typeof(io_package));
+    [GoInit] internal static void initᴛᴛimportꓸstrings() => builtin.initPackage(typeof(strings_package));
     // </ImportInitializers>
 }
 
@@ -184,6 +209,8 @@ public static partial class main_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class mainᴛhiddenByMethod {
+    [global::go.GoPromoted(Depth = 2)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string First(this hiddenByMethod recvᴛ) => main_package.First⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 2)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Second(this hiddenByMethod recvᴛ) => main_package.Second⁔(recvᴛ);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string pair(this hiddenByMethod _) => main_package.pair⁔(_);
 }
 // </MethodForwarders>

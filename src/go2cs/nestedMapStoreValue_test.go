@@ -20,7 +20,7 @@ import (
 // conversions the single-index store makes. `m["a"]["b"] = 5` into a map[string]map[string]any therefore stored a C#
 // int, which is Go's int32: a later `.(int)` failed and `== any(5)` was false, without a message. A pointer stored as an
 // error was CS1503. The value now goes through the same code as every assigned value, and each nested store below must
-// read as its single-index twin does.
+// read as its single-index twin does, its key too.
 //
 // And `go func(x any) {…}(s)`, s a string: the lambda fits golib's goǃ of a WaitCallback too, whose next parameter is the
 // caller's file, a C# string that a Go string converts to, so the goroutine ran with x nil.
@@ -60,11 +60,19 @@ func main() {
 	failures["x"][1] = &failure{1}
 	last[1] = &failure{1}
 
+	keyed, plain := map[string]map[any]int{"k": {}}, map[any]int{}
+	keyed["k"][2] = 11
+	plain[2] = 11
+	keyed["k"][limit] = 12
+	plain[limit] = 12
+	keyed["k"]["s"] = 13
+	plain["s"] = 13
+
 	n := byte(250)
 	narrow, flat := map[string]map[int]byte{"x": {}}, map[int]byte{}
 	narrow["x"][1] = n + 10
 	flat[1] = n + 10
-	fmt.Println(config, one, failures, last, narrow, flat)
+	fmt.Println(config, one, failures, last, narrow, flat, keyed, plain)
 
 	text := "text"
 	go func(first any) { fmt.Println(first) }(text)
@@ -126,6 +134,20 @@ func main() {
 
 		if nested != single || nested == "" {
 			t.Errorf("%s: the nested store writes %q, the single-index store %q", key, nested, single)
+		}
+	}
+
+	// The key converts as the key between brackets does: `m["k"][2] = v` under an any key stored a C# int as the key, which
+	// a later `m["k"][2]` did not find.
+	for _, value := range []string{"11", "12", "13"} {
+		before, _, _ := strings.Cut(mainCS, ", "+value+");\n")
+		nested := before[strings.LastIndex(before, `keyed["k"].Set(`)+len(`keyed["k"].Set(`):]
+
+		before, _, _ = strings.Cut(mainCS, "] = "+value+";\n")
+		single := before[strings.LastIndex(before, "plain[")+len("plain["):]
+
+		if nested != single || nested == "" {
+			t.Errorf("the key of %s: the nested store writes %q, the single-index store %q", value, nested, single)
 		}
 	}
 

@@ -1,3 +1,6 @@
+global using AnyOrString = object;
+global using NamedAny = object;
+
 namespace go;
 
 using fmt = fmt_package;
@@ -198,6 +201,85 @@ internal static bool declVal<T>(T v, T w)
     return AreEqual(v, o);
 }
 
+partial interface AnyOrStringᴛ1<ΔT> /*dyn; operators = Sum, Comparable, Ordered*/ {
+    //  Type constraints: any | string
+    // Derived operators: +, ==, !=, <, <=, >, >=
+}
+
+partial interface NamedAnyᴛ1 /*dyn*/ {
+    //  Type constraints: AnyOrString
+    // Derived operators: none
+}
+
+internal static (T, bool) lookupAny<T>(map<@string, T> m, @string key)
+    where T : /* any | string */ new()
+{
+    var (v, ok) = m[key, builtin.GoZero<T>, ꟷ].ΔCopy();
+    return (v, ok);
+}
+
+internal static slice<T> twice<T>(T v)
+    where T : /* AnyOrString = any | string */ new()
+{ return [v.ΔCopy(), v.ΔCopy()]; }
+
+internal static T /*z*/ zeroOf<T>(T v)
+    where T : /* NamedAny */ new()
+{
+    T z = builtin.GoZero<T>();
+
+    return z;
+}
+
+internal static nint count<T>(params variadic<T> vʗp)
+    where T : /* any | int */ new()
+{
+    var v = vʗp.sslice();
+
+    return len(v);
+}
+
+internal static @string show<T>(T v)
+    where T : /* []int | any */ new()
+{
+    v = v.ΔCopy();
+
+    return fmt.Sprint((v).OrTypedNilOf());
+}
+
+internal static T same<T>(T v)
+    where T : /* ~int | any | ~string */ new()
+{
+    v = v.ΔCopy();
+
+    return v;
+}
+
+partial struct entry<K, V>
+    where V : /* any | string */ new()
+{
+    internal K key;
+    internal V val;
+}
+
+internal static V value<K, V>(this entry<K, V> e)
+    where V : /* any | string */ new()
+{ return e.val.ΔCopy(); }
+
+// Hoisted @string literals (single allocation; Go keeps these in RODATA)
+private static readonly @string goneˢ = "gone"u8;
+
+internal static void unionWithAny() {
+    var (a, ok) = lookupAny(new map<@string, any>{["a"] = (nint)3}, "a");
+    var (s, _) = lookupAny(new map<@string, @string>{["a"] = "b"}, "a");
+    var (c, _) = lookupAny(new map<@string, Celsius>{["a"] = 1.5D}, "a");
+    fmt.Println(a, ok, s, c);
+    fmt.Println(twice<any>((nint)5), twice((@string)"y"), twice((nint)6), zeroOf<nint>(7), zeroOf(goneˢ) == ""u8);
+    fmt.Println(count<any>((nint)1, (@string)"2"), count<nint>(1, 2, 3), count((@string)"a"));
+    fmt.Println(show<any>((nint)8), show(slice<nint>([1, 2])), show((@string)"s"), show(true));
+    fmt.Println(same<any>((nint)9), same((@string)"z"), same(1.5D), same((Count)3));
+    fmt.Println(new entry<@string, any>("k", (nint)14).value(), new entry<nint, @string>(1, "v").value(), new entry<nint, Celsius>(1, 4D).value());
+}
+
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly @string hLloˢ = "héllo"u8;
 
@@ -225,6 +307,7 @@ internal static void main() {
     fmt.Println(isOne<nint>(1), isOne((int8)1), isOne(1.5D), isOne((Celsius)1D), one128(complex(1D, 0D)), one128(1D.i()));
     fmt.Println(declNum<nint>(1), declNum((int8)2), declNum(1.0D), declNum((Celsius)1D));
     fmt.Println(declVal(complex(1D, 2D), complex(1D, 2D)), declVal((complex64)1F.i(), (complex64)2F.i()), declVal((MyC)3D, (MyC)3D));
+    unionWithAny();
 }
 
 } // end main_package
