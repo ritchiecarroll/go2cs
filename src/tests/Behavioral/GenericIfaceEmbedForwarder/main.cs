@@ -21,11 +21,11 @@ partial struct gw<T> {
 
 // Go method set entry for the promoted 'worker.input()' - provided ONLY by the embedded
 // interface field in *gw's method set; see the pointer-only satisfaction record.
-internal static void input<T>(this gw<T> recvᴛ, any x) => recvᴛ.worker.input(x);
+[global::go.GoPromoted(Depth = 1)] internal static void input<T>(this gw<T> recvᴛ, any x) => recvᴛ.worker.input(x);
 
 // Go method set entry for the promoted 'worker.inputs()' - provided ONLY by the embedded
 // interface field in *gw's method set; see the pointer-only satisfaction record.
-internal static void inputs<T>(this gw<T> recvᴛ, params ꓸꓸꓸnint xsʗp) => recvᴛ.worker.inputs(xsʗp);
+[global::go.GoPromoted(Depth = 1)] internal static void inputs<T>(this gw<T> recvᴛ, params ꓸꓸꓸnint xsʗp) => recvᴛ.worker.inputs(xsʗp);
 
 internal static void run<T>(this ref gw<T> w) { fmt.Println("run", (w.v.ΔCopy()).OrTypedNilOf()); }
 
@@ -55,11 +55,11 @@ partial struct pair<K, V> {
 
 // Go method set entry for the promoted 'worker.input()' - provided ONLY by the embedded
 // interface field in *pair's method set; see the pointer-only satisfaction record.
-internal static void input<K, V>(this pair<K, V> recvᴛ, any x) => recvᴛ.worker.input(x);
+[global::go.GoPromoted(Depth = 1)] internal static void input<K, V>(this pair<K, V> recvᴛ, any x) => recvᴛ.worker.input(x);
 
 // Go method set entry for the promoted 'worker.inputs()' - provided ONLY by the embedded
 // interface field in *pair's method set; see the pointer-only satisfaction record.
-internal static void inputs<K, V>(this pair<K, V> recvᴛ, params ꓸꓸꓸnint xsʗp) => recvᴛ.worker.inputs(xsʗp);
+[global::go.GoPromoted(Depth = 1)] internal static void inputs<K, V>(this pair<K, V> recvᴛ, params ꓸꓸꓸnint xsʗp) => recvᴛ.worker.inputs(xsʗp);
 
 internal static void run<K, V>(this ref pair<K, V> p) { fmt.Println("pair run", (p.k.ΔCopy()).OrTypedNilOf(), (p.v.ΔCopy()).OrTypedNilOf()); }
 

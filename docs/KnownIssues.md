@@ -2013,6 +2013,28 @@ method that a struct declares carries its depth, and is ranked as in Go.
      them a field further down now convert and call Go's choice. The refusal is pinned by GenTests
      ForeignHiddenDepthRankTests. Measured on linux/amd64 beside go run at 1.26.12. -->
 
+## A promoted field below a method of its name, embedded through a defined type, does not build {#a-promoted-field-below-a-method-of-its-name-through-a-defined-type}
+
+**Symptom.** `type inner struct{ Mark int }`, `type mid struct{ inner }` with a method `Mark`, `type base struct{ mid }`,
+`type over base` and `type top struct{ over }`: `top` does not build (CS1657, "Cannot use 'Mark' as a ref or out value"),
+where Go promotes the method. 1.26.11.1 fails too, with CS1061.
+
+**Workaround.** Embed the struct in place of defining a type over it, `type over struct{ base }`, or rename the field.
+<!-- 2026-12-23 (C4, claude/c4-forwarder-depth, from the reading of claude/r-sealed-two-depths): go2cs-gen writes `top` a
+     member for the field, over `over`'s method set entry. The method's receiver may be the pointer or the value. Not
+     affected: `over` itself, and `type over mid`. Built on linux/amd64 beside go run at 1.26.12, and with the published
+     1.26.11.1; the first workaround was run. -->
+
+## A generic struct that promotes a field named like its type parameter does not build {#a-generic-struct-that-promotes-a-field-named-like-its-type-parameter}
+
+**Symptom.** `type Text struct{ T string }` and `type Pair[T any] struct { Held T; Text }`: the converted project does not
+build (CS0102, "already contains a definition for 'T'"). 1.26.11.1 fails in the same way.
+
+**Workaround.** Give the type parameter another name: `type Pair[E any] struct { Held E; Text }`.
+<!-- 2026-12-23 (C4, claude/c4-forwarder-depth, from the reading of claude/r-sealed-two-depths): a field T that the struct
+     itself declares builds with 1.26.12.1. Built on linux/amd64 beside go run at 1.26.12, the workaround too, and with the
+     published 1.26.11.1. -->
+
 ## Two unnamed structs that embed local aliases of one name are one type {#two-unnamed-structs-that-embed-local-aliases-of-one-name-are-one-type}
 
 One function declares `type C = int32` in one block and `type C = uint32` in another, and writes `struct{ C }{}` in both. Go

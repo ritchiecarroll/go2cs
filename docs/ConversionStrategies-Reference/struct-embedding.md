@@ -1449,6 +1449,12 @@ calling the method through the embed path Go's promotion walks:
   the shallowest depth (`struct{ lib.Wrap; M }`, `struct{ lib.Direct; X }`), or a field of the name is
   as shallow (`struct{ X; Decode int }`), Go promotes the name from no embed, and go2cs-gen writes no
   forwarder: the struct is no longer an interface Go says it is not.
+- **The forwarder of an embedded interface's method says it too.** Where a struct takes only some of an embedded
+  interface's methods (`type wrap struct{ Plain }` with a `Take` of its own, `type middle struct{ wrap }`), the converter
+  writes a forwarder for each of the others on the struct, `Decode` on `middle`. It carried no mark, so go2cs-gen read it
+  as one `middle` declares: `struct{ middle; V }`, with a `Decode` on `V`, promoted neither and did not build (CS1929),
+  and one whose `Decode` ties with the interface's, two levels down, called the interface's where Go has none. The
+  converter now writes the depth, `[GoPromoted(Depth = 2)]` there.
 - **Another package's struct is ranked wherever it is embedded.** Only the struct's DIRECT embeds of another
   package were ranked, and one below a struct of this package was not. `struct{ lib.Far; WNear }`, with
   `WNear struct{ lib.Near }`, called Far's `Decode`, five levels down, where Go calls Near's, four down;
@@ -1505,6 +1511,8 @@ that promote nothing, each as a call, a conversion to the interface, a type asse
 method list. `PromotedForeignDepth` guards the ranking of another package's structs below this package's:
 value, pointer and box methods, generic and defined embeds, a method promoted across two packages, and
 the names a tie of another package hides, and the pointer to a struct over a third package's embeds.
+`PromotedForwarderDepth` guards the forwarders of embedded interfaces, one to four levels down: a rival above, as deep and
+below, through value and pointer embeds, a defined and a generic struct, and another package's.
 
 ---
 
