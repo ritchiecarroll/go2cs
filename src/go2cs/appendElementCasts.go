@@ -23,8 +23,9 @@ import (
 //	type Names []Name; type Ints []int; type Flags []Flag; type Strs []string
 //
 // `append(names, "c")` inferred @string, `append(ints, 1+2)` int and `append(flags, x > 2)` bool: a slice of another type, which
-// did not convert back (CS0029), or went into an `any` as a []string, with no message. `append(strs, "")` inferred the UTF-8
-// span (CS9244), and two kinds of value beside each other nothing (CS1503).
+// did not convert back (CS0029). Where the result was a value of its own, `return append(names, "c")` to an `any`, the call built
+// and golib's ISlice form stopped the program on the element (InvalidCastException). `append(strs, "")` inferred the UTF-8 span
+// (CS9244), and two kinds of value beside each other nothing (CS1503).
 // castAppendValues gives such a value the element's type: `append(names, (Name)((@string)"c"))`.
 //
 // It marks only what C# cannot find: a call whose values bind keeps its text, and so does a call that passes a stack buffer
