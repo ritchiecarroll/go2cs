@@ -1256,16 +1256,17 @@ func (v *Visitor) readsAsInt32(expr ast.Expr) (lo, hi int64, reading int32Readin
 		}
 
 		if node.Op == token.SHL || node.Op == token.SHR {
-			if !types.Identical(tv.Type, types.Typ[types.Int]) || v.shiftCountGuarded(node.Y, 64) || v.untypedConstCompoundShiftOperand(node) {
+			if !types.Identical(tv.Type, types.Typ[types.Int]) || v.untypedConstCompoundShiftOperand(node) {
 				return 0, 0, int32Not
 			}
 
 			bound, bounded := v.shiftCountUpperBound(node.Y)
 
 			switch {
-			case !bounded || bound < 0 || bound > 31:
-				// The count's own bound casts a shift of a constant (boundedShiftLeavesInt32); any other left operand
-				// is computed as an int, and the count is masked to five bits.
+			case !bounded || bound < 0 || bound > 31 || v.shiftCountGuarded(node.Y, 64):
+				// A constant is cast for such a count, by its bound (boundedShiftLeavesInt32) or for golib's guard. Any
+				// other left operand is an int still: C# masks the count to five bits, and the guard, `x.Lsh(n)`, takes
+				// the overload of its receiver's type, which shifts in 32.
 				if v.info.Types[node.X].Value != nil {
 					return 0, 0, int32Not
 				}

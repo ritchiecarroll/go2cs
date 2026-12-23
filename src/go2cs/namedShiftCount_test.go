@@ -198,6 +198,7 @@ func deep(n int) int          { return (1<<(n&15) - 1) * 65536 * 4 }
 func negated(n int) int       { return -(1 << (n & 30)) * 3 }
 func inverted(n int) int      { return ^(1 << (n & 15)) * 1000000 }
 func again(n int) int         { return 1 << (n & 15) << (n & 31) }
+func further(n int, m uint) int { return (1 << (n & 7)) << m }
 func right(n int) int         { return (1000000 >> (n & 3)) * (1 << (n & 15)) }
 func argument(n int) int      { return take((1 << (n & 15)) * 1000000) }
 func boxed(n int) any         { return 1 << (n & 7) }
@@ -218,7 +219,7 @@ func passed(n int) int             { return take(1 << (n & 7)) }
 func constant() any                { return 1 << 3 }
 
 func main() {
-	fmt.Println(product(1), sum(1), deep(1), negated(1), inverted(1), again(1), right(1), argument(1), boxed(1), generic(1),
+	fmt.Println(product(1), sum(1), deep(1), negated(1), inverted(1), again(1), further(1, 2), right(1), argument(1), boxed(1), generic(1),
 		smallest(1), elements(1), equal(1, 2), mask(1), small(1), beside(1, 2), times(1, 2), indexed(1, []int{1, 2, 3}),
 		compared(1, 2), converted(1), passed(1), constant())
 	fmt.Println(literal(1))
@@ -234,6 +235,7 @@ func main() {
 		{"negated(", "-((nint)1 << (int)(n & 30)) * 3"},
 		{"inverted(", "~((nint)1 << (int)(n & 15)) * 1000000"},
 		{"again(", "((nint)1 << (int)(n & 15)) << (int)(n & 31)"},
+		{"further(", "((nint)1 << (int)(n & 7)).Lsh(m)"},
 		{"right(", "((nint)1000000 >> (int)(n & 3)) * ((nint)1 << (int)(n & 15))"},
 		{"argument(", "take(((nint)1 << (int)(n & 15)) * 1000000)"},
 		{"boxed(", "(nint)1 << (int)(n & 7)"},

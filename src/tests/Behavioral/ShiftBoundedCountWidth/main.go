@@ -187,6 +187,11 @@ func smallShifted(n int) (int, int, int) {
 	return a, b, c
 }
 
+// A shift by a count nothing bounds, of a shift by one a mask does.
+func smallShiftedFurther(n int, m uint) (int, int, any, any) {
+	return (1 << (n & 7)) << m, ((1 << (n & 7)) + 1) << m, -(1 << (n & 7)) << m, (1000 << (n & 7)) >> m
+}
+
 func smallOperand(n int, base int) (int, int, bool) {
 	total := 3 * (1 << (n & 30))
 	total += (1 << (n & 30)) * 2
@@ -246,6 +251,7 @@ func main() {
 		fmt.Println(inLiteral(n))
 		fmt.Println(smallArithmetic(n))
 		fmt.Println(smallShifted(n))
+		fmt.Println(smallShiftedFurther(n, uint(n)))
 		fmt.Println(smallOperand(n, 3))
 		fmt.Println(smallElement(n))
 		c, d, e := smallBoxed(n)

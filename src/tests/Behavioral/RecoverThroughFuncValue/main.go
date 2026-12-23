@@ -283,6 +283,46 @@ func genericInstance() {
 	panic("instance of a generic function")
 }
 
+// A function that does not recover and calls one that does, deferred through a func value: the recover is not the deferred
+// function's own, so it reads nil and the panic goes on.
+func helper() { free("helper") }
+
+func helperOf(tag string) { free(tag) }
+
+func (t target) calls() { t.val("calls") }
+
+func helperOfTwo[T any](v T, n int) { gfree(v) }
+
+func helperDeferred() {
+	f := helper
+	defer f()
+	panic("helper deferred")
+}
+
+func helperElement() {
+	fs := []func(string){helperOf}
+	defer fs[0]("element")
+	panic("helper in a slice")
+}
+
+func helperExpression() {
+	f := target.calls
+	defer f(target{12})
+	panic("method expression of a helper")
+}
+
+func helperGeneric() {
+	f := helperOfTwo[string]
+	defer f("generic", 2)
+	panic("generic helper")
+}
+
+func helperLiteral() {
+	f := func() { free("literal") }
+	defer f()
+	panic("literal that calls a recoverer")
+}
+
 func answer(f func()) (s string) {
 	inner = nil
 	defer func() { s = fmt.Sprintf("inner %v, outer %v", inner, recover()) }()
@@ -316,6 +356,8 @@ func main() {
 		{"methodExpressionGeneric", methodExpressionGeneric}, {"methodExpressionCalled", methodExpressionCalled},
 		{"sliceElement", sliceElement}, {"mapElement", mapElement},
 		{"genericElement", genericElement}, {"genericInstance", genericInstance},
+		{"helperDeferred", helperDeferred}, {"helperElement", helperElement}, {"helperExpression", helperExpression},
+		{"helperGeneric", helperGeneric}, {"helperLiteral", helperLiteral},
 	}
 	const rounds, each = 4, 40
 	answers := make([]map[string]int, len(cases))
