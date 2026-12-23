@@ -34,6 +34,7 @@ internal static void main() {
     wrap.One();
     wrap.Sibling();
     wrap.Hidden();
+    wrap.Mixed();
 }
 
 } // end main_package

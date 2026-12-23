@@ -34,4 +34,5 @@ func main() {
 	wrap.One()
 	wrap.Sibling()
 	wrap.Hidden()
+	wrap.Mixed()
 }

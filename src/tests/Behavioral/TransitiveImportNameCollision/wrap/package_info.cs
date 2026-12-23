@@ -42,6 +42,7 @@ using System.Runtime.CompilerServices;
 
 // <InterfaceImplementations>
 [assembly: GoImplement<counted, go.TransitiveImportNameCollision.conn_package.Counter>(Pointer = true)]
+[assembly: GoImplement<mixed, go.TransitiveImportNameCollision.conn_package.Mixer>(Pointer = true)]
 [assembly: GoImplement<next, stepper>(Pointer = true)]
 [assembly: GoImplement<wrapped, go.TransitiveImportNameCollision.conn_package.Conn>(Pointer = true)]
 // </InterfaceImplementations>
@@ -52,6 +53,7 @@ using System.Runtime.CompilerServices;
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(counted))]
+[assembly: GoFieldAccess(typeof(mixed))]
 [assembly: GoFieldAccess(typeof(next))]
 [assembly: GoFieldAccess(typeof(wrapped))]
 
@@ -65,6 +67,7 @@ using System.Runtime.CompilerServices;
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("both.go", "both.cs", "ABgigICmgoKClII=")]
 [assembly: GoPositionMap("hidden.go", "hidden.cs", "AA4WgoKCqII=")]
+[assembly: GoPositionMap("mixed.go", "mixed.cs", "ABgegICmgoKCgg==")]
 [assembly: GoPositionMap("one.go", "one.cs", "ABMggICmgoKC")]
 [assembly: GoPositionMap("sibling.go", "sibling.cs", "AAwWxoKC")]
 // </GoSourcePositionMaps>
@@ -87,6 +90,7 @@ public static partial class wrap_package
     // <TypeAccessibility>
     internal partial interface stepper {}
     internal partial struct counted {}
+    internal partial struct mixed {}
     internal partial struct next {}
     internal partial struct tagger {}
     internal partial struct wrapped {}
@@ -111,6 +115,7 @@ public static partial class wrap_package
 
 // <MethodHolders>
 [GoMethodHost(typeof(wrap_package.counted)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class wrapᴛcounted;
+[GoMethodHost(typeof(wrap_package.mixed)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class wrapᴛmixed;
 [GoMethodHost(typeof(wrap_package.next)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class wrapᴛnext;
 [GoMethodHost(typeof(wrap_package.tagger)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class wrapᴛtagger;
 [GoMethodHost(typeof(wrap_package.wrapped)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class wrapᴛwrapped;
@@ -124,6 +129,11 @@ public static partial class wrap_package
 partial class wrapᴛcounted {
     [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static global::go.TransitiveImportNameCollision.next.stats_package.Recorder Recorder(this counted recvᴛ) => wrap_package.Recorder⁔(recvᴛ);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Close(this ref counted c) => wrap_package.Close⁔(ref c);
+}
+partial class wrapᴛmixed {
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static global::go.TransitiveImportNameCollision.old.stats_package.Handler Back(this mixed recvᴛ, global::go.TransitiveImportNameCollision.next.stats_package.Recorder r) => wrap_package.Back⁔(recvᴛ, r);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static global::go.TransitiveImportNameCollision.next.stats_package.Recorder Mix(this mixed recvᴛ, global::go.TransitiveImportNameCollision.old.stats_package.Handler h) => wrap_package.Mix⁔(recvᴛ, h);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Close(this ref mixed m) => wrap_package.Close⁔(ref m);
 }
 partial class wrapᴛnext {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static stepper Step(this ref wrap_package.next p) => wrap_package.Step⁔(ref p);

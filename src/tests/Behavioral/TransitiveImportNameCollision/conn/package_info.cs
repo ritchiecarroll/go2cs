@@ -43,6 +43,7 @@ using System.Runtime.CompilerServices;
 // <InterfaceImplementations>
 [assembly: GoImplement<impl, Conn>]
 [assembly: GoImplement<impl, Counter>]
+[assembly: GoImplement<impl, Mixer>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -56,7 +57,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "ABksgpSUgg==")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "ACA6gtSCgqamlJSCgg==")]
 // </GoSourcePositionMaps>
 
 namespace go.TransitiveImportNameCollision;
@@ -78,6 +79,7 @@ public static partial class conn_package
     internal partial struct impl {}
     public partial interface Conn {}
     public partial interface Counter {}
+    public partial interface Mixer {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -108,6 +110,8 @@ public static partial class conn_package
 partial class connᴛimpl {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static stats.Handler Handler(this impl _) => conn_package.Handler⁔(_);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nextstats.Recorder Recorder(this impl _) => conn_package.Recorder⁔(_);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static stats.Handler Back(this impl _, nextstats.Recorder r) => conn_package.Back⁔(_, r);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nextstats.Recorder Mix(this impl _, stats.Handler h) => conn_package.Mix⁔(_, h);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Close(this impl _) => conn_package.Close⁔(_);
 }
 // </MethodForwarders>

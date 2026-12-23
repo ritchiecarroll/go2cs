@@ -3671,6 +3671,27 @@ go2cs 1.26.11.1 and earlier do this too, and there a single literal (`return 3`)
      nuget-1.26.11.1 was read and run for the last sentence. The cure, stating the result type at any constant arm, is
      planned for January (J36). -->
 
+## A promoted method that names a type of a package the file does not import can fail to build {#a-promoted-method-that-names-a-type-of-a-package-the-file-does-not-import-can-fail-to-build}
+
+**Symptom.** A struct embeds an interface of another package, and a method of that interface names a type of a third
+package, which the struct's file does not import. The converted project fails to build in two cases:
+
+- the method names an alias of the third package, `Read() g.Alias` with `type Alias = Gauge` in `g` (CS0246 or CS0426);
+- the third package has the name of another package that the struct's package imports, and a file of the struct's
+  package, not a program's `main` package, imports the third one under a different name: `one/stats` is imported as
+  `stats`, and `two/stats` as `st2` (CS0426).
+
+**Cause.** go2cs declares the promoted method again on the struct. In the first case it writes the alias as a type of
+the third package, but an alias has no C# type of its own there. In the second, `package_info.cs` holds one `using` for
+the name `stats` while its records mean two packages by it.
+
+**Workaround.** In the first case, import the third package in the struct's file and name the alias there, for example
+`var _ g.Alias`. In the second, import the third package under its own name.
+<!-- 2026-12-23, P5, seat claude/p5-grpc-test-projects (row 295), from P3's read of d31aa76f17, findings 2 and 4. Both are
+     the same at the seat's base. The second is qualifierNamesOtherPackage (ambiguousQualifiers.go), which exempts a
+     package that any file imports, under whatever name. Both cases and both workarounds were converted, built and run
+     against go run at the seat's tip. -->
+
 <!-- RETIRED 2026-12-13 (H, the struct-side adapter seat, COORD ruling 2026-12-13): "Two packages' same-named
      types, converted to one interface, do not build". The entry read: "A package converts a value of one package's type
      and of another's, both with the same package name and type name (`a/util.Kind` and `b/util.Kind`), to one

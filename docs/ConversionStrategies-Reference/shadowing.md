@@ -617,7 +617,7 @@ The records the method adds to `package_info.cs` are assembly attributes, outsid
 `wrap_package` names nothing for a package of a nested namespace. There the type is written bare, as every other
 method records it, so one pair of types stays one record:
 
-<!-- source: src/tests/Behavioral/TransitiveImportNameCollision/wrap/package_info.cs:45, 55 -->
+<!-- source: src/tests/Behavioral/TransitiveImportNameCollision/wrap/package_info.cs:46, 57 -->
 ```csharp
 [assembly: GoImplement<next, stepper>(Pointer = true)]
 …
@@ -1733,6 +1733,15 @@ using stats = go.TransitiveImportNameCollision.old.stats_package;
 internal static stats.Handler Handler⁔(/*this*/ wrapped recvᴛ) => recvᴛ.Conn.Handler();
 …
 internal static global::go.TransitiveImportNameCollision.next.stats_package.Recorder Recorder⁔(/*this*/ wrapped recvᴛ) => recvᴛ.Conn.Recorder();
+```
+
+A method that names a type of each package in one signature keeps the two apart in its forwarder too. The bare
+qualifier there means the package that holds the file's supplied using, and the other package's types are rooted
+already:
+
+<!-- source: src/tests/Behavioral/TransitiveImportNameCollision/wrap/package_info.cs:134 -->
+```csharp
+internal static global::go.TransitiveImportNameCollision.old.stats_package.Handler Back(this mixed recvᴛ, global::go.TransitiveImportNameCollision.next.stats_package.Recorder r) => wrap_package.Back⁔(recvᴛ, r);
 ```
 
 The rooted qualifier names the declaring package's class, so the member is spelled as that package declares

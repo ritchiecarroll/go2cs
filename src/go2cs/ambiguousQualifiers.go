@@ -309,7 +309,15 @@ func (v *Visitor) spellAmbiguousQualifiers(text string, ts ...types.Type) string
 		case *types.Named:
 			if pkg := t.Obj().Pkg(); pkg != nil && pkg != v.pkg {
 				if qualifier := v.packageInfoQualifier(pkg); (ambiguousPackageQualifiers[qualifier] || v.qualifierNamesOtherPackage(qualifier, pkg)) && !fileBound[qualifier] {
-					referents[qualifier] = "global::" + RootNamespace + "." + convertImportPathToNamespace(pkg.Path(), PackageSuffix)
+					// Where this file's supplied using holds the name for another package, pkg's types are
+					// spelled through their namespace already (transitiveImportCollisionQualifier), and
+					// every bare qualifier of the text means the holder: the forwarder of a method that
+					// names a type of each package must not send the holder's to pkg.
+					path := convertImportPathToNamespace(pkg.Path(), PackageSuffix)
+
+					if holder, claimed := v.suppliedAliasTargets[qualifier]; !claimed || holder == rootQualifyIfAmbiguous(path) {
+						referents[qualifier] = "global::" + RootNamespace + "." + path
+					}
 				}
 			}
 
