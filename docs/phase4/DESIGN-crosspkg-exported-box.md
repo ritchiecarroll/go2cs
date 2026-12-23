@@ -426,3 +426,16 @@ vars, `runtime.MemProfileRate`, and two-argument linkname vars.
 > overrides the exact pins with NU1608 warnings, and the mixed set restores and builds: arm a2 restored 50 go.*
 > packages at 1.26.10.2 beside 69 at 1.26.10.3 with 239 NU1608 warnings, then threw `MissingMethodException` at run
 > time. The text above stays as written; `docs/NEWS.md` was corrected the same day.
+
+## 12. The interface and pointer kinds, without a box (P5, 2026-12-23)
+
+OQ-1 left the interface kind out of the owner's boxes, and pointer variables were never in. The ruling stands: no owner
+gains a box and no std package's emission moves. The importer now has another spelling for them. `&http.DefaultServeMux`
+is `Ꮡ(static () => ref http.DefaultServeMux, "net/http.DefaultServeMux")`, golib's `PackageVarBox<T>`: a pointer whose
+storage is the owner's static field, one object per Go name, so equality and map keys are Go's. What it costs an
+importer is one lambda at each address-of.
+
+- Predicate: `importedGlobalIsPlainField` (globalAddressOperations.go). It refuses a `//go:linkname` forward, which is a
+  get/set property, and an owner whose syntax is not loaded; both keep the copy.
+- Census: std's 459 exported pointer and interface variables are each a field, a `[GoLazy]` field or a `ref` property.
+- Consumer that found it: golang.org/x/net http2's `TestServeConnNilOpts`, `SetForTest(t, &http.DefaultServeMux, &mux)`.

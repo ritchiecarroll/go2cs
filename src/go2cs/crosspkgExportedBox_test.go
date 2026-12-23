@@ -68,7 +68,8 @@ func convertCrossPackageBoxFixture(t *testing.T) (libCs, mainCs string) {
 		"\te := &lib.Arr[1]\n"+
 		"\tpp := &lib.P\n"+
 		"\tee := &lib.E\n"+
-		"\tfmt.Println(*p, *q, *e, pp, ee, Debug, lib.Pulled, lib.Touch())\n"+
+		"\tpu := &lib.Pulled\n"+
+		"\tfmt.Println(*p, *q, *e, pp, ee, *pu, Debug, lib.Pulled, lib.Touch())\n"+
 		"}\n")
 
 	goRoot := build.Default.GOROOT
@@ -115,7 +116,8 @@ func convertCrossPackageBoxFixture(t *testing.T) (libCs, mainCs string) {
 // TestExportedValueVarIsBoxedAcrossPackages pins the OWNER rule and the IMPORTER's bindings together: every exported
 // value-kind var of the library is a readonly StaticBox read through the sealed type's ValueSlot; a pointer, an
 // interface, a linkname forward and package main's capitalized var keep their old forms; and main's `&` sites, its
-// method value, its field address and its element address all bind the library's box. The re-point (`p = &y`) must
+// method value, its field address and its element address all bind the library's box; the pointer's and the interface's
+// addresses are pointers over the library's fields. The re-point (`p = &y`) must
 // compile: the box keeps its declared type ж<T>.
 func TestExportedValueVarIsBoxedAcrossPackages(t *testing.T) {
 	isolateConverterPathGlobals(t)
@@ -153,6 +155,11 @@ func TestExportedValueVarIsBoxedAcrossPackages(t *testing.T) {
 		"lib.ᏑV.Inc",
 		"lib.ᏑS.ᏑN", // the field's address property (parity seat #32)
 		"lib.ᏑArr.at<nint>(1)",
+		// A pointer and an interface have no box: the pointer reads and writes the library's field. A linkname forward
+		// is a get/set property, which C# takes no ref to, so its address stays a copy.
+		`var pp = Ꮡ(static () => ref lib.P, "example.com/xpbox/lib.P");`,
+		`var ee = Ꮡ(static () => ref lib.E, "example.com/xpbox/lib.E");`,
+		"var pu = Ꮡ(lib.Pulled);",
 	} {
 		if !strings.Contains(main, want) {
 			t.Errorf("the importer does not bind the library's box; want %q in:\n%s", want, main)

@@ -4,6 +4,7 @@
 package main
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 
@@ -53,4 +54,36 @@ func main() {
 	t := &lib.Table
 	*t = append(*t, 4)
 	fmt.Println("lazy slice:", len(lib.Table), lib.Table)
+
+	restore := swap(&lib.ErrMissing, errors.New("replaced"))
+	fmt.Println("&interface write:", lib.ErrMissing, lib.Lookup())
+	restore()
+	fmt.Println("restored:", lib.ErrMissing, lib.Lookup())
+
+	was := lib.Shared
+	restore2 := swap(&lib.Shared, &lib.Counter{})
+	lib.Shared.Inc()
+	lib.Shared.Inc()
+	fmt.Println("&pointer write:", lib.Count(), lib.Shared == was)
+	restore2()
+	fmt.Println("restored:", lib.Count(), lib.Shared == was)
+
+	u := &lib.Unset
+	fmt.Println("nil pointer variable:", *u == nil, lib.Unset == nil)
+	*u = was
+	(*u).Inc()
+	fmt.Println("set:", lib.Count(), lib.Unset == lib.Shared)
+
+	fmt.Println("identity:", &lib.ErrMissing == errAddress(), &lib.Shared == sharedAddress(), &lib.Shared == &lib.Unset)
+
+	seen := map[**lib.Counter]string{&lib.Shared: "shared", &lib.Unset: "unset"}
+	fmt.Println("as map keys:", len(seen), seen[sharedAddress()], seen[u])
+}
+
+// swap is what a test helper does with a package's variable: put a value in it, and hand back the undo.
+func swap[T any](p *T, value T) func() {
+	old := *p
+	*p = value
+
+	return func() { *p = old }
 }

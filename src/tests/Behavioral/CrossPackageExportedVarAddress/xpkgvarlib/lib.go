@@ -4,7 +4,10 @@
 // boxes a copy loses every write made through it.
 package xpkgvar
 
-import "sync"
+import (
+	"errors"
+	"sync"
+)
 
 // Counter has an ordinary pointer-receiver method, so `f := xpkgvar.V.Inc` is `(&xpkgvar.V).Inc`.
 type Counter struct{ n int }
@@ -32,3 +35,13 @@ func ReadN() int { return N }
 
 // ReadS reads S.N inside its own package, after the importer wrote it through a field pointer.
 func ReadS() int { return S.N }
+
+// ErrMissing and Shared are an interface and a pointer: nothing in this package takes their addresses, so an importer's
+// `&xpkgvar.ErrMissing` has only the variable itself to point at.
+var ErrMissing = errors.New("missing")
+var Shared = &Counter{n: 1}
+var Unset *Counter
+
+// Lookup returns ErrMissing, and Count reads Shared, inside their own package.
+func Lookup() error { return ErrMissing }
+func Count() int    { return Shared.Value() }

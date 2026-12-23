@@ -752,14 +752,8 @@ a commitment yet.
 **In short.** Known, smaller gaps in the converter, none of them scheduled. The validated standard
 library and modules convert despite them; one matters to you only if your code uses that construct.
 
-The first is described in [Limitations](Limitations.md#what-converts-but-doesnt-behave-exactly-like-go);
-the rest are tracked in `src/go2cs/ToDo.md`:
+They are tracked in `src/go2cs/ToDo.md`:
 
-- **The address of another package's pointer- or interface-typed variable**, such as `&otherpkg.ErrMissing`,
-  or of a variable whose storage lives somewhere else, such as `runtime.MemProfileRate`, points at a copy, so
-  writes through it are lost
-  ([Known issues](KnownIssues.md#writes-through-the-address-of-another-packages-pointer-or-interface-variable-are-lost)
-  gives the workaround).
 - **The remaining dynamic-struct implicit-cast checks** in the `AssignStmt`, `CompositeLit`,
   `IndexExpr`, `BinaryExpr`, `UnaryExpr`, `SelectorExpr`, `TypeSwitchStmt` and `ValueSpec` visitors.
 - **Complete comment conversion**, free-floating comments included, which depends on

@@ -53,7 +53,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAoagoKCpJiCgoKUgoKClIKUgoKClIKCpIKCgpSCgpSCgg==")]
+[assembly: GoPositionMap("dot.go", "dot.cs", "/II=")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAscgoKCpJiCgoKUgoKClIKUgoKClIKCpIKCgpSCgpSCgpSCkoKkgoKCgoKClIKCgoKUlIKoooKUkA==", "88-88:1")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -86,6 +87,7 @@ public static partial class main_package
     // item of the project guarantees.
 
     // <ImportInitializers>
+    [GoInit] internal static void initᴛᴛimportꓸerrors() => builtin.initPackage(typeof(errors_package));
     [GoInit] internal static void initᴛᴛimportꓸflag() => builtin.initPackage(typeof(flag_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     [GoInit] internal static void initᴛᴛimportꓸgoꓸxpkgvar() => builtin.initPackage(typeof(global::go.go.xpkgvar_package));

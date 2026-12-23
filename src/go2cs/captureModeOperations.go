@@ -138,6 +138,7 @@ func collectCaptureModeMethods(pkg *packages.Package) {
 	// IMPORTED package's syntax from; record the root here, where every driver already hands it in.
 	currentLoadedPackage = pkg
 	importedAddressedGlobals = map[*types.Package]map[types.Object]bool{}
+	importedForwardedGlobals = map[*types.Package]map[string]bool{}
 	visited := map[*packages.Package]bool{}
 	captureModeCandidates = nil
 

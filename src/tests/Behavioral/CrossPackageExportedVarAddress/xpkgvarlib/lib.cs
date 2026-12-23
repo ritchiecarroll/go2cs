@@ -1,5 +1,6 @@
 namespace go.go;
 
+using errors = errors_package;
 using sync = sync_package;
 
 partial class xpkgvar_package {
@@ -33,5 +34,12 @@ public static ref slice<nint> Table => ref ((StaticBox<slice<nint>>)ᏑTable).Va
 public static nint ReadN() { return N; }
 
 public static nint ReadS() { return S.N; }
+
+public static error ErrMissing = errors.New("missing");
+public static ж<Counter> Shared = Ꮡ(new Counter(n: 1));
+public static ж<Counter> Unset;
+
+public static error Lookup() { return ErrMissing; }
+public static nint Count() { return (~Shared).Value(); }
 
 } // end xpkgvar_package

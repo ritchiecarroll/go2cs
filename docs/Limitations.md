@@ -265,14 +265,12 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
        process with System.AccessViolationException in slice<byte>'s constructor and the recover does not run;
        the three workaround forms print Go's lines. Census: 0 sites in the standard library on four targets and 0
        in the demo closures. DESIGN-array-pointer-doors.md 19.7. -->
-* **The address of another package's pointer- or interface-typed variable is the address of a copy.** An
-  exported variable with a value type has its own storage, so `&otherpkg.V`, `f := otherpkg.V.Reset`,
-  `flag.BoolVar(&otherpkg.Debug, ...)` and `&otherpkg.S.Field` reach the variable itself, as in Go. Two kinds are
-  still handed to another package as a copy when it takes their address, so a write through it never reaches the
-  variable: a variable whose type is a pointer or an interface (`&otherpkg.ErrMissing`), and a variable whose
-  storage lives somewhere else (`runtime.MemProfileRate`, or one declared with a two-argument `//go:linkname`).
-  Reading them, assigning to them and calling their methods work. Take the address in the declaring package, or
-  have it export an accessor
+* **The address of another package's `//go:linkname` variable is the address of a copy.** `&otherpkg.V`,
+  `f := otherpkg.V.Reset`, `flag.BoolVar(&otherpkg.Debug, ...)`, `&otherpkg.S.Field` and `&otherpkg.ErrMissing` reach the
+  variable itself, as in Go. One kind does not: a variable that its package declares with a two-argument
+  `//go:linkname`, whose storage is a third package's. Reading it, assigning to it and calling its methods work. Take the
+  address in the package that holds the storage, or have it export an accessor. With go2cs 1.26.12.1 and earlier the
+  address of a variable whose type is a pointer or an interface is a copy too
   ([Known issues](KnownIssues.md#writes-through-the-address-of-another-packages-pointer-or-interface-variable-are-lost)).
   <!-- The fix of 1.26.10.2 (docs/phase4/DESIGN-crosspkg-exported-box.md, ACCEPTED; owner's option (b) of 2026-10-25,
        COORD's OQ-1 ruling value kind only). The owner boxes an exported value-kind var:
