@@ -4265,6 +4265,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckTypeInference() => CheckTarget("TypeInference");
 
     [TestMethod]
+    public void CheckTypeParamArrayLengths() => CheckTarget("TypeParamArrayLengths");
+
+    [TestMethod]
     public void CheckTypeParamArraySlice() => CheckTarget("TypeParamArraySlice");
 
     [TestMethod]

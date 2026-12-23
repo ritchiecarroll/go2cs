@@ -5411,6 +5411,25 @@ pointer type, and a type parameter's type is its constraint, so the address boxe
      release. The approximate form `[P ~*[3]int]` did not compile in that release (the entry below), so it is not
      named here. -->
 
+## With go2cs 1.26.11.1 or earlier, the address of an element is a copy in generic code over arrays of several lengths {#with-go2cs-126111-or-earlier-the-address-of-an-element-is-a-copy-over-arrays-of-several-lengths}
+
+**Symptom.** In generic code whose type parameter takes arrays of more than one length, `[T [4]byte | [8]byte]`, the
+address of an element compiles and runs but points at a copy of the element, so a write through it does not reach the
+array: `p := &d[1]; *p = 9` with `d T`, `&b.sum[i]` with `sum T` a field, and `&(*d)[0]` with `d *T`. There is no message.
+Storing into an element (`d[1] = 9`) follows Go. The address of a field's own array element, `&x[0].v[1]`, does not build
+(CS0103).
+
+**Cause.** The converter took an element's address through the array's own box only when every array of the type set has
+one length, which is what Go calls a core type. Arrays of several lengths have none, so the address boxed a copy.
+
+**Fix.** Fixed in go2cs 1.26.12.1; re-convert with it.
+
+**Workaround.** Store into the element by its index instead of through its address.
+
+<!-- 2026-12-23 (C3). Measured with src/tests/Behavioral/TypeParamArrayLengths, which did not build (CS0103), and with a
+     probe of the three silent forms, which printed [1 2 3 4] where Go prints [0 2 3 4]: both at 906f4ea721. The converter
+     of nuget-1.26.11.1 was run on the probe and writes the same three copies, `Ꮡ(d[1])`. -->
+
 ## With go2cs 1.26.11.1 or earlier, go-toml's Unmarshal panics and reflect2 does not build {#with-go2cs-126111-or-earlier-go-toml-unmarshal-panics}
 
 **Symptom.** With `github.com/pelletier/go-toml/v2`, the TOML library `viper` and `gin` use, `toml.Unmarshal` of a

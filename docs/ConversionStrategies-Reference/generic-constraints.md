@@ -43,6 +43,26 @@ SliceExtensions.slice(this IEnumerable<T>), which slices a COPY, so a write thro
 (Guarded by `TypeParamArraySlice`: seven slicing forms over `~[2]int` and `~[3]int`, named and unnamed type
 arguments, values vs Go.)
 
+### The address of an element of a type-parameter array
+
+`p := &d[1]` with `d T` and `type digest interface{ [4]byte | [8]byte }` as the constraint of `T` takes the
+element's address through the box of the array that holds it, as a concrete array's does:
+
+```csharp
+internal static (T, byte) local<T>(T dʗp)
+    where T : /* digest */ IArray<byte>, new()
+{
+    ref var d = ref heap(dʗp.ΔCopy(), out var Ꮡd);
+
+    var p = Ꮡd.at<byte>(1);
+```
+
+`arrayCore` (`constraintOperations.go`) decides that the value is an array. It takes any number of lengths: Go gives such
+a type parameter no core type, but its value is an array whichever length the type argument has. `Ꮡ(d[1])` would box a
+copy of the element.
+<!-- src/tests/Behavioral/TypeParamArrayLengths/main.cs.target, func local. --> (Guarded by `TypeParamArrayLengths`: a
+local, a field, a pointer to the caller's array, a captured parameter, a slice of arrays and field chains, values vs Go.)
+
 ## A type set of COMPOSITE terms lifts nothing — the union survives only as a comment
 
 The array-core entry above is one SHAPE of a wider rule; `runtime/pprof`'s
