@@ -17,6 +17,7 @@ import (
 	"math"
 	"math/big"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -1137,6 +1138,283 @@ func (v *Visitor) boundedShiftLeavesInt32(binaryExpr *ast.BinaryExpr) bool {
 	}
 
 	return !inInt32(constant.Shift(left, token.SHL, uint(bound)))
+}
+
+// int32ShiftMisread reports whether a shift of an untyped constant that cannot leave C#'s 32-bit int by itself
+// (boundedShiftLeavesInt32 answers false for `1 << (n & 15)`) stands where C# reads it as an int all the same. There are
+// two such places. Arithmetic on it runs in 32 bits until an operand is wider, so `(1 << (n & 15)) * 1000000` wrapped
+// without a word: 32768000000 in Go, -1591738368 here. And a slot that takes the value's own type, an interface's or a
+// type parameter's, took an int32: `any(1 << (n & 7)).(int)` failed. Where C# converts the value to an nint at once
+// (`x := 1 << (n & 7)`, `x + 1<<(n&7)`, an int parameter, an index), the literal stays as Go writes it.
+func (v *Visitor) int32ShiftMisread(shift *ast.BinaryExpr) bool {
+	if tv, ok := v.info.Types[shift]; !ok || tv.Value != nil {
+		// The place of a constant types it (untypedConstBoxCast, untypedIntGenericArgCastType).
+		return false
+	}
+
+	parents := v.currentFuncParents()
+
+	for child, parent := ast.Node(shift), parents[shift]; parent != nil; child, parent = parent, parents[parent] {
+		switch node := parent.(type) {
+		case *ast.ParenExpr:
+			continue
+		case *ast.UnaryExpr:
+		case *ast.BinaryExpr:
+			switch node.Op {
+			case token.EQL, token.NEQ, token.LSS, token.LEQ, token.GTR, token.GEQ:
+				other := node.X
+
+				if child == ast.Node(node.X) {
+					other = node.Y
+				}
+
+				// A comparison widens the narrower side, unless the other one is an interface, which boxes this one.
+				basic, ok := types.Unalias(v.info.TypeOf(other)).Underlying().(*types.Basic)
+
+				return !ok || basic.Info()&types.IsInteger == 0
+			case token.SHL, token.SHR:
+				if child == ast.Node(node.Y) {
+					return false
+				}
+			}
+		default:
+			return !v.slotIsNint(parent, child)
+		}
+
+		switch _, _, reading := v.readsAsInt32(parent.(ast.Expr)); reading {
+		case int32Left:
+			return true
+		case int32Not:
+			return false
+		}
+	}
+
+	return true
+}
+
+// int32Reading is how C# computes an int expression of Go's (readsAsInt32).
+type int32Reading int
+
+const (
+	int32Not  int32Reading = iota // as an nint, or it is no int
+	int32Fits                     // as an int, and every value it can take is one
+	int32Left                     // as an int, and it can leave 32 bits
+)
+
+// readsAsInt32 reports whether C# computes a Go int expression in its 32-bit int, and the range of its values then: it
+// does where every operand is a constant within int32 or a shift of one by a bounded count. A part that can leave 32 bits
+// is no int operand of the whole: int32ShiftMisread casts the shifts in it.
+func (v *Visitor) readsAsInt32(expr ast.Expr) (lo, hi int64, reading int32Reading) {
+	const maxMagnitude = 1 << 32
+
+	ranged := func(values ...int64) (int64, int64, int32Reading) {
+		lo, hi := slices.Min(values), slices.Max(values)
+
+		if lo < math.MinInt32 || hi > math.MaxInt32 {
+			return lo, hi, int32Left
+		}
+
+		return lo, hi, int32Fits
+	}
+
+	expr = ast.Unparen(expr)
+	tv, ok := v.info.Types[expr]
+
+	if !ok {
+		return 0, 0, int32Not
+	}
+
+	if tv.Value != nil {
+		if value, exact := constant.Int64Val(constant.ToInt(tv.Value)); exact && value >= math.MinInt32 && value <= math.MaxInt32 {
+			return value, value, int32Fits
+		}
+
+		return 0, 0, int32Not
+	}
+
+	switch node := expr.(type) {
+	case *ast.UnaryExpr:
+		lo, hi, reading = v.readsAsInt32(node.X)
+
+		if reading != int32Fits {
+			return 0, 0, int32Not
+		}
+
+		switch node.Op {
+		case token.ADD:
+			return lo, hi, int32Fits
+		case token.SUB:
+			return ranged(-hi, -lo)
+		case token.XOR:
+			return ranged(^hi, ^lo)
+		}
+	case *ast.BinaryExpr:
+		lo, hi, reading = v.readsAsInt32(node.X)
+
+		if reading != int32Fits {
+			return 0, 0, int32Not
+		}
+
+		if node.Op == token.SHL || node.Op == token.SHR {
+			if !types.Identical(tv.Type, types.Typ[types.Int]) || v.untypedConstCompoundShiftOperand(node) {
+				return 0, 0, int32Not
+			}
+
+			bound, bounded := v.shiftCountUpperBound(node.Y)
+
+			switch {
+			case !bounded || bound < 0 || bound > 31 || v.shiftCountGuarded(node.Y, 64):
+				// A constant is cast for such a count, by its bound (boundedShiftLeavesInt32) or for golib's guard. Any
+				// other left operand is an int still: C# masks the count to five bits, and the guard, `x.Lsh(n)`, takes
+				// the overload of its receiver's type, which shifts in 32.
+				if v.info.Types[node.X].Value != nil {
+					return 0, 0, int32Not
+				}
+
+				return lo, hi, int32Left
+			case node.Op == token.SHR:
+				return ranged(lo, hi, lo>>bound, hi>>bound)
+			case v.info.Types[node.X].Value != nil && v.boundedShiftLeavesInt32(node):
+				return 0, 0, int32Not
+			}
+
+			return ranged(lo, hi, lo<<bound, hi<<bound)
+		}
+
+		lo2, hi2, reading2 := v.readsAsInt32(node.Y)
+
+		if reading2 != int32Fits {
+			return 0, 0, int32Not
+		}
+
+		switch node.Op {
+		case token.ADD:
+			return ranged(lo+lo2, hi+hi2)
+		case token.SUB:
+			return ranged(lo-hi2, hi-lo2)
+		case token.MUL:
+			return ranged(lo*lo2, lo*hi2, hi*lo2, hi*hi2)
+		case token.QUO, token.REM:
+			magnitude := max(-lo, hi)
+
+			return ranged(-magnitude, magnitude)
+		case token.AND, token.OR, token.XOR, token.AND_NOT:
+			// The bits of two ints are an int's, signed as the wider one is.
+			power := int64(1)
+
+			for power < maxMagnitude && power <= max(-lo-1, hi, -lo2-1, hi2) {
+				power <<= 1
+			}
+
+			if lo >= 0 && lo2 >= 0 {
+				return ranged(0, power-1)
+			}
+
+			return ranged(-power, power-1)
+		}
+	}
+
+	return 0, 0, int32Not
+}
+
+// slotIsNint reports whether parent gives child, a Go int, a place that C# declares as an nint and so converts a C# int
+// to: a variable, an element, a field, a parameter, a result, an index, or an explicit conversion.
+func (v *Visitor) slotIsNint(parent, child ast.Node) bool {
+	isInt := func(t types.Type) bool {
+		return t != nil && types.Identical(t, types.Typ[types.Int])
+	}
+
+	// The type a composite literal's element has, by its position or its key.
+	elementType := func(composite *ast.CompositeLit, position int, key ast.Expr) types.Type {
+		switch under := types.Unalias(v.getType(composite, false)).Underlying().(type) {
+		case *types.Slice:
+			return under.Elem()
+		case *types.Array:
+			return under.Elem()
+		case *types.Map:
+			return under.Elem()
+		case *types.Struct:
+			for i := 0; i < under.NumFields(); i++ {
+				if ident, ok := key.(*ast.Ident); key == nil && i == position || ok && ident.Name == under.Field(i).Name() {
+					return under.Field(i).Type()
+				}
+			}
+		}
+
+		return nil
+	}
+
+	switch node := parent.(type) {
+	case *ast.IndexExpr:
+		if child != ast.Node(node.Index) {
+			return false
+		}
+
+		overMap, ok := types.Unalias(v.getType(node.X, false)).Underlying().(*types.Map)
+
+		return !ok || isInt(overMap.Key())
+	case *ast.SliceExpr:
+		return child != ast.Node(node.X)
+	case *ast.ValueSpec:
+		return len(node.Names) == 1 && isInt(v.info.TypeOf(node.Names[0]))
+	case *ast.AssignStmt:
+		return len(node.Lhs) == 1 && isInt(v.info.TypeOf(node.Lhs[0]))
+	case *ast.SendStmt:
+		channel, ok := types.Unalias(v.getType(node.Chan, false)).Underlying().(*types.Chan)
+
+		return ok && isInt(channel.Elem())
+	case *ast.CompositeLit:
+		for i, element := range node.Elts {
+			if ast.Node(element) == child {
+				return isInt(elementType(node, i, nil))
+			}
+		}
+	case *ast.KeyValueExpr:
+		composite, ok := v.currentFuncParents()[node].(*ast.CompositeLit)
+
+		if !ok {
+			return false
+		}
+
+		if child == ast.Node(node.Key) {
+			overMap, ok := types.Unalias(v.getType(composite, false)).Underlying().(*types.Map)
+
+			return ok && isInt(overMap.Key())
+		}
+
+		return isInt(elementType(composite, -1, node.Key))
+	case *ast.ReturnStmt:
+		parents := v.currentFuncParents()
+
+		for up := parents[parent]; up != nil; up = parents[up] {
+			// C# may infer a lambda's result from what it returns.
+			if _, inLiteral := up.(*ast.FuncLit); inLiteral {
+				return false
+			}
+		}
+
+		signature, ok := v.info.TypeOf(v.currentFuncDecl.Name).(*types.Signature)
+
+		if !ok || signature.Results().Len() != len(node.Results) {
+			return false
+		}
+
+		for i, result := range node.Results {
+			if ast.Node(result) == child {
+				return isInt(signature.Results().At(i).Type())
+			}
+		}
+	case *ast.CallExpr:
+		if fun := v.info.Types[node.Fun]; fun.IsType() {
+			_, toBasic := types.Unalias(fun.Type).Underlying().(*types.Basic)
+
+			return toBasic
+		}
+
+		return v.argumentIsNint(node, child, isInt)
+	}
+
+	return false
 }
 
 // shiftCountUpperBound returns the largest value a shift count can take when a constant mask or modulus bounds it:
@@ -3204,13 +3482,14 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 							if isNamed {
 								shiftExpr = fmt.Sprintf("(%s)%s", resolvedCS, shiftExpr)
 							}
-						} else if compoundOperand || underlyingCS == "nint" && v.boundedShiftLeavesInt32(binaryExpr) {
+						} else if compoundOperand || underlyingCS == "nint" && (v.boundedShiftLeavesInt32(binaryExpr) || !isNamed && v.int32ShiftMisread(binaryExpr)) {
 							// Underlying is `int`/`nint` and the operand is an UntypedInt wrapper
 							// (untypedConstCompoundShiftOperand): cast the OPERAND so the shift runs at the
 							// context's width, `((nint)(bias + 1) << (int)(s))`, as the wide arm does.
 							// A bare literal or constant reference at Go `int` takes the same cast when its
 							// bounded count can carry the shift out of 32 bits (boundedShiftLeavesInt32):
-							// `((nint)1 << (int)(n & 63))`.
+							// `((nint)1 << (int)(n & 63))`. So it does where a C# int would be read as one
+							// (int32ShiftMisread): `((nint)1 << (int)(n & 15)) * 1000000`.
 							castLeftOperand := leftOperand
 
 							// A compound operand Go binds as tightly as the shift (`2*bias << n`) renders without its own

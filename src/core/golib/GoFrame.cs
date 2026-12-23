@@ -612,29 +612,72 @@ namespace go;
     // converter thunk in between (`ᴛ1 => catchError(ref ᴛ1.DerefOrNull())`) changes nothing, and any other call of
     // the function, a helper call included, finds it clear. Nothing is read from frames, and an unflagged defer and
     // every other call pay nothing.
+    //
+    // A FUNC VALUE is flagged when it may hold a function that recovers (the converter's collectRecoverForms), and may hold
+    // another: with `f := helper; defer f()`, where helper calls catchError, helper leaves the mark, and catchError took
+    // it, stopped the panic and said nothing, where Go's recover returns nil. So the mark names the function the defer
+    // named (DeferredCallee), and no other takes it.
 
     /// <summary>
     /// Whether the running call of the calling function is the deferred call Go's <c>recover</c> rule asks about:
     /// reads and clears the mark a <c>recovers: true</c> registration sets just before its call.
     /// </summary>
+    /// <param name="function">The calling function's name, which the C# compiler writes.</param>
     /// <returns><c>true</c> when the caller was invoked as a deferred call; otherwise, <c>false</c>.</returns>
-    public static bool TakeDeferredCall()
+    public static bool TakeDeferredCall([System.Runtime.CompilerServices.CallerMemberName] string function = "")
     {
         GoThreadState state = GoThreadState.Current;
-        bool pending = state.DeferredCallPending;
+
+        if (!state.DeferredCallPending)
+            return false;
+
         state.DeferredCallPending = false;
-        return pending;
+
+        // The answer matters only while a panic waits to be recovered: a name is read then alone.
+        return state.RecoverablePanic is null or { Recovered: true } || state.DeferredCallee is not { } callee || MayStandFor(callee, function);
+    }
+
+    // Whether the function a defer named may be the one called `function`. By name, which every build keeps, as
+    // IsTheDeferredCall compares a literal: false only for a function of another name and for a Go literal, which is the
+    // deferred call itself. A closure of golib's or of the converter's (`ᴛ1 => catchError(ᴛ1)`) stands for a function it does
+    // not name, and one without a name for any: a panic recovered too often is the old behavior, a lost recover is not.
+    [UnconditionalSuppressMessage("Trimming", "IL2026",
+        Justification = "Reads a delegate's own method, and whether it carries GoFuncAttribute. Where it cannot be read (Native AOT) the mark is taken, as it was.")]
+    private static bool MayStandFor(Delegate callee, string function)
+    {
+        callee = golib.GoFuncPair.Underlying(callee);
+
+        if (DiagnosticMethodInfo.Create(callee) is not { } method || IsGolib(method) || IsConverterClosure(method.Name, callee.Method))
+            return true;
+
+        return FunctionName(method.Name).SequenceEqual(FunctionName(function));
+    }
+
+    // A function's name without what marks its other bodies: a method's own beside its forwarder (`M⁔`) and its M:N twin
+    // (`Mꞏtwin`). A method taken from an interface (`defer i.M()`, `f := i.M`) is bound to the explicit implementation go2cs-gen
+    // writes, whose name has the interface's before its own (`go.main_package.I.M`).
+    private static ReadOnlySpan<char> FunctionName(string name)
+    {
+        ReadOnlySpan<char> bare = name.AsSpan(name.LastIndexOf('.') + 1);
+
+        if (bare.EndsWith("ꞏtwin"))
+            bare = bare[..^"ꞏtwin".Length];
+
+        return bare.TrimEnd('⁔');
     }
 
     /// <summary>
     /// Wraps a deferred call whose callee calls <c>recover</c>, so the callee can tell it was the deferred call
     /// (see <see cref="TakeDeferredCall"/>); a nil call stays nil, to fault as Go's nil deferred func does.
     /// </summary>
-    internal static Action? Recovering(Action? call, bool recovers) =>
-        recovers && call is not null ? new RecoveringCall(call).Invoke : call;
+    /// <param name="call">The registered call.</param>
+    /// <param name="recovers">Whether the callee may call <c>recover</c>.</param>
+    /// <param name="callee">The function the defer names, where <paramref name="call"/> is golib's closure over it and its arguments.</param>
+    internal static Action? Recovering(Action? call, bool recovers, Delegate? callee = null) =>
+        recovers && call is not null ? new RecoveringCall(call, callee ?? call).Invoke : call;
 
     // A class rather than a lambda so ReRaisedByTheDeferredDelegate can see through it to the call it stands for.
-    internal sealed class RecoveringCall(Action call)
+    internal sealed class RecoveringCall(Action call, Delegate callee)
     {
         internal Action Call { get; } = call;
 
@@ -642,6 +685,7 @@ namespace go;
         {
             GoThreadState state = GoThreadState.Current;
             state.DeferredCallPending = true;
+            state.DeferredCallee = callee;
 
             try
             {
@@ -650,6 +694,7 @@ namespace go;
             finally
             {
                 state.DeferredCallPending = false;
+                state.DeferredCallee = null;
             }
         }
     }
