@@ -1350,6 +1350,21 @@ unless the project asks for them, which makes the publish a little faster
 <!-- 2026-11-28 (i9 seat claude/i9-aot-fold-default): the fold-off default. The 18 min 9 s reading is P3's on the
      published 1.26.11.1 packages, which predate it; no publish with the new default has been timed on that machine,
      so no figure is given. -->
+
+**Memory.** The compiler also needs memory in proportion to the program. With the 1.26.12.1 packages, a program that uses
+`modernc.org/sqlite` took about 23 minutes on a 4-core `linux-x64` machine, needed about 14 GB and made an executable of
+528 MB. When the compiler ends with `System.OutOfMemoryException` although memory is free, it has met .NET's own limit: in
+a container with a memory limit, .NET uses at most three quarters of it for its heap, 12 GB of 16. Give the container more
+memory, or add swap and raise the limit for the publish with the environment variable `DOTNET_GCHeapHardLimit`. Its value
+is in hexadecimal and must be written without `0x`: `DOTNET_GCHeapHardLimit=500000000` is 20 GB. The compiler ignores a
+value written with `0x`.
+<!-- 2026-12-23 (P6), packages 1.26.12.1-ci.51355785113, ILC of SDK 10.0.404: sqlite-cs's demo at 2a68008, a
+     container of 14,338,224,128 bytes with 10 GB of swap. Four publishes ended in OutOfMemoryException in
+     ElfObjectWriter.EmitRelocation with ILC at 10.5 GB: plain, with swap, with DOTNET_GCHeapHardLimit=0x500000000, and with
+     a larger vm.max_map_count. With 500000000 without 0x: rc 0, 1,372 s with the C# compiled beforehand, ILC peak
+     14,276,496 kB resident and swapped. A native program that prints GC.GetConfigurationVariables shows no
+     GCHeapHardLimit for the 0x form. Windows (COORD, the same day): 684 MB, 36 minutes. -->
+
 With the 1.26.10.3 packages the walkthrough's program does not publish at
 all on `linux-x64`: the compiler stops at the native string table's 2 GiB ceiling
 ([how to recognize it](Tuning.md#native-aot-method-body-folding)). A build, `dotnet run` and a publish without
@@ -4762,6 +4777,33 @@ code under the JIT.
      The containers are registered by go2cs-gen's EscapeRegistryGenerator, whose remarks list the conversion inside generic
      code. claude/p6-escape-registry (6b6a932aac, after 1.26.12.1) cures the literal and the pointer method; the generic
      function is open. -->
+
+## <a id="under-native-aot-a-program-can-stop-with-reports-no-instance-fields-for-a-struct-that-holds-an-inline-array"></a>Under Native AOT, a program can stop with "reports no instance fields" for a struct that holds an inline array {#under-native-aot-a-program-can-stop-with-reports-no-instance-fields-for-a-struct-that-holds-an-inline-array}
+
+**Symptom.** A Native AOT executable (`PublishAot`) stops with status 2 and a `System.InvalidOperationException` that names
+a type of `go.arrays`, for example "go2cs: go.arrays.array6<uintptr> ... occupies 48 bytes and reports no instance fields —
+its field metadata was removed, most likely by trimming". Without Native AOT the same program works.
+
+**Who meets it.** A program with a struct that go2cs lays out with its arrays inline, because the struct's package reads it
+through `unsafe.Pointer`. `golang.org/x/sys/unix` and `modernc.org/libc` have such structs. The program stops when it takes
+the address of a field of that struct as a number, among other uses, so a program that uses these packages can also run
+without meeting it. A program that uses `modernc.org/sqlite` on Linux stops at its first query.
+
+**Cause.** The Native AOT compiler drops the field information of the inline array types, and the message's advice about
+trimming does not help: the packages' default already keeps the assemblies whole.
+
+**Workaround.** Publish without Native AOT.
+<!-- 2026-12-23 (P6), linux-x64, packages 1.26.12.1-ci.51355785113, ILC of SDK 10.0.404: sqlite-cs's demo
+     at 2a68008 converted with -recurse=nuget publishes (527,675,504 bytes) and exits 2 with nothing printed; the stack is
+     GoFieldMetadata.InstanceFields, GoZeroSizeFacts.Classify, FieldRefBox.get_TargetsSharedZeroSizeSlot, libc.NewTLS,
+     sqlite.newConn. Go prints four lines, as the repository's JIT proof does. README's program (fatih/color) and
+     go-sqlite3's demo publish and run. Cause, by a probe library of seven generic structs published with
+     TrimMode=partial: ILC's default rooting compiles a library's generic struct over a shared reference type, which it
+     cannot do when the parameter is constrained to struct or unmanaged; those three report 0 fields, the unconstrained
+     and interface-constrained ones report all. The family carries the constraint on purpose
+     (DESIGN-array-value-storage.md, 7.7.2). x/sys/unix is named from its admitted structs, not from a program that
+     stopped. Earlier releases not run. The cure, golib's zero-size question answered from the element type, is
+     claude/p6-inline-array-aot for the release after 1.26.12.1. -->
 
 ## <a id="under-native-aot-reflectmakefunc-panics-for-a-func-type-that-only-reflectfuncof-built"></a>Under Native AOT, `reflect.MakeFunc` panics for a func type that only `reflect.FuncOf` built {#under-native-aot-reflectmakefunc-panics-for-a-func-type-that-only-reflectfuncof-built}
 
