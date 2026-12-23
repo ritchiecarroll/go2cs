@@ -514,6 +514,7 @@
     <None Include="$(MSBuildThisFileDirectory)hostFatalClass_test.go" />
     <None Include="$(MSBuildThisFileDirectory)hostFatalModuleEvidence_test.go" />
     <None Include="$(MSBuildThisFileDirectory)hostLaunchLoadTime_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)hostPlatformProps_test.go" />
     <None Include="$(MSBuildThisFileDirectory)headerStore.go" />
     <None Include="$(MSBuildThisFileDirectory)headerStore_test.go" />
     <None Include="$(MSBuildThisFileDirectory)headerValueStore.go" />

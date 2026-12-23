@@ -1231,7 +1231,10 @@ Or, for Visual Studio, put it in your `.csproj`, which makes your project's refe
      35cdde844d: 1 of 4 failed.
      The test script still builds with the variable alone; naming both flags there is on the list after the release.
      Windows, H, 2026-12-23: 5 of 6 first builds stopped (CS2012, "used by another process") while a windows/amd64 tree
-     named its platform too; since row 313 it does not, and 5 of 5 pass, no library built twice. -->
+     named its platform too; since row 313 it does not, and 5 of 5 pass, no library built twice.
+     2026-12-23 (P1), January: on claude/p1-host-platform the library defaults to the machine's platform
+     (src/core/GoHostPlatform.props), so a tree converted for that machine names nothing. This entry moves to Issues in
+     older versions when that ships; what stays is a tree converted for another platform than the machine's. -->
 
 ## Ubuntu's packaged .NET 10 can end a converted program early
 

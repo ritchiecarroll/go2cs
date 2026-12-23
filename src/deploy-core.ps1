@@ -244,33 +244,12 @@ if ($PSCmdlet.ShouldProcess($collisionsDst, 'stage go2cs/fieldAccessCollisions.t
 # Pins $(go2csPath) to this deploy root for every project beneath it, so all
 # $(go2csPath)core\... / $(go2csPath)gen\... references resolve with no per-build flag.
 #
-# It also defaults GoTargetOS/GoTargetArch to the corpus flavor of the host that deploys. A program
-# converted in place here (go2cs -recurse -go2cspath <this root>) keeps THIS props -- the converter
-# never overwrites a props it did not write -- so without these defaults every L3 project built its
-# csproj default, the windows flavor, and a program built on Linux or macOS died at start on
-# kernel32.dll unless each build named -p:GoTargetOS. Both stay condition-guarded on empty, so an
-# explicit -p: global or an environment variable still wins. A host whose GOOS the corpus does not
-# carry ($HostGoos is $null) gets no default rather than a guess, as in _paths.ps1. The arch is
-# Get-HostFlavorArch's, the one every other instrument on this host builds: an Apple-silicon host keeps
-# darwin/amd64 under _paths.ps1's interim pin until D5, so a deploy there does not default a flavor
-# the host's own instruments do not build.
-$hostFlavorArch = Get-HostFlavorArch -Goos $HostGoos -Goarch $HostGoarch
-$platformLines = ''
-if ($HostGoos -and $hostFlavorArch) {
-    $platformLines = @"
-
-  <!-- The corpus flavor of the host that ran deploy-core.ps1. Override with -p:GoTargetOS and
-       -p:GoTargetArch (or the environment variables of the same names) to build another flavor. -->
-  <PropertyGroup Condition="'`$(GoTargetOS)' == ''">
-    <GoTargetOS>$HostGoos</GoTargetOS>
-  </PropertyGroup>
-
-  <PropertyGroup Condition="'`$(GoTargetArch)' == ''">
-    <GoTargetArch>$hostFlavorArch</GoTargetArch>
-  </PropertyGroup>
-"@
-}
-
+# It also imports core/GoHostPlatform.props, which defaults GoTargetOS/GoTargetArch to the platform of the
+# machine that builds. A program converted in place here (go2cs -recurse -go2cspath <this root>) keeps THIS
+# props -- the converter never overwrites a props it did not write -- so without that default every L3 project
+# built its csproj default, the windows flavor, and a program built on Linux or macOS died at start on
+# kernel32.dll unless each build named -p:GoTargetOS. An explicit -p: global or an environment variable
+# still wins.
 $propsContent = @'
 <Project>
 
@@ -282,7 +261,10 @@ $propsContent = @'
   <PropertyGroup>
     <go2csPath>$(MSBuildThisFileDirectory)</go2csPath>
   </PropertyGroup>
-'@ + $platformLines + @'
+
+  <!-- The platform an unnamed build takes: the machine's own. -p:GoTargetOS and -p:GoTargetArch
+       (or the environment variables of the same names) build another. -->
+  <Import Project="$(MSBuildThisFileDirectory)core/GoHostPlatform.props" />
 
 </Project>
 '@

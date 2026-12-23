@@ -58,7 +58,7 @@
        defended against — ruled 2026-08-31. If you meet that stack trace, the target and the host
        disagree; nothing is wrong with the code under test. -->
   <!-- cgo Phase 2 increment 3b1: the converter's scalar bindings, one generated golden per OS (src/go2cs holds each
-       equal to the generator), with the C types they name hand-declared until increment 3d. An UNSET $(GoTargetOS) is
+       equal to the generator), with the C types they name hand-declared until increment 3d. An EMPTY $(GoTargetOS) is
        the windows flavour here (see the netapi32 gate below), so windows' files are removed only when another OS is
        named. GOCGO_FLAVOUR_* tells CgoScalarWrapperTests which flavour it compiled. -->
   <PropertyGroup Condition="'$(GoTargetOS)' == 'linux'">
@@ -236,12 +236,11 @@
        declaration-only check and then dies in a module initializer, which reads like a regression
        in whatever is under test rather than as NOT MEASURED.
 
-       The empty case is why this tests '' explicitly rather than mirroring the linux gate's shape:
-       $(GoTargetOS) is UNSET in this project (the corpus defaults it per-package, not in a shared
-       props file), and unset means the default windows corpus. A bare "!= 'windows'" therefore
-       removes this file on every ordinary run, and a filtered `dotnet test` answers "No test matches"
-       with EXIT 0 — an instrument that measures nothing and reports success. Measured, not
-       assumed: `-getProperty:GoTargetOS` returns "" here. -->
+       The empty case is tested explicitly because an empty $(GoTargetOS) means the windows corpus. Since
+       core/GoHostPlatform.props the property is never empty in this tree: src/Directory.Build.props
+       defaults it to the machine's platform, here and in the library alike. Before that it was unset in
+       this project, a bare "!= 'windows'" removed this file on every ordinary run, and a filtered
+       `dotnet test` answered "No test matches" with EXIT 0. -->
   <ItemGroup Condition="'$(GoTargetOS)' != '' and '$(GoTargetOS)' != 'windows'">
     <Compile Remove="WindowsNetUserInfoTests.cs" />
     <!-- C44: os.Args under the apphost and the dotnet muxer; syscall's windows GetCommandLine hand-own and os's split. -->

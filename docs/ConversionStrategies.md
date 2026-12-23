@@ -1087,8 +1087,9 @@ such as `amd64/`, `linux-amd64/`, `linux-arm64/` and `darwin-arm64/`. For exampl
      2026-11-30 (visitor docs fixes, Reviewer C): darwin/arm64 joined the universe (src/go2cs/platformLattice.go:48
      `platformUniverse`; src/core/runtime/darwin-arm64, src/core/syscall/darwin-arm64). -->
 
-The project compiles its flat files plus the one folder named by the `GoTargetOS` build property. It
-defaults to `windows`; a build sets another target with, for example, `-p:GoTargetOS=linux`. A package
+The project compiles its flat files plus the one folder named by the `GoTargetOS` build property. In this
+repository and in a deployed copy it defaults to the machine that builds, and to `windows` where a project file
+stands alone; a build sets another target with, for example, `-p:GoTargetOS=linux`. A package
 with OS subfolders keeps a `package_info.cs` in each one, and the project compiles the chosen target's
 copy first. The `Exists` conditions let one project file serve both layouts:
 

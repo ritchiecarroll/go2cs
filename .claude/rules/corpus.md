@@ -176,8 +176,10 @@ ONE stdlib, on disk and in any build; no path rewriting anywhere. Five kinds of 
 ## Layout L3 — per-GOOS folders
 
 A package whose emitted C# varies by `GOOS` keeps the varying files in `<pkg>/{windows,linux,darwin}/`; its `.csproj` carries a
-`$(GoTargetOS)` block compiling exactly one, defaulting to **`windows`**. A single-target run HONORS an L3 tree — writes
-`<name>.cs` back into the `<goos>/` folder the tree already holds it in, not a flat duplicate — so a plain build, a plain
+`$(GoTargetOS)` block compiling exactly one. **An unnamed build takes the MACHINE's platform** (`src/core/GoHostPlatform.props`,
+imported above every project here and in a deployed root; the csproj's own `windows` applies only to a project standing alone),
+so the Windows corpus on a Linux or macOS box is `-p:GoTargetOS=windows`. A single-target run HONORS an L3 tree — writes
+`<name>.cs` back into the `<goos>/` folder the tree already holds it in, not a flat duplicate — so on Windows a plain build, a plain
 `-stdlib` reconvert and the seeded-reconvert control all still mean "the Windows corpus" byte for byte (0 new / 0 absent / 0
 content differences). Seeding, the marker gate, the overlay rule and the phantom classification are UNCHANGED by L3. Design:
 `docs/phase4/DESIGN-multiplatform-corpus.md`.

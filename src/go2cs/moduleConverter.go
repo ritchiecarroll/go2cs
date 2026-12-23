@@ -1226,11 +1226,13 @@ func (m *ModuleConverter) generateRecurseBuildFiles() {
 // AdditionalProperties then pass that value on. The arch is pinned with the OS, never left to the build host: an
 // unpinned arch was half of the windows/arm64 refusal.
 //
-// windows/amd64 is not handed on, since it is what the standard library builds with nothing named. A C# project of the
-// user's that references a converted one gets the library as transitive references of its own, without the properties;
-// MSBuild takes a project with and without them for two, and built each library twice at once into one folder. On
-// Windows most first builds of such a project stopped there (CS2012, src/tests/CSharpConsumer, 5 of 6; 0 of 5 without
-// the hand-down, 2026-12-23).
+// The platform the library builds with nothing named is not handed on. A C# project of the user's that references a
+// converted one, and a solution that lists a library project, reach the library without the properties; MSBuild takes a
+// project with and without them for two, and builds each library twice at once into one folder. Through 1.26.12.1 the
+// library's own default was windows/amd64 on every machine, and on Linux such a project did not build (NETSDK1004,
+// MSB4018, CS0234; src/tests/CSharpConsumer and a four-project solution, 2026-12-23). The library now defaults to the
+// machine's platform (src/core/GoHostPlatform.props), and this tree reads that file to learn what the default is. A
+// runtime root without the file is an earlier release's, whose default is windows/amd64.
 func recurseTargetPlatformLines(targetPlatform string) []string {
 	flavour := corpusFlavourOf(corpusLattice(), targetPlatform)
 	goos, goarch := goosOfTarget(flavour), archOfTarget(flavour)
@@ -1242,11 +1244,11 @@ func recurseTargetPlatformLines(targetPlatform string) []string {
 	return []string{
 		"",
 		"  <!-- The platform this tree was converted for. The standard library compiles one per-GOOS and per-GOARCH",
-		"       folder of each platform-varying package, and an unset build takes windows/amd64; these defaults pick",
-		"       the flavour the conversion read, and the ProjectReference metadata hands it to the referenced runtime",
-		"       projects, which do not read this file. Their own default is not handed to them: naming it would make it",
-		"       another build of the same project. A -p:GoTargetOS / -p:GoTargetArch global still wins; change it",
-		"       only together with a re-conversion for that platform. -->",
+		"       folder of each platform-varying package, and an unset build takes the machine's own; these defaults",
+		"       pick the flavour the conversion read, and the ProjectReference metadata hands it to the referenced",
+		"       runtime projects, which do not read this file. The library's own default is not handed to them: naming",
+		"       it would make it another build of the same project. A -p:GoTargetOS / -p:GoTargetArch global still",
+		"       wins; change it only together with a re-conversion for that platform. -->",
 		"  <PropertyGroup Condition=\"'$(GoTargetOS)' == ''\">",
 		fmt.Sprintf("    <GoTargetOS>%s</GoTargetOS>", goos),
 		"  </PropertyGroup>",
@@ -1255,7 +1257,16 @@ func recurseTargetPlatformLines(targetPlatform string) []string {
 		fmt.Sprintf("    <GoTargetArch>%s</GoTargetArch>", goarch),
 		"  </PropertyGroup>",
 		"",
-		"  <ItemDefinitionGroup Condition=\"'$(GoTargetOS)/$(GoTargetArch)' != 'windows/amd64'\">",
+		"  <Import Project=\"$(go2csPath)core/GoHostPlatform.props\"",
+		"          Condition=\"'$(GoHostPlatformImported)' != 'true' and '$(go2csPath)' != '' and Exists('$(go2csPath)core/GoHostPlatform.props')\" />",
+		"",
+		"  <!-- An earlier release's library has no such file and takes windows/amd64. -->",
+		"  <PropertyGroup Condition=\"'$(GoHostPlatformImported)' != 'true'\">",
+		"    <GoHostTargetOS>windows</GoHostTargetOS>",
+		"    <GoHostTargetArch>amd64</GoHostTargetArch>",
+		"  </PropertyGroup>",
+		"",
+		"  <ItemDefinitionGroup Condition=\"'$(GoTargetOS)/$(GoTargetArch)' != '$(GoHostTargetOS)/$(GoHostTargetArch)'\">",
 		"    <ProjectReference>",
 		"      <AdditionalProperties>GoTargetOS=$(GoTargetOS);GoTargetArch=$(GoTargetArch)</AdditionalProperties>",
 		"    </ProjectReference>",

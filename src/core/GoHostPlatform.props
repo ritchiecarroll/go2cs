@@ -1,0 +1,36 @@
+<Project>
+
+  <!-- The platform a build of the converted standard library takes when none is named: the machine's own.
+
+       Some packages keep their platform-varying sources in per-GOOS and per-GOARCH folders, and a build compiles one
+       platform's. GoTargetOS and GoTargetArch name it. This file defaults the two to the platform of the machine that
+       builds, so a plain `dotnet build` makes a library that runs there. A -p:GoTargetOS / -p:GoTargetArch global, or an
+       environment variable of the same name, still wins.
+
+       GoHostTargetOS and GoHostTargetArch are the machine's own platform whatever is being built. A converted tree
+       compares its platform with them: when the two are equal it names nothing to the projects it references, because
+       MSBuild takes a project with a named platform and the same project without one for two builds.
+
+       Imported by src/Directory.Build.props, by the Directory.Build.props that deploy-core.ps1 writes, and by the one
+       go2cs writes at the root of a converted tree. TestHostPlatformPropsMatchTheConverter holds it to the converter. -->
+
+  <PropertyGroup>
+    <GoHostPlatformImported>true</GoHostPlatformImported>
+    <GoHostTargetOS>windows</GoHostTargetOS>
+    <GoHostTargetOS Condition="$([MSBuild]::IsOSPlatform('Linux'))">linux</GoHostTargetOS>
+    <GoHostTargetOS Condition="$([MSBuild]::IsOSPlatform('OSX'))">darwin</GoHostTargetOS>
+    <!-- Windows on Arm64 builds windows/amd64: the library has no windows/arm64 sources of its own. -->
+    <GoHostTargetArch>amd64</GoHostTargetArch>
+    <GoHostTargetArch Condition="'$(GoHostTargetOS)' != 'windows' and '$([System.Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture)' == 'Arm64'">arm64</GoHostTargetArch>
+  </PropertyGroup>
+
+  <!-- The arch first: a build that names only its OS keeps the library's own arch default, amd64, on every machine. -->
+  <PropertyGroup Condition="'$(GoTargetOS)' == '' and '$(GoTargetArch)' == ''">
+    <GoTargetArch>$(GoHostTargetArch)</GoTargetArch>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(GoTargetOS)' == ''">
+    <GoTargetOS>$(GoHostTargetOS)</GoTargetOS>
+  </PropertyGroup>
+
+</Project>

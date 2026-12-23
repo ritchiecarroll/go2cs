@@ -59,12 +59,12 @@ const (
 	// platformTargetOSProperty is the MSBuild property that selects a package's per-GOOS sources.
 	platformTargetOSProperty = "GoTargetOS"
 
-	// platformDefaultTargetOS is what $(GoTargetOS) resolves to when a build does not set it. It is
+	// platformDefaultTargetOS is what $(GoTargetOS) resolves to in a project file that stands alone: under
+	// src/ and in a deployed root, src/core/GoHostPlatform.props sets the machine's own platform first. It is
 	// `windows` rather than the host OS on purpose: the corpus that exists today IS the Windows
 	// emission, so this default is what makes a plain `dotnet build` of an L3 package reproduce the
-	// single-platform package it replaced. Defaulting to the host becomes correct when the other
-	// platforms' corpora are proven to compile (design §12 increments 3-4), and is a one-line change
-	// to this constant's PropertyGroup when it does.
+	// single-platform package it replaced. The host's default is in the shared file and not here, so no
+	// committed project file moves with it.
 	platformDefaultTargetOS = "windows"
 )
 

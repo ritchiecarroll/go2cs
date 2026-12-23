@@ -667,11 +667,20 @@ Such a package's `.csproj` gains exactly two blocks — the selector, and the in
 [An import forces the imported package's `init` to run](#an-import-forces-the-imported-packages-init-to-run).)
 The include must follow `<Compile Remove="**/*.cs" />`, which would otherwise remove it — MSBuild evaluates
 items in document order. The property may sit anywhere (properties are evaluated in an earlier pass) but is
-declared above the item that reads it. `windows` is the default because Windows is the corpus's reference
-target (the first target of the `-platforms` run below), so a plain `dotnet build` builds the Windows flavor
-and `-p:GoTargetOS=windows` produces the same assembly as the property absent; `-p:GoTargetOS=linux` or
-`-p:GoTargetOS=darwin` selects another flavor. <!-- history: when L3 landed, the plain build was verified
-byte-identical to the single-platform Windows package the layout replaced. -->
+declared above the item that reads it. `windows` is the project file's own default because Windows is the corpus's
+reference target (the first target of the `-platforms` run below). <!-- history: when L3 landed, the plain build was
+verified byte-identical to the single-platform Windows package the layout replaced. -->
+
+**A plain build takes the machine's own platform.** `src/core/GoHostPlatform.props` sets `GoTargetOS` and
+`GoTargetArch`, when they are empty, to the platform of the machine that builds. `src/Directory.Build.props` and the
+props of a deployed standard library import it before any project file is read, so the project file's `windows`
+applies only where neither is above it. `-p:GoTargetOS=linux`, `darwin` or `windows` selects another platform.
+
+A module converted with plain `-recurse` records the platform it was converted for in its output root's
+`Directory.Build.props`, and passes it to the standard library's projects only when it is not the machine's own.
+MSBuild takes a project with a named platform and the same project without one for two builds. A C# project or a
+solution that uses both the module and the library would otherwise build each library twice, at the same time and
+into the same folder.
 
 **Only a package that varies gets the blocks.** The design measures the varying set as a small minority of
 the standard library; the rest <!-- the design's measurement: 37 of 304 --> emit the same C# on every platform and keep

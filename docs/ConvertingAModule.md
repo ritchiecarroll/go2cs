@@ -400,9 +400,8 @@ dotnet build -c Debug
 dotnet run -c Debug
 ```
 
-`deploy-core.ps1` records the platform of the machine that ran it in the deploy root's `Directory.Build.props`,
-and the standard library builds that flavor, so on that machine no flag is needed; to build for another platform, add
-`-p:GoTargetOS` and `-p:GoTargetArch`. A deploy root staged by an earlier `deploy-core.ps1` records no platform: on
+The deployed standard library builds for the machine that builds it, so no flag is needed there; to build for another
+platform, add `-p:GoTargetOS` and `-p:GoTargetArch`. A deploy root staged by an earlier `deploy-core.ps1` records no platform: on
 Linux and macOS add `-p:GoTargetOS=linux` (or `darwin`) to `dotnet build` and `dotnet run`, and on Linux Arm64 also
 `-p:GoTargetArch=arm64`, or redeploy. Without them a local standard library builds its Windows flavor, and that
 program stops at start-up with a warning that says so. The program rolls forward to a newer .NET when .NET 10 is

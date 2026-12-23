@@ -19,8 +19,8 @@ import (
 
 // The README's single-package line, `go2cs hello out` and then `dotnet build -p:go2csPath=<clone>/src/`, built the
 // WINDOWS flavour of the standard library on linux and died at start on kernel32.dll (the .5 visitor walkthrough,
-// linux/amd64, 2026-11-29, step B5). Every L3 package of the corpus takes windows/amd64 when GoTargetOS/GoTargetArch
-// are unset, and a plain package output set neither: -recurse and -tests write an output-root Directory.Build.props
+// linux/amd64, 2026-11-29, step B5). Every L3 package of the corpus took windows/amd64 when GoTargetOS/GoTargetArch
+// were unset, and a plain package output set neither: -recurse and -tests write an output-root Directory.Build.props
 // carrying the converted target (recurseTargetPlatformLines), a plain package conversion wrote nothing.
 //
 // These run the REAL command line, as the visitor does, so the hook in main.go is what is measured.
@@ -81,7 +81,7 @@ func TestPackageConversionWritesTheTargetPlatform(t *testing.T) {
 		packageBuildFileMarker,
 		"<GoTargetOS>" + goosOfTarget(flavour) + "</GoTargetOS>",
 		"<GoTargetArch>" + archOfTarget(flavour) + "</GoTargetArch>",
-		"<ItemDefinitionGroup Condition=\"'$(GoTargetOS)/$(GoTargetArch)' != 'windows/amd64'\">",
+		"<ItemDefinitionGroup Condition=\"'$(GoTargetOS)/$(GoTargetArch)' != '$(GoHostTargetOS)/$(GoHostTargetArch)'\">",
 		"<AdditionalProperties>GoTargetOS=$(GoTargetOS);GoTargetArch=$(GoTargetArch)</AdditionalProperties>",
 		"<PropertyGroup Condition=\"'$(go2csPath)' == ''\">",
 	} {

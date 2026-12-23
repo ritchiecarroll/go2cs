@@ -65,4 +65,8 @@
     <InterceptorsNamespaces>$(InterceptorsNamespaces);go2cs.Interceptors</InterceptorsNamespaces>
   </PropertyGroup>
 
+  <!-- The platform an unnamed build takes: the machine's own. Here and not in core's file alone, so a project
+       that chooses its sources by $(GoTargetOS), as GolibTests does, reads the platform its library is built for. -->
+  <Import Project="$(MSBuildThisFileDirectory)core/GoHostPlatform.props" />
+
 </Project>
