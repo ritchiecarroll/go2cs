@@ -98,12 +98,12 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
 ## What converts, but doesn't behave exactly like Go
 
 * **Where Go leaves the order open, go2cs can read a value at a different moment than gc does.** Go orders a
-  statement's calls, but not a plain read of a variable against them. In a few such statements gc reads the variable
-  before a later call writes it, and go2cs reads it after: a map key built from a struct field beside a method call
-  that changes the field (`m[key{s.g, "a"}] + s.poke()`), a local struct passed to an `any` parameter beside a closure
-  call that changes it (`fmt.Println(s, set())`), and a map key a closure captures and changes (`m[k] + setK()`). Both
-  results are valid Go. Code that depends on one of them depends on the compiler, so read the value into a variable
-  before the call.
+  statement's calls, but not a plain read of a variable against them. In most statements go2cs reads the variable when gc
+  does; [the exceptions](KnownIssues.md#operand-order-limits) are listed in Known issues. Both results are valid Go. Code
+  that depends on one of them depends on the compiler, so read the value into a variable before the call.
+  <!-- 2026-12-23 (C4, truth pass): two examples retired. `m[key{s.g, "a"}] + s.poke()` and `m[k] + setK()` print what
+       go run prints at 1.26.12 on linux/amd64. So does the third, a local struct passed to an `any` parameter
+       (behavioral row OperandOrderRegisters). -->
   <!-- COORD's measurement at master 4e3850f0b8 (2026-11-30), StatementCallOrder's inplace-mapkey-lit,
        inplace-iface-closure and inplace-mapkey-closure arms; BOARD row of 2026-11-30 (C2). docs/DESIGN-operand-order.md,
        "What is never moved", carries the rule. -->
@@ -328,23 +328,19 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
          packageDefaultGODEBUG). A go 1.21 probe printed Go's `cap 1`, `Stop false` and the stale value under -recurse
          and with GODEBUG=asynctimerchan=1 in the environment, and `cap 0`, `Stop true`, no value in a plain
          conversion, both scheduler arms. -->
-  * A variadic function that keeps, returns or captures its `...T` parameter, or `append`s or `copy`s
-    into it, works on a private copy: after `f(s...)`, its writes are not the caller's `s`.
   <!-- 2026-12-01 (P4): retired "A variadic function that keeps, returns or captures its `...T` parameter, or
        `append`s or `copy`s into it, works on a private copy". The variadic<T> pack hands a spread the caller's slice
        itself (src/core/golib/variadicPack.cs:118-119#b93221); src/tests/Behavioral/VariadicSpreadShares checks 21
        shapes against Go and fails on 20 of them with that line made to copy. -->
-  * Copying a struct by value shares any fixed-size array inside an embedded struct.
 <!--  * Copying a struct by value shares any fixed-size array inside an embedded struct.
      RETIRED 2026-11-30 (P2, S1 seat): cured by bf4926798c (W-embed-array), guarded by
      src/tests/Behavioral/EmbeddedArrayCopy; the bullet outlived its cure. -->
-  * A slice of one number type laid over another's storage
-       (`unsafe.Slice((*uint64)(unsafe.Pointer(&b[0])), n)`) is a copy: writes through it never reach `b`". Measured
   <!-- 2026-12-01 (P5, the pin census): retired "Copying a struct by value shares any fixed-size array inside an
        embedded struct". Cured 2026-11-17 (bf4926798c, the W-embed-array seat: the struct is stamped to clone its
        embed and every copy site clones it); re-measured at master 4e3850f0b8 on linux/amd64, the copy's write does
        not reach the source. Held by src/tests/Behavioral/EmbeddedArrayCopy, ten copy routes against go run. -->
   <!-- 2026-12-01 (P5, the pin census): retired "A slice of one number type laid over another's storage
+       (`unsafe.Slice((*uint64)(unsafe.Pointer(&b[0])), n)`) is a copy: writes through it never reach `b`". Measured
        at master 4e3850f0b8 on linux/amd64: the write through the uint64 view reaches b[0] and b[8], and a write to
        b[15] is read back through the view, as in Go (ConversionStrategies-Reference/manual-conversions.md, "unsafe.Slice
        over MANAGED element storage ALIASES it"). No single cure commit was found: that aliasing rule is in the

@@ -2800,7 +2800,7 @@ A type-switch label takes the assertion's guard form for the same reason, since 
             fmt.Println("case X, Y", v.X, v.Y);
 ```
 
-`==`, a map key and `reflect` still see two types, and so does an assertion to a pointer, slice or map of the struct
+Between two packages `reflect` still sees two types, and so does an assertion to a pointer, slice or map of the struct
 ([Known issues](../KnownIssues.md#the-same-anonymous-struct-written-in-two-functions-compares-unequal-in-an-interface)).
 (Guarded by `AnonStructAssertIdentity`, `AnonStructAssertFieldTypes` and GolibTests `AnonymousStructAssertTests`.)
 

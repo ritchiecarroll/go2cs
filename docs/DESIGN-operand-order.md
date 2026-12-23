@@ -62,7 +62,19 @@ place among the calls, reading their own operands then:
   complex number, a pointer, a struct or an array. A call's argument, a literal's element, an assignment, a result, a
   sent value, `any(x)` and the concrete side of `i == x` all box. `fmt.Println(g, g > 1, mut())` prints the old
   comparison and the new `g`. An `int`, a `float64`, a string and a slice go to the runtime by value and are read after
-  the calls, and so is an addressable value of any type; a map element and a string's byte are not addressable.
+  the calls, and so is an addressable value of any type, with the exception below; a map element and a string's byte are
+  not addressable.
+
+Where gc needs an address, for the last two forms and for a map key, it also copies one kind of addressable operand at
+its place: a local variable that stays in registers, or a field of one (`addrTemp`). Such a variable is not a parameter
+or a result, has at most four words, in structs of at most four fields and arrays of one element, and its address is not
+taken. A closure that captures a variable something writes takes its address, unless gc inlined every such closure. So
+`fmt.Println(l, set())`, where the closure `set` writes the struct `l`, prints the old `l`, and the new one with
+`-gcflags=-l`; go2cs follows the default build. `operandRegister.go` reads the inliner's rule: the closure is called where
+it is written, or held by a variable that is only ever called; it holds no `defer`, `go` or `recover`; and its estimated
+cost is at most 800 for one call and 160 for several. Against gc's own report (`-gcflags=-m=2`) over the 1,769 function
+literals of the standard library, the estimate called 6 cheap enough that gc does not, and about 100 too costly that gc
+inlines, which keeps the read after the calls. No statement of the standard library holds such an operand before a call.
 
 The list follows `cmd/compile/internal/walk/order.go` at go1.26.12 case by case (`operandCopies.go` names each case).
 
@@ -214,9 +226,11 @@ spills into the same prelude while the call renders, so the eager argument reads
 
 What gc does where the spec leaves the order open is not always what this walk does. gc reads a few operands at their
 place, before a later call of the same statement writes them, where this walk reads every plain operand after the
-calls. Measured, and left as they are: a map key built from a struct field (`m[key{s.g, "a"}] + s.poke()`), a local
-struct boxed to `any` beside a closure call that writes it (`fmt.Println(s, set())`), and a captured map key a closure
-writes (`m[k] + setK()`). Both orders are valid Go. Limitations.md names them for users, and the BOARD carries the row.
+calls. Three such forms were measured on 2026-11-30: a map key built from a struct field (`m[key{s.g, "a"}] + s.poke()`), a
+local struct boxed to `any` beside a closure call that writes it (`fmt.Println(s, set())`), and a captured map key a closure
+writes (`m[k] + setK()`). All three print Go's answer since 2026-12-23. Left as they are, both orders being valid Go: a
+local that gc keeps in registers only because it inlined the function a closure is passed to (`fmt.Println(l,
+apply(func() int { l.a = 9; return 1 }))`), or the function whose parameter it is. Known issues names them for users.
 <!-- Measured by COORD at master 4e3850f0b8 on the i7 (2026-11-30), from StatementCallOrder's inplace arms on
      claude/c2-eval-order: go printed 11 / {1 1} 1 / 11 where go2cs printed 91 / {9 1} 1 / 91. -->
 
