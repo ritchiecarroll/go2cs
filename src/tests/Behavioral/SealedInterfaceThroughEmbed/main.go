@@ -107,6 +107,13 @@ type counterPointer struct {
 	noText
 	*lib.Holder
 }
+
+// go2cs-gen cannot read how deep DecodesBelow has Decode, so an assertion to lib.Sealed misses this type (Known issues). It
+// has to build.
+type besideInterface struct {
+	lib.DecodesBelow
+	byValue
+}
 type twiceAgain twice
 type mixedAgain mixed
 type twiceMid struct{ mid.Twice }
@@ -188,6 +195,9 @@ func main() {
 	show("*mixed", &mixed{byValue: byValue{v}})
 	show("overText", overText{V: v})
 	show("*overText", &overText{V: v})
+	beside := besideInterface{byValue: byValue{v}}
+	fmt.Println(beside.Name, beside.byValue.Decode())
+
 	holder := lib.NewHolder("holder")
 	show("twoPointers", twoPointers{Holder: &holder, V: &v})
 	show("*twoPointers", &twoPointers{Holder: &holder, V: &v})

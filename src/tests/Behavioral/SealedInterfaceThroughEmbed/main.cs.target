@@ -128,6 +128,11 @@ partial struct counterPointer {
     /*embed*/ internal noText noText;
     /*embed*/ public ж<SealedInterfaceThroughEmbed.lib_package.Holder> Holder;
 }
+
+partial struct besideInterface {
+    /*embed*/ public SealedInterfaceThroughEmbed.lib_package.DecodesBelow DecodesBelow;
+    /*embed*/ internal byValue byValue;
+}
 partial struct twiceAgain /*twice*/;
 
 // Go method set entry for 'twiceAgain.Decode()', which twice promotes from an embedded field; twiceAgain is defined over it.
@@ -225,6 +230,9 @@ internal static partial void main() {
     show("*mixed", Ꮡ(new mixed(byValue: new byValue(v))));
     show("overText", new overText(V: v));
     show("*overText", Ꮡ(new overText(V: v)));
+    var beside = new besideInterface(byValue: new byValue(v));
+    fmt.Println(beside.Name, beside.byValue.V.Decode());
+
     ref var holder = ref heap<lib.Holder>(lib.NewHolder("holder"), out var Ꮡholder);
     show("twoPointers", new twoPointers(Holder: Ꮡholder, V: Ꮡv));
     show("*twoPointers", Ꮡ(new twoPointers(Holder: Ꮡholder, V: Ꮡv)));

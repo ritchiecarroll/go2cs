@@ -2210,6 +2210,9 @@ declares the method (`v.(lib.I)`) works from go2cs 1.26.12.1. These still read f
   type that embeds `*net.TCPConn`, Go uses the connection's vectored write and the converted program takes the plain write
   loop. The bytes written are the same;
 - any such assertion of a struct with no name (`struct{ lib.T }{}`);
+- a type that reaches one of the interface's exported methods two or more embeds down, beside an embed of another package's
+  struct that has a method of that name from an interface it embeds: `struct { lib.Inner; own }`, with
+  `type Inner struct{ lib.Decoder }` and `own` over the type that has `Decode`;
 - a type where one of the interface's unexported methods comes from an embedded interface and is the type's only method of
   that name;
 - one of the two refused shapes above.
@@ -2217,9 +2220,11 @@ declares the method (`v.(lib.I)`) works from go2cs 1.26.12.1. These still read f
 For a named type, a conversion in the package that declares it, `var _ lib.I = U{}`, makes the assertion to an exported
 interface work where that conversion compiles.
 <!-- 2026-12-23 (R, claude/r-sealed-two-depths, COORD 20261223T015134Z): two shapes dropped, both cured: several embeds with
-     an exported method of the name, at different depths, and a pointer to a generic type. The entry "An assertion can miss a
-     pointer to a struct with unexported methods of one name from two other packages" went with them: the record is written
-     at the declaration now. Rows SealedInterfaceThroughEmbed and UnexportedNameIdentity. -->
+     an exported method of the name, at different depths, and a pointer to a generic type (on the JIT; Native AOT not
+     measured). The entry "An assertion can miss a pointer to a struct with unexported methods of one name from two other
+     packages" went with them: the record is written at the declaration now. Rows SealedInterfaceThroughEmbed and
+     UnexportedNameIdentity. What is left of the first shape is the third of the list: a record for it stopped a build
+     (CS1929, P3's review of c46a7cd6f6). Converter besideUnrankedInterfaceMethod, TestSealedPairsThroughEmbed. -->
 
 The refusal came with go2cs 1.26.12.1, which refused every method `m` that returned a value or had a rival on `U`: etcd's
 client, whose `retryOption` embeds `grpc.EmptyCallOption`, was one. go2cs 1.26.11.1 converts such a conversion and calls
