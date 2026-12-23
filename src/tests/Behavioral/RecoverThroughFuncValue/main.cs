@@ -3,6 +3,7 @@ namespace go;
 using fmt = fmt_package;
 using time = time_package;
 using System.Runtime.CompilerServices;
+using ꓸꓸꓸnint = variadic<nint>;
 
 partial class main_package {
 
@@ -37,7 +38,7 @@ internal static void deferred() { GoFrame ᒐ = default; try {
         inner = builtin.recoverChecked();
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
     var fʗ1 = f;
-    defer(fʗ1, ref ᒐ);
+    defer(fʗ1, ref ᒐ, recovers: true);
     throw panic("deferred");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
@@ -50,7 +51,7 @@ internal static void twoLevels() { GoFrame ᒐ = default; try {
         fʗ1();
     }
     var gʗ1 = g;
-    defer(gʗ1, ref ᒐ);
+    defer(gʗ1, ref ᒐ, recovers: true);
     throw panic("two levels");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
@@ -70,7 +71,7 @@ internal static void fieldDeferred() { GoFrame ᒐ = default; try {
         inner = builtin.recoverChecked();
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }), out var Ꮡs);
     var sʗ1 = s;
-    defer(sʗ1.f, ref ᒐ);
+    defer(sʗ1.f, ref ᒐ, recovers: true);
     throw panic("field deferred");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
@@ -90,7 +91,7 @@ internal static void definedDeferred() { GoFrame ᒐ = default; try {
         inner = builtin.recoverChecked();
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } };
     var fʗ1 = f;
-    defer(() => fʗ1(), ref ᒐ);
+    defer(() => fʗ1(), ref ᒐ, recovers: true);
     throw panic("defined type deferred");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
@@ -99,7 +100,7 @@ internal static void definedFieldDeferred() { GoFrame ᒐ = default; try {
         inner = builtin.recoverChecked();
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }), out var Ꮡs);
     var sʗ1 = s;
-    defer(ᴛ0 => ᴛ0(), sʗ1.h, ref ᒐ);
+    defer(ᴛ0 => ᴛ0(), sʗ1.h, ref ᒐ, recovers: true);
     throw panic("defined type field deferred");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
@@ -108,7 +109,7 @@ internal static void convertedDeferred() { GoFrame ᒐ = default; try {
         inner = builtin.recoverChecked();
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } };
     var fʗ1 = f;
-    defer(ᴛ0 => ᴛ0(), (fʗ1 is {} fnᴛ1 ? new hook(fnᴛ1) : null), ref ᒐ);
+    defer(ᴛ0 => ᴛ0(), (fʗ1 is {} fnᴛ1 ? new hook(fnᴛ1) : null), ref ᒐ, recovers: true);
     throw panic("converted deferred");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
@@ -184,7 +185,7 @@ internal static void genericDeferred<T>(T v) { GoFrame ᒐ = default; try {
         _ = v;
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
     var fʗ1 = f;
-    defer(fʗ1, ref ᒐ);
+    defer(fʗ1, ref ᒐ, recovers: true);
     throw panic(fmt.Sprintf("generic deferred %v"u8, (v.ΔCopy()).OrTypedNilOf()));
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
@@ -230,7 +231,7 @@ internal static void storedDeferred() { GoFrame ᒐ = default; try {
     stored = [GoFunc("storedDeferred.func1")] () => { GoFrame ᒐ = default; try {
         inner = builtin.recoverChecked();
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } };
-    defer(stored, ref ᒐ);
+    defer(stored, ref ᒐ, recovers: true);
     throw panic("stored deferred");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
@@ -250,7 +251,7 @@ internal static void deferRecoverDeferred() { GoFrame ᒐ = default; try {
         defer(builtin.deferredRecoverChecked(), ref ᒐ);
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
     var fʗ1 = f;
-    defer(fʗ1, ref ᒐ);
+    defer(fʗ1, ref ᒐ, recovers: true);
     throw panic("defer recover deferred");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
@@ -259,13 +260,13 @@ internal static void nested() { GoFrame ᒐ = default; try {
         inner = builtin.recoverChecked();
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
     var fʗ1 = f;
-    defer(fʗ1, ref ᒐ);
+    defer(fʗ1, ref ᒐ, recovers: true);
     defer([GoFunc("nested.func2")] () => { GoFrame ᒐ = default; try {
         [GoFunc("nested.func2.1")] void g() { GoFrame ᒐ = default; try {
             builtin.recoverChecked();
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
         var gʗ1 = g;
-        defer(gʗ1, ref ᒐ);
+        defer(gʗ1, ref ᒐ, recovers: true);
         throw panic("nested");
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }, ref ᒐ);
     throw panic("outer of nested");
@@ -276,11 +277,254 @@ internal static void second() { GoFrame ᒐ = default; try {
         inner = builtin.recoverChecked();
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
     var fʗ1 = f;
-    defer(fʗ1, ref ᒐ);
+    defer(fʗ1, ref ᒐ, recovers: true);
     defer([GoFunc("second.func2")] () => {
         throw panic("second");
     }, ref ᒐ);
     throw panic("first");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+partial struct target {
+    internal nint n;
+}
+
+internal static void rec(this ж<target> Ꮡt) { GoFrame ᒐ = default; try {
+    var calledByDefer = GoFrame.TakeDeferredCall(); // Go: is this call the deferred one?
+    ref var t = ref Ꮡt.DerefOrNull();
+
+    inner = fmt.Sprint(t.n, recover(calledByDefer));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void val(this target t, @string tag, params ꓸꓸꓸnint moreʗp) { GoFrame ᒐ = default; try {
+    var calledByDefer = GoFrame.TakeDeferredCall(); // Go: is this call the deferred one?
+    var more = moreʗp.slice();
+
+    inner = fmt.Sprint(t.n, tag, more, recover(calledByDefer));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void rec⁔<T>(/*this*/ ж<box<T>> Ꮡb) { GoFrame ᒐ = default; try {
+    var calledByDefer = GoFrame.TakeDeferredCall(); // Go: is this call the deferred one?
+    ref var b = ref Ꮡb.DerefOrNull();
+
+    inner = fmt.Sprint((b.v.ΔCopy()).OrTypedNilOf(), recover(calledByDefer));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void free(@string tag) { GoFrame ᒐ = default; try {
+    var calledByDefer = GoFrame.TakeDeferredCall(); // Go: is this call the deferred one?
+
+    inner = fmt.Sprint(tag, recover(calledByDefer));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void gfree<T>(T v) { GoFrame ᒐ = default; try {
+    var calledByDefer = GoFrame.TakeDeferredCall(); // Go: is this call the deferred one?
+    v = v.ΔCopy();
+
+    inner = fmt.Sprint((v).OrTypedNilOf(), recover(calledByDefer));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+partial interface recer {
+    void rec();
+}
+
+partial struct embeds {
+    /*embed*/ internal target target;
+}
+
+partial struct taker {
+    internal Action<ж<target>> f;
+}
+
+internal static Action<ж<target>> packageExpression = ((Action<ж<target>>)(main_package.rec));
+
+internal static void methodExpression() { GoFrame ᒐ = default; try {
+    var f = ((Action<ж<target>>)(main_package.rec));
+    var fʗ1 = f;
+    defer(fʗ1, Ꮡ(new target(1)), ref ᒐ, recovers: true);
+    throw panic("method expression");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void methodExpressionOfValue() { GoFrame ᒐ = default; try {
+    Actionꓸꓸꓸ<target, @string, nint> f = ((Actionꓸꓸꓸ<target, @string, nint>)(main_package.val));
+    var fʗ1 = f;
+    defer((ᴛ1, ᴛ2, ᴛ3, ᴛ4) => fʗ1(ᴛ1, ᴛ2, ᴛ3, ᴛ4), new target(2), (@string)"v", 3, 4, ref ᒐ, recovers: true);
+    throw panic("method expression of a value");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void methodExpressionByPointer() { GoFrame ᒐ = default; try {
+    Actionꓸꓸꓸ<ж<target>, @string, nint> f = ((Actionꓸꓸꓸ<ж<target>, @string, nint>)([GoWrapper("(*target).val")] (p0, p1, p2) => main_package.val(builtin.panicwrapRecv(p0, "value method main.target.val called using nil *target pointer").Value, p1, p2)));
+    var fʗ1 = f;
+    defer((ᴛ1, ᴛ2) => fʗ1(ᴛ1, ᴛ2), Ꮡ(new target(3)), (@string)"p", ref ᒐ, recovers: true);
+    throw panic("method expression by pointer");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void methodExpressionField() { GoFrame ᒐ = default; try {
+    ref var t = ref heap<taker>(new taker(((Action<ж<target>>)(main_package.rec))), out var Ꮡt);
+    var tʗ1 = t;
+    defer(tʗ1.f, Ꮡ(new target(4)), ref ᒐ, recovers: true);
+    throw panic("method expression in a field");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void methodExpressionPackage() { GoFrame ᒐ = default; try {
+    defer(packageExpression, Ꮡ(new target(5)), ref ᒐ, recovers: true);
+    throw panic("method expression in a package variable");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void takes(Action<ж<target>> f) { GoFrame ᒐ = default; try {
+    defer(f, Ꮡ(new target(6)), ref ᒐ, recovers: true);
+    throw panic("method expression as a parameter");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void methodExpressionPromoted() { GoFrame ᒐ = default; try {
+    var f = ((Action<ж<embeds>>)(mainᴛembedsᴛpkg.rec));
+    var fʗ1 = f;
+    defer(fʗ1, Ꮡ(new embeds(new target(7))), ref ᒐ, recovers: true);
+    throw panic("promoted method expression");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void methodExpressionInterface() { GoFrame ᒐ = default; try {
+    var f = ((Action<recer>)([GoWrapper("recer.rec")] (p0) => builtin.wrapperRecv(p0).rec()));
+    var fʗ1 = f;
+    defer(fʗ1, new targetжrecer(Ꮡ(new target(8))), ref ᒐ, recovers: true);
+    throw panic("method expression of an interface");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void methodExpressionInterfaceDirect() { GoFrame ᒐ = default; try {
+    recer r = new targetжrecer(Ꮡ(new target(13)));
+    defer(((Action<recer>)([GoWrapper("recer.rec")] (p0) => builtin.wrapperRecv(p0).rec())), r, ref ᒐ, recovers: true);
+    throw panic("method expression of an interface, deferred");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+partial struct holdsInterface {
+    /*embed*/ internal recer recer;
+}
+
+internal static void interfaceMethod() { GoFrame ᒐ = default; try {
+    recer r = new targetжrecer(Ꮡ(new target(14)));
+    defer(r.rec, ref ᒐ, recovers: true);
+    throw panic("method of an interface");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void interfaceMethodValue() { GoFrame ᒐ = default; try {
+    recer r = new targetжrecer(Ꮡ(new target(15)));
+    
+    var rʗ1 = r;
+    var f = rʗ1.rec;
+    var fʗ1 = f;
+    defer(fʗ1, ref ᒐ, recovers: true);
+    throw panic("method value of an interface");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void embeddedInterfaceMethod() { GoFrame ᒐ = default; try {
+    ref var h = ref heap<holdsInterface>(new holdsInterface(new targetжrecer(Ꮡ(new target(16)))), out var Ꮡh);
+    defer(h.recer.rec, ref ᒐ, recovers: true);
+    throw panic("method of an embedded interface");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void typeParameterMethod<R>(R r)
+    where R : recer { GoFrame ᒐ = default; try
+{
+    r = r.ΔCopy();
+
+    defer(r.rec, ref ᒐ, recovers: true);
+    throw panic("method of a type parameter");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void typeParameterMethodValue<R>(R r)
+    where R : recer { GoFrame ᒐ = default; try
+{
+    r = r.ΔCopy();
+
+    var f = r.ΔCopy().rec;
+    var fʗ1 = f;
+    defer(fʗ1, ref ᒐ, recovers: true);
+    throw panic("method value of a type parameter");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void methodExpressionGeneric() { GoFrame ᒐ = default; try {
+    var f = ((Action<ж<box<@string>>>)(main_package.rec⁔));
+    var fʗ1 = f;
+    defer(fʗ1, Ꮡ(new box<@string>("g")), ref ᒐ, recovers: true);
+    throw panic("method expression of a generic type");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void methodExpressionCalled() { GoFrame ᒐ = default; try {
+    var f = ((Action<ж<target>>)(main_package.rec));
+    var fʗ1 = f;
+    defer([GoFunc("methodExpressionCalled.func1")] () => {
+        fʗ1(Ꮡ(new target(9)));
+    }, ref ᒐ);
+    throw panic("method expression called");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void sliceElement() { GoFrame ᒐ = default; try {
+    var fs = slice<Action<@string>>([default, free]);
+    var fsʗ1 = fs;
+    defer(fsʗ1[len(fsʗ1) - 1], (@string)"slice", ref ᒐ, recovers: true);
+    throw panic("element of a slice");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void mapElement() { GoFrame ᒐ = default; try {
+    var fs = new map<@string, Action<ж<target>>>{["rec"] = ((Action<ж<target>>)(main_package.rec))};
+    var fsʗ1 = fs;
+    defer(fsʗ1["rec"], Ꮡ(new target(10)), ref ᒐ, recovers: true);
+    throw panic("element of a map");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void genericElement() { GoFrame ᒐ = default; try {
+    var fs = slice<Action<nint>>([gfree<nint>]);
+    var fsʗ1 = fs;
+    defer(fsʗ1[0], (nint)11, ref ᒐ, recovers: true);
+    throw panic("generic function in a slice");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void genericInstance() { GoFrame ᒐ = default; try {
+    defer(() => gfree<@string>("i"u8), ref ᒐ, recovers: true);
+    throw panic("instance of a generic function");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void helper() { free("helper"); }
+
+internal static void helperOf(@string tag) { free(tag); }
+
+internal static void calls(this target t) { t.val("calls"); }
+
+internal static void helperOfTwo<T>(T v, nint n) { gfree(v); }
+
+internal static void helperDeferred() { GoFrame ᒐ = default; try {
+    var f = helper;
+    var fʗ1 = f;
+    defer(fʗ1, ref ᒐ, recovers: true);
+    throw panic("helper deferred");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void helperElement() { GoFrame ᒐ = default; try {
+    var fs = slice<Action<@string>>([helperOf]);
+    var fsʗ1 = fs;
+    defer(fsʗ1[0], (@string)"element", ref ᒐ, recovers: true);
+    throw panic("helper in a slice");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void helperExpression() { GoFrame ᒐ = default; try {
+    var f = ((Action<target>)(main_package.calls));
+    var fʗ1 = f;
+    defer(fʗ1, new target(12), ref ᒐ, recovers: true);
+    throw panic("method expression of a helper");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void helperGeneric() { GoFrame ᒐ = default; try {
+    var f = helperOfTwo<@string>;
+    var fʗ1 = f;
+    defer(fʗ1, (@string)"generic", (nint)2, ref ᒐ);
+    throw panic("generic helper");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void helperLiteral() { GoFrame ᒐ = default; try {
+    [GoFunc("helperLiteral.func1")] void f() {
+        free("literal");
+    }
+    var fʗ1 = f;
+    defer(fʗ1, ref ᒐ, recovers: true);
+    throw panic("literal that calls a recoverer");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static @string /*s*/ answer(Action f) { @string s = default; GoFrame ᒐ = default; try {
@@ -320,7 +564,28 @@ internal static void main() {
         new("box int called", () => new box<nint>(1).called()), new("box pointer called", () => new box<ж<nint>>().called()),
         new("throughNamed", throughNamed), new("storedCalled", storedCalled), new("storedDeferred", storedDeferred),
         new("deferRecoverCalled", deferRecoverCalled), new("deferRecoverDeferred", deferRecoverDeferred),
-        new("nested", nested), new("second", second)
+        new("nested", nested), new("second", second),
+        new("methodExpression", methodExpression), new("methodExpressionOfValue", methodExpressionOfValue),
+        new("methodExpressionByPointer", methodExpressionByPointer), new("methodExpressionField", methodExpressionField),
+        new("methodExpressionPackage", methodExpressionPackage),
+        new("methodExpressionParameter", [GoFunc("main.func6")] () => {
+            takes(((Action<ж<target>>)(main_package.rec)));
+        }),
+        new("methodExpressionPromoted", methodExpressionPromoted), new("methodExpressionInterface", methodExpressionInterface),
+        new("methodExpressionInterfaceDirect", methodExpressionInterfaceDirect),
+        new("interfaceMethod", interfaceMethod), new("interfaceMethodValue", interfaceMethodValue),
+        new("embeddedInterfaceMethod", embeddedInterfaceMethod),
+        new("typeParameterMethod", [GoFunc("main.func7")] () => {
+            typeParameterMethod<targetжrecerᴾ>(Ꮡ(new target(17)));
+        }),
+        new("typeParameterMethodValue", [GoFunc("main.func8")] () => {
+            typeParameterMethodValue((recer)new targetжrecer(Ꮡ(new target(18))));
+        }),
+        new("methodExpressionGeneric", methodExpressionGeneric), new("methodExpressionCalled", methodExpressionCalled),
+        new("sliceElement", sliceElement), new("mapElement", mapElement),
+        new("genericElement", genericElement), new("genericInstance", genericInstance),
+        new("helperDeferred", helperDeferred), new("helperElement", helperElement), new("helperExpression", helperExpression),
+        new("helperGeneric", helperGeneric), new("helperLiteral", helperLiteral)
     }.slice();
     const nint rounds = 4;
     const nint each = 40;
