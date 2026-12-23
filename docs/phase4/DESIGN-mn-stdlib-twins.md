@@ -117,6 +117,36 @@ Not in these pieces (stated): a Mutex the caller cannot name a box for stays a p
 keep the plain path; a twin-built sync (piece 5) must not emit the generator's box forwarder beside this hand twin
 (CS0111). Go's mutex starvation mode is not modelled: the gate serves waiters in SemaphoreSlim's order.
 
+**Starvation (dated block, 2026-12-23, C1).** A parked waiter now gets the lock HANDED to it, as in Go, once it has waited
+past 1 ms (`starve` and `handOff` in `src/core/sync/mutex.cs`). Until then Go's `TestMutexFairness` failed 4 of 8 runs with
+four copies side by side ("can't acquire Mutex in 10 seconds"), and passed with the scheduler off: a parked waiter wakes
+through one more thread, and a goroutine that unlocks and locks again at once was always quicker. Now 20 of 20 pass, in
+0.09 to 0.17 s. A waiter that blocks its thread (plain Lock, a `sync.Locker` call) is served as before.
+
+The waiter enters itself in a list of the mutex's queue. An Unlock that reads 2 (a waiter is recorded) looks there first:
+it takes the free lock FOR the first entry with the waiter's own swap to 2, removes the entry and wakes it. So the word
+never says "free" while a woken waiter believes it has the lock. What could break it:
+
+1. *The waiter takes the lock itself while an Unlock hands it over.* No waiter gives up its wait, but the lock can come
+   free just as it enters itself. Its swap to 2 and its entry are one step under the stripe's lock, and so are the Unlock's
+   search, swap and removal. If the waiter's swap reads 0 it has the lock and makes no entry. If it reads "locked", the
+   entry is there before anyone can search, and the holder's Unlock reads the 2 that the swap left.
+2. *Two waiters past 1 ms.* One Unlock removes one entry, in order. The word stays 2, so the new holder's Unlock searches
+   again and finds the second. A waiter in the semaphore is woken by the first Unlock that finds no entry.
+3. *An Unlock from another goroutine, or a newcomer in between.* Nothing in the hand-off asks who unlocks. If a newcomer
+   takes the lock between the Unlock's swap to 0 and its swap to 2, the second swap reads "locked": the entry stays, and
+   the 2 it wrote makes the newcomer's Unlock search.
+
+A queue given up since the look-up can belong to another mutex: `handOff` compares the handle under the stripe's lock. A
+copy of a mutex can share the queue: each entry names its mutex, and only an Unlock of that one serves it.
+
+By name: `RWMutex.w` and `Once.m` are Mutexes and use these methods; `TryLock` fails on a handed lock, because the word is
+not 0; `Cond.Wait` locks through `sync.Locker`, so it blocks its thread and is served from the semaphore. With GO2CS_MN
+unset, the JIT's final code of Lock and of Unlock is the same, instruction for instruction (267 and 174, .NET 10, x64,
+profile-guided optimization off). A native (AOT) program tests one static field more, in an Unlock that has seen a waiter.
+
+Guards: `SchedulerMutexStarvationTests` (GolibTests), a busy lock and a count.
+
 **Review folds (dated block, 2026-11-22, G; the review was CLEAR with no MUST).**
 
 - Both twins decide by the CALLING THREAD, `GoScheduler.OnCarrier` (made public, one line; hidden tier 2, read only by
