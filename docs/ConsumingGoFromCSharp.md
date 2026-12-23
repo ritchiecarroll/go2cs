@@ -27,8 +27,8 @@ dotnet add package go.fmt
 
 Then make this the whole of `Program.cs`:
 
-<!-- illustration: src/tests/CSharpConsumer/Program.cs:16, 19 and 70-71 without a mark for the lines between them, so that it
-     builds as pasted (C5, 2026-12-23: with the marks it stopped with CS1056) -->
+<!-- illustration: the first example of src/tests/CSharpConsumer's Program.cs, without a mark for the lines it leaves out, so
+     that it builds as pasted (C5, 2026-12-23: with the marks it stopped with CS1056) -->
 ```csharp
 using fmt = go.fmt_package;
 using strings = go.strings_package;
@@ -47,8 +47,8 @@ A published Go module works the same way. `github.com/google/uuid` is `nugetgo.g
 dotnet add package nugetgo.github.com.google.uuid
 ```
 
-<!-- illustration: src/tests/CSharpConsumer/Program.cs:12, 23 and 290-291 without a mark for the lines between them, so that it
-     builds as pasted -->
+<!-- illustration: the uuid example of the same Program.cs, without a mark for the lines it leaves out, so that it builds as
+     pasted -->
 ```csharp
 using go.github.com.google;                 // the methods of github.com/google/uuid
 using uuid = go.github.com.google.uuid_package;
