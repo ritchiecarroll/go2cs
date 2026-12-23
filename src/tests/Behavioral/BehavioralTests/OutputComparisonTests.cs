@@ -3743,6 +3743,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckRepointTypeParamPointer() => CheckTarget("RepointTypeParamPointer");
 
     [TestMethod]
+    public void CheckReservedImportNames() => CheckTarget("ReservedImportNames");
+
+    [TestMethod]
     public void CheckReservedNameShadows() => CheckTarget("ReservedNameShadows");
 
     [TestMethod]

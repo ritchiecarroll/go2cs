@@ -1503,7 +1503,9 @@ func (v *Visitor) emitGuardedShift(binaryExpr *ast.BinaryExpr, leftOperand, rawC
 			return fmt.Sprintf("(%s)(%s.%s(%s))", underlyingCS, wide, method, v.shiftCountUint64Operand(binaryExpr.Y, rawCount))
 		}
 
-		if v.needsParentheses(binaryExpr.X) {
+		if own := v.ownConstShiftCast(underlyingCS, binaryExpr.X, leftOperand); own != "" {
+			receiver = "(" + own + ")"
+		} else if v.needsParentheses(binaryExpr.X) {
 			receiver = fmt.Sprintf("((%s)(%s))", underlyingCS, leftOperand)
 		} else {
 			receiver = fmt.Sprintf("((%s)%s)", underlyingCS, leftOperand)
@@ -2823,6 +2825,10 @@ func (v *Visitor) widenedConstExprCastType(expr ast.Expr) string {
 		return ""
 	}
 
+	if castType := v.int32ConstShiftCastType(expr, tv.Type); castType != "" {
+		return castType
+	}
+
 	basic, ok := tv.Type.(*types.Basic)
 
 	if !ok || basic.Info()&types.IsInteger == 0 || basic.Info()&types.IsUntyped != 0 || basic.Kind() == types.Int64 {
@@ -2844,6 +2850,103 @@ func (v *Visitor) widenedConstExprCastType(expr ast.Expr) string {
 	}
 
 	return convertToCSTypeName(v.getAliasQualifiedTypeName(basic, false))
+}
+
+// int32ConstShiftCastType returns the C# type that constant arithmetic of type t is cast to because it renders as a
+// C# `int` that does not convert to t by itself, or "". A shift of literals by a named untyped constant is a constant
+// in Go and an `int` computed at run time in C#, so `var mask uint32 = 1<<bits - 1` was CS0266 (andybalholm/brotli,
+// and with it gofiber/fiber v2). The shift alone carries the cast (`((uint32)1 << (int)(bits))`); below an operator
+// go/types leaves it untyped, and the type stands on the root only. No value is lost: a constant that leaves int32
+// is folded at any depth (overflowingConstLiteral), and the final value fits t. An `int` converts to the types of 32
+// bits and more that are signed by itself. A named type takes its underlying type's cast, which it converts from.
+func (v *Visitor) int32ConstShiftCastType(expr ast.Expr, t types.Type) string {
+	if binary, ok := expr.(*ast.BinaryExpr); ok {
+		switch binary.Op {
+		case token.ADD, token.SUB, token.MUL, token.QUO, token.REM:
+		case token.SHL, token.SHR:
+			if !v.rendersInt32ConstShift(binary.X) {
+				return ""
+			}
+		default:
+			return ""
+		}
+	}
+
+	basic, ok := t.Underlying().(*types.Basic)
+
+	if !ok || basic.Info()&types.IsInteger == 0 || basic.Info()&types.IsUntyped != 0 {
+		return ""
+	}
+
+	switch basic.Kind() {
+	case types.Int, types.Int32, types.Int64:
+		return ""
+	}
+
+	if !v.rendersInt32ConstShift(expr) {
+		return ""
+	}
+
+	return convertToCSTypeName(v.getAliasQualifiedTypeName(basic, false))
+}
+
+// ownConstShiftCast returns the rendering of a constant operand that carries its own cast to csType already
+// (int32ConstShiftCastType), without parentheses around the whole, or "": the operand's place casts it no second time.
+func (v *Visitor) ownConstShiftCast(csType string, operand ast.Expr, rendered string) string {
+	tv, ok := v.info.Types[operand]
+
+	if !ok || tv.Value == nil || tv.Type == nil || v.int32ConstShiftCastType(ast.Unparen(operand), tv.Type) != csType {
+		return ""
+	}
+
+	if wrappedWhole(rendered) {
+		rendered = rendered[1 : len(rendered)-1]
+	}
+
+	if !wholeExprIsCastOfType(rendered, csType) {
+		return ""
+	}
+
+	return rendered
+}
+
+// ownNativeConstShiftCast is ownConstShiftCast for an operand of a native-width type, whose cast takes the spelling
+// typeName that the operation has for the type: an alias's name, where the code uses one.
+func (v *Visitor) ownNativeConstShiftCast(widthTypeName, typeName string, operand ast.Expr, rendered string) string {
+	own := v.ownConstShiftCast(widthTypeName, operand, rendered)
+
+	if rest, ok := strings.CutPrefix(own, "("+widthTypeName+")"); ok {
+		return "(" + typeName + ")" + rest
+	}
+
+	return own
+}
+
+// castOfConstOperand is castOf for a constant operand, which keeps the cast that it has of its own.
+func (v *Visitor) castOfConstOperand(csType string, operand ast.Expr, rendered string) string {
+	if own := v.ownConstShiftCast(csType, operand, rendered); own != "" {
+		return own
+	}
+
+	return castOf(csType, rendered)
+}
+
+// rendersInt32ConstShift reports whether constant arithmetic holds a shift of literals by a named untyped constant.
+func (v *Visitor) rendersInt32ConstShift(expr ast.Expr) bool {
+	switch e := expr.(type) {
+	case *ast.ParenExpr:
+		return v.rendersInt32ConstShift(e.X)
+	case *ast.UnaryExpr:
+		return v.rendersInt32ConstShift(e.X)
+	case *ast.BinaryExpr:
+		if e.Op == token.SHL || e.Op == token.SHR {
+			return constExprIsIntLiteralArithmetic(e.X) && v.containsUntypedNamedConstRef(e.Y) || v.rendersInt32ConstShift(e.X)
+		}
+
+		return v.rendersInt32ConstShift(e.X) || v.rendersInt32ConstShift(e.Y)
+	}
+
+	return false
 }
 
 // operandRendersWidenedFold reports whether an operand's emission is a folded 64-bit `long`
@@ -3672,11 +3775,11 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 			if operandCast := v.concreteNumericCSType(binaryType); operandCast != "" &&
 				widthTypeName != "nuint" && widthTypeName != "nint" && widthTypeName != "uintptr" {
 				if arithConstOperand(binaryExpr.X) {
-					leftOperand = castOf(operandCast, leftOperand)
+					leftOperand = v.castOfConstOperand(operandCast, binaryExpr.X, leftOperand)
 				}
 
 				if arithConstOperand(binaryExpr.Y) {
-					rightOperand = castOf(operandCast, rightOperand)
+					rightOperand = v.castOfConstOperand(operandCast, binaryExpr.Y, rightOperand)
 				}
 			}
 
@@ -3687,7 +3790,9 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 			// such an operand to the native result type. A bare literal is left alone (C#'s
 			// constant-conversion implicitly fits it), and a named untyped-const ref is handled above.
 			if widthTypeName == "nuint" || widthTypeName == "nint" || widthTypeName == "uintptr" {
-				if v.isComputedConstOperand(binaryExpr.X) || v.isLargeIntLiteralOperand(binaryExpr.X) {
+				if own := v.ownNativeConstShiftCast(widthTypeName, binaryTypeName, binaryExpr.X, leftOperand); own != "" {
+					leftOperand = own
+				} else if v.isComputedConstOperand(binaryExpr.X) || v.isLargeIntLiteralOperand(binaryExpr.X) {
 					leftOperand = castOfSigned(binaryTypeName, leftOperand)
 				}
 
@@ -3705,7 +3810,9 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 
 				andNotConst := binaryExpr.Op == token.AND_NOT && yConst
 
-				if v.isComputedConstOperand(binaryExpr.Y) || v.isLargeIntLiteralOperand(binaryExpr.Y) || andNotConst {
+				if own := v.ownNativeConstShiftCast(widthTypeName, binaryTypeName, binaryExpr.Y, rightOperand); own != "" {
+					rightOperand = own
+				} else if v.isComputedConstOperand(binaryExpr.Y) || v.isLargeIntLiteralOperand(binaryExpr.Y) || andNotConst {
 					// A constant that leads with a sign is parenthesized: `(nint)-16` parses as `nint` MINUS 16
 					// (CS0119), since the width type is a using-alias, not a C# keyword (the shift casts do the same).
 					if strings.HasPrefix(rightOperand, "-") || strings.HasPrefix(rightOperand, "+") {
@@ -3819,6 +3926,8 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 				// arithmetic (which rounds twice — the `1 / Ln10` double-round; see HOOK 1).
 				if folded := v.foldedNamedFloatConstLiteral(binaryExpr.X, tn); folded != "" {
 					leftOperand = folded
+				} else if own := v.ownConstShiftCast(tn, binaryExpr.X, leftOperand); own != "" {
+					leftOperand = own
 				} else if v.needsParentheses(binaryExpr.X) {
 					leftOperand = castOf(tn, leftOperand)
 				} else {
@@ -3829,6 +3938,8 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 			if tn := v.constOperandCSType(lhsType); tn != "" && !wholeExprIsCastOfType(rightOperand, tn) {
 				if folded := v.foldedNamedFloatConstLiteral(binaryExpr.Y, tn); folded != "" {
 					rightOperand = folded
+				} else if own := v.ownConstShiftCast(tn, binaryExpr.Y, rightOperand); own != "" {
+					rightOperand = own
 				} else if v.needsParentheses(binaryExpr.Y) {
 					rightOperand = castOf(tn, rightOperand)
 				} else {
