@@ -4360,7 +4360,8 @@ p, err := decode[page](`{"M":{"a":[{"N":1}]}}`)
 go2cs: this Native AOT program holds no compiled code for the types this operation needs: 'go.GoTypeOps`1[go.slice`1[go.main_package+item]]' ...
 ```
 
-`recover` can catch it. With the go.* 1.26.11.1 packages or earlier it cannot, and the program ends with exit status 2.
+`recover` can catch it. With the go.* 1.26.11.1 packages it cannot, and the program ends with exit status 2. There
+[a map of structs stops too](#with-the-go-126111-packages-or-earlier-under-native-aot-decoding-a-map-whose-values-are-structs-can-exit-2).
 
 It needs two things together. The first is a call that makes a new value of a slice, map or array type whose elements are of
 a type that your program defines:
@@ -4410,7 +4411,9 @@ code under the JIT.
      client[T]; gob into map[string][]X; xml into *[]X. Equal, seven: json into []X, struct{[]X}, [][]X, map[string]X and
      map[string]*X; map[string][]X outside a generic function; and in decode[T] with `var _ any = T23{}`. A third program:
      json, xml, gob, text/template, fmt and reflect.DeepEqual over a literal's any field all equal go run.
-     The exit status 2 of 1.26.11.1 is the entry above's (RuntimeErrorPanic.TryAsPanic), not run here.
+     Program (2) with the published go.* 1.26.11.1 packages and that release's converter, one case per process: the same nine
+     and map[string]X in decode[T] exit 2 with System.NotSupportedException; the other six, the workaround among them, equal
+     go run (150,317,520 bytes).
      The containers are registered by go2cs-gen's EscapeRegistryGenerator, whose remarks list the conversion inside generic
      code. claude/p6-escape-registry (6b6a932aac, after 1.26.12.1) cures the literal and the pointer method; the generic
      function is open. -->
