@@ -276,8 +276,9 @@ false and the one-result form panics with `interface conversion`. Nothing warns 
 
 This program needs `go.errors` and `go.gen`, and prints `True boom`:
 
-<!-- attribute-shown: hand-written code keeps it. Written for this page; built and run as it stands from the
-     1.26.12.1-ci.51355785113 packages, on linux/amd64 by C5 and on windows/amd64 by COORD, 2026-12-23. -->
+<!-- Written for this page; built and run as it stands from the 1.26.12.1-ci.51355785113 packages, on linux/amd64 by C5 and
+     on windows/amd64 by COORD, 2026-12-23. -->
+<!-- attribute-shown: hand-written code keeps it -->
 ```csharp
 using errors = go.errors_package;
 using MyApp;
