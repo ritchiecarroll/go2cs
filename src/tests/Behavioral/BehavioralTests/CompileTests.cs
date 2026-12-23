@@ -2923,6 +2923,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckOperandOrderAddrMap() => CheckTarget("OperandOrderAddrMap");
 
     [TestMethod]
+    public void CheckOperandOrderAppendLiteral() => CheckTarget("OperandOrderAppendLiteral");
+
+    [TestMethod]
     public void CheckOperandOrderAssign() => CheckTarget("OperandOrderAssign");
 
     [TestMethod]

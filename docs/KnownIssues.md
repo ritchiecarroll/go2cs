@@ -1760,10 +1760,6 @@ A division that panics is a related case. In `fmt.Println(x/y, bump())` with `x`
 runs `bump` and then panics on the division; the converted program panics first, so `bump` never runs. It is right when
 they are package variables or a closure changes one of them.
 
-The opposite can happen to a byte of a string that becomes an `any`, in an argument of `append` or in a `return` of
-two values from a function literal: `append([]any{}, s[0], set())`, where `set` replaces `s`, holds the byte of the new
-string, and Go holds the byte of the old one. Take the byte into a variable first: `c := s[0]`.
-
 **Workaround.** Make the call its own statement first, then read the variable: `b := bump()` and then
 `x := pick(g, b)` reads `g` after the call in both languages.
 
