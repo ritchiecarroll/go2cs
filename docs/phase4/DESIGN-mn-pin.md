@@ -617,3 +617,56 @@ outlived the program, so the leak never exceeded the pinned count. That was the 
 **Not made red by measurement:** the ordering hazard the flag-before-publish rule prevents (a step releasing the
 retake between the monitor's CAS and its flag write). Its window is nanoseconds against seconds-long native calls,
 so no run reaches it. The standing reading is the guard that would catch the drift it causes.
+
+### 15.4 The flag becomes a count; the retake against a step that moved on (dated block, 2026-12-23)
+
+15.3 named one ordering hazard as not made red. A reading of the scheduler for stranded goroutines (P3, 2026-12-23)
+found the one that is real, and it is another: the per-carrier flag of 15.2 stands for ONE share of `s_blocked`, and
+a pinned carrier can hold TWO.
+
+**What was wrong.** The monitor reads a pinned carrier's step as waiting, and only then publishes the retake. If the
+step hands its P off in between (`EnterBlocked` finds no retake, so it raises `s_blocked` and `s_pinnedBlocked` for
+itself and sets the flag), the monitor's retake raises both again with the flag already set. The first fall clears
+the flag and lowers `s_pinnedBlocked`; the second finds the flag clear and lowers nothing. `s_pinnedBlocked` stays
+one too high for good. `SharedUnblocked` then reads one shared carrier more than there are: the idle retire lets
+the last shared carrier go, `EnsureCarrier` adds none, and a goroutine queued afterwards never runs.
+
+**The fix.** `Carrier.PinnedShares` is a count. Every raise of `s_pinnedBlocked` for a carrier goes through
+`RaisePinnedShare` (the count and the global together): `BlockCounted`, and the monitor before its exchange. An
+exchange that fails takes the share back. `UnblockCounted` lowers one of each while the count is above 0. The
+monitor also raises `s_blocked` inside its walk, beside the share, so no reader of `SharedUnblocked` (each holds
+the carriers' lock) sees one without the other; the P is still released after the walk.
+
+**Two more from the same reading.**
+
+- A step that ENDED, or handed its P off, between the monitor's reading and its exchange found no retake at its own
+  exchange and gave the P back. The retake then stood against the carrier's next step, or against none: one carrier
+  counted blocked and one P too many, for good if the carrier retired idle first. The carrier clears `RunningSince`
+  before either of its exchanges, so the monitor reads it again after an exchange that succeeds and withdraws the
+  retake when the step is another one. If the carrier met the retake meanwhile, the withdrawal fails and the retake
+  counts, as before.
+- `Ready`'s run-next branch also asks `RunningSince != 0`. From `EnterBlocked` to `ExitBlocked` the thread holds no
+  P and is about to block, and the monitor empties the slot of a running step only. No converted program readies a
+  goroutine inside that window today; the guard is for the next caller.
+
+**Red first** (GolibTests `SchedulerRetakeRaceTests`; each order forced in a child with one P and the P injection
+off, through two hooks that are null in every program: `GoScheduler.BeforeRetakeForTest` between the monitor's
+reading and its exchange, `GoScheduler.AfterRetakeForTest` between that exchange and the second reading).
+
+| row | before | after |
+|---|---|---|
+| pinned: the step hands its P off in the gap | `pinned-blocked=1`, the goroutine queued afterwards NEVER RAN | `pinned-blocked=0`, served |
+| stood: the same, and the step comes back and blocks again before the second reading; that second hand-off meets the retake, so it cannot be withdrawn | with the count clamped to one flag: `counted=1 pinned-blocked=1`, the goroutine queued afterwards NEVER RAN | `counted=1 pinned-blocked=0`, served |
+| ended: the step ends in the gap | `blocked=1 p-free=2` afterwards (base `blocked=0 p-free=1`) | at base |
+| blocked: a step that handed its P off readies a goroutine | it waited in the slot for the 3 s the step stayed blocked | served at once |
+
+The pinned row is green with the count alone (the retake stands, `sensed=1`, two shares fall) and with the
+withdrawal (`sensed=0`). The stood row covers the withdrawal that fails: the retake counts (`sensed=1`), and both
+shares fall. With the count clamped to one flag both rows are red, `pinned-blocked=1`: the monitor raises its share
+before the exchange, and one flag cannot hold it beside the step's own. (A pinned goroutine that ENDS takes the
+carriers' lock first, to lower `s_pinnedCount`, and the monitor holds that lock across its walk; so a pinned step
+cannot end between the exchange and the second reading, and the stood row uses a second hand-off.)
+
+**Left for January** (P3's notes 4 and 5 of the same reading): a thread that cannot start is a silent wait while the
+OS refuses, where Go ends with "failed to create new OS thread"; and a P injected and retired again gives the other
+goroutines about one step per 10 ms at GOMAXPROCS=1 under a step that never parks.
