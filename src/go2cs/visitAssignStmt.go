@@ -933,7 +933,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 		if outerIndex, ok := lhsExprs[0].(*ast.IndexExpr); ok {
 			if _, baseIsIndex := outerIndex.X.(*ast.IndexExpr); baseIsIndex {
 				if baseType := v.getType(outerIndex.X, false); baseType != nil {
-					if _, isMap := baseType.Underlying().(*types.Map); isMap {
+					if mapType, isMap := baseType.Underlying().(*types.Map); isMap {
 						outerExpr := v.convExpr(outerIndex.X, nil)
 
 						// The KEY takes the same context as the value, for the same reason: a map whose KEY
@@ -942,8 +942,10 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 						// (303c7621a) as the one rule's THIRD caller — the single-index form passes it, the
 						// value slot passes it, and this was the last operand of this branch that did
 						// not. C2's two-pin census (534d9b483) reads NO corpus instance at either pin, so the
-						// arm proving it is PLANTED (red-first) and the emission footprint is unchanged.
-						keyExpr := v.convExpr(outerIndex.Index, v.appendRhsPtrContext(nil, outerIndex.Index))
+						// arm proving it is PLANTED (red-first) and the emission footprint is unchanged. And it takes the
+						// conversions of a key between brackets: `m["a"][2] = v` with an `any` key stored the key as a C# int,
+						// so `m["a"][2]` did not find it (mapStoreKey).
+						keyExpr := v.mapStoreKey(mapType, outerIndex.Index)
 
 						nestedMapTarget = fmt.Sprintf("%s.%s(%s", outerExpr, mapSetMethod(baseType), keyExpr)
 					}
