@@ -82,6 +82,28 @@ type mixedPair struct {
 	pairHolder
 }
 
+// nearPair embeds pair below a struct embed and directly: Second comes from its own field, First is its own. throughNear
+// gets both through nearPair, and nearPairOnly has every method from its own field.
+type nearPair struct {
+	*pairHolder
+	pair
+	name string
+}
+
+func (n *nearPair) First() string { return n.name + " first" }
+
+type throughNear struct{ *nearPair }
+
+type nearPairOnly struct {
+	pairHolder
+	pair
+}
+
+type otherPair struct{}
+
+func (otherPair) First() string  { return "other first" }
+func (otherPair) Second() string { return "other second" }
+
 type NV struct{ Worker }
 
 // Source is a generic interface; outerG reaches all of Source[int] two levels down, partialG takes Name()
@@ -189,6 +211,13 @@ func main() {
 		fmt.Println("mixedPair pair false")
 	}
 	fmt.Println("mixedPair.Second()", mixedPair{pairHolder: pairHolder{pairImpl{}}}.Second())
+
+	near := &nearPair{&pairHolder{pairImpl{}}, otherPair{}, "near"}
+	for _, each := range []pair{near, throughNear{near}, &throughNear{near}, nearPairOnly{pairHolder{pairImpl{}}, otherPair{}}} {
+		fmt.Println("pair beside a deeper pair", each.First(), "/", each.Second())
+	}
+	_, isPair := any(*near).(pair)
+	fmt.Println("nearPair pair", isPair, near.Second(), throughNear{near}.Second())
 
 	if s, ok := any(outerG{wrapG{sourceImpl{}}}).(Source[int]); ok {
 		fmt.Println("outerG Source[int] true ", s.Next(), s.Name())

@@ -1776,13 +1776,19 @@ func isNamedType(t types.Type) bool {
 }
 
 // selectsThrough reports whether selection, a method of structType's method set, is reached along a path whose last
-// field is an embedded field of type ifaceType.
+// field is an embedded field of type ifaceType below the struct's own fields. A direct embed of the same interface
+// supplies its methods itself (distribution's `Context{ *App; context.Context }` over an App that embeds one too).
 func selectsThrough(structType, ifaceType types.Type, selection *types.Selection) bool {
 	if selection == nil {
 		return false
 	}
 
 	path := selection.Index()
+
+	if len(path) < 3 {
+		return false
+	}
+
 	current := structType
 
 	for _, index := range path[:len(path)-1] {

@@ -69,3 +69,38 @@ func TestSameNameDeepInterfaceEmbedEntryReachesTheRenamedField(t *testing.T) {
 		}
 	})
 }
+
+const directBesideDeepInterfaceFixture = `package main
+
+import "io"
+
+type app struct{ io.ReadCloser }
+
+type request struct {
+	*app
+	io.ReadCloser
+}
+
+func (r *request) Close() error { return nil }
+
+type deepOnly struct{ *app }
+
+func (d *deepOnly) Close() error { return nil }
+
+func main() {}
+`
+
+// A struct that embeds an interface itself, after a struct that embeds the same one, gets one entry for each method:
+// distribution's `Context{ *App; context.Context }`, whose Deadline, Done and Err were written twice (CS0111).
+func TestDirectInterfaceEmbedBesideADeeperOneHasOneEntry(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	withDynamicTypeRegistry(t, func() {
+		mainCs := convertFunnelFixture(t, "example.com/directdeep", "directdeep", directBesideDeepInterfaceFixture)
+
+		for _, name := range []string{"request", "deepOnly"} {
+			if entries := strings.Count(mainCs, name+" recvᴛ, slice<byte> p) => recvᴛ.ReadCloser.Read(p);"); entries != 1 {
+				t.Errorf("%s has %d entries for the promoted Read, want 1:\n%s", name, entries, mainCs)
+			}
+		}
+	})
+}
