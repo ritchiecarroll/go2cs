@@ -162,6 +162,10 @@ public static class GoScheduler
     // publishes the retake, with that carrier's thread, so a row can let the step move on in between.
     internal static Action<Thread?>? BeforeRetakeForTest;
 
+    // TEST-ONLY, null in every program: called after an exchange that published a retake, before the monitor reads the
+    // step again, so a row can let the step meet the retake in between.
+    internal static Action<Thread?>? AfterRetakeForTest;
+
     // TEST-ONLY: the pinned carriers counted blocked now.
     internal static int PinnedBlocked => Volatile.Read(ref s_pinnedBlocked);
 
@@ -985,6 +989,8 @@ public static class GoScheduler
 
                             if (Interlocked.CompareExchange(ref carrier.Retaken, 1, 0) == 0)
                             {
+                                AfterRetakeForTest?.Invoke(carrier.Thread);
+
                                 // The step read above may have ended, or handed its P off, before this exchange: its own
                                 // exchange found no retake then, and gave the P back. This retake would stand against
                                 // the carrier's next step, or against none if the carrier retires first, with one P
@@ -1170,6 +1176,7 @@ public static class GoScheduler
                 return;
             }
         }
+
         private object? m_pinnedStep;
         private SemaphoreSlim? m_pinWake;
         private bool m_retiring;

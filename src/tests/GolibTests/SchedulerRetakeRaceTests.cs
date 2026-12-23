@@ -27,6 +27,9 @@ namespace GolibTests;
 //              blocked, the monitor counted it again, and the carrier kept one flag for the two: the pinned-blocked
 //              count stayed one too high for good. The shared carriers are then read as one more than there are, the
 //              last one retires when idle, and a goroutine queued afterwards never runs.
+//   stood      the same, and the step then comes back from its call and blocks again before the monitor reads it a
+//              second time (GoScheduler.AfterRetakeForTest). The second hand-off meets the retake, so the monitor cannot
+//              withdraw it: the retake counts, and the carrier's two pinned shares each fall once.
 //   ended      a step ends in that gap. The retake stood against a carrier holding no step: one P too many and one
 //              carrier counted blocked, until that carrier ran its next step to the end.
 //   blocked    a step that handed its P off readies a goroutine. It must not wait in that carrier's run-next slot: the
@@ -100,6 +103,104 @@ public class SchedulerRetakeRaceTests
 
         Assert.IsTrue(moved && waited && retired, $"the order was forced: moved={moved} waited={waited} retired={retired}");
         Assert.AreEqual(1, Volatile.Read(ref forced), "the step handed its P off between the monitor's reading and its retake");
+        Assert.AreEqual(0, GoScheduler.PinnedBlocked, "no pinned carrier is counted blocked once every locked goroutine has ended");
+        Assert.IsTrue(ran, "a goroutine queued afterwards ran");
+    }
+
+    // The CHILD of the stood row.
+    [TestMethod]
+    public void ChildPinnedStepMeetsTheRetakeAfterItHandedItsPOff()
+    {
+        if (Environment.GetEnvironmentVariable(ChildVariable) != "1")
+            return;
+
+        Assert.IsTrue(GoScheduler.Enabled, "the child runs with GO2CS_MN=1");
+
+        using ManualResetEventSlim inStep = new(), atRetake = new(), entered = new(), published = new(), reentered = new(), counted = new(), waiterRan = new(), served = new();
+        Thread? pinned = null;
+        int forced = 0, met = 0;
+
+        GoScheduler.BeforeRetakeForTest = thread =>
+        {
+            if (!ReferenceEquals(thread, Volatile.Read(ref pinned)) || Interlocked.Exchange(ref forced, 1) != 0)
+                return;
+
+            // The monitor has read the step as waiting. The step now hands its P off, before the retake is published.
+            atRetake.Set();
+
+            if (!entered.Wait(TimeSpan.FromSeconds(10)))
+                Volatile.Write(ref forced, 2);
+        };
+
+        GoScheduler.AfterRetakeForTest = thread =>
+        {
+            if (!ReferenceEquals(thread, Volatile.Read(ref pinned)) || Interlocked.Exchange(ref met, 1) != 0)
+                return;
+
+            // The retake is published. The step comes back from its call and blocks again, and that second hand-off meets
+            // the retake, before the monitor reads the step a second time.
+            published.Set();
+
+            if (!reentered.Wait(TimeSpan.FromSeconds(10)))
+                Volatile.Write(ref met, 2);
+        };
+
+        async GoTask Locked()
+        {
+            runtime_package.LockOSThread();
+
+            // A park while locked: from here on the carrier serves this goroutine alone (the pin).
+            await builtin.Goschedꞏtwin();
+
+            Volatile.Write(ref pinned, Thread.CurrentThread);
+            inStep.Set();
+
+            // A managed wait while a goroutine waits for the P: the monitor reads this step as blocked.
+            atRetake.Wait();
+
+            GoNativeCall.Enter(NativeCallHint.Blocks);
+            entered.Set();
+            published.Wait(TimeSpan.FromSeconds(15));
+
+            // The waiting goroutine has run, so the run queue is empty and the second hand-off below asks for no carrier
+            // (that would wait for the lock the monitor holds across its walk).
+            waiterRan.Wait(TimeSpan.FromSeconds(15));
+            GoNativeCall.Exit();
+
+            GoNativeCall.Enter(NativeCallHint.Blocks);
+            reentered.Set();
+            counted.Wait(TimeSpan.FromSeconds(15));
+            GoNativeCall.Exit();
+        }
+
+        builtin.goǃtwin(static () => throw new InvalidOperationException("the child runs the twin"), Locked);
+        Assert.IsTrue(inStep.Wait(TimeSpan.FromSeconds(30)), "the locked goroutine reached its second step");
+
+        // Work that waits for the only P, so the monitor looks for a step to retake.
+        Go(waiterRan.Set);
+
+        bool moved = entered.Wait(TimeSpan.FromSeconds(30));
+        bool waited = waiterRan.Wait(TimeSpan.FromSeconds(30));
+
+        // The monitor's walk ends and counts the retake; only then does the locked goroutine come back a second time.
+        bool stood = Poll(() => Counter(GoScheduler.Reading(), "sensed") + Counter(GoScheduler.Reading(), "retakes") >= 1);
+        long retakes = Counter(GoScheduler.Reading(), "sensed") + Counter(GoScheduler.Reading(), "retakes");
+        counted.Set();
+
+        // The locked goroutine ends, and its thread with it; then the shared carrier idles past its retire check.
+        bool retired = Poll(() => Counter(GoScheduler.Reading(), "pin-retired") == 1);
+        Thread.Sleep(500);
+
+        Go(served.Set);
+        bool ran = served.Wait(TimeSpan.FromSeconds(20));
+
+        Console.WriteLine($"RETAKE-RACE stood {(ran ? "SERVED" : "NEVER RAN")} forced={Volatile.Read(ref forced)} met={Volatile.Read(ref met)} counted={retakes} pinned-blocked={GoScheduler.PinnedBlocked}: {GoScheduler.Reading()}");
+
+        Assert.IsTrue(moved && waited && retired, $"the order was forced: moved={moved} waited={waited} retired={retired}");
+        Assert.AreEqual(1, Volatile.Read(ref forced), "the step handed its P off between the monitor's reading and its retake");
+        Assert.AreEqual(1, Volatile.Read(ref met), "the step's second hand-off met the retake before the monitor read the step again");
+        Assert.IsTrue(stood, "the monitor counted the retake");
+        Assert.AreEqual(1L, retakes, "the retake stood");
         Assert.AreEqual(0, GoScheduler.PinnedBlocked, "no pinned carrier is counted blocked once every locked goroutine has ended");
         Assert.IsTrue(ran, "a goroutine queued afterwards ran");
     }
@@ -220,6 +321,10 @@ public class SchedulerRetakeRaceTests
         RunChild(nameof(ChildPinnedStepHandsItsPOffAsTheMonitorRetakesIt), "RETAKE-RACE pinned SERVED forced=1 pinned-blocked=0:");
 
     [TestMethod]
+    public void APinnedStepThatMeetsTheRetakeAfterItHandedItsPOffLowersBothShares() =>
+        RunChild(nameof(ChildPinnedStepMeetsTheRetakeAfterItHandedItsPOff), "RETAKE-RACE stood SERVED forced=1 met=1 counted=1 pinned-blocked=0:");
+
+    [TestMethod]
     public void ARetakeOfAStepThatEndedIsTakenBack() =>
         RunChild(nameof(ChildStepEndsAsTheMonitorRetakesIt), "RETAKE-RACE ended AT BASE forced=1 ");
 
@@ -272,13 +377,13 @@ public class SchedulerRetakeRaceTests
         return match.Success ? long.Parse(match.Groups["value"].Value) : -1;
     }
 
-    private static bool Poll(Func<bool> reached)
+    private static bool Poll(Func<bool> reached, int seconds = 20)
     {
         Stopwatch watch = Stopwatch.StartNew();
 
         while (!reached())
         {
-            if (watch.Elapsed > TimeSpan.FromSeconds(20))
+            if (watch.Elapsed > TimeSpan.FromSeconds(seconds))
                 return false;
 
             Thread.Sleep(20);
