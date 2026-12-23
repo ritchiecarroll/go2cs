@@ -1624,6 +1624,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckGenericTypeAliasLib() => CheckTarget("GenericTypeAliasLib");
 
     [TestMethod]
+    public void CheckGenericTypeArgumentConstraint() => CheckTarget("GenericTypeArgumentConstraint");
+
+    [TestMethod]
     public void CheckGenericTypeAssertions() => CheckTarget("GenericTypeAssertions");
 
     [TestMethod]

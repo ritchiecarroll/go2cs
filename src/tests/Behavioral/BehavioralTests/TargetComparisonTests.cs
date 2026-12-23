@@ -1627,6 +1627,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckGenericTypeAliasLib() => CheckTarget("GenericTypeAliasLib");
 
     [TestMethod]
+    public void CheckGenericTypeArgumentConstraint() => CheckTarget("GenericTypeArgumentConstraint");
+
+    [TestMethod]
     public void CheckGenericTypeAssertions() => CheckTarget("GenericTypeAssertions");
 
     [TestMethod]

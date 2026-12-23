@@ -2110,6 +2110,22 @@ self-referential `lesser[T]`, output-compared against `go run`) and by `GenericC
      standard library on windows, linux, darwin amd64 or linux arm64 (the self-referential control reads 154 on linux), and in
      1133 behavioral modules only this row. -->
 
+A generic function can give a type over its own type parameters as the argument: `unnamed[Node[V]]()` where the constraint is
+`interface{ Length() int }`, `pull[[]T](pages[T]{n})` where it is `source[T]`. The record cannot name `V` or `T`, so it is written by
+the type's DEFINITION, as a conversion to the interface inside that function would write it (`recordsConstraintByDefinition`):
+
+<!-- source: src/tests/Behavioral/GenericTypeArgumentConstraint/package_info.cs:41-44 -->
+```csharp
+[assembly: GoImplement(typeof(Node<>), typeof(Lengther))]
+[assembly: GoImplement(typeof(Node<>), typeof(unnamed_V))]
+[assembly: GoImplement(typeof(pages<>), typeof(source<slice<go.golib.GoTypeParameter0>>))]
+[assembly: GoImplement(typeof(sets<,>), typeof(list<>), InterfaceArguments = new[] { 1 })]
+```
+
+It covers a generic type of this package. A type of another package, and a type with no type parameters given to a constraint over
+the function's own (`pull[T, none]`), get no record from the type argument. Guarded by `GenericTypeArgumentConstraint` (red at its
+base with six CS0315).
+
 An INLINE constraint naming its own parameter (`type Ord[T interface{ Less(T) bool }]`, lifted to
 `Ord_T<T>`) is closed over each instantiation exactly as the named `Lesser[T]` is: `inlineConstraintNamed`
 presents the lift as a synthetic generic interface (`Ord_T[T]`, its method set rewritten over fresh

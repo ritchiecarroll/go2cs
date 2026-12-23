@@ -1586,6 +1586,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckGenericTypeAliasBystander() => CheckTarget("GenericTypeAliasBystander");
 
     [TestMethod]
+    public void CheckGenericTypeArgumentConstraint() => CheckTarget("GenericTypeArgumentConstraint");
+
+    [TestMethod]
     public void CheckGenericTypeAssertions() => CheckTarget("GenericTypeAssertions");
 
     [TestMethod]

@@ -1942,7 +1942,7 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 func (v *Visitor) recordValueConstraintImplementation(typeParam *types.TypeParam, typeArg types.Type, fn *types.Func, index int) {
 	named, ok := types.Unalias(typeArg).(*types.Named)
 
-	if !ok || typeContainsTypeParams(typeArg) {
+	if !ok || typeContainsTypeParams(typeArg) && !v.recordsConstraintByDefinition(typeArg) {
 		return
 	}
 
@@ -2215,6 +2215,16 @@ func (v *Visitor) recordNominalProductionConstraint(typeParam *types.TypeParam, 
 	packageLock.Unlock()
 }
 
+// recordsConstraintByDefinition reports whether a type argument that mentions a type parameter of the enclosing function
+// can still be recorded as implementing its constraint: a generic type of this package, not an interface, instantiated
+// over them (`Two[Node[V]]()`, `Intersect[[]E, ss[E, []E]]`). An assembly attribute cannot name V, and
+// convertToInterfaceType records the type's DEFINITION for it, `GoImplement(typeof(Node<>), typeof(Two_V))`.
+func (v *Visitor) recordsConstraintByDefinition(typeArg types.Type) bool {
+	named, ok := types.Unalias(typeArg).(*types.Named)
+
+	return ok && named.Obj().Pkg() == v.pkg && !isInterfaceType(named) && named.TypeArgs().Len() > 0
+}
+
 // recordClosedConstraintImplementation records the nominal implementation a VALUE type argument needs
 // to satisfy a GENERIC method-set constraint — `Sum[A Adder[A]]` at `vec` emits `where A : Adder<A>`,
 // which C# checks as `vec : Adder<vec>`, and only a GoImplement record makes go2cs-gen declare that
@@ -2269,7 +2279,7 @@ func (v *Visitor) recordInstantiatedConstraint(typeParams *types.TypeParamList, 
 // recordClosedConstraint is the closing both records share: siblings, when given, supplies the argument
 // of a type parameter other than typeParam.
 func (v *Visitor) recordClosedConstraint(typeParam *types.TypeParam, typeArg types.Type, siblings func(*types.TypeParam) (types.Type, bool)) {
-	if _, ok := types.Unalias(typeArg).(*types.Named); !ok || typeContainsTypeParams(typeArg) {
+	if _, ok := types.Unalias(typeArg).(*types.Named); !ok || typeContainsTypeParams(typeArg) && !v.recordsConstraintByDefinition(typeArg) {
 		return
 	}
 
@@ -2306,7 +2316,7 @@ func (v *Visitor) recordClosedConstraint(typeParam *types.TypeParam, typeArg typ
 		for _, tp := range liftCapturedTypeParams(arg) {
 			if tp == typeParam {
 				mapping[tp] = typeArg
-			} else if sibling, found := closeSibling(tp, siblings); found {
+			} else if sibling, found := closeSibling(tp, siblings, typeContainsTypeParams(typeArg)); found {
 				mapping[tp] = sibling
 			} else {
 				return
@@ -2366,15 +2376,16 @@ func constraintNamedTypeParams(typeParam *types.TypeParam) []*types.TypeParam {
 }
 
 // closeSibling answers the argument a constraint's OTHER type parameter takes in this instantiation,
-// when it is known and concrete; siblings is given only by recordInstantiatedConstraint.
-func closeSibling(tp *types.TypeParam, siblings func(*types.TypeParam) (types.Type, bool)) (types.Type, bool) {
+// when it is known and concrete, or open where the type argument is recorded by its definition
+// (recordsConstraintByDefinition); siblings is given only by recordInstantiatedConstraint.
+func closeSibling(tp *types.TypeParam, siblings func(*types.TypeParam) (types.Type, bool), open bool) (types.Type, bool) {
 	if siblings == nil {
 		return nil, false
 	}
 
 	sibling, found := siblings(tp)
 
-	if !found || sibling == nil || typeContainsTypeParams(sibling) {
+	if !found || sibling == nil || !open && typeContainsTypeParams(sibling) {
 		return nil, false
 	}
 
