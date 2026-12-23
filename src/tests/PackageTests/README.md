@@ -181,17 +181,21 @@ in go.* 1.26.10.3. `test-break-floor.ps1` restores it from ONE feed into a fresh
 - MULTI-TFM: BELOW with `TargetFrameworks` net10.0 and net10.0-windows fails in both inner builds, `bin/` empty.
 
 ```text
-pwsh src/tests/PackageTests/BreakFloor/test-break-floor.ps1 -Version 1.26.10.3 -BelowHashSet <revision 4> -AtHashSet <revision 5> [-Source <feed>] [-TargetsFile <go.lib.targets>]
+pwsh src/tests/PackageTests/BreakFloor/test-break-floor.ps1 -Version 1.26.11.1 -BelowHashSet <revision 4> -AtHashSet <revision 6> [-Source <feed>] [-TargetsFile <go.lib.targets>]
 ```
 
-`<revision 4>` and `<revision 5>` are hashset 1.0.0's fourth and fifth revisions as nuget.org spells them, built on
-go.* 1.26.10.2 and 1.26.10.3. The gate was read red-first against the published go.lib 1.26.10.3, which has no floor: BELOW and OPT-OUT FAIL,
-AT passes. With `-TargetsFile src/core/golib/buildTransitive/go.lib.targets` all three pass.
+`<revision 4>` and `<revision 6>` are hashset 1.0.0's fourth and sixth revisions as nuget.org spells them, built on
+go.* 1.26.10.2 and 1.26.11.1. The published go.lib 1.26.11.1 has its floor at 1.26.11.1, and all five arms pass against
+it. For a later release, `-Version` and `<revision 6>` become that release and the hashset revision built on its floor.
+The gate was read red-first against the published go.lib 1.26.10.3, which has no floor: BELOW and OPT-OUT FAIL, AT
+passes.
+
+`-TargetsFile` takes the file from `buildTransitive/` of a packed go.lib. The tree's own copy does not work here: the
+targets add `go2cs-consumer-analyzers.dll` from their own folder, and only the package holds it (CS0006).
 
 The floor reaches the other fixtures that take `-TargetsFile` too (ConsumerUsings, PublishSymbols, RidCompileAsset).
-Run with `-TargetsFile src/core/golib/buildTransitive/go.lib.targets` and a `-Version` below the floor (1.26.10.2 or
-older), each now fails with `GO2CS3002` naming every go.* package of that release: pass a `-Version` at or above the
-floor.
+Run with a packed go.lib's targets and a `-Version` below that file's floor, each fails with `GO2CS3002` naming every
+go.* package of that release: pass a `-Version` at or above the floor.
 
 # `InternalPackageWarning`: GO2CS0022 on a Go internal package
 
