@@ -2310,6 +2310,17 @@ forwarder in the struct's method holder instead, the shape the pointer-only inte
 `Second()` forwarding to `pairHolder.pair` and keeps its own `First()`. context's `afterFuncCtx` is the corpus case:
 its `cancelCtx` supplies `Done`, `Err` and `Value`, so only `Deadline` comes from the `Context` below it.
 
+The record and these forwarders name the interface as a member of the struct, so the field's name has to reach the field
+from there. Where it does not, Go promotes the methods all the same, along the path: `Doc{ Reader }` over
+`Reader{ io.Reader; N int }`, where the name `Reader` is the struct (miekg/dns's `Transfer{ *Conn }` over
+`Conn{ net.Conn; … }`), or a name that a field, a method or a second embed of the struct hides. Each such method takes a
+forwarder that calls it on the struct's own embed, which has the method by its own record or forwarder:
+
+<!-- source: src/tests/Behavioral/EmbeddedIfaceSecondAssert/EmbeddedIfaceSecondAssert.cs.target:273 -->
+```csharp
+[global::go.GoPromoted(Depth = 2)] public static (nint, error) Read(this PointerDoc recvᴛ, slice<byte> p) => recvᴛ.Reader.Value.Read(p);
+```
+
 A forwarder in the holder belongs to the struct's package, so an unexported method of ANOTHER package carries
 `[GoPromotedFrom(typeof(Iface))]`, and golib's method-set probe takes the method's package from that interface:
 `partial{ ownOther; wrap }` satisfies ifacelib's `tagger` through the `tag()` that `wrap`'s `Hidden` supplies, and

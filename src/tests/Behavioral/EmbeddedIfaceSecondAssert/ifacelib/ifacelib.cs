@@ -1,4 +1,9 @@
+global using Figure = go.EmbeddedIfaceSecondAssert.shapes_package.Shape;
+
 namespace go.EmbeddedIfaceSecondAssert;
+
+using shapes = go.EmbeddedIfaceSecondAssert.shapes_package;
+using go.EmbeddedIfaceSecondAssert;
 
 partial class ifacelib_package {
 

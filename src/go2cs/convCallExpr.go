@@ -3663,16 +3663,17 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				return fmt.Sprintf("%s(%s)", AddressPrefix, nilChan)
 			}
 
+			// `p := new(T)` whose next statement is `*p = x`: one box built from x, so no zero is minted for the store to
+			// overwrite (collectUnsizedNewStores; the store statement itself is absorbed in visitStmt). It comes before
+			// every zero below, the companion's too: the store is gone, so a box with a zero would keep it.
+			if stored, ok := v.unsizedNewStores[callExpr]; ok {
+				return fmt.Sprintf("%s(%s)", AddressPrefix, v.convExpr(stored, nil))
+			}
+
 			// `new(T)` of a type parameter that carries an array-dims companion: the box holds an array
 			// sized from the dims the call site supplied (arrayDimsCompanion.go).
 			if companion := v.arrayDimsCompanionFor(newType); companion != "" {
 				return fmt.Sprintf("GoArrayZero.New<%s, %s>()", typeName, companion)
-			}
-
-			// `p := new(T)` whose next statement is `*p = x`: one box built from x, so no zero is minted for the store to
-			// overwrite (collectUnsizedNewStores; the store statement itself is absorbed in visitStmt).
-			if stored, ok := v.unsizedNewStores[callExpr]; ok {
-				return fmt.Sprintf("%s(%s)", AddressPrefix, v.convExpr(stored, nil))
 			}
 
 			// `new(S)` of a struct holding a type parameter by value tests it the way @new<T>() tests a bare one:
