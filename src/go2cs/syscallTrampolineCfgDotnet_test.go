@@ -79,7 +79,8 @@ internal static unsafe partial class Probe
 
         // syscall's choice: narrow under CFG with the JIT, no location marked; "mark", "nomark" and "apiset" narrow under
         // CFG whatever the runtime, and "mark" and "apiset" mark offset 0
-        bool narrow = mode == "mark" || mode == "nomark" || mode == "apiset" ? cfg : cfg && RuntimeFeature.IsDynamicCodeSupported;
+        bool unchecked = RuntimeFeature.IsDynamicCodeSupported || AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") is not null;
+        bool narrow = mode == "mark" || mode == "nomark" || mode == "apiset" ? cfg : cfg && unchecked;
         Console.WriteLine("narrow: " + (narrow ? 1 : 0));
 
         nint page = narrow
