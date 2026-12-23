@@ -23,7 +23,8 @@ import (
 //	a && b, a || b                                copied, with or without a call      OANDAND: newTemp
 //	x.(T)                                         copied, but a pointer-like T is not ODOTTYPE: IsDirectIface
 //	a value boxed to an interface                 copied when it is not addressable   OCONVIFACE: addrTemp
-//	                                              and boxes by address
+//	                                              and boxes by address, and a local
+//	                                              in registers (operandRegister.go)
 //	the key of m[k], read or stored               copied by key type and form         mapKeyTemp
 //	x == y over structs or arrays                 an operand that is not addressable  OEQ: addrTemp
 //	unsafe.Slice, .String, .Add, a slice to array not copied                          (default)
@@ -193,7 +194,7 @@ func (w *operandOrderWalk) walkComparison(expr *ast.BinaryExpr) {
 			w.walk(side)
 		case types.IsInterface(otherType) && !types.IsInterface(sideType):
 			w.walkTo(side, otherType)
-		case operandIsAggregate(sideType) && !v.operandIsAddressable(side):
+		case operandIsAggregate(sideType) && v.operandIsCopied(side):
 			start := len(w.events)
 			w.walk(side)
 
@@ -281,6 +282,11 @@ func (v *Visitor) operandIsAddressable(expr ast.Expr) bool {
 	}
 
 	return false
+}
+
+// operandIsCopied reports whether gc copies expr at its place among the calls where it needs an address (addrTemp).
+func (v *Visitor) operandIsCopied(expr ast.Expr) bool {
+	return !v.operandIsAddressable(expr) || v.operandIsCopiedLocal(expr)
 }
 
 func (v *Visitor) operandSizes() types.Sizes {
@@ -412,7 +418,7 @@ func (w *operandOrderWalk) walkMapKey(mapType *types.Map, key ast.Expr) {
 		}
 	}
 
-	if boxed || !v.operandIsAddressable(key) {
+	if boxed || v.operandIsCopied(key) {
 		w.walkCopied(key)
 	} else {
 		w.walk(key)
@@ -497,16 +503,44 @@ func (v *Visitor) operandStoreTargets(stores []ast.Expr) []types.Type {
 }
 
 // operandResultTargets returns the types a return statement's operands are converted to, or nil when they are one call's
-// results or the function's signature is not known.
-func (v *Visitor) operandResultTargets(count int) []types.Type {
-	if v.currentFuncSignature == nil || v.currentFuncSignature.Results().Len() != count {
+// results or the function's signature is not known. A return in a func literal returns the literal's results.
+func (v *Visitor) operandResultTargets(statement *ast.ReturnStmt) []types.Type {
+	signature := v.currentFuncSignature
+	v.operandInlinedLocals()
+
+	if literal := v.operandLiteralReturns[statement]; literal != nil {
+		signature, _ = v.getExprType(literal).(*types.Signature)
+	}
+
+	if signature == nil || signature.Results().Len() != len(statement.Results) {
 		return nil
 	}
 
-	targets := make([]types.Type, count)
+	targets := make([]types.Type, len(statement.Results))
 
 	for i := range targets {
-		targets[i] = v.currentFuncSignature.Results().At(i).Type()
+		targets[i] = signature.Results().At(i).Type()
+	}
+
+	return targets
+}
+
+// operandAppendTargets returns the types append's arguments are converted to, or nil for another builtin.
+func (v *Visitor) operandAppendTargets(call *ast.CallExpr) []types.Type {
+	if ident, isIdent := ast.Unparen(call.Fun).(*ast.Ident); !isIdent || ident.Name != "append" || call.Ellipsis != token.NoPos {
+		return nil
+	}
+
+	slice, isSlice := types.Unalias(v.getExprType(call)).Underlying().(*types.Slice)
+
+	if !isSlice {
+		return nil
+	}
+
+	targets := make([]types.Type, len(call.Args))
+
+	for i := 1; i < len(targets); i++ {
+		targets[i] = slice.Elem()
 	}
 
 	return targets

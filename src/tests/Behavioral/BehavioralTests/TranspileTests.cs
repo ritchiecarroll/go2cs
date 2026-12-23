@@ -2953,6 +2953,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckOperandOrderMultiValue() => CheckTarget("OperandOrderMultiValue");
 
     [TestMethod]
+    public void CheckOperandOrderRegisters() => CheckTarget("OperandOrderRegisters");
+
+    [TestMethod]
     public void CheckOperandOrderReturn() => CheckTarget("OperandOrderReturn");
 
     [TestMethod]

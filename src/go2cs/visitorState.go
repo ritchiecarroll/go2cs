@@ -796,6 +796,15 @@ type Visitor struct {
 	// operandSharedLocals caches, for operandSharedLocalsFile, the locals a call can write (operandOrderSharedLocals).
 	operandSharedLocals     map[*types.Var]bool
 	operandSharedLocalsFile *ast.File
+
+	// operandAddressedLocals holds those of operandSharedLocals whose address is taken, and operandInlined caches, for
+	// operandInlinedFile, the locals that only inlined closures capture (operandInlinedLocals).
+	operandAddressedLocals map[*types.Var]bool
+	operandInlined         map[*types.Var]bool
+	operandInlinedFile     *ast.File
+
+	// operandLiteralReturns holds the func literal of each of that file's return statements inside one.
+	operandLiteralReturns map[*ast.ReturnStmt]*ast.FuncLit
 	// inForPost is set while emitting a for-loop's POST statement. A deref-aliased pointer
 	// param/box repointed in the post (`for ; scope != nil; scope = scope.Outer`) expands to a
 	// box-repoint PLUS a value re-alias (`Ꮡscope = scope.Outer; scope = ref Ꮡscope…`). The

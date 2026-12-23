@@ -442,7 +442,7 @@ func (w *operandOrderWalk) walk(expr ast.Expr) {
 	case *ast.CallExpr:
 		switch v.operandCallKind(e) {
 		case operandCallEarly:
-			w.walkUnit(e, operandOrderEarly, nil, e.Args...)
+			w.walkUnit(e, operandOrderEarly, v.operandAppendTargets(e), e.Args...)
 		case operandCallTransparent:
 			if tv, ok := v.info.Types[e.Fun]; ok && tv.IsType() && len(e.Args) == 1 {
 				w.walkTo(e.Args[0], tv.Type)
@@ -544,8 +544,8 @@ func (v *Visitor) operandParamTypes(call *ast.CallExpr) []types.Type {
 }
 
 // operandBoxedEarly reports whether expr, assigned to target, is a value gc boxes to an interface at its place among
-// the calls: one that is not addressable and that it boxes by address, such as a bool, a byte, a complex, a pointer, a
-// struct or an array. An addressable value, and an int, a float or a string, is read after the calls.
+// the calls: one that it copies (operandIsCopied) and boxes by address, such as a bool, a byte, a complex, a pointer, a
+// struct or an array. Any other addressable value, and an int, a float or a string, is read after the calls.
 func (v *Visitor) operandBoxedEarly(expr ast.Expr, target types.Type) bool {
 	if _, isTypeParam := types.Unalias(target).(*types.TypeParam); isTypeParam || !types.IsInterface(target) {
 		return false
@@ -573,7 +573,7 @@ func (v *Visitor) operandBoxedEarly(expr ast.Expr, target types.Type) bool {
 		return false
 	}
 
-	return !v.operandIsAddressable(expr) && v.operandBoxesByAddress(valueType)
+	return v.operandIsCopied(expr) && v.operandBoxesByAddress(valueType)
 }
 
 // operandMapIndexByBytes reports whether expr is a map index whose key is string(b) for a byte slice b, which gc reads
@@ -703,8 +703,8 @@ func operandHoldsCall(v *Visitor, expr ast.Expr) bool {
 	return found
 }
 
-// operandHoldsParts reports whether expr holds a form with operands of its own, a composite literal or a map index whose
-// key gc may copy: an element or a field read through one (map[K]V{k: g}[k], m[g+1].f) is walked rather than read whole.
+// operandHoldsParts reports whether expr holds a form with operands of its own, a composite literal, a map index whose
+// key gc may copy, or a conversion to an interface whose value gc copies: an element or a field read through one (map[K]V{k: g}[k], m[g+1].f) is walked rather than read whole.
 func operandHoldsParts(v *Visitor, expr ast.Expr) bool {
 	found := false
 
@@ -714,6 +714,10 @@ func operandHoldsParts(v *Visitor, expr ast.Expr) bool {
 			return false
 		case *ast.CompositeLit:
 			found = true
+		case *ast.CallExpr:
+			if tv, ok := v.info.Types[n.Fun]; ok && tv.IsType() && len(n.Args) == 1 && v.operandBoxedEarly(n.Args[0], tv.Type) {
+				found = true
+			}
 		case *ast.IndexExpr:
 			if baseType := v.getExprType(n.X); baseType != nil {
 				_, isMap := types.Unalias(baseType).Underlying().(*types.Map)
@@ -959,6 +963,14 @@ func (v *Visitor) operandOrderSharedLocals() map[*types.Var]bool {
 
 		return true
 	})
+
+	addressed := make(map[*types.Var]bool, len(shared))
+
+	for variable := range shared {
+		addressed[variable] = true
+	}
+
+	v.operandAddressedLocals = addressed
 
 	for variable := range captured {
 		if written[variable] {

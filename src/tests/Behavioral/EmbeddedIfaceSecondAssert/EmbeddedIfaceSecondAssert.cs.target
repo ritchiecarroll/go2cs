@@ -253,13 +253,12 @@ internal static void main() {
     any e = new NV(Worker: new impl(id: "e"));
     (var n, ok) = e._<Namer>(ᐧ);
     var nʗ1 = n;
-    var evalᴛ1 = func([GoFunc("main.func1")] @string () => {
+    fmt.Println("NV Namer", ok, func([GoFunc("main.func1")] @string () => {
         if (ok) {
             return nʗ1.Name();
         }
         return "";
-    })();
-    fmt.Println("NV Namer", ok, evalᴛ1);
+    })());
     (_, ok) = e._<main_typeᴛ2>(ᐧ);
     fmt.Println("NV Missing", ok);
 }

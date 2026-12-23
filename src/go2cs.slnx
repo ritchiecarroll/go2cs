@@ -1580,6 +1580,7 @@
     <Project Path="tests/Behavioral/OperandOrderLabels/OperandOrderLabels.csproj" />
     <Project Path="tests/Behavioral/OperandOrderMultiAssign/OperandOrderMultiAssign.csproj" />
     <Project Path="tests/Behavioral/OperandOrderMultiValue/OperandOrderMultiValue.csproj" />
+    <Project Path="tests/Behavioral/OperandOrderRegisters/OperandOrderRegisters.csproj" />
     <Project Path="tests/Behavioral/OperandOrderReturn/OperandOrderReturn.csproj" />
     <Project Path="tests/Behavioral/OperandOrderSend/OperandOrderSend.csproj" />
     <Project Path="tests/Behavioral/OperandOrderSliceBound/OperandOrderSliceBound.csproj" />

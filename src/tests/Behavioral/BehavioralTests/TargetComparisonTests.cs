@@ -2956,6 +2956,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckOperandOrderMultiValue() => CheckTarget("OperandOrderMultiValue");
 
     [TestMethod]
+    public void CheckOperandOrderRegisters() => CheckTarget("OperandOrderRegisters");
+
+    [TestMethod]
     public void CheckOperandOrderReturn() => CheckTarget("OperandOrderReturn");
 
     [TestMethod]
