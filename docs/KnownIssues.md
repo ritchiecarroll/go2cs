@@ -2075,7 +2075,8 @@ variable. 1.26.11.1 fails in the same way.
 **Symptom.** One package writes `struct{ A interface{} }` in one place and `struct{ A any }` in another. Go has one type there, and
 the converted program has two. With no message, `v.([]struct{ A any })` answers false for a `[]struct{ A interface{} }` held in an
 interface, and a type switch does not take that case. The same holds behind a pointer, a map, a channel or a type argument, and
-for `byte` and `uint8`, `rune` and `int32`, or an alias and the type it names, inside the struct or interface type.
+for `byte` and `uint8`, `rune` and `int32`, or an alias and the type it names, inside the struct or interface type. A struct value
+held by itself, `v.(struct{ A any })`, answers as in Go.
 
 **Cause.** go2cs finds the C# type of an unnamed Go type by the type's text, and Go's type checker writes these differently.
 
