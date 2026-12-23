@@ -921,7 +921,7 @@ Do not rely on `recover` here: a program that recovers the panic can end at its 
 
 **To avoid it**, allocate the header and the buffer list as separate variables, and give the messages of one call their
 buffer lists in ascending order. The standard library's own network calls, and those of `golang.org/x/net`, do neither. In
-1.26.11.2 and earlier, every header and buffer list was refused, with "whose field Name holds a managed reference".
+1.26.11.1 and earlier, every header and buffer list was refused, with "whose field Name holds a managed reference".
 <!-- Source: R's review of claude/p5-linux-message-arguments (COORD 20261222T195412Z-R.md), eight programs on the real
      kernel. golib NativeStructMarshal.Deep.cs: refuseViewAlias and addressInRun. The panic is raised after
      runtime.entersyscall, so the recovered goroutine is still marked as in a system call ("status is 3"). -->
@@ -1112,23 +1112,31 @@ it**, work in chunks, or stream through an `io.Reader` and `io.Writer`.
      slice length of this runtime", Go pass (channel_test.go, `unsafe.Slice(&backing[0], int(1<<32))`). -->
 
 
-## A nugetgo package built on 1.26.10.3 beside the go.* 1.26.11.1 packages fails at restore {#a-nugetgo-package-built-on-126103-beside-the-go-126111-packages-fails-at-restore}
+## A nugetgo package built on an earlier release fails at restore beside newer go.* packages {#a-nugetgo-package-built-on-126103-beside-the-go-126111-packages-fails-at-restore}
 
 **Symptom.** `dotnet restore`, or the restore a `dotnet build` starts with, stops with `NU1107`, a version conflict
 on one `go.*` package (`go.internal.bytealg`, for one). The project references a `nugetgo.*` revision built on
-1.26.10.3 and `go.*` packages at 1.26.11.1.
+1.26.11.1 and `go.*` packages at 1.26.12.1. A revision built on 1.26.10.3 beside `go.*` packages at 1.26.11.1 fails in
+the same way.
 
 **Cause.** Each `go.*` package pins the `go.*` packages it depends on to its own exact version. A `nugetgo.*`
-revision built on 1.26.10.3 accepts any `go.*` version from 1.26.10.3 up to 1.27.0. When nothing else in the project
-asks for a newer version of one of those packages, NuGet takes the lowest, 1.26.10.3, and that package's exact pins
-conflict with the 1.26.11.1 pins of the `go.*` packages the project references. Restore fails before the build
+revision built on 1.26.11.1 accepts any `go.*` version from 1.26.11.1 up to 1.27.0. When nothing else in the project
+asks for a newer version of one of those packages, NuGet takes the lowest, 1.26.11.1, and that package's exact pins
+conflict with the 1.26.12.1 pins of the `go.*` packages the project references. Restore fails before the build
 runs, so the break-floor check, which would name the old package (`GO2CS3002`), is never reached.
 
-**Workaround.** Move each `nugetgo.*` reference to its 1.26.11.1 revision, as
-[Upgrading from 1.26.10.3](NEWS.md) says. A revision built on 1.26.10.3 is below the break floor in any case: if
-you reference its `go.*` dependencies at 1.26.11.1 directly, restore succeeds and the build stops with
-`GO2CS3002`, naming that package.
+**Workaround.** Move each `nugetgo.*` reference to its revision built on 1.26.12.1. The package's description names the
+Go release it is built on. Until that revision is published, keep the project's `go.*` references at 1.26.11.1. A
+revision built on 1.26.11.1 is below the break floor of 1.26.12.1 in any case: if you reference its `go.*`
+dependencies at 1.26.12.1 directly, restore succeeds and the build stops with `GO2CS3002`, naming that package.
 
+<!-- 2026-12-23 (C2, COORD's order of that day, item 1): the entry named 1.26.10.3 beside 1.26.11.1 only. Measured for the
+     next pair with go.* packed at 1.26.12.1 from the T39 tree (the closure of the uuid package's references, 120
+     packages, exact pins read in the nuspecs) and nuget.org for the rest. google/uuid's revision 4 (built on
+     1.26.11.1) beside go.fmt 1.26.12.1: NU1107 on go.internal.bytealg, through go.bytes 1.26.11.1. Control, revision
+     3 beside go.fmt 1.26.11.1: the same. Revision 4 beside go.fmt 1.26.11.1, or alone: restore succeeds.
+     With all its go.* references at 1.26.12.1: restore succeeds, the build stops with GO2CS3002. The anchor keeps its
+     name, since NEWS.md links it. -->
 <!-- Found 2026-11-20 by P2's nugetgo restore rehearsal (wall W-ng-ctl, mailbox 01:31Z and 01:41Z): the floor
      control, google/uuid's revision 3 (built on 1.26.10.3) beside go.fmt 1.26.11.1, failed at RESTORE with NU1107 on
      go.internal.bytealg: uuid rev 3 references go.bytes at [1.26.10.3, 1.27.0), go.fmt's closure does not lift
@@ -2212,14 +2220,16 @@ declares the method (`v.(lib.I)`) works from go2cs 1.26.12.1. These still read f
 - any such assertion of a struct with no name (`struct{ lib.T }{}`), or of a pointer to a generic type;
 - a type with several embeds where two of them have an exported method the interface asks for, or where one of the
   interface's unexported methods comes from an embedded interface and is the type's only method of that name;
-- one of the two refused shapes above.
+- one of the three refused shapes above.
 
 A conversion in the package that declares the type, `var _ lib.I = U{}`, makes the assertion to an exported interface work
 for a type with several embeds, where that conversion compiles.
 
-The refusal came with go2cs 1.26.12.1, which refused every method `m` that returned a value or had a rival on `U`: etcd's
-client, whose `retryOption` embeds `grpc.EmptyCallOption`, was one. go2cs 1.26.11.1 converts such a conversion and calls
-the wrong method, or fails to build with CS1929.
+The refusal is new in go2cs 1.26.12.1. go2cs 1.26.11.1 converts such a conversion and calls the wrong method, or fails to
+build with CS1929.
+<!-- 2026-12-23 (C2, COORD's order of that day, item 2): a sentence dropped that no release bears out. It said that 1.26.12.1
+     refused every method m that returned a value or had a rival on U, with etcd's client as an example; that was a state
+     of the branch before the refusal was narrowed. -->
 <!-- 2026-12-22 (P2, claude/p2-foreign-unexported-promotion, COORD 20261222T003228Z): the refusal narrowed to a path the
      assembly cannot follow and a signature the accessor cannot spell. Record: foreignPromotionRecord.go; generator:
      ForeignPromotions.cs; row ForeignUnexportedPromotion, compared with go run. -->
@@ -2996,11 +3006,15 @@ where Go prints `[][4]uint8`. Every shape listed above prints that way. Printing
 In go2cs 1.26.11.1 the name dropped the length and printed `[]int` and `[][]uint8`, the names of slice types.
 
 Decoding into a slice of arrays through its address (`dec.Decode(&s)`), into a struct field of one, or into a
-named slice of arrays fills it as in Go, whatever nil or empty value the slice held. go2cs 1.26.11.2 and earlier
-filled it with arrays of length 0, and reported no error, when `encoding/json` decoded into a nil that came from a
-conversion (`[][2]int(nil)`), a parameter, a result, a later `s = nil`, an element or a map, or into an array under
-two containers (`[][][2]float64`, `map[string][][3]int`). go2cs 1.26.11.1 returns an error there instead,
-`gob: decoding into local type *[][]int32`.
+named slice of arrays fills it as in Go, whatever nil or empty value the slice held. In go2cs 1.26.11.1 and
+earlier, `encoding/json` filled a nil or an empty one with arrays of length 0, and reported no error, and
+`encoding/gob` returned an error, `gob: decoding into local type *[][]int32`.
+<!-- 2026-12-23 (C2, COORD's order of that day, item 5): 1.26.11.2 never shipped, and the narrower list of json shapes was
+     that branch's. Run with the published 1.26.11.1 packages (linux-x64), converted by that release: json gives inner
+     length 0 for a declared nil, a conversion, a parameter, a result, a later nil, a struct field, a named slice type, an
+     empty literal, make(.., 0) and an array under two containers, and is right for a slice that holds an element; gob
+     returns the error for each it was given, a slice of three elements included. A message header with one buffer is
+     refused there with the text quoted in the Linux message header entry. At the T39 tree every line equals go run's. -->
 
 Types taken from a value (`reflect.TypeOf([4]int{})`), a struct field or `reflect.ArrayOf` carry their lengths and
 are not affected, and so does the pointee of a nil written as a conversion (`p := (*[4]int)(nil)`) or returned,
@@ -4537,8 +4551,14 @@ slices.SortFunc(rows, func(a, b [2]int) int { return a[0] - b[0] })
 fmt.Println(rows, first) // Go: [[1 2] [3 1]] [1 2]; here: [[1 2] [3 1]] [3 1]
 ```
 
-**Workaround.** Take the pointer or the slice after the call. `sort.Slice` and `sort.SliceStable` keep it on the slot
-too, except in 1.26.12.1 and earlier, where they do the same as the functions above.
+**Workaround.** Take the pointer or the slice after the call, or sort with `sort.Slice` or `sort.SliceStable`, which keep
+it on the slot, as in Go. In 1.26.11.1 and earlier these two do the same as the functions above.
+
+<!-- 2026-12-23 (C2, COORD's order of that day, item 4): the sentence said "except in 1.26.12.1 and earlier". Run on
+     linux-x64, JIT, against go run, with 2 and with 20 elements: at the T39 tree sort.Slice, sort.SliceStable and
+     reflect.Swapper keep the slot for a [][2]int and for a slice of structs that hold an array, and a write through the
+     old slice or pointer reaches the slot; slices.SortFunc, SortStableFunc and Reverse do not. With the published
+     1.26.11.1 packages, converted by that release, the first three move the array for a [][2]int. -->
 
 <!-- 2026-12-21 (H, claude/h-array-storage-swap; COORD ruling 20261221T230940Z item 3(b)): the emission keeps Go's own
      tuple swap, `(data[a], data[b]) = (data[b], data[a])`, which exchanges the two arrays' storages. An in-place swap
@@ -4556,8 +4576,8 @@ write the struct in the type argument (`id[struct{ C int }]`) or pass a literal 
 Calling it gives Go's result everywhere.
 
 **Cause.** go2cs declares an anonymous struct as a C# type in each package that spells it, and in each function that
-declares a variable of it, so the two values instantiate the function with two different C# types. On the master
-branch the conversion warns at each such function value (`GO2CS2028`), written or inferred, because it cannot see how
+declares a variable of it, so the two values instantiate the function with two different C# types. The conversion warns
+at each such function value (`GO2CS2028`, new in go2cs 1.26.12.1), written or inferred, because it cannot see how
 another package takes it; a call is not warned.
 
 **Workaround.** Give the struct a name (`type pair struct{ A int }`) and use the name in both packages.
