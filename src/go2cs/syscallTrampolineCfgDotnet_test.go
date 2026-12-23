@@ -22,12 +22,13 @@ import (
 // from C, and found that a call to SetProcessValidCallTargets through a pointer from GetProcAddress ends a CFG process
 // with a fast fail, while a direct call through the import table succeeds. syscall's C# side reaches the export with
 // [LibraryImport], which calls through a resolved pointer. This row runs a probe with the same declarations syscall uses
-// (src/core/syscall/windows/dll_windows.cs), the same page sequence and the same choice: the page is narrowed when the
-// process runs with CFG and the JIT, and mapped as without CFG (every location valid) under Native AOT with CFG, where
-// the marking call ends the process (COORD 235045Z). Asserted, in each caller, that the shipped choice returns 7 from
-// page+0 and exits 0:
+// (src/core/syscall/windows/dll_windows.cs), the same page sequence and the same choice: the page is narrowed, with no
+// location marked valid, when the process runs with CFG and the JIT, and mapped as without CFG (every location valid)
+// under Native AOT with CFG (COORD 235045Z). Asserted, in each caller, that the shipped choice returns 7 from page+0
+// and exits 0:
 //
-//   - jit-apphost: the program's own apphost (probe.exe), the JIT; CFG on, narrowed, the marking call returns.
+//   - jit-apphost: the program's own apphost (probe.exe), the JIT; CFG on, narrowed, no location marked: managed
+//     code's calls are not checked, so page+0 answers all the same (DESIGN section 6, revision 6).
 //   - jit-dotnet:  dotnet.exe probe.dll, the JIT; the same.
 //   - aot:         Native AOT, default settings; CFG off, not narrowed.
 //   - aot-cfg:     Native AOT with <ControlFlowGuard>Guard</ControlFlowGuard>; CFG on, so GetProcessMitigationPolicy
@@ -39,6 +40,9 @@ import (
 //
 // Option (d), recorded: aot-cfg-guardcheck calls the image's own CFG check routine (GuardCFCheckFunctionPointer) on a
 // valid export, then on an executable page with no valid target.
+//
+// Until revision 6 the shipped choice marked page+0 with SetProcessValidCallTargets; jit-mark records that call under
+// the JIT, where it returns.
 //
 // Recorded, not asserted, on aot-cfg's binary: "mark" narrows anyway (reading 1, 46084158304: the marking call ends
 // the process with a fast fail), and "nomark" maps PAGE_TARGETS_INVALID without the call (reading 2, 46084609091:
@@ -73,7 +77,8 @@ internal static unsafe partial class Probe
         if (mode == "guardcheck")
             return guardCheck();
 
-        // syscall's choice: narrow under CFG with the JIT; "mark" and "nomark" narrow under CFG whatever the runtime
+        // syscall's choice: narrow under CFG with the JIT, no location marked; "mark", "nomark" and "apiset" narrow under
+        // CFG whatever the runtime, and "mark" and "apiset" mark offset 0
         bool narrow = mode == "mark" || mode == "nomark" || mode == "apiset" ? cfg : cfg && RuntimeFeature.IsDynamicCodeSupported;
         Console.WriteLine("narrow: " + (narrow ? 1 : 0));
 
@@ -92,8 +97,8 @@ internal static unsafe partial class Probe
 
         if (!win32VirtualProtect(page, 4096, PAGE_EXECUTE_READ | (narrow ? PAGE_TARGETS : 0), out old)) { Console.WriteLine("step-failed: VirtualProtect-rx " + Marshal.GetLastPInvokeError()); return 3; }
 
-        if (narrow && mode == "nomark")
-            Console.WriteLine("mode: nomark");
+        if (narrow && mode != "mark" && mode != "apiset")
+            Console.WriteLine("targets: none");
         else if (narrow)
         {
             nuint* target = stackalloc nuint[2];
@@ -271,9 +276,9 @@ func TestSyscallTrampolineCfgDotnetCaller(t *testing.T) {
 	}
 
 	text, code := run("jit-apphost", filepath.Join(dir, "jit", "probe.exe"), "16")
-	expect("jit-apphost", text, code, "runtime: jit", "cfg: 1", "narrow: 1", "targets: 1, flags 3")
+	expect("jit-apphost", text, code, "runtime: jit", "cfg: 1", "narrow: 1", "targets: none")
 	text, code = run("jit-dotnet", dotnet, filepath.Join(dir, "jit", "probe.dll"), "16")
-	expect("jit-dotnet", text, code, "runtime: jit", "cfg: 1", "narrow: 1", "targets: 1, flags 3")
+	expect("jit-dotnet", text, code, "runtime: jit", "cfg: 1", "narrow: 1", "targets: none")
 
 	if sdk("aot publish", "publish", "-c", "Release", "-r", "win-x64", "-nologo", "-p:PublishAot=true",
 		"-o", filepath.Join(dir, "aot")) {
@@ -292,6 +297,7 @@ func TestSyscallTrampolineCfgDotnetCaller(t *testing.T) {
 		run("aot-cfg-guardcheck", filepath.Join(dir, "aotcfg", "probe.exe"), "16", "guardcheck")
 	}
 
+	run("jit-mark", filepath.Join(dir, "jit", "probe.exe"), "16", "mark")
 	run("jit-apiset", filepath.Join(dir, "jit", "probe.exe"), "16", "apiset")
 
 	if sdk("aot-cfg-direct publish", "publish", "-c", "Release", "-r", "win-x64", "-nologo", "-p:PublishAot=true",

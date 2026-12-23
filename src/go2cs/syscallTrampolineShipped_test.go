@@ -45,6 +45,10 @@ import (
 //
 // The runs below read the stub's pointer by reflection, so they run under the JIT only.
 //
+// A run named block enters the stub from C# with a block the program builds, Fn the same page of invalid targets and
+// every other word 0: it returns 7, the call Go would make. (Until 2026-12-23 the stub checked Fn there too, and the
+// run had to end with the fast fail; what now keeps others out of the stub is the next run.)
+//
 // A run named native: msvcrt's bsearch, whose call of its comparison function CFG checks, gets the stub as that
 // function and a block on this thread's stack as the key, so the stub's first argument is the block. No location of
 // the stub's page may be a valid call target there, so CFG must end the process before the stub is entered. With the
@@ -166,6 +170,29 @@ public static unsafe class Program
             var (proc, err) = syscall.GetProcAddress(kernel32, "GetCurrentProcessId");
             bool pid = err == default! && (nuint)syscall.SyscallN(proc).Item1 == (nuint)Environment.ProcessId;
             Console.WriteLine("getproc: " + (pid ? "the process id" : "not the process id"));
+            return 0;
+        }
+
+        if (args.Length > 0 && args[0] == "block")
+        {
+            nint page = unmarkedPage(cfg);
+            nint stub = stubPointer("block");
+
+            if (stub == 0)
+            {
+                return 0;
+            }
+
+            // StdCallInfo with Fn the page and N, Args and the rest 0
+            nuint* block = stackalloc nuint[7];
+
+            for (int i = 0; i < 7; i++) { block[i] = 0; }
+
+            block[0] = (nuint)page;
+            Console.WriteLine("block: calling");
+            Console.Out.Flush();
+            ((delegate* unmanaged<nuint*, void>)stub)(block);
+            Console.WriteLine("block: " + block[3]);
             return 0;
         }
 
@@ -419,6 +446,9 @@ func shippedTrampolineRow(t *testing.T, cfgArm bool) {
 		}
 
 		if jit {
+			text, code = run(arm+" block", nil, name, append(args, "block")...)
+			expect(arm+" block", text, code, 0, "block: 7")
+
 			text, code = run(arm+" native", nil, name, append(args, "native")...)
 			expect(arm+" native", text, code, fastFail, "native: calling")
 

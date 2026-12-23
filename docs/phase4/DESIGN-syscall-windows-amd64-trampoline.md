@@ -1,5 +1,9 @@
 # DESIGN — the windows/amd64 syscall trampoline: Go's register shape, and `r2` as XMM0
 
+> **Revision 6 (2026-12-23): under the JIT the stub no longer checks `Fn`, and no location of its page is a valid call
+> target.** Section 14 has the finding and the change; where sections 2, 6, 7 and 9 say that every CFG process checks
+> `Fn`, or that the entry is marked valid, read them as revision 5 and section 14 as what ships. The older text stands.
+>
 > **Status: PROPOSED (2026-11-28), revision 5, for P3's re-read.** Revision 5 adds the stack check on the caller's
 > block, which COORD 031517Z took (Q1) after revision 4 was read CLEAR WITH NITS; P3's read of it (MUST: the lower
 > bound is the stub's own frame, not StackLimit) is folded, COORD 061005Z. Section 13 lists both.
@@ -395,3 +399,42 @@ A sixth run, `stale`, enters the stub with a block a returned `NoInlining` helpe
 (below the stub's frame, above `StackLimit`), `Fn` the same export and `N` 0: with the `StackLimit` bound it returns
 the process id, so it reads red first; with the frame bound it must end with `0xC0000409` after "stale: calling".
 Every other line is unchanged: every call through `syscalln` passes its local block.
+
+## 14. Revision 6 (2026-12-23): under the JIT no check of `Fn`, and no valid entry
+
+**The finding.** On hosted windows-2022 (build 20348) and windows-2025 (build 26100), and on a Windows 11 machine, the
+`syscall` row ended with `0xC0000409` in `TestSyscallAllocations`, and so did a ten-line Go program that calls
+`syscall.GetProcAddress`. Under cdb (run `51303999726`): fast-fail code 10, `FAST_FAIL_GUARD_ICALL_CHECK_FAILURE`, raised
+in `ntdll!LdrpHandleInvalidUserCallTarget`, called by the stub, the refused target `KERNEL32!GetProcAddressStub`. The
+shadow stack plays no part: the program ends the same way with it off and with `CETCompat=false`, and it runs to its
+end with CFG off for the process, with `GO2CS_SYSCALL_TRAMPOLINE=off`, and with the packages of 1.26.11.1.
+
+Windows leaves some exported functions off its list of valid call targets. Sections 6 and 12 took an exported function
+to be a valid target always; `GetProcAddress` is not one, and it is a function of Go's public `syscall` API. Go's
+trampoline makes no check, and neither did the C# call this stub stands for under the JIT.
+
+**The change** (COORD, `5b25a28e68`; reached separately in this lane from the cdb reading):
+
+| | JIT, CFG on | Native AOT, CFG off | Native AOT built with CFG |
+|---|---|---|---|
+| Check of `Fn` in the stub | none (was: the process's routine) | none | the process's routine, as before |
+| Valid call targets on the page | none (was: offset 0) | not asked | every location, as before |
+
+- **The stub is not an open forwarder under the JIT.** Section 6 hardened the page because whoever reaches the entry
+  with a chosen `RCX` gets a call. What section 6 closed with the check of `Fn` is closed one step earlier: with
+  `PAGE_TARGETS_INVALID` and no mark, native code whose indirect calls CFG checks cannot enter the stub at all.
+  Managed code can, because its calls are not checked (section 6, reading 1: page+16, never marked, returned 16).
+- **`SetProcessValidCallTargets` is no longer called**, so its import is gone from `syscall`.
+- **Native AOT built with CFG is unchanged.** Its own call to the stub is checked, so the entry has to be valid and the
+  check of `Fn` stays. There `syscall.GetProcAddress` ends the process, as the C# call did before the trampoline:
+  `docs/Limitations.md`.
+- The stub's bytes are the same: `guard_check` stays 0 under the JIT, which the stub reads as "no check". The stack
+  check (section 13) is unchanged in every process.
+
+**The rows.** `TestSyscallTrampolineShipped`: under the JIT the `unmarked` and `block` runs return 7; a new run,
+`getproc`, calls `syscall.GetProcAddress` and the function it answers (JIT and plain Native AOT), and reads the fast
+fail at revision 5; a new run, `native`, holds the property the check held: `msvcrt`'s `bsearch`, whose call of its
+comparison function CFG checks, gets the stub as that function and a `StdCallInfo` on the live stack as the key, `Fn` a
+valid export. It must end with `0xC0000409`; at revision 5, whose entry is valid, it returns the export's result.
+`TestSyscallTrampolineCfgDotnetCaller`: the shipped choice under the JIT marks no location, and page+0 answers 7; the
+marking call is recorded as `jit-mark`.

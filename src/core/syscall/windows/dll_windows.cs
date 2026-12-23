@@ -437,14 +437,14 @@ private struct StdCallInfo {
 // caller could be rewritten after the check (P3's read of revision 5). A block within 48 bytes of 2^64 wraps the
 // `lea` and passes the StackBase compare; the first read from it then faults, so nothing is called. A count above
 // 42 reaches int3, as Go's asm crashes (syscalln refuses it before the stub, with Go's text).
-// guard_check is the page's last 8 bytes: 0 in the image, and in a Native AOT process under Control Flow Guard the
-// process image's own check routine, written once before the page is made executable and compared with the rest. A JIT
-// process keeps 0 there: its own calls are not checked, and Go checks none (Build says why). When it is not 0 the stub
-// calls it with Fn in RCX before anything else: the routine returns for a valid call target and ends the process
-// with the CFG fast fail otherwise, so Fn is checked as the process's own indirect calls are. The stub reads the
-// routine from its own read-only page, never from the caller's block or from writable memory, so no write a caller
-// can make turns the check off. Its home space is the stub's own reserved stack, written afterwards; rbx, rsi and
-// rdi survive it, and N is reloaded.
+// guard_check is the page's last 8 bytes: 0 in the image, and under Native AOT with Control Flow Guard the process
+// image's own check routine, written once before the page is made executable and compared with the rest. When it is
+// not 0 the stub calls it with Fn in RCX before anything else: the routine returns for a valid call target and ends
+// the process with the CFG fast fail otherwise, so Fn is checked as that process's own indirect calls are. The stub
+// reads the routine from its own read-only page, never from the caller's block or from writable memory, so no write a
+// caller can make turns the check off. Its home space is the stub's own reserved stack, written afterwards; rbx, rsi
+// and rdi survive it, and N is reloaded. Under the JIT it stays 0: managed code makes no CFG check, and Go calls
+// functions that Windows lists as no call target, kernel32's GetProcAddress among them (syscall.GetProcAddress).
 // The N words are copied to [rsp] and the first four loaded into both register files; gs:[0x30] is the TEB, whose
 // LastErrorValue at 0x68 is cleared before the call and read after it, as Go's asm does; RAX goes to R1 and XMM0 to
 // R2. Words 0-3 are loaded even when N < 4: they are the stub's own reserved stack, which the callee ignores.
@@ -457,8 +457,9 @@ private struct StdCallInfo {
 // The page is written while it is not executable, made read-execute (never both at once), compared with the image,
 // and registered with RtlAddFunctionTable, so an exception raised in a callback the native function makes
 // (syscall.NewCallback) unwinds through this frame as it does through any compiled frame (WindowsNewCallback's
-// callback-panic line); only then is the pointer published, once per process, through the type initializer. In a JIT
-// process under Control Flow Guard no address on the page is a valid call target (section 6 of the design).
+// callback-panic line); only then is the pointer published, once per process, through the type initializer. Under
+// Control Flow Guard with the JIT no location of the page is a valid call target, so no checked call of native code
+// enters it; syscalln's own call, which is not checked, does (section 6 of the design, revision 6).
 // arm64 keeps the C# call: Go's arm64 trampoline passes integer registers only and never writes r2. A process that
 // cannot map executable memory (Arbitrary Code Guard) keeps it too, and says so once on stderr.
 private static unsafe class StdCallTrampoline {
@@ -551,19 +552,13 @@ private static unsafe class StdCallTrampoline {
                 return null;
             }
 
-            // Under CFG the page follows what the process's own indirect calls do (DESIGN §6). IsDynamicCodeSupported
-            // stands for "managed code's calls are not checked".
-            //
-            // A JIT process: managed code makes no CFG check, and Go's trampoline makes none, so the stub makes none.
-            // Windows leaves some exported functions out of its valid call targets, kernel32's GetProcAddress among
-            // them, and a stub that asked ended the process at the first syscall.GetProcAddress (0xc0000409, fast-fail
-            // code 10). What closes the page instead: no location on it is a valid call target, its entry included, so
-            // code whose indirect calls are checked cannot enter the stub, and managed code can.
-            //
-            // A Native AOT process built with CFG checks its own indirect calls, so its call to the stub needs a valid
-            // entry: the page keeps the default protection, every location valid, and the stub checks Fn with the
-            // process's own routine, which it reads from its own page's guard_check slot, as the caller's own indirect
-            // call to Fn would be checked.
+            // Two shapes under CFG (DESIGN §6, revision 6). With the JIT the page is narrowed to nothing: every location
+            // stays an invalid call target, so native code, whose indirect calls are checked, cannot enter the stub, and
+            // the stub makes no check of its own, as the C# function-pointer call it stands for makes none. With Native
+            // AOT the process checks its own indirect calls, the call to the stub included, so the page keeps the default
+            // protection, every location valid, and the stub checks Fn with the process's own check routine, read from
+            // its own page's guard_check slot. IsDynamicCodeSupported stands for "this caller's indirect calls are not
+            // checked": a wrong "narrow" ends the process at the first call of the stub.
             bool narrow = cfg && RuntimeFeature.IsDynamicCodeSupported;
             nuint guardCheck = 0;
 
@@ -575,10 +570,10 @@ private static unsafe class StdCallTrampoline {
             nuint size = (nuint)Environment.SystemPageSize;
             ReadOnlySpan<byte> image = Image;
 
-            // Narrowed, the page is allocated with every location an invalid call target (PAGE_TARGETS_INVALID needs
-            // an executable protection, so nothing is written yet), made writable to take the image, then made
-            // executable without updating its targets. Otherwise it is allocated writable and made executable. Never
-            // writable and executable at once.
+            // The narrowed page is allocated with every location an invalid call target (PAGE_TARGETS_INVALID needs an
+            // executable protection, so nothing is written yet), made writable to take the image, then made executable
+            // without updating its targets. Any other page is allocated writable and made executable. Never writable
+            // and executable at once.
             page = narrow
                 ? win32VirtualAlloc(0, size, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READ | PAGE_TARGETS_INVALID)
                 : win32VirtualAlloc(0, size, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);

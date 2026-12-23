@@ -19,7 +19,7 @@ jobs:
           - { os: windows-2025, arm: cure }
           - { os: windows-2022, arm: cure }
           - { os: windows-2025, arm: cure-aotcfg }
-          - { os: windows-2025, arm: base }
+          - { os: windows-2025, arm: cure-dotnetcaller }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     steps:
@@ -30,9 +30,6 @@ jobs:
         with: { go-version: '1.26.12', cache: false }
       - uses: actions/setup-dotnet@v5
         with: { dotnet-version: '10.0.x' }
-      - name: The base arm takes the trampoline as it was
-        if: matrix.arm == 'base'
-        run: git checkout 35cdde844d -- src/core/syscall/windows/dll_windows.cs
       - name: Exports CFG leaves out
         if: matrix.arm == 'cure'
         shell: pwsh
@@ -61,6 +58,7 @@ jobs:
         env:
           GO2CS_TESTS_E2E: '1'
         run: |
-          $t = if ('${{ matrix.arm }}' -eq 'cure-aotcfg') { '^TestSyscallTrampolineShippedCfg$' } else { '^TestSyscallTrampolineShipped$' }
+          $t = @{ 'cure-aotcfg' = '^TestSyscallTrampolineShippedCfg$'; 'cure-dotnetcaller' = '^TestSyscallTrampolineCfgDotnetCaller$' }['${{ matrix.arm }}']
+          if (-not $t) { $t = '^TestSyscallTrampolineShipped$' }
           go test -v -count=1 -timeout 80m -run $t .
           exit $LASTEXITCODE
