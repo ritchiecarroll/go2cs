@@ -1712,7 +1712,10 @@ does not build or behaves otherwise:
 ## Upgrading from an earlier release
 
 - **Packages built with go2cs 1.26.11.1 need a rebuild.** The build stops with error `GO2CS3002`, which names the
-  package. Convert that package again with this release, or take the version its author publishes for it.
+  package. Convert that package again with this release, or take the version its author publishes for it. A project
+  that references a `nugetgo` package built on 1.26.11.1 can stop earlier, at restore, with `NU1107`
+  ([Known issues](../KnownIssues.md#a-nugetgo-package-built-on-126103-beside-the-go-126111-packages-fails-at-restore)):
+  move that package to its revision built on 1.26.12.1.
   <!-- src/core/golib/buildTransitive/go.lib.targets, GoBreakFloor 1.26.12.1; the nugetgo modules are rebuilt beside the release (COORD,
        2026-12-22). -->
 - **A Go variadic parameter is `go.variadic<T>`, and the break floor is 1.26.12.1.** A Go function's variadic
