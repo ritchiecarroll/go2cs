@@ -617,7 +617,8 @@ private static unsafe class StdCallTrampoline {
     // Whether managed code makes its indirect calls without a CFG check: the JIT's code and ReadyToRun's do, Native
     // AOT's does not when the program is built with CFG. IsDynamicCodeSupported alone is not the answer: the SDK turns
     // it off in every run of a project that sets PublishAot, `dotnet run` under the JIT included. The host hands each
-    // CoreCLR process the list of its platform assemblies, and a Native AOT process has none.
+    // CoreCLR process the list of its platform assemblies, and a Native AOT process has none. The test is for null: in a
+    // self-contained single file the list is there and is the empty string.
     private static bool managedCallsAreUnchecked() =>
         RuntimeFeature.IsDynamicCodeSupported || AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") is not null;
 
