@@ -376,9 +376,9 @@ well-known modules.
 - **A package variable set from a multi-line string literal keeps the literal's indentation.** When the literal was an
   argument of a call that passes several results to another call (`var help = join(split(prefix + "..."))`), and the
   initializer had to wait for another variable, the spaces and tabs at the start of each line were dropped.
-- **`make` with a capacity below the length panics.** `make([]int, 5, 3)`, and a zero or negative capacity, now panic
-  with `makeslice: cap out of range`. One case remains: a capacity of exactly `-1` in a generic function that makes
-  its type parameter ([Known issues](../KnownIssues.md#generic-make-with-capacity-minus-one)).
+- **`make` with a capacity below the length panics.** `make([]int, n, c)` with `c` below `n`, a negative `c` included,
+  now panics with `makeslice: cap out of range`, as in Go. One case remains: a capacity of exactly `-1` in a generic
+  function that makes its type parameter ([Known issues](../KnownIssues.md#generic-make-with-capacity-minus-one)).
   <!-- golib slice.cs, the constructors a written capacity binds to; go2cs-gen ISliceTypeTemplate for a named slice; row
        MakeSlicePanicRange. -->
 - **An untyped rune or complex constant prints as Go prints it.** `next := first + 1`, for `const first = 'a'`, printed
@@ -1342,9 +1342,10 @@ does not build or behaves otherwise:
        COORD's ruling on the hop fork's milestone: a user-visible behaviour change owes one line here. -->
 - **Windows, macOS and Native AOT.** On Apple silicon the packages carry the `arm64` standard library, and
   `-platforms darwin/arm64` is a conversion target. On Windows, `syscall.NewCallback` takes callbacks of up to 16
-  arguments, also under Native AOT; a system call returns a float result and passes up to 42 arguments, and Control
-  Flow Guard checks its target; a program that handles `SIGTERM` receives it when its console closes. A Native AOT
-  publish leaves identical-method folding and native debug symbols off by default, so it publishes faster; set
+  arguments, also under Native AOT; a system call returns a float result and passes up to 42 arguments; a program that
+  handles `SIGTERM` receives it when its console closes. In a Native AOT program built with Control Flow Guard, a system
+  call's target is checked as the program's own calls are ([Limitations](../Limitations.md)). A Native AOT publish leaves
+  identical-method folding and native debug symbols off by default, so it publishes faster; set
   `IlcFoldIdenticalMethodBodies=true` or `NativeDebugSymbols=true` to have them back ([Tuning](../Tuning.md)).
   <!-- Train 19, merge 794356390d (D6); train 17, merge 195544727e (D2); train 20, merges 4385f03f0c
        (claude/p1-syscall-stack-block, SECURITY: CFG and the stack-block check), 23be375b13, 9a55ccbd4f, 3d7aa8fbf1
@@ -2090,10 +2091,10 @@ does not build or behaves otherwise:
   <!-- 2026-12-21 (C1): claude/c1-unsafe-cast-store, the change itself 2d77b7b727. push-nuget's binary-compatibility
        guard compared all 362 packages of that seat's aot-smoke pack against 1.26.11.1 and named this one CP0002,
        now suppressed in src/core/sync/atomic/CompatibilitySuppressions.xml (COORD 2026-12-21T13:08:30Z). -->
-- **In C#, a capacity below the length panics.** `new slice<int>(5, 3)` panics as Go's `make([]int, 5, 3)` does, for a
-  zero or negative capacity too, and `make<slice<T>>(length, capacity)` follows the same rule. Leave the capacity out
-  to mean "the same as the length". C# code compiled against an earlier release that passes exactly `-1` changes only
-  when it is recompiled.
+- **In C#, a capacity below the length panics.** `new slice<int>(5, 3)` panics as Go's `make([]int, n, c)` does when
+  `c` is below `n`, a negative one included, and `make<slice<T>>(length, capacity)` follows the same rule. Leave the
+  capacity out to mean "the same as the length". C# code compiled against an earlier release that passes exactly `-1`
+  changes only when it is recompiled.
   <!-- golib slice.cs: a written capacity binds to a constructor of its own, hidden and tier 2 (COORD ruling,
        2026-12-22). Older binaries call the three-parameter constructor, which refuses every capacity below the length
        but -1, its default's value. -->
@@ -2379,7 +2380,7 @@ changes the announcement names.
 
 | Merge | Change |
 |---|---|
-| 4385f03f0c | A windows/amd64 system call goes through Go's calling shape: a float result is returned, up to 42 arguments pass, Control Flow Guard checks the target, and a call block that is not on the thread's stack is refused. |
+| 4385f03f0c | A windows/amd64 system call goes through Go's calling shape: a float result is returned, up to 42 arguments pass, a Native AOT program built with Control Flow Guard checks the target, and a call block that is not on the thread's stack is refused. |
 | 23be375b13, 9a55ccbd4f | `syscall.NewCallback` binds callbacks of 0 to 16 arguments, also under Native AOT. |
 | 787d62cafa | A program that handles `SIGTERM` gets Windows' grace period on console close, logoff or shutdown, and the signal is delivered. |
 | 3d7aa8fbf1 | A Native AOT publish turns identical-method folding off by default: it publishes several times faster, and the executable is larger. `IlcFoldIdenticalMethodBodies=true` restores it. |
