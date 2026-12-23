@@ -127,9 +127,7 @@ public static partial void TestValueConcurrent(ж<testing.T> t) {
                 var expected = true;
 loop:
                 for (nint j = 0; j < N; j++) {
-                    var evalᴛ1 = len(testʗ1);
-                    var evalᴛ2 = r.Intn(evalᴛ1);
-                    var x = testʗ1[evalᴛ2];
+                    var x = testʗ1[r.Intn(len(testʗ1))];
                     Ꮡv.Store(x);
                     x = Ꮡv.Load();
                     foreach (var (_, x1) in range(testʗ1)) {

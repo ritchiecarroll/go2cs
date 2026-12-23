@@ -45,8 +45,7 @@ public static void TestMapFSChmodDot(ж<testing.T> t) {
         if (err != nil) {
             return err;
         }
-        var evalᴛ1 = fi.Mode();
-        fmt.Fprintf(new fstest_internal_test_package.strings_BuilderжWriter(bufʗ1), "%s: %v\n"u8, path, evalᴛ1);
+        fmt.Fprintf(new fstest_internal_test_package.strings_BuilderжWriter(bufʗ1), "%s: %v\n"u8, path, fi.Mode());
         return default;
     });
     @string want = """

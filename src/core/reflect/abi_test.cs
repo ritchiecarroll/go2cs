@@ -192,13 +192,10 @@ public static void TestReflectCallABI(ж<Δtesting.T> t) { GoFrame ᒐ = default
         t.Run(Δruntime.FuncForPC(fnΔ1.Pointer()).Name(), [GoFunc("TestReflectCallABI.func1")] (ж<Δtesting.T> tΔ1) => {
             var typ = fnʗ1.Type();
             if (typ.Kind() != Δreflect.Func) {
-                var evalᴛ1 = typ.String();
-                tΔ1.Fatalf("test case is not a function, has type: %s", evalᴛ1);
+                tΔ1.Fatalf("test case is not a function, has type: %s", typ.String());
             }
             if (typ.NumIn() != typ.NumOut()) {
-                var evalᴛ2 = typ.NumIn();
-                var evalᴛ3 = typ.NumOut();
-                tΔ1.Fatalf("test case has different number of inputs and outputs: %d in, %d out", evalᴛ2, evalᴛ3);
+                tΔ1.Fatalf("test case has different number of inputs and outputs: %d in, %d out", typ.NumIn(), typ.NumOut());
             }
             ref var args = ref heap<slice<Δreflect.Value>>(out var Ꮡargs);
             // for arg := range typ.Ins()
@@ -207,8 +204,8 @@ public static void TestReflectCallABI(ж<Δtesting.T> t) { GoFrame ᒐ = default
             var rʗ2 = rʗ1;
             seqᴛ1([GoFunc("TestReflectCallABI.func1-range1")] (Δreflect.Type arg) => {
                 rangeᴛ1.Enter();
-                var evalᴛ4 = genValue(tΔ1, arg, rʗ2);
-                Ꮡargs.ValueSlot = append(Ꮡargs.ValueSlot, evalᴛ4);
+                var evalᴛ1 = genValue(tΔ1, arg, rʗ2);
+                Ꮡargs.ValueSlot = append(Ꮡargs.ValueSlot, evalᴛ1);
                 return rangeᴛ1.Continue();
             });
             rangeᴛ1.Exit();

@@ -499,7 +499,9 @@ public static void TestEscapingNilNonemptyInterfaces(ж<testing.T> t) {
     tmpl.Execute(new template_test_package.bytes_BufferжWriter(want), data);
 
     if (!bytes.Equal(want.Bytes(), got.Bytes())) {
-        t.Errorf("expected %q got %q", (@string)want.Bytes(), (@string)got.Bytes());
+        var evalᴛ1 = want.Bytes();
+        var evalᴛ2 = got.Bytes();
+        t.Errorf("expected %q got %q", (@string)evalᴛ1, (@string)evalᴛ2);
     }
 }
 

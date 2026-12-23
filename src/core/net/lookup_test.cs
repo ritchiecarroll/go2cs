@@ -341,7 +341,8 @@ public static void TestLookupIPv6LinkLocalAddrWithZone(ж<testing.T> t) {
         t.Skip(iPv6IsRequiredˢ);
     }
 
-    var (ipaddrs, err) = DefaultResolver.LookupIPAddr(context.Background(), fe801Lo0ˢ);
+    var evalᴛ1 = context.Background();
+    var (ipaddrs, err) = DefaultResolver.LookupIPAddr(evalᴛ1, fe801Lo0ˢ);
     if (err != nil) {
         t.Error(err);
     }
@@ -352,7 +353,8 @@ public static void TestLookupIPv6LinkLocalAddrWithZone(ж<testing.T> t) {
         }
     }
 
-    (var addrs, err) = DefaultResolver.LookupHost(context.Background(), fe801Lo0ˢ);
+    var evalᴛ2 = context.Background();
+    (var addrs, err) = DefaultResolver.LookupHost(evalᴛ2, fe801Lo0ˢ);
     if (err != nil) {
         t.Error(err);
     }
@@ -394,7 +396,8 @@ public static void TestLookupNetIPPreservesZone(ж<testing.T> t) { GoFrame ᒐ =
         return (default, new global::go.net_package.DNSErrorжerror(newDNSError(new global::go.net_package.notFoundErrorжerror(errNoSuchHost), host, ""u8)));
     };
 
-    var (ips, err) = DefaultResolver.LookupNetIP(t.Context(), "ip", name);
+    var evalᴛ1 = t.Context();
+    var (ips, err) = DefaultResolver.LookupNetIP(evalᴛ1, "ip", name);
     if (err != nil) {
         t.Fatalf("DefaultResolver.LookupNetIP() failed: %v", err);
     }
@@ -1048,7 +1051,8 @@ public static void TestLookupContextCancel(ж<testing.T> t) { GoFrame ᒐ = defa
             ᏑdnsWaitGroup.Add(1);
             goǃ([GoFunc("TestLookupContextCancel.func2.1")] () => { GoFrame ᒐ = default; try {
                 defer(ᏑdnsWaitGroup.Done, ref ᒐ);
-                var (_, errΔ1) = DefaultResolver.LookupIPAddr(context.Background(), host);
+                var evalᴛ1 = context.Background();
+                var (_, errΔ1) = DefaultResolver.LookupIPAddr(evalᴛ1, host);
                 if (errΔ1 != nil) {
                     t.Error(errΔ1);
                 }
@@ -1391,7 +1395,8 @@ internal static readonly object defaultResolverLookupIPˢ = (@string)"DefaultRes
 
 // Issue 53995: Resolver.LookupIP should return error for empty host name.
 public static void TestResolverLookupIPWithEmptyHost(ж<testing.T> t) {
-    var (_, err) = DefaultResolver.LookupIP(context.Background(), "ip", ""u8);
+    var evalᴛ1 = context.Background();
+    var (_, err) = DefaultResolver.LookupIP(evalᴛ1, "ip", ""u8);
     if (err == nil) {
         t.Fatal(defaultResolverLookupIPˢ);
     }
@@ -1488,7 +1493,8 @@ public static void TestResolverLookupIP(ж<testing.T> t) { GoFrame ᒐ = default
 
                     // google.com has both A and AAAA records.
                     @string host = hostᶜ;
-                    var (ips, err) = DefaultResolver.LookupIP(context.Background(), network, host);
+                    var evalᴛ1 = context.Background();
+                    var (ips, err) = DefaultResolver.LookupIP(evalᴛ1, network, host);
                     if (err != nil) {
                         testenv.SkipFlakyNet(new net_test_package.testing_TжTB(tΔ2));
                         tΔ2.Fatalf("DefaultResolver.LookupIP(%q, %q): failed with unexpected error: %v", network, host, err);

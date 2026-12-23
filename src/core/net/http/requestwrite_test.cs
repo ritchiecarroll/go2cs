@@ -502,14 +502,11 @@ public static void TestRequestWrite(ж<testing.T> t) {
             }
             switch (ttʗ1.Body.type()) {
             case slice<byte> b: {
-                var evalᴛ1 = bytes.NewReader(b);
-                var evalᴛ2 = io.NopCloser(new http_test_package.bytes_ReaderжReader(evalᴛ1));
-                ttʗ1.Req.Body = evalᴛ2;
+                ttʗ1.Req.Body = io.NopCloser(new http_test_package.bytes_ReaderжReader(bytes.NewReader(b)));
                 break;
             }
             case {} Δb when Δb._ᶠ<Func<io.ReadCloser>>(out var b): {
-                var evalᴛ3 = b();
-                ttʗ1.Req.Body = evalᴛ3;
+                ttʗ1.Req.Body = b();
                 break;
             }}
         }

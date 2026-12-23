@@ -665,13 +665,9 @@ public static void TestScavengeIndex(ж<testing.T> t) {
         // Initialize all the chunks as dense and empty.
         //
         // Also, reset search addresses so that we can get page offsets.
-        var evalᴛ1 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx, 0);
-        var evalᴛ2 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 64, 0);
-        si.AllocRange(evalᴛ1, evalᴛ2);
+        si.AllocRange(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 64, 0));
         si.NextGen();
-        var evalᴛ3 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx, 0);
-        var evalᴛ4 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 64, 0);
-        si.FreeRange(evalᴛ3, evalᴛ4);
+        si.FreeRange(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 64, 0));
         for (global::go.runtime_internal_test_package.ChunkIdx ci = runtime_internal_test_package.BaseChunkIdx; ci < runtime_internal_test_package.BaseChunkIdx + 64; ci++) {
             si.SetEmpty(ci);
         }

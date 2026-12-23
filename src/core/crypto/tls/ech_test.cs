@@ -72,8 +72,7 @@ public static void TestDecodeInnerClientHelloOuterExtensions(ж<testing.T> t) {
         supportedCurves: [CurveP256],
         encryptedClientHello: [(byte)innerECHExt]
     ));
-    var evalᴛ1 = mustMarshal(t, new global::go.crypto.tls_package.clientHelloMsgжhandshakeMessage(outer));
-    outer.original = evalᴛ1;
+    outer.original = mustMarshal(t, new global::go.crypto.tls_package.clientHelloMsgжhandshakeMessage(outer));
 
     [GoFunc("TestDecodeInnerClientHelloOuterExtensions.func1")] slice<byte> encodeInner(Action<ж<cryptobyte.Builder>> buildExts) {
         ref var b = ref heap(new cryptobyte.Builder(), out var Ꮡb);

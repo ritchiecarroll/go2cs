@@ -790,8 +790,7 @@ internal static void run⁔(/*this*/ ж<serverTest> Ꮡtest, ж<testing.T> t, bo
     } else {
         var (flows, errΔ2) = Ꮡtest.loadData();
         if (errΔ2 != nil) {
-            var evalᴛ1 = test.dataPath();
-            t.Fatalf("Failed to load data from %s", evalᴛ1);
+            t.Fatalf("Failed to load data from %s", test.dataPath());
         }
         serverConn = new tls_internal_test_package.replayingConnжConn(Ꮡ(new replayingConn(t: new tls_test_package.testing_TжTB(t), flows: flows, reading: true)));
     }
@@ -1237,16 +1236,13 @@ public static void TestHandshakeServerGetCertificateExtensions(ж<testing.T> t) 
         var versʗ1 = vers;
         t.Run(fmt.Sprintf("TLS version %04x"u8, vers), [GoFunc("TestHandshakeServerGetCertificateExtensions.func1")] (ж<testing.T> tΔ1) => {
             var (pk, _) = ecdh.P384().GenerateKey(rand.Reader);
-            var evalᴛ1 = new slice<byte>(32);
-            var evalᴛ2 = pk.PublicKey();
-            var evalᴛ3 = evalᴛ2.Bytes();
             var clientHello = Ꮡ(new clientHelloMsg(
                 vers: versʗ1,
-                random: evalᴛ1,
+                random: new slice<byte>(32),
                 cipherSuites: [TLS_AES_128_GCM_SHA256],
                 compressionMethods: [compressionNone],
                 serverName: "test",
-                keyShares: slice<global::go.crypto.tls_package.keyShare>([new(group: CurveP384, data: evalᴛ3)]),
+                keyShares: slice<global::go.crypto.tls_package.keyShare>([new(group: CurveP384, data: pk.PublicKey().Bytes())]),
                 supportedCurves: [CurveP384],
                 supportedSignatureAlgorithms: [ECDSAWithP256AndSHA256]
             ));
@@ -1851,9 +1847,7 @@ public static partial void TestGetConfigForClient(ж<testing.T> t) {
         var serverConfigʗ1 = serverConfig;
         goǃ([GoFunc("TestGetConfigForClient.func2")] () => { GoFrame ᒐ = default; try {
             deferᶠ(sʗ1.Close, ref ᒐ);
-            var evalᴛ1 = Server(sʗ1, serverConfigʗ1);
-            var evalᴛ2 = evalᴛ1.Handshake();
-            doneʗ1.ᐸꟷ(evalᴛ2);
+            doneʗ1.ᐸꟷ(Server(sʗ1, serverConfigʗ1).Handshake());
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 
         var clientErr = Client(c, clientConfig).Handshake();
@@ -1889,9 +1883,7 @@ public static partial void TestCloseServerConnectionOnIdleClient(ж<testing.T> t
         clientConnʗ1.Write([(byte)'0']);
         serverʗ1.Close();
     });
-    var evalᴛ1 = time.Now();
-    var evalᴛ2 = evalᴛ1.Add(time.Minute);
-    server.SetReadDeadline(evalᴛ2);
+    server.SetReadDeadline(time.Now().Add(time.Minute));
     var err = server.Handshake();
     if (err != nil) {
         var (errΔ1, ok) = err._<net.Error>(ᐧ); if (ok && errΔ1.Timeout()) {
@@ -2239,8 +2231,6 @@ public static void TestAESCipherReorderingTLS13(ж<testing.T> t) { GoFrame ᒐ =
         t.Run(tc.name, [GoFunc("TestAESCipherReorderingTLS13.func2")] (ж<testing.T> tΔ1) => {
             hasAESGCMHardwareSupport = tcʗ1.serverHasAESGCM;
             var (pk, _) = ecdh.P384().GenerateKey(rand.Reader);
-            var evalᴛ1 = pk.PublicKey();
-            var evalᴛ2 = evalᴛ1.Bytes();
             var hs = Ꮡ(new serverHandshakeStateTLS13(
                 c: Ꮡ(new Conn(
                     config: Ꮡ(new Config()),
@@ -2250,7 +2240,7 @@ public static void TestAESCipherReorderingTLS13(ж<testing.T> t) { GoFrame ᒐ =
                     cipherSuites: tcʗ1.clientCiphers,
                     supportedVersions: [VersionTLS13],
                     compressionMethods: [compressionNone],
-                    keyShares: slice<global::go.crypto.tls_package.keyShare>([new(group: CurveP384, data: evalᴛ2)]),
+                    keyShares: slice<global::go.crypto.tls_package.keyShare>([new(group: CurveP384, data: pk.PublicKey().Bytes())]),
                     supportedCurves: [CurveP384]
                 ))
             ));
@@ -2593,8 +2583,7 @@ internal static partial void testHandshakeGetConfigForClientDifferentClientCAs(�
     ];
     var nowʗ1 = now;
     serverConfig.Time = [GoFunc("testHandshakeGetConfigForClientDifferentClientCAs.func1")] () => nowʗ1;
-    var evalᴛ1 = Δx509.NewCertPool();
-    serverConfig.ClientCAs = evalᴛ1;
+    serverConfig.ClientCAs = Δx509.NewCertPool();
     serverConfig.ClientCAs.AddCert(rootA);
     serverConfig.ClientAuth = RequireAndVerifyClientCert;
     var switchConfig = false;

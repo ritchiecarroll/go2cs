@@ -69,8 +69,7 @@ public static partial void TestLogTextHandler(ж<testing.T> t) {
         if (want != ""u8) {
             want = "time=" + textTimeRE + " " + want;
         }
-        var evalᴛ1 = Ꮡbuf.String();
-        checkLogOutput(t, evalᴛ1, want);
+        checkLogOutput(t, Ꮡbuf.String(), want);
         Ꮡbuf.Value.Reset();
     }
 
@@ -421,10 +420,8 @@ public static partial void TestCallDepthConnection(ж<testing.T> t) {
             }
 
             // spawn test executable
-            var evalᴛ1 = tΔ1.Name();
-            var evalᴛ2 = regexp.QuoteMeta(evalᴛ1);
             var cmd = testenv.Command(new slog_test_package.testing_TжTB(tΔ1), ep,
-                "-test.run=^"u8 + evalᴛ2 + "$"u8,
+                "-test.run=^"u8 + regexp.QuoteMeta(tΔ1.Name()) + "$"u8,
                 testCount1ˢ);
             cmd.Env = append(cmd.Environ(), envVar + "=1");
 
@@ -582,14 +579,12 @@ public static void TestAlloc(ж<testing.T> t) { GoFrame ᒐ = default; try {
         var ctxʗ8 = ctxʗ7;
         var dlʗ12 = dlʗ11;
         wantAllocs(tΔ10, 0, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestAlloc.func10.1")] () => {
-            var evalᴛ1 = Int("a", 1);
-            dlʗ12.LogAttrs(ctxʗ8, LevelInfo, ""u8, evalᴛ1);
+            dlʗ12.LogAttrs(ctxʗ8, LevelInfo, ""u8, Int("a", 1));
         });
         var ctxʗ9 = ctxʗ7;
         var dlʗ13 = dlʗ11;
         wantAllocs(tΔ10, 0, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestAlloc.func10.2")] () => {
-            var evalᴛ2 = go.log.slog_package.Any(errorˢ2, io.EOF);
-            dlʗ13.LogAttrs(ctxʗ9, LevelInfo, ""u8, evalᴛ2);
+            dlʗ13.LogAttrs(ctxʗ9, LevelInfo, ""u8, go.log.slog_package.Any(errorˢ2, io.EOF));
         });
     });
     var ctxʗ10 = ctx;
@@ -598,10 +593,7 @@ public static void TestAlloc(ж<testing.T> t) { GoFrame ᒐ = default; try {
         var ctxʗ11 = ctxʗ10;
         var dlʗ15 = dlʗ14;
         wantAllocs(tΔ11, 0, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestAlloc.func11.1")] () => {
-            var evalᴛ3 = Int("a", 1);
-            var evalᴛ4 = go.log.slog_package.String("b", twoˢ);
-            var evalᴛ5 = go.log.slog_package.Duration("c", time.Second);
-            dlʗ15.LogAttrs(ctxʗ11, LevelInfo, helloˢ2, evalᴛ3, evalᴛ4, evalᴛ5);
+            dlʗ15.LogAttrs(ctxʗ11, LevelInfo, helloˢ2, Int("a", 1), go.log.slog_package.String("b", twoˢ), go.log.slog_package.Duration("c", time.Second));
         });
     });
     var ctxʗ12 = ctx;
@@ -610,10 +602,7 @@ public static void TestAlloc(ж<testing.T> t) { GoFrame ᒐ = default; try {
         var ctxʗ13 = ctxʗ12;
         var loggerʗ1 = logger;
         wantAllocs(tΔ12, 0, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestAlloc.func12.1")] () => {
-            var evalᴛ6 = Int("a", 1);
-            var evalᴛ7 = go.log.slog_package.String("b", twoˢ);
-            var evalᴛ8 = go.log.slog_package.Duration("c", time.Second);
-            loggerʗ1.LogAttrs(ctxʗ13, LevelInfo, helloˢ2, evalᴛ6, evalᴛ7, evalᴛ8);
+            loggerʗ1.LogAttrs(ctxʗ13, LevelInfo, helloˢ2, Int("a", 1), go.log.slog_package.String("b", twoˢ), go.log.slog_package.Duration("c", time.Second));
         });
     });
     var ctxʗ14 = ctx;
@@ -622,15 +611,9 @@ public static void TestAlloc(ж<testing.T> t) { GoFrame ᒐ = default; try {
         var ctxʗ15 = ctxʗ14;
         var dlʗ17 = dlʗ16;
         wantAllocs(tΔ13, 1, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestAlloc.func13.1")] () => {
-            var evalᴛ9 = Int("a", 1);
-            var evalᴛ10 = go.log.slog_package.String("b", twoˢ);
-            var evalᴛ11 = go.log.slog_package.Duration("c", time.Second);
-            var evalᴛ12 = Int("d", 1);
-            var evalᴛ13 = go.log.slog_package.String("e", twoˢ);
-            var evalᴛ14 = go.log.slog_package.Duration("f", time.Second);
             dlʗ17.LogAttrs(ctxʗ15, LevelInfo, helloˢ2,
-                evalᴛ9, evalᴛ10, evalᴛ11,
-                evalᴛ12, evalᴛ13, evalᴛ14);
+                Int("a", 1), go.log.slog_package.String("b", twoˢ), go.log.slog_package.Duration("c", time.Second),
+                Int("d", 1), go.log.slog_package.String("e", twoˢ), go.log.slog_package.Duration("f", time.Second));
         });
     });
     var ctxʗ16 = ctx;
@@ -639,19 +622,10 @@ public static void TestAlloc(ж<testing.T> t) { GoFrame ᒐ = default; try {
         var ctxʗ17 = ctxʗ16;
         var dlʗ19 = dlʗ18;
         wantAllocs(tΔ14, 1, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestAlloc.func14.1")] () => {
-            var evalᴛ15 = Int("a", 1);
-            var evalᴛ16 = go.log.slog_package.String("b", twoˢ);
-            var evalᴛ17 = go.log.slog_package.Duration("c", time.Second);
-            var evalᴛ18 = Int("d", 1);
-            var evalᴛ19 = go.log.slog_package.String("e", twoˢ);
-            var evalᴛ20 = go.log.slog_package.Duration("f", time.Second);
-            var evalᴛ21 = Int("d", 1);
-            var evalᴛ22 = go.log.slog_package.String("e", twoˢ);
-            var evalᴛ23 = go.log.slog_package.Duration("f", time.Second);
             dlʗ19.LogAttrs(ctxʗ17, LevelInfo, helloˢ2,
-                evalᴛ15, evalᴛ16, evalᴛ17,
-                evalᴛ18, evalᴛ19, evalᴛ20,
-                evalᴛ21, evalᴛ22, evalᴛ23);
+                Int("a", 1), go.log.slog_package.String("b", twoˢ), go.log.slog_package.Duration("c", time.Second),
+                Int("d", 1), go.log.slog_package.String("e", twoˢ), go.log.slog_package.Duration("f", time.Second),
+                Int("d", 1), go.log.slog_package.String("e", twoˢ), go.log.slog_package.Duration("f", time.Second));
         });
     });
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
@@ -984,10 +958,7 @@ public static void BenchmarkNopLog(ж<testing.B> b) {
     b.Run(attrsˢ, [GoFunc("BenchmarkNopLog.func2")] (ж<testing.B> bΔ2) => {
         bΔ2.ReportAllocs();
         for (nint i = 0; i < (~bΔ2).N; i++) {
-            var evalᴛ1 = Int("a", 1);
-            var evalᴛ2 = go.log.slog_package.String("b", twoˢ);
-            var evalᴛ3 = go.log.slog_package.Bool("c", true);
-            lʗ2.LogAttrs(ctxʗ2, LevelInfo, msgˢ, evalᴛ1, evalᴛ2, evalᴛ3);
+            lʗ2.LogAttrs(ctxʗ2, LevelInfo, msgˢ, Int("a", 1), go.log.slog_package.String("b", twoˢ), go.log.slog_package.Bool("c", true));
         }
     });
     var ctxʗ3 = ctx;
@@ -998,10 +969,7 @@ public static void BenchmarkNopLog(ж<testing.B> b) {
         var lʗ4 = lʗ3;
         bΔ3.RunParallel([GoFunc("BenchmarkNopLog.func3.1")] (ж<testing.PB> pb) => {
             while (pb.Next()) {
-                var evalᴛ4 = Int("a", 1);
-                var evalᴛ5 = go.log.slog_package.String("b", twoˢ);
-                var evalᴛ6 = go.log.slog_package.Bool("c", true);
-                lʗ4.LogAttrs(ctxʗ4, LevelInfo, msgˢ, evalᴛ4, evalᴛ5, evalᴛ6);
+                lʗ4.LogAttrs(ctxʗ4, LevelInfo, msgˢ, Int("a", 1), go.log.slog_package.String("b", twoˢ), go.log.slog_package.Bool("c", true));
             }
         });
     });
@@ -1018,10 +986,7 @@ public static void BenchmarkNopLog(ж<testing.B> b) {
     b.Run(withContextˢ, [GoFunc("BenchmarkNopLog.func5")] (ж<testing.B> bΔ5) => {
         bΔ5.ReportAllocs();
         for (nint i = 0; i < (~bΔ5).N; i++) {
-            var evalᴛ7 = Int("a", 1);
-            var evalᴛ8 = go.log.slog_package.String("b", twoˢ);
-            var evalᴛ9 = go.log.slog_package.Bool("c", true);
-            lʗ6.LogAttrs(ctxʗ6, LevelInfo, msg2ˢ, evalᴛ7, evalᴛ8, evalᴛ9);
+            lʗ6.LogAttrs(ctxʗ6, LevelInfo, msg2ˢ, Int("a", 1), go.log.slog_package.String("b", twoˢ), go.log.slog_package.Bool("c", true));
         }
     });
     var ctxʗ7 = ctx;
@@ -1032,10 +997,7 @@ public static void BenchmarkNopLog(ж<testing.B> b) {
         var lʗ8 = lʗ7;
         bΔ6.RunParallel([GoFunc("BenchmarkNopLog.func6.1")] (ж<testing.PB> pb) => {
             while (pb.Next()) {
-                var evalᴛ10 = Int("a", 1);
-                var evalᴛ11 = go.log.slog_package.String("b", twoˢ);
-                var evalᴛ12 = go.log.slog_package.Bool("c", true);
-                lʗ8.LogAttrs(ctxʗ8, LevelInfo, msgˢ, evalᴛ10, evalᴛ11, evalᴛ12);
+                lʗ8.LogAttrs(ctxʗ8, LevelInfo, msgˢ, Int("a", 1), go.log.slog_package.String("b", twoˢ), go.log.slog_package.Bool("c", true));
             }
         });
     });

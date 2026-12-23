@@ -32,7 +32,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("index/suffixarray/suffixarray_test.go", "suffixarray_test.cs", "AB42AFWuAbKClIKCgpSCpraigqaCAAgSgoKCgoKUgriUgoKC3KKCpoIACBKCgoKCuJSCgoLuooKCggAHEIKCgoKUuIK2ooK4soKUgpSCgoKmqMKCgIKkgoKAgqSCpoKCpoKCgIKkgriCgoCCpIKmpoKygoKCgoKCgriCpoKCgpSClIKCgoKCgpS4goKCgoKClAANDKK4goKUgoKUpgALGIKCgoKClIKCgoKClLiCpqaCgoKClIK4poKCgoKUgs7CgoKUpoKCgoLOopKCgqaCgoKUgoKClIKCuKiCnNKCgoKCgoKCuIKCgviCgpSCgoLGgoKCgpSUlILGtIKCxqaCgpSUgriCgoKCgpSClIKClIKCgpSSgoKUkoKkgoKClAAHEIKCgoKkgoKUkoKkgoKCgoKCgoKCgIKkgoCCtg==", "267-269:1;312-314:1;319-327:1;331-339:1;345-358:1;360-392:2;394-406:3;408-420:4;445-450:1;507-516:1;537-539:1;544-579:1;561-577:1.1;566-575:1.1.1;593-614:1", "", "", "", "293:51,294:9,345:47,346:9,491:42,492:9")]
+[assembly: GoPositionMap("index/suffixarray/suffixarray_test.go", "suffixarray_test.cs", "AB42AFWuAbKClIKCgpSCpraigqaCAAgSgoKCgoKUgriUgoKC3KKCpoIACBKCgoKCuJSCgoLuooKCggAHEIKCgoKUuIK2ooK4soKUgpSCgoKmqMKCgIKkgoKAgqSCpoKCpoKCgIKkgriCgoCCpIKmpoKygoKCgoKCgriCpoKCgpSClIKCgoKCgpS4goKCgoKClAANDKK4goKUgoKUpgALGIKCgoKClIKCgoKClLiCpqaCgoKClIK4poKCgoKUgs7CgoKUpoKCgoLOopKCgqaCgoKUgoKClIKCuKiCnNKCgoKCgoKCuIKCgviCgpSCgoLGgoKCgpSUlILGtIKCxqaCgpSUgriCgoKCgpSClIKClIKCgpSSgoKUkoKkgoKClAAHEIKCgoKUgoKUkoKkgoKCgoKCgoKCgIKkgoCCtg==", "267-269:1;312-314:1;319-327:1;331-339:1;345-358:1;360-392:2;394-406:3;408-420:4;445-450:1;507-516:1;537-539:1;544-579:1;561-577:1.1;566-575:1.1.1;593-614:1", "", "", "", "293:51,294:9,345:47,346:9,491:42,492:9")]
 // </GoSourcePositionMaps>
 
 namespace go.index;

@@ -67,9 +67,9 @@ public static void BenchmarkCallClosure3(ж<testing.B> Ꮡb) {
 internal static (nint x, ж<nint> p) addr2() {
     ref var x = ref heap(new nint(), out var Ꮡx);
 
-    return (0, func([GoFunc("addr2.func1")] ж<nint> () => {
+    (x, ж<nint> ᴛ1) = (0, func([GoFunc("addr2.func1")] ж<nint> () => {
         return Ꮡx;
-    })());
+    })()); return (x, ᴛ1);
 }
 
 public static void BenchmarkCallClosure4(ж<testing.B> Ꮡb) {

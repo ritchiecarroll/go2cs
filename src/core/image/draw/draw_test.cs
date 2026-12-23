@@ -624,8 +624,7 @@ public static void TestFill(ж<testing.T> t) {
         // Draw 1 pixel at a time.
         for (nint y = b.Min.Y; y < b.Max.Y; y++) {
             for (nint x = b.Min.X; x < b.Max.X; x++) {
-                var evalᴛ3 = image.Rect(x, y, x + 1, y + 1);
-                DrawMask(new draw_test_package.image_RGBAжImage(m), evalᴛ3, new image.UniformжImage(src), new image.Point(), default, new image.Point(), Src);
+                DrawMask(new draw_test_package.image_RGBAжImage(m), image.Rect(x, y, x + 1, y + 1), new image.UniformжImage(src), new image.Point(), default, new image.Point(), Src);
             }
         }
         check(pixelˢ);
@@ -633,16 +632,14 @@ public static void TestFill(ж<testing.T> t) {
         c = new color.RGBA(0, 22, 0, 255);
         src = Ꮡ(new image.Uniform(C: c));
         for (nint y = b.Min.Y; y < b.Max.Y; y++) {
-            var evalᴛ4 = image.Rect(b.Min.X, y, b.Max.X, y + 1);
-            DrawMask(new draw_test_package.image_RGBAжImage(m), evalᴛ4, new image.UniformжImage(src), new image.Point(), default, new image.Point(), Src);
+            DrawMask(new draw_test_package.image_RGBAжImage(m), image.Rect(b.Min.X, y, b.Max.X, y + 1), new image.UniformжImage(src), new image.Point(), default, new image.Point(), Src);
         }
         check(rowˢ);
         // Draw 1 column at a time.
         c = new color.RGBA(0, 0, 33, 255);
         src = Ꮡ(new image.Uniform(C: c));
         for (nint x = b.Min.X; x < b.Max.X; x++) {
-            var evalᴛ5 = image.Rect(x, b.Min.Y, x + 1, b.Max.Y);
-            DrawMask(new draw_test_package.image_RGBAжImage(m), evalᴛ5, new image.UniformжImage(src), new image.Point(), default, new image.Point(), Src);
+            DrawMask(new draw_test_package.image_RGBAжImage(m), image.Rect(x, b.Min.Y, x + 1, b.Max.Y), new image.UniformжImage(src), new image.Point(), default, new image.Point(), Src);
         }
         check(columnˢ);
         // Draw the whole image at once.

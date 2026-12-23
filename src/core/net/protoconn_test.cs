@@ -149,14 +149,10 @@ public static void TestUDPConnSpecificMethods(ж<testing.T> t) { GoFrame ᒐ = d
         t.Fatal(errΔ2);
     }
     var (_, _, errΔ3) = c.WriteMsgUDP(wb, default, c.of(global::go.net_package.UDPConn.Ꮡconn).LocalAddr()._<ж<global::go.net_package.UDPAddr>>()); if (errΔ3 != nil) {
-        var evalᴛ1 = c.of(global::go.net_package.UDPConn.Ꮡconn).LocalAddr();
-        var evalᴛ2 = evalᴛ1.Network();
-        condFatalf(t, evalᴛ2, "%v", errΔ3);
+        condFatalf(t, c.of(global::go.net_package.UDPConn.Ꮡconn).LocalAddr().Network(), "%v", errΔ3);
     }
     var (_, _, _, _, errΔ4) = c.ReadMsgUDP(rb, default); if (errΔ4 != nil) {
-        var evalᴛ3 = c.of(global::go.net_package.UDPConn.Ꮡconn).LocalAddr();
-        var evalᴛ4 = evalᴛ3.Network();
-        condFatalf(t, evalᴛ4, "%v", errΔ4);
+        condFatalf(t, c.of(global::go.net_package.UDPConn.Ꮡconn).LocalAddr().Network(), "%v", errΔ4);
     }
 
     var (f, errΔ5) = c.of(global::go.net_package.UDPConn.Ꮡconn).File(); if (errΔ5 != nil) {

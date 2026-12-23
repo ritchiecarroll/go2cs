@@ -206,8 +206,7 @@ public static void TestMakeEvent(ж<testing.T> t) {
                     tΔ5.Errorf("expected name to be %q, got %q", testʗ1.metric, got.Name);
                 }
                 if (got.Value.Uint64() != testʗ1.val) {
-                    var evalᴛ1 = got.Value.Uint64();
-                    tΔ5.Errorf("expected value to be %d, got %d", testʗ1.val, evalᴛ1);
+                    tΔ5.Errorf("expected value to be %d, got %d", testʗ1.val, got.Value.Uint64());
                 }
             });
         }
@@ -288,8 +287,7 @@ public static void TestMakeEvent(ж<testing.T> t) {
                     tΔ8.Errorf("expected name to be %q, got %q", testʗ2.name, got.Name);
                 }
                 if (ev.Kind() != testʗ2.kind) {
-                    var evalᴛ2 = ev.Kind();
-                    tΔ8.Errorf("expected kind to be %s, got %s", testʗ2.kind, evalᴛ2);
+                    tΔ8.Errorf("expected kind to be %s, got %s", testʗ2.kind, ev.Kind());
                 }
                 if (got.Scope.String() != testʗ2.scope.String()) {
                     tΔ8.Errorf("expected scope to be %s, got %s", testʗ2.scope.String(), got.Scope.String());
@@ -557,13 +555,11 @@ public static void TestMakeEvent(ж<testing.T> t) {
                 }
                 checkStackʗ4(tΔ10, ev.Stack(), testʗ3.stack, schedStack);
                 if (ev.Goroutine() != testʗ3.g) {
-                    var evalᴛ3 = ev.Goroutine();
-                    tΔ10.Errorf("expected goroutine to be %d, got %d", testʗ3.g, evalᴛ3);
+                    tΔ10.Errorf("expected goroutine to be %d, got %d", testʗ3.g, ev.Goroutine());
                 }
                 var got = ev.StateTransition();
                 if (got.Resource.Goroutine() != testʗ3.stG) {
-                    var evalᴛ4 = got.Resource.Goroutine();
-                    tΔ10.Errorf("expected resource to be %d, got %d", testʗ3.stG, evalᴛ4);
+                    tΔ10.Errorf("expected resource to be %d, got %d", testʗ3.stG, got.Resource.Goroutine());
                 }
                 var (from, to) = got.Goroutine();
                 if (from != testʗ3.from) {
@@ -619,12 +615,10 @@ public static void TestMakeEvent(ж<testing.T> t) {
                     tΔ12.Errorf("to got=%s want=%s", to, testʗ4.to);
                 }
                 if (ev.Proc() != testʗ4.schedProc) {
-                    var evalᴛ5 = ev.Proc();
-                    tΔ12.Errorf("expected proc to be %d, got %d", testʗ4.schedProc, evalᴛ5);
+                    tΔ12.Errorf("expected proc to be %d, got %d", testʗ4.schedProc, ev.Proc());
                 }
                 if (gotSt.Resource.Proc() != testʗ4.proc) {
-                    var evalᴛ6 = gotSt.Resource.Proc();
-                    tΔ12.Errorf("expected resource to be %d, got %d", testʗ4.proc, evalᴛ6);
+                    tΔ12.Errorf("expected resource to be %d, got %d", testʗ4.proc, gotSt.Resource.Proc());
                 }
             });
         }

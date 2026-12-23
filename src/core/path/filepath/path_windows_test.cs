@@ -525,7 +525,8 @@ private static readonly @string mklinkˢᵇ = "mklink"u8;
 
 internal static void testWalkMklink(ж<testing.T> t, @string linktype) {
     var (output, _) = exec.Command(cmdˢ, "/c", mklinkˢ, "/?").Output();
-    if (!strings.Contains((@string)output, fmt.Sprintf(" /%s "u8, linktype))) {
+    var evalᴛ1 = fmt.Sprintf(" /%s "u8, linktype);
+    if (!strings.Contains((@string)output, evalᴛ1)) {
         t.Skipf(@"skipping test; mklink does not supports /%s parameter", linktype);
     }
     testWalkSymlink(t, [GoFunc("testWalkMklink.func1")] error (@string target, @string link) => {
@@ -561,8 +562,7 @@ internal static readonly object skippingTestBecauseˢ = (@string)"skipping test 
 internal static slice<byte> createMountPartition(ж<testing.T> t, @string vhd, @string args) {
     testenv.MustHaveExecPath(new filepath_test_package.testing_TжTB(t), powershellˢ);
     t.Cleanup([GoFunc("createMountPartition.func1")] () => {
-        var evalᴛ1 = fmt.Sprintf("Dismount-VHD %q"u8, vhd);
-        var cmdΔ1 = testenv.Command(new filepath_test_package.testing_TжTB(t), powershellˢ, commandˢ, evalᴛ1);
+        var cmdΔ1 = testenv.Command(new filepath_test_package.testing_TжTB(t), powershellˢ, commandˢ, fmt.Sprintf("Dismount-VHD %q"u8, vhd));
         var (@out, errΔ1) = cmdΔ1.CombinedOutput();
         if (errΔ1 != nil) {
             if (t.Skipped()) {

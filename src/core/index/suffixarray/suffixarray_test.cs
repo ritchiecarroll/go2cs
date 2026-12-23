@@ -645,8 +645,7 @@ public static void BenchmarkSaveRestore(ж<testing.B> b) {
     var r = rand.New(rand.NewSource(0x5a77a1)); // guarantee always same sequence
     var data = new slice<byte>((1 << 20));      // 1MB of data to index
     foreach (var i in range(len(data))) {
-        var evalᴛ1 = r.Intn(256);
-        data[i] = (byte)evalᴛ1;
+        data[i] = (byte)r.Intn(256);
     }
     foreach (var (_, bits) in range(slice<nint>([32, 64]))) {
         if (~(nuint)0 == 0xffffffffU && bits == 64) {

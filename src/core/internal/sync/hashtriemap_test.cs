@@ -287,17 +287,15 @@ internal static void testHashTrieMap(ж<testing.T> t, Func<ж<isync.HashTrieMap<
         tΔ7.Run(iterateˢ, [GoFunc("testHashTrieMap.func5.4")] (ж<testing.T> tΔ11) => {
             var m = newMap();
 
-            var evalᴛ35 = testData[..];
-            var evalᴛ36 = testDataMap(evalᴛ35);
             var mʗ2 = m;
-            testAll(tΔ11, m, evalᴛ36, [GoFunc("testHashTrieMap.func5.4.1")] (@string s, nint i) => {
+            testAll(tΔ11, m, testDataMap(testData[..]), [GoFunc("testHashTrieMap.func5.4.1")] (@string s, nint i) => {
                 expectDeleted(tΔ11, s, i)(mʗ2.CompareAndDelete(s, i));
                 return true;
             });
             foreach (var (_, s) in range(testData.ΔRangeSnapshot())) {
-                var evalᴛ37 = expectMissing(tΔ11, s, (nint)0);
+                var evalᴛ35 = expectMissing(tΔ11, s, (nint)0);
                 var (ᴛ69, ᴛ70) = m.Load(s);
-                evalᴛ37(ᴛ69, ᴛ70);
+                evalᴛ35(ᴛ69, ᴛ70);
             }
         });
         tΔ7.Run(concurrentUnsharedKeysˢ, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("testHashTrieMap.func5.5")] (ж<testing.T> tΔ12) => {
@@ -314,34 +312,34 @@ internal static void testHashTrieMap(ж<testing.T> t, Func<ж<isync.HashTrieMap<
                     [GoFunc("testHashTrieMap.func5.5.1.1")] @string makeKey(@string s) => s + "-"u8 + strconv.Itoa(id);
                     foreach (var (_, s) in range(testData.ΔRangeSnapshot())) {
                         @string key = makeKey(s);
-                        var evalᴛ38 = expectMissing(tΔ12, key, (nint)0);
+                        var evalᴛ36 = expectMissing(tΔ12, key, (nint)0);
                         var (ᴛ71, ᴛ72) = mʗ3.Load(key);
-                        evalᴛ38(ᴛ71, ᴛ72);
-                        var evalᴛ39 = expectStored(tΔ12, key, id);
+                        evalᴛ36(ᴛ71, ᴛ72);
+                        var evalᴛ37 = expectStored(tΔ12, key, id);
                         var (ᴛ73, ᴛ74) = mʗ3.LoadOrStore(key, id);
-                        evalᴛ39(ᴛ73, ᴛ74);
-                        var evalᴛ40 = expectPresent(tΔ12, key, id);
+                        evalᴛ37(ᴛ73, ᴛ74);
+                        var evalᴛ38 = expectPresent(tΔ12, key, id);
                         var (ᴛ75, ᴛ76) = mʗ3.Load(key);
-                        evalᴛ40(ᴛ75, ᴛ76);
-                        var evalᴛ41 = expectLoaded(tΔ12, key, id);
+                        evalᴛ38(ᴛ75, ᴛ76);
+                        var evalᴛ39 = expectLoaded(tΔ12, key, id);
                         var (ᴛ77, ᴛ78) = mʗ3.LoadOrStore(key, 0);
-                        evalᴛ41(ᴛ77, ᴛ78);
+                        evalᴛ39(ᴛ77, ᴛ78);
                     }
                     foreach (var (_, s) in range(testData.ΔRangeSnapshot())) {
                         @string key = makeKey(s);
-                        var evalᴛ42 = expectPresent(tΔ12, key, id);
+                        var evalᴛ40 = expectPresent(tΔ12, key, id);
                         var (ᴛ79, ᴛ80) = mʗ3.Load(key);
-                        evalᴛ42(ᴛ79, ᴛ80);
+                        evalᴛ40(ᴛ79, ᴛ80);
                         expectDeleted(tΔ12, key, id)(mʗ3.CompareAndDelete(key, id));
-                        var evalᴛ43 = expectMissing(tΔ12, key, (nint)0);
+                        var evalᴛ41 = expectMissing(tΔ12, key, (nint)0);
                         var (ᴛ81, ᴛ82) = mʗ3.Load(key);
-                        evalᴛ43(ᴛ81, ᴛ82);
+                        evalᴛ41(ᴛ81, ᴛ82);
                     }
                     foreach (var (_, s) in range(testData.ΔRangeSnapshot())) {
                         @string key = makeKey(s);
-                        var evalᴛ44 = expectMissing(tΔ12, key, (nint)0);
+                        var evalᴛ42 = expectMissing(tΔ12, key, (nint)0);
                         var (ᴛ83, ᴛ84) = mʗ3.Load(key);
-                        evalᴛ44(ᴛ83, ᴛ84);
+                        evalᴛ42(ᴛ83, ᴛ84);
                     }
                 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }, i);
             }
@@ -352,12 +350,12 @@ internal static void testHashTrieMap(ж<testing.T> t, Func<ж<isync.HashTrieMap<
 
             // Load up the map.
             foreach (var (i, s) in range(testData.ΔRangeSnapshot())) {
-                var evalᴛ45 = expectMissing(tΔ13, s, (nint)0);
+                var evalᴛ43 = expectMissing(tΔ13, s, (nint)0);
                 var (ᴛ85, ᴛ86) = m.Load(s);
-                evalᴛ45(ᴛ85, ᴛ86);
-                var evalᴛ46 = expectStored(tΔ13, s, i);
+                evalᴛ43(ᴛ85, ᴛ86);
+                var evalᴛ44 = expectStored(tΔ13, s, i);
                 var (ᴛ87, ᴛ88) = m.LoadOrStore(s, i);
-                evalᴛ46(ᴛ87, ᴛ88);
+                evalᴛ44(ᴛ87, ᴛ88);
             }
             nint gmp = Δruntime.GOMAXPROCS(-1);
             ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
@@ -370,14 +368,14 @@ internal static void testHashTrieMap(ж<testing.T> t, Func<ж<isync.HashTrieMap<
                     foreach (var (iΔ1, s) in range(testData.ΔRangeSnapshot())) {
                         expectNotDeleted<@string, nint>(tΔ13, s, math.MaxInt)(mʗ4.CompareAndDelete(s, math.MaxInt));
                         mʗ4.CompareAndDelete(s, iΔ1);
-                        var evalᴛ47 = expectMissing(tΔ13, s, (nint)0);
+                        var evalᴛ45 = expectMissing(tΔ13, s, (nint)0);
                         var (ᴛ89, ᴛ90) = mʗ4.Load(s);
-                        evalᴛ47(ᴛ89, ᴛ90);
+                        evalᴛ45(ᴛ89, ᴛ90);
                     }
                     foreach (var (_, s) in range(testData.ΔRangeSnapshot())) {
-                        var evalᴛ48 = expectMissing(tΔ13, s, (nint)0);
+                        var evalᴛ46 = expectMissing(tΔ13, s, (nint)0);
                         var (ᴛ91, ᴛ92) = mʗ4.Load(s);
-                        evalᴛ48(ᴛ91, ᴛ92);
+                        evalᴛ46(ᴛ91, ᴛ92);
                     }
                 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }, i);
             }
@@ -389,67 +387,67 @@ internal static void testHashTrieMap(ж<testing.T> t, Func<ж<isync.HashTrieMap<
             var m = newMap();
 
             foreach (var (i, s) in range(testData.ΔRangeSnapshot())) {
-                var evalᴛ49 = expectMissing(tΔ15, s, (nint)0);
+                var evalᴛ47 = expectMissing(tΔ15, s, (nint)0);
                 var (ᴛ93, ᴛ94) = m.Load(s);
-                evalᴛ49(ᴛ93, ᴛ94);
-                var evalᴛ50 = expectStored(tΔ15, s, i);
+                evalᴛ47(ᴛ93, ᴛ94);
+                var evalᴛ48 = expectStored(tΔ15, s, i);
                 var (ᴛ95, ᴛ96) = m.LoadOrStore(s, i);
-                evalᴛ50(ᴛ95, ᴛ96);
-                var evalᴛ51 = expectPresent(tΔ15, s, i);
+                evalᴛ48(ᴛ95, ᴛ96);
+                var evalᴛ49 = expectPresent(tΔ15, s, i);
                 var (ᴛ97, ᴛ98) = m.Load(s);
-                evalᴛ51(ᴛ97, ᴛ98);
-                var evalᴛ52 = expectLoaded(tΔ15, s, i);
+                evalᴛ49(ᴛ97, ᴛ98);
+                var evalᴛ50 = expectLoaded(tΔ15, s, i);
                 var (ᴛ99, ᴛ100) = m.LoadOrStore(s, 0);
-                evalᴛ52(ᴛ99, ᴛ100);
+                evalᴛ50(ᴛ99, ᴛ100);
             }
             foreach (var j in range(3)) {
                 foreach (var (i, s) in range(testData.ΔRangeSnapshot())) {
-                    var evalᴛ53 = expectPresent(tΔ15, s, i + j);
+                    var evalᴛ51 = expectPresent(tΔ15, s, i + j);
                     var (ᴛ101, ᴛ102) = m.Load(s);
-                    evalᴛ53(ᴛ101, ᴛ102);
+                    evalᴛ51(ᴛ101, ᴛ102);
                     expectNotSwapped<@string, nint>(tΔ15, s, math.MaxInt, i + j + 1)(m.CompareAndSwap(s, math.MaxInt, i + j + 1));
                     expectSwapped(tΔ15, s, i, i + j + 1)(m.CompareAndSwap(s, i + j, i + j + 1));
                     expectNotSwapped(tΔ15, s, i + j, i + j + 1)(m.CompareAndSwap(s, i + j, i + j + 1));
-                    var evalᴛ54 = expectPresent(tΔ15, s, i + j + 1);
+                    var evalᴛ52 = expectPresent(tΔ15, s, i + j + 1);
                     var (ᴛ103, ᴛ104) = m.Load(s);
-                    evalᴛ54(ᴛ103, ᴛ104);
+                    evalᴛ52(ᴛ103, ᴛ104);
                 }
             }
             foreach (var (i, s) in range(testData.ΔRangeSnapshot())) {
-                var evalᴛ55 = expectPresent(tΔ15, s, i + 3);
+                var evalᴛ53 = expectPresent(tΔ15, s, i + 3);
                 var (ᴛ105, ᴛ106) = m.Load(s);
-                evalᴛ55(ᴛ105, ᴛ106);
+                evalᴛ53(ᴛ105, ᴛ106);
             }
         });
         tΔ14.Run(oneˢ, [GoFunc("testHashTrieMap.func6.2")] (ж<testing.T> tΔ16) => {
             var m = newMap();
 
             foreach (var (i, s) in range(testData.ΔRangeSnapshot())) {
-                var evalᴛ56 = expectMissing(tΔ16, s, (nint)0);
+                var evalᴛ54 = expectMissing(tΔ16, s, (nint)0);
                 var (ᴛ107, ᴛ108) = m.Load(s);
-                evalᴛ56(ᴛ107, ᴛ108);
-                var evalᴛ57 = expectStored(tΔ16, s, i);
+                evalᴛ54(ᴛ107, ᴛ108);
+                var evalᴛ55 = expectStored(tΔ16, s, i);
                 var (ᴛ109, ᴛ110) = m.LoadOrStore(s, i);
-                evalᴛ57(ᴛ109, ᴛ110);
-                var evalᴛ58 = expectPresent(tΔ16, s, i);
+                evalᴛ55(ᴛ109, ᴛ110);
+                var evalᴛ56 = expectPresent(tΔ16, s, i);
                 var (ᴛ111, ᴛ112) = m.Load(s);
-                evalᴛ58(ᴛ111, ᴛ112);
-                var evalᴛ59 = expectLoaded(tΔ16, s, i);
+                evalᴛ56(ᴛ111, ᴛ112);
+                var evalᴛ57 = expectLoaded(tΔ16, s, i);
                 var (ᴛ113, ᴛ114) = m.LoadOrStore(s, 0);
-                evalᴛ59(ᴛ113, ᴛ114);
+                evalᴛ57(ᴛ113, ᴛ114);
             }
             expectNotSwapped<@string, nint>(tΔ16, testData[15], math.MaxInt, 16)(m.CompareAndSwap(testData[15], math.MaxInt, 16));
             expectSwapped<@string, nint>(tΔ16, testData[15], 15, 16)(m.CompareAndSwap(testData[15], 15, 16));
             expectNotSwapped<@string, nint>(tΔ16, testData[15], 15, 16)(m.CompareAndSwap(testData[15], 15, 16));
             foreach (var (i, s) in range(testData.ΔRangeSnapshot())) {
                 if (i == 15) {
-                    var evalᴛ60 = expectPresent(tΔ16, s, (nint)16);
+                    var evalᴛ58 = expectPresent(tΔ16, s, (nint)16);
                     var (ᴛ115, ᴛ116) = m.Load(s);
-                    evalᴛ60(ᴛ115, ᴛ116);
+                    evalᴛ58(ᴛ115, ᴛ116);
                 } else {
-                    var evalᴛ61 = expectPresent(tΔ16, s, i);
+                    var evalᴛ59 = expectPresent(tΔ16, s, i);
                     var (ᴛ117, ᴛ118) = m.Load(s);
-                    evalᴛ61(ᴛ117, ᴛ118);
+                    evalᴛ59(ᴛ117, ᴛ118);
                 }
             }
         });
@@ -457,18 +455,18 @@ internal static void testHashTrieMap(ж<testing.T> t, Func<ж<isync.HashTrieMap<
             var m = newMap();
 
             foreach (var (i, s) in range(testData.ΔRangeSnapshot())) {
-                var evalᴛ62 = expectMissing(tΔ17, s, (nint)0);
+                var evalᴛ60 = expectMissing(tΔ17, s, (nint)0);
                 var (ᴛ119, ᴛ120) = m.Load(s);
-                evalᴛ62(ᴛ119, ᴛ120);
-                var evalᴛ63 = expectStored(tΔ17, s, i);
+                evalᴛ60(ᴛ119, ᴛ120);
+                var evalᴛ61 = expectStored(tΔ17, s, i);
                 var (ᴛ121, ᴛ122) = m.LoadOrStore(s, i);
-                evalᴛ63(ᴛ121, ᴛ122);
-                var evalᴛ64 = expectPresent(tΔ17, s, i);
+                evalᴛ61(ᴛ121, ᴛ122);
+                var evalᴛ62 = expectPresent(tΔ17, s, i);
                 var (ᴛ123, ᴛ124) = m.Load(s);
-                evalᴛ64(ᴛ123, ᴛ124);
-                var evalᴛ65 = expectLoaded(tΔ17, s, i);
+                evalᴛ62(ᴛ123, ᴛ124);
+                var evalᴛ63 = expectLoaded(tΔ17, s, i);
                 var (ᴛ125, ᴛ126) = m.LoadOrStore(s, 0);
-                evalᴛ65(ᴛ125, ᴛ126);
+                evalᴛ63(ᴛ125, ᴛ126);
             }
             foreach (var (_, i) in range(slice<nint>([1, 105, 6, 85]))) {
                 expectNotSwapped<@string, nint>(tΔ17, testData[i], math.MaxInt, i + 1)(m.CompareAndSwap(testData[i], math.MaxInt, i + 1));
@@ -477,13 +475,13 @@ internal static void testHashTrieMap(ж<testing.T> t, Func<ж<isync.HashTrieMap<
             }
             foreach (var (i, s) in range(testData.ΔRangeSnapshot())) {
                 if (i == 1 || i == 105 || i == 6 || i == 85) {
-                    var evalᴛ66 = expectPresent(tΔ17, s, i + 1);
+                    var evalᴛ64 = expectPresent(tΔ17, s, i + 1);
                     var (ᴛ127, ᴛ128) = m.Load(s);
-                    evalᴛ66(ᴛ127, ᴛ128);
+                    evalᴛ64(ᴛ127, ᴛ128);
                 } else {
-                    var evalᴛ67 = expectPresent(tΔ17, s, i);
+                    var evalᴛ65 = expectPresent(tΔ17, s, i);
                     var (ᴛ129, ᴛ130) = m.Load(s);
-                    evalᴛ67(ᴛ129, ᴛ130);
+                    evalᴛ65(ᴛ129, ᴛ130);
                 }
             }
         });
@@ -502,34 +500,34 @@ internal static void testHashTrieMap(ж<testing.T> t, Func<ж<isync.HashTrieMap<
                     [GoFunc("testHashTrieMap.func6.4.1.1")] @string makeKey(@string s) => s + "-"u8 + strconv.Itoa(id);
                     foreach (var (_, s) in range(testData.ΔRangeSnapshot())) {
                         @string key = makeKey(s);
-                        var evalᴛ68 = expectMissing(tΔ18, key, (nint)0);
+                        var evalᴛ66 = expectMissing(tΔ18, key, (nint)0);
                         var (ᴛ131, ᴛ132) = mʗ5.Load(key);
-                        evalᴛ68(ᴛ131, ᴛ132);
-                        var evalᴛ69 = expectStored(tΔ18, key, id);
+                        evalᴛ66(ᴛ131, ᴛ132);
+                        var evalᴛ67 = expectStored(tΔ18, key, id);
                         var (ᴛ133, ᴛ134) = mʗ5.LoadOrStore(key, id);
-                        evalᴛ69(ᴛ133, ᴛ134);
-                        var evalᴛ70 = expectPresent(tΔ18, key, id);
+                        evalᴛ67(ᴛ133, ᴛ134);
+                        var evalᴛ68 = expectPresent(tΔ18, key, id);
                         var (ᴛ135, ᴛ136) = mʗ5.Load(key);
-                        evalᴛ70(ᴛ135, ᴛ136);
-                        var evalᴛ71 = expectLoaded(tΔ18, key, id);
+                        evalᴛ68(ᴛ135, ᴛ136);
+                        var evalᴛ69 = expectLoaded(tΔ18, key, id);
                         var (ᴛ137, ᴛ138) = mʗ5.LoadOrStore(key, 0);
-                        evalᴛ71(ᴛ137, ᴛ138);
+                        evalᴛ69(ᴛ137, ᴛ138);
                     }
                     foreach (var (_, s) in range(testData.ΔRangeSnapshot())) {
                         @string key = makeKey(s);
-                        var evalᴛ72 = expectPresent(tΔ18, key, id);
+                        var evalᴛ70 = expectPresent(tΔ18, key, id);
                         var (ᴛ139, ᴛ140) = mʗ5.Load(key);
-                        evalᴛ72(ᴛ139, ᴛ140);
+                        evalᴛ70(ᴛ139, ᴛ140);
                         expectSwapped(tΔ18, key, id, id + 1)(mʗ5.CompareAndSwap(key, id, id + 1));
-                        var evalᴛ73 = expectPresent(tΔ18, key, id + 1);
+                        var evalᴛ71 = expectPresent(tΔ18, key, id + 1);
                         var (ᴛ141, ᴛ142) = mʗ5.Load(key);
-                        evalᴛ73(ᴛ141, ᴛ142);
+                        evalᴛ71(ᴛ141, ᴛ142);
                     }
                     foreach (var (_, s) in range(testData.ΔRangeSnapshot())) {
                         @string key = makeKey(s);
-                        var evalᴛ74 = expectPresent(tΔ18, key, id + 1);
+                        var evalᴛ72 = expectPresent(tΔ18, key, id + 1);
                         var (ᴛ143, ᴛ144) = mʗ5.Load(key);
-                        evalᴛ74(ᴛ143, ᴛ144);
+                        evalᴛ72(ᴛ143, ᴛ144);
                     }
                 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }, i);
             }
@@ -549,40 +547,40 @@ internal static void testHashTrieMap(ж<testing.T> t, Func<ж<isync.HashTrieMap<
                     [GoFunc("testHashTrieMap.func6.5.1.1")] @string makeKey(@string s) => s + "-"u8 + strconv.Itoa(id);
                     foreach (var (_, s) in range(testData.ΔRangeSnapshot())) {
                         @string key = makeKey(s);
-                        var evalᴛ75 = expectMissing(tΔ19, key, (nint)0);
+                        var evalᴛ73 = expectMissing(tΔ19, key, (nint)0);
                         var (ᴛ145, ᴛ146) = mʗ6.Load(key);
-                        evalᴛ75(ᴛ145, ᴛ146);
-                        var evalᴛ76 = expectStored(tΔ19, key, id);
+                        evalᴛ73(ᴛ145, ᴛ146);
+                        var evalᴛ74 = expectStored(tΔ19, key, id);
                         var (ᴛ147, ᴛ148) = mʗ6.LoadOrStore(key, id);
-                        evalᴛ76(ᴛ147, ᴛ148);
-                        var evalᴛ77 = expectPresent(tΔ19, key, id);
+                        evalᴛ74(ᴛ147, ᴛ148);
+                        var evalᴛ75 = expectPresent(tΔ19, key, id);
                         var (ᴛ149, ᴛ150) = mʗ6.Load(key);
-                        evalᴛ77(ᴛ149, ᴛ150);
-                        var evalᴛ78 = expectLoaded(tΔ19, key, id);
+                        evalᴛ75(ᴛ149, ᴛ150);
+                        var evalᴛ76 = expectLoaded(tΔ19, key, id);
                         var (ᴛ151, ᴛ152) = mʗ6.LoadOrStore(key, 0);
-                        evalᴛ78(ᴛ151, ᴛ152);
+                        evalᴛ76(ᴛ151, ᴛ152);
                     }
                     foreach (var (_, s) in range(testData.ΔRangeSnapshot())) {
                         @string key = makeKey(s);
-                        var evalᴛ79 = expectPresent(tΔ19, key, id);
+                        var evalᴛ77 = expectPresent(tΔ19, key, id);
                         var (ᴛ153, ᴛ154) = mʗ6.Load(key);
-                        evalᴛ79(ᴛ153, ᴛ154);
+                        evalᴛ77(ᴛ153, ᴛ154);
                         expectSwapped(tΔ19, key, id, id + 1)(mʗ6.CompareAndSwap(key, id, id + 1));
-                        var evalᴛ80 = expectPresent(tΔ19, key, id + 1);
+                        var evalᴛ78 = expectPresent(tΔ19, key, id + 1);
                         var (ᴛ155, ᴛ156) = mʗ6.Load(key);
-                        evalᴛ80(ᴛ155, ᴛ156);
+                        evalᴛ78(ᴛ155, ᴛ156);
                         expectDeleted(tΔ19, key, id + 1)(mʗ6.CompareAndDelete(key, id + 1));
                         expectNotSwapped(tΔ19, key, id + 1, id + 2)(mʗ6.CompareAndSwap(key, id + 1, id + 2));
                         expectNotDeleted(tΔ19, key, id + 1)(mʗ6.CompareAndDelete(key, id + 1));
-                        var evalᴛ81 = expectMissing(tΔ19, key, (nint)0);
+                        var evalᴛ79 = expectMissing(tΔ19, key, (nint)0);
                         var (ᴛ157, ᴛ158) = mʗ6.Load(key);
-                        evalᴛ81(ᴛ157, ᴛ158);
+                        evalᴛ79(ᴛ157, ᴛ158);
                     }
                     foreach (var (_, s) in range(testData.ΔRangeSnapshot())) {
                         @string key = makeKey(s);
-                        var evalᴛ82 = expectMissing(tΔ19, key, (nint)0);
+                        var evalᴛ80 = expectMissing(tΔ19, key, (nint)0);
                         var (ᴛ159, ᴛ160) = mʗ6.Load(key);
-                        evalᴛ82(ᴛ159, ᴛ160);
+                        evalᴛ80(ᴛ159, ᴛ160);
                     }
                 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }, i);
             }
@@ -593,12 +591,12 @@ internal static void testHashTrieMap(ж<testing.T> t, Func<ж<isync.HashTrieMap<
 
             // Load up the map.
             foreach (var (i, s) in range(testData.ΔRangeSnapshot())) {
-                var evalᴛ83 = expectMissing(tΔ20, s, (nint)0);
+                var evalᴛ81 = expectMissing(tΔ20, s, (nint)0);
                 var (ᴛ161, ᴛ162) = m.Load(s);
-                evalᴛ83(ᴛ161, ᴛ162);
-                var evalᴛ84 = expectStored(tΔ20, s, i);
+                evalᴛ81(ᴛ161, ᴛ162);
+                var evalᴛ82 = expectStored(tΔ20, s, i);
                 var (ᴛ163, ᴛ164) = m.LoadOrStore(s, i);
-                evalᴛ84(ᴛ163, ᴛ164);
+                evalᴛ82(ᴛ163, ᴛ164);
             }
             nint gmp = Δruntime.GOMAXPROCS(-1);
             ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
@@ -611,14 +609,14 @@ internal static void testHashTrieMap(ж<testing.T> t, Func<ж<isync.HashTrieMap<
                     foreach (var (iΔ1, s) in range(testData.ΔRangeSnapshot())) {
                         expectNotSwapped<@string, nint>(tΔ20, s, math.MaxInt, iΔ1 + 1)(mʗ7.CompareAndSwap(s, math.MaxInt, iΔ1 + 1));
                         mʗ7.CompareAndSwap(s, iΔ1, iΔ1 + 1);
-                        var evalᴛ85 = expectPresent(tΔ20, s, iΔ1 + 1);
+                        var evalᴛ83 = expectPresent(tΔ20, s, iΔ1 + 1);
                         var (ᴛ165, ᴛ166) = mʗ7.Load(s);
-                        evalᴛ85(ᴛ165, ᴛ166);
+                        evalᴛ83(ᴛ165, ᴛ166);
                     }
                     foreach (var (iΔ2, s) in range(testData.ΔRangeSnapshot())) {
-                        var evalᴛ86 = expectPresent(tΔ20, s, iΔ2 + 1);
+                        var evalᴛ84 = expectPresent(tΔ20, s, iΔ2 + 1);
                         var (ᴛ167, ᴛ168) = mʗ7.Load(s);
-                        evalᴛ86(ᴛ167, ᴛ168);
+                        evalᴛ84(ᴛ167, ᴛ168);
                     }
                 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }, i);
             }
@@ -630,67 +628,67 @@ internal static void testHashTrieMap(ж<testing.T> t, Func<ж<isync.HashTrieMap<
             var m = newMap();
 
             foreach (var (i, s) in range(testData.ΔRangeSnapshot())) {
-                var evalᴛ87 = expectMissing(tΔ22, s, (nint)0);
+                var evalᴛ85 = expectMissing(tΔ22, s, (nint)0);
                 var (ᴛ169, ᴛ170) = m.Load(s);
-                evalᴛ87(ᴛ169, ᴛ170);
-                var evalᴛ88 = expectNotLoadedFromSwap(tΔ22, s, i);
+                evalᴛ85(ᴛ169, ᴛ170);
+                var evalᴛ86 = expectNotLoadedFromSwap(tΔ22, s, i);
                 var (ᴛ171, ᴛ172) = m.Swap(s, i);
-                evalᴛ88(ᴛ171, ᴛ172);
-                var evalᴛ89 = expectPresent(tΔ22, s, i);
+                evalᴛ86(ᴛ171, ᴛ172);
+                var evalᴛ87 = expectPresent(tΔ22, s, i);
                 var (ᴛ173, ᴛ174) = m.Load(s);
-                evalᴛ89(ᴛ173, ᴛ174);
-                var evalᴛ90 = expectLoadedFromSwap(tΔ22, s, i, i);
+                evalᴛ87(ᴛ173, ᴛ174);
+                var evalᴛ88 = expectLoadedFromSwap(tΔ22, s, i, i);
                 var (ᴛ175, ᴛ176) = m.Swap(s, i);
-                evalᴛ90(ᴛ175, ᴛ176);
+                evalᴛ88(ᴛ175, ᴛ176);
             }
             foreach (var j in range(3)) {
                 foreach (var (i, s) in range(testData.ΔRangeSnapshot())) {
-                    var evalᴛ91 = expectPresent(tΔ22, s, i + j);
+                    var evalᴛ89 = expectPresent(tΔ22, s, i + j);
                     var (ᴛ177, ᴛ178) = m.Load(s);
-                    evalᴛ91(ᴛ177, ᴛ178);
-                    var evalᴛ92 = expectLoadedFromSwap(tΔ22, s, i + j, i + j + 1);
+                    evalᴛ89(ᴛ177, ᴛ178);
+                    var evalᴛ90 = expectLoadedFromSwap(tΔ22, s, i + j, i + j + 1);
                     var (ᴛ179, ᴛ180) = m.Swap(s, i + j + 1);
-                    evalᴛ92(ᴛ179, ᴛ180);
-                    var evalᴛ93 = expectPresent(tΔ22, s, i + j + 1);
+                    evalᴛ90(ᴛ179, ᴛ180);
+                    var evalᴛ91 = expectPresent(tΔ22, s, i + j + 1);
                     var (ᴛ181, ᴛ182) = m.Load(s);
-                    evalᴛ93(ᴛ181, ᴛ182);
+                    evalᴛ91(ᴛ181, ᴛ182);
                 }
             }
             foreach (var (i, s) in range(testData.ΔRangeSnapshot())) {
-                var evalᴛ94 = expectLoadedFromSwap(tΔ22, s, i + 3, i + 3);
+                var evalᴛ92 = expectLoadedFromSwap(tΔ22, s, i + 3, i + 3);
                 var (ᴛ183, ᴛ184) = m.Swap(s, i + 3);
-                evalᴛ94(ᴛ183, ᴛ184);
+                evalᴛ92(ᴛ183, ᴛ184);
             }
         });
         tΔ21.Run(oneˢ, [GoFunc("testHashTrieMap.func7.2")] (ж<testing.T> tΔ23) => {
             var m = newMap();
 
             foreach (var (i, s) in range(testData.ΔRangeSnapshot())) {
-                var evalᴛ95 = expectMissing(tΔ23, s, (nint)0);
+                var evalᴛ93 = expectMissing(tΔ23, s, (nint)0);
                 var (ᴛ185, ᴛ186) = m.Load(s);
-                evalᴛ95(ᴛ185, ᴛ186);
-                var evalᴛ96 = expectNotLoadedFromSwap(tΔ23, s, i);
+                evalᴛ93(ᴛ185, ᴛ186);
+                var evalᴛ94 = expectNotLoadedFromSwap(tΔ23, s, i);
                 var (ᴛ187, ᴛ188) = m.Swap(s, i);
-                evalᴛ96(ᴛ187, ᴛ188);
-                var evalᴛ97 = expectPresent(tΔ23, s, i);
+                evalᴛ94(ᴛ187, ᴛ188);
+                var evalᴛ95 = expectPresent(tΔ23, s, i);
                 var (ᴛ189, ᴛ190) = m.Load(s);
-                evalᴛ97(ᴛ189, ᴛ190);
-                var evalᴛ98 = expectLoadedFromSwap(tΔ23, s, i, i);
+                evalᴛ95(ᴛ189, ᴛ190);
+                var evalᴛ96 = expectLoadedFromSwap(tΔ23, s, i, i);
                 var (ᴛ191, ᴛ192) = m.Swap(s, i);
-                evalᴛ98(ᴛ191, ᴛ192);
+                evalᴛ96(ᴛ191, ᴛ192);
             }
-            var evalᴛ99 = expectLoadedFromSwap(tΔ23, testData[15], (nint)15, (nint)16);
+            var evalᴛ97 = expectLoadedFromSwap(tΔ23, testData[15], (nint)15, (nint)16);
             var (ᴛ193, ᴛ194) = m.Swap(testData[15], 16);
-            evalᴛ99(ᴛ193, ᴛ194);
+            evalᴛ97(ᴛ193, ᴛ194);
             foreach (var (i, s) in range(testData.ΔRangeSnapshot())) {
                 if (i == 15) {
-                    var evalᴛ100 = expectPresent(tΔ23, s, (nint)16);
+                    var evalᴛ98 = expectPresent(tΔ23, s, (nint)16);
                     var (ᴛ195, ᴛ196) = m.Load(s);
-                    evalᴛ100(ᴛ195, ᴛ196);
+                    evalᴛ98(ᴛ195, ᴛ196);
                 } else {
-                    var evalᴛ101 = expectPresent(tΔ23, s, i);
+                    var evalᴛ99 = expectPresent(tΔ23, s, i);
                     var (ᴛ197, ᴛ198) = m.Load(s);
-                    evalᴛ101(ᴛ197, ᴛ198);
+                    evalᴛ99(ᴛ197, ᴛ198);
                 }
             }
         });
@@ -698,33 +696,33 @@ internal static void testHashTrieMap(ж<testing.T> t, Func<ж<isync.HashTrieMap<
             var m = newMap();
 
             foreach (var (i, s) in range(testData.ΔRangeSnapshot())) {
-                var evalᴛ102 = expectMissing(tΔ24, s, (nint)0);
+                var evalᴛ100 = expectMissing(tΔ24, s, (nint)0);
                 var (ᴛ199, ᴛ200) = m.Load(s);
-                evalᴛ102(ᴛ199, ᴛ200);
-                var evalᴛ103 = expectNotLoadedFromSwap(tΔ24, s, i);
+                evalᴛ100(ᴛ199, ᴛ200);
+                var evalᴛ101 = expectNotLoadedFromSwap(tΔ24, s, i);
                 var (ᴛ201, ᴛ202) = m.Swap(s, i);
-                evalᴛ103(ᴛ201, ᴛ202);
-                var evalᴛ104 = expectPresent(tΔ24, s, i);
+                evalᴛ101(ᴛ201, ᴛ202);
+                var evalᴛ102 = expectPresent(tΔ24, s, i);
                 var (ᴛ203, ᴛ204) = m.Load(s);
-                evalᴛ104(ᴛ203, ᴛ204);
-                var evalᴛ105 = expectLoadedFromSwap(tΔ24, s, i, i);
+                evalᴛ102(ᴛ203, ᴛ204);
+                var evalᴛ103 = expectLoadedFromSwap(tΔ24, s, i, i);
                 var (ᴛ205, ᴛ206) = m.Swap(s, i);
-                evalᴛ105(ᴛ205, ᴛ206);
+                evalᴛ103(ᴛ205, ᴛ206);
             }
             foreach (var (_, i) in range(slice<nint>([1, 105, 6, 85]))) {
-                var evalᴛ106 = expectLoadedFromSwap(tΔ24, testData[i], i, i + 1);
+                var evalᴛ104 = expectLoadedFromSwap(tΔ24, testData[i], i, i + 1);
                 var (ᴛ207, ᴛ208) = m.Swap(testData[i], i + 1);
-                evalᴛ106(ᴛ207, ᴛ208);
+                evalᴛ104(ᴛ207, ᴛ208);
             }
             foreach (var (i, s) in range(testData.ΔRangeSnapshot())) {
                 if (i == 1 || i == 105 || i == 6 || i == 85) {
-                    var evalᴛ107 = expectPresent(tΔ24, s, i + 1);
+                    var evalᴛ105 = expectPresent(tΔ24, s, i + 1);
                     var (ᴛ209, ᴛ210) = m.Load(s);
-                    evalᴛ107(ᴛ209, ᴛ210);
+                    evalᴛ105(ᴛ209, ᴛ210);
                 } else {
-                    var evalᴛ108 = expectPresent(tΔ24, s, i);
+                    var evalᴛ106 = expectPresent(tΔ24, s, i);
                     var (ᴛ211, ᴛ212) = m.Load(s);
-                    evalᴛ108(ᴛ211, ᴛ212);
+                    evalᴛ106(ᴛ211, ᴛ212);
                 }
             }
         });
@@ -742,36 +740,36 @@ internal static void testHashTrieMap(ж<testing.T> t, Func<ж<isync.HashTrieMap<
                     [GoFunc("testHashTrieMap.func7.4.1.1")] @string makeKey(@string s) => s + "-"u8 + strconv.Itoa(id);
                     foreach (var (_, s) in range(testData.ΔRangeSnapshot())) {
                         @string key = makeKey(s);
-                        var evalᴛ109 = expectMissing(tΔ25, key, (nint)0);
+                        var evalᴛ107 = expectMissing(tΔ25, key, (nint)0);
                         var (ᴛ213, ᴛ214) = mʗ8.Load(key);
-                        evalᴛ109(ᴛ213, ᴛ214);
-                        var evalᴛ110 = expectNotLoadedFromSwap(tΔ25, key, id);
+                        evalᴛ107(ᴛ213, ᴛ214);
+                        var evalᴛ108 = expectNotLoadedFromSwap(tΔ25, key, id);
                         var (ᴛ215, ᴛ216) = mʗ8.Swap(key, id);
-                        evalᴛ110(ᴛ215, ᴛ216);
-                        var evalᴛ111 = expectPresent(tΔ25, key, id);
+                        evalᴛ108(ᴛ215, ᴛ216);
+                        var evalᴛ109 = expectPresent(tΔ25, key, id);
                         var (ᴛ217, ᴛ218) = mʗ8.Load(key);
-                        evalᴛ111(ᴛ217, ᴛ218);
-                        var evalᴛ112 = expectLoadedFromSwap(tΔ25, key, id, id);
+                        evalᴛ109(ᴛ217, ᴛ218);
+                        var evalᴛ110 = expectLoadedFromSwap(tΔ25, key, id, id);
                         var (ᴛ219, ᴛ220) = mʗ8.Swap(key, id);
-                        evalᴛ112(ᴛ219, ᴛ220);
+                        evalᴛ110(ᴛ219, ᴛ220);
                     }
                     foreach (var (_, s) in range(testData.ΔRangeSnapshot())) {
                         @string key = makeKey(s);
-                        var evalᴛ113 = expectPresent(tΔ25, key, id);
+                        var evalᴛ111 = expectPresent(tΔ25, key, id);
                         var (ᴛ221, ᴛ222) = mʗ8.Load(key);
-                        evalᴛ113(ᴛ221, ᴛ222);
-                        var evalᴛ114 = expectLoadedFromSwap(tΔ25, key, id, id + 1);
+                        evalᴛ111(ᴛ221, ᴛ222);
+                        var evalᴛ112 = expectLoadedFromSwap(tΔ25, key, id, id + 1);
                         var (ᴛ223, ᴛ224) = mʗ8.Swap(key, id + 1);
-                        evalᴛ114(ᴛ223, ᴛ224);
-                        var evalᴛ115 = expectPresent(tΔ25, key, id + 1);
+                        evalᴛ112(ᴛ223, ᴛ224);
+                        var evalᴛ113 = expectPresent(tΔ25, key, id + 1);
                         var (ᴛ225, ᴛ226) = mʗ8.Load(key);
-                        evalᴛ115(ᴛ225, ᴛ226);
+                        evalᴛ113(ᴛ225, ᴛ226);
                     }
                     foreach (var (_, s) in range(testData.ΔRangeSnapshot())) {
                         @string key = makeKey(s);
-                        var evalᴛ116 = expectPresent(tΔ25, key, id + 1);
+                        var evalᴛ114 = expectPresent(tΔ25, key, id + 1);
                         var (ᴛ227, ᴛ228) = mʗ8.Load(key);
-                        evalᴛ116(ᴛ227, ᴛ228);
+                        evalᴛ114(ᴛ227, ᴛ228);
                     }
                 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }, i);
             }
@@ -791,43 +789,43 @@ internal static void testHashTrieMap(ж<testing.T> t, Func<ж<isync.HashTrieMap<
                     [GoFunc("testHashTrieMap.func7.5.1.1")] @string makeKey(@string s) => s + "-"u8 + strconv.Itoa(id);
                     foreach (var (_, s) in range(testData.ΔRangeSnapshot())) {
                         @string key = makeKey(s);
-                        var evalᴛ117 = expectMissing(tΔ26, key, (nint)0);
+                        var evalᴛ115 = expectMissing(tΔ26, key, (nint)0);
                         var (ᴛ229, ᴛ230) = mʗ9.Load(key);
-                        evalᴛ117(ᴛ229, ᴛ230);
-                        var evalᴛ118 = expectNotLoadedFromSwap(tΔ26, key, id);
+                        evalᴛ115(ᴛ229, ᴛ230);
+                        var evalᴛ116 = expectNotLoadedFromSwap(tΔ26, key, id);
                         var (ᴛ231, ᴛ232) = mʗ9.Swap(key, id);
-                        evalᴛ118(ᴛ231, ᴛ232);
-                        var evalᴛ119 = expectPresent(tΔ26, key, id);
+                        evalᴛ116(ᴛ231, ᴛ232);
+                        var evalᴛ117 = expectPresent(tΔ26, key, id);
                         var (ᴛ233, ᴛ234) = mʗ9.Load(key);
-                        evalᴛ119(ᴛ233, ᴛ234);
-                        var evalᴛ120 = expectLoadedFromSwap(tΔ26, key, id, id);
+                        evalᴛ117(ᴛ233, ᴛ234);
+                        var evalᴛ118 = expectLoadedFromSwap(tΔ26, key, id, id);
                         var (ᴛ235, ᴛ236) = mʗ9.Swap(key, id);
-                        evalᴛ120(ᴛ235, ᴛ236);
+                        evalᴛ118(ᴛ235, ᴛ236);
                     }
                     foreach (var (_, s) in range(testData.ΔRangeSnapshot())) {
                         @string key = makeKey(s);
-                        var evalᴛ121 = expectPresent(tΔ26, key, id);
+                        var evalᴛ119 = expectPresent(tΔ26, key, id);
                         var (ᴛ237, ᴛ238) = mʗ9.Load(key);
-                        evalᴛ121(ᴛ237, ᴛ238);
-                        var evalᴛ122 = expectLoadedFromSwap(tΔ26, key, id, id + 1);
+                        evalᴛ119(ᴛ237, ᴛ238);
+                        var evalᴛ120 = expectLoadedFromSwap(tΔ26, key, id, id + 1);
                         var (ᴛ239, ᴛ240) = mʗ9.Swap(key, id + 1);
-                        evalᴛ122(ᴛ239, ᴛ240);
-                        var evalᴛ123 = expectPresent(tΔ26, key, id + 1);
+                        evalᴛ120(ᴛ239, ᴛ240);
+                        var evalᴛ121 = expectPresent(tΔ26, key, id + 1);
                         var (ᴛ241, ᴛ242) = mʗ9.Load(key);
-                        evalᴛ123(ᴛ241, ᴛ242);
+                        evalᴛ121(ᴛ241, ᴛ242);
                         expectDeleted(tΔ26, key, id + 1)(mʗ9.CompareAndDelete(key, id + 1));
-                        var evalᴛ124 = expectNotLoadedFromSwap(tΔ26, key, id + 2);
+                        var evalᴛ122 = expectNotLoadedFromSwap(tΔ26, key, id + 2);
                         var (ᴛ243, ᴛ244) = mʗ9.Swap(key, id + 2);
-                        evalᴛ124(ᴛ243, ᴛ244);
-                        var evalᴛ125 = expectPresent(tΔ26, key, id + 2);
+                        evalᴛ122(ᴛ243, ᴛ244);
+                        var evalᴛ123 = expectPresent(tΔ26, key, id + 2);
                         var (ᴛ245, ᴛ246) = mʗ9.Load(key);
-                        evalᴛ125(ᴛ245, ᴛ246);
+                        evalᴛ123(ᴛ245, ᴛ246);
                     }
                     foreach (var (_, s) in range(testData.ΔRangeSnapshot())) {
                         @string key = makeKey(s);
-                        var evalᴛ126 = expectPresent(tΔ26, key, id + 2);
+                        var evalᴛ124 = expectPresent(tΔ26, key, id + 2);
                         var (ᴛ247, ᴛ248) = mʗ9.Load(key);
-                        evalᴛ126(ᴛ247, ᴛ248);
+                        evalᴛ124(ᴛ247, ᴛ248);
                     }
                 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }, i);
             }
@@ -838,12 +836,12 @@ internal static void testHashTrieMap(ж<testing.T> t, Func<ж<isync.HashTrieMap<
 
             // Load up the map.
             foreach (var (i, s) in range(testData.ΔRangeSnapshot())) {
-                var evalᴛ127 = expectMissing(tΔ27, s, (nint)0);
+                var evalᴛ125 = expectMissing(tΔ27, s, (nint)0);
                 var (ᴛ249, ᴛ250) = m.Load(s);
-                evalᴛ127(ᴛ249, ᴛ250);
-                var evalᴛ128 = expectStored(tΔ27, s, i);
+                evalᴛ125(ᴛ249, ᴛ250);
+                var evalᴛ126 = expectStored(tΔ27, s, i);
                 var (ᴛ251, ᴛ252) = m.LoadOrStore(s, i);
-                evalᴛ128(ᴛ251, ᴛ252);
+                evalᴛ126(ᴛ251, ᴛ252);
             }
             nint gmp = Δruntime.GOMAXPROCS(-1);
             ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
@@ -855,14 +853,14 @@ internal static void testHashTrieMap(ж<testing.T> t, Func<ж<isync.HashTrieMap<
 
                     foreach (var (iΔ1, s) in range(testData.ΔRangeSnapshot())) {
                         mʗ10.Swap(s, iΔ1 + 1);
-                        var evalᴛ129 = expectPresent(tΔ27, s, iΔ1 + 1);
+                        var evalᴛ127 = expectPresent(tΔ27, s, iΔ1 + 1);
                         var (ᴛ253, ᴛ254) = mʗ10.Load(s);
-                        evalᴛ129(ᴛ253, ᴛ254);
+                        evalᴛ127(ᴛ253, ᴛ254);
                     }
                     foreach (var (iΔ2, s) in range(testData.ΔRangeSnapshot())) {
-                        var evalᴛ130 = expectPresent(tΔ27, s, iΔ2 + 1);
+                        var evalᴛ128 = expectPresent(tΔ27, s, iΔ2 + 1);
                         var (ᴛ255, ᴛ256) = mʗ10.Load(s);
-                        evalᴛ130(ᴛ255, ᴛ256);
+                        evalᴛ128(ᴛ255, ᴛ256);
                     }
                 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }, i);
             }
@@ -875,37 +873,37 @@ internal static void testHashTrieMap(ж<testing.T> t, Func<ж<isync.HashTrieMap<
 
             foreach (var _ᴛ2 in range(3)) {
                 foreach (var (i, s) in range(testData.ΔRangeSnapshot())) {
-                    var evalᴛ131 = expectMissing(tΔ29, s, (nint)0);
+                    var evalᴛ129 = expectMissing(tΔ29, s, (nint)0);
                     var (ᴛ257, ᴛ258) = m.Load(s);
-                    evalᴛ131(ᴛ257, ᴛ258);
-                    var evalᴛ132 = expectStored(tΔ29, s, i);
+                    evalᴛ129(ᴛ257, ᴛ258);
+                    var evalᴛ130 = expectStored(tΔ29, s, i);
                     var (ᴛ259, ᴛ260) = m.LoadOrStore(s, i);
-                    evalᴛ132(ᴛ259, ᴛ260);
-                    var evalᴛ133 = expectPresent(tΔ29, s, i);
+                    evalᴛ130(ᴛ259, ᴛ260);
+                    var evalᴛ131 = expectPresent(tΔ29, s, i);
                     var (ᴛ261, ᴛ262) = m.Load(s);
-                    evalᴛ133(ᴛ261, ᴛ262);
-                    var evalᴛ134 = expectLoaded(tΔ29, s, i);
+                    evalᴛ131(ᴛ261, ᴛ262);
+                    var evalᴛ132 = expectLoaded(tΔ29, s, i);
                     var (ᴛ263, ᴛ264) = m.LoadOrStore(s, 0);
-                    evalᴛ134(ᴛ263, ᴛ264);
+                    evalᴛ132(ᴛ263, ᴛ264);
                 }
                 foreach (var (i, s) in range(testData.ΔRangeSnapshot())) {
-                    var evalᴛ135 = expectPresent(tΔ29, s, i);
+                    var evalᴛ133 = expectPresent(tΔ29, s, i);
                     var (ᴛ265, ᴛ266) = m.Load(s);
-                    evalᴛ135(ᴛ265, ᴛ266);
-                    var evalᴛ136 = expectLoadedFromDelete(tΔ29, s, i);
+                    evalᴛ133(ᴛ265, ᴛ266);
+                    var evalᴛ134 = expectLoadedFromDelete(tΔ29, s, i);
                     var (ᴛ267, ᴛ268) = m.LoadAndDelete(s);
-                    evalᴛ136(ᴛ267, ᴛ268);
-                    var evalᴛ137 = expectMissing(tΔ29, s, (nint)0);
+                    evalᴛ134(ᴛ267, ᴛ268);
+                    var evalᴛ135 = expectMissing(tΔ29, s, (nint)0);
                     var (ᴛ269, ᴛ270) = m.Load(s);
-                    evalᴛ137(ᴛ269, ᴛ270);
-                    var evalᴛ138 = expectNotLoadedFromDelete(tΔ29, s, (nint)0);
+                    evalᴛ135(ᴛ269, ᴛ270);
+                    var evalᴛ136 = expectNotLoadedFromDelete(tΔ29, s, (nint)0);
                     var (ᴛ271, ᴛ272) = m.LoadAndDelete(s);
-                    evalᴛ138(ᴛ271, ᴛ272);
+                    evalᴛ136(ᴛ271, ᴛ272);
                 }
                 foreach (var (_, s) in range(testData.ΔRangeSnapshot())) {
-                    var evalᴛ139 = expectMissing(tΔ29, s, (nint)0);
+                    var evalᴛ137 = expectMissing(tΔ29, s, (nint)0);
                     var (ᴛ273, ᴛ274) = m.Load(s);
-                    evalᴛ139(ᴛ273, ᴛ274);
+                    evalᴛ137(ᴛ273, ᴛ274);
                 }
             }
         });
@@ -913,40 +911,40 @@ internal static void testHashTrieMap(ж<testing.T> t, Func<ж<isync.HashTrieMap<
             var m = newMap();
 
             foreach (var (i, s) in range(testData.ΔRangeSnapshot())) {
-                var evalᴛ140 = expectMissing(tΔ30, s, (nint)0);
+                var evalᴛ138 = expectMissing(tΔ30, s, (nint)0);
                 var (ᴛ275, ᴛ276) = m.Load(s);
-                evalᴛ140(ᴛ275, ᴛ276);
-                var evalᴛ141 = expectStored(tΔ30, s, i);
+                evalᴛ138(ᴛ275, ᴛ276);
+                var evalᴛ139 = expectStored(tΔ30, s, i);
                 var (ᴛ277, ᴛ278) = m.LoadOrStore(s, i);
-                evalᴛ141(ᴛ277, ᴛ278);
-                var evalᴛ142 = expectPresent(tΔ30, s, i);
+                evalᴛ139(ᴛ277, ᴛ278);
+                var evalᴛ140 = expectPresent(tΔ30, s, i);
                 var (ᴛ279, ᴛ280) = m.Load(s);
-                evalᴛ142(ᴛ279, ᴛ280);
-                var evalᴛ143 = expectLoaded(tΔ30, s, i);
+                evalᴛ140(ᴛ279, ᴛ280);
+                var evalᴛ141 = expectLoaded(tΔ30, s, i);
                 var (ᴛ281, ᴛ282) = m.LoadOrStore(s, 0);
-                evalᴛ143(ᴛ281, ᴛ282);
+                evalᴛ141(ᴛ281, ᴛ282);
             }
-            var evalᴛ144 = expectPresent(tΔ30, testData[15], (nint)15);
+            var evalᴛ142 = expectPresent(tΔ30, testData[15], (nint)15);
             var (ᴛ283, ᴛ284) = m.Load(testData[15]);
-            evalᴛ144(ᴛ283, ᴛ284);
-            var evalᴛ145 = expectLoadedFromDelete(tΔ30, testData[15], (nint)15);
+            evalᴛ142(ᴛ283, ᴛ284);
+            var evalᴛ143 = expectLoadedFromDelete(tΔ30, testData[15], (nint)15);
             var (ᴛ285, ᴛ286) = m.LoadAndDelete(testData[15]);
-            evalᴛ145(ᴛ285, ᴛ286);
-            var evalᴛ146 = expectMissing(tΔ30, testData[15], (nint)0);
+            evalᴛ143(ᴛ285, ᴛ286);
+            var evalᴛ144 = expectMissing(tΔ30, testData[15], (nint)0);
             var (ᴛ287, ᴛ288) = m.Load(testData[15]);
-            evalᴛ146(ᴛ287, ᴛ288);
-            var evalᴛ147 = expectNotLoadedFromDelete(tΔ30, testData[15], (nint)0);
+            evalᴛ144(ᴛ287, ᴛ288);
+            var evalᴛ145 = expectNotLoadedFromDelete(tΔ30, testData[15], (nint)0);
             var (ᴛ289, ᴛ290) = m.LoadAndDelete(testData[15]);
-            evalᴛ147(ᴛ289, ᴛ290);
+            evalᴛ145(ᴛ289, ᴛ290);
             foreach (var (i, s) in range(testData.ΔRangeSnapshot())) {
                 if (i == 15) {
-                    var evalᴛ148 = expectMissing(tΔ30, s, (nint)0);
+                    var evalᴛ146 = expectMissing(tΔ30, s, (nint)0);
                     var (ᴛ291, ᴛ292) = m.Load(s);
-                    evalᴛ148(ᴛ291, ᴛ292);
+                    evalᴛ146(ᴛ291, ᴛ292);
                 } else {
-                    var evalᴛ149 = expectPresent(tΔ30, s, i);
+                    var evalᴛ147 = expectPresent(tΔ30, s, i);
                     var (ᴛ293, ᴛ294) = m.Load(s);
-                    evalᴛ149(ᴛ293, ᴛ294);
+                    evalᴛ147(ᴛ293, ᴛ294);
                 }
             }
         });
@@ -954,61 +952,59 @@ internal static void testHashTrieMap(ж<testing.T> t, Func<ж<isync.HashTrieMap<
             var m = newMap();
 
             foreach (var (i, s) in range(testData.ΔRangeSnapshot())) {
-                var evalᴛ150 = expectMissing(tΔ31, s, (nint)0);
+                var evalᴛ148 = expectMissing(tΔ31, s, (nint)0);
                 var (ᴛ295, ᴛ296) = m.Load(s);
-                evalᴛ150(ᴛ295, ᴛ296);
-                var evalᴛ151 = expectStored(tΔ31, s, i);
+                evalᴛ148(ᴛ295, ᴛ296);
+                var evalᴛ149 = expectStored(tΔ31, s, i);
                 var (ᴛ297, ᴛ298) = m.LoadOrStore(s, i);
-                evalᴛ151(ᴛ297, ᴛ298);
-                var evalᴛ152 = expectPresent(tΔ31, s, i);
+                evalᴛ149(ᴛ297, ᴛ298);
+                var evalᴛ150 = expectPresent(tΔ31, s, i);
                 var (ᴛ299, ᴛ300) = m.Load(s);
-                evalᴛ152(ᴛ299, ᴛ300);
-                var evalᴛ153 = expectLoaded(tΔ31, s, i);
+                evalᴛ150(ᴛ299, ᴛ300);
+                var evalᴛ151 = expectLoaded(tΔ31, s, i);
                 var (ᴛ301, ᴛ302) = m.LoadOrStore(s, 0);
-                evalᴛ153(ᴛ301, ᴛ302);
+                evalᴛ151(ᴛ301, ᴛ302);
             }
             foreach (var (_, i) in range(slice<nint>([1, 105, 6, 85]))) {
-                var evalᴛ154 = expectPresent(tΔ31, testData[i], i);
+                var evalᴛ152 = expectPresent(tΔ31, testData[i], i);
                 var (ᴛ303, ᴛ304) = m.Load(testData[i]);
-                evalᴛ154(ᴛ303, ᴛ304);
-                var evalᴛ155 = expectLoadedFromDelete(tΔ31, testData[i], i);
+                evalᴛ152(ᴛ303, ᴛ304);
+                var evalᴛ153 = expectLoadedFromDelete(tΔ31, testData[i], i);
                 var (ᴛ305, ᴛ306) = m.LoadAndDelete(testData[i]);
-                evalᴛ155(ᴛ305, ᴛ306);
-                var evalᴛ156 = expectMissing(tΔ31, testData[i], (nint)0);
+                evalᴛ153(ᴛ305, ᴛ306);
+                var evalᴛ154 = expectMissing(tΔ31, testData[i], (nint)0);
                 var (ᴛ307, ᴛ308) = m.Load(testData[i]);
-                evalᴛ156(ᴛ307, ᴛ308);
-                var evalᴛ157 = expectNotLoadedFromDelete(tΔ31, testData[i], (nint)0);
+                evalᴛ154(ᴛ307, ᴛ308);
+                var evalᴛ155 = expectNotLoadedFromDelete(tΔ31, testData[i], (nint)0);
                 var (ᴛ309, ᴛ310) = m.LoadAndDelete(testData[i]);
-                evalᴛ157(ᴛ309, ᴛ310);
+                evalᴛ155(ᴛ309, ᴛ310);
             }
             foreach (var (i, s) in range(testData.ΔRangeSnapshot())) {
                 if (i == 1 || i == 105 || i == 6 || i == 85) {
-                    var evalᴛ158 = expectMissing(tΔ31, s, (nint)0);
+                    var evalᴛ156 = expectMissing(tΔ31, s, (nint)0);
                     var (ᴛ311, ᴛ312) = m.Load(s);
-                    evalᴛ158(ᴛ311, ᴛ312);
+                    evalᴛ156(ᴛ311, ᴛ312);
                 } else {
-                    var evalᴛ159 = expectPresent(tΔ31, s, i);
+                    var evalᴛ157 = expectPresent(tΔ31, s, i);
                     var (ᴛ313, ᴛ314) = m.Load(s);
-                    evalᴛ159(ᴛ313, ᴛ314);
+                    evalᴛ157(ᴛ313, ᴛ314);
                 }
             }
         });
         tΔ28.Run(iterateˢ, [GoFunc("testHashTrieMap.func8.4")] (ж<testing.T> tΔ32) => {
             var m = newMap();
 
-            var evalᴛ160 = testData[..];
-            var evalᴛ161 = testDataMap(evalᴛ160);
             var mʗ11 = m;
-            testAll(tΔ32, m, evalᴛ161, [GoFunc("testHashTrieMap.func8.4.1")] (@string s, nint i) => {
-                var evalᴛ162 = expectLoadedFromDelete(tΔ32, s, i);
+            testAll(tΔ32, m, testDataMap(testData[..]), [GoFunc("testHashTrieMap.func8.4.1")] (@string s, nint i) => {
+                var evalᴛ158 = expectLoadedFromDelete(tΔ32, s, i);
                 var (ᴛ315, ᴛ316) = mʗ11.LoadAndDelete(s);
-                evalᴛ162(ᴛ315, ᴛ316);
+                evalᴛ158(ᴛ315, ᴛ316);
                 return true;
             });
             foreach (var (_, s) in range(testData.ΔRangeSnapshot())) {
-                var evalᴛ163 = expectMissing(tΔ32, s, (nint)0);
+                var evalᴛ159 = expectMissing(tΔ32, s, (nint)0);
                 var (ᴛ317, ᴛ318) = m.Load(s);
-                evalᴛ163(ᴛ317, ᴛ318);
+                evalᴛ159(ᴛ317, ᴛ318);
             }
         });
         tΔ28.Run(concurrentUnsharedKeysˢ, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("testHashTrieMap.func8.5")] (ж<testing.T> tΔ33) => {
@@ -1025,36 +1021,36 @@ internal static void testHashTrieMap(ж<testing.T> t, Func<ж<isync.HashTrieMap<
                     [GoFunc("testHashTrieMap.func8.5.1.1")] @string makeKey(@string s) => s + "-"u8 + strconv.Itoa(id);
                     foreach (var (_, s) in range(testData.ΔRangeSnapshot())) {
                         @string key = makeKey(s);
-                        var evalᴛ164 = expectMissing(tΔ33, key, (nint)0);
+                        var evalᴛ160 = expectMissing(tΔ33, key, (nint)0);
                         var (ᴛ319, ᴛ320) = mʗ12.Load(key);
-                        evalᴛ164(ᴛ319, ᴛ320);
-                        var evalᴛ165 = expectStored(tΔ33, key, id);
+                        evalᴛ160(ᴛ319, ᴛ320);
+                        var evalᴛ161 = expectStored(tΔ33, key, id);
                         var (ᴛ321, ᴛ322) = mʗ12.LoadOrStore(key, id);
-                        evalᴛ165(ᴛ321, ᴛ322);
-                        var evalᴛ166 = expectPresent(tΔ33, key, id);
+                        evalᴛ161(ᴛ321, ᴛ322);
+                        var evalᴛ162 = expectPresent(tΔ33, key, id);
                         var (ᴛ323, ᴛ324) = mʗ12.Load(key);
-                        evalᴛ166(ᴛ323, ᴛ324);
-                        var evalᴛ167 = expectLoaded(tΔ33, key, id);
+                        evalᴛ162(ᴛ323, ᴛ324);
+                        var evalᴛ163 = expectLoaded(tΔ33, key, id);
                         var (ᴛ325, ᴛ326) = mʗ12.LoadOrStore(key, 0);
-                        evalᴛ167(ᴛ325, ᴛ326);
+                        evalᴛ163(ᴛ325, ᴛ326);
                     }
                     foreach (var (_, s) in range(testData.ΔRangeSnapshot())) {
                         @string key = makeKey(s);
-                        var evalᴛ168 = expectPresent(tΔ33, key, id);
+                        var evalᴛ164 = expectPresent(tΔ33, key, id);
                         var (ᴛ327, ᴛ328) = mʗ12.Load(key);
-                        evalᴛ168(ᴛ327, ᴛ328);
-                        var evalᴛ169 = expectLoadedFromDelete(tΔ33, key, id);
+                        evalᴛ164(ᴛ327, ᴛ328);
+                        var evalᴛ165 = expectLoadedFromDelete(tΔ33, key, id);
                         var (ᴛ329, ᴛ330) = mʗ12.LoadAndDelete(key);
-                        evalᴛ169(ᴛ329, ᴛ330);
-                        var evalᴛ170 = expectMissing(tΔ33, key, (nint)0);
+                        evalᴛ165(ᴛ329, ᴛ330);
+                        var evalᴛ166 = expectMissing(tΔ33, key, (nint)0);
                         var (ᴛ331, ᴛ332) = mʗ12.Load(key);
-                        evalᴛ170(ᴛ331, ᴛ332);
+                        evalᴛ166(ᴛ331, ᴛ332);
                     }
                     foreach (var (_, s) in range(testData.ΔRangeSnapshot())) {
                         @string key = makeKey(s);
-                        var evalᴛ171 = expectMissing(tΔ33, key, (nint)0);
+                        var evalᴛ167 = expectMissing(tΔ33, key, (nint)0);
                         var (ᴛ333, ᴛ334) = mʗ12.Load(key);
-                        evalᴛ171(ᴛ333, ᴛ334);
+                        evalᴛ167(ᴛ333, ᴛ334);
                     }
                 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }, i);
             }
@@ -1065,12 +1061,12 @@ internal static void testHashTrieMap(ж<testing.T> t, Func<ж<isync.HashTrieMap<
 
             // Load up the map.
             foreach (var (i, s) in range(testData.ΔRangeSnapshot())) {
-                var evalᴛ172 = expectMissing(tΔ34, s, (nint)0);
+                var evalᴛ168 = expectMissing(tΔ34, s, (nint)0);
                 var (ᴛ335, ᴛ336) = m.Load(s);
-                evalᴛ172(ᴛ335, ᴛ336);
-                var evalᴛ173 = expectStored(tΔ34, s, i);
+                evalᴛ168(ᴛ335, ᴛ336);
+                var evalᴛ169 = expectStored(tΔ34, s, i);
                 var (ᴛ337, ᴛ338) = m.LoadOrStore(s, i);
-                evalᴛ173(ᴛ337, ᴛ338);
+                evalᴛ169(ᴛ337, ᴛ338);
             }
             nint gmp = Δruntime.GOMAXPROCS(-1);
             ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
@@ -1082,14 +1078,14 @@ internal static void testHashTrieMap(ж<testing.T> t, Func<ж<isync.HashTrieMap<
 
                     foreach (var (_, s) in range(testData.ΔRangeSnapshot())) {
                         mʗ13.LoadAndDelete(s);
-                        var evalᴛ174 = expectMissing(tΔ34, s, (nint)0);
+                        var evalᴛ170 = expectMissing(tΔ34, s, (nint)0);
                         var (ᴛ339, ᴛ340) = mʗ13.Load(s);
-                        evalᴛ174(ᴛ339, ᴛ340);
+                        evalᴛ170(ᴛ339, ᴛ340);
                     }
                     foreach (var (_, s) in range(testData.ΔRangeSnapshot())) {
-                        var evalᴛ175 = expectMissing(tΔ34, s, (nint)0);
+                        var evalᴛ171 = expectMissing(tΔ34, s, (nint)0);
                         var (ᴛ341, ᴛ342) = mʗ13.Load(s);
-                        evalᴛ175(ᴛ341, ᴛ342);
+                        evalᴛ171(ᴛ341, ᴛ342);
                     }
                 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }, i);
             }
@@ -1113,13 +1109,13 @@ internal static void testAll<K, V>(ж<testing.T> t, ж<isync.HashTrieMap<K, V>> 
     m.All()([GoFunc("testAll[...].func1")] (K key, V got) => {
         key = key.ΔCopy();
         got = got.ΔCopy();
-        var (want, ok) = testDataʗ1[key, builtin.GoZero<V>, ꟷ];
+        var (want, ok) = testDataʗ1[key, builtin.GoZero<V>, ꟷ].ΔCopy();
         if (!ok) {
             t.Errorf("unexpected key %v in map", (key.ΔCopy()).OrTypedNilOf());
             return false;
         }
         if (!AreEqual(got, want)) {
-            t.Errorf("expected key %v to have value %v, got %v", (key.ΔCopy()).OrTypedNilOf(), (want.ΔCopy()).OrTypedNilOf(), (got.ΔCopy()).OrTypedNilOf());
+            t.Errorf("expected key %v to have value %v, got %v", (key.ΔCopy()).OrTypedNilOf(), (want).OrTypedNilOf(), (got.ΔCopy()).OrTypedNilOf());
             return false;
         }
         visitedʗ1[key]++;

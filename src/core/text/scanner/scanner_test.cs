@@ -312,20 +312,16 @@ public static void TestInvalidExponent(ж<testing.T> t) {
     s.Error = [GoFunc("TestInvalidExponent.func1")] (ж<global::go.text.scanner_package.Scanner> sΔ1, @string msg) => {
         @string want = wantᶜ;
         if (msg != want) {
-            var evalᴛ1 = sΔ1.TokenText();
-            t.Errorf("%s: got error %q; want %q", evalᴛ1, msg, want);
+            t.Errorf("%s: got error %q; want %q", sΔ1.TokenText(), msg, want);
         }
     };
     checkTokErr(t, s, 1, Float, "1.5e");
     checkTokErr(t, s, 1, Float, "1.5E");
     checkTokErr(t, s, 1, Float, "1e+");
     checkTokErr(t, s, 1, Float, "1e-");
-    var evalᴛ2 = s.Scan();
-    checkTok(t, s, 1, evalᴛ2, Float, "1.5");
-    var evalᴛ3 = s.Scan();
-    checkTok(t, s, 1, evalᴛ3, Ident, "z");
-    var evalᴛ4 = s.Scan();
-    checkTok(t, s, 1, evalᴛ4, EOF, ""u8);
+    checkTok(t, s, 1, s.Scan(), Float, "1.5");
+    checkTok(t, s, 1, s.Scan(), Ident, "z");
+    checkTok(t, s, 1, s.Scan(), EOF, ""u8);
     if (s.ErrorCount != 4) {
         t.Errorf("%d errors, want 4", s.ErrorCount);
     }
@@ -497,9 +493,7 @@ internal static void testError(ж<testing.T> t, @string src, @string pos, @strin
     };
     var tk = s.Scan();
     if (tk != tok) {
-        var evalᴛ1 = TokenString(tk);
-        var evalᴛ2 = TokenString(tok);
-        t.Errorf("tok = %s, want %s for %q", evalᴛ1, evalᴛ2, src);
+        t.Errorf("tok = %s, want %s for %q", TokenString(tk), TokenString(tok), src);
     }
     if (!errorCalled) {
         t.Errorf("error handler not called for %q", src);
@@ -594,8 +588,7 @@ public static void TestIOError(ж<testing.T> t) {
     };
     var tok = s.Scan();
     if (tok != EOF) {
-        var evalᴛ1 = TokenString(tok);
-        t.Errorf("tok = %s, want EOF", evalᴛ1);
+        t.Errorf("tok = %s, want EOF", TokenString(tok));
     }
     if (!errorCalled) {
         t.Errorf("error handler not called");

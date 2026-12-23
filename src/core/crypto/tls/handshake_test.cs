@@ -588,8 +588,7 @@ internal static partial (global::go.crypto.tls_package.ConnectionState serverSta
         var cli = Client(cʗ1, clientConfig);
         var errΔ1 = cli.Handshake();
         if (errΔ1 != nil) {
-            var evalᴛ1 = fmt.Errorf("client: %v"u8, errΔ1);
-            errChanʗ1.ᐸꟷ(evalᴛ1);
+            errChanʗ1.ᐸꟷ(fmt.Errorf("client: %v"u8, errΔ1));
             cʗ1.Close();
             return;
         }
@@ -810,8 +809,7 @@ public static partial void TestServerHelloTrailingMessage(ж<testing.T> t) {
         var err = cli.Handshake(); if (err == nil) {
             t.Fatal(expectedErrorFromˢ2);
         } else if (err.Error() != expectedErr) {
-            var evalᴛ1 = err.Error();
-            t.Fatalf("expected error %q, got %q", expectedErr, evalᴛ1);
+            t.Fatalf("expected error %q, got %q", expectedErr, err.Error());
         }
     }
 }
@@ -846,8 +844,7 @@ public static partial void TestClientHelloTrailingMessage(ж<testing.T> t) {
         var err = srv.Handshake(); if (err == nil) {
             t.Fatal(expectedErrorFromˢ2);
         } else if (err.Error() != expectedErr) {
-            var evalᴛ1 = err.Error();
-            t.Fatalf("expected error %q, got %q", expectedErr, evalᴛ1);
+            t.Fatalf("expected error %q, got %q", expectedErr, err.Error());
         }
     }
 }
@@ -886,8 +883,7 @@ public static partial void TestDoubleClientHelloHRR(ж<testing.T> t) {
         var err = srv.Handshake(); if (err == nil) {
             t.Fatal(expectedErrorFromˢ2);
         } else if (err.Error() != expectedErr) {
-            var evalᴛ1 = err.Error();
-            t.Fatalf("expected error %q, got %q", expectedErr, evalᴛ1);
+            t.Fatalf("expected error %q, got %q", expectedErr, err.Error());
         }
     }
 }

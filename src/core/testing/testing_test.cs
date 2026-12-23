@@ -151,8 +151,7 @@ internal static void testTempDir(ж<testing.T> t) {
             if (errΔ1 != nil) {
                 t.Fatal(errΔ1);
             }
-            var evalᴛ1 = fiΔ1.IsDir();
-            t.Errorf("directory %q still exists: %v, isDir=%v", dirΔ1, fiΔ1, evalᴛ1);
+            t.Errorf("directory %q still exists: %v, isDir=%v", dirΔ1, fiΔ1, fiΔ1.IsDir());
             break;
         }
         default: {

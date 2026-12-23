@@ -427,8 +427,7 @@ public static void TestReadFromNegativeReader(ж<testing.T> t) { GoFrame ᒐ = d
             // this is the error string of errNegativeRead
             @string wantError = bytesBufferReaderˢ;
             if (err.Error() != wantError) {
-                var evalᴛ1 = err.Error();
-                t.Fatalf("recovered panic: got %v, want %v", evalᴛ1, wantError);
+                t.Fatalf("recovered panic: got %v, want %v", err.Error(), wantError);
             }
             break;
         }

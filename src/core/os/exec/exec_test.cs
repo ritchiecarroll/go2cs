@@ -752,8 +752,7 @@ public static partial void TestStdinCloseRace(ж<testing.T> t) { GoFrame ᒐ = d
         // This test is to check that the race detector does not
         // falsely report an error, so it doesn't matter how the
         // child process fails.
-        var evalᴛ1 = strings.NewReader(unexpectedStringˢ);
-        io.Copy(stdinʗ1, new exec_test_package.strings_ReaderжReader(evalᴛ1));
+        io.Copy(stdinʗ1, new exec_test_package.strings_ReaderжReader(strings.NewReader(unexpectedStringˢ)));
         var errΔ2 = stdinʗ1.Close(); if (errΔ2 != nil && !errors.Is(errΔ2, os.ErrClosed)) {
             t.Errorf("stdin.Close: %v", errΔ2);
         }
@@ -1532,8 +1531,7 @@ internal static ж<Δexec.Cmd> startHang(ж<testing.T> t, context.Context ctx, t
 
     var args = appendꓸꓸꓸ(slice<@string>([hangTime.String()]), flags);
     var cmd = helperCommandContext(t, ctx, "hang"u8, args.ꓸꓸꓸ);
-    var evalᴛ1 = newTickReader(1 * time.Millisecond);
-    cmd.Stdin = new exec_test_package.tickReaderжReader(evalᴛ1);
+    cmd.Stdin = new exec_test_package.tickReaderжReader(newTickReader(1 * time.Millisecond));
     cmd.Stderr = new exec_test_package.strings_BuilderжWriter(@new<strings.Builder>());
     if (interrupt == nil) {
         cmd.Cancel = default;

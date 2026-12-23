@@ -204,8 +204,7 @@ public static void TestExhaustive(ж<testing.T> t) {
         }
         if (useQprint.Value) {
             var cmd = exec.Command(qprintˢ, "-d");
-            var evalᴛ1 = strings.NewReader(s);
-            cmd.Stdin = new quotedprintable_test_package.strings_ReaderжReader(evalᴛ1);
+            cmd.Stdin = new quotedprintable_test_package.strings_ReaderжReader(strings.NewReader(s));
             var (stderr, errΔ1) = cmd.StderrPipe();
             if (errΔ1 != nil) {
                 throw panic(errΔ1);
@@ -218,8 +217,7 @@ public static void TestExhaustive(ж<testing.T> t) {
                 var br = bufio.NewReader(stderrʗ1);
                 var (sΔ1, _) = br.ReadString((byte)'\n');
                 if (sΔ1 != ""u8) {
-                    var evalᴛ2 = errors.New(sΔ1);
-                    qpresʗ1.ᐸꟷ(evalᴛ2);
+                    qpresʗ1.ᐸꟷ(errors.New(sΔ1));
                     if (cmdʗ1.Process != nil) {
                         // It can get stuck on invalid input, like:
                         // echo -n "0000= " | qprint -d
@@ -240,9 +238,9 @@ public static void TestExhaustive(ж<testing.T> t) {
             switch (select(ᐸꟷ(qpresᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ2, ꓸꓸꓸ))) {
             case 0 when qpresᴛ1.ꟷᐳ(out var gotΔ1): {
                 var (wantΔ2, ok) = gotΔ1._<slice<byte>>(ᐧ); if (ok) {
-                    if (((@string)wantΔ2) != Ꮡbuf.Value.String()) {
-                        var evalᴛ3 = Ꮡbuf.Value.String();
-                        t.Errorf("go decode(%q) = %q; qprint = %q", s, wantΔ2, evalᴛ3);
+                    var evalᴛ1 = Ꮡbuf.Value.String();
+                    if (((@string)wantΔ2) != evalᴛ1) {
+                        t.Errorf("go decode(%q) = %q; qprint = %q", s, wantΔ2, Ꮡbuf.Value.String());
                     }
                 } else {
                     t.Logf("qprint -d(%q) = %v", s, gotΔ1);

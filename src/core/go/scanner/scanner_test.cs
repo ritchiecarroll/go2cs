@@ -276,8 +276,7 @@ public static void TestScan(ж<testing.T> t) {
 
         // check token class
         if (tokenclass(tok) != e.@class) {
-            var evalᴛ2 = tokenclass(tok);
-            t.Errorf("bad class for %q: got %d, expected %d", lit, evalᴛ2, e.@class);
+            t.Errorf("bad class for %q: got %d, expected %d", lit, tokenclass(tok), e.@class);
         }
 
         // check literal

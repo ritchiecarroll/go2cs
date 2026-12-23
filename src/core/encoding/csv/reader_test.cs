@@ -20,7 +20,7 @@ internal partial struct readTest {
     public @string Name;
     public @string Input;
     public slice<slice<@string>> Output;
-    public slice<slice<array<nint>>> Positions;
+    public /*[2]*/ slice<slice<array<nint>>> Positions;
     public slice<error> Errors;
     // These fields are copied into the Reader
     public rune Comma;
@@ -525,7 +525,7 @@ internal static error errorWithPosition(error err, nint recNum, slice<slice<arra
     if (recNum >= len(positions)) {
         throw panic(fmt.Errorf("no positions found for error at record %d"u8, recNum));
     }
-    (var errPos, ok) = errPositions[recNum, () => new array<nint>(2), ꟷ];
+    (var errPos, ok) = errPositions[recNum, () => new array<nint>(2), ꟷ].ΔCopy();
     if (!ok) {
         throw panic(fmt.Errorf("no error position found for error at record %d"u8, recNum));
     }

@@ -241,8 +241,7 @@ public static void TestFileListener(ж<testing.T> t) {
             c.Close();
             Ꮡwg.Wait();
             if (!reflect.DeepEqual(ln2.Addr(), addr)) {
-                var evalᴛ1 = ln2.Addr();
-                tΔ1.Fatalf("got %#v; want %#v", evalᴛ1, addr);
+                tΔ1.Fatalf("got %#v; want %#v", ln2.Addr(), addr);
             }
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }

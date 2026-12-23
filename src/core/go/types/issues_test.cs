@@ -1083,8 +1083,7 @@ func (S) M5(struct {S;t}) {}
             @string got = err.Error(); if (!re.MatchString(got)) {
                 t.Errorf("Wanted match for\n\t%s\n but got\n\t%s", want, got);
             } else if (testing.Verbose()) {
-                var evalᴛ1 = err.Error();
-                t.Logf("Saw expected\n\t%s", evalᴛ1);
+                t.Logf("Saw expected\n\t%s", err.Error());
             }
         }
     }

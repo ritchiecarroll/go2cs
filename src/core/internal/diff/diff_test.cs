@@ -47,9 +47,8 @@ public static void Test(ж<testing.T> t) {
             var diffs = Diff(a.Files[0].Name, evalᴛ1, a.Files[1].Name, evalᴛ2);
             var want = clean(a.Files[2].Data);
             if (!bytes.Equal(diffs, want)) {
-                var evalᴛ3 = Diff(haveˢ, diffs, wantˢ, want);
                 tΔ1.Fatalf("%s: have:\n%s\nwant:\n%s\n%s", @file,
-                    diffs, want, evalᴛ3);
+                    diffs, want, Diff(haveˢ, diffs, wantˢ, want));
             }
         });
     }

@@ -918,12 +918,9 @@ public static void TestReaddirStatFailures(ж<Δtesting.T> t) {
     });
 
     @string dir = t.TempDir();
-    var evalᴛ1 = filepath.Join(dir, good1ˢ);
-    touch(t, evalᴛ1);
-    var evalᴛ2 = filepath.Join(dir, "x");
-    touch(t, evalᴛ2); // will disappear or have an error
-    var evalᴛ3 = filepath.Join(dir, good2ˢ);
-    touch(t, evalᴛ3);
+    touch(t, filepath.Join(dir, good1ˢ));
+    touch(t, filepath.Join(dir, "x")); // will disappear or have an error
+    touch(t, filepath.Join(dir, good2ˢ));
     [GoFunc("TestReaddirStatFailures.func2")] (slice<fs.FileInfo>, error) readDir() { GoFrame ᒐ = default; try {
         var (d, err) = Open(dir);
         if (err != nil) {
@@ -2089,9 +2086,7 @@ public static partial void TestProgWideChdir(ж<Δtesting.T> t) { GoFrame ᒐ = 
                 return;
             }
             if (!SameFile(f0, f1)) {
-                var evalᴛ1 = f0.Name();
-                var evalᴛ2 = f1.Name();
-                t.Errorf(@"Samefile(Stat("".""), Getwd()) reports false (%s != %s)", evalᴛ1, evalᴛ2);
+                t.Errorf(@"Samefile(Stat("".""), Getwd()) reports false (%s != %s)", f0.Name(), f1.Name());
                 return;
             }
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }, i);
@@ -2563,8 +2558,7 @@ public static partial void TestWriteAtConcurrent(ж<Δtesting.T> t) {
 
     var (got, err) = ReadFile(f.Name());
     if (err != nil) {
-        var evalᴛ1 = f.Name();
-        t.Fatalf("ReadFile %s: %v", evalᴛ1, err);
+        t.Fatalf("ReadFile %s: %v", f.Name(), err);
     }
     @string want = "0123456789!!!!!!!!!!";
     if (((sstring)got) != want) {
@@ -3301,10 +3295,8 @@ internal static void testKillProcess(ж<Δtesting.T> t, Action<ж<Δos.Process>>
     t.Parallel();
 
     // Re-exec the test binary to start a process that hangs until stdin is closed.
-    var evalᴛ1 = testenv.Executable(new os_test_package.testing_TжTB(t));
-    var cmd = testenv.Command(new os_test_package.testing_TжTB(t), evalᴛ1);
-    var evalᴛ2 = cmd.Environ();
-    cmd.Env = append(evalᴛ2, (@string)"GO_OS_TEST_DRAIN_STDIN=1");
+    var cmd = testenv.Command(new os_test_package.testing_TжTB(t), testenv.Executable(new os_test_package.testing_TжTB(t)));
+    cmd.Env = append(cmd.Environ(), (@string)"GO_OS_TEST_DRAIN_STDIN=1");
     var (stdout, err) = cmd.StdoutPipe();
     if (err != nil) {
         t.Fatal(err);
@@ -4113,11 +4105,9 @@ public static void TestDirFSPathsValid(ж<Δtesting.T> t) {
     var fsys = DirFS(d);
     var err = fs.WalkDir(fsys, ".", [GoFunc("TestDirFSPathsValid.func1")] (@string path, fs.DirEntry e, error errΔ3) => {
         if (fs.ValidPath(e.Name())) {
-            var evalᴛ1 = e.Name();
-            t.Logf("%q ok", evalᴛ1);
+            t.Logf("%q ok", e.Name());
         } else {
-            var evalᴛ2 = e.Name();
-            t.Errorf("%q INVALID", evalᴛ2);
+            t.Errorf("%q INVALID", e.Name());
         }
         return default;
     });
@@ -4343,10 +4333,8 @@ public static partial void TestPipeCloseRace(ж<Δtesting.T> t) {
     var wʗ1 = w;
     [GoFunc("TestPipeCloseRace.func1")] void f() { GoFrame ᒐ = default; try {
         defer(Ꮡwg.Done, ref ᒐ);
-        var evalᴛ1 = rʗ1.Close();
-        cʗ1.ᐸꟷ(evalᴛ1);
-        var evalᴛ2 = wʗ1.Close();
-        cʗ1.ᐸꟷ(evalᴛ2);
+        cʗ1.ᐸꟷ(rʗ1.Close());
+        cʗ1.ᐸꟷ(wʗ1.Close());
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
     Ꮡwg.Add(2);
     var fʗ1 = f;
@@ -4564,9 +4552,7 @@ internal static error verifyCopyFS(ж<Δtesting.T> t, fs.FS originFS, fs.FS copi
 
         // check whether the execute permission is inherited from original FS
 
-        var evalᴛ1 = copiedStat.Mode();
-        var evalᴛ2 = fStat.Mode();
-        if ((fs.FileMode)((fs.FileMode)(evalᴛ1 & 73) & wantFileRWMode) != (fs.FileMode)((fs.FileMode)(evalᴛ2 & 73) & wantFileRWMode)) {
+        if ((fs.FileMode)((fs.FileMode)(copiedStat.Mode() & 73) & wantFileRWMode) != (fs.FileMode)((fs.FileMode)(fStat.Mode() & 73) & wantFileRWMode)) {
             return fmt.Errorf("file %q execute mode is %v, want %v"u8,
                 path, (fs.FileMode)(copiedStat.Mode() & 73), (fs.FileMode)(fStat.Mode() & 73));
         }

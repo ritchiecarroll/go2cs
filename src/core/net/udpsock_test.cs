@@ -143,12 +143,8 @@ public static void TestWriteToUDP(ж<testing.T> t) {
             }
             deferᶠ(c.Close, ref ᒐ);
 
-            var evalᴛ1 = c.LocalAddr();
-            var evalᴛ2 = evalᴛ1.String();
-            testWriteToConn(tΔ1, network, evalᴛ2);
-            var evalᴛ3 = c.LocalAddr();
-            var evalᴛ4 = evalᴛ3.String();
-            testWriteToPacketConn(tΔ1, network, evalᴛ4);
+            testWriteToConn(tΔ1, network, c.LocalAddr().String());
+            testWriteToPacketConn(tΔ1, network, c.LocalAddr().String());
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
 }

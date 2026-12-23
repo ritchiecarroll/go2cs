@@ -140,7 +140,9 @@ public static void TestRecorder(ж<testing.T> t) {
         var keysʗ1 = keys;
         return (TestRecorder_checkFunc)([GoFunc("TestRecorder.func10.1")] error (ж<global::go.net.http.httptest_package.ResponseRecorder> rec) => {
             foreach (var (_, k) in range(keysʗ1)) {
-                var (v, ok) = rec.Result().Header[http.CanonicalHeaderKey(k), ꟷ];
+                var evalᴛ1 = rec.Result();
+                var evalᴛ2 = http.CanonicalHeaderKey(k);
+                var (v, ok) = evalᴛ1.Header[evalᴛ2, ꟷ];
                 if (ok) {
                     return fmt.Errorf("unexpected header %s with value %q"u8, k, v);
                 }

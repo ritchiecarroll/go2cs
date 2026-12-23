@@ -987,19 +987,13 @@ internal static float64Stream quantize⁔(/*this*/ float64Stream f, float64 mult
 // min returns a new stream that replaces all values produced
 // by f lower than min with min.
 internal static float64Stream min⁔(/*this*/ float64Stream f, float64 min) {
-    return [GoFunc("float64Stream.min.func1")] () => {
-        var evalᴛ1 = f();
-        return Δmath.Max(min, evalᴛ1);
-    };
+    return [GoFunc("float64Stream.min.func1")] () => Δmath.Max(min, f());
 }
 
 // max returns a new stream that replaces all values produced
 // by f higher than max with max.
 internal static float64Stream max⁔(/*this*/ float64Stream f, float64 max) {
-    return [GoFunc("float64Stream.max.func1")] () => {
-        var evalᴛ1 = f();
-        return Δmath.Min(max, evalᴛ1);
-    };
+    return [GoFunc("float64Stream.max.func1")] () => Δmath.Min(max, f());
 }
 
 // limit returns a new stream that replaces all values produced

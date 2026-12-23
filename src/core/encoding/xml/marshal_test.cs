@@ -2307,9 +2307,7 @@ loop:
         var ttʗ1 = tt;
         [GoFunc("TestEncodeToken.func1")] void errorf(@string f, params ꓸꓸꓸany aʗp) {
             var a = aʗp;
-            var evalᴛ1 = len(ttʗ1.toks);
-            var evalᴛ2 = fmt.Sprintf(f, a.ꓸꓸꓸ);
-            t.Errorf("#%d %s token #%d:%s", i, ttʗ1.desc, evalᴛ1 - 1, evalᴛ2);
+            t.Errorf("#%d %s token #%d:%s", i, ttʗ1.desc, len(ttʗ1.toks) - 1, fmt.Sprintf(f, a.ꓸꓸꓸ));
         }
         switch (ᐧ) {
         case {} when tt.err != ""u8 && err == nil: {

@@ -56,71 +56,222 @@ public static void TestPageAllocGrow(ж<testing.T> t) {
     if (GOOS == "openbsd"u8 && testing.Short()) {
         t.Skip(skippingBecauseVirtualˢ);
     }
+    var evalᴛ1 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx, 0);
+    var evalᴛ2 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 1, 0);
+    var evalᴛ3 = runtime_internal_test_package.MakeAddrRange(evalᴛ1, evalᴛ2);
+    var evalᴛ4 = runtime_internal_test_package.BaseChunkIdx;
+    var evalᴛ5 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx, 0);
+    var evalᴛ6 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 2, 0);
+    var evalᴛ7 = runtime_internal_test_package.MakeAddrRange(evalᴛ5, evalᴛ6);
+    var evalᴛ8 = runtime_internal_test_package.BaseChunkIdx;
+    var evalᴛ9 = runtime_internal_test_package.BaseChunkIdx;
+    var evalᴛ10 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx, 0);
+    var evalᴛ11 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 5, 0);
+    var evalᴛ12 = runtime_internal_test_package.MakeAddrRange(evalᴛ10, evalᴛ11);
+    var evalᴛ13 = runtime_internal_test_package.BaseChunkIdx;
+    var evalᴛ14 = runtime_internal_test_package.BaseChunkIdx;
+    var evalᴛ15 = runtime_internal_test_package.BaseChunkIdx;
+    var evalᴛ16 = runtime_internal_test_package.BaseChunkIdx;
+    var evalᴛ17 = runtime_internal_test_package.BaseChunkIdx;
+    var evalᴛ18 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx, 0);
+    var evalᴛ19 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 1, 0);
+    var evalᴛ20 = runtime_internal_test_package.MakeAddrRange(evalᴛ18, evalᴛ19);
+    var evalᴛ21 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 2, 0);
+    var evalᴛ22 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 3, 0);
+    var evalᴛ23 = runtime_internal_test_package.MakeAddrRange(evalᴛ21, evalᴛ22);
+    var evalᴛ24 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 4, 0);
+    var evalᴛ25 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 5, 0);
+    var evalᴛ26 = runtime_internal_test_package.MakeAddrRange(evalᴛ24, evalᴛ25);
+    var evalᴛ27 = runtime_internal_test_package.BaseChunkIdx;
+    var evalᴛ28 = runtime_internal_test_package.BaseChunkIdx;
+    var evalᴛ29 = runtime_internal_test_package.BaseChunkIdx;
+    var evalᴛ30 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx, 0);
+    var evalᴛ31 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 3, 0);
+    var evalᴛ32 = runtime_internal_test_package.MakeAddrRange(evalᴛ30, evalᴛ31);
+    var evalᴛ33 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 4, 0);
+    var evalᴛ34 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 5, 0);
+    var evalᴛ35 = runtime_internal_test_package.MakeAddrRange(evalᴛ33, evalᴛ34);
+    var evalᴛ36 = runtime_internal_test_package.BaseChunkIdx;
+    var evalᴛ37 = runtime_internal_test_package.BaseChunkIdx;
+    var evalᴛ38 = runtime_internal_test_package.BaseChunkIdx;
+    var evalᴛ39 = runtime_internal_test_package.BaseChunkIdx;
+    var evalᴛ40 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx, 0);
+    var evalᴛ41 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 2, 0);
+    var evalᴛ42 = runtime_internal_test_package.MakeAddrRange(evalᴛ40, evalᴛ41);
+    var evalᴛ43 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 0x10, 0);
+    var evalᴛ44 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 0x11, 0);
+    var evalᴛ45 = runtime_internal_test_package.MakeAddrRange(evalᴛ43, evalᴛ44);
+    var evalᴛ46 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 0x21, 0);
+    var evalᴛ47 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 0x22, 0);
+    var evalᴛ48 = runtime_internal_test_package.MakeAddrRange(evalᴛ46, evalᴛ47);
+    var evalᴛ49 = runtime_internal_test_package.BaseChunkIdx;
+    var evalᴛ50 = runtime_internal_test_package.BaseChunkIdx;
+    var evalᴛ51 = runtime_internal_test_package.BaseChunkIdx;
+    var evalᴛ52 = runtime_internal_test_package.BaseChunkIdx;
+    var evalᴛ53 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx, 0);
+    var evalᴛ54 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 1, 0);
+    var evalᴛ55 = runtime_internal_test_package.MakeAddrRange(evalᴛ53, evalᴛ54);
+    var evalᴛ56 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 2, 0);
+    var evalᴛ57 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 3, 0);
+    var evalᴛ58 = runtime_internal_test_package.MakeAddrRange(evalᴛ56, evalᴛ57);
+    var evalᴛ59 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 4, 0);
+    var evalᴛ60 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 5, 0);
+    var evalᴛ61 = runtime_internal_test_package.MakeAddrRange(evalᴛ59, evalᴛ60);
+    var evalᴛ62 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 6, 0);
+    var evalᴛ63 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 7, 0);
+    var evalᴛ64 = runtime_internal_test_package.MakeAddrRange(evalᴛ62, evalᴛ63);
+    var evalᴛ65 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 8, 0);
+    var evalᴛ66 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 9, 0);
+    var evalᴛ67 = runtime_internal_test_package.MakeAddrRange(evalᴛ65, evalᴛ66);
+    var evalᴛ68 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 10, 0);
+    var evalᴛ69 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 11, 0);
+    var evalᴛ70 = runtime_internal_test_package.MakeAddrRange(evalᴛ68, evalᴛ69);
+    var evalᴛ71 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 12, 0);
+    var evalᴛ72 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 13, 0);
+    var evalᴛ73 = runtime_internal_test_package.MakeAddrRange(evalᴛ71, evalᴛ72);
+    var evalᴛ74 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 14, 0);
+    var evalᴛ75 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 15, 0);
+    var evalᴛ76 = runtime_internal_test_package.MakeAddrRange(evalᴛ74, evalᴛ75);
+    var evalᴛ77 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 16, 0);
+    var evalᴛ78 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 17, 0);
+    var evalᴛ79 = runtime_internal_test_package.MakeAddrRange(evalᴛ77, evalᴛ78);
+    var evalᴛ80 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 18, 0);
+    var evalᴛ81 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 19, 0);
+    var evalᴛ82 = runtime_internal_test_package.MakeAddrRange(evalᴛ80, evalᴛ81);
+    var evalᴛ83 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 20, 0);
+    var evalᴛ84 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 21, 0);
+    var evalᴛ85 = runtime_internal_test_package.MakeAddrRange(evalᴛ83, evalᴛ84);
+    var evalᴛ86 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 22, 0);
+    var evalᴛ87 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 23, 0);
+    var evalᴛ88 = runtime_internal_test_package.MakeAddrRange(evalᴛ86, evalᴛ87);
+    var evalᴛ89 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 24, 0);
+    var evalᴛ90 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 25, 0);
+    var evalᴛ91 = runtime_internal_test_package.MakeAddrRange(evalᴛ89, evalᴛ90);
+    var evalᴛ92 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 26, 0);
+    var evalᴛ93 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 27, 0);
+    var evalᴛ94 = runtime_internal_test_package.MakeAddrRange(evalᴛ92, evalᴛ93);
+    var evalᴛ95 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 28, 0);
+    var evalᴛ96 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 29, 0);
+    var evalᴛ97 = runtime_internal_test_package.MakeAddrRange(evalᴛ95, evalᴛ96);
+    var evalᴛ98 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 30, 0);
+    var evalᴛ99 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 31, 0);
+    var evalᴛ100 = runtime_internal_test_package.MakeAddrRange(evalᴛ98, evalᴛ99);
+    var evalᴛ101 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 32, 0);
+    var evalᴛ102 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 33, 0);
+    var evalᴛ103 = runtime_internal_test_package.MakeAddrRange(evalᴛ101, evalᴛ102);
+    var evalᴛ104 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 34, 0);
+    var evalᴛ105 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 35, 0);
+    var evalᴛ106 = runtime_internal_test_package.MakeAddrRange(evalᴛ104, evalᴛ105);
+    var evalᴛ107 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 36, 0);
+    var evalᴛ108 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 37, 0);
+    var evalᴛ109 = runtime_internal_test_package.MakeAddrRange(evalᴛ107, evalᴛ108);
+    var evalᴛ110 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 38, 0);
+    var evalᴛ111 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 39, 0);
+    var evalᴛ112 = runtime_internal_test_package.MakeAddrRange(evalᴛ110, evalᴛ111);
+    var evalᴛ113 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 40, 0);
+    var evalᴛ114 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 41, 0);
+    var evalᴛ115 = runtime_internal_test_package.MakeAddrRange(evalᴛ113, evalᴛ114);
+    var evalᴛ116 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 42, 0);
+    var evalᴛ117 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 43, 0);
+    var evalᴛ118 = runtime_internal_test_package.MakeAddrRange(evalᴛ116, evalᴛ117);
+    var evalᴛ119 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 44, 0);
+    var evalᴛ120 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 45, 0);
+    var evalᴛ121 = runtime_internal_test_package.MakeAddrRange(evalᴛ119, evalᴛ120);
+    var evalᴛ122 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 46, 0);
+    var evalᴛ123 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 47, 0);
+    var evalᴛ124 = runtime_internal_test_package.MakeAddrRange(evalᴛ122, evalᴛ123);
+    var evalᴛ125 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 48, 0);
+    var evalᴛ126 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 49, 0);
+    var evalᴛ127 = runtime_internal_test_package.MakeAddrRange(evalᴛ125, evalᴛ126);
+    var evalᴛ128 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 50, 0);
+    var evalᴛ129 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 51, 0);
+    var evalᴛ130 = runtime_internal_test_package.MakeAddrRange(evalᴛ128, evalᴛ129);
+    var evalᴛ131 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 52, 0);
+    var evalᴛ132 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 53, 0);
+    var evalᴛ133 = runtime_internal_test_package.MakeAddrRange(evalᴛ131, evalᴛ132);
+    var evalᴛ134 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 54, 0);
+    var evalᴛ135 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 55, 0);
+    var evalᴛ136 = runtime_internal_test_package.MakeAddrRange(evalᴛ134, evalᴛ135);
+    var evalᴛ137 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 56, 0);
+    var evalᴛ138 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 57, 0);
+    var evalᴛ139 = runtime_internal_test_package.MakeAddrRange(evalᴛ137, evalᴛ138);
+    var evalᴛ140 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 58, 0);
+    var evalᴛ141 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 59, 0);
+    var evalᴛ142 = runtime_internal_test_package.MakeAddrRange(evalᴛ140, evalᴛ141);
+    var evalᴛ143 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 60, 0);
+    var evalᴛ144 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 61, 0);
+    var evalᴛ145 = runtime_internal_test_package.MakeAddrRange(evalᴛ143, evalᴛ144);
+    var evalᴛ146 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 62, 0);
+    var evalᴛ147 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 63, 0);
+    var evalᴛ148 = runtime_internal_test_package.MakeAddrRange(evalᴛ146, evalᴛ147);
+    var evalᴛ149 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 64, 0);
+    var evalᴛ150 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 65, 0);
+    var evalᴛ151 = runtime_internal_test_package.MakeAddrRange(evalᴛ149, evalᴛ150);
     var tests = new map<@string, TestPageAllocGrow_test>{
         ["One"] = new(
             chunks: [
-                runtime_internal_test_package.BaseChunkIdx
+                evalᴛ4
             ],
             inUse: slice<global::go.runtime_internal_test_package.AddrRange>([
-                runtime_internal_test_package.MakeAddrRange(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 1, 0))
+                evalᴛ3
             ])
         ),
         ["Contiguous2"] = new(
             chunks: [
-                runtime_internal_test_package.BaseChunkIdx,
-                runtime_internal_test_package.BaseChunkIdx + 1
+                evalᴛ8,
+                evalᴛ9 + 1
             ],
             inUse: slice<global::go.runtime_internal_test_package.AddrRange>([
-                runtime_internal_test_package.MakeAddrRange(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 2, 0))
+                evalᴛ7
             ])
         ),
         ["Contiguous5"] = new(
             chunks: [
-                runtime_internal_test_package.BaseChunkIdx,
-                runtime_internal_test_package.BaseChunkIdx + 1,
-                runtime_internal_test_package.BaseChunkIdx + 2,
-                runtime_internal_test_package.BaseChunkIdx + 3,
-                runtime_internal_test_package.BaseChunkIdx + 4
+                evalᴛ13,
+                evalᴛ14 + 1,
+                evalᴛ15 + 2,
+                evalᴛ16 + 3,
+                evalᴛ17 + 4
             ],
             inUse: slice<global::go.runtime_internal_test_package.AddrRange>([
-                runtime_internal_test_package.MakeAddrRange(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 5, 0))
+                evalᴛ12
             ])
         ),
         ["Discontiguous"] = new(
             chunks: [
-                runtime_internal_test_package.BaseChunkIdx,
-                runtime_internal_test_package.BaseChunkIdx + 2,
-                runtime_internal_test_package.BaseChunkIdx + 4
+                evalᴛ27,
+                evalᴛ28 + 2,
+                evalᴛ29 + 4
             ],
             inUse: slice<global::go.runtime_internal_test_package.AddrRange>([
-                runtime_internal_test_package.MakeAddrRange(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 1, 0)),
-                runtime_internal_test_package.MakeAddrRange(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 2, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 3, 0)),
-                runtime_internal_test_package.MakeAddrRange(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 4, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 5, 0))
+                evalᴛ20,
+                evalᴛ23,
+                evalᴛ26
             ])
         ),
         ["Mixed"] = new(
             chunks: [
-                runtime_internal_test_package.BaseChunkIdx,
-                runtime_internal_test_package.BaseChunkIdx + 1,
-                runtime_internal_test_package.BaseChunkIdx + 2,
-                runtime_internal_test_package.BaseChunkIdx + 4
+                evalᴛ36,
+                evalᴛ37 + 1,
+                evalᴛ38 + 2,
+                evalᴛ39 + 4
             ],
             inUse: slice<global::go.runtime_internal_test_package.AddrRange>([
-                runtime_internal_test_package.MakeAddrRange(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 3, 0)),
-                runtime_internal_test_package.MakeAddrRange(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 4, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 5, 0))
+                evalᴛ32,
+                evalᴛ35
             ])
         ),
         ["WildlyDiscontiguous"] = new(
             chunks: [
-                runtime_internal_test_package.BaseChunkIdx,
-                runtime_internal_test_package.BaseChunkIdx + 1,
-                runtime_internal_test_package.BaseChunkIdx + 0x10,
-                runtime_internal_test_package.BaseChunkIdx + 0x21
+                evalᴛ49,
+                evalᴛ50 + 1,
+                evalᴛ51 + 0x10,
+                evalᴛ52 + 0x21
             ],
             inUse: slice<global::go.runtime_internal_test_package.AddrRange>([
-                runtime_internal_test_package.MakeAddrRange(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 2, 0)),
-                runtime_internal_test_package.MakeAddrRange(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 0x10, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 0x11, 0)),
-                runtime_internal_test_package.MakeAddrRange(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 0x21, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 0x22, 0))
+                evalᴛ42,
+                evalᴛ45,
+                evalᴛ48
             ])
         ),
         ["ManyDiscontiguous"] = new(
@@ -137,59 +288,59 @@ public static void TestPageAllocGrow(ж<testing.T> t) {
                 runtime_internal_test_package.BaseChunkIdx + 64
             ],
             inUse: slice<global::go.runtime_internal_test_package.AddrRange>([
-                runtime_internal_test_package.MakeAddrRange(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 1, 0)),
-                runtime_internal_test_package.MakeAddrRange(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 2, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 3, 0)),
-                runtime_internal_test_package.MakeAddrRange(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 4, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 5, 0)),
-                runtime_internal_test_package.MakeAddrRange(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 6, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 7, 0)),
-                runtime_internal_test_package.MakeAddrRange(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 8, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 9, 0)),
-                runtime_internal_test_package.MakeAddrRange(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 10, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 11, 0)),
-                runtime_internal_test_package.MakeAddrRange(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 12, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 13, 0)),
-                runtime_internal_test_package.MakeAddrRange(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 14, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 15, 0)),
-                runtime_internal_test_package.MakeAddrRange(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 16, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 17, 0)),
-                runtime_internal_test_package.MakeAddrRange(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 18, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 19, 0)),
-                runtime_internal_test_package.MakeAddrRange(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 20, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 21, 0)),
-                runtime_internal_test_package.MakeAddrRange(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 22, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 23, 0)),
-                runtime_internal_test_package.MakeAddrRange(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 24, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 25, 0)),
-                runtime_internal_test_package.MakeAddrRange(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 26, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 27, 0)),
-                runtime_internal_test_package.MakeAddrRange(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 28, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 29, 0)),
-                runtime_internal_test_package.MakeAddrRange(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 30, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 31, 0)),
-                runtime_internal_test_package.MakeAddrRange(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 32, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 33, 0)),
-                runtime_internal_test_package.MakeAddrRange(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 34, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 35, 0)),
-                runtime_internal_test_package.MakeAddrRange(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 36, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 37, 0)),
-                runtime_internal_test_package.MakeAddrRange(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 38, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 39, 0)),
-                runtime_internal_test_package.MakeAddrRange(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 40, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 41, 0)),
-                runtime_internal_test_package.MakeAddrRange(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 42, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 43, 0)),
-                runtime_internal_test_package.MakeAddrRange(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 44, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 45, 0)),
-                runtime_internal_test_package.MakeAddrRange(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 46, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 47, 0)),
-                runtime_internal_test_package.MakeAddrRange(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 48, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 49, 0)),
-                runtime_internal_test_package.MakeAddrRange(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 50, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 51, 0)),
-                runtime_internal_test_package.MakeAddrRange(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 52, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 53, 0)),
-                runtime_internal_test_package.MakeAddrRange(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 54, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 55, 0)),
-                runtime_internal_test_package.MakeAddrRange(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 56, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 57, 0)),
-                runtime_internal_test_package.MakeAddrRange(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 58, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 59, 0)),
-                runtime_internal_test_package.MakeAddrRange(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 60, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 61, 0)),
-                runtime_internal_test_package.MakeAddrRange(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 62, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 63, 0)),
-                runtime_internal_test_package.MakeAddrRange(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 64, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 65, 0))
+                evalᴛ55,
+                evalᴛ58,
+                evalᴛ61,
+                evalᴛ64,
+                evalᴛ67,
+                evalᴛ70,
+                evalᴛ73,
+                evalᴛ76,
+                evalᴛ79,
+                evalᴛ82,
+                evalᴛ85,
+                evalᴛ88,
+                evalᴛ91,
+                evalᴛ94,
+                evalᴛ97,
+                evalᴛ100,
+                evalᴛ103,
+                evalᴛ106,
+                evalᴛ109,
+                evalᴛ112,
+                evalᴛ115,
+                evalᴛ118,
+                evalᴛ121,
+                evalᴛ124,
+                evalᴛ127,
+                evalᴛ130,
+                evalᴛ133,
+                evalᴛ136,
+                evalᴛ139,
+                evalᴛ142,
+                evalᴛ145,
+                evalᴛ148,
+                evalᴛ151
             ])
         )
     };
     // Disable these tests on iOS since we have a small address space.
     // See #46860.
     if (runtime_internal_test_package.PageAlloc64Bit != 0 && goos.IsIos == 0) {
-        var evalᴛ1 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx, 0);
-        var evalᴛ2 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 1, 0);
-        var evalᴛ3 = runtime_internal_test_package.MakeAddrRange(evalᴛ1, evalᴛ2);
-        var evalᴛ4 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 0x100000, 0);
-        var evalᴛ5 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 0x100001, 0);
-        var evalᴛ6 = runtime_internal_test_package.MakeAddrRange(evalᴛ4, evalᴛ5);
+        var evalᴛ152 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx, 0);
+        var evalᴛ153 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 1, 0);
+        var evalᴛ154 = runtime_internal_test_package.MakeAddrRange(evalᴛ152, evalᴛ153);
+        var evalᴛ155 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 0x100000, 0);
+        var evalᴛ156 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 0x100001, 0);
+        var evalᴛ157 = runtime_internal_test_package.MakeAddrRange(evalᴛ155, evalᴛ156);
         tests[extremelyDiscontiguousˢ] = new TestPageAllocGrow_test(
             chunks: [
                 runtime_internal_test_package.BaseChunkIdx,
                 runtime_internal_test_package.BaseChunkIdx + 0x100000 // constant translates to O(TiB)
             ],
             inUse: slice<global::go.runtime_internal_test_package.AddrRange>([
-                evalᴛ3,
-                evalᴛ6
+                evalᴛ154,
+                evalᴛ157
             ])
         );
     }

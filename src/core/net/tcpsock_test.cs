@@ -135,9 +135,7 @@ internal static partial void benchmarkTCP(ж<testing.B> Ꮡb, bool persistent, b
                     ᐸꟷ(serverSemʗ3);
                 }, ref ᒐ);
                 if (timeout) {
-                    var evalᴛ1 = time.Now();
-                    var evalᴛ2 = evalᴛ1.Add(time.Hour);
-                    cΔ1.SetDeadline(evalᴛ2); // Not intended to fire.
+                    cΔ1.SetDeadline(time.Now().Add(time.Hour)); // Not intended to fire.
                 }
                 ref var buf = ref heap(new array<byte>(512), out var Ꮡbuf);
                 for (nint m = 0; m < msgs; m++) {
@@ -782,8 +780,7 @@ public static partial void TestCopyPipeIntoTCP(ж<testing.T> t) { GoFrame ᒐ = 
         var buf = new slice<byte>(100);
         (var n, errΔ2) = Δio.ReadFull(net_test_package.net_ConnᴠReader.ᐧFrom(cΔ1), buf);
         if (!AreEqual(errΔ2, Δio.ErrUnexpectedEOF) || n != 2) {
-            var evalᴛ1 = fmt.Errorf("got err=%q n=%v; want err=%q n=2"u8, errΔ2, n, Δio.ErrUnexpectedEOF);
-            errcʗ2.ᐸꟷ(evalᴛ1);
+            errcʗ2.ᐸꟷ(fmt.Errorf("got err=%q n=%v; want err=%q n=2"u8, errΔ2, n, Δio.ErrUnexpectedEOF));
             return;
         }
 

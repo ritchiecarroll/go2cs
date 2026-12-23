@@ -175,7 +175,8 @@ public static void TestLoadLocationFromTZData(ж<Δtesting.T> t) { GoFrame ᒐ =
         t.Fatal(err);
     }
 
-    var (gorootSource, ok) = time_internal_test_package.GorootZoneSource(testenv.GOROOT(new time_test_package.testing_TжTB(t)));
+    var evalᴛ1 = testenv.GOROOT(new time_test_package.testing_TжTB(t));
+    var (gorootSource, ok) = time_internal_test_package.GorootZoneSource(evalᴛ1);
     if (!ok) {
         t.Fatal(failedToLocateTzinfoˢ);
     }

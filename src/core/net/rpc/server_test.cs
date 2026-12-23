@@ -730,8 +730,7 @@ internal static float64 countMallocs(Func<(ж<global::go.net.rpc_package.Client>
     return testing.AllocsPerRun(100, [GoFunc("countMallocs.func1")] () => {
         var errΔ1 = clientʗ2.Call(arithAddˢ, argsʗ1.OrTypedNil(), replyʗ1.OrTypedNil());
         if (errΔ1 != nil) {
-            var evalᴛ1 = errΔ1.Error();
-            t.Errorf("Add: expected no error but got string %q", evalᴛ1);
+            t.Errorf("Add: expected no error but got string %q", errΔ1.Error());
         }
         if (replyʗ1.C != argsʗ1.A + argsʗ1.B) {
             t.Errorf("Add: expected %d got %d", replyʗ1.C, argsʗ1.A + argsʗ1.B);
@@ -944,8 +943,7 @@ internal static void benchmarkEndToEnd(Func<(ж<global::go.net.rpc_package.Clien
         while (pb.Next()) {
             var errΔ1 = clientʗ2.Call(arithAddˢ, argsʗ1.OrTypedNil(), reply.OrTypedNil());
             if (errΔ1 != nil) {
-                var evalᴛ1 = errΔ1.Error();
-                Ꮡb.Fatalf("rpc error: Add: expected no error but got string %q", evalᴛ1);
+                Ꮡb.Fatalf("rpc error: Add: expected no error but got string %q", errΔ1.Error());
             }
             if (reply.C != argsʗ1.A + argsʗ1.B) {
                 Ꮡb.Fatalf("rpc error: Add: expected %d got %d", reply.C, argsʗ1.A + argsʗ1.B);

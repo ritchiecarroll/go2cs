@@ -245,7 +245,8 @@ public static void TestParseCPUCgroup(ж<testing.T> t) {
         t.Run(tc.name, [GoFunc("TestParseCPUCgroup.func1")] (ж<testing.T> tΔ1) => {
             array<byte> got = new(4096); /* cgroup.PathSize */
             array<byte> scratch = new(65536); /* cgroup.ParseSize */
-            var (n, gotVer, err) = cgroup_internal_test_package.ParseCPUCgroup(0, readString(tcʗ1.contents), got[..], scratch[..]);
+            var evalᴛ1 = readString(tcʗ1.contents);
+            var (n, gotVer, err) = cgroup_internal_test_package.ParseCPUCgroup(0, evalᴛ1, got[..], scratch[..]);
             if ((err != nil) != tcʗ1.wantErr) {
                 tΔ1.Fatalf("parseCPURelativePath got err %v want %v", err, tcʗ1.wantErr);
             }
@@ -272,7 +273,8 @@ public static void TestParseCPUCgroupMalformed(ж<testing.T> t) {
         t.Run(""u8, [GoFunc("TestParseCPUCgroupMalformed.func1")] (ж<testing.T> tΔ1) => {
             array<byte> got = new(4096); /* cgroup.PathSize */
             array<byte> scratch = new(65536); /* cgroup.ParseSize */
-            var (n, v, err) = cgroup_internal_test_package.ParseCPUCgroup(0, readString(contents), got[..], scratch[..]);
+            var evalᴛ1 = readString(contents);
+            var (n, v, err) = cgroup_internal_test_package.ParseCPUCgroup(0, evalᴛ1, got[..], scratch[..]);
             if (!AreEqual(err, cgroup_internal_test_package.ErrMalformedFile)) {
                 tΔ1.Errorf("ParseCPUCgroup got %q (v%d), %v, want ErrMalformedFile", (@string)(got.slice(0, n)), v, err);
             }
@@ -617,7 +619,8 @@ public static void TestParseCPUMount(ж<testing.T> t) {
             array<byte> got = new(4096); /* cgroup.PathSize */
             array<byte> scratch = new(65536); /* cgroup.ParseSize */
             nint n = copy(got[..], tcʗ1.cgroup);
-            (n, var err) = cgroup_internal_test_package.ParseCPUMount(0, readString(tcʗ1.contents), got[..],
+            var evalᴛ1 = readString(tcʗ1.contents);
+            (n, var err) = cgroup_internal_test_package.ParseCPUMount(0, evalᴛ1, got[..],
                 got.slice(0, n), tcʗ1.version, scratch[..]);
             if ((err != nil) != tcʗ1.wantErr) {
                 tΔ1.Fatalf("parseCPUMount got err %v want %v", err, tcʗ1.wantErr);
@@ -647,7 +650,8 @@ public static void TestParseCPUMountMalformed(ж<testing.T> t) {
         t.Run(""u8, [GoFunc("TestParseCPUMountMalformed.func1")] (ж<testing.T> tΔ1) => {
             array<byte> got = new(4096); /* cgroup.PathSize */
             array<byte> scratch = new(65536); /* cgroup.ParseSize */
-            var (n, err) = cgroup_internal_test_package.ParseCPUMount(0, readString(contents), got[..], slice<byte>("/"u8), cgroup.V1, scratch[..]);
+            var evalᴛ1 = readString(contents);
+            var (n, err) = cgroup_internal_test_package.ParseCPUMount(0, evalᴛ1, got[..], slice<byte>("/"u8), cgroup.V1, scratch[..]);
             if (!AreEqual(err, cgroup_internal_test_package.ErrMalformedFile)) {
                 tΔ1.Errorf("parseCPUMount got %q, %v, want ErrMalformedFile", (@string)(got.slice(0, n)), err);
             }

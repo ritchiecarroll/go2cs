@@ -44,7 +44,11 @@ public static void FuzzEqualFold(ж<testing.F> Ꮡf) {
 
         f.Add(slice<byte>(ss[0]), slice<byte>(ss[1]));
     }
-    [GoFunc("FuzzEqualFold.func1")] bool equalFold(slice<byte> x, slice<byte> y) => ((sstring)foldName(x)) == ((sstring)foldName(y));
+    [GoFunc("FuzzEqualFold.func1")] bool equalFold(slice<byte> x, slice<byte> y) {
+        var evalᴛ1 = foldName(x);
+        var evalᴛ2 = foldName(y);
+        return ((sstring)evalᴛ1) == ((sstring)evalᴛ2);
+    }
     var equalFoldʗ1 = equalFold;
     Ꮡf.Fuzz([GoFunc("FuzzEqualFold.func2")] (ж<testing.T> t, slice<byte> x, slice<byte> y) => {
         var got = equalFoldʗ1(x, y);

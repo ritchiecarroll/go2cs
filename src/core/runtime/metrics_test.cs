@@ -851,8 +851,7 @@ internal static partial time.Duration generateMutexWaitTime(locker2 mu) {
     var doneʗ1 = done;
     var gcʗ1 = gc;
     goǃ([GoFunc("generateMutexWaitTime.func1")] () => {
-        var evalᴛ1 = runtime_internal_test_package.Getg();
-        gcʗ1.ᐸꟷ(evalᴛ1);
+        gcʗ1.ᐸꟷ(runtime_internal_test_package.Getg());
 
         for (;;) {
             mu.Lock2();
@@ -1540,8 +1539,7 @@ public static void TestRuntimeLockMetricsAndProfile(ж<testing.T> t) { GoFrame �
                 // gTrackingPeriod, so we don't have a hard lower bound here.
                 testenv.SkipFlaky(new runtime_test_package.testing_TжTB(tΔ6), 64253);
 
-                var evalᴛ3 = baseDelay.Seconds();
-                var (have, want) = (metricGrowth, evalᴛ3 * (float64)len(musʗ3)); if (have < want) {
+                var (have, want) = (metricGrowth, baseDelay.Seconds() * (float64)len(musʗ3)); if (have < want) {
                     // The test imposes a delay with usleep, verified with calls to
                     // nanotime. Compare against the runtime/metrics package's view
                     // (based on nanotime) rather than runtime/pprof's view (based
@@ -1605,8 +1603,8 @@ public static void TestRuntimeLockMetricsAndProfile(ж<testing.T> t) { GoFrame �
 
             float64 totalProfileGrowth = default;
             foreach (var (_, growth) in range(profileGrowth)) {
-                var evalᴛ4 = time.Nanosecond.Seconds();
-                totalProfileGrowth += (float64)growth * evalᴛ4;
+                var evalᴛ3 = time.Nanosecond.Seconds();
+                totalProfileGrowth += (float64)growth * evalᴛ3;
             }
 
             const float64 slop = 1.5; // account for nanotime vs cputicks
@@ -1698,8 +1696,8 @@ public static void TestRuntimeLockMetricsAndProfile(ж<testing.T> t) { GoFrame �
 
             runtime_internal_test_package.Semacquire(Ꮡsem);
             runtime_internal_test_package.Semrelease1(Ꮡsem, false, 0);
-            var evalᴛ5 = runtime_internal_test_package.SemRootLock(Ꮡsem);
-            if (runtime_internal_test_package.MutexContended(evalᴛ5)) {
+            var evalᴛ4 = runtime_internal_test_package.SemRootLock(Ꮡsem);
+            if (runtime_internal_test_package.MutexContended(evalᴛ4)) {
                 ᏑsawContention.Add(1);
             }
             return true;

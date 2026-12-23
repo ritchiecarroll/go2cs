@@ -69,7 +69,7 @@ internal static (slice<byte> b, error err) pedanticReadAll(io.Reader r) {
     }
 }
 
-public static void TestClient(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testClient(Δp0, Δp1)); }
+public static void TestClient(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testClient); }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string userAgentˢ => ref userAgentˢᵇ;
 private static readonly @string userAgentˢᵇ = "User-agent:"u8;
@@ -93,7 +93,7 @@ internal static void testClient(ж<testing.T> t, testMode mode) {
     }
 }
 
-public static void TestClientHead(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testClientHead(Δp0, Δp1)); }
+public static void TestClientHead(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testClientHead); }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string lastModifiedˢ => ref lastModifiedˢᵇ;
 private static readonly @string lastModifiedˢᵇ = "Last-Modified"u8;
@@ -250,7 +250,7 @@ public static void TestPostFormRequestFormat(ж<testing.T> t) { GoFrame ᒐ = de
     }
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-public static void TestClientRedirects(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testClientRedirects(Δp0, Δp1)); }
+public static void TestClientRedirects(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testClientRedirects); }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string getN10StoppedAfter10ˢ => ref getN10StoppedAfter10ˢᵇ;
 private static readonly @string getN10StoppedAfter10ˢᵇ = @"Get ""/?n=10"": stopped after 10 redirects"u8;
@@ -383,7 +383,7 @@ internal static void testClientRedirects(ж<testing.T> t, testMode mode) {
 }
 
 // Tests that Client redirects' contexts are derived from the original request's context.
-public static void TestClientRedirectsContext(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testClientRedirectsContext(Δp0, Δp1)); }
+public static void TestClientRedirectsContext(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testClientRedirectsContext); }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string redirectedRequestSˢ => ref redirectedRequestSˢᵇ;
 private static readonly @string redirectedRequestSˢᵇ = "redirected request's context never expired after root request canceled"u8;
@@ -465,8 +465,7 @@ public static void TestPostRedirects(ж<testing.T> t) {
     ]);
     @string want = strings.Join(wantSegments, "\n");
     var postRedirectTestsʗ1 = postRedirectTests;
-    run<TжTBRun>(t, [GoFunc("TestPostRedirects.func1")] (TжTBRun tΔ1Δp, testMode mode) => {
-        var tΔ1 = (ж<testing.T>)tΔ1Δp;
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, [GoFunc("TestPostRedirects.func1")] (ж<testing.T> tΔ1, testMode mode) => {
         testRedirectsByMethod(tΔ1, mode, postˢ, postRedirectTestsʗ1, want);
     });
 }
@@ -510,8 +509,7 @@ public static void TestDeleteRedirects(ж<testing.T> t) {
     ]);
     @string want = strings.Join(wantSegments, "\n");
     var deleteRedirectTestsʗ1 = deleteRedirectTests;
-    run<TжTBRun>(t, [GoFunc("TestDeleteRedirects.func1")] (TжTBRun tΔ1Δp, testMode mode) => {
-        var tΔ1 = (ж<testing.T>)tΔ1Δp;
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, [GoFunc("TestDeleteRedirects.func1")] (ж<testing.T> tΔ1, testMode mode) => {
         testRedirectsByMethod(tΔ1, mode, deleteˢ, deleteRedirectTestsʗ1, want);
     });
 }
@@ -562,7 +560,8 @@ internal static void testRedirectsByMethod(ж<testing.T> t, testMode mode, @stri
     var c = ts.Client();
     foreach (var (_, tt) in range(table)) {
         @string content = tt.redirectBody;
-        var (req, _) = NewRequest(method, ts.URL + tt.suffix, new http_test_package.strings_ReaderжReader(strings.NewReader(content)));
+        var evalᴛ1 = strings.NewReader(content);
+        var (req, _) = NewRequest(method, ts.URL + tt.suffix, new http_test_package.strings_ReaderжReader(evalᴛ1));
         req.GetBody = [GoFunc("testRedirectsByMethod.func2")] (io.ReadCloser, error) () => (io.NopCloser(new http_test_package.strings_ReaderжReader(strings.NewReader(content))), default);
         var (res, err) = c.Do(req);
 
@@ -604,7 +603,7 @@ internal static (@string asuffix, @string bsuffix, nint commonLines) removeCommo
     }
 }
 
-public static void TestClientRedirectUseResponse(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testClientRedirectUseResponse(Δp0, Δp1)); }
+public static void TestClientRedirectUseResponse(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testClientRedirectUseResponse); }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string otherˢ => ref otherˢᵇ;
 private static readonly @string otherˢᵇ = "/other"u8;
@@ -655,7 +654,7 @@ internal static void testClientRedirectUseResponse(ж<testing.T> t, testMode mod
 
 // Issues 17773 and 49281: don't follow a 3xx if the response doesn't
 // have a Location header.
-public static void TestClientRedirectNoLocation(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testClientRedirectNoLocation(Δp0, Δp1)); }
+public static void TestClientRedirectNoLocation(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testClientRedirectNoLocation); }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string fooˢ2 => ref fooˢ2ᵇ;
 private static readonly @string fooˢ2ᵇ = "Foo"u8;
@@ -686,7 +685,7 @@ internal static void testClientRedirectNoLocation(ж<testing.T> t, testMode mode
 }
 
 // Don't follow a 307/308 if we can't resent the request body.
-public static void TestClientRedirect308NoGetBody(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testClientRedirect308NoGetBody(Δp0, Δp1)); }
+public static void TestClientRedirect308NoGetBody(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testClientRedirect308NoGetBody); }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string someBodyˢ => ref someBodyˢᵇ;
 private static readonly @string someBodyˢᵇ = "some body"u8;
@@ -701,7 +700,8 @@ internal static void testClientRedirect308NoGetBody(ж<testing.T> t, testMode mo
         w.Header().Set(locationˢ, fakeURL);
         w.WriteHeader(308);
     }))).ts;
-    var (req, err) = NewRequest(postˢ, ts.URL, new http_test_package.strings_ReaderжReader(strings.NewReader(someBodyˢ)));
+    var evalᴛ1 = strings.NewReader(someBodyˢ);
+    var (req, err) = NewRequest(postˢ, ts.URL, new http_test_package.strings_ReaderжReader(evalᴛ1));
     if (err != nil) {
         t.Fatal(err);
     }
@@ -739,7 +739,7 @@ internal static Δhttp.HandlerFunc echoCookiesRedirectHandler = new Δhttp.Handl
     }
 });
 
-public static void TestHostMismatchCookies(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testHostMismatchCookies(Δp0, Δp1)); }
+public static void TestHostMismatchCookies(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testHostMismatchCookies); }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string setOnServerˢ => ref setOnServerˢᵇ;
 private static readonly @string setOnServerˢᵇ = "SetOnServer"u8;
@@ -845,7 +845,7 @@ internal static slice<ж<Δhttp.Cookie>> Cookies⁔(/*this*/ ж<TestJar> Ꮡj, �
     return j.perURL[u.Host];
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡj.DerefOrNull().m.Unlock(); ᒐ.Run(); } }
 
-public static void TestRedirectCookiesJar(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testRedirectCookiesJar(Δp0, Δp1)); }
+public static void TestRedirectCookiesJar(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testRedirectCookiesJar); }
 internal static void testRedirectCookiesJar(ж<testing.T> t, testMode mode) {
     ж<httptest.Server> ts = default;
     ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(echoCookiesRedirectHandler)).ts;
@@ -881,7 +881,7 @@ internal static void matchReturnedCookies(ж<testing.T> t, slice<ж<Δhttp.Cooki
     }
 }
 
-public static void TestJarCalls(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testJarCalls(Δp0, Δp1), slice<testMode>([http1Mode])); }
+public static void TestJarCalls(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testJarCalls, slice<testMode>([http1Mode])); }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string httpSecondhostFakeˢ => ref httpSecondhostFakeˢᵇ;
 private static readonly @string httpSecondhostFakeˢᵇ = "http://secondhost.fake/secondpath"u8;
@@ -955,7 +955,7 @@ internal static void logf⁔(/*this*/ ж<RecordingJar> Ꮡj, @string format, par
     fmt.Fprintf(new http_test_package.bytes_BufferжWriter(Ꮡj.Ꮡlog), format, args.ꓸꓸꓸ);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡj.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
-public static void TestStreamingGet(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testStreamingGet(Δp0, Δp1)); }
+public static void TestStreamingGet(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testStreamingGet); }
 internal static void testStreamingGet(ж<testing.T> t, testMode mode) {
     var say = new channel<@string>(0);
     var sayʗ1 = say;
@@ -1034,7 +1034,7 @@ internal static (nint, error) Write⁔(/*this*/ ref writeCountingConn c, slice<b
 
 // TestClientWrites verifies that client requests are buffered and we
 // don't send a TCP packet per line of the http request + body.
-public static void TestClientWrites(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testClientWrites(Δp0, Δp1), slice<testMode>([http1Mode])); }
+public static void TestClientWrites(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testClientWrites, slice<testMode>([http1Mode])); }
 internal static void testClientWrites(ж<testing.T> t, testMode mode) {
     var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testClientWrites.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
     }))).ts;
@@ -1069,7 +1069,7 @@ internal static void testClientWrites(ж<testing.T> t, testMode mode) {
 }
 
 public static void TestClientInsecureTransport(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testClientInsecureTransport(Δp0, Δp1), slice<testMode>([https1Mode, http2Mode]));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testClientInsecureTransport, slice<testMode>([https1Mode, http2Mode]));
 }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string connectionˢ => ref connectionˢᵇ;
@@ -1139,7 +1139,7 @@ public static void TestClientErrorWithRequestURI(ж<testing.T> t) { GoFrame ᒐ 
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestClientWithCorrectTLSServerName(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testClientWithCorrectTLSServerName(Δp0, Δp1), slice<testMode>([https1Mode, http2Mode]));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testClientWithCorrectTLSServerName, slice<testMode>([https1Mode, http2Mode]));
 }
 // Hoisted Go string constant (single allocation; Go keeps it in RODATA)
 internal static ref readonly @string serverNameᶜ => ref serverNameᶜᵇ;
@@ -1161,7 +1161,7 @@ internal static void testClientWithCorrectTLSServerName(ж<testing.T> t, testMod
 }
 
 public static void TestClientWithIncorrectTLSServerName(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testClientWithIncorrectTLSServerName(Δp0, Δp1), slice<testMode>([https1Mode, http2Mode]));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testClientWithIncorrectTLSServerName, slice<testMode>([https1Mode, http2Mode]));
 }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string badserverˢ => ref badserverˢᵇ;
@@ -1201,7 +1201,7 @@ internal static void testClientWithIncorrectTLSServerName(ж<testing.T> t, testM
 //
 // The httptest.Server has a cert with "example.com" as its name.
 public static void TestTransportUsesTLSConfigServerName(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testTransportUsesTLSConfigServerName(Δp0, Δp1), slice<testMode>([https1Mode, http2Mode]));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportUsesTLSConfigServerName, slice<testMode>([https1Mode, http2Mode]));
 }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string exampleComˢ => ref exampleComˢᵇ;
@@ -1227,7 +1227,7 @@ internal static void testTransportUsesTLSConfigServerName(ж<testing.T> t, testM
 }
 
 public static void TestResponseSetsTLSConnectionState(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testResponseSetsTLSConnectionState(Δp0, Δp1), slice<testMode>([https1Mode]));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testResponseSetsTLSConnectionState, slice<testMode>([https1Mode]));
 }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string httpsExampleComˢ => ref httpsExampleComˢᵇ;
@@ -1262,7 +1262,7 @@ internal static void testResponseSetsTLSConnectionState(ж<testing.T> t, testMod
 // to determine that the server is speaking HTTP.
 // See golang.org/issue/11111.
 public static void TestHTTPSClientDetectsHTTPServer(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testHTTPSClientDetectsHTTPServer(Δp0, Δp1), slice<testMode>([http1Mode]));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testHTTPSClientDetectsHTTPServer, slice<testMode>([http1Mode]));
 }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string httpˢ => ref httpˢᵇ;
@@ -1284,7 +1284,7 @@ internal static void testHTTPSClientDetectsHTTPServer(ж<testing.T> t, testMode 
 }
 
 // Verify Response.ContentLength is populated. https://golang.org/issue/4126
-public static void TestClientHeadContentLength(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testClientHeadContentLength(Δp0, Δp1)); }
+public static void TestClientHeadContentLength(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testClientHeadContentLength); }
 internal partial struct testClientHeadContentLength_tests /*dyn*/ {
     internal @string suffix;
     internal int64 want;
@@ -1320,7 +1320,7 @@ internal static void testClientHeadContentLength(ж<testing.T> t, testMode mode)
     }
 }
 
-public static void TestEmptyPasswordAuth(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testEmptyPasswordAuth(Δp0, Δp1)); }
+public static void TestEmptyPasswordAuth(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testEmptyPasswordAuth); }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string gopherˢ => ref gopherˢᵇ;
 private static readonly @string gopherˢᵇ = "gopher"u8;
@@ -1491,15 +1491,14 @@ public static void TestStripPasswordFromError(ж<testing.T> t) {
         t.Run(tC.desc, [GoFunc("TestStripPasswordFromError.func1")] (ж<testing.T> tΔ1) => {
             var (_, err) = clientʗ1.Get(tCʗ1.@in);
             if (err.Error() != tCʗ1.@out) {
-                var evalᴛ1 = err.Error();
                 tΔ1.Errorf("Unexpected output for %q: expected %q, actual %q",
-                    tCʗ1.@in, tCʗ1.@out, evalᴛ1);
+                    tCʗ1.@in, tCʗ1.@out, err.Error());
             }
         });
     }
 }
 
-public static void TestClientTimeout(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testClientTimeout(Δp0, Δp1)); }
+public static void TestClientTimeout(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testClientTimeout); }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string nonceˢ => ref nonceˢᵇ;
 private static readonly @string nonceˢᵇ = "nonce"u8;
@@ -1527,8 +1526,7 @@ internal static void testClientTimeout(ж<testing.T> Ꮡt, testMode mode) {
             if (r.Form.Get(nonceˢ) == nonce) {
                 sawSlowNonce = true;
             } else {
-                var evalᴛ1 = r.Form.Get(nonceˢ);
-                Ꮡt.Logf("mismatched nonce: received %s, want %s", evalᴛ1, nonce);
+                Ꮡt.Logf("mismatched nonce: received %s, want %s", r.Form.Get(nonceˢ), nonce);
             }
             Ꮡmu.Unlock();
 
@@ -1611,7 +1609,7 @@ internal static void testClientTimeout(ж<testing.T> Ꮡt, testMode mode) {
 }
 
 // Client.Timeout firing before getting to the body
-public static void TestClientTimeout_Headers(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testClientTimeout_Headers(Δp0, Δp1)); }
+public static void TestClientTimeout_Headers(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testClientTimeout_Headers); }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object gotResponseFromGetˢ = (@string)"got response from Get; expected error"u8;
 internal static readonly object netErrorTimeoutFalseWantˢ = (@string)"net.Error.Timeout = false; want true"u8;
@@ -1665,7 +1663,7 @@ internal static void testClientTimeout_Headers(ж<testing.T> t, testMode mode) {
 
 // Issue 16094: if Client.Timeout is set but not hit, a Timeout error shouldn't be
 // returned.
-public static void TestClientTimeoutCancel(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testClientTimeoutCancel(Δp0, Δp1)); }
+public static void TestClientTimeoutCancel(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testClientTimeoutCancel); }
 internal static void testClientTimeoutCancel(ж<testing.T> t, testMode mode) { GoFrame ᒐ = default; try {
     var testDone = new channel<EmptyStruct>(0);
     var (ctx, cancel) = context.WithCancel(context.Background());
@@ -1692,7 +1690,7 @@ internal static void testClientTimeoutCancel(ж<testing.T> t, testMode mode) { G
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Issue 49366: if Client.Timeout is set but not hit, no error should be returned.
-public static void TestClientTimeoutDoesNotExpire(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testClientTimeoutDoesNotExpire(Δp0, Δp1)); }
+public static void TestClientTimeoutDoesNotExpire(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testClientTimeoutDoesNotExpire); }
 internal static void testClientTimeoutDoesNotExpire(ж<testing.T> t, testMode mode) {
     var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testClientTimeoutDoesNotExpire.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         w.Write(slice<byte>("body"u8));
@@ -1712,7 +1710,7 @@ internal static void testClientTimeoutDoesNotExpire(ж<testing.T> t, testMode mo
     }
 }
 
-public static void TestClientRedirectEatsBody_h1(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testClientRedirectEatsBody(Δp0, Δp1)); }
+public static void TestClientRedirectEatsBody_h1(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testClientRedirectEatsBody); }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string fooˢ3 => ref fooˢ3ᵇ;
 private static readonly @string fooˢ3ᵇ = "/foo"u8;
@@ -1854,7 +1852,7 @@ public static void TestClientRedirectResponseWithoutRequest(ж<testing.T> t) {
 // Issue 35104: Since both URLs have the same host (localhost)
 // but different ports, sensitive headers like Cookie and Authorization
 // are preserved.
-public static void TestClientCopyHeadersOnRedirect(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testClientCopyHeadersOnRedirect(Δp0, Δp1)); }
+public static void TestClientCopyHeadersOnRedirect(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testClientCopyHeadersOnRedirect); }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string resultˢ => ref resultˢᵇ;
 private static readonly @string resultˢᵇ = "Result"u8;
@@ -1943,7 +1941,7 @@ internal static void testClientCopyHeadersOnRedirect(ж<testing.T> t, testMode m
 // Issue #70530: Once we strip a header on a redirect to a different host,
 // the header should stay stripped across any further redirects.
 public static void TestClientStripHeadersOnRepeatedRedirect(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testClientStripHeadersOnRepeatedRedirect(Δp0, Δp1));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testClientStripHeadersOnRepeatedRedirect);
 }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string proxyAuthorizationˢ => ref proxyAuthorizationˢᵇ;
@@ -2012,7 +2010,7 @@ internal static void testClientStripHeadersOnRepeatedRedirect(ж<testing.T> t, t
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestClientStripHeadersOnPostToGetRedirect(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testClientStripHeadersOnPostToGetRedirect(Δp0, Δp1));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testClientStripHeadersOnPostToGetRedirect);
 }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string redirectedˢ => ref redirectedˢᵇ;
@@ -2044,7 +2042,8 @@ internal static void testClientStripHeadersOnPostToGetRedirect(ж<testing.T> t, 
 
     var c = ts.Client();
 
-    var (req, _) = NewRequest(postˢ, ts.URL, new http_test_package.strings_ReaderжReader(strings.NewReader(helloWorldˢ)));
+    var evalᴛ1 = strings.NewReader(helloWorldˢ);
+    var (req, _) = NewRequest(postˢ, ts.URL, new http_test_package.strings_ReaderжReader(evalᴛ1));
     req.Header.Set(contentEncodingˢ, "a");
     req.Header.Set(contentLanguageˢ, "b");
     req.Header.Set(contentLengthˢ, "c");
@@ -2057,7 +2056,7 @@ internal static void testClientStripHeadersOnPostToGetRedirect(ж<testing.T> t, 
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Issue 22233: copy host when Client follows a relative redirect.
-public static void TestClientCopyHostOnRedirect(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testClientCopyHostOnRedirect(Δp0, Δp1)); }
+public static void TestClientCopyHostOnRedirect(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testClientCopyHostOnRedirect); }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string shouldNotSeeThisResponseˢ => ref shouldNotSeeThisResponseˢᵇ;
 private static readonly @string shouldNotSeeThisResponseˢᵇ = "should not see this response"u8;
@@ -2152,7 +2151,7 @@ internal static void testClientCopyHostOnRedirect(ж<testing.T> t, testMode mode
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Issue 17494: cookies should be altered when Client follows redirects.
-public static void TestClientAltersCookiesOnRedirect(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testClientAltersCookiesOnRedirect(Δp0, Δp1)); }
+public static void TestClientAltersCookiesOnRedirect(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testClientAltersCookiesOnRedirect); }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string cycleˢ => ref cycleˢᵇ;
 private static readonly @string cycleˢᵇ = "Cycle"u8;
@@ -2314,7 +2313,7 @@ public static void TestShouldCopyHeaderOnRedirect(ж<testing.T> t) {
     }
 }
 
-public static void TestClientRedirectTypes(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testClientRedirectTypes(Δp0, Δp1)); }
+public static void TestClientRedirectTypes(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testClientRedirectTypes); }
 internal partial struct testClientRedirectTypes_tests /*dyn*/ {
     internal @string method;
     internal nint serverStatus;
@@ -2430,7 +2429,7 @@ internal static error Close⁔(/*this*/ issue18239Body b) {
 
 // Issue 18239: make sure the Transport doesn't retry requests with bodies
 // if Request.GetBody is not defined.
-public static void TestTransportBodyReadError(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testTransportBodyReadError(Δp0, Δp1)); }
+public static void TestTransportBodyReadError(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportBodyReadError); }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string xBodyReadˢ => ref xBodyReadˢᵇ;
 private static readonly @string xBodyReadˢᵇ = "X-Body-Read"u8;
@@ -2487,7 +2486,7 @@ internal static void testTransportBodyReadError(ж<testing.T> t, testMode mode) 
 }
 
 // Make sure the retries copies the GetBody in the request.
-public static void TestRedirectGetBody(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testRedirectGetBody(Δp0, Δp1)); }
+public static void TestRedirectGetBody(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testRedirectGetBody); }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string secondˢ => ref secondˢᵇ;
@@ -2515,7 +2514,8 @@ internal static void testRedirectGetBody(ж<testing.T> t, testMode mode) {
     }))).ts;
     var c = ts.Client();
     c.Transport = new http_test_package.roundTripperGetBodyжRoundTripper(Ꮡ(new roundTripperGetBody(c.Transport, t)));
-    var (req, err) = NewRequest(postˢ, ts.URL + "/first"u8, new http_test_package.strings_ReaderжReader(strings.NewReader(helloˢ)));
+    var evalᴛ1 = strings.NewReader(helloˢ);
+    var (req, err) = NewRequest(postˢ, ts.URL + "/first"u8, new http_test_package.strings_ReaderжReader(evalᴛ1));
     if (err != nil) {
         t.Fatal(err);
     }
@@ -2604,10 +2604,7 @@ public static void TestClientPropagatesTimeoutToContext(ж<testing.T> t) {
             if (!ok) {
                 t.Error(noDeadlineˢ);
             } else {
-                var evalᴛ1 = time.Now();
-                var evalᴛ2 = deadline.Sub(evalᴛ1);
-                var evalᴛ3 = evalᴛ2.Round(time.Second / 10);
-                t.Logf("deadline in %v", evalᴛ3);
+                t.Logf("deadline in %v", deadline.Sub(time.Now()).Round(time.Second / 10));
             }
             return (default, errors.New(notActuallyMakingAˢ));
         }))
@@ -2617,7 +2614,7 @@ public static void TestClientPropagatesTimeoutToContext(ж<testing.T> t) {
 
 // Issue 33545: lock-in the behavior promised by Client.Do's
 // docs about request cancellation vs timing out.
-public static void TestClientDoCanceledVsTimeout(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testClientDoCanceledVsTimeout(Δp0, Δp1)); }
+public static void TestClientDoCanceledVsTimeout(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testClientDoCanceledVsTimeout); }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object unexpectedlyGotANilErrorˢ = (@string)"Unexpectedly got a nil error"u8;
 
@@ -2717,7 +2714,7 @@ public static void TestClientPopulatesNilResponseBody(ж<testing.T> t) { GoFrame
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Issue 40382: Client calls Close multiple times on Request.Body.
-public static void TestClientCallsCloseOnlyOnce(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testClientCallsCloseOnlyOnce(Δp0, Δp1)); }
+public static void TestClientCallsCloseOnlyOnce(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testClientCallsCloseOnlyOnce); }
 internal static void testClientCallsCloseOnlyOnce(ж<testing.T> t, testMode mode) {
     var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testClientCallsCloseOnlyOnce.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         w.WriteHeader(StatusNoContent);
@@ -2779,7 +2776,7 @@ internal static partial error Close⁔(/*this*/ ж<issue40382Body> Ꮡb) {
     return default;
 }
 
-public static void TestProbeZeroLengthBody(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testProbeZeroLengthBody(Δp0, Δp1)); }
+public static void TestProbeZeroLengthBody(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testProbeZeroLengthBody); }
 // Hoisted Go string constant (single allocation; Go keeps it in RODATA)
 internal static ref readonly @string contentᶜ => ref contentᶜᵇ;
 private static readonly @string contentᶜᵇ = "body"u8;

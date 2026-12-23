@@ -394,7 +394,8 @@ public static void TestFIPS140(ж<testing.T> t) {
     var plaintextSHA256ʗ3 = plaintextSHA256;
     t.Run(rsaSigGenSigVerPssˢ, [GoFunc("TestFIPS140.func14")] (ж<testing.T> tΔ14) => {
         ensureServiceIndicator(tΔ14);
-        var (sig, errΔ8) = rsa.SignPSS(rand.Reader, ᏑrsaKey.ValueSlot, new fipstest_internal_test_package.sha256_DigestжHash(sha256.New()), plaintextSHA256ʗ3, 16);
+        var evalᴛ1 = sha256.New();
+        var (sig, errΔ8) = rsa.SignPSS(rand.Reader, ᏑrsaKey.ValueSlot, new fipstest_internal_test_package.sha256_DigestжHash(evalᴛ1), plaintextSHA256ʗ3, 16);
         fatalIfErr(tΔ14, errΔ8);
         tΔ14.Logf("RSA PSS signature: %x", sig);
 
@@ -406,7 +407,8 @@ public static void TestFIPS140(ж<testing.T> t) {
     t.Run(rsaSigGenPssWKeccak256ˢ, [GoFunc("TestFIPS140.func15")] (ж<testing.T> tΔ15) => {
         cryptotest.MustMinimumFIPS140ModuleVersion(new fipstest_internal_test_package.testing_TжTB(tΔ15), v1280ˢ);
         ensureServiceIndicatorFalse(tΔ15);
-        var (sig, errΔ9) = rsa.SignPSS(rand.Reader, ᏑrsaKey.ValueSlot, new fipstest_internal_test_package.sha3_DigestжHash(sha3.NewLegacyKeccak256()), plaintextSHA256ʗ4, 16);
+        var evalᴛ2 = sha3.NewLegacyKeccak256();
+        var (sig, errΔ9) = rsa.SignPSS(rand.Reader, ᏑrsaKey.ValueSlot, new fipstest_internal_test_package.sha3_DigestжHash(evalᴛ2), plaintextSHA256ʗ4, 16);
         fatalIfErr(tΔ15, errΔ9);
         tΔ15.Logf("RSA PSS w/ Keccak-256 signature: %x", sig);
     });
@@ -421,7 +423,10 @@ public static void TestFIPS140(ж<testing.T> t) {
     var plaintextSHA256ʗ5 = plaintextSHA256;
     t.Run(ktsIfcOaepˢ, [GoFunc("TestFIPS140.func17")] (ж<testing.T> tΔ17) => {
         ensureServiceIndicator(tΔ17);
-        var (c, errΔ11) = rsa.EncryptOAEP(new fipstest_internal_test_package.sha256_DigestжHash(sha256.New()), new fipstest_internal_test_package.sha256_DigestжHash(sha256.New()), rand.Reader, ᏑrsaKey.ValueSlot.PublicKey(), plaintextSHA256ʗ5, default);
+        var evalᴛ3 = sha256.New();
+        var evalᴛ4 = sha256.New();
+        var evalᴛ5 = ᏑrsaKey.ValueSlot.PublicKey();
+        var (c, errΔ11) = rsa.EncryptOAEP(new fipstest_internal_test_package.sha256_DigestжHash(evalᴛ3), new fipstest_internal_test_package.sha256_DigestжHash(evalᴛ4), rand.Reader, evalᴛ5, plaintextSHA256ʗ5, default);
         fatalIfErr(tΔ17, errΔ11);
         tΔ17.Logf("RSA OAEP ciphertext: %x", c);
 

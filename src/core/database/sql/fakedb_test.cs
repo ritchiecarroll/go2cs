@@ -651,7 +651,9 @@ internal static (ж<fakeStmt>, error) prepareInsert⁔(/*this*/ ж<fakeConn> Ꮡ
                 c.skipDirtySession = true;
                 var vparts = strings.Split(value, "!");
 
-                var (substmt, err) = Ꮡc.PrepareContext(ctx, fmt.Sprintf("SELECT|%s|%s|"u8, vparts[0], strings.Join(vparts[1..], ",")));
+                var evalᴛ1 = vparts[1..];
+                var evalᴛ2 = strings.Join(evalᴛ1, ",");
+                var (substmt, err) = Ꮡc.PrepareContext(ctx, fmt.Sprintf("SELECT|%s|%s|"u8, vparts[0], evalᴛ2));
                 if (err != nil) {
                     return (default, err);
                 }
@@ -670,8 +672,8 @@ internal static (ж<fakeStmt>, error) prepareInsert⁔(/*this*/ ж<fakeConn> Ꮡ
             stmt.colValue = append(stmt.colValue, subsetVal);
         } else {
             stmt.placeholders++;
-            var evalᴛ1 = converterForType(ctype);
-            stmt.placeholderConverter = append(stmt.placeholderConverter, evalᴛ1);
+            var evalᴛ3 = converterForType(ctype);
+            stmt.placeholderConverter = append(stmt.placeholderConverter, evalᴛ3);
             stmt.colValue = append(stmt.colValue, (any)(value));
         }
     }

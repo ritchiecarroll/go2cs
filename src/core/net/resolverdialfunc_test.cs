@@ -45,9 +45,8 @@ public static void TestResolverDialFunc(ж<testing.T> t) {
             },
             Question: [GoFunc("TestResolverDialFunc.func2")] (dnsmessage.Header h, dnsmessage.Question q) => {
                 q = q.ΔClone();
-                var evalᴛ1 = q.Name.String();
                 t.Logf("Header: %+v for %q (type=%v, class=%v)", h,
-                    evalᴛ1, q.Type, q.Class);
+                    q.Name.String(), q.Type, q.Class);
             },
             // TODO: add test without HandleA* hooks specified at all, that Go
             // doesn't issue retries; map to something terminal.

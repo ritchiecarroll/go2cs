@@ -48,9 +48,7 @@ public static void TestErrorCalls(ж<testing.T> t) {
             // check.errorf calls should have at least errorfMinArgCount arguments:
             // position, code, format string, and arguments to format
             nint nΔ1 = len(call.Args); if (nΔ1 < errorfMinArgCount) {
-                var evalᴛ1 = call.Pos();
-                var evalᴛ2 = fsetʗ1.Position(evalᴛ1);
-                t.Errorf("%s: got %d arguments, want at least %d", evalᴛ2, nΔ1, (nint)(errorfMinArgCount));
+                t.Errorf("%s: got %d arguments, want at least %d", fsetʗ1.Position(call.Pos()), nΔ1, (nint)(errorfMinArgCount));
                 return false;
             }
             var format = call.Args[errorfFormatIndex];
@@ -59,8 +57,7 @@ public static void TestErrorCalls(ж<testing.T> t) {
                 var (lit, _) = nΔ2._<ж<ast.BasicLit>>(ᐧ); if (lit != nil && lit.Kind == token.STRING) {
                     var (s, errΔ1) = strconv.Unquote((~lit).Value); if (errΔ1 == nil) {
                         if (!balancedParentheses(s)) {
-                            var evalᴛ3 = fsetʗ2.Position(lit.ValuePos);
-                            t.Errorf("%s: unbalanced parentheses/brackets", evalᴛ3);
+                            t.Errorf("%s: unbalanced parentheses/brackets", fsetʗ2.Position(lit.ValuePos));
                         }
                     }
                     return false;

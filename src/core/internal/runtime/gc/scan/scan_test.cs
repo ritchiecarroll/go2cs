@@ -163,8 +163,7 @@ internal static void benchmarkScanSpanPacked(ж<testing.B> b, nint nPages, nint 
     var ptrs = GoReflect.WithElemDims(new slice<gc.PtrMask>(nPages), 16);
     foreach (var i in range(len(ptrs))) {
         foreach (var j in range(/* ptrs[i] */ 16)) {
-            var evalᴛ1 = rnd.Uint64();
-            ptrs[i][j] = (uintptr)evalᴛ1;
+            ptrs[i][j] = (uintptr)rnd.Uint64();
         }
     }
 

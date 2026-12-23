@@ -61,19 +61,20 @@ public static void TestHashPrefixes(ж<testing.T> t) {
     };
 
     foreach (var (h, oid) in prefixes) {
+        var evalᴛ1 = h.Size();
         var (want, err) = asn1.Marshal(new TestHashPrefixes_val(
             HashAlgorithm: new pkix.AlgorithmIdentifier(
                 Algorithm: oid,
                 Parameters: asn1.NullRawValue
             ),
-            Hash: new slice<byte>(h.Size())
+            Hash: new slice<byte>(evalᴛ1)
         ));
         if (err != nil) {
             t.Fatal(err);
         }
         want = want.slice(0, len(want) - h.Size());
-        var evalᴛ1 = h.String();
-        var got = hashPrefixes[evalᴛ1];
+        var evalᴛ2 = h.String();
+        var got = hashPrefixes[evalᴛ2];
         if (!bytes.Equal(got, want)) {
             t.Errorf("%s: got %x, want %x", h, got, want);
         }

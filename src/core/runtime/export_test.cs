@@ -532,7 +532,7 @@ public static (global::go.runtime_package.MemStats @base, global::go.runtime_pac
     });
 
     startTheWorld(stw);
-    return (@base, slow);
+    return (@base.ΔClone(), slow.ΔClone());
 }
 
 // ShrinkStackAndVerifyFramePointers attempts to shrink the stack of the current goroutine

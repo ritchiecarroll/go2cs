@@ -82,7 +82,7 @@ public static readonly ж<slice<ServeFileRangeTestsᴛ1>> ᏑServeFileRangeTests
 ]);
 public static ref slice<ServeFileRangeTestsᴛ1> ServeFileRangeTests => ref ((StaticBox<slice<ServeFileRangeTestsᴛ1>>)ᏑServeFileRangeTests).ValueSlot;
 
-public static void TestServeFile(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testServeFile(Δp0, Δp1)); }
+public static void TestServeFile(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testServeFile); }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string testdataFileˢ => ref testdataFileˢᵇ;
 private static readonly @string testdataFileˢᵇ = "testdata/file"u8;
@@ -316,7 +316,7 @@ internal static slice<fsRedirectTestDataᴛ1> fsRedirectTestData = [
     new("/test/testdata/file/", "/test/testdata/file")
 ];
 
-public static void TestFSRedirect(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testFSRedirect(Δp0, Δp1)); }
+public static void TestFSRedirect(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testFSRedirect); }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string testˢ => ref testˢᵇ;
 private static readonly @string testˢᵇ = "/test"u8;
@@ -380,7 +380,7 @@ public static void TestFileServerCleans(ж<testing.T> t) { GoFrame ᒐ = default
     }
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-public static void TestFileServerEscapesNames(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testFileServerEscapesNames(Δp0, Δp1)); }
+public static void TestFileServerEscapesNames(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testFileServerEscapesNames); }
 // Hoisted Go string constant (single allocation; Go keeps it in RODATA)
 internal static ref readonly @string dirListPrefixᶜ => ref dirListPrefixᶜᵇ;
 private static readonly @string dirListPrefixᶜᵇ = "<!doctype html>\n<meta name=\"viewport\" content=\"width=device-width\">\n<pre>\n"u8;
@@ -442,7 +442,7 @@ internal static void testFileServerEscapesNames(ж<testing.T> t, testMode mode) 
     }
 }
 
-public static void TestFileServerSortsNames(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testFileServerSortsNames(Δp0, Δp1)); }
+public static void TestFileServerSortsNames(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testFileServerSortsNames); }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string aHrefAAAAHrefBBAˢ => ref aHrefAAAAHrefBBAˢᵇ;
 private static readonly @string aHrefAAAAHrefBBAˢᵇ = "<a href=\"a\">a</a>\n<a href=\"b\">b</a>"u8;
@@ -497,7 +497,7 @@ internal static void mustRemoveAll(@string dir) {
     }
 }
 
-public static void TestFileServerImplicitLeadingSlash(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testFileServerImplicitLeadingSlash(Δp0, Δp1)); }
+public static void TestFileServerImplicitLeadingSlash(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testFileServerImplicitLeadingSlash); }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string fooTxtˢ => ref fooTxtˢᵇ;
 private static readonly @string fooTxtˢᵇ = "foo.txt"u8;
@@ -516,9 +516,7 @@ internal static void testFileServerImplicitLeadingSlash(ж<testing.T> t, testMod
             t.Fatalf("WriteFile: %v", err);
         }
     }
-    var evalᴛ1 = FileServer((Δhttp.Dir)tempDir);
-    var evalᴛ2 = StripPrefix(barˢ3, evalᴛ1);
-    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, evalᴛ2).ts;
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, StripPrefix(barˢ3, FileServer((Δhttp.Dir)tempDir))).ts;
     var tsʗ1 = ts;
     [GoFunc("testFileServerImplicitLeadingSlash.func1")] @string get(@string suffix) {
         var (res, err) = tsʗ1.Client().Get(tsʗ1.URL + suffix);
@@ -615,7 +613,7 @@ public static void TestEmptyDirOpenCWD(ж<testing.T> t) {
     test((Δhttp.Dir)(@string)"./");
 }
 
-public static void TestServeFileContentType(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testServeFileContentType(Δp0, Δp1)); }
+public static void TestServeFileContentType(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testServeFileContentType); }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string overrideˢ => ref overrideˢᵇ;
 private static readonly @string overrideˢᵇ = "override"u8;
@@ -656,7 +654,7 @@ internal static void testServeFileContentType(ж<testing.T> t, testMode mode) {
     get("2", default);
 }
 
-public static void TestServeFileMimeType(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testServeFileMimeType(Δp0, Δp1)); }
+public static void TestServeFileMimeType(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testServeFileMimeType); }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string testdataStyleCssˢ => ref testdataStyleCssˢᵇ;
 private static readonly @string testdataStyleCssˢᵇ = "testdata/style.css"u8;
@@ -678,7 +676,7 @@ internal static void testServeFileMimeType(ж<testing.T> t, testMode mode) {
     }
 }
 
-public static void TestServeFileFromCWD(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testServeFileFromCWD(Δp0, Δp1)); }
+public static void TestServeFileFromCWD(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testServeFileFromCWD); }
 internal static void testServeFileFromCWD(ж<testing.T> t, testMode mode) {
     var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testServeFileFromCWD.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> rΔ1) => {
         ServeFile(w, rΔ1, fsTestGoˢ);
@@ -694,7 +692,7 @@ internal static void testServeFileFromCWD(ж<testing.T> t, testMode mode) {
 }
 
 // Issue 13996
-public static void TestServeDirWithoutTrailingSlash(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testServeDirWithoutTrailingSlash(Δp0, Δp1)); }
+public static void TestServeDirWithoutTrailingSlash(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testServeDirWithoutTrailingSlash); }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string testdataˢ2 => ref testdataˢ2ᵇ;
 private static readonly @string testdataˢ2ᵇ = "/testdata/"u8;
@@ -716,7 +714,7 @@ internal static void testServeDirWithoutTrailingSlash(ж<testing.T> t, testMode 
 
 // Tests that ServeFile doesn't add a Content-Length if a Content-Encoding is
 // specified.
-public static void TestServeFileWithContentEncoding(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testServeFileWithContentEncoding(Δp0, Δp1)); }
+public static void TestServeFileWithContentEncoding(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testServeFileWithContentEncoding); }
 internal static void testServeFileWithContentEncoding(ж<testing.T> t, testMode mode) {
     var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testServeFileWithContentEncoding.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         w.Header().Set(contentEncodingˢ, fooˢ);
@@ -743,7 +741,7 @@ internal static void testServeFileWithContentEncoding(ж<testing.T> t, testMode 
 
 // Tests that ServeFile does not generate representation metadata when
 // file has not been modified, as per RFC 7232 section 4.1.
-public static void TestServeFileNotModified(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testServeFileNotModified(Δp0, Δp1)); }
+public static void TestServeFileNotModified(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testServeFileNotModified); }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string etagˢ => ref etagˢᵇ;
 private static readonly @string etagˢᵇ = "Etag"u8;
@@ -804,7 +802,7 @@ internal static void testServeFileNotModified(ж<testing.T> t, testMode mode) {
     }
 }
 
-public static void TestServeIndexHtml(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testServeIndexHtml(Δp0, Δp1)); }
+public static void TestServeIndexHtml(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testServeIndexHtml); }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string dirˢ => ref dirˢᵇ;
 private static readonly @string dirˢᵇ = "Dir"u8;
@@ -852,7 +850,7 @@ internal static void testServeIndexHtml(ж<testing.T> t, testMode mode) {
     }
 }
 
-public static void TestServeIndexHtmlFS(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testServeIndexHtmlFS(Δp0, Δp1)); }
+public static void TestServeIndexHtmlFS(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testServeIndexHtmlFS); }
 // Hoisted Go string constant (single allocation; Go keeps it in RODATA)
 internal static ref readonly @string wantᶜ1 => ref wantᶜ1ᵇ;
 private static readonly @string wantᶜ1ᵇ = "index.html says hello\n"u8;
@@ -879,7 +877,7 @@ internal static void testServeIndexHtmlFS(ж<testing.T> t, testMode mode) { GoFr
     }
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-public static void TestFileServerZeroByte(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testFileServerZeroByte(Δp0, Δp1)); }
+public static void TestFileServerZeroByte(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testFileServerZeroByte); }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object readResponseˢ = (@string)"ReadResponse: "u8;
 
@@ -906,7 +904,7 @@ internal static void testFileServerZeroByte(ж<testing.T> t, testMode mode) { Go
     }
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-public static void TestFileServerNullByte(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testFileServerNullByte(Δp0, Δp1)); }
+public static void TestFileServerNullByte(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testFileServerNullByte); }
 internal static void testFileServerNullByte(ж<testing.T> t, testMode mode) {
     var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, FileServer((Δhttp.Dir)(@string)testdataˢ)).ts;
 
@@ -926,7 +924,7 @@ internal static void testFileServerNullByte(ж<testing.T> t, testMode mode) {
     }
 }
 
-public static void TestFileServerNamesEscape(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testFileServerNamesEscape(Δp0, Δp1)); }
+public static void TestFileServerNamesEscape(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testFileServerNamesEscape); }
 internal static void testFileServerNamesEscape(ж<testing.T> t, testMode mode) {
     var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, FileServer((Δhttp.Dir)(@string)testdataˢ)).ts;
     foreach (var (_, path) in range(slice<@string>([
@@ -1013,7 +1011,7 @@ internal static (Δhttp.File, error) Open⁔(/*this*/ fakeFS fsys, @string name)
     return (new http_test_package.fakeFileжFile(Ꮡ(new fakeFile(ReadSeeker: new http_test_package.strings_ReaderжReadSeeker(strings.NewReader(f.contents)), fi: f, path: name))), default);
 }
 
-public static void TestDirectoryIfNotModified(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testDirectoryIfNotModified(Δp0, Δp1)); }
+public static void TestDirectoryIfNotModified(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testDirectoryIfNotModified); }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string ifModifiedSinceˢ => ref ifModifiedSinceˢᵇ;
 private static readonly @string ifModifiedSinceˢᵇ = "If-Modified-Since"u8;
@@ -1095,7 +1093,7 @@ internal static fs.FileInfo mustStat(ж<testing.T> t, @string fileName) {
     return fi;
 }
 
-public static void TestServeContent(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testServeContent(Δp0, Δp1)); }
+public static void TestServeContent(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testServeContent); }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string eTagˢ => ref eTagˢᵇ;
 private static readonly @string eTagˢᵇ = "ETag"u8;
@@ -1373,9 +1371,8 @@ internal static void testServeContent(ж<testing.T> t, testMode mode) { GoFrame 
                 contentΔ1.Seek(0, io.SeekStart);
             }
 
-            var evalᴛ1 = filepath.Base(tt.@file);
             servec.ᐸꟷ(new testServeContent_serveParam(
-                name: evalᴛ1,
+                name: filepath.Base(tt.@file),
                 content: content,
                 modtime: tt.modtime,
                 etag: tt.serveETag,
@@ -1461,8 +1458,7 @@ internal static ref readonly @string keepheaders1ˢ => ref keepheaders1ˢᵇ;
 private static readonly @string keepheaders1ˢᵇ = "keepheaders=1"u8;
 
 public static void TestFileServerErrorMessages(ж<testing.T> t) {
-    run<TжTBRun>(t, [GoFunc("TestFileServerErrorMessages.func1")] (TжTBRun tΔ1Δp, testMode mode) => {
-        var tΔ1 = (ж<testing.T>)tΔ1Δp;
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, [GoFunc("TestFileServerErrorMessages.func1")] (ж<testing.T> tΔ1, testMode mode) => {
         tΔ1.Run(keepheaders0ˢ, [GoFunc("TestFileServerErrorMessages.func1.1")] (ж<testing.T> tΔ2) => {
             testFileServerErrorMessages(tΔ2, mode, false);
         });
@@ -1659,8 +1655,7 @@ public static void TestLinuxSendfileChild(ж<testing.T> _) { GoFrame ᒐ = defau
 
 // Issues 18984, 49552: tests that requests for paths beyond files return not-found errors
 public static void TestFileServerNotDirError(ж<testing.T> t) {
-    run<TжTBRun>(t, [GoFunc("TestFileServerNotDirError.func1")] (TжTBRun tΔ1Δp, testMode mode) => {
-        var tΔ1 = (ж<testing.T>)tΔ1Δp;
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, [GoFunc("TestFileServerNotDirError.func1")] (ж<testing.T> tΔ1, testMode mode) => {
         tΔ1.Run(dirˢ, [GoFunc("TestFileServerNotDirError.func1.1")] (ж<testing.T> tΔ2) => {
             testFileServerNotDirError(tΔ2, mode, [GoFunc("TestFileServerNotDirError.func1.1.1")] (@string path) => ((Δhttp.Dir)path));
         });
@@ -1683,9 +1678,7 @@ internal static ref readonly @string absolutePathˢ => ref absolutePathˢᵇ;
 private static readonly @string absolutePathˢᵇ = "AbsolutePath"u8;
 
 internal static void testFileServerNotDirError(ж<testing.T> t, testMode mode, Func<@string, Δhttp.FileSystem> newfs) {
-    var evalᴛ1 = newfs(testdataˢ);
-    var evalᴛ2 = FileServer(evalᴛ1);
-    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, evalᴛ2).ts;
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, FileServer(newfs(testdataˢ))).ts;
 
     ref var err = ref heap<error>(out var Ꮡerr);
     (var res, err) = ts.Client().Get(ts.URL + "/index.html/not-a-file"u8);
@@ -1704,9 +1697,9 @@ internal static void testFileServerNotDirError(ж<testing.T> t, testMode mode, F
                 tΔ1.Fatal(errNilWantNilˢ);
             }
             if (!errors.Is(Ꮡerr.ValueSlot, fs.ErrNotExist)) {
-                var evalᴛ3 = errors.Is(Ꮡerr.ValueSlot, fs.ErrNotExist);
+                var evalᴛ1 = errors.Is(Ꮡerr.ValueSlot, fs.ErrNotExist);
                 tΔ1.Errorf("err = %v; errors.Is(err, fs.ErrNotExist) = %v; want true", Ꮡerr.ValueSlot,
-                    evalᴛ3);
+                    evalᴛ1);
             }
 
             (_, Ꮡerr.ValueSlot) = fsys.Open(indexHtmlNotADirNotAFileˢ);
@@ -1714,9 +1707,9 @@ internal static void testFileServerNotDirError(ж<testing.T> t, testMode mode, F
                 tΔ1.Fatal(errNilWantNilˢ);
             }
             if (!errors.Is(Ꮡerr.ValueSlot, fs.ErrNotExist)) {
-                var evalᴛ4 = errors.Is(Ꮡerr.ValueSlot, fs.ErrNotExist);
+                var evalᴛ2 = errors.Is(Ꮡerr.ValueSlot, fs.ErrNotExist);
                 tΔ1.Errorf("err = %v; errors.Is(err, fs.ErrNotExist) = %v; want true", Ꮡerr.ValueSlot,
-                    evalᴛ4);
+                    evalᴛ2);
             }
         });
     }
@@ -1761,7 +1754,7 @@ partial struct fileServerCleanPathDir {
 }
 
 internal static (Δhttp.File, error) Open⁔(/*this*/ fileServerCleanPathDir d, @string path) {
-    (d.log).ValueSlot = append((d.log).ValueSlot, path);
+    d.log.ValueSlot = append((d.log).ValueSlot, path);
     if (path == "/"u8 || path == "/dir"u8 || path == "/dir/"u8) {
         // Just return back something that's a directory.
         return ((Δhttp.Dir)(@string)".").Open(".");
@@ -1801,7 +1794,7 @@ public static void TestScanETag(ж<testing.T> t) {
 // Issue 40940: Ensure that we only accept non-negative suffix-lengths
 // in "Range": "bytes=-N", and should reject "bytes=--2".
 public static void TestServeFileRejectsInvalidSuffixLengths(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testServeFileRejectsInvalidSuffixLengths(Δp0, Δp1), slice<testMode>([http1Mode, https1Mode, http2Mode]));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testServeFileRejectsInvalidSuffixLengths, slice<testMode>([http1Mode, https1Mode, http2Mode]));
 }
 internal partial struct testServeFileRejectsInvalidSuffixLengths_tests /*dyn*/ {
     internal @string r;
@@ -1861,7 +1854,7 @@ internal static void testServeFileRejectsInvalidSuffixLengths(ж<testing.T> t, t
 }
 
 public static void TestFileServerMethods(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testFileServerMethods(Δp0, Δp1));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testFileServerMethods);
 }
 internal static void testFileServerMethods(ж<testing.T> t, testMode mode) {
     var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, FileServer((Δhttp.Dir)(@string)testdataˢ)).ts;
@@ -2026,7 +2019,7 @@ internal static void Flush⁔(/*this*/ gzipResponseWriter grw) {
 }
 
 // Issue 63769
-public static void TestFileServerDirWithRootFile(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testFileServerDirWithRootFile(Δp0, Δp1)); }
+public static void TestFileServerDirWithRootFile(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testFileServerDirWithRootFile); }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string fileServerˢ => ref fileServerˢᵇ;
 private static readonly @string fileServerˢᵇ = "FileServer"u8;

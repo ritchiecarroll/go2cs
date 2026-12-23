@@ -338,8 +338,7 @@ internal static partial void run⁔(/*this*/ ж<clientTest> Ꮡtest, ж<testing.
     } else {
         var (flows, err) = Ꮡtest.loadData();
         if (err != nil) {
-            var evalᴛ1 = test.dataPath();
-            t.Fatalf("failed to load data from %s: %v", evalᴛ1, err);
+            t.Fatalf("failed to load data from %s: %v", test.dataPath(), err);
         }
         clientConn = new tls_internal_test_package.replayingConnжConn(Ꮡ(new replayingConn(t: new tls_test_package.testing_TжTB(t), flows: flows, reading: false)));
     }
@@ -464,8 +463,7 @@ internal static partial void run⁔(/*this*/ ж<clientTest> Ꮡtest, ж<testing.
     }
 
     if (test.validate != nil) {
-        var evalᴛ2 = client.ConnectionState();
-        var err = test.validate(evalᴛ2); if (err != nil) {
+        var err = test.validate(client.ConnectionState()); if (err != nil) {
             t.Errorf("validate callback returned error: %s", err);
         }
     }
@@ -1453,8 +1451,7 @@ public static partial void TestServerSelectingUnconfiguredApplicationProtocol(ж
             CipherSuites: [TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256],
             NextProtos: ["http", "something-else"]
         )));
-        var evalᴛ1 = client.Handshake();
-        errChanʗ1.ᐸꟷ(evalᴛ1);
+        errChanʗ1.ᐸꟷ(client.Handshake());
     });
 
     array<byte> header = new(5);
@@ -1729,8 +1726,7 @@ public static partial void TestServerSelectingUnconfiguredCipherSuite(ж<testing
             ServerName: "foo",
             CipherSuites: [TLS_RSA_WITH_AES_128_GCM_SHA256]
         )));
-        var evalᴛ1 = client.Handshake();
-        errChanʗ1.ᐸꟷ(evalᴛ1);
+        errChanʗ1.ᐸꟷ(client.Handshake());
     });
 
     array<byte> header = new(5);
@@ -2001,10 +1997,9 @@ internal static void testVerifyConnection(ж<testing.T> t, uint16 version) {
         serverConfig.Certificates[0].OCSPStaple = slice<byte>("dummy ocsp"u8);
         test.configureServer(serverConfig, ᏑserverCalled);
 
-        var evalᴛ1 = NewLRUClientSessionCache(32);
         var clientConfig = Ꮡ(new Config(
             MaxVersion: version,
-            ClientSessionCache: evalᴛ1,
+            ClientSessionCache: NewLRUClientSessionCache(32),
             RootCAs: rootCAs,
             ServerName: "example.golang",
             Certificates: testCertificates,
@@ -2783,8 +2778,7 @@ internal static partial void testGetClientCertificate(ж<testing.T> t, uint16 ve
         var serverConfig = testConfig.Clone();
         serverConfig.Certificates = [new(ΔCertificate: [testRSA2048Certificate], PrivateKey: testRSA2048PrivateKey.OrTypedNil())];
         serverConfig.ClientAuth = VerifyClientCertIfGiven;
-        var evalᴛ1 = Δx509.NewCertPool();
-        serverConfig.RootCAs = evalᴛ1;
+        serverConfig.RootCAs = Δx509.NewCertPool();
         serverConfig.RootCAs.AddCert(issuer);
         serverConfig.ClientCAs = serverConfig.RootCAs;
         serverConfig.Time = testTime;
@@ -2899,9 +2893,7 @@ public static partial void TestCloseClientConnectionOnIdleServer(ж<testing.T> t
         serverConnʗ1.Read(b[..]);
         clientʗ1.Close();
     });
-    var evalᴛ1 = time.Now();
-    var evalᴛ2 = evalᴛ1.Add(time.Minute);
-    client.SetWriteDeadline(evalᴛ2);
+    client.SetWriteDeadline(time.Now().Add(time.Minute));
     var err = client.Handshake();
     if (err != nil) {
         var (errΔ1, ok) = err._<net.Error>(ᐧ); if (ok && errΔ1.Timeout()) {
@@ -3324,7 +3316,8 @@ public static void TestTLS13ECHRejectionCallbacks(ж<testing.T> t) {
         NotBefore: testConfig.Time().Add(-time.Hour),
         NotAfter: testConfig.Time().Add(time.Hour)
     ));
-    (var certDER, err) = Δx509.CreateCertificate(rand.Reader, tmpl, tmpl, k.Public(), k.OrTypedNil());
+    var evalᴛ1 = k.Public();
+    (var certDER, err) = Δx509.CreateCertificate(rand.Reader, tmpl, tmpl, evalᴛ1, k.OrTypedNil());
     if (err != nil) {
         t.Fatal(err);
     }
@@ -3341,8 +3334,7 @@ public static void TestTLS13ECHRejectionCallbacks(ж<testing.T> t) {
         )
     ];
     serverConfig.MinVersion = VersionTLS13;
-    var evalᴛ1 = Δx509.NewCertPool();
-    clientConfig.RootCAs = evalᴛ1;
+    clientConfig.RootCAs = Δx509.NewCertPool();
     clientConfig.RootCAs.AddCert(cert);
     clientConfig.MinVersion = VersionTLS13;
     (clientConfig.EncryptedClientHelloConfigList, _) = hex.DecodeString("0041fe0d003d0100200020204bed0a11fc0dde595a9b78d966b0011128eb83f65d3c91c1cc5ac786cd246f000400010001ff0e6578616d706c652e676f6c616e670000");

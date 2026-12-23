@@ -109,8 +109,7 @@ internal static partial void doDefaultTest(ж<testing.T> t, @string v) {
             var chʗ1 = ch;
             goǃ([GoFunc("doDefaultTest.func2")] () => { GoFrame ᒐ = default; try {
                 defer(Ꮡwg.Done, ref ᒐ);
-                var evalᴛ1 = Uint64();
-                chʗ1.ᐸꟷ(evalᴛ1);
+                chʗ1.ᐸꟷ(Uint64());
             } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
         }
         break;
@@ -122,8 +121,7 @@ internal static partial void doDefaultTest(ж<testing.T> t, @string v) {
             var chʗ2 = ch;
             goǃ([GoFunc("doDefaultTest.func3")] () => { GoFrame ᒐ = default; try {
                 defer(Ꮡwg.Done, ref ᒐ);
-                var evalᴛ2 = Uint64();
-                chʗ2.ᐸꟷ(evalᴛ2);
+                chʗ2.ᐸꟷ(Uint64());
             } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
         }
         break;
@@ -131,8 +129,7 @@ internal static partial void doDefaultTest(ж<testing.T> t, @string v) {
     case 2: {
         // Start with Uint64 to pick the fast source, then call
         // Seed and Uint64 concurrently.
-        var evalᴛ3 = Uint64();
-        ch.ᐸꟷ(evalᴛ3);
+        ch.ᐸꟷ(Uint64());
         Ꮡwg.Add(goroutines);
         for (nint i = 0; i < goroutines; i++) {
             goǃ([GoFunc("doDefaultTest.func4")] (int64 s) => { GoFrame ᒐ = default; try {
@@ -145,8 +142,7 @@ internal static partial void doDefaultTest(ж<testing.T> t, @string v) {
             var chʗ3 = ch;
             goǃ([GoFunc("doDefaultTest.func5")] () => { GoFrame ᒐ = default; try {
                 defer(Ꮡwg.Done, ref ᒐ);
-                var evalᴛ4 = Uint64();
-                chʗ3.ᐸꟷ(evalᴛ4);
+                chʗ3.ᐸꟷ(Uint64());
             } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
         }
         break;

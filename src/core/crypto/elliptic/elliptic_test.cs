@@ -322,8 +322,7 @@ internal static void testInvalidCoordinates(ж<testing.T> t, global::go.crypto.e
     // y = mod_sqrt(B) if x = 0
     // If there is no modsqrt, there is no point with x = 0, can't test x = P.
     var yyΔ1 = @new<big.Int>().ModSqrt(curve.Params().B, p); if (yyΔ1 != nil) {
-        var evalᴛ1 = big.NewInt(0);
-        if (!curve.IsOnCurve(evalᴛ1, yyΔ1)) {
+        if (!curve.IsOnCurve(big.NewInt(0), yyΔ1)) {
             t.Fatal(modSqrtBIsNotOnTheCurveˢ);
         }
         checkIsOnCurveFalse("P, y", p, yyΔ1);

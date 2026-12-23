@@ -22,14 +22,17 @@ using ꓸꓸꓸany = variadic<any>;
 
 partial class http_test_package {
 
-public static void TestTransportNewClientConnRoundTrip(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testTransportNewClientConnRoundTrip(Δp0, Δp1)); }
+public static void TestTransportNewClientConnRoundTrip(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportNewClientConnRoundTrip); }
 internal static void testTransportNewClientConnRoundTrip(ж<testing.T> t, testMode mode) { GoFrame ᒐ = default; try {
     var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportNewClientConnRoundTrip.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> reqΔ1) => {
         io.WriteString(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), reqΔ1.Host);
     })), optFakeNet.OrTypedNil());
 
     @string scheme = mode.Scheme(); // http or https
-    var (cc, err) = cst.tr.NewClientConn(t.Context(), scheme, cst.ts.Listener.Addr().String());
+    var evalᴛ1 = t.Context();
+    var evalᴛ2 = cst.ts.Listener.Addr();
+    var evalᴛ3 = evalᴛ2.String();
+    var (cc, err) = cst.tr.NewClientConn(evalᴛ1, scheme, evalᴛ3);
     if (err != nil) {
         t.Fatal(err);
     }
@@ -80,7 +83,11 @@ internal static (ж<clientServerTest>, ж<Δhttp.ClientConn>) newClientConnTest(
         };
     }
     var cst = newClientServerTest(t, mode, new http_test_package.http_HandlerFuncᴠHandler(h), opts.ꓸꓸꓸ);
-    var (cc, err) = cst.tr.NewClientConn(t.Context(), mode.Scheme(), cst.ts.Listener.Addr().String());
+    var evalᴛ1 = t.Context();
+    var evalᴛ2 = mode.Scheme();
+    var evalᴛ3 = cst.ts.Listener.Addr();
+    var evalᴛ4 = evalᴛ3.String();
+    var (cc, err) = cst.tr.NewClientConn(evalᴛ1, evalᴛ2, evalᴛ4);
     if (err != nil) {
         t.Fatal(err);
     }

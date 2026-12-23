@@ -74,19 +74,14 @@ public static partial void TestCache(ж<testing.T> t) {
     // Check results.
     foreach (var (k, v) in m) {
         var cv = c.Get(k); if (cv != v) {
-            var evalᴛ1 = str(k);
-            var evalᴛ2 = str(cv);
-            var evalᴛ3 = str(v);
-            t.Fatalf("c.Get(%v) = %v, want %v", evalᴛ1, evalᴛ2, evalᴛ3);
+            t.Fatalf("c.Get(%v) = %v, want %v", str(k), str(cv), str(v));
         }
     }
 
     c.Clear();
     foreach (var (k, _) in m) {
         var cv = c.Get(k); if (cv != nil) {
-            var evalᴛ4 = str(k);
-            var evalᴛ5 = str(cv);
-            t.Fatalf("after GC, c.Get(%v) = %v, want nil", evalᴛ4, evalᴛ5);
+            t.Fatalf("after GC, c.Get(%v) = %v, want nil", str(k), str(cv));
         }
     }
 
@@ -98,9 +93,7 @@ public static partial void TestCache(ж<testing.T> t) {
     runtime.GC();
     foreach (var (k, _) in m) {
         var cv = c.Get(k); if (cv != nil) {
-            var evalᴛ6 = str(k);
-            var evalᴛ7 = str(cv);
-            t.Fatalf("after Clear, c.Get(%v) = %v, want nil", evalᴛ6, evalᴛ7);
+            t.Fatalf("after Clear, c.Get(%v) = %v, want nil", str(k), str(cv));
         }
     }
 
@@ -131,10 +124,7 @@ public static partial void TestCache(ж<testing.T> t) {
 
             foreach (var (k, v) in mΔ1) {
                 var cv = cʗ1.Get(k); if (cv != v) {
-                    var evalᴛ8 = str(k);
-                    var evalᴛ9 = str(cv);
-                    var evalᴛ10 = str(v);
-                    t.Errorf("c.Get(%v) = %v, want %v", evalᴛ8, evalᴛ9, evalᴛ10);
+                    t.Errorf("c.Get(%v) = %v, want %v", str(k), str(cv), str(v));
                     atomic.AddInt32(Ꮡlost, +1);
                 }
             }

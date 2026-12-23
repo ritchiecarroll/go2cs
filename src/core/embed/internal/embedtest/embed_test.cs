@@ -241,8 +241,7 @@ public static void TestAliases(ж<testing.T> t) {
         var got = reflect.ValueOf(g);
         for (nint i = 0; i < got.Len(); i++) {
             if ((byte)got.Index(i).Uint() != wantʗ1[i]) {
-                var evalᴛ1 = got.Bytes();
-                t.Fatalf("got %v want %v", evalᴛ1, wantʗ1);
+                t.Fatalf("got %v want %v", got.Bytes(), wantʗ1);
             }
         }
     }

@@ -124,8 +124,7 @@ public static void TestEverything(ж<testing.T> t) {
                 break;
             }}
             if (!ok) {
-                var evalᴛ1 = (~f).Value.String();
-                t.Error(visitBadValueˢ, evalᴛ1, forˢ, f.Name);
+                t.Error(visitBadValueˢ, (~f).Value.String(), forˢ, f.Name);
             }
         }
     };
@@ -226,9 +225,7 @@ public static void TestGet(ж<testing.T> t) {
                 break;
             }}
             if (!ok) {
-                var evalᴛ1 = g.Get();
-                var evalᴛ2 = g.Get();
-                t.Errorf("Visit: bad value %T(%v) for %s", evalᴛ1, evalᴛ2, f.Name);
+                t.Errorf("Visit: bad value %T(%v) for %s", g.Get(), g.Get(), f.Name);
             }
         }
     };

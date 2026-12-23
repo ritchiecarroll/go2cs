@@ -190,7 +190,7 @@ internal static void check⁔(/*this*/ ж<testConnSet> Ꮡtcs, ж<testing.T> t) 
     }
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡtcs.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
-public static void TestReuseRequest(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testReuseRequest(Δp0, Δp1)); }
+public static void TestReuseRequest(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testReuseRequest); }
 internal static void testReuseRequest(ж<testing.T> t, testMode mode) {
     var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testReuseRequest.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         w.Write(slice<byte>("{}"u8));
@@ -219,7 +219,7 @@ internal static void testReuseRequest(ж<testing.T> t, testMode mode) {
 
 // Two subsequent requests and verify their response is the same.
 // The response from the server is our own IP:port
-public static void TestTransportKeepAlives(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testTransportKeepAlives(Δp0, Δp1), slice<testMode>([http1Mode])); }
+public static void TestTransportKeepAlives(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportKeepAlives, slice<testMode>([http1Mode])); }
 internal static void testTransportKeepAlives(ж<testing.T> t, testMode mode) {
     var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(hostPortHandler)).ts;
 
@@ -252,7 +252,7 @@ internal static void testTransportKeepAlives(ж<testing.T> t, testMode mode) {
 }
 
 public static void TestTransportConnectionCloseOnResponse(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testTransportConnectionCloseOnResponse(Δp0, Δp1));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportConnectionCloseOnResponse);
 }
 internal static void testTransportConnectionCloseOnResponse(ж<testing.T> t, testMode mode) {
     var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(hostPortHandler)).ts;
@@ -269,7 +269,8 @@ internal static void testTransportConnectionCloseOnResponse(ж<testing.T> t, tes
         [GoFunc("testTransportConnectionCloseOnResponse.func1")] @string fetch(nint n) { GoFrame ᒐ = default; try {
             var req = @new<Δhttp.Request>();
             error err = default;
-            (req.URL, err) = url.Parse(tsʗ1.URL + fmt.Sprintf("/?close=%v"u8, connectionClose));
+            var evalᴛ1 = fmt.Sprintf("/?close=%v"u8, connectionClose);
+            (req.URL, err) = url.Parse(tsʗ1.URL + evalᴛ1);
             if (err != nil) {
                 t.Fatalf("URL parse error: %v", err);
             }
@@ -311,7 +312,7 @@ internal static void testTransportConnectionCloseOnResponse(ж<testing.T> t, tes
 // describes the source connection it got (remote port number +
 // address of its net.Conn).
 public static void TestTransportConnectionCloseOnRequest(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testTransportConnectionCloseOnRequest(Δp0, Δp1), slice<testMode>([http1Mode]));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportConnectionCloseOnRequest, slice<testMode>([http1Mode]));
 }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string xSawCloseˢ => ref xSawCloseˢᵇ;
@@ -383,7 +384,7 @@ internal static void testTransportConnectionCloseOnRequest(ж<testing.T> t, test
 // send Connection: close.
 // HTTP/1-only (Connection: close doesn't exist in h2)
 public static void TestTransportConnectionCloseOnRequestDisableKeepAlive(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testTransportConnectionCloseOnRequestDisableKeepAlive(Δp0, Δp1), slice<testMode>([http1Mode]));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportConnectionCloseOnRequestDisableKeepAlive, slice<testMode>([http1Mode]));
 }
 internal static void testTransportConnectionCloseOnRequestDisableKeepAlive(ж<testing.T> t, testMode mode) {
     var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(hostPortHandler)).ts;
@@ -404,7 +405,7 @@ internal static void testTransportConnectionCloseOnRequestDisableKeepAlive(ж<te
 // Test that Transport only sends one "Connection: close", regardless of
 // how "close" was indicated.
 public static void TestTransportRespectRequestWantsClose(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testTransportRespectRequestWantsClose(Δp0, Δp1), slice<testMode>([http1Mode]));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportRespectRequestWantsClose, slice<testMode>([http1Mode]));
 }
 internal partial struct testTransportRespectRequestWantsClose_tests /*dyn*/ {
     internal bool disableKeepAlives;
@@ -460,7 +461,7 @@ internal static void testTransportRespectRequestWantsClose(ж<testing.T> t, test
 }
 
 public static void TestTransportIdleCacheKeys(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testTransportIdleCacheKeys(Δp0, Δp1), slice<testMode>([http1Mode]));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportIdleCacheKeys, slice<testMode>([http1Mode]));
 }
 internal static void testTransportIdleCacheKeys(ж<testing.T> t, testMode mode) {
     var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(hostPortHandler)).ts;
@@ -505,7 +506,7 @@ internal static void testTransportIdleCacheKeys(ж<testing.T> t, testMode mode) 
 
 // Tests that the HTTP transport re-uses connections when a client
 // reads to the end of a response Body without closing it.
-public static void TestTransportReadToEndReusesConn(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testTransportReadToEndReusesConn(Δp0, Δp1)); }
+public static void TestTransportReadToEndReusesConn(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportReadToEndReusesConn); }
 // Hoisted Go string constant (single allocation; Go keeps it in RODATA)
 internal static ref readonly @string msgᶜ1 => ref msgᶜ1ᵇ;
 private static readonly @string msgᶜ1ᵇ = "foobar"u8;
@@ -557,7 +558,7 @@ internal static void testTransportReadToEndReusesConn(ж<testing.T> t, testMode 
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestTransportMaxPerHostIdleConns(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testTransportMaxPerHostIdleConns(Δp0, Δp1), slice<testMode>([http1Mode]));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportMaxPerHostIdleConns, slice<testMode>([http1Mode]));
 }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string res1ˢ => ref res1ˢᵇ;
@@ -612,8 +613,7 @@ internal static partial void testTransportMaxPerHostIdleConns(ж<testing.T> t, t
         var stopʗ3 = stopʗ2;
         defer([GoFunc("testTransportMaxPerHostIdleConns.func2.1")] () => {
             var stopᴛ2 = stopʗ3;
-            var evalᴛ1 = t.Failed();
-            var donechᴛ1 = donechʗ2.ᐸꟷ(evalᴛ1, ꓸꓸꓸ);
+            var donechᴛ1 = donechʗ2.ᐸꟷ(t.Failed(), ꓸꓸꓸ);
             switch (select(ᐸꟷ(stopᴛ2, ꓸꓸꓸ), donechᴛ1)) {
             case 0 when stopᴛ2.ꟷᐳ(out _): {
                 return;
@@ -690,7 +690,7 @@ internal static partial void testTransportMaxPerHostIdleConns(ж<testing.T> t, t
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestTransportMaxConnsPerHostIncludeDialInProgress(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testTransportMaxConnsPerHostIncludeDialInProgress(Δp0, Δp1));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportMaxConnsPerHostIncludeDialInProgress);
 }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string req1ˢ2 => ref req1ˢ2ᵇ;
@@ -777,7 +777,7 @@ internal static partial void testTransportMaxConnsPerHostIncludeDialInProgress(�
 }
 
 public static void TestTransportMaxConnsPerHost(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testTransportMaxConnsPerHost(Δp0, Δp1), slice<testMode>([http1Mode, https1Mode, http2Mode]));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportMaxConnsPerHost, slice<testMode>([http1Mode, https1Mode, http2Mode]));
 }
 internal static partial void testTransportMaxConnsPerHost(ж<testing.T> t, testMode mode) {
     http_internal_test_package.CondSkipHTTP2(new http_test_package.testing_TжTB(t));
@@ -884,7 +884,7 @@ internal static partial void testTransportMaxConnsPerHost(ж<testing.T> t, testM
 }
 
 public static void TestTransportMaxConnsPerHostDialCancellation(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testTransportMaxConnsPerHostDialCancellation(Δp0, Δp1),
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportMaxConnsPerHostDialCancellation,
         testNotParallel, // because test uses SetPendingDialHooks
         slice<testMode>([http1Mode, https1Mode, http2Mode]));
 }
@@ -935,7 +935,7 @@ internal static void testTransportMaxConnsPerHostDialCancellation(ж<testing.T> 
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestTransportRemovesDeadIdleConnections(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testTransportRemovesDeadIdleConnections(Δp0, Δp1), slice<testMode>([http1Mode]));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportRemovesDeadIdleConnections, slice<testMode>([http1Mode]));
 }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string firstˢ => ref firstˢᵇ;
@@ -996,7 +996,7 @@ internal static void testTransportRemovesDeadIdleConnections(ж<testing.T> t, te
 // Test that the Transport notices when a server hangs up on its
 // unexpectedly (a keep-alive connection is closed).
 public static void TestTransportServerClosingUnexpectedly(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testTransportServerClosingUnexpectedly(Δp0, Δp1), slice<testMode>([http1Mode]));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportServerClosingUnexpectedly, slice<testMode>([http1Mode]));
 }
 internal static void testTransportServerClosingUnexpectedly(ж<testing.T> t, testMode mode) {
     var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(hostPortHandler)).ts;
@@ -1056,7 +1056,7 @@ internal static void testTransportServerClosingUnexpectedly(ж<testing.T> t, tes
 // Test for https://golang.org/issue/2616 (appropriate issue number)
 // This fails pretty reliably with GOMAXPROCS=100 or something high.
 public static void TestStressSurpriseServerCloses(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testStressSurpriseServerCloses(Δp0, Δp1), slice<testMode>([http1Mode]));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testStressSurpriseServerCloses, slice<testMode>([http1Mode]));
 }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object skippingTestInShortModeˢ = (@string)"skipping test in short mode"u8;
@@ -1071,7 +1071,7 @@ internal static partial void testStressSurpriseServerCloses(ж<testing.T> t, tes
         w.Write(slice<byte>("Hello"u8));
         w._<Flusher>().Flush();
         var (conn, buf, _) = w._<Hijacker>().Hijack();
-        buf.Value.Writer.Value.Flush();
+        buf.Value.Writer.Flush();
         conn.Close();
     }))).ts;
     var c = ts.Client();
@@ -1112,7 +1112,7 @@ internal static partial void testStressSurpriseServerCloses(ж<testing.T> t, tes
 
 // TestTransportHeadResponses verifies that we deal with Content-Lengths
 // with no bodies properly
-public static void TestTransportHeadResponses(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testTransportHeadResponses(Δp0, Δp1)); }
+public static void TestTransportHeadResponses(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportHeadResponses); }
 internal static void testTransportHeadResponses(ж<testing.T> t, testMode mode) {
     var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportHeadResponses.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         if (r.Method != "HEAD"u8) {
@@ -1151,7 +1151,7 @@ internal static void testTransportHeadResponses(ж<testing.T> t, testMode mode) 
 // TestTransportHeadChunkedResponse verifies that we ignore chunked transfer-encoding
 // on responses to HEAD requests.
 public static void TestTransportHeadChunkedResponse(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testTransportHeadChunkedResponse(Δp0, Δp1), slice<testMode>([http1Mode]), testNotParallel);
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportHeadChunkedResponse, slice<testMode>([http1Mode]), testNotParallel);
 }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string xClientIpportˢ => ref xClientIpportˢᵇ;
@@ -1211,7 +1211,7 @@ internal static slice<roundTripTestsᴛ1> roundTripTests = [
 ];
 
 // Test that the modification made to the Request by the RoundTripper is cleaned up
-public static void TestRoundTripGzip(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testRoundTripGzip(Δp0, Δp1)); }
+public static void TestRoundTripGzip(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testRoundTripGzip); }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string expectAcceptˢ => ref expectAcceptˢᵇ;
 private static readonly @string expectAcceptˢᵇ = "expect_accept"u8;
@@ -1227,9 +1227,8 @@ internal static void testRoundTripGzip(ж<testing.T> t, testMode mode) {
     var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testRoundTripGzip.func1")] (Δhttp.ResponseWriter rw, ж<Δhttp.Request> req) => {
         @string accept = req.Header.Get(acceptEncodingˢ);
         @string expect = req.FormValue(expectAcceptˢ); if (accept != expect) {
-            var evalᴛ1 = req.FormValue(testnumˢ);
             t.Errorf("in handler, test %v: Accept-Encoding = %q, want %q",
-                evalᴛ1, accept, expect);
+                req.FormValue(testnumˢ), accept, expect);
         }
         if (accept == "gzip"u8) {
             rw.Header().Set(contentEncodingˢ, gzipˢ);
@@ -1292,7 +1291,7 @@ internal static void testRoundTripGzip(ж<testing.T> t, testMode mode) {
     }
 }
 
-public static void TestTransportGzip(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testTransportGzip(Δp0, Δp1)); }
+public static void TestTransportGzip(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportGzip); }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object httpsGoDevIssue56020ˢ = (@string)"https://go.dev/issue/56020"u8;
 
@@ -1566,7 +1565,7 @@ public static void TestTransportExpect100Continue500ResponseTimeout(ж<testing.T
 }
 
 public static void TestSOCKS5Proxy(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testSOCKS5Proxy(Δp0, Δp1), slice<testMode>([http1Mode, https1Mode, http2Mode]));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testSOCKS5Proxy, slice<testMode>([http1Mode, https1Mode, http2Mode]));
 }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string xSentinelˢ => ref xSentinelˢᵇ;
@@ -1636,8 +1635,7 @@ internal static void testSOCKS5Proxy(ж<testing.T> t, testMode mode) { GoFrame �
             tΔ1.Errorf("socks5 proxy connect write: %v", errΔ6);
             return;
         }
-        var evalᴛ1 = fmt.Sprintf("proxy for %s:%d"u8, ip, port);
-        chʗ1.ᐸꟷ(evalᴛ1);
+        chʗ1.ᐸꟷ(fmt.Sprintf("proxy for %s:%d"u8, ip, port));
 
         // Implement proxying.
         @string targetHost = net.JoinHostPort(ip.String(), strconv.Itoa((nint)port));
@@ -1671,7 +1669,8 @@ internal static void testSOCKS5Proxy(ж<testing.T> t, testMode mode) { GoFrame �
             var proxyʗ2 = proxyʗ1;
             goǃ(proxyʗ2, tΔ2);
             var c = ts.Client();
-            c.Transport._<ж<Δhttp.Transport>>().Proxy = ProxyURL(puʗ1);
+            var evalᴛ1 = ProxyURL(puʗ1);
+            c.Transport._<ж<Δhttp.Transport>>().Proxy = evalᴛ1;
             var (r, errΔ7) = c.Head(ts.URL);
             if (errΔ7 != nil) {
                 tΔ2.Fatal(errΔ7);
@@ -1777,7 +1776,8 @@ public static void TestTransportProxy(ж<testing.T> t) { GoFrame ᒐ = default; 
                 c = ts.Client();
             }
 
-            c.Transport._<ж<Δhttp.Transport>>().Proxy = ProxyURL(pu);
+            var evalᴛ1 = ProxyURL(pu);
+            c.Transport._<ж<Δhttp.Transport>>().Proxy = evalᴛ1;
             {
                 var (_, errΔ1) = c.Head(ts.URL); if (errΔ1 != nil) {
                     tΔ1.Error(errΔ1);
@@ -2058,7 +2058,8 @@ public static void TestOnProxyConnectResponse(ж<testing.T> t) {
             ), default);
         };
 
-        c.Transport._<ж<Δhttp.Transport>>().Proxy = ProxyURL(pu);
+        var evalᴛ1 = ProxyURL(pu);
+        c.Transport._<ж<Δhttp.Transport>>().Proxy = evalᴛ1;
         var puʗ1 = pu;
         var tcaseʗ2 = tcase;
         var tsʗ1 = ts;
@@ -2239,7 +2240,7 @@ public static void TestTransportDialPreservesNetOpProxyError(ж<testing.T> t) { 
 // (A bug caused dialConn to instead write the per-request Proxy-Authorization
 // header through to the shared Header instance, introducing a data race.)
 public static void TestTransportProxyDialDoesNotMutateProxyConnectHeader(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testTransportProxyDialDoesNotMutateProxyConnectHeader(Δp0, Δp1));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportProxyDialDoesNotMutateProxyConnectHeader);
 }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string aladdinˢ2 => ref aladdinˢ2ᵇ;
@@ -2284,7 +2285,7 @@ internal static void testTransportProxyDialDoesNotMutateProxyConnectHeader(ж<te
 // client gets the same value back. This is more cute than anything,
 // but checks that we don't recurse forever, and checks that
 // Content-Encoding is removed.
-public static void TestTransportGzipRecursive(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testTransportGzipRecursive(Δp0, Δp1)); }
+public static void TestTransportGzipRecursive(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportGzipRecursive); }
 internal static void testTransportGzipRecursive(ж<testing.T> t, testMode mode) {
     var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportGzipRecursive.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         w.Header().Set(contentEncodingˢ, gzipˢ);
@@ -2312,7 +2313,7 @@ internal static void testTransportGzipRecursive(ж<testing.T> t, testMode mode) 
 
 // golang.org/issue/7750: request fails when server replies with
 // a short gzip body
-public static void TestTransportGzipShort(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testTransportGzipShort(Δp0, Δp1)); }
+public static void TestTransportGzipShort(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportGzipShort); }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object expectAnErrorFromReadingˢ = (@string)"Expect an error from reading a body."u8;
 
@@ -2350,7 +2351,7 @@ internal static nint waitNumGoroutine(nint nmax) {
 
 // tests that persistent goroutine connections shut down when no longer desired.
 public static void TestTransportPersistConnLeak(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testTransportPersistConnLeak(Δp0, Δp1), testNotParallel);
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportPersistConnLeak, testNotParallel);
 }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object flakyInHttp2ˢ = (@string)"flaky in HTTP/2"u8;
@@ -2439,7 +2440,7 @@ internal static partial void testTransportPersistConnLeak(ж<testing.T> t, testM
 // golang.org/issue/4531: Transport leaks goroutines when
 // request.ContentLength is explicitly short
 public static void TestTransportPersistConnLeakShortBody(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testTransportPersistConnLeakShortBody(Δp0, Δp1), testNotParallel);
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportPersistConnLeakShortBody, testNotParallel);
 }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object expectAnErrorFromWritingˢ = (@string)"Expect an error from writing too long of a body."u8;
@@ -2458,7 +2459,8 @@ internal static void testTransportPersistConnLeakShortBody(ж<testing.T> t, test
     nint n0 = runtime.NumGoroutine();
     var body = slice<byte>("Hello"u8);
     for (nint i = 0; i < 20; i++) {
-        var (req, err) = NewRequest(postˢ, ts.URL, new http_test_package.bytes_ReaderжReader(bytes.NewReader(body)));
+        var evalᴛ1 = bytes.NewReader(body);
+        var (req, err) = NewRequest(postˢ, ts.URL, new http_test_package.bytes_ReaderжReader(evalᴛ1));
         if (err != nil) {
             t.Fatal(err);
         }
@@ -2533,7 +2535,7 @@ internal static (int64 total, int64 live) Read⁔(/*this*/ ж<countingDialer> �
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (total, live); }
 
 public static void TestTransportPersistConnLeakNeverIdle(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testTransportPersistConnLeakNeverIdle(Δp0, Δp1), slice<testMode>([http1Mode]));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportPersistConnLeakNeverIdle, slice<testMode>([http1Mode]));
 }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object expectedBrokenConnectionˢ = (@string)"expected broken connection"u8;
@@ -2563,7 +2565,8 @@ internal static void testTransportPersistConnLeakNeverIdle(ж<testing.T> t, test
             t.Fatalf("Count of live client net.Conns (%d) not lower than total (%d) after %d Do / GC iterations.", live, total, i);
         }
 
-        var (req, err) = NewRequest(postˢ, ts.URL, new http_test_package.bytes_ReaderжReader(bytes.NewReader(body)));
+        var evalᴛ1 = bytes.NewReader(body);
+        var (req, err) = NewRequest(postˢ, ts.URL, new http_test_package.bytes_ReaderжReader(evalᴛ1));
         if (err != nil) {
             t.Fatal(err);
         }
@@ -2616,7 +2619,7 @@ internal static int64 /*live*/ Read⁔(/*this*/ ж<contextCounter> Ꮡcc) { int6
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return live; }
 
 public static void TestTransportPersistConnContextLeakMaxConnsPerHost(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testTransportPersistConnContextLeakMaxConnsPerHost(Δp0, Δp1));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportPersistConnContextLeakMaxConnsPerHost);
 }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object httpsGoDevIssue56021ˢ = (@string)"https://go.dev/issue/56021"u8;
@@ -2652,7 +2655,8 @@ internal static void testTransportPersistConnContextLeakMaxConnsPerHost(ж<testi
                 defer(Ꮡwg.Done, ref ᒐ);
 
                 var ctxΔ1 = cc.Track(ctxʗ2);
-                var (req, err) = NewRequest(postˢ, tsʗ2.URL, new http_test_package.bytes_ReaderжReader(bytes.NewReader(bodyʗ2)));
+                var evalᴛ1 = bytes.NewReader(bodyʗ2);
+                var (req, err) = NewRequest(postˢ, tsʗ2.URL, new http_test_package.bytes_ReaderжReader(evalᴛ1));
                 if (err != nil) {
                     t.Error(err);
                 }
@@ -2687,7 +2691,7 @@ internal static void testTransportPersistConnContextLeakMaxConnsPerHost(ж<testi
 }
 
 // This used to crash; https://golang.org/issue/3266
-public static void TestTransportIdleConnCrash(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testTransportIdleConnCrash(Δp0, Δp1)); }
+public static void TestTransportIdleConnCrash(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportIdleConnCrash); }
 internal static partial void testTransportIdleConnCrash(ж<testing.T> t, testMode mode) {
     ref var tr = ref heap<ж<Δhttp.Transport>>(out var Ꮡtr);
 
@@ -2721,7 +2725,7 @@ internal static partial void testTransportIdleConnCrash(ж<testing.T> t, testMod
 // before the response body has been read. This was a regression
 // which sadly lacked a triggering test. The large response body made
 // the old race easier to trigger.
-public static void TestIssue3644(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testIssue3644(Δp0, Δp1)); }
+public static void TestIssue3644(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testIssue3644); }
 internal static void testIssue3644(ж<testing.T> t, testMode mode) { GoFrame ᒐ = default; try {
     UntypedInt numFoos = 5000;
     var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testIssue3644.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
@@ -2749,7 +2753,7 @@ internal static void testIssue3644(ж<testing.T> t, testMode mode) { GoFrame ᒐ
 // the entire request body.
 public static void TestIssue3595(ж<testing.T> t) {
     // Not parallel: modifies the global rstAvoidanceDelay.
-    run<TжTBRun>(t, (Δp0, Δp1) => testIssue3595(Δp0, Δp1), testNotParallel);
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testIssue3595, testNotParallel);
 }
 // Hoisted Go string constant (single allocation; Go keeps it in RODATA)
 internal static ref readonly @string deniedMsgᶜ => ref deniedMsgᶜᵇ;
@@ -2800,7 +2804,7 @@ internal static void testIssue3595(ж<testing.T> t, testMode mode) {
 
 // From https://golang.org/issue/4454 ,
 // "client fails to handle requests with no body and chunked encoding"
-public static void TestChunkedNoContent(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testChunkedNoContent(Δp0, Δp1)); }
+public static void TestChunkedNoContent(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testChunkedNoContent); }
 internal static void testChunkedNoContent(ж<testing.T> t, testMode mode) {
     var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testChunkedNoContent.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         w.WriteHeader(StatusNoContent);
@@ -2823,7 +2827,7 @@ internal static void testChunkedNoContent(ж<testing.T> t, testMode mode) {
 }
 
 public static void TestTransportConcurrency(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testTransportConcurrency(Δp0, Δp1), testNotParallel, slice<testMode>([http1Mode]));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportConcurrency, testNotParallel, slice<testMode>([http1Mode]));
 }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string echoˢ => ref echoˢᵇ;
@@ -2892,13 +2896,12 @@ internal static partial void testTransportConcurrency(ж<testing.T> t, testMode 
         });
     }
     for (nint i = 0; i < numReqs; i++) {
-        var evalᴛ1 = fmt.Sprintf("request-%d"u8, i);
-        reqs.ᐸꟷ(evalᴛ1);
+        reqs.ᐸꟷ(fmt.Sprintf("request-%d"u8, i));
     }
     Ꮡwg.Wait();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-public static void TestIssue4191_InfiniteGetTimeout(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testIssue4191_InfiniteGetTimeout(Δp0, Δp1)); }
+public static void TestIssue4191_InfiniteGetTimeout(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testIssue4191_InfiniteGetTimeout); }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string getˢ6 => ref getˢ6ᵇ;
 private static readonly @string getˢ6ᵇ = "/get"u8;
@@ -2944,7 +2947,7 @@ internal static void testIssue4191_InfiniteGetTimeout(ж<testing.T> t, testMode 
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestIssue4191_InfiniteGetToPutTimeout(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testIssue4191_InfiniteGetToPutTimeout(Δp0, Δp1), slice<testMode>([http1Mode]));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testIssue4191_InfiniteGetToPutTimeout, slice<testMode>([http1Mode]));
 }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string putˢ2 => ref putˢ2ᵇ;
@@ -3015,7 +3018,7 @@ internal static void testIssue4191_InfiniteGetToPutTimeout(ж<testing.T> t, test
     ts.Close();
 }
 
-public static void TestTransportResponseHeaderTimeout(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testTransportResponseHeaderTimeout(Δp0, Δp1)); }
+public static void TestTransportResponseHeaderTimeout(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportResponseHeaderTimeout); }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object skippingTimeoutTestInˢ = (@string)"skipping timeout test in -short mode"u8;
 internal static ref readonly @string fastˢ => ref fastˢᵇ;
@@ -3199,8 +3202,7 @@ private static readonly @string contextCancelˢᵇ = "ContextCancel"u8;
 internal static void runCancelTest(ж<testing.T> t, Action<ж<testing.T>, cancelTest> f, params ꓸꓸꓸany optsʗp) {
     var opts = optsʗp;
 
-    run<TжTBRun>(t, [GoFunc("runCancelTest.func1")] (TжTBRun tΔ1Δp, testMode mode) => {
-        var tΔ1 = (ж<testing.T>)tΔ1Δp;
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, [GoFunc("runCancelTest.func1")] (ж<testing.T> tΔ1, testMode mode) => {
         if (mode == http1Mode) {
             tΔ1.Run(transportCancelˢ, [GoFunc("runCancelTest.func1.1")] (ж<testing.T> tΔ2) => {
                 runCancelTestTransport(tΔ2, mode, f);
@@ -3459,7 +3461,8 @@ internal static void testTransportCancelRequestWithBody(ж<testing.T> t, cancelT
     var c = ts.Client();
     var tr = c.Transport._<ж<Δhttp.Transport>>();
 
-    var (req, _) = NewRequest(postˢ, ts.URL, new http_test_package.strings_ReaderжReader(strings.NewReader(withbodyˢ)));
+    var evalᴛ1 = strings.NewReader(withbodyˢ);
+    var (req, _) = NewRequest(postˢ, ts.URL, new http_test_package.strings_ReaderжReader(evalᴛ1));
     req = test.newReq(req);
 
     var (res, err) = c.Do(req);
@@ -3497,8 +3500,7 @@ internal static void testTransportCancelRequestWithBody(ж<testing.T> t, cancelT
 
 public static void TestTransportCancelRequestBeforeDo(ж<testing.T> t) {
     // We can't cancel a request that hasn't started using Transport.CancelRequest.
-    run<TжTBRun>(t, [GoFunc("TestTransportCancelRequestBeforeDo.func1")] (TжTBRun tΔ1Δp, testMode mode) => {
-        var tΔ1 = (ж<testing.T>)tΔ1Δp;
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, [GoFunc("TestTransportCancelRequestBeforeDo.func1")] (ж<testing.T> tΔ1, testMode mode) => {
         tΔ1.Run(requestCancelˢ, [GoFunc("TestTransportCancelRequestBeforeDo.func1.1")] (ж<testing.T> tΔ2) => {
             runCancelTestChannel(tΔ2, mode, testTransportCancelRequestBeforeDo);
         });
@@ -3580,7 +3582,7 @@ internal static partial void testTransportCancelRequestBeforeResponseHeaders(ж<
 // golang.org/issue/3672 -- Client can't close HTTP stream
 // Calling Close on a Response.Body used to just read until EOF.
 // Now it actually closes the TCP connection.
-public static void TestTransportCloseResponseBody(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testTransportCloseResponseBody(Δp0, Δp1)); }
+public static void TestTransportCloseResponseBody(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportCloseResponseBody); }
 internal static void testTransportCloseResponseBody(ж<testing.T> t, testMode mode) { GoFrame ᒐ = default; try {
     var writeErr = new channel<error>(1);
     var msg = slice<byte>("young\n"u8);
@@ -3702,7 +3704,7 @@ public static void TestTransportEmptyMethod(ж<testing.T> t) {
     }
 }
 
-public static void TestTransportSocketLateBinding(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testTransportSocketLateBinding(Δp0, Δp1)); }
+public static void TestTransportSocketLateBinding(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportSocketLateBinding); }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string fooIpportˢ => ref fooIpportˢᵇ;
 private static readonly @string fooIpportˢᵇ = "foo-ipport"u8;
@@ -3856,9 +3858,9 @@ public static void TestTransportReading100Continue(ж<testing.T> t) { GoFrame �
             @string resCode = req.Header.Get(xWantResponseCodeˢ);
             if (resCode == ""u8) {
                 resCode = continueˢ2;
-                if (((@string)slurp) != reqBodyʗ1(n)) {
-                    var evalᴛ1 = reqBodyʗ1(n);
-                    t.Errorf("Server got %q, %v; want %q", slurp, err, evalᴛ1);
+                var evalᴛ1 = reqBodyʗ1(n);
+                if (((@string)slurp) != evalᴛ1) {
+                    t.Errorf("Server got %q, %v; want %q", slurp, err, reqBodyʗ1(n));
                 }
             }
             @string body = fmt.Sprintf("Response number %d"u8, n);
@@ -3938,7 +3940,7 @@ Content-Length: %d
 // Issue 17739: the HTTP client must ignore any unknown 1xx
 // informational responses before the actual response.
 public static void TestTransportIgnore1xxResponses(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testTransportIgnore1xxResponses(Δp0, Δp1), slice<testMode>([http1Mode]));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportIgnore1xxResponses, slice<testMode>([http1Mode]));
 }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string code123HeaderMapFooBarˢ => ref code123HeaderMapFooBarˢᵇ;
@@ -3947,8 +3949,8 @@ private static readonly @string code123HeaderMapFooBarˢᵇ = "1xx: code=123, he
 internal static void testTransportIgnore1xxResponses(ж<testing.T> t, testMode mode) { GoFrame ᒐ = default; try {
     var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportIgnore1xxResponses.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         var (conn, buf, _) = w._<Hijacker>().Hijack();
-        buf.Value.Writer.Value.Write(slice<byte>("HTTP/1.1 123 OneTwoThree\r\nFoo: bar\r\n\r\nHTTP/1.1 200 OK\r\nBar: baz\r\nContent-Length: 5\r\n\r\nHello"u8));
-        buf.Value.Writer.Value.Flush();
+        buf.Value.Writer.Write(slice<byte>("HTTP/1.1 123 OneTwoThree\r\nFoo: bar\r\n\r\nHTTP/1.1 200 OK\r\nBar: baz\r\nContent-Length: 5\r\n\r\nHello"u8));
+        buf.Value.Writer.Flush();
         conn.Close();
     })));
     cst.tr.DisableKeepAlives = true; // prevent log spam; our test server is hanging up anyway
@@ -3975,7 +3977,7 @@ internal static void testTransportIgnore1xxResponses(ж<testing.T> t, testMode m
     }
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-public static void TestTransportLimits1xxResponses(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testTransportLimits1xxResponses(Δp0, Δp1)); }
+public static void TestTransportLimits1xxResponses(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportLimits1xxResponses); }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string xHeaderˢ => ref xHeaderˢᵇ;
 private static readonly @string xHeaderˢᵇ = "X-Header"u8;
@@ -4009,7 +4011,7 @@ internal static void testTransportLimits1xxResponses(ж<testing.T> t, testMode m
 }
 
 public static void TestTransportDoesNotLimitDelivered1xxResponses(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testTransportDoesNotLimitDelivered1xxResponses(Δp0, Δp1));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportDoesNotLimitDelivered1xxResponses);
 }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object skipUntilXNetHttp2ˢ = (@string)"skip until x/net/http2 updated"u8;
@@ -4050,14 +4052,14 @@ internal static void testTransportDoesNotLimitDelivered1xxResponses(ж<testing.T
 // Issue 26161: the HTTP client must treat 101 responses
 // as the final response.
 public static void TestTransportTreat101Terminal(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testTransportTreat101Terminal(Δp0, Δp1), slice<testMode>([http1Mode]));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportTreat101Terminal, slice<testMode>([http1Mode]));
 }
 internal static void testTransportTreat101Terminal(ж<testing.T> t, testMode mode) { GoFrame ᒐ = default; try {
     var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportTreat101Terminal.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         var (conn, buf, _) = w._<Hijacker>().Hijack();
-        buf.Value.Writer.Value.Write(slice<byte>("HTTP/1.1 101 Switching Protocols\r\n\r\n"u8));
-        buf.Value.Writer.Value.Write(slice<byte>("HTTP/1.1 204 No Content\r\n\r\n"u8));
-        buf.Value.Writer.Value.Flush();
+        buf.Value.Writer.Write(slice<byte>("HTTP/1.1 101 Switching Protocols\r\n\r\n"u8));
+        buf.Value.Writer.Write(slice<byte>("HTTP/1.1 204 No Content\r\n\r\n"u8));
+        buf.Value.Writer.Flush();
         conn.Close();
     })));
     var (res, err) = cst.c.Get(cst.ts.URL);
@@ -4217,7 +4219,7 @@ public static void TestProxyFromEnvironmentLowerCase(ж<testing.T> t) { GoFrame 
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestIdleConnChannelLeak(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testIdleConnChannelLeak(Δp0, Δp1), slice<testMode>([http1Mode]), testNotParallel);
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testIdleConnChannelLeak, slice<testMode>([http1Mode]), testNotParallel);
 }
 internal static void testIdleConnChannelLeak(ж<testing.T> t, testMode mode) { GoFrame ᒐ = default; try {
     // Not parallel: uses global test hooks.
@@ -4278,7 +4280,7 @@ internal static void testIdleConnChannelLeak(ж<testing.T> t, testMode mode) { G
 // body into a ReadCloser if it's a Closer, and that the Transport
 // then closes it.
 public static void TestTransportClosesRequestBody(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testTransportClosesRequestBody(Δp0, Δp1), slice<testMode>([http1Mode]));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportClosesRequestBody, slice<testMode>([http1Mode]));
 }
 internal static void testTransportClosesRequestBody(ж<testing.T> t, testMode mode) {
     var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportClosesRequestBody.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
@@ -4289,7 +4291,8 @@ internal static void testTransportClosesRequestBody(ж<testing.T> t, testMode mo
 
     ref var closes = ref heap<nint>(0, out var Ꮡcloses);
 
-    var (res, err) = c.Post(ts.URL, textPlainˢ, new countCloseReader(Ꮡcloses, new http_test_package.strings_ReaderжReader(strings.NewReader(helloˢ))));
+    var evalᴛ1 = strings.NewReader(helloˢ);
+    var (res, err) = c.Post(ts.URL, textPlainˢ, new countCloseReader(Ꮡcloses, new http_test_package.strings_ReaderжReader(evalᴛ1)));
     if (err != nil) {
         t.Fatal(err);
     }
@@ -4359,7 +4362,7 @@ public static partial void TestTransportTLSHandshakeTimeout(ж<testing.T> t) { G
 
 // Trying to repro golang.org/issue/3514
 public static void TestTLSServerClosesConnection(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testTLSServerClosesConnection(Δp0, Δp1), slice<testMode>([https1Mode]));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTLSServerClosesConnection, slice<testMode>([https1Mode]));
 }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string keepAliveThenDieˢ => ref keepAliveThenDieˢᵇ;
@@ -4453,7 +4456,7 @@ internal static (nint n, error err) Read⁔(/*this*/ byteFromChanReader c, slice
 // questionable state.
 // golang.org/issue/7569
 public static void TestTransportNoReuseAfterEarlyResponse(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testTransportNoReuseAfterEarlyResponse(Δp0, Δp1), slice<testMode>([http1Mode]), testNotParallel);
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportNoReuseAfterEarlyResponse, slice<testMode>([http1Mode]), testNotParallel);
 }
 internal partial struct testTransportNoReuseAfterEarlyResponse_sconn /*dyn*/ {
     /*embed*/ public global::go.sync_package.Mutex Mutex;
@@ -4507,7 +4510,9 @@ internal static void testTransportNoReuseAfterEarlyResponse(ж<testing.T> t, tes
 
     UntypedInt bodySize = /* 256 << 10 */ 262144;
     var finalBit = new byteFromChanReader(1);
-    var (req, _) = NewRequest(postˢ, ts.URL, io.MultiReader(io.LimitReader((neverEnding)(rune)'x', bodySize - 1), finalBit));
+    var evalᴛ1 = io.LimitReader((neverEnding)(rune)'x', bodySize - 1);
+    var evalᴛ2 = io.MultiReader(evalᴛ1, finalBit);
+    var (req, _) = NewRequest(postˢ, ts.URL, evalᴛ2);
     req.ContentLength = bodySize;
     var (res, err) = c.Do(req);
     var errΔ1 = wantBody(res, err, fooˢ); if (errΔ1 != nil) {
@@ -4526,7 +4531,7 @@ internal static void testTransportNoReuseAfterEarlyResponse(ж<testing.T> t, tes
 
 // Tests that we don't leak Transport persistConn.readLoop goroutines
 // when a server hangs up immediately after saying it would keep-alive.
-public static void TestTransportIssue10457(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testTransportIssue10457(Δp0, Δp1), slice<testMode>([http1Mode])); }
+public static void TestTransportIssue10457(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportIssue10457, slice<testMode>([http1Mode])); }
 internal static void testTransportIssue10457(ж<testing.T> t, testMode mode) { GoFrame ᒐ = default; try {
     var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportIssue10457.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         // Send a response with no body, keep-alive
@@ -4579,7 +4584,7 @@ internal static (nint n, error err) Write⁔(/*this*/ writerFuncConn c, slice<by
 // This automatically prevents an infinite resend loop because we'll run out of
 // the cached keep-alive connections eventually.
 public static void TestRetryRequestsOnError(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testRetryRequestsOnError(Δp0, Δp1), testNotParallel, slice<testMode>([http1Mode]));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testRetryRequestsOnError, testNotParallel, slice<testMode>([http1Mode]));
 }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string httpFakeGolangˢ => ref httpFakeGolangˢᵇ;
@@ -4762,7 +4767,7 @@ Handler
 }
 
 // Issue 6981
-public static void TestTransportClosesBodyOnError(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testTransportClosesBodyOnError(Δp0, Δp1)); }
+public static void TestTransportClosesBodyOnError(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportClosesBodyOnError); }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string fakeErrorˢ => ref fakeErrorˢᵇ;
 private static readonly @string fakeErrorˢᵇ = "fake error"u8;
@@ -4782,9 +4787,12 @@ internal static void testTransportClosesBodyOnError(ж<testing.T> t, testMode mo
     var c = ts.Client();
     var fakeErr = errors.New(fakeErrorˢ);
     var didClose = new channel<bool>(1);
+    var evalᴛ1 = io.LimitReader((neverEnding)(rune)'x', (int64)1 << 20);
+    var evalᴛ2 = iotest.ErrReader(fakeErr);
+    var evalᴛ3 = io.MultiReader(evalᴛ1, evalᴛ2);
         var didCloseʗ1 = didClose;
     var (req, _) = NewRequest(postˢ, ts.URL, new testTransportClosesBodyOnError_body(
-        io.MultiReader(io.LimitReader((neverEnding)(rune)'x', (int64)1 << 20), iotest.ErrReader(fakeErr)),
+        evalᴛ3,
         new http_test_package.closerFuncᴠCloser(new closerFunc([GoFunc("testTransportClosesBodyOnError.func2")] () => {
             var didCloseᴛ1 = didCloseʗ1.ᐸꟷ(true, ꓸꓸꓸ);
             switch (builtin.trySelect(didCloseᴛ1)) {
@@ -4819,7 +4827,7 @@ internal static void testTransportClosesBodyOnError(ж<testing.T> t, testMode mo
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestTransportDialTLS(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testTransportDialTLS(Δp0, Δp1), slice<testMode>([https1Mode, http2Mode]));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportDialTLS, slice<testMode>([https1Mode, http2Mode]));
 }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object didnTGetRequestˢ = (@string)"didn't get request"u8;
@@ -4861,7 +4869,7 @@ internal static void testTransportDialTLS(ж<testing.T> t, testMode mode) {
     }
 }
 
-public static void TestTransportDialContext(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testTransportDialContext(Δp0, Δp1)); }
+public static void TestTransportDialContext(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportDialContext); }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string someKeyˢ => ref someKeyˢᵇ;
 private static readonly @string someKeyˢᵇ = "some-key"u8;
@@ -4907,7 +4915,7 @@ internal static void testTransportDialContext(ж<testing.T> t, testMode mode) {
 }
 
 public static void TestTransportDialTLSContext(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testTransportDialTLSContext(Δp0, Δp1), slice<testMode>([https1Mode, http2Mode]));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportDialTLSContext, slice<testMode>([https1Mode, http2Mode]));
 }
 internal static void testTransportDialTLSContext(ж<testing.T> t, testMode mode) {
     @string ctxKey = someKeyˢ;
@@ -5267,7 +5275,7 @@ internal static void testTransportRemovesConnsAfterBroken(ж<testing.T> t, testM
 // implicitly ask for gzip support. If they want that, they need to do it
 // on their own.
 // golang.org/issue/8923
-public static void TestTransportRangeAndGzip(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testTransportRangeAndGzip(Δp0, Δp1)); }
+public static void TestTransportRangeAndGzip(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportRangeAndGzip); }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object transportAdvertisedGzipˢ = (@string)"Transport advertised gzip support in the Accept header"u8;
 internal static readonly object noRangeInRequestˢ = (@string)"no Range in request"u8;
@@ -5295,7 +5303,7 @@ internal static void testTransportRangeAndGzip(ж<testing.T> t, testMode mode) {
 }
 
 // Test for issue 10474
-public static void TestTransportResponseCancelRace(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testTransportResponseCancelRace(Δp0, Δp1)); }
+public static void TestTransportResponseCancelRace(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportResponseCancelRace); }
 internal static void testTransportResponseCancelRace(ж<testing.T> t, testMode mode) {
     var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportResponseCancelRace.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         // important that this response has a body.
@@ -5333,7 +5341,7 @@ internal static void testTransportResponseCancelRace(ж<testing.T> t, testMode m
 
 // Test for issue 19248: Content-Encoding's value is case insensitive.
 public static void TestTransportContentEncodingCaseInsensitive(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testTransportContentEncodingCaseInsensitive(Δp0, Δp1));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportContentEncodingCaseInsensitive);
 }
 // Hoisted Go string constant (single allocation; Go keeps it in RODATA)
 internal static ref readonly @string encodedStringᶜ => ref encodedStringᶜᵇ;
@@ -5370,7 +5378,7 @@ internal static void testTransportContentEncodingCaseInsensitive(ж<testing.T> t
 
 // https://go.dev/issue/49621
 public static void TestConnClosedBeforeRequestIsWritten(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testConnClosedBeforeRequestIsWritten(Δp0, Δp1), testNotParallel, slice<testMode>([http1Mode]));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testConnClosedBeforeRequestIsWritten, testNotParallel, slice<testMode>([http1Mode]));
 }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string errorˢ => ref errorˢᵇ;
@@ -5398,7 +5406,9 @@ internal static void testConnClosedBeforeRequestIsWritten(ж<testing.T> t, testM
     });
     defer(http_internal_test_package.SetEnterRoundTripHook, (Action)(default), ref ᒐ);
     ref var closes = ref heap(new nint(), out var Ꮡcloses);
-    var (_, err) = ts.Client().Post(ts.URL, textPlainˢ, new countCloseReader(Ꮡcloses, new http_test_package.strings_ReaderжReader(strings.NewReader(helloˢ))));
+    var evalᴛ1 = ts.Client();
+    var evalᴛ2 = strings.NewReader(helloˢ);
+    var (_, err) = evalᴛ1.Post(ts.URL, textPlainˢ, new countCloseReader(Ꮡcloses, new http_test_package.strings_ReaderжReader(evalᴛ2)));
     if (err == nil) {
         t.Fatalf("expected request to fail, but it did not");
     }
@@ -5528,7 +5538,7 @@ public static partial void TestTransportFlushesBodyChunks(ж<testing.T> t) { GoF
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Issue 22088: flush Transport request headers if we're not sure the body won't block on read.
-public static void TestTransportFlushesRequestHeader(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testTransportFlushesRequestHeader(Δp0, Δp1)); }
+public static void TestTransportFlushesRequestHeader(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportFlushesRequestHeader); }
 internal static partial void testTransportFlushesRequestHeader(ж<testing.T> t, testMode mode) {
     var gotReq = new channel<EmptyStruct>(0);
     var gotReqʗ1 = gotReq;
@@ -5578,7 +5588,7 @@ internal static error Close⁔(/*this*/ ref wgReadCloser c) {
 // Issue 11745.
 public static void TestTransportPrefersResponseOverWriteError(ж<testing.T> t) {
     // Not parallel: modifies the global rstAvoidanceDelay.
-    run<TжTBRun>(t, (Δp0, Δp1) => testTransportPrefersResponseOverWriteError(Δp0, Δp1), testNotParallel);
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportPrefersResponseOverWriteError, testNotParallel);
 }
 internal static void testTransportPrefersResponseOverWriteError(ж<testing.T> t, testMode mode) {
     if (testing.Short()) {
@@ -5732,7 +5742,7 @@ internal static void testTransportAutoHTTP(ж<testing.T> t, ж<Δhttp.Transport>
 // Plus it's nice to be consistent and not have timing-dependent
 // behavior.
 public static void TestTransportReuseConnEmptyResponseBody(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testTransportReuseConnEmptyResponseBody(Δp0, Δp1));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportReuseConnEmptyResponseBody);
 }
 internal static void testTransportReuseConnEmptyResponseBody(ж<testing.T> t, testMode mode) {
     var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportReuseConnEmptyResponseBody.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
@@ -5859,15 +5869,13 @@ public static partial void TestNoCrashReturningTransportAltConn(ж<testing.T> t)
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestTransportReuseConnection_Gzip_Chunked(ж<testing.T> t) {
-    run<TжTBRun>(t, [GoFunc("TestTransportReuseConnection_Gzip_Chunked.func1")] (TжTBRun tΔ1Δp, testMode mode) => {
-        var tΔ1 = (ж<testing.T>)tΔ1Δp;
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, [GoFunc("TestTransportReuseConnection_Gzip_Chunked.func1")] (ж<testing.T> tΔ1, testMode mode) => {
         testTransportReuseConnection_Gzip(tΔ1, mode, true);
     });
 }
 
 public static void TestTransportReuseConnection_Gzip_ContentLength(ж<testing.T> t) {
-    run<TжTBRun>(t, [GoFunc("TestTransportReuseConnection_Gzip_ContentLength.func1")] (TжTBRun tΔ1Δp, testMode mode) => {
-        var tΔ1 = (ж<testing.T>)tΔ1Δp;
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, [GoFunc("TestTransportReuseConnection_Gzip_ContentLength.func1")] (ж<testing.T> tΔ1, testMode mode) => {
         testTransportReuseConnection_Gzip(tΔ1, mode, false);
     });
 }
@@ -5931,7 +5939,7 @@ internal static void testTransportReuseConnection_Gzip(ж<testing.T> t, testMode
     }
 }
 
-public static void TestTransportResponseHeaderLength(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testTransportResponseHeaderLength(Δp0, Δp1)); }
+public static void TestTransportResponseHeaderLength(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportResponseHeaderLength); }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object http2TransportDoesnTˢ = (@string)"HTTP/2 Transport doesn't support MaxResponseHeaderBytes"u8;
 internal static ref readonly @string longˢ => ref longˢᵇ;
@@ -5974,16 +5982,14 @@ internal static void testTransportResponseHeaderLength(ж<testing.T> t, testMode
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestTransportEventTrace(ж<testing.T> t) {
-    run<TжTBRun>(t, [GoFunc("TestTransportEventTrace.func1")] (TжTBRun tΔ1Δp, testMode mode) => {
-        var tΔ1 = (ж<testing.T>)tΔ1Δp;
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, [GoFunc("TestTransportEventTrace.func1")] (ж<testing.T> tΔ1, testMode mode) => {
         testTransportEventTrace(tΔ1, mode, false);
     }, testNotParallel);
 }
 
 // test a non-nil httptrace.ClientTrace but with all hooks set to zero.
 public static void TestTransportEventTrace_NoHooks(ж<testing.T> t) {
-    run<TжTBRun>(t, [GoFunc("TestTransportEventTrace_NoHooks.func1")] (TжTBRun tΔ1Δp, testMode mode) => {
-        var tΔ1 = (ж<testing.T>)tΔ1Δp;
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, [GoFunc("TestTransportEventTrace_NoHooks.func1")] (ж<testing.T> tΔ1, testMode mode) => {
         testTransportEventTrace(tΔ1, mode, true);
     }, testNotParallel);
 }
@@ -6263,7 +6269,7 @@ internal static void testTransportEventTrace(ж<testing.T> t, testMode mode, boo
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestTransportEventTraceTLSVerify(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testTransportEventTraceTLSVerify(Δp0, Δp1), slice<testMode>([https1Mode, http2Mode]));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportEventTraceTLSVerify, slice<testMode>([https1Mode, http2Mode]));
 }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object unexpectedRequestˢ = (@string)"Unexpected request"u8;
@@ -6472,7 +6478,7 @@ public static void TestTransportRejectsAlphaPort(ж<testing.T> t) {
 // Test the httptrace.TLSHandshake{Start,Done} hooks with an https http1
 // connections. The http2 test is done in TestTransportEventTrace_h2
 public static void TestTLSHandshakeTrace(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testTLSHandshakeTrace(Δp0, Δp1), slice<testMode>([https1Mode, http2Mode]));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTLSHandshakeTrace, slice<testMode>([https1Mode, http2Mode]));
 }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object expectedErrorToBeNilButˢ = (@string)"Expected error to be nil but was:"u8;
@@ -6526,7 +6532,7 @@ internal static void testTLSHandshakeTrace(ж<testing.T> t, testMode mode) { GoF
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestTransportMaxIdleConns(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testTransportMaxIdleConns(Δp0, Δp1), slice<testMode>([http1Mode]));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportMaxIdleConns, slice<testMode>([http1Mode]));
 }
 internal static void testTransportMaxIdleConns(ж<testing.T> t, testMode mode) {
     var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportMaxIdleConns.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
@@ -6583,7 +6589,7 @@ internal static void testTransportMaxIdleConns(ж<testing.T> t, testMode mode) {
     }
 }
 
-public static void TestTransportIdleConnTimeout(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testTransportIdleConnTimeout(Δp0, Δp1)); }
+public static void TestTransportIdleConnTimeout(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportIdleConnTimeout); }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string useOfClosedNetworkˢ => ref useOfClosedNetworkˢᵇ;
 private static readonly @string useOfClosedNetworkˢᵇ = "use of closed network connection"u8;
@@ -6691,7 +6697,7 @@ break_timeoutLoop:;
 // real connection until after the RoundTrip saw the error.  Then we
 // know the successful tls.Dial from DialTLS will need to go into the
 // idle pool. Then we give it a of time to explode.
-public static void TestIdleConnH2Crash(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testIdleConnH2Crash(Δp0, Δp1), slice<testMode>([http2Mode])); }
+public static void TestIdleConnH2Crash(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testIdleConnH2Crash, slice<testMode>([http2Mode])); }
 internal static void testIdleConnH2Crash(ж<testing.T> t, testMode mode) { GoFrame ᒐ = default; try {
     var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testIdleConnH2Crash.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         // nothing
@@ -6807,7 +6813,7 @@ public static void TestTransportReturnsPeekError(ж<testing.T> t) {
 }
 
 // Issue 13835: international domain names should work
-public static void TestTransportIDNA(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testTransportIDNA(Δp0, Δp1)); }
+public static void TestTransportIDNA(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportIDNA); }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string hitHandlerˢ => ref hitHandlerˢᵇ;
 private static readonly @string hitHandlerˢᵇ = "Hit-Handler"u8;
@@ -6890,7 +6896,7 @@ internal static void testTransportIDNA(ж<testing.T> t, testMode mode) { GoFrame
 
 // Issue 13290: send User-Agent in proxy CONNECT
 public static void TestTransportProxyConnectHeader(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testTransportProxyConnectHeader(Δp0, Δp1), slice<testMode>([http1Mode]));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportProxyConnectHeader, slice<testMode>([http1Mode]));
 }
 internal static void testTransportProxyConnectHeader(ж<testing.T> t, testMode mode) {
     var reqc = new channel<ж<Δhttp.Request>>(1);
@@ -6938,7 +6944,7 @@ internal static void testTransportProxyConnectHeader(ж<testing.T> t, testMode m
 }
 
 public static void TestTransportProxyGetConnectHeader(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testTransportProxyGetConnectHeader(Δp0, Δp1), slice<testMode>([http1Mode]));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportProxyGetConnectHeader, slice<testMode>([http1Mode]));
 }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string foo2ˢ => ref foo2ˢᵇ;
@@ -7043,7 +7049,7 @@ partial struct countCloseReader {
 }
 
 internal static error Close⁔(/*this*/ countCloseReader cr) {
-    (cr.n.Value)++;
+    cr.n.Value++;
     return default;
 }
 
@@ -7153,13 +7159,13 @@ internal static (ж<Δhttp.Response> res, error err, bool panicked) doFetchCheck
 // Issue 22330: do not allow the response body to be read when the status code
 // forbids a response body.
 public static void TestNoBodyOnChunked304Response(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testNoBodyOnChunked304Response(Δp0, Δp1), slice<testMode>([http1Mode]));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testNoBodyOnChunked304Response, slice<testMode>([http1Mode]));
 }
 internal static void testNoBodyOnChunked304Response(ж<testing.T> t, testMode mode) {
     var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testNoBodyOnChunked304Response.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         var (conn, buf, _) = w._<Hijacker>().Hijack();
-        buf.Value.Writer.Value.Write(slice<byte>("HTTP/1.1 304 NOT MODIFIED\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n"u8));
-        buf.Value.Writer.Value.Flush();
+        buf.Value.Writer.Write(slice<byte>("HTTP/1.1 304 NOT MODIFIED\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n"u8));
+        buf.Value.Writer.Flush();
         conn.Close();
     })));
 
@@ -7220,7 +7226,7 @@ public static void TestTransportCheckContextDoneEarly(ж<testing.T> t) {
 // This is the test variant that times out before the server replies with
 // any response headers.
 public static void TestClientTimeoutKillsConn_BeforeHeaders(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testClientTimeoutKillsConn_BeforeHeaders(Δp0, Δp1), slice<testMode>([http1Mode]));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testClientTimeoutKillsConn_BeforeHeaders, slice<testMode>([http1Mode]));
 }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object unexpectedGetSuccessˢ = (@string)"unexpected Get success"u8;
@@ -7302,7 +7308,7 @@ internal static void testClientTimeoutKillsConn_BeforeHeaders(ж<testing.T> t, t
 // This is the test variant that has the server send response headers
 // first, and time out during the write of the response body.
 public static void TestClientTimeoutKillsConn_AfterHeaders(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testClientTimeoutKillsConn_AfterHeaders(Δp0, Δp1), slice<testMode>([http1Mode]));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testClientTimeoutKillsConn_AfterHeaders, slice<testMode>([http1Mode]));
 }
 internal static void testClientTimeoutKillsConn_AfterHeaders(ж<testing.T> t, testMode mode) {
     var inHandler = new channel<bool>(0);
@@ -7378,7 +7384,7 @@ internal static void testClientTimeoutKillsConn_AfterHeaders(ж<testing.T> t, te
 }
 
 public static void TestTransportResponseBodyWritableOnProtocolSwitch(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testTransportResponseBodyWritableOnProtocolSwitch(Δp0, Δp1), slice<testMode>([http1Mode]));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportResponseBodyWritableOnProtocolSwitch, slice<testMode>([http1Mode]));
 }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string http11101Switchingˢ => ref http11101Switchingˢᵇ;
@@ -7447,7 +7453,7 @@ internal static void testTransportResponseBodyWritableOnProtocolSwitch(ж<testin
     }
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-public static void TestTransportCONNECTBidi(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testTransportCONNECTBidi(Δp0, Δp1), slice<testMode>([http1Mode])); }
+public static void TestTransportCONNECTBidi(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportCONNECTBidi, slice<testMode>([http1Mode])); }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string connectˢ => ref connectˢᵇ;
 private static readonly @string connectˢᵇ = "CONNECT"u8;
@@ -7478,7 +7484,7 @@ internal static void testTransportCONNECTBidi(ж<testing.T> t, testMode mode) { 
         nc.Write(slice<byte>("HTTP/1.1 200 OK\r\n\r\n"u8));
         // Switch to a little protocol that capitalize its input lines:
         for (;;) {
-            var (line, errΔ2) = brw.Value.Reader.Value.ReadString((byte)'\n');
+            var (line, errΔ2) = brw.Value.Reader.ReadString((byte)'\n');
             if (errΔ2 != nil) {
                 if (!AreEqual(errΔ2, io.EOF)) {
                     t.Error(errΔ2);
@@ -7486,7 +7492,7 @@ internal static void testTransportCONNECTBidi(ж<testing.T> t, testMode mode) { 
                 return;
             }
             io.WriteString(new http_test_package.bufio_ReadWriterжWriter(brw), strings.ToUpper(line));
-            brw.Value.Writer.Value.Flush();
+            brw.Value.Writer.Flush();
         }
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })));
     var (pr, pw) = io.Pipe();
@@ -7679,7 +7685,7 @@ internal static (int64, error) ReadFrom⁔(/*this*/ ref testMockTCPConn c, io.Re
     return c.TCPConn.ReadFrom(r);
 }
 
-public static void TestTransportRequestWriteRoundTrip(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testTransportRequestWriteRoundTrip(Δp0, Δp1)); }
+public static void TestTransportRequestWriteRoundTrip(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportRequestWriteRoundTrip); }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string netHttpNewfilefuncˢ => ref netHttpNewfilefuncˢᵇ;
 private static readonly @string netHttpNewfilefuncˢᵇ = "net-http-newfilefunc"u8;
@@ -7920,7 +7926,7 @@ public static void TestIs408(ж<testing.T> t) {
 }
 
 public static void TestTransportIgnores408(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testTransportIgnores408(Δp0, Δp1), slice<testMode>([http1Mode]), testNotParallel);
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportIgnores408, slice<testMode>([http1Mode]), testNotParallel);
 }
 // Hoisted Go string constant (single allocation; Go keeps it in RODATA)
 internal static ref readonly @string targetᶜ1 => ref targetᶜ1ᵇ;
@@ -7980,7 +7986,7 @@ internal static void testTransportIgnores408(ж<testing.T> t, testMode mode) { G
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestInvalidHeaderResponse(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testInvalidHeaderResponse(Δp0, Δp1), slice<testMode>([http1Mode]));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testInvalidHeaderResponse, slice<testMode>([http1Mode]));
 }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string fooˢ8 => ref fooˢ8ᵇ;
@@ -7989,8 +7995,8 @@ private static readonly @string fooˢ8ᵇ = "Foo "u8;
 internal static void testInvalidHeaderResponse(ж<testing.T> t, testMode mode) { GoFrame ᒐ = default; try {
     var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testInvalidHeaderResponse.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         var (conn, buf, _) = w._<Hijacker>().Hijack();
-        buf.Value.Writer.Value.Write(slice<byte>((@string)("HTTP/1.1 200 OK\r\n"u8 + "Date: Wed, 30 Aug 2017 19:09:27 GMT\r\n"u8 + "Content-Type: text/html; charset=utf-8\r\n"u8 + "Content-Length: 0\r\n"u8 + "Foo : bar\r\n\r\n"u8)));
-        buf.Value.Writer.Value.Flush();
+        buf.Value.Writer.Write(slice<byte>((@string)("HTTP/1.1 200 OK\r\n"u8 + "Date: Wed, 30 Aug 2017 19:09:27 GMT\r\n"u8 + "Content-Type: text/html; charset=utf-8\r\n"u8 + "Content-Length: 0\r\n"u8 + "Foo : bar\r\n\r\n"u8)));
+        buf.Value.Writer.Flush();
         conn.Close();
     })));
     var (res, err) = cst.c.Get(cst.ts.URL);
@@ -8023,7 +8029,7 @@ internal static (nint n, error err) Read⁔(/*this*/ ref bodyCloser bc, slice<by
 // Issue 35015: ensure that Transport closes the body on any error
 // with an invalid request, as promised by Client.Do docs.
 public static void TestTransportClosesBodyOnInvalidRequests(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testTransportClosesBodyOnInvalidRequests(Δp0, Δp1));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportClosesBodyOnInvalidRequests);
 }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object expectedAnErrorˢ2 = (@string)"Expected an error"u8;
@@ -8176,7 +8182,7 @@ internal static (nint n, error err) Write⁔(/*this*/ ж<breakableConn> Ꮡw, sl
 
 // Issue 34978: don't cache a broken HTTP/2 connection
 public static void TestDontCacheBrokenHTTP2Conn(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testDontCacheBrokenHTTP2Conn(Δp0, Δp1), slice<testMode>([http2Mode]));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testDontCacheBrokenHTTP2Conn, slice<testMode>([http2Mode]));
 }
 internal static void testDontCacheBrokenHTTP2Conn(ж<testing.T> t, testMode mode) {
     var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testDontCacheBrokenHTTP2Conn.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
@@ -8210,8 +8216,7 @@ internal static void testDontCacheBrokenHTTP2Conn(ж<testing.T> t, testMode mode
 
         var ctx = httptrace.WithClientTrace(context.Background(), Ꮡ(new httptrace.ClientTrace(
             GotConn: [GoFunc("testDontCacheBrokenHTTP2Conn.func3")] (httptrace.GotConnInfo info) => {
-                var evalᴛ1 = info.Conn.LocalAddr();
-                t.Logf("got conn: %v, reused=%v, wasIdle=%v, idleTime=%v", evalᴛ1, info.Reused, info.WasIdle, info.IdleTime);
+                t.Logf("got conn: %v, reused=%v, wasIdle=%v, idleTime=%v", info.Conn.LocalAddr(), info.Reused, info.WasIdle, info.IdleTime);
                 atomic.AddUint32(ᏑgotConns, 1);
             },
             TLSHandshakeDone: [GoFunc("testDontCacheBrokenHTTP2Conn.func4")] (tls.ConnectionState cfg, error errΔ1) => { GoFrame ᒐ = default; try {
@@ -8250,7 +8255,7 @@ internal static void testDontCacheBrokenHTTP2Conn(ж<testing.T> t, testMode mode
 // http.http2noCachedConnError is reported on multiple requests. There should
 // only be one decrement regardless of the number of failures.
 public static void TestTransportDecrementConnWhenIdleConnRemoved(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testTransportDecrementConnWhenIdleConnRemoved(Δp0, Δp1), slice<testMode>([http2Mode]));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportDecrementConnWhenIdleConnRemoved, slice<testMode>([http2Mode]));
 }
 internal static partial void testTransportDecrementConnWhenIdleConnRemoved(ж<testing.T> t, testMode mode) {
     http_internal_test_package.CondSkipHTTP2(new http_test_package.testing_TжTB(t));
@@ -8275,15 +8280,13 @@ internal static partial void testTransportDecrementConnWhenIdleConnRemoved(ж<te
     [GoFunc("testTransportDecrementConnWhenIdleConnRemoved.func2")] void doReq() { GoFrame ᒐ = default; try {
         var (resp, err) = cʗ1.Get(tsʗ1.URL);
         if (err != nil) {
-            var evalᴛ1 = fmt.Errorf("request failed: %v"u8, err);
-            errChʗ1.ᐸꟷ(evalᴛ1);
+            errChʗ1.ᐸꟷ(fmt.Errorf("request failed: %v"u8, err));
             return;
         }
         deferᶠ(resp.Body.Close, ref ᒐ);
         (_, err) = io.ReadAll(resp.Body);
         if (err != nil) {
-            var evalᴛ2 = fmt.Errorf("read body failed: %v"u8, err);
-            errChʗ1.ᐸꟷ(evalᴛ2);
+            errChʗ1.ᐸꟷ(fmt.Errorf("read body failed: %v"u8, err));
         }
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
@@ -8347,7 +8350,7 @@ internal delegate (ж<Δhttp.Response>, error) roundTripFunc(ж<Δhttp.Request> 
 internal static partial (ж<Δhttp.Response>, error) RoundTrip⁔(/*this*/ http_test_package.roundTripFunc f, ж<Δhttp.Request> r) { return f(r); }
 
 // Issue 32441: body is not reset after ErrSkipAltProtocol
-public static void TestIssue32441(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testIssue32441(Δp0, Δp1), slice<testMode>([http1Mode])); }
+public static void TestIssue32441(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testIssue32441, slice<testMode>([http1Mode])); }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object bodyLengthIsZeroˢ = (@string)"body length is zero"u8;
 internal static readonly object bodyLengthIsZeroDuringˢ = (@string)"body length is zero during round trip"u8;
@@ -8368,7 +8371,8 @@ internal static void testIssue32441(ж<testing.T> t, testMode mode) {
         }
         return (default, ErrSkipAltProtocol);
     })));
-    var (_, err) = c.Post(ts.URL, applicationOctetStreamˢ, new http_test_package.bytes_BufferжReader(bytes.NewBufferString(dataˢ))); if (err != nil) {
+    var evalᴛ1 = bytes.NewBufferString(dataˢ);
+    var (_, err) = c.Post(ts.URL, applicationOctetStreamˢ, new http_test_package.bytes_BufferжReader(evalᴛ1)); if (err != nil) {
         t.Error(err);
     }
 }
@@ -8376,7 +8380,7 @@ internal static void testIssue32441(ж<testing.T> t, testMode mode) {
 // Issue 39017. Ensure that HTTP/1 transports reject Content-Length headers
 // that contain a sign (eg. "+3"), per RFC 2616, Section 14.13.
 public static void TestTransportRejectsSignInContentLength(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testTransportRejectsSignInContentLength(Δp0, Δp1), slice<testMode>([http1Mode]));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testTransportRejectsSignInContentLength, slice<testMode>([http1Mode]));
 }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object expectedANonNilErrorAndAˢ = (@string)"Expected a non-nil error and a nil http.Response"u8;
@@ -8521,7 +8525,7 @@ public static void TestErrorWriteLoopRace(ж<testing.T> t) { GoFrame ᒐ = defau
 // Test that a new request which uses the connection of an active request
 // cannot cause it to be canceled as well.
 public static void TestCancelRequestWhenSharingConnection(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testCancelRequestWhenSharingConnection(Δp0, Δp1), slice<testMode>([http1Mode]));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testCancelRequestWhenSharingConnection, slice<testMode>([http1Mode]));
 }
 internal static partial void testCancelRequestWhenSharingConnection(ж<testing.T> t, testMode mode) {
     var reqc = new channel<channel<EmptyStruct>>(2);
@@ -8626,7 +8630,7 @@ internal static partial void testCancelRequestWhenSharingConnection(ж<testing.T
     Ꮡwg.Wait();
 }
 
-public static void TestHandlerAbortRacesBodyRead(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testHandlerAbortRacesBodyRead(Δp0, Δp1)); }
+public static void TestHandlerAbortRacesBodyRead(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testHandlerAbortRacesBodyRead); }
 internal static partial void testHandlerAbortRacesBodyRead(ж<testing.T> t, testMode mode) {
     var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([MethodImpl(MethodImplOptions.NoInlining), GoFunc("testHandlerAbortRacesBodyRead.func1")] (Δhttp.ResponseWriter rw, ж<Δhttp.Request> req) => {
         goǃ((ᴛ1, ᴛ2) => io.Copy(ᴛ1, ᴛ2), io.Discard, req.Body);
@@ -8653,7 +8657,7 @@ internal static partial void testHandlerAbortRacesBodyRead(ж<testing.T> t, test
     Ꮡwg.Wait();
 }
 
-public static void TestRequestSanitization(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testRequestSanitization(Δp0, Δp1)); }
+public static void TestRequestSanitization(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testRequestSanitization); }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object httpsGoDevIssue60374Testˢ = (@string)"https://go.dev/issue/60374 test fails when run with HTTP/2"u8;
 internal static ref readonly @string xEvilˢ => ref xEvilˢᵇ;
@@ -8681,7 +8685,7 @@ internal static void testRequestSanitization(ж<testing.T> t, testMode mode) {
 
 public static void TestProxyAuthHeader(ж<testing.T> t) {
     // Not parallel: Sets an environment variable.
-    run<TжTBRun>(t, (Δp0, Δp1) => testProxyAuthHeader(Δp0, Δp1), slice<testMode>([http1Mode]), testNotParallel);
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testProxyAuthHeader, slice<testMode>([http1Mode]), testNotParallel);
 }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string httpˢ4 => ref httpˢ4ᵇ;
@@ -8715,10 +8719,9 @@ internal static void testProxyAuthHeader(ж<testing.T> t, testMode mode) {
         t.Fatal(err);
     }
     u.User = url.UserPassword(username, password);
-    var evalᴛ1 = u.String();
-    t.Setenv(httpProxyˢ, evalᴛ1);
-    var evalᴛ2 = ProxyURL(u);
-    cst.tr.Proxy = evalᴛ2;
+    t.Setenv(httpProxyˢ, u.String());
+    var evalᴛ1 = ProxyURL(u);
+    cst.tr.Proxy = evalᴛ1;
     (var resp, err) = cst.c.Get(httpˢ4);
     if (err != nil) {
         t.Fatal(err);
@@ -8799,7 +8802,7 @@ public static partial void TestTransportReqCancelerCleanupOnRequestBodyWriteErro
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestValidateClientRequestTrailers(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testValidateClientRequestTrailers(Δp0, Δp1));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testValidateClientRequestTrailers);
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -9109,13 +9112,11 @@ public static void TestTransportServerProtocols(ж<testing.T> t) {
                 var exprᴛ1 = testʗ2.scheme;
                 switch (ᐧ) {
                 case {} when exprᴛ1 == "http"u8: {
-                    var evalᴛ1 = srvʗ1.Serve(listenerʗ1);
-                    srvcʗ1.ᐸꟷ(evalᴛ1);
+                    srvcʗ1.ᐸꟷ(srvʗ1.Serve(listenerʗ1));
                     break;
                 }
                 case {} when exprᴛ1 == "https"u8: {
-                    var evalᴛ2 = srvʗ1.ServeTLS(listenerʗ1, ""u8, ""u8);
-                    srvcʗ1.ᐸꟷ(evalᴛ2);
+                    srvcʗ1.ᐸꟷ(srvʗ1.ServeTLS(listenerʗ1, ""u8, ""u8));
                     break;
                 }}
             });
@@ -9142,7 +9143,7 @@ public static void TestTransportServerProtocols(ж<testing.T> t) {
 }
 
 public static void TestIssue61474(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testIssue61474(Δp0, Δp1), slice<testMode>([http2Mode]));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testIssue61474, slice<testMode>([http2Mode]));
 }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object testIsTooLargeˢ = (@string)"test is too large"u8;

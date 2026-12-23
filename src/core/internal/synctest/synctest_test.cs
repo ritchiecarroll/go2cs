@@ -553,8 +553,7 @@ public static void TestChannelMovedOutOfBubble(ж<testing.T> t) {
                     var testʗ4 = testʗ3;
                     goǃ([GoFunc("TestChannelMovedOutOfBubble.func4.1.1.1")] () => { GoFrame ᒐ = default; try {
                         defer(ᴛ1 => close(ᴛ1), donecʗ1, ref ᒐ);
-                        var evalᴛ1 = ᐸꟷ(chʗ1);
-                        testʗ4.f(evalᴛ1);
+                        testʗ4.f(ᐸꟷ(chʗ1));
                     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
                     var chʗ2 = ch;
                     synctest.Run([GoFunc("TestChannelMovedOutOfBubble.func4.1.1.2")] () => {
@@ -634,8 +633,7 @@ public static void TestTimerFromInsideBubble(ж<testing.T> t) {
                 var testʗ3 = testʗ2;
                 goǃ([GoFunc("TestTimerFromInsideBubble.func4.1.1")] () => { GoFrame ᒐ = default; try {
                     defer(ᴛ1 => close(ᴛ1), donecʗ1, ref ᒐ);
-                    var evalᴛ1 = ᐸꟷ(chʗ1);
-                    testʗ3.f(evalᴛ1);
+                    testʗ3.f(ᐸꟷ(chʗ1));
                 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
                 var chʗ2 = ch;
                 synctest.Run([GoFunc("TestTimerFromInsideBubble.func4.1.2")] () => {

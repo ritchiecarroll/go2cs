@@ -44,7 +44,7 @@ using static global::go.@internal.runtime.gc.scan_test_package;
 [assembly: GoPositionMap("internal/runtime/gc/scan/mem_nounix_test.go", "mem_nounix_test.cs", "AA0agoI=")]
 [assembly: GoPositionMap("internal/runtime/gc/scan/scan_amd64_test.go", "scan_amd64_test.cs", "AAwcgoKU")]
 [assembly: GoPositionMap("internal/runtime/gc/scan/scan_generic_test.go", "scan_generic_test.cs", "AAsYgg==")]
-[assembly: GoPositionMap("internal/runtime/gc/scan/scan_test.go", "scan_test.cs", "ABsugqaCkqa4goKCpoKCwoKUgoKCppSCgoKUgoKUhJKCgoKCgu6CgoKUpoLmgoKClIKCgqaClIKCuIKCgpSCgpSCAAwKgqaCkqa4goKC2qa4goKCgoKUgoKClIKCAAwalMLCgoKCpsKCgoKmgsKCgoLclLKClIKCgoKUgpSCgoKmpriCgpKClKaClJSCgoKU", "44-53:1;65-76:1;70-74:1.1;94-96:1;99-101:2;107-109:3;121-123:1;184-208:1;185-191:1.1;192-198:1.2;200-206:1.3;238-257:1")]
+[assembly: GoPositionMap("internal/runtime/gc/scan/scan_test.go", "scan_test.cs", "ABsugqaCkqa4goKCpoKCwoKUgoKCppSCgoKUgoKUhJKCgoKCgu6CgoKUpoLmgoKClIKCgqaClIKCuIKCgpSCgpSCAAwKgqaCkqa4goKCyqa4goKCgoKUgoKClIKCAAwalMLCgoKCpsKCgoKmgsKCgoLclLKClIKCgoKUgpSCgoKmpriCgpKClKaClJSCgoKU", "44-53:1;65-76:1;70-74:1.1;94-96:1;99-101:2;107-109:3;121-123:1;184-208:1;185-191:1.1;192-198:1.2;200-206:1.3;238-257:1")]
 // </GoSourcePositionMaps>
 
 namespace go.@internal.runtime.gc;

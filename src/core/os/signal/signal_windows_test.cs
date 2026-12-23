@@ -117,8 +117,7 @@ public static partial void TestCtrlBreak(ж<testing.T> t) { GoFrame ᒐ = defaul
     });
     err = cmd.Wait();
     if (err != nil) {
-        var evalᴛ1 = buf.String();
-        t.Fatalf("Program exited with error: %v\n%v", err, evalᴛ1);
+        t.Fatalf("Program exited with error: %v\n%v", err, buf.String());
     }
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 

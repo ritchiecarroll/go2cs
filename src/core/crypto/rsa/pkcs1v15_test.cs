@@ -166,7 +166,8 @@ public static void TestEncryptPKCS1v15SessionKey(ж<testing.T> t) {
 public static void TestEncryptPKCS1v15DecrypterSessionKey(ж<testing.T> t) {
     t.Setenv(godebugˢ, rsa1024min0ˢ);
     foreach (var (i, test) in range(decryptPKCS1v15SessionKeyTests)) {
-        var (plaintext, err) = test512Key.Decrypt(rand.Reader, decodeBase64(test.@in), Ꮡ(new PKCS1v15DecryptOptions(SessionKeyLen: 4)));
+        var evalᴛ1 = decodeBase64(test.@in);
+        var (plaintext, err) = test512Key.Decrypt(rand.Reader, evalᴛ1, Ꮡ(new PKCS1v15DecryptOptions(SessionKeyLen: 4)));
         if (err != nil) {
             t.Fatalf("#%d: error decrypting: %s", i, err);
         }

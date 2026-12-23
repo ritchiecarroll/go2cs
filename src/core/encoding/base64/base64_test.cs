@@ -132,7 +132,8 @@ public static void TestEncode(ж<testing.T> t) {
             @string got = tt.enc.EncodeToString(slice<byte>(p.decoded));
             testEqual(t, encodeQQWantQˢ, p.decoded, got, tt.conv(p.encoded));
             var dst = tt.enc.AppendEncode(slice<byte>("lead"u8), slice<byte>(p.decoded));
-            testEqual(t, appendEncodeLeadQQWantQˢ, p.decoded, (@string)dst, "lead" + tt.conv(p.encoded));
+            var evalᴛ1 = tt.conv(p.encoded);
+            testEqual(t, appendEncodeLeadQQWantQˢ, p.decoded, (@string)dst, "lead" + evalᴛ1);
         }
     }
 }
@@ -339,8 +340,7 @@ public static void TestDecodeBounds(ж<testing.T> t) { GoFrame ᒐ = default; tr
     @string s = StdEncoding.EncodeToString(buf[..]);
     defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestDecodeBounds.func1")] () => {
         var errΔ1 = recover(); if (errΔ1 != nil) {
-            var evalᴛ1 = debug.Stack();
-            t.Fatalf("Decode panicked unexpectedly: %v\n%s", errΔ1, evalᴛ1);
+            t.Fatalf("Decode panicked unexpectedly: %v\n%s", errΔ1, debug.Stack());
         }
     }, ref ᒐ);
     var (n, err) = StdEncoding.Decode(buf[..], slice<byte>(s));

@@ -91,7 +91,7 @@ public static void TestDetectContentType(ж<testing.T> t) {
     }
 }
 
-public static void TestServerContentTypeSniff(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testServerContentTypeSniff(Δp0, Δp1)); }
+public static void TestServerContentTypeSniff(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testServerContentTypeSniff); }
 internal static void testServerContentTypeSniff(ж<testing.T> t, testMode mode) { GoFrame ᒐ = default; try {
     var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testServerContentTypeSniff.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         var (i, _) = strconv.Atoi(r.FormValue("i"));
@@ -105,7 +105,8 @@ internal static void testServerContentTypeSniff(ж<testing.T> t, testMode mode) 
     defer(cstʗ1.close, ref ᒐ);
 
     foreach (var (i, tt) in range(sniffTests)) {
-        var (resp, err) = cst.c.Get(cst.ts.URL + "/?i="u8 + strconv.Itoa(i));
+        var evalᴛ1 = strconv.Itoa(i);
+        var (resp, err) = cst.c.Get(cst.ts.URL + "/?i="u8 + evalᴛ1);
         if (err != nil) {
             t.Errorf("%v: %v", tt.desc, err);
             continue;
@@ -134,7 +135,7 @@ internal static void testServerContentTypeSniff(ж<testing.T> t, testMode mode) 
 
 // Issue 5953: shouldn't sniff if the handler set a Content-Type header,
 // even if it's the empty string.
-public static void TestServerIssue5953(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testServerIssue5953(Δp0, Δp1)); }
+public static void TestServerIssue5953(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testServerIssue5953); }
 internal static void testServerIssue5953(ж<testing.T> t, testMode mode) {
     var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testServerIssue5953.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         w.Header()[contentTypeˢ] = [""];
@@ -170,7 +171,7 @@ internal static (nint n, error err) Read⁔(/*this*/ ref byteAtATimeReader b, sl
     return (1, default);
 }
 
-public static void TestContentTypeWithVariousSources(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testContentTypeWithVariousSources(Δp0, Δp1)); }
+public static void TestContentTypeWithVariousSources(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testContentTypeWithVariousSources); }
 // Hoisted Go string constant (single allocation; Go keeps it in RODATA)
 internal static ref readonly @string inputᶜ => ref inputᶜᵇ;
 private static readonly @string inputᶜᵇ = "\n<html>\n\t<head>\n"u8;
@@ -273,7 +274,7 @@ internal static void testContentTypeWithVariousSources(ж<testing.T> t, testMode
     }
 }
 
-public static void TestSniffWriteSize(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testSniffWriteSize(Δp0, Δp1)); }
+public static void TestSniffWriteSize(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testSniffWriteSize); }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string sizeˢ => ref sizeˢᵇ;
 private static readonly @string sizeˢᵇ = "size"u8;
@@ -291,7 +292,8 @@ internal static void testSniffWriteSize(ж<testing.T> t, testMode mode) {
         }
     })));
     foreach (var (_, size) in range(slice<nint>([0, 1, 200, 600, 999, 1000, 1023, 1024, 512 << 10, 1 << 20]))) {
-        var (res, err) = cst.c.Get(fmt.Sprintf("%s/?size=%d"u8, cst.ts.URL, size));
+        var evalᴛ1 = fmt.Sprintf("%s/?size=%d"u8, cst.ts.URL, size);
+        var (res, err) = cst.c.Get(evalᴛ1);
         if (err != nil) {
             t.Fatalf("size %d: %v", size, err);
         }

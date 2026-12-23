@@ -293,7 +293,9 @@ internal static readonly object expectedErrorˢ = (@string)"expected error"u8;
 public static void TestReaderBad(ж<testing.T> t) {
     foreach (var (i, s) in range(badStrings)) {
         t.Run(fmt.Sprintf("badStrings#%d"u8, i), [GoFunc("TestReaderBad.func1")] (ж<testing.T> tΔ1) => {
-            var (_, err) = io.Copy(io.Discard, new zstd_internal_test_package.zstd_ReaderжReader(NewReader(new zstd_internal_test_package.strings_ReaderжReader(strings.NewReader(s)))));
+            var evalᴛ1 = strings.NewReader(s);
+            var evalᴛ2 = NewReader(new zstd_internal_test_package.strings_ReaderжReader(evalᴛ1));
+            var (_, err) = io.Copy(io.Discard, new zstd_internal_test_package.zstd_ReaderжReader(evalᴛ2));
             if (err == nil) {
                 tΔ1.Error(expectedErrorˢ);
             }

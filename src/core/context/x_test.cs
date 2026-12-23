@@ -1503,8 +1503,7 @@ internal static (context.Context, context.CancelFunc) newCustomContext(context.C
     AfterFunc(parent, [GoFunc("newCustomContext.func1")] () => {
         var cʗ2 = cʗ1;
         cʗ1.ᏑdoneOnce.Do([GoFunc("newCustomContext.func1.1")] () => {
-            var evalᴛ1 = parent.Err();
-            cʗ2.err = evalᴛ1;
+            cʗ2.err = parent.Err();
             close(cʗ2.donec);
         });
     });

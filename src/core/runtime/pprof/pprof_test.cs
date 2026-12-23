@@ -759,8 +759,7 @@ public static void TestGoroutineSwitch(ж<testing.T> t) {
         // "runtime.gogo" is OK, because that's the part of the context switch
         // before the actual switch begins. But we should not see "gogo",
         // aka "gogo<>(SB)", which does the actual switch and is marked SPWRITE.
-        var evalᴛ1 = prof.Bytes();
-        parseProfile(t, evalᴛ1, [GoFunc("TestGoroutineSwitch.func1")] (uintptr countΔ1, slice<ж<profile.Location>> stk, map<@string, slice<@string>> _) => {
+        parseProfile(t, prof.Bytes(), [GoFunc("TestGoroutineSwitch.func1")] (uintptr countΔ1, slice<ж<profile.Location>> stk, map<@string, slice<@string>> _) => {
             // An entry with two frames with 'System' in its top frame
             // exists to record a PC without a traceback. Those are okay.
             if (len(stk) == 2) {
@@ -782,8 +781,7 @@ public static void TestGoroutineSwitch(ж<testing.T> t) {
             if (name == "gogo"u8) {
                 ref var buf = ref heap(new strings.Builder(), out var Ꮡbuf);
                 fprintStack(new pprof_internal_test_package.strings_BuilderжWriter(Ꮡbuf), stk);
-                var evalᴛ2 = buf.String();
-                t.Fatalf("found profile entry for gogo:\n%s", evalᴛ2);
+                t.Fatalf("found profile entry for gogo:\n%s", buf.String());
             }
         });
     }
@@ -2011,13 +2009,10 @@ public static partial void TestGoroutineLeakProfileConcurrency(ж<testing.T> t) 
                     while (ctxʗ2.Err() == nil) {
                         ref var w = ref heap(new strings.Builder(), out var Ꮡw);
                         goroutineLeakProfʗ5.WriteTo(new pprof_internal_test_package.strings_BuilderжWriter(Ꮡw), 1);
-                        var evalᴛ3 = w.String();
-                        var n = countLeaksʗ3(tΔ7, evalᴛ3); if (n != totalLeaked) {
-                            var evalᴛ4 = w.String();
-                            tΔ7.Errorf("expected %d goroutines leaked, got %d: %s", (nint)(totalLeaked), n, evalᴛ4);
+                        var n = countLeaksʗ3(tΔ7, w.String()); if (n != totalLeaked) {
+                            tΔ7.Errorf("expected %d goroutines leaked, got %d: %s", (nint)(totalLeaked), n, w.String());
                         }
-                        var evalᴛ5 = w.String();
-                        quickCheckForGoroutineʗ3(tΔ7, goroutineleakˢ, runtimePprofˢ, evalᴛ5);
+                        quickCheckForGoroutineʗ3(tΔ7, goroutineleakˢ, runtimePprofˢ, w.String());
                     }
                 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
             });
@@ -2040,14 +2035,14 @@ public static partial void TestGoroutineLeakProfileConcurrency(ж<testing.T> t) 
         ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
         for (nint i = 0; i < 2; i++) {
             Ꮡwg.Add(2);
-            var evalᴛ6 = fmt.Sprint(i);
-            var evalᴛ7 = Labels("i", evalᴛ6);
+            var evalᴛ3 = fmt.Sprint(i);
+            var evalᴛ4 = Labels("i", evalᴛ3);
             var countLeaksʗ5 = countLeaksʗ4;
             var ctxʗ3 = ctx;
             var goroutineLeakProfʗ7 = goroutineLeakProfʗ6;
             var goroutineProfʗ2 = goroutineProfʗ1;
             var quickCheckForGoroutineʗ5 = quickCheckForGoroutineʗ4;
-            Do(ctx, evalᴛ7, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestGoroutineLeakProfileConcurrency.func9.1")] (context.Context _) => {
+            Do(ctx, evalᴛ4, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestGoroutineLeakProfileConcurrency.func9.1")] (context.Context _) => {
                 var countLeaksʗ6 = countLeaksʗ5;
                 var ctxʗ4 = ctxʗ3;
                 var goroutineLeakProfʗ8 = goroutineLeakProfʗ7;
@@ -2057,13 +2052,10 @@ public static partial void TestGoroutineLeakProfileConcurrency(ж<testing.T> t) 
                     while (ctxʗ4.Err() == nil) {
                         ref var w = ref heap(new strings.Builder(), out var Ꮡw);
                         goroutineLeakProfʗ8.WriteTo(new pprof_internal_test_package.strings_BuilderжWriter(Ꮡw), 1);
-                        var evalᴛ8 = w.String();
-                        var n = countLeaksʗ6(tΔ8, evalᴛ8); if (n != totalLeaked) {
-                            var evalᴛ9 = w.String();
-                            tΔ8.Errorf("expected %d goroutines leaked, got %d: %s", (nint)(totalLeaked), n, evalᴛ9);
+                        var n = countLeaksʗ6(tΔ8, w.String()); if (n != totalLeaked) {
+                            tΔ8.Errorf("expected %d goroutines leaked, got %d: %s", (nint)(totalLeaked), n, w.String());
                         }
-                        var evalᴛ10 = w.String();
-                        quickCheckForGoroutineʗ6(tΔ8, goroutineleakˢ, runtimePprofˢ, evalᴛ10);
+                        quickCheckForGoroutineʗ6(tΔ8, goroutineleakˢ, runtimePprofˢ, w.String());
                     }
                 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
                 var ctxʗ5 = ctxʗ3;
@@ -2077,8 +2069,7 @@ public static partial void TestGoroutineLeakProfileConcurrency(ж<testing.T> t) 
                         // The regular goroutine profile should see the leaked
                         // goroutines. We simply check that the goroutine leak
                         // profile does not corrupt the goroutine profile state.
-                        var evalᴛ11 = w.String();
-                        quickCheckForGoroutineʗ7(tΔ8, goroutineˢ, runtimePprofˢ, evalᴛ11);
+                        quickCheckForGoroutineʗ7(tΔ8, goroutineˢ, runtimePprofˢ, w.String());
                     }
                 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
             });
@@ -2755,9 +2746,7 @@ public static void TestLabelSystemstack(ж<testing.T> t) {
             var args = argsʗp;
             ref var buf = ref heap(new strings.Builder(), out var Ꮡbuf);
             fprintStack(new pprof_internal_test_package.strings_BuilderжWriter(Ꮡbuf), sʗ1.Location);
-            var evalᴛ1 = fmt.Sprintf(f, args.ꓸꓸꓸ);
-            var evalᴛ2 = buf.String();
-            t.Errorf("%s: %s", evalᴛ1, evalᴛ2);
+            t.Errorf("%s: %s", fmt.Sprintf(f, args.ꓸꓸꓸ), buf.String());
         }
         if (mustBeLabeled != ""u8 && mustNotBeLabeled != ""u8) {
             errorStack(sampleContainsBothSWhichˢ, mustBeLabeled, mustNotBeLabeled);

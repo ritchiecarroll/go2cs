@@ -125,8 +125,7 @@ public static void TestSetGlobalRandom(ж<testing.T> t) {
         });
 
         rand.Reader.Read(buf);
-        var evalᴛ1 = bytes.Repeat([5], 64);
-        if (!bytes.Equal(buf, evalᴛ1)) {
+        if (!bytes.Equal(buf, bytes.Repeat([5], 64))) {
             tΔ4.Errorf("rand.Reader not restored");
         }
     });

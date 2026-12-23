@@ -48,7 +48,7 @@ using static global::go.@internal.poll_test_package;
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("internal/poll/error_stub_test.go", "error_stub_test.cs", "AA0egqaC")]
 [assembly: GoPositionMap("internal/poll/error_test.go", "error_test.cs", "ABQggoKCgpTIlIKCgpSmgoKAgqSAgqSAgqSAgqQ=", "17-33:1", "", "", "28:21")]
-[assembly: GoPositionMap("internal/poll/fd_mutex_test.go", "fd_mutex_test.cs", "ABUggpSClIKmgpSCpoKUgriCgoKmgpSClIKUgriCgoKCgpKCgpS4gqTWgoLmtoKUguiCgoKCpoKUgoCSgJKApICAgJKAgICSgICAtoKCgoKCAAkGgoKCgpSCgpSCuIKClJSCgoKCgpSCgoKCgoKSkqSCgpSCgpSCgsaCgqaCgpSCgoKCxoKCpoKClIKCgoLIlIKCpoKUgpQ=", "66-72:1;98-105:1;99-103:1.1;108-108:2;109-109:3;110-110:4;112-112:5;113-113:6;114-114:7;126-138:1;159-209:1;160-162:1.1", "", "", "", "118:56,119:13,170:58,171:9,206:61,207:17")]
+[assembly: GoPositionMap("internal/poll/fd_mutex_test.go", "fd_mutex_test.cs", "ABUggpSClIKmgpSCpoKUgriCgoKmgpSClIKUgriCgoKCgpKCgpS4gqTWgoLmtoKUguiCgoKCpoKUgoCSgJKApICAgJKAgICSgICAtoKCgoKCAAkGgoKCgpSCgpSCuIKClJSCgoKCgpSCgoKCgoKSkpSCgpSCgpSCgsaCgqaCgpSCgoKCxoKCpoKClIKCgoLIlIKCpoKUgpQ=", "66-72:1;98-105:1;99-103:1.1;108-108:2;109-109:3;110-110:4;112-112:5;113-113:6;114-114:7;126-138:1;159-209:1;160-162:1.1", "", "", "", "118:56,119:13,170:58,171:9,206:61,207:17")]
 [assembly: GoPositionMap("internal/poll/fd_posix_test.go", "fd_posix_test.cs", "ABUeAA8qgoKCgg==")]
 [assembly: GoPositionMap("internal/poll/fd_windows_test.go", "fd_windows_test.cs", "ABYmguaCgoKClIKCgpSUgoKClKaCgpSUAAgUpqaCpgAXMILKgpSClIKUAAgGgoKClIKClLiClIKCgpSCgpSmgqaCAAoGgoKCgoKUgoKCgoKUgg==", "106-108:1", "", "", "42:17")]
 [assembly: GoPositionMap("internal/poll/read_test.go", "read_test.cs", "ABUegoKCgoKCgoKCgoKUlKa4goKk2OyCgoKClIKU", "16-34:1;21-30:1.1")]

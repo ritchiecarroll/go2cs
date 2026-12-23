@@ -616,9 +616,7 @@ public static void TestFormatAndParse(ж<Δtesting.T> t) {
             return false;
         }
         if (t1.Unix() != t2.Unix() || t1.Nanosecond() != t2.Nanosecond()) {
-            var evalᴛ1 = t1.Unix();
-            var evalᴛ2 = t2.Unix();
-            t.Errorf("FormatAndParse %d: %q(%d) %q(%d)", sec, t1, evalᴛ1, t2, evalᴛ2);
+            t.Errorf("FormatAndParse %d: %q(%d) %q(%d)", sec, t1, t1.Unix(), t2, t2.Unix());
             return false;
         }
         return true;

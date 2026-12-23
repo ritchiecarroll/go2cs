@@ -160,12 +160,10 @@ public static void TestParseFormUnknownContentType(ж<testing.T> t) {
             var testʗ1 = test;
         t.Run(test.name,
             [GoFunc("TestParseFormUnknownContentType.func1")] (ж<testing.T> tΔ1) => {
-                var evalᴛ1 = strings.NewReader(bodyˢ);
-                var evalᴛ2 = io.NopCloser(new http_test_package.strings_ReaderжReader(evalᴛ1));
                 var req = Ꮡ(new Request(
                     Method: "POST",
                     Header: testʗ1.contentType,
-                    Body: evalᴛ2
+                    Body: io.NopCloser(new http_test_package.strings_ReaderжReader(strings.NewReader(bodyˢ)))
                 ));
                 var err = req.ParseForm();
                 switch (ᐧ) {
@@ -360,7 +358,7 @@ public static void TestParseMultipartFormFilename(ж<testing.T> t) {
 // the payload size and the internal leeway buffer size of 10MiB overflows, that we
 // correctly return an error.
 public static void TestMaxInt64ForMultipartFormMaxMemoryOverflow(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testMaxInt64ForMultipartFormMaxMemoryOverflow(Δp0, Δp1));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testMaxInt64ForMultipartFormMaxMemoryOverflow);
 }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string myfileTxtˢ => ref myfileTxtˢᵇ;
@@ -406,7 +404,7 @@ internal static void testMaxInt64ForMultipartFormMaxMemoryOverflow(ж<testing.T>
     }
 }
 
-public static void TestRequestRedirect(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testRequestRedirect(Δp0, Δp1)); }
+public static void TestRequestRedirect(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testRequestRedirect); }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string fooˢ6 => ref fooˢ6ᵇ;
 private static readonly @string fooˢ6ᵇ = "/foo/$"u8;
@@ -1115,8 +1113,7 @@ public static void TestMaxBytesReaderStickyError(ж<testing.T> t) {
             if (!reflect.DeepEqual(err, firstErr)) {
                 return fmt.Errorf("non-sticky error. got log:\n%s"u8, log.Bytes());
             }
-            var evalᴛ1 = log.Bytes();
-            t.Logf("Got log: %s", evalᴛ1);
+            t.Logf("Got log: %s", log.Bytes());
             return default;
         }
     }
@@ -1326,7 +1323,7 @@ public static void TestRequestClonePathValue(ж<testing.T> t) {
 }
 
 // Issue 34878: verify we don't panic when including basic auth (Go 1.13 regression)
-public static void TestNoPanicOnRoundTripWithBasicAuth(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testNoPanicWithBasicAuth(Δp0, Δp1)); }
+public static void TestNoPanicOnRoundTripWithBasicAuth(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testNoPanicWithBasicAuth); }
 internal static void testNoPanicWithBasicAuth(ж<testing.T> t, testMode mode) {
     var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testNoPanicWithBasicAuth.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
     })));
@@ -1778,8 +1775,7 @@ internal static void benchmarkFileAndServer(ж<testing.B> b, int64 n) { GoFrame 
     }
 
     var fʗ2 = f;
-    run<BжTBRun>(b, [GoFunc("benchmarkFileAndServer.func2")] (BжTBRun bΔ1Δp, testMode mode) => {
-        var bΔ1 = (ж<testing.B>)bΔ1Δp;
+    run<ж<testing.B>, testingꓸBжTBRunΔshape>(b, [GoFunc("benchmarkFileAndServer.func2")] (ж<testing.B> bΔ1, testMode mode) => {
         runFileAndServerBenchmarks(bΔ1, mode, fʗ2, n);
     }, slice<testMode>([http1Mode, https1Mode, http2Mode]));
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
@@ -1810,7 +1806,8 @@ internal static void runFileAndServerBenchmarks(ж<testing.B> Ꮡb, testMode mod
         }
 
         b.StartTimer();
-        var (req, err) = NewRequest(putˢ, cst.URL, io.NopCloser(new http_test_package.os_FileжReader(f)));
+        var evalᴛ1 = io.NopCloser(new http_test_package.os_FileжReader(f));
+        var (req, err) = NewRequest(putˢ, cst.URL, evalᴛ1);
         if (err != nil) {
             Ꮡb.Fatal(err);
         }

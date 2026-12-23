@@ -93,8 +93,7 @@ public static void TestNextProtoUpgrade(ж<testing.T> t) { GoFrame ᒐ = default
             deferᶠ(res.Body.Close, ref ᒐ);
             ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
             res.Write(new http_test_package.bytes_BufferжWriter(Ꮡbuf));
-            var evalᴛ1 = buf.Bytes();
-            t.Errorf("expected error on unhandled-proto request; got: %s", evalᴛ1);
+            t.Errorf("expected error on unhandled-proto request; got: %s", buf.Bytes());
         }
     }
 

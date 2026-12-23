@@ -204,8 +204,7 @@ public static partial void TestMutexStress(ж<testing.T> t) { GoFrame ᒐ = defa
         goǃ([GoFunc("TestMutexStress.func1")] () => { GoFrame ᒐ = default; try {
             var doneʗ2 = doneʗ1;
             defer([GoFunc("TestMutexStress.func1.1")] () => {
-                var evalᴛ1 = t.Failed();
-                doneʗ2.ᐸꟷ(!evalᴛ1);
+                doneʗ2.ᐸꟷ(!t.Failed());
             }, ref ᒐ);
             var r = rand.New(rand.NewSource(rand.Int63()));
             for (nint i = 0; i < N; i++) {

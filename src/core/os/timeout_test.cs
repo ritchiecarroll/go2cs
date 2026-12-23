@@ -153,14 +153,10 @@ public static void TestReadTimeoutMustNotReturn(ж<Δtesting.T> t) {
             var chʗ1 = ch;
             var rʗ2 = r;
             goǃ([GoFunc("TestReadTimeoutMustNotReturn.func1.1")] () => {
-                var evalᴛ1 = time.Now();
-                var evalᴛ2 = evalᴛ1.Add((time.Duration)(-5000000000L));
-                var errΔ1 = rʗ2.SetDeadline(evalᴛ2); if (errΔ1 != nil) {
+                var errΔ1 = rʗ2.SetDeadline(time.Now().Add((time.Duration)(-5000000000L))); if (errΔ1 != nil) {
                     tΔ1.Error(errΔ1);
                 }
-                var evalᴛ3 = time.Now();
-                var evalᴛ4 = evalᴛ3.Add((time.Duration)(-5000000000L));
-                var errΔ2 = rʗ2.SetWriteDeadline(evalᴛ4); if (errΔ2 != nil) {
+                var errΔ2 = rʗ2.SetWriteDeadline(time.Now().Add((time.Duration)(-5000000000L))); if (errΔ2 != nil) {
                     tΔ1.Error(errΔ2);
                 }
                 var errΔ3 = rʗ2.SetReadDeadline(noDeadline); if (errΔ3 != nil) {
@@ -278,16 +274,12 @@ public static void TestWriteTimeoutMustNotReturn(ж<Δtesting.T> t) {
             var wʗ2 = w;
             goǃ([GoFunc("TestWriteTimeoutMustNotReturn.func1.1")] () => {
                 {
-                    var evalᴛ1 = time.Now();
-                    var evalᴛ2 = evalᴛ1.Add((time.Duration)(-5000000000L));
-                    var err = wʗ2.SetDeadline(evalᴛ2); if (err != nil) {
+                    var err = wʗ2.SetDeadline(time.Now().Add((time.Duration)(-5000000000L))); if (err != nil) {
                         tΔ1.Error(err);
                     }
                 }
                 {
-                    var evalᴛ3 = time.Now();
-                    var evalᴛ4 = evalᴛ3.Add((time.Duration)(-5000000000L));
-                    var err = wʗ2.SetReadDeadline(evalᴛ4); if (err != nil) {
+                    var err = wʗ2.SetReadDeadline(time.Now().Add((time.Duration)(-5000000000L))); if (err != nil) {
                         tΔ1.Error(err);
                     }
                 }
@@ -642,8 +634,7 @@ internal static void testVariousDeadlines(ж<Δtesting.T> t, Func<ж<Δtesting.T
                 var rʗ2 = r;
                 goǃ([GoFunc("testVariousDeadlines.func2.1")] () => {
                     ref var t0 = ref heap<time.Time>(time.Now(), out var Ꮡt0);
-                    var evalᴛ1 = t0.Add(timeout);
-                    var errΔ1 = rʗ2.SetDeadline(evalᴛ1); if (errΔ1 != nil) {
+                    var errΔ1 = rʗ2.SetDeadline(t0.Add(timeout)); if (errΔ1 != nil) {
                         tΔ1.Error(errΔ1);
                     }
                     var (n, err) = Δio.Copy(Δio.Discard, new os_test_package.os_FileжReader(rʗ2));
@@ -722,16 +713,12 @@ public static void TestReadWriteDeadlineRace(ж<Δtesting.T> t) {
                 defer(ticʗ1.Stop, ref ᒐ);
                 for (nint i = 0; i < N; i++) {
                     {
-                        var evalᴛ1 = time.Now();
-                        var evalᴛ2 = evalᴛ1.Add(2 * time.Microsecond);
-                        var err = rʗ2.SetReadDeadline(evalᴛ2); if (err != nil) {
+                        var err = rʗ2.SetReadDeadline(time.Now().Add(2 * time.Microsecond)); if (err != nil) {
                             break;
                         }
                     }
                     {
-                        var evalᴛ3 = time.Now();
-                        var evalᴛ4 = evalᴛ3.Add(2 * time.Microsecond);
-                        var err = wʗ2.SetWriteDeadline(evalᴛ4); if (err != nil) {
+                        var err = wʗ2.SetWriteDeadline(time.Now().Add(2 * time.Microsecond)); if (err != nil) {
                             break;
                         }
                     }
@@ -789,9 +776,7 @@ public static void TestRacyRead(ж<Δtesting.T> t) {
 
             goǃ((ᴛ1, ᴛ2) => Δio.Copy(ᴛ1, ᴛ2), new Δos.FileжWriter(w), new os_test_package.rand_RandжReader(rand.New(rand.NewSource(0))));
 
-            var evalᴛ1 = time.Now();
-            var evalᴛ2 = evalᴛ1.Add(time.Millisecond);
-            r.SetReadDeadline(evalᴛ2);
+            r.SetReadDeadline(time.Now().Add(time.Millisecond));
             for (nint i = 0; i < 10; i++) {
                 Ꮡwg.Add(1);
                 var rʗ2 = r;
@@ -807,9 +792,7 @@ public static void TestRacyRead(ж<Δtesting.T> t) {
                             if (!isDeadlineExceeded(err)) {
                                 tΔ1.Error(err);
                             }
-                            var evalᴛ3 = time.Now();
-                            var evalᴛ4 = evalᴛ3.Add(time.Millisecond);
-                            rʗ2.SetReadDeadline(evalᴛ4);
+                            rʗ2.SetReadDeadline(time.Now().Add(time.Millisecond));
                         }
                     }
                 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
@@ -842,9 +825,7 @@ public static void TestRacyWrite(ж<Δtesting.T> t) {
 
             goǃ((ᴛ1, ᴛ2) => Δio.Copy(ᴛ1, ᴛ2), Δio.Discard, new os_test_package.os_FileжReader(r));
 
-            var evalᴛ1 = time.Now();
-            var evalᴛ2 = evalᴛ1.Add(time.Millisecond);
-            w.SetWriteDeadline(evalᴛ2);
+            w.SetWriteDeadline(time.Now().Add(time.Millisecond));
             for (nint i = 0; i < 10; i++) {
                 Ꮡwg.Add(1);
                 var wʗ2 = w;
@@ -860,9 +841,7 @@ public static void TestRacyWrite(ж<Δtesting.T> t) {
                             if (!isDeadlineExceeded(err)) {
                                 tΔ1.Error(err);
                             }
-                            var evalᴛ3 = time.Now();
-                            var evalᴛ4 = evalᴛ3.Add(time.Millisecond);
-                            wʗ2.SetWriteDeadline(evalᴛ4);
+                            wʗ2.SetWriteDeadline(time.Now().Add(time.Millisecond));
                         }
                     }
                 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });

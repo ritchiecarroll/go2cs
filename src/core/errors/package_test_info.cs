@@ -58,7 +58,7 @@ using System.Runtime.CompilerServices;
 [assembly: GoPositionMap("errors/errors_test.go", "errors_test.cs", "ABIYlIKUgriCgriCgoI=")]
 [assembly: GoPositionMap("errors/example_test.go", "example_test.cs", "ABQqgqaC3IKCAAgKgoKCAAgKgqaUguyygoKClIKCgoIADRiikoKCABAKgoKCgoKClIKUAA0SgoKClAALGIKUguqigoIACQ6CgoKClAAHEIKCgpQAChaClIKCgpTK+qKCgpSCgoIACBaigoKUgoIADBKCgoKC", "", "", "26=Date/1/1/1;226=New/1/1/3")]
 [assembly: GoPositionMap("errors/join_test.go", "join_test.cs", "AAsagoCCpICCpICCAA0IgoKCggANIIKClIIACQqCgoIAChqCgg==")]
-[assembly: GoPositionMap("errors/wrap_test.go", "wrap_test.cs", "ABUggoKClJTIACpIspKCAAoWlIKCgpS0tMSUABEGgoKCgoKClABvwAGylIKCooKClIKUggAJDIKC3IKCooKUgoKUggAJCIKCgoqUurq6urq6urq6uLq6urq6uroAChiigoKCgoL6ooKUgoL6ooKCgoL6ooKCggAJCoKClAAGFIKCAAgO7oL4ggAJDIKmgoI=", "23-25:1;64-68:2;204-215:1;229-238:1;230-232:1.1;351-356:1", "", "34=New/1/1/27;143=New/1/4/46,New/2/4/66,New/3/4/71,New/4/4/81;353=New/1/1/1;369=New/1/1/1;373=New/1/1/1;381=New/1/1/1", "", "297:62,298:17")]
+[assembly: GoPositionMap("errors/wrap_test.go", "wrap_test.cs", "ABUggoKClJTIAB9IspKCAAoWlIKCgpS0tMSUABEGgoKCgoKClABkwAGylIKCooKClIKUggAJDIKC3IKCooKUgoKUggAJCIKCgoqUurq6urq6urq6uLq6urq6uroAChiigoKCgoL6ooKUgoL6ooKCgoL6ooKCggAJCoKClAAGFIKCAAgO7oL4ggAJDIKmgoI=", "23-25:1;64-68:2;204-215:1;229-238:1;230-232:1.1;351-356:1", "", "34=New/1/1/27;132=New/1/4/46,New/2/4/66,New/3/4/71,New/4/4/81;331=New/1/1/1;347=New/1/1/1;351=New/1/1/1;359=New/1/1/1", "", "275:62,276:17")]
 // </GoSourcePositionMaps>
 
 namespace go;
