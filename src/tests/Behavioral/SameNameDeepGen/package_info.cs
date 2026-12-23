@@ -38,6 +38,7 @@ using static go.main_package;
 // <InterfaceImplementations>
 [assembly: GoImplement<go.SameNameDeepGen.lib_package.Dual, go.SameNameDeepGen.shapes_package.Addrer>(Pointer = true)]
 [assembly: GoImplement<go.SameNameDeepGen.lib_package.PacketConn, go.SameNameDeepGen.shapes_package.PacketConn>(Pointer = true)]
+[assembly: GoImplement<go.SameNameDeepGen.lib_package.PacketConn, go.SameNameDeepGen.shapes_package.PacketConn>]
 [assembly: GoImplement<go.SameNameDeepGen.lib_package.Wrapper, go.SameNameDeepGen.shapes_package.Addrer>(Pointer = true)]
 // </InterfaceImplementations>
 
