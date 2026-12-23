@@ -1530,9 +1530,16 @@ func (v *Visitor) aliasResolvedSelector(selectorExpr *ast.SelectorExpr, rendered
 	// Only a non-const type alias is redirected: every other member keeps the file-alias spelling.
 	// Two same-named imports both publish this alias name (see ambiguousImportedTypeAliases), so no
 	// `global using` declares it: render the alias's TARGET, which go/types resolved to the right
-	// package (`afoo.Alias{N: 2}` constructs `afoo.Inner`).
+	// package (`afoo.Alias{N: 2}` constructs `afoo.Inner`). The target is rooted, so it takes `global::` where a
+	// `go.go` namespace hides the root (CS0234, grpc's status tests).
 	if obj, ok := v.info.Uses[selectorExpr.Sel].(*types.TypeName); ok && obj.IsAlias() && obj.Pkg() != nil && obj.Pkg() != v.pkg && importedTypeAliasIsAmbiguous(obj) {
-		return v.getCSharpTypeName(obj.Type())
+		target := v.getCSharpTypeName(obj.Type())
+
+		if strings.HasPrefix(target, RootNamespace+".") {
+			return globalQualifyRooted(target)
+		}
+
+		return target
 	}
 
 	if declared := pkgName.Imported().Name(); pkgName.Name() != declared {

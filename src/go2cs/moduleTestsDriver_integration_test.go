@@ -714,6 +714,62 @@ func TestTestsRecurseRootsTheImportOfAPackageNamedUnlikeItsDirectory(t *testing.
 	}
 }
 
+// TestTestsRecurseEscapesTheRootAProductionFileSharesWithItsTests: the recompile model compiles a package's production
+// files into its test assembly, and a package only the tests reach can put a namespace `go.go` there (a go/* package,
+// or a module whose host begins `go.`, as go.opentelemetry.io reaches grpc's internal/stats tests). A production
+// using written `go.<path>` then bound its `go` to that one (CS0234). The using escapes the root, `global::go.`, which
+// binds the same in the production assembly. Package c is the control: nothing its tests reach is under go.go.
+func TestTestsRecurseEscapesTheRootAProductionFileSharesWithItsTests(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration test: builds the converter and converts a module with its tests")
+	}
+
+	root := t.TempDir()
+	moduleDir := filepath.Join(root, "rooted")
+	outRoot := filepath.Join(root, "out")
+
+	writeModuleFile(t, filepath.Join(moduleDir, "go.mod"), "module example.test/rooted\n\ngo 1.23\n")
+	writeModuleFile(t, filepath.Join(moduleDir, "b", "b.go"), "package b\n\nfunc B() int { return 2 }\n")
+
+	for _, pkg := range []string{"a", "c"} {
+		writeModuleFile(t, filepath.Join(moduleDir, pkg, pkg+".go"),
+			"package "+pkg+"\n\nimport \"example.test/rooted/b\"\n\nfunc Twice() int { return 2 * b.B() }\n")
+	}
+
+	writeModuleFile(t, filepath.Join(moduleDir, "a", "a_test.go"), "package a\n\nimport (\n\t\"go/token\"\n\t\"testing\"\n)\n\n"+
+		"func TestTwice(t *testing.T) {\n\tif Twice() != 4 || token.ADD.String() != \"+\" {\n\t\tt.Fatal(Twice())\n\t}\n}\n")
+	writeModuleFile(t, filepath.Join(moduleDir, "c", "c_test.go"), "package c\n\nimport \"testing\"\n\n"+
+		"func TestTwice(t *testing.T) {\n\tif Twice() != 4 {\n\t\tt.Fatal(Twice())\n\t}\n}\n")
+
+	// Packages d and e/d both publish an alias `d.D`, so the external test constructs the alias's target by its full
+	// name, and that name is rooted the same way.
+	writeModuleFile(t, filepath.Join(moduleDir, "internal", "d", "d.go"), "package d\n\ntype D struct{ n int }\n")
+	writeModuleFile(t, filepath.Join(moduleDir, "d", "d.go"), "package d\n\nimport \"example.test/rooted/internal/d\"\n\ntype D = d.D\n")
+	writeModuleFile(t, filepath.Join(moduleDir, "e", "d", "d.go"), "package d\n\ntype E struct{ N int }\n\ntype D = E\n")
+	writeModuleFile(t, filepath.Join(moduleDir, "d", "d_test.go"), "package d_test\n\nimport (\n\t\"go/token\"\n\t\"testing\"\n\n\t\"example.test/rooted/d\"\n)\n\n"+
+		"func TestD(t *testing.T) {\n\tif any(d.D{}) == nil || token.ADD.String() != \"+\" {\n\t\tt.Fatal(\"D\")\n\t}\n}\n")
+	writeModuleFile(t, filepath.Join(moduleDir, "d", "e_test.go"), "package d_test\n\nimport (\n\t\"testing\"\n\n\t\"example.test/rooted/e/d\"\n)\n\n"+
+		"func TestE(t *testing.T) {\n\tif (d.D{N: 2}).N != 2 {\n\t\tt.Fatal(\"E\")\n\t}\n}\n")
+
+	output, err := runTestsRecurse(t, moduleDir, outRoot)
+
+	if err != nil {
+		t.Fatalf("go2cs -tests -recurse failed: %v\n%s", err, output)
+	}
+
+	emitted, want := readGenerated(t, filepath.Join(outRoot, "src", "example.test", "rooted", "d", "d_test.cs")), "new global::go.example.test.rooted.@internal.d_package.D("
+
+	if !strings.Contains(emitted, want) {
+		t.Errorf("d_test.cs: want %s\n%s", want, emitted)
+	}
+
+	for pkg, want := range map[string]string{"a": "using b = global::go.example.test.rooted.b_package;", "c": "using b = go.example.test.rooted.b_package;"} {
+		if emitted := readGenerated(t, filepath.Join(outRoot, "src", "example.test", "rooted", pkg, pkg+".cs")); !strings.Contains(emitted, want) {
+			t.Errorf("%s.cs: want %s\n%s", pkg, want, emitted)
+		}
+	}
+}
+
 // writeClosedInstanceModule writes the closed-instance fixture: production package gp declares a generic type its own
 // package converts to a non-generic interface only from inside a generic function, so production records the pair by
 // its OPEN definition (`GoImplement(typeof(box<>), typeof(Getter), Pointer = true)`). Its tests convert CLOSED
