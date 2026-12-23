@@ -480,7 +480,7 @@ semantic boundary onto the SAME golib machinery emitted asserts use: `rtype.Impl
 `rtype.AssignableTo` over `GoReflect.GoImplements` (mirroring the reflectlite increment-1 forms),
 `PointerTo` synthesizing the managed `ж<T>` pointer type (canonical via `toType`),
 `rtype.FieldByName` over the shared `GoFields` projection (direct fields first, then Go's
-breadth-first promoted-field search over embedded fields, `promotedFieldByName`),
+breadth-first search over embedded fields, `fieldByMatch`), `rtype.FieldByNameFunc` over the same search,
 and `Value.Convert` over `GoReflect.TryConvertTo` — THE convertibility relation<!-- the recorded R-13 remedy -->,
 severing the `cvtInt → makeInt → unsafe_New` stub chain (internal/fmtsort's
 package-level `ct()` table)<!-- R-14 -->. `Value.Cap`/`Value.SetLen` join over the golib container interfaces
@@ -1283,7 +1283,7 @@ borrow expressions; each word-size function is a single expression with no `Uint
 behavioral test, whose output matches Go over the edge cases and a 100,000-value sweep.
 <!-- src/core/math/bits/bits_impl.cs:159 `public static (uint64 hi, uint64 lo) Mul64(uint64 x, uint64 y)`,
      :129 `public static (uint64 sum, uint64 carryOut) Add64(uint64 x, uint64 y, uint64 carry)`,
-     :70-71 (`MEASURED (linux/amd64, min over seven`); src/go2cs/manualTypeOperations.go:2929 (`"math/bits": {`);
+     :70-71 (`MEASURED (linux/amd64, min over seven`); src/go2cs/manualTypeOperations.go:2933 (`"math/bits": {`);
      src/tests/Behavioral/MathBitsLeaves/main.go:37 (`for i := 0; i < 100000; i++ {`); commit d89ec81a23. -->
 
 ## A cross-package `//go:linkname` PULL emits a forwarder, not a throwing stub
