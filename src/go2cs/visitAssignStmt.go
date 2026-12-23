@@ -1589,12 +1589,15 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 	// A for-loop init clause is a single `;`-free clause: multiple declarations of differing
 	// types cannot be emitted as `;`-separated decls (the `;` terminates the clause), and the
 	// combined `var (a, b) = ...` form is unavailable when the types differ (mixed int/pointer,
-	// etc.). Detect a multi-variable, all-new for-init that does not need any heap box so it can
-	// be emitted as a single tuple-deconstruction declaration `(nint i, var e) = (..., ...)`.
+	// etc.). Detect a multi-variable, all-new for-init so it can be emitted as a single
+	// tuple-deconstruction declaration `(nint i, var e) = (..., ...)`. A heap-boxed element, which a
+	// clause has only in a file before go1.22 (one variable per loop; forClausePerIterVars gives every
+	// other file a plain carrier), declares its box ahead of the loop and is only assigned here:
+	// `(x, nint i) = (..., ...)`. A blank element is a discard.
 	forInitTupleDecl := format.forInit && lhsLen > 1 && lhsLen == rhsLen && reassignedCount == 0
 	if forInitTupleDecl {
 		for i := range lhsLen {
-			if ident := getIdentifier(lhsExprs[i]); ident == nil || ident.Name == "_" || v.convertToHeapTypeDecl(ident, false) != "" {
+			if ident := getIdentifier(lhsExprs[i]); ident == nil {
 				forInitTupleDecl = false
 				break
 			}
@@ -2567,10 +2570,21 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 
 			ident := getIdentifier(lhsExprs[i])
 
+			if ident.Name == "_" {
+				result.WriteRune('_')
+				continue
+			}
+
 			// A string-underlying element declares with its EXPLICIT type via the general arm
 			// below (never `var` — a u8 literal would infer ReadOnlySpan<byte>), which also
 			// preserves a NAMED string type (the old hardcoded `@string` arm discarded it).
-			if v.options.preferVarDecl && !(lhsTypeIsString[i] || lhsTypeIsInt[i] || lhsTypeIsUnsafePointer[i]) {
+			if heapTypeDecl := v.convertToHeapTypeDecl(ident, false); heapTypeDecl != "" {
+				if format.heapTypeDeclTarget.Len() > 0 {
+					format.heapTypeDeclTarget.WriteString(v.newline + v.indent(v.indentLevel))
+				}
+
+				format.heapTypeDeclTarget.WriteString(heapTypeDecl)
+			} else if v.options.preferVarDecl && !(lhsTypeIsString[i] || lhsTypeIsInt[i] || lhsTypeIsUnsafePointer[i]) {
 				result.WriteString("var ")
 			} else {
 				lhsType := convertToCSTypeName(v.getExpressionTypeName(ident, false))
