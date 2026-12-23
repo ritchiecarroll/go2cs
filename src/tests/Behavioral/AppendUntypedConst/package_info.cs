@@ -37,6 +37,8 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<done, error>]
+[assembly: GoImplement<done, fmt_package.Stringer>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -51,7 +53,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAoigoKCgoKClIKCnIKCgoKegoKCgpSCgoIADSaCgoKCgoKCgoKCgoKUgoKCgoKCggAWMIKCgoKClIKCgoKUgoKUgoKUgoKClIKClIKCggAWJIKCgoKCgpSClIKUgqqClJS0tLS0xA==", "182-182:1;182-182:2")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAsigoKCgoKClIKCnIKCgoKegoKCgpSCgoKCggANJoKCgoKCgoKCgoKCgpSCgoKCgoKCABYwgoKCgoKUgoKCgpSCgpSCgpSCgoKUgoKUgoKCABYkgoKCgoKClIKUgpSCqoKUlLS0tLTEABculJSigoKClIKmlJSCgoK4gKSCgriUgoKmpoKCpoKUkpKEkt6CgoKC", "184-184:1;184-184:2;234-234:1;235-235:2;235-235:3;247-250:4;253-253:5;253-253:6;261-261:7;263-269:8;276-276:9;276-276:10;279-279:11;280-280:12;280-280:13;283-283:14;283-283:15")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -70,22 +72,30 @@ public static partial class main_package
     internal partial struct ages {}
     internal partial struct byName {}
     internal partial struct calls {}
+    internal partial struct chain {}
+    internal partial struct checks {}
+    internal partial struct cleanups {}
     internal partial struct count {}
     internal partial struct counts {}
+    internal partial struct done {}
     internal partial struct flag {}
     internal partial struct flags {}
     internal partial struct label {}
     internal partial struct labels {}
     internal partial struct list<T> {}
+    internal partial struct lookups {}
+    internal partial struct makers {}
     internal partial struct nums {}
     internal partial struct point {}
     internal partial struct points {}
     internal partial struct pointsᴛ1 {}
+    internal partial struct readings {}
     internal partial struct row {}
     internal partial struct rows {}
     internal partial struct small {}
     internal partial struct tags {}
     internal partial struct temps {}
+    internal partial struct verdict {}
     internal partial struct wides {}
     internal partial struct words {}
     // </TypeAccessibility>

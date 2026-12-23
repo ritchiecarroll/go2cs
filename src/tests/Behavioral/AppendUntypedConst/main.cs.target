@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using ꓸꓸꓸstring = variadic<@string>;
 
 partial class main_package {
 
@@ -36,6 +37,8 @@ internal static void main() {
     appendOtherConsts();
     appendDefinedValues();
     appendAsValues();
+    appendFuncLiterals("a", "b");
+    appendIntegerArithmetic();
 }
 
 partial struct tags /*[]@string*/;
@@ -197,6 +200,99 @@ internal static void appendAsValues() {
             break;
         }}
     }
+}
+
+internal delegate nint step(nint _);
+
+partial struct chain /*[]step*/;
+
+partial struct cleanups /*[]Func<error>*/;
+
+partial struct lookups /*[]Func<@string, (nint, error)>*/;
+
+partial struct makers /*[]Func<fmt.Stringer>*/;
+
+partial struct verdict /*bool*/;
+
+partial struct checks /*[]Func<verdict>*/;
+
+partial struct done {
+    internal @string name;
+}
+
+internal static @string Error(this done d) { return "done "u8 + d.name; }
+
+internal static @string String(this done d) { return d.name; }
+
+internal static void appendFuncLiterals(params ꓸꓸꓸstring namesʗp) {
+    var names = namesʗp.slice();
+
+    chain c = default;
+    c = append(c, (step)([GoFunc("appendFuncLiterals.func1")] (nint x) => x + 1));
+    c = append(c, (step)([GoFunc("appendFuncLiterals.func2")] (nint _) => seven), (step)([GoFunc("appendFuncLiterals.func3")] (nint x) => x * 10));
+    nint total = 1;
+
+    foreach (var (_, s) in range<step>(c)) {
+        total = s(total);
+    }
+
+    fmt.Printf("%T %d\n"u8, c, total);
+
+    cleanups cs = default;
+
+    foreach (var (_, name) in range(names)) {
+        cs = append(cs, (Func<error>)([GoFunc("appendFuncLiterals.func4")] () => {
+            fmt.Println("clean", name);
+            return default;
+        }));
+    }
+
+    cs = append(cs, (Func<error>)([GoFunc("appendFuncLiterals.func5")] () => new done("last")), (Func<error>)([GoFunc("appendFuncLiterals.func6")] () => {
+        throw panic("never called");
+    }));
+
+    foreach (var (_, clean) in range<Func<error>>(cs.slice(0, len(cs) - 1))) {
+        var err = clean(); if (err != nil) {
+            fmt.Println(err);
+        }
+    }
+
+    var ls = append((lookups)default, (Func<@string, (nint, error)>)([GoFunc("appendFuncLiterals.func7")] (@string k) => (len(k), default)));
+
+    ls = append(ls, (Func<@string, (nint, error)>)([GoFunc("appendFuncLiterals.func8")] (@string k) => {
+        if (k == ""u8) {
+            return (0, new done("empty"));
+        }
+
+        return (1, default);
+    }));
+
+    foreach (var (_, look) in range<Func<@string, (nint, error)>>(ls)) {
+        var (n, err) = look("");
+        fmt.Println(n, err);
+    }
+
+    var ms = append(new makers(new Func<fmt.Stringer>[]{}.slice()), (Func<fmt.Stringer>)([GoFunc("appendFuncLiterals.func9")] () => new done("made")), (Func<fmt.Stringer>)([GoFunc("appendFuncLiterals.func10")] () => default));
+    fmt.Println(ms[0](), ms[1]() == nil);
+
+    var namesʗ1 = names;
+    var ks = append((checks)default, (Func<verdict>)([GoFunc("appendFuncLiterals.func11")] () => len(namesʗ1) > 1));
+
+    ks = append(ks, (Func<verdict>)([GoFunc("appendFuncLiterals.func12")] () => (total == 7)), (Func<verdict>)([GoFunc("appendFuncLiterals.func13")] () => true));
+    fmt.Printf("%T %v %v %v\n"u8, ks, ks[0](), ks[1](), ks[2]());
+
+    foreach (var (_, v) in range(new any[]{append(new chain(new step[]{}.slice()), (step)([GoFunc("appendFuncLiterals.func14")] (nint x) => x)), append(new cleanups(new Func<error>[]{}.slice()), (Func<error>)([GoFunc("appendFuncLiterals.func15")] () => default))}.slice())) {
+        fmt.Printf("%T\n"u8, v);
+    }
+}
+
+partial struct readings /*[]float64*/;
+
+internal static void appendIntegerArithmetic() {
+    readings r = default;
+    r = append(r, (float64)(3 / 2), (float64)(1 << 3), (float64)(7 % 4));
+    r = append(r, (float64)((rune)'b' - (rune)'a'), (float64)(-(7 / 2)), 3 / 2 + 0.5D, 1D + 2D);
+    fmt.Printf("%T %v %v\n"u8, r, r, append(new readings(new float64[]{}.slice()), (float64)(1 << 3)));
 }
 
 } // end main_package
