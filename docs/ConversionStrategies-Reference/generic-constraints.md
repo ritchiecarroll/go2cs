@@ -1494,6 +1494,27 @@ two C# types for it.
 Guarded by the `ValueTypeMethodConstraint`, `ForeignValueTypeConstraint`, `ForeignValueConstraintBody` and
 `ForeignValueSlice` behavioral tests (output-compared vs Go) and `shapeWitnessValuePair_test.go`.
 
+### An interface that has the constraint's methods without embedding it takes a witness too
+
+Go admits any interface with the methods: `reflect.Type` under `rtype[T any] interface{ Elem() T; Kind() reflect.Kind }`. A C#
+interface implements another only where it lists it, so no clause admits this one. `shapeWitnessStructuralInterface`
+(`shapeWitnessValuePair.go`) selects such a generic for a witness as a foreign value selects it, and the pair's members call the
+interface's own methods, which dispatch on the value's dynamic type:
+
+```go
+func indirect[T rtype[T]](t T) T { … }
+indirect(reflect.TypeOf(&p))
+```
+<!-- source: src/tests/Behavioral/InterfaceByMethodsConstraint/package_info.cs -->
+```csharp
+internal readonly partial struct reflectꓸTypeᴠrtypeΔshape : rtypeΔshape<reflect_package.Type, reflect_package.Type> { … }
+```
+
+A library, and a generic of another package, take the constraint's dynamic witness (`lib.CollectableΔshapeDyn<State, State>`), whose
+members bind to the interface's methods at the first call. Another package's generic that takes no witness is called with the
+constraint as its type argument, as it is with a foreign value. An interface that is the constraint, or embeds it, keeps the nominal clause.
+(Guarded by `InterfaceByMethodsConstraint`, values vs Go, and `TestShapeWitnessSelectsStructuralInterfaces`.)
+
 ### A generic type's pointer-core parameter that no witness carries is cast through `object`
 
 A generic NAMED type erases its pointer-core parameter only where a shape witness is placed. Under an inline

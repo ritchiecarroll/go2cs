@@ -7,7 +7,7 @@
 // Additional permission for emitted output: see LICENSE-EXCEPTION (AGPL section 7).
 
 // A call to ANOTHER package's generic function with a value whose C# type cannot implement the function's method-set
-// constraint (shapeWitnessTakesValuePair): `lib.Describe(time.Second)` against `func Describe[S fmt.Stringer](s S)
+// constraint (shapeWitnessNoClauseAdmits): `lib.Describe(time.Second)` against `func Describe[S fmt.Stringer](s S)
 // string`. The declaration `Describe<S>(S s) where S : fmt.Stringer` is compiled in its own assembly, so no witness
 // parameter can be added to it for this caller. An interface satisfies its own constraint in Go and in C#, so the call
 // converts as the Go call that names it does, `lib.Describe[fmt.Stringer](time.Second)`:
@@ -57,7 +57,7 @@ func (v *Visitor) foreignValuePositionsIn(fn *types.Func, instance types.Instanc
 		witnessed := isTypeParam && clauseDropped(argTypeParam)
 
 		// A type whose own package implements the interface needs no adapter, and satisfies the clause as it is.
-		if !witnessed && !shapeWitnessTakesValuePair(v.pkg, typeArg, instantiated) || shapeWitnessed(fn.Origin(), i) {
+		if !witnessed && !shapeWitnessNoClauseAdmits(v.pkg, typeArg, instantiated) || shapeWitnessed(fn.Origin(), i) {
 			continue
 		}
 

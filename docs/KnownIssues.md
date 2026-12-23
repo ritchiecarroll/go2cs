@@ -723,13 +723,13 @@ package is still converted.
 |:--|:--|:--|
 | `github.com/antlr4-go/antlr/v4` | the package itself, so also what imports it, directly or not: `cel-go`'s parser, `k8s.io/apiserver` from `pkg/server` to `pkg/admission`, and `controller-runtime`'s `pkg/metrics/filters` | `GO2CS2013` |
 | `github.com/onsi/ginkgo/v2` | the root package, `types` and `dsl/decorators` | `GO2CS2025` |
-| `entgo.io/ent` | `dialect/sql`, and `ariga.io/atlas/schemahcl`, which ent's migrations use | `GO2CS2025`, `GO2CS2013` |
+| `entgo.io/ent` | `dialect/sql`, and `ariga.io/atlas/schemahcl`, which ent's migrations use | `GO2CS2025` |
 | `github.com/samber/lo` | the `it` package only | `GO2CS2025` |
 
 **Cause.** Each code is a shape of generic code that go2cs cannot write in C# yet ([diagnostic codes](DiagnosticCodes.md)).
 `GO2CS2025` is a type parameter whose constraint is a func type, such as `[I ~func(func(T) bool)]`. In these modules
-`GO2CS2013` is a method constraint met only by shape: by an interface or a pointer that has the methods, where C# needs
-the type to declare that it meets the constraint.
+`GO2CS2013` is a method constraint met by a pointer to a generic type that has such a constraint itself,
+`Store[T, *Equal[T]]` with `type Equal[T Item[T]] struct{ … }`.
 
 **What to do.** There is no switch that turns these refusals into warnings. A program that imports none of these
 packages is not affected: a program that uses `ginkgo` only in its tests is one, because `-recurse` does not convert

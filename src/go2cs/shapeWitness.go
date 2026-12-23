@@ -205,6 +205,9 @@ func (v *Visitor) registerShapeWitnessInlineConstraint(tp *types.TypeParam, pred
 		return
 	}
 
+	// An owner named like a C# keyword is escaped (`@double`), and its lift is not (`double_T`).
+	predicted = strings.TrimPrefix(predicted, "@")
+
 	captured := liftCapturedTypeParams(iface)
 	origin, _ := v.inlineConstraintOrigin(tp.Obj().Pkg(), iface, captured, predicted)
 
@@ -1374,7 +1377,7 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 					continue
 				}
 
-				if arg := instance.TypeArgs.At(i); shapeWitnessNonNominal(arg) && !plain[origin] || shapeWitnessTakesValuePair(pkg.Types, arg, shapeWitnessInstantiatedConstraint(decl.tps[i], instance.TypeArgs)) {
+				if arg := instance.TypeArgs.At(i); shapeWitnessNonNominal(arg) && !plain[origin] || shapeWitnessNoClauseAdmits(pkg.Types, arg, shapeWitnessInstantiatedConstraint(decl.tps[i], instance.TypeArgs)) {
 					kept[origin] = true
 				}
 			}
@@ -2329,11 +2332,11 @@ func (v *Visitor) shapeWitnessArg(arg types.Type, constraint types.Type, scope s
 		// An INTERFACE that is the constraint, or embeds it, implements it in C# wherever it is declared, so its generic
 		// witness serves it (tools/cache instantiating its own checkWatchListDataConsistencyIfRequested with
 		// runtime.Object): each call dispatches through the interface.
-		if types.IsInterface(x) {
-			if !types.Identical(x, iface) && !shapeWitnessEmbeds(x, iface) {
-				return "", fmt.Sprintf("the interface %s satisfies %s only structurally, and a generic witness needs a nominal implementation", x.Obj().Name(), iface.Obj().Name())
-			}
-		} else if shapeWitnessTakesValuePair(v.pkg, x, nil) {
+		//
+		// One that has the constraint's methods without embedding it (reflect.Type under `[T interface{ Elem() T; Kind()
+		// reflect.Kind }]`) implements nothing in C#, and takes the witness a foreign value takes: its members call the
+		// interface's own methods, on the value's dynamic type.
+		if shapeWitnessStructuralInterface(x, iface) || shapeWitnessTakesValuePair(v.pkg, x, nil) {
 			// A nil constraint: a generic already selected takes this witness for every foreign value, also for one whose
 			// own package implements the constraint, which alone selects nothing (shapeWitnessValueDemand).
 			//
@@ -2549,6 +2552,15 @@ func (v *Visitor) shapeWitnessForeignArg(arg types.Type, iface *types.Named, ifa
 			}
 
 			return witness(ShapeWitnessGenericSuffix), ""
+		}
+
+		// One that has the constraint's methods without embedding it takes the dynamic witness (shapeWitnessArg).
+		if types.IsInterface(x) && !shapeWitnessUnboundMethod(ifaceType) {
+			if !render {
+				return ShapeWitnessDynSuffix, ""
+			}
+
+			return witness(ShapeWitnessDynSuffix), ""
 		}
 	}
 

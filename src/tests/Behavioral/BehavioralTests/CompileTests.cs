@@ -1882,6 +1882,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckInlineConstraintLift() => CheckTarget("InlineConstraintLift");
 
     [TestMethod]
+    public void CheckInterfaceByMethodsConstraint() => CheckTarget("InterfaceByMethodsConstraint");
+
+    [TestMethod]
     public void CheckIntFormFloatConst() => CheckTarget("IntFormFloatConst");
 
     [TestMethod]
