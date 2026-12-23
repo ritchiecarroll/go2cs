@@ -8,7 +8,7 @@ their full text.
 
 ---
 
-## December XX, 2026 — Packages initialize in Go's order, deadlocks stop as in Go, and code that reads closer to Go
+## December XX, 2026 — Many programs that gave wrong results with no error now match Go, and start and stop as Go programs do
 
 <!-- Written ahead and HELD for release day (the .2 and .4 precedent, e665f4ea51 and 3f0edb682a): "December XX" is set
      as the last change before the release tag, here, in the README block's first line and in both links to this
@@ -19,319 +19,54 @@ their full text.
      bullets, each with its source comment, and a merge-by-merge list with SHAs are the companion page
      news/release-1-26-12-1.md. Every upgrade note is in one section near the end (the owner, 2026-11-26: "assume
      release will be first of a wider announcement, so any upgrade notes or warnings can go in their own section
-     towards the bottom"). The title is a proposal for the owner. -->
+     towards the bottom").
+     2026-12-22 (C5, COORD dispatch): the entry is cut to a lead and ten highlights, and every bullet it held is on
+     the companion page, its source comment with it. The title follows the trains after b84fd81611, whose larger part
+     is wrong results cured. It is a proposal for the owner. -->
 
-**NuGet 1.26.12.1.** The fifth release on the Go 1.26 line makes converted programs behave more like Go's. A converted
-program now initializes its packages in Go's order before `main` runs, and a program whose goroutines are all blocked
-stops with Go's `all goroutines are asleep - deadlock!` instead of hanging. Many programs that compiled but computed
-something different from Go now compute what Go computes: copies of arrays, addresses of fields reached through
-pointers, constant arithmetic and the order Go evaluates a statement in. Generic code that Go programs commonly write
-converts, `go2cs -cgo` builds a package's own C code and converts with the rest of a module, and converted C# reads
-closer to the Go it came from. As an experiment, goroutines can also run on a small pool of threads, as Go runs them,
-through [async twins](AsyncTwins.md); it is off unless a program is built and run for it. The full text, and every
-change merge by merge, is on the [companion page](news/release-1-26-12-1.md). Code compiled against an earlier
-release must be rebuilt: see *Upgrading from an earlier release*, near the end.
-This release ships as 1.26.12.1 because its standard library is converted from Go 1.26.12, Go's December 2026
-security release.
+**NuGet 1.26.12.1.** go2cs converts Go programs and the Go packages they use to C#, and a converted program should
+print what the Go program prints. For this release, many small programs, Go's own test programs and well-known modules
+were converted and compared with Go. Many converted programs ran and gave another answer than Go, with no error to warn
+you. Those found this way are fixed, or described in [Known issues](KnownIssues.md). If you converted a program with an
+earlier release, convert it again. The standard library is converted from Go 1.26.12, Go's December 2026 security
+release.
 
-**What changed.**
+- **A deferred function sees the results that `return` set, and its `recover` works.** A deferred function, or a function
+  literal called later, could read an old value of a named result. A deferred func value of a defined type lost its
+  `recover`. [The code to look for](news/release-1-26-12-1.md#wrong-results-with-no-error-now-gos).
+- **protobuf and json-iterator run.** `google.golang.org/protobuf` works from several goroutines at once, and
+  `github.com/json-iterator/go` runs with reflect2 as its authors publish it.
+  [More](news/release-1-26-12-1.md#go-code-that-did-not-build).
+  <!-- HELD MODULES: P5 confirms the two numbers at 65e2f23e4c; without that, delete this comment. The sentence, for the end of
+       the bullet above: "Of the 25 most used Go modules, 24 build whole, and 98 percent of their own tests give Go's answer
+       (measured on Linux)." -->
+- **More wrong results with no error are fixed.** Copies of arrays, constant arithmetic, the order of assignments, type
+  assertions, struct and pointer comparison, map keys and embedded methods now follow Go.
+  [The list](news/release-1-26-12-1.md#wrong-results-with-no-error-now-gos) shows the code each one is about, so you can
+  see whether your program was affected.
+- **Programs start and stop as in Go.** Packages initialize in Go's order before `main`. A program whose goroutines are
+  all blocked stops with Go's `all goroutines are asleep - deadlock!`, where it hung, and stack traces use Go's function
+  names. [More](news/release-1-26-12-1.md#starting-stopping-and-stack-traces).
+- **`reflect` and `unsafe` agree with Go in many more places**: array lengths, pointers that pass through `reflect`,
+  `unsafe.Slice`, and slice and string headers. [More](news/release-1-26-12-1.md#reflect-and-unsafe-now-gos).
+- **Much more Go code builds**: generic code with method constraints, methods promoted through several embedded types,
+  types that share a name with a .NET type, and more forms of `defer`, `go` and `select`. Kubernetes' client-go, zap,
+  grpc and go-toml are among the modules these shapes come from.
+  [More](news/release-1-26-12-1.md#go-code-that-did-not-build).
+- **cgo packages build their own C code.** `go2cs -cgo` compiles the C functions in a preamble and a package's `.c` files,
+  and converts together with the rest of a module. [More](news/release-1-26-12-1.md#cgo).
+- **Large packages build faster.** The source generator reads a package once, so a build of the whole converted standard
+  library takes about a third less time on Linux, where we measured it. [More](news/release-1-26-12-1.md#speed).
+- **The project's test programs now also run on Linux on ARM**, and on Apple silicon the packages carry Go's `arm64`
+  standard library. [More](news/release-1-26-12-1.md#the-standard-library-the-runtime-and-platforms).
+- **An experiment: goroutines on a small pool of threads**, as Go runs them, through [async twins](AsyncTwins.md). It is
+  off unless you build and run a program for it.
 
-- **Packages initialize in Go's order.** A converted program's entry point initializes every package it uses before
-  `main`, in the order Go does, where 1.26.11.1 initialized a package outside the standard library when .NET first
-  touched it. A package variable whose initializer starts a goroutine and waits for it no longer hangs. Some shapes
-  remain, each with a workaround
-  ([Known issues](KnownIssues.md#package-initialization-outside-the-standard-library)).
-  <!-- Train 22, merges 884cffe787 (claude/p5-package-var-init bbad7f0788, W1 and W2) and 9227361baa
-       (claude/p5-m17-goroutine-init 88d5e1c000, hunt m17). Companion page, "Package initialization". -->
-- **Deadlocks and fatal errors read as Go's.** When every goroutine is blocked, the program prints Go's
-  `fatal error: all goroutines are asleep - deadlock!` with its goroutines and exits with status 2, where it hung;
-  `GO2CS_DEADLOCK=0` turns the check off ([Tuning](Tuning.md)). Concurrent writes to a map, an unrecovered panic of a
-  struct or pointer, a reused `sync.WaitGroup` and an unhashable map key now end with Go's messages, and `==` on
-  arrays follows Go's rules.
-  <!-- Train 22, merges 343c922b00 (claude/g-deadlock-detect 22c86d540b) and 7bc52c8373 (claude/g-map-race-text
-       4438d2747f); train 20, merge 0a7d4ed97e (claude/p4-wg-reuse 2d4dee7c2f). Tuning.md's deadlock paragraph names
-       GO2CS_DEADLOCK and GO2CS_DEADLOCK_GRACE_MS; Limitations.md where detection is off. -->
-- **Programs that compiled but differed from Go now match it.** An array, or a struct that holds one, is copied
-  everywhere Go copies it, also in generic code. Taking the address of a field reached through a pointer
-  (`&r.e.f` through an embedded `*E`) addresses the field itself, so writes through it are kept. Constant arithmetic
-  is Go's: an untyped constant shifted into a named integer type, integer constants above `MaxInt64`, exact float
-  constants, `float32` rounding and complex division. A file written for Go before 1.22 gets one loop variable per
-  loop, as that Go gave it. A call of a pointer method on a captured struct, or on a parenthesized operand, works on
-  the variable, not on a copy. `unsafe.Slice(&k, 1)` over one `int` variable shares it, so a write through the
-  slice reaches `k`, where it reached a copy.
-  <!-- Train 22 and train 20, about twenty merges; the companion page, "Silent wrong results, now Go's", lists each.
-       unsafe.Slice: claude/r-defined-ptr-struct fold 2 (COORD 005734Z item 2, accepted 011903Z): measured at 41db85fbc4,
-       `k := 7; s := unsafe.Slice(&k, 1); s[0] = 9` left k at 7 (a snapshot, unsafe.cs's fixed-span fallback); the row
-       DefinedPointerStorageReinterpret's "slice of a variable" arm pins it, red with the alias removed. -->
-- **`reflect.TypeFor` describes an array type with its length.** `reflect.TypeFor[[4]int32]()`, and the same array
-  reached through a pointer, slice, map value, channel or another array, now carries its length, so `Len`, `Size`,
-  `reflect.New` and `reflect.Zero` answer as Go does, and so does an array used as a map key (see below). An array
-  of a named array type, as in `reflect.TypeFor[[2]quad]()` where `type quad [4]int32`, still has no length and
-  refuses by name when one is read.
-  <!-- Queue item D, claude/i9-typefor-dims, stacked on claude/i9-slice-array-addr-dims (COORD rulings 2026-12-07:
-       scope, base, and the map-key limitation disclosed here). Guard: src/tests/Behavioral/ReflectTypeForArrayDims;
-       the converter emits Go's own TypeFor body, TypeOf((*X)(nil)).Elem(), at the call site. The array-of-named
-       limitation is COORD ruling (a) on i9's RED: its typed nil would carry the named element's length, and golib's
-       MakeSizedArray follows that cargo into the named element and throws where recover() cannot see it. The crash
-       seat on master lifts it. -->
-- **A nil pointer to an array, and an empty map of arrays, keep the array's length.** `reflect.TypeOf(p).Elem()`
-  for a nil `*[4]int` answers `[4]int` wherever the nil came from: a variable declared `= nil` or at package level,
-  a struct field, a slice, array or map element, or a channel receive. An empty map whose key or value is an array,
-  `map[string][4]int{}` or `make(map[[8]byte]bool)`, answers the length too. A nil map still refuses by name
-  ([Known issues](KnownIssues.md#reflection-refuses-the-length-of-an-unnamed-array-type-built-without-a-value)).
-  <!-- I9-NILPTR-DIMS, claude/p2-nilptr-dims on claude/i9-typefor-dims df695f89bd (COORD ruling 2026-12-07T21:50Z).
-       Guard: src/tests/Behavioral/NilPtrArrayDimsProducers, 22 lines output-compared, 17 red at df695f89bd. The
-       "interface with methods" clause it carried is gone: P2-DIMS-FOLLOWON measured those shapes equal to go run. -->
-- **A map's array key keeps its length through a pointer.** `reflect.TypeFor[map[[2]int]bool]().Key().Len()` answers
-  2, and so does the key read through a nil pointer to the map (a conversion, a declared nil, a nil field crossing
-  into `any`) or through a pointer to a live map made by `make` or a literal, `reflect.TypeOf(&m).Elem().Key()`. A
-  map reached through a slice, an array, a channel or another map's value still refuses by name, and so do a nil map
-  behind a pointer and a defined map type
-  ([Known issues](KnownIssues.md#reflection-refuses-the-length-of-an-unnamed-array-type-built-without-a-value)).
-  <!-- P2-DIMS-FOLLOWON step 1, claude/p2-dims-followon (COORD rulings 2026-12-08T05:45Z and 06:32Z). Guard:
-       src/tests/Behavioral/ReflectArrayDimsCarriers, 34 lines output-compared, 13 red at 6983c808c9. -->
-- **`reflect.New` keeps the array lengths a slice, map or pointer type reaches.** `reflect.New(t).Interface()` of
-  `t = reflect.TypeOf([][2]byte{})` reads `*[][2]uint8`, and asserting it to `*[][2]byte` and boxing it again keeps
-  that; the key of a map type handed to `reflect.New` keeps its length too. Before, the box held a nil slice or map
-  with nothing to measure and read `*[][]uint8`.
-  <!-- P2-DIMS-FOLLOWON E1 (COORD rulings 2026-12-08T08:55Z and 09:42Z). Guard: src/tests/Behavioral/ReflectNilSliceDims
-       rows 7, 8 and 7m, red at 43232038925. -->
-- **A slice of array pointers keeps the array's length.** `reflect.TypeOf([]*[4]int{nil}).Elem().Elem()` reads
-  `[4]int` and its `Len()` answers 4, for a slice made by a literal, `make` or a reslice, a named slice type of them,
-  and the element `reflect.ValueOf(s).Index(i)` hands out, nil elements included. Before, a slice with no live
-  element printed `[]*[]int`, refused the length by name, and was a different type from the same slice holding a
-  live pointer. A nil slice of array pointers, a backing a growing `append` replaced, and an array of nil array
-  pointers still refuse by name
-  ([Known issues](KnownIssues.md#reflection-refuses-the-length-of-an-unnamed-array-type-built-without-a-value)).
-  <!-- P2-DIMS-FOLLOWON c type level (COORD ruling 2026-12-08T08:55Z, item iv). Guard:
-       src/tests/Behavioral/ReflectSliceArrayPtrDims, 22 lines output-compared, 16 red at 914ef0eabc. -->
-- **An array type whose length reflection cannot see no longer prints as a slice.** Its name prints `?` for the
-  length, `[?]int` or `[][?]uint8` for the element of a nil slice of arrays, where it used to print `[]int` and
-  `[][]uint8`, the names of slice types. Go prints the length; the shapes that still lack it are listed
-  ([Known issues](KnownIssues.md#reflection-refuses-the-length-of-an-unnamed-array-type-built-without-a-value)).
-  <!-- P2-DIMS-FOLLOWON 3b (COORD ruling 2026-12-08T08:55Z, item v). Guard:
-       src/tests/GolibTests/UnknownArrayLengthNameTests.cs, 4 arms red at ba33430786. -->
-- **A nil slice or map of arrays keeps its array lengths when it crosses to `any`.** `reflect.TypeOf(s).Elem()`
-  for a nil `[][4]int32` reads `[4]int32`, `%T` prints `[][4]uint8` for a nil `[][4]byte`, a nil map's key and
-  value lengths read as in Go, and `encoding/gob` encodes a nil slice of arrays instead of panicking. A nil that
-  reaches `any` through a type parameter still lacks the lengths
-  ([Known issues](KnownIssues.md#reflection-refuses-the-length-of-an-unnamed-array-type-built-without-a-value)).
-  <!-- P2-DIMS-FOLLOWON E2, branch claude/p2-dims-e2. Guards: ReflectNilSliceDims lines 1c, 1d, 14, b3, b4, b7, c4
-       (red at 20d027bbff) and src/tests/GolibTests/NilContainerBoxTests.cs. -->
-- **Go's order of evaluation.** Where a call in a statement can change a variable read to its left, the statement's
-  calls run first and the plain operands are read after them, as Go's compiler does. Calls whose results spread into
-  another call (`f(g())`), and method values, keep Go's order with the calls around them. The forms this does not
-  reach are listed ([Known issues](KnownIssues.md#operand-order-limits)).
-  <!-- Train 17, merge 6ac2b1d71f (claude/p4-operand-order e3983a2d81); train 22, merges 10de31bba7
-       (claude/c2-spread-chain b50aaadec5) and 56dfefdb8b (claude/p1-typeswitch-defer-row 7d003e2ea2). -->
-- **Generic code that Go programs commonly write converts.** The pointer-method constraint idiom
-  (`func F[T any, PT interface{ *T; M() }]`), constraints built from named type sets (`interface{ Integer | Float }`),
-  `~string`, `~chan E` and `bool` in a type set, constraints that mix type terms and methods, and a type assertion
-  to an instantiated generic interface all convert and run. A site go2cs cannot yet convert is refused by name
-  ([Diagnostic codes](DiagnosticCodes.md): `GO2CS2013`, and `GO2CS2018` for one form of constraint that mixes
-  complex numbers with another type). Within its own package, a generic whose constraint lists methods takes a
-  shape witness, where go2cs refused it with `GO2CS2005`.
-  <!-- Train 22, merges bcc8d85081, dc23d64667, d736e32520, e278c8ca71, a92536875c, e24bf2bb49, 3036fb7bb4,
-       dc8e5a33b1, fcd7945088, 4f1c748952 and the rows of the companion page's "Generic code"; the shape witness:
-       train 1, merge 5cd4536a09 (the draft's bullet, in full on the companion page). GO2CS2013 and GO2CS2018 read
-       from DiagnosticCodes.md at b84fd81611. -->
-- **Goroutines on a small pool of threads, as an experiment.** go2cs can run goroutines on a small pool of threads,
-  as Go does, instead of one operating-system thread each, through **async twins**: a second copy of each function
-  that waits by giving its thread back. It is off unless a program asks for it twice: its projects are built with
-  twins (the `GoTwinsFor` property, which works for a program converted anywhere) and it runs with `GO2CS_MN=1`.
-  The `go.*` packages carry their twins; a program that does not opt in runs each goroutine on its own thread, as
-  before ([Async twins](AsyncTwins.md),
-  [Known issues](KnownIssues.md#goroutines-on-a-shared-pool-of-threads-mn-are-experimental-and-off-unless-you-build-and-run-for-them)).
-  <!-- The M:N rows: trains 3-7 (the draft's bullet, on the companion page), train 15 merge 22884b0d6e
-       (claude/r-twin-optin: the opt-in ships in go.lib), train 22 merge 05bf73402a (claude/g-row17-stdlib-twins-flip:
-       GoStdlibTwins defaults on), train 17 merge 30e537ff41 (thread ceiling, GoNativeCall), train 11 merge
-       639adf1cda (carrier stacks). -->
-- **cgo packages convert with their module and build their own C code.** `go2cs -cgo` combines with `-recurse`, so a
-  module's cgo packages convert with it. The C functions a cgo preamble defines and a package's own `.c` files are
-  compiled into a library beside the package (warning `GO2CS2017` names a file the go command links and go2cs does
-  not), C can call an `//export`ed Go function back on the same thread, `C.x` reads and writes a C global, and more of
-  C's memory reads as Go's. github.com/mattn/go-sqlite3 converts and compiles. For security, a package's `#cgo`
-  flags are held to the go command's list of allowed flags, and on Windows a C library's dependencies are never loaded
-  from the current directory or `PATH` ([Limitations](Limitations.md#cgo)).
-  <!-- Train 3, merges 8de0f7ece2, f74b4d7385, 640d45c9eb (-cgo with -recurse, the draft's bullet); train 19, merges
-       299d32d798 (claude/h-cgo-p4-sidebuild), ca3af91e62 (claude/h-cgo-p4b-own-sources, GO2CS2017), f72cb41c75
-       (claude/p1-cgo-resolve-dllsearch); train 20, merge 412d698677 (claude/h-cgo-p5-same-thread); train 12, merge
-       ca855400f3 (claude/p2-cgo-cvars); train 21, merge f5862b0ac1 (claude/h-cgo-sqlite-compile). The memory rows:
-       the companion page's "cgo". -->
-- **Converted C# reads closer to Go.** An array literal is `array<nint>([1, 2, 3])`. Package `main` keeps its methods
-  beside its functions. A library method's body sits in the package class as Go wrote it, behind a one-line
-  forwarder. A function with `defer` opens on its signature line and each `defer` keeps the Go statement as a
-  comment. `var c, python, java bool` is one declaration. `for v := range seq` over an iterator function is a direct
-  call of the iterator with the loop body as its `yield`, as Go's compiler lowers it. A blank import's comment says
-  what happens to the package's `init`.
-  <!-- Train 1, merges 07483fc78a (array literal), 098b83f9a1 (main's methods), c869fc13a7 (blank import); train 4,
-       merge 027073dd1f (method bodies); train 22, merges 29aa53015f (claude/p5-defer-layout) and e35b87f835
-       (claude/p1-tour-multiname-spec); train 21, merges fb2526882a and 356c633636 (range-over-func). -->
-- **Stack traces name functions as Go does.** Every function literal carries its Go name (`main.func1`), and a
-  stack trace, a panic's trace and `runtime.FuncForPC` print it, as they print a method's Go name.
-  <!-- Train 6, merge 4029e7f3d4; train 4, merge 027073dd1f (the draft's bullet, on the companion page). -->
-- **A defined func type is a delegate of its own.** A Go type such as `context.CancelFunc` is now a C# delegate named
-  for it, so `%T`, reflection and a type switch tell `type F func()` from `func()`, as Go does.
-  <!-- Train 10, merge d62a18c559 (claude/i9-d-union f79546187a, C2's D seat; the draft's bullet, on the companion
-       page). The break is in Upgrading. -->
-- **More of the runtime is Go's.** `sync.RWMutex` is Go's own code; `sync.Pool` ages its caches at every garbage
-  collection; `atomic.CompareAndSwapPointer` compares addresses; `%p` prints the number `unsafe.Pointer(p)` carries;
-  an `unsafe.Pointer` read through `reflect` or printed is still the same pointer; and `GOMAXPROCS` follows Go's rule,
-  the cgroup's CPU limit on Linux included.
-  <!-- Trains 1, 2 and 6 (the draft's bullets, on the companion page): bfdb234ea5, cfab663076, bf262dff62,
-       a61eec7463, ebbb1c850f, 0f96e28773. -->
-- **Windows, macOS and Native AOT.** On Apple silicon the packages carry the `arm64` standard library, and
-  `-platforms darwin/arm64` is a conversion target. On Windows, `syscall.NewCallback` takes callbacks of up to 16
-  arguments, also under Native AOT; a system call returns a float result and passes up to 42 arguments, and Control
-  Flow Guard checks its target; a program that handles `SIGTERM` receives it when its console closes. A Native AOT
-  publish leaves identical-method folding and native debug symbols off by default, so it publishes faster; set
-  `IlcFoldIdenticalMethodBodies=true` or `NativeDebugSymbols=true` to have them back ([Tuning](Tuning.md)).
-  <!-- Train 19, merge 794356390d (D6); train 17, merge 195544727e (D2); train 20, merges 4385f03f0c
-       (claude/p1-syscall-stack-block, SECURITY: CFG and the stack-block check), 23be375b13, 9a55ccbd4f, 3d7aa8fbf1
-       (claude/i9-aot-fold-default); train 22, merges 787d62cafa (claude/i9-ctrl-close-grace) and d093136bab
-       (claude/i9-aot-nopdb-default). -->
-- **Faster.** Reslicing and `append` are faster under the JIT and ReadyToRun, a Native AOT publish of a large program
-  is smaller and needs less memory to build, and a program with many types starts faster.
-  <!-- Train 1, merges b72a8a405c, 61b23a9888, 2506d6d48f (the draft's bullet, with its measurements, on the companion
-       page); train 20, merge a226d2683b (claude/i9-slice-inline-fastpath). No figure is quoted here. -->
+**Upgrading.** Packages built with an earlier go2cs need a rebuild; the build stops with `GO2CS3002` and names the
+package. C# written by hand against the libraries may need small changes:
+[Upgrading from an earlier release](news/release-1-26-12-1.md#upgrading-from-an-earlier-release).
 
-**Converting and testing modules.**
-
-- **Modules whose tests use testify convert and match Go.** github.com/stretchr/objx, go.yaml.in/yaml/v3 and
-  github.com/pmezard/go-difflib are validated against Go's own test results
-  ([Validated modules](ValidatedModules.md)). `-tests` on a module converts a module-cache release from a copy, and a
-  converted test assembly is compiled without optimization, so the lines it reports match Go.
-  <!-- Train 6, merge bb6267d0e4; train 1, merges 1397c07b06, 19fd193789, 30a590a94f (the draft's bullets, on the
-       companion page). -->
-- **Two packages that spell one anonymous struct agree on its layout, and github.com/zeebo/xxh3 converts as is.**
-  A `go2cs -recurse` run of modernc.org/sqlite for Windows no longer needs `-inline-arrays` by hand, and plain xxh3
-  v1.1.0 converts with no `replace` and computes Go's hashes on every platform the packages ship.
-  <!-- Train 2, merge 00b0dc37dd; train 22, merges 4b5dd225ec and 6c470216a4 (the draft's bullets, on the companion
-       page). -->
-- **github.com/json-iterator/go converts and runs as published.** It works on every type through
-  github.com/modern-go/reflect2, which calls into Go's runtime through `//go:linkname` and reads and writes slices and
-  interfaces as Go's raw words. go2cs connects those calls to package `reflect`, and a write to one of those words now
-  reaches the slice or interface. No `replace` line is needed. reflect2's `TypeByName` finds no type
-  ([Known issues](KnownIssues.md#go-toml-json-iterator-and-reflect2-stop-with-a-named-refusal)).
-  <!-- T32 seat claude/i9-reflect2-fork (i9), cut on master 63c6e07e88: the fork's FORK.md, identity/check.sh (110
-       lines, differing only on the six LikePtr lines until the interface model moves to InterfaceHeaderBox, T31 seat
-       6) and json-iterator v1.1.12's suite under Go 1.26.11 (1287 tests, the same verdict for each, original vs fork).
-       COORD rulings 2026-12-07: NEWS in this block (b); LikePtr stays printed, parity never exclude. -->
-
-**The go2cs tool.**
-
-- **`go2cs -help` lists the options a first conversion needs**, `go2cs -help all` lists every one, and a mistyped
-  option names the nearest ([Command line](CommandLine.md)).
-- **`-stack-append` makes the stack-append buffer opt-in** outside `-stdlib` and `-tests`, so a plain conversion runs
-  no `go build` probe per package; a conversion keeps any probe cache apart from your own.
-- **A converted program runs on a newer .NET when .NET 10 is missing**, and a go2cs clone builds with a newer SDK.
-- **Fixes.** A `-recurse=nuget` conversion no longer reads an older local go2cs root. A conversion of a package with
-  several files no longer crashes at random. A converted output's build files name its target platform, so it builds
-  the right standard library on Linux and macOS. A go2cs built from source between releases says it is a development
-  build. Each published binary names its commit. A Native AOT publish run in the folder of a
-  `go2cs -recurse=nuget` program no longer stops on its converted libraries
-  ([Tuning](Tuning.md#choosing-a-deployment)).
-  <!-- Train 12, merges 354da6fa52 (-help) and cfdaddaa02 (-stack-append); train 1, merges dcfc9c99a1 (probe cache),
-       69feb33d6b and d0659896d7 (roll-forward), 6379495c3b (local root); train 22, merges 1da6aaf25d (the converter's
-       map race), d1ae0957bc and 8e0b1bab73; train 15, merge 68d912305a; batches 321 and 323, 01693f142c and
-       47ce71a520. -->
-
-**Known issues.**
-
-  <!-- 2026-12-18 (P5, the KnownIssues #43 docs seat, COORD dispatch 20261218T051105Z item 4b): a first bullet,
-       "Under Native AOT, code that often converts a function to a Go-defined func type is markedly slower", is removed
-       because 1.26.12.1 carries the fix (8af9691a5a, on master since 12-04, in the release branch). The slow form is in
-       1.26.11.1 and earlier (golib's NilSafeDelegateConversion; go/ast's Inspect from 1.24.13.1), so its Known issues
-       entry moved under Issues in older versions (P3's VERDICT 20261218T070227Z). It was the line COORD's dispatch
-       20261204T074925Z item 1d gave, accepted by the owner ("C is fine, fix it in .6"). -->
-- **The standard library's async twins make a Native AOT executable larger**
-  ([Known issues](KnownIssues.md#native-aot-async-twins-size)).
-- **In optimized code, `runtime.Caller` can report an earlier line of the calling function**; converted tests are not
-  affected
-  ([Known issues](KnownIssues.md#in-optimized-code-runtimecaller-can-report-an-earlier-line-of-the-calling-function)).
-- **Fixed: under Native AOT, a type assertion to `error` that the method set decides answers as Go's does.**
-  <!-- Train 3, merges a9ee17b1eb, 82110652f9 (the draft's bullet, on the companion page). -->
-- **Fixed: under Native AOT, `reflect.DeepEqual` over a slice of a basic type answers as Go's does**, where the go.*
-  1.26.11.1 packages and earlier exit with status 2
-  ([Known issues](KnownIssues.md#under-native-aot-reflectdeepequal-over-a-slice-of-a-basic-type-exits-with-status-2)).
-  <!-- Seat P5-AOT-DEEPEQUAL (COORD 20261209T094101Z), branch claude/p5-aot-deepequal; the Known issues entry carries the
-       measurement. The fix ships in 1.26.12.1, the release this held section announces (COORD 20261209T134736Z). -->
-- **Fixed: under Native AOT, a slice of `complex128` works**, where the go.* 1.26.11.1 packages and earlier exit with
-  status 2 at its first use
-  ([Known issues](KnownIssues.md#under-native-aot-a-slice-of-complex128-exits-with-status-2)).
-  <!-- Seat P5-AOT-DEEPEQUAL, unmasked by the DeepEqual fix (COORD 20261209T143348Z); the Known issues entry carries
-       the measurement. -->
-- **Fixed: `reflect.SliceAt` works under Native AOT and over a pointer element type**, where the go.* 1.26.11.1
-  packages and earlier exit with status 2 under Native AOT and refuse a pointer element type in every build
-  ([Known issues](KnownIssues.md#with-the-go-126111-packages-or-earlier-reflectsliceat-exits-with-status-2-under-native-aot)).
-  <!-- Seat P5-AOT-SLICEAT (COORD 20261209T121551Z (a), 124149Z), branch claude/p5-aot-sliceat; the Known issues entry
-       carries the measurement. The fix ships in 1.26.12.1, the release this held section announces. -->
-- **Fixed: a function made by `reflect.MakeFunc` with two or more results works under Native AOT**, where with the
-  go.* 1.26.11.1 packages and earlier it exits with status 2
-  ([Known issues](KnownIssues.md#with-the-go-126111-packages-or-earlier-reflectmakefunc-with-two-or-more-results-exits-with-status-2-under-native-aot)).
-  <!-- Seat AOT-MAKEFUNC-MULTIRESULT (COORD 20261210T034119Z), branch claude/p5-aot-makefunc; the Known issues entry
-       carries the measurement. The fix ships in 1.26.12.1, the release this held section announces. -->
-- **Under Native AOT, `reflect.MakeFunc` panics by name for a func type that only `reflect.FuncOf` built**, where it
-  exited with status 2; declaring the func type in the program avoids it
-  ([Known issues](KnownIssues.md#under-native-aot-reflectmakefunc-panics-for-a-func-type-that-only-reflectfuncof-built)).
-  <!-- Seat P5-AOT-FUNCOF-UNDECLARED (COORD 20261210T083516Z), branch claude/p5-aot-funcof; the Known issues entry
-       carries the measurement. -->
-- **Fixed: under Native AOT, decoding a map whose values are structs works as in Go.**
-  <!-- 2026-12-09 (P6): claude/p6-aot-typeops, COORD's .5 showstopper dispatch 20261209T124004Z (the companion page's
-       bullet, and Known issues' entry under "Issues in older versions"). -->
-
-**Documentation.** A page answers [Did AI write this?](AIAssistance.md), [Async twins](AsyncTwins.md) explains the
-experimental scheduler, and [Command line](CommandLine.md) explains every option.
-
-**Upgrading from an earlier release.** Few projects compile against go2cs's packages yet, so most readers can skip
-this section. Each change below is described in full on the
-[companion page](news/release-1-26-12-1.md#upgrading-from-an-earlier-release).
-
-- **Rebuild what you compiled against 1.26.11.1 or earlier.** A Go variadic parameter is now golib's
-  `go.variadic<T>`, not `System.Span<T>`, and a defined func type is its own delegate. The break floor is 1.26.12.1,
-  so the build stops an assembly built against an earlier release with `GO2CS3002`, which names it.
-- **Signatures that changed:** `net/http/httptest`'s `ResponseRecorder.Result` loses its `ref` form;
-  `text/template`'s `Template.ᏑName`, `ᏑParseName`, `ᏑRoot` and `ᏑMode` return `ж<T>`; the internal
-  `internal/syscall/windows/registry` package's `Key` wraps `uintptr`; `net/http/fcgi`'s `record` type is `Δrecord`;
-  `sync/atomic`'s `LoadPointer` over a typed pointer variable (`ж<ж<T>>`) returns `unsafe.Pointer`, as Go's does.
-- **A major-version package keeps its version in its namespace:** `math/rand/v2` is `rand_package` in
-  `namespace go.math.rand.v2`, where it was `go.math.rand`, so two majors of one module can be referenced together.
-  It affects C# written by hand that names `go.math.rand.rand_package` or one of its types, such as `ChaCha8`: write
-  `go.math.rand.v2.rand_package` instead. The NuGet package is still `go.math.rand.v2`. One other public signature
-  moves with it: `crypto/ecdsa`'s adapter `rand_ChaCha8жReader` takes a `ChaCha8` pointer from the new namespace.
-  Rebuild what you compiled against either package.
-- **A named pointer type** (`type P *T`) is a struct over its box, where it was a class, so its zero value is a typed
-  nil, not `null`. In the standard library this is Windows' `syscall.Pointer`: rebuild what you compiled against it.
-  Under Native AOT, `reflect` can no longer build an array, slice, map or channel of one at run time (exit status 2;
-  [Known issues](KnownIssues.md#under-native-aot-reflect-new-makechan-and-makemap-can-exit-for-a-type-built-at-run-time)).
-- **On Apple silicon**, 24 `syscall` constants Go declares only for Intel Macs are gone from the `osx-arm64` assets.
-- **Names hand-written C# may have used:** a method of a type in package `main` is a member of `main_package`; a Go
-  method named like a member of golib's slice, array, channel, map or number wrappers (`Capacity`, `Length`) takes
-  that name, and the wrapper's member is reached through its interface; a generated name for an anonymous Go type can
-  change; with `using static go.builtin`, write `go.array<T>` and `go.slice<T>` for golib's types.
-- **Behavior a C# caller can see:** `@new<T>()` of a struct written in C# holds its `default`; golib's `GoFrame` is a
-  plain struct whose rules `GO2CS0016` checks; a package built by an older go2cs needs a rebuild to convert into a
-  named number through a type parameter.
-- **Generic arity that changed:** an exported generic under a named pointer-method constraint, such as zap's
-  `ObjectValues[T any, P ObjectMarshalerPtr[T]]`, takes a shape-witness type parameter for `P`
-  (`ObjectValues<T, PΔObjectMarshalerPtr>`), so a program can instantiate it at a pointer. A generic interface
-  takes no witness parameter and keeps its arity; one under a named method constraint loses its `where` clause
-  (`Handler<T>`, not `Handler<T> where T : Object`). An exported generic
-  under a named constraint whose body writes or keeps a `[]T` parameter, such as zap's `Objects`, takes one too
-  (`Objects<T, TΔObjectMarshaler>`), and passes the caller's slice as it is. No public package of the standard
-  library changes arity, only `internal/runtime/gc/internal/gen`, which a program cannot import.
-- **New diagnostics:** `GO2CS2015` refuses a Go name spelled with a letter go2cs uses in generated names;
-  `GO2CS2016` refuses another package's unexported interface method met through a struct embed; `GO2CS2019` warns
-  where a type parameter's zero value is an unnamed array, which now panics by name; `GO2CS0022` warns when C# names a
-  type of a Go `internal` package from outside it. Converted code calls golib's internal helpers as
-  `builtin.<name>`.
-  <!-- One line per change, the full text on the companion page (COORD steer 3: one or two lines each, prior use low).
-       U1 wall E 58124df9a9 + floor cb6def82a2; D d62a18c559; U2 fb2526882a; template 93ba8fd1a3; registry Key
-       b84fd81611; Δrecord c7cba87148; Apple silicon 794356390d; main_package 098b83f9a1; wrapper members 0f93005fbd,
-       11f0a5dde1; anonymous types 27edc19447; array literal 07483fc78a; @new b297ccaa5e; GoFrame 1c9c6a224e,
-       da3273f975; numeric caster 067cccd25e; GO2CS2015 e25362aedc, 528c057cfa; GO2CS2016 4a56f17a3a; U3 GO2CS2019
-       f22961960c; U4 GO2CS0022 9b71871b51; U5 builtin 8d1c616466. Every code read from DiagnosticCodes.md at
-       b84fd81611. -->
+**Everything**, with the change behind each line, is in the [full release notes](news/release-1-26-12-1.md).
 
 ---
 

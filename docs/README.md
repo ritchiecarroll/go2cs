@@ -32,20 +32,19 @@ dotnet tool install -g go2cs
 [Converting a real-world Go module](ConvertingAModule.md) then takes a small Go program to a running .NET program in
 four steps. [Installing the converter](#installing-the-converter) says what to do when your shell does not find `go2cs`.
 
-## 📰 NEWS — Packages initialize in Go's order, deadlocks stop as in Go, and code that reads closer to Go
+## 📰 NEWS — Many programs that gave wrong results with no error now match Go, and start and stop as Go programs do
 
 <!-- HELD for release day with the NEWS.md entry (the .2 and .4 precedent): "December XX" and the anchor's
      "december-xx" both become the publish date as the last change before the release tag. This block quotes no roster
      figure (check-roster-format 2e). Written by the .5 release docs seat (claude/g-dot5-release-docs), from the
      block docs/DRAFT-news-next.md held, rewritten for the entry's new lead; it replaces the 1.26.11.1 block. -->
-**December XX, 2026, NuGet 1.26.12.1.** The fifth release on the Go 1.26 line makes converted programs behave more
-like Go's: packages initialize in Go's order before `main`, a program whose goroutines are all blocked stops with Go's
-deadlock error instead of hanging, and many programs that compiled but computed something different from Go now match
-it. Generic code that Go programs commonly write converts, `go2cs -cgo` builds a package's own C code with the rest of
-a module, and converted C# reads closer to the Go it came from. As an experiment, goroutines can also run on a small
-pool of threads, as Go runs them, through [async twins](AsyncTwins.md); it is off unless a program is built and run
-for it. Assemblies built against an earlier release must be rebuilt, and the build says so by name.
-[Full announcement](NEWS.md#december-xx-2026--packages-initialize-in-gos-order-deadlocks-stop-as-in-go-and-code-that-reads-closer-to-go).
+**December XX, 2026, NuGet 1.26.12.1.** Many converted programs that ran and gave another answer than Go, with no error,
+now give Go's: the results a deferred function reads, `recover`, copies of arrays, constant arithmetic, the order of
+assignments, type assertions and comparisons. Packages initialize in Go's order before `main`, and a program whose goroutines are all blocked stops with
+Go's deadlock error instead of hanging. Much more Go code builds, `go2cs -cgo` compiles a package's own C code, and the
+standard library is converted from Go 1.26.12. If you converted a program with an earlier release, convert it again;
+packages built with one must be rebuilt, and the build names them.
+[Full announcement](NEWS.md#december-xx-2026--many-programs-that-gave-wrong-results-with-no-error-now-match-go-and-start-and-stop-as-go-programs-do).
 
 **➡ All announcements can be found in the [go2cs News Archive](NEWS.md).**
 

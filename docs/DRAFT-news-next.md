@@ -1,12 +1,11 @@
-# DRAFT — the go.* release notes after 1.26.11.1, for 1.26.12.1
+# DRAFT — the go.* release notes after 1.26.12.1
 
-<!-- DRAFT for owner and COORD review, started 2026-12-08 by COORD's hop fork on coord/hop-1.26.12 (base master
-     1053fcf9ce), on the precedent of the draft that became the 1.26.11.2 entry (d4e8291bec, moved into docs/NEWS.md by
-     f9607b7984). Nothing here is published. The release this draft is for is the first one built from Go 1.26.12; its
-     version number and date are set at release. Every bullet opens with a status mark: LANDED <sha> is on master;
-     HOP <branch> is on the hop branch and lands with it; T<n> <branch> is a seat of train n and lands with the
-     train. At release, drop the marks and merge what is left into the entry's prose (GoCorpusMigration.md, the
-     release ritual, item 1). Each bullet names its source in an HTML comment beside it. -->
+<!-- DRAFT for owner and COORD review, emptied 2026-12-22 when its bullets moved into docs/news/release-1-26-12-1.md.
+     Nothing here is published. The next release's version number and date are set at release. Every bullet opens with
+     a status mark: LANDED <sha> is on master; T<n> <branch> is a seat of train n and lands with the train. At release,
+     drop the marks, move each bullet to the release's page under docs/news/, and give docs/NEWS.md a short lead and
+     its highlights (GoCorpusMigration.md, the release ritual, item 1). Each bullet names its source in an HTML comment
+     beside it, and says what was wrong, since which release, and what is right now. -->
 
 - HOP coord/hop-1.26.12 — **The standard library moves to Go 1.26.12**, Go's December 2026 security release. The
   converted `mime`, `mime/multipart`, `net/http`, `net/http/httputil`, `crypto/tls`, `net`, `time` and `internal/poll`
@@ -1058,3 +1057,4 @@
   <!-- src/core/golib/builtin.PackageInit.cs initPackages; src/go2cs/testConversion.go writeTestHost,
        withProductionInit; converter test TestTestHostInitializesTheTestFilesImportsFirstRuns (packages waits and
        asks). github.com/prometheus/client_golang's own tests, 2026-12-22. -->
+No changes yet.
