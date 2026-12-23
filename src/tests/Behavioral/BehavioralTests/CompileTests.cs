@@ -1084,6 +1084,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckEmptyIfaceImplementRecord() => CheckTarget("EmptyIfaceImplementRecord");
 
     [TestMethod]
+    public void CheckEmptyInterfaceTypeArgument() => CheckTarget("EmptyInterfaceTypeArgument");
+
+    [TestMethod]
     public void CheckEmptyStructLiteralCtor() => CheckTarget("EmptyStructLiteralCtor");
 
     [TestMethod]
