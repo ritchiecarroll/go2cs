@@ -2936,6 +2936,14 @@ Every form in the table is then right, and so are `make([]V, n)` and `iter.Pull`
 length of its array. A named array type (`type row [3]int`), a pointer (`Cache[string, *[3]int]`) and a slice
 (`Cache[string, []int]`) work too.
 
+If you cannot change the code, for example in a module you use, and the program never reads such a zero (it looks at
+the `ok` or the `err` beside it, or stores over it), run it with `GO2CS_SHORT_ARRAY_ZERO=1` in its environment. The zero
+is then what go2cs 1.26.11.1 built, an array of length 0, with no message. A program that does read it gets a wrong
+result, so prefer the struct.
+<!-- src/core/golib/builtin.cs ShortArrayZeroAllowed; read once, at the start, and only for an array type argument. It
+     does not bring back a call the converter refused (an exported generic function, GoArrayZero.Refuse).
+     GoZeroArrayRefusalTests pins both. -->
+
 **Cause.** C# spells every Go `[N]E` as the one `array<E>`, so the length of an unnamed array is held in the array
 value and not in its type. A zero value built from the type alone has no length to build from. go2cs carries the
 length into an unexported generic function (see

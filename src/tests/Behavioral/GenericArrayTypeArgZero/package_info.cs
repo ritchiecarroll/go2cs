@@ -51,7 +51,7 @@ using static go.main_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("elements.go", "elements.cs", "AAsckNKggKKQkqCAgKKggMKggKKQgpCSwKKQgpCCkIKUoICkoAAKCKKCiIKmooKm0qKClKbCpqKCqJCUwoLSgoLCgtaCgoKCgoKCloKCgoKC", "62-62:1")]
-[assembly: GoPositionMap("main.go", "main.cs", "AAwkooKC5qKCqMKowoLsooKmoqbigpSmpoKClIKUgpSClIKClJSCgoKCgoKCmIKClA==")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAwkooKC5qKCqMKowoLsooKmoqbigpSmqsKEpsKE1oKCgoKCgoLGgoKUgpSClIKUgoKUlIKCgoKCgoKYgoKUgg==")]
 // </GoSourcePositionMaps>
 
 namespace go;
