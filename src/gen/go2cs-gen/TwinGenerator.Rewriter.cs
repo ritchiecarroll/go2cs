@@ -735,21 +735,18 @@ public sealed partial class TwinGenerator
             return refLike || refTarget || readAfter;
         }
 
-        // Whether an invocation is a call Go orders (a function, method, func value or interface call, or a receive) and not one
-        // of golib's own accessors the converter writes (`Ꮡp.DerefOrNull()`, `.at<T>(i)`, `unsafe.Pointer.To<T>(p)`). A Go function
-        // is a member of its package's class; one the model cannot name counts as a call.
+        // Whether an invocation is a call Go orders. Every one is, except golib's own methods and unsafe's: the accessors and
+        // builtins the converter writes (`Ꮡp.DerefOrNull()`, `.at<T>(i)`, `len(x)`, `unsafe.Pointer.To<T>(p)`). Asked by assembly, as
+        // Go's methods live in several classes besides their package's (GoMethodHosts). Of golib's, a receive is one, and so is
+        // whatever runs Go code: a func value's type, an interface (`error`), a helper handed a function literal.
         private bool IsGoCall(InvocationExpressionSyntax call)
         {
-            if (m_model.GetSymbolInfo(call).Symbol is not IMethodSymbol method)
+            if (m_model.GetSymbolInfo(call).Symbol is not IMethodSymbol method || method.ContainingAssembly?.Name is not ("golib" or "go.unsafe"))
                 return true;
 
-            if (method.MethodKind is MethodKind.DelegateInvoke or MethodKind.LocalFunction || method.ContainingType is not { } type || type.TypeKind == TypeKind.Interface)
-                return true;
-
-            while (type.ContainingType is { } outer)
-                type = outer;
-
-            return type.Name.EndsWith("_package", System.StringComparison.Ordinal) && type.Name != "unsafe_package" || method.Name.StartsWith("ᐸꟷ", System.StringComparison.Ordinal);
+            return method.MethodKind == MethodKind.DelegateInvoke || method.ContainingType?.TypeKind == TypeKind.Interface ||
+                   method.Name.StartsWith("ᐸꟷ", System.StringComparison.Ordinal) ||
+                   call.ArgumentList.Arguments.Any(argument => argument.Expression is AnonymousFunctionExpressionSyntax);
         }
 
         // Stage (c): a receiver passed by reference (a struct value: its instance members take `this` by ref) that reaches

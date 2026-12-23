@@ -443,6 +443,72 @@ public class TwinMovabilityTests
                 return order();
             }
 
+            // A method lives in its type's holder, a promoted one in its struct's, and a forwarder to another package's type
+            // in a class with no attribute: none of them is the package's class, and each is a call of Go's.
+            public partial struct Cur { public nint v; }
+
+            internal sealed class Err : error { public @string Error() { step(1); return ""; } }
+
+            // s[x.next()] = g(), x by pointer
+            public static nint storeMethod()
+            {
+                ref var x = ref heap<Cur>(default, out var Ꮡx);
+                slice<nint> s = new(new nint[4]);
+                s[Ꮡx.next(1)] = wait(2, false);
+                return order();
+            }
+
+            // s[x.val()] = g(), x by value
+            public static nint storeValueMethod()
+            {
+                Cur x = default;
+                slice<nint> s = new(new nint[4]);
+                s[x.val(1)] = wait(2, false);
+                return order();
+            }
+
+            // x.box().v = g()
+            public static nint storeBoxMethod()
+            {
+                ref var x = ref heap<Cur>(default, out var Ꮡx);
+                Ꮡx.box(1).Value.v = wait(2, false);
+                return order();
+            }
+
+            public static nint storePromoted()
+            {
+                Cur x = default;
+                slice<nint> s = new(new nint[4]);
+                s[x.promoted(1)] = wait(2, false);
+                return order();
+            }
+
+            public static nint storeForwarded()
+            {
+                Cur x = default;
+                slice<nint> s = new(new nint[4]);
+                s[x.forwarded(1)] = wait(2, false);
+                return order();
+            }
+
+            // s[len(e.Error())] = g(): the interface is golib's own, the call is Go's.
+            public static nint storeInterface()
+            {
+                error e = new Err();
+                slice<nint> s = new(new nint[4]);
+                s[len(e.Error())] = wait(2, false);
+                return order();
+            }
+
+            // s[x.next()], x.box().v = g(), k()
+            public static nint storeTwoMethods()
+            {
+                ref var x = ref heap<Cur>(default, out var Ꮡx);
+                slice<nint> s = new(new nint[4]);
+                (s[Ꮡx.next(1)], Ꮡx.box(2).Value.v) = (wait(3, false), wait(4, false));
+                return order();
+            }
+
             // The near-misses. A call on the left that waits itself, and one whose result is a ref (a temporary would copy
             // it), stop the move by name: the right side's call stays plain, in its place.
             public static nint storeWaitingTarget()
@@ -466,6 +532,27 @@ public class TwinMovabilityTests
                 Ꮡa.DerefOrNull() = wait(2, false);
                 return order();
             }
+        }
+
+        [GoMethodHost(typeof(move_package.Cur))]
+        public static partial class moveᴛCur
+        {
+            internal static nint next(this ж<move_package.Cur> Ꮡx, nint d) => move_package.step(d);
+
+            internal static nint val(this move_package.Cur x, nint d) => move_package.step(d);
+
+            internal static ж<move_package.Cur> box(this ж<move_package.Cur> Ꮡx, nint d) { move_package.step(d); return Ꮡx; }
+        }
+
+        [GoPromotedHost(typeof(move_package.Cur))]
+        public static partial class moveᴛpromoted
+        {
+            internal static nint promoted(this move_package.Cur x, nint d) => move_package.step(d);
+        }
+
+        public static partial class moveᴛxpkg
+        {
+            internal static nint forwarded(this move_package.Cur x, nint d) => move_package.step(d);
         }
         """;
 
@@ -644,12 +731,20 @@ public class TwinMovabilityTests
     {
         (string twins, Assembly assembly) = Build();
 
-        foreach ((string row, nint order) in new (string, nint)[] { ("storeDeref", 12), ("storeNested", 23 + 100), ("storeIndex", 12), ("storeTuple", 1234), ("storeFuncValue", 12) })
+        List<string> wrong = [];
+
+        foreach ((string row, nint order) in new (string, nint)[] { ("storeDeref", 12), ("storeNested", 23 + 100), ("storeIndex", 12), ("storeTuple", 1234), ("storeFuncValue", 12),
+                     ("storeMethod", 12), ("storeValueMethod", 12), ("storeBoxMethod", 12), ("storePromoted", 12), ("storeForwarded", 12), ("storeInterface", 12), ("storeTwoMethods", 1234) })
         {
             Assert.AreEqual(order, Plain(assembly, row), row + ", plain");
-            Assert.AreEqual(order, Twin(assembly, row), row + ", twin\n" + twins);
+
+            if (!Equals(order, Twin(assembly, row)))
+                wrong.Add(row + " ran " + Twin(assembly, row));
+
             Assert.IsFalse(twins.Contains("|" + row + "|wait|"), row + " still awaits\n" + twins);
         }
+
+        Assert.AreEqual("", string.Join(", ", wrong), "the twin runs the calls in Go's order\n" + twins);
     }
 
     [TestMethod]
