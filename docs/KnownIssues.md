@@ -5094,6 +5094,29 @@ that method, calls the deeper one, **with no message**.
 <!-- 2026-12-23 (C4, truth pass): row PromotedForeignDepth (claude/c4-promoted-depth-foreign). Each line was built and run
      with the published go2cs 1.26.11.1 and with the code of 1.26.12.1, on linux/amd64 beside go run at 1.26.12. -->
 
+## <a id="with-go2cs-126111-or-earlier-a-field-that-another-packages-struct-promotes-can-be-taken-for-a-shallower-one"></a>With go2cs 1.26.11.1 or earlier, a field that another package's struct promotes can be taken for a shallower one {#with-go2cs-126111-or-earlier-a-field-that-another-packages-struct-promotes-can-be-taken-for-a-shallower-one}
+
+**Symptom.** Your struct embeds another package's struct that itself promotes a field, beside another embed with a field of
+the same name. Go takes the field with the fewest embeds above it. There are two forms:
+
+- **It reads and writes the wrong field, with no message**, where the other embed is a struct of your package that promotes
+  the field too. Package `lib` has `type Args struct{ Name string }`, `type MapArgs struct{ Args }` and
+  `type Far struct{ MapArgs }`; yours has `type inner struct{ Name string }`, `type near struct{ inner }` and
+  `type both struct { lib.Far; near }`. `b.Name` is `near`'s in Go, and was `Far`'s.
+- **It does not build**, where the other embed declares the field. With `type Meta struct{ Name string }` in `lib` and
+  `type plugin struct { lib.Meta; lib.MapArgs }` in yours, `p.Name` stops with CS1061 or CS1929, "does not contain a
+  definition for 'Name'". `sigs.k8s.io/kustomize/api` has this form, so a program that imports its `krusty` package, or
+  `k8s.io/kubectl/pkg/cmd`, does not build.
+
+**Fix.** Fixed in go2cs 1.26.12.1; re-convert with it.
+
+**Workaround on 1.26.11.1.** Name the embed: `b.near.Name`, `p.Meta.Name`.
+<!-- 2026-12-23 (P2, claude/p2-promoted-field-entry; COORD 20261223T095213Z): row PromotedShallowestSelection
+     (claude/p2-promoted-field-depth). Found in the C# build of k8s.io/kubectl v0.37.1. Both programs and both workarounds
+     were built and run with the published 1.26.11.1 packages on linux/amd64 beside go run at 1.26.12. In 1.26.11.1
+     go2cs-gen ranked a field that another package's struct promotes as if that struct declared it. In kustomize the
+     selections are p.Name and p.Namespace in ConfigMapGenerator.go and SecretGenerator.go of api/internal/builtins. -->
+
 ## <a id="with-go2cs-126111-or-earlier-some-views-through-unsafe-pointer-have-the-wrong-length-or-panic"></a>With go2cs 1.26.11.1 or earlier, some views through `unsafe.Pointer` have the wrong length or panic {#with-go2cs-126111-or-earlier-some-views-through-unsafe-pointer-have-the-wrong-length-or-panic}
 
 **Symptom.** For `s` a `[3]string`, `p := (*[2]string)(unsafe.Pointer(&s))` has length 3, and equals `&s` in an interface,
