@@ -97,15 +97,27 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
 
 ## What converts, but doesn't behave exactly like Go
 
-* **Where Go leaves the order open, go2cs can read a value at a different moment than gc does.** Go orders a
-  statement's calls, but not a plain read of a variable against them. In most statements go2cs reads the variable when gc
-  does; [the exceptions](KnownIssues.md#operand-order-limits) are listed in Known issues. Both results are valid Go. Code
-  that depends on one of them depends on the compiler, so read the value into a variable before the call.
-  <!-- 2026-12-23 (C4, truth pass): two examples retired. `m[key{s.g, "a"}] + s.poke()` and `m[k] + setK()` print what
-       go run prints at 1.26.12 on linux/amd64. The third, a local struct passed to an `any` parameter, is in Known issues. -->
-  <!-- COORD's measurement at master 4e3850f0b8 (2026-11-30), StatementCallOrder's inplace-mapkey-lit,
-       inplace-iface-closure and inplace-mapkey-closure arms; BOARD row of 2026-11-30 (C2). docs/DESIGN-operand-order.md,
-       "What is never moved", carries the rule. -->
+* **Where Go leaves the order open, go2cs can read a value at a different moment than `go run` does.** Go orders a
+  statement's calls, but not a plain read of a variable against them. With `l` a local struct and `set` a closure that
+  changes it, `fmt.Println(l, set())` has two answers in Go itself: `go run` prints `l` as it was before the call,
+  because Go's compiler inlined the closure, and `go run -gcflags=-l`, which turns inlining off, prints the changed `l`.
+  The converted program prints the changed one, with no message. go2cs 1.26.11.1 printed the other. Both are valid Go.
+  * It takes a local variable, or a parameter of a small function that Go inlines, which a closure changes by name. The
+    same statement calls the closure, or passes it to a small function that does. The value becomes an `any` there: a small struct or a field of one, a `bool`, a one-byte integer, a complex number, a pointer or a map.
+    `return l, set()`, `[]any{l, set()}` and `append(xs, l, set())` do the same. So do a comparison of two structs
+    (`eq, n = l == other, set()`) and a map index with a struct key (`m[l] + set()`).
+  * An `int`, a `float64`, a string and a slice are read after the call in both of Go's builds and in go2cs. So is a
+    package variable, a value reached through a pointer, and a variable that a pointer method changes.
+
+  Copy the value into a variable first, `c := l`, and then `fmt.Println(c, set())` prints the same everywhere. A few
+  statement forms where Go has one answer and go2cs another are in [Known issues](KnownIssues.md#operand-order-limits).
+  <!-- 2026-12-23 (C4, and the account A reviewer's generator): 17 forms on linux/amd64 at go1.26.12, `go run` beside
+       `go run -gcflags=-l` and `-gcflags='-N -l'`, the converter of 1.26.12.1 and the published 1.26.11.1. The converter
+       equals Go without inlining on each. The reviewer's 5,505 units: 54 differ between Go's two builds, and the converter
+       is off `go run` on the same 54 and off Go without inlining on none. The inlined parameter and the passed closure are
+       from C4's generator, claude/c4-struct-into-interface-order, unmerged. Left as it is: a rule that follows gc's inliner
+       would change with its budget (COORD, 2026-12-23). `m[key{s.g, "a"}] + s.poke()`, named here before, prints Go's one
+       answer now. docs/DESIGN-operand-order.md, "What is never moved", carries the rule. -->
 * **Reflection cannot read a struct whose arrays are held inline.** When a package reads native memory as a
   struct, through `(*T)(unsafe.Pointer(p))`, go2cs lays that struct out as Go does and holds its array fields inside
   it. Indexing, `len`, `range` and printing one of those arrays work as in Go. Reflection over the struct that holds

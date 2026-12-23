@@ -214,9 +214,14 @@ spills into the same prelude while the call renders, so the eager argument reads
 
 What gc does where the spec leaves the order open is not always what this walk does. gc reads a few operands at their
 place, before a later call of the same statement writes them, where this walk reads every plain operand after the
-calls. Measured, and left as they are: a map key built from a struct field (`m[key{s.g, "a"}] + s.poke()`), a local
-struct boxed to `any` beside a closure call that writes it (`fmt.Println(s, set())`), and a captured map key a closure
-writes (`m[k] + setK()`). Both orders are valid Go. Limitations.md names them for users, and the BOARD carries the row.
+calls. Measured, and left as they are: a local struct, `bool`, one-byte integer, complex number, pointer or map boxed to
+`any` beside a closure call that writes it (`fmt.Println(s, set())`), a side of a struct comparison (`k == o` before
+`setK()`), and a captured struct map key a closure writes (`m[k] + setK()`). Both orders are valid Go, and gc gives both.
+Where it needs an address, `addrTemp` in `cmd/compile/internal/walk/order.go` copies a local that stays in registers at
+its place. A captured variable that something writes has its address taken by the closure, so it stays there only when gc
+inlined the closure away. With inlining off (`-gcflags=-l`) gc reads it after the calls, as this walk does. A rule that
+followed the inliner would change with the inliner's budget, so there is none. Limitations.md names the forms for users.
+A map key built from a struct field (`m[key{s.g, "a"}] + s.poke()`) was on this list and now prints Go's answer.
 <!-- Measured by COORD at master 4e3850f0b8 on the i7 (2026-11-30), from StatementCallOrder's inplace arms on
      claude/c2-eval-order: go printed 11 / {1 1} 1 / 11 where go2cs printed 91 / {9 1} 1 / 91. -->
 

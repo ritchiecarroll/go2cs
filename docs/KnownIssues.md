@@ -1760,15 +1760,7 @@ A division that panics is a related case. In `fmt.Println(x/y, bump())` with `x`
 runs `bump` and then panics on the division; the converted program panics first, so `bump` never runs. It is right when
 they are package variables or a closure changes one of them.
 
-The opposite can happen to a local struct that becomes an `any`. With `l` a local struct variable, or a field of one, and
-`set` a closure that changes it, `fmt.Println(l, set())` prints the changed struct, **with no message**, where Go prints it as
-it was before the call. So do `return l, set()` where the result is an `any`, `[]any{l, set()}` and `append(xs, l, set())`.
-go2cs 1.26.11.1 prints Go's answer for these. An array, a number, a string and a parameter of the struct's own type are
-right. Copy the struct into a variable first: `c := l`.
-<!-- 2026-12-23 (C4, truth pass): measured with 13 forms on linux/amd64 beside go run at 1.26.12, with the code of
-     1.26.12.1 and with the published 1.26.11.1. -->
-
-It can also happen to a byte of a string that becomes an `any`, in an argument of `append` or in a `return` of
+The opposite can happen to a byte of a string that becomes an `any`, in an argument of `append` or in a `return` of
 two values from a function literal: `append([]any{}, s[0], set())`, where `set` replaces `s`, holds the byte of the new
 string, and Go holds the byte of the old one. Take the byte into a variable first: `c := s[0]`.
 
