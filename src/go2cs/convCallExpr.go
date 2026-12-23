@@ -6042,8 +6042,9 @@ func (v *Visitor) recordConversionPackageUsing(t types.Type) {
 				// keyword fails CS1041 and every following directive in the file cascades.
 				// A qualifier two files bind to different packages declares no using; the records spell it through
 				// its namespace instead (spellAmbiguousQualifiers). Nor does a type this file reaches only through
-				// an alias, when the file imports another package by the same name.
-				if qualifier := v.packageInfoQualifier(pkg); !ambiguousPackageQualifiers[qualifier] && !v.fileBindsQualifierElsewhere(qualifier, pkg) {
+				// an alias, when the file imports another package by the same name, nor one whose name another file
+				// of the package binds to a different package (qualifierNamesOtherPackage).
+				if qualifier := v.packageInfoQualifier(pkg); !ambiguousPackageQualifiers[qualifier] && !v.fileBindsQualifierElsewhere(qualifier, pkg) && !v.qualifierNamesOtherPackage(qualifier, pkg) {
 					packageLock.Lock()
 					conversionPackageUsings[qualifier] = convertImportPathToNamespace(pkg.Path(), PackageSuffix)
 					packageLock.Unlock()

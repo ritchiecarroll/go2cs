@@ -191,6 +191,7 @@
     <ProjectReference Include="forked/atomic/TransitiveImportNameCollision.forked.atomic.csproj" />
     <ProjectReference Include="forked/os/TransitiveImportNameCollision.forked.os.csproj" />
     <ProjectReference Include="forked/reflect/TransitiveImportNameCollision.forked.reflect.csproj" />
+    <ProjectReference Include="wrap/TransitiveImportNameCollision.wrap.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -16,9 +16,16 @@
 // Func<ushort, ushort, int> against a Go `int` (C# nint) result, which every CALL accepted and the
 // delegate-valued use rejected: `slices.IsSortedFunc(prefOrder, isBetter)`, CS1503. Both signs are
 // literals here — `+1` is stripped exactly like `-1`.
+//
+// EXTENDED with a DEFINED numeric result (`backoff := func(int) time.Duration { …; return 0 }`,
+// grpc's xdsclient tests): no literal has a defined type's C# type, whatever its width, so the
+// result type is stated for every arm set of literals and named untyped constants (CS1503 before).
 package main
 
-import "fmt"
+import (
+	"fmt"
+	"time"
+)
 
 const maxRune = '\U0010FFFF' // untyped rune; mirrors unicode.MaxRune
 const runeSelf = 0x80        // untyped int; mirrors utf8.RuneSelf
@@ -35,6 +42,19 @@ func applyInt32(f func(bool) int32, v bool) int32 { return f(v) }
 func applyFloat32(f func() float32) float32 { return f() }
 
 func applyFloat64(f func() float64) float64 { return f() }
+
+// Defined numeric results, one over each kind of underlying type.
+type level int
+type small uint8
+type handle uintptr
+type mark rune
+type ratio float64
+
+const halfConst = 0.5 // untyped float
+
+func wait(backoff func(int) time.Duration) time.Duration { return backoff(1) }
+
+func show[T any](f func(int) T) { fmt.Printf("%T %v\n", f, f(1)) }
 
 func main() {
 	// Single arm returning a named untyped constant: without the explicit return type the
@@ -122,4 +142,42 @@ func main() {
 
 	// Argument position is target-typed by the delegate parameter — no inference to fail, no prefix.
 	fmt.Println(apply(func(rune) rune { return maxRune }, 'b'))
+
+	// The defined-type arms. Each func is used as a VALUE, where C# compares the delegate types.
+	fired := make(chan struct{}, 1)
+	backoff := func(int) time.Duration {
+		select {
+		case fired <- struct{}{}:
+		default:
+		}
+		return 0
+	}
+	fmt.Println(wait(backoff), len(fired))
+	pause := func(int) time.Duration { return bigConst }
+	fmt.Println(wait(pause))
+	grade := func(n int) level {
+		if n > 1 {
+			return -2
+		}
+		return +2
+	}
+	show(grade)
+	shrunk := func(int) small { return 200 }
+	show(shrunk)
+	opened := func(int) handle { return 5 }
+	show(opened)
+	marked := func(int) mark { return 'm' }
+	show(marked)
+	third := func(int) ratio { return 3 }
+	show(third)
+	halved := func(int) ratio { return halfConst }
+	show(halved)
+	// A typed arm beside a literal one already fixes the delegate: no prefix.
+	mixed := func(n int) level {
+		if n > 1 {
+			return level(n)
+		}
+		return 1
+	}
+	show(mixed)
 }

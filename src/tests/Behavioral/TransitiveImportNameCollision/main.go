@@ -6,6 +6,7 @@ import (
 	"TransitiveImportNameCollision/forked/atomic"
 	"TransitiveImportNameCollision/forked/os"
 	"TransitiveImportNameCollision/forked/reflect"
+	"TransitiveImportNameCollision/wrap"
 )
 
 // Each fork shares its package NAME with the standard package its map type is built from, and this file
@@ -28,4 +29,9 @@ func main() {
 
 	importedControl()
 	dotControl()
+
+	wrap.Both()
+	wrap.One()
+	wrap.Sibling()
+	wrap.Hidden()
 }
