@@ -83,3 +83,36 @@ func TestPointerEmbedIsRootedAsItsValueTwin(t *testing.T) {
 		t.Errorf("a single-segment pointer embed must keep its spelling:\n%s", wrap)
 	}
 }
+
+// A bare name is a type of the package itself, and is not rooted: distribution's registry/storage embeds its own type
+// registry, and `registry` is also a segment of the package's namespace, so both embeds rendered `go.registry` (CS0234).
+func TestEmbedOfOwnTypeNamedAsPathSegmentStaysBare(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/fieldaccess\n\ngo 1.24\n")
+
+	writeModuleFile(t, filepath.Join(appDir, "registry", "storage", "storage.go"), "package storage\n\n"+
+		"type registry struct{ limit int }\n\n"+
+		"type Pointed struct {\n\t*registry\n}\n\n"+
+		"type Valued struct {\n\tregistry\n}\n\n"+
+		"func (r *registry) Limit() int { return r.limit }\n")
+
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), "package main\n\nimport \"example.com/fieldaccess/registry/storage\"\n\n"+
+		"func main() { _ = storage.Valued{} }\n")
+
+	storage := readGenerated(t, filepath.Join(convertFieldAccessModule(t, root), "registry", "storage", "storage.cs"))
+
+	// Vacuity: the namespace holds the segment the type is named as.
+	if !strings.Contains(storage, "namespace go.example.com.fieldaccess.registry;") {
+		t.Fatalf("storage must emit into a namespace with a `registry` segment:\n%s", storage)
+	}
+
+	for _, field := range []string{"/*embed*/ internal ж<registry> registry;", "/*embed*/ internal registry registry;"} {
+		if !strings.Contains(storage, field) {
+			t.Errorf("the embed must stay bare as %q:\n%s", field, storage)
+		}
+	}
+}

@@ -519,6 +519,8 @@
     <Project Path="tests/Behavioral/NestedUnhashableKey/NestedUnhashableKey.csproj" />
     <Project Path="tests/Behavioral/NilSliceArrayLength/NilSliceArrayLength.csproj" />
     <Project Path="tests/Behavioral/OpenSliceUnnamedArray/OpenSliceUnnamedArray.csproj" />
+    <Project Path="tests/Behavioral/OwnTypeNamedAsPath/OwnTypeNamedAsPath.csproj" />
+    <Project Path="tests/Behavioral/OwnTypeNamedAsPath/registry/storage/OwnTypeNamedAsPath.registry.storage.csproj" />
     <Project Path="tests/Behavioral/PackageInfoGoFile/PackageInfoGoFile.csproj" />
     <Project Path="tests/Behavioral/PackageInitGoFile/PackageInitGoFile.csproj" />
     <Project Path="tests/Behavioral/PackageNameDirShadow/PackageNameDirShadow.csproj" />

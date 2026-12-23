@@ -2995,6 +2995,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckOsGetpagesize() => CheckTarget("OsGetpagesize");
 
     [TestMethod]
+    public void CheckOwnTypeNamedAsPath() => CheckTarget("OwnTypeNamedAsPath");
+
+    [TestMethod]
     public void CheckP256CurveBytes() => CheckTarget("P256CurveBytes");
 
     [TestMethod]
