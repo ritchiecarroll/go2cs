@@ -2407,7 +2407,7 @@ func (v *Visitor) generateResultSignature(signature *types.Signature) string {
 // result's signature dims) as the comment emitParamDims writes before a parameter's type: `/*[4]*/ array<int32> retArr()`,
 // `(nint, /*[1]*/ array<uint32>, float64)`. go2cs-gen records them as the method's own results ([GoParamSigDims] at
 // position -1), so reflect.TypeOf(retArr).Out(0) knows its length. Every other caller (a lambda, which carries
-// [return: GoSigDims] instead; a delegate declaration; an interface member) writes the bare signature.
+// [return: GoSigDims] instead, as a delegate declaration and an interface member do) writes the bare signature.
 func (v *Visitor) generateResultSignatureDims(signature *types.Signature, declaration bool) string {
 	results := signature.Results()
 

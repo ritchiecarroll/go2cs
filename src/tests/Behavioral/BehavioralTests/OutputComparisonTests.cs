@@ -3578,6 +3578,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckReflectDefinedContainerDims() => CheckTarget("ReflectDefinedContainerDims");
 
     [TestMethod]
+    public void CheckReflectDefinedFuncResultDims() => CheckTarget("ReflectDefinedFuncResultDims");
+
+    [TestMethod]
     public void CheckReflectEmptyContainerIdentity() => CheckTarget("ReflectEmptyContainerIdentity");
 
     [TestMethod]

@@ -9,20 +9,27 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using go;
 using abi = go.@internal.abi_package;
 using reflect = go.reflect_package;
+using SigDims = go.golib.GoSigDims;
 
 namespace GolibTests;
 
 // R-NADIM-ELEM's golib half. A defined container's array lengths are TYPE-level cargo: the converter stamps a defined
 // slice, map or channel's element dims as [GoArrayDims] (go2cs-gen re-emits the dims comment), a defined map's key
-// dims as [GoMapKeyDims], and a defined func's parameter dims on its delegate's own Invoke. synthType reads the key and
-// parameter stamps when no cargo arrives, so a TypeFor or nil route and a value route are one descriptor. And
+// dims as [GoMapKeyDims], and the dims of a defined func's signature on its delegate's own Invoke. synthType reads the
+// key and signature stamps when no cargo arrives, so a TypeFor or nil route and a value route are one descriptor. And
 // reflect.MakeSlice sizes an UNNAMED array element from the descriptor, as Zero and New already size theirs.
-// The ReflectDefinedContainerDims behavioral row is the end-to-end proof.
+// The ReflectDefinedContainerDims and ReflectDefinedFuncResultDims behavioral rows are the end-to-end proof.
 [TestClass]
 public class DefinedContainerDimsTests
 {
     // `type F func([3]int)`, as the converter emits it.
     public delegate void DefinedFunc([GoArrayDims(3)] array<nint> _);
+
+    // `type R func() [2]int` and `type P func(f func([2]int) int)`, as the converter emits them.
+    [return: GoSigDims("func()([2])")]
+    public delegate array<nint> DefinedResult();
+
+    public delegate void DefinedFuncParam([GoSigDims("func([2])")] Func<array<nint>, nint> f);
 
     [GoMapKeyDims(2)]
     private struct KeyStamped;
@@ -32,7 +39,7 @@ public class DefinedContainerDimsTests
     [TestMethod]
     public void ADefinedFuncTypeAnswersItsParameterDimsFromItsOwnInvoke()
     {
-        nint[]?[]? dims = GoReflect.DelegateTypeParamDims(typeof(DefinedFunc));
+        nint[]?[]? dims = GoReflect.DelegateTypeDims(typeof(DefinedFunc)).paramDims;
 
         Assert.IsNotNull(dims, "the delegate's Invoke carries [GoArrayDims(3)]");
         CollectionAssert.AreEqual(new nint[] { 3 }, dims![0]);
@@ -46,12 +53,49 @@ public class DefinedContainerDimsTests
             "F from TypeFor (no cargo) and from a value (its target method's [3])");
     }
 
+    // A value states its results' lengths on its method. Without them on the declaration, reflect had a second type R:
+    // a struct field of type R was not the type of the value stored in it.
     [TestMethod]
-    public void AnUnstampedDelegateTypeCarriesNoParameterDims()
+    public void ADefinedFuncTypesResultLengthsAreOneDescriptorWithAndWithoutAValue()
     {
-        Assert.IsNull(GoReflect.DelegateTypeParamDims(typeof(Func<array<nint>, bool>)), "Func<> declares nothing");
-        Assert.IsNull(GoReflect.DelegateTypeParamDims(typeof(Action)), "no parameters");
-        Assert.IsNull(GoReflect.DelegateTypeParamDims(typeof(string)), "not a delegate");
+        DefinedResult stated = [return: GoSigDims("func()([2])")] () => new nint[] { 1, 2 }.array(2);
+        DefinedResult unstated = () => new nint[] { 1, 2 }.array(2);
+
+        Assert.AreEqual((nint)2, reflect.TypeFor<DefinedResult>().Out(0).Len(), "TypeFor[R]().Out(0).Len()");
+        Assert.IsTrue(builtin.AreEqual(reflect.TypeFor<DefinedResult>(), reflect.TypeOf(stated)), "TypeFor[R]() == TypeOf(r)");
+        Assert.IsTrue(builtin.AreEqual(reflect.TypeFor<DefinedResult>(), reflect.TypeOf(unstated)), "a value whose method states nothing");
+    }
+
+    [TestMethod]
+    public void ADefinedFuncTypesFuncParameterLengthsAreOneDescriptorWithAndWithoutAValue()
+    {
+        DefinedFuncParam value = ([GoSigDims("func([2])")] Func<array<nint>, nint> f) => { };
+
+        Assert.AreEqual((nint)2, reflect.TypeFor<DefinedFuncParam>().In(0).In(0).Len(), "TypeFor[P]().In(0).In(0).Len()");
+        Assert.IsTrue(builtin.AreEqual(reflect.TypeFor<DefinedFuncParam>(), reflect.TypeOf(value)), "TypeFor[P]() == TypeOf(p)");
+    }
+
+    // `type P[T any] func(T) (T, [2]int)` over `[3]int`: only the value knows the 3, and the declaration knows the 2.
+    [TestMethod]
+    public void ADeclarationAndAValueCompleteEachOthersSignature()
+    {
+        SigDims declared = SigDims.Parse("func(,func([2],))(,[2],[4])");
+        SigDims value = SigDims.Parse("func(,func(,[5]))([3],,[4][6])");
+
+        Assert.AreEqual("func(,func([2],[5]))([3],[2],[4][6])", SigDims.Union(declared, value)!.Text);
+        Assert.AreEqual("func(,func([2],[5]))([3],[2],[4][6])", SigDims.Union(value, declared)!.Text);
+        Assert.AreSame(declared, SigDims.Union(declared, null), "no value");
+        Assert.AreSame(value, SigDims.Union(null, value), "no declaration");
+        Assert.AreSame(declared, SigDims.Union(declared, SigDims.Parse(declared.Text)), "one text");
+        Assert.IsNull(SigDims.Union(null, null));
+    }
+
+    [TestMethod]
+    public void AnUnstampedDelegateTypeCarriesNoDims()
+    {
+        Assert.AreEqual((null, null), GoReflect.DelegateTypeDims(typeof(Func<array<nint>, bool>)), "Func<> declares nothing");
+        Assert.AreEqual((null, null), GoReflect.DelegateTypeDims(typeof(Action)), "no parameters");
+        Assert.AreEqual((null, null), GoReflect.DelegateTypeDims(typeof(string)), "not a delegate");
     }
 
     [TestMethod]
