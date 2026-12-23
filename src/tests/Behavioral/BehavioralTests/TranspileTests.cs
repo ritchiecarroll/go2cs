@@ -1267,6 +1267,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckForeignDefinedConversion() => CheckTarget("ForeignDefinedConversion");
 
     [TestMethod]
+    public void CheckForeignDefinedEmbedNames() => CheckTarget("ForeignDefinedEmbedNames");
+
+    [TestMethod]
     public void CheckForeignEmbedPromotedPointer() => CheckTarget("ForeignEmbedPromotedPointer");
 
     [TestMethod]

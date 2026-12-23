@@ -582,7 +582,7 @@ internal class StructTypeTemplate : TemplateBase
                     if (declaredMemberNames.Contains(GetSimpleName(memberName)))
                         continue;
 
-                    if (!promotes(GetSimpleName(memberName), depth))
+                    if (!promotes(GetSimpleName(memberName), depth) || HiddenByMethod(promotedStructType, memberName, depth))
                         continue;
 
                     // Scope derives from the MEMBER name (its exportedness), matching the box-field
@@ -615,7 +615,11 @@ internal class StructTypeTemplate : TemplateBase
                         ? ZeroSizeSlotRef(promotedType)
                         : $"ref {TwinFields.RefTo(AccessorHop(EmbedHop(promotedStructType, promotedMemberName)), memberName, depth == 1 ? TwinsOf(promotedStructType) : null)}";
 
-                    result.Append($"\r\n{TypeElemIndent}[global::System.Diagnostics.CodeAnalysis.UnscopedRef] {typeScope} ref {promotedType} {accessorName} => {promotedTarget};");
+                    // A method this struct declares hides the field: `v.Kind` is the method, and a property would bind first in a
+                    // method value. The reference below stays, for a type defined over this one, which does not have the method.
+                    if (!OwnMethodNames.Contains(FieldKey(memberName)))
+                        result.Append($"\r\n{TypeElemIndent}[global::System.Diagnostics.CodeAnalysis.UnscopedRef] {typeScope} ref {promotedType} {accessorName} => {promotedTarget};");
+
                     PromotedFieldAccessors.Add((promotedType, accessorName, typeScope));
                 }
             }
@@ -639,7 +643,7 @@ internal class StructTypeTemplate : TemplateBase
                         continue;
 
                     // Cross-embed ambiguity — see the depth-aware counting pass above.
-                    if (!promotes(GetSimpleName(memberName), depth))
+                    if (!promotes(GetSimpleName(memberName), depth) || HiddenByMethod(promotedStructType, memberName, depth))
                         continue;
 
                     // The Ꮡ-prefixed accessor NAME must use the unescaped member name — a C#-keyword
@@ -745,6 +749,27 @@ internal class StructTypeTemplate : TemplateBase
         return m_promotedFieldDepths.TryGetValue(simpleName, out (int minDepth, int count) entry) && entry.minDepth == depth && entry.count == 1;
     }
 
+    // The Go methods declared on this struct.
+    private HashSet<string> OwnMethodNames => m_ownMethodNames ??= DeclaredMethodNames(FullyQualifiedStructType);
+
+    private HashSet<string>? m_ownMethodNames;
+
+    private HashSet<string> DeclaredMethodNames(string typeName)
+    {
+        (StructDeclarationSyntax? declaration, Compilation? compilation) = Context.GetStructDeclaration(typeName);
+
+        return declaration is null || compilation is null ? [] : TypeGenerator.DeclaredGoMethodNames(compilation.GetSemanticModel(declaration.SyntaxTree), declaration);
+    }
+
+    // The fields below an embed that a method of a type above them hides: `type top struct{ over }`, where over has a method
+    // Mark and promotes a field Mark. Go selects the method here too, and over has no accessor for the field to go through,
+    // so there is none here. The field still counts in PromotesField: a deeper one of its name is hidden as well. Filled by
+    // GetPromotedStructMembers.
+    private readonly HashSet<(string structTypeName, string memberName, int depth)> m_methodHidden = [];
+
+    private bool HiddenByMethod(string structTypeName, string memberName, int depth) =>
+        m_methodHidden.Contains((structTypeName, FieldKey(memberName), depth));
+
     // Whether PromotedStructDeclarations emits this struct's accessor reference `Ꮡ<memberName>` for a field promoted
     // through the VALUE embed promotedMemberName at memberDepth: the same tests its accessor reference loop applies.
     private bool EmitsPromotedFieldReference(string promotedStructType, string promotedMemberName, string memberName, int memberDepth)
@@ -757,7 +782,7 @@ internal class StructTypeTemplate : TemplateBase
         if (simpleName == NonGenericStructName && DeclaresOwnTypeNameField)
             return false;
 
-        if (!PromotesField(simpleName, memberDepth))
+        if (!PromotesField(simpleName, memberDepth) || HiddenByMethod(promotedStructType, memberName, memberDepth))
             return false;
 
         if (PointerEmbedInnerType(promotedStructType, promotedMemberName, $"{AddressPrefix}{GetUnsanitizedIdentifier(memberName)}") is not null)
@@ -815,7 +840,7 @@ internal class StructTypeTemplate : TemplateBase
         // emits the depth-1 accessor and skips the depth-2 one.
         List<(string typeName, string memberName, int depth, string? goName, bool crossesPointer)> collected = [];
 
-        collect(structTypeName, [], 1, s_noTypeArgs, null);
+        collect(structTypeName, [], 1, s_noTypeArgs, null, [], false);
 
         return collected;
 
@@ -849,7 +874,9 @@ internal class StructTypeTemplate : TemplateBase
         // the instantiation's argument. Without it a depth-2 member kept Box's `T`, out of scope in the outer struct
         // (CS0246 in `ref T Val => ref Pair.Val`; `Named{ Pair[string, []int] }`).
         // pointerEmbed is the first pointer embed crossed below structTypeName, or null while there is none.
-        void collect(string typeName, HashSet<string> seenTypes, int depth, Dictionary<string, string> substitution, string? pointerEmbed)
+        // hidden holds the method names of the types embedded on the path (m_methodHidden). asDefinition says that
+        // typeName is what a defined type is defined over, not an embed: its methods are not that type's, and hide nothing.
+        void collect(string typeName, HashSet<string> seenTypes, int depth, Dictionary<string, string> substitution, string? pointerEmbed, HashSet<string> hidden, bool asDefinition)
         {
             // Go forbids embedding cycles, but guard anyway so a malformed input can't loop. A cycle
             // repeats a type ON THE PATH, so a path-scoped set still catches it.
@@ -870,8 +897,13 @@ internal class StructTypeTemplate : TemplateBase
                 // metadata type's own embeds is not chased (none of the runtime's cross-package
                 // embeds need it); the emitted single-hop accessor resolves through the embedded
                 // type's own generated promotion when it exists.
-                foreach ((string fieldTypeName, string fieldName, string? fieldGoName, int below) in getMetadataStructFields(typeName))
+                foreach ((string fieldTypeName, string fieldName, string? fieldGoName, int below, bool behindMethod) in getMetadataStructFields(typeName))
+                {
                     collected.Add((SubstituteTypeParameters(fieldTypeName, substitution), fieldName, depth + below, fieldGoName, pointerEmbed is null ? MetadataAccessorReturnsBox(typeName, fieldName) : crosses(fieldName)));
+
+                    if (behindMethod && !asDefinition || hidden.Contains(FieldKey(fieldName)))
+                        m_methodHidden.Add((structTypeName, FieldKey(fieldName), depth + below));
+                }
 
                 return;
             }
@@ -889,18 +921,25 @@ internal class StructTypeTemplate : TemplateBase
             {
                 string definedOver = SubstituteTypeParameters(definition, substitution);
 
-                collect(definedOver, seenTypes, depth, GetEmbedTypeArgumentMap(definedOver), pointerEmbed);
+                if (!asDefinition)
+                    hidden = [.. hidden, .. DeclaredMethodNames(typeName)];
+
+                collect(definedOver, seenTypes, depth, GetEmbedTypeArgumentMap(definedOver), pointerEmbed, hidden, true);
 
                 return;
             }
 
             Dictionary<string, string> goNames = structDecl.GetGoNameMembers();
+            HashSet<string>? hiddenBelow = asDefinition ? hidden : null;
 
             foreach ((string declaredMemberType, string memberName, _, bool isEmbedded, _) in structDecl.GetStructMembers(compilation!, true))
             {
                 string memberType = SubstituteTypeParameters(declaredMemberType, substitution);
 
                 collected.Add((memberType, memberName, depth, goNames.TryGetValue(memberName.TrimStart('@'), out string? memberGoName) ? memberGoName : null, crosses(memberName)));
+
+                if (hidden.Contains(FieldKey(memberName)))
+                    m_methodHidden.Add((structTypeName, FieldKey(memberName), depth));
 
                 // An embedded struct field contributes its own members transitively. The
                 // converter emits every embed - value or POINTER - as a `partial ref`
@@ -909,7 +948,10 @@ internal class StructTypeTemplate : TemplateBase
                 // name (`RCode RCode` in dnsmessage.Header) is a plain FIELD and must not
                 // contribute nested promotions.
                 if (isEmbedded)
-                    collect(memberType, [.. seenTypes], depth + 1, GetEmbedTypeArgumentMap(memberType), pointerEmbed ?? (IsPointerHop(memberType) ? memberType : null));
+                {
+                    hiddenBelow ??= [.. hidden, .. DeclaredMethodNames(typeName)];
+                    collect(memberType, [.. seenTypes], depth + 1, GetEmbedTypeArgumentMap(memberType), pointerEmbed ?? (IsPointerHop(memberType) ? memberType : null), hiddenBelow, false);
+                }
             }
 
             return;
@@ -918,7 +960,7 @@ internal class StructTypeTemplate : TemplateBase
                 pointerEmbed is not null && PointerEmbedInnerType(pointerEmbed, memberName, $"{AddressPrefix}{GetUnsanitizedIdentifier(memberName)}") is not null;
         }
 
-        IEnumerable<(string typeName, string fieldName, string? goName, int below)> getMetadataStructFields(string typeName)
+        IEnumerable<(string typeName, string fieldName, string? goName, int below, bool behindMethod)> getMetadataStructFields(string typeName)
         {
             // Normalize the source-form type reference to a CLR metadata name: strip the ж<>
             // pointer wrapper, the `global::` prefix and `@` identifier escapes, root it in the
@@ -990,7 +1032,7 @@ internal class StructTypeTemplate : TemplateBase
                 // Identifier.Text, which GetStructMembers's source-based sibling reads) —
                 // escape it before it reaches emitted C# (runtime's white-box AddrRange
                 // promoting addrRange.base: CS1519/CS1001/CS1002 in the generated accessor).
-                yield return (fieldSymbol.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), EscapeCsKeyword(fieldSymbol.Name), GetGoNameStamp(fieldSymbol), 0);
+                yield return (fieldSymbol.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), EscapeCsKeyword(fieldSymbol.Name), GetGoNameStamp(fieldSymbol), 0, false);
             }
 
             // A REFERENCED assembly's generated wrapper exposes its embedded member and its
@@ -1011,7 +1053,19 @@ internal class StructTypeTemplate : TemplateBase
                 if (property.IsIndexer || GetSimpleName(property.Name) == "_")
                     continue;
 
-                yield return (property.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), EscapeCsKeyword(property.Name), null, PromotedFieldDepth(typeSymbol, property.Name));
+                if (IsUnexportedFieldOf(typeSymbol, property.Name) && (embedGoPackage is null || embedGoPackage != EnclosingGoPackageIdentity))
+                    continue;
+
+                yield return (property.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), EscapeCsKeyword(property.Name), null, PromotedFieldDepth(typeSymbol, property.Name), false);
+            }
+
+            // A promoted field that a method of the type hides (GetForeignHiddenFieldReferences).
+            foreach ((string fieldTypeName, string referenceName, string scope, _) in StructDeclarationSyntaxExtensions.GetForeignHiddenFieldReferences(typeSymbol, Context.Compilation))
+            {
+                string name = referenceName[AddressPrefix.Length..];
+
+                if (scope == "public" || embedGoPackage is not null && embedGoPackage == EnclosingGoPackageIdentity)
+                    yield return (fieldTypeName, EscapeCsKeyword(name), null, PromotedFieldDepth(typeSymbol, name), true);
             }
         }
     }
@@ -1841,7 +1895,7 @@ internal class StructTypeTemplate : TemplateBase
     // ObjectMeta), and a cross-package embed read as same-package mints its forwarders without the embed's namespace
     // using, so every one is CS1929. The `-tests` white-box class keeps its production package's name, namespace and
     // stamp, so it stays the same package.
-    private static string? GetGoPackageIdentity(INamedTypeSymbol? packageClass)
+    internal static string? GetGoPackageIdentity(INamedTypeSymbol? packageClass)
     {
         AttributeData? stamp = packageClass?.GetAttributes().FirstOrDefault(attribute => attribute.AttributeClass is
         {
@@ -2189,7 +2243,7 @@ internal class StructTypeTemplate : TemplateBase
         return name.StartsWith(ShadowVarMarker, StringComparison.Ordinal) ? name[ShadowVarMarker.Length..] : name;
     }
 
-    private static bool IsGoExportedName(string emitted) => GoName(emitted) is { Length: > 0 } n && char.IsUpper(n[0]);
+    internal static bool IsGoExportedName(string emitted) => GoName(emitted) is { Length: > 0 } n && char.IsUpper(n[0]);
 
     // The name of the sibling class holding a struct's cross-package forwarders, from the EMITTED
     // package-class stem (what precedes `_package`, so an internal-test `http` and an
@@ -2444,13 +2498,32 @@ internal class StructTypeTemplate : TemplateBase
         return 1;
     }
 
+    // Whether an accessor of another assembly's defined type is for a field Go does not export. The wrapper of an exported
+    // type shows every field of the struct it is defined over as widely as the field's type allows, so the struct says it.
+    private static bool IsUnexportedFieldOf(INamedTypeSymbol type, string name)
+    {
+        INamedTypeSymbol holder = type;
+
+        while (DefinedOver(holder) is { } over)
+            holder = over;
+
+        return !SymbolEqualityComparer.Default.Equals(holder, type) &&
+            holder.GetMembers(name).OfType<IFieldSymbol>().Any(field => field.DeclaredAccessibility != Accessibility.Public);
+    }
+
     // The struct another assembly's defined type wraps (`type Over Fields`), which its generated wrapper answers by value
     // (InheritedTypeTemplate's ValueMember), or null for any other type: a converted struct shows a field of its own, a
-    // Go field named Value included, as a field or a ref accessor.
+    // Go field named Value included, as a field or a ref accessor. The wrapper of a type Go does not export (`type hid base`
+    // embedded by an exported one) keeps that member internal, which metadata does not show here. Its storage it does show,
+    // as every struct's, beside the definition on its [GoType].
     internal static INamedTypeSymbol? DefinedOver(INamedTypeSymbol type) =>
         type.GetMembers().OfType<IPropertySymbol>()
             .Where(property => property is { IsStatic: false, IsIndexer: false, RefKind: RefKind.None, Name: "Value" or NamedWrapperValue })
             .Select(property => property.Type as INamedTypeSymbol)
+            .Concat(type.GetMembers("m_value").OfType<IFieldSymbol>()
+                .Where(storage => !storage.IsStatic && type.GetAttributes().Any(attribute => attribute.AttributeClass?.Name == "GoTypeAttribute" &&
+                    attribute.ConstructorArguments is [{ Value: string { Length: > 0 } }]))
+                .Select(storage => storage.Type as INamedTypeSymbol))
             .FirstOrDefault(wrapped => wrapped is { TypeKind: TypeKind.Struct, ContainingType: INamedTypeSymbol packageClass } && GetGoPackageIdentity(packageClass) is not null);
 
     // The methods Go selects from another Go package's struct, by name with the DIRECT embed they are reached through:
