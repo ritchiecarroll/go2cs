@@ -117,12 +117,14 @@ well-known modules.
   target that hold an array now take the value in place or as a copy, as Go does: after `m[k] = arr`, a change to `arr`
   no longer shows in a map inside a slice; `append` within the capacity, `clear`, `sort.Slice` and
   `reflect.Swapper` store into the elements a pointer or another slice already sees; `reflect.Copy` and
-  `reflect.AppendSlice` copy each element's value; and a named result returned by a bare `return` is a copy.
+  `reflect.AppendSlice` copy each element's value; a named result returned by a bare `return` is a copy; and so is what
+  `p := new(T)` and then `*p = v` store in a generic function, where `*p` shared the array of `v`.
   <!-- src/go2cs/arrayCloneOperations.go commaOkValueCopy, golib ArrayExtensions.ΔCopy over the pair; behavioral row
        MapCommaOkArrayCopy, converter TestACommaOkMapReadCopiesAnArrayValue, GolibTests MapCommaOkCopyTests. Found by i9
        reviewing claude/h-array-storage. COORD, 2026-12-22. -->
   <!-- Train 39 merges 97b55cb16e (row 147), 2daf4e58c4 (rows 113 and 114), f5203888e9 (rows 115 to 117), 4d84027805
-       (row 152) and c290093882, a4a7427bb0, 632af3f913 (rows 54, 39 and 70). -->
+       (row 152) and c290093882, a4a7427bb0, 632af3f913 (rows 54, 39 and 70). new(T) and a store: merge ff9c278d92 (row
+       355); row GenericArrayTypeArgZero; the published 1.26.11.1 shares the array (probe foldcopy, linux, 2026-12-23). -->
 - **Addresses of fields, constants and loop variables are Go's.** Taking the address of a field reached through a
   pointer (`&r.e.f` through an embedded `*E`) addresses the field itself, so writes through it are kept, and a call of
   a pointer method on a captured struct, or on a parenthesized operand, works on the variable, not on a copy. An
@@ -733,6 +735,27 @@ These are for code that uses `reflect` or `unsafe`. Most of them gave another an
        behavioral UnsafePointerReceiverOutlives; unit TestReceiverPointerEmitsItsBoxAtEveryUse; GolibTests
        ReflectOffsetResolutionTests. The text: ConversionStrategies-Reference/pointers.md, "A pointer receiver
        inside its own method"; DESIGN-interior-pointer-root.md 10.12's dated line. -->
+- **An interface type implements another interface that asks for its methods.**
+
+  <!-- illustration: the shape of row ReflectConvertAssignable -->
+  ```go
+  type Reader interface{ Read() string }
+  type Source interface{ Read() string }
+
+  reflect.TypeFor[Reader]().Implements(reflect.TypeFor[Source]()) // was false
+  ```
+
+  `AssignableTo` and `ConvertibleTo` were false too, and so was the case where the first interface has more methods. Where
+  the first interface embeds the second, and for a type that is not an interface, the answer was right. Kubernetes'
+  `apimachinery` asks this question when it converts an object, and kept an `omitzero` field that Go leaves out.
+  <!-- Train 39, merge 1a4c73910b (row 354, COORD); row ReflectConvertAssignable. The published 1.26.11.1 answers false for
+       all of them, and true for one interface and itself (probe rimpl, linux, 2026-12-23). An interface that embeds the
+       other: dd22769661's message. The apimachinery reading is G's. -->
+- **`FieldByNameFunc` works**, on a `reflect.Type` and on a `reflect.Value`. It panicked for every struct.
+  `github.com/jinzhu/copier` and go-git's reader of configuration files call it.
+  <!-- Train 39, merge 9728fb225f (row 356, claude/c5-field-by-name-func); row ReflectFieldByNameFunc. The published
+       1.26.11.1 panics with "cannot read native memory as abi.StructType" (probe fbnf, linux, 2026-12-23). copier and
+       go-git's gcfg: C5, cf63eef629. -->
 
 ### Go code that did not build
 
@@ -1124,6 +1147,12 @@ group, which go2cs refuses by name.
   <!-- variableAnalysisOperations.go capturedInClause, visitForStmt.go forClausePerIterVars, visitIncDecStmt.go; rows
        ClauseFuncLiterals and IncDecIndexOrder; two Known issues moved to the fixed entries. The type switch guard's
        came with claude/c2-shadow-literal-assign. -->
+- **A loop may take the address of its own variable in its condition.** `for it := start(); it.next(); { … }`, where `next`
+  has a pointer receiver and keeps the pointer, did not build. `github.com/gabriel-vasile/mimetype` has such loops, and the
+  newest `go-playground/validator` needs it, so gin with that validator builds too.
+  <!-- Train 39, merge 9da72a6efc (row 349, claude/p5-cure-line 9a9ae5be62); row FuncLitCaptureInCondition, parts 5 and 6. The
+       published 1.26.11.1 stops with CS0103 (probe loopaddr, linux, 2026-12-23). gin v1.12.0 with validator v10.30.6 and
+       mimetype v1.4.16 checks a JSON body as Go does (probe rgin). -->
 - **A `select` case receives into any variable Go allows**: a pointer parameter, an `error` from a `chan *MyErr`, an
   `any` from a `chan int`.
   <!-- src/go2cs/visitSelectStmt.go, selectRepointedPointerBinding; COORD 213016Z FOUND from the reviewer's read of
@@ -1182,6 +1211,21 @@ group, which go2cs refuses by name.
        lines, differing only on the six LikePtr lines until the interface model moves to InterfaceHeaderBox, T31 seat
        6) and json-iterator v1.1.12's suite under Go 1.26.11 (1287 tests, the same verdict for each, original vs fork).
        COORD rulings 2026-12-07: NEWS in this block (b); LikePtr stays printed, parity never exclude. -->
+- **bbolt and etcd's server run.** `go.etcd.io/bbolt` converts and builds with no change. It keeps databases of up to 1 GB,
+  in files that Go's bbolt reads and changes too. etcd's server answers as Go's does, and needs a quota of 970 MB or less
+  ([Known issues](../KnownIssues.md#mapping-over-2-gb)).
+  <!-- Train 39, merge f3a689ab09 (row 351, claude/p1-bbolt-cures), and the entry's merge (row 352). The published 1.26.11.1
+       does not build bbolt (CS0234, probe rbolt, linux, 2026-12-23). P1 ran bbolt v1.5.1 and etcd v3.7.5 on linux/amd64
+       beside Go, and gave the two limits. A small program that writes a database, opens it again and reads it prints what
+       Go prints (probe rbolt, linux). -->
+- **`github.com/gofiber/fiber/v2` builds and runs.** Its brotli library computes with a constant shift,
+  `var mask uint32 = 1<<bits - 1` where `bits` is a constant: that did not build where the result is unsigned or narrower
+  than `int`. fiber also uses two packages named `gzip` that each have a type `Reader`; giving both to an `io.Reader`
+  in one package did not build.
+  <!-- Train 39, merge 9da72a6efc (row 349, claude/p5-cure-line: ba60bc6fc1, 9793b4672f, 2ce0555ad2); rows
+       UntypedConstUnsignedContext and AdapterStructSideCollision. The published 1.26.11.1 stops with CS0266 (probe mask,
+       and fiber v2.52.16 itself, linux, 2026-12-23). A small fiber service prints what Go prints (probe rfiber, and P5,
+       20261223T211744Z). -->
 - **`google.golang.org/grpc` builds in two more places**: its health package, where a function literal returns the
   results of a call with other result types, and its xds client, where two imported packages named `status` each keep
   their own type. grpc's test projects compile too.
@@ -1542,6 +1586,10 @@ does not build or behaves otherwise:
 - **A panic with a message that starts with `go2cs:` can be recovered.** That is how the runtime libraries refuse an
   operation they cannot do. A deferred `recover` did not catch it, so the program ended.
   <!-- Train 39, merges 0e25cbb8b2 (row 210) and 63cffbafbf (row 221); row RecoverHostRefusal. -->
+- **`runtime.Version()` names the Go release of the converted library**, `go1.26.12`. It was an empty string, and so was
+  `GoVersion` in `debug.ReadBuildInfo()`.
+  <!-- Train 39, merge f3a689ab09 (row 351, claude/p1-bbolt-cures 9beae9d763). The published 1.26.11.1 prints "" (probe
+       rtver, linux, 2026-12-23). -->
 
 ## Converting and testing modules
 
@@ -2211,9 +2259,10 @@ changes the announcement names.
      `git log --merges --first-parent b84fd81611..coord/t39-assembly`, one row for the merges about one thing. Merges
      that cure a defect made in this cycle, move cited lines, regenerate output or change only the project's own tests
      and publishing scripts have no row.
-     2026-12-23 (C2), the merges after dd13a45f23: rows 326, 329, 338, 339, 341, 344 and 345 of the train have a line.
-     Rows 318 to 322, 324, 325, 327, 328, 332 to 337, 340, 342, 343 and 346 cure defects of this cycle (337: go.arrays is
-     not in 1.26.11.1); 323, 330, 331, 347 and 348 are documents and goldens. -->
+     2026-12-23 (C2), the merges after dd13a45f23: rows 326, 329, 338, 339, 341, 344, 345, 349, 351 and
+     354 to 356 have a line.
+     Rows 318 to 322, 324, 325, 327, 328, 332 to 337, 340, 342, 343, 346 and 350 cure defects of this cycle (337:
+     go.arrays is not in 1.26.11.1); 323, 330, 331, 347, 348, 352 and 353 are documents and goldens. -->
 
 ### Package initialization
 
@@ -2308,6 +2357,7 @@ changes the announcement names.
 | a5b07ec14b | A type assertion to an interface with an unexported method finds a struct with several embeds, and a generic one. |
 | f74324baa4, b92a06feba | A type assertion finds an interface embedded two levels down, also where a field has the interface's name. |
 | 1989e4e0f1, 1a2a037387 | An untyped constant stored into a map that is inside a map, as the value or the key, has Go's default type; a string passed to a `go` func literal with one `any` parameter arrives. |
+| ff9c278d92 | In a generic function, `p := new(T)` with `*p = v` copies an array, or a struct holding one. |
 
 ### `reflect` and `unsafe`
 
@@ -2341,6 +2391,8 @@ changes the announcement names.
 | ea9e72757e | json-iterator runs over reflect2 as published; one word of an interface's header can be stored alone; `reflect.Copy` of overlapping slices. |
 | fd81780db4 | `reflect.NewAt` finds the variable a carried pointer came from, so protobuf messages held by value keep their fields. |
 | 955d960a02 | `runtime.Caller` gives the line of a call through a func value. |
+| 1a4c73910b | `reflect`: an interface type implements, and is assignable and convertible to, another interface whose methods it has. |
+| 9728fb225f | `reflect`'s `FieldByNameFunc` finds a field, where it always panicked. |
 
 ### Go's order of evaluation
 
@@ -2448,6 +2500,7 @@ changes the announcement names.
 | 74f3416807 | A struct declared in a function promotes the methods of an interface below its embed when the embedded struct has one of them itself. |
 | b92a06feba | A struct that embeds a pointer to a struct named like the interface below it, as miekg/dns's `Transfer` does, has the interface's methods. |
 | 6a445f188d | A type defined over an array of pointers builds when the struct they point at holds an array. |
+| 9da72a6efc | Arithmetic around a shift by a named constant takes the type of the place it is stored in; a loop whose condition takes the address of its variable builds; an import named `any`, `array` or `slice` builds; two packages of one name with types of one name can both be passed as an interface, also when one is the standard library's. |
 
 ### Code that reads closer to Go
 
@@ -2537,6 +2590,7 @@ changes the announcement names.
 | 2bd9290173 | A captured variable that nothing writes again needs no temporary in the converted code. |
 | 47995ca819 | A single package converted outside the repository takes `GoTwinsFor` and the Native AOT defaults, as a module does. |
 | 9ebf56a538, 050431475d | A type with thousands of methods, and a very large file, take the C# compiler minutes, where one package took about an hour. |
+| f3a689ab09 | bbolt opens and writes a database: an element of an array too long for .NET is addressed in place, and writes through an array view of a byte slice are kept. `runtime.Version()` names the Go release. |
 
 ### Breaks
 

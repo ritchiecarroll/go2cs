@@ -1615,29 +1615,6 @@ A publish that is not a single file never makes a composite image, so it is not 
      unixpacket does not exist on darwin or windows. Residual, stated: the socket path is now 63 bytes plus TMPDIR
      against Go's 42, so a linux TMPDIR of 45 to 65 bytes still skips that one test where Go passes. -->
 
-## <a id="a-type-with-thousands-of-methods-takes-the-c-compiler-very-long"></a>A type with thousands of methods takes the C# compiler very long {#a-type-with-thousands-of-methods-takes-the-c-compiler-very-long}
-
-*Symptom.* The build of a converted module seems to hang on one project, with the C# compiler busy on one processor core
-and no message. The known case is `service/ec2` of the AWS SDK for Go, version 1 (`github.com/aws/aws-sdk-go`), whose
-client type has more than two thousand methods. It does finish, without an error, but that one package takes about an hour
-on a four-core machine. A type with a few hundred methods adds seconds, and almost every module stays far below that.
-
-*Cause.* For each type, go2cs generates a lookup from a method's name to the method, written as one `switch` with a case
-for every method. The C# compiler checks each case against the others, and the time this takes grows much faster than the
-number of cases.
-
-*Workaround.* Let the first build run: a later build in the same configuration compiles the package again only when it
-changes. `Debug` and `Release` each compile it once. A program that doesn't import the package is not affected, because
-`-recurse` converts only the packages that the program uses.
-<!-- 2026-12-23 (P2, row 7 of the .5 proof): aws-sdk-go converted at 65e2f23e4c, cloud box, 4 cores, 846 projects;
-     service/ec2 (2,227 methods) ended by itself after 60 minutes with 0 errors, one thread at 100 %, three stacks the same:
-     SwitchBinder -> CheckRedundantPatternsForSwitchStatement -> CheckOrAndAndReachability -> DecisionDagBuilder.
-     Go2cs-gen's MethodSet.cs writes `switch ((method, pointer))` with `case ("Name", true):`, two tests a case. The same
-     switch in one file: 125 cases 2.6 s, 250 5.2 s, 350 10.3 s, 500 27.2 s; as `switch (method)` with `case "Name" when
-     pointer:`, 500 cases 1.3 s, 1,000 2.0 s, 2,300 4.9 s. 1.26.11.1 writes the same switch, so this is not new. Next in
-     Go's sources: sagemaker 1,183 (built), connect 891, iot 883; the library's largest set has 158 cases. Cure held for
-     the next release: claude/p2-method-set-switch, which changes every MethodSet.g.cs and no behavior. -->
-
 ## A conversion keeps a Go build cache of its own
 
 <!-- Measured 2026-11-20 on linux/amd64, go1.26.11, converter 47ce71a520, github.com/yuin/goldmark v1.7.13 with
@@ -5302,6 +5279,31 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## <a id="a-type-with-thousands-of-methods-takes-the-c-compiler-very-long"></a>With go2cs 1.26.11.1 or earlier, a type with thousands of methods takes the C# compiler very long {#a-type-with-thousands-of-methods-takes-the-c-compiler-very-long}
+
+**Symptom.** The build of a converted module seems to hang on one project, with the C# compiler busy on one processor core
+and no message. The known case is `service/ec2` of the AWS SDK for Go, version 1 (`github.com/aws/aws-sdk-go`), whose
+client type has more than two thousand methods. It does finish, without an error, but that one package takes about an hour
+on a four-core machine. A type with a few hundred methods adds seconds.
+
+**Cause.** For each type, go2cs generates a lookup from a method's name to the method, written as one `switch` with a case
+for every method. The C# compiler checks each case against the others, and the time this takes grows much faster than the
+number of cases.
+
+**Fix.** Fixed in go2cs 1.26.12.1; build with its packages. The same package takes a few minutes on that machine.
+
+**Workaround on 1.26.11.1.** Let the first build run: a later build in the same configuration compiles the package again
+only when it changes.
+<!-- 2026-12-23 (P2, row 7 of the .5 proof): aws-sdk-go converted at 65e2f23e4c, cloud box, 4 cores, 846 projects;
+     service/ec2 (2,227 methods) ended by itself after 60 minutes with 0 errors, one thread at 100 %, three stacks the same:
+     SwitchBinder -> CheckRedundantPatternsForSwitchStatement -> CheckOrAndAndReachability -> DecisionDagBuilder.
+     Go2cs-gen's MethodSet.cs wrote `switch ((method, pointer))` with `case ("Name", true):`, two tests a case. The same
+     switch in one file: 125 cases 2.6 s, 250 5.2 s, 350 10.3 s, 500 27.2 s; as `switch (method)` with `case "Name" when
+     pointer:`, 500 cases 1.3 s, 1,000 2.0 s, 2,300 4.9 s. 1.26.11.1 writes the same switch (read, not timed). Next in
+     Go's sources: sagemaker 1,183 (built), connect 891, iot 883; the library's largest set has 158 cases.
+     Cured by train 39, merges 9ebf56a538 (row 345) and 050431475d (row 344): ec2 in 211 s on that box
+     (20261223T221836Z-P2). Moved here from the open issues with its id, 2026-12-23 (C2). -->
 
 ## <a id="a-func-literal-in-a-type-switch-guard-loses-its-writes"></a>With go2cs 1.26.11.1 or earlier, a func literal called in a type switch guard loses its writes to a captured variable {#a-func-literal-in-a-type-switch-guard-loses-its-writes}
 
