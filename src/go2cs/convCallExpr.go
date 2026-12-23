@@ -3782,7 +3782,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 						}
 					}
 
-					// The other untyped values of a basic element: strings, bools and constant expressions.
+					// The other values whose C# type is not the element's (appendElementCasts.go).
 					v.castAppendValues(callExpr, sliceType, sliceUnder.Elem(), callExprContext)
 
 					// An INTERFACE element appended from a value of a DIFFERENT type — a pointer

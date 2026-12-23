@@ -31,17 +31,52 @@ import (
 // (stackAppendHints.go), whose type carries the element's. Literals and named constants of a numeric element have their cast
 // already (isUntypedNumericConstArg), as have nil, an interface's values and a defined composite's.
 
-// castAppendValues marks the values of an append to a slice of elem, a basic type or one defined over it, that take a cast to
-// elem.
+// castAppendValues marks the values of an append to a slice of elem that take a cast to elem.
 func (v *Visitor) castAppendValues(callExpr *ast.CallExpr, sliceType types.Type, elem types.Type, context *CallExprContext) {
-	basic, ok := elem.Underlying().(*types.Basic)
-
-	if !ok || packageStackAppendSites[callExpr] != nil {
+	if packageStackAppendSites[callExpr] != nil {
 		return
 	}
 
 	_, definedSlice := types.Unalias(sliceType).(*types.Named)
 	_, definedElem := types.Unalias(elem).(*types.Named)
+
+	mark := func(i int) {
+		if context.castArgToType == nil {
+			context.castArgToType = make(map[int]string)
+		}
+
+		context.castArgToType[i] = convertToCSTypeName(v.getAliasQualifiedTypeName(elem, false))
+	}
+
+	basic, ok := elem.Underlying().(*types.Basic)
+
+	if !ok {
+		if !definedSlice {
+			return
+		}
+
+		_, funcElem := elem.Underlying().(*types.Signature)
+		castsToElem := !definedElem && appendCastsToUnnamed(elem)
+
+		for i := 1; i < len(callExpr.Args); i++ {
+			if _, cast := context.castArgToType[i]; cast {
+				continue
+			}
+
+			// A value of a type defined over the slice's unnamed element, `append(rows, Row{…})` over `type Rows [][]string`.
+			_, definedValue := types.Unalias(v.info.TypeOf(callExpr.Args[i])).(*types.Named)
+
+			// A literal that returns an untyped constant has the C# type of the constant: `func() int { return 1 }` is a
+			// Func<int>, which is no func() int.
+			literal, isLiteral := ast.Unparen(callExpr.Args[i]).(*ast.FuncLit)
+
+			if castsToElem && definedValue || funcElem && isLiteral && v.funcLitReturnsUntypedConst(literal) {
+				mark(i)
+			}
+		}
+
+		return
+	}
 
 	for i := 1; i < len(callExpr.Args); i++ {
 		arg := callExpr.Args[i]
@@ -72,12 +107,19 @@ func (v *Visitor) castAppendValues(callExpr *ast.CallExpr, sliceType types.Type,
 			context.castArgViaGoString[i] = true
 		}
 
-		if context.castArgToType == nil {
-			context.castArgToType = make(map[int]string)
-		}
-
-		context.castArgToType[i] = convertToCSTypeName(v.getAliasQualifiedTypeName(elem, false))
+		mark(i)
 	}
+}
+
+// appendCastsToUnnamed reports whether a C# cast converts a value of a type defined over elem to elem. An interface takes an
+// adapter where the argument is written, and a func a delegate wrap.
+func appendCastsToUnnamed(elem types.Type) bool {
+	switch types.Unalias(elem).(type) {
+	case *types.Slice, *types.Map, *types.Array, *types.Struct, *types.Chan, *types.Pointer:
+		return true
+	}
+
+	return false
 }
 
 // appendValueNeedsCast reports whether an untyped value appended to an unnamed slice does not convert to its element type where
@@ -145,6 +187,24 @@ func (v *Visitor) isUntypedAppendValue(expr ast.Expr) bool {
 	}
 
 	return v.isUntypedConstExpr(expr)
+}
+
+// funcLitReturnsUntypedConst reports whether a literal's one result is an untyped constant in one of its own returns.
+func (v *Visitor) funcLitReturnsUntypedConst(literal *ast.FuncLit) bool {
+	found := false
+
+	ast.Inspect(literal.Body, func(node ast.Node) bool {
+		switch n := node.(type) {
+		case *ast.FuncLit:
+			return false
+		case *ast.ReturnStmt:
+			found = found || len(n.Results) == 1 && v.isUntypedConstExpr(n.Results[0])
+		}
+
+		return !found
+	})
+
+	return found
 }
 
 // appendsBareString reports whether an untyped string constant renders with no @string in it: the empty literal, which the
