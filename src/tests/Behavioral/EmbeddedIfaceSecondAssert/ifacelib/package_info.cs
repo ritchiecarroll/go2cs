@@ -30,6 +30,7 @@ using System.Runtime.CompilerServices;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoTypeAlias("Figure", "go.EmbeddedIfaceSecondAssert.shapes_package.Shape")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -61,7 +62,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("ifacelib.go", "ifacelib.cs", "ABUegpiCgqbslAALEg==")]
+[assembly: GoPositionMap("ifacelib.go", "ifacelib.cs", "ABoogpiCgqbslAALEg==")]
 // </GoSourcePositionMaps>
 
 namespace go.EmbeddedIfaceSecondAssert;

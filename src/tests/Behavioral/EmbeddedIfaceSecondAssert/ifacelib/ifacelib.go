@@ -1,12 +1,17 @@
 // Package ifacelib declares an interface with an unexported method, for a struct in another package to embed.
 package ifacelib
 
+import "EmbeddedIfaceSecondAssert/shapes"
+
 type Hidden interface {
 	tag() string
 	Other() string
 }
 
 type Pair interface{ Other() string }
+
+// Figure is the alias that a struct of a third package embeds.
+type Figure = shapes.Shape
 
 type tagger interface{ tag() string }
 

@@ -10,6 +10,7 @@
 // importing type aliases at a namespace level.
 
 // <ImportedTypeAliases>
+global using ifacelibꓸFigure = go.EmbeddedIfaceSecondAssert.shapes_package.Shape;
 // </ImportedTypeAliases>
 
 using go;
@@ -52,6 +53,7 @@ using System.Runtime.CompilerServices;
 [assembly: GoImplement<ReadWriter, io_package.Writer>]
 [assembly: GoImplement<Reader, io_package.Reader>(Promoted = true)]
 [assembly: GoImplement<Registry, go.EmbeddedIfaceSecondAssert.ifacelib_package.Registry>]
+[assembly: GoImplement<figure, Namer>]
 [assembly: GoImplement<hiddenByNumber, go.EmbeddedIfaceSecondAssert.ifacelib_package.Registry>]
 [assembly: GoImplement<impl, Namer>]
 [assembly: GoImplement<impl, Worker>]
@@ -100,7 +102,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("EmbeddedIfaceSecondAssert.go", "EmbeddedIfaceSecondAssert.cs", "ACZIgoKCABgoABIeggAIDAAUHgARFoIAGhYAEBQAFhIAY3iCAAwQAA4OgoKUpoKUpoKUgpSUtMQAHQiCgpSCgoKUgoKCgoKCgoKCgoKCgoKWgoKCloKCgoKUlICClKSClJSUgoKUgpSigoKCgoKCgoKCpoKCgoKCgoKUgoKCgqaCgoKUsoqigoKCpoKCgoKUgIKUpJSCgpKClKSC", "364-369:1", "", "518=Invoke/1/1/5")]
+[assembly: GoPositionMap("EmbeddedIfaceSecondAssert.go", "EmbeddedIfaceSecondAssert.cs", "ACdKgoKCABgoABIeggAIDAAUHgARFoIAGhYAEBQAFhIAhAGMAYIADBAADg6CgpSmgpSmgpSClJS0xAAdCIKClIKCgpSCgoKCgoKCgoKCgoKCgpaCgoKWgoKCgpSUgIKUpIKUlJSCgpSClKKCgoKCgoKCgoKmgoKCgoKCgpSCgoKCpoKCgpSyiqKCgoKmgoKCgrKCgoKClICClKSUgoKSgpSkgg==", "380-385:1", "", "560=Invoke/1/1/5")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -127,6 +129,7 @@ public static partial class main_package
     internal partial interface namer {}
     internal partial interface pair {}
     internal partial interface worker {}
+    internal partial struct figure {}
     internal partial struct firstOwn {}
     internal partial struct hiddenByField {}
     internal partial struct hiddenByMethod {}
@@ -167,8 +170,10 @@ public static partial class main_package
     public partial interface Worker {}
     public partial struct DeepDoc {}
     [GoBoxViews] public partial struct Doc {}
+    public partial struct Drawing {}
     public partial struct NV {}
     public partial struct PointerDoc {}
+    public partial struct PointerDrawing {}
     public partial struct ReadWriter {}
     public partial struct Reader {}
     public partial struct Registry {}

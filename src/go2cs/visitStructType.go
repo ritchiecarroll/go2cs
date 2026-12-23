@@ -1389,7 +1389,8 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 						continue
 					}
 
-					promotedFrom = fmt.Sprintf("[global::%s.golib.GoPromotedFrom(typeof(global::%s.%s))] ", RootNamespace, RootNamespace, convertToCSTypeName(v.getFullyQualifiedTypeName(deep.iface, false)))
+					// An alias of a third package (`type Figure = api.Shape`) is a using of that package's, no type of its class.
+					promotedFrom = fmt.Sprintf("[global::%s.golib.GoPromotedFrom(typeof(global::%s.%s))] ", RootNamespace, RootNamespace, convertToCSTypeName(v.getFullyQualifiedTypeName(types.Unalias(deep.iface), false)))
 				}
 
 				v.promotedInterfaceForwarders = append(v.promotedInterfaceForwarders, promotedInterfaceForwarder{

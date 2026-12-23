@@ -5,6 +5,7 @@ using fmt = fmt_package;
 using Δio = io_package;
 using strings = strings_package;
 using ifacelib = EmbeddedIfaceSecondAssert.ifacelib_package;
+using shapes = EmbeddedIfaceSecondAssert.shapes_package;
 using EmbeddedIfaceSecondAssert;
 
 partial class main_package {
@@ -288,6 +289,39 @@ partial struct ReadWriter {
 // below a struct embed of ReadWriter; the struct or a shallower embed supplies its other methods.
 [global::go.GoPromoted(Depth = 2)] public static (nint, error) Read(this ReadWriter recvᴛ, slice<byte> p) => recvᴛ.Reader.Read(p);
 
+partial struct figure {
+    /*embed*/ public ifacelibꓸFigure Figure;
+    public nint Area;
+}
+
+// Go method set entry for the promoted 'Figure.Name()' - provided ONLY by the embedded
+// interface field in *figure's method set; see the pointer-only satisfaction record.
+[global::go.GoPromoted(Depth = 1)] internal static @string Name(this figure recvᴛ) => recvᴛ.Figure.Name();
+
+partial struct Drawing {
+    /*embed*/ internal figure figure;
+}
+
+// Go method set entry for the promoted 'Figure.Name()' - selected through an interface embedded
+// below a struct embed of Drawing; the struct or a shallower embed supplies its other methods.
+[global::go.GoPromoted(Depth = 2)] public static @string Name(this Drawing recvᴛ) => recvᴛ.Figure.Name();
+
+// Go method set entry for the promoted 'Figure.seal()' - selected through an interface embedded
+// below a struct embed of Drawing; the struct or a shallower embed supplies its other methods.
+[global::go.GoPromoted(Depth = 2)] [global::go.golib.GoPromotedFrom(typeof(global::go.EmbeddedIfaceSecondAssert.shapes_package.Shape))] internal static void seal(this Drawing recvᴛ) => recvᴛ.Figure.seal();
+
+partial struct PointerDrawing {
+    /*embed*/ internal ж<figure> figure;
+}
+
+// Go method set entry for the promoted 'Figure.Name()' - selected through an interface embedded
+// below a struct embed of PointerDrawing; the struct or a shallower embed supplies its other methods.
+[global::go.GoPromoted(Depth = 2)] public static @string Name(this PointerDrawing recvᴛ) => recvᴛ.Figure.Name();
+
+// Go method set entry for the promoted 'Figure.seal()' - selected through an interface embedded
+// below a struct embed of PointerDrawing; the struct or a shallower embed supplies its other methods.
+[global::go.GoPromoted(Depth = 2)] [global::go.golib.GoPromotedFrom(typeof(global::go.EmbeddedIfaceSecondAssert.shapes_package.Shape))] internal static void seal(this PointerDrawing recvᴛ) => recvᴛ.Figure.seal();
+
 partial struct NV {
     /*embed*/ public Worker Worker;
 }
@@ -501,6 +535,14 @@ internal static void main() {
     var byNumber = new hiddenByNumber(5, Ꮡhigh);
     registry = byNumber;
     fmt.Println("hidden by number", byNumber.Registry, byNumber.Entry(), registry.Entry());
+    ref var square = ref heap<figure>(new figure(new shapes.Square(Side: 3), 5), out var Ꮡsquare);
+    var evalᴛ1 = new Drawing(square).Name();
+    var evalᴛ2 = new PointerDrawing(Ꮡsquare).Name();
+    var evalᴛ3 = square.Figure.Area();
+    fmt.Println("figure", evalᴛ1, new Drawing(square).Area, evalᴛ2, evalᴛ3);
+    var (_, isShape) = ((any)new Drawing(square))._<shapes.Shape>(ᐧ);
+    var (_, hasName) = ((any)new PointerDrawing(Ꮡsquare))._<Namer>(ᐧ);
+    fmt.Println("figure is", isShape, hasName);
     var inFunction = new main_local(pairHolder: new pairHolder(new pairImpl()));
     fmt.Println("local", inFunction.First(), "/", inFunction.Second());
 
@@ -516,13 +558,13 @@ internal static void main() {
     any e = new NV(Worker: new impl(id: "e"));
     (var n, ok) = e._<Namer>(ᐧ);
     var nʗ1 = n;
-    var evalᴛ1 = func([GoFunc("main.func1")] @string () => {
+    var evalᴛ4 = func([GoFunc("main.func1")] @string () => {
         if (ok) {
             return nʗ1.Name();
         }
         return "";
     })();
-    fmt.Println("NV Namer", ok, evalᴛ1);
+    fmt.Println("NV Namer", ok, evalᴛ4);
     (_, ok) = e._<main_typeᴛ2>(ᐧ);
     fmt.Println("NV Missing", ok);
 }

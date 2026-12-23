@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"EmbeddedIfaceSecondAssert/ifacelib"
+	"EmbeddedIfaceSecondAssert/shapes"
 )
 
 type worker interface {
@@ -184,6 +185,16 @@ type ReadWriter struct {
 	io.Writer
 }
 
+// figure hides Area of the interface it embeds by another package's alias; the rest is promoted, seal among it.
+type figure struct {
+	ifacelib.Figure
+	Area int
+}
+
+type Drawing struct{ figure }
+
+type PointerDrawing struct{ *figure }
+
 type NV struct{ Worker }
 
 // Source is a generic interface; outerG reaches all of Source[int] two levels down, partialG takes Name()
@@ -349,6 +360,11 @@ func main() {
 	byNumber := hiddenByNumber{5, &high}
 	registry = byNumber
 	fmt.Println("hidden by number", byNumber.Registry, byNumber.Entry(), registry.Entry())
+	square := figure{shapes.Square{Side: 3}, 5}
+	fmt.Println("figure", Drawing{square}.Name(), Drawing{square}.Area, PointerDrawing{&square}.Name(), square.Figure.Area())
+	_, isShape := any(Drawing{square}).(shapes.Shape)
+	_, hasName := any(PointerDrawing{&square}).(Namer)
+	fmt.Println("figure is", isShape, hasName)
 	inFunction := local{pairHolder: pairHolder{pairImpl{}}}
 	fmt.Println("local", inFunction.First(), "/", inFunction.Second())
 
