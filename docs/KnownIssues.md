@@ -737,7 +737,7 @@ test files. For `lo`, the root package converts, so keep to it and do without `l
 
 **Modules that convert and build.** These converted in full and built on Linux:
 `testify`, `google/uuid`, `cobra`, `golang.org/x/crypto`, `google.golang.org/protobuf`, `pkg/errors`, `logrus`,
-`golang.org/x/net`, `viper`, `gin`, `zap`, `yaml.v3`, `yaml.v2`, `client_golang`, `k8s.io/apimachinery`, `k8s.io/api`,
+`golang.org/x/net`, `google.golang.org/grpc`, `viper`, `gin`, `zap`, `yaml.v3`, `yaml.v2`, `client_golang`, `k8s.io/apimachinery`, `k8s.io/api`,
 `golang.org/x/sync`, `godotenv`, `golang/protobuf`, `gorilla/mux`, `golang.org/x/sys`, `lib/pq`,
 `gorilla/websocket` and `k8s.io/client-go`. Building is not the same as behaving like Go: the modules whose own tests are verified are in
 [Validated Modules](ValidatedModules.md).
@@ -977,9 +977,11 @@ syscall.SIGQUIT)`. Both work.
 
 ## <a id="goroutines-on-a-shared-pool-of-threads-mn-are-experimental-and-off-unless-you-build-and-run-for-them"></a>Goroutines on a shared pool of threads (M:N) are experimental, and off unless you build and run for them {#goroutines-on-a-shared-pool-of-threads-mn-are-experimental-and-off-unless-you-build-and-run-for-them}
 
-By default each goroutine is an operating-system thread, which is what the two sections above describe. go2cs also has
-an experimental M:N scheduler, in which goroutines take turns on a small pool of threads as Go's do
-([Async twins](AsyncTwins.md) explains it and how to opt in). The scheduler is
+By default each goroutine is an operating-system thread, which is what the sections on
+[macOS's thread limit](#on-macos-a-go-statement-past-the-systems-thread-limit-ends-the-program) and on
+[more than about 16,000 goroutines on Linux](#on-linux-a-program-with-more-than-about-16000-goroutines-alive-ends)
+describe. go2cs also has an experimental M:N scheduler, in which goroutines take turns on a small pool of threads as Go's
+do ([Async twins](AsyncTwins.md) explains it and how to opt in). The scheduler is
 new in go2cs 1.26.12.1; go2cs 1.26.11.1 does not have it. It is inert unless both halves are switched on:
 <!-- 2026-11-23 .5 docs pass (P1), at master 97cca467a2: `git grep GO2CS_MN nuget-1.26.11.1 -- src/core/golib` finds
      nothing, and src/Directory.Build.targets has no GoTwinsFor at the tag; the M:N work landed in trains 1 to 7. -->
@@ -2036,7 +2038,8 @@ method that a struct declares carries its depth, and is ranked as in Go.
 
 **Symptom.** `type inner struct{ Mark int }`, `type mid struct{ inner }` with a method `Mark`, `type base struct{ mid }`,
 `type over base` and `type top struct{ over }`: `top` does not build (CS1657, "Cannot use 'Mark' as a ref or out value"),
-where Go promotes the method. 1.26.11.1 fails too, with CS1061.
+where Go promotes the method. 1.26.11.1 builds such a program where it does not use `Mark` through a `top`, or calls it
+there with a pointer receiver; otherwise it fails too, with CS1929 or CS1061.
 
 **Workaround.** Embed the struct in place of defining a type over it, `type over struct{ base }`, or rename the field.
 <!-- 2026-12-23 (C4, claude/c4-forwarder-depth, from the reading of claude/r-sealed-two-depths): go2cs-gen writes `top` a
@@ -3357,8 +3360,8 @@ The rule is in
 
 ## <a id="a-constraint-with-a-method-and-a-type-term-does-not-compile"></a>A constraint with a method and a type term does not compile {#a-constraint-with-a-method-and-a-type-term-does-not-compile}
 
-**Symptom.** A converted package fails to build (CS0305, CS0246, CS0535 in generated files) when a generic function
-or type is constrained by an interface that lists both a method and a non-pointer type term, such as
+**Symptom.** With go2cs 1.26.11.1 or earlier, a converted package fails to build (CS0305, CS0246, CS0535 in generated
+files) when a generic function or type is constrained by an interface that lists both a method and a non-pointer type term, such as
 `interface{ ~string; String() string }` or `interface{ ~int; String() string }`, and is instantiated with a defined
 type that has the method (`type Mode string` with `func (m Mode) String() string`).
 
