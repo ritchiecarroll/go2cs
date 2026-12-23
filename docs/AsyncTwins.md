@@ -195,11 +195,6 @@ nothing from twins.
        on refusal with one named stderr line. Before it, carriers reserved a fixed 1 MiB (GoScheduler's
        CarrierStackSize at cb6def82a2). Goroutine.Multiplexed.cs RunMainTwin: goroutine 1 runs main's twin multiplexed, except when an init
        locked the main goroutine to the startup thread. -->
-- **The name `await`.** A Go function or variable named `await`, used inside a function that gets a twin, does not
-  build with twins (`CS1525`), because `await` is a keyword in the twin's C#. Rename it in the Go source. Without
-  `GoTwinsFor` it builds.
-  <!-- 2026-12-23 (C1): time's own sleep_test.go at 7cc3e2bd64, CS1525 at sleep_test.cs(512,22); the converter's keyword
-       list does not hold await. Written as @await, the suite builds and passes with twins. -->
 - **`runtime.LockOSThread`.** A goroutine that locks its thread keeps that thread to itself until it unlocks it, as in
   Go; the thread leaves the shared pool while it is locked.
 - **Profiling.** With the block or mutex profile switched on, a `sync.Mutex.Lock` that has to wait takes the plain path

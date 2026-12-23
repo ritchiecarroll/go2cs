@@ -495,7 +495,7 @@ partial struct afterResult {
     internal Δtime.Time t;
 }
 
-internal static void await(nint slot, channel/*<-*/<afterResult> result, /*<-*/channel<Δtime.Time> ac) {
+internal static void @await(nint slot, channel/*<-*/<afterResult> result, /*<-*/channel<Δtime.Time> ac) {
     result.ᐸꟷ(new afterResult(slot, ᐸꟷ(ac)));
 }
 
@@ -509,7 +509,7 @@ internal static partial error testAfterQueuing1(Δtime.Duration delta, Func<Δti
 
     var t0 = Now();
     foreach (var (_, slot) in range(slots)) {
-        goǃ(await, slot, result.AsSendOnly(), After(((Δtime.Duration)(int64)slot) * delta));
+        goǃ(@await, slot, result.AsSendOnly(), After(((Δtime.Duration)(int64)slot) * delta));
     }
     slice<nint> order = default;
     slice<Δtime.Time> times = default;
