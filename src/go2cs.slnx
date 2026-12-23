@@ -1879,6 +1879,10 @@
     <Project Path="tests/Behavioral/ReverseSortNaNOrder/ReverseSortNaNOrder.csproj" />
     <Project Path="tests/Behavioral/ReturnTupleFuncLitArg/ReturnTupleFuncLitArg.csproj" />
     <Project Path="tests/Behavioral/ResolveErrIdentity/ResolveErrIdentity.csproj" />
+    <Project Path="tests/Behavioral/ReservedImportNames/ReservedImportNames.csproj" />
+    <Project Path="tests/Behavioral/ReservedImportNames/any/ReservedImportNames.any.csproj" />
+    <Project Path="tests/Behavioral/ReservedImportNames/array/ReservedImportNames.array.csproj" />
+    <Project Path="tests/Behavioral/ReservedImportNames/slice/ReservedImportNames.slice.csproj" />
     <Project Path="tests/Behavioral/ReservedNameShadows/ReservedNameShadows.csproj" />
     <Project Path="tests/Behavioral/ReservedTypeMethodCollision/ReservedTypeMethodCollision.csproj" />
     <Project Path="tests/Behavioral/RelationalPatternGuard/RelationalPatternGuard.csproj" />
