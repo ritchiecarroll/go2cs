@@ -36,10 +36,15 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<bytes_package.Reader, go.AdapterStructSideCollision.api.io_package.Reader>(Pointer = true)]
+[assembly: GoImplement<bytes_package.Reader, io_package.Reader>(Pointer = true)]
+[assembly: GoImplement<go.AdapterStructSideCollision.proto.bytes_package.Reader, go.AdapterStructSideCollision.api.io_package.Reader>(Pointer = true)]
+[assembly: GoImplement<go.AdapterStructSideCollision.proto.bytes_package.Reader, io_package.Reader>(Pointer = true)]
 [assembly: GoImplement<go.AdapterStructSideCollision.proto.pb_package.Identity_Uid, go.AdapterStructSideCollision.proto.pb_package.isIdentity_IdentityOneof>(Pointer = true)]
 [assembly: GoImplement<go.AdapterStructSideCollision.proto.pb_package.Kind, go.AdapterStructSideCollision.api.show_package.Shower>]
 [assembly: GoImplement<go.AdapterStructSideCollision.proto.v2.pb_package.Identity_Uid, go.AdapterStructSideCollision.proto.v2.pb_package.isIdentity_IdentityOneof>(Pointer = true)]
 [assembly: GoImplement<go.AdapterStructSideCollision.proto.v2.pb_package.Kind, go.AdapterStructSideCollision.api.v2.show_package.Shower>]
+[assembly: GoImplement<io_package.Reader, go.AdapterStructSideCollision.api.io_package.Reader>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -53,7 +58,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA4wgqaCpoSCloKCgpY=")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABI4gqaCrIKmgqaCpoKmgoKUpoSCloKCgpaWgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -80,6 +85,8 @@ public static partial class main_package
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸAdapterStructSideCollisionꓸprotoꓸpb() => builtin.initPackage(typeof(AdapterStructSideCollision.proto.pb_package));
     [GoInit] internal static void initᴛᴛimportꓸAdapterStructSideCollisionꓸprotoꓸv2ꓸpb() => builtin.initPackage(typeof(AdapterStructSideCollision.proto.v2.pb_package));
+    [GoInit] internal static void initᴛᴛimportꓸbytes() => builtin.initPackage(typeof(bytes_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸio() => builtin.initPackage(typeof(io_package));
     // </ImportInitializers>
 }
