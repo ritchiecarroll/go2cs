@@ -926,7 +926,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 		if outerIndex, ok := lhsExprs[0].(*ast.IndexExpr); ok {
 			if _, baseIsIndex := outerIndex.X.(*ast.IndexExpr); baseIsIndex {
 				if baseType := v.getType(outerIndex.X, false); baseType != nil {
-					if _, isMap := baseType.Underlying().(*types.Map); isMap {
+					if mapType, isMap := baseType.Underlying().(*types.Map); isMap {
 						outerExpr := v.convExpr(outerIndex.X, nil)
 
 						// The KEY takes the same context as the value, for the same reason: a map whose KEY
@@ -952,6 +952,9 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 						// The map holds the VALUE, so an array read from existing storage is copied, as the single-index
 						// form copies it (cloneValueCopy): stored as it stands, a later write to it would change the map.
 						valExpr = v.cloneValueCopy(lhsExprs[0], rhsExprs[0], valExpr)
+
+						// A func value of another func type converts, as the single-index form converts it.
+						valExpr = v.funcValueForSlot(mapType.Elem(), rhsExprs[0], valExpr)
 						result.WriteString(fmt.Sprintf("%s.%s(%s, %s)", outerExpr, mapSetMethod(baseType), keyExpr, valExpr))
 
 						// A for statement's init clause writes its own semicolon.
@@ -2905,6 +2908,10 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 					if !inPlace {
 						rhsExpr = v.cloneValueCopy(lhs, rhs, rhsExpr)
 					}
+
+					// `x, n := f, 1` with x declared before, of a func type f does not have: x is assigned, and f
+					// converts as an assignment statement converts it.
+					rhsExpr = v.funcValueForTarget(lhs, v.info.TypeOf(lhs), rhs, rhsExpr)
 
 					// A GUARDED shift-assign (`lhs.RshAssign(`) takes the count widened to uint64.
 					if shiftAssignGuarded {
