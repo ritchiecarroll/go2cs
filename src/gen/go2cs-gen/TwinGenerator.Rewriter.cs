@@ -545,6 +545,20 @@ public sealed partial class TwinGenerator
                 Block("earlier:" + bare.Kind());
             }
 
+            // Go calls what a store's target holds (`*f() = g()`, `a[i()] = <-c`) before what its right side holds. A left call
+            // that awaits is not a spill of the plan pass, so it stops the move by name.
+            void EarlierInTarget(ExpressionSyntax target)
+            {
+                foreach (InvocationExpressionSyntax call in target.DescendantNodesAndSelf(inner => inner is not (InvocationExpressionSyntax or AnonymousFunctionExpressionSyntax) || inner is InvocationExpressionSyntax outer && !IsGoCall(outer))
+                             .OfType<InvocationExpressionSyntax>().Where(IsGoCall))
+                {
+                    if (m_run.Sites.TryGetValue(call, out Site? site) && site.Go == GoKind.None && m_run.ShouldAwait(site))
+                        Block("store-left-call");
+                    else
+                        Earlier(call);
+                }
+            }
+
             SyntaxNode? moved = null;
 
             for (SyntaxNode? parent = node.Parent; parent is not null && moved is null; child = parent, parent = parent.Parent)
@@ -671,6 +685,7 @@ public sealed partial class TwinGenerator
                         // again (Rule S), and the store runs after: every store still lands in the box the Go variable
                         // names. Go's two-phase assignment leaves the order between reading a plain variable on the
                         // left and the call on the right unspecified, so reading the left after the call is Go-legal.
+                        // A CALL on the left is ordered before the calls on the right, so EarlierInTarget spills it ahead first.
                         // M:N row 19, M8: a deconstruction into new locals (`var (r, errΔ1) = d.CharsetReader(…)`) stores into
                         // fresh locals, as a local declaration does, so it moves as one. A deconstruction that mixes a new
                         // local with an existing target is a tuple on the left and stays blocked by name.
@@ -678,7 +693,10 @@ public sealed partial class TwinGenerator
                             break;
 
                         if (WritesThroughRef(assignment.Left))
+                        {
                             refTarget = true;
+                            EarlierInTarget(assignment.Left);
+                        }
                         else if (m_model.GetSymbolInfo(assignment.Left).Symbol is not (ILocalSymbol { RefKind: RefKind.None } or IParameterSymbol { RefKind: RefKind.None }))
                             Block("store-left:" + assignment.Left.Kind());
 
@@ -715,6 +733,23 @@ public sealed partial class TwinGenerator
                 .Where(reason => reason is not null)) + "|" + (blocker ?? "movable");
 
             return refLike || refTarget || readAfter;
+        }
+
+        // Whether an invocation is a call Go orders (a function, method, func value or interface call, or a receive) and not one
+        // of golib's own accessors the converter writes (`Ꮡp.DerefOrNull()`, `.at<T>(i)`, `unsafe.Pointer.To<T>(p)`). A Go function
+        // is a member of its package's class; one the model cannot name counts as a call.
+        private bool IsGoCall(InvocationExpressionSyntax call)
+        {
+            if (m_model.GetSymbolInfo(call).Symbol is not IMethodSymbol method)
+                return true;
+
+            if (method.MethodKind is MethodKind.DelegateInvoke or MethodKind.LocalFunction || method.ContainingType is not { } type || type.TypeKind == TypeKind.Interface)
+                return true;
+
+            while (type.ContainingType is { } outer)
+                type = outer;
+
+            return type.Name.EndsWith("_package", System.StringComparison.Ordinal) && type.Name != "unsafe_package" || method.Name.StartsWith("ᐸꟷ", System.StringComparison.Ordinal);
         }
 
         // Stage (c): a receiver passed by reference (a struct value: its instance members take `this` by ref) that reaches

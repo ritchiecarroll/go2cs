@@ -385,6 +385,87 @@ public class TwinMovabilityTests
                     return counter >= 0 && show("q"u8, 1, Set(Ꮡa, 2, false)) == 13;
                 return false;
             }
+
+            // A store whose TARGET calls: Go calls what is on the left before what is on the right. Each call writes its
+            // digit, so the row's value is the order they ran in.
+            internal static nint trace;
+
+            internal static nint step(nint d) { trace = trace * 10 + d; return 0; }
+
+            internal static ж<nint> boxOf(ж<nint> Ꮡp, nint d) { step(d); return Ꮡp; }
+
+            // Can park (the twin awaits it); a run never blocks.
+            public static nint wait(nint d, bool block) { if (block) { ᐸꟷ(ch); } return step(d); }
+
+            internal static ref nint slotOf(ж<nint> Ꮡp, nint d) { step(d); return ref Ꮡp.DerefOrNull(); }
+
+            private static nint order() { nint t = trace; trace = 0; return t; }
+
+            // *f() = g()
+            public static nint storeDeref()
+            {
+                ref var a = ref heap<nint>(1, out var Ꮡa);
+                boxOf(Ꮡa, 1).Value = wait(2, false);
+                return order();
+            }
+
+            // *f() = g(h())
+            public static nint storeNested()
+            {
+                ref var a = ref heap<nint>(1, out var Ꮡa);
+                boxOf(Ꮡa, 1).Value = wait(3 + step(2), false);
+                return order();
+            }
+
+            // s[f()] = g()
+            public static nint storeIndex()
+            {
+                slice<nint> s = new(new nint[4]);
+                s[step(1)] = wait(2, false);
+                return order();
+            }
+
+            // *f(), s[h()] = g(), k()
+            public static nint storeTuple()
+            {
+                ref var a = ref heap<nint>(1, out var Ꮡa);
+                slice<nint> s = new(new nint[4]);
+                (boxOf(Ꮡa, 1).Value, s[step(2)]) = (wait(3, false), wait(4, false));
+                return order();
+            }
+
+            // s[fn()] = g(), fn a func value
+            public static nint storeFuncValue()
+            {
+                slice<nint> s = new(new nint[4]);
+                Func<nint> fn = () => step(1);
+                s[fn()] = wait(2, false);
+                return order();
+            }
+
+            // The near-misses. A call on the left that waits itself, and one whose result is a ref (a temporary would copy
+            // it), stop the move by name: the right side's call stays plain, in its place.
+            public static nint storeWaitingTarget()
+            {
+                slice<nint> s = new(new nint[4]);
+                s[wait(1, false) + step(2)] = wait(3, false);
+                return order();
+            }
+
+            public static nint storeRefTarget()
+            {
+                ref var a = ref heap<nint>(1, out var Ꮡa);
+                slotOf(Ꮡa, 1) = wait(2, false);
+                return order();
+            }
+
+            // golib's own accessors on the left are not Go calls: the right side still moves.
+            public static nint storeThroughBox()
+            {
+                ref var a = ref heap<nint>(1, out var Ꮡa);
+                Ꮡa.DerefOrNull() = wait(2, false);
+                return order();
+            }
         }
         """;
 
@@ -556,6 +637,35 @@ public class TwinMovabilityTests
         Assert.AreEqual(true, Twin(assembly, "bracelessAnd"));
         StringAssert.Contains(twins, "|leftChain|Set|ref-like-before|", "an await in the outer operator's left operand stays blocked by name\n" + twins);
         Assert.AreEqual(true, Twin(assembly, "leftChain"));
+    }
+
+    [TestMethod]
+    public void ACallInTheStoreTargetRunsBeforeTheParkingCall()
+    {
+        (string twins, Assembly assembly) = Build();
+
+        foreach ((string row, nint order) in new (string, nint)[] { ("storeDeref", 12), ("storeNested", 23 + 100), ("storeIndex", 12), ("storeTuple", 1234), ("storeFuncValue", 12) })
+        {
+            Assert.AreEqual(order, Plain(assembly, row), row + ", plain");
+            Assert.AreEqual(order, Twin(assembly, row), row + ", twin\n" + twins);
+            Assert.IsFalse(twins.Contains("|" + row + "|wait|"), row + " still awaits\n" + twins);
+        }
+    }
+
+    [TestMethod]
+    public void ACallInTheStoreTargetThatCannotSpillKeepsTheParkingCallInPlace()
+    {
+        (string twins, Assembly assembly) = Build();
+
+        foreach ((string row, nint order, string why) in new (string, nint, string)[] { ("storeWaitingTarget", 123, "store-left-call"), ("storeRefTarget", 12, "earlier:InvocationExpression") })
+        {
+            Assert.AreEqual(order, Plain(assembly, row), row + ", plain");
+            Assert.AreEqual(order, Twin(assembly, row), row + ", twin\n" + twins);
+            StringAssert.Contains(twins, "|" + row + "|wait|store-through-ref|" + why, row + "\n" + twins);
+        }
+
+        Assert.AreEqual((nint)2, Twin(assembly, "storeThroughBox"));
+        Assert.IsFalse(twins.Contains("|storeThroughBox|wait|"), "an accessor of golib's is not a Go call\n" + twins);
     }
 
     private static readonly CSharpParseOptions Options = new(LanguageVersion.CSharp13);
