@@ -62,7 +62,7 @@ try {
 }
 finally { $env:GoTwinsFor = $previousTwinsFor }
 
-$hostExe = Join-Path $fixture "bin\tests\publish\$($testProject.BaseName).exe"
+$hostExe = Join-Path $fixture ('bin/tests/publish/' + $testProject.BaseName + $(if ($IsWindows) { '.exe' } else { '' }))
 if (-not (Test-Path -LiteralPath $hostExe)) { throw "the published test host is missing: $hostExe" }
 
 # $test is a -test.run alternation, anchored whole. $extra sets more environment for this one run (and restores it).
