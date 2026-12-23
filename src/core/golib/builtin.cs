@@ -387,7 +387,7 @@ public static partial class builtin
     /// The rare form: a literal deferred directly needs no check (<see cref="recover()"/>), and a named function
     /// passes its own flag (<see cref="recover(bool)"/>). Here the caller is read from the stack, and only while a
     /// panic is waiting to be recovered, so a call with nothing to recover pays nothing. NoInlining keeps this frame,
-    /// so the caller and the caller's caller are frames 1 and 2.
+    /// which GoFrame.IsTheDeferredCall counts from.
     /// </remarks>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public static object? recoverChecked()
@@ -397,7 +397,7 @@ public static partial class builtin
         if (panic is null || panic.Recovered)
             return null;
 
-        return GoFrame.IsTheDeferredCall(panic, new System.Diagnostics.StackFrame(1, false), new System.Diagnostics.StackFrame(2, false)) ? recover() : null;
+        return GoFrame.IsTheDeferredCall(panic) ? recover() : null;
     }
 
     /// <summary>
@@ -435,7 +435,7 @@ public static partial class builtin
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     [EditorBrowsable(EditorBrowsableState.Never)] public static Action deferredRecoverChecked() =>
         deferredRecover(GoThreadState.Current.RecoverablePanic is { Recovered: false } panic &&
-                        GoFrame.IsTheDeferredCall(panic, new System.Diagnostics.StackFrame(1, false), new System.Diagnostics.StackFrame(2, false)));
+                        GoFrame.IsTheDeferredCall(panic));
 
     /// <summary>
     /// Appends elements to the end of a slice. If it has sufficient capacity, the destination is

@@ -249,6 +249,44 @@ public class RecoverModelTests
         Assert.IsNull(recover());
     }
 
+    // A func value made in a twin body is bound to a pair (go2cs-gen's go2cs.TwinPairs), whose Invoke stands on the stack
+    // between the literal and its caller. Deferred, straight or through the converter's own closure, the literal is still
+    // the deferred call; called by the deferred literal, it still is not. Optimized code leaves no frame for Invoke, so
+    // this was wrong only in the code the JIT makes first.
+    [TestMethod]
+    public void ALiteralBehindATwinPairIsTheDeferredCallAndNotAHelper()
+    {
+        object? read = null;
+        Action f = new global::go2cs.TwinPairs.RecoverTestPair([GoFunc("pair.func1")] () => { read = recoverChecked(); }).Invoke;
+
+        PanicException? escaped = RunInFrame((ref GoFrame frame) =>
+        {
+            defer(f, ref frame);
+            throw panic("straight");
+        });
+
+        Assert.AreEqual("straight", read?.ToString());
+        Assert.IsNull(escaped);
+
+        escaped = RunInFrame((ref GoFrame frame) =>
+        {
+            defer(() => f(), ref frame);
+            throw panic("through the converter's closure");
+        });
+
+        Assert.AreEqual("through the converter's closure", read?.ToString());
+        Assert.IsNull(escaped);
+
+        escaped = RunInFrame((ref GoFrame frame) =>
+        {
+            defer([GoFunc("pair.func2")] () => { f(); }, ref frame);
+            throw panic("called");
+        });
+
+        Assert.IsNull(read);
+        Assert.AreEqual("called", escaped?.State?.ToString());
+    }
+
     // KnownIssues.md, "A recover in a function literal passed to a deferred literal can stop the panic": in
     // `defer func(g func()) { g() }(f)` golib registers a closure of its own, so when optimized code leaves no frame for
     // the deferred literal, f reads the panic where Go reads nil. This pins today's answer; a cure turns it to null.

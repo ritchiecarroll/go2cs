@@ -534,8 +534,8 @@ namespace go;
     }
 
     /// <summary>
-    /// Whether the function literal whose frame is <paramref name="literal"/>, called from <paramref name="caller"/>, is
-    /// the deferred call that runs for <paramref name="panic"/>.
+    /// Whether the function literal that called golib's caller of this method, <c>recoverChecked</c> or
+    /// <c>deferredRecoverChecked</c>, is the deferred call that runs for <paramref name="panic"/>.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -553,9 +553,21 @@ namespace go;
     /// </remarks>
     [UnconditionalSuppressMessage("Trimming", "IL2026",
         Justification = "Reads only whether the caller carries GoFuncAttribute. Where the method cannot be read (Native AOT) the literal recovers.")]
-    internal static bool IsTheDeferredCall(PanicException panic, StackFrame literal, StackFrame caller)
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    internal static bool IsTheDeferredCall(PanicException panic)
     {
+        // Frame 0 is this method's and frame 1 its caller's, both kept by NoInlining; the literal and its caller follow.
+        StackFrame literal = new(2, false), caller = new(3, false);
         DiagnosticMethodInfo? calledFrom = DiagnosticMethodInfo.Create(caller);
+
+        // A func value made in a twin body is called through its pair (GoFuncPair), whose Invoke calls the literal and
+        // is no Go function: the literal's caller is the pair's.
+        if (calledFrom is { Name: "Invoke" } && calledFrom.DeclaringTypeName?.StartsWith("go2cs.TwinPairs.", StringComparison.Ordinal) == true)
+        {
+            caller = new StackFrame(4, false);
+            calledFrom = DiagnosticMethodInfo.Create(caller);
+        }
+
         bool calledByGolib = calledFrom is null || IsGolib(calledFrom);
 
         if (panic.DeferredCall is not { } deferred)

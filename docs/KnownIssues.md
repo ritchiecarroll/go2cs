@@ -3780,26 +3780,19 @@ to compare.
 
 ## A deferred func value can lose its `recover` {#a-deferred-func-value-can-lose-its-recover}
 
-**Symptom.** A `recover` that works in Go returns nil, and the panic goes on, in two cases:
+**Symptom.** With a method expression kept in a variable, `me := (*T).rec` and then `defer me(t)`, where the method `rec`
+calls `recover`, that `recover` returns nil and the panic goes on. In Go it stops the panic.
 
-- **A method expression kept in a variable.** `me := (*T).rec` and then `defer me(t)`, where the method `rec` calls
-  `recover`.
-- **A func value of a defined type, with async twins.** `var h hook = func() { <-ch; r := recover(); … }` and then
-  `defer h()`, with `type hook func()`, where the function literal waits before it calls `recover`. Only in a program
-  built with [async twins](AsyncTwins.md) and run with `GO2CS_MN=1`.
+**Cause.** go2cs marks a deferred call that can reach a function that recovers. Here the defer statement does not show
+that the call reaches such a method.
 
-**Cause.** go2cs decides at run time whether the function that calls `recover` is the deferred one. In the first case the
-defer statement does not show that the call reaches a method that recovers; in the second the literal runs as its async
-twin, which is not recognized as the deferred function.
-
-**Workaround.** For a method, defer the call itself: `defer t.rec()`. For the func value, give the variable the plain func
-type: `h := func() { … }`.
+**Workaround.** Defer the call itself: `defer t.rec()`.
 <!-- 2026-12-22, P3's review of claude/i9-aot-recover-frame d3352034de (20261222T232424Z, items 1 and 3), linux-x64; both
      are older than that branch. Measured again on win-x64 at d3352034de against go1.26.12: me(t) loses the recover on the
      JIT, plain and with DOTNET_TieredCompilation=0, with GO2CS_MN=1 and without; defer t.rec(), defer (*T).rec(t) and a
-     method value agree with Go. The parked literal loses it with GO2CS_MN=1 when main calls a named function that defers
-     h, and is right with DOTNET_TieredCompilation=0 or with h of type func(). Native AOT not measured for either. The
-     cause of the second case is by reading, not traced. -->
+     method value agree with Go. Native AOT not measured. The review's other case, a literal that waits, in a program
+     built with async twins, is cured with claude/i9-recover-twin-pair: the generated pair's Invoke stood between the
+     literal and its caller. -->
 
 ## Two method values of one method can report different code pointers {#method-value-code-pointers-differ}
 
