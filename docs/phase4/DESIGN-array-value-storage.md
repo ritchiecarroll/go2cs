@@ -1112,3 +1112,18 @@ opt-in's population. Auto is a SUBSET of the opt-in:
 >     `copy(x.f[0:hi], next())` with a bad `hi` never calls `next`, and go2cs called it. A destination is now spelled
 >     over a reference only when its bounds are constant or absent; any other keeps the slice's own spelling, evaluated
 >     first.
+
+> **Amended 2026-12-23 (P5, for January): the declaring package may use its own inline arrays as Go does.** Until now
+> the face rule kept a struct out when its package sliced one of its arrays, took an element's address, or used the
+> array whole. x/sys/unix's sockaddrs were the cost: `RawSockaddr` admitted, `RawSockaddrInet4` not, and the view of one
+> as the other a panic. Each of these is now spelled, in the declaring package and in a consumer alike:
+> - **A slice and an element's address**: Part 2's `ΔInlineSlice<E>()` of 2026-11-15, now with checked bounds of its own
+>   (Go's text names a length) and for a struct that also holds a Go reference, through a hold on the struct.
+> - **A whole read** is the `array<T>` copy; **a whole store** is `InlineArrays.Assign`, a copy into the storage, so a
+>   slice taken before still names it; a struct literal's field is `InlineArrays.From`.
+> - **Reflection** (7.7.4, item 2, "or panics naming the field"): a read answers the `array<T>` copy, and `Addr`, `Set`
+>   and `Index` reach the struct's bytes. An array of inline arrays is read and not addressed.
+> - **Still unspelled, still GO2CS2009**: `&x.f`, an element that is not a number or a bool sliced or addressed, an
+>   address below an element, a store of a whole array of arrays.
+> - **Measured.** x/sys v0.51.0's own tests on linux/amd64: 199 of 206 equal to Go. Guards: `InlineArrayUses`
+>   (behavioral), `TestInlineArrayForeignNonLiteralStoreRunsAsGo`, `TestInlineArrayHoldsTheSockaddrDecode`.

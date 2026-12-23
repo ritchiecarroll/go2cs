@@ -43,7 +43,40 @@ public abstract partial class ж<T>
     [EditorBrowsable(EditorBrowsableState.Never)]
     public slice<TElem> ΔInlineSlice<TElem>()
     {
-        int length = InlineArrayShape<T, TElem>.Length;
+        object? root = inlineStorage<TElem>(out nuint address, out int length);
+
+        return slice<TElem>.OverNativeMemory(address, length, length, NativeSliceAnchors<TElem>.For(root));
+    }
+
+    /// <summary>Go's <c>x.f[low:]</c> with a bound known only at run time, checked against the array's length.</summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public slice<TElem> ΔInlineSlice<TElem>(nint low) => SliceExtensions.nativeArraySlice2(ΔInlineSlice<TElem>(), low, InlineArrayShape<T, TElem>.Length);
+
+    /// <summary>Go's <c>x.f[low:high]</c> with a bound known only at run time, checked against the array's length.</summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public slice<TElem> ΔInlineSlice<TElem>(nint low, nint high) => SliceExtensions.nativeArraySlice2(ΔInlineSlice<TElem>(), low, high);
+
+    /// <summary>Go's <c>x.f[low:high:max]</c>, checked against the array's length.</summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public slice<TElem> ΔInlineSlice<TElem>(nint low, nint high, nint max) => SliceExtensions.nativeArraySlice3(ΔInlineSlice<TElem>(), low, high, max);
+
+    /// <summary>
+    /// Go's <c>&amp;x.f</c> as a <c>*[N]E</c>, for an array <c>f</c> held inline in the storage this box names: a pointer
+    /// over the struct's own bytes, held as <see cref="ΔInlineSlice{TElem}"/> holds them.
+    /// </summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public ж<array<TElem>> ΔInlineArray<TElem>()
+    {
+        object? root = inlineStorage<TElem>(out nuint address, out int length);
+
+        return builtin.NativeArrayPointer<TElem>(address, length, root, heldStill: true);
+    }
+
+    // Where the inline array this box names lies, its length, and what holds it still: this box, or, in a struct that also
+    // holds a Go reference, which no pointer kind can pin, a hold on the struct (FieldHold.cs).
+    private object? inlineStorage<TElem>(out nuint address, out int length)
+    {
+        length = InlineArrayShape<T, TElem>.Length;
 
         if (length < 0)
             throw new PanicException($"inline array slice: {typeof(T).Name} is not an inline array of {typeof(TElem).Name}");
@@ -52,11 +85,16 @@ public abstract partial class ж<T>
             throw RuntimeErrorPanic.NilPointerDereference();
 
         if (StorageKind is not PointerStorage.Pinnable && NativeAddress == 0)
-            throw new PanicException("inline array slice: an array held inline in a struct that also holds a Go reference cannot be held still, so it cannot be sliced");
+        {
+            if (HoldField(this) is not { } hold)
+                throw new PanicException("inline array slice: this array's storage cannot be held still, so it cannot be sliced or addressed");
 
-        nuint address = ((uintptr)this).Value;
+            address = hold.Address;
+            return hold;
+        }
 
-        return slice<TElem>.OverNativeMemory(address, length, length, NativeSliceAnchors<TElem>.For(NativeDerivation.Kept(this)));
+        address = ((uintptr)this).Value;
+        return NativeDerivation.Kept(this);
     }
 }
 

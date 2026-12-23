@@ -602,7 +602,17 @@ func (v *Visitor) convExpr(expr ast.Expr, contexts []ExprContext) string {
 		return name
 	}
 
-	// An array field another package lays out inline, read as a value: its array<T> copy (inlineArrayValueRead.go).
+	// An array value that initializes an inline array field of a struct literal: the member made from it
+	// (markInlineArrayLiterals).
+	if array, isMarked := v.inlineArrayFieldValues[expr]; isMarked {
+		delete(v.inlineArrayFieldValues, expr)
+		value := v.convExpr(expr, contexts)
+		v.inlineArrayFieldValues[expr] = array
+
+		return v.inlineArrayFromValue(value, array)
+	}
+
+	// An array field laid out inline, read as a value: its array<T> copy (inlineArrayValueRead.go).
 	if array, isValue := v.inlineArrayValueRead(expr); isValue {
 		return inlineArrayBoxCopy(v.convExprCore(expr, contexts), array)
 	}

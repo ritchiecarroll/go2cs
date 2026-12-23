@@ -1125,6 +1125,10 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 
 		// Check if the unary expression is an address of an indexed array or slice
 		if indexExpr, ok := unaryExpr.X.(*ast.IndexExpr); ok {
+			if element, ok := v.inlineArrayElementAddress(indexExpr); ok {
+				return element
+			}
+
 			exprType := v.getType(indexExpr.X, true)
 			ident := getIdentifier(indexExpr.X)
 			// An element of a TYPE PARAMETER's array is aliased through the array's box, `Ꮡa.at<E>(i)`: see

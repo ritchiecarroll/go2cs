@@ -90,8 +90,74 @@ func (v *Visitor) markInlineArrayLiterals(lit *ast.CompositeLit) {
 			}
 
 			v.inlineArrayLiterals[valueLit] = array
+			continue
+		}
+
+		// Any other array value is golib's array<T>, which the member is made from. Another inline array is the member
+		// already, and a C# copy of it is Go's copy.
+		if isArray && array.Len() > 0 && inlineArrayStoreIsSpelled(array) && !v.isInlineArrayExpr(value) {
+			if v.inlineArrayFieldValues == nil {
+				v.inlineArrayFieldValues = map[ast.Expr]*types.Array{}
+			}
+
+			v.inlineArrayFieldValues[value] = array
 		}
 	}
+}
+
+// inlineArrayFromValue renders the go.arrays member that holds a copy of value, an array<T> of type array.
+func (v *Visitor) inlineArrayFromValue(value string, array *types.Array) string {
+	v.addRequiredUsing("go.arrays")
+
+	return fmt.Sprintf("InlineArrays.From<%s, %s>(%s)", v.inlineArrayTypeName(array),
+		convertToCSTypeName(v.getAliasQualifiedTypeName(array.Elem(), false)), value)
+}
+
+// addressedInlineArrayName names the go.arrays member address points to when it is `&x.f` with x.f held inline.
+func (v *Visitor) addressedInlineArrayName(address ast.Expr) (string, bool) {
+	unary, ok := ast.Unparen(address).(*ast.UnaryExpr)
+
+	if !ok || unary.Op != token.AND || !v.isInlineArrayExpr(unary.X) {
+		return "", false
+	}
+
+	array, ok := types.Unalias(v.info.TypeOf(unary.X)).Underlying().(*types.Array)
+
+	if !ok || array.Len() == 0 {
+		return "", false
+	}
+
+	v.addRequiredUsing("go.arrays")
+
+	return v.inlineArrayTypeName(array), true
+}
+
+// inlineArrayElementAddress renders `&x.f[i]` for an inline array x.f: the element of the slice x.f[:], which aliases
+// the struct's own storage (inlineArraySliceBase).
+func (v *Visitor) inlineArrayElementAddress(index *ast.IndexExpr) (string, bool) {
+	if !v.isInlineArrayExpr(index.X) {
+		return "", false
+	}
+
+	base, ok := v.inlineArraySliceBase(index.X)
+
+	if !ok {
+		return "", false
+	}
+
+	return fmt.Sprintf("%s(%s, %s)", AddressPrefix, base, v.convArrayIndex(index.Index)), true
+}
+
+// inlineArrayElementAddressed reports whether address, an `&` operand, is an element of an inline array whose address
+// inlineArrayElementAddress spells, and answers that array.
+func inlineArrayElementAddressed(address ast.Expr, info *types.Info) (ast.Expr, bool) {
+	index, ok := ast.Unparen(address).(*ast.IndexExpr)
+
+	if !ok || !isInlineArrayExprIn(index.X, info) || !inlineArrayElementIsPlain(index.X, info) {
+		return nil, false
+	}
+
+	return index.X, true
 }
 
 // inlineArrayLiteralStore reports whether lhs, one left operand of an `=`, is an inline array (isInlineArrayExpr) whose
@@ -351,6 +417,19 @@ func (v *Visitor) inlineArraySliceBase(array ast.Expr) (string, bool) {
 	}
 
 	return fmt.Sprintf("%s.ΔInlineSlice<%s>()", address, convertToCSTypeName(v.getAliasQualifiedTypeName(arrayType.Elem(), false))), true
+}
+
+// inlineArraySliceCall renders call, `ident.slice(<bounds>)`, as the bounds' own form of the member where ident is the
+// base inlineArraySliceBase spells: `x.ΔInlineSlice<E>(<bounds>)`, which checks them against the array's LENGTH with Go's
+// text ("with length 6"), where golib's slice names a capacity. Every other call is returned as it is.
+func inlineArraySliceCall(ident, call string) string {
+	base, isInline := strings.CutSuffix(ident, ">()")
+
+	if !isInline || !strings.Contains(base[strings.LastIndex(base, ".")+1:], "ΔInlineSlice<") {
+		return call
+	}
+
+	return base + ">(" + strings.TrimPrefix(call, ident+".slice(")
 }
 
 // inlineSliceElementIsPlain reports whether an inline array of elem can be sliced as a native window: a numeric or

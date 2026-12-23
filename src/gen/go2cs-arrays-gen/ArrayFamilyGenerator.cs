@@ -164,6 +164,8 @@ public sealed class ArrayFamilyGenerator : IIncrementalGenerator
         source.Append("    }\n\n");
         source.Append("    nint global::go.golib.IGoInlineArray.Length => ").Append(n).Append(";\n\n");
         source.Append("    object? global::go.golib.IGoInlineArray.this[nint index] => this[index];\n\n");
+        source.Append("    object? global::go.golib.IGoInlineArray.ToGoArray() => default(T) is global::go.golib.IGoInlineArray ? null : (object?)ΔCopy();\n\n");
+        source.Append("    object? global::go.golib.IGoInlineArray.GoArrayPointer(object box) => default(T) is global::go.golib.IGoInlineArray ? null : ((global::go.ж<").Append(name).Append("<T>>)box).ΔInlineArray<T>();\n\n");
         source.Append("    public bool Equals(").Append(name).Append("<T> other) => global::go.arrays.InlineArrays.Equal(ref global::System.Runtime.CompilerServices.Unsafe.As<Storage, T>(ref m_storage), ref global::System.Runtime.CompilerServices.Unsafe.As<Storage, T>(ref other.m_storage), ").Append(n).Append(");\n\n");
         source.Append("    public override bool Equals(object? obj) => obj is ").Append(name).Append("<T> other && Equals(other);\n\n");
         source.Append("    bool global::go.IGoEquatable.GoEquals(object? other) => other is ").Append(name).Append("<T> value && Equals(value);\n\n");

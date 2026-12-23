@@ -779,6 +779,10 @@ public static nint Copy(Value dst, Value src) {
 // its storage on first use, and a zero one read out of its box would make it in the copy, where the variable never sees
 // what is stored. Taking an element's address makes it in the variable first, as Value.Index does.
 internal static object? addressedArray(Value v, System.Type? elemType) {
+    // An array in memory that starts no Go array of its own (held inline in its struct, or C's) is its elements there.
+    if (elemType is not null && v.addrBox is not null && GoReflect.NativeArrayElements(v.addrBox, elemType) is { } elements) {
+        return elements;
+    }
     object? live = v.live;
     if (elemType is null || v.addrBox is null || live is not IArray { Length: > 0 } || !GoReflect.TryBoxPointee(v.addrBox.GetType(), out _)) {
         return live;
@@ -795,7 +799,7 @@ internal static object? addressedArray(Value v, System.Type? elemType) {
 // array type (`type hash [4]byte`) is a wrapper around one.
 internal static object? arrayStorage(Value v, System.Type? elemType) {
     object? live = addressedArray(v, elemType);
-    if (live is not IArray || live.GetType() is { IsGenericType: true } type && type.GetGenericTypeDefinition() == typeof(array<>)) {
+    if (live is not IArray || live is ISlice || live.GetType() is { IsGenericType: true } type && type.GetGenericTypeDefinition() == typeof(array<>)) {
         return live;
     }
     return GoReflect.TryUnwrapWrapperValue(live, out object? storage) ? storage : live;
@@ -1442,10 +1446,11 @@ public static Value Field(this Value v, nint i) {
     // GoFieldInfo.Embedded is what makes the distinction expressible; before it the two cases were
     // indistinguishable through this projection.
     flag ro = (flag)((flag)(v.flag & flagStickyRO) | (f.Exported ? default : f.Embedded ? flagEmbedRO : flagStickyRO));
-    if (v.addrBox is not null) {
+    // No alias: a [0]T alignment carrier and an array of inline arrays are read, never addressed.
+    if (v.addrBox is not null && GoReflect.FieldAliasBox(v.addrBox, f) is { } alias) {
         var elem = makeTypedValue(null, f.Type, f.ArrayDims ?? f.ChanCargo?.ElemDims, ro, f.ChanCargo?.DirChain, f.KeyDims);
         elem.flag |= flagAddr | flagIndir;
-        elem.addrBox = GoReflect.FieldAliasBox(v.addrBox, f);
+        elem.addrBox = alias;
         return elem;
     }
     object? cur = v.live;

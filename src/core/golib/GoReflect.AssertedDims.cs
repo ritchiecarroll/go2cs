@@ -33,8 +33,9 @@ public static partial class GoReflect
     internal static bool AssertedDimsAgree(object value, ReadOnlySpan<nint> dims, ReadOnlySpan<nint> keyDims)
     {
         // A *[N]byte is the shape a buffer pool hands back on every request (`pool.Get().(*[4096]byte)`): its length is
-        // read in place, where the walk below boxes the array it points at.
-        if (dims.Length == 1 && value is ж<array<byte>> bytes && !((INilPointer)bytes).IsNilPointer)
+        // read in place, where the walk below boxes the array it points at. A box over memory that starts no array<T> of
+        // its own has none to read in place, so the walk answers for it.
+        if (dims.Length == 1 && value is ж<array<byte>> bytes and not INativeArrayStore<byte> && !((INilPointer)bytes).IsNilPointer)
             return bytes.Value.Length == dims[0] || bytes.Value.Length == 0 && bytes.Value is IUnsizedArray { IsUnsized: true };
 
         if (dims.Length > 0 && chainDimsAgree(value, dims, 0) == false)

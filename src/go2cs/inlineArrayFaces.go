@@ -18,14 +18,19 @@ import (
 
 // INLINE-ARRAY FACES (COORD 2026-11-13 06:50Z, ruling (a) on the D3 face question)
 //
-// An inline array (a go.arrays member) exposes an element indexer and its length, and nothing else: no slice, no
-// address, no conversion to golib's array<T> (DESIGN-array-value-storage.md 7.6.1 item 3). So the automatic rule keeps a
-// seed out when an array field in its closure is used, in the declaring package's NON-TEST files, through a face the
-// type does not spell, and GO2CS2009 names the face and its site. The spelled faces are an element (indexed, selected
-// through, assigned, compound-assigned), len and cap, range, and the whole array boxed into an interface. Every other
-// whole-value use (an argument or result of [N]T, a store to or from a variable, a comparison) is unspelled at I0: a
-// copy between two admitted fields would be spelled by the type, but the population has none, and treating it as
-// unspelled keeps the rule independent of which other types are admitted.
+// An inline array (a go.arrays member) has no array<T> of its own, so the automatic rule keeps a seed out when an array
+// field in its closure is used, in the declaring package's NON-TEST files, through a face the emission does not spell,
+// and GO2CS2009 names the face and its site. The spelled faces are:
+//
+//   - an element (indexed, selected through, assigned, compound-assigned), len and cap, and range;
+//   - the array read as a value (an argument, a result, a variable, an operand of ==, an interface): its array<T> copy,
+//     x.f.ΔCopy() (inlineArrayValueRead.go);
+//   - an array stored into the field, in an assignment or a struct literal: the member's own Assign and From;
+//   - the field sliced, and the address of one of its elements, over the struct's own storage: Ꮡx.Ꮡf.ΔInlineSlice<E>()
+//     (inlineArrayEmission.go), for an element that holds no Go reference and is itself no array.
+//
+// The address of the array (&x.f), an address below an element (&x.f[i].g), and a store into an array of arrays are not
+// spelled.
 //
 // Forced mode does not consult the faces: an unspelled face there is a C# compile error, as 7.7.4 has it, and so is one
 // in a _test.go file or in another package.
@@ -80,9 +85,9 @@ func collectUnspelledFaces(file *ast.File, fset *token.FileSet, info *types.Info
 }
 
 // collectStructLitFace records the face of a struct literal that stores a whole array value into an array field. An
-// inline array spells exactly one value there, an array literal, through the member's constructor (nested array
-// literals likewise, inlineArrayEmission.go). Any other value (a variable, a dereference, a call) is a whole value
-// stored, unspelled at I0 as an assignment to x.f is. A literal's key is an identifier, not a selection, so the
+// inline array spells an array literal through the member's constructor (nested array literals likewise,
+// inlineArrayEmission.go) and any other value (a variable, a dereference, a call) through From, except for an array of
+// arrays, whose other values are unspelled. A literal's key is an identifier, not a selection, so the
 // selection walk above never saw this store: x/sys/windows' RawSockaddrBth was admitted and SockaddrBth.sockaddr's
 // literal handed array<byte> to its array2<byte> field, CS1503 on release-smoke win-x64 (COORD 2026-11-14 21:32Z).
 func collectStructLitFace(lit *ast.CompositeLit, fset *token.FileSet, info *types.Info, faces map[string]string) {
@@ -119,6 +124,10 @@ func collectStructLitFace(lit *ast.CompositeLit, fset *token.FileSet, info *type
 
 		if !isArray || array.Len() == 0 {
 			continue
+		}
+
+		if inlineArrayStoreIsSpelled(array) {
+			continue // the member made from the array<T> (inlineArrayFieldValue)
 		}
 
 		if stored := unspelledArrayLitValue(value, array); stored != nil {
@@ -245,6 +254,10 @@ func unspelledFace(subject ast.Expr, stack []ast.Node, info *types.Info) string 
 		switch g := grand.(type) {
 		case *ast.UnaryExpr:
 			if g.Op == token.AND && top == p {
+				if inlineArrayElementIsPlain(subject, info) {
+					return "" // an element of the slice x.f[:] (inlineArrayElementAddress)
+				}
+
 				return "an element's address (&x.f[i])"
 			}
 
@@ -295,24 +308,80 @@ func unspelledFace(subject ast.Expr, stack []ast.Node, info *types.Info) string 
 			}
 		}
 
-		return "a whole value passed as an argument"
+		return "" // an argument: the array<T> copy of a value read (inlineArrayValueRead)
 	case *ast.RangeStmt:
 		if ast.Unparen(p.X) == subject {
 			return ""
 		}
+
+		return "a range target"
 	case *ast.SliceExpr:
 		if ast.Unparen(p.X) == subject {
+			if inlineArrayElementIsPlain(subject, info) {
+				return "" // a slice over the struct's own storage (inlineArraySliceBase)
+			}
+
 			return "sliced (x.f[:])"
 		}
+	case *ast.AssignStmt:
+		// A store of one array into the field is the member's in-place copy, as golib's array<T> spells it.
+		if inlineArrayIsOperand(p.Rhs, subject) {
+			return ""
+		}
+
+		if inlineArrayStoreIsSpelled(info.TypeOf(subject)) {
+			return ""
+		}
+
+		return "a whole nested array stored"
 	case *ast.UnaryExpr:
 		if p.Op == token.AND {
+			// unsafe.Pointer(&x.f) names the member's own bytes, which are Go's array.
+			outer, _ := up(at - 1)
+
+			if call, ok := outer.(*ast.CallExpr); ok && len(call.Args) == 1 && isUnsafePointerType(info.TypeOf(call.Fun)) {
+				return ""
+			}
+
 			return "its address (&x.f)"
 		}
 	case *ast.SelectorExpr:
 		return "" // x.f.m: a method of the array type, which go2cs does not declare on an unnamed array
 	}
 
-	return "a whole value (copied, stored, compared or returned)"
+	return "" // read as a value: its array<T> copy (inlineArrayValueRead)
+}
+
+// inlineArrayElementIsPlain reports whether array is an array expression whose element a slice over the struct's own
+// storage carries (inlineSliceElementIsPlain).
+func inlineArrayElementIsPlain(array ast.Expr, info *types.Info) bool {
+	arrayType, ok := info.TypeOf(array).Underlying().(*types.Array)
+	return ok && inlineSliceElementIsPlain(arrayType.Elem())
+}
+
+// inlineArrayStoreIsSpelled reports whether a store of a whole array value into an inline array of type t is spelled:
+// golib's array<T> holds the elements a member holds, except where each is itself an array.
+func inlineArrayStoreIsSpelled(t types.Type) bool {
+	array, ok := t.Underlying().(*types.Array)
+
+	if !ok {
+		return false
+	}
+
+	_, nested := array.Elem().Underlying().(*types.Array)
+
+	return !nested
+}
+
+// inlineArrayIsOperand reports whether subject is one of exprs, parentheses aside.
+func inlineArrayIsOperand(exprs []ast.Expr, subject ast.Expr) bool {
+	for _, expr := range exprs {
+		if ast.Unparen(expr) == subject {
+			return true
+		}
+	}
+
+	return false
 }
 
 // calledBuiltin returns the builtin a call's function names (len, or unsafe.Offsetof through its package), or nil.

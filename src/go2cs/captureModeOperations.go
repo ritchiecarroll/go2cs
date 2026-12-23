@@ -1586,6 +1586,14 @@ func bodyTakesReceiverFieldAddress(body *ast.BlockStmt, recvName string, recvObj
 			return false
 		}
 
+		// An element of an array held inline in the receiver's storage, `&v.f[i]`, is an element of the slice v.f[:].
+		if array, ok := inlineArrayElementAddressed(addressed, info); ok {
+			if root, _, ok := inlineSliceStorageRoot(array, info); ok && root.Name == recvName && (recvObj == nil || info.ObjectOf(root) == recvObj) {
+				found = true
+				return false
+			}
+		}
+
 		if selectorExpr, ok := addressed.(*ast.SelectorExpr); ok {
 			base := selectorExpr.X
 			depth := 0

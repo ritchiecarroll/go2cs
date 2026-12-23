@@ -174,6 +174,10 @@ public static ж<Type> synthType(System.Type? st, nint[]? arrayDims, nint[]?[]? 
     if (st is null) {
         return default!;
     }
+    // A Go array held inline (go.arrays) is the Go type [N]T, one descriptor with golib's array<T> of that length.
+    if (GoReflect.InlineArrayLength(st) > 0) {
+        st = GoReflect.GoArrayForm(st, out arrayDims);
+    }
     // Cargo past a NAMED element is dropped first, before any stamp is compared, and from every chain the key holds:
     // `[]quad` (type quad [4]int) arrives as [4] from a value or a builder and as nothing from TypeFor or a typed nil,
     // and both are one Go type. quad answers its own length from its own marker when Elem() builds it, so the cut is

@@ -249,12 +249,10 @@ func buildConvertedInlineModule(t *testing.T, dotnet, out string) (string, error
 	return lastLines(strings.ReplaceAll(string(built), "\r\n", "\n"), 40), err
 }
 
-// A struct literal that stores a whole array value into an array field: an inline array spells only an array literal
-// there (the member's constructor), so any other value (a variable, a dereference, a call) is a whole value stored,
-// unspelled at I0 as an assignment to x.f is. The face rule read selections only, so x/sys/windows' RawSockaddrBth was
-// admitted and SockaddrBth.sockaddr's literal handed four array<byte> values to array2<byte>..array16<byte> fields:
-// CS1503 at syscall_windows.cs(673,24), release-smoke win-x64 run 43633010415 (COORD 2026-11-14 21:32Z). The
-// control, Pair, stores only an array literal and stays inline.
+// A struct literal that stores a whole array value into an array field: an array literal is the member's constructor,
+// and any other value (a variable, a dereference, a call) is made a member by From. Without it x/sys/windows'
+// SockaddrBth.sockaddr handed four array<byte> values to array2<byte>..array16<byte> fields: CS1503 at
+// syscall_windows.cs(673,24), release-smoke win-x64 run 43633010415 (COORD 2026-11-14 21:32Z).
 var inlineLiteralStoreModule = map[string]string{
 	"bth.go": `package literalstore
 
@@ -305,12 +303,12 @@ func Make() Pair { return Pair{A: [2]byte{1, 2}, N: 3} }
 `,
 }
 
-func TestInlineArrayStructLiteralStoreKeepsTheTypeOut(t *testing.T) {
+func TestInlineArrayStructLiteralStoreIsSpelled(t *testing.T) {
 	out := convertInlineModule(t, "literalstore", inlineLiteralStoreModule)
 	cs := strings.ReplaceAll(readGenerated(t, filepath.Join(out, "bth.cs")), "\r\n", "\n")
 
-	if !strings.Contains(cs, "\npartial struct RawSockaddrBth {") {
-		t.Errorf("want RawSockaddrBth kept as array<T> storage (its literal stores a whole value):\n%s", cs)
+	if !strings.Contains(cs, "StructLayout(LayoutKind.Explicit, Size = 30)] partial struct RawSockaddrBth {") || !strings.Contains(cs, "BtAddr: InlineArrays.From<array8<byte>, byte>(") {
+		t.Errorf("want RawSockaddrBth held inline and its literal's values made members by From:\n%s", cs)
 	}
 
 	if !strings.Contains(cs, "partial struct Pair {") || !strings.Contains(cs, "GoInlineLayout(Size = 4, Align = 2), StructLayout(LayoutKind.Explicit, Size = 4)] partial struct Pair {") {
@@ -327,11 +325,11 @@ func TestInlineArrayStructLiteralStoreModuleBuilds(t *testing.T) {
 	}
 }
 
-// COORD 2026-11-14 13:56Z, the sqlite-cs wall: golang.org/x/sys decodes a RawSockaddrAny by reinterpreting it as each
-// family's sockaddr, and every family sockaddr is kept out by a face (a whole Addr copied, &Path[0]) while the Any
-// itself is admitted, so the module was refused (GO2CS2010) on every target. Under the automatic rule the pair now
-// agrees by keeping the Any out with its partners; the rest of the closure (RawSockaddr) stays inline.
-func TestInlineArrayPairKeepsTheSockaddrDecodeOut(t *testing.T) {
+// golang.org/x/sys decodes a RawSockaddrAny by reinterpreting it as each family's sockaddr, copies an Addr whole and
+// takes &Path[0]. Every struct of the decode is held inline, so each view reads the bytes the kernel wrote. (While
+// those uses kept the family sockaddrs out, their partner the Any stayed out with them, COORD 2026-11-14 13:56Z; and an
+// Any that reached C# as references panicked when it was read.)
+func TestInlineArrayHoldsTheSockaddrDecode(t *testing.T) {
 	cs := convertInlineArrayFixture(t, "sockaddr", `package sockaddr
 
 import "unsafe"
@@ -394,13 +392,15 @@ func (rsa *RawSockaddrAny) Decode() (string, [4]byte) {
 func Wire(p unsafe.Pointer) *RawSockaddrAny { return (*RawSockaddrAny)(p) }
 `)
 
-	if !strings.Contains(cs, `[global::go.golib.GoInlineLayout(Size = 16, Align = 2), StructLayout(LayoutKind.Explicit, Size = 16)] partial struct RawSockaddr {`) {
-		t.Errorf("want RawSockaddr held inline:\n%s", cs)
+	for _, held := range []struct{ name, size string }{{"RawSockaddr", "16"}, {"RawSockaddrAny", "116"}, {"RawSockaddrInet4", "16"}, {"RawSockaddrUnix", "110"}} {
+		if !strings.Contains(cs, "StructLayout(LayoutKind.Explicit, Size = "+held.size+")] partial struct "+held.name+" {") {
+			t.Errorf("want %s held inline:\n%s", held.name, cs)
+		}
 	}
 
-	for _, kept := range []string{"RawSockaddrAny", "RawSockaddrInet4", "RawSockaddrUnix"} {
-		if !strings.Contains(cs, "\npartial struct "+kept+" {") {
-			t.Errorf("want %s kept as array<T> storage:\n%s", kept, cs)
+	for _, want := range []string{"sa.raw.Addr.Assign(sa.Addr);", "pp.Addr.ΔCopy()", "pp.ᏑPath.ΔInlineSlice<int8>()"} {
+		if !strings.Contains(cs, want) {
+			t.Errorf("want %s:\n%s", want, cs)
 		}
 	}
 }

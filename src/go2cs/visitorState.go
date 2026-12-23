@@ -153,6 +153,9 @@ type Visitor struct {
 	// each with the array type the go.arrays member is named after.
 	inlineArrayLiterals map[*ast.CompositeLit]*types.Array
 
+	// inlineArrayFieldValues marks the other array values that initialize an inline array field of a struct literal.
+	inlineArrayFieldValues map[ast.Expr]*types.Array
+
 	// The slices of copy's arguments that take the Go-image view, marked before the call's arguments convert
 	// (goImageCopyView.go).
 	goImageCopySlices map[*ast.SliceExpr]bool
