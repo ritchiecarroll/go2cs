@@ -4327,6 +4327,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckTypeInference() => CheckTarget("TypeInference");
 
     [TestMethod]
+    public void CheckTypeLiteralConstraint() => CheckTarget("TypeLiteralConstraint");
+
+    [TestMethod]
     public void CheckTypeParamArraySlice() => CheckTarget("TypeParamArraySlice");
 
     [TestMethod]

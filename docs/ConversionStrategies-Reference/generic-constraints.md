@@ -204,6 +204,9 @@ convention (`partial interface PtrOf<T> { /* Type constraints: *T */ }`): a poin
 a type-set term, not an embeddable interface (an interface inheriting `ж<T>` is CS0527), and a GENERIC
 constraint interface carries its own `<T>` list, so the
 arity-0 `<ΔT>` marker list and its generated operator machinery are both suppressed for it.
+Every other type literal that stands alone in a constraint (`interface{ []byte }`, a map, a channel, an array, a func or
+a struct type, with no tilde and no union) follows the same convention (guarded by `TypeLiteralConstraint`, red at its base with
+CS0527).
 
 **An erased parameter crossing into an interface is the pointer.** Go's interface holds the `*T`, so
 at a REAL empty-interface boundary a `P` value takes the `*T` treatment: the box crosses under the
