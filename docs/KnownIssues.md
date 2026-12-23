@@ -2126,8 +2126,8 @@ as one taking the interface as a parameter that Go does not inline, prints the w
 <!-- P4, 2026-12-16, class N of the client-go unit-test scout (COORD 161940Z ruling 3, option c; revised COORD
      204548Z after the reviewer measured that a //go:noinline callee taking the interface prints panicwrap in Go 3 of 3,
      so the nil-pointer text needs the call devirtualized inside one function). All three routes follow the rule:
-     route 1, go2cs-gen ImplementGenerator's pointer adapter (ImplementGenerator.cs:1136 (`ValueMethodRecvCall`), and
-     :1248 (`ValueMethodRecvCall`) for a struct of another package, fold 2 after the reviewer's MUST-FIX 235126Z);
+     route 1, go2cs-gen ImplementGenerator's pointer adapter (ImplementGenerator.cs:1142 (`ValueMethodRecvCall`), and
+     :1254 (`ValueMethodRecvCall`) for a struct of another package, fold 2 after the reviewer's MUST-FIX 235126Z);
      route 2, InterfaceShellEmitter's typed shell; route 3, golib GoShellBinding.Invoke (the Native AOT tier); and
      golib error<T>. Measured with go1.26.12, 3 runs each: NilPointerValueReceiverCall's conversion and call in one
      closure prints the nil-pointer text under Go, so that arm prints only that the panic is a runtime.Error.
@@ -2247,13 +2247,23 @@ declares the method (`v.(lib.I)`) works from go2cs 1.26.12.1. These still read f
   `lib`'s, or to an interface of a third package over `lib.I`. `net.Buffers.WriteTo`'s `w.(buffersWriter)` is one: for a
   type that embeds `*net.TCPConn`, Go uses the connection's vectored write and the converted program takes the plain write
   loop. The bytes written are the same;
-- any such assertion of a struct with no name (`struct{ lib.T }{}`), or of a pointer to a generic type;
-- a type with several embeds where two of them have an exported method the interface asks for, or where one of the
-  interface's unexported methods comes from an embedded interface and is the type's only method of that name;
+- any such assertion of a struct with no name (`struct{ lib.T }{}`);
+- a type that reaches one of the interface's exported methods two or more embeds down, beside an embed of another package's
+  struct that has a method of that name still further down, from an interface: `struct { lib.DecodesBelow; own }`, where `own`
+  embeds the type that has `Decode`, and in `lib` are `type DecodesBelow struct{ Decodes }` and
+  `type Decodes struct{ Decoder }`, with `Decoder` an interface;
+- a type where one of the interface's unexported methods comes from an embedded interface and is the type's only method of
+  that name;
 - one of the three refused shapes above.
 
-A conversion in the package that declares the type, `var _ lib.I = U{}`, makes the assertion to an exported interface work
-for a type with several embeds, where that conversion compiles.
+For a named type, a conversion in the package that declares it, `var _ lib.I = U{}`, makes the assertion to an exported
+interface work where that conversion compiles.
+<!-- 2026-12-23 (R, claude/r-sealed-two-depths, COORD 20261223T015134Z): two shapes dropped, both cured: several embeds with
+     an exported method of the name, at different depths, and a pointer to a generic type (on the JIT; Native AOT not
+     measured). The entry "An assertion can miss a pointer to a struct with unexported methods of one name from two other
+     packages" went with them: the record is written at the declaration now. Rows SealedInterfaceThroughEmbed and
+     UnexportedNameIdentity. What is left of the first shape is the third of the list: a record for it stopped a build
+     (CS1929, P3's review of c46a7cd6f6). Converter besideUnrankedInterfaceMethod, TestSealedPairsThroughEmbed. -->
 
 The refusal is new in go2cs 1.26.12.1. go2cs 1.26.11.1 converts such a conversion and calls the wrong method, or fails to
 build with CS1929.
@@ -2292,22 +2302,6 @@ CS0111. **Workaround:** give the method in your package another name. Declaring 
 (`interface { lib.A; seal() string }`) builds.
 <!-- 2026-12-22 (C4, claude/c4-unexported-name-identity): measured on linux/amd64, before that seat and with it. A STRUCT with
      both methods is right (row UnexportedNameIdentity). -->
-
-## An assertion can miss a pointer to a struct with unexported methods of one name from two other packages {#pointer-to-a-struct-with-unexported-methods-of-one-name-from-two-packages}
-
-Package `mid` has `type Own struct{ lib.Sealed }` with an unexported method `seal` of its own, and an interface with that
-method. `lib.Sealed` is an interface with a `seal` of `lib`'s. In Go, `type mixed struct { mid.Own; lib.Sealed }` has both
-methods. With `*mixed` in an `any`, an assertion to `lib.Sealed` can report false, **with no error**: the run-time library sees
-two methods named `seal` and can take `mid`'s. Which one it takes can depend on the packages' names. The value `mixed` is
-found, and so is a pointer to a struct whose other `seal` your own package declares. **Workaround:** write
-`var _ lib.Sealed = (*mixed)(nil)` in the package that declares `mixed`, and the pointer is found.
-<!-- 2026-12-22 (C4, claude/c4-unexported-name-identity): measured on linux/amd64 with a struct and a generic struct, by
-     pointer; both were missed before that seat too. Row UnexportedNameIdentity's `asserted` has the shape and is found. The
-     cure is a pointer record for lib.Sealed, which the converter writes only where it sees the conversion. -->
-<!-- 2026-12-23 (C4, truth pass): with the middle package named `hub` the pointer is missed, and named `mid` it is found.
-     Pins: TestKnownIssueTwoUnexportedMethodsOfOneNameRecordNoPointer and its run half
-     (src/go2cs/knownIssueEmissionPins_test.go, claude/c4-mixed-pointer-pin). Measured on linux/amd64 beside go run at
-     1.26.12. -->
 
 ## A method value bound past another package's unexported embed is refused {#method-value-past-unexported-embed-refused}
 

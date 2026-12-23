@@ -2555,7 +2555,13 @@ internal class StructTypeTemplate : TemplateBase
 
         foreach ((IMethodSymbol method, int below) in GoMethodHosts.RankedMethods(packageClass, embed))
         {
-            if (method.IsExtensionMethod && (!held.TryGetValue(method.Name, out int known) || depth + below < known))
+            // An unexported method is its package's own: Go tells it from one of this package's of the same spelling, and
+            // `struct{ in; lib.W }` has both, the seal below in and the one W promotes (RankInterface's rule). W's forwarder is
+            // public in C#, so the scope is the Go name's.
+            if (!method.IsExtensionMethod || GetStampedScope(method) == "internal")
+                continue;
+
+            if (!held.TryGetValue(method.Name, out int known) || depth + below < known)
                 held[method.Name] = depth + below;
         }
 

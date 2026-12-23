@@ -1066,3 +1066,12 @@
        withProductionInit; converter test TestTestHostInitializesTheTestFilesImportsFirstRuns (packages waits and
        asks). github.com/prometheus/client_golang's own tests, 2026-12-22. -->
 No changes yet.
+- SEAT claude/r-sealed-two-depths — **A type assertion to another package's sealed interface finds more types.** With
+  `lib.Sealed` declaring an unexported method, `v.(lib.Sealed)` read false for a struct that reaches the method twice, as
+  `struct{ inner; lib.V }` does when `inner` embeds `lib.V` too, and for a pointer to a generic struct that embeds `lib.V`.
+  **Also fixed: a struct kept its own unexported method only where it was the shallower.** With an unexported `seal` of
+  your package below one embed and a `seal` that another package's type promotes below another, Go has both; the
+  converted call did not compile, or failed with a `MissingMethodException`.
+  <!-- converter sealedThroughEmbed.go; go2cs-gen ImplementGenerator (RegisterOpen) and StructTypeTemplate
+       (ForeignMethodsBelow); rows SealedInterfaceThroughEmbed and UnexportedNameIdentity. R's proof run at 65e2f23e4c,
+       programs p402 and p611. -->

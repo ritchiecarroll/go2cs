@@ -27,3 +27,27 @@ func Ask(value any) string {
 	}
 	return "no"
 }
+
+// Both has mid's seal two levels down, and lib's, which Wrapped promotes from as deep: two methods.
+type sealing struct{ Tag string }
+
+func (s sealing) seal() string { return "mid " + s.Tag }
+
+type below struct{ sealing }
+type lower struct{ below }
+type Both struct {
+	lower
+	lib.Wrapped
+}
+type BothCounter struct {
+	lower
+	lib.WrappedCounter[int]
+}
+
+func NewBoth(tag string) Both { return Both{lower{below{sealing{tag}}}, lib.NewWrapped(tag)} }
+
+// Direct calls mid's own.
+func Direct() string {
+	counter := BothCounter{lower: lower{below{sealing{"counter"}}}}
+	return NewBoth("direct").seal() + ", " + counter.seal()
+}
