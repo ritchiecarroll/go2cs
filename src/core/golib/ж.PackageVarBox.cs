@@ -10,9 +10,8 @@ using System;
 using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
-using go.golib;
 
-namespace go;
+namespace go.golib;
 
 /// <summary>
 /// Delegate that returns a <c>ref</c> to a package-level variable.
