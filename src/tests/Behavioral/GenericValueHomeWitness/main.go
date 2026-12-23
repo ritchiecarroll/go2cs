@@ -45,4 +45,12 @@ func main() {
 	var a any = mid.Mark
 	_, same := a.(dirty.Marked[dirty.Tag, int])
 	fmt.Println(same)
+
+	// The value at the constraint's own type, which an importer converts by its own adapter.
+	var m dirty.Marker[int] = dirty.Tag("x")
+	var n dirty.Marker[int] = dirty.Tag("x")
+	seen := map[dirty.Marker[int]]int{m: 1}
+	seen[n]++
+	t, isTag := m.(dirty.Tag)
+	fmt.Printf("%T %v %v %v %v %v\n", m, m == n, seen[m], m.Name(), t, isTag)
 }
