@@ -153,6 +153,10 @@ var importedValueImplements hashset.HashSet[string]
 // same-named packages apart (implementRecordKeyNamesAnotherPackage).
 var importedForeignInterfaceImplementKeys hashset.HashSet[string]
 
+// importedImplementKeyPackages holds, for each key of an imported GoImplement record (either form), the import paths of the
+// packages that declare one. The key spells the declaring package by name only (implementRecordKeyNamesAnotherPackage).
+var importedImplementKeyPackages map[string]hashset.HashSet[string]
+
 // importPackageDirs maps a REACHABLE imported package's import path (the transitive closure, not
 // just direct imports) to its on-disk source directory and Go package name, captured from the
 // MODULE-AWARE go/packages graph at load time. It is the fallback resolver for cross-package

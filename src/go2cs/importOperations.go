@@ -26,6 +26,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/ritchiecarroll/hashset"
 	"golang.org/x/mod/modfile"
 )
 
@@ -1430,6 +1431,7 @@ func loadPackageImplementLines(lines []string, rootPackageName string, importPat
 		for _, pair := range pairs {
 			key := implementRecordKey(rootPackageName, pair[0], pair[1], rootPackageName)
 			importedPointerImplements.Add(key)
+			recordImplementKeyPackage(key, importPath)
 
 			if colliding[adapterGroupKey(pair[0], pair[1])] {
 				if prefix := adapterInterfacePackagePrefix(stripAdapterInterfaceTypeArgs(pair[1])); prefix != "" {
@@ -1473,6 +1475,7 @@ func loadPackageImplementLines(lines []string, rootPackageName string, importPat
 		for _, pair := range pairs {
 			key := implementRecordKey(rootPackageName, pair[0], pair[1], rootPackageName)
 			importedValueImplements.Add(key)
+			recordImplementKeyPackage(key, importPath)
 
 			if implementRecordNamesForeignInterface(pair[1], importPath) {
 				importedForeignInterfaceImplementKeys.Add(key)
@@ -1966,6 +1969,28 @@ func implementRecordKey(declaringPackageName string, csTypeName string, ifaceNam
 		canonicalImplementRecordIfaceName(ifaceName, ifacePackageName))
 }
 
+// recordImplementKeyPackage adds importPath to the packages that declare a record of this key. The caller holds packageLock.
+func recordImplementKeyPackage(key, importPath string) {
+	if importedImplementKeyPackages == nil {
+		importedImplementKeyPackages = make(map[string]hashset.HashSet[string])
+	}
+
+	packages, ok := importedImplementKeyPackages[key]
+
+	if !ok {
+		packages = hashset.HashSet[string]{}
+		importedImplementKeyPackages[key] = packages
+	}
+
+	packages.Add(implementRecordPackagePath(importPath))
+}
+
+// implementRecordPackagePath is a package's import path as both sides of a record lookup spell it: without the standard
+// library's vendor root and an external test package's suffix.
+func implementRecordPackagePath(path string) string {
+	return strings.TrimSuffix(strings.TrimPrefix(path, "vendor/"), "_test")
+}
+
 // implementRecordKeyNamesAnotherPackage reports whether a matched record key, composed for a type
 // declared in declaringPkg and an interface declared in ANOTHER package, is the record of an
 // interface declaringPkg declares itself. The key spells both packages by NAME, so where the
@@ -1986,8 +2011,19 @@ func implementRecordKey(declaringPackageName string, csTypeName string, ifaceNam
 // stays accepted, as before (SameNamePackageInterface: a `slog` package's Handler implementing
 // log/slog.Handler). The key keeps its spelling, and nothing changes where the names differ.
 //
+// The TYPE's package can be the other one as well: two packages of one name that declare one type name compose one key, and only
+// one of them may have written the record. smithy-go's transport/http and aws-sdk-go-v2's aws/transport/http both declare a
+// ResponseError, only the second converts its own to error, and a third package named the first one's adapter, which does
+// not exist (CS0426). importedImplementKeyPackages says whose record it is.
+//
 // Named residual: two FOREIGN packages that share the declaring package's name still compose one key.
 func implementRecordKeyNamesAnotherPackage(declaringPkg *types.Package, interfaceType types.Type, key string) bool {
+	if declaringPkg != nil {
+		if packages, ok := importedImplementKeyPackages[key]; ok && !packages.Contains("") && !packages.Contains(implementRecordPackagePath(declaringPkg.Path())) {
+			return true
+		}
+	}
+
 	ifaceNamed, ok := types.Unalias(interfaceType).(*types.Named)
 
 	if !ok || declaringPkg == nil {

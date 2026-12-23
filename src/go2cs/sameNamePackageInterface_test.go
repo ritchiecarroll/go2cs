@@ -177,3 +177,81 @@ func TestImplementRecordNamesForeignInterface(t *testing.T) {
 		}
 	}
 }
+
+// Two packages of one name, `http`, each declare a ResponseError, and only a/http converts its own to error. The record key held the
+// package's name alone, so main named b/http's adapter, which no package declares (CS0426, aws-sdk-go-v2's feature/ec2/imds).
+func TestSameNamedPackagesWithOneTypeNameKeepTheirOwnAdapters(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/twohttp\n\ngo 1.23\n")
+	writeModuleFile(t, filepath.Join(appDir, "a", "http", "a.go"), `package http
+
+type ResponseError struct{ Code int }
+
+func (e *ResponseError) Error() string { return "a" }
+
+func Fail() error { return &ResponseError{1} }
+`)
+	writeModuleFile(t, filepath.Join(appDir, "b", "http", "b.go"), `package http
+
+type ResponseError struct{ Text string }
+
+func (e *ResponseError) Error() string { return "b " + e.Text }
+`)
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
+
+import (
+	"fmt"
+
+	ahttp "example.com/twohttp/a/http"
+	bhttp "example.com/twohttp/b/http"
+)
+
+func first() error { return &ahttp.ResponseError{Code: 2} }
+
+func second() error { return &bhttp.ResponseError{Text: "x"} }
+
+func main() { fmt.Println(ahttp.Fail(), first(), second()) }
+`)
+
+	goRoot := build.Default.GOROOT
+
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	options := Options{
+		goRoot:              goRoot,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           filepath.Join(root, "out"),
+		recurse:             true,
+		targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	build.Default.GOROOT = options.goRoot
+	build.Default.GOPATH = options.goPath
+
+	if err := NewModuleConverter(options).ConvertModule(appDir); err != nil {
+		t.Fatalf("ConvertModule: %v", err)
+	}
+
+	outDir := filepath.Join(options.go2csPath, "src", "example.com", "twohttp")
+	mainCs := readGenerated(t, filepath.Join(outDir, "main.cs"))
+	packageInfo := readGenerated(t, filepath.Join(outDir, "package_info.cs"))
+
+	// a/http's own adapter, and an adapter of main's own for b/http's type.
+	for _, want := range []string{"new ahttp.ResponseErrorжerror(", "new http_ResponseErrorжerror("} {
+		if !strings.Contains(mainCs, want) {
+			t.Errorf("missing %q in:\n%s", want, mainCs)
+		}
+	}
+
+	if want := "b.http_package.ResponseError, error>(Pointer = true)"; !strings.Contains(packageInfo, want) {
+		t.Errorf("missing the record %q in:\n%s", want, packageInfo)
+	}
+}
