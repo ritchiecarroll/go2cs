@@ -17,11 +17,12 @@ type (
 	String    string
 )
 
-// Reporter and Check are aliases of func types. This package writes their delegates from the root, and an importer names
-// them.
+// Reporter, Check and Done are aliases of func types, Done of one whose delegate has no type arguments. This package writes
+// their delegates from the root, and an importer names them.
 type (
 	Reporter = func(int)
 	Check    = func(string) (bool, error)
+	Done     = func()
 )
 
 // Report calls the reporter.

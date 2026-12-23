@@ -128,6 +128,9 @@ func main() {
 	checks := []rooted.Check{func(s string) (bool, error) { return s != "", nil }}
 	fmt.Println(checks[0]("x"))
 
+	var done rooted.Done = func() { fmt.Println("done") }
+	done()
+
 	fmt.Println(aliased.Count(2, func() { fmt.Println("counted") }), aliased.Count(1, func() { panic("c") }))
 	fmt.Println(aliased.Call("v", func() { fmt.Println("called") }, func(s string) string { return s + s }))
 }

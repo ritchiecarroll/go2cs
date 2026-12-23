@@ -1,5 +1,6 @@
 global using Reporter = global::System.Action<nint>;
 global using Check = global::System.Func<go.@string, (bool, go.error)>;
+global using Done = global::System.Action;
 
 namespace go.SystemTypeNameShadows;
 

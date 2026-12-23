@@ -31,6 +31,7 @@ using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 [assembly: GoTypeAlias("Check", "global::System.Func<go.@string, (bool, go.error)>")]
+[assembly: GoTypeAlias("Done", "global::System.Action")]
 [assembly: GoTypeAlias("Reporter", "global::System.Action<nint>")]
 // </ExportedTypeAliases>
 
@@ -54,7 +55,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("rooted.go", "rooted.cs", "AB04lqKAkoKosoKCpoKU7qKC", "32-32:1", "", "", "", "35:49,36:9")]
+[assembly: GoPositionMap("rooted.go", "rooted.cs", "AB46lqKAkoKosoKCpoKU7qKC", "33-33:1", "", "", "", "36:49,37:9")]
 // </GoSourcePositionMaps>
 
 namespace go.SystemTypeNameShadows;

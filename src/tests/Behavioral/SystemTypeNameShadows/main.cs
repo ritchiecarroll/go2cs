@@ -169,14 +169,19 @@ internal static partial void main() {
     var (ᴛ1, ᴛ2) = checks[0]("x");
     fmt.Println(ᴛ1, ᴛ2);
 
-    fmt.Println(aliased.Count(2, [GoFunc("main.func24")] () => {
+    rootedꓸDone done = [GoFunc("main.func24")] () => {
+        fmt.Println("done");
+    };
+    done();
+
+    fmt.Println(aliased.Count(2, [GoFunc("main.func25")] () => {
         fmt.Println("counted");
-    }), aliased.Count(1, [GoFunc("main.func25")] () => {
+    }), aliased.Count(1, [GoFunc("main.func26")] () => {
         throw panic("c");
     }));
-    fmt.Println(aliased.Call((@string)"v", [GoFunc("main.func26")] () => {
+    fmt.Println(aliased.Call((@string)"v", [GoFunc("main.func27")] () => {
         fmt.Println("called");
-    }, [GoFunc("main.func27")] @string (@string sΔ3) => sΔ3 + sΔ3));
+    }, [GoFunc("main.func28")] @string (@string sΔ3) => sΔ3 + sΔ3));
 }
 
 } // end main_package
