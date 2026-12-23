@@ -288,6 +288,7 @@
     <None Include="$(MSBuildThisFileDirectory)typeForArrayDims.go" />
     <None Include="$(MSBuildThisFileDirectory)typeForArrayDims_test.go" />
     <None Include="$(MSBuildThisFileDirectory)unionNonOperatorMember_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)unionWithAny_test.go" />
     <None Include="$(MSBuildThisFileDirectory)unsafePointerWordDoor.go" />
     <None Include="$(MSBuildThisFileDirectory)unsafePointerWordDoor_test.go" />
     <None Include="$(MSBuildThisFileDirectory)unsafeSlotWrite.go" />
