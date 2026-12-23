@@ -4165,6 +4165,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckStructTypeSetConstraint() => CheckTarget("StructTypeSetConstraint");
 
     [TestMethod]
+    public void CheckStructViewOfDefinedStruct() => CheckTarget("StructViewOfDefinedStruct");
+
+    [TestMethod]
     public void CheckStructWithDelegate() => CheckTarget("StructWithDelegate");
 
     [TestMethod]

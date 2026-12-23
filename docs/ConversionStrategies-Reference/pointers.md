@@ -4143,9 +4143,11 @@ wrong-read the address route gives. So the alias is taken only where it is demon
 pointees value types; the destination fits inside the source; and either neither type contains
 managed references, or the two are layout-compatible in the senses the converter generates (the same
 type, a single-field wrapper over the other — Go's struct-embedding idiom and the generated
-named-type wrappers — or an identical recursive field-type sequence). Everything else falls back to
+named-type wrappers — or an identical recursive field-type sequence, each looked at inside such a
+wrapper: `(*types.Term)(unsafe.Pointer(t))` over another struct of `types.Term`'s fields, with
+`type Term term` in go/types). Everything else falls back to
 the address route, so the change is additive: where it does not apply, behavior is exactly what it
-was.
+was. (Guarded by `StructViewOfDefinedStruct`, values vs Go, and GolibTests' `ReinterpretClrFieldOrderTests`.)
 
 This mirrors **Go's own rule** on the other axis too: a pointer obtained through `unsafe.Pointer` is a
 real reference the collector tracks, while a `uintptr` is a number that does not keep its referent

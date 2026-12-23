@@ -4094,6 +4094,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckStructTypeSetConstraint() => CheckTarget("StructTypeSetConstraint");
 
     [TestMethod]
+    public void CheckStructViewOfDefinedStruct() => CheckTarget("StructViewOfDefinedStruct");
+
+    [TestMethod]
     public void CheckStructWithDelegate() => CheckTarget("StructWithDelegate");
 
     [TestMethod]
