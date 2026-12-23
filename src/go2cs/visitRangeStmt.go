@@ -968,6 +968,8 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 		}
 
 		arrayType, isArrayPointee := rangeType.Underlying().(*types.Array)
+		pointerType := v.info.TypeOf(rangeStmt.X)
+		_, pointerIsCore := v.unerasedCorePointerType(pointerType)
 
 		unevaluatedLength, isUnevaluated := int64(0), false
 
@@ -991,6 +993,16 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 		case isArrayPointee && !rangedThroughPointer && v.nativeFieldArrayViewDerefIsUnevaluated(rangeStmt.X):
 			// `for i := range *p`, p a field view: the same (nativeFieldArrayView.go).
 			v.writeOutput("foreach (%s%s in range(%s%d))", decl, iterExpr, v.goTextComment(rangeStmt.X), arrayType.Len())
+		case isArrayPointee && rangedThroughPointer && (isNamedPointerType(pointerType) || pointerIsCore):
+			// `type P *[4]int`: P is a wrapper over the box, and a type parameter with one core pointer holds one, so neither
+			// can infer the box overload's type argument (CS0411). Go evaluates the operand for a call or a receive in it only.
+			if !v.exprHasCallOrReceive(rangeStmt.X) {
+				v.writeOutput("foreach (%s%s in range(%s%d))", decl, iterExpr, v.goTextComment(rangeStmt.X), arrayType.Len())
+			} else if pointerIsCore {
+				v.writeOutput("foreach (%s%s in range(%s, %d))", decl, iterExpr, corePointerBox(rangeExpr), arrayType.Len())
+			} else {
+				v.writeOutput("foreach (%s%s in range<%s>(%s, %d))", decl, iterExpr, v.getCSharpTypeName(pointerType.Underlying().(*types.Pointer).Elem()), rangeExpr, arrayType.Len())
+			}
 		case isArrayPointee && rangedThroughPointer && ptrDeref != "":
 			v.writeOutput("foreach (%s%s in range(%s, %d))", decl, iterExpr, rangeExpr, arrayType.Len())
 		default:
@@ -1268,7 +1280,7 @@ func isYieldFunc(t types.Type) int {
 // sees each element, as in Go; any other variable is stored, with the clone suffix the caller computed.
 func (v *Visitor) rangeAssignVar(goExpr ast.Expr, rendered, temp, cloneSuffix string) string {
 	if method := valueAssignMethod(v.info.TypeOf(goExpr)); method != "" && !v.selectMapElementTarget(goExpr) {
-		return fmt.Sprintf("%s%s%s;", v.newline, v.indent(v.indentLevel+1), valueAssignCall(method, valueAssignTarget(goExpr, v.info.TypeOf(goExpr), rendered), temp))
+		return fmt.Sprintf("%s%s%s;", v.newline, v.indent(v.indentLevel+1), valueAssignCall(method, v.valueAssignTarget(goExpr, v.info.TypeOf(goExpr), rendered), temp))
 	}
 
 	return fmt.Sprintf("%s%s%s = %s%s;", v.newline, v.indent(v.indentLevel+1), rendered, temp, cloneSuffix)

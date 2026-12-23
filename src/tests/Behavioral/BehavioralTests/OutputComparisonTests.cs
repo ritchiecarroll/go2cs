@@ -827,6 +827,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckDefinedArrayConversion() => CheckTarget("DefinedArrayConversion");
 
     [TestMethod]
+    public void CheckDefinedArrayPointer() => CheckTarget("DefinedArrayPointer");
+
+    [TestMethod]
     public void CheckDefinedChainCompare() => CheckTarget("DefinedChainCompare");
 
     [TestMethod]
