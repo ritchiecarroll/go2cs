@@ -1188,7 +1188,8 @@ go2cs 1.26.12.1 with plain `-recurse` (references to a local standard library). 
 stops with `error NETSDK1004: Assets file '…/project.assets.json' not found`, naming packages that only Windows has. With
 the platform named only in the environment (`GoTargetOS=linux`), each standard-library project is compiled twice, at the
 same time and into the same folder, and now and then the build stops with `error MSB4018: The "GenerateDepsFile" task
-failed unexpectedly`; building again succeeds.
+failed unexpectedly`; building again succeeds. A solution file that lists a converted tree's own projects compiles them
+twice in the same way.
 
 A module converted for Windows on x64 is not affected, and neither is a project that uses the `go.*` packages from NuGet
 or a conversion made with `-recurse=nuget`. Building the converted program itself is not affected either.
@@ -1559,6 +1560,28 @@ A publish that is not a single file never makes a composite image, so it is not 
      t.TempDir; net, os and nettest bind theirs under os.MkdirTemp(""), which the run root does not touch, and
      unixpacket does not exist on darwin or windows. Residual, stated: the socket path is now 63 bytes plus TMPDIR
      against Go's 42, so a linux TMPDIR of 45 to 65 bytes still skips that one test where Go passes. -->
+
+## <a id="a-type-with-thousands-of-methods-takes-the-c-compiler-very-long"></a>A type with thousands of methods takes the C# compiler very long {#a-type-with-thousands-of-methods-takes-the-c-compiler-very-long}
+
+*Symptom.* The build of a converted module seems to hang on one project, with the C# compiler busy on one processor core
+and no message. The known case is `service/ec2` of the AWS SDK for Go, version 1 (`github.com/aws/aws-sdk-go`), whose
+client type has more than two thousand methods: expect the better part of an hour, or more, for that one package. A type
+with a few hundred methods adds seconds, and almost every module stays far below that.
+
+*Cause.* For each type, go2cs generates a lookup from a method's name to the method, written as one `switch` with a case
+for every method. The C# compiler checks each case against the others, and the time this takes grows much faster than the
+number of cases.
+
+*Workaround.* Let the first build run: a later build compiles the package again only when it changes. A program that
+doesn't import the package is not affected, because `-recurse` converts only the packages that the program uses.
+<!-- 2026-12-23 (P2, row 7 of the .5 proof): aws-sdk-go converted at 65e2f23e4c, cloud box, 4 cores, 846 projects;
+     service/ec2 (2,227 methods) was still compiling after 50 minutes, one thread at 100 %, three stacks the same:
+     SwitchBinder -> CheckRedundantPatternsForSwitchStatement -> CheckOrAndAndReachability -> DecisionDagBuilder.
+     Go2cs-gen's MethodSet.cs writes `switch ((method, pointer))` with `case ("Name", true):`, two tests a case. The same
+     switch in one file: 125 cases 2.6 s, 250 5.2 s, 350 10.3 s, 500 27.2 s; as `switch (method)` with `case "Name" when
+     pointer:`, 500 cases 1.3 s, 1,000 2.0 s, 2,300 4.9 s. 1.26.11.1 writes the same switch, so this is not new. Next in
+     Go's sources: sagemaker 1,183 (built), connect 891, iot 883; the library's largest set has 158 cases. Cure held for
+     the next release: claude/p2-method-set-switch, which changes every MethodSet.g.cs and no behavior. -->
 
 ## A conversion keeps a Go build cache of its own
 
