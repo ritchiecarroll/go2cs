@@ -39,8 +39,11 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<Failure, error>(Promoted = true)]
 [assembly: GoImplement<Impl, Hidden>(Pointer = true)]
 [assembly: GoImplement<Impl, Hidden>]
+[assembly: GoImplement<Impl, Pair>(Pointer = true)]
+[assembly: GoImplement<Impl, Pair>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -54,7 +57,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("ifacelib.go", "ifacelib.cs", "ABEagpiCgqY=")]
+[assembly: GoPositionMap("ifacelib.go", "ifacelib.cs", "ABUegpiCgqbslA==")]
 // </GoSourcePositionMaps>
 
 namespace go.EmbeddedIfaceSecondAssert;
@@ -73,6 +76,8 @@ public static partial class ifacelib_package
     // <TypeAccessibility>
     internal partial interface tagger {}
     public partial interface Hidden {}
+    public partial interface Pair {}
+    public partial struct Failure {}
     public partial struct Impl {}
     // </TypeAccessibility>
 
@@ -93,6 +98,7 @@ public static partial class ifacelib_package
 // in Go's declaration order.
 
 // <MethodHolders>
+[GoMethodHost(typeof(ifacelib_package.Failure)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class ifacelibᴛFailure;
 [GoMethodHost(typeof(ifacelib_package.Impl)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class ifacelibᴛImpl;
 // </MethodHolders>
 
@@ -101,6 +107,9 @@ public static partial class ifacelib_package
 // forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
 // the body's frame as the Go method.
 // <MethodForwarders>
+partial class ifacelibᴛFailure {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Text(this Failure f) => ifacelib_package.Text⁔(f);
+}
 partial class ifacelibᴛImpl {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string tag(this Impl i) => ifacelib_package.tag⁔(i);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Other(this Impl i) => ifacelib_package.Other⁔(i);

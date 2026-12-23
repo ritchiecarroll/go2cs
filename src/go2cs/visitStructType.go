@@ -1684,11 +1684,6 @@ func namedTypeVisibleFrom(t types.Type, from *types.Package) bool {
 	return named.Obj().Pkg().Path() == from.Path()
 }
 
-// fieldVisibleFrom reports whether package from can name the struct field: it is exported, or declared in from.
-func fieldVisibleFrom(field *types.Var, from *types.Package) bool {
-	return field.Exported() || field.Pkg() == nil || from == nil || field.Pkg().Path() == from.Path()
-}
-
 // deepPromoted is a named interface a struct embeds below its own fields, with the methods of it Go selects through
 // that embedded field and whether those are all of them.
 type deepPromoted struct {
@@ -1711,9 +1706,9 @@ type deepPromoted struct {
 // `holder{ decoderI }`. An exported interface below a hidden embed is still returned: the struct reaches it through
 // the promoted field accessor go2cs-gen declares on it, as it does lib's `Box{ mid }`, `mid{ Namer }`.
 //
-// The field needs a name from can use as well, and its type does not tell: `error` can be named everywhere, but the field
-// that lib's `Failure{ error }` embeds is lib's own, and so is one of an alias, `named = fmt.Stringer`. A record or a
-// forwarder of `type Outer struct{ lib.Failure }` would reach for a member `error` that Outer does not have (CS0120, CS1061).
+// The record and the forwarders reach the interface as a member of the struct by the field's name, so the name has to
+// select that field from the package: not another field or a method of the struct, not one of two deep fields of the
+// name, not an unexported field of another package (lib's `type B struct{ error }`).
 func deepPromotedInterfaces(structType types.Type, from *types.Package) []deepPromoted {
 	st, ok := structType.Underlying().(*types.Struct)
 
@@ -1752,7 +1747,13 @@ func deepPromotedInterfaces(structType types.Type, from *types.Package) []deepPr
 			case *types.Struct:
 				walk(underlying, depth+1)
 			case *types.Interface:
-				if depth == 0 || underlying.Empty() || !isNamedType(fieldType) || !namedTypeVisibleFrom(fieldType, from) || !fieldVisibleFrom(field, from) {
+				if depth == 0 || underlying.Empty() || !isNamedType(fieldType) || !namedTypeVisibleFrom(fieldType, from) {
+					continue
+				}
+
+				if selected, _, _ := types.LookupFieldOrMethod(structType, true, from, field.Name()); selected != field {
+					// The field the name does select can be of the same type, and come later in the walk.
+					seen[fieldType] = false
 					continue
 				}
 
