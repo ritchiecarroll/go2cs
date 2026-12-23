@@ -303,6 +303,14 @@ nothing from twins.
   <!-- 2026-12-23 (C1), linux/amd64, 4 cores, a ring of 1 to 64 yielding goroutines: median 0.05 ms and at most 37 ms in
        800 returns; with four other test hosts beside it at most 0.34 s. runtime's TestSemaHandoff: 0.5 s with the
        scheduler off, 2.5 s on, 94 s on beside four other copies. For January. -->
+- **Many goroutines that hold their threads at once.** With the scheduler on, threads added while goroutines waited in a
+  way that holds the thread (a contended `sync.RWMutex`, a wait inside a package built without twins) go away only after
+  100 ms without work. In a program that afterwards always has runnable goroutines, such as many that call
+  `runtime.Gosched` in a loop, they stay and slow it down: about 5 times after 10 such waits at once, a hundred times
+  and more after 50. The results stay right. Leave the scheduler off for such a program.
+  <!-- 2026-12-23 (C1), linux/amd64, 4 cores, 1,000 goroutines in a ring of runtime.Gosched, one round: 0.11 s; after 10
+       goroutines had waited at once on a held RWMutex 0.5 s, after 20 3.7 s, after 50 none in 60 s. sync/atomic's
+       TestValueCompareAndSwapConcurrent: 1,640 s on, 167 s off. The cure is claude/c1-surplus-retire: with it, this entry goes. -->
 - **A `go` statement before a loop that does not wait.** With the scheduler on, the new goroutine starts after about 2 ms
   when the one that started it runs on without waiting, even if processors are idle; Go starts it within microseconds.
   <!-- 2026-12-23 (C1), the same machine: the goroutine sits in its starter's run-next slot until the monitor moves it.
