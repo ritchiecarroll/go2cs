@@ -2447,7 +2447,7 @@ internal class StructTypeTemplate : TemplateBase
     // The struct another assembly's defined type wraps (`type Over Fields`), which its generated wrapper answers by value
     // (InheritedTypeTemplate's ValueMember), or null for any other type: a converted struct shows a field of its own, a
     // Go field named Value included, as a field or a ref accessor.
-    private static INamedTypeSymbol? DefinedOver(INamedTypeSymbol type) =>
+    internal static INamedTypeSymbol? DefinedOver(INamedTypeSymbol type) =>
         type.GetMembers().OfType<IPropertySymbol>()
             .Where(property => property is { IsStatic: false, IsIndexer: false, RefKind: RefKind.None, Name: "Value" or NamedWrapperValue })
             .Select(property => property.Type as INamedTypeSymbol)

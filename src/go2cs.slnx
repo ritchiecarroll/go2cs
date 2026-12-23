@@ -600,6 +600,8 @@
     <Project Path="tests/Behavioral/BlankReceiverTypeParam/BlankReceiverTypeParam.csproj" />
     <Project Path="tests/Behavioral/BlankTypeParam/BlankTypeParam.csproj" />
     <Project Path="tests/Behavioral/BoolTypeParam/BoolTypeParam.csproj" />
+    <Project Path="tests/Behavioral/BoxedForeignDefinedEmbed/BoxedForeignDefinedEmbed.csproj" />
+    <Project Path="tests/Behavioral/BoxedForeignDefinedEmbed/lib/BoxedForeignDefinedEmbed.lib.csproj" />
     <Project Path="tests/Behavioral/BoxedMapFieldWrite/BoxedMapFieldWrite.csproj" />
     <Project Path="tests/Behavioral/BuildInfoSettings/BuildInfoSettings.csproj" />
     <Project Path="tests/Behavioral/BuiltinShadowLocal/BuiltinShadowLocal.csproj" />

@@ -397,6 +397,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckBoolTypeParam() => CheckTarget("BoolTypeParam");
 
     [TestMethod]
+    public void CheckBoxedForeignDefinedEmbed() => CheckTarget("BoxedForeignDefinedEmbed");
+
+    [TestMethod]
     public void CheckBoxedMapFieldWrite() => CheckTarget("BoxedMapFieldWrite");
 
     [TestMethod]

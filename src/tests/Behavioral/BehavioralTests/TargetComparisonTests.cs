@@ -400,6 +400,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckBoolTypeParam() => CheckTarget("BoolTypeParam");
 
     [TestMethod]
+    public void CheckBoxedForeignDefinedEmbed() => CheckTarget("BoxedForeignDefinedEmbed");
+
+    [TestMethod]
     public void CheckBoxedMapFieldWrite() => CheckTarget("BoxedMapFieldWrite");
 
     [TestMethod]

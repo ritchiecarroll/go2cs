@@ -712,11 +712,15 @@ public class FieldAccessGenerator : ISourceGenerator
     /// <summary>
     /// A struct's Go fields as this compilation sees them: a foreign struct's instance fields, and a struct of this
     /// compilation's the fields of the type generator's target declaration (a companion partial's fields are not Go's).
-    /// A blank field is never selected or promoted.
+    /// Another package's defined type (`type Def Base`) has the fields of the struct it is defined over, which its
+    /// wrapper forwards under their own names. A blank field is never selected or promoted.
     /// </summary>
     private static IEnumerable<IFieldSymbol> GoFields(Compilation compilation, INamedTypeSymbol type)
     {
         bool foreign = !type.Locations.Any(location => location.IsInSource);
+
+        if (foreign && StructTypeTemplate.DefinedOver(type) is { } definition)
+            return GoFields(compilation, definition);
 
         return type.GetMembers().OfType<IFieldSymbol>().Where(field => !field.IsStatic && !field.IsConst && !field.IsImplicitlyDeclared && !IsBlank(field.Name, field) &&
             (foreign || HasGeneratedAccessor(compilation, type, field)));
