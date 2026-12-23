@@ -288,9 +288,10 @@ public sealed partial class TwinGenerator : ISourceGenerator
 
             m_siblingMs = m_watch.ElapsedMilliseconds;
 
+            LowerWaits();
             ReadRefusals();
 
-            foreach (SyntaxTree tree in Context.Compilation.SyntaxTrees)
+            foreach (SyntaxTree tree in m_trees)
             {
                 foreach (MethodDeclarationSyntax method in tree.GetRoot(Context.CancellationToken).DescendantNodes().OfType<MethodDeclarationSyntax>())
                     AddCandidate(method);
@@ -356,7 +357,7 @@ public sealed partial class TwinGenerator : ISourceGenerator
                     string verdict = Classify(candidate);
 
                     if (verdict.StartsWith("GUARD:", StringComparison.Ordinal))
-                        Context.ReportDiagnostic(Diagnostic.Create(GeneratorDiagnostics.TwinSetGap, candidate.Syntax.Identifier.GetLocation(),
+                        Context.ReportDiagnostic(Diagnostic.Create(GeneratorDiagnostics.TwinSetGap, SourceLocation(candidate.Syntax.Identifier.GetLocation()),
                             GuardWarn ? DiagnosticSeverity.Warning : DiagnosticSeverity.Error, null, null, candidate.Symbol.ToDisplayString(), verdict.Substring("GUARD:".Length)));
                 }
             }
@@ -370,7 +371,7 @@ public sealed partial class TwinGenerator : ISourceGenerator
 
                 string host = candidate.Syntax.Ancestors().OfType<TypeDeclarationSyntax>().First(type => !type.Modifiers.Any(SyntaxKind.PartialKeyword)).Identifier.Text;
 
-                Context.ReportDiagnostic(Diagnostic.Create(GeneratorDiagnostics.ParkingHostNotPartial, candidate.Syntax.Identifier.GetLocation(),
+                Context.ReportDiagnostic(Diagnostic.Create(GeneratorDiagnostics.ParkingHostNotPartial, SourceLocation(candidate.Syntax.Identifier.GetLocation()),
                     GuardWarn ? DiagnosticSeverity.Warning : DiagnosticSeverity.Error, null, null, candidate.Symbol.ToDisplayString(), host));
             }
 
@@ -413,7 +414,7 @@ public sealed partial class TwinGenerator : ISourceGenerator
                 {
                     refusedCaller = true;
                     Context.ReportDiagnostic(Diagnostic.Create(GeneratorDiagnostics.RefusedFuncValueCaller,
-                        candidate.Syntax.Identifier.GetLocation(), candidate.Symbol.ToDisplayString(), refusal));
+                        SourceLocation(candidate.Syntax.Identifier.GetLocation()), candidate.Symbol.ToDisplayString(), refusal));
                 }
 
                 ReportPlainLaunches(candidate);
@@ -427,7 +428,7 @@ public sealed partial class TwinGenerator : ISourceGenerator
                 {
                     UncoveredFuncValueCalls += uncovered.Length;
                     Context.ReportDiagnostic(Diagnostic.Create(GeneratorDiagnostics.UncoveredFuncValueCall,
-                        candidate.Syntax.Identifier.GetLocation(), candidate.Symbol.ToDisplayString(), uncovered[0].PairUncovered, uncovered.Length));
+                        SourceLocation(candidate.Syntax.Identifier.GetLocation()), candidate.Symbol.ToDisplayString(), uncovered[0].PairUncovered, uncovered.Length));
                 }
             }
 
@@ -484,7 +485,7 @@ public sealed partial class TwinGenerator : ISourceGenerator
                     continue;
 
                 GoPlain++;
-                Context.ReportDiagnostic(Diagnostic.Create(GeneratorDiagnostics.PlainGoLaunch, node.GetLocation(), candidate.Symbol.ToDisplayString(), reason));
+                Context.ReportDiagnostic(Diagnostic.Create(GeneratorDiagnostics.PlainGoLaunch, SourceLocation(node.GetLocation()), candidate.Symbol.ToDisplayString(), reason));
             }
         }
 
@@ -574,7 +575,7 @@ public sealed partial class TwinGenerator : ISourceGenerator
         private bool IsStubBodied(IMethodSymbol declared) =>
             declared is { IsPartialDefinition: true } &&
             (declared.PartialImplementationPart is not { } implementation ||
-             !implementation.DeclaringSyntaxReferences.Any(reference => Context.Compilation.ContainsSyntaxTree(reference.SyntaxTree)));
+             !implementation.DeclaringSyntaxReferences.Any(reference => Context.Compilation.ContainsSyntaxTree(reference.SyntaxTree) || m_originals.ContainsKey(reference.SyntaxTree)));
 
         private string? PreRefusal(MethodDeclarationSyntax method, IMethodSymbol symbol)
         {
