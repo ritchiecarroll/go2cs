@@ -8,11 +8,13 @@ their full text.
 
 ---
 
-## December XX, 2026 — Many programs that gave wrong results with no error now match Go, and start and stop as Go programs do
+## December 24, 2026 — Many programs that gave wrong results with no error now match Go, and start and stop as Go programs do
 
 <!-- Written ahead and HELD for release day (the .2 and .4 precedent, e665f4ea51 and 3f0edb682a): "December XX" is set
      as the last change before the release tag, here, in the README block's first line and in both links to this
      heading's anchor (README.md and news/release-1-26-12-1.md), per GoCorpusMigration.md, the release ritual, item 1.
+     Set to the 24th on 2026-12-23, in the last documents commit before the landing, so that the site shows no open date
+     until the tag; a publish on another day changes it in the same places first.
      Moved from docs/DRAFT-news-next.md by the .5 release docs seat (claude/g-dot5-release-docs, on master b84fd81611,
      COORD dispatch 2026-12-04T07:49:25Z and its steers): the lead and the themed bullets are new, written for a reader
      new to go2cs from a survey of every first-parent merge 97cca467a2..b84fd81611 (trains 8-24); the draft's full
