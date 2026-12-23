@@ -1,6 +1,6 @@
 # Go's own test programs, converted by go2cs
 
-Read at commit `35cdde844dee03b190b8c9b451d9f56f24a76d23` with go1.26.12 on linux/amd64.
+Read at commit `6ff6fd60b1805814b391e13e73f4846ade4d65af` with go1.26.12 on linux/amd64.
 
 Go's repository has a folder of test programs, `test`. These are the ones that Go's own test runner builds and runs as
 plain programs. Each one is run with `go run`, converted, built, run again as .NET, and compared: what it prints on both

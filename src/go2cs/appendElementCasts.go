@@ -251,6 +251,11 @@ func (v *Visitor) returnHasResultTypes(statement *ast.ReturnStmt, results *types
 			return false
 		}
 
+		// A func literal, a method value and a declared function have no C# type of their own inside a tuple.
+		if _, isFunc := declared.Underlying().(*types.Signature); isFunc && results.Len() > 1 {
+			return false
+		}
+
 		if inner, isLiteral := ast.Unparen(result).(*ast.FuncLit); isLiteral && !v.funcLitHasItsType(inner) {
 			return false
 		}
