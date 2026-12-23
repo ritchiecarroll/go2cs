@@ -4375,6 +4375,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckTypeParamPointerCoreNil() => CheckTarget("TypeParamPointerCoreNil");
 
     [TestMethod]
+    public void CheckTypeParamStructLiteral() => CheckTarget("TypeParamStructLiteral");
+
+    [TestMethod]
     public void CheckTypeParamTypedNil() => CheckTarget("TypeParamTypedNil");
 
     [TestMethod]

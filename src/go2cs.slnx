@@ -2086,6 +2086,7 @@
     <Project Path="tests/Behavioral/TypeParamLocalElement/TypeParamLocalElement.csproj" />
     <Project Path="tests/Behavioral/TypeParamPointerCoreNil/TypeParamPointerCoreNil.csproj" />
     <Project Path="tests/Behavioral/TypeParamPointerCoreConv/TypeParamPointerCoreConv.csproj" />
+    <Project Path="tests/Behavioral/TypeParamStructLiteral/TypeParamStructLiteral.csproj" />
     <Project Path="tests/Behavioral/TypeParamTypedNil/TypeParamTypedNil.csproj" />
     <Project Path="tests/Behavioral/TypedNilFuncBoundaries/TypedNilFuncBoundaries.csproj" />
     <Project Path="tests/Behavioral/TypedNilFuncMethodSet/TypedNilFuncMethodSet.csproj" />

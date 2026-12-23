@@ -101,10 +101,27 @@ internal static T firstOf<T>(slice<T> p)
 clauses; with the import-path form it gated crypto/x509/constraints.cs. -->
 
 A constraint with ONE struct term, `[T ~struct{ X, Y int }]`, is the smallest such type set and takes the same clause.
-Go allows no field access through the parameter, so nothing in the body asks the constraint for more. The two uses
-that need the struct itself, a literal `T{X: 5}` and a conversion between `T` and a struct type, do not build
+Go allows no field access through the parameter, so nothing in the body asks the constraint for more. A literal
+`T{X: 5}` is one of the struct type itself, read as a `T`, and a conversion with `T` on either side is the same cast:
+
+<!-- source: src/tests/Behavioral/TypeParamStructLiteral/main.go:14 -->
+```go
+func keyed[T ~struct{ X, Y int }](x int) T       { return T{X: x} }
+```
+
+<!-- source: src/tests/Behavioral/TypeParamStructLiteral/main.cs.target:22-24 -->
+```csharp
+internal static T keyed<T>(nint x)
+    where T : /* ~struct{X int; Y int} */ new()
+{ return builtin.structcast<keyed_type, T>(new keyed_type(X: x)); }
+```
+
+`structcast` reads the storage of its operand as the other type, which holds the same fields, and refuses a pair that does not. A
+generic constraint that lists methods beside the struct term (`valued[E]`, `~struct{ V E }; Get() E`) is a clause too,
+`where H : valued<E>, new()`, as one over a slice is, so the body can call them. An assignment without a conversion and a struct
+type with an embedded or an unnamed field type remain
 ([Known issues](../KnownIssues.md#a-struct-literal-or-conversion-of-a-type-parameter-does-not-build)). (Guarded by
-`StructTypeSetConstraint`, which uses such a parameter in the other ways Go allows.)
+`TypeParamStructLiteral`, and by `StructTypeSetConstraint`, which uses such a parameter in the other ways Go allows.)
 
 ## A type set holding `bool` lifts no equality constraint
 

@@ -4372,6 +4372,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckTypeParamPointerCoreNil() => CheckTarget("TypeParamPointerCoreNil");
 
     [TestMethod]
+    public void CheckTypeParamStructLiteral() => CheckTarget("TypeParamStructLiteral");
+
+    [TestMethod]
     public void CheckTypeParamTypedNil() => CheckTarget("TypeParamTypedNil");
 
     [TestMethod]

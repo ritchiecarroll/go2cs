@@ -587,6 +587,11 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		}
 	}
 
+	// A conversion where a side is a type parameter over a struct type, `T(p)` : golib's structcast (typeParamStruct.go).
+	if converted, ok := v.typeParamStructConversion(callExpr); ok {
+		return converted
+	}
+
 	// A conversion whose target is an UNNAMED STRUCT type literal, `struct{ Hz int }(v)`: a cast to the
 	// lifted type (namedUnnamedStructConversion.go).
 	if converted, ok := v.structTypeLiteralConversion(callExpr); ok {

@@ -88,6 +88,8 @@ func (v *Visitor) typeParamCompositeLit(compositeLit *ast.CompositeLit, elidedTy
 		rendered = fmt.Sprintf("%s<%s>()", v.golibCall("make"), typeName)
 	} else if core != nil {
 		rendered = fmt.Sprintf("builtin.MapToType<%s, %s, %s>(%s)", typeName, v.getCSharpTypeName(core.Key()), v.getCSharpTypeName(core.Elem()), asCore(core))
+	} else if core := typeParamStructCore(tp); core != nil && len(compositeLit.Elts) > 0 {
+		rendered = v.typeParamStructLit(compositeLit, core, typeName, context)
 	} else {
 		return "", false
 	}
