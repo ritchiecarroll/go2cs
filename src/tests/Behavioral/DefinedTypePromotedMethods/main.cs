@@ -90,6 +90,30 @@ partial struct DDirect /*global::go.go.dtpmlib_package.Holder*/;
 // Go method set entry for 'DDirect.Hid()', which Holder promotes from an embedded field; DDirect is defined over it.
 [global::go.GoPromoted(Depth = 1)] public static @string Hid(this DDirect recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<DDirect, dtpmlib.Holder>(ref recvᴛ).Hid();
 
+partial struct DOverCell /*global::go.go.dtpmlib_package.OverCell*/;
+
+partial struct DOverHidden /*global::go.go.dtpmlib_package.OverHidden*/;
+
+partial struct DOverPointer /*global::go.go.dtpmlib_package.OverPointer*/;
+
+partial struct DOverDeep /*global::go.go.dtpmlib_package.OverDeep*/;
+
+// Go method set entry for 'DOverDeep.Bump()', which OverDeep promotes from an embedded field; DOverDeep is defined over it.
+[global::go.GoPromoted(Depth = 2)] public static void Bump(this ref DOverDeep recvᴛ, @string arg1ᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<DOverDeep, dtpmlib.OverDeep>(ref recvᴛ).Bump(arg1ᴛ);
+
+// Go method set entry for 'DOverDeep.Own()', which OverDeep promotes from an embedded field; DOverDeep is defined over it.
+[global::go.GoPromoted(Depth = 2)] public static @string Own(this DOverDeep recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<DOverDeep, dtpmlib.OverDeep>(ref recvᴛ).Own();
+
+internal static void genericEmbeds() {
+    DOverCell a = new(nil);
+    DOverHidden b = new(nil);
+    DOverPointer c = new(nil);
+    DOverDeep d = new(nil);
+    d.Bump("x");
+    var evalᴛ1 = d.Own();
+    fmt.Printf("%T %T %T %T %s\n"u8, a, b, c, d, evalᴛ1);
+}
+
 partial interface hider {
     @string Hid();
 }
@@ -165,6 +189,7 @@ internal static void main() {
     fmt.Println(isBumper, isOwner);
 
     hiddenInterfaces();
+    genericEmbeds();
 }
 
 } // end main_package

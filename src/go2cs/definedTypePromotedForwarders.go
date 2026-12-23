@@ -328,6 +328,9 @@ func definedTypeDeclaringStruct(named *types.Named, fset *token.FileSet) *types.
 // `struct{ lib.X }`, lib's `type X struct{ hid }` with an unexported interface hid, or `type X struct{ error }`, only X
 // carries the member, which go2cs-gen writes in lib. The entry then walks to the last field on the path that can be
 // named, X, and there is none where the path begins with a hidden field.
+//
+// Nor has the base a forwarder for a method promoted through a GENERIC type that it embeds itself (lib's
+// `type X struct{ gen[int] }`), so named has no entry there: the bare declaration `type D lib.X` did not build (CS1929).
 func definedTypeEntryPath(named, base *types.Named, method *types.Func) ([]*types.Var, bool) {
 	selection := types.NewMethodSet(types.NewPointer(named)).Lookup(method.Pkg(), method.Name())
 
@@ -376,6 +379,10 @@ func definedTypeEntryPath(named, base *types.Named, method *types.Func) ([]*type
 	// Compared by origin: a generic base's method set is read uninstantiated where a call site finds it
 	// (definedTypeHasPromotedEntry).
 	if baseSelection == nil || funcOrigin(baseSelection.Obj()) != funcOrigin(selection.Obj()) {
+		return nil, false
+	}
+
+	if embed := promotionNamed(path[0].Type()); embed != nil && embed.TypeArgs().Len() > 0 {
 		return nil, false
 	}
 
