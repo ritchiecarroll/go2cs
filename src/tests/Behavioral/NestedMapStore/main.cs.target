@@ -60,6 +60,71 @@ internal static void setCore<K, V, M>(map<@string, M> m, K k, V v)
     _ = v;
 }
 
+partial struct failure {
+    internal nint code;
+}
+
+internal static @string Error(this ref failure f) { return fmt.Sprint("failure ", f.code); }
+
+partial struct tally {
+    internal nint n;
+}
+
+internal static nint get(this tally t) { return t.n; }
+
+internal static UntypedInt limit => 7;
+
+internal static void values() {
+    var config = new map<@string, map<@string, any>>{["server"] = new map<@string, any>{}};
+    config["server"].Set("port", (nint)8080);
+    config["server"].Set("ratio", 0.5D);
+    config["server"].Set("letter", (rune)'x');
+    config["server"].Set("name", (@string)"n");
+    config["server"].Set("on", true);
+    config["server"].Set("limit", (nint)(limit));
+    config["server"].Set("shift", (nint)(1 << 3));
+    config["server"].Set("none", default);
+    config["server"].Set("nil", (ж<failure>)nil);
+    var (port, ok) = config["server"]["port"]._<nint>(ᐧ);
+    fmt.Println(port, ok, AreEqual(config["server"]["port"], ((any)(nint)8080)), config["server"]["none"] == nil, config["server"]["nil"] == nil);
+    foreach (var (_, k) in range(slice<@string>(["port", "ratio", "letter", "name", "on", "limit", "shift", "nil"]))) {
+        fmt.Printf("%s %T, "u8, k, config["server"][k]);
+    }
+    fmt.Println();
+
+    var failures = new map<@string, map<nint, error>>{["x"] = new map<nint, error>{}};
+    failures["x"].Set(1, new failureжerror(Ꮡ(new failure(1))));
+    var evalᴛ1 = errors.New("two");
+    failures["x"].Set(2, evalᴛ1);
+    failures["x"].Set(3, default);
+    ref var f = ref heap<ж<failure>>(out var Ꮡf);
+    var evalᴛ2 = failures["x"][3] == nil;
+    var evalᴛ3 = errors.As(failures["x"][1], Ꮡf);
+    fmt.Println(failures["x"][1], failures["x"][2], evalᴛ2, evalᴛ3, f.code);
+
+    var n = (byte)250;
+    var narrow = new map<@string, map<nint, byte>>{["x"] = new map<nint, byte>{}};
+    narrow["x"].Set(1, (byte)(n + 10));
+    narrow["x"].Set(2, (byte)(n << 1));
+    narrow["x"].Set(3, (byte)'c');
+
+    var Δarray = array<nint>([1, 2]);
+    var arrays = GoReflect.WithMapElemDims(new map<@string, map<nint, array<nint>>>{["x"] = GoReflect.WithMapElemDims(new map<nint, array<nint>>{}, 2)}, 2);
+    arrays["x"].Set(1, Δarray.Clone());
+    Δarray[0] = 9;
+
+    var t = new tally(1);
+    var calls = slice<map<@string, Func<nint>>>([new map<@string, Func<nint>>{}]);
+    var tʗ1 = t;
+        calls[0].Set("get", () => tʗ1.get());
+    t.n = 2;
+
+    var receive = new map<@string, map<nint, /*<-*/channel<nint>>>{["x"] = new map<nint, /*<-*/channel<nint>>{}};
+    receive["x"].Set(1, new channel<nint>(3).AsRecvOnly());
+    fmt.Println(narrow, arrays.OrTypedNil(2L), calls[0]["get"](), cap(receive["x"][1]));
+    fmt.Printf("%T\n"u8, (receive["x"][1]).AsRecvOnly());
+}
+
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly @string setˢ = "set"u8;
 
@@ -68,6 +133,8 @@ internal partial struct main_anon /*dyn*/ {
 }
 
 internal static void main() { GoFrame ᒐ = default; try {
+    values();
+
     var m = new map<@string, map<@string, nint>>{["x"] = new map<@string, nint>{["y"] = 1}};
     builtin.MapRef(m["x"])["y"]++;
     builtin.MapRef(m["x"])["new"]--;
