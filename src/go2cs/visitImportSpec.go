@@ -1203,6 +1203,34 @@ func (v *Visitor) collectTransitiveUsingAliases(file *ast.File) {
 		return true
 	})
 
+	// A defined type's Go method set entries have signatures that nothing in the file names: over a struct with bytes.Buffer
+	// and fs.FileInfo, `type App store` takes entries with an io.Writer, so the file gets `using io = io_package;`, and the
+	// struct's own `io.fs_package.FileInfo` has to be written in full (CS0426). The forwarders of an interface embedded
+	// below a struct embed are the same (deepPromotedInterfaces).
+	for _, decl := range file.Decls {
+		if genDecl, ok := decl.(*ast.GenDecl); ok && genDecl.Tok == token.TYPE {
+			for _, spec := range genDecl.Specs {
+				typeSpec := spec.(*ast.TypeSpec)
+
+				identType := v.getIdentType(typeSpec.Name)
+
+				for _, method := range v.definedTypeEntryMethods(typeSpec, identType) {
+					v.walkTypePackages(method.Type(), seen, paths.Add)
+				}
+
+				if _, isStruct := typeSpec.Type.(*ast.StructType); !isStruct || identType == nil {
+					continue
+				}
+
+				for _, deep := range deepPromotedInterfaces(identType, v.pkg) {
+					for _, method := range deep.methods {
+						v.walkTypePackages(method.Type(), seen, paths.Add)
+					}
+				}
+			}
+		}
+	}
+
 	for path := range paths {
 		alias, _ := packageUsingAlias(path)
 		v.transitiveAliases.Add(emittedUsingAlias(alias))
