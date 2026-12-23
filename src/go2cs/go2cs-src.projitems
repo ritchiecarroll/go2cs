@@ -68,6 +68,7 @@
     <None Include="$(MSBuildThisFileDirectory)anonStructPublicization_test.go" />
     <None Include="$(MSBuildThisFileDirectory)constraintPublicization_test.go" />
     <None Include="$(MSBuildThisFileDirectory)boolTypeParam.go" />
+    <None Include="$(MSBuildThisFileDirectory)constShiftArithmetic_test.go" />
     <None Include="$(MSBuildThisFileDirectory)constSlotKind.go" />
     <None Include="$(MSBuildThisFileDirectory)constSlotKind_test.go" />
     <None Include="$(MSBuildThisFileDirectory)anonStructTypeArgLift.go" />

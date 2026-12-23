@@ -345,8 +345,10 @@
     <Project Path="tests/Behavioral/AnonStructAssertLiftDedupe/AnonStructAssertLiftDedupe.csproj" />
     <Project Path="tests/Behavioral/AdapterNameInterfaceCollision/AdapterNameInterfaceCollision.csproj" />
     <Project Path="tests/Behavioral/AdapterStructSideCollision/AdapterStructSideCollision.csproj" />
+    <Project Path="tests/Behavioral/AdapterStructSideCollision/api/io/AdapterStructSideCollision.api.io.csproj" />
     <Project Path="tests/Behavioral/AdapterStructSideCollision/api/show/AdapterStructSideCollision.api.show.csproj" />
     <Project Path="tests/Behavioral/AdapterStructSideCollision/api/v2/show/AdapterStructSideCollision.api.v2.show.csproj" />
+    <Project Path="tests/Behavioral/AdapterStructSideCollision/proto/bytes/AdapterStructSideCollision.proto.bytes.csproj" />
     <Project Path="tests/Behavioral/AdapterStructSideCollision/proto/pb/AdapterStructSideCollision.proto.pb.csproj" />
     <Project Path="tests/Behavioral/AdapterStructSideCollision/proto/v2/pb/AdapterStructSideCollision.proto.v2.pb.csproj" />
     <Project Path="tests/Behavioral/AdapterStructSideCollisionSingle/AdapterStructSideCollisionSingle.csproj" />
@@ -1878,6 +1880,10 @@
     <Project Path="tests/Behavioral/ReverseSortNaNOrder/ReverseSortNaNOrder.csproj" />
     <Project Path="tests/Behavioral/ReturnTupleFuncLitArg/ReturnTupleFuncLitArg.csproj" />
     <Project Path="tests/Behavioral/ResolveErrIdentity/ResolveErrIdentity.csproj" />
+    <Project Path="tests/Behavioral/ReservedImportNames/ReservedImportNames.csproj" />
+    <Project Path="tests/Behavioral/ReservedImportNames/any/ReservedImportNames.any.csproj" />
+    <Project Path="tests/Behavioral/ReservedImportNames/array/ReservedImportNames.array.csproj" />
+    <Project Path="tests/Behavioral/ReservedImportNames/slice/ReservedImportNames.slice.csproj" />
     <Project Path="tests/Behavioral/ReservedNameShadows/ReservedNameShadows.csproj" />
     <Project Path="tests/Behavioral/ReservedTypeMethodCollision/ReservedTypeMethodCollision.csproj" />
     <Project Path="tests/Behavioral/RelationalPatternGuard/RelationalPatternGuard.csproj" />
