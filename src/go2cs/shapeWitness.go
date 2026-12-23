@@ -2821,8 +2821,9 @@ func shapeWitnessUnsettledValue(named, iface *types.Named) bool {
 	return iface.TypeArgs().Len() > 0 && shapeWitnessSettledConstraint(named, iface) == nil
 }
 
-// shapeWitnessTakesHomeDynamic reports whether this package names the dynamic witness for its own value type named: the
-// witness every importer names for it (shapeWitnessForeignArg), or one Go type would be two in C#. That is a value the
+// shapeWitnessTakesHomeDynamic reports whether this package names the dynamic witness for the value type named, under a
+// constraint of its own: the witness every importer names for it (shapeWitnessForeignArg), or one Go type would be two in
+// C#. The value is the package's own; another package's takes the dynamic witness here in any case. That is a value the
 // constraint leaves unsettled, where importers see the constraint's witnesses and the dynamic one can bind. A function's
 // call names it as a type does, because its result can hold the type (`NewMap(base)` answering a `*Map[K, V]`).
 func (v *Visitor) shapeWitnessTakesHomeDynamic(named, iface *types.Named, ifaceType *types.Interface) bool {

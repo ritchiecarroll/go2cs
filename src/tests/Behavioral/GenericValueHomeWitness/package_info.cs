@@ -36,6 +36,7 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<go.GenericValueHomeWitness.dirty_package.Tag, go.GenericValueHomeWitness.dirty_package.Marker<nint>>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -49,7 +50,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABEigoKUgoKAkoKUgoKCgpSCgoKCgoKUgoKygoKC", "23-23:1")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABEigoKUgoKAkoKUgoKCgpSCgoKCgoKUgoKygoKCloKCgoKC", "23-23:1")]
 // </GoSourcePositionMaps>
 
 namespace go;

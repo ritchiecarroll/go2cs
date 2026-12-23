@@ -51,6 +51,15 @@ internal static void main() {
     any a = mid.Mark;
     var (_, same) = a._<dirty.Marked<dirty.Tag, nint, dirty.MarkerΔshapeDyn<dirty.Tag, nint>>>(ᐧ);
     fmt.Println(same);
+
+    dirty.Marker<nint> m = new dirty_TagᴠMarker(((dirty.Tag)(@string)"x"));
+    dirty.Marker<nint> n = new dirty_TagᴠMarker(((dirty.Tag)(@string)"x"));
+    var seen = new map<dirty.Marker<nint>, nint>{[m] = 1};
+    seen[n]++;
+    var (t, isTag) = m._<dirty.Tag>(ᐧ);
+    var evalᴛ4 = AreEqual(m, n);
+    var evalᴛ5 = m.Name();
+    fmt.Printf("%T %v %v %v %v %v\n"u8, m, evalᴛ4, seen[m], evalᴛ5, t, isTag);
 }
 
 } // end main_package
