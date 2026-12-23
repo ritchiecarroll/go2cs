@@ -513,7 +513,7 @@ public static partial class GoReflect
 
         foreach (GoMethodSetEntry entry in golib.TypeExtensions.GetGoMethodSetEntries(element, valueIsPointer: true))
         {
-            if (entry.Method.Name == method)
+            if (entry.Emitted.Name == method)
             {
                 goMethod = entry.GoName;
                 break;

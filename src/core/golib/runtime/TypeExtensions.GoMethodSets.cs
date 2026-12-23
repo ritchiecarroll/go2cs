@@ -127,7 +127,19 @@ namespace go.golib;
 /// One method of a Go method set: the projected GO method name, and the emitted receiver method
 /// that carries it (its first parameter is the receiver).
 /// </summary>
-internal readonly record struct GoMethodSetEntry(string GoName, MethodInfo Method);
+/// <param name="GoName">The Go method name.</param>
+/// <param name="Emitted">The emitted method; still open when <see cref="RefusedOf"/> is set.</param>
+internal readonly record struct GoMethodSetEntry(string GoName, MethodInfo Emitted)
+{
+    /// <summary>
+    /// The type whose method this is when no route could close it over the type's arguments
+    /// (<see cref="golib.TypeExtensions.IsRefusedGoMethod"/>); <c>null</c> for every other method.
+    /// </summary>
+    public Type? RefusedOf { get; init; }
+
+    /// <summary>The method to read or bind. A refused one is refused here, by name: its name counts, its use does not work.</summary>
+    public MethodInfo Method => RefusedOf is null ? Emitted : throw golib.TypeExtensions.CannotCloseGoMethod(Emitted, RefusedOf);
+}
 
 public static partial class TypeExtensions
 {
@@ -187,23 +199,36 @@ public static partial class TypeExtensions
         // Every interface method must be satisfied by a candidate with the same name AND signature.
         // The EXACT emitted name is a full first pass; only when it satisfies nothing does the Go-name
         // projection run, so a Δ-renamed candidate can never displace a plainly-named one.
+        MethodInfo? refused = null;
+
         foreach (MethodInfo interfaceMethod in interfaceMethods)
         {
-            if (!Satisfies(interfaceMethod, candidates, false) && !Satisfies(interfaceMethod, candidates, true))
+            if (!Satisfies(interfaceMethod, candidates, false, ref refused) && !Satisfies(interfaceMethod, candidates, true, ref refused))
                 return false;
         }
 
-        return true;
+        // Every other method is there, so the answer hangs on one this program cannot read: never a silent false.
+        return refused is null ? true : throw CannotCloseGoMethod(refused, valueElement);
     }
 
     // Determines whether any candidate satisfies one interface method, comparing names either exactly
-    // or against the candidate's Go-name projection (see GoMethodNameMatches).
-    private static bool Satisfies(MethodInfo interfaceMethod, List<MethodInfo> candidates, bool projectGoName)
+    // or against the candidate's Go-name projection (see GoMethodNameMatches). A refused candidate
+    // (IsRefusedGoMethod) has the name but no signature to compare: it answers yes and is handed back in
+    // `refused`, unless a readable candidate answers.
+    private static bool Satisfies(MethodInfo interfaceMethod, List<MethodInfo> candidates, bool projectGoName, ref MethodInfo? refused)
     {
+        MethodInfo? unreadable = null;
+
         foreach (MethodInfo candidate in candidates)
         {
             if (!GoMethodNameMatches(candidate, projectGoName ? GoNameAttribute.GoNameOf(interfaceMethod) : interfaceMethod.Name, projectGoName))
                 continue;
+
+            if (IsRefusedGoMethod(candidate))
+            {
+                unreadable ??= candidate;
+                continue;
+            }
 
             if (!UnexportedMethodPackageMatches(interfaceMethod, candidate))
                 continue;
@@ -212,7 +237,11 @@ public static partial class TypeExtensions
                 return true;
         }
 
-        return false;
+        if (unreadable is null)
+            return false;
+
+        refused ??= unreadable;
+        return true;
     }
 
     // Go's UNEXPORTED-method rule: two same-named unexported methods from DIFFERENT packages are
@@ -463,10 +492,11 @@ public static partial class TypeExtensions
     //   2. With dynamic code: unify the receiver with the value's element type and MakeGenericMethod. A Go method
     //      cannot declare type parameters of its own, so every type parameter of the emitted method appears in its
     //      receiver, and the unification determines all of them.
-    //   3. Otherwise it is REFUSED BY NAME, as a Go panic. Never an open method: every consumer of the candidate
-    //      list binds what it is handed.
+    //   3. Otherwise null: the caller keeps the OPEN method in the list, which is the mark of a refused one
+    //      (IsRefusedGoMethod). Its NAME answers, and whoever would read its signature or bind it refuses BY NAME, as a
+    //      Go panic (CannotCloseGoMethod): fmt.Println of a struct that embeds a sync.Mutex asks for no Lock.
     [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("AOT", "IL3050", Justification = global::go.GoTypeRegistry.AotGuardedJustification)]
-    private static MethodInfo CloseGoMethod(MethodInfo open, Type receiverElement, bool pointerReceiver, Type valueElement)
+    private static MethodInfo? CloseGoMethod(MethodInfo open, Type receiverElement, bool pointerReceiver, Type valueElement)
     {
         if (GoMethodSource(valueElement)?.GoMethod(open.Name, pointerReceiver) is { IsGenericMethod: true } closed &&
             closed.GetGenericMethodDefinition() == open)
@@ -486,9 +516,20 @@ public static partial class TypeExtensions
             }
         }
 
-        throw builtin.panic($"go2cs: cannot close method {ProjectGoMethodName(open)} of {GoReflect.GoTypeName(valueElement)} over its type arguments: " +
-            "the type has no generated method source (IGoMethodSource) and this runtime cannot generate code");
+        return null;
     }
+
+    /// <summary>
+    /// Whether <paramref name="candidate"/>, a method of a candidate list, is one no route could close over its type's
+    /// arguments (<c>CloseGoMethod</c>): only such a method is still open there. Ask once the name has matched, before
+    /// reading a signature or binding.
+    /// </summary>
+    internal static bool IsRefusedGoMethod(MethodInfo candidate) => candidate.ContainsGenericParameters;
+
+    /// <summary>The refusal of a method of <paramref name="valueElement"/> no route could close, as a Go panic.</summary>
+    internal static PanicException CannotCloseGoMethod(MethodInfo open, Type valueElement) =>
+        builtin.panic($"go2cs: cannot close method {ProjectGoMethodName(open)} of {GoReflect.GoTypeName(valueElement)} over its type arguments: " +
+            "the type has no generated method source (IGoMethodSource) and this runtime cannot generate code");
 
     private static bool ReceiverCarriesEveryTypeParameter(MethodInfo open, Type receiverElement)
     {
@@ -634,7 +675,7 @@ public static partial class TypeExtensions
             // finds its OPEN definition (`String<K, V>(this Pair<K, V>)`). Every consumer of this
             // list binds what it is handed, and an open method binds nothing: reflect's CreateDelegate
             // threw, and the shell tiers missed. So it is closed HERE, once, over the value's own
-            // type arguments (CloseGoMethod), and an open method never leaves this list.
+            // type arguments (CloseGoMethod). One that cannot be closed stays open, as refused (IsRefusedGoMethod).
             if (method.ContainsGenericParameters)
             {
                 // golib's own generic extension methods (`slice<T>(this in slice<T>)`) are plumbing,
@@ -654,7 +695,7 @@ public static partial class TypeExtensions
                 if (!ReceiverCarriesEveryTypeParameter(method, receiverElement))
                     continue;
 
-                candidates.Add(CloseGoMethod(method, receiverElement, receiverIsPointer, valueElement));
+                candidates.Add(CloseGoMethod(method, receiverElement, receiverIsPointer, valueElement) ?? method);
                 continue;
             }
 
@@ -737,7 +778,7 @@ public static partial class TypeExtensions
                     byGoName[name] = candidate;
             }
 
-            return [.. byGoName.Select(static pair => new GoMethodSetEntry(pair.Key, pair.Value))
+            return [.. byGoName.Select(pair => new GoMethodSetEntry(pair.Key, pair.Value) { RefusedOf = IsRefusedGoMethod(pair.Value) ? key.element : null })
                                .OrderBy(static entry => entry.GoName, StringComparer.Ordinal)];
         });
     }
@@ -1046,10 +1087,11 @@ public static partial class TypeExtensions
 
         List<MethodInfo> candidates = GetGoMethodSetCandidates(valueElement, valueIsPointer);
         string first = "";
+        MethodInfo? refused = null; // a refused method is there by name, so it is not the missing one
 
         foreach (MethodInfo interfaceMethod in interfaceType.GetInterfaceMethods())
         {
-            if (Satisfies(interfaceMethod, candidates, false) || Satisfies(interfaceMethod, candidates, true))
+            if (Satisfies(interfaceMethod, candidates, false, ref refused) || Satisfies(interfaceMethod, candidates, true, ref refused))
                 continue;
 
             string name = ProjectGoMethodName(interfaceMethod);

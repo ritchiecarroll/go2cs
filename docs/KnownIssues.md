@@ -4135,6 +4135,41 @@ returns (`len(f())`).
      array<T, N>. 2026-12-11, P2 (E2 restack onto T33): 3b lands second, so the type-argument and struct-field arms
      and the sentence above read func() [?]int; Go's func() [3]int there waits for the same cure. -->
 
+## Under Native AOT, a type assertion can panic for a method a generic struct promotes from an embedded field {#under-native-aot-a-type-assertion-can-panic-for-a-method-a-generic-struct-promotes}
+
+**Symptom.** In a Native AOT executable (`PublishAot`), take a generic struct that embeds a type with methods:
+
+```go
+type cache[K comparable, V any] struct {
+	sync.Mutex
+	M map[K]V
+}
+```
+
+Asking such a value at run time for one of the promoted methods panics: `any(&c).(sync.Locker)`, a type switch with that
+case, `reflect.Type.Implements`, or `reflect.Value.MethodByName("Lock")`. The panic reads "go2cs: cannot close method Lock
+of main.cache[string,int] over its type arguments: the type has no generated method source (IGoMethodSource) and this
+runtime cannot generate code", and `recover` can catch it. An embedded interface gives the same panic for an interface
+that is not the embedded one but asks for one of its methods. Everything else works: calling `c.Lock()`, giving `&c` to a
+`sync.Locker` variable, `fmt.Println(&c)`, `json.Marshal(&c)`, and assertions to interfaces that ask for other methods.
+Under the JIT, and so with the default publish, all of it works.
+
+**Cause.** A .NET method of a generic type must be compiled for each type it is used with. For Native AOT, go2cs writes a
+table of these methods beside each generic struct. The methods that Go promotes from an embedded field are written by
+another step and are missing from that table. A struct that is not generic is not affected.
+
+**Workaround.** Convert the value to the interface in the code that knows its type (`var l sync.Locker = &c`) and pass the
+interface on. Or declare the promoted method on the generic struct yourself. Or publish without Native AOT.
+<!-- 2026-12-23 (i9), found by the Native AOT pass: row GenericInterfaceBelowEmbeds. Measured at this
+     branch with one scratch program, 46 cases, one per process, against go1.26.12: the JIT is right in all; Native AOT
+     win-x64, and the JIT with RuntimeFeature.IsDynamicCodeSupported=false, stop in the same 5, each an assertion,
+     Implements or MethodByName that asks for the promoted method. A 47th, the workaround with sync.Locker, passes on
+     both JIT arms. Before this cure, which is
+     golib's (the refused method stays in the candidate list, open, and only its use refuses), any read of the method set
+     refused: 21 of 29 cases stopped at 3103e696db, fmt.Println and json.Marshal of the cache above among them. The declared
+     method is measured for an interface with one method. The cause: go2cs-gen MethodSource sees the converter's methods, not
+     the promoted ones ImplementGenerator writes. The cure in the generator is planned after 1.26.12.1 (COORD). -->
+
 ## Under Native AOT, `reflect.New`, `MakeSlice`, `MakeChan` and `MakeMap` can panic for a type built at run time {#under-native-aot-reflect-new-makechan-and-makemap-can-exit-for-a-type-built-at-run-time}
 
 **Symptom.** In a Native AOT executable (`PublishAot`), these calls can panic with "go2cs: this Native AOT program holds
