@@ -820,6 +820,11 @@ project file it changes nothing, so a library cannot switch the check off for th
 A portable app built on a shipped platform and then RUN on another one is out of the build's sight. At start-up
 it prints a warning on standard error instead: for another operating system, and for the Linux build on another
 architecture (`linux-x64` run on `linux-arm64`).
+
+**Name the platform (`-r <rid>`) when the program will run on another one**, even when both are shipped. A portable
+build compiles against the platform it is built on. On another shipped platform .NET loads that platform's packages, so
+no warning is printed, but the constants are the build platform's: `os.O_CREATE` is 512 in a program built on macOS, and
+Linux reads 512 as `O_TRUNC`.
 <!-- Source: DESIGN-linux-arm64-flavour.md section 0 (lane G, claude/g-la64-design 7831a23193), SEAT 0, cut by C2 as
      claude/c2-la64-seat0 on master 0c553534df, with REVIEW-linux-arm64-flavour.md F4 folded in (COORD ruling R2,
      2026-11-09: its own target, RID-split by runtimes/ presence, RID-graph aware, win-arm64 a warning, the run-time
@@ -839,6 +844,12 @@ architecture (`linux-x64` run on `linux-arm64`).
      the heading, which named linux-arm64 as unshipped, became "Platforms the packages do not ship", and GO2CS3003's
      example moved to linux-riscv64, as S0's gate did. The old anchor is kept as an explicit id: go.lib.targets in the
      packages already published links to it. -->
+<!-- The portable-build paragraph: C2, 2026-12-23, on 35cdde844d (COORD's question: does cobra's start-up crash wait in
+     the go.* packages?). The crash does not: no go.* package declares the initializer. The constants do: they are C#
+     `const`, so the compiler copies the value. Measured with one C# program over go.os, compiled for each platform with
+     -p:GoCompileRuntimeIdentifier and run on linux-x64: O_CREATE 64 (linux), 64 (windows), 512 (darwin); O_TRUNC 512,
+     512, 1024; O_APPEND 1024, 1024, 8; O_SYNC 1052672, 4096, 128. runtime.GOOS, os.PathSeparator and os.DevNull read
+     linux in all three; nothing was printed on standard error. -->
 
 ## <a id="on-linux-arm64-15-standard-library-members-throw-when-called"></a>On arm64, a few standard-library members throw when called {#on-linux-arm64-15-standard-library-members-throw-when-called}
 
