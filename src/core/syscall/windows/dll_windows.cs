@@ -437,8 +437,9 @@ private struct StdCallInfo {
 // caller could be rewritten after the check (P3's read of revision 5). A block within 48 bytes of 2^64 wraps the
 // `lea` and passes the StackBase compare; the first read from it then faults, so nothing is called. A count above
 // 42 reaches int3, as Go's asm crashes (syscalln refuses it before the stub, with Go's text).
-// guard_check is the page's last 8 bytes: 0 in the image, and under Control Flow Guard the process image's own check
-// routine, written once before the page is made executable and compared with the rest. When it is not 0 the stub
+// guard_check is the page's last 8 bytes: 0 in the image, and in a Native AOT process under Control Flow Guard the
+// process image's own check routine, written once before the page is made executable and compared with the rest. A JIT
+// process keeps 0 there: its own calls are not checked, and Go checks none (Build says why). When it is not 0 the stub
 // calls it with Fn in RCX before anything else: the routine returns for a valid call target and ends the process
 // with the CFG fast fail otherwise, so Fn is checked as the process's own indirect calls are. The stub reads the
 // routine from its own read-only page, never from the caller's block or from writable memory, so no write a caller
@@ -456,8 +457,8 @@ private struct StdCallInfo {
 // The page is written while it is not executable, made read-execute (never both at once), compared with the image,
 // and registered with RtlAddFunctionTable, so an exception raised in a callback the native function makes
 // (syscall.NewCallback) unwinds through this frame as it does through any compiled frame (WindowsNewCallback's
-// callback-panic line); only then is the pointer published, once per process, through the type initializer. Under
-// Control Flow Guard only offset 0 is a valid call target where the page can be narrowed (section 6 of the design).
+// callback-panic line); only then is the pointer published, once per process, through the type initializer. In a JIT
+// process under Control Flow Guard no address on the page is a valid call target (section 6 of the design).
 // arm64 keeps the C# call: Go's arm64 trampoline passes integer registers only and never writes r2. A process that
 // cannot map executable memory (Arbitrary Code Guard) keeps it too, and says so once on stderr.
 private static unsafe class StdCallTrampoline {
@@ -550,30 +551,34 @@ private static unsafe class StdCallTrampoline {
                 return null;
             }
 
-            // Under CFG the stub checks Fn with the process's own check routine, which it reads from its own page's
-            // guard_check slot, before the call, JIT or Native AOT, as a CFG-instrumented caller's indirect call does
-            // (DESIGN §6). Narrowing the page to its entry is added
-            // where it can be: a Native AOT process built with CFG checks its own indirect calls, and its call to
-            // SetProcessValidCallTargets through the resolved pointer [LibraryImport] uses ends the process with a fast
-            // fail (TestSyscallTrampolineCfgDotnetCaller), so there the page keeps the default protection, every
-            // location valid. IsDynamicCodeSupported stands for "this caller's indirect calls are not checked": a wrong
-            // "narrow" ends the process, a wrong "default" only leaves the page wider.
+            // Under CFG the page follows what the process's own indirect calls do (DESIGN §6). IsDynamicCodeSupported
+            // stands for "managed code's calls are not checked".
+            //
+            // A JIT process: managed code makes no CFG check, and Go's trampoline makes none, so the stub makes none.
+            // Windows leaves some exported functions out of its valid call targets, kernel32's GetProcAddress among
+            // them, and a stub that asked ended the process at the first syscall.GetProcAddress (0xc0000409, fast-fail
+            // code 10). What closes the page instead: no location on it is a valid call target, its entry included, so
+            // code whose indirect calls are checked cannot enter the stub, and managed code can.
+            //
+            // A Native AOT process built with CFG checks its own indirect calls, so its call to the stub needs a valid
+            // entry: the page keeps the default protection, every location valid, and the stub checks Fn with the
+            // process's own routine, which it reads from its own page's guard_check slot, as the caller's own indirect
+            // call to Fn would be checked.
+            bool narrow = cfg && RuntimeFeature.IsDynamicCodeSupported;
             nuint guardCheck = 0;
 
-            if (cfg && (guardCheck = guardCheckRoutine()) == 0) {
+            if (cfg && !narrow && (guardCheck = guardCheckRoutine()) == 0) {
                 unavailable = "the process runs with Control Flow Guard and its image names no check routine";
                 return null;
             }
 
-            bool narrow = cfg && RuntimeFeature.IsDynamicCodeSupported;
-
             nuint size = (nuint)Environment.SystemPageSize;
             ReadOnlySpan<byte> image = Image;
 
-            // Under CFG the page is allocated with every location an invalid call target (PAGE_TARGETS_INVALID needs
+            // Narrowed, the page is allocated with every location an invalid call target (PAGE_TARGETS_INVALID needs
             // an executable protection, so nothing is written yet), made writable to take the image, then made
-            // executable without updating its targets, and offset 0 alone is marked valid. Without CFG it is
-            // allocated writable and made executable. Never writable and executable at once.
+            // executable without updating its targets. Otherwise it is allocated writable and made executable. Never
+            // writable and executable at once.
             page = narrow
                 ? win32VirtualAlloc(0, size, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READ | PAGE_TARGETS_INVALID)
                 : win32VirtualAlloc(0, size, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
@@ -600,15 +605,6 @@ private static unsafe class StdCallTrampoline {
             if (!new ReadOnlySpan<byte>((void*)page, GuardCheckOffset).SequenceEqual(image[..GuardCheckOffset]) ||
                 *(nuint*)(page + GuardCheckOffset) != guardCheck) {
                 return release(ref page, "the mapped page differs from the image", out unavailable);
-            }
-
-            if (narrow) {
-                CfgCallTargetInfo entry = new() { Offset = 0, Flags = CFG_CALL_TARGET_VALID };
-
-                if (!win32SetProcessValidCallTargets(win32GetCurrentProcess(), page, size, 1, &entry)) {
-                    string step = $"SetProcessValidCallTargets failed, error {Marshal.GetLastPInvokeError()}";
-                    return release(ref page, step, out unavailable);
-                }
             }
 
             win32FlushInstructionCache(win32GetCurrentProcess(), page, size);
@@ -676,13 +672,6 @@ private static unsafe class StdCallTrampoline {
         return true;
     }
 
-    // CFG_CALL_TARGET_INFO.
-    [StructLayout(LayoutKind.Sequential)]
-    private struct CfgCallTargetInfo {
-        public nuint Offset;
-        public nuint Flags;
-    }
-
     private const uint MEM_COMMIT = 0x00001000;
     private const uint MEM_RESERVE = 0x00002000;
     private const uint MEM_RELEASE = 0x00008000;
@@ -690,7 +679,6 @@ private static unsafe class StdCallTrampoline {
     private const uint PAGE_EXECUTE_READ = 0x20;
     private const uint PAGE_TARGETS_INVALID = 0x40000000;   // VirtualAlloc's meaning of the bit
     private const uint PAGE_TARGETS_NO_UPDATE = 0x40000000; // VirtualProtect's meaning of the same bit
-    private const nuint CFG_CALL_TARGET_VALID = 0x1;
     private const int ProcessControlFlowGuardPolicy = 7;
 }
 
@@ -722,10 +710,6 @@ private static unsafe partial bool win32RtlAddFunctionTable(uint* functionTable,
 [LibraryImport("kernel32.dll", EntryPoint = "GetProcessMitigationPolicy", SetLastError = true)]
 [return: MarshalAs(UnmanagedType.Bool)]
 private static unsafe partial bool win32GetProcessMitigationPolicy(nint process, int policy, void* buffer, nuint length);
-
-[LibraryImport("kernelbase.dll", EntryPoint = "SetProcessValidCallTargets", SetLastError = true)]
-[return: MarshalAs(UnmanagedType.Bool)]
-private static unsafe partial bool win32SetProcessValidCallTargets(nint process, nint virtualAddress, nuint regionSize, uint numberOfOffsets, void* offsetInformation);
 
 // The runtime-provided DLL loader entry points that OTHER packages reach by symbol via
 // `//go:linkname` — golang.org/x/sys/windows's LazyDLL/LazyProc route through `syscall.loadlibrary`

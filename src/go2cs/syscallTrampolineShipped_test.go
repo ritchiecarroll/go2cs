@@ -33,27 +33,35 @@ import (
 //   - under the JIT, a syscall.NewCallback pointer called through SyscallN (Native AOT's NewCallback is its own seat).
 //
 // A second run of each caller calls, through SyscallN, a function on a page whose every location is an invalid CFG
-// call target. Under CFG the stub's check of Fn ends the process with the CFG fast fail (0xc0000409) before the call,
-// as master's checked indirect call does; without CFG it returns 7. A third run, of the apphost with
+// call target. In a Native AOT process with CFG the stub's check of Fn ends the process with the CFG fast fail
+// (0xc0000409) before the call, as the process's own checked indirect call does. Under the JIT, whose own calls are not
+// checked, and without CFG, it returns 7, as Go's call does. A third run, of the apphost with
 // GO2CS_SYSCALL_TRAMPOLINE=off, takes the C# call: strtod reads 0, labs 7, one stderr line names the switch, and 19
 // words are refused by name.
 //
-// A fourth run, under the JIT, enters the stub directly with a block the program builds, Fn the same page and every
-// other word 0, so nothing the caller writes can carry or skip the check: under CFG it must also end with the fast
-// fail. (P3's re-read of revision 3: the stub then read its check routine from the caller's block, and this run
-// returned 7.) The stub's pointer is read by reflection, so the run is read under the JIT only.
+// A fourth run calls syscall.GetProcAddress and the function it answers, under the JIT and under plain Native AOT.
+// Windows leaves kernel32's GetProcAddress out of its valid CFG call targets, so while the stub checked Fn under the
+// JIT too, every JIT process ended here with the fast fail (hosted windows-2022 and windows-2025, 2026-12-23).
 //
-// A fifth run, under the JIT, enters the stub the same way with a block in native heap memory, Fn GetCurrentProcessId
+// The runs below read the stub's pointer by reflection, so they run under the JIT only.
+//
+// A run named native: msvcrt's bsearch, whose call of its comparison function CFG checks, gets the stub as that
+// function and a block on this thread's stack as the key, so the stub's first argument is the block. No location of
+// the stub's page may be a valid call target there, so CFG must end the process before the stub is entered. With the
+// entry marked valid it prints "native: the process id".
+//
+// A run named heap enters the stub from C# with a block in native heap memory, Fn GetCurrentProcessId
 // (a valid CFG target) and N 0: the stub must end it with __fastfail (0xc0000409) because the block is not on the
 // calling thread's stack (DESIGN section 6, revision 5). On revision 4 it prints "heap: the process id".
 //
-// A sixth run, under the JIT, does the same with a block in stack memory a returned helper left (below the stub's
+// A run named stale does the same with a block in stack memory a returned helper left (below the stub's
 // frame, above StackLimit): the stub must end it with the fast fail, because a block there can be overwritten by the
-// stub's own copy of the arguments between the CFG check of Fn and the call (P3's read of revision 5). On revision
+// stub's own copy of the arguments between a CFG check of Fn and the call (P3's read of revision 5). On revision
 // 5, whose lower bound is StackLimit, it prints "stale: the process id".
 //
 // Made to fail (DESIGN section 9): with `narrow = cfg` the aot-cfg caller ends at its first syscall with the fast
-// fail; without the stub's check the CFG callers' unmarked run prints 7.
+// fail; without the stub's check the aot-cfg caller's unmarked run prints 7; with the stub's check under the JIT the
+// JIT callers' GetProcAddress run ends with the fast fail.
 const shippedTrampolineProgram = `namespace go;
 
 using System;
@@ -70,6 +78,9 @@ public static unsafe class Program
     [DllImport("kernel32.dll")] private static extern int VirtualProtect(nint address, nuint size, uint protect, out uint old);
 
     private static uintptr one(uintptr a) => (nuint)a + 1;
+
+    [DllImport("msvcrt.dll", CallingConvention = CallingConvention.Cdecl)]
+    private static extern nint bsearch(void* key, void* elements, nuint count, nuint size, nint compare);
 
     // mov eax, 7; ret, on a page whose every location is an invalid call target under CFG
     private static nint unmarkedPage(bool cfg)
@@ -147,26 +158,37 @@ public static unsafe class Program
         Console.WriteLine("runtime: " + (RuntimeFeature.IsDynamicCodeSupported ? "jit" : "aot"));
         Console.WriteLine("cfg: " + (cfg ? 1 : 0));
 
-        if (args.Length > 0 && args[0] == "block")
+        if (args.Length > 0 && args[0] == "getproc")
         {
-            nint page = unmarkedPage(cfg);
-            nint stub = stubPointer("block");
+            var (kernel32, _) = syscall.LoadLibrary("kernel32.dll");
+            Console.WriteLine("getproc: calling");
+            Console.Out.Flush();
+            var (proc, err) = syscall.GetProcAddress(kernel32, "GetCurrentProcessId");
+            bool pid = err == default! && (nuint)syscall.SyscallN(proc).Item1 == (nuint)Environment.ProcessId;
+            Console.WriteLine("getproc: " + (pid ? "the process id" : "not the process id"));
+            return 0;
+        }
+
+        if (args.Length > 0 && args[0] == "native")
+        {
+            nint stub = stubPointer("native");
 
             if (stub == 0)
             {
                 return 0;
             }
 
-            // StdCallInfo with Fn the page and N, Args and the rest 0
+            // StdCallInfo on this thread's stack, Fn a valid target, N 0: nothing but CFG's check of the stub stops it
             nuint* block = stackalloc nuint[7];
 
             for (int i = 0; i < 7; i++) { block[i] = 0; }
 
-            block[0] = (nuint)page;
-            Console.WriteLine("block: calling");
+            block[0] = (nuint)syscall.NewLazyDLL("kernel32.dll").NewProc("GetCurrentProcessId").Addr();
+            byte element = 0;
+            Console.WriteLine("native: calling");
             Console.Out.Flush();
-            ((delegate* unmanaged<nuint*, void>)stub)(block);
-            Console.WriteLine("block: " + block[3]);
+            bsearch(block, &element, 1, 1, stub);
+            Console.WriteLine("native: " + (block[3] == (nuint)Environment.ProcessId ? "the process id" : block[3].ToString()));
             return 0;
         }
 
@@ -363,13 +385,14 @@ func shippedTrampolineRow(t *testing.T, cfgArm bool) {
 	common := []string{"strtod: 2.5", "labs: 7", words19, words42, "errno: 2"}
 
 	caller := func(arm string, cfg bool, name string, args ...string) {
+		jit := strings.HasPrefix(arm, "jit")
 		lines := append([]string{"cfg: 0"}, common...)
 
 		if cfg {
 			lines[0] = "cfg: 1"
 		}
 
-		if strings.HasPrefix(arm, "jit") {
+		if jit {
 			lines = append(lines, "runtime: jit", "callback: 42")
 		} else {
 			lines = append(lines, "runtime: aot")
@@ -380,7 +403,7 @@ func shippedTrampolineRow(t *testing.T, cfgArm bool) {
 
 		text, code = run(arm+" unmarked", nil, name, append(args, "unmarked")...)
 
-		if cfg {
+		if cfg && !jit {
 			expect(arm+" unmarked", text, code, fastFail, "unmarked: calling")
 
 			if strings.Contains(text, "unmarked: 7") {
@@ -390,12 +413,17 @@ func shippedTrampolineRow(t *testing.T, cfgArm bool) {
 			expect(arm+" unmarked", text, code, 0, "unmarked: 7")
 		}
 
-		if strings.HasPrefix(arm, "jit") {
-			text, code = run(arm+" block", nil, name, append(args, "block")...)
-			expect(arm+" block", text, code, fastFail, "block: calling")
+		if jit || !cfg {
+			text, code = run(arm+" getproc", nil, name, append(args, "getproc")...)
+			expect(arm+" getproc", text, code, 0, "getproc: the process id")
+		}
 
-			if strings.Contains(text, "block: 7") {
-				t.Errorf("%s block: a block the caller wrote reached an invalid CFG target; the check is the caller's", arm)
+		if jit {
+			text, code = run(arm+" native", nil, name, append(args, "native")...)
+			expect(arm+" native", text, code, fastFail, "native: calling")
+
+			if strings.Contains(text, "native: the process id") {
+				t.Errorf("%s native: a call CFG checks entered the stub; its entry is a valid call target", arm)
 			}
 
 			text, code = run(arm+" heap", nil, name, append(args, "heap")...)
