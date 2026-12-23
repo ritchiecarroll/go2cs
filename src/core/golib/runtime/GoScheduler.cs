@@ -560,8 +560,11 @@ public static class GoScheduler
             return;
         }
 
-        // A waker locked to its carrier does not use the run-next slot: that carrier serves one goroutine.
-        if (s_runNext && t_carrier is { InStep: true, Chain: < MaxRunNextChain } carrier && carrier.Mounted is not { LockedToThread: true })
+        // A waker locked to its carrier does not use the run-next slot: that carrier serves one goroutine. Nor does a step
+        // that has handed its P off (RunningSince is 0 from EnterBlocked to ExitBlocked): its thread is about to block, and
+        // the monitor empties the slot of a running step only.
+        if (s_runNext && t_carrier is { InStep: true, Chain: < MaxRunNextChain } carrier && carrier.Mounted is not { LockedToThread: true } &&
+            Volatile.Read(ref carrier.RunningSince) != 0)
         {
             goroutine.m_readyStep = step;
 
@@ -952,7 +955,8 @@ public static class GoScheduler
                 {
                     foreach (Carrier carrier in s_carriers)
                     {
-                        bool inStep = Volatile.Read(ref carrier.RunningSince) != 0 && carrier.Mounted is not null;
+                        long since = Volatile.Read(ref carrier.RunningSince);
+                        bool inStep = since != 0 && carrier.Mounted is not null;
                         bool native = inStep && carrier.Mounted is { } mounted && (Volatile.Read(ref mounted.m_nativeDepth) & 1) != 0;
 
                         // N5 3a: in a step, holding its P (RunningSince is cleared at a hand-off, and a retaken step is
@@ -981,14 +985,28 @@ public static class GoScheduler
 
                             if (Interlocked.CompareExchange(ref carrier.Retaken, 1, 0) == 0)
                             {
-                                // s_blocked rises here, under the lock and beside the pinned share, so that no reader of
-                                // SharedUnblocked (each holds this lock) sees the share without it. The P is released
-                                // after the walk.
-                                Interlocked.Increment(ref s_blocked);
-                                retake++;
+                                // The step read above may have ended, or handed its P off, before this exchange: its own
+                                // exchange found no retake then, and gave the P back. This retake would stand against
+                                // the carrier's next step, or against none if the carrier retires first, with one P
+                                // released too many. The carrier clears RunningSince before either of its exchanges, so
+                                // a step that got there first is seen here, and the retake is withdrawn. If the carrier
+                                // has met the retake meanwhile, the withdrawal fails and the retake counts.
+                                if (Volatile.Read(ref carrier.RunningSince) != since && Interlocked.CompareExchange(ref carrier.Retaken, 0, 1) == 1)
+                                {
+                                    if (pinned)
+                                        carrier.UnblockCounted();
+                                }
+                                else
+                                {
+                                    // s_blocked rises here, under the lock and beside the pinned share, so that no reader
+                                    // of SharedUnblocked (each holds this lock) sees the share without it. The P is
+                                    // released after the walk.
+                                    Interlocked.Increment(ref s_blocked);
+                                    retake++;
 
-                                if (!native)
-                                    sensed++;
+                                    if (!native)
+                                        sensed++;
+                                }
                             }
                             else if (pinned)
                             {
