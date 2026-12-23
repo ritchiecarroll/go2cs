@@ -131,12 +131,17 @@ func (v *Visitor) boolTypeParamRendersBool(expr ast.Expr) bool {
 }
 
 // boolTypeParamConversion renders a conversion with a bool type parameter on either end: `T(b)`, `bool(t)`, `flag(t)`
-// and `U(t)`. It answers false for every other conversion.
+// and `U(t)`. It answers false for every other conversion. A conversion to an interface is one of those: `any(t)` boxes t
+// as it is, with the type argument's own type, which `any(t).(T)` and a type switch then find.
 func (v *Visitor) boolTypeParamConversion(callExpr *ast.CallExpr, arg ast.Expr, expr, targetTypeName string) (string, bool) {
 	source, target := v.boolTypeParamOf(arg), v.boolTypeParamOf(callExpr)
 
 	if source == nil && target == nil || source != nil && source == target {
 		return expr, source != nil
+	}
+
+	if target == nil && types.IsInterface(v.info.TypeOf(callExpr)) {
+		return expr, false
 	}
 
 	if source != nil {
