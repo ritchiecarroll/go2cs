@@ -341,10 +341,23 @@ well-known modules.
 - **A type assertion finds another package's interface through an embedded field.** For `type W struct{ lib.V }`,
   where `lib.V` has an unexported method that `lib.Sealed` asks for, `v.(lib.Sealed)` and `case lib.Sealed:` read
   false, unless the package that declares `W` also converted one to `lib.Sealed`. `reflect.Type.Implements` read false
-  for a pointer to such a type. A few assertions still read false
+  for a pointer to such a type. The same held for a struct with several embeds, and for a generic one. A few assertions
+  still read false
   ([Known issues](../KnownIssues.md#another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused)).
   <!-- src/go2cs/sealedThroughEmbed.go; golib GoImplements and TypeImplements ask AdapterRegistry. Behavioral row
-       SealedInterfaceThroughEmbed. Found by R's three-package generator. COORD, 2026-12-22. -->
+       SealedInterfaceThroughEmbed. Found by R's three-package generator. COORD, 2026-12-22. Several embeds and generic
+       structs: merge a5b07ec14b (row 297); probes le1, le2 and li3 read false with the published 1.26.11.1, linux,
+       2026-12-23. -->
+- **`interface{}` as a type argument is `any`.** For a value of type `Set[any]`, `v.(Set[interface{}])` read false, and
+  `case Set[interface{}]:` did not match. The same held inside `[]Set[interface{}]` and in a map. Where the two met in one
+  expression, as in a call, the program did not build.
+  <!-- claude/c3-empty-interface-argument (row 298); row EmptyInterfaceTypeArgument. The published 1.26.11.1: probe lb1 reads
+       false three times, lb2 does not build (CS9174, CS1503), linux, 2026-12-23. -->
+- **A pointer to an element of a type parameter's array points into the array.** With `[T [4]byte | [8]byte]` and `d *T`,
+  `p := &(*d)[0]; *p = 0` changed a copy, and so did `&b.sum[i]` for a field of type `T`. It concerned a constraint with
+  arrays of more than one length, as code for several digest sizes has.
+  <!-- Train 39, merge ef262be2ff (row 291); row TypeParamArrayLengths. Probe lc1 loses all three stores with the published
+       1.26.11.1, linux, 2026-12-23. -->
 - **Values passed to a library's own sealed interface reach the library.** With `func New(options ...option)`, where
   `option` is an interface with an unexported method, `lib.New(lib.WithName{"x"})` compiled and ran, and the library's
   call of that method did nothing or got a zero value. The same held for a function type, a generic type or a deeper
@@ -745,6 +758,27 @@ group, which go2cs refuses by name.
        funcValueForeignValue; behavioral row ForeignValueSlice. COORD 20261222T172813Z. -->
   <!-- src/go2cs/foreignGenericValueCall.go; behavioral rows ForeignValueConstraintBody and ForeignValueTypeConstraint
        (lib/unsafe.go, lib/dot.go, lib/renamed.go, lib/mid). COORD 20261222T160347Z and 20261222T200308Z. -->
+- **A type parameter can be handed on to another package's generic function.** With `func Show[T Namer](t T)` in `lib`, a
+  function `func twice[T Named](t T) string { return lib.Show(t) }` did not build when `Named` is an interface of your
+  own with the same methods.
+  <!-- Train 39, merges ceb8cd83ba (row 277), 137a005de3 (row 290) and 8aeb4dd737 (row 294); row ForeignValueTypeConstraint
+       (lib/hand, middle.go, bases.go). Probe lk1 ends in CS0314 with the published 1.26.11.1, linux, 2026-12-23. -->
+- **A generic type builds at a value whose method returns the value's own type.** With
+  `type Map[K comparable, V Cloneable[V]]` in a library, `Map[string, CloneableMap[string, string]]` did not build when
+  `CloneableMap`'s `Clone` returns a `CloneableMap`. TypeScript's compiler in Go has this shape, and all of its 138
+  packages convert now.
+  <!-- Train 39, merge 92d23d1141 (row 281); row GenericValueHomeWitness. Probe lf1 does not build with the published
+       1.26.11.1, linux, 2026-12-23. The 138 packages: COORD, 2026-12-23. -->
+- **`append` to a slice type of your own takes the element's type.** With `type Name string` and `type Names []Name`,
+  `names = append(names, "c")` did not build. `v := append(Names(nil), "c")` built and stopped with a .NET cast error.
+  The same held for an untyped number, and for a value of a type of its own, such as a `Row` appended to a
+  `[][]string` type.
+  <!-- coord/append-element-casts (row 299). The published 1.26.11.1, linux, 2026-12-23: probes la1 (a package variable), la3
+       (a field), lh2 (a local), lh4 (a number), la4 (a Row) end in CS0029; lh1, li1 and li2 in an InvalidCastException.
+       A bool expression and a func literal, lh3 and lh5, were right there. -->
+- **A blank name beside another in a `for` clause builds**, as in `for i, _ := 0, 1; i < 2; i++`.
+  <!-- Train 39, merge 331c528f7e (row 273); row LoopTwoKinds. Probe ld5 ends in CS1003 with the published 1.26.11.1; two
+       variables of two kinds, ld6, built there. -->
 - **A type parameter constrained by a slice, a map, a pointer or a number converts in more places.** `[S ~[]Shape]` with
   the package's own `Shape`, a composite literal of a type parameter's type, `m["x"]["n"]++` on a type parameter over a
   nested map, and a constant given to a type parameter that admits complex numbers, as in samber/lo's `Sum`, all
@@ -1072,7 +1106,8 @@ group, which go2cs refuses by name.
        COORD rulings 2026-12-07: NEWS in this block (b); LikePtr stays printed, parity never exclude. -->
 - **`google.golang.org/grpc` builds in two more places**: its health package, where a function literal returns the
   results of a call with other result types, and its xds client, where two imported packages named `status` each keep
-  their own type.
+  their own type. grpc's test projects compile too.
+  <!-- The six test projects: merge 68769dc714 (row 295). -->
   <!-- src/go2cs/convFuncLit.go forwardedTupleDiffers; behavioral test FuncLiteralDeclaredResultIface. -->
   <!-- src/go2cs/importOperations.go markAliasKeysOfUnpublishedTypes; TestTypeKeepsItsPackageBesideASameNamedAlias. Found
        in go-control-plane's discovery service, which grpc's xds client reads. -->
@@ -2177,6 +2212,8 @@ changes the announcement names.
 | de94fd08b4 | A type embedded twice at different depths gives an interface the nearer one's method. |
 | 2469351814 | A name that two embeds tie for stays ambiguous through a defined type, and another package's defined type ranks its fields at their own depth. |
 | d010755862 | A masked shift is an `int` where its type is read, so arithmetic on it is not done in 32 bits; a func value from a slice, a map or a method expression keeps its `recover` when it is deferred. |
+| ef262be2ff | A pointer to an element of a type parameter's array, over arrays of several lengths, points into the array. |
+| a5b07ec14b | A type assertion to an interface with an unexported method finds a struct with several embeds, and a generic one. |
 
 ### `reflect` and `unsafe`
 
@@ -2260,6 +2297,8 @@ changes the announcement names.
 | 57599d4ac8 | Another package's generic function that reads its value through `unsafe` gets the value. |
 | 5227d3cf62 | A map of another package's type in a defined slice keeps its name inside a generic type or a func type. |
 | 97d9d94305 | A value handed on to a generic that uses `unsafe` and to one that does not; `unsafe` dot-imported or renamed. |
+| ceb8cd83ba, 137a005de3 | A type parameter is handed on to another package's generic function whose constraint is spelled another way. |
+| 92d23d1141 | A generic type builds at a value whose method returns the value's own type, in every package that names it. |
 
 ### Code that failed to compile
 
@@ -2310,6 +2349,8 @@ changes the announcement names.
 | bb7f300737 | A `:=` of several values can give a pointer parameter a new pointer. |
 | d9da54f604 | A function literal that returns a call's results states its declared result types. |
 | 1476c85aa1 | Two imported packages with one name each keep their own types. |
+| 331c528f7e | A blank name beside another in a `for` clause builds. |
+| 68769dc714 | grpc's test projects compile: two packages of one name that no file imports are told apart, and four smaller causes. |
 
 ### Code that reads closer to Go
 

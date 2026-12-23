@@ -49,8 +49,8 @@ release.
 - **`reflect` and `unsafe` agree with Go in many more places**: array lengths, pointers that pass through `reflect`,
   `unsafe.Slice`, and slice and string headers. [More](news/release-1-26-12-1.md#reflect-and-unsafe-now-gos).
 - **Much more Go code builds**: generic code with method constraints, methods promoted through several embedded types,
-  types that share a name with a .NET type, and more forms of `defer`, `go` and `select`. Kubernetes' client-go, zap,
-  grpc and go-toml are among the modules these shapes come from.
+  types that share a name with a .NET type, `append` to a slice type of your own, and more forms of `defer`, `go` and
+  `select`. Kubernetes' client-go, zap, grpc and go-toml are among the modules these shapes come from.
   [More](news/release-1-26-12-1.md#go-code-that-did-not-build).
 - **cgo packages build their own C code.** `go2cs -cgo` compiles the C functions in a preamble and a package's `.c` files,
   and converts together with the rest of a module. [More](news/release-1-26-12-1.md#cgo).
