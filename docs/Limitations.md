@@ -472,9 +472,11 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
   default. Such a program checks its own indirect calls, and `syscall`'s call trampoline checks the function it is given
   the same way: an address that Windows leaves off its list of valid call targets ends the process with `0xc0000409`
   and no go2cs message, where Go calls it. An address computed by offset inside a system DLL is one, and so are a few
-  exported functions, `GetProcAddress` among them, so `syscall.GetProcAddress` ends such a program: look functions up
-  with `LazyProc` or `golang.org/x/sys/windows` instead. A program run with .NET's JIT, and a Native AOT program with
-  the default settings, make no such check, as Go makes none. The trampoline has one more check with the same exit code,
+  exported functions of `kernel32.dll`, `kernelbase.dll` and `ntdll.dll`: `GetProcAddress`, `RaiseException`,
+  `SetThreadContext`, `SwitchToFiber` and others of that kind. So `syscall.GetProcAddress` ends such a program: look
+  functions up with `LazyProc` (or the one of `golang.org/x/sys/windows`) instead. Every other program makes no such check, as Go
+  makes none: one run with .NET's JIT, one published ReadyToRun or as a single file, and a Native AOT program with the
+  default settings. The trampoline has one more check with the same exit code,
   in every program: its argument block must lie on the calling thread's live stack, which every `Proc.Call` and
   `SyscallN` meets.
   <!-- docs/phase4/DESIGN-syscall-windows-amd64-trampoline.md section 6, revision 6 (2026-12-23). From 2026-11-28 to

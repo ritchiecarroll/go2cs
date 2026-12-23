@@ -21,16 +21,19 @@ import (
 // The windows/amd64 syscall trampoline as it ships (docs/phase4/DESIGN-syscall-windows-amd64-trampoline.md, sections
 // 6 and 9). TestSyscallTrampolineCfgDotnetCaller measures the readings with a probe that copies syscall's choices;
 // this row runs the repository's own syscall package, so a wrong choice in the shipped class goes red here. A program
-// against golib and syscall, in the shapes the converter emits (LazyProc.Call, SyscallN), runs in the four callers a
+// against golib and syscall, in the shapes the converter emits (LazyProc.Call, SyscallN), runs in the callers a
 // converted program can have: the JIT through its apphost and through dotnet, Native AOT, and Native AOT built with
-// <ControlFlowGuard>Guard</ControlFlowGuard>. Each prints:
+// <ControlFlowGuard>Guard</ControlFlowGuard>; and three more under CoreCLR: a project that sets PublishAot, built and
+// not published (the SDK turns RuntimeFeature.IsDynamicCodeSupported off there), a ReadyToRun publish, and a
+// self-contained single file. Each prints:
 //
-//   - its runtime and whether the process runs with CFG;
+//   - its runtime, jit for every CoreCLR process, and whether the process runs with CFG;
 //   - strtod("2.5") through LazyProc.Call, which reads 2.5 only through the trampoline (the fallback reads 0);
 //   - labs(-7), an integer result;
 //   - _snprintf with 42 words, Go's MaxArgs: every word reaches the callee;
 //   - GetFileAttributesW on a missing file through SyscallN: last-error, read from the TEB by the stub, is 2;
-//   - under the JIT, a syscall.NewCallback pointer called through SyscallN (Native AOT's NewCallback is its own seat).
+//   - with dynamic code, a syscall.NewCallback pointer called through SyscallN (Native AOT's NewCallback is its own
+//     seat).
 //
 // A second run of each caller calls, through SyscallN, a function on a page whose every location is an invalid CFG
 // call target. In a Native AOT process with CFG the stub's check of Fn ends the process with the CFG fast fail
@@ -43,7 +46,7 @@ import (
 // Windows leaves kernel32's GetProcAddress out of its valid CFG call targets, so while the stub checked Fn under the
 // JIT too, every JIT process ended here with the fast fail (hosted windows-2022 and windows-2025, 2026-12-23).
 //
-// The runs below read the stub's pointer by reflection, so they run under the JIT only.
+// The runs below read the stub's pointer by reflection and enter it without syscall's own call.
 //
 // A run named block enters the stub from C# with a block the program builds, Fn the same page of invalid targets and
 // every other word 0: it returns 7, the call Go would make. (Until 2026-12-23 the stub checked Fn there too, and the
@@ -51,8 +54,10 @@ import (
 //
 // A run named native: msvcrt's bsearch, whose call of its comparison function CFG checks, gets the stub as that
 // function and a block on this thread's stack as the key, so the stub's first argument is the block. No location of
-// the stub's page may be a valid call target there, so CFG must end the process before the stub is entered. With the
-// entry marked valid it prints "native: the process id".
+// the stub's page may be a valid call target there, so CFG must end the process before the stub is entered. The block is
+// one the stub accepts, its Fn an export with a result the program can see, so with the entry marked valid the run
+// prints "native: the process id". The stub's own refusals end a process with the same exit code, so the plain Native
+// AOT caller, without CFG, is the control: the same call there must print "native: the process id".
 //
 // A run named heap enters the stub from C# with a block in native heap memory, Fn GetCurrentProcessId
 // (a valid CFG target) and N 0: the stub must end it with __fastfail (0xc0000409) because the block is not on the
@@ -65,7 +70,8 @@ import (
 //
 // Made to fail (DESIGN section 9): with `narrow = cfg` the aot-cfg caller ends at its first syscall with the fast
 // fail; without the stub's check the aot-cfg caller's unmarked run prints 7; with the stub's check under the JIT the
-// JIT callers' GetProcAddress run ends with the fast fail.
+// JIT callers' GetProcAddress run ends with the fast fail; with IsDynamicCodeSupported alone as the question, as at
+// 5b25a28e68, the jit-publishaot caller's does.
 const shippedTrampolineProgram = `namespace go;
 
 using System;
@@ -97,7 +103,7 @@ public static unsafe class Program
         return page;
     }
 
-    // The stub's pointer, read by reflection (JIT only), or 0 with a line saying why.
+    // The stub's pointer, read by reflection, or 0 with a line saying why.
     private static nint stubPointer(string run)
     {
         var field = typeof(syscall_package).GetNestedType("StdCallTrampoline", BindingFlags.NonPublic)
@@ -159,7 +165,10 @@ public static unsafe class Program
         uint flags = 0;
         GetProcessMitigationPolicy(GetCurrentProcess(), 7, &flags, sizeof(uint));
         bool cfg = (flags & 1) != 0;
-        Console.WriteLine("runtime: " + (RuntimeFeature.IsDynamicCodeSupported ? "jit" : "aot"));
+        // The host gives every CoreCLR process the list of its platform assemblies; a Native AOT process has none
+        bool coreclr = AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") is not null;
+        Console.WriteLine("runtime: " + (coreclr ? "jit" : "aot"));
+        Console.WriteLine("dynamic code: " + (RuntimeFeature.IsDynamicCodeSupported ? 1 : 0));
         Console.WriteLine("cfg: " + (cfg ? 1 : 0));
 
         if (args.Length > 0 && args[0] == "getproc")
@@ -315,19 +324,30 @@ const shippedTrampolineProjectHead = `<Project Sdk="Microsoft.NET.Sdk">
 `
 
 // TestSyscallTrampolineShipped reads the JIT callers, the off switch and plain Native AOT;
-// TestSyscallTrampolineShippedCfg reads Native AOT + CFG. One Native AOT publish of the golib + syscall closure takes
-// 15 to 25 minutes on the hosted windows runner, so each test makes one and fits cgo-e2e's 40-minute deadline.
-func TestSyscallTrampolineShipped(t *testing.T) { shippedTrampolineRow(t, false) }
+// TestSyscallTrampolineShippedCfg reads Native AOT + CFG; TestSyscallTrampolineShippedCoreClr reads the other three
+// CoreCLR callers. One Native AOT publish of the golib + syscall closure takes 15 to 25 minutes on the hosted windows
+// runner, so a test makes one at most and fits cgo-e2e's 40-minute deadline.
+func TestSyscallTrampolineShipped(t *testing.T) { shippedTrampolineRow(t, shippedDefaults) }
 
-func TestSyscallTrampolineShippedCfg(t *testing.T) { shippedTrampolineRow(t, true) }
+func TestSyscallTrampolineShippedCfg(t *testing.T) { shippedTrampolineRow(t, shippedAotCfg) }
 
-func shippedTrampolineRow(t *testing.T, cfgArm bool) {
+func TestSyscallTrampolineShippedCoreClr(t *testing.T) { shippedTrampolineRow(t, shippedCoreClr) }
+
+type shippedCallers int
+
+const (
+	shippedDefaults shippedCallers = iota
+	shippedAotCfg
+	shippedCoreClr
+)
+
+func shippedTrampolineRow(t *testing.T, callers shippedCallers) {
 	if runtime.GOOS != "windows" || runtime.GOARCH != "amd64" {
 		t.Skipf("the trampoline is windows/amd64 only: NOT MEASURED on %s/%s", runtime.GOOS, runtime.GOARCH)
 	}
 
-	// Each arm makes a Native AOT publish (15 to 25 minutes hosted), past a plain `go test ./...` deadline, so the
-	// rows run where the other end-to-end rows do: the cgo-e2e stage sets this switch.
+	// Each row builds the golib + syscall closure, two of them under Native AOT (15 to 25 minutes hosted), past a plain
+	// `go test ./...` deadline, so the rows run where the other end-to-end rows do: the cgo-e2e stage sets this switch.
 	if os.Getenv(testsE2EEnv) != "1" {
 		t.Skipf("opt-in (%s=1): publishes the trampoline row under Native AOT", testsE2EEnv)
 	}
@@ -353,6 +373,13 @@ func shippedTrampolineRow(t *testing.T, cfgArm bool) {
 `
 
 	dir := t.TempDir()
+
+	if callers == shippedCoreClr {
+		// In the project, as a program's author sets it, so that the build without a publish reads it too
+		project = strings.Replace(project, "  </PropertyGroup>\n",
+			"    <PublishAot Condition=\"'$(ProbeAot)' == '1'\">true</PublishAot>\n  </PropertyGroup>\n", 1)
+	}
+
 	writeCgoFixture(t, dir, "shippedprobe.csproj", project)
 	writeCgoFixture(t, dir, "Program.cs", shippedTrampolineProgram)
 	env := append(os.Environ(), "DOTNET_CLI_TELEMETRY_OPTOUT=1", "DOTNET_NOLOGO=1", "MSBUILDDISABLENODEREUSE=1")
@@ -419,10 +446,13 @@ func shippedTrampolineRow(t *testing.T, cfgArm bool) {
 			lines[0] = "cfg: 1"
 		}
 
-		if jit {
-			lines = append(lines, "runtime: jit", "callback: 42")
-		} else {
-			lines = append(lines, "runtime: aot")
+		switch {
+		case arm == "jit-publishaot":
+			lines = append(lines, "runtime: jit", "dynamic code: 0")
+		case jit:
+			lines = append(lines, "runtime: jit", "dynamic code: 1", "callback: 42")
+		default:
+			lines = append(lines, "runtime: aot", "dynamic code: 0")
 		}
 
 		text, code := run(arm, nil, name, args...)
@@ -443,6 +473,12 @@ func shippedTrampolineRow(t *testing.T, cfgArm bool) {
 		if jit || !cfg {
 			text, code = run(arm+" getproc", nil, name, append(args, "getproc")...)
 			expect(arm+" getproc", text, code, 0, "getproc: the process id")
+		}
+
+		if !jit && !cfg {
+			// The control of the native run below: without CFG nothing refuses the call, and the stub takes the block
+			text, code = run(arm+" native", nil, name, append(args, "native")...)
+			expect(arm+" native", text, code, 0, "native: the process id")
 		}
 
 		if jit {
@@ -473,7 +509,24 @@ func shippedTrampolineRow(t *testing.T, cfgArm bool) {
 		}
 	}
 
-	if cfgArm {
+	if callers == shippedCoreClr {
+		exe := func(out string) string { return filepath.Join(dir, out, "shippedprobe.exe") }
+
+		sdk("PublishAot project build", "build", "-c", "Release", "-nologo", "-p:ProbeAot=1", "-o",
+			filepath.Join(dir, "publishaot"))
+		caller("jit-publishaot", true, exe("publishaot"))
+
+		sdk("ReadyToRun publish", "publish", "-c", "Release", "-r", "win-x64", "-nologo", "--self-contained", "false",
+			"-p:PublishReadyToRun=true", "-o", filepath.Join(dir, "r2r"))
+		caller("jit-r2r", true, exe("r2r"))
+
+		sdk("single-file publish", "publish", "-c", "Release", "-r", "win-x64", "-nologo", "--self-contained", "true",
+			"-p:PublishSingleFile=true", "-o", filepath.Join(dir, "single"))
+		caller("jit-singlefile", true, exe("single"))
+		return
+	}
+
+	if callers == shippedAotCfg {
 		sdk("Native AOT + CFG publish", "publish", "-c", "Release", "-r", "win-x64", "-nologo", "-p:PublishAot=true",
 			"-p:ControlFlowGuard=Guard", "-o", filepath.Join(dir, "aotcfg"))
 		caller("aot-cfg", true, filepath.Join(dir, "aotcfg", "shippedprobe.exe"))
