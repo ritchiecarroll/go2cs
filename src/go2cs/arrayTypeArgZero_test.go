@@ -251,6 +251,16 @@ func (b *Box[T]) Paired(v T) *T {
 	return paired
 }
 
+type Held[T any] struct{ v T }
+
+// The value is copied, as the store it replaces copies it: with an array as T the box shared its elements with h.v, and
+// with the parameter of Paired. Without a message, in every release before.
+func (h *Held[T]) Stored() *T {
+	stored := new(T)
+	*stored = h.v
+	return stored
+}
+
 func (b *Box[T]) ReadsP(f func(*T) T) *T {
 	readsP := new(T)
 	*readsP = f(readsP)
@@ -293,7 +303,7 @@ func apart[T any](v T) *T {
 
 func main() {
 	b := &Box[[2]int]{}
-	println(len(*b.Paired([2]int{1, 2})), len(*b.Apart([2]int{3, 4})), *concrete())
+	println(len(*b.Paired([2]int{1, 2})), len(*b.Apart([2]int{3, 4})), *concrete(), len((&Held[[2]int]{}).Stored()))
 	println(len(*carried([2]int{1, 2})), *carried(5), len(*apart([2]int{1, 2})))
 }
 `)
@@ -327,14 +337,15 @@ func main() {
 	mainCs := readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "newstore", "main.cs"))
 
 	for _, want := range []string{
-		"var paired = Ꮡ(v);",
+		"var paired = Ꮡ(v.ΔCopy());",
+		"var stored = Ꮡ(h.v.ΔCopy());",
 		"var readsP = @new<T>();",
 		"var apart = @new<T>();",
 		"apart.ValueSlot = v", // v.ΔCopy() at the union with P2's G1 (an extra copy after the entry copy; post-.5)
 		"var concrete = @new<nint>();",
 		"concrete.Value = 1;",
 		"static ж<T> carried<T, Tᴀ>(T v)",
-		"var carried = Ꮡ(v);",
+		"var carried = Ꮡ(v.ΔCopy());",
 		"var free = GoArrayZero.New<T, Tᴀ>();",
 	} {
 		if !strings.Contains(mainCs, want) {

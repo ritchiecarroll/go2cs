@@ -84,7 +84,7 @@ internal static ж<T> boxed<T, Tᴀ>(T v)
 {
     v = v.ΔCopy();
 
-    var p = Ꮡ(v);
+    var p = Ꮡ(v.ΔCopy());
     return p;
 }
 
@@ -93,7 +93,7 @@ internal static (T, bool) boxedCopy<T, Tᴀ>(T v)
 {
     v = v.ΔCopy();
 
-    var p = Ꮡ(v);
+    var p = Ꮡ(v.ΔCopy());
     return (p.ValueSlot.ΔCopy(), AreEqual(p.ValueSlot, v));
 }
 
@@ -110,6 +110,41 @@ internal static void boxes() {
     var evalᴛ1 = boxed<@string, ᴀnone>(textˢ);
     var evalᴛ2 = boxed<slice<nint>, ᴀnone>(slice<nint>([6]));
     fmt.Println("boxed:", p.Value.Clone(), q.Value, evalᴛ1.Value, evalᴛ2.ValueSlot, c.Clone(), same, d, sameInt, e.ΔClone(), sameStruct);
+}
+
+partial struct kept<T> {
+    internal T v;
+}
+
+internal static partial (T, T, T, T) storedApart<T, Tᴀ>(T vʗp, Action<ж<T>> change)
+    where Tᴀ : IGoArrayDims
+{
+    ref var v = ref heap(vʗp.ΔCopy(), out var Ꮡv);
+
+    var h = Ꮡ(new kept<T>(v.ΔCopy()));
+    var field = Ꮡ(h.v.ΔCopy());
+    change(h.Ꮡv);
+    var param = Ꮡ(v.ΔCopy());
+    change(Ꮡv);
+    var local = v.ΔCopy();
+    var first = Ꮡ(local.ΔCopy());
+    change(first);
+    return (field.ValueSlot.ΔCopy(), param.ValueSlot.ΔCopy(), first.ValueSlot.ΔCopy(), local);
+}
+
+internal static void storesApart() {
+    var (ᴛ1, ᴛ2, ᴛ3, ᴛ4) = storedApart<array<nint>, ᴀ2>(array<nint>([1, 2]), [GoFunc("storesApart.func1")] ([GoArrayDims(2)] ж<array<nint>> p) => {
+        p.Value[0] += 10;
+    });
+    fmt.Println(ᴛ1, ᴛ2, ᴛ3, ᴛ4);
+    var (ᴛ5, ᴛ6, ᴛ7, ᴛ8) = storedApart<withArray, ᴀnone>(new withArray(array<nint>([3, 4])), [GoFunc("storesApart.func2")] (ж<withArray> p) => {
+        p.a[1] += 10;
+    });
+    fmt.Println(ᴛ5, ᴛ6, ᴛ7, ᴛ8);
+    var (ᴛ9, ᴛ10, ᴛ11, ᴛ12) = storedApart<nint, ᴀnone>(5, [GoFunc("storesApart.func3")] (ж<nint> p) => {
+        p.Value += 10;
+    });
+    fmt.Println(ᴛ9, ᴛ10, ᴛ11, ᴛ12);
 }
 
 internal static partial void main() {
@@ -146,6 +181,7 @@ internal static partial void main() {
 
     elements();
     boxes();
+    storesApart();
 }
 
 } // end main_package

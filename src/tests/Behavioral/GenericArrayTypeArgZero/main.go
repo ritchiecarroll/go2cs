@@ -83,6 +83,31 @@ func boxes() {
 	fmt.Println("boxed:", *p, *q, *boxed("text"), *boxed([]int{6}), c, same, d, sameInt, e, sameStruct)
 }
 
+type kept[T any] struct{ v T }
+
+// The box is a copy of the value stored in it, as the store makes one: what changes the value later, or the box, leaves the
+// other alone, also where T is an array.
+func storedApart[T any](v T, change func(*T)) (T, T, T, T) {
+	h := &kept[T]{v}
+	field := new(T)
+	*field = h.v
+	change(&h.v)
+	param := new(T)
+	*param = v
+	change(&v)
+	local := v
+	first := new(T)
+	*first = local
+	change(first)
+	return *field, *param, *first, local
+}
+
+func storesApart() {
+	fmt.Println(storedApart([2]int{1, 2}, func(p *[2]int) { p[0] += 10 }))
+	fmt.Println(storedApart(withArray{[2]int{3, 4}}, func(p *withArray) { p.a[1] += 10 }))
+	fmt.Println(storedApart(5, func(p *int) { *p += 10 }))
+}
+
 func main() {
 	a, b := z[[16]byte]()
 	fmt.Println("[16]byte:", a, b)
@@ -119,4 +144,5 @@ func main() {
 
 	elements()
 	boxes()
+	storesApart()
 }

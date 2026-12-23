@@ -908,8 +908,9 @@ type Visitor struct {
 	// unsizedNewStores maps a `p := new(T)` whose zero a type parameter can leave short to the x of the `*p = x` that
 	// overwrites it on the next statement (collectUnsizedNewStores); the pair emits as one box built from x, and
 	// unsizedNewStoreStmts holds the store statements that pairing absorbs.
-	unsizedNewStores     map[*ast.CallExpr]ast.Expr
-	unsizedNewStoreStmts map[ast.Stmt]bool
+	unsizedNewStores       map[*ast.CallExpr]ast.Expr
+	unsizedNewStoreStmts   map[ast.Stmt]bool
+	unsizedNewStoreTargets map[*ast.CallExpr]ast.Expr // the `*p` of that store, which decides whether x is copied
 
 	// untypedConstContexts maps an UNTYPED constant subexpression to the resolved type of its
 	// enclosing typed constant expression — the context go/types drops when it leaves constant

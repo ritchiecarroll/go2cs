@@ -368,6 +368,7 @@ func (v *Visitor) collectUnsizedZeroExemptReads(file *ast.File) {
 func (v *Visitor) collectUnsizedNewStores(file *ast.File) {
 	v.unsizedNewStores = map[*ast.CallExpr]ast.Expr{}
 	v.unsizedNewStoreStmts = map[ast.Stmt]bool{}
+	v.unsizedNewStoreTargets = map[*ast.CallExpr]ast.Expr{}
 
 	pair := func(list []ast.Stmt) {
 		for i := 0; i+1 < len(list); i++ {
@@ -423,6 +424,7 @@ func (v *Visitor) collectUnsizedNewStores(file *ast.File) {
 
 			v.unsizedNewStores[call] = store.Rhs[0]
 			v.unsizedNewStoreStmts[store] = true
+			v.unsizedNewStoreTargets[call] = store.Lhs[0]
 		}
 	}
 
