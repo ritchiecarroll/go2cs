@@ -416,14 +416,16 @@ public static class GoScheduler
     private static void ReadSurplus()
     {
         lock (s_carriersLock)
+        {
             s_surplusLow = Math.Min(s_surplusLow, SurplusCarriers());
 
-        if (++s_surplusTicks < SurplusWindowTicks)
-            return;
+            if (++s_surplusTicks < SurplusWindowTicks)
+                return;
 
-        Volatile.Write(ref s_surplus, Math.Max(s_surplusLow, 0));
-        s_surplusLow = int.MaxValue;
-        s_surplusTicks = 0;
+            Volatile.Write(ref s_surplus, Math.Max(s_surplusLow, 0));
+            s_surplusLow = int.MaxValue;
+            s_surplusTicks = 0;
+        }
     }
 
     private static int s_peakCarriers;
@@ -1315,6 +1317,11 @@ public static class GoScheduler
             Thread = Thread.CurrentThread;
             m_baseContext = ExecutionContext.Capture();
 
+            // Whether the last turn of the loop ran a step. A carrier back from the idle wait may be the ONE a waker chose
+            // for the item it queued: it takes from the queue first, or the wake is spent and the item waits for the next
+            // idle timeout. A new carrier was started for work too.
+            bool stepped = false;
+
             while (true)
             {
                 Item item;
@@ -1349,7 +1356,7 @@ public static class GoScheduler
                     Interlocked.Increment(ref s_runNextSteps);
                     item = new Item(next, next.TakeReadyStep());
                 }
-                else if (Volatile.Read(ref s_surplus) > 0 && RetireSurplus())
+                else if (stepped && Volatile.Read(ref s_surplus) > 0 && RetireSurplus())
                 {
                     return;
                 }
@@ -1360,6 +1367,7 @@ public static class GoScheduler
                 else
                 {
                     Chain = 0;
+                    stepped = false;
 
                     // THE CURE (DESIGN-mn-pin.md 14): an idle carrier waits on its OWN semaphore, registered in the idle
                     // set, so a waker can hand it one goroutine directly. Registered first, then the run queue read
@@ -1399,6 +1407,7 @@ public static class GoScheduler
                     continue;
                 }
 
+                stepped = true;
                 Interlocked.Increment(ref s_pWaiters);
                 s_p.Wait();
                 Interlocked.Decrement(ref s_pWaiters);

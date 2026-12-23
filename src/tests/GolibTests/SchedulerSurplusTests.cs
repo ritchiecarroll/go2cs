@@ -23,6 +23,9 @@ namespace GolibTests;
 //
 // In a CHILD, because GO2CS_MN is read once per process, with two Ps. The burst comes three times, so a carrier is added
 // again after others retired. A goroutine locked to its thread parks all the while: its carrier is never surplus.
+//
+// The second row: a surplus carrier that a waker chose for the goroutine it queued serves it before it retires. One that
+// retired first left the goroutine to the next idle timeout: after a burst, a sleep of 30 ms took 100.
 [TestClass]
 public class SchedulerSurplusTests
 {
@@ -129,10 +132,72 @@ public class SchedulerSurplusTests
         Assert.AreEqual(0, moves, "the locked goroutine kept its thread");
     }
 
+    // The CHILD of the wake row. After each burst every carrier is idle, most of them surplus, and the timer's thread wakes
+    // one for the goroutine whose sleep ended.
     [TestMethod]
-    public void SurplusCarriersRetireWhileTheQueueIsNeverEmpty()
+    public void ChildSleepAfterABurstOfBlockedThreads()
     {
-        string filter = $"FullyQualifiedName={typeof(SchedulerSurplusTests).FullName}.{nameof(ChildBurstOfBlockedThreadsUnderAFullQueue)}";
+        if (Environment.GetEnvironmentVariable(ChildVariable) != "1")
+            return;
+
+        Assert.IsTrue(GoScheduler.Enabled, "the child runs with GO2CS_MN=1");
+
+        const int Rounds = 10;
+        int late = 0;
+        string took = "";
+
+        for (int round = 0; round < Rounds; round++)
+        {
+            using CountdownEvent blocked = new(Blockers), back = new(Blockers);
+            using ManualResetEventSlim gate = new(), woke = new();
+
+            void Blocker()
+            {
+                blocked.Signal();
+                gate.Wait();
+                back.Signal();
+            }
+
+            async GoTask Sleeper()
+            {
+                await time_package.Sleepꞏtwin(30 * time_package.Millisecond);
+                woke.Set();
+            }
+
+            for (int i = 0; i < Blockers; i++)
+                builtin.goǃtwin(Blocker, () => { Blocker(); return default; });
+
+            Assert.IsTrue(blocked.Wait(TimeSpan.FromSeconds(60)), "every blocker holds a thread");
+            gate.Set();
+            Assert.IsTrue(back.Wait(TimeSpan.FromSeconds(60)), "every blocker came back");
+
+            long since = Stopwatch.GetTimestamp();
+            builtin.goǃtwin(() => throw new InvalidOperationException("the twin runs"), Sleeper);
+            Assert.IsTrue(woke.Wait(TimeSpan.FromSeconds(30)), "the sleep ended");
+
+            double ms = Stopwatch.GetElapsedTime(since).TotalMilliseconds;
+            took += $" {ms:F0}";
+
+            if (ms > 60)
+                late++;
+        }
+
+        // Nine rounds of ten took 100 ms when the wake was spent; a busy machine may still delay some.
+        Console.WriteLine($"SURPLUS {(late <= Rounds / 2 ? "WOKE" : "LATE")} ms={took}: {GoScheduler.Reading()}");
+        Assert.IsTrue(late <= Rounds / 2, $"{late} of {Rounds} sleeps of 30 ms took more than 60:{took}");
+    }
+
+    [TestMethod]
+    public void SurplusCarriersRetireWhileTheQueueIsNeverEmpty() =>
+        RunChild(nameof(ChildBurstOfBlockedThreadsUnderAFullQueue), "SURPLUS FELL");
+
+    [TestMethod]
+    public void ASurplusCarrierServesTheWakeItWasChosenFor() =>
+        RunChild(nameof(ChildSleepAfterABurstOfBlockedThreads), "SURPLUS WOKE");
+
+    private static void RunChild(string row, string expected)
+    {
+        string filter = $"FullyQualifiedName={typeof(SchedulerSurplusTests).FullName}.{row}";
 
         ProcessStartInfo start = new("dotnet", ["test", typeof(SchedulerSurplusTests).Assembly.Location, "--filter", filter, "--logger", "console;verbosity=detailed"])
         {
@@ -144,6 +209,7 @@ public class SchedulerSurplusTests
         start.Environment[ChildVariable] = "1";
         start.Environment["GO2CS_MN"] = "1";
         start.Environment["GO2CS_MN_PROCS"] = $"{Procs}";
+        start.Environment["GO2CS_MN_READING"] = "1"; // the monitor counts the violations only then
 
         using Process process = Process.Start(start)!;
         Task<string> stdout = process.StandardOutput.ReadToEndAsync();
@@ -157,7 +223,7 @@ public class SchedulerSurplusTests
 
         string child = stdout.Result + stderr.Result;
 
-        Assert.IsTrue(child.Contains("SURPLUS FELL", StringComparison.Ordinal), $"the surplus carriers retired:\n{child}");
+        Assert.IsTrue(child.Contains(expected, StringComparison.Ordinal), $"{expected}:\n{child}");
         Assert.IsTrue(child.Contains("shared-floor-violations=0", StringComparison.Ordinal), $"never fewer than P shared carriers:\n{child}");
         Assert.AreEqual(0, process.ExitCode, $"the child failed:\n{child}");
     }
