@@ -1110,17 +1110,26 @@ on one `go.*` package (`go.internal.bytealg`, for one). The project references a
 1.26.11.1 and `go.*` packages at 1.26.12.1. A revision built on 1.26.10.3 beside `go.*` packages at 1.26.11.1 fails in
 the same way.
 
+A program that you convert with `-recurse=nuget` can meet it too, because go2cs references a module's `nugetgo.*` package
+instead of converting the module, `github.com/google/uuid` for one. While that package has no revision for the release you
+convert with, the build stops with `NU1107` or with `GO2CS3002`.
+
 **Cause.** Each `go.*` package pins the `go.*` packages it depends on to its own exact version. A `nugetgo.*`
 revision built on 1.26.11.1 accepts any `go.*` version from 1.26.11.1 up to 1.27.0. When nothing else in the project
 asks for a newer version of one of those packages, NuGet takes the lowest, 1.26.11.1, and that package's exact pins
 conflict with the 1.26.12.1 pins of the `go.*` packages the project references. Restore fails before the build
 runs, so the break-floor check, which would name the old package (`GO2CS3002`), is never reached.
 
-**Workaround.** Move each `nugetgo.*` reference to its revision built on 1.26.12.1. The package's description names the
+**Workaround.** For a program that you convert, let go2cs convert the module instead: add
+`-nuget-map-exclude github.com/google/uuid`, or `-nuget-map off` for all modules. For a C# project, move each `nugetgo.*`
+reference to its revision built on 1.26.12.1. The package's description names the
 Go release it is built on. Until that revision is published, keep the project's `go.*` references at 1.26.11.1. A
 revision built on 1.26.11.1 is below the break floor of 1.26.12.1 in any case: if you reference its `go.*`
 dependencies at 1.26.12.1 directly, restore succeeds and the build stops with `GO2CS3002`, naming that package.
 
+<!-- 2026-12-23 (P4 and P6), linux/amd64, packages 1.26.12.1-ci.51355785113: ritchiecarroll/sqlite-cs's demo converted with
+     -recurse=nuget references google/uuid's revision 4 and stops with GO2CS3002, naming go.crypto 1.26.11.1; with
+     -nuget-map off it converts uuid too, builds and prints what Go prints. -->
 <!-- 2026-12-23 (C2, COORD's order of that day, item 1): the entry named 1.26.10.3 beside 1.26.11.1 only. Measured for the
      next pair with go.* packed at 1.26.12.1 from the T39 tree (the closure of the uuid package's references, 120
      packages, exact pins read in the nuspecs) and nuget.org for the rest. google/uuid's revision 4 (built on
@@ -1166,7 +1175,9 @@ go2cs 1.26.12.1 with plain `-recurse` (references to a local standard library). 
 stops with `error NETSDK1004: Assets file '…/project.assets.json' not found`, naming packages that only Windows has. With
 the platform named only in the environment (`GoTargetOS=linux`), each standard-library project is compiled twice, at the
 same time and into the same folder, and now and then the build stops with `error MSB4018: The "GenerateDepsFile" task
-failed unexpectedly`; building again succeeds.
+failed unexpectedly`; building again succeeds. A solution file that lists the converted projects or the standard library's
+compiles those twice in the same way, and its build can also stop with `CS0234` or `CS0246` in the library's C#. With
+.NET 10, `dotnet sln add MyApp.csproj` makes such a file: it adds every project that yours references.
 
 A module converted for Windows on x64 is not affected, and neither is a project that uses the `go.*` packages from NuGet
 or a conversion made with `-recurse=nuget`. Building the converted program itself is not affected either.
@@ -1191,7 +1202,9 @@ Or, for Visual Studio, put it in your `.csproj`, which makes your project's refe
 </ItemDefinitionGroup>
 ```
 
-`GoTargetOS` is `windows`, `linux` or `darwin`, and `GoTargetArch` is `amd64` or `arm64`.
+`GoTargetOS` is `windows`, `linux` or `darwin`, and `GoTargetArch` is `amd64` or `arm64`. The two flags also work for a
+solution. The `.csproj` setting helps a solution only when it lists just your own projects: add them with
+`dotnet sln add MyApp.csproj --include-references false`.
 <!-- 2026-12-23 (P1): found when src/tests/CSharpConsumer failed once at 35cdde844d on linux-x64 (4 cores): MSB4018 in
      GenerateDepsFile for crypto/sha1, go.crypto.internal.fips140.aes.gcm.dll not found; 0 compile errors. The binary
      log names the two callers of crypto.sha1.csproj: CSharpConsumer.csproj, with no platform property, and
@@ -1537,6 +1550,29 @@ A publish that is not a single file never makes a composite image, so it is not 
      t.TempDir; net, os and nettest bind theirs under os.MkdirTemp(""), which the run root does not touch, and
      unixpacket does not exist on darwin or windows. Residual, stated: the socket path is now 63 bytes plus TMPDIR
      against Go's 42, so a linux TMPDIR of 45 to 65 bytes still skips that one test where Go passes. -->
+
+## <a id="a-type-with-thousands-of-methods-takes-the-c-compiler-very-long"></a>A type with thousands of methods takes the C# compiler very long {#a-type-with-thousands-of-methods-takes-the-c-compiler-very-long}
+
+*Symptom.* The build of a converted module seems to hang on one project, with the C# compiler busy on one processor core
+and no message. The known case is `service/ec2` of the AWS SDK for Go, version 1 (`github.com/aws/aws-sdk-go`), whose
+client type has more than two thousand methods. It does finish, without an error, but that one package takes about an hour
+on a four-core machine. A type with a few hundred methods adds seconds, and almost every module stays far below that.
+
+*Cause.* For each type, go2cs generates a lookup from a method's name to the method, written as one `switch` with a case
+for every method. The C# compiler checks each case against the others, and the time this takes grows much faster than the
+number of cases.
+
+*Workaround.* Let the first build run: a later build in the same configuration compiles the package again only when it
+changes. `Debug` and `Release` each compile it once. A program that doesn't import the package is not affected, because
+`-recurse` converts only the packages that the program uses.
+<!-- 2026-12-23 (P2, row 7 of the .5 proof): aws-sdk-go converted at 65e2f23e4c, cloud box, 4 cores, 846 projects;
+     service/ec2 (2,227 methods) ended by itself after 60 minutes with 0 errors, one thread at 100 %, three stacks the same:
+     SwitchBinder -> CheckRedundantPatternsForSwitchStatement -> CheckOrAndAndReachability -> DecisionDagBuilder.
+     Go2cs-gen's MethodSet.cs writes `switch ((method, pointer))` with `case ("Name", true):`, two tests a case. The same
+     switch in one file: 125 cases 2.6 s, 250 5.2 s, 350 10.3 s, 500 27.2 s; as `switch (method)` with `case "Name" when
+     pointer:`, 500 cases 1.3 s, 1,000 2.0 s, 2,300 4.9 s. 1.26.11.1 writes the same switch, so this is not new. Next in
+     Go's sources: sagemaker 1,183 (built), connect 891, iot 883; the library's largest set has 158 cases. Cure held for
+     the next release: claude/p2-method-set-switch, which changes every MethodSet.g.cs and no behavior. -->
 
 ## A conversion keeps a Go build cache of its own
 
@@ -2109,12 +2145,13 @@ CS0030 in a generic method). The first value may be either of them, and so may a
 ## <a id="another-packages-struct-that-embeds-a-generic-struct-does-not-give-all-its-methods"></a>Another package's struct that embeds a generic struct does not give you all of its methods {#another-packages-struct-that-embeds-a-generic-struct-does-not-give-all-its-methods}
 
 **Symptom.** Package `lib` has `type Gen[T any] struct{ Name string; Val T }` with `func (g Gen[T]) Get() string`, and
-`type Outer struct{ Gen[string] }`. In your package, `o.Get()` on an `Outer` does not build (CS1929), and neither does the
+`type Outer struct{ Gen[string] }`. In your package, `o.Get()` on an `Outer` does not build (CS0411 or CS1929), and neither does the
 method value `f := o.Get` or the call through a pointer. For a method with a pointer receiver, `func (g *Gen[T]) Tag() string`,
 the call `o.Tag()` builds and the method value `f := o.Tag` does not (CS1061). 1.26.11.1 fails in the same way.
 
 The same calls build inside `lib`, on a struct of your own that embeds `lib.Gen[string]` or `lib.Outer`, and where the
-embedded struct has no type parameters.
+embedded struct has no type parameters. On your struct that embeds `lib.Outer`, the method value of a method with a pointer
+receiver, such as `f := m.Tag`, does not build either (CS1061).
 
 **Workaround.** Name the embed: `o.Gen.Get()`, `f := o.Gen.Tag`.
 <!-- 2026-12-23 (account A's reviewer): sixteen small programs, windows/amd64, with the generator of row 314 and at the tag
@@ -3741,13 +3778,15 @@ untyped bool: `two(Name("a"), prefix)` with `const prefix = "p"`, or `two(Flag(t
 
 ## <a id="a-float-that-does-not-fit-the-integer-type-converts-to-another-value-than-in-go"></a>A float that does not fit the integer type converts to another value than in Go {#a-float-that-does-not-fit-the-integer-type-converts-to-another-value-than-in-go}
 
-**Symptom.** `uint32(f)` with a negative `f`, or a conversion of a float that is too large, infinite or NaN, gives the nearest
-value of the integer type, or 0 for NaN, **with no message**. For `f := -1.0`, `uint32(f)` is 0; Go on amd64 gives 4294967295.
+**Symptom.** `uint32(f)` with a negative `f`, or a conversion of a float that is too large, infinite or NaN, can give another
+value than Go, **with no message**: the nearest value of a type of 32 or 64 bits, the low bits of the nearest `int32` for a
+type of 8 or 16 bits, and 0 for NaN. For `f := -1.0`, `uint32(f)` is 0; Go on amd64 gives 4294967295.
 A value inside the type's range converts as in Go, and so does a conversion to a type parameter. Go's specification leaves
 the result to the compiler when the value does not fit, and Go on arm64 gives other values than on amd64, so a program that
 depends on it is not portable in Go either. 1.26.11.1 does the same.
 
-**Workaround.** Convert through `int64` first, `uint32(int64(f))`, and test for NaN and infinity before you convert.
+**Workaround.** Convert a value that fits `int64` through it, `uint32(int64(f))`, which gives what Go gives on amd64. Test for
+NaN, infinity and larger values before you convert. Leave `uint64(f)` as it is where `f` can be 2^63 or more: it is right.
 <!-- 2026-12-23 (C4): Go's test/convert5.go, linux/amd64 at 35cdde844d and with the published 1.26.11.1 beside go1.26.12: -1.0 to
      uint32, uint64, uint and uintptr; 5e9 to the types of 32 bits and fewer; 1e300, infinity and NaN to int, int32 and int64.
      The converter writes a C# cast, which .NET saturates; a type parameter goes through golib's ConvertToType, which gives
@@ -4432,15 +4471,16 @@ compiled code for the types this operation needs: 'go.main_package+boxжSealed`1
 metadata", where Go and the JIT answer true. A type switch with that case panics the same way, in your code or in `lib`.
 `recover` can catch it. It happens for a pointer to the generic struct, when its type argument is not a pointer and no code
 in the program converts `*box[string]` to `lib.Sealed`. A value `box[string]{}` works, and so do `fmt.Println` of the
-pointer and assertions to other interfaces.
+pointer and assertions to other interfaces. An assertion to an interface of a third package whose unexported method has the
+same name panics in the same way, where Go answers false.
 
 **Cause.** go2cs meets such an interface with a small generic adapter type, and .NET must compile it for each type argument
 that is not a pointer. A Native AOT image holds only the forms the program's code names; an assertion of an `any` names
-none. An assertion to an interface of a third package whose unexported method has the same name stops by name as well, where
-Go answers false.
+none.
 
 **Workaround.** Convert a pointer of that type to the interface once in the program's code, for each type argument:
-`var _ lib.Sealed = &box[string]{}`, at package level, or with a variable's name in a function that runs. Or publish without Native AOT.
+`var _ lib.Sealed = &box[string]{}` at package level, or `var s lib.Sealed = &box[string]{}` in a function that runs. Or
+publish without Native AOT.
 <!-- 2026-12-23 (i9): row SealedInterfaceThroughEmbed, native on win-x64 at 35cdde844d: exit 2 at its line "*box" after 27 of
      65 lines. Measured beside it with a copy of the row that converts its four such pointers first, against go1.26.12: all
      65 lines equal Go, natively and on the JIT. The workaround line itself, measured natively in a program of its own: a
@@ -4570,7 +4610,7 @@ go2cs: this Native AOT program holds no compiled code for the types this operati
 [a map of structs stops too](#with-the-go-126111-packages-or-earlier-under-native-aot-decoding-a-map-whose-values-are-structs-can-exit-2).
 
 It needs two things together. The first is a call that makes a new value of a slice, map or array type whose elements are of
-a type that your program defines, or an array of strings such as `[2]string`:
+a type that your program defines, or of an array of strings such as `[2]string`:
 
 - `encoding/json`, `encoding/gob` or `encoding/xml` decoding into a map whose values are slices, maps or arrays (json, gob),
   or into a pointer to a slice or a map (json, xml). A slice, a slice of slices, a map of structs and a map of pointers decode;

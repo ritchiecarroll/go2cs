@@ -63,7 +63,13 @@ file: the converted libraries are compiled into the program and are not publishe
 
 A Native AOT publish also needs the platform's native toolchain: on Linux, `clang` and `zlib1g-dev` (Debian and
 Ubuntu: `sudo apt install clang zlib1g-dev`; Fedora: `clang zlib-devel`); on Windows, the MSVC C++ build tools; on
-macOS, the Xcode command line tools. A publish that fails leaves its output folder as it was. A program from an
+macOS, the Xcode command line tools. If the publish stops on Windows with `'vswhere.exe' is not recognized`, which any C#
+project can meet with a recent Visual Studio, add `C:\Program Files (x86)\Microsoft Visual Studio\Installer` to `PATH` and
+run it again.
+<!-- 2026-12-23 (COORD), win-x64, Visual Studio 18, .NET SDK 11.0.101 and ILCompiler 10.0.16 (also SDK 10.0.400 with 10.0.11): a
+     plain `Console.WriteLine` project, no go2cs in it, stops with MSB3073, exit code 123, without that folder on PATH and
+     publishes with it. -->
+A publish that fails leaves its output folder as it was. A program from an
 earlier publish into the same folder, such as the small launcher a Release publish writes, is still there and still
 runs. Read the publish's own result, its `error` lines and its exit status, before you run what is in the folder.
 

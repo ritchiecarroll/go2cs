@@ -2,8 +2,8 @@
 
 ![go2cs](../images/go2cs-small.png)
 
-> Full text of the December XX, 2026 announcement, condensed in the
-> [go2cs News Archive](../NEWS.md#december-xx-2026--many-programs-that-gave-wrong-results-with-no-error-now-match-go-and-start-and-stop-as-go-programs-do).
+> Full text of the December 24, 2026 announcement, condensed in the
+> [go2cs News Archive](../NEWS.md#december-24-2026--many-programs-that-gave-wrong-results-with-no-error-now-match-go-and-start-and-stop-as-go-programs-do).
 
 <!-- 2026-12-04 (G), the .5 release docs seat (claude/g-dot5-release-docs on master b84fd81611, COORD dispatch
      20261204T074925Z and its steers): this page carries the release's full text. Its sections from "What changed" to
@@ -283,8 +283,10 @@ well-known modules.
        EmbeddedGenericPromotion (generic_struct.go, repeated_embed.go) and XpkgPromotedMethodSet (levels.go); GenTests
        CrossPackagePromotedForwarderTests. COORD 20261222T052906Z. -->
 - **An embedded type of another package gives the fields Go selects.** With `type Args struct{ Name string }`,
-  `type MapArgs struct{ Args }` and `type Far struct{ MapArgs }` in `lib`, and a struct of yours that embeds `lib.Far` beside
-  one with a `Name` two levels down, `b.Name` read and wrote `lib`'s, three levels down. A type that `lib` defines over a
+  `type MapArgs struct{ Args }` and `type Far struct{ MapArgs }` in `lib`, and `b` a struct of yours that embeds `lib.Far`
+  beside another struct whose `Name` is one embed nearer, `b.Name` read and wrote `lib`'s, where Go takes the nearer one
+  ([the forms](../KnownIssues.md#with-go2cs-126111-or-earlier-a-field-that-another-packages-struct-promotes-can-be-taken-for-a-shallower-one)).
+  A type that `lib` defines over a
   struct of its own (`type Def Base`) could give the wrong field through a pointer, and an unexported `id` of yours could
   read and change `lib`'s. Beside an embed that declares the name, the program did not build, as in
   `sigs.k8s.io/kustomize/api`.
@@ -2074,7 +2076,8 @@ does not build or behaves otherwise:
        Breaks table carries the row. -->
 - **A promoted field that Go hides behind a method no longer has an accessor.** `text/template`'s `Template` has a method
   `Name` and embeds a `parse.Tree` with a field `Name`; the C# struct showed both. The property is gone: call the method,
-  `t.Name()`, or read the tree's field through the embed, `t.Tree`. In the standard library this is the one public member.
+  `t.Name()`, or read the tree's field through the embed, `t.Tree.Value.Name` on a `Template` (`t.Value.Tree.Value.Name` on a
+  `ж<Template>`). In the standard library this is the one public member.
   <!-- claude/p2-promoted-field-depth-2; go2cs-gen StructTypeTemplate, OwnMethodNames; suppressed in
        src/core/text/template/CompatibilitySuppressions.xml (one CP0002, the ApiCompat tool against 1.26.11.1, 2026-12-23). -->
 - **A named pointer type is a struct.** A Go defined pointer type, `type P *T`, converts to a C# struct over its
