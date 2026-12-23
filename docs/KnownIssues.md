@@ -1181,21 +1181,21 @@ converted tree in a directory that is not reached through a link.
      goroutine-limit entries, and "one directory short" made general, per P6's docs read 20261130T091656Z.
      BOARD 2026-11-30, i9. -->
 
-## <a id="a-c-project-that-references-a-local-conversion-can-build-the-standard-library-twice"></a>A C# project that references a local conversion can build the standard library twice {#a-c-project-that-references-a-local-conversion-can-build-the-standard-library-twice}
+## <a id="a-c-project-that-references-a-local-conversion-can-build-the-standard-library-twice"></a>On Linux and macOS, a C# project that references a local conversion must name the platform {#a-c-project-that-references-a-local-conversion-can-build-the-standard-library-twice}
 
-*Symptom.* This concerns a C# project of your own that references, as a project, a module converted by go2cs 1.26.12.1
-with plain `-recurse` (references to a local standard library). Its build compiles each standard-library project twice,
-at the same time and into the same folder. Usually the build succeeds and only takes longer. Now and then it stops with
-`error MSB4018: The "GenerateDepsFile" task failed unexpectedly`, because one of the two builds needs a file that the other
-is writing, and building again succeeds. On Linux and macOS, a build that does not name its platform stops with
-`error NETSDK1004: Assets file '…/project.assets.json' not found` instead, naming packages that only Windows has.
+*Symptom.* This concerns a C# project of your own that references, as a project, a module converted for Linux or macOS by
+go2cs 1.26.12.1 with plain `-recurse` (references to a local standard library). A build that does not name its platform
+stops with `error NETSDK1004: Assets file '…/project.assets.json' not found`, naming packages that only Windows has. With
+the platform named only in the environment (`GoTargetOS=linux`), each standard-library project is compiled twice, at the
+same time and into the same folder, and now and then the build stops with `error MSB4018: The "GenerateDepsFile" task
+failed unexpectedly`; building again succeeds.
 
-A project that uses the `go.*` packages from NuGet, or a conversion made with `-recurse=nuget`, is not affected.
-Building the converted program itself is not affected either.
+A module converted for Windows on x64 is not affected, and neither is a project that uses the `go.*` packages from NuGet
+or a conversion made with `-recurse=nuget`. Building the converted program itself is not affected either.
 
 *Cause.* The converted tree's `Directory.Build.props` names its platform in every reference it makes to the standard
-library. Your project is outside that tree, and .NET also gives it a direct reference to each of those libraries, without
-the platform. MSBuild takes the two as different builds of one project.
+library, whose own default is Windows on x64. Your project is outside that tree, and .NET also gives it a direct reference
+to each of those libraries, without the platform. MSBuild takes the two as different builds of one project.
 
 *Workaround.* Name the platform for the whole build, the same one the converted tree's `Directory.Build.props` names:
 
@@ -1229,7 +1229,9 @@ Or, for Visual Studio, put it in your `.csproj`, which makes your project's refe
      How often, builds from nothing on that box without the workaround: 2 of 9 failed, the second in GenerateDepsFile for
      internal/runtime/syscall/linux (golib.dll not found); a build again after that failure passed. The script itself at
      35cdde844d: 1 of 4 failed.
-     The test script still builds with the variable alone; naming both flags there is on the list after the release. -->
+     The test script still builds with the variable alone; naming both flags there is on the list after the release.
+     Windows, H, 2026-12-23: 5 of 6 first builds stopped (CS2012, "used by another process") while a windows/amd64 tree
+     named its platform too; since row 313 it does not, and 5 of 5 pass, no library built twice. -->
 
 ## Ubuntu's packaged .NET 10 can end a converted program early
 
