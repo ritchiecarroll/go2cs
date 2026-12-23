@@ -1,0 +1,122 @@
+cmp|nogo|Its module name meets the standard package `cmp` here.
+cmplxdivide|nogo|Go's test runner builds it with a second file, `cmplxdivide1.go`.
+const7|nogo|Starts the go command.
+convert4|known|A defined slice type converted to a defined pointer to an array, `PInt4(s)` (CS0030, CS1061).
+convert5|known|#a-float-that-does-not-fit-the-integer-type-converts-to-another-value-than-in-go
+devirtualization_nil_panics|out|Checks the line of a nil dereference. Optimized code gives the line of the function's first statement.
+finprofiled|out|Reads Go's heap profile of tiny objects.
+fixedbugs/bug369|nogo|Starts the go command.
+fixedbugs/bug513|nogo|Needs cgo, the race detector or an experiment.
+fixedbugs/bug514|nogo|Needs cgo (`runtime/cgo` or `import "C"`), which the reading leaves out.
+fixedbugs/issue10607|nogo|Starts the go command.
+fixedbugs/issue11053|nogo|Go does not build it as one program.
+fixedbugs/issue11326b|known|A constant with an exponent of millions, `1e6464569`, stops the program when it starts (`FormatException`).
+fixedbugs/issue11771|nogo|Starts the go command.
+fixedbugs/issue13268|nogo|Starts the go command.
+fixedbugs/issue14636|nogo|Starts the go command.
+fixedbugs/issue15277|out|Measures the heap after each allocation.
+fixedbugs/issue15281|out|As fixedbugs/issue15277.
+fixedbugs/issue16037_run|nogo|Starts the go command.
+fixedbugs/issue17381|out|Reads a function's address out of an interface by pointer arithmetic, which is refused by name.
+fixedbugs/issue18149|out|A `//line` directive that names another file.
+fixedbugs/issue19467|nogo|Asks for its module to be named `test`; Go's own run fails here in the same way.
+fixedbugs/issue19658|nogo|Starts the go command.
+fixedbugs/issue20780b|nogo|Needs cgo, the race detector or an experiment.
+fixedbugs/issue21317|nogo|Starts the go command.
+fixedbugs/issue21576|nogo|Starts the go command.
+fixedbugs/issue22083|nogo|Asks for Go's text of a stack; Go's own run fails here in the same way, with another trace.
+fixedbugs/issue22660|nogo|Starts the go command.
+fixedbugs/issue22662|out|As fixedbugs/issue18149.
+fixedbugs/issue22662b|nogo|Starts the go command.
+fixedbugs/issue22881|known|#a-multiple-assignment-that-panics-can-leave-other-values-than-in-go
+fixedbugs/issue23017|known|#a-multiple-assignment-that-panics-can-leave-other-values-than-in-go
+fixedbugs/issue24187|nogo|Go does not build it as one program.
+fixedbugs/issue24491a|out|A pointer kept as a `uintptr` through `//go:uintptrescapes`.
+fixedbugs/issue24491b|out|Waits for a finalizer to run at a chosen moment.
+fixedbugs/issue26411|nogo|Starts the go command.
+fixedbugs/issue27518b|out|As fixedbugs/issue24491b.
+fixedbugs/issue29190|text|The text of the panic when `append` grows a slice of an empty struct past MaxInt.
+fixedbugs/issue29264|known|A slice type nested 100 levels deep: the build does not end in 20 minutes.
+fixedbugs/issue29312|known|Slice types nested up to 253 levels deep: the build does not end in 20 minutes.
+fixedbugs/issue29329|nogo|Needs cgo, the race detector or an experiment.
+fixedbugs/issue29504|out|`//line` directives inside one expression.
+fixedbugs/issue29919|out|Asks for the runtime's own frames in the stack of a package variable's initializer.
+fixedbugs/issue30116u|text|The text of a slice panic for an unsigned index above MaxInt64: `[:-1]` for `[:18446744073709551615]`.
+fixedbugs/issue32477|out|As fixedbugs/issue24491b.
+fixedbugs/issue33275_run|nogo|Starts the go command.
+fixedbugs/issue33555|nogo|Starts the go command.
+fixedbugs/issue34123|out|The line of a panic in optimized code.
+fixedbugs/issue34968|nogo|Needs cgo, the race detector or an experiment.
+fixedbugs/issue36437|nogo|Starts the go command.
+fixedbugs/issue36516|nogo|Needs cgo, the race detector or an experiment.
+fixedbugs/issue36705|nogo|Needs cgo, the race detector or an experiment.
+fixedbugs/issue38093|nogo|Go does not build it as one program.
+fixedbugs/issue40954|nogo|As fixedbugs/bug514.
+fixedbugs/issue42032|nogo|As fixedbugs/bug514.
+fixedbugs/issue42076|nogo|As fixedbugs/bug514.
+fixedbugs/issue42401|out|`//go:linkname` to a variable, by the module name `test` (CS0234).
+fixedbugs/issue43835|known|#a-multiple-assignment-that-panics-can-leave-other-values-than-in-go
+fixedbugs/issue45045|out|Waits for a finalizer; here every goroutine then sleeps, and the program ends with Go's deadlock message.
+fixedbugs/issue4618|out|Counts the allocations of Go's compiler.
+fixedbugs/issue4667|out|As fixedbugs/issue4618.
+fixedbugs/issue46725|out|As fixedbugs/issue24491b.
+fixedbugs/issue46903|nogo|As fixedbugs/bug514.
+fixedbugs/issue47227|nogo|Needs cgo, the race detector or an experiment.
+fixedbugs/issue47928|nogo|Needs cgo, the race detector or an experiment.
+fixedbugs/issue50190|known|#two-unnamed-structs-that-embed-local-aliases-of-one-name-are-one-type
+fixedbugs/issue51733|nogo|As fixedbugs/bug514.
+fixedbugs/issue52127|nogo|Starts the go command.
+fixedbugs/issue54542|nogo|Starts the go command.
+fixedbugs/issue5493|out|As fixedbugs/issue24491b.
+fixedbugs/issue56990|known|Calls `testing.Main`, which our `testing` does not have (CS0117).
+fixedbugs/issue57823|out|As fixedbugs/issue24491b.
+fixedbugs/issue5856|nogo|Prints its own file name, which differs here.
+fixedbugs/issue72063|known|GO2CS2025: a recursive generic func type.
+fixedbugs/issue73483|nogo|Needs cgo, the race detector or an experiment.
+fixedbugs/issue79874|known|#slice-element-ceiling
+fixedbugs/issue8606b|out|Compares strings that point at unmapped memory, to check that Go's compiler compares lengths first.
+fixedbugs/issue9355|nogo|Starts the go command.
+fixedbugs/issue9608|nogo|Go does not build it as one program.
+fixedbugs/issue9862_run|nogo|Starts the go command.
+heapsampling|out|Reads Go's heap profile sampling.
+inline_caller|out|Counts the frames of functions Go's compiler inlines.
+linkmain_run|nogo|Runs Go's linker.
+linkobj|nogo|Runs Go's linker.
+linkx_run|nogo|Runs Go's linker.
+mallocfin|out|Prints the order in which Go's collector runs finalizers.
+maplinear|out|Times map inserts of NaN keys and fails above a ratio, so it can pass on one run and fail on the next.
+maymorestack|nogo|Needs a flag of Go's compiler. Without the flag it matches.
+nilptr|out|Asks that a 256 MB variable sit in the first 256 MB of memory.
+nilptr_aix|nogo|AIX only.
+noinit|out|Reads the init tasks Go's linker writes, through `//go:linkname`.
+nosplit|nogo|Starts the go command.
+recover4|out|Unmaps a page and turns the memory fault into a panic (`debug.SetPanicOnFault`); .NET ends the process.
+slicecap|out|Compares the words of string headers after slicing, read through `unsafe`.
+stackobj|out|Asks at which collection Go's collector frees an object on the stack.
+stackobj3|out|As stackobj.
+typeparam/absdiff2|known|#a-struct-literal-or-conversion-of-a-type-parameter-does-not-build
+typeparam/absdiffimp2|known|#a-struct-literal-or-conversion-of-a-type-parameter-does-not-build
+typeparam/chans|out|Waits for a finalizer to run at a chosen moment; Go's own collector decides that.
+typeparam/chansimp|out|As typeparam/chans.
+typeparam/cons|known|A generic struct converted to a generic interface at arguments built from its own, `mapNil[a, b]` as `Function[Nil[a], any]` (CS1503).
+typeparam/eface|known|A generic interface returned as an interface written in place with the same methods, and back: two C# types (CS0266).
+typeparam/index2|known|Indexing a type parameter whose type set mixes a slice and an array (CS0021).
+typeparam/issue47925b|known|GO2CS2013: a pointer as the type argument of a constraint generic in it, `f[T I[T]]`, where no method names the parameter, is refused.
+typeparam/issue47925c|known|As typeparam/issue47925b.
+typeparam/issue47925d|known|As typeparam/issue47925b.
+typeparam/issue48137|known|#func-type-parameter-refused
+typeparam/issue48185a|nogo|A build test of two packages with no program file.
+typeparam/issue48306|known|#a-few-values-returned-as-a-generic-interface-in-a-generic-function-do-not-build
+typeparam/issue49295|known|A slice converted to a type parameter that is a pointer to an array (CS0030).
+typeparam/issue49659b|known|As typeparam/index2 (CS0021).
+typeparam/issue50833|known|`{f: 1}` as an element of a slice of a defined pointer type, or of a type parameter over a pointer (CS0144, CS0304).
+typeparam/issue51236|known|A constraint that lists one unnamed slice type without `~`, `interface{ []byte }` (CS0527).
+typeparam/issue51303|known|A generic slice type met with a constraint that has both `~[]E` and a method naming `E` (CS0315).
+typeparam/issue54225|known|A generic struct as the type argument of an anonymous constraint with an unexported method (CS0315).
+typeparam/mdempsky/13|known|An interface with more methods, or a pointer to a struct that embeds the interface, as the type argument of `F[T Mer]` (CS0311).
+typeparam/mdempsky/15|nogo|Needs cgo, the race detector or an experiment.
+typeparam/mdempsky/16|known|A type assertion on nil as an interface written in place that names a local type, in a generic function. The converter stops and names it.
+typeparam/mdempsky/17|known|`for _, v = range s` that stores an element of a type parameter in an interface variable (CS0266).
+typeparam/nested|known|#a-local-pointer-or-generic-type-in-a-generic-function-is-one-type
+unsafebuiltins|out|Asks `unsafe.Slice` and `unsafe.String` to panic at a made-up address, the last byte of memory.
+zerosize|out|Asks that every zero-size allocation share one address; the Go specification leaves this open.
