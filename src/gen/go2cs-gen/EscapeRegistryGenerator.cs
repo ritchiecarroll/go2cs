@@ -32,7 +32,8 @@ namespace go2cs;
 /// the JIT is unaffected):
 /// </para>
 /// <list type="bullet">
-/// <item>a conversion inside generic code (T to an interface), whose container is open at the site;</item>
+/// <item>a container that a generic function of another assembly builds over its type parameter (map[string]T) and
+/// converts to an interface: only the type arguments a call gives it are read (see <see cref="GenericCalls"/>);</item>
 /// <item>a container reachable only through a field another assembly does not export (Roslyn imports only public members
 /// from metadata);</item>
 /// <item>a container over a type the compilation cannot name: one in an assembly it does not reference directly (a
@@ -80,6 +81,7 @@ public class EscapeRegistryGenerator : ISourceGenerator
 
         Dictionary<INamedTypeSymbol, HashSet<ITypeSymbol>> byPackage = new(SymbolEqualityComparer.Default);
         HashSet<ITypeSymbol> visited = new(SymbolEqualityComparer.Default);
+        GenericCalls generics = new();
 
         foreach (SyntaxTree tree in compilation.SyntaxTrees)
         {
@@ -107,20 +109,37 @@ public class EscapeRegistryGenerator : ISourceGenerator
                 if (package is null || package.IsGenericType || !GeneratedPartials.CanReopen(package))
                     continue;
 
+                IMethodSymbol? generic = semanticModel.GetDeclaredSymbol(node) is IMethodSymbol { IsGenericMethod: true } method ? method : null;
+
                 foreach (IOperation operation in body.Descendants())
                 {
-                    ITypeSymbol? source = Escaping(operation);
+                    generics.Read(package, generic, operation);
 
-                    if (source is null || source.SpecialType == SpecialType.System_Object || source.TypeKind is TypeKind.Interface or TypeKind.TypeParameter)
+                    if (Escaping(operation) is not { } source)
                         continue;
 
-                    if (!byPackage.TryGetValue(package, out HashSet<ITypeSymbol>? registered))
-                        byPackage[package] = registered = new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default);
+                    if (generic is not null && ContainsTypeParameter(source))
+                        generics.Escapes(generic, source);
 
-                    visited.Clear();
-                    Reach(compilation, package, source, registered, visited, 0, perOS, exportedOnly: false);
+                    Register(package, source);
                 }
             }
+        }
+
+        // What a generic function converts to an interface in its body, for the type arguments its callers give it.
+        foreach ((INamedTypeSymbol package, ITypeSymbol source) in generics.Closed())
+            Register(package, source);
+
+        void Register(INamedTypeSymbol package, ITypeSymbol source)
+        {
+            if (source.SpecialType == SpecialType.System_Object || source.TypeKind is TypeKind.Interface or TypeKind.TypeParameter)
+                return;
+
+            if (!byPackage.TryGetValue(package, out HashSet<ITypeSymbol>? registered))
+                byPackage[package] = registered = new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default);
+
+            visited.Clear();
+            Reach(compilation, package, source, registered, visited, 0, perOS, exportedOnly: false);
         }
 
         // A per-OS package also registers what a neutral package would have reached through its EXPORTED structs, since a
@@ -393,7 +412,7 @@ public class EscapeRegistryGenerator : ISourceGenerator
     internal static bool IsContainer(INamedTypeSymbol type) =>
         type.ContainingAssembly?.Name == "golib" && type.ContainingType is null && s_containers.Contains(type.Name) && type.IsGenericType;
 
-    private static bool ContainsTypeParameter(ITypeSymbol type) => type switch
+    internal static bool ContainsTypeParameter(ITypeSymbol type) => type switch
     {
         ITypeParameterSymbol => true,
         IArrayTypeSymbol array => ContainsTypeParameter(array.ElementType),

@@ -14,8 +14,8 @@ namespace go2cs;
 
 /// <summary>
 /// A compilation of converted code with the signatures its own other generators write for it: the constructor TypeGenerator
-/// gives a struct, one parameter per field, the <c>Ꮡname</c> reference it gives each field, and the <c>ж&lt;T&gt;</c> twin
-/// RecvGenerator gives a method.
+/// gives a struct, one parameter per field, the <c>Ꮡname</c> reference it gives each field, the field that holds the value of a
+/// type defined over another (<c>type index map[string][]item</c>), and the <c>ж&lt;T&gt;</c> twin RecvGenerator gives a method.
 /// </summary>
 /// <remarks>
 /// No generator sees what another wrote, so in the compilation a generator is handed, <c>new reply(1, slice&lt;item&gt;(...))</c>
@@ -50,6 +50,9 @@ internal static class GeneratedSignatures
         return compilation;
     }
 
+    // True for a method that DeclareIn wrote: it has no body to read.
+    public static bool Declared(SyntaxNode node) => node is MethodDeclarationSyntax { ExpressionBody.Expression: ThrowExpressionSyntax { Expression: PostfixUnaryExpressionSyntax } };
+
     private static IEnumerable<MethodDeclarationSyntax> Methods(SyntaxNode root) =>
         root.DescendantNodes(node => node is CompilationUnitSyntax or BaseNamespaceDeclarationSyntax or ClassDeclarationSyntax)
             .OfType<MethodDeclarationSyntax>().Where(IsExtension);
@@ -73,7 +76,35 @@ internal static class GeneratedSignatures
         }
 
         public override SyntaxNode? VisitStructDeclaration(StructDeclarationSyntax node) =>
-            node.Modifiers.Any(SyntaxKind.PartialKeyword) ? node.AddMembers([.. StructMembers(node)]) : node;
+            node.Modifiers.Any(SyntaxKind.PartialKeyword) ? node.WithMembers(node.Members.AddRange(StructMembers(node)).AddRange(Underlying(node))) : node;
+
+        // The value of `partial struct index /*map[@string, slice<item>]*/;`, whose definition stands in a [GoType] as well.
+        private static IEnumerable<MemberDeclarationSyntax> Underlying(StructDeclarationSyntax type)
+        {
+            if (type.Members.Count > 0)
+                yield break;
+
+            string? stamped = type.AttributeLists.SelectMany(list => list.Attributes)
+                .Where(attribute => attribute.Name.ToString().Split('.')[^1] is "GoType" or "GoTypeAttribute").Select(TypeGenerator.GetTypeDefinition).FirstOrDefault();
+
+            string definition = Common.NormalizeChanDefinition(string.IsNullOrWhiteSpace(stamped) ? type.GetDefinitionComment() : stamped, out _)?.Trim() ?? "";
+
+            if (definition is "" or "dyn" || definition.StartsWith("num:", System.StringComparison.Ordinal))
+                yield break;
+
+            if (definition.StartsWith("map[", System.StringComparison.Ordinal))
+            {
+                (string key, string value) = TypeGenerator.SplitMapTypes(definition);
+                definition = $"map<{key}, {value}>";
+            }
+            else if (definition.StartsWith("chan ", System.StringComparison.Ordinal))
+                definition = $"channel<{definition[5..]}>";
+            else if (definition.StartsWith("[", System.StringComparison.Ordinal) && definition.IndexOf(']') is > 0 and var end)
+                definition = $"{(end == 1 ? "slice" : "array")}<{definition[(end + 1)..]}>";
+
+            if (SyntaxFactory.ParseMemberDeclaration($"internal {definition} m_value;") is FieldDeclarationSyntax { ContainsDiagnostics: false } field)
+                yield return field;
+        }
 
         private MemberDeclarationSyntax? Twin(MethodDeclarationSyntax method)
         {
