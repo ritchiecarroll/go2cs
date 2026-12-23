@@ -45,5 +45,6 @@ StorageKind
 ToString
 Value
 ValueSlot
+ΔInlineArray
 ΔInlineSlice
 Ꮡelem

@@ -774,13 +774,12 @@ func TestInlineArrayForeignSliceReviewShapes(t *testing.T) {
 		t.Fatalf("the two runs differ, or printed nothing:\n   go:\n%s\ngo2cs:\n%s", want, got)
 	}
 
-	// 3b, DISCLOSED (COORD's ruling 3b): a root holding a managed reference cannot be pinned, so slicing an inline array
-	// inside it panics by name. Go slices it. Docs/Limitations.md names it; the cure is a .5 BOARD row.
+	// 3b: a root holding a managed reference cannot be pinned; golib holds the struct still, and the slice writes it.
 	projects, _ := filepath.Glob(filepath.Join(out, "*.csproj"))
 	refRoot, err := exec.Command(dotnet, recurseBuiltProgram(t, out, projects[0]), "refroot").CombinedOutput()
 
-	if err == nil || !strings.Contains(string(refRoot), "cannot be held still, so it cannot be sliced") {
-		t.Errorf("a slice of an inline array inside a reference-bearing root must panic by name; exit %v:\n%s", err, refRoot)
+	if err != nil || strings.TrimSpace(string(refRoot)) != "1 beside" {
+		t.Errorf("a slice of an inline array beside a string must write the struct, as Go's does; exit %v:\n%s", err, refRoot)
 	}
 }
 

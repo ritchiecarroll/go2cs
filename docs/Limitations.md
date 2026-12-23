@@ -107,30 +107,13 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
   <!-- COORD's measurement at master 4e3850f0b8 (2026-11-30), StatementCallOrder's inplace-mapkey-lit,
        inplace-iface-closure and inplace-mapkey-closure arms; BOARD row of 2026-11-30 (C2). docs/DESIGN-operand-order.md,
        "What is never moved", carries the rule. -->
-* **Reflection cannot read a struct whose arrays are held inline.** When a package reads native memory as a
+* **Reflection reads an array of arrays held inline, but cannot change it.** When a package reads native memory as a
   struct, through `(*T)(unsafe.Pointer(p))`, go2cs lays that struct out as Go does and holds its array fields inside
-  it. Indexing, `len`, `range` and printing one of those arrays work as in Go. Reflection over the struct that holds
-  them does not: `fmt.Printf("%v", s)`, `reflect.ValueOf(s).Field(i)` and anything else that walks the struct's
-  fields panics with `reflect: field T.F is a Go array held inline (go.arrays); reflection does not read or address
-  it`. Print the fields one at a time instead.
-  <!-- docs/phase4/DESIGN-array-value-storage.md 7.7 and its part-D block (I0, D3). Measured 2026-11-13 (C2) on the
-       InlineArrayFields behavioral fixture with two lines added: fmt.Printf("%v\n", x) over an admitted Named panicked
-       "reflect: field Named.FzName is a Go array held inline (go.arrays); reflection does not read or address it"
-       where Go printed {6 [115 101 99 111 110 100 0] 4.5}; fmt of the field alone (h.Buf) matched Go. The census at
-       part D's P1 counted 0 fmt %v and reflect uses reaching an admitted type in modernc.org/sqlite's lib and libc. -->
-* **A slice of an array held inline panics when the struct around it also holds a string, a slice, a map, an interface
-  or a pointer.** A slice of such an array (`p.ID.Data4[:2]`) uses the array's own bytes, as in Go, so go2cs holds
-  the storage still for as long as the slice lives. It cannot hold still a struct that holds a Go reference, so the
-  slice panics with `inline array slice: an array held inline in a struct that also holds a Go reference cannot be
-  held still, so it cannot be sliced`. This is ordinary Go, and programs that use go-winio will hit it when they keep
-  a GUID beside a string: `type P struct { ID guid.GUID; name string }`, then `p.ID.Data4[:2]`. go-winio's own GUID
-  methods are not affected, because each slices its own copy of the GUID. Two forms work today: a `copy` into or out of
-  the array with constant bounds (`copy(buf, p.ID.Data4[:])`), and slicing a local copy of the array
-  (`d := p.ID.Data4; s := d[:2]`) when writes need not reach `p`.
-  <!-- P3's review of go-winio Part 2, item 3b, and COORD's ruling 3b (2026-11-15): disclosed for .4, the cure is a .5
-       BOARD row (a slice backing that is an object plus a field offset, with no pin). The arms that assert the named
-       panic are GolibTests' InlineSliceStorageTests.AFieldOfAReferenceBearingRootIsRefusedByName and the refroot mode
-       of TestInlineArrayForeignSliceReviewShapes (src/go2cs/inlineArrayForeignSlice_test.go). -->
+  it. Reflection reads those fields and changes them as in Go, with one exception: a field that is an array of arrays
+  (`[2][4]byte`) can be read, and `CanAddr` and `CanSet` answer false for it and its elements, where Go answers true for
+  a struct reached through a pointer. Assign to the field itself instead.
+  <!-- golib GoReflect.FieldAliasBox answers null for an array of inline arrays (IGoInlineArray.GoArrayPointer), so
+       reflect.Value.Field keeps no address (src/core/reflect/value_impl.cs). docs/phase4/DESIGN-array-value-storage.md. -->
 * **By default, goroutines are operating-system threads** ([why](ConversionStrategies.md#goroutines)). A goroutine
   holds its thread for as long as it lives; when it ends, the thread runs the next `go` statement, so starting
   goroutines one after another is cheap and holding many alive at once is not. On Windows x64, ten thousand parked

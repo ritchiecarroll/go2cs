@@ -91,16 +91,25 @@ public class InlineSliceStorageTests
         Assert.AreEqual((byte)9, s[2]);
     }
 
-    // 3b, DISCLOSED: a root holding a managed reference cannot be pinned, so a slice of an inline array inside it is
-    // refused at run time, by name. Plain Go slices it; the cure (a slice backing of object plus offset, no pin) is a
-    // .5 BOARD row. This arm keeps the refusal loud and named until then.
+    // 3b: a root holding a managed reference cannot be pinned; a hold on the struct (FieldHold.cs) keeps it still, so the
+    // slice is over the struct's own bytes, as Go's is, and the reference beside them lives on across a collection. Until
+    // that hold the slice was refused by name.
     [TestMethod]
-    public void AFieldOfAReferenceBearingRootIsRefusedByName()
+    public void AFieldOfAReferenceBearingRootSlicesItsOwnBytes()
     {
         var box = new StandardBox<Holder>(new Holder { name = "beside the GUID" });
         ж<array8<byte>> field = box.of((FieldRefFunc<Holder, Guid>)Holder.ᏑID).of((FieldRefFunc<Guid, array8<byte>>)Guid.ᏑData4);
 
-        PanicException panic = Assert.ThrowsException<PanicException>(() => field.ΔInlineSlice<byte>());
-        StringAssert.Contains(panic.Message, "cannot be held still");
+        slice<byte> s = field.ΔInlineSlice<byte>();
+        s[1] = 7;
+        Assert.AreEqual((byte)7, box.Value.ID.Data4[1]);
+
+        GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: true, compacting: true);
+
+        box.Value.ID.Data4[2] = 9;
+        Assert.AreEqual((byte)9, s[2], "the slice reads the struct after a compacting collection");
+        s[3] = 4;
+        Assert.AreEqual((byte)4, box.Value.ID.Data4[3], "and writes it");
+        Assert.AreEqual("beside the GUID", box.Value.name.ToString());
     }
 }

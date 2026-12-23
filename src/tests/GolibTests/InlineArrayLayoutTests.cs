@@ -302,17 +302,27 @@ public class InlineArrayLayoutTests
     }
 
     [TestMethod]
-    public void ReflectionOverAnInlineFieldPanicsNamingIt()
+    public void ReflectionReadsAnInlineFieldAsACopyAndAddressesItInItsStruct()
     {
         S22 value = default;
         value.Fa[3] = 7;
         GoReflect.GoFieldInfo[] fields = GoReflect.GoFields(typeof(S22));
 
-        PanicException read = Assert.ThrowsException<PanicException>(() => fields[1].Read(value));
-        StringAssert.Contains(read.Message, "S22.Fa is a Go array held inline");
+        // Interface space holds a Go array as golib's array<T>, so a read answers a copy in that form.
+        var read = (array<sbyte>)fields[1].Read(value)!;
+        Assert.AreEqual(201, read.Length);
+        Assert.AreEqual((sbyte)7, read[3]);
+        read[3] = 1;
+        Assert.AreEqual((sbyte)7, value.Fa[3], "the copy shares nothing with the struct");
 
-        PanicException alias = Assert.ThrowsException<PanicException>(() => GoReflect.FieldAliasBox(new object(), fields[2]));
-        StringAssert.Contains(alias.Message, "S22.F__ccgo_pad2 is a Go array held inline");
+        // The address of the field is a *[1]uint8 over the struct's own byte.
+        var box = new StandardBox<S22>(value);
+        var pad = (ж<array<byte>>)GoReflect.FieldAliasBox(box, fields[2])!;
+        ((ISlice<byte>)GoReflect.NativeArrayElements(pad, typeof(byte))!)[0] = 5;
+        Assert.AreEqual((byte)5, box.Value.F__ccgo_pad2[0]);
+
+        // The alignment carrier has no byte to name.
+        Assert.IsNull(GoReflect.FieldAliasBox(box, fields[0]));
 
         // A [0]T reads as its zero-length array, whatever the carrier's shared bytes hold.
         Assert.AreEqual(0, ((IArray)fields[0].Read(value)!).Length);
