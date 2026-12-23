@@ -31,3 +31,12 @@ type Failure struct{ error }
 func NewFailure(err error) Failure { return Failure{err} }
 
 func (f Failure) Text() string { return "failure: " + f.Error() }
+
+// Registry is embedded by Option, and a package can call its own struct over an Option a Registry too.
+type Registry interface{ Entry() string }
+
+type Option struct{ Registry }
+
+type Word string
+
+func (w Word) Entry() string { return "entry " + string(w) }
