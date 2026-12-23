@@ -2296,6 +2296,23 @@ only one that a test file declares does. *Cause.* With no Go `main`, each packag
 own module initializer, and a module initializer holds a lock that the goroutine waits on. *Workaround.* Do not
 depend on the order of two packages that do not import each other; import the one that must come first. Start such
 a goroutine on first use rather than from `init`.
+**On Windows, a Native AOT program that makes a callback while a package initializes stops at its start.**
+
+*Symptom.* In a Native AOT executable, `syscall.NewCallback`, or `NewCallback` of `golang.org/x/sys/windows`, panics with
+"compileCallback: no native code for callback type" when an `init` function or a package variable's initializer of a package
+outside the standard library calls it. On the JIT it works, as in Go. `modernc.org/libc` makes such a callback in an `init`,
+so a program that uses `modernc.org/sqlite` stops at its start when it is published with Native AOT for Windows.
+*Cause.* A Native AOT executable runs each package's initialization from the package's own module initializer, before `main`'s
+entry point can, and the native code for the callback is registered by a later one. *Workaround.* Publish without Native AOT,
+or make the callback on first use rather than while the package initializes: a call from `main`, or from a function it calls,
+works.
+<!-- 2026-12-23 (COORD), win-x64, packages 1.26.12.1-ci.51355785113: ritchiecarroll/sqlite-cs's demo publishes (684 MB) and
+     exits 2 from modernc.org/libc.init.2. A small module, the callback in an init: exit 2; the same call from main: works,
+     and so do the order of three packages' init functions and a type assertion in one. go-sqlite3's demo, native with cgo,
+     prints what Go prints. golib's builtin.initLibrary runs a package at once when no program has registered yet, and ILC
+     runs the libraries' module initializers before the program's. 1.26.11.1 initializes from module initializers on the JIT
+     too. For the release after 1.26.12.1 (J66). -->
+
 **A dependency converted by an older go2cs initializes earlier than Go.**
 *Symptom.* A package converted by go2cs 1.26.11.1 or earlier, referenced by a program converted by 1.26.12.1, runs its
 `init` functions when the program's module initializers force it, before the program's other packages and so
