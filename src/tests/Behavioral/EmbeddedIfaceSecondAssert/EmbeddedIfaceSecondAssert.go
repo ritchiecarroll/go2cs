@@ -135,6 +135,27 @@ type hiddenInLib struct{ ifacelib.Failure }
 
 func (h hiddenInLib) Text() string { return "own " + h.Failure.Text() }
 
+// Registry has the name of the interface it embeds below ifacelib's struct.
+type Registry struct{ *ifacelib.Option }
+
+// twoDepths reaches ifacelib's interface twice below ifacelib's struct: Go selects the shallower one.
+type lowOption struct{ ifacelib.Option }
+
+type twoDepths struct {
+	*ifacelib.Option
+	lowOption
+}
+
+// twoProviders has a second Entry, further down than the interface's.
+type lowEntry struct{ ifacelib.Word }
+
+type lowerEntry struct{ lowEntry }
+
+type twoProviders struct {
+	ifacelib.Option
+	lowerEntry
+}
+
 type NV struct{ Worker }
 
 // Source is a generic interface; outerG reaches all of Source[int] two levels down, partialG takes Name()
@@ -255,6 +276,22 @@ func main() {
 	fmt.Println("hidden by", byField.pair, byField.pairHolder.First(), "/", byMethod.pair(), byMethod.pairHolder.Second())
 	fmt.Println("hidden by two", byTwo.libHolder.Other(), "/", byTwo.ownHolder.Third())
 	fmt.Println("hidden in lib", hiddenInLib{ifacelib.NewFailure(errors.New("an error"))}.Text())
+
+	high, low := ifacelib.Option{Registry: ifacelib.Word("high")}, ifacelib.Option{Registry: ifacelib.Word("low")}
+	type local struct {
+		pairHolder
+		firstOwn
+	}
+	var registry ifacelib.Registry = Registry{&high}
+	depths, providers := twoDepths{&high, lowOption{low}}, twoProviders{high, lowerEntry{lowEntry{"lower"}}}
+	fmt.Println("registry", registry.Entry(), Registry{&low}.Entry(), depths.Entry(), providers.Entry())
+	for _, v := range []any{Registry{&high}, &Registry{&low}, depths, &depths, providers} {
+		if r, ok := v.(ifacelib.Registry); ok {
+			fmt.Println("registry", r.Entry())
+		}
+	}
+	inFunction := local{pairHolder: pairHolder{pairImpl{}}}
+	fmt.Println("local", inFunction.First(), "/", inFunction.Second())
 
 	if s, ok := any(outerG{wrapG{sourceImpl{}}}).(Source[int]); ok {
 		fmt.Println("outerG Source[int] true ", s.Next(), s.Name())

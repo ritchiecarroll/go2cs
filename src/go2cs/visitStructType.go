@@ -1074,7 +1074,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 
 						v.promotedInterfaceForwarders = append(v.promotedInterfaceForwarders, promotedInterfaceForwarder{
 							structName:    structTypeName,
-							structAccess:  structGoAccess(declaredStructType, structTypeName),
+							structAccess:  forwardedStructAccess(declaredStructType, structTypeName, access),
 							embedName:     embedName,
 							method:        method,
 							valueReceiver: valueReceiver,
@@ -1339,7 +1339,13 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 			// record that can name it, so every method of it takes a forwarder, as at depth one (ownTypeParamEmbed).
 			ownTypeParams := typeContainsTypeParams(deep.iface) || len(v.localTypeArgs(deep.iface)) > 0
 
-			if deep.every && !ownTypeParams {
+			// The record names the field on the struct and leaves the selection of each method to go2cs-gen. It cannot do so
+			// for a struct with the interface's own name, whose member is renamed (below), nor where a method has a second
+			// provider and another package's struct is on the way to one (GO2CS0003). A forwarder for each method can.
+			forwardEach := ownTypeParams || structFieldDeclCollides(deep.fieldName, declaredStructType, structTypeName) ||
+				hasSecondProviderBeyondPackage(declaredStructType, deep.methods, v.pkg)
+
+			if deep.every && !forwardEach {
 				ifaceName := convertToCSTypeName(v.getFullyQualifiedTypeName(deep.iface, false))
 				recordedStructName := structTypeName
 
@@ -1391,7 +1397,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 
 				v.promotedInterfaceForwarders = append(v.promotedInterfaceForwarders, promotedInterfaceForwarder{
 					structName:    structTypeName,
-					structAccess:  structGoAccess(declaredStructType, structTypeName),
+					structAccess:  forwardedStructAccess(declaredStructType, structTypeName, access),
 					embedName:     deepEmbedName,
 					method:        method,
 					valueReceiver: true,
@@ -1777,6 +1783,75 @@ func deepPromotedInterfaces(structType types.Type, from *types.Package) []deepPr
 	walk(st, 0)
 
 	return found
+}
+
+// hasSecondProviderBeyondPackage reports whether one of methods is declared by more than one type embedded in structType,
+// at any depth, one of them below a struct of a package other than from. go2cs-gen does not see the embeds of such a
+// struct, so it cannot tell which of the two Go selects.
+func hasSecondProviderBeyondPackage(structType types.Type, methods []*types.Func, from *types.Package) bool {
+	providers := map[string]int{}
+	beyond := map[string]bool{}
+	path := map[types.Type]bool{}
+
+	var walk func(t types.Type, isBeyond bool)
+
+	walk = func(t types.Type, isBeyond bool) {
+		st, ok := t.Underlying().(*types.Struct)
+
+		if !ok || path[t] {
+			return
+		}
+
+		path[t] = true
+		defer delete(path, t)
+
+		for field := range st.Fields() {
+			if !field.Embedded() {
+				continue
+			}
+
+			embed := types.Unalias(field.Type())
+
+			if pointer, ok := embed.(*types.Pointer); ok {
+				embed = types.Unalias(pointer.Elem())
+			}
+
+			provide := func(method *types.Func) {
+				providers[method.Id()]++
+				beyond[method.Id()] = beyond[method.Id()] || isBeyond
+			}
+
+			if iface, ok := embed.Underlying().(*types.Interface); ok {
+				for method := range iface.Methods() {
+					provide(method)
+				}
+
+				continue
+			}
+
+			named, ok := embed.(*types.Named)
+
+			if !ok {
+				continue
+			}
+
+			for method := range named.Methods() {
+				provide(method)
+			}
+
+			walk(named, isBeyond || named.Obj().Pkg() != from)
+		}
+	}
+
+	walk(structType, false)
+
+	for _, method := range methods {
+		if providers[method.Id()] > 1 && beyond[method.Id()] {
+			return true
+		}
+	}
+
+	return false
 }
 
 // isNamedType reports whether t, through any alias, is a defined type.

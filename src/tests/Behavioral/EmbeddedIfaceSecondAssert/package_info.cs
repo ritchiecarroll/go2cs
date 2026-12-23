@@ -46,10 +46,12 @@ using System.Runtime.CompilerServices;
 [assembly: GoImplement<NV, Namer>]
 [assembly: GoImplement<NV, Worker>(Promoted = true)]
 [assembly: GoImplement<NV, Worker>]
+[assembly: GoImplement<Registry, go.EmbeddedIfaceSecondAssert.ifacelib_package.Registry>]
 [assembly: GoImplement<impl, Namer>]
 [assembly: GoImplement<impl, Worker>]
 [assembly: GoImplement<impl, worker>]
 [assembly: GoImplement<libHolder, go.EmbeddedIfaceSecondAssert.ifacelib_package.Pair>(Promoted = true)]
+[assembly: GoImplement<lowOption, go.EmbeddedIfaceSecondAssert.ifacelib_package.Registry>(Promoted = true)]
 [assembly: GoImplement<nameOwn, Namer>]
 [assembly: GoImplement<nearPair, pair>(Pointer = true)]
 [assembly: GoImplement<nearPairOnly, pair>(Promoted = true)]
@@ -86,7 +88,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("EmbeddedIfaceSecondAssert.go", "EmbeddedIfaceSecondAssert.cs", "ACREgoKCABgoABIeggAIDAAUHgARFoIAChYAEBQAChIADRqCAAwQAA4OgoKUpoKUpoKUgpSUtMQAEAiCgpSCgoKUgoKCgoKCgoKCgoKCgoKWgoKCloKCgoKUlICClKSClJSUgoKUgpSCgoKClICClKSUgoKSgpSkgg==", "268-273:1", "", "339=Invoke/1/1/5")]
+[assembly: GoPositionMap("EmbeddedIfaceSecondAssert.go", "EmbeddedIfaceSecondAssert.cs", "ACREgoKCABgoABIeggAIDAAUHgARFoIAChYAEBQAChIAM0SCAAwQAA4OgoKUpoKUpoKUgpSUtMQAHQiCgpSCgoKUgoKCgoKCgoKCgoKCgoKWgoKCloKCgoKUlICClKSClJSUgoKUgpSCgoKClLKKooKCgqaClICClKSUgoKSgpSkgg==", "305-310:1", "", "407=Invoke/1/1/5")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -120,6 +122,10 @@ public static partial class main_package
     internal partial struct hiddenInLib {}
     internal partial struct impl {}
     internal partial struct libHolder {}
+    internal partial struct lowEntry {}
+    internal partial struct lowOption {}
+    internal partial struct lowerEntry {}
+    [GoLocalName("local")] internal partial struct main_local {}
     internal partial struct mixedPair {}
     internal partial struct nameOwn {}
     internal partial struct nearPair {}
@@ -138,6 +144,8 @@ public static partial class main_package
     internal partial struct sourceImpl {}
     internal partial struct third {}
     internal partial struct throughNear {}
+    internal partial struct twoDepths {}
+    internal partial struct twoProviders {}
     internal partial struct wrap {}
     internal partial struct wrapG {}
     public partial interface Namer {}
@@ -145,6 +153,7 @@ public static partial class main_package
     public partial interface Source<T> {}
     public partial interface Worker {}
     public partial struct NV {}
+    public partial struct Registry {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

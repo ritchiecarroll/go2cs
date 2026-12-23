@@ -253,6 +253,16 @@ func structGoAccess(owner types.Type, structTypeName string) string {
 	return getAccess(structTypeName)
 }
 
+// forwardedStructAccess is structGoAccess for a struct declared with the modifier access: a function's own type is
+// declared internal under a name that begins with the function's, `Run_outer`, which says nothing of its access.
+func forwardedStructAccess(owner types.Type, structTypeName, access string) string {
+	if strings.TrimSpace(access) == "internal" {
+		return "internal"
+	}
+
+	return structGoAccess(owner, structTypeName)
+}
+
 // structFieldDeclCollides is fieldCollidesWithOwnerType for a field's DECLARATION, where the owner may be a
 // lifted (function-local or anonymous) struct emitted under the composed name structTypeName. A
 // package-level struct reads the rule its accesses read; a lifted one keeps the declaration's compare
