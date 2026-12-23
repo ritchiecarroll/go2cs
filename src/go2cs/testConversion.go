@@ -3470,7 +3470,6 @@ func convertTestVariant(pkg *packages.Package, testEntries []FileEntry, outputPa
 	// Go's direct-call rule for recover, over the test files as well (recoverForms.go).
 	collectRecoverForms(allEntries, pkg.Types, pkg.TypesInfo)
 
-	collectCaptureModeMethods(pkg)
 	collectTypeSpecRHS(pkg)
 
 	// The production-file entry list (manual-conversion flags resolved against the production
@@ -3525,6 +3524,10 @@ func convertTestVariant(pkg *packages.Package, testEntries []FileEntry, outputPa
 		packageInlineAdmission = admission
 		packageInlineArrayRecords = inlineArrayStampRecords(admission, inlineArrayMode(pkg.Types.Path(), pkg.Dir, stampedOptions(options, pkg.Types.Path(), stamp.mode, stamp.seeds)))
 	}
+
+	// After the admission, which it reads: a method that slices an array held inline in its receiver takes the box, in
+	// the package's own files and in an imported package's (x/sys/unix's FdSet.Zero, called from its external tests).
+	collectCaptureModeMethods(pkg)
 
 	// B2's D2 sites (valueDecodeSites.go), over every file the variant emits, test files included: a test that reads a
 	// kept-out struct through a pointer reads it as the production code does.

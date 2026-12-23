@@ -260,6 +260,11 @@ func (v *Visitor) valueAssignInPlace(assignStmt *ast.AssignStmt, lhs ast.Expr) b
 		return false
 	}
 
+	// golib's in-place copy into an inline array is an extension member of go.arrays (InlineArrays.Assign).
+	if v.isInlineArrayExpr(lhs) {
+		v.addRequiredUsing("go.arrays")
+	}
+
 	return valueAssignMethod(v.info.TypeOf(lhs)) != ""
 }
 

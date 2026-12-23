@@ -121,6 +121,10 @@ func collectStructLitFace(lit *ast.CompositeLit, fset *token.FileSet, info *type
 			continue
 		}
 
+		if inlineArrayStoreIsSpelled(array) {
+			continue // the member made from the array<T> (inlineArrayFieldValue)
+		}
+
 		if stored := unspelledArrayLitValue(value, array); stored != nil {
 			position := fset.Position(stored.Pos())
 			faces[key] = fmt.Sprintf("field %s is a whole value stored by a struct literal at %s:%d:%d", st.Field(field).Name(),
@@ -245,6 +249,10 @@ func unspelledFace(subject ast.Expr, stack []ast.Node, info *types.Info) string 
 		switch g := grand.(type) {
 		case *ast.UnaryExpr:
 			if g.Op == token.AND && top == p {
+				if inlineArrayElementIsPlain(subject, info) {
+					return "" // an element of the slice x.f[:] (inlineArrayElementAddress)
+				}
+
 				return "an element's address (&x.f[i])"
 			}
 
@@ -295,24 +303,85 @@ func unspelledFace(subject ast.Expr, stack []ast.Node, info *types.Info) string 
 			}
 		}
 
-		return "a whole value passed as an argument"
+		return "" // an argument: the array<T> copy of a value read (inlineArrayValueRead)
 	case *ast.RangeStmt:
 		if ast.Unparen(p.X) == subject {
 			return ""
 		}
+
+		return "a range target"
 	case *ast.SliceExpr:
 		if ast.Unparen(p.X) == subject {
+			if inlineArrayElementIsPlain(subject, info) {
+				return "" // a slice over the struct's own storage (inlineArraySliceBase)
+			}
+
 			return "sliced (x.f[:])"
 		}
+	case *ast.AssignStmt:
+		// A store of one array into the field is the member's in-place copy, as golib's array<T> spells it. One operand
+		// of a tuple assignment is not spelled.
+		if inlineArrayIsOperand(p.Rhs, subject) {
+			return ""
+		}
+
+		if len(p.Lhs) != 1 {
+			return "one operand of a tuple assignment"
+		}
+
+		if inlineArrayStoreIsSpelled(info.TypeOf(subject)) {
+			return ""
+		}
+
+		return "a whole nested array stored"
 	case *ast.UnaryExpr:
 		if p.Op == token.AND {
+			// unsafe.Pointer(&x.f) names the member's own bytes, which are Go's array.
+			outer, _ := up(at - 1)
+
+			if call, ok := outer.(*ast.CallExpr); ok && len(call.Args) == 1 && isUnsafePointerType(info.TypeOf(call.Fun)) {
+				return ""
+			}
+
 			return "its address (&x.f)"
 		}
 	case *ast.SelectorExpr:
 		return "" // x.f.m: a method of the array type, which go2cs does not declare on an unnamed array
 	}
 
-	return "a whole value (copied, stored, compared or returned)"
+	return "" // read as a value: its array<T> copy (inlineArrayValueRead)
+}
+
+// inlineArrayElementIsPlain reports whether array is an array expression whose element a slice over the struct's own
+// storage carries (inlineSliceElementIsPlain).
+func inlineArrayElementIsPlain(array ast.Expr, info *types.Info) bool {
+	arrayType, ok := info.TypeOf(array).Underlying().(*types.Array)
+	return ok && inlineSliceElementIsPlain(arrayType.Elem())
+}
+
+// inlineArrayStoreIsSpelled reports whether a store of a whole array value into an inline array of type t is spelled:
+// golib's array<T> holds the elements a member holds, except where each is itself an array.
+func inlineArrayStoreIsSpelled(t types.Type) bool {
+	array, ok := t.Underlying().(*types.Array)
+
+	if !ok {
+		return false
+	}
+
+	_, nested := array.Elem().Underlying().(*types.Array)
+
+	return !nested
+}
+
+// inlineArrayIsOperand reports whether subject is one of exprs, parentheses aside.
+func inlineArrayIsOperand(exprs []ast.Expr, subject ast.Expr) bool {
+	for _, expr := range exprs {
+		if ast.Unparen(expr) == subject {
+			return true
+		}
+	}
+
+	return false
 }
 
 // calledBuiltin returns the builtin a call's function names (len, or unsafe.Offsetof through its package), or nil.

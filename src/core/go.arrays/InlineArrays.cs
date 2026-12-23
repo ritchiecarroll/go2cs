@@ -6,6 +6,7 @@
 
 using System;
 using System.ComponentModel;
+using go.golib;
 
 namespace go.arrays;
 
@@ -42,11 +43,48 @@ public static class InlineArrays
     /// </summary>
     public static int Hash<T>(ref T first, int length) where T : unmanaged
     {
-        HashCode hash = new();
+        System.HashCode hash = new();
 
         for (int i = 0; i < length; i++)
             hash.Add(System.Runtime.CompilerServices.Unsafe.Add(ref first, i));
 
         return hash.ToHashCode();
     }
+
+    /// <summary>
+    /// Go's <c>x.f = a</c> for an array <c>x.f</c> held inline and <c>a</c> golib's array: a copy of a's elements into the
+    /// struct's own storage, so a slice or an element pointer taken from <c>x.f</c> beforehand still names it.
+    /// </summary>
+    /// <remarks>
+    /// Go's types make the two lengths equal. A source without backing storage reads length 0 and is Go's zero value, so
+    /// the rest of the destination is cleared, as golib's own <c>Assign</c> does.
+    /// </remarks>
+    public static void Assign<TArray, T>(this ref TArray dest, in array<T> source) where TArray : struct, IGoInlineArray where T : unmanaged
+    {
+        Span<T> target = Elements<TArray, T>(ref dest);
+        ReadOnlySpan<T> from = source.ToSpan();
+
+        if (from.Length > target.Length)
+            from = from[..target.Length];
+
+        from.CopyTo(target);
+        target[from.Length..].Clear();
+    }
+
+    /// <summary>Go's <c>x.f = y.f</c> for two arrays held inline: the member is a value, copied whole.</summary>
+    public static void Assign<TArray>(this ref TArray dest, in TArray source) where TArray : struct, IGoInlineArray => dest = source;
+
+    /// <summary>
+    /// The member of the family that holds a copy of <paramref name="source"/>: a struct literal's inline array field whose
+    /// value is an array variable, a call's result or another expression of golib's array type.
+    /// </summary>
+    public static TArray From<TArray, T>(in array<T> source) where TArray : struct, IGoInlineArray where T : unmanaged
+    {
+        TArray result = default;
+        result.Assign(source);
+        return result;
+    }
+
+    private static Span<T> Elements<TArray, T>(ref TArray array) where TArray : struct, IGoInlineArray where T : unmanaged =>
+        System.Runtime.InteropServices.MemoryMarshal.CreateSpan(ref System.Runtime.CompilerServices.Unsafe.As<TArray, T>(ref array), (int)array.Length);
 }

@@ -6566,6 +6566,11 @@ func (v *Visitor) reinterpretManagedEmission(callExpr *ast.CallExpr, arg ast.Exp
 	srcElem = v.reinterpretElemAfterRender(srcElem, src)
 	targetElem = v.reinterpretElemAfterRender(targetElem, callExpr)
 
+	// The address of an array held inline, `(*T)(unsafe.Pointer(&x.f))`, is a pointer to its go.arrays member.
+	if member, ok := v.addressedInlineArrayName(src); ok {
+		srcElem = member
+	}
+
 	// `*(*[][2]byte)(unsafe.Pointer(&s))` over a [][3]byte: slice<array<byte>> on both sides, so the reinterpret was s
 	// itself, whose elements are 3 long. No view of them at 2 exists; the pointer refuses by name at its first use.
 	if srcElem == targetElem && v.slicesOfOtherArrayLengths(arg, callExpr) {

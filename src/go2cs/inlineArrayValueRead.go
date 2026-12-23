@@ -59,6 +59,11 @@ func (v *Visitor) inlineArrayReadIsOwnCopy(expr ast.Expr) bool {
 		return true
 	}
 
+	// A value the member of a struct literal's field is made from is copied by that (inlineArrayFromValue).
+	if _, isMarked := v.inlineArrayFieldValues[expr]; isMarked {
+		return true
+	}
+
 	_, fillsMember := v.inlineArrayValueReads[ast.Unparen(expr)]
 	return fillsMember
 }
