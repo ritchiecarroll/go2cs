@@ -5,6 +5,8 @@ package main
 import (
 	"errors"
 	"fmt"
+	"io"
+	"strings"
 
 	"EmbeddedIfaceSecondAssert/ifacelib"
 )
@@ -156,6 +158,32 @@ type twoProviders struct {
 	lowerEntry
 }
 
+type hiddenByNumber struct {
+	Registry int
+	*ifacelib.Option
+}
+
+// Reader has the name of the interface it embeds, so in Doc the name Reader is the struct, and the interface below it is
+// reached by the path alone. Go promotes Read through every one of these.
+type Reader struct {
+	io.Reader
+	N int
+}
+
+type Doc struct{ Reader }
+
+type PointerDoc struct {
+	*Reader
+	Title string
+}
+
+type DeepDoc struct{ Doc }
+
+type ReadWriter struct {
+	Reader
+	io.Writer
+}
+
 type NV struct{ Worker }
 
 // Source is a generic interface; outerG reaches all of Source[int] two levels down, partialG takes Name()
@@ -273,9 +301,37 @@ func main() {
 
 	byField, byMethod := hiddenByField{pairHolder{pairImpl{}}, "a field"}, hiddenByMethod{pairHolder{pairImpl{}}}
 	byTwo := hiddenByTwo{libHolder{ifacelib.Impl{ID: "lib"}}, ownHolder{third{}}}
-	fmt.Println("hidden by", byField.pair, byField.pairHolder.First(), "/", byMethod.pair(), byMethod.pairHolder.Second())
-	fmt.Println("hidden by two", byTwo.libHolder.Other(), "/", byTwo.ownHolder.Third())
-	fmt.Println("hidden in lib", hiddenInLib{ifacelib.NewFailure(errors.New("an error"))}.Text())
+	fmt.Println("hidden by", byField.pair, byField.First(), "/", byMethod.pair(), byMethod.Second())
+	fmt.Println("hidden by two", byTwo.Other(), "/", byTwo.Third())
+	inLib := hiddenInLib{ifacelib.NewFailure(errors.New("an error"))}
+	fmt.Println("hidden in lib", inLib.Text(), "/", inLib.Error())
+	for _, v := range []any{byField, &byMethod, byTwo} {
+		_, isPair := v.(pair)
+		_, isLibPair := v.(ifacelib.Pair)
+		_, isOwnPair := v.(Pair)
+		fmt.Println("hidden is", isPair, isLibPair, isOwnPair)
+	}
+
+	doc := Doc{Reader{strings.NewReader("abcdefghijklmno"), 1}}
+	pointerDoc := PointerDoc{&doc.Reader, "title"}
+	read := doc.Read
+	var reader io.Reader = DeepDoc{doc}
+	for _, next := range []func([]byte) (int, error){doc.Read, pointerDoc.Read, DeepDoc{doc}.Read, read, reader.Read} {
+		buffer := make([]byte, 2)
+		n, err := next(buffer)
+		fmt.Println("doc read", n, err, string(buffer))
+	}
+	for _, v := range []any{doc, &pointerDoc, DeepDoc{doc}} {
+		if r, ok := v.(io.Reader); ok {
+			buffer := make([]byte, 1)
+			n, err := r.Read(buffer)
+			fmt.Println("doc any", n, err, string(buffer))
+		}
+	}
+	var written strings.Builder
+	both := ReadWriter{doc.Reader, &written}
+	copied, err := io.Copy(both, both)
+	fmt.Println("doc copy", copied, err, written.String())
 
 	high, low := ifacelib.Option{Registry: ifacelib.Word("high")}, ifacelib.Option{Registry: ifacelib.Word("low")}
 	type local struct {
@@ -290,6 +346,9 @@ func main() {
 			fmt.Println("registry", r.Entry())
 		}
 	}
+	byNumber := hiddenByNumber{5, &high}
+	registry = byNumber
+	fmt.Println("hidden by number", byNumber.Registry, byNumber.Entry(), registry.Entry())
 	inFunction := local{pairHolder: pairHolder{pairImpl{}}}
 	fmt.Println("local", inFunction.First(), "/", inFunction.Second())
 

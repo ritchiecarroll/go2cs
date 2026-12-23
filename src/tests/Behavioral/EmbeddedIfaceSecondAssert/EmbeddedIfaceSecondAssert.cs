@@ -2,6 +2,8 @@ namespace go;
 
 using errors = errors_package;
 using fmt = fmt_package;
+using Δio = io_package;
+using strings = strings_package;
 using ifacelib = EmbeddedIfaceSecondAssert.ifacelib_package;
 using EmbeddedIfaceSecondAssert;
 
@@ -138,9 +140,25 @@ partial struct hiddenByField {
     internal @string pair;
 }
 
+// Go method set entry for the promoted 'pairHolder.First()' - selected through an interface embedded
+// below a struct embed of hiddenByField; the struct or a shallower embed supplies its other methods.
+[global::go.GoPromoted(Depth = 2)] internal static @string First(this hiddenByField recvᴛ) => recvᴛ.pairHolder.First();
+
+// Go method set entry for the promoted 'pairHolder.Second()' - selected through an interface embedded
+// below a struct embed of hiddenByField; the struct or a shallower embed supplies its other methods.
+[global::go.GoPromoted(Depth = 2)] internal static @string Second(this hiddenByField recvᴛ) => recvᴛ.pairHolder.Second();
+
 partial struct hiddenByMethod {
     /*embed*/ internal pairHolder pairHolder;
 }
+
+// Go method set entry for the promoted 'pairHolder.First()' - selected through an interface embedded
+// below a struct embed of hiddenByMethod; the struct or a shallower embed supplies its other methods.
+internal static @string First⁔(/*this*/ hiddenByMethod recvᴛ) => recvᴛ.pairHolder.First();
+
+// Go method set entry for the promoted 'pairHolder.Second()' - selected through an interface embedded
+// below a struct embed of hiddenByMethod; the struct or a shallower embed supplies its other methods.
+internal static @string Second⁔(/*this*/ hiddenByMethod recvᴛ) => recvᴛ.pairHolder.Second();
 
 internal static @string pair⁔(/*this*/ hiddenByMethod _) { return "a method"; }
 
@@ -166,9 +184,21 @@ partial struct hiddenByTwo {
     /*embed*/ internal ownHolder ownHolder;
 }
 
+// Go method set entry for the promoted 'libHolder.Other()' - selected through an interface embedded
+// below a struct embed of hiddenByTwo; the struct or a shallower embed supplies its other methods.
+[global::go.GoPromoted(Depth = 2)] internal static @string Other(this hiddenByTwo recvᴛ) => recvᴛ.libHolder.Other();
+
+// Go method set entry for the promoted 'ownHolder.Third()' - selected through an interface embedded
+// below a struct embed of hiddenByTwo; the struct or a shallower embed supplies its other methods.
+[global::go.GoPromoted(Depth = 2)] internal static @string Third(this hiddenByTwo recvᴛ) => recvᴛ.ownHolder.Third();
+
 partial struct hiddenInLib {
     /*embed*/ public EmbeddedIfaceSecondAssert.ifacelib_package.Failure Failure;
 }
+
+// Go method set entry for the promoted 'Failure.Error()' - selected through an interface embedded
+// below a struct embed of hiddenInLib; the struct or a shallower embed supplies its other methods.
+[global::go.GoPromoted(Depth = 2)] internal static @string Error(this hiddenInLib recvᴛ) => recvᴛ.Failure.Error();
 
 internal static @string Text(this hiddenInLib h) { return "own "u8 + h.Failure.Text(); }
 
@@ -209,6 +239,54 @@ partial struct twoProviders {
 // Go method set entry for the promoted 'Registry.Entry()' - selected through an interface embedded
 // below a struct embed of twoProviders; the struct or a shallower embed supplies its other methods.
 [global::go.GoPromoted(Depth = 2)] internal static @string Entry(this twoProviders recvᴛ) => recvᴛ.Registry.Entry();
+
+partial struct hiddenByNumber {
+    public nint Registry;
+    /*embed*/ public ж<EmbeddedIfaceSecondAssert.ifacelib_package.Option> Option;
+}
+
+// Go method set entry for the promoted 'Option.Value.Entry()' - selected through an interface embedded
+// below a struct embed of hiddenByNumber; the struct or a shallower embed supplies its other methods.
+[global::go.GoPromoted(Depth = 2)] internal static @string Entry(this hiddenByNumber recvᴛ) => recvᴛ.Option.Value.Entry();
+
+partial struct Reader {
+    /*embed*/ public io_package.Reader ΔReader;
+    public nint N;
+}
+
+partial struct Doc {
+    /*embed*/ public Reader Reader;
+}
+
+// Go method set entry for the promoted 'Reader.Read()' - selected through an interface embedded
+// below a struct embed of Doc; the struct or a shallower embed supplies its other methods.
+[global::go.GoPromoted(Depth = 2)] public static (nint, error) Read(this Doc recvᴛ, slice<byte> p) => recvᴛ.Reader.Read(p);
+
+partial struct PointerDoc {
+    /*embed*/ public ж<Reader> Reader;
+    public @string Title;
+}
+
+// Go method set entry for the promoted 'Reader.Value.Read()' - selected through an interface embedded
+// below a struct embed of PointerDoc; the struct or a shallower embed supplies its other methods.
+[global::go.GoPromoted(Depth = 2)] public static (nint, error) Read(this PointerDoc recvᴛ, slice<byte> p) => recvᴛ.Reader.Value.Read(p);
+
+partial struct DeepDoc {
+    /*embed*/ public Doc Doc;
+}
+
+// Go method set entry for the promoted 'Doc.Read()' - selected through an interface embedded
+// below a struct embed of DeepDoc; the struct or a shallower embed supplies its other methods.
+[global::go.GoPromoted(Depth = 3)] public static (nint, error) Read(this DeepDoc recvᴛ, slice<byte> p) => recvᴛ.Doc.Read(p);
+
+partial struct ReadWriter {
+    /*embed*/ public Reader Reader;
+    /*embed*/ public io_package.Writer Writer;
+}
+
+// Go method set entry for the promoted 'Reader.Read()' - selected through an interface embedded
+// below a struct embed of ReadWriter; the struct or a shallower embed supplies its other methods.
+[global::go.GoPromoted(Depth = 2)] public static (nint, error) Read(this ReadWriter recvᴛ, slice<byte> p) => recvᴛ.Reader.Read(p);
 
 partial struct NV {
     /*embed*/ public Worker Worker;
@@ -370,11 +448,41 @@ internal static void main() {
     var (_, isPair) = ((any)(near.Value))._<pair>(ᐧ);
     fmt.Println("nearPair pair", isPair, (~near).pair.Second(), new throughNear(near).Second());
 
-    var (byField, byMethod) = (new hiddenByField(new pairHolder(new pairImpl()), "a field"), new hiddenByMethod(new pairHolder(new pairImpl())));
+    var byField = new hiddenByField(new pairHolder(new pairImpl()), "a field");
+    ref var byMethod = ref heap<hiddenByMethod>(out var ᏑbyMethod);
+    byMethod = new hiddenByMethod(new pairHolder(new pairImpl()));
     var byTwo = new hiddenByTwo(new libHolder(new ifacelib.Impl(ID: "lib")), new ownHolder(new third()));
-    fmt.Println("hidden by", byField.pair, byField.pairHolder.pair.First(), "/", byMethod.pair(), byMethod.pairHolder.pair.Second());
-    fmt.Println("hidden by two", byTwo.libHolder.Pair.Other(), "/", byTwo.ownHolder.Pair.Third());
-    fmt.Println("hidden in lib", new hiddenInLib(ifacelib.NewFailure(errors.New("an error"))).Text());
+    fmt.Println("hidden by", byField.pair, byField.First(), "/", byMethod.pair(), byMethod.Second());
+    fmt.Println("hidden by two", byTwo.Other(), "/", byTwo.Third());
+    var inLib = new hiddenInLib(ifacelib.NewFailure(errors.New("an error")));
+    fmt.Println("hidden in lib", inLib.Text(), "/", inLib.Failure.Error());
+    foreach (var (_, v) in range(slice<any>([byField, ᏑbyMethod, byTwo]))) {
+        var (_, isPairΔ1) = v._<pair>(ᐧ);
+        var (_, isLibPair) = v._<ifacelib.Pair>(ᐧ);
+        var (_, isOwnPair) = v._<Pair>(ᐧ);
+        fmt.Println("hidden is", isPairΔ1, isLibPair, isOwnPair);
+    }
+
+    ref var doc = ref heap<Doc>(new Doc(new Reader(new strings_ReaderжReader(strings.NewReader("abcdefghijklmno")), 1)), out var Ꮡdoc);
+    ref var pointerDoc = ref heap<PointerDoc>(new PointerDoc(Ꮡdoc.ᏑReader, "title"), out var ᏑpointerDoc);
+    var read = doc.Reader.ΔReader.Read;
+    Δio.Reader reader = new DeepDoc(doc);
+    foreach (var (_, next) in range(slice<Func<slice<byte>, (nint, error)>>([doc.Reader.ΔReader.Read, pointerDoc.Reader.Value.ΔReader.Read, new DeepDoc(doc).Doc.Reader.ΔReader.Read, read, reader.Read]))) {
+        var buffer = new slice<byte>(2);
+        var (nΔ1, errΔ1) = next(buffer);
+        fmt.Println("doc read", nΔ1, errΔ1, (@string)buffer);
+    }
+    foreach (var (_, v) in range(slice<any>([doc, ᏑpointerDoc, new DeepDoc(doc)]))) {
+        var (r, okΔ4) = v._<Δio.Reader>(ᐧ); if (okΔ4) {
+            var buffer = new slice<byte>(1);
+            var (nΔ2, errΔ2) = r.Read(buffer);
+            fmt.Println("doc any", nΔ2, errΔ2, (@string)buffer);
+        }
+    }
+    ref var written = ref heap(new strings.Builder(), out var Ꮡwritten);
+    var both = new ReadWriter(doc.Reader, new strings_BuilderжWriter(Ꮡwritten));
+    var (copied, err) = Δio.Copy(both, both);
+    fmt.Println("doc copy", copied, err, written.String());
 
     ref var high = ref heap<ifacelib.Option>(out var Ꮡhigh);
     high = new ifacelib.Option(Registry: ((ifacelib.Word)(@string)highˢ));
@@ -386,15 +494,18 @@ internal static void main() {
     var providers = new twoProviders(high, new lowerEntry(new lowEntry((@string)"lower")));
     fmt.Println("registry", registry.Entry(), new Registry(Ꮡlow).Entry(), depths.Entry(), providers.Entry());
     foreach (var (_, v) in range(slice<any>([new Registry(Ꮡhigh), Ꮡ(new Registry(Ꮡlow)), depths, Ꮡdepths, providers]))) {
-        var (r, okΔ4) = v._<ifacelib.Registry>(ᐧ); if (okΔ4) {
+        var (r, okΔ5) = v._<ifacelib.Registry>(ᐧ); if (okΔ5) {
             fmt.Println("registry", r.Entry());
         }
     }
+    var byNumber = new hiddenByNumber(5, Ꮡhigh);
+    registry = byNumber;
+    fmt.Println("hidden by number", byNumber.Registry, byNumber.Entry(), registry.Entry());
     var inFunction = new main_local(pairHolder: new pairHolder(new pairImpl()));
     fmt.Println("local", inFunction.First(), "/", inFunction.Second());
 
     {
-        var (s, okΔ5) = ((any)new outerG(new wrapG(new sourceImpl())))._<Source<nint>>(ᐧ); if (okΔ5) {
+        var (s, okΔ6) = ((any)new outerG(new wrapG(new sourceImpl())))._<Source<nint>>(ᐧ); if (okΔ6) {
             fmt.Println("outerG Source[int] true ", s.Next(), s.Name());
         } else {
             fmt.Println("outerG Source[int] false");
