@@ -5085,7 +5085,7 @@ that method, calls the deeper one, **with no message**.
 ## <a id="with-go2cs-126111-or-earlier-a-field-that-another-packages-struct-promotes-can-be-taken-for-a-shallower-one"></a>With go2cs 1.26.11.1 or earlier, a field that another package's struct promotes can be taken for a shallower one {#with-go2cs-126111-or-earlier-a-field-that-another-packages-struct-promotes-can-be-taken-for-a-shallower-one}
 
 **Symptom.** Your struct embeds another package's struct that itself promotes a field, beside another embed with a field of
-the same name. Go takes the field with the fewest embeds above it. There are five forms:
+the same name. Go takes the field with the fewest embeds above it. There are seven forms:
 
 - **It reads and writes the wrong field, with no message**, where the other embed is a struct of your package that promotes
   the field too. Package `lib` has `type Args struct{ Name string }`, `type MapArgs struct{ Args }` and
@@ -5104,11 +5104,18 @@ the same name. Go takes the field with the fewest embeds above it. There are fiv
   yours, `v.id` is `low`'s in Go, and read and wrote `Def`'s.
 - **A type defined over a type defined over another package's struct has none of its fields.** With `type d1 lib.Base` and
   `type d2 d1`, a field of a `d2` does not build (CS1061).
+- **Through a pointer, a field past an embed that the other package does not export does not build.** With
+  `type low struct{ ID int }` and `type Top struct{ low }` in `lib`, and `q` a pointer to a `struct{ lib.Top }`, `q.ID` stops
+  with CS1061.
+- **Where that unexported embed is a defined type, its fields are not seen.** With `type base struct{ low }`, `type hid base`
+  and `type Pub struct{ hid }` in `lib`, `v.ID` in a `struct{ lib.Pub }` stops with CS1929, and a deeper `ID` under another
+  embed of yours is read and written in its place, **with no message**.
 
 **Fix.** Fixed in go2cs 1.26.12.1; re-convert with it.
 
-**Workaround on 1.26.11.1.** Name the embed: `b.near.Name`, `p.Meta.Name`, `q.Def.Name`, `v.mid.id`. For the last form, define
-the type over the struct itself, `type d2 lib.Base`.
+**Workaround on 1.26.11.1.** Name the embed: `b.near.Name`, `p.Meta.Name`, `q.Def.Name`, `v.mid.id`, `q.Top.ID`. For a type
+defined twice over, define it over the struct itself, `type d2 lib.Base`. The last form has none in your package: `lib` can
+write the embed as a struct, `type hid struct{ low }`.
 <!-- 2026-12-23 (P2, claude/p2-promoted-field-entry; COORD 20261223T095213Z): row PromotedShallowestSelection
      (claude/p2-promoted-field-depth). Found in the C# build of k8s.io/kubectl v0.37.1. Both programs and both workarounds
      were built and run with the published 1.26.11.1 packages on linux/amd64 beside go run at 1.26.12. In 1.26.11.1
@@ -5117,8 +5124,9 @@ the type over the struct itself, `type d2 lib.Base`.
      The third form (COORD 20261223T110222Z, from the A reviewer's generator of embeds): row BoxedForeignDefinedEmbed. The
      pointer's field properties are ranked by FieldAccessGenerator, which saw no field in another package's defined type.
      Both of its programs and the workaround in each were built and run the same way.
-     The last two (COORD 20261223T114834Z): row ForeignDefinedEmbedNames; both programs and their workarounds were built
-     and run the same way: `v.id = 80` printed "8 80" where Go prints "80 2". -->
+     The other four (COORD 20261223T114834Z and 20261223T122629Z): row ForeignDefinedEmbedNames. The programs were built
+     and run the same way: `v.id = 80` printed "8 80" where Go prints "80 2", and `v.ID = 20` printed "20 20 20" where Go
+     prints "20 20 9". The workaround of each was built and run too. -->
 
 ## <a id="a-promoted-field-below-a-method-of-its-name-through-a-defined-type"></a>With go2cs 1.26.11.1 or earlier, a promoted field below a method of its name, embedded through a defined type, does not build {#a-promoted-field-below-a-method-of-its-name-through-a-defined-type}
 
