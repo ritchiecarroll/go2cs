@@ -396,9 +396,11 @@ public static class GoScheduler
     private static int s_surplusTicks;
     private static long s_surplusRetired;
 
-    // Under s_carriersLock.
+    // Under s_carriersLock. A pinned carrier that wakes lowers s_blocked before its share of it (s_pinnedBlocked), so
+    // SharedUnblocked reads one too many for a moment. The shared carriers themselves are counted under this lock alone:
+    // with them as the ceiling, P shared carriers stay whatever the moment.
     private static int SurplusCarriers() =>
-        SharedUnblocked() - s_procs - Math.Max(Volatile.Read(ref s_overBudget), 0);
+        Math.Min(SharedUnblocked(), s_carriers.Count - s_pinnedCount) - s_procs - Math.Max(Volatile.Read(ref s_overBudget), 0);
 
     /// <summary>The carriers now, whatever they do (GolibTests' surplus row reads them fall).</summary>
     internal static int CarriersForTest
