@@ -587,7 +587,14 @@ public class MemberRecordGenerator : ISourceGenerator
                         break;
                     }
 
-                    if (GeneratedPartials.KeyCollisions(methodSymbol).FirstOrDefault() is { } collision)
+                    IMethodSymbol? collision = GeneratedPartials.KeyCollisions(methodSymbol).FirstOrDefault();
+
+                    // A signature's record (a func-typed parameter's, the results') is not written where its key would match
+                    // another method: two generic types of one package with a pointer method of one name, `*one[V]` and
+                    // `*two[V]`, are both typeof(ж<>). golib then refuses the length by name when reflect asks for it.
+                    bool signatureKeyed = collision is null && !GeneratedPartials.KeyMatchesBoxedOverload(methodSymbol);
+
+                    if (collision is not null && method.ParameterList.Parameters.Any(parameter => MemberMarkers.DimsOf(parameter) is not null))
                     {
                         context.ReportDiagnostic(Diagnostic.Create(GeneratorDiagnostics.UngeneratableRecord, method.GetLocation(), $"The array dims record for {methodSymbol.ToDisplayString()}", $"its key also matches {collision.ToDisplayString()}"));
                         break;
@@ -606,7 +613,7 @@ public class MemberRecordGenerator : ISourceGenerator
                             recordedAny = true;
                         }
                         // A func-typed parameter's signature dims, keyed the same way (golib's GoParamSigDims).
-                        else if (MemberMarkers.SigOf(method.ParameterList.Parameters[position]) is { } parameterSig)
+                        else if (signatureKeyed && MemberMarkers.SigOf(method.ParameterList.Parameters[position]) is { } parameterSig)
                         {
                             add(method, methodSymbol.ContainingType, $"[global::go.GoParamSigDims({SymbolDisplay.FormatLiteral(methodSymbol.Name, true)}, " +
                                 $"new global::System.Type[] {{ {parameterTypes} }}, {position}, {SymbolDisplay.FormatLiteral(parameterSig, true)})]");
@@ -615,7 +622,7 @@ public class MemberRecordGenerator : ISourceGenerator
                     }
 
                     // The method's own results, at position -1: `func()(` slots `)` (golib's GoReflect.ParamSigDimsRecords).
-                    if (MemberMarkers.ResultSig(method) is { } resultSig)
+                    if (signatureKeyed && MemberMarkers.ResultSig(method) is { } resultSig)
                     {
                         add(method, methodSymbol.ContainingType, $"[global::go.GoParamSigDims({SymbolDisplay.FormatLiteral(methodSymbol.Name, true)}, " +
                             $"new global::System.Type[] {{ {parameterTypes} }}, -1, {SymbolDisplay.FormatLiteral(resultSig, true)})]");

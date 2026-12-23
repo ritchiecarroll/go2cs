@@ -246,6 +246,11 @@ func (v *Visitor) iifeArgsContext(callExpr *ast.CallExpr, sig *types.Signature) 
 			continue
 		}
 
+		if _, isFunc := paramType.Underlying().(*types.Signature); isFunc {
+			v.recordFuncArgConversion(context, i, paramType, callExpr.Args[i])
+			continue
+		}
+
 		if !isPointer(paramType) {
 			continue
 		}

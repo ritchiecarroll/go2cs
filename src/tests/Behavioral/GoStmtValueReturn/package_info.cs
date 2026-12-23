@@ -49,6 +49,16 @@ using static go.main_package;
 [assembly: GoBoundedGoroutine("main.cs", 42, 5, 3)]
 [assembly: GoBoundedGoroutine("main.cs", 47, 5, 4)]
 [assembly: GoBoundedGoroutine("main.cs", 50, 5, 5)]
+[assembly: GoBoundedGoroutine("main.cs", 80, 5, 7)]
+[assembly: GoBoundedGoroutine("main.cs", 85, 5, 8)]
+[assembly: GoBoundedGoroutine("main.cs", 90, 5, 9)]
+[assembly: GoBoundedGoroutine("main.cs", 96, 9, 10)]
+[assembly: GoBoundedGoroutine("main.cs", 103, 5, 11)]
+[assembly: GoBoundedGoroutine("main.cs", 108, 5, 12)]
+[assembly: GoBoundedGoroutine("main.cs", 113, 5, 13)]
+[assembly: GoBoundedGoroutine("main.cs", 118, 5, 14)]
+[assembly: GoBoundedGoroutine("main.cs", 123, 5, 15)]
+[assembly: GoBoundedGoroutine("main.cs", 137, 5, 17)]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -58,7 +68,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "7pyCgoKqgoKqgoKqgqaClIKUgpSClJCSlIIAARCCkJKUAAESgoKClJQ=", "51-51:1;63-66:2;64-64:2.1;76-82:3", "", "", "32:15,35:15,38:15", "52:46,53:13")]
+[assembly: GoPositionMap("main.go", "main.cs", "7pyCgoKqgoKqgoKqgqaClIKUgpSClJCSlIIAARCCkJKUAAESgoKClJSUAAcQgoKCkJKCkJKCkJKCgpCAkpSQkoKQkoKQkoKQkoKQkoKQkpKCgqKQkoKCgg==", "51-51:1;63-66:2;64-64:2.1;76-82:3;96-96:1;98-98:2;100-100:3;103-103:4;106-106:5;108-108:6;110-110:7;112-112:8;114-114:9;116-116:10;120-123:11;121-121:11.1", "", "", "32:15,35:15,38:15", "52:46,53:13,139:59,140:13")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -74,6 +84,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct label {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

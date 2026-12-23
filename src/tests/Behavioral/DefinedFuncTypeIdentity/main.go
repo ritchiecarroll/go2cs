@@ -125,4 +125,5 @@ func main() {
 	fmt.Println("method type", g.Twice(1))
 
 	methodValueLocals()
+	storeValues()
 }

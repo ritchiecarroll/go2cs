@@ -254,10 +254,11 @@ func structGoAccess(owner types.Type, structTypeName string) string {
 	return getAccess(structTypeName)
 }
 
-// forwardedStructAccess is structGoAccess for a struct declared with the modifier access: a function's own type is
-// declared internal under a name that begins with the function's, `Run_outer`, which says nothing of its access.
-func forwardedStructAccess(owner types.Type, structTypeName, access string) string {
-	if strings.TrimSpace(access) == "internal" {
+// forwardedStructAccess is structGoAccess, except for a struct whose declaration is written `internal`: a type declared
+// in a function is, whatever its lifted name reads as (`ReorderModels_Dependency` starts with the letter of the
+// function ReorderModels), and a public forwarder that takes it is CS0051.
+func forwardedStructAccess(declared string, owner types.Type, structTypeName string) string {
+	if strings.TrimSpace(declared) == "internal" {
 		return "internal"
 	}
 

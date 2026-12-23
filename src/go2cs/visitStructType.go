@@ -1074,7 +1074,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 
 						v.promotedInterfaceForwarders = append(v.promotedInterfaceForwarders, promotedInterfaceForwarder{
 							structName:    structTypeName,
-							structAccess:  forwardedStructAccess(declaredStructType, structTypeName, access),
+							structAccess:  forwardedStructAccess(access, declaredStructType, structTypeName),
 							embedName:     embedName,
 							method:        method,
 							valueReceiver: valueReceiver,
@@ -1394,7 +1394,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 
 				v.promotedInterfaceForwarders = append(v.promotedInterfaceForwarders, promotedInterfaceForwarder{
 					structName:    structTypeName,
-					structAccess:  forwardedStructAccess(declaredStructType, structTypeName, access),
+					structAccess:  forwardedStructAccess(access, declaredStructType, structTypeName),
 					embedName:     embedName,
 					method:        method,
 					valueReceiver: true,

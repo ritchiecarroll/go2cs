@@ -55,7 +55,19 @@ func (s shadowVal) Name() int { return 7 }
 
 type plain struct{ Shape }
 
+type layer struct{ Shape }
+
+func (l *layer) Scale(k int) int { return k }
+
+func OrderLayers(l *layer) {
+	type Dependency struct{ *layer }
+	d := Dependency{l}
+	var a Areaer = d
+	fmt.Println(a.Area(), d.Name())
+}
+
 func main() {
+	OrderLayers(&layer{square{7}})
 	g, v := shadowSig{square{3}}, shadowVal{square{4}}
 	var a, b Areaer = g, v
 	var p Shape = plain{square{2}}
@@ -97,6 +109,12 @@ func main() {
 
 	if !strings.Contains(info, "[assembly: GoImplement<plain, Shape>(Promoted = true)]") {
 		t.Errorf("an unshadowed embed must keep its whole-interface record:\n%s", info)
+	}
+
+	// A type declared in a function is internal whatever its lifted name reads as, and so is a forwarder that takes it:
+	// a public one is CS0051 (gorm's migrator, ReorderModels' local Dependency).
+	if want := "internal static nint Area(this OrderLayers_Dependency recvᴛ)"; !strings.Contains(cs, want) || strings.Contains(cs, "public static nint Area(this OrderLayers_Dependency") {
+		t.Errorf("a forwarder of a function's own type must be internal (want %q):\n%s", want, cs)
 	}
 }
 
