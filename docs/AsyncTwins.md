@@ -207,6 +207,16 @@ nothing from twins.
   Go's `thread exhaustion`. Raise the ceiling, or leave the scheduler off.
   <!-- 2026-12-23 (C1): os's own TestPipeThreads at 7cc3e2bd64, linux/amd64: SetMaxThreads(50) and 100 goroutines
        blocked in pipe reads; with GO2CS_MN=1 "program exceeds 50-thread limit", exit status 2; without it, it passes. -->
+- **After a blocking wait.** With the scheduler on, a goroutine that comes back from a wait that held its thread competes
+  for a processor with goroutines that only call `runtime.Gosched`, and can wait tens of milliseconds for it, or a few
+  tenths of a second on an overloaded machine.
+  <!-- 2026-12-23 (C1), linux/amd64, 4 cores, a ring of 1 to 64 yielding goroutines: median 0.05 ms and at most 37 ms in
+       800 returns; with four other test hosts beside it at most 0.34 s. runtime's TestSemaHandoff: 0.5 s with the
+       scheduler off, 2.5 s on, 94 s on beside four other copies. For January. -->
+- **A `go` statement before a loop that does not wait.** With the scheduler on, the new goroutine starts after about 2 ms
+  when the one that started it runs on without waiting, even if processors are idle; Go starts it within microseconds.
+  <!-- 2026-12-23 (C1), the same machine: the goroutine sits in its starter's run-next slot until the monitor moves it.
+       runtime's TestSchedLocalQueueEmpty does this 100,000 times: 210 s with the scheduler on. For January. -->
 - **Profiling.** With the block or mutex profile switched on, a `sync.Mutex.Lock` that has to wait takes the plain path
   and blocks its thread, so the profile records it exactly as it would without twins.
 - **Expression order.** In an expression such as `fmt.Println(a, f())`, Go orders only the calls, so the read of `a`
