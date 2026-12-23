@@ -781,6 +781,13 @@
   ([the ones that remain](KnownIssues.md#a-few-calls-that-give-another-packages-generic-a-value-type-do-not-build)).
   <!-- src/go2cs/shapeWitnessValuePair.go and foreignGenericValueCall.go; behavioral rows ValueTypeMethodConstraint and
        ForeignValueTypeConstraint. COORD 20261222T003228Z finding 1. -->
+- SEAT claude/p2-param-handoff — **A generic hands its type parameter to another package's generic under a constraint
+  spelled another way.** `func Text[S interface{ String() string }](s S) string { return lib.Describe(s) }`, where
+  `lib.Describe` asks for `fmt.Stringer`, and the same with `PT interface{ *T; fmt.Stringer }`, stopped the C# build with
+  CS0314 or CS0311. So did an argument of an interface type that has the constraint's methods under another name. All
+  build and answer as in Go.
+  <!-- src/go2cs/foreignGenericValueCall.go foreignValuePositionsIn; behavioral row ForeignValueTypeConstraint (lib/hand).
+       COORD 20261223T013733Z. -->
 - SEAT claude/p1-value-slice — **Another package's generic takes a value type where its body makes a slice, a map or a
   channel of it, and as a func value.** `func Names[S fmt.Stringer](x S)` with `ss := []S{x}` in its body, called from
   another package with a `time.Duration` or a func type, did not build (CS0315), and neither did

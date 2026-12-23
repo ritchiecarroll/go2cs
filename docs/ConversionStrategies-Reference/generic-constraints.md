@@ -1454,6 +1454,24 @@ func Report[S fmt.Stringer](s S) string { return fmt.Sprint(lib.Size(s), " ", li
     return fmt.Sprint(lib.Size<S, SΔlibꓸStringer>(s), " ", lib.Name<fmt.Stringer>(((any)(s).OrTypedNilOf())?._<fmt.Stringer>()));
 ```
 
+So does a type parameter whose own constraint does not name the callee's: it has a pointer term
+(`PT interface{ *T; fmt.Stringer }`), or it writes the method out, which declares an interface of its own in C#:
+
+<!-- source: src/tests/Behavioral/ForeignValueTypeConstraint/lib/hand/hand.go:47 -->
+```go
+func Written[S interface{ String() string }](s S) string { return lib.Name(s) }
+```
+
+<!-- source: src/tests/Behavioral/ForeignValueTypeConstraint/lib/hand/hand.cs:73-75 -->
+```csharp
+public static partial @string Written<S>(S s)
+    where S : Written_S
+{ return lib.Name<fmt.Stringer>(((any)(s).OrTypedNilOf())?._<fmt.Stringer>()); }
+```
+
+And an interface that has the constraint's methods and is another C# interface goes in through its adapter:
+`hand.Written<hand.Written_S>(fmt_StringerᴠWritten_S.ᐧFrom(s))`.
+
 A signature that puts `S` inside a func type does not build yet
 ([Known issues](../KnownIssues.md#a-few-calls-that-give-another-packages-generic-a-value-type-do-not-build)).
 
