@@ -637,6 +637,22 @@ namespace go;
         return state.RecoverablePanic is null or { Recovered: true } || state.DeferredCallee is not { } callee || MayStandFor(callee, function);
     }
 
+    /// <summary>
+    /// The form that code compiled against golib before 1.26.12.1 calls. It cannot say which function asks, so it takes
+    /// whatever mark is set, as it did then.
+    /// </summary>
+    /// <returns><c>true</c> when a mark was set; otherwise, <c>false</c>.</returns>
+    /// <remarks>The priority makes <c>GoFrame.TakeDeferredCall()</c>, as the converter writes it, choose the form above.</remarks>
+    [System.Runtime.CompilerServices.OverloadResolutionPriority(-1)]
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static bool TakeDeferredCall()
+    {
+        GoThreadState state = GoThreadState.Current;
+        bool pending = state.DeferredCallPending;
+        state.DeferredCallPending = false;
+        return pending;
+    }
+
     // Whether the function a defer named may be the one called `function`. By name, which every build keeps, as
     // IsTheDeferredCall compares a literal: false only for a function of another name and for a Go literal, which is the
     // deferred call itself. A closure of golib's or of the converter's (`ᴛ1 => catchError(ᴛ1)`) stands for a function it does

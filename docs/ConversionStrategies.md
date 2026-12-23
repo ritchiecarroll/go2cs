@@ -8448,7 +8448,7 @@ Run() re-throws a panic no deferred call recovered: GoFrame.cs:125-154#1286a5. C
 GoFrame.cs:877-908#7c8067; builtin.recover reads and clears that slot: builtin.cs:349#9159ef. defer/panic/recover live on
 the partial class builtin (builtin.DeferRegistrations.cs:58#ffe49b, builtin.cs:299#09e845, :349#9159ef); the project-wide
 `using static go.builtin` is described at builtin.cs:35#bbc027. A non-panic exception fails IsPanic and propagates
-unchanged while the finally still runs the defers: GoFrame.cs:801-872#af6cd8. -->
+unchanged while the finally still runs the defers: GoFrame.cs:817-888#af6cd8. -->
 **A function that defers wraps its body in `try`/`catch`/`finally`.** This is the smallest `defer`:
 
 <!-- source: src/tests/Behavioral/DeferSimple/DeferSimple.go:5-9 -->
