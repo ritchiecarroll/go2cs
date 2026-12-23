@@ -187,7 +187,7 @@ public class ImplementGenerator : ISourceGenerator
                 continue;
 
             string packageClass = GetFirstClassName(compilationUnit) ?? string.Empty;
-            string unqualified = PointerAdapterGroupKey(structType, interfaceType, packageClass);
+            string unqualified = PointerAdapterGroupKey(structType, interfaceType, packageClass, context.Compilation);
             bool production = bool.Parse(arguments.FirstOrDefault(arg => arg.name.Equals("Production")).value?.Trim() ?? "false");
 
             if (!adapterNameGroups.TryGetValue(unqualified, out HashSet<string>? interfaces))
@@ -196,10 +196,10 @@ public class ImplementGenerator : ISourceGenerator
             interfaces.Add(interfaceType.OriginalDefinition.ToDisplayString());
             pointerPairs.Add((structType, interfaceType, packageClass, production));
 
-            if (structType.ContainingType?.Name != packageClass)
+            if (!DeclaredByPackage(structType, packageClass, context.Compilation))
                 AddAdapterAxisChain(pointerStructChains, unqualified, structType);
 
-            if (AdapterInterfacePrefix(interfaceType, packageClass).Length > 0)
+            if (AdapterInterfacePrefix(interfaceType, packageClass, context.Compilation).Length > 0)
                 AddAdapterAxisChain(pointerInterfaceChains, unqualified, interfaceType);
 
             if (production)
@@ -250,7 +250,7 @@ public class ImplementGenerator : ISourceGenerator
             if (!SymbolEqualityComparer.Default.Equals(structType.ContainingAssembly, context.Compilation.Assembly))
                 AddAdapterAxisChain(valueStructChains, groupKey, structType);
 
-            if (AdapterInterfacePrefix(interfaceType, GetFirstClassName(valueCompilationUnit) ?? string.Empty).Length > 0)
+            if (AdapterInterfacePrefix(interfaceType, GetFirstClassName(valueCompilationUnit) ?? string.Empty, context.Compilation).Length > 0)
                 AddAdapterAxisChain(valueInterfaceChains, groupKey, interfaceType);
         }
 
@@ -299,8 +299,8 @@ public class ImplementGenerator : ISourceGenerator
             if (pairStruct is INamedTypeSymbol { IsGenericType: true })
                 continue;
 
-            string pairStructKey = AdapterStructKey(pairStruct, pairPackageClass);
-            string pairUnqualified = PointerAdapterGroupKey(pairStruct, pairInterface, pairPackageClass);
+            string pairStructKey = AdapterStructKey(pairStruct, pairPackageClass, context.Compilation);
+            string pairUnqualified = PointerAdapterGroupKey(pairStruct, pairInterface, pairPackageClass, context.Compilation);
             string pairInterfaceName = GlobalQualify(pairInterface.GetFullTypeName(true));
 
             // The wrap target is named by the SAME rule as the class it names, pass separation
@@ -310,7 +310,7 @@ public class ImplementGenerator : ISourceGenerator
                 !KeepsProductionAdapterName(pairUnqualified, pairProduction, productionFacetCounts);
 
             localPointerAdapterNames[$"{GlobalQualify(pairStruct.ToDisplayString())}|{GlobalQualify(pairInterface.ToDisplayString())}"] =
-                $"{AdapterAxisStructPart(pairStructKey, pairStruct, pairUnqualified, pointerAxisDepths.Structs)}{PointerPrefix}{(pairTakesPrefix ? AdapterAxisInterfacePrefix(pairInterface, pairPackageClass, pairUnqualified, pointerAxisDepths.Interfaces) : "")}{GetUnsanitizedIdentifier(GetSimpleName(StripGenericTypeArguments(pairInterfaceName)))}";
+                $"{AdapterAxisStructPart(pairStructKey, pairStruct, pairUnqualified, pointerAxisDepths.Structs)}{PointerPrefix}{(pairTakesPrefix ? AdapterAxisInterfacePrefix(pairInterface, pairPackageClass, context.Compilation, pairUnqualified, pointerAxisDepths.Interfaces) : "")}{GetUnsanitizedIdentifier(GetSimpleName(StripGenericTypeArguments(pairInterfaceName)))}";
         }
 
         foreach ((AttributeSyntax attributeSyntax, GeneratorSyntaxContext syntaxContext, CompilationUnitSyntax compilationUnit, FileScopedNamespaceDeclarationSyntax? namespaceSyntax) in attributeFinder.TargetAttributes)
@@ -1876,7 +1876,7 @@ public class ImplementGenerator : ISourceGenerator
                 // The STRUCT side of a FOREIGN adapter's name: package-qualified, and composed from
                 // the bare name on the closed-generic path (where structName still carries the
                 // argument list) and from the simple name everywhere else.
-                string adapterGroupKey = PointerAdapterGroupKey(structType, interfaceType, packageClassName);
+                string adapterGroupKey = PointerAdapterGroupKey(structType, interfaceType, packageClassName, context.Compilation);
                 string foreignAdapterBaseName = AdapterAxisStructPart($"{ForeignPackagePrefix(structType)}{(foreignClosedStructName is null ? GetSimpleName(structName) : adapterBaseName)}", structType, adapterGroupKey, pointerAxisDepths.Structs);
 
                 // ⚠ THE PROJECTED-RESULT WRAP. A member whose DECLARED result is an interface that
@@ -2011,7 +2011,7 @@ public class ImplementGenerator : ISourceGenerator
                     // group key it asks with is this same expression's — so a production member of a
                     // colliding group composes exactly what the production pass already wrote into
                     // the .cs this assembly recompiles. See KeepsProductionAdapterName.
-                    AdapterName = $"{(foreignStruct ? foreignAdapterBaseName : adapterBaseName)}{PointerPrefix}{(collidingAdapterNames.Contains(adapterGroupKey) && !KeepsProductionAdapterName(adapterGroupKey, production, productionFacetCounts) ? AdapterAxisInterfacePrefix(interfaceType, packageClassName, adapterGroupKey, pointerAxisDepths.Interfaces) : "")}{adapterInterfaceName}{adapterNumber}",
+                    AdapterName = $"{(foreignStruct ? foreignAdapterBaseName : adapterBaseName)}{PointerPrefix}{(collidingAdapterNames.Contains(adapterGroupKey) && !KeepsProductionAdapterName(adapterGroupKey, production, productionFacetCounts) ? AdapterAxisInterfacePrefix(interfaceType, packageClassName, context.Compilation, adapterGroupKey, pointerAxisDepths.Interfaces) : "")}{adapterInterfaceName}{adapterNumber}",
                     TypeParameters = adapterTypeParameters,
                     ConstraintClause = adapterConstraintClause,
                     AdapterScope = adapterScope,
@@ -2612,7 +2612,7 @@ public class ImplementGenerator : ISourceGenerator
         if (!collidingNames.Contains(groupKey))
             return $"{structPart}{ValueAdapterInfix}{interfacePart}";
 
-        return $"{structPart}{ValueAdapterInfix}{AdapterAxisInterfacePrefix(interfaceType, packageClassName, groupKey, axisDepths.Interfaces)}{interfacePart}";
+        return $"{structPart}{ValueAdapterInfix}{AdapterAxisInterfacePrefix(interfaceType, packageClassName, compilation, groupKey, axisDepths.Interfaces)}{interfacePart}";
     }
 
     /// <summary>
@@ -2639,15 +2639,21 @@ public class ImplementGenerator : ISourceGenerator
     /// (<see cref="ValueAdapterGroupKey"/>). Keep in sync with the converter's adapterGroupKey in
     /// adapterNameCollisions.go.
     /// </summary>
-    private static string PointerAdapterGroupKey(ITypeSymbol structType, ITypeSymbol interfaceType, string packageClassName) =>
-        $"{AdapterStructKey(structType, packageClassName)}{PointerPrefix}{GetUnsanitizedIdentifier(interfaceType.Name)}";
+    private static string PointerAdapterGroupKey(ITypeSymbol structType, ITypeSymbol interfaceType, string packageClassName, Compilation compilation) =>
+        $"{AdapterStructKey(structType, packageClassName, compilation)}{PointerPrefix}{GetUnsanitizedIdentifier(interfaceType.Name)}";
 
-    private static string AdapterStructKey(ITypeSymbol structType, string packageClassName)
+    // Whether the package being compiled declares this type. The class name alone does not say so: a package named
+    // `flag` that imports Go's own `flag` compiles into a flag_package beside another flag_package.
+    private static bool DeclaredByPackage(ITypeSymbol type, string packageClassName, Compilation compilation) =>
+        type.ContainingType?.Name == packageClassName &&
+        SymbolEqualityComparer.Default.Equals(type.ContainingAssembly, compilation.Assembly);
+
+    private static string AdapterStructKey(ITypeSymbol structType, string packageClassName, Compilation compilation)
     {
         string simpleName = GetUnsanitizedIdentifier(GetSimpleName(StripGenericTypeArguments(structType.ToDisplayString())));
         string? container = structType.ContainingType?.Name;
 
-        if (container is null || !container.EndsWith(PackageSuffix) || container == packageClassName)
+        if (container is null || !container.EndsWith(PackageSuffix) || DeclaredByPackage(structType, packageClassName, compilation))
             return simpleName;
 
         return $"{ForeignPackagePrefix(structType)}{simpleName}";
@@ -2659,11 +2665,11 @@ public class ImplementGenerator : ISourceGenerator
     /// one member of a colliding group can be local, so leaving it bare stays unambiguous and
     /// keeps the Go-like short form for the package's own interface.
     /// </summary>
-    private static string AdapterInterfacePrefix(ITypeSymbol interfaceType, string packageClassName)
+    private static string AdapterInterfacePrefix(ITypeSymbol interfaceType, string packageClassName, Compilation compilation)
     {
         string? container = interfaceType.ContainingType?.Name;
 
-        if (container is null || !container.EndsWith(PackageSuffix) || container == packageClassName)
+        if (container is null || !container.EndsWith(PackageSuffix) || DeclaredByPackage(interfaceType, packageClassName, compilation))
             return string.Empty;
 
         return $"{container.Substring(0, container.Length - PackageSuffix.Length)}_";
@@ -2839,9 +2845,9 @@ public class ImplementGenerator : ISourceGenerator
     /// Gets the interface prefix of a colliding adapter name: <see cref="AdapterInterfacePrefix"/>,
     /// extended to the group's depth when the foreign interfaces share a package name.
     /// </summary>
-    private static string AdapterAxisInterfacePrefix(ITypeSymbol interfaceType, string packageClassName, string groupKey, Dictionary<string, int> depths)
+    private static string AdapterAxisInterfacePrefix(ITypeSymbol interfaceType, string packageClassName, Compilation compilation, string groupKey, Dictionary<string, int> depths)
     {
-        string prefix = AdapterInterfacePrefix(interfaceType, packageClassName);
+        string prefix = AdapterInterfacePrefix(interfaceType, packageClassName, compilation);
 
         if (prefix.Length == 0 || !depths.TryGetValue(groupKey, out int depth))
             return prefix;
