@@ -11,6 +11,8 @@
 
 // <ImportedTypeAliases>
 global using aliasedꓸAction = nint;
+global using rootedꓸCheck = global::System.Func<go.@string, (bool, go.error)>;
+global using rootedꓸReporter = global::System.Action<nint>;
 // </ImportedTypeAliases>
 
 using go;
@@ -52,7 +54,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABEmloKCgv4AESCCgpKmgqaCkoKUooKClKaA1IKAkoKCgJKUgLSCgoKUgoCkgoCklIKAkpSCgoKCgoCSlIKAkoKClIKAkJKQpICSgoKAkoKClICQkoA=", "23-26:1;49-53:1;74-74:1;77-77:2;80-80:3;80-80:4;88-88:5;90-90:6;91-91:7;93-93:8;93-93:9;96-96:10;101-104:11;104-104:12;107-111:13;108-108:13.1;114-114:14;114-114:15;115-115:16;115-115:17;117-117:18;119-119:19;120-120:20;120-120:21;125-125:22;125-125:23;126-126:24;126-126:25", "", "132=Invoke/1/1/4", "", "50:39,51:9,133:47,134:13")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABEmloKCgv4AESCCgpKmgqaCkoKUooKClKaA1IKAkoKCgJKUgLSCgoKUgoCkgoCklIKAkpSCgoKCgoCSlIKAkoKClIKAkJKQpICSgoKAkoKClICSlIKkgJCSgA==", "23-26:1;49-53:1;74-74:1;77-77:2;80-80:3;80-80:4;88-88:5;90-90:6;91-91:7;93-93:8;93-93:9;96-96:10;101-104:11;104-104:12;107-111:13;108-108:13.1;114-114:14;114-114:15;115-115:16;115-115:17;117-117:18;119-119:19;120-120:20;120-120:21;125-125:22;128-128:23;131-131:24;131-131:25;132-132:26;132-132:27", "", "132=Invoke/1/1/4", "", "50:39,51:9,133:47,134:13")]
 // </GoSourcePositionMaps>
 
 namespace go;
