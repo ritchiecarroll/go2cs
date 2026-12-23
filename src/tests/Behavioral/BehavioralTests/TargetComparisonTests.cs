@@ -1606,6 +1606,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckGenericReceiverFieldAddress() => CheckTarget("GenericReceiverFieldAddress");
 
     [TestMethod]
+    public void CheckGenericReceiversSameMethod() => CheckTarget("GenericReceiversSameMethod");
+
+    [TestMethod]
     public void CheckGenericResultLambdaInfer() => CheckTarget("GenericResultLambdaInfer");
 
     [TestMethod]
