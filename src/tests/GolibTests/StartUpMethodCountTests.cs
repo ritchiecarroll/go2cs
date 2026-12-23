@@ -57,4 +57,23 @@ public class StartUpMethodCountTests
         Assert.AreEqual((nint)2, box.Value.F.n, "the store through the field pointer");
         Assert.IsTrue(compiled <= FieldPointerMethods, $"the first field pointer of a struct compiled {compiled} methods, not at most {FieldPointerMethods}");
     }
+
+    /// <summary>
+    /// On linux Go's reader of the CPU cgroup, with all it reaches, is some 200 methods to compile. The start leaves it to
+    /// the first reader of the limit where .NET's own count says that no limit applies.
+    /// </summary>
+    [TestMethod]
+    public void TheStartLeavesTheCpuCgroupToItsFirstReader()
+    {
+        if (!OperatingSystem.IsLinux())
+            Assert.Inconclusive("only linux has a CPU cgroup");
+
+        string godebug = Environment.GetEnvironmentVariable("GODEBUG") ?? "";
+
+        if (Environment.ProcessorCount != runtime_package.NumCPU() || Environment.GetEnvironmentVariable("DOTNET_PROCESSOR_COUNT") is not null ||
+            godebug.Contains("maxprocs", StringComparison.Ordinal))
+            Assert.Inconclusive($".NET counts {Environment.ProcessorCount} CPUs of {runtime_package.NumCPU()}, or a setting asks for the cgroup: the start reads it here");
+
+        Assert.IsTrue(runtime_package.GoCpuCgroupLeftUnreadAtStart, "the start opened the CPU cgroup, though no limit applies");
+    }
 }
