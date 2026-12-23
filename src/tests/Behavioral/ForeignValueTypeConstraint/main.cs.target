@@ -54,6 +54,7 @@ internal static partial void main() { GoFrame ᒐ = default; try {
     fmt.Println(lib.Size<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(x), lib.Bits<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(x), lib.Data<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(x, (time.Duration)1), lib.SizeUtil<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(x), lib.Counted<fmt.Stringer>(new time_DurationᴠStringer(x)), lib.Size<own, lib.fmtꓸStringerΔshapeDyn<own>>((own)1));
     middle();
     handed();
+    based();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end main_package

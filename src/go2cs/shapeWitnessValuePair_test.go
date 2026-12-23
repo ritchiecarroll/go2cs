@@ -326,6 +326,76 @@ func main() {
 	}
 }
 
+// TestForeignValueConstraintKeepsACallItsBasesSatisfy: an interface argument, or a type parameter's constraint, that
+// leads to the callee's interface through its C# bases keeps the call the source spells, wherever its declaration stands.
+// A constraint with the methods of two such interfaces has one of them as a base, and converts to the other.
+func TestForeignValueConstraintKeepsACallItsBasesSatisfy(t *testing.T) {
+	dir := convertKnownIssueModule(t, "fvb", map[string]string{
+		"lib/lib.go": strings.ReplaceAll(foreignValueConstraintLib, "example.com/fvc", "example.com/fvb"),
+		"named/named.go": `package named
+
+import "io"
+
+type Namer interface{ String() string }
+
+func Own[S Namer](s S) string { return s.String() }
+
+func Read[S io.Reader](s S) int { n, _ := s.Read(nil); return n }
+`,
+		"main.go": `package main
+
+import (
+	"fmt"
+	"io"
+	"io/fs"
+
+	"example.com/fvb/lib"
+	"example.com/fvb/named"
+)
+
+type renamed fmt.Stringer
+
+type nested interface{ renamed }
+
+type big interface {
+	String() string
+	Extra() int
+}
+
+func Renamed[S renamed](r S) string { return lib.Describe(r) }
+
+func Nested[S nested](n S) string { return lib.Describe(n) }
+
+func Big[S big](b S) string { return lib.Describe(b) + named.Own(b) }
+
+func reads(f fs.File, l later, c io.ReadCloser) int { return named.Read(f) + named.Read(l) + named.Read(c) }
+
+type later interface {
+	Read([]byte) (int, error)
+	Close() error
+}
+
+func main() { _ = reads }
+`,
+	})
+
+	emitted := readGenerated(t, filepath.Join(dir, "main.cs"))
+
+	for _, want := range []string{
+		"{ return lib.Describe(r); }",
+		"{ return lib.Describe(n); }",
+		"named.Read(f) + named.Read(l) + named.Read(c)",
+	} {
+		if !strings.Contains(emitted, want) {
+			t.Errorf("the emission lacks %s:\n%s", want, emitted)
+		}
+	}
+
+	if bare := strings.Contains(emitted, "lib.Describe(b)"); bare == strings.Contains(emitted, "named.Own(b)") {
+		t.Errorf("Big must keep the call to the one interface its constraint is in C#, and convert for the other:\n%s", emitted)
+	}
+}
+
 // foreignValueOpenBodies holds the bodies the Known issues entry names: the interface would not answer as the value does
 // there, and the function takes no witness.
 const foreignValueOpenBodies = `package lib
