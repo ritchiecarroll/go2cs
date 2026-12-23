@@ -1923,9 +1923,7 @@ internal static (ж<abi.Type> frametype, ж<Δsync.Pool> framePool, abiDesc abid
     } else {
         s = "funcargs("u8 + stringFor(Ꮡt.ᏑType) + ")"u8;
     }
-    var evalᴛ1 = newName(s, ""u8, false, false);
-    var evalᴛ2 = resolveReflectName(evalᴛ1);
-    x.Str = evalᴛ2;
+    x.Str = resolveReflectName(newName(s, ""u8, false, false));
 
     // cache result for future callers
     var xʗ1 = x;

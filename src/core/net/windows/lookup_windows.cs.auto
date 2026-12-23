@@ -63,8 +63,7 @@ internal static partial (nint, error) lookupProtocol(context.Context ctx, @strin
     var chʗ1 = ch;
     goǃ([GoFunc("lookupProtocol.func1")] () => { GoFrame ᒐ = default; try {
         var errΔ1 = acquireThread(ctx); if (errΔ1 != nil) {
-            var evalᴛ1 = mapErr(errΔ1);
-            chʗ1.ᐸꟷ(new lookupProtocol_result(err: evalᴛ1));
+            chʗ1.ᐸꟷ(new lookupProtocol_result(err: mapErr(errΔ1)));
             return;
         }
         defer(releaseThread, ref ᒐ);

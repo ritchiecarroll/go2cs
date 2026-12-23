@@ -179,10 +179,8 @@ public static ж<HMAC> New<H>(Func<H> h, slice<byte> key)
     where H : hash.Hash
 {
     var hm = Ꮡ(new HMAC(keyLen: len(key)));
-    var evalᴛ1 = h();
-    hm.outer = evalᴛ1;
-    var evalᴛ2 = h();
-    hm.inner = evalᴛ2;
+    hm.outer = h();
+    hm.inner = h();
     var unique = true;
     var hmʗ1 = hm;
     func([GoFunc("New[...].func1")] () => { GoFrame ᒐ = default; try {

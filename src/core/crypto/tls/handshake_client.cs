@@ -96,18 +96,15 @@ internal static (ж<clientHelloMsg>, map<CurveID, ж<keySharePrivateKeys>>, ж<e
     ref var maxVersion = ref heap<uint16>(supportedVersions[0], out var ᏑmaxVersion);
     var minVersion = supportedVersions[len(supportedVersions) - 1];
 
-    var evalᴛ1 = new slice<byte>(32);
-    var evalᴛ2 = hostnameInSNI(config.ServerName);
-    var evalᴛ3 = config.curvePreferences(maxVersion);
     var hello = Ꮡ(new clientHelloMsg(
         vers: maxVersion,
         compressionMethods: [compressionNone],
-        random: evalᴛ1,
+        random: new slice<byte>(32),
         extendedMasterSecret: true,
         ocspStapling: true,
         scts: true,
-        serverName: evalᴛ2,
-        supportedCurves: evalᴛ3,
+        serverName: hostnameInSNI(config.ServerName),
+        supportedCurves: config.curvePreferences(maxVersion),
         supportedPoints: [pointFormatUncompressed],
         secureRenegotiationSupported: true,
         alpnProtocols: config.NextProtos,
@@ -290,8 +287,7 @@ internal static error /*err*/ clientHandshake⁔(/*this*/ ж<Conn> Ꮡc, context
     ref var err = ref Ꮡerr.ValueSlot;
 
     if (c.config == nil) {
-        var evalᴛ1 = defaultConfig();
-        c.config = evalᴛ1;
+        c.config = defaultConfig();
     }
 
     // This may be a renegotiation handshake, in which case some fields

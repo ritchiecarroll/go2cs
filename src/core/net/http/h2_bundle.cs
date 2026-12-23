@@ -3096,8 +3096,7 @@ internal static (http2Frame, error) readMetaFrame⁔(/*this*/ ж<http2Framer> �
     ref var invalid = ref heap<error>(out var Ꮡinvalid); // pseudo header field errors
     var hdec = fr.ReadMetaHeaders;
     hdec.SetEmitEnabled(true);
-    var evalᴛ1 = fr.maxHeaderStringLen();
-    hdec.SetMaxStringLength(evalᴛ1);
+    hdec.SetMaxStringLength(fr.maxHeaderStringLen());
     var hdecʗ1 = hdec;
     var mhʗ1 = mh;
     hdec.SetEmitFunc([GoFunc("(*http2Framer).readMetaFrame.func1")] (hpack.HeaderField hfΔ1) => {
@@ -5241,8 +5240,7 @@ internal static partial error readPreface⁔(/*this*/ ж<http2serverConn> Ꮡsc)
         var (_, err) = io.ReadFull(net_ConnᴠReader.ᐧFrom(Ꮡsc.Value.conn), buf); if (err != nil) {
             errcʗ1.ᐸꟷ(err);
         } else if (!bytes.Equal(buf, http2clientPreface)) {
-            var evalᴛ1 = fmt.Errorf("bogus greeting %q"u8, buf);
-            errcʗ1.ᐸꟷ(evalᴛ1);
+            errcʗ1.ᐸꟷ(fmt.Errorf("bogus greeting %q"u8, buf));
         } else {
             errcʗ1.ᐸꟷ(default);
         }
@@ -5259,8 +5257,7 @@ internal static partial error readPreface⁔(/*this*/ ж<http2serverConn> Ꮡsc)
     case 1 when errcᴛ1.ꟷᐳ(out var err): {
         if (err == nil) {
             if (http2VerboseLogs) {
-                var evalᴛ2 = sc.conn.RemoteAddr();
-                sc.vlogf("http2: server: client %v said hello", evalᴛ2);
+                sc.vlogf("http2: server: client %v said hello", sc.conn.RemoteAddr());
             }
         }
         return err;
@@ -6791,8 +6788,7 @@ internal static void runHandler⁔(/*this*/ ж<http2serverConn> Ꮡsc, ж<http2r
                 const nint size = /* 64 << 10 */ 65536;
                 var buf = new slice<byte>(size);
                 buf = buf.slice(0, runtime.Stack(buf, false));
-                var evalᴛ1 = Ꮡsc.Value.conn.RemoteAddr();
-                Ꮡsc.Value.logf("http2: panic serving %v: %v\n%s", evalᴛ1, e, buf);
+                Ꮡsc.Value.logf("http2: panic serving %v: %v\n%s", Ꮡsc.Value.conn.RemoteAddr(), e, buf);
             }
             return;
         }
@@ -7250,14 +7246,11 @@ internal static error SetReadDeadline⁔(/*this*/ ref http2responseWriter w, tim
         if (deadlineʗ1.IsZero()) {
             stʗ1.readDeadline = default;
         } else if (stʗ1.readDeadline == nil) {
+            stʗ1.readDeadline = time.AfterFunc(deadlineʗ1.Sub(time.Now()), stʗ1.onReadTimeout);
+        } else {
             var evalᴛ1 = time.Now();
             var evalᴛ2 = deadlineʗ1.Sub(evalᴛ1);
-            var evalᴛ3 = time.AfterFunc(evalᴛ2, stʗ1.onReadTimeout);
-            stʗ1.readDeadline = evalᴛ3;
-        } else {
-            var evalᴛ4 = time.Now();
-            var evalᴛ5 = deadlineʗ1.Sub(evalᴛ4);
-            stʗ1.readDeadline.Reset(evalᴛ5);
+            stʗ1.readDeadline.Reset(evalᴛ2);
         }
     });
     return default;
@@ -7283,14 +7276,11 @@ internal static error SetWriteDeadline⁔(/*this*/ ref http2responseWriter w, ti
         if (deadlineʗ1.IsZero()) {
             stʗ1.writeDeadline = default;
         } else if (stʗ1.writeDeadline == nil) {
+            stʗ1.writeDeadline = time.AfterFunc(deadlineʗ1.Sub(time.Now()), stʗ1.onWriteTimeout);
+        } else {
             var evalᴛ1 = time.Now();
             var evalᴛ2 = deadlineʗ1.Sub(evalᴛ1);
-            var evalᴛ3 = time.AfterFunc(evalᴛ2, stʗ1.onWriteTimeout);
-            stʗ1.writeDeadline = evalᴛ3;
-        } else {
-            var evalᴛ4 = time.Now();
-            var evalᴛ5 = deadlineʗ1.Sub(evalᴛ4);
-            stʗ1.writeDeadline.Reset(evalᴛ5);
+            stʗ1.writeDeadline.Reset(evalᴛ2);
         }
     });
     return default;
@@ -9133,8 +9123,7 @@ internal static partial void goAwayAndClose⁔(/*this*/ ж<http2ClientConn> Ꮡc
     case 1 when selᴛ45.ꟷᐳ(out _): {
         break;
     }}
-    var evalᴛ1 = fmt.Errorf("http2: closing connection with %v"u8, code);
-    Ꮡcc.closeForError(evalᴛ1);
+    Ꮡcc.closeForError(fmt.Errorf("http2: closing connection with %v"u8, code));
 }
 
 // closes the client connection immediately. In-flight requests are interrupted.
@@ -9243,8 +9232,7 @@ internal static partial (ж<Response>, error) roundTrip⁔(/*this*/ ж<http2Clie
     ));
 
     var evalᴛ3 = cc.t.disableCompression();
-    var evalᴛ4 = httpcommon.IsRequestGzip(req.Method, req.Header, evalᴛ3);
-    cs.requestedGzip = evalᴛ4;
+    cs.requestedGzip = httpcommon.IsRequestGzip(req.Method, req.Header, evalᴛ3);
 
     var csʗ1 = cs;
     goǃ(csʗ1.doRequest, Ꮡreq, streamf);
@@ -10238,10 +10226,9 @@ internal static void cleanup⁔(/*this*/ ж<http2clientConnReadLoop> Ꮡrl) { Go
     var idleTime = time.Now().Sub(cc.lastActive);
     if (atomic.LoadUint32(cc.ᏑatomicReused) == 0 && idleTime < unusedWaitTime && !cc.closedOnIdle) {
         var ccʗ2 = cc;
-        var evalᴛ1 = time.AfterFunc(unusedWaitTime - idleTime, [GoFunc("(*http2clientConnReadLoop).cleanup.func1")] () => {
+        cc.idleTimer = time.AfterFunc(unusedWaitTime - idleTime, [GoFunc("(*http2clientConnReadLoop).cleanup.func1")] () => {
             ccʗ2.t.connPool().MarkDead(ccʗ2);
         });
-        cc.idleTimer = evalᴛ1;
     } else {
         cc.Ꮡmu.Unlock(); // avoid any deadlocks in MarkDead
         cc.t.connPool().MarkDead(cc);

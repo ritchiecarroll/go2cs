@@ -70,7 +70,7 @@ using System.Runtime.CompilerServices;
 [assembly: GoPositionMap("runtime/trace/batch.go", "batch.cs", "ABQuooKUgqaAgoKUpICCpIKmgoKUgqaCgpSCpoKClIKmgoKUgpSCgoKUpg==")]
 [assembly: GoPositionMap("runtime/trace/encoding.go", "encoding.cs", "AAwegpiSgoKCgoKCgpSUgpSssoKCgoKUgg==")]
 [assembly: GoPositionMap("runtime/trace/flightrecorder.go", "flightrecorder.cs", "AClgkoKClKaClJSu4oKUgoKCuIKmgqiSgpSCpoKsoAABEAAIAoKUppSmAAcQgoKmgoKUpoKUgoKCuAAXNMY=")]
-[assembly: GoPositionMap("runtime/trace/recorder.go", "recorder.cs", "ABIqspSSlILKgoKUgoKUgpSCgpSmgpSCpIKUpoKmpgAHEIKCuIKUgpSCgqYACRSCqNySABcykg==", "24-31:1", "", "", "", "26:53,27:9")]
+[assembly: GoPositionMap("runtime/trace/recorder.go", "recorder.cs", "ABIqspSSlILKgoKUgoKUgpSCgpSmgpSClIKUpoKmpgAHEIKCuIKUgpSCgqYACRSCqNySABcykg==", "24-31:1", "", "", "", "26:53,27:9")]
 [assembly: GoPositionMap("runtime/trace/subscribe.go", "subscribe.cs", "AB06ooKUgoKClIKUgoKCgpSmooKUlIKCgpSClIKmooKUgoKClIKUgoKCgpSmooKUlIKCgpSClIKmopSUgqaCpqKClIKCgqa4gpS4ooIACBKCgoKUgoKClIKmgoKClIKUgpSCgriCgoKCgpSClILKgqg=", "157-198:1")]
 [assembly: GoPositionMap("runtime/trace/trace.go", "trace.cs", "AHLsAbKqog==")]
 // </GoSourcePositionMaps>

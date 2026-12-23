@@ -337,12 +337,10 @@ public static partial error /*err*/ CoordinateFuzzing(context.Context ctx, Coord
                         var evalᴛ6 = c.elapsed();
                         fmt.Fprintf(c.opts.Log, "fuzz: elapsed: %s, gathering baseline coverage: %d/%d completed, now fuzzing with %d workers\n"u8, evalᴛ6, c.warmupInputCount, c.warmupInputCount, c.opts.Parallel);
                         if (shouldPrintDebugInfo()) {
-                            var evalᴛ7 = len(c.corpus.entries);
-                            var evalᴛ8 = countBits(c.coverageMask);
                             c.debugLogf(
                                 "finished processing input corpus, entries: %d, initial coverage bits: %d",
-                                evalᴛ7,
-                                evalᴛ8);
+                                len(c.corpus.entries),
+                                countBits(c.coverageMask));
                         }
                     }
                 } else if (diffCoverage(c.coverageMask, result.coverageData) is var keepCoverage && keepCoverage != nil) {
@@ -378,15 +376,15 @@ public static partial error /*err*/ CoordinateFuzzing(context.Context ctx, Coord
                         c.ᏑinputQueue.enqueue(result.entry);
                         c.interestingCount++;
                         if (shouldPrintDebugInfo()) {
-                            var evalᴛ9 = countBits(keepCoverage);
-                            var evalᴛ10 = countBits(c.coverageMask);
+                            var evalᴛ7 = countBits(keepCoverage);
+                            var evalᴛ8 = countBits(c.coverageMask);
                             c.debugLogf(
                                 "new interesting input, id: %s, parent: %s, gen: %d, new bits: %d, total bits: %d, size: %d, exec time: %s",
                                 result.entry.Path,
                                 result.entry.Parent,
                                 result.entry.Generation,
-                                evalᴛ9,
-                                evalᴛ10,
+                                evalᴛ7,
+                                evalᴛ8,
                                 inputSize,
                                 result.entryDuration);
                         }
@@ -405,8 +403,8 @@ public static partial error /*err*/ CoordinateFuzzing(context.Context ctx, Coord
                 // warmup, so continue processing results.
                 c.warmupInputLeft--;
                 if (c.warmupInputLeft == 0) {
-                    var evalᴛ11 = c.elapsed();
-                    fmt.Fprintf(c.opts.Log, "fuzz: elapsed: %s, testing seed corpus: %d/%d completed, now fuzzing with %d workers\n"u8, evalᴛ11, c.warmupInputCount, c.warmupInputCount, c.opts.Parallel);
+                    var evalᴛ9 = c.elapsed();
+                    fmt.Fprintf(c.opts.Log, "fuzz: elapsed: %s, testing seed corpus: %d/%d completed, now fuzzing with %d workers\n"u8, evalᴛ9, c.warmupInputCount, c.warmupInputCount, c.opts.Parallel);
                     if (shouldPrintDebugInfo()) {
                         c.debugLogf(
                             "finished testing-only phase, entries: %d",

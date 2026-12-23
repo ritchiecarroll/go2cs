@@ -380,7 +380,7 @@ internal static slice<byte> /*b*/ gobytes(ж<byte> p, nint n) {
     ref var b = ref heap<slice<byte>>(out var Ꮡb);
 
     if (n == 0) {
-        return new slice<byte>(0);
+        return b = new slice<byte>(0);
     }
 
     if (n < 0 || (uintptr)n > maxAlloc) {

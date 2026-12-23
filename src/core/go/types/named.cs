@@ -244,8 +244,7 @@ internal static ж<Named> unpack⁔(/*this*/ ж<Named> Ꮡn) { GoFrame ᒐ = def
         var orig = n.inst.orig;
         orig.unpack();
 
-        var evalᴛ1 = Ꮡn.expandRHS();
-        n.fromRHS = evalᴛ1;
+        n.fromRHS = Ꮡn.expandRHS();
         n.tparams = orig.tparams;
 
         if (len(orig.methods) == 0) {
@@ -271,8 +270,7 @@ internal static ж<Named> unpack⁔(/*this*/ ж<Named> Ꮡn) { GoFrame ᒐ = def
         var (tparams, underlying, methods, delayed) = n.loader(Ꮡn);
         n.loader = default;
 
-        var evalᴛ2 = bindTParams(tparams);
-        n.tparams = evalᴛ2;
+        n.tparams = bindTParams(tparams);
         n.fromRHS = underlying; // for cycle detection
         n.methods = methods;
 

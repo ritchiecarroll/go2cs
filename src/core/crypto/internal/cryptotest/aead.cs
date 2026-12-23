@@ -127,17 +127,13 @@ public static void TestAEAD(ж<testing.T> t, MakeAEAD mAEAD) {
                         }
 
                         var (src, ad) = (guarded(plaintextʗ1), guarded(addDataʗ1));
-                        var evalᴛ1 = aeadʗ5.Overhead();
-                        var dst = guarded(new slice<byte>(ptLen + evalᴛ1));
+                        var dst = guarded(new slice<byte>(ptLen + aeadʗ5.Overhead()));
 
                         var ciphertext = sealMsg(tΔ5, aeadʗ5, dst[..0], nonceʗ1, src, ad);
 
-                        var evalᴛ2 = guarded(plaintextʗ1);
-                        var after = openWithoutError(tΔ5, aeadʗ5, evalᴛ2[..0], nonceʗ1, ciphertext, ad);
+                        var after = openWithoutError(tΔ5, aeadʗ5, guarded(plaintextʗ1)[..0], nonceʗ1, ciphertext, ad);
                         if (!bytes.Equal(after, plaintextʗ1)) {
-                            var evalᴛ3 = truncateHex(after);
-                            var evalᴛ4 = truncateHex(plaintextʗ1);
-                            tΔ5.Errorf("plaintext is different after a seal/open cycle; got %s, want %s", evalᴛ3, evalᴛ4);
+                            tΔ5.Errorf("plaintext is different after a seal/open cycle; got %s, want %s", truncateHex(after), truncateHex(plaintextʗ1));
                         }
                     });
                 }
@@ -218,8 +214,7 @@ public static void TestAEAD(ж<testing.T> t, MakeAEAD mAEAD) {
 
                         // Make a buffer that can hold a plaintext and ciphertext as we
                         // overlap their slices to check for panic on inexact overlaps.
-                        var evalᴛ5 = aeadʗ12.Overhead();
-                        nint ctLen = ptLen + evalᴛ5;
+                        nint ctLen = ptLen + aeadʗ12.Overhead();
                         var buff = new slice<byte>(ptLen + ctLen);
                         rng.Read(buff);
 

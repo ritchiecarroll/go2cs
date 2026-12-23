@@ -1061,13 +1061,11 @@ internal static exprKind rawExpr⁔(/*this*/ ж<Checker> Ꮡcheck, ж<target> T,
     ref var check = ref Ꮡcheck.DerefOrNull();
 
     if (check.conf._Trace) {
-        var evalᴛ1 = e.Pos();
-        Ꮡcheck.trace(evalᴛ1, exprSˢ, e);
+        Ꮡcheck.trace(e.Pos(), exprSˢ, e);
         check.indent++;
         defer([GoFunc("(*Checker).rawExpr.func1")] () => {
             Ꮡcheck.Value.indent--;
-            var evalᴛ2 = e.Pos();
-            Ꮡcheck.trace(evalᴛ2, "=> %s", x.OrTypedNil());
+            Ꮡcheck.trace(e.Pos(), "=> %s", x.OrTypedNil());
         }, ref ᒐ);
     }
 
@@ -1221,8 +1219,7 @@ internal static exprKind exprInternal⁔(/*this*/ ж<Checker> Ꮡcheck, ж<targe
             if (!enableReverseTypeInference) {
                 ᏑT = default; T = ref ᏑT.DerefOrNull();
             }
-            var evalᴛ1 = eΔ1.Pos();
-            Ꮡcheck.funcInst(ᏑT, evalᴛ1, Ꮡx, ix, true);
+            Ꮡcheck.funcInst(ᏑT, eΔ1.Pos(), Ꮡx, ix, true);
         }
         if (x.mode == invalid) {
             goto Error;
@@ -1335,8 +1332,7 @@ internal static exprKind exprInternal⁔(/*this*/ ж<Checker> Ꮡcheck, ж<targe
     case ж<ast.ChanType> _: {
         var eΔ1 = e;
         x.mode = typexpr;
-        var evalᴛ2 = Ꮡcheck.typ(eΔ1);
-        x.typ = evalᴛ2;
+        x.typ = Ꮡcheck.typ(eΔ1);
         // Note: rawExpr (caller of exprInternal) will call check.recordTypeAndValue
         // even though check.typ has already called it. This is fine as both
         // times the same expression and type are recorded. It is also not a
@@ -1346,8 +1342,8 @@ internal static exprKind exprInternal⁔(/*this*/ ж<Checker> Ꮡcheck, ж<targe
     }
     default: {
         var eΔ1 = e;
-        var evalᴛ3 = eΔ1.Pos();
-        throw panic(fmt.Sprintf("%s: unknown expression type %T"u8, check.fset.Position(evalᴛ3), eΔ1));
+        var evalᴛ1 = eΔ1.Pos();
+        throw panic(fmt.Sprintf("%s: unknown expression type %T"u8, check.fset.Position(evalᴛ1), eΔ1));
         break;
     }}
 

@@ -498,32 +498,19 @@ internal static (Format format, map<@string, @string> paxHdrs, error err) allowe
     var v7 = Ꮡblk.toV7();
     var ustar = Ꮡblk.toUSTAR();
     var gnu = Ꮡblk.toGNU();
-    var evalᴛ3 = v7.name();
-    verifyString(h.Name, len(evalᴛ3), nameˢ, paxPath);
-    var evalᴛ4 = v7.linkName();
-    verifyString(h.Linkname, len(evalᴛ4), linknameˢ, paxLinkpath);
-    var evalᴛ5 = ustar.userName();
-    verifyString(h.Uname, len(evalᴛ5), unameˢ, paxUname);
-    var evalᴛ6 = ustar.groupName();
-    verifyString(h.Gname, len(evalᴛ6), gnameˢ, paxGname);
-    var evalᴛ7 = v7.mode();
-    verifyNumeric(h.Mode, len(evalᴛ7), modeˢ, paxNone);
-    var evalᴛ8 = v7.uid();
-    verifyNumeric((int64)h.Uid, len(evalᴛ8), uidˢ, paxUid);
-    var evalᴛ9 = v7.gid();
-    verifyNumeric((int64)h.Gid, len(evalᴛ9), gidˢ, paxGid);
-    var evalᴛ10 = v7.size();
-    verifyNumeric(h.Size, len(evalᴛ10), sizeˢ, paxSize);
-    var evalᴛ11 = ustar.devMajor();
-    verifyNumeric(h.Devmajor, len(evalᴛ11), devmajorˢ, paxNone);
-    var evalᴛ12 = ustar.devMinor();
-    verifyNumeric(h.Devminor, len(evalᴛ12), devminorˢ, paxNone);
-    var evalᴛ13 = v7.modTime();
-    verifyTime(h.ModTime, len(evalᴛ13), modTimeˢ, paxMtime);
-    var evalᴛ14 = gnu.accessTime();
-    verifyTime(h.AccessTime, len(evalᴛ14), accessTimeˢ, paxAtime);
-    var evalᴛ15 = gnu.changeTime();
-    verifyTime(h.ChangeTime, len(evalᴛ15), changeTimeˢ, paxCtime);
+    verifyString(h.Name, len(v7.name()), nameˢ, paxPath);
+    verifyString(h.Linkname, len(v7.linkName()), linknameˢ, paxLinkpath);
+    verifyString(h.Uname, len(ustar.userName()), unameˢ, paxUname);
+    verifyString(h.Gname, len(ustar.groupName()), gnameˢ, paxGname);
+    verifyNumeric(h.Mode, len(v7.mode()), modeˢ, paxNone);
+    verifyNumeric((int64)h.Uid, len(v7.uid()), uidˢ, paxUid);
+    verifyNumeric((int64)h.Gid, len(v7.gid()), gidˢ, paxGid);
+    verifyNumeric(h.Size, len(v7.size()), sizeˢ, paxSize);
+    verifyNumeric(h.Devmajor, len(ustar.devMajor()), devmajorˢ, paxNone);
+    verifyNumeric(h.Devminor, len(ustar.devMinor()), devminorˢ, paxNone);
+    verifyTime(h.ModTime, len(v7.modTime()), modTimeˢ, paxMtime);
+    verifyTime(h.AccessTime, len(gnu.accessTime()), accessTimeˢ, paxAtime);
+    verifyTime(h.ChangeTime, len(gnu.changeTime()), changeTimeˢ, paxCtime);
 
     // Check for header-only types.
     @string whyOnlyPAX = default, whyOnlyGNU = default;
@@ -531,24 +518,24 @@ internal static (Format format, map<@string, @string> paxHdrs, error err) allowe
     case var ᴛ when ᴛ == TypeReg || ᴛ == TypeChar || ᴛ == TypeBlock || ᴛ == TypeFifo || ᴛ == TypeGNUSparse: {
         // Exclude TypeLink and TypeSymlink, since they may reference directories.
         if (strings.HasSuffix(h.Name, "/")) {
-            return (FormatUnknown, default, new headerError(new @string[]{"filename may not have trailing slash"}.slice()));
+            (format, map<@string, @string> ᴛ1, error ᴛ2) = (FormatUnknown, default, new headerError(new @string[]{"filename may not have trailing slash"}.slice())); return (format, ᴛ1, ᴛ2);
         }
         break;
     }
     case var ᴛ when ᴛ == TypeXHeader || ᴛ == TypeGNULongName || ᴛ == TypeGNULongLink: {
-        return (FormatUnknown, default, new headerError(new @string[]{"cannot manually encode TypeXHeader, TypeGNULongName, or TypeGNULongLink headers"}.slice()));
+        (format, map<@string, @string> ᴛ3, error ᴛ4) = (FormatUnknown, default, new headerError(new @string[]{"cannot manually encode TypeXHeader, TypeGNULongName, or TypeGNULongLink headers"}.slice())); return (format, ᴛ3, ᴛ4);
     }
     case var ᴛ when ᴛ == TypeXGlobalHeader: {
         var h2 = new Header(Name: h.Name, Typeflag: h.Typeflag, Xattrs: h.Xattrs, PAXRecords: h.PAXRecords, Format: h.Format);
         if (!reflect.DeepEqual(h, h2)) {
-            return (FormatUnknown, default, new headerError(new @string[]{"only PAXRecords should be set for TypeXGlobalHeader"}.slice()));
+            (format, map<@string, @string> ᴛ5, error ᴛ6) = (FormatUnknown, default, new headerError(new @string[]{"only PAXRecords should be set for TypeXGlobalHeader"}.slice())); return (format, ᴛ5, ᴛ6);
         }
         whyOnlyPAX = onlyPaxSupportsˢ;
         format.mayOnlyBe(FormatPAX);
         break;
     }}
     if (!isHeaderOnlyType(h.Typeflag) && h.Size < 0) {
-        return (FormatUnknown, default, new headerError(new @string[]{"negative size on header-only type"}.slice()));
+        (format, map<@string, @string> ᴛ7, error ᴛ8) = (FormatUnknown, default, new headerError(new @string[]{"negative size on header-only type"}.slice())); return (format, ᴛ7, ᴛ8);
     }
 
     // Check PAX records.
@@ -581,7 +568,7 @@ internal static (Format format, map<@string, @string> paxHdrs, error err) allowe
     }
     foreach (var (k, v) in paxHdrs) {
         if (!validPAXRecord(k, v)) {
-            return (FormatUnknown, default, new headerError(new @string[]{fmt.Sprintf("invalid PAX record: %q"u8, k + " = " + v)}.slice()));
+            (format, map<@string, @string> ᴛ9, error ᴛ10) = (FormatUnknown, default, new headerError(new @string[]{fmt.Sprintf("invalid PAX record: %q"u8, k + " = " + v)}.slice())); return (format, ᴛ9, ᴛ10);
         }
     }
 

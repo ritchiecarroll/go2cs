@@ -255,8 +255,7 @@ internal static bool cse⁔(/*this*/ ref Func fn) {
             binary.NativeEndian.PutUint64(bbuf[..], hashes[arg]);
             h.Write(bbuf[..]);
         }
-        var evalᴛ1 = h.Sum64();
-        hashes[op] = evalᴛ1;
+        hashes[op] = h.Sum64();
     }
 
     var canon = new map<uint64, slice<ж<op>>>();

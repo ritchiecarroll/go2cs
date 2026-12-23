@@ -236,8 +236,7 @@ internal static (hostLookupOrder ret, ж<dnsConfig> dnsConf) addrLookupOrder⁔(
 
     if (c.dnsDebugLevel > 1) {
         defer([GoFunc("(*conf).addrLookupOrder.func1")] () => {
-            var evalᴛ1 = ret.String();
-            print((@string)"go package net: addrLookupOrder(", addr, (@string)") = ", evalᴛ1, (@string)"\n");
+            print((@string)"go package net: addrLookupOrder(", addr, (@string)") = ", ret.String(), (@string)"\n");
         }, ref ᒐ);
     }
     (ret, dnsConf) = c.lookupOrder(r, ""u8);
@@ -251,8 +250,7 @@ internal static (hostLookupOrder ret, ж<dnsConfig> dnsConf) hostLookupOrder⁔(
 
     if (c.dnsDebugLevel > 1) {
         defer([GoFunc("(*conf).hostLookupOrder.func1")] () => {
-            var evalᴛ1 = ret.String();
-            print((@string)"go package net: hostLookupOrder(", hostname, (@string)") = ", evalᴛ1, (@string)"\n");
+            print((@string)"go package net: hostLookupOrder(", hostname, (@string)") = ", ret.String(), (@string)"\n");
         }, ref ᒐ);
     }
     (ret, dnsConf) = c.lookupOrder(r, hostname);

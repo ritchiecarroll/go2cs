@@ -1088,22 +1088,19 @@ internal static (ж<response> w, error err) readRequest⁔(/*this*/ ж<conn> Ꮡ
 
     c.rwc.SetReadDeadline(wholeReqDeadline);
 
-    var evalᴛ5 = new Header(0);
-    var evalᴛ6 = req.wantsHttp10KeepAlive();
-    var evalᴛ7 = req.wantsClose();
     w = Ꮡ(new response(
         conn: Ꮡc,
         cancelCtx: cancelCtx,
         req: req,
         reqBody: reqBody,
-        handlerHeader: evalᴛ5,
+        handlerHeader: new Header(0),
         contentLength: -1,
 
         // We populate these ahead of time so we're not
         // reading from req.Header after their Handler starts
         // and maybe mutates it (Issue 14940)
-        wants10KeepAlive: evalᴛ6,
-        wantsClose: evalᴛ7
+        wants10KeepAlive: req.wantsHttp10KeepAlive(),
+        wantsClose: req.wantsClose()
     ));
     if (isH2Upgrade) {
         w.closeAfterReply = true;
@@ -2007,11 +2004,10 @@ internal static void serve⁔(/*this*/ ж<conn> Ꮡc, context.Context ctx) { GoF
     ref var c = ref Ꮡc.DerefOrNull();
 
     var ra = c.rwc.RemoteAddr(); if (ra != nil) {
-        var evalᴛ1 = ra.String();
-        c.remoteAddr = evalᴛ1;
+        c.remoteAddr = ra.String();
     }
-    var evalᴛ2 = c.rwc.LocalAddr();
-    ctx = context.WithValue(ctx, LocalAddrContextKey.OrTypedNil(), evalᴛ2);
+    var evalᴛ1 = c.rwc.LocalAddr();
+    ctx = context.WithValue(ctx, LocalAddrContextKey.OrTypedNil(), evalᴛ1);
     ref var inFlightResponse = ref heap<ж<response>>(out var ᏑinFlightResponse);
     defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("(*conn).serve.func1")] () => {
         var err = recover(); if (err != nil && !AreEqual(err, ErrAbortHandler)) {
@@ -2053,8 +2049,8 @@ internal static void serve⁔(/*this*/ ж<conn> Ꮡc, context.Context ctx) { GoF
             } else {
                 reason = err.Error();
             }
-            var evalᴛ3 = c.rwc.RemoteAddr();
-            c.server.logf("http: TLS handshake error from %s: %v", evalᴛ3, reason);
+            var evalᴛ2 = c.rwc.RemoteAddr();
+            c.server.logf("http: TLS handshake error from %s: %v", evalᴛ2, reason);
             return;
         }
         // Restore Conn-level deadlines.
@@ -2063,8 +2059,8 @@ internal static void serve⁔(/*this*/ ж<conn> Ꮡc, context.Context ctx) { GoF
             c.rwc.SetWriteDeadline(new time.Time());
         }
         c.tlsState = @new<tls.ConnectionState>();
-        var evalᴛ4 = tlsConn.ConnectionState();
-        c.tlsState.Value = evalᴛ4;
+        var evalᴛ3 = tlsConn.ConnectionState();
+        c.tlsState.Value = evalᴛ3;
         @string proto = c.tlsState.NegotiatedProtocol; if (validNextProto(proto)) {
             var fn = c.server.TLSNextProto[proto]; if (fn != nil) {
                 var h = new initALPNRequest(ctx, tlsConn, new serverHandler(c.server));
@@ -2084,8 +2080,8 @@ internal static void serve⁔(/*this*/ ж<conn> Ꮡc, context.Context ctx) { GoF
     if (c.tlsState == nil) {
         var (tc, ok) = c.rwc._<connectionStater>(ᐧ); if (ok) {
             c.tlsState = @new<tls.ConnectionState>();
-            var evalᴛ5 = tc.ConnectionState();
-            c.tlsState.Value = evalᴛ5;
+            var evalᴛ4 = tc.ConnectionState();
+            c.tlsState.Value = evalᴛ4;
         }
     }
 
@@ -2095,17 +2091,14 @@ internal static void serve⁔(/*this*/ ж<conn> Ꮡc, context.Context ctx) { GoF
     defer(() => cancelCtxʗ1(), ref ᒐ, recovers: true);
 
     c.r = Ꮡ(new connReader(conn: Ꮡc, rwc: c.rwc));
-    var evalᴛ6 = newBufioReader(new connReaderжReader(c.r));
-    c.bufr = evalᴛ6;
-    var evalᴛ7 = new checkConnErrorWriter(Ꮡc);
-    var evalᴛ8 = newBufioWriterSize(evalᴛ7, 4 << 10);
-    c.bufw = evalᴛ8;
+    c.bufr = newBufioReader(new connReaderжReader(c.r));
+    c.bufw = newBufioWriterSize(new checkConnErrorWriter(Ꮡc), 4 << 10);
 
     {
         var d = c.server.readHeaderTimeout(); if (d > 0) {
-            var evalᴛ9 = time.Now();
-            var evalᴛ10 = evalᴛ9.Add(d);
-            c.rwc.SetReadDeadline(evalᴛ10);
+            var evalᴛ5 = time.Now();
+            var evalᴛ6 = evalᴛ5.Add(d);
+            c.rwc.SetReadDeadline(evalᴛ6);
         }
     }
 
@@ -2121,8 +2114,8 @@ internal static void serve⁔(/*this*/ ж<conn> Ꮡc, context.Context ctx) { GoF
 
     for (;;) {
         var (w, err) = Ꮡc.readRequest(ctx);
-        var evalᴛ11 = c.server.initialReadLimitSize();
-        if (c.r.remain != evalᴛ11) {
+        var evalᴛ7 = c.server.initialReadLimitSize();
+        if (c.r.remain != evalᴛ7) {
             // If we read any bytes off the wire, we're active.
             Ꮡc.setState(c.rwc, StateActive, runHooks);
         }
@@ -2153,8 +2146,8 @@ internal static void serve⁔(/*this*/ ж<conn> Ꮡc, context.Context ctx) { GoF
 
                 // We purposefully aren't echoing back the transfer-encoding's value,
                 // so as to mitigate the risk of cross side scripting by an attacker.
-                var evalᴛ12 = StatusText(code);
-                fmt.Fprintf(net_ConnᴠWriter.ᐧFrom(c.rwc), "HTTP/1.1 %d %s%sUnsupported transfer encoding"u8, code, evalᴛ12, errorHeaders);
+                var evalᴛ8 = StatusText(code);
+                fmt.Fprintf(net_ConnᴠWriter.ᐧFrom(c.rwc), "HTTP/1.1 %d %s%sUnsupported transfer encoding"u8, code, evalᴛ8, errorHeaders);
                 return;
             }
             case {} when isCommonNetReadError(err): {
@@ -2162,9 +2155,9 @@ internal static void serve⁔(/*this*/ ж<conn> Ꮡc, context.Context ctx) { GoF
             }
             default: {
                 var (v, ok) = err._<statusError>(ᐧ); if (ok) {
-                    var evalᴛ13 = StatusText(v.code);
-                    var evalᴛ14 = StatusText(v.code);
-                    fmt.Fprintf(net_ConnᴠWriter.ᐧFrom(c.rwc), "HTTP/1.1 %d %s: %s%s%d %s: %s"u8, v.code, evalᴛ13, v.text, errorHeaders, v.code, evalᴛ14, v.text);
+                    var evalᴛ9 = StatusText(v.code);
+                    var evalᴛ10 = StatusText(v.code);
+                    fmt.Fprintf(net_ConnᴠWriter.ᐧFrom(c.rwc), "HTTP/1.1 %d %s: %s%s%d %s: %s"u8, v.code, evalᴛ9, v.text, errorHeaders, v.code, evalᴛ10, v.text);
                     return;
                 }
                 @string publicErr = publicErrᶜ1;
@@ -2234,9 +2227,9 @@ internal static void serve⁔(/*this*/ ж<conn> Ꮡc, context.Context ctx) { GoF
 
         {
             var d = c.server.idleTimeout(); if (d > 0) {
-                var evalᴛ15 = time.Now();
-                var evalᴛ16 = evalᴛ15.Add(d);
-                c.rwc.SetReadDeadline(evalᴛ16);
+                var evalᴛ11 = time.Now();
+                var evalᴛ12 = evalᴛ11.Add(d);
+                c.rwc.SetReadDeadline(evalᴛ12);
             } else {
                 c.rwc.SetReadDeadline(new time.Time());
             }
@@ -2252,9 +2245,9 @@ internal static void serve⁔(/*this*/ ж<conn> Ꮡc, context.Context ctx) { GoF
 
         {
             var d = c.server.readHeaderTimeout(); if (d > 0) {
-                var evalᴛ17 = time.Now();
-                var evalᴛ18 = evalᴛ17.Add(d);
-                c.rwc.SetReadDeadline(evalᴛ18);
+                var evalᴛ13 = time.Now();
+                var evalᴛ14 = evalᴛ13.Add(d);
+                c.rwc.SetReadDeadline(evalᴛ14);
             } else {
                 c.rwc.SetReadDeadline(new time.Time());
             }
@@ -3082,8 +3075,7 @@ internal static partial error registerErr⁔(/*this*/ ж<ServeMux> Ꮡmux, @stri
     if (!ok) {
         pat.loc = unknownLocationˢ;
     } else {
-        var evalᴛ1 = fmt.Sprintf("%s:%d"u8, @file, line);
-        pat.loc = evalᴛ1;
+        pat.loc = fmt.Sprintf("%s:%d"u8, @file, line);
     }
 
     Ꮡmux.Ꮡmu.Lock();

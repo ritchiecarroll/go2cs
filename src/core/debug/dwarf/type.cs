@@ -511,8 +511,7 @@ internal static (Type, error) readType⁔(/*this*/ ж<Data> Ꮡd, @string name, 
                 return default;
             }
             if (kid == nil) {
-                var evalᴛ1 = r.offset();
-                Ꮡerr.ValueSlot = new DecodeError(name, evalᴛ1, "unexpected end of DWARF entries");
+                Ꮡerr.ValueSlot = new DecodeError(name, r.offset(), "unexpected end of DWARF entries");
                 return default;
             }
             if (kid.Tag == 0) {
@@ -540,8 +539,7 @@ internal static (Type, error) readType⁔(/*this*/ ж<Data> Ꮡd, @string name, 
         Type t = default;
         switch (tval.type()) {
         case Offset toff: {
-            var evalᴛ2 = r.clone();
-            (t, Ꮡerr.ValueSlot) = Ꮡd.readType(name, evalᴛ2, toff, typeCacheʗ1, Ꮡfixups); if (Ꮡerr.ValueSlot != nil) {
+            (t, Ꮡerr.ValueSlot) = Ꮡd.readType(name, r.clone(), toff, typeCacheʗ1, Ꮡfixups); if (Ꮡerr.ValueSlot != nil) {
                 return default;
             }
             break;

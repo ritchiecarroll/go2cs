@@ -219,8 +219,7 @@ internal static ж<http.Response> Result⁔(/*this*/ ж<ResponseRecorder> Ꮡrw)
         return rw.result;
     }
     if (rw.snapHeader == nil) {
-        var evalᴛ1 = rw.HeaderMap.Clone();
-        rw.snapHeader = evalᴛ1;
+        rw.snapHeader = rw.HeaderMap.Clone();
     }
     var res = Ꮡ(new http.Response(
         Proto: "HTTP/1.1",
@@ -233,20 +232,14 @@ internal static ж<http.Response> Result⁔(/*this*/ ж<ResponseRecorder> Ꮡrw)
     if (res.StatusCode == 0) {
         res.StatusCode = 200;
     }
-    var evalᴛ2 = http.StatusText(res.StatusCode);
-    var evalᴛ3 = fmt.Sprintf("%03d %s"u8, res.StatusCode, evalᴛ2);
-    res.Status = evalᴛ3;
+    var evalᴛ1 = http.StatusText(res.StatusCode);
+    res.Status = fmt.Sprintf("%03d %s"u8, res.StatusCode, evalᴛ1);
     if (rw.Body != nil) {
-        var evalᴛ4 = rw.Body.Bytes();
-        var evalᴛ5 = bytes.NewReader(evalᴛ4);
-        var evalᴛ6 = io.NopCloser(new bytes_ReaderжReader(evalᴛ5));
-        res.Body = evalᴛ6;
+        res.Body = io.NopCloser(new bytes_ReaderжReader(bytes.NewReader(rw.Body.Bytes())));
     } else {
         res.Body = http.NoBody;
     }
-    var evalᴛ7 = res.Header.Get(contentLengthˢ);
-    var evalᴛ8 = parseContentLength(evalᴛ7);
-    res.ContentLength = evalᴛ8;
+    res.ContentLength = parseContentLength(res.Header.Get(contentLengthˢ));
 
     {
         var (trailers, ok) = rw.snapHeader[trailerˢ, ꟷ]; if (ok) {
@@ -284,8 +277,8 @@ internal static ж<http.Response> Result⁔(/*this*/ ж<ResponseRecorder> Ꮡrw)
             res.Trailer = new http.Header(0);
         }
         foreach (var (_, v) in range(vv)) {
-            var evalᴛ9 = strings.TrimPrefix(k, http.TrailerPrefix);
-            res.Trailer.Add(evalᴛ9, v);
+            var evalᴛ2 = strings.TrimPrefix(k, http.TrailerPrefix);
+            res.Trailer.Add(evalᴛ2, v);
         }
     }
     return res;

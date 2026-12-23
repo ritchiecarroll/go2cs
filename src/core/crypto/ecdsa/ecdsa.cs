@@ -664,7 +664,7 @@ internal static (slice<byte> r, slice<byte> s, error err) parseSignature(slice<b
     ref var inner = ref heap<cryptobyte.String>(out var Ꮡinner);
     var input = (cryptobyte.String)sig;
     if (!input.ReadASN1(Ꮡinner, asn1.SEQUENCE) || !input.Empty() || !inner.ReadASN1Integer(Ꮡr) || !inner.ReadASN1Integer(Ꮡs) || !inner.Empty()) {
-        return (default, default, errors.New(invalidAsn1ˢ));
+        (r, s, error ᴛ1) = (default, default, errors.New(invalidAsn1ˢ)); return (r, s, ᴛ1);
     }
     return (r, s, default);
 }

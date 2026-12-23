@@ -55,8 +55,7 @@ internal static error Handle⁔(/*this*/ ж<fastTextHandler> Ꮡh, context.Conte
         buf.WriteByte((byte)' ');
     }
     buf.WriteString(levelˢ);
-    var evalᴛ1 = strconv.AppendInt(buf.ValueSlot, (int64)r.Level, 10);
-    buf.ValueSlot = evalᴛ1;
+    buf.ValueSlot = strconv.AppendInt(buf.ValueSlot, (int64)r.Level, 10);
     buf.WriteByte((byte)' ');
     buf.WriteString(msgˢ);
     buf.WriteString(r.Message);

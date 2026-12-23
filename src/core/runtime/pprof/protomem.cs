@@ -34,8 +34,7 @@ internal static error writeHeapProto(io.Writer w, slice<profilerecord.MemProfile
     b.pbValueType(tagProfile_SampleType, inuseObjectsˢ, countˢ);
     b.pbValueType(tagProfile_SampleType, inuseSpaceˢ, bytesˢ);
     if (defaultSampleType != ""u8) {
-        var evalᴛ1 = b.stringIndex(defaultSampleType);
-        b.Ꮡpb.int64Opt(tagProfile_DefaultSampleType, evalᴛ1);
+        b.Ꮡpb.int64Opt(tagProfile_DefaultSampleType, b.stringIndex(defaultSampleType));
     }
 
     var values = slice<int64>([0, 0, 0, 0]);

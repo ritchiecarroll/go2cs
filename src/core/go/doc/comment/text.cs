@@ -327,14 +327,12 @@ internal static slice<nint> /*seq*/ wrap(slice<@string> words, nint max) {
     var gʗ1 = g;
     var wordsʗ2 = words;
     [GoFunc("wrap.func5")] bool bridge(nint a, nint b, nint c) {
-        var evalᴛ3 = len(wordsʗ2);
         var cmpʗ2 = cmpʗ1;
         var gʗ2 = gʗ1;
-        var evalᴛ4 = sort.Search(evalᴛ3 + 1 - c, [GoFunc("wrap.func5.1")] (nint kΔ1) => {
+        nint k = c + sort.Search(len(wordsʗ2) + 1 - c, [GoFunc("wrap.func5.1")] (nint kΔ1) => {
             kΔ1 += c;
             return cmpʗ2(gʗ2(a, kΔ1), gʗ2(b, kΔ1)) > 0;
         });
-        nint k = c + evalᴛ4;
         if (k > len(wordsʗ2)) {
             return true;
         }
@@ -347,8 +345,8 @@ internal static slice<nint> /*seq*/ wrap(slice<@string> words, nint max) {
     var bestleft = new slice<nint>(1, len(words));
     bestleft[0] = -1;
     for (nint m = 1; m < len(words); m++) {
-        var evalᴛ5 = g(d[0], m);
-        f = append(fᴷ, f, evalᴛ5);
+        var evalᴛ3 = g(d[0], m);
+        f = append(fᴷ, f, evalᴛ3);
         bestleft = append(bestleftᴷ, bestleft, d[0]);
         while (len(d) > 1 && cmp(g(d[1], m + 1), g(d[0], m + 1)) <= 0) {
             d = d[1..]; // “Retire”

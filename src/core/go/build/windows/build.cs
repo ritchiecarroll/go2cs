@@ -642,8 +642,7 @@ internal static (ж<Package>, error) Import⁔(/*this*/ ж<Context> Ꮡctxt, @st
         ImportPath: path
     ));
     if (path == ""u8) {
-        var evalᴛ1 = fmt.Errorf("import %q: invalid import path"u8, path);
-        return (p, evalᴛ1);
+        return (p, fmt.Errorf("import %q: invalid import path"u8, path));
     }
 
     @string pkgtargetroot = default;
@@ -688,12 +687,10 @@ internal static (ж<Package>, error) Import⁔(/*this*/ ж<Context> Ꮡctxt, @st
     if (IsLocalImport(path)) {
         pkga = ""u8; // local imports have no installed path
         if (srcDir == ""u8) {
-            var evalᴛ2 = fmt.Errorf("import %q: import relative to unknown directory"u8, path);
-            return (p, evalᴛ2);
+            return (p, fmt.Errorf("import %q: import relative to unknown directory"u8, path));
         }
         if (!ctxt.isAbsPath(path)) {
-            var evalᴛ3 = ctxt.joinPath(srcDir, path);
-            p.Dir = evalᴛ3;
+            p.Dir = ctxt.joinPath(srcDir, path);
         }
         // p.Dir directory may or may not exist. Gather partial information first, check if it exists later.
         // Determine canonical import path, if any.
@@ -741,8 +738,7 @@ internal static (ж<Package>, error) Import⁔(/*this*/ ж<Context> Ꮡctxt, @st
         // Keep going with the information we have.
     } else {
         if (strings.HasPrefix(path, "/")) {
-            var evalᴛ4 = fmt.Errorf("import %q: cannot import absolute path"u8, path);
-            return (p, evalᴛ4);
+            return (p, fmt.Errorf("import %q: cannot import absolute path"u8, path));
         }
 
         var errΔ1 = ctxt.importGo(p, path, srcDir, mode); if (errΔ1 == nil) {
@@ -771,9 +767,7 @@ internal static (ж<Package>, error) Import⁔(/*this*/ ж<Context> Ꮡctxt, @st
                         @string dir = Ꮡctxt.Value.joinPath(vendor, path);
                         if (Ꮡctxt.Value.isDir(dir) && hasGoFiles(Ꮡctxt, dir)) {
                             pʗ2.Dir = dir;
-                            var evalᴛ5 = pathpkg.Join(sub, vendorˢ, path);
-                            var evalᴛ6 = strings.TrimPrefix(evalᴛ5, srcˢ2);
-                            pʗ2.ImportPath = evalᴛ6;
+                            pʗ2.ImportPath = strings.TrimPrefix(pathpkg.Join(sub, vendorˢ, path), srcˢ2);
                             pʗ2.Goroot = isGoroot;
                             pʗ2.Root = root;
                             setPkgaʗ1(); // p.ImportPath changed
@@ -827,8 +821,7 @@ internal static (ж<Package>, error) Import⁔(/*this*/ ж<Context> Ꮡctxt, @st
                 // TODO(bcmills): Setting p.Dir here is misleading, because gccgo
                 // doesn't actually load its standard-library packages from this
                 // directory. See if we can leave it unset.
-                var evalᴛ7 = ctxt.joinPath(ctxt.GOROOT, srcˢ, path);
-                p.Dir = evalᴛ7;
+                p.Dir = ctxt.joinPath(ctxt.GOROOT, srcˢ, path);
                 p.Goroot = true;
                 p.Root = ctxt.GOROOT;
                 goto Found;
@@ -884,32 +877,25 @@ internal static (ж<Package>, error) Import⁔(/*this*/ ж<Context> Ꮡctxt, @st
         if (len(tried.gopath) == 0) {
             paths = append(paths, (@string)"\t($GOPATH not set. For more details see: 'go help gopath')");
         }
-        var evalᴛ8 = strings.Join(paths, "\n");
-        var evalᴛ9 = fmt.Errorf("cannot find package %q in any of:\n%s"u8, path, evalᴛ8);
-        return (p, evalᴛ9);
+        return (p, fmt.Errorf("cannot find package %q in any of:\n%s"u8, path, strings.Join(paths, "\n")));
     }
 
 Found:
     if (p.Root != ""u8) {
-        var evalᴛ10 = ctxt.joinPath(p.Root, srcˢ);
-        p.SrcRoot = evalᴛ10;
-        var evalᴛ11 = ctxt.joinPath(p.Root, pkgˢ);
-        p.PkgRoot = evalᴛ11;
-        var evalᴛ12 = ctxt.joinPath(p.Root, binˢ);
-        p.BinDir = evalᴛ12;
+        p.SrcRoot = ctxt.joinPath(p.Root, srcˢ);
+        p.PkgRoot = ctxt.joinPath(p.Root, pkgˢ);
+        p.BinDir = ctxt.joinPath(p.Root, binˢ);
         if (pkga != ""u8) {
             // Always set PkgTargetRoot. It might be used when building in shared
             // mode.
-            var evalᴛ13 = ctxt.joinPath(p.Root, pkgtargetroot);
-            p.PkgTargetRoot = evalᴛ13;
+            p.PkgTargetRoot = ctxt.joinPath(p.Root, pkgtargetroot);
 
             // Set the install target if applicable.
             if (!p.Goroot || (installgoroot.Value() == "all"u8 && p.ImportPath != "unsafe"u8 && p.ImportPath != "builtin"u8)) {
                 if (p.Goroot) {
                     installgoroot.IncNonDefault();
                 }
-                var evalᴛ14 = ctxt.joinPath(p.Root, pkga);
-                p.PkgObj = evalᴛ14;
+                p.PkgObj = ctxt.joinPath(p.Root, pkga);
             }
         }
     }
@@ -926,8 +912,7 @@ Found:
         }
 
         // package was not found
-        var evalᴛ15 = fmt.Errorf("cannot find package %q in:\n\t%s"u8, p.ImportPath, p.Dir);
-        return (p, evalᴛ15);
+        return (p, fmt.Errorf("cannot find package %q in:\n\t%s"u8, p.ImportPath, p.Dir));
     }
 
     if ((ImportMode)(mode & FindOnly) != 0) {
@@ -976,9 +961,8 @@ Found:
             continue;
         }
         if (d.Type() == fs.ModeSymlink) {
-            var evalᴛ16 = d.Name();
-            var evalᴛ17 = ctxt.joinPath(p.Dir, evalᴛ16);
-            if (ctxt.isDir(evalᴛ17)) {
+            var evalᴛ1 = d.Name();
+            if (ctxt.isDir(ctxt.joinPath(p.Dir, evalᴛ1))) {
                 // Symlinks to directories are not source files.
                 continue;
             }
@@ -1063,9 +1047,7 @@ Found:
         }
         // Grab the first package comment as docs, provided it is not from a test file.
         if (info.parsed != nil && info.parsed.Doc != nil && p.Doc == ""u8 && !isTest && !isXTest) {
-            var evalᴛ18 = info.parsed.Doc.Text();
-            var evalᴛ19 = Δdoc.Synopsis(evalᴛ18);
-            p.Doc = evalᴛ19;
+            p.Doc = Δdoc.Synopsis(info.parsed.Doc.Text());
         }
 
         if ((ImportMode)(mode & ImportComment) != 0) {
@@ -1141,8 +1123,8 @@ Found:
         fileList.ValueSlot = append(fileList.ValueSlot, name);
         if (importMap != nil) {
             foreach (var (_, imp) in range(info.imports)) {
-                var evalᴛ20 = fset.Position(imp.pos);
-                importMap[imp.path] = append(importMap[imp.path], evalᴛ20);
+                var evalᴛ2 = fset.Position(imp.pos);
+                importMap[imp.path] = append(importMap[imp.path], evalᴛ2);
             }
         }
         if (embedMap != nil) {

@@ -59,7 +59,7 @@ internal static (nint n, uint32 valtype, error err) GetValue⁔(/*this*/ Key k, 
 
     (var pname, err) = syscall.UTF16PtrFromString(name);
     if (err != nil) {
-        return (0, 0, err);
+        (nint ᴛ1, valtype, error ᴛ2) = (0, 0, err); return (ᴛ1, valtype, ᴛ2);
     }
     ж<byte> pbuf = default;
     if (len(buf) > 0) {

@@ -370,10 +370,7 @@ internal static (nint n, error err) WriteString⁔(/*this*/ ж<File> Ꮡf, @stri
 // If there is an error, it will be of type [*PathError].
 public static error Mkdir(@string name, FileMode perm) {
     @string longName = fixLongPath(name);
-    var e = ignoringEINTR([GoFunc("Mkdir.func1")] () => {
-        var evalᴛ1 = syscallMode(perm);
-        return syscall.Mkdir(longName, evalᴛ1);
-    });
+    var e = ignoringEINTR([GoFunc("Mkdir.func1")] () => syscall.Mkdir(longName, syscallMode(perm)));
 
     if (e != nil) {
         return new fs.PathErrorжerror(Ꮡ(new PathError(Op: "mkdir", Path: name, Err: e)));

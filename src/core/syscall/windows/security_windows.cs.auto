@@ -123,17 +123,17 @@ public static (ж<SID> sid, @string domain, uint32 accType, error err) LookupSID
     ref var accType = ref heap(new uint32(), out var ᏑaccType);
 
     if (len(account) == 0) {
-        return (default, "", 0, EINVAL);
+        return (default, "", accType = 0, EINVAL);
     }
     var (acc, e) = UTF16PtrFromString(account);
     if (e != nil) {
-        return (default, "", 0, e);
+        return (default, "", accType = 0, e);
     }
     ж<uint16> sys = default;
     if (len(system) > 0) {
         (sys, e) = UTF16PtrFromString(system);
         if (e != nil) {
-            return (default, "", 0, e);
+            return (default, "", accType = 0, e);
         }
     }
     ref var n = ref heap<uint32>((uint32)50, out var Ꮡn);
@@ -147,10 +147,10 @@ public static (ж<SID> sid, @string domain, uint32 accType, error err) LookupSID
             return (sid, UTF16ToString(db), accType, default);
         }
         if (!AreEqual(e, ERROR_INSUFFICIENT_BUFFER)) {
-            return (default, "", 0, e);
+            return (default, "", accType = 0, e);
         }
         if (n <= (uint32)len(b)) {
-            return (default, "", 0, e);
+            return (default, "", accType = 0, e);
         }
     }
 }
@@ -194,7 +194,7 @@ internal static (@string account, @string domain, uint32 accType, error err) Loo
     if (len(system) > 0) {
         (sys, err) = UTF16PtrFromString(system);
         if (err != nil) {
-            return ("", "", 0, err);
+            (@string ᴛ1, @string ᴛ2, accType, error ᴛ3) = ("", "", 0, err); return (ᴛ1, ᴛ2, accType, ᴛ3);
         }
     }
     ref var n = ref heap<uint32>((uint32)50, out var Ꮡn);
@@ -207,10 +207,10 @@ internal static (@string account, @string domain, uint32 accType, error err) Loo
             return (UTF16ToString(b), UTF16ToString(db), accType, default);
         }
         if (!AreEqual(e, ERROR_INSUFFICIENT_BUFFER)) {
-            return ("", "", 0, e);
+            return ("", "", accType = 0, e);
         }
         if (n <= (uint32)len(b)) {
-            return ("", "", 0, e);
+            return ("", "", accType = 0, e);
         }
     }
 }

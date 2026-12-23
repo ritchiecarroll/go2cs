@@ -72,8 +72,7 @@ internal static error Write⁔(/*this*/ ж<Writer> Ꮡstw, io.Writer w) {
 
     [GoFunc("(*Writer).Write.func1")] error wr128(nuint v) {
         Ꮡstw.Value.tmp = Ꮡstw.Value.tmp[..0];
-        var evalᴛ1 = uleb128.AppendUleb128(Ꮡstw.Value.tmp, v);
-        Ꮡstw.Value.tmp = evalᴛ1;
+        Ꮡstw.Value.tmp = uleb128.AppendUleb128(Ꮡstw.Value.tmp, v);
         var (nw, err) = w.Write(Ꮡstw.Value.tmp); if (err != nil) {
             return fmt.Errorf("writing string table: %v"u8, err);
         } else if (nw != len(Ꮡstw.Value.tmp)) {

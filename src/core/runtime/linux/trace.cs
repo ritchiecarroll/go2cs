@@ -922,8 +922,7 @@ internal static partial void start⁔(/*this*/ ж<traceAdvancerState> Ꮡs) {
 
     // Start a goroutine to periodically advance the trace generation.
     s.done = new channel<EmptyStruct>(0);
-    var evalᴛ1 = newWakeableSleep();
-    s.timer = evalᴛ1;
+    s.timer = newWakeableSleep();
     goǃ([GoFunc("(*traceAdvancerState).start.func1")] () => {
         while (traceEnabled()) {
             // Set a timer to wake us up

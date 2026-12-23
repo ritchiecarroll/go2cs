@@ -2174,8 +2174,7 @@ internal static ast.Expr parsePrimaryExpr⁔(/*this*/ ж<parser> Ꮡp, ast.Expr 
                 return x;
             }}
             if (!AreEqual(t, x)) {
-                var evalᴛ1 = t.Pos();
-                Ꮡp.error(evalᴛ1, cannotParenthesizeTypeInˢ);
+                Ꮡp.error(t.Pos(), cannotParenthesizeTypeInˢ);
                 // already progressed, no need to advance
             }
             x = Ꮡp.parseLiteralValue(x);

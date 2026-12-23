@@ -674,8 +674,7 @@ internal static slice<ж<types.TypeParam>> typeParamNames⁔(/*this*/ ж<reader>
 
     var typs = new slice<types.Type>(len(r.dict.bounds));
     foreach (var (i, bound) in range(r.dict.bounds)) {
-        var evalᴛ2 = r.p.typIdx(bound, r.dict);
-        typs[i] = evalᴛ2;
+        typs[i] = r.p.typIdx(bound, r.dict);
     }
 
     // TODO(mdempsky): This is subtle, elaborate further.

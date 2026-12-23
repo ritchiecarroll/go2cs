@@ -783,8 +783,7 @@ internal static void setUserArenaChunkToFault⁔(/*this*/ ж<mspan> Ꮡs) {
     // treated as a large object span and there's no meaningful difference between scan
     // and noscan large objects in the sweeper. The STW at the start of the GC acts as a
     // barrier for this update.
-    var evalᴛ1 = makeSpanClass(0, true);
-    s.spanclass = evalᴛ1;
+    s.spanclass = makeSpanClass(0, true);
 
     // Actually set the arena chunk to fault, so we'll get dangling pointer errors.
     // sysFault currently uses a method on each OS that forces it to evacuate all

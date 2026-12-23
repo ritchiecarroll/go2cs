@@ -189,8 +189,7 @@ internal static (Event e, error err) ReadEvent⁔(/*this*/ ж<Reader> Ꮡr) { Ev
             heapUpdate(Ꮡr.Value.frontier, i);
         } else {
             // There's nothing else to read. Delete this cursor from the frontier.
-            var evalᴛ1 = heapRemove(Ꮡr.Value.frontier, i);
-            Ꮡr.Value.frontier = evalᴛ1;
+            Ꮡr.Value.frontier = heapRemove(Ꮡr.Value.frontier, i);
         }
         return (true, default);
     }
@@ -205,9 +204,9 @@ internal static (Event e, error err) ReadEvent⁔(/*this*/ ж<Reader> Ꮡr) { Ev
     // Try to advance the head of the frontier, which should have the minimum timestamp.
     // This should be by far the most common case
     if (len(r.frontier) == 0) {
-        var evalᴛ2 = dumpFrontier(r.frontier);
-        var evalᴛ3 = dumpOrdering(ref builtin.nonnil(ref r).order);
-        (var eᴛ12, err) = (new Event(), fmt.Errorf("broken trace: frontier is empty:\n[gen=%d]\n\n%s\n%s\n"u8, r.gen.gen, evalᴛ2, evalᴛ3)); e.AssignFrom(eᴛ12); goto ᒐdone;
+        var evalᴛ1 = dumpFrontier(r.frontier);
+        var evalᴛ2 = dumpOrdering(ref builtin.nonnil(ref r).order);
+        (var eᴛ12, err) = (new Event(), fmt.Errorf("broken trace: frontier is empty:\n[gen=%d]\n\n%s\n%s\n"u8, r.gen.gen, evalᴛ1, evalᴛ2)); e.AssignFrom(eᴛ12); goto ᒐdone;
     }
     {
         var (okΔ5, errΔ5) = tryAdvance(0); if (errΔ5 != nil) {
@@ -229,9 +228,9 @@ internal static (Event e, error err) ReadEvent⁔(/*this*/ ж<Reader> Ꮡr) { Ev
                 }
             }
             if (!success) {
-                var evalᴛ4 = dumpFrontier(r.frontier);
-                var evalᴛ5 = dumpOrdering(ref builtin.nonnil(ref r).order);
-                (var eᴛ15, err) = (new Event(), fmt.Errorf("broken trace: failed to advance: frontier:\n[gen=%d]\n\n%s\n%s\n"u8, r.gen.gen, evalᴛ4, evalᴛ5)); e.AssignFrom(eᴛ15); goto ᒐdone;
+                var evalᴛ3 = dumpFrontier(r.frontier);
+                var evalᴛ4 = dumpOrdering(ref builtin.nonnil(ref r).order);
+                (var eᴛ15, err) = (new Event(), fmt.Errorf("broken trace: failed to advance: frontier:\n[gen=%d]\n\n%s\n%s\n"u8, r.gen.gen, evalᴛ3, evalᴛ4)); e.AssignFrom(eᴛ15); goto ᒐdone;
             }
         }
     }

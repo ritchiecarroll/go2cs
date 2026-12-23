@@ -2988,7 +2988,7 @@ internal static (ж<driverConn> dc, Action<error> releaseConn, ж<driverStmt> ds
 
     (dc, err) = s.db.conn(ctx, strategy);
     if (err != nil) {
-        return (default, default, default, err);
+        (dc, Action<error> ᴛ1, ж<driverStmt> ᴛ2, error ᴛ3) = (default, default, default, err); return (dc, ᴛ1, ᴛ2, ᴛ3);
     }
 
     s.mu.Lock();
@@ -3006,7 +3006,7 @@ internal static (ж<driverConn> dc, Action<error> releaseConn, ж<driverStmt> ds
     });
     if (err != nil) {
         dc.releaseConn(err);
-        return (default, default, default, err);
+        (dc, Action<error> ᴛ4, ж<driverStmt> ᴛ5, error ᴛ6) = (default, default, default, err); return (dc, ᴛ4, ᴛ5, ᴛ6);
     }
 
     return (dc, dc.releaseConn, ds, default);
@@ -3399,8 +3399,7 @@ internal static bool NextResultSet⁔(/*this*/ ж<Rows> Ꮡrs) { GoFrame ᒐ = d
     rs.dc.of(driverConn.ᏑMutex).Lock();
     defer(Ꮡrs.Value.dc.of(driverConn.ᏑMutex).Unlock, ref ᒐ);
 
-    var evalᴛ1 = nextResultSet.NextResultSet();
-    rs.lasterr = evalᴛ1;
+    rs.lasterr = nextResultSet.NextResultSet();
     if (rs.lasterr != nil) {
         doClose = true;
         return false;
@@ -3777,8 +3776,7 @@ internal static error close⁔(/*this*/ ж<Rows> Ꮡrs, error errʗp) { GoFrame 
     }
     rs.releaseConn(err);
 
-    var evalᴛ1 = rs.lasterrOrErrLocked(err);
-    rs.lasterr = evalᴛ1;
+    rs.lasterr = rs.lasterrOrErrLocked(err);
     return err;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡrs.Ꮡclosemu.Unlock(); ᒐ.Run(); } }
 

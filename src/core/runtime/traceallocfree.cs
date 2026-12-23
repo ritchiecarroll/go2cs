@@ -72,8 +72,7 @@ internal static void traceSnapshotMemory(uintptr gen) {
         for (var i = (uintptr)0; i < (uintptr)s.nelems; i++) {
             if (abits.index < (uintptr)s.freeindex || abits.isMarked()) {
                 var x = s.@base() + i * s.elemsize;
-                var evalᴛ1 = s.typePointersOfUnchecked(x);
-                traceΔ1.HeapObjectExists(x, evalᴛ1.typ);
+                traceΔ1.HeapObjectExists(x, s.typePointersOfUnchecked(x).typ);
             }
             abits.advance();
         }

@@ -1664,7 +1664,7 @@ public static (/*[8192][8192]*/ ж<array<ж<array<uint16>>>> argv, error err) Co
         var (r0, _, e1) = SyscallN(procCommandLineToArgvW.Addr(), (uintptr)ᴋ159, (uintptr)ᴋ160);
     System.GC.KeepAlive(ᴋ159);
     System.GC.KeepAlive(ᴋ160);
-    argv = @unsafe.Pointer.To<array<ж<array<uint16>>>>((@unsafe.Pointer)r0);
+    argv = @unsafe.Pointer.ToArrayOf<ж<array<uint16>>>((@unsafe.Pointer)r0, 8192);
     if (argv == nil) {
         err = errnoErr(e1);
     }

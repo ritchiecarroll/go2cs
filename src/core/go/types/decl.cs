@@ -58,8 +58,7 @@ internal static void objDecl⁔(/*this*/ ж<Checker> Ꮡcheck, Object obj) { GoF
     ref var check = ref Ꮡcheck.DerefOrNull();
 
     if (tracePos) {
-        var evalᴛ1 = obj.Pos();
-        check.pushPos((atPos)(nint)evalᴛ1);
+        check.pushPos((atPos)(nint)obj.Pos());
         defer([GoFunc("(*Checker).objDecl.func1")] () => {
             // If we're panicking, keep stack of source positions.
             var p = recover(); if (p != nil) {
@@ -73,14 +72,11 @@ internal static void objDecl⁔(/*this*/ ж<Checker> Ꮡcheck, Object obj) { GoF
         if (check.indent == 0) {
             fmt.Println(); // empty line between top-level objects for readability
         }
-        var evalᴛ2 = obj.Pos();
-        var evalᴛ3 = pathString(check.objPath);
-        Ꮡcheck.trace(evalᴛ2, checkingSObjPathSˢ, obj, evalᴛ3);
+        Ꮡcheck.trace(obj.Pos(), checkingSObjPathSˢ, obj, pathString(check.objPath));
         check.indent++;
         defer([GoFunc("(*Checker).objDecl.func2")] () => {
             Ꮡcheck.Value.indent--;
-            var evalᴛ4 = obj.Pos();
-            Ꮡcheck.trace(evalᴛ4, "=> %s", obj);
+            Ꮡcheck.trace(obj.Pos(), "=> %s", obj);
         }, ref ᒐ);
     }
 
@@ -225,8 +221,7 @@ internal static bool /*valid*/ validCycle⁔(/*this*/ ж<Checker> Ꮡcheck, Obje
         var inObjMap = info != nil && (info.fdecl == nil || info.fdecl.Recv == nil); // exclude methods
         var isPkgObj = obj.Parent() == check.pkg.scope;
         if (isPkgObj != inObjMap) {
-            var evalᴛ1 = obj.Pos();
-            Ꮡcheck.dump(vInconsistentObjectMapˢ, evalᴛ1, obj, isPkgObj, inObjMap);
+            Ꮡcheck.dump(vInconsistentObjectMapˢ, obj.Pos(), obj, isPkgObj, inObjMap);
             throw panic("unreachable");
         }
     }
@@ -294,24 +289,17 @@ continue_loop:;
 break_loop:;
 
     if (check.conf._Trace) {
-        var evalᴛ2 = obj.Pos();
-        var evalᴛ3 = pathString(cycle);
-        var evalᴛ4 = obj.Name();
-        Ꮡcheck.trace(evalᴛ2, cycleDetectedObjPathSSˢ, evalᴛ3, evalᴛ4, len(cycle));
+        Ꮡcheck.trace(obj.Pos(), cycleDetectedObjPathSSˢ, pathString(cycle), obj.Name(), len(cycle));
         if (tparCycle) {
-            var evalᴛ5 = obj.Pos();
-            Ꮡcheck.trace(evalᴛ5, cycleContainsGenericTypeˢ);
+            Ꮡcheck.trace(obj.Pos(), cycleContainsGenericTypeˢ);
         } else {
-            var evalᴛ6 = obj.Pos();
-            Ꮡcheck.trace(evalᴛ6, cycleContainsDValuesDˢ, nval, ndef);
+            Ꮡcheck.trace(obj.Pos(), cycleContainsDValuesDˢ, nval, ndef);
         }
         defer([GoFunc("(*Checker).validCycle.func1")] () => {
             if (valid) {
-                var evalᴛ7 = obj.Pos();
-                Ꮡcheck.trace(evalᴛ7, cycleIsValidˢ);
+                Ꮡcheck.trace(obj.Pos(), cycleIsValidˢ);
             } else {
-                var evalᴛ8 = obj.Pos();
-                Ꮡcheck.trace(evalᴛ8, errorCycleIsInvalidˢ);
+                Ꮡcheck.trace(obj.Pos(), errorCycleIsInvalidˢ);
             }
         }, ref ᒐ);
     }
@@ -335,8 +323,7 @@ break_loop:;
         valid = true; goto ᒐdone;
     }
 
-    var evalᴛ9 = firstInSrc(cycle);
-    Ꮡcheck.cycleError(cycle, evalᴛ9);
+    Ꮡcheck.cycleError(cycle, firstInSrc(cycle));
     valid = false;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return valid; }
 
@@ -368,11 +355,9 @@ internal static void cycleError⁔(/*this*/ ж<Checker> Ꮡcheck, slice<Object> 
     // report a more concise error for self references
     if (len(cycle) == 1) {
         if (tname != nil) {
-            var evalᴛ1 = name(obj);
-            Ꮡcheck.errorf(Objectᴠpositioner.ᐧFrom(obj), InvalidDeclCycle, "invalid recursive type: %s refers to itself", evalᴛ1);
+            Ꮡcheck.errorf(Objectᴠpositioner.ᐧFrom(obj), InvalidDeclCycle, "invalid recursive type: %s refers to itself", name(obj));
         } else {
-            var evalᴛ2 = name(obj);
-            Ꮡcheck.errorf(Objectᴠpositioner.ᐧFrom(obj), InvalidDeclCycle, "invalid cycle in declaration: %s refers to itself", evalᴛ2);
+            Ꮡcheck.errorf(Objectᴠpositioner.ᐧFrom(obj), InvalidDeclCycle, "invalid cycle in declaration: %s refers to itself", name(obj));
         }
         return;
     }
@@ -652,15 +637,13 @@ internal static void typeDecl⁔(/*this*/ ж<Checker> Ꮡcheck, ж<TypeName> Ꮡ
     var versionErr = false;
 
     ref var rhs = ref heap<Type>(out var Ꮡrhs);
-    var evalᴛ1 = check.later([GoFunc("(*Checker).typeDecl.func1")] () => {
+    check.later([GoFunc("(*Checker).typeDecl.func1")] () => {
         var t = asNamed(Ꮡobj.Value.typ); if (t != nil) { // type may be invalid
             Ꮡcheck.validType(t);
         }
         // If typ is local, an error was already reported where typ is specified/defined.
         _ = !versionErr && Ꮡcheck.Value.isImportedConstraint(Ꮡrhs.ValueSlot) && Ꮡcheck.verifyVersionf(ast_Exprᴠpositioner.ᐧFrom(Ꮡtdecl.Value.Type), go1_18, "using type constraint %s", Ꮡrhs.ValueSlot);
-    });
-    var evalᴛ2 = Ꮡobj.of(TypeName.Ꮡobject).Name();
-    evalᴛ1.describef(new TypeNameжpositioner(Ꮡobj), "validType(%s)", evalᴛ2);
+    }).describef(new TypeNameжpositioner(Ꮡobj), "validType(%s)", Ꮡobj.of(TypeName.Ꮡobject).Name());
 
     // First type parameter, or nil.
     ж<ast.Field> tparam0 = default;
@@ -926,8 +909,7 @@ internal static void collectMethods⁔(/*this*/ ж<Checker> Ꮡcheck, ж<TypeNam
                 var evalᴛ2 = alt.Pos();
                 Ꮡcheck.errorf(new Funcжpositioner(m), DuplicateMethod, "method %s.%s already declared at %v", evalᴛ1, m.name, evalᴛ2);
             } else {
-                var evalᴛ3 = Ꮡobj.of(TypeName.Ꮡobject).Name();
-                Ꮡcheck.errorf(new Funcжpositioner(m), DuplicateMethod, "method %s.%s already declared", evalᴛ3, m.name);
+                Ꮡcheck.errorf(new Funcжpositioner(m), DuplicateMethod, "method %s.%s already declared", Ꮡobj.of(TypeName.Ꮡobject).Name(), m.name);
             }
             continue;
         }
@@ -1118,9 +1100,7 @@ internal static void declStmt⁔(/*this*/ ж<Checker> Ꮡcheck, ast.Decl d) {
         }
         default: {
             var dΔ2 = dΔ1;
-            var evalᴛ3 = dΔ2.node();
-            var evalᴛ4 = dΔ2.node();
-            Ꮡcheck.errorf(ast_Nodeᴠpositioner.ᐧFrom(evalᴛ3), InvalidSyntaxTree, "unknown ast.Decl node %T", evalᴛ4);
+            Ꮡcheck.errorf(ast_Nodeᴠpositioner.ᐧFrom(dΔ2.node()), InvalidSyntaxTree, "unknown ast.Decl node %T", dΔ2.node());
             break;
         }}
     });

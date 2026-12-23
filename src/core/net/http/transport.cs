@@ -1890,10 +1890,9 @@ private static readonly @string httpTransportDoesNotˢᵇ = "http: Transport doe
 internal static partial (ж<persistConn> pconn, error err) dialConn⁔(/*this*/ ж<Transport> Ꮡt, context.Context ctx, connectMethod cm, bool isClientConn, Action internalStateHook) { ж<persistConn> pconn = default; error err = default; GoFrame ᒐ = default; try {
     ref var t = ref Ꮡt.DerefOrNull();
 
-    var evalᴛ1 = cm.key();
     pconn = Ꮡ(new persistConn(
         t: Ꮡt,
-        cacheKey: evalᴛ1,
+        cacheKey: cm.key(),
         reqch: new channel<requestAndChan>(1),
         writech: new channel<writeRequest>(1),
         closech: new channel<EmptyStruct>(0),
@@ -1912,8 +1911,7 @@ internal static partial (ж<persistConn> pconn, error err) dialConn⁔(/*this*/ 
     }
     if (cm.scheme() == "https"u8 && t.hasCustomTLSDialer()) {
         error errΔ2 = default;
-        var evalᴛ2 = cm.addr();
-        (pconn.conn, errΔ2) = t.customDialTLS(ctx, tcpˢ, evalᴛ2);
+        (pconn.conn, errΔ2) = t.customDialTLS(ctx, tcpˢ, cm.addr());
         if (errΔ2 != nil) {
             (pconn, err) = (default, wrapErr(errΔ2)); goto ᒐdone;
         }
@@ -1941,8 +1939,7 @@ internal static partial (ж<persistConn> pconn, error err) dialConn⁔(/*this*/ 
             }
         }
     } else {
-        var evalᴛ3 = cm.addr();
-        var (conn, errΔ4) = t.dial(ctx, tcpˢ, evalᴛ3);
+        var (conn, errΔ4) = t.dial(ctx, tcpˢ, cm.addr());
         if (errΔ4 != nil) {
             (pconn, err) = (default, wrapErr(errΔ4)); goto ᒐdone;
         }
@@ -2050,8 +2047,7 @@ internal static partial (ж<persistConn> pconn, error err) dialConn⁔(/*this*/ 
             }
             // Okay to use and discard buffered reader here, because
             // TLS server will not speak until spoken to.
-            var evalᴛ4 = Ꮡt.Value.maxHeaderResponseSize();
-            var br = bufio.NewReader(new io.LimitedReaderжReader(Ꮡ(new io.LimitedReader(R: net_ConnᴠReader.ᐧFrom(connʗ1), N: evalᴛ4))));
+            var br = bufio.NewReader(new io.LimitedReaderжReader(Ꮡ(new io.LimitedReader(R: net_ConnᴠReader.ᐧFrom(connʗ1), N: Ꮡt.Value.maxHeaderResponseSize()))));
             (Ꮡresp.ValueSlot, ᏑerrΔ10.ValueSlot) = ReadResponse(br, connectReqʗ1);
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
         var selᴛ105 = connectCtx.Done();
@@ -2120,8 +2116,8 @@ internal static partial (ж<persistConn> pconn, error err) dialConn⁔(/*this*/ 
             if (!ok) {
                 (pconn, err) = (default, errors.New(httpTransportDoesNotˢ)); goto ᒐdone;
             }
-            var evalᴛ5 = unencryptedTLSConn(pconn.conn);
-            var alt = next(cm.targetAddr, evalᴛ5);
+            var evalᴛ1 = unencryptedTLSConn(pconn.conn);
+            var alt = next(cm.targetAddr, evalᴛ1);
             var (e, okΔ1) = alt._<erringRoundTripper>(ᐧ); if (okΔ1) {
                 // pconn.conn was closed by next (http2configureTransports.upgradeFn).
                 (pconn, err) = (default, e.RoundTripErr()); goto ᒐdone;
@@ -2499,8 +2495,7 @@ internal static void readLoop⁔(/*this*/ ж<persistConn> Ꮡpc) { GoFrame ᒐ =
 
     var alive = true;
     while (alive) {
-        var evalᴛ1 = pc.maxHeaderResponseSize();
-        pc.readLimit = evalᴛ1;
+        pc.readLimit = pc.maxHeaderResponseSize();
         var (_, err) = pc.br.Peek(1);
 
         pc.mu.Lock();
@@ -2652,8 +2647,7 @@ internal static void readLoop⁔(/*this*/ ж<persistConn> Ꮡpc) { GoFrame ᒐ =
         }
         case 1 when selᴛ114.ꟷᐳ(out _): {
             alive = false;
-            var evalᴛ2 = context.Cause(rc.treq.ctx);
-            Ꮡpc.cancelRequest(evalᴛ2);
+            Ꮡpc.cancelRequest(context.Cause(rc.treq.ctx));
             break;
         }
         case 2 when selᴛ115.ꟷᐳ(out _): {
@@ -3168,8 +3162,7 @@ internal static (ж<Response> resp, error err) roundTrip⁔(/*this*/ ж<persistC
                 req.logf("writeErrCh recv: %T/%#v", errΔ2, errΔ2);
             }
             if (errΔ2 != nil) {
-                var evalᴛ1 = fmt.Errorf("write error: %w"u8, errΔ2);
-                Ꮡpc.close(evalᴛ1);
+                Ꮡpc.close(fmt.Errorf("write error: %w"u8, errΔ2));
                 (resp, err) = (default, Ꮡpc.mapRoundTripError(Ꮡreq, startBytesWritten, errΔ2)); goto ᒐdone;
             }
             {
@@ -3224,8 +3217,7 @@ internal static (ж<Response> resp, error err) roundTrip⁔(/*this*/ ж<persistC
             default: {
                 break;
             }}
-            var evalᴛ2 = context.Cause(req.ctx);
-            Ꮡpc.cancelRequest(evalᴛ2);
+            Ꮡpc.cancelRequest(context.Cause(req.ctx));
             break;
         }}
     }

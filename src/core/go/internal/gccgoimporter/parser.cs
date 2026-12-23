@@ -1316,16 +1316,15 @@ internal static void parseInitDataDirective⁔(/*this*/ ж<parser> Ꮡp) { GoFra
     }
     case {} when exprᴛ1 == "priority"u8: {
         p.next();
-        var evalᴛ1 = p.parseInt();
-        p.initdata.Priority = evalᴛ1;
+        p.initdata.Priority = p.parseInt();
         p.expectEOL();
         break;
     }
     case {} when exprᴛ1 == "init"u8: {
         p.next();
         while (p.tok != '\n' && p.tok != ';' && p.tok != scanner.EOF) {
-            var evalᴛ2 = p.parsePackageInit();
-            p.initdata.Inits = append(p.initdata.Inits, evalᴛ2);
+            var evalᴛ1 = p.parsePackageInit();
+            p.initdata.Inits = append(p.initdata.Inits, evalᴛ1);
         }
         p.expectEOL();
         break;

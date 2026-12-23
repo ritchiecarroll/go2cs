@@ -402,12 +402,10 @@ internal static partial error /*err*/ start⁔(/*this*/ ж<worker> Ꮡw) { error
     w.termC = new channel<EmptyStruct>(0);
     var comm = new workerComm(fuzzIn: fuzzInW, fuzzOut: fuzzOutR, memMu: w.memMu);
     var m = newMutator();
-    var evalᴛ1 = newWorkerClient(comm, m);
-    w.client = evalᴛ1;
+    w.client = newWorkerClient(comm, m);
 
     goǃ([GoFunc("(*worker).start.func1")] () => {
-        var evalᴛ2 = Ꮡw.Value.cmd.Wait();
-        Ꮡw.Value.waitErr = evalᴛ2;
+        Ꮡw.Value.waitErr = Ꮡw.Value.cmd.Wait();
         close(Ꮡw.Value.termC);
     });
 

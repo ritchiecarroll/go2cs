@@ -60,61 +60,61 @@ internal static (bool skip, echConfig ec, error err) parseECHConfig(slice<byte> 
     ref var s = ref heap<cryptobyte.String>((cryptobyte.String)enc, out var Ꮡs);
     ec.raw = (slice<byte>)enc;
     if (!s.ReadUint16(Ꮡec.ᏑVersion)) {
-        return (false, new echConfig(), new echConfigErrжerror(Ꮡ(new echConfigErr("version"))));
+        (bool ᴛ1, ec, error ᴛ2) = (false, new echConfig(), new echConfigErrжerror(Ꮡ(new echConfigErr("version")))); return (ᴛ1, ec, ᴛ2);
     }
     if (!s.ReadUint16(Ꮡec.ᏑLength)) {
-        return (false, new echConfig(), new echConfigErrжerror(Ꮡ(new echConfigErr("length"))));
+        (bool ᴛ3, ec, error ᴛ4) = (false, new echConfig(), new echConfigErrжerror(Ꮡ(new echConfigErr("length")))); return (ᴛ3, ec, ᴛ4);
     }
     if (len(ec.raw) < (nint)ec.Length + 4) {
-        return (false, new echConfig(), new echConfigErrжerror(Ꮡ(new echConfigErr("length"))));
+        (bool ᴛ5, ec, error ᴛ6) = (false, new echConfig(), new echConfigErrжerror(Ꮡ(new echConfigErr("length")))); return (ᴛ5, ec, ᴛ6);
     }
     ec.raw = ec.raw.slice(0, (uint16)(ec.Length + 4));
     if (ec.Version != extensionEncryptedClientHello) {
         s.Skip((nint)ec.Length);
-        return (true, new echConfig(), default);
+        return (true, ec = new echConfig(), default);
     }
     if (!s.ReadUint8(Ꮡec.ᏑConfigID)) {
-        return (false, new echConfig(), new echConfigErrжerror(Ꮡ(new echConfigErr("config_id"))));
+        (bool ᴛ7, ec, error ᴛ8) = (false, new echConfig(), new echConfigErrжerror(Ꮡ(new echConfigErr("config_id")))); return (ᴛ7, ec, ᴛ8);
     }
     if (!s.ReadUint16(Ꮡec.ᏑKemID)) {
-        return (false, new echConfig(), new echConfigErrжerror(Ꮡ(new echConfigErr("kem_id"))));
+        (bool ᴛ9, ec, error ᴛ10) = (false, new echConfig(), new echConfigErrжerror(Ꮡ(new echConfigErr("kem_id")))); return (ᴛ9, ec, ᴛ10);
     }
     if (!readUint16LengthPrefixed(Ꮡs, Ꮡec.ᏑPublicKey)) {
-        return (false, new echConfig(), new echConfigErrжerror(Ꮡ(new echConfigErr("public_key"))));
+        (bool ᴛ11, ec, error ᴛ12) = (false, new echConfig(), new echConfigErrжerror(Ꮡ(new echConfigErr("public_key")))); return (ᴛ11, ec, ᴛ12);
     }
     ref var cipherSuites = ref heap<cryptobyte.String>(out var ᏑcipherSuites);
     if (!s.ReadUint16LengthPrefixed(ᏑcipherSuites)) {
-        return (false, new echConfig(), new echConfigErrжerror(Ꮡ(new echConfigErr("cipher_suites"))));
+        (bool ᴛ13, ec, error ᴛ14) = (false, new echConfig(), new echConfigErrжerror(Ꮡ(new echConfigErr("cipher_suites")))); return (ᴛ13, ec, ᴛ14);
     }
     while (!cipherSuites.Empty()) {
         ref var c = ref heap(new echCipher(), out var Ꮡc);
         if (!cipherSuites.ReadUint16(Ꮡc.ᏑKDFID)) {
-            return (false, new echConfig(), new echConfigErrжerror(Ꮡ(new echConfigErr("cipher_suites kdf_id"))));
+            (bool ᴛ15, ec, error ᴛ16) = (false, new echConfig(), new echConfigErrжerror(Ꮡ(new echConfigErr("cipher_suites kdf_id")))); return (ᴛ15, ec, ᴛ16);
         }
         if (!cipherSuites.ReadUint16(Ꮡc.ᏑAEADID)) {
-            return (false, new echConfig(), new echConfigErrжerror(Ꮡ(new echConfigErr("cipher_suites aead_id"))));
+            (bool ᴛ17, ec, error ᴛ18) = (false, new echConfig(), new echConfigErrжerror(Ꮡ(new echConfigErr("cipher_suites aead_id")))); return (ᴛ17, ec, ᴛ18);
         }
         ec.SymmetricCipherSuite = append(ec.SymmetricCipherSuite, c);
     }
     if (!s.ReadUint8(Ꮡec.ᏑMaxNameLength)) {
-        return (false, new echConfig(), new echConfigErrжerror(Ꮡ(new echConfigErr("maximum_name_length"))));
+        (bool ᴛ19, ec, error ᴛ20) = (false, new echConfig(), new echConfigErrжerror(Ꮡ(new echConfigErr("maximum_name_length")))); return (ᴛ19, ec, ᴛ20);
     }
     ref var publicName = ref heap<cryptobyte.String>(out var ᏑpublicName);
     if (!s.ReadUint8LengthPrefixed(ᏑpublicName)) {
-        return (false, new echConfig(), new echConfigErrжerror(Ꮡ(new echConfigErr("public_name"))));
+        (bool ᴛ21, ec, error ᴛ22) = (false, new echConfig(), new echConfigErrжerror(Ꮡ(new echConfigErr("public_name")))); return (ᴛ21, ec, ᴛ22);
     }
     ec.PublicName = publicName;
     ref var extensions = ref heap<cryptobyte.String>(out var Ꮡextensions);
     if (!s.ReadUint16LengthPrefixed(Ꮡextensions)) {
-        return (false, new echConfig(), new echConfigErrжerror(Ꮡ(new echConfigErr("extensions"))));
+        (bool ᴛ23, ec, error ᴛ24) = (false, new echConfig(), new echConfigErrжerror(Ꮡ(new echConfigErr("extensions")))); return (ᴛ23, ec, ᴛ24);
     }
     while (!extensions.Empty()) {
         ref var e = ref heap(new echExtension(), out var Ꮡe);
         if (!extensions.ReadUint16(Ꮡe.ᏑType)) {
-            return (false, new echConfig(), new echConfigErrжerror(Ꮡ(new echConfigErr("extensions type"))));
+            (bool ᴛ25, ec, error ᴛ26) = (false, new echConfig(), new echConfigErrжerror(Ꮡ(new echConfigErr("extensions type")))); return (ᴛ25, ec, ᴛ26);
         }
         if (!extensions.ReadUint16LengthPrefixed(Ꮡe.ᏑData.Reinterpret<slice<byte>, cryptobyte.String>())) {
-            return (false, new echConfig(), new echConfigErrжerror(Ꮡ(new echConfigErr("extensions data"))));
+            (bool ᴛ27, ec, error ᴛ28) = (false, new echConfig(), new echConfigErrжerror(Ꮡ(new echConfigErr("extensions data")))); return (ᴛ27, ec, ᴛ28);
         }
         ec.Extensions = append(ec.Extensions, e);
     }
@@ -577,7 +577,7 @@ internal static (echExtType echType, echCipher cs, uint8 configID, slice<byte> e
             err = errMalformedECHExt;
             return (echType, cs, configID, encap, payload, err);
         }
-        return (echType, cs, 0, default, default, default);
+        return (echType, cs, configID = 0, encap = default, payload = default, default);
     }
     if (echType != outerECHExt) {
         err = errInvalidECHExt;
@@ -608,7 +608,7 @@ internal static (echExtType echType, echCipher cs, uint8 configID, slice<byte> e
     // raw extension bytes.
     var evalᴛ1 = bytes.Clone(encap);
     var evalᴛ2 = bytes.Clone(payload);
-    return (echType, cs, configID, evalᴛ1, evalᴛ2, default);
+    (echExtType ᴛ29, echCipher ᴛ30, uint8 ᴛ31, encap, payload, error ᴛ32) = (echType, cs, configID, evalᴛ1, evalᴛ2, default); return (ᴛ29, ᴛ30, ᴛ31, encap, payload, ᴛ32);
 }
 
 internal static (ж<clientHelloMsg>, ж<echServerContext>, error) processECHClientHello⁔(/*this*/ ж<Conn> Ꮡc, ж<clientHelloMsg> Ꮡouter, slice<EncryptedClientHelloKey> echKeys) {

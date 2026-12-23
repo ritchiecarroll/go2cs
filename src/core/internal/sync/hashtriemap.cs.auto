@@ -531,8 +531,7 @@ internal static (ж<indirect<K, V>> i, nuint hashShift, ж<atomic.Pointer<node<K
 internal static Action<Func<K, V, bool>> All⁔<K, V>(/*this*/ ж<HashTrieMap<K, V>> Ꮡht) {
     Ꮡht.init();
     return [GoFunc("(*HashTrieMap[...]).All.func1")] (Func<K, V, bool> yield) => {
-        var evalᴛ1 = Ꮡht.of(HashTrieMap<K, V>.Ꮡroot).Load();
-        Ꮡht.Value.iter(evalᴛ1, yield);
+        Ꮡht.Value.iter(Ꮡht.of(HashTrieMap<K, V>.Ꮡroot).Load(), yield);
     };
 }
 

@@ -889,8 +889,7 @@ internal static Action<ж<Request>, bool, bool> makeHeadersCopier⁔(/*this*/ ж
                     }
                 }
                 slices.Sort<slice<@string>, @string>(ss); // Ensure deterministic headers
-                var evalᴛ1 = strings.Join(ss, "; ");
-                ireqhdrʗ1.Set(cookieˢ, evalᴛ1);
+                ireqhdrʗ1.Set(cookieˢ, strings.Join(ss, "; "));
             }
         }
 

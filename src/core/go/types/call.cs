@@ -163,8 +163,7 @@ internal static ж<Signature> /*res*/ instantiateSignature⁔(/*this*/ ж<Checke
     // For signatures, Checker.instance will always succeed because the type argument
     // count is correct at this point (see assertion above); hence the type assertion
     // to *Signature will always succeed.
-    var evalᴛ2 = check.context();
-    var inst = Ꮡcheck.instance(pos, new SignatureжgenericType(Ꮡtyp), targs, nil, evalᴛ2)._<ж<Signature>>();
+    var inst = Ꮡcheck.instance(pos, new SignatureжgenericType(Ꮡtyp), targs, nil, check.context())._<ж<Signature>>();
     assert(inst.TypeParams().Len() == 0); // signature is not generic anymore
     check.recordInstance(expr, targs, new SignatureжType(inst));
     assert(len(xlist) <= len(targs));
@@ -175,8 +174,7 @@ internal static ж<Signature> /*res*/ instantiateSignature⁔(/*this*/ ж<Checke
     check.later([GoFunc("(*Checker).instantiateSignature.func2")] () => {
         var tparams = Ꮡtyp.Value.TypeParams().list();
         // check type constraints
-        var evalᴛ3 = Ꮡcheck.Value.context();
-        var (i, err) = Ꮡcheck.verify(pos, tparams, targsʗ1, evalᴛ3); if (err != nil) {
+        var (i, err) = Ꮡcheck.verify(pos, tparams, targsʗ1, Ꮡcheck.Value.context()); if (err != nil) {
             // best position for error reporting
             token.Pos posΔ1 = pos;
             if (i < len(xlistʗ1)) {

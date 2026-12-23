@@ -92,7 +92,7 @@ public static (CFRef value, bool ok) CFDictionaryGetValueIfPresent(CFRef dict, C
         var ret = syscall(abi.FuncPCABI0(x509_CFDictionaryGetValueIfPresent_trampoline), (uintptr)dict, (uintptr)key, (uintptr)ᴋ2, 0, 0, 0D);
     System.GC.KeepAlive(ᴋ2);
     if (ret == 0) {
-        return (0, false);
+        return (value = 0, false);
     }
     return (value, true);
 }

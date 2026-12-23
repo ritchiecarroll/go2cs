@@ -34,7 +34,7 @@ public static (int64 n, error err, bool handled) SendFile(ж<FD> dstFD, uintptr 
         // Linux's sendfile doesn't require any setup:
         // It sends from the current position of the source file and
         // updates the position of the source after sending.
-        return sendFile(dstFD, (nint)src, nil, size);
+        (n, error ᴛ1, bool ᴛ2) = sendFile(dstFD, (nint)src, nil, size); return (n, ᴛ1, ᴛ2);
     }
 
     // Non-Linux sendfile implementations don't use the current position of the source file,
@@ -42,7 +42,7 @@ public static (int64 n, error err, bool handled) SendFile(ж<FD> dstFD, uintptr 
     // sendfile returns.
     (var start, err) = ignoringEINTR2([GoFunc("SendFile.func1")] (int64, error) () => Δsyscall.Seek((nint)src, 0, io.SeekCurrent));
     if (err != nil) {
-        return (0, err, false);
+        (n, error ᴛ3, bool ᴛ4) = (0, err, false); return (n, ᴛ3, ᴛ4);
     }
 
     ref var pos = ref heap<int64>(start, out var Ꮡpos);

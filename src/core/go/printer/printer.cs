@@ -650,8 +650,7 @@ internal static void writeComment⁔(/*this*/ ж<printer> Ꮡp, ж<ast.Comment> 
     ref var comment = ref Ꮡcomment.DerefOrNull();
 
     @string text = comment.Text;
-    var evalᴛ1 = comment.Pos();
-    var pos = p.posFor(evalᴛ1);
+    var pos = p.posFor(comment.Pos());
 
     @string linePrefix = linePrefixᶜ;
     if (strings.HasPrefix(text, linePrefix) && (!pos.IsValid() || pos.Column == 1)) {
@@ -670,8 +669,8 @@ internal static void writeComment⁔(/*this*/ ж<printer> Ꮡp, ж<ast.Comment> 
         } else if (constraint.IsPlusBuild(text)) {
             p.plusBuild = append(p.plusBuild, len(p.output));
         }
-        var evalᴛ2 = trimRight(text);
-        p.writeString(pos, evalᴛ2, true);
+        var evalᴛ1 = trimRight(text);
+        p.writeString(pos, evalᴛ1, true);
         return;
     }
 
@@ -701,8 +700,8 @@ internal static void writeComment⁔(/*this*/ ж<printer> Ꮡp, ж<ast.Comment> 
             pos = p.pos;
         }
         if (len(line) > 0) {
-            var evalᴛ3 = trimRight(line);
-            p.writeString(pos, evalᴛ3, true);
+            var evalᴛ2 = trimRight(line);
+            p.writeString(pos, evalᴛ2, true);
         }
     }
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }

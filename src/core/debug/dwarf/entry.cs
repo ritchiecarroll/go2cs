@@ -552,8 +552,7 @@ internal static ж<Entry> entry⁔(/*this*/ ж<buf> Ꮡb, ж<Entry> cu, ж<unit>
         any val = default;
         switch (fmt) {
         default: {
-            var evalᴛ2 = strconv.FormatInt((int64)fmt, 16);
-            b.error("unknown entry attr format 0x"u8 + evalᴛ2);
+            b.error("unknown entry attr format 0x"u8 + strconv.FormatInt((int64)fmt, 16));
             break;
         }
         // address
@@ -604,23 +603,19 @@ internal static ж<Entry> entry⁔(/*this*/ ж<buf> Ꮡb, ж<Entry> cu, ж<unit>
         }
         // block
         case var ᴛ when ᴛ == formDwarfBlock1: {
-            var evalᴛ3 = b.uint8();
-            val = b.bytes((nint)evalᴛ3);
+            val = b.bytes((nint)b.uint8());
             break;
         }
         case var ᴛ when ᴛ == formDwarfBlock2: {
-            var evalᴛ4 = b.uint16();
-            val = b.bytes((nint)evalᴛ4);
+            val = b.bytes((nint)b.uint16());
             break;
         }
         case var ᴛ when ᴛ == formDwarfBlock4: {
-            var evalᴛ5 = b.uint32();
-            val = b.bytes((nint)evalᴛ5);
+            val = b.bytes((nint)b.uint32());
             break;
         }
         case var ᴛ when ᴛ == formDwarfBlock: {
-            var evalᴛ6 = b.@uint();
-            val = b.bytes((nint)evalᴛ6);
+            val = b.bytes((nint)b.@uint());
             break;
         }
         // constant
@@ -806,8 +801,7 @@ internal static ж<Entry> entry⁔(/*this*/ ж<buf> Ꮡb, ж<Entry> cu, ж<unit>
         case var ᴛ when ᴛ == formSecOffset || ᴛ == formGnuRefAlt || ᴛ == formGnuStrpAlt: {
             var (is64, known) = b.format.dwarf64();
             if (!known) {
-                var evalᴛ7 = strconv.FormatInt((int64)fmt, 16);
-                b.error("unknown size for form 0x"u8 + evalᴛ7);
+                b.error("unknown size for form 0x"u8 + strconv.FormatInt((int64)fmt, 16));
             } else if (is64) {
                 val = (int64)b.uint64();
             } else {
@@ -818,8 +812,7 @@ internal static ж<Entry> entry⁔(/*this*/ ж<buf> Ꮡb, ж<Entry> cu, ж<unit>
         // exprloc
         // New in DWARF 4.
         case var ᴛ when ᴛ == formExprloc: {
-            var evalᴛ8 = b.@uint();
-            val = b.bytes((nint)evalᴛ8);
+            val = b.bytes((nint)b.@uint());
             break;
         }
         // reference

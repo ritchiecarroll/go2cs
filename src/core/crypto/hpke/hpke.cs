@@ -71,11 +71,8 @@ internal static (ж<context>, error) newContext(slice<byte> sharedSecret, uint16
         ksContextΔ1 = byteorder.BEAppendUint16(ksContextΔ1, (uint16)len(info));
         ksContextΔ1 = appendꓸꓸꓸ(ksContextΔ1, info);
 
-        var evalᴛ1 = aead.keySize();
-        var evalᴛ2 = aead.nonceSize();
-        var evalᴛ3 = kdf.size();
         var (secretΔ1, errΔ1) = kdf.labeledDerive(sid, secrets, secretˢ, ksContextΔ1,
-            (uint16)(evalᴛ1 + evalᴛ2 + evalᴛ3));
+            (uint16)(aead.keySize() + aead.nonceSize() + kdf.size()));
         if (errΔ1 != nil) {
             return (default, errΔ1);
         }
@@ -114,8 +111,7 @@ internal static (ж<context>, error) newContext(slice<byte> sharedSecret, uint16
     if (err != nil) {
         return (default, err);
     }
-    var evalᴛ4 = aead.keySize();
-    (var key, err) = kdf.labeledExpand(sid, secret, keyˢ, ksContext, (uint16)evalᴛ4);
+    (var key, err) = kdf.labeledExpand(sid, secret, keyˢ, ksContext, (uint16)aead.keySize());
     if (err != nil) {
         return (default, err);
     }
@@ -123,13 +119,11 @@ internal static (ж<context>, error) newContext(slice<byte> sharedSecret, uint16
     if (err != nil) {
         return (default, err);
     }
-    var evalᴛ5 = aead.nonceSize();
-    (var baseNonce, err) = kdf.labeledExpand(sid, secret, baseNonceˢ, ksContext, (uint16)evalᴛ5);
+    (var baseNonce, err) = kdf.labeledExpand(sid, secret, baseNonceˢ, ksContext, (uint16)aead.nonceSize());
     if (err != nil) {
         return (default, err);
     }
-    var evalᴛ6 = kdf.size();
-    (var expSecret, err) = kdf.labeledExpand(sid, secret, expˢ, ksContext, (uint16)evalᴛ6);
+    (var expSecret, err) = kdf.labeledExpand(sid, secret, expˢ, ksContext, (uint16)kdf.size());
     if (err != nil) {
         return (default, err);
     }

@@ -37,7 +37,7 @@ internal static any /*val*/ Load⁔(/*this*/ ж<Value> Ꮡv) {
     @unsafe.Pointer typ = LoadPointer(vp.of(efaceWords.Ꮡtyp));
     if (typ == nil || typ == @unsafe.Pointer.FromPinnedBox(ᏑfirstStoreInProgress)) {
         // First store not yet completed.
-        return default;
+        return val = default;
     }
     @unsafe.Pointer data = LoadPointer(vp.of(efaceWords.Ꮡdata));
     var vlp = Ꮡval.Reinterpret<any, efaceWords>();
@@ -123,7 +123,7 @@ internal static any /*old*/ Swap⁔(/*this*/ ж<Value> Ꮡv, any @newʗp) {
             StorePointer(vp.of(efaceWords.Ꮡdata), np.of(efaceWords.Ꮡdata).Value);
             StorePointer(vp.of(efaceWords.Ꮡtyp), np.of(efaceWords.Ꮡtyp).Value);
             runtime_procUnpin();
-            return default;
+            return old = default;
         }
         if (typ == @unsafe.Pointer.FromPinnedBox(ᏑfirstStoreInProgress)) {
             // First store in progress. Wait.

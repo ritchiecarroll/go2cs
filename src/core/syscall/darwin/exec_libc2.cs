@@ -92,7 +92,7 @@ internal static (nint pid, Errno err1) forkAndExecInChild(ж<byte> argv0, slice<
     if (r1 != 0) {
         // parent; return PID
         runtime_AfterFork();
-        return ((nint)r1, 0);
+        return ((nint)r1, err1 = 0);
     }
 
     // Fork succeeded, now in child.

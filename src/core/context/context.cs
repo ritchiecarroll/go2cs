@@ -529,9 +529,7 @@ internal static partial void propagateCancel⁔(/*this*/ ж<cancelCtx> Ꮡc, Con
     switch (builtin.trySelect(ᐸꟷ(doneᴛ1, ꓸꓸꓸ))) {
     case 0 when doneᴛ1.ꟷᐳ(out _): {
         // parent is already canceled
-        var evalᴛ1 = parent.Err();
-        var evalᴛ2 = Cause(parent);
-        child.cancel(false, evalᴛ1, evalᴛ2);
+        child.cancel(false, parent.Err(), Cause(parent));
         return;
     }
     default: {
@@ -561,9 +559,7 @@ internal static partial void propagateCancel⁔(/*this*/ ж<cancelCtx> Ꮡc, Con
             // parent implements an AfterFunc method.
             c.mu.Lock();
             var stop = a.AfterFunc([GoFunc("(*cancelCtx).propagateCancel.func1")] () => {
-                var evalᴛ3 = parent.Err();
-                var evalᴛ4 = Cause(parent);
-                child.cancel(false, evalᴛ3, evalᴛ4);
+                child.cancel(false, parent.Err(), Cause(parent));
             });
             c.Context = new stopCtx(
                 Context: parent,
@@ -580,9 +576,7 @@ internal static partial void propagateCancel⁔(/*this*/ ж<cancelCtx> Ꮡc, Con
         var selᴛ3 = child.Done();
         switch (select(ᐸꟷ(selᴛ2, ꓸꓸꓸ), ᐸꟷ(selᴛ3, ꓸꓸꓸ))) {
         case 0 when selᴛ2.ꟷᐳ(out _): {
-            var evalᴛ5 = parent.Err();
-            var evalᴛ6 = Cause(parent);
-            child.cancel(false, evalᴛ5, evalᴛ6);
+            child.cancel(false, parent.Err(), Cause(parent));
             break;
         }
         case 1 when selᴛ3.ꟷᐳ(out _): {
@@ -722,10 +716,9 @@ public static (Context, CancelFunc) WithDeadlineCause(Context parent, time.Time 
     defer(cʗ2.of(timerCtx.Ꮡmu).Unlock, ref ᒐ);
     if (c.of(timerCtx.Ꮡerr).Load() == nil) {
         var cʗ3 = c;
-        var evalᴛ1 = time.AfterFunc(dur, [GoFunc("WithDeadlineCause.func2")] () => {
+        c.timer = time.AfterFunc(dur, [GoFunc("WithDeadlineCause.func2")] () => {
             cʗ3.cancel(true, DeadlineExceeded, cause);
         });
-        c.timer = evalᴛ1;
     }
     var cʗ4 = c;
     return (new timerCtxжContext(c), [GoFunc("WithDeadlineCause.func3")] () => {

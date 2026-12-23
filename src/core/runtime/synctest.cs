@@ -237,8 +237,7 @@ internal static void synctestRun(Action fʗp) { GoFrame ᒐ = default; try {
     var gpʗ2 = gp;
     systemstack([GoFunc("synctestRun.func2")] () => {
         var fv = ~Ꮡf.Reinterpret<Action, ж<funcval>>();
-        var evalᴛ1 = newproc1(fv, gpʗ2, pc, false, waitReasonZero);
-        bubbleʗ1.main = evalᴛ1;
+        bubbleʗ1.main = newproc1(fv, gpʗ2, pc, false, waitReasonZero);
         var pp = (~(~getg()).m).p.ptr();
         runqput(pp, bubbleʗ1.main, true);
         wakep();
@@ -282,8 +281,7 @@ internal static void synctestRun(Action fʗp) { GoFrame ᒐ = default; try {
     if (raceenabled) {
         // Establish a happens-before relationship between bubbled goroutines exiting
         // and Run returning.
-        var evalᴛ2 = (~gp).bubble.raceaddr();
-        raceacquireg(ref (gp).DerefOrNull(), evalᴛ2);
+        raceacquireg(ref (gp).DerefOrNull(), (~gp).bubble.raceaddr());
     }
     if (total != 1) {
         @string reason = default;

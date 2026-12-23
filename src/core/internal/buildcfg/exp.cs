@@ -117,10 +117,9 @@ public static (ж<ExperimentFlags>, error) ParseGOEXPERIMENT(@string goos, @stri
         var rt = rv.Type();
         for (nint i = 0; i < rt.NumField(); i++) {
             var field = rv.Field(i);
-            var evalᴛ1 = rt.Field(i);
-            var evalᴛ2 = strings.ToLower(evalᴛ1.Name);
+            var evalᴛ1 = strings.ToLower(rt.Field(i).Name);
             var fieldʗ1 = field;
-                        names[evalᴛ2] = (bool p1) => fieldʗ1.SetBool(p1);
+                        names[evalᴛ1] = (bool p1) => fieldʗ1.SetBool(p1);
         }
 
         // "regabi" is an alias for all working regabi

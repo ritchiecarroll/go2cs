@@ -284,8 +284,7 @@ internal static void collectObjects⁔(/*this*/ ж<Checker> Ꮡcheck) {
 
     var fileScopes = new slice<ж<Scope>>(len(check.files)); // fileScopes[i] corresponds to check.files[i]
     foreach (var (fileNo, @file) in range(check.files)) {
-        var evalᴛ1 = asGoVersion(check.versions[@file]);
-        check.version = evalᴛ1;
+        check.version = asGoVersion(check.versions[@file]);
 
         // The package identifier denotes the current package,
         // but there is no corresponding package object.
@@ -296,20 +295,20 @@ internal static void collectObjects⁔(/*this*/ ж<Checker> Ꮡcheck) {
         // Be conservative and use the *ast.File extent if we don't have a *token.File.
         token.Pos pos = @file.Pos();
         token.Pos end = @file.End();
-        var evalᴛ2 = @file.Pos();
-        var f = check.fset.File(evalᴛ2); if (f != nil) {
+        var evalᴛ1 = @file.Pos();
+        var f = check.fset.File(evalᴛ1); if (f != nil) {
             (pos, end) = ((token.Pos)f.Base(), f.End());
         }
-        var evalᴛ3 = check.filename(fileNo);
-        var fileScope = NewScope(pkg.scope, pos, end, evalᴛ3);
+        var evalᴛ2 = check.filename(fileNo);
+        var fileScope = NewScope(pkg.scope, pos, end, evalᴛ2);
         fileScopes[fileNo] = fileScope;
         check.recordScope(new ast.FileжNode(@file), fileScope);
 
         // determine file directory, necessary to resolve imports
         // FileName may be "" (typically for tests) in which case
         // we get "." as the directory which is what we would want.
-        var evalᴛ4 = @file.Name.Pos();
-        @string fileDir = dir(check.fset.Position(evalᴛ4).Filename);
+        var evalᴛ3 = @file.Name.Pos();
+        @string fileDir = dir(check.fset.Position(evalᴛ3).Filename);
 
         var fileScopeʗ1 = fileScope;
         var pkgʗ1 = pkg;
@@ -391,8 +390,8 @@ internal static void collectObjects⁔(/*this*/ ж<Checker> Ꮡcheck) {
                             // concurrently. See go.dev/issue/32154.)
                             var alt = fileScopeʗ1.Lookup(nameΔ1); if (alt != nil) {
                                 var errΔ1 = Ꮡcheck.newError(DuplicateDecl);
-                                var evalᴛ5 = alt.Name();
-                                errΔ1.addf(new ast_Identжpositioner(dΔ1.spec.Name), "%s redeclared in this block", evalᴛ5);
+                                var evalᴛ4 = alt.Name();
+                                errΔ1.addf(new ast_Identжpositioner(dΔ1.spec.Name), "%s redeclared in this block", evalᴛ4);
                                 errΔ1.addAltDecl(alt);
                                 errΔ1.report();
                             } else {
@@ -411,9 +410,9 @@ internal static void collectObjects⁔(/*this*/ ж<Checker> Ꮡcheck) {
             case constDecl dΔ1: {
                 // declare all constants
                 foreach (var (i, name) in range(dΔ1.spec.Names)) {
-                    var evalᴛ6 = name.Pos();
-                    var evalᴛ7 = constant.MakeInt64((int64)dΔ1.iota);
-                    var obj = NewConst(evalᴛ6, pkgʗ1, name.Name, default, evalᴛ7);
+                    var evalᴛ5 = name.Pos();
+                    var evalᴛ6 = constant.MakeInt64((int64)dΔ1.iota);
+                    var obj = NewConst(evalᴛ5, pkgʗ1, name.Name, default, evalᴛ6);
 
                     ast.Expr init = default;
                     if (i < len(dΔ1.init)) {

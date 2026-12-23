@@ -126,8 +126,7 @@ internal static slice<Type> /*inferred*/ infer⁔(/*this*/ ж<Checker> Ꮡcheck,
     // Unify parameter and argument types for generic parameters with typed arguments
     // and collect the indices of generic parameters with untyped arguments.
     // Terminology: generic parameter = function parameter with a type-parameterized type
-    var evalᴛ2 = check.allowVersion(go1_21);
-    var u = newUnifier(tparams, targs, evalᴛ2);
+    var u = newUnifier(tparams, targs, check.allowVersion(go1_21));
 
     var tparamsʗ3 = tparams;
     var uʗ1 = u;
@@ -146,16 +145,14 @@ internal static slice<Type> /*inferred*/ infer⁔(/*this*/ ж<Checker> Ꮡcheck,
                 }
             }
             if (allFailed) {
-                var evalᴛ3 = typeParamsString(tparamsʗ3);
-                Ꮡerr.Value.addf(new operandжpositioner(arg), "type %s of %s does not match %s (cannot infer %s)", targ, arg.expr, tpar, evalᴛ3);
+                var evalᴛ2 = typeParamsString(tparamsʗ3);
+                Ꮡerr.Value.addf(new operandжpositioner(arg), "type %s of %s does not match %s (cannot infer %s)", targ, arg.expr, tpar, evalᴛ2);
                 return;
             }
         }
         var smap = makeSubstMap(tparamsʗ3, targsΔ1);
         // TODO(gri): pass a poser here, rather than arg.Pos().
-        var evalᴛ4 = arg.Pos();
-        var evalᴛ5 = Ꮡcheck.Value.context();
-        var inferredΔ1 = Ꮡcheck.subst(evalᴛ4, tpar, smap, nil, evalᴛ5);
+        var inferredΔ1 = Ꮡcheck.subst(arg.Pos(), tpar, smap, nil, Ꮡcheck.Value.context());
         // CannotInferTypeArgs indicates a failure of inference, though the actual
         // error may be better attributed to a user-provided type argument (hence
         // InvalidTypeArg). We can't differentiate these cases, so fall back on
@@ -281,8 +278,7 @@ internal static slice<Type> /*inferred*/ infer⁔(/*this*/ ж<Checker> Ꮡcheck,
                         // TODO(gri) Type parameters that appear in the constraint and
                         //           for which we have type arguments inferred should
                         //           use those type arguments for a better error message.
-                        var evalᴛ6 = tpar.Constraint();
-                        err.addf(posn, "%s (type %s) does not satisfy %s", tpar.OrTypedNil(), tx, evalᴛ6);
+                        err.addf(posn, "%s (type %s) does not satisfy %s", tpar.OrTypedNil(), tx, tpar.Constraint());
                         inferred = default; goto ᒐdone;
                     }
                     break;
@@ -327,8 +323,7 @@ internal static slice<Type> /*inferred*/ infer⁔(/*this*/ ж<Checker> Ꮡcheck,
                 var uʗ2 = u;
                 if (!Ꮡcheck.hasAllMethods(tx, new InterfaceжType(constraint), true, [GoFunc("(*Checker).infer.func4")] (Type x, Type y) => uʗ2.unify(x, y, exact), Ꮡcause)) {
                     // TODO(gri) better error message (see TODO above)
-                    var evalᴛ7 = tpar.Constraint();
-                    err.addf(posn, "%s (type %s) does not satisfy %s %s", tpar.OrTypedNil(), tx, evalᴛ7, cause);
+                    err.addf(posn, "%s (type %s) does not satisfy %s %s", tpar.OrTypedNil(), tx, tpar.Constraint(), cause);
                     inferred = default; goto ᒐdone;
                 }
             }
@@ -447,8 +442,8 @@ internal static slice<Type> /*inferred*/ infer⁔(/*this*/ ж<Checker> Ꮡcheck,
         nint nΔ1 = 0;
         foreach (var (_, index) in range(dirty)) {
             var t0 = inferred[index];
-            var evalᴛ8 = check.context();
-            var t1 = Ꮡcheck.subst(nopos, t0, smap, nil, evalᴛ8); if (!AreEqual(t1, t0)) {
+            var evalᴛ3 = check.context();
+            var t1 = Ꮡcheck.subst(nopos, t0, smap, nil, evalᴛ3); if (!AreEqual(t1, t0)) {
                 // t0 was simplified to t1.
                 // If t0 was a generic function, but the simplified signature t1 does
                 // not contain any type parameters anymore, the function is not generic
@@ -610,8 +605,7 @@ internal static bool /*res*/ isParameterized⁔(/*this*/ ж<tpWalker> Ꮡw, Type
         break;
     }
     case ж<Alias> t: {
-        var evalᴛ1 = Unalias(new AliasжType(t));
-        res = Ꮡw.isParameterized(evalᴛ1); goto ᒐdone;
+        res = Ꮡw.isParameterized(Unalias(new AliasжType(t))); goto ᒐdone;
     }
     case ж<Array> t: {
         res = Ꮡw.isParameterized(t.elem); goto ᒐdone;

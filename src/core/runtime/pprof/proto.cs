@@ -347,17 +347,13 @@ private static readonly @string cpuˢᵇ = "cpu"u8;
 internal static error build⁔(/*this*/ ж<profileBuilder> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
-    var evalᴛ1 = time.Now();
-    b.end = evalᴛ1;
+    b.end = time.Now();
 
-    var evalᴛ2 = b.start.UnixNano();
-    b.pb.int64Opt(tagProfile_TimeNanos, evalᴛ2);
+    b.pb.int64Opt(tagProfile_TimeNanos, b.start.UnixNano());
     if (b.havePeriod) { // must be CPU profile
         b.pbValueType(tagProfile_SampleType, samplesˢ, countˢ);
         b.pbValueType(tagProfile_SampleType, cpuˢ, nanosecondsˢ);
-        var evalᴛ3 = b.end.Sub(b.start);
-        var evalᴛ4 = evalᴛ3.Nanoseconds();
-        b.pb.int64Opt(tagProfile_DurationNanos, evalᴛ4);
+        b.pb.int64Opt(tagProfile_DurationNanos, b.end.Sub(b.start).Nanoseconds());
         b.pbValueType(tagProfile_PeriodType, cpuˢ, nanosecondsˢ);
         b.pb.int64Opt(tagProfile_Period, b.period);
     }

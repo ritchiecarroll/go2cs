@@ -286,65 +286,46 @@ internal static void parsePclnTab⁔(/*this*/ ж<LineTable> Ꮡt) { GoFrame ᒐ 
 
     switch (possibleVersion) {
     case var ᴛ when ᴛ == ver118 || ᴛ == ver120: {
-        var evalᴛ2 = offset(0);
-        t.nfunctab = (uint32)evalᴛ2;
-        var evalᴛ3 = offset(1);
-        t.nfiletab = (uint32)evalᴛ3;
+        t.nfunctab = (uint32)offset(0);
+        t.nfiletab = (uint32)offset(1);
         t.textStart = t.PC; // use the start PC instead of reading from the table, which may be unrelocated
-        var evalᴛ4 = data(3);
-        t.funcnametab = evalᴛ4;
-        var evalᴛ5 = data(4);
-        t.cutab = evalᴛ5;
-        var evalᴛ6 = data(5);
-        t.filetab = evalᴛ6;
-        var evalᴛ7 = data(6);
-        t.pctab = evalᴛ7;
-        var evalᴛ8 = data(7);
-        t.funcdata = evalᴛ8;
-        var evalᴛ9 = data(7);
-        t.functab = evalᴛ9;
-        var evalᴛ10 = t.functabFieldSize();
-        nint functabsize = ((nint)t.nfunctab * 2 + 1) * evalᴛ10;
+        t.funcnametab = data(3);
+        t.cutab = data(4);
+        t.filetab = data(5);
+        t.pctab = data(6);
+        t.funcdata = data(7);
+        t.functab = data(7);
+        var evalᴛ2 = t.functabFieldSize();
+        nint functabsize = ((nint)t.nfunctab * 2 + 1) * evalᴛ2;
         t.functab = t.functab.slice(0, functabsize);
         break;
     }
     case var ᴛ when ᴛ == ver116: {
-        var evalᴛ11 = offset(0);
-        t.nfunctab = (uint32)evalᴛ11;
-        var evalᴛ12 = offset(1);
-        t.nfiletab = (uint32)evalᴛ12;
-        var evalᴛ13 = data(2);
-        t.funcnametab = evalᴛ13;
-        var evalᴛ14 = data(3);
-        t.cutab = evalᴛ14;
-        var evalᴛ15 = data(4);
-        t.filetab = evalᴛ15;
-        var evalᴛ16 = data(5);
-        t.pctab = evalᴛ16;
-        var evalᴛ17 = data(6);
-        t.funcdata = evalᴛ17;
-        var evalᴛ18 = data(6);
-        t.functab = evalᴛ18;
-        var evalᴛ19 = t.functabFieldSize();
-        nint functabsize = ((nint)t.nfunctab * 2 + 1) * evalᴛ19;
+        t.nfunctab = (uint32)offset(0);
+        t.nfiletab = (uint32)offset(1);
+        t.funcnametab = data(2);
+        t.cutab = data(3);
+        t.filetab = data(4);
+        t.pctab = data(5);
+        t.funcdata = data(6);
+        t.functab = data(6);
+        var evalᴛ3 = t.functabFieldSize();
+        nint functabsize = ((nint)t.nfunctab * 2 + 1) * evalᴛ3;
         t.functab = t.functab.slice(0, functabsize);
         break;
     }
     case var ᴛ when ᴛ == ver12: {
-        var evalᴛ20 = t.Data[8..];
-        var evalᴛ21 = t.uintptr(evalᴛ20);
-        t.nfunctab = (uint32)evalᴛ21;
+        t.nfunctab = (uint32)t.uintptr(t.Data[8..]);
         t.funcdata = t.Data;
         t.funcnametab = t.Data;
         t.functab = t.Data.slice((nint)(8 + t.ptrsize));
         t.pctab = t.Data;
-        var evalᴛ22 = t.functabFieldSize();
-        nint functabsize = ((nint)t.nfunctab * 2 + 1) * evalᴛ22;
+        var evalᴛ4 = t.functabFieldSize();
+        nint functabsize = ((nint)t.nfunctab * 2 + 1) * evalᴛ4;
         var fileoff = t.binary.Uint32(t.functab.slice(functabsize));
         t.functab = t.functab.slice(0, functabsize);
         t.filetab = t.Data.slice((nint)(fileoff));
-        var evalᴛ23 = t.binary.Uint32(t.filetab);
-        t.nfiletab = evalᴛ23;
+        t.nfiletab = t.binary.Uint32(t.filetab);
         t.filetab = t.filetab.slice(0, (nint)(t.nfiletab * 4));
         break;
     }

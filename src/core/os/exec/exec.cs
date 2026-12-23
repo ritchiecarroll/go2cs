@@ -680,8 +680,7 @@ internal static partial error Start⁔(/*this*/ ж<Cmd> Ꮡc) { GoFrame ᒐ = de
     }, ref ᒐ);
 
     if (c.Path == ""u8 && c.Err == nil && c.lookPathErr == nil) {
-        var evalᴛ1 = errors.New(execNoCommandˢ);
-        c.Err = evalᴛ1;
+        c.Err = errors.New(execNoCommandˢ);
     }
     if (c.Err != nil || c.lookPathErr != nil) {
         if (c.lookPathErr != nil) {
@@ -755,8 +754,7 @@ internal static partial error Start⁔(/*this*/ ж<Cmd> Ꮡc) { GoFrame ᒐ = de
         return err;
     }
 
-    var evalᴛ2 = c.argv();
-    (c.Process, err) = os.StartProcess(lp, evalᴛ2, Ꮡ(new os.ProcAttr(
+    (c.Process, err) = os.StartProcess(lp, c.argv(), Ꮡ(new os.ProcAttr(
         Dir: c.Dir,
         Files: childFiles,
         Env: env,

@@ -1100,7 +1100,7 @@ internal static (nint n, nint lastN) traceback2(ж<unwinder> Ꮡu, bool showRunt
             }
         }
     }
-    return (n, 0);
+    return (n, lastN = 0);
 }
 
 // printAncestorTraceback prints the traceback of the given ancestor.

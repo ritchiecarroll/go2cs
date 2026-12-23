@@ -551,15 +551,12 @@ internal static void signature⁔(/*this*/ ж<typeWriter> Ꮡw, ж<Signature> �
     if (sig.TypeParams().Len() != 0) {
         if (w.ctxt != nil) {
             assert(w.tparams == nil);
-            var evalᴛ1 = sig.TypeParams();
-            w.tparams = evalᴛ1;
+            w.tparams = sig.TypeParams();
             defer([GoFunc("(*typeWriter).signature.func1")] () => {
                 Ꮡw.Value.tparams = default;
             }, ref ᒐ);
         }
-        var evalᴛ2 = sig.TypeParams();
-        var evalᴛ3 = evalᴛ2.list();
-        Ꮡw.tParamList(evalᴛ3);
+        Ꮡw.tParamList(sig.TypeParams().list());
     }
 
     Ꮡw.tuple(sig.@params, sig.variadic);

@@ -391,9 +391,8 @@ internal static error EmitFuncs⁔(/*this*/ ж<Formatter> Ꮡfm, io.Writer w) { 
         }
     }
     {
-        var evalᴛ2 = perc(covStmts, allStmts);
         var (_, err) = fmt.Fprintf(new tabwriter_WriterжWriter(tabber), "%s\t%s\t%.1f%%\n"u8,
-            totalˢ, statementsˢ, evalᴛ2); if (err != nil) {
+            totalˢ, statementsˢ, perc(covStmts, allStmts)); if (err != nil) {
             return err;
         }
     }

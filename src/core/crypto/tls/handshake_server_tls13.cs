@@ -231,8 +231,7 @@ internal static error processClientHello⁔(/*this*/ ж<serverHandshakeStateTLS1
         preferenceList = allowedCipherSuitesTLS13FIPS;
     }
     foreach (var (_, suiteID) in range(preferenceList)) {
-        var evalᴛ2 = mutualCipherSuiteTLS13(hs.clientHello.cipherSuites, suiteID);
-        hs.suite = evalᴛ2;
+        hs.suite = mutualCipherSuiteTLS13(hs.clientHello.cipherSuites, suiteID);
         if (hs.suite != nil) {
             break;
         }
@@ -244,8 +243,7 @@ internal static error processClientHello⁔(/*this*/ ж<serverHandshakeStateTLS1
     }
     c.cipherSuite = hs.suite.id;
     hs.hello.cipherSuite = hs.suite.id;
-    var evalᴛ3 = hs.suite.hash.New();
-    hs.transcript = evalᴛ3;
+    hs.transcript = hs.suite.hash.New();
 
     // First, if a post-quantum key exchange is available, use one. See
     // draft-ietf-tls-key-share-prediction-01, Section 4 for why this must be
@@ -300,8 +298,8 @@ internal static error processClientHello⁔(/*this*/ ж<serverHandshakeStateTLS1
         c.sendAlert(alertInternalError);
         return errors.New(tlsCurvePreferencesˢ);
     }
-    var evalᴛ4 = c.config.rand();
-    (hs.sharedKey, hs.hello.serverShare, err) = ke.serverSharedSecret(evalᴛ4, clientKeyShare.data);
+    var evalᴛ2 = c.config.rand();
+    (hs.sharedKey, hs.hello.serverShare, err) = ke.serverSharedSecret(evalᴛ2, clientKeyShare.data);
     if (err != nil) {
         c.sendAlert(alertIllegalParameter);
         return errors.New(tlsInvalidClientKeyShareˢ);

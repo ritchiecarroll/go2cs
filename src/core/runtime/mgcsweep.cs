@@ -735,8 +735,7 @@ internal static bool sweep⁔(/*this*/ ref sweepLocked sl, bool preserve) {
     // gcmarkBits becomes the allocBits.
     // get a fresh cleared gcmarkBits in preparation for next GC
     s.allocBits = s.gcmarkBits;
-    var evalᴛ5 = newMarkBits((uintptr)s.nelems);
-    s.gcmarkBits = evalᴛ5;
+    s.gcmarkBits = newMarkBits((uintptr)s.nelems);
 
     // refresh pinnerBits if they exists
     if (s.pinnerBits != nil) {

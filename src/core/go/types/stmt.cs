@@ -29,8 +29,7 @@ internal static void funcBody⁔(/*this*/ ж<Checker> Ꮡcheck, ж<declInfo> dec
     }
 
     if (check.conf._Trace) {
-        var evalᴛ1 = body.Pos();
-        Ꮡcheck.trace(evalᴛ1, "-- %s: %s", name, Ꮡsig.OrTypedNil());
+        Ꮡcheck.trace(body.Pos(), "-- %s: %s", name, Ꮡsig.OrTypedNil());
     }
 
     // save/restore current environment and set up function environment
@@ -597,8 +596,7 @@ internal static void stmt⁔(/*this*/ ж<Checker> Ꮡcheck, stmtContext ctxt, as
         if (ch.mode == invalid || val.mode == invalid) {
             return;
         }
-        var evalᴛ1 = inNode(new ast.SendStmtжNode(sΔ1), sΔ1.Arrow);
-        var elem = Ꮡcheck.chanElem(evalᴛ1, Ꮡch, false); if (elem != nil) {
+        var elem = Ꮡcheck.chanElem(inNode(new ast.SendStmtжNode(sΔ1), sΔ1.Arrow), Ꮡch, false); if (elem != nil) {
             Ꮡcheck.assignment(Ꮡval, elem, sendˢ);
         }
         break;
@@ -615,8 +613,7 @@ internal static void stmt⁔(/*this*/ ж<Checker> Ꮡcheck, stmtContext ctxt, as
             break;
         }
         default: {
-            var evalᴛ2 = inNode(new ast.IncDecStmtжNode(sΔ1), sΔ1.TokPos);
-            Ꮡcheck.errorf(evalᴛ2, InvalidSyntaxTree, "unknown inc/dec operation %s", sΔ1.Tok);
+            Ꮡcheck.errorf(inNode(new ast.IncDecStmtжNode(sΔ1), sΔ1.TokPos), InvalidSyntaxTree, "unknown inc/dec operation %s", sΔ1.Tok);
             return;
         }}
 
@@ -646,8 +643,7 @@ internal static void stmt⁔(/*this*/ ж<Checker> Ꮡcheck, stmtContext ctxt, as
                 return;
             }
             if (sΔ1.Tok == token.DEFINE) {
-                var evalᴛ3 = inNode(new ast.AssignStmtжNode(sΔ1), sΔ1.TokPos);
-                Ꮡcheck.shortVarDecl(evalᴛ3, sΔ1.Lhs, sΔ1.Rhs);
+                Ꮡcheck.shortVarDecl(inNode(new ast.AssignStmtжNode(sΔ1), sΔ1.TokPos), sΔ1.Lhs, sΔ1.Rhs);
             } else {
                 // regular assignment
                 Ꮡcheck.assignVars(sΔ1.Lhs, sΔ1.Rhs);
@@ -657,8 +653,7 @@ internal static void stmt⁔(/*this*/ ж<Checker> Ꮡcheck, stmtContext ctxt, as
         default: {
             // assignment operations
             if (len(sΔ1.Lhs) != 1 || len(sΔ1.Rhs) != 1) {
-                var evalᴛ4 = inNode(new ast.AssignStmtжNode(sΔ1), sΔ1.TokPos);
-                Ꮡcheck.errorf(evalᴛ4, MultiValAssignOp, "assignment operation %s requires single-valued expressions", sΔ1.Tok);
+                Ꮡcheck.errorf(inNode(new ast.AssignStmtжNode(sΔ1), sΔ1.TokPos), MultiValAssignOp, "assignment operation %s requires single-valued expressions", sΔ1.Tok);
                 return;
             }
             token.Token op = assignOp(sΔ1.Tok);
@@ -1038,8 +1033,7 @@ internal static void stmt⁔(/*this*/ ж<Checker> Ꮡcheck, stmtContext ctxt, as
     }
     case ж<ast.RangeStmt> sΔ1: {
         inner |= (stmtContext)((stmtContext)(breakOk | continueOk));
-        var evalᴛ5 = inNode(new ast.RangeStmtжNode(sΔ1), sΔ1.TokPos);
-        Ꮡcheck.rangeStmt(inner, sΔ1, evalᴛ5, sΔ1.Key, (~sΔ1).Value, default, sΔ1.X, sΔ1.Tok == token.DEFINE);
+        Ꮡcheck.rangeStmt(inner, sΔ1, inNode(new ast.RangeStmtжNode(sΔ1), sΔ1.TokPos), sΔ1.Key, (~sΔ1).Value, default, sΔ1.X, sΔ1.Tok == token.DEFINE);
         break;
     }
     default: {

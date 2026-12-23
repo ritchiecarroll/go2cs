@@ -5006,11 +5006,9 @@ internal static ж<g> malg(int32 stacksize) {
         stacksize = round2((int32)stackSystem + stacksize);
         var newgʗ1 = newg;
         systemstack([GoFunc("malg.func1")] () => {
-            var evalᴛ1 = @stackalloc((uint32)stacksize);
-            newgʗ1.Value.stack = evalᴛ1;
+            newgʗ1.Value.stack = @stackalloc((uint32)stacksize);
             if (valgrindenabled) {
-                var evalᴛ2 = valgrindRegisterStack((@unsafe.Pointer)(~newgʗ1).stack.lo, (@unsafe.Pointer)(~newgʗ1).stack.hi);
-                newgʗ1.Value.valgrindStackID = evalᴛ2;
+                newgʗ1.Value.valgrindStackID = valgrindRegisterStack((@unsafe.Pointer)(~newgʗ1).stack.lo, (@unsafe.Pointer)(~newgʗ1).stack.hi);
             }
         });
         newg.Value.stackguard0 = (~newg).stack.lo + (uintptr)stackGuard;
@@ -5301,11 +5299,9 @@ retry:
         // Stack was deallocated in gfput or just above. Allocate a new one.
         var gpʗ2 = gp;
         systemstack([GoFunc("gfget.func2")] () => {
-            var evalᴛ1 = @stackalloc(startingStackSize);
-            gpʗ2.Value.stack = evalᴛ1;
+            gpʗ2.Value.stack = @stackalloc(startingStackSize);
             if (valgrindenabled) {
-                var evalᴛ2 = valgrindRegisterStack((@unsafe.Pointer)(~gpʗ2).stack.lo, (@unsafe.Pointer)(~gpʗ2).stack.hi);
-                gpʗ2.Value.valgrindStackID = evalᴛ2;
+                gpʗ2.Value.valgrindStackID = valgrindRegisterStack((@unsafe.Pointer)(~gpʗ2).stack.lo, (@unsafe.Pointer)(~gpʗ2).stack.hi);
             }
         });
         gp.Value.stackguard0 = (~gp).stack.lo + (uintptr)stackGuard;

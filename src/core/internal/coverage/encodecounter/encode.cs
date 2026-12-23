@@ -137,15 +137,13 @@ internal static error writeSegmentPreamble⁔(/*this*/ ж<CoverageDataWriter> �
             return err;
         }
     }
-    var evalᴛ1 = ws.BytesWritten();
-    cfw.csh.StrTabLen = (uint32)len(evalᴛ1) - hdrsz;
+    cfw.csh.StrTabLen = (uint32)len(ws.BytesWritten()) - hdrsz;
 
     var akeys = slices.Sorted(maps.Keys<map<@string, @string>, @string, @string>(args));
 
     [GoFunc("(*CoverageDataWriter).writeSegmentPreamble.func1")] error wrULEB128(nuint v) {
         Ꮡcfw.Value.tmp = Ꮡcfw.Value.tmp[..0];
-        var evalᴛ2 = uleb128.AppendUleb128(Ꮡcfw.Value.tmp, v);
-        Ꮡcfw.Value.tmp = evalᴛ2;
+        Ꮡcfw.Value.tmp = uleb128.AppendUleb128(Ꮡcfw.Value.tmp, v);
         var (_, err) = Ꮡws.Value.Write(Ꮡcfw.Value.tmp); if (err != nil) {
             return err;
         }
@@ -179,8 +177,7 @@ internal static error writeSegmentPreamble⁔(/*this*/ ж<CoverageDataWriter> �
             return err;
         }
     }
-    var evalᴛ3 = ws.BytesWritten();
-    cfw.csh.ArgsLen = (uint32)len(evalᴛ3) - (cfw.csh.StrTabLen + hdrsz);
+    cfw.csh.ArgsLen = (uint32)len(ws.BytesWritten()) - (cfw.csh.StrTabLen + hdrsz);
 
     return default;
 }
@@ -272,8 +269,7 @@ internal static error writeCounters⁔(/*this*/ ж<CoverageDataWriter> Ꮡcfw, C
             towr = 4;
         } else if (Ꮡcfw.Value.cflavor == coverage.CtrULeb128) {
             Ꮡcfw.Value.tmp = Ꮡcfw.Value.tmp[..0];
-            var evalᴛ1 = uleb128.AppendUleb128(Ꮡcfw.Value.tmp, (nuint)val);
-            Ꮡcfw.Value.tmp = evalᴛ1;
+            Ꮡcfw.Value.tmp = uleb128.AppendUleb128(Ꮡcfw.Value.tmp, (nuint)val);
             buf = Ꮡcfw.Value.tmp;
             towr = len(buf);
         } else {

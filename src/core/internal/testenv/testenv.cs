@@ -528,8 +528,7 @@ public static void WriteImportcfg(testing.TB t, @string dstPath, map<@string, @s
 
     if (len(pkgs) > 0) {
         // Use 'go list' to resolve any missing packages and rewrite the import map.
-        var evalᴛ1 = GoToolPath(t);
-        var cmd = Command(t, evalᴛ1, listˢ, exportˢ, depsˢ, "-f", ifNeImportPathCommandˢ);
+        var cmd = Command(t, GoToolPath(t), listˢ, exportˢ, depsˢ, "-f", ifNeImportPathCommandˢ);
         cmd.Args = appendꓸꓸꓸ(cmd.Args, pkgs);
         cmd.Stderr = new strings_BuilderжWriter(@new<strings.Builder>());
         var (@out, err) = cmd.Output();

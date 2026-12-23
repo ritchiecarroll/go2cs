@@ -338,8 +338,7 @@ internal static void appendNonBuiltIns⁔(/*this*/ ж<handleState> Ꮡs, Record 
     var pfa = s.h.preformattedAttrs; if (len(pfa) > 0) {
         s.buf.WriteString(s.sep);
         s.buf.Write(pfa);
-        var evalᴛ1 = s.h.attrSep();
-        s.sep = evalᴛ1;
+        s.sep = s.h.attrSep();
         if (s.h.json && pfa[len(pfa) - 1] == '{') {
             s.sep = ""u8;
         }
@@ -628,8 +627,7 @@ internal static void appendValue⁔(/*this*/ ж<handleState> Ꮡs, Value v) { Go
             }
 
             // Otherwise just print the original panic message.
-            var evalᴛ1 = fmt.Sprintf("!PANIC: %v"u8, r);
-            Ꮡs.Value.appendString(evalᴛ1);
+            Ꮡs.Value.appendString(fmt.Sprintf("!PANIC: %v"u8, r));
         }
     }, ref ᒐ);
 

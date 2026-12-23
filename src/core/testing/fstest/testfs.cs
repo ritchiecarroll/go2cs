@@ -538,11 +538,9 @@ internal static void checkDirList⁔(/*this*/ ж<fsTester> Ꮡt, @string dir, @s
     [GoFunc("(*fsTester).checkDirList.func1")] void checkMode(fs.DirEntry entry) {
         if (entry.IsDir() != ((fs.FileMode)(entry.Type() & fs.ModeDir) != 0)) {
             if (entry.IsDir()) {
-                var evalᴛ1 = entry.Name();
-                Ꮡt.Value.errorf("%s: ReadDir returned %s with IsDir() = true, Type() & ModeDir = 0", dir, evalᴛ1);
+                Ꮡt.Value.errorf("%s: ReadDir returned %s with IsDir() = true, Type() & ModeDir = 0", dir, entry.Name());
             } else {
-                var evalᴛ2 = entry.Name();
-                Ꮡt.Value.errorf("%s: ReadDir returned %s with IsDir() = false, Type() & ModeDir = ModeDir", dir, evalᴛ2);
+                Ꮡt.Value.errorf("%s: ReadDir returned %s with IsDir() = false, Type() & ModeDir = ModeDir", dir, entry.Name());
             }
         }
     }
@@ -580,8 +578,7 @@ internal static void checkDirList⁔(/*this*/ ж<fsTester> Ꮡt, @string dir, @s
         return strings.Compare(fa[1] + " " + fb[0], fb[1] + " " + fa[0]);
     });
 
-    var evalᴛ3 = strings.Join(diffs, "\n\t");
-    t.errorf("%s: diff %s:\n\t%s", dir, desc, evalᴛ3);
+    t.errorf("%s: diff %s:\n\t%s", dir, desc, strings.Join(diffs, "\n\t"));
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)

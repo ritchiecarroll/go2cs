@@ -417,8 +417,7 @@ internal static partial void serveContent(ResponseWriter w, ref Request r, @stri
                 ref var ra = ref heap(new httpRange(), out var Ꮡra);
                 ra = vᴛ1;
 
-                var evalᴛ1 = ra.mimeHeader(ctype, size);
-                var (part, errΔ7) = mwʗ1.CreatePart(evalᴛ1);
+                var (part, errΔ7) = mwʗ1.CreatePart(ra.mimeHeader(ctype, size));
                 if (errΔ7 != nil) {
                     pwʗ1.CloseWithError(errΔ7);
                     return;

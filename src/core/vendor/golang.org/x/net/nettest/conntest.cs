@@ -154,8 +154,7 @@ internal static partial void testBasicIO(ж<testing.T> t, net.Conn c1, net.Conn 
                 t.Errorf("unexpected c2.Close error: %v", err);
             }
         }
-        var evalᴛ1 = wr.Bytes();
-        dataChʗ1.ᐸꟷ(evalᴛ1);
+        dataChʗ1.ᐸꟷ(wr.Bytes());
     });
 
     var got = ᐸꟷ(dataCh); if (!bytes.Equal(got, want)) {
@@ -229,9 +228,7 @@ internal static partial void testRacyRead(ж<testing.T> t, net.Conn c1, net.Conn
     ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
     defer(Ꮡwg.Wait, ref ᒐ);
 
-    var evalᴛ1 = time.Now();
-    var evalᴛ2 = evalᴛ1.Add(time.Millisecond);
-    c1.SetReadDeadline(evalᴛ2);
+    c1.SetReadDeadline(time.Now().Add(time.Millisecond));
     for (nint i = 0; i < 10; i++) {
         Ꮡwg.Add(1);
         goǃ([GoFunc("testRacyRead.func1")] () => { GoFrame ᒐ = default; try {
@@ -244,9 +241,7 @@ internal static partial void testRacyRead(ж<testing.T> t, net.Conn c1, net.Conn
                 copy(b1, b2); // Mutate b1 to trigger potential race
                 if (err != nil) {
                     checkForTimeoutError(t, err);
-                    var evalᴛ3 = time.Now();
-                    var evalᴛ4 = evalᴛ3.Add(time.Millisecond);
-                    c1.SetReadDeadline(evalᴛ4);
+                    c1.SetReadDeadline(time.Now().Add(time.Millisecond));
                 }
             }
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
@@ -261,9 +256,7 @@ internal static partial void testRacyWrite(ж<testing.T> t, net.Conn c1, net.Con
     ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
     defer(Ꮡwg.Wait, ref ᒐ);
 
-    var evalᴛ1 = time.Now();
-    var evalᴛ2 = evalᴛ1.Add(time.Millisecond);
-    c1.SetWriteDeadline(evalᴛ2);
+    c1.SetWriteDeadline(time.Now().Add(time.Millisecond));
     for (nint i = 0; i < 10; i++) {
         Ꮡwg.Add(1);
         goǃ([GoFunc("testRacyWrite.func1")] () => { GoFrame ᒐ = default; try {
@@ -276,9 +269,7 @@ internal static partial void testRacyWrite(ж<testing.T> t, net.Conn c1, net.Con
                 copy(b1, b2); // Mutate b1 to trigger potential race
                 if (err != nil) {
                     checkForTimeoutError(t, err);
-                    var evalᴛ3 = time.Now();
-                    var evalᴛ4 = evalᴛ3.Add(time.Millisecond);
-                    c1.SetWriteDeadline(evalᴛ4);
+                    c1.SetWriteDeadline(time.Now().Add(time.Millisecond));
                 }
             }
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
@@ -383,9 +374,7 @@ internal static partial void testFutureTimeout(ж<testing.T> t, net.Conn c1, net
     ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
     Ꮡwg.Add(2);
 
-    var evalᴛ1 = time.Now();
-    var evalᴛ2 = evalᴛ1.Add(100 * time.Millisecond);
-    c1.SetDeadline(evalᴛ2);
+    c1.SetDeadline(time.Now().Add(100 * time.Millisecond));
     goǃ([GoFunc("testFutureTimeout.func1")] () => { GoFrame ᒐ = default; try {
         defer(Ꮡwg.Done, ref ᒐ);
         var (_, err) = c1.Read(new slice<byte>(1024));
@@ -466,9 +455,7 @@ internal static partial void testConcurrentMethods(ж<testing.T> t, net.Conn c1,
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
         goǃ([GoFunc("testConcurrentMethods.func3")] () => { GoFrame ᒐ = default; try {
             defer(Ꮡwg.Done, ref ᒐ);
-            var evalᴛ1 = time.Now();
-            var evalᴛ2 = evalᴛ1.Add(10 * time.Millisecond);
-            c1.SetDeadline(evalᴛ2);
+            c1.SetDeadline(time.Now().Add(10 * time.Millisecond));
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
         goǃ([GoFunc("testConcurrentMethods.func4")] () => { GoFrame ᒐ = default; try {
             defer(Ꮡwg.Done, ref ᒐ);
