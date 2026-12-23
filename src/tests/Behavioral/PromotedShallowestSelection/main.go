@@ -318,6 +318,19 @@ type LE struct {
 
 type A struct{ lib.GArgs }
 
+// LG and LH embed a type defined over a defined type: Args' Label, two levels down, against Over2's and Over2Far's, three.
+type LG struct {
+	lib.Args
+	G
+}
+
+type G struct{ lib.Over2 }
+
+type LH struct {
+	lib.Args
+	lib.Over2Far
+}
+
 type LF struct {
 	LB
 	n int
@@ -429,4 +442,11 @@ func main() {
 	*(&pf.Label) += "+"
 	pf.Count++
 	fmt.Println(la.Meta.Label, lb.Meta.Label, lc.Meta.Label, lf.LB.Meta.Label, lf.LB.Args.Count, le.Count)
+
+	lg := LG{lib.NewArgs("args"), G{lib.NewOver2("over2")}}
+	lh := LH{lib.NewArgs("args"), lib.NewOver2Far("over2far")}
+	fmt.Println(lg.Label, lg.Args.Label, lg.G.Label, lh.Label, lh.Args.Label, lh.Over2Far.Label)
+	lg.Label += "+"
+	*(&lh.Label) += "+"
+	fmt.Println(lg.Args.Label, lg.G.Label, lh.Args.Label, lh.Over2Far.Label)
 }

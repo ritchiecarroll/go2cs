@@ -314,6 +314,20 @@ partial struct A {
     /*embed*/ public PromotedShallowestSelection.lib_package.GArgs GArgs;
 }
 
+partial struct LG {
+    /*embed*/ public PromotedShallowestSelection.lib_package.Args Args;
+    /*embed*/ public G G;
+}
+
+partial struct G {
+    /*embed*/ public PromotedShallowestSelection.lib_package.Over2 Over2;
+}
+
+partial struct LH {
+    /*embed*/ public PromotedShallowestSelection.lib_package.Args Args;
+    /*embed*/ public PromotedShallowestSelection.lib_package.Over2Far Over2Far;
+}
+
 partial struct LF {
     /*embed*/ public LB LB;
     internal nint n;
@@ -428,6 +442,13 @@ internal static partial void main() {
     (pf.of(LF.ᏑLabel)).Value += "+"u8;
     pf.Count++;
     fmt.Println(la.Meta.Label, lb.Meta.Label, lc.Meta.Label, lf.LB.Meta.Label, lf.LB.Args.Count, le.Count);
+
+    var lg = new LG(lib.NewArgs("args"), new G(lib.NewOver2("over2")));
+    ref var lh = ref heap<LH>(new LH(lib.NewArgs("args"), lib.NewOver2Far("over2far")), out var Ꮡlh);
+    fmt.Println(lg.Label, lg.Args.Label, lg.G.Label, lh.Label, lh.Args.Label, lh.Over2Far.Label);
+    lg.Label += "+"u8;
+    (Ꮡlh.of(LH.ᏑLabel)).Value += "+"u8;
+    fmt.Println(lg.Args.Label, lg.G.Label, lh.Args.Label, lh.Over2Far.Label);
 }
 
 } // end main_package

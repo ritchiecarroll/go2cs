@@ -2395,8 +2395,9 @@ internal class StructTypeTemplate : TemplateBase
     }
 
     // How many embeds below another assembly's struct Go finds the field its accessor property forwards to: the shallowest
-    // field of the name, and 0 for the struct's own, for a defined type's (DefinedOver) and for a name no field this
-    // assembly sees has.
+    // field of the name. A defined type has the fields of the struct at the end of its definitions, at that struct's own
+    // depth (DefinedOver). A name no field this assembly sees has is one level down at the least, as in
+    // MetadataFieldsBelow: a rank too shallow would beat the field Go takes, with no message.
     private static int PromotedFieldDepth(INamedTypeSymbol type, string name)
     {
         string key = FieldKey(name);
@@ -2409,7 +2410,10 @@ internal class StructTypeTemplate : TemplateBase
 
             foreach (INamedTypeSymbol wrapper in level)
             {
-                INamedTypeSymbol holder = DefinedOver(wrapper) ?? wrapper;
+                INamedTypeSymbol holder = wrapper;
+
+                while (DefinedOver(holder) is { } over)
+                    holder = over;
 
                 if (!seen.Add(holder))
                     continue;
@@ -2437,7 +2441,7 @@ internal class StructTypeTemplate : TemplateBase
             level = next;
         }
 
-        return 0;
+        return 1;
     }
 
     // The struct another assembly's defined type wraps (`type Over Fields`), which its generated wrapper answers by value

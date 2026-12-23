@@ -75,7 +75,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA0+yABv1gGUABcslJYAYb4BgoKClIKCgpQACg6CgpQAJU6CgoKCgoKCgoKCgoKCgpSCgoKCgoKCgoKCgoKCgoKCgoKClLKCgoKClIKCgoKCgoKCgoKCgoKCgoKCgoKClIKCgoKCgoKCgoKCgoKUgoKCgoKCgpSCgoKCgoKCgoKCgoKCgoI=")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA0+yABv1gGUABcslJYAYb4BgoKClIKCgpQACg6CgpQAM2iCgoKCgoKCgoKCgoKCgpSCgoKCgoKCgoKCgoKCgoKCgoKClLKCgoKClIKCgoKCgoKCgoKCgoKCgoKCgoKClIKCgoKCgoKCgoKCgoKUgoKCgoKCgpSCgoKCgoKCgoKCgoKCgoKUgoKCgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -112,6 +112,7 @@ public static partial class main_package
     public partial struct EU {}
     public partial struct EU2 {}
     public partial struct Field2 {}
+    public partial struct G {}
     public partial struct GV2a {}
     public partial struct GV2b {}
     public partial struct GV2c1 {}
@@ -125,6 +126,8 @@ public static partial class main_package
     public partial struct LD {}
     public partial struct LE {}
     [GoBoxViews] public partial struct LF {}
+    public partial struct LG {}
+    [GoBoxViews] public partial struct LH {}
     public partial struct LibField {}
     public partial struct LibMethod {}
     public partial struct M {}
