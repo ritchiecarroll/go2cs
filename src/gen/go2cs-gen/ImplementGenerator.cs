@@ -668,7 +668,7 @@ public class ImplementGenerator : ISourceGenerator
                 .Where(member => member is IFieldSymbol or IPropertySymbol or INamedTypeSymbol && !member.IsImplicitlyDeclared)
                 .Select(member => member.Name), StringComparer.Ordinal);
 
-            shadowingMemberNames.UnionWith(PromotedStructFieldNames(structType, shadowingMemberNames));
+            shadowingMemberNames.UnionWith(PromotedStructFieldNames(context.Compilation, structType, shadowingMemberNames));
 
             // ...and the struct's OWN name: a member may not share its enclosing type's name (CS0542), and Go's does not
             // conflict at all. go.opentelemetry.io/auto/sdk's `span` embeds noop.Span, whose embedded.Span declares
@@ -3634,13 +3634,15 @@ public class ImplementGenerator : ISourceGenerator
     /// two sibling embeds counts twice, as in Go. Unlike the other embed walks, this one crosses POINTER embeds
     /// (`ж&lt;T&gt;`), because TypeGenerator declares promoted accessors through them too (a `span` reached through
     /// `*inner` collided as CS0102). A pointer embed can recur (`type T struct{ *T }`), so, as in Go's own lookup, a
-    /// type is expanded only at the first depth it is reached.
+    /// type is expanded only at the first depth it is reached. A defined type (`type F3 mid`) declares no field: its fields,
+    /// in Go its own, are those of the struct it is defined over, at the same depth (FieldAccessGenerator.FieldHolder).
+    /// Without that step an interface method beside a field of its name below F3 was a second member (CS0102).
     /// </remarks>
-    private static IEnumerable<string> PromotedStructFieldNames(ITypeSymbol structType, IReadOnlyCollection<string> ownNames)
+    private static IEnumerable<string> PromotedStructFieldNames(Compilation compilation, ITypeSymbol structType, IReadOnlyCollection<string> ownNames)
     {
         HashSet<string> decided = new(ownNames, StringComparer.Ordinal);
         List<string> promoted = [];
-        List<INamedTypeSymbol> level = EmbeddedStructsThroughPointers(structType).ToList();
+        List<INamedTypeSymbol> level = embedsOf(structType);
         HashSet<ITypeSymbol> expanded = new(SymbolEqualityComparer.Default) { structType };
 
         // The expanded set ends a pointer cycle; the depth cap only guards against a malformed symbol graph.
@@ -3660,10 +3662,13 @@ public class ImplementGenerator : ISourceGenerator
                     promoted.Add(entry.Key);
             }
 
-            level = level.Where(expanded.Add).SelectMany(EmbeddedStructsThroughPointers).ToList();
+            level = level.Where(expanded.Add).SelectMany(embedsOf).ToList();
         }
 
         return promoted;
+
+        List<INamedTypeSymbol> embedsOf(ITypeSymbol type) =>
+            EmbeddedStructsThroughPointers(type).Select(embed => FieldAccessGenerator.FieldHolder(compilation, embed)).ToList();
     }
 
     // The struct types structType embeds by value or through a pointer box (`ж<T>`), named by the same embed test as

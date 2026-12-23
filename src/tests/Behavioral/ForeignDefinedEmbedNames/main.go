@@ -173,4 +173,5 @@ func foreign() {
 		fmt.Print(k.Kind(), " ")
 	}
 	fmt.Println()
+	hidden()
 }
