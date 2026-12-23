@@ -61,6 +61,11 @@ public static partial class testing_package
     {
         internal TestExecution? Execution;
 
+        // The running test's own number, 0 for a detached T. Two tests' T differ under reflect.DeepEqual in Go, by
+        // their names at least, and DeepEqual does not look into Execution, a class: testify's suite tests that a
+        // subtest has a T of its own so (suite.NotEqual(subTestT, suiteT)).
+        internal long Identity;
+
         // The zero-value constructor go2cs-gen gives every converted struct, which a package-level
         // zero value binds (`new StaticBox<T>(new T(nil))`). These hand-owned structs have no generator
         // behind them, so each declares it by hand. An empty literal `&testing.T{}` reads `new T()`.

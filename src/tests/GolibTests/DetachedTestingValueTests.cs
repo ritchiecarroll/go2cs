@@ -1,5 +1,6 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using go;
+using go.testing_runtime;
 
 namespace GolibTests;
 
@@ -64,5 +65,26 @@ public class DetachedTestingValueTests
         Assert.IsTrue(f.Failed());
         Assert.ThrowsException<GoexitException>(() => f.SkipNow());
         Assert.IsTrue(f.Skipped());
+    }
+
+    // Go's T holds the test's name and more, so the T of a test and the T of its subtest are never deeply equal: testify's
+    // suite asserts it (TestRunSuite/TestSubtest). Here the state is behind a class DeepEqual does not look into, and the
+    // two compared equal until T.Identity. Two detached Ts stay equal, as two zero Ts are in Go.
+    [TestMethod]
+    public void TheTsOfTwoTestsAreNotDeeplyEqual()
+    {
+        bool same = false, subtest = true;
+        TestRegistry registry = new("identityguard", []);
+        registry.Add("TestOuter", t =>
+        {
+            same = reflect_package.DeepEqual(t, t);
+            t.Value.Run("inner", inner => subtest = reflect_package.DeepEqual(t, inner));
+        }, "identity_guard_test.go", 1);
+
+        new TestRunner(registry, TestOptions.Parse([]), new TestReporter("identityguard", json: false), ".", System.IO.Path.GetTempPath()).RunAll();
+
+        Assert.IsTrue(same, "one test's T equals itself");
+        Assert.IsFalse(subtest, "a subtest's T is its own");
+        Assert.IsTrue(reflect_package.DeepEqual(new StandardBox<testing_package.T>(default), new StandardBox<testing_package.T>(default)), "two zero Ts");
     }
 }

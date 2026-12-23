@@ -124,6 +124,9 @@ public sealed partial class TestExecution
     // golib's goroutine dispatch — captures the ExecutionContext an AsyncLocal lives in.
     private static readonly AsyncLocal<TestExecution?> s_current = new();
 
+    // The last T.Identity handed out.
+    private static long s_identities;
+
     private readonly TestRunner m_runner;
     private readonly TestExecution? m_parent;
     private readonly object m_syncRoot = new();
@@ -2372,7 +2375,7 @@ public sealed partial class TestExecution
         if (!m_isSynctest)
             ReportEvent(new TestEvent(m_runner.Package, Name, "run", Source: Source, Line: Line));
 
-        testing_package.T t = new() { Execution = this };
+        testing_package.T t = new() { Execution = this, Identity = Interlocked.Increment(ref s_identities) };
         try
         {
             ж<testing_package.T> box = new StandardBox<testing_package.T>(t);
