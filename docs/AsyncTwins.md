@@ -119,30 +119,37 @@ twins. **The build does not warn about them.** Where one matters, the form on th
 
 | Holds its thread | Write instead |
 |---|---|
-| `for v := range ch { … }` over a channel | `for { v, ok := <-ch; if !ok { break }; … }` |
-| A send on a channel of a defined type, `type sem chan struct{}` and `s <- struct{}{}` | `var c chan struct{} = s`, then `c <- struct{}{}`. A receive or a `select` on `s` parks |
 | A wait inside a deferred function, `defer func() { <-s }()` | the wait as a statement at the end of the function, where a panic need not reach it |
 | `sync.RWMutex`, `Lock` and `RLock` | a `sync.Mutex`, where readers need not share it |
 | `sync.Mutex.Lock` in a function that waits on nothing else | nothing, when the lock is held briefly |
 | A method taken as a value, `f := x.run` and then `f(ch)` | `x.run(ch)`; through an interface it parks too |
 | A method of a generic type | a function, generic or not |
+| A `range` over, or a send on, a channel whose type is a type parameter, `[C ~chan E, E any]` | the parameter `chan E` |
 | A network read, write or accept, and so an HTTP request | nothing yet. Go parks these |
 | A file read, a cgo or system call | nothing: Go gives these a thread as well |
 
-In a `for` loop with a `switch` or `select` inside, use a label for the `break`, or `return`.
+A worker pool in its usual form parks, and is a good first try:
 
-The first one is the usual form of a worker pool. With 400 workers that range over a channel, a program uses about 400
-threads with or without twins. With the loop on the right it uses fewer than 30 (measured on linux/amd64 with four
-processors, also as Native AOT).
-<!-- 2026-12-23 (C5), a stranger's walk at dbcca8e098, linux-x64, GOMAXPROCS 4, 400 goroutines each, output equal to Go's in
-     every run. parks / peak-os-threads: range over a channel 7 / 413, the ok loop 2396 / 21; send on a defined channel
-     type 2 / 414 (through a chan variable 402 / 16; receive and select on it 402 / 16); receive in a deferred literal
-     2 / 414; RWMutex.RLock and Lock 2 / 414; Mutex.Lock in a method 2 / 415, in a go literal 402 / 21; a method value
-     100 of 300 goroutines held; 300 open TCP connections 1 / 316, 200 HTTP requests at once 1502 / 434 (835 threads
-     without the scheduler); a generic type's method 2 / 414, a generic function 402 / 16. Cause of the first: the
-     converter writes foreach over the channel, and TwinGenerator has no case for it; the enumerator receives with
-     block: true (src/core/golib/channel.cs GetEnumerator). None gives a GO2CS00xx warning. The pool as Native AOT, the
-     ok loop: 460 threads without the scheduler, 12 to 18 with it. -->
+```go
+func worker(jobs <-chan int, out chan<- int, wg *sync.WaitGroup) {
+    defer wg.Done()
+    for j := range jobs {
+        out <- j * j
+    }
+}
+```
+
+With 400 such workers, a program uses more than 400 threads without the scheduler and fewer than 30 with it (measured on
+linux/amd64 with four processors).
+<!-- 2026-12-23 (C5), a stranger's walk, linux-x64, GOMAXPROCS 4, 400 goroutines each, output equal to Go's in every run.
+     parks / peak-os-threads at 906f4ea721: the pool with range, a sleep and a mutex 5,726 / 16, without the mutex 6,095 / 26
+     (414 threads without the scheduler); range over a channel 2,400 / 22; send on a defined channel type 402 / 16; receive in
+     a deferred literal 2 / 414; RWMutex.RLock and Lock 2 / 414; Mutex.Lock in a method 2 / 415, in a go literal 402 / 21; a
+     method value 100 of 300 goroutines held; 300 open TCP connections 1 / 316; a generic type's method 2 / 413, a
+     generic function 402 / 16, range over a type parameter's channel 12 / 413. None gives a GO2CS00xx warning. At
+     dbcca8e098: 200 HTTP requests at once 1,502 / 434 (835 threads without the scheduler); a pool as Native AOT, 460
+     threads without the scheduler, 12 to 18 with it. Until claude/c3-twin-range-channel (row 270) a range over a channel
+     and a send on a defined channel type held their threads. -->
 
 ## How to opt in
 

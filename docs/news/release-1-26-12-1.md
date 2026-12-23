@@ -33,15 +33,17 @@ with the 1.26.12.1 packages.
 
 - **A deferred function that reads a named result, or anything that reads one after `return x`, could see an old
   value.** No error was reported ([the shape](#a-deferred-function-sees-the-results)).
-- **A `recover` could be lost, and a panic that Go lets continue could be stopped.** It concerns a deferred func value
-  of a defined type, and programs built with optimization ([the shapes](#a-recover-follows-gos-rule)).
+- **A `recover` could be lost, and a panic that Go lets continue could be stopped.** It concerns
+  a deferred func value, and programs built with optimization ([the shapes](#a-recover-follows-gos-rule)).
+- **Arithmetic on a masked shift could overflow 32 bits.** `(1 << (n & 15)) * 1000000` could give a wrong number, with no
+  error ([more](#a-masked-shift-is-an-int)).
 - **`google.golang.org/protobuf` converts, builds and runs**, also when several goroutines marshal one message while
   memory is collected ([more](#protobuf-reads-and-writes-its-messages)).
 - **`github.com/json-iterator/go` converts, builds and runs with reflect2 as its authors publish it**
   ([more](#json-iterator-and-go-toml-run)).
 
-<!-- HELD MODULES: P5 confirms the two numbers at 65e2f23e4c; without that, delete this comment. The sentence: "Of the 25 most
-     used Go modules, 24 build whole, and 98 percent of their own tests give Go's answer (measured on Linux)." -->
+Of the 25 most used Go modules, 24 build whole, and 98 percent of their own tests give Go's answer (measured on Linux).
+<!-- P5's run of the 25 modules' own tests, confirmed at the closing code (COORD, 2026-12-23). -->
 
 The standard library is converted from Go 1.26.12, Go's December 2026 security release
 ([below](#the-standard-library-the-runtime-and-platforms)).
@@ -89,14 +91,26 @@ well-known modules.
   }
   ```
 
-  The same held for a func value with a result, `defer f()` with `f` a `func() int`, and for `defer recover()` inside a
-  deferred function. The opposite happened in code built with optimization, as a Release build that has run for a while or a
+  The same held for a func value with a result, `defer f()` with `f` a `func() int`; for one taken from a slice or a map,
+  `defer handlers[i](x)`; for a method expression kept in a variable, `me := (*T).clean` and `defer me(t)`; and for
+  `defer recover()` inside a deferred function.
+
+  The opposite happened in code built with optimization, as a Release build that has run for a while or a
   Native AOT program: in `defer func() { f() }()`, a `recover` in `f` stopped the panic, where Go lets it go on.
-  Known issues has two rarer forms that still differ:
+  A helper deferred through a variable, `h := helper` and `defer h()`, did the same in any build when it called a function
+  that recovers. Known issues has two rarer forms that still differ:
   [one that stops the panic](../KnownIssues.md#a-recover-in-a-literal-passed-to-a-deferred-literal-can-stop-the-panic), and
   [one that loses the `recover`](../KnownIssues.md#a-deferred-func-value-can-lose-its-recover).
-  <!-- Train 39, merge 4fab9d802e (row 238); row RecoverThroughFuncValue. The published 1.26.11.1 gives both wrong results
-       (that row in Debug and with DOTNET_TieredCompilation=0 in Release, linux, 2026-12-23). -->
+  <!-- Train 39, merges 4fab9d802e (row 238) and d010755862 (row 267); row RecoverThroughFuncValue. The published 1.26.11.1
+       gives both wrong results (that row in Debug and with DOTNET_TieredCompilation=0 in Release, and probe dr1: a slice, a
+       map, a method expression, a helper in a variable, linux, 2026-12-23). `defer helper()` written directly, a method
+       value and `f := h1; defer f(4)` were right there. -->
+- <a id="a-masked-shift-is-an-int"></a>**Arithmetic on a masked shift is done in Go's `int`.** With `n` an `int` of 15,
+  `(1 << (n & 15)) * 1000000` gave `-1591738368`, where Go gives `32768000000`: go2cs computed the shift and what followed it
+  in 32 bits. It concerned a shift of a constant by a count masked with a small constant, used in the same expression. A
+  shift stored in a variable first, or an expression assigned to an `int64`, was right.
+  <!-- Train 39, merge d010755862 (row 267); row ShiftBoundedCountWidth. The published 1.26.11.1 gives the wrong number
+       (probe sh1, four of its seven lines, linux, 2026-12-23). -->
 - **Arrays are copied where Go copies them.** With `m` a `map[string][2]int`, `if v, ok := m[k]; ok { v[0] = 9 }` wrote
   into the map, and so did a generic cache whose `Get` returns `v, ok`. A map element, a slice element and a pointer
   target that hold an array now take the value in place or as a copy, as Go does: after `m[k] = arr`, a change to `arr`
@@ -2158,6 +2172,7 @@ changes the announcement names.
 | d006622051 | Another package's unexported method is not replaced by one's own of the same name; a pointer in an interface calls the shallower embed's method. |
 | de94fd08b4 | A type embedded twice at different depths gives an interface the nearer one's method. |
 | 2469351814 | A name that two embeds tie for stays ambiguous through a defined type, and another package's defined type ranks its fields at their own depth. |
+| d010755862 | A masked shift is an `int` where its type is read, so arithmetic on it is not done in 32 bits; a func value from a slice, a map or a method expression keeps its `recover` when it is deferred. |
 
 ### `reflect` and `unsafe`
 
@@ -2190,6 +2205,7 @@ changes the announcement names.
 | df35d1e67d | Two more stores through a slice or string header that would be lost are warned about. |
 | ea9e72757e | json-iterator runs over reflect2 as published; one word of an interface's header can be stored alone; `reflect.Copy` of overlapping slices. |
 | fd81780db4 | `reflect.NewAt` finds the variable a carried pointer came from, so protobuf messages held by value keep their fields. |
+| 955d960a02 | `runtime.Caller` gives the line of a call through a func value. |
 
 ### Go's order of evaluation
 

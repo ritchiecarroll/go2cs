@@ -32,16 +32,15 @@ earlier release, convert it again. The standard library is converted from Go 1.2
 release.
 
 - **A deferred function sees the results that `return` set, and its `recover` works.** A deferred function, or a function
-  literal called later, could read an old value of a named result. A deferred func value of a defined type lost its
-  `recover`. [The code to look for](news/release-1-26-12-1.md#wrong-results-with-no-error-now-gos).
+  literal called later, could read an old value of a named result. A deferred func value could lose its `recover`.
+  [The code to look for](news/release-1-26-12-1.md#wrong-results-with-no-error-now-gos).
 - **protobuf and json-iterator run.** `google.golang.org/protobuf` works from several goroutines at once, and
   `github.com/json-iterator/go` runs with reflect2 as its authors publish it.
+  Of the 25 most used Go modules, 24 build whole, and 98 percent of their own tests give Go's answer (measured on Linux).
   [More](news/release-1-26-12-1.md#go-code-that-did-not-build).
-  <!-- HELD MODULES: P5 confirms the two numbers at 65e2f23e4c; without that, delete this comment. The sentence, for the end of
-       the bullet above: "Of the 25 most used Go modules, 24 build whole, and 98 percent of their own tests give Go's answer
-       (measured on Linux)." -->
-- **More wrong results with no error are fixed.** Copies of arrays, constant arithmetic, the order of assignments, type
-  assertions, struct and pointer comparison, map keys and embedded methods now follow Go.
+- **More wrong results with no error are fixed.** Copies of arrays, constant arithmetic, arithmetic on a masked
+  shift, the order of assignments, type assertions, struct and pointer comparison, map keys and embedded methods now
+  follow Go.
   [The list](news/release-1-26-12-1.md#wrong-results-with-no-error-now-gos) shows the code each one is about, so you can
   see whether your program was affected.
 - **Programs start and stop as in Go.** Packages initialize in Go's order before `main`. A program whose goroutines are
