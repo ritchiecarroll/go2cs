@@ -90,7 +90,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 		// (recordDeclaredAnonStructLift ignores every other struct expression).
 		if !v.inFunction && structSignatureType != nil {
 			defer func() {
-				recordDeclaredAnonStructLift(structType, structSignatureType.String(), structTypeName)
+				recordDeclaredAnonStructLift(structType, liftSignature(structSignatureType), structTypeName)
 			}()
 		}
 
@@ -136,7 +136,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 				liftScope = v.currentFuncName
 			}
 
-			anonLiftKey = liftScope + "\x00" + structSignatureType.String()
+			anonLiftKey = liftScope + "\x00" + liftSignature(structSignatureType)
 
 			if existing, ok := v.liftedAnonStructNames[anonLiftKey]; ok {
 				// A lift out of a generic function is used by its CONSTRUCTED spelling, as the minting site
@@ -204,7 +204,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 		// guards the one-lift result.
 		// This disjunct never admits a candidate with no record (declared internal, or not yet seen).
 		if anonLiftKey != "" {
-			existing := lookupDynamicTypeName(structSignatureType.String())
+			existing := lookupDynamicTypeName(liftSignature(structSignatureType))
 			admissible := existing != "" && (v.inFunction || !liftNameNeedsPublicType(name) || liftDeclaredPublic(existing))
 
 			// The reference-model `-tests` sibling of the same-pass check above: a name
@@ -227,7 +227,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 			// liftNameNeedsPublicType reason within ONE assembly, so they are conjoined with it
 			// rather than allowed to escape it. Falling through to a fresh mint is always safe.
 			if existing == "" {
-				existing = lookupProductionDynamicTypeName(structSignatureType.String())
+				existing = lookupProductionDynamicTypeName(liftSignature(structSignatureType))
 				admissible = productionLiftReuseReachable(existing, v.options) &&
 					(v.inFunction || !liftNameNeedsPublicType(name))
 			}
@@ -252,7 +252,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 			// boundary keeps its own route: it publishes a name of its own, and its accessibility
 			// follows the signature it serves.
 			if !admissible && v.inFunction && !v.liftAtCallBoundary {
-				if signature := structSignatureType.String(); pendingPackageAnonStructLift(signature) {
+				if signature := liftSignature(structSignatureType); pendingPackageAnonStructLift(signature) {
 					marker := dynamicTypeMarker(declaredAnonStructLiftKey(signature))
 
 					if identType != nil {
@@ -327,7 +327,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 		// too, letting whichever side of a matching signature/call-argument pair is visited first
 		// win the name and the second side simply reuse it via the wide lookup below.
 		if structSignatureType != nil && genericLift == nil && (!v.inFunction || v.liftAtCallBoundary || isSharedAnonType(structSignatureType)) {
-			registerDynamicTypeName(structSignatureType.String(), structTypeName)
+			registerDynamicTypeName(liftSignature(structSignatureType), structTypeName)
 			registeredLift = structTypeName
 		}
 

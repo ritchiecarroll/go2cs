@@ -4877,6 +4877,16 @@ fails instead (CS1503, CS1929, CS9174), as `github.com/zclconf/go-cty` does.
 
 **Workaround on 1.26.11.1.** Write `any`.
 
+## With go2cs 1.26.11.1 or earlier, one struct or interface literal spelled in two ways is two types {#with-go2cs-126111-or-earlier-one-literal-spelled-in-two-ways-is-two-types}
+
+**Symptom.** One package writes `struct{ A interface{} }` in one place and `struct{ A any }` in another, or `byte` and `uint8`, `rune`
+and `int32`, or an alias and its type, inside one struct or interface literal. **With no message**, `g.([]struct{ A any })` answers
+false for a `[]struct{ A interface{} }`; the same behind a pointer, a map, a channel or a type argument.
+
+**Fix.** Fixed in go2cs 1.26.12.1; re-convert with it.
+
+**Workaround on 1.26.11.1.** Spell the literal one way, or name the type once at package level.
+
 ## With go2cs 1.26.11.1 or earlier, four more Go forms do not build {#with-go2cs-126111-or-earlier-four-more-go-forms-do-not-build}
 
 **Symptom.** The C# build fails at:

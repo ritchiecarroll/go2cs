@@ -290,7 +290,7 @@ func collectSharedAnonTypes(files []FileEntry, info *types.Info, pkg *types.Pack
 				t := info.TypeOf(node.(ast.Expr))
 
 				if !mentionsTypeParam(t, map[types.Type]bool{}) && !mentionsLocalType(t, map[types.Type]bool{}) {
-					shared[t.String()] = false
+					shared[liftSignature(t)] = false
 				}
 
 				return true
@@ -342,8 +342,8 @@ func collectSharedAnonTypes(files []FileEntry, info *types.Info, pkg *types.Pack
 		}
 
 		for t := range packagePublicizedLiftedTypes {
-			if _, isShared := shared[t.String()]; isShared {
-				shared[t.String()] = true
+			if _, isShared := shared[liftSignature(t)]; isShared {
+				shared[liftSignature(t)] = true
 			}
 		}
 	}
@@ -392,7 +392,7 @@ func publicizeMemberAnonTypes(t types.Type, pkg *types.Package, shared map[strin
 func publicizeSharedAnonTypes(t types.Type, pkg *types.Package, shared map[string]bool) {
 	switch t := types.Unalias(t).(type) {
 	case *types.Struct, *types.Interface:
-		if _, isShared := shared[t.String()]; isShared && !pendingPackageAnonStructLift(t.String()) {
+		if _, isShared := shared[liftSignature(t)]; isShared && !pendingPackageAnonStructLift(liftSignature(t)) {
 			collectPublicizedLiftedType(t, pkg)
 		}
 

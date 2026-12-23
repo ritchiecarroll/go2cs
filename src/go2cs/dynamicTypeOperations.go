@@ -89,7 +89,7 @@ func (v *Visitor) deferredDynamicTypeName(t types.Type) string {
 		return name
 	}
 
-	signature := t.String()
+	signature := liftSignature(t)
 
 	if name := lookupDynamicTypeName(signature); name != "" {
 		return name
@@ -207,6 +207,128 @@ func unresolvedDynamicTypeError() error {
 	return fmt.Errorf("%s", summary.String())
 }
 
+// liftSpelling is one lifted Go type of the package: the text it is registered under, and every text it is written with.
+type liftSpelling struct {
+	of    types.Type
+	texts []string
+}
+
+// liftSignature is the text a struct or interface literal's lift is registered and found under: the type's own, or that of the
+// same literal this conversion asked about first. Go writes one type in several ways, `struct{ V any }` and
+// `struct{ V interface{} }`, `byte` and `uint8`, an alias and what it stands for, and their texts differ.
+func liftSignature(t types.Type) string {
+	packageLock.Lock()
+	defer packageLock.Unlock()
+
+	spellings, _ := packageLiftSpellings.At(t).([]*liftSpelling)
+	text := t.String()
+
+	for _, spelling := range spellings {
+		if sameEmbeds(spelling.of, t) {
+			if !slices.Contains(spelling.texts, text) {
+				spelling.texts = append(spelling.texts, text)
+			}
+
+			return spelling.texts[0]
+		}
+	}
+
+	packageLiftSpellings.Set(t, append(spellings, &liftSpelling{t, []string{text}}))
+
+	return text
+}
+
+// sameEmbeds reports whether every interface literal in two identical types embeds the same types. One that embeds an
+// interface and one that writes its methods out are one Go type, but the lift of the first has the interface as its C# base.
+func sameEmbeds(a, b types.Type) bool {
+	switch a := types.Unalias(a).(type) {
+	case *types.Interface:
+		b := types.Unalias(b).(*types.Interface)
+
+		if a.NumEmbeddeds() != b.NumEmbeddeds() || a.NumExplicitMethods() != b.NumExplicitMethods() {
+			return false
+		}
+
+		for i := range a.NumEmbeddeds() {
+			if !types.Identical(a.EmbeddedType(i), b.EmbeddedType(i)) || !sameEmbeds(a.EmbeddedType(i), b.EmbeddedType(i)) {
+				return false
+			}
+		}
+
+		for i := range a.NumExplicitMethods() {
+			if a.ExplicitMethod(i).Name() != b.ExplicitMethod(i).Name() || !sameEmbeds(a.ExplicitMethod(i).Signature(), b.ExplicitMethod(i).Signature()) {
+				return false
+			}
+		}
+	case *types.Struct:
+		for i := range a.NumFields() {
+			if !sameEmbeds(a.Field(i).Type(), types.Unalias(b).(*types.Struct).Field(i).Type()) {
+				return false
+			}
+		}
+	case *types.Pointer:
+		return sameEmbeds(a.Elem(), types.Unalias(b).(*types.Pointer).Elem())
+	case *types.Slice:
+		return sameEmbeds(a.Elem(), types.Unalias(b).(*types.Slice).Elem())
+	case *types.Array:
+		return sameEmbeds(a.Elem(), types.Unalias(b).(*types.Array).Elem())
+	case *types.Chan:
+		return sameEmbeds(a.Elem(), types.Unalias(b).(*types.Chan).Elem())
+	case *types.Map:
+		b := types.Unalias(b).(*types.Map)
+		return sameEmbeds(a.Key(), b.Key()) && sameEmbeds(a.Elem(), b.Elem())
+	case *types.Signature:
+		b := types.Unalias(b).(*types.Signature)
+		return sameEmbeds(a.Params(), b.Params()) && sameEmbeds(a.Results(), b.Results())
+	case *types.Tuple:
+		for i := range a.Len() {
+			if !sameEmbeds(a.At(i).Type(), b.(*types.Tuple).At(i).Type()) {
+				return false
+			}
+		}
+	case *types.Named:
+		b := types.Unalias(b).(*types.Named)
+
+		for i := range a.TypeArgs().Len() {
+			if !sameEmbeds(a.TypeArgs().At(i), b.TypeArgs().At(i)) {
+				return false
+			}
+		}
+	}
+
+	return true
+}
+
+// liftTexts is every text the type registered under signature is written with in this package, signature first. The caller
+// holds packageLock.
+func liftTexts(signature string) []string {
+	texts := []string{signature}
+
+	packageLiftSpellings.Iterate(func(_ types.Type, value any) {
+		for _, spelling := range value.([]*liftSpelling) {
+			if spelling.texts[0] == signature {
+				texts = spelling.texts
+			}
+		}
+	})
+
+	return texts
+}
+
+// publishedDynamicTypeNames is packageDynamicTypeNames with an entry for every text a lifted type is written with, which is what
+// another conversion looks a lift up by. The caller holds packageLock, or converts alone.
+func publishedDynamicTypeNames() map[string]string {
+	published := make(map[string]string, len(packageDynamicTypeNames))
+
+	for signature, name := range packageDynamicTypeNames {
+		for _, text := range liftTexts(signature) {
+			published[text] = name
+		}
+	}
+
+	return published
+}
+
 // registerDynamicTypeName records the lifted C# name for a package-level
 // anonymous struct/interface type, keyed by its structural signature, so other
 // files in the same package can resolve cross-file references to it.
@@ -276,8 +398,8 @@ func collectPendingPackageAnonStructLifts(files []FileEntry, info *types.Info) {
 						}
 
 						if st, ok := info.TypeOf(node).(*types.Struct); ok && !isEmptyStructType(st) && !mentionsTypeParam(st, map[types.Type]bool{}) {
-							if _, seen := pending[st.String()]; !seen {
-								pending[st.String()] = node
+							if _, seen := pending[liftSignature(st)]; !seen {
+								pending[liftSignature(st)] = node
 							}
 						}
 					}
@@ -348,7 +470,7 @@ func collectConversionOnlyInterfaceLiterals(files []FileEntry, info *types.Info)
 				return true
 			}
 
-			if signature := iface.String(); targets[literal] {
+			if signature := liftSignature(iface); targets[literal] {
 				conversionOnly[signature] = true
 			} else if !definitions[literal] {
 				elsewhere[signature] = true
@@ -471,9 +593,15 @@ func lookupDynamicTypeName(signature string) string {
 // answer — productionLiftReuseReachable, which is where the variant/assembly distinction lives.
 func lookupProductionDynamicTypeName(signature string) string {
 	packageLock.Lock()
-	name := productionDynamicTypeNames[signature]
-	packageLock.Unlock()
-	return name
+	defer packageLock.Unlock()
+
+	for _, text := range liftTexts(signature) {
+		if name := productionDynamicTypeNames[text]; name != "" {
+			return name
+		}
+	}
+
+	return ""
 }
 
 // importedDynamicInterfaceName returns the qualified C# name of an anonymous interface that ANOTHER
@@ -1343,7 +1471,7 @@ func (v *Visitor) dynamicStructTypeName(expr ast.Expr) string {
 			return name
 		}
 
-		signature := t.String()
+		signature := liftSignature(t)
 
 		if name := lookupDynamicTypeName(signature); name != "" {
 			return name

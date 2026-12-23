@@ -30,6 +30,7 @@ import (
 
 	"github.com/ritchiecarroll/hashset"
 	"golang.org/x/tools/go/packages"
+	"golang.org/x/tools/go/types/typeutil"
 )
 
 // Converter-internal template sentinels and limits. The cross-language symbol constants
@@ -530,6 +531,10 @@ var packageLock = sync.Mutex{}
 // can't see that per-file map. This package-level registry, resolved after the
 // file-visit barrier (files are visited sequentially), bridges that gap. Guarded by packageLock.
 var packageDynamicTypeNames map[string]string
+
+// packageLiftSpellings is the []*liftSpelling of each lifted type of a package (liftSignature), by type identity. Guarded by
+// packageLock.
+var packageLiftSpellings typeutil.Map
 
 // packagePendingAnonStructLifts maps the signature (`types.Type.String()`) of an anonymous struct
 // nested in a package-level TYPE declaration of this conversion's visited files to the first such

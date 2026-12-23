@@ -2095,6 +2095,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckLiteralInterceptorSameNamedMethods() => CheckTarget("LiteralInterceptorSameNamedMethods");
 
     [TestMethod]
+    public void CheckLiteralTypeSpellings() => CheckTarget("LiteralTypeSpellings");
+
+    [TestMethod]
     public void CheckLocalFuncTypeDeclarations() => CheckTarget("LocalFuncTypeDeclarations");
 
     [TestMethod]
