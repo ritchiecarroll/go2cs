@@ -49,6 +49,10 @@ public partial struct failure {
     /*embed*/ public global::go.go.dtpmlib_package.Failure Failure;
 }
 
+// Go method set entry for the promoted 'Failure.Error()' - selected through an interface embedded
+// below a struct embed of failure; the struct or a shallower embed supplies its other methods.
+[global::go.GoPromoted(Depth = 2)] internal static @string Error(this failure recvᴛ) => recvᴛ.Failure.Error();
+
 partial struct DFailure /*failure*/;
 
 // Go method set entry for 'DFailure.Error()', which failure promotes from an embedded field; DFailure is defined over it.

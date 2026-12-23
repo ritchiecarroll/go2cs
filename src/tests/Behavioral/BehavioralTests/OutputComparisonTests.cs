@@ -3527,6 +3527,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckReexecArgv0Token() => CheckTarget("ReexecArgv0Token");
 
     [TestMethod]
+    public void CheckReflectFieldByNameFunc() => CheckTarget("ReflectFieldByNameFunc");
+
+    [TestMethod]
     public void CheckRefLoweredDeferChain() => CheckTarget("RefLoweredDeferChain");
 
     [TestMethod]
@@ -3576,6 +3579,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckReflectDefinedContainerDims() => CheckTarget("ReflectDefinedContainerDims");
+
+    [TestMethod]
+    public void CheckReflectDefinedFuncResultDims() => CheckTarget("ReflectDefinedFuncResultDims");
 
     [TestMethod]
     public void CheckReflectEmptyContainerIdentity() => CheckTarget("ReflectEmptyContainerIdentity");

@@ -4518,7 +4518,7 @@ public static ж<T> New<K, T>(this ref Table<K, T> t) {
 public static ж<T> Store<K, T>(this ref Table<K, T> t, T v) {
     v = v.ΔCopy();
 
-    var p = Ꮡ(v);
+    var p = Ꮡ(v.ΔCopy());
     return p;
 }
 
@@ -4560,7 +4560,7 @@ internal static T /*r*/ named<T, Tᴀ>()
      errors.asType, whose blank `_ E` returns builtin.GoZero<E>() as AsType's `var zero E` already did. -->
 
 A `new(T)` whose zero the next statement overwrites, `p := new(T); *p = v` as in `Store`, builds no zero at all: the
-pair becomes one box built from the stored value, `var p = Ꮡ(v);`, so it runs for an array type argument as it does in
+pair becomes one box built from a copy of the stored value, `var p = Ꮡ(v.ΔCopy());`, so it runs for an array type argument as in
 Go. The pairing needs the store on the very next statement of the same block, a stored value of type `T` that does not
 read `p`, and a `T` whose zero would be tested; any other shape keeps `@new<T>()` and its separate store.
 

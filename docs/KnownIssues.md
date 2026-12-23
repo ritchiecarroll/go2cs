@@ -1124,6 +1124,33 @@ it**, work in chunks, or stream through an `io.Reader` and `io.Writer`.
      with the seat's fix: the one miss was this test, C# panic "unsafe.Slice: length 4294967296 exceeds the maximum
      slice length of this runtime", Go pass (channel_test.go, `unsafe.Slice(&backing[0], int(1<<32))`). -->
 
+## <a id="mapping-over-2-gb"></a>A mapped file of more than about 2 GB is refused, as etcd's server asks for by default {#mapping-over-2-gb}
+
+**Symptom.** A program that maps a file into one `[]byte` of 2,147,483,592 bytes or more panics at the mapping, on the
+[limit of a slice](#slice-element-ceiling):
+
+```
+panic: unsafe.Slice: length 10737418240 exceeds the maximum slice length of this runtime
+```
+
+- **etcd's server** maps 10 GB at its start, so it stops there. **Start it with a quota**, `--quota-backend-bytes=970000000`
+  or less. With a quota of 1,000,000,000 bytes it maps 2 GB and stops too.
+- **bbolt** maps in steps of 1 GB from that size on, so it opens a database of up to 1 GB and not a larger one. Keep the
+  database below 1 GB, or divide the data over several files. `InitialMmapSize` must not be above 1 GB either.
+
+**Pointers to a longer array.** Such code often holds the mapping as a pointer to an array of a size that no file has,
+`data := (*[0xFFFFFFFFFFFF]byte)(unsafe.Pointer(&b[0]))`. The address `&data[i]` is right, and what is read or written
+through it too. A slice of that pointer, `data[i:j]`, and an element read as a value, `x := data[i]`, panic with a message
+that names the array's length. **Write** `unsafe.Slice(&data[i], j-i)` for the slice and `p := &data[i]; x := *p` for the
+value, or give the array a length below 2,147,483,591.
+<!-- 2026-12-23 (P1, the release hunt on etcd server/v3 v3.7.5 and bbolt v1.5.1; COORD 20261223T225522Z asked for the entry).
+     Measured on linux/amd64 with golib and unsafe at 14da7f0cfd: etcd healthy with the quota 970000000, the panic with
+     1000000000 (etcd maps the quota and a tenth, bbolt's DB.mmapSize rounds up to 1 GB steps above 1 GB) and without the
+     flag; bbolt opens with InitialMmapSize 1<<30 and not with 1<<30 + 1. The array forms by a probe against go run: `&d[i]`,
+     `*p` and unsafe.Slice(&d[i], 8) as Go; `d[i:j]`, `d[i:j:k]` "native-backed slice: length 281474976710655 exceeds the
+     2147483591-element window"; `d[i]` as a value "has no array<T> to dereference" (its advice, `p[:]`, is refused for this
+     length). GolibTests AnElementOfAnArrayLongerThanASpanIsTakenAtItsAddress. -->
+
 
 ## <a id="a-nugetgo-package-built-on-126103-beside-the-go-126111-packages-fails-at-restore"></a>A nugetgo package built on an earlier release fails at restore beside newer go.* packages {#a-nugetgo-package-built-on-126103-beside-the-go-126111-packages-fails-at-restore}
 
@@ -4471,23 +4498,28 @@ slice (`[]map[[2]int]bool{}`), which carry the lengths, or name the type (`type 
 
 ## <a id="reflection-refuses-the-length-of-a-func-types-array-result-without-a-func-value"></a>Reflection refuses the length of a func type's array result without a func value {#reflection-refuses-the-length-of-a-func-types-array-result-without-a-func-value}
 
-**Symptom.** For a func type whose result is an array, `reflect` reads the result's length only from a func value.
+**Symptom.** For an unnamed func type whose result is an array, `reflect` reads the result's length only from a func value.
 Reached any other way, the length panics with a runtime error such as
 
 ```
 runtime error: the length of [?]int is not known (the length of [?]int is not carried for an unnamed array type argument)
 ```
 
-where Go answers. `reflect.TypeOf(f).Out(0).Len()` gives `3` for `f := func() [3]int { … }`, as Go does, and so does
-a defined type reached through a value, `reflect.TypeOf(FR(f))` for `type FR func() [3]int`. These panic:
+where Go answers. `reflect.TypeOf(f).Out(0).Len()` gives `3` for `f := func() [3]int { … }`, as Go does, and every
+route to a defined type, `type FR func() [3]int`, gives `3` too (of a generic type `K[T any] func() T`, only a value knows
+the length that a type argument `[3]int` has). These panic:
 
-- `reflect.TypeFor[func() [3]int]().Out(0).Len()`, `reflect.TypeFor[FR]().Out(0).Len()`, and any other func type
-  named only as a type argument;
+- `reflect.TypeFor[func() [3]int]().Out(0).Len()`, and any other unnamed func type named only as a type argument;
 - the type of a nil func value, `reflect.TypeOf(g).Out(0)` for `var g func() [3]int`;
 - a func-typed struct field, `reflect.TypeOf(S{}).Field(0).Type.Out(0)` for a field `F func() [4]int16`;
 - the element of a slice, map or pointer of funcs, `reflect.TypeOf(s).Elem().Out(0)` for `s []func() [2]int`;
 - a func result that is itself a func, `reflect.TypeFor[func() func() [2]int]().Out(0).Out(0)`;
 - the result a `reflect.MakeFunc` function builds from such a type with `reflect.Zero(t.Out(0))`.
+
+The two types are also not equal, with no panic. For a field `F func() [4]int16`,
+`reflect.TypeOf(s).Field(0).Type == reflect.TypeOf(s.F)` is false where Go says true, and a map keyed by `reflect.Type`
+that has the one does not find the other. `AssignableTo` between the two is true, as in Go. 1.26.11.1 said the two are
+equal.
 
 The parameter side has the same cause: `reflect.TypeFor[func([3]int)]().In(0).Len()` panics the same way, for an
 unnamed func type named only as a type argument.
@@ -4500,10 +4532,10 @@ Go's `func() [3]int`.
 **Cause.** C# spells every Go `[N]T` as one `array<T>`, so an array's length has to travel beside the type. A func
 value carries its result lengths in what the conversion records on the func itself; a func type named only as a
 type has nowhere to carry them, so `reflect` refuses the length rather than answer 0, and the type's name is spelled
-from the C# type.
+from the C# type. A defined func type has them on its declaration.
 
-**Workaround.** Take the type from a func value (`reflect.TypeOf(f)`), or read the length from a value the func
-returns (`len(f())`).
+**Workaround.** Define the func type (`type FR func() [3]int`) and use that name, take the type from a func value
+(`reflect.TypeOf(f)`), or read the length from a value the func returns (`len(f())`).
 <!-- 2026-12-08, P1 (R-NADIM-ELEM seat; COORD 20261208T071944Z files it as R-FUNCRESULT-DIMS). Measured in the seat's
      probe at the G1 tip c6a8f377c5: `type FR func() [3]int`, TypeOf(FR(f)).Out(0).Len() and TypeFor[FR]().Out(0).Len()
      both 0 (Go 3). The converter emits `public delegate array<nint> FR();` with no result dims, and golib's
@@ -4521,7 +4553,11 @@ returns (`len(f())`).
      parameter refusals by name, the value route's length, and the spelling) beside the converter pin above. The cure
      ([return: GoSigDims] read through the delegate's Invoke.ReturnParameter for a defined type) is post-.5 work with
      array<T, N>. 2026-12-11, P2 (E2 restack onto T33): 3b lands second, so the type-argument and struct-field arms
-     and the sentence above read func() [?]int; Go's func() [3]int there waits for the same cure. -->
+     and the sentence above read func() [?]int; Go's func() [3]int there waits for the same cure.
+     2026-12-23, C1 (claude/c1-defined-func-result-dims): the defined half is cured, [return: GoSigDims] on the
+     delegate, read by GoReflect.DelegateTypeDims; the entry keeps the unnamed half. Found as a silent difference: a
+     struct field of `type HashFunc func([]byte) [32]byte` was not the type of its value (true in 1.26.11.1), since a
+     value's descriptor had the length and the field's had none. The unnamed half has the same difference. -->
 
 ## <a id="under-native-aot-a-type-assertion-can-panic-for-a-method-a-generic-struct-promotes"></a>Under Native AOT, a type assertion can panic for a method a generic struct promotes from an embedded field {#under-native-aot-a-type-assertion-can-panic-for-a-method-a-generic-struct-promotes}
 
