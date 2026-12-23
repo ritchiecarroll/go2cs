@@ -1520,6 +1520,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckGenericInterfaceConstraint() => CheckTarget("GenericInterfaceConstraint");
 
     [TestMethod]
+    public void CheckGenericInterfaceConversion() => CheckTarget("GenericInterfaceConversion");
+
+    [TestMethod]
     public void CheckGenericInterfaceCrossPackage() => CheckTarget("GenericInterfaceCrossPackage");
 
     [TestMethod]

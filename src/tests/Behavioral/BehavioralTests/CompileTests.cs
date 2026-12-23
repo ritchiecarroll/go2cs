@@ -1555,6 +1555,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckGenericInterfaceConstraint() => CheckTarget("GenericInterfaceConstraint");
 
     [TestMethod]
+    public void CheckGenericInterfaceConversion() => CheckTarget("GenericInterfaceConversion");
+
+    [TestMethod]
     public void CheckGenericInterfaceCrossPackage() => CheckTarget("GenericInterfaceCrossPackage");
 
     [TestMethod]

@@ -3358,8 +3358,12 @@ takes, and `ImplementGenerator` constructs the interface from those positions:
 
 `listMerger[T, V]` satisfies `Value[V]`, its second parameter, so go2cs-gen builds `listMergerжValue<T, V> :
 Value<V>`; `swapFunc[K, E]` satisfies `Pair[E, K]` and takes `swapFuncᴠPair<K, E> : Pair<E, K>`. An argument that
-is not one of the type's parameters (`listFunc[T]` as `Value[[]T]`) has no position to name, so that pair stays
-unrecorded, and its cast site names an adapter nothing produces (CS0246). Guarded by the
+is not one of the type's parameters (`listFunc[T]` as `Value[[]T]`) has no position to name. That record spells the
+interface over the type's parameters, read from the type's own methods, with golib's placeholder for each:
+`GoImplement(typeof(once<>), typeof(Value<slice<go.golib.GoTypeParameter0>>))`, from which go2cs-gen writes
+`once<T> : Value<slice<T>>`. A type instantiated at such an argument itself (`box[[]T]` as `Value[[]T]`) takes the
+record of `box[T]`. An interface with a constraint of its own on the parameter keeps today's behavior: an adapter
+nothing produces (CS0246), unless another cast of the package instantiates the pair. Guarded by the
 `GenericStructInterfaceRecord` behavioral test (value, pointer, second-parameter and permuted forms,
 output-compared against `go run`, red at the seat base with CS0029 and CS0246) and by
 `TestGenericInterfaceRecordNamePositions` in the converter. One record serves every instantiation of a pair,
@@ -3731,7 +3735,7 @@ CS0579) and by `TestForeignClosedInstantiationsTakeTheOpenAdapterThroughPromotio
      name and stays unrecorded, as for a local generic", which was also wrong as written: the site took the closed route and
      recorded Box<slice<T>> with T in an assembly attribute. Red at 866122ae8e with the three new arms in the row, built on
      linux: rc 1, CS0246 x14, CS0102 x2, CS0111 x7, CS0579 x4, CS8646 x1. At the fold the row builds and matches go run
-     ("composite [4] m 9"). Local generics keep the identity rule (Value[[]T] stays unrecorded there). -->
+     ("composite [4] m 9"). Local generics kept the identity rule (Value[[]T] stayed unrecorded there) until 2026-12-23. -->
 <!-- 2026-12-15, P5 L4e (COORD 20261215T035347Z): replaced the sentence "A cast at the importer's own type parameter,
      inside a generic function, does not build yet ([Known issues](…))". Red per arm at the L4d converter with the
      scope-fixed generator, each arm alone beside the closed controls, built on linux: the carrier by value CS1503 x1,
