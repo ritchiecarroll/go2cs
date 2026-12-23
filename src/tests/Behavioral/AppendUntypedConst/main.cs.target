@@ -216,6 +216,8 @@ partial struct verdict /*bool*/;
 
 partial struct checks /*[]Func<verdict>*/;
 
+partial struct setups /*[]Func<@string, (Func<@string>, error)>*/;
+
 partial struct done {
     internal @string name;
 }
@@ -281,7 +283,21 @@ internal static void appendFuncLiterals(params ꓸꓸꓸstring namesʗp) {
     ks = append(ks, (Func<verdict>)([GoFunc("appendFuncLiterals.func12")] () => (total == 7)), (Func<verdict>)([GoFunc("appendFuncLiterals.func13")] () => true));
     fmt.Printf("%T %v %v %v\n"u8, ks, ks[0](), ks[1](), ks[2]());
 
-    foreach (var (_, v) in range(new any[]{append(new chain(new step[]{}.slice()), (step)([GoFunc("appendFuncLiterals.func14")] (nint x) => x)), append(new cleanups(new Func<error>[]{}.slice()), (Func<error>)([GoFunc("appendFuncLiterals.func15")] () => default))}.slice())) {
+    error failed = default;
+    var failedʗ1 = failed;
+    var ss = append((setups)default, (Func<@string, (Func<@string>, error)>)([GoFunc("appendFuncLiterals.func14")] (@string name) => ([GoFunc("appendFuncLiterals.func14.1")] () => "cleaned "u8 + name, failedʗ1)));
+    var failedʗ2 = failed;
+    ss = append(ss, (Func<@string, (Func<@string>, error)>)([GoFunc("appendFuncLiterals.func15")] (@string name) => {
+        var recvʗ1 = new done(name);
+        return (() => recvʗ1.String(), failedʗ2);
+    }));
+
+    foreach (var (_, setup) in range<Func<@string, (Func<@string>, error)>>(ss)) {
+        var (clean, err) = setup("up");
+        fmt.Println(clean(), err);
+    }
+
+    foreach (var (_, v) in range(new any[]{append(new chain(new step[]{}.slice()), (step)([GoFunc("appendFuncLiterals.func16")] (nint x) => x)), append(new cleanups(new Func<error>[]{}.slice()), (Func<error>)([GoFunc("appendFuncLiterals.func17")] () => default))}.slice())) {
         fmt.Printf("%T\n"u8, v);
     }
 }
