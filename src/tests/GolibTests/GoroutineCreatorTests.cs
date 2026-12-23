@@ -9,7 +9,7 @@ using go.golib;
 namespace GolibTests;
 
 // A foreign goroutine's traceback block names its CREATOR -- Go's `created by <func> in goroutine N`
-// line -- beneath the honest frameless placeholder.
+// line -- beneath the function it started and the honest placeholder for the frames above that one.
 //
 // runtime.Stack(all) can walk only the calling thread's frames, so every other goroutine renders as a
 // header plus `[stack unavailable ...]`. That block carried NO text a program could match: net/http's
@@ -122,12 +122,68 @@ public class GoroutineCreatorTests
 
         string[] lines = block!.Split('\n');
 
-        Assert.IsTrue(lines.Length >= 3, $"expected header, placeholder and created-by lines:\n{block}");
-        Assert.IsTrue(lines[1].StartsWith("[stack unavailable", StringComparison.Ordinal), $"the placeholder must stay first beneath the header:\n{block}");
-        Assert.AreEqual(createdBy, lines[2],
+        Assert.IsTrue(lines.Length >= 4, $"expected header, start function, its position and created-by lines:\n{block}");
+        Assert.IsTrue(lines[1].Contains(nameof(StartParkedGoroutine), StringComparison.Ordinal) && lines[1].EndsWith("(...)", StringComparison.Ordinal), $"the function the `go` statement started comes first beneath the header:\n{block}");
+        Assert.IsTrue(lines[2].StartsWith('\t') && lines[2].Contains(" [stack unavailable", StringComparison.Ordinal), $"its position line must say that the rest of the stack is missing:\n{block}");
+        Assert.AreEqual(createdBy, lines[3],
             "the created-by line must name the function that executed the `go` statement and the goroutine it ran on");
         Assert.IsFalse(block.Contains("goǃ", StringComparison.Ordinal) || block.Contains("Goroutine.Start", StringComparison.Ordinal),
             "a launcher frame was named as the creator -- the identity walk stopped too early:\n" + block);
+    }
+
+    // A host that stands where Go's library is publishes those frames (Goroutine.StandIn), and the block prints them with
+    // the state Go has there. The innermost scope is the top, and a disposed one is gone.
+    [TestMethod]
+    public void AForeignGoroutineBlockPrintsTheFramesItsHostStandsIn()
+    {
+        using System.Threading.ManualResetEventSlim waiting = new(), read = new(), left = new(), done = new();
+        long id = 0;
+
+        System.Threading.Thread thread = new(() =>
+        {
+            using Goroutine.Scope goroutine = Goroutine.Enter();
+            using Goroutine.HostStackScope runner = Goroutine.StandIn(WaitReason.Zero, new GoStackRootAttribute("testing.tRunner", "testing/testing.go", 2036));
+
+            id = Goroutine.Current!.Id;
+
+            using (Goroutine.StandIn(WaitReason.ChanReceive, new GoStackRootAttribute("testing.(*T).Run", "testing/testing.go", 2109)))
+            {
+                waiting.Set();
+                read.Wait();
+            }
+
+            left.Set();
+            done.Wait();
+        });
+
+        thread.Start();
+        waiting.Wait();
+        string inside = Block();
+        read.Set();
+        left.Wait();
+        string outside = Block();
+        done.Set();
+        thread.Join();
+
+        string[] lines = inside.Split('\n');
+
+        Assert.AreEqual($"goroutine {id} [chan receive]:", lines[0], inside);
+        Assert.AreEqual("testing.(*T).Run(...)", lines[1], inside);
+        StringAssert.StartsWith(lines[2], "\t", inside);
+        StringAssert.Contains(lines[2], "testing/testing.go:2109 [stack unavailable", inside);
+        Assert.AreEqual("testing.tRunner(...)", lines[3], inside);
+        StringAssert.EndsWith(lines[4], "testing/testing.go:2036", inside);
+
+        lines = outside.Split('\n');
+
+        Assert.AreEqual($"goroutine {id} [running]:", lines[0], outside);
+        Assert.AreEqual("testing.tRunner(...)", lines[1], outside);
+
+        string Block()
+        {
+            using Goroutine.Scope reader = Goroutine.Enter();
+            return CaptureStack(all: true).Split("\n\n").Single(block => block.StartsWith($"goroutine {id} [", StringComparison.Ordinal));
+        }
     }
 
     // The main goroutine carries no created-by line, as in Go (printcreatedby skips goid 1), and

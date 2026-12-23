@@ -322,9 +322,9 @@ public class GoroutineParkAccountingTests
         Assert.IsTrue(First(dump).EndsWith("[running]:", StringComparison.Ordinal),
             $"the calling goroutine must be running; got: {First(dump)}");
 
-        // Every other block carries the placeholder, not frames. This is the assertion that keeps the
-        // Stage-A honesty property mechanical: the moment someone synthesizes plausible-looking frames
-        // for a stack that was never walked, this fails.
+        // Every other block carries the placeholder once: beside the one frame that is known (the function its
+        // `go` statement started), or alone. This is the assertion that keeps the Stage-A honesty property
+        // mechanical: the moment a block claims a whole stack that was never walked, this fails.
         int others = CountGoroutineHeaders(dump) - 1;
         int placeholders = CountOccurrences(dump, "[stack unavailable:");
 

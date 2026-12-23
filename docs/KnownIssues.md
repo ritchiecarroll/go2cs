@@ -1731,18 +1731,24 @@ functions are not affected; a library it calls, built optimized, can be.
 [the entry on optimized code above](#in-optimized-code-runtimecaller-can-report-an-earlier-line-of-the-calling-function),
 building without optimization or running with `DOTNET_JITMinOpts=1`, keep these frames too, at the cost it states.
 
-## <a id="leak-checkers-that-read-goroutine-dumps"></a>A leak checker that reads goroutine dumps, such as goleak, fails {#leak-checkers-that-read-goroutine-dumps}
+## <a id="leak-checkers-that-read-goroutine-dumps"></a>A goroutine dump shows one known function of every other goroutine {#leak-checkers-that-read-goroutine-dumps}
 
 <!-- 2026-12-20 lane G: client-go v0.37.0 tools/record, TestBroadcasterShutdown and
      TestStartEventWatcherExitsOnDirectShutdown, linux-x64 at 16358a5f47: goleak v1.3.0 VerifyNone panics "Failed to
      parse stack trace: parse function: no function found" on the placeholder line (runtime ForeignStackPlaceholder,
      managed_impl.cs). Go passes both. -->
-A dump of all goroutines, from `runtime.Stack(buf, true)` or the goroutine profile, lists every goroutine and what it
-waits on, but shows frames for the calling goroutine only. For every other goroutine it prints one line,
-`[stack unavailable: go2cs does not capture another goroutine's frames]`. A library that parses the dump to find the
-goroutines a test left running, such as `go.uber.org/goleak`, cannot parse that line: `goleak.VerifyNone` panics with
-`Failed to parse stack trace`, so a converted test that calls it fails even when it leaks nothing. There is no
-workaround short of not calling goleak's checks, such as `goleak.VerifyNone`, in the converted tests.
+A dump of all goroutines, from `runtime.Stack(buf, true)` or the goroutine profile, lists every goroutine, what it
+waits on and which `go` statement started it. Its frames are complete for the calling goroutine only. For every other
+goroutine it names the function that the `go` statement started, and says after its position
+`[stack unavailable: go2cs does not capture another goroutine's frames]`.
+
+Leak checkers that read the dump, such as `go.uber.org/goleak`, work: a goroutine a test left running is found and named
+by its start function. An ignore rule that names a function further up its stack does not match, such as goleak's
+`IgnoreTopFunction("internal/poll.runtime_pollWait")`. **To avoid it**, name the start function
+(`IgnoreAnyFunction`), or use `goleak.IgnoreCurrent()`.
+
+In go2cs 1.26.12.2 and earlier the dump named no function, and `goleak.VerifyNone` panicked with
+`Failed to parse stack trace`.
 
 ## <a id="operand-order-limits"></a>In a few statement forms, a variable read beside a call can see its value from before the call {#operand-order-limits}
 

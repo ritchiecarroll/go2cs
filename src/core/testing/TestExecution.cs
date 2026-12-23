@@ -572,6 +572,7 @@ public sealed partial class TestExecution
             // goroutine N`; the hand-owned testing has no Go position map, so the position line
             // beneath it is Go's unknown one, `?:0`.
             using Goroutine.Scope goroutine = Goroutine.Enter(s_tRunCreator, creatorGoroutine);
+            using Goroutine.HostStackScope runner = GoTestFrames.Runner();
 
             try
             {
@@ -1615,7 +1616,9 @@ public sealed partial class TestExecution
         else
             Interlocked.Exchange(ref m_runningSince, 0);
         ParallelSource.TrySetResult();
-        m_parallelGate.Wait();
+
+        using (GoTestFrames.WaitInParallel())
+            m_parallelGate.Wait();
 
         // Released from the serial-phase gate; now compete for a -parallel slot so at most
         // Options.Parallel parallel tests RUN simultaneously (Go's -parallel semantics).
@@ -2446,8 +2449,12 @@ public sealed partial class TestExecution
 
             foreach (TestExecution child in parallelChildren)
                 child.ReleaseParallel();
-            foreach (TestExecution child in parallelChildren)
-                child.Wait();
+
+            using (GoTestFrames.WaitForSubtests())
+            {
+                foreach (TestExecution child in parallelChildren)
+                    child.Wait();
+            }
 
             // Every test's cleanups run on its top-level test's clock, as Go marks the test running while they run,
             // so one that hangs still meets the deadline, even in a parallel subtest whose slot is already back.
