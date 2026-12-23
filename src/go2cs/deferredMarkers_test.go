@@ -314,6 +314,7 @@ func field(h holder, t *T)     { defer h.f(t) }
 func packageVar(t *T)          { defer global(t) }
 func promoted(w *wrap)         { f := (*wrap).rec; defer f(w) }
 func dynamic(r recer)          { f := recer.rec; defer f(r) }
+func dynamicDirect(r recer)    { defer recer.rec(r) }
 func ofGeneric(g *G[int])      { f := (*G[int]).grec; defer f(g) }
 func element(fs []func(string)) { defer fs[0]("e") }
 func entry(m map[string]func(*T), t *T) { defer m["k"](t) }
@@ -334,6 +335,7 @@ func main() {
 	packageVar(t)
 	promoted(&wrap{*t})
 	dynamic(t)
+	dynamicDirect(t)
 	ofGeneric(&G[int]{1})
 	element([]func(string){free})
 	entry(map[string]func(*T){"k": (*T).rec}, t)
@@ -348,7 +350,7 @@ func main() {
 
 	cs := readGenerated(t, filepath.Join(convertFieldAccessModule(t, root), "main.cs"))
 
-	for _, fn := range []string{"local(", "value(", "byPointer(", "field(", "packageVar(", "promoted(", "dynamic(", "ofGeneric(", "element(", "entry(", "genericValue(", "instance("} {
+	for _, fn := range []string{"local(", "value(", "byPointer(", "field(", "packageVar(", "promoted(", "dynamic(", "dynamicDirect(", "ofGeneric(", "element(", "entry(", "genericValue(", "instance("} {
 		if body := funcBody(t, cs, fn); !strings.Contains(body, "recovers: true") {
 			t.Errorf("a deferred func value that may recover has no mark in %s:\n%s", fn, body)
 		}

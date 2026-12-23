@@ -248,6 +248,12 @@ func methodExpressionInterface() {
 	panic("method expression of an interface")
 }
 
+func methodExpressionInterfaceDirect() {
+	var r recer = &target{13}
+	defer recer.rec(r)
+	panic("method expression of an interface, deferred")
+}
+
 func methodExpressionGeneric() {
 	f := (*box[string]).rec
 	defer f(&box[string]{"g"})
@@ -353,6 +359,7 @@ func main() {
 		{"methodExpressionPackage", methodExpressionPackage},
 		{"methodExpressionParameter", func() { takes((*target).rec) }},
 		{"methodExpressionPromoted", methodExpressionPromoted}, {"methodExpressionInterface", methodExpressionInterface},
+		{"methodExpressionInterfaceDirect", methodExpressionInterfaceDirect},
 		{"methodExpressionGeneric", methodExpressionGeneric}, {"methodExpressionCalled", methodExpressionCalled},
 		{"sliceElement", sliceElement}, {"mapElement", mapElement},
 		{"genericElement", genericElement}, {"genericInstance", genericInstance},

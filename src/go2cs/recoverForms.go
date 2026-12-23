@@ -192,7 +192,7 @@ func collectRecoverForms(files []FileEntry, pkg *types.Package, info *types.Info
 				return true
 			}
 
-			if methodName == "" && r.method && isMethodExpressionOf(sig, r.name, r.sig, r.generic) {
+			if r.method && isMethodExpressionOf(sig, r.name, r.sig, r.generic) {
 				return true
 			}
 		}
