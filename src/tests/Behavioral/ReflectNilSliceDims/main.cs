@@ -21,8 +21,7 @@ internal static void row(@string name, any v, reflect.Type want) { GoFrame ᒐ =
         }
     }, ref ᒐ);
     var t = reflect.TypeOf(v);
-    var evalᴛ1 = t.String();
-    fmt.Println(name, evalᴛ1, AreEqual(t, want));
+    fmt.Println(name, t.String(), AreEqual(t, want));
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void line(@string name, Func<any> f) { GoFrame ᒐ = default; try {
@@ -31,8 +30,7 @@ internal static void line(@string name, Func<any> f) { GoFrame ᒐ = default; tr
             fmt.Println(name, "PANIC");
         }
     }, ref ᒐ);
-    var evalᴛ1 = f();
-    fmt.Println(name, evalᴛ1);
+    fmt.Println(name, f());
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void main() {
@@ -93,8 +91,7 @@ internal static void main() {
         return fmt.Sprint(len(s), " ", s == nil);
     });
     map<array<quad>, nint> mn = default;
-    var evalᴛ1 = reflect.TypeOf(GoReflect.WithMapKeyDims(new map<array<quad>, nint>{}, 2, 4));
-    row("b3 var mn map[[2]quad]int", mn.OrTypedNilKeyDims([2L, 4L]), evalᴛ1);
+    row("b3 var mn map[[2]quad]int", mn.OrTypedNilKeyDims([2L, 4L]), reflect.TypeOf(GoReflect.WithMapKeyDims(new map<array<quad>, nint>{}, 2, 4)));
     var mnʗ1 = mn;
     line("b4 nil map key len", [GoFunc("main.func4")] () => reflect.TypeOf(mnʗ1.OrTypedNilKeyDims([2L, 4L])).Key().Len());
     map<array<byte>, @string> mb = default;

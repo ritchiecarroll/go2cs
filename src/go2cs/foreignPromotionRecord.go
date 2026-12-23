@@ -78,6 +78,17 @@ func (v *Visitor) recordForeignPromotions(implementation string, source types.Ty
 	}
 }
 
+// recordPromotedInterfaceMethods keeps the unexported methods declared, the struct the record of an embedded interface
+// names implementation, has from that interface beside another package's of the same name.
+func (v *Visitor) recordPromotedInterfaceMethods(implementation string, declared, embedded types.Type) {
+	promotions := foreignUnexportedPromotions(selfInstantiatedType(declared), embedded, v.pkg)
+
+	packageLock.Lock()
+	defer packageLock.Unlock()
+
+	v.recordForeignPromotions(implementation, declared, promotions)
+}
+
 // recordProxyPromotions keeps the unexported methods a pointer to element meets constraint with, for the constraint proxy
 // whose record names element. Called under packageLock.
 func (v *Visitor) recordProxyPromotions(element string, elemNamed, constraint *types.Named) {

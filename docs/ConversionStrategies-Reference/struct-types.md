@@ -989,8 +989,9 @@ var open = (Δio.ReadCloser, error) (@string name) => {
 };
 ```
 The forwarded-call test is the predicate `visitReturnStmt` uses to decide the element-wise
-conversion (`forwardedReturnNeedsConversion`), so the type is stated exactly when the return emits
-adapter wrapping. Guarded by the `PanicOnlyFuncLiteralVar` and `FuncLiteralDeclaredResultIface` behavioral
+conversion (`forwardedReturnNeedsConversion`), so the type is stated whenever the return emits
+adapter wrapping. It is also stated when a forwarded result only has another type than the declared one, as an
+interface returned for `any` (`forwardedTupleDiffers`): the call's own tuple would type the literal. Guarded by the `PanicOnlyFuncLiteralVar` and `FuncLiteralDeclaredResultIface` behavioral
 tests.
 
 **A return arm with a type of its own hides a declared interface.** Go's `func() error { return &fail{} }` is a
@@ -1245,7 +1246,7 @@ internal static nint convLocal(hertz h) {
   user-defined `==` candidates for `a == h` (CS9342), so the unnamed side is cast: `(hertz)a == h`. A `switch`
   whose tag and case value are one of each does the same in its `when` clause.
 
-<!-- source: src/tests/Behavioral/ForeignAndUnnamedStructConversion/main.cs.target:249-582 -->
+<!-- source: src/tests/Behavioral/ForeignAndUnnamedStructConversion/main.cs.target:249-581 -->
 ```csharp
 internal static (bool, bool) sameLocal(anonBox_V a, hertz h) { return ((hertz)a == h, h != (hertz)a); }
 …
@@ -1311,7 +1312,7 @@ func laterTempo() (r struct{ Bpm int }) {
 type laterBox struct{ V struct{ Bpm int } }
 ```
 
-<!-- source: src/tests/Behavioral/ForeignAndUnnamedStructConversion/main.cs.target:670-784 -->
+<!-- source: src/tests/Behavioral/ForeignAndUnnamedStructConversion/main.cs.target:669-783 -->
 ```csharp
 internal static nint liftVar() {
     laterBox_V x = laterTempo();
@@ -2337,7 +2338,7 @@ One small generic trampoline per family arity — eighteen, the closed set golib
 declares — is closed over the delegate's own parameter types by `MakeGenericMethod` and cached as
 an ordinary delegate, the `MakeGenericMethod` + `CreateDelegate` idiom GoReflect.FieldAccess.cs already uses:
 
-<!-- source: src/core/golib/GoReflect.TypeLayout.cs:2406-2407 -->
+<!-- source: src/core/golib/GoReflect.TypeLayout.cs:2416-2417 -->
 ```csharp
 private static object? callVariadicFunc1<T1, TArg, TResult>(Delegate d, object?[] a, object? t)
 { return ((Funcꓸꓸꓸ<T1, TArg, TResult>)d)((T1)a[0]!, variadicTail<TArg>(t)); }
@@ -2348,8 +2349,8 @@ nothing is boxed and the callee receives the slice itself rather than a copy, as
 does. `Value.Call` packs its loose arguments into a fresh array first (Go builds a new slice for them
 too); `Value.CallSlice` passes the caller's own slice through `GoReflect.InvokeVariadicSlice`, so a
 callee's element writes reach the caller's backing array, as Go's `CallSlice` does.
-<!-- variadicTail: src/core/golib/GoReflect.TypeLayout.cs:2366-2374#1a17bc (a slice<TArg>, a named ISlice<TArg>, a TArg[] or null);
-     InvokeVariadicSlice: GoReflect.TypeLayout.cs:2274#e355fe. Wall E, COORD 2026-11-20T12:12:30Z. --> Two consequences worth
+<!-- variadicTail: src/core/golib/GoReflect.TypeLayout.cs:2376-2384#1a17bc (a slice<TArg>, a named ISlice<TArg>, a TArg[] or null);
+     InvokeVariadicSlice: GoReflect.TypeLayout.cs:2284#e355fe. Wall E, COORD 2026-11-20T12:12:30Z. --> Two consequences worth
 stating: a panic inside the callee propagates natively (a direct call wraps nothing in a
 `TargetInvocationException`, unlike the fixed-arity `DynamicInvoke` path beside it), and a fixed
 prefix beyond the family's eight throws a named `NotImplementedException` rather than mis-indexing.

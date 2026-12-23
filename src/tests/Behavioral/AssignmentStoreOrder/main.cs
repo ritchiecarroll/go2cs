@@ -304,8 +304,7 @@ internal static void laterTargets() {
     var x = slice<nint>([1, 2, 3]);
     var xʗ1 = x;
     [GoFunc("laterTargets.func1")] nint at() => xʗ1[0];
-    var evalᴛ1 = at();
-    (x[0], x[evalᴛ1]) = (2, 50);
+    (x[0], x[at()]) = (2, 50);
     fmt.Println("call in a later index", x);
     var xʗ2 = x;
     func([GoFunc("laterTargets.func2")] () => { GoFrame ᒐ = default; try {

@@ -60,8 +60,8 @@ internal static nint freeLen() {
 }
 
 internal static nint nilShadow() {
-    nint nil = 5;
-    return nil + 1;
+    nint Δnil = 5;
+    return Δnil + 1;
 }
 
 internal static nint keywordLocals() {

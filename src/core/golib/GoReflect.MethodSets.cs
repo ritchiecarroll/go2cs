@@ -648,7 +648,7 @@ public static partial class GoReflect
             // Go's OTHER interface-arm refusal — "of method on nil interface value" — is deliberately
             // absent: Value.Method already refuses a nil interface receiver before reaching here, as
             // Go's own Value.Method does, so an arm for it would be unreachable.
-            if (name.Length > 0 && char.IsLower(name[0]))
+            if (name.Length > 0 && !isExportedGoName(name))
                 return UnexportedMethodRefusal(interfaceEntry, "reflect: Call of unexported method");
 
             // The dynamic TYPE is read off the receiver as the interface holds it, not off

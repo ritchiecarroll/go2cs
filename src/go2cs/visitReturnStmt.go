@@ -286,7 +286,15 @@ func (v *Visitor) visitReturnStmt(returnStmt *ast.ReturnStmt) {
 	singleInPlace := false
 	var inPlaceAssigns []string
 
-	if namedDeferAssign {
+	// A result that something still reads after the return is stored first (namedResultReturn.go).
+	lasting := v.lastingResults(returnStmt, signature)
+	lastingClose := ""
+	copiesInPlace := false
+
+	if lasting != nil && !lasting.inline {
+		lastingClose = lasting.open(v, &result)
+		copiesInPlace = lastingClose != ""
+	} else if namedDeferAssign {
 		// A box-ref named result's assignment target reads through its box inside a function
 		// literal's conversion (see namedReturnAssignTargets).
 		assignTargets := v.namedReturnAssignTargets(signature)
@@ -318,6 +326,7 @@ func (v *Visitor) visitReturnStmt(returnStmt *ast.ReturnStmt) {
 		} else if len(assignTargets) == 1 {
 			if inPlaceMethods[0] != "" {
 				singleInPlace = true
+				copiesInPlace = true
 				result.WriteString(valueAssignOpen(inPlaceMethods[0], assignTargets[0]))
 			} else {
 				result.WriteString(assignTargets[0] + " = ")
@@ -385,7 +394,7 @@ func (v *Visitor) visitReturnStmt(returnStmt *ast.ReturnStmt) {
 	} else {
 		// In namedReturnDeferMode the LHS already ends with "= "; otherwise separate "return"
 		// from its operand with a space.
-		if !namedDefer {
+		if !namedDefer && (lasting == nil || lasting.inline) {
 			result.WriteRune(' ')
 		}
 
@@ -593,7 +602,7 @@ func (v *Visitor) visitReturnStmt(returnStmt *ast.ReturnStmt) {
 				//
 				// A generic body's own local moves out without one, but only into ONE result: `return t, t` copies it for
 				// each result a later one reads it again after.
-				if !singleInPlace && v.exprReadsValueNeedingClone(expr) &&
+				if !copiesInPlace && v.exprReadsValueNeedingClone(expr) &&
 					(!v.genericLocalOwnsValue(expr) || v.anyExprReadsLocal(returnStmt.Results[i+1:], expr)) {
 					resultExpr = appendValueClone(resultExpr, v.getExprType(expr))
 				}
@@ -736,6 +745,10 @@ func (v *Visitor) visitReturnStmt(returnStmt *ast.ReturnStmt) {
 					elem.WriteString(temp)
 				}
 
+				if lasting != nil && lasting.inline && lasting.stored[i] {
+					result.WriteString(lasting.targets[i] + " = ")
+				}
+
 				result.WriteString(elem.String())
 			}
 
@@ -776,7 +789,12 @@ func (v *Visitor) visitReturnStmt(returnStmt *ast.ReturnStmt) {
 		result.WriteRune(')')
 	}
 
+	result.WriteString(lastingClose)
 	result.WriteRune(';')
+
+	if lasting != nil && !lasting.inline {
+		lasting.close(&result)
+	}
 
 	for _, assign := range inPlaceAssigns {
 		result.WriteString(" " + assign)

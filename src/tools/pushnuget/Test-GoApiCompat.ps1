@@ -71,14 +71,16 @@ try {
     # rewrites it. A restore made while a caller's NUGET_PACKAGES named a private folder (Test-NugetgoCgo.ps1's gpf)
     # left the entry naming that folder after it was deleted, and every later run answered "Run dotnet tool restore".
     # These arms run in throwaway CLI homes, so they do not depend on, or change, the user's own cache.
+    # DOTNET_ADD_GLOBAL_TOOLS_TO_PATH=0: dotnet's first start in a home adds that home's tools folder to the user's PATH for
+    # good, and one box had 370 such entries, so many that cmd.exe and the linker lost their PATH (2026-12-22, G).
     Write-Host 'the pinned tool survives a caller''s private packages folder, and a poisoned resolver cache is named'
-    $isoVars = @('DOTNET_CLI_HOME', 'NUGET_PACKAGES', 'DOTNET_NOLOGO', 'DOTNET_SKIP_FIRST_TIME_EXPERIENCE', 'DOTNET_GENERATE_ASPNET_CERTIFICATE')
+    $isoVars = @('DOTNET_CLI_HOME', 'NUGET_PACKAGES', 'DOTNET_NOLOGO', 'DOTNET_SKIP_FIRST_TIME_EXPERIENCE', 'DOTNET_GENERATE_ASPNET_CERTIFICATE', 'DOTNET_ADD_GLOBAL_TOOLS_TO_PATH')
     $isoSaved = @{}
     foreach ($v in $isoVars) { $isoSaved[$v] = [Environment]::GetEnvironmentVariable($v) }
     function Enter-IsolatedCliHome([string]$Name) {
         $h = Join-Path $work "cli-$Name"
         New-Item -ItemType Directory -Force $h | Out-Null
-        $env:DOTNET_CLI_HOME = $h; $env:DOTNET_NOLOGO = '1'; $env:DOTNET_SKIP_FIRST_TIME_EXPERIENCE = '1'; $env:DOTNET_GENERATE_ASPNET_CERTIFICATE = 'false'
+        $env:DOTNET_CLI_HOME = $h; $env:DOTNET_NOLOGO = '1'; $env:DOTNET_SKIP_FIRST_TIME_EXPERIENCE = '1'; $env:DOTNET_GENERATE_ASPNET_CERTIFICATE = 'false'; $env:DOTNET_ADD_GLOBAL_TOOLS_TO_PATH = '0'
         $h
     }
     function Exit-IsolatedCliHome { foreach ($v in $isoVars) { [Environment]::SetEnvironmentVariable($v, $isoSaved[$v]) } }

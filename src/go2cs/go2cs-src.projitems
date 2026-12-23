@@ -61,6 +61,7 @@
     <None Include="$(MSBuildThisFileDirectory)complexConstOperand_test.go" />
     <None Include="$(MSBuildThisFileDirectory)corpusRelease.go" />
     <None Include="$(MSBuildThisFileDirectory)genericAllocCallerFrames_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)genericArrayStorePin_test.go" />
     <None Include="$(MSBuildThisFileDirectory)anonIfaceIdentity_test.go" />
     <None Include="$(MSBuildThisFileDirectory)anonInterfaceParamPublic_test.go" />
     <None Include="$(MSBuildThisFileDirectory)anonStructNamedConversion_test.go" />
@@ -168,6 +169,8 @@
     <None Include="$(MSBuildThisFileDirectory)nugetSubstitution.go" />
     <None Include="$(MSBuildThisFileDirectory)nugetSubstitution_test.go" />
     <None Include="$(MSBuildThisFileDirectory)openGenericImplementRecord_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)pointerParamDefine.go" />
+    <None Include="$(MSBuildThisFileDirectory)pointerParamDefine_test.go" />
     <None Include="$(MSBuildThisFileDirectory)promotedOneHop.go" />
     <None Include="$(MSBuildThisFileDirectory)promotedOneHop_test.go" />
     <None Include="$(MSBuildThisFileDirectory)rangeNamedIntType_test.go" />
@@ -362,6 +365,8 @@
     <None Include="$(MSBuildThisFileDirectory)definedTypeChain_test.go" />
     <None Include="$(MSBuildThisFileDirectory)definedPlainCompare_test.go" />
     <None Include="$(MSBuildThisFileDirectory)definedTypePromotedForwarders.go" />
+    <None Include="$(MSBuildThisFileDirectory)definedTypeTiedPromotions.go" />
+    <None Include="$(MSBuildThisFileDirectory)definedTypeTiedPromotions_test.go" />
     <None Include="$(MSBuildThisFileDirectory)deferredClosureSites_test.go" />
     <None Include="$(MSBuildThisFileDirectory)deferredSyscallFunnel_test.go" />
     <None Include="$(MSBuildThisFileDirectory)definedChainCompare_test.go" />
@@ -809,7 +814,9 @@
     <None Include="$(MSBuildThisFileDirectory)namedCompositeGenericArg_test.go" />
     <None Include="$(MSBuildThisFileDirectory)namedResultCopy.go" />
     <None Include="$(MSBuildThisFileDirectory)namedResultLiveness.go" />
+    <None Include="$(MSBuildThisFileDirectory)namedResultReturn.go" />
     <None Include="$(MSBuildThisFileDirectory)namedResultLiveness_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)namedResultReturn_test.go" />
     <None Include="$(MSBuildThisFileDirectory)namedShiftCount_test.go" />
     <None Include="$(MSBuildThisFileDirectory)namedUnionBreadcrumb_test.go" />
     <None Include="$(MSBuildThisFileDirectory)namedUnnamedStructConversion.go" />
@@ -855,6 +862,7 @@
     <None Include="$(MSBuildThisFileDirectory)omittedFieldZero_test.go" />
     <None Include="$(MSBuildThisFileDirectory)operandCopies.go" />
     <None Include="$(MSBuildThisFileDirectory)operandOrder.go" />
+    <None Include="$(MSBuildThisFileDirectory)operandOrderCaptured_test.go" />
     <None Include="$(MSBuildThisFileDirectory)operandOrderCovers_test.go" />
     <None Include="$(MSBuildThisFileDirectory)oracleBuildFailure_test.go" />
     <None Include="$(MSBuildThisFileDirectory)oracleLinknamePull_test.go" />
@@ -1247,6 +1255,8 @@
     <None Include="$(MSBuildThisFileDirectory)licensing_test.go" />
     <None Include="$(MSBuildThisFileDirectory)liftedIfaceTestCast_integration_test.go" />
     <None Include="$(MSBuildThisFileDirectory)liftedMapAndInterfaceConversion_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)predeclaredShadows.go" />
+    <None Include="$(MSBuildThisFileDirectory)predeclaredShadows_test.go" />
     <None Include="$(MSBuildThisFileDirectory)LICENSE" />
     <None Include="$(MSBuildThisFileDirectory)LICENSE-EXCEPTION" />
     <None Include="$(MSBuildThisFileDirectory)rootGoTypeDescriptor_test.go" />

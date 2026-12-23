@@ -662,7 +662,7 @@ func apply[T source[E], S ~[]E, E any](target T, destination *S) func() {
 }
 ```
 
-<!-- source: src/tests/Behavioral/SliceIntoTypeParameter/main.cs.target:25-38 -->
+<!-- source: src/tests/Behavioral/SliceIntoTypeParameter/main.cs.target:25-36 -->
 ```csharp
 internal static Action apply<T, S, E>(T target, ж<S> Ꮡdestination)
     where T : source<E>
@@ -671,11 +671,9 @@ internal static Action apply<T, S, E>(T target, ж<S> Ꮡdestination)
     target = target.ΔCopy();
     ref var destination = ref Ꮡdestination.DerefOrNull();
 
-    var evalᴛ1 = S.Wrap(target.Get());
-    destination = evalᴛ1;
+    destination = S.Wrap(target.Get());
     return [GoFunc("apply[...].func1")] () => {
-        var evalᴛ2 = S.Wrap(target.Get());
-        Ꮡdestination.ValueSlot = evalᴛ2;
+        Ꮡdestination.ValueSlot = S.Wrap(target.Get());
     };
 }
 ```
@@ -683,7 +681,7 @@ internal static Action apply<T, S, E>(T target, ж<S> Ꮡdestination)
 One element of a tuple that a call returns is wrapped where the tuple is taken apart. `return fetch(s, fail)`, with
 `fetch` returning `([]E, error)` and the function `(S, error)`, is:
 
-<!-- source: src/tests/Behavioral/SliceIntoTypeParameter/main.cs.target:93-98 -->
+<!-- source: src/tests/Behavioral/SliceIntoTypeParameter/main.cs.target:91-96 -->
 ```csharp
 internal static partial (S, error) forward<S, E>(source<E> s, bool fail)
     where S : /* ~[]E */ ISlice<E>, ISupportMake<S>, ISliceWrap<S, E>, new()
@@ -1424,7 +1422,7 @@ A body that can tell the interface from the value takes a witness from its own d
 caller's type. It observes a zero value of `S` (`var s S`, `any(x).(S)`, a named result); it makes a `[]S`, a map or a
 channel of `S`; it declares a type that names `S`; it converts something that holds an `S` to an interface
 (`fmt.Printf("%T", &s)`); or it reads the memory of an `S` through package `unsafe` (`unsafe.Sizeof(s)`,
-`unsafe.Pointer(&s)`). A body that does one of these through another generic function takes it too:
+`unsafe.Pointer(&s)`, `*(*S)(p)`). A body that does one of these through another generic function takes it too:
 
 <!-- source: src/tests/Behavioral/ForeignValueConstraintBody/lib/lib.go:49-50 -->
 ```go
@@ -1440,6 +1438,20 @@ func Count[K Keyed](xs ...K) int {
 <!-- source: src/tests/Behavioral/ForeignValueConstraintBody/main.cs.target:24 -->
 ```csharp
     fmt.Println(lib.Count<lib.ID, lib.KeyedΔshapeOf<lib.ID>>((lib.ID)1, (lib.ID)1, (lib.ID)2), lib.Count<time.Duration, lib.KeyedΔshapeDyn<time.Duration>>(time.Second, time.Second, time.Minute), lib.Count<own, lib.KeyedΔshapeDyn<own>>((own)1, (own)1));
+```
+
+A generic function of a third package may stand between the two, and hand its own `S` to such a body and to an ordinary
+one. Its `S` has a witness then, so C# knows no method of it, and the ordinary function gets the interface: `S`'s own
+value as `any`, asserted to the constraint at run time. A nil interface stays nil.
+
+<!-- source: src/tests/Behavioral/ForeignValueTypeConstraint/lib/mid/mid.go:11 -->
+```go
+func Report[S fmt.Stringer](s S) string { return fmt.Sprint(lib.Size(s), " ", lib.Name(s)) }
+```
+
+<!-- source: src/tests/Behavioral/ForeignValueTypeConstraint/lib/mid/mid.cs:15 -->
+```csharp
+    return fmt.Sprint(lib.Size<S, SΔlibꓸStringer>(s), " ", lib.Name<fmt.Stringer>(((any)(s).OrTypedNilOf())?._<fmt.Stringer>()));
 ```
 
 A signature that puts `S` inside a func type does not build yet
@@ -3504,12 +3516,12 @@ witness of `T cache.Object`):
     inf.AddHandler(new cache_HandlerFuncsᴠHandler<T, TΔObject>(new cache.HandlerFuncs<T, TΔObject>(
 ```
 
-<!-- source: src/tests/Behavioral/ForeignGenericOpenInterfaceCast/main.cs.target:27 -->
+<!-- source: src/tests/Behavioral/ForeignGenericOpenInterfaceCast/main.cs.target:26 -->
 ```csharp
     inf.AddHandler(new cache_HandlerFuncsжHandler<T, TΔObject>(Ꮡ(new cache.HandlerFuncs<T, TΔObject>(
 ```
 
-<!-- source: src/tests/Behavioral/ForeignGenericOpenInterfaceCast/main.cs.target:35-39 -->
+<!-- source: src/tests/Behavioral/ForeignGenericOpenInterfaceCast/main.cs.target:33-37 -->
 ```csharp
 internal static lib.Getter<T> wrap<T>(T v) { return new lib_BoxᴠGetter<T>(new lib.Box<T>(V: v.ΔCopy())); }
 
@@ -3544,7 +3556,7 @@ func deferred[T any](v T) lib.Getter[func() T] {
 These take the same three records and instantiate the same adapters at their own arguments, a func type as
 `Func<T>`:
 
-<!-- source: src/tests/Behavioral/ForeignGenericOpenInterfaceCast/main.cs.target:41-53 -->
+<!-- source: src/tests/Behavioral/ForeignGenericOpenInterfaceCast/main.cs.target:39-51 -->
 ```csharp
 internal static lib.Getter<slice<T>> nested<T>(T v) { return new lib_BoxᴠGetter<slice<T>>(new lib.Box<slice<T>>(V: [v.ΔCopy()])); }
 
@@ -4611,6 +4623,31 @@ discards, `Pair[_, _]` and `Pair[_, V]`; and `BlankTypeParam`: a generic functio
 parameter, an all-blank list, a generic struct and a generic func type; both output-compared against `go run`.
 Converter unit tests `TestBlankTypeParamsAreNamedWhereTheFileIsParsed` and
 `TestBlankTypeParamNamesAreRefusedOnlyInSource`.)
+
+## A type parameter named like a predeclared identifier takes the Δ prefix
+
+Go lets a type parameter take a predeclared name. Inside its declaration `string` is then the type parameter, and
+everywhere else it is the Go string. A type name is emitted from its text, so the two could not be told apart; the type
+parameter takes the prefix of any other rename:
+
+```go
+func tp2[int any](v int) int { return v }
+```
+
+<!-- source: src/tests/Behavioral/PredeclaredNameShadows/typeparams.cs.target:14-18 -->
+```csharp
+internal static Δint tp2<Δint>(Δint v) {
+    v = v.ΔCopy();
+
+    return v;
+}
+```
+
+A variable, constant or type switch guard named `nil` inside a function is renamed `Δnil` in the same pass: golib's
+`nil` is a member that C# finds by its simple name, so a local of that name would hide it for the whole block, a use above the
+declaration included. The rename happens where the file is parsed, beside the one above (`namePredeclaredShadows`), and
+follows the parser's own scopes, so a field, a method or a use outside the declaration keeps its name. (Guarded by
+`PredeclaredNameShadows`, output-compared against `go run`, and `TestPredeclaredShadowsAreRenamedWithTheirUses`.)
 
 ---
 

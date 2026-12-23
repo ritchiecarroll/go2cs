@@ -28,8 +28,7 @@ internal static partial void main() {
                 var reportʗ2 = reportʗ1;
                 defer([GoFunc("main.func1.1")] () => {
                     var x = recover(); if (x != nil) {
-                        var evalᴛ1 = fmt.Sprint(x);
-                        reportʗ2.ᐸꟷ(evalᴛ1);
+                        reportʗ2.ᐸꟷ(fmt.Sprint(x));
                         return;
                     }
 

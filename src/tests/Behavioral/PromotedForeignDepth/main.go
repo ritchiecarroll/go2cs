@@ -354,4 +354,5 @@ func main() {
 
 	generics()
 	interfaceTies()
+	definedTies()
 }

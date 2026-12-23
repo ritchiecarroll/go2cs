@@ -155,8 +155,7 @@ internal static void probe(@string label, Func<@string> f) { GoFrame ᒐ = defau
         }
     }, ref ᒐ);
 
-    var evalᴛ1 = f();
-    fmt.Printf("%s: %s\n"u8, label, evalᴛ1);
+    fmt.Printf("%s: %s\n"u8, label, f());
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal partial interface main_type /*dyn*/ {

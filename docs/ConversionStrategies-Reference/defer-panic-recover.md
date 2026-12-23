@@ -585,7 +585,7 @@ defer geth("defer").f("x", ss...)
 defer getv("defer")()
 ```
 
-<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:230-240 -->
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:228-238 -->
 ```csharp
 var h = Ꮡ(new fns(f: shown("field before")));
 var hʗ1 = h;
@@ -600,7 +600,7 @@ defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2.ꓸꓸꓸ), fsʗ1[0], (@string)"x", 
 fs[0] = shown("element after");
 ```
 
-<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:250-253 -->
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:248-251 -->
 ```csharp
 defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2.ꓸꓸꓸ), pkgf, (@string)"x", ss, ref ᒐ);
 pkgf = shown("package var after");
@@ -617,7 +617,7 @@ no slot; one it does not copy takes it: a parameter, a named result, a local tha
 an outer local deferred inside a literal, a boxed one passing its box's value (`Ꮡw.ValueSlot`), up to the sixteen
 arguments the widest form carries. `go` takes the same form:
 
-<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:264-266 -->
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:262-264 -->
 ```csharp
 var hʗ1 = h;
 goǃ((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2.ꓸꓸꓸ), hʗ1.w, c, ss);
@@ -730,7 +730,7 @@ func twoStop() (int, func(error)) { return 4, func(error) { fmt.Println("stop ca
 	defer useStop(twoStop())
 ```
 
-<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:415 -->
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:413 -->
 ```csharp
         defer(ᴛ1 => useStop(ᴛ1.Item1, (ᴛ1.Item2 is {} fnᴛ1 ? new stopper(fnᴛ1) : null)), twoStop(), ref ᒐ);
 ```
@@ -915,7 +915,9 @@ internal static void catchError(ж<error> Ꮡerr) { GoFrame ᒐ = default; try {
 - The deferred literal itself (`defer func() { … recover() … }()`) is direct by construction and keeps
   `recover()`.
 - A literal that is NOT the deferred literal (it reaches a defer through a func value) calls `recoverChecked()`.
-  That reads the calling frame from the stack, and only while a panic is waiting to be recovered.
+  That compares the literal with the deferred call golib is running, and reads the stack for its own name and its
+  caller's, only while a panic is waiting to be recovered. The caller alone does not say: in `defer func() { f() }()` the
+  call of `f` ends the deferred literal, so optimized code leaves no frame for it (`RecoverThroughFuncValue`).
 - `defer recover()` counts as a call by the function that writes it. It stops the panic that function was deferred by,
   and never a panic of the function's own, which is what the common `defer recover()` at the top of a function meets.
   golib's `deferredRecover`, called at the defer, takes the panic the function may recover, by the function's own form:
@@ -924,6 +926,9 @@ internal static void catchError(ж<error> Ꮡerr) { GoFrame ᒐ = default; try {
   is never the deferred one, so there it reads `recover(calledByDefer: false)` (`DeferRecoverInDeferred`).
 
 **Stated limits.**
+- **A deferred literal with arguments is not known by name.** golib registers `defer func(g func()) { g() }(f)` through a
+  closure of its own, so in optimized code a literal `f` called as its last act recovers, where Go would read nil
+  ([Known issues](../KnownIssues.md#a-recover-in-a-literal-passed-to-a-deferred-literal-can-stop-the-panic)).
 - **Exported functions keep `recover()`.** An EXPORTED function that calls `recover()` emits plain `recover()`. Another
   package may defer it, and that defer site cannot know to set the mark, so the function cannot tell a deferred
   call from a helper call. It recovers in both, a false true where Go would read nil. Package `main` exports
@@ -1272,7 +1277,7 @@ not only for the func-literal-callee case, so `convFuncLit` (reached via convCal
 the argument's `LambdaContext`) routes any argument literal's captures to it, and they are emitted before
 the call — the guard's `defer run(func(){ pf.x = 77 })` shape:
 
-<!-- source: src/tests/Behavioral/FuncLitArgCapture/main.cs:68-71 -->
+<!-- source: src/tests/Behavioral/FuncLitArgCapture/main.cs:67-70 -->
 ```csharp
 var pfʗ1 = pf;
 defer(run, [GoFunc("deferArgCapture.func1")] () => {
@@ -1451,7 +1456,7 @@ every other read in that body uses. `visitDeferStmt`/`visitGoStmt` enter through
 variant (`enterDeferGoLambdaConversion`) that copies the enclosing lambda's renames into the fresh
 state, so the arguments render exactly like any other expression in the enclosing body:
 
-<!-- source: src/tests/Behavioral/DeferArgEnclosingCapture/main.cs:33-38 -->
+<!-- source: src/tests/Behavioral/DeferArgEnclosingCapture/main.cs:32-37 -->
 ```csharp
 var baseʗ1 = @base;
 func([GoFunc("main.func1")] () => { GoFrame ᒐ = default; try {

@@ -45,8 +45,7 @@ internal static void show(@string name, Func<any> f) { GoFrame ᒐ = default; tr
             fmt.Println(name, "panic:", r);
         }
     }, ref ᒐ);
-    var evalᴛ1 = f();
-    fmt.Printf("%s: %v\n"u8, name, evalᴛ1);
+    fmt.Printf("%s: %v\n"u8, name, f());
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static slice<byte> reflectStringToBytes(@string sʗp) {

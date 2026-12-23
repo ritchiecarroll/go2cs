@@ -99,6 +99,28 @@ internal static class HeaderValues
     /// <summary>Whether a <paramref name="header"/> read as a <paramref name="target"/> is a header read as its slice or string.</summary>
     internal static bool Reads(Type header, Type target) => IsTarget(target) && ShapeFor(header, target) is not null;
 
+    /// <summary>
+    /// A pointer to the <paramref name="target"/> the header <paramref name="source"/> points at names, or null where it points
+    /// at no such header: what an interface whose words are <c>*[]T</c> and <c>&amp;h</c> holds. It does not follow the header,
+    /// as <see cref="HeaderValueBox{TDst}"/> does: the type is known only at run time here.
+    /// </summary>
+    internal static object? BoxOf(Type target, object source)
+    {
+        if (!IsTarget(target) || source is not IGoReflectBox { IsNilPointer: false, NativeAddress: 0 } box)
+            return null;
+
+        if (source is IHeaderView { Variable: var variable } && SliceHeaderViews.PointeeOf(variable.GetType()) == target)
+            return variable;
+
+        if (SliceHeaderViews.PointeeOf(source.GetType()) is not { } header || !Reads(header, target))
+            return null;
+
+        object? kept = null;
+        (source as IHeaderDataCarrier)?.HeaderDataWord(out kept);
+
+        return GoReflect.NewPointerBox(target, Build(header, WordsOf(box.ReadBoxSlot()!), target, ref kept));
+    }
+
     // A string and one int is a header only of a slice. Read as a string, `*(*string)(unsafe.Pointer(&v))` with v an ordinary
     // `struct{ S string; K int }`, the pointer is to the struct's first field, and a store through it reaches v.
     private static Shape? ShapeFor(Type header, Type target) =>

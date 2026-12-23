@@ -21,9 +21,7 @@ internal static void show(@string name, any p, bool isNil) { GoFrame ᒐ = defau
         }
     }, ref ᒐ);
     var t = reflect.TypeOf(p);
-    var evalᴛ1 = t.Elem();
-    var evalᴛ2 = evalᴛ1.Len();
-    fmt.Printf("%s: nil=%v len=%d type=%s\n"u8, name, isNil, evalᴛ2, t);
+    fmt.Printf("%s: nil=%v len=%d type=%s\n"u8, name, isNil, t.Elem().Len(), t);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void main() {

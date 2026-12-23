@@ -108,6 +108,7 @@ func TestSealedPairsThroughEmbed(t *testing.T) {
 		{"two embeds", `type T struct { lib.M; lib.V }`, "Marker *Marker Sealed *Sealed"},
 		{"generic embed", `type T struct{ lib.Gen[int] }`, "Marker *Marker"},
 		{"own interface over lib's", `type Mine interface { lib.Sealed; X() }; type T struct{ lib.V }; func (*T) X() {}`, "Sealed *Sealed *Mine"},
+		{"an embedded interface beside an own method of the name", `type T struct{ lib.Sealed }; func (T) seal() string { return "" }`, "Sealed *Sealed"},
 
 		{"a field, not an embed", `type T struct{ v lib.V }`, ""},
 		{"no unexported method", `type T struct{ lib.Text }`, ""},
@@ -149,6 +150,80 @@ type Empty struct{}
 	for name, want := range map[string]bool{"After": true, "Declares": false, "Before": true, "Again": true, "Alone": false, "Empty": false} {
 		if got := definedOverStruct(pkg.Scope().Lookup(name).Type().(*types.Named)); got != want {
 			t.Errorf("definedOverStruct(%s) = %t, want %t", name, got, want)
+		}
+	}
+}
+
+// TestEmbeddedInterfaceMethodRecords: which of the unexported methods a type meets an interface with are recorded where an
+// embedded interface has one of them, and the embeds each is reached through.
+func TestEmbeddedInterfaceMethodRecords(t *testing.T) {
+	lib := sealedEmbedPackage(t, "lib", sealedEmbedLib+`
+type Embeds struct{ Sealed }
+`, importer.Default())
+
+	main := sealedEmbedPackage(t, "main", `package main
+
+import "lib"
+
+type own interface{ seal() string }
+
+type Alone struct{ lib.Sealed }
+type Rival struct{ lib.Sealed }
+
+func (Rival) seal() string { return "" }
+
+type OtherResult struct{ lib.Sealed }
+
+func (*OtherResult) seal() int { return 0 }
+
+type Below struct{ Rival }
+type Over Alone
+type Value struct{}
+
+func (Value) seal() string { return "" }
+
+type Beside struct {
+	Value
+	lib.Sealed
+}
+type Field struct {
+	lib.Sealed
+	seal string
+}
+`, sealedEmbedImporter{lib, importer.Default()})
+
+	sealed, own := lib.Scope().Lookup("Sealed").Type(), main.Scope().Lookup("own").Type()
+
+	for _, c := range []struct {
+		source types.Object
+		target types.Type
+		want   string
+	}{
+		{main.Scope().Lookup("Alone"), sealed, ""},
+		{main.Scope().Lookup("Field"), sealed, ""},
+		{main.Scope().Lookup("Rival"), sealed, "Sealed"},
+		{main.Scope().Lookup("Rival"), own, ""},
+		{main.Scope().Lookup("OtherResult"), sealed, "Sealed"},
+		{main.Scope().Lookup("Below"), sealed, "Rival.Sealed"},
+		{main.Scope().Lookup("Over"), sealed, "Sealed"},
+		{main.Scope().Lookup("Beside"), sealed, "Sealed"},
+		{main.Scope().Lookup("Beside"), own, "Value"},
+		{lib.Scope().Lookup("Embeds"), sealed, "Sealed"},
+	} {
+		for _, source := range []types.Type{c.source.Type(), types.NewPointer(c.source.Type())} {
+			var got []string
+
+			for _, promotion := range foreignUnexportedPromotions(source, c.target, main) {
+				if reason := promotion.reason(main); reason != "" {
+					t.Errorf("%s to %s is refused: %s", source, c.target, reason)
+				}
+
+				got = append(got, strings.Join(embedPathNames(source, promotion.path), "."))
+			}
+
+			if text := strings.Join(got, " "); text != c.want {
+				t.Errorf("%s to %s: recorded %q, want %q", source, c.target, text, c.want)
+			}
 		}
 	}
 }

@@ -750,7 +750,8 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         // A pointer to a slice read as a pointer to a slice header, the pointer carried across rather than converted from
         // the slice variable's address: reflect2's `(*sliceHeader)(ptr)` over an interface's data word, which names the
         // slice's box by address. The header box the direct conversion builds answers it (SliceHeaderViews), where the
-        // number conversion below read the managed slice struct as native memory.
+        // number conversion below read the managed slice struct as native memory. A pointer to an interface variable is read
+        // as an interface's header the same way: reflect2's `(*iface)(ptr)`, or a cast to a defined pointer type.
         if (atOffsetZero && SliceHeaderViews.TryMint(typeof(T), source) is ж<T> sliceHeader)
             return sliceHeader;
 
@@ -1445,6 +1446,16 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (ptr is null || ptr.IsNull)
             return new Pointer((uintptr)offset);
 
+        // Elements that are themselves arrays do not follow one another here, so the sum would read past element i's own
+        // backing: a step that leaves the element goes to its sibling, and the rest of the offset is taken from there.
+        IArrayElementStep? element = NamesAManagedSourceAtOffsetZero(ptr, out _) ? ptr.m_retainedSource as IArrayElementStep : null;
+
+        if (element?.StepToSibling(offset, out nuint remainder) is { } sibling)
+        {
+            Pointer stepped = FromBoxObject(sibling);
+            return remainder == 0 ? stepped : Moved(stepped, remainder);
+        }
+
         // A pointer already moved, the step of a walk: it knows its source and the source's memory.
         if (ptr.m_retainedSource is NativeBox<byte> before && before.NativeAddress == (nuint)ptr.Value.Value && before.Onward<byte>(before.NativeAddress + offset) is { } next)
             return new Pointer((uintptr)next.NativeAddress, next);
@@ -1456,6 +1467,14 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
             return FromBox(new NativeBox<byte>(hold.Address + offset, retainedSource: hold));
 
         nuint value = (nuint)BaseOf(ptr).Value + offset;
+
+        // An array that holds references has no address, and its token counts the outer slice's elements, not bytes, so a sum
+        // names nothing past element 0: a step inside it goes to its own element.
+        if (offset != 0 && ManagedPointerTokens.IsTaggedToken(value) && element?.StepInto(offset, out nuint inside) is { } inner)
+        {
+            Pointer stepped = FromBoxObject(inner);
+            return inside == 0 ? stepped : Moved(stepped, inside);
+        }
 
         if (NativeDerivation.Moved(ptr.m_retainedSource, value) is { } moved)
             return FromBox(moved);
@@ -1782,6 +1801,11 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
             variable = ManagedPointerTokens.ResolveWhere(number - offset, box => PointerShapedNodeAt(box, offset));
         }
 
+        // Element i of a slice, `&s[0]` plus i strides: json-iterator reads `*(*unsafe.Pointer)(ptr)` at each element of a
+        // []*T or a []map[K]V. The walks above go down from a registered box and never across to its sibling.
+        if (variable is null && ElementStorages.Element(number, out nuint remainder) is { } element)
+            variable = remainder == 0 && IsPointerShapedVariable(element) ? element : PointerShapedNodeAt(element, remainder);
+
         // The object the pointer itself keeps, where the table has none.
         if (variable is null && ManagedPointerTokens.CarriedAt(carried, number, out nuint within) is { } own)
             variable = PointerShapedNodeAt(own, within);
@@ -1930,7 +1954,15 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
             default:
                 // A managed slot: its slot itself, never Value, which throws on a box whose held unsafe.Pointer is nil (a nil
                 // unsafe.Pointer is that held null). RequireSlot has already refused a nil POINTER, structurally.
-                return p!.ValueSlot;
+                //
+                // The Data word of an interface holding a `struct{ P *T }` or `[1]*T` is that P in Go, and the address of a copy
+                // of the value here. A load through the ADDRESS of a variable that keeps such a word reads the value there, so
+                // it is the P: json-iterator's onePtrEncoder, wherever reflect2's LikePtr answers true.
+                Pointer held = p!.ValueSlot;
+
+                return held?.m_retainedSource is { } copy && InterfaceHeaders.OnePointerIn(copy) is { } pointer && NamesAManagedSourceAtOffsetZero(held, out _)
+                    ? OfWordValue(pointer)
+                    : held!;
         }
     }
 

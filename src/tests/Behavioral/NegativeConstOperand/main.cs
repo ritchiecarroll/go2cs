@@ -27,10 +27,9 @@ internal static void main() {
     x |= (nint)(-8);
     x = (nint)(-16) | x & 7;
     fmt.Println(x, (nint)(-1) ^ ((nint)(-1) & i), (nint)(-1) ^ -i);
-    var evalᴛ1 = func([GoFunc("main.func1")] nint () => {
+    fmt.Println(slice<nint>([(nint)(-2) | i, (nint)(-4) & i])[1], func([GoFunc("main.func1")] nint () => {
         return (nint)(-2) | i;
-    })();
-    fmt.Println(slice<nint>([(nint)(-2) | i, (nint)(-4) & i])[1], evalᴛ1);
+    })());
 
     switch (((nint)(-2) | i)) {
     case var ᴛ when ᴛ == -2: {

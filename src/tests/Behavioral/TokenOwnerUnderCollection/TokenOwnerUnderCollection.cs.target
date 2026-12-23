@@ -111,8 +111,7 @@ internal static partial void main() {
                 if (bad != ""u8) {
                     badsʗ1[bad]++;
                 } else if (n != 120) {
-                    var evalᴛ1 = fmt.Sprint("n ", n);
-                    badsʗ1[evalᴛ1]++;
+                    badsʗ1[fmt.Sprint("n ", n)]++;
                 }
                 Ꮡmu.Unlock();
             }

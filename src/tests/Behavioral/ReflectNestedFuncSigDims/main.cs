@@ -54,8 +54,7 @@ internal static void show(@string name, Func<any> f) { GoFrame ᒐ = default; tr
             fmt.Printf("%-48s panic: %v\n"u8, name, r);
         }
     }, ref ᒐ);
-    var evalᴛ1 = f();
-    fmt.Printf("%-48s %v\n"u8, name, evalᴛ1);
+    fmt.Printf("%-48s %v\n"u8, name, f());
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void lenOrRefusal(@string name, nint want, Func<nint> f) { GoFrame ᒐ = default; try {
@@ -158,18 +157,12 @@ internal static void main() {
     var u2 = reflect.TypeOf(new uintptr[]{}.array(2));
     var fRet = reflect.FuncOf(default, slice<reflect.Type>([reflect.TypeOf(new int32[]{}.array(4))]), false);
     var fRetʗ1 = fRet;
-    show("FuncOf(retArr) == TypeOf(retArr)", [GoFunc("main.func23")] () => {
-        var evalᴛ1 = reflect.TypeOf(retArr);
-        return AreEqual(fRetʗ1, evalᴛ1);
-    });
+    show("FuncOf(retArr) == TypeOf(retArr)", [GoFunc("main.func23")] () => AreEqual(fRetʗ1, reflect.TypeOf(retArr)));
     var fRetʗ2 = fRet;
     show("FuncOf(retArr) Out(0).Len", [GoFunc("main.func24")] () => fRetʗ2.Out(0).Len());
     var fTakes = reflect.FuncOf(slice<reflect.Type>([reflect.TypeOf(new uint8[]{}.array(3)), reflect.TypeOf(Ꮡ(new int16[]{}.array(5)))]), [u2], false);
     var fTakesʗ1 = fTakes;
-    show("FuncOf(takesArr) == TypeOf(takesArr)", [GoFunc("main.func25")] () => {
-        var evalᴛ2 = reflect.TypeOf(takesArr);
-        return AreEqual(fTakesʗ1, evalᴛ2);
-    });
+    show("FuncOf(takesArr) == TypeOf(takesArr)", [GoFunc("main.func25")] () => AreEqual(fTakesʗ1, reflect.TypeOf(takesArr)));
     var fTakesʗ2 = fTakes;
     show("FuncOf(takesArr) In(0).Len", [GoFunc("main.func26")] () => fTakesʗ2.In(0).Len());
     show("TypeOf(takesArr) In(0).Len", [GoFunc("main.func27")] () => reflect.TypeOf(takesArr).In(0).Len());
@@ -181,10 +174,7 @@ internal static void main() {
     show("TypeOf(takesArr) Out(0).Len", [GoFunc("main.func31")] () => reflect.TypeOf(takesArr).Out(0).Len());
     var fNested = reflect.FuncOf([nested, u2], [u2], false);
     var fNestedʗ1 = fNested;
-    show("FuncOf(nestedDecl) == TypeOf(nestedDecl)", [GoFunc("main.func32")] () => {
-        var evalᴛ3 = reflect.TypeOf(nestedDecl);
-        return AreEqual(fNestedʗ1, evalᴛ3);
-    });
+    show("FuncOf(nestedDecl) == TypeOf(nestedDecl)", [GoFunc("main.func32")] () => AreEqual(fNestedʗ1, reflect.TypeOf(nestedDecl)));
     var fNestedʗ2 = fNested;
     show("FuncOf(nestedDecl) In(0).Out(0).Len", [GoFunc("main.func33")] () => fNestedʗ2.In(0).Out(0).Len());
     var fNestedʗ3 = fNested;

@@ -94,15 +94,12 @@ internal static void identity() {
         cΔ1 = vᴛ1;
 
         var t = reflect.TypeOf(cΔ1.v);
-        var evalᴛ1 = ft.Field(cΔ1.i);
-        var evalᴛ2 = AreEqual(evalᴛ1.Type, t);
         var cʗ1 = cΔ1;
-        var evalᴛ3 = @try([GoFunc("identity.func1")] () => {
+        fmt.Println(cΔ1.name, t, AreEqual(ft.Field(cΔ1.i).Type, t), @try([GoFunc("identity.func1")] () => {
             ref var pf = ref heap(new PF(), out var Ꮡpf);
             reflect.ValueOf(Ꮡpf).Elem().Field(cʗ1.i).Set(reflect.ValueOf(cʗ1.v));
             return "set";
-        });
-        fmt.Println(cΔ1.name, t, evalᴛ2, evalᴛ3);
+        }));
     }
     var (m, f, c) = (ft.Field(0).Type, ft.Field(1).Type, ft.Field(5).Type);
     fmt.Println("Zero", AreEqual(reflect.Zero(m).Type(), m), AreEqual(reflect.Zero(f).Type(), f), AreEqual(reflect.Zero(c).Type(), c));

@@ -36,7 +36,10 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<closer, io_package.ReadCloser>]
+[assembly: GoImplement<closer, io_package.Reader>(Promoted = true)]
 [assembly: GoImplement<os_package.File, io_package.ReadCloser>(Pointer = true)]
+[assembly: GoImplement<strings_package.Reader, io_package.Reader>(Pointer = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -50,7 +53,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAgagoKmgoK2", "19-21:1")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAkcgoLqlLiagoKCpoKCgqaCgqaCgraUmJSYlJiUgoI=", "50-52:1;56-58:2;62-64:3;68-70:4")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -66,6 +69,8 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct closer {}
+    internal partial struct raw {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -78,5 +83,6 @@ public static partial class main_package
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     [GoInit] internal static void initᴛᴛimportꓸio() => builtin.initPackage(typeof(io_package));
     [GoInit] internal static void initᴛᴛimportꓸos() => builtin.initPackage(typeof(os_package));
+    [GoInit] internal static void initᴛᴛimportꓸstrings() => builtin.initPackage(typeof(strings_package));
     // </ImportInitializers>
 }

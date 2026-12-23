@@ -52,7 +52,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("TokenOwnerUnderCollection.go", "TokenOwnerUnderCollection.cs", "AB48goKCgoKCAAcQgqaCgoKmgoKCgoKClIKUgoKmmIKCpoKSgpKCpKTIgoKCgoKCgqKCgoKCgoKCgqSUlIKC", "49-53:1;82-91:1;99-112:2", "", "", "", "50:40,51:9")]
+[assembly: GoPositionMap("TokenOwnerUnderCollection.go", "TokenOwnerUnderCollection.cs", "AB48goKCgoKCAAcQgqaCgoKmgoKCgoKClIKUgoKmmIKCpoKSgpKCpKTIgoKCgoKCgqKCgoKCgoKCgpSUlIKC", "49-53:1;82-91:1;99-112:2", "", "", "", "50:40,51:9")]
 // </GoSourcePositionMaps>
 
 namespace go;

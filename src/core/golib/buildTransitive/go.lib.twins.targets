@@ -17,7 +17,7 @@
 
     ONE definition, three importers, as go.lib.symbols.targets: go.lib.targets (every NuGet consumer of a go.*
     package), the repository's src/Directory.Build.targets (every in-tree project) and the Directory.Build.targets
-    that `go2cs -recurse` generates (a module conversion in local-reference mode). The guard property keeps a second
+    that go2cs writes beside a conversion outside the repository (a module's, or one package's). The guard property keeps a second
     import inert.
 
     What a consumer may set, and only that:

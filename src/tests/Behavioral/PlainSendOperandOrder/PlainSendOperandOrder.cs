@@ -77,10 +77,9 @@ internal static partial void main() {
 
     log = default;
     var (ᴛ9, ᴛ10) = pair();
-    var evalᴛ9 = must(ᴛ9, ᴛ10);
-    ch.ᐸꟷ(evalᴛ9);
-    var evalᴛ10 = ᐸꟷ(ch);
-    fmt.Println("bare:", log, evalᴛ10);
+    ch.ᐸꟷ(must(ᴛ9, ᴛ10));
+    var evalᴛ9 = ᐸꟷ(ch);
+    fmt.Println("bare:", log, evalᴛ9);
 }
 
 } // end main_package

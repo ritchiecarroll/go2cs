@@ -78,8 +78,7 @@ internal static void deferred(ж<nint> @out, params ꓸꓸꓸnint xsʗp) { GoFra
 
     var xsʗ1 = xs;
     defer([GoFunc("deferred.func1")] () => {
-        var evalᴛ1 = sum(xsʗ1.ꓸꓸꓸ);
-        @out.Value = evalᴛ1;
+        @out.Value = sum(xsʗ1.ꓸꓸꓸ);
     }, ref ᒐ);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 

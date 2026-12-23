@@ -816,8 +816,11 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         // and the keystone tether is blind to exactly the buffer arguments (pipe2's `*[2]int32`,
         // readlinkat's `*[N]byte`) whose mid-syscall unpinning the record exists to prevent.
         // Pin-only holds are zero-length by construction and never take this arm.
-        if (pin.Length > 0 && pin.PinnedTarget is not null && (nuint)pin.WindowPointer == address)
-            return true;
+        // Such a pin holds the array's elements, never the slot of the array value itself, which can move: a number read
+        // there (unsafe.Pointer.FromBoxObject over `&s[i]` of a [][2]int) is not the pointer Go has, and counting it pinned
+        // made `p + 8` read the value's own fields.
+        if (pin.Length > 0 && pin.PinnedTarget is not null)
+            return (nuint)pin.WindowPointer == address;
 
         fixed (void* ptr = &this.ValueSlot)
             return (nuint)ptr == address;

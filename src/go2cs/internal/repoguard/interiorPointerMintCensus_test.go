@@ -123,7 +123,7 @@ const (
 // keeps. `carries` names what keeps the storage where the address says it is.
 var nativeMints = map[string]interiorMintRow{
 	mintGolib + "GoTypeOps.cs|NativeView":   {1, "carries: NativeDerivation.Kept of the native box it views as another type, as PointerExtensions.Reinterpret's native arm does"},
-	mintGolib + "GoTypeOps.cs|NewNativeBox": {1, "C memory: the element-typed door; its callers are NativeStructMarshal's decodeWord, below, and CgoPointerWords.DecodeWord"},
+	mintGolib + "GoTypeOps.cs|NewNativeBox": {2, "C memory: the element-typed door; its callers are NativeStructMarshal's decodeWord, below, and CgoPointerWords.DecodeWord. The second site is the next member, INativeView.NativeViewOf, which carries NativeDerivation.Kept of the box the address was read from"},
 	mintGolib + "NativeStructMarshal.Deep.cs|decodeWord": {1, "C memory: a pointer word native code left, which names nothing inside any Go copy the marshaller made " +
 		"(the copies are tested first)"},
 	mintGolib + "NativeStructMarshal.Deep.cs|NewNativeBox":   {1, "C memory: forwards decodeWord's word to GoTypeOps.NewNativeBox"},

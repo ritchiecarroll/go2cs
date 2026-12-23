@@ -49,7 +49,7 @@ using static go.PackageVarGoroutineForeignStart.runner_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("runner.go", "runner.cs", "yoKCkKI=", "7-7:1")]
+[assembly: GoPositionMap("runner.go", "runner.cs", "yoKCkJI=", "7-7:1")]
 // </GoSourcePositionMaps>
 
 namespace go.PackageVarGoroutineForeignStart;

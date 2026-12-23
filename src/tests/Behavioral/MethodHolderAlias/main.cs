@@ -19,7 +19,7 @@ partial struct field {
 
 internal static nint Area⁔(/*this*/ field f) { return Area(f.s.W.Len, f.s.H.Len) + (nint)Unit; }
 
-public static nint 量 = 5;
+internal static nint 量 = 5;
 
 internal static nint Weight⁔(/*this*/ field f) { return 量 * 2; }
 

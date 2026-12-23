@@ -254,6 +254,7 @@ namespace go;
                         }
 
                         deferred = Pop();
+                        handling.DeferredCall = deferred;
 
                         if (deferred is Action action)
                             action();
@@ -513,6 +514,12 @@ namespace go;
 
         System.Reflection.MethodBase? catcher = site[^1].GetMethod();
 
+        return catcher is not null && catcher != RunMethod && RegisteredCall(deferred).Method == catcher;
+    }
+
+    // The function a registration stands for.
+    private static Delegate RegisteredCall(object deferred)
+    {
         // A deferred call that recovers is registered through RecoveringCall; the call it stands for is the one compared.
         if (deferred is Action { Target: RecoveringCall recovering })
             deferred = recovering.Call;
@@ -523,8 +530,66 @@ namespace go;
 
         Delegate called = deferred is DiscardingCall discarding ? discarding.Call : (Action)deferred;
 
-        return catcher is not null && catcher != RunMethod && golib.GoFuncPair.Underlying(called).Method == catcher;
+        return golib.GoFuncPair.Underlying(called);
     }
+
+    /// <summary>
+    /// Whether the function literal whose frame is <paramref name="literal"/>, called from <paramref name="caller"/>, is
+    /// the deferred call that runs for <paramref name="panic"/>.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The caller alone does not say. In <c>defer func() { f() }()</c> the call of <c>f</c> ends the deferred literal, so
+    /// optimized code (the JIT's once a method is hot, ReadyToRun's, Native AOT's) jumps to <c>f</c>, and the stack shows
+    /// golib calling <c>f</c>. So the literal is compared with the function that was registered. And the converter
+    /// registers a func value of a defined type, or one with a result, through a closure of its own,
+    /// <c>() => f()</c>, which is not a Go function: called from it, <c>f</c> is the deferred call.
+    /// </para>
+    /// <para>
+    /// By name, which every build keeps. Where a name is missing, or golib's own closure was registered (a deferred call
+    /// with arguments, which the converter may write <c>defer(ᴛ0 => ᴛ0(), f, …)</c>), the caller decides: a panic
+    /// recovered too often is the old behavior, a lost recover is not.
+    /// </para>
+    /// </remarks>
+    [UnconditionalSuppressMessage("Trimming", "IL2026",
+        Justification = "Reads only whether the caller carries GoFuncAttribute. Where the method cannot be read (Native AOT) the literal recovers.")]
+    internal static bool IsTheDeferredCall(PanicException panic, StackFrame literal, StackFrame caller)
+    {
+        DiagnosticMethodInfo? calledFrom = DiagnosticMethodInfo.Create(caller);
+        bool calledByGolib = calledFrom is null || IsGolib(calledFrom);
+
+        if (panic.DeferredCall is not { } deferred)
+            return calledByGolib;
+
+        Delegate call = RegisteredCall(deferred);
+
+        if (DiagnosticMethodInfo.Create(call) is not { } registered || IsGolib(registered))
+            return calledByGolib || IsConverterClosure(calledFrom!.Name, caller.GetMethod());
+
+        if (IsConverterClosure(registered.Name, call.Method))
+            return calledByGolib || calledFrom!.Name == registered.Name;
+
+        return calledByGolib && (DiagnosticMethodInfo.Create(literal) is not { } running || IsGolib(running) || running.Name == registered.Name);
+    }
+
+    // A C# lambda or local function has a name in angle brackets, and one the converter wrote for a Go literal carries
+    // the literal's Go name.
+    private static bool IsConverterClosure(string name, System.Reflection.MethodBase? method) =>
+        name.StartsWith('<') && method?.IsDefined(typeof(GoFuncAttribute), inherit: false) != true;
+
+    /// <summary>
+    /// Whether <paramref name="method"/> is golib's. By the assembly's simple name: a Native AOT image's stack-trace data
+    /// gives its name and version alone, never the whole <see cref="System.Reflection.Assembly.FullName"/>.
+    /// </summary>
+    internal static bool IsGolib(DiagnosticMethodInfo method)
+    {
+        ReadOnlySpan<char> assembly = method.DeclaringAssemblyName;
+        int end = assembly.IndexOf(',');
+
+        return (end < 0 ? assembly : assembly[..end]).SequenceEqual(s_golibName);
+    }
+
+    private static readonly string s_golibName = typeof(GoFrame).Assembly.GetName().Name!;
 
     // GO'S DIRECT-CALL RULE FOR recover (COORD ruling 2026-10-22, Option B). recover returns nil unless it is called
     // directly by the deferred function, and whether a function IS the deferred function depends on how it was called:

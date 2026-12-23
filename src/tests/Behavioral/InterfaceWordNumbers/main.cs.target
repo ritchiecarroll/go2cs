@@ -247,24 +247,22 @@ internal static void directions(channel<nint> c) {
         v = vᴛ1;
 
         foreach (var (_, t) in range(slice<reflect.Type>([named, receive]))) {
-            var evalᴛ1 = v.Type();
             var tʗ1 = t;
             var vʗ1 = v;
-            var evalᴛ2 = refused([GoFunc("directions.func1")] () => {
-                fmt.Print(vʗ1.Convert(tʗ1).Type(), " ");
-            });
+
             var tʗ2 = t;
             var vʗ2 = v;
-            var evalᴛ3 = refused([GoFunc("directions.func2")] () => {
+
+                var tʗ3 = t;
+                var vʗ3 = v;
+            fmt.Println(v.Type(), "to", t, refused([GoFunc("directions.func1")] () => {
+                fmt.Print(vʗ1.Convert(tʗ1).Type(), " ");
+            }), refused([GoFunc("directions.func2")] () => {
                 reflect.New(tʗ2).Elem().Set(vʗ2);
-            });
-            var tʗ3 = t;
-            var vʗ3 = v;
-            var evalᴛ4 = refused([GoFunc("directions.func3")] () => {
-                reflect.MakeMap(reflect.MapOf(reflect.TypeOf((nint)0), tʗ3)).SetMapIndex(reflect.ValueOf((nint)1), vʗ3);
-            });
-            fmt.Println(evalᴛ1, "to", t, evalᴛ2, evalᴛ3,
-                evalᴛ4);
+            }),
+                refused([GoFunc("directions.func3")] () => {
+                    reflect.MakeMap(reflect.MapOf(reflect.TypeOf((nint)0), tʗ3)).SetMapIndex(reflect.ValueOf((nint)1), vʗ3);
+                }));
         }
     }
 }
@@ -281,44 +279,42 @@ internal static void lostDirections(channel<nint> c) {
     receivers.ᐸꟷ(recv);
     senders.ᐸꟷ(send);
     var key = reflect.ValueOf("k");
-    var evalᴛ1 = new map<@string, /*<-*/channel<nint>>{["k"] = recv};
-    var evalᴛ2 = reflect.ValueOf(evalᴛ1);
-    var evalᴛ3 = evalᴛ2.MapIndex(key);
-    var evalᴛ4 = reflect.ValueOf(slice</*<-*/channel<nint>>([recv]));
-    var evalᴛ5 = evalᴛ4.Index(0);
-    var evalᴛ6 = array</*<-*/channel<nint>>([recv]);
-    var evalᴛ7 = reflect.ValueOf(evalᴛ6);
-    var evalᴛ8 = evalᴛ7.Index(0);
+    var evalᴛ1 = reflect.ValueOf(new map<@string, /*<-*/channel<nint>>{["k"] = recv});
+    var evalᴛ2 = evalᴛ1.MapIndex(key);
+    var evalᴛ3 = reflect.ValueOf(slice</*<-*/channel<nint>>([recv]));
+    var evalᴛ4 = evalᴛ3.Index(0);
+    var evalᴛ5 = array</*<-*/channel<nint>>([recv]);
+    var evalᴛ6 = reflect.ValueOf(evalᴛ5);
+    var evalᴛ7 = evalᴛ6.Index(0);
     var recvʗ1 = recv;
-    var evalᴛ9 = reflect.ValueOf([GoFunc("lostDirections.func1")] /*<-*/channel<nint> () => recvʗ1);
-    var evalᴛ10 = evalᴛ9.Call(default);
-    var evalᴛ11 = received(receivers.WithCargo(ChanCargo.Of(new GoChanDir[] { GoChanDir.Both, GoChanDir.Recv }, null)));
-    var evalᴛ12 = new map<@string, channel/*<-*/<nint>>{["k"] = send};
-    var evalᴛ13 = reflect.ValueOf(evalᴛ12);
-    var evalᴛ14 = evalᴛ13.MapIndex(key);
-    var evalᴛ15 = reflect.ValueOf(slice<channel/*<-*/<nint>>([send]));
-    var evalᴛ16 = evalᴛ15.Index(0);
-    var evalᴛ17 = array<channel/*<-*/<nint>>([send]);
-    var evalᴛ18 = reflect.ValueOf(evalᴛ17);
-    var evalᴛ19 = evalᴛ18.Index(0);
+    var evalᴛ8 = reflect.ValueOf([GoFunc("lostDirections.func1")] /*<-*/channel<nint> () => recvʗ1);
+    var evalᴛ9 = evalᴛ8.Call(default);
+    var evalᴛ10 = received(receivers.WithCargo(ChanCargo.Of(new GoChanDir[] { GoChanDir.Both, GoChanDir.Recv }, null)));
+    var evalᴛ11 = reflect.ValueOf(new map<@string, channel/*<-*/<nint>>{["k"] = send});
+    var evalᴛ12 = evalᴛ11.MapIndex(key);
+    var evalᴛ13 = reflect.ValueOf(slice<channel/*<-*/<nint>>([send]));
+    var evalᴛ14 = evalᴛ13.Index(0);
+    var evalᴛ15 = array<channel/*<-*/<nint>>([send]);
+    var evalᴛ16 = reflect.ValueOf(evalᴛ15);
+    var evalᴛ17 = evalᴛ16.Index(0);
     var sendʗ1 = send;
-    var evalᴛ20 = reflect.ValueOf([GoFunc("lostDirections.func2")] channel/*<-*/<nint> () => sendʗ1);
-    var evalᴛ21 = evalᴛ20.Call(default);
-    var evalᴛ22 = received(senders.WithCargo(ChanCargo.Of(new GoChanDir[] { GoChanDir.Both, GoChanDir.Send }, null)));
-    var evalᴛ23 = reflect.ValueOf(new map<@string, channel<nint>>{["k"] = c});
-    var evalᴛ24 = evalᴛ23.MapIndex(key);
+    var evalᴛ18 = reflect.ValueOf([GoFunc("lostDirections.func2")] channel/*<-*/<nint> () => sendʗ1);
+    var evalᴛ19 = evalᴛ18.Call(default);
+    var evalᴛ20 = received(senders.WithCargo(ChanCargo.Of(new GoChanDir[] { GoChanDir.Both, GoChanDir.Send }, null)));
+    var evalᴛ21 = reflect.ValueOf(new map<@string, channel<nint>>{["k"] = c});
+    var evalᴛ22 = evalᴛ21.MapIndex(key);
     foreach (var (_, vᴛ1) in range(slice<lostDirections_type>([
-        new("recv map", evalᴛ3),
-        new("recv slice", evalᴛ5),
-        new("recv array", evalᴛ8),
-        new("recv result", evalᴛ10[0]),
-        new("recv received", evalᴛ11),
-        new("send map", evalᴛ14),
-        new("send slice", evalᴛ16),
-        new("send array", evalᴛ19),
-        new("send result", evalᴛ21[0]),
-        new("send received", evalᴛ22),
-        new("both map", evalᴛ24)
+        new("recv map", evalᴛ2),
+        new("recv slice", evalᴛ4),
+        new("recv array", evalᴛ7),
+        new("recv result", evalᴛ9[0]),
+        new("recv received", evalᴛ10),
+        new("send map", evalᴛ12),
+        new("send slice", evalᴛ14),
+        new("send array", evalᴛ17),
+        new("send result", evalᴛ19[0]),
+        new("send received", evalᴛ20),
+        new("both map", evalᴛ22)
     ]))) {
         ref var from = ref heap(new lostDirections_type(), out var Ꮡfrom);
         from = vᴛ1;
@@ -326,15 +322,14 @@ internal static void lostDirections(channel<nint> c) {
         foreach (var (_, t) in range(slice<reflect.Type>([reflect.TypeOf((namedChan)default), reflect.TypeOf((recvChan)default), reflect.TypeOf((sendChan)default), reflect.TypeOf(recv.AsRecvOnly()), reflect.TypeOf(send.AsSendOnly())]))) {
             var fromʗ1 = from;
             var tʗ1 = t;
-            var evalᴛ25 = refused([GoFunc("lostDirections.func3")] () => {
-                fmt.Print(fromʗ1.v.Convert(tʗ1).Type(), " ");
-            });
+
             var fromʗ2 = from;
             var tʗ2 = t;
-            var evalᴛ26 = refused([GoFunc("lostDirections.func4")] () => {
+            fmt.Println(from.name, "to", t, refused([GoFunc("lostDirections.func3")] () => {
+                fmt.Print(fromʗ1.v.Convert(tʗ1).Type(), " ");
+            }), refused([GoFunc("lostDirections.func4")] () => {
                 reflect.New(tʗ2).Elem().Set(fromʗ2.v);
-            });
-            fmt.Println(from.name, "to", t, evalᴛ25, evalᴛ26);
+            }));
         }
     }
 }

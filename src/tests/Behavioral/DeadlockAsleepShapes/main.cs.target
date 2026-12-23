@@ -127,8 +127,7 @@ internal static partial void main() {
         var reportsʗ1 = reports;
         goǃ([GoFunc("main.func1")] () => { GoFrame ᒐ = default; try {
             defer(Ꮡwg.Done, ref ᒐ);
-            var evalᴛ1 = report(shape);
-            reportsʗ1[i] = evalᴛ1;
+            reportsʗ1[i] = report(shape);
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
     Ꮡwg.Wait();

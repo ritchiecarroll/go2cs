@@ -79,8 +79,7 @@ internal static void show(@string name, reflect.Type t, reflect.Type want) { GoF
     var a = innermostArray(t); if (a != nil) {
         size = a.Size();
     }
-    var evalᴛ1 = chain(t);
-    fmt.Printf("%-30s %-24s %-28s size %d same %v\n"u8, name, t, evalᴛ1, size, AreEqual(t, want));
+    fmt.Printf("%-30s %-24s %-28s size %d same %v\n"u8, name, t, chain(t), size, AreEqual(t, want));
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static reflect.Type i32 = reflect.TypeOf((int32)0);

@@ -282,17 +282,26 @@ public static partial class GoReflect
     /// </remarks>
     public static bool GoDirectIfaceWordIsNil(object? value, Type t, nint[]? arrayDims = null)
     {
-        return goDirectIfaceWordIsNil(value, t, arrayDims, 0);
+        return IsNilGoValue(goDirectIfaceWordOf(value, t, arrayDims, 0));
     }
 
-    private static bool goDirectIfaceWordIsNil(object? value, Type t, nint[]? arrayDims, int depth)
+    /// <summary>
+    /// The one pointer, map, chan or func a live value of a pointer-shaped type reduces to; null where that is nil.
+    /// </summary>
+    internal static object? GoDirectIfaceWordOf(object? value, Type t, nint[]? arrayDims = null)
+    {
+        object? word = goDirectIfaceWordOf(value, t, arrayDims, 0);
+        return IsNilGoValue(word) ? null : word;
+    }
+
+    private static object? goDirectIfaceWordOf(object? value, Type t, nint[]? arrayDims, int depth)
     {
         // A missing value reduces to a nil word, and so does anything we cannot walk: the caller
         // asked about a type it had already classified pointer-shaped, so an unwalkable shape here
         // is a bridge gap, and "nil" is the answer that reports the zero value rather than
         // inventing a live pointer.
         if (value is null || depth > MaxLayoutDepth)
-            return true;
+            return null;
 
         // Unwrap adapter carriers FIRST, and unwrap them exactly as GoDynamicTypeOf does — the
         // caller pairs this value with the type GoDynamicTypeOf reported, so the two walks have to
@@ -308,21 +317,21 @@ public static partial class GoReflect
         else if (value is IValueAdapter { Value: not null } valueAdapter)
             value = valueAdapter.Value;
         else if (value is IGoAdapter && NilFuncOf(value) is not null)
-            return true; // a shell or adapter over a null func: GoDynamicTypeOf reports the func type, and its word is nil
+            return null; // a shell or adapter over a null func: GoDynamicTypeOf reports the func type, and its word is nil
 
         switch (KindOf(t))
         {
             case Pointer or UnsafePointer or Map or Chan or Func:
-                return IsNilGoValue(value);
+                return value;
 
             case Array:
             {
                 Type? elem = ElementType(t);
 
                 if (elem is null)
-                    return true;
+                    return null;
 
-                return goDirectIfaceWordIsNil(firstArrayElement(value, elem), elem,
+                return goDirectIfaceWordOf(firstArrayElement(value, elem), elem,
                     arrayDims is { Length: > 1 } ? arrayDims[1..] : null, depth + 1);
             }
 
@@ -337,17 +346,18 @@ public static partial class GoReflect
                         continue;
 
                     if (word is not null)
-                        return true;
+                        return null;
 
                     word = field;
                 }
 
-                return word is not { } carrier ||
-                       goDirectIfaceWordIsNil(carrier.Read(value), carrier.Type, carrier.ArrayDims, depth + 1);
+                return word is { } carrier
+                    ? goDirectIfaceWordOf(carrier.Read(value), carrier.Type, carrier.ArrayDims, depth + 1)
+                    : null;
             }
 
             default:
-                return true;
+                return null;
         }
     }
 

@@ -467,8 +467,7 @@ internal static partial nint backGoForeign(anonBox_V a) {
     var c = new channel<nint>(0);
     var cʗ1 = c;
     goǃ([GoFunc("backGoForeign.func1")] (lib.Pitch p) => {
-        var evalᴛ1 = p.Double();
-        cʗ1.ᐸꟷ(evalᴛ1);
+        cʗ1.ᐸꟷ(p.Double());
     }, a);
     return ᐸꟷ(c);
 }

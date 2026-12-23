@@ -677,6 +677,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckCrossPackageExportedVarAddress() => CheckTarget("CrossPackageExportedVarAddress");
 
     [TestMethod]
+    public void CheckCrossPackageInterfaceDepth() => CheckTarget("CrossPackageInterfaceDepth");
+
+    [TestMethod]
     public void CheckCrossPackagePointerEmbedHop() => CheckTarget("CrossPackagePointerEmbedHop");
 
     [TestMethod]
@@ -993,6 +996,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckElidedStructInterfaceField() => CheckTarget("ElidedStructInterfaceField");
+
+    [TestMethod]
+    public void CheckEmbedAtTwoDepths() => CheckTarget("EmbedAtTwoDepths");
 
     [TestMethod]
     public void CheckEmbedDepthMethodPromotion() => CheckTarget("EmbedDepthMethodPromotion");
@@ -2540,6 +2546,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckNamedResultLambdaInfer() => CheckTarget("NamedResultLambdaInfer");
 
     [TestMethod]
+    public void CheckNamedResultReadAfterReturn() => CheckTarget("NamedResultReadAfterReturn");
+
+    [TestMethod]
     public void CheckNamedResultReadByDefer() => CheckTarget("NamedResultReadByDefer");
 
     [TestMethod]
@@ -3200,6 +3209,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckPointerParamClosureRepoint() => CheckTarget("PointerParamClosureRepoint");
 
     [TestMethod]
+    public void CheckPointerParamDefinedAgain() => CheckTarget("PointerParamDefinedAgain");
+
+    [TestMethod]
     public void CheckPointerParamInClosure() => CheckTarget("PointerParamInClosure");
 
     [TestMethod]
@@ -3261,6 +3273,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckPointerValueToInterfaceArg() => CheckTarget("PointerValueToInterfaceArg");
+
+    [TestMethod]
+    public void CheckPredeclaredNameShadows() => CheckTarget("PredeclaredNameShadows");
 
     [TestMethod]
     public void CheckPrintfFormatCommaParen() => CheckTarget("PrintfFormatCommaParen");
@@ -3470,6 +3485,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckRecoverWithoutRuntime() => CheckTarget("RecoverWithoutRuntime");
 
     [TestMethod]
+    public void CheckRecoverThroughFuncValue() => CheckTarget("RecoverThroughFuncValue");
+
+    [TestMethod]
     public void CheckRecvArrayFieldElementAddress() => CheckTarget("RecvArrayFieldElementAddress");
 
     [TestMethod]
@@ -3614,6 +3632,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckReflectSliceAtShapes() => CheckTarget("ReflectSliceAtShapes");
 
     [TestMethod]
+    public void CheckReflectSliceLinknamePull() => CheckTarget("ReflectSliceLinknamePull");
+
+    [TestMethod]
     public void CheckReflectStringWindow() => CheckTarget("ReflectStringWindow");
 
     [TestMethod]
@@ -3726,6 +3747,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckRuntimeCallerFrames() => CheckTarget("RuntimeCallerFrames");
+
+    [TestMethod]
+    public void CheckSealedRivalSignature() => CheckTarget("SealedRivalSignature");
 
     [TestMethod]
     public void CheckSelfConstraintCrossPackage() => CheckTarget("SelfConstraintCrossPackage");
@@ -4371,6 +4395,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckUnexportedIfaceDynamicAssert() => CheckTarget("UnexportedIfaceDynamicAssert");
+
+    [TestMethod]
+    public void CheckUnexportedNameIdentity() => CheckTarget("UnexportedNameIdentity");
 
     [TestMethod]
     public void CheckUnicodeConsoleOutput() => CheckTarget("UnicodeConsoleOutput");

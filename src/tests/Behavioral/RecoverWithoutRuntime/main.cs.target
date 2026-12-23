@@ -47,8 +47,7 @@ internal static void check(@string want, Action f) { GoFrame ᒐ = default; try 
         var (err, ok) = v._<error>(ᐧ);
 
         if (!ok || err.Error() != want) {
-            var evalᴛ1 = err.Error();
-            throw panic("want \"" + want + "\", have \"" + evalᴛ1 + "\"");
+            throw panic("want \"" + want + "\", have \"" + err.Error() + "\"");
         }
 
         var (r, okΔ1) = v._<runtimeError>(ᐧ); if (!okΔ1 || r.Error() != want) {

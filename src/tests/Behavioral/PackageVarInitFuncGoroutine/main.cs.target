@@ -15,8 +15,7 @@ internal static nint result;
     var done = new channel<nint>(0);
     var doneʗ1 = done;
     goǃ([GoFunc("init.0.func1")] () => {
-        var evalᴛ1 = square(@base);
-        doneʗ1.ᐸꟷ(evalᴛ1);
+        doneʗ1.ᐸꟷ(square(@base));
     });
     result = ᐸꟷ(done);
     fmt.Println("init", result);

@@ -209,7 +209,7 @@ with zero bytes allocated, Go's aliasing and equality, the chunk cost, a type wi
 fresh boxes, and a dropped backing being collected.)
 <!-- The table: src/core/golib/ж.ElemRefBox.cs:168 (`internal static ж<T> OfArrayElement(array<T> array, int index)`),
      the chunk: src/core/golib/ж.ElemRefBox.cs:160 (`private const int ElementBoxChunk = 64;`), the first of the
-     three Ꮡ(array<T>, …) overloads: src/core/golib/builtin.cs:2904 (`return ElemRefBox<T>.OfArrayElement(target, index);`).
+     three Ꮡ(array<T>, …) overloads: src/core/golib/builtin.cs:2892 (`return ElemRefBox<T>.OfArrayElement(target, index);`).
      Commits 8a714cf6dd, edb753ebca, 29d469bc11. The slice<T> overloads keep a fresh box per expression. -->
 
 (Guarded by the `SlicePointerIdentity` behavioral output test — self identity, distinctness, re-slice and re-slice-of-re-slice aliasing, the in-capacity `append` result, array-vs-slice-over-that-array, struct elements, a write through an element pointer observed through both views, and `map[*int]` store/overwrite/lookup/miss including a lookup keyed through a *different* window — vs `go run`. Counter-proven: pre-fix **every** identity assertion printed `false`, both map lookups returned empty, and `len(m)` grew from 2 to 3 on the overwrite.)
@@ -551,7 +551,7 @@ The same edge covers **mutually** recursive closures (`even`/`odd`, each literal
 ## A nested closure's capture snapshot reads the enclosing closure's snapshot
 When a heap-boxed **ref-local is used by VALUE** (its address is not taken) and captured by NESTED closures, it is not box-ref'd — it is snapshot-copied: the converter declares `var mʗ1 = m;` before the closure and the closure uses `mʗ1`, so the uncapturable `ref`-local `m` is never referenced inside the lambda. The snapshot chain must be threaded through each level. A capture generated for an **inner** closure that lands inside an **outer** closure's body must read the outer closure's snapshot, not the enclosing method's ref-local — the shape testing/fuzz.go's `run` closure has, capturing `fn := reflect.ValueOf(ff)` (a heap-boxed `reflect.Value`) and spawning `go tRunner(t, func(t){ … fn.Call(args) })` from inside itself, where the method-level `fn` is a ref-local uncapturable inside a closure (CS8175). The guard's own shape emits it:
 
-<!-- source: src/tests/Behavioral/FuncLitArgCapture/main.cs:37-48 -->
+<!-- source: src/tests/Behavioral/FuncLitArgCapture/main.cs:37-47 -->
 ```csharp
 ref var p = ref heap<payload>(new payload(vals: [1, 2, 3, 4]), out var Ꮡp);
 var @out = new channel<nint>(1);
@@ -561,8 +561,7 @@ var pʗ1 = p;
     var outʗ2 = outʗ1;
     var pʗ2 = pʗ1;
     goǃ([GoFunc("nestedStructCapture.func1.1")] () => {
-        var evalᴛ1 = pʗ2.sum();
-        outʗ2.ᐸꟷ(evalᴛ1);
+        outʗ2.ᐸꟷ(pʗ2.sum());
     });
 }
 ```
@@ -943,7 +942,7 @@ So the run-time form answers through **`GoReflect.TryGoSizeOf`** — the same Go
 reflection bridge already stamps into a descriptor's `Size_`, and the same one `reflect.Type.Size()`
 reads:
 
-<!-- source: src/core/unsafe/unsafe.cs:2219-2227 -->
+<!-- source: src/core/unsafe/unsafe.cs:2251-2259 -->
 ```csharp
 public static uintptr Sizeof<T>(T x) {
     // TryGoSizeOf answers derivability separately from the size, which matters here: the old
@@ -1509,7 +1508,7 @@ var u uintptr
 *(*unsafe.Pointer)(unsafe.Pointer(pq)) = nil         // pq a **node
 ```
 
-<!-- source: src/tests/Behavioral/UnsafePointerCastStore/main.cs.target:194, 204, 209, 229, 247 -->
+<!-- source: src/tests/Behavioral/UnsafePointerCastStore/main.cs.target:193, 203, 208, 228, 246 -->
 ```csharp
         q = Ꮡ(new node(16));
 …
@@ -2012,7 +2011,7 @@ internal static ж<bool> boolFieldAddr(ж<types.Config> conf, @string name) {
 }
 ```
 
-The conversion back, `@unsafe.Pointer.To<T>`, is the number conversion: it and `ж<T>`'s `explicit operator ж<T>(uintptr)` share one body, `ж<T>.FromNumber`. <!-- src/core/unsafe/unsafe.cs:766 `return ж<T>.FromNumber(number, p.m_retainedSource);` (To<T>(Pointer? p), after the pointer-variable view, which answers only for T = unsafe.Pointer); src/core/golib/ж.cs:1211 `return FromNumber(value, carried: null);` (the uintptr operator). The sample spelled the cast (ж<bool>)(uintptr)(…) until the interior-pointer cut (837a413fdc); the .4 -tests regen moved the cited test file to the new spelling. --> That body builds a **native-address** box over whatever number it is handed (`m_nativeAddr`), so the `.Value` store writes a `bool` at the numeric value of an order token — an access violation when that page is not mapped, and silent heap corruption when it is. Without the table below it kills `go/types`' converted test host outright at the first test that reaches the idiom, `TestCheck/blank.go`; the fault arrives as a bare `System.AccessViolationException` in `testFilesImpl` with no frame below it, because the faulting store is inlined at the call site. <!-- with 542 verdicts behind it, when measured -->
+The conversion back, `@unsafe.Pointer.To<T>`, is the number conversion: it and `ж<T>`'s `explicit operator ж<T>(uintptr)` share one body, `ж<T>.FromNumber`. <!-- src/core/unsafe/unsafe.cs:767 `return ж<T>.FromNumber(number, p.m_retainedSource);` (To<T>(Pointer? p), after the pointer-variable view, which answers only for T = unsafe.Pointer); src/core/golib/ж.cs:1214 `return FromNumber(value, carried: null);` (the uintptr operator). The sample spelled the cast (ж<bool>)(uintptr)(…) until the interior-pointer cut (837a413fdc); the .4 -tests regen moved the cited test file to the new spelling. --> That body builds a **native-address** box over whatever number it is handed (`m_nativeAddr`), so the `.Value` store writes a `bool` at the numeric value of an order token — an access violation when that page is not mapped, and silent heap corruption when it is. Without the table below it kills `go/types`' converted test host outright at the first test that reaches the idiom, `TestCheck/blank.go`; the fault arrives as a bare `System.AccessViolationException` in `testFilesImpl` with no frame below it, because the faulting store is inlined at the call site. <!-- with 542 verdicts behind it, when measured -->
 
 The information needed to do better is never actually lost. `reflect.Value.Addr` surfaces the **real aliasing box** — an addressable Value already carries `addrBox`, minted by `GoReflect.FieldAliasBox` — and only the projection to a scalar discards it. So golib's `ManagedPointerTokens` (`golib/ж.PointerTokens.cs`) remembers the association the projection drops: the token that was handed out, and the box it named. `reflectPointerToken` registers on the way out, and the `uintptr → ж<T>` operator consults the table **first**, so a token that came from there recovers its own box and aliases the original storage exactly as Go's pointer would. Everything else keeps the native-address route.
 
@@ -2033,7 +2032,7 @@ Kubernetes' conversion-gen converts a slice by its header when the two element t
 		in := ConfigA{Env: live()}
 		out := *(*[]EnvB)(unsafe.Pointer(&in.Env))
 ```
-<!-- source: src/tests/Behavioral/UnsafeSliceElementView/main.cs.target:153-154 -->
+<!-- source: src/tests/Behavioral/UnsafeSliceElementView/main.cs.target:152-153 -->
 ```csharp
         ref var @in = ref heap<ConfigA>(new ConfigA(Env: live()), out var Ꮡin);
         var @out = ~Ꮡin.ᏑEnv.Reinterpret<slice<EnvA>, slice<EnvB>>();
@@ -2273,8 +2272,8 @@ pointer, a layout-only first field and a second field refused) and the behaviora
 protobuf's protoreflect (`typeOf`, `valueOfIface`, `getIface`) and reflect2 (`unpackEFace`, `packEFace`) view an
 interface variable as Go's two words. An interface here is one object reference, so the address route refused the
 first read. golib's `InterfaceHeaderBox` serves `Reinterpret<I, H>` when `I` is an interface and `H` has exactly two
-non-blank fields, both `unsafe.Pointer`, with any blank an EMPTY array (protoreflect's `_ [0]any`), so the words sit
-at offsets 0 and 8. Go's own typed shapes (`abi.EmptyInterface`, runtime's `eface`) are not that shape and keep
+non-blank fields, both `unsafe.Pointer` (or a non-empty interface's own shape, below), with any blank an EMPTY array
+(protoreflect's `_ [0]any`), so the words sit at offsets 0 and 8. Go's own typed shapes (`abi.EmptyInterface`, runtime's `eface`) are not that shape and keep
 their emission. It materializes the header from the live interface on each access:
 
 - **Type** is an `unsafe.Pointer` to the canonical `*abi.Type` of the dynamic type, the descriptor `reflect.TypeOf`
@@ -2285,7 +2284,11 @@ their emission. It materializes the header from the live interface on each acces
   word is the `*rtype`, not the adapter. A named pointer type (`type P *T`) is a pointer too: it is emitted as a
   generated struct over the `ж<T>` box, and its Data is the box the struct holds, nil for P's nil, so
   `unpackEFace(P(p)).data == unsafe.Pointer(p)` as in Go. Every other dynamic type reads a pointer to a fresh box
-  holding a copy.
+  holding a copy. Go's word for a live `struct{ P *T }` or `[1]*T` is the P. Here it is the copy's address too, and the
+  copy remembers the P (`InterfaceHeaders.OnePointerIn`): a program that keeps the word in a variable and loads a pointer
+  through that variable's address, `*(*unsafe.Pointer)(unsafe.Pointer(&word))`, gets the P (`Pointer.LoadWord`), which is
+  json-iterator's read wherever reflect2's `LikePtr` answers true. The P packed as Data under such a type is the value
+  that holds it (`OnePointerValueOf`).
 - **The numbers** (`uintptr(word)`) are the ones a Go program can compare, and they survive a collection: reflect2 and
   goccy/go-json key a cache on `uintptr(type word)`. `unsafe.Pointer.FromInterfaceWord` mints both words. Type, and
   Data of a pointer, have the number `unsafe.Pointer(p)` has; an `unsafe.Pointer` is its own Data. A map, chan or func is
@@ -2310,11 +2313,87 @@ type takes the same words: json-iterator writes nil into a map for a JSON `null`
 implement the interface are refused by name. The limits are in
 [Known issues](../KnownIssues.md#an-interfaces-type-and-data-words-through-unsafe-have-four-limits).
 
+A FIELD store, `e.rtype = r; e.data = d` (reflect2's `packEFace`), commits too. The converter follows the assignment with
+`global::go.golib.HeaderStore.Commit(e);` (`headerStore.go`) when the pointer's struct is an interface header the package
+being converted views an interface through somewhere; a pointer that is no variable, `(*eface)(unsafe.Pointer(&i)).data = d`,
+is read once into a temporary, after the calls that Go runs before it. A pointer of a defined type, `(*pp).data` and a field promoted through an embedded header
+pointer commit the same way. The store through a field's address, one in a `for` clause, which has no room for the
+commit, and one beside a target that may be the interface itself, which the commit would overwrite
+(`overwritesInterface`), are warned of (`GO2CS2029`). One word at a time passes through headers no interface value has: a Type beside a nil Data,
+or beside the old value's. The box holds such a header (`OnHeaderFieldStore`): the header reads back its own words, the
+interface keeps its last value, and the store of the other word commits the two. If both words have been stored and still
+name no value, the store is refused by name. A direct assignment to the interface in between wins over a held header.
+`(*eface)(p).rtype, (*eface)(p).data = r, d` reads two views before it stores through either, so the second commit takes the
+word it did not store from the first view, or from the interface as that view left it.
+
+```go
+func packEFace(rtype unsafe.Pointer, data unsafe.Pointer) interface{} {
+	var i interface{}
+	e := (*eface)(unsafe.Pointer(&i))
+	e.rtype = rtype
+	e.data = data
+	return i
+}
+```
+
+<!-- illustration: converted from reflect2 v1.0.2's unsafe_eface.go, which the repository holds no converted copy of -->
+```csharp
+internal static any packEFace(@unsafe.Pointer rtype, @unsafe.Pointer data) {
+    ref var i = ref heap<any>(out var Ꮡi);
+    var e = Ꮡi.Reinterpret<any, eface>();
+    e.rtype = rtype;
+    global::go.golib.HeaderStore.Commit(e);
+    e.data = data;
+    global::go.golib.HeaderStore.Commit(e);
+    return i;
+}
+```
+
+**A pointer stepped to another element.** reflect2 computes element i of a slice as `Data + i*size` and hands the result to
+an interface header, to `*(*unsafe.Pointer)(p)` or to `reflect.typedmemmove`. `unsafe.Pointer` arithmetic keeps the box it
+started from (`Pointer.Moved`), so each of these resolves the NUMBER, never that box:
+
+- An element that holds a reference has an order token. The token plus whole strides is a sibling's
+  (`ElementStorages.Element`), which `GoReflect.ResolveNewAtPointee` and `Pointer.PointerVariableAt` ask after the walk
+  down from the box. An element with no reference has an address, and the result is a view at the stepped address
+  (`GoReflect.TryStepped`). `reflect.NewAt` and the `typedmemmove` bridge take both through `steppedPointerAt`.
+- An element that is itself an ARRAY has neither: Go lays out `[][2]int` as one run, where each element here holds its own
+  backing. `Moved` therefore steps between the element boxes, by the element's Go size (`IArrayElementStep`), and takes the
+  rest of the offset inside the sibling.
+- A step that reaches no element is refused by name where an interface header takes it.
+
+**A non-empty interface's own header.** Go's first word of a non-empty interface is an `*itab`, not the type. reflect2's
+`IFaceToEFace` reads it through `type iface struct { itab *itab; data unsafe.Pointer }`, with
+`type itab struct { ignore, rtype unsafe.Pointer }`. `InterfaceHeaderBox` serves that shape over a variable of an interface
+type with methods: `itab` is nil for a nil interface, and otherwise one pointer per interface type and dynamic type, to an
+itab whose `rtype` is the type word above. Its first field, Go's `*interfacetype`, reads nil. A store of the itab stores the
+type it holds, and a store of `data` alone keeps it (reflect2's `assertType`). The converter gives a store to either field
+the same `HeaderStore.Commit` (`isInterfaceHeaderStruct`). An itab declared with other fields is not served.
+
+**An interface reached through a pointer value.** `(*iface)(ptr)` over a field's address, or a cast to a defined pointer type,
+`efacePtr(unsafe.Pointer(&v))`, is not `Reinterpret` but a number or pointer conversion. golib compiles the header view for
+the header types a compilation registers, as it does for slice headers: go2cs-gen registers each struct shaped as an
+interface header that a package reads fields of through a pointer (`FieldAccessGenerator.IsInterfaceHeaderShaped`), and
+`SliceHeaderViews.TryMint` answers the view where the pointer names an interface variable.
+
+**A pointer to a header is a pointer to what it heads.** MakeSlice packs `&sliceHeader{Data, Len, Cap}` under the type
+`*[]T`. The commit answers a new variable holding the slice those words name, sharing its elements
+(`HeaderValues.TryRead`); a header VIEW of a slice variable answers that variable. MakeMap packs `&m`, where `m` is
+the map's word in an `unsafe.Pointer` variable, under `*map[K]V`: the commit answers a variable holding that map
+(`GoReflect.MapBoxOfWordSlot`). `unsafe.Pointer(&m)` keeps `&m` as written, in a positional struct literal too: `eface{t, p}`
+is emitted `new eface(t, p)`, since `p.Value` is the number alone. Go would make the header struct and the slice one variable; here a later store to one is not
+seen through the other.
+
 Guarded by: GolibTests' `InterfaceHeaderBoxTests`, the converter's
-`TestInterfaceHeaderStoreCommitsOnlyTheWholeInterfaceHeader` (the two whole stores commit; a field store, a
-listNode-like struct, the header shape over a non-interface and a padded shape keep their emission), and the
+`TestInterfaceHeaderStoresCommitThroughAViewedInterfaceOnly` (the two whole stores commit, and so does a field store; a
+listNode-like struct and a padded shape keep their emission), and the
 behavioral `InterfaceHeaderWords` (reflect agreement for int32, string, a struct, `*T`, a map and nil; typeOf;
-round trips; a pointer pack; against Go). A named pointer type: GolibTests' `InterfaceHeaderNamedPointerTests` and
+round trips; a pointer pack; against Go). The field stores: `TestInterfaceHeaderFieldStoresCommit` and the behavioral
+`ReflectSliceLinknamePull` (`packEFace` of a pointer, a string, a defined int and a nil pointer; Data before Type; a store over
+another type's value; both words in one statement, through one view or two; through a parameter; against Go). A non-empty
+interface's header and an interface reached through a pointer value: `InterfaceHeaderBoxTests`, GenTests'
+`AnInterfaceHeaderShapedRecordIsRegisteredAsAHeaderView` and the same row's `faces`. Stepped pointers, MakeSlice and MakeMap:
+GolibTests' `SliceElementHeaderTests` and the same row's `elements` and `made`. A named pointer type: GolibTests' `InterfaceHeaderNamedPointerTests` and
 the behavioral `InterfaceHeaderNamedPointer` (`type P *pair`, `type Q *int` and `type PA *[4]int` packed with nil and live Data words,
 type assertions, a write through the result, reflect, and the unpacked Data word of P(p) and P(nil), against Go).
 The numbers: GolibTests' `InterfaceWordNumberTests` and the behavioral `InterfaceWordNumbers` (a cache keyed on the type
@@ -3268,7 +3347,7 @@ unrelated in C#, so a conversion between two of them, `P2(np)` or `P(q)`, passes
 named pointer is the struct's default (`P np = default;`), which holds no box, and its conversion to the box answers
 that null box, which golib reads as nil, so nil survives the round trip:
 
-<!-- source: src/tests/Behavioral/DefinedNamedPointer/main.cs:98-101 -->
+<!-- source: src/tests/Behavioral/DefinedNamedPointer/main.cs:97-100 -->
 ```csharp
         P np = default;
         var q = new P2((ж<pair>)np);
@@ -3804,7 +3883,8 @@ collision-named field.
   The view reads the field or the boxed slice as it is now, and a header store through a field's view commits into
   the field. A store through an interface's data word is refused by name: that word names a copy of the slice the
   interface holds, so the store could never reach the interface. A pointer to an interface variable is not a slice
-  header (Go reads the interface's two words there), so no view is built over it. A field that is not a slice, and
+  header (Go reads the interface's two words there), so no view is built over it. A variable of a defined slice
+  type (`type Tags []string`) has the same view, which wraps the stored slice in the defined type. A field that is not a slice, and
   a three-word struct that is not a header, are refused as before. The header type must be one
   the package reads a field of through a pointer (a `GoFieldAccess` record, as reflect2's `sliceHeader` is): go2cs-gen
   registers each such struct shaped as a slice header, and golib builds the view only for a registered type. Guarded
@@ -4478,7 +4558,7 @@ equal to the source. A store of a whole array writes N elements and leaves the o
 	strs := (*[2]string)(np)
 	nested := (*[2][3]int32)(np)
 ```
-<!-- source: src/tests/Behavioral/NilArrayPointerFromUnsafePointer/main.cs.target:40-41 -->
+<!-- source: src/tests/Behavioral/NilArrayPointerFromUnsafePointer/main.cs.target:38-39 -->
 ```csharp
     var strs = @unsafe.Pointer.ToArrayOf<@string>(np, 2);
     var nested = @unsafe.Pointer.ToArrayOf<array<int32>>(np, 2, 3);

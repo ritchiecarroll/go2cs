@@ -14,8 +14,7 @@ internal static void @try(@string name, Func<byte> f) { GoFrame ᒐ = default; t
             fmt.Printf("%s: %v\n"u8, name, r);
         }
     }, ref ᒐ);
-    var evalᴛ1 = f();
-    fmt.Printf("%s: read %d\n"u8, name, evalᴛ1);
+    fmt.Printf("%s: read %d\n"u8, name, f());
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void main() {

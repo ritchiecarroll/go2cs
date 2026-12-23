@@ -21,8 +21,7 @@ internal static void line(@string tag, Func<any> f) { GoFrame ᒐ = default; try
             fmt.Println(tag, "PANIC");
         }
     }, ref ᒐ);
-    var evalᴛ1 = f();
-    fmt.Println(tag, evalᴛ1);
+    fmt.Println(tag, f());
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static slice<ж<array<nint>>> made() {

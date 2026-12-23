@@ -4382,8 +4382,15 @@ func refuseShapeWitnessSites(pkg *packages.Package, selection map[types.Object]*
 
 			// ONWARD: a selected T (the box, with no C# clause) handed to a generic that keeps a nominal clause at
 			// that position -- one the closure cannot select (another package's, or an inline or foreign
-			// constraint) -- would meet a constraint the box cannot satisfy.
+			// constraint) -- would meet a constraint the box cannot satisfy. A function of another package whose body
+			// answers the same for the interface is called with that (foreignValuePositionsIn).
 			if len(scope) > 0 {
+				var interfaceForm map[int]types.Type
+
+				if fn, isFunc := pkg.TypesInfo.Uses[ident].(*types.Func); isFunc {
+					interfaceForm = v.foreignValuePositionsIn(fn, instance, func(tp *types.TypeParam) bool { _, inScope := scope[tp]; return inScope })
+				}
+
 				for i := range instance.TypeArgs.Len() {
 					argTypeParam, isTypeParam := types.Unalias(instance.TypeArgs.At(i)).(*types.TypeParam)
 
@@ -4395,7 +4402,7 @@ func refuseShapeWitnessSites(pkg *packages.Package, selection map[types.Object]*
 						continue
 					}
 
-					if constraint, kept := v.shapeWitnessKeptClause(origin, i, selection); kept {
+					if constraint, kept := v.shapeWitnessKeptClause(origin, i, selection); kept && interfaceForm[i] == nil {
 						refuse(ident.Pos(), "%s hands the witnessed type parameter %s to %s's %s, which keeps its C# constraint: the witnessed value is the box or the value itself and does not implement it in C#", types.ExprString(ident), argTypeParam.Obj().Name(), ident.Name, constraint)
 					}
 				}

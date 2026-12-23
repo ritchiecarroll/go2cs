@@ -693,8 +693,8 @@ func (v *Visitor) nativeBackedArrayPointerStore(lhs ast.Expr, rhs ast.Expr) (str
 // COORD ruling 2026-12-06 (protobuf option 1).
 //
 // SCOPE: x is an INTERFACE and H the interface-header shape (isInterfaceHeaderStruct). Every other store through a
-// pointer conversion keeps its emission; a field store (`e.rtype = r`) is not this shape and is not committed (golib's
-// box refuses it by name on its next access). The standard library has no such site.
+// pointer conversion keeps its emission. A field store (`e.rtype = r`) is committed after its statement
+// (interfaceHeaderFieldCommits). The standard library has no such site.
 func (v *Visitor) interfaceHeaderStore(lhs ast.Expr, rhs ast.Expr) (string, bool) {
 	star, isStar := ast.Unparen(lhs).(*ast.StarExpr)
 
@@ -731,8 +731,14 @@ func (v *Visitor) interfaceHeaderStore(lhs ast.Expr, rhs ast.Expr) (string, bool
 
 // isInterfaceHeaderStruct reports whether t is a struct laid out as Go's interface header: exactly two non-blank fields,
 // both unsafe.Pointer (Type, then Data), with any blank field an EMPTY array (protobuf's `_ [0]any`, which takes no
-// storage), so the two words sit at offsets 0 and 8. golib's InterfaceHeaderBox admits the same shape.
+// storage), so the two words sit at offsets 0 and 8. The first may instead be a pointer to an itab, a struct of exactly
+// two unsafe.Pointer fields (reflect2's `iface{itab *itab; data unsafe.Pointer}`), which heads an interface that has
+// methods. golib's InterfaceHeaderBox admits the same shapes.
 func isInterfaceHeaderStruct(t types.Type) bool {
+	return hasInterfaceHeaderWords(t, true)
+}
+
+func hasInterfaceHeaderWords(t types.Type, admitItab bool) bool {
 	st, isStruct := t.Underlying().(*types.Struct)
 
 	if !isStruct {
@@ -752,7 +758,10 @@ func isInterfaceHeaderStruct(t types.Type) bool {
 			return false
 		}
 
-		if basic, isBasic := types.Unalias(field.Type()).(*types.Basic); !isBasic || basic.Kind() != types.UnsafePointer {
+		itab, isPointer := types.Unalias(field.Type()).(*types.Pointer)
+		isItab := admitItab && words == 0 && isPointer && hasInterfaceHeaderWords(itab.Elem(), false)
+
+		if !isItab && !isBasicKind(field.Type(), types.UnsafePointer) {
 			return false
 		}
 
@@ -823,6 +832,22 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 	lhsLen := len(lhsExprs)
 	rhsLen := len(rhsExprs)
 
+	// A store to a field of an interface's header, `e.rtype = r`, is committed by a statement of its own after this one
+	// (interfaceHeaderFieldCommits). A for statement's init or post clause has no room for it, and keeps the store alone:
+	// golib's header box panics by name at its next access.
+	var headers []interfaceHeaderTarget
+
+	if assignStmt.Tok == token.ASSIGN && format.useNewLine && format.includeSemiColon {
+		headers = v.interfaceHeaderTargets(lhsExprs)
+
+		// Go runs what stands before a pointer in a list of targets before it.
+		for _, header := range headers {
+			if header.ahead && lhsLen > 1 {
+				v.operandOrderAhead = header.store.pointer.End()
+			}
+		}
+	}
+
 	// Go reads the statement's operands, its left side's included, after its calls (operandOrder.go).
 	if lhsLen == rhsLen {
 		var stores []ast.Expr
@@ -849,6 +874,23 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 
 		endOperandOrder := v.beginOperandOrder(stores, false, v.tupleOperands(lhsLen, rhsExprs)...)
 		defer endOperandOrder()
+	}
+
+	// A header's pointer that is evaluated ahead of the statement reads the calls that moved ahead of it.
+	if len(headers) > 0 {
+		commits := v.interfaceHeaderFieldCommits(headers, func(name string, value string) {
+			if hoistBuf.Len() == 0 {
+				hoistBuf.WriteString(v.newline)
+			}
+
+			hoistBuf.WriteString(fmt.Sprintf("%svar %s = %s;%s", v.indent(v.indentLevel), name, value, v.newline))
+		})
+
+		defer func() {
+			for _, commit := range commits {
+				v.outputBuilder.WriteString(fmt.Sprintf("%s%s%s", v.newline, v.indent(v.indentLevel), commit))
+			}
+		}()
 	}
 
 	// A store through a read-only slice view panics by name, in place of the store (readOnlySliceViewStore). A for
@@ -983,12 +1025,12 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 	}
 
 	// An interface's header stored whole through the interface variable commits to it (interfaceHeaderStore), and so does
-	// a slice's or string's header stored whole through a pointer to it (sliceOrStringHeaderStore).
+	// a header stored whole through any pointer to it (headerStore).
 	if lhsLen == 1 && rhsLen == 1 && assignStmt.Tok == token.ASSIGN {
 		store, isStore := v.interfaceHeaderStore(lhsExprs[0], rhsExprs[0])
 
 		if !isStore {
-			store, isStore = v.sliceOrStringHeaderStore(lhsExprs[0], rhsExprs[0])
+			store, isStore = v.headerStore(lhsExprs[0], rhsExprs[0])
 		}
 
 		if isStore {
@@ -1878,7 +1920,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 			// A slice's or string's header stored whole in a parallel assignment (`*a, *b = *b, *a`) takes the same steps
 			// for the same reasons: its box is evaluated ahead of the right side, and the committing store follows.
 			if tupleTemp == "" && lhsLen > 1 && tupleInPlaceOK && assignStmt.Tok == token.ASSIGN {
-				if box, isHeader := v.sliceOrStringHeaderBox(lhs); isHeader {
+				if box, isHeader := v.headerStoreBox(lhs); isHeader {
 					captured := v.getTempVarName(valueAssignTempRoot(lhs))
 					typeArg := ""
 
@@ -2812,9 +2854,14 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 			} else {
 				if v.isReassignment(ident) {
 					target := signedAssignTarget
+					reAlias := ""
 
 					if len(target) == 0 {
-						target = v.convExpr(lhs, lhsContexts)
+						if v.definesPointerParamAgain(ident, lhs) {
+							target, reAlias = v.pointerParamTarget(lhs, lambdaContext)
+						} else {
+							target = v.convExpr(lhs, lhsContexts)
+						}
 					}
 
 					inPlace := v.valueAssignInPlace(assignStmt, lhs)
@@ -2868,6 +2915,8 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 					if format.includeSemiColon || i < lhsLen-1 {
 						result.WriteRune(';')
 					}
+
+					result.WriteString(reAlias)
 				} else {
 					// A blank-identifier LHS is a C# DISCARD, never a declaration, so no arm below may
 					// name a type for it: `stateFn _ = lexText;` declares a local literally named `_`,

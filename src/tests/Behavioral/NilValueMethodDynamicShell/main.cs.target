@@ -55,8 +55,7 @@ internal static void @try(@string label, Func<@string> f) { GoFrame ᒐ = defaul
             fmt.Printf("%s: panic: %v\n"u8, label, r);
         }
     }, ref ᒐ);
-    var evalᴛ1 = f();
-    fmt.Printf("%s: %s\n"u8, label, evalᴛ1);
+    fmt.Printf("%s: %s\n"u8, label, f());
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static partial @string viaAssert(any v) {

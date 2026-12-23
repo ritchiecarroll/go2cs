@@ -1601,6 +1601,188 @@ func preloadImportedTypeAliases(files []FileEntry, options Options) {
 			}
 		}
 	}
+
+	markAliasKeysOfUnpublishedTypes()
+}
+
+// markAliasKeysOfUnpublishedTypes makes an imported type alias key ambiguous when this package also uses a type that
+// a SECOND package of the same name declares under that name without publishing an alias for it. go-control-plane's
+// discovery service writes genproto's `status.Status`, a struct, in one file, and imports grpc's status in another,
+// which publishes `type Status = internal/status.Status`. Only grpc's package published the key `status.Status`, so
+// nothing marked it, and the field `ErrorDetail *status.Status` was declared with grpc's type: the package compiled,
+// and grpc failed where it read the field (CS0029).
+//
+// The second package's own target is recorded as if it had published one, so every reader of an ambiguous key finds
+// each package's type (see ambiguousImportedTypeAliases). Only a type this package's expressions reach counts: two
+// same-named packages in one import closure are common, and the key keeps its `global using` while one meaning is used.
+// It keeps it too where the published alias denotes the second package's own type, as html/template's `type FuncMap =
+// template.FuncMap` does text/template's: both spellings are one type.
+func markAliasKeysOfUnpublishedTypes() {
+	if currentPackageSource == nil || currentPackageSource.TypesInfo == nil {
+		return
+	}
+
+	type declaration struct {
+		key         string
+		dir         string
+		obj         types.Object
+		isPublished bool // the published alias denotes this very type
+	}
+
+	var declarations []declaration
+
+	for key, publisherDir := range importedTypeAliasSourceDirs {
+		if constImportedTypeAliases.Contains(key) {
+			continue
+		}
+
+		rootPackageName, member, ok := strings.Cut(key, ".")
+
+		if !ok || !token.IsExported(member) {
+			continue
+		}
+
+		var published types.Object
+
+		if publisher := importedPackageSources[publisherDir]; publisher != nil && publisher.Types != nil {
+			published = declaredTypeObject(publisher.Types.Scope().Lookup(member))
+		}
+
+		for dir, source := range importedPackageSources {
+			if dir == publisherDir || source.Types == nil || source == currentPackageSource || getSanitizedIdentifier(source.Name) != rootPackageName {
+				continue
+			}
+
+			if _, recorded := importedTypeAliasTargetsByDir[dir+"\x00"+key]; recorded {
+				continue
+			}
+
+			if obj, ok := source.Types.Scope().Lookup(member).(*types.TypeName); ok && !obj.IsAlias() {
+				declarations = append(declarations, declaration{key, dir, obj, obj == published})
+			}
+		}
+	}
+
+	if len(declarations) == 0 {
+		return
+	}
+
+	used := usedNamedTypes(currentPackageSource.TypesInfo)
+	twoMeanings := make(map[string]bool)
+
+	for _, declared := range declarations {
+		if used[declared.obj] && !declared.isPublished {
+			twoMeanings[declared.key] = true
+		}
+	}
+
+	for _, declared := range declarations {
+		if !used[declared.obj] || !twoMeanings[declared.key] {
+			continue
+		}
+
+		pkg := declared.obj.Pkg()
+		class := getSanitizedImport(packageClassPath(pkg.Path(), pkg.Name()) + PackageSuffix)
+		target := convertToCSFullTypeName(class + "." + getCoreSanitizedIdentifier(declared.obj.Name()))
+		namespace := renderedPackageNamespace(pkg.Path(), pkg.Name())
+
+		packageLock.Lock()
+		importedTypeAliasTargetsByDir[declared.dir+"\x00"+declared.key] = target
+
+		if namespace != "" {
+			importedTypeAliasTargetsByNamespace[namespace+"\x00"+declared.key] = target
+			importedTypeAliasPublisherNamespaces[declared.key] = append(importedTypeAliasPublisherNamespaces[declared.key], namespace)
+		}
+
+		ambiguousImportedTypeAliases.Add(declared.key)
+		qualifiedImportedTypeAliases.Add(declared.key)
+		packageLock.Unlock()
+	}
+}
+
+// declaredTypeObject returns the type name behind obj: the target's for an alias of a named type, else obj itself.
+func declaredTypeObject(obj types.Object) types.Object {
+	if name, ok := obj.(*types.TypeName); ok && name.IsAlias() {
+		if named, ok := types.Unalias(name.Type()).(*types.Named); ok {
+			return named.Obj()
+		}
+	}
+
+	return obj
+}
+
+// usedNamedTypes returns the declared types that the type of some expression or object of info names, at any depth of
+// a composite type. It does not look inside a named type: its own package renders what that declaration holds.
+func usedNamedTypes(info *types.Info) map[types.Object]bool {
+	used := make(map[types.Object]bool)
+	visited := make(map[types.Type]bool)
+
+	var visit func(t types.Type)
+
+	visitTuple := func(tuple *types.Tuple) {
+		for i := range tuple.Len() {
+			visit(tuple.At(i).Type())
+		}
+	}
+
+	visit = func(t types.Type) {
+		if t == nil || visited[t] {
+			return
+		}
+
+		visited[t] = true
+
+		switch t := t.(type) {
+		case *types.Alias:
+			visit(types.Unalias(t))
+		case *types.Named:
+			used[t.Origin().Obj()] = true
+
+			for i := range t.TypeArgs().Len() {
+				visit(t.TypeArgs().At(i))
+			}
+		case *types.Pointer:
+			visit(t.Elem())
+		case *types.Slice:
+			visit(t.Elem())
+		case *types.Array:
+			visit(t.Elem())
+		case *types.Chan:
+			visit(t.Elem())
+		case *types.Map:
+			visit(t.Key())
+			visit(t.Elem())
+		case *types.Tuple:
+			visitTuple(t)
+		case *types.Signature:
+			visitTuple(t.Params())
+			visitTuple(t.Results())
+		case *types.Struct:
+			for i := range t.NumFields() {
+				visit(t.Field(i).Type())
+			}
+		case *types.Interface:
+			for i := range t.NumExplicitMethods() {
+				visit(t.ExplicitMethod(i).Type())
+			}
+
+			for i := range t.NumEmbeddeds() {
+				visit(t.EmbeddedType(i))
+			}
+		}
+	}
+
+	for _, value := range info.Types {
+		visit(value.Type)
+	}
+
+	for _, obj := range info.Defs {
+		if obj != nil {
+			visit(obj.Type())
+		}
+	}
+
+	return used
 }
 
 // maxPackageInfoLine is the longest package_info.cs line readPackageInfoLines accepts: 256 MB, far beyond any record.

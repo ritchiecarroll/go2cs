@@ -39,8 +39,7 @@ internal static void @try(@string name, Func<@string> f) { GoFrame ᒐ = default
             fmt.Printf("%s: panic: %v\n"u8, name, r);
         }
     }, ref ᒐ);
-    var evalᴛ1 = f();
-    fmt.Printf("%s: %s\n"u8, name, evalᴛ1);
+    fmt.Printf("%s: %s\n"u8, name, f());
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal partial struct main_cell /*dyn*/ {
@@ -58,84 +57,58 @@ internal static void main() {
     var mtʗ1 = mt;
     @try("NewAt map via unsafe.Pointer(&m)", [GoFunc("main.func1")] () => fmt.Sprint(reflect.NewAt(mtʗ1, @unsafe.Pointer.FromPinnedBox(Ꮡm)).Elem().Interface()));
     var mtʗ2 = mt;
-    @try("NewAt map via Data of &m", [GoFunc("main.func2")] () => {
-        var evalᴛ1 = dataOf(Ꮡm);
-        return fmt.Sprint(reflect.NewAt(mtʗ2, evalᴛ1).Elem().Interface());
-    });
+    @try("NewAt map via Data of &m", [GoFunc("main.func2")] () => fmt.Sprint(reflect.NewAt(mtʗ2, dataOf(Ꮡm)).Elem().Interface()));
     var itʗ1 = it;
-    @try("NewAt int via Data of &n", [GoFunc("main.func3")] () => {
-        var evalᴛ2 = dataOf(Ꮡn);
-        return fmt.Sprint(reflect.NewAt(itʗ1, evalᴛ2).Elem().Interface());
-    });
+    @try("NewAt int via Data of &n", [GoFunc("main.func3")] () => fmt.Sprint(reflect.NewAt(itʗ1, dataOf(Ꮡn)).Elem().Interface()));
     var stʗ1 = st;
-    @try("NewAt slice via Data of &s", [GoFunc("main.func4")] () => {
-        var evalᴛ3 = dataOf(Ꮡs);
-        return fmt.Sprint(reflect.NewAt(stʗ1, evalᴛ3).Elem().Interface());
-    });
+    @try("NewAt slice via Data of &s", [GoFunc("main.func4")] () => fmt.Sprint(reflect.NewAt(stʗ1, dataOf(Ꮡs)).Elem().Interface()));
     var ptʗ1 = pt;
-    @try("NewAt struct via Data of &p", [GoFunc("main.func5")] () => {
-        var evalᴛ4 = dataOf(Ꮡp);
-        return fmt.Sprint(reflect.NewAt(ptʗ1, evalᴛ4).Elem().Field(0).Interface());
-    });
+    @try("NewAt struct via Data of &p", [GoFunc("main.func5")] () => fmt.Sprint(reflect.NewAt(ptʗ1, dataOf(Ꮡp)).Elem().Field(0).Interface()));
     var mtʗ3 = mt;
     @try("NewAt map via Data of reflect.New", [GoFunc("main.func6")] () => {
         var v = reflect.New(mtʗ3);
         v.Elem().Set(reflect.ValueOf(Ꮡm.ValueSlot));
-        var evalᴛ5 = v.Interface();
-        var evalᴛ6 = dataOf(evalᴛ5);
-        return fmt.Sprint(reflect.NewAt(mtʗ3, evalᴛ6).Elem().Interface());
+        return fmt.Sprint(reflect.NewAt(mtʗ3, dataOf(v.Interface())).Elem().Interface());
     });
     var mtʗ4 = mt;
     @try("NewAt map write via Data of &m", [GoFunc("main.func7")] () => {
-        var evalᴛ7 = dataOf(Ꮡm);
-        reflect.NewAt(mtʗ4, evalᴛ7).Elem().SetMapIndex(reflect.ValueOf("b"), reflect.ValueOf((nint)2));
+        reflect.NewAt(mtʗ4, dataOf(Ꮡm)).Elem().SetMapIndex(reflect.ValueOf("b"), reflect.ValueOf((nint)2));
         return fmt.Sprint(Ꮡm.ValueSlot);
     });
     var itʗ2 = it;
     @try("NewAt int write via Data of &n", [GoFunc("main.func8")] () => {
-        var evalᴛ8 = dataOf(Ꮡn);
-        reflect.NewAt(itʗ2, evalᴛ8).Elem().SetInt(7);
+        reflect.NewAt(itʗ2, dataOf(Ꮡn)).Elem().SetInt(7);
         return fmt.Sprint(Ꮡn.Value);
     });
     var stʗ2 = st;
     @try("NewAt slice write via Data of &s", [GoFunc("main.func9")] () => {
-        var evalᴛ9 = dataOf(Ꮡs);
-        reflect.NewAt(stʗ2, evalᴛ9).Elem().Index(1).SetInt(9);
+        reflect.NewAt(stʗ2, dataOf(Ꮡs)).Elem().Index(1).SetInt(9);
         return fmt.Sprint(Ꮡs.ValueSlot);
     });
     var mtʗ5 = mt;
-    @try("NewAt map via Addr().UnsafePointer()", [GoFunc("main.func10")] () => {
-        var evalᴛ10 = reflect.ValueOf(Ꮡm);
-        var evalᴛ11 = evalᴛ10.Elem();
-        var evalᴛ12 = evalᴛ11.Addr();
-        var evalᴛ13 = evalᴛ12.UnsafePointer();
-        return fmt.Sprint(reflect.NewAt(mtʗ5, evalᴛ13).Elem().Interface());
-    });
+    @try("NewAt map via Addr().UnsafePointer()", [GoFunc("main.func10")] () => fmt.Sprint(reflect.NewAt(mtʗ5, reflect.ValueOf(Ꮡm).Elem().Addr().UnsafePointer()).Elem().Interface()));
 
     @unsafe.Pointer intPtr = unpackEFace(Ꮡn).rtype;
     @try("pack *int from Value.UnsafePointer", [GoFunc("main.func11")] () => {
-        var evalᴛ14 = reflect.ValueOf(Ꮡn);
-        var evalᴛ15 = evalᴛ14.UnsafePointer();
-        var q = packEFace(intPtr, evalᴛ15)._<ж<nint>>();
+        var q = packEFace(intPtr, reflect.ValueOf(Ꮡn).UnsafePointer())._<ж<nint>>();
         return fmt.Sprint(q == Ꮡn, q.Value);
     });
     var itʗ3 = it;
     @try("pack *int from New(int).UnsafePointer", [GoFunc("main.func12")] () => {
         var v = reflect.New(itʗ3);
         v.Elem().SetInt(5);
-        var evalᴛ16 = v.UnsafePointer();
-        var q = packEFace(intPtr, evalᴛ16)._<ж<nint>>();
-        var evalᴛ17 = v.Interface();
-        return fmt.Sprint(q.Value, q == evalᴛ17._<ж<nint>>());
+        var q = packEFace(intPtr, v.UnsafePointer())._<ж<nint>>();
+        var evalᴛ1 = v.Interface();
+        return fmt.Sprint(q.Value, q == evalᴛ1._<ж<nint>>());
     });
     @try("pack *pair from Field Addr().UnsafePointer", [GoFunc("main.func13")] () => {
         var pp = Ꮡp;
-        var evalᴛ18 = unpackEFace(pp.OrTypedNil());
-        var evalᴛ19 = reflect.ValueOf(pp.OrTypedNil());
-        var evalᴛ20 = evalᴛ19.Elem();
-        var evalᴛ21 = evalᴛ20.Addr();
-        var evalᴛ22 = evalᴛ21.UnsafePointer();
-        var q = packEFace(evalᴛ18.rtype, evalᴛ22)._<ж<pair>>();
+        var evalᴛ2 = unpackEFace(pp.OrTypedNil());
+        var evalᴛ3 = reflect.ValueOf(pp.OrTypedNil());
+        var evalᴛ4 = evalᴛ3.Elem();
+        var evalᴛ5 = evalᴛ4.Addr();
+        var evalᴛ6 = evalᴛ5.UnsafePointer();
+        var q = packEFace(evalᴛ2.rtype, evalᴛ6)._<ж<pair>>();
         return fmt.Sprint(q == pp, q.A);
     });
 
@@ -151,17 +124,12 @@ internal static void main() {
 
     @unsafe.Pointer rtypeWord = unpackEFace(reflect.TypeOf((nint)0)).rtype;
     @try("pack *rtype over int's type word", [GoFunc("main.func16")] () => {
-        var evalᴛ23 = unpackEFace((nint)42);
-        var t = packEFace(rtypeWord, evalᴛ23.rtype)._<reflect.Type>();
+        var t = packEFace(rtypeWord, unpackEFace((nint)42).rtype)._<reflect.Type>();
         return fmt.Sprint(t.String(), " ", AreEqual(t, reflect.TypeOf((nint)0)), " ", new map<reflect.Type, bool>{[reflect.TypeOf((nint)0)] = true}[t]);
     });
-    @try("pack *rtype over *int's type word", [GoFunc("main.func17")] () => {
-        var evalᴛ24 = unpackEFace(Ꮡn);
-        return packEFace(rtypeWord, evalᴛ24.rtype)._<reflect.Type>().String();
-    });
+    @try("pack *rtype over *int's type word", [GoFunc("main.func17")] () => packEFace(rtypeWord, unpackEFace(Ꮡn).rtype)._<reflect.Type>().String());
     @try("pack *rtype over a map's type word", [GoFunc("main.func18")] () => {
-        var evalᴛ25 = unpackEFace(Ꮡm.ValueSlot);
-        var t = packEFace(rtypeWord, evalᴛ25.rtype)._<reflect.Type>();
+        var t = packEFace(rtypeWord, unpackEFace(Ꮡm.ValueSlot).rtype)._<reflect.Type>();
         return fmt.Sprint(t.String(), " ", t.Kind(), " ", t.Key(), " ", t.Elem());
     });
 

@@ -210,9 +210,8 @@ internal static void varDeclarations(nint k) {
     }
 
     [GoFunc("varDeclarations.func2")] @string lit() {
-        var evalᴛ2 = fmt.Errorf("h"u8);
 
-        var (ᴛ62, ᴛ63) = vfirst(k, "lit", evalᴛ2);
+        var (ᴛ62, ᴛ63) = vfirst(k, "lit", fmt.Errorf("h"u8));
         var (aΔ2, _) = vtwo(ᴛ62, ᴛ63);
         return aΔ2;
     }

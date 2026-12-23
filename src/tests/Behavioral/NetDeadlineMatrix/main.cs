@@ -14,8 +14,8 @@ internal static partial (Δnet.Conn client, Δnet.Conn server, Action cleanup, b
 
     var (listener, err) = Δnet.Listen("tcp", "127.0.0.1:0");
     if (err != nil) {
-        return (default, default, [GoFunc("pair.func1")] () => {
-        }, false);
+        (client, server, Action ᴛ1, bool ᴛ2) = (default, default, [GoFunc("pair.func1")] () => {
+        }, false); return (client, server, ᴛ1, ᴛ2);
     }
 
     var accepts = new channel<Δnet.Conn>(1);
@@ -33,16 +33,16 @@ internal static partial (Δnet.Conn client, Δnet.Conn server, Action cleanup, b
     (client, err) = Δnet.Dial("tcp", listener.Addr().String());
     if (err != nil) {
         listener.Close();
-        return (default, default, [GoFunc("pair.func3")] () => {
-        }, false);
+        (client, server, Action ᴛ3, bool ᴛ4) = (default, default, [GoFunc("pair.func3")] () => {
+        }, false); return (client, server, ᴛ3, ᴛ4);
     }
 
     server = ᐸꟷ(accepts);
     if (server == nil) {
         client.Close();
         listener.Close();
-        return (default, default, [GoFunc("pair.func4")] () => {
-        }, false);
+        (client, server, Action ᴛ5, bool ᴛ6) = (default, default, [GoFunc("pair.func4")] () => {
+        }, false); return (client, server, ᴛ5, ᴛ6);
     }
 
     var listenerʗ2 = listener;
@@ -115,17 +115,13 @@ internal static partial void replacedWhileBlocked() { GoFrame ᒐ = default; try
     var cleanupʗ1 = cleanup;
     defer(cleanupʗ1, ref ᒐ);
 
-    var evalᴛ1 = time.Now();
-    var evalᴛ2 = evalᴛ1.Add(300 * time.Millisecond);
-    client.SetReadDeadline(evalᴛ2);
+    client.SetReadDeadline(time.Now().Add(300 * time.Millisecond));
 
     var clientʗ1 = client;
     var serverʗ1 = server;
     goǃ([GoFunc("replacedWhileBlocked.func1")] () => {
         time.Sleep(100 * time.Millisecond);
-        var evalᴛ3 = time.Now();
-        var evalᴛ4 = evalᴛ3.Add((time.Duration)(30000000000L));
-        clientʗ1.SetReadDeadline(evalᴛ4);
+        clientʗ1.SetReadDeadline(time.Now().Add((time.Duration)(30000000000L)));
         time.Sleep(400 * time.Millisecond);
         serverʗ1.Write(slice<byte>("late"u8));
     });

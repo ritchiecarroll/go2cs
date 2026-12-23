@@ -35,8 +35,7 @@ internal static void @try(@string label, Func<@string> f) { GoFrame ᒐ = defaul
             fmt.Println(label + ":", "panic:", r);
         }
     }, ref ᒐ);
-    var evalᴛ1 = f();
-    fmt.Println(label + ":", evalᴛ1);
+    fmt.Println(label + ":", f());
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static partial @string describe(reflect.Type t) {

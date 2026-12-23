@@ -22,8 +22,7 @@ internal static void @try(@string name, Func<@string> f) { GoFrame ᒐ = default
             fmt.Println(name, "PANIC", r);
         }
     }, ref ᒐ);
-    var evalᴛ1 = f();
-    fmt.Println(name, evalᴛ1);
+    fmt.Println(name, f());
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal partial struct main_one /*dyn*/ {
@@ -35,30 +34,12 @@ internal static void main() {
     @unsafe.Pointer u = @unsafe.Pointer.FromPinnedBox(Ꮡn);
     var upT = reflect.TypeOf((UP)default);
     var upTʗ1 = upT;
-    @try("typeof kind", [GoFunc("main.func1")] () => {
-        var evalᴛ1 = upTʗ1.Kind();
-        var evalᴛ2 = upTʗ1.Name();
-        var evalᴛ3 = upTʗ1.Size();
-        return fmt.Sprint(evalᴛ1, " ", upTʗ1, " ", evalᴛ2, " ", evalᴛ3);
-    });
+    @try("typeof kind", [GoFunc("main.func1")] () => fmt.Sprint(upTʗ1.Kind(), " ", upTʗ1, " ", upTʗ1.Name(), " ", upTʗ1.Size()));
     var upTʗ2 = upT;
     @try("comparable", [GoFunc("main.func2")] () => fmt.Sprint(upTʗ2.Comparable(), upTʗ2.Align(), upTʗ2.PkgPath()));
     @try("valueof kind", [GoFunc("main.func3")] () => fmt.Sprint(reflect.ValueOf((UP)u).Kind()));
     var upTʗ3 = upT;
-    @try("convertible", [GoFunc("main.func4")] () => {
-        var evalᴛ4 = reflect.TypeOf(@unsafe.Pointer.OrTypedNil(u));
-        var evalᴛ5 = evalᴛ4.ConvertibleTo(upTʗ3);
-        var evalᴛ6 = reflect.TypeOf(@unsafe.Pointer.OrTypedNil(u));
-        var evalᴛ7 = upTʗ3.ConvertibleTo(evalᴛ6);
-        var evalᴛ8 = ((UQ)default);
-        var evalᴛ9 = reflect.TypeOf(evalᴛ8);
-        var evalᴛ10 = upTʗ3.ConvertibleTo(evalᴛ9);
-        var evalᴛ11 = reflect.TypeOf(@unsafe.Pointer.OrTypedNil(u));
-        var evalᴛ12 = evalᴛ11.AssignableTo(upTʗ3);
-        var evalᴛ13 = ((UQ)default);
-        var evalᴛ14 = reflect.TypeOf(evalᴛ13);
-        return fmt.Sprint(evalᴛ5, evalᴛ7, evalᴛ10, evalᴛ12, upTʗ3.AssignableTo(evalᴛ14));
-    });
+    @try("convertible", [GoFunc("main.func4")] () => fmt.Sprint(reflect.TypeOf(@unsafe.Pointer.OrTypedNil(u)).ConvertibleTo(upTʗ3), upTʗ3.ConvertibleTo(reflect.TypeOf(@unsafe.Pointer.OrTypedNil(u))), upTʗ3.ConvertibleTo(reflect.TypeOf((UQ)default)), reflect.TypeOf(@unsafe.Pointer.OrTypedNil(u)).AssignableTo(upTʗ3), upTʗ3.AssignableTo(reflect.TypeOf((UQ)default))));
     var upTʗ4 = upT;
     @try("convert kind", [GoFunc("main.func5")] () => fmt.Sprint(reflect.ValueOf(@unsafe.Pointer.OrTypedNil(u)).Convert(upTʗ4).Kind()));
     var upTʗ5 = upT;
@@ -138,14 +119,14 @@ internal static void main() {
     @try("printf plus sharp", [GoFunc("main.func26")] () => fmt.Sprint(fmt.Sprintf("%#v"u8, (UP)u) == fmt.Sprintf("(main.UP)(%#x)"u8, (uintptr)u)));
     @try("map key", [GoFunc("main.func27")] () => {
         var m = new map<UP, nint>{[((UP)u)] = 5};
-        var evalᴛ15 = reflect.ValueOf(m);
-        var evalᴛ16 = ((UP)u);
-        var evalᴛ17 = reflect.ValueOf(evalᴛ16);
-        var evalᴛ18 = evalᴛ15.MapIndex(evalᴛ17);
-        var evalᴛ19 = reflect.ValueOf(m);
-        var evalᴛ20 = evalᴛ19.MapKeys();
-        var evalᴛ21 = evalᴛ20[0].Kind();
-        return fmt.Sprint(m[((UP)u)], evalᴛ18, evalᴛ21);
+        var evalᴛ1 = reflect.ValueOf(m);
+        var evalᴛ2 = ((UP)u);
+        var evalᴛ3 = reflect.ValueOf(evalᴛ2);
+        var evalᴛ4 = evalᴛ1.MapIndex(evalᴛ3);
+        var evalᴛ5 = reflect.ValueOf(m);
+        var evalᴛ6 = evalᴛ5.MapKeys();
+        var evalᴛ7 = evalᴛ6[0].Kind();
+        return fmt.Sprint(m[((UP)u)], evalᴛ4, evalᴛ7);
     });
     var upTʗ11 = upT;
     @try("slice of", [GoFunc("main.func28")] () => {
@@ -197,8 +178,7 @@ internal static void main() {
     var upTʗ12 = upT;
     @try("array and map of", [GoFunc("main.func36")] () => {
         var t = reflect.ArrayOf(2, upTʗ12);
-        var evalᴛ22 = reflect.TypeOf((nint)0);
-        var m = reflect.MakeMap(reflect.MapOf(upTʗ12, evalᴛ22));
+        var m = reflect.MakeMap(reflect.MapOf(upTʗ12, reflect.TypeOf((nint)0)));
         m.SetMapIndex(reflect.ValueOf((UP)u), reflect.ValueOf((nint)9));
         return fmt.Sprint(t, t.Size(), " ", m.Type(), m.Interface()._<map<UP, nint>>()[((UP)u)]);
     });

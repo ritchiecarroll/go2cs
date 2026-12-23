@@ -2915,6 +2915,10 @@ var linknameForwardTargets = map[string]bool{
 	"reflect.mapassign":   true,
 	"reflect.mapaccess":   true,
 	"reflect.unsafe_New":  true,
+	// reflect2's slice pulls (unsafe_link.go), which json-iterator reaches for every slice it decodes: the new backing
+	// (unsafe_NewArray) and the copy into it when a slice grows (typedslicecopy). Both are bodyless in reflect.
+	"reflect.unsafe_NewArray": true,
+	"reflect.typedslicecopy":  true,
 	// reflect2's typelinks2 pull (type_map.go), the type table its TypeByName walks. Bodyless in reflect (the runtime
 	// pushes it); the bridge answers reflect's own managed typelinks, which has no linker table and returns none.
 	"reflect.typelinks": true,
@@ -2976,6 +2980,8 @@ var linknameForwardDefinitions = map[string]string{
 // unsafe_New, which json-iterator reaches for every map it encodes or decodes and for every key and element it
 // decodes. Each was a throwing stub; each bridge answers through reflect's own map and allocation operations (MapRange,
 // MakeMapWithSize, SetMapIndex, MapIndex, New) and refuses by name where a word names nothing it can resolve.
+//
+// reflect2's slice pulls, unsafe_NewArray and typedslicecopy, answer through MakeSlice, and SliceAt and Copy.
 var linknameForwardBridges = map[string]string{
 	"reflect.typedmemmove": "reflect.GoLinknameTypedmemmove",
 	"reflect.mapiterinit":  "reflect.GoLinknameMapiterinit",
@@ -2987,6 +2993,9 @@ var linknameForwardBridges = map[string]string{
 	"reflect.typelinks":    "reflect.GoLinknameTypelinks",
 	"syscall.getsockopt":   "syscall.GoLinknameGetsockopt",
 	"syscall.setsockopt":   "syscall.GoLinknameSetsockopt",
+
+	"reflect.unsafe_NewArray": "reflect.GoLinknameUnsafeNewArray",
+	"reflect.typedslicecopy":  "reflect.GoLinknameTypedslicecopy",
 }
 
 // linknameForwardPushOnly names linknameForwardBridges rows whose target Go's reflect does NOT DECLARE at all: the
@@ -3036,6 +3045,12 @@ const (
 	linknameBridgeError         types.BasicKind = -5
 )
 
+// linknameBridgeSliceHeader is a linknameForwardBridgeShapes parameter element that is not a basic kind: a struct laid
+// out as Go's slice header (an unsafe.Pointer, then two ints), passed by value. reflect's own typedslicecopy takes
+// internal/unsafeheader's Slice there and reflect2 passes its own sliceHeader, one layout under two names. The
+// forwarder passes the header's Data and Len, which are the words Go's typedslicecopy reads.
+const linknameBridgeSliceHeader types.BasicKind = -6
+
 // linknameBridgeShape is the one pull shape a linknameForwardBridges bridge answers: the puller's parameter kinds and
 // result kinds, in order, with no variadic.
 type linknameBridgeShape struct {
@@ -3063,6 +3078,10 @@ var linknameForwardBridgeShapes = map[string]linknameBridgeShape{
 	"reflect.mapaccess": {params: []types.BasicKind{types.UnsafePointer, types.UnsafePointer, types.UnsafePointer}, results: []types.BasicKind{types.UnsafePointer}},
 	// func unsafe_New(rtype unsafe.Pointer) unsafe.Pointer
 	"reflect.unsafe_New": {params: []types.BasicKind{types.UnsafePointer}, results: []types.BasicKind{types.UnsafePointer}},
+	// func unsafe_NewArray(rtype unsafe.Pointer, length int) unsafe.Pointer
+	"reflect.unsafe_NewArray": {params: []types.BasicKind{types.UnsafePointer, types.Int}, results: []types.BasicKind{types.UnsafePointer}},
+	// func typedslicecopy(elemType unsafe.Pointer, dst, src sliceHeader) int
+	"reflect.typedslicecopy": {params: []types.BasicKind{types.UnsafePointer, linknameBridgeSliceHeader, linknameBridgeSliceHeader}, results: []types.BasicKind{types.Int}},
 	// func typelinks2() (sections []unsafe.Pointer, offset [][]int32)
 	"reflect.typelinks": {params: []types.BasicKind{}, results: []types.BasicKind{linknameBridgePointerSlice, linknameBridgeInt32Slices}},
 	// func syscall_getsockopt(s, level, name int, val unsafe.Pointer, vallen *uint32) error
@@ -3098,6 +3117,14 @@ func linknameSignatureHasShape(signature *types.Signature, shape linknameBridgeS
 	for i, kind := range shape.params {
 		if kind == linknameBridgeIterWords {
 			if _, _, ok := linknameIterWordFields(signature.Params().At(i).Type()); !ok {
+				return false
+			}
+
+			continue
+		}
+
+		if kind == linknameBridgeSliceHeader {
+			if _, _, ok := linknameSliceHeaderFields(signature.Params().At(i).Type()); !ok {
 				return false
 			}
 
@@ -3183,33 +3210,66 @@ func linknameIterWordFields(t types.Type) (key string, elem string, ok bool) {
 	return structType.Field(0).Name(), structType.Field(1).Name(), true
 }
 
-// linknameBridgeIterWordArgs is the forwarder's argument rewrite for a bridge whose shape carries a
-// linknameBridgeIterWords parameter: at that position the bridge takes the iterator box and a ref to each of its two
-// words (`it, ref it.Value.key, ref it.Value.value`). Keyed by the bridge's function name, which is unique among the
-// bridges; nil when the forward is not such a bridge.
-func linknameBridgeIterWordArgs(signature *types.Signature, targetFunc string) map[int][2]string {
+// linknameSliceHeaderFields answers the linknameBridgeSliceHeader element: t is a struct laid out as Go's slice header,
+// and the answer is the names of its first two fields, Data and Len.
+func linknameSliceHeaderFields(t types.Type) (data string, length string, ok bool) {
+	structType, isStruct := t.Underlying().(*types.Struct)
+
+	if !isStruct || structType.NumFields() != 3 || !isBasicKind(structType.Field(0).Type(), types.UnsafePointer) ||
+		!isBasicKind(structType.Field(1).Type(), types.Int) || !isBasicKind(structType.Field(2).Type(), types.Int) {
+		return "", "", false
+	}
+
+	return structType.Field(0).Name(), structType.Field(1).Name(), true
+}
+
+// linknameBridgeWordArgs is the forwarder's argument rewrite for a bridge whose shape carries a parameter element that
+// is not a basic kind. At a linknameBridgeIterWords position the bridge takes the iterator box and a ref to each of its
+// two words (`it, ref it.Value.key, ref it.Value.value`), at a linknameBridgeSliceHeader position the header's Data and
+// Len (`dst.Data, dst.Len`). Keyed by the bridge's function name, which is unique among the bridges. The answer is a
+// function per position from the argument's name to its rendering, nil when the forward is not such a bridge.
+func linknameBridgeWordArgs(signature *types.Signature, targetFunc string) map[int]func(name string) string {
 	for target, bridge := range linknameForwardBridges {
 		if !strings.HasSuffix(bridge, "."+targetFunc) {
 			continue
 		}
 
-		var fields map[int][2]string
+		var renderings map[int]func(name string) string
 
 		for i, kind := range linknameForwardBridgeShapes[target].params {
-			if kind != linknameBridgeIterWords || i >= signature.Params().Len() {
+			if i >= signature.Params().Len() {
+				break
+			}
+
+			var rendering func(name string) string
+
+			switch kind {
+			case linknameBridgeIterWords:
+				if key, elem, ok := linknameIterWordFields(signature.Params().At(i).Type()); ok {
+					rendering = func(name string) string {
+						return fmt.Sprintf("%s, ref %s.Value.%s, ref %s.Value.%s", name, name, getSanitizedIdentifier(key), name, getSanitizedIdentifier(elem))
+					}
+				}
+			case linknameBridgeSliceHeader:
+				if data, length, ok := linknameSliceHeaderFields(signature.Params().At(i).Type()); ok {
+					rendering = func(name string) string {
+						return fmt.Sprintf("%s.%s, %s.%s", name, getSanitizedIdentifier(data), name, getSanitizedIdentifier(length))
+					}
+				}
+			}
+
+			if rendering == nil {
 				continue
 			}
 
-			if key, elem, ok := linknameIterWordFields(signature.Params().At(i).Type()); ok {
-				if fields == nil {
-					fields = map[int][2]string{}
-				}
-
-				fields[i] = [2]string{getSanitizedIdentifier(key), getSanitizedIdentifier(elem)}
+			if renderings == nil {
+				renderings = map[int]func(name string) string{}
 			}
+
+			renderings[i] = rendering
 		}
 
-		return fields
+		return renderings
 	}
 
 	return nil
@@ -3571,16 +3631,16 @@ func (v *Visitor) writeLinknameForwarder(signature *types.Signature, alias strin
 		refPositions = v.asmForwardSiblingRefPositions()
 	}
 
-	iterWords := linknameBridgeIterWordArgs(signature, targetFunc)
+	wordArgs := linknameBridgeWordArgs(signature, targetFunc)
 
 	for i := 0; i < params.Len(); i++ {
 		param := params.At(i)
 		name := v.linknameForwardArgName(param, i, dupBlank, signature.Variadic() && i == params.Len()-1)
 		locals[i] = name
 
-		// A bridge's iterator parameter: the box, then a ref to each of the two words it writes (linknameBridgeIterWords).
-		if words, isIter := iterWords[i]; isIter {
-			args[i] = fmt.Sprintf("%s, ref %s.Value.%s, ref %s.Value.%s", name, name, words[0], name, words[1])
+		// A bridge's iterator or slice-header parameter is passed as the words the bridge takes (linknameBridgeWordArgs).
+		if rendering, isWords := wordArgs[i]; isWords {
+			args[i] = rendering(name)
 			continue
 		}
 

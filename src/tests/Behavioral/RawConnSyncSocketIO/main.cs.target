@@ -111,8 +111,7 @@ internal static partial void step(@string name, Func<@string> body) {
     var done = new channel<@string>(1);
     var doneʗ1 = done;
     goǃ([GoFunc("step.func1")] () => {
-        var evalᴛ1 = body();
-        doneʗ1.ᐸꟷ(evalᴛ1);
+        doneʗ1.ᐸꟷ(body());
     });
 
     var doneᴛ1 = done;
@@ -191,18 +190,15 @@ internal static void main() { GoFrame ᒐ = default; try {
             var msg = slice<byte>([tag, tag, tag, tag]);
             for (nint r = 0; r < rounds; r++) {
                 var err = writeRawConn(rawOf(from), msg); if (err != nil) {
-                    var evalᴛ1 = fmt.Sprintf("round %d write: %v"u8, r, err);
-                    resultsʗ1[i] = evalᴛ1;
+                    resultsʗ1[i] = fmt.Sprintf("round %d write: %v"u8, r, err);
                     return;
                 }
                 @string got = rawReadFull(to, len(msg)); if (got != ((sstring)msg)) {
-                    var evalᴛ2 = fmt.Sprintf("round %d read %q"u8, r, got);
-                    resultsʗ1[i] = evalᴛ2;
+                    resultsʗ1[i] = fmt.Sprintf("round %d read %q"u8, r, got);
                     return;
                 }
             }
-            var evalᴛ3 = fmt.Sprintf("%c ok"u8, tag);
-            resultsʗ1[i] = evalᴛ3;
+            resultsʗ1[i] = fmt.Sprintf("%c ok"u8, tag);
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
         Ꮡwg.Add(2);

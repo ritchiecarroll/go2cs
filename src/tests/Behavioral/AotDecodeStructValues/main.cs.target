@@ -185,9 +185,7 @@ internal static void check(@string name, error err) {
 internal static void jsonRoundTrip<T>(@string name, @string data) {
     run(name, [GoFunc("jsonRoundTrip[...].func1")] () => {
         ref var v = ref heap(builtin.GoZero<T>(), out var Ꮡv);
-        var evalᴛ1 = slice<byte>(data);
-        var evalᴛ2 = json.Unmarshal(evalᴛ1, Ꮡv);
-        check(name + " unmarshal"u8, evalᴛ2);
+        check(name + " unmarshal"u8, json.Unmarshal(slice<byte>(data), Ꮡv));
         fmt.Printf("%s decoded: %+v\n"u8, name, (v.ΔCopy()).OrTypedNilOf());
         var (@out, err) = json.Marshal((v.ΔCopy()).OrTypedNilOf());
         check(name + " marshal"u8, err);
@@ -200,15 +198,10 @@ internal static void gobRoundTrip<T>(@string name, T @in, Func<T, @string> show)
 
     run(name, [GoFunc("gobRoundTrip[...].func1")] () => {
         ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
-        var evalᴛ1 = gob.NewEncoder(new bytes_BufferжWriter(Ꮡbuf));
-        var evalᴛ2 = evalᴛ1.Encode((@in.ΔCopy()).OrTypedNilOf());
-        check(name + " encode"u8, evalᴛ2);
+        check(name + " encode"u8, gob.NewEncoder(new bytes_BufferжWriter(Ꮡbuf)).Encode((@in.ΔCopy()).OrTypedNilOf()));
         ref var @out = ref heap(builtin.GoZero<T>(), out var Ꮡout);
-        var evalᴛ3 = gob.NewDecoder(new bytes_BufferжReader(Ꮡbuf));
-        var evalᴛ4 = evalᴛ3.Decode(Ꮡout);
-        check(name + " decode"u8, evalᴛ4);
-        var evalᴛ5 = show(@out);
-        fmt.Printf("%s decoded: %s\n"u8, name, evalᴛ5);
+        check(name + " decode"u8, gob.NewDecoder(new bytes_BufferжReader(Ꮡbuf)).Decode(Ꮡout));
+        fmt.Printf("%s decoded: %s\n"u8, name, show(@out));
     });
 }
 

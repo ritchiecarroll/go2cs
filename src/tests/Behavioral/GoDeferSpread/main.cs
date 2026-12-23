@@ -204,9 +204,7 @@ partial struct fns {
 internal static Actionꓸꓸꓸ<@string, @string> shown(@string prefix) {
     return [GoFunc("shown.func1")] (@string _, params ꓸꓸꓸstring ssʗp) => {
         var ss = ssʗp.slice();
-        var evalᴛ1 = len(ss);
-        var evalᴛ2 = strings.Join(ss, ",");
-        fmt.Println(prefix, evalᴛ1, evalᴛ2);
+        fmt.Println(prefix, len(ss), strings.Join(ss, ","));
     };
 }
 

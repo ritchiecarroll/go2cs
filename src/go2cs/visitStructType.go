@@ -1113,6 +1113,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 						}
 
 						packageLock.Unlock()
+						v.recordPromotedInterfaceMethods(promotedRecordName, declaredStructType, fieldType)
 					}
 				} else if types.Implements(types.NewPointer(implementsSubject), ifaceType) {
 					// POINTER-ONLY satisfaction through a DUAL embed — the fakeDNSPacketConn shape
@@ -1350,6 +1351,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 				}
 
 				packageLock.Unlock()
+				v.recordPromotedInterfaceMethods(structTypeName, declaredStructType, deep.iface)
 
 				continue
 			}
@@ -1372,6 +1374,12 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 				promotedFrom := ""
 
 				if !method.Exported() && method.Pkg() != v.pkg {
+					// Beside a method of the same name, this package's or a third's, the struct has room for one of the two:
+					// the other package's is recorded where an interface asks for it (embeddedInterfaceMethodNeedsRecord).
+					if hasUnexportedRival(declaredStructType, method) {
+						continue
+					}
+
 					promotedFrom = fmt.Sprintf("[global::%s.golib.GoPromotedFrom(typeof(global::%s.%s))] ", RootNamespace, RootNamespace, convertToCSTypeName(v.getFullyQualifiedTypeName(deep.iface, false)))
 				}
 

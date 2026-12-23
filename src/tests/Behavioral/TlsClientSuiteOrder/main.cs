@@ -27,8 +27,7 @@ internal static partial void main() {
     var serverDoneʗ1 = serverDone;
     var serverEndʗ1 = serverEnd;
     goǃ([GoFunc("main.func2")] () => {
-        var evalᴛ1 = serverʗ1.Handshake();
-        serverDoneʗ1.ᐸꟷ(evalᴛ1);
+        serverDoneʗ1.ᐸꟷ(serverʗ1.Handshake());
         serverEndʗ1.Close();
     });
 
@@ -36,9 +35,7 @@ internal static partial void main() {
     var clientDoneʗ1 = clientDone;
     var clientEndʗ1 = clientEnd;
     goǃ([GoFunc("main.func3")] () => {
-        var evalᴛ2 = tls.Client(clientEndʗ1, Ꮡ(new tls.Config(ServerName: "example.test")));
-        var evalᴛ3 = evalᴛ2.Handshake();
-        clientDoneʗ1.ᐸꟷ(evalᴛ3);
+        clientDoneʗ1.ᐸꟷ(tls.Client(clientEndʗ1, Ꮡ(new tls.Config(ServerName: "example.test"))).Handshake());
         clientEndʗ1.Close();
     });
 

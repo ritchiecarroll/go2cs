@@ -379,6 +379,7 @@ internal static partial void main() {
 
     generics();
     interfaceTies();
+    definedTies();
 }
 
 } // end main_package

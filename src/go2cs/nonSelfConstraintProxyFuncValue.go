@@ -528,7 +528,7 @@ func (v *Visitor) constrainedFuncValueArgument(funIdent *ast.Ident, instance typ
 		if route.kind == funcValueForeignValue {
 			wrapped := v.convertToInterfaceType(route.constraint, instance.TypeArgs.At(reached.Index()), name)
 
-			return wrapped, isAdapterWrap(wrapped, name)
+			return wrapped, foreignValueWrapped(instance.TypeArgs.At(reached.Index()), wrapped, name)
 		}
 
 		// A direct parameter: the box converts to the proxy as an argument. The widening routes never reach one.
@@ -560,7 +560,7 @@ func (v *Visitor) constrainedFuncValueArgument(funIdent *ast.Ident, instance typ
 		if route.kind == funcValueSliceWidening || route.kind == funcValueForeignValue {
 			wrapped = v.convertToInterfaceType(route.constraint, elem, elemVar)
 
-			if !isAdapterWrap(wrapped, elemVar) {
+			if !foreignValueWrapped(elem, wrapped, elemVar) {
 				return "", false
 			}
 		}

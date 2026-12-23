@@ -731,7 +731,8 @@ func operandHoldsParts(v *Visitor, expr ast.Expr) bool {
 // local is never such an operand, because no call can write it, which is why it is left out (the reason is that the
 // write is unobservable, not that it is unreached). The operands that are:
 //   - a package-level variable;
-//   - a local variable, parameter or result that a func literal captures or whose address is taken;
+//   - a local variable, parameter or result whose address is taken, or that a func literal captures and something
+//     writes after its declaration (operandOrderSharedLocals);
 //   - a dereference, a field reached through a pointer, and an element of a slice, a map or an array behind a pointer;
 //   - a field or an array element, or a slice or string index, of an operand that is itself mutable.
 func (v *Visitor) operandIsMutable(expr ast.Expr) bool {
@@ -796,14 +797,17 @@ func (v *Visitor) operandIsMutable(expr ast.Expr) bool {
 	return false
 }
 
-// operandOrderSharedLocals returns the file's local variables a call can write: those a func literal captures and
-// those whose address is taken, explicitly or by a pointer-method call or a slice of an array.
+// operandOrderSharedLocals returns the file's local variables a call can write: those whose address is taken,
+// explicitly or by a pointer-method call or a slice of an array, and those a func literal captures that are also
+// written after their declaration. Where the write stands does not matter: a goroutine reads one made outside its
+// literal once a channel says it is done. A captured variable that nothing writes holds one value for its whole life,
+// so every order reads the same.
 func (v *Visitor) operandOrderSharedLocals() map[*types.Var]bool {
 	if v.operandSharedLocals != nil && v.operandSharedLocalsFile == v.astFile {
 		return v.operandSharedLocals
 	}
 
-	shared := map[*types.Var]bool{}
+	shared, captured, written := map[*types.Var]bool{}, map[*types.Var]bool{}, map[*types.Var]bool{}
 	v.operandSharedLocals, v.operandSharedLocalsFile = shared, v.astFile
 
 	if v.astFile == nil {
@@ -849,18 +853,87 @@ func (v *Visitor) operandOrderSharedLocals() map[*types.Var]bool {
 		}
 	}
 
+	// store records the local a store to target writes: the variable itself, or one holding the field or the array
+	// element. An index whose operand is of a type parameter counts as an array's.
+	store := func(target ast.Expr) {
+		for target != nil {
+			switch e := ast.Unparen(target).(type) {
+			case *ast.Ident:
+				if variable := local(e); variable != nil && v.info.Defs[e] == nil {
+					written[variable] = true
+				}
+
+				return
+			case *ast.SelectorExpr:
+				if selection, ok := v.info.Selections[e]; !ok || selection.Indirect() {
+					return
+				}
+
+				target = e.X
+			case *ast.IndexExpr:
+				switch types.Unalias(v.getExprType(e.X)).Underlying().(type) {
+				case *types.Slice, *types.Map, *types.Pointer:
+					return
+				}
+
+				target = e.X
+			default:
+				return
+			}
+		}
+	}
+
+	// results records the named results of a function: its return statements write them.
+	results := func(signature *ast.FuncType) {
+		if signature.Results == nil {
+			return
+		}
+
+		for _, field := range signature.Results.List {
+			for _, name := range field.Names {
+				if variable := local(name); variable != nil {
+					written[variable] = true
+				}
+			}
+		}
+	}
+
 	ast.Inspect(v.astFile, func(node ast.Node) bool {
 		switch n := node.(type) {
+		case *ast.FuncDecl:
+			results(n.Type)
 		case *ast.FuncLit:
+			results(n.Type)
+
 			ast.Inspect(n.Body, func(inner ast.Node) bool {
 				if ident, ok := inner.(*ast.Ident); ok {
 					if variable := local(ident); variable != nil && (variable.Pos() < n.Pos() || variable.Pos() >= n.End()) {
-						shared[variable] = true
+						captured[variable] = true
 					}
 				}
 
 				return true
 			})
+		case *ast.AssignStmt:
+			for _, target := range n.Lhs {
+				store(target)
+			}
+		case *ast.IncDecStmt:
+			store(n.X)
+		case *ast.RangeStmt:
+			store(n.Key)
+			store(n.Value)
+
+			// Before Go 1.22 one variable serves every pass, and each pass writes it.
+			if n.Tok == token.DEFINE && v.loopVarsPerLoop(n.Pos()) {
+				for _, target := range []ast.Expr{n.Key, n.Value} {
+					if ident, ok := target.(*ast.Ident); ok {
+						if variable := local(ident); variable != nil {
+							written[variable] = true
+						}
+					}
+				}
+			}
 		case *ast.UnaryExpr:
 			if n.Op == token.AND {
 				mark(n.X)
@@ -887,8 +960,14 @@ func (v *Visitor) operandOrderSharedLocals() map[*types.Var]bool {
 		return true
 	})
 
+	for variable := range captured {
+		if written[variable] {
+			shared[variable] = true
+		}
+	}
+
 	// The converter's own heap-escape set is not consulted: it also holds variables boxed for reasons no call can
-	// observe (a pointer local whose pointee escapes), and the four forms above are every way Go code takes a local's
+	// observe (a pointer local whose pointee escapes), and the forms above are every way Go code takes a local's
 	// address or shares it.
 	return shared
 }
@@ -1063,6 +1142,8 @@ func (v *Visitor) operandOrderPlan(stores []ast.Expr, readStores bool, exprs []a
 	// Taken here, before any operand renders: a statement inside one of them plans its own order.
 	call, targets, root := v.operandOrderCall, v.operandOrderTargets, v.operandOrderRoot
 	v.operandOrderCall, v.operandOrderTargets, v.operandOrderRoot = nil, nil, nil
+	ahead := v.operandOrderAhead
+	v.operandOrderAhead = token.NoPos
 
 	walkAll := func(walk *operandOrderWalk) *operandOrderWalk {
 		if call != nil {
@@ -1108,6 +1189,14 @@ func (v *Visitor) operandOrderPlan(stores []ast.Expr, readStores bool, exprs []a
 				last = i
 				break
 			}
+		}
+	}
+
+	// The pointer of an interface header's store is evaluated ahead of the statement (interfaceHeaderFieldCommits), so what
+	// Go runs before it moves too.
+	for i, event := range walk.events {
+		if event.kind != operandOrderRead && event.node != root && event.node.Pos() < ahead && i > last {
+			last = i
 		}
 	}
 
@@ -1358,7 +1447,7 @@ func operandAncestorsWithin(inner, outer map[ast.Expr]bool) bool {
 // prelude sink, or one holding a multi-value call among the hoists, keeps C#'s order.
 func (v *Visitor) beginOperandOrder(stores []ast.Expr, readStores bool, exprs ...ast.Expr) func() {
 	if v.hoistedDecls == nil {
-		v.operandOrderTargets, v.operandOrderRoot = nil, nil
+		v.operandOrderTargets, v.operandOrderRoot, v.operandOrderAhead = nil, nil, token.NoPos
 		return func() {}
 	}
 
