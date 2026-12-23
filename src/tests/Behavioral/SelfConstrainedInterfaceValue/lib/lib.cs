@@ -9,7 +9,7 @@ partial interface Keyed<T>
 }
 
 partial interface Pairing<T, K> 
-    where T : Pairing<T, K>{
+    /* where T : Pairing[T, K] (not a C# clause: a pointer does not implement Pairing[T, K]) */{
     T With(K _);
     K Get();
 }
