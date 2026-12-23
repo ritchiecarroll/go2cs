@@ -1613,6 +1613,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckGenericUntypedIntArg() => CheckTarget("GenericUntypedIntArg");
 
     [TestMethod]
+    public void CheckGenericValueHomeWitness() => CheckTarget("GenericValueHomeWitness");
+
+    [TestMethod]
     public void CheckGenericValueInterfaceImpl() => CheckTarget("GenericValueInterfaceImpl");
 
     [TestMethod]

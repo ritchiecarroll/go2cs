@@ -700,10 +700,11 @@
        assignClosedAdapterOrdinals, coreTypeParamAssign.go. -->
 - SEAT claude/p1-generic-home-pairs — **A generic type of another package can be a type argument under that package's
   interface.** `lib.Reduce[lib.Last[string]]("a", "b")` and `lib.Call(lib.Tag[int]{})` did not build in the importing
-  project (CS0315). The declaring package now states these pairs for its importers. One form remains: a generic
-  type of that package at a value type that meets the interface at an argument built from its own parameters,
-  `lib.Box[lib.Maps[string, int], map[string]int]` over `Merger[map[K]V]` (Known issues).
-  <!-- samePackageImplements.go recordSamePackageGenericImplements; row GenericHomePairs, TestGenericSamePackageImplements. -->
+  project (CS0315). The declaring package now states these pairs for its importers. A value type that meets the interface
+  at an argument built from its own parameters works as well, `dirty.Map[string, dirty.CloneableMap[string, int]]` where
+  `CloneableMap[K, V]` has `Clone() CloneableMap[K, V]`.
+  <!-- samePackageImplements.go recordSamePackageGenericImplements; row GenericHomePairs, TestGenericSamePackageImplements;
+       shapeWitness.go shapeWitnessTakesHomeDynamic, row GenericValueHomeWitness (claude/p1-witness-home-instance). -->
 - SEAT claude/g-defer-deref-param — **Fixed: `defer f(*p)` and `go f(*p)` with a pointer parameter `p` compile.** When a
   function only dereferences a pointer parameter, a deferred or `go` call that took `*p`, `**pp` or `(*p)[i]` as an
   operand named a variable the C# does not declare (CS0103). The operand now reads the value when the statement runs,
