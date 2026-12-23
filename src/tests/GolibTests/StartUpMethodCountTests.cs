@@ -1,6 +1,7 @@
 using System;
 using System.Runtime;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using go;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -32,7 +33,8 @@ public class StartUpMethodCountTests
     }
 
     // The first `&p.f` of a struct, and a store through it. It took 28 methods before the wrapper table lost its lambda and
-    // an empty view slot its search, and takes 23 since (linux/amd64, .NET 10). The bound leaves two for another platform.
+    // an empty view slot its search, and takes 23 since. Both were counted on linux/amd64 with .NET 10, so the bound holds
+    // there, and elsewhere the count is printed.
     private const int FieldPointerMethods = 25;
 
     [TestMethod]
@@ -55,25 +57,8 @@ public class StartUpMethodCountTests
 
         Console.WriteLine($"READING methods compiled for the first field pointer of a struct = {compiled}");
         Assert.AreEqual((nint)2, box.Value.F.n, "the store through the field pointer");
-        Assert.IsTrue(compiled <= FieldPointerMethods, $"the first field pointer of a struct compiled {compiled} methods, not at most {FieldPointerMethods}");
-    }
 
-    /// <summary>
-    /// On linux Go's reader of the CPU cgroup, with all it reaches, is some 200 methods to compile. The start leaves it to
-    /// the first reader of the limit where .NET's own count says that no limit applies.
-    /// </summary>
-    [TestMethod]
-    public void TheStartLeavesTheCpuCgroupToItsFirstReader()
-    {
-        if (!OperatingSystem.IsLinux())
-            Assert.Inconclusive("only linux has a CPU cgroup");
-
-        string godebug = Environment.GetEnvironmentVariable("GODEBUG") ?? "";
-
-        if (Environment.ProcessorCount != runtime_package.NumCPU() || Environment.GetEnvironmentVariable("DOTNET_PROCESSOR_COUNT") is not null ||
-            godebug.Contains("maxprocs", StringComparison.Ordinal))
-            Assert.Inconclusive($".NET counts {Environment.ProcessorCount} CPUs of {runtime_package.NumCPU()}, or a setting asks for the cgroup: the start reads it here");
-
-        Assert.IsTrue(runtime_package.GoCpuCgroupLeftUnreadAtStart, "the start opened the CPU cgroup, though no limit applies");
+        if (OperatingSystem.IsLinux() && RuntimeInformation.ProcessArchitecture == Architecture.X64)
+            Assert.IsTrue(compiled <= FieldPointerMethods, $"the first field pointer of a struct compiled {compiled} methods, not at most {FieldPointerMethods}");
     }
 }

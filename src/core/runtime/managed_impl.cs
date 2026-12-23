@@ -494,7 +494,7 @@ partial class runtime_package
     // body over the managed setting.
     public static void SetDefaultGOMAXPROCS()
     {
-        nint procs = currentDefaultGOMAXPROCS();
+        nint procs = defaultGOMAXPROCS(0);
 
         if (!sched.customGOMAXPROCS && procs == Volatile.Read(ref s_gomaxprocs))
         {
@@ -601,7 +601,7 @@ partial class runtime_package
                 return;
 
             curr = Volatile.Read(ref s_gomaxprocs);
-            procs = currentDefaultGOMAXPROCS();
+            procs = defaultGOMAXPROCS(0);
         }
 
         if (procs == curr)
@@ -646,82 +646,11 @@ partial class runtime_package
     // (debug.containermaxprocs, on by default); elsewhere it is empty.
     internal static void startGOMAXPROCS()
     {
-        numCPUStartup = startCPUCount();
-
-        GoCpuCgroupLeftUnreadAtStart = s_cpuCgroupUnread = cgroupLimitsNoCPU();
-
-        if (!s_cpuCgroupUnread)
-            defaultGOMAXPROCSInit();
-
+        numCPUStartup = getCPUCount();
+        defaultGOMAXPROCSInit();
         initialGOMAXPROCS();
         gomaxprocsUpdateEnable();
-
-        // The value was read just now, so sysmon's first check of it is due one second on, not at its first tick.
-        s_lastgomaxprocs = nanotime();
     }
-
-    // THE CPU CGROUP IS OPENED WHEN SOMETHING READS IT. Go opens it at the start of every program, for one question:
-    // does its limit lower GOMAXPROCS below the CPU count. The converted reader is Go's own (internal/runtime/cgroup),
-    // and compiling it and all it reaches cost each linux program some 200 methods and about 17 ms before main
-    // (linux/amd64, 4 cores, 2026-12-23). .NET has answered the question already: Environment.ProcessorCount is the CPUs
-    // of the affinity mask, lowered to the cgroup's CPU limit rounded up. So where it equals the CPU count there is no
-    // limit to apply, and the start needs no more. Otherwise Go's reader runs, and its answer is the one used.
-    //
-    // The value still follows a limit that is set later: the first reader after the start (sysmon's check one second
-    // on, SetDefaultGOMAXPROCS) opens the cgroup, and corrects a start on a host where .NET did not find the cgroup. That is
-    // why GODEBUG=updatemaxprocs=0, which has no second check, reads it at the start; so does containermaxprocs=0, whose
-    // metric is counted there. DOTNET_PROCESSOR_COUNT overrides .NET's number, so nothing is read from it then.
-    private static bool cgroupLimitsNoCPU() =>
-        OperatingSystem.IsLinux() && debug.containermaxprocs > 0 && debug.updatemaxprocs != 0 &&
-        Environment.GetEnvironmentVariable("DOTNET_PROCESSOR_COUNT") is null &&
-        Environment.ProcessorCount == numCPUStartup;
-
-    // Whether the cgroup is still unopened. Under s_computeMaxProcsLock after the start.
-    private static bool s_cpuCgroupUnread;
-
-    // TEST SEAM (GolibTests' StartUpMethodCountTests): whether the start left the cgroup to its first reader.
-    public static bool GoCpuCgroupLeftUnreadAtStart { get; private set; }
-
-    // defaultGOMAXPROCS(0), for every reader after the start: the first one opens the cgroup if the start did not.
-    private static int32 currentDefaultGOMAXPROCS()
-    {
-        lock (s_computeMaxProcsLock)
-        {
-            if (s_cpuCgroupUnread)
-            {
-                s_cpuCgroupUnread = false;
-                defaultGOMAXPROCSInit();
-            }
-
-            return defaultGOMAXPROCS(0);
-        }
-    }
-
-    // getCPUCount at the start. On linux Go's body reads the mask into a boxed [8192]byte, through a pinned element pointer
-    // and a range over a slice, some seventy methods to compile for one number. This is the same call over the same number
-    // of bytes, on the stack, with the same answers for a failed call and for an empty mask. Later readers keep Go's body.
-    private static unsafe int32 startCPUCount()
-    {
-        if (!OperatingSystem.IsLinux())
-            return getCPUCount();
-
-        const int Words = 8192 / sizeof(ulong);
-        ulong* mask = stackalloc ulong[Words];
-        new Span<ulong>(mask, Words).Clear();
-
-        if (libc_sched_getaffinity(0, Words * sizeof(ulong), mask) < 0)
-            return 1;
-
-        int n = 0;
-
-        for (int i = 0; i < Words; i++)
-            n += System.Numerics.BitOperations.PopCount(mask[i]);
-
-        return n == 0 ? 1 : n;
-    }
-
-    [DllImport("libc", EntryPoint = "sched_getaffinity")]
-    private static extern unsafe int libc_sched_getaffinity(int pid, nint length, ulong* mask);
 
     // schedinit's starting value, verbatim: GOMAXPROCS when a positive number (custom), else Go's default for NumCPU.
     private static void initialGOMAXPROCS()
@@ -758,7 +687,7 @@ partial class runtime_package
 
     // TEST SEAM (malloc_impl.cs's pattern: GolibTests is outside the InternalsVisibleTo grant): the value
     // Go's rule gives GOMAXPROCS when nothing set it, defaultGOMAXPROCS(0), which SetDefaultGOMAXPROCS restores.
-    public static nint GoDefaultGOMAXPROCSProbe() => currentDefaultGOMAXPROCS();
+    public static nint GoDefaultGOMAXPROCSProbe() => defaultGOMAXPROCS(0);
 
     // THE /cpu/classes ACCOUNTING. Go writes work.cpuStats only at gcMarkTermination
     // (accumulateGCPauseTime, then accumulate, then sched.idleTime reset), which the managed host
