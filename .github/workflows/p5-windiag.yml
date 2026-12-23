@@ -20,6 +20,9 @@ jobs:
           - { os: windows-2022, arm: cure }
           - { os: windows-2025, arm: cure-aotcfg }
           - { os: windows-2025, arm: cure-dotnetcaller }
+          - { os: windows-2025, arm: cure-coreclr }
+          - { os: windows-2022, arm: cure-coreclr }
+          - { os: windows-2025, arm: red-coreclr }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     steps:
@@ -30,6 +33,9 @@ jobs:
         with: { go-version: '1.26.12', cache: false }
       - uses: actions/setup-dotnet@v5
         with: { dotnet-version: '10.0.x' }
+      - name: The first cure, which asks IsDynamicCodeSupported alone
+        if: matrix.arm == 'red-coreclr'
+        run: git checkout 5b25a28e68 -- src/core/syscall/windows/dll_windows.cs
       - name: Exports CFG leaves out
         if: matrix.arm == 'cure'
         shell: pwsh
@@ -38,6 +44,7 @@ jobs:
           dotnet run --project src/tools/p5-cfg-list -c Release -- kernel32.dll kernelbase.dll ntdll.dll advapi32.dll user32.dll ws2_32.dll mswsock.dll iphlpapi.dll shell32.dll ole32.dll crypt32.dll bcrypt.dll netapi32.dll userenv.dll psapi.dll secur32.dll dnsapi.dll version.dll setupapi.dll cfgmgr32.dll msvcrt.dll sechost.dll
           exit 0
       - name: Smallest program
+        if: matrix.arm == 'cure'
         shell: pwsh
         run: |
           $p = 'src/tests/Behavioral/P5WinDiag'
@@ -58,7 +65,7 @@ jobs:
         env:
           GO2CS_TESTS_E2E: '1'
         run: |
-          $t = @{ 'cure-aotcfg' = '^TestSyscallTrampolineShippedCfg$'; 'cure-dotnetcaller' = '^TestSyscallTrampolineCfgDotnetCaller$' }['${{ matrix.arm }}']
+          $t = @{ 'cure-aotcfg' = '^TestSyscallTrampolineShippedCfg$'; 'cure-dotnetcaller' = '^TestSyscallTrampolineCfgDotnetCaller$'; 'cure-coreclr' = '^TestSyscallTrampolineShippedCoreClr$'; 'red-coreclr' = '^TestSyscallTrampolineShippedCoreClr$' }['${{ matrix.arm }}']
           if (-not $t) { $t = '^TestSyscallTrampolineShipped$' }
           go test -v -count=1 -timeout 80m -run $t .
           exit $LASTEXITCODE
