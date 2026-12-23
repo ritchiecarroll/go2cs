@@ -202,6 +202,11 @@ nothing from twins.
        list does not hold await. Written as @await, the suite builds and passes with twins. -->
 - **`runtime.LockOSThread`.** A goroutine that locks its thread keeps that thread to itself until it unlocks it, as in
   Go; the thread leaves the shared pool while it is locked.
+- **`debug.SetMaxThreads`.** A read from an `os.Pipe` that waits holds its thread, where Go parks the goroutine, and
+  the thread counts toward the ceiling. A program that lowers the ceiling below the number of such reads ends with
+  Go's `thread exhaustion`. Raise the ceiling, or leave the scheduler off.
+  <!-- 2026-12-23 (C1): os's own TestPipeThreads at 7cc3e2bd64, linux/amd64: SetMaxThreads(50) and 100 goroutines
+       blocked in pipe reads; with GO2CS_MN=1 "program exceeds 50-thread limit", exit status 2; without it, it passes. -->
 - **Profiling.** With the block or mutex profile switched on, a `sync.Mutex.Lock` that has to wait takes the plain path
   and blocks its thread, so the profile records it exactly as it would without twins.
 - **Expression order.** In an expression such as `fmt.Println(a, f())`, Go orders only the calls, so the read of `a`
