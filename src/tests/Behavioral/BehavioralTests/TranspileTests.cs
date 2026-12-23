@@ -1189,6 +1189,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckForClauseSpill() => CheckTarget("ForClauseSpill");
 
     [TestMethod]
+    public void CheckForeignSelfConstraintValue() => CheckTarget("ForeignSelfConstraintValue");
+
+    [TestMethod]
     public void CheckForInitMixedTypes() => CheckTarget("ForInitMixedTypes");
 
     [TestMethod]

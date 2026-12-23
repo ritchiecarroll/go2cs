@@ -473,6 +473,9 @@
     <Project Path="tests/Behavioral/ForeignPairStructConversion/ForeignPairStructConversion.csproj" />
     <Project Path="tests/Behavioral/ForeignPairStructConversion/lib/ForeignPairStructConversion.lib.csproj" />
     <Project Path="tests/Behavioral/ForeignPairStructConversion/other/ForeignPairStructConversion.other.csproj" />
+    <Project Path="tests/Behavioral/ForeignSelfConstraintValue/ForeignSelfConstraintValue.csproj" />
+    <Project Path="tests/Behavioral/ForeignSelfConstraintValue/elem/ForeignSelfConstraintValue.elem.csproj" />
+    <Project Path="tests/Behavioral/ForeignSelfConstraintValue/lib/ForeignSelfConstraintValue.lib.csproj" />
     <Project Path="tests/Behavioral/ForInitTupleCopiesPointerParam/ForInitTupleCopiesPointerParam.csproj" />
     <Project Path="tests/Behavioral/ForwarderConstraintAlias/ForwarderConstraintAlias.csproj" />
     <Project Path="tests/Behavioral/ForwarderDirectionalChannel/ForwarderDirectionalChannel.csproj" />

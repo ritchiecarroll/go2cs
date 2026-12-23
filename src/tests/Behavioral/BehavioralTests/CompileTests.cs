@@ -1189,6 +1189,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckForClauseSpill() => CheckTarget("ForClauseSpill");
 
     [TestMethod]
+    public void CheckForeignSelfConstraintValue() => CheckTarget("ForeignSelfConstraintValue");
+
+    [TestMethod]
     public void CheckForInitMixedTypes() => CheckTarget("ForInitMixedTypes");
 
     [TestMethod]

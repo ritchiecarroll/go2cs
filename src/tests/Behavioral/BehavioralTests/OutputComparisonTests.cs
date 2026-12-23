@@ -1160,6 +1160,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckForClauseSpill() => CheckTarget("ForClauseSpill");
 
     [TestMethod]
+    public void CheckForeignSelfConstraintValue() => CheckTarget("ForeignSelfConstraintValue");
+
+    [TestMethod]
     public void CheckForInitMixedTypes() => CheckTarget("ForInitMixedTypes");
 
     [TestMethod]

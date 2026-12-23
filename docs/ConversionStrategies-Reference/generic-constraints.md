@@ -2725,6 +2725,11 @@ assigned, boxed, asserted, `%T` and `reflect.TypeOf` compared, and a reflect-cre
 through `reflect`, output-compared vs Go. Also GenTests `ForeignConstraintProxyTests`, which executes
 separately built assemblies.)
 
+Where the interface itself is instantiated, `var d lib.Keyed[*S] = &S{7}`, the record of the conversion names the proxy by its
+package class, `GoImplement<S, go.lib_package.Keyed<go.lib_package.жKeyed<S>>>(Pointer = true)`: the `lib.` of the file's own using
+directive means nothing in `package_info.cs` and in the generated files (`qualifiedConstraintProxyArg`; guarded by
+`ForeignSelfConstraintValue`, red at its base with CS0246).
+
 Inside the brackets of an instantiation's name, Go qualifies every defined type by its import path, at
 any depth: `%T` of a `main.Plain[[]lib.Item]` prints `main.Plain[[]example/lib.Item]`, and a map,
 channel, func or nested instantiation argument does the same. Outside the brackets the package name

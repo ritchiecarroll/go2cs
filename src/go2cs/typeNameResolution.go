@@ -998,7 +998,7 @@ func (v *Visitor) getFullyQualifiedTypeName(t types.Type, isUnderlying bool) str
 						continue
 					}
 
-					if proxyName, ok := v.constraintProxyArg(named, i); ok {
+					if proxyName, ok := v.qualifiedConstraintProxyArg(named, i); ok {
 						args = append(args, proxyName)
 					} else {
 						args = append(args, v.getFullyQualifiedTypeName(typeArgs.At(i), isUnderlying))
@@ -1039,7 +1039,7 @@ func (v *Visitor) getFullyQualifiedTypeName(t types.Type, isUnderlying bool) str
 					continue
 				}
 
-				if proxyName, ok := v.constraintProxyArg(named, i); ok {
+				if proxyName, ok := v.qualifiedConstraintProxyArg(named, i); ok {
 					args = append(args, proxyName)
 				} else {
 					args = append(args, v.getFullyQualifiedTypeName(typeArgs.At(i), isUnderlying))

@@ -2477,6 +2477,10 @@ func (v *Visitor) constraintProxyFor(typeParam *types.TypeParam, typeArg types.T
 	if interfaceOrigin.Obj().Pkg() != v.pkg {
 		qualified := v.getScopeCheckedTypeName(interfaceOrigin)
 
+		if v.qualifiedProxies {
+			qualified = convertToCSFullTypeName(v.getFullyQualifiedTypeName(interfaceOrigin, false))
+		}
+
 		if idx := strings.Index(qualified, "["); idx >= 0 {
 			qualified = qualified[:idx]
 		}
@@ -2574,6 +2578,18 @@ func interfaceConstrainsItself(origin *types.Named) bool {
 	}
 
 	return false
+}
+
+// qualifiedConstraintProxyArg is constraintProxyArg for a name that has to hold outside the file (getFullyQualifiedTypeName):
+// the `a.` a file's own using directive gives another package means nothing in package_info.cs and in the generated files,
+// where the record of `var _ a.I[*S] = &S{}` named the interface `go.lib.a_package.I<a.жI<S>>` (CS0246).
+func (v *Visitor) qualifiedConstraintProxyArg(named *types.Named, i int) (string, bool) {
+	outer := v.qualifiedProxies
+	v.qualifiedProxies = true
+
+	defer func() { v.qualifiedProxies = outer }()
+
+	return v.constraintProxyArg(named, i)
 }
 
 // namedHasConstraintProxy reports whether any type argument of the instantiated generic `named`
