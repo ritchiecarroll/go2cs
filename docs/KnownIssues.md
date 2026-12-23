@@ -3783,10 +3783,14 @@ same holds for every literal deferred with arguments that ends by calling `f`, s
 `defer g(1)`. In a Native AOT program published with `StackTraceSupport` set to `false`, it holds for every function
 literal that calls `recover` and is called by a deferred function.
 
+So does a named function that calls `recover`, when the deferred function calls it, does not recover itself, and is deferred
+in one of three ways: as a method value kept in a variable (`f := t.clean; defer f()`), as a func value of a defined type, or
+as a func value with a result.
+
 **Cause.** go2cs reads from the stack which function called the literal. When the call is the last thing the deferred
 literal does, optimized code leaves no frame for that literal. go2cs then compares the literal with the function that was
 deferred, and it does not know that function when it was deferred with arguments. Without stack-trace data it has no name
-to compare.
+to compare. In the three ways above go2cs defers a small function of its own, which hides the name.
 
 **Workaround.** Call `recover` in the deferred function itself. To let the panic go on, do not call `recover` in `f`.
 <!-- 2026-12-22 (i9), claude/i9-aot-recover-frame. Found by the Native AOT pass at a9131cf867: row DeferRecoverInDeferred,
@@ -3800,29 +3804,21 @@ to compare.
 
 ## A deferred func value can lose its `recover` {#a-deferred-func-value-can-lose-its-recover}
 
-**Symptom.** A `recover` that works in Go returns nil, and the panic goes on, in three cases:
+**Symptom.** A `recover` that works in Go returns nil, and the panic goes on, when the deferred func was made by
+`reflect.MakeFunc` from a function that calls `recover`: `f := reflect.MakeFunc(t, fn).Interface().(func())` and then
+`defer f()`.
 
-- **A method expression kept in a variable.** `me := (*T).rec` and then `defer me(t)`, where the method `rec` calls
-  `recover`.
-- **A method expression of an interface, or a func from `reflect.MakeFunc`.** `defer I.M(i)`, where the method calls
-  `recover`, and `defer f()`, where `f` was made by `reflect.MakeFunc` from a function that calls it.
-- **A func value of a defined type, with async twins.** `var h hook = func() { <-ch; r := recover(); … }` and then
-  `defer h()`, with `type hook func()`, where the function literal waits before it calls `recover`. Only in a program
-  built with [async twins](AsyncTwins.md) and run with `GO2CS_MN=1`.
+**Cause.** go2cs decides at run time whether the function that calls `recover` is the deferred one. Here reflect's own code
+stands between the two.
 
-**Cause.** go2cs decides at run time whether the function that calls `recover` is the deferred one. In the first case the
-defer statement does not show that the call reaches a method that recovers; in the last the literal runs as its async
-twin, which is not recognized as the deferred function.
-
-**Workaround.** For a method, defer the call itself: `defer t.rec()`, or `defer i.M()` for an interface. For `reflect.MakeFunc`,
-defer a function of your own that recovers. For the func value, give the variable the plain func
-type: `h := func() { … }`.
+**Workaround.** Defer a function of your own that recovers.
 <!-- 2026-12-22, P3's review of claude/i9-aot-recover-frame d3352034de (20261222T232424Z, items 1 and 3), linux-x64; both
      are older than that branch. Measured again on win-x64 at d3352034de against go1.26.12: me(t) loses the recover on the
      JIT, plain and with DOTNET_TieredCompilation=0, with GO2CS_MN=1 and without; defer t.rec(), defer (*T).rec(t) and a
-     method value agree with Go. The parked literal loses it with GO2CS_MN=1 when main calls a named function that defers
-     h, and is right with DOTNET_TieredCompilation=0 or with h of type func(). Native AOT not measured for either. The
-     cause of the second case is by reading, not traced. -->
+     method value agree with Go. Native AOT not measured. The review's other case, a literal that waits, in a program
+     built with async twins, is cured with claude/i9-recover-twin-pair: the generated pair's Invoke stood between the
+     literal and its caller. A method expression kept in a variable, also one of an interface, and a func value taken from
+     a slice or a map were cured on 2026-12-23 (COORD, coord/masked-shift-width): row RecoverThroughFuncValue. -->
 
 ## Two method values of one method can report different code pointers {#method-value-code-pointers-differ}
 
