@@ -114,6 +114,64 @@ public class EscapeRegistryGeneratorTests
         Assert.AreEqual(0, errors.Length, "the registry binds: " + string.Join("; ", errors.Take(3)));
     }
 
+    // No generator sees what another wrote, and TypeGenerator writes a struct's constructor and its field references,
+    // RecvGenerator a method's pointer twin. A container that reached an interface only through one of them was registered
+    // nowhere: json-iterator's Marshal of a `row{"results", []result{...}}` field panicked under Native AOT (2026-12-23).
+    // Each shape below has a type of its own; GeneratedSignatures declares what the call needs.
+    [TestMethod]
+    [DataRow("a literal by position", "var x = new Reply(1, new slice<uint>(1));")]
+    [DataRow("a literal by name", "var x = new Reply(Data: new slice<uint>(1));")]
+    [DataRow("a literal in a literal", "var x = new Outer(new Reply(1, new slice<uint>(1)), 2);")]
+    [DataRow("a pointer to a literal", "var x = Ꮡ(new Reply(1, new slice<uint>(1)));")]
+    [DataRow("a target-typed literal in a slice", "var x = slice<Reply>([new(1, new slice<uint>(1))]);")]
+    [DataRow("a pointer in a field", "var x = new Reply(1, Ꮡ(new slice<uint>(1)));")]
+    [DataRow("a field behind a ref property", "var x = new Embeds(new Item(1), 1, new slice<uint>(1));")]
+    [DataRow("a generic struct", "var x = new Box<nint>(1, new slice<uint>(1));")]
+    [DataRow("a generic struct over any", "var x = new Box<any>(new slice<uint>(1), 1);")]
+    [DataRow("a pointer method", "ж<Item> p = default!; p.put(new slice<uint>(1));")]
+    [DataRow("a pointer method's variadic tail", "ж<Item> p = default!; p.puts(1, new slice<uint>(1));")]
+    [DataRow("a value method through a pointer", "ж<Item> p = default!; p.with(new slice<uint>(1));")]
+    [DataRow("a promoted pointer method", "ж<Embeds> p = default!; p.of(Embeds.ᏑItem).put(new slice<uint>(1));")]
+    [DataRow("a pointer method's result", "ж<Item> p = default!; object x = p.items();")]
+    [DataRow("a variable of a pointer method's result", "ж<Item> p = default!; var x = p.items(); object y = x;")]
+    public void AContainerIsRegisteredThroughWhatTheOtherGeneratorsWrite(string shape, string statements)
+    {
+        Assert.AreEqual("global::go.slice<uint>", string.Join(", ", RegisteredBy(statements)), shape);
+    }
+
+    [TestMethod]
+    [DataRow("a field that is no interface", "var x = new Plain(1, new slice<uint>(1));")]
+    [DataRow("a parameter that is no interface", "ж<Item> p = default!; p.take(new slice<uint>(1));")]
+    [DataRow("a twin source declares itself", "ж<Item> p = default!; p.own(new slice<uint>(1));")]
+    public void AContainerThatReachesNoInterfaceIsNotRegistered(string shape, string statements)
+    {
+        Assert.AreEqual("", string.Join(", ", RegisteredBy(statements)), shape);
+    }
+
+    private static string[] RegisteredBy(string statements) =>
+        RunOn("lpkg",
+            $$"""
+            partial struct Item { internal nint n; }
+            partial struct Reply { internal nint Code; internal any Data; }
+            partial struct Outer { internal Reply r; internal nint n; }
+            partial struct Embeds { internal partial ref Item Item { get; } internal nint Code; internal any Data; }
+            partial struct Box<T> { internal T V; internal any Data; }
+            partial struct Plain { internal nint Code; internal slice<uint> Data; }
+
+            internal static void put(this ref Item r, any v) { }
+            internal static void puts(this ref Item r, nint n, params Span<any> v) { }
+            internal static void take(this ref Item r, slice<uint> v) { }
+            internal static void own(this ref Item r, any v) { }
+            internal static void own(this ж<Item> r, slice<uint> v) { }
+            internal static void with(this Item r, any v) { }
+            internal static slice<uint> items(this ref Item r) => default;
+
+            internal static void Use()
+            {
+                {{statements}}
+            }
+            """, goTargetOS: null, perOSSource: false).registered;
+
     // A variadic func value reflect can hold is called through a trampoline closed over its signature, which Native AOT has
     // only when compiled code names it (golib's GoReflect.VariadicRegistry.cs; the varfunc probe threw NotSupportedException
     // at `reflect.ValueOf(join).Call`, 2026-10-21). The registry names the family of every variadic func type the package
