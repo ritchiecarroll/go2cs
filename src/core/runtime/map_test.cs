@@ -443,7 +443,7 @@ public static void TestMapHugeZero(ж<testing.T> t) {
     if (x != (new TestMapHugeZero_T(new byte[4000].array()))) {
         t.Errorf("map value not zero");
     }
-    var (y, ok) = m[0, ꟷ];
+    var (y, ok) = m[0, ꟷ].ΔCopy();
     if (ok) {
         t.Errorf("map value should be missing");
     }

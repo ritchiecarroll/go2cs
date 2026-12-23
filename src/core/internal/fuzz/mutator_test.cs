@@ -37,8 +37,7 @@ public static void BenchmarkMutatorBytes(ж<testing.B> b) { GoFrame ᒐ = defaul
             for (nint i = 0; i < (~bΔ1).N; i++) {
                 // resize buffer to the correct shape and reset the PCG
                 buf = buf.slice(0, size);
-                var evalᴛ1 = newPcgRand();
-                mʗ1.r = new global::go.@internal.fuzz_package.pcgRandжmutatorRand(evalᴛ1);
+                mʗ1.r = new global::go.@internal.fuzz_package.pcgRandжmutatorRand(newPcgRand());
                 mʗ1.mutate([buf], workerSharedMemSize);
             }
         });
@@ -69,8 +68,7 @@ public static void BenchmarkMutatorString(ж<testing.B> b) { GoFrame ᒐ = defau
             for (nint i = 0; i < (~bΔ1).N; i++) {
                 // resize buffer to the correct shape and reset the PCG
                 buf = buf.slice(0, size);
-                var evalᴛ1 = newPcgRand();
-                mʗ1.r = new global::go.@internal.fuzz_package.pcgRandжmutatorRand(evalᴛ1);
+                mʗ1.r = new global::go.@internal.fuzz_package.pcgRandжmutatorRand(newPcgRand());
                 mʗ1.mutate([(@string)buf], workerSharedMemSize);
             }
         });
@@ -107,8 +105,7 @@ public static void BenchmarkMutatorAllBasicTypes(ж<testing.B> b) { GoFrame ᒐ 
         var tʗ1 = t;
         b.Run(fmt.Sprintf("%T"u8, t), [GoFunc("BenchmarkMutatorAllBasicTypes.func2")] (ж<testing.B> bΔ1) => {
             for (nint i = 0; i < (~bΔ1).N; i++) {
-                var evalᴛ1 = newPcgRand();
-                mʗ1.r = new global::go.@internal.fuzz_package.pcgRandжmutatorRand(evalᴛ1);
+                mʗ1.r = new global::go.@internal.fuzz_package.pcgRandжmutatorRand(newPcgRand());
                 mʗ1.mutate([tʗ1], workerSharedMemSize);
             }
         });

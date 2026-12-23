@@ -109,8 +109,7 @@ public static void TestTestdata(ж<testing.T> t) {
                     break;
                 }}
                 if (((sstring)@out) != ((sstring)want)) {
-                    var evalᴛ1 = diff.Diff(f.Name, want, haveˢ, @out);
-                    tΔ1.Errorf("%s: %s", @file, evalᴛ1);
+                    tΔ1.Errorf("%s: %s", @file, diff.Diff(f.Name, want, haveˢ, @out));
                 }
             }
         });

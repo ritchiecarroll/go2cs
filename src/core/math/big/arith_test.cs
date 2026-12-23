@@ -593,8 +593,7 @@ internal static iter.Seq<slice<global::go.math.big_package.Word>> nats(slice<glo
         // ten random values
         foreach (var _ᴛ1 in range(10)) {
             foreach (var i in range(len(w))) {
-                var evalᴛ1 = rnd.Uint();
-                w[i] = (global::go.math.big_package.Word)evalᴛ1;
+                w[i] = (global::go.math.big_package.Word)rnd.Uint();
             }
             if (!yield(w)) {
                 return;

@@ -198,8 +198,7 @@ public static void TestImportTypeparamTests(ж<testing.T> t) { GoFrame ᒐ = def
 
         var entryʗ1 = entry;
         t.Run(entry.Name(), [GoFunc("TestImportTypeparamTests.func1")] (ж<testing.T> tΔ1) => {
-            var evalᴛ1 = entryʗ1.Name();
-            @string filename = filepath.Join(rootDir, evalᴛ1);
+            @string filename = filepath.Join(rootDir, entryʗ1.Name());
             var (src, errΔ3) = os.ReadFile(filename);
             if (errΔ3 != nil) {
                 tΔ1.Fatal(errΔ3);
@@ -213,9 +212,7 @@ public static void TestImportTypeparamTests(ж<testing.T> t) { GoFrame ᒐ = def
 
             // Compile and import, and compare the resulting package with the package
             // that was type-checked directly.
-            var evalᴛ2 = entryʗ1.Name();
-            var evalᴛ3 = filepath.Join(tmpdir, testdataˢ);
-            compile(tΔ1, rootDir, evalᴛ2, evalᴛ3, default, filename);
+            compile(tΔ1, rootDir, entryʗ1.Name(), filepath.Join(tmpdir, testdataˢ), default, filename);
             @string pkgName = strings.TrimSuffix(entryʗ1.Name(), ".go");
             var imported = importPkg(tΔ1, "./testdata/"u8 + pkgName, tmpdir);
             var @checked = checkFile(tΔ1, filename, src);
@@ -444,10 +441,7 @@ public static void TestImportStdLib(ж<testing.T> t) {
     nint nimports = default;
     foreach (var (_, pkg) in range(pkgs)) {
         t.Run(pkg, [GoFunc("TestImportStdLib.func1")] (ж<testing.T> tΔ1) => {
-            var evalᴛ1 = testenv.GOROOT(new testing_TжTB(tΔ1));
-            var evalᴛ2 = path.Dir(pkg);
-            var evalᴛ3 = filepath.Join(evalᴛ1, srcˢ, evalᴛ2);
-            if (testPath(tΔ1, pkg, evalᴛ3) != nil) {
+            if (testPath(tΔ1, pkg, filepath.Join(testenv.GOROOT(new testing_TжTB(tΔ1)), srcˢ, path.Dir(pkg))) != nil) {
                 nimports++;
             }
         });

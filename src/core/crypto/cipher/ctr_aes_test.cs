@@ -167,12 +167,10 @@ public static void TestCTR_AES_blocks8FastPathMatchesGeneric(ж<testing.T> t) {
             multiblock.XORKeyStream(multiblockOut, keystreamʗ1);
 
             if (!bytes.Equal(multiblockOut, genericOut)) {
-                var evalᴛ1 = extractCounters(blockʗ1, multiblockOut);
-                var evalᴛ2 = extractCounters(blockʗ1, genericOut);
                 tΔ1.Fatalf("mismatch for iv %#x:%#x\n"u8 + "asm keystream: %x\n"u8 + "gen keystream: %x\n"u8 + "asm counters: %x\n"u8 + "gen counters: %x"u8,
                     tcʗ1.hi, tcʗ1.lo, multiblockOut, genericOut,
-                    evalᴛ1,
-                    evalᴛ2);
+                    extractCounters(blockʗ1, multiblockOut),
+                    extractCounters(blockʗ1, genericOut));
             }
         });
     }

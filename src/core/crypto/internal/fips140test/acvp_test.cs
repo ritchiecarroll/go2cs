@@ -2012,7 +2012,9 @@ internal static command cmdRsaSigGenAft(Func<hash.Hash> hashFunc, @string hashNa
                     return (default, fmt.Errorf("signing RSA message: %w"u8, err));
                 }
             } else {
-                (sig, err) = rsa.SignPSS(rand.Reader, key, hashFunc(), digest, h.Size());
+                var evalᴛ1 = hashFunc();
+                var evalᴛ2 = h.Size();
+                (sig, err) = rsa.SignPSS(rand.Reader, key, evalᴛ1, digest, evalᴛ2);
                 if (err != nil) {
                     return (default, fmt.Errorf("signing RSA message: %w"u8, err));
                 }

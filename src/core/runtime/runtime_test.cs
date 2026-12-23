@@ -742,14 +742,10 @@ public static partial void BenchmarkMutexCapture(ж<testing.B> Ꮡb) {
     }
 
     var perOp = (float64)b.Elapsed().Nanoseconds() / (float64)b.N;
-    var evalᴛ1 = percentile(histogram[0], 1.0D);
-    b.ReportMetric(perOp * (float64)evalᴛ1, nsStreakP100ˢ);
-    var evalᴛ2 = percentile(histogram[0], 0.9D);
-    b.ReportMetric(perOp * (float64)evalᴛ2, nsStreakP90ˢ);
-    var evalᴛ3 = percentile(histogram[1], 1.0D);
-    b.ReportMetric(perOp * (float64)evalᴛ3, nsStarveP100ˢ);
-    var evalᴛ4 = percentile(histogram[1], 0.9D);
-    b.ReportMetric(perOp * (float64)evalᴛ4, nsStarveP90ˢ);
+    b.ReportMetric(perOp * (float64)percentile(histogram[0], 1.0D), nsStreakP100ˢ);
+    b.ReportMetric(perOp * (float64)percentile(histogram[0], 0.9D), nsStreakP90ˢ);
+    b.ReportMetric(perOp * (float64)percentile(histogram[1], 1.0D), nsStarveP100ˢ);
+    b.ReportMetric(perOp * (float64)percentile(histogram[1], 0.9D), nsStarveP90ˢ);
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -848,8 +844,7 @@ public static void BenchmarkMutexHandoff(ж<testing.B> b) {
             } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 
             Ꮡwg.Wait();
-            var evalᴛ1 = Ꮡdelta.Load();
-            bΔ1.ReportMetric((float64)evalᴛ1 / (float64)(~bΔ1).N, nsOpˢ);
+            bΔ1.ReportMetric((float64)Ꮡdelta.Load() / (float64)(~bΔ1).N, nsOpˢ);
         };
 
     b.Run(soloˢ, [GoFunc("BenchmarkMutexHandoff.func2")] (ж<testing.B> bΔ2) => {

@@ -1500,92 +1500,86 @@ public static void TestMarshalRawMessageValue(ж<testing.T> t) {
     var evalᴛ7 = Name(""u8);
     var evalᴛ8 = Ꮡ(slice<any>([ᏑrawNil]));
     var evalᴛ9 = Name(""u8);
-    var evalᴛ10 = new TestMarshalRawMessageValue_type(rawNil);
-    var evalᴛ11 = Name(""u8);
-    var evalᴛ12 = Ꮡ(new TestMarshalRawMessageValue_type(rawNil));
-    var evalᴛ13 = Name(""u8);
-    var evalᴛ14 = new TestMarshalRawMessageValue_typeᴛ1(ᏑrawNil);
-    var evalᴛ15 = Name(""u8);
-    var evalᴛ16 = Ꮡ(new TestMarshalRawMessageValue_typeᴛ1(ᏑrawNil));
-    var evalᴛ17 = Name(""u8);
-    var evalᴛ18 = new map<@string, any>{["M"] = rawNil};
-    var evalᴛ19 = Name(""u8);
-    var evalᴛ20 = new map<@string, any>{["M"] = rawNil};
-    var evalᴛ21 = Ꮡ(evalᴛ20);
+    var evalᴛ10 = Name(""u8);
+    var evalᴛ11 = Ꮡ(new TestMarshalRawMessageValue_type(rawNil));
+    var evalᴛ12 = Name(""u8);
+    var evalᴛ13 = new TestMarshalRawMessageValue_typeᴛ1(ᏑrawNil);
+    var evalᴛ14 = Name(""u8);
+    var evalᴛ15 = Ꮡ(new TestMarshalRawMessageValue_typeᴛ1(ᏑrawNil));
+    var evalᴛ16 = Name(""u8);
+    var evalᴛ17 = new map<@string, any>{["M"] = rawNil};
+    var evalᴛ18 = Name(""u8);
+    var evalᴛ19 = new map<@string, any>{["M"] = rawNil};
+    var evalᴛ20 = Ꮡ(evalᴛ19);
+    var evalᴛ21 = Name(""u8);
     var evalᴛ22 = Name(""u8);
-    var evalᴛ23 = Name(""u8);
-    var evalᴛ24 = Ꮡ(new map<@string, any>{["M"] = ᏑrawNil});
+    var evalᴛ23 = Ꮡ(new map<@string, any>{["M"] = ᏑrawNil});
+    var evalᴛ24 = Name(""u8);
     var evalᴛ25 = Name(""u8);
-    var evalᴛ26 = new TestMarshalRawMessageValue_T1(rawNil);
+    var evalᴛ26 = new TestMarshalRawMessageValue_T2(ᏑrawNil);
     var evalᴛ27 = Name(""u8);
-    var evalᴛ28 = new TestMarshalRawMessageValue_T2(ᏑrawNil);
+    var evalᴛ28 = Ꮡ(new TestMarshalRawMessageValue_T1(rawNil));
     var evalᴛ29 = Name(""u8);
-    var evalᴛ30 = Ꮡ(new TestMarshalRawMessageValue_T1(rawNil));
+    var evalᴛ30 = Ꮡ(new TestMarshalRawMessageValue_T2(ᏑrawNil));
     var evalᴛ31 = Name(""u8);
-    var evalᴛ32 = Ꮡ(new TestMarshalRawMessageValue_T2(ᏑrawNil));
+    var evalᴛ32 = Name(""u8);
     var evalᴛ33 = Name(""u8);
     var evalᴛ34 = Name(""u8);
-    var evalᴛ35 = Name(""u8);
+    var evalᴛ35 = Ꮡ(slice<any>([rawEmpty]));
     var evalᴛ36 = Name(""u8);
-    var evalᴛ37 = Ꮡ(slice<any>([rawEmpty]));
-    var evalᴛ38 = Name(""u8);
+    var evalᴛ37 = Name(""u8);
+    var evalᴛ38 = Ꮡ(slice<any>([ᏑrawEmpty]));
     var evalᴛ39 = Name(""u8);
-    var evalᴛ40 = Ꮡ(slice<any>([ᏑrawEmpty]));
-    var evalᴛ41 = Name(""u8);
-    var evalᴛ42 = new TestMarshalRawMessageValue_typeᴛ2(rawEmpty);
-    var evalᴛ43 = Name(""u8);
-    var evalᴛ44 = Ꮡ(new TestMarshalRawMessageValue_typeᴛ2(rawEmpty));
-    var evalᴛ45 = Name(""u8);
-    var evalᴛ46 = new TestMarshalRawMessageValue_typeᴛ3(ᏑrawEmpty);
-    var evalᴛ47 = Name(""u8);
-    var evalᴛ48 = Ꮡ(new TestMarshalRawMessageValue_typeᴛ3(ᏑrawEmpty));
-    var evalᴛ49 = Name(""u8);
-    var evalᴛ50 = new map<@string, any>{["nil"] = rawEmpty};
+    var evalᴛ40 = Name(""u8);
+    var evalᴛ41 = Ꮡ(new TestMarshalRawMessageValue_typeᴛ2(rawEmpty));
+    var evalᴛ42 = Name(""u8);
+    var evalᴛ43 = new TestMarshalRawMessageValue_typeᴛ3(ᏑrawEmpty);
+    var evalᴛ44 = Name(""u8);
+    var evalᴛ45 = Ꮡ(new TestMarshalRawMessageValue_typeᴛ3(ᏑrawEmpty));
+    var evalᴛ46 = Name(""u8);
+    var evalᴛ47 = new map<@string, any>{["nil"] = rawEmpty};
+    var evalᴛ48 = Name(""u8);
+    var evalᴛ49 = new map<@string, any>{["nil"] = rawEmpty};
+    var evalᴛ50 = Ꮡ(evalᴛ49);
     var evalᴛ51 = Name(""u8);
-    var evalᴛ52 = new map<@string, any>{["nil"] = rawEmpty};
-    var evalᴛ53 = Ꮡ(evalᴛ52);
+    var evalᴛ52 = Name(""u8);
+    var evalᴛ53 = Ꮡ(new map<@string, any>{["nil"] = ᏑrawEmpty});
     var evalᴛ54 = Name(""u8);
     var evalᴛ55 = Name(""u8);
-    var evalᴛ56 = Ꮡ(new map<@string, any>{["nil"] = ᏑrawEmpty});
+    var evalᴛ56 = new TestMarshalRawMessageValue_T2(ᏑrawEmpty);
     var evalᴛ57 = Name(""u8);
-    var evalᴛ58 = new TestMarshalRawMessageValue_T1(rawEmpty);
+    var evalᴛ58 = Ꮡ(new TestMarshalRawMessageValue_T1(rawEmpty));
     var evalᴛ59 = Name(""u8);
-    var evalᴛ60 = new TestMarshalRawMessageValue_T2(ᏑrawEmpty);
+    var evalᴛ60 = Ꮡ(new TestMarshalRawMessageValue_T2(ᏑrawEmpty));
     var evalᴛ61 = Name(""u8);
-    var evalᴛ62 = Ꮡ(new TestMarshalRawMessageValue_T1(rawEmpty));
+    var evalᴛ62 = Name(""u8);
     var evalᴛ63 = Name(""u8);
-    var evalᴛ64 = Ꮡ(new TestMarshalRawMessageValue_T2(ᏑrawEmpty));
-    var evalᴛ65 = Name(""u8);
+    var evalᴛ64 = Name(""u8);
+    var evalᴛ65 = Ꮡ(slice<any>([rawText]));
     var evalᴛ66 = Name(""u8);
     var evalᴛ67 = Name(""u8);
-    var evalᴛ68 = Name(""u8);
-    var evalᴛ69 = Ꮡ(slice<any>([rawText]));
+    var evalᴛ68 = Ꮡ(slice<any>([ᏑrawText]));
+    var evalᴛ69 = Name(""u8);
     var evalᴛ70 = Name(""u8);
-    var evalᴛ71 = Name(""u8);
-    var evalᴛ72 = Ꮡ(slice<any>([ᏑrawText]));
-    var evalᴛ73 = Name(""u8);
-    var evalᴛ74 = new TestMarshalRawMessageValue_type(rawText);
-    var evalᴛ75 = Name(""u8);
-    var evalᴛ76 = Ꮡ(new TestMarshalRawMessageValue_type(rawText));
-    var evalᴛ77 = Name(""u8);
-    var evalᴛ78 = new TestMarshalRawMessageValue_typeᴛ1(ᏑrawText);
-    var evalᴛ79 = Name(""u8);
-    var evalᴛ80 = Ꮡ(new TestMarshalRawMessageValue_typeᴛ1(ᏑrawText));
+    var evalᴛ71 = Ꮡ(new TestMarshalRawMessageValue_type(rawText));
+    var evalᴛ72 = Name(""u8);
+    var evalᴛ73 = new TestMarshalRawMessageValue_typeᴛ1(ᏑrawText);
+    var evalᴛ74 = Name(""u8);
+    var evalᴛ75 = Ꮡ(new TestMarshalRawMessageValue_typeᴛ1(ᏑrawText));
+    var evalᴛ76 = Name(""u8);
+    var evalᴛ77 = new map<@string, any>{["M"] = rawText};
+    var evalᴛ78 = Name(""u8);
+    var evalᴛ79 = new map<@string, any>{["M"] = rawText};
+    var evalᴛ80 = Ꮡ(evalᴛ79);
     var evalᴛ81 = Name(""u8);
-    var evalᴛ82 = new map<@string, any>{["M"] = rawText};
-    var evalᴛ83 = Name(""u8);
-    var evalᴛ84 = new map<@string, any>{["M"] = rawText};
-    var evalᴛ85 = Ꮡ(evalᴛ84);
-    var evalᴛ86 = Name(""u8);
+    var evalᴛ82 = Name(""u8);
+    var evalᴛ83 = Ꮡ(new map<@string, any>{["M"] = ᏑrawText});
+    var evalᴛ84 = Name(""u8);
+    var evalᴛ85 = Name(""u8);
+    var evalᴛ86 = new TestMarshalRawMessageValue_T2(ᏑrawText);
     var evalᴛ87 = Name(""u8);
-    var evalᴛ88 = Ꮡ(new map<@string, any>{["M"] = ᏑrawText});
+    var evalᴛ88 = Ꮡ(new TestMarshalRawMessageValue_T1(rawText));
     var evalᴛ89 = Name(""u8);
-    var evalᴛ90 = new TestMarshalRawMessageValue_T1(rawText);
-    var evalᴛ91 = Name(""u8);
-    var evalᴛ92 = new TestMarshalRawMessageValue_T2(ᏑrawText);
-    var evalᴛ93 = Name(""u8);
-    var evalᴛ94 = Ꮡ(new TestMarshalRawMessageValue_T1(rawText));
-    var evalᴛ95 = Name(""u8);
     var tests = slice<TestMarshalRawMessageValue_tests>([
         new(evalᴛ1, rawNil, "null", true),
         new(evalᴛ2, ᏑrawNil, "null", true),
@@ -1593,61 +1587,61 @@ public static void TestMarshalRawMessageValue(ж<testing.T> t) {
         new(evalᴛ4, evalᴛ5, "[null]", true),
         new(evalᴛ6, slice<any>([ᏑrawNil]), "[null]", true),
         new(evalᴛ7, evalᴛ8, "[null]", true),
-        new(evalᴛ9, evalᴛ10, @"{""M"":null}", true),
-        new(evalᴛ11, evalᴛ12, @"{""M"":null}", true),
-        new(evalᴛ13, evalᴛ14, @"{""M"":null}", true),
-        new(evalᴛ15, evalᴛ16, @"{""M"":null}", true),
-        new(evalᴛ17, evalᴛ18, @"{""M"":null}", true),
-        new(evalᴛ19, evalᴛ21, @"{""M"":null}", true),
-        new(evalᴛ22, new map<@string, any>{["M"] = ᏑrawNil}, @"{""M"":null}", true),
-        new(evalᴛ23, evalᴛ24, @"{""M"":null}", true),
-        new(evalᴛ25, evalᴛ26, "{}", true),
-        new(evalᴛ27, evalᴛ28, @"{""M"":null}", true),
-        new(evalᴛ29, evalᴛ30, "{}", true),
-        new(evalᴛ31, evalᴛ32, @"{""M"":null}", true),
+        new(evalᴛ9, new TestMarshalRawMessageValue_type(rawNil), @"{""M"":null}", true),
+        new(evalᴛ10, evalᴛ11, @"{""M"":null}", true),
+        new(evalᴛ12, evalᴛ13, @"{""M"":null}", true),
+        new(evalᴛ14, evalᴛ15, @"{""M"":null}", true),
+        new(evalᴛ16, evalᴛ17, @"{""M"":null}", true),
+        new(evalᴛ18, evalᴛ20, @"{""M"":null}", true),
+        new(evalᴛ21, new map<@string, any>{["M"] = ᏑrawNil}, @"{""M"":null}", true),
+        new(evalᴛ22, evalᴛ23, @"{""M"":null}", true),
+        new(evalᴛ24, new TestMarshalRawMessageValue_T1(rawNil), "{}", true),
+        new(evalᴛ25, evalᴛ26, @"{""M"":null}", true),
+        new(evalᴛ27, evalᴛ28, "{}", true),
+        new(evalᴛ29, evalᴛ30, @"{""M"":null}", true),
 
-        new(evalᴛ33, rawEmpty, "", false),
-        new(evalᴛ34, ᏑrawEmpty, "", false),
-        new(evalᴛ35, slice<any>([rawEmpty]), "", false),
-        new(evalᴛ36, evalᴛ37, "", false),
-        new(evalᴛ38, slice<any>([ᏑrawEmpty]), "", false),
-        new(evalᴛ39, evalᴛ40, "", false),
-        new(evalᴛ41, evalᴛ42, "", false),
-        new(evalᴛ43, evalᴛ44, "", false),
-        new(evalᴛ45, evalᴛ46, "", false),
-        new(evalᴛ47, evalᴛ48, "", false),
-        new(evalᴛ49, evalᴛ50, "", false),
-        new(evalᴛ51, evalᴛ53, "", false),
-        new(evalᴛ54, new map<@string, any>{["nil"] = ᏑrawEmpty}, "", false),
+        new(evalᴛ31, rawEmpty, "", false),
+        new(evalᴛ32, ᏑrawEmpty, "", false),
+        new(evalᴛ33, slice<any>([rawEmpty]), "", false),
+        new(evalᴛ34, evalᴛ35, "", false),
+        new(evalᴛ36, slice<any>([ᏑrawEmpty]), "", false),
+        new(evalᴛ37, evalᴛ38, "", false),
+        new(evalᴛ39, new TestMarshalRawMessageValue_typeᴛ2(rawEmpty), "", false),
+        new(evalᴛ40, evalᴛ41, "", false),
+        new(evalᴛ42, evalᴛ43, "", false),
+        new(evalᴛ44, evalᴛ45, "", false),
+        new(evalᴛ46, evalᴛ47, "", false),
+        new(evalᴛ48, evalᴛ50, "", false),
+        new(evalᴛ51, new map<@string, any>{["nil"] = ᏑrawEmpty}, "", false),
+        new(evalᴛ52, evalᴛ53, "", false),
+        new(evalᴛ54, new TestMarshalRawMessageValue_T1(rawEmpty), "{}", true),
         new(evalᴛ55, evalᴛ56, "", false),
         new(evalᴛ57, evalᴛ58, "{}", true),
         new(evalᴛ59, evalᴛ60, "", false),
-        new(evalᴛ61, evalᴛ62, "{}", true),
-        new(evalᴛ63, evalᴛ64, "", false),
 
         // Test with RawMessage with some text.
         //
         // The tests below marked with Issue6458 used to generate "ImZvbyI=" instead "foo".
         // This behavior was intentionally changed in Go 1.8.
         // See https://golang.org/issues/14493#issuecomment-255857318
-        new(evalᴛ65, rawText, @"""foo""", true), // Issue6458
-        new(evalᴛ66, ᏑrawText, @"""foo""", true),
-        new(evalᴛ67, slice<any>([rawText]), @"[""foo""]", true), // Issue6458
-        new(evalᴛ68, evalᴛ69, @"[""foo""]", true),               // Issue6458
-        new(evalᴛ70, slice<any>([ᏑrawText]), @"[""foo""]", true),
-        new(evalᴛ71, evalᴛ72, @"[""foo""]", true),
-        new(evalᴛ73, evalᴛ74, @"{""M"":""foo""}", true), // Issue6458
-        new(evalᴛ75, evalᴛ76, @"{""M"":""foo""}", true),
-        new(evalᴛ77, evalᴛ78, @"{""M"":""foo""}", true),
-        new(evalᴛ79, evalᴛ80, @"{""M"":""foo""}", true),
-        new(evalᴛ81, evalᴛ82, @"{""M"":""foo""}", true), // Issue6458
-        new(evalᴛ83, evalᴛ85, @"{""M"":""foo""}", true), // Issue6458
-        new(evalᴛ86, new map<@string, any>{["M"] = ᏑrawText}, @"{""M"":""foo""}", true),
+        new(evalᴛ61, rawText, @"""foo""", true), // Issue6458
+        new(evalᴛ62, ᏑrawText, @"""foo""", true),
+        new(evalᴛ63, slice<any>([rawText]), @"[""foo""]", true), // Issue6458
+        new(evalᴛ64, evalᴛ65, @"[""foo""]", true),               // Issue6458
+        new(evalᴛ66, slice<any>([ᏑrawText]), @"[""foo""]", true),
+        new(evalᴛ67, evalᴛ68, @"[""foo""]", true),
+        new(evalᴛ69, new TestMarshalRawMessageValue_type(rawText), @"{""M"":""foo""}", true), // Issue6458
+        new(evalᴛ70, evalᴛ71, @"{""M"":""foo""}", true),
+        new(evalᴛ72, evalᴛ73, @"{""M"":""foo""}", true),
+        new(evalᴛ74, evalᴛ75, @"{""M"":""foo""}", true),
+        new(evalᴛ76, evalᴛ77, @"{""M"":""foo""}", true), // Issue6458
+        new(evalᴛ78, evalᴛ80, @"{""M"":""foo""}", true), // Issue6458
+        new(evalᴛ81, new map<@string, any>{["M"] = ᏑrawText}, @"{""M"":""foo""}", true),
+        new(evalᴛ82, evalᴛ83, @"{""M"":""foo""}", true),
+        new(evalᴛ84, new TestMarshalRawMessageValue_T1(rawText), @"{""M"":""foo""}", true), // Issue6458
+        new(evalᴛ85, evalᴛ86, @"{""M"":""foo""}", true),
         new(evalᴛ87, evalᴛ88, @"{""M"":""foo""}", true),
-        new(evalᴛ89, evalᴛ90, @"{""M"":""foo""}", true), // Issue6458
-        new(evalᴛ91, evalᴛ92, @"{""M"":""foo""}", true),
-        new(evalᴛ93, evalᴛ94, @"{""M"":""foo""}", true),
-        new(evalᴛ95, Ꮡ(new TestMarshalRawMessageValue_T2(ᏑrawText)), @"{""M"":""foo""}", true)
+        new(evalᴛ89, Ꮡ(new TestMarshalRawMessageValue_T2(ᏑrawText)), @"{""M"":""foo""}", true)
     ]);
 
     foreach (var (_, vᴛ1) in range(tests)) {

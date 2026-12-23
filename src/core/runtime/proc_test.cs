@@ -621,8 +621,7 @@ public static partial void BenchmarkPingPongHog(ж<testing.B> Ꮡb) { GoFrame �
     var stopʗ2 = stop;
     goǃ([GoFunc("BenchmarkPingPongHog.func2")] () => {
         for (nint j = 0; j < Ꮡb.Value.N; j++) {
-            var evalᴛ1 = ᐸꟷ(pingʗ1);
-            pongʗ1.ᐸꟷ(evalᴛ1);
+            pongʗ1.ᐸꟷ(ᐸꟷ(pingʗ1));
         }
         close(stopʗ2);
         doneʗ2.ᐸꟷ(true);
@@ -632,8 +631,7 @@ public static partial void BenchmarkPingPongHog(ж<testing.B> Ꮡb) { GoFrame �
     var pongʗ2 = pong;
     goǃ([GoFunc("BenchmarkPingPongHog.func3")] () => {
         for (nint i = 0; i < Ꮡb.Value.N; i++) {
-            var evalᴛ2 = ᐸꟷ(pongʗ2);
-            pingʗ2.ᐸꟷ(evalᴛ2);
+            pingʗ2.ᐸꟷ(ᐸꟷ(pongʗ2));
         }
         doneʗ3.ᐸꟷ(true);
     });
@@ -1484,8 +1482,7 @@ internal static error /*err*/ runTestTracesSTW(ж<testing.T> t, nint run, @strin
     var bufʗ1 = buf;
     defer([GoFunc("runTestTracesSTW.func1")] () => {
         if (Ꮡerr.ValueSlot != nil || t.Failed()) {
-            var evalᴛ1 = fmt.Sprintf("Test%s-run%d"u8, name, run);
-            testtrace.Dump(t, evalᴛ1, (slice<byte>)bufʗ1, false);
+            testtrace.Dump(t, fmt.Sprintf("Test%s-run%d"u8, name, run), (slice<byte>)bufʗ1, false);
         }
     }, ref ᒐ);
 
@@ -1534,8 +1531,7 @@ findStart:
         if (errΔ1 != nil) {
             t.Fatalf("ReadEvent got err %v want nil", errΔ1);
         }
-        var evalᴛ2 = ev.String();
-        t.Logf("Event: %s", evalᴛ2);
+        t.Logf("Event: %s", ev.String());
 
         switch (ev.Kind()) {
         case var ᴛ when ᴛ == trace.EventStateTransition: {
@@ -1555,8 +1551,8 @@ findStart:
                 seqᴛ1([GoFunc("runTestTracesSTW-range1")] (trace.StackFrame sf) => {
                     rangeᴛ1.Enter();
                     if (sf.Func == "main.traceSTWTarget"u8) {
-                        var evalᴛ3 = newGoroutineState(goid);
-                        ᏑtargetGoroutines.ValueSlot = append(ᏑtargetGoroutines.ValueSlot, evalᴛ3);
+                        var evalᴛ1 = newGoroutineState(goid);
+                        ᏑtargetGoroutines.ValueSlot = append(ᏑtargetGoroutines.ValueSlot, evalᴛ1);
                         t.Logf("Identified target goroutine id %d", goid);
                     }
 
@@ -1679,8 +1675,7 @@ findEnd:
         if (errΔ2 != nil) {
             t.Fatalf("ReadEvent got err %v want nil", errΔ2);
         }
-        var evalᴛ4 = ev.String();
-        t.Logf("Event: %s", evalᴛ4);
+        t.Logf("Event: %s", ev.String());
 
         switch (ev.Kind()) {
         case var ᴛ when ᴛ == trace.EventStateTransition: {

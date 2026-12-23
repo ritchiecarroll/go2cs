@@ -87,7 +87,8 @@ public static void TestHybridPool(ж<testing.T> t) {
     if (err != nil) {
         t.Fatalf("failed to generate test key: %s", err);
     }
-    (var rootDER, err) = Δx509.CreateCertificate(rand.Reader, rootTmpl, rootTmpl, k.Public(), k.OrTypedNil());
+    var evalᴛ1 = k.Public();
+    (var rootDER, err) = Δx509.CreateCertificate(rand.Reader, rootTmpl, rootTmpl, evalᴛ1, k.OrTypedNil());
     if (err != nil) {
         t.Fatalf("failed to create test cert: %s", err);
     }
@@ -120,7 +121,8 @@ public static void TestHybridPool(ж<testing.T> t) {
         NotAfter: time.Now().Add((time.Duration)(36000000000000L)),
         DNSNames: ["example.com"]
     ));
-    (var certDER, err) = Δx509.CreateCertificate(rand.Reader, certTmpl, rootTmpl, k.Public(), k.OrTypedNil());
+    var evalᴛ2 = k.Public();
+    (var certDER, err) = Δx509.CreateCertificate(rand.Reader, certTmpl, rootTmpl, evalᴛ2, k.OrTypedNil());
     if (err != nil) {
         t.Fatalf("failed to create test cert: %s", err);
     }

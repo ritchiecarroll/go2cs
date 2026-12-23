@@ -36,7 +36,8 @@ partial class pprof_internal_test_package {
 // have a key in the description map.
 public static void TestDescriptions(ж<testing.T> t) {
     foreach (var (_, p) in range(pprof.Profiles())) {
-        var (_, ok) = profileDescriptions[p.Name(), ꟷ];
+        var evalᴛ1 = p.Name();
+        var (_, ok) = profileDescriptions[evalᴛ1, ꟷ];
         if (ok != true) {
             t.Errorf("%s does not exist in profileDescriptions map\n", p.Name());
         }

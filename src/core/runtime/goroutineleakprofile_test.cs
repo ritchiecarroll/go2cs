@@ -866,8 +866,7 @@ public static void TestGoroutineLeakProfile(ж<testing.T> t) {
         // Build the test program once.
         var (exe, err) = buildTestProg(t, exepath);
         if (err != nil) {
-            var evalᴛ1 = fmt.Sprintf("building testgoroutineleakprofile failed: %v"u8, err);
-            t.Fatal(evalᴛ1);
+            t.Fatal(fmt.Sprintf("building testgoroutineleakprofile failed: %v"u8, err));
         }
 
         foreach (var (_, vᴛ1) in range(testCasesΔ1)) {

@@ -48,8 +48,7 @@ public static void TestResolution(ж<testing.T> t) {
         var fiʗ1 = fi;
         t.Run(fi.Name(), [GoFunc("TestResolution.func1")] (ж<testing.T> tΔ1) => {
             var fset = token.NewFileSet();
-            var evalᴛ1 = fiʗ1.Name();
-            @string path = filepath.Join(dir, evalᴛ1);
+            @string path = filepath.Join(dir, fiʗ1.Name());
             var src = readFile(path); // panics on failure
             global::go.go.parser_package.Mode mode = default;
             var (@file, errΔ1) = ParseFile(fset, path, src, mode);
@@ -94,9 +93,7 @@ internal static map<token.Pos, token.Pos> declsFromParser(ж<ast.File> @file) {
     ast.Inspect(new ast.FileжNode(@file), [GoFunc("declsFromParser.func1")] (ast.Node node) => {
         // Ignore blank identifiers to reduce noise.
         var (ident, _) = node._<ж<ast.Ident>>(ᐧ); if (ident != nil && ident.Obj != nil && ident.Name != "_"u8) {
-            var evalᴛ1 = ident.Pos();
-            var evalᴛ2 = ident.Obj.Pos();
-            objmapʗ1[evalᴛ1] = evalᴛ2;
+            objmapʗ1[ident.Pos()] = ident.Obj.Pos();
         }
         return true;
     });

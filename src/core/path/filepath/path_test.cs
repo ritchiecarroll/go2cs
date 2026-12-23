@@ -944,8 +944,7 @@ public static void TestWalkFileError(ж<testing.T> t) { GoFrame ᒐ = default; t
     var gotʗ1 = got;
     var err = filepath.Walk(td, [GoFunc("TestWalkFileError.func3")] (@string path, fs.FileInfo fi, error errΔ2) => {
         var (rel, _) = filepath.Rel(td, path);
-        var evalᴛ1 = filepath.ToSlash(rel);
-        gotʗ1[evalᴛ1] = errΔ2;
+        gotʗ1[filepath.ToSlash(rel)] = errΔ2;
         return default;
     });
     if (err != nil) {
@@ -1061,10 +1060,9 @@ public static void TestWalkSymlinkRoot(ж<testing.T> t) {
                 if (errΔ1 != nil) {
                     return errΔ1;
                 }
-                var evalᴛ1 = info.Mode();
-                tΔ1.Logf("%#q: %v", path, evalᴛ1);
-                var evalᴛ2 = filepath.Clean(path);
-                Ꮡwalked.ValueSlot = append(Ꮡwalked.ValueSlot, evalᴛ2);
+                tΔ1.Logf("%#q: %v", path, info.Mode());
+                var evalᴛ1 = filepath.Clean(path);
+                Ꮡwalked.ValueSlot = append(Ꮡwalked.ValueSlot, evalᴛ1);
                 return default;
             });
             if (err != nil) {

@@ -2091,8 +2091,7 @@ public static void TestNewIntAllocs(ж<testing.T> t) {
             // NewInt should inline, and all its allocations
             // can happen on the stack. Passing the result of NewInt
             // to Add should not cause any of those allocations to escape.
-            var evalᴛ1 = NewInt(n);
-            xʗ1.Add(xʗ1, evalᴛ1);
+            xʗ1.Add(xʗ1, NewInt(n));
         });
         if (got != 0D) {
             t.Errorf("x.Add(x, NewInt(%d)), wanted 0 allocations, got %f", n, got);

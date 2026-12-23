@@ -99,9 +99,7 @@ public static void TestCompactAndIndent(ж<testing.T> t) {
                     tΔ1.Errorf("%s: Compact error: %v", ttʗ1.Where.ΔClone(), err);
                 } else {
                     @string got = Ꮡbuf.String(); if (got != ttʗ1.compact) {
-                        var evalᴛ1 = indentNewlines(got);
-                        var evalᴛ2 = indentNewlines(ttʗ1.compact);
-                        tΔ1.Errorf("%s: Compact:\n\tgot:  %s\n\twant: %s", ttʗ1.Where.ΔClone(), evalᴛ1, evalᴛ2);
+                        tΔ1.Errorf("%s: Compact:\n\tgot:  %s\n\twant: %s", ttʗ1.Where.ΔClone(), indentNewlines(got), indentNewlines(ttʗ1.compact));
                     }
                 }
             }
@@ -112,9 +110,7 @@ public static void TestCompactAndIndent(ж<testing.T> t) {
                     tΔ1.Errorf("%s: Compact error: %v", ttʗ1.Where.ΔClone(), err);
                 } else {
                     @string got = Ꮡbuf.String(); if (got != ttʗ1.compact) {
-                        var evalᴛ3 = indentNewlines(got);
-                        var evalᴛ4 = indentNewlines(ttʗ1.compact);
-                        tΔ1.Errorf("%s: Compact:\n\tgot:  %s\n\twant: %s", ttʗ1.Where.ΔClone(), evalᴛ3, evalᴛ4);
+                        tΔ1.Errorf("%s: Compact:\n\tgot:  %s\n\twant: %s", ttʗ1.Where.ΔClone(), indentNewlines(got), indentNewlines(ttʗ1.compact));
                     }
                 }
             }
@@ -125,9 +121,7 @@ public static void TestCompactAndIndent(ж<testing.T> t) {
                     tΔ1.Errorf("%s: Indent error: %v", ttʗ1.Where.ΔClone(), err);
                 } else {
                     @string got = Ꮡbuf.String(); if (got != ttʗ1.indent) {
-                        var evalᴛ5 = indentNewlines(got);
-                        var evalᴛ6 = indentNewlines(ttʗ1.indent);
-                        tΔ1.Errorf("%s: Compact:\n\tgot:  %s\n\twant: %s", ttʗ1.Where.ΔClone(), evalᴛ5, evalᴛ6);
+                        tΔ1.Errorf("%s: Compact:\n\tgot:  %s\n\twant: %s", ttʗ1.Where.ΔClone(), indentNewlines(got), indentNewlines(ttʗ1.indent));
                     }
                 }
             }
@@ -138,9 +132,7 @@ public static void TestCompactAndIndent(ж<testing.T> t) {
                     tΔ1.Errorf("%s: Indent error: %v", ttʗ1.Where.ΔClone(), err);
                 } else {
                     @string got = Ꮡbuf.String(); if (got != strings.TrimRight(ttʗ1.indent, " \n\r\t")) {
-                        var evalᴛ7 = indentNewlines(got);
-                        var evalᴛ8 = indentNewlines(ttʗ1.indent);
-                        tΔ1.Errorf("%s: Compact:\n\tgot:  %s\n\twant: %s", ttʗ1.Where.ΔClone(), evalᴛ7, evalᴛ8);
+                        tΔ1.Errorf("%s: Compact:\n\tgot:  %s\n\twant: %s", ttʗ1.Where.ΔClone(), indentNewlines(got), indentNewlines(ttʗ1.indent));
                     }
                 }
             }
@@ -171,9 +163,7 @@ public static void TestCompactSeparators(ж<testing.T> t) {
                 tΔ1.Errorf("%s: Compact error: %v", ttʗ1.Where.ΔClone(), err);
             } else {
                 @string got = Ꮡbuf.String(); if (got != ttʗ1.compact) {
-                    var evalᴛ1 = indentNewlines(got);
-                    var evalᴛ2 = indentNewlines(ttʗ1.compact);
-                    tΔ1.Errorf("%s: Compact:\n\tgot:  %s\n\twant: %s", ttʗ1.Where.ΔClone(), evalᴛ1, evalᴛ2);
+                    tΔ1.Errorf("%s: Compact:\n\tgot:  %s\n\twant: %s", ttʗ1.Where.ΔClone(), indentNewlines(got), indentNewlines(ttʗ1.compact));
                 }
             }
         });

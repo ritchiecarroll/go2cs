@@ -1065,16 +1065,14 @@ public static void TestGrow(ж<Δtesting.T> t) {
         var vʗ1 = vΔ1;
         [GoFunc("TestGrow.func2.1")] void appendValue(T vt) {
             vʗ1.Grow(1);
-            var evalᴛ1 = vʗ1.Len();
-            vʗ1.SetLen(evalᴛ1 + 1);
-            var evalᴛ2 = vʗ1.Len();
-            vʗ1.Index(evalᴛ2 - 1).Set(ValueOf(vt));
+            vʗ1.SetLen(vʗ1.Len() + 1);
+            vʗ1.Index(vʗ1.Len() - 1).Set(ValueOf(vt));
         }
         for (nint iᴛ1 = 0; iᴛ1 < 10; iᴛ1++) {
             ref var i = ref heap<nint>(out var Ꮡi);
             i = iᴛ1;
-            var evalᴛ3 = strconv.Itoa(i);
-            var vt = new T(i, (float64)i, evalᴛ3, Ꮡi);
+            var evalᴛ1 = strconv.Itoa(i);
+            var vt = new T(i, (float64)i, evalᴛ1, Ꮡi);
             appendValue(vt);
             wantΔ1 = append(wantΔ1, vt);
             iᴛ1 = i;
@@ -1149,8 +1147,7 @@ public static void TestAppend(ж<Δtesting.T> t) {
         // Convert extra from []int to []Value.
         var e0 = new slice<Δreflect.Value>(len(test.extra), () => new(nil));
         foreach (var (j, e) in range(test.extra)) {
-            var evalᴛ1 = ValueOf(e);
-            e0[j] = evalᴛ1;
+            e0[j] = ValueOf(e);
         }
         // Convert extra from []int to *SliceValue.
         ref var e1 = ref heap<Δreflect.Value>(ValueOf(test.extra), out var Ꮡe1);
@@ -1162,8 +1159,8 @@ public static void TestAppend(ж<Δtesting.T> t) {
             t.Errorf("Append #%d: have slice should not be addressable", i);
         }
         if (!DeepEqual(have0.Interface(), want)) {
-            var evalᴛ2 = have0.Interface();
-            t.Errorf("Append #%d: have %v, want %v (%p %p)", i, have0, want, test.orig, evalᴛ2);
+            var evalᴛ1 = have0.Interface();
+            t.Errorf("Append #%d: have %v, want %v (%p %p)", i, have0, want, test.orig, evalᴛ1);
         }
         // Check that the orig and extra slices were not modified.
         if (a0.Len() != len(test.orig)) {
@@ -2001,21 +1998,18 @@ public static void TestIsZero(ж<Δtesting.T> t) {
 
         var b = x.IsZero();
         if (b != tt.want) {
-            var evalᴛ1 = x.Kind();
-            t.Errorf("%d: IsZero((%s)(%+v)) = %t, want %t", i, evalᴛ1, tt.x, b, tt.want);
+            t.Errorf("%d: IsZero((%s)(%+v)) = %t, want %t", i, x.Kind(), tt.x, b, tt.want);
         }
 
         if (!Zero(TypeOf(tt.x)).IsZero()) {
-            var evalᴛ2 = x.Kind();
-            t.Errorf("%d: IsZero(Zero(TypeOf((%s)(%+v)))) is false", i, evalᴛ2, tt.x);
+            t.Errorf("%d: IsZero(Zero(TypeOf((%s)(%+v)))) is false", i, x.Kind(), tt.x);
         }
 
         var p = New(x.Type()).Elem();
         p.Set(x);
         p.SetZero();
         if (!p.IsZero()) {
-            var evalᴛ3 = p.Kind();
-            t.Errorf("%d: IsZero((%s)(%+v)) is true after SetZero", i, evalᴛ3, tt.x);
+            t.Errorf("%d: IsZero((%s)(%+v)) is true after SetZero", i, p.Kind(), tt.x);
         }
     }
 
@@ -6087,15 +6081,13 @@ public static void TestConvertPanic(ж<Δtesting.T> t) {
         _ = vʗ1.Convert(ptʗ1);
     });
 
-    var evalᴛ1 = pt.Elem();
-    if (v.CanConvert(evalᴛ1)) {
+    if (v.CanConvert(pt.Elem())) {
         t.Errorf("slice with length 4 should not be convertible to [8]byte");
     }
     var ptʗ2 = pt;
     var vʗ2 = v;
     shouldPanic(reflectCannotConvertˢ2, [GoFunc("TestConvertPanic.func2")] () => {
-        var evalᴛ2 = ptʗ2.Elem();
-        _ = vʗ2.Convert(evalᴛ2);
+        _ = vʗ2.Convert(ptʗ2.Elem());
     });
 }
 
@@ -7979,12 +7971,9 @@ public static void TestFuncOf(ж<Δtesting.T> t) {
         if (len(args) != 1) {
             t.Errorf("args == %v, want exactly one arg", args);
         } else if (!AreEqual(args[0].Type(), TypeOf((TestFuncOf_K)(@string)""u8))) {
-            var evalᴛ1 = args[0].Type();
-            var evalᴛ2 = TypeOf((TestFuncOf_K)(@string)""u8);
-            t.Errorf("args[0] is type %v, want %v", evalᴛ1, evalᴛ2);
+            t.Errorf("args[0] is type %v, want %v", args[0].Type(), TypeOf((TestFuncOf_K)(@string)""u8));
         } else if (args[0].String() != "gopher"u8) {
-            var evalᴛ3 = args[0].String();
-            t.Errorf("args[0] = %q, want %q", evalᴛ3, gopherˢ);
+            t.Errorf("args[0] = %q, want %q", args[0].String(), gopherˢ);
         }
         return slice<Δreflect.Value>([ValueOf((TestFuncOf_V)3.14D)]);
     };
@@ -7994,9 +7983,7 @@ public static void TestFuncOf(ж<Δtesting.T> t) {
     if (len(outs) != 1) {
         t.Fatalf("v.Call returned %v, want exactly one result", outs);
     } else if (!AreEqual(outs[0].Type(), TypeOf((TestFuncOf_V)0D))) {
-        var evalᴛ4 = outs[0].Type();
-        var evalᴛ5 = TypeOf((TestFuncOf_V)0D);
-        t.Fatalf("c.Call[0] is type %v, want %v", evalᴛ4, evalᴛ5);
+        t.Fatalf("c.Call[0] is type %v, want %v", outs[0].Type(), TypeOf((TestFuncOf_V)0D));
     }
     var f = outs[0].Float();
     if (f != 3.14D) {
@@ -8010,8 +7997,7 @@ public static void TestFuncOf(ж<Δtesting.T> t) {
         new(@in: slice<Δreflect.Type>([TypeOf((nint)0)]), @out: slice<Δreflect.Type>([TypeOf(false), TypeOf((@string)""u8)]), want: ((Func<nint, (bool, @string)>)(default)).OrTypedNilFunc())
     ]);
     foreach (var (_, tt) in range(testCases)) {
-        var evalᴛ6 = FuncOf(tt.@in, tt.@out, tt.variadic);
-        checkSameType(t, evalᴛ6, tt.want);
+        checkSameType(t, FuncOf(tt.@in, tt.@out, tt.variadic), tt.want);
     }
 
     // check that variadic requires last element be a slice.
@@ -8816,8 +8802,7 @@ public static void TestFuncLayout(ж<Δtesting.T> t) {
 
             var (typ, argsize, retOffset, stack, gc, inRegs, outRegs, ptrs) = reflect_internal_test_package.FuncLayout(ltʗ1.typ, ltʗ1.rcvr);
             if (typ.Size() != ltʗ1.size) {
-                var evalᴛ1 = typ.Size();
-                tΔ1.Errorf("funcLayout(%v, %v).size=%d, want %d", ltʗ1.typ, ltʗ1.rcvr, evalᴛ1, ltʗ1.size);
+                tΔ1.Errorf("funcLayout(%v, %v).size=%d, want %d", ltʗ1.typ, ltʗ1.rcvr, typ.Size(), ltʗ1.size);
             }
             if (argsize != ltʗ1.argsize) {
                 tΔ1.Errorf("funcLayout(%v, %v).argsize=%d, want %d", ltʗ1.typ, ltʗ1.rcvr, argsize, ltʗ1.argsize);
@@ -9538,8 +9523,7 @@ public static void TestMapIterReset(ж<Δtesting.T> t) {
 
     // Reset to new Map should work.
     var m = new map<@string, nint>{["one"] = 1, ["two"] = 2, ["three"] = 3};
-    var evalᴛ1 = ValueOf(m);
-    iter.Reset(evalᴛ1);
+    iter.Reset(ValueOf(m));
     {
         @string got = iterateToString(iter);
         @string want = one1Three3Two2ˢ; if (got != want) {
@@ -9560,8 +9544,7 @@ public static void TestMapIterReset(ж<Δtesting.T> t) {
 
     // Reset to a different Map with different types should work.
     var m2 = new map<nint, @string>{[1] = "one", [2] = "two", [3] = "three"};
-    var evalᴛ2 = ValueOf(m2);
-    iter.Reset(evalᴛ2);
+    iter.Reset(ValueOf(m2));
     {
         @string got = iterateToString(iter);
         @string want = one2Two3Threeˢ; if (got != want) {
@@ -9578,8 +9561,7 @@ public static void TestMapIterReset(ж<Δtesting.T> t) {
     var kv = New(TypeOf((uint64)0)).Elem();
     for (nint i = 0; i < 5; i++) {
         uint64 seenk = default, seenv = default;
-        var evalᴛ3 = ValueOf(m3);
-        iter.Reset(evalᴛ3);
+        iter.Reset(ValueOf(m3));
         while (iter.Next()) {
             kv.SetIterKey(iter);
             seenk ^= (uint64)(kv.Uint());
@@ -9601,8 +9583,7 @@ public static void TestMapIterReset(ж<Δtesting.T> t) {
     var iterʗ3 = iter;
     var m2ʗ1 = m2;
     nint n = (nint)Δtesting.AllocsPerRun(10, [GoFunc("TestMapIterReset.func3")] () => {
-        var evalᴛ4 = ValueOf(m2ʗ1);
-        iterʗ3.Reset(evalᴛ4);
+        iterʗ3.Reset(ValueOf(m2ʗ1));
         iterʗ3.Reset(new Value());
     });
     if (!asan.Enabled && n > 0) {
@@ -10566,17 +10547,15 @@ public static void TestValuePointerAndUnsafePointer(ж<Δtesting.T> t) {
     var evalᴛ4 = ValueOf(@unsafe.Pointer.OrTypedNil(unsafePtr));
     var evalᴛ5 = ValueOf((fn).OrTypedNilFunc());
     var evalᴛ6 = ValueOf(Δslice);
-    var evalᴛ7 = @unsafe.SliceData(Δslice);
-    var evalᴛ8 = ValueOf(s);
-    var evalᴛ9 = @unsafe.StringData(s);
+    var evalᴛ7 = ValueOf(s);
     var tests = slice<TestValuePointerAndUnsafePointer_tests>([
         new("pointer", evalᴛ1, @unsafe.Pointer.FromPinnedBox(ptr)),
         new("channel", evalᴛ2, ~Ꮡ(@unsafe.Pointer.OfWordValue(ch))),
         new("map", evalᴛ3, ~Ꮡ(@unsafe.Pointer.OfWordValue(m))),
         new("unsafe.Pointer", evalᴛ4, unsafePtr),
         new("function", evalᴛ5, (~Ꮡ(Ꮡ(new @unsafe.Pointer((uintptr)Ꮡfn)))).Value),
-        new("slice", evalᴛ6, @unsafe.Pointer.FromPinnedBox(evalᴛ7)),
-        new("string", evalᴛ8, @unsafe.Pointer.FromPinnedBox(evalᴛ9))
+        new("slice", evalᴛ6, @unsafe.Pointer.FromPinnedBox(@unsafe.SliceData(Δslice))),
+        new("string", evalᴛ7, @unsafe.Pointer.FromPinnedBox(@unsafe.StringData(s)))
     ]);
 
     foreach (var (_, vᴛ1) in range(tests)) {

@@ -288,65 +288,69 @@ internal static reflect.Value evalᴛ99ʗ = reflect.ValueOf((new U().u).OrTypedN
 internal static U evalᴛ100ʗ = new U();
 internal static reflect.Value evalᴛ101ʗ = reflect.ValueOf(evalᴛ100ʗ);
 internal static reflect.Value evalᴛ102ʗ = evalᴛ101ʗ.Field(0);
-internal static reflect.Value evalᴛ103ʗ = reflect.ValueOf((new U(fn: fnValue).fn).OrTypedNilFunc());
-internal static U evalᴛ104ʗ = new U(fn: fnValue);
-internal static reflect.Value evalᴛ105ʗ = reflect.ValueOf(evalᴛ104ʗ);
-internal static reflect.Value evalᴛ106ʗ = evalᴛ105ʗ.Field(1);
-internal static reflect.Value evalᴛ107ʗ = reflect.ValueOf(TestFmtInterface);
-internal static reflect.Value evalᴛ108ʗ = reflect.ValueOf(((Func<G, @string>)(fmt_test_package.GoString⁔)));
-internal static reflect.Value evalᴛ109ʗ = reflect.ValueOf(() => ((G)23).GoString());
-internal static reflect.Value evalᴛ110ʗ = reflect.ValueOf((G)23);
-internal static reflect.Value evalᴛ111ʗ = evalᴛ110ʗ.Method(0);
-internal static reflect.Value evalᴛ112ʗ = reflect.ValueOf(((Func<Fn, @string>)(fmt_test_package.String⁔)));
-internal static reflect.Value evalᴛ113ʗ = reflect.ValueOf((fnValue).OrTypedNilFunc());
-internal static array<Fn> evalᴛ114ʗ = array<Fn>([fnValue]);
-internal static array<Fn> evalᴛ115ʗ = array<Fn>([fnValue]);
-internal static reflect.Value evalᴛ116ʗ = reflect.ValueOf(evalᴛ115ʗ);
+internal static Fn evalᴛ103ʗ = new U(fn: fnValue).fn;
+internal static Fn evalᴛ104ʗ = new U(fn: fnValue).fn;
+internal static reflect.Value evalᴛ105ʗ = reflect.ValueOf((evalᴛ104ʗ).OrTypedNilFunc());
+internal static U evalᴛ106ʗ = new U(fn: fnValue);
+internal static reflect.Value evalᴛ107ʗ = reflect.ValueOf(evalᴛ106ʗ);
+internal static reflect.Value evalᴛ108ʗ = evalᴛ107ʗ.Field(1);
+internal static reflect.Value evalᴛ109ʗ = reflect.ValueOf(TestFmtInterface);
+internal static reflect.Value evalᴛ110ʗ = reflect.ValueOf(((Func<G, @string>)(fmt_test_package.GoString⁔)));
+internal static reflect.Value evalᴛ111ʗ = reflect.ValueOf(() => ((G)23).GoString());
+internal static reflect.Value evalᴛ112ʗ = reflect.ValueOf((G)23);
+internal static reflect.Value evalᴛ113ʗ = evalᴛ112ʗ.Method(0);
+internal static reflect.Value evalᴛ114ʗ = reflect.ValueOf(((Func<Fn, @string>)(fmt_test_package.String⁔)));
+internal static reflect.Value evalᴛ115ʗ = reflect.ValueOf((fnValue).OrTypedNilFunc());
+internal static array<Fn> evalᴛ116ʗ = array<Fn>([fnValue]);
+internal static array<Fn> evalᴛ117ʗ = array<Fn>([fnValue]);
+internal static reflect.Value evalᴛ118ʗ = reflect.ValueOf(evalᴛ117ʗ);
 internal static Fn recvᴛ2ʗ = fnValue;
-internal static reflect.Value evalᴛ117ʗ = reflect.ValueOf(() => recvᴛ2ʗ.String());
-internal static reflect.Value evalᴛ118ʗ = reflect.ValueOf((fnValue).OrTypedNilFunc());
-internal static reflect.Value evalᴛ119ʗ = evalᴛ118ʗ.Method(0);
-internal static reflect.Value evalᴛ120ʗ = reflect.ValueOf((new U().u).OrTypedNilFunc());
-internal static U evalᴛ121ʗ = new U();
-internal static reflect.Value evalᴛ122ʗ = reflect.ValueOf(evalᴛ121ʗ);
-internal static reflect.Value evalᴛ123ʗ = evalᴛ122ʗ.Field(0);
-internal static reflect.Value evalᴛ124ʗ = reflect.ValueOf((new U(fn: fnValue).fn).OrTypedNilFunc());
-internal static U evalᴛ125ʗ = new U(fn: fnValue);
-internal static reflect.Value evalᴛ126ʗ = reflect.ValueOf(evalᴛ125ʗ);
-internal static reflect.Value evalᴛ127ʗ = evalᴛ126ʗ.Field(1);
-internal static reflect.Value evalᴛ128ʗ = reflect.ValueOf(slice<byte>([]));
-internal static reflect.Value evalᴛ129ʗ = reflect.ValueOf(slice<uint8>([]));
-internal static ж<slice<byte>> evalᴛ130ʗ = Ꮡ(slice<byte>([]));
-internal static ж<slice<byte>> evalᴛ131ʗ = Ꮡ(slice<byte>([]));
-internal static array<byte> evalᴛ132ʗ = new byte[]{}.array(3);
-internal static array<uint8> evalᴛ133ʗ = new uint8[]{}.array(3);
-internal static slice<byte> evalᴛ134ʗ = slice<byte>("hello"u8);
-internal static S evalᴛ135ʗ = new S((F)4, (G)5);
-internal static S evalᴛ136ʗ = new S((F)7, (G)8);
-internal static reflect.Value evalᴛ137ʗ = reflect.ValueOf(default);
-internal static channel<nint> evalᴛ138ʗ = new channel<nint>(0);
-internal static map<nint, nint> evalᴛ139ʗ = new map<nint, nint>();
-internal static time.Month evalᴛ140ʗ = new time.Time().Month();
-internal static time.Month evalᴛ141ʗ = new time.Time().Month();
-internal static map<float64, nint> evalᴛ142ʗ = new map<float64, nint>{[NaN] = 1, [NaN] = 1};
-internal static A evalᴛ143ʗ = new A();
-internal static reflect.Value evalᴛ144ʗ = reflect.ValueOf(evalᴛ143ʗ);
-internal static reflect.Value evalᴛ145ʗ = evalᴛ144ʗ.Field(0);
-internal static @string evalᴛ146ʗ = evalᴛ145ʗ.String();
+internal static reflect.Value evalᴛ119ʗ = reflect.ValueOf(() => recvᴛ2ʗ.String());
+internal static reflect.Value evalᴛ120ʗ = reflect.ValueOf((fnValue).OrTypedNilFunc());
+internal static reflect.Value evalᴛ121ʗ = evalᴛ120ʗ.Method(0);
+internal static reflect.Value evalᴛ122ʗ = reflect.ValueOf((new U().u).OrTypedNilFunc());
+internal static U evalᴛ123ʗ = new U();
+internal static reflect.Value evalᴛ124ʗ = reflect.ValueOf(evalᴛ123ʗ);
+internal static reflect.Value evalᴛ125ʗ = evalᴛ124ʗ.Field(0);
+internal static Fn evalᴛ126ʗ = new U(fn: fnValue).fn;
+internal static Fn evalᴛ127ʗ = new U(fn: fnValue).fn;
+internal static reflect.Value evalᴛ128ʗ = reflect.ValueOf((evalᴛ127ʗ).OrTypedNilFunc());
+internal static U evalᴛ129ʗ = new U(fn: fnValue);
+internal static reflect.Value evalᴛ130ʗ = reflect.ValueOf(evalᴛ129ʗ);
+internal static reflect.Value evalᴛ131ʗ = evalᴛ130ʗ.Field(1);
+internal static reflect.Value evalᴛ132ʗ = reflect.ValueOf(slice<byte>([]));
+internal static reflect.Value evalᴛ133ʗ = reflect.ValueOf(slice<uint8>([]));
+internal static ж<slice<byte>> evalᴛ134ʗ = Ꮡ(slice<byte>([]));
+internal static ж<slice<byte>> evalᴛ135ʗ = Ꮡ(slice<byte>([]));
+internal static array<byte> evalᴛ136ʗ = new byte[]{}.array(3);
+internal static array<uint8> evalᴛ137ʗ = new uint8[]{}.array(3);
+internal static slice<byte> evalᴛ138ʗ = slice<byte>("hello"u8);
+internal static S evalᴛ139ʗ = new S((F)4, (G)5);
+internal static S evalᴛ140ʗ = new S((F)7, (G)8);
+internal static reflect.Value evalᴛ141ʗ = reflect.ValueOf(default);
+internal static channel<nint> evalᴛ142ʗ = new channel<nint>(0);
+internal static map<nint, nint> evalᴛ143ʗ = new map<nint, nint>();
+internal static time.Month evalᴛ144ʗ = new time.Time().Month();
+internal static time.Month evalᴛ145ʗ = new time.Time().Month();
+internal static map<float64, nint> evalᴛ146ʗ = new map<float64, nint>{[NaN] = 1, [NaN] = 1};
 internal static A evalᴛ147ʗ = new A();
 internal static reflect.Value evalᴛ148ʗ = reflect.ValueOf(evalᴛ147ʗ);
 internal static reflect.Value evalᴛ149ʗ = evalᴛ148ʗ.Field(0);
-internal static reflect.Value evalᴛ150ʗ = reflect.ValueOf("hello");
-internal static reflect.Value evalᴛ151ʗ = reflect.ValueOf("hello");
-internal static reflect.Value evalᴛ152ʗ = reflect.ValueOf((nint)256);
-internal static reflect.Value evalᴛ153ʗ = new reflect.Value();
-internal static ж<reflect.Value> evalᴛ154ʗ = Ꮡ(new reflect.Value());
-internal static reflect.Value evalᴛ155ʗ = new reflect.Value();
-internal static SI evalᴛ156ʗ = new SI(evalᴛ155ʗ);
-internal static array<byte> evalᴛ157ʗ = array<byte>([0]);
-internal static array<uint8> evalᴛ158ʗ = array<uint8>([0]);
-internal static channel<nint> evalᴛ159ʗ = new channel<nint>(0);
-internal static reflect.Value evalᴛ160ʗ = reflect.ValueOf((renamedInt)0);
+internal static @string evalᴛ150ʗ = evalᴛ149ʗ.String();
+internal static A evalᴛ151ʗ = new A();
+internal static reflect.Value evalᴛ152ʗ = reflect.ValueOf(evalᴛ151ʗ);
+internal static reflect.Value evalᴛ153ʗ = evalᴛ152ʗ.Field(0);
+internal static reflect.Value evalᴛ154ʗ = reflect.ValueOf("hello");
+internal static reflect.Value evalᴛ155ʗ = reflect.ValueOf("hello");
+internal static reflect.Value evalᴛ156ʗ = reflect.ValueOf((nint)256);
+internal static reflect.Value evalᴛ157ʗ = new reflect.Value();
+internal static ж<reflect.Value> evalᴛ158ʗ = Ꮡ(new reflect.Value());
+internal static reflect.Value evalᴛ159ʗ = new reflect.Value();
+internal static SI evalᴛ160ʗ = new SI(evalᴛ159ʗ);
+internal static array<byte> evalᴛ161ʗ = array<byte>([0]);
+internal static array<uint8> evalᴛ162ʗ = array<uint8>([0]);
+internal static channel<nint> evalᴛ163ʗ = new channel<nint>(0);
+internal static reflect.Value evalᴛ164ʗ = reflect.ValueOf((renamedInt)0);
 internal static Fn recvᴛ3ʗ = fnValue;
 internal static Fn recvᴛ4ʗ = fnValue;
 internal static slice<fmtTestsᴛ1> fmtTests = new fmtTestsᴛ1[]{
@@ -962,33 +966,33 @@ internal static slice<fmtTestsᴛ1> fmtTests = new fmtTestsᴛ1[]{
     new("%v", (new U().u).OrTypedNilFunc(), "<nil>"), // unexported function field
     new("%v", evalᴛ99ʗ, "<nil>"),
     new("%v", evalᴛ102ʗ, "<nil>"),
-    new("%v", (new U(fn: fnValue).fn).OrTypedNilFunc(), "String(fn)"), // unexported field of function type with String method
-    new("%v", evalᴛ103ʗ, "String(fn)"),
-    new("%v", evalᴛ106ʗ, "<nil>"),
+    new("%v", (evalᴛ103ʗ).OrTypedNilFunc(), "String(fn)"), // unexported field of function type with String method
+    new("%v", evalᴛ105ʗ, "String(fn)"),
+    new("%v", evalᴛ108ʗ, "<nil>"),
 
     // functions with go syntax
     new("%#v", TestFmtInterface, "(func(*testing.T))(0xPTR)"), // simple function
-    new("%#v", evalᴛ107ʗ, "(func(*testing.T))(0xPTR)"),
+    new("%#v", evalᴛ109ʗ, "(func(*testing.T))(0xPTR)"),
     new("%#v", ((Func<G, @string>)(fmt_test_package.GoString⁔)), "(func(fmt_test.G) string)(0xPTR)"), // method expression
-    new("%#v", evalᴛ108ʗ, "(func(fmt_test.G) string)(0xPTR)"),
+    new("%#v", evalᴛ110ʗ, "(func(fmt_test.G) string)(0xPTR)"),
     new("%#v", () => ((G)23).GoString(), "(func() string)(0xPTR)"), // method value
-    new("%#v", evalᴛ109ʗ, "(func() string)(0xPTR)"),
     new("%#v", evalᴛ111ʗ, "(func() string)(0xPTR)"),
+    new("%#v", evalᴛ113ʗ, "(func() string)(0xPTR)"),
     new("%#v", ((Func<Fn, @string>)(fmt_test_package.String⁔)), "(func(fmt_test.Fn) string)(0xPTR)"), // method of function type
-    new("%#v", evalᴛ112ʗ, "(func(fmt_test.Fn) string)(0xPTR)"),
+    new("%#v", evalᴛ114ʗ, "(func(fmt_test.Fn) string)(0xPTR)"),
     new("%#v", (fnValue).OrTypedNilFunc(), "(fmt_test.Fn)(nil)"), // variable of function type with String method
-    new("%#v", evalᴛ113ʗ, "(fmt_test.Fn)(nil)"),
-    new("%#v", evalᴛ114ʗ, "[1]fmt_test.Fn{(fmt_test.Fn)(nil)}"), // array of function type with String method
-    new("%#v", evalᴛ116ʗ, "[1]fmt_test.Fn{(fmt_test.Fn)(nil)}"),
+    new("%#v", evalᴛ115ʗ, "(fmt_test.Fn)(nil)"),
+    new("%#v", evalᴛ116ʗ, "[1]fmt_test.Fn{(fmt_test.Fn)(nil)}"), // array of function type with String method
+    new("%#v", evalᴛ118ʗ, "[1]fmt_test.Fn{(fmt_test.Fn)(nil)}"),
     new("%#v", () => recvᴛ4ʗ.String(), "(func() string)(0xPTR)"), // method value from function type
-    new("%#v", evalᴛ117ʗ, "(func() string)(0xPTR)"),
     new("%#v", evalᴛ119ʗ, "(func() string)(0xPTR)"),
+    new("%#v", evalᴛ121ʗ, "(func() string)(0xPTR)"),
     new("%#v", (new U().u).OrTypedNilFunc(), "(func() string)(nil)"), // unexported function field
-    new("%#v", evalᴛ120ʗ, "(func() string)(nil)"),
-    new("%#v", evalᴛ123ʗ, "(func() string)(nil)"),
-    new("%#v", (new U(fn: fnValue).fn).OrTypedNilFunc(), "(fmt_test.Fn)(nil)"), // unexported field of function type with String method
-    new("%#v", evalᴛ124ʗ, "(fmt_test.Fn)(nil)"),
-    new("%#v", evalᴛ127ʗ, "(fmt_test.Fn)(nil)"),
+    new("%#v", evalᴛ122ʗ, "(func() string)(nil)"),
+    new("%#v", evalᴛ125ʗ, "(func() string)(nil)"),
+    new("%#v", (evalᴛ126ʗ).OrTypedNilFunc(), "(fmt_test.Fn)(nil)"), // unexported field of function type with String method
+    new("%#v", evalᴛ128ʗ, "(fmt_test.Fn)(nil)"),
+    new("%#v", evalᴛ131ʗ, "(fmt_test.Fn)(nil)"),
 
     // Whole number floats are printed without decimals. See Issue 27634.
     new("%#v", 1.0D, "1"),
@@ -1001,12 +1005,12 @@ internal static slice<fmtTestsᴛ1> fmtTests = new fmtTestsᴛ1[]{
     new("%#v", slice<uint8>(default), "[]byte(nil)"),
     new("%#v", slice<byte>([]), "[]byte{}"),
     new("%#v", slice<uint8>([]), "[]byte{}"),
-    new("%#v", evalᴛ128ʗ, "[]uint8{}"),
-    new("%#v", evalᴛ129ʗ, "[]uint8{}"),
-    new("%#v", evalᴛ130ʗ, "&[]uint8{}"),
-    new("%#v", evalᴛ131ʗ, "&[]uint8{}"),
-    new("%#v", evalᴛ132ʗ, "[3]uint8{0x0, 0x0, 0x0}"),
-    new("%#v", evalᴛ133ʗ, "[3]uint8{0x0, 0x0, 0x0}"),
+    new("%#v", evalᴛ132ʗ, "[]uint8{}"),
+    new("%#v", evalᴛ133ʗ, "[]uint8{}"),
+    new("%#v", evalᴛ134ʗ, "&[]uint8{}"),
+    new("%#v", evalᴛ135ʗ, "&[]uint8{}"),
+    new("%#v", evalᴛ136ʗ, "[3]uint8{0x0, 0x0, 0x0}"),
+    new("%#v", evalᴛ137ʗ, "[3]uint8{0x0, 0x0, 0x0}"),
 
     // slices with other formats
     new("%#x", slice<nint>([1, 2, 15]), @"[0x1 0x2 0xf]"),
@@ -1088,7 +1092,7 @@ internal static slice<fmtTestsᴛ1> fmtTests = new fmtTestsᴛ1[]{
     new("%o", (renamedUintptr)18, "22"),
     new("%x", (renamedString)(@string)"thing", "7468696e67"),
     new("%d", (renamedBytes)slice<byte>([1, 2, 15]), @"[1 2 15]"),
-    new("%q", (renamedBytes)evalᴛ134ʗ, @"""hello"""),
+    new("%q", (renamedBytes)evalᴛ138ʗ, @"""hello"""),
     new("%x", slice<renamedUint8>([(rune)'h', (rune)'e', (rune)'l', (rune)'l', (rune)'o']), "68656c6c6f"),
     new("%X", slice<renamedUint8>([(rune)'h', (rune)'e', (rune)'l', (rune)'l', (rune)'o']), "68656C6C6F"),
     new("%s", slice<renamedUint8>([(rune)'h', (rune)'e', (rune)'l', (rune)'l', (rune)'o']), "hello"),
@@ -1101,15 +1105,15 @@ internal static slice<fmtTestsᴛ1> fmtTests = new fmtTestsᴛ1[]{
     // Formatter
     new("%x", (F)1, "<x=F(1)>"),
     new("%x", (G)2, "2"),
-    new("%+v", evalᴛ135ʗ, "{F:<v=F(4)> G:5}"),
+    new("%+v", evalᴛ139ʗ, "{F:<v=F(4)> G:5}"),
 
     // GoStringer
     new("%#v", (G)6, "GoString(6)"),
-    new("%#v", evalᴛ136ʗ, "fmt_test.S{F:<v=F(7)>, G:GoString(8)}"),
+    new("%#v", evalᴛ140ʗ, "fmt_test.S{F:<v=F(7)>, G:GoString(8)}"),
 
     // %T
     new("%T", (byte)0, "uint8"),
-    new("%T", evalᴛ137ʗ, "reflect.Value"),
+    new("%T", evalᴛ141ʗ, "reflect.Value"),
     new("%T", (4D + -3D.i()), "complex128"),
     new("%T", (renamedComplex128)(4D + -3D.i()), "fmt_test.renamedComplex128"),
     new("%T", intVar, "int"),
@@ -1127,8 +1131,8 @@ internal static slice<fmtTestsᴛ1> fmtTests = new fmtTestsᴛ1[]{
     new("%8.2p", (ж<nint>)nil, "    0x00"),
     new("%-20.16p", ᏑintVar, "0xPTR  "),
     // %p on non-pointers
-    new("%p", evalᴛ138ʗ, "0xPTR"),
-    new("%p", evalᴛ139ʗ, "0xPTR"),
+    new("%p", evalᴛ142ʗ, "0xPTR"),
+    new("%p", evalᴛ143ʗ, "0xPTR"),
     new("%p", [GoFunc("init.func1")] () => {
     }, "0xPTR"),
     new("%p", (nint)27, "%!p(int=27)"), // not a pointer at all
@@ -1154,8 +1158,8 @@ internal static slice<fmtTestsᴛ1> fmtTests = new fmtTestsᴛ1[]{
     new("%p", ᏑpValue, "0xPTR"),     // ... is not called with %p.
 
     // %d on Stringer should give integer if possible
-    new("%s", evalᴛ140ʗ, "January"),
-    new("%d", evalᴛ141ʗ, "1"),
+    new("%s", evalᴛ144ʗ, "January"),
+    new("%d", evalᴛ145ʗ, "1"),
 
     // erroneous things
     new("", default, "%!(EXTRA <nil>)"),
@@ -1169,7 +1173,7 @@ internal static slice<fmtTestsᴛ1> fmtTests = new fmtTestsᴛ1[]{
     new("%010.2", (@string)"12345", "%!(NOVERB)%!(EXTRA string=12345)"),
 
     // Test that maps with non-reflexive keys print all keys and values.
-    new("%v", evalᴛ142ʗ, "map[NaN:1 NaN:1]"),
+    new("%v", evalᴛ146ʗ, "map[NaN:1 NaN:1]"),
 
     // Comparison of padding rules with C printf.
     /*
@@ -1300,18 +1304,18 @@ internal static slice<fmtTestsᴛ1> fmtTests = new fmtTestsᴛ1[]{
     // reflect.Value handled specially in Go 1.5, making it possible to
     // see inside non-exported fields (which cannot be accessed with Interface()).
     // Issue 8965.
-    new("%v", evalᴛ146ʗ, "<int Value>"), // Equivalent to the old way.
-    new("%v", evalᴛ149ʗ, "0"),           // Sees inside the field.
+    new("%v", evalᴛ150ʗ, "<int Value>"), // Equivalent to the old way.
+    new("%v", evalᴛ153ʗ, "0"),           // Sees inside the field.
 
     // verbs apply to the extracted value too.
-    new("%s", evalᴛ150ʗ, "hello"),
-    new("%q", evalᴛ151ʗ, @"""hello"""),
-    new("%#04x", evalᴛ152ʗ, "0x0100"),
+    new("%s", evalᴛ154ʗ, "hello"),
+    new("%q", evalᴛ155ʗ, @"""hello"""),
+    new("%#04x", evalᴛ156ʗ, "0x0100"),
 
     // invalid reflect.Value doesn't crash.
-    new("%v", evalᴛ153ʗ, "<invalid reflect.Value>"),
-    new("%v", evalᴛ154ʗ, "<invalid Value>"),
-    new("%v", evalᴛ156ʗ, "{<invalid Value>}"),
+    new("%v", evalᴛ157ʗ, "<invalid reflect.Value>"),
+    new("%v", evalᴛ158ʗ, "<invalid Value>"),
+    new("%v", evalᴛ160ʗ, "{<invalid Value>}"),
 
     // Tests to check that not supported verbs generate an error string.
     new("%☠", default, "%!☠(<nil>)"),
@@ -1320,18 +1324,18 @@ internal static slice<fmtTestsᴛ1> fmtTests = new fmtTestsᴛ1[]{
     new("%☠", (nuint)0, "%!☠(uint=0)"),
     new("%☠", slice<byte>([0, 1]), "[%!☠(uint8=0) %!☠(uint8=1)]"),
     new("%☠", slice<uint8>([0, 1]), "[%!☠(uint8=0) %!☠(uint8=1)]"),
-    new("%☠", evalᴛ157ʗ, "[%!☠(uint8=0)]"),
-    new("%☠", evalᴛ158ʗ, "[%!☠(uint8=0)]"),
+    new("%☠", evalᴛ161ʗ, "[%!☠(uint8=0)]"),
+    new("%☠", evalᴛ162ʗ, "[%!☠(uint8=0)]"),
     new("%☠", (@string)"hello", "%!☠(string=hello)"),
     new("%☠", 1.2345678D, "%!☠(float64=1.2345678)"),
     new("%☠", (float32)1.2345678F, "%!☠(float32=1.2345678)"),
     new("%☠", 1.2345678D + 1.2345678D.i(), "%!☠(complex128=(1.2345678+1.2345678i))"),
     new("%☠", (complex64)(1.2345678F + 1.2345678F.i()), "%!☠(complex64=(1.2345678+1.2345678i))"),
     new("%☠", ᏑintVar, "%!☠(*int=0xPTR)"),
-    new("%☠", evalᴛ159ʗ, "%!☠(chan int=0xPTR)"),
+    new("%☠", evalᴛ163ʗ, "%!☠(chan int=0xPTR)"),
     new("%☠", [GoFunc("init.func2")] () => {
     }, "%!☠(func()=0xPTR)"),
-    new("%☠", evalᴛ160ʗ, "%!☠(fmt_test.renamedInt=0)"),
+    new("%☠", evalᴛ164ʗ, "%!☠(fmt_test.renamedInt=0)"),
     new("%☠", new SI((renamedInt)0), "{%!☠(fmt_test.renamedInt=0)}"),
     new("%☠", Ꮡ(slice<any>([(I)1, (G)2])), "&[%!☠(fmt_test.I=1) %!☠(fmt_test.G=2)]"),
     new("%☠", new SI(Ꮡ(slice<any>([(I)1, (G)2]))), "{%!☠(*[]interface {}=&[1 2])}"),

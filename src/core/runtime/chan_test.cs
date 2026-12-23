@@ -666,8 +666,7 @@ public static partial void TestPseudoRandomSend(ж<testing.T> t) {
         goǃ([GoFunc("TestPseudoRandomSend.func1")] () => {
             for (nint i = 0; i < n; i++) {
                 Δruntime.Gosched();
-                var evalᴛ1 = ᐸꟷ(cʗ1);
-                lʗ1[i] = evalᴛ1;
+                lʗ1[i] = ᐸꟷ(cʗ1);
             }
             Ꮡm.Unlock();
         });

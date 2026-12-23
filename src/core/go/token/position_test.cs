@@ -199,8 +199,7 @@ public static void TestFiles(ж<testing.T> t) {
         nint j = 0;
         fset.Iterate([GoFunc("TestFiles.func1")] (ж<global::go.go.token_package.File> f) => {
             if (f.Name() != tests[j].filename) {
-                var evalᴛ1 = f.Name();
-                t.Errorf("got filename = %s; want %s", evalᴛ1, tests[j].filename);
+                t.Errorf("got filename = %s; want %s", f.Name(), tests[j].filename);
             }
             j++;
             return true;
@@ -242,9 +241,7 @@ public static void TestFileSetCacheUnlikely(ж<testing.T> t) {
 public static partial void TestFileSetRace(ж<testing.T> t) {
     var fset = NewFileSet();
     for (nint i = 0; i < 100; i++) {
-        var evalᴛ1 = fmt.Sprintf("file-%d"u8, i);
-        var evalᴛ2 = fset.Base();
-        fset.AddFile(evalᴛ1, evalᴛ2, 1031);
+        fset.AddFile(fmt.Sprintf("file-%d"u8, i), fset.Base(), 1031);
     }
     var max = (int32)fset.Base();
     ref var stop = ref heap(new sync.WaitGroup(), out var Ꮡstop);
@@ -256,8 +253,7 @@ public static partial void TestFileSetRace(ж<testing.T> t) {
         var rʗ1 = rΔ1;
         goǃ([GoFunc("TestFileSetRace.func1")] () => {
             for (nint iΔ1 = 0; iΔ1 < 1000; iΔ1++) {
-                var evalᴛ3 = rʗ1.Int31n(max);
-                fsetʗ1.Position((global::go.go.token_package.Pos)(nint)evalᴛ3);
+                fsetʗ1.Position((global::go.go.token_package.Pos)(nint)rʗ1.Int31n(max));
             }
             Ꮡstop.Done();
         });
@@ -729,16 +725,14 @@ public static partial void TestRemoveFileRace(ж<testing.T> t) {
     var race1ʗ2 = race1;
     goǃ([GoFunc("TestRemoveFileRace.func2")] () => {
         foreach (var f in race1ʗ2) {
-            var evalᴛ1 = f.Base();
-            fsetʗ1.File(((global::go.go.token_package.Pos)evalᴛ1) + 5); // populates s.last with f
+            fsetʗ1.File(((global::go.go.token_package.Pos)f.Base()) + 5); // populates s.last with f
         }
     });
 
     start.ᐸꟷ(new EmptyStruct());
     foreach (var f in race2) {
         fset.RemoveFile(f);
-        var evalᴛ2 = f.Base();
-        var got = fset.File(((global::go.go.token_package.Pos)evalᴛ2) + 5);
+        var got = fset.File(((global::go.go.token_package.Pos)f.Base()) + 5);
         if (got != nil) {
             t.Fatalf("file was not removed correctly");
         }

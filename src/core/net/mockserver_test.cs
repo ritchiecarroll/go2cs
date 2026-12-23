@@ -68,7 +68,8 @@ internal static global::go.net_package.Listener newLocalListener(testing.TB t, @
 
     var lcʗ1 = lc;
     [GoFunc("newLocalListener.func1")] global::go.net_package.Listener listen(@string net, @string addr) {
-        var (ln, err) = lcʗ1.Listen(context.Background(), net, addr);
+        var evalᴛ1 = context.Background();
+        var (ln, err) = lcʗ1.Listen(evalᴛ1, net, addr);
         if (err != nil) {
             t.Helper();
             t.Fatal(err);
@@ -395,7 +396,8 @@ internal static global::go.net_package.PacketConn newLocalPacketListener(testing
 
     var lcʗ1 = lc;
     [GoFunc("newLocalPacketListener.func1")] global::go.net_package.PacketConn listenPacket(@string net, @string addr) {
-        var (c, err) = lcʗ1.ListenPacket(context.Background(), net, addr);
+        var evalᴛ1 = context.Background();
+        var (c, err) = lcʗ1.ListenPacket(evalᴛ1, net, addr);
         if (err != nil) {
             t.Helper();
             t.Fatal(err);
@@ -643,21 +645,18 @@ internal static partial (Action<testing.TB>, error) startTestSocketPeer(testing.
     }
 
     var cmd = testenv.Command(t, testenv.Executable(t));
-    var evalᴛ1 = strconv.Itoa(chunkSize);
-    var evalᴛ2 = strconv.Itoa(totalSize);
-    var evalᴛ3 = Δos.Getenv(tmpdirˢ);
     cmd.Env = slice<@string>([
         "GO_NET_TEST_TRANSFER=1",
         "GO_NET_TEST_TRANSFER_OP="u8 + op,
-        "GO_NET_TEST_TRANSFER_CHUNK_SIZE="u8 + evalᴛ1,
-        "GO_NET_TEST_TRANSFER_TOTAL_SIZE="u8 + evalᴛ2,
-        "TMPDIR="u8 + evalᴛ3
+        "GO_NET_TEST_TRANSFER_CHUNK_SIZE="u8 + strconv.Itoa(chunkSize),
+        "GO_NET_TEST_TRANSFER_TOTAL_SIZE="u8 + strconv.Itoa(totalSize),
+        "TMPDIR="u8 + Δos.Getenv(tmpdirˢ)
     ]);
     if (Δruntime.GOOS == "windows"u8) {
         // Windows doesn't support ExtraFiles
         var fd = f.Fd();
-        var evalᴛ4 = strconv.FormatUint((uint64)fd, 10);
-        cmd.Env = append(cmd.Env, "GO_NET_TEST_TRANSFER_FD="u8 + evalᴛ4);
+        var evalᴛ1 = strconv.FormatUint((uint64)fd, 10);
+        cmd.Env = append(cmd.Env, "GO_NET_TEST_TRANSFER_FD="u8 + evalᴛ1);
         addCmdInheritedHandle(cmd, fd);
     } else {
         cmd.ExtraFiles = append(cmd.ExtraFiles, f);

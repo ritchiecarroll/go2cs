@@ -2877,8 +2877,7 @@ public static partial void TestHammerStoreLoad(ж<testing.T> t) { GoFrame ᒐ = 
 
 public static partial void TestStoreLoadSeqCst32(ж<testing.T> t) { GoFrame ᒐ = default; try {
     if (runtime.NumCPU() == 1) {
-        var evalᴛ1 = runtime.NumCPU();
-        t.Skipf("Skipping test on %v processor machine", evalᴛ1);
+        t.Skipf("Skipping test on %v processor machine", runtime.NumCPU());
     }
     defer(runtime.GOMAXPROCS, runtime.GOMAXPROCS(4), ref ᒐ);
     var N = (int32)1000;
@@ -2921,8 +2920,7 @@ public static partial void TestStoreLoadSeqCst32(ж<testing.T> t) { GoFrame ᒐ 
 
 public static partial void TestStoreLoadSeqCst64(ж<testing.T> t) { GoFrame ᒐ = default; try {
     if (runtime.NumCPU() == 1) {
-        var evalᴛ1 = runtime.NumCPU();
-        t.Skipf("Skipping test on %v processor machine", evalᴛ1);
+        t.Skipf("Skipping test on %v processor machine", runtime.NumCPU());
     }
     defer(runtime.GOMAXPROCS, runtime.GOMAXPROCS(4), ref ᒐ);
     var N = (int64)1000;
@@ -2973,8 +2971,7 @@ internal partial struct TestStoreLoadRelAcq32_Data /*dyn*/ {
 
 public static partial void TestStoreLoadRelAcq32(ж<testing.T> t) { GoFrame ᒐ = default; try {
     if (runtime.NumCPU() == 1) {
-        var evalᴛ1 = runtime.NumCPU();
-        t.Skipf("Skipping test on %v processor machine", evalᴛ1);
+        t.Skipf("Skipping test on %v processor machine", runtime.NumCPU());
     }
     defer(runtime.GOMAXPROCS, runtime.GOMAXPROCS(4), ref ᒐ);
     var N = (int32)1000;
@@ -3022,8 +3019,7 @@ internal partial struct TestStoreLoadRelAcq64_Data /*dyn*/ {
 
 public static partial void TestStoreLoadRelAcq64(ж<testing.T> t) { GoFrame ᒐ = default; try {
     if (runtime.NumCPU() == 1) {
-        var evalᴛ1 = runtime.NumCPU();
-        t.Skipf("Skipping test on %v processor machine", evalᴛ1);
+        t.Skipf("Skipping test on %v processor machine", runtime.NumCPU());
     }
     defer(runtime.GOMAXPROCS, runtime.GOMAXPROCS(4), ref ᒐ);
     var N = (int64)1000;

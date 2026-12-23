@@ -19,7 +19,7 @@ using Δhttp = global::go.net.http_package;
 
 partial class http_test_package {
 
-public static void TestResponseControllerFlush(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testResponseControllerFlush(Δp0, Δp1)); }
+public static void TestResponseControllerFlush(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testResponseControllerFlush); }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object oneˢ = (@string)"one"u8;
 internal static readonly object twoˢ = (@string)"two"u8;
@@ -57,7 +57,7 @@ internal static void testResponseControllerFlush(ж<testing.T> t, testMode mode)
     }
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-public static void TestResponseControllerHijack(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testResponseControllerHijack(Δp0, Δp1)); }
+public static void TestResponseControllerHijack(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testResponseControllerHijack); }
 // Hoisted Go string constant (single allocation; Go keeps it in RODATA)
 internal static ref readonly @string headerᶜ => ref headerᶜᵇ;
 private static readonly @string headerᶜᵇ = "X-Header"u8;
@@ -96,7 +96,7 @@ internal static void testResponseControllerHijack(ж<testing.T> t, testMode mode
 }
 
 public static void TestResponseControllerSetPastWriteDeadline(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testResponseControllerSetPastWriteDeadline(Δp0, Δp1));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testResponseControllerSetPastWriteDeadline);
 }
 internal static void testResponseControllerSetPastWriteDeadline(ж<testing.T> t, testMode mode) { GoFrame ᒐ = default; try {
     var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testResponseControllerSetPastWriteDeadline.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
@@ -138,7 +138,7 @@ internal static void testResponseControllerSetPastWriteDeadline(ж<testing.T> t,
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestResponseControllerSetFutureWriteDeadline(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testResponseControllerSetFutureWriteDeadline(Δp0, Δp1));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testResponseControllerSetFutureWriteDeadline);
 }
 internal static void testResponseControllerSetFutureWriteDeadline(ж<testing.T> t, testMode mode) { GoFrame ᒐ = default; try {
     var errc = new channel<error>(1);
@@ -176,7 +176,7 @@ internal static void testResponseControllerSetFutureWriteDeadline(ж<testing.T> 
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestResponseControllerSetPastReadDeadline(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testResponseControllerSetPastReadDeadline(Δp0, Δp1));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testResponseControllerSetPastReadDeadline);
 }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string textFooˢ => ref textFooˢᵇ;
@@ -258,7 +258,7 @@ internal static partial void testResponseControllerSetPastReadDeadline(ж<testin
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestResponseControllerSetFutureReadDeadline(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testResponseControllerSetFutureReadDeadline(Δp0, Δp1));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testResponseControllerSetFutureReadDeadline);
 }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string responseBodyˢ => ref responseBodyˢᵇ;
@@ -300,7 +300,7 @@ internal static Δhttp.ResponseWriter Unwrap⁔(/*this*/ wrapWriter w) {
     return w.ResponseWriter;
 }
 
-public static void TestWrappedResponseController(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testWrappedResponseController(Δp0, Δp1)); }
+public static void TestWrappedResponseController(ж<testing.T> t) { run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testWrappedResponseController); }
 internal static void testWrappedResponseController(ж<testing.T> t, testMode mode) { GoFrame ᒐ = default; try {
     var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testWrappedResponseController.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         w = new wrapWriter(w);
@@ -324,7 +324,7 @@ internal static void testWrappedResponseController(ж<testing.T> t, testMode mod
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestResponseControllerEnableFullDuplex(ж<testing.T> t) {
-    run<TжTBRun>(t, (Δp0, Δp1) => testResponseControllerEnableFullDuplex(Δp0, Δp1));
+    run<ж<testing.T>, testingꓸTжTBRunΔshape>(t, testResponseControllerEnableFullDuplex);
 }
 internal static void testResponseControllerEnableFullDuplex(ж<testing.T> t, testMode mode) { GoFrame ᒐ = default; try {
     var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testResponseControllerEnableFullDuplex.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> req) => {

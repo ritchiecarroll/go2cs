@@ -221,7 +221,9 @@ internal static void benchmarkDecode(ж<testing.B> Ꮡb, slice<byte> compressed)
     ref var b = ref Ꮡb.DerefOrNull();
 
     // Determine the uncompressed size of testfile.
-    var (uncompressedSize, err) = io.Copy(io.Discard, NewReader(new bzip2_internal_test_package.bytes_ReaderжReader(bytes.NewReader(compressed))));
+    var evalᴛ1 = bytes.NewReader(compressed);
+    var evalᴛ2 = NewReader(new bzip2_internal_test_package.bytes_ReaderжReader(evalᴛ1));
+    var (uncompressedSize, err) = io.Copy(io.Discard, evalᴛ2);
     if (err != nil) {
         Ꮡb.Fatal(err);
     }
@@ -232,8 +234,8 @@ internal static void benchmarkDecode(ж<testing.B> Ꮡb, slice<byte> compressed)
 
     for (nint i = 0; i < b.N; i++) {
         var r = bytes.NewReader(compressed);
-        var evalᴛ1 = NewReader(new bzip2_internal_test_package.bytes_ReaderжReader(r));
-        io.Copy(io.Discard, evalᴛ1);
+        var evalᴛ3 = NewReader(new bzip2_internal_test_package.bytes_ReaderжReader(r));
+        io.Copy(io.Discard, evalᴛ3);
     }
 }
 

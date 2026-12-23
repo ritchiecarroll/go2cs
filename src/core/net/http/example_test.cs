@@ -41,15 +41,15 @@ public static void ExampleHijacker() {
         }
         // Don't forget to close the connection:
         deferᶠ(conn.Close, ref ᒐ);
-        bufrw.Value.Writer.Value.WriteString(nowWeReSpeakingRawTcpSayˢ);
-        bufrw.Value.Writer.Value.Flush();
-        (var s, err) = bufrw.Value.Reader.Value.ReadString((byte)'\n');
+        bufrw.Value.Writer.WriteString(nowWeReSpeakingRawTcpSayˢ);
+        bufrw.Value.Writer.Flush();
+        (var s, err) = bufrw.Value.Reader.ReadString((byte)'\n');
         if (err != nil) {
             log.Printf("error reading string: %v", err);
             return;
         }
         fmt.Fprintf(new http_test_package.bufio_ReadWriterжWriter(bufrw), "You said: %q\nBye.\n"u8, s);
-        bufrw.Value.Writer.Value.Flush();
+        bufrw.Value.Writer.Flush();
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 }
 

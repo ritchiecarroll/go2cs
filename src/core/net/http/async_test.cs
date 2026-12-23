@@ -24,7 +24,7 @@ partial struct asyncResult<T> {
 // Must be called from within a synctest bubble.
 internal static partial ж<asyncResult<T>> runAsync<T>(Func<(T, error)> f) {
     var r = Ꮡ(new asyncResult<T>(
-        donec: new channel<EmptyStruct>(0)
+        donec: new channel<EmptyStruct>(0), res: golib.GoTypeArgZero.Of<T>()
     ));
     var rʗ1 = r;
     goǃ([GoFunc("runAsync[...].func1")] () => { GoFrame ᒐ = default; try {

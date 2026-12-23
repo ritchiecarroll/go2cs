@@ -50,8 +50,7 @@ public static void TestValueSeq(ж<Δtesting.T> t) {
             s([GoFunc("TestValueSeq.func1-range1")] (Δreflect.Value v) => {
                 rangeᴛ1.Enter();
                 if (v.Int() != i) {
-                    var evalᴛ1 = v.Int();
-                    tΔ1.Fatalf("got %d, want %d", evalᴛ1, i);
+                    tΔ1.Fatalf("got %d, want %d", v.Int(), i);
                 }
                 i++;
                 return rangeᴛ1.Continue();
@@ -68,8 +67,7 @@ public static void TestValueSeq(ж<Δtesting.T> t) {
             s([GoFunc("TestValueSeq.func2-range1")] (Δreflect.Value v) => {
                 rangeᴛ2.Enter();
                 if (v.Interface()._<int8>() != i) {
-                    var evalᴛ2 = v.Int();
-                    tΔ2.Fatalf("got %d, want %d", evalᴛ2, i);
+                    tΔ2.Fatalf("got %d, want %d", v.Int(), i);
                 }
                 i++;
                 return rangeᴛ2.Continue();
@@ -86,8 +84,7 @@ public static void TestValueSeq(ж<Δtesting.T> t) {
             s([GoFunc("TestValueSeq.func3-range1")] (Δreflect.Value v) => {
                 rangeᴛ3.Enter();
                 if (v.Uint() != i) {
-                    var evalᴛ3 = v.Uint();
-                    tΔ3.Fatalf("got %d, want %d", evalᴛ3, i);
+                    tΔ3.Fatalf("got %d, want %d", v.Uint(), i);
                 }
                 i++;
                 return rangeᴛ3.Continue();
@@ -104,8 +101,7 @@ public static void TestValueSeq(ж<Δtesting.T> t) {
             s([GoFunc("TestValueSeq.func4-range1")] (Δreflect.Value v) => {
                 rangeᴛ4.Enter();
                 if (v.Interface()._<uint8>() != i) {
-                    var evalᴛ4 = v.Int();
-                    tΔ4.Fatalf("got %d, want %d", evalᴛ4, i);
+                    tΔ4.Fatalf("got %d, want %d", v.Int(), i);
                 }
                 i++;
                 return rangeᴛ4.Continue();
@@ -122,8 +118,7 @@ public static void TestValueSeq(ж<Δtesting.T> t) {
             s([GoFunc("TestValueSeq.func5-range1")] (Δreflect.Value v) => {
                 rangeᴛ5.Enter();
                 if (v.Int() != i) {
-                    var evalᴛ5 = v.Int();
-                    tΔ5.Fatalf("got %d, want %d", evalᴛ5, i);
+                    tΔ5.Fatalf("got %d, want %d", v.Int(), i);
                 }
                 i++;
                 return rangeᴛ5.Continue();
@@ -140,8 +135,7 @@ public static void TestValueSeq(ж<Δtesting.T> t) {
             s([GoFunc("TestValueSeq.func6-range1")] (Δreflect.Value v) => {
                 rangeᴛ6.Enter();
                 if (v.Int() != i) {
-                    var evalᴛ6 = v.Int();
-                    tΔ6.Fatalf("got %d, want %d", evalᴛ6, i);
+                    tΔ6.Fatalf("got %d, want %d", v.Int(), i);
                 }
                 i++;
                 return rangeᴛ6.Continue();
@@ -158,8 +152,7 @@ public static void TestValueSeq(ж<Δtesting.T> t) {
             s([GoFunc("TestValueSeq.func7-range1")] (Δreflect.Value v) => {
                 rangeᴛ7.Enter();
                 if (v.Int() != i) {
-                    var evalᴛ7 = v.Int();
-                    tΔ7.Fatalf("got %d, want %d", evalᴛ7, i);
+                    tΔ7.Fatalf("got %d, want %d", v.Int(), i);
                 }
                 i++;
                 return rangeᴛ7.Continue();
@@ -178,8 +171,7 @@ public static void TestValueSeq(ж<Δtesting.T> t) {
             s([GoFunc("TestValueSeq.func8-range1")] (Δreflect.Value v) => {
                 rangeᴛ8.Enter();
                 if (v.Int() != indexesʗ1[(nint)(i)]) {
-                    var evalᴛ8 = v.Int();
-                    tΔ8.Fatalf("got %d, want %d", evalᴛ8, indexesʗ1[(nint)(i)]);
+                    tΔ8.Fatalf("got %d, want %d", v.Int(), indexesʗ1[(nint)(i)]);
                 }
                 i++;
                 return rangeᴛ8.Continue();
@@ -197,11 +189,9 @@ public static void TestValueSeq(ж<Δtesting.T> t) {
             s([GoFunc("TestValueSeq.func9-range1")] (Δreflect.Value v) => {
                 rangeᴛ9.Enter();
                 var (_, ok) = copyʗ1[v.String(), ꟷ]; if (!ok) {
-                    var evalᴛ9 = v.Interface();
-                    tΔ9.Fatalf("unexpected %v", evalᴛ9);
+                    tΔ9.Fatalf("unexpected %v", v.Interface());
                 }
-                var evalᴛ10 = v.String();
-                delete(copyʗ1, evalᴛ10);
+                delete(copyʗ1, v.String());
                 return rangeᴛ9.Continue();
             });
             rangeᴛ9.Exit();
@@ -222,11 +212,9 @@ public static void TestValueSeq(ж<Δtesting.T> t) {
             s([GoFunc("TestValueSeq.func10-range1")] (Δreflect.Value v) => {
                 rangeᴛ10.Enter();
                 var (b, ok) = mʗ2[v.Int(), ꟷ]; if (!ok || b) {
-                    var evalᴛ11 = v.Interface();
-                    tΔ10.Fatalf("unexpected %v", evalᴛ11);
+                    tΔ10.Fatalf("unexpected %v", v.Interface());
                 }
-                var evalᴛ12 = v.Int();
-                mʗ2[evalᴛ12] = true;
+                mʗ2[v.Int()] = true;
                 i++;
                 return rangeᴛ10.Continue();
             });
@@ -248,8 +236,7 @@ public static void TestValueSeq(ж<Δtesting.T> t) {
             s([GoFunc("TestValueSeq.func12-range1")] (Δreflect.Value v) => {
                 rangeᴛ11.Enter();
                 if (v.Int() != i) {
-                    var evalᴛ13 = v.Int();
-                    tΔ11.Fatalf("got %d, want %d", evalᴛ13, i);
+                    tΔ11.Fatalf("got %d, want %d", v.Int(), i);
                 }
                 i++;
                 return rangeᴛ11.Continue();
@@ -266,8 +253,7 @@ public static void TestValueSeq(ж<Δtesting.T> t) {
             s([GoFunc("TestValueSeq.func13-range1")] (Δreflect.Value v) => {
                 rangeᴛ12.Enter();
                 if (v.Int() != i) {
-                    var evalᴛ14 = v.Int();
-                    tΔ12.Fatalf("got %d, want %d", evalᴛ14, i);
+                    tΔ12.Fatalf("got %d, want %d", v.Int(), i);
                 }
                 i++;
                 return rangeᴛ12.Continue();
@@ -284,14 +270,11 @@ public static void TestValueSeq(ж<Δtesting.T> t) {
             s([GoFunc("TestValueSeq.func14-range1")] (Δreflect.Value v) => {
                 rangeᴛ13.Enter();
                 if (v.Int() != (int64)i) {
-                    var evalᴛ15 = v.Int();
-                    tΔ13.Fatalf("got %d, want %d", evalᴛ15, i);
+                    tΔ13.Fatalf("got %d, want %d", v.Int(), i);
                 }
                 i++;
                 if (!AreEqual(v.Type(), Δreflect.TypeOf(i))) {
-                    var evalᴛ16 = v.Type();
-                    var evalᴛ17 = Δreflect.TypeOf(i);
-                    tΔ13.Fatalf("got %s, want %s", evalᴛ16, evalᴛ17);
+                    tΔ13.Fatalf("got %s, want %s", v.Type(), Δreflect.TypeOf(i));
                 }
                 return rangeᴛ13.Continue();
             });
@@ -338,13 +321,11 @@ public static void TestValueSeq2(ж<Δtesting.T> t) {
             s([GoFunc("TestValueSeq2.func1-range1")] (Δreflect.Value v1, Δreflect.Value v2) => {
                 rangeᴛ1.Enter();
                 if (v1.Int() != i) {
-                    var evalᴛ1 = v1.Int();
-                    tΔ1.Fatalf("got %d, want %d", evalᴛ1, i);
+                    tΔ1.Fatalf("got %d, want %d", v1.Int(), i);
                 }
                 i++;
                 if (v2.Int() != i) {
-                    var evalᴛ2 = v2.Int();
-                    tΔ1.Fatalf("got %d, want %d", evalᴛ2, i);
+                    tΔ1.Fatalf("got %d, want %d", v2.Int(), i);
                 }
                 return rangeᴛ1.Continue();
             });
@@ -360,13 +341,11 @@ public static void TestValueSeq2(ж<Δtesting.T> t) {
             s([GoFunc("TestValueSeq2.func2-range1")] (Δreflect.Value v1, Δreflect.Value v2) => {
                 rangeᴛ2.Enter();
                 if (v1.Int() != i) {
-                    var evalᴛ3 = v1.Int();
-                    tΔ2.Fatalf("got %d, want %d", evalᴛ3, i);
+                    tΔ2.Fatalf("got %d, want %d", v1.Int(), i);
                 }
                 i++;
                 if (v2.Int() != i) {
-                    var evalᴛ4 = v2.Int();
-                    tΔ2.Fatalf("got %d, want %d", evalᴛ4, i);
+                    tΔ2.Fatalf("got %d, want %d", v2.Int(), i);
                 }
                 return rangeᴛ2.Continue();
             });
@@ -382,13 +361,11 @@ public static void TestValueSeq2(ж<Δtesting.T> t) {
             s([GoFunc("TestValueSeq2.func3-range1")] (Δreflect.Value v1, Δreflect.Value v2) => {
                 rangeᴛ3.Enter();
                 if (v1.Int() != i) {
-                    var evalᴛ5 = v1.Int();
-                    tΔ3.Fatalf("got %d, want %d", evalᴛ5, i);
+                    tΔ3.Fatalf("got %d, want %d", v1.Int(), i);
                 }
                 i++;
                 if (v2.Int() != i) {
-                    var evalᴛ6 = v2.Int();
-                    tΔ3.Fatalf("got %d, want %d", evalᴛ6, i);
+                    tΔ3.Fatalf("got %d, want %d", v2.Int(), i);
                 }
                 return rangeᴛ3.Continue();
             });
@@ -428,15 +405,12 @@ public static void TestValueSeq2(ж<Δtesting.T> t) {
                 rangeᴛ4.Enter();
                 var (v, ok) = copyʗ1[v1.String(), ꟷ];
                 if (!ok) {
-                    var evalᴛ7 = v1.String();
-                    tΔ5.Fatalf("unexpected %v", evalᴛ7);
+                    tΔ5.Fatalf("unexpected %v", v1.String());
                 }
                 if (!AreEqual(v, v2.Interface())) {
-                    var evalᴛ8 = v2.Interface();
-                    tΔ5.Fatalf("got %v, want %d", evalᴛ8, v);
+                    tΔ5.Fatalf("got %v, want %d", v2.Interface(), v);
                 }
-                var evalᴛ9 = v1.String();
-                delete(copyʗ1, evalᴛ9);
+                delete(copyʗ1, v1.String());
                 return rangeᴛ4.Continue();
             });
             rangeᴛ4.Exit();
@@ -455,13 +429,11 @@ public static void TestValueSeq2(ж<Δtesting.T> t) {
             s([GoFunc("TestValueSeq2.func7-range1")] (Δreflect.Value v1, Δreflect.Value v2) => {
                 rangeᴛ5.Enter();
                 if (v1.Int() != i) {
-                    var evalᴛ10 = v1.Int();
-                    tΔ6.Fatalf("got %d, want %d", evalᴛ10, i);
+                    tΔ6.Fatalf("got %d, want %d", v1.Int(), i);
                 }
                 i++;
                 if (v2.Int() != i) {
-                    var evalᴛ11 = v2.Int();
-                    tΔ6.Fatalf("got %d, want %d", evalᴛ11, i);
+                    tΔ6.Fatalf("got %d, want %d", v2.Int(), i);
                 }
                 return rangeᴛ5.Continue();
             });
@@ -477,13 +449,11 @@ public static void TestValueSeq2(ж<Δtesting.T> t) {
             s([GoFunc("TestValueSeq2.func8-range1")] (Δreflect.Value v1, Δreflect.Value v2) => {
                 rangeᴛ6.Enter();
                 if (v1.Int() != i) {
-                    var evalᴛ12 = v1.Int();
-                    tΔ7.Fatalf("got %d, want %d", evalᴛ12, i);
+                    tΔ7.Fatalf("got %d, want %d", v1.Int(), i);
                 }
                 i++;
                 if (v2.Int() != i) {
-                    var evalᴛ13 = v2.Int();
-                    tΔ7.Fatalf("got %d, want %d", evalᴛ13, i);
+                    tΔ7.Fatalf("got %d, want %d", v2.Int(), i);
                 }
                 return rangeᴛ6.Continue();
             });
@@ -499,18 +469,14 @@ public static void TestValueSeq2(ж<Δtesting.T> t) {
             s([GoFunc("TestValueSeq2.func9-range1")] (Δreflect.Value v1, Δreflect.Value v2) => {
                 rangeᴛ7.Enter();
                 if (v1.Int() != (int64)i) {
-                    var evalᴛ14 = v1.Int();
-                    tΔ8.Fatalf("got %d, want %d", evalᴛ14, i);
+                    tΔ8.Fatalf("got %d, want %d", v1.Int(), i);
                 }
                 if (v2.Int() != (int64)i) {
-                    var evalᴛ15 = v2.Int();
-                    tΔ8.Fatalf("got %d, want %d", evalᴛ15, i);
+                    tΔ8.Fatalf("got %d, want %d", v2.Int(), i);
                 }
                 i++;
                 if (!AreEqual(v2.Type(), Δreflect.TypeOf(i))) {
-                    var evalᴛ16 = v2.Type();
-                    var evalᴛ17 = Δreflect.TypeOf(i);
-                    tΔ8.Fatalf("got %s, want %s", evalᴛ16, evalᴛ17);
+                    tΔ8.Fatalf("got %s, want %s", v2.Type(), Δreflect.TypeOf(i));
                 }
                 return rangeᴛ7.Continue();
             });
@@ -526,18 +492,14 @@ public static void TestValueSeq2(ж<Δtesting.T> t) {
             s([GoFunc("TestValueSeq2.func10-range1")] (Δreflect.Value v1, Δreflect.Value v2) => {
                 rangeᴛ8.Enter();
                 if (v1.Int() != (int64)i) {
-                    var evalᴛ18 = v1.Int();
-                    tΔ9.Fatalf("got %d, want %d", evalᴛ18, i);
+                    tΔ9.Fatalf("got %d, want %d", v1.Int(), i);
                 }
                 i++;
                 if (v2.Int() != (int64)i) {
-                    var evalᴛ19 = v2.Int();
-                    tΔ9.Fatalf("got %d, want %d", evalᴛ19, i);
+                    tΔ9.Fatalf("got %d, want %d", v2.Int(), i);
                 }
                 if (!AreEqual(v2.Type(), Δreflect.TypeOf(i))) {
-                    var evalᴛ20 = v2.Type();
-                    var evalᴛ21 = Δreflect.TypeOf(i);
-                    tΔ9.Fatalf("got %s, want %s", evalᴛ20, evalᴛ21);
+                    tΔ9.Fatalf("got %s, want %s", v2.Type(), Δreflect.TypeOf(i));
                 }
                 return rangeᴛ8.Continue();
             });

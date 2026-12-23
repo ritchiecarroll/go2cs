@@ -501,9 +501,7 @@ public static void TestCalibrate(ж<testing.T> t) {
         };
         var bmlinear = testing.Benchmark(blinear);
         var bmbinary = testing.Benchmark(bbinary);
-        var evalᴛ1 = bmlinear.NsPerOp();
-        var evalᴛ2 = bmbinary.NsPerOp();
-        fmt.Printf("n=%d: linear=%d binary=%d\n"u8, nΔ1, evalᴛ1, evalᴛ2);
+        fmt.Printf("n=%d: linear=%d binary=%d\n"u8, nΔ1, bmlinear.NsPerOp(), bmbinary.NsPerOp());
         return bmlinear.NsPerOp() * 100 > bmbinary.NsPerOp() * 110;
     });
     fmt.Printf("calibration: linear cutoff = %d\n"u8, n);

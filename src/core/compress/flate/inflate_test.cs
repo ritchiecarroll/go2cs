@@ -140,8 +140,7 @@ public static void TestReaderReusesReaderBuffer(ж<testing.T> t) {
     var encodedNotByteReaderʗ3 = encodedNotByteReader;
     var encodedReaderʗ2 = encodedReader;
     t.Run("BufferIsCreatedAfterByteReader", [GoFunc("TestReaderReusesReaderBuffer.func3")] (ж<testing.T> tΔ3) => {
-        var evalᴛ1 = bufio.NewReader(new flate_test_package.bytes_Readerжio_Reader(encodedReaderʗ2));
-        foreach (var (i, r) in range(slice<io.Reader>([new flate_test_package.bytes_Readerжio_Reader(encodedReaderʗ2), new flate_test_package.bufio_ReaderжReader(evalᴛ1)]))) {
+        foreach (var (i, r) in range(slice<io.Reader>([new flate_test_package.bytes_Readerжio_Reader(encodedReaderʗ2), new flate_test_package.bufio_ReaderжReader(bufio.NewReader(new flate_test_package.bytes_Readerжio_Reader(encodedReaderʗ2)))]))) {
             var f = NewReader(r)._<ж<global::go.compress.flate_package.decompressor>>();
             if (!AreEqual(f.r, r)) {
                 tΔ3.Fatalf("provided io.ByteReader should be used directly, i=%d", i);

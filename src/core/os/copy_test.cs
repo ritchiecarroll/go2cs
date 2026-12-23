@@ -76,9 +76,7 @@ public static partial void TestLargeCopyViaNetwork(ж<Δtesting.T> t) { GoFrame 
     var (_, errΔ5) = dst.Seek(0, 0); if (errΔ5 != nil) {
         t.Fatal(errΔ5);
     }
-    var evalᴛ1 = newRandReader();
-    var evalᴛ2 = Δio.LimitReader(new os_test_package.randReaderжReader(evalᴛ1), size);
-    var errΔ6 = compareReaders(new os_test_package.os_FileжReader(dst), evalᴛ2); if (errΔ6 != nil) {
+    var errΔ6 = compareReaders(new os_test_package.os_FileжReader(dst), Δio.LimitReader(new os_test_package.randReaderжReader(newRandReader()), size)); if (errΔ6 != nil) {
         t.Fatal(errΔ6);
     }
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }

@@ -73,8 +73,7 @@ public static partial void TestPSSGolden(ж<testing.T> t) { GoFrame ᒐ = defaul
             switch (ᐧ) {
             case {} when len(line) is 0: {
                 if (len(partialValue) > 0) {
-                    var evalᴛ1 = strings.ReplaceAll(partialValue, " ", ""u8);
-                    valuesʗ1.ᐸꟷ(evalᴛ1);
+                    valuesʗ1.ᐸꟷ(strings.ReplaceAll(partialValue, " ", ""u8));
                     partialValue = ""u8;
                     lastWasValue = true;
                 }

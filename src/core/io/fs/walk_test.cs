@@ -92,8 +92,7 @@ internal static error mark(fs.DirEntry entry, error err, ж<slice<error>> Ꮡerr
 }
 
 public static void TestWalkDir(ж<testing.T> t) {
-    var evalᴛ1 = t.TempDir();
-    t.Chdir(evalᴛ1);
+    t.Chdir(t.TempDir());
 
     var fsys = makeTree();
     ref var errors = ref heap<slice<error>>(new slice<error>(0, 10), out var Ꮡerrors);

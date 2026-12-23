@@ -305,8 +305,7 @@ public static partial void TestBlockingCallback(ж<testing.T> t) {
     var cʗ1 = c;
     goǃ([GoFunc("TestBlockingCallback.func1")] () => {
         for (nint i = 0; i < 10; i++) {
-            var evalᴛ1 = ᐸꟷ(cʗ1);
-            cʗ1.ᐸꟷ(evalᴛ1);
+            cʗ1.ᐸꟷ(ᐸꟷ(cʗ1));
         }
     });
     var cʗ2 = c;
@@ -1228,8 +1227,7 @@ public static void TestNumCPU(ж<testing.T> t) { GoFrame ᒐ = default; try {
     }
     case {} when n is 1: {
         if (Δruntime.NumCPU() != 1) {
-            var evalᴛ2 = Δruntime.NumCPU();
-            t.Fatalf("runtime.NumCPU() returns %d on single cpu system", evalᴛ2);
+            t.Fatalf("runtime.NumCPU() returns %d on single cpu system", Δruntime.NumCPU());
         }
         return;
     }}
@@ -1242,8 +1240,7 @@ public static void TestNumCPU(ж<testing.T> t) { GoFrame ᒐ = default; try {
     var _SetProcessAffinityMask = kernel32.MustFindProc(setProcessAffinityMaskˢ);
 
     var cmd = exec.Command(testenv.Executable(new runtime_test_package.testing_TжTB(t)), testRunTestNumCPUˢ);
-    var evalᴛ3 = Δos.Environ();
-    cmd.Env = append(evalᴛ3, (@string)"GO_WANT_HELPER_PROCESS=1");
+    cmd.Env = append(Δos.Environ(), (@string)"GO_WANT_HELPER_PROCESS=1");
     ref var buf = ref heap(new strings.Builder(), out var Ꮡbuf);
     cmd.Stdout = new runtime_test_package.strings_BuilderжWriter(Ꮡbuf);
     cmd.Stderr = new runtime_test_package.strings_BuilderжWriter(Ꮡbuf);

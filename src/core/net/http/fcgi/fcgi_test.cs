@@ -106,7 +106,7 @@ outer:
         var c = newConn(new fcgi_internal_test_package.nilCloserжReadWriteCloser(Ꮡ(new nilCloser(new fcgi_internal_test_package.bytes_BufferжReadWriter(buf)))));
         var w = newWriter(c, test.recType, test.reqId);
         {
-            var (_, err) = w.Value.Writer.Value.Write(test.content); if (err != nil) {
+            var (_, err) = w.Value.Writer.Write(test.content); if (err != nil) {
                 t.Errorf("%s: error writing record: %v", test.desc, err);
                 continue;
             }

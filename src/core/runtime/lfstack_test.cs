@@ -97,8 +97,7 @@ public static partial void TestLFStackStress(ж<testing.T> t) {
     for (nint i = 0; i < K; i++) {
         sum += i;
         var node = allocMyNode(i);
-        var evalᴛ1 = fromMyNode(node);
-        runtime_internal_test_package.LFStackPush(stacks[i % 2], evalᴛ1);
+        runtime_internal_test_package.LFStackPush(stacks[i % 2], fromMyNode(node));
     }
     var c = new channel<bool>(P);
     for (nint p = 0; p < P; p++) {
@@ -108,12 +107,9 @@ public static partial void TestLFStackStress(ж<testing.T> t) {
             var r = rand.New(rand.NewSource(rand.Int63()));
             // Pop a node from a random stack, then push it onto a random stack.
             for (nint i = 0; i < N; i++) {
-                var evalᴛ2 = r.Intn(2);
-                var node = toMyNode(runtime_internal_test_package.LFStackPop(stacksʗ1[evalᴛ2]));
+                var node = toMyNode(runtime_internal_test_package.LFStackPop(stacksʗ1[r.Intn(2)]));
                 if (node != nil) {
-                    var evalᴛ3 = r.Intn(2);
-                    var evalᴛ4 = fromMyNode(node);
-                    runtime_internal_test_package.LFStackPush(stacksʗ1[evalᴛ3], evalᴛ4);
+                    runtime_internal_test_package.LFStackPush(stacksʗ1[r.Intn(2)], fromMyNode(node));
                 }
             }
             cʗ1.ᐸꟷ(true);

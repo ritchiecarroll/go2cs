@@ -93,7 +93,8 @@ internal static void writeMessage⁔(/*this*/ ref http1TestConn tc, params ꓸ�
 
     var t = tc.t;
     t.Helper();
-    var (_, err) = tc.conn.Write(slice<byte>(strings.Join(lines, "\r\n") + "\r\n")); if (err != nil) {
+    var evalᴛ1 = strings.Join(lines, "\r\n");
+    var (_, err) = tc.conn.Write(slice<byte>(evalᴛ1 + "\r\n")); if (err != nil) {
         t.Fatalf("conn write: %v", err);
     }
 }

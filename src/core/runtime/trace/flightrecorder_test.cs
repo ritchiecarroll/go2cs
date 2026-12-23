@@ -123,8 +123,7 @@ public static partial void TestFlightRecorderConcurrentWriteTo(ж<testing.T> t) 
                 t.Errorf("(goroutine %d) wrote invalid trace of zero bytes in size", i);
             }
             if (n != (int64)Ꮡbufs.Value[i].Len()) {
-                var evalᴛ1 = Ꮡbufs.Value[i].Len();
-                t.Errorf("(goroutine %d) trace length doesn't match WriteTo result: got %d, want %d", i, n, (int64)evalᴛ1);
+                t.Errorf("(goroutine %d) trace length doesn't match WriteTo result: got %d, want %d", i, n, (int64)Ꮡbufs.Value[i].Len());
             }
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
@@ -144,9 +143,7 @@ public static partial void TestFlightRecorderConcurrentWriteTo(ж<testing.T> t) 
         if (buf.Len() == 0) {
             continue;
         }
-        var evalᴛ2 = buf.Bytes();
-        var evalᴛ3 = testtrace.ExpectSuccess();
-        testReader(t, evalᴛ2, evalᴛ3);
+        testReader(t, buf.Bytes(), testtrace.ExpectSuccess());
     }
 }
 
@@ -293,8 +290,7 @@ internal static slice<byte> testFlightRecorder(ж<testing.T> t, ж<trace.FlightR
             t.Errorf("expected a trace size of at least 16 bytes, got %d", n);
         }
         if (n != (int64)Ꮡbuf.Value.Len()) {
-            var evalᴛ1 = Ꮡbuf.Value.Len();
-            t.Errorf("WriteTo result doesn't match trace size: got %d, want %d", n, (int64)evalᴛ1);
+            t.Errorf("WriteTo result doesn't match trace size: got %d, want %d", n, (int64)Ꮡbuf.Value.Len());
         }
     };
 
@@ -309,8 +305,7 @@ internal static slice<byte> testFlightRecorder(ж<testing.T> t, ж<trace.FlightR
     var traceBytes = buf.Bytes();
 
     // Parse the trace to make sure it's not broken.
-    var evalᴛ2 = testtrace.ExpectSuccess();
-    testReader(t, traceBytes, evalᴛ2);
+    testReader(t, traceBytes, testtrace.ExpectSuccess());
     return traceBytes;
 }
 

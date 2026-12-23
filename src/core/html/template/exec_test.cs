@@ -1985,8 +1985,7 @@ public static partial void TestEscapeRace(ж<testing.T> t) {
         goǃ([GoFunc("TestEscapeRace.func1")] () => { GoFrame ᒐ = default; try {
             defer(Ꮡwg.Done, ref ᒐ);
             for (nint j = 0; j < count; j++) {
-                var evalᴛ1 = fmt.Sprintf("x%d.html"u8, j);
-                var sub = tmplʗ1.Lookup(evalᴛ1);
+                var sub = tmplʗ1.Lookup(fmt.Sprintf("x%d.html"u8, j));
                 var errΔ2 = sub.Execute(io.Discard, default); if (errΔ2 != nil) {
                     t.Error(errΔ2);
                 }

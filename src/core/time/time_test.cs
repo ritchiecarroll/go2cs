@@ -372,14 +372,9 @@ public static void TestTruncateRound(ж<Δtesting.T> Ꮡt) {
 
         // Check that time.Truncate works.
         var trunc = t0.Truncate(d); if (trunc != t1) {
-            var evalᴛ1 = t0.Format(RFC3339Nano);
-            var evalᴛ2 = t1.Format(RFC3339Nano);
-            var evalᴛ3 = absString(t0);
-            var evalᴛ4 = absString(trunc);
-            var evalᴛ5 = absString(t1);
             Ꮡt.Errorf("Time.Truncate(%s, %s) = %s, want %s\n"u8 + "%v trunc %v =\n%v want\n%v"u8,
-                evalᴛ1, d, trunc, evalᴛ2,
-                evalᴛ3, (int64)d, evalᴛ4, evalᴛ5);
+                t0.Format(RFC3339Nano), d, trunc, t1.Format(RFC3339Nano),
+                absString(t0), (int64)d, absString(trunc), absString(t1));
             return false;
         }
 
@@ -393,14 +388,9 @@ public static void TestTruncateRound(ж<Δtesting.T> Ꮡt) {
 
         // Check that time.Round works.
         var rnd = t0.Round(d); if (rnd != t1) {
-            var evalᴛ6 = t0.Format(RFC3339Nano);
-            var evalᴛ7 = t1.Format(RFC3339Nano);
-            var evalᴛ8 = absString(t0);
-            var evalᴛ9 = absString(rnd);
-            var evalᴛ10 = absString(t1);
             Ꮡt.Errorf("Time.Round(%s, %s) = %s, want %s\n"u8 + "%v round %v =\n%v want\n%v"u8,
-                evalᴛ6, d, rnd, evalᴛ7,
-                evalᴛ8, (int64)d, evalᴛ9, evalᴛ10);
+                t0.Format(RFC3339Nano), d, rnd, t1.Format(RFC3339Nano),
+                absString(t0), (int64)d, absString(rnd), absString(t1));
             return false;
         }
         return true;
@@ -1182,9 +1172,7 @@ public static partial void TestLocationRace(ж<Δtesting.T> t) {
     var c = new channel<@string>(1);
     var cʗ1 = c;
     goǃ([GoFunc("TestLocationRace.func1")] () => {
-        var evalᴛ1 = Now();
-        var evalᴛ2 = evalᴛ1.String();
-        cʗ1.ᐸꟷ(evalᴛ2);
+        cʗ1.ᐸꟷ(Now().String());
     });
     _ = Now().String();
     ᐸꟷ(c);

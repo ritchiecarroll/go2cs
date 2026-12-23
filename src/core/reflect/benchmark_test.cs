@@ -257,9 +257,7 @@ public static void BenchmarkSetZero(ж<Δtesting.B> b) {
         var valueʗ3 = value;
         b.Run(name + "/NewZero"u8, [GoFunc("BenchmarkSetZero.func3")] (ж<Δtesting.B> bΔ3) => {
             for (nint i = 0; i < (~bΔ3).N; i++) {
-                var evalᴛ1 = valueʗ3.Type();
-                var evalᴛ2 = Zero(evalᴛ1);
-                valueʗ3.Set(evalᴛ2);
+                valueʗ3.Set(Zero(valueʗ3.Type()));
             }
         });
     }
@@ -602,8 +600,7 @@ public static void BenchmarkMap(ж<Δtesting.B> b) {
                 bΔ2.ReportAllocs();
                 for (nint i = 0; i < (~bΔ2).N; i++) {
                     for (nint j = ttʗ2.keys.Len() - 1; j >= 0; j--) {
-                        var evalᴛ1 = ttʗ2.keys.Index(j);
-                        ttʗ2.m.MapIndex(evalᴛ1);
+                        ttʗ2.m.MapIndex(ttʗ2.keys.Index(j));
                     }
                 }
             });
@@ -612,8 +609,7 @@ public static void BenchmarkMap(ж<Δtesting.B> b) {
                 bΔ3.ReportAllocs();
                 for (nint i = 0; i < (~bΔ3).N; i++) {
                     for (nint j = ttʗ3.keys.Len() - 1; j >= 0; j--) {
-                        var evalᴛ2 = ttʗ3.keys.Index(j);
-                        ttʗ3.m.SetMapIndex(evalᴛ2, ttʗ3.value);
+                        ttʗ3.m.SetMapIndex(ttʗ3.keys.Index(j), ttʗ3.value);
                     }
                 }
             });

@@ -77,7 +77,7 @@ using static global::go.crypto.x509_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("crypto/x509/hybrid_pool_test.go", "hybrid_pool_test.cs", "ACEqgoKClIKUAAsYgoKCgoKClIKClNyCgpSUAAcQgoKUgoKUgoKmgoKUlIKCppSCgqbcgoKUgoKmgoI=", "", "", "78=NewInt/1/1/1,Now/1/2/5,Add/1/2/5,Now/2/2/6,Add/2/2/6;117=NewInt/1/1/1,Now/1/2/2,Add/1/2/2,Now/2/2/3,Add/2/2/3")]
+[assembly: GoPositionMap("crypto/x509/hybrid_pool_test.go", "hybrid_pool_test.cs", "ACEqgoKClIKUAAsYgoKCgoKClIKClNyCgpSUAAcQgoKUkoKUgoKmgoKUlIKCppSCgqbckoKUgoKmgoI=", "", "", "78=NewInt/1/1/1,Now/1/2/5,Add/1/2/5,Now/2/2/6,Add/2/2/6;118=NewInt/1/1/1,Now/1/2/2,Add/1/2/2,Now/2/2/3,Add/2/2/3")]
 // </GoSourcePositionMaps>
 
 namespace go.crypto;

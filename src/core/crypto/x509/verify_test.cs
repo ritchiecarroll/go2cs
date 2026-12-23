@@ -1707,7 +1707,9 @@ internal static (ж<global::go.crypto.x509_package.Certificate>, cryptoꓸPrivat
         issuerKey = priv;
     }
 
-    var (derBytes, err) = CreateCertificate(rand.Reader, template, Ꮡissuer, priv._<crypto.Signer>().Public(), issuerKey);
+    var evalᴛ1 = priv._<crypto.Signer>();
+    var evalᴛ2 = evalᴛ1.Public();
+    var (derBytes, err) = CreateCertificate(rand.Reader, template, Ꮡissuer, evalᴛ2, issuerKey);
     if (err != nil) {
         return (default, default, err);
     }
@@ -1972,7 +1974,8 @@ internal static ж<global::go.crypto.x509_package.Certificate> genCertEdge(ж<te
 
     t.Helper();
 
-    var (serial, err) = rand.Int(rand.Reader, big.NewInt(100));
+    var evalᴛ1 = big.NewInt(100);
+    var (serial, err) = rand.Int(rand.Reader, evalᴛ1);
     if (err != nil) {
         t.Fatalf("failed to generate test serial: %s", err);
     }
@@ -1997,7 +2000,8 @@ internal static ж<global::go.crypto.x509_package.Certificate> genCertEdge(ж<te
         signer = key;
     }
 
-    (var d, err) = CreateCertificate(rand.Reader, tmpl, Ꮡissuer, key.Public(), signer);
+    var evalᴛ2 = key.Public();
+    (var d, err) = CreateCertificate(rand.Reader, tmpl, Ꮡissuer, evalᴛ2, signer);
     if (err != nil) {
         t.Fatalf("failed to generate test cert: %s", err);
     }
@@ -2825,7 +2829,8 @@ public static void TestVerifyEKURootAsLeaf(ж<testing.T> t) {
                 DNSNames: ["localhost"],
                 ExtKeyUsage: tcʗ1.rootEKUs
             ));
-            var (rootDER, errΔ1) = CreateCertificate(rand.Reader, tmpl, tmpl, kʗ1.Public(), kʗ1.OrTypedNil());
+            var evalᴛ1 = kʗ1.Public();
+            var (rootDER, errΔ1) = CreateCertificate(rand.Reader, tmpl, tmpl, evalᴛ1, kʗ1.OrTypedNil());
             if (errΔ1 != nil) {
                 tΔ1.Fatalf("failed to create certificate: %s", errΔ1);
             }
@@ -2881,7 +2886,8 @@ public static void TestVerifyBareWildcard(ж<testing.T> t) {
         NotAfter: time.Now().Add(time.Hour),
         DNSNames: ["*"]
     ));
-    (var cDER, err) = CreateCertificate(rand.Reader, tmpl, tmpl, k.Public(), k.OrTypedNil());
+    var evalᴛ1 = k.Public();
+    (var cDER, err) = CreateCertificate(rand.Reader, tmpl, tmpl, evalᴛ1, k.OrTypedNil());
     if (err != nil) {
         t.Fatalf("failed to create certificate: %s", err);
     }

@@ -72,10 +72,9 @@ public static void TestDialTimeout(ж<testing.T> t) { GoFrame ᒐ = default; try
         ref var tt = ref heap(new dialTimeoutTestsᴛ1(), out var Ꮡtt);
         tt = vᴛ1;
 
-        var evalᴛ1 = fmt.Sprintf("%v/%v"u8, tt.initialTimeout, tt.initialDelta);
         var lnʗ2 = ln;
         var ttʗ1 = tt;
-        t.Run(evalᴛ1, [GoFunc("TestDialTimeout.func2")] (ж<testing.T> tΔ1) => {
+        t.Run(fmt.Sprintf("%v/%v"u8, tt.initialTimeout, tt.initialDelta), [GoFunc("TestDialTimeout.func2")] (ж<testing.T> tΔ1) => {
             // We don't run these subtests in parallel because we don't know how big
             // the kernel's accept queue is, and we don't want to accidentally saturate
             // it with concurrent calls. (That could cause the Dial to fail with
@@ -166,10 +165,9 @@ public static void TestDialTimeoutMaxDuration(ж<testing.T> t) { GoFrame ᒐ = d
         ref var tt = ref heap(new TestDialTimeoutMaxDuration_type(), out var Ꮡtt);
         tt = vᴛ1;
 
-        var evalᴛ1 = fmt.Sprintf("timeout=%s/delta=%s"u8, tt.timeout, tt.delta);
         var lnʗ2 = ln;
         var ttʗ1 = tt;
-        t.Run(evalᴛ1, [GoFunc("TestDialTimeoutMaxDuration.func2")] (ж<testing.T> tΔ1) => {
+        t.Run(fmt.Sprintf("timeout=%s/delta=%s"u8, tt.timeout, tt.delta), [GoFunc("TestDialTimeoutMaxDuration.func2")] (ж<testing.T> tΔ1) => {
             ref var d = ref heap<global::go.net_package.Dialer>(new Dialer(Timeout: ttʗ1.timeout), out var Ꮡd);
             if (ttʗ1.delta != 0) {
                 d.Deadline = time.Now().Add(ttʗ1.delta);
@@ -249,9 +247,7 @@ public static void TestAcceptTimeout(ж<testing.T> t) {
                         tΔ1.Logf("DialContext: %v", errΔ1);
                         return;
                     }
-                    var evalᴛ1 = cΔ1.LocalAddr();
-                    var evalᴛ2 = cΔ1.RemoteAddr();
-                    tΔ1.Logf("Dialed %v -> %v", evalᴛ1, evalᴛ2);
+                    tΔ1.Logf("Dialed %v -> %v", cΔ1.LocalAddr(), cΔ1.RemoteAddr());
                     cΔ1.Close();
                 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 
@@ -336,8 +332,7 @@ public static partial void TestAcceptTimeoutMustNotReturn(ж<testing.T> t) { GoF
         var errΔ2 = lnʗ1._<ж<global::go.net_package.TCPListener>>().SetDeadline(noDeadline); if (errΔ2 != nil) {
             t.Error(errΔ2);
         }
-        var evalᴛ1 = time.NewTimer(100 * time.Millisecond);
-        maxchʗ1.ᐸꟷ(evalᴛ1);
+        maxchʗ1.ᐸꟷ(time.NewTimer(100 * time.Millisecond));
         var (_, err) = lnʗ1.Accept();
         chʗ1.ᐸꟷ(err);
     });
@@ -456,21 +451,16 @@ public static partial void TestReadTimeoutMustNotReturn(ж<testing.T> t) { GoFra
     var chʗ1 = ch;
     var maxchʗ1 = maxch;
     goǃ([GoFunc("TestReadTimeoutMustNotReturn.func1")] () => {
-        var evalᴛ1 = time.Now();
-        var evalᴛ2 = evalᴛ1.Add((time.Duration)(-5000000000L));
-        var errΔ1 = cʗ1.SetDeadline(evalᴛ2); if (errΔ1 != nil) {
+        var errΔ1 = cʗ1.SetDeadline(time.Now().Add((time.Duration)(-5000000000L))); if (errΔ1 != nil) {
             t.Error(errΔ1);
         }
-        var evalᴛ3 = time.Now();
-        var evalᴛ4 = evalᴛ3.Add((time.Duration)(-5000000000L));
-        var errΔ2 = cʗ1.SetWriteDeadline(evalᴛ4); if (errΔ2 != nil) {
+        var errΔ2 = cʗ1.SetWriteDeadline(time.Now().Add((time.Duration)(-5000000000L))); if (errΔ2 != nil) {
             t.Error(errΔ2);
         }
         var errΔ3 = cʗ1.SetReadDeadline(noDeadline); if (errΔ3 != nil) {
             t.Error(errΔ3);
         }
-        var evalᴛ5 = time.NewTimer(100 * time.Millisecond);
-        maxchʗ1.ᐸꟷ(evalᴛ5);
+        maxchʗ1.ᐸꟷ(time.NewTimer(100 * time.Millisecond));
         ref var b = ref heap(new array<byte>(1), out var Ꮡb);
         var (_, errΔ4) = cʗ1.Read(b[..]);
         chʗ1.ᐸꟷ(errΔ4);
@@ -540,8 +530,7 @@ public static void TestReadFromTimeout(ж<testing.T> t) { GoFrame ᒐ = default;
         t.Fatal(err);
     }
     deferᶠ(c.Close, ref ᒐ);
-    var evalᴛ1 = c.LocalAddr();
-    ch.ᐸꟷ(evalᴛ1);
+    ch.ᐸꟷ(c.LocalAddr());
 
     foreach (var (i, vᴛ1) in range(readFromTimeoutTests)) {
         var tt = vᴛ1.ΔClone();
@@ -651,21 +640,16 @@ public static partial void TestWriteTimeoutMustNotReturn(ж<testing.T> t) { GoFr
     var chʗ1 = ch;
     var maxchʗ1 = maxch;
     goǃ([GoFunc("TestWriteTimeoutMustNotReturn.func1")] () => {
-        var evalᴛ1 = time.Now();
-        var evalᴛ2 = evalᴛ1.Add((time.Duration)(-5000000000L));
-        var errΔ1 = cʗ1.SetDeadline(evalᴛ2); if (errΔ1 != nil) {
+        var errΔ1 = cʗ1.SetDeadline(time.Now().Add((time.Duration)(-5000000000L))); if (errΔ1 != nil) {
             t.Error(errΔ1);
         }
-        var evalᴛ3 = time.Now();
-        var evalᴛ4 = evalᴛ3.Add((time.Duration)(-5000000000L));
-        var errΔ2 = cʗ1.SetReadDeadline(evalᴛ4); if (errΔ2 != nil) {
+        var errΔ2 = cʗ1.SetReadDeadline(time.Now().Add((time.Duration)(-5000000000L))); if (errΔ2 != nil) {
             t.Error(errΔ2);
         }
         var errΔ3 = cʗ1.SetWriteDeadline(noDeadline); if (errΔ3 != nil) {
             t.Error(errΔ3);
         }
-        var evalᴛ5 = time.NewTimer(100 * time.Millisecond);
-        maxchʗ1.ᐸꟷ(evalᴛ5);
+        maxchʗ1.ᐸꟷ(time.NewTimer(100 * time.Millisecond));
         ref var b = ref heap(new array<byte>(1024), out var Ꮡb);
         for (;;) {
             var (_, errΔ4) = cʗ1.Write(b[..]); if (errΔ4 != nil) {
@@ -1150,9 +1134,7 @@ public static void TestReadWriteProlongedTimeout(ж<testing.T> t) { GoFrame ᒐ 
             defer(Ꮡwg.Done, ref ᒐ);
             ref var bΔ1 = ref heap(new array<byte>(1), out var ᏑbΔ1);
             for (;;) {
-                var evalᴛ1 = time.Now();
-                var evalᴛ2 = evalᴛ1.Add(time.Hour);
-                var errΔ2 = cʗ1.SetReadDeadline(evalᴛ2); if (errΔ2 != nil) {
+                var errΔ2 = cʗ1.SetReadDeadline(time.Now().Add(time.Hour)); if (errΔ2 != nil) {
                     var perr = parseCommonError(errΔ2); if (perr != nil) {
                         t.Error(perr);
                     }
@@ -1172,9 +1154,7 @@ public static void TestReadWriteProlongedTimeout(ж<testing.T> t) { GoFrame ᒐ 
             defer(Ꮡwg.Done, ref ᒐ);
             ref var bΔ2 = ref heap(new array<byte>(1), out var ᏑbΔ2);
             for (;;) {
-                var evalᴛ3 = time.Now();
-                var evalᴛ4 = evalᴛ3.Add(time.Hour);
-                var errΔ4 = cʗ2.SetWriteDeadline(evalᴛ4); if (errΔ4 != nil) {
+                var errΔ4 = cʗ2.SetWriteDeadline(time.Now().Add(time.Hour)); if (errΔ4 != nil) {
                     var perr = parseCommonError(errΔ4); if (perr != nil) {
                         t.Error(perr);
                     }
@@ -1238,17 +1218,13 @@ public static partial void TestReadWriteDeadlineRace(ж<testing.T> t) { GoFrame 
         var ticʗ1 = tic;
         defer(ticʗ1.Stop, ref ᒐ);
         for (nint i = 0; i < N; i++) {
-            var evalᴛ1 = time.Now();
-            var evalᴛ2 = evalᴛ1.Add(2 * time.Microsecond);
-            var errΔ1 = cʗ1.SetReadDeadline(evalᴛ2); if (errΔ1 != nil) {
+            var errΔ1 = cʗ1.SetReadDeadline(time.Now().Add(2 * time.Microsecond)); if (errΔ1 != nil) {
                 var perr = parseCommonError(errΔ1); if (perr != nil) {
                     t.Error(perr);
                 }
                 break;
             }
-            var evalᴛ3 = time.Now();
-            var evalᴛ4 = evalᴛ3.Add(2 * time.Microsecond);
-            var errΔ2 = cʗ1.SetWriteDeadline(evalᴛ4); if (errΔ2 != nil) {
+            var errΔ2 = cʗ1.SetWriteDeadline(time.Now().Add(2 * time.Microsecond)); if (errΔ2 != nil) {
                 var perr = parseCommonError(errΔ2); if (perr != nil) {
                     t.Error(perr);
                 }

@@ -590,13 +590,10 @@ public static void TestIssue9979(ж<testing.T> t) {
             case ж<ast.EmptyStmt> s: {
                 // check containment
                 if (s.Pos() < pos || s.End() > end) {
-                    var evalᴛ1 = s.Pos();
-                    var evalᴛ2 = s.End();
-                    t.Errorf("%s: %T[%d, %d] not inside [%d, %d]", src, s.OrTypedNil(), evalᴛ1, evalᴛ2, pos, end);
+                    t.Errorf("%s: %T[%d, %d] not inside [%d, %d]", src, s.OrTypedNil(), s.Pos(), s.End(), pos, end);
                 }
                 // check semicolon
-                var evalᴛ3 = s.Pos();
-                nint offs = fsetʗ1.Position(evalᴛ3).Offset;
+                nint offs = fsetʗ1.Position(s.Pos()).Offset;
                 var ch = src[offs]; if (ch != ';' != s.Implicit) {
                     @string want = wantˢ;
                     if (s.Implicit) {
@@ -944,8 +941,7 @@ public static void TestRangePos(ж<testing.T> t) {
             case ж<ast.RangeStmt> s: {
                 var pos = fsetʗ1.Position(s.Range);
                 if (pos.Offset != strings.Index(src, rangeˢ)) {
-                    var evalᴛ1 = strings.Index(src, rangeˢ);
-                    t.Errorf("%s: got offset %v, want %v", src, pos.Offset, evalᴛ1);
+                    t.Errorf("%s: got offset %v, want %v", src, pos.Offset, strings.Index(src, rangeˢ));
                 }
                 break;
             }}
@@ -1196,8 +1192,7 @@ public static void TestBasicLit_End(ж<testing.T> t) {
 
     var fset = token.NewFileSet();
     var (f, _) = ParseFile(fset, ""u8, src, (global::go.go.parser_package.Mode)(ParseComments | SkipObjectResolution));
-    var evalᴛ1 = f.Pos();
-    var tokFile = fset.File(evalᴛ1);
+    var tokFile = fset.File(f.Pos());
 
     nint count = 0;
     var fsetʗ1 = fset;
@@ -1205,23 +1200,17 @@ public static void TestBasicLit_End(ж<testing.T> t) {
     ast.Inspect(new ast.FileжNode(f), [GoFunc("TestBasicLit_End.func1")] (ast.Node n) => {
         var (lit, ok) = n._<ж<ast.BasicLit>>(ᐧ); if (ok) {
             count++;
-            var evalᴛ2 = lit.Pos();
-            nint start = tokFileʗ1.Offset(evalᴛ2);
-            var evalᴛ3 = lit.End();
-            nint end = tokFileʗ1.Offset(evalᴛ3);
+            nint start = tokFileʗ1.Offset(lit.Pos());
+            nint end = tokFileʗ1.Offset(lit.End());
 
             // Check BasicLit.Value.
             @string want = abcˢ; if ((~lit).Value != want) {
-                var evalᴛ4 = lit.Pos();
-                var evalᴛ5 = fsetʗ1.Position(evalᴛ4);
-                t.Errorf("%s: BasicLit.Value = %q, want %q", evalᴛ5, (~lit).Value, want);
+                t.Errorf("%s: BasicLit.Value = %q, want %q", fsetʗ1.Position(lit.Pos()), (~lit).Value, want);
             }
 
             // Check source extent.
             @string got = src.slice(start, end); if (got != stringlit) {
-                var evalᴛ6 = lit.Pos();
-                var evalᴛ7 = fsetʗ1.Position(evalᴛ6);
-                t.Errorf("%s: src[BasicLit.Pos:End] = %q, want %q", evalᴛ7, got, stringlit);
+                t.Errorf("%s: src[BasicLit.Pos:End] = %q, want %q", fsetʗ1.Position(lit.Pos()), got, stringlit);
             }
         }
         return true;

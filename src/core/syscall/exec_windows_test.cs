@@ -126,8 +126,7 @@ public static void TestChangingProcessParent(ж<testing.T> t) { GoFrame ᒐ = de
     // run parent process
 
     var parent = exec.Command(testenv.Executable(new syscall_test_package.testing_TжTB(t)), testRunˢ);
-    var evalᴛ1 = Δos.Environ();
-    parent.Env = append(evalᴛ1, (@string)"GO_WANT_HELPER_PROCESS=parent");
+    parent.Env = append(Δos.Environ(), (@string)"GO_WANT_HELPER_PROCESS=parent");
     var err = parent.Start();
     if (err != nil) {
         t.Fatal(err);
@@ -164,8 +163,9 @@ public static void TestChangingProcessParent(ж<testing.T> t) { GoFrame ᒐ = de
     if (err != nil) {
         t.Fatalf("reading child output failed: %v", err);
     }
+    var evalᴛ1 = fmt.Sprintf("%d"u8, parent.Process.Pid);
     @string got = (@string)childOutput;
-    @string want = fmt.Sprintf("%d"u8, parent.Process.Pid); if (got != want) {
+    @string want = evalᴛ1; if (got != want) {
         t.Fatalf("child output: want %q, got %q", want, got);
     }
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }

@@ -31,17 +31,6 @@ public static void TestIs(ж<testing.T> t) {
     var poser = Ꮡ(new poser("either 1 or 3", [GoFunc("TestIs.func1")] (error err) => AreEqual(err, err1ʗ1) || AreEqual(err, err3ʗ1)
     ));
 
-    var evalᴛ1 = new errorUncomparable();
-    var evalᴛ2 = new errorUncomparable();
-    var evalᴛ3 = new errorUncomparable();
-    var evalᴛ4 = Ꮡ(new errorUncomparable());
-    var evalᴛ5 = Ꮡ(new errorUncomparable());
-    var evalᴛ6 = new errorUncomparable();
-    var evalᴛ7 = Ꮡ(new errorUncomparable());
-    var evalᴛ8 = Ꮡ(new errorUncomparable());
-    var evalᴛ9 = new errorUncomparable();
-    var evalᴛ10 = Ꮡ(new errorUncomparable());
-    var evalᴛ11 = errors.New("x");
     var testCases = slice<TestIs_testCases>([
         new(default, default, true),
         new(default, err1, false),
@@ -56,16 +45,16 @@ public static void TestIs(ж<testing.T> t) {
         new(new poserжerror(poser), err3, true),
         new(new poserжerror(poser), erra, false),
         new(new poserжerror(poser), errb, false),
-        new(evalᴛ1, evalᴛ2, true),
-        new(evalᴛ3, new errorUncomparableжerror(evalᴛ4), false),
-        new(new errorUncomparableжerror(evalᴛ5), evalᴛ6, true),
-        new(new errorUncomparableжerror(evalᴛ7), new errorUncomparableжerror(evalᴛ8), false),
-        new(evalᴛ9, err1, false),
-        new(new errorUncomparableжerror(evalᴛ10), err1, false),
+        new(new errorUncomparable(), new errorUncomparable(), true),
+        new(new errorUncomparable(), new errorUncomparableжerror(Ꮡ(new errorUncomparable())), false),
+        new(new errorUncomparableжerror(Ꮡ(new errorUncomparable())), new errorUncomparable(), true),
+        new(new errorUncomparableжerror(Ꮡ(new errorUncomparable())), new errorUncomparableжerror(Ꮡ(new errorUncomparable())), false),
+        new(new errorUncomparable(), err1, false),
+        new(new errorUncomparableжerror(Ꮡ(new errorUncomparable())), err1, false),
         new(new multiErr(new error[]{}.slice()), err1, false),
         new(new multiErr(new error[]{err1, err3}.slice()), err1, true),
         new(new multiErr(new error[]{err3, err1}.slice()), err1, true),
-        new(new multiErr(new error[]{err1, err3}.slice()), evalᴛ11, false),
+        new(new multiErr(new error[]{err1, err3}.slice()), errors.New("x"), false),
         new(new multiErr(new error[]{err3, errb}.slice()), errb, true),
         new(new multiErr(new error[]{err3, errb}.slice()), erra, true),
         new(new multiErr(new error[]{err3, errb}.slice()), err1, true),
@@ -140,58 +129,47 @@ public static void TestAs(ж<testing.T> t) {
     var (_, errF) = os.Open(nonExistingˢ);
     var poserErr = Ꮡ(new poser("oh no", default));
 
-    var evalᴛ1 = new errorT("T");
-    var evalᴛ2 = new wrapped("pitied the fool", evalᴛ1);
-    var evalᴛ3 = new errorT("T");
-    var evalᴛ4 = new errorT();
-    var evalᴛ5 = new wrapped("wrapped", default);
-    var evalᴛ6 = Ꮡ(new poser("error", default));
-    var evalᴛ7 = new errorT("poser");
-    var evalᴛ8 = Ꮡ(new poser("path", default));
-    var evalᴛ9 = errors.New(errˢ);
-    var evalᴛ10 = new wrapped("path error", errF);
-    var evalᴛ11 = errors.New("a");
-    var evalᴛ12 = new errorT("T");
-    var evalᴛ13 = new errorT("T");
-    var evalᴛ14 = new errorT("T");
-    var evalᴛ15 = errors.New("a");
-    var evalᴛ16 = new errorT("T");
-    var evalᴛ17 = new errorT("a");
-    var evalᴛ18 = new errorT("b");
-    var evalᴛ19 = new errorT("a");
-    var evalᴛ20 = errors.New("a");
+    var evalᴛ1 = new wrapped("pitied the fool", new errorT("T"));
+    var evalᴛ2 = new wrapped("wrapped", default);
+    var evalᴛ3 = Ꮡ(new poser("error", default));
+    var evalᴛ4 = Ꮡ(new poser("path", default));
+    var evalᴛ5 = errors.New(errˢ);
+    var evalᴛ6 = new wrapped("path error", errF);
+    var evalᴛ7 = errors.New("a");
+    var evalᴛ8 = errors.New("a");
+    var evalᴛ9 = errors.New("a");
     var testCases = slice<TestAs_testCases>([new(
         default,
         ᏑerrP,
         false,
         default
     ), new(
-        evalᴛ2,
+        evalᴛ1,
         ᏑerrT,
         true,
-        evalᴛ3
+        new errorT("T")
     ), new(
         errF,
         ᏑerrP,
         true,
         errF
     ), new(
-        evalᴛ4,
+        new errorT(),
         ᏑerrP,
         false,
         default
     ), new(
-        evalᴛ5,
+        evalᴛ2,
         ᏑerrT,
         false,
         default
     ), new(
-        new poserжerror(evalᴛ6),
+        new poserжerror(evalᴛ3),
         ᏑerrT,
         true,
-        evalᴛ7
+        new errorT("poser")
     ), new(
-        new poserжerror(evalᴛ8),
+        new poserжerror(evalᴛ4),
         ᏑerrP,
         true,
         poserPathErr.OrTypedNil()
@@ -201,7 +179,7 @@ public static void TestAs(ж<testing.T> t) {
         true,
         poserErr.OrTypedNil()
     ), new(
-        evalᴛ9,
+        evalᴛ5,
         Ꮡtimeout,
         false,
         default
@@ -211,7 +189,7 @@ public static void TestAs(ж<testing.T> t) {
         true,
         errF
     ), new(
-        evalᴛ10,
+        evalᴛ6,
         Ꮡtimeout,
         true,
         errF
@@ -221,22 +199,22 @@ public static void TestAs(ж<testing.T> t) {
         false,
         default
     ), new(
-        new multiErr(new error[]{evalᴛ11, evalᴛ12}.slice()),
+        new multiErr(new error[]{evalᴛ7, new errorT("T")}.slice()),
         ᏑerrT,
         true,
-        evalᴛ13
+        new errorT("T")
     ), new(
-        new multiErr(new error[]{evalᴛ14, evalᴛ15}.slice()),
+        new multiErr(new error[]{new errorT("T"), evalᴛ8}.slice()),
         ᏑerrT,
         true,
-        evalᴛ16
+        new errorT("T")
     ), new(
-        new multiErr(new error[]{evalᴛ17, evalᴛ18}.slice()),
+        new multiErr(new error[]{new errorT("a"), new errorT("b")}.slice()),
         ᏑerrT,
         true,
-        evalᴛ19
+        new errorT("a")
     ), new(
-        new multiErr(new error[]{new multiErr(new error[]{evalᴛ20, new errorT("a")}.slice()), new errorT("b")}.slice()),
+        new multiErr(new error[]{new multiErr(new error[]{evalᴛ9, new errorT("a")}.slice()), new errorT("b")}.slice()),
         ᏑerrT,
         true,
         new errorT("a")
