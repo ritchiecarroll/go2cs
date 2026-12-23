@@ -1565,8 +1565,8 @@ A publish that is not a single file never makes a composite image, so it is not 
 
 *Symptom.* The build of a converted module seems to hang on one project, with the C# compiler busy on one processor core
 and no message. The known case is `service/ec2` of the AWS SDK for Go, version 1 (`github.com/aws/aws-sdk-go`), whose
-client type has more than two thousand methods: expect the better part of an hour, or more, for that one package. A type
-with a few hundred methods adds seconds, and almost every module stays far below that.
+client type has more than two thousand methods. It does finish, without an error, but that one package takes about an hour
+on a four-core machine. A type with a few hundred methods adds seconds, and almost every module stays far below that.
 
 *Cause.* For each type, go2cs generates a lookup from a method's name to the method, written as one `switch` with a case
 for every method. The C# compiler checks each case against the others, and the time this takes grows much faster than the
@@ -1575,7 +1575,7 @@ number of cases.
 *Workaround.* Let the first build run: a later build compiles the package again only when it changes. A program that
 doesn't import the package is not affected, because `-recurse` converts only the packages that the program uses.
 <!-- 2026-12-23 (P2, row 7 of the .5 proof): aws-sdk-go converted at 65e2f23e4c, cloud box, 4 cores, 846 projects;
-     service/ec2 (2,227 methods) was still compiling after 50 minutes, one thread at 100 %, three stacks the same:
+     service/ec2 (2,227 methods) ended by itself after 60 minutes with 0 errors, one thread at 100 %, three stacks the same:
      SwitchBinder -> CheckRedundantPatternsForSwitchStatement -> CheckOrAndAndReachability -> DecisionDagBuilder.
      Go2cs-gen's MethodSet.cs writes `switch ((method, pointer))` with `case ("Name", true):`, two tests a case. The same
      switch in one file: 125 cases 2.6 s, 250 5.2 s, 350 10.3 s, 500 27.2 s; as `switch (method)` with `case "Name" when
