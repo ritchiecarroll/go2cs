@@ -82,6 +82,17 @@ public class GoReflectAttributeCacheTests
             "KindOf of a golib container must not re-read [GoType] per call");
     }
 
+    // A pointer box is classified last but for the named containers, and reading its pointee asks for the generic
+    // arguments, a fresh array per call: 32 bytes for every reflect.TypeOf of a pointer to a pointer until the kind itself
+    // was memoized.
+    [TestMethod]
+    public void KindOfAPointerBoxAllocatesNothing()
+    {
+        Assert.AreEqual(GoReflect.Pointer, GoReflect.KindOf(typeof(ж<cachetest_package.Point>)));
+        Assert.AreEqual(0L, AllocatedPerOp(static () => GoReflect.KindOf(typeof(ж<cachetest_package.Point>))),
+            "KindOf of a pointer box must not read the box's generic arguments per call");
+    }
+
     // Site 3b: TryUnwrapWrapperValue rejects a non-wrapper on the [GoType] definition alone, so it
     // returns false without touching the value -- allocation-free with the memo, 200 bytes without.
     [TestMethod]

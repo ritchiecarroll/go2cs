@@ -241,11 +241,17 @@ namespace go;
     /// <see cref="GoTypeName"/>'s unwrap (R10) — though value-level callers should prefer
     /// <see cref="GoDynamicTypeOf"/>, which resolves instance state the type alone cannot.
     /// </summary>
-    public static int KindOf(Type? t)
-    {
-        if (t is null)
-            return Invalid;
+    /// <remarks>
+    /// Memoized per type, like <c>s_elementTypes</c> below and for the same reason: the kind of a loaded type cannot
+    /// change. <c>reflect.TypeOf</c> of a pointer asks for its pointee's kind several times, and each answer walked the
+    /// whole list of tests below; for a pointer box it also allocated the array <c>GetGenericArguments</c> returns.
+    /// </remarks>
+    public static int KindOf(Type? t) => t is null ? Invalid : s_kinds.GetOrAdd(t, static type => kindOf(type));
 
+    private static readonly ConcurrentDictionary<Type, int> s_kinds = new();
+
+    private static int kindOf(Type t)
+    {
         if (TryAdapterWrappedType(t, out Type? adapterWrapped, out bool adapterPointerSourced))
             return adapterPointerSourced ? Pointer : KindOf(adapterWrapped);
 
