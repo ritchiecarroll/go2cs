@@ -4794,14 +4794,30 @@ dump can print. Adopted sites and the reason each names:
 
 **What the dump renders.** The calling goroutine first, with real frames, exactly as before; then one
 blank-line-separated block per other live goroutine, in goid order, each with a truthful header — the
-id golib's registry minted and the reason its park recorded. Where Go prints the other goroutine's
-frames, go2cs prints ONE line, `[stack unavailable: go2cs does not capture another goroutine's
-frames]`, deliberately shaped so nothing could mistake it for a frame (no tab-indented position line,
-no package-qualified name). **The CLR has no supported cross-thread stack walk** — `Thread.Suspend` is
-gone, and ClrMD or EventPipe would mean a process snapshot per call inside what is typically a spin
-loop — so the honest answer is a sentence, and fabricating plausible frames for a stack that was never
-walked is the one thing a traceback must never do. Capturing a goroutine's OWN stack at park time is
-Stage B of the scheduler design, held behind the synthetic-PC registry that would symbolize it.
+id golib's registry minted and the reason its park recorded. **The CLR has no supported cross-thread
+stack walk** — `Thread.Suspend` is gone, and ClrMD or EventPipe would mean a process snapshot per call
+inside what is typically a spin loop — so where Go prints the other goroutine's frames, go2cs prints
+the ones it knows and says that the rest is missing:
+
+<!-- illustration: a goroutine a program started with `go` -->
+```text
+goroutine 7 [chan receive]:
+example.com/gl.Start.func1(...)
+	example.com/gl/gl.go:7 [stack unavailable: go2cs does not capture another goroutine's frames]
+created by example.com/gl.Start in goroutine 6
+	example.com/gl/gl.go:6
+```
+
+The known frame is the function the `go` statement started, the bottom of that goroutine's stack in Go
+too, at the function's first line. The test host knows more: it stands where Go's `testing` package
+is, so it publishes `testing.tRunner` for a test's goroutine and, while a test waits for a subtest,
+`testing.(*T).Run` with the state `chan receive` (`Goroutine.StandIn`, `GoTestFrames`). Leak checkers
+read exactly these: `go.uber.org/goleak` parses every block and refuses one with no function, and
+grpc's `grpctest` drops a goroutine whose block holds `testing.tRunner(` or `testing.(*M).`. A
+goroutine with neither (the main goroutine of a converted program) prints the sentence alone.
+Fabricating a frame for a stack that was never walked is the one thing a traceback must never do.
+Capturing a goroutine's OWN stack at park time is Stage B of the scheduler design, held behind the
+synthetic-PC registry that would symbolize it.
 
 Three further limits are stated rather than approximated: `running` covers Go's `_Grunnable` as well
 as `_Grunning` (there is no P and no run queue, so a thread waiting for a core is indistinguishable

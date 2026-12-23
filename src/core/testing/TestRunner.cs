@@ -260,14 +260,18 @@ public sealed partial class TestRunner
             foreach (RegisteredTest test in tests)
             {
                 TestExecution execution = Start(test.Name, test.Action, null, test.Source, test.Line);
-                WaitBoundedAtSerialBoundary(execution, parallel.Add);
+
+                using (GoTestFrames.MainWaitsInRun())
+                    WaitBoundedAtSerialBoundary(execution, parallel.Add);
+
                 RestoreRunDescriptorLimit(runDescriptorLimit, test.Name);
             }
 
             foreach (TestExecution execution in parallel)
                 execution.ReleaseParallel();
 
-            WaitBounded(parallel);
+            using (GoTestFrames.MainWaitsForSubtests())
+                WaitBounded(parallel);
 
             if (parallel.Count > 0)
                 RestoreRunDescriptorLimit(runDescriptorLimit, "this iteration's parallel tests");
@@ -356,7 +360,10 @@ public sealed partial class TestRunner
         if (!m_options.ShouldRun(name))
             return true;
         TestExecution child = Start(name, action, parent, parent.Source, parent.Line, creator: creator);
-        WaitForSerialBoundary(child, parent.AddParallelChild);
+
+        using (GoTestFrames.WaitInRun())
+            WaitForSerialBoundary(child, parent.AddParallelChild);
+
         return !child.Failed;
     }
 
