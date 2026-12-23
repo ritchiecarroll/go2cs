@@ -1168,6 +1168,53 @@ converted tree in a directory that is not reached through a link.
      goroutine-limit entries, and "one directory short" made general, per P6's docs read 20261130T091656Z.
      BOARD 2026-11-30, i9. -->
 
+## <a id="a-c-project-that-references-a-local-conversion-can-build-the-standard-library-twice"></a>A C# project that references a local conversion can build the standard library twice {#a-c-project-that-references-a-local-conversion-can-build-the-standard-library-twice}
+
+*Symptom.* This concerns a C# project of your own that references, as a project, a module converted by go2cs 1.26.12.1
+with plain `-recurse` (references to a local standard library). Its build compiles each standard-library project twice,
+at the same time and into the same folder. Usually the build succeeds and only takes longer. Now and then it stops with
+`error MSB4018: The "GenerateDepsFile" task failed unexpectedly`, because one of the two builds needs a file that the other
+is writing, and building again succeeds. On Linux and macOS, a build that does not name its platform stops with
+`error NETSDK1004: Assets file '…/project.assets.json' not found` instead, naming packages that only Windows has.
+
+A project that uses the `go.*` packages from NuGet, or a conversion made with `-recurse=nuget`, is not affected.
+Building the converted program itself is not affected either.
+
+*Cause.* The converted tree's `Directory.Build.props` names its platform in every reference it makes to the standard
+library. Your project is outside that tree, and .NET also gives it a direct reference to each of those libraries, without
+the platform. MSBuild takes the two as different builds of one project.
+
+*Workaround.* Name the platform for the whole build, the same one the converted tree's `Directory.Build.props` names:
+
+```shell
+dotnet build MyApp.csproj -c Release -p:GoTargetOS=linux -p:GoTargetArch=amd64
+```
+
+Or, for Visual Studio, put it in your `.csproj`, which makes your project's references match the converted tree's:
+
+```xml
+<ItemDefinitionGroup>
+  <ProjectReference>
+    <AdditionalProperties>GoTargetOS=linux;GoTargetArch=amd64</AdditionalProperties>
+  </ProjectReference>
+</ItemDefinitionGroup>
+```
+
+`GoTargetOS` is `windows`, `linux` or `darwin`, and `GoTargetArch` is `amd64` or `arm64`.
+<!-- 2026-12-23 (P1): found when src/tests/CSharpConsumer failed once at 35cdde844d on linux-x64 (4 cores): MSB4018 in
+     GenerateDepsFile for crypto/sha1, go.crypto.internal.fips140.aes.gcm.dll not found; 0 compile errors. The binary
+     log names the two callers of crypto.sha1.csproj: CSharpConsumer.csproj, with no platform property, and
+     github.com.google.uuid.csproj, with GoTargetOS=linux;GoTargetArch=amd64 from the output root's
+     Directory.Build.props (473e3de289, 2026-11-25; not in 1.26.11.1). CSharpConsumer.csproj names only uuid and hashset:
+     its references to the library are the SDK's transitive project references.
+     Measured with that program, 115 projects, `dotnet build --no-incremental -c Release`, another run beside it:
+     GoTargetOS=linux in the environment (what the test does): 113 projects twice, rc 0, 192 s; the two -p: flags: 115
+     once, 129 s; the ItemDefinitionGroup and nothing in the environment: 115 once, 128 s; the program then prints
+     "checks: 69 ok, 0 failed" after each. Nothing named at all: rc 1, NETSDK1004 for structs,
+     internal/syscall/windows/sysdll and internal/runtime/syscall/windows. The
+     converted uuid built by itself with nothing named: 114 projects once, rc 0. Not run on Windows or macOS.
+     The test script still builds with the variable alone; naming both flags there is on the list after the release. -->
+
 ## Ubuntu's packaged .NET 10 can end a converted program early
 
 On Ubuntu's own build of .NET 10 (the `dotnet` installed with `apt`, runtime identifier `ubuntu.*-x64`), a
