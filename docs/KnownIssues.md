@@ -3792,7 +3792,8 @@ stops the panic once the code is optimized: after the function has run some doze
 with ReadyToRun or Native AOT. In Go it returns nil and the panic goes on, because `f` is not the deferred function. The
 same holds for every literal deferred with arguments that ends by calling `f`, such as `g := func(n int) { f() }` with
 `defer g(1)`. In a Native AOT program published with `StackTraceSupport` set to `false`, it holds for every function
-literal that calls `recover` and is called by a deferred function.
+literal that calls `recover` and is called by a deferred function, and for every named one that a deferred func value calls
+(`f := helper; defer f()`, where `helper` calls a function that recovers).
 
 So does a named function that calls `recover`, when the deferred function calls it, does not recover itself, and is deferred
 in one of three ways: as a method value kept in a variable (`f := t.clean; defer f()`), as a func value of a defined type, or

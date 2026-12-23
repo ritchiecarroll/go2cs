@@ -362,7 +362,7 @@ public static class GoScheduler
     private static int s_pinnedCount;
 
     // DESIGN-mn-pin.md 15.2 (review SHOULD on the floor fix): the pinned carriers counted in s_blocked, waiting pinned, in a
-    // plain park (EnterBlocked) or retaken in a native call; raised and lowered with s_blocked through each carrier's flag.
+    // plain park (EnterBlocked) or retaken in a native call; raised and lowered with s_blocked through each carrier's count.
     private static int s_pinnedBlocked;
     private static long s_sharedFloorViolations;
     private static long s_pinnedBlockedViolations;
