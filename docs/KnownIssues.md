@@ -1125,6 +1125,32 @@ it**, work in chunks, or stream through an `io.Reader` and `io.Writer`.
      slice length of this runtime", Go pass (channel_test.go, `unsafe.Slice(&backing[0], int(1<<32))`). -->
 
 
+## <a id="bbolt-does-not-open-a-database"></a>bbolt builds, but does not open a database {#bbolt-does-not-open-a-database}
+
+**Symptom.** A converted program that opens a [bbolt](https://github.com/etcd-io/bbolt) database panics in `bolt.Open`,
+for a new file and for an existing one, before it writes any data of the program's:
+
+```
+panic: native-backed slice: length 281474976710655 exceeds the 2147483591-element window a managed span can address
+```
+
+This also stops the programs that keep their data in bbolt, such as the etcd server, consul, k3s and containerd.
+
+**Cause.** bbolt maps the file and holds the mapping as a pointer to an array of 2^48 bytes, `*[0xFFFFFFFFFFFF]byte`. Taking
+the address of an element through a pointer to an array of [more than about 2.1 billion elements](#slice-element-ceiling)
+is refused here.
+
+**What to do.** There is no way round it in this release: use another store in the converted program. Do not lower the
+constant `MaxMapSize` in a copy of bbolt. The database then opens, but what the program writes to it is damaged. The
+etcd server stops earlier, where it maps 10 GB at its start. Its flag `--quota-backend-bytes=500000000` avoids that
+stop and not this one.
+<!-- 2026-12-23 (P1, the release hunt on etcd server/v3 v3.7.5; COORD 20261223T200318Z asked for the entry). Measured on
+     linux/amd64 with the packages 1.26.12.1-ci.51355785113 and bbolt v1.5.1. 1.26.11.1 does not build bbolt (CS0234).
+     bbolt's DB (its file db, line 74) holds the mapping as *[common.MaxMapSize]byte; the refusal is ж<T>.at over
+     NativeArrayBox<T>, whose view is one slice of the whole length. With MaxMapSize = 0x40000000 a database written by the
+     converted program had its keys missing: the array view through a *Page over a []byte in UnsafeByteSlice was a copy.
+     claude/p1-array-view-root cures both. -->
+
 ## <a id="a-nugetgo-package-built-on-126103-beside-the-go-126111-packages-fails-at-restore"></a>A nugetgo package built on an earlier release fails at restore beside newer go.* packages {#a-nugetgo-package-built-on-126103-beside-the-go-126111-packages-fails-at-restore}
 
 **Symptom.** `dotnet restore`, or the restore a `dotnet build` starts with, stops with `NU1107`, a version conflict
