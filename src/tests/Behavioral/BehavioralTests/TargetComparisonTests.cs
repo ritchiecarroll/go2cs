@@ -2929,6 +2929,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckOperandOrderAddrMap() => CheckTarget("OperandOrderAddrMap");
 
     [TestMethod]
+    public void CheckOperandOrderAppendLiteral() => CheckTarget("OperandOrderAppendLiteral");
+
+    [TestMethod]
     public void CheckOperandOrderAssign() => CheckTarget("OperandOrderAssign");
 
     [TestMethod]

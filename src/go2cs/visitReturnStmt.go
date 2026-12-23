@@ -219,7 +219,7 @@ func (v *Visitor) visitReturnStmt(returnStmt *ast.ReturnStmt) {
 	defer func() { v.hoistedDecls = savedHoist }()
 
 	// Go reads the results after the calls among them (operandOrder.go).
-	v.operandOrderTargets = v.operandResultTargets(len(returnStmt.Results))
+	v.operandOrderTargets = v.operandResultTargets(returnStmt)
 	endOperandOrder := v.beginOperandOrder(nil, false, returnStmt.Results...)
 	defer endOperandOrder()
 

@@ -1768,10 +1768,6 @@ A division that panics is a related case. In `fmt.Println(x/y, bump())` with `x`
 runs `bump` and then panics on the division; the converted program panics first, so `bump` never runs. It is right when
 they are package variables or a closure changes one of them.
 
-The opposite can happen to a byte of a string that becomes an `any`, in an argument of `append` or in a `return` of
-two values from a function literal: `append([]any{}, s[0], set())`, where `set` replaces `s`, holds the byte of the new
-string, and Go holds the byte of the old one. Take the byte into a variable first: `c := s[0]`.
-
 **Workaround.** Make the call its own statement first, then read the variable: `b := bump()` and then
 `x := pick(g, b)` reads `g` after the call in both languages.
 
@@ -1919,18 +1915,23 @@ way; only the `:=` local's dynamic type differs, so the symptom needs the local 
 ## A call whose results spread into another call can run before a call written to its left {#a-spread-call-runs-before-a-call-to-its-left}
 
 **Symptom.** A statement passes a call's several results straight into another call, as `f(g())` does with a `g` that
-returns two values, and the first such spread sits in the left operand of an `&&` or `||` whose right operand calls,
-with a later spread after it. The converted program runs the first spread before a call written to its left:
-`return h() == f(g()) && ok(), f(g2())` runs `h`, `g`, `f`, `ok`, `g2`, `f` under Go and `g` first in the converted
-program.
+returns two values. Another such spread follows in the same statement, and the first one sits inside an operand, after a
+call of that operand. The converted program runs the first spread before that call, **with no message**:
+`fmt.Println(k(h(), f(g())), f(g2()))` runs `h`, `g`, `f`, `k`, `g2`, `f` under Go and `g` first in the converted program.
+The operand can be a call, `append`, `min`, `len`, a conversion, a slice expression, a type assertion, or an `&&` or `||`
+whose right operand calls (`return h() == f(g()) && ok(), f(g2())`). An operand that is a slice or map literal or a sum
+is right, and so is a statement with one spread.
 
 **Cause.** C# has no way to pass one call's results as several arguments, so go2cs evaluates `g()` into temporaries
 ahead of the statement, and moves the calls Go runs before it ahead of it too
 ([Multi-Assignment and Evaluation Order](ConversionStrategies-Reference/multi-assignment.md#a-spread-calls-callee-or-receiver-runs-before-the-spread)).
-Here, moving the calls before the first spread would also move the `&&`'s right operand ahead of the later spread on
-its own, which must not run unless the left operand lets it, so the statement keeps C#'s order.
+With a later spread it does not look inside such an operand for a call to move: opening an `&&` could move its right
+operand, which must not run unless the left operand lets it. So the operand's own call stays behind the spread.
 
-**Workaround.** Make the `&&` its own statement first: `v := h() == f(g()) && ok()` and then `return v, f(g2())`.
+**Workaround.** Make the operand its own statement first: `v := k(h(), f(g()))` and then `fmt.Println(v, f(g2()))`.
+<!-- 2026-12-23 (C4): the operands other than && and ||, found with random programs beside go run at 1.26.12, linux/amd64, at
+     c06b828bc9: 14 forms of the first operand, each with a spread after, before and none, in a slice literal, an argument, a
+     Println and an assignment. 1.26.11.1 also runs the spread first with no later spread. -->
 <!-- C2, 2026-11-30, measured while curing the && / || spread (S4): the same g,h,f order at master 4e3850f0b8 and on
      the seat, in a statement and in an operand. Census at go1.26.11: 0 production sites in std on windows, linux and
      darwin; 2 test sites, html/template and text/template exec_test.go (`Must(New("x").Parse(…))` inside the tVal
