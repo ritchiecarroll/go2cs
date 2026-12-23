@@ -84,7 +84,7 @@ internal static Driver Driver⁔(/*this*/ counting recvᴛ) => recvᴛ.Connector
 <!-- source: src/tests/Behavioral/PromotedForwarderTypeNameCollision/package_info.cs:131-134 -->
 ```csharp
 partial class mainᴛcounting {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static Driver Driver(this counting recvᴛ) => main_package.Driver⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static Driver Driver(this counting recvᴛ) => main_package.Driver⁔(recvᴛ);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Name(this ref counting c) => main_package.Name⁔(ref c);
 }
 ```
@@ -2322,11 +2322,11 @@ forwarder, as it does at depth one:
 ```csharp
 // Go method set entry for the promoted 'Getter.Get()' - selected through an interface embedded
 // below a struct embed of outer; the struct or a shallower embed supplies its other methods.
-internal static T Get<T>(this outer<T> recvᴛ) => recvᴛ.Getter.Get();
+[global::go.GoPromoted(Depth = 3)] internal static T Get<T>(this outer<T> recvᴛ) => recvᴛ.Getter.Get();
 
 // Go method set entry for the promoted 'Getter.Set()' - selected through an interface embedded
 // below a struct embed of outer; the struct or a shallower embed supplies its other methods.
-internal static void Set<T>(this outer<T> recvᴛ, T v) => recvᴛ.Getter.Set(v);
+[global::go.GoPromoted(Depth = 3)] internal static void Set<T>(this outer<T> recvᴛ, T v) => recvᴛ.Getter.Set(v);
 ```
 
 C# makes no method group of an extension on a value type (CS1113), so a method value of such a method,
