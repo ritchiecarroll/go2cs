@@ -1686,6 +1686,19 @@ The default is new in go2cs 1.26.12.1. go2cs 1.26.11.1 emits the buffer for ever
      what that changes. Measured on P5's scout (COORD 2026-11-24 17:43Z, P5): of 42 behavioral projects with a buffer,
      41 printed identically with the hint off, and StackAppendBackingStore's 11 differing lines were all cap(). -->
 
+## <a id="runtime-version-is-empty"></a>`runtime.Version()` returns an empty string {#runtime-version-is-empty}
+
+In a converted program `runtime.Version()` returns `""`, where Go returns the version it was built with, such as
+`go1.26.12`. `GoVersion` in the result of `debug.ReadBuildInfo()` is empty too. So a program's `--version` output has an
+empty field where it prints the Go version, a metric or a User-Agent header that carries the version carries nothing, and
+code that parses the string takes the path that it has for an unknown version. Nothing panics by itself.
+
+**What to do.** Where the version matters, give the program a constant of its own. The packages are converted from Go 1.26.12.
+<!-- 2026-12-23 (P1, the release hunt on etcd: etcd version printed an empty Go version; COORD 20261223T200318Z asked for the
+     entry). Go's linker sets runtime.buildVersion; nothing sets it here (src/core/runtime/<platform>/extern.cs declares it,
+     and schedinit's "unknown" is not run). Both forms read "" with the packages 1.26.12.1-ci.51355785113 and with 1.26.11.1,
+     where go run prints "go1.26.12" for each. The cure is first on P1's January list. -->
+
 ## <a id="in-optimized-code-runtimecaller-can-report-an-earlier-line-of-the-calling-function"></a>In optimized code, `runtime.Caller` can report an earlier line of the calling function {#in-optimized-code-runtimecaller-can-report-an-earlier-line-of-the-calling-function}
 
 <!-- Measured 2026-11-22 on linux-x64 (.NET 10), go1.26.11, converter/generator at claude/c2-m1-test-noopt, with a
