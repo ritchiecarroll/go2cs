@@ -1642,24 +1642,34 @@ public static partial class GoReflect
                 : null);
     }
 
-    private static readonly ConcurrentDictionary<Type, nint[]?[]?> s_delegateTypeParamDims = new();
+    private static readonly ConcurrentDictionary<Type, (nint[]?[]? paramDims, GoSigDims? sig)> s_delegateTypeDims = new();
 
     /// <summary>
-    /// The per-parameter array dims a converted DELEGATE TYPE declares on its own <c>Invoke</c> -- the
-    /// <c>[GoArrayDims(3)]</c> the converter writes on <c>public delegate void F([GoArrayDims(3)] array&lt;nint&gt; _)</c>
-    /// for <c>type F func([3]int)</c> -- or null when it declares none (every <c>Func&lt;&gt;</c> and <c>Action&lt;&gt;</c>).
+    /// The array lengths a converted DELEGATE TYPE declares on its own <c>Invoke</c>, or nulls when it declares none
+    /// (every <c>Func&lt;&gt;</c> and <c>Action&lt;&gt;</c>): its parameters', the <c>[GoArrayDims(3)]</c> the converter
+    /// writes on <c>public delegate void F([GoArrayDims(3)] array&lt;nint&gt; _)</c> for <c>type F func([3]int)</c>, and
+    /// the rest of its signature, its results' and its func-typed parameters',
+    /// <c>[return: GoSigDims("func()([32])")] public delegate array&lt;byte&gt; HashFunc(slice&lt;byte&gt; _)</c> for
+    /// <c>type HashFunc func([]byte) [32]byte</c>.
     /// </summary>
     /// <remarks>
-    /// <see cref="FuncParamDims"/> reads the same cargo off a func VALUE's target method; a route with no value
-    /// (TypeFor, a nil F) reads it here, so both intern to one descriptor and <c>In(0).Len()</c> answers 3.
+    /// <see cref="FuncParamDims"/> and <see cref="FuncSigDims"/> read the same cargo off a func VALUE's target method; a
+    /// route with no value (TypeFor, a struct field, a nil F) reads it here, so both intern to one descriptor and
+    /// <c>In(0).Len()</c> answers 3.
     /// </remarks>
-    public static nint[]?[]? DelegateTypeParamDims(Type t)
+    public static (nint[]?[]? paramDims, GoSigDims? sig) DelegateTypeDims(Type t)
     {
-        return s_delegateTypeParamDims.GetOrAdd(t, static type =>
-            typeof(Delegate).IsAssignableFrom(type) && type != typeof(Delegate) && type != typeof(MulticastDelegate) &&
-            type.GetMethod("Invoke") is { } invoke && invoke.GetParameters() is { Length: > 0 } parameters
-                ? paramDims(invoke, parameters)
-                : null);
+        return s_delegateTypeDims.GetOrAdd(t, static type =>
+        {
+            if (!typeof(Delegate).IsAssignableFrom(type) || type == typeof(Delegate) || type == typeof(MulticastDelegate) ||
+                type.GetMethod("Invoke") is not { } invoke)
+            {
+                return (null, null);
+            }
+
+            ParameterInfo[] parameters = invoke.GetParameters();
+            return (paramDims(invoke, parameters), paramSigs(invoke, parameters));
+        });
     }
 
     private static readonly ConcurrentDictionary<Type, nint[]?> s_definedArrayDims = new();
