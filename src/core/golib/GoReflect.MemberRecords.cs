@@ -329,8 +329,10 @@ public static partial class GoReflect
     /// An attribute argument cannot name a type parameter, so a generic method's key spells a type built from one by
     /// its open definition (<c>typeof(array&lt;&gt;)</c>, matching any <c>array&lt;X&gt;</c>) and a bare type parameter
     /// as null (matching any type); every other entry matches by Type identity. Go has no overloading, so the methods
-    /// of one name in a declaring type differ by receiver type, which the key keeps; go2cs-gen refuses at compile time
-    /// a key that would still match two of them (face lift D2).
+    /// of one name in a declaring type differ by receiver type. The key keeps it, except that a pointer to any generic
+    /// type is <c>typeof(ж&lt;&gt;)</c>: where another method would match for that, go2cs-gen ends the key with
+    /// <c>typeof(void)</c>, which is no parameter's type, and the definition of what the first parameter points at, or
+    /// null for a bare type parameter. It refuses at compile time a key that would still match two methods (face lift D2).
     /// </remarks>
     internal static bool SignatureMatches(MethodInfo method, string name, Type?[] parameterTypes)
     {
@@ -339,8 +341,23 @@ public static partial class GoReflect
 
         ParameterInfo[] parameters = method.GetParameters();
 
-        if (parameters.Length != parameterTypes.Length)
+        if (parameters.Length > 0 && parameterTypes.Length == parameters.Length + 2 && parameterTypes[^2] == typeof(void))
+        {
+            // The definition's own parameter, so that a bare type parameter is still one in a constructed method.
+            Type box = RecordedMethod(method).GetParameters()[0].ParameterType;
+
+            if (!box.IsGenericType || box.GetGenericTypeDefinition() != typeof(ж<>))
+                return false;
+
+            Type pointee = box.GetGenericArguments()[0];
+
+            if (parameterTypes[^1] is { } definition ? !pointee.IsGenericType || pointee.GetGenericTypeDefinition() != definition : !pointee.IsGenericParameter)
+                return false;
+        }
+        else if (parameters.Length != parameterTypes.Length)
+        {
             return false;
+        }
 
         for (int i = 0; i < parameters.Length; i++)
         {

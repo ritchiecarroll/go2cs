@@ -142,14 +142,14 @@ public class ChanDirSigGenerator : ISourceGenerator
             byte[] resultDirs = ChanDirMarkers.ResultDirs(methodSyntax);
             // A key that would also match another method of this type is refused here, naming both, never written for
             // golib to refuse at run time (face lift D2).
-            if (GeneratedPartials.KeyCollisions(symbol).FirstOrDefault() is { } collision)
+            string[] parameterTypes = GeneratedPartials.MethodKey(symbol, false, out IMethodSymbol? collision);
+
+            if (collision is not null)
             {
                 context.ReportDiagnostic(Diagnostic.Create(GeneratorDiagnostics.UngeneratableRecord, methodSyntax.GetLocation(),
                     $"The channel-direction record for {symbol.ToDisplayString()}", $"its key also matches {collision.ToDisplayString()}"));
                 continue;
             }
-
-            string[] parameterTypes = symbol.Parameters.Select(parameter => GeneratedPartials.TypeOf(parameter.Type)).ToArray();
 
             if (!byType.TryGetValue(declaringType, out (string ns, List<string> entries) slot))
             {
@@ -159,14 +159,9 @@ public class ChanDirSigGenerator : ISourceGenerator
 
             slot.entries.Add(Entry(symbol.Name, parameterTypes, parameterDirs, resultDirs));
 
-            // A pointer receiver by RecvGenerator's own rule (an unmarked `this ref`, or [GoRecv]), so the
-            // entry follows exactly the methods that get the ж<T> overload.
-            if (symbol.IsPointerSetMethod() && symbol.Parameters.Length > 0 && symbol.Parameters[0].RefKind == RefKind.Ref)
-            {
-                string[] boxed = (string[])parameterTypes.Clone();
-                boxed[0] = GeneratedPartials.BoxedTypeOf(symbol.Parameters[0].Type);
-                slot.entries.Add(Entry(symbol.Name, boxed, parameterDirs, resultDirs));
-            }
+            // The entry follows exactly the methods that get the ж<T> overload.
+            if (GeneratedPartials.HasBoxedOverload(symbol))
+                slot.entries.Add(Entry(symbol.Name, GeneratedPartials.MethodKey(symbol, true, out _), parameterDirs, resultDirs));
         }
 
         HashSet<string> hintNames = new(System.StringComparer.OrdinalIgnoreCase);

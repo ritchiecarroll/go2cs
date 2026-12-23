@@ -587,13 +587,13 @@ public class MemberRecordGenerator : ISourceGenerator
                         break;
                     }
 
-                    if (GeneratedPartials.KeyCollisions(methodSymbol).FirstOrDefault() is { } collision)
+                    string parameterTypes = string.Join(", ", GeneratedPartials.MethodKey(methodSymbol, false, out IMethodSymbol? collision));
+
+                    if (collision is not null)
                     {
                         context.ReportDiagnostic(Diagnostic.Create(GeneratorDiagnostics.UngeneratableRecord, method.GetLocation(), $"The array dims record for {methodSymbol.ToDisplayString()}", $"its key also matches {collision.ToDisplayString()}"));
                         break;
                     }
-
-                    string parameterTypes = string.Join(", ", methodSymbol.Parameters.Select(parameter => GeneratedPartials.TypeOf(parameter.Type)));
 
                     bool recordedAny = false;
 

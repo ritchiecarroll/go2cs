@@ -129,20 +129,76 @@ public static class GeneratedPartials
     };
 
     /// <summary>
-    /// The OTHER methods of <paramref name="method"/>'s declaring type its key would also match, which golib would refuse
-    /// at run time (<c>GoReflect.SignatureMatches</c>, mirrored here over symbols): a record is refused at compile time,
-    /// naming both, rather than written. Generated overloads are invisible to a generator, and golib's refusal stays for them.
+    /// The method key of a generated record: the C# parameter types as <see cref="TypeOf"/> spells each, or, for
+    /// <paramref name="boxed"/>, those of the ж&lt;T&gt; overload RecvGenerator adds for a pointer method whose receiver is a
+    /// <c>ref</c>. <paramref name="collision"/> is another method of the declaring type the key would match too, which golib
+    /// would refuse at run time (<c>GoReflect.SignatureMatches</c>, mirrored here over symbols): such a record is refused at
+    /// compile time, naming both, rather than written.
     /// </summary>
-    public static IEnumerable<IMethodSymbol> KeyCollisions(IMethodSymbol method) =>
-        method.ContainingType.GetMembers(method.Name).OfType<IMethodSymbol>()
-            .Where(candidate => !SymbolEqualityComparer.Default.Equals(candidate, method) && KeyMatches(candidate, method.Parameters.Select(parameter => KeyOf(parameter.Type)).ToArray()));
+    /// <remarks>
+    /// Two generic types of one package may have a pointer method of one name (<c>*one[V]</c>, <c>*two[V]</c>), and both
+    /// receivers are spelled <c>typeof(global::go.ж&lt;&gt;)</c>. Where another method would match for that alone, the key ends
+    /// with <c>typeof(void)</c>, which is no parameter's type, and the definition of what the first parameter points at
+    /// (null for a bare type parameter). The ж&lt;T&gt; overload of a <c>ref</c> receiver counts here though a generator cannot
+    /// see it; every other generated overload stays golib's to refuse.
+    /// </remarks>
+    public static string[] MethodKey(IMethodSymbol method, bool boxed, out IMethodSymbol? collision)
+    {
+        ITypeSymbol?[] key = method.Parameters.Select(parameter => KeyOf(parameter.Type)).ToArray();
+        string[] spelled = method.Parameters.Select(parameter => TypeOf(parameter.Type)).ToArray();
+
+        if (boxed)
+            spelled[0] = BoxedTypeOf(method.Parameters[0].Type);
+
+        ITypeSymbol? pointee = method.Parameters.Length == 0 ? null : boxed ? method.Parameters[0].Type : BoxPointee(method);
+        bool openBox = pointee is not null && MentionsTypeParameter(pointee);
+
+        collision = null;
+
+        // The ж<T> of a type without type parameters is one method's receiver alone.
+        if (boxed && !openBox)
+            return spelled;
+
+        IMethodSymbol[] matches = method.ContainingType.GetMembers(method.Name).OfType<IMethodSymbol>()
+            .Where(candidate => !SymbolEqualityComparer.Default.Equals(candidate, method) && KeyMatches(candidate, key, openBox)).ToArray();
+
+        if (matches.Length == 0)
+            return spelled;
+
+        if (!openBox || KeyOf(pointee!) is null && pointee is not ITypeParameterSymbol)
+        {
+            collision = matches[0];
+            return spelled;
+        }
+
+        // Both forms of one receiver declared by hand: a boxed key names the ж<T> one, which is what it says.
+        if (!boxed)
+            collision = matches.FirstOrDefault(candidate => BoxPointee(candidate) is { } other && SameDefinition(other, pointee!));
+
+        return [.. spelled, "typeof(void)", TypeOf(pointee!)];
+    }
+
+    /// <summary>
+    /// Whether the method is a pointer method by RecvGenerator's own rule (an unmarked <c>this ref</c>, or <c>[GoRecv]</c>) with a
+    /// <c>ref</c> receiver, so that it gets a ж&lt;T&gt; overload.
+    /// </summary>
+    public static bool HasBoxedOverload(IMethodSymbol method) =>
+        method.IsPointerSetMethod() && method.Parameters.Length > 0 && method.Parameters[0].RefKind == RefKind.Ref;
+
+    // What the method's first parameter, a ж<T>, points at, or null when it is no ж<T>.
+    private static ITypeSymbol? BoxPointee(IMethodSymbol method) =>
+        method.Parameters.FirstOrDefault()?.Type is INamedTypeSymbol { Name: "ж", TypeArguments.Length: 1 } box ? box.TypeArguments[0] : null;
+
+    private static bool SameDefinition(ITypeSymbol left, ITypeSymbol right) =>
+        left is ITypeParameterSymbol ? right is ITypeParameterSymbol : SymbolEqualityComparer.Default.Equals(left.OriginalDefinition, right.OriginalDefinition);
 
     /// <summary>The boxed receiver key a pointer-receiver method's ж&lt;T&gt; overload is matched by: <c>typeof(global::go.ж&lt;T&gt;)</c>, or its open definition.</summary>
-    public static string BoxedTypeOf(ITypeSymbol receiver) => MentionsTypeParameter(receiver) ?
+    private static string BoxedTypeOf(ITypeSymbol receiver) => MentionsTypeParameter(receiver) ?
         "typeof(global::go.ж<>)" :
         $"typeof(global::go.ж<{receiver.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}>)";
 
-    private static bool KeyMatches(IMethodSymbol candidate, ITypeSymbol?[] key)
+    // openBox: the key's first entry is the open ж<>, which any ж<T> matches, a ref receiver's overload included.
+    private static bool KeyMatches(IMethodSymbol candidate, ITypeSymbol?[] key, bool openBox)
     {
         if (candidate.Parameters.Length != key.Length)
             return false;
@@ -150,6 +206,14 @@ public static class GeneratedPartials
         for (int index = 0; index < key.Length; index++)
         {
             ITypeSymbol parameterType = candidate.Parameters[index].Type;
+
+            if (index == 0 && openBox)
+            {
+                if (BoxPointee(candidate) is null && !HasBoxedOverload(candidate))
+                    return false;
+
+                continue;
+            }
 
             switch (key[index])
             {
