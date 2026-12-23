@@ -3782,6 +3782,9 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 						}
 					}
 
+					// The other values whose C# type is not the element's (appendElementCasts.go).
+					v.castAppendValues(callExpr, sliceType, sliceUnder.Elem(), callExprContext)
+
 					// An INTERFACE element appended from a value of a DIFFERENT type — a pointer
 					// rendering as the *T→iface ADAPTER ctor (`new rtypeᴵΔType(Ꮡt)`) or a raw
 					// struct value (`new Dog(nil)`) — leaves both append overloads applicable
