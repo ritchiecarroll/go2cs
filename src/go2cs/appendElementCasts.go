@@ -28,17 +28,17 @@ import (
 // (CS9244), and two kinds of value beside each other nothing (CS1503).
 // castAppendValues gives such a value the element's type: `append(names, (Name)((@string)"c"))`.
 //
-// It marks only what C# cannot find: a call whose values bind keeps its text, and so does a call that passes a stack buffer
-// (stackAppendHints.go), whose type carries the element's. Literals and named constants of a numeric element have their cast
-// already (isUntypedNumericConstArg), as have nil, an interface's values and a defined composite's.
+// A func literal is such a value where its C# type is not the element's: `append(cleanups, () => default)` over
+// `type Cleanups []func() error`, and every literal over `type Chain []Middleware`, whose element is a delegate of its own.
+//
+// It marks only what C# cannot find: a call whose values bind keeps its text. A call that passes a stack buffer
+// (stackAppendHints.go) has T from the buffer, as an unnamed slice has it from its own type. Literals and named constants of a
+// numeric element have their cast already (isUntypedNumericConstArg), as have nil, an interface's values and a defined composite's.
 
 // castAppendValues marks the values of an append to a slice of elem that take a cast to elem.
 func (v *Visitor) castAppendValues(callExpr *ast.CallExpr, sliceType types.Type, elem types.Type, context *CallExprContext) {
-	if packageStackAppendSites[callExpr] != nil {
-		return
-	}
-
 	_, definedSlice := types.Unalias(sliceType).(*types.Named)
+	definedSlice = definedSlice && packageStackAppendSites[callExpr] == nil
 	_, definedElem := types.Unalias(elem).(*types.Named)
 
 	mark := func(i int) {
@@ -67,11 +67,9 @@ func (v *Visitor) castAppendValues(callExpr *ast.CallExpr, sliceType types.Type,
 			// A value of a type defined over the slice's unnamed element, `append(rows, Row{…})` over `type Rows [][]string`.
 			_, definedValue := types.Unalias(v.info.TypeOf(callExpr.Args[i])).(*types.Named)
 
-			// A literal that returns an untyped constant has the C# type of the constant: `func() int { return 1 }` is a
-			// Func<int>, which is no func() int.
 			literal, isLiteral := ast.Unparen(callExpr.Args[i]).(*ast.FuncLit)
 
-			if castsToElem && definedValue || funcElem && isLiteral && v.funcLitReturnsUntypedConst(literal) {
+			if castsToElem && definedValue || funcElem && isLiteral && (definedElem || !v.funcLitHasItsType(literal)) {
 				mark(i)
 			}
 		}
@@ -152,7 +150,9 @@ func (v *Visitor) appendValueHasType(expr ast.Expr, basic *types.Basic) bool {
 	}
 
 	switch basic.Kind() {
-	case types.Float32, types.Float64, types.Complex128:
+	case types.Float32, types.Float64:
+		return !v.appendsInteger(expr)
+	case types.Complex128:
 		return true
 	case types.Int32:
 		literal, isLiteral := ast.Unparen(expr).(*ast.BasicLit)
@@ -190,22 +190,99 @@ func (v *Visitor) isUntypedAppendValue(expr ast.Expr) bool {
 	return v.isUntypedConstExpr(expr)
 }
 
-// funcLitReturnsUntypedConst reports whether a literal's one result is an untyped constant in one of its own returns.
-func (v *Visitor) funcLitReturnsUntypedConst(literal *ast.FuncLit) bool {
-	found := false
+// funcLitHasItsType reports whether C# finds a func literal's own type from its body: a literal without results has it, and one
+// whose every return gives values of the declared types. An untyped constant or nil has another type or none, a concrete value
+// is not the interface it is returned as, and a body without a return gives nothing. Where the arms of an interface result
+// differ, convFuncLit writes the result type itself.
+func (v *Visitor) funcLitHasItsType(literal *ast.FuncLit) bool {
+	signature, ok := v.info.TypeOf(literal).(*types.Signature)
+
+	if !ok || signature.Results().Len() == 0 {
+		return ok
+	}
+
+	results := signature.Results()
+
+	if declaredIsInterface, isEmpty := isInterface(results.At(0).Type()); results.Len() == 1 && declaredIsInterface && !isEmpty {
+		if armTypes, _, _ := v.funcLitReturnArmTypes(literal); len(armTypes) > 1 {
+			return true
+		}
+	}
+
+	hasReturn, hasTypes := false, true
 
 	ast.Inspect(literal.Body, func(node ast.Node) bool {
 		switch n := node.(type) {
 		case *ast.FuncLit:
 			return false
 		case *ast.ReturnStmt:
-			found = found || len(n.Results) == 1 && v.isUntypedConstExpr(n.Results[0])
+			hasReturn = true
+			hasTypes = hasTypes && v.returnHasResultTypes(n, results)
 		}
 
-		return !found
+		return hasTypes
 	})
 
-	return found
+	return hasReturn && hasTypes
+}
+
+// returnHasResultTypes reports whether a return gives values that render at the C# types of the results. A return without values
+// gives the named results.
+func (v *Visitor) returnHasResultTypes(statement *ast.ReturnStmt, results *types.Tuple) bool {
+	if len(statement.Results) == 0 {
+		return true
+	}
+
+	if len(statement.Results) != results.Len() {
+		return types.Identical(v.info.TypeOf(statement.Results[0]), results)
+	}
+
+	for i, result := range statement.Results {
+		declared := results.At(i).Type()
+
+		if v.isUntypedConstExpr(result) && types.Identical(declared, types.Typ[types.Bool]) {
+			continue
+		}
+
+		if v.info.Types[result].IsNil() || v.isUntypedConstExpr(result) || !types.Identical(v.info.TypeOf(result), declared) {
+			return false
+		}
+
+		if inner, isLiteral := ast.Unparen(result).(*ast.FuncLit); isLiteral && !v.funcLitHasItsType(inner) {
+			return false
+		}
+	}
+
+	return true
+}
+
+// appendsInteger reports whether an untyped constant expression over a floating-point element renders as a C# integer: a
+// quotient, a remainder, a shift or bits of integers, which keep Go's integer arithmetic, a rune, and a sum, a difference or a
+// product of those alone. An integer literal beside any of them renders as a double, which makes the whole one.
+func (v *Visitor) appendsInteger(expr ast.Expr) bool {
+	switch e := ast.Unparen(expr).(type) {
+	case *ast.BasicLit:
+		return e.Kind == token.CHAR
+	case *ast.UnaryExpr:
+		return v.appendsInteger(e.X)
+	case *ast.BinaryExpr:
+		switch e.Op {
+		case token.ADD, token.SUB, token.MUL:
+			return v.appendsInteger(e.X) && v.appendsInteger(e.Y)
+		}
+
+		// A shift past int32 is folded to a double.
+		return isUntypedInteger(v.info.TypeOf(e.X)) && isUntypedInteger(v.info.TypeOf(e.Y)) && (e.Op != token.SHL || v.appendsInt32(expr))
+	}
+
+	return false
+}
+
+// isUntypedInteger reports whether t is the type of an untyped integer or rune constant.
+func isUntypedInteger(t types.Type) bool {
+	basic, ok := t.(*types.Basic)
+
+	return ok && basic.Info()&types.IsUntyped != 0 && basic.Info()&types.IsInteger != 0
 }
 
 // appendsBareString reports whether an untyped string constant renders with no @string in it: the empty literal, which the

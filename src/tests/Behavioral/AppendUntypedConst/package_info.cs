@@ -37,6 +37,8 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<done, error>]
+[assembly: GoImplement<done, fmt_package.Stringer>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -51,7 +53,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAoigoKCgoKClIKCnIKCgoKegoKCgpSCgoIADSaCgoKCgoKCgoKCgoKUgoKCgoKCggAWMIKCgoKClIKCgoKUgoKUgoKUgoKClIKClIKCggAWJIKCgoKCgpSClIKUgqqClJS0tLS0xA==", "182-182:1;182-182:2")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAsigoKCgoKClIKCnIKCgoKegoKCgpSCgoKCggANJoKCgoKCgoKCgoKCgpSCgoKCgoKCABYwgoKCgoKUgoKCgpSCgpSCgpSCgoKUgoKUgoKCABYkgoKCgoKClIKUgpSCqoKUlLS0tLTEABMmlJSigoKClIKmlJSCgoK4gKSCgriUgoKmpoKCpoKUgt6CgoKC", "184-184:1;184-184:2;230-230:1;231-231:2;231-231:3;243-246:4;249-249:5;249-249:6;257-257:7;259-265:8;272-272:9;272-272:10;275-275:11;275-275:12")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -70,17 +72,23 @@ public static partial class main_package
     internal partial struct ages {}
     internal partial struct byName {}
     internal partial struct calls {}
+    internal partial struct chain {}
+    internal partial struct cleanups {}
     internal partial struct count {}
     internal partial struct counts {}
+    internal partial struct done {}
     internal partial struct flag {}
     internal partial struct flags {}
     internal partial struct label {}
     internal partial struct labels {}
     internal partial struct list<T> {}
+    internal partial struct lookups {}
+    internal partial struct makers {}
     internal partial struct nums {}
     internal partial struct point {}
     internal partial struct points {}
     internal partial struct pointsᴛ1 {}
+    internal partial struct readings {}
     internal partial struct row {}
     internal partial struct rows {}
     internal partial struct small {}
