@@ -163,7 +163,7 @@ public abstract partial class ж<T>
     /// </summary>
     private ж<TElem> viewOf<TElem>(FieldRefFunc<TElem> fieldRefFunc)
     {
-        if (nativeRootField<TElem>(fieldRefFunc) is { } native)
+        if (this is NativeBox<T> && nativeRootField<TElem>(fieldRefFunc) is { } native)
             return native;
 
         if (m_isNull || FieldViewCache.Disabled)
@@ -240,7 +240,7 @@ public abstract partial class ж<T>
     private ж<TElem> viewOfSlow<TElem>(FieldRefFunc<T, TElem> fieldRefFunc)
     {
         // The ORIGINAL accessor, never the wrapper: the door reads the field's name off it.
-        if (nativeRootField<TElem>(fieldRefFunc) is { } native)
+        if (this is NativeBox<T> && nativeRootField<TElem>(fieldRefFunc) is { } native)
             return native;
 
         if (m_isNull || FieldViewCache.Disabled)
@@ -263,10 +263,12 @@ public abstract partial class ж<T>
     // A field whose Go layout cannot be known asks GoFieldOffsetOf twice, here and again in nativeFieldView's
     // FieldRefBox.NativeFieldBox on the view route, with the same original accessor; both lookups are memoized per
     // accessor (GoBoxTables.GoOffsetsByAccessor, the -1 cached too), so the second costs one table read (review NIT 2).
+    //
+    // The callers ask `this is NativeBox<T>` themselves, so a program that takes this field of managed structs only, as
+    // nearly all do, never compiles the method: it is one instantiation per (struct, field type).
     private ж<TElem>? nativeRootField<TElem>(Delegate token)
     {
-        if (this is not NativeBox<T>)
-            return null;
+        Debug.Assert(this is NativeBox<T>, "only a native root's field is asked here");
 
         if (!BoxShape<T>.Slotted)
             BoxShape<T>.Slotted = true;
@@ -281,7 +283,9 @@ public abstract partial class ж<T>
         if (!BoxShape<T>.Slotted)
             BoxShape<T>.Slotted = true;
 
-        view = findIn<TElem>(viewsHead(), token);
+        // An empty slot is answered here, as in publishView: the first view of a box needs no search, and findIn is one
+        // more method to compile per (struct, field type).
+        view = viewsHead() is { } head ? findIn<TElem>(head, token) : null;
 
         return view is not null;
     }
@@ -290,7 +294,7 @@ public abstract partial class ж<T>
     // single view that can match it is a FieldRefBox<TElem>: exact type tests only, no interface cast. A view of
     // another element type cannot be this token's. (Interface casts here cost PerfFieldView's fresh element boxes, three
     // misses each, about 9% under Native AOT; R-LAPTOP, 2026-11-21.)
-    private static ж<TElem>? findIn<TElem>(object? head, Delegate token)
+    private static ж<TElem>? findIn<TElem>(object head, Delegate token)
     {
         if (head is ViewEntry list)
         {
@@ -343,7 +347,7 @@ public abstract partial class ж<T>
             // concurrency arm read it on its first run, in both configurations.)
             object? seen = head;
 
-            if (findIn<TElem>(seen, token) is { } racer)
+            if (seen is not null && findIn<TElem>(seen, token) is { } racer)
                 return racer;
 
             // The first view goes into the slot itself, with no list node. A second field turns the slot into a list

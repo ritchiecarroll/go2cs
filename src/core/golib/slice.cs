@@ -806,7 +806,7 @@ public readonly partial struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>,
 
         // `make([]T, n)` in generic code, where only the type argument says that an element's zero must be built. The
         // factory constructor below comes through here too, and finds its elements built.
-        if (GoTypeArgZero.IsBuilt<T>())
+        if (RuntimeHelpers.IsReferenceOrContainsReferences<T>() && GoTypeArgZero.IsBuilt<T>())
             GoTypeArgZero.Fill<T>(m_array);
     }
 
@@ -827,7 +827,7 @@ public readonly partial struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>,
         : this(length, capacity, low)
     {
         // The factory builds the same zero the constructor above has just built.
-        if (GoTypeArgZero.IsBuilt<T>())
+        if (RuntimeHelpers.IsReferenceOrContainsReferences<T>() && GoTypeArgZero.IsBuilt<T>())
             return;
 
         for (int i = 0; i < m_array.Length; i++)
@@ -2326,7 +2326,7 @@ public readonly partial struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>,
         T[] elements = AllocationCounter.Materialize(source);
 
         // The gaps of `[]T{2: x}` in generic code.
-        if (GoTypeArgZero.IsBuilt<T>())
+        if (RuntimeHelpers.IsReferenceOrContainsReferences<T>() && GoTypeArgZero.IsBuilt<T>())
             GoTypeArgZero.Fill<T>(elements);
 
         return elements.slice();
