@@ -2100,6 +2100,21 @@ CS0030 in a generic method). The first value may be either of them, and so may a
 <!-- 2026-12-23 (account A's reviewer): functions, methods, generic functions and generic methods, windows/amd64 at 35cdde844d
      and at the tag nuget-1.26.11.1; the workarounds, a variable and a spread slice were run too. -->
 
+## <a id="another-packages-struct-that-embeds-a-generic-struct-does-not-give-all-its-methods"></a>Another package's struct that embeds a generic struct does not give you all of its methods {#another-packages-struct-that-embeds-a-generic-struct-does-not-give-all-its-methods}
+
+**Symptom.** Package `lib` has `type Gen[T any] struct{ Name string; Val T }` with `func (g Gen[T]) Get() string`, and
+`type Outer struct{ Gen[string] }`. In your package, `o.Get()` on an `Outer` does not build (CS1929), and neither does the
+method value `f := o.Get` or the call through a pointer. For a method with a pointer receiver, `func (g *Gen[T]) Tag() string`,
+the call `o.Tag()` builds and the method value `f := o.Tag` does not (CS1061). 1.26.11.1 fails in the same way.
+
+The same calls build inside `lib`, on a struct of your own that embeds `lib.Gen[string]` or `lib.Outer`, and where the
+embedded struct has no type parameters.
+
+**Workaround.** Name the embed: `o.Gen.Get()`, `f := o.Gen.Tag`.
+<!-- 2026-12-23 (account A's reviewer): sixteen small programs, windows/amd64, with the generator of row 314 and at the tag
+     nuget-1.26.11.1 beside go1.26.12, the workarounds and the forms that build too. Found by the generator of embeds over
+     three packages: 43 of its 48 selectors that do not build are of this kind. For the release after 1.26.12.1. -->
+
 ## <a id="a-generic-struct-that-promotes-a-field-named-like-its-type-parameter"></a>A generic struct that promotes a field named like its type parameter does not build {#a-generic-struct-that-promotes-a-field-named-like-its-type-parameter}
 
 **Symptom.** `type Text struct{ T string }` and `type Pair[T any] struct { Held T; Text }`: the converted project does not
@@ -4596,7 +4611,7 @@ go2cs: this Native AOT program holds no compiled code for the types this operati
 [a map of structs stops too](#with-the-go-126111-packages-or-earlier-under-native-aot-decoding-a-map-whose-values-are-structs-can-exit-2).
 
 It needs two things together. The first is a call that makes a new value of a slice, map or array type whose elements are of
-a type that your program defines:
+a type that your program defines, or an array of strings such as `[2]string`:
 
 - `encoding/json`, `encoding/gob` or `encoding/xml` decoding into a map whose values are slices, maps or arrays (json, gob),
   or into a pointer to a slice or a map (json, xml). A slice, a slice of slices, a map of structs and a map of pointers decode;

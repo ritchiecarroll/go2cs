@@ -282,6 +282,15 @@ well-known modules.
   <!-- src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs EmitCrossPackage; behavioral test
        EmbeddedGenericPromotion (generic_struct.go, repeated_embed.go) and XpkgPromotedMethodSet (levels.go); GenTests
        CrossPackagePromotedForwarderTests. COORD 20261222T052906Z. -->
+- **An embedded type of another package gives the fields Go selects.** With `type Args struct{ Name string }`,
+  `type MapArgs struct{ Args }` and `type Far struct{ MapArgs }` in `lib`, and a struct of yours that embeds `lib.Far` beside
+  one with a `Name` two levels down, `b.Name` read and wrote `lib`'s, three levels down. A type that `lib` defines over a
+  struct of its own (`type Def Base`) could give the wrong field through a pointer, and an unexported `id` of yours could
+  read and change `lib`'s. Beside an embed that declares the name, the program did not build, as in
+  `sigs.k8s.io/kustomize/api`.
+  <!-- claude/p2-promoted-field-depth-2: go2cs-gen StructTypeTemplate, FieldAccessGenerator, InheritedTypeTemplate; rows
+       PromotedShallowestSelection, BoxedForeignDefinedEmbed, ForeignDefinedEmbedNames. Of the library's 18,055 generated
+       files 14 lose an accessor that a method hides, and nothing else moves. P2 and account A's reviewer, 2026-12-23. -->
 - **An interface call reaches the method Go selects.** With `type T struct{ lib.A }`, where `lib.A` is an interface
   with an unexported `seal`, and your own `func (T) seal() string`, the library's `a.seal()` called your method; Go
   calls the one of the value in `lib.A`, since an unexported name belongs to its package. With
@@ -2063,6 +2072,11 @@ does not build or behaves otherwise:
        src/core/internal/abi (seven on lib/ and on each runtimes/<rid>), and the guard re-read CLEAN with them.
        Fold 4 (the account-A reviewer's NIT 3 on fold 3): the caller's remedy is the embed, not a rebuild, and the
        Breaks table carries the row. -->
+- **A promoted field that Go hides behind a method no longer has an accessor.** `text/template`'s `Template` has a method
+  `Name` and embeds a `parse.Tree` with a field `Name`; the C# struct showed both. The property is gone: call the method,
+  `t.Name()`, or read the tree's field through the embed, `t.Tree`. In the standard library this is the one public member.
+  <!-- claude/p2-promoted-field-depth-2; go2cs-gen StructTypeTemplate, OwnMethodNames; suppressed in
+       src/core/text/template/CompatibilitySuppressions.xml (one CP0002, the ApiCompat tool against 1.26.11.1, 2026-12-23). -->
 - **A named pointer type is a struct.** A Go defined pointer type, `type P *T`, converts to a C# struct over its
   `ж<T>` box, where it was a class. Its zero value is therefore `P`'s typed nil, never a C# `null`, and converted code
   tests it with `== nil`, as before. In the standard library the one public such type is `syscall.Pointer` on Windows,
@@ -2452,6 +2466,7 @@ changes the announcement names.
 | beec1e9f99 | A major-version package keeps its version in its namespace: `math/rand/v2` is `rand_package` in `go.math.rand.v2`. |
 | fb2526882a | `net/http/httptest`'s `ResponseRecorder.Result` loses its `ref` form. |
 | *C1's cast-store seat (claude/c1-unsafe-cast-store)* | `sync/atomic`'s `LoadPointer<T>(ж<ж<T>>)` returns `unsafe.Pointer`, where it returned `ж<T>`. |
+| *P2's embed seat (claude/p2-promoted-field-depth-2)* | A promoted field Go hides behind a method has no accessor: `text/template`'s `Template` loses the property `Name`. Call `t.Name()`. |
 | *SF1-NOTE1 (claude/g-sf1-note1-defgen)* | A promoted method Go hides behind a field of the same name is no longer generated: `internal/abi`'s `ArrayType`, `ChanType`, `MapType`, `PtrType` and `SliceType` lose `Elem`, `Len` and `Key`. Call through the embed (`x.Type.Elem()`). |
 | 9b71871b51 | A converted Go `internal` or vendored package's assembly records its root, and warning `GO2CS0022` names hand-written C# that uses one of its types from outside it. |
 | 11f0a5dde1, c7cba87148, 528c057cfa, 067cccd25e, b297ccaa5e, 93ba8fd1a3, b84fd81611 | The named-wrapper members, `Δrecord`, the `Δ` names, the numeric caster, `@new<T>()`, `text/template`'s accessors and the registry `Key`, each described in *Upgrading* above. |
