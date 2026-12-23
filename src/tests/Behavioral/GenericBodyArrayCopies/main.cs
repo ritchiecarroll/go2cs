@@ -123,7 +123,7 @@ internal static any boxThenWrite<T>(T t)
 partial struct Tally<T>
     where T : /* ~[2]int */ IArray<nint>, new()
 {
-    internal T v;
+    internal T v = GoArrayZero.Of<T>(2);
 }
 
 internal static void bump<T>(this ref Tally<T> t)

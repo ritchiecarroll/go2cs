@@ -74,6 +74,33 @@ copy of the element.
 <!-- src/tests/Behavioral/TypeParamArrayLengths/main.cs.target, func local. --> (Guarded by `TypeParamArrayLengths`: a
 local, a field, a pointer to the caller's array, a captured parameter, a slice of arrays and field chains, values vs Go.)
 
+### The zero value of a type parameter takes its length from the constraint
+
+C# spells every Go `[N]E` as `array<E>`, so a type argument does not say how long an unnamed array is. A constraint that
+names one length does: `~[4]byte`, or `[]int | [3]int`. Every zero value of such a type parameter is built with it, in
+generic functions, methods and structs:
+
+```csharp
+partial struct set<K>
+    where K : /* key */ IArray<byte>, new()
+{
+    internal K last = GoArrayZero.Of<K>(4);
+```
+
+golib builds an array for an unnamed array type argument only: a slice's zero stays nil, and a named array allocates its
+own length. So do `new(K)` (`GoArrayZero.New<K>(4)`), a map miss, an element of `make([]K, n)` or `[2]K`, the empty literal
+`K{}`, a receive from a closed channel (`ChanCargo.Of(null, GoArrayZero.DimsOf<K>(4))` on the `make`) and an assertion
+`x.(K)`, which compares the length too. go2cs-gen's constructors leave such a field to its initializer
+(`GetSizedInitializerMembers`). `constraintArrayDims` (`constraintArrayLength.go`) answers the length. It answers none for
+arrays of several lengths, nor for `~[2]E`, whose elements are known only as a type argument:
+[the array-dims companion](#an-unnamed-array-type-argument-carries-its-length-through-an-array-dims-companion) and
+[the refusal](#a-zero-value-an-array-type-argument-would-leave-short-panics-by-name-or-is-warned-at-conversion) remain for
+those. A function that has a companion keeps using it.
+<!-- src/tests/Behavioral/ConstraintArrayLength/main.cs.target, struct set. --> (Guarded by `ConstraintArrayLength` and
+`ConstraintArrayLengthPackages`, values vs Go, and `GolibTests.GoArrayZeroByConstraintTests`.)
+<!-- history: Go's test/typeparam/issue49659b.go. Such a field had no initializer, and its zero was a length-0 array
+(GO2CS2019 warned of it); in a method it panicked by name. -->
+
 ## A type set of COMPOSITE terms lifts nothing — the union survives only as a comment
 
 The array-core entry above is one SHAPE of a wider rule; `runtime/pprof`'s

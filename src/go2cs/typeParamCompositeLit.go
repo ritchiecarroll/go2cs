@@ -45,8 +45,8 @@ func compositeCoreType(t types.Type) types.Type {
 // form.
 //
 // A map literal, `M{"a": v}` with M ~map[K]V, goes through golib's MapToType<M, K, V>, and an empty one is `make<M>()`:
-// `new M{}` on a defined map type is its zero value, a nil map, whose first store panics. ok is false for any other
-// literal.
+// `new M{}` on a defined map type is its zero value, a nil map, whose first store panics. An empty array literal, `A{}`
+// with A ~[2]E, is the zero value. ok is false for any other literal.
 func (v *Visitor) typeParamCompositeLit(compositeLit *ast.CompositeLit, elidedType types.Type, context KeyValueContext) (string, bool) {
 	literalType := elidedType
 
@@ -88,6 +88,9 @@ func (v *Visitor) typeParamCompositeLit(compositeLit *ast.CompositeLit, elidedTy
 		rendered = fmt.Sprintf("%s<%s>()", v.golibCall("make"), typeName)
 	} else if core != nil {
 		rendered = fmt.Sprintf("builtin.MapToType<%s, %s, %s>(%s)", typeName, v.getCSharpTypeName(core.Key()), v.getCSharpTypeName(core.Elem()), asCore(core))
+	} else if _, isArray := compositeCoreType(tp).(*types.Array); isArray && len(compositeLit.Elts) == 0 {
+		// `A{}` with A ~[2]E is the zero value, sized as `var a A` is.
+		rendered = v.typeParamZero(tp)
 	} else {
 		return "", false
 	}

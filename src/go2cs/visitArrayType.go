@@ -501,6 +501,11 @@ func (v *Visitor) typeParamZero(t types.Type) string {
 		return fmt.Sprintf("GoArrayZero.Of<%s, %s>()", v.getCSharpTypeName(t), companion)
 	}
 
+	// The constraint names the one length an array type argument can have (constraintArrayLength.go).
+	if zero := v.constraintArrayZero(t); zero != "" {
+		return zero
+	}
+
 	// No companion: builtin.GoZero<T>() panics by name when the type argument is an array, whose length nothing here
 	// carries (arrayTypeArgZero.go). rangeBoxSeed (visitRangeStmt.go) matches this spelling in a range variable's heap
 	// box to seed the box with the iteration value instead: respell it there too, or that unseen zero refuses again.
@@ -519,6 +524,10 @@ func (v *Visitor) arrayElemFactory(elemType types.Type) string {
 	// or the plain zero where it supplied none (arrayDimsCompanion.go).
 	if companion := v.arrayDimsCompanionFor(elemType); companion != "" {
 		return fmt.Sprintf("GoArrayZero.Of<%s, %s>()", v.getCSharpTypeName(elemType), companion)
+	}
+
+	if zero := v.constraintArrayZero(elemType); zero != "" {
+		return zero
 	}
 
 	// A NAMED element keeps its own zero-value handling — an array wrapper allocates its backing

@@ -393,6 +393,19 @@ public static class StructDeclarationSyntaxExtensions
     }
 
     /// <summary>
+    /// Gets the names of the struct's fields of a type parameter whose constraint names one array length: the converter
+    /// declares them <c>T val = GoArrayZero.Of&lt;T&gt;(5)</c>. The constructors that build the zero value leave such a field to
+    /// its initializer, because golib cannot build an array from its type argument alone.
+    /// </summary>
+    public static HashSet<string> GetSizedInitializerMembers(this StructDeclarationSyntax structDeclaration) =>
+        new(structDeclaration.Members
+            .OfType<FieldDeclarationSyntax>()
+            .SelectMany(field => field.Declaration.Variables)
+            .Where(variable => variable.Initializer?.Value is InvocationExpressionSyntax
+                { Expression: MemberAccessExpressionSyntax { Expression: IdentifierNameSyntax { Identifier.Text: "GoArrayZero" } } })
+            .Select(variable => variable.Identifier.Text), StringComparer.Ordinal);
+
+    /// <summary>
     /// The members the converter emitted READONLY under an explicit layout: the Go ZERO-SIZE fields of the
     /// zero-size-field layout arc (src/go2cs/zeroSizeFieldLayout.go). Only that arc emits `readonly` fields
     /// under <c>[StructLayout(LayoutKind.Explicit)]</c>, and the arc is bounded to unmanaged structs, so the

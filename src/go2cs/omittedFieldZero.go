@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"go/ast"
 	"go/types"
+	"strconv"
 	"strings"
 )
 
@@ -23,7 +24,8 @@ import (
 //	new Pair<nint, S>(k: 1, v: new())                              // V is S here
 //	new Pair<K, V>(k: k, v: golib.GoTypeArgZero.Of<V>())           // in a generic function: `default` for most V
 //
-// An unnamed array type argument is not built (its length is not in its C# type; see arrayTypeArgZero.go).
+// An unnamed array type argument is written with its length where the literal names it, `Pair[int, [3]int]{k: 1}`, and in
+// a generic function where the constraint names one (constraintArrayLength.go).
 
 // omittedFieldZeros renders the arguments a keyed literal of litType, a struct or a pointer to one, owes for the fields it
 // leaves out, each with its leading comma, or "".
@@ -102,6 +104,14 @@ func (v *Visitor) typeArgZero(t types.Type) string {
 		if v.structZeroValueNeedsConstruction(t) {
 			return "new()"
 		}
+
+		if array, isArray := types.Unalias(t).(*types.Array); isArray {
+			return fmt.Sprintf("new(%s)", v.arrayZeroValueArgs(strconv.FormatInt(array.Len(), 10), array))
+		}
+	}
+
+	if zero := v.constraintArrayZero(t); zero != "" {
+		return zero
 	}
 
 	if typeArgMayHoldArray(t, 0) {

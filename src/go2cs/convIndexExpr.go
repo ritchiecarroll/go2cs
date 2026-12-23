@@ -559,6 +559,10 @@ func (v *Visitor) mapReadShapedZero(mapType *types.Map, indexExpr *ast.IndexExpr
 			return fmt.Sprintf("() => GoArrayZero.Of<%s, %s>()", v.getCSharpTypeName(elemType), companion)
 		}
 
+		if zero := v.constraintArrayZero(elemType); zero != "" {
+			return "() => " + zero
+		}
+
 		// With no companion the miss panics by name for an array type argument, unless its value is never seen.
 		return v.unsizedMapReadZero(elemType, indexExpr)
 	}

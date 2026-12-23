@@ -3594,7 +3594,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				// it rides along as the channel constructor's second argument, descriptor cargo the
 				// reflection bridge reads back (see chanDirectionCargo.go). A bidirectional or
 				// defined channel type stamps nothing and emits byte-identically.
-				if cargo := chanCargoExpr(typeParam); cargo != "" {
+				if cargo := v.madeChanCargo(typeParam); cargo != "" {
 					// Increment D: the element is a channel or an array, so the whole cargo rides
 					// the constructor instead of one direction (chanDirectionCargo.go).
 					remainingArgs += ", " + cargo
@@ -3667,6 +3667,10 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			// sized from the dims the call site supplied (arrayDimsCompanion.go).
 			if companion := v.arrayDimsCompanionFor(newType); companion != "" {
 				return fmt.Sprintf("GoArrayZero.New<%s, %s>()", typeName, companion)
+			}
+
+			if dims := v.constraintArrayDimsArgs(newType); dims != "" && v.unsizedNewStores[callExpr] == nil {
+				return fmt.Sprintf("GoArrayZero.New<%s>(%s)", typeName, dims)
 			}
 
 			// `p := new(T)` whose next statement is `*p = x`: one box built from x, so no zero is minted for the store to
