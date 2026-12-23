@@ -47,8 +47,8 @@ func checkTwoPackages(t *testing.T, libSource, appSource string) (lib, app *type
 }
 
 // An interface embedded below a struct embed is reached as a member of the struct by the field's name. Where the name
-// selects something else, or nothing, a record or a forwarder over it does not build: 1.26.11.1 wrote neither.
-func TestDeepInterfaceIsReturnedOnlyWhereItsFieldNameReachesIt(t *testing.T) {
+// selects something else, or nothing, Go promotes the methods all the same, and each is called on the struct's own embed.
+func TestDeepInterfaceHasHopsWhereItsFieldNameDoesNotReachIt(t *testing.T) {
 	_, app := checkTwoPackages(t, `package lib
 
 type Pair interface { First() string; Second() string }
@@ -56,6 +56,7 @@ type hidden struct{ Pair }
 type Box struct{ hidden }
 type Direct struct{ Pair }
 type Failure struct{ error }
+type Sealed interface{ Name() string; sealed() }
 `, `package app
 
 import "lib"
@@ -85,15 +86,38 @@ type byMethod struct{ wrap }
 func (byMethod) Pair() string { return "" }
 type byTwoFields struct { wrap; other }
 type byForeignField struct{ lib.Failure }
+type sameName struct{ lib.Pair }
+type Sealed struct{ lib.Sealed }
+type byUnexportedMethod struct{ Sealed }
+type ambiguous struct { wrap; sameName }
+type deeperWrap struct{ wrap }
+type nearerAlias struct { deeperWrap; aliasWrap }
+type Holder struct{ Pair3 }
+type Pair3 struct{ lib.Pair }
+type Doc struct { Holder; Pair int }
 `)
 
-	for name, want := range map[string]int{
-		"reached": 1, "reachedThroughHidden": 1, "reachedByPointer": 1, "reachedAfterADeeperOne": 1,
-		"reachedGeneric": 1, "reachedByAlias": 1,
-		"byField": 0, "byFieldBesideAPointer": 0, "byMethod": 0, "byTwoFields": 0, "byForeignField": 0,
+	for name, want := range map[string]string{
+		"reached": "Pair", "reachedThroughHidden": "Pair", "reachedByPointer": "Pair", "reachedAfterADeeperOne": "Pair",
+		"reachedGeneric": "Getter", "reachedByAlias": "alias",
+		"byField": "wrap wrap", "byFieldBesideAPointer": "Direct", "byMethod": "wrap wrap", "byTwoFields": "wrap wrap other",
+		"byForeignField": "Failure", "Doc": "Holder Holder",
+		"byUnexportedMethod": "Sealed", "ambiguous": "", "nearerAlias": "alias",
 	} {
-		if found := deepPromotedInterfaces(app.Scope().Lookup(name).Type(), app); len(found) != want {
-			t.Errorf("%s: %d deep interfaces, want %d", name, len(found), want)
+		var got []string
+
+		for _, deep := range deepPromotedInterfaces(app.Scope().Lookup(name).Type(), app) {
+			if deep.hops == nil {
+				got = append(got, deep.fieldName)
+			}
+
+			for _, hop := range deep.hops {
+				got = append(got, hop.Name())
+			}
+		}
+
+		if strings.Join(got, " ") != want {
+			t.Errorf("%s: reached through %q, want %q", name, got, want)
 		}
 	}
 }
