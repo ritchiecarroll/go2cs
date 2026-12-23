@@ -4518,7 +4518,7 @@ public static ж<T> New<K, T>(this ref Table<K, T> t) {
 public static ж<T> Store<K, T>(this ref Table<K, T> t, T v) {
     v = v.ΔCopy();
 
-    var p = Ꮡ(v);
+    var p = Ꮡ(v.ΔCopy());
     return p;
 }
 
