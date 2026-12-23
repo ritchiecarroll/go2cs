@@ -480,7 +480,7 @@ semantic boundary onto the SAME golib machinery emitted asserts use: `rtype.Impl
 `rtype.AssignableTo` over `GoReflect.GoImplements` (mirroring the reflectlite increment-1 forms),
 `PointerTo` synthesizing the managed `ж<T>` pointer type (canonical via `toType`),
 `rtype.FieldByName` over the shared `GoFields` projection (direct fields first, then Go's
-breadth-first promoted-field search over embedded fields, `promotedFieldByName`),
+breadth-first search over embedded fields, `fieldByMatch`), `rtype.FieldByNameFunc` over the same search,
 and `Value.Convert` over `GoReflect.TryConvertTo` — THE convertibility relation<!-- the recorded R-13 remedy -->,
 severing the `cvtInt → makeInt → unsafe_New` stub chain (internal/fmtsort's
 package-level `ct()` table)<!-- R-14 -->. `Value.Cap`/`Value.SetLen` join over the golib container interfaces

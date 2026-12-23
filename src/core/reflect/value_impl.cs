@@ -34,7 +34,7 @@
 // - The Type members: INSPIRED BY src/reflect/type.go, Go 1.26.11, funcs toType, TypeFor, implements,
 //   haveIdenticalUnderlyingType, PointerTo, ArrayOf, SliceOf, FuncOf, ChanOf, StructOf; methods Kind.String,
 //   rtype.Name, rtype.PkgPath, rtype.Elem, rtype.Len, rtype.NumField, rtype.NumMethod, interfaceType.Method,
-//   rtype.Field, structType.FieldByIndex, structType.FieldByName, rtype.Implements, rtype.ChanDir, rtype.NumIn,
+//   rtype.Field, structType.FieldByIndex, structType.FieldByName, structType.FieldByNameFunc, rtype.Implements, rtype.ChanDir, rtype.NumIn,
 //   rtype.In, rtype.NumOut, rtype.Out, rtype.IsVariadic. The same contract over descriptors synthesized from managed
 //   types.
 // - Swapper: INSPIRED BY src/reflect/swapper.go, Go 1.26.11, func Swapper. The same swap, through golib's slice
@@ -51,7 +51,7 @@
 //   reflect_unsafe_NewArray, and src/runtime/mbarrier.go, func reflect_typedslicecopy (the bodies those pulls reach in
 //   Go). The same contracts through reflect's own MakeSlice, SliceAt and Copy.
 // - GoLinknameTypelinks, makeReflectValue, unwrapShell, makeTypedValue, packInterfaceValue, the token helpers,
-//   canonType, tryConvertOnlyShape, promotedFieldByName, the haveIdentical*Shape helpers and the other unexported
+//   canonType, tryConvertOnlyShape, fieldByMatch, the haveIdentical*Shape helpers and the other unexported
 //   helpers: original go2cs code. The managed-model machinery the members call, golib's GoReflect bridge beneath
 //   them.
 
@@ -5114,12 +5114,24 @@ internal static (StructField, bool) FieldByName(this ж<rtype> Ꮡt, @string nam
     if (!hasEmbeds) {
         return (default!, false);
     }
-    return promotedFieldByName(Ꮡt, st, name);
+    return fieldByMatch(Ꮡt, st, s => s == name);
+}
+
+// FieldByNameFunc returns the struct field whose name satisfies match, by the search FieldByName runs below its
+// direct scan. The auto form read the descriptor as Go's structType, which a synthesized descriptor is not, so it
+// panicked for every struct. The direct fields go through the search too: two matches among them give no field.
+internal static (StructField, bool) FieldByNameFunc(this ж<rtype> Ꮡt, Func<@string, bool> match) {
+    System.Type? st = Ꮡt.Value.t.sysType;
+    if (st is null || GoReflect.KindOf(st) != GoReflect.Struct) {
+        throw panic("reflect: FieldByNameFunc of non-struct type " + Ꮡt.String());
+    }
+    return fieldByMatch(Ꮡt, st, match);
 }
 
 } partial class reflect_package {
 
-// Go's PROMOTED-field search — structType.FieldByNameFunc, breadth first over embedded fields.
+// Go's field search — structType.FieldByNameFunc, breadth first over embedded fields. FieldByName asks it for a
+// promoted name with an equality, FieldByNameFunc with the caller's own match.
 //
 // Until StructField.Anonymous became truthful this could not be written: an embed is what defines a
 // promotion, and nothing distinguished one. Without it FieldByName answered only DIRECT fields and
@@ -5138,7 +5150,7 @@ internal static (StructField, bool) FieldByName(this ж<rtype> Ꮡt, @string nam
 //
 // An embedded POINTER is followed through its pointee, as Go does; a visited set keeps a cyclic
 // embed graph finite (`type Loop struct { Loop1 int; *Loop }` — encoding/json's own fixture).
-internal static (StructField, bool) promotedFieldByName(ж<rtype> Ꮡt, System.Type st, @string name) {
+internal static (StructField, bool) fieldByMatch(ж<rtype> Ꮡt, System.Type st, Func<@string, bool> match) {
     // Go's structType.FieldByNameFunc in shape: breadth first, one depth at a time. There must be a
     // UNIQUE instance of the match at a given depth; two annihilate and inhibit any deeper match.
     // MULTIPLICITY is the clause this body lacked: an embedded type reached more than once at the
@@ -5164,7 +5176,7 @@ internal static (StructField, bool) promotedFieldByName(ж<rtype> Ꮡt, System.T
             for (int i = 0; i < fields.Length; i++) {
                 GoReflect.GoFieldInfo f = fields[i];
                 nint[] path = [.. index, (nint)i];
-                if ((@string)f.Name == name) {
+                if (match((@string)f.Name)) {
                     // A match on an owner reached more than once at this depth, or a second match at
                     // this depth, is ambiguous: Go reports absent, and nothing deeper can rescue it.
                     if ((count is not null && count.TryGetValue(owner, out int c) && c > 1) || ok) {
@@ -5194,6 +5206,10 @@ internal static (StructField, bool) promotedFieldByName(ж<rtype> Ꮡt, System.T
             }
         }
         if (ok) {
+            // A direct field is the one Type.Field gives, with what the type's own descriptor carries for it.
+            if (found!.Length == 1) {
+                return (Ꮡt.Field(found[0]), true);
+            }
             return (structFieldOf(foundOwner!, GoReflect.GoFields(foundOwner!)[(int)found![^1]], found), true);
         }
         current = next;
