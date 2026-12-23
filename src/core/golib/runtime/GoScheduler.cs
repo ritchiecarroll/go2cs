@@ -157,6 +157,14 @@ public static class GoScheduler
     // TEST-ONLY: puts the carrier stack size back to a row's starting state.
     internal static void ResetCarrierStackForTest(int size) => Volatile.Write(ref s_carrierStackSize, size);
 
+    // TEST-ONLY, null in every program: GolibTests' SchedulerRetakeRaceTests sets it. The monitor calls it between its
+    // reading of a carrier (in a step, and in a native call or a managed wait for two ticks) and the exchange that
+    // publishes the retake, with that carrier's thread, so a row can let the step move on in between.
+    internal static Action<Thread?>? BeforeRetakeForTest;
+
+    // TEST-ONLY: the pinned carriers counted blocked now.
+    internal static int PinnedBlocked => Volatile.Read(ref s_pinnedBlocked);
+
     // GO2CS_MN_PREEMPT_MS: how long a step may run before the monitor injects a P beside it (default 10 ms,
     // Go's forcePreemptNS). 0 turns injection off: a measurement arm, not a mode.
     private static readonly long s_preemptTicks = ReadPreemptTicks();
@@ -965,6 +973,8 @@ public static class GoScheduler
                             // the retake at once still lowers the pinned count it raises.
                             bool pinned = carrier.IsPinned && !s_retakeUnpinned;
                             carrier.BlockedPinned = pinned;
+
+                            BeforeRetakeForTest?.Invoke(carrier.Thread);
 
                             if (Interlocked.CompareExchange(ref carrier.Retaken, 1, 0) == 0)
                             {
