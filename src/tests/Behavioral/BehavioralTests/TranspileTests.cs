@@ -640,6 +640,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckConstFloatLiteralUnsignedOverflow() => CheckTarget("ConstFloatLiteralUnsignedOverflow");
 
     [TestMethod]
+    public void CheckConstraintFuncType() => CheckTarget("ConstraintFuncType");
+
+    [TestMethod]
     public void CheckConstShadowsParam() => CheckTarget("ConstShadowsParam");
 
     [TestMethod]

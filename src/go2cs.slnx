@@ -412,6 +412,8 @@
     <Project Path="tests/Behavioral/ConstDefinedNarrowWideStep/ConstDefinedNarrowWideStep.csproj" />
     <Project Path="tests/Behavioral/ConstDefinedUintBeyondUint32/ConstDefinedUintBeyondUint32.csproj" />
     <Project Path="tests/Behavioral/ConstFloatLiteralUnsignedOverflow/ConstFloatLiteralUnsignedOverflow.csproj" />
+    <Project Path="tests/Behavioral/ConstraintFuncType/ConstraintFuncType.csproj" />
+    <Project Path="tests/Behavioral/ConstraintFuncType/lib/ConstraintFuncType.lib.csproj" />
     <Project Path="tests/Behavioral/ConstSignOverSignTypeSlot/ConstSignOverSignTypeSlot.csproj" />
     <Project Path="tests/Behavioral/CrossPackageInterfaceDepth/CrossPackageInterfaceDepth.csproj" />
     <Project Path="tests/Behavioral/CrossPackageInterfaceDepth/lib/CrossPackageInterfaceDepth.lib.csproj" />
