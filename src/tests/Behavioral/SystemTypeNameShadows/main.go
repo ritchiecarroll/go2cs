@@ -122,6 +122,12 @@ func main() {
 	grid := rooted.ICloneable{}
 	fmt.Println(grid.With(1, 5), grid)
 
+	var report rooted.Reporter = func(n int) { fmt.Println("reported", n) }
+	rooted.Report(report)
+
+	checks := []rooted.Check{func(s string) (bool, error) { return s != "", nil }}
+	fmt.Println(checks[0]("x"))
+
 	fmt.Println(aliased.Count(2, func() { fmt.Println("counted") }), aliased.Count(1, func() { panic("c") }))
 	fmt.Println(aliased.Call("v", func() { fmt.Println("called") }, func(s string) string { return s + s }))
 }

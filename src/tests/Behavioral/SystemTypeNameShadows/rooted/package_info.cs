@@ -30,6 +30,8 @@ using System.Runtime.CompilerServices;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoTypeAlias("Check", "global::System.Func<go.@string, (bool, go.error)>")]
+[assembly: GoTypeAlias("Reporter", "global::System.Action<nint>")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -52,7 +54,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("rooted.go", "rooted.cs", "ABoqooCSgqiygoKmgpTuooI=", "22-22:1", "", "", "", "30:49,31:9")]
+[assembly: GoPositionMap("rooted.go", "rooted.cs", "AB04lqKAkoKosoKCpoKU7qKC", "32-32:1", "", "", "", "35:49,36:9")]
 // </GoSourcePositionMaps>
 
 namespace go.SystemTypeNameShadows;
