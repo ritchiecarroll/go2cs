@@ -1194,6 +1194,11 @@ group, which go2cs refuses by name.
   <!-- MERGE-FIBER (claude/p5-const-shift-arith ba60bc6fc1 with 9793b4672f, claude/p5-adapter-root 2ce0555ad2); rows
        UntypedConstUnsignedContext and AdapterStructSideCollision. The published 1.26.11.1 stops with CS0266 (probe mask,
        and fiber v2.52.16 itself, linux, 2026-12-23). fiber beside Go: P5 (20261223T211744Z). -->
+- **bbolt opens and writes a database.** `go.etcd.io/bbolt` converts and builds without changes, and the file that the
+  converted program writes is the one Go writes. bbolt holds the mapped file as a pointer to a very large array,
+  `*[0xFFFFFFFFFFFF]byte`; an element of such an array can now be addressed.
+  <!-- MERGE-BBOLT (claude/p1-bbolt-cures 14da7f0cfd). The published 1.26.11.1 does not build bbolt (CS0234, P1,
+       claude/p1-etcd-entries 67351c4435). The file, byte for byte: P1 on linux/amd64 (20261223T202920Z). -->
 - **`google.golang.org/grpc` builds in two more places**: its health package, where a function literal returns the
   results of a call with other result types, and its xds client, where two imported packages named `status` each keep
   their own type. grpc's test projects compile too.
@@ -2462,6 +2467,7 @@ changes the announcement names.
 | 6a445f188d | A type defined over an array of pointers builds when the struct they point at holds an array. |
 | MERGE-FIBER | Arithmetic around a shift by a named constant takes the type of the place it is stored in; two packages of one name with types of one name can both be passed as an interface, also when one is the standard library's. |
 | MERGE-GIN | A loop whose condition takes the address of its variable builds. |
+| MERGE-BBOLT | An element of an array too long for .NET is addressed in place, and writes through an array view of a byte slice's memory are kept: bbolt opens and writes a database. |
 ### Code that reads closer to Go
 
 | Merge | Change |
