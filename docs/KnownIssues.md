@@ -3620,34 +3620,6 @@ constraint, as a caller of zap's `ObjectValues[T any, P ObjectMarshalerPtr[T]]` 
      The two plain-function arms are what train 29's function refusals name; the first of them is the ruled
      follow-up. The working shape, a function that hands P to a generic type whose methods use P as a value, is the
      behavioral row PointerCoreTypeDynamic, which lands with the seated branch. -->
-## Another package's generic type as a type argument, under an interface at an argument built from its parameters {#another-packages-value-type-as-a-type-argument-where-the-type-or-its-interface-is-generic}
-
-**Symptom.** Converting a package stops with error [`GO2CS2013`](DiagnosticCodes.md) where it instantiates a generic
-type of another package at a generic value type of that package, when the value type satisfies the constraint at an
-argument built from its own parameters. With `type Box[L Merger[E], E any] struct{ L L }`, whose method calls
-`b.L.Merge`, and `type Maps[K comparable, V any] struct{}`, whose method is `Merge(a, b map[K]V) map[K]V`, the type
-`lib.Box[lib.Maps[string, int], map[string]int]` is refused, also under an alias that `lib` declares. A type that
-satisfies the interface at one of its own parameters (`Merge(a, b V) V`) or at a fixed type converts. So does a call of
-a generic function with such a value, `lib.Join(lib.Maps[string, int]{}, m, n)`; the calls that do not are in
-[the entry on calls](#a-few-calls-that-give-another-packages-generic-a-value-type-do-not-build).
-
-**Cause.** A C# struct implements an interface only in its own assembly. A package records which of its types
-implement which of its interfaces for its importers, and the record can name a parameter as the interface's argument
-but not a type built from one. A call can pass the value through an adapter; a type argument has to name the type.
-
-**Workaround.** Embed the type in one of your own and use that: `type merged struct{ lib.Maps[string, int] }`, then
-`lib.Box[merged, map[string]int]`.
-
-<!-- 2026-12-22 (P1). First written on claude/p1-generic-constraint-forms for every pair with a generic side, narrowed on
-     claude/p1-generic-home-pairs, which records the others. Scratch probes, linux: CS0315 at the open form; both
-     workarounds build and print Go's output. A cure needs a record form for a constructed argument in go2cs-gen.
-     Narrowed again the same day: a function that takes a witness is handed the dynamic one (row GenericHomePairs).
-     2026-12-23 (P1, the proof run at 65e2f23e4c): the call converts now, through the value adapter of
-     src/go2cs/foreignGenericValueCall.go; built and equal to Go on linux as a call, a []L argument, an L result, %T of
-     the value and the function as a value. The entry names what is left, the generic type. Built the same day: the
-     refusal, also through the alias, the workaround, and Box over the two admitted kinds of value type.
-     Pin: TestGenericSamePackageImplements (src/go2cs/sliceTypeParamAssign_test.go). -->
-
 ## A generic interface used only as a constraint, met at a pointer {#value-holder-of-a-generic-interface-at-a-pointer}
 **Symptom.** `func size[E key, D holder[E]](d D) int`, with `type holder[E key] interface{ Key() E }`, does not work in
 two cases where `E` is a pointer such as `*smallKey`:

@@ -1099,6 +1099,9 @@
     <Project Path="tests/Behavioral/GenericUnnamedStructFields/tablelib/GenericUnnamedStructFields.tablelib.csproj" />
     <Project Path="tests/Behavioral/GenericUntypedConstInfer/GenericUntypedConstInfer.csproj" />
     <Project Path="tests/Behavioral/GenericUntypedIntArg/GenericUntypedIntArg.csproj" />
+    <Project Path="tests/Behavioral/GenericValueHomeWitness/GenericValueHomeWitness.csproj" />
+    <Project Path="tests/Behavioral/GenericValueHomeWitness/dirty/GenericValueHomeWitness.dirty.csproj" />
+    <Project Path="tests/Behavioral/GenericValueHomeWitness/mid/GenericValueHomeWitness.mid.csproj" />
     <Project Path="tests/Behavioral/GenericValueInterfaceImpl/GenericValueInterfaceImpl.csproj" />
     <Project Path="tests/Behavioral/GenericVariadicFunc/GenericVariadicFunc.csproj" />
     <Project Path="tests/Behavioral/GlobalCapturedInClosure/GlobalCapturedInClosure.csproj" />

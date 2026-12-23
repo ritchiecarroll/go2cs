@@ -1648,6 +1648,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckGenericUntypedIntArg() => CheckTarget("GenericUntypedIntArg");
 
     [TestMethod]
+    public void CheckGenericValueHomeWitness() => CheckTarget("GenericValueHomeWitness");
+
+    [TestMethod]
     public void CheckGenericValueInterfaceImpl() => CheckTarget("GenericValueInterfaceImpl");
 
     [TestMethod]
