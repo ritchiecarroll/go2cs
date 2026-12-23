@@ -701,8 +701,9 @@
        assignClosedAdapterOrdinals, coreTypeParamAssign.go. -->
 - SEAT claude/p1-generic-home-pairs — **A generic type of another package can be a type argument under that package's
   interface.** `lib.Reduce[lib.Last[string]]("a", "b")` and `lib.Call(lib.Tag[int]{})` did not build in the importing
-  project (CS0315). The declaring package now states these pairs for its importers. One form remains: an interface
-  whose argument is built from the type's parameters, `Merger[map[K]V]` (Known issues).
+  project (CS0315). The declaring package now states these pairs for its importers. One form remains: a generic
+  type of that package at a value type that meets the interface at an argument built from its own parameters,
+  `lib.Box[lib.Maps[string, int], map[string]int]` over `Merger[map[K]V]` (Known issues).
   <!-- samePackageImplements.go recordSamePackageGenericImplements; row GenericHomePairs, TestGenericSamePackageImplements. -->
 - SEAT claude/g-defer-deref-param — **Fixed: `defer f(*p)` and `go f(*p)` with a pointer parameter `p` compile.** When a
   function only dereferences a pointer parameter, a deferred or `go` call that took `*p`, `**pp` or `(*p)[i]` as an
