@@ -74,4 +74,35 @@ partial struct VHold2 {
     /*embed*/ internal vdeeper vdeeper;
 }
 
+partial struct Meta {
+    public @string Label;
+}
+
+partial struct GArgs {
+    public @string Label;
+    public nint Count;
+}
+
+partial struct Args {
+    /*embed*/ public GArgs GArgs;
+}
+
+partial struct Far {
+    /*embed*/ public Args Args;
+}
+
+partial struct hargs {
+    public @string Label;
+}
+
+partial struct Hidden {
+    /*embed*/ internal hargs hargs;
+}
+
+partial struct OverArgs /*Args*/;
+
+public static Args NewArgs(@string s) { return new Args(new GArgs(s, 1)); }
+
+public static Hidden NewHidden(@string s) { return new Hidden(new hargs(s)); }
+
 } // end lib_package

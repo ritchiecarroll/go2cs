@@ -57,3 +57,26 @@ type VHold struct{ vhidden }
 type vdeeper struct{ vhidden }
 
 type VHold2 struct{ vdeeper }
+
+// Meta declares the field Label, one level below a struct that embeds it. Args holds one two levels below, Far three,
+// Hidden one behind an unexported embed, and OverArgs, defined over Args, two.
+type Meta struct{ Label string }
+
+type GArgs struct {
+	Label string
+	Count int
+}
+
+type Args struct{ GArgs }
+
+type Far struct{ Args }
+
+type hargs struct{ Label string }
+
+type Hidden struct{ hargs }
+
+type OverArgs Args
+
+func NewArgs(s string) Args { return Args{GArgs{s, 1}} }
+
+func NewHidden(s string) Hidden { return Hidden{hargs{s}} }

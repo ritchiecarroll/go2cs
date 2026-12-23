@@ -59,7 +59,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AAsUAA0S2gAGEJQADBQ=")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AAsUAA0S2gAGEJQADBQAMUiU")]
 // </GoSourcePositionMaps>
 
 namespace go.PromotedShallowestSelection;
@@ -78,16 +78,23 @@ public static partial class lib_package
     // <TypeAccessibility>
     internal partial interface decoderI {}
     internal partial struct dec {}
+    internal partial struct hargs {}
     internal partial struct vdeeper {}
     internal partial struct vhidden {}
     public partial interface Decoder {}
+    public partial struct Args {}
     public partial struct Box {}
     public partial struct Direct {}
     public partial struct EDeep {}
     public partial struct EInner {}
     public partial struct ET {}
     public partial struct EWrap {}
+    public partial struct Far {}
+    public partial struct GArgs {}
     public partial struct Gen<T> {}
+    public partial struct Hidden {}
+    public partial struct Meta {}
+    public partial struct OverArgs {}
     public partial struct VHold {}
     public partial struct VHold2 {}
     public partial struct Wrap {}

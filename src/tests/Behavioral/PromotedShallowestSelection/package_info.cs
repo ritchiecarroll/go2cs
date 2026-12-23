@@ -60,7 +60,11 @@ using static go.main_package;
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(LC))]
+[assembly: GoFieldAccess(typeof(LF))]
+[assembly: GoFieldAccess(typeof(go.PromotedShallowestSelection.lib_package.Args))]
 [assembly: GoFieldAccess(typeof(go.PromotedShallowestSelection.lib_package.Box))]
+[assembly: GoFieldAccess(typeof(go.PromotedShallowestSelection.lib_package.Meta))]
 [assembly: GoFieldAccess(typeof(mid))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
@@ -71,7 +75,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA0+yABv1gGUABcslJYAYb4BgoKClIKCgpQACg6CgpSmgoKCgoKCgoKCgoKCgoKUgoKCgoKCgoKCgoKCgoKCgoKCgpSygoKCgpSCgoKCgoKCgoKCgoKCgoKCgoKCgpSCgoKCgoKCgoKCgoKClIKCgoKCgoI=")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA0+yABv1gGUABcslJYAYb4BgoKClIKCgpQACg6CgpQAJU6CgoKCgoKCgoKCgoKCgpSCgoKCgoKCgoKCgoKCgoKCgoKClLKCgoKClIKCgoKCgoKCgoKCgoKCgoKCgoKClIKCgoKCgoKCgoKCgoKUgoKCgoKCgpSCgoKCgoKCgoKCgoKCgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -100,6 +104,7 @@ public static partial class main_package
     internal partial struct o3 {}
     public partial interface Bumper {}
     public partial interface Namer {}
+    public partial struct A {}
     public partial struct D {}
     public partial struct D5 {}
     public partial struct DirectLocal {}
@@ -114,6 +119,12 @@ public static partial class main_package
     public partial struct GV2d {}
     public partial struct Gn<T> {}
     public partial struct L {}
+    public partial struct LA {}
+    [GoBoxViews] public partial struct LB {}
+    [GoBoxViews] public partial struct LC {}
+    public partial struct LD {}
+    public partial struct LE {}
+    [GoBoxViews] public partial struct LF {}
     public partial struct LibField {}
     public partial struct LibMethod {}
     public partial struct M {}

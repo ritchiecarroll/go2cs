@@ -284,6 +284,41 @@ internal static partial @string has(any v) {
     return "none";
 }
 
+partial struct LA {
+    /*embed*/ public PromotedShallowestSelection.lib_package.Meta Meta;
+    /*embed*/ public PromotedShallowestSelection.lib_package.Args Args;
+}
+
+partial struct LB {
+    /*embed*/ public PromotedShallowestSelection.lib_package.Args Args;
+    /*embed*/ public PromotedShallowestSelection.lib_package.Meta Meta;
+}
+
+partial struct LC {
+    /*embed*/ public ж<PromotedShallowestSelection.lib_package.Args> Args;
+    /*embed*/ public ж<PromotedShallowestSelection.lib_package.Meta> Meta;
+}
+
+partial struct LD {
+    /*embed*/ public PromotedShallowestSelection.lib_package.Hidden Hidden;
+    /*embed*/ public PromotedShallowestSelection.lib_package.OverArgs OverArgs;
+    /*embed*/ public PromotedShallowestSelection.lib_package.Meta Meta;
+}
+
+partial struct LE {
+    /*embed*/ public PromotedShallowestSelection.lib_package.Far Far;
+    /*embed*/ public A A;
+}
+
+partial struct A {
+    /*embed*/ public PromotedShallowestSelection.lib_package.GArgs GArgs;
+}
+
+partial struct LF {
+    /*embed*/ public LB LB;
+    internal nint n;
+}
+
 internal static partial void main() {
     ref var s9 = ref heap<S9>(new S9(new Y(), Ꮡ(new D(new Gn<nint>()))), out var Ꮡs9);
     ref var t9 = ref heap<T9>(new T9(new Y(), Ꮡ(new D5(new L()))), out var Ꮡt9);
@@ -376,6 +411,23 @@ internal static partial void main() {
     var g = new GV2b();
     g.Elem = 7;
     fmt.Println(g.Elem, g.EU2.Elem(), new GV2a().elem(), new GV2b().elem(), new GV2d().elem());
+
+    var la = new LA(new lib.Meta(Label: "meta"), lib.NewArgs("args"));
+    ref var lb = ref heap<LB>(new LB(lib.NewArgs("args"), new lib.Meta(Label: "meta")), out var Ꮡlb);
+    ref var args = ref heap<lib.Args>(lib.NewArgs("args"), out var Ꮡargs);
+    ref var lc = ref heap<LC>(new LC(Ꮡargs, Ꮡ(new lib.Meta(Label: "meta"))), out var Ꮡlc);
+    var ld = new LD(lib.NewHidden("hidden"), (lib.OverArgs)lib.NewArgs("over"), new lib.Meta(Label: "meta"));
+    var le = new LE(new lib.Far(Args: lib.NewArgs("far")), new A(new lib.GArgs(Label: "near", Count: 2)));
+    ref var lf = ref heap<LF>(new LF(lb, 1), out var Ꮡlf);
+    fmt.Println(la.Label, lb.Label, lc.Label, ld.Label, le.Label, lf.Label);
+    fmt.Println(la.Args.Label, lb.Args.Label, lc.Args.Label, ld.Hidden.Label, ld.OverArgs.Label, le.Far.Label, lf.Args.Label);
+    la.Label += "+"u8;
+    (Ꮡlb.of(LB.ᏑLabel)).Value += "+"u8;
+    var (pc, pf) = (Ꮡlc, Ꮡlf);
+    pc.Label += "+"u8;
+    (pf.of(LF.ᏑLabel)).Value += "+"u8;
+    pf.Count++;
+    fmt.Println(la.Meta.Label, lb.Meta.Label, lc.Meta.Label, lf.LB.Meta.Label, lf.LB.Args.Count, le.Count);
 }
 
 } // end main_package

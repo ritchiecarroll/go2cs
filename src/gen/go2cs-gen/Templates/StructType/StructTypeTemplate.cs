@@ -870,8 +870,8 @@ internal class StructTypeTemplate : TemplateBase
                 // metadata type's own embeds is not chased (none of the runtime's cross-package
                 // embeds need it); the emitted single-hop accessor resolves through the embedded
                 // type's own generated promotion when it exists.
-                foreach ((string fieldTypeName, string fieldName, string? fieldGoName) in getMetadataStructFields(typeName))
-                    collected.Add((SubstituteTypeParameters(fieldTypeName, substitution), fieldName, depth, fieldGoName, pointerEmbed is null ? MetadataAccessorReturnsBox(typeName, fieldName) : crosses(fieldName)));
+                foreach ((string fieldTypeName, string fieldName, string? fieldGoName, int below) in getMetadataStructFields(typeName))
+                    collected.Add((SubstituteTypeParameters(fieldTypeName, substitution), fieldName, depth + below, fieldGoName, pointerEmbed is null ? MetadataAccessorReturnsBox(typeName, fieldName) : crosses(fieldName)));
 
                 return;
             }
@@ -918,7 +918,7 @@ internal class StructTypeTemplate : TemplateBase
                 pointerEmbed is not null && PointerEmbedInnerType(pointerEmbed, memberName, $"{AddressPrefix}{GetUnsanitizedIdentifier(memberName)}") is not null;
         }
 
-        IEnumerable<(string typeName, string fieldName, string? goName)> getMetadataStructFields(string typeName)
+        IEnumerable<(string typeName, string fieldName, string? goName, int below)> getMetadataStructFields(string typeName)
         {
             // Normalize the source-form type reference to a CLR metadata name: strip the ж<>
             // pointer wrapper, the `global::` prefix and `@` identifier escapes, root it in the
@@ -990,7 +990,7 @@ internal class StructTypeTemplate : TemplateBase
                 // Identifier.Text, which GetStructMembers's source-based sibling reads) —
                 // escape it before it reaches emitted C# (runtime's white-box AddrRange
                 // promoting addrRange.base: CS1519/CS1001/CS1002 in the generated accessor).
-                yield return (fieldSymbol.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), EscapeCsKeyword(fieldSymbol.Name), GetGoNameStamp(fieldSymbol));
+                yield return (fieldSymbol.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), EscapeCsKeyword(fieldSymbol.Name), GetGoNameStamp(fieldSymbol), 0);
             }
 
             // A REFERENCED assembly's generated wrapper exposes its embedded member and its
@@ -1000,6 +1000,9 @@ internal class StructTypeTemplate : TemplateBase
             // wrapper (reflect's structType over abi.StructType over abi.Type) promoted
             // NOTHING from the deeper levels (CS1061 x32 + CS0117 x13). Yield them too;
             // the standard single-hop `X => ref Embed.X` emission handles both shapes.
+            // Each says how far below the wrapper Go finds the field, since the caller ranks by depth: kustomize's
+            // ConfigMapGeneratorPlugin embeds ObjectMeta, which declares Name, and ConfigMapArgs, which promotes one
+            // from its GeneratorArgs. Ranked beside ObjectMeta's, that one tied it and neither was promoted (CS1929).
             foreach (IPropertySymbol property in typeSymbol.GetMembers().OfType<IPropertySymbol>())
             {
                 if (property.IsStatic || !property.ReturnsByRef || !PromotesFromMetadata(property, embedGoPackage))
@@ -1008,7 +1011,7 @@ internal class StructTypeTemplate : TemplateBase
                 if (property.IsIndexer || GetSimpleName(property.Name) == "_")
                     continue;
 
-                yield return (property.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), EscapeCsKeyword(property.Name), null);
+                yield return (property.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), EscapeCsKeyword(property.Name), null, PromotedFieldDepth(typeSymbol, property.Name));
             }
         }
     }
@@ -2389,6 +2392,52 @@ internal class StructTypeTemplate : TemplateBase
         }
 
         return held;
+    }
+
+    // How many embeds below another assembly's struct Go finds the field its accessor property forwards to: the shallowest
+    // field of the name, and 0 for the struct's own, for a defined type's (DefinedOver) and for a name no field this
+    // assembly sees has.
+    private static int PromotedFieldDepth(INamedTypeSymbol type, string name)
+    {
+        string key = FieldKey(name);
+        HashSet<INamedTypeSymbol> seen = new(SymbolEqualityComparer.Default);
+        List<INamedTypeSymbol> level = [type];
+
+        for (int below = 0; level.Count > 0; below++)
+        {
+            List<INamedTypeSymbol> next = [];
+
+            foreach (INamedTypeSymbol wrapper in level)
+            {
+                INamedTypeSymbol holder = DefinedOver(wrapper) ?? wrapper;
+
+                if (!seen.Add(holder))
+                    continue;
+
+                foreach (IFieldSymbol field in holder.GetMembers().OfType<IFieldSymbol>())
+                {
+                    if (field.IsStatic || field.IsImplicitlyDeclared)
+                        continue;
+
+                    bool legacyInline = field.Name.StartsWith("ʗ", StringComparison.Ordinal);
+
+                    if (FieldKey(legacyInline ? field.Name[1..] : field.Name) == key)
+                        return below;
+
+                    if (!legacyInline && !MemberMarkers.IsGoEmbedded(field))
+                        continue;
+
+                    ITypeSymbol inner = field.Type is INamedTypeSymbol { Name: PointerPrefix, TypeArguments.Length: 1 } box ? box.TypeArguments[0] : field.Type;
+
+                    if (inner is INamedTypeSymbol { TypeKind: TypeKind.Struct } nested)
+                        next.Add(nested);
+                }
+            }
+
+            level = next;
+        }
+
+        return 0;
     }
 
     // The struct another assembly's defined type wraps (`type Over Fields`), which its generated wrapper answers by value
