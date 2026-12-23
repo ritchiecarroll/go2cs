@@ -927,6 +927,13 @@ public static class GoScheduler
 
             bool queued = !s_runq.IsEmpty && Volatile.Read(ref s_idle) == 0;
 
+            // Work queued, no idle carrier, and perhaps none left that can serve it: the carriers may all be blocked, their
+            // Ps retaken already, when the last free one ends with a goroutine locked to it. The retake below starts a
+            // carrier only at the moment it retakes, so the queue is checked here on every tick. With a free carrier
+            // EnsureCarrier does nothing.
+            if (queued)
+                EnsureCarrier();
+
             // A carrier holding a dequeued step waits for a P with the queue empty: that is work waiting too.
             if (s_retake && (queued || Volatile.Read(ref s_pWaiters) > 0))
             {
