@@ -1,0 +1,28 @@
+# group	module@version	judge	baseline	flags	note
+# judge "page": the committed proof page docs/validation/modules/<module@version>/MODULE.md is the 1.26.11.1 reading;
+#   the baseline column adds packages that the page does not hold, from the same reading.
+# judge "raw": baseline is matched/total from the candidates scout (master 235de739d3, 2026-12-08): no 1.26.11.1 reading exists.
+# judge "sample": no Go tests; the committed sample program's output, converted, against go run.
+C2	github.com/ritchiecarroll/hashset@v1.0.0	page	-	-	registered; the owner's
+C2	github.com/google/uuid@v1.6.0	page	-	-	registered; the owner's
+C2	github.com/golang-jwt/jwt/v5@v5.3.1	page	-	-	registered; the owner's
+C2	golang.org/x/sync@v0.19.0	page	-	-	registered; TestWeightedAcquire is timing (disclosed)
+C2	github.com/spf13/pflag@v1.0.9	page	-	-	registered
+C2	github.com/inconshreveable/mousetrap@v1.1.0	sample	-	-	registered; no Go tests
+C2	github.com/spf13/cobra@v1.10.2	page	github.com/spf13/cobra/doc=19/0	-	registered; cobra/doc is not on the page
+C2	github.com/itchyny/timefmt-go@v0.1.8	page	-	-	registered
+C2	github.com/itchyny/gojq@v0.12.19	page	github.com/itchyny/gojq/cli=914/0	-	registered; gojq/cli is not on the page
+C2	github.com/mattn/go-sqlite3@v1.14.53	raw	101/101	-cgo	candidate 1; needs a C compiler
+R	github.com/gorilla/mux@v1.8.1	raw	320/320	-	candidate 2
+C2	github.com/go-sql-driver/mysql@v1.10.0	raw	246/246	-	candidate 3
+R	github.com/joho/godotenv@v1.5.1	raw	43/43	-	candidate 4
+R	github.com/BurntSushi/toml@v1.6.0	raw	1174/1175	-	candidate 5
+C2	github.com/go-chi/chi/v5@v5.3.2	raw	267/268	-	candidate 6; TestRecoverer reads a caller line
+C2	golang.org/x/time@v0.15.0	raw	32/32	-	candidate 7
+C2	github.com/rs/cors@v1.11.1	raw	174/174	-	candidate 8
+C2	github.com/dustin/go-humanize@v1.0.1	raw	32/32	-	candidate 9
+C2	gopkg.in/natefinch/lumberjack.v2@v2.2.1	raw	21/21	-	candidate 10
+extra	github.com/pmezard/go-difflib@v1.0.0	page	-	-	on Validated Modules, not registered
+extra	github.com/stretchr/objx@v0.5.2	page	-	-	on Validated Modules, not registered
+extra	github.com/stretchr/objx@v0.5.3	page	-	-	on Validated Modules, not registered
+extra	go.yaml.in/yaml/v3@v3.0.5	page	-	-	on Validated Modules, not registered
