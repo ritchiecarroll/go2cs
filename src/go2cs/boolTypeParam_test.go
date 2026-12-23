@@ -48,7 +48,10 @@ func pick[T ~bool](v T, on bool) (T, bool) {
 	return on != false, !on
 }
 
+func own[T ~bool](v T) bool { _, ok := any(v).(T); return ok }
+
 func main() {
+	fmt.Println(own(Flag(true)))
 	fmt.Println(not(Flag(true)), and(Flag(true), Flag(false)), same(Flag(true), Flag(true)), isTrue(Flag(true)))
 	fmt.Println(pick(Flag(true), false))
 }
@@ -91,6 +94,7 @@ func main() {
 		{"a condition", "if (builtin.TypeToBool(v)) {"},
 		{"conversions", "return (builtin.BoolToType<T>(on), builtin.TypeToBool(v));"},
 		{"a bool typed T, and one that is not", `return (builtin.BoolToType<T>(on != false), !on);`},
+		{"a conversion to an interface keeps the type argument's own type", "= ((any)v)._<T>("},
 	} {
 		if !strings.Contains(main, arm.want) {
 			t.Errorf("%s: missing %s", arm.name, arm.want)

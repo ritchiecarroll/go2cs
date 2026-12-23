@@ -1,8 +1,9 @@
 // GenericReceiversSameMethod guards two generic types of one package that have a pointer method of one name. A record
 // for reflect names a method by its C# parameter types, where both receivers are the same open ж<>, so a record of the
-// lengths in one's signature would name both: go2cs-gen refused it as an error, and the package did not build
-// (go.opentelemetry.io/otel/sdk/metric's two bound maps, whose pin methods hold a lock by a defer). Such a record is
-// left out, and the others of the package are read as before.
+// lengths in one's signature, or of its channels' directions, would name both: go2cs-gen refused it as an error, and the
+// package did not build (go.opentelemetry.io/otel/sdk/metric's two bound maps, whose pin methods hold a lock by a
+// defer), or golib refused it when reflect first read the package's records, which ended the program. Such a record
+// is left out, and the others of the package are read as before.
 package main
 
 import (
@@ -71,6 +72,61 @@ func (t *two[V]) value(v V) [3]V {
 	return [3]V{t.m[0].v, t.m[1].v, v}
 }
 
+// The record of an array parameter: both by a defer, then only two, then a value receiver beside two.
+func (o *one[V]) arrays(a [2]V) V {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	o.v = a[1]
+	return a[0]
+}
+
+func (t *two[V]) arrays(a [3]V) V {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.m[0].v = a[2]
+	return a[0]
+}
+
+func (o *one[V]) mixed(a [2]V) V {
+	o.v = a[1]
+	return a[0]
+}
+
+func (t *two[V]) mixed(a [3]V) V {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.m[0].v = a[2]
+	return a[0]
+}
+
+func (o three[V]) byValue(a [2]V) V { return a[1] }
+
+func (t *two[V]) byValue(a [3]V) V {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.m[0].v = a[2]
+	return a[0]
+}
+
+// The record of a channel's direction: two's is a plain channel, also where neither has a defer.
+func (o *one[V]) next(c <-chan V) V {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	o.v = <-c
+	return o.v
+}
+
+func (t *two[V]) next(c chan V) V {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.m[1].v = <-c
+	return t.m[1].v
+}
+
+func (o *one[V]) peek(c <-chan V) int { return len(c) }
+
+func (t *two[V]) peek(c chan V) int { return cap(c) }
+
 func plain(f func([4]int) int) [5]int { return [5]int{f([4]int{1, 2, 3, 4})} }
 
 func main() {
@@ -82,6 +138,15 @@ func main() {
 	t.visit(func(a [3]int) { fmt.Println(a) })
 	fmt.Println(t.m[0].both(7), t.both(8))
 	fmt.Println(three[int]{8}.value(9), t.value(10))
+	fmt.Println(t.m[0].arrays([2]int{11, 12}), t.arrays([3]int{13, 14, 15}), t.m[0].v)
+	fmt.Println(t.m[0].mixed([2]int{16, 17}), t.mixed([3]int{18, 19, 20}), t.m[0].v)
+	fmt.Println(three[int]{}.byValue([2]int{21, 22}), t.byValue([3]int{23, 24, 25}), t.m[0].v)
+	c := make(chan int, 3)
+	c <- 26
+	c <- 27
+	c <- 28
+	fmt.Println(t.m[0].next(c), t.next(c), t.m[0].peek(c), t.peek(c))
+	fmt.Printf("%T %T\n", (*two[int]).next, (*two[int]).peek)
 
 	p := reflect.TypeOf(plain)
 	fmt.Println(plain(func(a [4]int) int { return len(a) }), p.In(0).In(0).Len(), p.Out(0).Len())

@@ -80,6 +80,81 @@ internal static /*[3]*/ array<V> value<V>(this ж<two<V>> Ꮡt, V v) { GoFrame �
     return array<V>([t.m[0].v.ΔCopy(), t.m[1].v.ΔCopy(), v.ΔCopy()]);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡt.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
+internal static V arrays<V>(this ж<one<V>> Ꮡo, /*[2]*/ array<V> a) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    a = a.Clone();
+    ref var o = ref Ꮡo.DerefOrNull();
+
+    o.mu.Lock();
+    /* defer o.mu.Unlock() */ ᒐd1 = true;
+    o.v = a[1].ΔCopy();
+    return a[0].ΔCopy();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡo.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
+
+internal static V arrays<V>(this ж<two<V>> Ꮡt, /*[3]*/ array<V> a) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    a = a.Clone();
+    ref var t = ref Ꮡt.DerefOrNull();
+
+    t.mu.Lock();
+    /* defer t.mu.Unlock() */ ᒐd1 = true;
+    t.m[0].v = a[2].ΔCopy();
+    return a[0].ΔCopy();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡt.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
+
+internal static V mixed<V>(this ref one<V> o, /*[2]*/ array<V> a) {
+    a = a.Clone();
+
+    o.v = a[1].ΔCopy();
+    return a[0].ΔCopy();
+}
+
+internal static V mixed<V>(this ж<two<V>> Ꮡt, /*[3]*/ array<V> a) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    a = a.Clone();
+    ref var t = ref Ꮡt.DerefOrNull();
+
+    t.mu.Lock();
+    /* defer t.mu.Unlock() */ ᒐd1 = true;
+    t.m[0].v = a[2].ΔCopy();
+    return a[0].ΔCopy();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡt.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
+
+internal static V byValue<V>(this three<V> o, /*[2]*/ array<V> a) {
+    a = a.Clone();
+
+    return a[1].ΔCopy();
+}
+
+internal static V byValue<V>(this ж<two<V>> Ꮡt, /*[3]*/ array<V> a) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    a = a.Clone();
+    ref var t = ref Ꮡt.DerefOrNull();
+
+    t.mu.Lock();
+    /* defer t.mu.Unlock() */ ᒐd1 = true;
+    t.m[0].v = a[2].ΔCopy();
+    return a[0].ΔCopy();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡt.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
+
+internal static V next<V>(this ж<one<V>> Ꮡo, /*<-*/channel<V> c) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var o = ref Ꮡo.DerefOrNull();
+
+    o.mu.Lock();
+    /* defer o.mu.Unlock() */ ᒐd1 = true;
+    o.v = ᐸꟷ(c);
+    return o.v.ΔCopy();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡo.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
+
+internal static V next<V>(this ж<two<V>> Ꮡt, channel<V> c) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var t = ref Ꮡt.DerefOrNull();
+
+    t.mu.Lock();
+    /* defer t.mu.Unlock() */ ᒐd1 = true;
+    t.m[1].v = ᐸꟷ(c);
+    return t.m[1].v.ΔCopy();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡt.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
+
+internal static nint peek<V>(this ref one<V> o, /*<-*/channel<V> c) { return len(c); }
+
+internal static nint peek<V>(this ref two<V> t, channel<V> c) { return cap(c); }
+
 internal static partial /*[5]*/ array<nint> plain(/*func([4])*/ Func<array<nint>, nint> f) { return array<nint>(5, [f(array<nint>([1, 2, 3, 4]))]); }
 
 internal static void main() {
@@ -100,6 +175,15 @@ internal static void main() {
     });
     fmt.Println(t.m[0].both(7), Ꮡt.both(8));
     fmt.Println(new three<nint>(8).value(9), Ꮡt.value(10));
+    fmt.Println(Ꮡt.at(two<nint>.Ꮡm, 0).arrays(array<nint>([11, 12])), Ꮡt.arrays(array<nint>([13, 14, 15])), t.m[0].v);
+    fmt.Println(t.m[0].mixed(array<nint>([16, 17])), Ꮡt.mixed(array<nint>([18, 19, 20])), t.m[0].v);
+    fmt.Println(new three<nint>().byValue(array<nint>([21, 22])), Ꮡt.byValue(array<nint>([23, 24, 25])), t.m[0].v);
+    var c = new channel<nint>(3);
+    c.ᐸꟷ(26);
+    c.ᐸꟷ(27);
+    c.ᐸꟷ(28);
+    fmt.Println(Ꮡt.at(two<nint>.Ꮡm, 0).next(c.AsRecvOnly()), Ꮡt.next(c), t.m[0].peek(c.AsRecvOnly()), t.peek(c));
+    fmt.Printf("%T %T\n"u8, ((Func<ж<two<nint>>, channel<nint>, nint>)(main_package.next)), ((Func<ж<two<nint>>, channel<nint>, nint>)(main_package.peek)));
 
     var p = reflect.TypeOf(plain);
     fmt.Println(plain([GoFunc("main.func4")] ([GoArrayDims(4)] array<nint> a) => {

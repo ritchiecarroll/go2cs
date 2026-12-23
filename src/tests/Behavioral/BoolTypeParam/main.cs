@@ -133,22 +133,51 @@ internal static (T v, error err) parse<T>(@string s)
     return (builtin.BoolToType<T>(false), errors.New("parse "u8 + s));
 }
 
+internal static (@string, bool) own<T>(T v)
+    where T : /* ~bool */ new()
+{
+    var (_, ok) = ((any)v)._<T>(ᐧ);
+    return (fmt.Sprintf("%T"u8, (any)v), ok);
+}
+
+internal static @string kind<T>(T v)
+    where T : /* ~bool */ new()
+{
+    switch (((any)v).type()) {
+    case {} ᴛ0 when ᴛ0._<fmt.Stringer>(out var _): {
+        return "Stringer";
+    }
+    case bool: {
+        return "bool";
+    }
+    case {} ᴛ0 when ᴛ0._<T>(out var _): {
+        return "T";
+    }}
+
+    return "neither";
+}
+
 internal static void main() {
-    var (ᴛ1, ᴛ2, ᴛ3) = isTrue(true);
-    fmt.Println(ᴛ1, ᴛ2, ᴛ3);
-    var (ᴛ4, ᴛ5, ᴛ6) = isTrue((flag)true);
-    fmt.Println(ᴛ4, ᴛ5, ᴛ6);
-    var (ᴛ7, ᴛ8, ᴛ9) = isTrue((nested)false);
-    fmt.Println(ᴛ7, ᴛ8, ᴛ9);
+    var (ᴛ1, ᴛ2) = own(true);
+    fmt.Println(ᴛ1, ᴛ2);
+    var (ᴛ3, ᴛ4) = own((flag)true);
+    fmt.Println(ᴛ3, ᴛ4);
+    fmt.Println(kind(true), kind((flag)true), kind((nested)true));
+    var (ᴛ5, ᴛ6, ᴛ7) = isTrue(true);
+    fmt.Println(ᴛ5, ᴛ6, ᴛ7);
+    var (ᴛ8, ᴛ9, ᴛ10) = isTrue((flag)true);
+    fmt.Println(ᴛ8, ᴛ9, ᴛ10);
+    var (ᴛ11, ᴛ12, ᴛ13) = isTrue((nested)false);
+    fmt.Println(ᴛ11, ᴛ12, ᴛ13);
     fmt.Println(label(true), label((flag)true), label((flag)false), label((nested)true));
     foreach (var i in range(4)) {
         fmt.Println(logic((flag)((i & 1) == 0), (flag)((i & 2) == 0), "x"), logic((i & 1) == 0, (i & 2) == 0, "longer text"));
     }
     fmt.Println(loop(false), loop((flag)true));
-    var (ᴛ10, ᴛ11, ᴛ12, ᴛ13, ᴛ14, ᴛ15, ᴛ16) = convert<flag, nested>(true, false, true);
-    fmt.Println(ᴛ10, ᴛ11, ᴛ12, ᴛ13, ᴛ14, ᴛ15, ᴛ16);
-    var (ᴛ17, ᴛ18, ᴛ19, ᴛ20, ᴛ21, ᴛ22, ᴛ23) = convert<bool, flag>(false, true, false);
-    fmt.Println(ᴛ17, ᴛ18, ᴛ19, ᴛ20, ᴛ21, ᴛ22, ᴛ23);
+    var (ᴛ14, ᴛ15, ᴛ16, ᴛ17, ᴛ18, ᴛ19, ᴛ20) = convert<flag, nested>(true, false, true);
+    fmt.Println(ᴛ14, ᴛ15, ᴛ16, ᴛ17, ᴛ18, ᴛ19, ᴛ20);
+    var (ᴛ21, ᴛ22, ᴛ23, ᴛ24, ᴛ25, ᴛ26, ᴛ27) = convert<bool, flag>(false, true, false);
+    fmt.Println(ᴛ21, ᴛ22, ᴛ23, ᴛ24, ᴛ25, ᴛ26, ᴛ27);
     var o = new option<flag>(name: "o");
     fmt.Println(o.toggle(), o.v, o);
     fmt.Println(o.when([GoFunc("main.func1")] () => false, [GoFunc("main.func2")] () => true), o.toggle(),

@@ -1804,7 +1804,10 @@ does not build or behaves otherwise:
 - **The zero value of a type parameter whose type argument is an unnamed array panics by name.** In a generic type's
   method, or in a struct that holds the type parameter by value, `var z T` with `T` instantiated as `[4]int` built a
   length-0 array without a word; it now panics, and warning `GO2CS2019` names each instantiation site the compiler
-  can see. See [Known issues](../KnownIssues.md#the-zero-value-of-a-type-parameter-whose-type-argument-is-an-array).
+  can see. You meet it in a generic container that holds arrays, such as a cache of `[32]byte`, even where the program
+  never reads the zero. Use a named array type or a struct as the type argument, or run the program with
+  `GO2CS_SHORT_ARRAY_ZERO=1` to get the earlier behavior.
+  See [Known issues](../KnownIssues.md#the-zero-value-of-a-type-parameter-whose-type-argument-is-an-array).
   <!-- 2026-12-04 (G): train 22, merge f22961960c (claude/p6-array-type-arg-zero b3c1c074f0); DiagnosticCodes.md row
        GO2CS2019 at b84fd81611; KnownIssues.md "The panic and the warning are new". -->
 - **Warning `GO2CS0022` for C# that reaches into a Go `internal` package.** A converted Go `internal` or vendored

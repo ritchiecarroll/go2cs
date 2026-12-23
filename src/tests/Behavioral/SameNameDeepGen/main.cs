@@ -10,7 +10,7 @@ partial class main_package {
 
 internal static partial void main() {
     var p = lib.NewPacketConn(shapes.NewPacketConn("127.0.0.1:1"));
-    shapes.PacketConn pv = p.Value;
+    shapes.PacketConn pv = new lib_PacketConnᴠPacketConn(p.Value);
     shapes.PacketConn pp = new lib_PacketConnжPacketConn(p);
     fmt.Println("deep same-name:", pv.LocalAddr(), pp.Network(), p.ΔPacketConn.LocalAddr(), p.LocalAddr(), p.Network());
     fmt.Println("deep same-name methods:", reflect.TypeOf(p.OrTypedNil()).NumMethod(), reflect.TypeOf(p.Value).NumMethod());

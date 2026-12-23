@@ -14,6 +14,7 @@ import (
 	"go/token"
 	"go/types"
 	"path/filepath"
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -2180,7 +2181,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 	// A method of an embedded INTERFACE promoted through a pointer, in any position: the method group binds over the
 	// interface value the walk reaches, which C# evaluates once, when the delegate is created (pointerPromotedInterfacePath).
 	if v.isMethodValue(selectorExpr, context.isCallExpr) {
-		if path := pointerPromotedInterfacePath(v.info.Selections[selectorExpr]); path != nil {
+		if path := v.pointerPromotedInterfacePath(v.info.Selections[selectorExpr]); path != nil {
 			// The walk stops short of the first unexported embedded field of another package, and the method group
 			// binds the promoted member of the struct it stops at, over that struct's value (hiddenEmbedPromotion.go).
 			path = v.pathBeforeHiddenEmbed(path)
@@ -3992,8 +3993,10 @@ func valuePromotedValuePath(sel *types.Selection) bool {
 //
 // An interface over its struct's own type parameters (`wrap[T]{ Getter[T] }`) is walked to from a value as well: the
 // struct cannot implement `Getter<T>` by a record, so it has the promoted method as an extension (visitStructType's
-// ownTypeParamEmbed), and an extension of a value type makes no method group (CS1113). Nil for any other selection.
-func pointerPromotedInterfacePath(sel *types.Selection) []*types.Var {
+// ownTypeParamEmbed), and an extension of a value type makes no method group (CS1113). So does any other struct that has the
+// method as a forwarder (takesForwarders): `d.Read` with `Doc struct{ Reader }` over `Reader struct{ io.Reader }`. Nil for
+// any other selection.
+func (v *Visitor) pointerPromotedInterfacePath(sel *types.Selection) []*types.Var {
 	sig := methodValueSignature(sel)
 
 	if sig == nil || !types.IsInterface(sig.Recv().Type()) {
@@ -4002,11 +4005,33 @@ func pointerPromotedInterfacePath(sel *types.Selection) []*types.Var {
 
 	path, crossesPointer := promotedPath(sel)
 
-	if crossesPointer || len(path) > 0 && typeContainsTypeParams(path[len(path)-1].Origin().Type()) {
+	if crossesPointer || len(path) > 0 && typeContainsTypeParams(path[len(path)-1].Origin().Type()) || v.hasMethodAsForwarder(sel) {
 		return path
 	}
 
 	return nil
+}
+
+// hasMethodAsForwarder reports whether the struct that sel, a method value, is taken of has the method as a forwarder to an
+// interface embedded below its own fields.
+func (v *Visitor) hasMethodAsForwarder(sel *types.Selection) bool {
+	if len(sel.Index()) < 3 {
+		return false
+	}
+
+	from := v.pkg
+
+	if named, ok := types.Unalias(sel.Recv()).(*types.Named); ok && named.Obj().Pkg() != nil {
+		from = named.Obj().Pkg()
+	}
+
+	for _, deep := range deepPromotedInterfaces(sel.Recv(), from) {
+		if slices.ContainsFunc(deep.methods, func(method *types.Func) bool { return method.Id() == sel.Obj().Id() }) {
+			return v.takesForwarders(deep, sel.Recv(), "", from)
+		}
+	}
+
+	return false
 }
 
 // methodValueSignature returns the signature of a promoted method value's method (selection depth 2 or more), or nil.

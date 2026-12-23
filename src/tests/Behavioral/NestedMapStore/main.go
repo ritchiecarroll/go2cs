@@ -106,8 +106,56 @@ func values() {
 	fmt.Printf("%T\n", receive["x"][1])
 }
 
+type anyKey interface{}
+
+type named int
+
+func (n named) Error() string { return fmt.Sprint("named ", int(n)) }
+
+func byPointer(m map[string]map[*failure]int, f *failure) {
+	m["p"][f] = f.code
+	m["p"][f]++
+}
+
+// keys stores under every kind of key that Go converts, and finds each again as a single map does.
+func keys() {
+	nested, single := map[string]map[any]string{"a": {}}, map[any]string{}
+	nested["a"][2], single[2] = "", ""
+	nested["a"][2] = "int"
+	single[2] = "int"
+	nested["a"][limit] = "constant"
+	single[limit] = "constant"
+	nested["a"][limit+1] = "sum"
+	single[limit+1] = "sum"
+	nested["a"][1<<4] = "shift"
+	single[1<<4] = "shift"
+	nested["a"]['x'] = "rune"
+	single['x'] = "rune"
+	nested["a"]["s"] = "string"
+	single["s"] = "string"
+	nested["a"][int32(2)] = "int32"
+	single[int32(2)] = "int32"
+	for _, key := range []any{2, 7, 8, 16, 'x', "s", int32(2)} {
+		fmt.Print(nested["a"][key], " ", nested["a"][key] == single[key], ", ")
+	}
+	fmt.Println(len(nested["a"]), len(single))
+
+	counted := map[string]map[anyKey]int{"a": {}}
+	counted["a"][2] = 1
+	counted["a"][2]++
+	counted["a"][2] += 5
+	f := &failure{7}
+	pointers := map[string]map[*failure]int{"p": {}}
+	byPointer(pointers, f)
+	failures := []map[error]int{{}}
+	failures[0][f] = 1
+	failures[0][named(3)] = 2
+	fmt.Println(counted["a"][2], len(counted["a"]), pointers["p"][f], failures[0][f], failures[0][named(3)], len(failures[0]))
+}
+
 func main() {
 	values()
+	keys()
 
 	m := map[string]map[string]int{"x": {"y": 1}}
 	m["x"]["y"]++
