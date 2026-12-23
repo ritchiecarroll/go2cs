@@ -1776,9 +1776,11 @@ func isNamedType(t types.Type) bool {
 }
 
 // selectsThrough reports whether selection, a method of structType's method set, is reached along a path whose last
-// field is an embedded field of type ifaceType.
+// field is an embedded field of type ifaceType, below structType's own fields. A struct can embed one interface twice,
+// itself and through a struct embed (distribution's `Context struct{ *App; context.Context }`): Go selects the direct
+// field, which is visitStructType's own business, and its methods would be written a second time here (CS0111).
 func selectsThrough(structType, ifaceType types.Type, selection *types.Selection) bool {
-	if selection == nil {
+	if selection == nil || len(selection.Index()) < 3 {
 		return false
 	}
 
