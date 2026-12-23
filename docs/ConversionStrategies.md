@@ -9086,8 +9086,8 @@ that ends while locked retires its thread instead of handing it to the next goro
 These functions are hand-written C#
 ([Manually-Converted Declarations](#manually-converted-declarations)).
 
-<!-- Mutex wait: src/core/sync/mutex.cs:419 `gate.Wait();`;
-src/core/sync/mutex.cs:147 `internal sealed class WaitQueue : SemaphoreSlim {`;
+<!-- Mutex wait: src/core/sync/mutex.cs:477 `gate.Wait();`;
+src/core/sync/mutex.cs:148 `internal sealed class WaitQueue : SemaphoreSlim {`;
 src/core/sync/atomic/doc_impl.cs:142 `return Interlocked.Add(ref addr.Value, delta);`
 (2026-11-15, sqlite-cs W9a: this sentence cited internal/sync's runtime semaphore, which the hand-owned sync.Mutex never waited on; at 091935257c it waited on a SemaphoreSlim it held by reference, and since W9a on one it names by a handle.) -->
 **`sync` and `sync/atomic` run on .NET primitives.** A `sync.Mutex` is Go's eight bytes, and by default one that must
