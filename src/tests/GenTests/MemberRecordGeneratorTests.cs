@@ -406,8 +406,9 @@ public class MemberRecordGeneratorTests
         // Two generic types of one package with a pointer method of one name: a key spells both receivers typeof(ж<>), so
         // no record can say which of the two it means. A record of a signature (the results', a func-typed parameter's) is
         // left out: an error here stopped go.opentelemetry.io/otel/sdk/metric, whose two bound maps each have a pin. The
-        // ж<T> overload that RecvGenerator adds for a ref receiver (mix) is such a method too, one golib alone would see.
-        // A method whose key is its own (alone, far with a parameter more, and mix's ref form) keeps its record.
+        // ж<T> overload that a ref receiver (mix) or a value receiver (value) gets is such a method too, one golib alone
+        // would see. A method whose key is its own (alone, far with a parameter more, mix's ref form, value's value form)
+        // keeps its record.
         const string source = """
             namespace go;
 
@@ -426,6 +427,9 @@ public class MemberRecordGeneratorTests
                 internal static /*[5]*/ array<V> mix<V>(this ref one<V> o, nint n) => default!;
                 internal static /*[6]*/ array<V> mix<V>(this ж<two<V>> t, nint n) => default!;
 
+                internal static /*[5]*/ array<V> value<V>(this one<V> o, nint n) => default!;
+                internal static /*[6]*/ array<V> value<V>(this ж<two<V>> t, nint n) => default!;
+
                 internal static /*[7]*/ array<V> far<V>(this ref one<V> o) => default!;
                 internal static /*[8]*/ array<V> far<V>(this ж<two<V>> t, nint n) => default!;
 
@@ -438,7 +442,7 @@ public class MemberRecordGeneratorTests
 
         string[] generated = driver.GetRunResult().GeneratedTrees.Select(tree => tree.ToString()).ToArray();
 
-        CollectionAssert.AreEqual(new[] { "alone -1 func()([9])", "far -1 func()([7])", "far -1 func()([8])", "mix -1 func()([5])" },
+        CollectionAssert.AreEqual(new[] { "alone -1 func()([9])", "far -1 func()([7])", "far -1 func()([8])", "mix -1 func()([5])", "value -1 func()([5])" },
             Recorded(generated, "GoParamSigDims").Select(record => Regex.Replace(record, " new .* }", "")).ToArray());
     }
 

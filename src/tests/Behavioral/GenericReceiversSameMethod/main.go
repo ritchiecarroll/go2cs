@@ -60,6 +60,17 @@ func (t *two[V]) both(v V) [3]V {
 	return [3]V{t.m[0].v, t.m[1].v, v}
 }
 
+// A value receiver has such an overload too.
+type three[V any] struct{ v V }
+
+func (o three[V]) value(v V) [2]V { return [2]V{o.v, v} }
+
+func (t *two[V]) value(v V) [3]V {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return [3]V{t.m[0].v, t.m[1].v, v}
+}
+
 func plain(f func([4]int) int) [5]int { return [5]int{f([4]int{1, 2, 3, 4})} }
 
 func main() {
@@ -70,6 +81,7 @@ func main() {
 	t.m[0].visit(func(a [2]int) { fmt.Println(a) })
 	t.visit(func(a [3]int) { fmt.Println(a) })
 	fmt.Println(t.m[0].both(7), t.both(8))
+	fmt.Println(three[int]{8}.value(9), t.value(10))
 
 	p := reflect.TypeOf(plain)
 	fmt.Println(plain(func(a [4]int) int { return len(a) }), p.In(0).In(0).Len(), p.Out(0).Len())
