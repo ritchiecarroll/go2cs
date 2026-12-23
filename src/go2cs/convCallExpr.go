@@ -562,7 +562,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				// parameter (`interface{ Get() T }(b)` in a generic function) is not lifted: the lift is non-generic and
 				// would name an unbound T (CS0246), so the literal stays raw and the conversion refuses it by name.
 				if iface, ok := ifaceType.(*types.Interface); ok && conversionOnlyInterfaceLiteral(iface.String()) &&
-					!literalMentionsTypeParam(iface) && !v.liftedTypeExists(ifaceLit) && lookupAnyDynamicTypeName(iface.String()) == "" {
+					!literalMentionsTypeParam(iface) && !v.liftedTypeExists(ifaceLit) && lookupAnyDynamicTypeName(liftSignature(iface)) == "" {
 					v.convInterfaceType(ifaceLit, DefaultIdentContext())
 				}
 

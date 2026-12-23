@@ -289,7 +289,7 @@ func collectSharedAnonTypes(files []FileEntry, info *types.Info, pkg *types.Pack
 
 				t := info.TypeOf(node.(ast.Expr))
 
-				if !mentionsTypeParam(t, map[types.Type]bool{}) && !mentionsLocalType(t, map[types.Type]bool{}) {
+				if !mentionsTypeParam(t, map[types.Type]bool{}) && !mentionsLocalType(t) {
 					shared[t.String()] = false
 				}
 
@@ -432,61 +432,69 @@ func isSharedAnonType(t types.Type) bool {
 	}
 
 	_, shared := packageSharedAnonTypes[t.String()]
-	return shared && !mentionsLocalType(t, map[types.Type]bool{})
+	return shared && !mentionsLocalType(t)
 }
 
 // mentionsLocalType reports whether t names a type declared inside a function.
-func mentionsLocalType(t types.Type, seen map[types.Type]bool) bool {
-	if t == nil || seen[t] {
-		return false
-	}
+func mentionsLocalType(t types.Type) bool {
+	return len(localTypesIn(t)) > 0
+}
 
-	seen[t] = true
+// localTypesIn returns the function-local named types t mentions, in the order it mentions them, each once.
+func localTypesIn(t types.Type) []*types.Named {
+	var found []*types.Named
 
-	switch typ := types.Unalias(t).(type) {
-	case *types.Named:
-		if functionLocalNamed(typ) {
-			return true
+	seen := map[types.Type]bool{}
+
+	var visit func(t types.Type)
+
+	visit = func(t types.Type) {
+		if t == nil || seen[t] {
+			return
 		}
 
-		for i := range typ.TypeArgs().Len() {
-			if mentionsLocalType(typ.TypeArgs().At(i), seen) {
-				return true
+		seen[t] = true
+
+		switch typ := types.Unalias(t).(type) {
+		case *types.Named:
+			if functionLocalNamed(typ) {
+				found = append(found, typ)
 			}
-		}
-	case *types.Pointer:
-		return mentionsLocalType(typ.Elem(), seen)
-	case *types.Slice:
-		return mentionsLocalType(typ.Elem(), seen)
-	case *types.Array:
-		return mentionsLocalType(typ.Elem(), seen)
-	case *types.Chan:
-		return mentionsLocalType(typ.Elem(), seen)
-	case *types.Map:
-		return mentionsLocalType(typ.Key(), seen) || mentionsLocalType(typ.Elem(), seen)
-	case *types.Signature:
-		for _, tuple := range []*types.Tuple{typ.Params(), typ.Results()} {
-			for i := range tuple.Len() {
-				if mentionsLocalType(tuple.At(i).Type(), seen) {
-					return true
+
+			for i := range typ.TypeArgs().Len() {
+				visit(typ.TypeArgs().At(i))
+			}
+		case *types.Pointer:
+			visit(typ.Elem())
+		case *types.Slice:
+			visit(typ.Elem())
+		case *types.Array:
+			visit(typ.Elem())
+		case *types.Chan:
+			visit(typ.Elem())
+		case *types.Map:
+			visit(typ.Key())
+			visit(typ.Elem())
+		case *types.Signature:
+			for _, tuple := range []*types.Tuple{typ.Params(), typ.Results()} {
+				for i := range tuple.Len() {
+					visit(tuple.At(i).Type())
 				}
 			}
-		}
-	case *types.Struct:
-		for i := range typ.NumFields() {
-			if mentionsLocalType(typ.Field(i).Type(), seen) {
-				return true
+		case *types.Struct:
+			for i := range typ.NumFields() {
+				visit(typ.Field(i).Type())
 			}
-		}
-	case *types.Interface:
-		for i := range typ.NumMethods() {
-			if mentionsLocalType(typ.Method(i).Type(), seen) {
-				return true
+		case *types.Interface:
+			for i := range typ.NumMethods() {
+				visit(typ.Method(i).Type())
 			}
 		}
 	}
 
-	return false
+	visit(t)
+
+	return found
 }
 
 // sharedAnonTypeIsPublic reports whether t is one whose lift has to be public.
@@ -495,7 +503,7 @@ func sharedAnonTypeIsPublic(t types.Type) bool {
 	defer packageLock.Unlock()
 
 	return t != nil && len(packageSharedAnonTypes) > 0 && packageSharedAnonTypes[t.String()] &&
-		!mentionsLocalType(t, map[types.Type]bool{})
+		!mentionsLocalType(t)
 }
 
 // liftUncalledInstantiationAnonStructs lifts the written type arguments of a generic FUNCTION instantiation

@@ -2477,7 +2477,7 @@ func (v *Visitor) implicitConvStructTypeName(t types.Type) string {
 		return name
 	}
 
-	signature := t.String()
+	signature := liftSignature(t)
 
 	if name := lookupDynamicTypeName(signature); name != "" {
 		return name

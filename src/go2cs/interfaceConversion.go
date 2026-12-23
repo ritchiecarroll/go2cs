@@ -2970,14 +2970,14 @@ func (v *Visitor) interfaceSlotTypeName(interfaceType types.Type) string {
 		// `-tests` conversion), its answer stands.
 		if name, ok := v.liftedTypeMap[interfaceType]; ok {
 			interfaceTypeName = name
-		} else if name := v.importedDynamicInterfaceName(iface); name != "" && lookupProductionDynamicTypeName(interfaceType.String()) == "" {
+		} else if name := v.importedDynamicInterfaceName(iface); name != "" && lookupProductionDynamicTypeName(liftSignature(interfaceType)) == "" {
 			interfaceTypeName = name
-		} else if name := lookupDynamicTypeName(interfaceType.String()); name != "" {
+		} else if name := lookupDynamicTypeName(liftSignature(interfaceType)); name != "" {
 			interfaceTypeName = name
-		} else if name := lookupProductionDynamicTypeName(interfaceType.String()); name != "" {
+		} else if name := lookupProductionDynamicTypeName(liftSignature(interfaceType)); name != "" {
 			interfaceTypeName = name
 		} else {
-			interfaceTypeName = dynamicTypeMarker(interfaceType.String())
+			interfaceTypeName = dynamicTypeMarker(liftSignature(interfaceType))
 		}
 	} else {
 		interfaceTypeName = convertToCSTypeName(v.getFullyQualifiedTypeName(interfaceType, false))
