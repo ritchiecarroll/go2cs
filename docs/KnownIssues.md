@@ -4471,7 +4471,8 @@ runtime error: the length of [?]int is not known (the length of [?]int is not ca
 ```
 
 where Go answers. `reflect.TypeOf(f).Out(0).Len()` gives `3` for `f := func() [3]int { … }`, as Go does, and every
-route to a defined type, `type FR func() [3]int`, gives `3` too. These panic:
+route to a defined type, `type FR func() [3]int`, gives `3` too (of a generic type `K[T any] func() T`, only a value knows
+the length that a type argument `[3]int` has). These panic:
 
 - `reflect.TypeFor[func() [3]int]().Out(0).Len()`, and any other unnamed func type named only as a type argument;
 - the type of a nil func value, `reflect.TypeOf(g).Out(0)` for `var g func() [3]int`;

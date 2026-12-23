@@ -68,6 +68,25 @@ partial struct fields {
 
 internal static partial T second<T>(this generic<T> g, T v) { return g(v)[1].ΔCopy(); }
 
+[return: GoSigDims("func()(,[2])")] internal delegate (T, array<nint>) over<T>(T _);
+
+[return: GoSigDims("func()([2])")] internal delegate array<T> arrayOf<T>();
+
+internal static (/*[3]*/ array<nint>, /*[2]*/ array<nint>) over3(/*[3]*/ array<nint> a) {
+    a = a.Clone();
+
+    return (a.Clone(), new nint[]{}.array(2));
+}
+
+internal static (/*[4]*/ array<nint>, /*[2]*/ array<nint>) over4(/*[4]*/ array<nint> a) {
+    a = a.Clone();
+
+    return (a.Clone(), new nint[]{}.array(2));
+}
+
+internal static /*[2][3]*/ array<array<nint>> array3() { return new array<nint>[]{}.array(2, () => new(3)); }
+internal static /*[2][4]*/ array<array<nint>> array4() { return new array<nint>[]{}.array(2, () => new(4)); }
+
 internal static /*[2]*/ array<T> twice<T>(T v) { return array<T>([v.ΔCopy(), v.ΔCopy()]); }
 
 partial struct byValue {
@@ -158,6 +177,11 @@ internal static void main() {
     }
     fmt.Println(reflect.TypeFor<generic<@string>>().Out(0), AreEqual(reflect.TypeFor<generic<@string>>(), reflect.TypeFor<generic<nint>>()));
     locally();
+
+    var (o3, o4) = (reflect.TypeOf(new over<array<nint>>(over3)), reflect.TypeOf(new over<array<nint>>(over4)));
+    fmt.Println(o3.In(0), o3.Out(0), o3.Out(1), o4.In(0), o4.Out(0), o4.Out(1), AreEqual(o3, o4));
+    var (a3, a4) = (reflect.TypeOf(new arrayOf<array<nint>>(array3)), reflect.TypeOf(new arrayOf<array<nint>>(array4)));
+    fmt.Println(a3.Out(0), a4.Out(0), AreEqual(a3, a4));
 
     var made = reflect.MakeFunc(reflect.TypeFor<single>(), [GoFunc("main.func13")] (slice<reflect.Value> _) => slice<reflect.Value>([reflect.ValueOf(array<nint>([7, 8]))]));
     fmt.Println(AreEqual(made.Type(), reflect.TypeFor<single>()), made.Interface()._ᶠ<single>()());

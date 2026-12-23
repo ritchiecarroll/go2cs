@@ -999,7 +999,8 @@ results' signature with no parameters, `func()(` slots `)`. A func literal, a lo
 interface member or the delegate of a defined func type carries the same text on its return value,
 `[return: GoSigDims("func()([3])")]`. The delegate's makes a defined func type ONE type to `reflect`,
 whether reached through a value or through a field, a type argument or a nil value, which have only
-the type (`GoReflect.DelegateTypeDims`).
+the type (`GoReflect.DelegateTypeDims`). For a generic type over an array the declaration cannot state
+the type argument's length, so `GoSigDims.Union` joins what the declaration and a value state.
 
 ```go
 func retArr() [4]int32 { return [4]int32{} }

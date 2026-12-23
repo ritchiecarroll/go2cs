@@ -9,6 +9,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using go;
 using abi = go.@internal.abi_package;
 using reflect = go.reflect_package;
+using SigDims = go.golib.GoSigDims;
 
 namespace GolibTests;
 
@@ -72,6 +73,21 @@ public class DefinedContainerDimsTests
 
         Assert.AreEqual((nint)2, reflect.TypeFor<DefinedFuncParam>().In(0).In(0).Len(), "TypeFor[P]().In(0).In(0).Len()");
         Assert.IsTrue(builtin.AreEqual(reflect.TypeFor<DefinedFuncParam>(), reflect.TypeOf(value)), "TypeFor[P]() == TypeOf(p)");
+    }
+
+    // `type P[T any] func(T) (T, [2]int)` over `[3]int`: only the value knows the 3, and the declaration knows the 2.
+    [TestMethod]
+    public void ADeclarationAndAValueCompleteEachOthersSignature()
+    {
+        SigDims declared = SigDims.Parse("func(,func([2],))(,[2],[4])");
+        SigDims value = SigDims.Parse("func(,func(,[5]))([3],,[4][6])");
+
+        Assert.AreEqual("func(,func([2],[5]))([3],[2],[4][6])", SigDims.Union(declared, value)!.Text);
+        Assert.AreEqual("func(,func([2],[5]))([3],[2],[4][6])", SigDims.Union(value, declared)!.Text);
+        Assert.AreSame(declared, SigDims.Union(declared, null), "no value");
+        Assert.AreSame(value, SigDims.Union(null, value), "no declaration");
+        Assert.AreSame(declared, SigDims.Union(declared, SigDims.Parse(declared.Text)), "one text");
+        Assert.IsNull(SigDims.Union(null, null));
     }
 
     [TestMethod]

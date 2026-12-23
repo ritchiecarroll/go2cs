@@ -61,6 +61,17 @@ type generic[T any] func(T) [2]T
 
 func (g generic[T]) second(v T) T { return g(v)[1] }
 
+// The lengths of a type argument are the value's to state, and the rest is the declaration's.
+type (
+	over[T any]    func(T) (T, [2]int)
+	arrayOf[T any] func() [2]T
+)
+
+func over3(a [3]int) ([3]int, [2]int) { return a, [2]int{} }
+func over4(a [4]int) ([4]int, [2]int) { return a, [2]int{} }
+func array3() [2][3]int               { return [2][3]int{} }
+func array4() [2][4]int               { return [2][4]int{} }
+
 func twice[T any](v T) [2]T { return [2]T{v, v} }
 
 type byValue struct{ n int }
@@ -121,6 +132,11 @@ func main() {
 	}
 	fmt.Println(reflect.TypeFor[generic[string]]().Out(0), reflect.TypeFor[generic[string]]() == reflect.TypeFor[generic[int]]())
 	locally()
+
+	o3, o4 := reflect.TypeOf(over[[3]int](over3)), reflect.TypeOf(over[[4]int](over4))
+	fmt.Println(o3.In(0), o3.Out(0), o3.Out(1), o4.In(0), o4.Out(0), o4.Out(1), o3 == o4)
+	a3, a4 := reflect.TypeOf(arrayOf[[3]int](array3)), reflect.TypeOf(arrayOf[[4]int](array4))
+	fmt.Println(a3.Out(0), a4.Out(0), a3 == a4)
 
 	made := reflect.MakeFunc(reflect.TypeFor[single](), func([]reflect.Value) []reflect.Value {
 		return []reflect.Value{reflect.ValueOf([2]int{7, 8})}
