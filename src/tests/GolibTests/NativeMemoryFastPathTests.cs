@@ -215,7 +215,7 @@ public unsafe class NativeMemoryFastPathTests
 
         object owner = builtin.Ꮡ(1L);
         ManagedPointerTokens.Register(Base, owner);
-        Assert.IsTrue(ManagedPointerTokens.IsTokenArithmetic(Above), "the premise: the predicate takes it for arithmetic");
+        Assert.IsFalse(ManagedPointerTokens.IsTokenArithmetic(Above), "no token has a user-memory address");
 
         @unsafe.Pointer p = (@unsafe.Pointer)(uintptr)Above;
 
@@ -224,6 +224,35 @@ public unsafe class NativeMemoryFastPathTests
         Assert.AreEqual(Above, (nuint)(uintptr)builtin.Ꮡ(@unsafe.Slice(@unsafe.Pointer.To<long>(p), 4), 0), "unsafe.Slice((*int64)(p), 4)");
         Assert.AreEqual(Above, (nuint)(uintptr)builtin.Ꮡ(@unsafe.Pointer.View<long>(p, 0, 4, 4), 0), "(*[4]int64)(p)[:]");
         GC.KeepAlive(owner);
+    }
+
+    // The same for a pointer that CARRIES its box, `(*page)(unsafe.Pointer(&data[4096]))` over a mapped file (bbolt's db.page): it
+    // skips the early exit above. A mapping starts at a multiple of 4 GiB in one start of a program and not in the next, so the
+    // test registers that multiple itself, below memory it can read.
+    [TestMethod]
+    public void APointerIntoMemoryAboveARegisteredRoundAddressIsNoTokenArithmetic()
+    {
+        long* memory = (long*)NativeMemory.AllocZeroed(64);
+
+        try
+        {
+            memory[1] = 11;
+            memory[2] = 22;
+
+            object owner = builtin.Ꮡ(1L);
+            ManagedPointerTokens.Register((nuint)memory & ~(nuint)0xFFFFFFFF, owner);
+
+            ж<array<byte>> data = NativeArrayBox<byte>.Over((nuint)memory, 64);
+            @unsafe.Pointer page = @unsafe.Pointer.FromPinnedBox(data.at<byte>(8));
+
+            Assert.AreEqual(11L, @unsafe.Pointer.To<long>(page).Value, "*(*int64)(unsafe.Pointer(&data[8]))");
+            Assert.AreEqual(22L, @unsafe.Pointer.To<long>(@unsafe.Add(page, 8)).Value, "*(*int64)(unsafe.Add(page, 8))");
+            GC.KeepAlive(owner);
+        }
+        finally
+        {
+            NativeMemory.Free(memory);
+        }
     }
 
     // Two pages, the first not readable: the address of the second. Never freed: a test's worth of memory.
