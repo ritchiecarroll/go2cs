@@ -511,3 +511,43 @@ func TestACgoTestHostCompilesAnInternalBenchmarkTable(t *testing.T) {
 	})
 	cgoTestsWantPass(t, record, "TestTheBenchmarkTableIsNamed")
 }
+
+const cgoHostTestTableTest = `package cgot4
+
+import "testing"
+
+// suite is go-sqlite3's shape (sqlite3_test.go: a table of {Name, F} that its TestSuite runs through t.Run).
+var suite = []testing.InternalTest{
+	{Name: "TestHalfOfFour", F: testHalfOfFour},
+	{Name: "TestHalfOfSix", F: testHalfOfSix},
+}
+
+func testHalfOfFour(t *testing.T) {
+	if got := Half(4); got != 2 {
+		t.Errorf("Half(4) = %v, want 2", got)
+	}
+}
+
+func testHalfOfSix(t *testing.T) {
+	if got := Half(6); got != 3 {
+		t.Errorf("Half(6) = %v, want 3", got)
+	}
+}
+
+func TestSuite(t *testing.T) {
+	for _, test := range suite {
+		t.Run(test.Name, test.F)
+	}
+}
+`
+
+// go-sqlite3's TestSuite and the eight tests under it: the host runs a table of testing.InternalTest that a test reads
+// for itself, and every test in the table passes on both sides under the name that the table gives it.
+func TestACgoTestHostRunsAnInternalTestTable(t *testing.T) {
+	record := cgoTestsWithHost(t, "cgot4", map[string]string{
+		"cgot4.go":            cgoTestsFixture,
+		"cgot4_plain.go":      cgoTestsFixturePlain,
+		"cgot4_suite_test.go": cgoHostTestTableTest,
+	})
+	cgoTestsWantPass(t, record, "TestSuite", "TestSuite/TestHalfOfFour", "TestSuite/TestHalfOfSix")
+}
