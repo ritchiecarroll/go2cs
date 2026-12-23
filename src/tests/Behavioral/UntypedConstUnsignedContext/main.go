@@ -22,7 +22,51 @@ func take32(u uint32) uint32 { return u }
 
 type mode uint32
 
+type small uint8
+
+// Arithmetic around a shift by a named constant is a constant in Go. The C# shift
+// is an int computed at run time, which converts to none of the types below by
+// itself: the whole takes its slot's type (andybalholm/brotli's context map).
+const (
+	maskBits = 9
+	unit     = 1
+)
+
+var (
+	packageMask uint32  = (1 << maskBits) - 1
+	bareMask    uint32  = 1<<maskBits - 1
+	namedMask   mode    = 1<<maskBits - 1
+	narrowMask  uint8   = 1<<(maskBits-5) - 1
+	negative    int8    = -(1 << (maskBits - 3)) + 1
+	nativeMask  uint    = 3 * (1<<maskBits - 1) / 2
+	addressMask uintptr = 1<<maskBits - 1
+	widest      uint32  = 1<<(maskBits+23) - 1
+	wideMask    uint64  = 1<<(maskBits+22) - unit
+	shifted     uint32  = (1<<maskBits - 1) << 2
+	table               = map[small]uint16{1<<(maskBits-6) - 1: 1<<maskBits + maskBits}
+)
+
+func masks(x uint32, y uint64, z mode, b small, n uint) (uint32, uint64, mode, small, uint32, uint32, bool) {
+	var s uint32 = (1<<maskBits - 1) << n
+
+	return x & (1<<maskBits - 1), y &^ (1<<maskBits - 1), z & (1<<maskBits - 1), b | (1<<(maskBits-6) - 1),
+		s, (1<<maskBits - 1) * x, x > 1<<maskBits-1
+}
+
+func constantMasks() {
+	var local uint32 = (1 << maskBits) - 1
+	local += 1<<maskBits - 1
+	c := make(chan small, 1<<(maskBits-6)-1)
+	c <- 1<<(maskBits-6) - 1
+	fmt.Println(packageMask, bareMask, namedMask, narrowMask, negative, nativeMask, addressMask, widest, wideMask, shifted, table)
+	fmt.Println(masks(0xFFFFFFFF, 1<<40, 0xFFFF, 0x80, 2))
+	fmt.Println(take32(1<<maskBits-1), []uint32{1<<maskBits - 1}, []mode{1<<maskBits - 1}, varint{inVal: 1<<maskBits - 1}, local, <-c, cap(c))
+	fmt.Printf("%T %T %v\n", uint32(1<<maskBits-1), mode(1<<maskBits-1), 1<<maskBits-1)
+}
+
 func main() {
+	constantMasks()
+
 	// Out of int32, fits int64, uint64 target: struct field, var, call argument.
 	a := varint{inVal: 0x7ffffffff + 1, wantVal: 0x3ffffffffff + 1, wantCnt: 6}
 	var d uint64 = 0x7ffffffff + 1
