@@ -1,13 +1,13 @@
 <#
 .SYNOPSIS
     Post-publish smoke for the nugetgo wave on go.* 1.26.12.1: a consumer restore AND build of every package the
-    four PIN sheets publish, from nuget.org, next to go.fmt at the release, plus the break-floor control. One
-    command, run after S4's last push:
+    PIN sheet (S1) publishes, from nuget.org, next to go.fmt at the release, plus the break-floor control. One
+    command, run after S1's block 5 has listed all nine:
 
-        pwsh -NoProfile -File docs/phase4/nugetgo-1-26-10-4/Test-PostPublishRestore.ps1
+        pwsh -NoProfile -File docs/phase4/nugetgo-1-26-12-1/Test-PostPublishRestore.ps1
 
 .DESCRIPTION
-    The packages, their versions and the release are read from the sheets beside this script (each sheet's block 1
+    The packages, their versions and the release are read from the sheet beside this script (its block 1
     `$Release` line and its `$Kits` rows), never listed here. For each package it restores two throwaway net10.0
     consumer projects under a fresh temp folder, each with a nuget.config that clears every source but -Source and
     an empty, private packages folder:
@@ -26,7 +26,7 @@
     finding.
 
     The floor control (the last row, '<kit>-floor') is the build's red arm. It takes the -FloorControl kit's PREVIOUS
-    revision (the sheet's Rev less one; uuid rev 3 for this wave), built on an earlier release, and references it
+    revision (the sheet's Rev less one; uuid rev 4 for this wave), built on an earlier release, and references it
     beside go.fmt at the release. The release it was built on is read from that revision's own nuspec (nuget.org's
     flat container, or a local folder source), the lower bound of its go.lib range (go.* 1.26.11.1 for this wave),
     never derived from the release: a hop that moves the minor version (1.26.10.3 to 1.26.11.1) has no "release less
@@ -82,7 +82,7 @@ if ((dotnet --version) -notlike '10.*') { throw 'dotnet is not .NET 10: point DO
 
 # ---- the packages, from the sheets -------------------------------------------------------------------------------
 $sheets = @(Get-ChildItem -LiteralPath $PSScriptRoot -Filter 'S?-PIN-SHEET.md' | Sort-Object Name)
-if ($sheets.Count -ne 4) { throw "expected the four PIN sheets beside this script, found $($sheets.Count)" }
+if ($sheets.Count -ne 1) { throw "expected the one PIN sheet beside this script, found $($sheets.Count)" }
 $releases = @()
 $kits = [ordered]@{}
 $kitRe = "Name = '(?<name>[^']+)';\s*Base = '(?<base>[^']+)';\s*Rev = '(?<rev>[0-9]+)';\s*Id = '(?<id>[^']+)'"
