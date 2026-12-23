@@ -995,8 +995,11 @@ problem: a result has no value to measure, and a multi-result func returns a `Va
 elements have no attribute position. So a declaration states each array result's dims as a comment
 before that result's type, a lone result or a tuple element, and go2cs-gen records the results as
 one `GoParamSigDimsAttribute` at position `-1`, "the method's own results", whose text is the
-results' signature with no parameters, `func()(` slots `)`. A func literal, a local function or an
-interface member carries the same text on its return value, `[return: GoSigDims("func()([3])")]`.
+results' signature with no parameters, `func()(` slots `)`. A func literal, a local function, an
+interface member or the delegate of a defined func type carries the same text on its return value,
+`[return: GoSigDims("func()([3])")]`. The delegate's makes a defined func type ONE type to `reflect`,
+whether reached through a value or through a field, a type argument or a nil value, which have only
+the type (`GoReflect.DelegateTypeDims`).
 
 ```go
 func retArr() [4]int32 { return [4]int32{} }
@@ -1032,6 +1035,14 @@ partial interface IR {
 }
 ```
 
+```go
+type hashFunc func([]byte) [32]byte
+```
+<!-- source: src/tests/Behavioral/ReflectDefinedFuncResultDims/main.cs.target:11 -->
+```csharp
+[return: GoSigDims("func()([32])")] public delegate array<byte> hashFunc(slice<byte> _);
+```
+
 The reader stores the results one slot past the parameters, and `GoReflect.FuncSigDims` and
 `GoReflect.MethodSigDims` fold them into the same `GoSigDims` as the results' dims, so `Out(i)` of the
 top-level func type knows its length exactly as `Out(i)` of a nested one does. A `-1` record on a
@@ -1057,7 +1068,8 @@ an interface method,
 checks that `FuncOf` over arrays, a pointer to an array and a func-typed parameter equals `TypeOf` of
 the matching declaration with the same lengths on both sides, and checks that the two uncarried
 positions refuse rather than answer a wrong length. `tests/Behavioral/ArrayTypeArgZeroRefusals` pins
-the attribute form on two lambdas. `GenTests.MemberRecordGeneratorTests` pins the `-1` record.
+the attribute form on two lambdas. `tests/Behavioral/ReflectDefinedFuncResultDims` compares each defined
+func type's field, value and nil value. `GenTests.MemberRecordGeneratorTests` pins the `-1` record.
 
 <!-- 2026-12-06, i9 P1 (claude/i9-g5-sig-dims-nested), COORD rulings that day: G5's reflect sweep read
      TestReflectMakeFuncCallABI and its three subtests undisclosed (the B2 Zero refusal firing on In(0).In(0));
