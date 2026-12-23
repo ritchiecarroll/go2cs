@@ -1215,6 +1215,9 @@ Or, for Visual Studio, put it in your `.csproj`, which makes your project's refe
      "checks: 69 ok, 0 failed" after each. Nothing named at all: rc 1, NETSDK1004 for structs,
      internal/syscall/windows/sysdll and internal/runtime/syscall/windows. The
      converted uuid built by itself with nothing named: 114 projects once, rc 0. Not run on Windows or macOS.
+     How often, builds from nothing on that box without the workaround: 2 of 9 failed, the second in GenerateDepsFile for
+     internal/runtime/syscall/linux (golib.dll not found); a build again after that failure passed. The script itself at
+     35cdde844d: 1 of 4 failed.
      The test script still builds with the variable alone; naming both flags there is on the list after the release. -->
 
 ## Ubuntu's packaged .NET 10 can end a converted program early
