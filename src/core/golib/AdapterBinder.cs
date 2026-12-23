@@ -191,6 +191,20 @@ namespace go;
     /// </remarks>
     public static void ResolveReceiverMethods(Type element, string name, out MethodInfo? byPtr, out MethodInfo? byVal)
     {
+        FindReceiverMethods(element, name, out byPtr, out byVal);
+
+        // The caller binds what it is handed: a method this program cannot close is refused by name.
+        if (byPtr is not null && GoTypeExtensions.IsRefusedGoMethod(byPtr))
+            throw GoTypeExtensions.CannotCloseGoMethod(byPtr, element);
+
+        if (byVal is not null && GoTypeExtensions.IsRefusedGoMethod(byVal))
+            throw GoTypeExtensions.CannotCloseGoMethod(byVal, element);
+    }
+
+    // ResolveReceiverMethods without the refusal: either method may be one that could not be closed
+    // (GoTypeExtensions.IsRefusedGoMethod), and the caller asks once it knows which of the two it binds.
+    private static void FindReceiverMethods(Type element, string name, out MethodInfo? byPtr, out MethodInfo? byVal)
+    {
         ResolveReceiverMethods(element, name, false, out byPtr, out byVal);
 
         if (byPtr is null && byVal is null)
@@ -477,17 +491,24 @@ namespace go;
         bool[] dereference = new bool[methodNames.Length];
         MethodInfo?[] valueMethods = new MethodInfo?[methodNames.Length];
         Func<object, Delegate>?[]? variadic = null;
+        MethodInfo? refused = null;
 
         for (int i = 0; i < methodNames.Length; i++)
         {
-            ResolveReceiverMethods(element, methodNames[i], out MethodInfo? byPtr, out MethodInfo? byVal);
+            FindReceiverMethods(element, methodNames[i], out MethodInfo? byPtr, out MethodInfo? byVal);
 
             MethodInfo? bound = isPointer ? byPtr ?? byVal : byVal;
 
-            // A generic type's method arrives CLOSED over the value's type arguments: the candidate source closes it
-            // (GoTypeExtensions.CloseGoMethod), so no open definition reaches this binder.
             if (bound is null)
                 return false;
+
+            // A generic type's method arrives CLOSED over the value's type arguments, or as one that could not be closed
+            // (GoTypeExtensions.CloseGoMethod). That one is refused below, once no other method turns out to be missing.
+            if (GoTypeExtensions.IsRefusedGoMethod(bound))
+            {
+                refused ??= bound;
+                continue;
+            }
 
             // A member the shell forwards through a bound delegate: its variadic tail is a Span no invoker can box.
             if (VariadicDelegateType(spec, methodNames[i]) is { } delegateType)
@@ -504,6 +525,9 @@ namespace go;
             dereference[i] = isPointer && ReferenceEquals(bound, byVal);
             valueMethods[i] = dereference[i] ? bound : null;
         }
+
+        if (refused is not null)
+            throw GoTypeExtensions.CannotCloseGoMethod(refused, element);
 
         binding = new GoShellBinding(invokers, dereference, valueMethods, isPointer ? valueType : null, variadic);
         return true;
