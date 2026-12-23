@@ -27,6 +27,8 @@ internal static void based() {
     fmt.Println(named.Read(f), named.Read(l), named.Read(c));
     fmt.Println(hand.Renamed((small)1), hand.Renamed((fmt.Stringer)((small)2)), hand.Nested((small)3));
     fmt.Println(hand.Big((small)4), hand.Big<hand.big>(textᴠbig.ᐧFrom(((text)((small)5)))));
+    var n = hand.BigAs((small)6);
+    fmt.Println(n, AreEqual(n, ((named.Namer)((small)6))), hand.BigAs<hand.big>(textᴠbig.ᐧFrom(((text)default))) == nil);
 }
 
 partial interface later :

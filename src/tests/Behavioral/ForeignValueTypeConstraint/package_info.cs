@@ -57,6 +57,7 @@ using static go.main_package;
 [assembly: GoImplement<small, go.ForeignValueTypeConstraint.lib.hand_package.nested>]
 [assembly: GoImplement<small, go.ForeignValueTypeConstraint.lib.hand_package.stringish>]
 [assembly: GoImplement<small, go.ForeignValueTypeConstraint.lib.hand_package.wide>]
+[assembly: GoImplement<small, go.ForeignValueTypeConstraint.lib.named_package.Namer>]
 [assembly: GoImplement<small, here_S>]
 [assembly: GoImplement<small, text>]
 [assembly: GoImplement<text, go.ForeignValueTypeConstraint.lib.hand_package.Written_S>]
@@ -87,7 +88,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("bases.go", "bases.cs", "ABAclJSYgoKCgoKC")]
+[assembly: GoPositionMap("bases.go", "bases.cs", "ABAclJSYgoKCgoKCgoI=")]
 [assembly: GoPositionMap("main.go", "main.cs", "AAseuJSUlIKCgoKCgoKClIKCgoKCgpKCgoKUgoKCgoKCgoKCgoKCgg==", "33-33:1;33-33:2;40-40:3", "", "", "46:15")]
 [assembly: GoPositionMap("middle.go", "middle.cs", "AA4c2JaCgoKCkpKCgoKSprjYoAAMEJCWgoKCgoKCgoKCgoKC")]
 // </GoSourcePositionMaps>

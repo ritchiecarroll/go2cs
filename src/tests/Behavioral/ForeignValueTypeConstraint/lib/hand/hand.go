@@ -82,3 +82,6 @@ type big interface {
 }
 
 func Big[S big](s S) string { return lib.Name(s) + " " + named.Own(s) }
+
+// BigAs converts to the interface that is not big's C# base.
+func BigAs[S big](s S) named.Namer { return s }
