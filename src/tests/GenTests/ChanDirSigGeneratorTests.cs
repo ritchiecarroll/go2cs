@@ -201,4 +201,42 @@ public class ChanDirSigGeneratorTests
         StringAssert.Contains(refusal.GetMessage(), "Take(go.channel<nint>)");
         Assert.IsFalse(generated.Any(text => text.Contains("GoSigChanDir(\"Take\"")), "no entry is written for a refused key");
     }
+
+    // Two generic types of one package with a pointer method of one name: a key spells both ж<T> receivers typeof(ж<>),
+    // so an entry would name both, and golib read one's direction for the other's method. No entry is written for the
+    // ж<T> form there, and no error stops the build. A ref receiver's own key, one<>, is one method's.
+    [TestMethod]
+    public void ABoxedKeyOfAGenericReceiverThatAnotherMethodSharesIsNotWritten()
+    {
+        const string source = """
+            namespace go;
+
+            public sealed class ж<T> { }
+
+            public static partial class gen_package {
+                public partial struct one<V> { }
+                public partial struct two<V> { }
+
+                internal static void box<V>(this ж<one<V>> o, /*<-*/channel<V> c) { }
+                internal static void box<V>(this ж<two<V>> t, channel<V> c) { }
+
+                internal static void refs<V>(this ref one<V> o, /*<-*/channel<V> c) { }
+                internal static void refs<V>(this ref two<V> t, channel<V> c) { }
+
+                internal static void mix<V>(this ref one<V> o, channel<V> c) { }
+                internal static void mix<V>(this ж<two<V>> t, /*<-*/channel<V> c) { }
+
+                internal static void alone<V>(this ref two<V> t, /*<-*/channel<V> c) { }
+            }
+            """;
+
+        (string[] generated, Diagnostic[] diagnostics) = RunWithDiagnostics(source);
+        Assert.AreEqual(0, diagnostics.Length, string.Join("\n", diagnostics.Select(diagnostic => diagnostic.ToString())));
+
+        string part = generated.Single(text => text.Contains("partial class gen_package"));
+        Assert.AreEqual(3, part.Split("GoSigChanDir(").Length - 1, part);
+        StringAssert.Contains(part, Entry("refs", ["typeof(global::go.gen_package.one<>)", "typeof(global::go.channel<>)"], [Unstamped, Recv], []));
+        StringAssert.Contains(part, Entry("alone", ["typeof(global::go.gen_package.two<>)", "typeof(global::go.channel<>)"], [Unstamped, Recv], []));
+        StringAssert.Contains(part, Entry("alone", ["typeof(global::go.ж<>)", "typeof(global::go.channel<>)"], [Unstamped, Recv], []));
+    }
 }
