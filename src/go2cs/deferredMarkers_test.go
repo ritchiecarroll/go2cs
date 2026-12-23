@@ -273,3 +273,90 @@ func TestNoDeferredMarkerInTheCorpus(t *testing.T) {
 
 	t.Logf("files scanned per tree: %v", scanned)
 }
+
+// Guards the mark of a deferred func value that can hold a named function or method that recovers (collectRecoverForms).
+// The mark was looked for by the function's own signature, so a method expression's value, whose first parameter is the
+// receiver, an element of a slice or a map, taken for an instance of a generic function, and a generic function held as a
+// value had none, and the function's recover read nil. The controls take no mark: a func value of another shape, one that
+// only its own element type names, and a call that is not deferred.
+func TestDeferredFuncValueThatMayRecoverIsMarked(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	root := t.TempDir()
+
+	writeModuleFile(t, filepath.Join(root, "app", "go.mod"), "module example.com/fieldaccess\n\ngo 1.24\n")
+	writeModuleFile(t, filepath.Join(root, "app", "main.go"), `package main
+
+import "fmt"
+
+type T struct{ n int }
+
+type G[E any] struct{ v E }
+
+type wrap struct{ T }
+
+type recer interface{ rec() }
+
+type holder struct{ f func(*T) }
+
+func (t *T) rec()                       { fmt.Println(t.n, recover()) }
+func (t T) val(tag string, more ...int) { fmt.Println(t.n, tag, more, recover()) }
+func (g *G[E]) grec()                   { fmt.Println(g.v, recover()) }
+func free(tag string)                   { fmt.Println(tag, recover()) }
+func gfree[E any](v E, w bool)          { fmt.Println(v, w, recover()) }
+
+var global = (*T).rec
+
+func local(t *T)               { f := (*T).rec; defer f(t) }
+func value(t T)                { f := T.val; defer f(t, "a", 1) }
+func byPointer(t *T)           { f := (*T).val; defer f(t, "a") }
+func field(h holder, t *T)     { defer h.f(t) }
+func packageVar(t *T)          { defer global(t) }
+func promoted(w *wrap)         { f := (*wrap).rec; defer f(w) }
+func dynamic(r recer)          { f := recer.rec; defer f(r) }
+func ofGeneric(g *G[int])      { f := (*G[int]).grec; defer f(g) }
+func element(fs []func(string)) { defer fs[0]("e") }
+func entry(m map[string]func(*T), t *T) { defer m["k"](t) }
+func genericValue(f func(int, bool))    { defer f(1, true) }
+func instance()                { defer gfree[int](1, true) }
+
+func otherShape(f func(int, int, int))      { defer f(1, 2, 3) }
+func otherElement(fs []func(int, int, int)) { defer fs[0](1, 2, 3) }
+func otherReceiver(f func(*holder))         { defer f(nil) }
+func notDeferred(t *T)                      { f := (*T).rec; f(t) }
+
+func main() {
+	t := &T{1}
+	local(t)
+	value(*t)
+	byPointer(t)
+	field(holder{(*T).rec}, t)
+	packageVar(t)
+	promoted(&wrap{*t})
+	dynamic(t)
+	ofGeneric(&G[int]{1})
+	element([]func(string){free})
+	entry(map[string]func(*T){"k": (*T).rec}, t)
+	genericValue(gfree[int])
+	instance()
+	otherShape(func(a, b, c int) {})
+	otherElement([]func(int, int, int){func(a, b, c int) {}})
+	otherReceiver(func(*holder) {})
+	notDeferred(t)
+}
+`)
+
+	cs := readGenerated(t, filepath.Join(convertFieldAccessModule(t, root), "main.cs"))
+
+	for _, fn := range []string{"local(", "value(", "byPointer(", "field(", "packageVar(", "promoted(", "dynamic(", "ofGeneric(", "element(", "entry(", "genericValue(", "instance("} {
+		if body := funcBody(t, cs, fn); !strings.Contains(body, "recovers: true") {
+			t.Errorf("a deferred func value that may recover has no mark in %s:\n%s", fn, body)
+		}
+	}
+
+	for _, fn := range []string{"otherShape(", "otherElement(", "otherReceiver(", "notDeferred("} {
+		if body := funcBody(t, cs, fn); strings.Contains(body, "recovers: true") {
+			t.Errorf("a call that cannot reach a recovering function took the mark in %s:\n%s", fn, body)
+		}
+	}
+}

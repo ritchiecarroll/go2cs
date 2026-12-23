@@ -171,6 +171,51 @@ func besideTyped(n int, base int) int {
 	return base + 1<<(n&63)
 }
 
+// A shift whose count keeps it within 32 bits: arithmetic on it is int arithmetic all the same, and leaves them.
+func smallArithmetic(n int) (int, int, int, int) {
+	a := (1 << (n & 15)) * 1000000
+	b := 1<<(n&30) + 1<<(n&30)
+	c := (1<<(n&15) - 1) * 65536 * 4
+	d := -(1 << (n & 30)) * 3
+	return a, b, c, d
+}
+
+func smallShifted(n int) (int, int, int) {
+	a := 1 << (n & 15) << (n & 31)
+	b := (1000000 >> (n & 3)) * (1 << (n & 15))
+	c := ^(1 << (n & 15)) * 1000000
+	return a, b, c
+}
+
+func smallOperand(n int, base int) (int, int, bool) {
+	total := 3 * (1 << (n & 30))
+	total += (1 << (n & 30)) * 2
+	return total, base * (1 << (n & 30)) * 4, (1<<(n&15))*1000000 > 1<<31
+}
+
+func smallElement(n int) ([]int, pair, int) {
+	table := make([]int, 6)
+	table[(1<<(n&2))+1] = (1 << (n & 30)) * 5
+	return table, pair{low: (1 << (n & 15)) * 1000000, high: 7 * (1 << (n & 30)) / 7}, take((1 << (n & 15)) * 1000000)
+}
+
+// And where the value's own type is taken, it is an int.
+func smallBoxed(n int) (any, any, any) {
+	var a any = 1 << (n & 7)
+	b := []any{1 << (n & 7), 1000 >> (n & 31)}
+	return a, b[1], map[any]any{1 << (n & 3): -(1 << (n & 7))}[1<<(n&3)]
+}
+
+func smallAsserted(n int) (int, bool, bool) {
+	var a any = 1 << (n & 7)
+	v, ok := a.(int)
+	return v, ok, a == 1<<(n&7)
+}
+
+func smallGeneric(n int) (any, any) {
+	return id(1 << (n & 7)), any(max(1<<(n&3), 5))
+}
+
 func genericCount[N int | uint](n N) int {
 	return 1 << (n & 63)
 }
@@ -199,6 +244,15 @@ func main() {
 		fmt.Println(rightShift(n))
 		fmt.Println(literalArithmetic(n), typedReceiver(n), unmasked(n))
 		fmt.Println(inLiteral(n))
+		fmt.Println(smallArithmetic(n))
+		fmt.Println(smallShifted(n))
+		fmt.Println(smallOperand(n, 3))
+		fmt.Println(smallElement(n))
+		c, d, e := smallBoxed(n)
+		fmt.Printf("%v %T %v %T %v %T\n", c, c, d, d, e, e)
+		fmt.Println(smallAsserted(n))
+		h, i := smallGeneric(n)
+		fmt.Printf("%v %T %v %T\n", h, h, i, i)
 		fmt.Println(besideTyped(n, 5), genericCount(n), genericCount(uint(n)), genericResult[int](n), genericResult[int64](n))
 	}
 }

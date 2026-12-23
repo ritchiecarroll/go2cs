@@ -111,9 +111,10 @@ func collectRecoverForms(files []FileEntry, pkg *types.Package, info *types.Info
 	recoverers := make(map[types.Object]bool)
 
 	type recovererSignature struct {
-		name   string
-		method bool
-		sig    *types.Signature
+		name    string
+		method  bool
+		generic bool
+		sig     *types.Signature
 	}
 
 	var signatures []recovererSignature
@@ -143,7 +144,8 @@ func collectRecoverForms(files []FileEntry, pkg *types.Package, info *types.Info
 				recoverers[obj] = true
 
 				if sig, ok := obj.Type().(*types.Signature); ok {
-					signatures = append(signatures, recovererSignature{funcDecl.Name.Name, sig.Recv() != nil, withoutReceiver(sig)})
+					generic := sig.TypeParams().Len() > 0 || sig.RecvTypeParams().Len() > 0
+					signatures = append(signatures, recovererSignature{funcDecl.Name.Name, sig.Recv() != nil, generic, withoutReceiver(sig)})
 				}
 			}
 		}
@@ -186,7 +188,11 @@ func collectRecoverForms(files []FileEntry, pkg *types.Package, info *types.Info
 				continue
 			}
 
-			if types.Identical(plain, r.sig) {
+			if matchesSignature(plain, r.sig, r.generic) {
+				return true
+			}
+
+			if methodName == "" && r.method && isMethodExpressionOf(sig, r.name, r.sig, r.generic) {
 				return true
 			}
 		}
@@ -216,10 +222,12 @@ func collectRecoverForms(files []FileEntry, pkg *types.Package, info *types.Info
 func deferMayCallRecoverer(fun ast.Expr, info *types.Info, recoverers map[types.Object]bool, matches func(types.Type, string) bool) bool {
 	fun = ast.Unparen(fun)
 
-	// An instantiated generic callee (`f[T](x)`) is its base function.
+	// An instantiated generic callee (`f[T](x)`) is its base function; an element (`handlers[i](x)`) is a func value.
 	switch indexed := fun.(type) {
 	case *ast.IndexExpr:
-		fun = ast.Unparen(indexed.X)
+		if info.Types[indexed.Index].IsType() {
+			fun = ast.Unparen(indexed.X)
+		}
 	case *ast.IndexListExpr:
 		fun = ast.Unparen(indexed.X)
 	}
@@ -347,6 +355,45 @@ func recoverFlagName(funcDecl *ast.FuncDecl) string {
 	}
 
 	return recoverFlagLocalName
+}
+
+// matchesSignature reports whether a func value of type value can hold a function of type sig. A generic one is held
+// instantiated, so its shape decides alone: a mark too many costs nothing, since only a function that recovers reads it.
+func matchesSignature(value, sig *types.Signature, generic bool) bool {
+	return types.Identical(value, sig) || generic && value.Params().Len() == sig.Params().Len() &&
+		value.Results().Len() == sig.Results().Len() && value.Variadic() == sig.Variadic()
+}
+
+// isMethodExpressionOf reports whether a func value of type value can hold a method expression of a method: `me := (*T).rec`
+// takes the receiver as its first parameter, so its type is func(*T) where the method's own is func(). The first parameter's
+// type must have a method of the name, which a promotion or an interface gives it too; plain is the method's signature
+// without its receiver.
+func isMethodExpressionOf(value *types.Signature, name string, plain *types.Signature, generic bool) bool {
+	params := value.Params()
+
+	if params.Len() == 0 || value.Variadic() && params.Len() == 1 {
+		return false
+	}
+
+	rest := make([]*types.Var, 0, params.Len()-1)
+
+	for i := 1; i < params.Len(); i++ {
+		rest = append(rest, params.At(i))
+	}
+
+	if !matchesSignature(types.NewSignatureType(nil, nil, nil, types.NewTuple(rest...), value.Results(), value.Variadic()), plain, generic) {
+		return false
+	}
+
+	methods := types.NewMethodSet(params.At(0).Type())
+
+	for i := 0; i < methods.Len(); i++ {
+		if methods.At(i).Obj().Name() == name {
+			return true
+		}
+	}
+
+	return false
 }
 
 // withoutReceiver is a signature's parameters and results alone, for comparing a method with a func value.

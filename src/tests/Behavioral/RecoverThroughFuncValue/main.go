@@ -180,6 +180,109 @@ func second() {
 	panic("first")
 }
 
+// A named function or method that recovers, deferred through a func value. A method expression's value takes the
+// receiver as its first parameter, and an element of a slice or a map is a func value too.
+type target struct{ n int }
+
+func (t *target) rec() { inner = fmt.Sprint(t.n, recover()) }
+
+func (t target) val(tag string, more ...int) { inner = fmt.Sprint(t.n, tag, more, recover()) }
+
+func (b *box[T]) rec() { inner = fmt.Sprint(b.v, recover()) }
+
+func free(tag string) { inner = fmt.Sprint(tag, recover()) }
+
+func gfree[T any](v T) { inner = fmt.Sprint(v, recover()) }
+
+type recer interface{ rec() }
+
+type embeds struct{ target }
+
+type taker struct{ f func(*target) }
+
+var packageExpression = (*target).rec
+
+func methodExpression() {
+	f := (*target).rec
+	defer f(&target{1})
+	panic("method expression")
+}
+
+func methodExpressionOfValue() {
+	f := target.val
+	defer f(target{2}, "v", 3, 4)
+	panic("method expression of a value")
+}
+
+func methodExpressionByPointer() {
+	f := (*target).val
+	defer f(&target{3}, "p")
+	panic("method expression by pointer")
+}
+
+func methodExpressionField() {
+	t := taker{(*target).rec}
+	defer t.f(&target{4})
+	panic("method expression in a field")
+}
+
+func methodExpressionPackage() {
+	defer packageExpression(&target{5})
+	panic("method expression in a package variable")
+}
+
+func takes(f func(*target)) {
+	defer f(&target{6})
+	panic("method expression as a parameter")
+}
+
+func methodExpressionPromoted() {
+	f := (*embeds).rec
+	defer f(&embeds{target{7}})
+	panic("promoted method expression")
+}
+
+func methodExpressionInterface() {
+	f := recer.rec
+	defer f(&target{8})
+	panic("method expression of an interface")
+}
+
+func methodExpressionGeneric() {
+	f := (*box[string]).rec
+	defer f(&box[string]{"g"})
+	panic("method expression of a generic type")
+}
+
+func methodExpressionCalled() {
+	f := (*target).rec
+	defer func() { f(&target{9}) }()
+	panic("method expression called")
+}
+
+func sliceElement() {
+	fs := []func(string){nil, free}
+	defer fs[len(fs)-1]("slice")
+	panic("element of a slice")
+}
+
+func mapElement() {
+	fs := map[string]func(*target){"rec": (*target).rec}
+	defer fs["rec"](&target{10})
+	panic("element of a map")
+}
+
+func genericElement() {
+	fs := []func(int){gfree[int]}
+	defer fs[0](11)
+	panic("generic function in a slice")
+}
+
+func genericInstance() {
+	defer gfree[string]("i")
+	panic("instance of a generic function")
+}
+
 func answer(f func()) (s string) {
 	inner = nil
 	defer func() { s = fmt.Sprintf("inner %v, outer %v", inner, recover()) }()
@@ -205,6 +308,14 @@ func main() {
 		{"throughNamed", throughNamed}, {"storedCalled", storedCalled}, {"storedDeferred", storedDeferred},
 		{"deferRecoverCalled", deferRecoverCalled}, {"deferRecoverDeferred", deferRecoverDeferred},
 		{"nested", nested}, {"second", second},
+		{"methodExpression", methodExpression}, {"methodExpressionOfValue", methodExpressionOfValue},
+		{"methodExpressionByPointer", methodExpressionByPointer}, {"methodExpressionField", methodExpressionField},
+		{"methodExpressionPackage", methodExpressionPackage},
+		{"methodExpressionParameter", func() { takes((*target).rec) }},
+		{"methodExpressionPromoted", methodExpressionPromoted}, {"methodExpressionInterface", methodExpressionInterface},
+		{"methodExpressionGeneric", methodExpressionGeneric}, {"methodExpressionCalled", methodExpressionCalled},
+		{"sliceElement", sliceElement}, {"mapElement", mapElement},
+		{"genericElement", genericElement}, {"genericInstance", genericInstance},
 	}
 	const rounds, each = 4, 40
 	answers := make([]map[string]int, len(cases))
