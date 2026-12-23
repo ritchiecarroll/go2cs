@@ -1,7 +1,10 @@
 // Package dtpmlib declares a struct whose methods are promoted from an UNEXPORTED embed, and a defined type over it.
 package dtpmlib
 
-import "fmt"
+import (
+	"errors"
+	"fmt"
+)
 
 type inner struct{ n int }
 
@@ -32,3 +35,35 @@ func (d *D) BumpTwice(s string) {
 }
 
 func (d *D) Name() string { return "D.Name" }
+
+// hidden is an interface that no other package can name; Holder embeds it, Failure the predeclared error, Wrapped an
+// unexported struct over it, and Shown an exported interface below an unexported struct.
+type hidden interface{ Hid() string }
+
+type secret string
+
+func (s secret) Hid() string { return "hidden " + string(s) }
+
+func (s secret) Label() string { return "label " + string(s) }
+
+type Holder struct{ hidden }
+
+func NewHolder(s string) Holder { return Holder{secret(s)} }
+
+type Failure struct{ error }
+
+func NewFailure(s string) Failure { return Failure{errors.New(s)} }
+
+type middle struct{ hidden }
+
+type Wrapped struct{ middle }
+
+func NewWrapped(s string) Wrapped { return Wrapped{middle{secret(s)}} }
+
+type Labeler interface{ Label() string }
+
+type shown struct{ Labeler }
+
+type Shown struct{ shown }
+
+func NewShown(s string) Shown { return Shown{shown{secret(s)}} }

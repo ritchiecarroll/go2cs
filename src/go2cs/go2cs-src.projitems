@@ -366,6 +366,7 @@
     <None Include="$(MSBuildThisFileDirectory)definedOverAliasTargetRefusal.go" />
     <None Include="$(MSBuildThisFileDirectory)definedOverAliasTargetRefusal_test.go" />
     <None Include="$(MSBuildThisFileDirectory)definedTypeChain_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)definedTypeEntryPath_test.go" />
     <None Include="$(MSBuildThisFileDirectory)definedPlainCompare_test.go" />
     <None Include="$(MSBuildThisFileDirectory)definedTypePromotedForwarders.go" />
     <None Include="$(MSBuildThisFileDirectory)definedTypeTiedPromotions.go" />
