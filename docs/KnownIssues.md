@@ -3810,15 +3810,15 @@ same holds for every literal deferred with arguments that ends by calling `f`, s
 literal that calls `recover` and is called by a deferred function.
 
 So does a named function that calls `recover`, when the deferred function calls it, does not recover itself, and is deferred
-in one of three ways: as a method value kept in a variable (`f := t.clean; defer f()`), as a func value of a defined type, or
-as a func value with a result. It does so too when the two have the same name, as when a deferred `A.handle`, kept in a
-variable, calls `B.handle`.
+in one of four ways: as a method value kept in a variable (`f := t.clean; defer f()`), as a func value of a defined type, as
+a func value with a result, or as a func made by `reflect.MakeFunc`. It does so too when the two have the same name, as when a
+deferred `A.handle`, kept in a variable, calls `B.handle`.
 
 **Cause.** go2cs reads from the stack which function called the literal. When the call is the last thing the deferred
 literal does, optimized code leaves no frame for that literal. go2cs then compares the literal with the function that was
 deferred, and it does not know that function when it was deferred with arguments. Without stack-trace data it has no name
-to compare. A named function is compared by its name, and in the three ways above go2cs defers a small
-function of its own, which hides that name.
+to compare. A named function is compared by its name, and in the four ways above a small function
+that go2cs or reflect makes is deferred, which hides that name.
 
 **Workaround.** Call `recover` in the deferred function itself. To let the panic go on, do not call `recover` in `f`.
 <!-- 2026-12-22 (i9), claude/i9-aot-recover-frame. Found by the Native AOT pass at a9131cf867: row DeferRecoverInDeferred,
@@ -3833,8 +3833,9 @@ function of its own, which hides that name.
 ## A deferred func value can lose its `recover` {#a-deferred-func-value-can-lose-its-recover}
 
 **Symptom.** A `recover` that works in Go returns nil, and the panic goes on, when the deferred func was made by
-`reflect.MakeFunc` from a function that calls `recover`: `f := reflect.MakeFunc(t, fn).Interface().(func())` and then
-`defer f()`.
+`reflect.MakeFunc` from a function literal that calls `recover`:
+`f := reflect.MakeFunc(t, func(...) {...}).Interface().(func())` and then `defer f()`. A named function or a method in place of the literal recovers as in Go, if the package also has a named
+function of `f`'s own type that calls `recover`. Without one, it loses its `recover` too.
 
 **Cause.** go2cs decides at run time whether the function that calls `recover` is the deferred one. Here reflect's own code
 stands between the two.
