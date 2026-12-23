@@ -101,6 +101,37 @@ partial struct mixedPair {
 // below a struct embed of mixedPair; the struct or a shallower embed supplies its other methods.
 [global::go.GoPromoted(Depth = 2)] internal static @string Second(this mixedPair recvᴛ) => recvᴛ.pair.Second();
 
+partial struct nearPair {
+    /*embed*/ internal ж<pairHolder> pairHolder;
+    /*embed*/ internal pair pair;
+    internal @string name;
+}
+
+// Go method set entry for the promoted 'pair.Second()' - provided ONLY by the embedded
+// interface field in *nearPair's method set; see the pointer-only satisfaction record.
+[global::go.GoPromoted(Depth = 1)] internal static @string Second(this nearPair recvᴛ) => recvᴛ.pair.Second();
+
+internal static @string First(this ref nearPair n) { return n.name + " first"u8; }
+
+partial struct throughNear {
+    /*embed*/ internal ж<nearPair> nearPair;
+}
+
+// Go method set entry for the promoted 'pair.Second()' - selected through an interface embedded
+// below a struct embed of throughNear; the struct or a shallower embed supplies its other methods.
+[global::go.GoPromoted(Depth = 2)] internal static @string Second(this throughNear recvᴛ) => recvᴛ.pair.Second();
+
+partial struct nearPairOnly {
+    /*embed*/ internal pairHolder pairHolder;
+    /*embed*/ internal pair pair;
+}
+
+partial struct otherPair {
+}
+
+internal static @string First(this otherPair _) { return "other first"; }
+internal static @string Second(this otherPair _) { return "other second"; }
+
 partial struct NV {
     /*embed*/ public Worker Worker;
 }
@@ -240,6 +271,13 @@ internal static void main() {
         fmt.Println("mixedPair pair false");
     }
     fmt.Println("mixedPair.Second()", new mixedPair(pairHolder: new pairHolder(new pairImpl())).Second());
+
+    var near = Ꮡ(new nearPair(Ꮡ(new pairHolder(new pairImpl())), new otherPair(), "near"));
+    foreach (var (_, each) in range(slice<pair>([new nearPairжpair(near), new throughNear(near), new throughNearжpair(Ꮡ(new throughNear(near))), new nearPairOnly(new pairHolder(new pairImpl()), new otherPair())]))) {
+        fmt.Println("pair beside a deeper pair", each.First(), "/", each.Second());
+    }
+    var (_, isPair) = ((any)(near.Value))._<pair>(ᐧ);
+    fmt.Println("nearPair pair", isPair, (~near).pair.Second(), new throughNear(near).Second());
 
     {
         var (s, okΔ4) = ((any)new outerG(new wrapG(new sourceImpl())))._<Source<nint>>(ᐧ); if (okΔ4) {

@@ -47,7 +47,11 @@ using static go.main_package;
 [assembly: GoImplement<impl, Worker>]
 [assembly: GoImplement<impl, worker>]
 [assembly: GoImplement<nameOwn, Namer>]
+[assembly: GoImplement<nearPair, pair>(Pointer = true)]
+[assembly: GoImplement<nearPairOnly, pair>(Promoted = true)]
+[assembly: GoImplement<nearPairOnly, pair>]
 [assembly: GoImplement<nv, worker>(Promoted = true)]
+[assembly: GoImplement<otherPair, pair>]
 [assembly: GoImplement<outer, go.EmbeddedIfaceSecondAssert.ifacelib_package.Hidden>(Promoted = true)]
 [assembly: GoImplement<outerG, Source<nint>>(Promoted = true)]
 [assembly: GoImplement<outerp, go.EmbeddedIfaceSecondAssert.ifacelib_package.Hidden>(Promoted = true)]
@@ -56,6 +60,8 @@ using static go.main_package;
 [assembly: GoImplement<partialG, Namer>]
 [assembly: GoImplement<sourceImpl, Namer>]
 [assembly: GoImplement<sourceImpl, Source<nint>>]
+[assembly: GoImplement<throughNear, pair>(Pointer = true)]
+[assembly: GoImplement<throughNear, pair>]
 [assembly: GoImplement<wrap, go.EmbeddedIfaceSecondAssert.ifacelib_package.Hidden>(Promoted = true)]
 [assembly: GoImplement<wrapG, Namer>]
 [assembly: GoImplement<wrapG, Source<nint>>(Promoted = true)]
@@ -73,7 +79,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("EmbeddedIfaceSecondAssert.go", "EmbeddedIfaceSecondAssert.cs", "ACNCgoKCABgoABIeggAIDAAWJIIADBAADg6CgpSmgpSmgpSClJS0xAAQCIKClIKCgpSCgoKCgoKCgoKCgoKCgpaCgoKWgoKCgpSUgIKUpIKUlJSAgpSklIKCkoKUpII=", "202-207:1", "", "255=Invoke/1/1/5")]
+[assembly: GoPositionMap("EmbeddedIfaceSecondAssert.go", "EmbeddedIfaceSecondAssert.cs", "ACNCgoKCABgoABIeggAIDAAUHgARFoIADRqCAAwQAA4OgoKUpoKUpoKUgpSUtMQAEAiCgpSCgoKUgoKCgoKCgoKCgoKCgoKWgoKCloKCgoKUlICClKSClJSUgoKUgpSAgpSklIKCkoKUpII=", "231-236:1", "", "293=Invoke/1/1/5")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -102,7 +108,10 @@ public static partial class main_package
     internal partial struct impl {}
     internal partial struct mixedPair {}
     internal partial struct nameOwn {}
+    internal partial struct nearPair {}
+    internal partial struct nearPairOnly {}
     internal partial struct nv {}
+    internal partial struct otherPair {}
     internal partial struct outer {}
     internal partial struct outerG {}
     internal partial struct outerp {}
@@ -112,6 +121,7 @@ public static partial class main_package
     internal partial struct partial {}
     internal partial struct partialG {}
     internal partial struct sourceImpl {}
+    internal partial struct throughNear {}
     internal partial struct wrap {}
     internal partial struct wrapG {}
     public partial interface Namer {}
