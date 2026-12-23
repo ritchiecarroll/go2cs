@@ -2938,11 +2938,17 @@ func (v *Visitor) unsignedConstShiftNeedsFold(expr ast.Expr, t types.Type, basic
 		return false
 	}
 
-	if v.constExprHasBeyondInt64UntypedOperatorSubexpr(expr) || v.constExprHasMaskedShift(expr) {
+	narrow := basic.Kind() == types.Uint8 || basic.Kind() == types.Uint16 || basic.Kind() == types.Uint32
+
+	// At 64 bits the arm for such a step below folds it already
+	if v.constExprHasBeyondInt64UntypedOperatorSubexpr(expr) {
+		return narrow
+	}
+
+	if v.constExprHasMaskedShift(expr) {
 		return true
 	}
 
-	narrow := basic.Kind() == types.Uint8 || basic.Kind() == types.Uint16 || basic.Kind() == types.Uint32
 	_, isNamed := types.Unalias(t).(*types.Named)
 
 	binary, ok := expr.(*ast.BinaryExpr)

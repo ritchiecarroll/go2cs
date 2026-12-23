@@ -81,7 +81,7 @@ internal static void constantsPastInt32(nuint n, uintptr p, address a, wide w) {
     nuint e32 = (nuint)(4294967296L - 1);
     uintptr e33 = (uintptr)(8589934592L - 2147483648L);
     uint64 e62 = 13835058055282163713UL;
-    wide e63 = (wide)(9223372036854775807UL);
+    wide e63 = 9223372036854775807UL;
     uint32 top = (uint32)(2147483648UL);
     fmt.Println(e31, e32, e33, e62, e63, top, (uint64)(2147483648UL), slice<uint64>([2147483648UL, 13835058055282163712UL]));
 
