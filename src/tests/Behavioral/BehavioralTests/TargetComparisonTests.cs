@@ -2143,6 +2143,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckLookupServicePort() => CheckTarget("LookupServicePort");
 
     [TestMethod]
+    public void CheckLoopTwoKinds() => CheckTarget("LoopTwoKinds");
+
+    [TestMethod]
     public void CheckLoopVarNoGoLine() => CheckTarget("LoopVarNoGoLine");
 
     [TestMethod]

@@ -490,6 +490,10 @@ internal static void threeClauseAddress() {
 
 Go prints `three-clause address: 3 3 3 true`, and so does the C#.
 
+A clause that declares several variables keeps one tuple. A boxed one has its box before the loop and is only
+assigned in the clause, and a blank name is a discard: `for ((e, nint i) = (((error)default), 0); i < 2; i++)`,
+`for ((nint i, _) = (0, "unused"); i < 1; i++)`. (Guarded by `LoopTwoKinds`.)
+
 A C# `foreach` declares its variables per iteration, so a range loop whose variable outlives an iteration (a body
 func literal captures it, a `defer` or `go` callee is synthesized over it, or its address is taken) declares its
 variables once, before the loop, and is emitted as the assigning form `for k, v = range x` (the

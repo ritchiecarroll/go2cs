@@ -2140,6 +2140,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckLookupServicePort() => CheckTarget("LookupServicePort");
 
     [TestMethod]
+    public void CheckLoopTwoKinds() => CheckTarget("LoopTwoKinds");
+
+    [TestMethod]
     public void CheckLoopVarNoGoLine() => CheckTarget("LoopVarNoGoLine");
 
     [TestMethod]
