@@ -2143,6 +2143,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckLocalTypeFullTypeArgs() => CheckTarget("LocalTypeFullTypeArgs");
 
     [TestMethod]
+    public void CheckLocalTypeLift() => CheckTarget("LocalTypeLift");
+
+    [TestMethod]
     public void CheckLocalTypeOpenForms() => CheckTarget("LocalTypeOpenForms");
 
     [TestMethod]

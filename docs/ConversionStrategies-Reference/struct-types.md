@@ -1048,6 +1048,12 @@ package scope under a function-prefixed name. Two Go type-identity rules ride th
   guarantees across files), and the adoption path's ordering generally. (Guarded by
   `TestPackageLevelAnonStructDedup`; a seeded whole-stdlib reconvert found the package-level extension's
   corpus footprint to be reflect's lookup-cache pair alone.)
+- **An anonymous struct or interface over a FUNCTION-LOCAL type belongs to its function.** Go's text of a local type is its
+  package and its name, so `struct { tmp; ID any }` reads the same in every function that declares a `type tmp`. The key
+  (`liftSignature`) therefore holds, beside the text, where each local type it mentions is declared. Two `UnmarshalJSON`
+  methods that each write `type tmp T` and embed it lift two structs, where the second one took the first one's and decoded
+  through its fields. Written twice in one function over one local type, the struct stays one type. (Guarded by
+  `LocalTypeLift` and `TestAnonymousStructOverALocalTypeIsItsFunctionsOwn`.)
 - **A type named inside an assertion, a type-switch case or a type argument has one lift in the whole package.** In
   `v.([]struct{ N int })` or `case map[string]struct{ N int }:` the asserted type renders from its Go text, so the
   anonymous struct or interface inside it is lifted first (`liftComposedAnonTypes`). C# compares `slice<A>` and

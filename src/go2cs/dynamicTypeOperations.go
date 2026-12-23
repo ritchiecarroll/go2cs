@@ -89,7 +89,7 @@ func (v *Visitor) deferredDynamicTypeName(t types.Type) string {
 		return name
 	}
 
-	signature := t.String()
+	signature := liftSignature(t)
 
 	if name := lookupDynamicTypeName(signature); name != "" {
 		return name
@@ -205,6 +205,50 @@ func unresolvedDynamicTypeError() error {
 	summary.WriteString("\n  cascade rather than these types. Failing here so the cause is what gets reported.")
 
 	return fmt.Errorf("%s", summary.String())
+}
+
+// localTypeMark opens the part of a liftSignature that tells function-local types apart. No Go type's text holds a NUL.
+const localTypeMark = "\x00local"
+
+// liftSignature is the text an anonymous struct or interface is keyed by: Go's own text of the type, and for a type that
+// mentions function-local types, where each of those is declared. Go's text of a local type is its package and its name,
+// `pkg.tmp`, the same for every function that declares a `tmp`. Two UnmarshalJSON methods that each declare a `type tmp`
+// and a `var s struct { tmp; ID any }` wrote one key, so the second method took the first one's struct and decoded
+// through the first one's fields: no error, a wrong value, or no conversion back (CS0030, CS1503).
+//
+// The positions serve one conversion only and reach no output: a deferred marker is resolved before the file is written,
+// and a published record or a message holds the text alone (liftSignatureText).
+func liftSignature(t types.Type) string {
+	text := t.String()
+
+	for _, named := range localTypesIn(t) {
+		text += fmt.Sprintf("%s %d", localTypeMark, named.Obj().Pos())
+	}
+
+	return text
+}
+
+// liftSignatureText is the Go text of the type a liftSignature keys.
+func liftSignatureText(signature string) string {
+	text, _, _ := strings.Cut(signature, localTypeMark)
+	return text
+}
+
+// publishedDynamicTypeNames returns packageDynamicTypeNames by Go text, as a package publishes it. Where lifts over local
+// types of one name share a text, it holds the lexically smallest name, as registerDynamicTypeName does for one key: no
+// other package can mention any of them.
+func publishedDynamicTypeNames() map[string]string {
+	published := make(map[string]string, len(packageDynamicTypeNames))
+
+	for signature, name := range packageDynamicTypeNames {
+		text := liftSignatureText(signature)
+
+		if existing, ok := published[text]; !ok || name < existing {
+			published[text] = name
+		}
+	}
+
+	return published
 }
 
 // registerDynamicTypeName records the lifted C# name for a package-level
@@ -1343,7 +1387,7 @@ func (v *Visitor) dynamicStructTypeName(expr ast.Expr) string {
 			return name
 		}
 
-		signature := t.String()
+		signature := liftSignature(t)
 
 		if name := lookupDynamicTypeName(signature); name != "" {
 			return name
@@ -1414,6 +1458,7 @@ func resolveDynamicTypeMarkers(outputFileNames []string) {
 			replacement := lookupAnyDynamicTypeName(signature)
 
 			if replacement == "" {
+				signature = liftSignatureText(signature)
 				showWarning("Unresolved dynamic struct type: %s in \"%s\"(%d)", signature, fileName, line)
 				// Fall back to the raw Go signature: it will not compile, but it names the exact
 				// type that went unresolved, which is far easier to act on than a leftover marker.
@@ -1482,7 +1527,7 @@ func resolvedDynamicTypeText(text string) (result string, unresolved []string) {
 
 		if signature, decoded := dynamicTypeMarkerSignature(payload); decoded {
 			if name = lookupAnyDynamicTypeName(signature); name == "" {
-				unresolved = append(unresolved, signature)
+				unresolved = append(unresolved, liftSignatureText(signature))
 			}
 		} else {
 			unresolved = append(unresolved, "«undecodable marker payload: "+payload+"»")

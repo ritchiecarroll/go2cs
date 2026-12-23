@@ -2096,6 +2096,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckLocalTypeFullTypeArgs() => CheckTarget("LocalTypeFullTypeArgs");
 
     [TestMethod]
+    public void CheckLocalTypeLift() => CheckTarget("LocalTypeLift");
+
+    [TestMethod]
     public void CheckLocalTypeOpenForms() => CheckTarget("LocalTypeOpenForms");
 
     [TestMethod]
