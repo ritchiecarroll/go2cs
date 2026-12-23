@@ -1741,7 +1741,7 @@ already:
 
 <!-- source: src/tests/Behavioral/TransitiveImportNameCollision/wrap/package_info.cs:134 -->
 ```csharp
-internal static global::go.TransitiveImportNameCollision.old.stats_package.Handler Back(this mixed recvᴛ, global::go.TransitiveImportNameCollision.next.stats_package.Recorder r) => wrap_package.Back⁔(recvᴛ, r);
+[global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static global::go.TransitiveImportNameCollision.old.stats_package.Handler Back(this mixed recvᴛ, global::go.TransitiveImportNameCollision.next.stats_package.Recorder r) => wrap_package.Back⁔(recvᴛ, r);
 ```
 
 The rooted qualifier names the declaring package's class, so the member is spelled as that package declares
