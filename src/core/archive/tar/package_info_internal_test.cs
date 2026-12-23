@@ -167,7 +167,7 @@ partial class tar_internal_testᴛfileInfoNames {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (@string, error) Gname(this ref fileInfoNames f) => tar_internal_test_package.Gname⁔(ref f);
 }
 partial class tar_internal_testᴛreadBadSeeker {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this readBadSeeker recvᴛ, slice<byte> p) => tar_internal_test_package.Read⁔(recvᴛ, p);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this readBadSeeker recvᴛ, slice<byte> p) => tar_internal_test_package.Read⁔(recvᴛ, p);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (int64, error) Seek(this ref readBadSeeker rbs, int64 _Δp1, nint _Δp2) => tar_internal_test_package.Seek⁔(ref rbs, _Δp1, _Δp2);
 }
 partial class tar_internal_testᴛtestFile {
