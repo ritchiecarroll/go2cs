@@ -1,10 +1,10 @@
 # Draft: the GitHub issues for release day, 1.26.12.1
 
 > **A draft. Nothing here is opened** before the 1.26.12.1 release is out, and then only by COORD's word.
-> Read from the open entries of [Known issues](../KnownIssues.md) at `6ff6fd60b1`.
+> Read from the open entries of [Known issues](../KnownIssues.md) at `bff6fcd76f`.
 
-**144 open entries: 131 become 87 issues, and 13 get none** because they describe an environment, a
-packaging limit or a chosen default. Entries with one root share an issue. 43 issues are judged quick and 44 long.
+**145 open entries: 132 become 88 issues, and 13 get none** because they describe an environment, a
+packaging limit or a chosen default. Entries with one root share an issue. 44 issues are judged quick and 44 long.
 
 | Kind | Quick | Long | Together |
 |:--|--:|--:|--:|
@@ -13,8 +13,8 @@ packaging limit or a chosen default. Entries with one root share an issue. 43 is
 | `build` | 19 | 13 | 32 |
 | `native` | 1 | 4 | 5 |
 | `scheduler` | 0 | 1 | 1 |
-| `performance` | 2 | 1 | 3 |
-| **Together** | **43** | **44** | **87** |
+| `performance` | 3 | 1 | 4 |
+| **Together** | **44** | **44** | **88** |
 
 The judgement comes from reading the entries, not from the code: *quick* means that the entry's cause names one place to
 change. The reason for each is in a comment under the issue in this file.
@@ -25,7 +25,7 @@ It gives the order of the pinned issue, silent first. `native` means Native AOT;
 issue and a [Roadmap](../Roadmap.md) item, linked both ways; the items are at the end. An entry gains "Tracked in #N." when its
 issue has a number.
 
-[The runbook](../GoCorpusMigration.md) also asks for the test that pins each entry. 21 of the 87 have one that names the
+[The runbook](../GoCorpusMigration.md) also asks for the test that pins each entry. 21 of the 88 have one that names the
 gap; the others say nothing about a test.
 
 [ritchiecarroll/go2cs#43](https://github.com/ritchiecarroll/go2cs/issues/43) is open and its cure ships in 1.26.12.1. Its entry is
@@ -89,8 +89,8 @@ Labels: `known-limitation`, `behavior-difference`. Kind: `silent`. Judgement: **
 
 ### 7. uint32(f) of a negative float64 is 0, and a too large float, infinity or NaN converts to another integer than on amd64
 
-- **What you see:** For `f := -1.0`, `uint32(f)` is 0; Go on amd64 gives 4294967295. A float that does not fit gives the nearest value of the integer type, and NaN gives 0. Go's specification leaves this result to the compiler, and Go on arm64 differs from amd64 too.
-- **The way around:** Convert through `int64` first, `uint32(int64(f))`, and test for NaN and infinity before you convert.
+- **What you see:** For `f := -1.0`, `uint32(f)` is 0; Go on amd64 gives 4294967295. A float that does not fit a type of 32 or 64 bits gives the nearest value of that type, a type of 8 or 16 bits gets the low bits of the nearest `int32`, and NaN gives 0. Go's specification leaves this result to the compiler, and Go on arm64 differs from amd64 too.
+- **The way around:** Convert a value that fits `int64` through it, `uint32(int64(f))`. Test for NaN, infinity and larger values before you convert, and leave `uint64(f)` as it is where `f` can be 2^63 or more.
 - **The entry:** https://go2cs.net/KnownIssues.html#a-float-that-does-not-fit-the-integer-type-converts-to-another-value-than-in-go
 
 Labels: `known-limitation`, `behavior-difference`. Kind: `silent`. Judgement: **quick**.
@@ -665,9 +665,9 @@ Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **quick**. P
 Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **quick**. Pinned by `TestDerefReceiverMethodValueKnownIssuePinned`.
 <!-- why quick: The converter chooses the wrong receiver form for the method. -->
 
-### 66. CS1929 / CS1061: o.Get() on another package's struct that embeds a generic struct (type Outer struct{ Gen[string] })
+### 66. CS0411 / CS1929 / CS1061: o.Get() on another package's struct that embeds a generic struct (type Outer struct{ Gen[string] })
 
-- **What you see:** With `type Outer struct{ Gen[string] }` in package `lib`, `o.Get()` and the method value `o.Get` on a `lib.Outer` do not build in your package: CS1929. For a method with a pointer receiver only the method value fails: CS1061.
+- **What you see:** With `type Outer struct{ Gen[string] }` in package `lib`, `o.Get()` and the method value `o.Get` on a `lib.Outer` do not build in your package: CS0411 or CS1929. For a method with a pointer receiver only the method value fails: CS1061.
 - **The way around:** Name the embed: `o.Gen.Get()`, `f := o.Gen.Tag`.
 - **The entry:** https://go2cs.net/KnownIssues.html#another-packages-struct-that-embeds-a-generic-struct-does-not-give-all-its-methods
 
@@ -676,8 +676,8 @@ Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **long**, so
 
 ### 67. NETSDK1004 or MSB4018 on Linux and macOS: a C# project that references a local go2cs conversion
 
-- **What you see:** A C# project that references a module converted with plain `-recurse` stops with `NETSDK1004: Assets file ... not found`, or now and then with `MSB4018: The "GenerateDepsFile" task failed unexpectedly`. Conversions made with `-recurse=nuget` are not affected.
-- **The way around:** Name the platform for the whole build: `dotnet build MyApp.csproj -c Release -p:GoTargetOS=linux -p:GoTargetArch=amd64`.
+- **What you see:** A C# project that references a module converted with plain `-recurse` stops with `NETSDK1004: Assets file ... not found`, or now and then with `MSB4018: The "GenerateDepsFile" task failed unexpectedly`. A solution file that lists the converted projects does the same, and can also stop with CS0234 or CS0246. Conversions made with `-recurse=nuget` are not affected.
+- **The way around:** Name the platform for the whole build: `dotnet build MyApp.csproj -c Release -p:GoTargetOS=linux -p:GoTargetArch=amd64`. The two flags work for a solution too.
 - **The entry:** https://go2cs.net/KnownIssues.html#a-c-project-that-references-a-local-conversion-can-build-the-standard-library-twice
 
 Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **long**, so also a Roadmap item.
@@ -815,7 +815,7 @@ Labels: `known-limitation`, `behavior-difference`. Kind: `native`. Judgement: **
 ### 80. Native AOT: x.(lib.Sealed) panics for a pointer to a generic struct (an interface with an unexported method)
 
 - **What you see:** With `type box[T any] struct { lib.V; value T }`, an assertion of `&box[string]{}` to `lib.Sealed`, which has an unexported method, panics with `this Native AOT program holds no compiled code for the types this operation needs`. Go and the JIT answer true.
-- **The way around:** Convert such a pointer to the interface once in the program's code, for each type argument: `var _ lib.Sealed = &box[string]{}`.
+- **The way around:** Convert such a pointer to the interface once in the program's code, for each type argument: `var _ lib.Sealed = &box[string]{}` at package level.
 - **The entry:** https://go2cs.net/KnownIssues.html#under-native-aot-an-assertion-to-another-packages-sealed-interface-can-panic-for-a-pointer-to-a-generic-struct
 
 Labels: `known-limitation`, `behavior-difference`. Kind: `native`. Judgement: **long**, so also a Roadmap item.
@@ -868,7 +868,16 @@ Labels: `known-limitation`, `behavior-difference`. Kind: `scheduler`. Judgement:
 
 ## Performance
 
-### 85. A map with interface keys gets very slow with many NaN keys
+### 85. The C# compiler takes about an hour on a type with thousands of methods (aws-sdk-go service/ec2)
+
+- **What you see:** The build seems to hang on one project, with the compiler busy on one processor core and no message. `service/ec2` of the AWS SDK for Go, version 1, has more than two thousand methods on one type and takes about an hour on a four-core machine. It does finish, without an error.
+- **The way around:** Let the first build run: a later build in the same configuration compiles the package again only when it changes.
+- **The entry:** https://go2cs.net/KnownIssues.html#a-type-with-thousands-of-methods-takes-the-c-compiler-very-long
+
+Labels: `known-limitation`, `behavior-difference`. Kind: `performance`. Judgement: **quick**.
+<!-- why quick: The cure is written, another form of one generated `switch`, and waits on a branch for the release after 1.26.12.1. -->
+
+### 86. A map with interface keys gets very slow with many NaN keys
 
 - **What you see:** 40,000 inserts of `m[any(math.NaN())]` take seconds. Go takes milliseconds.
 - **The way around:** Test with `math.IsNaN` before you store, or key the map by `float64`.
@@ -877,7 +886,7 @@ Labels: `known-limitation`, `behavior-difference`. Kind: `scheduler`. Judgement:
 Labels: `known-limitation`, `behavior-difference`. Kind: `performance`. Judgement: **quick**.
 <!-- why quick: Go gives each NaN a random hash; `map[float64]V` already does. -->
 
-### 86. uintptr(unsafe.Pointer(&b[0])) in a hot loop gets slower with each pass (gorilla/websocket masking)
+### 87. uintptr(unsafe.Pointer(&b[0])) in a hot loop gets slower with each pass (gorilla/websocket masking)
 
 - **What you see:** Code that turns the address of one buffer element into a number many thousands of times, such as `gorilla/websocket`'s frame masking, runs many times slower than in Go.
 - **The way around:** None is known.
@@ -886,7 +895,7 @@ Labels: `known-limitation`, `behavior-difference`. Kind: `performance`. Judgemen
 Labels: `known-limitation`, `behavior-difference`. Kind: `performance`. Judgement: **quick**.
 <!-- why quick: The same pin can be used again instead of adding one. -->
 
-### 87. The first TLS handshake in a process is slow
+### 88. The first TLS handshake in a process is slow
 
 - **What you see:** On Linux, the first TLS request can pass a one-second client timeout. Later ones are faster, but slower than in Go.
 - **The way around:** Give the first request a longer timeout, or make one request when the program starts.
@@ -995,7 +1004,7 @@ The numbers below are this draft's own. Each becomes the number GitHub gives.
 > - draft 63: CS0102: a generic struct that promotes a field named like its type parameter (T)
 > - draft 64: CS1061 / CS1929: a method value l.Set of a type declared inside a function
 > - draft 65: CS0411: a method value (*p).Set inside a pointer-receiver method
-> - draft 66: CS1929 / CS1061: o.Get() on another package's struct that embeds a generic struct (type Outer struct{ Gen[string] })
+> - draft 66: CS0411 / CS1929 / CS1061: o.Get() on another package's struct that embeds a generic struct (type Outer struct{ Gen[string] })
 > - draft 67: NETSDK1004 or MSB4018 on Linux and macOS: a C# project that references a local go2cs conversion
 > - draft 68: GO2CS2025: type parameters constrained to a func type are refused (ginkgo v2, samber/lo/it, ent)
 > - draft 69: GO2CS2013: pointer-method constraints ([T any, PT interface{ *T; M() }]) are refused in a few uses (antlr4-go, atlas)
@@ -1023,9 +1032,10 @@ The numbers below are this draft's own. Each becomes the number GitHub gives.
 >
 > **Performance**
 >
-> - draft 85: A map with interface keys gets very slow with many NaN keys
-> - draft 86: uintptr(unsafe.Pointer(&b[0])) in a hot loop gets slower with each pass (gorilla/websocket masking)
-> - draft 87: The first TLS handshake in a process is slow
+> - draft 85: The C# compiler takes about an hour on a type with thousands of methods (aws-sdk-go service/ec2)
+> - draft 86: A map with interface keys gets very slow with many NaN keys
+> - draft 87: uintptr(unsafe.Pointer(&b[0])) in a hot loop gets slower with each pass (gorilla/websocket masking)
+> - draft 88: The first TLS handshake in a process is slow
 
 ## The Roadmap items for the 44 long ones
 
@@ -1064,7 +1074,7 @@ One line each. The number is this draft's own; on release day it becomes a link 
 
 **Build: the conversion refuses it, or the C# does not build**
 
-- draft 66: CS1929 / CS1061: o.Get() on another package's struct that embeds a generic struct (type Outer struct{ Gen[string] })
+- draft 66: CS0411 / CS1929 / CS1061: o.Get() on another package's struct that embeds a generic struct (type Outer struct{ Gen[string] })
 - draft 67: NETSDK1004 or MSB4018 on Linux and macOS: a C# project that references a local go2cs conversion
 - draft 68: GO2CS2025: type parameters constrained to a func type are refused (ginkgo v2, samber/lo/it, ent)
 - draft 69: GO2CS2013: pointer-method constraints ([T any, PT interface{ *T; M() }]) are refused in a few uses (antlr4-go, atlas)
@@ -1091,4 +1101,4 @@ One line each. The number is this draft's own; on release day it becomes a link 
 
 **Performance**
 
-- draft 87: The first TLS handshake in a process is slow
+- draft 88: The first TLS handshake in a process is slow
