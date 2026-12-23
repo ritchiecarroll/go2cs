@@ -34,6 +34,8 @@ jobs:
       - name: Smallest program at this tree
         shell: pwsh
         run: |
+          $ErrorActionPreference = 'Continue'
+          $ifeo = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\P5WinDiag.exe'
           $p = 'src/tests/Behavioral/P5WinDiag'
           dotnet build "$p/P5WinDiag.csproj" -c Release -v q -clp:ErrorsOnly
           $exe = (Get-ChildItem $p/bin -Recurse -Filter P5WinDiag.exe | Select-Object -First 1).FullName
@@ -41,19 +43,20 @@ jobs:
           Write-Host "== as built"; & $exe; Write-Host ("exit {0:x8}" -f $LASTEXITCODE)
           $cdb = 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\cdb.exe'
           if (Test-Path $cdb) {
-            & $cdb -y "srv*D:\sym*https://msdl.microsoft.com/download/symbols" -c "sxd av;sxd clr;sxd eh;g;.lastevent;.exr -1;.ecxr;r;kn 24;ub @rip L8;u @rip L4;dqs @rsp L20;!address @rip;q" $exe 2>&1 | Where-Object { $_ -notmatch 'ModLoad|deferred|NatVis' } | Select-Object -Last 140
+            & $cdb -y "srv*D:\sym*https://msdl.microsoft.com/download/symbols" -c "sxd av;sxd clr;sxd eh;g;.lastevent;.exr -1;.ecxr;r;kn 24;ub @rip L8;u @rip L4;dqs @rsp L20;.frame;kv 8;q" $exe 2>&1 | Where-Object { $_ -notmatch 'ModLoad|deferred|NatVis|dynamic function table' } | Select-Object -Last 140
           }
           Write-Host "== dotnet the dll (another host)"; dotnet ($exe -replace 'exe$','dll'); Write-Host ("exit {0:x8}" -f $LASTEXITCODE)
           Set-ProcessMitigation -Name P5WinDiag.exe -Disable UserShadowStack
           Write-Host "== shadow stack off"; & $exe; Write-Host ("exit {0:x8}" -f $LASTEXITCODE)
-          Set-ProcessMitigation -Name P5WinDiag.exe -Remove
+          Remove-Item -Recurse -Force $ifeo -ErrorAction SilentlyContinue
           Set-ProcessMitigation -Name P5WinDiag.exe -Disable CFG
           Write-Host "== CFG off"; & $exe; Write-Host ("exit {0:x8}" -f $LASTEXITCODE)
-          Set-ProcessMitigation -Name P5WinDiag.exe -Remove
+          Remove-Item -Recurse -Force $ifeo -ErrorAction SilentlyContinue
           dotnet build "$p/P5WinDiag.csproj" -c Release -v q -clp:ErrorsOnly -p:CETCompat=false
           Write-Host "== CETCompat=false"; & $exe; Write-Host ("exit {0:x8}" -f $LASTEXITCODE)
           exit 0
       - name: The published 1.26.11.1
+        if: always()
         shell: pwsh
         run: |
           dotnet tool install -g go2cs --version 1.26.11.1
