@@ -1132,17 +1132,26 @@ on one `go.*` package (`go.internal.bytealg`, for one). The project references a
 1.26.11.1 and `go.*` packages at 1.26.12.1. A revision built on 1.26.10.3 beside `go.*` packages at 1.26.11.1 fails in
 the same way.
 
+A program that you convert with `-recurse=nuget` can meet it too, because go2cs references a module's `nugetgo.*` package
+instead of converting the module, `github.com/google/uuid` for one. While that package has no revision for the release you
+convert with, the build stops with `NU1107` or with `GO2CS3002`.
+
 **Cause.** Each `go.*` package pins the `go.*` packages it depends on to its own exact version. A `nugetgo.*`
 revision built on 1.26.11.1 accepts any `go.*` version from 1.26.11.1 up to 1.27.0. When nothing else in the project
 asks for a newer version of one of those packages, NuGet takes the lowest, 1.26.11.1, and that package's exact pins
 conflict with the 1.26.12.1 pins of the `go.*` packages the project references. Restore fails before the build
 runs, so the break-floor check, which would name the old package (`GO2CS3002`), is never reached.
 
-**Workaround.** Move each `nugetgo.*` reference to its revision built on 1.26.12.1. The package's description names the
+**Workaround.** For a program that you convert, let go2cs convert the module instead: add
+`-nuget-map-exclude github.com/google/uuid`, or `-nuget-map off` for all modules. For a C# project, move each `nugetgo.*`
+reference to its revision built on 1.26.12.1. The package's description names the
 Go release it is built on. Until that revision is published, keep the project's `go.*` references at 1.26.11.1. A
 revision built on 1.26.11.1 is below the break floor of 1.26.12.1 in any case: if you reference its `go.*`
 dependencies at 1.26.12.1 directly, restore succeeds and the build stops with `GO2CS3002`, naming that package.
 
+<!-- 2026-12-23 (P4 and P6), linux/amd64, packages 1.26.12.1-ci.51355785113: ritchiecarroll/sqlite-cs's demo converted with
+     -recurse=nuget references google/uuid's revision 4 and stops with GO2CS3002, naming go.crypto 1.26.11.1; with
+     -nuget-map off it converts uuid too, builds and prints what Go prints. -->
 <!-- 2026-12-23 (C2, COORD's order of that day, item 1): the entry named 1.26.10.3 beside 1.26.11.1 only. Measured for the
      next pair with go.* packed at 1.26.12.1 from the T39 tree (the closure of the uuid package's references, 120
      packages, exact pins read in the nuspecs) and nuget.org for the rest. google/uuid's revision 4 (built on
