@@ -2123,7 +2123,7 @@ variable. 1.26.11.1 fails in the same way.
      `S ~[]string`, and `S ~[]E` with an E. Each form was built and run beside go run at 1.26.12 on linux/amd64, at 6711ac417e;
      the failures and the workaround with the published 1.26.11.1 too. -->
 
-## <a id="an-unnamed-struct-or-interface-type-spelled-in-two-ways-is-two-types"></a>An unnamed struct or interface type spelled in two ways is two types {#an-unnamed-struct-or-interface-type-spelled-in-two-ways-is-two-types}
+## <a id="one-literal-spelled-in-two-ways-is-two-types"></a>An unnamed struct or interface type spelled in two ways is two types {#one-literal-spelled-in-two-ways-is-two-types}
 
 **Symptom.** One package writes `struct{ A interface{} }` in one place and `struct{ A any }` in another. Go has one type there, and
 the converted program has two. With no message, `v.([]struct{ A any })` answers false for a `[]struct{ A interface{} }` held in an
@@ -2135,7 +2135,8 @@ held by itself, `v.(struct{ A any })`, answers as in Go.
 
 **Workaround.** Spell the type one way in the package, or name it once: `type row struct{ A any }`.
 <!-- 2026-12-23 (C3): found while curing the type argument interface{} (row EmptyInterfaceTypeArgument). Measured on linux/amd64
-     beside go run at 1.26.12. The cure is claude/c3-literal-type-spelling, for the release after 1.26.12.1. -->
+     beside go run at 1.26.12. The cure, claude/c3-literal-type-spelling e87ecce81c, keys the registry by type identity and
+     waits for the release after 1.26.12.1. -->
 
 ## <a id="two-unnamed-structs-that-embed-local-aliases-of-one-name-are-one-type"></a>Two unnamed structs that embed local aliases of one name are one type {#two-unnamed-structs-that-embed-local-aliases-of-one-name-are-one-type}
 
@@ -3772,18 +3773,6 @@ go2cs 1.26.11.1 and earlier do this too, and there a single literal (`return 3`)
      struct side) and AdapterStructSideCollision (both sides, github.com/google/s2a-go's shape), each red at the seat's
      base with CS0102 and printing Go's output at the cure. The pin TestKnownIssueSameNamedValueAdapterCollisionPinned
      went red at the cure as written ("if the names now differ, retire this pin") and is removed with this entry. -->
-
-## <a id="one-literal-spelled-in-two-ways-is-two-types"></a>One struct or interface literal spelled in two ways is two types {#one-literal-spelled-in-two-ways-is-two-types}
-
-**Symptom.** One package writes `struct{ A interface{} }` in one place and `struct{ A any }` in another, or `byte` and
-`uint8`, `rune` and `int32`, or an alias and its type, inside one struct or interface literal. **With no message**,
-`g.([]struct{ A any })` answers false for a `[]struct{ A interface{} }`. It is the same behind a pointer, a map, a channel
-or a type argument. The value itself, `struct{ A any }`, compares and asserts as in Go.
-
-**Workaround.** Spell the literal one way, or name the type once at package level.
-<!-- 2026-12-23 (C3), linux/amd64, beside go1.26.12: found while curing the `interface{}` type argument (row 298). A lifted type is
-     found again by the text of its Go type, and go/types writes the spellings apart. The cure keys the registry by type identity,
-     claude/c3-literal-type-spelling e87ecce81c, and waits for the release after 1.26.12.1. -->
 
 ## <a id="a-generic-type-converted-to-one-generic-interface-by-two-choices-of-its-type-parameters-does-not-build"></a>A generic type converted to one generic interface by two choices of its type parameters does not build {#a-generic-type-converted-to-one-generic-interface-by-two-choices-of-its-type-parameters-does-not-build}
 
