@@ -51,8 +51,56 @@ internal static void constantMasks() {
     fmt.Printf("%T %T %v\n"u8, (uint32)((1 << (int)(maskBits)) - 1), (mode)((uint32)((1 << (int)(maskBits)) - 1)), (nint)((1 << (int)(maskBits)) - 1));
 }
 
+internal static UntypedInt b3 => 3;
+internal static UntypedInt b30 => 30;
+internal static UntypedInt b31 => 31;
+internal static UntypedInt b32 => 32;
+internal static UntypedInt b33 => 33;
+internal static UntypedInt b62 => 62;
+internal static UntypedInt b63 => 63;
+
+partial struct wide /*num:uint64*/;
+
+partial struct address /*num:uintptr*/;
+
+partial struct native /*num:nuint*/;
+
+internal static mode returned() { return (mode)(1073741909UL); }
+
+internal static void constantsPastInt32(nuint n, uintptr p, address a, wide w) {
+    uint64 u64 = 3221225472UL;
+    nuint u = (nuint)(3221225472UL);
+    uintptr up = (uintptr)(3221225472UL);
+    uint32 u32 = (uint32)((1 << (int)(b30)) * 3);
+    address ad = (address)(((uintptr)((address)((uintptr)(2147483652UL)))).Rsh(n));
+    wide wd = (wide)(7516192768UL);
+    native nt = (nuint)(2147483648L + (1 << (int)(b30)));
+    fmt.Println(u64, u, up, u32, ad, wd, nt, (uintptr)((uintptr)(3221225472UL) ^ p), (wide)((uint64)((wide)(3221225472UL)) | w), a + (address)((address)((uintptr)(7UL))), (address)(a ^ (address)((address)((uintptr)(3221225472UL)))));
+
+    uint64 e31 = (uint64)(2147483648L + 1);
+    nuint e32 = (nuint)(4294967296L - 1);
+    uintptr e33 = (uintptr)(8589934592L - 2147483648L);
+    uint64 e62 = 13835058055282163713UL;
+    wide e63 = 9223372036854775807UL;
+    uint32 top = (uint32)(2147483648UL);
+    fmt.Println(e31, e32, e33, e62, e63, top, (uint64)(2147483648UL), slice<uint64>([2147483648UL, 13835058055282163712UL]));
+
+    var flags = new array<address>(4){[1] = (address)((uintptr)(1073741832UL)), [2] = (address)(unchecked((uintptr)(8589934600UL)))};
+    flags[3] = (address)(unchecked((uintptr)(4294967304UL)));
+    small small = (small)(4UL);
+    uint64 mixed = 1073741832UL;
+    fmt.Println(flags.Clone(), returned(), small, mixed, (wide)(9223372036854775816UL), (native)((nuint)(1073741824UL)));
+
+    float64 f = -9223372036854775808D;
+    float64 g = /* 1 << b30 * 3 */ 3.221225472e+09D;
+    nint gone = (nint)(0L);
+    int64 signed = 2L;
+    fmt.Println(f, g, gone, signed, (nint)((nint)(0L)) + (nint)n);
+}
+
 internal static void main() {
     constantMasks();
+    constantsPastInt32(1, 5, 9, 4);
 
     var a = new varint(inVal: 0x7ffffffffUL + 1, wantVal: 0x3ffffffffffUL + 1, wantCnt: 6);
     uint64 d = 0x7ffffffffUL + 1;

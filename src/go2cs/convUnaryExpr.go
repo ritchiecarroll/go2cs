@@ -492,6 +492,14 @@ func (v *Visitor) convUnaryExpr(unaryExpr *ast.UnaryExpr, context UnaryExprConte
 		}
 	}
 
+	// A complement around a shift by a named constant runs in C#'s `int` in a float slot too:
+	// `var v float64 = ^(1 << b63)` was 2147483647. A sign keeps its place before the float literal of the operand.
+	if unaryExpr.Op == token.XOR && v.rendersInt32ConstShift(unaryExpr) {
+		if lit := v.floatContextConstLiteral(unaryExpr); lit != "" {
+			return lit
+		}
+	}
+
 	core := v.convUnaryExprCore(unaryExpr, context)
 
 	// `-0.0` is the exact constant 0 in Go; C# would keep the sign (literalFloatConstFold.go)

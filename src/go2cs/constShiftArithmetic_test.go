@@ -75,3 +75,78 @@ func main() {
 		}
 	}
 }
+
+// Guards the values the operators cannot give: C#'s `int` wraps, and a cast of it to 64 bits extends its sign, so
+// `var v uint64 = 1<<b30 * 3` was 18446744072635809792. Such a constant is its value (unsignedConstShiftNeedsFold).
+func TestArithmeticAroundAConstantShiftKeepsItsValue(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	root := t.TempDir()
+
+	writeModuleFile(t, filepath.Join(root, "app", "go.mod"), "module example.com/fieldaccess\n\ngo 1.24\n")
+	writeModuleFile(t, filepath.Join(root, "app", "main.go"), `package main
+
+import "fmt"
+
+const (
+	b3  = 3
+	b30 = 30
+	b32 = 32
+	b52 = 52
+	b63 = 63
+)
+
+type U uint64
+type P uintptr
+type B uint8
+
+var wrapped uint64 = 1 << b30 * 3
+var native uint = 1 << b30 * 3
+var address uintptr = 1 << b30 * 3
+var complement float64 = ^(1 << b63)
+var masked int = 1 << b30 >> b32
+var step uint32 = 1 << b63 >> b32
+var bitwise U = 1<<b3 | 1<<b30
+var mixed uint64 = (1<<b30 + 1<<b3) | 1<<b3
+var narrow B = 1 << b30 >> 28
+
+var narrower uint32 = 1 << b30 * 3
+var wide uint64 = 1<<b52 - 1
+var low uint64 = 1<<b30 - 1
+var both uint64 = 1<<b3 | 1<<b30
+
+func xor(p uintptr) uintptr { return (1 << b30 * 3) ^ p }
+func shift(n uint) P         { var v P = ((2 + 1<<b30) * 2) >> n; return v }
+func add(p P) P              { return p + (1<<b3 - 1) }
+
+func main() {
+	fmt.Println(wrapped, native, address, complement, masked, step, bitwise, mixed, narrow, narrower, wide, low, both, xor(5), shift(1), add(1))
+}
+`)
+
+	cs := readGenerated(t, filepath.Join(convertFieldAccessModule(t, root), "main.cs"))
+
+	for _, want := range []string{
+		"uint64 wrapped = 3221225472UL;",
+		"nuint native = (nuint)(3221225472UL);",
+		"uintptr address = (uintptr)(3221225472UL);",
+		"float64 complement = -9223372036854775808D;",
+		"nint masked = (nint)(0L);",
+		"uint32 step = (uint32)(2147483648UL);",
+		"U bitwise = (U)(1073741832UL);",
+		"uint64 mixed = 1073741832UL;",
+		"B narrow = (B)(4UL);",
+		"(uintptr)(3221225472UL) ^ p",
+		"(P)((uintptr)(2147483652UL))",
+		"(P)((uintptr)(7UL))",
+		// Controls: the operators compute Go's value
+		"uint32 narrower = (uint32)((1 << (int)(b30)) * 3);",
+		"uint64 wide = (uint64)(4503599627370496L - 1);",
+		"uint64 low = (uint64)((1 << (int)(b30)) - 1);",
+		"uint64 both = (uint64)(1 << (int)(b3) | 1 << (int)(b30));",
+	} {
+		if !strings.Contains(cs, want) {
+			t.Errorf("want %q in:\n%s", want, cs)
+		}
+	}
+}
