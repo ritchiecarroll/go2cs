@@ -1,4 +1,4 @@
-# A diagnostic of lane P5: the first SyscallN of a converted program ends with a fast fail on the hosted windows image. Never a gate.
+# A diagnostic of lane P5: syscall.GetProcAddress of a converted program under Control Flow Guard, before and after the cure. Never a gate.
 name: P5 windows syscall diagnostic
 on:
   push:
@@ -15,60 +15,52 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2025, windows-2022]
+        include:
+          - { os: windows-2025, arm: cure }
+          - { os: windows-2022, arm: cure }
+          - { os: windows-2025, arm: cure-aotcfg }
+          - { os: windows-2025, arm: base }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 40
+    timeout-minutes: 90
     steps:
       - run: git config --global core.longpaths true
       - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
       - uses: actions/setup-go@v6
         with: { go-version: '1.26.12', cache: false }
       - uses: actions/setup-dotnet@v5
         with: { dotnet-version: '10.0.x' }
-      - name: Host
+      - name: The base arm takes the trampoline as it was
+        if: matrix.arm == 'base'
+        run: git checkout 35cdde844d -- src/core/syscall/windows/dll_windows.cs
+      - name: Exports CFG leaves out
+        if: matrix.arm == 'cure'
         shell: pwsh
         run: |
           (Get-CimInstance Win32_Processor).Name
-          (Get-Item C:\Windows\System32\kernel32.dll).VersionInfo.FileVersionRaw | Out-String
-          dotnet --list-runtimes
-      - name: Smallest program at this tree
+          dotnet run --project src/tools/p5-cfg-list -c Release -- kernel32.dll kernelbase.dll ntdll.dll advapi32.dll user32.dll ws2_32.dll mswsock.dll iphlpapi.dll shell32.dll ole32.dll crypt32.dll bcrypt.dll netapi32.dll userenv.dll psapi.dll secur32.dll dnsapi.dll version.dll setupapi.dll cfgmgr32.dll msvcrt.dll sechost.dll
+          exit 0
+      - name: Smallest program
         shell: pwsh
         run: |
-          $ErrorActionPreference = 'Continue'
-          $ifeo = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\P5WinDiag.exe'
           $p = 'src/tests/Behavioral/P5WinDiag'
           dotnet build "$p/P5WinDiag.csproj" -c Release -v q -clp:ErrorsOnly
           $exe = (Get-ChildItem $p/bin -Recurse -Filter P5WinDiag.exe | Select-Object -First 1).FullName
-          "EXE=$exe" >> $env:GITHUB_ENV
-          Write-Host "== as built"; & $exe; Write-Host ("exit {0:x8}" -f $LASTEXITCODE)
-          $cdb = 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\cdb.exe'
-          if (Test-Path $cdb) {
-            & $cdb -y "srv*D:\sym*https://msdl.microsoft.com/download/symbols" -c "sxd av;sxd clr;sxd eh;g;.lastevent;.exr -1;.ecxr;r;kn 24;ub @rip L8;u @rip L4;dqs @rsp L20;.frame;kv 8;q" $exe 2>&1 | Where-Object { $_ -notmatch 'ModLoad|deferred|NatVis|dynamic function table' } | Select-Object -Last 140
-          }
-          Write-Host "== dotnet the dll (another host)"; dotnet ($exe -replace 'exe$','dll'); Write-Host ("exit {0:x8}" -f $LASTEXITCODE)
-          Set-ProcessMitigation -Name P5WinDiag.exe -Disable UserShadowStack
-          Write-Host "== shadow stack off"; & $exe; Write-Host ("exit {0:x8}" -f $LASTEXITCODE)
-          Remove-Item -Recurse -Force $ifeo -ErrorAction SilentlyContinue
-          Set-ProcessMitigation -Name P5WinDiag.exe -Disable CFG
-          Write-Host "== CFG off"; & $exe; Write-Host ("exit {0:x8}" -f $LASTEXITCODE)
-          Remove-Item -Recurse -Force $ifeo -ErrorAction SilentlyContinue
-          dotnet build "$p/P5WinDiag.csproj" -c Release -v q -clp:ErrorsOnly -p:CETCompat=false
-          Write-Host "== CETCompat=false"; & $exe; Write-Host ("exit {0:x8}" -f $LASTEXITCODE)
+          foreach ($n in 'GetVersion','GetProcAddress','IsDebuggerPresent') { Write-Host "== $n"; & $exe $n; Write-Host ("exit {0:x8}" -f $LASTEXITCODE) }
           exit 0
-      - name: The published 1.26.11.1
-        if: always()
+      - name: The syscall row
+        if: always() && matrix.arm == 'cure'
         shell: pwsh
         run: |
-          dotnet tool install -g go2cs --version 1.26.11.1
-          New-Item -ItemType Directory D:\old\in | Out-Null
-          Copy-Item src/tests/Behavioral/P5WinDiag/main.go, src/tests/Behavioral/P5WinDiag/go.mod D:\old\in
-          Set-Location D:\old
-          go2cs -recurse=nuget D:\old\in D:\old\out
-          $proj = (Get-ChildItem D:\old\out -Recurse -Filter P5WinDiag.csproj | Select-Object -First 1).FullName
-          Write-Host "project $proj"
-          dotnet build $proj -c Release -v q -clp:ErrorsOnly
-          Get-ChildItem D:\old\out -Recurse -Filter go.syscall.dll | Select-Object -First 1 | % { $_.VersionInfo.ProductVersion }
-          Select-String -Path (Get-ChildItem D:\old\out -Recurse -Filter project.assets.json | Select-Object -First 1).FullName -Pattern '"go.syscall/' | Select-Object -First 1
-          $exe = (Get-ChildItem D:\old\out -Recurse -Filter P5WinDiag.exe | Where-Object FullName -match bin | Select-Object -First 1).FullName
-          foreach ($i in 1..2) { Write-Host "== published $i"; & $exe; Write-Host ("exit {0:x8}" -f $LASTEXITCODE) }
-          exit 0
+          ./src/run-validated-sweep.ps1 -Filter syscall -Exact -TestTimeout 45m -IgnoreDiskPreflight
+          exit $LASTEXITCODE
+      - name: The shipped trampoline, its callers
+        if: always()
+        shell: pwsh
+        working-directory: src/go2cs
+        env:
+          GO2CS_TESTS_E2E: '1'
+        run: |
+          $t = if ('${{ matrix.arm }}' -eq 'cure-aotcfg') { '^TestSyscallTrampolineShippedCfg$' } else { '^TestSyscallTrampolineShipped$' }
+          go test -v -count=1 -timeout 80m -run $t .
+          exit $LASTEXITCODE
