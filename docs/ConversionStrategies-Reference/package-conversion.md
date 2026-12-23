@@ -2195,7 +2195,8 @@ parameters, in any order:
 ```
 
 Three pairs stay out. An interface argument built from the type's parameters (`Merger[map[K]V]` for a `Maps[K, V]`)
-has no record form and is a [Known issue](../KnownIssues.md#another-packages-value-type-as-a-type-argument-where-the-type-or-its-interface-is-generic).
+has no record form: an importer's call passes such a value through an adapter, and an importer's instantiation of a
+generic type at it is a [Known issue](../KnownIssues.md#another-packages-value-type-as-a-type-argument-where-the-type-or-its-interface-is-generic).
 An interface that carries a shape witness is decided by the witness selection
 ([generic constraints](generic-constraints.md#the-pointer-method-idiom-t-any-pt-interface-t-m--erases-pt-and-calls-its-methods-through-a-shape-witness)).
 A pointer to a generic type is converted through an adapter that the importer mints. (Guarded by `GenericHomePairs`,
