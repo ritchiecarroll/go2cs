@@ -43,16 +43,24 @@ using static go.main_package;
 [assembly: GoImplement<fmt_package.Stringer, go.ForeignValueTypeConstraint.lib.hand_package.Written_S>]
 [assembly: GoImplement<fmt_package.Stringer, go.ForeignValueTypeConstraint.lib.hand_package.stringish>]
 [assembly: GoImplement<go.ForeignValueTypeConstraint.lib_package.HandlerFunc, go.ForeignValueTypeConstraint.lib_package.Server>]
+[assembly: GoImplement<go.io.fs_package.File, io_package.Reader>]
 [assembly: GoImplement<go.main_package.Func, go.ForeignValueTypeConstraint.lib_package.Server>]
 [assembly: GoImplement<go.time_package.Duration, go.fmt_package.Stringer>(ConstraintProxy = true)]
+[assembly: GoImplement<later, io_package.Reader>]
+[assembly: GoImplement<memory, go.io.fs_package.File>(Pointer = true)]
+[assembly: GoImplement<memory, io_package.ReadCloser>(Pointer = true)]
+[assembly: GoImplement<memory, later>(Pointer = true)]
 [assembly: GoImplement<own, fmt_package.Stringer>]
 [assembly: GoImplement<own, here_S>]
 [assembly: GoImplement<small, go.ForeignValueTypeConstraint.lib.hand_package.Written_S>]
+[assembly: GoImplement<small, go.ForeignValueTypeConstraint.lib.hand_package.big>]
+[assembly: GoImplement<small, go.ForeignValueTypeConstraint.lib.hand_package.nested>]
 [assembly: GoImplement<small, go.ForeignValueTypeConstraint.lib.hand_package.stringish>]
 [assembly: GoImplement<small, go.ForeignValueTypeConstraint.lib.hand_package.wide>]
 [assembly: GoImplement<small, here_S>]
 [assembly: GoImplement<small, text>]
 [assembly: GoImplement<text, go.ForeignValueTypeConstraint.lib.hand_package.Written_S>]
+[assembly: GoImplement<text, go.ForeignValueTypeConstraint.lib.hand_package.big>]
 [assembly: GoImplement<text, go.ForeignValueTypeConstraint.lib.hand_package.stringish>]
 [assembly: GoImplement<text, go.ForeignValueTypeConstraint.lib.hand_package.wide>]
 [assembly: GoImplement<time_package.Duration, fmt_package.Stringer>]
@@ -79,7 +87,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAseuJSUlIKCgoKCgoKClIKCgoKCgpKCgoKUgoKCgoKCgoKCgoKC", "33-33:1;33-33:2;40-40:3", "", "", "46:15")]
+[assembly: GoPositionMap("bases.go", "bases.cs", "ABAclJSYgoKCgoKC")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAseuJSUlIKCgoKCgoKClIKCgoKCgpKCgoKUgoKCgoKCgoKCgoKCgg==", "33-33:1;33-33:2;40-40:3", "", "", "46:15")]
 [assembly: GoPositionMap("middle.go", "middle.cs", "AA4c2JaCgoKCkpKCgoKSprjYoAAMEJCWgoKCgoKCgoKCgoKC")]
 // </GoSourcePositionMaps>
 
@@ -97,9 +106,11 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial interface here_S {}
+    internal partial interface later {}
     internal partial interface text {}
     internal partial struct box {}
     internal partial struct count {}
+    internal partial struct memory {}
     internal partial struct opt {}
     internal partial struct own {}
     internal partial struct small {}
@@ -115,7 +126,10 @@ public static partial class main_package
     [GoInit] internal static void initᴛᴛimportꓸForeignValueTypeConstraintꓸlib() => builtin.initPackage(typeof(ForeignValueTypeConstraint.lib_package));
     [GoInit] internal static void initᴛᴛimportꓸForeignValueTypeConstraintꓸlibꓸhand() => builtin.initPackage(typeof(ForeignValueTypeConstraint.lib.hand_package));
     [GoInit] internal static void initᴛᴛimportꓸForeignValueTypeConstraintꓸlibꓸmid() => builtin.initPackage(typeof(ForeignValueTypeConstraint.lib.mid_package));
+    [GoInit] internal static void initᴛᴛimportꓸForeignValueTypeConstraintꓸlibꓸnamed() => builtin.initPackage(typeof(ForeignValueTypeConstraint.lib.named_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸio() => builtin.initPackage(typeof(io_package));
+    [GoInit] internal static void initᴛᴛimportꓸioꓸfs() => builtin.initPackage(typeof(go.io.fs_package));
     [GoInit] internal static void initᴛᴛimportꓸtime() => builtin.initPackage(typeof(time_package));
     // </ImportInitializers>
 

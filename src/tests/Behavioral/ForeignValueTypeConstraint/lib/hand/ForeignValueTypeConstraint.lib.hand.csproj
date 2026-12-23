@@ -188,6 +188,7 @@
 
     <ProjectReference Include="$(go2csPath)core/fmt/fmt.csproj" />
     <ProjectReference Include="../ForeignValueTypeConstraint.lib.csproj" />
+    <ProjectReference Include="../named/ForeignValueTypeConstraint.lib.named.csproj" />
   </ItemGroup>
 
 </Project>

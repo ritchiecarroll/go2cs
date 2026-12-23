@@ -2490,6 +2490,16 @@ In any package, a constraint with a type term beside its method does not take an
 `type StringerInt interface{ ~int64; String() string }` and `func Tag[T StringerInt](x T) string` in `lib`,
 `lib.Tag(time.Duration(3))` fails to build with CS0535 in generated code.
 
+An argument of an interface type that has the constraint's methods, but does not lead to it by name in C#, fails to build
+with CS0311 in two more places:
+
+- The constraint has `comparable` beside its method: `lib.C(st, st)`, `st` a `fmt.Stringer`, against
+  `func C[T interface { comparable; String() string }](a, b T) bool`.
+- The generic function is in the same package as the call: `show(st)` against
+  `func show[T interface{ String() string }](x T) string`, or an `io.ReadWriteCloser` passed under `[T io.ReadWriter]`.
+  Spell the constraint as the argument's own interface (`[T fmt.Stringer]`), or convert the argument to the constraint's
+  interface (`write(io.ReadWriter(c))`).
+
 **Workaround.** Name the constraint as the type argument, `lib.Describe[fmt.Stringer](time.Second)`, where the function
 only calls the methods. Otherwise, give the function a type of your own package: `type seconds time.Duration` with a
 `String` method satisfies the clause.
@@ -2513,7 +2523,9 @@ only calls the methods. Otherwise, give the function a type of your own package:
      The same day (P2, claude/p2-param-handoff-entry, COORD 20261222T230708Z): the two hand-offs of a type parameter, P3's
      note of 230103Z. Built on linux at 7cc3e2bd64, each form with its error, each way round it compared with Go.
      2026-12-23 (P2, claude/p2-param-handoff, COORD 20261223T013733Z): both build, and so does an interface argument whose
-     C# type does not name the constraint; the paragraph is out. Row ForeignValueTypeConstraint (lib/hand, middle.go). -->
+     C# type does not name the constraint; the paragraph is out. Row ForeignValueTypeConstraint (lib/hand, middle.go).
+     The same day, P3's read of that seat (20261223T043450Z, points 4 and 5): the two interface arguments above, built on
+     linux with P2's converter, and both ways round the second one compared with Go. -->
 
 ## A few generic shapes declared inside a function do not build {#a-few-generic-shapes-declared-inside-a-function-do-not-build}
 

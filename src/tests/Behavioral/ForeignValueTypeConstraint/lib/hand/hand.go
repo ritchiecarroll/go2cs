@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"ForeignValueTypeConstraint/lib"
+	"ForeignValueTypeConstraint/lib/named"
 )
 
 type stringish interface{ String() string }
@@ -64,3 +65,20 @@ func Value[S stringish]() func(S) string { return lib.Name[S] }
 type Holder[S stringish] struct{ V S }
 
 func (h Holder[S]) Name() string { return lib.Name(h.V) }
+
+// renamed is fmt.Stringer itself in C#, and nested leads to it.
+type renamed fmt.Stringer
+
+type nested interface{ renamed }
+
+func Renamed[S renamed](s S) string { return lib.Name(s) }
+
+func Nested[S nested](s S) string { return lib.Name(s) }
+
+// big has the methods of fmt.Stringer and of named.Namer, and is only one of them in C#.
+type big interface {
+	String() string
+	Extra() int
+}
+
+func Big[S big](s S) string { return lib.Name(s) + " " + named.Own(s) }
