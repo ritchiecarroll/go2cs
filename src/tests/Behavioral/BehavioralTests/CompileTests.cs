@@ -1603,6 +1603,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckGenericReceiverFieldAddress() => CheckTarget("GenericReceiverFieldAddress");
 
     [TestMethod]
+    public void CheckGenericReceiversSameMethod() => CheckTarget("GenericReceiversSameMethod");
+
+    [TestMethod]
     public void CheckGenericResultLambdaInfer() => CheckTarget("GenericResultLambdaInfer");
 
     [TestMethod]

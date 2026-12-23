@@ -1568,6 +1568,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckGenericReceiverFieldAddress() => CheckTarget("GenericReceiverFieldAddress");
 
     [TestMethod]
+    public void CheckGenericReceiversSameMethod() => CheckTarget("GenericReceiversSameMethod");
+
+    [TestMethod]
     public void CheckGenericResultLambdaInfer() => CheckTarget("GenericResultLambdaInfer");
 
     [TestMethod]
