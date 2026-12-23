@@ -1067,12 +1067,6 @@ func rootQualifyIfAmbiguous(ns string) string {
 // enclosing-namespace shadows. A using-alias TARGET is resolved as if the file had no usings at all,
 // which is why packageUsingAlias and the import alias keep calling rootQualifyIfAmbiguous directly.
 func (v *Visitor) qualifyPackageReference(ns string) string {
-	// A name without a dot is a type of this package, not a package reference: it has no leading segment to root, also
-	// when an enclosing namespace has a child of that name (distribution's `*registry` in registry/storage).
-	if name, _, _ := strings.Cut(ns, "<"); !strings.Contains(name, ".") {
-		return ns
-	}
-
 	if qualified := rootQualifyIfAmbiguous(ns); qualified != ns {
 		return qualified
 	}
