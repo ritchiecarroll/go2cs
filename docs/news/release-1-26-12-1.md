@@ -1182,6 +1182,13 @@ group, which go2cs refuses by name.
        lines, differing only on the six LikePtr lines until the interface model moves to InterfaceHeaderBox, T31 seat
        6) and json-iterator v1.1.12's suite under Go 1.26.11 (1287 tests, the same verdict for each, original vs fork).
        COORD rulings 2026-12-07: NEWS in this block (b); LikePtr stays printed, parity never exclude. -->
+- **`github.com/gofiber/fiber/v2` builds and runs.** Its brotli library computes with a constant shift,
+  `var mask uint32 = 1<<bits - 1` where `bits` is a constant: that did not build where the result is unsigned or narrower
+  than `int`. fiber also uses two packages named `gzip` that each have a type `Reader`; giving both to an `io.Reader`
+  in one package did not build.
+  <!-- MERGE-FIBER (claude/p5-const-shift-arith ba60bc6fc1 with 9793b4672f, claude/p5-adapter-root 2ce0555ad2); rows
+       UntypedConstUnsignedContext and AdapterStructSideCollision. The published 1.26.11.1 stops with CS0266 (probe mask,
+       and fiber v2.52.16 itself, linux, 2026-12-23). fiber beside Go: P5 (20261223T211744Z). -->
 - **`google.golang.org/grpc` builds in two more places**: its health package, where a function literal returns the
   results of a call with other result types, and its xds client, where two imported packages named `status` each keep
   their own type. grpc's test projects compile too.
@@ -2448,7 +2455,7 @@ changes the announcement names.
 | 74f3416807 | A struct declared in a function promotes the methods of an interface below its embed when the embedded struct has one of them itself. |
 | b92a06feba | A struct that embeds a pointer to a struct named like the interface below it, as miekg/dns's `Transfer` does, has the interface's methods. |
 | 6a445f188d | A type defined over an array of pointers builds when the struct they point at holds an array. |
-
+| MERGE-FIBER | Arithmetic around a shift by a named constant takes the type of the place it is stored in; two packages of one name with types of one name can both be passed as an interface, also when one is the standard library's. |
 ### Code that reads closer to Go
 
 | Merge | Change |
