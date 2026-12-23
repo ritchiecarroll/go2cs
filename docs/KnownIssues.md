@@ -1751,7 +1751,8 @@ right. There are three forms, with `x` a slice of three elements:
   does a store through a nil pointer, `total, p.x = 9, 1`. A store to a nil map is right.
 - **A later value panics.** In `n, v := 2, x[9]`, where `n` already exists, Go panics before it stores anything, so `n` keeps
   its old value. In the converted program `n` is 2. It is the same where the later value is a division by zero, a failed
-  type assertion `i.(string)` or a read through a nil pointer, and for `n, _ = 2, x[9]`.
+  type assertion `i.(string)` or a read through a nil pointer, and for `n, _ = 2, x[9]`. A target can also be a slice
+  element, a field or a map element: after `m[0], _ = 1, *p` with `p` nil, `m` has an entry that Go does not add.
 - **One target that panics.** In `x[k] = bump()` with `k` past the end, `p.x = bump()` through a nil pointer and
   `*p = bump()` through a nil `*int`, Go calls `bump` first and then panics on the target. The converted program can panic
   before the call, and then what `bump` does is missing. Where the right side panics as well, `x[k] = 7 / zero`, the
@@ -1767,7 +1768,10 @@ stored before `x[9]` is read. In the third, C# finds the target before it evalua
 <!-- 2026-12-22, P1, from P3's verdict on claude/p1-order-and-address (its note 1, COORD 20261222T215026Z): the second
      form's list. Run beside go run at that seat's tip, linux: a named result reads 7 for Go's 1 with an index, 10/zero,
      i.(string), *p and p.v; a captured x, _ = 7, s[k] the same; a package variable with i.(string) and _ reads 9 for 1.
-     As Go: x, y = 7, s[k] with two existing targets, a call that panics, and the workaround. -->
+     As Go: x, y = 7, s[k] with two existing targets, a call that panics, and the workaround.
+     2026-12-23 (C4's truth pass, COORD 20261223T024549Z): the target before `_` as a map element, a slice element and a
+     field, linux at 6c4e43450c: the map gains 0:1 with *p, x[k], 7/zero and i.(string); x[0] and r.v are stored. As Go:
+     two targets that both take a value, m[0], n = 1, *p and m[0], x[1] = 1, x[k]. -->
 <!-- 2026-12-22 (C4 finding 13, COORD's ruling: a documented difference). C# evaluates every target of a deconstruction,
      `(x[1], x[k]) = (4, 5)`, before it stores the first value, and the targets are refs. The form stays because
      `a[i], a[j] = a[j], a[i]` has to read as it does in Go. Measured on linux/amd64 against go run at 1.26.12: the slice
@@ -2490,16 +2494,18 @@ In any package, a constraint with a type term beside its method does not take an
 `type StringerInt interface{ ~int64; String() string }` and `func Tag[T StringerInt](x T) string` in `lib`,
 `lib.Tag(time.Duration(3))` fails to build with CS0535 in generated code.
 
-A type parameter that one generic function hands to another package's fails too, where its own constraint has a pointer
-term, or spells the method out instead of naming the callee's interface. With `lib.Describe` above:
+A type parameter that one generic function hands to another package's can fail too, where its own constraint has a
+pointer term, or spells the method out instead of naming the callee's interface. With `lib.Describe` above:
 
 ```go
 func Show[T any, PT interface{ *T; fmt.Stringer }](v T) string { return lib.Describe(PT(&v)) } // CS0311
 func Text[S interface{ String() string }](s S) string          { return lib.Describe(s) }      // CS0314
 ```
 
-Write `lib.Describe[fmt.Stringer](PT(&v))` and `lib.Describe[fmt.Stringer](s)`. In `Text`, the constraint
-`interface{ fmt.Stringer }` works as well.
+`Show` builds where a function of its own package calls it, and fails where only another package does. `Text` builds
+where its own package gives it another package's value type, `Text(time.Second)`, and fails where it is only given types
+of that package. Write `lib.Describe[fmt.Stringer](PT(&v))` and `lib.Describe[fmt.Stringer](s)`, which build in every
+case. In `Text`, the constraint `interface{ fmt.Stringer }` works as well.
 
 **Workaround.** Name the constraint as the type argument, `lib.Describe[fmt.Stringer](time.Second)`, where the function
 only calls the methods. Otherwise, give the function a type of your own package: `type seconds time.Duration` with a
@@ -2523,7 +2529,11 @@ only calls the methods. Otherwise, give the function a type of your own package:
      `type seconds time.Duration` and a `String` method in the program all four build and equal Go. Pin: the same test.
      The same day (P2, claude/p2-param-handoff-entry, COORD 20261222T230708Z): the two hand-offs of a type parameter, P3's
      note of 230103Z. Built on linux at 7cc3e2bd64, each form with its error, each way round it compared with Go. The cure
-     is on claude/p2-param-handoff: foreignValuePositionsIn asks typeParamConvertsDynamically. -->
+     is on claude/p2-param-handoff: foreignValuePositionsIn asks typeParamConvertsDynamically.
+     2026-12-23, P1 (C4's truth pass, COORD 20261223T024549Z), linux at 6c4e43450c, beside go run: Show(point{3}) with
+     *point in the same package and Text(time.Second) build and equal Go, because a witness is minted at such a call. A
+     Show that only another package calls: CS0311. A Text given a defined int of its package, and both functions with no
+     call: CS0311, CS0314. A Text given a pointer is refused by name, GO2CS2005. -->
 
 ## A few generic shapes declared inside a function do not build {#a-few-generic-shapes-declared-inside-a-function-do-not-build}
 
