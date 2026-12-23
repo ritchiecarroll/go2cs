@@ -16,21 +16,23 @@ and channels. Most of it reads the way the Go code does.
 
 Each Go standard-library package is the NuGet package `go.` plus its import path, with dots for slashes: `strings`
 is `go.strings`, and `unicode/utf8` is `go.unicode.utf8`. Each one brings `go.lib`, the runtime library that
-carries Go's semantics. In a .NET 10 console project:
+carries Go's semantics. Make a console project, with the .NET 10 SDK, and add two packages:
 
 ```shell
+dotnet new console -o hello
+cd hello
 dotnet add package go.strings
 dotnet add package go.fmt
 ```
 
-Then, in `Program.cs`:
+Then make this the whole of `Program.cs`:
 
-<!-- source: src/tests/CSharpConsumer/Program.cs:16, 19, 70-71 -->
+<!-- illustration: the first example of src/tests/CSharpConsumer's Program.cs, without a mark for the lines it leaves out, so
+     that it builds as pasted (C5, 2026-12-23: with the marks it stopped with CS1056) -->
 ```csharp
 using fmt = go.fmt_package;
-…
 using strings = go.strings_package;
-…
+
 @string shout = strings.ToUpper("hello, gopher");
 fmt.Println(shout, len(shout));     // HELLO, GOPHER 13
 ```
@@ -45,15 +47,19 @@ A published Go module works the same way. `github.com/google/uuid` is `nugetgo.g
 dotnet add package nugetgo.github.com.google.uuid
 ```
 
-<!-- source: src/tests/CSharpConsumer/Program.cs:12, 23, 290-291 -->
+<!-- illustration: the uuid example of the same Program.cs, without a mark for the lines it leaves out, so that it builds as
+     pasted -->
 ```csharp
 using go.github.com.google;                 // the methods of github.com/google/uuid
-…
 using uuid = go.github.com.google.uuid_package;
-…
+
 uuid.UUID id = uuid.New();
 @string text = id.String();
 ```
+
+A `nugetgo.*` package does not restore beside `go.*` packages of a newer release than the one it was built on (`NU1107`).
+Its next revision does; until that is out, keep the `go.*` packages at the release it names
+([why, and what to do](KnownIssues.md#a-nugetgo-package-built-on-126103-beside-the-go-126111-packages-fails-at-restore)).
 
 ## Getting a converted package
 
@@ -255,15 +261,44 @@ fmt.Fprintf(log, "%d gophers\n", 3);    // Go calls the C# Write
 ```
 
 <!-- attribute-shown: hand-written code keeps it -->
-**Declaring a Go interface in your own C#** (a `[GoType] partial interface`, generic or not) needs the `go.gen`
-package, the go2cs source generator, referenced with `PrivateAssets="all"`, as a `-recurse=nuget` conversion already
-does; `go.lib` does not bring it. Without it, an assertion to your interface fails even when the value has every
-method: the two-result form reads false and the one-result form panics with `interface conversion`. Nothing warns at
-build time. Give it the same version as your other `go.*` packages, for example:
+**Declaring a Go interface in your own C#** (a `[GoType] partial interface`, generic or not) needs two things:
+
+- the `go.gen` package, the go2cs source generator, referenced with `PrivateAssets="all"`, as a `-recurse=nuget`
+  conversion already does; `go.lib` does not bring it. Give it the same version as your other `go.*` packages;
+- a place inside a class whose name ends in `_package`, in a namespace, as converted code has it.
+
+Without either, an assertion to your interface fails even when the value has every method: the two-result form reads
+false and the one-result form panics with `interface conversion`. Nothing warns at build time.
 
 ```xml
 <PackageReference Include="go.gen" Version="1.26.12.1" PrivateAssets="all" />
 ```
+
+This program needs `go.errors` and `go.gen`, and prints `True boom`:
+
+<!-- Written for this page; built and run as it stands from the 1.26.12.1-ci.51355785113 packages, on linux/amd64 by C5 and
+     on windows/amd64 by COORD, 2026-12-23. -->
+<!-- attribute-shown: hand-written code keeps it -->
+```csharp
+using errors = go.errors_package;
+using MyApp;
+
+object v = errors.New("boom");
+var (e, ok) = v._<my_package.Failer>(ᐧ);     // Go: e, ok := v.(Failer)
+Console.WriteLine($"{ok} {(ok ? e!.Error() : "")}");
+
+namespace MyApp
+{
+    public static partial class my_package
+    {
+        [GoType] public partial interface Failer { @string Error(); }
+    }
+}
+```
+<!-- 2026-12-23 (C5, second walk from the packages, linux/amd64): with go.gen, the same interface asserted true in a class
+     my_package in namespace MyApp only. Directly in the namespace, or in a class named Types there: builds with no warning and
+     reads false. In a class my_package outside any namespace, or in no class and no namespace: CS0400. For the release after
+     1.26.12.1: a warning from go2cs-gen for a [GoType] interface outside such a class (J62). -->
 <!-- 2026-11-30, P2's consumer check (COORD 15:33Z), JIT, against the go.* 1.26.11.2-ci.46397764043 feed: one value
      with every method and two interfaces the consumer declares (Namer, and generic Source[T]). Without go.gen:
      Namer ok=False, Source[int] ok=False, and thing.(Namer) panics "interface conversion"; the build exits 0 with no

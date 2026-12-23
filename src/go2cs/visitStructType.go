@@ -657,7 +657,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 		// unqualified csFullTypeName is kept below as the promotedInterfaceImplementations map KEY, which
 		// feeds generator-consumed strings that live in alias-less files (where the relative form
 		// resolves and the key must stay stable).
-		csEmitTypeName := v.qualifyPackageReference(csFullTypeName)
+		csEmitTypeName := v.qualifyEmbeddedType(csFullTypeName, fieldType)
 
 		// A POINTER embed's name is `ж<io.fs_package.PathError>`, whose leading segment reads `ж<io`, so neither capture
 		// guard above fires and the element stays relative: `io` then binds to `using io = io_package;` (CS0426,
@@ -665,7 +665,13 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 		// segment (CS0234/CS0426, x/crypto/sha3's `*sha3.SHAKE` inside `go.golang.org.x.crypto`). Qualify the ELEMENT,
 		// so the pointer embed is rooted exactly as its value-embed twin is.
 		if element, ok := strings.CutPrefix(csFullTypeName, PointerPrefix+"<"); ok && strings.HasSuffix(element, ">") {
-			csEmitTypeName = PointerPrefix + "<" + v.qualifyPackageReference(strings.TrimSuffix(element, ">")) + ">"
+			elementType := fieldType
+
+			if pointer, isPointer := types.Unalias(fieldType).(*types.Pointer); isPointer {
+				elementType = pointer.Elem()
+			}
+
+			csEmitTypeName = PointerPrefix + "<" + v.qualifyEmbeddedType(strings.TrimSuffix(element, ">"), elementType) + ">"
 		}
 
 		// For the actual NAMED-field declaration, prefer the readable file-local package alias
@@ -1770,9 +1776,11 @@ func isNamedType(t types.Type) bool {
 }
 
 // selectsThrough reports whether selection, a method of structType's method set, is reached along a path whose last
-// field is an embedded field of type ifaceType.
+// field is an embedded field of type ifaceType, below structType's own fields. A struct can embed one interface twice,
+// itself and through a struct embed (distribution's `Context struct{ *App; context.Context }`): Go selects the direct
+// field, which is visitStructType's own business, and its methods would be written a second time here (CS0111).
 func selectsThrough(structType, ifaceType types.Type, selection *types.Selection) bool {
-	if selection == nil {
+	if selection == nil || len(selection.Index()) < 3 {
 		return false
 	}
 
@@ -1881,4 +1889,26 @@ func (v *Visitor) promotedForwarderSignature(signature *types.Signature) (params
 	}
 
 	return paramsText.String(), argsText.String(), resultType
+}
+
+// qualifyEmbeddedType answers an embedded field's type name for this file's body: rooted where its leading segment would bind
+// to something nearer (qualifyPackageReference), except the name of a type that this package declares. That name is bare and
+// never the start of a package path, also where an enclosing namespace has a child of the same name: distribution's
+// registry/storage embeds its own `registry`, by pointer, and `go.registry` names nothing (CS0234). A predeclared type's name
+// is bare too (`error` in a folder error/only), and that one does need the root, so the name alone cannot tell them apart.
+func (v *Visitor) qualifyEmbeddedType(name string, goType types.Type) string {
+	if bare, _, _ := strings.Cut(name, "<"); !strings.Contains(bare, ".") {
+		switch declared := goType.(type) {
+		case *types.Named:
+			if declared.Obj().Pkg() == v.pkg {
+				return name
+			}
+		case *types.Alias:
+			if declared.Obj().Pkg() == v.pkg {
+				return name
+			}
+		}
+	}
+
+	return v.qualifyPackageReference(name)
 }

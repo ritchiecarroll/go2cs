@@ -737,7 +737,7 @@ test files. For `lo`, the root package converts, so keep to it and do without `l
 
 **Modules that convert and build.** These converted in full and built on Linux:
 `testify`, `google/uuid`, `cobra`, `golang.org/x/crypto`, `google.golang.org/protobuf`, `pkg/errors`, `logrus`,
-`golang.org/x/net`, `viper`, `gin`, `zap`, `yaml.v3`, `yaml.v2`, `client_golang`, `k8s.io/apimachinery`, `k8s.io/api`,
+`golang.org/x/net`, `google.golang.org/grpc`, `viper`, `gin`, `zap`, `yaml.v3`, `yaml.v2`, `client_golang`, `k8s.io/apimachinery`, `k8s.io/api`,
 `golang.org/x/sync`, `godotenv`, `golang/protobuf`, `gorilla/mux`, `golang.org/x/sys`, `lib/pq`,
 `gorilla/websocket` and `k8s.io/client-go`. Building is not the same as behaving like Go: the modules whose own tests are verified are in
 [Validated Modules](ValidatedModules.md).
@@ -820,6 +820,11 @@ project file it changes nothing, so a library cannot switch the check off for th
 A portable app built on a shipped platform and then RUN on another one is out of the build's sight. At start-up
 it prints a warning on standard error instead: for another operating system, and for the Linux build on another
 architecture (`linux-x64` run on `linux-arm64`).
+
+**Name the platform (`-r <rid>`) when the program will run on another one**, even when both are shipped. A portable
+build compiles against the platform it is built on. On another shipped platform .NET loads that platform's packages, so
+no warning is printed, but the constants are the build platform's: `os.O_CREATE` is 512 in a program built on macOS, and
+Linux reads 512 as `O_TRUNC`.
 <!-- Source: DESIGN-linux-arm64-flavour.md section 0 (lane G, claude/g-la64-design 7831a23193), SEAT 0, cut by C2 as
      claude/c2-la64-seat0 on master 0c553534df, with REVIEW-linux-arm64-flavour.md F4 folded in (COORD ruling R2,
      2026-11-09: its own target, RID-split by runtimes/ presence, RID-graph aware, win-arm64 a warning, the run-time
@@ -839,6 +844,12 @@ architecture (`linux-x64` run on `linux-arm64`).
      the heading, which named linux-arm64 as unshipped, became "Platforms the packages do not ship", and GO2CS3003's
      example moved to linux-riscv64, as S0's gate did. The old anchor is kept as an explicit id: go.lib.targets in the
      packages already published links to it. -->
+<!-- The portable-build paragraph: C2, 2026-12-23, on 35cdde844d (COORD's question: does cobra's start-up crash wait in
+     the go.* packages?). The crash does not: no go.* package declares the initializer. The constants do: they are C#
+     `const`, so the compiler copies the value. Measured with one C# program over go.os, compiled for each platform with
+     -p:GoCompileRuntimeIdentifier and run on linux-x64: O_CREATE 64 (linux), 64 (windows), 512 (darwin); O_TRUNC 512,
+     512, 1024; O_APPEND 1024, 1024, 8; O_SYNC 1052672, 4096, 128. runtime.GOOS, os.PathSeparator and os.DevNull read
+     linux in all three; nothing was printed on standard error. -->
 
 ## <a id="on-linux-arm64-15-standard-library-members-throw-when-called"></a>On arm64, a few standard-library members throw when called {#on-linux-arm64-15-standard-library-members-throw-when-called}
 
@@ -977,9 +988,11 @@ syscall.SIGQUIT)`. Both work.
 
 ## <a id="goroutines-on-a-shared-pool-of-threads-mn-are-experimental-and-off-unless-you-build-and-run-for-them"></a>Goroutines on a shared pool of threads (M:N) are experimental, and off unless you build and run for them {#goroutines-on-a-shared-pool-of-threads-mn-are-experimental-and-off-unless-you-build-and-run-for-them}
 
-By default each goroutine is an operating-system thread, which is what the two sections above describe. go2cs also has
-an experimental M:N scheduler, in which goroutines take turns on a small pool of threads as Go's do
-([Async twins](AsyncTwins.md) explains it and how to opt in). The scheduler is
+By default each goroutine is an operating-system thread, which is what the sections on
+[macOS's thread limit](#on-macos-a-go-statement-past-the-systems-thread-limit-ends-the-program) and on
+[more than about 16,000 goroutines on Linux](#on-linux-a-program-with-more-than-about-16000-goroutines-alive-ends)
+describe. go2cs also has an experimental M:N scheduler, in which goroutines take turns on a small pool of threads as Go's
+do ([Async twins](AsyncTwins.md) explains it and how to opt in). The scheduler is
 new in go2cs 1.26.12.1; go2cs 1.26.11.1 does not have it. It is inert unless both halves are switched on:
 <!-- 2026-11-23 .5 docs pass (P1), at master 97cca467a2: `git grep GO2CS_MN nuget-1.26.11.1 -- src/core/golib` finds
      nothing, and src/Directory.Build.targets has no GoTwinsFor at the tag; the M:N work landed in trains 1 to 7. -->
@@ -1119,17 +1132,26 @@ on one `go.*` package (`go.internal.bytealg`, for one). The project references a
 1.26.11.1 and `go.*` packages at 1.26.12.1. A revision built on 1.26.10.3 beside `go.*` packages at 1.26.11.1 fails in
 the same way.
 
+A program that you convert with `-recurse=nuget` can meet it too, because go2cs references a module's `nugetgo.*` package
+instead of converting the module, `github.com/google/uuid` for one. While that package has no revision for the release you
+convert with, the build stops with `NU1107` or with `GO2CS3002`.
+
 **Cause.** Each `go.*` package pins the `go.*` packages it depends on to its own exact version. A `nugetgo.*`
 revision built on 1.26.11.1 accepts any `go.*` version from 1.26.11.1 up to 1.27.0. When nothing else in the project
 asks for a newer version of one of those packages, NuGet takes the lowest, 1.26.11.1, and that package's exact pins
 conflict with the 1.26.12.1 pins of the `go.*` packages the project references. Restore fails before the build
 runs, so the break-floor check, which would name the old package (`GO2CS3002`), is never reached.
 
-**Workaround.** Move each `nugetgo.*` reference to its revision built on 1.26.12.1. The package's description names the
+**Workaround.** For a program that you convert, let go2cs convert the module instead: add
+`-nuget-map-exclude github.com/google/uuid`, or `-nuget-map off` for all modules. For a C# project, move each `nugetgo.*`
+reference to its revision built on 1.26.12.1. The package's description names the
 Go release it is built on. Until that revision is published, keep the project's `go.*` references at 1.26.11.1. A
 revision built on 1.26.11.1 is below the break floor of 1.26.12.1 in any case: if you reference its `go.*`
 dependencies at 1.26.12.1 directly, restore succeeds and the build stops with `GO2CS3002`, naming that package.
 
+<!-- 2026-12-23 (P4 and P6), linux/amd64, packages 1.26.12.1-ci.51355785113: ritchiecarroll/sqlite-cs's demo converted with
+     -recurse=nuget references google/uuid's revision 4 and stops with GO2CS3002, naming go.crypto 1.26.11.1; with
+     -nuget-map off it converts uuid too, builds and prints what Go prints. -->
 <!-- 2026-12-23 (C2, COORD's order of that day, item 1): the entry named 1.26.10.3 beside 1.26.11.1 only. Measured for the
      next pair with go.* packed at 1.26.12.1 from the T39 tree (the closure of the uuid package's references, 120
      packages, exact pins read in the nuspecs) and nuget.org for the rest. google/uuid's revision 4 (built on
@@ -1167,6 +1189,62 @@ converted tree in a directory that is not reached through a link.
      relative form is an inference from that, not a reading of project.assets.json. Moved here from between the two
      goroutine-limit entries, and "one directory short" made general, per P6's docs read 20261130T091656Z.
      BOARD 2026-11-30, i9. -->
+
+## <a id="a-c-project-that-references-a-local-conversion-can-build-the-standard-library-twice"></a>On Linux and macOS, a C# project that references a local conversion must name the platform {#a-c-project-that-references-a-local-conversion-can-build-the-standard-library-twice}
+
+*Symptom.* This concerns a C# project of your own that references, as a project, a module converted for Linux or macOS by
+go2cs 1.26.12.1 with plain `-recurse` (references to a local standard library). A build that does not name its platform
+stops with `error NETSDK1004: Assets file '…/project.assets.json' not found`, naming packages that only Windows has. With
+the platform named only in the environment (`GoTargetOS=linux`), each standard-library project is compiled twice, at the
+same time and into the same folder, and now and then the build stops with `error MSB4018: The "GenerateDepsFile" task
+failed unexpectedly`; building again succeeds. A solution file that lists the converted projects or the standard library's
+compiles those twice in the same way, and its build can also stop with `CS0234` or `CS0246` in the library's C#. With
+.NET 10, `dotnet sln add MyApp.csproj` makes such a file: it adds every project that yours references.
+
+A module converted for Windows on x64 is not affected, and neither is a project that uses the `go.*` packages from NuGet
+or a conversion made with `-recurse=nuget`. Building the converted program itself is not affected either.
+
+*Cause.* The converted tree's `Directory.Build.props` names its platform in every reference it makes to the standard
+library, whose own default is Windows on x64. Your project is outside that tree, and .NET also gives it a direct reference
+to each of those libraries, without the platform. MSBuild takes the two as different builds of one project.
+
+*Workaround.* Name the platform for the whole build, the same one the converted tree's `Directory.Build.props` names:
+
+```shell
+dotnet build MyApp.csproj -c Release -p:GoTargetOS=linux -p:GoTargetArch=amd64
+```
+
+Or, for Visual Studio, put it in your `.csproj`, which makes your project's references match the converted tree's:
+
+```xml
+<ItemDefinitionGroup>
+  <ProjectReference>
+    <AdditionalProperties>GoTargetOS=linux;GoTargetArch=amd64</AdditionalProperties>
+  </ProjectReference>
+</ItemDefinitionGroup>
+```
+
+`GoTargetOS` is `windows`, `linux` or `darwin`, and `GoTargetArch` is `amd64` or `arm64`. The two flags also work for a
+solution. The `.csproj` setting helps a solution only when it lists just your own projects: add them with
+`dotnet sln add MyApp.csproj --include-references false`.
+<!-- 2026-12-23 (P1): found when src/tests/CSharpConsumer failed once at 35cdde844d on linux-x64 (4 cores): MSB4018 in
+     GenerateDepsFile for crypto/sha1, go.crypto.internal.fips140.aes.gcm.dll not found; 0 compile errors. The binary
+     log names the two callers of crypto.sha1.csproj: CSharpConsumer.csproj, with no platform property, and
+     github.com.google.uuid.csproj, with GoTargetOS=linux;GoTargetArch=amd64 from the output root's
+     Directory.Build.props (473e3de289, 2026-11-25; not in 1.26.11.1). CSharpConsumer.csproj names only uuid and hashset:
+     its references to the library are the SDK's transitive project references.
+     Measured with that program, 115 projects, `dotnet build --no-incremental -c Release`, another run beside it:
+     GoTargetOS=linux in the environment (what the test does): 113 projects twice, rc 0, 192 s; the two -p: flags: 115
+     once, 129 s; the ItemDefinitionGroup and nothing in the environment: 115 once, 128 s; the program then prints
+     "checks: 69 ok, 0 failed" after each. Nothing named at all: rc 1, NETSDK1004 for structs,
+     internal/syscall/windows/sysdll and internal/runtime/syscall/windows. The
+     converted uuid built by itself with nothing named: 114 projects once, rc 0. Not run on Windows or macOS.
+     How often, builds from nothing on that box without the workaround: 2 of 9 failed, the second in GenerateDepsFile for
+     internal/runtime/syscall/linux (golib.dll not found); a build again after that failure passed. The script itself at
+     35cdde844d: 1 of 4 failed.
+     The test script still builds with the variable alone; naming both flags there is on the list after the release.
+     Windows, H, 2026-12-23: 5 of 6 first builds stopped (CS2012, "used by another process") while a windows/amd64 tree
+     named its platform too; since row 313 it does not, and 5 of 5 pass, no library built twice. -->
 
 ## Ubuntu's packaged .NET 10 can end a converted program early
 
@@ -1495,6 +1573,29 @@ A publish that is not a single file never makes a composite image, so it is not 
      unixpacket does not exist on darwin or windows. Residual, stated: the socket path is now 63 bytes plus TMPDIR
      against Go's 42, so a linux TMPDIR of 45 to 65 bytes still skips that one test where Go passes. -->
 
+## <a id="a-type-with-thousands-of-methods-takes-the-c-compiler-very-long"></a>A type with thousands of methods takes the C# compiler very long {#a-type-with-thousands-of-methods-takes-the-c-compiler-very-long}
+
+*Symptom.* The build of a converted module seems to hang on one project, with the C# compiler busy on one processor core
+and no message. The known case is `service/ec2` of the AWS SDK for Go, version 1 (`github.com/aws/aws-sdk-go`), whose
+client type has more than two thousand methods. It does finish, without an error, but that one package takes about an hour
+on a four-core machine. A type with a few hundred methods adds seconds, and almost every module stays far below that.
+
+*Cause.* For each type, go2cs generates a lookup from a method's name to the method, written as one `switch` with a case
+for every method. The C# compiler checks each case against the others, and the time this takes grows much faster than the
+number of cases.
+
+*Workaround.* Let the first build run: a later build in the same configuration compiles the package again only when it
+changes. `Debug` and `Release` each compile it once. A program that doesn't import the package is not affected, because
+`-recurse` converts only the packages that the program uses.
+<!-- 2026-12-23 (P2, row 7 of the .5 proof): aws-sdk-go converted at 65e2f23e4c, cloud box, 4 cores, 846 projects;
+     service/ec2 (2,227 methods) ended by itself after 60 minutes with 0 errors, one thread at 100 %, three stacks the same:
+     SwitchBinder -> CheckRedundantPatternsForSwitchStatement -> CheckOrAndAndReachability -> DecisionDagBuilder.
+     Go2cs-gen's MethodSet.cs writes `switch ((method, pointer))` with `case ("Name", true):`, two tests a case. The same
+     switch in one file: 125 cases 2.6 s, 250 5.2 s, 350 10.3 s, 500 27.2 s; as `switch (method)` with `case "Name" when
+     pointer:`, 500 cases 1.3 s, 1,000 2.0 s, 2,300 4.9 s. 1.26.11.1 writes the same switch, so this is not new. Next in
+     Go's sources: sagemaker 1,183 (built), connect 891, iot 883; the library's largest set has 158 cases. Cure held for
+     the next release: claude/p2-method-set-switch, which changes every MethodSet.g.cs and no behavior. -->
+
 ## A conversion keeps a Go build cache of its own
 
 <!-- Measured 2026-11-20 on linux/amd64, go1.26.11, converter 47ce71a520, github.com/yuin/goldmark v1.7.13 with
@@ -1781,12 +1882,6 @@ Go holds the old one. A `return m["k"], f()` of a function literal does the same
 **Workaround.** Make the call its own statement first, then read the variable: `b := bump()` and then
 `x := pick(g, b)` reads `g` after the call in both languages.
 
-## <a id="recover-returns-nil-in-a-method-deferred-through-reflect-types-method"></a>`recover` returns nil in a method deferred through `reflect.Type`'s method {#recover-returns-nil-in-a-method-deferred-through-reflect-types-method}
-
-A method taken as `reflect.TypeOf(x).Method(i).Func.Interface().(func(*T))` and deferred gets nil from its own `recover()`,
-so the panic goes on, where Go stops it. Defer the method of the value instead, which recovers as in Go:
-`reflect.ValueOf(x).Method(i).Interface().(func())`, or `x.M` itself.
-
 ## <a id="a-multiple-assignment-that-panics-can-leave-other-values-than-in-go"></a>An assignment that panics can leave other values than in Go {#a-multiple-assignment-that-panics-can-leave-other-values-than-in-go}
 
 **Symptom.** An assignment panics part way, and the program recovers and then reads one of its targets, or returns one as
@@ -2032,17 +2127,30 @@ method that a struct declares carries its depth, and is ranked as in Go.
      them a field further down now convert and call Go's choice. The refusal is pinned by GenTests
      ForeignHiddenDepthRankTests. Measured on linux/amd64 beside go run at 1.26.12. -->
 
-## <a id="a-promoted-field-below-a-method-of-its-name-through-a-defined-type"></a>A promoted field below a method of its name, embedded through a defined type, does not build {#a-promoted-field-below-a-method-of-its-name-through-a-defined-type}
+## <a id="a-variadic-parameter-of-your-own-string-type-does-not-take-an-empty-string-after-the-first-value"></a>A variadic parameter of your own string type does not take an empty string or a constant expression after the first value {#a-variadic-parameter-of-your-own-string-type-does-not-take-an-empty-string-after-the-first-value}
 
-**Symptom.** `type inner struct{ Mark int }`, `type mid struct{ inner }` with a method `Mark`, `type base struct{ mid }`,
-`type over base` and `type top struct{ over }`: `top` does not build (CS1657, "Cannot use 'Mark' as a ref or out value"),
-where Go promotes the method. 1.26.11.1 fails too, with CS1061.
+**Symptom.** With `type Name string` and `func all(v ...Name)`, `all("x", "")` and `all("x", "a"+"b")` do not build (CS1503, or
+CS0030 in a generic method). The first value may be either of them, and so may a single one. 1.26.11.1 fails in the same way.
 
-**Workaround.** Embed the struct in place of defining a type over it, `type over struct{ base }`, or rename the field.
-<!-- 2026-12-23 (C4, claude/c4-forwarder-depth, from the reading of claude/r-sealed-two-depths): go2cs-gen writes `top` a
-     member for the field, over `over`'s method set entry. The method's receiver may be the pointer or the value. Not
-     affected: `over` itself, and `type over mid`. Built on linux/amd64 beside go run at 1.26.12, and with the published
-     1.26.11.1; the first workaround was run. -->
+**Workaround.** Convert the value, `all("x", Name(""))`, or give it a name: `const none = ""` and then `all("x", none)`.
+<!-- 2026-12-23 (account A's reviewer): functions, methods, generic functions and generic methods, windows/amd64 at 35cdde844d
+     and at the tag nuget-1.26.11.1; the workarounds, a variable and a spread slice were run too. -->
+
+## <a id="another-packages-struct-that-embeds-a-generic-struct-does-not-give-all-its-methods"></a>Another package's struct that embeds a generic struct does not give you all of its methods {#another-packages-struct-that-embeds-a-generic-struct-does-not-give-all-its-methods}
+
+**Symptom.** Package `lib` has `type Gen[T any] struct{ Name string; Val T }` with `func (g Gen[T]) Get() string`, and
+`type Outer struct{ Gen[string] }`. In your package, `o.Get()` on an `Outer` does not build (CS0411 or CS1929), and neither does the
+method value `f := o.Get` or the call through a pointer. For a method with a pointer receiver, `func (g *Gen[T]) Tag() string`,
+the call `o.Tag()` builds and the method value `f := o.Tag` does not (CS1061). 1.26.11.1 fails in the same way.
+
+The same calls build inside `lib`, on a struct of your own that embeds `lib.Gen[string]` or `lib.Outer`, and where the
+embedded struct has no type parameters. On your struct that embeds `lib.Outer`, the method value of a method with a pointer
+receiver, such as `f := m.Tag`, does not build either (CS1061).
+
+**Workaround.** Name the embed: `o.Gen.Get()`, `f := o.Gen.Tag`.
+<!-- 2026-12-23 (account A's reviewer): sixteen small programs, windows/amd64, with the generator of row 314 and at the tag
+     nuget-1.26.11.1 beside go1.26.12, the workarounds and the forms that build too. Found by the generator of embeds over
+     three packages: 43 of its 48 selectors that do not build are of this kind. For the release after 1.26.12.1. -->
 
 ## <a id="a-generic-struct-that-promotes-a-field-named-like-its-type-parameter"></a>A generic struct that promotes a field named like its type parameter does not build {#a-generic-struct-that-promotes-a-field-named-like-its-type-parameter}
 
@@ -2075,6 +2183,21 @@ variable. 1.26.11.1 fails in the same way.
 <!-- 2026-12-23 (C4): as Go are a value of type any, an `error` appended to `S ~[]error`, a constant appended to `S ~[]int` or
      `S ~[]string`, and `S ~[]E` with an E. Each form was built and run beside go run at 1.26.12 on linux/amd64, at 6711ac417e;
      the failures and the workaround with the published 1.26.11.1 too. -->
+
+## <a id="one-literal-spelled-in-two-ways-is-two-types"></a>An unnamed struct or interface type spelled in two ways is two types {#one-literal-spelled-in-two-ways-is-two-types}
+
+**Symptom.** One package writes `struct{ A interface{} }` in one place and `struct{ A any }` in another. Go has one type there, and
+the converted program has two. With no message, `v.([]struct{ A any })` answers false for a `[]struct{ A interface{} }` held in an
+interface, and a type switch does not take that case. The same holds behind a pointer, a map, a channel or a type argument, and
+for `byte` and `uint8`, `rune` and `int32`, or an alias and the type it names, inside the struct or interface type. A struct value
+held by itself, `v.(struct{ A any })`, answers as in Go.
+
+**Cause.** go2cs finds the C# type of an unnamed Go type by the type's text, and Go's type checker writes these differently.
+
+**Workaround.** Spell the type one way in the package, or name it once: `type row struct{ A any }`.
+<!-- 2026-12-23 (C3): found while curing the type argument interface{} (row EmptyInterfaceTypeArgument). Measured on linux/amd64
+     beside go run at 1.26.12. The cure, claude/c3-literal-type-spelling e87ecce81c, keys the registry by type identity and
+     waits for the release after 1.26.12.1. -->
 
 ## <a id="two-unnamed-structs-that-embed-local-aliases-of-one-name-are-one-type"></a>Two unnamed structs that embed local aliases of one name are one type {#two-unnamed-structs-that-embed-local-aliases-of-one-name-are-one-type}
 
@@ -2173,6 +2296,23 @@ only one that a test file declares does. *Cause.* With no Go `main`, each packag
 own module initializer, and a module initializer holds a lock that the goroutine waits on. *Workaround.* Do not
 depend on the order of two packages that do not import each other; import the one that must come first. Start such
 a goroutine on first use rather than from `init`.
+**On Windows, a Native AOT program that makes a callback while a package initializes stops at its start.**
+
+*Symptom.* In a Native AOT executable, `syscall.NewCallback`, or `NewCallback` of `golang.org/x/sys/windows`, panics with
+"compileCallback: no native code for callback type" when an `init` function or a package variable's initializer of a package
+outside the standard library calls it. On the JIT it works, as in Go. `modernc.org/libc` makes such a callback in an `init`,
+so a program that uses `modernc.org/sqlite` stops at its start when it is published with Native AOT for Windows.
+*Cause.* A Native AOT executable runs each package's initialization from the package's own module initializer, before `main`'s
+entry point can, and the native code for the callback is registered by a later one. *Workaround.* Publish without Native AOT,
+or make the callback on first use rather than while the package initializes: a call from `main`, or from a function it calls,
+works.
+<!-- 2026-12-23 (COORD), win-x64, packages 1.26.12.1-ci.51355785113: ritchiecarroll/sqlite-cs's demo publishes (684 MB) and
+     exits 2 from modernc.org/libc.init.2. A small module, the callback in an init: exit 2; the same call from main: works,
+     and so do the order of three packages' init functions and a type assertion in one. go-sqlite3's demo, native with cgo,
+     prints what Go prints. golib's builtin.initLibrary runs a package at once when no program has registered yet, and ILC
+     runs the libraries' module initializers before the program's. 1.26.11.1 initializes from module initializers on the JIT
+     too. For the release after 1.26.12.1 (J66). -->
+
 **A dependency converted by an older go2cs initializes earlier than Go.**
 *Symptom.* A package converted by go2cs 1.26.11.1 or earlier, referenced by a program converted by 1.26.12.1, runs its
 `init` functions when the program's module initializers force it, before the program's other packages and so
@@ -3357,8 +3497,8 @@ The rule is in
 
 ## <a id="a-constraint-with-a-method-and-a-type-term-does-not-compile"></a>A constraint with a method and a type term does not compile {#a-constraint-with-a-method-and-a-type-term-does-not-compile}
 
-**Symptom.** A converted package fails to build (CS0305, CS0246, CS0535 in generated files) when a generic function
-or type is constrained by an interface that lists both a method and a non-pointer type term, such as
+**Symptom.** With go2cs 1.26.11.1 or earlier, a converted package fails to build (CS0305, CS0246, CS0535 in generated
+files) when a generic function or type is constrained by an interface that lists both a method and a non-pointer type term, such as
 `interface{ ~string; String() string }` or `interface{ ~int; String() string }`, and is instantiated with a defined
 type that has the method (`type Mode string` with `func (m Mode) String() string`).
 
@@ -3655,6 +3795,40 @@ expression as written, and C# computes it in float32, rounding at each step. The
      TestKnownIssueShiftInFloat32LiteralArithmeticPinned (knownIssuePins_test.go), which asserts today's emitted
      `float32 s1 = 0.1F * (1 << 3) * 0.3F;`; a cure turns it red and retires this entry. -->
 
+## <a id="a-constant-expression-beside-a-small-number-type-of-your-own-gives-a-generic-call-int32"></a>A constant expression beside a small number type of your own gives a generic call `int32` {#a-constant-expression-beside-a-small-number-type-of-your-own-gives-a-generic-call-int32}
+
+**Symptom.** With `type Small uint8` and `func two[T any](a, b T) T { return b }`, `two(Small(5), 1+2)` gives an `int32`, **with no
+message**, where Go gives a `Small`. `%T` prints `int32`, a type switch does not take `case Small`, and the value no longer
+wraps: after `x := two(Small(5), 200+50)`, `x += 10` makes 260 where Go makes 4. A variadic `...T` does the same. It takes
+an inferred `T`, an argument of a type defined over `int8`, `uint8`, `int16` or `uint16`, and a constant that is an
+expression, a negated literal or a literal in parentheses. A plain literal, `two(Small(5), 3)`, and a named constant are
+right. 1.26.11.1 does the same.
+
+The same call **does not build** (CS0411, the type arguments cannot be inferred) over `int32`, `uint32`, `uint64`, `uintptr`
+and the floating-point types, and where a value of your own string or bool type stands beside a named constant or an
+untyped bool: `two(Name("a"), prefix)` with `const prefix = "p"`, or `two(Flag(true), n > 2)`.
+
+**Workaround.** Write the type, `two[Small](Small(5), 1+2)`, or convert the constant, `two(Small(5), Small(1+2))`.
+<!-- 2026-12-23 (account A's reviewer, COORD): 349 calls and the widths, windows/amd64 at 35cdde844d and at the tag
+     nuget-1.26.11.1 beside go1.26.12, three runs each, the workarounds too. Go converts the constant to the T it inferred
+     from the typed argument; C# infers from the constant's own type as well. For the release after 1.26.12.1. -->
+
+## <a id="a-float-that-does-not-fit-the-integer-type-converts-to-another-value-than-in-go"></a>A float that does not fit the integer type converts to another value than in Go {#a-float-that-does-not-fit-the-integer-type-converts-to-another-value-than-in-go}
+
+**Symptom.** `uint32(f)` with a negative `f`, or a conversion of a float that is too large, infinite or NaN, can give another
+value than Go, **with no message**: the nearest value of a type of 32 or 64 bits, the low bits of the nearest `int32` for a
+type of 8 or 16 bits, and 0 for NaN. For `f := -1.0`, `uint32(f)` is 0; Go on amd64 gives 4294967295.
+A value inside the type's range converts as in Go, and so does a conversion to a type parameter. Go's specification leaves
+the result to the compiler when the value does not fit, and Go on arm64 gives other values than on amd64, so a program that
+depends on it is not portable in Go either. 1.26.11.1 does the same.
+
+**Workaround.** Convert a value that fits `int64` through it, `uint32(int64(f))`, which gives what Go gives on amd64. Test for
+NaN, infinity and larger values before you convert. Leave `uint64(f)` as it is where `f` can be 2^63 or more: it is right.
+<!-- 2026-12-23 (C4): Go's test/convert5.go, linux/amd64 at 35cdde844d and with the published 1.26.11.1 beside go1.26.12: -1.0 to
+     uint32, uint64, uint and uintptr; 5e9 to the types of 32 bits and fewer; 1e300, infinity and NaN to int, int32 and int64.
+     The converter writes a C# cast, which .NET saturates; a type parameter goes through golib's ConvertToType, which gives
+     gc's answer for the machine. The cure is the same helper for the plain cast, after 1.26.12.1. -->
+
 ## <a id="a-func-literal-that-returns-a-constant-expression-can-lose-its-declared-result-type"></a>A func literal that returns a constant expression can lose its declared result type {#a-func-literal-that-returns-a-constant-expression-can-lose-its-declared-result-type}
 
 **Symptom.** A func literal has a number type as its one result, every one of its `return` statements gives a constant,
@@ -3711,18 +3885,6 @@ go2cs 1.26.11.1 and earlier do this too, and there a single literal (`return 3`)
      struct side) and AdapterStructSideCollision (both sides, github.com/google/s2a-go's shape), each red at the seat's
      base with CS0102 and printing Go's output at the cure. The pin TestKnownIssueSameNamedValueAdapterCollisionPinned
      went red at the cure as written ("if the names now differ, retire this pin") and is removed with this entry. -->
-
-## <a id="one-literal-spelled-in-two-ways-is-two-types"></a>One struct or interface literal spelled in two ways is two types {#one-literal-spelled-in-two-ways-is-two-types}
-
-**Symptom.** One package writes `struct{ A interface{} }` in one place and `struct{ A any }` in another, or `byte` and
-`uint8`, `rune` and `int32`, or an alias and its type, inside one struct or interface literal. **With no message**,
-`g.([]struct{ A any })` answers false for a `[]struct{ A interface{} }`. It is the same behind a pointer, a map, a channel
-or a type argument. The value itself, `struct{ A any }`, compares and asserts as in Go.
-
-**Workaround.** Spell the literal one way, or name the type once at package level.
-<!-- 2026-12-23 (C3), linux/amd64, beside go1.26.12: found while curing the `interface{}` type argument (row 298). A lifted type is
-     found again by the text of its Go type, and go/types writes the spellings apart. The cure keys the registry by type identity,
-     claude/c3-literal-type-spelling e87ecce81c, and waits for the release after 1.26.12.1. -->
 
 ## <a id="a-generic-type-converted-to-one-generic-interface-by-two-choices-of-its-type-parameters-does-not-build"></a>A generic type converted to one generic interface by two choices of its type parameters does not build {#a-generic-type-converted-to-one-generic-interface-by-two-choices-of-its-type-parameters-does-not-build}
 
@@ -4345,6 +4507,49 @@ interface on. Or declare the promoted method on the generic struct yourself. Or 
      method is measured for an interface with one method. The cause: go2cs-gen MethodSource sees the converter's methods, not
      the promoted ones ImplementGenerator writes. The cure in the generator is planned after 1.26.12.1 (COORD). -->
 
+## <a id="under-native-aot-an-assertion-to-another-packages-sealed-interface-can-panic-for-a-pointer-to-a-generic-struct"></a>Under Native AOT, an assertion to another package's interface with an unexported method can panic for a pointer to a generic struct {#under-native-aot-an-assertion-to-another-packages-sealed-interface-can-panic-for-a-pointer-to-a-generic-struct}
+
+**Symptom.** Package `lib` has a type `V` with an unexported method and an interface `Sealed` that asks for it. Your
+generic struct embeds `V`:
+
+```go
+type box[T any] struct {
+	lib.V
+	value T
+}
+
+func isSealed(x any) bool {
+	_, ok := x.(lib.Sealed)
+	return ok
+}
+```
+
+In a Native AOT executable (`PublishAot`), `isSealed(&box[string]{})` panics with "go2cs: this Native AOT program holds no
+compiled code for the types this operation needs: 'go.main_package+boxжSealed`1[go.string]' is missing native code or
+metadata", where Go and the JIT answer true. A type switch with that case panics the same way, in your code or in `lib`.
+`recover` can catch it. It happens for a pointer to the generic struct, when its type argument is not a pointer and no code
+in the program converts `*box[string]` to `lib.Sealed`. A value `box[string]{}` works, and so do `fmt.Println` of the
+pointer and assertions to other interfaces. An assertion to an interface of a third package whose unexported method has the
+same name panics in the same way, where Go answers false.
+
+**Cause.** go2cs meets such an interface with a small generic adapter type, and .NET must compile it for each type argument
+that is not a pointer. A Native AOT image holds only the forms the program's code names; an assertion of an `any` names
+none.
+
+**Workaround.** Convert a pointer of that type to the interface once in the program's code, for each type argument:
+`var _ lib.Sealed = &box[string]{}` at package level, or `var s lib.Sealed = &box[string]{}` in a function that runs. Or
+publish without Native AOT.
+<!-- 2026-12-23 (i9): row SealedInterfaceThroughEmbed, native on win-x64 at 35cdde844d: exit 2 at its line "*box" after 27 of
+     65 lines. Measured beside it with a copy of the row that converts its four such pointers first, against go1.26.12: all
+     65 lines equal Go, natively and on the JIT. The workaround line itself, measured natively in a program of its own: a
+     package-level var _ and a local variable both cure their type, and a third type without either panics.
+     Eight more assertions in the copy of the row, over instantiations no code converts, each under a recover:
+     *box over int32, a defined string and []int, *twiceBox[int32] and *counterBox[int32] panic, on every try; *box[*int] and
+     the value box[int32] answer true, as Go does; fmt.Sprint(&box[int32]{}) and an assertion to error work. The adapter is
+     closed in AdapterRegistry.TryCloseAdapter (cfcabadd4e, 2026-12-22): MakeGenericType and GetConstructor succeed, and
+     constructor.Invoke has no code. Before that commit the same assertion was a silent miss. COORD, 2026-12-23: loud is the
+     better of the two; an entry for 1.26.12.1. -->
+
 ## <a id="under-native-aot-reflect-new-makechan-and-makemap-can-exit-for-a-type-built-at-run-time"></a>Under Native AOT, `reflect.New`, `MakeSlice`, `MakeChan` and `MakeMap` can panic for a type built at run time {#under-native-aot-reflect-new-makechan-and-makemap-can-exit-for-a-type-built-at-run-time}
 
 **Symptom.** In a Native AOT executable (`PublishAot`), these calls can panic with "go2cs: this Native AOT program holds
@@ -4463,7 +4668,7 @@ go2cs: this Native AOT program holds no compiled code for the types this operati
 [a map of structs stops too](#with-the-go-126111-packages-or-earlier-under-native-aot-decoding-a-map-whose-values-are-structs-can-exit-2).
 
 It needs two things together. The first is a call that makes a new value of a slice, map or array type whose elements are of
-a type that your program defines:
+a type that your program defines, or of an array of strings such as `[2]string`:
 
 - `encoding/json`, `encoding/gob` or `encoding/xml` decoding into a map whose values are slices, maps or arrays (json, gob),
   or into a pointer to a slice or a map (json, xml). A slice, a slice of slices, a map of structs and a map of pointers decode;
@@ -5093,6 +5298,71 @@ that method, calls the deeper one, **with no message**.
 **Workaround on 1.26.11.1.** Declare the method on S: `func (s S) Dec() string { return s.Far.Dec() }`.
 <!-- 2026-12-23 (C4, truth pass): row PromotedForeignDepth (claude/c4-promoted-depth-foreign). Each line was built and run
      with the published go2cs 1.26.11.1 and with the code of 1.26.12.1, on linux/amd64 beside go run at 1.26.12. -->
+
+## <a id="with-go2cs-126111-or-earlier-a-field-that-another-packages-struct-promotes-can-be-taken-for-a-shallower-one"></a>With go2cs 1.26.11.1 or earlier, a field that another package's struct promotes can be taken for a shallower one {#with-go2cs-126111-or-earlier-a-field-that-another-packages-struct-promotes-can-be-taken-for-a-shallower-one}
+
+**Symptom.** Your struct embeds another package's struct that itself promotes a field, beside another embed with a field of
+the same name. Go takes the field with the fewest embeds above it. There are seven forms:
+
+- **It reads and writes the wrong field, with no message**, where the other embed is a struct of your package that promotes
+  the field too. Package `lib` has `type Args struct{ Name string }`, `type MapArgs struct{ Args }` and
+  `type Far struct{ MapArgs }`; yours has `type inner struct{ Name string }`, `type near struct{ inner }` and
+  `type both struct { lib.Far; near }`. `b.Name` is `near`'s in Go, and was `Far`'s.
+- **It does not build**, where the other embed declares the field. With `type Meta struct{ Name string }` in `lib` and
+  `type plugin struct { lib.Meta; lib.MapArgs }` in yours, `p.Name` stops with CS1061 or CS1929, "does not contain a
+  definition for 'Name'". `sigs.k8s.io/kustomize/api` has this form, so a program that imports its `krusty` package, or
+  `k8s.io/kubectl/pkg/cmd`, does not build.
+- **Through a pointer, a field of a defined type is not seen.** With `type Base struct{ Name string }` and `type Def Base` in
+  `lib`, `type low struct{ Name string }`, `type deep struct{ low }` and `type a struct { deep; lib.Def }` in yours, and `q` a
+  `*a`, `q.Name` is `Def`'s in Go, and read and wrote `low`'s, **with no message**. In `struct{ lib.Def }` alone, `q.Name` does
+  not build (CS1061 or CS1929).
+- **Another package's unexported field is taken for yours, with no message.** With `type Base struct{ id int }` and
+  `type Def Base` in `lib`, `type low struct{ id int }`, `type mid struct{ low }` and `type b struct { mid; lib.Def }` in
+  yours, `v.id` is `low`'s in Go, and read and wrote `Def`'s.
+- **A type defined over a type defined over another package's struct has none of its fields.** With `type d1 lib.Base` and
+  `type d2 d1`, a field of a `d2` does not build (CS1061).
+- **Through a pointer, a field past an embed that the other package does not export does not build.** With
+  `type low struct{ ID int }` and `type Top struct{ low }` in `lib`, and `q` a pointer to a `struct{ lib.Top }`, `q.ID` stops
+  with CS1061.
+- **Where that unexported embed is a defined type, its fields are not seen.** With `type base struct{ low }`, `type hid base`
+  and `type Pub struct{ hid }` in `lib`, `v.ID` in a `struct{ lib.Pub }` stops with CS1929, and a deeper `ID` under another
+  embed of yours is read and written in its place, **with no message**.
+
+**Fix.** Fixed in go2cs 1.26.12.1; re-convert with it.
+
+**Workaround on 1.26.11.1.** Name the embed: `b.near.Name`, `p.Meta.Name`, `q.Def.Name`, `v.mid.id`, `q.Top.ID`. For a type
+defined twice over, define it over the struct itself, `type d2 lib.Base`. The last form has none in your package: `lib` can
+write the embed as a struct, `type hid struct{ low }`.
+<!-- 2026-12-23 (P2, claude/p2-promoted-field-entry; COORD 20261223T095213Z): row PromotedShallowestSelection
+     (claude/p2-promoted-field-depth). Found in the C# build of k8s.io/kubectl v0.37.1. Both programs and both workarounds
+     were built and run with the published 1.26.11.1 packages on linux/amd64 beside go run at 1.26.12. In 1.26.11.1
+     go2cs-gen ranked a field that another package's struct promotes as if that struct declared it. In kustomize the
+     selections are p.Name and p.Namespace in ConfigMapGenerator.go and SecretGenerator.go of api/internal/builtins.
+     The third form (COORD 20261223T110222Z, from the A reviewer's generator of embeds): row BoxedForeignDefinedEmbed. The
+     pointer's field properties are ranked by FieldAccessGenerator, which saw no field in another package's defined type.
+     Both of its programs and the workaround in each were built and run the same way.
+     The other four (COORD 20261223T114834Z and 20261223T122629Z): row ForeignDefinedEmbedNames. The programs were built
+     and run the same way: `v.id = 80` printed "8 80" where Go prints "80 2", and `v.ID = 20` printed "20 20 20" where Go
+     prints "20 20 9". The workaround of each was built and run too. -->
+
+## <a id="a-promoted-field-below-a-method-of-its-name-through-a-defined-type"></a>With go2cs 1.26.11.1 or earlier, a promoted field below a method of its name, embedded through a defined type, does not build {#a-promoted-field-below-a-method-of-its-name-through-a-defined-type}
+
+**Symptom.** There are two forms, with `type inner struct{ Mark int }` and `type mid struct{ inner }`:
+
+- `mid` has a method `Mark` with a value receiver, and `type base struct{ mid }`, `type over base`, `type top struct{ over }`.
+  `t.Mark()` on a `top` does not build (CS1061 or CS1929), where Go promotes the method. With a pointer receiver it builds.
+- The defined type has the method: `type md mid` with a method `Mark`, and `type over md`. The method is not `over`'s, so
+  `v.Mark` is the field in Go, and does not build (CS1061).
+
+**Fix.** Fixed in go2cs 1.26.12.1; re-convert with it.
+
+**Workaround on 1.26.11.1.** In the first, embed the struct in place of defining a type over it, `type over struct{ base }`, or
+rename the field. In the second, name the embed: `v.inner.Mark`.
+<!-- 2026-12-23 (C4, claude/c4-forwarder-depth, from the reading of claude/r-sealed-two-depths): the method's receiver may
+     be the pointer or the value. Not affected: `over` itself, and `type over mid`. Built on linux/amd64 beside go run at
+     1.26.12, and with the published 1.26.11.1; the first workaround was run.
+     2026-12-23 (P2, COORD 20261223T095213Z and 20261223T114834Z): fixed by claude/p2-promoted-field-depth-2, row
+     ForeignDefinedEmbedNames; the second form and its workaround were built and run with the published 1.26.11.1. -->
 
 ## <a id="with-go2cs-126111-or-earlier-some-views-through-unsafe-pointer-have-the-wrong-length-or-panic"></a>With go2cs 1.26.11.1 or earlier, some views through `unsafe.Pointer` have the wrong length or panic {#with-go2cs-126111-or-earlier-some-views-through-unsafe-pointer-have-the-wrong-length-or-panic}
 

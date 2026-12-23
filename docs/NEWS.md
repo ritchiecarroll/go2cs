@@ -8,11 +8,13 @@ their full text.
 
 ---
 
-## December XX, 2026 — Many programs that gave wrong results with no error now match Go, and start and stop as Go programs do
+## December 24, 2026 — Many programs that gave wrong results with no error now match Go, and start and stop as Go programs do
 
 <!-- Written ahead and HELD for release day (the .2 and .4 precedent, e665f4ea51 and 3f0edb682a): "December XX" is set
      as the last change before the release tag, here, in the README block's first line and in both links to this
      heading's anchor (README.md and news/release-1-26-12-1.md), per GoCorpusMigration.md, the release ritual, item 1.
+     Set to the 24th on 2026-12-23, in the last documents commit before the landing, so that the site shows no open date
+     until the tag; a publish on another day changes it in the same places first.
      Moved from docs/DRAFT-news-next.md by the .5 release docs seat (claude/g-dot5-release-docs, on master b84fd81611,
      COORD dispatch 2026-12-04T07:49:25Z and its steers): the lead and the themed bullets are new, written for a reader
      new to go2cs from a survey of every first-parent merge 97cca467a2..b84fd81611 (trains 8-24); the draft's full
@@ -1237,7 +1239,7 @@ reported it abandoned instead of its own result. `t.Deadline()` now reports the 
      time"; GolibTests ProfilerOwnAllocationTests, child-process bound; found as an 84-minute hang of GolibTests Debug in
      batch 283's battery; no platform named). GOARCH: merge 26186c1739 (28cfcf657e darwin, 030725e30e windows: Windows on
      Arm UNMEASURED, no package ships for it; osx-arm64 debug/buildinfo 211, net/http/pprof 15, go/build 57, gcimporter
-     634 validate per the merge subject); KnownIssues.md:5959-5963#432991 already describes the behaviour (re-cited 2026-12-04 at the 1.26.11.2 release, and 2026-12-18 for the #43 move, where
+     634 validate per the merge subject); KnownIssues.md:6229-6233#432991 already describes the behaviour (re-cited 2026-12-04 at the 1.26.11.2 release, and 2026-12-18 for the #43 move, where
      the entry, condensed, moved under Issues in older versions); NEWS 1.26.10.3 (line
      229) called it planned work. FuncForPC: merge 40b021f8c4 (b20b20c5db; rows read as master on linux, darwin both
      RIDs and windows). os.Args: merge 813f55b5e8 (6a87a161f4: GolibTests WindowsCommandLineTests, windows/amd64; the

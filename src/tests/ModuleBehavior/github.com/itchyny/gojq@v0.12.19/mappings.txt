@@ -1,0 +1,3 @@
+# module-path	nuget-id	status	source-repo	registered	contact
+github.com/itchyny/gojq	nugetgo.github.com.itchyny.gojq	community	https://github.com/ritchiecarroll/gojq-cs	2026-11-09	ritchiecarroll
+github.com/itchyny/timefmt-go	nugetgo.github.com.itchyny.timefmt-go	community	https://github.com/ritchiecarroll/timefmt-go-cs	2026-11-09	ritchiecarroll

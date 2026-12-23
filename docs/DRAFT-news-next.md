@@ -579,7 +579,7 @@
        GoEqualityComparer.Equals is for pointers alone; ж<T>.Equals(object) answers for an adapter over the pointer.
        Row InterfaceAssertionMapKey, GolibTests SyncMapGoEqualityTests. Found by the hunter C4 at 691f8bb007. -->
 - SEAT claude/i9-syncmap-go-equality — **Fixed: `make` with a capacity below the length did not panic.**
-  `make([]int, 5, 3)`, and a zero or negative capacity, now panic with `makeslice: cap out of range`, as in Go. One case
+  `make([]int, n, c)` with `c` below `n` now panics with `makeslice: cap out of range`, as in Go. One case
   remains: a capacity of exactly `-1` in a generic function that makes its type parameter (Known issues).
   <!-- golib slice.cs, the constructors a written capacity binds to; go2cs-gen ISliceTypeTemplate for a named slice; row
        MakeSlicePanicRange. -->

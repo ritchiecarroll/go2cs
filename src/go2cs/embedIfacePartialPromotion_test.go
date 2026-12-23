@@ -99,3 +99,64 @@ func main() {
 		t.Errorf("an unshadowed embed must keep its whole-interface record:\n%s", info)
 	}
 }
+
+// A struct can embed one interface twice, itself and through a struct embed: distribution's registry/handlers has
+// `Context struct{ *App; context.Context }`, whose App embeds context.Context as well. Go selects the direct field, so
+// the methods are forwarded once, through it; they were written a second time as methods of the deeper embed (CS0111).
+func TestAnInterfaceEmbeddedTwiceIsForwardedOnce(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/fieldaccess\n\ngo 1.24\n")
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
+
+import "fmt"
+
+type Shape interface {
+	Area() int
+	Name() string
+}
+
+type square struct{ s int }
+
+func (q square) Area() int    { return q.s * q.s }
+func (q square) Name() string { return "square" }
+
+type app struct{ Shape }
+
+type deepFirst struct {
+	*app
+	Shape
+	k int
+}
+
+func (d *deepFirst) Name() string { return "deepFirst" }
+
+type directFirst struct {
+	Shape
+	app
+	k int
+}
+
+func (d directFirst) Name() string { return "directFirst" }
+
+type above struct{ *deepFirst }
+
+func main() {
+	d := &deepFirst{&app{square{2}}, square{3}, 1}
+	var a, b, c Shape = d, directFirst{square{4}, app{square{5}}, 2}, above{d}
+	fmt.Println(a.Area(), a.Name(), b.Area(), b.Name(), c.Area(), c.Name())
+}
+`)
+
+	cs := readGenerated(t, filepath.Join(convertFieldAccessModule(t, root), "main.cs"))
+
+	// directFirst has its whole interface by value, so go2cs-gen writes its forwarders and the converter none.
+	for forwarder, want := range map[string]int{" Area(this deepFirst recvᴛ)": 1, " Area(this above recvᴛ)": 1, " Area(this directFirst recvᴛ)": 0} {
+		if count := strings.Count(cs, forwarder); count != want {
+			t.Errorf("%q must be written %d time(s), found %d:\n%s", forwarder, want, count, cs)
+		}
+	}
+}

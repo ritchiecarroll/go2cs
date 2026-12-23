@@ -519,6 +519,9 @@
     <Project Path="tests/Behavioral/NestedUnhashableKey/NestedUnhashableKey.csproj" />
     <Project Path="tests/Behavioral/NilSliceArrayLength/NilSliceArrayLength.csproj" />
     <Project Path="tests/Behavioral/OpenSliceUnnamedArray/OpenSliceUnnamedArray.csproj" />
+    <Project Path="tests/Behavioral/OwnTypeNamedAsPath/OwnTypeNamedAsPath.csproj" />
+    <Project Path="tests/Behavioral/OwnTypeNamedAsPath/crypto/compress/box/OwnTypeNamedAsPath.crypto.compress.box.csproj" />
+    <Project Path="tests/Behavioral/OwnTypeNamedAsPath/registry/storage/OwnTypeNamedAsPath.registry.storage.csproj" />
     <Project Path="tests/Behavioral/PackageInfoGoFile/PackageInfoGoFile.csproj" />
     <Project Path="tests/Behavioral/PackageInitGoFile/PackageInitGoFile.csproj" />
     <Project Path="tests/Behavioral/PackageNameDirShadow/PackageNameDirShadow.csproj" />
@@ -600,6 +603,8 @@
     <Project Path="tests/Behavioral/BlankReceiverTypeParam/BlankReceiverTypeParam.csproj" />
     <Project Path="tests/Behavioral/BlankTypeParam/BlankTypeParam.csproj" />
     <Project Path="tests/Behavioral/BoolTypeParam/BoolTypeParam.csproj" />
+    <Project Path="tests/Behavioral/BoxedForeignDefinedEmbed/BoxedForeignDefinedEmbed.csproj" />
+    <Project Path="tests/Behavioral/BoxedForeignDefinedEmbed/lib/BoxedForeignDefinedEmbed.lib.csproj" />
     <Project Path="tests/Behavioral/BoxedMapFieldWrite/BoxedMapFieldWrite.csproj" />
     <Project Path="tests/Behavioral/BuildInfoSettings/BuildInfoSettings.csproj" />
     <Project Path="tests/Behavioral/BuiltinShadowLocal/BuiltinShadowLocal.csproj" />
@@ -935,6 +940,11 @@
     <Project Path="tests/Behavioral/ForeignConstraintProxy/lib/ForeignConstraintProxy.lib.csproj" />
     <Project Path="tests/Behavioral/ForeignDefinedConversion/ForeignDefinedConversion.csproj" />
     <Project Path="tests/Behavioral/ForeignDefinedConversion/levellib/ForeignDefinedConversion.levellib.csproj" />
+    <Project Path="tests/Behavioral/ForeignDefinedEmbedNames/ForeignDefinedEmbedNames.csproj" />
+    <Project Path="tests/Behavioral/ForeignDefinedEmbedNames/lib/ForeignDefinedEmbedNames.lib.csproj" />
+    <Project Path="tests/Behavioral/ForeignDefinedEmbedNames/lib2/ForeignDefinedEmbedNames.lib2.csproj" />
+    <Project Path="tests/Behavioral/ForeignDefinedEmbedNames/lib3/ForeignDefinedEmbedNames.lib3.csproj" />
+    <Project Path="tests/Behavioral/ForeignDefinedEmbedNames/own/ForeignDefinedEmbedNames.own.csproj" />
     <Project Path="tests/Behavioral/ForeignEmbedPromotedPointer/ForeignEmbedPromotedPointer.csproj" />
     <Project Path="tests/Behavioral/ForeignEmbedPromotedPointer/fam/left/ForeignEmbedPromotedPointer.fam.left.csproj" />
     <Project Path="tests/Behavioral/ForeignEmbedPromotedPointer/fam/right/ForeignEmbedPromotedPointer.fam.right.csproj" />
