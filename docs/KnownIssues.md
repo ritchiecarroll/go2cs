@@ -1124,6 +1124,33 @@ it**, work in chunks, or stream through an `io.Reader` and `io.Writer`.
      with the seat's fix: the one miss was this test, C# panic "unsafe.Slice: length 4294967296 exceeds the maximum
      slice length of this runtime", Go pass (channel_test.go, `unsafe.Slice(&backing[0], int(1<<32))`). -->
 
+## <a id="mapping-over-2-gb"></a>A mapped file of more than about 2 GB is refused, as etcd's server asks for by default {#mapping-over-2-gb}
+
+**Symptom.** A program that maps a file into one `[]byte` of 2,147,483,592 bytes or more panics at the mapping, on the
+[limit of a slice](#slice-element-ceiling):
+
+```
+panic: unsafe.Slice: length 10737418240 exceeds the maximum slice length of this runtime
+```
+
+- **etcd's server** maps 10 GB at its start, so it stops there. **Start it with a quota**, `--quota-backend-bytes=970000000`
+  or less. With a quota of 1,000,000,000 bytes it maps 2 GB and stops too.
+- **bbolt** maps in steps of 1 GB from that size on, so it opens a database of up to 1 GB and not a larger one. Keep the
+  database below 1 GB, or divide the data over several files. `InitialMmapSize` must not be above 1 GB either.
+
+**Pointers to a longer array.** Such code often holds the mapping as a pointer to an array of a size that no file has,
+`data := (*[0xFFFFFFFFFFFF]byte)(unsafe.Pointer(&b[0]))`. The address `&data[i]` is right, and what is read or written
+through it too. A slice of that pointer, `data[i:j]`, and an element read as a value, `x := data[i]`, panic with a message
+that names the array's length. **Write** `unsafe.Slice(&data[i], j-i)` for the slice and `p := &data[i]; x := *p` for the
+value, or give the array a length below 2,147,483,591.
+<!-- 2026-12-23 (P1, the release hunt on etcd server/v3 v3.7.5 and bbolt v1.5.1; COORD 20261223T225522Z asked for the entry).
+     Measured on linux/amd64 with golib and unsafe at 14da7f0cfd: etcd healthy with the quota 970000000, the panic with
+     1000000000 (etcd maps the quota and a tenth, bbolt's DB.mmapSize rounds up to 1 GB steps above 1 GB) and without the
+     flag; bbolt opens with InitialMmapSize 1<<30 and not with 1<<30 + 1. The array forms by a probe against go run: `&d[i]`,
+     `*p` and unsafe.Slice(&d[i], 8) as Go; `d[i:j]`, `d[i:j:k]` "native-backed slice: length 281474976710655 exceeds the
+     2147483591-element window"; `d[i]` as a value "has no array<T> to dereference" (its advice, `p[:]`, is refused for this
+     length). GolibTests AnElementOfAnArrayLongerThanASpanIsTakenAtItsAddress. -->
+
 
 ## <a id="a-nugetgo-package-built-on-126103-beside-the-go-126111-packages-fails-at-restore"></a>A nugetgo package built on an earlier release fails at restore beside newer go.* packages {#a-nugetgo-package-built-on-126103-beside-the-go-126111-packages-fails-at-restore}
 
