@@ -39,8 +39,15 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<Failure, error>(Promoted = true)]
 [assembly: GoImplement<Impl, Hidden>(Pointer = true)]
 [assembly: GoImplement<Impl, Hidden>]
+[assembly: GoImplement<Impl, Pair>(Pointer = true)]
+[assembly: GoImplement<Impl, Pair>]
+[assembly: GoImplement<Option, Registry>(Promoted = true)]
+[assembly: GoImplement<Option, Registry>]
+[assembly: GoImplement<Word, Registry>(Pointer = true)]
+[assembly: GoImplement<Word, Registry>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -54,7 +61,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("ifacelib.go", "ifacelib.cs", "ABEagpiCgqY=")]
+[assembly: GoPositionMap("ifacelib.go", "ifacelib.cs", "ABUegpiCgqbslAALEg==")]
 // </GoSourcePositionMaps>
 
 namespace go.EmbeddedIfaceSecondAssert;
@@ -73,7 +80,12 @@ public static partial class ifacelib_package
     // <TypeAccessibility>
     internal partial interface tagger {}
     public partial interface Hidden {}
+    public partial interface Pair {}
+    public partial interface Registry {}
+    public partial struct Failure {}
     public partial struct Impl {}
+    public partial struct Option {}
+    public partial struct Word {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -93,7 +105,9 @@ public static partial class ifacelib_package
 // in Go's declaration order.
 
 // <MethodHolders>
+[GoMethodHost(typeof(ifacelib_package.Failure)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class ifacelibᴛFailure;
 [GoMethodHost(typeof(ifacelib_package.Impl)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class ifacelibᴛImpl;
+[GoMethodHost(typeof(ifacelib_package.Word)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class ifacelibᴛWord;
 // </MethodHolders>
 
 // A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
@@ -101,8 +115,14 @@ public static partial class ifacelib_package
 // forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
 // the body's frame as the Go method.
 // <MethodForwarders>
+partial class ifacelibᴛFailure {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Text(this Failure f) => ifacelib_package.Text⁔(f);
+}
 partial class ifacelibᴛImpl {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string tag(this Impl i) => ifacelib_package.tag⁔(i);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Other(this Impl i) => ifacelib_package.Other⁔(i);
+}
+partial class ifacelibᴛWord {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Entry(this Word w) => ifacelib_package.Entry⁔(w);
 }
 // </MethodForwarders>

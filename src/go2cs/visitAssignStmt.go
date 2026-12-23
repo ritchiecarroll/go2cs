@@ -922,6 +922,13 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 	// (internal/dag's `g.edges[from][to] = true`). Emit `m[k1].Set(k2, v)`: a method call runs
 	// on the rvalue and mutates the shared backing dictionary, so the write is visible through
 	// the original. Only a plain `=` whose LHS is a map-index over a map-index base needs it.
+	//
+	// nestedMapTarget is the call up to its value, `m[k1].Set(k2`. The value is rendered below, where every assigned
+	// value is, so that it makes each conversion the single-index form `m[k] = v` makes. Rendered here by itself it
+	// made two of them: `m["a"]["b"] = 5` into a map[string]map[string]any stored a C# int, a Go int32, so that a later
+	// `.(int)` failed without a message, and a pointer stored as an error or another interface was CS1503.
+	nestedMapTarget := ""
+
 	if lhsLen == 1 && rhsLen == 1 && assignStmt.Tok == token.ASSIGN {
 		if outerIndex, ok := lhsExprs[0].(*ast.IndexExpr); ok {
 			if _, baseIsIndex := outerIndex.X.(*ast.IndexExpr); baseIsIndex {
@@ -933,44 +940,12 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 						// type is a pointer holds `ж<T>` in that slot too, so a deref-aliased pointer arrives
 						// here as its VALUE alias unless the context is passed. Added on COORD's order
 						// (303c7621a) as the one rule's THIRD caller — the single-index form passes it, the
-						// value slot below passes it, and this was the last operand of this branch that did
+						// value slot passes it, and this was the last operand of this branch that did
 						// not. C2's two-pin census (534d9b483) reads NO corpus instance at either pin, so the
 						// arm proving it is PLANTED (red-first) and the emission footprint is unchanged.
 						keyExpr := v.convExpr(outerIndex.Index, v.appendRhsPtrContext(nil, outerIndex.Index))
 
-						// The VALUE takes the same pointer-copy context every OTHER assignment RHS in this
-						// file already takes (appendRhsPtrContext, used at the plain-assignment emissions
-						// below). This branch was the one that rendered its value CONTEXT-FREE, so a
-						// deref-aliased pointer parameter arrived as its VALUE alias where the map holds
-						// `ж<T>`: crypto/x509's `pg.strata[pg.depth][string(n.validPolicy.der)] = n` emitted
-						// `.Set(…, n)` for a `map<@string, ж<policyGraphNode>>` (CS1503), while the composite
-						// literal twelve lines above spells the same map's value `Ꮡroot` correctly and the
-						// SINGLE-index form `m[k] = n` has always been right — because it passes this context
-						// and this branch did not. One rule, now all three callers (single-index, key, value).
-						valExpr := v.convExpr(rhsExprs[0], v.appendRhsPtrContext(nil, rhsExprs[0]))
-
-						// The map holds the VALUE, so an array read from existing storage is copied, as the single-index
-						// form copies it (cloneValueCopy): stored as it stands, a later write to it would change the map.
-						valExpr = v.cloneValueCopy(lhsExprs[0], rhsExprs[0], valExpr)
-						result.WriteString(fmt.Sprintf("%s.%s(%s, %s)", outerExpr, mapSetMethod(baseType), keyExpr, valExpr))
-
-						// A for statement's init clause writes its own semicolon.
-						if format.includeSemiColon {
-							result.WriteRune(';')
-						}
-
-						if hoistBuf != nil && hoistBuf.Len() > 0 {
-							v.outputBuilder.WriteString(hoistBuf.String())
-						} else if format.useNewLine {
-							v.outputBuilder.WriteString(v.newline)
-						}
-
-						if format.useIndent {
-							v.outputBuilder.WriteString(v.indent(v.indentLevel))
-						}
-
-						v.outputBuilder.WriteString(result.String())
-						return
+						nestedMapTarget = fmt.Sprintf("%s.%s(%s", outerExpr, mapSetMethod(baseType), keyExpr)
 					}
 				}
 			}
@@ -1579,6 +1554,11 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 		operator = " = "
 	}
 
+	// The value is the last argument of the nested map's Set.
+	if nestedMapTarget != "" {
+		operator = ", "
+	}
+
 	bitwiseAssignOp := assignStmt.Tok == token.AND_ASSIGN ||
 		assignStmt.Tok == token.OR_ASSIGN ||
 		assignStmt.Tok == token.XOR_ASSIGN ||
@@ -1861,7 +1841,11 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 				lhsElemContexts = append(lhsElemContexts, starExprContext)
 			}
 
-			lhsExpr := v.convExpr(lhs, lhsElemContexts)
+			lhsExpr := nestedMapTarget
+
+			if lhsExpr == "" {
+				lhsExpr = v.convExpr(lhs, lhsElemContexts)
+			}
 
 			if len(signedAssignTarget) > 0 {
 				lhsExpr = signedAssignTarget
@@ -2464,7 +2448,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 			result.WriteRune(')')
 		}
 
-		if inPlace {
+		if inPlace || nestedMapTarget != "" {
 			result.WriteRune(')')
 		}
 
@@ -2775,6 +2759,8 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 
 				if len(signedAssignTarget) > 0 {
 					target = signedAssignTarget
+				} else if nestedMapTarget != "" {
+					target = nestedMapTarget
 				} else if inPlace {
 					target = valueAssignTarget(lhs, v.info.TypeOf(lhs), v.convExpr(lhs, lhsContexts))
 				} else {
@@ -2858,7 +2844,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 					result.WriteRune(')')
 				}
 
-				if inPlace {
+				if inPlace || nestedMapTarget != "" {
 					result.WriteRune(')')
 				}
 
@@ -2869,6 +2855,10 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 				if v.isReassignment(ident) {
 					target := signedAssignTarget
 					reAlias := ""
+
+					if nestedMapTarget != "" {
+						target = nestedMapTarget
+					}
 
 					if len(target) == 0 {
 						if v.definesPointerParamAgain(ident, lhs) {
@@ -2906,6 +2896,10 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 						rhsExpr = v.cloneValueCopy(lhs, rhs, rhsExpr)
 					}
 
+					// `x, n := f, 1` with x declared before, of a func type f does not have: x is assigned, and f
+					// converts as an assignment statement converts it.
+					rhsExpr = v.funcValueForTarget(lhs, v.info.TypeOf(lhs), rhs, rhsExpr)
+
 					// A GUARDED shift-assign (`lhs.RshAssign(`) takes the count widened to uint64.
 					if shiftAssignGuarded {
 						rhsExpr = v.shiftCountUint64Operand(rhs, rhsExpr)
@@ -2922,7 +2916,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 						result.WriteRune(')')
 					}
 
-					if inPlace {
+					if inPlace || nestedMapTarget != "" {
 						result.WriteRune(')')
 					}
 

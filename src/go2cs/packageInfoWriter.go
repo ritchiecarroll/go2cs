@@ -1174,6 +1174,7 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 	// the file-scoped namespace, after the forwarder pass has rewritten the directives there.
 	packageInfoLines = applyShapeWitnessMethodUsings(packageInfoLines, priorMethodUsings)
 	packageInfoLines = applyPackageInfoSystemUsings(packageInfoLines)
+	packageInfoLines = rootAliasedImportInits(packageInfoLines)
 
 	// Remove trailing empty lines
 	for i := len(packageInfoLines) - 1; i >= 0; i-- {

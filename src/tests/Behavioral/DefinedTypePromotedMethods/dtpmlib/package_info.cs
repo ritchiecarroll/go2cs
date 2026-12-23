@@ -39,6 +39,15 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<Failure, error>(Promoted = true)]
+[assembly: GoImplement<Holder, hidden>(Promoted = true)]
+[assembly: GoImplement<Shown, Labeler>(Promoted = true)]
+[assembly: GoImplement<Wrapped, hidden>(Promoted = true)]
+[assembly: GoImplement<middle, hidden>(Promoted = true)]
+[assembly: GoImplement<secret, Labeler>]
+[assembly: GoImplement<secret, hidden>]
+[assembly: GoImplement<shown, Labeler>(Promoted = true)]
+[assembly: GoImplement<shown, Labeler>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -52,7 +61,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AAoQgoKmlAAGEAAJDIKCpg==")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AAsWgoKmlAAGEAAJDIKCpgAHEJTY2AAJDAANEA==")]
 // </GoSourcePositionMaps>
 
 namespace go.go;
@@ -69,9 +78,18 @@ public static partial class dtpmlib_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface hidden {}
     internal partial struct inner {}
+    internal partial struct middle {}
+    internal partial struct secret {}
+    internal partial struct shown {}
+    public partial interface Labeler {}
     public partial struct D {}
+    public partial struct Failure {}
+    public partial struct Holder {}
     public partial struct Outer {}
+    public partial struct Shown {}
+    public partial struct Wrapped {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -81,6 +99,7 @@ public static partial class dtpmlib_package
     // item of the project guarantees.
 
     // <ImportInitializers>
+    [GoInit] internal static void initᴛᴛimportꓸerrors() => builtin.initPackage(typeof(errors_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     // </ImportInitializers>
 }
@@ -95,6 +114,7 @@ public static partial class dtpmlib_package
 [GoMethodHost(typeof(dtpmlib_package.D)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class dtpmlibᴛD;
 [GoMethodHost(typeof(dtpmlib_package.Outer)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class dtpmlibᴛOuter;
 [GoMethodHost(typeof(dtpmlib_package.inner)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class dtpmlibᴛinner;
+[GoMethodHost(typeof(dtpmlib_package.secret)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class dtpmlibᴛsecret;
 // </MethodHolders>
 
 // A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
@@ -115,5 +135,9 @@ partial class dtpmlibᴛinner {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void Bump(this ref inner @in, @string s) => dtpmlib_package.Bump⁔(ref @in, s);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint Count(this inner @in) => dtpmlib_package.Count⁔(@in);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Name(this ref inner @in) => dtpmlib_package.Name⁔(ref @in);
+}
+partial class dtpmlibᴛsecret {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Hid(this secret s) => dtpmlib_package.Hid⁔(s);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Label(this secret s) => dtpmlib_package.Label⁔(s);
 }
 // </MethodForwarders>

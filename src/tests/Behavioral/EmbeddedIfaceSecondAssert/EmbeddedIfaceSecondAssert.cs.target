@@ -1,5 +1,6 @@
 namespace go;
 
+using errors = errors_package;
 using fmt = fmt_package;
 using ifacelib = EmbeddedIfaceSecondAssert.ifacelib_package;
 using EmbeddedIfaceSecondAssert;
@@ -101,6 +102,114 @@ partial struct mixedPair {
 // below a struct embed of mixedPair; the struct or a shallower embed supplies its other methods.
 [global::go.GoPromoted(Depth = 2)] internal static @string Second(this mixedPair recvᴛ) => recvᴛ.pair.Second();
 
+partial struct nearPair {
+    /*embed*/ internal ж<pairHolder> pairHolder;
+    /*embed*/ internal pair pair;
+    internal @string name;
+}
+
+// Go method set entry for the promoted 'pair.Second()' - provided ONLY by the embedded
+// interface field in *nearPair's method set; see the pointer-only satisfaction record.
+[global::go.GoPromoted(Depth = 1)] internal static @string Second(this nearPair recvᴛ) => recvᴛ.pair.Second();
+
+internal static @string First(this ref nearPair n) { return n.name + " first"u8; }
+
+partial struct throughNear {
+    /*embed*/ internal ж<nearPair> nearPair;
+}
+
+// Go method set entry for the promoted 'pair.Second()' - selected through an interface embedded
+// below a struct embed of throughNear; the struct or a shallower embed supplies its other methods.
+[global::go.GoPromoted(Depth = 2)] internal static @string Second(this throughNear recvᴛ) => recvᴛ.pair.Second();
+
+partial struct nearPairOnly {
+    /*embed*/ internal pairHolder pairHolder;
+    /*embed*/ internal pair pair;
+}
+
+partial struct otherPair {
+}
+
+internal static @string First(this otherPair _) { return "other first"; }
+internal static @string Second(this otherPair _) { return "other second"; }
+
+partial struct hiddenByField {
+    /*embed*/ internal pairHolder pairHolder;
+    internal @string pair;
+}
+
+partial struct hiddenByMethod {
+    /*embed*/ internal pairHolder pairHolder;
+}
+
+internal static @string pair⁔(/*this*/ hiddenByMethod _) { return "a method"; }
+
+partial struct libHolder {
+    /*embed*/ public EmbeddedIfaceSecondAssert.ifacelib_package.Pair Pair;
+}
+
+partial struct ownHolder {
+    /*embed*/ public Pair Pair;
+}
+
+partial interface Pair {
+    @string Third();
+}
+
+partial struct third {
+}
+
+internal static @string Third(this third _) { return "third"; }
+
+partial struct hiddenByTwo {
+    /*embed*/ internal libHolder libHolder;
+    /*embed*/ internal ownHolder ownHolder;
+}
+
+partial struct hiddenInLib {
+    /*embed*/ public EmbeddedIfaceSecondAssert.ifacelib_package.Failure Failure;
+}
+
+internal static @string Text(this hiddenInLib h) { return "own "u8 + h.Failure.Text(); }
+
+partial struct Registry {
+    /*embed*/ public ж<EmbeddedIfaceSecondAssert.ifacelib_package.Option> Option;
+}
+
+// Go method set entry for the promoted 'ΔRegistry.Entry()' - selected through an interface embedded
+// below a struct embed of Registry; the struct or a shallower embed supplies its other methods.
+[global::go.GoPromoted(Depth = 2)] public static @string Entry(this Registry recvᴛ) => recvᴛ.ΔRegistry.Entry();
+
+partial struct lowOption {
+    /*embed*/ public EmbeddedIfaceSecondAssert.ifacelib_package.Option Option;
+}
+
+partial struct twoDepths {
+    /*embed*/ public ж<EmbeddedIfaceSecondAssert.ifacelib_package.Option> Option;
+    /*embed*/ internal lowOption lowOption;
+}
+
+// Go method set entry for the promoted 'Registry.Entry()' - selected through an interface embedded
+// below a struct embed of twoDepths; the struct or a shallower embed supplies its other methods.
+[global::go.GoPromoted(Depth = 2)] internal static @string Entry(this twoDepths recvᴛ) => recvᴛ.Registry.Entry();
+
+partial struct lowEntry {
+    /*embed*/ public EmbeddedIfaceSecondAssert.ifacelib_package.Word Word;
+}
+
+partial struct lowerEntry {
+    /*embed*/ internal lowEntry lowEntry;
+}
+
+partial struct twoProviders {
+    /*embed*/ public EmbeddedIfaceSecondAssert.ifacelib_package.Option Option;
+    /*embed*/ internal lowerEntry lowerEntry;
+}
+
+// Go method set entry for the promoted 'Registry.Entry()' - selected through an interface embedded
+// below a struct embed of twoProviders; the struct or a shallower embed supplies its other methods.
+[global::go.GoPromoted(Depth = 2)] internal static @string Entry(this twoProviders recvᴛ) => recvᴛ.Registry.Entry();
+
 partial struct NV {
     /*embed*/ public Worker Worker;
 }
@@ -177,6 +286,10 @@ internal static void describe(@string label, any v) {
     }}
 }
 
+// Hoisted @string literals (single allocation; Go keeps these in RODATA)
+private static readonly @string highˢ = "high"u8;
+private static readonly @string lowˢ = "low"u8;
+
 internal partial interface main_type /*dyn*/ {
     @string Other();
 }
@@ -184,6 +297,15 @@ internal partial interface main_type /*dyn*/ {
 internal partial interface main_typeᴛ1 /*dyn*/ {
     @string Second();
 }
+
+internal partial struct main_local /*dyn*/ {
+    /*embed*/ internal pairHolder pairHolder;
+    /*embed*/ internal firstOwn firstOwn;
+}
+
+// Go method set entry for the promoted 'pair.Second()' - selected through an interface embedded
+// below a struct embed of main_local; the struct or a shallower embed supplies its other methods.
+[global::go.GoPromoted(Depth = 2)] internal static @string Second(this main_local recvᴛ) => recvᴛ.pair.Second();
 
 internal partial interface main_typeᴛ2 /*dyn*/ {
     void Missing();
@@ -241,8 +363,38 @@ internal static void main() {
     }
     fmt.Println("mixedPair.Second()", new mixedPair(pairHolder: new pairHolder(new pairImpl())).Second());
 
+    var near = Ꮡ(new nearPair(Ꮡ(new pairHolder(new pairImpl())), new otherPair(), "near"));
+    foreach (var (_, each) in range(slice<pair>([new nearPairжpair(near), new throughNear(near), new throughNearжpair(Ꮡ(new throughNear(near))), new nearPairOnly(new pairHolder(new pairImpl()), new otherPair())]))) {
+        fmt.Println("pair beside a deeper pair", each.First(), "/", each.Second());
+    }
+    var (_, isPair) = ((any)(near.Value))._<pair>(ᐧ);
+    fmt.Println("nearPair pair", isPair, (~near).pair.Second(), new throughNear(near).Second());
+
+    var (byField, byMethod) = (new hiddenByField(new pairHolder(new pairImpl()), "a field"), new hiddenByMethod(new pairHolder(new pairImpl())));
+    var byTwo = new hiddenByTwo(new libHolder(new ifacelib.Impl(ID: "lib")), new ownHolder(new third()));
+    fmt.Println("hidden by", byField.pair, byField.pairHolder.pair.First(), "/", byMethod.pair(), byMethod.pairHolder.pair.Second());
+    fmt.Println("hidden by two", byTwo.libHolder.Pair.Other(), "/", byTwo.ownHolder.Pair.Third());
+    fmt.Println("hidden in lib", new hiddenInLib(ifacelib.NewFailure(errors.New("an error"))).Text());
+
+    ref var high = ref heap<ifacelib.Option>(out var Ꮡhigh);
+    high = new ifacelib.Option(Registry: ((ifacelib.Word)(@string)highˢ));
+    ref var low = ref heap<ifacelib.Option>(out var Ꮡlow);
+    low = new ifacelib.Option(Registry: ((ifacelib.Word)(@string)lowˢ));
+    ifacelib.Registry registry = new Registry(Ꮡhigh);
+    ref var depths = ref heap<twoDepths>(out var Ꮡdepths);
+    depths = new twoDepths(Ꮡhigh, new lowOption(low));
+    var providers = new twoProviders(high, new lowerEntry(new lowEntry((@string)"lower")));
+    fmt.Println("registry", registry.Entry(), new Registry(Ꮡlow).Entry(), depths.Entry(), providers.Entry());
+    foreach (var (_, v) in range(slice<any>([new Registry(Ꮡhigh), Ꮡ(new Registry(Ꮡlow)), depths, Ꮡdepths, providers]))) {
+        var (r, okΔ4) = v._<ifacelib.Registry>(ᐧ); if (okΔ4) {
+            fmt.Println("registry", r.Entry());
+        }
+    }
+    var inFunction = new main_local(pairHolder: new pairHolder(new pairImpl()));
+    fmt.Println("local", inFunction.First(), "/", inFunction.Second());
+
     {
-        var (s, okΔ4) = ((any)new outerG(new wrapG(new sourceImpl())))._<Source<nint>>(ᐧ); if (okΔ4) {
+        var (s, okΔ5) = ((any)new outerG(new wrapG(new sourceImpl())))._<Source<nint>>(ᐧ); if (okΔ5) {
             fmt.Println("outerG Source[int] true ", s.Next(), s.Name());
         } else {
             fmt.Println("outerG Source[int] false");

@@ -401,6 +401,52 @@ public class MemberRecordGeneratorTests
     }
 
     [TestMethod]
+    public void ASignatureRecordWhoseKeyWouldMatchAnotherMethodIsNotWritten()
+    {
+        // Two generic types of one package with a pointer method of one name: a key spells both receivers typeof(ж<>), so
+        // no record can say which of the two it means. A record of a signature (the results', a func-typed parameter's) is
+        // left out: an error here stopped go.opentelemetry.io/otel/sdk/metric, whose two bound maps each have a pin. The
+        // ж<T> overload that a ref receiver (mix) or a value receiver (value) gets is such a method too, one golib alone
+        // would see. A method whose key is its own (alone, far with a parameter more, mix's ref form, value's value form)
+        // keeps its record.
+        const string source = """
+            namespace go;
+
+            public sealed class ж<T> { }
+
+            public static partial class lib_package {
+                public partial struct one<V> { }
+                public partial struct two<V> { }
+
+                internal static ж<V> pin<V>(this ж<one<V>> o, System.Action<ж<V>> f) => default!;
+                internal static /*[2]*/ array<ж<V>> pin<V>(this ж<two<V>> t, System.Action<ж<V>> f) => default!;
+
+                internal static void visit<V>(this ж<one<V>> o, /*func([3])*/ System.Action<array<V>> f) { }
+                internal static void visit<V>(this ж<two<V>> t, /*func([4])*/ System.Action<array<V>> f) { }
+
+                internal static /*[5]*/ array<V> mix<V>(this ref one<V> o, nint n) => default!;
+                internal static /*[6]*/ array<V> mix<V>(this ж<two<V>> t, nint n) => default!;
+
+                internal static /*[5]*/ array<V> value<V>(this one<V> o, nint n) => default!;
+                internal static /*[6]*/ array<V> value<V>(this ж<two<V>> t, nint n) => default!;
+
+                internal static /*[7]*/ array<V> far<V>(this ref one<V> o) => default!;
+                internal static /*[8]*/ array<V> far<V>(this ж<two<V>> t, nint n) => default!;
+
+                internal static /*[9]*/ array<V> alone<V>(this ж<two<V>> t) => default!;
+            }
+            """;
+
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(new MemberRecordGenerator()).RunGeneratorsAndUpdateCompilation(Compile(source), out _, out ImmutableArray<Diagnostic> diagnostics);
+        Assert.AreEqual(0, diagnostics.Length, string.Join("\n", diagnostics));
+
+        string[] generated = driver.GetRunResult().GeneratedTrees.Select(tree => tree.ToString()).ToArray();
+
+        CollectionAssert.AreEqual(new[] { "alone -1 func()([9])", "far -1 func()([7])", "far -1 func()([8])", "mix -1 func()([5])", "value -1 func()([5])" },
+            Recorded(generated, "GoParamSigDims").Select(record => Regex.Replace(record, " new .* }", "")).ToArray());
+    }
+
+    [TestMethod]
     public void AFieldsKeyDimsCommentIsReadThroughSlicesArraysChannelsAndPointers()
     {
         // A slice, array or channel field has no key of its own, so the converter writes the key dims of the first map

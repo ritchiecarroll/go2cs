@@ -36,7 +36,9 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<DFailure, error>]
 [assembly: GoImplement<Local, bumper>(Pointer = true)]
+[assembly: GoImplement<shown, go.go.dtpmlib_package.Labeler>(Promoted = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -50,7 +52,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABwuhIKCgoKUgoKWgoKUgoKUgoKClIKCmIKCgoKUgoKCgpaCgoI=", "44-46:1", "", "48=Invoke/1/1/2")]
+[assembly: GoPositionMap("main.go", "main.cs", "AFxwgoLCgoKUgoKClITCpoSCgoKClIKCloKClIKClIKCgpSCgpiCgoKClIKCgoKWgoKClA==", "95-97:1", "", "137=Invoke/1/1/2")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -67,8 +69,22 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial interface bumper {}
+    internal partial interface hider {}
     internal partial interface owner {}
+    public partial struct DDirect {}
+    public partial struct DFailure {}
+    public partial struct DHolder {}
+    public partial struct DPointerHolder {}
+    public partial struct DShown {}
+    public partial struct DTwice {}
+    public partial struct DWrapped {}
     public partial struct Local {}
+    public partial struct failure {}
+    public partial struct holder {}
+    public partial struct pointerHolder {}
+    public partial struct shown {}
+    public partial struct twice {}
+    public partial struct wrapped {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

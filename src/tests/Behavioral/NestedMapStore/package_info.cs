@@ -36,6 +36,7 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<failure, error>(Pointer = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -43,6 +44,7 @@ using static go.main_package;
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(failure))]
 [assembly: GoFieldAccess(typeof(index))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
@@ -53,7 +55,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABQogoKUgqaCgqaUsoKmkJSQlNKCAAoGgoKCgoKCgqKiloKCgoKCgoKClIKUxIKCAAkIloKCgoKCgoKCgoKCgoKClIKCgoKUgoKCgoKCgpSAkoI=", "116-116:1", "", "", "", "148:40,149:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABQqgoKUgqaCgqaUsoKmkJSQlNKC+ti8goKCgoKCgoKCgoKCgoKUlIKCkoKCtIKCgoKUgoKClIKCkpSCgoIACQaClIKCgoKCgqKiloKCgoKCgoKClIKUxIKCAAkIloKCgoKCgoKCgoKCgoKClIKCgoKUgoKCgoKCgpSAkoI=", "178-178:1", "100=main.tally.get", "", "", "215:40,216:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -70,9 +72,11 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct counts {}
+    internal partial struct failure {}
     internal partial struct index {}
     internal partial struct main_anon {}
     internal partial struct point {}
+    internal partial struct tally {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

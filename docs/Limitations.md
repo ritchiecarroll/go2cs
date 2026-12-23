@@ -913,7 +913,9 @@ The [validated modules](ValidatedModules.md) page lists the modules validated so
   you, so a fast path behind `!purego` or `!noasm` is replaced by the library's pure-Go fallback
   ([Build tags for a module](ConvertingAModule.md#build-tags-for-a-module)). A file gated on the
   architecture alone has no such fallback, and the conversion names each stub it leaves
-  (`warning GO2CS2012`). Where the same package already holds the answer in Go under another name, go2cs
+  (`warning GO2CS2012`). A program that calls such a stub while its packages initialize builds and stops at every start:
+  github.com/junegunn/fzf 0.76.0 does, on `windows/amd64`.
+  Where the same package already holds the answer in Go under another name, go2cs
   forwards the stub to it: zeebo/xxh3's `accumNEON` and `accumBlockNEON`, which its arm64 build calls for
   every input over 240 bytes, are forwarded to its own `accumScalar` and `accumBlockScalar`, so plain xxh3
   builds and hashes as Go does on arm64 too ([below](#unsafe-header-views)). An explicit `-tags` replaces every

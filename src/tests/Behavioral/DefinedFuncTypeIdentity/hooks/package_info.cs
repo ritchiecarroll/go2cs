@@ -49,7 +49,7 @@ using static go.DefinedFuncTypeIdentity.hooks_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("hooks.go", "hooks.cs", "7pSW", "12-12:1")]
+[assembly: GoPositionMap("hooks.go", "hooks.cs", "AAgUlJY=", "15-15:1")]
 // </GoSourcePositionMaps>
 
 namespace go.DefinedFuncTypeIdentity;

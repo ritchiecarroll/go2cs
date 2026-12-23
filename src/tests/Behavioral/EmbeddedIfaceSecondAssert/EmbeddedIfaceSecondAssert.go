@@ -3,6 +3,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 
 	"EmbeddedIfaceSecondAssert/ifacelib"
@@ -80,6 +81,79 @@ func (firstOwn) First() string { return "own first" }
 type mixedPair struct {
 	firstOwn
 	pairHolder
+}
+
+// nearPair embeds pair below a struct embed and directly: Second comes from its own field, First is its own. throughNear
+// gets both through nearPair, and nearPairOnly has every method from its own field.
+type nearPair struct {
+	*pairHolder
+	pair
+	name string
+}
+
+func (n *nearPair) First() string { return n.name + " first" }
+
+type throughNear struct{ *nearPair }
+
+type nearPairOnly struct {
+	pairHolder
+	pair
+}
+
+type otherPair struct{}
+
+func (otherPair) First() string  { return "other first" }
+func (otherPair) Second() string { return "other second" }
+
+// The interface embedded below these structs is not theirs by its field's name: a field or a method of the struct has the
+// name, two deep fields have it, or it is another package's.
+type hiddenByField struct {
+	pairHolder
+	pair string
+}
+
+type hiddenByMethod struct{ pairHolder }
+
+func (hiddenByMethod) pair() string { return "a method" }
+
+type libHolder struct{ ifacelib.Pair }
+
+type ownHolder struct{ Pair }
+
+type Pair interface{ Third() string }
+
+type third struct{}
+
+func (third) Third() string { return "third" }
+
+type hiddenByTwo struct {
+	libHolder
+	ownHolder
+}
+
+type hiddenInLib struct{ ifacelib.Failure }
+
+func (h hiddenInLib) Text() string { return "own " + h.Failure.Text() }
+
+// Registry has the name of the interface it embeds below ifacelib's struct.
+type Registry struct{ *ifacelib.Option }
+
+// twoDepths reaches ifacelib's interface twice below ifacelib's struct: Go selects the shallower one.
+type lowOption struct{ ifacelib.Option }
+
+type twoDepths struct {
+	*ifacelib.Option
+	lowOption
+}
+
+// twoProviders has a second Entry, further down than the interface's.
+type lowEntry struct{ ifacelib.Word }
+
+type lowerEntry struct{ lowEntry }
+
+type twoProviders struct {
+	ifacelib.Option
+	lowerEntry
 }
 
 type NV struct{ Worker }
@@ -189,6 +263,35 @@ func main() {
 		fmt.Println("mixedPair pair false")
 	}
 	fmt.Println("mixedPair.Second()", mixedPair{pairHolder: pairHolder{pairImpl{}}}.Second())
+
+	near := &nearPair{&pairHolder{pairImpl{}}, otherPair{}, "near"}
+	for _, each := range []pair{near, throughNear{near}, &throughNear{near}, nearPairOnly{pairHolder{pairImpl{}}, otherPair{}}} {
+		fmt.Println("pair beside a deeper pair", each.First(), "/", each.Second())
+	}
+	_, isPair := any(*near).(pair)
+	fmt.Println("nearPair pair", isPair, near.Second(), throughNear{near}.Second())
+
+	byField, byMethod := hiddenByField{pairHolder{pairImpl{}}, "a field"}, hiddenByMethod{pairHolder{pairImpl{}}}
+	byTwo := hiddenByTwo{libHolder{ifacelib.Impl{ID: "lib"}}, ownHolder{third{}}}
+	fmt.Println("hidden by", byField.pair, byField.pairHolder.First(), "/", byMethod.pair(), byMethod.pairHolder.Second())
+	fmt.Println("hidden by two", byTwo.libHolder.Other(), "/", byTwo.ownHolder.Third())
+	fmt.Println("hidden in lib", hiddenInLib{ifacelib.NewFailure(errors.New("an error"))}.Text())
+
+	high, low := ifacelib.Option{Registry: ifacelib.Word("high")}, ifacelib.Option{Registry: ifacelib.Word("low")}
+	type local struct {
+		pairHolder
+		firstOwn
+	}
+	var registry ifacelib.Registry = Registry{&high}
+	depths, providers := twoDepths{&high, lowOption{low}}, twoProviders{high, lowerEntry{lowEntry{"lower"}}}
+	fmt.Println("registry", registry.Entry(), Registry{&low}.Entry(), depths.Entry(), providers.Entry())
+	for _, v := range []any{Registry{&high}, &Registry{&low}, depths, &depths, providers} {
+		if r, ok := v.(ifacelib.Registry); ok {
+			fmt.Println("registry", r.Entry())
+		}
+	}
+	inFunction := local{pairHolder: pairHolder{pairImpl{}}}
+	fmt.Println("local", inFunction.First(), "/", inFunction.Second())
 
 	if s, ok := any(outerG{wrapG{sourceImpl{}}}).(Source[int]); ok {
 		fmt.Println("outerG Source[int] true ", s.Next(), s.Name())

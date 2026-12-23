@@ -20,6 +20,57 @@ type bumper interface {
 
 type owner interface{ Own() string }
 
+// Structs of this package over the other's that embed an interface this package cannot name, and defined types over
+// them: the entry walks to the struct of the other package, which has the member.
+type holder struct{ dtpmlib.Holder }
+
+type DHolder holder
+
+type pointerHolder struct {
+	*dtpmlib.Holder
+	n int
+}
+
+type DPointerHolder pointerHolder
+
+type failure struct{ dtpmlib.Failure }
+
+type DFailure failure
+
+type wrapped struct{ dtpmlib.Wrapped }
+
+type DWrapped wrapped
+
+type shown struct{ dtpmlib.Shown }
+
+type DShown shown
+
+type twice struct{ holder }
+
+type DTwice twice
+
+type DDirect dtpmlib.Holder
+
+type hider interface{ Hid() string }
+
+func hiddenInterfaces() {
+	h := dtpmlib.NewHolder("h")
+	a, b, c := DHolder{h}, DPointerHolder{&h, 1}, DFailure{dtpmlib.NewFailure("failed")}
+	d, e := DWrapped{dtpmlib.NewWrapped("w")}, DShown{dtpmlib.NewShown("s")}
+	f, g := DTwice{holder{h}}, DDirect(h)
+	fmt.Println(a.Hid(), b.Hid(), b.n, c.Error(), d.Hid(), e.Label(), f.Hid(), g.Hid())
+
+	var err error = c
+	for _, v := range []any{a, b, d, f, g, &a} {
+		found, ok := v.(hider)
+		fmt.Print(ok, " ", found.Hid(), ", ")
+	}
+	fmt.Println(err)
+
+	value, expression := a.Hid, DTwice.Hid
+	fmt.Println(value(), expression(f))
+}
+
 func main() {
 	// A defined type of the other package, reached from this one.
 	var d dtpmlib.D
@@ -69,4 +120,6 @@ func main() {
 	_, isBumper := x.(bumper)
 	_, isOwner := x.(owner)
 	fmt.Println(isBumper, isOwner)
+
+	hiddenInterfaces()
 }
