@@ -27,6 +27,9 @@ using static go.AliasKeywordPackage.record_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("7374727563747b466972737420416c6961734b6579776f72645061636b6167652f7265636f72642e456e7472797d", "Pageᴛ1")]
+[assembly: GoTypeAlias("Index", "go.map<go.@string, go.AliasKeywordPackage.record_package.Entry>")]
+[assembly: GoTypeAlias("Page", "go.AliasKeywordPackage.record_package.Pageᴛ1")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -64,6 +67,7 @@ public static partial class record_package
 
     // <TypeAccessibility>
     public partial struct Entry {}
+    public partial struct Pageᴛ1 {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
