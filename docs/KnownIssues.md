@@ -734,9 +734,15 @@ test files. For `lo`, the root package converts, so keep to it and do without `l
 `gorilla/websocket` and `k8s.io/client-go`. Building is not the same as behaving like Go: the modules whose own tests are verified are in
 [Validated Modules](ValidatedModules.md).
 
-**Modules that need care.** `golang.org/x/net` and `golang.org/x/sys` build, but some of their own tests for socket
-addresses, socket control messages and BPF filters do not pass yet. If your program uses those on Linux, compare what it
-does with what Go does before you rely on it.
+**Modules that need care.** With go2cs 1.26.12.1 and earlier, `golang.org/x/net` and `golang.org/x/sys` build, but some of
+their own tests for socket addresses, socket control messages and BPF filters do not pass. If your program uses those on
+Linux, compare what it does with what Go does before you rely on it.
+
+**Fixed in the next go2cs release**: those tests pass on Linux. Of `golang.org/x/net`'s 10,745 tests, 10,740 give Go's
+result, and the other five count memory allocations. Of `golang.org/x/sys`'s 206, 202 do. Two of the other four count
+allocations too, and one reads the first word of a slice variable as a number, which go2cs refuses with a panic. The
+last is `unix.Auxv`, which panics: it returns a slice of arrays made over a slice of numbers, and go2cs refuses that
+because a store of a whole array would not reach the numbers. To read the auxiliary vector, read `/proc/self/auxv`.
 <!-- 2026-12-22 (P4, COORD order 2026-12-22T17:00:39Z, T39 docs seat). Refusals: P4's linux/amd64 -recurse readings at
      coord/t39-assembly f006e61039 (antlr v4.13.0, ginkgo v2.32.1, samber/lo and entgo.io/ent v0.14.6, the latest
      releases that day). Converts and builds: P5's hosted linux/amd64 table (2026-12-22T20:10:21Z), 4ed7b24529 and
@@ -748,7 +754,10 @@ does with what Go does before you rely on it.
      pkg/metrics/filters reaches antlr (go list -deps). apiserver v0.37.1: P4 at f006e61039, 1274 of 1275 converted,
      antlr the one refusal; 72 of its own 249 packages reach it, pkg/server and pkg/admission among them.
      Need care: P5 2026-12-22T20:56:13Z, x/net and x/sys rows left
-     for the next release. Re-read at the closing commit before the release. -->
+     for the next release. Re-read at the closing commit before the release.
+     2026-12-23 (P5, January): x/net v0.58.0 10,740 of 10,745 (left: dnsmessage's four allocation counts and webdav's
+     TestMemFileWriteAllocs); x/sys v0.51.0 202 of 206 (left: TestReadvAllocate, TestWritevReadvAllocations, TestTimerfd,
+     TestAuxv), each module's own tests converted and run on linux/amd64 against go test. -->
 
 ## <a id="converting-modernc-sqlite-for-windows-needs-a-seed-for-libcs-largeinteger"></a>Converting modernc sqlite for Windows needs a seed for libc's `largeInteger` {#converting-modernc-sqlite-for-windows-needs-a-seed-for-libcs-largeinteger}
 
@@ -920,42 +929,16 @@ work in Go end the program with a panic:
 - **Two headers name elements of one buffer list, and a later header names an earlier element**, as when message 0 uses
   `&iov[2]` and message 1 uses `&iov[0]`. The message ends "an earlier element cannot join it".
 
-Do not rely on `recover` here: a program that recovers the panic can end at its next system call.
+With go2cs 1.26.12.1 and earlier, do not rely on `recover` here: a program that recovers the panic can end at its next
+system call. **Fixed in the next go2cs release**: a recovered refusal leaves the program running.
 
 **To avoid it**, allocate the header and the buffer list as separate variables, and give the messages of one call their
 buffer lists in ascending order. The standard library's own network calls, and those of `golang.org/x/net`, do neither. In
 1.26.11.1 and earlier, every header and buffer list was refused, with "whose field Name holds a managed reference".
 <!-- Source: R's review of claude/p5-linux-message-arguments (COORD 20261222T195412Z-R.md), eight programs on the real
      kernel. golib NativeStructMarshal.Deep.cs: refuseViewAlias and addressInRun. The panic is raised after
-     runtime.entersyscall, so the recovered goroutine is still marked as in a system call ("status is 3"). -->
-
-## <a id="on-linux-reading-a-socket-address-through-golang-org-x-sys-panics"></a>On Linux, reading a socket address through golang.org/x/sys panics {#on-linux-reading-a-socket-address-through-golang-org-x-sys-panics}
-
-A call of `golang.org/x/sys/unix` that returns a socket address, `Getsockname`, `Getpeername`, `Accept`, `Recvfrom` and
-`RecvmsgBuffers` among them, ends with this panic when the address is an IPv4, an IPv6 or a Unix one:
-
-> `reflect: field RawSockaddr.Data is a Go array held inline (go.arrays); reflection does not read or address it`
-
-So does a read of one UDP message through `golang.org/x/net`: `ReadFrom` on `ipv4.PacketConn` and `ipv6.PacketConn`.
-
-**Fixed in the next go2cs release**: it holds the arrays of those structs inside them, so the package reads the kernel's
-bytes as Go does. Convert the package again with it.
-
-The package reads the kernel's bytes as one struct type after another, by the address family, and go2cs 1.26.12.1 and
-earlier keep the arrays of those struct types outside the struct. The converter warns with `GO2CS2009` when it converts the package. Calls that only
-send an address (`Bind`, `Connect`, `Sendto`, `SendmsgBuffers`) work, and so does the whole `net` package.
-
-**To avoid it:**
-
-- with `golang.org/x/net`, read with `ReadBatch` and a list of one message. It works, address included;
-- with `golang.org/x/sys/unix`, call the function of the same name in the standard library's `syscall` package.
-  `RecvmsgBuffers` is `syscall.Recvmsg` there, with one buffer.
-<!-- 2026-12-22, P5: a converted program over x/sys v0.51.0 on linux/amd64 at 8739421969, IPv4 and Unix sockets, each call
-     against go run; the same program over the syscall package equals Go. The ReadFrom rows are x/net v0.58.0's own tests
-     (internal/socket TestUDP/Message, ipv6 TestPacketConnConcurrentReadWriteUnicast/UDP/ToFrom); its Messages rows pass.
-     IPv6 by the same code path, not run (no IPv6 on the box). Cause: anyToSockaddr's (*RawSockaddrInet4)(unsafe.Pointer(rsa)),
-     where RawSockaddr is admitted inline and RawSockaddrInet4 is not (its Addr is sliced and copied whole), so the view goes
-     through GoReflect's interior walk. The cure is inline storage for arrays used that way. -->
+     runtime.entersyscall, so the recovered goroutine was still marked as in a system call ("status is 3") until
+     GoNativeCall.Abandon (GolibTests LinuxSyscallRefusalTests). -->
 
 ## <a id="on-linux-an-inherited-ignored-sigquit-stays-ignored"></a>On Linux, a program that a shell script starts with `&` ignores SIGQUIT {#on-linux-an-inherited-ignored-sigquit-stays-ignored}
 
@@ -1739,6 +1722,28 @@ the caller discards them. This was seen with three results on Linux and Windows,
 `func (s *Store) Get(key string) (any, bool, error)`, and with two results, such as `(*Thing, error)`, on Windows. In Go code you control, move the call into a small helper function that returns only what the caller needs: the
 results then live in the helper's frame, which ends when the helper returns.
 
+## <a id="after-an-early-return-a-deferred-call-reads-the-line-of-the-closing-brace"></a>After an early `return`, a deferred call reads its caller's line as the function's closing brace {#after-an-early-return-a-deferred-call-reads-the-line-of-the-closing-brace}
+
+A deferred call that asks where its caller is, `runtime.Caller(1)`, gets the function that deferred it and a line in that
+function. In Go it is the line of the `return` that ended the function. In a converted program it is the line of the
+function's closing brace, whichever `return` ran:
+
+```go
+func work(b bool) int {
+	defer report()
+	if b {
+		return 1 // Go reports this line
+	}
+	return 2
+} // a converted program reports this one
+```
+
+The function's name is right, and so are the lines after a panic and in a function that ends without a `return`. To
+log which `return` ran, pass that to the deferred call yourself.
+<!-- 2026-12-23 (P5): a converted program against go run on linux/amd64, Release: a named and a literal deferred call, two
+     in one function, a panic, a method, and the early return, the one line that differs. The deferred calls run in the
+     finally block, whose position is the closing brace. -->
+
 ## <a id="inside-a-range-over-func-loop-kept-as-a-foreach-runtimecaller-names-the-enclosing-function"></a>Inside a range-over-func loop kept as a `foreach`, `runtime.Caller` names the enclosing function {#inside-a-range-over-func-loop-kept-as-a-foreach-runtimecaller-names-the-enclosing-function}
 <!-- 2026-11-30 (P4): COORD inbox/P4 20261130T081124Z, from P4's pre-freeze inventory (COORD inbox
      20261130T080938Z-P4.md, item 4): the departure was written only in the Reference's Limits paragraph. The row
@@ -1803,7 +1808,7 @@ by its start function. An ignore rule that names a function further up its stack
 `IgnoreTopFunction("internal/poll.runtime_pollWait")`. **To avoid it**, name the start function
 (`IgnoreAnyFunction`), or use `goleak.IgnoreCurrent()`.
 
-In go2cs 1.26.12.2 and earlier the dump named no function, and `goleak.VerifyNone` panicked with
+In go2cs 1.26.12.1 and earlier the dump named no function, and `goleak.VerifyNone` panicked with
 `Failed to parse stack trace`.
 
 ## <a id="operand-order-limits"></a>In a few statement forms, a variable read beside a call can see its value from before the call {#operand-order-limits}
@@ -3416,34 +3421,6 @@ The rule and its guard are in docs/phase4/DESIGN-array-pointer-doors.md, section
      Guards: behavioral ArrayViewParameter (output-compared, red at 2fee9c02ae: panic at permute's call), converter
      TestArrayViewParameterReadsThroughItsBox. -->
 
-## <a id="a-non-literal-array-stored-into-another-packages-inline-array-does-not-compile"></a>A non-literal array stored into another package's inline array does not compile {#a-non-literal-array-stored-into-another-packages-inline-array-does-not-compile}
-
-**Fixed in the next go2cs release**: the store copies the array into the struct, and the comparison reads the field.
-
-**Symptom.** A converted package fails to build (CS1929 on `Assign`) when it stores an array value other than a
-literal into an array field of a struct that another package holds inline: a variable (`m.Multiaddr = arr`), a call
-result (`m.Address = four()`), another such field (`o.Multiaddr = m.Multiaddr`), or a swap of two of them.
-Comparing such a field, and reading it into a variable of your own (`d := m.Multiaddr`), work as in Go.
-
-**Cause.** A package that converts a struct whole through `unsafe.Pointer` (x/sys/unix's `IPMreqn` is one) holds its
-array fields inline, as `array4<byte>` and its kin, so the struct has Go's layout. go2cs 1.26.12.1 and earlier write a store into such a
-field as an in-place copy (`.Assign`, and `.Clone()` for each side of a swap), and the inline array types declare
-neither. A literal store converts and runs: it is written as the field type's constructor,
-`m.Multiaddr = new array4<byte>(...)`.
-**Workaround.** Store a literal, `m.Multiaddr = [4]byte{arr[0], arr[1], arr[2], arr[3]}`, or copy element by
-element, `for i := range arr { m.Multiaddr[i] = arr[i] }` or `copy(m.Multiaddr[:], arr[:])`. All three build and
-print what Go prints.
-
-The rule is in
-[the conversion reference](ConversionStrategies-Reference/slices-and-arrays.md#an-inline-array-is-sliced-stored-and-addressed-over-the-structs-own-storage).
-<!-- 2026-12-12, P6 x/net roots (claude/p6-xnet-roots), COORD 013704Z item 1 from P3's full read 002532Z (SHOULD-FIX:
-     a disclosed shape owes a Known issue and a pin). The literal store was cured for x/net ipv4 (sys_asmreqn.go); COORD
-     204118Z ruled the non-literal stores stay unspelled. Not a regression: the same .Assign at d9b1b9f4d5. Census: the
-     x/net v0.58.0 closure has 26 .Assign stores, one into an admitted inline field, and it is the literal. Pin:
-     TestInlineArrayForeignNonLiteralStorePinned (P3's probe shapes: a variable, a call result, another inline field,
-     the swap; the literal store is its control). The three workarounds (a literal, an element loop, copy into a
-     sub-slice) were built and run against the cut converter, output equal to go run. -->
-
 ## <a id="a-constraint-with-a-method-and-a-type-term-does-not-compile"></a>A constraint with a method and a type term does not compile {#a-constraint-with-a-method-and-a-type-term-does-not-compile}
 
 **Symptom.** With go2cs 1.26.11.1 or earlier, a converted package fails to build (CS0305, CS0246, CS0535 in generated
@@ -3776,53 +3753,7 @@ depends on it is not portable in Go either. 1.26.11.1 does the same.
      The converter writes a C# cast, which .NET saturates; a type parameter goes through golib's ConvertToType, which gives
      gc's answer for the machine. The cure is the same helper for the plain cast, after 1.26.12.1. -->
 
-## <a id="a-func-literal-that-returns-a-constant-expression-can-lose-its-declared-result-type"></a>A func literal that returns a constant expression can lose its declared result type {#a-func-literal-that-returns-a-constant-expression-can-lose-its-declared-result-type}
-
-**Symptom.** A func literal has a number type as its one result, every one of its `return` statements gives a constant,
-at least one of them as an expression (`1 + 2`, not `3`), and the variable that `:=` declares for the literal is used as
-a value somewhere, not only called. The result type is a defined one, or one of `int`, `int64`, `uint`, `uint32`,
-`uint64` and `uintptr`:
-
-```go
-type count int
-
-f := func() count { return 1 + 2 }
-fmt.Printf("%T %T %v\n", f, f(), f())
-```
-
-Go prints `func() main.count main.count 3`. The converted program prints `func() int32 int32 3`. `(4)`, `-(7)`,
-`1 << 3`, `'a' + 1` and, for a defined float or complex type, `1 / 2.0` and `2i` do the same, and with `func() int`
-the program prints `func() int32 int32 3` too. No error is reported, and more than the printing changes, because the
-result has another type for the rest of the program:
-
-- a type switch or a type assertion on it takes another branch (`int32` where the program lists `int` or `count`), and
-  it does not find a `count` key in a map with keys of type `any`;
-- `fmt.Println` does not call the type's `String` method: a `time.Duration` prints as `2000`, not `2µs`.
-
-Calling a method on the result (`f().Double()`), and passing `f` where a `func() count` or a `func() int` is expected,
-do not build (CS1929, CS1503).
-
-**Cause.** For such a variable, C# infers the literal's result type from what it returns. go2cs writes the result type
-on the literal where each result is a single literal (`return 3`) or names an untyped constant (`return three`), but not
-where one is an expression of literals.
-
-**Fixed in the next go2cs release**: it writes the result type on the literal for every constant that C# would type
-differently. Convert the package again with it.
-
-**Workaround.** Write the conversion, `return count(1 + 2)` or `return int(1 + 2)`, or declare the variable with its
-type, `var f func() count = func() count { return 1 + 2 }`. An expression that names a constant of the type itself,
-such as `2 * time.Second`, is not affected, and neither is a literal with a second result, such as an `error`.
-
-go2cs 1.26.12.1 and earlier do this, and up to 1.26.11.1 a single literal (`return 3`) loses a defined type as well.
-<!-- 2026-12-23, P5 (COORD 20261223T072138Z), from P3's read of row 295, finding 3 (20261223T071441Z-P3). Row 295 added
-     the one-literal and the named-constant forms at a defined type (funcLitArmsAreLiterals, convFuncLit.go); a plain type
-     has them from funcLitNumericArmsMisinfer and funcLitReturnsUntypedNamedConst. Every line above was run at that
-     seat's converter against go run, the two ways around too, at a defined type and at int; for uint32, uint64 and
-     uintptr, and for the plain types at nuget-1.26.11.1, the emission was read. int8, int16, uint8 and uint16 are
-     emitted with a cast. The cure is J36: funcLitConstantArmsMisinfer states the result
-     type wherever a constant arm would give C# another one; row FuncLitUntypedConstReturn. -->
-
-## A promoted method that names a type of a package the file does not import can fail to build {#a-promoted-method-that-names-a-type-of-a-package-the-file-does-not-import-can-fail-to-build}
+## <a id="a-promoted-method-that-names-a-type-of-a-package-the-file-does-not-import-can-fail-to-build"></a>A promoted method that names a type of a package the file does not import can fail to build {#a-promoted-method-that-names-a-type-of-a-package-the-file-does-not-import-can-fail-to-build}
 
 **Symptom.** A struct embeds an interface of another package, and a method of that interface names a type of a third
 package, which the struct's file does not import. The converted project fails to build in two cases:
@@ -6442,6 +6373,128 @@ declaring package and export a function that returns it.
 <!-- 2026-12-23 (P5). Cured by the importer: importedGlobalIsPlainField and importedFieldPointer in
      src/go2cs/globalAddressOperations.go, golib's PackageVarBox<T>; row CrossPackageExportedVarAddress. Met as
      golang.org/x/net v0.58.0's http2 TestServeConnNilOpts (SetForTest(t, &http.DefaultServeMux, &mux)). -->
+
+## <a id="on-linux-reading-a-socket-address-through-golang-org-x-sys-panics"></a>With go2cs 1.26.12.1 or earlier, on Linux, reading a socket address through golang.org/x/sys panics {#on-linux-reading-a-socket-address-through-golang-org-x-sys-panics}
+
+A call of `golang.org/x/sys/unix` that returns a socket address, `Getsockname`, `Getpeername`, `Accept`, `Recvfrom` and
+`RecvmsgBuffers` among them, ends with this panic when the address is an IPv4, an IPv6 or a Unix one:
+
+> `reflect: field RawSockaddr.Data is a Go array held inline (go.arrays); reflection does not read or address it`
+
+So does a read of one UDP message through `golang.org/x/net`: `ReadFrom` on `ipv4.PacketConn` and `ipv6.PacketConn`.
+
+**Fixed in the next go2cs release**: it holds the arrays of those structs inside them, so the package reads the kernel's
+bytes as Go does. Convert the package again with it.
+
+The package reads the kernel's bytes as one struct type after another, by the address family, and go2cs 1.26.12.1 and
+earlier keep the arrays of those struct types outside the struct. The converter warns with `GO2CS2009` when it converts the package. Calls that only
+send an address (`Bind`, `Connect`, `Sendto`, `SendmsgBuffers`) work, and so does the whole `net` package.
+
+**To avoid it:**
+
+- with `golang.org/x/net`, read with `ReadBatch` and a list of one message. It works, address included;
+- with `golang.org/x/sys/unix`, call the function of the same name in the standard library's `syscall` package.
+  `RecvmsgBuffers` is `syscall.Recvmsg` there, with one buffer.
+<!-- 2026-12-22, P5: a converted program over x/sys v0.51.0 on linux/amd64 at 8739421969, IPv4 and Unix sockets, each call
+     against go run; the same program over the syscall package equals Go. The ReadFrom rows are x/net v0.58.0's own tests
+     (internal/socket TestUDP/Message, ipv6 TestPacketConnConcurrentReadWriteUnicast/UDP/ToFrom); its Messages rows pass.
+     IPv6 by the same code path, not run (no IPv6 on the box). Cause: anyToSockaddr's (*RawSockaddrInet4)(unsafe.Pointer(rsa)),
+     where RawSockaddr is admitted inline and RawSockaddrInet4 is not (its Addr is sliced and copied whole), so the view goes
+     through GoReflect's interior walk. The cure is inline storage for arrays used that way. -->
+
+## <a id="with-go2cs-126121-or-earlier-a-system-call-refuses-a-struct-whose-unsafe-pointer-field-is-set"></a>With go2cs 1.26.12.1 or earlier, a system call refuses a struct whose `unsafe.Pointer` field is set {#with-go2cs-126121-or-earlier-a-system-call-refuses-a-struct-whose-unsafe-pointer-field-is-set}
+
+**Symptom.** A system call given a struct with an `unsafe.Pointer` field that is not nil ends with a panic, on Linux. In
+`golang.org/x/sys/unix` the calls that do this are `IoctlGetEthtoolDrvinfo` and `IoctlGetEthtoolTsInfo`. When a deferred
+call then makes a system call of its own, the panic that is printed is a second one, `runtime: entersyscall on goroutine
+N whose status is 3, not _Grunning (2)`.
+
+**Cause.** The struct is copied to native memory for the call, and the copy had no rule for the memory such a field names.
+
+**Fix.** Fixed in the next go2cs release: the field crosses as the address of the memory it was made from, held still for
+the call. One kind is still refused by name: a field that holds a Go func. Convert the program again with it.
+
+**Workaround on 1.26.12.1.** There is none within `golang.org/x/sys/unix`. In a program of your own, declare the field a
+`uintptr` and give it the address of a byte buffer, `uintptr(unsafe.Pointer(&buf[0]))`, with `&buf[0]` pinned by a
+`runtime.Pinner` for the call; read and write the record in the buffer with `encoding/binary`. The address of a struct
+that has array fields does not work there: the call answers `EFAULT`.
+<!-- 2026-12-23 (P5): golang.org/x/sys v0.51.0's own tests TestIoctlGetEthtoolDrvinfo and TestIoctlGetEthtoolTsInfo (ifreqData).
+     Cure: encodeUnsafePointer in golib NativeStructMarshal.Deep.cs; GolibTests NativeStructMarshalDeepTests.
+     The workaround: ETHTOOL_GDRVINFO on a virtio card at 1e5614908a, equal to go run with the buffer, errno 14 with the struct. -->
+
+## <a id="a-non-literal-array-stored-into-another-packages-inline-array-does-not-compile"></a>With go2cs 1.26.12.1 or earlier, a non-literal array stored into another package's inline array does not compile {#a-non-literal-array-stored-into-another-packages-inline-array-does-not-compile}
+
+**Fixed in the next go2cs release**: the store copies the array into the struct, and the comparison reads the field.
+
+**Symptom.** A converted package fails to build (CS1929 on `Assign`) when it stores an array value other than a
+literal into an array field of a struct that another package holds inline: a variable (`m.Multiaddr = arr`), a call
+result (`m.Address = four()`), another such field (`o.Multiaddr = m.Multiaddr`), or a swap of two of them.
+Comparing such a field, and reading it into a variable of your own (`d := m.Multiaddr`), work as in Go.
+
+**Cause.** A package that converts a struct whole through `unsafe.Pointer` (x/sys/unix's `IPMreqn` is one) holds its
+array fields inline, as `array4<byte>` and its kin, so the struct has Go's layout. go2cs 1.26.12.1 and earlier write a store into such a
+field as an in-place copy (`.Assign`, and `.Clone()` for each side of a swap), and the inline array types declare
+neither. A literal store converts and runs: it is written as the field type's constructor,
+`m.Multiaddr = new array4<byte>(...)`.
+**Workaround.** Store a literal, `m.Multiaddr = [4]byte{arr[0], arr[1], arr[2], arr[3]}`, or copy element by
+element, `for i := range arr { m.Multiaddr[i] = arr[i] }` or `copy(m.Multiaddr[:], arr[:])`. All three build and
+print what Go prints.
+
+The rule is in
+[the conversion reference](ConversionStrategies-Reference/slices-and-arrays.md#an-inline-array-is-sliced-stored-and-addressed-over-the-structs-own-storage).
+<!-- 2026-12-12, P6 x/net roots (claude/p6-xnet-roots), COORD 013704Z item 1 from P3's full read 002532Z (SHOULD-FIX:
+     a disclosed shape owes a Known issue and a pin). The literal store was cured for x/net ipv4 (sys_asmreqn.go); COORD
+     204118Z ruled the non-literal stores stay unspelled. Not a regression: the same .Assign at d9b1b9f4d5. Census: the
+     x/net v0.58.0 closure has 26 .Assign stores, one into an admitted inline field, and it is the literal. Pin:
+     TestInlineArrayForeignNonLiteralStorePinned (P3's probe shapes: a variable, a call result, another inline field,
+     the swap; the literal store is its control). The three workarounds (a literal, an element loop, copy into a
+     sub-slice) were built and run against the cut converter, output equal to go run. -->
+
+## <a id="a-func-literal-that-returns-a-constant-expression-can-lose-its-declared-result-type"></a>With go2cs 1.26.12.1 or earlier, a func literal that returns a constant expression can lose its declared result type {#a-func-literal-that-returns-a-constant-expression-can-lose-its-declared-result-type}
+
+**Symptom.** A func literal has a number type as its one result, every one of its `return` statements gives a constant,
+at least one of them as an expression (`1 + 2`, not `3`), and the variable that `:=` declares for the literal is used as
+a value somewhere, not only called. The result type is a defined one, or one of `int`, `int64`, `uint`, `uint32`,
+`uint64` and `uintptr`:
+
+```go
+type count int
+
+f := func() count { return 1 + 2 }
+fmt.Printf("%T %T %v\n", f, f(), f())
+```
+
+Go prints `func() main.count main.count 3`. The converted program prints `func() int32 int32 3`. `(4)`, `-(7)`,
+`1 << 3`, `'a' + 1` and, for a defined float or complex type, `1 / 2.0` and `2i` do the same, and with `func() int`
+the program prints `func() int32 int32 3` too. No error is reported, and more than the printing changes, because the
+result has another type for the rest of the program:
+
+- a type switch or a type assertion on it takes another branch (`int32` where the program lists `int` or `count`), and
+  it does not find a `count` key in a map with keys of type `any`;
+- `fmt.Println` does not call the type's `String` method: a `time.Duration` prints as `2000`, not `2µs`.
+
+Calling a method on the result (`f().Double()`), and passing `f` where a `func() count` or a `func() int` is expected,
+do not build (CS1929, CS1503).
+
+**Cause.** For such a variable, C# infers the literal's result type from what it returns. go2cs writes the result type
+on the literal where each result is a single literal (`return 3`) or names an untyped constant (`return three`), but not
+where one is an expression of literals.
+
+**Fixed in the next go2cs release**: it writes the result type on the literal for every constant that C# would type
+differently. Convert the package again with it.
+
+**Workaround.** Write the conversion, `return count(1 + 2)` or `return int(1 + 2)`, or declare the variable with its
+type, `var f func() count = func() count { return 1 + 2 }`. An expression that names a constant of the type itself,
+such as `2 * time.Second`, is not affected, and neither is a literal with a second result, such as an `error`.
+
+go2cs 1.26.12.1 and earlier do this, and up to 1.26.11.1 a single literal (`return 3`) loses a defined type as well.
+<!-- 2026-12-23, P5 (COORD 20261223T072138Z), from P3's read of row 295, finding 3 (20261223T071441Z-P3). Row 295 added
+     the one-literal and the named-constant forms at a defined type (funcLitArmsAreLiterals, convFuncLit.go); a plain type
+     has them from funcLitNumericArmsMisinfer and funcLitReturnsUntypedNamedConst. Every line above was run at that
+     seat's converter against go run, the two ways around too, at a defined type and at int; for uint32, uint64 and
+     uintptr, and for the plain types at nuget-1.26.11.1, the emission was read. int8, int16, uint8 and uint16 are
+     emitted with a cast. The cure is J36: funcLitConstantArmsMisinfer states the result
+     type wherever a constant arm would give C# another one; row FuncLitUntypedConstReturn. -->
 
 ## <a id="with-go2cs-126111-or-earlier-a-store-to-a-dot-imported-variable-is-lost"></a>With go2cs 1.26.11.1 or earlier, a store to a variable of a dot-imported package is lost {#with-go2cs-126111-or-earlier-a-store-to-a-dot-imported-variable-is-lost}
 
