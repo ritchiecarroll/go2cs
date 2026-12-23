@@ -36,6 +36,7 @@ namespace go.golib;
 public sealed class GoSigDims
 {
     private static readonly ConcurrentDictionary<string, GoSigDims> s_parsed = new();
+    private static readonly ConcurrentDictionary<(string left, string right), GoSigDims> s_unions = new();
 
     /// <summary>The parameters' array dims, one entry per parameter, null where none; null when no parameter has any.</summary>
     public nint[]?[]? Ins { get; }
@@ -111,23 +112,32 @@ public sealed class GoSigDims
         if (left is null || right is null || left.Text == right.Text)
             return left ?? right;
 
-        return new GoSigDims(
-            slots(left.Ins, right.Ins, longer), slots(left.Outs, right.Outs, longer),
-            slots(left.NestedIns, right.NestedIns, Union), slots(left.NestedOuts, right.NestedOuts, Union));
+        // Cached per pair of texts: a value's type is read far more often than there are such types.
+        return s_unions.GetOrAdd((left.Text, right.Text), static (_, pair) => new GoSigDims(
+            slots(pair.left.Ins, pair.right.Ins, longer), slots(pair.left.Outs, pair.right.Outs, longer),
+            slots(pair.left.NestedIns, pair.right.NestedIns, Union), slots(pair.left.NestedOuts, pair.right.NestedOuts, Union)), (left, right));
+    }
 
-        static nint[]? longer(nint[]? one, nint[]? other) => (one?.Length ?? 0) >= (other?.Length ?? 0) ? one : other;
+    /// <summary>
+    /// The parameters' own dims that two statements of one func type say together, by the rule of <see cref="Union"/>.
+    /// One of the two arrays itself, where it says all that the other does.
+    /// </summary>
+    public static nint[]?[]? UnionDims(nint[]?[]? left, nint[]?[]? right)
+    {
+        if (left is null || right is null || covers(left, right))
+            return left ?? right;
 
-        static T?[]? slots<T>(T?[]? one, T?[]? other, Func<T?, T?, T?> join) where T : class
+        return covers(right, left) ? right : slots(left, right, longer);
+
+        static bool covers(nint[]?[] one, nint[]?[] other)
         {
-            if (one is null || other is null)
-                return one ?? other;
+            for (int i = 0; i < other.Length; i++)
+            {
+                if ((at(one, i)?.Length ?? 0) < (other[i]?.Length ?? 0))
+                    return false;
+            }
 
-            T?[] joined = new T?[Math.Max(one.Length, other.Length)];
-
-            for (int i = 0; i < joined.Length; i++)
-                joined[i] = join(at(one, i), at(other, i));
-
-            return joined;
+            return true;
         }
     }
 
@@ -146,6 +156,21 @@ public sealed class GoSigDims
     public override string ToString() => Text;
 
     private static T? at<T>(T?[]? values, int i) where T : class => values is not null && i >= 0 && i < values.Length ? values[i] : null;
+
+    private static nint[]? longer(nint[]? one, nint[]? other) => (one?.Length ?? 0) >= (other?.Length ?? 0) ? one : other;
+
+    private static T?[]? slots<T>(T?[]? one, T?[]? other, Func<T?, T?, T?> join) where T : class
+    {
+        if (one is null || other is null)
+            return one ?? other;
+
+        T?[] joined = new T?[Math.Max(one.Length, other.Length)];
+
+        for (int i = 0; i < joined.Length; i++)
+            joined[i] = join(at(one, i), at(other, i));
+
+        return joined;
+    }
 
     private static bool allNull<T>(T?[]? values) where T : class
     {
