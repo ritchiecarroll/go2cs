@@ -48,6 +48,7 @@ arguments, values vs Go.)
 `p := &d[1]` with `d T` and `type digest interface{ [4]byte | [8]byte }` as the constraint of `T` takes the
 element's address through the box of the array that holds it, as a concrete array's does:
 
+<!-- source: src/tests/Behavioral/TypeParamArrayLengths/main.cs.target:31-36 -->
 ```csharp
 internal static (T, byte) local<T>(T dʗp)
     where T : /* digest */ IArray<byte>, new()
@@ -60,7 +61,7 @@ internal static (T, byte) local<T>(T dʗp)
 `arrayCore` (`constraintOperations.go`) decides that the value is an array. It takes any number of lengths: Go gives such
 a type parameter no core type, but its value is an array whichever length the type argument has. `Ꮡ(d[1])` would box a
 copy of the element.
-<!-- src/tests/Behavioral/TypeParamArrayLengths/main.cs.target, func local. --> (Guarded by `TypeParamArrayLengths`: a
+(Guarded by `TypeParamArrayLengths`: a
 local, a field, a pointer to the caller's array, a captured parameter, a slice of arrays and field chains, values vs Go.)
 
 ## A type set of COMPOSITE terms lifts nothing — the union survives only as a comment
