@@ -187,7 +187,7 @@ public class ImplementGenerator : ISourceGenerator
                 continue;
 
             string packageClass = GetFirstClassName(compilationUnit) ?? string.Empty;
-            string unqualified = PointerAdapterGroupKey(structType, interfaceType, packageClass);
+            string unqualified = PointerAdapterGroupKey(structType, interfaceType, packageClass, context.Compilation);
             bool production = bool.Parse(arguments.FirstOrDefault(arg => arg.name.Equals("Production")).value?.Trim() ?? "false");
 
             if (!adapterNameGroups.TryGetValue(unqualified, out HashSet<string>? interfaces))
@@ -196,10 +196,10 @@ public class ImplementGenerator : ISourceGenerator
             interfaces.Add(interfaceType.OriginalDefinition.ToDisplayString());
             pointerPairs.Add((structType, interfaceType, packageClass, production));
 
-            if (structType.ContainingType?.Name != packageClass)
+            if (!DeclaredByPackage(structType, packageClass, context.Compilation))
                 AddAdapterAxisChain(pointerStructChains, unqualified, structType);
 
-            if (AdapterInterfacePrefix(interfaceType, packageClass).Length > 0)
+            if (AdapterInterfacePrefix(interfaceType, packageClass, context.Compilation).Length > 0)
                 AddAdapterAxisChain(pointerInterfaceChains, unqualified, interfaceType);
 
             if (production)
@@ -250,7 +250,7 @@ public class ImplementGenerator : ISourceGenerator
             if (!SymbolEqualityComparer.Default.Equals(structType.ContainingAssembly, context.Compilation.Assembly))
                 AddAdapterAxisChain(valueStructChains, groupKey, structType);
 
-            if (AdapterInterfacePrefix(interfaceType, GetFirstClassName(valueCompilationUnit) ?? string.Empty).Length > 0)
+            if (AdapterInterfacePrefix(interfaceType, GetFirstClassName(valueCompilationUnit) ?? string.Empty, context.Compilation).Length > 0)
                 AddAdapterAxisChain(valueInterfaceChains, groupKey, interfaceType);
         }
 
@@ -299,8 +299,8 @@ public class ImplementGenerator : ISourceGenerator
             if (pairStruct is INamedTypeSymbol { IsGenericType: true })
                 continue;
 
-            string pairStructKey = AdapterStructKey(pairStruct, pairPackageClass);
-            string pairUnqualified = PointerAdapterGroupKey(pairStruct, pairInterface, pairPackageClass);
+            string pairStructKey = AdapterStructKey(pairStruct, pairPackageClass, context.Compilation);
+            string pairUnqualified = PointerAdapterGroupKey(pairStruct, pairInterface, pairPackageClass, context.Compilation);
             string pairInterfaceName = GlobalQualify(pairInterface.GetFullTypeName(true));
 
             // The wrap target is named by the SAME rule as the class it names, pass separation
@@ -310,7 +310,7 @@ public class ImplementGenerator : ISourceGenerator
                 !KeepsProductionAdapterName(pairUnqualified, pairProduction, productionFacetCounts);
 
             localPointerAdapterNames[$"{GlobalQualify(pairStruct.ToDisplayString())}|{GlobalQualify(pairInterface.ToDisplayString())}"] =
-                $"{AdapterAxisStructPart(pairStructKey, pairStruct, pairUnqualified, pointerAxisDepths.Structs)}{PointerPrefix}{(pairTakesPrefix ? AdapterAxisInterfacePrefix(pairInterface, pairPackageClass, pairUnqualified, pointerAxisDepths.Interfaces) : "")}{GetUnsanitizedIdentifier(GetSimpleName(StripGenericTypeArguments(pairInterfaceName)))}";
+                $"{AdapterAxisStructPart(pairStructKey, pairStruct, pairUnqualified, pointerAxisDepths.Structs)}{PointerPrefix}{(pairTakesPrefix ? AdapterAxisInterfacePrefix(pairInterface, pairPackageClass, context.Compilation, pairUnqualified, pointerAxisDepths.Interfaces) : "")}{GetUnsanitizedIdentifier(GetSimpleName(StripGenericTypeArguments(pairInterfaceName)))}";
         }
 
         foreach ((AttributeSyntax attributeSyntax, GeneratorSyntaxContext syntaxContext, CompilationUnitSyntax compilationUnit, FileScopedNamespaceDeclarationSyntax? namespaceSyntax) in attributeFinder.TargetAttributes)
@@ -823,8 +823,9 @@ public class ImplementGenerator : ISourceGenerator
             // hop path PER MEMBER instead, routing each to the UNIQUE embed declaring it exactly as Go's
             // depth-1 promotion does; a name two embeds declare is promoted from neither (Go rejects the
             // tie), and the struct's own method, already bound above, wins over both.
+            Dictionary<string, List<string>> contestedHopPaths = new(StringComparer.Ordinal);
             Dictionary<string, string> multiEmbedHopPaths = embedHops.Count > 1
-                ? GetMultiEmbedHopPaths(context, syntaxContext.SemanticModel.Compilation, structType, embedHops)
+                ? GetMultiEmbedHopPaths(context, syntaxContext.SemanticModel.Compilation, structType, embedHops, contestedHopPaths)
                 : [];
 
             // Go selects a member through ONE embed, the one holding its shallowest occurrence. A pointer hop took a member
@@ -832,7 +833,9 @@ public class ImplementGenerator : ISourceGenerator
             // levels down, forwarded to D where Go calls Y's, through the value adapter and the pointer one alike
             // (silent), and `struct{ lib.Direct; *M }` forwarded to the X.Decode M promotes. A member Go selects
             // through ANOTHER embed is left to the arms that serve that embed (hopExcluded), and each per-member hop
-            // path of several pointers to the one Go selects; a member the walk cannot rank keeps the hop, as before.
+            // path of several pointers to the one Go selects; a member the walk cannot rank keeps the hop, as before. A name
+            // several pointers hold, at different depths, goes to the selected one: dropped as a tie, it fell to the struct's
+            // one value embed, `struct{ *lib.V; own; *lib.BelowV }` to own (CS1929).
             HashSet<string> hopExcluded = new(StringComparer.Ordinal);
 
             if (embedHops.Count > 0 && structType is INamedTypeSymbol selectionStruct)
@@ -853,6 +856,9 @@ public class ImplementGenerator : ISourceGenerator
                         hopExcluded.Add(name);
                     else if (multiEmbedHopPaths.TryGetValue(declaredName, out string? path) && path.Split('.')[0].TrimStart('@') != selected)
                         multiEmbedHopPaths.Remove(declaredName);
+                    else if (contestedHopPaths.TryGetValue(declaredName, out List<string>? contested) &&
+                             contested.Find(each => each.Split('.')[0].TrimStart('@') == selected) is { } selectedPath)
+                        multiEmbedHopPaths[declaredName] = selectedPath;
                 }
 
                 foreach (string name in hopExcluded)
@@ -1870,7 +1876,7 @@ public class ImplementGenerator : ISourceGenerator
                 // The STRUCT side of a FOREIGN adapter's name: package-qualified, and composed from
                 // the bare name on the closed-generic path (where structName still carries the
                 // argument list) and from the simple name everywhere else.
-                string adapterGroupKey = PointerAdapterGroupKey(structType, interfaceType, packageClassName);
+                string adapterGroupKey = PointerAdapterGroupKey(structType, interfaceType, packageClassName, context.Compilation);
                 string foreignAdapterBaseName = AdapterAxisStructPart($"{ForeignPackagePrefix(structType)}{(foreignClosedStructName is null ? GetSimpleName(structName) : adapterBaseName)}", structType, adapterGroupKey, pointerAxisDepths.Structs);
 
                 // ⚠ THE PROJECTED-RESULT WRAP. A member whose DECLARED result is an interface that
@@ -2005,7 +2011,7 @@ public class ImplementGenerator : ISourceGenerator
                     // group key it asks with is this same expression's — so a production member of a
                     // colliding group composes exactly what the production pass already wrote into
                     // the .cs this assembly recompiles. See KeepsProductionAdapterName.
-                    AdapterName = $"{(foreignStruct ? foreignAdapterBaseName : adapterBaseName)}{PointerPrefix}{(collidingAdapterNames.Contains(adapterGroupKey) && !KeepsProductionAdapterName(adapterGroupKey, production, productionFacetCounts) ? AdapterAxisInterfacePrefix(interfaceType, packageClassName, adapterGroupKey, pointerAxisDepths.Interfaces) : "")}{adapterInterfaceName}{adapterNumber}",
+                    AdapterName = $"{(foreignStruct ? foreignAdapterBaseName : adapterBaseName)}{PointerPrefix}{(collidingAdapterNames.Contains(adapterGroupKey) && !KeepsProductionAdapterName(adapterGroupKey, production, productionFacetCounts) ? AdapterAxisInterfacePrefix(interfaceType, packageClassName, context.Compilation, adapterGroupKey, pointerAxisDepths.Interfaces) : "")}{adapterInterfaceName}{adapterNumber}",
                     TypeParameters = adapterTypeParameters,
                     ConstraintClause = adapterConstraintClause,
                     AdapterScope = adapterScope,
@@ -2023,17 +2029,16 @@ public class ImplementGenerator : ISourceGenerator
 
                 string? registration = adapterTemplate.Registers ? $"{adapterTemplate.AdapterName}.{TempVarMarker}RegisterAdapter();" : null;
 
-                // A pointer to a GENERIC struct is known to golib by the struct's method set entries. Where a member has none,
-                // because another method has its name too (MethodInfo.NameHasRival), the struct's one adapter class is registered
-                // open, and golib closes it over the box's type arguments. An interface that is itself generic has no one type.
+                // A pointer to a GENERIC struct is known to golib by the struct's method set entries. Another package's
+                // unexported method, which the struct promotes, has none, so the struct's one adapter class is registered open,
+                // and golib closes it over the box's type arguments. An interface that is itself generic has no one type.
                 if (!foreignStruct && structType is INamedTypeSymbol { TypeParameters: { Length: > 0 } structTypeParameters } &&
                     adapterTypeParameters == $"<{string.Join(", ", structTypeParameters.Select(typeParameter => typeParameter.Name))}>" &&
                     interfaceType is INamedTypeSymbol { IsGenericType: false } namedInterface &&
                     namedInterface.GetAllBaseInterfaces(context.Compilation).Concat([namedInterface])
                         .SelectMany(iface => iface.GetMembers().OfType<IMethodSymbol>())
                         .Any(method => method is { MethodKind: MethodKind.Ordinary, IsStatic: false } && !IsTwinMember(method) &&
-                            foreignPromotions.Find(structType, method, packageNamespace, packageClassName) is not null &&
-                            foreignPromotions.NameHasRival(structType, method)))
+                            foreignPromotions.Find(structType, method, packageNamespace, packageClassName) is not null))
                 {
                     string open = $"<{new string(',', structTypeParameters.Length - 1)}>";
                     registration = $"global::go.AdapterRegistry.RegisterOpen(typeof({EscapeCsRefusedTypeName(adapterBaseName)}{open}), typeof({interfaceName}), typeof({adapterTemplate.AdapterName}{open}));";
@@ -2438,7 +2443,7 @@ public class ImplementGenerator : ISourceGenerator
     /// Indexes, for a struct with SEVERAL embedded POINTER fields, the hop path each promoted method
     /// name forwards through — the embed's ж field itself (<c>PipeReader</c>) for a direct-ж primary,
     /// its deref'd value (<c>Reader.Value</c>) for a value/ref-receiver method. A name TWO embeds
-    /// declare is dropped: Go's depth-1 promotion rejects the tie, so nothing is promoted and only a
+    /// declare has no path here: Go's depth-1 promotion rejects the tie, so nothing is promoted and only a
     /// method the struct declares itself can satisfy the member (jsonrpc's <c>*pipe.Close</c>, over
     /// the <c>Close</c> both <c>*io.PipeReader</c> and <c>*io.PipeWriter</c> declare).
     /// </summary>
@@ -2451,13 +2456,14 @@ public class ImplementGenerator : ISourceGenerator
     /// and from METADATA where it is not — a referenced assembly exposes both the converter's direct-ж
     /// primaries and the public <c>RecvGenerator</c> ж-twins as ordinary symbols, which is the whole
     /// jsonrpc case (<c>*io.PipeReader</c>/<c>*io.PipeWriter</c> live in the compiled io assembly).
-    /// A member neither resolution places is left out, so it keeps the caller's existing fallback.
+    /// A member neither resolution places is left out, so it keeps the caller's existing fallback. A name several embeds
+    /// have goes to <paramref name="contested"/> with each embed's path: they may hold it at different depths, which the
+    /// caller asks Go's walk about.
     /// </remarks>
-    private static Dictionary<string, string> GetMultiEmbedHopPaths(GeneratorExecutionContext context, Compilation compilation, ITypeSymbol structType, List<(string Name, string TypeName)> embedHops)
+    private static Dictionary<string, string> GetMultiEmbedHopPaths(GeneratorExecutionContext context, Compilation compilation, ITypeSymbol structType, List<(string Name, string TypeName)> embedHops, Dictionary<string, List<string>> contested)
     {
         List<(string Name, INamedTypeSymbol Type)> pointerEmbeds = StructDeclarationSyntaxExtensions.GetPointerEmbeds(structType);
         Dictionary<string, string> hopPaths = new(StringComparer.Ordinal);
-        HashSet<string> ambiguous = new(StringComparer.Ordinal);
 
         foreach ((string hopName, string hopTypeName) in embedHops)
         {
@@ -2482,16 +2488,24 @@ public class ImplementGenerator : ISourceGenerator
 
             foreach (string methodName in boxMethods.Union(valueMethods))
             {
-                // Seen on an EARLIER embed: ambiguous at depth 1, so Go promotes it from neither.
-                if (!hopPaths.ContainsKey(methodName))
-                    hopPaths[methodName] = boxMethods.Contains(methodName) ? hopName : $"{hopName}.Value";
+                string path = boxMethods.Contains(methodName) ? hopName : $"{hopName}.Value";
+
+                // Seen on an EARLIER embed: Go promotes it from neither where both hold it as deep, and the shallower's otherwise.
+                if (contested.TryGetValue(methodName, out List<string>? paths))
+                {
+                    paths.Add(path);
+                }
+                else if (hopPaths.TryGetValue(methodName, out string? earlier))
+                {
+                    contested[methodName] = [earlier, path];
+                    hopPaths.Remove(methodName);
+                }
                 else
-                    ambiguous.Add(methodName);
+                {
+                    hopPaths[methodName] = path;
+                }
             }
         }
-
-        foreach (string methodName in ambiguous)
-            hopPaths.Remove(methodName);
 
         return hopPaths;
     }
@@ -2598,7 +2612,7 @@ public class ImplementGenerator : ISourceGenerator
         if (!collidingNames.Contains(groupKey))
             return $"{structPart}{ValueAdapterInfix}{interfacePart}";
 
-        return $"{structPart}{ValueAdapterInfix}{AdapterAxisInterfacePrefix(interfaceType, packageClassName, groupKey, axisDepths.Interfaces)}{interfacePart}";
+        return $"{structPart}{ValueAdapterInfix}{AdapterAxisInterfacePrefix(interfaceType, packageClassName, compilation, groupKey, axisDepths.Interfaces)}{interfacePart}";
     }
 
     /// <summary>
@@ -2625,15 +2639,21 @@ public class ImplementGenerator : ISourceGenerator
     /// (<see cref="ValueAdapterGroupKey"/>). Keep in sync with the converter's adapterGroupKey in
     /// adapterNameCollisions.go.
     /// </summary>
-    private static string PointerAdapterGroupKey(ITypeSymbol structType, ITypeSymbol interfaceType, string packageClassName) =>
-        $"{AdapterStructKey(structType, packageClassName)}{PointerPrefix}{GetUnsanitizedIdentifier(interfaceType.Name)}";
+    private static string PointerAdapterGroupKey(ITypeSymbol structType, ITypeSymbol interfaceType, string packageClassName, Compilation compilation) =>
+        $"{AdapterStructKey(structType, packageClassName, compilation)}{PointerPrefix}{GetUnsanitizedIdentifier(interfaceType.Name)}";
 
-    private static string AdapterStructKey(ITypeSymbol structType, string packageClassName)
+    // Whether the package being compiled declares this type. The class name alone does not say so: a package named
+    // `flag` that imports Go's own `flag` compiles into a flag_package beside another flag_package.
+    private static bool DeclaredByPackage(ITypeSymbol type, string packageClassName, Compilation compilation) =>
+        type.ContainingType?.Name == packageClassName &&
+        SymbolEqualityComparer.Default.Equals(type.ContainingAssembly, compilation.Assembly);
+
+    private static string AdapterStructKey(ITypeSymbol structType, string packageClassName, Compilation compilation)
     {
         string simpleName = GetUnsanitizedIdentifier(GetSimpleName(StripGenericTypeArguments(structType.ToDisplayString())));
         string? container = structType.ContainingType?.Name;
 
-        if (container is null || !container.EndsWith(PackageSuffix) || container == packageClassName)
+        if (container is null || !container.EndsWith(PackageSuffix) || DeclaredByPackage(structType, packageClassName, compilation))
             return simpleName;
 
         return $"{ForeignPackagePrefix(structType)}{simpleName}";
@@ -2645,11 +2665,11 @@ public class ImplementGenerator : ISourceGenerator
     /// one member of a colliding group can be local, so leaving it bare stays unambiguous and
     /// keeps the Go-like short form for the package's own interface.
     /// </summary>
-    private static string AdapterInterfacePrefix(ITypeSymbol interfaceType, string packageClassName)
+    private static string AdapterInterfacePrefix(ITypeSymbol interfaceType, string packageClassName, Compilation compilation)
     {
         string? container = interfaceType.ContainingType?.Name;
 
-        if (container is null || !container.EndsWith(PackageSuffix) || container == packageClassName)
+        if (container is null || !container.EndsWith(PackageSuffix) || DeclaredByPackage(interfaceType, packageClassName, compilation))
             return string.Empty;
 
         return $"{container.Substring(0, container.Length - PackageSuffix.Length)}_";
@@ -2825,9 +2845,9 @@ public class ImplementGenerator : ISourceGenerator
     /// Gets the interface prefix of a colliding adapter name: <see cref="AdapterInterfacePrefix"/>,
     /// extended to the group's depth when the foreign interfaces share a package name.
     /// </summary>
-    private static string AdapterAxisInterfacePrefix(ITypeSymbol interfaceType, string packageClassName, string groupKey, Dictionary<string, int> depths)
+    private static string AdapterAxisInterfacePrefix(ITypeSymbol interfaceType, string packageClassName, Compilation compilation, string groupKey, Dictionary<string, int> depths)
     {
-        string prefix = AdapterInterfacePrefix(interfaceType, packageClassName);
+        string prefix = AdapterInterfacePrefix(interfaceType, packageClassName, compilation);
 
         if (prefix.Length == 0 || !depths.TryGetValue(groupKey, out int depth))
             return prefix;

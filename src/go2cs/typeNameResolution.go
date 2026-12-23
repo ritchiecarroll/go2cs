@@ -1420,7 +1420,14 @@ func explicitAliasTargetIsNoMember(key string, pkg *types.Package) bool {
 		return false
 	}
 
-	return isCSharpBuiltinTypeName(target) || strings.HasPrefix(target, "System.") || strings.Contains(target, "<")
+	return isCSharpBuiltinTypeName(target) || isRootedAliasTarget(target) || strings.Contains(target, "<")
+}
+
+// isRootedAliasTarget reports whether the target of a published alias is written from a root, so that no package qualifies it:
+// a framework type (`System.Func<nint>`), or any name in full, as a package that declares a type System writes that one
+// (`global::System.Func<nint>`, systemNamespace).
+func isRootedAliasTarget(target string) bool {
+	return strings.HasPrefix(target, systemNamespaceName+".") || strings.HasPrefix(target, rootEscapePrefix)
 }
 
 // getRefParameterTypeName renders t as the C#-shaped spelling a `ref` parameter position needs.
@@ -1499,11 +1506,32 @@ func (v *Visitor) transitiveImportCollisionQualifier(pkg *types.Package) (string
 
 	// A DOT import binds no name, so it leaves the name unbound here, yet the package it brings in shares the name:
 	// the using that would answer the short form is one name for two reached packages, and visitFile supplies neither.
-	if !taken && !v.dotImportsOtherPackageNamed(pkg) {
+	if !taken && !v.dotImportsOtherPackageNamed(pkg) && v.claimSuppliedAlias(pkg.Name(), target) {
 		return "", false
 	}
 
 	return globalQualifyForcingTarget(target), true
+}
+
+// claimSuppliedAlias reports whether target holds the using visitFile supplies for name, a package name no import of
+// this file binds. The first package the file names a type of takes it, and a second one of the same name is spelled
+// through its namespace, since one using cannot name both: grpc's stats/opentelemetry e2e_test.go imports neither
+// google.golang.org/grpc/stats nor .../experimental/stats and names types of both (CS0234, `stats.MetricsRecorder`).
+func (v *Visitor) claimSuppliedAlias(name string, target string) bool {
+	alias := emittedImportQualifier(name)
+	holder, claimed := v.suppliedAliasTargets[alias]
+
+	if !claimed {
+		if v.suppliedAliasTargets == nil {
+			v.suppliedAliasTargets = map[string]string{}
+		}
+
+		v.suppliedAliasTargets[alias] = target
+
+		return true
+	}
+
+	return holder == target
 }
 
 // dotImportsOtherPackageNamed reports whether this file dot-imports a package other than pkg that has pkg's name.

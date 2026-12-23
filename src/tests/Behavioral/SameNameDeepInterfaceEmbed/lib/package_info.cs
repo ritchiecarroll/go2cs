@@ -121,8 +121,8 @@ partial class libᴛExtra {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Tag(this ref Extra e) => lib_package.Tag⁔(ref e);
 }
 partial class libᴛPacketConn {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string LocalAddr(this PacketConn recvᴛ) => lib_package.LocalAddr⁔(recvᴛ);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (nint, @string, error) ReadFrom(this PacketConn recvᴛ, slice<byte> b) => lib_package.ReadFrom⁔(recvᴛ, b);
+    [global::go.GoPromoted(Depth = 2)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string LocalAddr(this PacketConn recvᴛ) => lib_package.LocalAddr⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 2)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (nint, @string, error) ReadFrom(this PacketConn recvᴛ, slice<byte> b) => lib_package.ReadFrom⁔(recvᴛ, b);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error Close(this ж<PacketConn> Ꮡc) => lib_package.Close⁔(Ꮡc);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Network(this ж<PacketConn> Ꮡc) => lib_package.Network⁔(Ꮡc);
 }

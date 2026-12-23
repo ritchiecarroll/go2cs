@@ -13,6 +13,7 @@ import (
 	"go/ast"
 	"go/token"
 	"log"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -403,6 +404,14 @@ func (v *Visitor) visitFile(file *ast.File) {
 			}
 
 			candidates = kept
+		}
+
+		// Of two packages the file reaches without importing either, the first it named holds the using
+		// (claimSuppliedAlias); the other's types are spelled through its namespace.
+		if len(candidates) > 1 {
+			holder := v.suppliedAliasTargets[alias]
+
+			candidates = slices.DeleteFunc(candidates, func(candidate suppliedUsing) bool { return candidate.namespace != holder })
 		}
 
 		if len(candidates) == 1 {

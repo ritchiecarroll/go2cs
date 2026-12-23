@@ -73,3 +73,15 @@ func Ask(value any) string {
 	}
 	return result
 }
+
+// Wrapped promotes Sealed's methods from an embed no other package can name, and WrappedCounter from one by pointer.
+type wrappedV struct{ V }
+type Wrapped struct{ wrappedV }
+
+func NewWrapped(name string) Wrapped { return Wrapped{wrappedV{V{Name: name}}} }
+
+type wrappedCounter struct{ Counter }
+type WrappedCounter[T any] struct {
+	wrappedCounter
+	Held T
+}

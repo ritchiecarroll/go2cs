@@ -33,15 +33,18 @@ with the 1.26.12.1 packages.
 
 - **A deferred function that reads a named result, or anything that reads one after `return x`, could see an old
   value.** No error was reported ([the shape](#a-deferred-function-sees-the-results)).
-- **A `recover` could be lost, and a panic that Go lets continue could be stopped.** It concerns a deferred func value
-  of a defined type, and programs built with optimization ([the shapes](#a-recover-follows-gos-rule)).
+- **A `recover` could be lost, and a panic that Go lets continue could be stopped.** It concerns
+  a deferred func value, and programs built with optimization ([the shapes](#a-recover-follows-gos-rule)).
+- **Arithmetic on a masked shift could overflow 32 bits.** `(1 << (n & 15)) * 1000000` could give a wrong number, with no
+  error ([more](#a-masked-shift-is-an-int)).
 - **`google.golang.org/protobuf` converts, builds and runs**, also when several goroutines marshal one message while
   memory is collected ([more](#protobuf-reads-and-writes-its-messages)).
 - **`github.com/json-iterator/go` converts, builds and runs with reflect2 as its authors publish it**
   ([more](#json-iterator-and-go-toml-run)).
 
-<!-- HELD MODULES: P5 confirms the two numbers at 65e2f23e4c; without that, delete this comment. The sentence: "Of the 25 most
-     used Go modules, 24 build whole, and 98 percent of their own tests give Go's answer (measured on Linux)." -->
+All of the 25 most used Go modules build whole, and 98 percent of their own tests give Go's answer (measured on Linux).
+<!-- P5, hosted run 51209270264 at 65e2f23e4c, linux/amd64, 2026-12-23: 1,153 of 1,153 packages build; 41,366 of 41,848 tests end as in
+     Go. -->
 
 The standard library is converted from Go 1.26.12, Go's December 2026 security release
 ([below](#the-standard-library-the-runtime-and-platforms)).
@@ -89,14 +92,26 @@ well-known modules.
   }
   ```
 
-  The same held for a func value with a result, `defer f()` with `f` a `func() int`, and for `defer recover()` inside a
-  deferred function. The opposite happened in code built with optimization, as a Release build that has run for a while or a
+  The same held for a func value with a result, `defer f()` with `f` a `func() int`; for one taken from a slice or a map,
+  `defer handlers[i](x)`; for a method expression kept in a variable, `me := (*T).clean` and `defer me(t)`; and for
+  `defer recover()` inside a deferred function.
+
+  The opposite happened in code built with optimization, as a Release build that has run for a while or a
   Native AOT program: in `defer func() { f() }()`, a `recover` in `f` stopped the panic, where Go lets it go on.
-  Known issues has two rarer forms that still differ:
+  A helper deferred through a variable, `h := helper` and `defer h()`, did the same in any build when it called a function
+  that recovers. Known issues has two rarer forms that still differ:
   [one that stops the panic](../KnownIssues.md#a-recover-in-a-literal-passed-to-a-deferred-literal-can-stop-the-panic), and
   [one that loses the `recover`](../KnownIssues.md#a-deferred-func-value-can-lose-its-recover).
-  <!-- Train 39, merge 4fab9d802e (row 238); row RecoverThroughFuncValue. The published 1.26.11.1 gives both wrong results
-       (that row in Debug and with DOTNET_TieredCompilation=0 in Release, linux, 2026-12-23). -->
+  <!-- Train 39, merges 4fab9d802e (row 238) and d010755862 (row 267); row RecoverThroughFuncValue. The published 1.26.11.1
+       gives both wrong results (that row in Debug and with DOTNET_TieredCompilation=0 in Release, and probe dr1: a slice, a
+       map, a method expression, a helper in a variable, linux, 2026-12-23). `defer helper()` written directly, a method
+       value and `f := h1; defer f(4)` were right there. -->
+- <a id="a-masked-shift-is-an-int"></a>**Arithmetic on a masked shift is done in Go's `int`.** With `n` an `int` of 15,
+  `(1 << (n & 15)) * 1000000` gave `-1591738368`, where Go gives `32768000000`: go2cs computed the shift and what followed it
+  in 32 bits. It concerned a shift of a constant by a count masked with a small constant, used in the same expression. A
+  shift stored in a variable first, or an expression assigned to an `int64`, was right.
+  <!-- Train 39, merge d010755862 (row 267); row ShiftBoundedCountWidth. The published 1.26.11.1 gives the wrong number
+       (probe sh1, four of its seven lines, linux, 2026-12-23). -->
 - **Arrays are copied where Go copies them.** With `m` a `map[string][2]int`, `if v, ok := m[k]; ok { v[0] = 9 }` wrote
   into the map, and so did a generic cache whose `Get` returns `v, ok`. A map element, a slice element and a pointer
   target that hold an array now take the value in place or as a copy, as Go does: after `m[k] = arr`, a change to `arr`
@@ -267,6 +282,15 @@ well-known modules.
   <!-- src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs EmitCrossPackage; behavioral test
        EmbeddedGenericPromotion (generic_struct.go, repeated_embed.go) and XpkgPromotedMethodSet (levels.go); GenTests
        CrossPackagePromotedForwarderTests. COORD 20261222T052906Z. -->
+- **An embedded type of another package gives the fields Go selects.** With `type Args struct{ Name string }`,
+  `type MapArgs struct{ Args }` and `type Far struct{ MapArgs }` in `lib`, and a struct of yours that embeds `lib.Far` beside
+  one with a `Name` two levels down, `b.Name` read and wrote `lib`'s, three levels down. A type that `lib` defines over a
+  struct of its own (`type Def Base`) could give the wrong field through a pointer, and an unexported `id` of yours could
+  read and change `lib`'s. Beside an embed that declares the name, the program did not build, as in
+  `sigs.k8s.io/kustomize/api`.
+  <!-- claude/p2-promoted-field-depth-2: go2cs-gen StructTypeTemplate, FieldAccessGenerator, InheritedTypeTemplate; rows
+       PromotedShallowestSelection, BoxedForeignDefinedEmbed, ForeignDefinedEmbedNames. Of the library's 18,055 generated
+       files 14 lose an accessor that a method hides, and nothing else moves. P2 and account A's reviewer, 2026-12-23. -->
 - **An interface call reaches the method Go selects.** With `type T struct{ lib.A }`, where `lib.A` is an interface
   with an unexported `seal`, and your own `func (T) seal() string`, the library's `a.seal()` called your method; Go
   calls the one of the value in `lib.A`, since an unexported name belongs to its package. With
@@ -326,10 +350,23 @@ well-known modules.
 - **A type assertion finds another package's interface through an embedded field.** For `type W struct{ lib.V }`,
   where `lib.V` has an unexported method that `lib.Sealed` asks for, `v.(lib.Sealed)` and `case lib.Sealed:` read
   false, unless the package that declares `W` also converted one to `lib.Sealed`. `reflect.Type.Implements` read false
-  for a pointer to such a type. A few assertions still read false
+  for a pointer to such a type. The same held for a struct with several embeds, and for a generic one. A few assertions
+  still read false
   ([Known issues](../KnownIssues.md#another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused)).
   <!-- src/go2cs/sealedThroughEmbed.go; golib GoImplements and TypeImplements ask AdapterRegistry. Behavioral row
-       SealedInterfaceThroughEmbed. Found by R's three-package generator. COORD, 2026-12-22. -->
+       SealedInterfaceThroughEmbed. Found by R's three-package generator. COORD, 2026-12-22. Several embeds and generic
+       structs: merge a5b07ec14b (row 297); probes le1, le2 and li3 read false with the published 1.26.11.1, linux,
+       2026-12-23. -->
+- **`interface{}` as a type argument is `any`.** For a value of type `Set[any]`, `v.(Set[interface{}])` read false, and
+  `case Set[interface{}]:` did not match. The same held inside `[]Set[interface{}]` and in a map. Where the two met in one
+  expression, as in a call, the program did not build.
+  <!-- claude/c3-empty-interface-argument (row 298); row EmptyInterfaceTypeArgument. The published 1.26.11.1: probe lb1 reads
+       false three times, lb2 does not build (CS9174, CS1503), linux, 2026-12-23. -->
+- **A pointer to an element of a type parameter's array points into the array.** With `[T [4]byte | [8]byte]` and `d *T`,
+  `p := &(*d)[0]; *p = 0` changed a copy, and so did `&b.sum[i]` for a field of type `T`. It concerned a constraint with
+  arrays of more than one length, as code for several digest sizes has.
+  <!-- Train 39, merge ef262be2ff (row 291); row TypeParamArrayLengths. Probe lc1 loses all three stores with the published
+       1.26.11.1, linux, 2026-12-23. -->
 - **Values passed to a library's own sealed interface reach the library.** With `func New(options ...option)`, where
   `option` is an interface with an unexported method, `lib.New(lib.WithName{"x"})` compiled and ran, and the library's
   call of that method did nothing or got a zero value. The same held for a function type, a generic type or a deeper
@@ -348,9 +385,9 @@ well-known modules.
 - **A package variable set from a multi-line string literal keeps the literal's indentation.** When the literal was an
   argument of a call that passes several results to another call (`var help = join(split(prefix + "..."))`), and the
   initializer had to wait for another variable, the spaces and tabs at the start of each line were dropped.
-- **`make` with a capacity below the length panics.** `make([]int, 5, 3)`, and a zero or negative capacity, now panic
-  with `makeslice: cap out of range`. One case remains: a capacity of exactly `-1` in a generic function that makes
-  its type parameter ([Known issues](../KnownIssues.md#generic-make-with-capacity-minus-one)).
+- **`make` with a capacity below the length panics.** `make([]int, n, c)` with `c` below `n`, a negative `c` included,
+  now panics with `makeslice: cap out of range`, as in Go. One case remains: a capacity of exactly `-1` in a generic
+  function that makes its type parameter ([Known issues](../KnownIssues.md#generic-make-with-capacity-minus-one)).
   <!-- golib slice.cs, the constructors a written capacity binds to; go2cs-gen ISliceTypeTemplate for a named slice; row
        MakeSlicePanicRange. -->
 - **An untyped rune or complex constant prints as Go prints it.** `next := first + 1`, for `const first = 'a'`, printed
@@ -730,6 +767,27 @@ group, which go2cs refuses by name.
        funcValueForeignValue; behavioral row ForeignValueSlice. COORD 20261222T172813Z. -->
   <!-- src/go2cs/foreignGenericValueCall.go; behavioral rows ForeignValueConstraintBody and ForeignValueTypeConstraint
        (lib/unsafe.go, lib/dot.go, lib/renamed.go, lib/mid). COORD 20261222T160347Z and 20261222T200308Z. -->
+- **A type parameter can be handed on to another package's generic function.** With `func Show[T Namer](t T)` in `lib`, a
+  function `func twice[T Named](t T) string { return lib.Show(t) }` did not build when `Named` is an interface of your
+  own with the same methods.
+  <!-- Train 39, merges ceb8cd83ba (row 277), 137a005de3 (row 290) and 8aeb4dd737 (row 294); row ForeignValueTypeConstraint
+       (lib/hand, middle.go, bases.go). Probe lk1 ends in CS0314 with the published 1.26.11.1, linux, 2026-12-23. -->
+- **A generic type builds at a value whose method returns the value's own type.** With
+  `type Map[K comparable, V Cloneable[V]]` in a library, `Map[string, CloneableMap[string, string]]` did not build when
+  `CloneableMap`'s `Clone` returns a `CloneableMap`. TypeScript's compiler in Go has this shape, and all of its 138
+  packages convert now.
+  <!-- Train 39, merge 92d23d1141 (row 281); row GenericValueHomeWitness. Probe lf1 does not build with the published
+       1.26.11.1, linux, 2026-12-23. The 138 packages: COORD, 2026-12-23. -->
+- **`append` to a slice type of your own takes the element's type.** With `type Name string` and `type Names []Name`,
+  `names = append(names, "c")` did not build. `v := append(Names(nil), "c")` built and stopped with a .NET cast error.
+  The same held for an untyped number, and for a value of a type of its own, such as a `Row` appended to a
+  `[][]string` type.
+  <!-- coord/append-element-casts (row 299). The published 1.26.11.1, linux, 2026-12-23: probes la1 (a package variable), la3
+       (a field), lh2 (a local), lh4 (a number), la4 (a Row) end in CS0029; lh1, li1 and li2 in an InvalidCastException.
+       A bool expression and a func literal, lh3 and lh5, were right there. -->
+- **A blank name beside another in a `for` clause builds**, as in `for i, _ := 0, 1; i < 2; i++`.
+  <!-- Train 39, merge 331c528f7e (row 273); row LoopTwoKinds. Probe ld5 ends in CS1003 with the published 1.26.11.1; two
+       variables of two kinds, ld6, built there. -->
 - **A type parameter constrained by a slice, a map, a pointer or a number converts in more places.** `[S ~[]Shape]` with
   the package's own `Shape`, a composite literal of a type parameter's type, `m["x"]["n"]++` on a type parameter over a
   nested map, and a constant given to a type parameter that admits complex numbers, as in samber/lo's `Sum`, all
@@ -1057,7 +1115,8 @@ group, which go2cs refuses by name.
        COORD rulings 2026-12-07: NEWS in this block (b); LikePtr stays printed, parity never exclude. -->
 - **`google.golang.org/grpc` builds in two more places**: its health package, where a function literal returns the
   results of a call with other result types, and its xds client, where two imported packages named `status` each keep
-  their own type.
+  their own type. grpc's test projects compile too.
+  <!-- The six test projects: merge 68769dc714 (row 295). -->
   <!-- src/go2cs/convFuncLit.go forwardedTupleDiffers; behavioral test FuncLiteralDeclaredResultIface. -->
   <!-- src/go2cs/importOperations.go markAliasKeysOfUnpublishedTypes; TestTypeKeepsItsPackageBesideASameNamedAlias. Found
        in go-control-plane's discovery service, which grpc's xds client reads. -->
@@ -1223,16 +1282,17 @@ does not build or behaves otherwise:
   converted `modernc.org/sqlite` takes about a fifth less time than with 1.26.11.1, and about a third less memory
   (measured on linux/amd64, under the JIT).
   <!-- C1's readings against the published 1.26.11.1, linux/amd64, JIT, COORD 2026-12-23: 47.4 s against 60.1 (-21%), and
-       467 MB against 688 (-32%). -->
+       467 MB against 688 (-32%); at 35cdde844d, five pairs, 49.8 s against 61.9 (-20%), and 471 MB against 676 (-30%). Go's
+       own program takes 0.32 s and 20 MB. -->
 - **A small program starts more slowly.** A program that prints two lines and ends takes about a fifth longer than with
   1.26.11.1, up to a tenth of a second more at each start (measured on linux/amd64 with four processors, under the JIT).
   A program that runs for minutes does not notice it; a command-line tool that is called often can. With one processor,
   as in a small container, setting `GoCallCountingDelayMs` to `runtime` wins back more than was lost; with four it
   changes nothing ([Tuning](../Tuning.md#start-up-or-steady-state-the-call-counting-delay)).
-  <!-- HELD SPEED 2: P1 looks for a part of it to win back (COORD, 2026-12-23); read it again before the release, or delete
-       this mark. C1's readings against the published 1.26.11.1, linux/amd64, JIT: 435 ms against 361 (+20%, 74 ms). C5's,
-       another box, 40 starts each, medians, 1.26.11.1 / dbcca8e098 / the same with the delay at runtime: 487 / 582 / 572 ms
-       with four CPUs, 610 / 750 / 549 ms on one (taskset). -->
+  <!-- Read at 35cdde844d (2026-12-23) against the published 1.26.11.1, linux/amd64, JIT: C1, 60 pairs, 440 ms against 366
+       (+20%, 74 ms, slower in 60 of 60); P1, 520 against 444 (+17%). H, windows/amd64, against 69fd4a1f5f: 27 ms more in 179
+       of 190 pairs. C5's, another box, 40 starts each, medians, 1.26.11.1 / dbcca8e098 / the same with the delay at
+       runtime: 487 / 582 / 572 ms with four CPUs, 610 / 750 / 549 ms on one (taskset). -->
 - **Taking the address of one slice element many times no longer slows down as it goes.** Each `&b[0]` converted to
   `unsafe.Pointer` was checked against every earlier one at that address, so gorilla/websocket's mask loop, which does
   this once per 8-byte word, slowed down as a message grew. Each one now costs the same (measured on windows/amd64).
@@ -1292,9 +1352,10 @@ does not build or behaves otherwise:
        COORD's ruling on the hop fork's milestone: a user-visible behaviour change owes one line here. -->
 - **Windows, macOS and Native AOT.** On Apple silicon the packages carry the `arm64` standard library, and
   `-platforms darwin/arm64` is a conversion target. On Windows, `syscall.NewCallback` takes callbacks of up to 16
-  arguments, also under Native AOT; a system call returns a float result and passes up to 42 arguments, and Control
-  Flow Guard checks its target; a program that handles `SIGTERM` receives it when its console closes. A Native AOT
-  publish leaves identical-method folding and native debug symbols off by default, so it publishes faster; set
+  arguments, also under Native AOT; a system call returns a float result and passes up to 42 arguments; a program that
+  handles `SIGTERM` receives it when its console closes. In a Native AOT program built with Control Flow Guard, a system
+  call's target is checked as the program's own calls are ([Limitations](../Limitations.md)). A Native AOT publish leaves
+  identical-method folding and native debug symbols off by default, so it publishes faster; set
   `IlcFoldIdenticalMethodBodies=true` or `NativeDebugSymbols=true` to have them back ([Tuning](../Tuning.md)).
   <!-- Train 19, merge 794356390d (D6); train 17, merge 195544727e (D2); train 20, merges 4385f03f0c
        (claude/p1-syscall-stack-block, SECURITY: CFG and the stack-block check), 23be375b13, 9a55ccbd4f, 3d7aa8fbf1
@@ -1698,7 +1759,10 @@ does not build or behaves otherwise:
 ## Upgrading from an earlier release
 
 - **Packages built with go2cs 1.26.11.1 need a rebuild.** The build stops with error `GO2CS3002`, which names the
-  package. Convert that package again with this release, or take the version its author publishes for it.
+  package. Convert that package again with this release, or take the version its author publishes for it. A project
+  that references a `nugetgo` package built on 1.26.11.1 can stop earlier, at restore, with `NU1107`
+  ([Known issues](../KnownIssues.md#a-nugetgo-package-built-on-126103-beside-the-go-126111-packages-fails-at-restore)):
+  move that package to its revision built on 1.26.12.1.
   <!-- src/core/golib/buildTransitive/go.lib.targets, GoBreakFloor 1.26.12.1; the nugetgo modules are rebuilt beside the release (COORD,
        2026-12-22). -->
 - **A Go variadic parameter is `go.variadic<T>`, and the break floor is 1.26.12.1.** A Go function's variadic
@@ -2008,6 +2072,11 @@ does not build or behaves otherwise:
        src/core/internal/abi (seven on lib/ and on each runtimes/<rid>), and the guard re-read CLEAN with them.
        Fold 4 (the account-A reviewer's NIT 3 on fold 3): the caller's remedy is the embed, not a rebuild, and the
        Breaks table carries the row. -->
+- **A promoted field that Go hides behind a method no longer has an accessor.** `text/template`'s `Template` has a method
+  `Name` and embeds a `parse.Tree` with a field `Name`; the C# struct showed both. The property is gone: call the method,
+  `t.Name()`, or read the tree's field through the embed, `t.Tree`. In the standard library this is the one public member.
+  <!-- claude/p2-promoted-field-depth-2; go2cs-gen StructTypeTemplate, OwnMethodNames; suppressed in
+       src/core/text/template/CompatibilitySuppressions.xml (one CP0002, the ApiCompat tool against 1.26.11.1, 2026-12-23). -->
 - **A named pointer type is a struct.** A Go defined pointer type, `type P *T`, converts to a C# struct over its
   `ж<T>` box, where it was a class. Its zero value is therefore `P`'s typed nil, never a C# `null`, and converted code
   tests it with `== nil`, as before. In the standard library the one public such type is `syscall.Pointer` on Windows,
@@ -2037,10 +2106,10 @@ does not build or behaves otherwise:
   <!-- 2026-12-21 (C1): claude/c1-unsafe-cast-store, the change itself 2d77b7b727. push-nuget's binary-compatibility
        guard compared all 362 packages of that seat's aot-smoke pack against 1.26.11.1 and named this one CP0002,
        now suppressed in src/core/sync/atomic/CompatibilitySuppressions.xml (COORD 2026-12-21T13:08:30Z). -->
-- **In C#, a capacity below the length panics.** `new slice<int>(5, 3)` panics as Go's `make([]int, 5, 3)` does, for a
-  zero or negative capacity too, and `make<slice<T>>(length, capacity)` follows the same rule. Leave the capacity out
-  to mean "the same as the length". C# code compiled against an earlier release that passes exactly `-1` changes only
-  when it is recompiled.
+- **In C#, a capacity below the length panics.** `new slice<int>(5, 3)` panics as Go's `make([]int, n, c)` does when
+  `c` is below `n`, a negative one included, and `make<slice<T>>(length, capacity)` follows the same rule. Leave the
+  capacity out to mean "the same as the length". C# code compiled against an earlier release that passes exactly `-1`
+  changes only when it is recompiled.
   <!-- golib slice.cs: a written capacity binds to a constructor of its own, hidden and tier 2 (COORD ruling,
        2026-12-22). Older binaries call the three-parameter constructor, which refuses every capacity below the length
        but -1, its default's value. -->
@@ -2158,6 +2227,9 @@ changes the announcement names.
 | d006622051 | Another package's unexported method is not replaced by one's own of the same name; a pointer in an interface calls the shallower embed's method. |
 | de94fd08b4 | A type embedded twice at different depths gives an interface the nearer one's method. |
 | 2469351814 | A name that two embeds tie for stays ambiguous through a defined type, and another package's defined type ranks its fields at their own depth. |
+| d010755862 | A masked shift is an `int` where its type is read, so arithmetic on it is not done in 32 bits; a func value from a slice, a map or a method expression keeps its `recover` when it is deferred. |
+| ef262be2ff | A pointer to an element of a type parameter's array, over arrays of several lengths, points into the array. |
+| a5b07ec14b | A type assertion to an interface with an unexported method finds a struct with several embeds, and a generic one. |
 
 ### `reflect` and `unsafe`
 
@@ -2190,6 +2262,7 @@ changes the announcement names.
 | df35d1e67d | Two more stores through a slice or string header that would be lost are warned about. |
 | ea9e72757e | json-iterator runs over reflect2 as published; one word of an interface's header can be stored alone; `reflect.Copy` of overlapping slices. |
 | fd81780db4 | `reflect.NewAt` finds the variable a carried pointer came from, so protobuf messages held by value keep their fields. |
+| 955d960a02 | `runtime.Caller` gives the line of a call through a func value. |
 
 ### Go's order of evaluation
 
@@ -2240,6 +2313,8 @@ changes the announcement names.
 | 57599d4ac8 | Another package's generic function that reads its value through `unsafe` gets the value. |
 | 5227d3cf62 | A map of another package's type in a defined slice keeps its name inside a generic type or a func type. |
 | 97d9d94305 | A value handed on to a generic that uses `unsafe` and to one that does not; `unsafe` dot-imported or renamed. |
+| ceb8cd83ba, 137a005de3 | A type parameter is handed on to another package's generic function whose constraint is spelled another way. |
+| 92d23d1141 | A generic type builds at a value whose method returns the value's own type, in every package that names it. |
 
 ### Code that failed to compile
 
@@ -2290,6 +2365,8 @@ changes the announcement names.
 | bb7f300737 | A `:=` of several values can give a pointer parameter a new pointer. |
 | d9da54f604 | A function literal that returns a call's results states its declared result types. |
 | 1476c85aa1 | Two imported packages with one name each keep their own types. |
+| 331c528f7e | A blank name beside another in a `for` clause builds. |
+| 68769dc714 | grpc's test projects compile: two packages of one name that no file imports are told apart, and four smaller causes. |
 
 ### Code that reads closer to Go
 
@@ -2318,7 +2395,7 @@ changes the announcement names.
 
 | Merge | Change |
 |---|---|
-| 4385f03f0c | A windows/amd64 system call goes through Go's calling shape: a float result is returned, up to 42 arguments pass, Control Flow Guard checks the target, and a call block that is not on the thread's stack is refused. |
+| 4385f03f0c | A windows/amd64 system call goes through Go's calling shape: a float result is returned, up to 42 arguments pass, a Native AOT program built with Control Flow Guard checks the target, and a call block that is not on the thread's stack is refused. |
 | 23be375b13, 9a55ccbd4f | `syscall.NewCallback` binds callbacks of 0 to 16 arguments, also under Native AOT. |
 | 787d62cafa | A program that handles `SIGTERM` gets Windows' grace period on console close, logoff or shutdown, and the signal is delivered. |
 | 3d7aa8fbf1 | A Native AOT publish turns identical-method folding off by default: it publishes several times faster, and the executable is larger. `IlcFoldIdenticalMethodBodies=true` restores it. |
@@ -2389,6 +2466,7 @@ changes the announcement names.
 | beec1e9f99 | A major-version package keeps its version in its namespace: `math/rand/v2` is `rand_package` in `go.math.rand.v2`. |
 | fb2526882a | `net/http/httptest`'s `ResponseRecorder.Result` loses its `ref` form. |
 | *C1's cast-store seat (claude/c1-unsafe-cast-store)* | `sync/atomic`'s `LoadPointer<T>(ж<ж<T>>)` returns `unsafe.Pointer`, where it returned `ж<T>`. |
+| *P2's embed seat (claude/p2-promoted-field-depth-2)* | A promoted field Go hides behind a method has no accessor: `text/template`'s `Template` loses the property `Name`. Call `t.Name()`. |
 | *SF1-NOTE1 (claude/g-sf1-note1-defgen)* | A promoted method Go hides behind a field of the same name is no longer generated: `internal/abi`'s `ArrayType`, `ChanType`, `MapType`, `PtrType` and `SliceType` lose `Elem`, `Len` and `Key`. Call through the embed (`x.Type.Elem()`). |
 | 9b71871b51 | A converted Go `internal` or vendored package's assembly records its root, and warning `GO2CS0022` names hand-written C# that uses one of its types from outside it. |
 | 11f0a5dde1, c7cba87148, 528c057cfa, 067cccd25e, b297ccaa5e, 93ba8fd1a3, b84fd81611 | The named-wrapper members, `Δrecord`, the `Δ` names, the numeric caster, `@new<T>()`, `text/template`'s accessors and the registry `Key`, each described in *Upgrading* above. |

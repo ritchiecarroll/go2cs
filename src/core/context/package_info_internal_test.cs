@@ -86,9 +86,9 @@ public static partial class context_internal_test_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class context_internal_testᴛmyDoneCtx {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (time.Time, bool) Deadline(this myDoneCtx recvᴛ) => context_internal_test_package.Deadline⁔(recvᴛ);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Err(this myDoneCtx recvᴛ) => context_internal_test_package.Err⁔(recvᴛ);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static any Value(this myDoneCtx recvᴛ, any key) => context_internal_test_package.Value⁔(recvᴛ, key);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (time.Time, bool) Deadline(this myDoneCtx recvᴛ) => context_internal_test_package.Deadline⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Err(this myDoneCtx recvᴛ) => context_internal_test_package.Err⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static any Value(this myDoneCtx recvᴛ, any key) => context_internal_test_package.Value⁔(recvᴛ, key);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static /*<-*/channel<EmptyStruct> Done(this ref myDoneCtx d) => context_internal_test_package.Done⁔(ref d);
 }
 // </MethodForwarders>

@@ -41,11 +41,11 @@ partial struct shadowSig {
 
 // Go method set entry for the promoted 'Shape.Area()' - provided ONLY by the embedded
 // interface field in *shadowSig's method set; see the pointer-only satisfaction record.
-internal static nint Area(this shadowSig recvᴛ) => recvᴛ.Shape.Area();
+[global::go.GoPromoted(Depth = 1)] internal static nint Area(this shadowSig recvᴛ) => recvᴛ.Shape.Area();
 
 // Go method set entry for the promoted 'Shape.Name()' - provided ONLY by the embedded
 // interface field in *shadowSig's method set; see the pointer-only satisfaction record.
-internal static @string Name(this shadowSig recvᴛ) => recvᴛ.Shape.Name();
+[global::go.GoPromoted(Depth = 1)] internal static @string Name(this shadowSig recvᴛ) => recvᴛ.Shape.Name();
 
 internal static nint Scale(this ref shadowSig s, nint k) { return s.Shape.Area() * k * s.k; }
 
@@ -55,11 +55,11 @@ partial struct shadowVal {
 
 // Go method set entry for the promoted 'Shape.Area()' - provided ONLY by the embedded
 // interface field in *shadowVal's method set; see the pointer-only satisfaction record.
-internal static nint Area(this shadowVal recvᴛ) => recvᴛ.Shape.Area();
+[global::go.GoPromoted(Depth = 1)] internal static nint Area(this shadowVal recvᴛ) => recvᴛ.Shape.Area();
 
 // Go method set entry for the promoted 'Shape.Scale()' - provided ONLY by the embedded
 // interface field in *shadowVal's method set; see the pointer-only satisfaction record.
-internal static Shape Scale(this shadowVal recvᴛ, nint k) => recvᴛ.Shape.Scale(k);
+[global::go.GoPromoted(Depth = 1)] internal static Shape Scale(this shadowVal recvᴛ, nint k) => recvᴛ.Shape.Scale(k);
 
 internal static nint Name(this shadowVal s) { return 7; }
 
@@ -69,11 +69,11 @@ partial struct shadowPtr {
 
 // Go method set entry for the promoted 'Shape.Area()' - provided ONLY by the embedded
 // interface field in *shadowPtr's method set; see the pointer-only satisfaction record.
-internal static nint Area(this shadowPtr recvᴛ) => recvᴛ.Shape.Area();
+[global::go.GoPromoted(Depth = 1)] internal static nint Area(this shadowPtr recvᴛ) => recvᴛ.Shape.Area();
 
 // Go method set entry for the promoted 'Shape.Scale()' - provided ONLY by the embedded
 // interface field in *shadowPtr's method set; see the pointer-only satisfaction record.
-internal static Shape Scale(this shadowPtr recvᴛ, nint k) => recvᴛ.Shape.Scale(k);
+[global::go.GoPromoted(Depth = 1)] internal static Shape Scale(this shadowPtr recvᴛ, nint k) => recvᴛ.Shape.Scale(k);
 
 internal static partial @string Name(this ref shadowPtr s) { return "ptr-"u8 + s.Shape.Name(); }
 

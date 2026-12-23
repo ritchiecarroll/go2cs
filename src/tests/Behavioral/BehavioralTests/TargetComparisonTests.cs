@@ -400,6 +400,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckBoolTypeParam() => CheckTarget("BoolTypeParam");
 
     [TestMethod]
+    public void CheckBoxedForeignDefinedEmbed() => CheckTarget("BoxedForeignDefinedEmbed");
+
+    [TestMethod]
     public void CheckBoxedMapFieldWrite() => CheckTarget("BoxedMapFieldWrite");
 
     [TestMethod]
@@ -1087,6 +1090,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckEmptyIfaceImplementRecord() => CheckTarget("EmptyIfaceImplementRecord");
 
     [TestMethod]
+    public void CheckEmptyInterfaceTypeArgument() => CheckTarget("EmptyInterfaceTypeArgument");
+
+    [TestMethod]
     public void CheckEmptyStructLiteralCtor() => CheckTarget("EmptyStructLiteralCtor");
 
     [TestMethod]
@@ -1262,6 +1268,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckForeignDefinedConversion() => CheckTarget("ForeignDefinedConversion");
+
+    [TestMethod]
+    public void CheckForeignDefinedEmbedNames() => CheckTarget("ForeignDefinedEmbedNames");
 
     [TestMethod]
     public void CheckForeignEmbedPromotedPointer() => CheckTarget("ForeignEmbedPromotedPointer");
@@ -1652,6 +1661,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckGenericUntypedIntArg() => CheckTarget("GenericUntypedIntArg");
+
+    [TestMethod]
+    public void CheckGenericValueHomeWitness() => CheckTarget("GenericValueHomeWitness");
 
     [TestMethod]
     public void CheckGenericValueInterfaceImpl() => CheckTarget("GenericValueInterfaceImpl");
@@ -2926,6 +2938,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckOperandOrderAddrMap() => CheckTarget("OperandOrderAddrMap");
 
     [TestMethod]
+    public void CheckOperandOrderAppendLiteral() => CheckTarget("OperandOrderAppendLiteral");
+
+    [TestMethod]
     public void CheckOperandOrderAssign() => CheckTarget("OperandOrderAssign");
 
     [TestMethod]
@@ -3368,6 +3383,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckPromotedForeignDepth() => CheckTarget("PromotedForeignDepth");
+
+    [TestMethod]
+    public void CheckPromotedForwarderDepth() => CheckTarget("PromotedForwarderDepth");
 
     [TestMethod]
     public void CheckPromotedForwarderTypeNameCollision() => CheckTarget("PromotedForwarderTypeNameCollision");
@@ -4334,6 +4352,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckTypeInference() => CheckTarget("TypeInference");
+
+    [TestMethod]
+    public void CheckTypeParamArrayLengths() => CheckTarget("TypeParamArrayLengths");
 
     [TestMethod]
     public void CheckTypeParamArraySlice() => CheckTarget("TypeParamArraySlice");

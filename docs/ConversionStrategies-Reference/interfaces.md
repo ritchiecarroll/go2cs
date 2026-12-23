@@ -84,7 +84,7 @@ internal static Driver Driver⁔(/*this*/ counting recvᴛ) => recvᴛ.Connector
 <!-- source: src/tests/Behavioral/PromotedForwarderTypeNameCollision/package_info.cs:131-134 -->
 ```csharp
 partial class mainᴛcounting {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static Driver Driver(this counting recvᴛ) => main_package.Driver⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static Driver Driver(this counting recvᴛ) => main_package.Driver⁔(recvᴛ);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Name(this ref counting c) => main_package.Name⁔(ref c);
 }
 ```
@@ -320,6 +320,9 @@ Measured end-to-end on `PerfIface` on windows/amd64, .NET 9 (20M iterations of o
 * **An unbelted `MakeGenericMethod` in the assert path.** `MakeGenericMethod` over a run-time type is dynamic code: under Native AOT it succeeds only for an instantiation `ilc` already rooted, and with no fallback tier an unavailable instantiation is an unrecoverable MISS, silently wrong rather than degraded. The shells' `IsValueType` branch answers the same case with a shell that needs *no* instantiation, and belts the other way when it does.
 * **Static members on the interface.** A converted interface's statics are inherited by every interface that EMBEDS it, so `interface{ error; Temporary() bool }` would forward `ᴛAs` overloads into its own wrapper (CS0102 ×6) and demand a static helper from the dynamic value's Go method set. Attribute discovery removes the shape rather than the symptom.
 * **A by-name extension lookup for binding.** `GetExtensionMethod` collapses a closed `ж<X>` to the open `ж<>` definition — right for single-dispatch precedence, wrong for a method-set query — so a method name shared across types could bind another type's receiver. `AdapterBinder` matches on element identity.
+
+The empty literal is not declared: `interface{}` is `any` wherever it is written, a type argument included (`Set[interface{}]` is
+`Set<any>`), since a declaration of its own would be another type. (Guarded by `EmptyInterfaceTypeArgument`, values vs Go.)
 
 An interface literal is a `partial interface … /*dyn*/`, resolved structurally at run time and fail-soft. `TypeGenerator` does not read the `dyn` key; its only reader is the runtime's `Type.IsDynamicType`, used for Go's anonymous-struct-to-anonymous-struct conversion, which reads the type's `GoType` attribute, carried by its generated part, directly. Guarded by the existing dyn corpus (`AnonymousInterfaces`, `DynIfaceParamNameCollision`, `DynamicInterfaceKeywordMethod`, `AnonIfaceMethodSetWidening`, `AnonIfaceThroughPointerAdapter`, `AnonInterfaceCrossFile`, `AnonInterfaceSignatureAssert`, `DerivedInterfaceStructuralProbe`, `StructuralAssertFailSoftMiss`), which is the dyn contract, plus the `PerfIfaceShell` performance benchmark, which executes both tiers under a Native AOT publish.
 
@@ -2322,11 +2325,11 @@ forwarder, as it does at depth one:
 ```csharp
 // Go method set entry for the promoted 'Getter.Get()' - selected through an interface embedded
 // below a struct embed of outer; the struct or a shallower embed supplies its other methods.
-internal static T Get<T>(this outer<T> recvᴛ) => recvᴛ.Getter.Get();
+[global::go.GoPromoted(Depth = 3)] internal static T Get<T>(this outer<T> recvᴛ) => recvᴛ.Getter.Get();
 
 // Go method set entry for the promoted 'Getter.Set()' - selected through an interface embedded
 // below a struct embed of outer; the struct or a shallower embed supplies its other methods.
-internal static void Set<T>(this outer<T> recvᴛ, T v) => recvᴛ.Getter.Set(v);
+[global::go.GoPromoted(Depth = 3)] internal static void Set<T>(this outer<T> recvᴛ, T v) => recvᴛ.Getter.Set(v);
 ```
 
 C# makes no method group of an extension on a value type (CS1113), so a method value of such a method,

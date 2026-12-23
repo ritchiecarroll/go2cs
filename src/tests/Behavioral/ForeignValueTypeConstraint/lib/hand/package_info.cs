@@ -59,7 +59,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("hand.go", "hand.cs", "ABkkyAAJBqgACAbIlIKmlOaQlMCkwAAIBKimkJSQ2A==")]
+[assembly: GoPositionMap("hand.go", "hand.cs", "AB0myAAJBqgACAbIlIKmlOaQlMCkwAAIBKimkJSQ2O6QlJAABxDApsA=")]
 // </GoSourcePositionMaps>
 
 namespace go.ForeignValueTypeConstraint.lib;
@@ -76,11 +76,14 @@ public static partial class hand_package
     // via declarations below.
 
     // <TypeAccessibility>
+    [GoLocalName("renamed")] internal partial interface renamedᴅ {}
     public partial interface Nil_PT<T> {}
     public partial interface Number_S<ΔT> {}
     public partial interface Pointer_PT<T> {}
     public partial interface Pointers_PT<T> {}
     public partial interface Written_S {}
+    public partial interface big {}
+    public partial interface nested {}
     public partial interface stringish {}
     public partial interface wide {}
     [GoValueClone("V")] public partial struct Holder<S> {}
@@ -94,6 +97,7 @@ public static partial class hand_package
 
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸForeignValueTypeConstraintꓸlib() => builtin.initPackage(typeof(go.ForeignValueTypeConstraint.lib_package));
+    [GoInit] internal static void initᴛᴛimportꓸForeignValueTypeConstraintꓸlibꓸnamed() => builtin.initPackage(typeof(go.ForeignValueTypeConstraint.lib.named_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     // </ImportInitializers>
 

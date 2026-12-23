@@ -427,6 +427,7 @@
     <Project Path="tests/Behavioral/DotImportVariableAssign/DotImportVariableAssign.csproj" />
     <Project Path="tests/Behavioral/DotImportVariableAssign/lib/DotImportVariableAssign.lib.csproj" />
     <Project Path="tests/Behavioral/EmbedAtTwoDepths/EmbedAtTwoDepths.csproj" />
+    <Project Path="tests/Behavioral/EmptyInterfaceTypeArgument/EmptyInterfaceTypeArgument.csproj" />
     <Project Path="tests/Behavioral/ForeignAdapterNameCollision/ForeignAdapterNameCollision.csproj" />
     <Project Path="tests/Behavioral/ForeignAdapterNameCollision/kinds/ForeignAdapterNameCollision.kinds.csproj" />
     <Project Path="tests/Behavioral/ForeignAdapterNameCollision/meta/ForeignAdapterNameCollision.meta.csproj" />
@@ -538,6 +539,8 @@
     <Project Path="tests/Behavioral/PromotedForeignDepth/PromotedForeignDepth.csproj" />
     <Project Path="tests/Behavioral/PromotedForeignDepth/lib/PromotedForeignDepth.lib.csproj" />
     <Project Path="tests/Behavioral/PromotedForeignDepth/lib2/PromotedForeignDepth.lib2.csproj" />
+    <Project Path="tests/Behavioral/PromotedForwarderDepth/PromotedForwarderDepth.csproj" />
+    <Project Path="tests/Behavioral/PromotedForwarderDepth/lib/PromotedForwarderDepth.lib.csproj" />
     <Project Path="tests/Behavioral/PromotedImplFieldShadow/PromotedImplFieldShadow.csproj" />
     <Project Path="tests/Behavioral/PromotedImplFieldShadow/emb/PromotedImplFieldShadow.emb.csproj" />
     <Project Path="tests/Behavioral/PromotedInterfacePointerRecord/PromotedInterfacePointerRecord.csproj" />
@@ -597,6 +600,8 @@
     <Project Path="tests/Behavioral/BlankReceiverTypeParam/BlankReceiverTypeParam.csproj" />
     <Project Path="tests/Behavioral/BlankTypeParam/BlankTypeParam.csproj" />
     <Project Path="tests/Behavioral/BoolTypeParam/BoolTypeParam.csproj" />
+    <Project Path="tests/Behavioral/BoxedForeignDefinedEmbed/BoxedForeignDefinedEmbed.csproj" />
+    <Project Path="tests/Behavioral/BoxedForeignDefinedEmbed/lib/BoxedForeignDefinedEmbed.lib.csproj" />
     <Project Path="tests/Behavioral/BoxedMapFieldWrite/BoxedMapFieldWrite.csproj" />
     <Project Path="tests/Behavioral/BuildInfoSettings/BuildInfoSettings.csproj" />
     <Project Path="tests/Behavioral/BuiltinShadowLocal/BuiltinShadowLocal.csproj" />
@@ -932,6 +937,11 @@
     <Project Path="tests/Behavioral/ForeignConstraintProxy/lib/ForeignConstraintProxy.lib.csproj" />
     <Project Path="tests/Behavioral/ForeignDefinedConversion/ForeignDefinedConversion.csproj" />
     <Project Path="tests/Behavioral/ForeignDefinedConversion/levellib/ForeignDefinedConversion.levellib.csproj" />
+    <Project Path="tests/Behavioral/ForeignDefinedEmbedNames/ForeignDefinedEmbedNames.csproj" />
+    <Project Path="tests/Behavioral/ForeignDefinedEmbedNames/lib/ForeignDefinedEmbedNames.lib.csproj" />
+    <Project Path="tests/Behavioral/ForeignDefinedEmbedNames/lib2/ForeignDefinedEmbedNames.lib2.csproj" />
+    <Project Path="tests/Behavioral/ForeignDefinedEmbedNames/lib3/ForeignDefinedEmbedNames.lib3.csproj" />
+    <Project Path="tests/Behavioral/ForeignDefinedEmbedNames/own/ForeignDefinedEmbedNames.own.csproj" />
     <Project Path="tests/Behavioral/ForeignEmbedPromotedPointer/ForeignEmbedPromotedPointer.csproj" />
     <Project Path="tests/Behavioral/ForeignEmbedPromotedPointer/fam/left/ForeignEmbedPromotedPointer.fam.left.csproj" />
     <Project Path="tests/Behavioral/ForeignEmbedPromotedPointer/fam/right/ForeignEmbedPromotedPointer.fam.right.csproj" />
@@ -1010,6 +1020,7 @@
     <Project Path="tests/Behavioral/ForeignValueTypeConstraint/lib/ForeignValueTypeConstraint.lib.csproj" />
     <Project Path="tests/Behavioral/ForeignValueTypeConstraint/lib/hand/ForeignValueTypeConstraint.lib.hand.csproj" />
     <Project Path="tests/Behavioral/ForeignValueTypeConstraint/lib/mid/ForeignValueTypeConstraint.lib.mid.csproj" />
+    <Project Path="tests/Behavioral/ForeignValueTypeConstraint/lib/named/ForeignValueTypeConstraint.lib.named.csproj" />
     <Project Path="tests/Behavioral/ForeignValueTypeConstraint/lib/util/ForeignValueTypeConstraint.lib.util.csproj" />
     <Project Path="tests/Behavioral/ForeverWaitWorkersMainReturns/ForeverWaitWorkersMainReturns.csproj" />
     <Project Path="tests/Behavioral/FuncFieldUnexportedType/FuncFieldUnexportedType.csproj" />
@@ -1101,6 +1112,9 @@
     <Project Path="tests/Behavioral/GenericUnnamedStructFields/tablelib/GenericUnnamedStructFields.tablelib.csproj" />
     <Project Path="tests/Behavioral/GenericUntypedConstInfer/GenericUntypedConstInfer.csproj" />
     <Project Path="tests/Behavioral/GenericUntypedIntArg/GenericUntypedIntArg.csproj" />
+    <Project Path="tests/Behavioral/GenericValueHomeWitness/GenericValueHomeWitness.csproj" />
+    <Project Path="tests/Behavioral/GenericValueHomeWitness/dirty/GenericValueHomeWitness.dirty.csproj" />
+    <Project Path="tests/Behavioral/GenericValueHomeWitness/mid/GenericValueHomeWitness.mid.csproj" />
     <Project Path="tests/Behavioral/GenericValueInterfaceImpl/GenericValueInterfaceImpl.csproj" />
     <Project Path="tests/Behavioral/GenericVariadicFunc/GenericVariadicFunc.csproj" />
     <Project Path="tests/Behavioral/GlobalCapturedInClosure/GlobalCapturedInClosure.csproj" />
@@ -1571,6 +1585,7 @@
     <Project Path="tests/Behavioral/InitOrderNoInline/InitOrderNoInline.csproj" />
     <Project Path="tests/Behavioral/OpenGenericPointerImplement/OpenGenericPointerImplement.csproj" />
     <Project Path="tests/Behavioral/OperandOrderAddrMap/OperandOrderAddrMap.csproj" />
+    <Project Path="tests/Behavioral/OperandOrderAppendLiteral/OperandOrderAppendLiteral.csproj" />
     <Project Path="tests/Behavioral/OperandOrderAssign/OperandOrderAssign.csproj" />
     <Project Path="tests/Behavioral/OperandOrderBinary/OperandOrderBinary.csproj" />
     <Project Path="tests/Behavioral/OperandOrderCallArgs/OperandOrderCallArgs.csproj" />
@@ -2060,10 +2075,14 @@
     <Project Path="tests/Behavioral/TransitiveAliasCapture/lib/TransitiveAliasCapture.lib.csproj" />
     <Project Path="tests/Behavioral/TransitiveAliasPreload/TransitiveAliasPreload.csproj" />
     <Project Path="tests/Behavioral/TransitiveImportNameCollision/TransitiveImportNameCollision.csproj" />
+    <Project Path="tests/Behavioral/TransitiveImportNameCollision/conn/TransitiveImportNameCollision.conn.csproj" />
     <Project Path="tests/Behavioral/TransitiveImportNameCollision/forked/atomic/TransitiveImportNameCollision.forked.atomic.csproj" />
     <Project Path="tests/Behavioral/TransitiveImportNameCollision/forked/os/TransitiveImportNameCollision.forked.os.csproj" />
     <Project Path="tests/Behavioral/TransitiveImportNameCollision/forked/reflect/TransitiveImportNameCollision.forked.reflect.csproj" />
     <Project Path="tests/Behavioral/TransitiveImportNameCollision/inner/reflect/TransitiveImportNameCollision.inner.reflect.csproj" />
+    <Project Path="tests/Behavioral/TransitiveImportNameCollision/next/stats/TransitiveImportNameCollision.next.stats.csproj" />
+    <Project Path="tests/Behavioral/TransitiveImportNameCollision/old/stats/TransitiveImportNameCollision.old.stats.csproj" />
+    <Project Path="tests/Behavioral/TransitiveImportNameCollision/wrap/TransitiveImportNameCollision.wrap.csproj" />
     <Project Path="tests/Behavioral/TupleDestructureEscapingLocal/TupleDestructureEscapingLocal.csproj" />
     <Project Path="tests/Behavioral/TupleEmptyLiteralNamedString/TupleEmptyLiteralNamedString.csproj" />
     <Project Path="tests/Behavioral/TupleEmptyLiteralNamedString/names/TupleEmptyLiteralNamedString.names.csproj" />
@@ -2081,6 +2100,7 @@
     <Project Path="tests/Behavioral/TypeAssertionSource/mid/TypeAssertionSource.mid.csproj" />
     <Project Path="tests/Behavioral/TypeConversion/TypeConversion.csproj" />
     <Project Path="tests/Behavioral/TypeConversionInterfaceParam/TypeConversionInterfaceParam.csproj" />
+    <Project Path="tests/Behavioral/TypeParamArrayLengths/TypeParamArrayLengths.csproj" />
     <Project Path="tests/Behavioral/TypeParamCaseLabel/TypeParamCaseLabel.csproj" />
     <Project Path="tests/Behavioral/TypeParamCompositeLit/TypeParamCompositeLit.csproj" />
     <Project Path="tests/Behavioral/TypeParamCoreAssign/TypeParamCoreAssign.csproj" />

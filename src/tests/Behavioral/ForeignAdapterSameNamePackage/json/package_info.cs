@@ -10,10 +10,14 @@
 // importing type aliases at a namespace level.
 
 // <ImportedTypeAliases>
+using xml = go.encoding.xml_package;
 // </ImportedTypeAliases>
 
 using go;
 using static go.ForeignAdapterSameNamePackage.json_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -37,6 +41,14 @@ using static go.ForeignAdapterSameNamePackage.json_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<Both, Marshaler>(Pointer = true)]
+[assembly: GoImplement<Both, go.encoding.json_package.Marshaler>(Pointer = true)]
+[assembly: GoImplement<Both, go.encoding.xml_package.Marshaler>(Pointer = true)]
+[assembly: GoImplement<Text, Marshaler>(Pointer = true)]
+[assembly: GoImplement<Text, go.encoding.json_package.Marshaler>(Pointer = true)]
+[assembly: GoImplement<Upper, Marshaler>(Pointer = true)]
+[assembly: GoImplement<Upper, Marshaler>]
+[assembly: GoImplement<Upper, go.encoding.json_package.Marshaler>]
 [assembly: GoImplement<go.encoding.json_package.RawMessage, Marshaler>(Pointer = true)]
 [assembly: GoImplement<go.encoding.json_package.RawMessage, Marshaler>]
 // </InterfaceImplementations>
@@ -52,10 +64,13 @@ using static go.ForeignAdapterSameNamePackage.json_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AAwqloKUgqaolg==")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AA8wloKUgqaolty6lpTclIKmlA==")]
 // </GoSourcePositionMaps>
 
 namespace go.ForeignAdapterSameNamePackage;
+
+using static go.ForeignAdapterSameNamePackage.json_package;
+using xml = go.encoding.xml_package;
 
 [GoPackage("json")]
 public static partial class json_package
@@ -68,6 +83,9 @@ public static partial class json_package
 
     // <TypeAccessibility>
     public partial interface Marshaler {}
+    public partial struct Both {}
+    public partial struct Text {}
+    public partial struct Upper {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -78,5 +96,35 @@ public static partial class json_package
 
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸencodingꓸjson() => builtin.initPackage(typeof(encoding.json_package));
+    [GoInit] internal static void initᴛᴛimportꓸencodingꓸxml() => builtin.initPackage(typeof(encoding.xml_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(json_package.Both)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class jsonᴛBoth;
+[GoMethodHost(typeof(json_package.Text)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class jsonᴛText;
+[GoMethodHost(typeof(json_package.Upper)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class jsonᴛUpper;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class jsonᴛBoth {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (slice<byte>, error) MarshalJSON(this ref Both b) => json_package.MarshalJSON⁔(ref b);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error MarshalXML(this ref Both b, ж<xml.Encoder> Ꮡe, xml.StartElement start) => json_package.MarshalXML⁔(ref b, Ꮡe, start);
+}
+partial class jsonᴛText {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (slice<byte>, error) MarshalJSON(this ref Text t) => json_package.MarshalJSON⁔(ref t);
+}
+partial class jsonᴛUpper {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (slice<byte>, error) MarshalJSON(this Upper u) => json_package.MarshalJSON⁔(u);
+}
+// </MethodForwarders>

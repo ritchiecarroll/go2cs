@@ -287,6 +287,55 @@ func has(v any) string {
 	return "none"
 }
 
+// A field that this package's struct reaches at two depths through another package's structs: Go takes Meta's Label, the
+// shallower, as in kustomize's ConfigMapGeneratorPlugin struct{ types.ObjectMeta; types.ConfigMapArgs }.
+type LA struct {
+	lib.Meta
+	lib.Args
+}
+
+type LB struct {
+	lib.Args
+	lib.Meta
+}
+
+type LC struct {
+	*lib.Args
+	*lib.Meta
+}
+
+type LD struct {
+	lib.Hidden
+	lib.OverArgs
+	lib.Meta
+}
+
+// LE has no Meta: Args' Label, two levels down, against Far's, three.
+type LE struct {
+	lib.Far
+	A
+}
+
+type A struct{ lib.GArgs }
+
+// LG and LH embed a type defined over a defined type: Args' Label, two levels down, against Over2's and Over2Far's, three.
+type LG struct {
+	lib.Args
+	G
+}
+
+type G struct{ lib.Over2 }
+
+type LH struct {
+	lib.Args
+	lib.Over2Far
+}
+
+type LF struct {
+	LB
+	n int
+}
+
 func main() {
 	s9 := S9{Y{}, &D{}}
 	t9 := T9{Y{}, &D5{}}
@@ -376,4 +425,28 @@ func main() {
 	g := GV2b{}
 	g.Elem = 7
 	fmt.Println(g.Elem, g.EU2.Elem(), GV2a{}.elem(), GV2b{}.elem(), GV2d{}.elem())
+
+	la := LA{lib.Meta{Label: "meta"}, lib.NewArgs("args")}
+	lb := LB{lib.NewArgs("args"), lib.Meta{Label: "meta"}}
+	args := lib.NewArgs("args")
+	lc := LC{&args, &lib.Meta{Label: "meta"}}
+	ld := LD{lib.NewHidden("hidden"), lib.OverArgs(lib.NewArgs("over")), lib.Meta{Label: "meta"}}
+	le := LE{lib.Far{Args: lib.NewArgs("far")}, A{lib.GArgs{Label: "near", Count: 2}}}
+	lf := LF{lb, 1}
+	fmt.Println(la.Label, lb.Label, lc.Label, ld.Label, le.Label, lf.Label)
+	fmt.Println(la.Args.Label, lb.Args.Label, lc.Args.Label, ld.Hidden.Label, ld.OverArgs.Label, le.Far.Label, lf.Args.Label)
+	la.Label += "+"
+	*(&lb.Label) += "+"
+	pc, pf := &lc, &lf
+	pc.Label += "+"
+	*(&pf.Label) += "+"
+	pf.Count++
+	fmt.Println(la.Meta.Label, lb.Meta.Label, lc.Meta.Label, lf.LB.Meta.Label, lf.LB.Args.Count, le.Count)
+
+	lg := LG{lib.NewArgs("args"), G{lib.NewOver2("over2")}}
+	lh := LH{lib.NewArgs("args"), lib.NewOver2Far("over2far")}
+	fmt.Println(lg.Label, lg.Args.Label, lg.G.Label, lh.Label, lh.Args.Label, lh.Over2Far.Label)
+	lg.Label += "+"
+	*(&lh.Label) += "+"
+	fmt.Println(lg.Args.Label, lg.G.Label, lh.Args.Label, lh.Over2Far.Label)
 }

@@ -410,6 +410,10 @@ type Visitor struct {
 	// automatically instead of silently diverging.
 	importAliasTargets map[string]string
 
+	// suppliedAliasTargets maps each package name no import of the file binds to the target that took the using
+	// visitFile supplies for it (claimSuppliedAlias).
+	suppliedAliasTargets map[string]string
+
 	// importPathAliases maps a Go import PATH to the C# alias THIS FILE bound for it, for the
 	// EXPLICITLY-ALIASED imports only. getAliasQualifiedTypeName consults it so a foreign type renders via the
 	// file's ACTUAL alias, not the canonical package name: cryptobyte's asn1.go imports
@@ -796,6 +800,11 @@ type Visitor struct {
 	// operandSharedLocals caches, for operandSharedLocalsFile, the locals a call can write (operandOrderSharedLocals).
 	operandSharedLocals     map[*types.Var]bool
 	operandSharedLocalsFile *ast.File
+
+	// operandLiteralReturns caches, for operandLiteralReturnsFile, the func literal of each return statement inside one
+	// (operandReturnLiterals).
+	operandLiteralReturns     map[*ast.ReturnStmt]*ast.FuncLit
+	operandLiteralReturnsFile *ast.File
 	// inForPost is set while emitting a for-loop's POST statement. A deref-aliased pointer
 	// param/box repointed in the post (`for ; scope != nil; scope = scope.Outer`) expands to a
 	// box-repoint PLUS a value re-alias (`Ꮡscope = scope.Outer; scope = ref Ꮡscope…`). The

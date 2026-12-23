@@ -601,6 +601,33 @@ output-compared against `go run`, and by the converter test `TestGenericHolderIs
      instantiated-generic arm of getAliasQualifiedTypeName already spelled the name getSanitizedIdentifier(name);
      src/go2cs/methodHolder.go holderTypeName now takes that spelling for every generic type. -->
 
+### A method that names a type through its class still records the type bare
+
+A forwarder stands outside the package class, so a type of the package that a namespace in view hides there is
+named through its class in the method's signature and body. The type `next` below shares its name with the parent
+directory of package `next/stats`:
+
+<!-- source: src/tests/Behavioral/TransitiveImportNameCollision/wrap/hidden.cs:15-16 -->
+```csharp
+internal static stepper Step⁔(/*this*/ ref wrap_package.next p) {
+    var q = Ꮡ(new wrap_package.next(p.n + 1));
+```
+
+The records the method adds to `package_info.cs` are assembly attributes, outside every namespace, where
+`wrap_package` names nothing for a package of a nested namespace. There the type is written bare, as every other
+method records it, so one pair of types stays one record:
+
+<!-- source: src/tests/Behavioral/TransitiveImportNameCollision/wrap/package_info.cs:45, 55 -->
+```csharp
+[assembly: GoImplement<next, stepper>(Pointer = true)]
+…
+[assembly: GoFieldAccess(typeof(next))]
+```
+
+A type named like one of golib's namespace keeps its class, because `using go;` makes the bare name ambiguous in
+the record. (`respellHolderRecords` in `methodHolder.go`; guarded by the behavioral project
+`TransitiveImportNameCollision`, file `wrap/hidden.go`.)
+
 ### `package_info.cs` names its System attributes through usings, unless the package declares one of their names
 
 A method holder's declaration carries `EditorBrowsable(EditorBrowsableState.Never)`, and each forwarder in the
@@ -1677,7 +1704,7 @@ the name alone because a real import already holds it. When an import of the fil
 to a different target, the type is therefore named through the package's own class, rooted in `global::`,
 exactly as the dot-import rule above does:
 
-<!-- source: src/tests/Behavioral/TransitiveImportNameCollision/main.cs:6, 13, 16 -->
+<!-- source: src/tests/Behavioral/TransitiveImportNameCollision/main.cs:6, 15, 18 -->
 ```csharp
 using reflect = TransitiveImportNameCollision.forked.reflect_package;
 …
@@ -1693,13 +1720,28 @@ name for two reached packages and visitFile supplies neither. A file that dot-im
 name therefore takes the rooted form too. An alias such as `os.FileMode` renders its target (`fs.FileMode`)
 and never reaches the rule.
 
+Two packages of one name can both be reached this way, with no import of either: grpc's `balancer.ClientConn`
+has methods that name types of `grpc/stats` and of `grpc/experimental/stats`, and a struct that embeds it
+declares both methods again. One using cannot name both, so the first the file names a type of takes the
+supplied using and the other is rooted. `package_info.cs` is one file for the whole package, so there a
+forwarder is rooted too when another file of the package imports a different package by that name:
+
+<!-- source: src/tests/Behavioral/TransitiveImportNameCollision/wrap/both.cs:8, 19, 23 -->
+```csharp
+using stats = go.TransitiveImportNameCollision.old.stats_package;
+…
+internal static stats.Handler Handler⁔(/*this*/ wrapped recvᴛ) => recvᴛ.Conn.Handler();
+…
+internal static global::go.TransitiveImportNameCollision.next.stats_package.Recorder Recorder⁔(/*this*/ wrapped recvᴛ) => recvᴛ.Conn.Recorder();
+```
+
 The rooted qualifier names the declaring package's class, so the member is spelled as that package declares
 it: a name C# reserves or keeps as a keyword takes its sanitized spelling (`Equals` is `ΔEquals`, since
 object.Equals is reserved), on a generic type as well (`GetType[int]` is `ΔGetType<nint>`). A rename the
 declaring package makes for a collision of its own is not known here, because a file that does not import the
 package loads none of its metadata.
 
-<!-- source: src/tests/Behavioral/TransitiveImportNameCollision/main.cs:22 -->
+<!-- source: src/tests/Behavioral/TransitiveImportNameCollision/main.cs:24 -->
 ```csharp
 var q = new reflect.Eqs(new map<global::go.TransitiveImportNameCollision.inner.reflect_package.ΔEquals, nint>{[1] = 2});
 ```
@@ -1713,7 +1755,9 @@ The rule lives in `transitiveImportCollisionQualifier` (`typeNameResolution.go`)
 `getAliasQualifiedTypeName` after the dot-import one. Guarded by the behavioral project
 `TransitiveImportNameCollision`: a plain named type and a generic one through same-named forks, the alias
 control, a file that also imports the standard package under another name, a member C# reserves on a plain
-and on a generic type, and a file that dot-imports the fork.
+and on a generic type, a file that dot-imports the fork, and package `wrap`, whose promoted methods name
+types of two packages called `stats`. `claimSuppliedAlias` decides which package takes the supplied using, and
+`qualifierNamesOtherPackage` (`ambiguousQualifiers.go`) decides for `package_info.cs`.
 
 ## A method calls a package function of its own name bare
 

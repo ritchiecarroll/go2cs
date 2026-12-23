@@ -842,9 +842,9 @@ partial class netᴛnsswitchConfig {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void releaseSema(this ref nsswitchConfig conf) => net_package.releaseSema⁔(ref conf);
 }
 partial class netᴛonlyValuesCtx {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (time.Time, bool) Deadline(this onlyValuesCtx recvᴛ) => net_package.Deadline⁔(recvᴛ);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static /*<-*/channel<EmptyStruct> Done(this onlyValuesCtx recvᴛ) => net_package.Done⁔(recvᴛ);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Err(this onlyValuesCtx recvᴛ) => net_package.Err⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (time.Time, bool) Deadline(this onlyValuesCtx recvᴛ) => net_package.Deadline⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static /*<-*/channel<EmptyStruct> Done(this onlyValuesCtx recvᴛ) => net_package.Done⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Err(this onlyValuesCtx recvᴛ) => net_package.Err⁔(recvᴛ);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static any Value(this ref onlyValuesCtx ovc, any key) => net_package.Value⁔(ref ovc, key);
 }
 partial class netᴛpipe {

@@ -2723,16 +2723,52 @@ func typeParamReachesInterface(tp *types.TypeParam, target types.Type) bool {
 		return false
 	}
 
-	imported := false
+	return interfaceHasCSBase(named, target, 0)
+}
 
-	for _, pkg := range named.Obj().Pkg().Imports() {
-		if pkg == targetNamed.Obj().Pkg() {
-			imported = true
-			break
+// interfaceHasCSBase reports whether the C# declaration of the interface source is target, or leads to it through its
+// bases: the interfaces it embeds and, for a package-level method-set interface, the structural bases its declaration
+// lists (structuralInterfaceBaseSet). A defined type over an interface is the interface it aliases (`type mine
+// fmt.Stringer` is fmt.Stringer in C#). It reads the types alone, so the answer does not depend on which declaration was
+// visited first.
+func interfaceHasCSBase(source, target types.Type, depth int) bool {
+	source, target = types.Unalias(interfaceAliasTarget(source)), types.Unalias(interfaceAliasTarget(target))
+
+	if types.Identical(source, target) {
+		return true
+	}
+
+	iface, ok := source.Underlying().(*types.Interface)
+
+	if !ok || depth > 16 {
+		return false
+	}
+
+	var embeddedTypes []types.Type
+
+	for i := range iface.NumEmbeddeds() {
+		if embedType := iface.EmbeddedType(i); types.IsInterface(embedType) {
+			if interfaceHasCSBase(embedType, target, depth+1) {
+				return true
+			}
+
+			embeddedTypes = append(embeddedTypes, embedType)
 		}
 	}
 
-	return imported && types.Implements(named, targetIface)
+	named, ok := source.(*types.Named)
+
+	if !ok || named.Obj().Pkg() == nil || named.Obj().Parent() != named.Obj().Pkg().Scope() || !iface.IsMethodSet() {
+		return false
+	}
+
+	for _, base := range structuralInterfaceBaseSet(named, named.Obj().Pkg(), embeddedTypes) {
+		if interfaceHasCSBase(base, target, depth+1) {
+			return true
+		}
+	}
+
+	return false
 }
 
 // constraintInterfaceTakesImplementer reports whether interfaceType is a non-generic interface that lists both

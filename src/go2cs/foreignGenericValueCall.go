@@ -60,9 +60,17 @@ func (v *Visitor) foreignValuePositionsIn(fn *types.Func, instance types.Instanc
 
 		instantiated := shapeWitnessInstantiatedConstraint(typeParam, instance.TypeArgs)
 		argTypeParam, isTypeParam := types.Unalias(typeArg).(*types.TypeParam)
-		dynamic := isTypeParam && (clauseDropped(argTypeParam) || v.typeParamConvertsDynamically(argTypeParam, instantiated))
 
-		adapted := !isTypeParam && types.IsInterface(typeArg) && v.interfaceElementTakesAdapter(instantiated, typeArg)
+		// An interface, or a type parameter's constraint, that leads to the callee's by its own C# bases satisfies the clause.
+		based := !isTypeParam && types.IsInterface(typeArg) && interfaceHasCSBase(typeArg, instantiated, 0)
+
+		if isTypeParam {
+			_, pointerCore := pointerCoreConstraint(argTypeParam)
+			based = !pointerCore && interfaceHasCSBase(argTypeParam.Constraint(), instantiated, 0)
+		}
+
+		dynamic := isTypeParam && (clauseDropped(argTypeParam) || !based && v.typeParamConvertsDynamically(argTypeParam, instantiated))
+		adapted := !isTypeParam && !based && types.IsInterface(typeArg) && v.interfaceElementTakesAdapter(instantiated, typeArg)
 
 		// A type whose own package implements the interface needs no adapter, and satisfies the clause as it is.
 		if !dynamic && !adapted && !shapeWitnessTakesValuePair(v.pkg, typeArg, instantiated) || shapeWitnessed(fn.Origin(), i) {

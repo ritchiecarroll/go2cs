@@ -87,7 +87,7 @@ partial struct gxa<T> {
 
 // Go method set entry for the promoted 'Source.Next()' - provided ONLY by the embedded
 // interface field in *gxa's method set; see the pointer-only satisfaction record.
-internal static (T, bool) Next<T>(this gxa<T> recvᴛ) => recvᴛ.Source.Next();
+[global::go.GoPromoted(Depth = 1)] internal static (T, bool) Next<T>(this gxa<T> recvᴛ) => recvᴛ.Source.Next();
 
 internal static void Reset<T>(this ref gxa<T> g) { fmt.Println("gxa reset"); }
 
@@ -97,7 +97,7 @@ partial struct gxb<T> {
 
 // Go method set entry for the promoted 'Source.Reset()' - provided ONLY by the embedded
 // interface field in *gxb's method set; see the pointer-only satisfaction record.
-internal static void Reset<T>(this gxb<T> recvᴛ) => recvᴛ.Source.Reset();
+[global::go.GoPromoted(Depth = 1)] internal static void Reset<T>(this gxb<T> recvᴛ) => recvᴛ.Source.Reset();
 
 internal static partial (T, bool) Next<T>(this ref gxb<T> g) {
     var (v, ok) = g.Source.Next();

@@ -264,7 +264,7 @@ Linux, `DLLError` on Windows, `Kevent_t` on macOS, where `osx-x64` and `osx-arm6
 build). The flavour is chosen from the prefix of the SDK's PORTABLE RID (`win`, `linux`, `osx`), as `go.lib.targets`
 reads it: an SDK that reports a distro RID as its own (`ubuntu.24.04-x64` for Ubuntu's packaged SDK) reports
 `linux-x64` as its portable one. `test-rid-compile-asset.ps1` restores it from ONE feed into a fresh package cache and
-runs ten arms:
+runs twelve arms:
 
 - a RID-less build and run;
 - the same with `-r <host rid>`;
@@ -282,6 +282,11 @@ runs ten arms:
 - ALPINE: `-r linux-musl-x64` must build against the linux surface. It resolves to `linux-x64` through the RID graph,
   as the host resolves it at run time.
 - WIN-ARM64: `-r win-arm64` must build, with warning `GO2CS3004` naming it.
+- SPLIT-HOOK: a `nugetgo.*` package whose Windows build alone declares a package initializer, as cobra's does, is imported
+  by a program that is built AND RUN. The build is clean either way; without the swap the program stops at start. The
+  script makes the package itself, from two builds of `SplitHook/Package`.
+- SPLIT-HOOK's control: with the swap off, the same program must build and then stop with `MissingMethodException`. On
+  Windows both builds declare the initializer, so there it must run.
 
 ```text
 pwsh src/tests/PackageTests/RidCompileAsset/test-rid-compile-asset.ps1 -Version <go.* version> [-Source <feed dir or URL>]

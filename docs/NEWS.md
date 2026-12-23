@@ -32,16 +32,15 @@ earlier release, convert it again. The standard library is converted from Go 1.2
 release.
 
 - **A deferred function sees the results that `return` set, and its `recover` works.** A deferred function, or a function
-  literal called later, could read an old value of a named result. A deferred func value of a defined type lost its
-  `recover`. [The code to look for](news/release-1-26-12-1.md#wrong-results-with-no-error-now-gos).
+  literal called later, could read an old value of a named result. A deferred func value could lose its `recover`.
+  [The code to look for](news/release-1-26-12-1.md#wrong-results-with-no-error-now-gos).
 - **protobuf and json-iterator run.** `google.golang.org/protobuf` works from several goroutines at once, and
   `github.com/json-iterator/go` runs with reflect2 as its authors publish it.
+  All of the 25 most used Go modules build whole, and 98 percent of their own tests give Go's answer (measured on Linux).
   [More](news/release-1-26-12-1.md#go-code-that-did-not-build).
-  <!-- HELD MODULES: P5 confirms the two numbers at 65e2f23e4c; without that, delete this comment. The sentence, for the end of
-       the bullet above: "Of the 25 most used Go modules, 24 build whole, and 98 percent of their own tests give Go's answer
-       (measured on Linux)." -->
-- **More wrong results with no error are fixed.** Copies of arrays, constant arithmetic, the order of assignments, type
-  assertions, struct and pointer comparison, map keys and embedded methods now follow Go.
+- **More wrong results with no error are fixed.** Copies of arrays, constant arithmetic, arithmetic on a masked
+  shift, the order of assignments, type assertions, struct and pointer comparison, map keys and embedded methods now
+  follow Go.
   [The list](news/release-1-26-12-1.md#wrong-results-with-no-error-now-gos) shows the code each one is about, so you can
   see whether your program was affected.
 - **Programs start and stop as in Go.** Packages initialize in Go's order before `main`. A program whose goroutines are
@@ -50,8 +49,8 @@ release.
 - **`reflect` and `unsafe` agree with Go in many more places**: array lengths, pointers that pass through `reflect`,
   `unsafe.Slice`, and slice and string headers. [More](news/release-1-26-12-1.md#reflect-and-unsafe-now-gos).
 - **Much more Go code builds**: generic code with method constraints, methods promoted through several embedded types,
-  types that share a name with a .NET type, and more forms of `defer`, `go` and `select`. Kubernetes' client-go, zap,
-  grpc and go-toml are among the modules these shapes come from.
+  types that share a name with a .NET type, `append` to a slice type of your own, and more forms of `defer`, `go` and
+  `select`. Kubernetes' client-go, zap, grpc and go-toml are among the modules these shapes come from.
   [More](news/release-1-26-12-1.md#go-code-that-did-not-build).
 - **cgo packages build their own C code.** `go2cs -cgo` compiles the C functions in a preamble and a package's `.c` files,
   and converts together with the rest of a module. [More](news/release-1-26-12-1.md#cgo).
@@ -1238,7 +1237,7 @@ reported it abandoned instead of its own result. `t.Deadline()` now reports the 
      time"; GolibTests ProfilerOwnAllocationTests, child-process bound; found as an 84-minute hang of GolibTests Debug in
      batch 283's battery; no platform named). GOARCH: merge 26186c1739 (28cfcf657e darwin, 030725e30e windows: Windows on
      Arm UNMEASURED, no package ships for it; osx-arm64 debug/buildinfo 211, net/http/pprof 15, go/build 57, gcimporter
-     634 validate per the merge subject); KnownIssues.md:5656-5660#432991 already describes the behaviour (re-cited 2026-12-04 at the 1.26.11.2 release, and 2026-12-18 for the #43 move, where
+     634 validate per the merge subject); KnownIssues.md:6172-6176#432991 already describes the behaviour (re-cited 2026-12-04 at the 1.26.11.2 release, and 2026-12-18 for the #43 move, where
      the entry, condensed, moved under Issues in older versions); NEWS 1.26.10.3 (line
      229) called it planned work. FuncForPC: merge 40b021f8c4 (b20b20c5db; rows read as master on linux, darwin both
      RIDs and windows). os.Args: merge 813f55b5e8 (6a87a161f4: GolibTests WindowsCommandLineTests, windows/amd64; the

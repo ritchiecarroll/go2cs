@@ -281,12 +281,16 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     {
         public static FieldRefFunc<TElem> For(FieldRefFunc<T, TElem> fieldRefFunc)
         {
-            return (FieldRefFunc<TElem>)GoBoxTables.FieldRefWrappers.GetValue(fieldRefFunc, static accessor => Wrap((FieldRefFunc<T, TElem>)accessor));
+            return (FieldRefFunc<TElem>)GoBoxTables.FieldRefWrappers.GetValue(fieldRefFunc, Wrap);
         }
 
-        private static FieldRefFunc<TElem> Wrap(FieldRefFunc<T, TElem> fieldRefFunc)
+        // The table's factory itself, not a lambda over it: this class is instantiated per (struct, field type), a
+        // converted program touches many of them before main, and a lambda costs each three more methods to compile.
+        private static Delegate Wrap(Delegate accessor)
         {
-            return getFieldRef;
+            FieldRefFunc<T, TElem> fieldRefFunc = (FieldRefFunc<T, TElem>)accessor;
+
+            return (FieldRefFunc<TElem>)getFieldRef;
 
             ref TElem getFieldRef(object structPtr)
             {

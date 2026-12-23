@@ -59,8 +59,9 @@ place among the calls, reading their own operands then:
   runs both sides first, their calls included, and then copies: `m[k] == f()` reads `m[k]` after `f`, and before a call
   that follows the comparison;
 - a value boxed to an interface that is not addressable and that gc boxes by address: a `bool`, a one-byte integer, a
-  complex number, a pointer, a struct or an array. A call's argument, a literal's element, an assignment, a result, a
-  sent value, `any(x)` and the concrete side of `i == x` all box. `fmt.Println(g, g > 1, mut())` prints the old
+  complex number, a pointer, a struct or an array. A call's argument, `append`'s too, a literal's element, an assignment,
+  a result, a sent value, `any(x)` and the concrete side of `i == x` all box. `append` converts to the slice's element, and
+  not at all with a spread; a `return` in a func literal converts to the literal's results, not the enclosing function's. `fmt.Println(g, g > 1, mut())` prints the old
   comparison and the new `g`. An `int`, a `float64`, a string and a slice go to the runtime by value and are read after
   the calls, and so is an addressable value of any type; a map element and a string's byte are not addressable.
 
@@ -305,6 +306,7 @@ per early form; at the base it reads 22 lines away from Go, and at the cut befor
 23 lines away (it moved calls past early forms and the `&&` unit). OperandOrderSliceBound has one row per kind of bound; it was added when gojq's lexer lost every
 field name, and its first line already differed from Go. OperandOrderEntries holds map literals' entries, slice conversions, a switch over an array and comparisons, OperandOrderMultiValue
 the operands of multi-value calls and comma-ok forms. OperandOrderCopies holds the forms above and their neighbours; 40 of its first
-137 lines differed from Go when the list was compared with `order.go`. OperandOrderLabels covers a `goto` to a labeled
+137 lines differed from Go when the list was compared with `order.go`. OperandOrderAppendLiteral holds `append`'s
+arguments and the returns of func literals; 36 of its 59 lines differed before each had its type. OperandOrderLabels covers a `goto` to a labeled
 prelude, a labeled range with `continue`, a labeled `if`, an `else if` with an init, a func literal's prelude and a loop condition whose call moves into the body. OperandOrderAddrMap covers calls and reads under `&` and inside map and slice literals: at the cut before the walk reached them it read seven rows away from Go, four of them with two calls run in the opposite order, and its two controls and its slice-literal row matched. MnLaterArg (`src/tools/mnspike2`) reads 1405 under all four arms: the plain and
 twinned builds, each with M:N on and off.

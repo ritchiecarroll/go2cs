@@ -1,8 +1,12 @@
+global using renamed = go.fmt_package.Stringer;
+
 namespace go.ForeignValueTypeConstraint.lib;
 
 using fmt = fmt_package;
 using lib = go.ForeignValueTypeConstraint.lib_package;
+using named = go.ForeignValueTypeConstraint.lib.named_package;
 using go.ForeignValueTypeConstraint;
+using go.ForeignValueTypeConstraint.lib;
 
 partial class hand_package {
 
@@ -115,5 +119,40 @@ partial struct Holder<S> {
 }
 
 internal static partial @string Name⁔<S>(/*this*/ Holder<S> h) { return lib.Name<fmt.Stringer>(((any)(h.V.ΔCopy()).OrTypedNilOf())?._<fmt.Stringer>()); }
+
+public partial interface nested :
+    renamed
+{
+}
+
+public static partial @string Renamed<S>(S s)
+    where S : renamed
+{ return lib.Name(s); }
+
+public static partial @string Nested<S>(S s)
+    where S : nested
+{ return lib.Name(s); }
+
+public partial interface big :
+    fmt.Stringer
+{
+    nint Extra();
+}
+
+public static @string Big<S>(S s)
+    where S : big
+{
+    s = s.ΔCopy();
+
+    return lib.Name(s) + " "u8 + named.Own<named.Namer>(((any)(s).OrTypedNilOf())?._<named.Namer>());
+}
+
+public static named.Namer BigAs<S>(S s)
+    where S : big
+{
+    s = s.ΔCopy();
+
+    return ((any)(s).OrTypedNilOf())?._<named.Namer>();
+}
 
 } // end hand_package

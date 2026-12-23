@@ -43,6 +43,27 @@ SliceExtensions.slice(this IEnumerable<T>), which slices a COPY, so a write thro
 (Guarded by `TypeParamArraySlice`: seven slicing forms over `~[2]int` and `~[3]int`, named and unnamed type
 arguments, values vs Go.)
 
+### The address of an element of a type-parameter array
+
+`p := &d[1]` with `d T` and `type digest interface{ [4]byte | [8]byte }` as the constraint of `T` takes the
+element's address through the box of the array that holds it, as a concrete array's does:
+
+<!-- source: src/tests/Behavioral/TypeParamArrayLengths/main.cs.target:31-36 -->
+```csharp
+internal static (T, byte) local<T>(T dʗp)
+    where T : /* digest */ IArray<byte>, new()
+{
+    ref var d = ref heap(dʗp.ΔCopy(), out var Ꮡd);
+
+    var p = Ꮡd.at<byte>(1);
+```
+
+`arrayCore` (`constraintOperations.go`) decides that the value is an array. It takes any number of lengths: Go gives such
+a type parameter no core type, but its value is an array whichever length the type argument has. `Ꮡ(d[1])` would box a
+copy of the element.
+(Guarded by `TypeParamArrayLengths`: a
+local, a field, a pointer to the caller's array, a captured parameter, a slice of arrays and field chains, values vs Go.)
+
 ## A type set of COMPOSITE terms lifts nothing — the union survives only as a comment
 
 The array-core entry above is one SHAPE of a wider rule; `runtime/pprof`'s
@@ -1457,12 +1478,12 @@ func Report[S fmt.Stringer](s S) string { return fmt.Sprint(lib.Size(s), " ", li
 So does a type parameter whose own constraint does not name the callee's: it has a pointer term
 (`PT interface{ *T; fmt.Stringer }`), or it writes the method out, which declares an interface of its own in C#:
 
-<!-- source: src/tests/Behavioral/ForeignValueTypeConstraint/lib/hand/hand.go:47 -->
+<!-- source: src/tests/Behavioral/ForeignValueTypeConstraint/lib/hand/hand.go:48 -->
 ```go
 func Written[S interface{ String() string }](s S) string { return lib.Name(s) }
 ```
 
-<!-- source: src/tests/Behavioral/ForeignValueTypeConstraint/lib/hand/hand.cs:73-75 -->
+<!-- source: src/tests/Behavioral/ForeignValueTypeConstraint/lib/hand/hand.cs:77-79 -->
 ```csharp
 public static partial @string Written<S>(S s)
     where S : Written_S
@@ -1470,7 +1491,9 @@ public static partial @string Written<S>(S s)
 ```
 
 And an interface that has the constraint's methods and is another C# interface goes in through its adapter:
-`hand.Written<hand.Written_S>(fmt_StringerᴠWritten_S.ᐧFrom(s))`.
+`hand.Written<hand.Written_S>(fmt_StringerᴠWritten_S.ᐧFrom(s))`. One whose C# declaration already leads
+to the constraint, by an embed or by a structural base, keeps the call as it is: `named.Read(f)` with `f` an `fs.File`,
+against `func Read[S io.Reader](s S)`.
 
 A signature that puts `S` inside a func type does not build yet
 ([Known issues](../KnownIssues.md#a-few-calls-that-give-another-packages-generic-a-value-type-do-not-build)).
@@ -2014,10 +2037,11 @@ generic witness instead (`shape.NamedΔshapeOf<shape.OwnVal>`), the one its own 
 one C# type and `==` across them holds as in Go. Under a generic constraint that package records the one instantiation the
 value's own methods settle (`lib.ComparerΔshapeOf<lib.Cents, lib.Cents>` for a `Cents` with `Compare(Cents) int`), a
 generic type by its definition (`lib.MergerΔshapeOf<lib.Last<E>, E>` for a `Last[E]` with `Merge(a, b E) E`). Where the
-methods settle none that one record can state (`Maps[K, V]` with `Merge(a, b map[K]V) map[K]V`), a call of a generic
-function takes the dynamic witness, since a function's type arguments are part of no other type, and a generic type is
-refused (`GO2CS2013`). A package that declares the constraint itself names its own dynamic witness for another package's
-value in the same way. (Guarded by `ShapeWitnessForeignElement`, `SelfConstraintValues` and `GenericHomePairs`, values
+methods settle none that one record can state (`Maps[K, V]` with `Merge(a, b map[K]V) map[K]V`, or `CloneableMap[K, V]`
+with `Clone() CloneableMap[K, V]` under `V Cloneable[V]`), every package takes the dynamic witness for the value, the one
+that declares it included: `lib.CloneableΔshapeDyn<lib.CloneableMap<@string, nint>, lib.CloneableMap<@string, nint>>`. A
+package that declares the constraint itself names its own dynamic witness for another package's value in the same way.
+(Guarded by `ShapeWitnessForeignElement`, `SelfConstraintValues`, `GenericHomePairs` and `GenericValueHomeWitness`, values
 vs Go.) A callee proven to read the slice keeps the copy above, which nothing can tell apart
 from the caller's slice. (Guarded by `WitnessRetainedSlice` — a kept slice of pointers and of values from another
 package, and a kept slice in one package, each written after the call, values vs Go.)
@@ -3836,7 +3860,7 @@ The same conversion covers Go's `T(s)` and `var s T = "a"`, which declares `T` r
 
 `StringToType<T>` panics by name only for a type argument that lacks the `IGoStringWrapper<T>` member, and go2cs-gen gives that member to every defined string type, hand-owned files included; the one type that could lack it is a hand-written struct that does not pass through go2cs-gen, and no string-only constraint in std is instantiated with one.
 <!-- the throw: src/core/golib/builtin.TypeParamConversions.cs:502 `StringWrapperOf<T>.Instance ?? throw new PanicException`; the member:
-     src/gen/go2cs-gen/Templates/InheritedType/InheritedTypeTemplate.cs:776 `.FromString(@string value) => new`.
+     src/gen/go2cs-gen/Templates/InheritedType/InheritedTypeTemplate.cs:780 `.FromString(@string value) => new`.
      Census of string-only constraints in std instantiated with a hand-written struct: 0 (C1, the CS0315 ~string seat). -->
 
 The conversion is a separate method rather than a `ConvertToType<T>(@string)` overload: `@string` converts implicitly from a rune, so an `@string` overload would make the numeric `ConvertToType<T>(int literal)` calls ambiguous.

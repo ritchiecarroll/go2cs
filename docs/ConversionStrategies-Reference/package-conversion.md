@@ -2195,14 +2195,14 @@ parameters, in any order:
 ```
 
 Three pairs stay out. An interface argument built from the type's parameters (`Merger[map[K]V]` for a `Maps[K, V]`)
-has no record form: an importer's call passes such a value through an adapter, and an importer's instantiation of a
-generic type at it is a [Known issue](../KnownIssues.md#another-packages-value-type-as-a-type-argument-where-the-type-or-its-interface-is-generic).
+has no record form: an importer's call passes such a value through an adapter, and an instantiation of a generic type at
+it takes the interface's dynamic witness, in the declaring package too (`GenericValueHomeWitness`).
 An interface that carries a shape witness is decided by the witness selection
 ([generic constraints](generic-constraints.md#the-pointer-method-idiom-t-any-pt-interface-t-m--erases-pt-and-calls-its-methods-through-a-shape-witness)).
 A pointer to a generic type is converted through an adapter that the importer mints. (Guarded by `GenericHomePairs`,
 each shape as a type argument from another package, and by `TestGenericSamePackageImplements`.)<!-- 2026-12-22, P1
 (claude/p1-generic-home-pairs): found with golang.org/x/tools internal/flow, whose MapLattice is the pair that stays
-out. -->
+out. 2026-12-23, P1: the generic type at it was refused (GO2CS2013) until claude/p1-witness-home-instance. -->
 
 ## The POINTER method set records the same way, for a different contract
 
