@@ -4447,6 +4447,47 @@ interface on. Or declare the promoted method on the generic struct yourself. Or 
      method is measured for an interface with one method. The cause: go2cs-gen MethodSource sees the converter's methods, not
      the promoted ones ImplementGenerator writes. The cure in the generator is planned after 1.26.12.1 (COORD). -->
 
+## <a id="under-native-aot-an-assertion-to-another-packages-sealed-interface-can-panic-for-a-pointer-to-a-generic-struct"></a>Under Native AOT, an assertion to another package's interface with an unexported method can panic for a pointer to a generic struct {#under-native-aot-an-assertion-to-another-packages-sealed-interface-can-panic-for-a-pointer-to-a-generic-struct}
+
+**Symptom.** Package `lib` has a type `V` with an unexported method and an interface `Sealed` that asks for it. Your
+generic struct embeds `V`:
+
+```go
+type box[T any] struct {
+	lib.V
+	value T
+}
+
+func isSealed(x any) bool {
+	_, ok := x.(lib.Sealed)
+	return ok
+}
+```
+
+In a Native AOT executable (`PublishAot`), `isSealed(&box[string]{})` panics with "go2cs: this Native AOT program holds no
+compiled code for the types this operation needs: 'go.main_package+boxжSealed`1[go.string]' is missing native code or
+metadata", where Go and the JIT answer true. A type switch with that case panics the same way, in your code or in `lib`.
+`recover` can catch it. It happens for a pointer to the generic struct, when its type argument is not a pointer and no code
+in the program converts `*box[string]` to `lib.Sealed`. A value `box[string]{}` works, and so do `fmt.Println` of the
+pointer and assertions to other interfaces.
+
+**Cause.** go2cs meets such an interface with a small generic adapter type, and .NET must compile it for each type argument
+that is not a pointer. A Native AOT image holds only the forms the program's code names; an assertion of an `any` names
+none.
+
+**Workaround.** Convert a pointer of that type to the interface once in the program's code, for each type argument:
+`var _ lib.Sealed = &box[string]{}`, at package level, or with a variable's name in a function that runs. Or publish without Native AOT.
+<!-- 2026-12-23 (i9): row SealedInterfaceThroughEmbed, native on win-x64 at 35cdde844d: exit 2 at its line "*box" after 27 of
+     65 lines. Measured beside it with a copy of the row that converts its four such pointers first, against go1.26.12: all
+     65 lines equal Go, natively and on the JIT. The workaround line itself, measured natively in a program of its own: a
+     package-level var _ and a local variable both cure their type, and a third type without either panics.
+     Eight more assertions in the copy of the row, over instantiations no code converts, each under a recover:
+     *box over int32, a defined string and []int, *twiceBox[int32] and *counterBox[int32] panic, on every try; *box[*int] and
+     the value box[int32] answer true, as Go does; fmt.Sprint(&box[int32]{}) and an assertion to error work. The adapter is
+     closed in AdapterRegistry.TryCloseAdapter (cfcabadd4e, 2026-12-22): MakeGenericType and GetConstructor succeed, and
+     constructor.Invoke has no code. Before that commit the same assertion was a silent miss. COORD, 2026-12-23: loud is the
+     better of the two; an entry for 1.26.12.1. -->
+
 ## <a id="under-native-aot-reflect-new-makechan-and-makemap-can-exit-for-a-type-built-at-run-time"></a>Under Native AOT, `reflect.New`, `MakeSlice`, `MakeChan` and `MakeMap` can panic for a type built at run time {#under-native-aot-reflect-new-makechan-and-makemap-can-exit-for-a-type-built-at-run-time}
 
 **Symptom.** In a Native AOT executable (`PublishAot`), these calls can panic with "go2cs: this Native AOT program holds
