@@ -160,3 +160,62 @@ func main() {
 		}
 	}
 }
+
+// Another package's struct can embed an interface under a name that only that package can use: `Failure{ error }`, and an
+// alias, `Named{ named }`. The interface itself can be named everywhere, so a struct that embeds one of them was recorded as
+// an implementation of it through a member it does not have (CS0120, CS1061), also where nothing used the methods. The same
+// embeds under an exported name keep their record.
+func TestAnEmbedUnderAForeignUnexportedNameIsNotRecorded(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/fieldaccess\n\ngo 1.24\n")
+	writeModuleFile(t, filepath.Join(appDir, "lib", "lib.go"), `package lib
+
+type Shape interface{ Area() int }
+
+type named = Shape
+
+type Failure struct{ error }
+
+type Named struct{ named }
+
+type Box struct{ Shape }
+`)
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
+
+import "example.com/fieldaccess/lib"
+
+type byValue struct{ lib.Failure }
+
+type byPointer struct{ *lib.Failure }
+
+type below struct{ byValue }
+
+type alias struct{ lib.Named }
+
+type exported struct{ lib.Box }
+
+type own struct{ error }
+
+type overOwn struct{ own }
+
+func main() { _, _, _, _, _, _ = byValue{}, byPointer{}, below{}, alias{}, exported{}, overOwn{} }
+`)
+
+	info := readGenerated(t, filepath.Join(convertFieldAccessModule(t, root), "package_info.cs"))
+
+	for _, name := range []string{"byValue", "byPointer", "below", "alias"} {
+		if strings.Contains(info, "GoImplement<"+name+", ") {
+			t.Errorf("%s has no member for the embedded interface, so it takes no record:\n%s", name, info)
+		}
+	}
+
+	for _, record := range []string{"GoImplement<exported, go.example.com.fieldaccess.lib_package.Shape>(Promoted = true)", "GoImplement<overOwn, error>(Promoted = true)"} {
+		if !strings.Contains(info, "[assembly: "+record+"]") {
+			t.Errorf("the record %q is missing:\n%s", record, info)
+		}
+	}
+}
