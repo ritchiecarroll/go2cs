@@ -884,8 +884,9 @@ the limit, but neither has been measured: `DOTNET_EnableWriteXorExecute=0` in th
 mappings each thread uses, and a larger `vm.max_map_count` on the machine.
 
 **Under [async twins](AsyncTwins.md)** (experimental: build with twins and run with `GO2CS_MN=1`), a goroutine parked in a twin holds no
-thread, so the limit counts only the goroutines blocked in calls the twins do not cover: a `sync.Cond` wait, a
-Lock reached through a `sync.Locker` interface, a cgo or system call. About 16,000 of those blocked
+thread, so the limit counts only the goroutines blocked in calls the twins do not cover: a `sync.RWMutex`, a
+Lock reached through a `sync.Locker` interface (as when a `sync.Cond` wakes), a cgo or system call
+([the list](AsyncTwins.md#waits-that-hold-a-thread)). About 16,000 of those blocked
 at once end the program the same way (`PAL_SEHException`, then an abort); the same bound avoids it.
 <!-- Source (the M:N sentence): G's s_p convoy row, 2026-11-22, docs/phase4/DESIGN-mn-convoy.md section 7.
      MnBlockReturn (n goroutines blocked on one sync.WaitGroup), linux flavour, Ubuntu 22.04 under WSL, default
@@ -976,17 +977,16 @@ waits inside code built without twins keeps its thread while it waits. The other
 reads are measurement switches, not settings: none is supported, and they may change or go away. The diagnostics
 `GO2CS0014`, `GO2CS0015`, `GO2CS0017`, `GO2CS0018`, `GO2CS0019`, `GO2CS0020` and `GO2CS0021` ([Diagnostic codes](DiagnosticCodes.md)) come only from a build with twins.<!-- 2026-11-24 (P4, row 18, P3's NIT 8): GO2CS0019 added; it landed with row 7's N1 in train 9 and is reported only in a build with twins (DiagnosticCodes.md row 0019). --><!-- 2026-11-23 .5 docs pass (P1): the old range "GO2CS0014 through GO2CS0018" took in GO2CS0016, the GoFrame rule, which every build runs (DiagnosticCodes.md rows 0014-0021 at 97cca467a2). -->
 
-**A plain read and a call in the same expression can see different values with and without twins.** In an expression
-such as `fmt.Println(a, f())`, Go orders only the calls: the read of `a` may come before or after `f()`, and the gc
-compiler reads it after. The converted code reads operands left to right, as C# does, so when `f` changes `a` it prints
-the value `a` had before the call. Built with twins and run with `GO2CS_MN=1`, a call that can wait is sometimes
-evaluated ahead of the plain reads in its expression, as gc evaluates it, and then the program prints the value after
-the call. Both orders are allowed by the Go specification; a program whose output depends on the difference relies on
-unspecified behavior.
-With twins this also happens when the statement calls another function before the call that can wait, in a compound
-assignment (`s += f()` reads `s` after `f`), and when the value is converted to an interface for the call.
-<!-- 2026-11-25 (P4, row 19 movability, P3's NIT 6): rules M1, M2 and M4 move more twin sites to gc's order while
-     the plain body keeps C#'s left-to-right order; docs/phase4/DESIGN-mn-row19-movability.md section 4. -->
+**In a few statement forms, a read beside a call can see different values with and without twins.** Go orders only the calls
+of a statement, and its compiler reads a plain operand after them. Converted code does that too, with twins and without,
+except in [the forms listed below](#operand-order-limits), which read left to right. Built with twins and run with
+`GO2CS_MN=1`, a call that can wait is sometimes evaluated first in one of those forms too, and then the program prints
+the value Go prints. In `p.a, p.b = f()`, where `f` can wait and replaces `p`, the values go to the new `p` with twins, as in
+Go, and to the old one without.
+<!-- 2026-11-25 (P4, row 19 movability, P3's NIT 6): rules M1, M2 and M4 move more twin sites to gc's order;
+     docs/phase4/DESIGN-mn-row19-movability.md section 4. 2026-12-23 (C5): the entry said that converted code reads left to
+     right by default, which rows 186 and 220 of train 39 changed: fmt.Println(a, f()), s += f() and a value converted to an
+     interface equal Go in both builds at dbcca8e098 (linux-x64), and p.a, p.b = f() differs as told here. -->
 
 **After a carrier stack could not be reserved, goroutines recurse to two depths.** Under the M:N scheduler each carrier
 thread reserves 1 GiB, or what a set `GO2CS_GOROUTINE_STACK` says ([Tuning](Tuning.md#goroutine-stacks)). A carrier
