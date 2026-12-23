@@ -183,6 +183,34 @@ public class TwinRangeChannelTests
                 return n;
             }
 
+            // A send on a DEFINED channel type, `type sem chan struct{}`, the usual semaphore. Its wrapper has no twin of a send.
+            public partial struct Holder { public Jobs jobs; }
+
+            public static nint sendDefined()
+            {
+                Jobs c = new Jobs(4);
+                Holder h = default;
+                h.jobs = c;
+                c.ᐸꟷ(1);
+                h.jobs.ᐸꟷ(2);
+                c.ᐸꟷ(ᐸꟷ<nint>(c) + 2);
+                close<nint>(c);
+                return ᐸꟷ<nint>(c) * 10 + ᐸꟷ<nint>(c);
+            }
+
+            public static void sendOnly(Jobs c) { c.ᐸꟷ(5); }
+
+            // A case of a select waits in the select, not in the send.
+            public static nint sendCase()
+            {
+                Jobs c = new Jobs(1);
+                switch (select(c.ᐸꟷ(7, ꓸꓸꓸ))) {
+                case 0: {
+                    break;
+                }}
+                return ᐸꟷ<nint>(c);
+            }
+
             // The line a call after the loop reports, which must be the source's own.
             public static nint line([CallerLineNumber] int at = 0) => at;
 
@@ -221,6 +249,21 @@ public class TwinRangeChannelTests
 
         StringAssert.Contains(Text(twins, "worker"), "goǃtwin(", twins);
         StringAssert.Contains(Text(twins, "worker"), "await ", twins);
+    }
+
+    [TestMethod]
+    public void ASendOnADefinedChannelTypeIsAwaited()
+    {
+        (string twins, Assembly assembly) = Build();
+
+        foreach ((string row, nint want) in new (string, nint)[] { ("sendDefined", 23), ("sendCase", 7) })
+        {
+            Assert.AreEqual(want, Plain(assembly, row), row + ", plain");
+            Assert.AreEqual(want, Twin(assembly, row), row + ", twin\n" + twins);
+        }
+
+        Assert.AreEqual(3, Text(twins, "sendDefined").Split(".ᐸꟷꞏtwin(").Length - 1, "each send is awaited\n" + twins);
+        StringAssert.Contains(Text(twins, "sendOnly"), ".ᐸꟷꞏtwin(", "a function that only sends has a twin\n" + twins);
     }
 
     [TestMethod]

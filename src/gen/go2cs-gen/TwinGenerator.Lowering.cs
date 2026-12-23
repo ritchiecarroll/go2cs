@@ -80,6 +80,15 @@ public sealed partial class TwinGenerator
                         "; for (;;) { var (" + loop.Identifier.Text + ", " + ok + ") = global::go.builtin.ᐸꟷ<" + type + ">(" + channel + ", true); if (!" + ok + ") break;"));
                     changes.Add(new TextChange(new TextSpan(loop.Statement.Span.End, 0), " }}"));
                 }
+
+                // A send on a DEFINED channel type (`type sem chan struct{}`), `c.ᐸꟷ(v)`: the wrapper's own send has no twin, so it
+                // never parked. The channel<T> the wrapper holds has one: `((channel<T>)(c)).ᐸꟷ(v)`.
+                if (node is InvocationExpressionSyntax { ArgumentList.Arguments.Count: 1, Expression: MemberAccessExpressionSyntax { Name: IdentifierNameSyntax { Identifier.ValueText: "ᐸꟷ" } } send } &&
+                    Model(tree).GetTypeInfo(send.Expression, Context.CancellationToken).Type is INamedTypeSymbol target && !IsChannel(target) && ChannelElement(target) is { } sent)
+                {
+                    changes.Add(new TextChange(new TextSpan(send.Expression.SpanStart, 0), "((global::go.channel<" + sent.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + ">)("));
+                    changes.Add(new TextChange(new TextSpan(send.Expression.Span.End, 0), "))"));
+                }
             }
 
             // Nested loops may end at one position; the text takes its changes in order.
