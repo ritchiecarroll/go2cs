@@ -2091,19 +2091,6 @@ method that a struct declares carries its depth, and is ranked as in Go.
      them a field further down now convert and call Go's choice. The refusal is pinned by GenTests
      ForeignHiddenDepthRankTests. Measured on linux/amd64 beside go run at 1.26.12. -->
 
-## <a id="a-promoted-field-below-a-method-of-its-name-through-a-defined-type"></a>A promoted field below a method of its name, embedded through a defined type, does not build {#a-promoted-field-below-a-method-of-its-name-through-a-defined-type}
-
-**Symptom.** `type inner struct{ Mark int }`, `type mid struct{ inner }` with a method `Mark`, `type base struct{ mid }`,
-`type over base` and `type top struct{ over }`: `top` does not build (CS1657, "Cannot use 'Mark' as a ref or out value"),
-where Go promotes the method. 1.26.11.1 builds such a program where it does not use `Mark` through a `top`, or calls it
-there with a pointer receiver; otherwise it fails too, with CS1929 or CS1061.
-
-**Workaround.** Embed the struct in place of defining a type over it, `type over struct{ base }`, or rename the field.
-<!-- 2026-12-23 (C4, claude/c4-forwarder-depth, from the reading of claude/r-sealed-two-depths): go2cs-gen writes `top` a
-     member for the field, over `over`'s method set entry. The method's receiver may be the pointer or the value. Not
-     affected: `over` itself, and `type over mid`. Built on linux/amd64 beside go run at 1.26.12, and with the published
-     1.26.11.1; the first workaround was run. -->
-
 ## <a id="a-variadic-parameter-of-your-own-string-type-does-not-take-an-empty-string-after-the-first-value"></a>A variadic parameter of your own string type does not take an empty string or a constant expression after the first value {#a-variadic-parameter-of-your-own-string-type-does-not-take-an-empty-string-after-the-first-value}
 
 **Symptom.** With `type Name string` and `func all(v ...Name)`, `all("x", "")` and `all("x", "a"+"b")` do not build (CS1503, or
@@ -5239,6 +5226,71 @@ that method, calls the deeper one, **with no message**.
 **Workaround on 1.26.11.1.** Declare the method on S: `func (s S) Dec() string { return s.Far.Dec() }`.
 <!-- 2026-12-23 (C4, truth pass): row PromotedForeignDepth (claude/c4-promoted-depth-foreign). Each line was built and run
      with the published go2cs 1.26.11.1 and with the code of 1.26.12.1, on linux/amd64 beside go run at 1.26.12. -->
+
+## <a id="with-go2cs-126111-or-earlier-a-field-that-another-packages-struct-promotes-can-be-taken-for-a-shallower-one"></a>With go2cs 1.26.11.1 or earlier, a field that another package's struct promotes can be taken for a shallower one {#with-go2cs-126111-or-earlier-a-field-that-another-packages-struct-promotes-can-be-taken-for-a-shallower-one}
+
+**Symptom.** Your struct embeds another package's struct that itself promotes a field, beside another embed with a field of
+the same name. Go takes the field with the fewest embeds above it. There are seven forms:
+
+- **It reads and writes the wrong field, with no message**, where the other embed is a struct of your package that promotes
+  the field too. Package `lib` has `type Args struct{ Name string }`, `type MapArgs struct{ Args }` and
+  `type Far struct{ MapArgs }`; yours has `type inner struct{ Name string }`, `type near struct{ inner }` and
+  `type both struct { lib.Far; near }`. `b.Name` is `near`'s in Go, and was `Far`'s.
+- **It does not build**, where the other embed declares the field. With `type Meta struct{ Name string }` in `lib` and
+  `type plugin struct { lib.Meta; lib.MapArgs }` in yours, `p.Name` stops with CS1061 or CS1929, "does not contain a
+  definition for 'Name'". `sigs.k8s.io/kustomize/api` has this form, so a program that imports its `krusty` package, or
+  `k8s.io/kubectl/pkg/cmd`, does not build.
+- **Through a pointer, a field of a defined type is not seen.** With `type Base struct{ Name string }` and `type Def Base` in
+  `lib`, `type low struct{ Name string }`, `type deep struct{ low }` and `type a struct { deep; lib.Def }` in yours, and `q` a
+  `*a`, `q.Name` is `Def`'s in Go, and read and wrote `low`'s, **with no message**. In `struct{ lib.Def }` alone, `q.Name` does
+  not build (CS1061 or CS1929).
+- **Another package's unexported field is taken for yours, with no message.** With `type Base struct{ id int }` and
+  `type Def Base` in `lib`, `type low struct{ id int }`, `type mid struct{ low }` and `type b struct { mid; lib.Def }` in
+  yours, `v.id` is `low`'s in Go, and read and wrote `Def`'s.
+- **A type defined over a type defined over another package's struct has none of its fields.** With `type d1 lib.Base` and
+  `type d2 d1`, a field of a `d2` does not build (CS1061).
+- **Through a pointer, a field past an embed that the other package does not export does not build.** With
+  `type low struct{ ID int }` and `type Top struct{ low }` in `lib`, and `q` a pointer to a `struct{ lib.Top }`, `q.ID` stops
+  with CS1061.
+- **Where that unexported embed is a defined type, its fields are not seen.** With `type base struct{ low }`, `type hid base`
+  and `type Pub struct{ hid }` in `lib`, `v.ID` in a `struct{ lib.Pub }` stops with CS1929, and a deeper `ID` under another
+  embed of yours is read and written in its place, **with no message**.
+
+**Fix.** Fixed in go2cs 1.26.12.1; re-convert with it.
+
+**Workaround on 1.26.11.1.** Name the embed: `b.near.Name`, `p.Meta.Name`, `q.Def.Name`, `v.mid.id`, `q.Top.ID`. For a type
+defined twice over, define it over the struct itself, `type d2 lib.Base`. The last form has none in your package: `lib` can
+write the embed as a struct, `type hid struct{ low }`.
+<!-- 2026-12-23 (P2, claude/p2-promoted-field-entry; COORD 20261223T095213Z): row PromotedShallowestSelection
+     (claude/p2-promoted-field-depth). Found in the C# build of k8s.io/kubectl v0.37.1. Both programs and both workarounds
+     were built and run with the published 1.26.11.1 packages on linux/amd64 beside go run at 1.26.12. In 1.26.11.1
+     go2cs-gen ranked a field that another package's struct promotes as if that struct declared it. In kustomize the
+     selections are p.Name and p.Namespace in ConfigMapGenerator.go and SecretGenerator.go of api/internal/builtins.
+     The third form (COORD 20261223T110222Z, from the A reviewer's generator of embeds): row BoxedForeignDefinedEmbed. The
+     pointer's field properties are ranked by FieldAccessGenerator, which saw no field in another package's defined type.
+     Both of its programs and the workaround in each were built and run the same way.
+     The other four (COORD 20261223T114834Z and 20261223T122629Z): row ForeignDefinedEmbedNames. The programs were built
+     and run the same way: `v.id = 80` printed "8 80" where Go prints "80 2", and `v.ID = 20` printed "20 20 20" where Go
+     prints "20 20 9". The workaround of each was built and run too. -->
+
+## <a id="a-promoted-field-below-a-method-of-its-name-through-a-defined-type"></a>With go2cs 1.26.11.1 or earlier, a promoted field below a method of its name, embedded through a defined type, does not build {#a-promoted-field-below-a-method-of-its-name-through-a-defined-type}
+
+**Symptom.** There are two forms, with `type inner struct{ Mark int }` and `type mid struct{ inner }`:
+
+- `mid` has a method `Mark` with a value receiver, and `type base struct{ mid }`, `type over base`, `type top struct{ over }`.
+  `t.Mark()` on a `top` does not build (CS1061 or CS1929), where Go promotes the method. With a pointer receiver it builds.
+- The defined type has the method: `type md mid` with a method `Mark`, and `type over md`. The method is not `over`'s, so
+  `v.Mark` is the field in Go, and does not build (CS1061).
+
+**Fix.** Fixed in go2cs 1.26.12.1; re-convert with it.
+
+**Workaround on 1.26.11.1.** In the first, embed the struct in place of defining a type over it, `type over struct{ base }`, or
+rename the field. In the second, name the embed: `v.inner.Mark`.
+<!-- 2026-12-23 (C4, claude/c4-forwarder-depth, from the reading of claude/r-sealed-two-depths): the method's receiver may
+     be the pointer or the value. Not affected: `over` itself, and `type over mid`. Built on linux/amd64 beside go run at
+     1.26.12, and with the published 1.26.11.1; the first workaround was run.
+     2026-12-23 (P2, COORD 20261223T095213Z and 20261223T114834Z): fixed by claude/p2-promoted-field-depth-2, row
+     ForeignDefinedEmbedNames; the second form and its workaround were built and run with the published 1.26.11.1. -->
 
 ## <a id="with-go2cs-126111-or-earlier-some-views-through-unsafe-pointer-have-the-wrong-length-or-panic"></a>With go2cs 1.26.11.1 or earlier, some views through `unsafe.Pointer` have the wrong length or panic {#with-go2cs-126111-or-earlier-some-views-through-unsafe-pointer-have-the-wrong-length-or-panic}
 
