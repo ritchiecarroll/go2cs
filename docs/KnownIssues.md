@@ -4866,6 +4866,17 @@ every function.
 <!-- 2026-12-23 (C4, truth pass): each use was built and run with the published go2cs 1.26.11.1 and with the code of
      1.26.12.1, on linux/amd64 beside go run at 1.26.12. -->
 
+## With go2cs 1.26.11.1 or earlier, `interface{}` as a type argument is not `any` {#with-go2cs-126111-or-earlier-interface-as-a-type-argument-is-not-any}
+
+**Symptom.** A type argument written `interface{}` in an expression, `Set[interface{}]`, is another type than `Set[any]`. **With no
+message**, `v.(Set[interface{}])` answers false for a `Set[any]`, a type-switch case for it does not match, and neither do
+`[]Set[interface{}]`, `*Set[interface{}]` and `map[string]Set[interface{}]`. Where the two meet in one expression the C# build
+fails instead (CS1503, CS1929, CS9174), as `github.com/zclconf/go-cty` does.
+
+**Fix.** Fixed in go2cs 1.26.12.1; re-convert with it.
+
+**Workaround on 1.26.11.1.** Write `any`.
+
 ## With go2cs 1.26.11.1 or earlier, four more Go forms do not build {#with-go2cs-126111-or-earlier-four-more-go-forms-do-not-build}
 
 **Symptom.** The C# build fails at:

@@ -19,6 +19,12 @@ func (v *Visitor) convInterfaceType(interfaceType *ast.InterfaceType, context Id
 
 	t := v.getType(interfaceType, false)
 
+	// The empty interface is `any` however it is written. A declaration of its own would be another type than the `any`
+	// every other rendering gives it, so `x.(Set[interface{}])` would answer false for a Set[any].
+	if iface, ok := t.(*types.Interface); ok && iface.Empty() {
+		return v.getCSharpTypeName(t)
+	}
+
 	if liftedName, ok := v.liftedNameFor(t); ok {
 		return liftedName
 	}

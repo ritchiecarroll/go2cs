@@ -1081,6 +1081,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckEmptyIfaceImplementRecord() => CheckTarget("EmptyIfaceImplementRecord");
 
     [TestMethod]
+    public void CheckEmptyInterfaceTypeArgument() => CheckTarget("EmptyInterfaceTypeArgument");
+
+    [TestMethod]
     public void CheckEmptyStructLiteralCtor() => CheckTarget("EmptyStructLiteralCtor");
 
     [TestMethod]

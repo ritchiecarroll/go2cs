@@ -1084,6 +1084,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckEmptyIfaceImplementRecord() => CheckTarget("EmptyIfaceImplementRecord");
 
     [TestMethod]
+    public void CheckEmptyInterfaceTypeArgument() => CheckTarget("EmptyInterfaceTypeArgument");
+
+    [TestMethod]
     public void CheckEmptyStructLiteralCtor() => CheckTarget("EmptyStructLiteralCtor");
 
     [TestMethod]
