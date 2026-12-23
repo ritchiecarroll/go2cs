@@ -4506,23 +4506,22 @@ another package takes it; a call is not warned.
      a struct inferred from a local variable, and the second package renders its own. The written form is pinned by
      TestFuncValueWarnsAnAnonymousStructTypeArgument. -->
 
-## The same anonymous struct written in two functions is two types to `reflect`, and behind a pointer, slice, map, channel or func {#the-same-anonymous-struct-written-in-two-functions-compares-unequal-in-an-interface}
+## The same anonymous struct written in two packages is two types to `reflect`, and behind a pointer, slice, map, channel or func {#the-same-anonymous-struct-written-in-two-functions-compares-unequal-in-an-interface}
 
-**Symptom.** Two functions each write the anonymous struct type `struct{ X, Y int }`, and values of it are kept in
-`any` (or in another interface). Go has one type there. The converted program treats the values as two types here, with
-no error:
+**Symptom.** Functions of two packages each write the anonymous struct type `struct{ X, Y int }`, and values of it are kept
+in `any` (or in another interface). Go has one type there. The converted program treats the values as two types here, with
+no error (two functions of one package are right):
 
 - `reflect.TypeOf` gives two types, and `reflect.DeepEqual` is false;
 - a type assertion or a type-switch case for a pointer, slice, map, channel or func over the struct, such as
   `*struct{ X int }`, `[]struct{ X int }` or `map[string]struct{ X int }`, does not match.
 
 A type assertion or a type-switch case for the struct itself, `v, ok := a().(struct{ X, Y int })`, compares the fields'
-names, order, types, tags and embedding, and matches a value from either function. So do `a() == b()` and a map with
+names, order, types, tags and embedding, and matches a value from either package. So do `a() == b()` and a map with
 interface keys, which compare the fields of the two values. Two cases of the assertion differ from Go:
 
 - **It stops where a field refers to another anonymous struct and the value comes from another package.** `[]struct{ N int }`,
-  `*struct{ N int }` or `[]interface{ M() }` has a C# type in each package. Between two functions of one package the
-  assertion is right. A nil field is carried across, and so is an array, element
+  `*struct{ N int }` or `[]interface{ M() }` has a C# type in each package. A nil field is carried across, and so is an array, element
   by element. A slice, map, pointer, channel or func that is not nil cannot be: a copy would no longer share what the
   original refers to. The assertion panics there, in the comma-ok form as well, with `go2cs: cannot assert to an
   anonymous struct that another function wrote: its field ...`. Name the struct type in the package that makes the value.
@@ -4534,18 +4533,22 @@ interface keys, which compare the fields of the two values. Two cases of the ass
     `chan chan int`;
   - a defined type over `any` inside another type: `[]T` with `type T any`, and `[]any`.
 
-**Cause.** go2cs writes a C# struct for an anonymous struct in each function that spells it. An assertion to the struct
+**Cause.** go2cs writes a C# struct for an anonymous struct in each package that spells it. An assertion to the struct
 and an interface comparison compare the two types field by field; `reflect` and an assertion to a type built from the
 struct do not.
 
 **Workaround.** Name the struct type once (`type point struct{ X, Y int }`, or the alias `type point = struct{ X, Y int }`
-to keep it anonymous) at package level, and use that name in every function.
+to keep it anonymous) in one package, and use that name in both.
 <!-- 2026-12-22 (C4, seat claude/c4-anon-struct-assert): measured on linux/amd64 with a probe of 11 such uses in two
      functions; every line above is a line of it. The alias form is in the probe too and compares equal. The assertion
      and the case label are row AnonStructAssertIdentity. Fields that refer to another anonymous struct (C3, seat
      claude/c3-anon-struct-assert-fold, 2026-12-22): row AnonStructAssertFieldTypes for what is carried, GolibTests
      AnonymousStructAssertTests for the panic. `==` and interface map keys (C3, claude/c3-anon-struct-equality,
      2026-12-22): row AnonStructEquality; both were listed here before. The four matches Go refuses were measured on linux/amd64 beside go run. -->
+<!-- 2026-12-23 (C4, truth pass): the entry said two functions. Inside one package the assertions to a pointer, slice,
+     map, channel and func, the type switch, reflect.TypeOf and reflect.DeepEqual are right now; from another package
+     each still differs. The four matches Go refuses are so in one package too. Measured on linux/amd64 beside go run
+     at 1.26.12. -->
 
 ## A method value of a method a function-local defined type promotes does not build {#a-method-value-of-a-method-a-generic-or-function-local-defined-type-promotes-does-not-build}
 
@@ -4786,6 +4789,20 @@ that method, calls the deeper one, **with no message**.
 the others.
 <!-- 2026-12-23 (C4, truth pass): the open entries on the same views say what is left. Each line was built and run with
      the published go2cs 1.26.11.1 and with the code of 1.26.12.1, on linux/amd64 beside go run at 1.26.12. -->
+
+## With go2cs 1.26.11.1 or earlier, the same anonymous struct written in two functions is two types {#with-go2cs-126111-or-earlier-the-same-anonymous-struct-written-in-two-functions-is-two-types}
+
+**Symptom.** Two functions of one package each write `struct{ X, Y int }`, and put a value of it in an `any`. **With no
+message**, `a() == b()` is false, `reflect.TypeOf` gives two types, `reflect.DeepEqual` is false, and an assertion or a
+type-switch case for `*struct{ X, Y int }`, `[]struct{ X, Y int }` or `map[string]struct{ X, Y int }` does not match.
+
+**Fix.** Fixed in go2cs 1.26.12.1; re-convert with it. Between two packages a part is left: see
+[the open entry](#the-same-anonymous-struct-written-in-two-functions-compares-unequal-in-an-interface).
+
+**Workaround on 1.26.11.1.** Name the struct type once at package level, `type point struct{ X, Y int }`, and use the name in
+every function.
+<!-- 2026-12-23 (C4, truth pass): each use was built and run with the published go2cs 1.26.11.1 and with the code of
+     1.26.12.1, on linux/amd64 beside go run at 1.26.12. -->
 
 ## With go2cs 1.26.11.1 or earlier, four more Go forms do not build {#with-go2cs-126111-or-earlier-four-more-go-forms-do-not-build}
 
