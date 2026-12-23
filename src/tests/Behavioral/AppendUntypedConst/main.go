@@ -31,9 +31,9 @@ func main() {
 	// nint slice) left the two append overloads ambiguous until the converter recursed through the
 	// unary operator to cast the element (CS0121).
 	var ints []int
-	ints = append(ints, -1) // unary minus
-	ints = append(ints, +2) // unary plus
-	ints = append(ints, ^0) // bitwise complement (= -1 for a signed int)
+	ints = append(ints, -1)                // unary minus
+	ints = append(ints, +2)                // unary plus
+	ints = append(ints, ^0)                // bitwise complement (= -1 for a signed int)
 	fmt.Println(ints[0], ints[1], ints[2]) // -1 2 -1
 
 	// Appending a CONCRETE composite (a []byte) to an []any: both append overloads apply — the
@@ -51,6 +51,8 @@ func main() {
 	appendOtherConsts()
 	appendDefinedValues()
 	appendAsValues()
+	appendFuncLiterals("a", "b")
+	appendIntegerArithmetic()
 }
 
 // A string constant appended to a DEFINED slice type. Only the ISlice overload binds there, so C# takes T from
@@ -203,4 +205,92 @@ func appendAsValues() {
 			fmt.Printf("%T %q\n", v, v)
 		}
 	}
+}
+
+// A func literal whose C# type is not the element's: it returns nil, a constant, a concrete value as an interface, a pair with
+// one of those, or nothing at all; and any literal where the element is a func type with a name of its own.
+type step func(int) int
+
+type chain []step
+
+type cleanups []func() error
+
+type lookups []func(string) (int, error)
+
+type makers []func() fmt.Stringer
+
+type verdict bool
+
+type checks []func() verdict
+
+type done struct{ name string }
+
+func (d done) Error() string { return "done " + d.name }
+
+func (d done) String() string { return d.name }
+
+func appendFuncLiterals(names ...string) {
+	var c chain
+	c = append(c, func(x int) int { return x + 1 })
+	c = append(c, func(int) int { return seven }, func(x int) int { return x * 10 })
+	total := 1
+
+	for _, s := range c {
+		total = s(total)
+	}
+
+	fmt.Printf("%T %d\n", c, total)
+
+	var cs cleanups
+
+	for _, name := range names {
+		cs = append(cs, func() error {
+			fmt.Println("clean", name)
+			return nil
+		})
+	}
+
+	cs = append(cs, func() error { return done{"last"} }, func() error { panic("never called") })
+
+	for _, clean := range cs[:len(cs)-1] {
+		if err := clean(); err != nil {
+			fmt.Println(err)
+		}
+	}
+
+	ls := append(lookups(nil), func(k string) (int, error) { return len(k), nil })
+
+	ls = append(ls, func(k string) (int, error) {
+		if k == "" {
+			return 0, done{"empty"}
+		}
+
+		return 1, nil
+	})
+
+	for _, look := range ls {
+		n, err := look("")
+		fmt.Println(n, err)
+	}
+
+	ms := append(makers{}, func() fmt.Stringer { return done{"made"} }, func() fmt.Stringer { return nil })
+	fmt.Println(ms[0](), ms[1]() == nil)
+
+	ks := append(checks(nil), func() verdict { return len(names) > 1 })
+	ks = append(ks, func() verdict { return (total == 7) }, func() verdict { return true })
+	fmt.Printf("%T %v %v %v\n", ks, ks[0](), ks[1](), ks[2]())
+
+	for _, v := range []any{append(chain{}, func(x int) int { return x }), append(cleanups{}, func() error { return nil })} {
+		fmt.Printf("%T\n", v)
+	}
+}
+
+// Integer arithmetic over a slice of floats: a quotient, a shift, a remainder and a difference of runes are C# ints.
+type readings []float64
+
+func appendIntegerArithmetic() {
+	var r readings
+	r = append(r, 3/2, 1<<3, 7%4)
+	r = append(r, 'b'-'a', -(7 / 2), 3/2+0.5, 1+2)
+	fmt.Printf("%T %v %v\n", r, r, append(readings{}, 1<<3))
 }

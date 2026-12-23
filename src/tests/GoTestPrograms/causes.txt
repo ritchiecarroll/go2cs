@@ -16,7 +16,6 @@ maymorestack|nogo|Needs a flag of Go's compiler.
 nilptr|out|Asks that a 256 MB variable sit in the first 256 MB of memory.
 nilptr_aix|nogo|AIX only.
 noinit|out|Reads the init tasks Go's linker writes, through `//go:linkname`.
-recover|known|#recover-returns-nil-in-a-method-deferred-through-reflect-types-method
 recover4|out|Unmaps a page and turns the memory fault into a panic (`debug.SetPanicOnFault`); .NET ends the process.
 slicecap|out|Compares the words of string headers after slicing, read through `unsafe`.
 stackobj|out|Asks at which collection Go's collector frees an object on the stack.

@@ -1420,7 +1420,14 @@ func explicitAliasTargetIsNoMember(key string, pkg *types.Package) bool {
 		return false
 	}
 
-	return isCSharpBuiltinTypeName(target) || strings.HasPrefix(target, "System.") || strings.Contains(target, "<")
+	return isCSharpBuiltinTypeName(target) || isRootedAliasTarget(target) || strings.Contains(target, "<")
+}
+
+// isRootedAliasTarget reports whether the target of a published alias is written from a root, so that no package qualifies it:
+// a framework type (`System.Func<nint>`), or any name in full, as a package that declares a type System writes that one
+// (`global::System.Func<nint>`, systemNamespace).
+func isRootedAliasTarget(target string) bool {
+	return strings.HasPrefix(target, systemNamespaceName+".") || strings.HasPrefix(target, rootEscapePrefix)
 }
 
 // getRefParameterTypeName renders t as the C#-shaped spelling a `ref` parameter position needs.

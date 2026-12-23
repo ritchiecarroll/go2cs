@@ -160,14 +160,28 @@ internal static partial void main() {
     var grid = new rooted.ICloneable();
     fmt.Println(grid.With(1, 5), grid.ΔClone());
 
-    fmt.Println(aliased.Count(2, [GoFunc("main.func22")] () => {
+    rootedꓸReporter report = [GoFunc("main.func22")] (nint nΔ2) => {
+        fmt.Println("reported", nΔ2);
+    };
+    rooted.Report(report);
+
+    var checks = new rootedꓸCheck[]{[GoFunc("main.func23")] (@string sΔ2) => (sΔ2 != ""u8, default)}.slice();
+    var (ᴛ1, ᴛ2) = checks[0]("x");
+    fmt.Println(ᴛ1, ᴛ2);
+
+    rootedꓸDone done = [GoFunc("main.func24")] () => {
+        fmt.Println("done");
+    };
+    done();
+
+    fmt.Println(aliased.Count(2, [GoFunc("main.func25")] () => {
         fmt.Println("counted");
-    }), aliased.Count(1, [GoFunc("main.func23")] () => {
+    }), aliased.Count(1, [GoFunc("main.func26")] () => {
         throw panic("c");
     }));
-    fmt.Println(aliased.Call((@string)"v", [GoFunc("main.func24")] () => {
+    fmt.Println(aliased.Call((@string)"v", [GoFunc("main.func27")] () => {
         fmt.Println("called");
-    }, [GoFunc("main.func25")] @string (@string sΔ2) => sΔ2 + sΔ2));
+    }, [GoFunc("main.func28")] @string (@string sΔ3) => sΔ3 + sΔ3));
 }
 
 } // end main_package

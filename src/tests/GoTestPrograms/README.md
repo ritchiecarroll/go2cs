@@ -1,6 +1,6 @@
 # Go's own test programs, converted by go2cs
 
-Read at commit `65e2f23e4c74f8222f998f86a29b64c3e6c97a4c` with go1.26.12 on linux/amd64.
+Read at commit `35cdde844dee03b190b8c9b451d9f56f24a76d23` with go1.26.12 on linux/amd64.
 
 Go's repository has a folder of test programs, `test`. These are the ones that Go's own test runner builds and runs as
 plain programs. Each one is run with `go run`, converted, built, run again as .NET, and compared: what it prints on both
@@ -26,8 +26,8 @@ python3 src/tests/GoTestPrograms/record.py src/tests/GoTestPrograms/last-reading
 
 | State | Programs |
 |---|---|
-| matches | 365 |
-| known | 19 |
+| matches | 366 |
+| known | 18 |
 | out of scope | 14 |
 | not run | 10 |
 
@@ -208,7 +208,7 @@ python3 src/tests/GoTestPrograms/record.py src/tests/GoTestPrograms/last-reading
 | `range` | matches |  |
 | `range3` | matches |  |
 | `range4` | matches |  |
-| `recover` | known | ends with status 2: [Known issues](../../../docs/KnownIssues.md#recover-returns-nil-in-a-method-deferred-through-reflect-types-method) |
+| `recover` | matches |  |
 | `recover1` | matches |  |
 | `recover2` | matches |  |
 | `recover3` | matches |  |

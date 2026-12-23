@@ -1,3 +1,7 @@
+global using Reporter = global::System.Action<nint>;
+global using Check = global::System.Func<go.@string, (bool, go.error)>;
+global using Done = global::System.Action;
+
 namespace go.SystemTypeNameShadows;
 
 partial class rooted_package {
@@ -23,6 +27,8 @@ partial struct Object {
 partial struct Array /*[2]Func<nint>*/;
 
 partial struct String /*@string*/;
+
+public static partial void Report(Reporter r) { r(7); }
 
 internal static any /*recovered*/ Run⁔(/*this*/ ж<System> Ꮡs) { any recovered = default; GoFrame ᒐ = default; try {
     ref var s = ref Ꮡs.DerefOrNull();
