@@ -444,7 +444,7 @@ impl sent through a `chan speaker`, method-dispatched on receive, output-compare
 
 **A pointer to a map and a pointer to a defined map over it name one variable.** protobuf's `internal/impl` reads `(*extensionMap)(p).Len()` with `p *map[int32]ExtensionField`. The pointer arms that re-view a defined type over a reference header existed for slices only (see `NamedSlicePointerReinterpret` in [slices-and-arrays.md](slices-and-arrays.md)), so the map pair was a bare `(ж<extensionMap>)p` cast, CS0030. A named map's wrapper holds the map in the same single `m_value` field, so both arms take maps too, and in both directions through golib's storage `Reinterpret`. Named to unnamed reaches the identical-type arm only when the unnamed map is spelled through an alias (`type plainMap = map[int32]extensionField; (*plainMap)(m)`); that arm's `.of(Named.Ꮡm_value)` view is for slices, whose wrappers have the accessor, so a map takes the reinterpret there as well. A store through either pointer is seen through the other, as in Go. In a dereference (`*(*extensionMap)(p) = …`) the raw-address route had already taken `Reinterpret`.
 
-<!-- source: src/tests/Behavioral/AliasEmbedMapPtrAtomicStore/main.cs:52-53 -->
+<!-- source: src/tests/Behavioral/AliasEmbedMapPtrAtomicStore/main.cs:72-73 -->
 ```csharp
     nint n = (Ꮡp.Reinterpret<map<int32, extensionField>, extensionMap>()).Len();
     (Ꮡp.Reinterpret<map<int32, extensionField>, extensionMap>()).ValueSlot = new extensionMap(new map<int32, extensionField>{[7] = new(v: 1), [8] = new(v: 2), [9] = new(v: 3)});

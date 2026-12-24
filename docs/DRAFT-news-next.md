@@ -225,6 +225,20 @@
   <!-- P1 seat RESERVED-NAME (COORD 20261212T115541Z, stage 1 of the shape-witness Dyn plan): markerGlyphRefusal.go,
        shapeWitnessReservedSuffixes; unit TestMarkerGlyphIdentifiersAreRefused. Tier: a widened refusal under an
        existing code (PublicSurface.md, Diagnostic codes). P3's NIT on the full read, 2026-12-12. -->
+- SEAT claude/r-package-named-type — **Fixed: a type named like its own package could lose the methods it overrides.**
+  Package `store` declares `type store struct{ kinds.Store }` over an embedded interface, gives it a `Get` of its own and
+  imports a subpackage of its own, such as `store/kinds`: called through an interface, `Get` ran the embedded value's
+  method instead, with no error. Over an embedded struct the package did not build (`CS0121`), as cel-go's parser did
+  not. In package `main` a type named like a standard-library package with subpackages in view (`math`, `unicode`) could
+  do the same. Convert and build such a program again with this release.
+  <!-- R, COORD's yes 20261224T090013Z. Measured in 1.26.11.1 and at 2f38cb506a: Go "100 [1] wrapped mem 0", C#
+       "1 1 mem 0". Row MethodHolderNames, file embeds.go. -->
+- SEAT claude/r-package-named-type — **Fixed: an interface embedded through an alias, below a pointer embed, now builds.**
+  `type list struct{ *base }` over `type base struct{ Adapter }` with `type Adapter = ref.TypeAdapter` failed with
+  `CS0103`. With this, the fix above and the one for a pointer to a type that takes witnesses, `cel-go`
+  converts and builds.
+  <!-- Row AliasEmbedMapPtrAtomicStore. cel-go v0.31.0: a program that compiles and evaluates expressions prints what Go
+       prints, windows/amd64. -->
 - SEAT claude/p1-shape-witness-dyn-cut — **Another package's generic over a method-set constraint now converts when
   instantiated with a pointer.** A package that instantiates another package's generic at a pointer, where that
   generic calls its type parameter's methods, stopped with `GO2CS2013` or `GO2CS2005`; client-go's typed clients and
