@@ -670,6 +670,11 @@ well-known modules.
   is shown.
   <!-- Train 39, claude/c4-jan-init-frames 29b3ae6c8f (row 437, C4); row InitFrameNames. Go's test/fixedbugs/issue29919 passed
        with 1.26.11.1 and not with the state before this row. -->
+- **A call that stands below the first line of its statement reports its own line** where it passes a string literal to an `any`
+  parameter, as `entry("one", 1)` in a list of arguments over several lines. `runtime.Caller`, and `log` with
+  `Lshortfile`, named the first line of the statement.
+  <!-- Train 39, claude/c3-jan-literal-call-line 2eea438090 (row 443, C3); row CallerLineLiteralArgs. ginkgo's report of a
+       DescribeTable. -->
 
 ### `reflect` and `unsafe`, now Go's
 
@@ -1610,8 +1615,8 @@ group, which go2cs refuses by name.
   func type as its constraint, `[I ~func(func(T) bool)]`: a call, a `range` over it, an assignment and a conversion are
   Go's. [Known issues](../KnownIssues.md#func-type-parameter-refused) has the forms that are still refused.
   <!-- Train 39, C3: claude/c3-jan-func-type-param 56f9581698 (row 424), claude/c3-jan-defined-struct-view be95d94233 (row
-       425); rows ConstraintFuncType, StructViewOfDefinedStruct. Three specs over ginkgo v2.40.1 give Go's report but for one
-       line number, and six functions of lo/it v1.53.0 are as Go, linux/amd64 (C3, 2026-12-24 09:39Z). ginkgo's own tests were
+       425); rows ConstraintFuncType, StructViewOfDefinedStruct. Three specs over ginkgo v2.40.1 give Go's report
+       (its last line number with row 443), and six functions of lo/it v1.53.0 are as Go, linux/amd64 (C3, 2026-12-24 09:39Z). ginkgo's own tests were
        not run. The published 1.26.11.1 could not convert either. -->
 - A module with a vendor folder, or with a `replace` to a fork, converts with `-recurse`: each package keeps the path that the
   program requires it by. A package path that begins like a nearer namespace is written from the root, and a pointer to
@@ -2616,6 +2621,7 @@ changes the announcement names.
 | b5e12e6a27 | A package variable copied from one that an earlier initializer changes holds the changed value. |
 | 5d80117ef2 | `var a, b = f(g())`, with a `g` of several results, builds at package level and in a function. |
 | 088be98e27 | A stack taken while packages initialize has Go's frames, and no file of the generated code. |
+| 925fb00325 | `runtime.Caller` names the line of a call that passes a literal to an `any` parameter below the first line of its statement. |
 
 ### Deadlocks and Go's fatal errors
 
