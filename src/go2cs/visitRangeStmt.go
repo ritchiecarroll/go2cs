@@ -821,12 +821,20 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 			}
 		}
 
+		// The iterator must meet a panic in the body as Go's does, and a break as a break: golib's RangeFuncLoop.
+		loopName := v.getTempVarName("loop")
+		v.writeOutput("var %s = new golib.RangeFuncLoop();%s", loopName, v.newline)
+		invokeSuffix += ", " + loopName
+		defer func() {
+			v.outputBuilder.WriteString(fmt.Sprintf(" } catch (Exception ᒐe) when (%s.Unwinds(ᒐe)) { throw; }", loopName))
+		}()
+
 		if yieldFunc == 0 {
 			if v.options.preferVarDecl {
 				keyType = "var "
 			}
 
-			v.writeOutput("foreach (object %s in range%s(%s%s%s))", scalarKeyExpr, rangeTypeArgs, rangeExpr, ptrDeref, invokeSuffix)
+			v.writeOutput("try { foreach (object %s in range%s(%s%s%s))", scalarKeyExpr, rangeTypeArgs, rangeExpr, ptrDeref, invokeSuffix)
 		} else if yieldFunc == 1 {
 			if v.options.preferVarDecl {
 				keyType = "var "
@@ -865,7 +873,7 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 				context.innerPrefix = v.yieldedVarCopy(rangeStmt, assignVars, rangeStmt.Key, bodyIndent+decl, keyExpr, iterExpr)
 			}
 
-			v.writeOutput("foreach (%s%s in range%s(%s%s%s))", keyType, iterExpr, rangeTypeArgs, rangeExpr, ptrDeref, invokeSuffix)
+			v.writeOutput("try { foreach (%s%s in range%s(%s%s%s))", keyType, iterExpr, rangeTypeArgs, rangeExpr, ptrDeref, invokeSuffix)
 		} else {
 			// The two-value twin of the arm above; either yielded variable may be boxed.
 			kExpr, vExpr := keyExpr, valExpr
@@ -911,7 +919,7 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 				context.innerPrefix = innerPrefix
 			}
 
-			v.writeOutput("foreach (%s(%s%s, %s%s) in range%s(%s%s%s))", varInit, keyType, kExpr, valType, vExpr, rangeTypeArgs, rangeExpr, ptrDeref, invokeSuffix)
+			v.writeOutput("try { foreach (%s(%s%s, %s%s) in range%s(%s%s%s))", varInit, keyType, kExpr, valType, vExpr, rangeTypeArgs, rangeExpr, ptrDeref, invokeSuffix)
 		}
 	} else if (isSlice || isArray) && valExpr == "_" {
 		// INDEX-ONLY: `for i := range x`, `for i, _ := range x` and `for range x` over a slice, an array or a pointer

@@ -162,7 +162,7 @@ func TestRangeOverFuncCopiesAnAssignedYieldedVariable(t *testing.T) {
 	// CONTROL - a read-only yielded variable takes no temp.
 	count := emittedFuncBody(t, mainCs, "countLits")
 
-	if !strings.Contains(count, "foreach (var lit in range") || strings.Contains(count, TempVarMarker) {
+	if !strings.Contains(count, "foreach (var lit in range") || strings.Contains(count, "i"+TempVarMarker) {
 		t.Errorf("countLits: a read-only yielded variable must keep the bare foreach:\n%s", count)
 	}
 

@@ -292,8 +292,9 @@ var operandHoistRe = regexp.MustCompile(`^` + operandHoistLine + `$`)
 // rangeFuncLine is one of the lines the converter writes where a range-over-func loop stood, ahead of the call of
 // the iterator that the loop converts to (src/go2cs/rangeFuncLowering.go): the range expression, evaluated once
 // (`var seqᴛ1 = strings.SplitSeq(s, ",");`, absent where the expression is a name), the loop's state
-// (`var rangeᴛ1 = new golib.RangeFuncState();`) and, where the body returns, `nint nextᴛ1 = default;`.
-const rangeFuncLine = rangeFuncSeqLine + `|var rangeᴛ\d+ = new golib\.RangeFuncState\(\);|nint nextᴛ\d+ = default;`
+// (`var rangeᴛ1 = new golib.RangeFuncState();`) and, where the body returns, `nint nextᴛ1 = default;`. A loop that stays
+// a foreach has one such line, its `var loopᴛ1 = new golib.RangeFuncLoop();` (src/go2cs/visitRangeStmt.go).
+const rangeFuncLine = rangeFuncSeqLine + `|var rangeᴛ\d+ = new golib\.RangeFuncState\(\);|nint nextᴛ\d+ = default;|var loopᴛ\d+ = new golib\.RangeFuncLoop\(\);`
 
 const rangeFuncSeqLine = `var seqᴛ\d+ = .+;`
 
