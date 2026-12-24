@@ -1,6 +1,8 @@
 namespace go;
 
 using fmt = fmt_package;
+using lib = GenericPointerToLiteralAssert.lib_package;
+using GenericPointerToLiteralAssert;
 
 partial class main_package {
 
@@ -124,28 +126,6 @@ internal static bool one<T>(T v) {
     return ok;
 }
 
-partial interface arr<ΔT> {
-    //  Type constraints: ~[2]int | ~[3]int
-    // Derived operators: none
-}
-
-internal partial struct askCore_type<A> /*dyn*/ {
-    public A C;
-}
-
-internal static nint /*n*/ askCore<A>(any a)
-    where A : /* arr */ IArray<nint>, new()
-{
-    var (p, ok) = a._<ж<askCore_type<A>>>(ᐧ);
-    if (!ok) {
-        return -1;
-    }
-    var c = p.Value.ΔClone();
-    c.C[0] = 9;
-    return (~p).C[0];
-}
-internal static any mkCore<A>(A v) { return Ꮡ(new askCore_type<A>(v.ΔCopy())); }
-
 internal static void main() {
     fmt.Println(ask<nint>(mk<nint>(1)), ask<@string>(mk<nint>(1)), ask<@string>(mkOther((@string)"s")), ask<slice<nint>>(mk(slice<nint>([1]))), ask<any>(mk<any>(default)));
     fmt.Println(askTwo<@string, nint>(mkTwo<nint, @string>((@string)"k", 1)), askTwo<@string, nint>(mkSwapped<nint, @string>((@string)"k", 2)), askTwo<nint, @string>(mkTwo<nint, @string>((@string)"k", 1)), askTwo<nint, nint>(mkTwo<nint, nint>(1, 2)));
@@ -159,7 +139,10 @@ internal static void main() {
     var evalᴛ1 = b.mk();
     fmt.Println(b.ask(evalᴛ1), new box<@string>().ask(b.mk()));
     fmt.Println(askVal<nint>(mkVal<nint>(1)), askVal<nint>(mk<nint>(1)), one<nint>(1), one((@string)"s"));
-    fmt.Println(askCore<array<nint>>(mkCore(array<nint>([1, 2]))));
+    var (ᴛ5, ᴛ6) = lib.Ask<nint>(lib.Make<nint>(6));
+    fmt.Println(ᴛ5, ᴛ6);
+    var (ᴛ7, ᴛ8) = lib.Ask<float64>(lib.Make<nint>(6));
+    fmt.Println(ᴛ7, ᴛ8);
     var e = mkEarlier(slice<@string>(["a", "b", "c"]));
     fmt.Println(askEarlier<@string>(e), askEarlier<@string>(e), askEarlier<nint>(e));
     var p = mk<nint>(5);

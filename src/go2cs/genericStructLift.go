@@ -31,7 +31,8 @@ import (
 // An unnamed struct behind a pointer that a function asserts, `a.(*struct{ X T })`, is recorded in the same way: another
 // function makes the value, `&struct{ X E }{v}`, and the two are one Go type at one argument. An assertion of the struct
 // itself copies the fields into its own type, which a pointer cannot do (collectSharedAnonTypes has the ones that name no
-// type parameter).
+// type parameter). It is left out where an array can be among the lift's type arguments (arrayTypeArgumentsReach): C# writes
+// [2]int and [3]int as one type, and two functions' lifts, unlike one, never took the first for the second.
 //
 // The lifts are collected before any file is visited, so a function above the declaration, or in an earlier file,
 // names one through the deferred marker a non-generic declaration's lift takes (collectPendingPackageAnonStructLifts).
@@ -117,6 +118,8 @@ func collectGenericStructLifts(files []FileEntry, info *types.Info) {
 		}
 	}
 
+	programWithoutArrays := isProgramWithoutArrayTypeArguments(files, info)
+
 	record := func(typeExpr ast.Expr) {
 		pointer, isPointer := ast.Unparen(typeExpr).(*ast.StarExpr)
 
@@ -139,7 +142,7 @@ func collectGenericStructLifts(files []FileEntry, info *types.Info) {
 
 		shape, params := genericStructShape(structType)
 
-		if _, seen := shapes[shape]; seen || len(params) == 0 {
+		if _, seen := shapes[shape]; seen || len(params) == 0 || arrayTypeArgumentsReach(params, programWithoutArrays) {
 			return
 		}
 
@@ -175,6 +178,63 @@ func collectGenericStructLifts(files []FileEntry, info *types.Info) {
 	packageLock.Lock()
 	packageGenericStructLifts, packageGenericStructLiftShapes, packageGenericStructLiftFields = lifts, shapes, fields
 	packageLock.Unlock()
+}
+
+// isProgramWithoutArrayTypeArguments reports whether the conversion is of a main package, whose every instantiation is in its
+// own files, and none has a type argument that is or holds an array.
+func isProgramWithoutArrayTypeArguments(files []FileEntry, info *types.Info) bool {
+	for _, entry := range files {
+		if entry.file != nil && entry.file.Name.Name != "main" {
+			return false
+		}
+	}
+
+	for _, instance := range info.Instances {
+		for i := range instance.TypeArgs.Len() {
+			if holdsArray(instance.TypeArgs.At(i)) {
+				return false
+			}
+		}
+	}
+
+	return true
+}
+
+// arrayTypeArgumentsReach reports whether one of params can stand for a type that is or holds an array: not in a program
+// without one, nor under a constraint whose every term is a basic type (`~int | ~string`).
+func arrayTypeArgumentsReach(params []*types.TypeParam, programWithoutArrays bool) bool {
+	if programWithoutArrays {
+		return false
+	}
+
+	for _, param := range params {
+		terms := typeParamTermTypes(param)
+
+		if len(terms) == 0 {
+			return true
+		}
+
+		for _, term := range terms {
+			if _, isBasic := term.Underlying().(*types.Basic); !isBasic {
+				return true
+			}
+		}
+	}
+
+	return false
+}
+
+// holdsArray reports whether t is written with an array, its type arguments included. A named type's own arrays are its own.
+func holdsArray(t types.Type) bool {
+	holds := false
+
+	visitTypesIn(t, func(t types.Type) {
+		if _, isArray := t.(*types.Array); isArray {
+			holds = true
+		}
+	})
+
+	return holds
 }
 
 // genericStructShape is a struct type's text with each type parameter numbered in order of appearance, and the

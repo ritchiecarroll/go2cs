@@ -2,7 +2,11 @@
 // for the two at the same arguments, whatever each function calls its parameters.
 package main
 
-import "fmt"
+import (
+	"fmt"
+
+	"GenericPointerToLiteralAssert/lib"
+)
 
 func ask[T any](a any) bool { _, ok := a.(*struct{ X T }); return ok }
 func mk[T any](v T) any     { return &struct{ X T }{v} }
@@ -77,19 +81,6 @@ func one[T any](v T) bool {
 	return ok
 }
 
-type arr interface{ ~[2]int | ~[3]int }
-
-func askCore[A arr](a any) (n int) {
-	p, ok := a.(*struct{ C A })
-	if !ok {
-		return -1
-	}
-	c := *p
-	c.C[0] = 9
-	return p.C[0]
-}
-func mkCore[A any](v A) any { return &struct{ C A }{v} }
-
 func main() {
 	fmt.Println(ask[int](mk(1)), ask[string](mk(1)), ask[string](mkOther("s")), ask[[]int](mk([]int{1})), ask[any](mk[any](nil)))
 	fmt.Println(askTwo[string, int](mkTwo("k", 1)), askTwo[string, int](mkSwapped("k", 2)), askTwo[int, string](mkTwo("k", 1)), askTwo[int, int](mkTwo(1, 2)))
@@ -100,7 +91,8 @@ func main() {
 	b := box[int]{3}
 	fmt.Println(b.ask(b.mk()), box[string]{}.ask(b.mk()))
 	fmt.Println(askVal[int](mkVal(1)), askVal[int](mk(1)), one(1), one("s"))
-	fmt.Println(askCore[[2]int](mkCore([2]int{1, 2})))
+	fmt.Println(lib.Ask[int](lib.Make(6)))
+	fmt.Println(lib.Ask[float64](lib.Make(6)))
 	e := mkEarlier([]string{"a", "b", "c"})
 	fmt.Println(askEarlier[string](e), askEarlier[string](e), askEarlier[int](e))
 	p := mk(5)

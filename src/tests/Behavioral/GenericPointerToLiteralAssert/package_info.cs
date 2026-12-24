@@ -53,7 +53,7 @@ using System.Runtime.CompilerServices;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("asker.go", "asker.cs", "AAgGgoKClA==")]
-[assembly: GoPositionMap("main.go", "main.cs", "AAoOgICilAALBIKaqpSUgpqCAAsQwoKClJSkwOSCgoKClIKCgpQACQiAgKKUgICi1IKCggALCqKCgpSCgpSUgoKCgoKSkoKSgoKCgoKC")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAwWgICilAALBIKaqpSUgpqCAAsQwoKClJSkwOSCgoKClIKCgpQACQiAgKKUgICi1IKCgqaCgoKCgpKSgpKCkpKCgoKC")]
 [assembly: GoPositionMap("maker.go", "maker.cs", "yA==")]
 // </GoSourcePositionMaps>
 
@@ -72,10 +72,8 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial interface arr<ΔT> {}
     internal partial interface num<ΔT> {}
     [GoValueClone("A")] internal partial struct askArr_type<T> {}
-    [GoValueClone("C")] internal partial struct askCore_type<A> {}
     internal partial struct askEarlier_type<T> {}
     internal partial struct askNum_type<N> {}
     [GoValueClone("Key", "Val")] internal partial struct askTwo_type<K, V> {}
