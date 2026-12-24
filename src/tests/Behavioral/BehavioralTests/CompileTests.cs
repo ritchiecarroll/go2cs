@@ -418,6 +418,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckByteSliceStringVerbs() => CheckTarget("ByteSliceStringVerbs");
 
     [TestMethod]
+    public void CheckBytesReadAsString() => CheckTarget("BytesReadAsString");
+
+    [TestMethod]
     public void CheckByteTableStringConst() => CheckTarget("ByteTableStringConst");
 
     [TestMethod]
@@ -3346,6 +3349,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckPointerSelectorDeref() => CheckTarget("PointerSelectorDeref");
 
     [TestMethod]
+    public void CheckPointerThroughNumber() => CheckTarget("PointerThroughNumber");
+
+    [TestMethod]
     public void CheckPointerToArrayElementAddress() => CheckTarget("PointerToArrayElementAddress");
 
     [TestMethod]
@@ -3365,6 +3371,12 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckPointerValueToInterfaceArg() => CheckTarget("PointerValueToInterfaceArg");
+
+    [TestMethod]
+    public void CheckPointerVariableAddress() => CheckTarget("PointerVariableAddress");
+
+    [TestMethod]
+    public void CheckPointerVariableNumbers() => CheckTarget("PointerVariableNumbers");
 
     [TestMethod]
     public void CheckPredeclaredNameShadows() => CheckTarget("PredeclaredNameShadows");
@@ -4597,7 +4609,13 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckUnsafePointerInferredNoImport() => CheckTarget("UnsafePointerInferredNoImport");
 
     [TestMethod]
+    public void CheckUnsafePointerKeptSlot() => CheckTarget("UnsafePointerKeptSlot");
+
+    [TestMethod]
     public void CheckUnsafePointerKeywordParam() => CheckTarget("UnsafePointerKeywordParam");
+
+    [TestMethod]
+    public void CheckUnsafePointerOneWordView() => CheckTarget("UnsafePointerOneWordView");
 
     [TestMethod]
     public void CheckUnsafePointerParamAssign() => CheckTarget("UnsafePointerParamAssign");
