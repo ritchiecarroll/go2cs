@@ -250,6 +250,10 @@ well-known modules.
   package's alias of such an interface, as in `github.com/cockroachdb/errors`, converts.
   <!-- Train 39, claude/p5-jan-alias-of-alias-interface 699a8c55bb (row 444, P5); rows TypeSwitchInterfaceAliasCase and
        ForeignAnonInterfaceAliasAlias. The A reviewer: 13 units over three packages, 10 of them wrong before. -->
+- **An assertion to a pointer to an unnamed struct finds what another function made.** `x, ok := a.(*struct{ N int })` was false for a
+  `&struct{ N int }{1}` from another function of the package, and `*a.(*struct{ N int })` panicked. Between two packages it is still so
+  ([Known issues](../KnownIssues.md#an-unnamed-struct-behind-a-pointer-that-another-packages-function-makes-is-another-type)).
+  <!-- Train 39, claude/c3-jan-pointer-to-literal-assert 0ba52dd163 (row 458, C3, J173); row PointerToLiteralAssert. Found by C5. -->
 - **A constant expression beside an `any` in a generic call keeps Go's default type.** With `func second[T any](a, b T) T`,
   `second(any(1), 1+2)` gave an `int32` where Go gives an `int`. `slices.Contains(list, 1+2)` over a `[]any` and
   `slices.Contains([]float64{3}, 7/2)` did not build and do now, and `var u uint8 = mask & 200` with a `mask` wider than 64 bits no
@@ -2805,6 +2809,7 @@ changes the announcement names.
 | c9a338f035 | An untyped constant beside an `any` in a generic call keeps Go's default type; `slices.Contains([]float64{3}, 7/2)` builds. |
 | f25c09e964 | A panic or a `runtime.Goexit` in the body of a loop over an iterator function goes through the iterator, whose deferred functions see it. |
 | a04fefebef | A type named like its own package keeps the methods it declares over promoted ones; an interface embedded through an alias is found below a pointer embed. |
+| 6f7fde8ddc | An assertion to a pointer to an unnamed struct finds a value that another function of the package made. |
 
 ### `reflect` and `unsafe`
 
