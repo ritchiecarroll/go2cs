@@ -616,6 +616,28 @@ one expression, `unsafe.Pointer(uintptr(unsafe.Pointer(&s[0])) + 16)`, as Go's r
      difference. As Go: both workarounds, the numbers of the two pointers, and a number converted back unchanged from
      &arr[2].y. A walk from the struct's own number in a struct that holds a pointer is as Go too. -->
 
+## <a id="the-number-of-a-go-variable-is-wrong-after-a-garbage-collection"></a>The number of a Go variable, kept as a `uintptr`, is wrong after a garbage collection {#the-number-of-a-go-variable-is-wrong-after-a-garbage-collection}
+
+**Symptom.** `u := uintptr(unsafe.Pointer(&a[3]))`, a garbage collection, then `*(*int)(unsafe.Pointer(u))`: the load answers a
+wrong number, and a store goes to other memory of the .NET heap, both **with no message**. The same with `&x` of a variable and
+`&r.f` of a field. In Go the number stays right for as long as `a` is in use. When other goroutines allocate, the collection can
+fall between the two halves of `unsafe.Pointer(uintptr(unsafe.Pointer(p)))` too: of 800,000 such stores in eight goroutines, one to
+three were lost.
+
+**Cause.** The .NET garbage collector moves objects, and Go's does not move the heap. A `uintptr` is a number alone and does not
+follow the variable. Go's own rules do not allow a `uintptr` kept in a variable to be converted back, and `go vet` reports
+it (`possible misuse of unsafe.Pointer`).
+
+**Workaround.** Keep the `unsafe.Pointer`: it follows the variable. Move it with `unsafe.Add(p, n)`, or in one expression,
+`unsafe.Pointer(uintptr(p) + n)`. Where the program needs the number itself, hold the variable with Go's `runtime.Pinner`:
+`var pin runtime.Pinner; pin.Pin(&a[3])`, and `pin.Unpin()` when the number is done with. A system call holds its arguments
+itself.
+<!-- 2026-12-24 (P5): found while gating claude/p5-word-refusal. Beside go run at 1.26.12, linux/amd64, Release, with the published
+     1.26.11.1 and at 5ec2ec8333, the same in both: 198 or 199 of 200 rounds wrong for an element, a variable and a
+     field, load and store, each round with 800 KB allocated and runtime.GC() between; at 5ec2ec8333, 0 of 200 with runtime.Pinner, with
+     the unsafe.Pointer kept, and with `unsafe.Pointer(uintptr(unsafe.Pointer(r)) + unsafe.Offsetof(r.w))`. The number is
+     minted by unsafe.Pointer.FromBox, which does not pin; FromPinnedBox does. -->
+
 ## <a id="a-large-array-pointer-over-a-slice-of-another-type-kept-in-a-variable-cannot-be-sliced"></a>A large array pointer over a slice of another type, kept in a variable, cannot be sliced {#a-large-array-pointer-over-a-slice-of-another-type-kept-in-a-variable-cannot-be-sliced}
 
 **Symptom.** For `data` a `[]byte`, `p := (*[1 << 29]uint16)(unsafe.Pointer(&data[0]))` converts, and `p[:n]` then panics
