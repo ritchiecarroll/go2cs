@@ -299,7 +299,7 @@ well-known modules.
   <!-- Train 39, 3e63308a6c (row 473, COORD; found and cured by P3) and claude/p2-day-keyword-behind-pointer a21efc0226 (row 489, P2); rows
        SealedInterfaceThroughEmbed and DynamicInterfaceKeywordMethod (behind.go; far.go for the last three shapes, P3's programs,
        61ee8b97a5, row 505, claude/p2-day-empty-through-pointer 8f901345a1, P2; apart.go for two embeds and a wider interface,
-       three shapes of P3's, claude/p2-day-pointer-through-value, P2). In 1.26.11.1 the same, or CS1061 and CS1929. -->
+       three shapes of P3's, 358bfe0ed5, row 518, claude/p2-day-pointer-through-value ed11669c55, P2). In 1.26.11.1 the same, or CS1061 and CS1929. -->
 - **A pointer to an unnamed struct that names a type parameter is one type in two generic functions.** One returns `&struct{ X T }{v}`,
   another asks for `a.(*struct{ X E })`, and the assertion was false. It is Go's answer now in a program whose type arguments hold no
   array; the rest is on [Known issues](../KnownIssues.md).
@@ -3058,6 +3058,7 @@ changes the announcement names.
 | 61ee8b97a5 | Another package's unexported method is called through a pointer to a type defined over its struct, and below a third package's struct. |
 | 78d3d74677 | A `runtime.Goexit` goes on after a panic of a deferred call that a function further out recovers. |
 | 16bfd07233 | A pointer parameter in parentheses, `x := (p)`, is the pointer and not a copy of the struct. |
+| 358bfe0ed5 | An unexported method promoted from an embedded interface of another package is called, through a pointer and through the value. |
 
 ### `reflect` and `unsafe`
 
