@@ -20,7 +20,8 @@ import (
 // TestQualifySystemCollidingLocalTypeRefs pins the rooting of a bare System-colliding name in a record:
 // rooted only when the package declares a defined type of that name, with as many type parameters as the
 // reference has type arguments. The package declares Int32, a struct Action, a generic Vector, and Func as an
-// alias, so a delegate (`Action<@string>`), a bare generic (`Vector`) and the alias (`Func`) stay bare.
+// alias, so a delegate (`Action<@string>`), a bare generic (`Vector`) and the alias (`Func`) stay bare. System and
+// Microsoft are rooted too: the framework's namespaces have those names.
 func TestQualifySystemCollidingLocalTypeRefs(t *testing.T) {
 	const source = `package p
 
@@ -31,6 +32,12 @@ type Action struct{ n int }
 type Vector[T any] struct{ v T }
 
 type Func = func() int
+
+type System interface{ Close() error }
+
+type Microsoft[T any] struct{ v T }
+
+type Windows struct{}
 `
 
 	fset := token.NewFileSet()
@@ -51,7 +58,7 @@ type Func = func() int
 
 	packageSystemCollidingTypeNames = declaredSystemCollidingTypeNames(pkg)
 
-	for name, arities := range map[string][]int{"Int32": {0}, "Action": {0}, "Vector": {1}} {
+	for name, arities := range map[string][]int{"Int32": {0}, "Action": {0}, "Vector": {1}, "System": {0}, "Microsoft": {1}, "Windows": nil} {
 		if got := packageSystemCollidingTypeNames[name]; !slices.Equal(got, arities) {
 			t.Errorf("declared %s with type-parameter counts %v, want %v", name, got, arities)
 		}
@@ -73,6 +80,12 @@ type Func = func() int
 		{"Box<Func>", "Box<Func>"},
 		{"Box<(Int32, Action)>", "Box<(P.Int32, P.Action)>"},
 		{"Box<Dictionary<Int32, Action<Int32>>>", "Box<Dictionary<P.Int32, Action<P.Int32>>>"},
+		{"System", "P.System"},
+		{"Box<System>", "Box<P.System>"},
+		{"Box<System.Action>", "Box<System.Action>"},
+		{"Box<global::System.Func<System>>", "Box<global::System.Func<P.System>>"},
+		{"Microsoft<nint>", "P.Microsoft<nint>"},
+		{"Box<Windows>", "Box<Windows>"},
 		{"go.main_package.Int32", "go.main_package.Int32"},
 		{"lib_package.Action", "lib_package.Action"},
 	} {

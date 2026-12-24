@@ -8847,7 +8847,7 @@ func (v *Visitor) unsafeFieldOperandPath(arg ast.Expr) ([]unsafeFieldStep, bool)
 		}
 
 		field := structUnder.Field(index)
-		path = append(path, unsafeFieldStep{structType, strings.TrimPrefix(getSanitizedIdentifier(field.Name()), "@")})
+		path = append(path, unsafeFieldStep{structType, strings.TrimPrefix(getCoreSanitizedIdentifier(field.Name()), "@")})
 		structType = field.Type()
 	}
 
