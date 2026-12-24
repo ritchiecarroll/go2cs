@@ -90,6 +90,11 @@ keeps the plain form (`big:` followed by its statement stays bare). Guarded by `
 `goto` to an end-of-loop-body label, a `goto` to an end-of-function label, and a `goto` to an
 end-of-inner-block label — values vs Go).
 
+A label before a DECLARATION leaves the variable in the enclosing block, as in Go: `skip: err := f()` declares `err` for the
+rest of the function. The shadow analysis therefore looks through the label, and a block above it that declares an `err` of its
+own takes `errΔ1` (C# refuses one name in a block and in a block inside it, CS0136). Guarded by `LabeledEmptyStmt`'s
+`labeledDeclaration`; otto's `parser/regexp.go` is the real case.
+
 ## Reassigned or ref-bound range variable
 A C# `foreach` iteration variable is **read-only**, but Go lets a `range` key/value variable be reassigned inside the body (it is a per-iteration copy). When the converter detects such a reassignment (`=`, `+=`, `-=`, `++`, …) of a newly-`:=`-defined range variable — or a **pointer-receiver method selected on the value-typed range var** (`q.GoString()`, whose emitted form takes `this ref T`; a foreach var cannot bind `ref` — CS1657, dnsmessage's four `Message.GoString` loops) — it iterates a temp and declares the variable as a mutable local copy in the body, rather than binding it directly. The per-iteration `var q = vᴛ1;` copy preserves Go's semantics exactly: the pointer-receiver mutates the copy, as Go's implicit `(&q)` on the range copy does. A pointer-*typed* range var is excluded (it dereferences; no ref bind), as are value-receiver and interface-method selections. The machinery covers string AND slice/array/map ranges:
 
