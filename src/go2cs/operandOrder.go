@@ -648,6 +648,20 @@ func (v *Visitor) operandMapIndexByBytes(expr *ast.IndexExpr) bool {
 	return v.operandKeyFromBytes(expr.Index)
 }
 
+// walkUpdated visits the target of `x op= y` or `x++`, which the statement reads and stores. gc marks a map element there as
+// assigned, so its key string(b) is an ordinary operand and not the lookup it reads in place: that lookup was an early form,
+// and `m[string(b)] += f(g())` added to the temp it moved to and stored nothing.
+func (w *operandOrderWalk) walkUpdated(expr ast.Expr) {
+	if index, isIndex := ast.Unparen(expr).(*ast.IndexExpr); isIndex && w.v.operandMapIndexByBytes(index) {
+		w.walk(index.X)
+		w.walkMapKey(types.Unalias(w.v.getExprType(index.X)).Underlying().(*types.Map), index.Index)
+		w.read(index)
+		return
+	}
+
+	w.walk(expr)
+}
+
 // walkStore visits the left side of an assignment: what it evaluates to find the place it stores into.
 func (w *operandOrderWalk) walkStore(expr ast.Expr) {
 	switch e := expr.(type) {
@@ -1214,7 +1228,7 @@ func (v *Visitor) operandOrderPlan(stores []ast.Expr, readStores bool, exprs []a
 
 		for _, store := range stores {
 			if readStores {
-				walk.walk(store)
+				walk.walkUpdated(store)
 			} else {
 				walk.walkStore(store)
 			}
