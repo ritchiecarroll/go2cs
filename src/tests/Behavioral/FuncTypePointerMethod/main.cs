@@ -16,6 +16,32 @@ public static void Wrap(this ж<Counter> Ꮡc, nint add) {
 
 public static partial nint Value(this Counter c) { return c(); }
 
+public static @string Kind(this ж<Counter> _) { return "counter"; }
+
+public static nint Blank(this ж<Counter> _, nint n) { return n; }
+
+public static partial nint Or(this Counter c, nint n) {
+    if (c == nil) {
+        return n;
+    }
+    return c();
+}
+
+partial interface wrapper {
+    void Wrap(nint _);
+    @string Kind();
+    nint Blank(nint _);
+    nint Or(nint _);
+}
+
+public delegate E Step<E>(E _);
+
+public static E /*e*/ Zero<E>(this ж<Step<E>> _) {
+    E e = builtin.GoZero<E>();
+
+    return e;
+}
+
 partial struct holder {
     internal @string name;
     internal Counter c;
@@ -73,6 +99,16 @@ internal static void main() { GoFrame ᒐ = default; try {
     Ꮡh.Ꮡc.Wrap(5);
     var evalᴛ1 = h.c();
     fmt.Println("field:", h.name, evalᴛ1);
+
+    ref var zero = ref heap<Counter>(out var Ꮡzero);
+    fmt.Println("no name:", Ꮡzero.Kind(), Ꮡzero.Blank(3), (((ж<Counter>)nil)).Kind(), @new<Step<@string>>().Zero() == ""u8);
+    var w = ((any)(Ꮡzero))._<wrapper>();
+    fmt.Println("nil func behind an interface:", w.Or(8), w.Kind(), w.Blank(4));
+    zero = one;
+    w.Wrap(6);
+    fmt.Println("func behind an interface:", w.Or(8), zero());
+    wrapper direct = new Counterжwrapper(@new<Counter>());
+    fmt.Println("nil func of new:", direct.Or(9));
 
     [GoFunc("main.func1")] void inc() {
         Ꮡc.Wrap(1);
