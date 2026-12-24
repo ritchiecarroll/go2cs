@@ -1332,6 +1332,12 @@ unexported `alsoLister` and handing it its type parameters) witnesses that gener
 type argument that is the constraint, or embeds it, takes the generic witness, whose calls dispatch through the
 interface; under a dynamic witness it binds the interface's own method.
 
+An interface that only has the constraint's methods, `errsink.Interface` for `proxysink.Backend[error]` in httprc, implements
+nothing in C#, where an interface implements another only by listing it (CS0311). Such a type argument selects the package's
+generic for a witness, as a value that no clause admits does (`shapeWitnessNoClauseAdmits`), and takes the constraint's dynamic
+witness: `setupSink<error, errsink.Interface, proxysinkꓸBackendΔshapeDyn<errsink.Interface, error>>`. (Guarded by
+`InterfaceAsTypeArgument`, values vs Go, and `TestShapeWitnessSelectsStructuralInterfaces`.)
+
 A witnessed type parameter handed to another package's generic whose package declares its own witnesses for the same
 interface (tools/cache calling consistencydetector, each declaring `runtimeꓸObjectΔshape`) gives its declaration one
 more witness parameter, of that package's family, which it passes on. An instantiation fills it with the witness that

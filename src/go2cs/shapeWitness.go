@@ -210,6 +210,9 @@ func (v *Visitor) registerShapeWitnessInlineConstraint(tp *types.TypeParam, pred
 		return
 	}
 
+	// An owner named like a C# keyword is escaped (`@double`), and its lift is not (`double_T`).
+	predicted = strings.TrimPrefix(predicted, "@")
+
 	captured := liftCapturedTypeParams(iface)
 	origin, _ := v.inlineConstraintOrigin(tp.Obj().Pkg(), iface, captured, predicted)
 

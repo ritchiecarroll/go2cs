@@ -567,3 +567,70 @@ func use() bool {
 		t.Errorf("a constraint with an unexported method is refused, got %v", refusal)
 	}
 }
+
+// TestShapeWitnessSelectsStructuralInterfaces: a generic instantiated at an interface that has the constraint's methods without
+// embedding it is witnessed. One instantiated at the constraint itself, or at an interface that embeds it, keeps its clause.
+func TestShapeWitnessSelectsStructuralInterfaces(t *testing.T) {
+	const fixture = `package sif
+
+type Lener interface{ Len() int }
+
+type embeds interface {
+	Lener
+	At(int) string
+}
+
+type nested interface{ embeds }
+
+type list interface {
+	Len() int
+	At(int) string
+}
+
+func byMethods[T Lener](x T) int { return x.Len() }
+
+func byInline[T interface{ Len() int }](x T) int { return x.Len() }
+
+func double[T interface{ Len() int }](x T) int { return byForward(x) }
+
+func byForward[T Lener](x T) int { return x.Len() }
+
+func byItself[T Lener](x T) int { return x.Len() }
+
+func byEmbedding[T Lener](x T) int { return x.Len() }
+
+func anyList[T any](x T) T { return x }
+
+func use(l Lener, e embeds, n nested, x list) {
+	byMethods(x)
+	byInline(x)
+	double(x)
+	byItself(l)
+	byEmbedding(e)
+	byEmbedding(n)
+	anyList(x)
+}
+`
+
+	if refusal := prepareShapeWitness(loadShapeWitnessFixture(t, "sif", fixture)); refusal != nil {
+		t.Fatalf("refused %d site(s):\n%s", len(refusal.sites), refusal.Error())
+	}
+
+	selected := map[string]bool{}
+
+	for object := range shapeWitnessDecls {
+		selected[object.Name()] = true
+	}
+
+	for name, want := range map[string]bool{"byMethods": true, "byInline": true, "double": true, "byForward": true, "byItself": false, "byEmbedding": false, "anyList": false} {
+		if selected[name] != want {
+			t.Errorf("%s selected = %v, want %v", name, selected[name], want)
+		}
+	}
+
+	for _, name := range shapeWitnessPredictedLifts {
+		if strings.HasPrefix(name, "@") {
+			t.Errorf("the lift of an in-place constraint is predicted as %s, which is part of longer names", name)
+		}
+	}
+}
