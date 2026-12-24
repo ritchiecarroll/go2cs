@@ -49,6 +49,12 @@ func onPointerLocal(n int) unsafe.Pointer {
 }
 func onUnsafe(u unsafe.Pointer) unsafe.Pointer { return *(*unsafe.Pointer)(unsafe.Pointer(&u)) }
 
+// A DEFINED uintptr, as windows.Handle is: x/sys's and lazygit's way to give a handle's value as an unsafe.Pointer.
+type handle uintptr
+type holder struct{ h handle }
+func onHandle(h handle) unsafe.Pointer         { return *(*unsafe.Pointer)(unsafe.Pointer(&h)) }
+func onHandleField(b *holder) unsafe.Pointer   { return *(*unsafe.Pointer)(unsafe.Pointer(&b.h)) }
+
 // CONTROLS - forms that must not move.
 func onUintptr(x uintptr) unsafe.Pointer       { return *(*unsafe.Pointer)(unsafe.Pointer(&x)) }
 func onChan(c chan int) unsafe.Pointer         { return *(*unsafe.Pointer)(unsafe.Pointer(&c)) }
@@ -68,6 +74,7 @@ func probeStmt(f func()) {
 func main() {
 	n := 1
 	fmt.Println(onFunc(func() {}) != 0, onPointer(&n) != nil, onPointerLocal(2) != nil, onUnsafe(unsafe.Pointer(&n)) != nil)
+	fmt.Println(uintptr(onHandle(43)), uintptr(onHandleField(&holder{44})))
 	fmt.Println(onUintptr(7) != nil, onChan(make(chan int)) != nil, onDoubleFunc(func() {}) != nil)
 }
 `)
@@ -112,7 +119,7 @@ func main() {
 		return match
 	}
 
-	boxToken := regexp.MustCompile(`new @unsafe\.Pointer\(\(uintptr\)`)
+	boxToken := regexp.MustCompile(`new @unsafe\.Pointer\(\(uintptr\)[^(]`)
 
 	cases := []struct {
 		name string
@@ -130,6 +137,9 @@ func main() {
 		{"probeStmt", regexp.MustCompile(`@unsafe\.Pointer\.OfFunc\(f\)`), false},
 		{"onUnsafe", regexp.MustCompile(`~Ꮡu\b`), false},
 		{"onUintptr", regexp.MustCompile(`new @unsafe\.Pointer\(~Ꮡx\)`), false},
+		// A defined uintptr's word is its number too (2026-12-23, lazygit's pseudoconsole handle).
+		{"onHandle", regexp.MustCompile(`new @unsafe\.Pointer\(\(uintptr\)\(~Ꮡh\)\)`), false},
+		{"onHandleField", regexp.MustCompile(`new @unsafe\.Pointer\(\(uintptr\)\(~[^)\n]*Ꮡh\)\)`), false},
 		// A channel's word is the channel itself, and a nil one reads as nil (claude/g-nil-map-word).
 		{"onChan", regexp.MustCompile(`@unsafe\.Pointer\.OfWordValue\(c\)`), false},
 		{"onDoubleFunc", boxToken, true},

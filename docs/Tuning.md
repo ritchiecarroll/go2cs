@@ -63,7 +63,13 @@ file: the converted libraries are compiled into the program and are not publishe
 
 A Native AOT publish also needs the platform's native toolchain: on Linux, `clang` and `zlib1g-dev` (Debian and
 Ubuntu: `sudo apt install clang zlib1g-dev`; Fedora: `clang zlib-devel`); on Windows, the MSVC C++ build tools; on
-macOS, the Xcode command line tools. A publish that fails leaves its output folder as it was. A program from an
+macOS, the Xcode command line tools. If the publish stops on Windows with `'vswhere.exe' is not recognized`, which any C#
+project can meet with a recent Visual Studio, add `C:\Program Files (x86)\Microsoft Visual Studio\Installer` to `PATH` and
+run it again.
+<!-- 2026-12-23 (COORD), win-x64, Visual Studio 18, .NET SDK 11.0.101 and ILCompiler 10.0.16 (also SDK 10.0.400 with 10.0.11): a
+     plain `Console.WriteLine` project, no go2cs in it, stops with MSB3073, exit code 123, without that folder on PATH and
+     publishes with it. -->
+A publish that fails leaves its output folder as it was. A program from an
 earlier publish into the same folder, such as the small launcher a Release publish writes, is still there and still
 runs. Read the publish's own result, its `error` lines and its exit status, before you run what is in the folder.
 
@@ -790,7 +796,7 @@ without the detector, 0.88-1.04 µs with it, and 0.87-0.99 µs with `GO2CS_DEADL
 
 <!-- Source: G's deadlock seat, 2026-12-01 (owner D4: on by default, GO2CS_DEADLOCK=0 the switch). Bench: two
      goroutines ping-pong 200,000 values over unbuffered channels, then 20,000 `go wg.Done()`; Release JIT, the last
-     three of five repetitions in each of three interleaved runs per arm, on GRETCHEN (Windows 11, otherwise idle).
+     three of five repetitions in each of three interleaved runs per arm, on G-LAPTOP (Windows 11, otherwise idle).
      Round trip / go+exit, per run min-max: master golib (g-cga tree, golib = 4e3850f0b8) 887-983 / 633-704 ns;
      detection on 881-1039 / 565-745 ns; GO2CS_DEADLOCK=0 870-990 / 617-747 ns. The variables:
      src/core/golib/runtime/Goroutine.Deadlock.cs:161

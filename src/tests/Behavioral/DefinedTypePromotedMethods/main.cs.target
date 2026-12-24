@@ -26,6 +26,131 @@ partial interface owner {
     @string Own();
 }
 
+public partial struct holder {
+    /*embed*/ public global::go.go.dtpmlib_package.Holder Holder;
+}
+
+partial struct DHolder /*holder*/;
+
+// Go method set entry for 'DHolder.Hid()', which holder promotes from an embedded field; DHolder is defined over it.
+[global::go.GoPromoted(Depth = 2)] public static @string Hid(this DHolder recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<DHolder, holder>(ref recvᴛ).Holder.Hid();
+
+public partial struct pointerHolder {
+    /*embed*/ public ж<global::go.go.dtpmlib_package.Holder> Holder;
+    internal nint n;
+}
+
+partial struct DPointerHolder /*pointerHolder*/;
+
+// Go method set entry for 'DPointerHolder.Hid()', which pointerHolder promotes from an embedded field; DPointerHolder is defined over it.
+[global::go.GoPromoted(Depth = 2)] public static @string Hid(this DPointerHolder recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<DPointerHolder, pointerHolder>(ref recvᴛ).Holder.Value.Hid();
+
+public partial struct failure {
+    /*embed*/ public global::go.go.dtpmlib_package.Failure Failure;
+}
+
+// Go method set entry for the promoted 'Failure.Error()' - selected through an interface embedded
+// below a struct embed of failure; the struct or a shallower embed supplies its other methods.
+[global::go.GoPromoted(Depth = 2)] internal static @string Error(this failure recvᴛ) => recvᴛ.Failure.Error();
+
+partial struct DFailure /*failure*/;
+
+// Go method set entry for 'DFailure.Error()', which failure promotes from an embedded field; DFailure is defined over it.
+[global::go.GoPromoted(Depth = 2)] public static @string Error(this DFailure recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<DFailure, failure>(ref recvᴛ).Failure.Error();
+
+public partial struct wrapped {
+    /*embed*/ public global::go.go.dtpmlib_package.Wrapped Wrapped;
+}
+
+partial struct DWrapped /*wrapped*/;
+
+// Go method set entry for 'DWrapped.Hid()', which wrapped promotes from an embedded field; DWrapped is defined over it.
+[global::go.GoPromoted(Depth = 3)] public static @string Hid(this DWrapped recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<DWrapped, wrapped>(ref recvᴛ).Wrapped.Hid();
+
+public partial struct shown {
+    /*embed*/ public global::go.go.dtpmlib_package.Shown Shown;
+}
+
+partial struct DShown /*shown*/;
+
+// Go method set entry for 'DShown.Label()', which shown promotes from an embedded field; DShown is defined over it.
+[global::go.GoPromoted(Depth = 3)] public static @string Label(this DShown recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<DShown, shown>(ref recvᴛ).Label();
+
+public partial struct twice {
+    /*embed*/ internal holder holder;
+}
+
+partial struct DTwice /*twice*/;
+
+// Go method set entry for 'DTwice.Hid()', which twice promotes from an embedded field; DTwice is defined over it.
+[global::go.GoPromoted(Depth = 3)] public static @string Hid(this DTwice recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<DTwice, twice>(ref recvᴛ).holder.Holder.Hid();
+
+partial struct DDirect /*global::go.go.dtpmlib_package.Holder*/;
+
+// Go method set entry for 'DDirect.Hid()', which Holder promotes from an embedded field; DDirect is defined over it.
+[global::go.GoPromoted(Depth = 1)] public static @string Hid(this DDirect recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<DDirect, dtpmlib.Holder>(ref recvᴛ).Hid();
+
+partial struct DOverCell /*global::go.go.dtpmlib_package.OverCell*/;
+
+partial struct DOverHidden /*global::go.go.dtpmlib_package.OverHidden*/;
+
+partial struct DOverPointer /*global::go.go.dtpmlib_package.OverPointer*/;
+
+partial struct DOverDeep /*global::go.go.dtpmlib_package.OverDeep*/;
+
+// Go method set entry for 'DOverDeep.Bump()', which OverDeep promotes from an embedded field; DOverDeep is defined over it.
+[global::go.GoPromoted(Depth = 2)] public static void Bump(this ref DOverDeep recvᴛ, @string arg1ᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<DOverDeep, dtpmlib.OverDeep>(ref recvᴛ).Bump(arg1ᴛ);
+
+// Go method set entry for 'DOverDeep.Own()', which OverDeep promotes from an embedded field; DOverDeep is defined over it.
+[global::go.GoPromoted(Depth = 2)] public static @string Own(this DOverDeep recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<DOverDeep, dtpmlib.OverDeep>(ref recvᴛ).Own();
+partial struct DOverGetter /*global::go.go.dtpmlib_package.OverGetter*/;
+
+// Go method set entry for 'DOverGetter.Get()', which OverGetter promotes from an embedded field; DOverGetter is defined over it.
+[global::go.GoPromoted(Depth = 1)] public static nint Get(this DOverGetter recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<DOverGetter, dtpmlib.OverGetter>(ref recvᴛ).Get();
+
+internal static partial void genericEmbeds() {
+    DOverCell a = new(nil);
+    DOverHidden b = new(nil);
+    DOverPointer c = new(nil);
+    DOverDeep d = new(nil);
+    d.Bump("x");
+    var evalᴛ1 = d.Own();
+    fmt.Printf("%T %T %T %T %s\n"u8, a, b, c, d, evalᴛ1);
+
+    var e = (DOverGetter)dtpmlib.NewOverGetter();
+    var get = ((Func<DOverGetter, nint>)(main_package.Get));
+    fmt.Println(e.Get(), get(e));
+}
+
+partial interface hider {
+    @string Hid();
+}
+
+internal static void hiddenInterfaces() {
+    ref var h = ref heap<dtpmlib.Holder>(dtpmlib.NewHolder("h"), out var Ꮡh);
+    var evalᴛ1 = dtpmlib.NewFailure("failed");
+    ref var a = ref heap<DHolder>(out var Ꮡa);
+    a = new DHolder(new holder(h));
+    var b = new DPointerHolder(new pointerHolder(Ꮡh, 1));
+    var c = new DFailure(new failure(evalᴛ1));
+    var (d, e) = (new DWrapped(new wrapped(dtpmlib.NewWrapped("w"))), new DShown(new shown(dtpmlib.NewShown("s"))));
+    var (f, g) = (new DTwice(new twice(new holder(h))), (DDirect)h);
+    fmt.Println(a.Holder.Hid(), b.Holder.Value.Hid(), b.n, c.Failure.Error(), d.Wrapped.Hid(), e.Label(), f.holder.Holder.Hid(), g.Hid());
+
+    error err = c;
+    foreach (var (_, v) in range(slice<any>([a, b, d, f, g, Ꮡa]))) {
+        var (found, ok) = v._<hider>(ᐧ);
+        fmt.Print(ok, " ", found.Hid(), ", ");
+    }
+    fmt.Println(err);
+    
+    var aʗ1 = a;
+    var value = aʗ1.Holder.Hid;
+    
+    var expression = ((Func<DTwice, @string>)(main_package.Hid));
+    fmt.Println(value(), expression(f));
+}
+
 internal static void main() {
     ref var d = ref heap(new dtpmlib.D(), out var Ꮡd);
     d.Tag = "t";
@@ -70,6 +195,9 @@ internal static void main() {
     var (_, isBumper) = x._<bumper>(ᐧ);
     var (_, isOwner) = x._<owner>(ᐧ);
     fmt.Println(isBumper, isOwner);
+
+    hiddenInterfaces();
+    genericEmbeds();
 }
 
 } // end main_package

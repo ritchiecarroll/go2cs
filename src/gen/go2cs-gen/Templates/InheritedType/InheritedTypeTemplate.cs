@@ -93,6 +93,10 @@ internal class InheritedTypeTemplate : TemplateBase
 
     public List<(string typeName, string referenceName, string scope, bool returnsBox)> PromotedFieldReferences = [];
 
+    // The Go methods of the type `m_value` holds. This type does not have them, so a promoted field one of them hides there
+    // is a field here (PromotedForwards).
+    public HashSet<string> WrappedGoMethodNames = new(StringComparer.Ordinal);
+
     // The forwarded fields carrying a [GoName] stamp on the underlying struct, by unescaped C# name: the Go name
     // (StructDeclarationSyntaxExtensions.GetGoNameMembers), which keys the field-box table.
     public Dictionary<string, string> GoNameMembers = new(StringComparer.Ordinal);
@@ -1006,6 +1010,10 @@ internal class InheritedTypeTemplate : TemplateBase
     // depth 0 and shadows the promoted field in Go, and a C# instance property would bind ahead of the extension method
     // the converter emits for it. A reference keeps the underlying's shape — a ref into this wrapper's own storage, or a
     // box rooted in the pointed-to allocation for a path through a pointer embed (StructTypeTemplate explains why).
+    //
+    // A method does not pass to a type defined over this one (`type md MD`, MD with a method Kind over a promoted field
+    // Kind: `md.Kind` is the field). So a hidden field keeps its reference, a static the converter never names for this
+    // type, and the next type's accessor and reference go through it, where `m_value.Kind` is the method (CS1657).
     private string PromotedForwards(HashSet<string> referenceNames)
     {
         StringBuilder result = new();
@@ -1017,12 +1025,22 @@ internal class InheritedTypeTemplate : TemplateBase
             if (ForwardName(GetSimpleName(accessorName)) is not { } name)
                 continue;
 
-            result.Append($"\r\n        [global::System.Diagnostics.CodeAnalysis.UnscopedRef] {ForwardScope(scope)} ref {typeName} {DeclaredName(accessorName, name)} => ref m_value.{accessorName};");
+            string target = $"m_value.{accessorName}";
+
+            if (WrappedGoMethodNames.Contains(GetSimpleName(accessorName).TrimStart('@')))
+            {
+                string referenceName = $"{AddressPrefix}{GetUnsanitizedIdentifier(accessorName)}";
+                target = $"{TypeName}.{referenceName}(ref m_value){(PromotedFieldReferences.Any(reference => reference.referenceName == referenceName && reference.returnsBox) ? ".Value" : "")}";
+            }
+
+            result.Append($"\r\n        [global::System.Diagnostics.CodeAnalysis.UnscopedRef] {ForwardScope(scope)} ref {typeName} {DeclaredName(accessorName, name)} => ref {target};");
         }
 
         foreach ((string typeName, string referenceName, string scope, bool returnsBox) in PromotedFieldReferences)
         {
-            if (ForwardName(referenceName.Substring(AddressPrefix.Length)) is not { } name)
+            string fieldName = referenceName.Substring(AddressPrefix.Length);
+
+            if ((ForwardName(fieldName) ?? (DeclaredGoMethodNames.Contains(fieldName) ? fieldName : null)) is not { } name)
                 continue;
 
             string declared = $"{AddressPrefix}{name}";

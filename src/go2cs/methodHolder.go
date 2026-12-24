@@ -666,6 +666,10 @@ func (v *Visitor) namespaceHides(name string) bool {
 // are converted one at a time; nothing reads it concurrently.
 var holderHiddenTypeClasses map[string]string
 
+// holderSpelledTypes maps each class-qualified spelling holderHiddenTypeName answered for the current
+// method to the type's bare spelling, for respellHolderRecords.
+var holderSpelledTypes map[string]string
+
 // holderHiddenTypes answers the package-level types of the package being converted whose name the
 // package's namespace hides inside a method holder (namespaceHides), each with the class that declares
 // it, for the method funcDecl. In the package class a nested type is read before the namespace's
@@ -726,6 +730,88 @@ func (v *Visitor) holderHiddenTypes(funcDecl *ast.FuncDecl) map[string]string {
 // leaveHolder ends the emission of a method in its holder: what follows stands in the package class.
 func (v *Visitor) leaveHolder() {
 	holderHiddenTypeClasses = nil
+	respellHolderRecords()
+}
+
+// respellHolderRecords gives the metadata records the current method added (GoImplement, GoImplicitConv,
+// GoFieldAccess) the bare spelling of each type the method had to name through its class. A record is an
+// assembly attribute, outside every namespace, where the class alone names nothing for a package of a
+// nested namespace (CS0246 on `test_internal_test_package.test`), and the writer reads a bare name as this
+// package's own: it is the spelling every other method records, so one pair stays one record. A name
+// golib's namespace also declares keeps its class, since `using go;` makes the bare one ambiguous there.
+func respellHolderRecords() {
+	if len(holderSpelledTypes) == 0 {
+		return
+	}
+
+	spelled := holderSpelledTypes
+	holderSpelledTypes = nil
+
+	respell := func(name string) string {
+		return packageQualifiedNameRegex.ReplaceAllStringFunc(name, func(match string) string {
+			if bare, ok := spelled[match]; ok {
+				return bare
+			}
+
+			return match
+		})
+	}
+
+	packageLock.Lock()
+	defer packageLock.Unlock()
+
+	respellSet := func(set hashset.HashSet[string]) {
+		for _, name := range set.Keys() {
+			if bare := respell(name); bare != name {
+				set.Remove(name)
+				set.Add(bare)
+			}
+		}
+	}
+
+	for _, records := range []map[string]hashset.HashSet[string]{interfaceImplementations, promotedInterfaceImplementations,
+		interfaceInheritances, implicitConversions, invertedImplicitConversions, indirectImplicitConversions} {
+		for name, set := range records {
+			respellSet(set)
+
+			if bare := respell(name); bare != name {
+				delete(records, name)
+
+				if existing, ok := records[bare]; ok {
+					existing.UnionWithSet(set)
+				} else {
+					records[bare] = set
+				}
+			}
+		}
+	}
+
+	for _, records := range []map[string]map[string]string{numericConversions, indirectNumericConversions} {
+		for name, targets := range records {
+			for target, valueType := range targets {
+				if bare := respell(target); bare != target {
+					delete(targets, target)
+					targets[bare] = valueType
+				}
+			}
+
+			if bare := respell(name); bare != name {
+				delete(records, name)
+
+				if existing, ok := records[bare]; ok {
+					for target, valueType := range targets {
+						existing[target] = valueType
+					}
+				} else {
+					records[bare] = targets
+				}
+			}
+		}
+	}
+
+	respellSet(adapterClassImplementations)
+	respellSet(closedCarrierImplementations)
+	respellSet(fieldAccessRecords)
 }
 
 // holderHiddenTypeName answers the spelling of the package's type named typeName, a Go name without type
@@ -738,7 +824,17 @@ func holderHiddenTypeName(typeName string) string {
 		return ""
 	}
 
-	return class + "." + getSanitizedIdentifier(getAliasedTypeName(typeName))
+	bare := getSanitizedIdentifier(getAliasedTypeName(typeName))
+
+	if !golibNamespaceName(typeName) {
+		if holderSpelledTypes == nil {
+			holderSpelledTypes = map[string]string{}
+		}
+
+		holderSpelledTypes[class+"."+bare] = bare
+	}
+
+	return class + "." + bare
 }
 
 // holderUnqualifiedTypeName answers typeName, a rendered type, without the class qualifier

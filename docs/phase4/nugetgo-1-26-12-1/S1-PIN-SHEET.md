@@ -1,38 +1,43 @@
-# PIN session S1: sign and push six nugetgo packages built on go.* 1.26.12.1 (runbook section 4)
+# PIN session S1: sign and push the nine nugetgo packages built on go.* 1.26.12.1 (runbook section 4)
 
 > **TEMPLATE (C2, 2026-12-23), for the nugetgo wave against go.* 1.26.12.1 (COORD, 2026-12-23; it follows `docs/PLAN-nugetgo-wave-1-26-10-4.md`).** It is not pasted as
 > it stands. On release day C2 fills its placeholders, all in block 1: `<<SIGNER_SHA>>`, the full SHA of the master
 > commit whose `src/sign-nupkgs.ps1` signs and whose `src/_nugetpush.ps1` pushes; and each kit's full commit on its
-> `claude/c2-nugetgo-1261201-<name>` ref, the one COORD ruled green: hashset `<<KIT_SHA_HASHSET>>`, uuid `<<KIT_SHA_UUID>>`, jwt `<<KIT_SHA_JWT>>`, xsync `<<KIT_SHA_XSYNC>>`, pflag `<<KIT_SHA_PFLAG>>`, mousetrap `<<KIT_SHA_MOUSETRAP>>`. C2 then re-runs
+> `claude/c2-nugetgo-1261201-<name>` ref, the one COORD ruled green: hashset `<<KIT_SHA_HASHSET>>`, uuid `<<KIT_SHA_UUID>>`, jwt `<<KIT_SHA_JWT>>`, xsync `<<KIT_SHA_XSYNC>>`, pflag `<<KIT_SHA_PFLAG>>`, mousetrap `<<KIT_SHA_MOUSETRAP>>`, timefmt `<<KIT_SHA_TIMEFMT>>`, cobra `<<KIT_SHA_COBRA>>`, gojq `<<KIT_SHA_GOJQ>>`. C2 then re-runs
 > `Test-SheetPaste.ps1` on the filled copy and posts it to COORD. Block 1 refuses while any placeholder is left, and
 > refuses a kit ref that has moved since the ruling.
 
-It is one owner sheet for one `dotnet nuget sign` process (one PIN) over six packages, pushed in the order below.
-Nothing is edited at the table. It follows the 1.26.11.1 wave's S1 sheet block for block. What changes: the release, the revisions, the kit refs and their pinned
+It is one owner sheet for one `dotnet nuget sign` process (one PIN) over the whole wave of nine packages, pushed in the order below.
+Nothing is edited at the table. It follows the 1.26.11.1 wave's S1 sheet block for block. What changes: cobra,
+timefmt-go and gojq join it (they had sheets of their own), the release, the revisions, the kit refs and their pinned
 commits, the work folder, block 6's lists, and block 7, which reports exceptions only.
 
 | # | Package | Version | Kit ref |
 |--:|:--|:--|:--|
 | 1 | nugetgo.github.com.ritchiecarroll.hashset | 1.0.0.7 | claude/c2-nugetgo-1261201-hashset |
-| 2 | nugetgo.github.com.google.uuid | 1.6.0.5 | claude/c2-nugetgo-1261201-uuid |
-| 3 | nugetgo.github.com.golang-jwt.jwt.v5 | 5.3.1.5 | claude/c2-nugetgo-1261201-jwt |
-| 4 | nugetgo.golang.org.x.sync | 0.19.0.5 | claude/c2-nugetgo-1261201-xsync |
-| 5 | nugetgo.github.com.spf13.pflag | 1.0.9.5 | claude/c2-nugetgo-1261201-pflag |
+| 2 | nugetgo.github.com.golang-jwt.jwt.v5 | 5.3.1.5 | claude/c2-nugetgo-1261201-jwt |
+| 3 | nugetgo.golang.org.x.sync | 0.19.0.5 | claude/c2-nugetgo-1261201-xsync |
+| 4 | nugetgo.github.com.spf13.pflag | 1.0.9.5 | claude/c2-nugetgo-1261201-pflag |
+| 5 | nugetgo.github.com.google.uuid | 1.6.0.5 | claude/c2-nugetgo-1261201-uuid |
 | 6 | nugetgo.github.com.inconshreveable.mousetrap | 1.1.0.4 | claude/c2-nugetgo-1261201-mousetrap |
+| 7 | nugetgo.github.com.itchyny.timefmt-go | 0.1.8.2 | claude/c2-nugetgo-1261201-timefmt |
+| 8 | nugetgo.github.com.spf13.cobra | 1.10.2.4 | claude/c2-nugetgo-1261201-cobra |
+| 9 | nugetgo.github.com.itchyny.gojq | 0.12.19.2 | claude/c2-nugetgo-1261201-gojq |
 
-None of the six depends on another. cobra (session S2) depends on pflag 1.0.9.5 and mousetrap 1.1.0.4, which S1
-publishes, so S2 starts only after this sheet's block 5 lists both.
+cobra requires pflag 1.0.9.5 and mousetrap 1.1.0.4, and gojq requires timefmt-go 0.1.8.2. All three are in this sheet,
+ahead of the package that needs them. Block 3 checks that each nuspec names exactly those versions. nuget.org accepts a
+package before it lists the package's dependencies (the go.* release pushes its own that way), so nothing waits between them (COORD, 2026-12-23). Until block 5 has
+listed all nine, a restore of cobra or gojq can fail for a user; that lasts minutes, and block 5 watches it.
+gojq is its library root only: `cli` and its closure stay deferred (owner ruling 2026-11-07; the plan, section 2).
 
-**Where this sheet sits (owner ruling, 2026-12-03, made for 1.26.11.2, which never shipped: two sessions).** The owner's FIRST session signs and publishes
-go.* 1.26.12.1 and the tool; it uses neither wave sheet. The wave cannot be packed before that: the pack refuses any
-go.* package that is not the published release. C2 packs and stages the wave once 1.26.12.1 lists on nuget.org's
-flat container, then posts "staged". The owner's SECOND session is this wave: sheet S1 (six packages, one PIN),
-then sheet S2 (cobra, a second PIN). S2 needs S1's block 5 to list pflag 1.0.9.5 and mousetrap 1.1.0.4, which can
-take up to 90 minutes. Either wait for that in the same sitting, or run S2 in a later one; the sheet is the same
-either way. The API key section below applies to the second session.
+**Where this sheet sits (owner ruling, 2026-12-03; COORD, 2026-12-23: it holds for this release).** The owner's FIRST
+session signs and publishes go.* 1.26.12.1 and the tool; it does not use this sheet. The wave cannot be packed before
+that: the pack refuses any go.* package that is not the published release. C2 packs and stages the wave once 1.26.12.1
+lists on nuget.org's flat container, then posts "staged". The SECOND session is this sheet: nine packages, one PIN.
+The API key section below applies to the second session.
 
 **Do not start it until COORD says so.** COORD says so only after: COORD has ruled sections 1-3 green for every
-kit (for mousetrap, its five rows are in its release candidate, linux-arm64's measured or UNMEASURED); and the six
+kit (for mousetrap, its five rows are in its release candidate, linux-arm64's measured or UNMEASURED); and the nine
 conversion commits and their `nuget-<PV>` tags are pushed (runbook 4.5), mousetrap-cs's included.
 
 **A version pushed to nuget.org is permanent.** It can be unlisted, but never deleted or replaced. Every block below
@@ -46,9 +51,8 @@ fix printed: a Windows PowerShell 5.1 window, and a window outside the go2cs clo
 
 ## First: the nugetgo NuGet API key
 
-**One nugetgo key serves all four sheets of this wave (S1 to S4).** The 1.26.11.1 wave's key serves if it has not
-expired: its glob is `nugetgo.*` and its scope is *Push*. This wave pushes no new package ID, so a new key needs
-only *Push only new package versions*. To create one: on nuget.org, your account, **API Keys**, then **Create**:
+The 1.26.11.1 wave's key serves if it has not expired: its glob is `nugetgo.*` and its scope is *Push*. This wave
+pushes no new package ID, so a new key needs only *Push only new package versions*. To create one: on nuget.org, your account, **API Keys**, then **Create**:
 
 - **Glob pattern:** ONE pattern per entry. Type `nugetgo.*` (or `*`). A comma-separated list in that field fails.
 - **Scope:** **Push**, with *Push only new package versions* (or *Push new packages and package versions*).
@@ -105,12 +109,15 @@ This block uses only Windows PowerShell 5.1 syntax, so it runs (and refuses) in 
     $Pub     = Join-Path ([IO.Path]::GetTempPath()) 'nugetgo-1261201-s1'
     # In push order. PV is Base, plus ".Rev" when Rev is not 0 (B3). Requires: the kits this one depends on.
     $Kits = @(
-        [ordered]@{ Name = 'hashset';   Base = '1.0.0';  Rev = '7'; Id = 'nugetgo.github.com.ritchiecarroll.hashset';    CsRepo = 'ritchiecarroll/hashset-cs'; Sha = '<<KIT_SHA_HASHSET>>';   Requires = @() }
-        [ordered]@{ Name = 'uuid';      Base = '1.6.0';  Rev = '5'; Id = 'nugetgo.github.com.google.uuid';               CsRepo = 'ritchiecarroll/uuid-cs'; Sha = '<<KIT_SHA_UUID>>';      Requires = @() }
-        [ordered]@{ Name = 'jwt';       Base = '5.3.1';  Rev = '5'; Id = 'nugetgo.github.com.golang-jwt.jwt.v5';         CsRepo = 'ritchiecarroll/jwt-cs'; Sha = '<<KIT_SHA_JWT>>';       Requires = @() }
-        [ordered]@{ Name = 'xsync';     Base = '0.19.0'; Rev = '5'; Id = 'nugetgo.golang.org.x.sync';                    CsRepo = 'ritchiecarroll/sync-cs'; Sha = '<<KIT_SHA_XSYNC>>';      Requires = @() }
-        [ordered]@{ Name = 'pflag';     Base = '1.0.9';  Rev = '5'; Id = 'nugetgo.github.com.spf13.pflag';               CsRepo = 'ritchiecarroll/pflag-cs'; Sha = '<<KIT_SHA_PFLAG>>';     Requires = @() }
-        [ordered]@{ Name = 'mousetrap'; Base = '1.1.0';  Rev = '4'; Id = 'nugetgo.github.com.inconshreveable.mousetrap'; CsRepo = 'ritchiecarroll/mousetrap-cs'; Sha = '<<KIT_SHA_MOUSETRAP>>'; Requires = @() }
+        [ordered]@{ Name = 'hashset';   Base = '1.0.0';   Rev = '7'; Id = 'nugetgo.github.com.ritchiecarroll.hashset';    CsRepo = 'ritchiecarroll/hashset-cs';     Sha = '<<KIT_SHA_HASHSET>>';     Requires = @() }
+        [ordered]@{ Name = 'jwt';       Base = '5.3.1';   Rev = '5'; Id = 'nugetgo.github.com.golang-jwt.jwt.v5';         CsRepo = 'ritchiecarroll/jwt-cs';         Sha = '<<KIT_SHA_JWT>>';         Requires = @() }
+        [ordered]@{ Name = 'xsync';     Base = '0.19.0';  Rev = '5'; Id = 'nugetgo.golang.org.x.sync';                    CsRepo = 'ritchiecarroll/sync-cs';        Sha = '<<KIT_SHA_XSYNC>>';       Requires = @() }
+        [ordered]@{ Name = 'pflag';     Base = '1.0.9';   Rev = '5'; Id = 'nugetgo.github.com.spf13.pflag';               CsRepo = 'ritchiecarroll/pflag-cs';       Sha = '<<KIT_SHA_PFLAG>>';       Requires = @() }
+        [ordered]@{ Name = 'uuid';      Base = '1.6.0';   Rev = '5'; Id = 'nugetgo.github.com.google.uuid';               CsRepo = 'ritchiecarroll/uuid-cs';        Sha = '<<KIT_SHA_UUID>>';        Requires = @() }
+        [ordered]@{ Name = 'mousetrap'; Base = '1.1.0';   Rev = '4'; Id = 'nugetgo.github.com.inconshreveable.mousetrap'; CsRepo = 'ritchiecarroll/mousetrap-cs';   Sha = '<<KIT_SHA_MOUSETRAP>>';   Requires = @() }
+        [ordered]@{ Name = 'timefmt';   Base = '0.1.8';   Rev = '2'; Id = 'nugetgo.github.com.itchyny.timefmt-go';        CsRepo = 'ritchiecarroll/timefmt-go-cs';  Sha = '<<KIT_SHA_TIMEFMT>>';     Requires = @() }
+        [ordered]@{ Name = 'cobra';     Base = '1.10.2';  Rev = '4'; Id = 'nugetgo.github.com.spf13.cobra';               CsRepo = 'ritchiecarroll/cobra-cs';       Sha = '<<KIT_SHA_COBRA>>';       Requires = @('pflag', 'mousetrap') }
+        [ordered]@{ Name = 'gojq';      Base = '0.12.19'; Rev = '2'; Id = 'nugetgo.github.com.itchyny.gojq';              CsRepo = 'ritchiecarroll/gojq-cs';        Sha = '<<KIT_SHA_GOJQ>>';        Requires = @('timefmt') }
     )
     foreach ($k in $Kits) {
         $k.PV  = if ([int]$k.Rev) { "$($k.Base).$($k.Rev)" } else { $k.Base }
@@ -282,7 +289,7 @@ Checks the flat container and the registration for every package once a minute, 
 }
 ```
 
-## Block 6: deprecate the twenty-four revisions built on go.* 1.26.10.1 to 1.26.11.1
+## Block 6: deprecate the thirty-two revisions built on go.* 1.26.10.1 to 1.26.11.1
 
 **Why.** go.* 1.26.12.1 changes members that compiled code binds, and go.lib's break floor (`GoBreakFloor`) is
 1.26.12.1. Every revision of these packages built on an earlier go.* 1.26 release (1.26.10.1 to 1.26.11.1) has a go.* range that admits
@@ -299,7 +306,7 @@ the floor refuses.
 
 **Ruled IN** (owner, 2026-11-07: "Can deprecate existing published modules, no prob"; COORD ruling 2026-11-08: every
 listed revision that admits the new release and breaks on it; the plan, section 6). Run it only after block 5 has
-listed the new six revisions: the block checks that again before it prints anything, and it changes nothing itself.
+listed the nine new revisions: the block checks that again before it prints anything, and it changes nothing itself.
 nuget.org deprecates from the package's Manage page, signed in, and one save covers every version ticked, so the
 block prints, for each package, the page to open, the versions to tick, the reason, the alternate and the message to
 paste.
@@ -308,7 +315,7 @@ paste.
 . {
     if (-not $GuardOK) { throw 'block 0 has not passed in this window' }
     # The revisions each new one replaces, read on nuget.org's flat container on 2026-12-23, oldest first.
-    $Stale = @{ hashset = @('1.0.0.3', '1.0.0.4', '1.0.0.5', '1.0.0.6'); uuid = @('1.6.0.1', '1.6.0.2', '1.6.0.3', '1.6.0.4'); jwt = @('5.3.1.1', '5.3.1.2', '5.3.1.3', '5.3.1.4'); xsync = @('0.19.0.1', '0.19.0.2', '0.19.0.3', '0.19.0.4'); pflag = @('1.0.9.1', '1.0.9.2', '1.0.9.3', '1.0.9.4'); mousetrap = @('1.1.0', '1.1.0.1', '1.1.0.2', '1.1.0.3') }
+    $Stale = @{ hashset = @('1.0.0.3', '1.0.0.4', '1.0.0.5', '1.0.0.6'); uuid = @('1.6.0.1', '1.6.0.2', '1.6.0.3', '1.6.0.4'); jwt = @('5.3.1.1', '5.3.1.2', '5.3.1.3', '5.3.1.4'); xsync = @('0.19.0.1', '0.19.0.2', '0.19.0.3', '0.19.0.4'); pflag = @('1.0.9.1', '1.0.9.2', '1.0.9.3', '1.0.9.4'); mousetrap = @('1.1.0', '1.1.0.1', '1.1.0.2', '1.1.0.3'); timefmt = @('0.1.8', '0.1.8.1'); cobra = @('1.10.2', '1.10.2.1', '1.10.2.2', '1.10.2.3'); gojq = @('0.12.19', '0.12.19.1') }
     foreach ($k in $Kits) {
         try { $listed = @((Invoke-RestMethod "https://api.nuget.org/v3-flatcontainer/$($k.Id.ToLowerInvariant())/index.json").versions) } catch { $listed = @() }
         if ($listed -notcontains $k.PV.ToLowerInvariant()) { throw "nuget.org does not list $($k.Id) $($k.PV) yet: run block 5 first; deprecate nothing" }
@@ -331,7 +338,7 @@ paste.
 
 Reply with one line. When nothing is red, that line is all:
 
-- `S1 done`: every block printed its OK lines, and block 6's twenty-four deprecations are saved.
+- `S1 done`: every block printed its OK lines, and block 6's thirty-two deprecations are saved.
 - `S1 red at block <n>`, then that block's red line (the `STOP` line, or the error text) and nothing after it.
 
 Do not paste the signer's or the build's own output: it contains local paths.

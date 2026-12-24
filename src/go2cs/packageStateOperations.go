@@ -84,6 +84,7 @@ func resetPackageState(pkg *packages.Package) {
 	importedPointerAdapterPrefixes = make(map[string]string)
 	importedValueImplements = hashset.HashSet[string]{}
 	importedForeignInterfaceImplementKeys = hashset.HashSet[string]{}
+	importedImplementRecords = make(map[string][]importedImplementRecord)
 	importedRefPrimaries = hashset.HashSet[string]{}
 	packageRefPrimaryRecords = nil
 	importedSStringTwins = hashset.HashSet[string]{}

@@ -323,7 +323,7 @@ func (v *Visitor) cgoStructElementBox(indexExpr *ast.IndexExpr) (string, bool) {
 		return door, true
 	}
 
-	element := convertToCSTypeName(v.getScopeCheckedTypeName(v.info.TypeOf(indexExpr)))
+	element := v.scopeCheckedCSTypeName(v.info.TypeOf(indexExpr))
 
 	switch cgoStructIndexBase(v.info.TypeOf(indexExpr.X)) {
 	case "slice", "array":

@@ -785,6 +785,16 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		// transitive import closure (CS0576) so alias emission and every package-qualifier
 		// render Δ-renames them consistently.
 		computeImportAliasRenames(files, packageTypes, packageNamespace, options.go2csPath, goosOfTarget(options.targetPlatform), false)
+
+		// A -recurse -tests conversion writes a module's production files for the test assembly too, which compiles them
+		// under the recompile model. A package only that assembly reaches (go.opentelemetry.io, through the tests' own
+		// import of grpc) makes `go.go` a namespace there, so the usings escape the root: `global::go.` binds the same
+		// in both assemblies. The renames are not taken from the test half (see includeSiblingClosure), and a standard
+		// library package keeps the bytes the corpus holds.
+		if options.recurse && options.convertTests && dependencyClosureShadowsRoot(siblingClosureImportPaths) {
+			packageChildNamespaces[RootNamespace+"."+RootNamespace] = true
+		}
+
 		computeSelfAlias(packageTypes, packageNamespace)
 
 		// Find unexported types used as exported struct fields so they can be emitted as public

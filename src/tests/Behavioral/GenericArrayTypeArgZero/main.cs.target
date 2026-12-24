@@ -79,6 +79,39 @@ internal static T /*r*/ pick<T, Tᴀ>(T a, T b, bool first)
     return r;
 }
 
+internal static ж<T> boxed<T, Tᴀ>(T v)
+    where Tᴀ : IGoArrayDims
+{
+    v = v.ΔCopy();
+
+    var p = Ꮡ(v.ΔCopy());
+    return p;
+}
+
+internal static (T, bool) boxedCopy<T, Tᴀ>(T v)
+    where Tᴀ : IGoArrayDims
+{
+    v = v.ΔCopy();
+
+    var p = Ꮡ(v.ΔCopy());
+    return (p.ValueSlot.ΔCopy(), AreEqual(p.ValueSlot, v));
+}
+
+// Hoisted @string literals (single allocation; Go keeps these in RODATA)
+private static readonly @string textˢ = "text"u8;
+
+internal static void boxes() {
+    var a = array<nint>([1, 2]);
+    var (p, q) = (boxed<array<nint>, ᴀ2>(a), boxed<nint, ᴀnone>((nint)5));
+    (a[0], q.Value) = (9, q.Value + 1);
+    var (c, same) = boxedCopy<array<@string>, ᴀ1>(array<@string>(["s"]));
+    var (d, sameInt) = boxedCopy<nint, ᴀnone>(7);
+    var (e, sameStruct) = boxedCopy<withArray, ᴀnone>(new withArray(array<nint>([3, 4])));
+    var evalᴛ1 = boxed<@string, ᴀnone>(textˢ);
+    var evalᴛ2 = boxed<slice<nint>, ᴀnone>(slice<nint>([6]));
+    fmt.Println("boxed:", p.Value.Clone(), q.Value, evalᴛ1.Value, evalᴛ2.ValueSlot, c.Clone(), same, d, sameInt, e.ΔClone(), sameStruct);
+}
+
 internal static partial void main() {
     var (a, b) = z<array<byte>, ᴀ16>();
     fmt.Println("[16]byte:", a, b);
@@ -112,6 +145,8 @@ internal static partial void main() {
     fmt.Println("maps.Equal hit:", maps.Equal<map<@string, array<nint>>, map<@string, array<nint>>, @string, array<nint>>(m1, GoReflect.WithMapElemDims(new map<@string, array<nint>>{["a"] = array<nint>([1, 2])}, 2)));
 
     elements();
+    boxes();
+    stores();
 }
 
 } // end main_package

@@ -100,6 +100,56 @@ func TestTestClosureDiscoveryAddsNoOrderEdges(t *testing.T) {
 	}
 }
 
+// TestTestClosureDiscoveryAddsARecompiledHelper: a package only p's external test imports, and which imports p, is
+// loaded as the recompiled copy `h [p.test]` alone when p also has an internal test, since `./...` passes over its
+// testdata directory. It joins the
+// convert-set, as every other package the tests need does; the external test package itself does not.
+func TestTestClosureDiscoveryAddsARecompiledHelper(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	if testing.Short() {
+		t.Skip("integration test: loads the fixture module via go/packages")
+	}
+
+	root := t.TempDir()
+	moduleDir := filepath.Join(root, "app")
+	writeModuleFile(t, filepath.Join(moduleDir, "go.mod"), "module example.test/recompiled\n\ngo 1.23\n")
+	writeModuleFile(t, filepath.Join(moduleDir, "p", "p.go"), "package p\n\nfunc P() int { return 1 }\n")
+	writeModuleFile(t, filepath.Join(moduleDir, "p", "p_test.go"), "package p_test\n\nimport (\n\t\"testing\"\n\n\t\"example.test/recompiled/p/testdata/helper\"\n)\n\n"+
+		"func TestP(t *testing.T) {\n\tif helper.Twice() != 2 {\n\t\tt.Fatal(helper.Twice())\n\t}\n}\n")
+	writeModuleFile(t, filepath.Join(moduleDir, "p", "internal_test.go"), "package p\n\nimport \"testing\"\n\nfunc TestInternal(t *testing.T) {}\n")
+	writeModuleFile(t, filepath.Join(moduleDir, "p", "testdata", "helper", "helper.go"),
+		"package helper\n\nimport \"example.test/recompiled/p\"\n\nfunc Twice() int { return 2 * p.P() }\n")
+
+	options := Options{goRoot: build.Default.GOROOT, goPath: build.Default.GOPATH, go2csPath: filepath.Join(root, "runtime"),
+		recurseOutputRoot: filepath.Join(root, "out"), recurse: true, targetPlatform: runtime.GOOS + "/" + runtime.GOARCH, indentSpaces: 4}
+
+	if options.goRoot == "" {
+		options.goRoot = runtime.GOROOT()
+	}
+
+	build.Default.GOROOT = options.goRoot
+
+	converter := NewModuleConverter(options)
+	converter.includeTestClosure = true
+
+	if err := converter.ConvertModule(moduleDir); err != nil {
+		t.Fatalf("ConvertModule with the test closure: %v", err)
+	}
+
+	paths := make([]string, 0, len(converter.graph.packages))
+
+	for path := range converter.graph.packages {
+		paths = append(paths, path)
+	}
+
+	slices.Sort(paths)
+
+	if want := []string{"example.test/recompiled/p", "example.test/recompiled/p/testdata/helper"}; !slices.Equal(paths, want) {
+		t.Errorf("convert-set %v, want %v", paths, want)
+	}
+}
+
 // A package that fails in -tests -recurse's phase A is named by the run and fails it, as `go test ./...` fails the
 // build of every package that imports one it cannot compile (R-RECURSE-TESTCLOSURE-FAILED-EXIT, P6's arms A1-A6).
 // Before, phase B named a failed package only when it had tests and re-converted it; an untested or third-party

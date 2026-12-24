@@ -10,10 +10,15 @@
 // importing type aliases at a namespace level.
 
 // <ImportedTypeAliases>
+global using ifacelibꓸFigure = go.EmbeddedIfaceSecondAssert.shapes_package.Shape;
+global using ifacelibꓸOpen = go.EmbeddedIfaceSecondAssert.ifacelib_package.hidden;
 // </ImportedTypeAliases>
 
 using go;
 using static go.main_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -40,22 +45,43 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<DeepDoc, io_package.Reader>]
 [assembly: GoImplement<NV, Namer>]
 [assembly: GoImplement<NV, Worker>(Promoted = true)]
 [assembly: GoImplement<NV, Worker>]
+[assembly: GoImplement<ReadWriter, io_package.Reader>]
+[assembly: GoImplement<ReadWriter, io_package.Writer>(Promoted = true)]
+[assembly: GoImplement<ReadWriter, io_package.Writer>]
+[assembly: GoImplement<Reader, io_package.Reader>(Promoted = true)]
+[assembly: GoImplement<Registry, go.EmbeddedIfaceSecondAssert.ifacelib_package.Registry>]
+[assembly: GoImplement<figure, Namer>]
+[assembly: GoImplement<hiddenByNumber, go.EmbeddedIfaceSecondAssert.ifacelib_package.Registry>]
 [assembly: GoImplement<impl, Namer>]
 [assembly: GoImplement<impl, Worker>]
 [assembly: GoImplement<impl, worker>]
+[assembly: GoImplement<libHolder, go.EmbeddedIfaceSecondAssert.ifacelib_package.Pair>(Promoted = true)]
+[assembly: GoImplement<lowOption, go.EmbeddedIfaceSecondAssert.ifacelib_package.Registry>(Promoted = true)]
 [assembly: GoImplement<nameOwn, Namer>]
+[assembly: GoImplement<nearPair, pair>(Pointer = true)]
+[assembly: GoImplement<nearPairOnly, pair>(Promoted = true)]
+[assembly: GoImplement<nearPairOnly, pair>]
 [assembly: GoImplement<nv, worker>(Promoted = true)]
+[assembly: GoImplement<otherPair, pair>]
 [assembly: GoImplement<outer, go.EmbeddedIfaceSecondAssert.ifacelib_package.Hidden>(Promoted = true)]
 [assembly: GoImplement<outerG, Source<nint>>(Promoted = true)]
 [assembly: GoImplement<outerp, go.EmbeddedIfaceSecondAssert.ifacelib_package.Hidden>(Promoted = true)]
+[assembly: GoImplement<ownHolder, Pair>(Promoted = true)]
+[assembly: GoImplement<ownHolder, Pair>]
 [assembly: GoImplement<pairHolder, pair>(Promoted = true)]
 [assembly: GoImplement<pairImpl, pair>]
 [assembly: GoImplement<partialG, Namer>]
 [assembly: GoImplement<sourceImpl, Namer>]
 [assembly: GoImplement<sourceImpl, Source<nint>>]
+[assembly: GoImplement<strings_package.Builder, io_package.Writer>(Pointer = true)]
+[assembly: GoImplement<strings_package.Reader, io_package.Reader>(Pointer = true)]
+[assembly: GoImplement<third, Pair>]
+[assembly: GoImplement<throughNear, pair>(Pointer = true)]
+[assembly: GoImplement<throughNear, pair>]
 [assembly: GoImplement<wrap, go.EmbeddedIfaceSecondAssert.ifacelib_package.Hidden>(Promoted = true)]
 [assembly: GoImplement<wrapG, Namer>]
 [assembly: GoImplement<wrapG, Source<nint>>(Promoted = true)]
@@ -65,6 +91,10 @@ using static go.main_package;
 // <ImplicitConversions>
 // </ImplicitConversions>
 
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(Doc))]
+
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
 // can name the GO file and line a frame was converted from rather than the emitted C# one.
@@ -73,10 +103,12 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("EmbeddedIfaceSecondAssert.go", "EmbeddedIfaceSecondAssert.cs", "ACNCgoKCABgoABIeggAIDAAWJIIADBAADg6CgpSmgpSmgpSClJS0xAAQCIKClIKCgpSCgoKCgoKCgoKCgoKCgpaCgoKWgoKCgpSUgIKUpIKUlJSAgpSklIKCkoKUpII=", "202-207:1", "", "255=Invoke/1/1/5")]
+[assembly: GoPositionMap("EmbeddedIfaceSecondAssert.go", "EmbeddedIfaceSecondAssert.cs", "ACdKgoKCABgoABIeggAIDAAUHgARFoIAGhYAEBQAFhIAhAGMAYIADBAADg6CgpSmgpSmgpSClJS0xAAtFoKClIKCgpSCgoKCgoKCgoKCgoKCgpaCgoKWgoKCgpSUgIKUpIKUlJSCgpSClKKCgoKCgoKCgoKmgoKCgoKCgpSCgoKCpoKCgpSyiqKCgoKmgoKCgrKCgoKClICClKSUgoKSgpSkgpSS", "387-392:1", "", "576=Invoke/1/1/5")]
 // </GoSourcePositionMaps>
 
 namespace go;
+
+using static go.main_package;
 
 [GoPackage("main")]
 [GoTestMatchingConsoleOutput]
@@ -98,26 +130,57 @@ public static partial class main_package
     internal partial interface namer {}
     internal partial interface pair {}
     internal partial interface worker {}
+    internal partial struct figure {}
     internal partial struct firstOwn {}
+    internal partial struct hiddenByField {}
+    internal partial struct hiddenByMethod {}
+    internal partial struct hiddenByNumber {}
+    internal partial struct hiddenByTwo {}
+    internal partial struct hiddenInLib {}
     internal partial struct impl {}
+    internal partial struct libHolder {}
+    internal partial struct lowEntry {}
+    internal partial struct lowOption {}
+    internal partial struct lowerEntry {}
+    [GoLocalName("local")] internal partial struct main_local {}
     internal partial struct mixedPair {}
     internal partial struct nameOwn {}
+    internal partial struct nearPair {}
+    internal partial struct nearPairOnly {}
     internal partial struct nv {}
+    internal partial struct otherPair {}
     internal partial struct outer {}
     internal partial struct outerG {}
     internal partial struct outerp {}
+    internal partial struct overOpen {}
+    internal partial struct overOpenPointer {}
+    internal partial struct overShown {}
+    internal partial struct ownHolder {}
     internal partial struct ownOther {}
     internal partial struct pairHolder {}
     internal partial struct pairImpl {}
     internal partial struct partial {}
     internal partial struct partialG {}
     internal partial struct sourceImpl {}
+    internal partial struct third {}
+    internal partial struct throughNear {}
+    internal partial struct twoDepths {}
+    internal partial struct twoProviders {}
     internal partial struct wrap {}
     internal partial struct wrapG {}
     public partial interface Namer {}
+    public partial interface Pair {}
     public partial interface Source<T> {}
     public partial interface Worker {}
+    public partial struct DeepDoc {}
+    [GoBoxViews] public partial struct Doc {}
+    public partial struct Drawing {}
     public partial struct NV {}
+    public partial struct PointerDoc {}
+    public partial struct PointerDrawing {}
+    public partial struct ReadWriter {}
+    public partial struct Reader {}
+    public partial struct Registry {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -127,6 +190,31 @@ public static partial class main_package
     // item of the project guarantees.
 
     // <ImportInitializers>
+    [GoInit] internal static void initᴛᴛimportꓸerrors() => builtin.initPackage(typeof(errors_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸio() => builtin.initPackage(typeof(io_package));
+    [GoInit] internal static void initᴛᴛimportꓸstrings() => builtin.initPackage(typeof(strings_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(main_package.hiddenByMethod)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class mainᴛhiddenByMethod;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class mainᴛhiddenByMethod {
+    [global::go.GoPromoted(Depth = 2)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string First(this hiddenByMethod recvᴛ) => main_package.First⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 2)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Second(this hiddenByMethod recvᴛ) => main_package.Second⁔(recvᴛ);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string pair(this hiddenByMethod _) => main_package.pair⁔(_);
+}
+// </MethodForwarders>

@@ -94,4 +94,12 @@ internal static class GoFieldMetadata
 
         return fields;
     }
+
+    /// <summary>
+    /// Whether <paramref name="type"/> reports no instance field, asked without <see cref="InstanceFields"/>' refusal by a
+    /// caller that can answer for the type another way.
+    /// </summary>
+    [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2070", Justification = GoTypeRegistry.RegisteredTypeJustification)]
+    internal static bool ReportsNoFields(Type type) =>
+        type == WithheldForTest || type.GetFields(InstanceFieldFlags).Length == 0;
 }

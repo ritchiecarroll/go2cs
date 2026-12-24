@@ -1,3 +1,5 @@
+global using anyKey = object;
+
 namespace go;
 
 using errors = errors_package;
@@ -60,6 +62,117 @@ internal static void setCore<K, V, M>(map<@string, M> m, K k, V v)
     _ = v;
 }
 
+partial struct failure {
+    internal nint code;
+}
+
+internal static @string Error(this ref failure f) { return fmt.Sprint("failure ", f.code); }
+
+partial struct tally {
+    internal nint n;
+}
+
+internal static nint get(this tally t) { return t.n; }
+
+internal static UntypedInt limit => 7;
+
+internal static void values() {
+    var config = new map<@string, map<@string, any>>{["server"] = new map<@string, any>{}};
+    config["server"].Set("port", (nint)8080);
+    config["server"].Set("ratio", 0.5D);
+    config["server"].Set("letter", (rune)'x');
+    config["server"].Set("name", (@string)"n");
+    config["server"].Set("on", true);
+    config["server"].Set("limit", (nint)(limit));
+    config["server"].Set("shift", (nint)(1 << 3));
+    config["server"].Set("none", default);
+    config["server"].Set("nil", (ж<failure>)nil);
+    var (port, ok) = config["server"]["port"]._<nint>(ᐧ);
+    fmt.Println(port, ok, AreEqual(config["server"]["port"], ((any)(nint)8080)), config["server"]["none"] == nil, config["server"]["nil"] == nil);
+    foreach (var (_, k) in range(slice<@string>(["port", "ratio", "letter", "name", "on", "limit", "shift", "nil"]))) {
+        fmt.Printf("%s %T, "u8, k, config["server"][k]);
+    }
+    fmt.Println();
+
+    var failures = new map<@string, map<nint, error>>{["x"] = new map<nint, error>{}};
+    failures["x"].Set(1, new failureжerror(Ꮡ(new failure(1))));
+    var evalᴛ1 = errors.New("two");
+    failures["x"].Set(2, evalᴛ1);
+    failures["x"].Set(3, default);
+    ref var f = ref heap<ж<failure>>(out var Ꮡf);
+    var evalᴛ2 = failures["x"][3] == nil;
+    var evalᴛ3 = errors.As(failures["x"][1], Ꮡf);
+    fmt.Println(failures["x"][1], failures["x"][2], evalᴛ2, evalᴛ3, f.code);
+
+    var n = (byte)250;
+    var narrow = new map<@string, map<nint, byte>>{["x"] = new map<nint, byte>{}};
+    narrow["x"].Set(1, (byte)(n + 10));
+    narrow["x"].Set(2, (byte)(n << 1));
+    narrow["x"].Set(3, (byte)'c');
+
+    var Δarray = array<nint>([1, 2]);
+    var arrays = GoReflect.WithMapElemDims(new map<@string, map<nint, array<nint>>>{["x"] = GoReflect.WithMapElemDims(new map<nint, array<nint>>{}, 2)}, 2);
+    arrays["x"].Set(1, Δarray.Clone());
+    Δarray[0] = 9;
+
+    var t = new tally(1);
+    var calls = slice<map<@string, Func<nint>>>([new map<@string, Func<nint>>{}]);
+    var tʗ1 = t;
+        calls[0].Set("get", () => tʗ1.get());
+    t.n = 2;
+
+    var receive = new map<@string, map<nint, /*<-*/channel<nint>>>{["x"] = new map<nint, /*<-*/channel<nint>>{}};
+    receive["x"].Set(1, new channel<nint>(3).AsRecvOnly());
+    fmt.Println(narrow, arrays.OrTypedNil(2L), calls[0]["get"](), cap(receive["x"][1]));
+    fmt.Printf("%T\n"u8, (receive["x"][1]).AsRecvOnly());
+}
+
+partial struct named /*num:nint*/;
+
+internal static @string Error(this named n) { return fmt.Sprint("named ", (nint)n); }
+
+internal static void byPointer(map<@string, map<ж<failure>, nint>> m, ж<failure> Ꮡf) {
+    ref var f = ref Ꮡf.DerefOrNull();
+
+    m["p"].Set(Ꮡf, f.code);
+    builtin.MapRef(m["p"])[Ꮡf]++;
+}
+
+internal static void keys() {
+    var (nested, single) = (new map<@string, map<any, @string>>{["a"] = new map<any, @string>{}}, new map<any, @string>{});
+    (builtin.MapRef(nested["a"])[(nint)2], single[(nint)2]) = ("", "");
+    nested["a"].Set((nint)2, "int");
+    single[(nint)2] = "int";
+    nested["a"].Set((nint)(limit), "constant");
+    single[(nint)(limit)] = "constant";
+    nested["a"].Set((nint)(limit + 1), "sum");
+    single[(nint)(limit + 1)] = "sum";
+    nested["a"].Set((nint)(1 << 4), "shift");
+    single[(nint)(1 << 4)] = "shift";
+    nested["a"].Set((rune)'x', "rune");
+    single[(rune)'x'] = "rune";
+    nested["a"].Set((@string)"s", "string");
+    single[(@string)"s"] = "string";
+    nested["a"].Set((int32)2, "int32");
+    single[(int32)2] = "int32";
+    foreach (var (_, key) in range(slice<any>([(nint)2, (nint)7, (nint)8, (nint)16, (rune)'x', (@string)"s", (int32)2]))) {
+        fmt.Print(nested["a"][key], " ", nested["a"][key] == single[key], ", ");
+    }
+    fmt.Println(len(nested["a"]), len(single));
+
+    var counted = new map<@string, map<anyKey, nint>>{["a"] = new map<anyKey, nint>{}};
+    counted["a"].Set((nint)2, 1);
+    builtin.MapRef(counted["a"])[(nint)2]++;
+    builtin.MapRef(counted["a"])[(nint)2] += 5;
+    var f = Ꮡ(new failure(7));
+    var pointers = new map<@string, map<ж<failure>, nint>>{["p"] = new map<ж<failure>, nint>{}};
+    byPointer(pointers, f);
+    var failures = slice<map<error, nint>>([new map<error, nint>{}]);
+    failures[0].Set(new failureжerror(f), 1);
+    failures[0].Set(((named)3), 2);
+    fmt.Println(counted["a"][(nint)2], len(counted["a"]), pointers["p"][f], failures[0][new failureжerror(f)], failures[0][((named)3)], len(failures[0]));
+}
+
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly @string setˢ = "set"u8;
 
@@ -68,6 +181,9 @@ internal partial struct main_anon /*dyn*/ {
 }
 
 internal static void main() { GoFrame ᒐ = default; try {
+    values();
+    keys();
+
     var m = new map<@string, map<@string, nint>>{["x"] = new map<@string, nint>{["y"] = 1}};
     builtin.MapRef(m["x"])["y"]++;
     builtin.MapRef(m["x"])["new"]--;

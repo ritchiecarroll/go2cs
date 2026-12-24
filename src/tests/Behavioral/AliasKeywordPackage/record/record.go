@@ -4,3 +4,8 @@ package record
 
 // Entry is a defined type named in flags' method signature.
 type Entry int
+
+// Index and Page are aliases, which a program writes as literals: record.Index{…}.
+type Index = map[string]Entry
+
+type Page = struct{ First Entry }

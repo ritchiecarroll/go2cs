@@ -132,6 +132,10 @@ public class RecoverModelTests
             ("with an argument", (ref GoFrame frame) => defer(RecovererOf, (nint)1, ref frame, recovers: true), true),
             ("with a result", (ref GoFrame frame) => deferᶠ(RecovererWithResult, ref frame, recovers: true), true),
             ("behind the converter's closure", (ref GoFrame frame) => defer(() => Recoverer(), ref frame, recovers: true), true),
+            ("a delegate made at run time, as reflect.MakeFunc makes it", (ref GoFrame frame) =>
+                defer((Action)GoReflect.MakeGoFuncDelegate(typeof(Action), _ => { Recoverer(); return null; }), ref frame, recovers: true), true),
+            ("one with an argument", (ref GoFrame frame) =>
+                defer((Action<nint>)GoReflect.MakeGoFuncDelegate(typeof(Action<nint>), _ => { Recoverer(); return null; }), (nint)1, ref frame, recovers: true), true),
             ("a delegate over its delegate", (ref GoFrame frame) => defer(new Action(((Action)Recoverer).Invoke), ref frame, recovers: true), true),
             ("a method of an interface", (ref GoFrame frame) => defer(implementation.Method, ref frame, recovers: true), true),
             ("a helper", (ref GoFrame frame) => defer(Helper, ref frame, recovers: true), false),

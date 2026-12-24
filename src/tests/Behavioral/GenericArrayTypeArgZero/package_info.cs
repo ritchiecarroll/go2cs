@@ -42,6 +42,11 @@ using static go.main_package;
 // <ImplicitConversions>
 // </ImplicitConversions>
 
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(kept<>))]
+[assembly: GoFieldAccess(typeof(pair))]
+
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
 // can name the GO file and line a frame was converted from rather than the emitted C# one.
@@ -51,7 +56,8 @@ using static go.main_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("elements.go", "elements.cs", "AAsckNKggKKQkqCAgKKggMKggKKQgpCSwKKQgpCCkIKUoICkoAAKCKKCiIKmooKm0qKClKbCpqKCqJCUwoLSgoLCgtaCgoKCgoKCloKCgoKC", "62-62:1")]
-[assembly: GoPositionMap("main.go", "main.cs", "AAwkooKC5qKCqMKowoLsooKmoqbigpSmpoKClIKUgpSClIKClJSCgoKCgoKCmIKClA==")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAwkooKC5qKCqMKowoLsooKmoqbigpSmqsKEpsKE1oKCgoKCgoLGgoKUgpSClIKUgoKUlIKCgoKCgoKYgoKUgoI=")]
+[assembly: GoPositionMap("stores.go", "stores.cs", "AAoU7qKChIKmwoSCpsKEgqbChKbChISCpqKChIKmooSCpsKEgqaihIKmooSCpsKCgoKCpsKChIKmgoKEgqaigoKSgpKCgpKCgoKCkoKSgoKSgpKCgMaCgJKAkoCSgJKAkoA=", "136-136:1;140-140:1;140-140:2;141-141:3;141-141:4;142-142:5;142-142:6;143-143:7;143-143:8;144-144:9;144-144:10;145-145:11;145-145:12")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -69,8 +75,10 @@ public static partial class main_package
     // <TypeAccessibility>
     [GoValueClone("id")] internal partial struct held {}
     [GoValueClone("a")] internal partial struct holder {}
+    [GoBoxViews] [GoValueClone("V")] internal partial struct kept<T> {}
     [GoValueClone("a")] internal partial struct localStruct_s<V> {}
     [GoValueClone("a")] internal partial struct localStruct_type<V> {}
+    [GoValueClone("A")] internal partial struct pair {}
     [GoValueClone("a")] internal partial struct withArray {}
     // </TypeAccessibility>
 

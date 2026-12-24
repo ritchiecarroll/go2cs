@@ -81,4 +81,46 @@ func main() {
 		return nil
 	}(out, 6)
 	fmt.Println("litmulti:", <-out)
+
+	stringAsAny()
+}
+
+type label string
+
+// stringAsAny starts a literal of one parameter, an empty interface, with a string. As a void(object) the literal also
+// fits golib's goǃ of a WaitCallback, whose next parameter is the caller's file, a C# string that a Go string converts
+// to: the goroutine ran with x nil. The other arguments and the other callees are the controls.
+func stringAsAny() {
+	any1 := make(chan any)
+	text := "text"
+	go func(x any) { any1 <- x }("constant")
+	fmt.Println("any constant:", <-any1)
+	go func(x any) { any1 <- x }(text)
+	fmt.Println("any variable:", <-any1)
+	go func(x interface{}) { any1 <- x }(text + "!")
+	fmt.Println("any expression:", <-any1)
+	for _, name := range []string{"loop"} {
+		go func(x any) bool { any1 <- x; return true }(name)
+		fmt.Println("any loop:", <-any1)
+	}
+	go func(x any) { any1 <- x }(label("defined"))
+	fmt.Println("any defined:", <-any1)
+	go func(x any) { any1 <- x }(5)
+	fmt.Println("any int:", <-any1)
+	go func(x any) { any1 <- x }(nil)
+	fmt.Println("any nil:", <-any1)
+	go func(x any, n int) { any1 <- x }(text, 1)
+	fmt.Println("any two:", <-any1)
+	go func(x string) { any1 <- x }(text)
+	fmt.Println("string:", <-any1)
+	send := func(x any) { any1 <- x }
+	go send(text)
+	fmt.Println("any value:", <-any1)
+	done := make(chan bool)
+	go func() {
+		defer func(x any) { any1 <- x }(text)
+		done <- true
+	}()
+	<-done
+	fmt.Println("any deferred:", <-any1)
 }

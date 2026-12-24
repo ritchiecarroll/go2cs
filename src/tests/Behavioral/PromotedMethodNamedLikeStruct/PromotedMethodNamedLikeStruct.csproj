@@ -187,6 +187,7 @@
     <ProjectReference Include="$(go2csPath)core/golib/golib.csproj" />
 
     <ProjectReference Include="$(go2csPath)core/fmt/fmt.csproj" />
+    <ProjectReference Include="embedded/PromotedMethodNamedLikeStruct.embedded.csproj" />
     <ProjectReference Include="sdk/PromotedMethodNamedLikeStruct.sdk.csproj" />
     <ProjectReference Include="trace/PromotedMethodNamedLikeStruct.trace.csproj" />
   </ItemGroup>

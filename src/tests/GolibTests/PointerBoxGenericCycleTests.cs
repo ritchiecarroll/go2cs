@@ -37,7 +37,13 @@ namespace GolibTests;
 /// <c>slice&lt;T&gt;</c> for the same reason). The second control holds the reader to that distinction.
 /// </para>
 /// <para>
-/// It guards this edge, not the absence of every cycle: a different growth path would pass here. The
+/// <c>array&lt;T&gt;</c> has the same edge one level up: it may name <c>ElemRefBox&lt;T&gt;</c>, but a member that names
+/// the element box, or an array or a slice, of <c>array&lt;T&gt;</c> itself asks for a deeper array each lap. A type test
+/// in <c>PointerOfLength</c> did so. A box of <c>array&lt;T&gt;</c> is reached as <c>ж&lt;array&lt;T&gt;&gt;</c>, whose
+/// virtuals the element box overrides. Every generic type of golib is read for that shape, not the array alone.
+/// </para>
+/// <para>
+/// It guards these two edges, not the absence of every cycle: a different growth path would pass here. The
 /// publish-time count of IL3054 lines is the general reading.
 /// </para>
 /// </remarks>
@@ -90,6 +96,47 @@ public class PointerBoxGenericCycleTests
     }
 
     [TestMethod]
+    public void NoGenericTypeNamesAContainerOfItself()
+    {
+        List<string> offenders = [];
+        int types = 0, methods = 0;
+
+        foreach (Type type in typeof(ж<>).Assembly.GetTypes().Where(type => type.IsGenericTypeDefinition))
+        {
+            types++;
+
+            foreach (MethodBase method in DeclaredMethods(type))
+            {
+                methods++;
+
+                if (TypesNamedBy(method).Any(named => IsContainerOfItself(named, type)))
+                    offenders.Add($"{type.Name}.{method.Name}");
+            }
+        }
+
+        // A reader that finds no types cannot find an offender either.
+        Assert.IsTrue(types > 100 && methods > 1000, $"read only {methods} methods of {types} generic types: the walk is not seeing golib");
+
+        Assert.AreEqual(0, offenders.Count,
+            $"a generic type names an element box, an array or a slice of itself in: {string.Join(", ", offenders.Distinct())}. Native AOT " +
+            "expands that to its cut-off (array<T> -> ElemRefBox<array<T>> -> array<array<T>> -> ...). For the element box, ask the " +
+            "ж<array<T>> instead, whose virtuals it overrides (TryGetElementStorage in ж.cs)");
+    }
+
+    [TestMethod]
+    public void TheReaderSeesAContainerOfTheOwnArrayWhereThereIsOne()
+    {
+        // The positive control of the array's reading, and its negative one: the element box of T is no container of array<T>.
+        const BindingFlags Hidden = BindingFlags.NonPublic | BindingFlags.Static;
+
+        Assert.IsTrue(TypesNamedBy(typeof(OwnPointee<>).GetMethod(nameof(OwnPointee<int>.TestsForTheElementBoxOfAnArray), Hidden)!).Any(named => IsContainerOfItself(named, typeof(array<>))),
+            "the IL reader did not report ElemRefBox<array<T>> for a method whose body is `box is ElemRefBox<array<T>>`: it cannot guard anything");
+
+        Assert.IsFalse(TypesNamedBy(typeof(OwnPointee<>).GetMethod(nameof(OwnPointee<int>.TestsForTheElementBox), Hidden)!).Any(named => IsContainerOfItself(named, typeof(array<>))),
+            "the reader took ElemRefBox<T> for a container of array<T>");
+    }
+
+    [TestMethod]
     public void TheReaderSeesAnElementBoxTypeTestWhereThereIsOne()
     {
         // The positive control: the same reader over a method of a generic TYPE that tests for the element box
@@ -123,6 +170,11 @@ public class PointerBoxGenericCycleTests
             return box is ElemRefBox<T>;
         }
 
+        internal static bool TestsForTheElementBoxOfAnArray(ж<array<T>> box)
+        {
+            return box is ElemRefBox<array<T>>;
+        }
+
         internal static bool TestsForAnotherElementBox<Telem>(ж<Telem> box)
         {
             return box is ElemRefBox<Telem>;
@@ -135,6 +187,31 @@ public class PointerBoxGenericCycleTests
     {
         return type.IsGenericType && type.GetGenericTypeDefinition() == typeof(ElemRefBox<>) &&
                Flatten(type.GetGenericArguments()[0]).Any(argument => argument.IsGenericParameter && argument.DeclaringMethod is null && argument.GenericParameterPosition == 0);
+    }
+
+    // An element box, an array or a slice of the type itself, or of a type it is nested in, over the type's OWN parameters: the
+    // step that asks for a deeper type each lap. ж<array<T>> is not one: a pointer names no container of its pointee.
+    private static bool IsContainerOfItself(Type named, Type itself)
+    {
+        if (!named.IsGenericType || named.GetGenericTypeDefinition() is var container &&
+            container != typeof(ElemRefBox<>) && container != typeof(array<>) && container != typeof(slice<>) && container != itself)
+        {
+            return false;
+        }
+
+        return named.GetGenericArguments().Any(argument => argument.IsGenericType && IsOrHolds(argument.GetGenericTypeDefinition(), itself) &&
+                                                           argument.GetGenericArguments().Any(inner => inner is { IsGenericParameter: true, DeclaringMethod: null }));
+
+        static bool IsOrHolds(Type definition, Type? type)
+        {
+            for (; type is not null; type = type.DeclaringType)
+            {
+                if (type == definition)
+                    return true;
+            }
+
+            return false;
+        }
     }
 
     private static IEnumerable<Type> WithNestedTypes(Type type)
