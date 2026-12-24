@@ -52,4 +52,37 @@ public static (byte, any) Spell(spelledᴛ1 v) {
     return (v.B, v.A);
 }
 
+
+
+
+
+partial struct rawB {
+    public slice<map<@string, rawA_Security>> Security;
+    public rawA_I I;
+    public Func<rawA_K, rawA_Kᴛ1> K;
+    public rawA_L L;
+}
+
+internal static slice<map<@string, rawA_Security>> encode(@string key, @string value) {
+    rawB raw = default;
+    raw.Security = new slice<map<@string, rawA_Security>>(0, 1);
+    var v = new map<@string, rawA_Security>(1);
+    v[key] = new rawA_Security(List: [value]);
+    raw.Security = append(raw.Security, v);
+    return raw.Security;
+}
+
+
+
+partial struct @base {
+    public earlyᴛ1_Info Info;
+    public rawA_I Row;
+}
+
+internal static earlyᴛ1_F Stat(this @base b) { return new earlyᴛ1_F(b.Info.Size); }
+
+partial struct Shown {
+    /*embed*/ internal @base @base;
+}
+
 } // end main_package

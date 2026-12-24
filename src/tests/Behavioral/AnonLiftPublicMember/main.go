@@ -115,4 +115,41 @@ func main() {
 	fmt.Println(g, hidden{in: struct{ K int }{6}}, Alias{Z: 1})
 	fmt.Printf("%T %T\n", gan, w.As)
 	fmt.Println(any(gan) == any(w.In), any(w.Get()) == any(gan))
+	private()
 }
+
+// Exported fields of unexported structs, here and in the next file: no public member names their types, so each is one
+// internal type.
+type rawA struct {
+	Security []map[string]struct {
+		List []string
+		Pad  bool
+	}
+	I interface{ Total() int }
+	K func(struct{ Kin int }) struct{ Kout int }
+	L struct{ Low struct{ Deep int } }
+}
+
+type total int
+
+func (t total) Total() int { return int(t) }
+
+func private() {
+	a := rawA{I: total(4), K: func(x struct{ Kin int }) struct{ Kout int } { return struct{ Kout int }{x.Kin * 2} }}
+	a.Security = encode("k", "v")
+	a.L.Low.Deep = 7
+	b := rawB{a.Security, a.I, a.K, a.L}
+	b.L.Low.Deep++
+	fmt.Println(a.Security, a.L, b.Security[0]["k"].List, b.I.Total(), b.K(struct{ Kin int }{3}), b.L)
+
+	// The struct Shown embeds is unexported, and its fields and methods are Shown's: their types are public.
+	n := Shown{base: base{Info: early.Info, Row: early.Row}}
+	n.Info.Size = 5
+	fmt.Println(n.Info, n.Row.Total(), n.Stat(), n.Info == early.Info)
+}
+
+var early = struct {
+	Info struct{ Size int }
+	Row  interface{ Total() int }
+	F    func() struct{ Stat int }
+}{Row: total(6)}

@@ -29,14 +29,23 @@ using static go.main_package;
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("696e746572666163657b436c6f73652829207374727563747b45727220737472696e677d7d", "box_v")]
 [assembly: GoDynamicTypeLift("696e746572666163657b4c656e282920676f3263732f416e6f6e4c6966745075626c69634d656d6265722e6d696c653b206e616d65282920737472696e677d", "ifaceᴛ1")]
+[assembly: GoDynamicTypeLift("696e746572666163657b546f74616c282920696e747d", "rawA_I")]
 [assembly: GoDynamicTypeLift("7374727563747b41205b325d696e743b204e20696e747d", "vanᴛ1")]
 [assembly: GoDynamicTypeLift("7374727563747b4120696e743b204220696e747d", "call_x")]
 [assembly: GoDynamicTypeLift("7374727563747b4220627974653b204120616e797d", "spelledᴛ1")]
 [assembly: GoDynamicTypeLift("7374727563747b422075696e74383b204120696e746572666163657b7d7d", "spelledᴛ1")]
+[assembly: GoDynamicTypeLift("7374727563747b4465657020696e747d", "rawA_L_Low")]
 [assembly: GoDynamicTypeLift("7374727563747b45727220737472696e677d", "box_vR0")]
+[assembly: GoDynamicTypeLift("7374727563747b496e666f207374727563747b53697a6520696e747d3b20526f7720696e746572666163657b546f74616c282920696e747d3b20462066756e632829207374727563747b5374617420696e747d7d", "earlyᴛ1")]
 [assembly: GoDynamicTypeLift("7374727563747b4b20696e747d", "main_type")]
+[assembly: GoDynamicTypeLift("7374727563747b4b696e20696e747d", "rawA_K")]
+[assembly: GoDynamicTypeLift("7374727563747b4b6f757420696e747d", "rawA_Kᴛ1")]
+[assembly: GoDynamicTypeLift("7374727563747b4c697374205b5d737472696e673b2050616420626f6f6c7d", "rawA_Security")]
+[assembly: GoDynamicTypeLift("7374727563747b4c6f77207374727563747b4465657020696e747d7d", "rawA_L")]
 [assembly: GoDynamicTypeLift("7374727563747b4d20676f3263732f416e6f6e4c6966745075626c69634d656d6265722e6d696c653b206e20696e747d", "ganᴛ1")]
 [assembly: GoDynamicTypeLift("7374727563747b4f6e20626f6f6c7d", "optᴛ1")]
+[assembly: GoDynamicTypeLift("7374727563747b53697a6520696e747d", "earlyᴛ1_Info")]
+[assembly: GoDynamicTypeLift("7374727563747b5374617420696e747d", "earlyᴛ1_F")]
 [assembly: GoDynamicTypeLift("7374727563747b5820696e743b205920696e747d", "lit_x")]
 [assembly: GoDynamicTypeLift("7374727563747b5a20696e747d", "Aliasᴛ1")]
 [assembly: GoTypeAlias("Alias", "go.main_package.Aliasᴛ1")]
@@ -53,6 +62,7 @@ using static go.main_package;
 [assembly: GoImplement<H, User>]
 [assembly: GoImplement<closer, box_v>]
 [assembly: GoImplement<mile, ifaceᴛ1>]
+[assembly: GoImplement<total, rawA_I>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -73,8 +83,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA0YiAAJHKimgoKCgurUlAAKEJSCgoIAFh4ADAyC5s7UlNSCgoKCgoKygoKCgpKCgoKC", "111-111:1")]
-[assembly: GoPositionMap("public.go", "public.cs", "AA0ciKaIpoimlJSUABIQiA==")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA0YiAAJHKimgoKCgurUlAAKEJSCgoIAFh4ADAyC5s7UlNSCgoKCgoKygoKCgpKCgoKCggAjIpSCgoKCgoK2goIAEQY=", "111-111:1;138-138:1")]
+[assembly: GoPositionMap("public.go", "public.cs", "AA0ciKaIpoimlJSUABIQiAANGoiCiIiIggAJEA==")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -90,22 +100,36 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct @base {}
     internal partial struct box {}
     internal partial struct closer {}
+    internal partial struct earlyᴛ1 {}
     internal partial struct hidden {}
     internal partial struct main_type {}
+    internal partial struct rawA {}
+    internal partial struct rawA_K {}
+    internal partial struct rawA_Kᴛ1 {}
+    internal partial struct rawA_L {}
+    internal partial struct rawA_L_Low {}
+    internal partial struct rawA_Security {}
+    internal partial struct rawB {}
+    internal partial struct total {}
     public partial interface User {}
     public partial interface box_v {}
     public partial interface ifaceᴛ1 {}
+    public partial interface rawA_I {}
     public partial struct Aliasᴛ1 {}
     public partial struct Gen<T> {}
     [GoValueClone("K")] public partial struct Gen_Rows<T> {}
     public partial struct H {}
     public partial struct Pt {}
+    public partial struct Shown {}
     [GoValueClone("In", "As")] public partial struct Van {}
     [GoBoxViews] public partial struct Wan {}
     public partial struct box_vR0 {}
     public partial struct call_x {}
+    public partial struct earlyᴛ1_F {}
+    public partial struct earlyᴛ1_Info {}
     public partial struct ganᴛ1 {}
     public partial struct lit_x {}
     public partial struct mile {}

@@ -52,3 +52,43 @@ func Spell(v struct {
 }) (byte, any) {
 	return v.B, v.A
 }
+
+type rawB struct {
+	Security []map[string]struct {
+		List []string
+		Pad  bool
+	}
+	I interface{ Total() int }
+	K func(struct{ Kin int }) struct{ Kout int }
+	L struct{ Low struct{ Deep int } }
+}
+
+func encode(key, value string) []map[string]struct {
+	List []string
+	Pad  bool
+} {
+	var raw rawB
+	raw.Security = make([]map[string]struct {
+		List []string
+		Pad  bool
+	}, 0, 1)
+	v := make(map[string]struct {
+		List []string
+		Pad  bool
+	}, 1)
+	v[key] = struct {
+		List []string
+		Pad  bool
+	}{List: []string{value}}
+	raw.Security = append(raw.Security, v)
+	return raw.Security
+}
+
+type base struct {
+	Info struct{ Size int }
+	Row  interface{ Total() int }
+}
+
+func (b base) Stat() struct{ Stat int } { return struct{ Stat int }{b.Info.Size} }
+
+type Shown struct{ base }
