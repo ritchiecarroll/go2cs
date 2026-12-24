@@ -1298,6 +1298,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckForeignSameNameValueEmbedIface() => CheckTarget("ForeignSameNameValueEmbedIface");
 
     [TestMethod]
+    public void CheckForeignTwinNameConversion() => CheckTarget("ForeignTwinNameConversion");
+
+    [TestMethod]
     public void CheckForeignUnexportedPromotion() => CheckTarget("ForeignUnexportedPromotion");
 
     [TestMethod]
@@ -3807,6 +3810,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckRuntimeCallerFrames() => CheckTarget("RuntimeCallerFrames");
+
+    [TestMethod]
+    public void CheckSealedMarkerGenericPointer() => CheckTarget("SealedMarkerGenericPointer");
 
     [TestMethod]
     public void CheckSealedRivalSignature() => CheckTarget("SealedRivalSignature");

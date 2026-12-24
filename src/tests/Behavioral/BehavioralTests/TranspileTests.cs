@@ -1333,6 +1333,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckForeignSameNameValueEmbedIface() => CheckTarget("ForeignSameNameValueEmbedIface");
 
     [TestMethod]
+    public void CheckForeignTwinNameConversion() => CheckTarget("ForeignTwinNameConversion");
+
+    [TestMethod]
     public void CheckForeignUnexportedPromotion() => CheckTarget("ForeignUnexportedPromotion");
 
     [TestMethod]
@@ -3869,6 +3872,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckRuntimeCallerFrames() => CheckTarget("RuntimeCallerFrames");
+
+    [TestMethod]
+    public void CheckSealedMarkerGenericPointer() => CheckTarget("SealedMarkerGenericPointer");
 
     [TestMethod]
     public void CheckSealedRivalSignature() => CheckTarget("SealedRivalSignature");

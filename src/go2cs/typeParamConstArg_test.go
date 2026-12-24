@@ -10,6 +10,7 @@ package main
 
 import (
 	"go/ast"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -207,5 +208,59 @@ func TestConstArgMatchingItsDefaultTypeTakesNoCast(t *testing.T) {
 
 	if strings.Contains(got, "(nint)1") || strings.Contains(got, "(nint)(1)") {
 		t.Fatalf("a type parameter inferred as the constant's OWN default type needs no cast -- applying one is pure churn:\n got %q", got)
+	}
+}
+
+// An untyped constant in any other form (an expression, parentheses, a sign over them, a named string) and the untyped bool
+// of a comparison, beside a typed argument. Beside a type defined over uint8, `two(Small(5), 1+2)` built and gave an int32,
+// without a message, in every release before; the other lines did not build (CS0411). The second half must keep its text.
+// The row GenericUntypedConstInfer (typed.go) has the forms beside go run.
+func TestAnUntypedArgumentBesideATypedOneTakesTheInferredType(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/fieldaccess\n\ngo 1.24\n")
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
+
+type Small uint8
+type Name string
+type Flag bool
+
+const prefix = "p"
+
+func two[T any](a, b T) T            { return b }
+func last[T any](a T, more ...T) T   { return a }
+func add[S ~[]T, T any](s S, v T) S  { return append(s, v) }
+
+func main() {
+	n := 4
+	_ = two(Small(5), 1+2)
+	_ = two((3), Small(5))
+	_ = last(Small(5), 1, 200+1)
+	_ = two(uint32(5), 1+3)
+	_ = two(Name("a"), prefix)
+	_ = two(Flag(true), n > 2)
+	_ = add([]float32{1}, 1<<3)
+
+	_ = two(5, 1+4)
+	_ = two(int64(5), 1+5)
+	_ = two(1.5, 1+6)
+	_ = two("a", prefix)
+	_ = two(n > 1, n > 3)
+}
+`)
+
+	cs := readGenerated(t, filepath.Join(convertFieldAccessModule(t, root), "main.cs"))
+
+	for _, want := range []string{
+		"two((Small)5, (Small)(1 + 2))", "two((Small)(3), (Small)5)", "last((Small)5, (Small)1, (Small)(200 + 1))",
+		"two((uint32)5, (uint32)(1 + 3))", "(Name)(prefix))", "two((Flag)true, (Flag)(n > 2))", ", (float32)(1 << 3))",
+		"two<nint>(5, 1 + 4)", "two((int64)5, 1 + 5)", "two(1.5D, 1D + 6D)", "two(n > 1, n > 3)",
+	} {
+		if !strings.Contains(cs, want) {
+			t.Errorf("the call must read %q:\n%s", want, cs)
+		}
 	}
 }

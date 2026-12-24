@@ -2099,3 +2099,71 @@ func TestShapeWitnessMethodUsingsKeepTheFilesNamesBound(t *testing.T) {
 		t.Errorf("a merging write left a captured name bare (%v):\n%s", prior, join(merged))
 	}
 }
+
+// TestShapeWitnessRedeclaresAMethodOfTwoBases: a constraint has Close from two interfaces that each declare it. Its witness
+// interface inherited both and declared neither, so a call through it was ambiguous (CS0121) where 1.26.11.1, without a
+// witness, built. One interface reached over two paths is one declaration, and `once` declares nothing again. The row
+// WitnessTypeOwnConstraint (twice.go) has the calls beside go run.
+func TestShapeWitnessRedeclaresAMethodOfTwoBases(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	t.Cleanup(resetShapeWitnessState)
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/fieldaccess\n\ngo 1.24\n")
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
+
+type closer interface{ Close() int }
+
+type source interface {
+	Close() int
+	Next() int
+}
+
+type sink interface {
+	Close() int
+	Put(int)
+}
+
+type pipe interface {
+	source
+	sink
+}
+
+type closing interface {
+	closer
+	Next() int
+}
+
+type once interface {
+	closing
+	closer
+}
+
+type queue struct{ n int }
+
+func (q *queue) Close() int { q.n++; return q.n }
+func (q *queue) Next() int  { return q.n }
+func (q *queue) Put(n int)  { q.n = n }
+
+type channel[S pipe] struct{ s S }
+type door[S once] struct{ s S }
+
+func (c channel[S]) drain() int { return c.s.Close() }
+func (d door[S]) shut() int     { return d.s.Close() }
+
+func main() { println(channel[*queue]{&queue{}}.drain(), door[*queue]{&queue{}}.shut()) }
+`)
+
+	info := readGenerated(t, filepath.Join(convertFieldAccessModule(t, root), "package_info.cs"))
+
+	for _, want := range []string{
+		"interface pipeΔshape<T> : sourceΔshape<T>, sinkΔshape<T> { new static abstract nint Close(T self); }",
+		"interface onceΔshape<T> : closingΔshape<T>, closerΔshape<T> {  }",
+	} {
+		if !strings.Contains(info, want) {
+			t.Errorf("package_info.cs must hold %q:\n%s", want, info)
+		}
+	}
+}

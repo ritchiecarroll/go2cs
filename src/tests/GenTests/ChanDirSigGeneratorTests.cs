@@ -77,10 +77,10 @@ public class ChanDirSigGeneratorTests
         return (result.GeneratedTrees.Select(tree => tree.ToString()).ToArray(), result.Diagnostics.ToArray());
     }
 
-    private static string Entry(string method, string[] parameterTypes, string[] parameterDirs, string[] resultDirs) =>
+    private static string Entry(string method, string[] parameterTypes, string[] parameterDirs, string[] resultDirs, string receiver = "") =>
         $"[global::go.GoSigChanDir(\"{method}\", new global::System.Type?[] {{ {string.Join(", ", parameterTypes)} }}, " +
         $"new global::go.GoChanDir[] {{ {string.Join(", ", parameterDirs)} }}, " +
-        $"new global::go.GoChanDir[] {{ {string.Join(", ", resultDirs)} }})]";
+        $"new global::go.GoChanDir[] {{ {string.Join(", ", resultDirs)} }}{(receiver.Length == 0 ? "" : $", Receiver = typeof(global::go.gen_package.{receiver}<>)")})]";
 
     private static string PackageClassPart() => PackageClassPart(s_generated.Value);
 
@@ -203,10 +203,10 @@ public class ChanDirSigGeneratorTests
     }
 
     // Two generic types of one package with a pointer method of one name: a key spells both ж<T> receivers typeof(ж<>),
-    // so an entry would name both, and golib read one's direction for the other's method. No entry is written for the
-    // ж<T> form there, and no error stops the build. A ref receiver's own key, one<>, is one method's.
+    // so the entry names the type in the box beside it: alone it named both, and golib read one's direction for the
+    // other's method. No error stops the build. A key that is one method's, as a ref receiver's one<>, names no receiver.
     [TestMethod]
-    public void ABoxedKeyOfAGenericReceiverThatAnotherMethodSharesIsNotWritten()
+    public void ABoxedKeyThatAnotherGenericReceiverSharesNamesItsReceiver()
     {
         const string source = """
             namespace go;
@@ -234,7 +234,10 @@ public class ChanDirSigGeneratorTests
         Assert.AreEqual(0, diagnostics.Length, string.Join("\n", diagnostics.Select(diagnostic => diagnostic.ToString())));
 
         string part = generated.Single(text => text.Contains("partial class gen_package"));
-        Assert.AreEqual(3, part.Split("GoSigChanDir(").Length - 1, part);
+        Assert.AreEqual(6, part.Split("GoSigChanDir(").Length - 1, part);
+        StringAssert.Contains(part, Entry("box", ["typeof(global::go.ж<>)", "typeof(global::go.channel<>)"], [Unstamped, Recv], [], "one"));
+        StringAssert.Contains(part, Entry("refs", ["typeof(global::go.ж<>)", "typeof(global::go.channel<>)"], [Unstamped, Recv], [], "one"));
+        StringAssert.Contains(part, Entry("mix", ["typeof(global::go.ж<>)", "typeof(global::go.channel<>)"], [Unstamped, Recv], [], "two"));
         StringAssert.Contains(part, Entry("refs", ["typeof(global::go.gen_package.one<>)", "typeof(global::go.channel<>)"], [Unstamped, Recv], []));
         StringAssert.Contains(part, Entry("alone", ["typeof(global::go.gen_package.two<>)", "typeof(global::go.channel<>)"], [Unstamped, Recv], []));
         StringAssert.Contains(part, Entry("alone", ["typeof(global::go.ж<>)", "typeof(global::go.channel<>)"], [Unstamped, Recv], []));

@@ -784,13 +784,18 @@ package is still converted.
 |:--|:--|:--|
 | `github.com/antlr4-go/antlr/v4` | the package itself, so also what imports it, directly or not: `cel-go`'s parser, `k8s.io/apiserver` from `pkg/server` to `pkg/admission`, and `controller-runtime`'s `pkg/metrics/filters` | `GO2CS2013` |
 | `github.com/onsi/ginkgo/v2` | the root package, `types` and `dsl/decorators` | `GO2CS2025` |
-| `entgo.io/ent` | `dialect/sql`, and `ariga.io/atlas/schemahcl`, which ent's migrations use | `GO2CS2025`, `GO2CS2013` |
+| `entgo.io/ent` | `dialect/sql` | `GO2CS2025` |
 | `github.com/samber/lo` | the `it` package only | `GO2CS2025` |
 
 **Cause.** Each code is a shape of generic code that go2cs cannot write in C# yet ([diagnostic codes](DiagnosticCodes.md)).
-`GO2CS2025` is a type parameter whose constraint is a func type, such as `[I ~func(func(T) bool)]`. In these modules
-`GO2CS2013` is a method constraint met only by shape: by an interface or a pointer that has the methods, where C# needs
-the type to declare that it meets the constraint.
+`GO2CS2025` is a type parameter whose constraint is a func type, such as `[I ~func(func(T) bool)]`. In `antlr`
+`GO2CS2013` is a generic type that calls its type parameter's methods, used through a pointer as the type argument of
+another such generic: `NewJStore[*DFAState, *ObjEqComparator[*DFAState]]`.
+
+`ariga.io/atlas/schemahcl`, which ent's migrations use, converts but does not build: `error CS1503` at two lines of
+`spec.cs`, where a value of another package's named struct type goes into a field that a third package declares with an
+unnamed struct type. Write the struct out there, field by field:
+`Start: new schema.SetStart_s(r.Start.Line, r.Start.Column, r.Start.Byte)`, and `End` the same way.
 
 **What to do.** There is no switch that turns these refusals into warnings. A program that imports none of these
 packages is not affected: a program that uses `ginkgo` only in its tests is one, because `-recurse` does not convert
@@ -817,7 +822,14 @@ does with what Go does before you rely on it.
      pkg/metrics/filters reaches antlr (go list -deps). apiserver v0.37.1: P4 at f006e61039, 1274 of 1275 converted,
      antlr the one refusal; 72 of its own 249 packages reach it, pkg/server and pkg/admission among them.
      Need care: P5 2026-12-22T20:56:13Z, x/net and x/sys rows left
-     for the next release. Re-read at the closing commit before the release. -->
+     for the next release. Re-read at the closing commit before the release.
+     2026-12-24, R, windows/amd64 at 01843f26a1: antlr v4.13.0 refused at five sites, all the pointer form; at 464c3f097c
+     there were two more (lines 25 and 32 of its comparators file, an interface that meets the constraint only by its methods), which
+     claude/r-jan-inline-constraint serves. A program on ent v0.14.6
+     and atlas v0.36.2: 35 of 36 converted, dialect/sql refused for GO2CS2025 alone. schemahcl was refused at 464c3f097c
+     (line 583 of its extension file, an interface that meets the constraint only by its methods) and converts since
+     claude/r-jan-inline-constraint; with the two lines of spec.cs written out, a program that reads and writes a
+     schemahcl document prints what Go prints. -->
 
 ## <a id="converting-modernc-sqlite-for-windows-needs-a-seed-for-libcs-largeinteger"></a>Converting modernc sqlite for Windows needs a seed for libc's `largeInteger` {#converting-modernc-sqlite-for-windows-needs-a-seed-for-libcs-largeinteger}
 
@@ -2206,61 +2218,6 @@ way; only the `:=` local's dynamic type differs, so the symptom needs the local 
      The CS0029 that namedFuncTypeNameForSignature (typeNameResolution.go) cites for a structural local is the
      conversion the typed form now carries, so a cure looks reachable; not measured. -->
 
-## <a id="a-spread-call-runs-before-a-call-to-its-left"></a>A call whose results spread into another call can run before a call written to its left {#a-spread-call-runs-before-a-call-to-its-left}
-
-**Symptom.** A statement passes a call's several results straight into another call, as `f(g())` does with a `g` that
-returns two values. Another such spread follows in the same statement, and the first one sits inside an operand, after a
-call of that operand. The converted program runs the first spread before that call, **with no message**:
-`fmt.Println(k(h(), f(g())), f(g2()))` runs `h`, `g`, `f`, `k`, `g2`, `f` under Go and `g` first in the converted program.
-The operand can be a call, `append`, `min`, `len`, a conversion, a slice expression, a type assertion, or an `&&` or `||`
-whose right operand calls (`return h() == f(g()) && ok(), f(g2())`). An operand that is a slice or map literal or a sum
-is right, and so is a statement with one spread, except one that assigns several variables and has the spread in a map
-literal, after another entry's call (`v, w = map[int]int{h(): 1, 2: f(g())}[2], 0`).
-
-**Cause.** C# has no way to pass one call's results as several arguments, so go2cs evaluates `g()` into temporaries
-ahead of the statement, and moves the calls Go runs before it ahead of it too
-([Multi-Assignment and Evaluation Order](ConversionStrategies-Reference/multi-assignment.md#a-spread-calls-callee-or-receiver-runs-before-the-spread)).
-With a later spread it does not look inside such an operand for a call to move: opening an `&&` could move its right
-operand, which must not run unless the left operand lets it. So the operand's own call stays behind the spread.
-
-**Workaround.** Make the operand its own statement first: `v := k(h(), f(g()))` and then `fmt.Println(v, f(g2()))`.
-<!-- 2026-12-23 (C4): the operands other than && and ||, found with random programs beside go run at 1.26.12, linux/amd64, at
-     c06b828bc9: 14 forms of the first operand, each with a spread after, before and none, in a slice literal, an argument, a
-     Println and an assignment. 1.26.11.1 also runs the spread first with no later spread.
-     2026-12-24 (COORD): the map literal in a statement that assigns several, found with random programs of nested calls
-     that print their order, beside go run at 1.26.12, windows/amd64, at 06c8ac8ced; 28 other statements with one spread
-     (assignments, op=, defer, selectors, receives, index stores) print Go's order. -->
-<!-- C2, 2026-11-30, measured while curing the && / || spread (S4): the same g,h,f order at master 4e3850f0b8 and on
-     the seat, in a statement and in an operand. Census at go1.26.11: 0 production sites in std on windows, linux and
-     darwin; 2 test sites, html/template and text/template exec_test.go (`Must(New("x").Parse(…))` inside the tVal
-     literal, after earlier calls of the same literal). BOARD row of 2026-11-30 (C2), OPEN.
-     NARROWED 2026-11-30 (C2, claude/c2-spread-left-calls): the calls Go runs before a spread now move ahead of it in a
-     statement, an && / || operand, a case and a package-level initializer; what remains is a statement the read
-     trigger already orders (`s[idx()] + f(g())`), whose population is unmeasured (its predicate needs operandIsMutable).
-     NARROWED again 2026-11-30 (C2, P3 review of 368e8ef81b): a spread in the LEFT operand of an && or || and one in a
-     map literal now move what Go runs before them too (`h() == f(g()) && p`, `k() + b2i(fb(g()) && ok)`,
-     `map[int]int{h(): f(g())}`). In a statement the read trigger orders, those units stay closed as well, so the
-     remainder is still exactly the read-ordered statement.
-     WIDENED 2026-11-30 (P3 on 8943ac9895, 230313Z; COORD 232749Z): the remainder was not exactly that. A later spread
-     after an opened && / || whose right operand calls returns the plan closed (spreadOrderPlan), so the first spread
-     still runs ahead of the call to its left: `return h() == f(g()) && c(), f(g2())` and `b2i(h() == f(g()) && c())
-     + f(g2())` run g, h (Go h, g). Rare; no cure asked. Pinned by TestSpreadBeforeALaterSpreadKeepsTheUnitsClosed
-     (an emission pin: a behavioral row would differ from go run by design).
-     CURED 2026-12-01 (C2, claude/c2-read-spread; COORD 9e79cfec66 pull-in 1): the read-plus-spread shape
-     (`x := s[idx()] + f(g())`), the entry's original Symptom. The spread now joins the read trigger's hoists
-     (dropHeldSpreads): idx, g, f. Rows in SpreadCalleeOrder/spreadleft.go (one printed 13 where Go prints 18);
-     TestSpreadJoinsTheReadTriggersHoists. Only the later-spread shape remains.
-     CORRECTED 2026-12-01 (P3 021312Z and 045501Z, COORD 024934Z): it was not the only one. The comma-ok forms
-     (`v, ok := m[idx()+f(g())]`, `<-chs[...]`, `ifs[...].(int)`, and with `=`) kept C#'s order, g, idx, f; CURED the
-     same day by commaOkOperands (visitAssignStmt.go), four rows in SpreadCalleeOrder, TestSpreadInACommaOkFormOrdersItsOperand.
-     Found beside them and NOT cured: a select receive case (`case s := <-chs[idx()+f(g())]:`), named in the Symptom
-     and pinned as it is in the same test. What remains: the later-spread shape and the select receive case.
-     CURED 2026-12-01 (P1, claude/p1-method-value-binding, on C2's chain b50aaadec5): the select receive case. Its
-     channel operand now opens the operand order in the select's prelude (visitSelectStmt.go, the cure for a copied
-     method value there, COORD 065120Z FOUND 2), so the spread's calls run idx, g, f. Row "select receive" in
-     SpreadCalleeOrder/spreadleft.go (printed g,idx,f at 876b7ea5fc); the pin in
-     TestSpreadInACommaOkFormOrdersItsOperand now holds the cured order. Only the later-spread shape remains. -->
-
 ## <a id="a-func-value-replaced-by-its-own-arguments"></a>A func variable called with arguments that replace it runs the old function {#a-func-value-replaced-by-its-own-arguments}
 
 **Symptom.** A call through a func variable, a func field or an element has an argument whose call assigns that same
@@ -2354,6 +2311,17 @@ build (CS0102, "already contains a definition for 'T'"). 1.26.11.1 fails in the 
 <!-- 2026-12-23 (C4, claude/c4-forwarder-depth, from the reading of claude/r-sealed-two-depths): a field T that the struct
      itself declares builds with 1.26.12.1. Built on linux/amd64 beside go run at 1.26.12, the workaround too, and with the
      published 1.26.11.1. -->
+
+## <a id="a-deferred-method-call-with-a-constant-for-a-parameter-of-your-own-bool-type-does-not-build"></a>A deferred method call with a constant for a parameter of your own bool type does not build {#a-deferred-method-call-with-a-constant-for-a-parameter-of-your-own-bool-type-does-not-build}
+
+**Symptom.** With `type Flag bool` and `func (h *H) set(f Flag)`, the statement `defer h.set(false)` does not build: error
+CS0123, "No overload for 'set' matches delegate 'Action<bool>'". The same for a named string constant and a parameter of
+your own string type: `defer h.name(prefix)` with `const prefix = "x"`. A string literal, a number, a plain function
+(`defer set(false)`) and the `go` statement are right.
+
+**Workaround.** Convert the constant: `defer h.set(Flag(false))`.
+<!-- 2026-12-24 (COORD): probes dcn (three errors at 2f38cb506a, four at 1.26.11.1), dcw (the workaround, as Go) and dcg (go, as
+     Go), windows/amd64. January, J152. -->
 
 ## <a id="a-function-literal-with-results-under-defer-or-go"></a>A function literal with results, called with no arguments by `defer` or `go`, does not build {#a-function-literal-with-results-under-defer-or-go}
 
@@ -2569,8 +2537,6 @@ declares the method (`v.(lib.I)`) works from go2cs 1.26.12.1. These still read f
   type that embeds `*net.TCPConn`, Go uses the connection's vectored write and the converted program takes the plain write
   loop. The bytes written are the same;
 - any such assertion of a struct with no name (`struct{ lib.T }{}`);
-- a pointer to a generic struct, `&G[int]{}` with `type G[E any] struct{ lib.T }`, where the unexported method has no result,
-  as in `func (T) m() {}`. The value `G[int]{}` reads true, and so does the pointer where `m` returns something;
 - a type that reaches one of the interface's exported methods two or more embeds down, beside an embed of another package's
   struct that has a method of that name still further down, from an interface: `struct { lib.DecodesBelow; own }`, where `own`
   embeds the type that has `Decode`, and in `lib` are `type DecodesBelow struct{ Decodes }` and
@@ -2578,6 +2544,13 @@ declares the method (`v.(lib.I)`) works from go2cs 1.26.12.1. These still read f
 - a type where one of the interface's unexported methods comes from an embedded interface and is the type's only method of
   that name;
 - one of the three refused shapes above.
+
+A value of the first refused shape is worse off when your type has a method `m` of its own: the assertion is true and calls
+that one, where Go calls `lib`'s. It needs two unexported steps down to the interface: `type T struct{ lib.Outer }` over
+`type Outer struct{ inner }` and `type inner struct{ I }` in `lib`. The pointer `&T{}` reads false.
+<!-- 2026-12-24 (P2's finding, COORD's probe p2v at 2f38cb506a, windows/amd64): value "main's own", pointer "no I"; one step
+     down (`type Direct struct{ I }`, `type Plain struct{ impl }`) is right for both. 1.26.11.1 calls main's own in all six.
+     January, J146. -->
 
 For a named type, a conversion in the package that declares it, `var _ lib.I = U{}`, makes the assertion to an exported
 interface work where that conversion compiles.
@@ -4019,24 +3992,6 @@ expression as written, and C# computes it in float32, rounding at each step. The
      TestKnownIssueShiftInFloat32LiteralArithmeticPinned (knownIssuePins_test.go), which asserts today's emitted
      `float32 s1 = 0.1F * (1 << 3) * 0.3F;`; a cure turns it red and retires this entry. -->
 
-## <a id="a-constant-expression-beside-a-small-number-type-of-your-own-gives-a-generic-call-int32"></a>A constant expression beside a small number type of your own gives a generic call `int32` {#a-constant-expression-beside-a-small-number-type-of-your-own-gives-a-generic-call-int32}
-
-**Symptom.** With `type Small uint8` and `func two[T any](a, b T) T { return b }`, `two(Small(5), 1+2)` gives an `int32`, **with no
-message**, where Go gives a `Small`. `%T` prints `int32`, a type switch does not take `case Small`, and the value no longer
-wraps: after `x := two(Small(5), 200+50)`, `x += 10` makes 260 where Go makes 4. A variadic `...T` does the same. It takes
-an inferred `T`, an argument of a type defined over `int8`, `uint8`, `int16` or `uint16`, and a constant that is an
-expression, a negated literal or a literal in parentheses. A plain literal, `two(Small(5), 3)`, and a named constant are
-right. 1.26.11.1 does the same.
-
-The same call **does not build** (CS0411, the type arguments cannot be inferred) over `int32`, `uint32`, `uint64`, `uintptr`
-and the floating-point types, and where a value of your own string or bool type stands beside a named constant or an
-untyped bool: `two(Name("a"), prefix)` with `const prefix = "p"`, or `two(Flag(true), n > 2)`.
-
-**Workaround.** Write the type, `two[Small](Small(5), 1+2)`, or convert the constant, `two(Small(5), Small(1+2))`.
-<!-- 2026-12-23 (account A's reviewer, COORD): 349 calls and the widths, windows/amd64 at 35cdde844d and at the tag
-     nuget-1.26.11.1 beside go1.26.12, three runs each, the workarounds too. Go converts the constant to the T it inferred
-     from the typed argument; C# infers from the constant's own type as well. For the release after 1.26.12.1. -->
-
 ## <a id="a-float-that-does-not-fit-the-integer-type-converts-to-another-value-than-in-go"></a>A float that does not fit the integer type converts to another value than in Go {#a-float-that-does-not-fit-the-integer-type-converts-to-another-value-than-in-go}
 
 **Symptom.** `uint32(f)` with a negative `f`, or a conversion of a float that is too large, infinite or NaN, can give another
@@ -4535,6 +4490,18 @@ type, name its result (`type result struct{ Y int }`).
      /*[2]gen_L<T>*/` and `gv_d<T> d = b;` at both refs. Pinned by TestKnownIssueDefinedComponentLiftRefusalsPinned and
      TestKnownIssueGenericLocalComponentEmissionPinned (src/go2cs/definedComponentLiftPins_test.go); a cure turns its
      shape red and retires the line here. -->
+
+## <a id="an-unnamed-struct-type-shared-by-an-unexported-variable-and-an-exported-type-does-not-build"></a>An unnamed struct type shared by an unexported variable and an exported type does not build {#an-unnamed-struct-type-shared-by-an-unexported-variable-and-an-exported-type-does-not-build}
+
+**Symptom.** One package has an unexported variable of an unnamed struct type, `var origin struct{ X, Y int }`, and an
+exported type with a field, a method result or a parameter of that same type, `type Path struct{ From struct{ X, Y int } }`.
+Where the variable comes first, the converted package does not build: errors CS0050, CS0051 and CS0052, "Inconsistent
+accessibility". The C# type that stands for the unnamed one takes its name from the first of the two, and is internal when
+that one is.
+
+**Workaround.** Give the struct type a name, or declare the exported type before the variable.
+<!-- 2026-12-24 (COORD): probes acc (the variable first: 10 errors) and acc2 (a library, the exported type first: as Go),
+     windows/amd64, at 2f38cb506a; acc has the same errors at 1.26.11.1. January, J149. -->
 
 ## <a id="a-struct-conversion-to-or-from-an-unnamed-struct-inside-a-generic-function-does-not-build"></a>A struct conversion to or from an unnamed struct inside a generic function does not build {#a-struct-conversion-to-or-from-an-unnamed-struct-inside-a-generic-function-does-not-build}
 
@@ -5328,6 +5295,24 @@ wrap the call in a function literal (`f := func(v int) { l.Set(v) }`). They conv
      entry said every type defined over a non-generic struct was unaffected; a FUNCTION-LOCAL one is not, as
      definedTypePromotedForwarders.go:41#95b69c states ("Not covered: a type declared in a function body (no method holder)"). Measured at 1f0dc3eb2d's converter (runs/dset/e2e6): `f := l.Set` CS1061 and `g := (&l).Set` CS1929 at
      build; `l.Set(1)` and both workarounds build and print as go run does. The pin carries the function-local arms. -->
+
+## <a id="a-shift-count-that-masks-a-constant-past-64-bits-does-not-build"></a>A shift count that masks a constant past 64 bits does not build {#a-shift-count-that-masks-a-constant-past-64-bits-does-not-build}
+
+**Symptom.** `v << (Big & 7)` with `const Big = 1 << 70`, a constant whose own value needs more than 64 bits, does not build:
+error CS0030, "Cannot convert type 'System.Numerics.BigInteger'". A mask of a constant that fits, `const Max = 1<<64 - 1`, is
+right.
+
+**Workaround.** Name the count: `const n = Big & 7`, then `v << n`.
+<!-- 2026-12-24 (COORD): probes csh2 (seven errors at 2f38cb506a and at 1.26.11.1) and csh (as Go), windows/amd64. January, J150. -->
+
+## <a id="the-address-of-a-dereferenced-pointer-as-an-argument-does-not-build"></a>`&*p` as an argument does not build {#the-address-of-a-dereferenced-pointer-as-an-argument-does-not-build}
+
+**Symptom.** A call that hands `&*p` or `&(*p)` to a pointer parameter, as `inc(&*p)` for `func inc(p *S)`, does not build
+where the function only reads and writes through the pointer: error CS1929, "does not contain a definition for
+'DerefOrNull'". In Go `&*p` is `p`.
+
+**Workaround.** Hand on `p` itself: `inc(p)`.
+<!-- 2026-12-24 (COORD): probe adr, windows/amd64, at 2f38cb506a and at 1.26.11.1, the same six errors. January, J148. -->
 
 ## <a id="a-method-value-off-a-dereferenced-pointer-receiver-does-not-build"></a>A method value off a dereferenced pointer receiver does not build {#a-method-value-off-a-dereferenced-pointer-receiver-does-not-build}
 

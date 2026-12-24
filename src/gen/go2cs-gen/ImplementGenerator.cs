@@ -2039,14 +2039,16 @@ public class ImplementGenerator : ISourceGenerator
 
                 // A pointer to a GENERIC struct is known to golib by the struct's method set entries. Another package's
                 // unexported method, which the struct promotes, has none, so the struct's one adapter class is registered open,
-                // and golib closes it over the box's type arguments. An interface that is itself generic has no one type.
+                // and golib closes it over the box's type arguments. The same holds for a method whose body is empty, which has no
+                // promotion record: the adapter answers it with a stand-in (IsInaccessibleMarker), and without the registration
+                // an assertion of the pointer read false. An interface that is itself generic has no one type.
                 if (!foreignStruct && structType is INamedTypeSymbol { TypeParameters: { Length: > 0 } structTypeParameters } &&
                     adapterTypeParameters == $"<{string.Join(", ", structTypeParameters.Select(typeParameter => typeParameter.Name))}>" &&
                     interfaceType is INamedTypeSymbol { IsGenericType: false } namedInterface &&
-                    namedInterface.GetAllBaseInterfaces(context.Compilation).Concat([namedInterface])
+                    (methods.Any(method => method.IsInaccessibleMarker) || namedInterface.GetAllBaseInterfaces(context.Compilation).Concat([namedInterface])
                         .SelectMany(iface => iface.GetMembers().OfType<IMethodSymbol>())
                         .Any(method => method is { MethodKind: MethodKind.Ordinary, IsStatic: false } && !IsTwinMember(method) &&
-                            foreignPromotions.Find(structType, method, packageNamespace, packageClassName) is not null))
+                            foreignPromotions.Find(structType, method, packageNamespace, packageClassName) is not null)))
                 {
                     string open = $"<{new string(',', structTypeParameters.Length - 1)}>";
                     registration = $"global::go.AdapterRegistry.RegisterOpen(typeof({EscapeCsRefusedTypeName(adapterBaseName)}{open}), typeof({interfaceName}), typeof({adapterTemplate.AdapterName}{open}));";

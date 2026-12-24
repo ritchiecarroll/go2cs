@@ -1271,6 +1271,10 @@ internal static nint caseLocal(anonBox_V a, hertz h) {
   a referenced assembly's type cannot be reopened, so `ImplicitConvGenerator` declares it in the local target and
   names the source by its QUALIFIED name. Two packages that each declare a `Pitch` are two records and get an
   operator each (they were one by simple name: CS0030 at the second). The source named bare was CS0246.
+- **A FOREIGN target is known by its assembly, never by its bare name.** `uv.Key(k)` in a package that has a `Key` of
+  its own (charm.land/bubbletea) returns uv's Key; looked up by name it was the package's own (CS0555, CS0557). A
+  target defined over another struct, `type Wheel Mouse` in uv, is built through that definition, read off its
+  constructors: `new uv_package.Wheel(new uv_package.Mouse(src.X, src.Y))`. Guard: `ForeignTwinNameConversion`.
 
 <!-- source: src/tests/Behavioral/ForeignAndUnnamedStructConversion/package_info.cs:48, 51-52, 68, 74 -->
 ```csharp
