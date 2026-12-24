@@ -1002,15 +1002,23 @@ func (v *Visitor) reportLostHeaderStores(file *ast.File) {
 
 	// A pointer or a slice that may be such a view, given to code whose stores through it golib is not told of. An address
 	// taken there and then, &x, is no view.
-	warnGiven := func(value ast.Expr) {
+	lostWhereGiven := func(value ast.Expr) string {
 		if unary, isUnary := ast.Unparen(value).(*ast.UnaryExpr); isUnary && unary.Op == token.AND {
-			return
+			return ""
 		}
 
 		if pointer, isPointer := types.Unalias(v.info.TypeOf(value)).(*types.Pointer); isPointer && isViewedPointerWord(pointer.Elem()) {
-			warnWord(value, "a store that another package or a generic function makes through %s is lost where the pointer")
+			return "a store that another package or a generic function makes through %s is lost where the pointer"
 		} else if isViewedWordSlice(v.info.TypeOf(value)) {
-			warnWord(value, "an element that another package or a generic function stores into %s is lost where the slice")
+			return "an element that another package or a generic function stores into %s is lost where the slice"
+		}
+
+		return ""
+	}
+
+	warnGiven := func(value ast.Expr) {
+		if what := lostWhereGiven(value); what != "" {
+			warnWord(value, what)
 		}
 	}
 
@@ -1022,6 +1030,11 @@ func (v *Visitor) reportLostHeaderStores(file *ast.File) {
 				warnWord(call.Args[0], "elements copied into %s are lost where the slice")
 			}
 
+			return
+		}
+
+		// isOwnFuncValue reads the whole file, so only a call with something to lose asks it.
+		if !slices.ContainsFunc(call.Args, func(arg ast.Expr) bool { return lostWhereGiven(arg) != "" }) {
 			return
 		}
 
