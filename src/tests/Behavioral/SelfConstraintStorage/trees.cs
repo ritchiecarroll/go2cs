@@ -72,19 +72,22 @@ public partial interface OrderedSet_E<E> /*dyn*/ :
 {
 }
 
-partial struct OrderedSet<E, EΔOrderedSet_E>
+partial struct OrderedSet<E, EΔOrderedSet_E, EΔComparer>
     where EΔOrderedSet_E : struct, OrderedSet_EΔshape<E, E>
+    where EΔComparer : struct, ComparerΔshape<E, E>
 {
-    internal MethodTree<E, EΔOrderedSet_E> tree;
+    internal MethodTree<E, EΔComparer> tree;
     internal map<E, bool> elements;
 }
 
-public static bool Has<E, EΔOrderedSet_E>(this ref OrderedSet<E, EΔOrderedSet_E> s, E e)
+public static bool Has<E, EΔOrderedSet_E, EΔComparer>(this ref OrderedSet<E, EΔOrderedSet_E, EΔComparer> s, E e)
     where EΔOrderedSet_E : struct, OrderedSet_EΔshape<E, E>
+    where EΔComparer : struct, ComparerΔshape<E, E>
 { return s.elements[e]; }
 
-public static void Insert<E, EΔOrderedSet_E>(this ref OrderedSet<E, EΔOrderedSet_E> s, E e)
+public static void Insert<E, EΔOrderedSet_E, EΔComparer>(this ref OrderedSet<E, EΔOrderedSet_E, EΔComparer> s, E e)
     where EΔOrderedSet_E : struct, OrderedSet_EΔshape<E, E>
+    where EΔComparer : struct, ComparerΔshape<E, E>
 {
     e = e.ΔCopy();
 
@@ -98,8 +101,9 @@ public static void Insert<E, EΔOrderedSet_E>(this ref OrderedSet<E, EΔOrderedS
     s.tree.Insert(e);
 }
 
-public static iter.Seq<E> All<E, EΔOrderedSet_E>(this ж<OrderedSet<E, EΔOrderedSet_E>> Ꮡs)
+public static iter.Seq<E> All<E, EΔOrderedSet_E, EΔComparer>(this ж<OrderedSet<E, EΔOrderedSet_E, EΔComparer>> Ꮡs)
     where EΔOrderedSet_E : struct, OrderedSet_EΔshape<E, E>
+    where EΔComparer : struct, ComparerΔshape<E, E>
 { return Ꮡs.Ꮡtree.All(); }
 
 partial interface Set<E> {
@@ -159,9 +163,9 @@ internal static void trees() {
     m.Insert(new money(4));
     fmt.Println(slices.Collect(Ꮡm.All()));
 
-    var set = Ꮡ(new OrderedSet<ж<when>, whenжOrderedSet_EΔshape>());
+    var set = Ꮡ(new OrderedSet<ж<when>, whenжOrderedSet_EΔshape, whenжComparerΔshape>());
     var a = Ꮡ(new when(7));
-    InsertAll<ж<when>>(new OrderedSetжSet<ж<when>, whenжOrderedSet_EΔshape>(set), slices.Values<slice<ж<when>>, ж<when>>(slice<ж<when>>([a, Ꮡ(new when(6)), a])));
+    InsertAll<ж<when>>(new OrderedSetжSet<ж<when>, whenжOrderedSet_EΔshape, whenжComparerΔshape>(set), slices.Values<slice<ж<when>>, ж<when>>(slice<ж<when>>([a, Ꮡ(new when(6)), a])));
     // for w := range set.All()
     var seqᴛ2 = set.All();
     var rangeᴛ2 = new golib.RangeFuncState();

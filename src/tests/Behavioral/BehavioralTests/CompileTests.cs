@@ -4897,6 +4897,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckWitnessTupleInterfaceSlot() => CheckTarget("WitnessTupleInterfaceSlot");
 
     [TestMethod]
+    public void CheckWitnessTypeOwnConstraint() => CheckTarget("WitnessTypeOwnConstraint");
+
+    [TestMethod]
     public void CheckWritevIovecSeam() => CheckTarget("WritevIovecSeam");
 
     [TestMethod]
