@@ -1665,9 +1665,9 @@ group, which go2cs refuses by name.
   sent to, ranged over and closed. A Go type may be called `System` or `Microsoft`, as in `github.com/hashicorp/nomad/api`.
   <!-- Train 39, P1: claude/p1-day-channel-over-channel dbb318941e (row 440), claude/p1-day-type-system 1526f1ee83 (row 441); row
        TypeNamedSystem. CS0118, CS0426 and CS0576 before. -->
-- `github.com/dgraph-io/ristretto` and go-ethereum's clock run. Modules pull functions of Go's runtime by name,
-  `//go:linkname memhash runtime.memhash`, and the first call of one stopped the program with a `NotImplementedException`. The eight
-  that Go keeps open for them work now: `memhash`, `strhash`, `nanotime`, `cputicks`, `memmove`, `memclrNoHeapPointers`, `throw`, and
+- `github.com/dgraph-io/ristretto` hashes its keys, and go-ethereum reads its clock. Modules pull such functions of Go's runtime
+  by name, `//go:linkname memhash runtime.memhash`, and the first call of one stopped the program with a
+  `NotImplementedException`. The eight that Go keeps open for them work now: `memhash`, `strhash`, `nanotime`, `cputicks`, `memmove`, `memclrNoHeapPointers`, `throw`, and
   `mallocgc` for bytes. The stores of badger v4 and pebble v1 still stop later, at their skip list
   ([Known issues](../KnownIssues.md#a-module-that-pulls-a-runtime-function-by-name-stops-at-its-first-call)).
   <!-- Train 39, claude/p5-jan-runtime-pulls 777ee49984 (row 447, P5); row RuntimeLinknamePull has the modules' own functions. The A
