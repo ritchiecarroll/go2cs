@@ -136,18 +136,34 @@ func collectGenericStructLifts(files []FileEntry, info *types.Info) {
 		structType, ok := info.TypeOf(node).(*types.Struct)
 
 		// A parameter that is erased to its pointer has no place in the lift's parameter list.
-		if !ok || mentionsLocalType(structType) || len(erasedTypeParamsIn(structType)) > 0 || holdsUnnamedType(structType) {
+		if !ok || mentionsLocalType(structType) || len(erasedTypeParamsIn(structType)) > 0 || holdsOtherLift(node, info) {
 			return
 		}
 
-		shape, params := genericStructShape(structType)
-
-		if _, seen := shapes[shape]; seen || len(params) == 0 || arrayTypeArgumentsReach(params, programWithoutArrays) {
+		if _, params := genericStructShape(structType); arrayTypeArgumentsReach(params, programWithoutArrays) {
 			return
 		}
 
-		lift := &genericStructLift{node: node, structType: structType, shape: shape, params: params, key: fmt.Sprintf("generic assertion %d", node.Pos())}
-		lifts[node], shapes[shape] = lift, lift
+		// With the unnamed structs in its fields: a value of one, `struct{ Y T }{v}`, goes into the field of this lift.
+		ast.Inspect(node, func(inner ast.Node) bool {
+			innerStruct, isStruct := inner.(*ast.StructType)
+
+			if !isStruct {
+				return true
+			}
+
+			structType, _ := info.TypeOf(innerStruct).(*types.Struct)
+			shape, params := genericStructShape(structType)
+
+			if _, seen := shapes[shape]; seen || len(params) == 0 {
+				return true
+			}
+
+			lift := &genericStructLift{node: innerStruct, structType: structType, shape: shape, params: params, key: fmt.Sprintf("generic assertion %d", innerStruct.Pos())}
+			lifts[innerStruct], shapes[shape] = lift, lift
+
+			return true
+		})
 	}
 
 	for _, entry := range files {
@@ -237,22 +253,31 @@ func holdsArray(t types.Type) bool {
 	return holds
 }
 
-// holdsUnnamedType reports whether a field of structType is written with an unnamed struct or interface. Such a one has a lift
-// of its own in each function, and a value of the other function's, `struct{ Y T }{v}` for the field In, does not go into the
-// field of this one's (CS1503).
-func holdsUnnamedType(structType *types.Struct) bool {
+// holdsOtherLift reports whether the struct is written with an unnamed interface, or with an unnamed struct inside a func type
+// or a type argument: those lift by other routes, in each function for itself, and a value of the other function's does not go
+// into the field of this one's (CS1503).
+func holdsOtherLift(structType *ast.StructType, info *types.Info) bool {
 	holds := false
 
-	for i := range structType.NumFields() {
-		visitTypesIn(structType.Field(i).Type(), func(t types.Type) {
-			switch t := t.(type) {
-			case *types.Struct:
-				holds = holds || t.NumFields() > 0
-			case *types.Interface:
-				holds = holds || !t.Empty()
-			}
-		})
-	}
+	ast.Inspect(structType, func(node ast.Node) bool {
+		switch node := node.(type) {
+		case *ast.InterfaceType:
+			holds = holds || !isEmptyInterface(node)
+		case *ast.FuncType, *ast.IndexExpr, *ast.IndexListExpr:
+			visitTypesIn(info.TypeOf(node.(ast.Expr)), func(t types.Type) {
+				switch t := t.(type) {
+				case *types.Struct:
+					holds = holds || t.NumFields() > 0
+				case *types.Interface:
+					holds = holds || !t.Empty()
+				}
+			})
+
+			return false
+		}
+
+		return true
+	})
 
 	return holds
 }

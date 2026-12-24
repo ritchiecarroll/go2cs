@@ -81,22 +81,49 @@ func one[T any](v T) bool {
 	return ok
 }
 
-// A struct that holds another unnamed struct is not found across functions (docs/KnownIssues.md); it builds, and one function that
-// makes and asserts it agrees with itself.
+// The struct holds another unnamed struct, and the value of the inner one is written out, comes from a variable, or is set later.
 func nested[T any](v T) (any, bool) {
 	var a any = &struct{ In struct{ Y T } }{struct{ Y T }{v}}
 	p, ok := a.(*struct{ In struct{ Y T } })
 	return p.In.Y, ok
 }
 func mkNested[T any](v T) any { return &struct{ In struct{ Y T } }{struct{ Y T }{v}} }
-func askNested[E any](a any) bool {
-	_, ok := a.(*struct{ In struct{ Y E } })
-	return ok
+func askNested[E any](a any) (y E, ok bool) {
+	p, ok := a.(*struct{ In struct{ Y E } })
+	if ok {
+		y, p.In.Y = p.In.Y, y
+	}
+	return y, ok
 }
-func mkRows[T any](v T) any { return &struct{ Rows []struct{ Y T } }{[]struct{ Y T }{{v}, {Y: v}}} }
-func askRows[E any](a any) bool {
-	_, ok := a.(*struct{ Rows []struct{ Y E } })
-	return ok
+func mkRows[T any](v T) any {
+	row := struct{ Y T }{v}
+	out := &struct{ Rows []struct{ Y T } }{[]struct{ Y T }{{v}, {Y: v}}}
+	out.Rows = append(out.Rows, row)
+	return out
+}
+func askRows[E any](a any) int {
+	if p, ok := a.(*struct{ Rows []struct{ Y E } }); ok {
+		return len(p.Rows)
+	}
+	return -1
+}
+func mkDeep[K comparable, T any](k K, v T) any {
+	d := &struct {
+		N struct{ C int }
+		M map[K]*struct{ Z struct{ Q T } }
+	}{N: struct{ C int }{7}}
+	d.M = map[K]*struct{ Z struct{ Q T } }{k: {struct{ Q T }{v}}}
+	return d
+}
+func askDeep[V any, K comparable](a any, k K) any {
+	switch d := a.(type) {
+	case *struct {
+		N struct{ C int }
+		M map[K]*struct{ Z struct{ Q V } }
+	}:
+		return fmt.Sprint(d.N.C, d.M[k].Z.Q)
+	}
+	return nil
 }
 
 func main() {
@@ -114,7 +141,12 @@ func main() {
 	e := mkEarlier([]string{"a", "b", "c"})
 	fmt.Println(askEarlier[string](e), askEarlier[string](e), askEarlier[int](e))
 	fmt.Println(nested(3))
-	fmt.Println(askNested[string](mkNested(1)), askRows[string](mkRows(1)))
+	i := mkNested(1)
+	fmt.Println(askNested[int](i))
+	fmt.Println(askNested[int](i))
+	fmt.Println(askNested[string](i))
+	fmt.Println(askRows[int](mkRows(1)), askRows[string](mkRows(1)))
+	fmt.Println(askDeep[string](mkDeep(1, "q"), 1), askDeep[int](mkDeep(1, "q"), 1), askDeep[string](mkDeep("1", "q"), 1))
 	p := mk(5)
 	m := map[any]int{p: 1}
 	fmt.Println(m[p], p == p, p == mk(5))

@@ -139,47 +139,61 @@ internal static (any, bool) nested<T>(T v) {
     var (p, ok) = a._<ж<nested_type<T>>>(ᐧ);
     return (((~p).In.Y.ΔCopy()).OrTypedNilOf(), ok);
 }
-internal partial struct mkNested_type_In<T> /*dyn*/ {
-    public T Y;
-}
+internal static any mkNested<T>(T v) { return Ꮡ(new nested_type<T>(new nested_type_In<T>(v.ΔCopy()))); }
+internal static (E y, bool ok) askNested<E>(any a) {
+    E y = builtin.GoZero<E>();
+    bool ok = default;
 
-internal partial struct mkNested_type<T> /*dyn*/ {
-    public mkNested_type_In<T> In;
+    (var p, ok) = a._<ж<nested_type<E>>>(ᐧ);
+    if (ok) {
+        (y, p.Value.In.Y) = (p.Value.In.Y, y);
+    }
+    return (y, ok);
 }
-
-internal static any mkNested<T>(T v) { return Ꮡ(new mkNested_type<T>(new mkNested_type_In<T>(v.ΔCopy()))); }
-internal partial struct askNested_type_In<E> /*dyn*/ {
-    public E Y;
+internal static any mkRows<T>(T v) {
+    var row = new nested_type_In<T>(v.ΔCopy());
+    var @out = Ꮡ(new askRows_type<T>([new(v.ΔCopy()), new(Y: v.ΔCopy())]));
+    @out.Value.Rows = append((~@out).Rows, row.ΔClone());
+    return @out.OrTypedNil();
 }
-
-internal partial struct askNested_type<E> /*dyn*/ {
-    public askNested_type_In<E> In;
-}
-
-internal static bool askNested<E>(any a) {
-    var (_, ok) = a._<ж<askNested_type<E>>>(ᐧ);
-    return ok;
-}
-internal partial struct mkRows_type_Rows<T> /*dyn*/ {
-    public T Y;
-}
-
-internal partial struct mkRows_type<T> /*dyn*/ {
-    public slice<mkRows_type_Rows<T>> Rows;
-}
-
-internal static any mkRows<T>(T v) { return Ꮡ(new mkRows_type<T>([new(v.ΔCopy()), new(Y: v.ΔCopy())])); }
-internal partial struct askRows_type_Rows<E> /*dyn*/ {
-    public E Y;
-}
-
 internal partial struct askRows_type<E> /*dyn*/ {
-    public slice<askRows_type_Rows<E>> Rows;
+    public slice<nested_type_In<E>> Rows;
 }
 
-internal static bool askRows<E>(any a) {
-    var (_, ok) = a._<ж<askRows_type<E>>>(ᐧ);
-    return ok;
+internal static nint askRows<E>(any a) {
+    var (p, ok) = a._<ж<askRows_type<E>>>(ᐧ); if (ok) {
+        return len((~p).Rows);
+    }
+    return -1;
+}
+internal partial struct mkDeep_type /*dyn*/ {
+    public nint C;
+}
+
+internal static any mkDeep<K, T>(K k, T v) {
+    k = k.ΔCopy();
+
+    var d = Ꮡ(new askDeep_type<K, T>(N: new mkDeep_type(7)));
+    d.Value.M = new map<K, ж<askDeep_type_M<T>>>{[k.ΔCopy()] = Ꮡ(new askDeep_type_M<T>(new one_type<T>(v.ΔCopy())))};
+    return d.OrTypedNil();
+}
+internal partial struct askDeep_type_M<V> /*dyn*/ {
+    public one_type<V> Z;
+}
+
+internal partial struct askDeep_type<K, V> /*dyn*/ {
+    public mkDeep_type N;
+    public map<K, ж<askDeep_type_M<V>>> M;
+}
+
+internal static any askDeep<V, K>(any a, K k) {
+    k = k.ΔCopy();
+
+    switch (a.type()) {
+    case ж<askDeep_type<K, V>> d: {
+        return fmt.Sprint((~d).N.C, ((~(~d).M[k]).Z.Q.ΔCopy()).OrTypedNilOf());
+    }}
+    return default;
 }
 
 internal static void main() {
@@ -203,7 +217,15 @@ internal static void main() {
     fmt.Println(askEarlier<@string>(e), askEarlier<@string>(e), askEarlier<nint>(e));
     var (ᴛ9, ᴛ10) = nested<nint>(3);
     fmt.Println(ᴛ9, ᴛ10);
-    fmt.Println(askNested<@string>(mkNested<nint>(1)), askRows<@string>(mkRows<nint>(1)));
+    var i = mkNested<nint>(1);
+    var (ᴛ11, ᴛ12) = askNested<nint>(i);
+    fmt.Println(ᴛ11, ᴛ12);
+    var (ᴛ13, ᴛ14) = askNested<nint>(i);
+    fmt.Println(ᴛ13, ᴛ14);
+    var (ᴛ15, ᴛ16) = askNested<@string>(i);
+    fmt.Println(ᴛ15, ᴛ16);
+    fmt.Println(askRows<nint>(mkRows<nint>(1)), askRows<@string>(mkRows<nint>(1)));
+    fmt.Println(askDeep<@string, nint>(mkDeep<nint, @string>(1, (@string)"q"), 1), askDeep<nint, nint>(mkDeep<nint, @string>(1, (@string)"q"), 1), askDeep<@string, nint>(mkDeep((@string)"1", (@string)"q"), 1));
     var p = mk<nint>(5);
     var m = new map<any, nint>{[p] = 1};
     var evalᴛ2 = AreEqual(p, p);

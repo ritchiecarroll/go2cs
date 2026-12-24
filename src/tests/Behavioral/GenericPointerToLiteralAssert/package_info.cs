@@ -30,6 +30,7 @@ using System.Runtime.CompilerServices;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("7374727563747b4320696e747d", "mkDeep_type")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -53,7 +54,7 @@ using System.Runtime.CompilerServices;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("asker.go", "asker.cs", "AAgGgoKClA==")]
-[assembly: GoPositionMap("main.go", "main.cs", "AAwWgICilAALBIKaqpSUgpqCAAsQwoKClJSkwOSCgoKClIKCgpQACQiAgKKUgICi1IKCggAKCoKCggAJBAAIAoKCAAkEAAgCgoKmgoKCgoKSkoKSgpKSgoKSgoKC")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAwWgICilAALBIKaqpSUgpqCAAsQwoKClJSkwOSCgoKClIKCgpQACQiAgKKUgICi1IKCggAKCIKCgpSCsoKClJSCgoKC1IKClNSiiIIACgSimpSmgoKCgoKSkoKSgpKSgoKSgpKSkoKCgoI=")]
 [assembly: GoPositionMap("maker.go", "maker.cs", "yA==")]
 // </GoSourcePositionMaps>
 
@@ -74,21 +75,17 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial interface num<ΔT> {}
     [GoValueClone("A")] internal partial struct askArr_type<T> {}
+    internal partial struct askDeep_type<K, V> {}
+    [GoValueClone("Z")] internal partial struct askDeep_type_M<V> {}
     internal partial struct askEarlier_type<T> {}
-    [GoValueClone("In")] internal partial struct askNested_type<E> {}
-    [GoValueClone("Y")] internal partial struct askNested_type_In<E> {}
     internal partial struct askNum_type<N> {}
     internal partial struct askRows_type<E> {}
-    [GoValueClone("Y")] internal partial struct askRows_type_Rows<E> {}
     [GoValueClone("Key", "Val")] internal partial struct askTwo_type<K, V> {}
     [GoValueClone("Val", "Key")] internal partial struct askTwo_typeᴛ1<V, K> {}
     [GoValueClone("X")] internal partial struct ask_type<T> {}
     [GoValueClone("B")] internal partial struct ask_typeᴛ1<T> {}
     [GoValueClone("v")] internal partial struct box<T> {}
-    [GoValueClone("In")] internal partial struct mkNested_type<T> {}
-    [GoValueClone("Y")] internal partial struct mkNested_type_In<T> {}
-    internal partial struct mkRows_type<T> {}
-    [GoValueClone("Y")] internal partial struct mkRows_type_Rows<T> {}
+    internal partial struct mkDeep_type {}
     [GoValueClone("In")] internal partial struct nested_type<T> {}
     [GoValueClone("Y")] internal partial struct nested_type_In<T> {}
     [GoValueClone("Q")] internal partial struct one_type<T> {}

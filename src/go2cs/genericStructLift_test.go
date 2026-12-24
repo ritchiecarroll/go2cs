@@ -169,15 +169,17 @@ func TestAssertedPointerLiftIsSharedWithoutArrays(t *testing.T) {
 		pkg, source string
 		shared      bool
 	}{
-		"program":               {"main", declare("any") + "func main() { println(ask[int](mk(1))) }\n", true},
-		"program, array":        {"main", declare("any") + "func main() { println(ask[int](mk(1)), ask[[3]int](mk([2]int{}))) }\n", false},
-		"program, inner array":  {"main", declare("any") + "func use[T any](v T) bool { return ask[[][2]T](mk(v)) }\nfunc main() { println(use(1)) }\n", false},
-		"program, inner struct": {"main", "func ask[T any](a any) bool { _, ok := a.(*struct{ In struct{ Y T } }); return ok }\nfunc mk[E any](v E) any { return &struct{ In struct{ Y E } }{} }\nfunc main() { println(ask[int](mk(1))) }\n", false},
-		"program, inner row":    {"main", "func ask[T any](a any) bool { _, ok := a.(*struct{ In []struct{ Y T } }); return ok }\nfunc mk[E any](v E) any { return &struct{ In []struct{ Y E } }{} }\nfunc main() { println(ask[int](mk(1))) }\n", false},
-		"library":               {"lib", declare("any"), false},
-		"library, comparable":   {"lib", declare("comparable"), false},
-		"library, basic types":  {"lib", declare("interface{ ~int | ~string }"), true},
-		"library, slices":       {"lib", declare("interface{ ~int | ~[]int }"), false},
+		"program":                  {"main", declare("any") + "func main() { println(ask[int](mk(1))) }\n", true},
+		"program, array":           {"main", declare("any") + "func main() { println(ask[int](mk(1)), ask[[3]int](mk([2]int{}))) }\n", false},
+		"program, inner array":     {"main", declare("any") + "func use[T any](v T) bool { return ask[[][2]T](mk(v)) }\nfunc main() { println(use(1)) }\n", false},
+		"program, inner struct":    {"main", "func ask[T any](a any) bool { _, ok := a.(*struct{ In struct{ Y T } }); return ok }\nfunc mk[E any](v E) any { return &struct{ In struct{ Y E } }{} }\nfunc main() { println(ask[int](mk(1))) }\n", true},
+		"program, inner row":       {"main", "func ask[T any](a any) bool { _, ok := a.(*struct{ In []struct{ Y T } }); return ok }\nfunc mk[E any](v E) any { return &struct{ In []struct{ Y E } }{} }\nfunc main() { println(ask[int](mk(1))) }\n", true},
+		"program, inner func":      {"main", "func ask[T any](a any) bool { _, ok := a.(*struct{ In func(struct{ Y T }) }); return ok }\nfunc mk[E any](v E) any { return &struct{ In func(struct{ Y E }) }{} }\nfunc main() { println(ask[int](mk(1))) }\n", false},
+		"program, inner interface": {"main", "func ask[T any](a any) bool { _, ok := a.(*struct{ X T; In interface{ M() } }); return ok }\nfunc mk[E any](v E) any { return &struct{ X E; In interface{ M() } }{} }\nfunc main() { println(ask[int](mk(1))) }\n", false},
+		"library":                  {"lib", declare("any"), false},
+		"library, comparable":      {"lib", declare("comparable"), false},
+		"library, basic types":     {"lib", declare("interface{ ~int | ~string }"), true},
+		"library, slices":          {"lib", declare("interface{ ~int | ~[]int }"), false},
 	} {
 		t.Run(name, func(t *testing.T) {
 			root := t.TempDir()
