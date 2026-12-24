@@ -787,10 +787,10 @@ does with what Go does before you rely on it.
      Need care: P5 2026-12-22T20:56:13Z, x/net and x/sys rows left
      for the next release. Re-read at the closing commit before the release.
      2026-12-24, R, windows/amd64 at 01843f26a1: antlr v4.13.0 refused at five sites, all the pointer form; at 464c3f097c
-     there were two more (comparators.go:25 and :32, an interface that meets the constraint only by its methods), which
+     there were two more (lines 25 and 32 of its comparators file, an interface that meets the constraint only by its methods), which
      claude/r-jan-inline-constraint serves. A program on ent v0.14.6
      and atlas v0.36.2: 35 of 36 converted, dialect/sql refused for GO2CS2025 alone. schemahcl was refused at 464c3f097c
-     (extension.go:583, an interface that meets the constraint only by its methods) and converts since
+     (line 583 of its extension file, an interface that meets the constraint only by its methods) and converts since
      claude/r-jan-inline-constraint; with the two lines of spec.cs written out, a program that reads and writes a
      schemahcl document prints what Go prints. -->
 
