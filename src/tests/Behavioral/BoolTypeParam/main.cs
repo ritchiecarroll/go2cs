@@ -49,7 +49,7 @@ internal static slice<T> logic<T>(T a, T b, @string s)
     if (!builtin.TypeToBool(a)) {
         c = builtin.BoolToType<T>(yes);
     }
-    if (builtin.TypeToBool(a) && (builtin.TypeToBool(b)) || len(s) > 9) {
+    if (builtin.TypeToBool(a) && builtin.TypeToBool(b) || len(s) > 9) {
         e = builtin.BoolToType<T>(false);
     }
     a = builtin.BoolToType<T>(!!builtin.TypeToBool(a));
