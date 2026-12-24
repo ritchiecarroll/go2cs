@@ -947,6 +947,39 @@ func typeParamIsStringByteUnion(tp *types.TypeParam) bool {
 	return sawString && sawByteSlice && len(terms) == 2
 }
 
+// typeParamIsStringRuneUnion reports whether every term of the type parameter's constraint is a string or a slice of runes,
+// with one of each at least: `func runeContainsAny[T string | []rune](r rune, s T) bool` (charmbracelet/x/cellbuf).
+func typeParamIsStringRuneUnion(tp *types.TypeParam) bool {
+	iface, ok := tp.Constraint().Underlying().(*types.Interface)
+
+	if !ok {
+		return false
+	}
+
+	sawString, sawRuneSlice := false, false
+
+	for _, term := range constraintTermTypes(iface) {
+		switch u := term.Underlying().(type) {
+		case *types.Basic:
+			if u.Kind() != types.String {
+				return false
+			}
+
+			sawString = true
+		case *types.Slice:
+			if basic, ok := u.Elem().Underlying().(*types.Basic); !ok || basic.Kind() != types.Int32 {
+				return false
+			}
+
+			sawRuneSlice = true
+		default:
+			return false
+		}
+	}
+
+	return sawString && sawRuneSlice
+}
+
 // typeParamMapCore returns the map CORE type of a type parameter constrained `~map[K]V` (all of
 // the constraint's type-set terms share the map underlying), or nil. Mirrors typeParamSliceCore.
 func typeParamMapCore(tp *types.TypeParam) *types.Map {
