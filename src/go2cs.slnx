@@ -468,6 +468,9 @@
     <Project Path="tests/Behavioral/ForeignAndUnnamedStructConversion/ForeignAndUnnamedStructConversion.csproj" />
     <Project Path="tests/Behavioral/ForeignAndUnnamedStructConversion/lib/ForeignAndUnnamedStructConversion.lib.csproj" />
     <Project Path="tests/Behavioral/ForeignAndUnnamedStructConversion/other/ForeignAndUnnamedStructConversion.other.csproj" />
+    <Project Path="tests/Behavioral/ForeignAnonInterfaceAliasAlias/ForeignAnonInterfaceAliasAlias.csproj" />
+    <Project Path="tests/Behavioral/ForeignAnonInterfaceAliasAlias/inner/ForeignAnonInterfaceAliasAlias.inner.csproj" />
+    <Project Path="tests/Behavioral/ForeignAnonInterfaceAliasAlias/mid/ForeignAnonInterfaceAliasAlias.mid.csproj" />
     <Project Path="tests/Behavioral/ForeignAnonStructAliasAlias/ForeignAnonStructAliasAlias.csproj" />
     <Project Path="tests/Behavioral/ForeignAnonStructAliasAlias/lib/ForeignAnonStructAliasAlias.lib.csproj" />
     <Project Path="tests/Behavioral/ForeignAnonStructAliasElemAddress/ForeignAnonStructAliasElemAddress.csproj" />
