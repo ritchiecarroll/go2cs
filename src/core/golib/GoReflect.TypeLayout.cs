@@ -1693,12 +1693,16 @@ public static partial class GoReflect
     /// own marker when its descriptor is built, as Go's element type carries its own; <c>[2][3]nint</c>
     /// declares [2,3], since an UNNAMED inner array has no type of its own to answer from. (The converter
     /// spells that shape today as a <c>[GoArrayDims]</c> stamp, which <see cref="TypeStampedDims"/>
-    /// answers first; this reads the marker's chain whole so the two spellings agree.)
+    /// answers first; this reads the marker's chain whole so the two spellings agree.) A type defined over another NAMED
+    /// array, <c>type E2 E</c>, has that type's name for a marker, <c>[GoType("E")]</c>, and declares what that type does:
+    /// go2cs-gen's wrapper holds a value of it.
     /// </remarks>
     public static nint[]? DefinedArrayDims(Type t)
     {
         return s_definedArrayDims.GetOrAdd(t, static type =>
-            goTypeMarkerOf(type) is { Definition: ['[', _, ..] definition } ? parseLeadingDims(definition) : null);
+            goTypeMarkerOf(type) is not { Definition: { Length: > 0 } definition } ? null :
+            definition[0] == '[' ? parseLeadingDims(definition) :
+            type.IsValueType && KindOf(type) == Array && ValueAdapterWrappedType(type) is { } over ? DeclaredArrayDims(over) : null);
     }
 
     // The leading constant-length [N][M]... segments of a Go type spelling, or null when the first is not one.
