@@ -4045,17 +4045,21 @@ do not build (CS1929, CS1503).
 on the literal where each result is a single literal (`return 3`) or names an untyped constant (`return three`), but not
 where one is an expression of literals.
 
+**Fixed in the next go2cs release**: it writes the result type on the literal for every constant that C# would type
+differently. Convert the package again with it.
+
 **Workaround.** Write the conversion, `return count(1 + 2)` or `return int(1 + 2)`, or declare the variable with its
 type, `var f func() count = func() count { return 1 + 2 }`. An expression that names a constant of the type itself,
 such as `2 * time.Second`, is not affected, and neither is a literal with a second result, such as an `error`.
 
-go2cs 1.26.11.1 and earlier do this too, and there a single literal (`return 3`) loses a defined type as well.
+go2cs 1.26.12.1 and earlier do this, and up to 1.26.11.1 a single literal (`return 3`) loses a defined type as well.
 <!-- 2026-12-23, P5 (COORD 20261223T072138Z), from P3's read of row 295, finding 3 (20261223T071441Z-P3). Row 295 added
      the one-literal and the named-constant forms at a defined type (funcLitArmsAreLiterals, convFuncLit.go); a plain type
      has them from funcLitNumericArmsMisinfer and funcLitReturnsUntypedNamedConst. Every line above was run at that
      seat's converter against go run, the two ways around too, at a defined type and at int; for uint32, uint64 and
      uintptr, and for the plain types at nuget-1.26.11.1, the emission was read. int8, int16, uint8 and uint16 are
-     emitted with a cast. The cure, stating the result type at any constant arm, is planned for January (J36). -->
+     emitted with a cast. The cure is J36: funcLitConstantArmsMisinfer states the result
+     type wherever a constant arm would give C# another one; row FuncLitUntypedConstReturn. -->
 
 <!-- RETIRED 2026-12-13 (H, the struct-side adapter seat, COORD ruling 2026-12-13): "Two packages' same-named
      types, converted to one interface, do not build". The entry read: "A package converts a value of one package's type
