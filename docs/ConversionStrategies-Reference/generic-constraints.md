@@ -1317,6 +1317,33 @@ written in place, as github.com/olekukonko/ll does. Guarded by the `WitnessTypeO
      default branch, and `var h *lib.Holder[tag] = lib.Hold(...)` was CS0029. go2cs 1.26.11.1 had no witness and was
      right. shapeWitnessComputeNamed marks the positions whose witness enters a type's name. -->
 
+#### A method of two embedded interfaces is declared again
+
+Go merges a method that two embedded interfaces each declare. The C# interface keeps both and prefers neither, so a
+call through it is ambiguous (CS0121). `Close` is in `source` and in `sink`:
+
+<!-- source: src/tests/Behavioral/WitnessTypeOwnConstraint/twice.go:18-21 -->
+```go
+type pipe interface {
+	source
+	sink
+}
+```
+
+The converted interface declares such a method once more, and so does its witness interface:
+
+<!-- source: src/tests/Behavioral/WitnessTypeOwnConstraint/package_info.cs:177 -->
+```csharp
+internal interface pipeΔshape<T> : sourceΔshape<T>, sinkΔshape<T> { new static abstract error Close(T self); }
+```
+
+The one member of each witness fills all three. One interface that two paths reach is one declaration, and nothing is
+declared again for it. Guarded by the `WitnessTypeOwnConstraint` behavioral test (`twice.go` and `twiceforms.go`, output-compared vs Go) and
+`TestShapeWitnessRedeclaresAMethodOfTwoBases`.
+<!-- 2026-12-24, C4 (claude/c4-jan-two-declarations): at 2f38cb506a `h.v.Close()` in a method of `type channel[S pipe]`, with a
+     pointer for S, was CS0121. go2cs 1.26.11.1 had no witness and built it. A constraint that also has a type term
+     (`*T`) or `comparable` keeps a plain interface without the declaration, and its generic witness is still CS0121. -->
+
 #### A method value taken through a witnessed type parameter
 
 `f := x.M` has no C# method group of the right shape: the witness's static member takes the receiver as its first

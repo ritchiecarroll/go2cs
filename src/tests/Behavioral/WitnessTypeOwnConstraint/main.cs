@@ -103,6 +103,8 @@ internal static partial void main() {
 
     inPlace();
     forwards();
+    twice();
+    twiceForms();
 }
 
 } // end main_package
