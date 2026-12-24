@@ -281,9 +281,11 @@ well-known modules.
   <!-- Train 39, claude/p6-guarded-bool-deref 726f6b8ad6 (row 488, P6); row GuardedNilPointerParamDeref. The compiler writes a && b as a & b
        where b is a plain local or parameter, a ref local too (SDK 10.0.40x and 11.0.101, Release and Debug: COORD, sixteen shapes). The same
        in 1.26.11.1. -->
-- **Another package's unexported method named like a C# keyword is called through a pointer.** An interface with `lock()` or `sealed()`,
-  reached through an embedded pointer to that package's struct, answered with the zero value.
-  <!-- Train 39, 3e63308a6c (row 473, COORD; found and cured by P3); row SealedInterfaceThroughEmbed. The same in earlier releases. -->
+- **Another package's unexported method is called through a pointer.** A struct that promotes `lock()` from an interface that a struct of
+  that package embeds answered with the zero value where the method is named like a C# keyword, or where the interface lies below two
+  of that package's structs.
+  <!-- Train 39, 3e63308a6c (row 473, COORD; found and cured by P3) and claude/p2-day-keyword-behind-pointer a21efc0226 (row 489, P2); rows
+       SealedInterfaceThroughEmbed and DynamicInterfaceKeywordMethod (behind.go). The same in earlier releases. -->
 - **A pointer to an unnamed struct that names a type parameter is one type in two generic functions.** One returns `&struct{ X T }{v}`,
   another asks for `a.(*struct{ X E })`, and the assertion was false. It is Go's answer now in a program whose type arguments hold no
   array; the rest is on [Known issues](../KnownIssues.md).
@@ -1756,10 +1758,6 @@ group, which go2cs refuses by name.
   through a pointer.
   <!-- Train 39, claude/p2-day-keyword-promotion ff6ae07e09 (row 465, P2, J147); row DynamicInterfaceKeywordMethod (promoted.go).
        CS1929 before. -->
-- Another package's unexported method, called through a pointer to a struct that promotes it from an embedded interface, answers what
-  Go answers where the method is named with a C# keyword, or the interface lies below two of that package's structs. It gave the
-  zero value.
-  <!-- Train 39, claude/p2-day-keyword-behind-pointer (P2); row DynamicInterfaceKeywordMethod (behind.go). Found by P3. Silent before. -->
 - A deferred method call, or one started with `go`, builds when it reads a variable twice inside a function literal: in its
   receiver, and in a call whose results spread among its arguments, `defer T{len(s)}.add(sum(sizes(len(s))))`.
   <!-- Train 39, fd43e0aad4 (row 467, COORD, found by random programs, qx9302 f33); row DeferMultiValueSpread. CS0841 before; the
