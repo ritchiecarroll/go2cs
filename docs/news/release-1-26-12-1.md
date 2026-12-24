@@ -1064,6 +1064,14 @@ These are for code that uses `reflect` or `unsafe`. Most of them gave another an
   <!-- Train 39, claude/c1-day-reflect-call-chan-dir d36201f135 (row 483, C1); row ReflectCallChanDir. Call and Set with a one-way channel
        panicked since the direction of a channel type was first kept; right in 1.26.11.1, never published. A slot whose type does not
        say its direction takes a one-way channel, where Go may stop. go.uber.org/dig v1.19.0 runs with declared constructors. -->
+- **A pointer variable is not read or written through a number of its address.** With `n := uintptr(unsafe.Pointer(&p))` kept in a variable
+  or passed through a helper, `*(*unsafe.Pointer)(unsafe.Pointer(n))`, the `atomic` functions over it, and a map or a channel read that way
+  stop with a panic that says what to do; go2cs 1.26.11.1 read a wrong map there, or a wrong word through a field beside the variable, or
+  ended the process. The same in one expression is right, and so is every number of plain storage
+  ([Known issues](../KnownIssues.md#reflect-newat-over-a-pointer-rebuilt-from-a-uintptr-reads-another-type-as-a-zero-value)).
+  <!-- Train 39, claude/p5-word-refusal 1772283a79 (row 487, P5); row PointerVariableNumberRefused, GolibTests UnsafePointerWordTests. Read by
+       the A reviewer: 224 units of 14 routes, 356 of plain words, 108 of a field beside. A mark is kept for the address of a variable that
+       holds a .NET reference when it is taken as a number. -->
 
 ### Go code that did not build
 
@@ -2976,6 +2984,7 @@ changes the announcement names.
 | c218f63bc5 | The two words of an interface variable can be read through `(*[2]uintptr)(unsafe.Pointer(&i))`, as zerolog does to find a nil pointer in it. |
 | c2699e311a | A promoted method and a method expression carry the array lengths of their parameters and results to `reflect`; `net/rpc` calls such a method. |
 | 2c3b0f471f | `reflect` keeps the direction of a channel type given by itself, and gives and takes one-way channels as Go does. |
+| 708643200f | A pointer variable's word is refused by name through a number of its address, and a number of plain storage is read and written as before. |
 
 ### Go's order of evaluation
 
