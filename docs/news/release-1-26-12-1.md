@@ -1789,6 +1789,9 @@ group, which go2cs refuses by name.
   and an element of a `[]MyKey` may leave its type out, `{1, 2}` for `MyKey{1, 2}`.
   <!-- Train 39, claude/c1-day-foreign-array-conversion bc53f1d188 (row 457, C1, J165); row ForeignArrayDefinedType. CS0030 and CS0029
        before. Found by the A reviewer. -->
+- A variable declared behind a label, `retry: err := open()`, builds where a block ahead of it has one of the same name
+  (`github.com/gofrs/flock`).
+  <!-- Train 39, claude/p2-day-label-scope (P2, h4); row GotoLoopVariables (scope.go). CS0136 before, in 1.26.11.1 too. -->
 - `github.com/nats-io/nats.go` builds and runs: publish, subscribe, request, timeouts and drain. A type of a package that is named
   like something in go2cs's runtime, nats.go's `builtin` or a package `slice`, can be stored in an interface.
   <!-- Train 39, claude/c5-adapter-reserved-package 1544f3a918 (row 451, C5); row AdapterOfReservedNamePackage. nats.go v1.56.0
