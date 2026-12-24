@@ -5762,6 +5762,13 @@ what `.DerefOrNull()` closes structurally, and the pre-pass was deleted with the
 an `i >= base` guard, called once with a real pointer and once with nil; NREs at the entry hoist under
 either predecessor, matches `go run` now without one.)
 
+**A `*bool` on the right of `&&` or `||` is compared, not named.** `p != nil && *p` is `Ꮡp != nil && p == true`
+(`guardedBoolDeref`, `operandOrder.go`). The C# compiler writes `a && b` as `a & b` when `b` is a plain local or parameter,
+where the read cannot be observed. It does so for a `ref` local and a `ref` parameter too, and there the read of a null
+reference faults: `Ꮡp != nil && p` threw for a nil `p` (esbuild's `lowerFunction`, SDK 10.0.404, Debug and Release). Any
+other operand is read behind the left one, so `!p`, `p.flag`, a comparison and a named bool's conversion `(bool)f` keep
+their form. The same row guards it.
+
 ## A pointer-element composite literal takes the box for a deref-aliased ident
 
 A bare identifier element of a pointer-element composite literal (`[]*CommentGroup{c}`) renders

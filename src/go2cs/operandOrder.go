@@ -2137,6 +2137,31 @@ func (v *Visitor) convShortCircuitOperand(operand ast.Expr, contexts []ExprConte
 	return "(" + prefix.String() + rendered + ")"
 }
 
+// guardedBoolDeref returns the right operand of an && or || so that C# reads it only when the left operand lets it.
+// The C# compiler writes `a && b` as `a & b` when b is a plain local or parameter, and does so for a ref local too, so
+// `Ꮡp != nil && p` with `ref var p = ref Ꮡp.DerefOrNull()` read a nil p: `p != nil && *p` panicked (esbuild's
+// lowerFunction). Only the bare name has that treatment: `p == true` is read behind the left operand. A named bool is a
+// struct, which its conversion reads there already.
+func (v *Visitor) guardedBoolDeref(operand ast.Expr, rendered string) string {
+	starExpr, isDeref := ast.Unparen(operand).(*ast.StarExpr)
+
+	if !isDeref || !types.Identical(v.getExprType(starExpr), types.Typ[types.Bool]) {
+		return rendered
+	}
+
+	name := strings.TrimSpace(rendered)
+
+	for strings.HasPrefix(name, "(") && strings.HasSuffix(name, ")") {
+		name = strings.TrimSpace(name[1 : len(name)-1])
+	}
+
+	if strings.ContainsFunc(strings.TrimPrefix(name, "@"), func(r rune) bool { return !isIdentifierRune(r) }) {
+		return rendered
+	}
+
+	return name + " == true"
+}
+
 // spreadOrderHoists returns what must move ahead of the spreads of expr for Go's order (operandOrderPlan with only the
 // spread trigger), or nil when nothing does or a moved unit is itself a multi-value call that is not a spread.
 func (v *Visitor) spreadOrderHoists(expr ast.Expr) []ast.Expr {
