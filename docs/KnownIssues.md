@@ -871,6 +871,15 @@ the run seeds libc's `largeInteger` because sqlite admits the same struct, and e
 1.26.11.1 or earlier, also pass `-inline-arrays=modernc.org/libc#largeInteger`; the same value is harmless on other targets,
 where libc declares no `largeInteger`. A libc converted on its own (as a separate package) is seeded by neither
 route, so it needs the flag on every release, or sqlite on Windows hits the panic again when built against it.
+
+On Linux, an old libc stops a program at its start. `github.com/glebarez/sqlite` v1.11.0, a driver for gorm, asks for
+`modernc.org/sqlite` v1.23.1 and `modernc.org/libc` v1.22.5. That program converts and builds, and then panics in libc's
+own start, before `main`: `cannot read native memory as struct { F_flags int32; ...`. Run `go get modernc.org/sqlite@latest`
+in the module before you convert it: with v1.64.0, and the libc v1.80.1 it brings, the program gives Go's output.
+<!-- 2026-12-24 (P5), linux/amd64, converter and sources of 2321e1c467: a gorm v1.31.2 program (migrate, create, query, update,
+     delete, a transaction) with the driver above. libc v1.22.5 libc_linux.go newFile lays its FILE struct, whose padding
+     fields are arrays, over memory from its own allocator: exit 2, no output. Raised to sqlite v1.64.0: 21 lines equal to Go,
+     exit 0. Windows and macOS were not run. go2cs 1.26.11.1 does not build the first form. -->
 <!-- 2026-11-23 .5 docs pass (P1), at master 97cca467a2: the -recurse importer seed landed in train 2
      (claude/c2-recurse-importer-seed, merge 00b0dc37dd). Its rule: docs/ConversionStrategies-Reference/slices-and-arrays.md,
      "A struct read from native memory holds its arrays inline, and seeds make two packages agree" (a package converted
