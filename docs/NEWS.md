@@ -42,8 +42,9 @@ release.
   [More](news/release-1-26-12-1.md#go-code-that-did-not-build).
 - **Whole programs run with no change to the C#.** Small programs over more than 100 well-known modules, among them gin, gorm, cobra,
   viper, goldmark, cel-go and nats.go, print what they print in Go. hugo builds whole and writes the same site, and etcd's server
-  answers as Go's does. [The list](news/release-1-26-12-1.md#converting-and-testing-modules).
-  <!-- 2026-12-24 (COORD): the list by module, version, lane and state is in COORD's proof/libs-run.md; hugo is R's, etcd P1's. -->
+  and the Caddy web server answer as Go's do. [The list](news/release-1-26-12-1.md#converting-and-testing-modules).
+  <!-- 2026-12-24 (COORD): the list by module, version, lane and state is in COORD's proof/libs-run.md; hugo is R's, etcd P1's,
+       Caddy C2's (736 packages, 608 requests beside Go's). -->
 - **More wrong results with no error are fixed.** Copies of arrays, slice expressions with three indexes, constant
   arithmetic, arithmetic on a masked shift, the order of assignments, type assertions, struct and pointer comparison, map
   keys, embedded methods and a panic in a loop over an iterator now follow Go.
