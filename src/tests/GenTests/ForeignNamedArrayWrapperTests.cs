@@ -179,4 +179,38 @@ public class ForeignNamedArrayWrapperTests
             StringAssert.Contains(Part(generated, $"{name} :"), $"IArray<{element}>", name);
         }
     }
+
+    // Go converts between the type and the unnamed array, `[2]lib.Item(a)` and `arr(items)`. C# applies one implicit
+    // conversion, which stops at `lib_package.Arr`, so the wrapper has the pair of its own (CS0030 and CS0029 before).
+    [TestMethod]
+    public void ADefinedTypeOverAForeignNamedArrayConvertsToAndFromTheArray()
+    {
+        (Diagnostic[] errors, _) = Run(
+            """
+                [GoType("global::go.lib_package.Arr")] partial struct arr;
+
+                [GoType("arr")] partial struct arrView;
+
+                [GoType("global::go.lib_package.Ptrs")] partial struct ptrs;
+
+                [GoType("global::go.lib_package.Pair<nint>")] partial struct ints;
+
+                [GoType("global::go.lib_package.Pair<T>")] partial struct pair<T>;
+
+                internal static nint Probe(array<lib_package.Item> items, array<ж<lib_package.Item>> pointers, array<nint> n) {
+                    arr a = items;
+                    arrView view = (arrView)items;
+                    ptrs p = pointers;
+                    ints i = n;
+                    pair<nint> g = n;
+                    array<lib_package.Item> fromArr = a, fromView = (array<lib_package.Item>)view;
+                    array<ж<lib_package.Item>> fromPtrs = p;
+                    array<nint> fromInts = i, fromPair = g;
+                    slice<arr> list = new arr[]{ new lib_package.Item[]{ default }.array(2) }.slice();
+                    return len(fromArr) + len(fromView) + len(fromPtrs) + len(fromInts) + len(fromPair) + len(list);
+                }
+            """);
+
+        Assert.AreEqual(0, errors.Length, string.Join("\n", errors.Select(error => error.ToString())));
+    }
 }

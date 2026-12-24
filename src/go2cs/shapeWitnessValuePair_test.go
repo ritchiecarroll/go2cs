@@ -9,6 +9,7 @@
 package main
 
 import (
+	"fmt"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -502,5 +503,67 @@ func main() {
 		if !strings.Contains(emitted, want) {
 			t.Errorf("the emission lacks %s; if this call now converts, retire its line in docs/KnownIssues.md:\n%s", want, emitted)
 		}
+	}
+}
+
+// TestShapeWitnessPointerToWitnessedGeneric pins the witness of a pointer to a generic type that takes shape witnesses itself:
+// the constraint's dynamic witness, except under a constraint with an unexported method, which stays refused.
+func TestShapeWitnessPointerToWitnessedGeneric(t *testing.T) {
+	const fixture = `package pwg
+
+type item[T any] interface {
+	Hash() int
+	Equals(T) bool
+}
+
+type comparator[T any] interface{ Compare(a, b T) %s }
+
+type equal[T item[T]] struct{ calls int }
+
+func (e *equal[T]) Compare(a, b T) bool { return a.Equals(b) }
+%s
+type store[T any, C comparator[T]] struct {
+	cmp C
+	vs  []T
+}
+
+func (s *store[T, C]) has(v T) bool {
+	for _, have := range s.vs {
+		if s.cmp.Compare(have, v) {
+			return true
+		}
+	}
+	return false
+}
+
+type word struct{ s string }
+
+func (w *word) Hash() int           { return len(w.s) }
+func (w *word) Equals(o *word) bool { return w.s == o.s }
+
+func use() bool {
+	s := &store[*word, *equal[*word]]{cmp: &equal[*word]{}}
+	return s.has(&word{"a"})
+}
+`
+
+	if refusal := prepareShapeWitness(loadShapeWitnessFixture(t, "pwg", fmt.Sprintf(fixture, "bool", ""))); refusal != nil {
+		t.Fatalf("refused %d site(s):\n%s", len(refusal.sites), refusal.Error())
+	}
+
+	selected := map[string]bool{}
+
+	for object := range shapeWitnessDecls {
+		selected[object.Name()] = true
+	}
+
+	if !selected["store"] || !selected["equal"] {
+		t.Errorf("store and equal both take a shape witness, selected: %v", selected)
+	}
+
+	refusal := prepareShapeWitness(loadShapeWitnessFixture(t, "pwgu", fmt.Sprintf(fixture, "bool; mark()", "\nfunc (e *equal[T]) mark() {}\n")))
+
+	if refusal == nil || !strings.Contains(refusal.sites[0].text, "takes shape witnesses itself") {
+		t.Errorf("a constraint with an unexported method is refused, got %v", refusal)
 	}
 }

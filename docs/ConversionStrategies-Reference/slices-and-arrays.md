@@ -2167,9 +2167,8 @@ if (h != ((Hash)(sum(default)))) { … }
 
 A defined channel or pointer type compared with the plain type below it (`type queue chan int`,
 `q == c`) takes the same cast, and so does a `switch` on either side of such a pair
-(`case var ᴛ when ᴛ == (grid)a`). A type over a named array of its own package, `type board grid`, takes it
-too. One over another package's named array, `type local dep.Grid`, has no conversion from the array and keeps
-the bare comparison, which binds golib's `IArray` operator (`DefinedChainCompare`). Not covered: a public wrapper over a non-public element type, whose
+(`case var ᴛ when ᴛ == (grid)a`). A type over a named array, `type board grid` (`DefinedChainCompare`), takes it
+too, also when that array is another package's, `type local dep.Grid` (`ForeignArrayDefinedType`). Not covered: a public wrapper over a non-public element type, whose
 conversion operators the generator omits (see `OmitUnderlyingConversionOperators`), so neither the
 bare comparison nor the cast compiles there; no instance is known. Guarded by the
 `NamedArrayVsUnnamedCompare` and `DefinedPlainCompare` behavioral tests.
@@ -2181,7 +2180,11 @@ compared, copied and converted as one. The converter writes the definition as th
 `partial struct arr /*global::go.….lib_package.Arr*/;`, and go2cs-gen finds the element. It reads it from the interface
 the other package's array wrapper implements, `IGoArrayStorage<Arr, Item>`, and writes it fully qualified. The definition
 text `[2]Item` holds the name as `lib` writes it, which names nothing in this package (CS0246). A slice's element is found
-the same way, through `ISliceWrap<Self, E>`. (Guarded by the `ForeignArrayDefinedType` behavioral test: structs, pointers,
+the same way, through `ISliceWrap<Self, E>`.
+
+Go converts between `arr` and the unnamed `[2]lib.Item`, and an element of a composite literal may be written without its
+type, `[]arr{{i}}`. C# applies one implicit conversion, which stops at `lib.Arr`, so go2cs-gen gives `arr` the pair of its
+own, to and from `array<lib.Item>`, through the other package's type, when that type has the pair. (Guarded by the `ForeignArrayDefinedType` behavioral test: structs, pointers,
 nested arrays, maps, funcs, a generic array type, and a type over a type over one.)
 
 ## A defined type over another DEFINED slice type is a slice wrapper too

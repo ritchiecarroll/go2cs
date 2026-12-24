@@ -185,15 +185,16 @@ internal class YieldFunctionEnumerable<T>(Action<Func<T, bool>> enumerator, Rang
             PanicException.MarkLastAdoptedCrossedRangeFunc();
             m_stopped = true;
 
-            // The body did not break: it panicked, or its goroutine is exiting. No frame has adopted that panic yet,
-            // since the loop's own catch takes it first, so the next adoption takes the mark.
+            // The body did not break: it panicked, or its goroutine is exiting.
             if (loop?.BodyFailure is { } failure)
-            {
                 m_bodyFailure = failure is not PanicException && RuntimeErrorPanic.TryAsPanic(failure, out PanicException? panic) ? panic : failure;
-                PanicException.MarkNextAdoptedCrossedRangeFunc();
-            }
 
             m_coro.Switch();
+
+            // No frame has adopted the body's panic yet, since the loop's own catch takes it first, so the next adoption takes
+            // the mark. It is set after the switch, on the thread the exception goes on from here; a Goexit is no panic.
+            if (m_bodyFailure is not null and not GoexitException)
+                PanicException.MarkNextAdoptedCrossedRangeFunc();
 
             // seq let it pass: the exception under way here is the one to go on.
             if (m_bodyFailure is not null && ReferenceEquals(m_failure?.SourceException, m_bodyFailure))

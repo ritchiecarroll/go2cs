@@ -745,16 +745,13 @@ package is still converted.
 
 | Module | What is refused | Code |
 |:--|:--|:--|
-| `github.com/antlr4-go/antlr/v4` | the package itself, so also what imports it, directly or not: `cel-go`'s parser, `k8s.io/apiserver` from `pkg/server` to `pkg/admission`, and `controller-runtime`'s `pkg/metrics/filters` | `GO2CS2013` |
 | `github.com/modelcontextprotocol/go-sdk` | `mcp`, the package that programs import | `GO2CS2013` |
 | `github.com/goccy/go-json` | `internal/decoder`, so the root package does not build, nor what imports it, such as `yq`'s `pkg/yqlib` | `GO2CS2027` |
 
-**Cause.** `GO2CS2013` is a shape of generic code that go2cs cannot write in C# yet ([diagnostic codes](DiagnosticCodes.md)): in
-`antlr`, a generic type that calls its type parameter's methods, used through a pointer as the type argument of another such
-generic: `NewJStore[*DFAState, *ObjEqComparator[*DFAState]]`. In the MCP SDK, a pointer type argument for a constraint
-that has a type parameter which none of its methods names: `type listResult[T any] interface { nextCursorPtr() *string }`.
-`GO2CS2027` is a write through an unsafe pointer that would not reach the variable: go-json's decoder stores a decoded map
-into its variable that way.
+**Cause.** `GO2CS2013` is a shape of generic code that go2cs cannot write in C# yet ([diagnostic codes](DiagnosticCodes.md)). In the
+MCP SDK, it is a pointer type argument for a constraint that has a type parameter which none of its methods names:
+`type listResult[T any] interface { nextCursorPtr() *string }`. `GO2CS2027` is a write through an unsafe pointer that would not
+reach the variable: go-json's decoder stores a decoded map into its variable that way.
 
 `ariga.io/atlas/schemahcl`, which ent's migrations use, converts but does not build: `error CS1503` at two lines of
 `spec.cs`, where a value of another package's named struct type goes into a field that a third package declares with an
@@ -774,7 +771,7 @@ Go.
 `testify`, `google/uuid`, `cobra`, `golang.org/x/crypto`, `google.golang.org/protobuf`, `pkg/errors`, `logrus`,
 `golang.org/x/net`, `google.golang.org/grpc`, `viper`, `gin`, `zap`, `yaml.v3`, `yaml.v2`, `client_golang`, `k8s.io/apimachinery`, `k8s.io/api`,
 `golang.org/x/sync`, `godotenv`, `golang/protobuf`, `gorilla/mux`, `golang.org/x/sys`, `lib/pq`,
-`gorilla/websocket` and `k8s.io/client-go`. Building is not the same as behaving like Go: the modules whose own tests are verified are in
+`gorilla/websocket`, `antlr4-go/antlr/v4` and `k8s.io/client-go`. Building is not the same as behaving like Go: the modules whose own tests are verified are in
 [Validated Modules](ValidatedModules.md).
 
 **Modules that need care.** `golang.org/x/net` and `golang.org/x/sys` build, but some of their own tests for socket
@@ -2256,6 +2253,21 @@ slice, a map or a func, are right.
 <!-- 2026-12-24 (P3, reading row 414; the same answer at 84bc0bf84d and with the row). What row 414 cured is in "With go2cs
      1.26.11.1 or earlier, an unnamed struct or interface type spelled in two ways is two types". -->
 
+## <a id="an-unnamed-struct-behind-a-pointer-that-another-packages-function-makes-is-another-type"></a>An unnamed struct behind a pointer that another package's function makes is another type {#an-unnamed-struct-behind-a-pointer-that-another-packages-function-makes-is-another-type}
+
+**Symptom.** Package `lib` has `func Ptr() any { return &struct{ X int }{1} }`, and package `main` asks
+`lib.Ptr().(*struct{ X int })`. Go answers true. The converted program answers false, or panics where the assertion has no second
+result. A slice or a map of such a struct, `[]struct{ X int }`, reads false in the same way, and so does a `case` of a type switch.
+The struct itself, `lib.Val().(struct{ X int })`, is right, and so is a type that an exported function, variable or field of `lib`
+names (`func Rows() []struct{ X int }`).
+
+With go2cs 1.26.11.1 or earlier the pointer reads false inside one package too, where one function makes it and another asks. That
+is fixed in go2cs 1.26.12.1.
+
+**Workaround.** Give the struct type a name.
+<!-- 2026-12-24 (C3, J173). Measured on linux/amd64 beside go run at 1.26.12, at cc63af27b8 with the row PointerToLiteralAssert; one
+     package with the published 1.26.11.1 too. -->
+
 ## <a id="two-unnamed-structs-that-embed-local-aliases-of-one-name-are-one-type"></a>Two unnamed structs that embed local aliases of one name are one type {#two-unnamed-structs-that-embed-local-aliases-of-one-name-are-one-type}
 
 One function declares `type C = int32` in one block and `type C = uint32` in another, and writes `struct{ C }{}` in both. Go
@@ -3324,6 +3336,19 @@ two cases, and `ConvertibleTo` panics. Compare with a func value that is not nil
 pointer methods this is new since go2cs 1.26.11.1, where neither side had the length: the comparison with a nil func and
 with `TypeFor` answered true there, and the one with a func that is not nil answered false.
 
+A program that looks up a func type with an unnamed array in it by `reflect.Type`, such as `func([]byte) [32]byte`, may
+not find it; a container for dependencies, as go.uber.org/dig is, looks up that way. The type of a func value that is not
+nil, of a parameter or result of a declared function, and of a parameter of a func literal has the length. These have not,
+and are not equal to it: `reflect.TypeOf(T{}).Field(i).Type`, the element type of a slice of such funcs, a parameter or
+result of a method value or of `Value.Method(i)`, `Type()` of a value that `Value.Call` returned or that was read from a
+struct field by reflection, a nil func, `reflect.TypeFor`, and the element of a pointer to the func type. `AssignableTo` answers
+false between them too, and so does a comparison of their parameters one by one, `m.Type.In(i) == want.In(i)`: a program that
+checks a method's type against a struct field's before it stores the method there does not store it. Where the array
+is in the result, or inside a func-typed parameter or result, this is new since go2cs 1.26.11.1, which dropped the length
+on both sides and found them equal. `Call`, `Set`, `Append`, `SetMapIndex` and `MakeFunc` accept such funcs. Give the func
+type a name (`type Sum func([]byte) [32]byte`) or the array (`type Digest [32]byte`): either makes the types equal in
+every place above.
+
 In go2cs 1.26.11.1, `Type.Len` reads these lengths as 0 instead of panicking. That answer is wrong for every
 array that is not empty: `CanConvert` from a slice of three to `[5]int` answers true, and `Convert`, `reflect.New`
 and `reflect.Zero` build a 0-length array.
@@ -3342,7 +3367,12 @@ and `reflect.Zero` build a 0-length array.
      claude/c1-jan-method-lengths a promoted method and the lambda of a method expression (row MethodTypeArrayLengths);
      the paragraph on == is the price of both, measured with a cut that held both. A cure for the bound method is on
      claude/c1-jan-bound-method-type, not merged: until a nil func value, TypeFor and a method value carry the same, it
-     makes comparisons false that are true now. -->
+     makes comparisons false that are true now. Later the same day, after a question of COORD's reviewer: the paragraph on
+     any func type with an unnamed array. Measured at 4fa527aad2, with the published 1.26.11.1 and with go run on
+     go1.26.12, over fourteen places a func type comes from: with func([]byte) [32]byte 1.26.11.1 finds all fourteen
+     equal, the day branch four; a named func or array, all of them. The container was a program of the shape of dig's,
+     not dig itself. The lengths of results came with 0cfecfb64c of 2026-12-06. The check before a store: the A reviewer,
+     12:49Z, eight checks over a promoted method: 1.26.11.1 seven as Go, with row 452 one; storing itself is as Go in all. -->
 
 **Workaround.** Take the type from a value (`reflect.TypeOf([4]int{})`) or use a named array type. Take the
 element type of a nil slice of arrays through its address (`reflect.TypeOf(&s).Elem().Elem()`), or pass the slice

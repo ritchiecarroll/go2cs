@@ -4407,9 +4407,7 @@ func (v *Visitor) namedOverUnnamed(namedType, other types.Type) (*types.Named, b
 	}
 
 	switch unnamed := types.Unalias(other).(type) {
-	case *types.Array:
-		return named, types.Identical(named.Underlying(), unnamed) && v.convertsFromItsArray(named)
-	case *types.Pointer:
+	case *types.Array, *types.Pointer:
 		return named, types.Identical(named.Underlying(), unnamed)
 	case *types.Chan:
 		channel, ok := named.Underlying().(*types.Chan)
@@ -4418,37 +4416,6 @@ func (v *Visitor) namedOverUnnamed(namedType, other types.Type) (*types.Named, b
 	}
 
 	return nil, false
-}
-
-// convertsFromItsArray reports whether the wrapper of a defined array type converts to and from array<E>. go2cs-gen
-// writes that pair for a type declared directly over the array and for a chain, `type board grid`, `type grid [2]int`,
-// whose types are all compiled together: one package, and either all or none of them in its test files. Any other type
-// (`type local dep.Grid`) has no such conversion, and its `==` with an array takes golib's IArray operator uncast.
-func (v *Visitor) convertsFromItsArray(named *types.Named) bool {
-	inTestFile := func(t *types.Named) bool {
-		return strings.HasSuffix(v.fset.Position(t.Obj().Pos()).Filename, "_test.go")
-	}
-
-	for current := named; ; {
-		rhs, ok := writtenTypeSpecRHS(current.Obj())
-
-		if !ok || rhs == nil {
-			return false
-		}
-
-		switch next := types.Unalias(rhs).(type) {
-		case *types.Array:
-			return true
-		case *types.Named:
-			if next.Obj().Pkg() != named.Obj().Pkg() || inTestFile(next) != inTestFile(named) {
-				return false
-			}
-
-			current = next
-		default:
-			return false
-		}
-	}
 }
 
 // isUntypedConstShift reports whether expr is a shift whose recorded type is an untyped integer
