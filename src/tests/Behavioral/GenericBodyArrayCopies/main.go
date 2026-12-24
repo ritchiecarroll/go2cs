@@ -661,4 +661,6 @@ func main() {
 	fmt.Println("address of a range struct holding the parameter:", zcs[0], *zcp[0])
 
 	constraintCopies()
+
+	laterWrites()
 }

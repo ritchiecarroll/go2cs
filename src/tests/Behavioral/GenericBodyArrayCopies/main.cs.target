@@ -814,6 +814,8 @@ internal static void main() {
     fmt.Println("address of a range struct holding the parameter:", zcs[0], zcp[0].Value);
 
     constraintCopies();
+
+    laterWrites();
 }
 
 } // end main_package

@@ -61,7 +61,8 @@ using static go.main_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("constraint.go", "constraint.cs", "AC9QoKKgAA8SwICkwoKCpqKCgoKmooKCgoKmooKCgoKCggAKFMKCgoKCgoKCpqCAgKSCgJKCgoKCgoKCgoI=", "104-104:1")]
-[assembly: GoPositionMap("main.go", "main.cs", "ABMugpKggKSQtJSCgqaUlKCklIKCopSmgoKCppSigqbCgoLqgtigpKCkwoKCAAgMkJTAppC8lMKCqtKCgpSmwoKUzoCApKDolKCkpIKCpqKCpsKCgoKUgoKClKqUgICkgoKmooKCpqKCgqaigoKUqKKCgoKUpqKCpqKCpqKklIKqsqSClIKmsqSCgpSoooKigqSCgpSmlqKCooKkgoKU7KKCooKkgoKUpqKCooKkgoKUyrDswoKClKKCkoKW0oKClKaUwoKClKyCgoKylKaCgqKU6oKCopSmgoKCgpSCgoKUgoKClIKClIKCgoKUgoKClIKCgpSCgoKUgoKClIKCgpSCgoKUgoKClJaCgoKCgpaCgoKCgoKUgoKCgoKClIKCgoKCgpaCgoKWgoKCgoKCgoKCloKCgpSCgpSCgoKClIKCgpSCkoKUgoKCgpSCgpSCgICAkIKCkIKUgoKCgoKClIKCgpSCoJKClIKCgpSCgoKUgoKUgoKClIKSgoKUgoKAgICSgpyCgoKCgoKClIKCgpSCgoKCgoKClIKCgoKCgoKUgoKCgoKCgoKCgpSCgoKCgoKUgoKAkoKCkJKClIKCgpSCgoKCgoKUgoKClA==", "252-252:1;268-268:1;284-284:1;297-297:1;511-511:1;526-528:2;545-545:3;569-569:4;576-576:5;638-638:6;641-641:7")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABMugpKggKSQtJSCgqaUlKCklIKCopSmgoKCppSigqbCgoLqgtigpKCkwoKCAAgMkJTAppC8lMKCqtKCgpSmwoKUzoCApKDolKCkpIKCpqKCpsKCgoKUgoKClKqUgICkgoKmooKCpqKCgqaigoKUqKKCgoKUpqKCpqKCpqKklIKqsqSClIKmsqSCgpSoooKigqSCgpSmlqKCooKkgoKU7KKCooKkgoKUpqKCooKkgoKUyrDswoKClKKCkoKW0oKClKaUwoKClKyCgoKylKaCgqKU6oKCopSmgoKCgpSCgoKUgoKClIKClIKCgoKUgoKClIKCgpSCgoKUgoKClIKCgpSCgoKUgoKClJaCgoKCgpaCgoKCgoKUgoKCgoKClIKCgoKCgpaCgoKWgoKCgoKCgoKCloKCgpSCgpSCgoKClIKCgpSCkoKUgoKCgpSCgpSCgICAkIKCkIKUgoKCgoKClIKCgpSCoJKClIKCgpSCgoKUgoKUgoKClIKSgoKUgoKAgICSgpyCgoKCgoKClIKCgpSCgoKCgoKClIKCgoKCgoKUgoKCgoKCgoKCgpSCgoKCgoKUgoKAkoKCkJKClIKCgpSCgoKCgoKUgoKClJQ=", "252-252:1;268-268:1;284-284:1;297-297:1;511-511:1;526-528:2;545-545:3;569-569:4;576-576:5;638-638:6;641-641:7")]
+[assembly: GoPositionMap("wholeassign.go", "wholeassign.cs", "ABkwsoKCprKCoqaygoKmsoKCpqKCgqaygoKmgoKCgqaCgoKCprKCgoKmspKCprKCgpSmspKCgriigrSmooKSprKCgqbSgoKmsoKCprKCgoKmgoKCgoKCgqaCgoKC", "96-100:1;142-142:1;152-152:1;152-152:2;153-153:3;153-153:4;154-154:5;154-154:6", "", "130=Invoke/1/1/4")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -85,12 +86,16 @@ public static partial class main_package
     internal partial interface putter {}
     internal partial interface sized {}
     internal partial interface sizedKey {}
+    [GoValueClone("V")] internal partial struct bay<E> {}
     internal partial struct cell {}
     internal partial struct coords {}
     [GoBoxViews] [GoValueClone("v")] internal partial struct keyedSlot<S> {}
+    [GoValueClone("at")] internal partial struct mark {}
+    [GoValueClone("s")] internal partial struct rack<E> {}
     [GoValueClone("v")] internal partial struct setter<T> {}
     internal partial struct sharing<S> {}
     [GoBoxViews] [GoValueClone("v")] internal partial struct slot<S> {}
+    [GoValueClone("V")] internal partial struct twin<E> {}
     [GoValueClone("Arr")] public partial struct A {}
     public partial struct A3 {}
     [GoValueClone("v")] public partial struct Box<T> {}

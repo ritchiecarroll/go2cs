@@ -1532,8 +1532,8 @@ func exprRunsCode(expr ast.Expr) bool {
 }
 
 // genericWindowNodeWrites reports whether n, a node inside a read window, can write storage the value's reads see.
-// typeParamElements adds a bound local's own rule: an element write through a type parameter's array core may write
-// the very array the local was bound from, even when the store is rooted in a local.
+// typeParamElements adds a bound local's own rule: an element write through a type parameter's array core, or a value
+// assigned in place, may write the very array the local was bound from, even when the store is rooted in a local.
 func (v *Visitor) genericWindowNodeWrites(n ast.Node, window readWindow, typeParamElements bool) bool {
 	storeWrites := func(target ast.Expr) bool {
 		if target == nil {
@@ -1548,7 +1548,9 @@ func (v *Visitor) genericWindowNodeWrites(n ast.Node, window readWindow, typePar
 			return true
 		}
 
-		return false
+		// An assignment made in place (valueAssignMethod) writes the storage its variable has, which a local bound from
+		// that variable shares while its copy is left out: `o := x; x = y`, with x a generic struct.
+		return typeParamElements && valueAssignMethod(v.getExprType(target)) != ""
 	}
 
 	switch node := n.(type) {
@@ -1643,9 +1645,9 @@ func (v *Visitor) storeRootedInOwnLocal(target ast.Expr) bool {
 // genericBindUnobservable reports whether the copy a generic body's local binding would take (`x := s[i]`, a range
 // value) is unobservable: the local is bound exactly once, only read or compared afterwards, and nothing between the
 // binding and the end of its read window (genericReadWindow) can write its source: no call, channel operation, store
-// not rooted in an own local, or element write through a type parameter's array core, and no loop around a use that
-// the binding is outside of. bindEnd is where the binding has taken effect: the end of its statement, or the opening
-// brace of a range body.
+// not rooted in an own local, element write through a type parameter's array core or assignment made in place, and no
+// loop around a use that the binding is outside of. bindEnd is where the binding has taken effect: the end of its
+// statement, or the opening brace of a range body.
 func (v *Visitor) genericBindUnobservable(lhs ast.Expr, bindEnd token.Pos) bool {
 	ident, isIdent := ast.Unparen(lhs).(*ast.Ident)
 
