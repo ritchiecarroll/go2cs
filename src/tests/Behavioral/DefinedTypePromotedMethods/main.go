@@ -60,6 +60,7 @@ type DOverHidden dtpmlib.OverHidden
 type DOverPointer dtpmlib.OverPointer
 
 type DOverDeep dtpmlib.OverDeep
+type DOverGetter dtpmlib.OverGetter
 
 func genericEmbeds() {
 	var a DOverCell
@@ -68,6 +69,10 @@ func genericEmbeds() {
 	var d DOverDeep
 	d.Bump("x")
 	fmt.Printf("%T %T %T %T %s\n", a, b, c, d, d.Own())
+
+	e := DOverGetter(dtpmlib.NewOverGetter())
+	get := DOverGetter.Get
+	fmt.Println(e.Get(), get(e))
 }
 
 type hider interface{ Hid() string }

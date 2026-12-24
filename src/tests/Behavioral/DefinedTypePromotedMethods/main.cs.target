@@ -103,8 +103,12 @@ partial struct DOverDeep /*global::go.go.dtpmlib_package.OverDeep*/;
 
 // Go method set entry for 'DOverDeep.Own()', which OverDeep promotes from an embedded field; DOverDeep is defined over it.
 [global::go.GoPromoted(Depth = 2)] public static @string Own(this DOverDeep recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<DOverDeep, dtpmlib.OverDeep>(ref recvᴛ).Own();
+partial struct DOverGetter /*global::go.go.dtpmlib_package.OverGetter*/;
 
-internal static void genericEmbeds() {
+// Go method set entry for 'DOverGetter.Get()', which OverGetter promotes from an embedded field; DOverGetter is defined over it.
+[global::go.GoPromoted(Depth = 1)] public static nint Get(this DOverGetter recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<DOverGetter, dtpmlib.OverGetter>(ref recvᴛ).Get();
+
+internal static partial void genericEmbeds() {
     DOverCell a = new(nil);
     DOverHidden b = new(nil);
     DOverPointer c = new(nil);
@@ -112,6 +116,10 @@ internal static void genericEmbeds() {
     d.Bump("x");
     var evalᴛ1 = d.Own();
     fmt.Printf("%T %T %T %T %s\n"u8, a, b, c, d, evalᴛ1);
+
+    var e = (DOverGetter)dtpmlib.NewOverGetter();
+    var get = ((Func<DOverGetter, nint>)(main_package.Get));
+    fmt.Println(e.Get(), get(e));
 }
 
 partial interface hider {
