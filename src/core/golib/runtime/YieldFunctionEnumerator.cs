@@ -34,10 +34,17 @@ namespace go.golib;
 /// and the same hand-back <c>iter.Pull</c> performs with its <c>panicValue</c>.
 /// </para>
 /// <para>
-/// An EARLY EXIT (<c>break</c>, <c>return</c>, or a panic in the loop body) disposes the enumerator,
-/// which switches back in once with <c>yield</c> answering false, so <c>seq</c> unwinds to completion
-/// (its defers run) and the coro's thread ends. A <c>seq</c> that keeps yielding after <c>false</c>
-/// gets Go's panic for it, raised where the loop ends.
+/// An EARLY EXIT (<c>break</c>, <c>return</c>) disposes the enumerator, which switches back in once with
+/// <c>yield</c> answering false, so <c>seq</c> unwinds to completion (its defers run) and the coro's
+/// thread ends. A <c>seq</c> that keeps yielding after <c>false</c> gets Go's panic for it, raised where
+/// the loop ends.
+/// </para>
+/// <para>
+/// A PANIC or a <c>runtime.Goexit</c> in the loop BODY goes through <c>yield</c> in Go, so nothing after
+/// that call runs in <c>seq</c> but its defers. The disposal cannot tell it from a <c>break</c>; the
+/// loop's <see cref="RangeFuncLoop"/> can, and <c>yield</c> then raises it in <c>seq</c>. When <c>seq</c>
+/// lets it pass, the exception under way on the ranging side goes on as it was. When <c>seq</c> recovers
+/// it, or raises another, that is what the loop raises instead, as Go does.
 /// </para>
 /// <para>
 /// Residual, stated: <c>seq</c> runs on the coro's goroutine rather than on the ranging goroutine
@@ -46,11 +53,11 @@ namespace go.golib;
 /// into a direct call of <c>seq</c> is what would close it.
 /// </para>
 /// </remarks>
-internal class YieldFunctionEnumerable<T>(Action<Func<T, bool>> enumerator) : IEnumerable<T>
+internal class YieldFunctionEnumerable<T>(Action<Func<T, bool>> enumerator, RangeFuncLoop? loop = null) : IEnumerable<T>
 {
     public IEnumerator<T> GetEnumerator()
     {
-        return new YieldFunctionEnumerator(enumerator);
+        return new YieldFunctionEnumerator(enumerator, loop);
     }
 
     IEnumerator IEnumerable.GetEnumerator()
@@ -58,7 +65,7 @@ internal class YieldFunctionEnumerable<T>(Action<Func<T, bool>> enumerator) : IE
         return GetEnumerator();
     }
 
-    private sealed class YieldFunctionEnumerator(Action<Func<T, bool>> seq) : IEnumerator<T>
+    private sealed class YieldFunctionEnumerator(Action<Func<T, bool>> seq, RangeFuncLoop? loop) : IEnumerator<T>
     {
         // Every field is written by one side and read by the other only across a Coro switch, whose
         // semaphore handoff orders the accesses; exactly one side runs at any time.
@@ -66,6 +73,8 @@ internal class YieldFunctionEnumerable<T>(Action<Func<T, bool>> enumerator) : IE
         private bool m_hasValue;
         private bool m_stopped;
         private bool m_done;
+        private Exception? m_bodyFailure; // what yield raises in seq for a panic or a Goexit of the loop body
+        private bool m_panicked;          // yield raised a panic in seq (Go's RF_PANIC), which seq must let pass
         private ExceptionDispatchInfo? m_failure;
 
         public T Current { get; private set; } = default!;
@@ -108,7 +117,11 @@ internal class YieldFunctionEnumerable<T>(Action<Func<T, bool>> enumerator) : IE
         private bool yield(T value)
         {
             if (m_stopped)
-                throw RuntimeErrorPanic.RangeFunctionContinued();
+            {
+                bool again = m_panicked;
+                m_panicked = true;
+                throw again ? RuntimeErrorPanic.RangeFunctionContinuedAfterPanic() : RuntimeErrorPanic.RangeFunctionContinued();
+            }
 
             Current = value;
             m_hasValue = true;
@@ -120,7 +133,24 @@ internal class YieldFunctionEnumerable<T>(Action<Func<T, bool>> enumerator) : IE
             if (m_stopped)
                 GoFrame.RefuseSplicesOnThisThread();
 
+            if (m_bodyFailure is not null)
+            {
+                m_panicked = true;
+                throw raiseInSeq();
+            }
+
             return !m_stopped;
+        }
+
+        // The body's panic as seq's own frames meet it. A new object: the ranging side is still unwinding with the
+        // body's, and two threads cannot throw one exception. What is no Go panic unwinds seq as a Goexit does: its
+        // defers run and recover nothing. Made on the coro's thread, since a Goexit marks the thread it is made on.
+        private Exception raiseInSeq()
+        {
+            if (m_bodyFailure is PanicException panic)
+                return m_bodyFailure = new PanicException(panic.State) { StringSource = panic.StringSource };
+
+            return m_bodyFailure = new GoexitException();
         }
 
         private void rethrowFailure()
@@ -154,8 +184,26 @@ internal class YieldFunctionEnumerable<T>(Action<Func<T, bool>> enumerator) : IE
             // model (the body's rangefunc closure, seq): mark it so runtime.Callers splices nothing for it.
             PanicException.MarkLastAdoptedCrossedRangeFunc();
             m_stopped = true;
+
+            // The body did not break: it panicked, or its goroutine is exiting. No frame has adopted that panic yet,
+            // since the loop's own catch takes it first, so the next adoption takes the mark.
+            if (loop?.BodyFailure is { } failure)
+            {
+                m_bodyFailure = failure is not PanicException && RuntimeErrorPanic.TryAsPanic(failure, out PanicException? panic) ? panic : failure;
+                PanicException.MarkNextAdoptedCrossedRangeFunc();
+            }
+
             m_coro.Switch();
+
+            // seq let it pass: the exception under way here is the one to go on.
+            if (m_bodyFailure is not null && ReferenceEquals(m_failure?.SourceException, m_bodyFailure))
+                return;
+
             rethrowFailure();
+
+            // seq returned, and recovered what its yield raised.
+            if (m_panicked)
+                throw RuntimeErrorPanic.RangeFunctionMissingPanic();
         }
     }
 }

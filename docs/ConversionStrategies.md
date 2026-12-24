@@ -7304,8 +7304,8 @@ VariadicPackPassThrough/VariadicPackPassThrough.go:11 `for i := range xs {`
 -> .cs.target:12 `foreach (var i in range(len(xs))) {`.
 The string control: src/go2cs/rangeIndexOnly_test.go:281 `expect("overString", "foreach (var (i, _) in str)")`;
 the nil pointer: :261 `expect("overNilPointer", "foreach (var i in range(nilp, 4))")`. -->
-<!-- The count range: src/go2cs/visitRangeStmt.go:982-983 `case isArrayPointee && rangedThroughPointer && derefdValue:`
-then `foreach (%s%s in range(%s%d))`, and :995 `foreach (%s%s in range(%s, %d))` for a pointer held in a variable.
+<!-- The count range: src/go2cs/visitRangeStmt.go:990-991 `case isArrayPointee && rangedThroughPointer && derefdValue:`
+then `foreach (%s%s in range(%s%d))`, and :1003 `foreach (%s%s in range(%s, %d))` for a pointer held in a variable.
 src/go2cs/rangeIndexOnly_test.go:267 `expect("overPointerParam", "foreach (var i in range(/* p */ 2))")` and :269
 `expect("setAll", "foreach (var i in range(/* b */ 4))")`; src/go2cs/rangeNilPointerArray_test.go:24
 `func TestRangeOverPointerArrayValueIsCountRange(t *testing.T) {`; the behavioral PointerArrayRange ranges a nil
@@ -7726,15 +7726,16 @@ func keptDefer() (out []int) {
 	return
 }
 ```
-<!-- source: src/tests/Behavioral/RangeFuncLoweredCaptures/main.cs.target:361-375 -->
+<!-- source: src/tests/Behavioral/RangeFuncLoweredCaptures/main.cs.target:361-369 -->
 ```csharp
 internal static slice<nint> /*out*/ keptDefer() { slice<nint> @out = default; GoFrame ᒐ = default; try {
     // range over func on a coroutine: defer in body
-    foreach (var v in range<nint>(count(3).Invoke)) {
+    var loopᴛ1 = new golib.RangeFuncLoop();
+    try { foreach (var v in range<nint>(count(3).Invoke, loopᴛ1)) {
         defer([GoFunc("keptDefer.func1")] () => {
             @out = append(@out, v);
         }, ref ᒐ);
-    }
+    } } catch (Exception ᒐe) when (loopᴛ1.Unwinds(ᒐe)) { throw; }
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return @out; }
 ```
 
@@ -7745,13 +7746,16 @@ The `foreach` hands the iterator to golib's `range` helper. The helper takes a p
 `range<nint>`. The `GoFrame ᒐ` lines are how a function with a `defer` converts
 ([Defer / Panic / Recover](#defer--panic--recover)).
 
-<!-- src/core/golib/runtime/Coro.cs:18#afacfa (a coro is not a goroutine; control alternates, the two contexts are never runnable at once); YieldFunctionEnumerator.cs:20-24#056d36 (seq on a second stack, a real goroutine) and :31-39#6f2f83 (early exit answers false; panic rethrown on the ranging side). -->
+<!-- src/core/golib/runtime/Coro.cs:18#afacfa (a coro is not a goroutine; control alternates, the two contexts are never runnable at once); YieldFunctionEnumerator.cs:20-24#056d36 (seq on a second stack, a real goroutine) and :31-39#4880f5 (panic rethrown on the ranging side; early exit answers false). -->
 A C# `foreach` pulls each value from an enumerator, while the iterator pushes each one by calling `yield`,
 so in this form the iterator needs a stack of its own to pause on. golib runs it on a second goroutine and
 uses its `Coro` handoff type to pass each value to the loop ([Goroutines](#goroutines)). The iterator and
 the loop take turns and never run at the same time. A `break` or `return` in the loop makes `yield` return
 false, so the iterator finishes and runs its defers. A panic in the iterator is rethrown in the ranging
-function, where its own defers can recover it.
+function, where its own defers can recover it. A panic in the loop's body goes the other way first, as in Go: the
+`RangeFuncLoop` and its `catch` tell the iterator that the loop did not just end, and `yield` raises the panic there, so
+only the iterator's defers run
+([Reference](ConversionStrategies-Reference/labels-and-loop-variables.md#a-range-over-func-loop-with-a-defer-or-a-body-that-can-block-keeps-the-foreach-form)).
 
 <!-- Labeled switch placement: src/tests/Behavioral/SwitchBreakInCase/main.go:41#d82a26 (Big: switch … break Big) -> main.cs.target:39-57#9a181e, where `break_Big:;` follows the switch's closing brace. -->
 **Labels become `goto` targets.** C# `break` and `continue` cannot name an outer loop. So the converter

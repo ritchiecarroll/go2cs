@@ -95,9 +95,10 @@ internal static partial void f() {
 
 internal static partial void keptFirst() { GoFrame ᒐ = default; try {
     // range over func on a coroutine: defer in body
-    foreach (var _ᴛ1 in range<nint>(count(1).Invoke)) {
+    var loopᴛ1 = new golib.RangeFuncLoop();
+    try { foreach (var _ᴛ1 in range<nint>(count(1).Invoke, loopᴛ1)) {
         defer(noop, ref ᒐ);
-    }
+    } } catch (Exception ᒐe) when (loopᴛ1.Unwinds(ᒐe)) { throw; }
     // for range count(1)
     var seqᴛ1 = count(1);
     var rangeᴛ1 = new golib.RangeFuncState();
@@ -111,7 +112,8 @@ internal static partial void keptFirst() { GoFrame ᒐ = default; try {
 
 internal static partial void keptOuter() { GoFrame ᒐ = default; try {
     // range over func on a coroutine: defer in body
-    foreach (var _ᴛ1 in range<nint>(count(1).Invoke)) {
+    var loopᴛ1 = new golib.RangeFuncLoop();
+    try { foreach (var _ᴛ1 in range<nint>(count(1).Invoke, loopᴛ1)) {
         defer(noop, ref ᒐ);
         // for range count(1)
         var seqᴛ1 = count(1);
@@ -122,7 +124,7 @@ internal static partial void keptOuter() { GoFrame ᒐ = default; try {
             return rangeᴛ1.Continue();
         });
         rangeᴛ1.Exit();
-    }
+    } } catch (Exception ᒐe) when (loopᴛ1.Unwinds(ᒐe)) { throw; }
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static partial void otherRanges() {
