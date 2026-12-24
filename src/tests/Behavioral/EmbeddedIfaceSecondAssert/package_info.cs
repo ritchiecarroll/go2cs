@@ -103,7 +103,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("EmbeddedIfaceSecondAssert.go", "EmbeddedIfaceSecondAssert.cs", "ACdKgoKCABgoABIeggAIDAAUHgARFoIAGhYAEBQAFhIAhAGMAYIADBAADg6CgpSmgpSmgpSClJS0xAAtFoKClIKCgpSCgoKCgoKCgoKCgoKCgpaCgoKWgoKCgpSUgIKUpIKUlJSCgpSClKKCgoKCgoKCgoKmgoKCgoKCgpSCgoKCpoKCgpSyiqKCgoKmgoKCgrKCgoKClICClKSUgoKSgpSkgpSS", "387-392:1", "", "576=Invoke/1/1/5")]
+[assembly: GoPositionMap("EmbeddedIfaceSecondAssert.go", "EmbeddedIfaceSecondAssert.cs", "ACdKgoKCABgoABIeggAIDAAUHgARFoIAGhYAEBQAFhIAiAGMAYIADBAADg6CgpSmgpSmgpSClJS0xAAtFoKClIKCgpSCgoKCgoKCgoKCgoKCgpaCgoKWgoKCgpSUgIKUpIKUlJSCgpSClKKCgoKCgoKCgoKmgoKCgoKCgpSCgoKCpoKCgpSyiqKCgoKmgoKCgrKCgoKClICClKSUgoKSgpSkgpSS", "387-392:1", "", "580=Invoke/1/1/5")]
 // </GoSourcePositionMaps>
 
 namespace go;
