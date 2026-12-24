@@ -261,8 +261,7 @@ public static partial class GoReflect
         /// The array lengths and channel directions of the func type that the field's type is or that its elements reach, from
         /// the converter's <c>[GoSigDims]</c> stamp, or <c>null</c>.
         /// </summary>
-        public GoSigDims? FuncSignature => Path is [.., { } own] &&
-            own.GetCustomAttribute<GoSigDimsAttribute>(false) is { } stamp ? GoSigDims.Parse(stamp.Signature) : null;
+        public readonly GoSigDims? FuncSignature;
 
         /// <summary>
         /// The DESCRIPTOR CARRIER for this field's own Go type — the uninhabited interface holding
@@ -320,6 +319,13 @@ public static partial class GoReflect
             Embedded = embedded;
             Path = path;
             BoxHop = boxHop;
+
+            // Every type whose elements reach a func is a delegate or a generic type over one.
+            if (path is [.., { } own] && (own.FieldType.IsGenericType || typeof(Delegate).IsAssignableFrom(own.FieldType)) &&
+                own.GetCustomAttribute<GoSigDimsAttribute>(false) is { } stamp)
+            {
+                FuncSignature = GoSigDims.Parse(stamp.Signature);
+            }
         }
 
         /// <summary>Reads this field's value from a live struct instance (path-following, boxed).</summary>
