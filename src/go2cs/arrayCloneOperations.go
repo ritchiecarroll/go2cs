@@ -140,6 +140,11 @@ func structValueCloneFields(t types.Type, structTypeName string) []string {
 		return nil
 	}
 
+	// An anonymous struct's lift is one C# type for every function that writes its text, and it is declared over type
+	// parameters without a constraint. So its stamp does not read the constraint of the function that happens to be
+	// converted first: `struct{ V T }` under `[T ~int]` needs no copy there, and under `[T any]` it does.
+	_, anonymous := types.Unalias(t).(*types.Struct)
+
 	var fields []string
 
 	for i := range structType.NumFields() {
@@ -149,7 +154,7 @@ func structValueCloneFields(t types.Type, structTypeName string) []string {
 			continue
 		}
 
-		if typeMayNeedValueClone(field.Type()) {
+		if typeMayNeedValueCloneSeen(field.Type(), map[types.Type]bool{}, anonymous) {
 			fieldName := getCoreSanitizedIdentifier(field.Name())
 
 			// Transcribed from visitStructType's declaration branch rather than paraphrased, and
@@ -821,15 +826,21 @@ func (v *Visitor) typeSwitchBindingCopy(caseClause *ast.CaseClause, bound string
 // GoValueAssign.Copy, which clones exactly the type arguments that need it. A type parameter whose constraint admits no
 // array and no struct (`~int | ~string`) needs nothing, and a struct is walked for such a field as for an array.
 func typeMayNeedValueClone(t types.Type) bool {
-	return typeMayNeedValueCloneSeen(t, map[types.Type]bool{})
+	return typeMayNeedValueCloneSeen(t, map[types.Type]bool{}, false)
 }
 
-func typeMayNeedValueCloneSeen(t types.Type, seen map[types.Type]bool) bool {
+// anyArgument reads every type parameter as an unconstrained one, but for one that is erased to a pointer.
+func typeMayNeedValueCloneSeen(t types.Type, seen map[types.Type]bool, anyArgument bool) bool {
 	if t == nil {
 		return false
 	}
 
 	if typeParam, isTypeParam := types.Unalias(t).(*types.TypeParam); isTypeParam {
+		if anyArgument {
+			_, erased := pointerCoreConstraint(typeParam)
+			return !erased
+		}
+
 		return constraintAdmitsCloneNeeding(typeParam.Constraint(), map[types.Type]bool{})
 	}
 
@@ -852,7 +863,7 @@ func typeMayNeedValueCloneSeen(t types.Type, seen map[types.Type]bool) bool {
 			continue
 		}
 
-		if typeMayNeedValueCloneSeen(field.Type(), seen) {
+		if typeMayNeedValueCloneSeen(field.Type(), seen, anyArgument) {
 			return true
 		}
 	}

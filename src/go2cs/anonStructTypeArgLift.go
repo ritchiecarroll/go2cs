@@ -603,6 +603,34 @@ func mentionsLocalType(t types.Type) bool {
 func localTypesIn(t types.Type) []*types.Named {
 	var found []*types.Named
 
+	visitTypesIn(t, func(t types.Type) {
+		if named, ok := t.(*types.Named); ok && functionLocalNamed(named) {
+			found = append(found, named)
+		}
+	})
+
+	return found
+}
+
+// erasedTypeParamsIn returns the type parameters t mentions that are erased to their pointer (pointerCoreConstraint), in
+// the order it mentions them.
+func erasedTypeParamsIn(t types.Type) []*types.TypeParam {
+	var found []*types.TypeParam
+
+	visitTypesIn(t, func(t types.Type) {
+		if typeParam, ok := t.(*types.TypeParam); ok {
+			if _, erased := pointerCoreConstraint(typeParam); erased {
+				found = append(found, typeParam)
+			}
+		}
+	})
+
+	return found
+}
+
+// visitTypesIn calls found with every type written in t, t itself included, once each and without its alias. A named
+// type is visited with its type arguments and not entered.
+func visitTypesIn(t types.Type, found func(t types.Type)) {
 	seen := map[types.Type]bool{}
 
 	var visit func(t types.Type)
@@ -614,12 +642,10 @@ func localTypesIn(t types.Type) []*types.Named {
 
 		seen[t] = true
 
+		found(types.Unalias(t))
+
 		switch typ := types.Unalias(t).(type) {
 		case *types.Named:
-			if functionLocalNamed(typ) {
-				found = append(found, typ)
-			}
-
 			for i := range typ.TypeArgs().Len() {
 				visit(typ.TypeArgs().At(i))
 			}
@@ -652,8 +678,6 @@ func localTypesIn(t types.Type) []*types.Named {
 	}
 
 	visit(t)
-
-	return found
 }
 
 // sharedAnonTypeIsPublic reports whether t is one whose lift has to be public.

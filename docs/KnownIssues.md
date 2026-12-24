@@ -2917,8 +2917,6 @@ the types itself, `interface{ ~int | ~string; String() string }`, has `<`.
   `type holder[S labeler] struct{ v S }`;
 - a local alias of an anonymous struct over the function's type parameters:
   `type pair = struct{ K K; V V }` inside `func f[K comparable, V any]`;
-- two generic functions that return the same anonymous struct with their type parameters in a different
-  order: `func ga[K comparable, V any]` and `func gb[V any, K comparable]`, both returning `[]struct{ K K; V V }`;
 - a value of an anonymous struct returned by a generic function passed where the same struct is spelled with
   concrete types: `plain(r[0])` with `r := pairs("a", 1)` and `func plain(e struct{ Key string; Val int })`;
 - a pointer to a generic struct's field of an unnamed struct type, or a slice, array or map of such structs, where the
@@ -2928,8 +2926,7 @@ the types itself, `interface{ ~int | ~string; String() string }`, has `<`.
 **Cause.** go2cs gives an anonymous or local type in a generic function a C# name of its own with the function's
 type parameters (`pairs_R0<K, V>`). Go treats the struct as one type whatever its spelling; in C# the lifted
 type and the same struct written with concrete types are two types, and a local alias cannot carry type
-parameters at all. The first shape's lift does not declare the function's parameter, and the shape with the
-parameters in a different order names the lift with its arguments in the wrong order.
+parameters at all. The first shape's lift does not declare the function's parameter.
 
 **Workaround.** Declare the type at package level, as a named generic type (`type pair[K comparable, V any]
 struct{ K K; V V }`), and use it in every place the anonymous struct appeared.
@@ -2953,7 +2950,10 @@ Each shape fails at build time; none builds and then runs differently.
      field K is renamed ΔK and the lift declares K once. CS0102 left the symptom list with it. Pin 3 is removed; the
      row GenericLiftAndDeepEmbed carries the shape (fieldThroughLocal), output-compared against go run.
      2026-12-22 (P5, claude/p5-local-generic-type): shape (1) is cured for a local generic type that names only its own
-     parameters, in any function (row LocalGenericTypes); the entry and pin 1 now state the case left. -->
+     parameters, in any function (row LocalGenericTypes); the entry and pin 1 now state the case left.
+     2026-12-24 (C5, claude/c5-generic-call-literal-address): shape (4) is cured and its line retired. A lift's parameters
+     stand in the order in which the struct mentions them. Pin 4 is removed; the row GenericCallOfLiteralAddress carries
+     the shape, output-compared against go run. -->
 
 ## <a id="a-few-values-returned-as-a-generic-interface-in-a-generic-function-do-not-build"></a>A few values returned as a generic interface in a generic function do not build {#a-few-values-returned-as-a-generic-interface-in-a-generic-function-do-not-build}
 

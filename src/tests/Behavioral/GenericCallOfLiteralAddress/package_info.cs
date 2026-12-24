@@ -34,7 +34,12 @@ using static go.main_package;
 [assembly: GoDynamicTypeLift("7374727563747b45206d61705b737472696e675d7374727563747b4620626f6f6c7d7d", "main_typeᴛ2")]
 [assembly: GoDynamicTypeLift("7374727563747b4620626f6f6c7d", "main_typeᴛ2_E")]
 [assembly: GoDynamicTypeLift("7374727563747b4720696e747d", "main_typeᴛ3")]
+[assembly: GoDynamicTypeLift("7374727563747b4b6579204b3b2056616c756520567d", "keyFirst_type")]
 [assembly: GoDynamicTypeLift("7374727563747b4f776e657220737472696e67202275726c3a5c226f776e65725c22223b204c696d697420696e74202275726c3a5c226c696d69745c22227d", "list_type")]
+[assembly: GoDynamicTypeLift("7374727563747b5120507d", "plain_type")]
+[assembly: GoDynamicTypeLift("7374727563747b5620547d", "narrow_type")]
+[assembly: GoDynamicTypeLift("7374727563747b5620567d", "get_type")]
+[assembly: GoDynamicTypeLift("7374727563747b5720547d", "wideFirst_v")]
 [assembly: GoDynamicTypeLift("7374727563747b5768656e20737472696e677d", "main_typeᴛ4")]
 // </ExportedTypeAliases>
 
@@ -50,6 +55,10 @@ using static go.main_package;
 // <ImplicitConversions>
 // </ImplicitConversions>
 
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(pair))]
+
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
 // can name the GO file and line a frame was converted from rather than the emitted C# one.
@@ -58,7 +67,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABEkooKmgpSCpuqUwKTSpsAACwiCrIIAJgyCgpSClIiUgoKUgoKClIKUgoI=", "83-83:1")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABEkooKmgpSCpuqUwKTSpsAACwiCrIKsoAAQFpCUkJSCgoKCgpSmooKClOiCgoKUpqKCgpT4ooiClKaiiIKUpqgACBKQAAwOooKClKbIrpSigpTokNSUgoCkgpKAopKApIKkooKCppSCACYGgpSClIKUiJSCgpSCgoKUgpSCgg==", "188-188:1;192-192:2;194-194:3;235-235:1")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -74,8 +83,12 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface number<ΔT> {}
     internal partial interface structPtr<T> {}
     internal partial struct client {}
+    [GoBoxViews] [GoValueClone("ΔV")] internal partial struct get_type<V> {}
+    [GoBoxViews] [GoValueClone("Key", "Value")] internal partial struct keyFirst_type<K, V> {}
+    [GoValueClone("v")] internal partial struct large<V, K> {}
     internal partial struct list_type {}
     internal partial struct main_point {}
     internal partial struct main_second {}
@@ -86,6 +99,12 @@ public static partial class main_package
     internal partial struct main_typeᴛ2_E {}
     internal partial struct main_typeᴛ3 {}
     internal partial struct main_typeᴛ4 {}
+    [GoBoxViews] [GoValueClone("V")] internal partial struct narrow_type<T> {}
+    [GoValueClone("A")] internal partial struct pair {}
+    [GoValueClone("Q")] internal partial struct plain_type<P> {}
+    internal partial struct small<T> {}
+    internal partial struct through_type<T> {}
+    [GoBoxViews] [GoValueClone("W")] internal partial struct wideFirst_v<T> {}
     [GoValueClone("Value")] public partial struct Box<T> {}
     public partial struct ListOptions {}
     // </TypeAccessibility>

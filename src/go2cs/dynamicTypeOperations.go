@@ -225,6 +225,13 @@ func liftText(t types.Type) string {
 		text += fmt.Sprintf("%s %d", localTypeMark, named.Obj().Pos())
 	}
 
+	// A type parameter that is erased to its pointer (`[P *T, T any]`) renders as that pointer in the lift, so its lift
+	// is not the one of another function whose P is a parameter like any other.
+	for _, typeParam := range erasedTypeParamsIn(t) {
+		pointer, _ := pointerCoreConstraint(typeParam)
+		text += fmt.Sprintf("%s %s %s", localTypeMark, typeParam.Obj().Name(), pointer)
+	}
+
 	return text
 }
 
