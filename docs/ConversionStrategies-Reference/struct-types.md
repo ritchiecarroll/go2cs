@@ -1601,6 +1601,24 @@ record can name `T`. So does a generic type to or from a type of another package
 (`ReinterpretAliasesStorage`), and panics by name for any other pair. The result shares an array field with the
 operand, as an operator's result does, and is cloned where it is transferred (*A conversion copies its operand* below).
 
+A type parameter constrained to struct types takes the call as well, in both directions, because C# has no conversion
+between a type parameter and a struct. A struct that holds an array keeps the cast and its compile error: the array
+would be shared with the operand, and a type parameter's value is not copied at every place that stores it.
+
+<!-- source: src/tests/Behavioral/StructTypeParamConversion/main.go:17, 28 -->
+```go
+n := T(*t)
+…
+n := time.Time(aux)
+```
+
+<!-- source: src/tests/Behavioral/StructTypeParamConversion/main.cs:20, 33 -->
+```csharp
+ref var n = ref heap<T>(builtin.structcast<time.Time, T>(t), out var Ꮡn);
+…
+ref var n = ref heap<time.Time>(builtin.structcast<T, time.Time>(aux), out var Ꮡn);
+```
+
 An operator is still used wherever one exists, and no record is written for the others:
 
 - a type written over the other, `type Over[T any] A[T]`, converts through its wrapper, unless a definition of
@@ -1612,8 +1630,9 @@ An operator is still used wherever one exists, and no record is written for the 
 - a struct with a field of an unnamed struct type keeps the cast and its compile error: each declaration can lift
   its own C# type for the field.
 
-(Guarded by the `GenericStructConversions` and `DefinedForeignStructChain` behavioral tests, whose output is compared
-with Go's, and by `TestGenericStructConversionTakesNoOperator` in the converter.)
+(Guarded by the `GenericStructConversions`, `StructTypeParamConversion` and `DefinedForeignStructChain` behavioral tests,
+whose output is compared with Go's, and by `TestGenericStructConversionTakesNoOperator` and
+`TestStructTypeParamConversionTakesStructcast` in the converter.)
 
 ## A conversion copies its operand
 Go converts a COPY: after `c := chord(lc)` a write to `c.Notes`, or to an array inside a nested struct field,

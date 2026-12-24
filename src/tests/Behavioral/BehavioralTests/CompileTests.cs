@@ -4384,6 +4384,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckStructTypeSetConstraint() => CheckTarget("StructTypeSetConstraint");
 
     [TestMethod]
+    public void CheckStructTypeParamConversion() => CheckTarget("StructTypeParamConversion");
+
+    [TestMethod]
     public void CheckStructViewOfDefinedStruct() => CheckTarget("StructViewOfDefinedStruct");
 
     [TestMethod]

@@ -16,6 +16,93 @@ import (
 	"testing"
 )
 
+// TestStructTypeParamConversionTakesStructcast pins a conversion between a named struct type and a type parameter whose
+// type set holds only struct types, or between two such parameters: C# has none (CS0030), so it is golib's structcast,
+// the operand's storage read as the other type. The controls keep what they had, a compile error but for the first: a
+// parameter of a numeric type set, an operand of an unnamed struct type, and a struct that holds an array, in a field of
+// its own, of a struct in it, or in one term of the type set. There the result would share the array with the operand:
+// list answered [{[100 2]}] where Go answers [{[1 2]}].
+func TestStructTypeParamConversionTakesStructcast(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	mainCS, _ := convertStructConversionModule(t, map[string]string{"main.go": `package main
+
+type whole struct{ X, Y int }
+
+type left whole
+
+type right whole
+
+type grid struct{ Cells [2]int }
+
+type board grid
+
+type number interface{ ~int | ~float64 }
+
+func to[T left | right](b whole) T { return T(b) }
+
+func from[T left | right](v T) whole { return whole(v) }
+
+func between[T, U left | right](v T) U { return U(v) }
+
+func literal[T ~struct{ X, Y int }](v T) whole { return whole(v) }
+
+type cells struct{ In grid }
+
+func list[T ~struct{ Cells [2]int }](x grid) []T {
+	t := T(x)
+	x.Cells[0] = 100
+	return []T{t}
+}
+
+func nested[T ~struct{ In grid }](x cells) []T {
+	t := T(x)
+	x.In.Cells[0] = 100
+	return []T{t}
+}
+
+func fromGrid[G board | grid](g G) grid { return grid(g) }
+
+type pair[E any] struct{ V E }
+
+func held[P pair[E], E any](p pair[E]) P { return P(p) }
+
+func numeric[N number](n N) int { return int(n) }
+
+func unnamed[T ~struct{ X, Y int }](v struct{ X, Y int }) T { return T(v) }
+
+func main() {
+	b := whole{1, 2}
+	println(from(to[left](b)).X, from(between[left, right](left(b))).Y, literal(b).X, numeric(2.5))
+	println(fromGrid(board{}).Cells[0], whole(unnamed[left](struct{ X, Y int }{3, 4})).X)
+	println(len(list[board](grid{})), len(nested[cells](cells{})), held[pair[int]](pair[int]{V: 5}) == pair[int]{V: 5})
+}
+`})
+
+	for _, want := range []string{
+		"return builtin.structcast<whole, T>(b);",
+		"return builtin.structcast<T, whole>(v);",
+		"return builtin.structcast<T, U>(v);",
+		// The controls keep their emission.
+		"return builtin.ConvertNumeric<nint, N>(n);",
+		"return (T)v;",
+		"var t = (T)x.ΔClone();",
+		"return ((grid)g).ΔClone();",
+		"return (P)p;",
+	} {
+		if !strings.Contains(mainCS, want) {
+			t.Errorf("main.cs is missing\n  %s\n%s", want, mainCS)
+		}
+	}
+
+	if got := strings.Count(mainCS, "structcast<"); got != 4 {
+		t.Errorf("main.cs has %d structcast calls, want 4: no control takes one\n%s", got, mainCS)
+	}
+}
+
 // TestGenericStructConversionTakesNoOperator pins a conversion between two struct types where a generic one leaves C#
 // no operator to declare (CS0030 at the site): two generic types of one package, two whose type arguments do not
 // correspond, a generic type and a type of another package, an exported non-generic type and an unexported generic one,
@@ -29,11 +116,7 @@ func TestGenericStructConversionTakesNoOperator(t *testing.T) {
 		t.Skip("integration test: runs the real converter over a module fixture")
 	}
 
-	root := t.TempDir()
-	appDir := filepath.Join(root, "app")
-
-	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/structconv\n\ngo 1.24\n")
-	writeModuleFile(t, filepath.Join(appDir, "lib", "lib.go"), `package lib
+	mainCS, infoCS := convertStructConversionModule(t, map[string]string{"lib/lib.go": `package lib
 
 type Pt[T any] struct{ V T }
 
@@ -42,8 +125,7 @@ type Raw struct{ V int }
 type PtInt Pt[int]
 
 type PtInts PtInt
-`)
-	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
+`, "main.go": `package main
 
 import "example.com/structconv/lib"
 
@@ -94,35 +176,7 @@ func main() {
 	println(lib.PtInts(pt).V, lib.Pt[int](lib.PtInts(pt)).V, lib.PtInt(pt).V, mine(pt).V, mine(b).V, B[int](mine(pt)).V)
 	println(open(b).V, openForeign(b).V, openOver(a).V, openFurther(a).V, openPlain[string](plain).V)
 }
-`)
-
-	goRoot := build.Default.GOROOT
-
-	if goRoot == "" {
-		goRoot = runtime.GOROOT()
-	}
-
-	options := Options{
-		goRoot:              goRoot,
-		goPath:              build.Default.GOPATH,
-		go2csPath:           filepath.Join(root, "out"),
-		recurse:             true,
-		targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
-		indentSpaces:        4,
-		preferVarDecl:       true,
-		useChannelOperators: true,
-	}
-
-	build.Default.GOROOT = options.goRoot
-	build.Default.GOPATH = options.goPath
-
-	if err := NewModuleConverter(options).ConvertModule(appDir); err != nil {
-		t.Fatalf("ConvertModule: %v", err)
-	}
-
-	mainDir := filepath.Join(options.go2csPath, "src", "example.com", "structconv")
-	mainCS := readGenerated(t, filepath.Join(mainDir, "main.cs"))
-	infoCS := readGenerated(t, filepath.Join(mainDir, "package_info.cs"))
+`})
 
 	for _, want := range []string{
 		"builtin.structcast<B<nint>, A<nint>>(b).V",
@@ -173,4 +227,46 @@ func main() {
 
 		t.Errorf("package_info.cs records an operator no type can declare:\n  %s", strings.TrimSpace(line))
 	}
+}
+
+// convertStructConversionModule converts the module of files and answers its main.cs and package_info.cs.
+func convertStructConversionModule(t *testing.T, files map[string]string) (mainCS, infoCS string) {
+	t.Helper()
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/structconv\n\ngo 1.24\n")
+
+	for name, text := range files {
+		writeModuleFile(t, filepath.Join(appDir, filepath.FromSlash(name)), text)
+	}
+
+	goRoot := build.Default.GOROOT
+
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	options := Options{
+		goRoot:              goRoot,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           filepath.Join(root, "out"),
+		recurse:             true,
+		targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	build.Default.GOROOT = options.goRoot
+	build.Default.GOPATH = options.goPath
+
+	if err := NewModuleConverter(options).ConvertModule(appDir); err != nil {
+		t.Fatalf("ConvertModule: %v", err)
+	}
+
+	mainDir := filepath.Join(options.go2csPath, "src", "example.com", "structconv")
+
+	return readGenerated(t, filepath.Join(mainDir, "main.cs")), readGenerated(t, filepath.Join(mainDir, "package_info.cs"))
 }

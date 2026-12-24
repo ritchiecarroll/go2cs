@@ -2153,6 +2153,8 @@
     <Project Path="tests/Behavioral/StructConversionCopy/lib/StructConversionCopy.lib.csproj" />
     <Project Path="tests/Behavioral/StructConversionCopy/other/StructConversionCopy.other.csproj" />
     <Project Path="tests/Behavioral/StructTypeSetConstraint/StructTypeSetConstraint.csproj" />
+    <Project Path="tests/Behavioral/StructTypeParamConversion/StructTypeParamConversion.csproj" />
+    <Project Path="tests/Behavioral/StructTypeParamConversion/stclib/StructTypeParamConversion.stclib.csproj" />
     <Project Path="tests/Behavioral/StructuralAssertFailSoftMiss/StructuralAssertFailSoftMiss.csproj" />
     <Project Path="tests/Behavioral/StructFieldNamedOther/StructFieldNamedOther.csproj" />
     <Project Path="tests/Behavioral/StructLoadCycleFieldTwins/StructLoadCycleFieldTwins.csproj" />
