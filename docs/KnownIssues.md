@@ -745,11 +745,17 @@ package is still converted.
 
 | Module | What is refused | Code |
 |:--|:--|:--|
-| `github.com/urfave/cli/v3` | a program that uses one of its flag types, `StringFlag` or another; the package itself converts. Version 2 converts and runs as in Go | `GO2CS2013` |
+| `github.com/modelcontextprotocol/go-sdk` | `mcp`, the package that programs import | `GO2CS2013` |
+| `github.com/urfave/cli/v3` | a program that uses one of its flag types, such as `cli.StringFlag`; the module itself converts | `GO2CS2013` |
+| `github.com/goccy/go-json` | `internal/decoder`, so the root package does not build, nor what imports it, such as `yq`'s `pkg/yqlib` | `GO2CS2027` |
 
-**Cause.** `GO2CS2013` is a shape of generic code that go2cs cannot write in C# yet ([diagnostic codes](DiagnosticCodes.md)): a flag of
-`cli` is a `FlagBase[string, StringConfig, stringValue]`, and the type argument `stringValue` is not exported, so the C# of
-another package cannot name it.
+**Cause.** `GO2CS2013` is a shape of generic code that go2cs cannot write in C# yet ([diagnostic codes](DiagnosticCodes.md)). In the
+MCP SDK, it is a pointer type argument for a constraint that has a type parameter which none of its methods names:
+`type listResult[T any] interface { nextCursorPtr() *string }`. In `urfave/cli`, it is an exported alias of a generic type over an
+unexported one: `type StringFlag = FlagBase[string, StringConfig, stringValue]`. Its v2 (`github.com/urfave/cli/v2`) converts and
+runs as in Go. `GO2CS2027` is a write through an unsafe pointer that would not reach the variable: go-json's decoder stores a decoded
+map into its variable that way.
+
 
 `ariga.io/atlas/schemahcl`, which ent's migrations use, converts but does not build: `error CS1503` at two lines of
 `spec.cs`, where a value of another package's named struct type goes into a field that a third package declares with an
@@ -793,7 +799,13 @@ does with what Go does before you rely on it.
      and atlas v0.36.2: 35 of 36 converted, dialect/sql refused for GO2CS2025 alone. schemahcl was refused at 464c3f097c
      (line 583 of its extension file, an interface that meets the constraint only by its methods) and converts since
      claude/r-jan-inline-constraint; with the two lines of spec.cs written out, a program that reads and writes a
-     schemahcl document prints what Go prints. -->
+     schemahcl document prints what Go prints.
+     2026-12-24, P6, linux/amd64 -recurse at ee5622bd2f: go-sdk v1.9.1, 29 of 30 packages of a server and client converted;
+     mcp/server.go 923, 1046, 1097 and 1116, the calls of paginateList. go-json v0.12.0, read in yq v4:
+     internal/decoder/map.go 114, 156, 193 and 229. cli v3.16.2: a program with five flags, one error per flag; v2 by COORD
+     20261224T120323Z. With the go-sdk refusal cured (claude/p6-phantom-constraint, after this
+     release) its 30 packages build, and a server's AddTool panics in segmentio/encoding/json, which reads a
+     reflect.Value's pointer through a struct of its own. -->
 
 ## <a id="converting-modernc-sqlite-for-windows-needs-a-seed-for-libcs-largeinteger"></a>Converting modernc sqlite for Windows needs a seed for libc's `largeInteger` {#converting-modernc-sqlite-for-windows-needs-a-seed-for-libcs-largeinteger}
 
@@ -4728,6 +4740,10 @@ s.put([]item{one})                   // an argument to a method of your package,
 
 Outside a generic function, `json.Unmarshal(data, &p)` is a conversion that counts, and so are `fmt.Println(p)` and
 `var v any = p`. One of them anywhere in the program is enough.
+
+The generic function can be in another package too. Where it writes the slice, map or array over its type parameter itself
+(`var v map[string][]T` in `lib.DecodeGroups[T]`, called with `item`), the type to name is the one that your type makes of
+it, `[]item`.
 
 **Cause.** Making the value needs compiled code for the type's operations. A Native AOT image has it only for the types that
 a source generator found on their way into an interface when the package was built. In a generic function that type is
