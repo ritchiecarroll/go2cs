@@ -2711,6 +2711,7 @@ changes the announcement names.
 | 099e241476 | A pointer stored in the data word of an interface's header is read under the type in its other word, as gopher-lua does for its numbers. |
 | 18d66e199d | Two generic types with a method of one name keep their own channel directions and array lengths in the method's type. |
 | c625a20a92 | `reflect.ValueOf(t).Pointer()` of a type is a number of that type alone, which ugorji/go/codec keys its functions by. |
+| c218f63bc5 | The two words of an interface variable can be read through `(*[2]uintptr)(unsafe.Pointer(&i))`, as zerolog does to find a nil pointer in it. |
 
 ### Go's order of evaluation
 
