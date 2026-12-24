@@ -578,6 +578,10 @@ var packageSharedAnonTypes map[string]bool
 // methods out are one Go type with two lifts (sameEmbeds). Guarded by packageLock.
 var packagePublicMemberAnonTypes *typeutil.Map
 
+// packagePublicMemberGenericStructs holds the text (liftText) and the shape (genericStructShape) of every anonymous struct
+// over type parameters that a public member names. Guarded by packageLock.
+var packagePublicMemberGenericStructs map[string]bool
+
 // packagePublicLiftNames holds the package-level lifts this package has DECLARED public: publicized
 // (isPublicizedLiftedType) or public by the name rule, and never a function-local lift, which
 // localTypeAccess pins internal whatever its name reads. A reuse that needs a public type may take
