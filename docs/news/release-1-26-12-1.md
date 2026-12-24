@@ -1379,6 +1379,17 @@ group, which go2cs refuses by name.
        does not build bbolt (CS0234, probe rbolt, linux, 2026-12-23). P1 ran bbolt v1.5.1 and etcd v3.7.5 on linux/amd64
        beside Go, and gave the two limits. A small program that writes a database, opens it again and reads it prints what
        Go prints (probe rbolt, linux). -->
+- **traefik runs, after some changes to its C# by hand.** Its 1,418 packages convert, 17 of them need a change before they
+  build, and two more need a function written by hand before the program starts; then its help text, and its answers as a
+  proxy in front of a small web server, are the same as Go's.
+  <!-- github.com/traefik/traefik/v3 v3.7.16, linux/amd64, Debug (P1, 20261224T045141Z). Converted at pass 70 of train 39,
+       built with golib and the generator of f335ab415f. 19 packages were changed by hand; rows 373 and 378 cure two of them
+       (feature/ec2/imds, etcd's transport), so 17 are left: gateway-api's typed clients (5), wasi-go (4), wazergo (2),
+       influxdb-client-go (2), go-github, nomad/api, yaegi's stdlib and the fork of gorilla/mux. The two functions: zerolog's
+       isNilValue and the cpuid of wazero, which is assembly. Compared: version, --help (1,746 lines), healthcheck --help
+       (1,738 lines), and 235 lines of answers: path, host, method and regexp rules, basic auth, a redirect, gzip, weighted
+       servers, a body of 3 MB, the admin API, the metric names. The published 1.26.11.1 stops at the smallest program
+       of each cause (probes r18, r31 to r40, r45 to r47), and does not build wazero v1.8.0 (CS1929, probe r54). -->
 - **`github.com/gofiber/fiber/v2` builds and runs.** Its brotli library computes with a constant shift,
   `var mask uint32 = 1<<bits - 1` where `bits` is a constant: that did not build where the result is unsigned or narrower
   than `int`. fiber also uses two packages named `gzip` that each have a type `Reader`; giving both to an `io.Reader`
