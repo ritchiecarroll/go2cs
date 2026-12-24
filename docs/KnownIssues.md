@@ -3338,7 +3338,9 @@ rather than answer 0. These types carry no length:
 - the key of a map parameter, `reflect.TypeOf(f).In(0).Key()` for `func f(map[[2]int]bool)`.
 
 `String()` and `%T` spell an array at these positions as `[?]T`: the type of `func f([][2]int)` prints as `func([][?]int)`
-where Go prints `func([][2]int)`.
+where Go prints `func([][2]int)`. A program that makes the argument from the func's type,
+`reflect.ValueOf(f).Call([]reflect.Value{reflect.MakeSlice(t.In(0), 2, 2)})`, panics with `the length of [?]int is not
+known`. go2cs 1.26.11.1 made arrays of length 0 there and went on.
 
 A directional channel used as a type argument loses its direction in the same way, though not its length: the
 static type prints and reflects as a two-way channel. For `type Plain[T any] struct{ V T }`, `%T` of a

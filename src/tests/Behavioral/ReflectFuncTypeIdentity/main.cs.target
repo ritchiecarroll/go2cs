@@ -92,6 +92,46 @@ internal static void places(@string name, reflect.Type @base, params ꓸꓸꓸre
     }
 }
 
+internal static nint two(/*[2]*/ array<nint> a) {
+    a = a.Clone();
+
+    return 200 + a[0];
+}
+
+internal static nint three(/*[3]*/ array<nint> a) {
+    a = a.Clone();
+
+    return 300 + a[0];
+}
+
+internal partial struct structs_i /*dyn*/ {
+    [GoSigDims("func([2])")]
+    public Func<array<nint>, nint> F;
+}
+
+internal partial struct structs_iᴛ1 /*dyn*/ {
+    [GoSigDims("func([3])")]
+    public Func<array<nint>, nint> F;
+}
+
+internal static void structs() {
+    var (written2, written3) = (reflect.TypeOf(new structs_i()), reflect.TypeOf(new structs_iᴛ1()));
+    foreach (var (_, f) in range(slice<any>([two, three]))) {
+        var t = reflect.TypeOf(f);
+        var made = reflect.StructOf([new(Name: "F", Type: t)]);
+        var v = reflect.New(made).Elem();
+        v.Field(0).Set(reflect.ValueOf(f));
+        var xΔ1 = v.Field(0).Interface();
+        var (_, is2) = xΔ1._ᶠ<Func<array<nint>, nint>>(ᐧ, "func([2])");
+        var (_, is3) = xΔ1._ᶠ<Func<array<nint>, nint>>(ᐧ, "func([3])");
+        var (_, struct2) = v.Interface()._<structs_i>(ᐧ);
+        fmt.Println(made, AreEqual(made, written2), AreEqual(made, written3), AreEqual(made.Field(0).Type, t), AreEqual(reflect.TypeOf(xΔ1), t), reflect.TypeOf(f), is2, is3, struct2);
+        fmt.Println(v.Field(0).Call(slice<reflect.Value>([reflect.Zero(t.In(0))]))[0]);
+    }
+    var x = (any)three;
+    fmt.Println(x._ᶠ<Func<array<nint>, nint>>("func([3])")(array<nint>(3, [1])));
+}
+
 internal static partial reflect.Type @in(any f, nint i) { return reflect.TypeOf(f).In(i); }
 internal static partial reflect.Type @out(any f, nint i) { return reflect.TypeOf(f).Out(i); }
 
@@ -220,6 +260,8 @@ internal static void main() {
         var recvʗ5 = ~mʗ2;
         _ = ((any)(((Func</*<-*/channel<nint>, array<nint>, channel/*<-*/<@string>>)((/*<-*/channel<nint> p1, array<nint> p2) => recvʗ5.Watch(p1, p2))).OrTypedNilFunc("func(<-,[3])(->)")))._ᶠ<Func<channel/*<-*/<nint>, array<nint>, channel/*<-*/<@string>>>("func(->,[3])(->)");
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
+
+    structs();
 
     [GoFunc("main.func19")] void set(any target, any value) {
         reflect.ValueOf(target).Elem().Set(reflect.ValueOf(value));

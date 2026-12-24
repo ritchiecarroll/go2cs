@@ -56,6 +56,29 @@ func places(name string, base reflect.Type, others ...reflect.Type) {
 	}
 }
 
+func two(a [2]int) int   { return 200 + a[0] }
+func three(a [3]int) int { return 300 + a[0] }
+
+// structs over func types that differ in a length alone: StructOf finds the written struct of the same type, and a func
+// read from a field keeps its own type
+func structs() {
+	written2, written3 := reflect.TypeOf(struct{ F func([2]int) int }{}), reflect.TypeOf(struct{ F func([3]int) int }{})
+	for _, f := range []any{two, three} {
+		t := reflect.TypeOf(f)
+		made := reflect.StructOf([]reflect.StructField{{Name: "F", Type: t}})
+		v := reflect.New(made).Elem()
+		v.Field(0).Set(reflect.ValueOf(f))
+		x := v.Field(0).Interface()
+		_, is2 := x.(func([2]int) int)
+		_, is3 := x.(func([3]int) int)
+		_, struct2 := v.Interface().(struct{ F func([2]int) int })
+		fmt.Println(made, made == written2, made == written3, made.Field(0).Type == t, reflect.TypeOf(x) == t, reflect.TypeOf(f), is2, is3, struct2)
+		fmt.Println(v.Field(0).Call([]reflect.Value{reflect.Zero(t.In(0))})[0])
+	}
+	x := any(three)
+	fmt.Println(x.(func([3]int) int)([3]int{1}))
+}
+
 func in(f any, i int) reflect.Type  { return reflect.TypeOf(f).In(i) }
 func out(f any, i int) reflect.Type { return reflect.TypeOf(f).Out(i) }
 
@@ -140,6 +163,8 @@ func main() {
 		defer func() { fmt.Println(recover()) }()
 		_ = any(m.Watch).(func(chan<- int, [3]int) chan<- string)
 	}()
+
+	structs()
 
 	set := func(target, value any) { reflect.ValueOf(target).Elem().Set(reflect.ValueOf(value)) }
 	set(&h, m.Hash)

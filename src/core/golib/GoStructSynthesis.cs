@@ -113,10 +113,15 @@ namespace go;
     /// <summary>What <c>Key()</c> hands down for a map field.</summary>
     public readonly nint[]? KeyDims;
 
-    /// <summary>The <c>abi.descriptorDimsKey</c> rendering of this field's descriptor cargo.</summary>
+    /// <summary>
+    /// The <c>abi.descriptorDimsKey</c> rendering of this field's descriptor cargo, with <see cref="Signature"/> after it.
+    /// </summary>
     public readonly string DimsKey;
 
-    public GoSynthField(string name, Type type, string tag, bool embedded, nint[]? arrayDims, nint[]? keyDims, string dimsKey)
+    /// <summary>The signature text (<see cref="GoSigDims"/>) of the unnamed func type the field's type is or reaches, or <c>null</c>.</summary>
+    public readonly string? Signature;
+
+    public GoSynthField(string name, Type type, string tag, bool embedded, nint[]? arrayDims, nint[]? keyDims, string dimsKey, string? signature = null)
     {
         Name = name;
         Type = type;
@@ -124,7 +129,8 @@ namespace go;
         Embedded = embedded;
         ArrayDims = arrayDims;
         KeyDims = keyDims;
-        DimsKey = dimsKey;
+        DimsKey = signature is null ? dimsKey : dimsKey + "~" + signature;
+        Signature = signature;
     }
 }
 
@@ -443,6 +449,9 @@ namespace go;
 
             if (field.Tag.Length > 0)
                 fb.SetCustomAttribute(new CustomAttributeBuilder(s_goTagCtor, new object[] { field.Tag }));
+
+            if (field.Signature is not null)
+                fb.SetCustomAttribute(new CustomAttributeBuilder(s_goSigDimsCtor, new object[] { field.Signature }));
 
             // EVERY field carrying dims is STAMPED, an array field included, and an array field is
             // ALSO seeded. The earlier rule -- "a field that IS an array carries its dims in the
@@ -775,6 +784,7 @@ namespace go;
     private static readonly ConstructorInfo s_ignoresAccessChecksToCtor = typeof(System.Runtime.CompilerServices.IgnoresAccessChecksToAttribute).GetConstructor([typeof(string)])!;
     private static readonly ConstructorInfo s_goTagCtor = typeof(GoTagAttribute).GetConstructor([typeof(string)])!;
     private static readonly ConstructorInfo s_goArrayDimsCtor = typeof(GoArrayDimsAttribute).GetConstructor([typeof(long[])])!;
+    private static readonly ConstructorInfo s_goSigDimsCtor = typeof(GoSigDimsAttribute).GetConstructor([typeof(string)])!;
     private static readonly ConstructorInfo s_goMapKeyDimsCtor = typeof(GoMapKeyDimsAttribute).GetConstructor([typeof(int[])])!;
     private static readonly MethodInfo s_fieldSeedValue = typeof(GoStructSynthesis).GetMethod(nameof(FieldSeedValue), BindingFlags.Public | BindingFlags.Static)!;
 }
