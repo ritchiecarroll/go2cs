@@ -4928,6 +4928,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckWitnessTypeOwnConstraint() => CheckTarget("WitnessTypeOwnConstraint");
 
     [TestMethod]
+    public void CheckWitnessedFuncTypeAdapter() => CheckTarget("WitnessedFuncTypeAdapter");
+
+    [TestMethod]
     public void CheckWritevIovecSeam() => CheckTarget("WritevIovecSeam");
 
     [TestMethod]

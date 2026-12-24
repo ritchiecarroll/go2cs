@@ -3952,6 +3952,16 @@ CS0579) and by `TestForeignClosedInstantiationsTakeTheOpenAdapterThroughPromotio
 <!-- 2026-12-13 (adapter-classes seat, cure C): replaced the bullet "An interface over the type parameter
      (`Getter[T]`) cannot be named by `typeof` in its closed form either; that pair is unrecorded, as before." -->
 
+A generic func type is a delegate, so its values reach an interface through one adapter over the definition. The
+adapter takes the witness arguments the func type itself takes, `type bound[T Module] func(T, int) string` below:
+
+<!-- source: src/tests/Behavioral/WitnessedFuncTypeAdapter/main.cs.target:43-43 -->
+```csharp
+{ return new boundᴠNamed<T, TΔModule>(f); }
+```
+
+(Guarded by `WitnessedFuncTypeAdapter`.)
+
 Guarded by the `OpenGenericPointerImplement` behavioral test (pointer and value forms, a type reached only
 through its parameters, and a closed record beside the open one, output-compared against `go run`), by
 `GenericForeignAdapterInstantiations` (three instantiations of one foreign generic through one interface, and
