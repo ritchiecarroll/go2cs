@@ -980,7 +980,7 @@ literal or local function carries the attribute `[GoSigDims("func([5])")]`.
 ```go
 func nestedDecl(f func([2]uintptr, M) [2]uintptr, a0 [2]uintptr) [2]uintptr { return f(a0, M{}) }
 ```
-<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:25 -->
+<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:26 -->
 ```csharp
 internal static partial /*[2]*/ array<uintptr> nestedDecl(/*func([2],)([2])*/ Func<array<uintptr>, M, array<uintptr>> f, /*[2]*/ array<uintptr> a0) {
 ```
@@ -1008,7 +1008,7 @@ the type argument's length, so `GoSigDims.Union` joins what the declaration and 
 ```go
 func retArr() [4]int32 { return [4]int32{} }
 ```
-<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:43 -->
+<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:44 -->
 ```csharp
 internal static /*[4]*/ array<int32> retArr() { return new int32[]{}.array(4); }
 ```
@@ -1016,7 +1016,7 @@ internal static /*[4]*/ array<int32> retArr() { return new int32[]{}.array(4); }
 ```go
 func mixed(f func(int, [1]uint32, float64, M) (int, [1]uint32, float64), a0 int, a1 [1]uint32, a2 float64) (int, [1]uint32, float64) {
 ```
-<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:31 -->
+<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:32 -->
 ```csharp
 internal static partial (nint, /*[1]*/ array<uint32>, float64) mixed(/*func(,[1],,)(,[1],)*/ Func<nint, array<uint32>, float64, M, (nint, array<uint32>, float64)> f, nint a0, /*[1]*/ array<uint32> a1, float64 a2) {
 ```
@@ -1024,7 +1024,7 @@ internal static partial (nint, /*[1]*/ array<uint32>, float64) mixed(/*func(,[1]
 ```go
 show("lambda result Out(0).Len", func() any { return reflect.TypeOf(func() [3]int { return [3]int{} }).Out(0).Len() })
 ```
-<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:153 -->
+<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:154 -->
 ```csharp
     show("lambda result Out(0).Len", [GoFunc("main.func21")] () => reflect.TypeOf([GoFunc("main.func21.1")] [return: GoSigDims("func()([3])")] array<nint> () => new nint[]{}.array(3)).Out(0).Len());
 ```
@@ -1032,7 +1032,7 @@ show("lambda result Out(0).Len", func() any { return reflect.TypeOf(func() [3]in
 ```go
 type IR interface{ Get() [4]int32 }
 ```
-<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:21-23 -->
+<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:22-24 -->
 ```csharp
 partial interface IR {
     [return: GoSigDims("func()([4])")] array<int32> Get();
@@ -3849,7 +3849,7 @@ MINI-BRIDGE* above; `GoStructLayoutTests.FieldOrder_IsGoDeclarationOrder_NotMeta
      order-sensitive test (TestMarshalEmbeds) declares its single plain field first. The section then named
      declaration-order cargo as the remedy; the constructor reorder landed instead, and the converter later declared
      embeds in place (src/go2cs/visitStructType.go:1234 `// declaration order, marked like every other embed:`). The
-     legacy property shape: src/core/golib/GoReflect.FieldAccess.cs:565 (`An embed is emitted by the converter as a partial PROPERTY`). -->
+     legacy property shape: src/core/golib/GoReflect.FieldAccess.cs:571 (`An embed is emitted by the converter as a partial PROPERTY`). -->
 
 ## An UNNAMED func type renders STRUCTURALLY, exactly as an unnamed struct does
 
@@ -5603,7 +5603,7 @@ exactly what the descriptor's **dims cargo** already carries for every declared 
 construction is the `(managed type, dims)` pair `abi.TypeOf` reaches from a live `[n]T` value. The hand-own
 `reflect/value_impl.cs` builds it, beside its sibling constructor `PointerTo`:
 
-<!-- source: src/core/reflect/value_impl.cs:4360-4382 -->
+<!-- source: src/core/reflect/value_impl.cs:4380-4402 -->
 ```csharp
 public static Type ArrayOf(nint length, Type elem) {
     if (length < 0) {
@@ -5744,7 +5744,7 @@ twice, in two contexts, the lift with the ordinal-least assembly-qualified name 
 result does not depend on load order; `==` between those two lifts already splits (the cross-context
 anonymous-lift identity split). Under trimming the index roots nothing: a lift the trimmer removed has no
 values and is not a candidate, so minting is the right answer for it.
-<!-- 2026-12-09, R-STRUCTOF-EQ (P4). src/core/reflect/value_impl.cs:4814 `SynthesizeStructType(synth, pkgpath, programStructOfShape)`;
+<!-- 2026-12-09, R-STRUCTOF-EQ (P4). src/core/reflect/value_impl.cs:4834 `SynthesizeStructType(synth, pkgpath, programStructOfShape)`;
      the resolver overload in src/core/golib/GoStructSynthesis.cs. Until this seat the list below opened with
      "1. Interning is StructOf-local": the lift and the minted type were different CLR types, so == was false
      where Go answers true, while AssignableTo, ConvertibleTo, Convert and assignment already behaved. -->
