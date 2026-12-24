@@ -1189,8 +1189,15 @@ internal static class ReinterpretAliasing
         // Go's struct-embedding idiom and the generated named-type wrappers: one side is a
         // (possibly nested) single-field wrapper over the other, so the wrapped field starts at
         // offset 0 and carries the whole layout.
-        if (UnwrapSingleField(src) == dst || UnwrapSingleField(dst) == src)
+        Type srcShape = UnwrapSingleField(src), dstShape = UnwrapSingleField(dst);
+
+        if (srcShape == dst || dstShape == src)
             return true;
+
+        // A type defined over a struct (go/types' `type Term term`), or a struct of one struct, has the layout of the struct it
+        // holds, which may be the other side's shape by its fields: golang.org/x/tools reads its own term as a types.Term.
+        if ((srcShape != src || dstShape != dst) && GoReflect.KindOf(srcShape) == GoReflect.Struct && GoReflect.KindOf(dstShape) == GoReflect.Struct)
+            return LayoutCompatible(srcShape, dstShape, comparedElements);
 
         // Otherwise require the same fields in the same order, all the way down — two spellings
         // of one shape (the `(*view)(unsafe.Pointer(h))` struct-pun) — each pair at the same CLR

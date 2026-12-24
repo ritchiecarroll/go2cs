@@ -146,7 +146,7 @@ func (h stringerHolder[S]) Label() string { return h.s.String() }
 type Outer[S fmt.Stringer] struct{ stringerHolder[S] } // SELECTED exported, forwarding into it
 `
 
-// One site per GO2CS2013 refusal of stage 1, each on its own marked line, and a witnessed site that must not be refused.
+// One site per GO2CS2013 refusal stage 1 had, each on its own marked line, all served since, and none refused.
 const shapeWitnessRefusalFixture = `package swr
 
 import (
@@ -200,7 +200,7 @@ func stringer[U fmt.Stringer](u U) string { return u.String() }
 func labels[T stringish](x T) []T {
 	_ = x.String()
 	_ = ext(x)      // CONVERTS onward
-	_ = stringer(x) // REFUSED other-witness
+	_ = stringer(x) // CONVERTS other-witness
 	return []T{x}
 }
 
@@ -338,45 +338,94 @@ var _ = Labels(&tag{})
 	}
 }
 
-// TestShapeWitnessRefusalsFireBySite: each arm the witness does not serve refuses (GO2CS2013) on exactly its own line,
-// with its reason, and a witnessed site it places is not refused: a witnessed value converted to an interface, at every
-// position, takes the dynamic conversion.
-func TestShapeWitnessRefusalsFireBySite(t *testing.T) {
+// TestShapeWitnessSitesAreNotRefused: each site stage 1 refused (GO2CS2013) converts: a witnessed value converted to an
+// interface, at every position, takes the dynamic conversion, and T handed to a callee whose constraint its own neither is
+// nor embeds nor reaches through a bridge (labels to stringer's fmt.Stringer) takes the callee's witness as one more
+// parameter.
+func TestShapeWitnessSitesAreNotRefused(t *testing.T) {
 	pkg := loadShapeWitnessFixture(t, "swr", shapeWitnessRefusalFixture)
-	refusal := prepareShapeWitness(pkg)
 
-	if refusal == nil {
-		t.Fatal("no site was refused; the fixture holds one site per stage-1 limit")
+	if refusal := prepareShapeWitness(pkg); refusal != nil {
+		t.Errorf("refused %d site(s); every one converts:\n%s", len(refusal.sites), refusal.Error())
 	}
 
-	reasons := map[string]string{
-		"REFUSED other-witness": "where Stringer is required",
+	labels := shapeWitnessDecls[pkg.Types.Scope().Lookup("labels")]
+
+	if labels == nil || len(labels.extras[0]) != 1 || labels.extras[0][0].constraint.Obj().Name() != "Stringer" {
+		t.Errorf("labels: want one extra witness family, fmt.Stringer, got %+v", labels)
+	}
+}
+
+// TestShapeWitnessTypeTakesItsOwnConstraint: a function under one constraint that names a generic type under another
+// takes that type's own witness (shapeWitnessComputeNamed), whether its constraint embeds the type's, spells the same
+// methods in place, or reaches the type through another function or an alias; one that only calls T's methods takes none. Holder's
+// witness in Hold's result was Hold's own, a second C# type for Go's one: a type assertion to it was false. An
+// unexported constraint a public declaration comes to name is public (CS0703).
+func TestShapeWitnessTypeTakesItsOwnConstraint(t *testing.T) {
+	t.Cleanup(func() { packagePublicizedTypes, packagePublicizedLiftedTypes = nil, nil })
+
+	pkg := loadShapeWitnessFixture(t, "swo", `package swo
+
+type Labeler interface{ Label() string }
+
+type Both interface {
+	Labeler
+	Size() int
+}
+
+type narrow interface{ Size() int }
+
+type Holder[S Labeler] struct{ s []S }
+
+func (h *Holder[S]) First() string { return h.s[0].Label() }
+
+func Hold[S Both](s ...S) *Holder[S] { return &Holder[S]{s: s} }
+
+func Rehold[S Both](s ...S) any { return Hold(s...) }
+
+func Exact[S Labeler](s ...S) *Holder[S] { return &Holder[S]{s: s} }
+
+type Alias[S Labeler] = map[string]Holder[S]
+
+func ViaAlias[S Both](s ...S) any { return Alias[S]{"k": {s: s}} }
+
+type InPlace[S interface{ Label() string }] struct{ s []S }
+
+func (p *InPlace[S]) First() string { return p.s[0].Label() }
+
+func NewInPlace[S interface{ Label() string }](s ...S) *InPlace[S] { return &InPlace[S]{s: s} }
+
+func label[S Labeler](s []S) string { return s[0].Label() }
+
+func Calls[S Both](s ...S) (string, []S) { return label(s), s }
+
+type pile[S narrow] struct{ s []S }
+
+func (p pile[S]) total() int { return p.s[0].Size() }
+
+func Total[S Both](s ...S) int { return pile[S]{s}.total() }
+`)
+
+	if refusal := prepareShapeWitness(pkg); refusal != nil {
+		t.Fatalf("refused %d site(s):\n%s", len(refusal.sites), refusal.Error())
 	}
 
-	got := map[int]string{}
+	got := map[string]string{}
 
-	for _, site := range refusal.sites {
-		got[site.position.Line] += site.text + "\n"
-	}
-
-	for marker, reason := range reasons {
-		line := shapeWitnessFixtureLine(t, shapeWitnessRefusalFixture, marker)
-
-		if !strings.Contains(got[line], reason) {
-			t.Errorf("line %d (%s): want a refusal naming %q, got %q", line, marker, reason, got[line])
+	for object, decl := range shapeWitnessDecls {
+		for _, extra := range decl.extras[0] {
+			got[object.Name()] += extra.constraint.Obj().Name()
 		}
-
-		delete(got, line)
 	}
 
-	for line, text := range got {
-		t.Errorf("unexpected refusal at line %d: %s", line, text)
+	if want := map[string]string{"Hold": "Labeler", "Rehold": "Labeler", "ViaAlias": "Labeler", "NewInPlace": "InPlace_S", "Total": "narrow"}; fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Errorf("extra witness families %v, want %v", got, want)
 	}
 
-	for _, marker := range []string{"// ALLOWED", "// FOREIGN-ALLOWED", "CONVERTS method-value", "CONVERTS onward", "CONVERTS to-interface", "CONVERTS non-carrier", "CONVERTS funclit", "CONVERTS composite", "CONVERTS send"} {
-		if line := shapeWitnessFixtureLine(t, shapeWitnessRefusalFixture, marker); got[line] != "" {
-			t.Errorf("the witnessed site at line %d was refused", line)
-		}
+	collectPublicizedTypes(pkg.Types, pkg.Fset)
+
+	if narrow := pkg.Types.Scope().Lookup("narrow"); !packagePublicizedTypes[narrow] {
+		t.Error("narrow is internal, and the public Total names its witness")
 	}
 }
 
@@ -675,6 +724,85 @@ type Meta struct{}
 
 func (*Meta) Name() string { return "o" }
 `
+
+const shapeWitnessAliasedValueRoot = `package root
+
+import "example/av/dep"
+
+func Exposed(f *dep.StringFlag) string { return f.Show() }
+
+func Nested(f *dep.SliceFlag) string { return f.Show() }
+
+func Hidden() string {
+	f := dep.Hide() // REFUSED no-alias
+	return f.Show()
+}
+`
+
+const shapeWitnessAliasedValueDep = `package dep
+
+type Creator[T any] interface{ Text(T) string }
+
+type FlagBase[T any, VC Creator[T]] struct {
+	Value   T
+	creator VC
+}
+
+func (f *FlagBase[T, VC]) Show() string { return f.creator.Text(f.Value) }
+
+type StringFlag = FlagBase[string, stringValue]
+
+type SliceFlag = FlagBase[[]int, SliceBase[int, intValue[int]]]
+
+type stringValue struct{ trim bool }
+
+func (stringValue) Text(s string) string { return s }
+
+type intValue[T int | int8] struct{ base T }
+
+func (intValue[T]) Text(v T) string { return "int" }
+
+type SliceBase[T any, VC Creator[T]] struct{ elem VC }
+
+func (s SliceBase[T, VC]) Text(v []T) string { return s.elem.Text(v[0]) }
+
+type other struct{ n int }
+
+func (other) Text(s string) string { return s }
+
+type hiddenFlag = FlagBase[string, other]
+
+func Hide() *hiddenFlag { return &hiddenFlag{} }
+`
+
+// TestShapeWitnessAliasedForeignValue: an importer names an unexported type of another package as a witness's value where
+// an exported alias of that package names it, which makes it public there (urfave/cli v3's StringFlag). One that no
+// exported alias names stays refused.
+func TestShapeWitnessAliasedForeignValue(t *testing.T) {
+	dir := t.TempDir()
+
+	writeModuleFiles(t, dir, map[string]string{
+		"go.mod":     "module example/av\n\ngo 1.23\n",
+		"av.go":      shapeWitnessAliasedValueRoot,
+		"dep/dep.go": shapeWitnessAliasedValueDep,
+	})
+
+	t.Cleanup(resetShapeWitnessState)
+
+	refusal := prepareShapeWitness(loadProductionForDir(t, dir))
+
+	if refusal == nil {
+		t.Fatal("no site was refused; the fixture holds a value type that no exported alias names")
+	}
+
+	hidden := shapeWitnessFixtureLine(t, shapeWitnessAliasedValueRoot, "REFUSED no-alias")
+
+	for _, site := range refusal.sites {
+		if site.position.Line != hidden && site.position.Line != hidden+1 || !strings.Contains(site.text, "dep.other") {
+			t.Errorf("unexpected refusal at line %d: %s", site.position.Line, site.text)
+		}
+	}
+}
 
 // TestShapeWitnessForeignPointerHome: a pointer to an exported type of an imported package is witnessed in this package,
 // under a pair name that carries the element's package; an unexported element and a pair-name clash are refused on their
@@ -1983,6 +2111,25 @@ func TestShapeWitnessMethodUsingsSitInsideTheNamespace(t *testing.T) {
 	}
 }
 
+// TestShapeWitnessOfAMainPackageNeedsNoUsing: a main package's classes are in the root namespace wherever its directory
+// is, so a witness over its own type names no namespace. A main in a subdirectory of its module got a using of the
+// namespace a library there would have, which no assembly holds (CS0234).
+func TestShapeWitnessOfAMainPackageNeedsNoUsing(t *testing.T) {
+	t.Cleanup(resetShapeWitnessState)
+
+	recordShapeWitnessMethodNamespace(types.NewPackage("example.com/app/cmd/tool", "main"))
+
+	if len(shapeWitnessMethodNamespaces) != 0 {
+		t.Errorf("a main package's witness recorded %v, want nothing", shapeWitnessMethodNamespaces)
+	}
+
+	recordShapeWitnessMethodNamespace(types.NewPackage("example.com/app/cmd/tool", "tool"))
+
+	if !shapeWitnessMethodNamespaces["go.example.com.app.cmd"] {
+		t.Errorf("a library's witness recorded %v, want go.example.com.app.cmd", shapeWitnessMethodNamespaces)
+	}
+}
+
 // TestShapeWitnessMethodUsingsKeepTheFilesNamesBound: the usings sit inside the package's namespace, where they are read
 // before the enclosing ones. A go/* package in the import closure makes `go` the namespace go.go there, so the using is
 // rooted (CS0234 before). A root-level class the body names bare is rooted when an imported host namespace holds a class
@@ -2048,5 +2195,73 @@ func TestShapeWitnessMethodUsingsKeepTheFilesNamesBound(t *testing.T) {
 
 	if merged := applyShapeWitnessMethodUsings(written(file("", "flag_package")), prior); join(merged) != join(want) {
 		t.Errorf("a merging write left a captured name bare (%v):\n%s", prior, join(merged))
+	}
+}
+
+// TestShapeWitnessRedeclaresAMethodOfTwoBases: a constraint has Close from two interfaces that each declare it. Its witness
+// interface inherited both and declared neither, so a call through it was ambiguous (CS0121) where 1.26.11.1, without a
+// witness, built. One interface reached over two paths is one declaration, and `once` declares nothing again. The row
+// WitnessTypeOwnConstraint (twice.go) has the calls beside go run.
+func TestShapeWitnessRedeclaresAMethodOfTwoBases(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	t.Cleanup(resetShapeWitnessState)
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/fieldaccess\n\ngo 1.24\n")
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
+
+type closer interface{ Close() int }
+
+type source interface {
+	Close() int
+	Next() int
+}
+
+type sink interface {
+	Close() int
+	Put(int)
+}
+
+type pipe interface {
+	source
+	sink
+}
+
+type closing interface {
+	closer
+	Next() int
+}
+
+type once interface {
+	closing
+	closer
+}
+
+type queue struct{ n int }
+
+func (q *queue) Close() int { q.n++; return q.n }
+func (q *queue) Next() int  { return q.n }
+func (q *queue) Put(n int)  { q.n = n }
+
+type channel[S pipe] struct{ s S }
+type door[S once] struct{ s S }
+
+func (c channel[S]) drain() int { return c.s.Close() }
+func (d door[S]) shut() int     { return d.s.Close() }
+
+func main() { println(channel[*queue]{&queue{}}.drain(), door[*queue]{&queue{}}.shut()) }
+`)
+
+	info := readGenerated(t, filepath.Join(convertFieldAccessModule(t, root), "package_info.cs"))
+
+	for _, want := range []string{
+		"interface pipeΔshape<T> : sourceΔshape<T>, sinkΔshape<T> { new static abstract nint Close(T self); }",
+		"interface onceΔshape<T> : closingΔshape<T>, closerΔshape<T> {  }",
+	} {
+		if !strings.Contains(info, want) {
+			t.Errorf("package_info.cs must hold %q:\n%s", want, info)
+		}
 	}
 }

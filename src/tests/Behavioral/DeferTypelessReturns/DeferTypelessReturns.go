@@ -55,7 +55,40 @@ func mixedRet(ok bool) (uint32, error) {
 	return width(), errNil
 }
 
+// literals defers and starts func literals WITH results, which Go drops. The lambda states its result type where golib's
+// defer or go is generic in it, and a started one without arguments is called inside a thunk. (graphql-go's printer.)
+func literals(n int) (printed any) {
+	done := make(chan int, 3)
+
+	go func() error { done <- 1; return nil }()
+	fmt.Println(<-done)
+	go func() (int, error) { done <- 2; return 1, nil }()
+	fmt.Println(<-done)
+	go func(k int) error { done <- k; return nil }(3)
+	fmt.Println(<-done)
+
+	defer func() any {
+		if r := recover(); r != nil {
+			fmt.Println("recovered", r)
+			return 1
+		}
+
+		return printed
+	}()
+	defer func(k int) error { fmt.Println("argument", k); return nil }(4)
+	defer func() error { fmt.Println("nil only"); return nil }()
+	defer func() (a int, err error) { fmt.Println("named"); a = 1; return }()
+	defer (func() int { fmt.Println("paren"); return 1 })()
+
+	if n > 1 {
+		panic("two")
+	}
+
+	return n
+}
+
 func main() {
+	fmt.Println(literals(1), literals(2))
 	defer closeIt(nil, 3)
 	// A no-arg deferred METHOD whose signature RETURNS a value (registry Key.Close in
 	// time's zoneinfo_windows): the bare method-group form is a Func<error> (CS1503) -

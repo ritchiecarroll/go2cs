@@ -229,18 +229,22 @@ public class UnsafeSliceReinterpretAliasTests
         Assert.IsFalse(ReinterpretWindow.TryGet(sixth, 3, out _), "a window past the array's end");
     }
 
-    // The layout rule, asked of the ROOT. Each cast of a chain is admitted on its own (Wrap's one field is a Pair, and a Twin
-    // has a Pair's fields), and the rule does not admit the two ends (one field against two), so the elements are refused by
-    // name. Go shares them: the storage does lie alike here, and this pins the refusal go2cs has, not Go's answer.
+    // The layout rule, asked of the ROOT: Wrap's one field is a Pair, and a Twin has a Pair's fields, so the ends of the chain
+    // are one layout and the elements are shared, as Go shares them.
     [TestMethod]
-    public void AChainOfCastsWhoseEndsTheRuleDoesNotAdmitIsRefusedByName()
+    public void AChainOfCastsSharesTheElementsThroughAStructOfOneStruct()
     {
         slice<Wrap> s = new(new Wrap[2]);
         ж<Twin> twin = Ꮡ(s, 0).Reinterpret<Wrap, Pair>().Reinterpret<Pair, Twin>();
         twin.Value.N = 5;
 
         Assert.AreEqual(5L, s[0].Inner.N, "premise: the chain's view is of the element");
-        assertRefusedByName(() => @unsafe.Slice(twin, 2));
+
+        slice<Twin> all = @unsafe.Slice(twin, 2);
+        all[1].N = 6;
+        Assert.AreEqual(6L, s[1].Inner.N, "a write through the window reaches the source");
+        s[0].Inner.N = 7;
+        Assert.AreEqual(7L, all[0].N, "and the other way");
     }
 
     // Elements that are themselves pointers: a []*int read as a []Holder, the mirror of PointerWordViewTests' []PT read as

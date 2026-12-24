@@ -34,6 +34,25 @@ func describeDeep(d lib.ExtensionDescriptor) string {
 	return fmt.Sprintf("%s %d %t", f.Name(), f.Number(), f.IsExtension())
 }
 
+// The same embed below a POINTER embed, held as a pointer and as a value (cel-go's mutableList{ *baseList }).
+type pointerDesc struct {
+	*innerDesc
+	more int
+}
+
+type belowPointerDesc struct{ pointerDesc }
+
+func describeThroughPointer(d lib.ExtensionDescriptor) string {
+	p := &pointerDesc{&innerDesc{d}, 1}
+	forms := [4]lib.FieldDescriptor{p, *p, belowPointerDesc{*p}, &belowPointerDesc{*p}}
+	p.ExtensionDescriptor = lib.Field{N: d.Number() + 1, Text: "set"}
+	s := ""
+	for _, f := range forms {
+		s += fmt.Sprint(f.Name(), f.Number(), " ")
+	}
+	return s
+}
+
 // A pointer to a map converted to a pointer to a defined map over it, and back (protobuf's
 // message_reflect.go). Both pointers name the same variable, so a store through one is seen
 // through the other.
@@ -88,6 +107,7 @@ func (mi *messageInfo) publish(ms *messageState) {
 
 func main() {
 	fmt.Println("embed:", describe(lib.Field{N: 4, Text: "fext"}))
+	fmt.Println("through a pointer embed:", describeThroughPointer(lib.Field{N: 5, Text: "deep"}))
 	fmt.Println("embed deep:", describeDeep(lib.Field{N: 6, Text: "deep"}))
 
 	m := map[int32]extensionField{1: {v: 2}, 3: {v: 4}}

@@ -59,7 +59,7 @@ public static void TestGCCPULimiter(ж<testing.T> t) {
 
         // Test needUpdate.
 
-        if (l.NeedUpdate(advance(runtime_internal_test_package.GCCPULimiterUpdatePeriod / 2))) {
+        if (l.NeedUpdate(advance((time.Duration)(/* GCCPULimiterUpdatePeriod / 2 */ 5000000L)))) {
             t.Fatal(needUpdateEvenThoughˢ);
         }
         if (!l.NeedUpdate(advance(runtime_internal_test_package.GCCPULimiterUpdatePeriod))) {

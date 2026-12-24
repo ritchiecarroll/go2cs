@@ -462,34 +462,52 @@ func TestSpreadOpensALeftOperandAndAMapLiteral(t *testing.T) {
 	}
 }
 
-// spreadLaterSpreadLimitFixture is a named limit (Known issues): a second spread after an opened && whose right operand
-// calls would move that right operand alone, so the plan keeps the units closed, and the first spread still runs ahead
-// of the call to its left. Go runs h, g, f, ok, g2, f; the converted statement runs g first. A behavioral row cannot
-// pin it, since its output differs from go run by design, so its emission is pinned here instead.
-const spreadLaterSpreadLimitFixture = `package main
+// spreadTwiceFixture has statements with two spreads, and one with a spread in a map literal beside an operand that a call
+// writes. The operand that holds the first spread moves ahead of the second whole, and rendered as a temp it wrote its
+// spread's results ahead of itself, so a call it holds to the left of them ran after them: Go runs h, g, f, and g ran first.
+// The row SpreadCalleeOrder (spreadtwice.go) has the forms beside go run.
+const spreadTwiceFixture = `package main
 
 import "fmt"
+
+var total int
 
 func g() (int, int)  { return 1, 2 }
 func g2() (int, int) { return 3, 4 }
 func f(a, b int) int { return a + b }
-func h() int         { return 3 }
+func h() int         { total++; return 3 }
+func k(a, b int) int { return a + b }
 func ok() bool       { return true }
 
-func r() (bool, int) { return h() == f(g()) && ok(), f(g2()) }
+func and() (bool, int)  { return h() == f(g()) && ok(), f(g2()) }
+func call() (int, int)  { return k(h(), f(g())), f(g2()) }
+func nested() int       { return f(g3(k(h(), f(g())))) }
+func g3(n int) (int, int) { return n, n }
 
-func main() { fmt.Println(r()) }
+func literal() (int, int) {
+	v, w := map[int]int{h(): 1, 2: f(g())}[2]+total, ok2()
+	return v, w
+}
+func ok2() int { return 1 }
+
+func main() { fmt.Println(and()); fmt.Println(call()); fmt.Println(nested()); fmt.Println(literal()) }
 `
 
-func TestSpreadBeforeALaterSpreadKeepsTheUnitsClosed(t *testing.T) {
+func TestSpreadBeforeALaterSpreadKeepsWhatIsLeftOfIt(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration test: runs the real converter over a module fixture")
 	}
 
-	cs := convertSpreadCalleeOrderFixture(t, spreadLaterSpreadLimitFixture)
+	cs := strings.ReplaceAll(convertSpreadCalleeOrderFixture(t, spreadTwiceFixture), "\n\n", "\n")
+
 	for _, want := range []string{
-		"var (ᴛ1, ᴛ2) = g();\nvar evalᴛ1 = h() == f(ᴛ1, ᴛ2) && ok();",
-		"var (ᴛ3, ᴛ4) = g2();\nreturn (evalᴛ1, f(ᴛ3, ᴛ4));",
+		// The && runs as one unit, its right operand too, with h ahead of g.
+		"var evalᴛ1 = h();\nvar (ᴛ1, ᴛ2) = g();\nvar evalᴛ2 = evalᴛ1 == f(ᴛ1, ᴛ2) && ok();\nvar (ᴛ3, ᴛ4) = g2();\nreturn (evalᴛ2, f(ᴛ3, ᴛ4));",
+		"var evalᴛ1 = h();\nvar (ᴛ5, ᴛ6) = g();\nvar evalᴛ2 = k(evalᴛ1, f(ᴛ5, ᴛ6));\nvar (ᴛ7, ᴛ8) = g2();\nreturn (evalᴛ2, f(ᴛ7, ᴛ8));",
+		// A spread whose own argument holds one.
+		"var evalᴛ1 = h();\nvar (ᴛ9, ᴛ10) = g();\nvar (ᴛ11, ᴛ12) = g3(k(evalᴛ1, f(ᴛ9, ᴛ10)));",
+		// The read of total keeps the map literal one unit, h ahead of g inside it.
+		"var evalᴛ1 = h();\nvar (ᴛ13, ᴛ14) = g();\nvar evalᴛ2 = new map<nint, nint>{[evalᴛ1] = 1, [2] = f(ᴛ13, ᴛ14)};",
 	} {
 		if !strings.Contains(cs, want) {
 			t.Errorf("want\n%s\nin:\n%s", want, cs)
@@ -500,7 +518,8 @@ func TestSpreadBeforeALaterSpreadKeepsTheUnitsClosed(t *testing.T) {
 // spreadThunkOperandsFixture defers and spawns calls whose own argument is a multi-value spread. The thunk receives
 // the spread's tuple; Go evaluates the function value and the receiver at the statement, so a receiver or func value
 // the thunk would read when it runs (a package-level variable, an element, a field) is snapshotted as `ᴛ0`. A local
-// variable is copied by the capture hoist already and keeps its form.
+// variable is copied by the capture hoist already and keeps its form. gc reads such an operand after g, which can write it, so
+// g's tuple is a temp ahead of the statement.
 const spreadThunkOperandsFixture = `package main
 
 type T struct{ n int }
@@ -540,13 +559,13 @@ func TestSpreadThunkSnapshotsItsReceiverAndFuncValue(t *testing.T) {
 	cs := convertSpreadCalleeOrderFixture(t, spreadThunkOperandsFixture)
 
 	for _, want := range []string{
-		"defer((ᴛ0, ᴛ1) => ᴛ0.m(ᴛ1.Item1, ᴛ1.Item2), gv, g(), ref ᒐ);",
-		"defer((ᴛ0, ᴛ1) => ᴛ0.pm(ᴛ1.Item1, ᴛ1.Item2), gp, g(), ref ᒐ);",
-		"defer((ᴛ0, ᴛ1) => ᴛ0(ᴛ1.Item1, ᴛ1.Item2), gf, g(), ref ᒐ);",
-		"defer((ᴛ0, ᴛ1) => ᴛ0(ᴛ1.Item1, ᴛ1.Item2), fnsʗ1[j], g(), ref ᒐ);",
-		"defer((ᴛ0, ᴛ1) => ᴛ0(ᴛ1.Item1, ᴛ1.Item2), hʗ1.fn, g(), ref ᒐ);",
+		"defer((ᴛ0, ᴛ1) => ᴛ0.m(ᴛ1.Item1, ᴛ1.Item2), gv, evalᴛ1, ref ᒐ);",
+		"defer((ᴛ0, ᴛ1) => ᴛ0.pm(ᴛ1.Item1, ᴛ1.Item2), gp, evalᴛ2, ref ᒐ);",
+		"defer((ᴛ0, ᴛ1) => ᴛ0(ᴛ1.Item1, ᴛ1.Item2), gf, evalᴛ3, ref ᒐ);",
+		"defer((ᴛ0, ᴛ1) => ᴛ0(ᴛ1.Item1, ᴛ1.Item2), fnsʗ1[j], evalᴛ4, ref ᒐ);",
+		"defer((ᴛ0, ᴛ1) => ᴛ0(ᴛ1.Item1, ᴛ1.Item2), hʗ1.fn, evalᴛ5, ref ᒐ);",
 		"defer(ᴛ1 => lvʗ1.m(ᴛ1.Item1, ᴛ1.Item2), g(), ref ᒐ);",
-		"goǃ((ᴛ0, ᴛ1) => ᴛ0.m(ᴛ1.Item1, ᴛ1.Item2), gv, g());",
+		"goǃ((ᴛ0, ᴛ1) => ᴛ0.m(ᴛ1.Item1, ᴛ1.Item2), gv, evalᴛ6);",
 	} {
 		if !strings.Contains(cs, want) {
 			t.Errorf("want\n%s\nin:\n%s", want, cs)
@@ -873,6 +892,48 @@ func main() {
 	for _, want := range []string{
 		"\nh.reset();\nh.f(h.reset());\n",
 		"\nvar evalᴛ1 = runs()[0];\nvar (ᴛ1, ᴛ2) = two();\nevalᴛ1(ᴛ1, ᴛ2);\n",
+	} {
+		if !strings.Contains(cs, want) {
+			t.Errorf("missing %q in:\n%s", want, cs)
+		}
+	}
+}
+
+// A deferred or spawned method call's receiver is the statement's own operand, not a method value: the calls in it run ahead of
+// a spread among the arguments, and a receiver that a call can write is read after the call's own spread. So does the key of a
+// map store: `m[string(b)]` is read in place for a lookup alone. The row SpreadCalleeOrder (deferreceiver.go) has the output.
+func TestDeferredReceiverRunsAheadOfASpreadInTheArguments(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	cs := convertSpreadCalleeOrderFixture(t, `package main
+
+type box struct{ n int }
+
+func mk(n int) box          { return box{n} }
+func pair() (int, int)      { return 1, 2 }
+func sum(a, b int) int      { return a + b }
+func key() []byte           { return []byte("k") }
+func (b box) show(n int)    {}
+func (b box) two(x, y int)  {}
+
+var shared box
+
+func main() {
+	defer mk(1).show(sum(pair()))
+	go box{sum(3, 4)}.show(sum(pair()))
+	defer shared.two(pair())
+	m := map[string]int{}
+	m[string(key())] = sum(pair())
+}
+`)
+
+	for _, want := range []string{
+		"var evalᴛ1 = mk(1);\nvar (ᴛ1, ᴛ2) = pair();\ndefer((ᴛ0, ᴛ1) => ᴛ0.show(ᴛ1), evalᴛ1, sum(ᴛ1, ᴛ2), ref ᒐ);",
+		"var evalᴛ2 = sum(3, 4);\nvar (ᴛ3, ᴛ4) = pair();\ngoǃ((ᴛ0, ᴛ1) => ᴛ0.show(ᴛ1), new box(evalᴛ2), sum(ᴛ3, ᴛ4));",
+		"var evalᴛ3 = pair();\ndefer((ᴛ0, ᴛ1) => ᴛ0.two(ᴛ1.Item1, ᴛ1.Item2), shared, evalᴛ3, ref ᒐ);",
+		"var evalᴛ4 = key();\nvar (ᴛ5, ᴛ6) = pair();\nvar evalᴛ5 = sum(ᴛ5, ᴛ6);\nm[((@string)evalᴛ4)] = evalᴛ5;",
 	} {
 		if !strings.Contains(cs, want) {
 			t.Errorf("missing %q in:\n%s", want, cs)

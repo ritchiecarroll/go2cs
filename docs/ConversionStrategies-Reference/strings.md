@@ -167,7 +167,7 @@ Some slots cannot take a span, and the literal changes form there:
 | `[]rune("…")`, or `[]byte` of a constant concatenation | `slice<rune>((@string)"héllo")` | the rune conversion goes through `@string` |
 | a comparison whose two operands are both literals, concatenations of literals or sliced literals | `((@string)"ab"u8) > "b"u8` | C# has no `<` on two spans (CS0019), and its `==` on two spans compares their addresses, not their bytes |
 
-A sliced literal keeps its span everywhere else, a slot typed `string` included: `"abc"[i:]` passed to a `string` parameter is `"abc"u8.slice(i)`. A slice of a slice, or of a concatenation of literals, takes the same forms.
+A sliced literal keeps its span everywhere else, a slot typed `string` included: `"abc"[i:]` passed to a `string` parameter is `"abc"u8.slice(i)`. A slice of a slice, or of a concatenation of literals, takes the same forms. Spread into an `append`, it is passed as that span with no `.ꓸꓸꓸ`: `append(b, "abc"[:n]...)` is `append(b, "abc"u8.slice(0, n))`, and a temporary that holds it for Go's order of evaluation is passed the same way (`AppendSlicedStringLiteral`).
 
 A literal beside an operand of a named string type keeps the `u8` form in every slot, an interface or
 type-parameter slot included. The generated type's own `operator +` takes the span and returns the named
@@ -463,6 +463,12 @@ Token next = done + "-next"u8;
 ```
 
 A typed constant keeps its named type, whatever its value expression (a literal, a conversion such as `mapOp("Load")`, or a folded concatenation). It renders through the `u8` bridge, or through `(@string)` for a raw backtick value. A `:=` local keeps its declared type, and heap-boxes like any other local when its address escapes. An untyped string constant stays `@string`. The behavioral tests `NamedStringConsts`, `NamedStringDefine` and `NamedStringConcat` cover these.
+
+**Joined literals reach a defined string type through `@string`.** `"a" + "b"` is a C# string where the literals cannot be
+`u8` ones: in a tuple (`return 1, "a" + "b"`, `s, n = "a"+"b", 2`), as a later variadic argument, and as an argument of
+a func literal called in place. A C# string converts to golib's `@string` and to no defined string type (CS0029,
+CS1503). In a tuple it is `(@string)("a" + "b")`, and as an argument `(name)((@string)("a" + "b"))`; the empty literal takes
+the same cast as an argument. Guarded by `NamedStringConcat` (`joined.go`) and `JoinedLiteralNamedString`.
 
 **A named UNTYPED string constant beside a defined string type takes that type's cast.** Go types the constant as the defined type, but it emits as an `@string` static, and C# then sees two equally good operators: the wrapper's span operator (the constant through `@string`'s implicit span conversion) and `@string`'s own (the wrapper through its implicit `@string` conversion), CS9342. So the emission says what Go says, and `+` still reads as `+`: protobuf's protodesc `protoreflect.FullName(unknownPrefix + s)`, with `s partialName`, emits `((partialName)unknownPrefix) + s`. The rule covers a comparison (`m == ((Mode)strconst.Bridge)`), either side of a concatenation, and the right operand of `+=` (`acc += ((partialName)unknownPrefix)`, which C# reads as `acc = acc + …`). A constant EXPRESSION takes the cast whole, `s + ((partialName)(unknownPrefix + "z"))`. Two such constants side by side fold to one untyped string and keep the `@string` form, and a bare literal keeps its `u8` span, which binds the span operator directly. Two literal forms emit as an `@string` instead of a span, so they take the cast as a constant does: a raw string that spans lines (`n + ((descName)"""…"""u8.Raw())`) and an interpreted string holding a raw byte (`b == ((descName)((@string)(new byte[]{0xff})))`). protobuf's `internal/impl` test builds descriptor text this way, with a `protoreflect.FullName` between raw strings. The behavioral tests `NamedStringUntypedConstCompare` and `NamedStringConcat` (`untypedconst.go`, `rawliteral.go`) guard it.
 

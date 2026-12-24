@@ -50,7 +50,8 @@ using static go.main_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("a.go", "a.cs", "6g==")]
-[assembly: GoPositionMap("main.go", "main.cs", "AAgagoKmlICkgKSUgoKmgoKC", "27-27:1")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAgagoKmlICkgKSUgoKmgoKCgg==", "27-27:1")]
+[assembly: GoPositionMap("stack.go", "stack.cs", "AAsYgoKCgpSCgpSCpoLKgpSCgrjqppKSgKKSgoKQksyUgoKCgoKC", "", "", "61=Invoke/1/1/4")]
 [assembly: GoPositionMap("z.go", "z.cs", "6g==")]
 // </GoSourcePositionMaps>
 
@@ -67,6 +68,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct deep {}
     // </TypeAccessibility>
 
     // Go initializes the packages of a program, then runs main. This program's packages initialize from
@@ -86,5 +88,7 @@ public static partial class main_package
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     [GoInit] internal static void initᴛᴛimportꓸruntime() => builtin.initPackage(typeof(runtime_package));
+    [GoInit] internal static void initᴛᴛimportꓸruntimeꓸdebug() => builtin.initPackage(typeof(go.runtime.debug_package));
+    [GoInit] internal static void initᴛᴛimportꓸstrings() => builtin.initPackage(typeof(strings_package));
     // </ImportInitializers>
 }

@@ -187,6 +187,130 @@ public class RangeOverFuncTests
         StringAssert.Contains(caught.Message, "range function continued iteration after function for loop body returned false");
     }
 
+    // The converter's text of a loop that stays a foreach, over a body that is given.
+    private static Exception? Loop(Action<Func<int, bool>> seq, Func<int, bool> body)
+    {
+        try
+        {
+            RangeFuncLoop loop = new();
+            try { foreach (int v in range(seq, loop)) {
+                if (!body(v))
+                    break;
+            } } catch (Exception e) when (loop.Unwinds(e)) { throw; }
+
+            return null;
+        }
+        catch (Exception ex)
+        {
+            return ex;
+        }
+    }
+
+    [TestMethod]
+    public void PanicInTheBody_GoesThroughYield() => OnGoroutine(PanicInTheBody_GoesThroughYieldBody);
+
+    private static void PanicInTheBody_GoesThroughYieldBody()
+    {
+        List<string> log = [];
+        Action<Func<int, bool>> seq = yield =>
+        {
+            try
+            {
+                log.Add(yield(1) ? "true" : "false");
+            }
+            finally
+            {
+                log.Add("deferred");
+            }
+        };
+
+        PanicException thrown = new("body");
+        Assert.AreSame(thrown, Loop(seq, _ => throw thrown), "the body's own panic goes on when seq lets it pass");
+        CollectionAssert.AreEqual(new[] { "deferred" }, log, "nothing after yield runs in seq but its deferred functions");
+
+        // The controls: a break answers false, and an end answers true.
+        log.Clear();
+        Assert.IsNull(Loop(seq, _ => false));
+        Assert.IsNull(Loop(seq, _ => true));
+        CollectionAssert.AreEqual(new[] { "false", "deferred", "true", "deferred" }, log);
+
+        // A runtime fault is a panic in seq, and a Goexit is none: seq's frames see each as Go's do.
+        Exception? seen = null;
+        Action<Func<int, bool>> watching = yield =>
+        {
+            try
+            {
+                yield(1);
+            }
+            catch (Exception ex) when (record(ex))
+            {
+                throw;
+            }
+        };
+
+        Assert.IsInstanceOfType(Loop(watching, _ => throw new NullReferenceException()), typeof(NullReferenceException));
+        Assert.IsInstanceOfType(seen, typeof(PanicException));
+        Assert.IsInstanceOfType(Loop(watching, _ => throw new GoexitException()), typeof(GoexitException));
+        Assert.IsInstanceOfType(seen, typeof(GoexitException));
+        return;
+
+        bool record(Exception ex)
+        {
+            seen = ex;
+            return true;
+        }
+    }
+
+    [TestMethod]
+    public void SequenceThatRecoversThePanic_GetsGosPanic() => OnGoroutine(SequenceThatRecoversThePanic_GetsGosPanicBody);
+
+    private static void SequenceThatRecoversThePanic_GetsGosPanicBody()
+    {
+        const string Missing = "range function recovered a loop body panic and did not resume panicking";
+        const string AfterPanic = "range function continued iteration after loop body panic";
+
+        Action<Func<int, bool>> swallows = yield => swallow(() => yield(1));
+        StringAssert.Contains(Loop(swallows, _ => throw new PanicException("body"))?.Message, Missing);
+
+        Action<Func<int, bool>> goesOn = yield =>
+        {
+            swallow(() => yield(1));
+            yield(2);
+        };
+
+        StringAssert.Contains(Loop(goesOn, _ => throw new PanicException("body"))?.Message, AfterPanic);
+
+        // yield called again after a break, and the panic of that recovered.
+        Action<Func<int, bool>> misuses = yield =>
+        {
+            yield(1);
+            swallow(() => yield(2));
+        };
+
+        StringAssert.Contains(Loop(misuses, _ => false)?.Message, Missing);
+
+        // A panic seq raises in its place is the one that goes on.
+        Action<Func<int, bool>> replaces = yield =>
+        {
+            swallow(() => yield(1));
+            throw new PanicException("other");
+        };
+
+        Assert.AreEqual((@string)"other", (Loop(replaces, _ => throw new PanicException("body")) as PanicException)?.State);
+        return;
+
+        static void swallow(Action call)
+        {
+            try
+            {
+                call();
+            }
+            catch (PanicException)
+            {
+            }
+        }
+    }
+
     [TestMethod]
     public void ManyEarlyExitLoops_LeaveNoGoroutineOrThreadBehind() => OnGoroutine(ManyEarlyExitLoops_LeaveNoGoroutineOrThreadBehindBody);
 

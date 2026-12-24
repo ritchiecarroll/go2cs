@@ -13,6 +13,7 @@ using System.ComponentModel;
 using System.Linq;
 using System.Linq.Expressions;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Text;
 using go.golib;
 using static go2cs.Symbols;
@@ -478,7 +479,8 @@ public static partial class GoReflect
     /// <returns>The pointee, when <paramref name="box"/> is not nil.</returns>
     [EditorBrowsable(EditorBrowsableState.Never)]
     public static T ValueMethodPointee<T>(ж<T>? box, MethodInfo method) =>
-        box is null || box.IsNilPointer ? throw NilValueMethodReceiver(method) : box.Value;
+        // ValueSlot, not Value: a func variable may hold nil, and Go calls the method on that nil func.
+        box is null || box.IsNilPointer ? throw NilValueMethodReceiver(method) : box.ValueSlot;
 
     // Go's panic for a value method called through a nil *T: panicwrap for a declared method, the nil-pointer fault
     // for a [GoPromoted] one (Go's wrapper dereferences the embed there). GoShellBinding raises it too.
@@ -613,6 +615,22 @@ public static partial class GoReflect
     /// </remarks>
     public static Delegate GoMethodValue(Type? staticType, int index, object? receiver)
     {
+        Delegate bound = bindMethodValue(staticType, index, receiver, out MethodInfo method);
+
+        if (s_takesChannel.GetOrAdd(method, static m => System.Array.Exists(m.GetParameters(), static p => typeof(IChannel).IsAssignableFrom(p.ParameterType))))
+            s_boundMethods.AddOrUpdate(bound, method);
+
+        return bound;
+    }
+
+    // The method each func value of GoMethodValue stands for, where one of its parameters is a channel: the delegate's own
+    // method is a lambda, which has no record of the directions (CalleeChanDirs).
+    private static readonly ConditionalWeakTable<Delegate, MethodInfo> s_boundMethods = [];
+
+    private static readonly ConcurrentDictionary<MethodInfo, bool> s_takesChannel = new();
+
+    private static Delegate bindMethodValue(Type? staticType, int index, object? receiver, out MethodInfo method)
+    {
         object? bindTarget = GoDynamicValueOf(receiver);
         GoMethodSetEntry entry;
         Type? methodOwner = staticType;
@@ -621,6 +639,7 @@ public static partial class GoReflect
         {
             GoMethodSetEntry interfaceEntry = MethodAt(staticType, index);
             string name = interfaceEntry.GoName;
+            method = interfaceEntry.Method;
 
             // Go's methodReceiver decides this refusal from the INTERFACE's own table, before it
             // resolves anything against the dynamic value (reflect/value.go, the abi.Interface arm).
@@ -670,6 +689,8 @@ public static partial class GoReflect
         {
             entry = MethodAt(staticType, index);
         }
+
+        method = entry.Method;
 
         // The receiver GO sees: a copy-bound `this ref X` method is a value-receiver method of X.
         golib.TypeExtensions.IsCopyBoundReceiver(entry.Method, out Type receiverType);

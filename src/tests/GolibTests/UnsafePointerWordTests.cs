@@ -535,4 +535,202 @@ public unsafe class UnsafePointerWordTests
 
         Assert.IsNull(Load(slot), "a nil store into a managed slot reads back nil");
     }
+
+    // `noescape(unsafe.Pointer(&p))`: a function that takes the number and converts it back (segmentio/encoding's json).
+    private static @unsafe.Pointer NoEscape(@unsafe.Pointer p, nuint step = 0)
+    {
+        uintptr number = (uintptr)p;
+        return (@unsafe.Pointer)(uintptr)((number ^ 0) + (uintptr)step);
+    }
+
+    private static void Refused(ж<@unsafe.Pointer> slot)
+    {
+        Action[] doors =
+        [
+            () => Load(slot),
+            () => Store(slot, null),
+            () => Store(slot, new @unsafe.Pointer((uintptr)0x5678)),
+            () => @unsafe.Pointer.SwapWord(slot, new @unsafe.Pointer((uintptr)0x5678)),
+            () => @unsafe.Pointer.CompareAndSwapWord(slot, null, new @unsafe.Pointer((uintptr)0x5678))
+        ];
+
+        foreach (Action door in doors)
+            StringAssert.Contains(Assert.ThrowsException<PanicException>(door).Message, "this pointer was made from the uintptr of a Go variable that holds a pointer");
+    }
+
+    private struct NumberHolder
+    {
+        public nint N;
+        public @unsafe.Pointer P;
+    }
+
+    // The bytes at the number of a variable that holds a pointer are a .NET reference (COORD, 2026-12-24). 1.26.11.1 refused the
+    // load; the word rule read the reference as a word, and let a word be stored over it.
+    [TestMethod]
+    public void W1W2_TheNumberOfAVariableThatHoldsAPointerIsRefusedByName()
+    {
+        heap(7, out ж<nint> n);
+        @unsafe.Pointer held = @unsafe.Pointer.FromPinnedBox(n);
+
+        heap(held, out ж<@unsafe.Pointer> variable);
+        Refused(@unsafe.Pointer.To<@unsafe.Pointer>(NoEscape(@unsafe.Pointer.FromBox(variable))));
+        Assert.AreSame(held, variable.Value, "the variable keeps what it held");
+
+        heap(n, out ж<ж<nint>> typed);
+        Refused(@unsafe.Pointer.To<@unsafe.Pointer>(NoEscape(@unsafe.Pointer.FromBox(typed))));
+        Assert.AreSame(n, typed.Value);
+
+        heap<@unsafe.Pointer>(null!, out ж<@unsafe.Pointer> empty);
+        Refused(@unsafe.Pointer.To<@unsafe.Pointer>(NoEscape(@unsafe.Pointer.FromBox(empty))));
+        Assert.IsNull(empty.ValueSlot);
+
+        heap(new NumberHolder { N = 1, P = held }, out ж<NumberHolder> holder);
+        ж<@unsafe.Pointer> field = holder.of(static (ref NumberHolder h) => ref h.P);
+        Refused(@unsafe.Pointer.To<@unsafe.Pointer>(NoEscape(@unsafe.Pointer.FromBox(field))));
+        Assert.AreSame(held, holder.Value.P);
+
+        // The plain field beside it keeps its word.
+        ж<nint> plain = holder.of(static (ref NumberHolder h) => ref h.N);
+        Assert.AreEqual((nuint)1, (nuint)(uintptr)Load(@unsafe.Pointer.To<@unsafe.Pointer>(NoEscape(@unsafe.Pointer.FromBox(plain)))));
+
+        slice<@unsafe.Pointer> elements = new([held, held, held]);
+        Refused(@unsafe.Pointer.To<@unsafe.Pointer>(NoEscape(@unsafe.Pointer.FromBox(Ꮡ(elements, 1)))));
+        Refused(@unsafe.Pointer.To<@unsafe.Pointer>(NoEscape(@unsafe.Pointer.FromBox(Ꮡ(elements, 0)), 16)));
+        Assert.AreSame(held, elements[1]);
+        Assert.AreSame(held, elements[2]);
+
+        // The old number, after the collector had a chance to move the variable.
+        ж<@unsafe.Pointer> old = @unsafe.Pointer.To<@unsafe.Pointer>(NoEscape(@unsafe.Pointer.FromBox(variable)));
+        GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
+        Refused(old);
+        GC.KeepAlive(variable);
+    }
+
+    // `*(*map[string]int)(noescape(unsafe.Pointer(&p)))`, p an unsafe.Pointer that holds a map's word: the reference there is an
+    // unsafe.Pointer's, and was read as the map (segmentio/encoding's json, in 1.26.11.1 too). A map variable's own number at
+    // once is right as before.
+    [TestMethod]
+    public void AMapOrAChannelIsNotReadOutOfAPointerVariablesNumber()
+    {
+        map<@string, nint> map = new(1) { ["a"] = 3 };
+        heap(map, out ж<map<@string, nint>> own);
+        heap(@unsafe.Pointer.FromPinnedBox(own), out ж<@unsafe.Pointer> variable);
+
+        ж<map<@string, nint>> read = @unsafe.Pointer.To<map<@string, nint>>(NoEscape(@unsafe.Pointer.FromBox(variable)));
+        StringAssert.Contains(Assert.ThrowsException<PanicException>(() => _ = read.Value.Count).Message, "is an unsafe.Pointer");
+        StringAssert.Contains(Assert.ThrowsException<PanicException>(() => read.Value = map).Message, "is an unsafe.Pointer");
+
+        ж<channel<nint>> channel = @unsafe.Pointer.To<channel<nint>>(NoEscape(@unsafe.Pointer.FromBox(variable)));
+        StringAssert.Contains(Assert.ThrowsException<PanicException>(() => _ = channel.Value).Message, "is an unsafe.Pointer");
+
+        Assert.AreEqual((nint)3, @unsafe.Pointer.To<map<@string, nint>>(NoEscape(@unsafe.Pointer.FromBox(own))).Value["a"]);
+    }
+
+    // Plain words keep their numbers: storage of the program's own words, held still or not, and an address a .NET reference
+    // was at once.
+    [TestMethod]
+    public void W1W2_TheNumberOfAPlainWordIsStillAWord()
+    {
+        heap<uintptr>((uintptr)0x1234, out ж<uintptr> word);
+        ж<@unsafe.Pointer> slot = @unsafe.Pointer.To<@unsafe.Pointer>(NoEscape(@unsafe.Pointer.FromPinnedBox(word)));
+        Assert.AreEqual((nuint)0x1234, (nuint)(uintptr)Load(slot));
+
+        nuint address = (nuint)(uintptr)@unsafe.Pointer.FromPinnedBox(word);
+        heap<@unsafe.Pointer>(null!, out ж<@unsafe.Pointer> reference);
+        go.golib.GoHeapNumbers.NoteNumber(address, reference);
+        Assert.IsTrue(go.golib.GoHeapNumbers.IsReference(address));
+
+        slot = @unsafe.Pointer.To<@unsafe.Pointer>(NoEscape(@unsafe.Pointer.FromPinnedBox(word)));
+        Assert.IsFalse(go.golib.GoHeapNumbers.IsReference(address), "the number of a plain word takes the mark away");
+        Store(slot, new @unsafe.Pointer((uintptr)0x5678));
+        Assert.AreEqual((nuint)0x5678, (nuint)word.Value);
+
+        // What else in the same 4 MB was taken as a number changes nothing for a word that was not, Go's or C's.
+        go.golib.GoHeapNumbers.NoteNumber(address + 8, reference);
+        Assert.IsTrue(go.golib.GoHeapNumbers.IsReference(address + 8));
+        Assert.AreEqual((nuint)0x5678, (nuint)(uintptr)Load(@unsafe.Pointer.To<@unsafe.Pointer>(new @unsafe.Pointer((uintptr)address))));
+        GC.KeepAlive(word);
+
+        slice<byte> buffer = new(32);
+        slot = @unsafe.Pointer.To<@unsafe.Pointer>(NoEscape(@unsafe.Pointer.FromPinnedBox(Ꮡ(buffer, 0)), 8));
+        Store(slot, new @unsafe.Pointer((uintptr)0x5678));
+        Assert.AreEqual((nuint)0x5678, (nuint)(uintptr)Load(slot));
+        Assert.AreEqual((byte)0x78, buffer[8]);
+        GC.KeepAlive(buffer);
+
+        // An array of another length at an address that a mark was made for, and the last words of a long one.
+        slice<uintptr> words = new(1000);
+        words[999] = 9;
+        words[33] = 3;
+        @unsafe.Pointer first = @unsafe.Pointer.FromBox(Ꮡ(words, 0));
+        Assert.AreEqual((nuint)9, (nuint)(uintptr)Load(@unsafe.Pointer.To<@unsafe.Pointer>(NoEscape(first, 999 * 8))));
+        Assert.AreEqual((nuint)3, (nuint)(uintptr)Load(@unsafe.Pointer.To<@unsafe.Pointer>(NoEscape(first, 33 * 8))));
+        GC.KeepAlive(words);
+
+        heap(new array<uintptr>(4), out ж<array<uintptr>> four);
+        four.Value[3] = 4;
+        Assert.AreEqual((nuint)4, (nuint)(uintptr)Load(@unsafe.Pointer.To<@unsafe.Pointer>(NoEscape(@unsafe.Pointer.FromPinnedBox(four), 24))));
+    }
+
+    private struct NumberSliceHeader
+    {
+        public uintptr Data;
+        public nint Len;
+        public nint Cap;
+    }
+
+    private struct NumberStringHeader
+    {
+        public uintptr Data;
+        public nint Len;
+    }
+
+    // Every place that answers a Go address as a number notes it: a header's Data word, the number of a pin, a void*.
+    [TestMethod]
+    public void W1W2_ANumberFromAHeaderIsStillAWord()
+    {
+        heap(new slice<uintptr>(new uintptr[] { 10, 11, 12 }), out ж<slice<uintptr>> words);
+        AllForms(() => words.Reinterpret<slice<uintptr>, NumberSliceHeader>().Value.Data + 8, () => words.Value[1]);
+
+        heap(words.Value[1..], out ж<slice<uintptr>> rest);
+        AllForms(() => rest.Reinterpret<slice<uintptr>, NumberSliceHeader>().Value.Data, () => words.Value[1]);
+
+        AllForms(() => (uintptr)Ꮡ(words.Value, 0) + 8, () => words.Value[1]);
+        AllForms(() => (uintptr)(nuint)(void*)Ꮡ(words.Value, 2) - 8, () => words.Value[1]);
+        AllForms(() => (uintptr)(nuint)(void*)@unsafe.Pointer.FromPinnedBox(Ꮡ(words.Value, 0)) + 8, () => words.Value[1]);
+
+        slice<byte> bytes = new(32);
+        bytes[8] = 11;
+        heap(@unsafe.String(Ꮡ(bytes, 0), (nint)32), out ж<@string> text);
+        AllForms(() => text.Reinterpret<@string, NumberStringHeader>().Value.Data + 8, () => (uintptr)BitConverter.ToUInt64(bytes.ToSpan()[8..16]));
+
+        heap(new array<uintptr>(3), out ж<array<uintptr>> three);
+        three.Value[1] = 11;
+        AllForms(() => (uintptr)three + 8, () => three.Value[1]);
+    }
+
+    // The word is 11: the four atomics and the two plain forms, each over a number taken anew.
+    private static void AllForms(Func<uintptr> number, Func<uintptr> word)
+    {
+        // A .NET reference was at the address before, and its mark is still there.
+        heap<@unsafe.Pointer>(null!, out ж<@unsafe.Pointer> reference);
+
+        ж<@unsafe.Pointer> slot()
+        {
+            go.golib.GoHeapNumbers.NoteNumber((nuint)number(), reference);
+            GC.Collect(0);
+            return @unsafe.Pointer.To<@unsafe.Pointer>(new @unsafe.Pointer(number()));
+        }
+
+        Assert.AreEqual((nuint)11, (nuint)(uintptr)atomic.LoadPointer(slot()));
+        Assert.AreEqual((nuint)11, (nuint)(uintptr)Load(slot()));
+        atomic.StorePointer(slot(), new @unsafe.Pointer((uintptr)22));
+        Assert.AreEqual((nuint)22, (nuint)word());
+        Store(slot(), new @unsafe.Pointer((uintptr)23));
+        Assert.AreEqual((nuint)23, (nuint)word());
+        Assert.AreEqual((nuint)23, (nuint)(uintptr)atomic.SwapPointer(slot(), new @unsafe.Pointer((uintptr)24)));
+        Assert.AreEqual((nuint)24, (nuint)word());
+        Assert.IsTrue(atomic.CompareAndSwapPointer(slot(), new @unsafe.Pointer((uintptr)24), new @unsafe.Pointer((uintptr)11)));
+        Assert.AreEqual((nuint)11, (nuint)word());
+    }
 }

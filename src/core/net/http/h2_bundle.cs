@@ -1578,7 +1578,7 @@ internal static void writeDebug⁔(/*this*/ http2FrameHeader h, ж<bytes.Buffer>
             if (set > 1) {
                 buf.WriteByte((byte)'|');
             }
-            @string name = http2flagName[h.Type][(http2Flags)(((uint8)1).Lsh((uint64)(i)))];
+            @string name = http2flagName[h.Type][((http2Flags)(((uint8)1).Lsh((uint64)(i))))];
             if (name != ""u8) {
                 buf.WriteString(name);
             } else {

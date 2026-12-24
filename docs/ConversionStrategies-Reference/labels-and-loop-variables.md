@@ -90,6 +90,11 @@ keeps the plain form (`big:` followed by its statement stays bare). Guarded by `
 `goto` to an end-of-loop-body label, a `goto` to an end-of-function label, and a `goto` to an
 end-of-inner-block label — values vs Go).
 
+A label before a DECLARATION leaves the variable in the enclosing block, as in Go: `skip: err := f()` declares `err` for the
+rest of the function. The shadow analysis therefore looks through the label, and a block above it that declares an `err` of its
+own takes `errΔ1` (C# refuses one name in a block and in a block inside it, CS0136). Guarded by `LabeledEmptyStmt`'s
+`labeledDeclaration`; otto's `parser/regexp.go` is the real case.
+
 ## Reassigned or ref-bound range variable
 A C# `foreach` iteration variable is **read-only**, but Go lets a `range` key/value variable be reassigned inside the body (it is a per-iteration copy). When the converter detects such a reassignment (`=`, `+=`, `-=`, `++`, …) of a newly-`:=`-defined range variable — or a **pointer-receiver method selected on the value-typed range var** (`q.GoString()`, whose emitted form takes `this ref T`; a foreach var cannot bind `ref` — CS1657, dnsmessage's four `Message.GoString` loops) — it iterates a temp and declares the variable as a mutable local copy in the body, rather than binding it directly. The per-iteration `var q = vᴛ1;` copy preserves Go's semantics exactly: the pointer-receiver mutates the copy, as Go's implicit `(&q)` on the range copy does. A pointer-*typed* range var is excluded (it dereferences; no ref bind), as are value-receiver and interface-method selections. The machinery covers string AND slice/array/map ranges:
 
@@ -671,7 +676,7 @@ at landing: 570 behavioral packages, and exactly one non-`int` range operand in 
 is re-measured by a guard. -->
 
 ## An index-only range over a slice or array reads no element
-<!-- src/go2cs/visitRangeStmt.go:916 `} else if (isSlice || isArray) && valExpr == "_" {` and :997
+<!-- src/go2cs/visitRangeStmt.go:924 `} else if (isSlice || isArray) && valExpr == "_" {` and :1005
 `foreach (%s%s in range(%s(%s)))` (the length call spelled by `v.golibCall("len")`); src/core/golib/builtin.cs:2383 `public static nint len<T>(in slice<T> slice)`,
 :2393 `public static nint len<T>(in sslice<T> slice)`, :2343 `public static nint len<T>(in array<T> array)`. -->
 Go's index-only range (`for i := range s`, `for i, _ := range s`, or `for range s`) reads the length once and
@@ -720,8 +725,8 @@ A pointer receiver is the value it addresses (`this ref T b`). Either would rang
 pointer and faults where Go ranges `N` times. Neither needs evaluating, because with at most one iteration variable and
 a constant length Go does not evaluate the range operand at all. So each ranges the count itself, `range(/* p */ N)`, a
 pointer to a named array type included; the box overload, which cannot bind a `ref` (CS0411), is never asked to.
-<!-- src/go2cs/visitRangeStmt.go:982-983 `case isArrayPointee && rangedThroughPointer && derefdValue:` then
-`foreach (%s%s in range(%s%d))`, and :995 `foreach (%s%s in range(%s, %d))` for the box form; Go spec, For statements
+<!-- src/go2cs/visitRangeStmt.go:990-991 `case isArrayPointee && rangedThroughPointer && derefdValue:` then
+`foreach (%s%s in range(%s%d))`, and :1003 `foreach (%s%s in range(%s, %d))` for the box form; Go spec, For statements
 with range clause: "if at most one iteration variable is present and len(x) is constant, the range expression is
 not evaluated". Ruled 2026-10-25 (COORD, H's diagnosis of C2's H12 finding): before it a nil pointer parameter or
 receiver faulted at `range(p)`; runtime's pageBits.setAll and image/jpeg's differ are the corpus sites. src/core/golib/RangePairs.cs:87
@@ -1087,7 +1092,7 @@ func g() string {
 	return "g not reached"
 }
 ```
-<!-- source: src/tests/Behavioral/RangeFuncOracle/rangefunc.cs.target:2737-2756 -->
+<!-- source: src/tests/Behavioral/RangeFuncOracle/rangefunc.cs.target:2749-2768 -->
 ```csharp
 internal static @string g() { @string retᴛ1 = default; GoFrame ᒐ = default; try {
     defer([GoFunc("g.func1")] () => {
@@ -1328,12 +1333,13 @@ Outer:
 	return seen
 }
 ```
-<!-- source: src/tests/Behavioral/RangeFuncLoweredJumps/main.cs.target:477-515 -->
+<!-- source: src/tests/Behavioral/RangeFuncLoweredJumps/main.cs.target:477-516 -->
 ```csharp
 internal static slice<nint> /*seen*/ keptOuter(nint n) { slice<nint> seen = default; GoFrame ᒐ = default; try {
 Outer:
     // range over func on a coroutine: defer in body
-    foreach (var i in range<nint>(count(n).Invoke)) {
+    var loopᴛ1 = new golib.RangeFuncLoop();
+    try { foreach (var i in range<nint>(count(n).Invoke, loopᴛ1)) {
         defer([GoFunc("keptOuter.func1")] () => {
             seen = append(seen, -100 - i);
         }, ref ᒐ);
@@ -1366,7 +1372,7 @@ Outer:
         seen = append(seen, -i);
 continue_Outer:;
     }
-break_Outer:;
+break_Outer:; } catch (Exception ᒐe) when (loopᴛ1.Unwinds(ᒐe)) { throw; }
     seen = append(seen, (nint)1000);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return seen; }
 ```
@@ -1411,15 +1417,16 @@ func keptDefer() (out []int) {
 	return
 }
 ```
-<!-- source: src/tests/Behavioral/RangeFuncLoweredCaptures/main.cs.target:361-375 -->
+<!-- source: src/tests/Behavioral/RangeFuncLoweredCaptures/main.cs.target:361-369 -->
 ```csharp
 internal static slice<nint> /*out*/ keptDefer() { slice<nint> @out = default; GoFrame ᒐ = default; try {
     // range over func on a coroutine: defer in body
-    foreach (var v in range<nint>(count(3).Invoke)) {
+    var loopᴛ1 = new golib.RangeFuncLoop();
+    try { foreach (var v in range<nint>(count(3).Invoke, loopᴛ1)) {
         defer([GoFunc("keptDefer.func1")] () => {
             @out = append(@out, v);
         }, ref ᒐ);
-    }
+    } } catch (Exception ᒐe) when (loopᴛ1.Unwinds(ᒐe)) { throw; }
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return @out; }
 ```
 
@@ -1429,6 +1436,17 @@ internal static slice<nint> /*out*/ keptDefer() { slice<nint> @out = default; Go
 - **`body can park`.** With [async twins](../AsyncTwins.md), code that can block is compiled a second time as
   `async` code. A blocking body would need an `async` lambda, and the iterator is a function value whose `async`
   form is not known where the loop is converted.
+
+**A panic in the body goes through `yield`.** In Go the body runs inside the iterator's call of `yield`. A panic or a
+`runtime.Goexit` there runs nothing more of the iterator but its deferred functions, which can recover the panic; a
+`break` makes the call answer `false`. A C# `foreach` disposes its enumerator in the same way for both, so the loop has
+an object that says which: the filter of its `catch` runs before the disposal, and `yield` then raises the panic in the
+iterator. What the iterator makes of it is what the loop does next, with Go's checks: the panic goes on, another one
+takes its place, or `range function recovered a loop body panic and did not resume panicking`. The `catch` raises the
+exception again. Without it a panic that nothing recovers would end the program before the iterator's deferred functions.
+<!-- 2026-12-24 (C4, J111; claude/c4-jan-loop-panic). Before, yield answered false for a panic too, and the iterator went on: a
+     transaction committed. 1.26.11.1 did it in every range-over-func loop. 750 random functions of nested kept loops, with
+     panics, Goexit, recovers and jumps, beside go1.26.12 on linux/amd64: equal, also with async twins under GO2CS_MN=1. -->
 
 **What counts as a body that can block.** A body blocks when it holds one of these, or calls a function of its
 own package that does, through calls that name the function: a channel send; a channel receive; a `select` with
@@ -1451,19 +1469,20 @@ counts the loops kept for a reason that gets no comment.
 
 The emitted form of a kept loop (`.Invoke`, the spelled-out type arguments) is in
 [Generic Constraints](generic-constraints.md). A function or method ranged by its name states the type arguments
-too, `foreach (var x in range<nint>(one))`, because C# infers none from a method group (CS0453 without them). A loop
+too, `foreach (var x in range<nint>(one, loopᴛ1))`, because C# infers none from a method group (CS0453 without them). A loop
 that assigns variables that exist (`for last = range seq`) iterates a temp and copies it in, as a loop over a slice does:
 
-<!-- source: src/tests/Behavioral/RangeFuncAssignVars/main.cs.target:36-37 -->
+<!-- source: src/tests/Behavioral/RangeFuncAssignVars/main.cs.target:36-38 -->
 ```csharp
-    foreach (var iᴛ1 in range<nint>(seq)) {
+    var loopᴛ1 = new golib.RangeFuncLoop();
+    try { foreach (var iᴛ1 in range<nint>(seq, loopᴛ1)) {
         main_package.last = iᴛ1;
 ```
 
 The loops kept for the other reasons listed under
 [the first rule](#a-range-over-func-loop-converts-to-a-call-of-its-iterator) get no comment.
 
-Guarded by: `RangeFuncLoweredCaptures` (`keptDefer`, `keptPark`; output compared with Go), `RangeFuncOracle`
+Guarded by: `RangeFuncLoweredCaptures` (`keptDefer`, `keptPark`, and the panics of `keptpanic.go`; output compared with Go), GolibTests `RangeOverFuncTests`, `RangeFuncOracle`
 (its loops with a `defer` in the body), `RangeFuncDeferByName` (a function or method named in the range clause), `RangeFuncAssignVars` (assigned variables), and the converter unit tests `TestRangeOverFuncLoweringDecision`
 (one function per reason and per case that must not count),
 `TestRangeOverFuncCopiesAnAssignedYieldedVariable` and `TestRangeOverFuncBoxesItsYieldedVariablePerIteration`.

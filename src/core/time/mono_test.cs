@@ -273,7 +273,7 @@ public static void TestMonotonicOverflow(ж<Δtesting.T> t) {
     if (time_internal_test_package.GetMono(Ꮡt1) != 0) {
         t.Errorf("Now().Add(maxDuration) has monotonic clock reading (%v => %v %d %d)", t0.String(), t1.String(), t0.Unix(), t1.Unix());
     }
-    var t2 = t1.Add(-(Δtime.Duration)(9223372036854775807L));
+    var t2 = t1.Add(-((Δtime.Duration)(9223372036854775807L)));
     d = Since(t2);
     if (d < (Δtime.Duration)(-10000000000L) || (Δtime.Duration)(10000000000L) < d) {
         t.Errorf("Since(Now().Add(max).Add(-max)) = %v, want [-10s, 10s]", d);

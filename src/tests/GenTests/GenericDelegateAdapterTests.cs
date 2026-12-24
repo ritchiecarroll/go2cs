@@ -238,7 +238,7 @@ public class GenericDelegateAdapterTests
         string adapter = lines.Single(line => line.Contains("class ordCᴠanyer"));
 
         StringAssert.Contains(adapter, "class ordCᴠanyer<T>", "the constrained delegate takes the generic class too");
-        StringAssert.Contains(adapter, "where T : System.IComparable<T>", "the constraint is repeated, as GetGenericConstraintClause spells it");
+        StringAssert.Contains(adapter, "where T : global::System.IComparable<T>", "the constraint is repeated, as GetGenericConstraintClause spells it");
     }
 
     /// <summary>A foreign delegate's DEFINITION record takes the generic class, package-qualified.</summary>

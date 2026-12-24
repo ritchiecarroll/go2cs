@@ -1434,7 +1434,7 @@ func convertTestVariants(model testProjectModel, production, internal, external 
 	// into its own.
 	internalSeed := productionSeed{
 		liftedTypeNames:      packageLiftedTypeNames,
-		dynamicTypeNames:     packageDynamicTypeNames,
+		dynamicTypeNames:     publishedDynamicTypeNames(),
 		hoistedConstOrdinals: packageHoistedConstOrdinals,
 		globalTempVarCounts:  globalTempVarCount,
 		importForces:         packageImportForces,
@@ -3559,6 +3559,9 @@ func convertTestVariant(pkg *packages.Package, testEntries []FileEntry, outputPa
 	collectConversionOnlyInterfaceLiterals(selected, pkg.TypesInfo)
 	collectPublicizedTypes(pkg.Types, pkg.Fset)
 	collectSharedAnonTypes(selected, pkg.TypesInfo, pkg.Types)
+
+	// The production pass has declared the lifts that production's public members name.
+	packagePublicMemberAnonTypes, packagePublicMemberGenericStructs = nil, nil
 
 	// Bind the //go:cgo_import_dynamic pragmas here too, and not only because the sequence is
 	// mirrored: a -tests conversion RECOMPILES the production sources into the test assembly, so

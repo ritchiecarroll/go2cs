@@ -1943,9 +1943,14 @@ jobs:
 
           $archArgs = @(if ($env:GoTargetArch) { "-p:GoTargetArch=$($env:GoTargetArch)" })
           $sw = [System.Diagnostics.Stopwatch]::StartNew()
-          & dotnet build $solution -c $config "-p:GoTargetOS=$goos" @archArgs -nologo -clp:ErrorsOnly *>&1 | Tee-Object -FilePath $log
+          # Every member's bin holds a copy of the go.* assemblies it references, about 40 MB for a program that only imports
+          # fmt: some 2,200 members came to more than the 84 GB a hosted linux machine has free (two runs ended with "No
+          # space left on device", 2026-12-24). A hard link in place of each copy; windows builds with copies, as before.
+          $linkArgs = @(if ($goos -ne 'windows') { '-p:CreateHardLinksForCopyLocalIfPossible=true'; '-p:CreateHardLinksForCopyFilesToOutputDirectoryIfPossible=true' })
+          & dotnet build $solution -c $config "-p:GoTargetOS=$goos" @archArgs @linkArgs -nologo -clp:ErrorsOnly *>&1 | Tee-Object -FilePath $log
           $runExit = $LASTEXITCODE
           $sw.Stop()
+          Write-Host "==> free on the build drive afterwards: $([math]::Round((Get-Item -LiteralPath $PWD).PSDrive.Free / 1GB, 1)) GB"
 
           # Distinct error lines (the closing list repeats each one), by code and by project.
           $errors = @(Get-Content -LiteralPath $log | Where-Object { $_ -match ': error [A-Z]+[0-9]+' } | Sort-Object -Unique)

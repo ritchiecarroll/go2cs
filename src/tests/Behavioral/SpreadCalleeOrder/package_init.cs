@@ -17,6 +17,8 @@ partial class main_package {
         initᴛlpv2();
         initᴛlpp();
         initᴛlpr();
+        initᴛwpkgA();
+        initᴛwpkgB();
         initᴛvr();
         initᴛvonly();
         initᴛvm1();

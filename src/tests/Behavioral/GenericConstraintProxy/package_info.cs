@@ -71,10 +71,12 @@ using System.Runtime.CompilerServices;
 [assembly: GoImplement<held, go.GenericConstraintProxy.lib_package.Sealed<nint>>]
 [assembly: GoImplement<ints, listed<slice<nint>>>]
 [assembly: GoImplement<item, moverBy<nint>>(Closed = true, ConstraintProxy = true)]
+[assembly: GoImplement<length, lener>]
 [assembly: GoImplement<many, into<slice<nint>>>]
 [assembly: GoImplement<marked, go.GenericConstraintProxy.lib_package.Marked>(ConstraintProxy = true)]
 [assembly: GoImplement<marked, go.GenericConstraintProxy.lib_package.Marked>(Pointer = true)]
 [assembly: GoImplement<marked, go.GenericConstraintProxy.lib_package.Sealed<nint>>(Pointer = true)]
+[assembly: GoImplement<other, lener>(ConstraintProxy = true)]
 [assembly: GoImplement<own, go.GenericConstraintProxy.lib_package.Marked>(Pointer = true)]
 [assembly: GoImplement<own, go.GenericConstraintProxy.lib_package.Ordered<ж<own>>>(Pointer = true)]
 [assembly: GoImplement<own, go.GenericConstraintProxy.lib_package.Sealed<nint>>(Closed = true, ConstraintProxy = true)]
@@ -83,6 +85,7 @@ using System.Runtime.CompilerServices;
 [assembly: GoImplement<sized, go.GenericConstraintProxy.lib_package.Lener>(ConstraintProxy = true)]
 [assembly: GoImplement<sized, inner_T>(ConstraintProxy = true)]
 [assembly: GoImplement<sized, lener>(ConstraintProxy = true)]
+[assembly: GoImplement<sized, lener>(Pointer = true)]
 [assembly: GoImplement<steps, go.GenericConstraintProxy.lib_package.Mover<item>>(Closed = true, ConstraintProxy = true)]
 [assembly: GoImplement<steps, innerMove_M<item>>(Closed = true, ConstraintProxy = true)]
 [assembly: GoImplement<steps, mover<item>>(Closed = true, ConstraintProxy = true)]
@@ -104,6 +107,7 @@ using System.Runtime.CompilerServices;
 [assembly: GoFieldAccess(typeof(marked))]
 [assembly: GoFieldAccess(typeof(node<>))]
 [assembly: GoFieldAccess(typeof(own))]
+[assembly: GoFieldAccess(typeof(sized))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -113,10 +117,11 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
+[assembly: GoPositionMap("assert.go", "assert.cs", "AAgUgICkooKUppCUopS0pJSmwKbCgqaCgvy4lIKCgqaClIKCgpSCgoKCgpSCgpSCkpKS", "56-60:1;81-81:1;82-82:2;83-83:3;84-84:4", "", "", "", "78:43,79:9")]
 [assembly: GoPositionMap("closed.go", "closed.cs", "AAwalMKClAAKDpTAgP6gAAoMgoKCtIKSgoKigsKCkpKSkqY=")]
 [assembly: GoPositionMap("elements.go", "elements.cs", "AAoQlIKCptiQlKCkgoKCpoKCgoKCgg==")]
 [assembly: GoPositionMap("holder.go", "holder.cs", "ABYugoKChNSCgpaCgoKUgpSCgoKkgJKCgg==", "48-48:1", "", "", "", "51:43,52:9")]
-[assembly: GoPositionMap("main.go", "main.cs", "ABAegIDokNjYkNSQ1JCUgoKCgoKCgg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABAegIDokNjYkNSQ1JCUgoKCgoKCgoI=")]
 [assembly: GoPositionMap("nested.go", "nested.cs", "AAwUlJC4goKmAAwSgpSCpqbApJAACQyUwoKm6oKUkPiQlIKCgg==")]
 [assembly: GoPositionMap("self.go", "self.cs", "AA8aoKTSgpQACAqQlIKCgoKmgoKCgoKCgoKCkg==")]
 // </GoSourcePositionMaps>
@@ -156,9 +161,11 @@ public static partial class main_package
     [GoBoxViews] internal partial struct holding {}
     internal partial struct ints {}
     internal partial struct item {}
+    internal partial struct length {}
     internal partial struct many {}
     [GoBoxViews] internal partial struct marked {}
     [GoValueClone("v")] internal partial struct node<T> {}
+    internal partial struct other {}
     internal partial struct sized {}
     internal partial struct steps {}
     internal partial struct tally {}
@@ -186,10 +193,13 @@ public static partial class main_package
 
     // <ShapeWitnesses>
     [GoInit] internal static void initᴛᴛж_boxed_string_GenericConstraintProxy_lib_package_Marked() => global::go.AdapterRegistry.Register(typeof(ж<boxed<@string>>), typeof(GenericConstraintProxy.lib_package.Marked), static value => new boxedжMarked<@string>(((ж<boxed<@string>>)value)));
+    internal interface lenerΔshape<T> { static abstract nint Len(T self); }
     internal interface listedΔshape<T, E> { static abstract slice<E> Each(T self); }
     internal readonly partial struct crateжlistedΔshape : listedΔshape<ж<crate>, slice<@string>> { public static slice<slice<@string>> Each(ж<crate> self) => self.Each(); }
+    internal readonly partial struct lenerΔshapeOf<T> : lenerΔshape<T> where T : lener { public static nint Len(T self) => self.Len(); }
     internal readonly partial struct listedΔshapeOf<T, E> : listedΔshape<T, E> where T : listed<E> { public static slice<E> Each(T self) => self.Each(); }
     internal readonly partial struct nodeжLesserΔshape<T> : LesserΔshape<ж<node<T>>, ж<node<T>>> { public static bool Less(ж<node<T>> self, ж<node<T>> p0) => self.Less(p0); }
+    internal readonly partial struct sizedжlenerΔshape : lenerΔshape<ж<sized>> { public static nint Len(ж<sized> self) => self.Len(); }
     public interface LesserΔshape<TΔself, T> { static abstract bool Less(TΔself self, T p0); }
     public readonly partial struct LesserΔshapeOf<TΔself, T> : LesserΔshape<TΔself, T> where TΔself : Lesser<T> { public static bool Less(TΔself self, T p0) => self.Less(p0); }
     // </ShapeWitnesses>

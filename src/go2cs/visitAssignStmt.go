@@ -2257,6 +2257,10 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 				// The all-reassigned branch: a `+=` whose left side counts as reassigned. A target with no identifier root,
 				// `*f() += c` or `(acc) += c`, takes the mixed branch's no-identifier arm below instead.
 				rhsExpr = v.compoundConcatOperand(assignStmt, rhs, rhsExpr)
+
+				if rhsLen > 1 {
+					rhsExpr = joinedLiteralsAsDefinedString(v.getType(lhs, false), rhs, rhsExpr)
+				}
 			}
 
 			if signedAssignOmitOperand {
@@ -2505,7 +2509,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 					// This is a special case for pointer reassignments which should be extended
 					// to also update local deference variable as well, e.g.: `x = ref Ꮡx.Value`
 					boxBaseName := leftExpr[len(AddressPrefix):]
-					derefExpr := getSanitizedIdentifier(boxBaseName)
+					derefExpr := getSanitizedIdentifier(v.pointerParamAlias(boxBaseName))
 
 					// A repointed box re-aliases the way its ENTRY alias binds — nil-DEFERRING, for
 					// every box alike (see NilDeferringDerefAccessor). Repointing a pointer is not a

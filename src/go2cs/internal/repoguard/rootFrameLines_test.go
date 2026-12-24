@@ -73,6 +73,20 @@ var rootFramePins = []rootFramePin{
 	rootPin("testing.tRunner frame", testExecution, `\[GoStackRoot\("testing\.tRunner", "testing/testing\.go", (\d+)\)\]`, "testing/testing.go",
 		`^func tRunner\(`, `^\s*fn\(t\)\s*$`),
 
+	// The main goroutine's root while the packages initialize: runtime.main runs each module's init tasks, and doInit1
+	// calls a package's initializers and init functions.
+	rootPin("runtime.main start", managedImpl, `"runtime\.main" => (\d+),`, "runtime/proc.go", `^func main\(\)`),
+	rootPin("runtime.main frame", managedImpl, `internRootFrame\("runtime\.main", "runtime/proc\.go", (\d+)\)`, "runtime/proc.go",
+		`^func main\(\)`, `^\s*doInit\(m\.inittasks\)`),
+	rootPin("runtime.main frame (main.main)", managedImpl, `private const int MainCallsMainLine = (\d+);`, "runtime/proc.go",
+		`^func main\(\)`, `^\s*fn\(\)\s*$`),
+	rootPin("runtime.doInit start", managedImpl, `"runtime\.doInit" => (\d+),`, "runtime/proc.go", `^func doInit\(`),
+	rootPin("runtime.doInit frame", managedImpl, `internRootFrame\("runtime\.doInit", "runtime/proc\.go", (\d+)\)`, "runtime/proc.go",
+		`^func doInit\(`, `^\s*doInit1\(t\)`),
+	rootPin("runtime.doInit1 start", managedImpl, `"runtime\.doInit1" => (\d+),`, "runtime/proc.go", `^func doInit1\(`),
+	rootPin("runtime.doInit1 frame", managedImpl, `internRootFrame\("runtime\.doInit1", "runtime/proc\.go", (\d+)\)`, "runtime/proc.go",
+		`^func doInit1\(`, `^\s*f\(\)`),
+
 	// The panic machinery splicePanic splices, and the crash traceback's panic(...) frame.
 	rootPin("runtime.gopanic start", managedImpl, `"runtime\.gopanic" => (\d+),`, "runtime/panic.go", `^func gopanic\(`),
 	rootPin("runtime.gopanic frame", managedImpl, `private const int GopanicCallsDeferredLine = (\d+);`, "runtime/panic.go",

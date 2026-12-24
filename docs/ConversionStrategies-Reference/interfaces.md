@@ -58,7 +58,7 @@ partial struct extensionTypeDescriptor {
 }
 ```
 
-(Guarded by the `AliasEmbedMapPtrAtomicStore` behavioral test: a struct embedding a library's alias of an interface that embeds another, adapted by pointer to a wider interface and read back through the narrower one, and the same embed two struct levels down; output-compared vs Go.)
+(Guarded by the `AliasEmbedMapPtrAtomicStore` behavioral test: a struct embedding a library's alias of an interface that embeds another, adapted by pointer to a wider interface and read back through the narrower one, and the same embed two struct levels down, through value embeds and through a pointer embed (cel-go's `mutableList{ *baseList }`); output-compared vs Go.)
 
 **Promoted forwarders through a Δ-renamed embedded interface use the markerless FIELD name.** The converter names an embedded field after the **Go embed name**, so a struct value-embedding an interface whose C# TYPE was collision-renamed (see [Type-vs-Method Name Collisions](shadowing.md#type-vs-method-name-collisions)) declares the field under the markerless name — the marker lives on the type only. Since 2026-11-11 a type is renamed only by a remaining package-level rename (a type named `any`, `rune`, `nint`, `nuint`, `closed` or `union`); the slog example below dates from the type-vs-method rename, when the field read `public log.slog_package.ΔHandler Handler;`. testing/slogtest's `type wrapper struct { slog.Handler; mod func(*slog.Record) }` (slog has both a `Handler` type and a `Logger.Handler()` method, so the type was `ΔHandler`; it is `Handler` now) would have broken in BOTH generated wrapper forms if the `ImplementGenerator` derived the promoted-forwarder field name from the interface TYPE's simple name: the value partial struct would emit bare `ΔHandler.Enabled(…)` (CS0103 cross-package, CS0120 same-package where the bare name binds the nested interface type), and the pointer adapter `m_box.Value.ΔHandler.Enabled(…)` (CS1061). The field name is the `Δ`-stripped simple name (`GetSimpleName(…, dropCollisionPrefix: true)`, the same derivation `StructTypeTemplate` already used for embedded-field accessors) in all three places: the value template's promoted arm, the pointer arm's promoted fallback, and the pointer arm's semantic embedded-interface-field detection (which compares field name to type name and otherwise never matches `Handler` vs `ΔHandler`):
 
@@ -142,6 +142,8 @@ internal sealed class runtimeSourceжSource : go.math.rand_package.Source, IжAd
 ```
 
 Cast sites emit the adapter around the box (`Incrementer inc = new CounterжIncrementer(c);`, `src: new runtimeSourceжSource(Ꮡ(new runtimeSource()))`), covering call arguments, keyed composite-literal fields, and `var` declarations; a pointer-typed operand in these positions renders as the box (isPointer ident context), not the deref'd receiver ref-local. Member forwarding picks the receiver form per method: direct-ж and `this ref` extensions (whose `RecvGenerator` ж-twin exists) forward to `m_box.M(...)`; plain value-receiver methods forward to `m_box.Value.M(...)` (Go copies the value at the call). The golib type-assert machinery (`_<T>()`) unwraps `IжAdapter.Box` so `s.(*T)` yields the original `ж<T>`, and `AreEqual` unwraps both operands so interface-vs-interface and interface-vs-pointer comparisons are box identity (`ж<T>.Equals` is already identity-based); `iface == ptr`/`iface != ptr` comparisons emit `AreEqual(...)` with the pointer operand kept as the box (an `iface == ~p` deref form would compare a copy). Because each adapter is a distinct class, the interface-inheritance de-duplication (dropping `GoImplement<T, Source>` when `GoImplement<T, Source64>` exists and `Source64` embeds `Source`) exempts pointer-form pairs — a `Source`-targeted cast site references `runtimeSourceжSource` even though `runtimeSourceжSource64` also implements `Source`. VALUE-sourced casts (`var s Iface = t`) keep the partial-struct implementation — Go copies the value into the interface there, which is exactly C#'s struct-boxing semantic. A cross-package pointer cast references the foreign assembly's adapter or mints a local one (see *Cross-package pointer-to-interface conversions use the foreign adapter* below), and asserting an adapter-held interface to a *different* interface (`s.(Source64)` on a `Source`-created value) re-wraps its box through `AdapterRegistry` or the runtime shell (see *Every eligible interface carries runtime duck-typing shells* below). (Guarded by the `InterfaceCasting` extension — pointer-receiver `Counter` with a direct-ж member cast to an interface, mutations verified through BOTH the interface and the original pointer, assert-back recovering the same box, and `back == c` pointer equality, run-verified vs Go; and by `InterfaceImplementation`'s output comparison — `zoo[0] == f` interface-vs-pointer identity.)
+
+The adapter of another package's type begins with the package's Go name, `array_Itemжcounter`, also where the file's alias for that package is another (`Δarray`, since `array` is a type of the runtime library). Guarded by `ReservedImportNames`; nats.go's `builtin.JsonEncoder` is the real case.
 
 
 **Non-empty interface-to-interface conversions use a forwarding adapter.** A Go interface value may be assigned or passed to another non-empty interface when the source interface method set satisfies the target (`var local localLabel = foreign`, where `foreign` is `CrossPkgLib.Labeled`). C# has no structural conversion between unrelated interfaces, so the converter records the interface pair as `[assembly: GoImplement<CrossPkgLib_package.Labeled, localLabel>]` and emits the cast site as a generated adapter:
@@ -372,7 +374,9 @@ reference), the converting package records `GoImplement<os_package.File, io_pack
 interface otherwise compose a single colliding class — math/big records both `bytes.Reader` and
 `strings.Reader` against `io.ByteScanner` (CS0102/CS0111/CS8646 ×8). The local VALUE adapters for
 foreign structs qualify the same way (`syscall_ΔSignalᴠΔSignal`); a LOCAL delegate's value adapter
-stays bare (`funcValueᴠValue`). Forwarding decisions come from **metadata** — the compiled foreign
+stays bare (`funcValueᴠValue`). `{pkg}` is the Go name as it stands in the package's class: for
+`github.com/nats-io/nats.go/encoders/builtin` it is `builtin_JsonEncoderжEncoder`, though a bare use of that
+package reads `Δbuiltin` (row `AdapterOfReservedNamePackage`). Forwarding decisions come from **metadata** — the compiled foreign
 assembly exposes every converter and sibling-generator form as real symbols, so an extension on
 `ж<T>` binds the box (`m_box.Read(p)`) and everything else binds the deref'd value
 (`m_box.Value.M()`, ref extensions bind through the ref-returning `Value`). No deref-COPY fallback
@@ -639,6 +643,10 @@ internal/testenv has this shape.<!-- its only errors were this one method's casc
 `DynamicInterfaceKeywordMethod` behavioral test — a named `TB` interface with a `private()` sealing
 method, embedded in a type-assertion's anonymous interface so the lifted `/*dyn*/` target's
 shell must implement the escaped `@private()`; it does not compile without the escape.
+
+Where go2cs-gen looks such a method up by name, it asks with the bare one: the members of an embedded interface come from
+symbols, the methods of a record from syntax. A `sealed()` promoted from an embedded interface was looked up as `@sealed`,
+not found, and called on the struct's own box (CS1929). Same row, promoted.go.<!-- J147, 2026-12-24 -->
 
 ## A keyword-named type's interface adapters escape declarations and compose class names unescaped
 A Go **type** whose name is a C# reserved keyword (`type fixed struct{…}`, `type lock interface{…}`) is
@@ -2402,7 +2410,8 @@ type must be public) reuses a registered lift only if that lift was DECLARED pub
 (`liftDeclaredPublic`, which reads the access modifier recorded when the lift was emitted, not a
 guess from its name). An exported function's anonymous result and an exported field of the same
 type therefore share one lift, in that file and in later files of the package (guarded by
-`AnonLiftOnePerType`; the struct twin is in [struct-types.md](struct-types.md)).
+`AnonLiftOnePerType`; the struct twin is in [struct-types.md](struct-types.md)). It also reuses one that no public member
+of the package names (`noPublicMemberNames`, guarded by `AnonLiftPublicMember`).
 <!-- Board (jj), 2026-11-20. Design premise corrected before the cut: file visits within a package are SEQUENTIAL, in
      sorted file order (conversionDriver.go, "Convert files SEQUENTIALLY"), not concurrent, so the design's part B
      (making the winner deterministic) had nothing to fix and was dropped; the cut is part A, the recorded declared
@@ -2878,7 +2887,7 @@ Guarded by `AnonStructCrossFile`'s `bvars.go`/`yvars.go` (both manifestations, s
 Go declares parameters in the function block, so a body-level `fpath, err := ...` REUSES a literal's `err` parameter. The variable analysis gives literals ONE merged scope (params + body declarations) mirroring real function declarations; a separate param scope had made the `:=` a shadow declaration beside later reuses (CS0841/CS0128, os CopyFS's WalkDir literal). Guarded by `LambdaFunctions` (`probe`).
 
 ## System-colliding local type names are root-qualified in assembly attributes
-A Go package can name one of its own exported types after a top-level C# `System` type — internal/profile's `ValueType`, go/ast's `Object`, bytes' `Buffer`. The `GoImplement`/`GoImplicitConv` assembly attributes generated in `package_info.cs` sit at **file scope**, before the `namespace` line, where both `using System;` (a csproj global using) and `using static go.<pkg>_package;` are active — so a bare `ValueType` is ambiguous between `System.ValueType` and the package type (CS0104). The emitter root-qualifies any bare, dotless type name matching a top-level type name of `System` at the package class.
+A Go package can name one of its own exported types after a top-level C# `System` type — internal/profile's `ValueType`, go/ast's `Object`, bytes' `Buffer`. The `GoImplement`/`GoImplicitConv` assembly attributes generated in `package_info.cs` sit at **file scope**, before the `namespace` line, where both `using System;` (a csproj global using) and `using static go.<pkg>_package;` are active — so a bare `ValueType` is ambiguous between `System.ValueType` and the package type (CS0104). The emitter root-qualifies any bare, dotless type name matching a top-level type name of `System` at the package class. A type named like a namespace at the root of the framework, `System` or `Microsoft`, is qualified the same way: there the bare name is the namespace (CS0118), `TypeNamedSystem`.
 
 The csproj template also imports `System.Numerics` as a global using, so the same ambiguity reaches that namespace's top-level types: go-redis v9's `Vector` and gogo/protobuf's `Complex` failed with CS0104. The set is therefore the WHOLE public top-level surface of both namespaces at net10.0 (230 `System` names, 44 `System.Numerics` names), not a sample: a curated `System` list had left out `HashCode` and `DayOfWeek`, which failed the same way. `SystemCollidingTypeNamesTests` (GenTests) re-derives the set from the framework the tests run on and from the templates' global usings, and fails on any difference, so a .NET hop that adds a type cannot leave it short (docs/DotNetMigration.md 5.4):
 

@@ -622,6 +622,10 @@ func (v *Visitor) visitReturnStmt(returnStmt *ast.ReturnStmt) {
 						resultExpr = materialized
 					}
 
+					if len(returnStmt.Results) > 1 {
+						resultExpr = joinedLiteralsAsDefinedString(resultParams.At(i).Type(), expr, resultExpr)
+					}
+
 					// A func value returned as a different func type: a defined func type and its unnamed
 					// signature convert implicitly in Go (see funcValueForSlot).
 					resultExpr = v.funcValueForSlot(resultParams.At(i).Type(), expr, resultExpr)

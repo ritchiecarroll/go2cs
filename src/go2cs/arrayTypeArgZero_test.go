@@ -406,3 +406,47 @@ func main() {
 		t.Log(mainCs)
 	}
 }
+
+// TestAConstraintReachedTwiceAdmitsAnArray: labeled is in narrow itself and in sized, which narrow embeds. The walk over the
+// constraint took its set of visited interfaces for an answer, so labeled admitted no array the second time and `w := v`
+// shared v's array, without a message. An interface with type terms that is reached twice still admits none. The row
+// GenericBodyArrayCopies (constraint.go) has the copies beside go run.
+func TestAConstraintReachedTwiceAdmitsAnArray(t *testing.T) {
+	mainCs := convertTypeParamArrayProbe(t, "reachedtwice", `package main
+
+type labeled interface{ Label() string }
+type sized interface {
+	labeled
+	Size() int
+}
+type narrow interface {
+	sized
+	labeled
+}
+type integers interface{ ~int | ~int8 }
+type numbers interface {
+	integers
+	interface{ integers }
+}
+type coords [2]int
+
+func (c coords) Label() string { return "at" }
+func (c coords) Size() int     { return c[0] }
+
+func keep[S narrow](v S, change func(*S)) S { w := v; change(&w); return v }
+func plain[N numbers](n N) N                { m := n; m++; return m }
+
+func main() {
+	keep(coords{1, 2}, func(c *coords) { c[0]++ })
+	plain(3)
+}
+`)
+
+	if !strings.Contains(mainCs, "heap<S>(v.ΔCopy(), out") {
+		t.Errorf("w := v must copy the array:\n%s", mainCs)
+	}
+
+	if strings.Contains(mainCs, "n.ΔCopy()") {
+		t.Errorf("a number needs no copy:\n%s", mainCs)
+	}
+}

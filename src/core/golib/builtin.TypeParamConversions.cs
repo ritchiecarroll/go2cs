@@ -489,6 +489,34 @@ public static partial class builtin
         return BoolWrapper<T>("TypeToBool").ToBool(value);
     }
 
+    /// <summary>
+    /// Go's <c>[]rune(t)</c> of a <c>~string | ~[]rune</c> type parameter: a string's runes, decoded, or the slice itself,
+    /// which shares its elements and stays nil.
+    /// </summary>
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+    public static slice<rune> ConvertToRunes<T>(T value) where T : new()
+    {
+        if (typeof(T) == typeof(@string)) return slice<rune>((@string)(object)value!);
+        if (typeof(T) == typeof(slice<rune>)) return (slice<rune>)(object)value!;
+
+        return value switch
+        {
+            ISlice<rune> runes => new slice<rune>(runes),
+            IByteSeq<byte> text => slice<rune>(new @string(text)),
+            _ => throw new NotSupportedException($"ConvertToRunes: {typeof(T)} is neither a string nor a slice of runes")
+        };
+    }
+
+    /// <summary>Go's <c>string(t)</c> of the same type parameter: the string itself, or the UTF-8 encoding of the runes.</summary>
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+    public static @string RunesToString<T>(T value) where T : new()
+    {
+        if (typeof(T) == typeof(@string)) return (@string)(object)value!;
+        if (typeof(T) == typeof(slice<rune>)) return new @string((slice<rune>)(object)value!);
+
+        return value is IByteSeq<byte> text and not ISlice<rune> ? new @string(text) : new @string(ConvertToRunes(value));
+    }
+
     private static IGoBoolWrapper<T> BoolWrapper<T>(string caller) =>
         BoolWrapperOf<T>.Instance ?? throw new NotSupportedException($"{caller}: no bool wrapper surface on {typeof(T)}");
 

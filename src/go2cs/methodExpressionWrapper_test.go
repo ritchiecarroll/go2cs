@@ -47,6 +47,10 @@ func (s S) value(x int) int { return s.v + x }
 
 func (s *S) pointer(x int) int { return s.v * x }
 
+type F func() int
+
+func (f F) or(x int) int { return x }
+
 type Outer struct{ S }
 
 type PtrOuter struct{ *S }
@@ -57,6 +61,9 @@ func main() {
 
 	// POSITIVE 2: a value-receiver method taken off the pointer type.
 	ptrOfValueExpr := (*S).value
+
+	// POSITIVE 2b: the value the pointer holds may be a nil func, which the method takes as it is.
+	ptrOfFuncExpr := (*F).or
 
 	// POSITIVE 3: a PROMOTED value method off the outer pointer type (no panicwrap in Go).
 	promotedExpr := (*Outer).value
@@ -77,7 +84,7 @@ func main() {
 	promotedValueGroup := Outer.value
 
 	s := &S{v: 2}
-	fmt.Println(ifaceExpr != nil, ptrOfValueExpr(s, 1), valueExpr(*s, 1), ptrExpr(s, 3), promotedExpr(&Outer{S{v: 4}}, 1))
+	fmt.Println(ifaceExpr != nil, ptrOfFuncExpr(new(F), 1), ptrOfValueExpr(s, 1), valueExpr(*s, 1), ptrExpr(s, 3), promotedExpr(&Outer{S{v: 4}}, 1))
 	fmt.Println(promotedPtrEmbedExpr(PtrOuter{s}, 5), promotedPtrGroup(&Outer{S{v: 6}}, 7), promotedValueGroup(Outer{S{v: 8}}, 9))
 }
 `)
@@ -124,6 +131,7 @@ func TestMethodExpressionWrapperMark(t *testing.T) {
 		// A method of package main whose name hides nothing stays in the package class, where the wrapper
 		// names it bare, as it would a function.
 		{"ptrOfValueExpr", `[GoWrapper("(*S).value")] (p0, p1) => main_package.value(builtin.panicwrapRecv(p0, "value method main.S.value called using nil *S pointer").Value, p1)`},
+		{"ptrOfFuncExpr", `[GoWrapper("(*F).or")] (p0, p1) => main_package.or(builtin.panicwrapRecv(p0, "value method main.F.or called using nil *F pointer").ValueSlot, p1)`},
 		// A method promoted through a same-package embed has its forwarder in a class of the struct's own
 		// (go2cs-gen). Where no forwarder has the expression's receiver, the wrapper calls it as the extension
 		// method it is.

@@ -18,6 +18,7 @@ import (
 
 	"github.com/ritchiecarroll/hashset"
 	"golang.org/x/tools/go/packages"
+	"golang.org/x/tools/go/types/typeutil"
 )
 
 // This file centralizes the three pieces of per-package conversion setup that every conversion
@@ -111,7 +112,6 @@ func resetPackageState(pkg *packages.Package) {
 	genericInterfaceRecordChoices = map[string]string{}
 	genericInterfaceRecordConflicts = hashset.HashSet[string]{}
 	implementerConstraintRecords = hashset.HashSet[string]{}
-	closedCarrierWarnings = hashset.HashSet[string]{}
 	implicitConversions = make(map[string]hashset.HashSet[string])
 	invertedImplicitConversions = make(map[string]hashset.HashSet[string])
 	indirectImplicitConversions = make(map[string]hashset.HashSet[string])
@@ -124,6 +124,7 @@ func resetPackageState(pkg *packages.Package) {
 	cgoPseudoPackageTypeAccess = hashset.HashSet[string]{}
 	globalTempVarCount = make(map[string]int)
 	packageDynamicTypeNames = make(map[string]string)
+	packageLiftSpellings = typeutil.Map{}
 	packagePendingAnonStructLifts = make(map[string]*ast.StructType)
 	packageDeclaredAnonStructLiftNames = make(map[string]string)
 	packageGenericStructLifts = make(map[*ast.StructType]*genericStructLift)
@@ -131,6 +132,7 @@ func resetPackageState(pkg *packages.Package) {
 	packageGenericStructLiftFields = make(map[*types.Var]*genericStructLift)
 	packageConversionOnlyInterfaceLiterals = make(map[string]bool)
 	packageSharedAnonTypes = make(map[string]bool)
+	packagePublicMemberAnonTypes, packagePublicMemberGenericStructs = nil, nil
 	packagePublicLiftNames = make(map[string]bool)
 	importedDynamicTypeNames = make(map[string]map[string]string)
 	importedPublicLiftNames = make(map[string]map[string]bool)

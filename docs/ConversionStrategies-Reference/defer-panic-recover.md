@@ -670,6 +670,20 @@ construction: an existing zero-arg variadic defer/go site would have been a comp
 corpus compiles. Guarded by `DeferVariadicCallee` (both statements, both arities, plain func and
 pointer-receiver method, output-compared vs `go run`).
 
+**A constant or a comparison for a parameter of a defined type.** The method group takes the defined type alone, so an
+argument that is no value of it yet is cast at the statement: with `type flag bool`, `defer h.set(false)` is
+`defer(h.set, (flag)(false), ref ᒐ)`, and so are a comparison and `!`, `&&` and `||` over these. With `const prefix = "x"`
+and a parameter of a defined string type, `defer h.name(prefix)` is `defer(h.name, (name)(prefix), ref ᒐ)`, and an operation
+over constants takes the cast too, `(level)(depth + 1)`. Without the cast it is CS0123. A thunk's call converts, and takes none. Guarded by `DeferNamedBool`.
+
+A parameter of Go's own types needs it as well where C# gives an expression another type: `5 << 1` is C#'s 32-bit `int`, so
+`defer s.push(5 << 1)` is `defer(sʗ1.push, (nint)(5 << 1), ref ᒐ)`; joined literals are a C# `string`, `(@string)("a" + "b")`; and an
+expression over a named constant is golib's untyped wrapper, `(float64)(scaleBy * 2)`. An `int32`, a floating or a rune
+expression of literals has its C# type already. Guarded by `DeferNamedBool` (`basic.go`, output compared with Go) and
+`TestDeferredMethodTakesAConstantExpression`.
+<!-- 2026-12-24, C4 (claude/c4-day-defer-constant): CS0123 with 1.26.11.1 too, for a deferred and a spawned call. A package-level function
+     takes the constant inside its thunk (goDeferInlineForm). None of the 16,130 defer and go statements of the library and its tests has one. -->
+
 The built-ins `print` and `println` are the same case with no signature to ask: go/types records them without a
 variadic one, and golib declares both with a `params` array. `callFunIsUniversePrint` recognizes them, so
 `defer println()` is `defer(() => println(), ref ᒐ)`. A function of the program's own named `println` takes the plain
@@ -702,7 +716,7 @@ func two() (int, string)              //  Go:
 defer show(two())                     //      two() runs at the defer; show runs at unwind
 ```
 
-<!-- source: src/tests/Behavioral/DeferMultiValueSpread/DeferMultiValueSpread.cs.target:63 -->
+<!-- source: src/tests/Behavioral/DeferMultiValueSpread/DeferMultiValueSpread.cs.target:65 -->
 ```csharp
 defer(ᴛ1 => show(ᴛ1.Item1, ᴛ1.Item2), two(), ref ᒐ);
 ```
@@ -1674,11 +1688,22 @@ Because a named result lives in the literal's OWN scope, a reference to it in th
 
 ## Deferred calls whose callee returns a value take the lambda form
 The no-arg defer arm passes a bare method group (`defer(k.Close, ref ᒐ)`) only when the callee returns VOID -- an error-returning method (`defer k.Close()`, registry `Key.Close`) is a `Func<error>` method group that cannot bind the golib `defer(Action, ref GoFrame)` (CS1503). The lambda form discards the result, exactly Go's deferred-call semantics:
-<!-- source: src/tests/Behavioral/DeferTypelessReturns/DeferTypelessReturns.cs:56 -->
+<!-- source: src/tests/Behavioral/DeferTypelessReturns/DeferTypelessReturns.cs:114 -->
 ```csharp
 defer(() => hʗ1.close(), ref ᒐ);
 ```
 An INTERFACE method is the exception: it binds as a method group whatever it returns ([below](#a-nil-interface-receiver-panics-at-the-defer-or-go-statement)). Guarded by `DeferTypelessReturns`.
+
+A func **literal** with results states its result type, whether its returns would give C# one or not (`return nil` alone gives none, CS8917). A deferred one without arguments binds golib's generic `deferᶠ`, which drops the result; a started one is called inside a thunk, since `go` drops what its call returns:
+<!-- source: src/tests/Behavioral/DeferTypelessReturns/DeferTypelessReturns.cs:74 -->
+```csharp
+    deferᶠ([GoFunc("literals.func4")] any () => {
+```
+<!-- source: src/tests/Behavioral/DeferTypelessReturns/DeferTypelessReturns.cs:56 -->
+```csharp
+    goǃ(() => func([GoFunc("literals.func1")] error () => {
+```
+A literal with arguments keeps `defer(…, args, ref ᒐ)` and `goǃ(…, args)`, with the result type stated. (Guarded by `DeferTypelessReturns`' `literals`; graphql-go's `printer.Print` defers `func() interface{}` around a `recover`.)
 
 ## Deferred pointer-receiver nullary calls bind the box method group
 `defer conf.releaseSema()` with `conf *resolverConfig` (net nss.go / dnsclient_unix.go) trimmed to the deref-alias method group `Ꮡconf.Value.releaseSema` — a struct VALUE against the `this ref` extension, which cannot create a delegate (CS1113). The emission binds the BOX method group instead:
@@ -1825,6 +1850,30 @@ behavioral test's `boxedCallees`, a slice receiver a later literal writes, and `
 variable a later literal replaces, and by the `DeferLoopCapture` behavioral test's arms 3, 4 and 5: an
 interface, pointer and value element reassigned after a `defer` or `go` on it, and a pointer method on a value
 element, output-compared with Go.)<!-- Before the change arms 3 and 5 printed the new element and arm 4 did not compile. -->
+
+## A deferred or spawned call of more than sixteen values hands them over as one tuple
+
+`defer` and `goǃ` take at most sixteen values beside the function, as many parameters as a C# `Action` has. A statement
+that has more to evaluate, its receiver or function value included, passes ONE tuple, and the thunk calls with the
+tuple's items. C# evaluates a tuple's items in order, so the receiver and the arguments are read at the statement, in
+Go's order:
+
+<!-- source: src/tests/Behavioral/DeferGoManyArguments/main.go:169, 171 -->
+```go
+defer b.t.P("field", x, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16)
+…
+defer b.f(x, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16)
+```
+
+<!-- illustration: not converter output -->
+```csharp
+defer(ᴛ1 => ᴛ1.Item1.P(ᴛ1.Item2, …, ᴛ1.Item19), (bʗ4.t, (@string)"field", x, 1, …, 16), ref ᒐ);
+defer(ᴛ1 => ᴛ1.Item1(ᴛ1.Item2, …, ᴛ1.Item18), (bʗ6.f, x, 1, …, 16), ref ᒐ);
+```
+
+A func literal is the tuple's first item too. Where the constants, which stay in the thunk's call, leave no more than
+sixteen values, the statement keeps the ordinary form: `defer(ᴛ1 => F17(ᴛ1, 1, 2, …), x, ref ᒐ)`. (Guarded by the
+`DeferGoManyArguments` behavioral test: every receiver, function value and argument changes after its statement.)
 
 ## A nil interface receiver panics at the defer or go statement
 

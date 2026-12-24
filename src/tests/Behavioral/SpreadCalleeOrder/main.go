@@ -174,6 +174,9 @@ func main() {
 	printPackageLevel()
 	printShortCircuit()
 	printLeftCalls()
+	printTwoSpreads()
+	printDeferredReceivers()
+	printStoresByBytes()
 	printThunkSpreads()
 	varDeclarations(4)
 }

@@ -121,7 +121,7 @@ func (v *Visitor) checkForDynamicStructs(argType types.Type, targetType types.Ty
 
 				packageLock.Unlock()
 
-				v.addImplicitSubStructConversions(argType, targetTypeName, false)
+				v.addImplicitSubStructConversions(argType, targetType, targetTypeName, false)
 			}
 		}
 	}

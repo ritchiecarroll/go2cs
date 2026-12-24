@@ -36,6 +36,7 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<failure, error>(Pointer = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -43,6 +44,7 @@ using static go.main_package;
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(fielded))]
 [assembly: GoFieldAccess(typeof(Δrecord))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
@@ -53,7 +55,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABo2oKaWlqKCgoKCpoKCupSygoKClAAIBoKCgpSCgoKUloKWgoKCgpKKgoKUgoKUgoKCgoKogoKCgoKUgoKCgoKCqtKSggAPBAAPCIKCABQYgpSCgqKCpgAKFLLypJKCgpKSgoKogoKCsoIACACQogAKDIKCgoKCgoIAJyCC0JDagoKmgoCSgpiylIKCgrqygoKCgoKSgpKCtoKCgoKSlIKUloKC", "83-83:1;187-187:1;187-187:2;188-188:3;208-208:1;213-213:2;218-218:3;218-218:4;229-229:1", "", "97=words/1/2/1,words/2/2/1,ValueOf/1/1/1,Pointer/1/1/1;108=words/4/6/1,words/5/6/1,words/6/6/1;136=words/2/3/1,load/2/3/1,pack/2/3/1,words/3/3/1,load/3/3/1,pack/3/3/1,Invoke/1/1/1;152=words/2/4/1,load/2/2/1,pack/2/3/1,Invoke/1/2/1,words/3/4/1,words/4/4/1,pack/3/3/1,Invoke/2/2/1;170=words/3/4/1,pack/1/2/1,words/4/4/1,pack/2/2/1;192=rebuilt/1/2/1,rebuilt/2/2/1;226=words/2/2/1,load/2/2/1,pack/2/2/1;250=refused/3/3/1;353=words/3/5/1,pack/3/5/1,words/4/5/1,pack/4/5/1,words/5/5/1,pack/5/5/1;358=words/3/5/1,pack/3/4/1,words/4/5/1,words/5/5/1,pack/4/4/1", "", "343:43,344:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABo2oKaWlqKCgoKCpoKCupSygoKClAAIBoKCgpSCgoKUloKWgoKCgpKKgoKUgoKUgoKCgoKogoKCgoKUgoKCgoKCgqrSkoIADwQADwiCggAUGIKUgoKigqYAChSy8qSSgoKSkoKCqIKCgrKCAAgAkKIACgyCgoKCgoKCACcggtCQ2oKCpoKAkoKYspSCgoK6soKCgoKCkoKSgraCgoKCkpSClJaCgg==", "83-83:1;188-188:1;188-188:2;189-189:3;209-209:1;214-214:2;219-219:3;219-219:4;230-230:1", "", "97=words/1/2/1,words/2/2/1,ValueOf/1/1/1,Pointer/1/1/1;108=words/4/6/1,words/5/6/1,words/6/6/1;137=words/2/3/1,load/2/3/1,pack/2/3/1,words/3/3/1,load/3/3/1,pack/3/3/1,Invoke/1/1/1;153=words/2/4/1,load/2/2/1,pack/2/3/1,Invoke/1/2/1,words/3/4/1,words/4/4/1,pack/3/3/1,Invoke/2/2/1;171=words/3/4/1,pack/1/2/1,words/4/4/1,pack/2/2/1;193=rebuilt/1/2/1,rebuilt/2/2/1;227=words/2/2/1,load/2/2/1,pack/2/2/1;251=refused/3/3/1;354=words/3/5/1,pack/3/5/1,words/4/5/1,pack/4/5/1,words/5/5/1,pack/5/5/1;359=words/3/5/1,pack/3/4/1,words/4/5/1,words/5/5/1,pack/4/4/1", "", "344:43,345:9")]
+[assembly: GoPositionMap("uintptr_words.go", "uintptr_words.cs", "AAgWoqagpKD+ooKmgpSCloKCgoKCooKCgoKCgoKWgoKUgoKUgpaCgoKCgoKCpqKAkoLY", "75-75:1", "", "", "", "86:46,87:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -70,6 +73,8 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct eface {}
+    internal partial struct failure {}
+    [GoBoxViews] internal partial struct fielded {}
     internal partial struct holder {}
     internal partial struct lostDirections_type {}
     internal partial struct main_rows {}
@@ -94,6 +99,7 @@ public static partial class main_package
     // item of the project guarantees.
 
     // <ImportInitializers>
+    [GoInit] internal static void initᴛᴛimportꓸerrors() => builtin.initPackage(typeof(errors_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     [GoInit] internal static void initᴛᴛimportꓸreflect() => builtin.initPackage(typeof(reflect_package));
     [GoInit] internal static void initᴛᴛimportꓸruntime() => builtin.initPackage(typeof(runtime_package));

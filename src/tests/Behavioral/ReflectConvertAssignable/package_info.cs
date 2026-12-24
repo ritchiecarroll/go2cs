@@ -31,6 +31,7 @@ using static go.main_package;
 [assembly: GoDynamicTypeLift("696e746572666163657b49735a65726f282920626f6f6c7d", "interfaces_type")]
 [assembly: GoDynamicTypeLift("696e746572666163657b4d2829205b335d696e747d", "interfaces_typeᴛ2")]
 [assembly: GoDynamicTypeLift("696e746572666163657b4d2829206368616e20696e747d", "interfaces_typeᴛ3")]
+[assembly: GoDynamicTypeLift("696e746572666163657b4d28662066756e63285b325d696e7429205b335d696e74297d", "interfaces_typeᴛ4")]
 [assembly: GoDynamicTypeLift("696e746572666163657b4d2866756e63285b325d696e7429205b335d696e74297d", "interfaces_typeᴛ4")]
 [assembly: GoDynamicTypeLift("7374727563747b42205b5d627974653b204d206d61705b737472696e675d696e747d", "main_i")]
 // </ExportedTypeAliases>

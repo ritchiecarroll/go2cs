@@ -3,7 +3,9 @@
 // sliced constant NAME, copy from a sliced literal, and string and []byte
 // conversions of one. A sliced literal renders as a byte span, which carries no
 // spread member, so the spread passes the span itself (go-sql-driver/mysql's
-// appendMicrosecs: `append(dst, ".000000"[:decimals+1]...)`).
+// appendMicrosecs: `append(dst, ".000000"[:decimals+1]...)`). So does a literal
+// in parentheses, one joined of several, one sliced twice, and one that waits in
+// a temporary for Go's order of evaluation.
 package main
 
 import "fmt"
@@ -74,4 +76,36 @@ func main() {
 
 	empty := append([]byte(nil), "abc"[n:]...)
 	fmt.Printf("empty: %d %v\n", len(empty), empty == nil)
+
+	joined()
+}
+
+type counter struct{ b []byte }
+
+func (c *counter) String() string {
+	c.b = append(c.b, 'x')
+
+	return string(c.b)
+}
+
+func one(n int) int { return n }
+
+func joined() {
+	b := []byte(">")
+
+	b = append(b, ("ab" + "cd")[:one(3)]...)
+	b = append(b, ("par")[one(1):]...)
+	b = append(b, "twice-sliced"[one(1):][:one(4)]...)
+	b = append(b, ("q\"u8[" + ") + (")[one(1):]...)
+	b = append(b, ("ab" + "\xff")[one(1):]...)
+	b = append(b, (frac + "-tail")[one(6):]...)
+	fmt.Printf("joined: %q\n", b)
+
+	c := &counter{b: []byte("cc")}
+	held := string(append([]byte(c.String()), "quote"[:len(c.b)]...)) + c.String()
+	fmt.Printf("held: %q\n", held)
+
+	defer func() { fmt.Println("past the end:", recover()) }()
+	b = append(b, ("ab" + "cd")[:one(9)]...)
+	fmt.Println("not reached", len(b))
 }

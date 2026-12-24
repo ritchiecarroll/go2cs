@@ -149,10 +149,15 @@ public class ImplicitConvGenerator : ISourceGenerator
                 // the end of its definitions, read with the type arguments each definition passes on, and it
                 // is constructed through each definition (`new t3(new t4(src.A, src.B))`). Built bare, as
                 // `new t3()`, the conversion dropped every field value.
-                (StructDeclarationSyntax? structDeclaration, string[] memberTypeParameters, string[] memberTypeArguments) = ResolveStructChain(syntaxContext, targetTypeName, null);
-                string constructedTypeName = inverted ? sourceTypeName : targetTypeName;
+                //
+                // A FOREIGN type is not looked up: its bare name may be a type of this package as well, whose members
+                // and definitions are not its own. bubbletea's `uv.Key(k)`, beside a `Key` of its own, was read as a
+                // conversion to that Key (CS0555, CS0557).
+                (StructDeclarationSyntax? structDeclaration, string[] memberTypeParameters, string[] memberTypeArguments) =
+                    IsForeign(targetType, context.Compilation) ? (null, [], []) : ResolveStructChain(syntaxContext, targetTypeName, null);
+                (ITypeSymbol constructedStruct, string constructedTypeName) = inverted ? (sourceType, sourceTypeName) : (targetType, targetTypeName);
 
-                if (!PointerExpr.IsMatch(constructedTypeName))
+                if (!PointerExpr.IsMatch(constructedTypeName) && !IsForeign(constructedStruct, context.Compilation))
                     ResolveStructChain(syntaxContext, constructedTypeName, constructionChain);
 
                 // A struct target declared in a REFERENCED assembly has no declaration in syntax. Go
@@ -221,6 +226,10 @@ public class ImplicitConvGenerator : ISourceGenerator
                     .GetStructMembers(context.Compilation, true)
                     .Select(member => (TypeArgumentSubstitution.Substitute(member.typeName, memberTypeParameters, memberTypeArguments), member.memberName))
                     .ToList();
+
+                // An open pair has no closed definitions to read.
+                if (foreignStructTarget && !IsGenericStruct(sourceType))
+                    constructionChain = ForeignConstructionChain((INamedTypeSymbol)targetType, structMembers, context.Compilation);
             }
             else
             {
@@ -351,7 +360,7 @@ public class ImplicitConvGenerator : ISourceGenerator
             if (convExprOverride is null && !string.IsNullOrWhiteSpace(valueType))
             {
                 ITypeSymbol srcSide = inverted ? targetType : sourceType;
-                StructDeclarationSyntax? srcDecl = GetStructDeclaration(syntaxContext, srcSide.Name);
+                StructDeclarationSyntax? srcDecl = IsForeign(srcSide, context.Compilation) ? null : GetStructDeclaration(syntaxContext, srcSide.Name);
 
                 string? goTypeTag = srcDecl?.GetGoTypeDefinitionText();
 
@@ -382,8 +391,8 @@ public class ImplicitConvGenerator : ISourceGenerator
                 ITypeSymbol constructedType = inverted ? sourceType : targetType;
                 ITypeSymbol srcSideType = inverted ? targetType : sourceType;
 
-                string? constructedBasic = GetNumBasic(syntaxContext, constructedType.Name);
-                string? srcBasic = GetNumBasic(syntaxContext, srcSideType.Name);
+                string? constructedBasic = GetNumBasic(syntaxContext, constructedType);
+                string? srcBasic = GetNumBasic(syntaxContext, srcSideType);
 
                 if (constructedBasic is not null && srcBasic is not null)
                 {
@@ -588,6 +597,31 @@ public class ImplicitConvGenerator : ISourceGenerator
         return declaration is null ? (null, [], []) : (declaration, TypeArgumentSubstitution.TypeParameters(declaration), TypeArgumentSubstitution.TypeArguments(current));
     }
 
+    // The definitions a struct of a REFERENCED assembly is built through, as ResolveStructChain adds them for one declared
+    // here: `type Wheel Mouse` takes a Mouse, not Mouse's fields. They are read off the constructors: a struct with its
+    // own fields has one that takes them all, and a defined type one that takes its definition, `value`. Empty for a
+    // struct with its own fields, and where this assembly can call neither.
+    private static List<string> ForeignConstructionChain(INamedTypeSymbol type, List<(string typeName, string memberName)> members, Compilation compilation)
+    {
+        string[] names = members.Select(member => member.memberName.TrimStart('@')).ToArray();
+        List<string> chain = [];
+
+        while (names.Length != 0 && !type.InstanceConstructors.Any(constructor => constructor.Parameters.Select(parameter => parameter.Name).SequenceEqual(names)))
+        {
+            ITypeSymbol? definition = type.InstanceConstructors.FirstOrDefault(constructor =>
+                constructor.Parameters is [{ Name: "value", Type.TypeKind: TypeKind.Struct }] &&
+                compilation.IsSymbolAccessibleWithin(constructor, compilation.Assembly))?.Parameters[0].Type;
+
+            if (definition is not INamedTypeSymbol next)
+                return [];
+
+            chain.Add(next.ToDisplayString(s_qualifiedFormat));
+            type = next;
+        }
+
+        return chain;
+    }
+
     // ForeignPairFunction names the conversion function of two struct types declared in referenced assemblies
     // and lists the members it copies, or returns null when this assembly cannot write it. The name is the
     // one the converter calls: the target's package name, the alias dot and the target's type name,
@@ -664,9 +698,9 @@ public class ImplicitConvGenerator : ISourceGenerator
     // from syntax — the generated Value property is invisible to a single-pass sibling generator, so
     // the tag is the only place the underlying is knowable here. Returns null when the type has no
     // local declaration or no numeric GoType tag.
-    private static string? GetNumBasic(GeneratorSyntaxContext context, string typeName)
+    private static string? GetNumBasic(GeneratorSyntaxContext context, ITypeSymbol type)
     {
-        string? tag = GetStructDeclaration(context, typeName)?.GetGoTypeDefinitionText();
+        string? tag = IsForeign(type, context.SemanticModel.Compilation) ? null : GetStructDeclaration(context, type.Name)?.GetGoTypeDefinitionText();
 
         return tag is not null && tag.StartsWith("num:") ? tag["num:".Length..] : null;
     }
@@ -710,6 +744,11 @@ public class ImplicitConvGenerator : ISourceGenerator
         "float64" => "double",
         _ => null
     };
+
+    // Whether `type` is declared in a referenced assembly, so that no declaration of this compilation is its own. A
+    // box is looked up by the type it holds.
+    private static bool IsForeign(ITypeSymbol type, Compilation compilation) =>
+        !IsBox(type) && !SymbolEqualityComparer.Default.Equals(type.ContainingAssembly, compilation.Assembly);
 
     // Whether `type` is golib's box `ж<T>`.
     private static bool IsBox(ITypeSymbol type) =>

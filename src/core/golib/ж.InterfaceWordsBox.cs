@@ -37,7 +37,9 @@ namespace go.golib;
 // two words and an index panic where Go reads the next word of memory: louder than Go, never a wrong word.
 // A Data word of a non-pointer dynamic type is a fresh box per
 // read, so it has no stable identity (InterfaceHeaderBox's remarks). Only an array of the unsafe.Pointer
-// class is admitted: [2]uintptr would need the words' numbers, which a reference-bearing Data has not.
+// class is admitted. The words as NUMBERS, `(*[2]uintptr)(unsafe.Pointer(&i))[1]` (zerolog's nil test, 2026-12-24), have
+// no view: an element or a whole array read for its value asks InterfaceHeaders.TryNumberSourceOf
+// (unsafe.Pointer.ElementValue and LoadArray), and every other form over [2]uintptr is refused by name, a write included.
 // ---------------------------------------------------------------------------------------------
 
 // AOT SIZE (2026-12-12, P5 claude/p5-c45-aot-size; COORD 20261212T174306Z). The number conversion named
@@ -88,6 +90,18 @@ internal static class InterfaceWordsViews
 
         return target == System.Threading.Volatile.Read(ref s_target) ? s_mint!(source) : null;
     }
+
+    /// <summary>The interface type E of a <c>ж&lt;E&gt;</c> box type, <c>any</c> included, or null for a box of anything else.</summary>
+    internal static Type? InterfacePointeeOf(Type box)
+    {
+        for (Type? type = box; type is not null; type = type.BaseType)
+        {
+            if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(ж<>))
+                return type.GetGenericArguments()[0] is var pointee && (pointee == typeof(object) || pointee.IsInterface) ? pointee : null;
+        }
+
+        return null;
+    }
 }
 
 /// <summary>
@@ -118,11 +132,8 @@ internal sealed class InterfaceWordsBox<TDst> : ж<TDst>
     /// </summary>
     internal static ж<TDst>? Mint(object source)
     {
-        if (!Applies || source is not IGoReflectBox box || PointeeOf(source.GetType()) is not { } pointee ||
-            pointee != typeof(object) && !pointee.IsInterface)
-        {
+        if (!Applies || source is not IGoReflectBox box || InterfaceWordsViews.InterfacePointeeOf(source.GetType()) is null)
             return null;
-        }
 
         return new InterfaceWordsBox<TDst>(box, source);
     }
@@ -204,18 +215,6 @@ internal sealed class InterfaceWordsBox<TDst> : ж<TDst>
             return false;
 
         return ReferenceEquals(storage.GetValue(0), m_handedOut![0]) && ReferenceEquals(storage.GetValue(1), m_handedOut[1]);
-    }
-
-    // The E of a ж<E> box type.
-    private static Type? PointeeOf(Type box)
-    {
-        for (Type? type = box; type is not null; type = type.BaseType)
-        {
-            if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(ж<>))
-                return type.GetGenericArguments()[0];
-        }
-
-        return null;
     }
 
     private PanicException Refusal()

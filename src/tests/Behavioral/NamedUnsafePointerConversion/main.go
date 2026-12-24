@@ -45,6 +45,16 @@ func churn() {
 	runtime.GC()
 }
 
+type word uintptr
+
+// wordArm: a number in a defined type over unsafe.Pointer and out of it again, as go.starlark.net's intImpl keeps a small
+// integer in its pointer.
+func wordArm() {
+	small := func(n uintptr) stringptr { return stringptr(n + 8) }
+	held := struct{ p stringptr }{small(8)}
+	fmt.Println("word", uintptr(held.p), uintptr(held.p)&^3 == 16, word(held.p)+1, uintptr(stringptr(word(3))), uintptr(small(1))-8)
+}
+
 func main() {
 	fmt.Println(unpack(pack("hello"), 5))
 
@@ -78,6 +88,7 @@ func main() {
 	d := deepptr(o)
 	fmt.Println((*cell)(o).n, (*cell)(d).n, stringptr(d) == q, stringptr(o) == q, unsafe.Pointer(o) == unsafe.Pointer(c))
 
+	wordArm()
 	importedArm()
 	foreignArm()
 	ptrFieldArm()

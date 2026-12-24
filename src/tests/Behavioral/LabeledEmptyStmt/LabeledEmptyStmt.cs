@@ -43,7 +43,26 @@ skip:;
     return total;
 }
 
+internal static @string labeledDeclaration(nint n) {
+    if (n > 9) {
+        var errΔ1 = fmt.Errorf("block %d"u8, n);
+        return errΔ1.Error();
+    }
+
+    foreach (var i in range(n)) {
+        var errΔ2 = fmt.Errorf("loop %d"u8, i); if (i == 2) {
+            fmt.Println(errΔ2);
+            goto skip;
+        }
+    }
+
+skip:
+    var err = fmt.Errorf("end %d"u8, n);
+    return err.Error();
+}
+
 internal static void main() {
+    fmt.Println(labeledDeclaration(1), labeledDeclaration(5), labeledDeclaration(10));
     fmt.Println(scan([3, -1, 7, 2, -5, 5]));
     fmt.Println(gotoEndOfFunc(3), gotoEndOfFunc(20));
     fmt.Println(nestedGotoEnd([[1, 2, 3], [4, 0, 6], [7, 8]]));

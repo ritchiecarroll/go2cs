@@ -25,6 +25,7 @@ import (
 // The forms are emitted as golib doors that receive the pointer itself and the array's length N as a constant:
 //
 //	(*A)(p)[i]          @unsafe.Pointer.ElementRef<E>(p, i, N)      a `ref E`: read, store, compound, ++
+//	(*[2]uintptr)(p)[i] @unsafe.Pointer.ElementValue(p, i, 2)       read for its value: p may point to an interface
 //	&(*A)(p)[i]         @unsafe.Pointer.Element<E>(p, i, N)         the element's pointer
 //	*(*A)(p)            @unsafe.Pointer.LoadArray<E>(p, N)          read for its value
 //	*(*A)(p) = v        @unsafe.Pointer.StoreArray<E>(p, N, v)
@@ -56,11 +57,16 @@ import (
 // stands is a fact of its parent, which the emission visitor does not see.
 var packageArrayPointerLoads map[*ast.StarExpr]bool
 
+// packageElementLocations marks each index expression that stands where Go needs its location and not its value: the
+// left side of an assignment, the operand of ++, -- and &, and a range's key or value. Rebuilt in the same walk.
+var packageElementLocations map[*ast.IndexExpr]bool
+
 // collectArrayPointerLoads is the package pre-pass. It is self-resetting. It records positions only; whether a
 // recorded dereference is a door's is decided at emission, by arrayPointerLoadDoor.
 func collectArrayPointerLoads(files []FileEntry, info *types.Info) {
 	packageArrayPointerLoads = map[*ast.StarExpr]bool{}
 	packageFieldViewLoads = map[*ast.StarExpr]bool{}
+	packageElementLocations = map[*ast.IndexExpr]bool{}
 
 	for _, fileEntry := range files {
 		var stack []ast.Node
@@ -82,6 +88,7 @@ func collectArrayPointerLoads(files []FileEntry, info *types.Info) {
 			}
 
 			stack = append(stack, n)
+			markElementLocations(n)
 
 			if star, ok := n.(*ast.StarExpr); ok && starExprIsValueOperand(star, parent, info) {
 				packageArrayPointerLoads[star] = true
@@ -89,6 +96,34 @@ func collectArrayPointerLoads(files []FileEntry, info *types.Info) {
 
 			return true
 		})
+	}
+}
+
+// markElementLocations records in packageElementLocations the index expressions n needs the location of.
+func markElementLocations(n ast.Node) {
+	mark := func(exprs ...ast.Expr) {
+		for _, expr := range exprs {
+			if expr == nil {
+				continue
+			}
+
+			if index, ok := ast.Unparen(expr).(*ast.IndexExpr); ok {
+				packageElementLocations[index] = true
+			}
+		}
+	}
+
+	switch node := n.(type) {
+	case *ast.AssignStmt:
+		mark(node.Lhs...)
+	case *ast.IncDecStmt:
+		mark(node.X)
+	case *ast.RangeStmt:
+		mark(node.Key, node.Value)
+	case *ast.UnaryExpr:
+		if node.Op == token.AND {
+			mark(node.X)
+		}
 	}
 }
 
@@ -253,7 +288,19 @@ func (v *Visitor) arrayPointerRangeWindow(rangeStmt *ast.RangeStmt) (string, typ
 
 // arrayPointerElementRefDoor renders `(*A)(p)[i]` as the location door. The index travels at its full value: the
 // door checks it against N with Go's index panic.
+//
+// `(*[2]uintptr)(p)[i]` read for its value is how a program reads one word of an interface, `(*[2]uintptr)(unsafe.Pointer(&i))[1] == 0`
+// (zerolog's nil test). An interface is one reference here and has no word to refer to, so the read takes a door that
+// answers a value. A store keeps the location door, which refuses an interface by name.
 func (v *Visitor) arrayPointerElementRefDoor(indexExpr *ast.IndexExpr) (string, bool) {
+	if !packageElementLocations[indexExpr] {
+		if view, ok := v.arrayPointerViewOfBase(indexExpr.X); ok && view.length == 2 && types.Unalias(view.elemGo) == types.Typ[types.Uintptr] {
+			if operand, ok := v.arrayPointerViewOperand(view); ok {
+				return fmt.Sprintf("@unsafe.Pointer.ElementValue(%s, %s, 2)", operand, v.castWideIntegerToNint(indexExpr.Index)), true
+			}
+		}
+	}
+
 	return v.arrayPointerIndexDoor(indexExpr, "ElementRef")
 }
 

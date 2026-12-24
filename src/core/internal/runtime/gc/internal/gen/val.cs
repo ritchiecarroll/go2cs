@@ -91,9 +91,10 @@ internal static Ptr<T, TΔValue> /*y*/ AddConst⁔<T, TΔValue>(/*this*/ Ptr<T, 
     return y;
 }
 
-public static T Deref<W, T, WΔwrap>(Ptr<W, WΔwrap> ptr)
+public static T Deref<W, T, WΔwrap, WΔValue>(Ptr<W, WΔValue> ptr)
     where T : Value
     where WΔwrap : struct, wrapΔshape<W, T>
+    where WΔValue : struct, ValueΔshape<W>
 {
     ref var off = ref heap(new nint(), out var Ꮡoff);
     var @base = ptr.op;

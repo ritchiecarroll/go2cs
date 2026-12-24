@@ -83,4 +83,6 @@ func main() {
 	leaf.rename(leaf.Leaf + "?")
 	fmt.Println(leaf.Leaf, leaf.Bark.Leaf, leaf.Rings) // own!? true 3
 	fmt.Printf("%+v\n", leaf)
+
+	definedOver()
 }

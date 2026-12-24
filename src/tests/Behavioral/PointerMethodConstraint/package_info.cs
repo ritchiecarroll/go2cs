@@ -68,7 +68,7 @@ using System.Runtime.CompilerServices;
 [assembly: GoPositionMap("ifaces.go", "ifaces.cs", "AAoY/pSygoKUgoKCgoKClJSCgoKC", "", "", "", "25:23")]
 [assembly: GoPositionMap("main.go", "main.cs", "AAwa2Pa4goKClAAIErKCguyUAAgS0oKCgpQADRaU0oIACQyygoKolrKClIKmgoKCgoKCgoKCgoKCgoKCgoI=")]
 [assembly: GoPositionMap("shapes.go", "shapes.cs", "AAgYsoKCqLKCgoKCqNKCgoKCgoKqsoKCkJKCqrKCgoKooJSygoKCgoKUgpQACQyygpSCqKCW0oKWsoKCgoKCgoKC7IIACQS6goKCzoCAAA4SkJSQlIKikpKCgoKCgoKCgoKCgg==", "43-43:1;98-101:1", "", "", "119:23")]
-[assembly: GoPositionMap("typenames.go", "typenames.cs", "7oKCgoKCgoKCgoKCgoKCqrKCggAsNAAIDoKCgoKCgoKCAAoS+JCUgoKC", "63-63:1")]
+[assembly: GoPositionMap("typenames.go", "typenames.cs", "7oKCgoKCgoKCgoKCgoKCqsKCggAsNAAIDoKCgoKCgoKCAAoS+JCUgoKC", "63-63:1")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -196,6 +196,7 @@ public static partial class main_package
     public readonly partial struct StampжStamperΔshape : StamperΔshape<ж<Stamp>, Stamp> { public static Stamp Keep(ж<Stamp> self, Stamp p0) => self.Keep(p0); public static void Set(ж<Stamp> self, @string p0) => self.Set(p0); }
     public readonly partial struct TallyжAliasSetterΔshape : AliasSetterΔshape<ж<Tally>, Tally> { public static @string Get(ж<Tally> self) => self.Get(); public static void Set(ж<Tally> self, @string p0) => self.Set(p0); }
     public readonly partial struct TallyжSetGetterΔshape : SetGetterΔshape<ж<Tally>, Tally> { public static @string Get(ж<Tally> self) => self.Get(); public static void Set(ж<Tally> self, @string p0) => self.Set(p0); }
+    public readonly partial struct TallyжSetterΔshape : SetterΔshape<ж<Tally>, Tally> { public static void Set(ж<Tally> self, @string p0) => self.Set(p0); }
     public readonly partial struct TallyжViaInlineAlias_PTΔshape : ViaInlineAlias_PTΔshape<ж<Tally>, Tally> { public static void Set(ж<Tally> self, @string p0) => self.Set(p0); }
     public readonly partial struct ViaInlineAlias_PTΔshapeOf<TΔself, T> : ViaInlineAlias_PTΔshape<TΔself, T> where TΔself : ViaInlineAlias_PT<T> { public static void Set(TΔself self, @string p0) => self.Set(p0); }
     // </ShapeWitnesses>

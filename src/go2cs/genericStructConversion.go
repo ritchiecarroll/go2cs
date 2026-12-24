@@ -30,7 +30,8 @@ import (
 //   - a defined type written over the other, `type C[V any] P[V]`, converts through its wrapper's own operators, or
 //     through the one go2cs-gen declares for a base further down (ImplicitConvGenerator, GenericPairForm);
 //   - a non-generic type of this package hosts the operator for a generic other side, unless it is exported and the
-//     generic type is not (a C# operator is public, so it may not name a less accessible type);
+//     generic type is not (a C# operator is public, so it may not name a less accessible type), or it is written over
+//     another package's type (`type mine lib.PtInt`), whose fields are not declared here;
 //   - a pair whose fields hold an unnamed struct or interface keeps its cast, which names the site: each declaration
 //     lifts its own C# type for one, and two lifts are no storage to share.
 func (v *Visitor) genericStructConversion(callExpr *ast.CallExpr) (string, bool) {
@@ -92,8 +93,12 @@ func (v *Visitor) genericStructPairHasNoOperator(target, source *types.Named) bo
 	// remain, and those convert to and from the type it is written over directly.
 	open := typeContainsTypeParams(target) || typeContainsTypeParams(source)
 
-	if structWrittenOver(target, source, open) || structWrittenOver(source, target, open) {
-		return false
+	for _, pair := range [][2]*types.Named{{target, source}, {source, target}} {
+		if defined, base := pair[0], pair[1]; structWrittenOver(defined, base, open) {
+			// go2cs-gen declares the operator for a base further down in the wrapper itself, so only for one of this
+			// package's, written down to that base in this package: `lib.Ints` over `lib.Int` over `lib.Gen[int]` has none.
+			return !structWrittenOver(defined, base, true) && structWrittenThroughForeign(defined, base, v.pkg)
+		}
 	}
 
 	if open || targetGeneric && sourceGeneric {
@@ -106,7 +111,8 @@ func (v *Visitor) genericStructPairHasNoOperator(target, source *types.Named) bo
 		host, generic = source, target
 	}
 
-	return host.Obj().Pkg() != v.pkg || declaredPublic(host) && !declaredPublic(generic)
+	// A host written over another package's type has no members here, so go2cs-gen has nothing to write its operator from.
+	return host.Obj().Pkg() != v.pkg || structWrittenThroughForeign(host, nil, v.pkg) || declaredPublic(host) && !declaredPublic(generic)
 }
 
 // declaredPublic reports whether a type's C# declaration is public: exported, and declared at package level.
@@ -139,6 +145,26 @@ func structWrittenOver(defined, base *types.Named, directOnly bool) bool {
 		}
 
 		current = next
+	}
+
+	return false
+}
+
+// structWrittenThroughForeign reports whether a definition between defined and base, or defined itself, is another
+// package's. Without a base it asks that of every definition down to the struct type.
+func structWrittenThroughForeign(defined, base *types.Named, pkg *types.Package) bool {
+	for current := defined; current != nil && (base == nil || !types.Identical(current, base)); {
+		if current.Obj().Pkg() != pkg {
+			return true
+		}
+
+		rhs, found := writtenTypeSpecRHS(current.Origin().Obj())
+
+		if !found || rhs == nil {
+			return true
+		}
+
+		current, _ = types.Unalias(instantiatedTypeSpecRHS(current, rhs)).(*types.Named)
 	}
 
 	return false

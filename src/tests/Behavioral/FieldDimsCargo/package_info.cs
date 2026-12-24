@@ -49,7 +49,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABVcggABHpSCgqaUgoKagoKYlIKCggABEJSUgoKmpoKUgoKCgpqCgpiCgg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABVcggABHpSCgqaUgoKagoKYlIKCggABEJSUgoKmpoKUgoKCgpqCgpiCgpaUgoKC")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -65,6 +65,8 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    [GoValueClone("Rows")] public partial struct Empty {}
+    public partial struct Pair {}
     public partial struct Row {}
     [GoValueClone("Plain", "Nested")] public partial struct Target {}
     // </TypeAccessibility>

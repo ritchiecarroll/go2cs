@@ -34,7 +34,7 @@ internal static partial void testTypeAssertion(error err) {
     }
 }
 
-internal partial interface takesReader_r /*dyn*/ {
+public partial interface takesReader_r /*dyn*/ {
     (nint, error) Read(slice<byte> _Δp0);
 }
 
@@ -51,12 +51,9 @@ internal static partial void testCompositeLiteral() {
     fmt.Println("CompositeLiteral: Read =", (@string)(buf.slice(0, n)));
 }
 
-partial interface WithInlineField_R /*dyn*/ {
-    (nint, error) Read(slice<byte> _);
-}
 
 partial struct WithInlineField {
-    public WithInlineField_R R;
+    public takesReader_r R;
 }
 
 internal static partial void testInlineField() {

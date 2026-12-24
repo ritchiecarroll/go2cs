@@ -313,75 +313,206 @@ func (v *Visitor) funcLitReturnsUntypedNamedConst(funcLit *ast.FuncLit) bool {
 	return found
 }
 
-// funcLitNumericArmsMisinfer reports whether EVERY one of the literal's OWN top-level single-result
-// return arms is a numeric basic literal whose natural C# type differs from the declared basic
-// result — the arm set on which C# infers a delegate the literal's Go signature does not describe
-// (see the arm in convFuncLit that consumes it).
-//
-// The gate is narrow because it is keyed to what the converter actually EMITS, not to the literal's
-// Go-side natural type — measured against real output, twice, after two wider cuts each proved to
-// over-apply:
-//
-//   - An INT literal at a declared INTEGER width emits BARE (`return 9;` under an `int64` result),
-//     so it is naturally C# `int`. That is the misinferring case, and the only one.
-//   - The same INT literal at a declared FLOATING result does NOT emit bare — it takes the declared
-//     width's suffix (`func() float64 { return 3 }` renders `3D`), so inference already lands on
-//     `double`.
-//   - A FLOAT literal likewise carries the declared width (`func() float32 { return 0.5 }` renders
-//     `0.5F`, not `0.5`).
-//
-// So only a declared integer type OTHER than int32 can be misinferred; `int32`/`rune` IS the bare
-// literal's own C# type. The `FuncLitUntypedConstReturn` guard carries all four shapes side by side
-// so the split stays pinned to the emission rather than to this comment.
-//
-// Every other arm reports false, which is what keeps the predicate churn-free: an arm it cannot
-// classify (any expression that is not an INT literal) is ASSUMED to carry the declared type, so a
-// mixed arm set keeps its present emission. A bare `return` against named results does the same — it
-// emits the declared-typed result variables. A literal with no single-result return arm at all
-// reports false rather than vacuously true.
-func (v *Visitor) funcLitNumericArmsMisinfer(funcLit *ast.FuncLit, declared *types.Basic) bool {
-	hasArm := false
-	allMisinfer := true
+// funcLitReturnsUntypedAtDefinedType reports whether a func literal with a DEFINED string or bool result returns, in an arm
+// of its own, an untyped constant or an untyped bool, a comparison or a negation of one. Such an arm has the C# type of
+// what it is written with: `cB` is a bool, `cS + "x"` an @string, a joined literal a span. Where every arm is one, C#
+// inferred that type for `f := func() Flag { return cB }`, silently; beside an arm of the declared type, which converts both
+// ways, it inferred none (CS8917). The numeric result has funcLitConstantArmsMisinfer.
+func (v *Visitor) funcLitReturnsUntypedAtDefinedType(funcLit *ast.FuncLit, declared types.Type) bool {
+	basic, ok := declared.Underlying().(*types.Basic)
+
+	if !ok || basic.Info()&(types.IsString|types.IsBoolean) == 0 {
+		return false
+	}
+
+	found := false
 
 	ast.Inspect(funcLit.Body, func(n ast.Node) bool {
-		if !allMisinfer {
-			return false
-		}
-
-		if _, isLit := n.(*ast.FuncLit); isLit && n != funcLit.Body {
+		if _, isLit := n.(*ast.FuncLit); isLit {
 			return false // a nested literal's returns belong to it
 		}
 
-		ret, ok := n.(*ast.ReturnStmt)
-
-		if !ok {
-			return true
+		if ret, ok := n.(*ast.ReturnStmt); ok && len(ret.Results) == 1 && (v.isUntypedConstExpr(ret.Results[0]) || v.isUntypedBoolExpr(ret.Results[0])) {
+			found = true
 		}
 
-		if len(ret.Results) == 0 {
-			// A bare `return` against named results emits the declared-typed names.
-			allMisinfer = false
-			return false
+		return !found
+	})
+
+	return found
+}
+
+// funcLitConstantArmsMisinfer reports whether C# would infer another result type than the declared one from the
+// return arms of a single-result numeric func literal, because of an arm that is a constant without a type.
+//
+// It follows what the converter emits for an arm, measured over every numeric kind, not the type go/types records (that
+// is always the declared one). An arm is BARE where its emission has the literals' own C# type:
+//
+//   - at a basic integer result, an integer literal and an expression of literals (`return 1 + 2` renders as written,
+//     C# `int`); at the 8 and 16-bit kinds the expression carries a cast, and a lone rune literal carries one at each
+//     kind but uintptr;
+//   - at int32, only an expression with a floating literal in it (`6 / 2.0`, C# `double`);
+//   - at a basic floating result, an expression in which no literal takes the declared width's suffix (`3F`), which it
+//     would give to the expression around it: a shift (`1 << 3`), a whole-number quotient or remainder (`3 / 2`);
+//   - at a basic complex result, a lone real literal; an expression renders as its real and imaginary part;
+//   - at a DEFINED result, every one.
+//
+// Where all arms are bare, C# infers the literals' type, silently for a caller that only prints or stores the result.
+// Beside an arm that has the declared type, C# picks that type as long as the bare arm's type converts to it, which `int`
+// does for int, int64 and the floating kinds and for no unsigned or narrow one. There the arms have no best common type
+// (CS8917), or C# takes `int` (the uint16 arm widens to it). Nor have they one at a defined type over int32, a floating
+// or a complex kind: the arm's type is the underlying one, and the two convert both ways.
+//
+// A named untyped constant is funcLitReturnsUntypedNamedConst's. A bare `return` emits the declared-typed result names.
+func (v *Visitor) funcLitConstantArmsMisinfer(funcLit *ast.FuncLit, declared types.Type) bool {
+	bareArms, typedArms, unconvertible := 0, 0, false
+
+	ast.Inspect(funcLit.Body, func(n ast.Node) bool {
+		if _, isLit := n.(*ast.FuncLit); isLit {
+			return false // a nested literal's returns belong to it
 		}
 
-		if len(ret.Results) != 1 {
-			return true
-		}
-
-		hasArm = true
-		lit, isNumeric := numericBasicLit(ret.Results[0])
-
-		// Anything but an INT literal at a declared INTEGER type other than int32 already infers
-		// correctly — see the emission evidence in the doc comment.
-		if !isNumeric || lit.Kind != token.INT || declared.Info()&types.IsInteger == 0 || declared.Kind() == types.Int32 {
-			allMisinfer = false
-			return false
+		if ret, ok := n.(*ast.ReturnStmt); ok {
+			if len(ret.Results) == 1 && v.constantArmIsBare(ret.Results[0], declared) {
+				bareArms++
+				unconvertible = unconvertible || !bareArmConvertsTo(ret.Results[0], declared)
+			} else {
+				typedArms++
+			}
 		}
 
 		return true
 	})
 
-	return hasArm && allMisinfer
+	return bareArms > 0 && (typedArms == 0 || unconvertible)
+}
+
+// constantArmIsBare reports whether a return arm is an untyped constant that emits with another C# type than the
+// declared numeric result's. See funcLitConstantArmsMisinfer.
+func (v *Visitor) constantArmIsBare(arm ast.Expr, declared types.Type) bool {
+	basic, isBasic := types.Unalias(declared).(*types.Basic)
+
+	if !isBasic {
+		// A folded complex constant drops the type of a typed operand too (`c128(1) + 2` renders `3D + 0D.i()`).
+		if underlying, ok := declared.Underlying().(*types.Basic); ok && underlying.Info()&types.IsComplex != 0 {
+			if _, isBinary := ast.Unparen(arm).(*ast.BinaryExpr); isBinary && v.info.Types[arm].Value != nil {
+				return true
+			}
+		}
+
+		return v.isUntypedConstExpr(arm)
+	}
+
+	if !v.isUntypedConstExpr(arm) {
+		return false
+	}
+
+	lit, isLit := literalWithoutSign(arm)
+
+	switch info := basic.Info(); {
+	case info&types.IsComplex != 0:
+		return isLit && lit.Kind != token.IMAG
+	case info&types.IsFloat != 0:
+		return !isLit && !v.carriesFloatingWidth(arm)
+	case basic.Kind() == types.Int32:
+		return !isLit && holdsFloatLiteral(arm)
+	}
+
+	switch basic.Kind() {
+	case types.Int8, types.Int16, types.Uint8, types.Uint16:
+		return isLit && lit.Kind != token.CHAR
+	}
+
+	// A lone rune literal is cast to the result type, a signed one is not.
+	return basic.Kind() == types.Uintptr || !isLit || lit.Kind != token.CHAR || ast.Unparen(arm) != ast.Expr(lit)
+}
+
+// bareArmConvertsTo reports whether the C# type of a bare constant arm converts, as a type, to the declared result's.
+// See funcLitConstantArmsMisinfer.
+func bareArmConvertsTo(arm ast.Expr, declared types.Type) bool {
+	basic, ok := declared.Underlying().(*types.Basic)
+
+	if !ok {
+		return true
+	}
+
+	switch basic.Kind() {
+	case types.Int, types.Int64:
+		return !holdsFloatLiteral(arm)
+	}
+
+	_, isBasic := types.Unalias(declared).(*types.Basic)
+
+	return isBasic && basic.Info()&types.IsInteger == 0
+}
+
+// literalWithoutSign returns the literal that an expression consists of, without its signs and parentheses.
+func literalWithoutSign(expr ast.Expr) (*ast.BasicLit, bool) {
+	expr = ast.Unparen(expr)
+
+	for {
+		unary, ok := expr.(*ast.UnaryExpr)
+
+		if !ok || (unary.Op != token.SUB && unary.Op != token.ADD) {
+			break
+		}
+
+		expr = ast.Unparen(unary.X)
+	}
+
+	lit, ok := expr.(*ast.BasicLit)
+
+	return lit, ok
+}
+
+// carriesFloatingWidth reports whether a constant expression at a floating result emits with that width: it has a floating
+// literal, or an integer one that takes the width's suffix, outside a shift; or it is a bitwise operation, which carries
+// a cast. The integer literals of a whole-number quotient, a remainder and a complement take no suffix (`3 / 2` is Go's
+// integer division, whatever the result type), so an expression of nothing else is C#'s `int`.
+func (v *Visitor) carriesFloatingWidth(expr ast.Expr) bool {
+	if binary, ok := ast.Unparen(expr).(*ast.BinaryExpr); ok {
+		switch binary.Op {
+		case token.AND, token.OR, token.XOR, token.AND_NOT:
+			return true
+		}
+	}
+
+	return holdsLiteral(expr, func(lit *ast.BasicLit) bool {
+		if lit.Kind != token.INT {
+			return lit.Kind == token.FLOAT
+		}
+
+		_, takesSuffix := v.intLiteralFloatKind(lit)
+
+		return takesSuffix
+	})
+}
+
+// holdsFloatLiteral reports whether a constant expression, not a lone literal, has a floating literal outside a shift.
+func holdsFloatLiteral(expr ast.Expr) bool {
+	if _, isLit := literalWithoutSign(expr); isLit {
+		return false
+	}
+
+	return holdsLiteral(expr, func(lit *ast.BasicLit) bool { return lit.Kind == token.FLOAT })
+}
+
+func holdsLiteral(expr ast.Expr, matches func(*ast.BasicLit) bool) bool {
+	found := false
+
+	ast.Inspect(expr, func(n ast.Node) bool {
+		if binary, ok := n.(*ast.BinaryExpr); ok && (binary.Op == token.SHL || binary.Op == token.SHR) {
+			return false
+		}
+
+		if lit, ok := n.(*ast.BasicLit); ok && matches(lit) {
+			found = true
+		}
+
+		return !found
+	})
+
+	return found
 }
 
 // returnArmKeepsUntypedWrapper reports whether a single-result return arm's emission keeps a golib
@@ -1300,7 +1431,7 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 		// that thread the context flag (see markEmptyInterfaceFuncLits).
 		untypedInterfaceTarget := context.untypedInterfaceTarget || v.emptyInterfaceFuncLits[funcLit]
 
-		if results := litSig.Results(); context.genericResultInferenceTarget && results != nil && results.Len() > 0 {
+		if results := litSig.Results(); (context.genericResultInferenceTarget || funcLit == v.deferGoResultLit) && results != nil && results.Len() > 0 {
 			// The callee is generic and infers a type argument FROM this literal's return type
 			// (see CallExprContext.genericResultInferredFuncArgs). C# derives that from the arms'
 			// natural types, not from the Go result go/types resolved, so the declared type is
@@ -1425,7 +1556,7 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 						// lambdaConstReturnCastType's named-type rationale); a literal-only arm
 						// set is the separate arm below.
 						returnTypePrefix = convertToCSTypeName(v.getAliasQualifiedTypeName(results.At(0).Type(), false)) + " "
-					} else if basic.Info()&types.IsNumeric != 0 && v.funcLitNumericArmsMisinfer(funcLit, basic) {
+					} else if basic.Info()&types.IsNumeric != 0 && v.funcLitConstantArmsMisinfer(funcLit, basic) {
 						// A NUMERIC-result literal whose arms are ALL numeric literals of a
 						// natural C# type the DECLARED result does not share. The arm above used
 						// to record literal-only arm sets as "no churn — those render at concrete
@@ -1457,11 +1588,13 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 						// arbitrary arm, which this predicate deliberately does not attempt.
 						returnTypePrefix = convertToCSTypeName(v.getAliasQualifiedTypeName(results.At(0).Type(), false)) + " "
 					}
-				} else if isNumericType(results.At(0).Type().Underlying()) && (v.funcLitArmsAreLiterals(funcLit) || v.funcLitReturnsUntypedNamedConst(funcLit)) {
+				} else if isNumericType(results.At(0).Type().Underlying()) && (v.funcLitConstantArmsMisinfer(funcLit, results.At(0).Type()) || v.funcLitReturnsUntypedNamedConst(funcLit)) {
 					// The same two arm sets at a DEFINED numeric result: `backoff := func(int) time.Duration {
 					// …; return 0 }` inferred Func<nint, int>, and the parameter of type func(int)
 					// time.Duration it is passed to refused it (CS1503, grpc's xdsclient tests). A literal
 					// never has a defined type's C# type, whatever its width.
+					returnTypePrefix = convertToCSTypeName(v.getAliasQualifiedTypeName(results.At(0).Type(), false)) + " "
+				} else if v.funcLitReturnsUntypedAtDefinedType(funcLit, results.At(0).Type()) {
 					returnTypePrefix = convertToCSTypeName(v.getAliasQualifiedTypeName(results.At(0).Type(), false)) + " "
 				}
 			}
@@ -1910,32 +2043,4 @@ func forwardedTupleDiffers(tuple *types.Tuple, results *types.Tuple) bool {
 	}
 
 	return false
-}
-
-// funcLitArmsAreLiterals reports whether every return arm of the literal's own is one numeric or rune literal, and there
-// is one. A bare return (named results) emits the declared-typed names, so it reports false.
-func (v *Visitor) funcLitArmsAreLiterals(funcLit *ast.FuncLit) bool {
-	arms, literals := 0, 0
-
-	ast.Inspect(funcLit.Body, func(n ast.Node) bool {
-		if _, isLit := n.(*ast.FuncLit); isLit {
-			return false // a nested literal's returns belong to it
-		}
-
-		if ret, ok := n.(*ast.ReturnStmt); ok {
-			arms++
-
-			if len(ret.Results) == 1 {
-				_, isNumeric := numericBasicLit(ret.Results[0])
-
-				if lit, isLit := ret.Results[0].(*ast.BasicLit); isNumeric || isLit && lit.Kind == token.CHAR {
-					literals++
-				}
-			}
-		}
-
-		return true
-	})
-
-	return arms > 0 && literals == arms
 }
