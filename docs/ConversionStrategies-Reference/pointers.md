@@ -425,13 +425,13 @@ nint c2 = digits(10, ref ((ж<nint>)default).DerefOrNull());
 
 ## A parenthesized dereference is the same dereference — `*(p)`
 
-The converter reads a dereference's operand through its parentheses, so `*(p)` takes every rule `*p` takes. This matters most for a ref-lowered or deref-aliased pointer parameter, whose `*p` is the alias itself. gnostic-models' jsonschema writer ranges over `*(array)`, with `array *[]*NamedSchema`; before, the parenthesized operand missed the parameter rule and fell to the generic accessor, which applied the box's `ValueSlot` to the already-dereferenced alias (`range((Δarray).ValueSlot)`, CS1061 with CS8130/CS8183 behind it). The source's parentheses stay in the output:
+The converter reads a dereference's operand through its parentheses, so `*(p)` takes every rule `*p` takes. This matters most for a ref-lowered or deref-aliased pointer parameter, whose `*p` is the alias itself. gnostic-models' jsonschema writer ranges over `*(array)`, with `array *[]*NamedSchema`; before, the parenthesized operand missed the parameter rule and fell to the generic accessor, which applied the box's `ValueSlot` to the already-dereferenced alias (`range((Δarray).ValueSlot)`, CS1061 with CS8130/CS8183 behind it). The name's own parentheses are [removed first](#parentheses-around-a-pointer-variable-change-nothing), so the output has none:
 
 <!-- source: src/tests/Behavioral/DefinedMapAliasParenDeref/lib/lib.cs:62, 71 -->
 ```csharp
-    foreach (var (_, pair) in range((Δarray))) {
+    foreach (var (_, pair) in range(Δarray)) {
 …
-    nint n = len((Δarray));
+    nint n = len(Δarray);
 ```
 
 (Guarded by the `DefinedMapAliasParenDeref` behavioral test: `range *(array)` and `len(*(array))` beside an unparenthesized `range *array` on the same parameter; output-compared vs Go.)
@@ -5358,7 +5358,7 @@ parentheses around the receiver no longer hide it, so the receiver's ref alias i
 ```
 <!-- source: src/tests/Behavioral/PointerReceiverIndexedElement/main.cs.target:16 -->
 ```csharp
-    ((r))[1].Inc();
+    (r)[1].Inc();
 ```
 A pointer method called on an element of a pointer receiver of a named array type takes the element's
 address, `Ꮡ(r.Value, 0).bump()`, the same form `&r[0]` takes, and so does the receiver parenthesized
@@ -5540,8 +5540,8 @@ field of a value two ways, an element two ways, a local, and a field reached thr
 
 ## Parentheses around a pointer variable change nothing
 Go's `(p)` is `p`. A pointer parameter has two C# names, the box `Ꮡp` and the reference `p` to what it points at, so
-the converter removes the parentheses around every variable that holds a pointer before it reads a function body, and
-`(p)` takes the box wherever `p` does:
+the converter removes the parentheses around every variable that holds a pointer, or a value of a type parameter,
+before it reads a function body, and `(p)` takes the box wherever `p` does:
 
 <!-- source: src/tests/Behavioral/ParenthesizedPointer/main.go:31 -->
 ```go
