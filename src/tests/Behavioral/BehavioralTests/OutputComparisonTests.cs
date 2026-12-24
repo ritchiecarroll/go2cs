@@ -1538,6 +1538,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckGenericDefinedMapChan() => CheckTarget("GenericDefinedMapChan");
 
     [TestMethod]
+    public void CheckGenericDefinedStructCopy() => CheckTarget("GenericDefinedStructCopy");
+
+    [TestMethod]
     public void CheckGenericDelegateAdapter() => CheckTarget("GenericDelegateAdapter");
 
     [TestMethod]

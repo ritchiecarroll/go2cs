@@ -1573,6 +1573,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckGenericDefinedMapChan() => CheckTarget("GenericDefinedMapChan");
 
     [TestMethod]
+    public void CheckGenericDefinedStructCopy() => CheckTarget("GenericDefinedStructCopy");
+
+    [TestMethod]
     public void CheckGenericDelegateAdapter() => CheckTarget("GenericDelegateAdapter");
 
     [TestMethod]

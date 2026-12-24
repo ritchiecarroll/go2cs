@@ -200,7 +200,9 @@ internal static T keyed<T>(nint x)
 
 `structcast` reads the storage of its operand as the other type, which holds the same fields, and refuses a pair that does not. A
 conversion of a variable is therefore copied where a struct that can own an array is, `builtin.structcast<S, T>(x).ΔCopy()`.
-(Guarded by `TypeParamStructConversionCopy`.) A generic constraint that lists methods beside the struct term (`valued[E]`,
+(Guarded by `TypeParamStructConversionCopy`.) A type defined over a generic struct, `type Over[T any] A[T]`, takes the stamp
+`[GoValueClone("Value")]` where its base takes one, so `return *o` and `Over[T](*a)` copy as well (guarded by
+`GenericDefinedStructCopy`). A generic constraint that lists methods beside the struct term (`valued[E]`,
 `~struct{ V E }; Get() E`) is a clause too, `where H : valued<E>, new()`, in a function that calls one of them or hands `H` to a
 function that does. Any other function keeps the comment, since a clause asks the type argument to list the interface in C#, and
 another package's struct does not (guarded by `StructTermConstraintForeign`). An assignment without a conversion and a struct
