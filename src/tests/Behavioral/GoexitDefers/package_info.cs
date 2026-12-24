@@ -53,7 +53,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAcugpCkgoKClIKClKSUkqaUgpSUpoKClJSCgqiCkJKU", "24-24:1;35-55:1;39-41:1.1;43-51:1.2;66-66:2", "", "", "26:21", "10:50,11:9,29:46,30:13,34:46,35:13")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAcugpCkgoKClIKClKSUkqaUgpSUpoKClJSCgqiCkJKUlP6CAAwgsoKUooKAtICSgpSCuIKAkoKUooKUgoKAkoKCgqaCgoKChIKClJSCgoKClIKCgoCSgoKClIKCgoKClIKCgpSCgoKCgoKmgoKCgoCSgpSCpoKCgoKCkJKCgoKmgoKCgoKUlIKClIKCgoCSgoKmgoKCgoCSlII=", "24-24:1;35-55:1;39-41:1.1;43-51:1.2;66-66:2;99-105:1;101-101:1.1;103-103:1.2;113-113:1;122-126:1;123-123:1.1;132-144:1;134-141:1.1;136-139:1.1.1;150-153:1;151-151:1.1;159-165:1;160-163:1.1;170-174:1;179-186:1;181-185:1.1;182-182:1.1.1;191-198:1;193-197:1.1;195-195:1.1.1;204-210:1;205-208:1.1;216-220:1;218-218:1.1;225-231:1;227-230:1.1;228-228:1.1.1", "", "126=Invoke/1/1/4;138=Invoke/1/1/12;141=Invoke/1/1/3;155=Invoke/1/1/3;166=Invoke/1/1/6;177=Invoke/1/1/4;186=Invoke/1/1/7;188=Invoke/1/1/4;200=Invoke/1/1/7;202=Invoke/1/1/4;217=Invoke/1/1/3;228=Invoke/1/1/4;239=Invoke/1/1/6;241=Invoke/1/1/3", "26:21,95:25,137:17,139:21,142:29,147:21,154:17,165:17,178:21,179:21,187:21,201:21,218:25,229:21,240:21", "10:50,11:9,29:46,30:13,34:46,35:13,96:65,97:17,113:49,114:9,127:56,128:13,140:59,141:13,156:55,157:13,167:62,168:13,189:68,190:17,205:68,206:17,216:51,217:9,230:58,231:13,242:56,243:17")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -69,6 +69,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct recoveredFurtherOut_arms {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

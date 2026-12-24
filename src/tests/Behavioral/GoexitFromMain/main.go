@@ -30,6 +30,7 @@ var arms = []struct {
 	{"d: the goroutine left blocks forever in select{}", armD},
 	{"e: the Goexit is raised two deferring frames below main", armE},
 	{"f: the Goexit reaches main through iter.Pull's next", armF},
+	{"g: a deferred call panics during the Goexit, and main recovers it", armG},
 }
 
 func main() {
@@ -146,6 +147,19 @@ func armF() {
 	fmt.Println("first value:", v, ok)
 	next()
 	fmt.Println("unreachable: next returned after the seq's Goexit")
+}
+
+// Go's recovery does not jump past a pending Goexit: armG does not go on after exitThenPanic.
+func armG() {
+	defer func() { fmt.Println("main's last deferred call; recover() =", recover()) }()
+	defer func() { fmt.Println("main recovered", recover()) }()
+
+	func() {
+		defer func() { panic("x") }()
+		runtime.Goexit()
+	}()
+
+	fmt.Println("unreachable: main went on after the recovery")
 }
 
 func parent(name string) {
