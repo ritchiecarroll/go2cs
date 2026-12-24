@@ -54,7 +54,9 @@ place among the calls, reading their own operands then:
 - the key of a map index, read or stored, by the map's type and the key's form: `m[pt{g, g}]`, `m[g+1]` with an `any` or
   float key or an element over 128 bytes, and any one-word struct or array key are copied; `m[s]` and `m[g]` with a
   string or integer key are not. The map itself is read after the calls. A map index whose key is `string(b)` for a
-  byte slice, alone or in a literal, runs whole at its place;
+  byte slice, alone or in a literal, runs whole at its place. That is for a lookup: the element that `m[string(b)] += f()`
+  updates is read after the calls as any other, and is the statement's target, so it never moves (`walkUpdated`; OperandOrderAssign,
+  `updatebytes.go`);
 - an operand of `==` or `!=` over structs or arrays that is not addressable (`pt{g, g} == p`, `m[k] == p`). gc
   runs both sides first, their calls included, and then copies: `m[k] == f()` reads `m[k]` after `f`, and before a call
   that follows the comparison;
