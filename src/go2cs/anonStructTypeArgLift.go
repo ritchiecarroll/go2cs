@@ -10,6 +10,7 @@ package main
 
 import (
 	"go/ast"
+	"go/token"
 	"go/types"
 	"strings"
 )
@@ -136,6 +137,42 @@ func (v *Visitor) liftExplicitAnonStructTypeArgs(callExpr *ast.CallExpr) {
 	}
 
 	v.liftWrittenTypeArgAnonStructs(explicitCallTypeArgs(callExpr.Fun))
+}
+
+// liftInferredAnonStructTypeArgs lifts and publishes the anonymous struct a generic function's type argument is INFERRED
+// from when the argument is the ADDRESS of a literal: go-github's `addOptions(u, &struct{ … }{…})`, with
+// `func addOptions[P structPtr[T], T any](s string, opts P)`. The emission writes such a call's type arguments (P is
+// erased, or the callee's result names T), so the struct is named before the literal is visited, and the lift the
+// literal makes for itself is not published. The type argument was emitted as raw Go. A literal passed by value is
+// lifted by convCallExpr's own argument walk, which does not look through the `&`.
+//
+// The lift takes the name the literal takes for itself, "type", so the declaration keeps its name.
+func (v *Visitor) liftInferredAnonStructTypeArgs(callExpr *ast.CallExpr) {
+	if callExpr == nil {
+		return
+	}
+
+	funIdent := getCallFunIdent(callExpr.Fun)
+
+	if funIdent == nil {
+		return
+	}
+
+	if instance, isGeneric := v.info.Instances[funIdent]; !isGeneric || instance.TypeArgs == nil {
+		return
+	}
+
+	for _, arg := range callExpr.Args {
+		address, isAddress := ast.Unparen(arg).(*ast.UnaryExpr)
+
+		if !isAddress || address.Op != token.AND {
+			continue
+		}
+
+		if literal, isLiteral := ast.Unparen(address.X).(*ast.CompositeLit); isLiteral && literal.Type != nil {
+			v.liftWrittenTypeArgAnonStructs([]ast.Expr{literal.Type})
+		}
+	}
 }
 
 // liftWrittenTypeArgAnonStructs lifts and publishes the anonymous structs a list of WRITTEN type arguments

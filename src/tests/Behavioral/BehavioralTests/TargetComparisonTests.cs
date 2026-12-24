@@ -1480,6 +1480,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckGenericBodyArrayCopies() => CheckTarget("GenericBodyArrayCopies");
 
     [TestMethod]
+    public void CheckGenericCallOfLiteralAddress() => CheckTarget("GenericCallOfLiteralAddress");
+
+    [TestMethod]
     public void CheckGenericCompositeLiterals() => CheckTarget("GenericCompositeLiterals");
 
     [TestMethod]

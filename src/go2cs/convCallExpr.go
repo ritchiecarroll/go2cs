@@ -2323,6 +2323,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 	// this precedes every path that can RENDER a written type argument — which is the property, and
 	// "before anything renders the callee" was a stronger sentence than the code supports.
 	v.liftExplicitAnonStructTypeArgs(callExpr)
+	v.liftInferredAnonStructTypeArgs(callExpr)
 
 	// ---- Phase 3: classify each argument against the callee signature ----
 	//
