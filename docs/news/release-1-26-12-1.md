@@ -855,6 +855,11 @@ These are for code that uses `reflect` or `unsafe`. Most of them gave another an
        it is defined over where the marker is a name and not a [N]. On the day's tip fmt.Printf("%T", [][2]E2{}) panicked
        ("descriptor cargo ... disagrees with its stamp"), which 1.26.11.1 printed. Row ReflectNamedArrayIdentity;
        GolibTests DefinedArrayDescriptorTests. -->
+- **A type defined over a defined slice, map, channel or pointer whose elements are arrays keeps their length in `reflect`.** After
+  `type M1 map[string][2]int8; type M2 M1`, `reflect.TypeFor[M2]()` was another type than `reflect.TypeOf` of an `M2`, so a table with
+  `reflect.Type` as its key did not find it.
+  <!-- Train 39, dfce1a75fd (row 520, claude/c1-day-named-over-named 20a56bc59d, C1, its generator's second find of 2026-12-24); rows
+       ReflectDefinedContainerDims, DefinedOverDefinedChannel. Right in 1.26.11.1; wrong since the lengths are part of the type. -->
   <!-- P2-DIMS-FOLLOWON 3b (COORD ruling 2026-12-08T08:55Z, item v). Guard:
        src/tests/GolibTests/UnknownArrayLengthNameTests.cs, 4 arms red at ba33430786. -->
   <!-- P2-DIMS-FOLLOWON E2, branch claude/p2-dims-e2. Guards: ReflectNilSliceDims lines 1c, 1d, 14, b3, b4, b7, c4
@@ -1403,7 +1408,7 @@ group, which go2cs refuses by name.
   whose methods it has, `setup[error](…)`; a literal without its type for a type parameter over a pointer, `[]P{{f: 1}}`; a conversion to
   an interface that a type parameter is part of; a generic type over the function's own parameters as a type argument,
   `Two[Node[V]]()`; and a defined pointer to an array, `type P *[4]int`, in `P(s)`, `*p = [4]int{1}` and `&p[0] == &s[0]`.
-  <!-- Train 39, 0f30f5e7af (row 519, claude/c3-day-go-test-stack-3 342d6defde, C3, J190 with it); rows TypeLiteralConstraint, TypeParamSliceOrArray,
+  <!-- Train 39, d62f7e9f12 (row 519, claude/c3-day-go-test-stack-3 342d6defde, C3, J190 with it); rows TypeLiteralConstraint, TypeParamSliceOrArray,
        ConstraintOfTwoParameters, SelfArgumentConstraint, SelfConstrainedInterfaceValue, ForeignSelfConstraintValue, InterfaceAsTypeArgument,
        ElidedPointerLiteral, GenericInterfaceConversion, GenericTypeArgumentConstraint, DefinedArrayPointer. Twelve of Go's test programs.
        Read by COORD's second reader in three rounds. An array alone in a constraint stays CS0527 (0f30f5e7af, Known issues). -->
@@ -3118,6 +3123,7 @@ changes the announcement names.
 | 48f1be8453 | A `reflect.Value` that holds an interface is assigned, sent, passed and converted by its declared type. |
 | 7546a732ca | A type defined over a named array type has that type's length |
 | 80385dd4c6 | `reflect` refuses to convert or assign the value of a field to a struct with that one field. |
+| dfce1a75fd | A type over a defined slice, map, channel or pointer of arrays keeps their length. |
 
 ### Go's order of evaluation
 
@@ -3177,7 +3183,7 @@ changes the announcement names.
 | c7838e1d85 | A pointer to a generic type that takes witnesses can be the type argument of another such type: `antlr` and `cel-go` convert and run. |
 | 7d897529aa | An exported alias of a generic type makes its unexported type argument public, so an importer's witness can name it. |
 | c366e4674e | An `unsafe.Pointer` given to a type parameter passes as itself. |
-| 0f30f5e7af | More generic code from Go's own test programs builds: type literals as constraints, constraints over two parameters, an interface as a type argument, defined pointers to arrays. |
+| d62f7e9f12 | More generic code from Go's own test programs builds: type literals as constraints, constraints over two parameters, an interface as a type argument, defined pointers to arrays. |
 
 ### Code that failed to compile
 
