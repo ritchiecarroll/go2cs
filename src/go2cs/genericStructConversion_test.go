@@ -85,13 +85,13 @@ func main() {
 	for _, want := range []string{
 		"return builtin.structcast<whole, T>(b);",
 		"return builtin.structcast<T, whole>(v);",
-		"return builtin.structcast<T, U>(v);",
+		"return builtin.structcast<T, U>(v).ΔCopy();",
 		// The controls keep their emission.
 		"return builtin.ConvertNumeric<nint, N>(n);",
 		"return (T)v;",
 		"var t = (T)x.ΔClone();",
 		"return ((grid)g).ΔClone();",
-		"return (P)p;",
+		"return ((P)p).ΔCopy();",
 	} {
 		if !strings.Contains(mainCS, want) {
 			t.Errorf("main.cs is missing\n  %s\n%s", want, mainCS)
