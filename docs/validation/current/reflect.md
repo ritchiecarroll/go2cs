@@ -6,12 +6,12 @@ library, run under the Go-semantics test host, and compared verdict for verdict 
 comparison — it is the evidence behind the `reflect` row in
 [Validated Test Packages](../../ValidatedTestPackages.md).
 
-*Validated 2026-12-24 · converter `f7286b9dc`*
+*Validated 2026-12-22 · converter `d347995a5`*
 
-**451 matched · 15 disclosed** — Go 1.26.12, `linux/amd64`, converted package
+**451 matched · 15 disclosed** — Go 1.26.12, `windows/amd64`, converted package
 [`src/core/reflect`](https://github.com/ritchiecarroll/go2cs/tree/master/src/core/reflect).
 
-Measured at `Release` (tiered JIT off), oracle `go version go1.26.12 linux/amd64`, with no controlling terminal.
+Measured at `Release` (tiered JIT off), oracle `go version go1.26.12 windows/amd64`.
 
 Both runtimes skip 1 of the matched tests identically.
 
