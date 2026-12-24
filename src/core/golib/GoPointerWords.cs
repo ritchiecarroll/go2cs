@@ -91,7 +91,9 @@ public static class GoPointerWords
         /// <summary>A word of C memory alone: a number, never an entry.</summary>
         CMemory,
 
-        /// <summary>A native box derived from Go storage that no pin holds still: no word to name.</summary>
+        /// <summary>
+        /// A native box derived from Go storage that no pin holds still, or over the bare number of such storage: no word to name.
+        /// </summary>
         Unheld
     }
 
@@ -101,8 +103,11 @@ public static class GoPointerWords
         if (slot is not NativeBox<T> native || native.NativeAddress == 0)
             return SlotKind.NotAWord;
 
+        // A number that `uintptr(unsafe.Pointer(&p))` answered, p an unsafe.Pointer or a pointer variable, looks like C memory
+        // once it is converted back. The bytes there are a .NET reference, no word to read, and a word written over it ends
+        // the process at the next collection. A pin's bytes in the same block of the heap (GoHeapNumbers) are Go's words.
         if (((INativeRooted)native).IsGenuinelyNativeRoot)
-            return SlotKind.CMemory;
+            return GoHeapNumbers.Has(native.NativeAddress) && PinExtents.Find(native.NativeAddress) is null ? SlotKind.Unheld : SlotKind.CMemory;
 
         return TryLocate(native, out _, out _) ? SlotKind.GoMemory : SlotKind.Unheld;
     }

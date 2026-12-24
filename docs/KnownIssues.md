@@ -224,6 +224,13 @@ A pointer rebuilt from a number, `unsafe.Pointer(uintptr(unsafe.Pointer(&x)))`, 
 came from. NewAt over it still finds `x` when `t` is `x`'s own type. With any
 other type it returns a pointer to a new zero value, with no panic, and a write through it does not reach `x`. Keep
 the `unsafe.Pointer` rather than going through a `uintptr`.
+
+Where `x` is itself an `unsafe.Pointer` variable, a load or a store through such a number, `*(*unsafe.Pointer)(p)`, panics
+with `unsafe.Pointer word: the slot is a native box over Go storage that nothing holds still`. It is met where a package
+passes on the result of a helper that hides a pointer from Go's escape analysis, `x := uintptr(p); return
+unsafe.Pointer(x ^ 0)`, called with the address of a pointer variable: `segmentio/encoding/json` does so when it marshals a
+map or a pointer to a struct. If that variable holds the word of a map or a channel, `*(*map[string]any)(p)` reads a wrong
+map, and `*(*chan int)(p)` a wrong channel, **with no message**.
 <!-- 2026-12-07, claude/i9-newat-cross (I9-NEWAT-CROSS, COORD ruling): the reinterpret arm reads a carried source
      through GoReflect.TryConvertPointer; a bare number has no source to view, so NewAt's last arm is still the zero
      box. Filed by COORD as I9-NEWAT-BARE; the coordinator opens its issue on the release day that publishes it.

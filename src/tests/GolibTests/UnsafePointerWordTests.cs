@@ -535,4 +535,56 @@ public unsafe class UnsafePointerWordTests
 
         Assert.IsNull(Load(slot), "a nil store into a managed slot reads back nil");
     }
+
+    // `noescape(unsafe.Pointer(&p))`, p an unsafe.Pointer variable, noescape a function that takes the number and converts it
+    // back (segmentio/encoding's json; COORD 2026-12-24). The bytes at that number are a .NET reference: 1.26.11.1 refused the
+    // load, and the word rule then read them as a pointer's word, a number that names nothing.
+    [TestMethod]
+    [DataRow("load")]
+    [DataRow("store")]
+    [DataRow("swap")]
+    public void W1W2_TheNumberOfAPointerVariableIsRefusedByNameAndNotReadAsCMemory(string door)
+    {
+        heap(7, out ж<int> n);
+        heap(@unsafe.Pointer.FromPinnedBox(n), out ж<@unsafe.Pointer> variable);
+
+        uintptr number = @unsafe.Pointer.FromBox(variable);
+        ж<@unsafe.Pointer> slot = @unsafe.Pointer.To<@unsafe.Pointer>(new @unsafe.Pointer((uintptr)(number ^ 0)));
+
+        PanicException panic = Assert.ThrowsException<PanicException>(() =>
+        {
+            switch (door)
+            {
+                case "load":
+                    Load(slot);
+                    break;
+                case "store":
+                    Store(slot, null);
+                    break;
+                default:
+                    @unsafe.Pointer.SwapWord(slot, null);
+                    break;
+            }
+        });
+
+        StringAssert.Contains(panic.Message, "the slot is a native box over Go storage that nothing holds still");
+        Assert.AreEqual(7, @unsafe.Pointer.To<int>(Load(variable)).Value, "the variable is untouched, and its own load is right");
+    }
+
+    [TestMethod]
+    public void W1W2_AWordOfAGoBufferInTheSameBlockIsStillAWord()
+    {
+        // The block a noted number lies in is large, and a Go byte buffer can lie in it too.
+        slice<byte> buffer = new(32);
+        @unsafe.Pointer start = @unsafe.Pointer.FromPinnedBox(Ꮡ(buffer, 0));
+        go.golib.GoHeapNumbers.Note((nuint)(uintptr)start);
+
+        ж<@unsafe.Pointer> held = @unsafe.Pointer.To<@unsafe.Pointer>((@unsafe.Pointer)@unsafe.Add(start, 8));
+        Store(held, new @unsafe.Pointer((uintptr)0x5678));
+        Assert.AreEqual((nuint)0x5678, (nuint)(uintptr)Load(held)!);
+
+        ж<@unsafe.Pointer> number = @unsafe.Pointer.To<@unsafe.Pointer>(new @unsafe.Pointer((uintptr)((uintptr)start + 8)));
+        Assert.AreEqual((nuint)0x5678, (nuint)(uintptr)Load(number)!, "and through its number alone");
+        GC.KeepAlive(buffer);
+    }
 }
