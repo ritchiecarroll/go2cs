@@ -738,7 +738,7 @@ public static class StructDeclarationSyntaxExtensions
 
                 return firstParam is not null &&
                        firstParam.Modifiers.Any(m => m.IsKind(SyntaxKind.ThisKeyword)) &&
-                       WithoutWhitespace(firstParam.Type?.ToString() ?? "") == boxType ||
+                       WithoutWhitespace(ReceiverTypeText(firstParam)) == boxType ||
                        RenamedReceiverParameters(method, structDeclaration, isBox: true) is not null;
             })
             .Select(method => GetReceiverMethodInfo(method, structDeclaration, compilation, isBox: true));
@@ -756,6 +756,9 @@ public static class StructDeclarationSyntaxExtensions
 
         if (isBox)
             type = type is GenericNameSyntax { Arity: 1 } box && box.Identifier.Text == PointerPrefix ? box.TypeArgumentList.Arguments[0] : null;
+
+        if (type is QualifiedNameSyntax { Left: IdentifierNameSyntax packageClass } qualified && packageClass.Identifier.Text.EndsWith("_package", StringComparison.Ordinal))
+            type = qualified.Right;
 
         if (type is not GenericNameSyntax generic || generic.Identifier.Text != typeName || generic.Arity != arity)
             return null;
@@ -806,6 +809,22 @@ public static class StructDeclarationSyntaxExtensions
     // its box-receiver methods (Load, LoadOrStore) into uniqueMap[T] -- CS1929 at unique/handle.cs:49,52.
     private static string DeclaredTypeText(StructDeclarationSyntax structDeclaration) =>
         structDeclaration.Identifier.Text + (structDeclaration.TypeParameterList?.ToString() ?? "");
+
+    // A receiver's type as the struct's declaration names it. In a method holder the converter writes a type's package class
+    // in front of a name that means something else there: a child namespace (`this ref store_package.store s`, a type named
+    // like its package, which has a subpackage), or a type of another class. Read as another type, the struct had no
+    // methods of its own: an interface it embeds answered for the methods it overrides, and a struct it embeds promoted
+    // them beside its own (CS0121).
+    private static string ReceiverTypeText(ParameterSyntax receiver)
+    {
+        string text = receiver.Type?.ToString() ?? "";
+
+        return text.Contains("_package.") ? s_packageClassQualifier.Replace(text, "") : text;
+    }
+
+    // A package class at the start of a name: not `sync_package.` in `global::go.sync_package.Pool`.
+    private static readonly System.Text.RegularExpressions.Regex s_packageClassQualifier =
+        new(@"(?<![\w.:])\w+_package\.", System.Text.RegularExpressions.RegexOptions.Compiled);
 
     // Type text compared with its whitespace removed, so `Map<K,V>` and `Map<K, V>` are one spelling.
     private static string WithoutWhitespace(string typeText) =>
@@ -918,7 +937,7 @@ public static class StructDeclarationSyntaxExtensions
         if (firstParam is null || !firstParam.Modifiers.Any(m => m.IsKind(SyntaxKind.ThisKeyword)))
             return false;
 
-        string paramType = firstParam.Type?.ToString() ?? "";
+        string paramType = ReceiverTypeText(firstParam);
 
         return paramType == structName ||
                paramType == $"ref {structName}" ||
@@ -959,7 +978,7 @@ public static class StructDeclarationSyntaxExtensions
 
                 return firstParam is not null &&
                        firstParam.Modifiers.Any(m => m.IsKind(SyntaxKind.ThisKeyword)) &&
-                       WithoutWhitespace(firstParam.Type?.ToString() ?? "") == boxType ||
+                       WithoutWhitespace(ReceiverTypeText(firstParam)) == boxType ||
                        genericType is not null && ReceiverParameterNames(method, genericType.Identifier.Text, genericType.Arity, isBox: true) is not null;
             })
             .Select(method => method.Identifier.Text), StringComparer.Ordinal);
@@ -996,7 +1015,7 @@ public static class StructDeclarationSyntaxExtensions
             ParameterSyntax? firstParam = method.ParameterList.Parameters.FirstOrDefault();
 
             if (firstParam is null || !firstParam.Modifiers.Any(modifier => modifier.IsKind(SyntaxKind.ThisKeyword)) ||
-                (firstParam.Type?.ToString() ?? "") != boxType)
+                ReceiverTypeText(firstParam) != boxType)
                 continue;
 
             ITypeSymbol? returnSymbol = compilation.GetSemanticModel(method.SyntaxTree).GetTypeInfo(method.ReturnType).Type;

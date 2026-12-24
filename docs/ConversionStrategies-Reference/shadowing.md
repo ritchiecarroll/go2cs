@@ -628,6 +628,12 @@ A type named like one of golib's namespace keeps its class, because `using go;` 
 the record. (`respellHolderRecords` in `methodHolder.go`; guarded by the behavioral project
 `TransitiveImportNameCollision`, file `wrap/hidden.go`.)
 
+A forwarder of a method the type gets from an embedded field names the type the same way (`enterForwarderHolder`).
+go2cs-gen reads `store_package.store` and `store` as one type when it collects the methods a struct declares, which hide
+the promoted methods of the same name (`ReceiverTypeText`). The common case is a type with its package's own name, in a
+package that imports a subpackage of its own: package `store` with `type store struct{ kinds.Store }`. (Guarded by the
+behavioral project `MethodHolderNames`, file `embeds.go`.)
+
 ### `package_info.cs` names its System attributes through usings, unless the package declares one of their names
 
 A method holder's declaration carries `EditorBrowsable(EditorBrowsableState.Never)`, and each forwarder in the
