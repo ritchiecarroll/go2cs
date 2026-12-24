@@ -80,8 +80,13 @@ func isStringTyped(typ types.Type) bool {
 func (v *Visitor) stringConversionOperand(arg ast.Expr, expr string) string {
 	// A string LITERAL renders as a C# string or a `u8` ROM span — neither is an `@string`, and
 	// both convert to one implicitly, so the cast costs a token and buys the whole conversion.
-	if basicLit, ok := arg.(*ast.BasicLit); ok && basicLit.Kind == token.STRING {
+	if basicLit, ok := unparenthesize(arg).(*ast.BasicLit); ok && basicLit.Kind == token.STRING {
 		return "(@string)" + expr
+	}
+
+	// Joined literals, `Runes("first " + "second")`, are cast as a whole, as the unnamed slice's are.
+	if v.isConstantStringConcat(arg) {
+		return castOf("@string", expr)
 	}
 
 	// A DEFINED string is a [GoType] wrapper; a plain `string` value is ALREADY an `@string` and
