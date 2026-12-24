@@ -86,4 +86,42 @@ partial struct Shown {
 
 public static Shown NewShown(@string s) { return new Shown(new shown((secret)s)); }
 
+partial struct plain {
+}
+
+internal static @string Own⁔(/*this*/ plain _) { return "plain's"; }
+
+partial struct cell<T> {
+    internal T val;
+}
+
+internal static @string Own⁔<T>(/*this*/ cell<T> _) { return "cell's"; }
+
+internal static void Bump⁔<T>(/*this*/ ref cell<T> _Δp0, @string _Δp1) { }
+
+partial struct Cell<T> {
+    /*embed*/ internal plain plain;
+    internal T val;
+}
+
+partial struct OverCell {
+    /*embed*/ public Cell<nint> Cell;
+}
+
+partial struct OverHidden {
+    /*embed*/ internal cell<nint> cell;
+}
+
+partial struct OverPointer {
+    /*embed*/ internal ж<cell<@string>> cell;
+}
+
+partial struct hides {
+    /*embed*/ internal cell<nint> cell;
+}
+
+partial struct OverDeep {
+    /*embed*/ internal hides hides;
+}
+
 } // end dtpmlib_package
