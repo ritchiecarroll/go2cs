@@ -3878,6 +3878,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckRuneLiteralContexts() => CheckTarget("RuneLiteralContexts");
 
     [TestMethod]
+    public void CheckRuneStringConstraint() => CheckTarget("RuneStringConstraint");
+
+    [TestMethod]
     public void CheckRuntimeCallerFrames() => CheckTarget("RuntimeCallerFrames");
 
     [TestMethod]

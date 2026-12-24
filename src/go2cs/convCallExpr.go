@@ -1372,6 +1372,11 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 					return fmt.Sprintf("%s.ToGoString()", expr)
 				}
 
+				// A `string | []rune` union has no golib interface; the type argument decides at run time.
+				if typeParamIsStringRuneUnion(tp) {
+					return fmt.Sprintf("RunesToString(%s)", expr)
+				}
+
 				return fmt.Sprintf("new %s(%s)", targetTypeName, expr)
 			}
 
@@ -4347,6 +4352,9 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				return fmt.Sprintf("%s.ToSlice()", v.convExpr(callExpr.Args[0], nil))
 			case stringDecodeTarget == "[]rune" && typeParamIsByteSeqString(tp):
 				return fmt.Sprintf("slice<%s>(%s.ToGoString())", stringDecodeElem, v.convExpr(callExpr.Args[0], nil))
+			case stringDecodeTarget == "[]rune" && typeParamIsStringRuneUnion(tp):
+				// No golib interface holds a string and a []rune, so the type argument decides at run time.
+				return fmt.Sprintf("ConvertToRunes(%s)", v.convExpr(callExpr.Args[0], nil))
 			}
 		}
 	}

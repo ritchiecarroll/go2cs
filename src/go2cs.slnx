@@ -798,6 +798,7 @@
     <Project Path="tests/Behavioral/ReflectFieldByNameFunc/ReflectFieldByNameFunc.csproj" />
     <Project Path="tests/Behavioral/RootPackageName/RootPackageName.csproj" />
     <Project Path="tests/Behavioral/RootPackageNameLib/RootPackageNameLib.csproj" />
+    <Project Path="tests/Behavioral/RuneStringConstraint/RuneStringConstraint.csproj" />
     <Project Path="tests/Behavioral/SameNameImportAlias/SameNameImportAlias.csproj" />
     <Project Path="tests/Behavioral/SameNameImportAlias/a/foo/SameNameImportAlias.a.foo.csproj" />
     <Project Path="tests/Behavioral/SameNameImportAlias/b/foo/SameNameImportAlias.b.foo.csproj" />
