@@ -478,7 +478,8 @@ public static partial class GoReflect
     /// <returns>The pointee, when <paramref name="box"/> is not nil.</returns>
     [EditorBrowsable(EditorBrowsableState.Never)]
     public static T ValueMethodPointee<T>(ж<T>? box, MethodInfo method) =>
-        box is null || box.IsNilPointer ? throw NilValueMethodReceiver(method) : box.Value;
+        // ValueSlot, not Value: a func variable may hold nil, and Go calls the method on that nil func.
+        box is null || box.IsNilPointer ? throw NilValueMethodReceiver(method) : box.ValueSlot;
 
     // Go's panic for a value method called through a nil *T: panicwrap for a declared method, the nil-pointer fault
     // for a [GoPromoted] one (Go's wrapper dereferences the embed there). GoShellBinding raises it too.
