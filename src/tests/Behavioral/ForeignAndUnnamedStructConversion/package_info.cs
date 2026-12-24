@@ -30,8 +30,8 @@ using static go.main_package;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("7374727563747b417574687a20696e743b204f7264657220696e747d", "laterConfig_Retry")]
-[assembly: GoDynamicTypeLift("7374727563747b42706d20696e747d", "laterBox_V")]
-[assembly: GoDynamicTypeLift("7374727563747b487a20696e747d", "anonBox_V")]
+[assembly: GoDynamicTypeLift("7374727563747b42706d20696e747d", "laterTempo_r")]
+[assembly: GoDynamicTypeLift("7374727563747b487a20696e747d", "convLocal_x")]
 [assembly: GoDynamicTypeLift("7374727563747b506572696f642075696e7436347d", "laterConfig_Profiles")]
 // </ExportedTypeAliases>
 
@@ -45,18 +45,14 @@ using static go.main_package;
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
-[assembly: GoImplicitConv<anonBox_V, hertz>]
-[assembly: GoImplicitConv<anonBox_V, lib.Pitch>]
 [assembly: GoImplicitConv<boxed, lib.Pitch>]
-[assembly: GoImplicitConv<hertz, anonBox_V>]
+[assembly: GoImplicitConv<convLocal_x, hertz>]
+[assembly: GoImplicitConv<convLocal_x, lib.Pitch>]
 [assembly: GoImplicitConv<hertz, convLocal_x>]
 [assembly: GoImplicitConv<hertz, lib.Pitch>]
 [assembly: GoImplicitConv<hertz, other.Pitch>]
-[assembly: GoImplicitConv<laterBox_V, laterTempo_r>]
-[assembly: GoImplicitConv<laterTempo_r, laterBox_V>]
 [assembly: GoImplicitConv<lib.Note, note>]
 [assembly: GoImplicitConv<lib.Pitch, Hertz>]
-[assembly: GoImplicitConv<lib.Pitch, anonBox_V>]
 [assembly: GoImplicitConv<lib.Pitch, boxed>]
 [assembly: GoImplicitConv<lib.Pitch, convLocal_x>]
 [assembly: GoImplicitConv<lib.Pitch, hertz>]
@@ -72,8 +68,8 @@ using static go.main_package;
 
 // The go statements whose goroutine the converter proved cannot recurse, by the file, line and column of
 // their goǃ call: go2cs-gen starts each on golib's bounded stack reservation rather than the Go-scale default.
-[assembly: GoBoundedGoroutine("main.cs", 310, 5, 0)]
-[assembly: GoBoundedGoroutine("main.cs", 469, 5, 1)]
+[assembly: GoBoundedGoroutine("main.cs", 307, 5, 0)]
+[assembly: GoBoundedGoroutine("main.cs", 466, 5, 1)]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -83,7 +79,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA9OAA8glJSClIKCkoKClIKUgpSClJSCgoKCgoKClIKCkoKC+ICAgKKAgICilgAJDICAooCAooKCgpSCgoKUgoKCkoCAooCAooCAooCAooCAooCAooKCgpSCgoKoggAICoKSgICigICigoKClIKCgpSCgoKSgICigICigICigICigICigoKUgoKClIKCgqiCmILIgpSigoKUpoCAgKKCgoKUgoKClIKCgoKUgpKAgKKCgJKUgoKQkpSCgpKkgICigICigoKUgoKUgoKClIKCgpSCgviUgoKCgoKUgoKCgoKCgpSUgoKCgoKClJSCgoKCgoKUlIKCtJSCgoKCqIKUooKClKaUgICAooKCgpSCgoKUgoKCgpSCkoCAooKAkpSCgpCSlIKCkqSAgKKAgKKCgpSCgpSCgoKUgoKClIKC+JSCgoKCgpSCgoKCgoKClJSCgoKCgoKUlIKCgoKCgpSUgoK0lIKCgoKogpSklIKUpKaCgoKUkoKCgoKCgoKClIKCgoKCgoKClKaCgoKClIKCgoKCgoKClIKCgoKCgoKClIKCgoKCgoKUgoKCgoKCgoLKgoKCpoKCgqaCgoKCgqaCgoKCgqaCgoKCtoKClKKmpoKCgpSCpqaCgoKUgqamgoKCpoKCgqaCgoKUlLaUtuaigqaCpoKCgqaigqYACQiCgoKCgoKCgoKCpoKCgoKqgso=", "230-230:1;235-235:1;240-240:1;357-357:1;362-362:1;367-367:1", "", "", "", "302:59,303:9,461:57,462:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA9OAA8glJSClIKCkoKClIKUgpSClJSCgoKCgoKClIKCkoKC+ICAgKKAgICiluyAgKKAgKKCgoKUgoKClIKCgpKAgKKAgKKAgKKAgKKAgKKAgKKCgoKUgoKCqIIACAqCkoCAooCAooKCgpSCgoKUgoKCkoCAooCAooCAooCAooCAooKClIKCgpSCgoKogpiCyIKUooKClKaAgICigoKClIKCgpSCgoKClIKSgICigoCSlIKCkJKUgoKSpICAooCAooKClIKClIKCgpSCgoKUgoL4lIKCgoKClIKCgoKCgoKUlIKCgoKCgpSUgoKCgoKClJSCgrSUgoKCgqiClKKCgpSmlICAgKKCgoKUgoKClIKCgoKUgpKAgKKCgJKUgoKQkpSCgpKkgICigICigoKUgoKUgoKClIKCgpSCgviUgoKCgoKUgoKCgoKCgpSUgoKCgoKClJSCgoKCgoKUlIKCtJSCgoKCqIKUpJSClKSmgoKClJKCgoKCgoKCgpSCgoKCgoKCgpSmgoKCgpSCgoKCgoKCgpSCgoKCgoKCgpSCgoKCgoKClIKCgoKCgoKCyoKCgqaCgoKmgoKCgoKmgoKCgoKmgoKCgraCgpSipqaCgoKUgqamgoKClIKmpoKCgqaCgoKmgoKClJS2lLbmooKmgqaCgoKmooKm6IKCgoKCgoKCgoKmgoKCgqqCyg==", "230-230:1;235-235:1;240-240:1;357-357:1;362-362:1;367-367:1", "", "", "", "299:61,300:9,458:57,459:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -100,12 +96,10 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct anonBox {}
-    internal partial struct anonBox_V {}
     internal partial struct boxed {}
     internal partial struct convLocal_x {}
     internal partial struct foreignBox {}
     internal partial struct laterBox {}
-    internal partial struct laterBox_V {}
     internal partial struct laterConfig {}
     internal partial struct laterConfig_Profiles {}
     internal partial struct laterConfig_Retry {}
