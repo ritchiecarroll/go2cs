@@ -32,6 +32,7 @@ Several Go semantics cannot be written directly in C#, so the converter emits co
   package a pointer method of the same name, whose key is then the same. In that case alone the record also states what
   the box holds, and golib matches it too (`GoReflect.SignatureMatches`):
 
+  <!-- illustration: not converter output -->
   ```csharp
   [GoSigChanDir("next", new Type?[] { typeof(ж<>), typeof(channel<>) }, …, Receiver = typeof(main_package.two<>))]
   ```
