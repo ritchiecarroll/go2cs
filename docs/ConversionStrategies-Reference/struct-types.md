@@ -1072,6 +1072,8 @@ package scope under a function-prefixed name. Two Go type-identity rules ride th
   struct in a generic declaration's field is (`collectGenericStructLifts`): every function that writes the shape names the one
   generic lift, `ask_type<T>` here and `ask_type<E>` there. It is not where an array can be among the lift's type arguments: C# has
   one `array<nint>` for `[2]int` and `[3]int`, and the assertion would take one for the other (`arrayTypeArgumentsReach`).
+  Nor is a struct that holds another unnamed struct or interface (`holdsUnnamedType`): the inner one keeps a lift in each function,
+  and a value of one does not go into the field of the other (CS1503).
   (Guarded by `GenericPointerToLiteralAssert`, values vs Go, and `TestAssertedPointerLiftIsSharedWithoutArrays`.)
 
   <!-- source: src/tests/Behavioral/AnonTypeInsideAssertion/main.cs.target:113-114 -->

@@ -2267,7 +2267,9 @@ With go2cs 1.26.11.1 or earlier the pointer reads false inside one package too, 
 is fixed in go2cs 1.26.12.1. Where the struct names a type parameter, a generic function that returns `&struct{ X T }{v}` and another
 that asks for `a.(*struct{ X E })`, it is fixed in a program (`package main`) that has no array among its type arguments, and
 anywhere under a constraint of basic types (`~int | ~string`). Elsewhere the two still disagree, because C# writes `[2]int` and `[3]int`
-as one type. The struct written out with the type argument, `a.(*struct{ X int })` for `T` = `int`, reads false for the generic
+as one type. They also disagree, in a program too, where the struct holds another unnamed struct or interface:
+`struct{ In struct{ Y T } }`.
+The struct written out with the type argument, `a.(*struct{ X int })` for `T` = `int`, reads false for the generic
 function's value everywhere.
 
 **Workaround.** Give the struct type a name.

@@ -81,6 +81,24 @@ func one[T any](v T) bool {
 	return ok
 }
 
+// A struct that holds another unnamed struct is not found across functions (docs/KnownIssues.md); it builds, and one function that
+// makes and asserts it agrees with itself.
+func nested[T any](v T) (any, bool) {
+	var a any = &struct{ In struct{ Y T } }{struct{ Y T }{v}}
+	p, ok := a.(*struct{ In struct{ Y T } })
+	return p.In.Y, ok
+}
+func mkNested[T any](v T) any { return &struct{ In struct{ Y T } }{struct{ Y T }{v}} }
+func askNested[E any](a any) bool {
+	_, ok := a.(*struct{ In struct{ Y E } })
+	return ok
+}
+func mkRows[T any](v T) any { return &struct{ Rows []struct{ Y T } }{[]struct{ Y T }{{v}, {Y: v}}} }
+func askRows[E any](a any) bool {
+	_, ok := a.(*struct{ Rows []struct{ Y E } })
+	return ok
+}
+
 func main() {
 	fmt.Println(ask[int](mk(1)), ask[string](mk(1)), ask[string](mkOther("s")), ask[[]int](mk([]int{1})), ask[any](mk[any](nil)))
 	fmt.Println(askTwo[string, int](mkTwo("k", 1)), askTwo[string, int](mkSwapped("k", 2)), askTwo[int, string](mkTwo("k", 1)), askTwo[int, int](mkTwo(1, 2)))
@@ -95,6 +113,8 @@ func main() {
 	fmt.Println(lib.Ask[float64](lib.Make(6)))
 	e := mkEarlier([]string{"a", "b", "c"})
 	fmt.Println(askEarlier[string](e), askEarlier[string](e), askEarlier[int](e))
+	fmt.Println(nested(3))
+	fmt.Println(askNested[string](mkNested(1)), askRows[string](mkRows(1)))
 	p := mk(5)
 	m := map[any]int{p: 1}
 	fmt.Println(m[p], p == p, p == mk(5))
