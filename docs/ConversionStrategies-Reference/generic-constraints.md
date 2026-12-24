@@ -1299,7 +1299,7 @@ public static ж<Holder<S, SΔLabeler>> Hold<S, SΔBoth, SΔLabeler>(params vari
 
 An importer names the same type, so an assertion on the result holds:
 
-<!-- source: src/tests/Behavioral/WitnessTypeOwnConstraint/main.cs:75-75 -->
+<!-- source: src/tests/Behavioral/WitnessTypeOwnConstraint/main.cs:80 -->
 ```csharp
     var (h, same) = a._<ж<lib.Holder<tag, lib.LabelerΔshapeDyn<tag>>>>(ᐧ);
 ```

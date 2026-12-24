@@ -689,12 +689,14 @@ another conversion, or a method call. As an argument, an assigned or a returned 
 <!-- source: src/tests/Behavioral/ErasedConversionOperand/main.go:34, 49 -->
 ```go
 fmt.Println("methods:", N(n+o).Half(), N(-n).Half(), N(^n).Half(), N(n|o).Half(), N(n/o).Half())
+…
 fmt.Println("durations:", time.Duration(d+time.Second)*2, float64(time.Duration(d/7)), int64(time.Duration(d/7)))
 ```
 
 <!-- source: src/tests/Behavioral/ErasedConversionOperand/main.cs.target:33, 48 -->
 ```csharp
 fmt.Println("methods:", (n + o).Half(), (-n).Half(), (~n).Half(), ((N)(n | o)).Half(), (n / o).Half());
+…
 fmt.Println("durations:", (d + time.Second) * 2, (float64)(d / 7), (int64)(d / 7));
 ```
 
