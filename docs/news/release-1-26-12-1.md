@@ -138,7 +138,7 @@ well-known modules.
 - In `for x = range seq`, with `x` declared before the loop, `x` has the value of an iterator that calls `yield` once more after the loop
   ended, as in Go, when the program recovers from the panic that follows.
   <!-- Train 39, a5eecb0211 (row 501, claude/c4-day-range-assign 38160d20d1, C4, J189); row RangeFuncAssignVars (goeson.go). Found by random programs. -->
-- A nil func of a defined type is no map key: `m[handler(nil)] = 1` on a `map[any]int` panics as in Go. It stored an entry.
+- A nil func of a defined type as a map key panics, as in Go: `m[handler(nil)] = 1` on a `map[any]int` stored an entry.
   <!-- Train 39, b2f7320d52 (row 503, claude/c4-day-nil-func-key aaf8d2c34a, C4, J201); row MapKeyUpdateAndHashPanic (nilfunckey.go). The same in 1.26.11.1.
        Found by random programs. -->
 - `x := -(3 &^ 1) + n`, with `n` an `int64`, makes `x` an `int64`. Its type was that of an untyped constant: `%T`, a type switch, an interface
@@ -207,10 +207,10 @@ well-known modules.
   shifted by a variable. One conversion alone, `uint8(200) << n`, a declared constant and variables were right.
   <!-- Train 39, coord/const-operand-types 1e7fe83ee9 (row 398, COORD); row ConstShiftAtOperandWidth. The published 1.26.11.1
        gives 500 (probe omd, windows, 2026-12-24). The A reviewer: 22 of 22 units as Go, 11 of them wrong before. -->
-- **A large constant of a type defined over `int` keeps its type.** With `type Size int` and `const big Size = 1 << 40`,
-  `any(big | 1)` held a plain `int`: `%T` printed `int`, a type switch took the `int` case, and a `map[any]string` did not
-  find the key. It concerned expressions whose value is beyond 32 bits; `big` alone was right, and so were types over
-  `int64`, such as `time.Duration`.
+- **A large constant of a type defined over `int` keeps its type.** With `type Size int`, `any(Size(1)<<40 | 1)` held a
+  plain `int`: `%T` printed `int`, a type switch took the `int` case, and a `map[any]string` did not find the key. It
+  concerned expressions whose value is beyond 32 bits; types over `int64`, such as `time.Duration`, were right. A declared
+  constant, `const big Size = 1 << 40`, did not build.
   <!-- The same commit; probe ome. The published 1.26.11.1 writes the same (nint) cast. -->
 - **A constant beside a typed argument takes the type Go infers.** With `type small uint8` and
   `func two[T any](a, b T) T`, the call `two(small(5), 200+50)` gave an `int32`, where Go gives a `small`: `%T`, a type
@@ -224,10 +224,8 @@ well-known modules.
   `labeled` and `sized`, and `sized` embeds `labeled` itself.
   <!-- Train 39, claude/c4-jan-two-declarations b99ae4134c (row 416, C4); row GenericBodyArrayCopies, constraint.go. The
        published 1.26.11.1 does the same (C4). The A reviewer: 43 units, 12 of them wrong before, all as Go. -->
-- **A copy in generic code stays a copy when the variable it came from is assigned as a whole.** After `o := x; x = y`, with `x` a generic
-  struct whose type argument is an array or holds one, `o` had the values of `y` where it was then only stored, `[]slot[E]{o}` or
-  `m[k] = o`. So it was with the parameter of a function literal, a copy made by a `for` statement's init, the receiver of a method value
-  or of a deferred call, an element, `o := x[1]; x = y`, and a type parameter over an array.
+- **A copy of an array element in generic code stays a copy.** After `o := x[1]; x = y`, with `x` a `[2]E` whose elements are arrays
+  themselves, `o` had the element of `y`.
   <!-- Train 39, 015d56d3fb (row 521, COORD, from the second reader's remark on a conversion); row GenericBodyArrayCopies (wholeassign.go).
        The struct forms are right in 1.26.11.1 and never were published wrong; the element and the type parameter over an array are wrong
        there too. Row 522 (COORD), the second reader's three places. -->
@@ -275,7 +273,7 @@ well-known modules.
 - **A func literal that returns a constant expression has its declared result type.** `f := func() int { return 1 + 2 }`, used as a
   value, gave an `int32` to a type switch, to `%T` and to a map with `any` keys, and `func() float64 { return 3 / 2 }` an `int32`
   too. The same for a string or bool type of your own: `f := func() flag { return n > 2 }`, with `type flag bool`, gave a plain `bool`,
-  without the methods of `flag`. `var a int = 6 / 2.0`, a constant that is a whole number, builds.
+  without the methods of `flag`. `var a int = 6 / 2.0`, a constant that is a whole number, did not build.
   <!-- Train 39, claude/p5-jan-constant-results c2a89f65ba (row 442, P5, J36 with J42) and claude/c4-day-literal-result ed7269c3e2 (row
        460, C4); rows FuncLitUntypedConstReturn and FractionalIntConst. The quotient found by the A reviewer. -->
 - **A type switch takes a case that names an alias of an unnamed interface.** With `type Messager = interface{ Message() string }`,
@@ -299,17 +297,13 @@ well-known modules.
   -709.09 on x64, and was -744.44 here. Every other number had Go's bits already.
   <!-- Train 39, claude/c5-math-log-bits 30da8cbe77 (row 490, C5); row MathLogBits; math/amd64/log_asm_impl.cs is a port of
        log_amd64.s. The same difference in 1.26.11.1. -->
-- **An update of a map element whose key is `string(b)` reaches the map.** `m[string(b)] += sum(pair())`, with a call on the right whose
-  results spread or that changes the key, added to a copy and left the map as it was. It does so in none of the releases before this one.
-  <!-- Train 39, claude/c4-day-map-update a0b7fd18d3 (row 475, C4); row OperandOrderAssign (updatebytes.go). Right in 1.26.11.1, wrong
-       since the order of operands was made Go's; never published. -->
 - **A deferred call's receiver runs before its arguments.** `defer lock(mu).release(note(pair()))`, where the receiver is a value and an
   argument holds a call whose results spread, ran the receiver last; so did `go`.
   <!-- Train 39, claude/c4-day-defer-receiver-order c7f0717671 (row 476, C4, J187); row SpreadCalleeOrder (deferreceiver.go). In 1.26.11.1
        most of these forms run in another order than Go's. -->
-- **`p != nil && *p` does not read `p` when it is nil.** With `p` a parameter of type `*bool`, the C# compiler read the pointer whatever the
-  left side said, and the program stopped with a nil dereference, in a `return`, an argument and an `if` alike. `p == nil || *p` was the
-  same. `esbuild` stops there on an async function.
+- **`p != nil && *p` does not read `p` when it is nil.** With `p` a parameter of type `*bool`, the converted program read the pointer whatever
+  the left side said, and stopped with a nil dereference, in a `return`, an argument and an `if` alike. `p == nil || *p` was the
+  same. `esbuild` stopped there on an async function.
   <!-- Train 39, claude/p6-guarded-bool-deref 726f6b8ad6 (row 488, P6); row GuardedNilPointerParamDeref. The compiler writes a && b as a & b
        where b is a plain local or parameter, a ref local too (SDK 10.0.40x and 11.0.101, Release and Debug: COORD, sixteen shapes). The same
        in 1.26.11.1. -->
@@ -329,7 +323,7 @@ well-known modules.
        The same in 1.26.11.1. -->
 - **A constant expression beside an `any` in a generic call keeps Go's default type.** With `func second[T any](a, b T) T`,
   `second(any(1), 1+2)` gave an `int32` where Go gives an `int`. `slices.Contains(list, 1+2)` over a `[]any` and
-  `slices.Contains([]float64{3}, 7/2)` did not build and do now, and `var u uint8 = mask & 200` with a `mask` wider than 64 bits no
+  `slices.Contains([]float64{3}, 7/2)` did not build and do now, and `var u uint8 = mask & 200` with a constant `mask` wider than 64 bits no
   longer panics.
   <!-- Train 39, claude/c2-jan-inferred-any 5d9a1bf418 (row 445, C2, J155); rows GenericUntypedConstInfer (beside.go) and
        WideConstMaskInt. Found by P3. -->
@@ -507,7 +501,7 @@ well-known modules.
   <!-- recoverForms.go isInterfaceMethod; witnessReceiverSnapshot; golib GoFrame.DiscardingCall. -->
 - **A type assertion asks for the exact type.** `v.([4]int)` succeeded for a `[3]int`, `case func() any:` took a
   `func() error`, and `v.(chan int)` succeeded for a `<-chan int`, so a program could send on a receive-only channel. An
-  assertion to an anonymous struct accepted a struct whose fields had the same names and other types. A value of a
+  assertion to an unnamed struct accepted a struct whose fields had the same names and other types. A value of a
   defined func type, `type H func() int`, passed to an `any` arrived as the plain `func() int`. Each now answers as Go
   does, and so do a type switch, `==` between two interfaces and a `map[any]` key. A channel keeps its direction when it
   is stored in a slice, a field, a literal or a variadic argument. A few forms still ignore an array's length
@@ -877,15 +871,6 @@ These are for code that uses `reflect` or `unsafe`. Most of them gave another an
        it is defined over where the marker is a name and not a [N]. On the day's tip fmt.Printf("%T", [][2]E2{}) panicked
        ("descriptor cargo ... disagrees with its stamp"), which 1.26.11.1 printed. Row ReflectNamedArrayIdentity;
        GolibTests DefinedArrayDescriptorTests. -->
-- **A type defined over a defined slice, map, channel or pointer whose elements are arrays keeps their length in `reflect`.** After
-  `type M1 map[string][2]int8; type M2 M1`, `reflect.TypeFor[M2]()` was another type than `reflect.TypeOf` of an `M2`, so a table with
-  `reflect.Type` as its key did not find it.
-  <!-- Train 39, dfce1a75fd (row 520, claude/c1-day-named-over-named 20a56bc59d, C1, its generator's second find of 2026-12-24); rows
-       ReflectDefinedContainerDims, DefinedOverDefinedChannel. Right in 1.26.11.1; wrong since the lengths are part of the type. -->
-  <!-- P2-DIMS-FOLLOWON 3b (COORD ruling 2026-12-08T08:55Z, item v). Guard:
-       src/tests/GolibTests/UnknownArrayLengthNameTests.cs, 4 arms red at ba33430786. -->
-  <!-- P2-DIMS-FOLLOWON E2, branch claude/p2-dims-e2. Guards: ReflectNilSliceDims lines 1c, 1d, 14, b3, b4, b7, c4
-       (red at 20d027bbff) and src/tests/GolibTests/NilContainerBoxTests.cs. -->
 - **`reflect.Value.Convert` between pointer types follows Go's rule.** Converting a pointer to a pointer type Go
   refuses, such as `*int` to `*float64`, now panics with Go's `cannot be converted`, a nil pointer included, where it
   answered a pointer to the same storage. `CanConvert` and `ConvertibleTo` already answered no.
@@ -926,7 +911,7 @@ These are for code that uses `reflect` or `unsafe`. Most of them gave another an
 - **`%p` prints the number `unsafe.Pointer(p)` carries.** `fmt`'s `%p`, `reflect.Value`'s
   `Pointer` and `UnsafePointer`, and the order `fmt` prints a map with pointer keys in, now read the same number as
   `unsafe.Pointer(p)`, so `fmt.Sprintf("%p", p) == fmt.Sprintf("%v", unsafe.Pointer(p))` holds as in Go. A pointer to
-  storage that holds no references reports its pinned address, and the pin lasts as long as the pointer's box. A
+  storage that holds no references reports its pinned address, and the pin lasts as long as the pointer. A
   number read from `reflect.Value.UnsafeAddr` and turned back into a pointer, including through the field's
   underlying type, now names the field, where its first dereference panicked.
   <!-- 2026-11-23 (P1): train 6, merge a61eec7463 (claude/h-pfmt-identity 8426a92c29), COORD's %p ruling 2026-11-22,
@@ -1022,10 +1007,6 @@ These are for code that uses `reflect` or `unsafe`. Most of them gave another an
   when `h` has a defined type over `uintptr`, as `windows.Handle` has.
   <!-- converter convCallExpr.go reinterpretManagedEmission. Behavioral row UnsafePointerWordRead, converter test
        TestUnsafePointerWordReadTakesTheStoredWord. lazygit v0.67.0's integration tests, 2026-12-23. -->
-- **An interface used by its own name and by another package's alias of it builds.** With `type Tty = tty.Tty`, a pointer
-  type converted to both names stopped the C# build with `CS0102`.
-  <!-- go2cs-gen ImplementGenerator.cs emittedPointerPairs; GenTests AliasedInterfacePointerRecordTests. lazygit v0.67.0's gocui
-       with tcell's Tty, 2026-12-23. -->
 - **A slice or string changed by storing its header changes.** `*(*sliceHeader)(ptr) = *(*sliceHeader)(val)`, and a
   store through `reflect.SliceHeader` or `reflect.StringHeader` (`h.Len = n`), lost the write or stopped the program;
   they now change the slice or string. A store through the address of a header field (`p := &h.Len; *p = n`) and a few
@@ -1148,13 +1129,12 @@ These are for code that uses `reflect` or `unsafe`. Most of them gave another an
   `Convert` looked at the value inside, so a `Value` of type `any` that held an `int` could be stored in an `int`, where Go panics.
   <!-- Train 39, 48f1be8453 (row 497, claude/g-reflect-declared-interface 51fc7e6890, G, J107 and J110); row ReflectConvertAssignable
        (declared.go). The same in 1.26.11.1. -->
-- **`reflect` does not take a field's value for a struct with that one field.** An `int` was convertible and assignable to
-  `struct{ N int }`, so `Convert`, `Set`, `Append` and `SetMapIndex` stored it, where Go panics.
+- **`reflect` does not take a field's value for a struct with that one field.** `Convert`, `Set`, `Append` and
+  `SetMapIndex` stored an `int` as a `struct{ N int }`, where Go panics.
   <!-- Train 39, 80385dd4c6 (row 515, claude/g-one-field-struct-convert c4b12b65aa, G, J199); row ReflectConvertAssignable (onefield.go).
        The same in 1.26.11.1. -->
 - **`reflect` keeps the direction of a channel type that is given by itself.** `reflect.TypeOf((*chan<- int)(nil)).Elem()` and
-  `reflect.TypeFor[<-chan T]()` are one-way types, `Value.Call`, `Convert`, `New`, `Set`, `SetMapIndex`, `Append` and `MakeFunc` take and give
-  one-way channels as Go does, and a copy made field by field through `reflect` of a struct with such channels works.
+  `reflect.TypeFor[<-chan T]()` are one-way types, where they were two-way ones.
   <!-- Train 39, claude/c1-day-reflect-call-chan-dir d36201f135 (row 483, C1); row ReflectCallChanDir. Call and Set with a one-way channel
        panicked since the direction of a channel type was first kept; right in 1.26.11.1, never published. A slot whose type does not
        say its direction takes a one-way channel, where Go may stop. go.uber.org/dig v1.19.0 runs with declared constructors. -->
@@ -1179,8 +1159,8 @@ group, which go2cs refuses by name.
   `~string`, `~chan E` and `bool` in a type set, constraints that mix type terms and methods, and a type assertion
   to an instantiated generic interface all convert and run. A site go2cs cannot yet convert is refused by name
   ([Diagnostic codes](../DiagnosticCodes.md): `GO2CS2013`, and `GO2CS2018` for one form of constraint that mixes
-  complex numbers with another type). Within its own package, a generic whose constraint lists methods takes a
-  shape witness, where go2cs refused it with `GO2CS2005`.
+  complex numbers with another type). Within its own package, a generic whose constraint lists methods
+  converts, where go2cs refused it with `GO2CS2005`.
   <!-- Train 22, merges bcc8d85081, dc23d64667, d736e32520, e278c8ca71, a92536875c, e24bf2bb49, 3036fb7bb4,
        dc8e5a33b1, fcd7945088, 4f1c748952 and the rows of the companion page's "Generic code"; the shape witness:
        train 1, merge 5cd4536a09 (the draft's bullet, in full on the companion page). GO2CS2013 and GO2CS2018 read
@@ -1405,7 +1385,7 @@ group, which go2cs refuses by name.
        test/typeparam/issue54537.go is the same as Go now. -->
 - **Names that Go predeclares can be used for your own things in more places**: a type parameter (`[string any]`), a
   local variable named `nil`, and the variable of a type switch. A method whose name starts with a letter that has no
-  case, as in Chinese, is unexported as in Go, and builds.
+  case, as in Chinese, is unexported as in Go, and builds
   ([two forms still do not build](../KnownIssues.md#a-type-named-error-or-string-can-fail-to-build)).
   <!-- Train 39, merge b77d7385a1 (row 227). -->
 - **A `:=` of several values may give a pointer parameter a new pointer.** `n, depth := n.next, 0`, with `n` a
@@ -1434,11 +1414,6 @@ group, which go2cs refuses by name.
        ConstraintOfTwoParameters, SelfArgumentConstraint, SelfConstrainedInterfaceValue, ForeignSelfConstraintValue, InterfaceAsTypeArgument,
        ElidedPointerLiteral, GenericInterfaceConversion, GenericTypeArgumentConstraint, DefinedArrayPointer. Twelve of Go's test programs.
        Read by COORD's second reader in three rounds. An array alone in a constraint stays CS0527 (0f30f5e7af, Known issues). -->
-- **`var v E = a` in generic code no longer asks for a zero value first.** Where the address of `v` is taken, or a function literal
-  writes it, and `E` is an unnamed array, a method of a generic type, or a generic function used as a value, stopped with "the zero value of
-  a type parameter whose type argument is an array has no length".
-  <!-- Train 39, a6a3e1af1e (row 526, COORD, found by random programs); row GenericArrayTypeArgZero (declaredvalue.go). Right in 1.26.11.1 and
-       never published wrong. -->
 - **Constants of different kinds in one expression build**: a constant past 64 bits beside a smaller named one
   (`huge + one`), a shift by a complex constant (`x << (1 + 0i)`), a local constant named `iota`, `T(complex(re, im))`
   for a complex type parameter, and a deferred `println` of more than 16 constants.
@@ -1761,8 +1736,8 @@ group, which go2cs refuses by name.
        GetRefReceiverMethodNamesBySimpleName bind each candidate's receiver; behavioral row
        ForeignAdapterSameNameStruct; GenTests FriendBridgeBoxReceiverTests; COORD GO 121833Z. -->
 - **Converting a module: two packages that spell one
-  anonymous struct now agree on its layout by themselves.** When code such as ccgo's output declares the same
-  anonymous struct in two packages (modernc.org/sqlite's `TLARGE_INTEGER` and modernc.org/libc's `largeInteger`),
+  unnamed struct now agree on its layout by themselves.** When code such as ccgo's output declares the same
+  unnamed struct in two packages (modernc.org/sqlite's `TLARGE_INTEGER` and modernc.org/libc's `largeInteger`),
   a `go2cs -recurse` run now seeds the declaring import so that both packages hold the struct's arrays the same way,
   and a value of it crosses between them by value. Before, this took `-inline-arrays=<import path>#<TypeName>` by
   hand, which still works; converting modernc.org/sqlite for Windows no longer needs it. This was measured on
@@ -1789,6 +1764,10 @@ group, which go2cs refuses by name.
 
 **Types and values of your own names.**
 
+- **An interface used by its own name and by another package's alias of it builds.** With `type Tty = tty.Tty`, a pointer
+  type converted to both names stopped the C# build with `CS0102`.
+  <!-- go2cs-gen ImplementGenerator.cs emittedPointerPairs; GenTests AliasedInterfacePointerRecordTests. lazygit v0.67.0's gocui
+       with tcell's Tty, 2026-12-23. -->
 - A conversion to another package's type builds where your package has a type of the same name: `uv.Key(k)` beside a `Key`
   of your own, as in `charm.land/bubbletea`. A type defined over a struct named `file`, `required`, `scoped` or `await` has
   its fields, and a package variable named by a C# keyword, such as `var char = …`, builds with a large value.
@@ -1870,9 +1849,9 @@ group, which go2cs refuses by name.
        ConstraintAliases (aliaspointer.go). goccy/go-json's table of escapers. CS1503 and CS0311 before; some of the key forms built in
        1.26.11.1 (Known issues says which). -->
 - **The Caddy web server builds and serves as in Go.** `caddy` v2.11.9 with its HTTP server, file server, compression and reverse proxy, 736
-  packages, converts and builds with no change by hand, and answered several hundred requests as Go's does. It takes some seconds to start, where Go's
-  takes a fraction of one. The last piece was a type defined over
-  another package's struct that has arrays and no exported field, as `circl`'s `kyber768.PublicKey` is.
+  packages, converts and builds with no change by hand, and answered some 600 requests over plain HTTP as Go's does, on Linux. It takes some
+  seconds to start, where Go's takes a fraction of one. The last piece was a type defined over another package's struct
+  that has arrays and no exported field, as `circl`'s `kyber768.PublicKey` is.
   <!-- Train 39, 25fb8ab4f2 (row 524, claude/c2-day-unexported-array-wrapper a5c5c59c5a, C2); row ForeignUnexportedArrayWrapper. CS0192 before, in
        1.26.11.1 as well. C2's comparison, 2026-12-24, linux: 104 raw requests one by one, 400 with 50 at once, the 104 again. -->
 - A struct converts to and from a type parameter over struct types, `T(t)` with `[T PlainDate | RFC3339]`, both defined over `time.Time`:
@@ -1991,7 +1970,7 @@ does not build or behaves otherwise:
   module's cgo packages convert with it. The C functions a cgo preamble defines and a package's own `.c` files are
   compiled into a library beside the package (warning `GO2CS2017` names a file the go command links and go2cs does
   not), C can call an `//export`ed Go function back on the same thread, `C.x` reads and writes a C global, and more of
-  C's memory reads as Go's. github.com/mattn/go-sqlite3 converts and compiles. For security, a package's `#cgo`
+  C's memory reads as Go's. github.com/mattn/go-sqlite3 converts, builds and runs. For security, a package's `#cgo`
   flags are held to the go command's list of allowed flags, and on Windows a C library's dependencies are never loaded
   from the current directory or `PATH` ([Limitations](../Limitations.md#cgo)).
   <!-- Train 3, merges 8de0f7ece2, f74b4d7385, 640d45c9eb (-cgo with -recurse, the draft's bullet); train 19, merges
@@ -2108,8 +2087,8 @@ does not build or behaves otherwise:
        relayed by COORD 2026-12-15; readings in Tuning.md's comment beside the section. -->
 - **Faster reslicing, smaller Native AOT builds, and faster method sets.**
   Reslicing inlines again: a string-building benchmark that ran markedly slower on 1.26.11.1 than on 1.26.10.2
-  under the JIT and ReadyToRun is back at the 1.26.10.2 speed (measured on win-x64). golib's pointer boxes keep their
-  per-type tables in one shared holder, so a Native AOT publish of the converted TypeScript parser demo on win-x64 has
+  under the JIT and ReadyToRun is back at the 1.26.10.2 speed (measured on win-x64). The pointers of golib, go2cs's
+  runtime library, keep their per-type tables in one shared holder, so a Native AOT publish of the converted TypeScript parser demo on win-x64 has
   fewer symbol names and a smaller image, and the AOT compiler needs less memory. A program with many types builds
   its method sets, a part of its start, faster (measured on linux-x64).
   <!-- 2026-12-04 (G), the .5 release docs seat: the draft's figures ("about twice as slow", "about 29% fewer symbol
@@ -2423,8 +2402,8 @@ does not build or behaves otherwise:
        where `go2cs -recurse` writes a solution, ..." -->
 - **`go2cs -stdlib` exits 1 when a package fails to convert.** A package that failed for a reason other than
   `-convert-timeout` was named in the log and listed in `failed_packages.txt`, but the run still exited 0. A failed
-  package keeps what its output root already held, so a run into a root seeded from `src/core` read as no change for
-  it, and a run over every `-platforms` target merged a target that had failed a package into the corpus, placing
+  package keeps what its output root already held, so a run into a folder that held an earlier conversion read as no change for
+  it, and a run over every `-platforms` target merged a target that had failed a package into the output, placing
   that package from the targets that converted it as though the failing target did not build it. Every other package
   still converts, and the run then exits 1; a run over every `-platforms` target refuses to merge a target that
   failed a package, and `-platform-census` writes its manifest and then exits 1
@@ -2458,7 +2437,7 @@ does not build or behaves otherwise:
   failed to build with an error that pointed elsewhere, and with no tested importer the run exited 0. A lost file was
   also reported against the first tested package, whether or not it was that package's. Now each such package is
   named with its reason, so is each tested package whose tests import one, which gets no test project, and the run
-  exits 1 ([Command line](../CommandLine.md#option-recurse)). A lost `.cs.auto` review sibling also fails the run, but
+  exits 1 ([Command line](../CommandLine.md#option-recurse)). A lost `.cs.auto` file, a copy written for review only, also fails the run, but
   its package's tests still run, since every file that compiles was written.
   <!-- 2026-12-11 (R): R-RECURSE-TESTCLOSURE-FAILED-EXIT, claude/r-recurse-testclosure, COORD ruling
        20261210T215738Z on P6's measurement 20261210T213056Z (arms A1-A6 at master 85f14bbaf4). Red at e03ca79b7c
@@ -2480,6 +2459,11 @@ does not build or behaves otherwise:
   <!-- P4 seat PROBE-CACHE-SILENT-DROP (COORD 20261211T160413Z), branch claude/p4-probe-cache-silent-drop on master
        85f14bbaf4; red pin TestStackAppendHarvestRecoversADroppedReplay. Found by H's TESTS-CNR twin. -->
 
+<!-- Dropped 2026-12-24 (C2): three entries whose fault no published release had. The published 1.26.11.1 gives Go's answer (one program for each,
+     on linux-x64; row 520's with a map): the update of a map element keyed by string(b) (row 475, a0b7fd18d3), a type over a defined container of arrays in reflect
+     (row 520, dfce1a75fd; guard UnknownArrayLengthNameTests.cs, P2-DIMS-FOLLOWON 3b and E2, ReflectNilSliceDims, NilContainerBoxTests.cs) and
+     `var v E = a` in generic code (row 526, a6a3e1af1e; row GenericArrayTypeArgZero). -->
+
 ## Known issues
 
 - **Newly described: a struct that reaches itself through a generic type of its own package is refused.** Go
@@ -2488,7 +2472,7 @@ does not build or behaves otherwise:
   field of a named, non-generic struct (protobuf's `internal/filedesc` descriptors, `k8s.io/kube-openapi`'s
   `spec.Schema`), go2cs now stores that field in a form .NET loads and the package converts. So does a cycle through a
   named slice or channel type (`type Node struct{ kids Nodes }` with `type Nodes []Node`), a field of a generic or
-  anonymous struct, or a named array. When it closes through a generic type of the package's own (`B` holding a
+  unnamed struct, or a named array. When it closes through a generic type of the package's own (`B` holding a
   `Wrap[A]`), the conversion stops with error `GO2CS2021`, naming the cycle and the field that closes it
   ([Known issues](../KnownIssues.md#struct-load-cycle-refused)).
   <!-- 2026-12-06 (G): claude/g-clr-struct-cycle-diagnose (O1, the diagnostic) and claude/g-clr-struct-twin-fields
@@ -2568,8 +2552,8 @@ does not build or behaves otherwise:
   a link from the README and the milestones table.
   <!-- The owner's text with COORD's review pass (a98c5175be); the links 42541a338c. -->
 - [Known issues](../KnownIssues.md) reads the Native AOT cost again on the published packages
-  (linux-x64), and says what to do when a `nugetgo` package built on 1.26.10.3 meets the 1.26.11.1 packages at
-  restore (NU1107). [The go2cs tool](../DotnetTool.md) says that it downloads Go on first use. The FAQ says which
+  (linux-x64), and says what to do when a `nugetgo` package (a Go module that go2cs publishes converted on
+  nuget.org) built on 1.26.10.3 meets the 1.26.11.1 packages at restore (NU1107). [The go2cs tool](../DotnetTool.md) says that it downloads Go on first use. The FAQ says which
   parts of cgo convert.
   <!-- Batch 318, P4 2df5299bfa (COORD 2026-11-20 07:19Z). Its NEWS change edits the 1.26.11.1 entry itself and needs no
        bullet here. -->
@@ -2587,7 +2571,7 @@ does not build or behaves otherwise:
   move that package to its revision built on 1.26.12.1.
   <!-- src/core/golib/buildTransitive/go.lib.targets, GoBreakFloor 1.26.12.1; the nugetgo modules are rebuilt beside the release (COORD,
        2026-12-22). -->
-- **A Go variadic parameter is `go.variadic<T>`, and the break floor is 1.26.12.1.** A Go function's variadic
+- **A Go variadic parameter is `go.variadic<T>`.** A Go function's variadic
   parameter converts to golib's `variadic<T>` pack, where it was a `System.Span<T>`. A spread call `f(s...)` now hands
   the callee the caller's slice, as Go does, so the callee's writes to its elements are kept; they were lost when the
   parameter moved to the heap. Every package whose public methods take a variadic parameter changes its signatures,
@@ -2608,7 +2592,7 @@ does not build or behaves otherwise:
   build failed with CS0433. C# source written by hand against `go.math.rand.v2` writes
   `go.math.rand.v2.rand_package`; the NuGet package keeps its id, `go.math.rand.v2`. One public signature outside the
   package moves with it: `crypto/ecdsa`'s generated adapter `rand_ChaCha8жReader`, whose constructor takes a pointer
-  to `ChaCha8`, now takes it from `go.math.rand.v2`. The break floor, 1.26.12.1, already stops an assembly built
+  to `ChaCha8`, now takes it from `go.math.rand.v2`. Error `GO2CS3002` already stops an assembly built
   against an earlier release.
   <!-- 2026-12-14 (P6): COORD ruling A (inbox/P6 20261214T122314Z), branch claude/p6-major-version-siblings, converter
        commit beec1e9f99; the guard row VersionedImportSiblings. The rule: docs/ConversionStrategies-Reference
@@ -2635,7 +2619,7 @@ does not build or behaves otherwise:
   types gets the warning, where Go would refuse the import.
   <!-- 2026-12-04 (G): train 22, merge 9b71871b51 (claude/c1-oq1-internal-marking 4702a2db75); DiagnosticCodes.md row
        GO2CS0022 at b84fd81611. -->
-- **Error `GO2CS0023` for a hand-written `GoType` interface in the wrong place.** go2cs-gen completes a type inside its package class, a
+- **Error `GO2CS0023` for a hand-written `GoType` interface in the wrong place.** go2cs-gen, the source generator, completes a type inside its package class, a
   class whose name ends in `_package` and that stands in a namespace. An interface declared anywhere else built, and every type
   assertion to it read false. The build stops at it now, and at a struct with fields; a fieldless struct or a type with a
   definition gives a warning. [The C# page](../ConsumingGoFromCSharp.md#how-a-go-declaration-appears-in-c) shows the right place.
@@ -2786,7 +2770,7 @@ does not build or behaves otherwise:
        the folds 577eb7138e, 7286bd1e0e, b1105e20a5; behavioral DeltaNameEdgeCases 1cea7c8bdb. The text: the GO2CS2015
        row of DiagnosticCodes.md and KnownIssues.md "A Go struct field, method or type whose name starts with `Δ`
        refuses its package". -->
-- **One C# type for each anonymous Go type in a package.** A Go struct or interface type written without a name now
+- **One C# type for each unnamed Go type in a package.** A Go struct or interface type written without a name now
   becomes one C# type in each package, which every site that spells it uses, so some generated names a hand-written C#
   file could have named (`Box_T`, `pair_T`) are gone. Those names were never a promise:
   [Public surface](../PublicSurface.md) now lists them as names that can change in any release. Name the declared Go
@@ -2824,8 +2808,8 @@ does not build or behaves otherwise:
   go2cs needs a rebuild to convert into a named number through a type parameter.** golib now converts `T(x)`,
   `uint64(v)`, `float64(v)` and `float32(v)` into or out of a named numeric type argument (`type small uint8`) through
   members the go2cs analyzer gives that type, where it used reflection. A package built by an earlier go2cs has no such
-  members, so the conversion throws `NotSupportedException` ("no numeric wrapper surface"); the release's break floor
-  already refuses to build against such a package (GO2CS3002). Rebuild it with this release.
+  members, so the conversion throws `NotSupportedException` ("no numeric wrapper surface"); the build
+  already stops at such a package (`GO2CS3002`). Rebuild it with this release.
   <!-- 2026-11-28 (P2): the IL2091 numeric-caster seat (COORD rulings 065546Z and 122949Z, P3 read 122533Z SHOULD 2);
        the floor comment in src/core/golib/buildTransitive/go.lib.targets names it. -->
 - **`@new<T>()` of a struct you wrote in C# holds
@@ -2947,7 +2931,7 @@ does not build or behaves otherwise:
 - **In C#, `make<T>()` of a defined map or slice type returns a made value**, as Go's `make` does. It returned the
   type's nil value.
   <!-- Train 39, merge 9931fb811c (row 96). -->
-- **A type assertion to an anonymous struct type needs identical field types**, as in Go. The same field names were
+- **A type assertion to an unnamed struct type needs identical field types**, as in Go. The same field names were
   enough before, so an assertion that succeeded can now fail.
   <!-- Train 39, merge 931429937b (row 84). -->
 - **A func type with an unnamed array in it may not be found by `reflect.Type`.** `reflect` knows the array's length in
