@@ -227,7 +227,7 @@ public static partial class TypeExtensions
     {
         string goName = GoNameAttribute.GoNameOf(wanted);
 
-        if (goName != GoNameAttribute.GoNameOf(method) || !SignaturesMatch(wanted, method, receivers: 0))
+        if (goName != GoNameAttribute.GoNameOf(method) || !SignaturesMatch(wanted, method, receivers: 0) || !GoReflect.SignatureRecordsAgree(wanted, method))
             return false;
 
         return goName.Length == 0 || char.IsUpper(goName[0]) || PackageOf(wanted) == PackageOf(method);

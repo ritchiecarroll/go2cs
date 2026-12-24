@@ -38,6 +38,31 @@ type sliceDoer interface {
 	Do(x int, y []string) (zeroer, error)
 }
 
+// Lengths and directions are part of a signature.
+type takesThree interface{ M(a [3]int) }
+
+type takesFour interface{ M(a [4]int) }
+
+type alsoThree interface{ M(b [3]int) }
+
+type givesThree interface{ M() [3]int }
+
+type givesFour interface{ M() (r [4]int) }
+
+type anyWay interface{ M(c chan int) }
+
+type sendOnly interface{ M(c chan<- int) }
+
+type alsoSendOnly interface{ M(chan<- int) }
+
+type givesReceiver interface{ M() <-chan int }
+
+type givesChannel interface{ M() chan int }
+
+type takesFunc interface{ M(f func([2]int) [3]int) }
+
+type takesOtherFunc interface{ M(f func([2]int) [4]int) }
+
 type number struct{ n int }
 
 func (n number) IsZero() bool { return n.n == 0 }
@@ -82,6 +107,15 @@ func interfaces() {
 	relations("number", reflect.TypeFor[number](), others...)
 	relations("doCloser", reflect.TypeFor[doCloser](), reflect.TypeFor[doer](), reflect.TypeFor[sliceDoer](), reflect.TypeFor[io.Closer]())
 	relations("error", reflect.TypeFor[error](), reflect.TypeFor[interface{ Error() string }](), reflect.TypeFor[fmt.Stringer]())
+	relations("takesThree", reflect.TypeFor[takesThree](), reflect.TypeFor[takesFour](), reflect.TypeFor[alsoThree]())
+	relations("givesThree", reflect.TypeFor[givesThree](), reflect.TypeFor[givesFour](), reflect.TypeFor[interface{ M() [3]int }]())
+	relations("anyWay", reflect.TypeFor[anyWay](), reflect.TypeFor[sendOnly]())
+	relations("sendOnly", reflect.TypeFor[sendOnly](), reflect.TypeFor[anyWay](), reflect.TypeFor[alsoSendOnly]())
+	relations("givesReceiver", reflect.TypeFor[givesReceiver](), reflect.TypeFor[givesChannel]())
+	relations("givesChannel", reflect.TypeFor[givesChannel](), reflect.TypeFor[givesReceiver](), reflect.TypeFor[interface{ M() chan int }]())
+	relations("takesFunc", reflect.TypeFor[takesFunc](), reflect.TypeFor[takesOtherFunc](), reflect.TypeFor[interface {
+		M(func([2]int) [3]int)
+	}]())
 	relations("ReadWriteCloser", reflect.TypeFor[io.ReadWriteCloser](), reflect.TypeFor[io.ReadWriter](), reflect.TypeFor[io.Seeker]())
 
 	var from zeroer = number{3}
