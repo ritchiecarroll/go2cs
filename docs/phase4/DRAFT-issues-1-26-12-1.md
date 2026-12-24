@@ -1,20 +1,20 @@
 # Draft: the GitHub issues for release day, 1.26.12.1
 
 > **A draft. Nothing here is opened** before the 1.26.12.1 release is out, and then only by COORD's word.
-> Read from the open entries of [Known issues](../KnownIssues.md) at `bff6fcd76f`.
+> Read from the open entries of [Known issues](../KnownIssues.md) at `464c3f097c`.
 
-**145 open entries: 132 become 88 issues, and 13 get none** because they describe an environment, a
-packaging limit or a chosen default. Entries with one root share an issue. 44 issues are judged quick and 44 long.
+**149 open entries: 136 become 93 issues, and 13 get none** because they describe an environment, a
+packaging limit or a chosen default. Entries with one root share an issue. 46 issues are judged quick and 47 long.
 
 | Kind | Quick | Long | Together |
 |:--|--:|--:|--:|
-| `silent` | 17 | 18 | 35 |
-| `runtime` | 4 | 7 | 11 |
-| `build` | 19 | 13 | 32 |
-| `native` | 1 | 4 | 5 |
+| `silent` | 19 | 19 | 38 |
+| `runtime` | 4 | 8 | 12 |
+| `build` | 20 | 13 | 33 |
+| `native` | 1 | 5 | 6 |
 | `scheduler` | 0 | 1 | 1 |
-| `performance` | 3 | 1 | 4 |
-| **Together** | **44** | **44** | **88** |
+| `performance` | 2 | 1 | 3 |
+| **Together** | **46** | **47** | **93** |
 
 The judgement comes from reading the entries, not from the code: *quick* means that the entry's cause names one place to
 change. The reason for each is in a comment under the issue in this file.
@@ -25,7 +25,7 @@ It gives the order of the pinned issue, silent first. `native` means Native AOT;
 issue and a [Roadmap](../Roadmap.md) item, linked both ways; the items are at the end. An entry gains "Tracked in #N." when its
 issue has a number.
 
-[The runbook](../GoCorpusMigration.md) also asks for the test that pins each entry. 21 of the 88 have one that names the
+[The runbook](../GoCorpusMigration.md) also asks for the test that pins each entry. 21 of the 93 have one that names the
 gap; the others say nothing about a test.
 
 [ritchiecarroll/go2cs#43](https://github.com/ritchiecarroll/go2cs/issues/43) is open and its cure ships in 1.26.12.1. Its entry is
@@ -141,7 +141,16 @@ Labels: `known-limitation`, `behavior-difference`. Kind: `silent`. Judgement: **
 Labels: `known-limitation`, `behavior-difference`. Kind: `silent`. Judgement: **quick**. Pinned by `TestKnownIssueShiftInFloat32LiteralArithmeticPinned`.
 <!-- why quick: The constant folding has to accept one more operator. -->
 
-### 13. Method values of one method have different func pointers (reflect.ValueOf(t.M).Pointer())
+### 13. reflect.ValueOf(t).Pointer() and %p of a reflect.Type are the same for map[string]any and map[string]uint8 (ugorji/go/codec)
+
+- **What you see:** Two types whose printed names begin with the same eight bytes have one number. A map keyed by it finds the entry of the other type: `ugorji/go/codec` answers an error when a value holds a `map[string]any`.
+- **The way around:** Key the map by the `reflect.Type` itself.
+- **The entry:** https://go2cs.net/KnownIssues.html#two-reflect-types-can-have-one-pointer-number
+
+Labels: `known-limitation`, `behavior-difference`. Kind: `silent`. Judgement: **quick**.
+<!-- why quick: The number is the first eight bytes of the name; it needs to be one of its own. -->
+
+### 14. Method values of one method have different func pointers (reflect.ValueOf(t.M).Pointer())
 
 - **What you see:** `reflect.ValueOf(t.M).Pointer()` and `%p` differ between two places that write `t.M`, for a value-receiver method. Go gives one number.
 - **The way around:** Take the func value once, keep it in a variable, and compare that variable.
@@ -150,7 +159,7 @@ Labels: `known-limitation`, `behavior-difference`. Kind: `silent`. Judgement: **
 Labels: `known-limitation`, `behavior-difference`. Kind: `silent`. Judgement: **quick**.
 <!-- why quick: Pointer-receiver methods already have one number. -->
 
-### 14. runtime.Caller reports the real file name after a //line comment (goyacc and other generated code)
+### 15. runtime.Caller reports the real file name after a //line comment (goyacc and other generated code)
 
 - **What you see:** After `//line gram.y:123`, a panic, a stack trace or `runtime.Caller` says `parser.go:123`. Go says `gram.y:123`.
 - **The way around:** Read the number against the file that the comment names.
@@ -159,7 +168,7 @@ Labels: `known-limitation`, `behavior-difference`. Kind: `silent`. Judgement: **
 Labels: `known-limitation`, `behavior-difference`. Kind: `silent`. Judgement: **quick**.
 <!-- why quick: The line number is already carried; the name is not. -->
 
-### 15. Taking the address of a promoted field through a nil embedded pointer panics late
+### 16. Taking the address of a promoted field through a nil embedded pointer panics late
 
 - **What you see:** `p := &h.n`, where `n` is promoted from a nil embedded `*conn`, does not panic. The panic comes when `p` is first used, or never.
 - **The way around:** Test the embedded pointer for nil before you take the address.
@@ -168,7 +177,7 @@ Labels: `known-limitation`, `behavior-difference`. Kind: `silent`. Judgement: **
 Labels: `known-limitation`, `behavior-difference`. Kind: `silent`. Judgement: **quick**.
 <!-- why quick: A nil test at the point where the address is taken. -->
 
-### 16. A blank array field prints as [] in a var declaration
+### 17. A blank array field prints as [] in a var declaration
 
 - **What you see:** `var x T`, for `type T struct{ a int; _ [2]int }`, prints `{0 []}`. Go prints `{0 [0 0]}`.
 - **The way around:** Use `T{}` or `new(T)`.
@@ -177,7 +186,7 @@ Labels: `known-limitation`, `behavior-difference`. Kind: `silent`. Judgement: **
 Labels: `known-limitation`, `behavior-difference`. Kind: `silent`. Judgement: **quick**.
 <!-- why quick: One missing constructor call; only printing and `reflect` show it. -->
 
-### 17. A converted program started with & in a shell script ignores kill -QUIT
+### 18. A converted program started with & in a shell script ignores kill -QUIT
 
 - **What you see:** On Linux, `prog &` in a script and then `kill -QUIT` does nothing. A Go program prints its goroutine stacks and ends with status 2.
 - **The way around:** Put `set -m` before the command in the script, or call `signal.Notify(c, syscall.SIGQUIT)`.
@@ -186,7 +195,16 @@ Labels: `known-limitation`, `behavior-difference`. Kind: `silent`. Judgement: **
 Labels: `known-limitation`, `behavior-difference`. Kind: `silent`. Judgement: **quick**.
 <!-- why quick: The handler has to be installed at the start, as Go does. -->
 
-### 18. A portable build run on another platform keeps the build platform's constants (os.O_CREATE is 512 on Linux)
+### 19. A goroutine goes on after runtime.Goexit when a deferred call panics and a function further out recovers
+
+- **What you see:** A function calls `runtime.Goexit`, one of its deferred calls panics, and an outer function recovers that panic. Go then ends the goroutine; go2cs returns from the outer function and goes on.
+- **The way around:** Recover the panic in the function that calls `runtime.Goexit`, or call it again where you recover.
+- **The entry:** https://go2cs.net/KnownIssues.html#a-panic-recovered-further-out-ends-a-runtimegoexit
+
+Labels: `known-limitation`, `behavior-difference`. Kind: `silent`. Judgement: **quick**.
+<!-- why quick: The function that recovers has to ask whether a Goexit was under way. -->
+
+### 20. A portable build run on another platform keeps the build platform's constants (os.O_CREATE is 512 on Linux)
 
 - **What you see:** A program built on macOS without `-r` and run on Linux has `os.O_CREATE` as 512, which Linux reads as `O_TRUNC`. No warning is printed, because both platforms are shipped.
 - **The way around:** Name the platform when you build: `dotnet build -r linux-x64`.
@@ -195,7 +213,7 @@ Labels: `known-limitation`, `behavior-difference`. Kind: `silent`. Judgement: **
 Labels: `known-limitation`, `behavior-difference`. Kind: `silent`. Judgement: **long**, so also a Roadmap item.
 <!-- why long: Go's constants are C# constants, whose value the compiler copies into the program. -->
 
-### 19. fmt.Println and %+v of a sync.Mutex, sync.Once, sync.WaitGroup, sync.Pool or sync.Map show other fields than Go
+### 21. fmt.Println and %+v of a sync.Mutex, sync.Once, sync.WaitGroup, sync.Pool or sync.Map show other fields than Go
 
 - **What you see:** `%+v` of a zero `sync.Mutex` prints `{state:0 sema:0}`; Go prints `{_:{} mu:{state:0 sema:0}}`. A struct that holds one prints differently too, and a used `sync.WaitGroup` prints an address that changes from run to run.
 - **The way around:** Print the fields you mean, or give your struct a `String` method.
@@ -204,7 +222,7 @@ Labels: `known-limitation`, `behavior-difference`. Kind: `silent`. Judgement: **
 Labels: `known-limitation`, `behavior-difference`. Kind: `silent`. Judgement: **long**, so also a Roadmap item.
 <!-- why long: The types are written by hand with fields of their own; each needs Go's fields or a printed form of its own. -->
 
-### 20. A copy of a used sync.WaitGroup shares its count
+### 22. A copy of a used sync.WaitGroup shares its count
 
 - **What you see:** After `a.Add(1)` and `b := a`, `b.Done()` ends `a.Wait()`; in Go the copy counts for itself. `==` on two used `WaitGroup`s, or on structs that hold one, is false where Go compares the counts.
 - **The way around:** Do not copy a `WaitGroup` that has been used: pass a pointer to it. `go vet` reports such copies.
@@ -213,9 +231,9 @@ Labels: `known-limitation`, `behavior-difference`. Kind: `silent`. Judgement: **
 Labels: `known-limitation`, `behavior-difference`. Kind: `silent`. Judgement: **long**, so also a Roadmap item.
 <!-- why long: The hand-written type holds a reference to its state; the state has to move into the value. -->
 
-### 21. Writes through unsafe slice, string and interface headers are lost (reflect.SliceHeader, eface)
+### 23. Writes through unsafe slice, string and interface headers are lost (reflect.SliceHeader, eface)
 
-- **What you see:** A store through a pointer to one field of the header (`p := &h.Len; *p = n`), through generic code or through `reflect` does not reach the slice, string or interface. The next use of the header panics; if there is none, the write is lost.
+- **What you see:** A store through a pointer to one field of the header (`p := &h.Len; *p = n`), through generic code or through `reflect` does not reach the slice, string or interface. The next use of the header panics; if there is none, the write is lost. A Data word stored alone that does not fit the Type leaves the interface as it was.
 - **The way around:** Use `unsafe.Slice`, `unsafe.SliceData`, `unsafe.String` and `unsafe.StringData`, or store to the field directly where the pointer is made.
 - **The entries:**
   - https://go2cs.net/KnownIssues.html#an-interfaces-type-and-data-words-through-unsafe-have-four-limits
@@ -225,7 +243,7 @@ Labels: `known-limitation`, `behavior-difference`. Kind: `silent`. Judgement: **
 Labels: `known-limitation`, `behavior-difference`. Kind: `silent`. Judgement: **long**, so also a Roadmap item. Pinned by `TestInterfaceHeaderFieldStoresCommit`.
 <!-- why long: The header is a copy that is written back at the points the converter knows. -->
 
-### 22. Writes through (*unsafe.Pointer)(unsafe.Pointer(&p)) are lost or panic
+### 24. Writes through (*unsafe.Pointer)(unsafe.Pointer(&p)) are lost or panic
 
 - **What you see:** `a := (*unsafe.Pointer)(unsafe.Pointer(&p)); *a = v` does not change `p`. The reverse, `*(**T)(unsafe.Pointer(&up)) = &x`, panics with `dereference of a managed pointer with no address`.
 - **The way around:** Write `p` through its own type, `p = (*T)(v)`, or keep it in an `atomic.Pointer[T]`.
@@ -236,7 +254,7 @@ Labels: `known-limitation`, `behavior-difference`. Kind: `silent`. Judgement: **
 Labels: `known-limitation`, `behavior-difference`. Kind: `silent`. Judgement: **long**, so also a Roadmap item.
 <!-- why long: Only the written forms the converter recognizes reach the variable. -->
 
-### 23. The address of another package's pointer or interface variable is a copy (&otherpkg.ErrX)
+### 25. The address of another package's pointer or interface variable is a copy (&otherpkg.ErrX)
 
 - **What you see:** `p := &otherpkg.ErrMissing; *p = e` does not change the other package's variable when its type is a pointer or an interface.
 - **The way around:** Assign to the variable by its name. The entry links the cases.
@@ -245,9 +263,9 @@ Labels: `known-limitation`, `behavior-difference`. Kind: `silent`. Judgement: **
 Labels: `known-limitation`, `behavior-difference`. Kind: `silent`. Judgement: **long**, so also a Roadmap item.
 <!-- why long: The declaring package has to publish the variable's own storage. -->
 
-### 24. A pointer made from a uintptr kept in a variable is not equal to the original (map lookups miss, reflect.NewAt gives a zero value)
+### 26. A pointer made from a uintptr kept in a variable is not equal to the original (map lookups miss, reflect.NewAt gives a zero value)
 
-- **What you see:** `n := uintptr(unsafe.Pointer(&s[0])) + 16; y := (*int64)(unsafe.Pointer(n))` reads `s[2]`, but `y == &s[2]` is false. `reflect.NewAt` over such a pointer, with another type, gives a new zero value.
+- **What you see:** `n := uintptr(unsafe.Pointer(&s[0])) + 16; y := (*int64)(unsafe.Pointer(n))` reads `s[2]`, but `y == &s[2]` is false. `reflect.NewAt` over such a pointer, with another type, gives a new zero value. Where the variable is itself an `unsafe.Pointer`, `*(*unsafe.Pointer)(p)` reads a wrong number, and a store can end the program later; `segmentio/encoding/json` has the form.
 - **The way around:** Keep the pointer and not the number: `unsafe.Add(unsafe.Pointer(&s[0]), 16)`.
 - **The entries:**
   - https://go2cs.net/KnownIssues.html#a-pointer-made-from-a-number-kept-in-a-variable-is-not-equal-to-the-variables-own-pointer
@@ -256,7 +274,7 @@ Labels: `known-limitation`, `behavior-difference`. Kind: `silent`. Judgement: **
 Labels: `known-limitation`, `behavior-difference`. Kind: `silent`. Judgement: **long**, so also a Roadmap item.
 <!-- why long: The number does not know its variable. Go's own rules forbid the form, and `go vet` reports it. -->
 
-### 25. Pointers to an array and to its first element are unequal as unsafe.Pointer
+### 27. Pointers to an array and to its first element are unequal as unsafe.Pointer
 
 - **What you see:** `unsafe.Pointer(&x.arr) == unsafe.Pointer(&x.arr[0])` is false, and so is `&arr[0] == (*E)(unsafe.Pointer(&arr))`. A map keyed by such pointers misses.
 - **The way around:** Compare typed pointers of the same kind, element with element: `&arr[0] == &pa[0]`.
@@ -267,7 +285,7 @@ Labels: `known-limitation`, `behavior-difference`. Kind: `silent`. Judgement: **
 Labels: `known-limitation`, `behavior-difference`. Kind: `silent`. Judgement: **long**, so also a Roadmap item.
 <!-- why long: The array and its elements are two places here. -->
 
-### 26. Field addresses minus the struct's address are not the field offsets in a struct that holds a pointer
+### 28. Field addresses minus the struct's address are not the field offsets in a struct that holds a pointer
 
 - **What you see:** `uintptr(unsafe.Pointer(&t.b)) - uintptr(unsafe.Pointer(t))` is a very large number when `T` holds a pointer, string, slice, map or array. Go gives the offset.
 - **The way around:** Use `unsafe.Offsetof(t.b)`, and compare pointers rather than their numbers.
@@ -276,7 +294,7 @@ Labels: `known-limitation`, `behavior-difference`. Kind: `silent`. Judgement: **
 Labels: `known-limitation`, `behavior-difference`. Kind: `silent`. Judgement: **long**, so also a Roadmap item.
 <!-- why long: .NET lays such a struct out in its own order and can move it. -->
 
-### 27. reflect loses the direction of a channel inside a slice, map or array type (<-chan int reads as chan int)
+### 29. reflect loses the direction of a channel inside a slice, map or array type (<-chan int reads as chan int)
 
 - **What you see:** `reflect.TypeOf(map[string]<-chan int{})` prints `map[string]chan int`. Reading gives a two-way channel type with no error; `SetMapIndex`, `Append` and `Send` of a directional channel panic.
 - **The way around:** For reading, ask the value again: `reflect.ValueOf(e.Interface())`. For writing, store the channel in Go code.
@@ -285,7 +303,7 @@ Labels: `known-limitation`, `behavior-difference`. Kind: `silent`. Judgement: **
 Labels: `known-limitation`, `behavior-difference`. Kind: `silent`. Judgement: **long**, so also a Roadmap item.
 <!-- why long: The direction is not part of the C# type. -->
 
-### 28. A slice of an array keeps the old values after a generic function stores into the array (slices.SortFunc, slices.Reverse)
+### 30. A slice of an array keeps the old values after a generic function stores into the array (slices.SortFunc, slices.Reverse)
 
 - **What you see:** `s := a[:]`, then `set(&a, v)` with a generic `set`: `a` has the new values and `s` the old ones. After `slices.SortFunc` on a `[][2]int`, a slice taken of `rows[0]` before the call follows the moved row.
 - **The way around:** Take the slice or the pointer after the call, or constrain the type parameter to the array.
@@ -296,7 +314,7 @@ Labels: `known-limitation`, `behavior-difference`. Kind: `silent`. Judgement: **
 Labels: `known-limitation`, `behavior-difference`. Kind: `silent`. Judgement: **long**, so also a Roadmap item. Pinned by `TestGenericArrayStoreReplacesTheStorage`.
 <!-- why long: A test on every generic store would cost all generic code. -->
 
-### 29. Statement evaluation order: a variable read beside a call that changes it has its old value
+### 31. Statement evaluation order: a variable read beside a call that changes it has its old value
 
 - **What you see:** In a `case` expression, a package variable's initializer (`var x = pick(g, bump())`), `p.a, p.b = f()` and `h.f(h.reset())`, the converted program reads `g`, `p` or `h.f` before the call. Go reads it after. In `fmt.Println(k(h(), f(g())), f(g2()))`, with `g` and `g2` returning two values, `g` runs before `h`.
 - **The way around:** Make the call a statement of its own first: `b := bump()`, then `x := pick(g, b)`.
@@ -308,7 +326,7 @@ Labels: `known-limitation`, `behavior-difference`. Kind: `silent`. Judgement: **
 Labels: `known-limitation`, `behavior-difference`. Kind: `silent`. Judgement: **long**, so also a Roadmap item. Pinned by `TestKnownIssueOperandOrderKeptFormsStayUnhoisted`, `TestAFuncVariableStaysAheadOfItsArguments`, `TestSpreadBeforeALaterSpreadKeepsTheUnitsClosed`.
 <!-- why long: The common statements are ordered; the forms left need a rewrite of the whole statement. -->
 
-### 30. Variables have other values than in Go after an assignment that panicked and was recovered
+### 32. Variables have other values than in Go after an assignment that panicked and was recovered
 
 - **What you see:** After a recovered panic in `x[1], x[3] = 4, 5` with `x[3]` out of range, `x[1]` keeps its old value; Go has stored 4. In `x[k] = bump()` with `k` out of range, `bump` may not have run.
 - **The way around:** Use one statement for each target.
@@ -317,7 +335,7 @@ Labels: `known-limitation`, `behavior-difference`. Kind: `silent`. Judgement: **
 Labels: `known-limitation`, `behavior-difference`. Kind: `silent`. Judgement: **long**, so also a Roadmap item.
 <!-- why long: C# finds every target before it stores one. -->
 
-### 31. recover() stops a panic it should not, or returns nil when it should stop it
+### 33. recover() stops a panic it should not, or returns nil when it should stop it
 
 - **What you see:** In optimized code, a `recover` in a function that the deferred function calls can stop the panic; in Go it returns nil. A deferred func that `reflect.MakeFunc` made from a func literal gets nil where Go recovers.
 - **The way around:** Call `recover` in the deferred function itself.
@@ -328,7 +346,16 @@ Labels: `known-limitation`, `behavior-difference`. Kind: `silent`. Judgement: **
 Labels: `known-limitation`, `behavior-difference`. Kind: `silent`. Judgement: **long**, so also a Roadmap item.
 <!-- why long: go2cs decides from the .NET stack which function was deferred. -->
 
-### 32. runtime.Caller names the enclosing function inside a range-over-func loop with a defer
+### 34. A panic in a range-over-func loop runs the iterator's code after the loop: a transaction commits where Go rolls back
+
+- **What you see:** When the body of a `for ... range` over an iterator function holds a `defer` or can block, and panics, `yield` returns `false` and the iterator goes on, as after a `break`. Go runs only the iterator's deferred functions.
+- **The way around:** Put the loop's body in a function literal and call it there: `for v := range rows { func() { ... }() }`.
+- **The entry:** https://go2cs.net/KnownIssues.html#a-panic-in-a-range-over-func-loop-kept-as-a-foreach-lets-the-iterator-go-on
+
+Labels: `known-limitation`, `behavior-difference`. Kind: `silent`. Judgement: **long**, so also a Roadmap item.
+<!-- why long: Such a loop runs the iterator on a goroutine of its own, and that goroutine is told only that the loop ended. -->
+
+### 35. runtime.Caller names the enclosing function inside a range-over-func loop with a defer
 
 - **What you see:** In the body of a `for ... range` over an iterator function, when the body holds a `defer` or can block, `runtime.Caller` reports `main.f`. Go reports `main.f-range1`.
 - **The way around:** None that keeps the program's behavior.
@@ -337,7 +364,7 @@ Labels: `known-limitation`, `behavior-difference`. Kind: `silent`. Judgement: **
 Labels: `known-limitation`, `behavior-difference`. Kind: `silent`. Judgement: **long**, so also a Roadmap item.
 <!-- why long: These loops need a second emitted form. -->
 
-### 33. Anonymous structs of two packages are two types to reflect and type assertions
+### 36. Anonymous structs of two packages are two types to reflect and type assertions
 
 - **What you see:** `lib.Load().([]struct{ N int })` is false when another package made the value, and `reflect.TypeOf` gives two types for one `struct{ X, Y int }`. Go has one type.
 - **The way around:** Name the struct once, or give it an alias, `type Row = struct{ N int }`, and use that name in both packages.
@@ -349,7 +376,7 @@ Labels: `known-limitation`, `behavior-difference`. Kind: `silent`. Judgement: **
 Labels: `known-limitation`, `behavior-difference`. Kind: `silent`. Judgement: **long**, so also a Roadmap item.
 <!-- why long: Each package writes a C# type of its own. -->
 
-### 34. A generic function that takes a []*T as []N does not see writes to the slice during the call
+### 37. A generic function that takes a []*T as []N does not see writes to the slice during the call
 
 - **What you see:** A callee with a `[]N` parameter, called with a `[]*T`, reads the old element after a callback replaced it in the caller's slice. A visitor that edits `n.List[i]` during `ast.Walk` is one case.
 - **The way around:** Declare the parameter as `[]*T`, or copy the slice before the call.
@@ -358,7 +385,7 @@ Labels: `known-limitation`, `behavior-difference`. Kind: `silent`. Judgement: **
 Labels: `known-limitation`, `behavior-difference`. Kind: `silent`. Judgement: **long**, so also a Roadmap item.
 <!-- why long: The argument is a copy, element by element. -->
 
-### 35. reflect2.TypeByName returns nil for every type
+### 38. reflect2.TypeByName returns nil for every type
 
 - **What you see:** `reflect2.TypeByName` and `TypeByPackageName` find no type, where Go finds the program's own.
 - **The way around:** Take the type from a value, `reflect2.TypeOf(T{})`, and keep your own map of names.
@@ -369,7 +396,7 @@ Labels: `known-limitation`, `behavior-difference`. Kind: `silent`. Judgement: **
 
 ## Runtime: a panic, a hang or an exit where Go goes on
 
-### 36. goleak.VerifyNone panics with "Failed to parse stack trace"
+### 39. goleak.VerifyNone panics with "Failed to parse stack trace"
 
 - **What you see:** A converted test that calls `goleak.VerifyNone` fails even when it leaks nothing.
 - **The way around:** Do not call goleak's checks in the converted tests.
@@ -378,7 +405,7 @@ Labels: `known-limitation`, `behavior-difference`. Kind: `silent`. Judgement: **
 Labels: `known-limitation`, `behavior-difference`. Kind: `runtime`. Judgement: **quick**.
 <!-- why quick: The panic goes away when the line for another goroutine has a form that Go's parsers accept. Real frames would be long. -->
 
-### 37. time.LoadLocation: "unknown time zone Europe/Berlin" on Windows
+### 40. time.LoadLocation: "unknown time zone Europe/Berlin" on Windows
 
 - **What you see:** `time.LoadLocation` returns an error on Windows for every named zone. The Go program finds the zones of the Go installation it was built with.
 - **The way around:** Import the data: `import _ "time/tzdata"`. Setting `ZONEINFO` or `GOROOT` works too.
@@ -387,7 +414,7 @@ Labels: `known-limitation`, `behavior-difference`. Kind: `runtime`. Judgement: *
 Labels: `known-limitation`, `behavior-difference`. Kind: `runtime`. Judgement: **quick**.
 <!-- why quick: The conversion knows its GOROOT and could record it. -->
 
-### 38. recvmsg / sendmsg through x/sys/unix panic: "cannot be copied to native memory independently"
+### 41. recvmsg / sendmsg through x/sys/unix panic: "cannot be copied to native memory independently"
 
 - **What you see:** On Linux, a `unix.Msghdr` and the `Iovec` it names in one struct, or two headers over one buffer list in descending order, end the program.
 - **The way around:** Allocate the header and the buffer list as separate variables, and give the messages their lists in ascending order.
@@ -396,7 +423,7 @@ Labels: `known-limitation`, `behavior-difference`. Kind: `runtime`. Judgement: *
 Labels: `known-limitation`, `behavior-difference`. Kind: `runtime`. Judgement: **quick**.
 <!-- why quick: Two arrangements are left of a copy that otherwise works. -->
 
-### 39. (*abi.MapType)(unsafe.Pointer(&t.Size_)) panics with "invalid prefix downcast"
+### 42. (*abi.MapType)(unsafe.Pointer(&t.Size_)) panics with "invalid prefix downcast"
 
 - **What you see:** A map's `internal/abi` type descriptor, read from the address of its first field, panics. No Go source is known to do this.
 - **The way around:** Convert `t` itself: `(*abi.MapType)(unsafe.Pointer(t))`.
@@ -405,7 +432,16 @@ Labels: `known-limitation`, `behavior-difference`. Kind: `runtime`. Judgement: *
 Labels: `known-limitation`, `behavior-difference`. Kind: `runtime`. Judgement: **quick**.
 <!-- why quick: One missing case in one conversion. -->
 
-### 40. x/sys/unix Getsockname, Accept and Recvfrom panic on Linux: "field RawSockaddr.Data is a Go array held inline"
+### 43. etcd's server stops at its start: unsafe.Slice: length 10737418240 exceeds the maximum slice length
+
+- **What you see:** A program that maps more than about 2 GB of a file into one `[]byte` panics. etcd's server maps 10 GB by default, and bbolt cannot open a database of more than 1 GB.
+- **The way around:** Start etcd's server with `--quota-backend-bytes=970000000` or less. Keep a bbolt database below 1 GB.
+- **The entry:** https://go2cs.net/KnownIssues.html#mapping-over-2-gb
+
+Labels: `known-limitation`, `behavior-difference`. Kind: `runtime`. Judgement: **long**, so also a Roadmap item.
+<!-- why long: A .NET span holds at most about 2 billion elements. -->
+
+### 44. x/sys/unix Getsockname, Accept and Recvfrom panic on Linux: "field RawSockaddr.Data is a Go array held inline"
 
 - **What you see:** A call of `golang.org/x/sys/unix` that returns a socket address panics, and so does `ReadFrom` of `x/net`'s `ipv4.PacketConn` and `ipv6.PacketConn`. On Windows, `(*windows.Tokenprivileges)(unsafe.Pointer(&b[0]))` fails for the same reason.
 - **The way around:** Use `ReadBatch` with one message in `x/net`, or the function of the same name in the standard `syscall` package. For a struct over bytes, read its fields one by one.
@@ -416,7 +452,7 @@ Labels: `known-limitation`, `behavior-difference`. Kind: `runtime`. Judgement: *
 Labels: `known-limitation`, `behavior-difference`. Kind: `runtime`. Judgement: **long**, so also a Roadmap item.
 <!-- why long: The package takes the address of the array, so its elements are kept outside the struct. -->
 
-### 41. Pointer arithmetic from an array to the next field, or over a matrix, panics (unsafe.Add, unsafe.Slice)
+### 45. Pointer arithmetic from an array to the next field, or over a matrix, panics (unsafe.Add, unsafe.Slice)
 
 - **What you see:** `(*int)(unsafe.Add(unsafe.Pointer(&m[0][0]), i*8))` over a `[3][4]int` panics from `i` 4 on: `a *int that pointer arithmetic moved outside the Go array or variable it was made from`. `unsafe.Slice(&m[0][0], 12)` is refused too. One form, through a `uintptr`, can write outside the array in silence.
 - **The way around:** Declare the storage as one array, `[3 * 4]int`, or walk it row by row. Reach a field from the struct with `unsafe.Offsetof`.
@@ -427,7 +463,7 @@ Labels: `known-limitation`, `behavior-difference`. Kind: `runtime`. Judgement: *
 Labels: `known-limitation`, `behavior-difference`. Kind: `runtime`. Judgement: **long**, so also a Roadmap item.
 <!-- why long: Every array has storage of its own. -->
 
-### 42. An array pointer over bytes or C memory cannot be read: "has no array<T> to dereference"
+### 46. An array pointer over bytes or C memory cannot be read: "has no array<T> to dereference"
 
 - **What you see:** `p := (*[4]byte)(unsafe.Pointer(&b[2]))` converts, and `p[0]` panics when `b` is a view of other memory. So do a kept `(*[1 << 29]uint16)(unsafe.Pointer(&data[0]))` when it is sliced, and such a view passed to a function of another package.
 - **The way around:** Use a slice: `b[:4:4]`, or `unsafe.Slice((*uint16)(unsafe.Pointer(&data[0])), n)`.
@@ -440,7 +476,7 @@ Labels: `known-limitation`, `behavior-difference`. Kind: `runtime`. Judgement: *
 Labels: `known-limitation`, `behavior-difference`. Kind: `runtime`. Judgement: **long**, so also a Roadmap item.
 <!-- why long: A Go array is a .NET array here, and other memory holds none. -->
 
-### 43. A []*A read as []*B, or a map as another map type, through unsafe.Pointer panics
+### 47. A []*A read as []*B, or a map as another map type, through unsafe.Pointer panics
 
 - **What you see:** `*(*[]*B)(unsafe.Pointer(&as))` panics with `dereference of a managed pointer with no address`, also when `A` and `B` have the same fields. So does a whole struct read as another whose pointer field has another defined type.
 - **The way around:** Build the other slice or map in a loop, and copy a struct's fields by name.
@@ -451,7 +487,7 @@ Labels: `known-limitation`, `behavior-difference`. Kind: `runtime`. Judgement: *
 Labels: `known-limitation`, `behavior-difference`. Kind: `runtime`. Judgement: **long**, so also a Roadmap item.
 <!-- why long: A .NET reference has one type. -->
 
-### 44. [N]T as a type argument loses its length: panics "has no length in C#" and "the length of [?]int is not known"
+### 48. [N]T as a type argument loses its length: panics "has no length in C#" and "the length of [?]int is not known"
 
 - **What you see:** A miss in a `Cache[string, [3]int]` panics, and so does `reflect` where it is asked for the length of such a type. Some assertions, `v.(G[[3]int])` for one, accept an array of another length **in silence**.
 - **The way around:** Name the array type, `type row [3]int`, or put the array in a struct, and use that as the type argument.
@@ -469,7 +505,7 @@ Labels: `known-limitation`, `behavior-difference`. Kind: `runtime`. Judgement: *
 Labels: `known-limitation`, `behavior-difference`. Kind: `runtime`. Judgement: **long**, so also a Roadmap item.
 <!-- why long: C# has one type for every `[N]T`. The planned cure puts the length in the type. -->
 
-### 45. A package variable whose initializer starts a goroutine and waits for it hangs
+### 49. A package variable whose initializer starts a goroutine and waits for it hangs
 
 - **What you see:** `var ready = start()` never returns when `start` reaches the goroutine through an interface method, a func variable or a func in a struct, and the goroutine reads a variable of the package. Packages used without a converted `main` also initialize in .NET's order.
 - **The way around:** Do the work in `func init()`.
@@ -478,7 +514,7 @@ Labels: `known-limitation`, `behavior-difference`. Kind: `runtime`. Judgement: *
 Labels: `known-limitation`, `behavior-difference`. Kind: `runtime`. Judgement: **long**, so also a Roadmap item. Pinned by `TestInitChainKnownLimitShapes`.
 <!-- why long: The converter follows direct calls only. -->
 
-### 46. A few arm64 standard-library members throw when called
+### 50. A few arm64 standard-library members throw when called
 
 - **What you see:** On linux-arm64 and osx-arm64, members that Go writes in assembly, such as `getisar0` in `internal/cpu`, have no body and throw. All are internal to the standard library.
 - **The way around:** Do not call them. If your program reaches one, report the call path.
@@ -489,7 +525,16 @@ Labels: `known-limitation`, `behavior-difference`. Kind: `runtime`. Judgement: *
 
 ## Build: the conversion refuses it, or the C# does not build
 
-### 47. CS1501 "No overload for method": a struct that embeds two pointers and another package's type
+### 51. CS0234: a module with a vendor folder converts, and its C# does not build (lazygit)
+
+- **What you see:** A module that carries its dependencies in a `vendor` folder converts with `-recurse` and no error. The C# build stops with many CS0234 errors that a part of a dependency's import path does not exist.
+- **The way around:** Set `GOFLAGS=-mod=mod` for the conversion, into an empty output folder. It may add lines to `go.mod` and `go.sum`, so use a copy of the module.
+- **The entry:** https://go2cs.net/KnownIssues.html#a-module-with-a-vendor-folder-does-not-build
+
+Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **quick**.
+<!-- why quick: The converted package is named by its place in the folder; Go's import path is known and has to be used. -->
+
+### 52. CS1501 "No overload for method": a struct that embeds two pointers and another package's type
 
 - **What you see:** `type T struct { *A; lib.Str; *B }` does not build when a `T` is converted to an interface whose method comes from inside `*B`.
 - **The way around:** Declare the method on `T`: `func (t T) Dec() string { return t.B.Dec() }`.
@@ -498,7 +543,7 @@ Labels: `known-limitation`, `behavior-difference`. Kind: `runtime`. Judgement: *
 Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **quick**.
 <!-- why quick: The generated forward goes to the wrong embed. -->
 
-### 48. CS0111: an interface with unexported methods of one name from two packages
+### 53. CS0111: an interface with unexported methods of one name from two packages
 
 - **What you see:** `type Both interface { lib.A; Sealer }`, where each has its own unexported `seal`, does not build: CS0111.
 - **The way around:** Give the method in your package another name.
@@ -507,7 +552,7 @@ Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **quick**.
 Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **quick**.
 <!-- why quick: The package has to become part of the name, as it is in Go. -->
 
-### 49. A package in a folder named ..._test is left out of a -recurse conversion (CS0234 for whoever imports it)
+### 54. A package in a folder named ..._test is left out of a -recurse conversion (CS0234 for whoever imports it)
 
 - **What you see:** `k8s.io/client-go/kubernetes_test` and any other package whose import path ends in `_test` is not converted with its module, and nothing in the output says so. A program that imports it does not build: CS0234.
 - **The way around:** Copy the module and rename the folder and the imports of it. `go list ./...` shows whether a module has one.
@@ -516,7 +561,7 @@ Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **quick**.
 Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **quick**.
 <!-- why quick: The path alone decides today; the package's own name and files would tell it from external tests. -->
 
-### 50. CS0149 / CS8030: defer func() int { ... }() and go func() int { ... }()
+### 55. CS0149 / CS8030: defer func() int { ... }() and go func() int { ... }()
 
 - **What you see:** A func literal with results that `defer` or `go` calls with no arguments does not build: CS0149, "Method name expected", or CS8030.
 - **The way around:** Give the literal no results, since Go discards them there: `defer func() { ... }()`.
@@ -525,7 +570,7 @@ Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **quick**.
 Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **quick**.
 <!-- why quick: The results can be left out of the C# lambda; the same literal with an argument already builds. -->
 
-### 51. CS0029 / CS1503: append(s, "x") in a generic function, where S is ~[]any
+### 56. CS0029 / CS1503: append(s, "x") in a generic function, where S is ~[]any
 
 - **What you see:** `func more[S ~[]any](s S) S { return append(s, "x") }` does not build. A `byte` variable in place of the constant fails too.
 - **The way around:** Convert the value: `append(s, any("x"))`.
@@ -534,7 +579,7 @@ Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **quick**.
 Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **quick**.
 <!-- why quick: The converter can write the conversion that the way around writes. -->
 
-### 52. CS1503 / CS0315: a type defined over another defined channel type
+### 57. CS1503 / CS0315: a type defined over another defined channel type
 
 - **What you see:** With `type C chan int` and `type C3 C`, `make(C3, 2)`, `len` and `cap` do not build, and neither does `D(c)` between two defined channel types (CS0030).
 - **The way around:** Define the type over the channel itself, `type C3 chan int`, and convert through it, `D((chan int)(c))`.
@@ -543,7 +588,7 @@ Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **quick**.
 Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **quick**.
 <!-- why quick: Other defined types over defined types already work. -->
 
-### 53. CS0030 / CS0029: map and channel values with type parameters ([M ~map[K]V], [C ~chan E])
+### 58. CS0030 / CS0029: map and channel values with type parameters ([M ~map[K]V], [C ~chan E])
 
 - **What you see:** In a generic function, `return M(in)` for a `map[K]V`, `(chan E)(c)`, `(<-chan int)(c)` and a `select` on a `C` do not build.
 - **The way around:** Convert at the call, where the type is concrete, or build the value with `make(M, len(in))` and a copy.
@@ -555,7 +600,7 @@ Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **quick**.
 Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **quick**. Pinned by `TestMapAndChannelIntoTypeParameterKnownIssue`, `TestChanTypeParamSelectAndConversionPinned`.
 <!-- why quick: Slices already have the factory that maps and channels need. -->
 
-### 54. GO2CS2023: a defined type over another package's func or struct alias is refused
+### 59. GO2CS2023: a defined type over another package's func or struct alias is refused
 
 - **What you see:** `type DF lib.FA`, where `lib` has `type FA = func(int) bool`, stops the conversion. A struct alias does the same.
 - **The way around:** Declare the type over the literal: `type DF func(int) bool`.
@@ -564,7 +609,7 @@ Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **quick**. P
 Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **quick**. Pinned by `TestDefinedOverAliasTargetRefused`.
 <!-- why quick: The declaration can be built from the type checker's answer instead of the syntax. -->
 
-### 55. Two generic functions constrained by interfaces of one name from two packages do not build
+### 60. Two generic functions constrained by interfaces of one name from two packages do not build
 
 - **What you see:** `kindOf[T aapi.Object]` beside `kindOf2[T bapi.Object]`, both packages named `api`, fails with a type `apiꓸObjectΔshape` that lacks a method.
 - **The way around:** Declare the second constraint in your package: `type bObject interface{ bapi.Object }`.
@@ -573,7 +618,7 @@ Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **quick**. P
 Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **quick**.
 <!-- why quick: The helper's name has to come from the import path. -->
 
-### 56. CS0246 with -tests: a _test package that converts one of the package's structs to its own
+### 61. CS0246 with -tests: a _test package that converts one of the package's structs to its own
 
 - **What you see:** `m := mine(chk.Named{N: "x"})` in a `_test` package can stop the test project from building.
 - **The way around:** Copy the fields: `m := mine{N: v.N}`.
@@ -582,7 +627,7 @@ Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **quick**.
 Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **quick**.
 <!-- why quick: One name has to be written in full. -->
 
-### 57. CS1929 / CS1950: a composite literal A{1, 2} of a type parameter [A ~[2]T]
+### 62. CS1929 / CS1950: a composite literal A{1, 2} of a type parameter [A ~[2]T]
 
 - **What you see:** `A{1, 2}` in a generic function whose type parameter is an array type does not build.
 - **The way around:** Declare and assign: `var a A; a[0], a[1] = 1, 2`.
@@ -591,7 +636,7 @@ Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **quick**.
 Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **quick**.
 <!-- why quick: The converter can write the workaround itself. -->
 
-### 58. CS1929 on Assign: storing an array into another package's struct (unix.IPMreqn)
+### 63. CS1929 on Assign: storing an array into another package's struct (unix.IPMreqn)
 
 - **What you see:** `m.Multiaddr = arr` does not build for a struct whose package holds its arrays inline, such as `golang.org/x/sys/unix`'s `IPMreqn`.
 - **The way around:** Store a literal, or `copy(m.Multiaddr[:], arr[:])`.
@@ -600,7 +645,7 @@ Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **quick**.
 Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **quick**. Pinned by `TestInlineArrayForeignNonLiteralStorePinned`.
 <!-- why quick: The inline array types lack two members. -->
 
-### 59. CS8761: p == nil on a type parameter of mixed kinds ([T ~*int | ~[]int])
+### 64. CS8761: p == nil on a type parameter of mixed kinds ([T ~*int | ~[]int])
 
 - **What you see:** Comparing such a type parameter with `nil` does not build.
 - **The way around:** Write one function for the pointer types and one for the slice types.
@@ -609,7 +654,7 @@ Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **quick**. P
 Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **quick**. Pinned by `TestMixedNilableTypeSetNilCompareKnownIssuePinned`.
 <!-- why quick: One run-time nil test for mixed sets. -->
 
-### 60. GO2CS2018: a constant compared with a complex type parameter that also lists a string
+### 65. GO2CS2018: a constant compared with a complex type parameter that also lists a string
 
 - **What you see:** `v == 1` is refused where the constraint is `interface{ ~complex128 | ~string; Cplx }`, although only the complex type is left.
 - **The way around:** List only the numeric types in the constraint.
@@ -618,7 +663,7 @@ Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **quick**. P
 Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **quick**. Pinned by `TestComplexConstantComparisonRefused`.
 <!-- why quick: The converter has to intersect the constraint's lines, as Go does. -->
 
-### 61. CS0104 / CS0539: a type named like a .NET or go2cs one (List, Stack, error, string)
+### 66. CS0104 / CS0539: a type named like a .NET or go2cs one (List, Stack, error, string)
 
 - **What you see:** `type lists []List[int]` in a test file, `type error interface{...}` and `type string []byte` can stop the build with an ambiguous reference.
 - **The way around:** Give the type another name, `ItemList` or `failure`.
@@ -629,7 +674,7 @@ Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **quick**. P
 Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **quick**.
 <!-- why quick: The generated files have to write these names in full. -->
 
-### 62. CS1503 / CS0030: all("x", "") for a variadic parameter of your own string type (v ...Name)
+### 67. CS1503 / CS0030: all("x", "") for a variadic parameter of your own string type (v ...Name)
 
 - **What you see:** With `type Name string` and `func all(v ...Name)`, `all("x", "")` and `all("x", "a"+"b")` do not build. The first value may be either of them.
 - **The way around:** Convert the value, `all("x", Name(""))`, or name it: `const none = ""` and then `all("x", none)`.
@@ -638,7 +683,7 @@ Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **quick**.
 Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **quick**.
 <!-- why quick: The first value and a named constant are already right; the values after the first need the same conversion. -->
 
-### 63. CS0102: a generic struct that promotes a field named like its type parameter (T)
+### 68. CS0102: a generic struct that promotes a field named like its type parameter (T)
 
 - **What you see:** `type Text struct{ T string }` and `type Pair[T any] struct { Held T; Text }` do not build: CS0102, "already contains a definition for 'T'".
 - **The way around:** Give the type parameter another name: `type Pair[E any] struct { Held E; Text }`.
@@ -647,7 +692,7 @@ Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **quick**.
 Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **quick**.
 <!-- why quick: A field `T` that the struct itself declares already builds; the promoted one needs the same. -->
 
-### 64. CS1061 / CS1929: a method value l.Set of a type declared inside a function
+### 69. CS1061 / CS1929: a method value l.Set of a type declared inside a function
 
 - **What you see:** With `type local base` inside `main`, `f := l.Set` does not build when `Set` is promoted from an embedded field. The call `l.Set(1)` does.
 - **The way around:** Declare the type at package level, or write `f := func(v int) { l.Set(v) }`.
@@ -656,7 +701,7 @@ Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **quick**.
 Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **quick**. Pinned by `TestLocalDefinedMethodValueKnownIssuePinned`.
 <!-- why quick: Package-level types already have the entries. -->
 
-### 65. CS0411: a method value (*p).Set inside a pointer-receiver method
+### 70. CS0411: a method value (*p).Set inside a pointer-receiver method
 
 - **What you see:** `f := (*p).Set` does not build when the method uses its receiver `p` only through `*p`.
 - **The way around:** Write the implicit form: `f := p.Set`.
@@ -665,7 +710,7 @@ Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **quick**. P
 Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **quick**. Pinned by `TestDerefReceiverMethodValueKnownIssuePinned`.
 <!-- why quick: The converter chooses the wrong receiver form for the method. -->
 
-### 66. CS0411 / CS1929 / CS1061: o.Get() on another package's struct that embeds a generic struct (type Outer struct{ Gen[string] })
+### 71. CS0411 / CS1929 / CS1061: o.Get() on another package's struct that embeds a generic struct (type Outer struct{ Gen[string] })
 
 - **What you see:** With `type Outer struct{ Gen[string] }` in package `lib`, `o.Get()` and the method value `o.Get` on a `lib.Outer` do not build in your package: CS0411 or CS1929. For a method with a pointer receiver only the method value fails: CS1061.
 - **The way around:** Name the embed: `o.Gen.Get()`, `f := o.Gen.Tag`.
@@ -674,7 +719,7 @@ Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **quick**. P
 Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **long**, so also a Roadmap item.
 <!-- why long: The entry names no cause, and a value receiver and a pointer receiver fail in different forms. -->
 
-### 67. NETSDK1004 or MSB4018 on Linux and macOS: a C# project that references a local go2cs conversion
+### 72. NETSDK1004 or MSB4018 on Linux and macOS: a C# project that references a local go2cs conversion
 
 - **What you see:** A C# project that references a module converted with plain `-recurse` stops with `NETSDK1004: Assets file ... not found`, or now and then with `MSB4018: The "GenerateDepsFile" task failed unexpectedly`. A solution file that lists the converted projects does the same, and can also stop with CS0234 or CS0246. Conversions made with `-recurse=nuget` are not affected.
 - **The way around:** Name the platform for the whole build: `dotnet build MyApp.csproj -c Release -p:GoTargetOS=linux -p:GoTargetArch=amd64`. The two flags work for a solution too.
@@ -683,7 +728,7 @@ Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **long**, so
 Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **long**, so also a Roadmap item.
 <!-- why long: The library's own default is Windows, and .NET gives your project references to the library that do not name the platform. -->
 
-### 68. GO2CS2025: type parameters constrained to a func type are refused (ginkgo v2, samber/lo/it, ent)
+### 73. GO2CS2025: type parameters constrained to a func type are refused (ginkgo v2, samber/lo/it, ent)
 
 - **What you see:** `func poll[F ~func() (bool, error)](f F)` stops the conversion. `github.com/onsi/ginkgo/v2`, `github.com/samber/lo/it` and `entgo.io/ent`'s `dialect/sql` are refused for this.
 - **The way around:** Use the func type itself as the parameter: `func poll(f func() (bool, error))`. For `lo`, use the root package without `it`.
@@ -694,7 +739,7 @@ Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **long**, so
 Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **long**, so also a Roadmap item. Pinned by `TestFuncTypeParamRefused`.
 <!-- why long: The type parameter has to be erased at the declaration and at every use. Planned. -->
 
-### 69. GO2CS2013: pointer-method constraints ([T any, PT interface{ *T; M() }]) are refused in a few uses (antlr4-go, atlas)
+### 74. GO2CS2013: pointer-method constraints ([T any, PT interface{ *T; M() }]) are refused in a few uses (antlr4-go, atlas)
 
 - **What you see:** The idiom converts, except where `PT` goes on to a function with an unrelated constraint, where the type is another package's unexported one, and where a method of a generic type calls through it. A generic interface used only as a constraint, met at a pointer, is refused or fails with CS0311.
 - **The way around:** Make the wider constraint embed the narrower one, or take the interface as the parameter's type.
@@ -705,7 +750,7 @@ Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **long**, so
 Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **long**, so also a Roadmap item. Pinned by `TestShapeWitnessConstraintOnlyInterfaceKnownIssue`.
 <!-- why long: C# asks the type to declare that it meets the constraint. -->
 
-### 70. CS0315 / CS0311 / CS0535: time.Duration and other packages' value types as type arguments under a method constraint
+### 75. CS0315 / CS0311 / CS0535: time.Duration and other packages' value types as type arguments under a method constraint
 
 - **What you see:** `hours(3 * time.Second)` with `[T interface{ ~int64; String() string }]` does not build, and neither do some calls of another package's generic with such a value, or some calls that pass an interface value such as an `fmt.Stringer`.
 - **The way around:** Declare a type of your own over it with the method: `type seconds time.Duration`.
@@ -716,7 +761,7 @@ Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **long**, so
 Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **long**, so also a Roadmap item. Pinned by `TestForeignValueConstraintOpenShapes`, `TestApproxConstraintOpenShapesPinned`, `TestForwardedInlineLiftNamingAnotherParameterPinned`.
 <!-- why long: A C# struct can implement an interface only in its own assembly. -->
 
-### 71. CS0695 / CS0246: a generic struct under a generic constraint whose methods do not use its type parameter
+### 76. CS0695 / CS0246: a generic struct under a generic constraint whose methods do not use its type parameter
 
 - **What you see:** With `type Marker[U any] interface{ Name() string }`, the call `NameOf(Far[int]{...}, 1)` of `func NameOf[T Marker[U], U any](t T, u U)` does not build. Nor does a package that names a type at one generic struct twice, once with the struct's own type argument for `Marker` and once with another, when the struct has the method through another package's embed.
 - **The way around:** Write the type arguments in the call, `NameOf[Far[int], int](Far[int]{...}, 1)`, or declare the method on the struct.
@@ -725,7 +770,7 @@ Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **long**, so
 Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **long**, so also a Roadmap item.
 <!-- why long: The call is one wrong name in a record; the other case needs two implementations that C# does not allow on one struct. -->
 
-### 72. CS1003 / CS0030: T{X: 5} and conversions of a type parameter constrained to a struct
+### 77. CS1003 / CS0030: T{X: 5} and conversions of a type parameter constrained to a struct
 
 - **What you see:** In `[T ~struct{ X, Y int }]`, the literal `T{X: 5}` and the conversions `point(v)` and `T(p)` do not build.
 - **The way around:** Pass the conversion as a function argument, or convert at the call.
@@ -734,7 +779,7 @@ Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **long**, so
 Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **long**, so also a Roadmap item.
 <!-- why long: C# has neither for a type parameter, so a witness has to be passed in. -->
 
-### 73. Anonymous structs and local types in generic functions do not build (CS0246, CS0234, CS0029)
+### 78. Anonymous structs and local types in generic functions do not build (CS0246, CS0234, CS0029)
 
 - **What you see:** `type pair = struct{ K K; V V }` inside `func f[K comparable, V any]`, `type G[T any] map[string]struct{ V T }`, `A[T](struct{ V T }{v})` and `type BS = Box[struct{ X int }]` are refused or do not build.
 - **The way around:** Declare the struct at package level as a named generic type, `type pair[K comparable, V any] struct{ K K; V V }`.
@@ -747,7 +792,7 @@ Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **long**, so
 Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **long**, so also a Roadmap item. Pinned by `TestGenericLiftKnownIssuesArePinned`, `TestKnownIssueDefinedComponentLiftRefusalsPinned`, `TestKnownIssueGenericLocalComponentEmissionPinned`, `TestKnownIssueAliasAnonStructTypeArgumentRefusedPinned`.
 <!-- why long: The C# name for an anonymous type has to carry type parameters everywhere. -->
 
-### 74. CS0246 / CS0266: returning a value as a generic interface from a generic function
+### 79. CS0246 / CS0266: returning a value as a generic interface from a generic function
 
 - **What you see:** `func f[T any]() Option[T] { return Some[int]{3} }` does not build, nor does one generic type converted to `Named[A]` in one function and `Named[B]` in another.
 - **The way around:** Embed the value in a struct type of your own, `type someInt struct{ Some[int] }`, and return that.
@@ -758,7 +803,7 @@ Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **long**, so
 Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **long**, so also a Roadmap item. Pinned by `TestGenericInterfaceRecordWithTwoChoicesRecordsNeither`.
 <!-- why long: One generated class serves one choice of parameters. -->
 
-### 75. Methods promoted through another package's unexported embed do not build or are refused (GO2CS2016, GO2CS2026, GO2CS0003, CS1061)
+### 80. Methods promoted through another package's unexported embed do not build or are refused (GO2CS2016, GO2CS2026, GO2CS0003, CS1061)
 
 - **What you see:** A struct that gets a method through an unexported field of another package converts in most cases. A few interface conversions, method values, `defer p.Show()` and calls from a third package do not. Some type assertions report false **in silence**.
 - **The way around:** It depends on the form, and each entry gives its own. A func literal, `defer func() { h.Inc() }()`, or a method of your own that calls the promoted one covers most.
@@ -772,7 +817,7 @@ Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **long**, so
 Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **long**, so also a Roadmap item. Pinned by `TestPromotionChainThroughThreePackagesPinned`, `TestKnownIssueForeignUnexportedMethodRecordsNoUnexportedInterface`, `TestKnownIssueForeignUnexportedMethodRunsWithTheDisclosedAnswers`.
 <!-- why long: The unexported field is internal to the other assembly; that package has to publish a way through. -->
 
-### 76. GO2CS2021: a struct that reaches itself through a generic type is refused
+### 81. GO2CS2021: a struct that reaches itself through a generic type is refused
 
 - **What you see:** `type B struct{ kids Wrap[A] }`, where `A` holds a `B`, stops the conversion. A blank field that closes a cycle does too.
 - **The way around:** Make one link a pointer, `kids *Wrap[A]`, or hold the slice directly, `kids []A`.
@@ -781,7 +826,7 @@ Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **long**, so
 Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **long**, so also a Roadmap item. Pinned by `TestStructLoadCycleRefused`.
 <!-- why long: .NET's type loader refuses the type (dotnet/runtime#130068). -->
 
-### 77. GO2CS2022: a generic named pointer type (type G[T any] *T) is refused
+### 82. GO2CS2022: a generic named pointer type (type G[T any] *T) is refused
 
 - **What you see:** `type G[T any] *T`, and `type pt *T` inside a generic function, stop the conversion.
 - **The way around:** Use `*T` directly, or declare one pointer type for each type argument.
@@ -790,7 +835,7 @@ Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **long**, so
 Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **long**, so also a Roadmap item. Pinned by `TestGenericNamedPointerRefused`.
 <!-- why long: The converter, the generator and reflection each need the generic form. -->
 
-### 78. GO2CS2024: a generic type defined over a named interface is refused, and reflect names the interface
+### 83. GO2CS2024: a generic type defined over a named interface is refused, and reflect names the interface
 
 - **What you see:** `type Gen[V any] Lookup[string, V]` stops the conversion. For a type that is not generic, `reflect.TypeFor[Limiter]().Name()` gives the interface's name **in silence**.
 - **The way around:** Declare a generic alias, `type Gen[V any] = Lookup[string, V]`. For the name, use an interface literal: `type Limiter interface{ TypedLimiter[any] }`.
@@ -803,7 +848,7 @@ Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **long**, so
 
 ## Native AOT
 
-### 79. Native AOT: a type assertion panics "cannot close method Lock of main.cache[string,int]"
+### 84. Native AOT: a type assertion panics "cannot close method Lock of main.cache[string,int]"
 
 - **What you see:** In a Native AOT program, `any(&c).(sync.Locker)` panics for a generic struct that embeds a `sync.Mutex`. `reflect.Type.Implements` and `MethodByName` do too.
 - **The way around:** Convert where the type is known, `var l sync.Locker = &c`, or publish without Native AOT.
@@ -812,7 +857,7 @@ Labels: `known-limitation`, `conversion`. Kind: `build`. Judgement: **long**, so
 Labels: `known-limitation`, `behavior-difference`. Kind: `native`. Judgement: **quick**.
 <!-- why quick: The promoted methods are missing from a table that go2cs already writes. -->
 
-### 80. Native AOT: x.(lib.Sealed) panics for a pointer to a generic struct (an interface with an unexported method)
+### 85. Native AOT: x.(lib.Sealed) panics for a pointer to a generic struct (an interface with an unexported method)
 
 - **What you see:** With `type box[T any] struct { lib.V; value T }`, an assertion of `&box[string]{}` to `lib.Sealed`, which has an unexported method, panics with `this Native AOT program holds no compiled code for the types this operation needs`. Go and the JIT answer true.
 - **The way around:** Convert such a pointer to the interface once in the program's code, for each type argument: `var _ lib.Sealed = &box[string]{}` at package level.
@@ -821,7 +866,16 @@ Labels: `known-limitation`, `behavior-difference`. Kind: `native`. Judgement: **
 Labels: `known-limitation`, `behavior-difference`. Kind: `native`. Judgement: **long**, so also a Roadmap item.
 <!-- why long: Native AOT compiles the generic adapter only for the type arguments that the program's code names. -->
 
-### 81. Native AOT: json.Unmarshal in a generic function, reflect.New and json-iterator panic for a map[string][]T of your own type
+### 86. Native AOT on Windows: "compileCallback: no native code for callback type" at the start (syscall.NewCallback in an init, modernc.org/sqlite)
+
+- **What you see:** A program published with Native AOT for Windows stops at its start when an `init` function or a package variable's initializer calls `syscall.NewCallback`. `modernc.org/libc` does, so a program that uses `modernc.org/sqlite` stops too. On the JIT it works.
+- **The way around:** Publish without Native AOT, or make the callback on first use, from `main` or from a function it calls.
+- **The entry:** https://go2cs.net/KnownIssues.html#package-initialization-outside-the-standard-library
+
+Labels: `known-limitation`, `behavior-difference`. Kind: `native`. Judgement: **long**, so also a Roadmap item.
+<!-- why long: The library's initializer runs before the one that registers the callback's native code. -->
+
+### 87. Native AOT: json.Unmarshal in a generic function, reflect.New and json-iterator panic for a map[string][]T of your own type
 
 - **What you see:** `decode[page](s)`, a generic function that calls `json.Unmarshal(..., &v)`, panics with `this Native AOT program holds no compiled code for the types this operation needs` when `page` has a `map[string][]item` field. `encoding/gob`, `encoding/xml`, `reflect.New` and json-iterator do too, for some shapes.
 - **The way around:** Declare the type once as an interface value in the package that defines it: `var _ any = page{}`.
@@ -830,7 +884,7 @@ Labels: `known-limitation`, `behavior-difference`. Kind: `native`. Judgement: **
 Labels: `known-limitation`, `behavior-difference`. Kind: `native`. Judgement: **long**, so also a Roadmap item.
 <!-- why long: go2cs-gen finds the types in the package's own source, and in a generic function the type is still `T`. A part of it is cured on a branch for after 1.26.12.1. -->
 
-### 82. Native AOT: reflect.New, MakeSlice, MakeChan, MakeMap and MakeFunc panic for types built at run time
+### 88. Native AOT: reflect.New, MakeSlice, MakeChan, MakeMap and MakeFunc panic for types built at run time
 
 - **What you see:** `reflect.MakeMap(reflect.MapOf(k, v))` and its kin panic with `this Native AOT program holds no compiled code for the types this operation needs` when nothing in the program uses the type.
 - **The way around:** Use the type once in the program, `map[K]V{}` or `var f func(int8) int16`, or publish without Native AOT.
@@ -841,7 +895,7 @@ Labels: `known-limitation`, `behavior-difference`. Kind: `native`. Judgement: **
 Labels: `known-limitation`, `behavior-difference`. Kind: `native`. Judgement: **long**, so also a Roadmap item.
 <!-- why long: Native AOT cannot create a generic type over value types at run time. -->
 
-### 83. Native AOT publish is slow and the executable is large
+### 89. Native AOT publish is slow and the executable is large
 
 - **What you see:** The README walkthrough's program took about 18 minutes to publish with the 1.26.11.1 packages, as a file of about 150 MB. With 1.26.12.1 the publish is several times faster and the file is larger; the async twins add about 6%.
 - **The way around:** Use the default `dotnet publish` (ReadyToRun). [Tuning](https://go2cs.net/Tuning.html#native-aot-method-body-folding) lists the Native AOT settings.
@@ -854,7 +908,7 @@ Labels: `known-limitation`, `behavior-difference`. Kind: `native`. Judgement: **
 
 ## Goroutines and threads
 
-### 84. Thousands of goroutines end the program: "Failed to create RW mapping for RX memory", or OutOfMemoryException on macOS
+### 90. Thousands of goroutines end the program: "Failed to create RW mapping for RX memory", or OutOfMemoryException on macOS
 
 - **What you see:** Each goroutine is a thread by default. A program ends at about 16,000 goroutines alive on Linux, and at about 2,000 to 3,000 on macOS.
 - **The way around:** Bound the goroutines with a worker pool, or try the experimental M:N scheduler: build with twins and run with `GO2CS_MN=1`.
@@ -868,16 +922,7 @@ Labels: `known-limitation`, `behavior-difference`. Kind: `scheduler`. Judgement:
 
 ## Performance
 
-### 85. The C# compiler takes about an hour on a type with thousands of methods (aws-sdk-go service/ec2)
-
-- **What you see:** The build seems to hang on one project, with the compiler busy on one processor core and no message. `service/ec2` of the AWS SDK for Go, version 1, has more than two thousand methods on one type and takes about an hour on a four-core machine. It does finish, without an error.
-- **The way around:** Let the first build run: a later build in the same configuration compiles the package again only when it changes.
-- **The entry:** https://go2cs.net/KnownIssues.html#a-type-with-thousands-of-methods-takes-the-c-compiler-very-long
-
-Labels: `known-limitation`, `behavior-difference`. Kind: `performance`. Judgement: **quick**.
-<!-- why quick: The cure is written, another form of one generated `switch`, and waits on a branch for the release after 1.26.12.1. -->
-
-### 86. A map with interface keys gets very slow with many NaN keys
+### 91. A map with interface keys gets very slow with many NaN keys
 
 - **What you see:** 40,000 inserts of `m[any(math.NaN())]` take seconds. Go takes milliseconds.
 - **The way around:** Test with `math.IsNaN` before you store, or key the map by `float64`.
@@ -886,7 +931,7 @@ Labels: `known-limitation`, `behavior-difference`. Kind: `performance`. Judgemen
 Labels: `known-limitation`, `behavior-difference`. Kind: `performance`. Judgement: **quick**.
 <!-- why quick: Go gives each NaN a random hash; `map[float64]V` already does. -->
 
-### 87. uintptr(unsafe.Pointer(&b[0])) in a hot loop gets slower with each pass (gorilla/websocket masking)
+### 92. uintptr(unsafe.Pointer(&b[0])) in a hot loop gets slower with each pass (gorilla/websocket masking)
 
 - **What you see:** Code that turns the address of one buffer element into a number many thousands of times, such as `gorilla/websocket`'s frame masking, runs many times slower than in Go.
 - **The way around:** None is known.
@@ -895,7 +940,7 @@ Labels: `known-limitation`, `behavior-difference`. Kind: `performance`. Judgemen
 Labels: `known-limitation`, `behavior-difference`. Kind: `performance`. Judgement: **quick**.
 <!-- why quick: The same pin can be used again instead of adding one. -->
 
-### 88. The first TLS handshake in a process is slow
+### 93. The first TLS handshake in a process is slow
 
 - **What you see:** On Linux, the first TLS request can pass a one-second client timeout. Later ones are faster, but slower than in Go.
 - **The way around:** Give the first request a longer timeout, or make one request when the program starts.
@@ -945,160 +990,168 @@ The numbers below are this draft's own. Each becomes the number GitHub gives.
 > - draft 10: Types declared in a generic function are one type for every instantiation (pointer types, and types with their own type parameters)
 > - draft 11: complex128 `xs[next()] /= b` in generic code gives NaN where Go gives Inf for a zero divisor
 > - draft 12: A float32 constant written with a shift rounds differently from Go
-> - draft 13: Method values of one method have different func pointers (reflect.ValueOf(t.M).Pointer())
-> - draft 14: runtime.Caller reports the real file name after a //line comment (goyacc and other generated code)
-> - draft 15: Taking the address of a promoted field through a nil embedded pointer panics late
-> - draft 16: A blank array field prints as [] in a var declaration
-> - draft 17: A converted program started with & in a shell script ignores kill -QUIT
-> - draft 18: A portable build run on another platform keeps the build platform's constants (os.O_CREATE is 512 on Linux)
-> - draft 19: fmt.Println and %+v of a sync.Mutex, sync.Once, sync.WaitGroup, sync.Pool or sync.Map show other fields than Go
-> - draft 20: A copy of a used sync.WaitGroup shares its count
-> - draft 21: Writes through unsafe slice, string and interface headers are lost (reflect.SliceHeader, eface)
-> - draft 22: Writes through (*unsafe.Pointer)(unsafe.Pointer(&p)) are lost or panic
-> - draft 23: The address of another package's pointer or interface variable is a copy (&otherpkg.ErrX)
-> - draft 24: A pointer made from a uintptr kept in a variable is not equal to the original (map lookups miss, reflect.NewAt gives a zero value)
-> - draft 25: Pointers to an array and to its first element are unequal as unsafe.Pointer
-> - draft 26: Field addresses minus the struct's address are not the field offsets in a struct that holds a pointer
-> - draft 27: reflect loses the direction of a channel inside a slice, map or array type (<-chan int reads as chan int)
-> - draft 28: A slice of an array keeps the old values after a generic function stores into the array (slices.SortFunc, slices.Reverse)
-> - draft 29: Statement evaluation order: a variable read beside a call that changes it has its old value
-> - draft 30: Variables have other values than in Go after an assignment that panicked and was recovered
-> - draft 31: recover() stops a panic it should not, or returns nil when it should stop it
-> - draft 32: runtime.Caller names the enclosing function inside a range-over-func loop with a defer
-> - draft 33: Anonymous structs of two packages are two types to reflect and type assertions
-> - draft 34: A generic function that takes a []*T as []N does not see writes to the slice during the call
-> - draft 35: reflect2.TypeByName returns nil for every type
+> - draft 13: reflect.ValueOf(t).Pointer() and %p of a reflect.Type are the same for map[string]any and map[string]uint8 (ugorji/go/codec)
+> - draft 14: Method values of one method have different func pointers (reflect.ValueOf(t.M).Pointer())
+> - draft 15: runtime.Caller reports the real file name after a //line comment (goyacc and other generated code)
+> - draft 16: Taking the address of a promoted field through a nil embedded pointer panics late
+> - draft 17: A blank array field prints as [] in a var declaration
+> - draft 18: A converted program started with & in a shell script ignores kill -QUIT
+> - draft 19: A goroutine goes on after runtime.Goexit when a deferred call panics and a function further out recovers
+> - draft 20: A portable build run on another platform keeps the build platform's constants (os.O_CREATE is 512 on Linux)
+> - draft 21: fmt.Println and %+v of a sync.Mutex, sync.Once, sync.WaitGroup, sync.Pool or sync.Map show other fields than Go
+> - draft 22: A copy of a used sync.WaitGroup shares its count
+> - draft 23: Writes through unsafe slice, string and interface headers are lost (reflect.SliceHeader, eface)
+> - draft 24: Writes through (*unsafe.Pointer)(unsafe.Pointer(&p)) are lost or panic
+> - draft 25: The address of another package's pointer or interface variable is a copy (&otherpkg.ErrX)
+> - draft 26: A pointer made from a uintptr kept in a variable is not equal to the original (map lookups miss, reflect.NewAt gives a zero value)
+> - draft 27: Pointers to an array and to its first element are unequal as unsafe.Pointer
+> - draft 28: Field addresses minus the struct's address are not the field offsets in a struct that holds a pointer
+> - draft 29: reflect loses the direction of a channel inside a slice, map or array type (<-chan int reads as chan int)
+> - draft 30: A slice of an array keeps the old values after a generic function stores into the array (slices.SortFunc, slices.Reverse)
+> - draft 31: Statement evaluation order: a variable read beside a call that changes it has its old value
+> - draft 32: Variables have other values than in Go after an assignment that panicked and was recovered
+> - draft 33: recover() stops a panic it should not, or returns nil when it should stop it
+> - draft 34: A panic in a range-over-func loop runs the iterator's code after the loop: a transaction commits where Go rolls back
+> - draft 35: runtime.Caller names the enclosing function inside a range-over-func loop with a defer
+> - draft 36: Anonymous structs of two packages are two types to reflect and type assertions
+> - draft 37: A generic function that takes a []*T as []N does not see writes to the slice during the call
+> - draft 38: reflect2.TypeByName returns nil for every type
 >
 > **Runtime: a panic, a hang or an exit where Go goes on**
 >
-> - draft 36: goleak.VerifyNone panics with "Failed to parse stack trace"
-> - draft 37: time.LoadLocation: "unknown time zone Europe/Berlin" on Windows
-> - draft 38: recvmsg / sendmsg through x/sys/unix panic: "cannot be copied to native memory independently"
-> - draft 39: (*abi.MapType)(unsafe.Pointer(&t.Size_)) panics with "invalid prefix downcast"
-> - draft 40: x/sys/unix Getsockname, Accept and Recvfrom panic on Linux: "field RawSockaddr.Data is a Go array held inline"
-> - draft 41: Pointer arithmetic from an array to the next field, or over a matrix, panics (unsafe.Add, unsafe.Slice)
-> - draft 42: An array pointer over bytes or C memory cannot be read: "has no array<T> to dereference"
-> - draft 43: A []*A read as []*B, or a map as another map type, through unsafe.Pointer panics
-> - draft 44: [N]T as a type argument loses its length: panics "has no length in C#" and "the length of [?]int is not known"
-> - draft 45: A package variable whose initializer starts a goroutine and waits for it hangs
-> - draft 46: A few arm64 standard-library members throw when called
+> - draft 39: goleak.VerifyNone panics with "Failed to parse stack trace"
+> - draft 40: time.LoadLocation: "unknown time zone Europe/Berlin" on Windows
+> - draft 41: recvmsg / sendmsg through x/sys/unix panic: "cannot be copied to native memory independently"
+> - draft 42: (*abi.MapType)(unsafe.Pointer(&t.Size_)) panics with "invalid prefix downcast"
+> - draft 43: etcd's server stops at its start: unsafe.Slice: length 10737418240 exceeds the maximum slice length
+> - draft 44: x/sys/unix Getsockname, Accept and Recvfrom panic on Linux: "field RawSockaddr.Data is a Go array held inline"
+> - draft 45: Pointer arithmetic from an array to the next field, or over a matrix, panics (unsafe.Add, unsafe.Slice)
+> - draft 46: An array pointer over bytes or C memory cannot be read: "has no array<T> to dereference"
+> - draft 47: A []*A read as []*B, or a map as another map type, through unsafe.Pointer panics
+> - draft 48: [N]T as a type argument loses its length: panics "has no length in C#" and "the length of [?]int is not known"
+> - draft 49: A package variable whose initializer starts a goroutine and waits for it hangs
+> - draft 50: A few arm64 standard-library members throw when called
 >
 > **Build: the conversion refuses it, or the C# does not build**
 >
-> - draft 47: CS1501 "No overload for method": a struct that embeds two pointers and another package's type
-> - draft 48: CS0111: an interface with unexported methods of one name from two packages
-> - draft 49: A package in a folder named ..._test is left out of a -recurse conversion (CS0234 for whoever imports it)
-> - draft 50: CS0149 / CS8030: defer func() int { ... }() and go func() int { ... }()
-> - draft 51: CS0029 / CS1503: append(s, "x") in a generic function, where S is ~[]any
-> - draft 52: CS1503 / CS0315: a type defined over another defined channel type
-> - draft 53: CS0030 / CS0029: map and channel values with type parameters ([M ~map[K]V], [C ~chan E])
-> - draft 54: GO2CS2023: a defined type over another package's func or struct alias is refused
-> - draft 55: Two generic functions constrained by interfaces of one name from two packages do not build
-> - draft 56: CS0246 with -tests: a _test package that converts one of the package's structs to its own
-> - draft 57: CS1929 / CS1950: a composite literal A{1, 2} of a type parameter [A ~[2]T]
-> - draft 58: CS1929 on Assign: storing an array into another package's struct (unix.IPMreqn)
-> - draft 59: CS8761: p == nil on a type parameter of mixed kinds ([T ~*int | ~[]int])
-> - draft 60: GO2CS2018: a constant compared with a complex type parameter that also lists a string
-> - draft 61: CS0104 / CS0539: a type named like a .NET or go2cs one (List, Stack, error, string)
-> - draft 62: CS1503 / CS0030: all("x", "") for a variadic parameter of your own string type (v ...Name)
-> - draft 63: CS0102: a generic struct that promotes a field named like its type parameter (T)
-> - draft 64: CS1061 / CS1929: a method value l.Set of a type declared inside a function
-> - draft 65: CS0411: a method value (*p).Set inside a pointer-receiver method
-> - draft 66: CS0411 / CS1929 / CS1061: o.Get() on another package's struct that embeds a generic struct (type Outer struct{ Gen[string] })
-> - draft 67: NETSDK1004 or MSB4018 on Linux and macOS: a C# project that references a local go2cs conversion
-> - draft 68: GO2CS2025: type parameters constrained to a func type are refused (ginkgo v2, samber/lo/it, ent)
-> - draft 69: GO2CS2013: pointer-method constraints ([T any, PT interface{ *T; M() }]) are refused in a few uses (antlr4-go, atlas)
-> - draft 70: CS0315 / CS0311 / CS0535: time.Duration and other packages' value types as type arguments under a method constraint
-> - draft 71: CS0695 / CS0246: a generic struct under a generic constraint whose methods do not use its type parameter
-> - draft 72: CS1003 / CS0030: T{X: 5} and conversions of a type parameter constrained to a struct
-> - draft 73: Anonymous structs and local types in generic functions do not build (CS0246, CS0234, CS0029)
-> - draft 74: CS0246 / CS0266: returning a value as a generic interface from a generic function
-> - draft 75: Methods promoted through another package's unexported embed do not build or are refused (GO2CS2016, GO2CS2026, GO2CS0003, CS1061)
-> - draft 76: GO2CS2021: a struct that reaches itself through a generic type is refused
-> - draft 77: GO2CS2022: a generic named pointer type (type G[T any] *T) is refused
-> - draft 78: GO2CS2024: a generic type defined over a named interface is refused, and reflect names the interface
+> - draft 51: CS0234: a module with a vendor folder converts, and its C# does not build (lazygit)
+> - draft 52: CS1501 "No overload for method": a struct that embeds two pointers and another package's type
+> - draft 53: CS0111: an interface with unexported methods of one name from two packages
+> - draft 54: A package in a folder named ..._test is left out of a -recurse conversion (CS0234 for whoever imports it)
+> - draft 55: CS0149 / CS8030: defer func() int { ... }() and go func() int { ... }()
+> - draft 56: CS0029 / CS1503: append(s, "x") in a generic function, where S is ~[]any
+> - draft 57: CS1503 / CS0315: a type defined over another defined channel type
+> - draft 58: CS0030 / CS0029: map and channel values with type parameters ([M ~map[K]V], [C ~chan E])
+> - draft 59: GO2CS2023: a defined type over another package's func or struct alias is refused
+> - draft 60: Two generic functions constrained by interfaces of one name from two packages do not build
+> - draft 61: CS0246 with -tests: a _test package that converts one of the package's structs to its own
+> - draft 62: CS1929 / CS1950: a composite literal A{1, 2} of a type parameter [A ~[2]T]
+> - draft 63: CS1929 on Assign: storing an array into another package's struct (unix.IPMreqn)
+> - draft 64: CS8761: p == nil on a type parameter of mixed kinds ([T ~*int | ~[]int])
+> - draft 65: GO2CS2018: a constant compared with a complex type parameter that also lists a string
+> - draft 66: CS0104 / CS0539: a type named like a .NET or go2cs one (List, Stack, error, string)
+> - draft 67: CS1503 / CS0030: all("x", "") for a variadic parameter of your own string type (v ...Name)
+> - draft 68: CS0102: a generic struct that promotes a field named like its type parameter (T)
+> - draft 69: CS1061 / CS1929: a method value l.Set of a type declared inside a function
+> - draft 70: CS0411: a method value (*p).Set inside a pointer-receiver method
+> - draft 71: CS0411 / CS1929 / CS1061: o.Get() on another package's struct that embeds a generic struct (type Outer struct{ Gen[string] })
+> - draft 72: NETSDK1004 or MSB4018 on Linux and macOS: a C# project that references a local go2cs conversion
+> - draft 73: GO2CS2025: type parameters constrained to a func type are refused (ginkgo v2, samber/lo/it, ent)
+> - draft 74: GO2CS2013: pointer-method constraints ([T any, PT interface{ *T; M() }]) are refused in a few uses (antlr4-go, atlas)
+> - draft 75: CS0315 / CS0311 / CS0535: time.Duration and other packages' value types as type arguments under a method constraint
+> - draft 76: CS0695 / CS0246: a generic struct under a generic constraint whose methods do not use its type parameter
+> - draft 77: CS1003 / CS0030: T{X: 5} and conversions of a type parameter constrained to a struct
+> - draft 78: Anonymous structs and local types in generic functions do not build (CS0246, CS0234, CS0029)
+> - draft 79: CS0246 / CS0266: returning a value as a generic interface from a generic function
+> - draft 80: Methods promoted through another package's unexported embed do not build or are refused (GO2CS2016, GO2CS2026, GO2CS0003, CS1061)
+> - draft 81: GO2CS2021: a struct that reaches itself through a generic type is refused
+> - draft 82: GO2CS2022: a generic named pointer type (type G[T any] *T) is refused
+> - draft 83: GO2CS2024: a generic type defined over a named interface is refused, and reflect names the interface
 >
 > **Native AOT**
 >
-> - draft 79: Native AOT: a type assertion panics "cannot close method Lock of main.cache[string,int]"
-> - draft 80: Native AOT: x.(lib.Sealed) panics for a pointer to a generic struct (an interface with an unexported method)
-> - draft 81: Native AOT: json.Unmarshal in a generic function, reflect.New and json-iterator panic for a map[string][]T of your own type
-> - draft 82: Native AOT: reflect.New, MakeSlice, MakeChan, MakeMap and MakeFunc panic for types built at run time
-> - draft 83: Native AOT publish is slow and the executable is large
+> - draft 84: Native AOT: a type assertion panics "cannot close method Lock of main.cache[string,int]"
+> - draft 85: Native AOT: x.(lib.Sealed) panics for a pointer to a generic struct (an interface with an unexported method)
+> - draft 86: Native AOT on Windows: "compileCallback: no native code for callback type" at the start (syscall.NewCallback in an init, modernc.org/sqlite)
+> - draft 87: Native AOT: json.Unmarshal in a generic function, reflect.New and json-iterator panic for a map[string][]T of your own type
+> - draft 88: Native AOT: reflect.New, MakeSlice, MakeChan, MakeMap and MakeFunc panic for types built at run time
+> - draft 89: Native AOT publish is slow and the executable is large
 >
 > **Goroutines and threads**
 >
-> - draft 84: Thousands of goroutines end the program: "Failed to create RW mapping for RX memory", or OutOfMemoryException on macOS
+> - draft 90: Thousands of goroutines end the program: "Failed to create RW mapping for RX memory", or OutOfMemoryException on macOS
 >
 > **Performance**
 >
-> - draft 85: The C# compiler takes about an hour on a type with thousands of methods (aws-sdk-go service/ec2)
-> - draft 86: A map with interface keys gets very slow with many NaN keys
-> - draft 87: uintptr(unsafe.Pointer(&b[0])) in a hot loop gets slower with each pass (gorilla/websocket masking)
-> - draft 88: The first TLS handshake in a process is slow
+> - draft 91: A map with interface keys gets very slow with many NaN keys
+> - draft 92: uintptr(unsafe.Pointer(&b[0])) in a hot loop gets slower with each pass (gorilla/websocket masking)
+> - draft 93: The first TLS handshake in a process is slow
 
-## The Roadmap items for the 44 long ones
+## The Roadmap items for the 47 long ones
 
 One line each. The number is this draft's own; on release day it becomes a link to the issue, and the issue links back.
 
 **Silent: another result than Go, with no error**
 
-- draft 18: A portable build run on another platform keeps the build platform's constants (os.O_CREATE is 512 on Linux)
-- draft 19: fmt.Println and %+v of a sync.Mutex, sync.Once, sync.WaitGroup, sync.Pool or sync.Map show other fields than Go
-- draft 20: A copy of a used sync.WaitGroup shares its count
-- draft 21: Writes through unsafe slice, string and interface headers are lost (reflect.SliceHeader, eface)
-- draft 22: Writes through (*unsafe.Pointer)(unsafe.Pointer(&p)) are lost or panic
-- draft 23: The address of another package's pointer or interface variable is a copy (&otherpkg.ErrX)
-- draft 24: A pointer made from a uintptr kept in a variable is not equal to the original (map lookups miss, reflect.NewAt gives a zero value)
-- draft 25: Pointers to an array and to its first element are unequal as unsafe.Pointer
-- draft 26: Field addresses minus the struct's address are not the field offsets in a struct that holds a pointer
-- draft 27: reflect loses the direction of a channel inside a slice, map or array type (<-chan int reads as chan int)
-- draft 28: A slice of an array keeps the old values after a generic function stores into the array (slices.SortFunc, slices.Reverse)
-- draft 29: Statement evaluation order: a variable read beside a call that changes it has its old value
-- draft 30: Variables have other values than in Go after an assignment that panicked and was recovered
-- draft 31: recover() stops a panic it should not, or returns nil when it should stop it
-- draft 32: runtime.Caller names the enclosing function inside a range-over-func loop with a defer
-- draft 33: Anonymous structs of two packages are two types to reflect and type assertions
-- draft 34: A generic function that takes a []*T as []N does not see writes to the slice during the call
-- draft 35: reflect2.TypeByName returns nil for every type
+- draft 20: A portable build run on another platform keeps the build platform's constants (os.O_CREATE is 512 on Linux)
+- draft 21: fmt.Println and %+v of a sync.Mutex, sync.Once, sync.WaitGroup, sync.Pool or sync.Map show other fields than Go
+- draft 22: A copy of a used sync.WaitGroup shares its count
+- draft 23: Writes through unsafe slice, string and interface headers are lost (reflect.SliceHeader, eface)
+- draft 24: Writes through (*unsafe.Pointer)(unsafe.Pointer(&p)) are lost or panic
+- draft 25: The address of another package's pointer or interface variable is a copy (&otherpkg.ErrX)
+- draft 26: A pointer made from a uintptr kept in a variable is not equal to the original (map lookups miss, reflect.NewAt gives a zero value)
+- draft 27: Pointers to an array and to its first element are unequal as unsafe.Pointer
+- draft 28: Field addresses minus the struct's address are not the field offsets in a struct that holds a pointer
+- draft 29: reflect loses the direction of a channel inside a slice, map or array type (<-chan int reads as chan int)
+- draft 30: A slice of an array keeps the old values after a generic function stores into the array (slices.SortFunc, slices.Reverse)
+- draft 31: Statement evaluation order: a variable read beside a call that changes it has its old value
+- draft 32: Variables have other values than in Go after an assignment that panicked and was recovered
+- draft 33: recover() stops a panic it should not, or returns nil when it should stop it
+- draft 34: A panic in a range-over-func loop runs the iterator's code after the loop: a transaction commits where Go rolls back
+- draft 35: runtime.Caller names the enclosing function inside a range-over-func loop with a defer
+- draft 36: Anonymous structs of two packages are two types to reflect and type assertions
+- draft 37: A generic function that takes a []*T as []N does not see writes to the slice during the call
+- draft 38: reflect2.TypeByName returns nil for every type
 
 **Runtime: a panic, a hang or an exit where Go goes on**
 
-- draft 40: x/sys/unix Getsockname, Accept and Recvfrom panic on Linux: "field RawSockaddr.Data is a Go array held inline"
-- draft 41: Pointer arithmetic from an array to the next field, or over a matrix, panics (unsafe.Add, unsafe.Slice)
-- draft 42: An array pointer over bytes or C memory cannot be read: "has no array<T> to dereference"
-- draft 43: A []*A read as []*B, or a map as another map type, through unsafe.Pointer panics
-- draft 44: [N]T as a type argument loses its length: panics "has no length in C#" and "the length of [?]int is not known"
-- draft 45: A package variable whose initializer starts a goroutine and waits for it hangs
-- draft 46: A few arm64 standard-library members throw when called
+- draft 43: etcd's server stops at its start: unsafe.Slice: length 10737418240 exceeds the maximum slice length
+- draft 44: x/sys/unix Getsockname, Accept and Recvfrom panic on Linux: "field RawSockaddr.Data is a Go array held inline"
+- draft 45: Pointer arithmetic from an array to the next field, or over a matrix, panics (unsafe.Add, unsafe.Slice)
+- draft 46: An array pointer over bytes or C memory cannot be read: "has no array<T> to dereference"
+- draft 47: A []*A read as []*B, or a map as another map type, through unsafe.Pointer panics
+- draft 48: [N]T as a type argument loses its length: panics "has no length in C#" and "the length of [?]int is not known"
+- draft 49: A package variable whose initializer starts a goroutine and waits for it hangs
+- draft 50: A few arm64 standard-library members throw when called
 
 **Build: the conversion refuses it, or the C# does not build**
 
-- draft 66: CS0411 / CS1929 / CS1061: o.Get() on another package's struct that embeds a generic struct (type Outer struct{ Gen[string] })
-- draft 67: NETSDK1004 or MSB4018 on Linux and macOS: a C# project that references a local go2cs conversion
-- draft 68: GO2CS2025: type parameters constrained to a func type are refused (ginkgo v2, samber/lo/it, ent)
-- draft 69: GO2CS2013: pointer-method constraints ([T any, PT interface{ *T; M() }]) are refused in a few uses (antlr4-go, atlas)
-- draft 70: CS0315 / CS0311 / CS0535: time.Duration and other packages' value types as type arguments under a method constraint
-- draft 71: CS0695 / CS0246: a generic struct under a generic constraint whose methods do not use its type parameter
-- draft 72: CS1003 / CS0030: T{X: 5} and conversions of a type parameter constrained to a struct
-- draft 73: Anonymous structs and local types in generic functions do not build (CS0246, CS0234, CS0029)
-- draft 74: CS0246 / CS0266: returning a value as a generic interface from a generic function
-- draft 75: Methods promoted through another package's unexported embed do not build or are refused (GO2CS2016, GO2CS2026, GO2CS0003, CS1061)
-- draft 76: GO2CS2021: a struct that reaches itself through a generic type is refused
-- draft 77: GO2CS2022: a generic named pointer type (type G[T any] *T) is refused
-- draft 78: GO2CS2024: a generic type defined over a named interface is refused, and reflect names the interface
+- draft 71: CS0411 / CS1929 / CS1061: o.Get() on another package's struct that embeds a generic struct (type Outer struct{ Gen[string] })
+- draft 72: NETSDK1004 or MSB4018 on Linux and macOS: a C# project that references a local go2cs conversion
+- draft 73: GO2CS2025: type parameters constrained to a func type are refused (ginkgo v2, samber/lo/it, ent)
+- draft 74: GO2CS2013: pointer-method constraints ([T any, PT interface{ *T; M() }]) are refused in a few uses (antlr4-go, atlas)
+- draft 75: CS0315 / CS0311 / CS0535: time.Duration and other packages' value types as type arguments under a method constraint
+- draft 76: CS0695 / CS0246: a generic struct under a generic constraint whose methods do not use its type parameter
+- draft 77: CS1003 / CS0030: T{X: 5} and conversions of a type parameter constrained to a struct
+- draft 78: Anonymous structs and local types in generic functions do not build (CS0246, CS0234, CS0029)
+- draft 79: CS0246 / CS0266: returning a value as a generic interface from a generic function
+- draft 80: Methods promoted through another package's unexported embed do not build or are refused (GO2CS2016, GO2CS2026, GO2CS0003, CS1061)
+- draft 81: GO2CS2021: a struct that reaches itself through a generic type is refused
+- draft 82: GO2CS2022: a generic named pointer type (type G[T any] *T) is refused
+- draft 83: GO2CS2024: a generic type defined over a named interface is refused, and reflect names the interface
 
 **Native AOT**
 
-- draft 80: Native AOT: x.(lib.Sealed) panics for a pointer to a generic struct (an interface with an unexported method)
-- draft 81: Native AOT: json.Unmarshal in a generic function, reflect.New and json-iterator panic for a map[string][]T of your own type
-- draft 82: Native AOT: reflect.New, MakeSlice, MakeChan, MakeMap and MakeFunc panic for types built at run time
-- draft 83: Native AOT publish is slow and the executable is large
+- draft 85: Native AOT: x.(lib.Sealed) panics for a pointer to a generic struct (an interface with an unexported method)
+- draft 86: Native AOT on Windows: "compileCallback: no native code for callback type" at the start (syscall.NewCallback in an init, modernc.org/sqlite)
+- draft 87: Native AOT: json.Unmarshal in a generic function, reflect.New and json-iterator panic for a map[string][]T of your own type
+- draft 88: Native AOT: reflect.New, MakeSlice, MakeChan, MakeMap and MakeFunc panic for types built at run time
+- draft 89: Native AOT publish is slow and the executable is large
 
 **Goroutines and threads**
 
-- draft 84: Thousands of goroutines end the program: "Failed to create RW mapping for RX memory", or OutOfMemoryException on macOS
+- draft 90: Thousands of goroutines end the program: "Failed to create RW mapping for RX memory", or OutOfMemoryException on macOS
 
 **Performance**
 
-- draft 88: The first TLS handshake in a process is slow
+- draft 93: The first TLS handshake in a process is slow
