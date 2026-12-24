@@ -1569,12 +1569,19 @@ group, which go2cs refuses by name.
        (row 422), claude/c5-zero-size-embed-forwarder f3f38f4329 (row 423). go-github v89: a program that lists issues with
        paging and a rate limit, and reads a 404, against a local server, and httpsig's signature, as Go, linux/amd64 (C5,
        2026-12-24 09:29Z). The published 1.26.11.1: the conversion fails, CS1514, CS0192. -->
+- `github.com/onsi/ginkgo/v2` and the `it` package of `github.com/samber/lo` convert and run. A type parameter may have a
+  func type as its constraint, `[I ~func(func(T) bool)]`: a call, a `range` over it, an assignment and a conversion are
+  Go's. [Known issues](../KnownIssues.md#func-type-parameter-refused) has the forms that are still refused.
+  <!-- Train 39, C3: claude/c3-jan-func-type-param 56f9581698 (row 424), claude/c3-jan-defined-struct-view be95d94233 (row
+       425); rows ConstraintFuncType, StructViewOfDefinedStruct. Three specs over ginkgo v2.40.1 give Go's report but for one
+       line number, and six functions of lo/it v1.53.0 are as Go, linux/amd64 (C3, 2026-12-24 09:39Z). ginkgo's own tests were
+       not run. The published 1.26.11.1 could not convert either. -->
 
 **Refused by name.** Where go2cs cannot convert a construct, the conversion stops and names it, instead of writing C# that
 does not build or behaves otherwise:
 
 - `GO2CS2024`, a generic type defined over a named interface (`type Gen[V any] Lookup[string, V]`); `GO2CS2025`, a type
-  parameter constrained to a func type; `GO2CS2026`, a method value, deferred call or `go` call bound past another
+  parameter whose constraint has a func type beside a method or another kind of type; `GO2CS2026`, a method value, deferred call or `go` call bound past another
   package's unexported embed and a pointer, where a plain call converts; `GO2CS2027`, a store through
   `*(*unsafe.Pointer)(…)` into a type it cannot reach. [Diagnostic codes](../DiagnosticCodes.md) has every code, and
   [Known issues](../KnownIssues.md) has the way around each.
@@ -2737,7 +2744,8 @@ changes the announcement names.
 | 1a753396e3 | A conversion between two struct types where one is generic builds, and one between two types over `unsafe.Pointer`. |
 | 954221580a | A generic Go type named like a generic .NET type builds. |
 | 1dfc83960f, e1a794937c | Blank receivers and method type parameters, and `T(string)` for a type parameter over `string` and `[]byte`, build. |
-| c8d43a99e6, 98fd598d11 | A type parameter constrained to a func type, and a generic type defined over a named interface, are refused by name: `GO2CS2025` and `GO2CS2024`. |
+| c8d43a99e6, 98fd598d11 | A type parameter whose constraint mixes a func type with a method or another kind of type, and a generic type defined over a named interface, are refused by name: `GO2CS2025` and `GO2CS2024`. |
+| e0e27d621f, 81ea06f419 | A type parameter constrained to a func type converts, and a struct viewed through `unsafe.Pointer` as a type defined over it shares its fields: ginkgo v2 and samber/lo's `it` run. |
 | ec41f18d75, 418a325517 | Another package's generic function takes a value of a third package's type where its body makes a slice, a map or a channel of it, and as a func value. |
 | 579ba5b5ef, 72593acdce | An array reached through a type parameter in a slice, an array or a map has Go's length. |
 | 87e087af87 | A generic type defined over a struct satisfies the interfaces its embedded fields give it. |
