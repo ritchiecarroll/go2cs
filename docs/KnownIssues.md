@@ -2553,12 +2553,17 @@ declares the method (`v.(lib.I)`) works from go2cs 1.26.12.1. These still read f
   struct that has a method of that name still further down, from an interface: `struct { lib.DecodesBelow; own }`, where `own`
   embeds the type that has `Decode`, and in `lib` are `type DecodesBelow struct{ Decodes }` and
   `type Decodes struct{ Decoder }`, with `Decoder` an interface;
-- a type where one of the interface's unexported methods comes from an embedded interface and is the type's only method of
-  that name;
+- a type that has another method of the name of one of the interface's unexported methods, where that one comes from an
+  interface held by a struct of `lib`'s behind an embed `lib` does not export: `type T struct{ lib.Outer }` with a method
+  `m` of its own, and in `lib` `type Outer struct{ inner }` and `type inner struct{ I }`. This is so of `&T{}`. The assertion
+  of a value `T{}` holds, and a call of `m` through it runs `T`'s own method, where Go runs `lib`'s;
 - one of the three refused shapes above.
 
 For a named type, a conversion in the package that declares it, `var _ lib.I = U{}`, makes the assertion to an exported
 interface work where that conversion compiles.
+<!-- 2026-12-24 (P2, claude/p2-jan-sealed-behind-field): a shape dropped, cured: one of the interface's unexported methods from
+     an embedded interface, beside a struct's or below a field of the interface's name. The fourth of the list is what is
+     left of it, and the converter's TestSealedPairsThroughEmbed and row SealedInterfaceThroughEmbed (behind.go) hold it. -->
 <!-- 2026-12-23 (R, claude/r-sealed-two-depths, COORD 20261223T015134Z): two shapes dropped, both cured: several embeds with
      an exported method of the name, at different depths, and a pointer to a generic type (on the JIT; Native AOT not
      measured). The entry "An assertion can miss a pointer to a struct with unexported methods of one name from two other
