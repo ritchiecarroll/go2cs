@@ -3314,16 +3314,16 @@ two cases, and `ConvertibleTo` panics. Compare with a func value that is not nil
 pointer methods this is new since go2cs 1.26.11.1, where neither side had the length: the comparison with a nil func and
 with `TypeFor` answered true there, and the one with a func that is not nil answered false.
 
-It is the same for any func type with an unnamed array in it, such as `func([]byte) [32]byte`, as the key of a map or
-beside `==`. The type of a func value that is not nil, of a parameter or result of a declared function, and of a parameter
-of a func literal has the length. These have not, and are not equal to it: `reflect.TypeOf(T{}).Field(i).Type`, the element
-type of a slice of such funcs, a parameter or result of a method value or of `Value.Method(i)`, `Type()` of a value that
-`Value.Call` returned or that was read from a struct field by reflection, a nil func, `reflect.TypeFor`, and the element
-of a pointer to the func type. So a container that looks up providers by `reflect.Type`, as go.uber.org/dig does, does not
-find one of such a type for a struct field. Where the array is in the result, or inside a func-typed parameter or result,
-this is new since go2cs 1.26.11.1, which dropped the length on both sides and found them equal. `Call`, `Set`, `Append`,
-`SetMapIndex` and `MakeFunc` accept such funcs. Give the func type a name (`type Sum func([]byte) [32]byte`) or the array
-(`type Digest [32]byte`): either makes the types equal in every place above.
+A program that looks up a func type with an unnamed array in it by `reflect.Type`, such as `func([]byte) [32]byte`, may
+not find it; a container for dependencies, as go.uber.org/dig is, looks up that way. The type of a func value that is not
+nil, of a parameter or result of a declared function, and of a parameter of a func literal has the length. These have not,
+and are not equal to it: `reflect.TypeOf(T{}).Field(i).Type`, the element type of a slice of such funcs, a parameter or
+result of a method value or of `Value.Method(i)`, `Type()` of a value that `Value.Call` returned or that was read from a
+struct field by reflection, a nil func, `reflect.TypeFor`, and the element of a pointer to the func type. Where the array
+is in the result, or inside a func-typed parameter or result, this is new since go2cs 1.26.11.1, which dropped the length
+on both sides and found them equal. `Call`, `Set`, `Append`, `SetMapIndex` and `MakeFunc` accept such funcs. Give the func
+type a name (`type Sum func([]byte) [32]byte`) or the array (`type Digest [32]byte`): either makes the types equal in
+every place above.
 
 In go2cs 1.26.11.1, `Type.Len` reads these lengths as 0 instead of panicking. That answer is wrong for every
 array that is not empty: `CanConvert` from a slice of three to `[5]int` answers true, and `Convert`, `reflect.New`
