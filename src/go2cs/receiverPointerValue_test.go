@@ -38,12 +38,16 @@ func (c *ctr) holdIndexAny(m map[any]int) int      { return m[c] }
 func (c *ctr) holdIndexPointer(m map[*ctr]int) int { return m[c] }
 func (c *ctr) holdAssign() { d := c; _ = d }
 func (c *ctr) holdDeclaration() { var i incr = c; _ = i }
+func (c *ctr) holdReAddressed() *ctr { return &*c }
+func (c *ctr) holdReAddressedParens(f func(*ctr)) { f((&(*(c)))) }
 
 func (c *ctr) notSliceShadow() []incr { { c := &ctr{}; return []incr{c} } }
 func (c *ctr) notIndexShadow(m map[incr]int) int { { c := &ctr{}; return m[c] } }
 func (c *ctr) notKeyShadow() map[incr]int { { c := &ctr{}; return map[incr]int{c: 1} } }
 func (c *ctr) notAssignShadow() { { c := &ctr{}; d := c; _ = d } }
 func (c *ctr) notSliceIndex(s []int) int { { c := 0; return s[c] } }
+func (c *ctr) notReAddressedShadow() *ctr { { c := &ctr{}; return &*c } }
+func (c *ctr) notReAddressedField() *int { return &(*c).n }
 func (c *ctr) notFieldKey(m map[int]int) int { return m[c.n] }
 `
 
@@ -81,7 +85,7 @@ func TestReceiverUsedAsPointerValue(t *testing.T) {
 		}
 	}
 
-	if checked != 18 {
-		t.Fatalf("checked %d methods, want 18", checked)
+	if checked != 22 {
+		t.Fatalf("checked %d methods, want 22", checked)
 	}
 }

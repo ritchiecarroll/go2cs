@@ -3560,6 +3560,9 @@ func convertTestVariant(pkg *packages.Package, testEntries []FileEntry, outputPa
 	collectPublicizedTypes(pkg.Types, pkg.Fset)
 	collectSharedAnonTypes(selected, pkg.TypesInfo, pkg.Types)
 
+	// The production pass has declared the lifts that production's public members name.
+	packagePublicMemberAnonTypes = nil
+
 	// Bind the //go:cgo_import_dynamic pragmas here too, and not only because the sequence is
 	// mirrored: a -tests conversion RECOMPILES the production sources into the test assembly, so
 	// that assembly declares the same trampolines and needs the same records to resolve them. It is

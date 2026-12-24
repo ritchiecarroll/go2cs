@@ -139,6 +139,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckAnonLiftOnePerType() => CheckTarget("AnonLiftOnePerType");
 
     [TestMethod]
+    public void CheckAnonLiftPublicMember() => CheckTarget("AnonLiftPublicMember");
+
+    [TestMethod]
     public void CheckAnonStructAliasForwardFile() => CheckTarget("AnonStructAliasForwardFile");
 
     [TestMethod]
@@ -824,6 +827,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckDeferMultiValueSpread() => CheckTarget("DeferMultiValueSpread");
+
+    [TestMethod]
+    public void CheckDeferNamedBool() => CheckTarget("DeferNamedBool");
 
     [TestMethod]
     public void CheckDeferNilInterface() => CheckTarget("DeferNilInterface");
@@ -2350,6 +2356,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckFuncValueTypes() => CheckTarget("FuncValueTypes");
 
     [TestMethod]
+    public void CheckJoinedLiteralNamedString() => CheckTarget("JoinedLiteralNamedString");
+
+    [TestMethod]
     public void CheckMinIntDivide() => CheckTarget("MinIntDivide");
 
     [TestMethod]
@@ -3584,6 +3593,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckRawStringLineEndings() => CheckTarget("RawStringLineEndings");
+
+    [TestMethod]
+    public void CheckReAddressedPointer() => CheckTarget("ReAddressedPointer");
 
     [TestMethod]
     public void CheckReceiverCapturedInClosure() => CheckTarget("ReceiverCapturedInClosure");
@@ -4865,6 +4877,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckWaitGroupReuse() => CheckTarget("WaitGroupReuse");
+
+    [TestMethod]
+    public void CheckWideConstMaskInt() => CheckTarget("WideConstMaskInt");
 
     [TestMethod]
     public void CheckWindowsIocpAsyncBufferLifetime() => CheckTarget("WindowsIocpAsyncBufferLifetime");

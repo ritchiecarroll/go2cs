@@ -251,6 +251,12 @@ func (v *Visitor) iifeArgsContext(callExpr *ast.CallExpr, sig *types.Signature) 
 			continue
 		}
 
+		// No argument here is a UTF-8 literal: `func(s name, n int) {…}("a"+"b", 2)` with `type name string`.
+		if isNamedStringType(paramType) {
+			v.castLiteralsToDefinedString(context, i, callExpr.Args[i], paramType, false)
+			continue
+		}
+
 		if !isPointer(paramType) {
 			continue
 		}

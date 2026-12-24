@@ -2861,27 +2861,9 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			if paramHasArg && funcSignature.Variadic() && i == params.Len()-1 && !callExprContext.hasSpreadOperator && isNamedStringType(paramType) &&
 				!v.info.Types[callExpr.Fun].IsBuiltin() {
 				for j := i + 1; j < len(callExpr.Args); j++ {
-					isConcat := isStringLiteralConcat(callExpr.Args[j])
-
-					if !isConcat && !isEmptyStringLiteral(callExpr.Args[j]) {
-						continue
-					}
-
-					if callExprContext.castArgToType == nil {
-						callExprContext.castArgToType = make(map[int]string)
-					}
-
-					if _, exists := callExprContext.castArgToType[j]; exists {
-						continue
-					}
-
-					callExprContext.castArgToType[j] = convertToCSTypeName(v.getAliasQualifiedTypeName(paramType, false))
-
-					if callExprContext.castArgViaGoString == nil {
-						callExprContext.castArgViaGoString = make(map[int]bool)
-					}
-
-					callExprContext.castArgViaGoString[j] = true
+					// A literal that moves into a deferred call's thunk is uncast too (goDeferInlineConstArgs).
+					inThunk := j < len(context.inlineConstArgs) && context.inlineConstArgs[j]
+					v.castLiteralsToDefinedString(callExprContext, j, callExpr.Args[j], paramType, inThunk)
 				}
 			}
 
@@ -5840,6 +5822,30 @@ func isEmptyStringLiteral(expr ast.Expr) bool {
 	literal, ok := ast.Unparen(expr).(*ast.BasicLit)
 
 	return ok && literal.Kind == token.STRING && len(literal.Value) == 2
+}
+
+// castLiteralsToDefinedString records the cast of argument i to its parameter's defined string type, through golib's @string,
+// where the place takes no UTF-8 literal and arg is joined string literals or the empty one, which render as a C# string. So
+// does every other literal where the literal pre-pass casts none (anyLiteral).
+func (v *Visitor) castLiteralsToDefinedString(context *CallExprContext, i int, arg ast.Expr, paramType types.Type, anyLiteral bool) {
+	if !isStringLiteralConcat(arg) && !isEmptyStringLiteral(arg) && !(anyLiteral && isStringBasicLit(ast.Unparen(arg))) {
+		return
+	}
+
+	if _, exists := context.castArgToType[i]; exists {
+		return
+	}
+
+	if context.castArgToType == nil {
+		context.castArgToType = make(map[int]string)
+	}
+
+	if context.castArgViaGoString == nil {
+		context.castArgViaGoString = make(map[int]bool)
+	}
+
+	context.castArgToType[i] = convertToCSTypeName(v.getAliasQualifiedTypeName(paramType, false))
+	context.castArgViaGoString[i] = true
 }
 
 // joinedLiteralsAsDefinedString sends joined string literals through golib's @string where target is a defined string type and

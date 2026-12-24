@@ -367,6 +367,7 @@
     <Project Path="tests/Behavioral/AnonInterfaceCrossFile/AnonInterfaceCrossFile.csproj" />
     <Project Path="tests/Behavioral/AnonInterfaceSignatureAssert/AnonInterfaceSignatureAssert.csproj" />
     <Project Path="tests/Behavioral/AnonInterfaceVarWitness/AnonInterfaceVarWitness.csproj" />
+    <Project Path="tests/Behavioral/AnonLiftPublicMember/AnonLiftPublicMember.csproj" />
     <Project Path="tests/Behavioral/AnonStructArrayElement/AnonStructArrayElement.csproj" />
     <Project Path="tests/Behavioral/AnonStructArrayPointerDoor/AnonStructArrayPointerDoor.csproj" />
     <Project Path="tests/Behavioral/AnonStructComposedTypes/AnonStructComposedTypes.csproj" />
@@ -2288,12 +2289,15 @@
     <Project Path="tests/Behavioral/ValueReceiverPointerMethodCall/ValueReceiverPointerMethodCall.csproj" />
     <Project Path="tests/Behavioral/ValueTypeMethodConstraint/ValueTypeMethodConstraint.csproj" />
     <Project Path="tests/Behavioral/DeferGoPointerValueReceiver/DeferGoPointerValueReceiver.csproj" />
+    <Project Path="tests/Behavioral/DeferNamedBool/DeferNamedBool.csproj" />
     <Project Path="tests/Behavioral/DefinedTypePromotedMethods/DefinedTypePromotedMethods.csproj" />
     <Project Path="tests/Behavioral/DefinedTypePromotedMethods/dtpmlib/go.dtpmlib.csproj" />
     <Project Path="tests/Behavioral/DefinedTypePromotedShadow/DefinedTypePromotedShadow.csproj" />
     <Project Path="tests/Behavioral/DelegateNames/DelegateNames.csproj" />
     <Project Path="tests/Behavioral/DelegateNames/alias/DelegateNames.alias.csproj" />
     <Project Path="tests/Behavioral/DelegateNames/lib/DelegateNames.lib.csproj" />
+    <Project Path="tests/Behavioral/JoinedLiteralNamedString/JoinedLiteralNamedString.csproj" />
+    <Project Path="tests/Behavioral/ReAddressedPointer/ReAddressedPointer.csproj" />
     <Project Path="tests/Behavioral/VariadicPackageName/VariadicPackageName.csproj" />
     <Project Path="tests/Behavioral/VariadicPackageName/meta/VariadicPackageName.meta.csproj" />
     <Project Path="tests/Behavioral/VarInitAfterFuncScope/VarInitAfterFuncScope.csproj" />
@@ -2334,6 +2338,7 @@
     <Project Path="tests/Behavioral/VersionedImportSiblings/ylib2/ylib.v2.csproj" />
     <Project Path="tests/Behavioral/VersionedImportSiblings/ylib3/ylib.v3.csproj" />
     <Project Path="tests/Behavioral/WaitGroupReuse/WaitGroupReuse.csproj" />
+    <Project Path="tests/Behavioral/WideConstMaskInt/WideConstMaskInt.csproj" />
     <Project Path="tests/Behavioral/WindowsIocpAsyncBufferLifetime/WindowsIocpAsyncBufferLifetime.csproj" />
     <Project Path="tests/Behavioral/WindowsIocpContainerOf/WindowsIocpContainerOf.csproj" />
     <Project Path="tests/Behavioral/WindowsIocpRearmUnderCancel/WindowsIocpRearmUnderCancel.csproj" />

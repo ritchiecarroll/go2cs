@@ -2277,17 +2277,6 @@ build (CS0102, "already contains a definition for 'T'"). 1.26.11.1 fails in the 
      itself declares builds with 1.26.12.1. Built on linux/amd64 beside go run at 1.26.12, the workaround too, and with the
      published 1.26.11.1. -->
 
-## <a id="a-deferred-method-call-with-a-constant-for-a-parameter-of-your-own-bool-type-does-not-build"></a>A deferred method call with a constant for a parameter of your own bool type does not build {#a-deferred-method-call-with-a-constant-for-a-parameter-of-your-own-bool-type-does-not-build}
-
-**Symptom.** With `type Flag bool` and `func (h *H) set(f Flag)`, the statement `defer h.set(false)` does not build: error
-CS0123, "No overload for 'set' matches delegate 'Action<bool>'". The same for a named string constant and a parameter of
-your own string type: `defer h.name(prefix)` with `const prefix = "x"`. A string literal, a number, a plain function
-(`defer set(false)`) and the `go` statement are right.
-
-**Workaround.** Convert the constant: `defer h.set(Flag(false))`.
-<!-- 2026-12-24 (COORD): probes dcn (three errors at 2f38cb506a, four at 1.26.11.1), dcw (the workaround, as Go) and dcg (go, as
-     Go), windows/amd64. January, J152. -->
-
 ## <a id="a-function-literal-with-results-under-defer-or-go"></a>A function literal with results, called with no arguments by `defer` or `go`, does not build {#a-function-literal-with-results-under-defer-or-go}
 
 **Symptom.** `defer func() int { ...; return 1 }()` does not build (CS0149, "Method name expected"), and the same after `go`
@@ -4462,18 +4451,6 @@ type, name its result (`type result struct{ Y int }`).
      TestKnownIssueGenericLocalComponentEmissionPinned (src/go2cs/definedComponentLiftPins_test.go); a cure turns its
      shape red and retires the line here. -->
 
-## <a id="an-unnamed-struct-type-shared-by-an-unexported-variable-and-an-exported-type-does-not-build"></a>An unnamed struct type shared by an unexported variable and an exported type does not build {#an-unnamed-struct-type-shared-by-an-unexported-variable-and-an-exported-type-does-not-build}
-
-**Symptom.** One package has an unexported variable of an unnamed struct type, `var origin struct{ X, Y int }`, and an
-exported type with a field, a method result or a parameter of that same type, `type Path struct{ From struct{ X, Y int } }`.
-Where the variable comes first, the converted package does not build: errors CS0050, CS0051 and CS0052, "Inconsistent
-accessibility". The C# type that stands for the unnamed one takes its name from the first of the two, and is internal when
-that one is.
-
-**Workaround.** Give the struct type a name, or declare the exported type before the variable.
-<!-- 2026-12-24 (COORD): probes acc (the variable first: 10 errors) and acc2 (a library, the exported type first: as Go),
-     windows/amd64, at 2f38cb506a; acc has the same errors at 1.26.11.1. January, J149. -->
-
 ## <a id="a-struct-conversion-to-or-from-an-unnamed-struct-inside-a-generic-function-does-not-build"></a>A struct conversion to or from an unnamed struct inside a generic function does not build {#a-struct-conversion-to-or-from-an-unnamed-struct-inside-a-generic-function-does-not-build}
 
 **Symptom.** Two shapes of a struct conversion fail to build:
@@ -5266,24 +5243,6 @@ wrap the call in a function literal (`f := func(v int) { l.Set(v) }`). They conv
      entry said every type defined over a non-generic struct was unaffected; a FUNCTION-LOCAL one is not, as
      definedTypePromotedForwarders.go:41#95b69c states ("Not covered: a type declared in a function body (no method holder)"). Measured at 1f0dc3eb2d's converter (runs/dset/e2e6): `f := l.Set` CS1061 and `g := (&l).Set` CS1929 at
      build; `l.Set(1)` and both workarounds build and print as go run does. The pin carries the function-local arms. -->
-
-## <a id="a-shift-count-that-masks-a-constant-past-64-bits-does-not-build"></a>A shift count that masks a constant past 64 bits does not build {#a-shift-count-that-masks-a-constant-past-64-bits-does-not-build}
-
-**Symptom.** `v << (Big & 7)` with `const Big = 1 << 70`, a constant whose own value needs more than 64 bits, does not build:
-error CS0030, "Cannot convert type 'System.Numerics.BigInteger'". A mask of a constant that fits, `const Max = 1<<64 - 1`, is
-right.
-
-**Workaround.** Name the count: `const n = Big & 7`, then `v << n`.
-<!-- 2026-12-24 (COORD): probes csh2 (seven errors at 2f38cb506a and at 1.26.11.1) and csh (as Go), windows/amd64. January, J150. -->
-
-## <a id="the-address-of-a-dereferenced-pointer-as-an-argument-does-not-build"></a>`&*p` as an argument does not build {#the-address-of-a-dereferenced-pointer-as-an-argument-does-not-build}
-
-**Symptom.** A call that hands `&*p` or `&(*p)` to a pointer parameter, as `inc(&*p)` for `func inc(p *S)`, does not build
-where the function only reads and writes through the pointer: error CS1929, "does not contain a definition for
-'DerefOrNull'". In Go `&*p` is `p`.
-
-**Workaround.** Hand on `p` itself: `inc(p)`.
-<!-- 2026-12-24 (COORD): probe adr, windows/amd64, at 2f38cb506a and at 1.26.11.1, the same six errors. January, J148. -->
 
 ## <a id="a-method-value-off-a-dereferenced-pointer-receiver-does-not-build"></a>A method value off a dereferenced pointer receiver does not build {#a-method-value-off-a-dereferenced-pointer-receiver-does-not-build}
 

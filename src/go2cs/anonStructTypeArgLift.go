@@ -12,7 +12,10 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
+	"slices"
 	"strings"
+
+	"golang.org/x/tools/go/types/typeutil"
 )
 
 // explicitCallTypeArgs returns the type-argument expressions a call WRITES at its Fun, or nil when
@@ -456,6 +459,123 @@ func publicizeSharedAnonTypes(t types.Type, pkg *types.Package, shared map[strin
 			}
 		}
 	}
+}
+
+// collectPublicMemberAnonTypes records every anonymous struct and interface that a public member of the package names, by type
+// identity: liftSignature would record the spelling met here as the type's first. The first site that lifts such a type declares it for the whole package, and that may be an unexported
+// variable (`var gan struct{ N int }`) or a call's argument inside a function. Its own access is internal, and then the
+// exported `func (w Wan) Get() struct{ N int }`, or the field of an exported struct, is CS0050 to CS0052 over it
+// (publicMemberLiftAccess). It runs after collectPublicizedTypes, which knows the unexported types that are public. A
+// `_test.go` file's declarations are left out: production is converted without them.
+func collectPublicMemberAnonTypes(pkg *types.Package, fset *token.FileSet) {
+	public := new(typeutil.Map)
+	seen := map[types.Type]bool{}
+
+	var visit func(t types.Type)
+
+	visit = func(t types.Type) {
+		if t == nil || seen[t] {
+			return
+		}
+
+		seen[t] = true
+
+		// The members of a public struct or interface: C# makes every interface member public, whatever its case.
+		visitMembers := func(t types.Type) {
+			switch t := t.(type) {
+			case *types.Struct:
+				for i := range t.NumFields() {
+					if field := t.Field(i); field.Exported() {
+						visit(field.Type())
+					}
+				}
+			case *types.Interface:
+				for i := range t.NumExplicitMethods() {
+					visit(t.ExplicitMethod(i).Type())
+				}
+			}
+		}
+
+		switch t := types.Unalias(t).(type) {
+		case *types.Struct, *types.Interface:
+			if !mentionsTypeParam(t, map[types.Type]bool{}) && !mentionsLocalType(t) {
+				known, _ := public.At(t).([]types.Type)
+				public.Set(t, append(known, t))
+			}
+
+			visitMembers(t)
+		case *types.Named:
+			for i := range t.TypeArgs().Len() {
+				visit(t.TypeArgs().At(i))
+			}
+
+			obj := t.Obj()
+
+			if obj.Pkg() != pkg || t.Origin() != t || !obj.Exported() && !packagePublicizedTypes[obj] {
+				return
+			}
+
+			switch underlying := t.Underlying().(type) {
+			case *types.Struct, *types.Interface:
+				visitMembers(underlying)
+			default:
+				visit(underlying)
+			}
+
+			for i := range t.NumMethods() {
+				if method := t.Method(i); method.Exported() {
+					visit(method.Type())
+				}
+			}
+		case *types.Pointer:
+			visit(t.Elem())
+		case *types.Slice:
+			visit(t.Elem())
+		case *types.Array:
+			visit(t.Elem())
+		case *types.Chan:
+			visit(t.Elem())
+		case *types.Map:
+			visit(t.Key())
+			visit(t.Elem())
+		case *types.Signature:
+			for _, tuple := range []*types.Tuple{t.Params(), t.Results()} {
+				for i := range tuple.Len() {
+					visit(tuple.At(i).Type())
+				}
+			}
+		}
+	}
+
+	for _, name := range pkg.Scope().Names() {
+		obj := pkg.Scope().Lookup(name)
+
+		if (obj.Exported() || packagePublicizedTypes[obj]) && !isTestFileObject(fset, obj) {
+			visit(obj.Type())
+		}
+	}
+
+	packageLock.Lock()
+	packagePublicMemberAnonTypes = public
+	packageLock.Unlock()
+}
+
+// publicMemberLiftAccess returns the access of the lift liftName, which declares the anonymous type t for the whole
+// package: access, or "public " where the lift would be internal and a public member names t
+// (collectPublicMemberAnonTypes).
+func publicMemberLiftAccess(t types.Type, liftName string, access string) string {
+	if t == nil || access == "public " || access == "" && generatedTypeScope(liftName) == "public" {
+		return access
+	}
+
+	packageLock.Lock()
+	defer packageLock.Unlock()
+
+	if known, _ := packagePublicMemberAnonTypes.At(t).([]types.Type); slices.ContainsFunc(known, func(of types.Type) bool { return sameEmbeds(of, t) }) {
+		return "public "
+	}
+
+	return access
 }
 
 // isSharedAnonType reports whether t is an anonymous struct or interface collectSharedAnonTypes recorded. A type that

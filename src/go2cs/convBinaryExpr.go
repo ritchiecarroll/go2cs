@@ -2049,11 +2049,8 @@ func (v *Visitor) overflowingConstLiteral(expr ast.Expr) string {
 
 	if i >= math.MinInt32 && i <= math.MaxInt32 {
 		// In range — keep the readable operator form, unless an operand has no 64-bit
-		// materialization. The forced fold is confined to the 64-bit-wide signed targets, the only
-		// ones this function's `…L` / `(nint)(…L)` contract covers; a NARROWER signed target would
-		// need its own width cast, and no such site exists (a 128-bit-class untyped constant reaches
-		// a signed target only through the whole-width bitmap idiom). It stays on the operator form,
-		// where the wrapper cast fails LOUDLY rather than silently computing the wrong value.
+		// materialization (`mask & 7` with `const mask = 1<<80 - 1`): the wrapper's cast to a width
+		// throws. It folds at every signed width, a narrower one with its own cast.
 		//
 		// The second forced fold is a STEP the operator form cannot take: an untyped operator
 		// subexpression past int64 (`(1 << 100) >> 98`, `(1 << 64) % 1000`), which no literal or cast
@@ -2061,13 +2058,14 @@ func (v *Visitor) overflowingConstLiteral(expr ast.Expr) string {
 		// The value is Go's, exact, and it folds at every signed width. A step that fits int64 is
 		// folded to a 64-bit literal on its own when recursion reaches it, and the operators around it
 		// stay (`(1 << 40) >> 38` renders `(1099511627776L) >> 38`).
-		stepUnrenderable := v.constExprHasUnrenderableLiteralStep(expr)
-
-		if !stepUnrenderable && (!unrepresentable || (basic.Kind() != types.Int && basic.Kind() != types.Int64)) {
+		//
+		// A bitwise operator over such an operand folds as an UNTYPED int too, `x << (big & 63)` with `const big = 1 << 70`: its
+		// result is cast to UntypedInt, which has no conversion from a BigInteger (CS0030).
+		if !v.constExprHasUnrenderableLiteralStep(expr) && !(unrepresentable && (basic.Info()&types.IsUntyped == 0 || isBitwiseExpr(expr))) {
 			return ""
 		}
 
-		if stepUnrenderable && basic.Info()&types.IsUntyped == 0 {
+		if basic.Info()&types.IsUntyped == 0 {
 			if plain, isPlain := types.Unalias(tv.Type).(*types.Basic); isPlain {
 				switch plain.Kind() {
 				case types.Int8, types.Int16, types.Int32:
@@ -2115,6 +2113,22 @@ func (v *Visitor) overflowingConstLiteral(expr ast.Expr) string {
 	}
 
 	return lit
+}
+
+// isBitwiseExpr reports whether expr is, below its parentheses, one of `&`, `|`, `^` and `&^` over two operands.
+func isBitwiseExpr(expr ast.Expr) bool {
+	binary, ok := ast.Unparen(expr).(*ast.BinaryExpr)
+
+	if !ok {
+		return false
+	}
+
+	switch binary.Op {
+	case token.AND, token.OR, token.XOR, token.AND_NOT:
+		return true
+	}
+
+	return false
 }
 
 // smallLiteralArithmeticOverflowsInt32 reports whether a constant expression is built only of
