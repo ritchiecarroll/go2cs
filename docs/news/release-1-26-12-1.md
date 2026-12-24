@@ -231,6 +231,11 @@ well-known modules.
   <!-- Train 39, 015d56d3fb (row 521, COORD, from the second reader's remark on a conversion); row GenericBodyArrayCopies (wholeassign.go).
        The struct forms are right in 1.26.11.1 and never were published wrong; the element and the type parameter over an array are wrong
        there too. Row 522 (COORD), the second reader's three places. -->
+- **A deferred or spawned method of a type parameter's value has the value of the statement.** After `defer x.show(); x[0] = 77`, with `x` of
+  a type parameter `T` and an array type for its argument, `show` had 77. In generic code a copy is also kept before a store further down in
+  such an array, `o := x; x[0][1] = 77`, and before a loop that receives from a channel.
+  <!-- Train 39, 213e75691d (row 530, COORD, the second reader's programs); row GenericBodyArrayCopies (receivers.go, wholeassign.go). In 1.26.11.1 the
+       deferred form with an array in the constraint did not build; the others are wrong there too. -->
 - **An unnamed struct over a type parameter copies its array in every function.** Two generic functions that each write
   `struct{ V T }` shared one C# type, made for the first of them. Where the first had a constraint such as `~int`, a copy in the
   second, with `T` an array, shared the array.
@@ -3104,6 +3109,7 @@ changes the announcement names.
 | 16bfd07233 | A pointer parameter in parentheses, `x := (p)`, is the pointer and not a copy of the struct. |
 | 358bfe0ed5 | An unexported method promoted from an embedded interface of another package is called, through a pointer and through the value. |
 | 015d56d3fb | A copy in generic code stays a copy when the variable it came from is assigned as a whole. |
+| 213e75691d | A deferred or spawned method of a type parameter's value, a store further down in its array and a range over a channel keep a copy. |
 
 ### `reflect` and `unsafe`
 
