@@ -138,6 +138,9 @@ well-known modules.
 - In `for x = range seq`, with `x` declared before the loop, `x` has the value of an iterator that calls `yield` once more after the loop
   ended, as in Go, when the program recovers from the panic that follows.
   <!-- Train 39, a5eecb0211 (row 501, claude/c4-day-range-assign 38160d20d1, C4, J189); row RangeFuncAssignVars (goeson.go). Found by random programs. -->
+- A nil func of a defined type is no map key: `m[handler(nil)] = 1` on a `map[any]int` panics as in Go. It stored an entry.
+  <!-- Train 39, b2f7320d52 (row 503, claude/c4-day-nil-func-key aaf8d2c34a, C4, J201); row MapKeyUpdateAndHashPanic (nilfunckey.go). The same in 1.26.11.1.
+       Found by random programs. -->
 - <a id="a-full-slice-expression-shares-its-elements"></a>**A slice expression with three indexes shares its elements when
   the slice's type has a name.** `a[low:high:max]` gave a copy:
 
@@ -3011,6 +3014,7 @@ changes the announcement names.
 | 42b718d19c | Code inside a function literal that another literal returns reports its own lines. |
 | a5eecb0211 | `for x = range seq` assigns `x` before it panics over an iterator that goes on after the loop ended. |
 | e946880a15 | An assertion to an interface that a struct hides below a field or a method of its own name answers as in Go (OpenTelemetry's wrappers). |
+| b2f7320d52 | A nil func of a defined type is refused as a map key. |
 
 ### `reflect` and `unsafe`
 
