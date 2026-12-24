@@ -1293,6 +1293,7 @@ nested pair is recorded. `Two` and `Other`, both `In struct{ X int }; Out struct
 <!-- source: src/tests/Behavioral/NestedStructLiftConversion/main.go:61, 73 -->
 ```go
 o := Other(t)
+…
 p := Plain(g)
 ```
 
