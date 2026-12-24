@@ -1440,6 +1440,12 @@ partial struct Van {
 }
 ```
 
+When no public member names the type, its one lift is internal, and every site of the package takes it
+(`noPublicMemberNames`), the exported field of an unexported struct among them: such a field is no more visible than its
+struct. An exported struct's public members include the fields and methods it promotes from an unexported struct or
+interface it embeds. The same row guards both (go-openapi/spec writes one such type in the fields of two structs, in two
+files).
+
 The residual: a lift that a `_test.go` file declares keeps its own access.
 
 An unnamed struct inside a FUNC type (a variable, field, parameter or result of func type, or a named func type)

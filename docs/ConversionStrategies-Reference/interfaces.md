@@ -2404,7 +2404,8 @@ type must be public) reuses a registered lift only if that lift was DECLARED pub
 (`liftDeclaredPublic`, which reads the access modifier recorded when the lift was emitted, not a
 guess from its name). An exported function's anonymous result and an exported field of the same
 type therefore share one lift, in that file and in later files of the package (guarded by
-`AnonLiftOnePerType`; the struct twin is in [struct-types.md](struct-types.md)).
+`AnonLiftOnePerType`; the struct twin is in [struct-types.md](struct-types.md)). It also reuses one that no public member
+of the package names (`noPublicMemberNames`, guarded by `AnonLiftPublicMember`).
 <!-- Board (jj), 2026-11-20. Design premise corrected before the cut: file visits within a package are SEQUENTIAL, in
      sorted file order (conversionDriver.go, "Convert files SEQUENTIALLY"), not concurrent, so the design's part B
      (making the winner deterministic) had nothing to fix and was dropped; the cut is part A, the recorded declared

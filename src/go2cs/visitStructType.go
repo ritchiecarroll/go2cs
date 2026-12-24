@@ -206,7 +206,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 		// This disjunct never admits a candidate with no record (declared internal, or not yet seen).
 		if anonLiftKey != "" {
 			existing := lookupDynamicTypeName(liftSignature(structSignatureType))
-			admissible := existing != "" && (v.inFunction || !liftNameNeedsPublicType(name) || liftDeclaredPublic(existing))
+			admissible := existing != "" && (v.inFunction || !liftNameNeedsPublicType(name) || liftDeclaredPublic(existing) || noPublicMemberNames(structSignatureType))
 
 			// The reference-model `-tests` sibling of the same-pass check above: a name
 			// PRODUCTION already lifted and published via GoDynamicTypeLift for this exact
