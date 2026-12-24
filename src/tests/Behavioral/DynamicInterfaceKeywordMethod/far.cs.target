@@ -39,6 +39,11 @@ partial struct overFarLock {
     /*embed*/ public ж<DynamicInterfaceKeywordMethod.far_package.Far> Far;
 }
 
+partial struct overFarGeneric<T> {
+    /*embed*/ public ж<DynamicInterfaceKeywordMethod.far_package.Far> Far;
+    internal T v;
+}
+
 internal static @string @lock(this overFarLock _) { return "own"; }
 
 internal static void behindFar(ж<lib.Holds> Ꮡh) {
@@ -63,7 +68,10 @@ internal static void behindFar(ж<lib.Holds> Ꮡh) {
     de = new overFarDefined(Ꮡfd);
     ref var lo = ref heap<overFarLock>(out var Ꮡlo);
     lo = new overFarLock(Ꮡf);
-    ref var tw = ref heap<overTwice>(new overTwice(Ꮡft), out var Ꮡtw);
+    ref var tw = ref heap<overTwice>(out var Ꮡtw);
+    tw = new overTwice(Ꮡft);
+    ref var ge = ref heap<overFarGeneric<nint>>(out var Ꮡge);
+    ge = new overFarGeneric<nint>(Ꮡf, 1);
 
     fmt.Println(lib.Use(ln), "|", lib.Use(new overLibNamedжGate(Ꮡln)));
     fmt.Println(lib.Use(fr), "|", lib.Use(new overFarжGate(Ꮡfr)));
@@ -72,9 +80,10 @@ internal static void behindFar(ж<lib.Holds> Ꮡh) {
     fmt.Println(lib.Use(ft), "|", lib.Use(new overFartherжGate(Ꮡft)));
     fmt.Println(lib.Use(de), "|", lib.Use(new overFarDefinedжGate(Ꮡde)));
     fmt.Println(lib.Use(tw), "|", lib.Use(new overTwiceжGate(Ꮡtw)));
+    fmt.Println(lib.Use(ge), "|", lib.Use(new overFarGenericжGate<nint>(Ꮡge)));
     fmt.Println(lib.Use(lo), "|", lib.Use(new overFarLockжGate(Ꮡlo)), "|", lo.@lock());
 
-    foreach (var (i, v) in range(slice<any>([ln, Ꮡln, fr, Ꮡfr, fv, Ꮡfv, fn, Ꮡfn, ft, Ꮡft, de, Ꮡde, tw, Ꮡtw, lo, Ꮡlo]))) {
+    foreach (var (i, v) in range(slice<any>([ln, Ꮡln, fr, Ꮡfr, fv, Ꮡfv, fn, Ꮡfn, ft, Ꮡft, de, Ꮡde, tw, Ꮡtw, ge, Ꮡge, lo, Ꮡlo]))) {
         fmt.Println(i, lib.Ask(v));
     }
 }

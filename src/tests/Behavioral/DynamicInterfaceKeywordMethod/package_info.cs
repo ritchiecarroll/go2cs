@@ -47,6 +47,7 @@ using static go.main_package;
 [assembly: GoImplement(typeof(genericCloser<>), typeof(closer), Promoted = true)]
 [assembly: GoImplement(typeof(genericGate<>), typeof(go.DynamicInterfaceKeywordMethod.lib_package.Gate), Promoted = true)]
 [assembly: GoImplement(typeof(genericTwo<>), typeof(onlySealed), Promoted = true)]
+[assembly: GoImplement(typeof(overFarGeneric<>), typeof(go.DynamicInterfaceKeywordMethod.lib_package.Gate), Promoted = true)]
 [assembly: GoImplement<belowCloser, closer>(Promoted = true)]
 [assembly: GoImplement<belowCloser, nameSealed>(Pointer = true)]
 [assembly: GoImplement<belowCloser, nameSealed>]
@@ -95,6 +96,8 @@ using static go.main_package;
 [assembly: GoImplement<overFarDefined, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Pointer = true)]
 [assembly: GoImplement<overFarDefined, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Promoted = true)]
 [assembly: GoImplement<overFarDefined, go.DynamicInterfaceKeywordMethod.lib_package.Gate>]
+[assembly: GoImplement<overFarGeneric<nint>, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Pointer = true)]
+[assembly: GoImplement<overFarGeneric<nint>, go.DynamicInterfaceKeywordMethod.lib_package.Gate>]
 [assembly: GoImplement<overFarLock, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Pointer = true)]
 [assembly: GoImplement<overFarLock, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Promoted = true)]
 [assembly: GoImplement<overFarLock, go.DynamicInterfaceKeywordMethod.lib_package.Gate>]
@@ -158,7 +161,7 @@ using static go.main_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("behind.go", "behind.cs", "AEJCgoKC0tLSAAgEgoKCgoKCgoKCgoKClIKm")]
-[assembly: GoPositionMap("far.go", "far.cs", "ACkulKKygvLSlIKCgoKCgoKUgg==")]
+[assembly: GoPositionMap("far.go", "far.cs", "AC44lKKygvLSxIKCgoKCgoKClII=")]
 [assembly: GoPositionMap("main.go", "main.cs", "ABAogoL8goiClAAHKILkgoiClKaClpaUlA==")]
 [assembly: GoPositionMap("promoted.go", "promoted.cs", "ABgogoLYgICigICigIDYACc8lKKUgpSCpoCCosimgoKClIKCgoKCgoKC")]
 // </GoSourcePositionMaps>
@@ -201,6 +204,7 @@ public static partial class main_package
     internal partial struct overDoorPointer {}
     internal partial struct overFar {}
     internal partial struct overFarDefined {}
+    [GoValueClone("v")] internal partial struct overFarGeneric<T> {}
     internal partial struct overFarLock {}
     internal partial struct overFarNamed {}
     internal partial struct overFarValue {}
