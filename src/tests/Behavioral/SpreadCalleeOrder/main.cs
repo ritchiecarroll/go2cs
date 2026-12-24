@@ -216,6 +216,8 @@ internal static partial void main() {
     printShortCircuit();
     printLeftCalls();
     printTwoSpreads();
+    printDeferredReceivers();
+    printStoresByBytes();
     printThunkSpreads();
     varDeclarations(4);
 }

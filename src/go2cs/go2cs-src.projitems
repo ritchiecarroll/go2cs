@@ -178,6 +178,7 @@
     <None Include="$(MSBuildThisFileDirectory)promotedOneHop_test.go" />
     <None Include="$(MSBuildThisFileDirectory)rangeNamedIntType_test.go" />
     <None Include="$(MSBuildThisFileDirectory)rangeNilPointerArray_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)slicedLiteralSpread_test.go" />
     <None Include="$(MSBuildThisFileDirectory)solutionProjectPaths_test.go" />
     <None Include="$(MSBuildThisFileDirectory)syscallKeepAliveAnalysis.go" />
     <None Include="$(MSBuildThisFileDirectory)tailCalledFuncValue_test.go" />
@@ -445,6 +446,7 @@
     <None Include="$(MSBuildThisFileDirectory)foreignGenericAdapter_test.go" />
     <None Include="$(MSBuildThisFileDirectory)foreignGenericOpenInterfaceCast_test.go" />
     <None Include="$(MSBuildThisFileDirectory)foreignPairStructConversion.go" />
+    <None Include="$(MSBuildThisFileDirectory)foreignUnnamedStructMove.go" />
     <None Include="$(MSBuildThisFileDirectory)foreignPairStructConversion_test.go" />
     <None Include="$(MSBuildThisFileDirectory)foreignPromotionRecord.go" />
     <None Include="$(MSBuildThisFileDirectory)foreignTypeAliases.go" />
@@ -505,6 +507,7 @@
     <None Include="$(MSBuildThisFileDirectory)goSegmentRootShadow_test.go" />
     <None Include="$(MSBuildThisFileDirectory)goStmtReceiverBoxMethodGroup_test.go" />
     <None Include="$(MSBuildThisFileDirectory)goTypeMarker_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)guardedBoolDeref_test.go" />
     <None Include="$(MSBuildThisFileDirectory)godebugDefault.go" />
     <None Include="$(MSBuildThisFileDirectory)godebugDefault_test.go" />
     <None Include="$(MSBuildThisFileDirectory)golibCall.go" />

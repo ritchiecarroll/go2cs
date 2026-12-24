@@ -3,8 +3,10 @@ package lib
 
 import (
 	"fmt"
+	"io"
 	"io/fs"
 	"net/http"
+	"strings"
 )
 
 type PackageName = string
@@ -62,4 +64,35 @@ func Visit() int {
 	w := Variadics{func(s string, syms ...Symbol) (int, error) { return len(s) + len(syms), nil }}
 	n, _ := w[0]("ab", "c", "d")
 	return v["a"]("abc") + n
+}
+
+// Value and Source are defined over interfaces, which C# writes as aliases too: where another alias names one, at any depth,
+// it names the interface. Open policy agent's `type HashMap = TypedHashMap[T, T]` over `type T any` is such a type.
+type Value any
+type Source io.Reader
+
+type Pair[K, V any] struct {
+	Key K
+	Val V
+}
+
+type Values = []Value
+type ByName = map[Symbol]Value
+type Same = Pair[Value, Value]
+type Mixed = Pair[[]Value, map[int]Source]
+type Reads = func(Value) Source
+type Queue = chan Value
+type Held = *Pair[Value, Source]
+
+func (p Pair[K, V]) Swapped() Pair[V, K] { return Pair[V, K]{p.Val, p.Key} }
+
+func Nested() string {
+	var read Reads = func(v Value) Source { return strings.NewReader(fmt.Sprint(v)) }
+	text, _ := io.ReadAll(read(42))
+	queue := make(Queue, 1)
+	queue <- "sent"
+	mixed := Mixed{[]Value{1, nil}, map[int]Source{2: read("q")}}
+	held := Held(&Pair[Value, Source]{"h", read("held")})
+	more, _ := io.ReadAll(held.Val)
+	return fmt.Sprint(Values{1, "two"}, ByName{"a": 1.5}, Same{1, "x"}.Swapped(), string(text), <-queue, len(mixed.Key), len(mixed.Val), held.Key, string(more))
 }

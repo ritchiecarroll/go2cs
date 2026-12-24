@@ -56,7 +56,7 @@ using static go.main_package;
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("foreign.go", "foreign.cs", "AAoagoKCgoKC")]
 [assembly: GoPositionMap("imported.go", "imported.cs", "AAkalIKCloKCgoKCgpiCkg==")]
-[assembly: GoPositionMap("main.go", "main.cs", "ABUulJSUlIKCpriCgpSCpoKUgsaCgpSCgpSCgoKUlJaCgoKCgoKUgoKC")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABUulJSUlIKCpriCgpSCAAgOgoKCpoKUgsaCgpSCgpSCgoKUlJaCgoKCgoKUgoKCgg==", "53-53:1")]
 [assembly: GoPositionMap("namedptr.go", "namedptr.cs", "ABMwgoKAkqaCgoKUooKClIKUgoKClIKUmIKCgoKCgpSClIKCgpSCgoKC", "26-26:1")]
 [assembly: GoPositionMap("ptrfield.go", "ptrfield.cs", "ABIsgoKCrIKCgoKCpqKCAAUSgoKCgJKogoKAkqaCgoKWgoKCgoKCgoKWgoKClIKUgoKCpoKCgoKCloKCgoKCgg==", "53-53:1;60-60:1")]
 // </GoSourcePositionMaps>
@@ -82,6 +82,8 @@ public static partial class main_package
     [GoBoxViews] internal partial struct lazyNode {}
     internal partial struct otherptr {}
     internal partial struct stringptr {}
+    internal partial struct word {}
+    internal partial struct wordArm_held {}
     public partial struct Foreign2 {}
     // </TypeAccessibility>
 

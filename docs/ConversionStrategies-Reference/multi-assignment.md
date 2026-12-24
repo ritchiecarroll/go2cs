@@ -540,9 +540,10 @@ A receiver or func value that is not a call is evaluated at the statement as wel
 ```go
 defer tgv.m(tg())
 ```
-<!-- source: src/tests/Behavioral/SpreadCalleeOrder/spreadthunk.cs.target:45 -->
+<!-- source: src/tests/Behavioral/SpreadCalleeOrder/spreadthunk.cs.target:45-46 -->
 ```csharp
-defer((ᴛ0, ᴛ1) => ᴛ0.m(ᴛ1.Item1, ᴛ1.Item2), tgv, tg(), ref ᒐ);
+var evalᴛ1 = tg();
+defer((ᴛ0, ᴛ1) => ᴛ0.m(ᴛ1.Item1, ᴛ1.Item2), tgv, evalᴛ1, ref ᒐ);
 ```
 
 A later `tgv = tval{9}` no longer reaches the deferred call, and `defer arr[tidx()].m(tg())` runs `tidx` at the statement, ahead of `tg`. A local variable is copied by the capture hoist already and keeps its form. A spread nested inside an argument, `defer use(h() == f(g()), k())`, spills its tuple into the same prelude, so the eager argument reads the temps. (Guarded by `SpreadCalleeOrder`'s thunk rows, `TestSpreadThunkSnapshotsItsReceiverAndFuncValue` and `TestSpreadInADeferArgumentSpillsAtTheStatement`; `spreadLateOperand` and `thunkCallArgs` in `visitDeferStmt.go` own the rule, for `go` too.)

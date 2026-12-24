@@ -39,7 +39,15 @@ internal static @string describe(any v) {
     return fmt.Sprintf("%T"u8, v);
 }
 
+partial interface counter {
+    nint Count();
+}
+
+internal static map<@string, counter> counters = new map<@string, counter>{["item"] = new array_Itemжcounter(Ꮡ(new Δarray.Item(N: 10)))};
+
 internal static void main() {
+    fmt.Println(counters["item"].Count(), counters["item"].Count());
+
     foreach (var (_, t) in range(goTypes)) {
         fmt.Printf("%T\n"u8, t);
     }

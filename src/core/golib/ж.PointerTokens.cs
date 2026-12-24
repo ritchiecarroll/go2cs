@@ -810,6 +810,9 @@ namespace go;
         if (address == 0 || box is null)
             return;
 
+        // Each caller answers this address as a number, which may come back as a pointer to a word of the storage.
+        GoHeapNumbers.NoteNumber(address, box);
+
         // The same no-allocation steady state Register keeps: a repeated pin of the same storage
         // reports the same address, and 70% of real pins are repeats (gate #1's census).
         if (s_table.TryGetValue(address, out WeakReference<object>? existing) &&

@@ -167,7 +167,7 @@ Some slots cannot take a span, and the literal changes form there:
 | `[]rune("…")`, or `[]byte` of a constant concatenation | `slice<rune>((@string)"héllo")` | the rune conversion goes through `@string` |
 | a comparison whose two operands are both literals, concatenations of literals or sliced literals | `((@string)"ab"u8) > "b"u8` | C# has no `<` on two spans (CS0019), and its `==` on two spans compares their addresses, not their bytes |
 
-A sliced literal keeps its span everywhere else, a slot typed `string` included: `"abc"[i:]` passed to a `string` parameter is `"abc"u8.slice(i)`. A slice of a slice, or of a concatenation of literals, takes the same forms.
+A sliced literal keeps its span everywhere else, a slot typed `string` included: `"abc"[i:]` passed to a `string` parameter is `"abc"u8.slice(i)`. A slice of a slice, or of a concatenation of literals, takes the same forms. Spread into an `append`, it is passed as that span with no `.ꓸꓸꓸ`: `append(b, "abc"[:n]...)` is `append(b, "abc"u8.slice(0, n))`, and a temporary that holds it for Go's order of evaluation is passed the same way (`AppendSlicedStringLiteral`).
 
 A literal beside an operand of a named string type keeps the `u8` form in every slot, an interface or
 type-parameter slot included. The generated type's own `operator +` takes the span and returns the named

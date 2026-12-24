@@ -671,7 +671,8 @@ func (v *Visitor) convExprList(exprs []ast.Expr, prevEndPos token.Pos, callConte
 			// member (CS1061). golib's `append<T>(slice<T>, params ReadOnlySpan<T>)` binds that span as it is,
 			// so it goes across with no `.ꓸꓸꓸ` and no @string copy. A literal that renders otherwise (the
 			// byte-array @string of a raw-escape literal, a cast or plain literal) keeps the suffix.
-			if isSlicedU8StringLiteral(spreadExpr, arg.String()) {
+			// One held in an evaluation temp ahead of the statement (hoistOperand) is that same span by the temp's name.
+			if isSlicedU8StringLiteral(spreadExpr, arg.String()) || v.spanOperandTemps[arg.String()] {
 				spreadSuffix = ""
 			} else {
 				spreadSuffix = "." + EllipsisOperator
@@ -830,39 +831,67 @@ func (v *Visitor) spreadNilSlice(callExpr *ast.CallExpr) (string, bool) {
 	return v.getCSharpTypeName(paramType) + "(default)", true
 }
 
-// isSlicedU8StringLiteral reports whether a spread operand is a string LITERAL sliced in place that rendered
-// as a `"…"u8` ReadOnlySpan<byte> (`"lit"u8[1..]`, `"lit"u8.slice(0, n)`), the one span-typed operand the
-// append-spread arm sees. The rendering decides it, not the AST alone: the literal's form is context-dependent
-// (a raw-escape literal renders a byte-array @string, a cast or hoisted literal an @string), and every @string
-// form keeps its `.ꓸꓸꓸ`. Go admits a string spread only into append with a []byte core type, so the operand
-// is always a byte span there.
+// isSlicedU8StringLiteral reports whether a spread operand is a string LITERAL sliced in place that rendered as a `"…"u8`
+// ReadOnlySpan<byte>: `"lit"u8[1..]`, `("lit"u8).slice(0, n)`, the joined `("ab"u8 + "cd"u8).slice(0, n)`. The rendering
+// decides it, not the AST alone: the literal's form is context-dependent (a raw-escape literal renders a byte-array
+// @string, a cast or hoisted literal an @string), and every @string form keeps its `.ꓸꓸꓸ`. Go admits a string spread only
+// into append with a []byte core type, so the operand is always a byte span there.
 func isSlicedU8StringLiteral(spreadExpr ast.Expr, rendered string) bool {
-	slice, ok := spreadExpr.(*ast.SliceExpr)
-
-	if !ok {
+	if _, isSlice := ast.Unparen(spreadExpr).(*ast.SliceExpr); !isSlice {
 		return false
 	}
 
-	x := slice.X
+	rest := rendered
 
 	for {
-		if paren, ok := x.(*ast.ParenExpr); ok {
-			x = paren.X
+		rest = strings.TrimLeft(rest, "(")
+		after, isU8 := cutU8Literal(rest)
+
+		if !isU8 {
+			return false
+		}
+
+		rest = strings.TrimLeft(after, ")")
+
+		if joined, ok := strings.CutPrefix(rest, " + "); ok {
+			rest = joined
 			continue
 		}
 
-		break
+		return strings.HasPrefix(rest, "[") || strings.HasPrefix(rest, ".slice(")
+	}
+}
+
+// cutU8Literal returns what follows the `"…"u8`, `@"…"u8` or raw `"""…"""u8` literal text begins with, and whether it
+// begins with one.
+func cutU8Literal(text string) (string, bool) {
+	if fence := text[:len(text)-len(strings.TrimLeft(text, `"`))]; len(fence) >= 3 {
+		_, after, closed := strings.Cut(text[len(fence):], fence)
+
+		if !closed {
+			return "", false
+		}
+
+		return strings.CutPrefix(after, "u8")
 	}
 
-	if lit, ok := x.(*ast.BasicLit); !ok || lit.Kind != token.STRING {
-		return false
+	verbatim := strings.HasPrefix(text, `@"`)
+	text = strings.TrimPrefix(text, "@")
+
+	if !strings.HasPrefix(text, `"`) {
+		return "", false
 	}
 
-	rendered = strings.TrimLeft(rendered, "(")
-
-	if !strings.HasPrefix(rendered, `"`) && !strings.HasPrefix(rendered, `@"`) && !strings.HasPrefix(rendered, `"""`) {
-		return false
+	for i := 1; i < len(text); i++ {
+		switch {
+		case text[i] == '\\' && !verbatim:
+			i++
+		case text[i] == '"' && verbatim && strings.HasPrefix(text[i+1:], `"`):
+			i++
+		case text[i] == '"':
+			return strings.CutPrefix(text[i+1:], "u8")
+		}
 	}
 
-	return strings.Contains(rendered, `"u8[`) || strings.Contains(rendered, `"u8.slice(`)
+	return "", false
 }

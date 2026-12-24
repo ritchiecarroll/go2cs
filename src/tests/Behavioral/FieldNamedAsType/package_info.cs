@@ -45,6 +45,8 @@ using static go.main_package;
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(Leaf))]
 [assembly: GoFieldAccess(typeof(Node))]
+[assembly: GoFieldAccess(typeof(expr))]
+[assembly: GoFieldAccess(typeof(rule))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -54,7 +56,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABA4goiCrIIAECSUgoKClIKClIKCgoKClIKUgoKCgoI=")]
+[assembly: GoPositionMap("definedover.go", "definedover.cs", "ABk2yoKUtLSkpgAlDoKCtoKCgoKCgpSCgg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABA4goiCrIIAECSUgoKClIKClIKCgoKClIKUgoKCgoKU")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -70,10 +73,18 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct andExpr {}
+    internal partial struct deepExpr {}
+    [GoBoxViews] internal partial struct expr {}
     [GoLocalName("u")] internal partial struct localCollision_u {}
+    internal partial struct notExpr {}
+    internal partial struct position {}
+    internal partial struct rule {}
     public partial struct Bark {}
+    public partial struct Duration {}
     [GoBoxViews] public partial struct Leaf {}
     public partial struct Node {}
+    public partial struct Timeout {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -84,5 +95,6 @@ public static partial class main_package
 
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸtime() => builtin.initPackage(typeof(time_package));
     // </ImportInitializers>
 }

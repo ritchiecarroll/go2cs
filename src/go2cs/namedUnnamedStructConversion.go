@@ -135,7 +135,15 @@ func (v *Visitor) namedUnnamedStructComparison(binaryExpr *ast.BinaryExpr) (stri
 	}
 
 	namedName := v.getCSharpTypeName(namedType)
-	converted := v.structCastOf(namedName, unnamed, v.checkForImplicitConversion(namedType, unnamed, namedName, nil))
+	var converted string
+
+	// Neither type is this package's: the unnamed operand goes through the pair's function (foreignUnnamedStructMove.go).
+	if unnamedType := v.info.TypeOf(unnamed); v.foreignUnnamedStructPair(namedType, unnamedType) {
+		converted, _ = v.foreignStructMoveCall(namedType, unnamedType, v.convExpr(unnamed, nil))
+	} else {
+		converted = v.structCastOf(namedName, unnamed, v.checkForImplicitConversion(namedType, unnamed, namedName, nil))
+	}
+
 	other := v.convExpr(named, nil)
 
 	if unnamed == binaryExpr.X {

@@ -126,7 +126,8 @@ func memberAccessOperand(rendered string) string {
 
 // markSliceIntoTypeParamSlots records, for one file, every expression of an unnamed slice type that Go assigns to a type
 // parameter with that slice as its core type: an assignment, a typed var, a result, an argument, a composite literal's
-// element or field and the operand of a send.
+// element or field and the operand of a send. The same slots move a struct between two other packages' types
+// (markForeignStructMove).
 func (v *Visitor) markSliceIntoTypeParamSlots(file *ast.File) {
 	mark := func(dst types.Type, expr ast.Expr) {
 		if dst == nil || expr == nil {
@@ -134,6 +135,7 @@ func (v *Visitor) markSliceIntoTypeParamSlots(file *ast.File) {
 		}
 
 		expr = ast.Unparen(expr)
+		v.markForeignStructMove(dst, expr)
 
 		if sliceTypeParam(dst, v.info.TypeOf(expr)) != nil {
 			if v.sliceIntoTypeParamSlots == nil {

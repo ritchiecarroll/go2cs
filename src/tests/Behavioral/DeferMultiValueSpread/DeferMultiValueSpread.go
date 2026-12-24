@@ -170,6 +170,8 @@ func main() {
 	deferFuncLitSpread()
 	deferVariadicSpread()
 	deferResultReturningSpread()
+	deferCapturedOperands([]int{4, 5, 6})
+	goCapturedOperands([]int{7, 8})
 	fmt.Println("final counter", counter, "regs", regs)
 }
 
@@ -214,4 +216,50 @@ func deferVariadicSpread() {
 	fmt.Println("deferVariadicSpread: enter")
 	defer showAll(two())
 	fmt.Println("deferVariadicSpread: body")
+}
+
+type meter struct{ size int }
+
+func (m meter) add(total int) {
+	fmt.Println("  meter", m.size, "adds", total)
+}
+
+func (m meter) goAdd(total int) {
+	m.add(total)
+	done <- true
+}
+
+func sizes(n int) (int, int) {
+	fmt.Println("  sizes evaluated for", n)
+	return n, n * 10
+}
+
+func sum(parts ...int) int {
+	total := 0
+
+	for _, part := range parts {
+		total += part
+	}
+
+	return total
+}
+
+// deferCapturedOperands reads the slice that the enclosing function literal captures in two places: in the receiver, which is
+// taken at the statement, and in the call whose results spread. The statement's copy of the slice stands ahead of both.
+func deferCapturedOperands(s []int) {
+	fmt.Println("deferCapturedOperands: enter")
+	func() {
+		defer meter{len(s)}.add(sum(sizes(len(s))))
+		fmt.Println("deferCapturedOperands: body")
+	}()
+}
+
+// goCapturedOperands is the `go` half.
+func goCapturedOperands(s []int) {
+	fmt.Println("goCapturedOperands: enter")
+	func() {
+		go meter{len(s)}.goAdd(sum(sizes(len(s))))
+	}()
+	<-done
+	fmt.Println("goCapturedOperands: done")
 }

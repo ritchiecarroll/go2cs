@@ -445,6 +445,8 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 
 	if registeredLift != "" && genericLift == nil {
 		access = publicMemberLiftAccess(v.getType(structType, false), registeredLift, access)
+	} else if genericLift != nil {
+		access = publicMemberGenericLiftAccess(genericLift, registeredLift, access)
 	}
 
 	recordLiftDeclaredPublic(registeredLift, access)

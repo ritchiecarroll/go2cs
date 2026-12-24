@@ -1068,6 +1068,11 @@ package scope under a function-prefixed name. Two Go type-identity rules ride th
   assertion of a value copies the fields into its own type, but a pointer has to be the one that was made. The value of
   a package variable, `var p = &struct{ N int }{1}`, takes the recorded lift too. (Guarded by `PointerToLiteralAssert`,
   values vs Go.)
+  Where the struct names a type parameter, `a.(*struct{ X T })` in a generic function, it is recorded by its shape, as an unnamed
+  struct in a generic declaration's field is (`collectGenericStructLifts`): every function that writes the shape names the one
+  generic lift, `ask_type<T>` here and `ask_type<E>` there. It is not where an array can be among the lift's type arguments: C# has
+  one `array<nint>` for `[2]int` and `[3]int`, and the assertion would take one for the other (`arrayTypeArgumentsReach`).
+  (Guarded by `GenericPointerToLiteralAssert`, values vs Go, and `TestAssertedPointerLiftIsSharedWithoutArrays`.)
 
   <!-- source: src/tests/Behavioral/AnonTypeInsideAssertion/main.cs.target:113-114 -->
   ```csharp
@@ -1447,6 +1452,9 @@ struct. An exported struct's public members include the fields and methods it pr
 interface it embeds. The same row guards both (go-openapi/spec writes one such type in the fields of two structs, in two
 files).
 
+The same holds for a struct over type parameters, which functions share by its text and the fields of generic structs by
+its shape: `func take[T any](p *struct{ Q T }) T` declares the lift that `func Hold[T any](v T) *struct{ Q T }` returns.
+
 The residual: a lift that a `_test.go` file declares keeps its own access.
 
 An unnamed struct inside a FUNC type (a variable, field, parameter or result of func type, or a named func type)
@@ -1499,6 +1507,30 @@ cast and its compile error, so none is silent:
 (Guarded by the `ForeignPairStructConversion` behavioral test, three packages whose output is compared with Go's,
 by `TestAStructConversionBetweenTwoForeignTypesCallsItsFunction` in the converter, one package per site, and by
 the `ForeignPairStructConversionTests` generator tests.)
+
+### A move into or out of another package's unnamed struct type calls the function too
+Go assigns a struct value to an unnamed struct type with the same fields, and back, with no conversion written.
+ariga.io/atlas has `Start, End struct{ Line, Column, Byte int }` in one package, and another fills them with an
+`hcl.Pos` of a third. The unnamed type is a C# type that the first package's conversion declares, so here too neither
+side can be given an operator (CS1503, CS0029). The converter puts the pair's function around the value wherever Go
+assigns one: a field, an element, an assignment, a declaration with a type, an argument, a result, a send, and an
+operand of `==`.
+
+<!-- source: src/tests/Behavioral/ForeignUnnamedStructMove/main.go:30 -->
+```go
+return &lib.Span{Name: "r", Start: r.Start, End: r.End}
+```
+
+<!-- source: src/tests/Behavioral/ForeignUnnamedStructMove/main.cs:19 -->
+```csharp
+return Ꮡ(new lib.Span(Name: "r", Start: libꓸSpan_Start(r.Start), End: libꓸSpan_Start(r.End)));
+```
+
+The conditions on the named type are those above. A named type of this package, or an unnamed type this package
+lifts itself, still has its operator. Not served, and a compile error as before: a call of several results moved as a
+whole, a map index, a `case`, a range clause that assigns, and an argument to a function value of a defined type.
+(Guarded by the `ForeignUnnamedStructMove` behavioral test and the `move` arms of
+`TestAStructConversionBetweenTwoForeignTypesCallsItsFunction`.)
 
 ### Two types written over other types convert through those
 charm.land/bubbletea declares `type KeyPressMsg Key` and `type KeyReleaseMsg Key`, and a program converts the one to

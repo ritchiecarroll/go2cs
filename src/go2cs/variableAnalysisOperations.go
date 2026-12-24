@@ -394,7 +394,7 @@ func (v *Visitor) performVariableAnalysis(funcDecl *ast.FuncDecl, signature *typ
 	// (not in a nested block or control structure)
 	isFunctionLevelNode := func(node ast.Node, funcBody *ast.BlockStmt) bool {
 		for _, stmt := range funcBody.List {
-			if stmt == node {
+			if unlabeled(stmt) == node {
 				return true
 			}
 		}
@@ -922,7 +922,7 @@ func (v *Visitor) performVariableAnalysis(funcDecl *ast.FuncDecl, signature *typ
 		names := make(map[string]bool)
 
 		for _, stmt := range list {
-			switch n := stmt.(type) {
+			switch n := unlabeled(stmt).(type) {
 			case *ast.DeclStmt:
 				if genDecl, ok := n.Decl.(*ast.GenDecl); ok {
 					for _, spec := range genDecl.Specs {

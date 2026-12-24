@@ -270,8 +270,14 @@ func computeImportAliasRenames(files []FileEntry, pkg *types.Package, packageNS 
 	// the same name cannot disagree. Leading segments are NOT recorded: a transitive package binds no
 	// using unless a file references it, and rootQualifyIfAmbiguous must not change for the ones it
 	// never does.
+	//
+	// A type of this package named as such a package is a member of the class, which C# finds before the using: fsutil
+	// has a type fs, and its os.FileInfo is fs.FileInfo (CS0426). Go refuses an import of that name, so only a name that
+	// is reached meets one.
 	for _, closurePackage := range closurePackages {
-		if name := closurePackage.Name(); collides(name) {
+		_, isOwnType := pkg.Scope().Lookup(closurePackage.Name()).(*types.TypeName)
+
+		if name := closurePackage.Name(); isOwnType || collides(name) {
 			packageImportAliasRenames[name] = ShadowVarMarker + name
 		}
 	}

@@ -882,7 +882,7 @@ public class ImplementGenerator : ISourceGenerator
 
                 bool? pathReachable(ITypeSymbol type, StructDeclarationSyntax? decl, Compilation? declCompilation, string member, int depth)
                 {
-                    if (GetEmbeddedInterfaceFieldMembers(type).Any(field => field.Members.Contains(member)))
+                    if (GetEmbeddedInterfaceFieldMembers(type).Any(field => field.Members.Contains(member.TrimStart('@'))))
                         return true;
 
                     List<(string Name, INamedTypeSymbol Type)> pointerEmbeds = StructDeclarationSyntaxExtensions.GetPointerEmbeds(type);
@@ -908,7 +908,7 @@ public class ImplementGenerator : ISourceGenerator
                     // Another assembly's struct: its own embedded interface field (lib's `T2 struct{ I }`) is public and
                     // dispatches to the dynamic value, so it stays a forward (loud if it does not bind, never a stub).
                     if (!SymbolEqualityComparer.Default.Equals(embed.ContainingAssembly, currentAssembly) || depth >= 4)
-                        return AssemblyReachable(embed.ContainingAssembly, currentAssembly) || GetEmbeddedInterfaceFieldMembers(embed).Any(field => field.Members.Contains(member));
+                        return AssemblyReachable(embed.ContainingAssembly, currentAssembly) || GetEmbeddedInterfaceFieldMembers(embed).Any(field => field.Members.Contains(member.TrimStart('@')));
 
                     (StructDeclarationSyntax? embedDecl, Compilation? embedCompilation) = context.GetStructDeclaration(embed.ToDisplayString());
 

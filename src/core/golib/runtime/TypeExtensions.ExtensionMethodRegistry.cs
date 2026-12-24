@@ -342,8 +342,21 @@ public static partial class TypeExtensions
     /// that extend one of its receiver keys (<see cref="ReceiverKeysOf"/>) or carry no key list. Where this runtime
     /// reads no metadata token (Native AOT) no host carries a key list, and the question passes no keys at all.
     /// </summary>
-    internal static IReadOnlyList<(MethodInfo method, Type receiver)> GetExtensionMethodsFor(Type element) =>
-        GetExtensionMethodsHomedIn(ExtensionHomesOf(element), MetadataTokensReadable ? ReceiverKeysOf(element) : null);
+    /// <remarks>
+    /// golib's stand-ins for runtime's panic values (RuntimeFallbackErrors.cs) are the only golib types with Go methods.
+    /// The scan skips golib, so a question about one of them adds the methods of their class here, and no other question
+    /// reads it: as a host of the scan it cost every program that asks one about 3 ms, and PerfIfaceShell 3.4%.
+    /// </remarks>
+    internal static IReadOnlyList<(MethodInfo method, Type receiver)> GetExtensionMethodsFor(Type element)
+    {
+        IReadOnlyList<(MethodInfo method, Type receiver)> methods =
+            GetExtensionMethodsHomedIn(ExtensionHomesOf(element), MetadataTokensReadable ? ReceiverKeysOf(element) : null);
+
+        if (element.Assembly != typeof(TypeExtensions).Assembly || element.DeclaringType != fallback.runtime_package.Host)
+            return methods;
+
+        return [.. methods, .. ExtensionHost.Read(fallback.runtime_package.Host)!.Methods.Select(static entry => (entry.method, entry.receiver))];
+    }
 
     /// <summary>
     /// Whether this runtime reads metadata tokens: under the JIT every type has one, while Native AOT reflection has
@@ -496,14 +509,9 @@ public static partial class TypeExtensions
             return;
 
         // Ignore extension methods from the .NET framework, and golib's own: they are C# helpers, not Go methods. The one
-        // exception holds the methods of golib's stand-ins for runtime's panic values (RuntimeFallbackErrors.cs).
+        // class of golib's that declares Go methods is read by the questions about its types (GetExtensionMethodsFor).
         if (assembly == typeof(TypeExtensions).Assembly)
-        {
-            if (ExtensionHost.Read(fallback.runtime_package.Host) is { } fallbackErrors)
-                hosts.Add(fallbackErrors);
-
             return;
-        }
 
         if (name.StartsWith("System.") || name.StartsWith("netstandard") || name.StartsWith("Microsoft.") || name.StartsWith("WindowsBase") || name.StartsWith("go.golib."))
             return;

@@ -11,6 +11,7 @@ package main
 
 import (
 	"fmt"
+	"slices"
 	"unsafe"
 )
 
@@ -23,6 +24,10 @@ func add(p unsafe.Pointer, x uintptr) unsafe.Pointer { // free add(unsafe.Pointe
 	return unsafe.Pointer(uintptr(p) + x)
 }
 
+func contains(path []unsafe.Pointer, item unsafe.Pointer) bool { return slices.Contains(path, item) }
+
+func same[T comparable](a, b T) bool { return a == b }
+
 func main() {
 	var base int64 = 100
 	p := unsafe.Pointer(&base)
@@ -33,6 +38,11 @@ func main() {
 	// Pure numeric checks — no managed round-trip through the unsafe pointer.
 	fmt.Println(uintptr(q)-uintptr(p) == 16) // true
 	fmt.Println(uintptr(r) == uintptr(p))    // true
+
+	// An unsafe.Pointer given where a type parameter is asked passes as itself too: beside a []unsafe.Pointer its uintptr
+	// gave C# two element types to infer from.
+	path := []unsafe.Pointer{q, p}
+	fmt.Println(contains(path[:1], p), contains(path, p), slices.Index(path, p), same(p, r), same(p, q)) // false true 1 true false
 
 	c := &counter{}
 	c.add(3)

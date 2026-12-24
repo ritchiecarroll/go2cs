@@ -40,7 +40,14 @@ func describe(v interface{}) string {
 	return fmt.Sprintf("%T", v)
 }
 
+type counter interface{ Count() int }
+
+// The adapter of a type of such a package names the package as Go does: nats.go registers `&builtin.JsonEncoder{}`.
+var counters = map[string]counter{"item": &array.Item{N: 10}}
+
 func main() {
+	fmt.Println(counters["item"].Count(), counters["item"].Count())
+
 	for _, t := range goTypes {
 		fmt.Printf("%T\n", t)
 	}

@@ -1219,6 +1219,10 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			}
 		}
 
+		if emission, ok := v.namedUnsafePointerWord(callExpr, arg, targetTypeName, expr); ok {
+			return emission
+		}
+
 		// unsafe.Pointer(ptr) where ptr is a Go pointer (`*T`, emitted as the managed box `ж<T>`).
 		// A managed box has no conversion to the numeric Pointer (`ж<uintptr>`), so a plain cast is
 		// CS0030 — e.g. `unsafe.Pointer(&u.value)` → `(@unsafe.Pointer)(Ꮡu.of(…))`. Mint through
@@ -1378,6 +1382,11 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				// string source ToGoString returns the @string itself, with no copy (the constructor copies).
 				if typeParamIsStringByteUnion(tp) || typeParamIsByteSeqString(tp) {
 					return fmt.Sprintf("%s.ToGoString()", expr)
+				}
+
+				// A `string | []rune` union has no golib interface; the type argument decides at run time.
+				if typeParamIsStringRuneUnion(tp) {
+					return fmt.Sprintf("RunesToString(%s)", expr)
 				}
 
 				return fmt.Sprintf("new %s(%s)", targetTypeName, expr)
@@ -3312,6 +3321,12 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 					paramIsUnsafePtr = true
 				}
 
+				// So is one passed to a parameter of a type parameter's type, `slices.Contains(path, item)` over a []unsafe.Pointer:
+				// C# infers the element from both arguments, and `.Value` made it a uintptr beside the slice's (CS0315).
+				if _, ok := types.Unalias(paramType).(*types.TypeParam); ok {
+					paramIsUnsafePtr = true
+				}
+
 				// A variadic pointer parameter (`...*T`) receives EVERY trailing argument, so the
 				// per-argument box treatment below must apply to all of them — this loop only visits
 				// declared parameters, and argTypeIsPtr's false default left args after the first as
@@ -4355,6 +4370,9 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				return fmt.Sprintf("%s.ToSlice()", v.convExpr(callExpr.Args[0], nil))
 			case stringDecodeTarget == "[]rune" && typeParamIsByteSeqString(tp):
 				return fmt.Sprintf("slice<%s>(%s.ToGoString())", stringDecodeElem, v.convExpr(callExpr.Args[0], nil))
+			case stringDecodeTarget == "[]rune" && typeParamIsStringRuneUnion(tp):
+				// No golib interface holds a string and a []rune, so the type argument decides at run time.
+				return fmt.Sprintf("ConvertToRunes(%s)", v.convExpr(callExpr.Args[0], nil))
 			}
 		}
 	}
@@ -9994,4 +10012,49 @@ func isDefinedToUnnamedAssignment(from, to types.Type) bool {
 	}
 
 	return false
+}
+
+// namedUnsafePointerWord renders a conversion between a uintptr and a defined unsafe.Pointer type, go.starlark.net's `type
+// intImpl unsafe.Pointer`: `uintptr(i.impl)`, `intImpl(word)`. The wrapper converts to and from unsafe.Pointer only, and
+// C# chains no two conversions of a type's own (CS0030), so each goes through unsafe.Pointer.
+func (v *Visitor) namedUnsafePointerWord(callExpr *ast.CallExpr, arg ast.Expr, targetTypeName, expr string) (string, bool) {
+	target, source := types.Unalias(v.info.TypeOf(callExpr)), types.Unalias(v.info.TypeOf(arg))
+
+	if target == nil || source == nil {
+		return "", false
+	}
+
+	targetBasic, targetOk := target.Underlying().(*types.Basic)
+	sourceBasic, sourceOk := source.Underlying().(*types.Basic)
+
+	if !targetOk || !sourceOk {
+		return "", false
+	}
+
+	// `uintptr(intImpl(&x))` is the pointer's own address: the conversion inside is already the pointer.
+	if inner, ok := ast.Unparen(arg).(*ast.CallExpr); ok && len(inner.Args) == 1 && v.info.Types[inner.Fun].IsType() {
+		if operand := v.info.TypeOf(inner.Args[0]); operand != nil {
+			if _, isPointer := operand.Underlying().(*types.Pointer); isPointer {
+				return "", false
+			}
+		}
+	}
+
+	_, targetNamed := target.(*types.Named)
+	_, sourceNamed := source.(*types.Named)
+
+	switch {
+	case targetBasic.Kind() == types.Uintptr && sourceBasic.Kind() == types.UnsafePointer && sourceNamed:
+		word := fmt.Sprintf("(uintptr)(%s)(%s)", v.getCSharpTypeName(types.Typ[types.UnsafePointer]), expr)
+
+		if targetNamed {
+			return fmt.Sprintf("((%s)%s)", targetTypeName, word), true
+		}
+
+		return fmt.Sprintf("(%s)", word), true
+	case targetBasic.Kind() == types.UnsafePointer && targetNamed && sourceBasic.Kind() == types.Uintptr:
+		return fmt.Sprintf("((%s)(%s)(uintptr)(%s))", targetTypeName, v.getCSharpTypeName(types.Typ[types.UnsafePointer]), expr), true
+	}
+
+	return "", false
 }
