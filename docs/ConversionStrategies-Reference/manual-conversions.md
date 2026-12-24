@@ -1057,11 +1057,40 @@ unnamed array (or an unnamed pointer to one) gives its dims, an unnamed func typ
 signature, and a named type gives nothing. So `reflect.FuncOf(nil, []reflect.Type{reflect.TypeOf([4]int32{})}, false)`
 is the very type `reflect.TypeOf(retArr)` reads, as in Go, and its `Out(0).Len()` is 4.
 
-Two positions are not carried yet and refuse by name, as
+**A signature with the value.** A method value, a nil func and a func variable have no method with a record: the
+delegate alone says neither a length nor a channel's direction. Where such a value enters an interface its static type
+still says both, so the converter passes the signature there, `f.OrTypedNilFunc("func([4])([2])")`. A direction is `<-`,
+receive only, or `->`, send only. golib keeps the signature beside the delegate, and a nil func's carrier has it. A func
+literal states its own channels' directions in the text on its return value, `[return: GoSigDims("func(<-)")]`; a declared
+func has a `GoSigChanDir` record. `GoSigDims.Union` joins what the value and the records say.
+
+A pointer, slice, map or channel whose elements reach such a func type carries the func's signature too, and `Elem` hands
+it down unchanged: `fs.OrTypedNil("func([4])([2])")` for `[]func([4]byte) [2]int`, and the same attribute on a parameter
+or a struct field of the func type or of such a chain:
+
+```go
+type Fields struct {
+	H    Hash
+	W, V Watch
+```
+<!-- source: src/tests/Behavioral/ReflectFuncTypeIdentity/main.cs.target:63 -->
+```csharp
+partial struct Fields {
+    [GoSigDims("func([4])([2])")]
+    public Hash H;
+    [GoSigDims("func(<-,[3])(->)")]
+    public Watch W, V;
+```
+
+`reflect` keeps the signature through `Method`, `Call`, `MakeFunc`, `New`, `Zero`, `Elem`, `Index`, `MapIndex`, `Convert`,
+`Addr`, `Interface` and the type constructors, so all of these give the one type a declared func has. A type assertion
+and a type switch compare it as well.
+
+A func type that is a type argument, or the element of an array, of a container of a defined type or of a variadic
+parameter, has no signature, and an array length there is refused by name, as
 [`reflect.Type.Len` refuses an array length it cannot see](#reflecttypelen-refuses-an-array-length-it-cannot-see).
-They are a func-typed struct **field**'s signature, and a func variable's signature reached through a
-**pointer** (`reflect.TypeOf(&g).Elem()`).
 See [Known issues](../KnownIssues.md#reflection-refuses-the-length-of-an-unnamed-array-type-built-without-a-value).
+Guarded by: `tests/Behavioral/ReflectFuncTypeIdentity`.
 
 Guarded by: `tests/Behavioral/ReflectNestedFuncSigDims`, which is byte-identical to `go run`. It covers
 the nested `Len`, `String`, `Zero` and `New` lengths through a declaration, a mixed signature, two
