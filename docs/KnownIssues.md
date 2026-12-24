@@ -6862,6 +6862,21 @@ skip list reads its nodes out of one block of bytes.
      v4.9.6 at 464c3f097c and the row RuntimeLinknamePull, which has the modules' own functions. badger's store itself stops later,
      at its skip list, which reads a node through an address (refused by name). -->
 
+## <a id="with-go2cs-126111-or-earlier-a-nil-slice-of-unsafe-pointer-does-not-compile"></a>With go2cs 1.26.11.1 or earlier, `[]unsafe.Pointer(nil)` does not compile {#with-go2cs-126111-or-earlier-a-nil-slice-of-unsafe-pointer-does-not-compile}
+
+**Symptom.** `append([]unsafe.Pointer(nil), s...)` converts, and the C# compiler stops with `CS1503`: `cannot convert from
+'go.NilType' to 'go.unsafe_package.Pointer[]'`. The same with nil converted to any slice type written out in the conversion that names
+`unsafe.Pointer` inside, such as `[]func(unsafe.Pointer)(nil)`. A `nil` converted to a slice of any other type builds.
+
+**Cause.** go2cs took such a conversion for one to a pointer, and wrote its nil as a pointer's nil.
+
+**Fix.** Fixed in go2cs 1.26.12.1; re-convert with it.
+
+**Workaround on 1.26.11.1.** Declare the nil slice, `var none []unsafe.Pointer`, and use `none`.
+<!-- 2026-12-24 (P5): convCallExpr.go's last fallback for a call with no signature tested whether the result type's string
+     contains "unsafe.Pointer" and gave the call a pointer parameter. Behavioral row NilSliceConversion: with the converter
+     of 71a2cf6ed0 its new lines are CS1503. The library of Go 1.26.12 has one such conversion, in reflect's SliceOf, which is hand-owned. -->
+
 ## With go2cs 1.26.10.2 or earlier, a program converted with local standard-library references runs its standard library built Debug
 
 **Symptom.** A program converted by go2cs 1.26.10.2 or earlier with plain `-recurse` or `-recurse=module`

@@ -8121,6 +8121,15 @@ func (v *Visitor) getFunctionSignature(callExpr *ast.CallExpr) *types.Signature 
 
 	resultType := v.info.TypeOf(callExpr)
 
+	// A conversion to a SLICE of unsafe.Pointer, `[]unsafe.Pointer(nil)`, also spells unsafe.Pointer inside, and its operand
+	// is a slice, not a pointer: the pointer-like parameter below made a nil operand golib's `nil`, which
+	// `slice<T>(T[])` does not take (CS1503), where every other `[]T(nil)` passes `default`.
+	if resultType != nil {
+		if _, isSlice := resultType.Underlying().(*types.Slice); isSlice {
+			return nil
+		}
+	}
+
 	// An alias of unsafe.Pointer does not print that name, so the type is tested too. The string test stays beside it:
 	// it also admits a type that only spells unsafe.Pointer inside (a *unsafe.Pointer), which this does not re-scope.
 	if resultType != nil && (isUnsafePointerBasic(resultType) || strings.Contains(resultType.String(), "unsafe.Pointer")) {
