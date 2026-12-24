@@ -225,10 +225,12 @@ well-known modules.
   <!-- Train 39, claude/c4-jan-two-declarations b99ae4134c (row 416, C4); row GenericBodyArrayCopies, constraint.go. The
        published 1.26.11.1 does the same (C4). The A reviewer: 43 units, 12 of them wrong before, all as Go. -->
 - **A copy in generic code stays a copy when the variable it came from is assigned as a whole.** After `o := x; x = y`, with `x` a generic
-  struct whose type argument is an array or holds one, `o` had the values of `y` where it was then only stored: `[]slot[E]{o}`, `m[k] = o`.
-  So it was with an element, `o := x[1]; x = y`, and with a type parameter over an array.
+  struct whose type argument is an array or holds one, `o` had the values of `y` where it was then only stored, `[]slot[E]{o}` or
+  `m[k] = o`. So it was with the parameter of a function literal, a copy made by a `for` statement's init, the receiver of a method value
+  or of a deferred call, an element, `o := x[1]; x = y`, and a type parameter over an array.
   <!-- Train 39, 015d56d3fb (row 521, COORD, from the second reader's remark on a conversion); row GenericBodyArrayCopies (wholeassign.go).
-       The struct forms are right in 1.26.11.1; the element and the type parameter over an array are wrong there too. -->
+       The struct forms are right in 1.26.11.1 and never were published wrong; the element and the type parameter over an array are wrong
+       there too. Row 522 (COORD), the second reader's three places. -->
 - **An unnamed struct over a type parameter copies its array in every function.** Two generic functions that each write
   `struct{ V T }` shared one C# type, made for the first of them. Where the first had a constraint such as `~int`, a copy in the
   second, with `T` an array, shared the array.
