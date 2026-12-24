@@ -271,6 +271,12 @@ well-known modules.
   argument holds a call whose results spread, ran the receiver last; so did `go`.
   <!-- Train 39, claude/c4-day-defer-receiver-order c7f0717671 (row 476, C4, J187); row SpreadCalleeOrder (deferreceiver.go). In 1.26.11.1
        most of these forms run in another order than Go's. -->
+- **`p != nil && *p` does not read `p` when it is nil.** With `p` a parameter of type `*bool`, the C# compiler read the pointer whatever the
+  left side said, and the program stopped with a nil dereference, in a `return`, an argument and an `if` alike. `p == nil || *p` was the
+  same. `esbuild` stops there on an async function.
+  <!-- Train 39, claude/p6-guarded-bool-deref 726f6b8ad6 (row 488, P6); row GuardedNilPointerParamDeref. The compiler writes a && b as a & b
+       where b is a plain local or parameter, a ref local too (SDK 10.0.40x and 11.0.101, Release and Debug: COORD, sixteen shapes). The same
+       in 1.26.11.1. -->
 - **Another package's unexported method named like a C# keyword is called through a pointer.** An interface with `lock()` or `sealed()`,
   reached through an embedded pointer to that package's struct, answered with the zero value.
   <!-- Train 39, 3e63308a6c (row 473, COORD; found and cured by P3); row SealedInterfaceThroughEmbed. The same in earlier releases. -->
@@ -2940,6 +2946,7 @@ changes the announcement names.
 | 15a239694c | An update of a map element keyed by `string(b)` reaches the map. |
 | 3e63308a6c | An unexported method named with a C# keyword is found through a pointer embed. |
 | 588e1542f6 | A pointer to an unnamed struct that names a type parameter, made by one generic function, is found by another's assertion. |
+| 4cdb66dc25 | The right side of `&&` and `||` over a dereferenced `*bool` parameter is read only when the left side lets it. |
 
 ### `reflect` and `unsafe`
 
