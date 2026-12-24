@@ -345,6 +345,9 @@ handed to a function that writes `*a`, and `atomic.StorePointer` called through 
 **Fixed in the next go2cs release**: the three writes that were lost. The converted pointer held in a variable or a field, handed
 to a function or returned is a pointer to `p`, and a write through it reaches `p`; one into a string, a slice or an interface
 panics by name. Only a `p` of a named pointer type (`type P *T`) still loses such a write.
+`**(**unsafe.Pointer)(unsafe.Pointer(&p)) = v`, where `p` is itself an `unsafe.Pointer`, was refused with `GO2CS2027` too; it is
+`*(*unsafe.Pointer)(p) = v` and is now converted as that. goccy/go-json has it: the module builds, and panics when it starts, since
+it reads the inside of a `reflect.Type`.
 <!-- 2026-12-21, claude/g-unsafe-slot-write (COORD's L1 seat, ruled a cure 2026-12-20): the conversion's carrying form
      (convCallExpr.go reinterpretManagedEmission) is a fresh box over the slot's word, so every write landed in that box;
      the cure writes the slot's own box (unsafeSlotWrite.go, golib sync/atomic doc_impl.cs's ж<ж<T>> overloads), and
@@ -395,6 +398,8 @@ map indexed on the conversion itself, `(*(*map[K]V)(p))["k"]` (workaround: `m :=
 A `[]byte` read as a string through a pointer that is held first, `p := unsafe.Pointer(&b)` and then `*(*string)(p)`, or `p` a
 parameter, panics with the same text. **Fixed in the next go2cs release.** `*(*string)(unsafe.Pointer(&b))`, in one expression,
 works in both.
+
+`*(**T)(unsafe.Pointer(&up)) = &x`, at the start of this entry: **fixed in the next go2cs release**. It stores `&x` in `up`.
 <!-- 2026-12-24, claude/p5-jan-bytes-as-string (P5): measured on linux/amd64 beside go run (go1.26.12) at 464c3f097c and with
      1.26.11.1, which panics the same way; segmentio/encoding/json reads its buffer so. -->
 <!-- 2026-12-22, claude/c1-native-memory-fast-path (COORD): the `(**arr)` sentence, measured on go1.26.12 against the

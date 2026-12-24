@@ -1579,6 +1579,29 @@ seen. These still panic by name, because they take a `ref`: a store, `*(**T)(p) 
 `(*(*map[K]V)(p))["k"]`; and a func. So does a pointer to another type than the one that was stored. (Guarded by the
 `UnsafePointerOneWordView` behavioral output test.)
 
+### The address of a pointer variable, read or stored as a pointer to another type
+
+`*(**T)(unsafe.Pointer(&p))`, with `p` an `unsafe.Pointer`, is the word of `p` under the type `*T`, which is `(*T)(p)`. A json
+decoder stores every value so, to hide `p` from Go's escape analysis:
+
+<!-- source: src/tests/Behavioral/PointerVariableAddress/main.go:21, 71 -->
+```go
+func setInt(p unsafe.Pointer, v int)             { **(**int)(unsafe.Pointer(&p)) = v }
+	*(**rec)(unsafe.Pointer(&h.p)) = &rec{1, "one"}
+```
+
+`foldPointerVariableAddressesInLoad` (`pointerVariableAddress.go`) rewrites the two forms in the syntax, before anything reads a
+function body, so each takes the conversion of its shorter spelling, `*(*int)(p) = v` and `h.p = unsafe.Pointer(&rec{1, "one"})`:
+
+<!-- source: src/tests/Behavioral/PointerVariableAddress/main.cs.target -->
+```csharp
+    h.p = @unsafe.Pointer.FromPinnedBox(Ꮡ(new rec(1, "one")));
+```
+
+`p` can be a field or an element. A `uintptr` variable is read so too, `(*T)(unsafe.Pointer(u))`. Not rewritten: a store into a
+`uintptr`, the address `&*(**T)(…)`, and a variable of a type defined over `unsafe.Pointer`. (Guarded by the
+`PointerVariableAddress` behavioral output test and `pointerVariableAddress_test.go`.)
+
 ### A `[]byte` read as a string through a held pointer
 
 `*(*string)(unsafe.Pointer(&b))` in one expression is a reinterpret with both types known, and answers a string over the

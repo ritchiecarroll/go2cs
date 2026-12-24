@@ -1730,6 +1730,7 @@
     <Project Path="tests/Behavioral/PointerToNilPointerIdentity/PointerToNilPointerIdentity.csproj" />
     <Project Path="tests/Behavioral/PointerToPointer/PointerToPointer.csproj" />
     <Project Path="tests/Behavioral/PointerThroughNumber/PointerThroughNumber.csproj" />
+    <Project Path="tests/Behavioral/PointerVariableAddress/PointerVariableAddress.csproj" />
     <Project Path="tests/Behavioral/PointerVariableNumbers/PointerVariableNumbers.csproj" />
     <Project Path="tests/Behavioral/PointerUnionNilCompare/PointerUnionNilCompare.csproj" />
     <Project Path="tests/Behavioral/PointerUnionNilCompare/ptrunionlib/go.ptrunion.csproj" />
