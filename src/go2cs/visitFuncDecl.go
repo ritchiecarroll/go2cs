@@ -1433,7 +1433,9 @@ func (v *Visitor) emitFuncDecl(funcDecl *ast.FuncDecl) {
 			blockPrefix += v.newline
 		}
 
-		if implicitPointers.Len() > 0 || paramHeapBoxes.Len() > 0 || skippedDeadPointerAlias || hasRefLoweredParams {
+		namelessFuncReceiver := directBoxReceiver && isNamelessFuncReceiver(signature)
+
+		if implicitPointers.Len() > 0 || paramHeapBoxes.Len() > 0 || skippedDeadPointerAlias || hasRefLoweredParams || namelessFuncReceiver {
 			updatedSignature := strings.Builder{}
 			dupBlankParams := hasDuplicateBlankParams(parameters) || bodyUsesBlankDiscard(funcDecl)
 
@@ -1472,7 +1474,11 @@ func (v *Visitor) emitFuncDecl(funcDecl *ast.FuncDecl) {
 
 						// A receiver whose own address is taken arrives under the `ʗp` name and is boxed at entry,
 						// like a heap-boxed value parameter (see addressTakenPointerParams).
-						if v.pointerParamIsBoxedLocal(param) {
+						if namelessFuncReceiver && dupBlankParams {
+							updatedSignature.WriteString("_Δp0")
+						} else if namelessFuncReceiver {
+							updatedSignature.WriteRune('_')
+						} else if v.pointerParamIsBoxedLocal(param) {
 							updatedSignature.WriteString(getHeapBoxParamName(param))
 						} else {
 							updatedSignature.WriteString(AddressPrefix + param.Name())
