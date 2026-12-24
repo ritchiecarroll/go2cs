@@ -36,6 +36,7 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<nkNamer, fmt_package.Stringer>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -49,7 +50,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAkulIKClOaCgoKCgqaCgoKCpoKCgoKmgoKCgpaEgoKCqIKCloKCgoKUgoKCgpSCgoKCAAkWgoKCgoKCgpSCgoKUgoKC3oKihoKClJSCgoKCgoKCgqaUgqaCgriWgoKCgpSUgoKCgoKCgoKmlIKmgoK4poKChoKmgoKUgoKCgpSgkpCSkKKgkqCSkJKgkqCSkJKmgoKCoJKgkoKgkqCkgoKCgoK4goKCgoI=", "198-205:1;216-216:1;217-217:2;218-218:3;218-218:3.1;219-219:4;220-220:5;221-221:6;222-222:7;223-223:8;224-224:9;231-231:1;232-232:2;234-234:3;235-235:4", "", "", "", "182:39,183:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAkulIKClOaCgoKCgqaCgoKCpoKCgoKmgoKCgpaEgoKCqIKCloKCgoKUgoKCgpSCgoKCAAkWgoKCgoKCgpSCgoKUgoKC3oKihoKClJSCgoKCgoKCgqaUgqaCgriWgoKCgpSUgoKCgoKCgoKmlIKmgoK4poKChoKmgoKUgoKCgpSgkpCSkKKgkqCSkJKgkqCSkJKmgoKCoJKgkoKgkqCkgoKCgoK4goKCgoKU", "198-205:1;216-216:1;217-217:2;218-218:3;218-218:3.1;219-219:4;220-220:5;221-221:6;222-222:7;223-223:8;224-224:9;231-231:1;232-232:2;234-234:3;235-235:4", "", "", "", "182:39,183:9")]
+[assembly: GoPositionMap("nilfunckey.go", "nilfunckey.cs", "AAwa2IKAkoKUgpKCgqCSoJKgkqCSkJKCoJKgkqCSgqCSpoKQkoKCgg==", "18-18:1;23-23:1;26-26:2;27-27:3;28-28:4;29-29:5;30-30:6;32-32:7;33-33:8;34-34:9;36-36:10;41-41:11", "", "", "", "20:41,21:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -66,6 +68,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     [GoLocalName("pt")] internal partial struct keyUpdate_pt {}
+    internal partial struct nkBox {}
     public partial struct C128 {}
     public partial struct F32 {}
     public partial struct F64 {}
