@@ -6653,6 +6653,25 @@ the methods.
 <!-- 2026-12-24 (P5). Cured by claude/p5-jan-alias-interface-case: isInterfaceCaseLabel, row TypeSwitchInterfaceAliasCase. Run with
      the nuget-1.26.11.1 converter and with 464c3f097c's, linux: every such case missed; go run took each. -->
 
+## <a id="a-module-that-pulls-a-runtime-function-by-name-stops-at-its-first-call"></a>With go2cs 1.26.11.1 or earlier, a module that pulls a runtime function by name stops at its first call {#a-module-that-pulls-a-runtime-function-by-name-stops-at-its-first-call}
+
+**Symptom.** A module declares a function with no body and `//go:linkname` to one of the runtime's, such as
+`//go:linkname memhash runtime.memhash`. It converts with `warning GO2CS2012` and builds, and the first call throws a
+`NotImplementedException` that says `no implementation reached this compilation`. ristretto, the cache of badger and dgraph,
+hashes every key that way; go-ethereum reads its clock and pebble takes a write batch's buffer that way.
+
+**Cause.** The runtime's function is in the converted `runtime` package, and nothing joined the module's declaration to it.
+
+**Fix.** Fixed in go2cs 1.26.12.1 for `memhash`, `strhash`, `nanotime`, `cputicks`, `memclrNoHeapPointers`, `memmove`,
+`mallocgc` with no type, and `throw`. Any other runtime function keeps the stub, but for the ones that reach `reflect`'s maps
+and slices, `runtime.fastrand` and the few more that worked before.
+
+**Workaround on 1.26.11.1, and for any other runtime function.** Give the function a body in the module's Go source:
+`time.Now().UnixNano()` for `nanotime`, `hash/maphash` for `memhash`, `make([]byte, n)` for `mallocgc`.
+<!-- 2026-12-24, claude/p5-jan-runtime-pulls (P5): measured on linux/amd64 beside go run (go1.26.12), a program over badger
+     v4.9.6 at 464c3f097c and the row RuntimeLinknamePull, which has the modules' own functions. badger's store itself stops later,
+     at its skip list, which reads a node through an address (refused by name). -->
+
 ## With go2cs 1.26.10.2 or earlier, a program converted with local standard-library references runs its standard library built Debug
 
 **Symptom.** A program converted by go2cs 1.26.10.2 or earlier with plain `-recurse` or `-recurse=module`

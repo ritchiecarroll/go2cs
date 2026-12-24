@@ -1388,6 +1388,31 @@ the puller's header struct is its own type:
 Guarded by the behavioral `ReflectTypedmemmovePull`, `ReflectMapLinknamePull` and `ReflectSliceLinknamePull`, GolibTests'
 `MapLinknameForwardTests`, and the converter's `linknameForward_test.go`.
 
+**The runtime functions that modules pull take the same bridges.** Go keeps `runtime.memhash`, `strhash`, `nanotime`,
+`cputicks`, `memclrNoHeapPointers`, `memmove`, `mallocgc` and `throw` linkable because published modules pull them, and
+names some of those modules in its own comments: ristretto, badger's cache, hashes every key with `memhash`;
+go-ethereum's clock is `nanotime`; pebble takes the buffer of every write batch from `mallocgc`. Each bridge is a public
+`runtime.GoLinkname…` function in `core/runtime/linkname_impl.cs` that calls the runtime's own function, which keeps its
+Go access. `mallocgc` answers the request those modules make, bytes with no type, with the address of a new byte slice's
+first element, so the slice taken over the address is that slice's storage; a request with a type panics by name:
+
+<!-- source: src/tests/Behavioral/RuntimeLinknamePull/main.cs:73-80 -->
+```csharp
+/*linkname*/ internal static partial @unsafe.Pointer mallocgc(uintptr size, @unsafe.Pointer typ, bool needzero) {
+    return go.runtime_package.GoLinknameMallocgc((uintptr)size, typ, needzero);
+}
+
+public static slice<byte> New(nint len, nint cap) {
+    @unsafe.Pointer ptr = mallocgc((uintptr)cap, nil, false);
+    return @unsafe.Pointer.View<byte>(ptr, 0, len, cap, 1125899906842623);
+}
+```
+
+`internal/poll`, which pulls `runtime.nanotime` too, has a body of its own for it and keeps that
+(`linknameForwardOwnBodies`). The other runtime functions a module may pull, such as `growslice`, `newarray`,
+`typedmemmove` and the `mapassign_fast` family, are not forwarded and stay stubs. Guarded by the behavioral
+`RuntimeLinknamePull`.
+
 **A pure-JMP ASSEMBLY TRAMPOLINE takes the same forwarder** (`asmTrampolines.go`).<!-- 2026-09-24 --> A bodyless
 function whose platform-selected `.s` block holds ONE instruction, a jump to a Go function, is Go's own
 statement that the two are one function under two names. golang.org/x/sys/unix builds `Syscall`,

@@ -3934,6 +3934,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckRuntimeCallerFrames() => CheckTarget("RuntimeCallerFrames");
 
     [TestMethod]
+    public void CheckRuntimeLinknamePull() => CheckTarget("RuntimeLinknamePull");
+
+    [TestMethod]
     public void CheckSealedMarkerGenericPointer() => CheckTarget("SealedMarkerGenericPointer");
 
     [TestMethod]

@@ -10,6 +10,7 @@ package main
 
 import (
 	"go/build"
+	"os"
 	"path/filepath"
 	"regexp"
 	"runtime"
@@ -167,6 +168,104 @@ func TestRecurseLinknameBridgeShape(t *testing.T) {
 
 	if !regexp.MustCompile(`static partial void tmTyped\(ж<rtype> t, @unsafe\.Pointer dst, @unsafe\.Pointer src\);`).MatchString(mainCs) {
 		t.Errorf("the typed pull is not left the bodyless partial:\n%s", mainCs)
+	}
+}
+
+// TestRecurseLinknameRuntimeBridges holds the runtime functions published modules pull by name (ristretto's memhash and
+// clock, pebble's mallocgc) to their bridges, and a pull of another shape (a typed mallocgc, sonic's) to the partial.
+// Transpile-only, asserted as text.
+func TestRecurseLinknameRuntimeBridges(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	if testing.Short() {
+		t.Skip("integration test: runs the real -recurse converter over a module fixture")
+	}
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/lnruntime\n\ngo 1.23\n")
+	writeModuleFile(t, filepath.Join(appDir, "main.go"),
+		"package main\n\nimport \"unsafe\"\n\ntype rtype struct{ size uintptr }\n\n"+
+			"//go:linkname nanos runtime.nanotime\nfunc nanos() int64\n\n"+
+			"//go:noescape\n//go:linkname memhash runtime.memhash\nfunc memhash(p unsafe.Pointer, h, s uintptr) uintptr\n\n"+
+			"//go:linkname mallocgc runtime.mallocgc\nfunc mallocgc(size uintptr, typ unsafe.Pointer, needzero bool) unsafe.Pointer\n\n"+
+			"//go:linkname mallocTyped runtime.mallocgc\nfunc mallocTyped(size uintptr, typ *rtype, needzero bool) unsafe.Pointer\n\n"+
+			"//go:linkname throw runtime.throw\nfunc throw(s string)\n\n"+
+			"func main() {\n\t_ = nanos()\n\t_ = memhash(nil, 0, 0)\n\t_ = mallocgc(0, nil, false)\n\t_ = mallocTyped(0, nil, false)\n\tthrow(\"\")\n}\n")
+
+	goRoot := build.Default.GOROOT
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	options := Options{
+		goRoot:              goRoot,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           filepath.Join(root, "out"),
+		recurse:             true,
+		targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	build.Default.GOROOT = options.goRoot
+	build.Default.GOPATH = options.goPath
+
+	converter := NewModuleConverter(options)
+
+	if err := converter.ConvertModule(appDir); err != nil {
+		t.Fatalf("ConvertModule: %v", err)
+	}
+
+	mainCs := readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "lnruntime", "main.cs"))
+
+	for _, call := range []string{
+		"go.runtime_package.GoLinknameNanotime()",
+		"go.runtime_package.GoLinknameMemhash(p, (uintptr)h, (uintptr)s)",
+		"go.runtime_package.GoLinknameMallocgc((uintptr)size, typ, needzero)",
+		"go.runtime_package.GoLinknameThrow(s)",
+	} {
+		if got := strings.Count(mainCs, call); got != 1 {
+			t.Errorf("want exactly one forward %s, got %d:\n%s", call, got, mainCs)
+		}
+	}
+
+	if !regexp.MustCompile(`static partial @unsafe\.Pointer mallocTyped\(uintptr size, ж<rtype> typ, bool needzero\);`).MatchString(mainCs) {
+		t.Errorf("the typed mallocgc pull is not left the bodyless partial:\n%s", mainCs)
+	}
+}
+
+// TestLinknameForwardOwnBodiesHoldTheirBody holds each linknameForwardOwnBodies entry to its reason: the row is a
+// forward row, and the pulling package's hand-owned companion declares the body on every target, or in a file for all.
+func TestLinknameForwardOwnBodiesHoldTheirBody(t *testing.T) {
+	for target, pullers := range linknameForwardOwnBodies {
+		if !linknameForwardTargets[target] {
+			t.Errorf("linknameForwardOwnBodies entry %q has no linknameForwardTargets row, so there is no forward to withhold", target)
+		}
+
+		for pkgPath, symbol := range pullers {
+			dir := filepath.Join(repoRootFromPackageDir(t), "src", "core", filepath.FromSlash(pkgPath))
+			body := regexp.MustCompile(`static partial [^(\n;]*\b` + regexp.QuoteMeta(symbol) + `\([^;\n]*\)\s*(=>|\{|$)`)
+
+			declaredIn := func(folder string) bool {
+				files, _ := filepath.Glob(filepath.Join(folder, "*_impl.cs"))
+
+				for _, file := range files {
+					if content, err := os.ReadFile(file); err == nil && body.Match(content) {
+						return true
+					}
+				}
+
+				return false
+			}
+
+			if declaredIn(dir) || declaredIn(filepath.Join(dir, "windows")) && declaredIn(filepath.Join(dir, "linux")) && declaredIn(filepath.Join(dir, "darwin")) {
+				continue
+			}
+
+			t.Errorf("linknameForwardOwnBodies entry %q in %s: no hand-owned companion declares a body for %s, so the pull it withholds is a throwing stub", target, pkgPath, symbol)
+		}
 	}
 }
 
