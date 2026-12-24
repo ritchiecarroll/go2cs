@@ -2639,6 +2639,15 @@ partial struct holder {
 }
 ```
 
+A type that a program gives `reflect` by itself has no channel to ask: `reflect.TypeOf((*chan<- int)(nil)).Elem()`, and
+`reflect.TypeFor[chan<- int]()`, whose body in Go is that call. The nil pointer carries the direction, as one to an array
+carries its length (`nilChanPtrValue`; guarded by `ReflectCallChanDir`):
+
+<!-- illustration: not converter output -->
+```csharp
+reflect.TypeOf(ж<channel/*<-*/<nint>>.NilBoxOfChan(ChanCargo.Of(GoChanDir.Send))).Elem()
+```
+
 `GoReflect.ChanDirOfValue` / `PointeeChanDir` / `FieldChanDir` read it back — the field route off a
 cached zero instance of the declaring struct, exactly as `FieldArrayDims` does — and `abi.TypeOf`
 stamps it on the descriptor. The cargo joins BOTH interning keys (`abi.descriptorDimsKey`, shared
@@ -5529,7 +5538,7 @@ exactly what the descriptor's **dims cargo** already carries for every declared 
 construction is the `(managed type, dims)` pair `abi.TypeOf` reaches from a live `[n]T` value. The hand-own
 `reflect/value_impl.cs` builds it, beside its sibling constructor `PointerTo`:
 
-<!-- source: src/core/reflect/value_impl.cs:4314-4336 -->
+<!-- source: src/core/reflect/value_impl.cs:4322-4344 -->
 ```csharp
 public static Type ArrayOf(nint length, Type elem) {
     if (length < 0) {
