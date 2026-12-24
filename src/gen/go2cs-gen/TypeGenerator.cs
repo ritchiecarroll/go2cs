@@ -419,6 +419,38 @@ public class TypeGenerator : ISourceGenerator
 
                         break;
 
+                    // The CHANNEL twin of the two cases above: a defined type over another DEFINED channel type
+                    // (`type Requests Queue`, `type Queue chan Request`) is a channel in Go: it is made, sent to,
+                    // received from, ranged and closed like its base, whose direction and element lengths it has too.
+                    // The base may be ANOTHER package's defined channel, reached as metadata. The plain named-base
+                    // wrapper declared no channel surface for it. Follow the chain to the `chan T` at its bottom.
+                    case StructDeclarationSyntax when !string.IsNullOrWhiteSpace(typeDefinition) &&
+                                                      ResolveChannelType(context, typeDefinition, []) is { } channelBase:
+                        typeName = QualifySourceAliasReferences(channelBase.Element, syntaxTree, semanticModel, targetSyntax);
+
+                        generatedSource = new InheritedTypeTemplate
+                        {
+                            PackageNamespace = packageNamespace,
+                            EmitGoTypeAttribute = emitGoTypeAttribute,
+                            GoTypeDefinition = typeDefinition,
+                            GoChanDir = channelBase.Direction,
+                            PackageName = packageName,
+                            ObjectName = identifier,
+                            Scope = scope,
+                            TypeName = $"channel<{typeName}>",
+                            TargetTypeName = typeName,
+                            ElementDims = channelBase.ElementDims,
+                            TypeClass = "Channel",
+                            GoMethodNames = GoMethodNames(semanticModel, targetSyntax),
+                            NamedBaseTypeName = QualifySourceAliasReferences(typeDefinition, syntaxTree, semanticModel, targetSyntax),
+                            NamedBaseIsPublic = NamedBaseIsPublic(context, typeDefinition),
+                            TwinValue = HasTwinValueStamp(targetSyntax, semanticModel),
+                            UsingStatements = usingStatements
+                        }
+                        .Generate();
+
+                        break;
+
                     case StructDeclarationSyntax when !string.IsNullOrWhiteSpace(typeDefinition):
                         // The emitted spelling goes through the same qualification as the composite arms' elements: a
                         // bare production name from another package class ties with System (TestClassSystemNameElementTests).
@@ -1282,6 +1314,72 @@ public class TypeGenerator : ISourceGenerator
         return map is null ? null :
             (InstantiateDefinition(map.TypeArguments[0].ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), symbol, typeName),
              InstantiateDefinition(map.TypeArguments[1].ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), symbol, typeName));
+    }
+
+    // The CHANNEL twin of ResolveMapTypes: walks a defined-type-over-defined-type chain to its `chan T` bottom and
+    // returns T with what the bottom declares beside it, its direction (a [GoChanDir] argument list, "" for a
+    // two-way channel) and the lengths of an array element; null once the chain reaches anything else. A hop's
+    // SOURCE is read only in this compilation, and another package's defined channel from its metadata
+    // (ForeignChannelType), as the other two walks do.
+    private static (string Element, string Direction, long[]? ElementDims)? ResolveChannelType(GeneratorExecutionContext context, string typeName, HashSet<string> seen)
+    {
+        if (!seen.Add(typeName))
+            return null;
+
+        (StructDeclarationSyntax? structDecl, Compilation? structCompilation) = context.GetStructDeclaration(typeName);
+
+        if (structDecl is null)
+            return ForeignChannelType(context, typeName);
+
+        if (structCompilation != context.Compilation || GetGoTypeDefinition(structDecl) is not { } definition)
+            return null;
+
+        if (definition.StartsWith("chan "))
+        {
+            // The direction rides the definition comment, or, for a definition written as an attribute, a [GoChanDir].
+            Common.NormalizeChanDefinition(structDecl.GetDefinitionComment(), out string direction);
+
+            if (direction.Length == 0)
+            {
+                direction = structDecl.AttributeLists.SelectMany(list => list.Attributes)
+                    .FirstOrDefault(attribute => GetSimpleName(attribute.Name.ToString()) is "GoChanDir" or "GoChanDirAttribute")
+                    ?.ArgumentList?.Arguments.ToString() ?? "";
+            }
+
+            return (InstantiateDefinition(definition[5..].Trim(), structDecl, typeName), direction, MemberMarkers.DimsOf(structDecl));
+        }
+
+        // Another named hop (`type A B`, `type B C`, `type C chan T`); anything else ends the walk.
+        return definition.StartsWith("[") || definition.StartsWith("map[") || definition.Contains('(') ?
+            null : ResolveChannelType(context, InstantiateDefinition(definition, structDecl, typeName), seen);
+    }
+
+    // The element, direction and element lengths of another package's defined channel, reached as compiled METADATA. Its
+    // own package's TypeGenerator pass gave it the channel template, the one template that declares IChannel<T>, and
+    // stamped the other two as [GoChanDir] and [GoArrayDims]. Null (the plain named-base wrapper, as before) for
+    // anything else: a type of this compilation, or a type that is not a defined channel.
+    private static (string Element, string Direction, long[]? ElementDims)? ForeignChannelType(GeneratorExecutionContext context, string typeName)
+    {
+        if (context.FindUnderlyingStructSymbol(typeName) is not { } symbol ||
+            SymbolEqualityComparer.Default.Equals(symbol.ContainingAssembly, context.Compilation.Assembly))
+            return null;
+
+        INamedTypeSymbol? channel = symbol.Interfaces.FirstOrDefault(face =>
+            face is { Name: "IChannel", Arity: 1, ContainingNamespace: { Name: "go", ContainingNamespace.IsGlobalNamespace: true } });
+
+        if (channel is null)
+            return null;
+
+        object?[] stamped(string attributeName) => symbol.GetAttributes()
+            .FirstOrDefault(attribute => attribute.AttributeClass?.Name == attributeName)?.ConstructorArguments
+            .SelectMany(argument => argument.Kind == TypedConstantKind.Array ? argument.Values.Select(value => value.Value) : [argument.Value])
+            .ToArray() ?? [];
+
+        object?[] dims = stamped("GoArrayDimsAttribute");
+
+        return (InstantiateDefinition(channel.TypeArguments[0].ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), symbol, typeName),
+                string.Join(", ", stamped("GoChanDirAttribute").Select(value => $"(GoChanDir){value}")),
+                dims.Length == 0 ? null : dims.Select(value => System.Convert.ToInt64(value)).ToArray());
     }
 
     // A type spelling read from a generic declaration, written in the declaration's own type parameters, at

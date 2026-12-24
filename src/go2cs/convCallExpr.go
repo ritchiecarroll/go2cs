@@ -2132,12 +2132,12 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 					// NO cross-package gate — the named base is kept for a composite underlying
 					// whether that base is same-package or not.
 					if !writtenRHSIsNamedType(argNamed, targetNamed) && !writtenRHSIsNamedType(targetNamed, argNamed) {
-						// Map/slice/array underlyings have a nameable C# cast target (map<K,V>, slice<T>,
-						// array<T>). A STRUCT underlying is anonymous (struct{...} — not a valid cast term,
+						// Map/slice/array/channel underlyings have a nameable C# cast target (map<K,V>, slice<T>,
+						// array<T>, channel<T>). A STRUCT underlying is anonymous (struct{...} — not a valid cast term,
 						// CS1525) AND is the reverse *underlying->*named REINTERPRET case (NamedPointerReinterpret),
 						// so it is excluded.
 						switch targetNamed.Underlying().(type) {
-						case *types.Map, *types.Slice, *types.Array:
+						case *types.Map, *types.Slice, *types.Array, *types.Chan:
 							expr = fmt.Sprintf("(%s)%s", convertToCSTypeName(v.getAliasQualifiedTypeName(targetNamed.Underlying(), false)), expr)
 						}
 					}

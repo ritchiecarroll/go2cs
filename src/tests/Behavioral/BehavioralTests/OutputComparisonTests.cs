@@ -869,6 +869,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckDefinedOverForeignNamedMap() => CheckTarget("DefinedOverForeignNamedMap");
 
     [TestMethod]
+    public void CheckDefinedOverDefinedChannel() => CheckTarget("DefinedOverDefinedChannel");
+
+    [TestMethod]
     public void CheckDefinedOverForeignNamedSlice() => CheckTarget("DefinedOverForeignNamedSlice");
 
     [TestMethod]
