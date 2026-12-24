@@ -1679,6 +1679,12 @@ func (v *Visitor) hoistOperand(sink *strings.Builder, hoist ast.Expr, trailingNe
 	name := v.getTempVarName("eval")
 	v.operandHoistCount++
 
+	if v.spanOperandTemps == nil {
+		v.spanOperandTemps = map[string]bool{}
+	}
+
+	v.spanOperandTemps[name] = isSlicedU8StringLiteral(hoist, rendered)
+
 	// One leading newline per prelude: a hoist rendered after another (its argument) must not leave a blank line.
 	if pending := sink.String(); pending == "" || !strings.HasSuffix(pending, v.newline) {
 		sink.WriteString(v.newline)

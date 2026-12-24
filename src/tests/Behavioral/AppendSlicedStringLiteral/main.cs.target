@@ -67,6 +67,48 @@ internal static void main() {
 
     var empty = append(slice<byte>(default), "abc"u8.slice(n));
     fmt.Printf("empty: %d %v\n"u8, len(empty), empty == nil);
+
+    joined();
 }
+
+partial struct counter {
+    internal slice<byte> b;
+}
+
+internal static @string String(this ref counter c) {
+    c.b = append(c.b, (byte)'x');
+
+    return (@string)c.b;
+}
+
+internal static nint one(nint n) { return n; }
+
+internal static void joined() { GoFrame ᒐ = default; try {
+    var b = slice<byte>(">"u8);
+
+    b = append(b, ("ab"u8 + "cd"u8).slice(0, one(3)));
+    b = append(b, ("par"u8).slice(one(1)));
+    b = append(b, "twice-sliced"u8.slice(one(1)).slice(0, one(4)));
+    b = append(b, ("q\"u8["u8 + ") + ("u8).slice(one(1)));
+    b = append(b, ("ab"u8 + ((@string)(new byte[]{0xff}))).slice(one(1)).ꓸꓸꓸ);
+    b = append(b, (frac + "-tail").slice(one(6)).ꓸꓸꓸ);
+    fmt.Printf("joined: %q\n"u8, b);
+
+    var c = Ꮡ(new counter(b: slice<byte>("cc"u8)));
+    var evalᴛ1 = c.String();
+    var evalᴛ2 = slice<byte>(evalᴛ1);
+    var evalᴛ3 = len(c.b);
+    var evalᴛ4 = "quote"u8.slice(0, evalᴛ3);
+    var evalᴛ5 = append(evalᴛ2, evalᴛ4);
+    var evalᴛ6 = c.String();
+    @string held = ((@string)evalᴛ5) + evalᴛ6;
+    fmt.Printf("held: %q\n"u8, held);
+
+    defer([GoFunc("joined.func1")] () => {
+        fmt.Println("past the end:", recover());
+    }, ref ᒐ);
+    b = append(b, ("ab"u8 + "cd"u8).slice(0, one(9)));
+    fmt.Println("not reached", len(b));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end main_package
