@@ -1699,6 +1699,10 @@ group, which go2cs refuses by name.
        too. -->
 - A deferred or spawned call of a method may take an expression of constants, `defer s.push(5 << 1)` or `go s.name("a" + "b")`.
   <!-- Train 39, claude/c4-day-defer-constant 62c7e44588 (row 461, C4); row DeferNamedBool (basic.go). CS0123 before. -->
+- A struct that promotes a method named with a C# keyword, `lock` or `object`, from an embedded interface converts to an interface
+  through a pointer.
+  <!-- Train 39, claude/p2-day-keyword-promotion ff6ae07e09 (row 465, P2, J147); row DynamicInterfaceKeywordMethod (promoted.go).
+       CS1929 before. -->
 - `github.com/go-openapi/spec` builds: one unnamed struct type in the fields of two unexported structs, in two files, is one C# type.
   A struct converts through another package's chain of definitions below a generic type, `type GenInt Gen[int]` and `type GenInts GenInt`,
   and a method of a generic func type meets an interface where the type's constraint has methods, as in `github.com/stealthrocket/wazergo`.
@@ -3005,6 +3009,7 @@ changes the announcement names.
 | 15dfc32d7b | A type defined over another package's array type converts to and from the unnamed array, and an element literal may leave it out. |
 | 1876e49179 | `defer s.push(5 << 1)` and `go s.name("a" + "b")`, a method with an expression of constants, build. |
 | 5e7fbedfc9, fcfc2d7103, c809dbc272 | One unnamed struct type in two unexported structs is one type (`go-openapi/spec`); a struct converts through another package's chain below a generic type; a generic func type with methods meets an interface. |
+| 47fbf3184a | A promoted interface method whose name is a C# keyword is called through a pointer's adapter. |
 
 ### Code that reads closer to Go
 
