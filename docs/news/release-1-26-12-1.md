@@ -1794,6 +1794,10 @@ group, which go2cs refuses by name.
   and a `for` clause as well. `graphql-go` does so.
   <!-- Train 39, claude/c5-pointer-param-package-name 217d6b788b (row 492, C5, with row 484); row RepointedParamNamedAsPackage. CS0118
        before, in 1.26.11.1 as well. -->
+- A variable of an unnamed struct type, `var nop = struct{ namer; sizer }{…}`, is given to an interface above its declaration or in another
+  file of the package. `hugo` does this.
+  <!-- Train 39, 245cb1be1b (row 495, claude/r-later-struct fb0fe48d5a, R); row LaterDeclaredUnnamedStruct. CS0029 and CS1503 before, in
+       1.26.11.1 as well. -->
 - `append(b, ("ab" + "cd")[:n]...)`, a joined or parenthesized string literal that is sliced and spread, builds.
   <!-- Train 39, claude/p2-day-sliced-literal-spread 6a7087d4b1 (row 485, P2, J186); row AppendSlicedStringLiteral. CS1061 before, in
        1.26.11.1 as well. -->
@@ -3163,6 +3167,7 @@ changes the announcement names.
 | cb7e889846 | Seven small forms: func literals with results in `defer` and `go`, names that hide packages and variables, and others. |
 | 738cdcdb67 | A sliced string literal, joined or in parentheses, spreads into `append`. |
 | db70e38903 | A pointer parameter named like an imported package can be assigned again. |
+| 245cb1be1b | A variable of an unnamed struct type is given to an interface above its declaration, or in another file. |
 
 ### Code that reads closer to Go
 
