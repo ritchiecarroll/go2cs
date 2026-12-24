@@ -218,6 +218,11 @@ well-known modules.
   too. `var a int = 6 / 2.0`, a constant that is a whole number, builds.
   <!-- Train 39, claude/p5-jan-constant-results c2a89f65ba (row 442, P5, J36 with J42); rows FuncLitUntypedConstReturn and
        FractionalIntConst. The quotient found by the A reviewer. -->
+- **A type switch takes a case that names an alias of an unnamed interface.** With `type Messager = interface{ Message() string }`,
+  in the program or in another package, `case Messager:` was passed over for a value that has the method. An alias of another
+  package's alias of such an interface, as in `github.com/cockroachdb/errors`, converts.
+  <!-- Train 39, claude/p5-jan-alias-of-alias-interface 699a8c55bb (row 444, P5); rows TypeSwitchInterfaceAliasCase and
+       ForeignAnonInterfaceAliasAlias. The A reviewer: 13 units over three packages, 10 of them wrong before. -->
 - **Arrays are copied where Go copies them.** With `m` a `map[string][2]int`, `if v, ok := m[k]; ok { v[0] = 9 }` wrote
   into the map, and so did a generic cache whose `Get` returns `v, ok`. A map element, a slice element and a pointer
   target that hold an array now take the value in place or as a copy, as Go does: after `m[k] = arr`, a change to `arr`
@@ -2722,6 +2727,7 @@ changes the announcement names.
 | f2b2c89888 | A pointer to a generic struct has the empty unexported method of a type it embeds, so an assertion to that package's interface finds it. |
 | ae073bf8a5 | A method expression through a pointer to a nil func calls the method, where it panicked. |
 | 8f61900ef4 | A func literal that returns a constant expression has its declared result type. |
+| 5013274a8d | A type switch takes a case that names an alias of an unnamed interface for every value that has its methods. |
 
 ### `reflect` and `unsafe`
 
