@@ -1806,6 +1806,8 @@ group, which go2cs refuses by name.
   file of the package. `hugo` does this.
   <!-- Train 39, 245cb1be1b (row 495, claude/r-later-struct fb0fe48d5a, R); row LaterDeclaredUnnamedStruct. CS0029 and CS1503 before, in
        1.26.11.1 as well. -->
+- `[]unsafe.Pointer(nil)` builds, also in `append([]unsafe.Pointer(nil), s...)` and for a slice of such slices.
+  <!-- Train 39, 0b4e194d01 (row 498, claude/p5-nil-pointer-slice e96f278ab5, P5); row NilSliceConversion. CS1503 before, in 1.26.11.1 as well. -->
 - `append(b, ("ab" + "cd")[:n]...)`, a joined or parenthesized string literal that is sliced and spread, builds.
   <!-- Train 39, claude/p2-day-sliced-literal-spread 6a7087d4b1 (row 485, P2, J186); row AppendSlicedStringLiteral. CS1061 before, in
        1.26.11.1 as well. -->
@@ -3185,6 +3187,7 @@ changes the announcement names.
 | 738cdcdb67 | A sliced string literal, joined or in parentheses, spreads into `append`. |
 | db70e38903 | A pointer parameter named like an imported package can be assigned again. |
 | 245cb1be1b | A variable of an unnamed struct type is given to an interface above its declaration, or in another file. |
+| 0b4e194d01 | `[]unsafe.Pointer(nil)` builds. |
 
 ### Code that reads closer to Go
 
