@@ -809,8 +809,10 @@ public static partial class GoReflect
         if (elem is null || KindOf(elem) != Array)
             return [length];
 
+        // An empty array has no element to measure. A defined element type states its lengths itself (`[0]E`, `type E [2]int`);
+        // those of an unnamed one, [0][2]int, stay unknown.
         if (length == 0)
-            return null; // nested dims unknowable from an empty outer
+            return DeclaredArrayDims(elem) is { Length: > 0 } declared ? [0, .. declared] : null;
 
         object? first = firstArrayElement(value, elem);
         nint[]? inner = ArrayDimsOfValue(first);
