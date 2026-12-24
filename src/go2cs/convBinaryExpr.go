@@ -301,6 +301,9 @@ func (v *Visitor) foldedTypedNamedConstLiteral(expr ast.Expr) string {
 // The THIRD trigger is a step that is not a whole number, `0.29 * 100` or `rate * 100` (see hasFractionalConstStep).
 // The emitted arithmetic runs in double, which has no implicit conversion to an integer (`time.Sleep(0.1 * 1e9)`), and
 // a conversion truncates what double rounded down: `int(0.29 * 100)` was 28 where Go's constant is exactly 29.
+//
+// The FOURTH trigger is a quotient with a whole floating literal in it, `6 / 2.0`: the literal keeps its `2.0D`, so that
+// C# divides as Go does, and the `double` result has no implicit conversion to the integer type either (CS0266).
 func (v *Visitor) foldedMixedIntegerConstLiteral(expr ast.Expr) string {
 	tv, ok := v.info.Types[expr]
 
@@ -322,7 +325,7 @@ func (v *Visitor) foldedMixedIntegerConstLiteral(expr ast.Expr) string {
 		mixed = v.literalStepPastInt64(expr)
 	}
 
-	if !mixed && !v.hasFractionalConstStep(expr) {
+	if !mixed && !v.hasFractionalConstStep(expr) && !v.hasFloatQuotient(expr) {
 		return ""
 	}
 
@@ -441,6 +444,26 @@ func (v *Visitor) hasFractionalConstStep(expr ast.Expr) bool {
 			if tv, ok := v.info.Types[step]; ok && tv.Value != nil && tv.Value.Kind() == constant.Float {
 				found = constant.ToInt(tv.Value).Kind() != constant.Int
 			}
+		}
+
+		return !found
+	})
+
+	return found
+}
+
+// hasFloatQuotient reports whether a constant expression divides with a float literal or a named untyped-float constant
+// on either side, not looking inside a call: a step that C# computes in double.
+func (v *Visitor) hasFloatQuotient(expr ast.Expr) bool {
+	found := false
+
+	ast.Inspect(expr, func(n ast.Node) bool {
+		if _, isCall := n.(*ast.CallExpr); found || isCall {
+			return false
+		}
+
+		if binary, ok := n.(*ast.BinaryExpr); ok && binary.Op == token.QUO {
+			found = v.containsFloatConstOperand(binary)
 		}
 
 		return !found
