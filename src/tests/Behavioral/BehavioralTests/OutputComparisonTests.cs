@@ -872,6 +872,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckDefinedForeignStructConvert() => CheckTarget("DefinedForeignStructConvert");
 
     [TestMethod]
+    public void CheckDefinedForeignStructChain() => CheckTarget("DefinedForeignStructChain");
+
+    [TestMethod]
     public void CheckDefinedFuncTypeCopy() => CheckTarget("DefinedFuncTypeCopy");
 
     [TestMethod]
