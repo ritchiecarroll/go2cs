@@ -16,10 +16,9 @@ import (
 	"testing"
 )
 
-// TestDefinedArrayChainComparedWithAnArray pins when the plain array takes the cast. The wrapper of a chain declared in
-// one package converts to and from the array, so the bare comparison is ambiguous (CS9342) and the array is cast. A type
-// over ANOTHER package's named array has no such conversion (CS0030), and the bare comparison binds golib's IArray
-// operator. The behavioral program DefinedChainCompare runs the first kind.
+// TestDefinedArrayChainComparedWithAnArray pins that the plain array takes the cast. The wrapper of a defined array type
+// converts to and from the array, also of a chain and of a type over another package's named array, so the bare
+// comparison is ambiguous (CS9342). The behavioral programs DefinedChainCompare and ForeignArrayDefinedType run them.
 func TestDefinedArrayChainComparedWithAnArray(t *testing.T) {
 	isolateConverterPathGlobals(t)
 
@@ -84,7 +83,7 @@ func main() {
 		`return b == ((board)(a));`,
 		`return b == ((dep.Board)(a));`,
 		`return g == ((dep.Grid)(a));`,
-		`return l == a;`,
+		`return l == ((local)(a));`,
 	} {
 		if !strings.Contains(cs, want) {
 			t.Errorf("a type over a named array compared with an array: missing %q", want)

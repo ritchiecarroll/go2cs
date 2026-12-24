@@ -113,6 +113,56 @@ internal static void main() {
     var z = new byN(new lib.Item[]{new(N: 3), new(N: 1), new(N: 2)}.slice());
     sort.Sort(z);
     fmt.Println(z);
+
+    unnamed();
+}
+
+internal static nint last(/*[2]*/ array<nint> a) {
+    a = a.Clone();
+
+    return a[1];
+}
+
+internal static /*[2]*/ array<nint> same(ints x) {
+    x = x.Clone();
+
+    return x.Clone();
+}
+
+internal static void unnamed() {
+    ref var x = ref heap<ints>(new ints(new nint[]{1, 2}.array()), out var Ꮡx);
+    var u = ((array<nint>)x).Clone();
+    u[0] = 5;
+    var back = ((ints)u).Clone();
+    back[1] = 6;
+    var evalᴛ1 = last((array<nint>)x);
+    var evalᴛ2 = last(x);
+    var evalᴛ3 = same(x);
+    fmt.Println(x.Clone(), u.Clone(), back.Clone(), evalᴛ1, evalᴛ2, evalᴛ3);
+    fmt.Println(x == ((ints)(u)), ((ints)(u)) == back, x != ((ints)(u)), ((ints)u) == x, x == ((ints)(array<nint>([1, 2]))));
+
+    ints y = array<nint>([3, 4]);
+    array<nint> w = y.Clone();
+    w[0] = 7;
+    y[1] = 8;
+    fmt.Println(y, w);
+
+    var a = (arr2)array<lib.Item>([new(N: 1), new(N: 2)]);
+    var items = ((array<lib.Item>)a).Clone();
+    items[0].N = 3;
+    var g = (grid)new array<lib.Item>[]{array<lib.Item>(3, [new(N: 4)])}.array(2, () => new(3));
+    fmt.Println(a, items, g, (((array<array<lib.Item>>)g))[0][0], (pair<@string>)array<@string>(2, ["a"]));
+
+    var l = GoReflect.WithElemDims(new ints[]{new nint[]{1}.array(2), u.Clone(), new golib.SparseArray<nint>{[1] = 2}.array(2)}.slice(), 2);
+    l[1][0] = 9;
+    var m = GoReflect.WithMapElemDims(new map<@string, ints>{["a"] = new nint[]{1, 2}.array(), ["b"] = new golib.SparseArray<nint>{[1] = 3}.array(2)}, 2);
+    var k = GoReflect.WithMapKeyDims(new map<ints, @string>{[new nint[]{1}.array(2)] = "one", [new nint[]{0, 2}.array()] = "two"}, 2);
+    var p = slice<ж<arr>>([Ꮡ(new arr(new lib.Item[]{new(N: 1)}.array(2))), Ꮡ(new arr(new lib.Item[2].array()))]);
+    fmt.Println(l, u, m, k[new ints(new nint[]{1}.array(2))], k[array<nint>([0, 2])], new array<ints>(2){[0] = new nint[]{4}.array(2), [1] = new nint[]{5}.array(2)}, GoReflect.WithElemDims(new pair<nint>[]{new nint[]{1, 2}.array(), new nint[]{3}.array(2)}.slice(), 2), p[0].Value, p[1].Value[1]);
+
+    var q = Ꮡx.Reinterpret<ints, array<nint>>();
+    q.Value[0] = 10;
+    fmt.Println(x);
 }
 
 } // end main_package
