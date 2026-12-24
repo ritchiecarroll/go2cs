@@ -1756,6 +1756,11 @@ group, which go2cs refuses by name.
   Go assigns a value.
   <!-- Train 39, claude/r-ent c77bd14642 (row 480, R); row ForeignUnnamedStructMove; converter foreignUnnamedStructMove.go. CS1503 before,
        in 1.26.11.1 as well. ent v0.14.6, atlas v0.36.2. -->
+- Three forms from Open Policy Agent build. A struct type may have a field of its own name and other types defined over it, which is how
+  `mna/pigeon` writes its parsers (`type expr struct{ expr any }`, `type andExpr expr`). A func type may be called `Equals`. An alias may
+  name, at any depth, a type defined over an interface: `type HashMap = TypedHashMap[T, T]` over `type T any`.
+  <!-- Train 39, 32653f9680 (row 486, COORD, J120 with it); rows FieldNamedAsType (definedover.go), ReservedNameShadows and
+       UsingAliasMapTarget. CS1061, CS1739, CS0246 and CS0426 before, in 1.26.11.1 as well. -->
 - `github.com/go-openapi/spec` builds: one unnamed struct type in the fields of two unexported structs, in two files, is one C# type.
   A struct converts through another package's chain of definitions below a generic type, `type GenInt Gen[int]` and `type GenInts GenInt`,
   and a method of a generic func type meets an interface where the type's constraint has methods, as in `github.com/stealthrocket/wazergo`.
@@ -3101,6 +3106,7 @@ changes the announcement names.
 | e2ae9a6bc4 | An unnamed struct type given to an exported generic type is public. |
 | 0be4dbf7b2, 538f8eddc1 | A package's own type may have the name of an alias it imports, or of a package beside it. |
 | c4afa7000b | A struct value moves into and out of another package's unnamed struct type. |
+| 32653f9680 | A field may have its struct's name where other types are defined over the struct, a func type may be called `Equals`, and an alias may nest a type defined over an interface. |
 
 ### Code that reads closer to Go
 
