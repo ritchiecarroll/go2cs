@@ -360,32 +360,35 @@ internal static nint labeledNest() {
 
 internal static slice<nint> /*out*/ keptDefer() { slice<nint> @out = default; GoFrame ᒐ = default; try {
     // range over func on a coroutine: defer in body
-    foreach (var v in range<nint>(count(3).Invoke)) {
+    var loopᴛ1 = new golib.RangeFuncLoop();
+    try { foreach (var v in range<nint>(count(3).Invoke, loopᴛ1)) {
         defer([GoFunc("keptDefer.func1")] () => {
             @out = append(@out, v);
         }, ref ᒐ);
-    }
+    } } catch (Exception ᒐe) when (loopᴛ1.Unwinds(ᒐe)) { throw; }
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return @out; }
 
 internal static partial nint keptPark() {
     var ch = new channel<nint>(1);
     nint total = 0;
     // range over func on a coroutine: body can park
-    foreach (var v in range<nint>(count(3).Invoke)) {
+    var loopᴛ1 = new golib.RangeFuncLoop();
+    try { foreach (var v in range<nint>(count(3).Invoke, loopᴛ1)) {
         ch.ᐸꟷ(v);
         var evalᴛ1 = ᐸꟷ(ch);
         total += evalᴛ1;
-    }
+    } } catch (Exception ᒐe) when (loopᴛ1.Unwinds(ᒐe)) { throw; }
     ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
     // range over func on a coroutine: body can park
-    foreach (var v in range<nint>(count(2).Invoke)) {
+    var loopᴛ2 = new golib.RangeFuncLoop();
+    try { foreach (var v in range<nint>(count(2).Invoke, loopᴛ2)) {
         Ꮡwg.Add(1);
         goǃ([GoFunc("keptPark.func1")] () => { GoFrame ᒐ = default; try {
             defer(Ꮡwg.Done, ref ᒐ);
             total += v * 0;
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
         time.Sleep(time.Millisecond);
-    }
+    } } catch (Exception ᒐe) when (loopᴛ2.Unwinds(ᒐe)) { throw; }
     Ꮡwg.Wait();
     return total;
 }
@@ -477,6 +480,7 @@ internal static void main() {
     fmt.Println(goInBody());
     fmt.Println(panics());
     fmt.Println(empty());
+    keptPanics();
 }
 
 } // end main_package

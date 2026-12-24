@@ -297,6 +297,15 @@ func TestRangeOverFuncLoweringDecision(t *testing.T) {
 		if !strings.Contains(body, "// range over func on a coroutine: "+reason) {
 			t.Errorf("%s: the kept loop does not say why (%s):\n%s", name, reason, body)
 		}
+
+		// The iterator is told a panic in the body from a break: the loop's own object, its filter, and the re-raise.
+		loop := "loop" + TempVarMarker + "1"
+
+		for _, want := range []string{"var " + loop + " = new golib.RangeFuncLoop();", "try { foreach (", ", " + loop + ")) {", "} } catch (Exception ᒐe) when (" + loop + ".Unwinds(ᒐe)) { throw; }"} {
+			if !strings.Contains(body, want) {
+				t.Errorf("%s: the kept loop is missing %q:\n%s", name, want, body)
+			}
+		}
 	}
 
 	// LOWERED - what does not make a body park.

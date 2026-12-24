@@ -1,3 +1,5 @@
+global using word = ushort;
+
 namespace go;
 
 using fmt = fmt_package;
@@ -22,8 +24,41 @@ internal static void counts() {
     fmt.Println(n);
 }
 
+partial struct octet /*num:uint8*/;
+
+partial struct mode /*num:uint32*/;
+
+// Hoisted Go big-integer constant (single parse; Go folds constants at compile time)
+private static readonly GoBigConst localᶜ = GoBigConst.Parse("1237940039285380274899198789");
+
+internal static void unsigned() {
+    GoBigConst local = /* 1<<90 | 0x12345 */
+            localᶜ;
+    uint8 a = (uint8)(200UL);
+    uint16 b = (uint16)(65535UL);
+    uint32 c = (uint32)(4294967295UL);
+    octet d = (octet)(7UL);
+    word e = (uint16)(300UL);
+    mode f = (mode)(4294967295UL);
+    uint8 g = (uint8)(1UL);
+    uint8 h = (uint8)(69UL);
+    uint32 i = (uint32)(1073741823UL);
+    uint16 j = (uint16)(1022UL);
+    uint8 k = (uint8)(127UL);
+    fmt.Println(a, b, c, d, e, f, g, h, i, j, k);
+    a += (uint8)(3UL);
+    a |= (uint8)((uint8)(1UL));
+    d ^= (octet)((octet)(5UL));
+    fmt.Println(a, d, a == (uint8)(203UL), slice<uint8>([(uint8)(9UL), 1]), new map<octet, word>{[(octet)(1UL)] = (uint16)(2UL)});
+    fmt.Printf("%T %T\n"u8, (octet)(3UL), (uint16)((uint16)(3UL)));
+    fmt.Println(small((uint8)(200UL)), (uint8)((uint8)(200UL)), (octet)(201UL), (uint8)(a + (uint8)(63UL)));
+}
+
+internal static uint8 small(uint8 v) { return (uint8)(v + 100); }
+
 internal static void main() {
     counts();
+    unsigned();
     var (x, s) = ((uint64)3, slice<nint>([1, 2, 3, 4]));
     uint8 u8 = 1;
     fmt.Println(x << (int)(2L), x << (int)(3L), x >> (int)(1L), (uint8)(u8 << (int)(3L)));

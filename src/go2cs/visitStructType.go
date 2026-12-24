@@ -206,7 +206,13 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 		// This disjunct never admits a candidate with no record (declared internal, or not yet seen).
 		if anonLiftKey != "" {
 			existing := lookupDynamicTypeName(liftSignature(structSignatureType))
-			admissible := existing != "" && (v.inFunction || !liftNameNeedsPublicType(name) || liftDeclaredPublic(existing))
+			admissible := existing != "" && (v.inFunction || !liftNameNeedsPublicType(name) || liftDeclaredPublic(existing) || noPublicMemberNames(structSignatureType))
+
+			// The literal of a package variable's value, `&struct{ N int }{1}`, has no name for that rule to read. A type
+			// that an assertion names too (collectSharedAnonTypes) is public already where an exported declaration needs it.
+			if existing != "" && name == "type" && isSharedAnonType(structSignatureType) {
+				admissible = true
+			}
 
 			// The reference-model `-tests` sibling of the same-pass check above: a name
 			// PRODUCTION already lifted and published via GoDynamicTypeLift for this exact
@@ -1615,6 +1621,11 @@ func (v *Visitor) emitPromotedInterfaceForwarders(target *strings.Builder, mark 
 		holder = v.suffixHolderOf(receiver)
 	}
 
+	if holder != "" {
+		v.enterForwarderHolder(receiver)
+		defer v.leaveHolder()
+	}
+
 	// A GENERIC struct's forwarders are generic methods over the struct's own type parameters, taking the
 	// instantiated struct (`inputArg⁔<T>(goWorkerWithFuncGeneric<T> recvᴛ, …)`), as its declared methods are.
 	var typeParams, constraints string
@@ -1666,6 +1677,12 @@ func (v *Visitor) emitPromotedInterfaceForwarders(target *strings.Builder, mark 
 		// generator's own Promoted-path extension form. Otherwise `this ref` is the pointer-receiver shape: golib reads
 		// an unmarked by-ref receiver as a POINTER-set method (docs/PLAN-marker-comment-parity.md, 5.1).
 		receiverParameter := fwd.structName + typeParams + " recvᴛ"
+
+		if receiver != nil {
+			if hidden := holderHiddenTypeName(receiver.Obj().Name()); hidden != "" {
+				receiverParameter = hidden + typeParams + " recvᴛ"
+			}
+		}
 
 		if !fwd.valueReceiver {
 			receiverParameter = "ref " + receiverParameter

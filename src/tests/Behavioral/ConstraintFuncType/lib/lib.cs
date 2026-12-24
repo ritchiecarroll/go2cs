@@ -6,11 +6,12 @@ public static I Filter<T, I>(I seq, Func<T, bool> keep)
     where I : /* ~func(func(T) bool) */ global::System.Delegate
 {
     return global::go.golib.GoFuncConversion.As<I>(new Action<Func<T, bool>>([GoFunc("Filter[...].func1")] (Func<T, bool> yield) => {
-        foreach (var v in range(global::go.golib.GoFuncConversion.As<Action<Func<T, bool>>>(seq))) {
+        var loopᴛ1 = new golib.RangeFuncLoop();
+        try { foreach (var v in range(global::go.golib.GoFuncConversion.As<Action<Func<T, bool>>>(seq), loopᴛ1)) {
             if (keep(v) && !yield(v)) {
                 return;
             }
-        }
+        } } catch (Exception ᒐe) when (loopᴛ1.Unwinds(ᒐe)) { throw; }
     }));
 }
 

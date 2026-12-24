@@ -106,4 +106,44 @@ func main() {
 	z := byN{{N: 3}, {N: 1}, {N: 2}}
 	sort.Sort(z)
 	fmt.Println(z)
+
+	unnamed()
+}
+
+func last(a [2]int) int  { return a[1] }
+func same(x ints) [2]int { return x }
+
+// The type and the unnamed array convert to each other, `[2]int(x)` and `ints(u)`, each with a copy, and compare; and an
+// element of a composite literal is written without its type.
+func unnamed() {
+	x := ints{1, 2}
+	u := [2]int(x)
+	u[0] = 5
+	back := ints(u)
+	back[1] = 6
+	fmt.Println(x, u, back, last([2]int(x)), last(x), same(x))
+	fmt.Println(x == u, u == back, x != u, ints(u) == x, x == [2]int{1, 2})
+
+	var y ints = [2]int{3, 4}
+	var w [2]int = y
+	w[0] = 7
+	y[1] = 8
+	fmt.Println(y, w)
+
+	a := arr2([2]lib.Item{{N: 1}, {N: 2}})
+	items := [2]lib.Item(a)
+	items[0].N = 3
+	g := grid([2][3]lib.Item{{{N: 4}}})
+	fmt.Println(a, items, g, [2][3]lib.Item(g)[0][0], pair[string]([2]string{"a"}))
+
+	l := []ints{{1}, u, {1: 2}}
+	l[1][0] = 9
+	m := map[string]ints{"a": {1, 2}, "b": {1: 3}}
+	k := map[ints]string{{1}: "one", {0, 2}: "two"}
+	p := []*arr{{{N: 1}}, {}}
+	fmt.Println(l, u, m, k[ints{1}], k[[2]int{0, 2}], [2]ints{{4}, 1: {5}}, []pair[int]{{1, 2}, {3}}, *p[0], p[1][1])
+
+	q := (*[2]int)(&x)
+	q[0] = 10
+	fmt.Println(x)
 }

@@ -127,4 +127,22 @@ func main() {
 	fmt.Println("-- boundaries --")
 	fmt.Println("named ptr elem kind", t.Field(7).Type.Elem().Kind())
 	fmt.Println("slice elem kind    ", t.Field(8).Type.Elem().Kind())
+
+	// An empty array has no element to measure: a defined element type states its own length.
+	empty := reflect.TypeOf(Empty{})
+
+	fmt.Println("-- empty arrays of a defined array type --")
+	fmt.Println("pairs", empty.Field(0).Type, empty.Field(0).Type.Len(), empty.Field(0).Type.Elem().Len())
+	fmt.Println("rows ", empty.Field(1).Type, empty.Field(1).Type.Len(), empty.Field(1).Type.Elem().Len())
+	fmt.Printf("%#v %d\n", Empty{}, reflect.ValueOf([0]Pair{}).Len())
+}
+
+// Pair is a defined array type.
+type Pair [2]int
+
+// Empty holds arrays of no Pairs.
+type Empty struct {
+	Pairs [0]Pair
+	Rows  [3][0]Pair
+	N     int
 }

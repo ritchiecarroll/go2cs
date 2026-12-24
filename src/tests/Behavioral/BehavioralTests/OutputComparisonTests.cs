@@ -26,6 +26,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckAdapterNameInterfaceCollision() => CheckTarget("AdapterNameInterfaceCollision");
 
     [TestMethod]
+    public void CheckAdapterOfReservedNamePackage() => CheckTarget("AdapterOfReservedNamePackage");
+
+    [TestMethod]
     public void CheckAdapterOfSameNamePackage() => CheckTarget("AdapterOfSameNamePackage");
 
     [TestMethod]
@@ -428,6 +431,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckCallerLineCallSite() => CheckTarget("CallerLineCallSite");
 
     [TestMethod]
+    public void CheckCallerLineLiteralArgs() => CheckTarget("CallerLineLiteralArgs");
+
+    [TestMethod]
     public void CheckCallerLineMultiLine() => CheckTarget("CallerLineMultiLine");
 
     [TestMethod]
@@ -435,6 +441,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckCallerLineStackLocal() => CheckTarget("CallerLineStackLocal");
+
+    [TestMethod]
+    public void CheckCallersBelowMain() => CheckTarget("CallersBelowMain");
 
     [TestMethod]
     public void CheckCallerViaCallDepth() => CheckTarget("CallerViaCallDepth");
@@ -863,6 +872,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckDefinedForeignStructConvert() => CheckTarget("DefinedForeignStructConvert");
 
     [TestMethod]
+    public void CheckDefinedForeignStructChain() => CheckTarget("DefinedForeignStructChain");
+
+    [TestMethod]
     public void CheckDefinedFuncTypeCopy() => CheckTarget("DefinedFuncTypeCopy");
 
     [TestMethod]
@@ -1197,6 +1209,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckForClauseSpill() => CheckTarget("ForClauseSpill");
+
+    [TestMethod]
+    public void CheckForeignAnonInterfaceAliasAlias() => CheckTarget("ForeignAnonInterfaceAliasAlias");
 
     [TestMethod]
     public void CheckForInitMixedTypes() => CheckTarget("ForInitMixedTypes");
@@ -2291,6 +2306,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckMethodSelector() => CheckTarget("MethodSelector");
 
     [TestMethod]
+    public void CheckMethodTypeArrayLengths() => CheckTarget("MethodTypeArrayLengths");
+
+    [TestMethod]
     public void CheckMethodValueBinding() => CheckTarget("MethodValueBinding");
 
     [TestMethod]
@@ -3356,10 +3374,16 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckPointerToInterfaceParamDeref() => CheckTarget("PointerToInterfaceParamDeref");
 
     [TestMethod]
+    public void CheckPointerToLiteralAssert() => CheckTarget("PointerToLiteralAssert");
+
+    [TestMethod]
     public void CheckPointerToNilPointerIdentity() => CheckTarget("PointerToNilPointerIdentity");
 
     [TestMethod]
     public void CheckPointerToPointer() => CheckTarget("PointerToPointer");
+
+    [TestMethod]
+    public void CheckPointerToWitnessedGeneric() => CheckTarget("PointerToWitnessedGeneric");
 
     [TestMethod]
     public void CheckPointerUnionNilCompare() => CheckTarget("PointerUnionNilCompare");
@@ -3864,6 +3888,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckRuntimeCallerFrames() => CheckTarget("RuntimeCallerFrames");
+
+    [TestMethod]
+    public void CheckRuntimeLinknamePull() => CheckTarget("RuntimeLinknamePull");
 
     [TestMethod]
     public void CheckSealedMarkerGenericPointer() => CheckTarget("SealedMarkerGenericPointer");
@@ -4454,6 +4481,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckTypeSwitchImpureTag() => CheckTarget("TypeSwitchImpureTag");
 
     [TestMethod]
+    public void CheckTypeSwitchInterfaceAliasCase() => CheckTarget("TypeSwitchInterfaceAliasCase");
+
+    [TestMethod]
     public void CheckTypeSwitchIntWidthCases() => CheckTarget("TypeSwitchIntWidthCases");
 
     [TestMethod]
@@ -4899,6 +4929,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckWitnessTypeOwnConstraint() => CheckTarget("WitnessTypeOwnConstraint");
+
+    [TestMethod]
+    public void CheckWitnessedFuncTypeAdapter() => CheckTarget("WitnessedFuncTypeAdapter");
 
     [TestMethod]
     public void CheckWritevIovecSeam() => CheckTarget("WritevIovecSeam");

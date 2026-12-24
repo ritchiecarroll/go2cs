@@ -2448,7 +2448,8 @@ internal static error errSkipRootConsistencyCheck = errors.New("skip root consis
 // See above.
 internal static void runRootMultiTest(ж<Δtesting.T> t, Func<ж<Δtesting.T>, ж<rootMultiTest>, (@string, error)> f) {
     // range over func on a coroutine: body can park
-    foreach (var iᴛ1 in range<testFileDesc>(allTestFileDescs().Invoke)) {
+    var loopᴛ1 = new golib.RangeFuncLoop();
+    try { foreach (var iᴛ1 in range<testFileDesc>(allTestFileDescs().Invoke, loopᴛ1)) {
         ref var target = ref heap(new testFileDesc(), out var Ꮡtarget);
         target = iᴛ1;
 
@@ -2457,7 +2458,7 @@ internal static void runRootMultiTest(ж<Δtesting.T> t, Func<ж<Δtesting.T>, �
             testFileDesc source = default; // unused
             runRootMultiTestDescs(tΔ1, source, targetʗ1, f);
         });
-    }
+    } } catch (Exception ᒐe) when (loopᴛ1.Unwinds(ᒐe)) { throw; }
 }
 
 // runRootMultiTest2 runs f in a variety of configurations,
@@ -2477,12 +2478,14 @@ internal static void runRootMultiTest2(ж<Δtesting.T> t, Func<ж<Δtesting.T>, 
         return true;
     }
     // range over func on a coroutine: body can park
-    foreach (var iᴛ1 in range<testFileDesc>(allTestFileDescs().Invoke)) {
+    var loopᴛ1 = new golib.RangeFuncLoop();
+    try { foreach (var iᴛ1 in range<testFileDesc>(allTestFileDescs().Invoke, loopᴛ1)) {
         ref var source = ref heap(new testFileDesc(), out var Ꮡsource);
         source = iᴛ1;
 
         // range over func on a coroutine: body can park
-        foreach (var iᴛ2 in range<testFileDesc>(allTestFileDescs().Invoke)) {
+        var loopᴛ2 = new golib.RangeFuncLoop();
+        try { foreach (var iᴛ2 in range<testFileDesc>(allTestFileDescs().Invoke, loopᴛ2)) {
             ref var target = ref heap(new testFileDesc(), out var Ꮡtarget);
             target = iᴛ2;
 
@@ -2495,8 +2498,8 @@ internal static void runRootMultiTest2(ж<Δtesting.T> t, Func<ж<Δtesting.T>, 
             t.Run(name, [GoFunc("runRootMultiTest2.func2")] (ж<Δtesting.T> tΔ1) => {
                 runRootMultiTestDescs(tΔ1, sourceʗ1, targetʗ1, f);
             });
-        }
-    }
+        } } catch (Exception ᒐe) when (loopᴛ2.Unwinds(ᒐe)) { throw; }
+    } } catch (Exception ᒐe) when (loopᴛ1.Unwinds(ᒐe)) { throw; }
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)

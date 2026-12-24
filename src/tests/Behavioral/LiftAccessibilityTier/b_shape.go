@@ -14,8 +14,8 @@ var PublicNestedShape = struct {
 }{A: struct{ X int }{X: 7}}
 
 // hiddenNestedShape is unexported, so no public member names its field's type, and the type that
-// RegisterInternalShape registers for it stays internal. The field's own name reads public: this is
-// the shape that must NOT dedupe onto that type.
+// RegisterInternalShape registers for it stays internal. The field's own name reads public, but its
+// struct is internal too, so the field takes that type: Go calls the two one type.
 var hiddenNestedShape = struct {
 	B struct{ Y int }
 }{B: struct{ Y int }{Y: 8}}

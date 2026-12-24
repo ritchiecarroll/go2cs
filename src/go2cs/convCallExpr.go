@@ -2751,8 +2751,9 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 
 							// A constant CONCATENATION has no single literal to carry that cast, and its
 							// rendering is a C# string: `same(v, "a" + "b")` gave C# an @string and a
-							// System.String for one T (CS0411). The whole expression takes the cast.
-							if v.isBasicStringConstConcat(callExpr.Args[j]) {
+							// System.String for one T (CS0411). The whole expression takes the cast. Beside an any it takes
+							// that one, below (untypedArgInferenceType).
+							if v.isBasicStringConstConcat(callExpr.Args[j]) && !isEmptyInterfaceTarget(v.instantiatedParamType(callExpr, j)) {
 								if callExprContext.castArgToType == nil {
 									callExprContext.castArgToType = make(map[int]string)
 								}
@@ -5728,6 +5729,16 @@ func (v *Visitor) untypedArgInferenceType(arg ast.Expr, param types.Type) types.
 		return nil
 	}
 
+	// `second(any(1), 1+2)`: C# infers any too, and boxes the constant at its C# type, an int32 for Go's int, without a
+	// message. `slices.Contains(list, 1+2)` over a `[]any` infers the constant's type (CS0315).
+	if isEmptyInterfaceTarget(param) {
+		if isUntypedConstArg(v.info, arg) || v.isUntypedBoolExpr(arg) {
+			return types.Universe.Lookup("any").Type()
+		}
+
+		return nil
+	}
+
 	basic, ok := param.Underlying().(*types.Basic)
 
 	if !ok || basic.Info()&types.IsUntyped != 0 {
@@ -5759,8 +5770,8 @@ func (v *Visitor) untypedArgInferenceType(arg ast.Expr, param types.Type) types.
 			case types.Int, types.Int32, types.Int64, types.Complex64, types.Complex128:
 				return nil
 			case types.Float32, types.Float64:
-				// The literals take the type's suffix, but a shift is integer arithmetic.
-				if shift, ok := ast.Unparen(arg).(*ast.BinaryExpr); !ok || shift.Op != token.SHL && shift.Op != token.SHR {
+				// The literals take the type's suffix, but a shift, `7/2` or `7 % 4` is integer arithmetic.
+				if !v.hasIntegerConstOperation(arg) {
 					return nil
 				}
 			}
@@ -5770,6 +5781,35 @@ func (v *Visitor) untypedArgInferenceType(arg ast.Expr, param types.Type) types.
 	}
 
 	return nil
+}
+
+// hasIntegerConstOperation reports whether the constant expression expr holds an operation that Go evaluates over integers
+// alone, or a division of two integer constants, which truncates.
+func (v *Visitor) hasIntegerConstOperation(expr ast.Expr) bool {
+	switch e := expr.(type) {
+	case *ast.ParenExpr:
+		return v.hasIntegerConstOperation(e.X)
+	case *ast.UnaryExpr:
+		return e.Op == token.XOR || v.hasIntegerConstOperation(e.X)
+	case *ast.BinaryExpr:
+		switch e.Op {
+		case token.SHL, token.SHR, token.REM, token.AND, token.OR, token.XOR, token.AND_NOT:
+			return true
+		case token.QUO:
+			isInteger := func(operand ast.Expr) bool {
+				basic, ok := v.untypedNumericConstExprDefaultType(operand).(*types.Basic)
+				return ok && basic.Info()&types.IsInteger != 0
+			}
+
+			if isInteger(e.X) && isInteger(e.Y) {
+				return true
+			}
+		}
+
+		return v.hasIntegerConstOperation(e.X) || v.hasIntegerConstOperation(e.Y)
+	}
+
+	return false
 }
 
 // isUntypedBoolExpr reports whether expr is an untyped bool in Go: an untyped constant, a comparison, or a logical

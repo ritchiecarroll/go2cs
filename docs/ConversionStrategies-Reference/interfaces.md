@@ -58,7 +58,7 @@ partial struct extensionTypeDescriptor {
 }
 ```
 
-(Guarded by the `AliasEmbedMapPtrAtomicStore` behavioral test: a struct embedding a library's alias of an interface that embeds another, adapted by pointer to a wider interface and read back through the narrower one, and the same embed two struct levels down; output-compared vs Go.)
+(Guarded by the `AliasEmbedMapPtrAtomicStore` behavioral test: a struct embedding a library's alias of an interface that embeds another, adapted by pointer to a wider interface and read back through the narrower one, and the same embed two struct levels down, through value embeds and through a pointer embed (cel-go's `mutableList{ *baseList }`); output-compared vs Go.)
 
 **Promoted forwarders through a Δ-renamed embedded interface use the markerless FIELD name.** The converter names an embedded field after the **Go embed name**, so a struct value-embedding an interface whose C# TYPE was collision-renamed (see [Type-vs-Method Name Collisions](shadowing.md#type-vs-method-name-collisions)) declares the field under the markerless name — the marker lives on the type only. Since 2026-11-11 a type is renamed only by a remaining package-level rename (a type named `any`, `rune`, `nint`, `nuint`, `closed` or `union`); the slog example below dates from the type-vs-method rename, when the field read `public log.slog_package.ΔHandler Handler;`. testing/slogtest's `type wrapper struct { slog.Handler; mod func(*slog.Record) }` (slog has both a `Handler` type and a `Logger.Handler()` method, so the type was `ΔHandler`; it is `Handler` now) would have broken in BOTH generated wrapper forms if the `ImplementGenerator` derived the promoted-forwarder field name from the interface TYPE's simple name: the value partial struct would emit bare `ΔHandler.Enabled(…)` (CS0103 cross-package, CS0120 same-package where the bare name binds the nested interface type), and the pointer adapter `m_box.Value.ΔHandler.Enabled(…)` (CS1061). The field name is the `Δ`-stripped simple name (`GetSimpleName(…, dropCollisionPrefix: true)`, the same derivation `StructTypeTemplate` already used for embedded-field accessors) in all three places: the value template's promoted arm, the pointer arm's promoted fallback, and the pointer arm's semantic embedded-interface-field detection (which compares field name to type name and otherwise never matches `Handler` vs `ΔHandler`):
 
@@ -372,7 +372,9 @@ reference), the converting package records `GoImplement<os_package.File, io_pack
 interface otherwise compose a single colliding class — math/big records both `bytes.Reader` and
 `strings.Reader` against `io.ByteScanner` (CS0102/CS0111/CS8646 ×8). The local VALUE adapters for
 foreign structs qualify the same way (`syscall_ΔSignalᴠΔSignal`); a LOCAL delegate's value adapter
-stays bare (`funcValueᴠValue`). Forwarding decisions come from **metadata** — the compiled foreign
+stays bare (`funcValueᴠValue`). `{pkg}` is the Go name as it stands in the package's class: for
+`github.com/nats-io/nats.go/encoders/builtin` it is `builtin_JsonEncoderжEncoder`, though a bare use of that
+package reads `Δbuiltin` (row `AdapterOfReservedNamePackage`). Forwarding decisions come from **metadata** — the compiled foreign
 assembly exposes every converter and sibling-generator form as real symbols, so an extension on
 `ж<T>` binds the box (`m_box.Read(p)`) and everything else binds the deref'd value
 (`m_box.Value.M()`, ref extensions bind through the ref-returning `Value`). No deref-COPY fallback
@@ -639,6 +641,10 @@ internal/testenv has this shape.<!-- its only errors were this one method's casc
 `DynamicInterfaceKeywordMethod` behavioral test — a named `TB` interface with a `private()` sealing
 method, embedded in a type-assertion's anonymous interface so the lifted `/*dyn*/` target's
 shell must implement the escaped `@private()`; it does not compile without the escape.
+
+Where go2cs-gen looks such a method up by name, it asks with the bare one: the members of an embedded interface come from
+symbols, the methods of a record from syntax. A `sealed()` promoted from an embedded interface was looked up as `@sealed`,
+not found, and called on the struct's own box (CS1929). Same row, promoted.go.<!-- J147, 2026-12-24 -->
 
 ## A keyword-named type's interface adapters escape declarations and compose class names unescaped
 A Go **type** whose name is a C# reserved keyword (`type fixed struct{…}`, `type lock interface{…}`) is
@@ -2402,7 +2408,8 @@ type must be public) reuses a registered lift only if that lift was DECLARED pub
 (`liftDeclaredPublic`, which reads the access modifier recorded when the lift was emitted, not a
 guess from its name). An exported function's anonymous result and an exported field of the same
 type therefore share one lift, in that file and in later files of the package (guarded by
-`AnonLiftOnePerType`; the struct twin is in [struct-types.md](struct-types.md)).
+`AnonLiftOnePerType`; the struct twin is in [struct-types.md](struct-types.md)). It also reuses one that no public member
+of the package names (`noPublicMemberNames`, guarded by `AnonLiftPublicMember`).
 <!-- Board (jj), 2026-11-20. Design premise corrected before the cut: file visits within a package are SEQUENTIAL, in
      sorted file order (conversionDriver.go, "Convert files SEQUENTIALLY"), not concurrent, so the design's part B
      (making the winner deterministic) had nothing to fix and was dropped; the cut is part A, the recorded declared

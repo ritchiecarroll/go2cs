@@ -1056,9 +1056,19 @@ internal static ж<rack<ж<box<T>>, boxжsizerΔshape<T>>> rackOf<T>(params vari
 The constraint's type arguments are written over the element's parameters, read from the element's methods: `*cache[V]`,
 whose `Get` takes a `string` and returns a `V`, implements `store[string, V]`, so its pair is
 `cacheжstoreΔshape<V> : storeΔshape<ж<cache<V>>, @string, V>`. The pair repeats the `where` clause of the element's
-declaration, since C# checks `ж<named<T>>` wherever it is written. Three elements are refused with `GO2CS2013`: one that
-takes witness parameters itself, one whose clause another package keeps in a form this package cannot repeat, and one
-whose methods leave a type argument of the constraint undetermined.
+declaration, since C# checks `ж<named<T>>` wherever it is written. Two elements are refused with `GO2CS2013`: one whose
+clause another package keeps in a form this package cannot repeat, and one whose methods leave a type argument of the
+constraint undetermined.
+
+An element that takes witness parameters itself has no pair, since a pair has no witness to hand on. A pointer to it takes
+the constraint's dynamic witness over the whole instantiation, in every package that names it: `Store[*Word, *Equal[*Word]]`,
+with `type Equal[T Item[T]] struct{ … }`, is
+`Store<ж<Word>, ж<Equal<ж<Word>, WordжItemΔshape>>, ComparatorΔshapeDyn<ж<Equal<ж<Word>, WordжItemΔshape>>, ж<Word>>>`.
+Under a constraint with an unexported method it is refused with `GO2CS2013`. A struct like `Equal`, self-constrained and
+with methods over `T` but no field that names it, takes a shape witness rather than the constraint proxy: its methods must
+take the `T` the other parameter is. (Guarded by `PointerToWitnessedGeneric`, one package and across two, values vs Go, and one C# type
+for one Go type where the library, a generic function of it and its importer each name the instantiation;
+`TestShapeWitnessPointerToWitnessedGeneric`.)
 
 A constraint written in place on a function or a type (`[T interface{ Len() int }]`) is lifted to an interface,
 and the declaration takes a witness over the lift as it does over a named one. An unexported declaration, or one of
@@ -3942,6 +3952,16 @@ CS0579) and by `TestForeignClosedInstantiationsTakeTheOpenAdapterThroughPromotio
 <!-- 2026-12-13 (adapter-classes seat, cure C): replaced the bullet "An interface over the type parameter
      (`Getter[T]`) cannot be named by `typeof` in its closed form either; that pair is unrecorded, as before." -->
 
+A generic func type is a delegate, so its values reach an interface through one adapter over the definition. The
+adapter takes the witness arguments the func type itself takes, `type bound[T Module] func(T, int) string` below:
+
+<!-- source: src/tests/Behavioral/WitnessedFuncTypeAdapter/main.cs.target:43-43 -->
+```csharp
+{ return new boundᴠNamed<T, TΔModule>(f); }
+```
+
+(Guarded by `WitnessedFuncTypeAdapter`.)
+
 Guarded by the `OpenGenericPointerImplement` behavioral test (pointer and value forms, a type reached only
 through its parameters, and a closed record beside the open one, output-compared against `go run`), by
 `GenericForeignAdapterInstantiations` (three instantiations of one foreign generic through one interface, and
@@ -4415,9 +4435,11 @@ A plain literal and a named numeric constant had their casts already (above). Ev
     typed("bools:", second((flag)true, (flag)(n > 2)), second((flag)(n < 2), (flag)true), second((flag)true, (flag)((flag)((bool)((flag)(!(bool)(n > 2)))  ||  (bool)(n == 4)))), second((flag)false, (flag)((flag)((bool)true  &&  (bool)(1 < 2)))));
 ```
 
-The text stays as it was beside a type of Go's own where C# infers that type or converts the result to it: `int`, `int32`, `int64`, a float, a complex, a `string`, a `bool`. The one exception is a shift beside a float (`grow([]float32{1}, 1<<3)`), which is integer arithmetic in C# and takes the cast.
+The text stays as it was beside a type of Go's own where C# infers that type or converts the result to it: `int`, `int32`, `int64`, a float, a complex, a `string`, a `bool`. The one exception is integer arithmetic beside a float, a shift, `%`, a bitwise operator or a division of two integer constants (`grow([]float32{1}, 1<<3)`, `slices.Contains(list, 7/2)`), which C# computes as an `int`; it takes the cast.
 
-Guarded by `GenericUntypedConstInfer` (`typed.go`: two parameters in either order, a variadic, `~[]T`, a pointer, a func, a map value and a method, over number, string and bool types, with the forms that keep their text), output-compared vs `go run`, and by `TestAnUntypedArgumentBesideATypedOneTakesTheInferredType`. <!-- 2026-12-24 (C4, January): 2,781 calls, eleven generic shapes over fifteen defined and six unnamed types with every form of constant, linux/amd64 beside go1.26.12: all equal; at 464c3f097c the program does not build. A type defined over uintptr with a constant past int32 does not build in a plain conversion either (`Ptr(1<<40+1)`, CS0030), so it does not here. -->
+Beside an `any` Go infers `any` and boxes the constant at its default type. C# infers `object` from `second(any(1), 1+2)` too, but boxed the constant as a C# `int`: `%T` printed `int32` **with no message**, and the value was not equal to `any(3)`. In `slices.Contains(list, 1+2)` over a `[]any` it infers the constant's type (CS0315). Every untyped constant and untyped bool there takes `any`, through its default type, `(any)((nint)(1 + 2))`.
+
+Guarded by `GenericUntypedConstInfer` (`typed.go`: two parameters in either order, a variadic, `~[]T`, a pointer, a func, a map value and a method, over number, string and bool types, with the forms that keep their text; `beside.go`: `any`, and integer arithmetic beside a float), output-compared vs `go run`, and by `TestAnUntypedArgumentBesideATypedOneTakesTheInferredType`. <!-- 2026-12-24 (C4, January): 2,781 calls, eleven generic shapes over fifteen defined and six unnamed types with every form of constant, linux/amd64 beside go1.26.12: all equal; at 464c3f097c the program does not build. A type defined over uintptr with a constant past int32 does not build in a plain conversion either (`Ptr(1<<40+1)`, CS0030), so it does not here. -->
 
 ## Increment/decrement on a type parameter
 `i++` / `i--` on a constrained type parameter binds `IIncrementOperators<T>` / `IDecrementOperators<T>`, which the lifted **Arithmetic** operator set includes (reflect `rangeNum`'s loop; CS0023 without them). They live in the numeric-only Arithmetic set -- never the string-including Sum set, since `@string` implements neither. The list is emitted in two places that must stay in sync: the converter's `getLiftedConstraints` (`constraintOperations.go`) and the go2cs-gen `InterfaceTypeTemplate`.
