@@ -1118,6 +1118,10 @@ These are for code that uses `reflect` or `unsafe`. Most of them gave another an
   `Convert` looked at the value inside, so a `Value` of type `any` that held an `int` could be stored in an `int`, where Go panics.
   <!-- Train 39, 48f1be8453 (row 497, claude/g-reflect-declared-interface 51fc7e6890, G, J107 and J110); row ReflectConvertAssignable
        (declared.go). The same in 1.26.11.1. -->
+- **`reflect` does not take a field's value for a struct with that one field.** An `int` was convertible and assignable to
+  `struct{ N int }`, so `Convert`, `Set`, `Append` and `SetMapIndex` stored it, where Go panics.
+  <!-- Train 39, 80385dd4c6 (row 515, claude/g-one-field-struct-convert c4b12b65aa, G, J199); row ReflectConvertAssignable (onefield.go).
+       The same in 1.26.11.1. -->
 - **`reflect` keeps the direction of a channel type that is given by itself.** `reflect.TypeOf((*chan<- int)(nil)).Elem()` and
   `reflect.TypeFor[<-chan T]()` are one-way types, `Value.Call`, `Convert`, `New`, `Set`, `SetMapIndex`, `Append` and `MakeFunc` take and give
   one-way channels as Go does, and a copy made field by field through `reflect` of a struct with such channels works.
@@ -3094,6 +3098,7 @@ changes the announcement names.
 | adc9213538 | `reflect.StructOf` takes a field of an unexported type of any package. |
 | 48f1be8453 | A `reflect.Value` that holds an interface is assigned, sent, passed and converted by its declared type. |
 | 7546a732ca | A type defined over a named array type has that type's length |
+| 80385dd4c6 | `reflect` refuses to convert or assign the value of a field to a struct with that one field. |
 
 ### Go's order of evaluation
 
