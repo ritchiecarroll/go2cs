@@ -401,14 +401,14 @@ public class MemberRecordGeneratorTests
     }
 
     [TestMethod]
-    public void ARecordWhoseKeyWouldMatchAnotherMethodIsNotWritten()
+    public void ARecordWhoseKeyAnotherGenericReceiverSharesNamesItsReceiver()
     {
         // Two generic types of one package with a pointer method of one name: a key spells both receivers typeof(ж<>), so
-        // no record can say which of the two it means. The record (an array parameter's, the results', a func-typed
-        // parameter's) is left out: an error here stopped go.opentelemetry.io/otel/sdk/metric, whose two bound maps each have a pin. The
+        // the record (an array parameter's, the results', a func-typed parameter's) names the type in the box beside its
+        // key. An error here stopped go.opentelemetry.io/otel/sdk/metric, whose two bound maps each have a pin. The
         // ж<T> overload that a ref receiver (mix) or a value receiver (value) gets is such a method too, one golib alone
-        // would see. A method whose key is its own (alone, far with a parameter more, mix's ref form, value's value form)
-        // keeps its record.
+        // would see, and a ref receiver's overload has its own record. A key that is one method's (alone, far with a
+        // parameter more, mix's ref form, value's value form) names no receiver.
         const string source = """
             namespace go;
 
@@ -453,10 +453,24 @@ public class MemberRecordGeneratorTests
 
         string[] generated = driver.GetRunResult().GeneratedTrees.Select(tree => tree.ToString()).ToArray();
 
-        CollectionAssert.AreEqual(new[] { "alone -1 func()([9])", "far -1 func()([7])", "far -1 func()([8])", "mix -1 func()([5])", "value -1 func()([5])" },
-            Recorded(generated, "GoParamSigDims").Select(record => Regex.Replace(record, " new .* }", "")).ToArray());
-        CollectionAssert.AreEqual(new[] { "parAlone 1 4", "parMix 1 2", "parValue 1 2" },
-            Recorded(generated, "GoParamDims").Select(record => Regex.Replace(record, " new .* }", "")).ToArray());
+        CollectionAssert.AreEqual(new[]
+            {
+                "alone ж -1 func()([9])", "far one -1 func()([7])", "far ж -1 func()([7])", "far ж -1 func()([8])",
+                "mix one -1 func()([5])", "mix ж -1 func()([5]) of one", "mix ж -1 func()([6]) of two",
+                "pin ж -1 func()([2]) of two", "value one -1 func()([5])", "value ж -1 func()([6]) of two",
+                "visit ж 1 func([3]) of one", "visit ж 1 func([4]) of two"
+            }, keyed("GoParamSigDims"));
+        CollectionAssert.AreEqual(new[]
+            {
+                "par ж 1 2 of one", "par ж 1 3 of two", "parAlone ж 1 4", "parMix one 1 2", "parMix ж 1 2 of one",
+                "parMix ж 1 3 of two", "parValue one 1 2", "parValue ж 1 3 of two"
+            }, keyed("GoParamDims"));
+
+        // The method, its receiver's type in the key, the position, the fact, and the receiver named beside the key.
+        string[] keyed(string attribute) => Recorded(generated, attribute)
+            .Select(record => Regex.Replace(record, @"^(\w+) new .*?\{ typeof\(global::go\.(?:lib_package\.)?(\w+)<>\).*? \}(.*?)(?: typeof\(global::go\.lib_package\.(\w+)<>\))?$",
+                match => $"{match.Groups[1]} {match.Groups[2]}{match.Groups[3]}{(match.Groups[4].Success ? $" of {match.Groups[4]}" : "")}"))
+            .OrderBy(text => text, StringComparer.Ordinal).ToArray();
     }
 
     [TestMethod]

@@ -1079,6 +1079,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckEnvironBlockWalk() => CheckTarget("EnvironBlockWalk");
 
     [TestMethod]
+    public void CheckErasedConversionOperand() => CheckTarget("ErasedConversionOperand");
+
+    [TestMethod]
     public void CheckErrorMethodPanicFormat() => CheckTarget("ErrorMethodPanicFormat");
 
     [TestMethod]
@@ -1293,6 +1296,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckForeignSameNameValueEmbedIface() => CheckTarget("ForeignSameNameValueEmbedIface");
+
+    [TestMethod]
+    public void CheckForeignTwinNameConversion() => CheckTarget("ForeignTwinNameConversion");
 
     [TestMethod]
     public void CheckForeignUnexportedPromotion() => CheckTarget("ForeignUnexportedPromotion");
@@ -3803,6 +3809,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckRuntimeCallerFrames() => CheckTarget("RuntimeCallerFrames");
 
     [TestMethod]
+    public void CheckSealedMarkerGenericPointer() => CheckTarget("SealedMarkerGenericPointer");
+
+    [TestMethod]
     public void CheckSealedRivalSignature() => CheckTarget("SealedRivalSignature");
 
     [TestMethod]
@@ -4818,6 +4827,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckWitnessTupleInterfaceSlot() => CheckTarget("WitnessTupleInterfaceSlot");
+
+    [TestMethod]
+    public void CheckWitnessTypeOwnConstraint() => CheckTarget("WitnessTypeOwnConstraint");
 
     [TestMethod]
     public void CheckWritevIovecSeam() => CheckTarget("WritevIovecSeam");

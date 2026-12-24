@@ -249,6 +249,57 @@ func (v *Visitor) unparenthesizedWholeExpression(expr ast.Expr, rendered string)
 	return rendered[1 : len(rendered)-1]
 }
 
+// erasedConversionOperand renders the operand of a conversion that is not written out, since the operand has the type
+// already. The conversion's parentheses group the operand in Go, so an operand with an operator of its own keeps a
+// pair: `time.Duration(d + s) * 2` is `(d + s) * 2`, not `d + s * 2`. Where the conversion is a whole expression,
+// unparenthesizedWholeExpression drops the pair again.
+func erasedConversionOperand(operand ast.Expr, rendered string) string {
+	switch operand.(type) {
+	case *ast.BinaryExpr:
+		// A rendering with no operator outside its brackets is a call (a checked shift or division), or a cast.
+		if !strings.HasPrefix(rendered, "(") && !hasTopLevelSpace(rendered) {
+			return rendered
+		}
+	case *ast.UnaryExpr:
+		if rendered == "" || !strings.ContainsRune("+-~(", rune(rendered[0])) {
+			return rendered
+		}
+	default:
+		return rendered
+	}
+
+	if wrappedWhole(rendered) {
+		return rendered
+	}
+
+	return "(" + rendered + ")"
+}
+
+// hasTopLevelSpace reports whether `expr` has a space outside every bracket and every string or character literal.
+// The converter writes a binary operator between spaces.
+func hasTopLevelSpace(expr string) bool {
+	depth := 0
+
+	for i := 0; i < len(expr); i++ {
+		switch expr[i] {
+		case '"':
+			i = skipQuoted(expr, i)
+		case '\'':
+			i = skipCharLiteral(expr, i)
+		case '(', '[', '{':
+			depth++
+		case ')', ']', '}':
+			depth--
+		case ' ':
+			if depth == 0 {
+				return true
+			}
+		}
+	}
+
+	return false
+}
+
 func isShiftOrBitwise(op token.Token) bool {
 	switch op {
 	case token.SHL, token.SHR, token.AND, token.OR, token.XOR, token.AND_NOT:

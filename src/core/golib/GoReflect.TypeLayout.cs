@@ -2665,7 +2665,7 @@ public static partial class GoReflect
 
         foreach (GoSigChanDirAttribute entry in entries)
         {
-            if (!SignatureMatches(method, entry.Method, entry.ParameterTypes))
+            if (!SignatureMatches(method, entry.Method, entry.ParameterTypes, entry.Receiver))
                 continue;
 
             Type returnType = method.ReturnType;

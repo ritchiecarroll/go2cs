@@ -1098,6 +1098,10 @@ func cascadePublicizedMethodTypes() {
 			collectMethodSignatureUnexportedTypes(named, obj.Pkg())
 			collectEmbeddedInterfaceTypes(named, obj.Pkg())
 
+			// A publicized GENERIC type's where clauses name its constraints, as an exported one's do.
+			collectTypeParamConstraintTypes(named.TypeParams(), obj.Pkg())
+			collectInlineConstraintLifts(named.TypeParams())
+
 			if structType, ok := named.Underlying().(*types.Struct); ok {
 				for i := range structType.NumFields() {
 					if field := structType.Field(i); field.Exported() {
@@ -1117,6 +1121,8 @@ func cascadePublicizedMethodTypes() {
 				collectPublicizedWrapperRHS(tn, obj.Pkg())
 			}
 		}
+
+		collectShapeWitnessConstraintTypes()
 
 		if len(packagePublicizedTypes) == before && len(packagePublicizedLiftedTypes) == beforeLifts {
 			break

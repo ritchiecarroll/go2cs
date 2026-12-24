@@ -49,4 +49,7 @@ namespace go;
 
     /// <summary>One direction per Go result; <see cref="GoChanDir.Unstamped"/> where none.</summary>
     public GoChanDir[] ResultDirs { get; } = resultDirs;
+
+    /// <summary>The type a <c>ж&lt;&gt;</c> receiver holds, as <see cref="GoParamDimsAttribute.Receiver"/>.</summary>
+    public Type? Receiver { get; init; }
 }
