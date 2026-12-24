@@ -1168,6 +1168,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckExportedAliasUnexportedTarget() => CheckTarget("ExportedAliasUnexportedTarget");
 
     [TestMethod]
+    public void CheckExportedEmptyStructAlias() => CheckTarget("ExportedEmptyStructAlias");
+
+    [TestMethod]
     public void CheckExportedFieldTypeArgUnexported() => CheckTarget("ExportedFieldTypeArgUnexported");
 
     [TestMethod]

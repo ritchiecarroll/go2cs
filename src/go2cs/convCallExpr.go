@@ -1219,6 +1219,10 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			}
 		}
 
+		if emission, ok := v.namedUnsafePointerWord(callExpr, arg, targetTypeName, expr); ok {
+			return emission
+		}
+
 		// unsafe.Pointer(ptr) where ptr is a Go pointer (`*T`, emitted as the managed box `ж<T>`).
 		// A managed box has no conversion to the numeric Pointer (`ж<uintptr>`), so a plain cast is
 		// CS0030 — e.g. `unsafe.Pointer(&u.value)` → `(@unsafe.Pointer)(Ꮡu.of(…))`. Mint through
@@ -10008,4 +10012,49 @@ func isDefinedToUnnamedAssignment(from, to types.Type) bool {
 	}
 
 	return false
+}
+
+// namedUnsafePointerWord renders a conversion between a uintptr and a defined unsafe.Pointer type, go.starlark.net's `type
+// intImpl unsafe.Pointer`: `uintptr(i.impl)`, `intImpl(word)`. The wrapper converts to and from unsafe.Pointer only, and
+// C# chains no two conversions of a type's own (CS0030), so each goes through unsafe.Pointer.
+func (v *Visitor) namedUnsafePointerWord(callExpr *ast.CallExpr, arg ast.Expr, targetTypeName, expr string) (string, bool) {
+	target, source := types.Unalias(v.info.TypeOf(callExpr)), types.Unalias(v.info.TypeOf(arg))
+
+	if target == nil || source == nil {
+		return "", false
+	}
+
+	targetBasic, targetOk := target.Underlying().(*types.Basic)
+	sourceBasic, sourceOk := source.Underlying().(*types.Basic)
+
+	if !targetOk || !sourceOk {
+		return "", false
+	}
+
+	// `uintptr(intImpl(&x))` is the pointer's own address: the conversion inside is already the pointer.
+	if inner, ok := ast.Unparen(arg).(*ast.CallExpr); ok && len(inner.Args) == 1 && v.info.Types[inner.Fun].IsType() {
+		if operand := v.info.TypeOf(inner.Args[0]); operand != nil {
+			if _, isPointer := operand.Underlying().(*types.Pointer); isPointer {
+				return "", false
+			}
+		}
+	}
+
+	_, targetNamed := target.(*types.Named)
+	_, sourceNamed := source.(*types.Named)
+
+	switch {
+	case targetBasic.Kind() == types.Uintptr && sourceBasic.Kind() == types.UnsafePointer && sourceNamed:
+		word := fmt.Sprintf("(uintptr)(%s)(%s)", v.getCSharpTypeName(types.Typ[types.UnsafePointer]), expr)
+
+		if targetNamed {
+			return fmt.Sprintf("((%s)%s)", targetTypeName, word), true
+		}
+
+		return fmt.Sprintf("(%s)", word), true
+	case targetBasic.Kind() == types.UnsafePointer && targetNamed && sourceBasic.Kind() == types.Uintptr:
+		return fmt.Sprintf("((%s)(%s)(uintptr)(%s))", targetTypeName, v.getCSharpTypeName(types.Typ[types.UnsafePointer]), expr), true
+	}
+
+	return "", false
 }

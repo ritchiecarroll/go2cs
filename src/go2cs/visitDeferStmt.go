@@ -342,6 +342,10 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 	// A spread nested in an argument (`defer use(h() == f(g()))`) spills its results where Go evaluates them: into
 	// the statement's prelude, with the operand hoists, so the eager argument reads the tuple temps. A method value's
 	// receiver copy in an argument lands in the same prelude (deferGoArgSink), so the deferred call reads the copy.
+	resultLiteral := v.resultLiteralCallee(deferStmt.Call)
+	savedResultLiteral := v.deferGoResultLit
+	v.deferGoResultLit = resultLiteral
+
 	savedArgSink := v.deferGoArgSink
 	savedArgumentHoist := v.hoistedDecls
 	v.deferGoArgSink = lambdaContext.deferredDecls
@@ -350,6 +354,7 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 	v.hoistedDecls = savedArgumentHoist
 	v.deferGoArgSink = savedArgSink
 	v.deferGoCallSelector = savedCallSelector
+	v.deferGoResultLit = savedResultLiteral
 
 	v.deferredClosureLit = savedDeferredClosure
 
@@ -442,8 +447,8 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 	}
 
 	if paramCount == 0 {
-		if interfaceGroup && hasResults {
-			result.WriteString("defer" + FuncValueMarker + "(") // golib's form for a method group with a result
+		if (interfaceGroup || resultLiteral != nil) && hasResults {
+			result.WriteString("defer" + FuncValueMarker + "(") // golib's form for a func with a result
 		} else {
 			result.WriteString("defer(")
 		}
@@ -477,7 +482,7 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 			callExpr = "() => " + v.thunkBodySentinel() + callExpr
 		} else if boxGroup != "" {
 			callExpr = boxGroup
-		} else if (!hasResults || interfaceGroup) && !namedFuncType && !variadicLit && !variadicCallee && strings.HasSuffix(callExpr, "()") {
+		} else if (!hasResults || interfaceGroup || resultLiteral != nil) && !namedFuncType && !variadicLit && !variadicCallee && strings.HasSuffix(callExpr, "()") {
 			callExpr = strings.TrimSuffix(callExpr, "()")
 		} else {
 			callExpr = "() => " + v.thunkBodySentinel() + callExpr
@@ -1681,4 +1686,17 @@ func namesCaptureCopy(hoisted, copies string) bool {
 	}
 
 	return false
+}
+
+// resultLiteralCallee returns the callee of a deferred or started call when it is a func literal with results and no
+// variadic parameter: `defer func() any { … }()`, `go func(n int) error { … }(1)`. Go drops the results. The literal is an
+// argument of golib's generic `defer` or `go`, which reads the result type off the lambda, so the lambda states it.
+func (v *Visitor) resultLiteralCallee(call *ast.CallExpr) *ast.FuncLit {
+	if funcLit, isLit := ast.Unparen(call.Fun).(*ast.FuncLit); isLit {
+		if sig, ok := v.getType(funcLit, false).(*types.Signature); ok && sig.Results().Len() > 0 && !sig.Variadic() {
+			return funcLit
+		}
+	}
+
+	return nil
 }

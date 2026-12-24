@@ -2509,7 +2509,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 					// This is a special case for pointer reassignments which should be extended
 					// to also update local deference variable as well, e.g.: `x = ref Ꮡx.Value`
 					boxBaseName := leftExpr[len(AddressPrefix):]
-					derefExpr := getSanitizedIdentifier(boxBaseName)
+					derefExpr := getSanitizedIdentifier(v.pointerParamAlias(boxBaseName))
 
 					// A repointed box re-aliases the way its ENTRY alias binds — nil-DEFERRING, for
 					// every box alike (see NilDeferringDerefAccessor). Repointing a pointer is not a

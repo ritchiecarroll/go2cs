@@ -51,7 +51,28 @@ func nestedGotoEnd(rows [][]int) int {
 	return total
 }
 
+// labeledDeclaration: a label before a declaration. The variable belongs to the function's block, so the blocks above it
+// that declare one of its name take another in C#. otto's parser/regexp.go is the real case.
+func labeledDeclaration(n int) string {
+	if n > 9 {
+		err := fmt.Errorf("block %d", n)
+		return err.Error()
+	}
+
+	for i := range n {
+		if err := fmt.Errorf("loop %d", i); i == 2 {
+			fmt.Println(err)
+			goto skip
+		}
+	}
+
+skip:
+	err := fmt.Errorf("end %d", n)
+	return err.Error()
+}
+
 func main() {
+	fmt.Println(labeledDeclaration(1), labeledDeclaration(5), labeledDeclaration(10))
 	fmt.Println(scan([]int{3, -1, 7, 2, -5, 5}))     // 7
 	fmt.Println(gotoEndOfFunc(3), gotoEndOfFunc(20))  // small big
 	fmt.Println(nestedGotoEnd([][]int{{1, 2, 3}, {4, 0, 6}, {7, 8}})) // 6 + 10 + 15 = 31
