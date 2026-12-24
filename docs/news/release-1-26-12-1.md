@@ -1756,6 +1756,12 @@ group, which go2cs refuses by name.
   Go assigns a value.
   <!-- Train 39, claude/r-ent c77bd14642 (row 480, R); row ForeignUnnamedStructMove; converter foreignUnnamedStructMove.go. CS1503 before,
        in 1.26.11.1 as well. ent v0.14.6, atlas v0.36.2. -->
+- Seven small forms build: a func literal with results in `defer` or `go`; a parameter that has the name of an imported package, in
+  every statement; a variable that hides another below a label; a type defined over `unsafe.Pointer` to and from `uintptr`; a named map
+  keyed by a one-way channel; an exported alias of `struct{}` in the packages that import it; and an interface of a package whose
+  directory has another name than the package.
+  <!-- Train 39, claude/p5-loud-seats 05b71f37a5 (row 484, P5). CS0149, CS8030, CS0103, CS0136, CS0030, CS0246 and CS0234 before, in
+       1.26.11.1 as well. -->
 - Three forms from Open Policy Agent build. A struct type may have a field of its own name and other types defined over it, which is how
   `mna/pigeon` writes its parsers (`type expr struct{ expr any }`, `type andExpr expr`). A func type may be called `Equals`. An alias may
   name, at any depth, a type defined over an interface: `type HashMap = TypedHashMap[T, T]` over `type T any`.
@@ -3107,6 +3113,7 @@ changes the announcement names.
 | 0be4dbf7b2, 538f8eddc1 | A package's own type may have the name of an alias it imports, or of a package beside it. |
 | c4afa7000b | A struct value moves into and out of another package's unnamed struct type. |
 | 32653f9680 | A field may have its struct's name where other types are defined over the struct, a func type may be called `Equals`, and an alias may nest a type defined over an interface. |
+| cb7e889846 | Seven small forms: func literals with results in `defer` and `go`, names that hide packages and variables, and others. |
 
 ### Code that reads closer to Go
 
