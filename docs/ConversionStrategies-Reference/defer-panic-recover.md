@@ -1832,6 +1832,30 @@ variable a later literal replaces, and by the `DeferLoopCapture` behavioral test
 interface, pointer and value element reassigned after a `defer` or `go` on it, and a pointer method on a value
 element, output-compared with Go.)<!-- Before the change arms 3 and 5 printed the new element and arm 4 did not compile. -->
 
+## A deferred or spawned call of more than sixteen values hands them over as one tuple
+
+`defer` and `goǃ` take at most sixteen values beside the function, as many parameters as a C# `Action` has. A statement
+that has more to evaluate, its receiver or function value included, passes ONE tuple, and the thunk calls with the
+tuple's items. C# evaluates a tuple's items in order, so the receiver and the arguments are read at the statement, in
+Go's order:
+
+<!-- source: src/tests/Behavioral/DeferGoManyArguments/main.go:169, 171 -->
+```go
+defer b.t.P("field", x, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16)
+…
+defer b.f(x, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16)
+```
+
+<!-- illustration: not converter output -->
+```csharp
+defer(ᴛ1 => ᴛ1.Item1.P(ᴛ1.Item2, …, ᴛ1.Item19), (bʗ4.t, (@string)"field", x, 1, …, 16), ref ᒐ);
+defer(ᴛ1 => ᴛ1.Item1(ᴛ1.Item2, …, ᴛ1.Item18), (bʗ6.f, x, 1, …, 16), ref ᒐ);
+```
+
+A func literal is the tuple's first item too. Where the constants, which stay in the thunk's call, leave no more than
+sixteen values, the statement keeps the ordinary form: `defer(ᴛ1 => F17(ᴛ1, 1, 2, …), x, ref ᒐ)`. (Guarded by the
+`DeferGoManyArguments` behavioral test: every receiver, function value and argument changes after its statement.)
+
 ## A nil interface receiver panics at the defer or go statement
 
 Go looks up the method of `defer c.Close()` in the interface when the statement runs. When `c` is nil the statement

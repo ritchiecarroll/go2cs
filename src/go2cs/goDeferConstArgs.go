@@ -45,7 +45,7 @@ func (v *Visitor) goDeferInlineConstArgs(call *ast.CallExpr) []bool {
 	}
 
 	// golib's defer and go forms take at most 16 arguments, and a print or println of constants alone needs none.
-	if calleeFunc(v.info, call) == nil && !(len(call.Args) > 16 && v.callFunIsUniversePrint(call) && v.allConstant(call.Args)) {
+	if calleeFunc(v.info, call) == nil && !(goDeferIsWide(call) && v.callFunIsUniversePrint(call) && v.allConstant(call.Args)) {
 		return nil
 	}
 
@@ -93,6 +93,11 @@ func (v *Visitor) goDeferInlineForm(call *ast.CallExpr, renderLambdaParams, recv
 
 	if !renderLambdaParams && !v.goDeferCalleeIsFunction(call) {
 		return nil, renderLambdaParams
+	}
+
+	// The rest are too many for golib's forms, so every argument is an item of the one tuple (goDeferWideCall.go).
+	if goDeferEagerCount(inline, len(call.Args)) > goDeferMaxValues {
+		return nil, true
 	}
 
 	return inline, true
