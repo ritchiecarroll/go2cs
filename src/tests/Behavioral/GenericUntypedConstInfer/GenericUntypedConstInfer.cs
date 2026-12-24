@@ -188,6 +188,8 @@ internal static partial void main() {
     fmt.Println("recv-nil", kp.keep((ж<nint>)(nil)) == nil, kp.kept == nil);
     accum<streamState> ac = new counterжaccum(Ꮡ(new counter()));
     fmt.Println("recv-iface", ac.add(2), ac.add(3));
+
+    typedArguments();
 }
 
 } // end main_package
