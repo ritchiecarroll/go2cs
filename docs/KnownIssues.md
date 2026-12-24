@@ -796,11 +796,12 @@ unnamed struct type. Write the struct out there, field by field:
 **What to do.** There is no switch that turns these refusals into warnings. A program that imports none of these
 packages is not affected.
 
-**Two that convert and do not work yet.** A program that imports `github.com/onsi/ginkgo/v2` builds and stops at its start with a
-panic, `dereference of a managed pointer with no address`: `golang.org/x/tools/internal/typeparams`, which ginkgo imports, reads
-one struct through a pointer to another package's struct of the same layout. A program that uses `ginkgo` only in its tests is not
-affected, because `-recurse` does not convert test files. `entgo.io/ent/dialect/sql` converts and does not build (`CS0246`, `TxжTx`):
-it declares a type `Tx` beside an interface `Tx` it imports.
+**One that converts and does not build yet.** `entgo.io/ent/dialect/sql` stops in the C# build (`CS0246`, `TxжTx`): it declares a
+type `Tx` beside an interface `Tx` it imports.
+
+**`ginkgo`.** A small program of three specs over `github.com/onsi/ginkgo/v2` v2.40.1, one of them failing, reports what it reports in
+Go, but for one line number: a table entry that stands some lines below the start of its `Describe` statement can be reported at
+an earlier line of that statement.
 
 **Modules that convert and build.** These converted in full and built on Linux:
 `testify`, `google/uuid`, `cobra`, `golang.org/x/crypto`, `google.golang.org/protobuf`, `pkg/errors`, `logrus`,

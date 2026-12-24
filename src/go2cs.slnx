@@ -2076,6 +2076,7 @@
     <Project Path="tests/Behavioral/StructPointerPromotionWithInterface/StructPointerPromotionWithInterface.csproj" />
     <Project Path="tests/Behavioral/StructPromotion/StructPromotion.csproj" />
     <Project Path="tests/Behavioral/StructPromotionWithInterface/StructPromotionWithInterface.csproj" />
+    <Project Path="tests/Behavioral/StructViewOfDefinedStruct/StructViewOfDefinedStruct.csproj" />
     <Project Path="tests/Behavioral/StructWithDelegate/StructWithDelegate.csproj" />
     <Project Path="tests/Behavioral/StructWrapperValueField/StructWrapperValueField.csproj" />
     <Project Path="tests/Behavioral/StructWithPointer/StructWithPointer.csproj" />
