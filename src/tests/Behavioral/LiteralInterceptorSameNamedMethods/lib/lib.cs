@@ -36,4 +36,21 @@ public static void Show(params ꓸꓸꓸany kvʗp) {
     fmt.Println();
 }
 
+partial interface Logger {
+    void Print(params ꓸꓸꓸany argsʗp);
+}
+
+partial struct Printer {
+}
+
+internal static void Print⁔(/*this*/ Printer _, params ꓸꓸꓸany argsʗp) {
+    var args = argsʗp.sslice();
+
+    foreach (var (_, arg) in range(args)) {
+        var (s, ok) = arg._<@string>(ᐧ);
+        fmt.Print(ok, s, " ");
+    }
+    fmt.Println();
+}
+
 } // end lib_package

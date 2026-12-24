@@ -39,6 +39,8 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<Printer, Logger>(Pointer = true)]
+[assembly: GoImplement<Printer, Logger>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -52,7 +54,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AAsSoP6igqqigpQ=")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AAsSoP6igqqigpQACRKigoKU")]
 // </GoSourcePositionMaps>
 
 namespace go.LiteralInterceptorSameNamedMethods;
@@ -70,7 +72,9 @@ public static partial class lib_package
     // via declarations below.
 
     // <TypeAccessibility>
+    public partial interface Logger {}
     public partial struct Pointer {}
+    public partial struct Printer {}
     public partial struct Value {}
     // </TypeAccessibility>
 
@@ -93,6 +97,7 @@ public static partial class lib_package
 
 // <MethodHolders>
 [GoMethodHost(typeof(lib_package.Pointer)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛPointer;
+[GoMethodHost(typeof(lib_package.Printer)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛPrinter;
 [GoMethodHost(typeof(lib_package.Value)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛValue;
 // </MethodHolders>
 
@@ -103,6 +108,9 @@ public static partial class lib_package
 // <MethodForwarders>
 partial class libᴛPointer {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Info(this ref Pointer p, @string msg, params ꓸꓸꓸany kvʗp) => lib_package.Info⁔(ref p, msg, kvʗp);
+}
+partial class libᴛPrinter {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Print(this Printer _, params ꓸꓸꓸany argsʗp) => lib_package.Print⁔(_, argsʗp);
 }
 partial class libᴛValue {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Info(this Value v, @string msg, params ꓸꓸꓸany kvʗp) => lib_package.Info⁔(v, msg, kvʗp);

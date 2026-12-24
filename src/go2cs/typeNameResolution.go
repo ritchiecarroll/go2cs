@@ -1314,7 +1314,7 @@ func getAliasedTypeName(typeName string) string {
 		// production's binding of that name untouched. See qualifiedImportedTypeAliases; the writer
 		// skips exactly the same keys.
 		if isQualified {
-			return alias
+			return globalQualifyRooted(alias)
 		}
 
 		if isConst {
@@ -1714,7 +1714,7 @@ func (v *Visitor) foreignAliasedTypeName(t types.Type) (string, bool) {
 	plainKey := fmt.Sprintf("%s.%s", getSanitizedIdentifier(pkg.Name()), getCoreSanitizedIdentifier(named.Obj().Name()))
 
 	if target, ok := ambiguousImportedTypeAliasTarget(plainKey, pkg); ok {
-		return target, true
+		return globalQualifyRooted(target), true
 	}
 
 	packageLock.Lock()
