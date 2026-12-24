@@ -1886,7 +1886,7 @@ internal static partial void testServerAllowsBlockingRemoteAddr(ж<testing.T> t,
 
     var cʗ1 = c;
     var tsʗ1 = ts;
-    [GoFunc("testServerAllowsBlockingRemoteAddr.func3")] void fetch(nint num, channel/*<-*/<@string> response) { GoFrame ᒐ = default; try {
+    [GoFunc("testServerAllowsBlockingRemoteAddr.func3")] [return: GoSigDims("func(,->)")] void fetch(nint num, channel/*<-*/<@string> response) { GoFrame ᒐ = default; try {
         var (resp, err) = cʗ1.Get(tsʗ1.URL);
         if (err != nil) {
             t.Errorf("Request %d: %v", num, err);

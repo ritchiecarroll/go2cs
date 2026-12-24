@@ -61,6 +61,8 @@ internal static void main() {
     fmt.Println(((nint)(+bias)).Lsh((int64)(t)), ((nint)(+bias)).Lsh((int64)(t)) < 0, ((nint)(-bias)).Lsh((int64)(t)), isInt);
 
     fmt.Println((UntypedInt)(m | 1) > half, (UntypedInt)(m & top) > 0, ((UntypedInt)(m | 1)) % 1000 == 493, addOrMod<int64>(0), addAndNot<int64>(0));
+
+    bitConstants();
 }
 
 } // end main_package

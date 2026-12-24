@@ -401,8 +401,12 @@ func (v *Visitor) nilArrayPtrSpecValue(valueSpec *ast.ValueSpec, i int) bool {
 // the bare accessor, byte for byte.
 //
 // A pointer that reaches a map whose key holds arrays passes the key's lengths first, `OrTypedNilKeyDims([2L])`,
-// for nilArrayPtrValue's reason.
+// for nilArrayPtrValue's reason. A pointer to a func type passes its signature (pointeeSigDims).
 func typedNilBoxAccessorFor(t types.Type) string {
+	if signature := pointeeSigDims(t); signature != "" {
+		return "OrTypedNil(\"" + signature + "\")"
+	}
+
 	dims := nilArrayPtrDims(t)
 
 	if keyDims := nilArrayPtrKeyDims(t); len(keyDims) > 0 {

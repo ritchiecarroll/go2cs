@@ -233,6 +233,7 @@ func main() {
 	_, isOther := reflect.TypeAssert[lib.Other](reflect.ValueOf(&counting{}))
 	fmt.Println(isSealed, isOther)
 
+	behindField(v)
 	keywordMethods()
 }
 

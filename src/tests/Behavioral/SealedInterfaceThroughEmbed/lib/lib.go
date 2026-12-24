@@ -1,7 +1,10 @@
 // Package lib declares interfaces only its own types have the methods of, and asks at run time which values meet them.
 package lib
 
-import "strconv"
+import (
+	"fmt"
+	"strconv"
+)
 
 type Sealed interface {
 	Decode() string
@@ -65,6 +68,103 @@ func Kind(value any) string {
 type Decoder interface{ Decode() string }
 type Decodes struct{ Decoder }
 type DecodesBelow struct{ Decodes }
+
+// Box and HiddenBox hold the interface itself, HiddenBox through a type no other package can name.
+type Box struct{ Sealed }
+type hidden struct{ Sealed }
+type HiddenBox struct{ hidden }
+
+func NewHiddenBox(sealed Sealed) HiddenBox { return HiddenBox{hidden{sealed}} }
+
+// GenericBox and FieldBox hold it the same way, and UnnamedBox holds an interface no other package can name either.
+type GenericBox[T any] struct {
+	hidden
+	Value T
+}
+type FieldBox struct {
+	hidden
+	Sealed int
+}
+type unnamed interface {
+	Decode() string
+	seal() string
+}
+type holdsUnnamed struct{ unnamed }
+type UnnamedBox struct{ holdsUnnamed }
+
+func NewGenericBox[T any](sealed Sealed, value T) GenericBox[T] {
+	return GenericBox[T]{hidden{sealed}, value}
+}
+func NewFieldBox(sealed Sealed) FieldBox     { return FieldBox{hidden{sealed}, 1} }
+func NewUnnamedBox(sealed Sealed) UnnamedBox { return UnnamedBox{holdsUnnamed{sealed}} }
+
+// Step's method takes and answers types of lib's own.
+type step struct{ count int }
+type Step interface {
+	Sealed
+	step(s step, more ...int) *step
+}
+
+type Stepper struct{ V }
+
+func (v Stepper) step(s step, more ...int) *step { return &step{s.count + len(more)} }
+
+func Steps(value any) string {
+	if s, ok := value.(Step); ok {
+		return strconv.Itoa(s.step(step{40}, 1, 2).count) + " " + s.seal()
+	}
+
+	return "no steps"
+}
+
+// Marked has a method of M's or Counted's, and those of the interface.
+type Marked interface {
+	Sealed
+	mark()
+}
+
+// Counted's mark is by pointer, and counts.
+type Counted struct{ Marks int }
+
+func (c *Counted) mark() { c.Marks++ }
+
+// Both has all three itself.
+type Both struct {
+	V
+	*Counted
+}
+
+func IsMarked(value any) string {
+	marked, ok := value.(Marked)
+
+	if !ok {
+		return "not marked"
+	}
+
+	marked.mark()
+
+	return "marked " + marked.seal()
+}
+
+// Keeps is generic, and so is what meets it.
+type Keeps[T any] interface {
+	Kept() T
+	keep(value T) string
+}
+type keeper[T any] struct{ value T }
+
+func (k keeper[T]) Kept() T             { return k.value }
+func (k keeper[T]) keep(value T) string { return fmt.Sprint("keeps ", value, " after ", k.value) }
+
+func NewKeeper[T any](value T) Keeps[T] { return keeper[T]{value} }
+
+func Keep[T any](keeps any, value T) string {
+	if k, ok := keeps.(Keeps[T]); ok {
+		return fmt.Sprint(k.Kept(), " ", k.keep(value))
+	}
+
+	return "keeps nothing"
+}
 
 // Gate has an unexported method named with a C# keyword, and Hall holds one.
 type Gate interface {

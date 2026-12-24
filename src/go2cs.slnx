@@ -1912,6 +1912,7 @@
     <Project Path="tests/Behavioral/ReflectFuncArrayParamDims/ReflectFuncArrayParamDims.csproj" />
     <Project Path="tests/Behavioral/ReflectFuncChanDir/ReflectFuncChanDir.csproj" />
     <Project Path="tests/Behavioral/ReflectFuncOfUndeclared/ReflectFuncOfUndeclared.csproj" />
+    <Project Path="tests/Behavioral/ReflectFuncTypeIdentity/ReflectFuncTypeIdentity.csproj" />
     <Project Path="tests/Behavioral/ReflectFuncTypeStringDims/ReflectFuncTypeStringDims.csproj" />
     <Project Path="tests/Behavioral/ReflectGenericNamedArrayZero/ReflectGenericNamedArrayZero.csproj" />
     <Project Path="tests/Behavioral/ReflectMakeFunc/ReflectMakeFunc.csproj" />
@@ -2022,6 +2023,11 @@
     <Project Path="tests/Behavioral/SameNamedPackageAliases/b/util/SameNamedPackageAliases.b.util.csproj" />
     <Project Path="tests/Behavioral/SameNamedPackageAliases/c/util/SameNamedPackageAliases.c.util.csproj" />
     <Project Path="tests/Behavioral/SameNamedPackageAliases/flags/SameNamedPackageAliases.flags.csproj" />
+    <Project Path="tests/Behavioral/SameNameWrapperHiddenMethod/SameNameWrapperHiddenMethod.csproj" />
+    <Project Path="tests/Behavioral/SameNameWrapperHiddenMethod/embedded/SameNameWrapperHiddenMethod.embedded.csproj" />
+    <Project Path="tests/Behavioral/SameNameWrapperHiddenMethod/noop/SameNameWrapperHiddenMethod.noop.csproj" />
+    <Project Path="tests/Behavioral/SameNameWrapperHiddenMethod/trace/SameNameWrapperHiddenMethod.trace.csproj" />
+    <Project Path="tests/Behavioral/SameNameWrapperHiddenMethod/wrap/SameNameWrapperHiddenMethod.wrap.csproj" />
     <Project Path="tests/Behavioral/SamePackageImplementNoWitness/SamePackageImplementNoWitness.csproj" />
     <Project Path="tests/Behavioral/SamePackageImplementNoWitness/ledger/SamePackageImplementNoWitness.ledger.csproj" />
     <Project Path="tests/Behavioral/SameUnderlyingNamedConv/SameUnderlyingNamedConv.csproj" />

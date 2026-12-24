@@ -148,6 +148,28 @@ public class EscapeRegistryGeneratorTests
         Assert.AreEqual("", string.Join(", ", RegisteredBy(statements)), shape);
     }
 
+    // A table generator writes one string to a line and joins them, thousands deep. The rewriter that declares the signatures
+    // went down the initializer one call per level, and the generator failed (CS8785, InsufficientExecutionStackException)
+    // for 5,000 of them, so nothing of the package was registered.
+    [TestMethod]
+    [DataRow("joined strings", "internal static string table = \"\"", " + \"0123\"", ";")]
+    [DataRow("a constant of joined strings", "internal const string table = \"\"", " + \"0123\"", ";")]
+    [DataRow("joined strings in a property", "internal static string table { get; } = \"\"", " + \"0123\"", ";")]
+    [DataRow("elements", "internal static int[] table = [0", ", 1", "];")]
+    [DataRow("elements of a slice", "internal static slice<nint> table = new nint[]{0", ", 1", "}.slice();")]
+    public void APackageWithAVeryLongInitializerIsRead(string shape, string start, string item, string end)
+    {
+        string members = start + string.Concat(Enumerable.Repeat("\n" + item, 10_000)) + end + " internal static void Use() { object x = new slice<uint>(1); }";
+        string[] registered = [];
+
+        // A build's compiler works on threads of about this size; a test's own thread has several times as much.
+        System.Threading.Thread thread = new(() => registered = RunOn("tpkg", members, goTargetOS: null, perOSSource: false).registered, 1024 * 1024);
+        thread.Start();
+        thread.Join();
+
+        CollectionAssert.Contains(registered, "global::go.slice<uint>", shape);
+    }
+
     // `decode[T]` hands its *T to json.Unmarshal, so the container stands in no conversion of a closed type: it is the
     // type argument of the call. A decode into a struct with a map of slices panicked under Native AOT (2026-12-23).
     [TestMethod]

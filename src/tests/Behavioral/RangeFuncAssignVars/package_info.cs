@@ -43,6 +43,7 @@ using static go.main_package;
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(assigned))]
 [assembly: GoFieldAccess(typeof(cell))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
@@ -53,7 +54,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAkSgpSCgICAgIKQgoCAgICCkIKmgoKylIKUgoLClLKUspSClIKCgrKUAAcQlIKCgoKCgoKCspTClMKUspSCgpSikLKUgpSCgoKCgoI=", "13-14:1;15-16:2;83-83:1", "", "", "39:21,51:21,57:21,63:21,99:21,106:21,113:21,119:21,134:21")]
+[assembly: GoPositionMap("goeson.go", "goeson.cs", "AAsYgoKCpoKCyoCApIKAkoKClIKAkoKUgICkgoKCgoKCgICAgIKSlIKCgICAgoKSlIKCgICAgIKSlIKCgICAgIKCkpSCkoCAkICCkpSCkoCAkJCCkpSCkoCAkICCkpSCgoKAgJCAgpKUgoCAgICCkIKUgoKAgoCAgICAgoCAkoCAkqaCgoCAgICCkpSCgoKAkoKAgICAgoCAgICCgJKAgICSkIKCgoKAgICAgIKAkoCAgJKUgoKAgICAgpKUgoKCgICAgIKSlIKCgoCAgICCgoKUkJQ=", "28-28:1;34-34:1;45-49:1;46-48:1.1;51-56:2;52-55:2.1;58-62:3;59-61:3.1;64-69:4;65-68:4.1;71-75:5;72-74:5.1;77-81:6;78-80:6.1;83-87:7;84-86:7.1;89-94:8;91-93:8.1;95-99:9;96-97:9.1;101-108:10;102-107:10.1;103-105:10.1.1;110-114:11;111-113:11.1;116-125:12;118-118:12.1;120-124:12.2;121-123:12.2.1;127-132:13;128-130:13.1;134-138:14;135-137:14.1;141-145:15;142-144:15.1;148-155:16;149-154:16.1", "", "165=Invoke/1/1/5", "", "31:44,32:9,39:43,40:9,198:64,199:13")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAkSgpSCgICAgIKQgoCAgICCkIKmgoKylIKUgoLClLKUspSClIKCgrKUAAcQlIKCgoKCgoKCspTClMKUspSCgpSikLKUgpSCgoKCgoKU", "13-14:1;15-16:2;83-83:1", "", "", "39:21,51:21,57:21,63:21,99:21,106:21,113:21,119:21,134:21")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -69,6 +71,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct assigned {}
     [GoValueClone("pair")] internal partial struct cell {}
     // </TypeAccessibility>
 

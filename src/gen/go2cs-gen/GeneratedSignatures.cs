@@ -65,7 +65,10 @@ internal static class GeneratedSignatures
 
     private sealed class Declarer(HashSet<string> declared) : CSharpSyntaxRewriter
     {
-        public override SyntaxNode? VisitMethodDeclaration(MethodDeclarationSyntax node) => node;
+        // Only what holds a type or a method is entered. A rewriter goes down one call per level, and a variable's initializer
+        // may be thousands deep: `var table = "" +` followed by a string on each line, as table generators write them.
+        public override SyntaxNode? Visit(SyntaxNode? node) =>
+            node is CompilationUnitSyntax or BaseNamespaceDeclarationSyntax or ClassDeclarationSyntax or StructDeclarationSyntax ? base.Visit(node) : node;
 
         public override SyntaxNode? VisitClassDeclaration(ClassDeclarationSyntax node)
         {

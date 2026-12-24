@@ -310,8 +310,8 @@ internal static (slice<nint>, pair) complexAssign() {
     var rangeᴛ1 = new golib.RangeFuncState();
     var aʗ1 = a;
     seqᴛ1([GoFunc("complexAssign-range1")] (nint pᴛ1, nint pᴛ2) => {
-        rangeᴛ1.Enter();
         (aʗ1[i], Ꮡp.Value.b) = (pᴛ1, pᴛ2);
+        rangeᴛ1.Enter();
         Ꮡp.Value.a++;
         return rangeᴛ1.Continue();
     });

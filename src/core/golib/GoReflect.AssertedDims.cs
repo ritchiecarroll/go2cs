@@ -48,10 +48,12 @@ public static partial class GoReflect
         return prefixAgrees(keys, keyDims) != false;
     }
 
-    /// <summary>Whether a func value's signature has the lengths <paramref name="sig"/> states, as far as the value records them.</summary>
-    internal static bool AssertedSigAgrees(object func, GoSigDims sig)
+    /// <summary>Whether a func value's signature has the lengths and directions <paramref name="sig"/> states, as far as the value records them.</summary>
+    internal static bool AssertedSigAgrees(object? func, GoSigDims sig)
     {
-        return slotsAgree(FuncParamDims(func), sig.Ins) && FuncSigDims(func) is var own && (own is null ||
+        (GoChanDir[]? ins, GoChanDir[]? outs) = FuncChanDirs(func);
+
+        return dirsAgree(ins, sig.InDirs) && dirsAgree(outs, sig.OutDirs) && slotsAgree(FuncParamDims(func), sig.Ins) && FuncSigDims(func) is var own && (own is null ||
                slotsAgree(own.Outs, sig.Outs) && nestedAgree(own.NestedIns, sig.NestedIns) && nestedAgree(own.NestedOuts, sig.NestedOuts));
     }
 
@@ -152,12 +154,24 @@ public static partial class GoReflect
         return true;
     }
 
+    // Two channels disagree where both state a direction and it is not the same.
+    private static bool dirsAgree(GoChanDir[]? known, GoChanDir[]? asserted)
+    {
+        for (int i = 0; i < Math.Min(known?.Length ?? 0, asserted?.Length ?? 0); i++)
+        {
+            if (known![i] is GoChanDir.Recv or GoChanDir.Send && asserted![i] is GoChanDir.Recv or GoChanDir.Send && known[i] != asserted[i])
+                return false;
+        }
+
+        return true;
+    }
+
     private static bool nestedAgree(GoSigDims?[]? known, GoSigDims?[]? asserted)
     {
         for (int i = 0; i < Math.Min(known?.Length ?? 0, asserted?.Length ?? 0); i++)
         {
             if (known![i] is { } own && asserted![i] is { } slot &&
-                !(slotsAgree(own.Ins, slot.Ins) && slotsAgree(own.Outs, slot.Outs) && nestedAgree(own.NestedIns, slot.NestedIns) && nestedAgree(own.NestedOuts, slot.NestedOuts)))
+                !(dirsAgree(own.InDirs, slot.InDirs) && dirsAgree(own.OutDirs, slot.OutDirs) && slotsAgree(own.Ins, slot.Ins) && slotsAgree(own.Outs, slot.Outs) && nestedAgree(own.NestedIns, slot.NestedIns) && nestedAgree(own.NestedOuts, slot.NestedOuts)))
             {
                 return false;
             }

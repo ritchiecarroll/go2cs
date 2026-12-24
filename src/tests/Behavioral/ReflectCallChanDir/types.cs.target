@@ -101,7 +101,7 @@ internal static void types() {
             @try("MakeFunc "u8 + x.n + "->"u8 + dΔ1 + ":"u8, [GoFunc("types.func7")] () => reflect.MakeFunc(reflect.TypeOf(Ꮡf.ValueSlot), bodyʗ1).Call([xʗ5.v])[0]);
         }
     }
-    var g = reflect.MakeFunc(reflect.TypeOf(fs), [GoFunc("types.func8")] (slice<reflect.Value> a) => slice<reflect.Value>([reflect.ValueOf(fmt.Sprintf("%T %v"u8, a[0].Interface(), a[0].Type()))])).Interface()._ᶠ<Func<channel/*<-*/<nint>, @string>>();
+    var g = reflect.MakeFunc(reflect.TypeOf(fs), [GoFunc("types.func8")] (slice<reflect.Value> a) => slice<reflect.Value>([reflect.ValueOf(fmt.Sprintf("%T %v"u8, a[0].Interface(), a[0].Type()))])).Interface()._ᶠ<Func<channel/*<-*/<nint>, @string>>("func(->)");
     fmt.Println(g(c.AsSendOnly()), g(default));
 
     var r = new channel<nint>(2);
@@ -124,6 +124,7 @@ partial struct deep {
     public map<@string, channel/*<-*/<nint>> M;
     public map<@string, /*<-*/channel<nint>> MR;
     public ж</*<-*/channel<nint>> P;
+    [GoSigDims("func(<-)")]
     public Func</*<-*/channel<nint>, @string> F;
     public any I;
 }

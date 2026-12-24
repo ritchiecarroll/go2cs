@@ -115,6 +115,7 @@ func TestSealedPairsThroughEmbed(t *testing.T) {
 		{"generic embed", `type T struct{ lib.Gen[int] }`, "Marker *Marker"},
 		{"own interface over lib's", `type Mine interface { lib.Sealed; X() }; type T struct{ lib.V }; func (*T) X() {}`, "Sealed *Sealed *Mine"},
 		{"an embedded interface beside an own method of the name", `type T struct{ lib.Sealed }; func (T) seal() string { return "" }`, "Sealed *Sealed"},
+		{"an embedded interface beside a struct with the other method", `type T struct { lib.M; lib.Sealed }; type Both interface { lib.Sealed; lib.Marker }`, "Marker *Marker Both *Both"},
 		{"two providers of an exported method", `type U struct{ lib.Text }; type T struct { U; lib.V }`, "Sealed *Sealed"},
 		{"one type at two depths", `type U struct{ lib.V }; type T struct { U; lib.V }`, "Sealed *Sealed"},
 		{"another package's type below", `type U struct{ lib.P }; type T struct { *lib.V; U }`, "Sealed *Sealed"},

@@ -847,7 +847,7 @@ field is an embed to `reflect`* below).
 <!-- history: Anonymous first waited on field ORDER, because go2cs-gen declared the promoted-embed backing box
      after the declared fields, so struct{X; y; Inner; inner; Ptr} walked as X, y, Ptr, Inner, inner; GoFields'
      reorder by the all-fields constructor and the Anonymous projection landed together. The converter has since
-     declared embeds in place (src/go2cs/visitStructType.go:1227 `// declaration order, marked like every other embed:`). -->
+     declared embeds in place (src/go2cs/visitStructType.go:1241 `// declaration order, marked like every other embed:`). -->
 
 Guard: `tests/Behavioral/ReflectUnexportedFieldFlags`, byte-identical to `go run` — the indexed
 walk's `IsExported`/`PkgPath`/`Tag`, `FieldByName` carrying the same flags (including the blank
@@ -980,7 +980,7 @@ literal or local function carries the attribute `[GoSigDims("func([5])")]`.
 ```go
 func nestedDecl(f func([2]uintptr, M) [2]uintptr, a0 [2]uintptr) [2]uintptr { return f(a0, M{}) }
 ```
-<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:25 -->
+<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:26 -->
 ```csharp
 internal static partial /*[2]*/ array<uintptr> nestedDecl(/*func([2],)([2])*/ Func<array<uintptr>, M, array<uintptr>> f, /*[2]*/ array<uintptr> a0) {
 ```
@@ -1008,7 +1008,7 @@ the type argument's length, so `GoSigDims.Union` joins what the declaration and 
 ```go
 func retArr() [4]int32 { return [4]int32{} }
 ```
-<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:43 -->
+<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:44 -->
 ```csharp
 internal static /*[4]*/ array<int32> retArr() { return new int32[]{}.array(4); }
 ```
@@ -1016,7 +1016,7 @@ internal static /*[4]*/ array<int32> retArr() { return new int32[]{}.array(4); }
 ```go
 func mixed(f func(int, [1]uint32, float64, M) (int, [1]uint32, float64), a0 int, a1 [1]uint32, a2 float64) (int, [1]uint32, float64) {
 ```
-<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:31 -->
+<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:32 -->
 ```csharp
 internal static partial (nint, /*[1]*/ array<uint32>, float64) mixed(/*func(,[1],,)(,[1],)*/ Func<nint, array<uint32>, float64, M, (nint, array<uint32>, float64)> f, nint a0, /*[1]*/ array<uint32> a1, float64 a2) {
 ```
@@ -1024,7 +1024,7 @@ internal static partial (nint, /*[1]*/ array<uint32>, float64) mixed(/*func(,[1]
 ```go
 show("lambda result Out(0).Len", func() any { return reflect.TypeOf(func() [3]int { return [3]int{} }).Out(0).Len() })
 ```
-<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:153 -->
+<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:154 -->
 ```csharp
     show("lambda result Out(0).Len", [GoFunc("main.func21")] () => reflect.TypeOf([GoFunc("main.func21.1")] [return: GoSigDims("func()([3])")] array<nint> () => new nint[]{}.array(3)).Out(0).Len());
 ```
@@ -1032,7 +1032,7 @@ show("lambda result Out(0).Len", func() any { return reflect.TypeOf(func() [3]in
 ```go
 type IR interface{ Get() [4]int32 }
 ```
-<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:21-23 -->
+<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:22-24 -->
 ```csharp
 partial interface IR {
     [return: GoSigDims("func()([4])")] array<int32> Get();
@@ -1057,11 +1057,40 @@ unnamed array (or an unnamed pointer to one) gives its dims, an unnamed func typ
 signature, and a named type gives nothing. So `reflect.FuncOf(nil, []reflect.Type{reflect.TypeOf([4]int32{})}, false)`
 is the very type `reflect.TypeOf(retArr)` reads, as in Go, and its `Out(0).Len()` is 4.
 
-Two positions are not carried yet and refuse by name, as
+**A signature with the value.** A method value, a nil func and a func variable have no method with a record: the
+delegate alone says neither a length nor a channel's direction. Where such a value enters an interface its static type
+still says both, so the converter passes the signature there, `f.OrTypedNilFunc("func([4])([2])")`. A direction is `<-`,
+receive only, or `->`, send only. golib keeps the signature beside the delegate, and a nil func's carrier has it. A func
+literal states its own channels' directions in the text on its return value, `[return: GoSigDims("func(<-)")]`; a declared
+func has a `GoSigChanDir` record. `GoSigDims.Union` joins what the value and the records say.
+
+A pointer, slice, map or channel whose elements reach such a func type carries the func's signature too, and `Elem` hands
+it down unchanged: `fs.OrTypedNil("func([4])([2])")` for `[]func([4]byte) [2]int`, and the same attribute on a parameter
+or a struct field of the func type or of such a chain:
+
+```go
+type Fields struct {
+	H    Hash
+	W, V Watch
+```
+<!-- source: src/tests/Behavioral/ReflectFuncTypeIdentity/main.cs.target:63-67 -->
+```csharp
+partial struct Fields {
+    [GoSigDims("func([4])([2])")]
+    public Hash H;
+    [GoSigDims("func(<-,[3])(->)")]
+    public Watch W, V;
+```
+
+`reflect` keeps the signature through `Method`, `Call`, `MakeFunc`, `New`, `Zero`, `Elem`, `Index`, `MapIndex`, `Convert`,
+`Addr`, `Interface` and the type constructors, so all of these give the one type a declared func has. A type assertion
+and a type switch compare it as well.
+
+A func type that is a type argument, or the element of an array, of a container of a defined type or of a variadic
+parameter, has no signature, and an array length there is refused by name, as
 [`reflect.Type.Len` refuses an array length it cannot see](#reflecttypelen-refuses-an-array-length-it-cannot-see).
-They are a func-typed struct **field**'s signature, and a func variable's signature reached through a
-**pointer** (`reflect.TypeOf(&g).Elem()`).
 See [Known issues](../KnownIssues.md#reflection-refuses-the-length-of-an-unnamed-array-type-built-without-a-value).
+Guarded by: `tests/Behavioral/ReflectFuncTypeIdentity`.
 
 Guarded by: `tests/Behavioral/ReflectNestedFuncSigDims`, which is byte-identical to `go run`. It covers
 the nested `Len`, `String`, `Zero` and `New` lengths through a declaration, a mixed signature, two
@@ -3819,8 +3848,8 @@ MINI-BRIDGE* above; `GoStructLayoutTests.FieldOrder_IsGoDeclarationOrder_NotMeta
      encoding/json's dominance rules are decided by DEPTH and tag, never by declaration order, and its one
      order-sensitive test (TestMarshalEmbeds) declares its single plain field first. The section then named
      declaration-order cargo as the remedy; the constructor reorder landed instead, and the converter later declared
-     embeds in place (src/go2cs/visitStructType.go:1227 `// declaration order, marked like every other embed:`). The
-     legacy property shape: src/core/golib/GoReflect.FieldAccess.cs:558 (`An embed is emitted by the converter as a partial PROPERTY`). -->
+     embeds in place (src/go2cs/visitStructType.go:1241 `// declaration order, marked like every other embed:`). The
+     legacy property shape: src/core/golib/GoReflect.FieldAccess.cs:571 (`An embed is emitted by the converter as a partial PROPERTY`). -->
 
 ## An UNNAMED func type renders STRUCTURALLY, exactly as an unnamed struct does
 
@@ -4996,6 +5025,15 @@ and panics again. A panic that a deferred call raises during a normal return, or
 lists no frames in a handler further out. Each function passed costs a panic about 3 µs; a normal return costs what it did. (Guarded by `RuntimeCallerFrames`, `panicpath.go`.)<!-- 2026-12-24, C4 (claude/c4-day-panic-frames): only the first three had
 frames before (panic, nil dereference, division). -->
 
+**The lines inside a literal that a literal returns.** A function literal whose one statement is a `return` becomes a C# expression
+(`(handler next) => (nint n) => { … }`), on the line of the statement around it. What it returns is often another literal, as in
+every middleware written in place, and the statements of that one have lines of their own. The collapse drops the position mark of
+the `return` alone and keeps those of the returned expression (`returnedWithSentinels`, convFuncLit.go), so `runtime.Caller`,
+`log.Lshortfile`, `slog`'s source and a stack read Go's lines there, and a deferred closure in it is recorded as one. (Guarded by
+`CallerLineLiteralArgs`, `middleware.go`, output compared with Go, and `TestAReturnedLiteralKeepsItsLines`.)<!-- 2026-12-24, C4
+(claude/c4-day-literal-lines): the collapse dropped every mark, so each line inside read the line of the `r.Use(` around it: 21 of the
+row's 32 lines were wrong, and the same with 1.26.11.1. Two other rows' records move, and in Go's library only those of test files. -->
+
 **A panic a deferred Go CLOSURE raises shows Go's chain.** When a deferred call panics, the rest of the
 deferred sequence runs on top of `runtime.gopanic`, so Go's `runtime.Callers` from inside a later deferred
 call, and its crash traceback, read that call, then `gopanic`, then the deferred function that raised the
@@ -5574,7 +5612,7 @@ exactly what the descriptor's **dims cargo** already carries for every declared 
 construction is the `(managed type, dims)` pair `abi.TypeOf` reaches from a live `[n]T` value. The hand-own
 `reflect/value_impl.cs` builds it, beside its sibling constructor `PointerTo`:
 
-<!-- source: src/core/reflect/value_impl.cs:4342-4364 -->
+<!-- source: src/core/reflect/value_impl.cs:4380-4402 -->
 ```csharp
 public static Type ArrayOf(nint length, Type elem) {
     if (length < 0) {
@@ -5715,7 +5753,7 @@ twice, in two contexts, the lift with the ordinal-least assembly-qualified name 
 result does not depend on load order; `==` between those two lifts already splits (the cross-context
 anonymous-lift identity split). Under trimming the index roots nothing: a lift the trimmer removed has no
 values and is not a candidate, so minting is the right answer for it.
-<!-- 2026-12-09, R-STRUCTOF-EQ (P4). src/core/reflect/value_impl.cs:4800 `SynthesizeStructType(synth, pkgpath, programStructOfShape)`;
+<!-- 2026-12-09, R-STRUCTOF-EQ (P4). src/core/reflect/value_impl.cs:4834 `SynthesizeStructType(synth, pkgpath, programStructOfShape)`;
      the resolver overload in src/core/golib/GoStructSynthesis.cs. Until this seat the list below opened with
      "1. Interning is StructOf-local": the lift and the minted type were different CLR types, so == was false
      where Go answers true, while AssignableTo, ConvertibleTo, Convert and assignment already behaved. -->
