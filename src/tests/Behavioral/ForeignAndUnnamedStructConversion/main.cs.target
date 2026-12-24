@@ -663,44 +663,72 @@ internal static void namedAndUnnamed() {
     fmt.Println("pointer to named:", a.Hz, evalᴛ1, evalᴛ2);
 }
 
+internal partial struct liftVar_x /*dyn*/ {
+    public nint Bpm;
+}
+
 internal static nint liftVar() {
-    laterTempo_r x = laterTempo();
+    liftVar_x x = laterTempo();
     x.Bpm++;
     return x.Bpm + laterTempo().Bpm;
 }
 
+internal partial struct liftAssign_x /*dyn*/ {
+    public nint Bpm;
+}
+
 internal static nint liftAssign() {
-    laterTempo_r x = default;
+    liftAssign_x x = default;
     x = laterTempo();
     return x.Bpm;
 }
 
+internal partial struct liftField_box_V /*dyn*/ {
+    public nint Bpm;
+}
+
+internal partial struct liftField_box /*dyn*/ {
+    public liftField_box_V V;
+}
+
 internal static nint liftField() {
-    laterTempo_r v = default;
-    v.Bpm = 70;
-    var b = new laterBox(V: v);
+    var b = new liftField_box(V: laterTempo());
     b.V.Bpm++;
-    return b.V.Bpm + v.Bpm;
+    return b.V.Bpm + laterTempo().Bpm;
+}
+
+internal partial struct liftSetField_box_V /*dyn*/ {
+    public nint Bpm;
+}
+
+internal partial struct liftSetField_box /*dyn*/ {
+    public liftSetField_box_V V;
 }
 
 internal static nint liftSetField() {
-    laterTempo_r v = default;
-    v.Bpm = 71;
-    laterBox b = default;
-    b.V = v;
+    liftSetField_box b = default;
+    b.V = laterTempo();
     return b.V.Bpm;
 }
 
+internal partial struct liftElements_s /*dyn*/ {
+    public nint Bpm;
+}
+
 internal static nint liftElements() {
-    var s = slice<laterTempo_r>([laterTempo()]);
-    var m = new map<laterTempo_r, nint>{[laterTempo()] = 1};
-    s = append(s, laterTempo());
+    var s = slice<liftElements_s>([laterTempo()]);
+    var m = new map<liftElements_s, nint>{[laterTempo()] = 1};
+    s = append(s, new liftElements_s(laterTempo().Bpm));
     var evalᴛ1 = laterTempo();
     return s[0].Bpm + m[evalᴛ1] + len(s);
 }
 
+internal partial struct liftRange_x /*dyn*/ {
+    public nint Bpm;
+}
+
 internal static nint liftRange() {
-    laterTempo_r x = default;
+    liftRange_x x = default;
     nint n = 0;
 
     foreach (var (_, vᴛ1) in range(laterTempos())) {
@@ -712,8 +740,12 @@ internal static nint liftRange() {
     return n;
 }
 
+internal partial struct liftReceive_x /*dyn*/ {
+    public nint Bpm;
+}
+
 internal static nint liftReceive() {
-    laterTempo_r x = default;
+    liftReceive_x x = default;
     bool ok = default;
     (x, ok) = ᐸꟷ(laterChan(), ꟷ);
 
@@ -724,8 +756,12 @@ internal static nint liftReceive() {
     return x.Bpm;
 }
 
+internal partial struct liftTuple_x /*dyn*/ {
+    public nint Bpm;
+}
+
 internal static nint liftTuple() {
-    laterTempo_r x = default;
+    liftTuple_x x = default;
     bool ok = default;
     (x, ok) = laterPair();
 
@@ -736,31 +772,43 @@ internal static nint liftTuple() {
     return x.Bpm;
 }
 
+internal partial struct liftArgument_v /*dyn*/ {
+    public nint Bpm;
+}
+
 internal static nint liftArgument() {
-    laterTempo_r v = default;
+    liftArgument_v v = default;
     v.Bpm = 72;
     return laterTake(v);
 }
 
+internal partial struct liftCompare_x /*dyn*/ {
+    public nint Bpm;
+}
+
 internal static (bool, bool) liftCompare(nint bpm) {
-    laterTempo_r x = default;
+    liftCompare_x x = default;
     x.Bpm = bpm;
-    return (x == (laterTempo_r)laterTempo(), (laterTempo_r)laterTempo() != x);
+    return (x == (liftCompare_x)laterTempo(), (liftCompare_x)laterTempo() != x);
+}
+
+internal partial struct liftSwitch_x /*dyn*/ {
+    public nint Bpm;
 }
 
 internal static nint liftSwitch(nint bpm) {
-    laterTempo_r x = default;
+    liftSwitch_x x = default;
     x.Bpm = bpm;
     nint n = 0;
 
     switch (x) {
-    case var ᴛ when ᴛ == (laterTempo_r)laterTempo(): {
+    case var ᴛ when ᴛ == (liftSwitch_x)laterTempo(): {
         n++;
         break;
     }}
 
     switch (laterTempo()) {
-    case var ᴛ when (laterTempo_r)ᴛ == x: {
+    case var ᴛ when (liftSwitch_x)ᴛ == x: {
         n += 2;
         break;
     }}
@@ -797,11 +845,6 @@ internal static (laterTempo_r r, bool ok) laterPair() {
 }
 
 internal static nint laterTake(laterTempo_r x) { return x.Bpm; }
-
-
-partial struct laterBox {
-    public laterTempo_r V;
-}
 
 internal static void twoLifts() {
     fmt.Println("lifts: var, assign:", liftVar(), liftAssign());
