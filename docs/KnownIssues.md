@@ -6907,6 +6907,40 @@ skip list reads its nodes out of one block of bytes.
      v4.9.6 at 464c3f097c and the row RuntimeLinknamePull, which has the modules' own functions. badger's store itself stops later,
      at its skip list, which reads a node through an address (refused by name). -->
 
+## <a id="with-go2cs-126111-or-earlier-an-array-key-built-from-two-untyped-constants-does-not-compile"></a>With go2cs 1.26.11.1 or earlier, an array key built from two untyped constants does not compile {#with-go2cs-126111-or-earlier-an-array-key-built-from-two-untyped-constants-does-not-compile}
+
+**Symptom.** With `const ( read = 1 << iota; write )`, the literal `[4]string{read | write: "both"}` converts, and the C# compiler
+stops with `CS1503`: `cannot convert from 'nint' to 'int'`. The same for `^` and `&` between untyped constants, and for a slice
+literal. A key that is one untyped constant compiles, and so does a sum of a constant and a number.
+
+**Cause.** go2cs computes the combined key as a 64-bit integer, and the literal's index takes a 32-bit one.
+
+**Fix.** Fixed in go2cs 1.26.12.1; re-convert with it.
+
+**Workaround on 1.26.11.1.** Name the combined key: `const both = read | write`, then `both: "both"`.
+<!-- 2026-12-24 (P5): sparseArrayKey (convKeyValueExpr.go), row SparseArrayNamedIntKey's combinedKeysArm(). Found in
+     github.com/goccy/go-json v0.12.0, internal/jsonstring/quote.go, linux/amd64: four CS1503. -->
+
+## <a id="with-go2cs-126111-or-earlier-a-pointer-does-not-meet-a-constraint-that-is-an-alias-of-an-interface-literal"></a>With go2cs 1.26.11.1 or earlier, a pointer does not meet a constraint that is an alias of an interface literal {#with-go2cs-126111-or-earlier-a-pointer-does-not-meet-a-constraint-that-is-an-alias-of-an-interface-literal}
+
+**Symptom.** With `type Messager = interface{ Message() string }`, a call of `func show[T Messager](item T) string` with a
+`*note` converts, and the C# compiler stops with `CS0311`: there is no implicit reference conversion from `ж<note>` to
+`Messagerᴛ1`. A value type that has the methods compiles, and so does a pointer where the constraint is a defined interface,
+`type Messager interface{ … }`.
+
+**Cause.** go2cs gives a pointer that is a type argument a small type of its own that carries the methods. It looked for the
+constraint's interface as a defined type or as one written in place, and not behind an alias.
+
+**Fix.** Fixed in go2cs 1.26.12.1 where the function is in the same package as the call; re-convert with it. A generic type under
+such a constraint is refused for a pointer by name (`GO2CS2005`), as it is under a defined interface.
+
+**Workaround on 1.26.11.1, and for a function of another package.** Declare a defined interface in place of the alias. For a
+variadic `items ...T`, 1.26.11.1 stops with `CS0311` under a defined interface too, which 1.26.12.1 converts.
+<!-- 2026-12-24 (P5): namedMethodConstraint and inlineConstraintNamed read the constraint through its alias; row
+     ConstraintAliases's aliasPointer(). A function of ANOTHER package under such an alias still stops with CS0311 on its call: the
+     declaring package publishes a lift for a constraint written in place only (publishInlineConstraintLift). January. Read with
+     the nuget-1.26.11.1 converter: a plain T compiles under a defined interface and not under the alias; ...T under neither. -->
+
 ## With go2cs 1.26.10.2 or earlier, a program converted with local standard-library references runs its standard library built Debug
 
 **Symptom.** A program converted by go2cs 1.26.10.2 or earlier with plain `-recurse` or `-recurse=module`

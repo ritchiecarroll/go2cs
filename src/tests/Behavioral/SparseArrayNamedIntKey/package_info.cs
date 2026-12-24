@@ -49,7 +49,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABE23AAIIgAIFsqCgoKCgoiCgoKCgqw=")]
+[assembly: GoPositionMap("combinedkeys.go", "combinedkeys.cs", "AA4gAA4egoKCgoKUgoKCgpSCgg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABE23AAIIgAIFsqCgoKCgoiCgoKCgoKs")]
 [assembly: GoPositionMap("typedkeys.go", "typedkeys.cs", "AAwkAA4klryUgoKCgoKCpoLcgqqClJKUgoI=")]
 // </GoSourcePositionMaps>
 
@@ -69,6 +70,7 @@ public static partial class main_package
     internal partial struct code {}
     internal partial struct errno {}
     internal partial struct kindT {}
+    internal partial struct mode {}
     internal partial struct rank {}
     // </TypeAccessibility>
 

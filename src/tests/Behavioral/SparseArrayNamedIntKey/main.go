@@ -78,6 +78,7 @@ func main() {
 	fmt.Println(data[cur], data[u32]) // 30 20
 	fmt.Println(kindNames[kindT(3)], len(kindNames)) // three 4
 	typedKeysArm()
+	combinedKeysArm()
 }
 
 // asciiSpace mirrors bytes.Fields: ESCAPED rune keys in an indexed array composite
