@@ -121,7 +121,11 @@ namespace go;
     /// <summary>The signature text (<see cref="GoSigDims"/>) of the unnamed func type the field's type is or reaches, or <c>null</c>.</summary>
     public readonly string? Signature;
 
-    public GoSynthField(string name, Type type, string tag, bool embedded, nint[]? arrayDims, nint[]? keyDims, string dimsKey, string? signature = null)
+    /// <summary>The constructor without a signature, which the reflect of an earlier release calls.</summary>
+    public GoSynthField(string name, Type type, string tag, bool embedded, nint[]? arrayDims, nint[]? keyDims, string dimsKey)
+        : this(name, type, tag, embedded, arrayDims, keyDims, dimsKey, null) { }
+
+    public GoSynthField(string name, Type type, string tag, bool embedded, nint[]? arrayDims, nint[]? keyDims, string dimsKey, string? signature)
     {
         Name = name;
         Type = type;
