@@ -2277,7 +2277,7 @@ golib carries the run-time form of `arrayElemFactory`, `GoReflect.ElementZeroFac
   unless the zero it builds is `default` (`Box[int]`, which carries the hook because `Box[T]` does);
 - every other element returns null, so `default(T)` stands.
 
-<!-- source: src/core/golib/GoReflect.ValueMarshalling.cs:858-877 -->
+<!-- source: src/core/golib/GoReflect.ValueMarshalling.cs:866-885 -->
 ```csharp
 internal static Func<object>? ElementZeroFactory(Type elem, nint[]? elemDims)
 {
@@ -2306,7 +2306,7 @@ element dims from the slice descriptor, and records those dims on the new backin
 hand still reads them. It records the key dims of the first map the element chain reaches the same way, the record
 the converter's own slice creations make. `MakeSizedArray` applies the same factory at its innermost level:
 
-<!-- source: src/core/reflect/value_impl.cs:2367-2382 -->
+<!-- source: src/core/reflect/value_impl.cs:2398-2413 -->
 ```csharp
 object made = GoReflect.MakeContainer(st, len, cap);
 GoReflect.FillElementZeros(made, arrayDimsOfReflectType(typ.Elem()));
@@ -2320,7 +2320,7 @@ nint[]? keyDims = keyDimsOfReflectType(typ);
 if (keyDims is { Length: > 0 } && made is IGoReflectSlice keyRecordable) {
     made = keyRecordable.ReflectWithElemKeyDims(keyDims);
 }
-return makeTypedValue(made, st, dims, default, GoChanDir.Unstamped, keyDims);
+return withSignature(makeTypedValue(made, st, dims, default, GoChanDir.Unstamped, keyDims), signatureOfReflectType(typ));
 ```
 
 Growth takes the same rule. When `Value.Grow`, or the `extendSlice` under `reflect.Append` and `AppendSlice`,
