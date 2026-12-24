@@ -108,6 +108,31 @@ well-known modules.
        gives both wrong results (that row in Debug and with DOTNET_TieredCompilation=0 in Release, and probe dr1: a slice, a
        map, a method expression, a helper in a variable, linux, 2026-12-23). `defer helper()` written directly, a method
        value and `f := h1; defer f(4)` were right there. -->
+- <a id="a-panic-in-a-loop-over-an-iterator-reaches-the-iterator"></a>**A panic in a loop over an iterator reaches the
+  iterator, as in Go.** Go runs the body of `for v := range seq` inside the iterator's call of `yield`, so the iterator's
+  deferred functions see a panic of the body. A converted iterator saw the loop end as after a `break`, and went on:
+
+  <!-- illustration: the shape of row RangeFuncLoweredCaptures, keptpanic.go -->
+  ```go
+  func transaction(t *Tx) iter.Seq[*Tx] {
+      return func(yield func(*Tx) bool) {
+          defer func() {
+              if p := recover(); p != nil {
+                  t.Rollback()
+                  panic(p)
+              }
+          }()
+          yield(t)
+          t.Commit() // ran after a panic in the loop's body, now it rolls back as in Go
+      }
+  }
+  ```
+
+  A `runtime.Goexit` in the body goes through the iterator too, and an iterator that recovers the panic, or that calls `yield`
+  again after it, gets Go's own messages for that.
+  <!-- Train 39, claude/c4-jan-loop-panic 43527684d2 (row 446, C4, J111); row RangeFuncLoweredCaptures (keptpanic.go), GolibTests
+       RangeOverFuncTests. 1,250 random functions beside Go (C4), 27 lines of the A reviewer, 18 of them wrong before. 1.26.11.1
+       has it in every loop over an iterator. A loop without a panic is no slower. -->
 - <a id="a-full-slice-expression-shares-its-elements"></a>**A slice expression with three indexes shares its elements when
   the slice's type has a name.** `a[low:high:max]` gave a copy:
 
@@ -2735,6 +2760,7 @@ changes the announcement names.
 | 8f61900ef4 | A func literal that returns a constant expression has its declared result type. |
 | 5013274a8d | A type switch takes a case that names an alias of an unnamed interface for every value that has its methods. |
 | c9a338f035 | An untyped constant beside an `any` in a generic call keeps Go's default type; `slices.Contains([]float64{3}, 7/2)` builds. |
+| f25c09e964 | A panic or a `runtime.Goexit` in the body of a loop over an iterator function goes through the iterator, whose deferred functions see it. |
 
 ### `reflect` and `unsafe`
 
