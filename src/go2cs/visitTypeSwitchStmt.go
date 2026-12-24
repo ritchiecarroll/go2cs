@@ -564,8 +564,9 @@ func (v *Visitor) visitTypeSwitchStmtCore(typeSwitchStmt *ast.TypeSwitchStmt) {
 }
 
 // isInterfaceCaseLabel reports whether a type-switch case label denotes an interface type —
-// anonymous (dynamic) or named — the labels that must dispatch by Go method-set semantics
-// through the `when` guard form rather than a plain C# type pattern.
+// anonymous (dynamic), named, or an alias of an unnamed one with methods — the labels that must dispatch
+// by Go method-set semantics through the `when` guard form rather than a plain C# type pattern. An alias
+// of the empty interface, `any` among them, keeps the pattern: every value that is not nil matches it.
 func (v *Visitor) isInterfaceCaseLabel(expr ast.Expr) bool {
 	if v.isDynamicInterface(expr) {
 		return true
@@ -583,6 +584,10 @@ func (v *Visitor) isInterfaceCaseLabel(expr ast.Expr) bool {
 	// underlying constraint interface must not route it to dynamic interface dispatch.
 	if _, isTypeParam := labelType.(*types.TypeParam); isTypeParam {
 		return false
+	}
+
+	if aliased, isUnnamed := labelType.(*types.Interface); isUnnamed {
+		return !aliased.Empty()
 	}
 
 	if _, isNamed := labelType.(*types.Named); !isNamed {
