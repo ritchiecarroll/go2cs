@@ -747,13 +747,18 @@ package is still converted.
 |:--|:--|:--|
 | `github.com/antlr4-go/antlr/v4` | the package itself, so also what imports it, directly or not: `cel-go`'s parser, `k8s.io/apiserver` from `pkg/server` to `pkg/admission`, and `controller-runtime`'s `pkg/metrics/filters` | `GO2CS2013` |
 | `github.com/onsi/ginkgo/v2` | the root package, `types` and `dsl/decorators` | `GO2CS2025` |
-| `entgo.io/ent` | `dialect/sql`, and `ariga.io/atlas/schemahcl`, which ent's migrations use | `GO2CS2025`, `GO2CS2013` |
+| `entgo.io/ent` | `dialect/sql` | `GO2CS2025` |
 | `github.com/samber/lo` | the `it` package only | `GO2CS2025` |
 
 **Cause.** Each code is a shape of generic code that go2cs cannot write in C# yet ([diagnostic codes](DiagnosticCodes.md)).
-`GO2CS2025` is a type parameter whose constraint is a func type, such as `[I ~func(func(T) bool)]`. In these modules
-`GO2CS2013` is a method constraint met only by shape: by an interface or a pointer that has the methods, where C# needs
-the type to declare that it meets the constraint.
+`GO2CS2025` is a type parameter whose constraint is a func type, such as `[I ~func(func(T) bool)]`. In `antlr`
+`GO2CS2013` is a generic type that calls its type parameter's methods, used through a pointer as the type argument of
+another such generic: `NewJStore[*DFAState, *ObjEqComparator[*DFAState]]`.
+
+`ariga.io/atlas/schemahcl`, which ent's migrations use, converts but does not build: `error CS1503` at two lines of
+`spec.cs`, where a value of another package's named struct type goes into a field that a third package declares with an
+unnamed struct type. Write the struct out there, field by field:
+`Start: new schema.SetStart_s(r.Start.Line, r.Start.Column, r.Start.Byte)`, and `End` the same way.
 
 **What to do.** There is no switch that turns these refusals into warnings. A program that imports none of these
 packages is not affected: a program that uses `ginkgo` only in its tests is one, because `-recurse` does not convert
@@ -780,7 +785,14 @@ does with what Go does before you rely on it.
      pkg/metrics/filters reaches antlr (go list -deps). apiserver v0.37.1: P4 at f006e61039, 1274 of 1275 converted,
      antlr the one refusal; 72 of its own 249 packages reach it, pkg/server and pkg/admission among them.
      Need care: P5 2026-12-22T20:56:13Z, x/net and x/sys rows left
-     for the next release. Re-read at the closing commit before the release. -->
+     for the next release. Re-read at the closing commit before the release.
+     2026-12-24, R, windows/amd64 at 01843f26a1: antlr v4.13.0 refused at five sites, all the pointer form; at 464c3f097c
+     there were two more (comparators.go:25 and :32, an interface that meets the constraint only by its methods), which
+     claude/r-jan-inline-constraint serves. A program on ent v0.14.6
+     and atlas v0.36.2: 35 of 36 converted, dialect/sql refused for GO2CS2025 alone. schemahcl was refused at 464c3f097c
+     (extension.go:583, an interface that meets the constraint only by its methods) and converts since
+     claude/r-jan-inline-constraint; with the two lines of spec.cs written out, a program that reads and writes a
+     schemahcl document prints what Go prints. -->
 
 ## <a id="converting-modernc-sqlite-for-windows-needs-a-seed-for-libcs-largeinteger"></a>Converting modernc sqlite for Windows needs a seed for libc's `largeInteger` {#converting-modernc-sqlite-for-windows-needs-a-seed-for-libcs-largeinteger}
 
