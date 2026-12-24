@@ -1871,13 +1871,14 @@ func Filter[T any, I ~func(func(T) bool)](seq I, keep func(T) bool) I {
 	return func(yield func(T) bool) {
 		for v := range seq {
 ```
-<!-- source: src/tests/Behavioral/ConstraintFuncType/lib/lib.cs:5-9 -->
+<!-- source: src/tests/Behavioral/ConstraintFuncType/lib/lib.cs:5-10 -->
 ```csharp
 public static I Filter<T, I>(I seq, Func<T, bool> keep)
     where I : /* ~func(func(T) bool) */ global::System.Delegate
 {
     return global::go.golib.GoFuncConversion.As<I>(new Action<Func<T, bool>>([GoFunc("Filter[...].func1")] (Func<T, bool> yield) => {
-        foreach (var v in range(global::go.golib.GoFuncConversion.As<Action<Func<T, bool>>>(seq))) {
+        var loopᴛ1 = new golib.RangeFuncLoop();
+        try { foreach (var v in range(global::go.golib.GoFuncConversion.As<Action<Func<T, bool>>>(seq), loopᴛ1)) {
 ```
 
 `As` returns the value itself where it already is the target's delegate, which every unnamed func type is, and otherwise a
