@@ -366,6 +366,11 @@ namespace go;
         if (!typeof(T).IsValueType && InterfaceHeaderBox<TDst>.AppliesTo(typeof(T)))
             return InterfaceHeaderBox<TDst>.Mint(box, typeof(T));
 
+        // The same two words read over a reflect.Value, whose first two words are Go's (Type, Data) too,
+        // `(*iface)(unsafe.Pointer(&v)).ptr` (segmentio/encoding's json): ValueHeaderBox.
+        if (typeof(T).IsValueType && InterfaceHeaderBox<TDst>.Applies && ValueHeaderBox<T, TDst>.Applies)
+            return new ValueHeaderBox<T, TDst>(box);
+
         // A SLICE read through the string header's two words, `*(*str)(unsafe.Pointer(&b))` (zeebo/xxh3), and a []byte read AS
         // a string, `*(*string)(unsafe.Pointer(&b))`: Go's slice header begins with the string header, so both read the
         // slice's (data, len). Read-only views; see SliceStringHeaderBox and SliceAsStringBox (C45).

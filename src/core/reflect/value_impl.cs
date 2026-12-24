@@ -94,7 +94,7 @@ partial class reflect_package {
 // plus, when the Value is ADDRESSABLE (flagAddr), the ж<T> box it ALIASES: every read goes
 // through the box lazily (a write through another alias of the same box — poser.As's direct
 // `x.Value = …` — must be visible to a later Interface() read), and Set writes through it.
-partial struct Value {
+partial struct Value : go.golib.IReflectValueWords {
     [GoReflectCompanion] internal object? boxed;
     [GoReflectCompanion] internal object? addrBox;
 
@@ -108,6 +108,9 @@ partial struct Value {
     // The LIVE value this Value represents (read-through for an addressable Value). A Type.Method(i).Func is
     // carried unbound (GoReflect.LazyMethodFunc) and binds here, at its first use.
     internal object? live => addrBox is null ? (boxed is GoReflect.LazyMethodFunc lazy ? lazy.Func : boxed) : GoReflect.ReadPointerSlot(addrBox);
+
+    // The words of `(*iface)(unsafe.Pointer(&v))`, a program's own read of a Value's first two words (golib's ValueHeaderBox).
+    (object? Type, object? Storage, object? Held) go.golib.IReflectValueWords.HeaderSources => (typ_, addrBox, live);
 
     // Go compares two Values as structs: typ_, ptr and flag. Its ptr is the datum's ADDRESS -- an
     // addressable Value's slot, a pointer-shaped value itself (pointer, map, chan, func,
