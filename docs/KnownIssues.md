@@ -5375,6 +5375,15 @@ wrap the call in a function literal (`f := func(v int) { l.Set(v) }`). They conv
      definedTypePromotedForwarders.go:41#95b69c states ("Not covered: a type declared in a function body (no method holder)"). Measured at 1f0dc3eb2d's converter (runs/dset/e2e6): `f := l.Set` CS1061 and `g := (&l).Set` CS1929 at
      build; `l.Set(1)` and both workarounds build and print as go run does. The pin carries the function-local arms. -->
 
+## <a id="a-shift-count-that-masks-a-constant-past-64-bits-does-not-build"></a>A shift count that masks a constant past 64 bits does not build {#a-shift-count-that-masks-a-constant-past-64-bits-does-not-build}
+
+**Symptom.** `v << (Big & 7)` with `const Big = 1 << 70`, a constant whose own value needs more than 64 bits, does not build:
+error CS0030, "Cannot convert type 'System.Numerics.BigInteger'". A mask of a constant that fits, `const Max = 1<<64 - 1`, is
+right.
+
+**Workaround.** Name the count: `const n = Big & 7`, then `v << n`.
+<!-- 2026-12-24 (COORD): probes csh2 (seven errors at 2f38cb506a and at 1.26.11.1) and csh (as Go), windows/amd64. January, J150. -->
+
 ## <a id="the-address-of-a-dereferenced-pointer-as-an-argument-does-not-build"></a>`&*p` as an argument does not build {#the-address-of-a-dereferenced-pointer-as-an-argument-does-not-build}
 
 **Symptom.** A call that hands `&*p` or `&(*p)` to a pointer parameter, as `inc(&*p)` for `func inc(p *S)`, does not build
