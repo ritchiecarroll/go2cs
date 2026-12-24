@@ -153,7 +153,7 @@ func main() {
 		"((Over<nint>)a).V",
 		"((A<nint>)further).V",
 		"((U2<nint>)u).F.X",
-		"return (Over<T>)a;",
+		"return ((Over<T>)a).ΔClone();",
 		"return (A<nint>)p;",
 	} {
 		if !strings.Contains(mainCS, want) {

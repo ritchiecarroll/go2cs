@@ -421,7 +421,8 @@ func wrapperValueCloneAttr(t types.Type) string {
 		return ""
 	}
 
-	if !typeNeedsValueClone(t) {
+	// `type Over[T any] A[T]`: T can be an array, and A is stamped for it (structValueCloneFields asks the same).
+	if !typeMayNeedValueClone(t) {
 		return ""
 	}
 
