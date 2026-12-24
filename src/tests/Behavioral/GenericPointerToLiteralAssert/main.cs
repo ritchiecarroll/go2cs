@@ -126,6 +126,62 @@ internal static bool one<T>(T v) {
     return ok;
 }
 
+internal partial struct nested_type_In<T> /*dyn*/ {
+    public T Y;
+}
+
+internal partial struct nested_type<T> /*dyn*/ {
+    public nested_type_In<T> In;
+}
+
+internal static (any, bool) nested<T>(T v) {
+    any a = Ꮡ(new nested_type<T>(new nested_type_In<T>(v.ΔCopy())));
+    var (p, ok) = a._<ж<nested_type<T>>>(ᐧ);
+    return (((~p).In.Y.ΔCopy()).OrTypedNilOf(), ok);
+}
+internal partial struct mkNested_type_In<T> /*dyn*/ {
+    public T Y;
+}
+
+internal partial struct mkNested_type<T> /*dyn*/ {
+    public mkNested_type_In<T> In;
+}
+
+internal static any mkNested<T>(T v) { return Ꮡ(new mkNested_type<T>(new mkNested_type_In<T>(v.ΔCopy()))); }
+internal partial struct askNested_type_In<E> /*dyn*/ {
+    public E Y;
+}
+
+internal partial struct askNested_type<E> /*dyn*/ {
+    public askNested_type_In<E> In;
+}
+
+internal static bool askNested<E>(any a) {
+    var (_, ok) = a._<ж<askNested_type<E>>>(ᐧ);
+    return ok;
+}
+internal partial struct mkRows_type_Rows<T> /*dyn*/ {
+    public T Y;
+}
+
+internal partial struct mkRows_type<T> /*dyn*/ {
+    public slice<mkRows_type_Rows<T>> Rows;
+}
+
+internal static any mkRows<T>(T v) { return Ꮡ(new mkRows_type<T>([new(v.ΔCopy()), new(Y: v.ΔCopy())])); }
+internal partial struct askRows_type_Rows<E> /*dyn*/ {
+    public E Y;
+}
+
+internal partial struct askRows_type<E> /*dyn*/ {
+    public slice<askRows_type_Rows<E>> Rows;
+}
+
+internal static bool askRows<E>(any a) {
+    var (_, ok) = a._<ж<askRows_type<E>>>(ᐧ);
+    return ok;
+}
+
 internal static void main() {
     fmt.Println(ask<nint>(mk<nint>(1)), ask<@string>(mk<nint>(1)), ask<@string>(mkOther((@string)"s")), ask<slice<nint>>(mk(slice<nint>([1]))), ask<any>(mk<any>(default)));
     fmt.Println(askTwo<@string, nint>(mkTwo<nint, @string>((@string)"k", 1)), askTwo<@string, nint>(mkSwapped<nint, @string>((@string)"k", 2)), askTwo<nint, @string>(mkTwo<nint, @string>((@string)"k", 1)), askTwo<nint, nint>(mkTwo<nint, nint>(1, 2)));
@@ -145,6 +201,9 @@ internal static void main() {
     fmt.Println(ᴛ7, ᴛ8);
     var e = mkEarlier(slice<@string>(["a", "b", "c"]));
     fmt.Println(askEarlier<@string>(e), askEarlier<@string>(e), askEarlier<nint>(e));
+    var (ᴛ9, ᴛ10) = nested<nint>(3);
+    fmt.Println(ᴛ9, ᴛ10);
+    fmt.Println(askNested<@string>(mkNested<nint>(1)), askRows<@string>(mkRows<nint>(1)));
     var p = mk<nint>(5);
     var m = new map<any, nint>{[p] = 1};
     var evalᴛ2 = AreEqual(p, p);
