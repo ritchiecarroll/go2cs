@@ -15,3 +15,11 @@ units whose output lines begin with `uN:`; the driver converts and builds it wit
 What stopped the cut in December: the signature was kept beside the delegate object. A literal that captures nothing is
 one object for every instantiation that differs in an array's length only, `mk[[2]int]()` and `mk[[3]int]()`, so the
 object cannot carry its type. The text belongs to the interface value, the slot or the type.
+
+`nn.py` (24 December): defined types over defined types as elements, keys and fields, under fmt, `reflect` and JSON. It
+found the lost array lengths of `type M2 M1`; `gen.py` found those of a type over a named array (`st2`, `st3`, `st4`).
+
+Open finds, old in 1.26.11.1 too:
+- `zl`: `[2]Z` with `type Z [0][2]rune` has no length.
+- `reflect.TypeFor[[][2]E]()` with a named array `E` prints `[][?]main.E`.
+- A variadic method of a value type as a func variable, `var f func(byte, ...any) int = v.M`, does not build (CS1113).

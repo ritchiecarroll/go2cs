@@ -68,3 +68,11 @@ for u,r,G in F:
 open(S+f'/fz/drv.{PF}{seed}.log','w').write('\n'.join(map(str,LOG)))
 for u in db: 
     if u in ob: print(f'  - u{u} day: {db[u][0][:150]}')
+if os.environ.get('SHOWDAY'):
+    k=0
+    for u in range(units):
+        if u in db: continue
+        G,D=dg[u],dc[u]; ok=hit(G,D); miss=[G[i] for i in range(len(G)) if i not in ok]; ok2=hit(D,G); ext=[D[i] for i in range(len(D)) if i not in ok2]
+        if miss:
+            print(f'  ~~~ u{u} day differs in {len(miss)}'); 
+            for a,b in list(zip(miss,ext+['-']*len(miss)))[:3]: print('      Go ',a[:300]); print('      day',b[:300]); k+=1
