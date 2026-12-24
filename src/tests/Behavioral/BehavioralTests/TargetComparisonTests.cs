@@ -700,6 +700,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckConstraintFuncValue() => CheckTarget("ConstraintFuncValue");
 
     [TestMethod]
+    public void CheckConstraintOfTwoParameters() => CheckTarget("ConstraintOfTwoParameters");
+
+    [TestMethod]
     public void CheckConstraintProxyEmbeddedInterface() => CheckTarget("ConstraintProxyEmbeddedInterface");
 
     [TestMethod]
@@ -892,6 +895,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckDefinedArrayConversion() => CheckTarget("DefinedArrayConversion");
 
     [TestMethod]
+    public void CheckDefinedArrayPointer() => CheckTarget("DefinedArrayPointer");
+
+    [TestMethod]
     public void CheckDefinedChainCompare() => CheckTarget("DefinedChainCompare");
 
     [TestMethod]
@@ -1066,6 +1072,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckElidedNestedPtrComposite() => CheckTarget("ElidedNestedPtrComposite");
 
     [TestMethod]
+    public void CheckElidedPointerLiteral() => CheckTarget("ElidedPointerLiteral");
+
+    [TestMethod]
     public void CheckElidedPtrElemIfaceAssign() => CheckTarget("ElidedPtrElemIfaceAssign");
 
     [TestMethod]
@@ -1124,6 +1133,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckEmbeddedValuePointerMethod() => CheckTarget("EmbeddedValuePointerMethod");
+
+    [TestMethod]
+    public void CheckEmbedNamedAsType() => CheckTarget("EmbedNamedAsType");
 
     [TestMethod]
     public void CheckEmptyIfaceImplementRecord() => CheckTarget("EmptyIfaceImplementRecord");
@@ -1381,10 +1393,16 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckForeignSameNameValueEmbedIface() => CheckTarget("ForeignSameNameValueEmbedIface");
 
     [TestMethod]
+    public void CheckForeignSelfConstraintValue() => CheckTarget("ForeignSelfConstraintValue");
+
+    [TestMethod]
     public void CheckForeignSlicePointerView() => CheckTarget("ForeignSlicePointerView");
 
     [TestMethod]
     public void CheckForeignTwinNameConversion() => CheckTarget("ForeignTwinNameConversion");
+
+    [TestMethod]
+    public void CheckForeignUnexportedArrayWrapper() => CheckTarget("ForeignUnexportedArrayWrapper");
 
     [TestMethod]
     public void CheckForeignUnexportedPromotion() => CheckTarget("ForeignUnexportedPromotion");
@@ -1978,6 +1996,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckInlineConstraintLift() => CheckTarget("InlineConstraintLift");
 
     [TestMethod]
+    public void CheckInterfaceAsTypeArgument() => CheckTarget("InterfaceAsTypeArgument");
+
+    [TestMethod]
     public void CheckIntFormFloatConst() => CheckTarget("IntFormFloatConst");
 
     [TestMethod]
@@ -2410,7 +2431,19 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckFuncValueTypes() => CheckTarget("FuncValueTypes");
 
     [TestMethod]
+    public void CheckGenericDefinedStructCopy() => CheckTarget("GenericDefinedStructCopy");
+
+    [TestMethod]
+    public void CheckGenericInterfaceConversion() => CheckTarget("GenericInterfaceConversion");
+
+    [TestMethod]
+    public void CheckGenericTypeArgumentConstraint() => CheckTarget("GenericTypeArgumentConstraint");
+
+    [TestMethod]
     public void CheckJoinedLiteralNamedString() => CheckTarget("JoinedLiteralNamedString");
+
+    [TestMethod]
+    public void CheckKeywordPackageTypeAlias() => CheckTarget("KeywordPackageTypeAlias");
 
     [TestMethod]
     public void CheckMinIntDivide() => CheckTarget("MinIntDivide");
@@ -3259,6 +3292,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckParenthesizedConcatContext() => CheckTarget("ParenthesizedConcatContext");
 
     [TestMethod]
+    public void CheckParenthesizedPointer() => CheckTarget("ParenthesizedPointer");
+
+    [TestMethod]
     public void CheckParenthesizedTargets() => CheckTarget("ParenthesizedTargets");
 
     [TestMethod]
@@ -3467,6 +3503,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckPointerVariableNumberRefused() => CheckTarget("PointerVariableNumberRefused");
+
+    [TestMethod]
+    public void CheckPredeclaredNameFolder() => CheckTarget("PredeclaredNameFolder");
 
     [TestMethod]
     public void CheckPredeclaredNameShadows() => CheckTarget("PredeclaredNameShadows");
@@ -3791,9 +3830,6 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckReflectFuncOfUndeclared() => CheckTarget("ReflectFuncOfUndeclared");
-
-    [TestMethod]
-    public void CheckReflectFuncTypeIdentity() => CheckTarget("ReflectFuncTypeIdentity");
 
     [TestMethod]
     public void CheckReflectFuncTypeStringDims() => CheckTarget("ReflectFuncTypeStringDims");
@@ -4351,6 +4387,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckStructTypeSetConstraint() => CheckTarget("StructTypeSetConstraint");
 
     [TestMethod]
+    public void CheckStructTypeParamConversion() => CheckTarget("StructTypeParamConversion");
+
+    [TestMethod]
     public void CheckStructViewOfDefinedStruct() => CheckTarget("StructViewOfDefinedStruct");
 
     [TestMethod]
@@ -4456,6 +4495,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckTestingStructZeroLiteral() => CheckTarget("TestingStructZeroLiteral");
 
     [TestMethod]
+    public void CheckTestingTBEmbed() => CheckTarget("TestingTBEmbed");
+
+    [TestMethod]
     public void CheckThisRefReceiverTC0() => CheckTarget("ThisRefReceiverTC0");
 
     [TestMethod]
@@ -4538,6 +4580,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckTypeParamCoreAssign() => CheckTarget("TypeParamCoreAssign");
+
+    [TestMethod]
+    public void CheckTypeParamKeywordNames() => CheckTarget("TypeParamKeywordNames");
 
     [TestMethod]
     public void CheckTypeParamLocalElement() => CheckTarget("TypeParamLocalElement");
@@ -4777,7 +4822,22 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckSameNamedImportAlias() => CheckTarget("SameNamedImportAlias");
 
     [TestMethod]
+    public void CheckSelfArgumentConstraint() => CheckTarget("SelfArgumentConstraint");
+
+    [TestMethod]
+    public void CheckSelfConstrainedInterfaceValue() => CheckTarget("SelfConstrainedInterfaceValue");
+
+    [TestMethod]
+    public void CheckTypeLiteralConstraint() => CheckTarget("TypeLiteralConstraint");
+
+    [TestMethod]
     public void CheckTypeNamedAsPackage() => CheckTarget("TypeNamedAsPackage");
+
+    [TestMethod]
+    public void CheckTypeParamSliceOrArray() => CheckTarget("TypeParamSliceOrArray");
+
+    [TestMethod]
+    public void CheckUnnamedInterfaceOperand() => CheckTarget("UnnamedInterfaceOperand");
 
     [TestMethod]
     public void CheckUnsafeSliceArrayPointer() => CheckTarget("UnsafeSliceArrayPointer");

@@ -205,6 +205,10 @@ type Visitor struct {
 	// it filled would be keyed or answered wrongly for the conversion that follows.
 	routeProbe bool
 
+	// qualifiedProxies is set while a name that has to hold outside the file is rendered: a constraint proxy in it is
+	// qualified by its package class rather than by the file's own using directive (qualifiedConstraintProxyArg).
+	qualifiedProxies bool
+
 	fset               *token.FileSet
 	pkg                *types.Package
 	info               *types.Info

@@ -71,7 +71,7 @@ public static partial class lib_package
     // <TypeAccessibility>
     [GoValueClone("v")] internal partial struct holder<T> {}
     public partial struct Base {}
-    public partial struct Defined<T> {}
+    [GoValueClone("Value")] public partial struct Defined<T> {}
     public partial struct Guarded<K, V> {}
     [GoValueClone("Value")] public partial struct Named<T> {}
     [GoValueClone("Value")] public partial struct Own<T> {}

@@ -805,6 +805,12 @@ clone (`valueAssignMethod`): a concrete array takes `a[1].Assign(z)`, a struct h
 parameter's array takes golib's `GoValueAssign.CopyInto(ref a[1], z)`, a static call because a type argument declares no
 member to call on the location.
 
+A generic struct over any other type parameter, `hold[E any]`, is replaced by a copy, `x = y.ΔClone()`, as a value of the
+parameter itself is: its type argument may be an array, but the generic code has no slice of it and no pointer into it.
+That matters to the copies generic code leaves out (`genericBindUnobservable`, `genericParamOnlyRead`): after `o := x`, a
+later `x = y` gives `x` a storage of its own, and `o` keeps its value. Where the assignment is made in place, it counts as a
+write into what `o` was copied from, and `o` takes the copy. (Guarded by `GenericBodyArrayCopies`, `wholeassign.go`.)
+
 ## Array VALUE-COPY at every transfer site (range, composite, return, send, append) — DEEP for nested arrays
 
 Go copies the whole array at **every** value transfer, not just assignment and parameter passing —
@@ -2277,7 +2283,7 @@ golib carries the run-time form of `arrayElemFactory`, `GoReflect.ElementZeroFac
   unless the zero it builds is `default` (`Box[int]`, which carries the hook because `Box[T]` does);
 - every other element returns null, so `default(T)` stands.
 
-<!-- source: src/core/golib/GoReflect.ValueMarshalling.cs:866-885 -->
+<!-- source: src/core/golib/GoReflect.ValueMarshalling.cs:858-877 -->
 ```csharp
 internal static Func<object>? ElementZeroFactory(Type elem, nint[]? elemDims)
 {
@@ -2306,7 +2312,7 @@ element dims from the slice descriptor, and records those dims on the new backin
 hand still reads them. It records the key dims of the first map the element chain reaches the same way, the record
 the converter's own slice creations make. `MakeSizedArray` applies the same factory at its innermost level:
 
-<!-- source: src/core/reflect/value_impl.cs:2417-2432 -->
+<!-- source: src/core/reflect/value_impl.cs:2386-2401 -->
 ```csharp
 object made = GoReflect.MakeContainer(st, len, cap);
 GoReflect.FillElementZeros(made, arrayDimsOfReflectType(typ.Elem()));
@@ -2320,7 +2326,7 @@ nint[]? keyDims = keyDimsOfReflectType(typ);
 if (keyDims is { Length: > 0 } && made is IGoReflectSlice keyRecordable) {
     made = keyRecordable.ReflectWithElemKeyDims(keyDims);
 }
-return withSignature(makeTypedValue(made, st, dims, default, GoChanDir.Unstamped, keyDims), signatureOfReflectType(typ));
+return makeTypedValue(made, st, dims, default, GoChanDir.Unstamped, keyDims);
 ```
 
 Growth takes the same rule. When `Value.Grow`, or the `extendSlice` under `reflect.Append` and `AppendSlice`,

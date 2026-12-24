@@ -15,6 +15,7 @@ import (
 	"go/token"
 	"go/types"
 	"strconv"
+	"strings"
 )
 
 // anyBoxedStringLitContext returns the literal context that boxes a string literal through
@@ -353,7 +354,7 @@ func (v *Visitor) sparseArrayKey(key ast.Expr, context KeyValueContext) string {
 					return fmt.Sprintf("(int)%s", keyExpr)
 				}
 			}
-		} else if basic, ok := keyType.(*types.Basic); ok && basic.Info()&types.IsInteger != 0 && v.keyHasTypedValue(key) {
+		} else if basic, ok := keyType.(*types.Basic); ok && basic.Info()&types.IsInteger != 0 && (v.keyHasTypedValue(key) || strings.Contains(keyExpr, "(nint)")) {
 			// A key of Go's OWN wide integer types reaches C# typed the same way: a constant DECLARED `int`
 			// (`const infoLog int = iota`, grpc's grpclog severities) is a `const nint`, and int64, uint,
 			// uint32, uint64 and uintptr keys are long, nuint, uint, ulong and golib's uintptr, none of which
@@ -362,7 +363,8 @@ func (v *Visitor) sparseArrayKey(key ast.Expr, context KeyValueContext) string {
 			// the parentheses, since its operands are all one C# type. A name or a selector (`os.O_RDWR`), and a
 			// key that is already one parenthesized group, take no second pair. An untyped key renders as an int
 			// literal or an UntypedInt, which the indexer takes, and stays as it is, unless it reads a function-local
-			// constant, which is a `const nint` too.
+			// constant, which is a `const nint` too, or combines constants with a bit operator, which convBinaryExpr computes as
+			// a nint (`(nint)((nint)optRead | (nint)optWrite)`, goccy/go-json's table of escapers).
 			//
 			// Go accepts a typed key past int32 (`const huge int = 1 << 31` on a 64-bit target), and the cast then
 			// fails at run time with an OverflowException where it failed to compile before (CS1503). The indexer

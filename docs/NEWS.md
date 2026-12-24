@@ -42,8 +42,9 @@ release.
   [More](news/release-1-26-12-1.md#go-code-that-did-not-build).
 - **Whole programs run with no change to the C#.** Small programs over more than 100 well-known modules, among them gin, gorm, cobra,
   viper, goldmark, cel-go and nats.go, print what they print in Go. hugo builds whole and writes the same site, and etcd's server
-  answers as Go's does. [The list](news/release-1-26-12-1.md#converting-and-testing-modules).
-  <!-- 2026-12-24 (COORD): the list by module, version, lane and state is in COORD's proof/libs-run.md; hugo is R's, etcd P1's. -->
+  and the Caddy web server answer as Go's do. [The list](news/release-1-26-12-1.md#converting-and-testing-modules).
+  <!-- 2026-12-24 (COORD): the list by module, version, lane and state is in COORD's proof/libs-run.md; hugo is R's, etcd P1's,
+       Caddy C2's (736 packages, 608 requests beside Go's). -->
 - **More wrong results with no error are fixed.** Copies of arrays, slice expressions with three indexes, constant
   arithmetic, arithmetic on a masked shift, the order of assignments, type assertions, struct and pointer comparison, map
   keys, embedded methods and a panic in a loop over an iterator now follow Go.
@@ -1177,7 +1178,7 @@ goroutine, nor for the deadlock report: those went to stderr alone. They now rea
      twice); behavioral DeadlockGoroutineBlocks; golib + hand-owned runtime only, 0 corpus lines; no platform named.
      Limitations.md and GoFeatureSupport.md stated it at this release (fingerprints #ab9ea8, #21160f). Amended
      2026-12-01 (G, claude/g-deadlock-detect): a Go program now reports the ordinary waits too, and those pages say so
-     at Limitations.md:172-175#4a3145 and GoFeatureSupport.md:124#c14b8a. Crash output: merge 456b550a46 (b60eef7b07):
+     at Limitations.md:174-177#4a3145 and GoFeatureSupport.md:124#c14b8a. Crash output: merge 456b550a46 (b60eef7b07):
      builtin.WriteFatalReport; GolibTests BackstopCrashOutputTests red with the crash file empty, green, linux. -->
 
 **A profiled program no longer hangs.** With the block or mutex profiler on, the first event on a stack the profiler
@@ -1244,7 +1245,7 @@ reported it abandoned instead of its own result. `t.Deadline()` now reports the 
      time"; GolibTests ProfilerOwnAllocationTests, child-process bound; found as an 84-minute hang of GolibTests Debug in
      batch 283's battery; no platform named). GOARCH: merge 26186c1739 (28cfcf657e darwin, 030725e30e windows: Windows on
      Arm UNMEASURED, no package ships for it; osx-arm64 debug/buildinfo 211, net/http/pprof 15, go/build 57, gcimporter
-     634 validate per the merge subject); KnownIssues.md:6491-6495#432991 already describes the behaviour (re-cited 2026-12-04 at the 1.26.11.2 release, and 2026-12-18 for the #43 move, where
+     634 validate per the merge subject); KnownIssues.md:6539-6543#432991 already describes the behaviour (re-cited 2026-12-04 at the 1.26.11.2 release, and 2026-12-18 for the #43 move, where
      the entry, condensed, moved under Issues in older versions); NEWS 1.26.10.3 (line
      229) called it planned work. FuncForPC: merge 40b021f8c4 (b20b20c5db; rows read as master on linux, darwin both
      RIDs and windows). os.Args: merge 813f55b5e8 (6a87a161f4: GolibTests WindowsCommandLineTests, windows/amd64; the

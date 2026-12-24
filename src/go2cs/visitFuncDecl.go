@@ -1182,7 +1182,7 @@ func (v *Visitor) emitFuncDecl(funcDecl *ast.FuncDecl) {
 			// log/slog's benchmark `Handle(disabledHandler, context.Context, slog.Record)`, whose
 			// every parameter is blank). The existing array-typed arm had the same latent hole; no
 			// blank array parameter happened to exist in the corpus.
-			if analyzedName != "" && analyzedName != "_" && paramNeedsEntryCopy(param.Type()) && (v.paramNeedsHeapBox(param) || !v.genericParamOnlyRead(param, funcDecl.Body)) {
+			if analyzedName != "" && analyzedName != "_" && paramNeedsEntryCopy(param.Type()) && (v.paramNeedsHeapBox(param) || !v.genericParamOnlyRead(param, funcDecl.Body, false)) {
 				// A heap-boxed array param folds its by-value clone into the box init below
 				// (the plain reassignment would reference the pre-rename name — CS0103).
 				if !v.paramNeedsHeapBox(param) {

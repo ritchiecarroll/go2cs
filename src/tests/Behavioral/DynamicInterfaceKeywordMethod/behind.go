@@ -55,4 +55,6 @@ func behindPointers() {
 	for i, v := range []any{g, &g, v, &v, p, &p, pp, &pp, b, &b, bp, &bp, do, &do, dp, &dp, k, &k, bo, &bo, bs, &bs, di, &di, n, &n} {
 		fmt.Println(i, lib.Ask(v))
 	}
+
+	behindFar(h)
 }

@@ -183,12 +183,12 @@ public static partial class main_package
     internal partial struct innerL {}
     internal partial struct innerM {}
     internal partial struct l0P {}
-    internal partial struct l2G<T> {}
+    [GoValueClone("Value")] internal partial struct l2G<T> {}
     internal partial struct l3G {}
     internal partial struct l4G {}
     internal partial struct l5G {}
     [GoValueClone("linG")] internal partial struct lboxG<T> {}
-    internal partial struct ldbG<T> {}
+    [GoValueClone("Value")] internal partial struct ldbG<T> {}
     [GoValueClone("Kind")] internal partial struct linG<T> {}
     internal partial struct low {}
     internal partial struct low2M {}
@@ -241,7 +241,7 @@ public static partial class main_package
     internal partial struct wrapL {}
     [GoBoxViews] internal partial struct x {}
     internal partial struct x2 {}
-    internal partial struct x2G<T> {}
+    [GoValueClone("Value")] internal partial struct x2G<T> {}
     [GoBoxViews] internal partial struct x3G {}
     [GoBoxViews] internal partial struct x4G {}
     internal partial struct x5G {}

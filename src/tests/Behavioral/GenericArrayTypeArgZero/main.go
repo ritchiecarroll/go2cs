@@ -120,4 +120,5 @@ func main() {
 	elements()
 	boxes()
 	stores()
+	declaredValues()
 }

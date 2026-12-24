@@ -811,7 +811,7 @@ public static partial void TestNoShrinkStackWhileParking(ж<testing.T> t) {
     // either need a ridiculous number of iterations, or we add
     // "usleep(1000)" to park_m, just before the unlockf call.
     UntypedInt n = 10;
-    [GoFunc("TestNoShrinkStackWhileParking.func1")] [return: GoSigDims("func(->,)")] void send(channel/*<-*/<nint> c, channel<EmptyStruct> done) {
+    [GoFunc("TestNoShrinkStackWhileParking.func1")] void send(channel/*<-*/<nint> c, channel<EmptyStruct> done) {
         for (nint i = 0; i < n; i++) {
             c.ᐸꟷ(i);
             // Use lots of stack briefly so that
@@ -824,7 +824,7 @@ public static partial void TestNoShrinkStackWhileParking(ж<testing.T> t) {
         }
         done.ᐸꟷ(new EmptyStruct());
     }
-    [GoFunc("TestNoShrinkStackWhileParking.func2")] [return: GoSigDims("func(<-,)")] void recv(/*<-*/channel<nint> c, channel<EmptyStruct> done) {
+    [GoFunc("TestNoShrinkStackWhileParking.func2")] void recv(/*<-*/channel<nint> c, channel<EmptyStruct> done) {
         for (nint i = 0; i < n; i++) {
             // Sleep here so that the sender always
             // fully blocks.

@@ -265,6 +265,43 @@ internal static void main() {
         var (_, ok) = reflect.New(st).Elem().Interface()._<main_typeᴛ1>(ᐧ);
         return fmt.Sprint(AreEqual(st, reflect.TypeOf(s)), ok);
     }));
+
+    overNamed();
+}
+
+partial struct Triple /*[3]nint*/;
+
+partial struct Vec /*Triple*/;
+
+/*[2]*/ partial struct Pairs /*[]array<Vec>*/;
+
+/*[2]*/ partial struct ByName /*map[@string, array<Vec>]*/;
+
+partial struct Two /*[2]Vec*/;
+
+partial struct Fields {
+    public slice<Vec> S;
+    public Vec V;
+    public map<Vec, Vec> M;
+}
+
+internal static void overNamed() {
+    [GoFunc("overNamed.func1")] void line(@string name, Func<any> f) {
+        fmt.Println(name + ":", cell([GoFunc("overNamed.func1.1")] () => fmt.Sprintf("%v"u8, f())));
+    }
+    line("empty", [GoFunc("overNamed.func2")] () => reflect.TypeOf(new Pairs(GoReflect.WithElemDims(new array<Vec>[]{}.slice(), 2, 3))));
+    line("literal", [GoFunc("overNamed.func3")] () => fmt.Sprintf("%#v"u8, new Pairs(GoReflect.WithElemDims(new array<Vec>[]{new Vec[]{new nint[]{1}.array(3)}.array(2)}.slice(), 2, 3))));
+    line("map literal", [GoFunc("overNamed.func4")] () => fmt.Sprintf("%#v"u8, new ByName(new map<@string, array<Vec>>{["a"] = new Vec[]{new nint[]{1}.array(3)}.array(2)})));
+    line("array", [GoFunc("overNamed.func5")] () => fmt.Sprintf("%#v %#v"u8, new Two(new Vec[]{new nint[]{1}.array(3)}.array(2)), GoReflect.WithElemDims(new array<Vec>[]{new Vec[]{new nint[]{1}.array(3)}.array(2)}.slice(), 2, 3)));
+    line("len", [GoFunc("overNamed.func6")] () => slice<nint>([reflect.TypeFor<Vec>().Len(), reflect.TypeFor<Two>().Elem().Len(), reflect.TypeOf(GoReflect.WithElemDims(new Vec[]{}.slice(), 3)).Elem().Len()]));
+    line("size", [GoFunc("overNamed.func7")] () => slice<uintptr>([reflect.TypeFor<Vec>().Size() / 3, reflect.TypeFor<Two>().Size() / 6]));
+    line("zero", [GoFunc("overNamed.func8")] () => fmt.Sprintf("%#v"u8, reflect.Zero(reflect.TypeFor<Vec>())));
+    line("new", [GoFunc("overNamed.func9")] () => fmt.Sprintf("%#v"u8, reflect.New(reflect.TypeFor<Vec>()).Elem()));
+    line("key", [GoFunc("overNamed.func10")] () => {
+        var t = reflect.TypeFor<Fields>();
+        return slice<nint>([t.Field(2).Type.Key().Len(), t.Field(2).Type.Elem().Len(), t.Field(0).Type.Elem().Len()]);
+    });
+    line("same", [GoFunc("overNamed.func11")] () => slice<bool>([AreEqual(reflect.TypeOf(GoReflect.WithElemDims(new Vec[]{}.slice(), 3)), reflect.TypeFor<slice<Vec>>()), AreEqual(reflect.TypeOf(GoReflect.WithMapElemDims(new map<nint, Vec>{}, 3)), reflect.TypeFor<map<nint, Vec>>())]));
 }
 
 } // end main_package

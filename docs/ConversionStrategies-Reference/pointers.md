@@ -425,13 +425,13 @@ nint c2 = digits(10, ref ((ж<nint>)default).DerefOrNull());
 
 ## A parenthesized dereference is the same dereference — `*(p)`
 
-The converter reads a dereference's operand through its parentheses, so `*(p)` takes every rule `*p` takes. This matters most for a ref-lowered or deref-aliased pointer parameter, whose `*p` is the alias itself. gnostic-models' jsonschema writer ranges over `*(array)`, with `array *[]*NamedSchema`; before, the parenthesized operand missed the parameter rule and fell to the generic accessor, which applied the box's `ValueSlot` to the already-dereferenced alias (`range((Δarray).ValueSlot)`, CS1061 with CS8130/CS8183 behind it). The source's parentheses stay in the output:
+The converter reads a dereference's operand through its parentheses, so `*(p)` takes every rule `*p` takes. This matters most for a ref-lowered or deref-aliased pointer parameter, whose `*p` is the alias itself. gnostic-models' jsonschema writer ranges over `*(array)`, with `array *[]*NamedSchema`; before, the parenthesized operand missed the parameter rule and fell to the generic accessor, which applied the box's `ValueSlot` to the already-dereferenced alias (`range((Δarray).ValueSlot)`, CS1061 with CS8130/CS8183 behind it). The name's own parentheses are [removed first](#parentheses-around-a-pointer-variable-change-nothing), so the output has none:
 
 <!-- source: src/tests/Behavioral/DefinedMapAliasParenDeref/lib/lib.cs:62, 71 -->
 ```csharp
-    foreach (var (_, pair) in range((Δarray))) {
+    foreach (var (_, pair) in range(Δarray)) {
 …
-    nint n = len((Δarray));
+    nint n = len(Δarray);
 ```
 
 (Guarded by the `DefinedMapAliasParenDeref` behavioral test: `range *(array)` and `len(*(array))` beside an unparenthesized `range *array` on the same parameter; output-compared vs Go.)
@@ -2814,7 +2814,7 @@ A **func value** element marks its arm not-fully-typed too: a func literal, a me
 
 <!-- source: src/tests/Behavioral/FuncLitTupleResultInfer/main.cs.target:32-38 -->
 ```csharp
-var mk = [GoFunc("main.func1")] [return: GoSigDims("func()(<-,,)")] (/*<-*/channel<time.Time>, Func<bool>, Action) (time.Duration d) => {
+var mk = [GoFunc("main.func1")] (/*<-*/channel<time.Time>, Func<bool>, Action) (time.Duration d) => {
     var chΔ1 = new channel<time.Time>(1);
     chΔ1.ᐸꟷ(time.Unix(0, (int64)d));
     var cʗ2 = cʗ1;
@@ -5358,7 +5358,7 @@ parentheses around the receiver no longer hide it, so the receiver's ref alias i
 ```
 <!-- source: src/tests/Behavioral/PointerReceiverIndexedElement/main.cs.target:16 -->
 ```csharp
-    ((r))[1].Inc();
+    (r)[1].Inc();
 ```
 A pointer method called on an element of a pointer receiver of a named array type takes the element's
 address, `Ꮡ(r.Value, 0).bump()`, the same form `&r[0]` takes, and so does the receiver parenthesized
@@ -5537,6 +5537,27 @@ In the standard library the only emitted site whose copy was observable is the T
 address of a field reached through a conversion, a type whose only field address is parenthesized, a
 field of a value two ways, an element two ways, a local, and a field reached through a pointer; and by
 `TestAddressOfOperandParenthesesAreRemovedAtParse`, which pins the parsed form.)
+
+## Parentheses around a pointer variable change nothing
+Go's `(p)` is `p`. A pointer parameter has two C# names, the box `Ꮡp` and the reference `p` to what it points at, so
+the converter removes the parentheses around every variable that holds a pointer, or a value of a type parameter,
+before it reads a function body, and `(p)` takes the box wherever `p` does:
+
+<!-- source: src/tests/Behavioral/ParenthesizedPointer/main.go:31-32 -->
+```go
+	x := (p)
+	x.n++
+```
+<!-- source: src/tests/Behavioral/ParenthesizedPointer/main.cs.target:64-65 -->
+```csharp
+    var x = Ꮡp;
+    x.n++;
+```
+A dereference, `(*p).n`, keeps its parentheses.
+
+<!-- Before it, `x := (p)` was `var x = (p);`, a copy of the struct, and a later write through x was lost; a call, a
+return, a comparison and an element did not compile. converter parenPointerNames.go; behavioral ParenthesizedPointer;
+TestAParenthesizedPointerNameEmitsAsThePlainOne. Found with hugo's common/hugio tests, `qt.New((t))`. -->
 
 ## Parentheses around a pointer method's operand change nothing
 A pointer method called on an addressable value takes the value's address, so Go's `(r).get()` is

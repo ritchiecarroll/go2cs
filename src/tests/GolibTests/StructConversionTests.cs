@@ -72,6 +72,19 @@ public class StructConversionTests
         Assert.AreEqual((nint)2, result.N);
     }
 
+    // A converted type parameter carries only `new()`, so the call must bind one: T(v) and B(v) in a generic body.
+    private static TResult Between<TOperand, TResult>(TOperand value) where TOperand : new() where TResult : new() =>
+        builtin.structcast<TOperand, TResult>(value);
+
+    [TestMethod]
+    public void ATypeParameterIsEitherSide()
+    {
+        A<nint> result = Between<B<nint>, A<nint>>(new B<nint> { V = 3, Name = "p", N = 4 });
+        Assert.AreEqual(((nint)3, "p", (nint)4), (result.V, result.Name.ToString(), result.N));
+        Assert.AreEqual((nint)3, Between<A<nint>, A<nint>>(result).V);
+        Assert.ThrowsException<PanicException>(() => Between<Narrow, A<nint>>(default));
+    }
+
     [TestMethod]
     public void APairWithOtherFieldsIsRefusedByName()
     {

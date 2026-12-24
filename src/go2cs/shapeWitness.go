@@ -210,6 +210,9 @@ func (v *Visitor) registerShapeWitnessInlineConstraint(tp *types.TypeParam, pred
 		return
 	}
 
+	// An owner named like a C# keyword is escaped (`@double`), and its lift is not (`double_T`).
+	predicted = strings.TrimPrefix(predicted, "@")
+
 	captured := liftCapturedTypeParams(iface)
 	origin, _ := v.inlineConstraintOrigin(tp.Obj().Pkg(), iface, captured, predicted)
 
@@ -534,8 +537,13 @@ func shapeWitnessNamesOwnCarrier(tp *types.TypeParam) bool {
 }
 
 // shapeWitnessSelfUnforwardable reports whether a method of tp's self-referential constraint passes a value that shares
-// the element's own storage (`Children() []N`), which the proxy cannot forward (GO2CS2002) and a witness hands on as it is.
+// the element's own storage (`Children() []N`), which the proxy cannot forward (GO2CS2002) and a witness hands on as it is, or
+// whether the constraint has no proxy at all (constraintBeyondProxy).
 func shapeWitnessSelfUnforwardable(tp *types.TypeParam) bool {
+	if constraintBeyondProxy(tp) {
+		return true
+	}
+
 	interfaceName, iface, self, ok := selfReferentialConstraint(tp)
 
 	return ok && len(unforwardableConstraintMethods(interfaceName, iface, self)) > 0
@@ -1421,7 +1429,7 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 					continue
 				}
 
-				if arg := instance.TypeArgs.At(i); shapeWitnessNonNominal(arg) && !plain[origin] || shapeWitnessTakesValuePair(pkg.Types, arg, shapeWitnessInstantiatedConstraint(decl.tps[i], instance.TypeArgs)) {
+				if arg := instance.TypeArgs.At(i); shapeWitnessNonNominal(arg) && !plain[origin] || shapeWitnessNoClauseAdmits(pkg.Types, origin, decl.tps[i], arg, shapeWitnessInstantiatedConstraint(decl.tps[i], instance.TypeArgs)) {
 					kept[origin] = true
 				}
 			}
@@ -2638,6 +2646,23 @@ func shapeWitnessUnheldInterface(x, iface *types.Named, ifaceType *types.Interfa
 	return ""
 }
 
+// shapeWitnessOpenConstraint is openProxyConstraint for the pointer to elem, and for the pointer as the constraint's one
+// type argument, `I[*S]` as `f[T I[T]]` instantiates it. The methods of `I[T any] interface{ foo() }` do not name the
+// parameter, so they settle nothing, but the constraint at the pointer itself is one constraint for each element.
+func shapeWitnessOpenConstraint(elem, iface *types.Named) (open *types.Named, unforwardable string) {
+	open, unforwardable = openProxyConstraint(elem, iface)
+
+	if open != nil || iface.TypeArgs().Len() != 1 || !types.Identical(iface.TypeArgs().At(0), types.NewPointer(elem)) {
+		return open, unforwardable
+	}
+
+	if instance, err := types.Instantiate(nil, iface.Origin(), []types.Type{types.NewPointer(overOwnTypeParams(elem))}, false); err == nil {
+		return instance.(*types.Named), ""
+	}
+
+	return nil, unforwardable
+}
+
 // shapeWitnessPointerPair is the witness this package declares for the pointer x under the constraint iface.
 func (v *Visitor) shapeWitnessPointerPair(x *types.Pointer, iface *types.Named, ifaceType *types.Interface, render bool, form shapeWitnessForm) (string, string) {
 	elem, ok := types.Unalias(x.Elem()).(*types.Named)
@@ -2683,7 +2708,7 @@ func (v *Visitor) shapeWitnessPointerPair(x *types.Pointer, iface *types.Named, 
 	pairIface := iface
 
 	if iface.TypeArgs() != nil && iface.TypeArgs().Len() > 0 && elem.TypeArgs().Len() > 0 {
-		open, unforwardable := openProxyConstraint(elem, iface)
+		open, unforwardable := shapeWitnessOpenConstraint(elem, iface)
 
 		if open == nil {
 			return "", fmt.Sprintf("the pointer %s has no one pair witness for the generic constraint %s: %s", x, iface.Obj().Name(), unforwardable)
@@ -2696,7 +2721,7 @@ func (v *Visitor) shapeWitnessPointerPair(x *types.Pointer, iface *types.Named, 
 		// Without that term the pointer's own methods settle them (`[T any, M interface{ Move(T) T }]` over `*up`, whose
 		// `Move(int) int` makes T int and nothing else): one witness per pointer again.
 		if !ok {
-			if open, _ := openProxyConstraint(elem, iface); open != nil && types.Identical(open, iface) {
+			if open, _ := shapeWitnessOpenConstraint(elem, iface); open != nil && types.Identical(open, iface) {
 				term = x
 			}
 		}

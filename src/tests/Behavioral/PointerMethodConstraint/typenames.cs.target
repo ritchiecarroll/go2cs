@@ -48,12 +48,12 @@ partial struct OverBox<T, PTΔSetter> /*Box<T, PTΔSetter>*/
     /* where PT : Setter[T] (erased: PT renders as ж<T>) */
     where PTΔSetter : struct, SetterΔshape<ж<T>, T>;
 partial struct Rec<Δrecord>
-    /* where PR : Setter[record] (erased: PR renders as ж<Δrecord>) */
+    /* where PR : Setter[Δrecord] (erased: PR renders as ж<Δrecord>) */
 {
     internal Δrecord v;
 }
 partial struct Uni<Δunion>
-    /* where PU : Setter[union] (erased: PU renders as ж<Δunion>) */
+    /* where PU : Setter[Δunion] (erased: PU renders as ж<Δunion>) */
 {
     internal Δunion v;
 }

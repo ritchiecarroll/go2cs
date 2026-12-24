@@ -76,9 +76,9 @@ public static partial class builtin
     [EditorBrowsable(EditorBrowsableState.Never)] public static bool _ᶠ<T>(this object target, out T? value) where T : Delegate =>
         TryFuncAssert(target, out value);
 
-    // A func type with a fixed-size array or a one-way channel in its signature states the lengths and the directions, in
-    // GoSigDims' text: `func([3]int)` and `func([4]int)` are one delegate type. A func value records its own on its target
-    // method or was given them (GoReflect.FuncParamDims), as a typed nil func was. One that has none agrees with any.
+    // A func type with a fixed-size array in its signature states the lengths, in GoSigDims' text: `func([3]int)` and
+    // `func([4]int)` are one delegate type. A func value records its own on its target method (GoReflect.FuncParamDims);
+    // one that records none, and the typed nil func, agree with any.
 
     /// <summary>
     /// Type asserts <paramref name="target"/> as the func type <typeparamref name="T"/>, whose array lengths <paramref name="sig"/> states.
@@ -130,7 +130,7 @@ public static partial class builtin
 
     private static bool TryFuncAssert<T>(object? target, string sig, out T? value) where T : Delegate
     {
-        if (TryFuncAssert(target, out value) && GoReflect.AssertedSigAgrees(value ?? (object?)GoReflect.NilFuncOf(target), GoSigDims.Parse(sig)))
+        if (TryFuncAssert(target, out value) && (value is null || GoReflect.AssertedSigAgrees(value, GoSigDims.Parse(sig))))
             return true;
 
         value = null;

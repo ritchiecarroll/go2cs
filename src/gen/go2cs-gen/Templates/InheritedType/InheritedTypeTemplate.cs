@@ -917,7 +917,9 @@ internal class InheritedTypeTemplate : TemplateBase
 
         """ : "";
 
-    private string ReadOnly => ReadOnlyValue ? "readonly " : "";
+    // AssignFrom (ValueCloneImplementation) writes the value in place, so a wrapper that has it never holds a readonly one:
+    // a type over another package's struct with an array and no exported field, circl's kyber768.PublicKey, was CS0192.
+    private string ReadOnly => ReadOnlyValue && !EmitsValueClone ? "readonly " : "";
 
     // Only the lazily-allocated Array backing needs a nullable slot (null == "not yet materialized").
     // Other mutable cases (a struct-forwarding named type) keep a non-nullable value slot — decoupled
@@ -1061,8 +1063,13 @@ internal class InheritedTypeTemplate : TemplateBase
     // boxes (readonly `ж<T>` fields only its constructors allocate), so a `default!` m_value
     // would NRE on the first forwarded promoted-member access. Every other inherited kind
     // (slice/map/array/numeric/…) keeps the plain default — its zero value is already correct.
-    private string NilValueExpression => ForwardedStructMembers is null || ForwardedStructMembers.Count == 0 ?
+    private string NilValueExpression => !ConstructsUnderlying ?
         "default!" : $"new {TypeName}(nil)";
+
+    // The wrapped struct is constructed when the wrapper forwards a field of it, and when it holds an array by value
+    // (EmitsValueClone) although none of its fields is visible here: circl's kyber768.PublicKey is a type over another
+    // package's struct of unexported arrays, and its seed had no storage.
+    private bool ConstructsUnderlying => ForwardedStructMembers is { Count: > 0 } || EmitsValueClone;
 
     // A defined type over a STRUCT (`type TimeHistogram timeHistogram`) is zero-constructed with `new T()`,
     // and without a parameterless constructor of its own that is C#'s default: m_value stays
@@ -1070,7 +1077,7 @@ internal class InheritedTypeTemplate : TemplateBase
     // backing and indexes as length 0 where Go's zero value holds a zeroed array. Constructing the
     // underlying struct through its own parameterless constructor runs those initializers. Every other
     // inherited kind emits nothing here: its default is already its zero value.
-    private string ParameterlessConstructor => ForwardedStructMembers is null || ForwardedStructMembers.Count == 0 ?
+    private string ParameterlessConstructor => !ConstructsUnderlying ?
         "" : $"\r\n\r\n        public {ConstructorName}() => m_value = new {TypeName}();{ZeroConstructionHook}";
 
     // golib's construction hook (IGoZeroConstructed; trim stage 3b), on exactly the struct wrappers that have the
@@ -1078,7 +1085,7 @@ internal class InheritedTypeTemplate : TemplateBase
     // before. Whether that differs from `default` is the underlying's own question (StructTypeTemplate's
     // NeedsZeroConstruction), so the wrapper does not repeat it; GolibTests' GoZeroConstructionGuardTests holds the hook
     // to what construction builds.
-    private bool ZeroConstructed => ObjectKind == "struct" && ForwardedStructMembers is { Count: > 0 };
+    private bool ZeroConstructed => ObjectKind == "struct" && ConstructsUnderlying;
 
     private string ZeroConstructionHook => ZeroConstructed ?
         $"\r\n\r\n        object global::go.IGoZeroConstructed.GoZeroNew() => new {ObjectName}();" : "";
@@ -1099,8 +1106,8 @@ internal class InheritedTypeTemplate : TemplateBase
 
     // reflect's field-box table (golib's IGoFieldBoxSource; trim stage 3d, family E) on a defined type over a STRUCT, keyed
     // by the GO field names it forwards: each answers box.of(W.Ꮡfield), the forwarded accessor above (StructTypeTemplate
-    // carries the same table for a plain struct). Exactly the wrappers that forward fields, which are the ZeroConstructed
-    // ones, so the interface follows IGoZeroConstructed in the base list.
+    // carries the same table for a plain struct). The wrappers that forward fields are all among the ZeroConstructed ones, so the
+    // interface follows IGoZeroConstructed in the base list.
     private IEnumerable<string> FieldBoxNames => ForwardedStructMembers is null ? [] : ForwardedStructMembers
         .Where(member => GetSimpleName(member.memberName) != "_" && !member.isProperty)
         .Select(member => GetUnsanitizedIdentifier(member.memberName));

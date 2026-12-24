@@ -598,6 +598,51 @@ loop speed stayed within measurement noise.
      diagnostic TC0 arm (the JIT binary, DOTNET_TieredCompilation=0)"; ReleaseRun.cs: "diagnostic arms ... recorded,
      never in the published table"). -->
 
+## A build of a large module fills the disk
+
+A module with many dependencies becomes one project for each Go package. By default .NET copies every assembly that a
+project needs into that project's own output folder, so the space grows much faster than the number of packages: each
+library is there once for every project that uses it. The build then stops with "No space left on device" on Linux, or
+with a build error about the disk or about the build's own logger, and the converted code is not at fault.
+
+Hard links end the copying. Each output folder still shows every file, and the disk holds each file once. A program over
+the core of the caddy web server is 137 Go packages besides the standard library. With `-recurse`, which builds the
+standard library from its projects too, its output folders took 13 GB with copies and 0.4 GB with hard links, on Linux.
+
+<!-- Source: 2026-12-24, linux-x64, 4 vCPU cloud VM, .NET SDK 10.0.405, go2cs coord/t39-day 2321e1c467 plus a5c5c59c5a,
+     github.com/caddyserver/caddy/v2 v2.11.9, dotnet build -c Release from empty output folders. du -m, a linked file
+     counted once: copies 6,762 MB in the tree's .artifacts/bin + 6,305 MB in the bin folders below core and gen; links
+     213 + 142 MB. 11,174 .dll files in .artifacts/bin in both arms. Build times are not compared: another job ran beside
+     them. The same module's HTTP server, 736 packages, did not fit in 7 GB of free disk with copies and built with links. -->
+
+Put these three lines in a file named `Directory.Build.rsp` in the output root, beside the `Directory.Build.props` that
+go2cs writes there:
+
+```
+-p:CreateHardLinksForCopyFilesToOutputDirectoryIfPossible=true
+-p:CreateHardLinksForCopyLocalIfPossible=true
+-p:CreateHardLinksForCopyAdditionalFilesIfPossible=true
+```
+
+`dotnet build` finds the file from any project below it and reads it as part of its command line. For one build, give the
+same three on the command line. Delete the old output folders first, since a build does not replace the copies that are
+already up to date.
+
+What to know:
+
+- **Do not put them in `Directory.Build.props`.** A later conversion writes that file again and your lines are gone. It
+  also does not reach the projects of the standard library, which lie outside the output root.
+- **The folders must be on one volume.** A hard link cannot cross volumes. Where a link cannot be made, MSBuild copies the
+  file and the build goes on, so the output is right and the space is not saved. Windows also limits how many links one
+  file can have (1,024 on NTFS), and MSBuild copies past that.
+- **A linked file is one file.** A tool that rewrites an assembly in place in one output folder changes it in all of them.
+  A changed source file is no problem: the next build renews what depends on it.
+- **A published program does not need this.** `dotnet publish` writes one folder. Leave
+  `CreateHardLinksForPublishFilesIfPossible` off, so that folder stands alone.
+
+Measured and tried on Linux only: the file, a changed source, and an output folder on another volume. On Windows, it has
+not been tried.
+
 ## Converter and runtime options
 
 Most converter options change how the emitted C# reads, or which code is converted. They do not change what the

@@ -20,7 +20,9 @@ import (
 // parameter, and `nil := "s"` declares a variable. Two of those the emission cannot spell:
 //
 //   - a TYPE PARAMETER named like anything predeclared. A type name is rendered from its text, so `string` was the
-//     Go string, and `any`, `int` or `len` rendered as nothing at all (CS1031);
+//     Go string, and `any`, `int` or `len` rendered as nothing at all (CS1031). One named like a C# keyword is no better
+//     off, `func conv[in, out any]`: its declaration is written from the name (CS1031, CS1960), and the '@' a variable
+//     of that name takes does not survive go2cs-gen, which spells a type's parameters from symbols (typeParamNameTaken);
 //   - a function-level `nil`. golib's nil is a member C# finds by its simple name, so a local of that name hides it for
 //     the whole block, a use above the declaration included (CS0841); and rules throughout the converter read an
 //     identifier spelled `nil` as the zero value, so `switch nil := x.(type)` wrote `case nint default:` (CS1003). A
@@ -30,7 +32,13 @@ import (
 // as a blank type parameter takes its name (blankTypeParams.go). Every later pass then sees an ordinary name. The
 // parser has already resolved each identifier within its function, so a rename reaches its own uses and no others.
 
-// namePredeclaredShadows renames each type parameter named like a predeclared identifier, and each function-level
+// typeParamNameTaken reports whether a type parameter cannot keep this name in C#: Go predeclares it, C# has it as a keyword
+// anywhere or where a type stands (csReservedTypeNames), or golib has taken it (`slice`, reserved).
+func typeParamNameTaken(name string) bool {
+	return types.Universe.Lookup(name) != nil || keywords.Contains(name) || csReservedTypeNames.Contains(name) || reserved.Contains(name)
+}
+
+// namePredeclaredShadows renames each type parameter whose name is taken (typeParamNameTaken), and each function-level
 // declaration named nil, with their uses. filename is the file's own, whose directory holds the package's other files.
 func namePredeclaredShadows(file *ast.File, filename string) {
 	shadows := map[*ast.Object]bool{}
@@ -38,7 +46,7 @@ func namePredeclaredShadows(file *ast.File, filename string) {
 
 	markTypeParams := func(idents []*ast.Ident) {
 		for _, ident := range idents {
-			if ident != nil && ident.Obj != nil && types.Universe.Lookup(ident.Name) != nil {
+			if ident != nil && ident.Obj != nil && typeParamNameTaken(ident.Name) {
 				shadows[ident.Obj] = true
 				typeParams[ident.Obj] = true
 			}
@@ -121,7 +129,7 @@ func namePredeclaredShadows(file *ast.File, filename string) {
 	})
 }
 
-// receiverUses adds to shadowed the type parameters decl's receiver declares under a predeclared name, with their uses.
+// receiverUses adds to shadowed the type parameters decl's receiver declares under a taken name, with their uses.
 // The parser declares a receiver's type parameters in the method's scope and gives neither them nor their uses an
 // object (go.dev/issue/50956), but it reports every other name it cannot resolve, a predeclared one included. So an
 // identifier of that name which has no object and is not reported is a use, unless the parser never looks it up: a
@@ -141,7 +149,7 @@ func receiverUses(file *ast.File, decl *ast.FuncDecl, shadowed map[*ast.Ident]bo
 	names := map[string]bool{}
 
 	for _, ident := range receiverTypeParamIdents(recv) {
-		if ident != nil && types.Universe.Lookup(ident.Name) != nil {
+		if ident != nil && typeParamNameTaken(ident.Name) {
 			names[ident.Name] = true
 		}
 	}

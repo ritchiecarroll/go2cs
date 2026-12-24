@@ -1030,7 +1030,7 @@ func (v *Visitor) getFullyQualifiedTypeName(t types.Type, isUnderlying bool) str
 						continue
 					}
 
-					if proxyName, ok := v.constraintProxyArg(named, i); ok {
+					if proxyName, ok := v.qualifiedConstraintProxyArg(named, i); ok {
 						args = append(args, proxyName)
 					} else {
 						args = append(args, v.getFullyQualifiedTypeName(typeArgs.At(i), isUnderlying))
@@ -1071,7 +1071,7 @@ func (v *Visitor) getFullyQualifiedTypeName(t types.Type, isUnderlying bool) str
 					continue
 				}
 
-				if proxyName, ok := v.constraintProxyArg(named, i); ok {
+				if proxyName, ok := v.qualifiedConstraintProxyArg(named, i); ok {
 					args = append(args, proxyName)
 				} else {
 					args = append(args, v.getFullyQualifiedTypeName(typeArgs.At(i), isUnderlying))
@@ -1307,6 +1307,14 @@ func getAliasedTypeName(typeName string) string {
 		if qualifier, _, _ := strings.Cut(bare, "."); csReservedTypeNames.Contains(qualifier) {
 			if _, published := importedTypeAliases[bare]; published && !constImportedTypeAliases.Contains(bare) {
 				typeName = bare
+			}
+		}
+	} else if qualifier, member, found := strings.Cut(typeName, "."); found {
+		// The other way round, a package named by a C# keyword (netinet/in) is recorded and declared under the escaped
+		// name, `@inꓸA`, and a type position reads it from the Go type, `in.A` (CS0426).
+		if escaped := getSanitizedIdentifier(qualifier); escaped == "@"+qualifier {
+			if _, published := importedTypeAliases[escaped+"."+member]; published {
+				typeName = escaped + "." + member
 			}
 		}
 	}

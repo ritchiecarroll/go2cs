@@ -469,6 +469,20 @@ public class ImplementGenerator : ISourceGenerator
                 interfaceName = interfaceType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
             }
 
+            // A DEFINITION record whose interface takes something else than the type's bare parameters, `GoImplement(typeof(once<>),
+            // typeof(Value<slice<go.golib.GoTypeParameter0>>))`: the converter spells each of the type's parameters by golib's
+            // placeholder for its position, which becomes the parameter here, `once<T> : Value<slice<T>>`. From there it is the
+            // pair above, and one adapter or partial with every closed record of it.
+            if (!constraintProxy && structType is INamedTypeSymbol { TypeKind: TypeKind.Delegate or TypeKind.Struct, IsGenericType: true } placedDefinition &&
+                SymbolEqualityComparer.Default.Equals(placedDefinition, placedDefinition.OriginalDefinition) &&
+                interfaceType is INamedTypeSymbol { IsGenericType: true } placedInterface &&
+                ReplaceTypeParameterPlaceholders(context.Compilation, placedInterface, placedDefinition.TypeParameters) is INamedTypeSymbol overParameters &&
+                !SymbolEqualityComparer.Default.Equals(overParameters, placedInterface))
+            {
+                interfaceType = overParameters;
+                interfaceName = interfaceType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+            }
+
             // A DEFINITION record whose interface takes parameters the type does not, `GoImplement(typeof(gval<>),
             // typeof(localIfaceSecond_setter<,>), Pointer = true, TargetArguments = new[] { 1 })`: the converter writes it
             // for a local generic pointer converted inside a generic function to an interface over more of the function's
@@ -637,6 +651,24 @@ public class ImplementGenerator : ISourceGenerator
                     EmitConstraintProxy(context, structType, (INamedTypeSymbol)interfaceType, closedConstraint, packageNamespace, packageName, packageClassName, usingStatements, emittedHintNames, emittedGenericPointerAdapters, foreignPromotions);
                 else
                     EmitConstraintProxyBind(context, attributeSyntax, structType, (INamedTypeSymbol)interfaceType, packageNamespace, packageName, packageClassName, usingStatements, emittedHintNames, emittedGenericPointerAdapters, foreignPromotions);
+
+                // The proxy is the pair's adapter too where the interface constrains itself, so an assertion of a bare *S to
+                // it (`a.(Keyed[*S])`) finds it as it finds an adapter.
+                if (!closedConstraint && SelfConstrained(((INamedTypeSymbol)interfaceType).OriginalDefinition) && structType is INamedTypeSymbol { IsGenericType: false })
+                {
+                    INamedTypeSymbol selfInterface = ((INamedTypeSymbol)interfaceType).OriginalDefinition;
+                    string element = structType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+                    string box = $"{PointerPrefix}<{element}>";
+
+                    string proxy = SymbolEqualityComparer.Default.Equals(selfInterface.ContainingAssembly, context.Compilation.Assembly)
+                        ? $"{structType.Name}{PointerPrefix}{selfInterface.Name}"
+                        : $"{GlobalQualify(selfInterface.ContainingType.ToDisplayString())}.{GenericConstraintProxyName(selfInterface)}<{element}>";
+
+                    if (!adapterRegistrations.TryGetValue((packageNamespace, packageName), out List<string>? adapters))
+                        adapterRegistrations[(packageNamespace, packageName)] = adapters = [];
+
+                    adapters.Add($"global::go.AdapterRegistry.Register(typeof({box}), typeof({StripGenericTypeArguments(GlobalQualify(selfInterface.ToDisplayString()))}<{proxy}>), static box => new {proxy}(({box})box));");
+                }
 
                 continue;
             }
@@ -926,6 +958,19 @@ public class ImplementGenerator : ISourceGenerator
                         : pathReachable(structType, structDecl, compilation, GetSimpleName(method.Name), 0)
                 }).ToList();
             }
+
+            // A member a stub would stand in for, which Go promotes from an interface embedded on the way (`struct{
+            // lib.HoldsLocker; lib.HoldsNamer }`): the implementation calls it on the interface's field.
+            MethodInfo calledInEmbeddedInterface(MethodInfo method) =>
+                ((INamedTypeSymbol)interfaceType).GetAllBaseInterfaces(context.Compilation)
+                    .Concat([(INamedTypeSymbol)interfaceType])
+                    .SelectMany(iface => iface.GetMembers().OfType<IMethodSymbol>().Where(member => !member.IsStatic && method.Name == $"{GlobalQualify(iface.ToDisplayString())}.{EscapeCsKeyword(member.Name)}"))
+                    .FirstOrDefault() is { } member && foreignPromotions.FindInEmbeddedInterface(structType, member) is { } call
+                    ? method with { ForeignPromotion = call }
+                    : method;
+
+            if (!promoted && !pointer)
+                methods = methods.Select(method => method is { IsInaccessibleMarker: true, ForeignPromotion: null, ForwardTargetReachable: false } ? calledInEmbeddedInterface(method) : method).ToList();
 
             // Hop-target methods that are direct-ж primaries bind on the box FIELD itself
             // (`this.File.Read(p)`) — deref'ing first strands the extension receiver (CS1929).
@@ -1683,20 +1728,27 @@ public class ImplementGenerator : ISourceGenerator
                 // The Promoted flag may live on the pair's SIBLING attribute instance. The FIELD
                 // carries the Go embed name — the Δ-stripped simple name when the interface TYPE
                 // was collision-renamed (`m_box.Value.ΔHandler` binds nothing, CS1061 — slogtest).
-                if (promoted || promotedPairs.Contains($"{structType.ToDisplayString()}|{interfaceType.ToDisplayString()}"))
+                bool pairPromoted = promoted || promotedPairs.Contains($"{structType.ToDisplayString()}|{interfaceType.ToDisplayString()}");
+                bool genericPromoted = structType is INamedTypeSymbol { IsGenericType: true } && promotedPairs.Contains($"{structType.OriginalDefinition.ToDisplayString()}|{interfaceType.ToDisplayString()}");
+
+                if (pairPromoted || genericPromoted)
                 {
                     // A same-name interface promoted from below a struct embed is the struct's `ΔName` member, which the
                     // value form reads too (ResolveEmbedFieldName): x/net's ipv4/ipv6 PacketConn.
                     string interfaceFieldName = GetDeltaLedGoName(interfaceType) ??
                         (ResolveEmbedFieldName(structType, interfaceType) is { } resolved && PromotesFieldThroughStructEmbeds(structType, interfaceType) ? resolved : null) ??
                         AliasEmbedFieldName(structType, interfaceType) ??
-                        GetSimpleName(interfaceName, dropCollisionPrefix: true);
+                        // The field of an embedded `Asks[int]` is Asks.
+                        GetSimpleName(interfaceType is INamedTypeSymbol { IsGenericType: true } ? EscapeCsKeyword(interfaceType.Name) : interfaceName, dropCollisionPrefix: true);
 
                     foreach (MethodInfo method in methods)
                     {
                         string simpleName = method.ForwardMemberName(GetSimpleName(method.Name));
 
-                        if (!forwardReceivers.ContainsKey(simpleName))
+                        // A receiver bound above for a member of another assembly, which this one cannot reach there, would
+                        // be a stub. The value form calls the interface field for it, and so does this. A generic struct's
+                        // promotion is recorded at its definition, and its other members are bound above or below.
+                        if (pairPromoted && !forwardReceivers.ContainsKey(simpleName) || method.IsInaccessibleMarker && method.ForwardTargetReachable != true)
                         {
                             forwardReceivers[simpleName] = $"m_box.Value.{interfaceFieldName}";
                             // Bound through an interface field: the field's member is public in C#, so the
@@ -1731,6 +1783,11 @@ public class ImplementGenerator : ISourceGenerator
                             forwardReceivers[simpleName] = $"m_box.Value.{interfacePath}";
                     }
                 }
+
+                methods = methods.Select(method => method is { IsInaccessibleMarker: true, ForeignPromotion: null } && method.ForwardTargetReachable != true &&
+                                                   !interfaceFieldForwards.Contains(method.ForwardMemberName(GetSimpleName(method.Name)))
+                    ? calledInEmbeddedInterface(method)
+                    : method).ToList();
 
                 // STRUCT scope by name-exportedness OR declared syntax modifier (the TypeGenerator's
                 // `public partial` is a SIBLING generator's output - invisible to this one's symbol,
@@ -2997,6 +3054,11 @@ public class ImplementGenerator : ISourceGenerator
         return clauses.Count > 0 ? $" {string.Join(" ", clauses)}" : string.Empty;
     }
 
+    // Whether a generic interface constrains its one type parameter by itself: `type Keyed[T Keyed[T]] interface{ ... }`.
+    private static bool SelfConstrained(INamedTypeSymbol interfaceDef) =>
+        interfaceDef.TypeParameters.Length == 1 &&
+        interfaceDef.TypeParameters[0].ConstraintTypes.Any(constraint => SymbolEqualityComparer.Default.Equals(constraint.OriginalDefinition, interfaceDef));
+
     // Emits a SELF-REFERENTIAL constraint proxy for a GoImplement(ConstraintProxy = true) record:
     // `elementжinterface : interface<itself>` wrapping ж<element>, with implicit ж<element>↔proxy
     // conversions and one forwarder per interface method (the body forwards to the box's like-named
@@ -3845,7 +3907,7 @@ public class ImplementGenerator : ISourceGenerator
 
     // Whether code compiled into current can name the instance field fieldName of type: a public field, or one of an
     // assembly current reaches.
-    private static bool FieldReachable(ITypeSymbol type, string fieldName, IAssemblySymbol current) =>
+    internal static bool FieldReachable(ITypeSymbol type, string fieldName, IAssemblySymbol current) =>
         type.GetMembers(fieldName).OfType<IFieldSymbol>().Any(field => !field.IsStatic &&
             (field.DeclaredAccessibility == Accessibility.Public || AssemblyReachable(field.ContainingAssembly, current)));
 
@@ -4221,7 +4283,7 @@ public class ImplementGenerator : ISourceGenerator
     // and the property embeds the name convention finds (GetForeignValueEmbeds, GetPointerEmbeds). The name
     // convention alone misses both shapes, and a member promoted through either went unseen: the walk forwarded the
     // foreign struct's member where Go calls the one below the generic or alias embed.
-    private static List<(string Path, INamedTypeSymbol Type)> WalkEmbeds(INamedTypeSymbol type)
+    internal static List<(string Path, INamedTypeSymbol Type)> WalkEmbeds(INamedTypeSymbol type)
     {
         List<(string, INamedTypeSymbol)> embeds = [];
         HashSet<string> names = new(StringComparer.Ordinal);

@@ -116,7 +116,8 @@ func (v *Visitor) nonSelfConstraintShape(typeParams *types.TypeParamList, typeAr
 }
 
 // namedMethodConstraint is a type parameter's constraint as a named interface: the declared one, or the lift of one
-// written in place, whether or not it captures a type parameter (inlineConstraintNamed reads the capturing form).
+// written in place or behind an alias (`type Messager = interface{ Message() string }`), whether or not it captures a
+// type parameter (inlineConstraintNamed reads the capturing form).
 func (v *Visitor) namedMethodConstraint(typeParam *types.TypeParam) (constraint *types.Named, resolved bool, ok bool) {
 	if named, isNamed := types.Unalias(typeParam.Constraint()).(*types.Named); isNamed {
 		return named, true, true
@@ -126,7 +127,7 @@ func (v *Visitor) namedMethodConstraint(typeParam *types.TypeParam) (constraint 
 		return named, resolved, true
 	}
 
-	iface, isInterface := typeParam.Constraint().(*types.Interface)
+	iface, isInterface := types.Unalias(typeParam.Constraint()).(*types.Interface)
 
 	if !isInterface || iface.NumMethods() == 0 || len(liftCapturedTypeParams(iface)) > 0 {
 		return nil, false, false
@@ -466,6 +467,59 @@ func (v *Visitor) recordNonSelfConstraintProxy(elemNamed *types.Named, open *typ
 	packageLock.Unlock()
 }
 
+// genericInterfaceReceiver is the instantiated generic interface whose method fun selects from an interface value, or nil.
+func (v *Visitor) genericInterfaceReceiver(fun ast.Expr) *types.Named {
+	selector, ok := ast.Unparen(fun).(*ast.SelectorExpr)
+
+	if !ok {
+		return nil
+	}
+
+	selection, ok := v.info.Selections[selector]
+
+	if !ok || selection.Kind() != types.MethodVal || len(selection.Index()) != 1 {
+		return nil
+	}
+
+	named, ok := types.Unalias(selection.Recv()).(*types.Named)
+
+	if !ok || !types.IsInterface(named) {
+		return nil
+	}
+
+	return genericInterfaceDeclaring(named, selection.Obj().(*types.Func).Origin())
+}
+
+// genericInterfaceDeclaring is the instantiated generic interface that writes method out: named itself, or one it embeds, whose
+// type parameters are the ones the method's results name. It is nil where none does.
+func genericInterfaceDeclaring(named *types.Named, method *types.Func) *types.Named {
+	iface, ok := named.Origin().Underlying().(*types.Interface)
+
+	if !ok {
+		return nil
+	}
+
+	for explicit := range iface.ExplicitMethods() {
+		if explicit == method {
+			if named.TypeArgs().Len() == 0 {
+				return nil
+			}
+
+			return named
+		}
+	}
+
+	for embedded := range named.Underlying().(*types.Interface).EmbeddedTypes() {
+		if embed, ok := types.Unalias(embedded).(*types.Named); ok {
+			if declaring := genericInterfaceDeclaring(embed, method); declaring != nil {
+				return declaring
+			}
+		}
+	}
+
+	return nil
+}
+
 // proxiedResultCast casts a generic call's result back to the box wherever the callee returns a type parameter
 // whose type argument rendered as a constraint proxy (self-referential or not): Go's static type of the call is the
 // pointer, and the proxy's implicit conversion yields its own box, the same pointer. A single result is cast; a
@@ -482,12 +536,6 @@ func (v *Visitor) proxiedResultCast(callExpr *ast.CallExpr, rendered string) str
 		return rendered
 	}
 
-	instance, ok := v.info.Instances[funIdent]
-
-	if !ok || instance.TypeArgs == nil {
-		return rendered
-	}
-
 	fn, ok := v.info.ObjectOf(funIdent).(*types.Func)
 
 	if !ok {
@@ -496,7 +544,23 @@ func (v *Visitor) proxiedResultCast(callExpr *ast.CallExpr, rendered string) str
 
 	signature, ok := fn.Origin().Type().(*types.Signature)
 
-	if !ok || signature.TypeParams() == nil || signature.Results().Len() == 0 {
+	if !ok || signature.Results().Len() == 0 {
+		return rendered
+	}
+
+	typeArgs := v.info.Instances[funIdent].TypeArgs
+	proxiedAt := func(i int) (string, bool) { return v.constraintProxySigArg(funIdent, typeArgs, i) }
+
+	// A method of a generic interface returns its T as the interface's type argument renders: `p.Double()` on a Keyed[*S],
+	// with `type Keyed[T Keyed[T]] interface{ Double() T }`, is the proxy too.
+	if iface := v.genericInterfaceReceiver(callExpr.Fun); iface != nil {
+		typeArgs = iface.TypeArgs()
+		proxiedAt = func(i int) (string, bool) { return v.constraintProxyArg(iface, i) }
+	} else if signature.TypeParams() == nil {
+		return rendered
+	}
+
+	if typeArgs == nil {
 		return rendered
 	}
 
@@ -506,12 +570,12 @@ func (v *Visitor) proxiedResultCast(callExpr *ast.CallExpr, rendered string) str
 	for r := range signature.Results().Len() {
 		typeParam, ok := signature.Results().At(r).Type().(*types.TypeParam)
 
-		if !ok || typeParam.Index() >= instance.TypeArgs.Len() {
+		if !ok || typeParam.Index() >= typeArgs.Len() {
 			continue
 		}
 
-		if _, proxied := v.constraintProxySigArg(funIdent, instance.TypeArgs, typeParam.Index()); proxied {
-			casts[r] = v.getCSharpTypeName(instance.TypeArgs.At(typeParam.Index()))
+		if _, proxied := proxiedAt(typeParam.Index()); proxied {
+			casts[r] = v.getCSharpTypeName(typeArgs.At(typeParam.Index()))
 		}
 	}
 

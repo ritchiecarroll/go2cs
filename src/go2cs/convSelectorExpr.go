@@ -491,6 +491,19 @@ func (v *Visitor) structFieldMemberName(sel *ast.Ident, structExpr ast.Expr) str
 	return name
 }
 
+// embedHopName is the member name of a hop of an embed path, as the hop's own struct declares it. The path's receiver
+// expression does not say it: with `type Header struct{ in.Header }`, whose field is ΔHeader, `type Inline struct{ mid.Header }`
+// reaches in.Header through `Inline.ᏑHeader` and then `mid.Header.ᏑΔHeader`.
+func embedHopName(hop *types.Var, owner types.Type) string {
+	name := getCoreSanitizedIdentifier(hop.Name())
+
+	if fieldCollidesWithOwnerType(hop.Name(), owner) {
+		name = typeCollidingFieldName(name)
+	}
+
+	return name
+}
+
 // overlappingInterfaceMethodOwner returns the interface a method selection must be called on when the receiver is an
 // interface that reaches the method through two or more DISTINCT declaring interfaces, and nil otherwise. Go accepts the
 // overlap (identical signatures, Go 1.14), and go/types resolves the selection to one of them, the receiver of the
@@ -2282,6 +2295,14 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 		}
 	}
 
+	// The callee of a `defer` or `go` statement selected on a type parameter's value: the method group boxes the value at the
+	// statement, as a method value's above does, and takes the same copy.
+	if selectorExpr == v.deferGoCallSelector {
+		if copyType := v.typeParamReceiverCopyType(selectorExpr); copyType != nil && v.shapeWitnessReceiverCall(selectorExpr.X) == "" {
+			return fmt.Sprintf("%s.%s", appendValueClone(v.convExpr(selectorExpr.X, nil), copyType), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
+		}
+	}
+
 	// The callee of a `defer` or `go` statement, promoted from an interface two or more embeds down: the method group
 	// binds over the interface itself, so a nil one panics at the statement (deferNilInterface.go).
 	if selectorExpr == v.deferGoCallSelector {
@@ -3214,7 +3235,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 								for _, hop := range tailFields {
 									ownerTypeName := convertToCSTypeName(v.getAliasQualifiedTypeName(owner, false))
 									hopExpr = fmt.Sprintf("%s.of(%s.%s%s)", hopExpr, v.boxAccessorType(ownerTypeName, "", owner),
-										AddressPrefix, v.structFieldBoxName(&ast.Ident{Name: hop.Name()}, selectorExpr.X))
+										AddressPrefix, removeLeadingSanitizationMarker(embedHopName(hop, owner)))
 									owner = hop.Type()
 								}
 
@@ -3289,7 +3310,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 									}
 
 									return v.aliasResolvedSelector(selectorExpr, fmt.Sprintf("%s.%s",
-										v.promotedHopChain(v.convExpr(selectorExpr.X, nil), v.info.TypeOf(selectorExpr.X), hopFields, selectorExpr.X),
+										v.promotedHopChain(v.convExpr(selectorExpr.X, nil), v.info.TypeOf(selectorExpr.X), hopFields),
 										v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))))
 								}
 							}
@@ -3301,7 +3322,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 							// `[GoRecv] ref` overload in place, as the copy-box fallback below does. A boxed root keeps its path.
 							if !foreignUnexportedHop && !v.selectorTargetIsDirectBoxMethod(selectorExpr) && v.unboxedArrayElementReceiver(selectorExpr.X) {
 								return v.aliasResolvedSelector(selectorExpr, fmt.Sprintf("%s.%s",
-									v.promotedHopChain(v.convExpr(selectorExpr.X, nil), v.info.TypeOf(selectorExpr.X), hopFields, selectorExpr.X),
+									v.promotedHopChain(v.convExpr(selectorExpr.X, nil), v.info.TypeOf(selectorExpr.X), hopFields),
 									v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))))
 							}
 
@@ -3418,7 +3439,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 							// and for it the copy box remains the only available spelling.
 							if copyOrHop(fieldAddr) && !v.selectorTargetIsDirectBoxMethod(selectorExpr) {
 								return v.aliasResolvedSelector(selectorExpr, fmt.Sprintf("%s.%s",
-									v.promotedHopChain(v.convExpr(selectorExpr.X, nil), v.info.TypeOf(selectorExpr.X), hopFields, selectorExpr.X),
+									v.promotedHopChain(v.convExpr(selectorExpr.X, nil), v.info.TypeOf(selectorExpr.X), hopFields),
 									v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))))
 							}
 
@@ -3432,7 +3453,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 							for k := 1; k < len(hopFields); k++ {
 								ownerTypeName := convertToCSTypeName(v.getAliasQualifiedTypeName(hopFields[k-1].Type(), false))
 								fieldAddr = fmt.Sprintf("%s.of(%s.%s%s)", fieldAddr, v.boxAccessorType(ownerTypeName, "", hopFields[k-1].Type()),
-									AddressPrefix, v.structFieldBoxName(&ast.Ident{Name: hopFields[k].Name()}, selectorExpr.X))
+									AddressPrefix, removeLeadingSanitizationMarker(embedHopName(hopFields[k], hopFields[k-1].Type())))
 							}
 
 							return v.aliasResolvedSelector(selectorExpr, fmt.Sprintf("%s.%s", fieldAddr, v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))))

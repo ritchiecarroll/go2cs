@@ -87,4 +87,44 @@ func main() {
 	m.SetMapIndex(reflect.ValueOf("k"), reflect.ValueOf([]*[3]int{{4, 5, 6}}))
 	fmt.Println("MakeMap(MS)", m.Len(), *m.Interface().(MS)["k"][0])
 	fmt.Println("Zero(T)", reflect.Zero(reflect.TypeFor[T]()).Interface())
+
+	overDefined()
+}
+
+// a type declared over a defined container has the container's lengths
+type (
+	Rows   [][2]int8
+	Rows2  Rows
+	Rows3  Rows2
+	ByKey  map[string][2]int8
+	ByKey2 ByKey
+	Keyed  map[[2]int8]int
+	Keyed2 Keyed
+	Feed   chan [2]int8
+	Feed2  Feed
+	Ref    *[2]int8
+	Ref2   Ref
+	None   [][0]int
+	None2  None
+)
+
+func same[T any](name string, value T) {
+	var zero T
+	t := reflect.TypeOf(value)
+	fmt.Println(name, t == reflect.TypeOf(zero), t.Elem(), reflect.TypeOf(zero).Elem(), reflect.TypeFor[[]T]().Elem() == t)
+}
+
+func overDefined() {
+	same("Rows2", Rows2{{1}})
+	same("Rows3", Rows3{})
+	same("ByKey2", ByKey2{"a": {1}})
+	same("Keyed2", Keyed2{{1}: 1})
+	same("Feed2", make(Feed2))
+	same("Ref2", Ref2(&[2]int8{}))
+	same("None2", None2{{}})
+	fmt.Println(reflect.TypeFor[Rows3]().Elem(), reflect.TypeFor[ByKey2]().Elem(), reflect.TypeFor[Keyed2]().Key(), reflect.TypeFor[Feed2]().Elem(), reflect.TypeFor[Ref2]().Elem(), reflect.TypeFor[None2]().Elem())
+	fmt.Printf("%#v %#v\n", []Rows2{{{1}}}, []ByKey2{{"a": {1}}, nil})
+	fmt.Println(reflect.MakeSlice(reflect.TypeFor[Rows3](), 1, 1), reflect.New(reflect.TypeFor[Keyed2]().Key()).Elem())
+	names := map[reflect.Type]string{reflect.TypeFor[ByKey2](): "ByKey2"}
+	fmt.Println(names[reflect.TypeOf(ByKey2{"a": {1}})])
 }

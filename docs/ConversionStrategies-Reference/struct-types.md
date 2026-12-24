@@ -96,6 +96,9 @@ path → `main_type`), so no caller can produce an unnamed type declaration. (Gu
 interface through the lifted type's pointer adapter, the embedded field filled and called through
 the promotion, plus the function-local form — output-compared vs Go.)
 
+An unnamed interface in such an operand takes the generic name too: `var events = make(chan interface{ Close() error })`
+declares `Δtype`. Without it the lift had an empty name. Guarded by `UnnamedInterfaceOperand`.
+
 ## An anonymous struct lifts from ANY depth of its declared type
 The lift only happens if the converter can *find* the `struct{…}` literal in the declaration it is
 converting, and the probe that found it used to look exactly one level down: through a pointer, or
@@ -271,7 +274,7 @@ partial struct Queue<T> {
 …
     q.items = append(q.items, new Queue_items<T>(v.ΔCopy(), len(q.items) + 1));
     q.last.v = v.ΔCopy();
-    q.last.AssignFrom(new Queue_last<T>(v.ΔCopy()));
+    q.last = new Queue_last<T>(v.ΔCopy());
 ```
 
 The lift binds only the parameters its fields name, in the order they appear, and carries no constraint clause: the
@@ -1598,6 +1601,24 @@ record can name `T`. So does a generic type to or from a type of another package
 (`ReinterpretAliasesStorage`), and panics by name for any other pair. The result shares an array field with the
 operand, as an operator's result does, and is cloned where it is transferred (*A conversion copies its operand* below).
 
+A type parameter constrained to struct types takes the call as well, in both directions, because C# has no conversion
+between a type parameter and a struct. A struct that holds an array keeps the cast and its compile error: the array
+would be shared with the operand, and a type parameter's value is not copied at every place that stores it.
+
+<!-- source: src/tests/Behavioral/StructTypeParamConversion/main.go:17, 28 -->
+```go
+n := T(*t)
+…
+n := time.Time(aux)
+```
+
+<!-- source: src/tests/Behavioral/StructTypeParamConversion/main.cs:20, 33 -->
+```csharp
+ref var n = ref heap<T>(builtin.structcast<time.Time, T>(t), out var Ꮡn);
+…
+ref var n = ref heap<time.Time>(builtin.structcast<T, time.Time>(aux), out var Ꮡn);
+```
+
 An operator is still used wherever one exists, and no record is written for the others:
 
 - a type written over the other, `type Over[T any] A[T]`, converts through its wrapper, unless a definition of
@@ -1609,8 +1630,9 @@ An operator is still used wherever one exists, and no record is written for the 
 - a struct with a field of an unnamed struct type keeps the cast and its compile error: each declaration can lift
   its own C# type for the field.
 
-(Guarded by the `GenericStructConversions` and `DefinedForeignStructChain` behavioral tests, whose output is compared
-with Go's, and by `TestGenericStructConversionTakesNoOperator` in the converter.)
+(Guarded by the `GenericStructConversions`, `StructTypeParamConversion` and `DefinedForeignStructChain` behavioral tests,
+whose output is compared with Go's, and by `TestGenericStructConversionTakesNoOperator` and
+`TestStructTypeParamConversionTakesStructcast` in the converter.)
 
 ## A conversion copies its operand
 Go converts a COPY: after `c := chord(lc)` a write to `c.Notes`, or to an array inside a nested struct field,
@@ -2491,7 +2513,7 @@ One small generic trampoline per family arity — eighteen, the closed set golib
 declares — is closed over the delegate's own parameter types by `MakeGenericMethod` and cached as
 an ordinary delegate, the `MakeGenericMethod` + `CreateDelegate` idiom GoReflect.FieldAccess.cs already uses:
 
-<!-- source: src/core/golib/GoReflect.TypeLayout.cs:2437-2438 -->
+<!-- source: src/core/golib/GoReflect.TypeLayout.cs:2441-2442 -->
 ```csharp
 private static object? callVariadicFunc1<T1, TArg, TResult>(Delegate d, object?[] a, object? t)
 { return ((Funcꓸꓸꓸ<T1, TArg, TResult>)d)((T1)a[0]!, variadicTail<TArg>(t)); }
@@ -2502,8 +2524,8 @@ nothing is boxed and the callee receives the slice itself rather than a copy, as
 does. `Value.Call` packs its loose arguments into a fresh array first (Go builds a new slice for them
 too); `Value.CallSlice` passes the caller's own slice through `GoReflect.InvokeVariadicSlice`, so a
 callee's element writes reach the caller's backing array, as Go's `CallSlice` does.
-<!-- variadicTail: src/core/golib/GoReflect.TypeLayout.cs:2397-2405#1a17bc (a slice<TArg>, a named ISlice<TArg>, a TArg[] or null);
-     InvokeVariadicSlice: GoReflect.TypeLayout.cs:2305#e355fe. Wall E, COORD 2026-11-20T12:12:30Z. --> Two consequences worth
+<!-- variadicTail: src/core/golib/GoReflect.TypeLayout.cs:2401-2409#1a17bc (a slice<TArg>, a named ISlice<TArg>, a TArg[] or null);
+     InvokeVariadicSlice: GoReflect.TypeLayout.cs:2309#e355fe. Wall E, COORD 2026-11-20T12:12:30Z. --> Two consequences worth
 stating: a panic inside the callee propagates natively (a direct call wraps nothing in a
 `TargetInvocationException`, unlike the fixed-arity `DynamicInvoke` path beside it), and a fixed
 prefix beyond the family's eight throws a named `NotImplementedException` rather than mis-indexing.
@@ -2564,7 +2586,7 @@ by identity. A VARIADIC func type's tail is `params variadic<T>`, a byref-like t
 carry, so `MakeGoFuncDelegate` builds it through a typed family (`makeVariadicFunc{N}`/`makeVariadicAction{N}`,
 golib's `GoReflect.MakeVariadicDelegate.cs`), the reverse of `InvokeVariadic`'s call trampolines above; the
 invoker receives the variadic parameter as its packed slice.
-<!-- src/core/reflect/makefunc_impl.cs:76 `A VARIADIC func (isVariadic) is no longer refused here`. history: MakeFunc
+<!-- src/core/reflect/makefunc_impl.cs:75 `A VARIADIC func (isVariadic) is no longer refused here`. history: MakeFunc
      threw NotImplementedException for a variadic func type before that family existed. --> `makeMethodValue`'s identical
 `funcLayout` read deliberately stays auto: it is reachable only through `flagMethod`, which the
 bridge never sets (`Value.Method` binds the receiver into an ordinary delegate instead). With
