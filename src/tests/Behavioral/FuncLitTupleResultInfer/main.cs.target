@@ -20,7 +20,7 @@ internal static T id<T>(T x) {
     return x;
 }
 
-internal static partial void use(Func<time.Duration, (/*<-*/channel<time.Time>, Func<bool>, Action)> gen) {
+internal static partial void use(/*func()(<-,,)*/ Func<time.Duration, (/*<-*/channel<time.Time>, Func<bool>, Action)> gen) {
     var (ch, stop, adv) = gen(3);
     fmt.Println((ᐸꟷ(ch)).UnixNano(), stop());
     adv();
@@ -29,7 +29,7 @@ internal static partial void use(Func<time.Duration, (/*<-*/channel<time.Time>, 
 internal static void main() {
     var c = Ꮡ(new counter());
     var cʗ1 = c;
-    var mk = [GoFunc("main.func1")] (/*<-*/channel<time.Time>, Func<bool>, Action) (time.Duration d) => {
+    var mk = [GoFunc("main.func1")] [return: GoSigDims("func()(<-,,)")] (/*<-*/channel<time.Time>, Func<bool>, Action) (time.Duration d) => {
         var chΔ1 = new channel<time.Time>(1);
         chΔ1.ᐸꟷ(time.Unix(0, (int64)d));
         var cʗ2 = cʗ1;

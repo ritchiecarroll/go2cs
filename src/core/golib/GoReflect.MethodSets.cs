@@ -620,7 +620,30 @@ public static partial class GoReflect
         if (s_takesChannel.GetOrAdd(method, static m => System.Array.Exists(m.GetParameters(), static p => typeof(IChannel).IsAssignableFrom(p.ParameterType))))
             s_boundMethods.AddOrUpdate(bound, method);
 
+        if (s_boundSignatures.GetOrAdd(method, boundSignature) is { } signature)
+            CarrySignature(bound, signature);
+
         return bound;
+    }
+
+    private static readonly ConcurrentDictionary<MethodInfo, GoSigDims?> s_boundSignatures = new();
+
+    // The signature of a method without its receiver, or null when nothing in it has a length or a direction.
+    private static GoSigDims? boundSignature(MethodInfo method)
+    {
+        int count = method.GetParameters().Length - (method.DeclaringType is { IsInterface: true } ? 0 : 1);
+
+        if (count < 0)
+            return null;
+
+        nint[]?[]? dims = recordedParamDims(method);
+        GoSigDims? nested = recordedParamSigs(method);
+        (GoChanDir[]? ins, GoChanDir[]? outs) = recordedChanDirs(method);
+
+        GoSigDims signature = new(dims is null ? null : alignToEnd(dims, count), nested?.Outs, nested?.NestedIns is null ? null : alignToEnd(nested.NestedIns, count),
+            nested?.NestedOuts, ins is null ? null : alignToEnd(ins, count), outs);
+
+        return signature.IsEmpty ? null : signature;
     }
 
     // The method each func value of GoMethodValue stands for, where one of its parameters is a channel: the delegate's own
