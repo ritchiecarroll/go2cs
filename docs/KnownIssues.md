@@ -237,6 +237,17 @@ A pointer rebuilt from a number, `unsafe.Pointer(uintptr(unsafe.Pointer(&x)))`, 
 came from. NewAt over it still finds `x` when `t` is `x`'s own type. With any
 other type it returns a pointer to a new zero value, with no panic, and a write through it does not reach `x`. Keep
 the `unsafe.Pointer` rather than going through a `uintptr`.
+
+Where `x` is itself an `unsafe.Pointer` variable, a load through such a number, `*(*unsafe.Pointer)(p)`, answers a wrong
+number, and a store through it overwrites a .NET reference, which can end the program at a later garbage collection, both
+**with no message**. go2cs 1.26.11.1 refuses the load with a panic. It is met where a package passes on the result of a helper
+that hides a pointer from Go's escape analysis, `x := uintptr(p); return unsafe.Pointer(x ^ 0)`, called through a function
+value or a parameter with the address of a pointer variable: `segmentio/encoding/json` does so when it marshals a map or a
+pointer to a struct. If that variable holds the word of a map or a channel, `*(*map[string]any)(p)` reads a wrong map, and
+`*(*chan int)(p)` a wrong channel, in 1.26.11.1 too. Written in one expression, `noescape(unsafe.Pointer(&x))`, the load is right.
+<!-- 2026-12-24 (P5, 20261224T041626Z, linux/amd64 at f335ab415f): Go 7; 1.26.11.1 panics by name; here 140065337509224. A refusal
+     by the block of the heap (b5a190eace) was left out: the A reviewer measured that it refuses 12 of 18 loads and stores that
+     are right, an element of a []uintptr among them. January: an exact rule. -->
 <!-- 2026-12-07, claude/i9-newat-cross (I9-NEWAT-CROSS, COORD ruling): the reinterpret arm reads a carried source
      through GoReflect.TryConvertPointer; a bare number has no source to view, so NewAt's last arm is still the zero
      box. Filed by COORD as I9-NEWAT-BARE; the coordinator opens its issue on the release day that publishes it.

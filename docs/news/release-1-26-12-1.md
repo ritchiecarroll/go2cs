@@ -145,10 +145,12 @@ well-known modules.
   ```
 
   It took a clause that matches above the one with the `fallthrough`, and a further case below the clause that it falls
-  into. That case's condition was tested, and its body ran when it was true. `switch n { … }`, with a value and
-  constant cases, was right.
+  into. That case's condition was tested, and its body ran when it was true. So it was with a `break` before the
+  `fallthrough`, and with a `switch n` whose cases are variables. `switch n { … }`, with a value and constant cases, was
+  right.
   <!-- Train 39, 48dfd512b0 and c39c397647 (rows 387 and 389, COORD). The published 1.26.11.1 runs both clauses, and
-       tests a condition that Go does not (probe fallsw2, linux, 2026-12-24). -->
+       tests a condition that Go does not (probe fallsw2, linux, 2026-12-24). The `break` gave "ac" for Go's "a", the
+       variable cases "xagain" for "x" (C2, 20261224T043338Z, the published 1.26.11.1, linux). -->
 - <a id="a-masked-shift-is-an-int"></a>**Arithmetic on a masked shift is done in Go's `int`.** With `n` an `int` of 15,
   `(1 << (n & 15)) * 1000000` gave `-1591738368`, where Go gives `32768000000`: go2cs computed the shift and what followed it
   in 32 bits. It concerned a shift of a constant by a count masked with a small constant, used in the same expression. A
@@ -2641,7 +2643,7 @@ changes the announcement names.
 
 | Merge | Change |
 |---|---|
-| 500ee417d5, 56c2222534 | `&p` of a pointer parameter or receiver, `any(p)`, `interface{}(p)` and `PP(p)` compile; a pointer method on a named func type compiles. |
+| 500ee417d5, 56c2222534, 5621837295 | `&p` of a pointer parameter or receiver, `any(p)`, `interface{}(p)` and `PP(p)` compile; a pointer method on a named func type compiles, whether its receiver has a name or not. |
 | 4129024a67 | The address of an array element reached through a slice element, a pointer or a boxed variable compiles. |
 | f57d44637f | A method value taken in a function literal, with its receiver through a pointer, compiles. |
 | 3c98da4150, 5f116351bf | Func-valued tuple results, and func results spread into parameters of another func type, compile. |
