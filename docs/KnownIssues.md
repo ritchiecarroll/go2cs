@@ -3314,6 +3314,17 @@ two cases, and `ConvertibleTo` panics. Compare with a func value that is not nil
 pointer methods this is new since go2cs 1.26.11.1, where neither side had the length: the comparison with a nil func and
 with `TypeFor` answered true there, and the one with a func that is not nil answered false.
 
+It is the same for any func type with an unnamed array in it, such as `func([]byte) [32]byte`, as the key of a map or
+beside `==`. The type of a func value that is not nil, of a parameter or result of a declared function, and of a parameter
+of a func literal has the length. These have not, and are not equal to it: `reflect.TypeOf(T{}).Field(i).Type`, the element
+type of a slice of such funcs, a parameter or result of a method value or of `Value.Method(i)`, `Type()` of a value that
+`Value.Call` returned or that was read from a struct field by reflection, a nil func, `reflect.TypeFor`, and the element
+of a pointer to the func type. So a container that looks up providers by `reflect.Type`, as go.uber.org/dig does, does not
+find one of such a type for a struct field. Where the array is in the result, or inside a func-typed parameter or result,
+this is new since go2cs 1.26.11.1, which dropped the length on both sides and found them equal. `Call`, `Set`, `Append`,
+`SetMapIndex` and `MakeFunc` accept such funcs. Give the func type a name (`type Sum func([]byte) [32]byte`) or the array
+(`type Digest [32]byte`): either makes the types equal in every place above.
+
 In go2cs 1.26.11.1, `Type.Len` reads these lengths as 0 instead of panicking. That answer is wrong for every
 array that is not empty: `CanConvert` from a slice of three to `[5]int` answers true, and `Convert`, `reflect.New`
 and `reflect.Zero` build a 0-length array.
@@ -3332,7 +3343,11 @@ and `reflect.Zero` build a 0-length array.
      claude/c1-jan-method-lengths a promoted method and the lambda of a method expression (row MethodTypeArrayLengths);
      the paragraph on == is the price of both, measured with a cut that held both. A cure for the bound method is on
      claude/c1-jan-bound-method-type, not merged: until a nil func value, TypeFor and a method value carry the same, it
-     makes comparisons false that are true now. -->
+     makes comparisons false that are true now. Later the same day, after a question of COORD's reviewer: the paragraph on
+     any func type with an unnamed array. Measured at 4fa527aad2, with the published 1.26.11.1 and with go run on
+     go1.26.12, over fourteen places a func type comes from: with func([]byte) [32]byte 1.26.11.1 finds all fourteen
+     equal, the day branch four; a named func or array, all of them. The container was a program of the shape of dig's,
+     not dig itself. The lengths of results came with 0cfecfb64c of 2026-12-06. -->
 
 **Workaround.** Take the type from a value (`reflect.TypeOf([4]int{})`) or use a named array type. Take the
 element type of a nil slice of arrays through its address (`reflect.TypeOf(&s).Elem().Elem()`), or pass the slice
