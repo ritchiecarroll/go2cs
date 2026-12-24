@@ -100,9 +100,9 @@ jobs:
           if [ "$(df -Pm /mnt | awk 'NR==2{print $4}')" -gt "$(df -Pm / | awk 'NR==2{print $4}')" ]; then work=/mnt/atlas; fi
           sudo mkdir -p "$work"; sudo chown "$USER" "$work"; echo "WORK=$work" >> "$GITHUB_ENV"
           # The compilers of k8s.io/api's closure together need more than the runner's 16 GB, and a runner out of memory is
-          # lost with its log (run 51111756464). Swap keeps it, and two of the largest build two projects at a time.
+          # lost with its log (run 51111756464). Swap keeps it, and the largest build two projects at a time.
           sudo fallocate -l 20G "$work/swap" && sudo chmod 600 "$work/swap" && sudo mkswap "$work/swap" > /dev/null && sudo swapon "$work/swap"
-          case "${{ matrix.rank }}" in 5|21|25) echo "DOTNET_PROCESSOR_COUNT=2" >> "$GITHUB_ENV" ;; esac
+          case "${{ matrix.rank }}" in 5|21|25|79) echo "DOTNET_PROCESSOR_COUNT=2" >> "$GITHUB_ENV" ;; esac
           df -h /  "$work"; nproc; free -m; go version; dotnet --version
 
       - name: Convert and build, or convert and test
@@ -127,9 +127,18 @@ jobs:
       - name: Is it red here?
         id: red
         if: always() && matrix.arm == 'build'
+        env:
+          RANK: ${{ matrix.rank }}
         run: |
           st=$(tail -1 "$WORK/row.tsv" | cut -f4); echo "status here: $st"
-          if [ "$st" != compiled ]; then echo "red=yes" >> "$GITHUB_OUTPUT"; fi
+          if [ "$st" != compiled ]; then
+            echo "red=yes" >> "$GITHUB_OUTPUT"
+            # Printed before the last release builds: a runner lost there takes the artifacts with it (run 51445337469, rank 79).
+            l=$WORK/w/logs/$RANK
+            [ -f "$l/projects.tsv" ] && awk -F'\t' '$2==0{print "RED " $1 " " $3}' "$l/projects.tsv"
+            [ -f "$l/build.log" ] && grep -E ': error ' "$l/build.log" | sed -E 's/ \[[^]]*\]$//; s/^ +//' | sort -u | head -n 60 | cut -c1-400
+          fi
+          exit 0
       - uses: actions/checkout@v5
         if: always() && steps.red.outputs.red == 'yes'
         with:
