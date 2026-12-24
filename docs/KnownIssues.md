@@ -4062,24 +4062,6 @@ expression as written, and C# computes it in float32, rounding at each step. The
      TestKnownIssueShiftInFloat32LiteralArithmeticPinned (knownIssuePins_test.go), which asserts today's emitted
      `float32 s1 = 0.1F * (1 << 3) * 0.3F;`; a cure turns it red and retires this entry. -->
 
-## <a id="a-constant-expression-beside-a-small-number-type-of-your-own-gives-a-generic-call-int32"></a>A constant expression beside a small number type of your own gives a generic call `int32` {#a-constant-expression-beside-a-small-number-type-of-your-own-gives-a-generic-call-int32}
-
-**Symptom.** With `type Small uint8` and `func two[T any](a, b T) T { return b }`, `two(Small(5), 1+2)` gives an `int32`, **with no
-message**, where Go gives a `Small`. `%T` prints `int32`, a type switch does not take `case Small`, and the value no longer
-wraps: after `x := two(Small(5), 200+50)`, `x += 10` makes 260 where Go makes 4. A variadic `...T` does the same. It takes
-an inferred `T`, an argument of a type defined over `int8`, `uint8`, `int16` or `uint16`, and a constant that is an
-expression, a negated literal or a literal in parentheses. A plain literal, `two(Small(5), 3)`, and a named constant are
-right. 1.26.11.1 does the same.
-
-The same call **does not build** (CS0411, the type arguments cannot be inferred) over `int32`, `uint32`, `uint64`, `uintptr`
-and the floating-point types, and where a value of your own string or bool type stands beside a named constant or an
-untyped bool: `two(Name("a"), prefix)` with `const prefix = "p"`, or `two(Flag(true), n > 2)`.
-
-**Workaround.** Write the type, `two[Small](Small(5), 1+2)`, or convert the constant, `two(Small(5), Small(1+2))`.
-<!-- 2026-12-23 (account A's reviewer, COORD): 349 calls and the widths, windows/amd64 at 35cdde844d and at the tag
-     nuget-1.26.11.1 beside go1.26.12, three runs each, the workarounds too. Go converts the constant to the T it inferred
-     from the typed argument; C# infers from the constant's own type as well. For the release after 1.26.12.1. -->
-
 ## <a id="a-float-that-does-not-fit-the-integer-type-converts-to-another-value-than-in-go"></a>A float that does not fit the integer type converts to another value than in Go {#a-float-that-does-not-fit-the-integer-type-converts-to-another-value-than-in-go}
 
 **Symptom.** `uint32(f)` with a negative `f`, or a conversion of a float that is too large, infinite or NaN, can give another
