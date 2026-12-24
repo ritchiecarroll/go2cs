@@ -269,9 +269,16 @@ func getSanitizedImport(identifier string) string {
 //
 // The answer is the same whether the caller passes one path element or a whole dotted namespace, so
 // the DECLARATION side (getProjectName, namespaceWithDirectorySegment) and the IMPORT side
-// (getSanitizedImport, per element) agree without sharing a split. A FIRST part that starts with a
-// digit has no part to join and is left alone: no path in the standard library has one.
+// (getSanitizedImport, per element) agree without sharing a split.
+//
+// A FIRST part that starts with a digit has no part to join and takes the underscore alone: the module
+// github.com/42wim/httpsig declares `namespace go.github.com._42wim;` and 9fans.net/go `go._9fans.net`. Left as it was
+// written, the element did not parse (CS1514, CS1002).
 func joinDigitLeadingParts(identifier string) string {
+	if startsWithDigit(identifier) {
+		identifier = "_" + identifier
+	}
+
 	if !strings.Contains(identifier, ".") {
 		return identifier
 	}
@@ -280,7 +287,7 @@ func joinDigitLeadingParts(identifier string) string {
 	joined := make([]string, 0, len(parts))
 
 	for _, part := range parts {
-		if len(joined) > 0 && part != "" && part[0] >= '0' && part[0] <= '9' {
+		if len(joined) > 0 && startsWithDigit(part) {
 			joined[len(joined)-1] += "_" + part
 			continue
 		}
@@ -289,6 +296,12 @@ func joinDigitLeadingParts(identifier string) string {
 	}
 
 	return strings.Join(joined, ".")
+}
+
+// startsWithDigit reports whether a path element, or a part of one, starts with an ASCII digit; Go allows no other in an
+// import path.
+func startsWithDigit(part string) bool {
+	return part != "" && part[0] >= '0' && part[0] <= '9'
 }
 
 func getSanitizedIdentifier(identifier string) string {

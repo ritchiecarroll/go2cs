@@ -69,11 +69,12 @@ internal static void main() {
         list[2] = vᴛ5;
 
     }
-    foreach (var iᴛ6 in range([GoFunc("main.func1")] (Func<nint, bool> yield) => {
+    var loopᴛ1 = new golib.RangeFuncLoop();
+    try { foreach (var iᴛ6 in range([GoFunc("main.func1")] (Func<nint, bool> yield) => {
         _ = yield(6) && yield(7);
-    })) {
+    }, loopᴛ1)) {
         m[((@string)b)] = iᴛ6;
-    }
+    } } catch (Exception ᒐe) when (loopᴛ1.Unwinds(ᒐe)) { throw; }
     copy(b, "..."u8);
     fmt.Println(h.Value, arrays.OrTypedNil(2L), names, list, m["yoo"]);
 }

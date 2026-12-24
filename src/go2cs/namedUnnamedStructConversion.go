@@ -481,7 +481,7 @@ func (v *Visitor) recordStructLiftMove(target, source types.Type) {
 
 	packageLock.Unlock()
 
-	v.addImplicitSubStructConversions(source, targetName, false)
+	v.addImplicitSubStructConversions(source, target, targetName, false)
 }
 
 // signatureResults is the result list of a function type, nil for any other type.

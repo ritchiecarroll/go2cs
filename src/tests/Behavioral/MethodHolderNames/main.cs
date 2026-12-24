@@ -112,6 +112,7 @@ internal static partial void main() {
     shadows();
     others();
     forms();
+    embeds();
 }
 
 } // end main_package

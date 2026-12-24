@@ -176,6 +176,7 @@ func (v *Visitor) localTypeUsedTypeParams(t types.Type) []string {
 
 	used := map[string]bool{}
 
+	var mentioned []string
 	var walk func(types.Type, int)
 
 	walk = func(current types.Type, depth int) {
@@ -195,7 +196,10 @@ func (v *Visitor) localTypeUsedTypeParams(t types.Type) []string {
 				return
 			}
 
-			used[shape.Obj().Name()] = true
+			if name := shape.Obj().Name(); !used[name] {
+				used[name] = true
+				mentioned = append(mentioned, name)
+			}
 		case *types.Struct:
 			for i := 0; i < shape.NumFields(); i++ {
 				walk(shape.Field(i).Type(), depth+1)
@@ -248,6 +252,13 @@ func (v *Visitor) localTypeUsedTypeParams(t types.Type) []string {
 
 	if len(used) == 0 {
 		return nil
+	}
+
+	// An anonymous struct's lift is shared by every function that writes the same text, whose parameters can stand in
+	// another order (`[K, V any]` and `[V, K any]` over `struct{ A K; B V }`). A use names the arguments by position, so
+	// the order is the one in which the struct itself mentions them.
+	if _, anonymous := types.Unalias(t).(*types.Struct); anonymous {
+		return mentioned
 	}
 
 	var ordered []string

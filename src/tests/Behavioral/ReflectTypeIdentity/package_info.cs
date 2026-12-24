@@ -36,6 +36,8 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<numbered, doer>(Pointer = true)]
+[assembly: GoImplement<numberedOne, doer>(Pointer = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -49,7 +51,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("ReflectTypeIdentity.go", "ReflectTypeIdentity.cs", "ABEm2IKmgoKCgpSCgoKCgoKCgoKClIKCkpaUgoKClIKCgoKC", "", "47=main.M.Do")]
+[assembly: GoPositionMap("ReflectTypeIdentity.go", "ReflectTypeIdentity.cs", "ABEm2IKmgoKCgpSCgoKCgoKCgoKClIKCkpaUgoKClIKCgoKClA==", "", "47=main.M.Do")]
+[assembly: GoPositionMap("numbers.go", "numbers.cs", "ABUiggARCoLGgoKCgoKCgpSCgsK6goKClJaCgpSWgoKUgoKCgoKUlIKCgoKm", "26-26:1;26-26:2", "", "76=ValueOf/3/3/1,UnsafePointer/1/1/1,Sprintf/1/2/1,Sprintf/2/2/1")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -65,7 +68,16 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface doer {}
+    internal partial struct numbered {}
+    internal partial struct numberedOne {}
+    internal partial struct numberedText {}
+    internal partial struct numberedTexts {}
+    internal partial struct numberedTwo {}
     internal partial struct typeError {}
+    internal partial struct typeNumbers_values {}
+    internal partial struct typeNumbers_valuesᴛ1 {}
+    internal partial struct typeNumbers_valuesᴛ2 {}
     public partial struct Arr {}
     public partial struct M {}
     public partial struct T {}
@@ -80,6 +92,7 @@ public static partial class main_package
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     [GoInit] internal static void initᴛᴛimportꓸreflect() => builtin.initPackage(typeof(reflect_package));
+    [GoInit] internal static void initᴛᴛimportꓸstrings() => builtin.initPackage(typeof(strings_package));
     [GoInit] internal static void initᴛᴛimportꓸsync() => builtin.initPackage(typeof(sync_package));
     // </ImportInitializers>
 }

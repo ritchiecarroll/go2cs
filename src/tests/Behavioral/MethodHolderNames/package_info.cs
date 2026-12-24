@@ -30,6 +30,7 @@ using System.Runtime.CompilerServices;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("696e746572666163657b4c656e282920696e743b20537472696e67282920737472696e673b205772697465537472696e6728737472696e67292028696e742c206572726f72297d", "lengths_s")]
 [assembly: GoTypeAlias("Crate", "go.main_package.Box")]
 // </ExportedTypeAliases>
 
@@ -40,6 +41,14 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<container, lengths_s>(Pointer = true)]
+[assembly: GoImplement<encoding, store>]
+[assembly: GoImplement<memory, store>]
+[assembly: GoImplement<step, chain>]
+[assembly: GoImplement<sync, store>]
+[assembly: GoImplement<text, chain>(Promoted = true)]
+[assembly: GoImplement<text, chain>]
+[assembly: GoImplement<unicode, store>(Pointer = true)]
 [assembly: GoImplement<words, sort_package.Interface>]
 // </InterfaceImplementations>
 
@@ -51,6 +60,8 @@ using System.Runtime.CompilerServices;
 [assembly: GoFieldAccess(typeof(Chest))]
 [assembly: GoFieldAccess(typeof(Seal))]
 [assembly: GoFieldAccess(typeof(Tag))]
+[assembly: GoFieldAccess(typeof(container))]
+[assembly: GoFieldAccess(typeof(unicode))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -60,8 +71,9 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
+[assembly: GoPositionMap("embeds.go", "embeds.cs", "ABMskoCAogAKEICAogAGEIKSoIDqggAJFKCAooCA/gAMCPSKgqaCgoKCgpSCxIKUgoLUgoLC")]
 [assembly: GoPositionMap("forms.go", "forms.cs", "ABUolpaigpSUgoKUgpSClIKUgpSUlMS2lLbcgoKC7oKCgqaCgpSCgpSCgg==")]
-[assembly: GoPositionMap("main.go", "main.cs", "AA4clNiUgoKmlIKCpoKUpKaCpqiClLSm7JSaAAYQxIKCgoKCgoKCgpSClJSCloKCopSCgg==", "", "103=main.Box.Scale")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA4clNiUgoKmlIKCpoKUpKaCpqiClLSm7JSaAAYQxIKCgoKCgoKCgpSClJSCloKCopSCgoI=", "", "103=main.Box.Scale")]
 [assembly: GoPositionMap("others.go", "others.cs", "AAscgoKUgpaU2pSUmIKCpoKClIKClII=")]
 [assembly: GoPositionMap("shadow.go", "shadow.cs", "AAoSgoKolpaUgoKC")]
 // </GoSourcePositionMaps>
@@ -81,9 +93,19 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface chain {}
+    internal partial interface lengths_s {}
+    internal partial interface store {}
+    [GoBoxViews] internal partial struct container {}
+    internal partial struct encoding {}
     internal partial struct gauge {}
     internal partial struct math {}
+    internal partial struct memory {}
     internal partial struct meter {}
+    internal partial struct step {}
+    internal partial struct sync {}
+    internal partial struct text {}
+    internal partial struct unicode {}
     internal partial struct words {}
     public partial struct Box {}
     [GoBoxViews] public partial struct Chest {}
@@ -104,7 +126,10 @@ public static partial class main_package
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     [GoInit] internal static void initᴛᴛimportꓸmathꓸbits() => builtin.initPackage(typeof(global::go.math.bits_package));
+    [GoInit] internal static void initᴛᴛimportꓸmathꓸrand() => builtin.initPackage(typeof(global::go.math.rand_package));
     [GoInit] internal static void initᴛᴛimportꓸsort() => builtin.initPackage(typeof(sort_package));
+    [GoInit] internal static void initᴛᴛimportꓸstrings() => builtin.initPackage(typeof(strings_package));
+    [GoInit] internal static void initᴛᴛimportꓸunicodeꓸutf8() => builtin.initPackage(typeof(global::go.unicode.utf8_package));
     // </ImportInitializers>
 }
 
@@ -120,8 +145,14 @@ public static partial class main_package
 [GoMethodHost(typeof(main_package.Pair<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class mainᴛPair;
 [GoMethodHost(typeof(main_package.Shelf)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class mainᴛShelf;
 [GoMethodHost(typeof(main_package.SliceBuilder)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class mainᴛSliceBuilder;
+[GoMethodHost(typeof(main_package.container)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class mainᴛcontainer;
+[GoMethodHost(typeof(main_package.encoding)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class mainᴛencoding;
 [GoMethodHost(typeof(main_package.math)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class mainᴛmath;
+[GoMethodHost(typeof(main_package.memory)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class mainᴛmemory;
 [GoMethodHost(typeof(main_package.meter)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class mainᴛmeter;
+[GoMethodHost(typeof(main_package.sync)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class mainᴛsync;
+[GoMethodHost(typeof(main_package.text)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class mainᴛtext;
+[GoMethodHost(typeof(main_package.unicode)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class mainᴛunicode;
 [GoMethodHost(typeof(main_package.words)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class mainᴛwords;
 // </MethodHolders>
 
@@ -154,13 +185,41 @@ partial class mainᴛShelf {
 partial class mainᴛSliceBuilder {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Limit(this ref main_package.SliceBuilder s) => main_package.Limit⁔(ref s);
 }
+partial class mainᴛcontainer {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint Limit(this ref container c) => main_package.Limit⁔(ref c);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint Len(this ref container c) => main_package.Len⁔(ref c);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) WriteString(this ж<container> Ꮡc, @string s) => main_package.WriteString⁔(Ꮡc, s);
+}
+partial class mainᴛencoding {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Get(this encoding e, @string k) => main_package.Get⁔(e, k);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint Scale(this encoding e) => main_package.Scale⁔(e);
+}
 partial class mainᴛmath {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint Limit(this ref main_package.math m) => main_package.Limit⁔(ref m);
+}
+partial class mainᴛmemory {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Get(this memory m, @string k) => main_package.Get⁔(m, k);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint Put(this memory m, @string k, @string v) => main_package.Put⁔(m, k, v);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Limit(this memory m) => main_package.Limit⁔(m);
 }
 partial class mainᴛmeter {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint Limit(this meter m) => main_package.Limit⁔(m);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint Scale(this meter m, nint main) => main_package.Scale⁔(m, main);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint Count(this meter m) => main_package.Count⁔(m);
+}
+partial class mainᴛsync {
+    [global::go.GoPromoted(Depth = 2)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Get(this main_package.sync recvᴛ, @string k) => main_package.Get⁔(recvᴛ, k);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Limit(this main_package.sync recvᴛ) => main_package.Limit⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint Put(this main_package.sync recvᴛ, @string k, @string v) => main_package.Put⁔(recvᴛ, k, v);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint Scale(this main_package.sync s) => main_package.Scale⁔(s);
+}
+partial class mainᴛtext {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint Limit(this text t) => main_package.Limit⁔(t);
+}
+partial class mainᴛunicode {
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Get(this main_package.unicode recvᴛ, @string k) => main_package.Get⁔(recvᴛ, k);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint Put(this ref main_package.unicode u, @string k, @string v) => main_package.Put⁔(ref u, k, v);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Limit(this main_package.unicode u) => main_package.Limit⁔(u);
 }
 partial class mainᴛwords {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint Len(this words w) => main_package.Len⁔(w);

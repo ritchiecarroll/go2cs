@@ -462,34 +462,52 @@ func TestSpreadOpensALeftOperandAndAMapLiteral(t *testing.T) {
 	}
 }
 
-// spreadLaterSpreadLimitFixture is a named limit (Known issues): a second spread after an opened && whose right operand
-// calls would move that right operand alone, so the plan keeps the units closed, and the first spread still runs ahead
-// of the call to its left. Go runs h, g, f, ok, g2, f; the converted statement runs g first. A behavioral row cannot
-// pin it, since its output differs from go run by design, so its emission is pinned here instead.
-const spreadLaterSpreadLimitFixture = `package main
+// spreadTwiceFixture has statements with two spreads, and one with a spread in a map literal beside an operand that a call
+// writes. The operand that holds the first spread moves ahead of the second whole, and rendered as a temp it wrote its
+// spread's results ahead of itself, so a call it holds to the left of them ran after them: Go runs h, g, f, and g ran first.
+// The row SpreadCalleeOrder (spreadtwice.go) has the forms beside go run.
+const spreadTwiceFixture = `package main
 
 import "fmt"
+
+var total int
 
 func g() (int, int)  { return 1, 2 }
 func g2() (int, int) { return 3, 4 }
 func f(a, b int) int { return a + b }
-func h() int         { return 3 }
+func h() int         { total++; return 3 }
+func k(a, b int) int { return a + b }
 func ok() bool       { return true }
 
-func r() (bool, int) { return h() == f(g()) && ok(), f(g2()) }
+func and() (bool, int)  { return h() == f(g()) && ok(), f(g2()) }
+func call() (int, int)  { return k(h(), f(g())), f(g2()) }
+func nested() int       { return f(g3(k(h(), f(g())))) }
+func g3(n int) (int, int) { return n, n }
 
-func main() { fmt.Println(r()) }
+func literal() (int, int) {
+	v, w := map[int]int{h(): 1, 2: f(g())}[2]+total, ok2()
+	return v, w
+}
+func ok2() int { return 1 }
+
+func main() { fmt.Println(and()); fmt.Println(call()); fmt.Println(nested()); fmt.Println(literal()) }
 `
 
-func TestSpreadBeforeALaterSpreadKeepsTheUnitsClosed(t *testing.T) {
+func TestSpreadBeforeALaterSpreadKeepsWhatIsLeftOfIt(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration test: runs the real converter over a module fixture")
 	}
 
-	cs := convertSpreadCalleeOrderFixture(t, spreadLaterSpreadLimitFixture)
+	cs := strings.ReplaceAll(convertSpreadCalleeOrderFixture(t, spreadTwiceFixture), "\n\n", "\n")
+
 	for _, want := range []string{
-		"var (ᴛ1, ᴛ2) = g();\nvar evalᴛ1 = h() == f(ᴛ1, ᴛ2) && ok();",
-		"var (ᴛ3, ᴛ4) = g2();\nreturn (evalᴛ1, f(ᴛ3, ᴛ4));",
+		// The && runs as one unit, its right operand too, with h ahead of g.
+		"var evalᴛ1 = h();\nvar (ᴛ1, ᴛ2) = g();\nvar evalᴛ2 = evalᴛ1 == f(ᴛ1, ᴛ2) && ok();\nvar (ᴛ3, ᴛ4) = g2();\nreturn (evalᴛ2, f(ᴛ3, ᴛ4));",
+		"var evalᴛ1 = h();\nvar (ᴛ5, ᴛ6) = g();\nvar evalᴛ2 = k(evalᴛ1, f(ᴛ5, ᴛ6));\nvar (ᴛ7, ᴛ8) = g2();\nreturn (evalᴛ2, f(ᴛ7, ᴛ8));",
+		// A spread whose own argument holds one.
+		"var evalᴛ1 = h();\nvar (ᴛ9, ᴛ10) = g();\nvar (ᴛ11, ᴛ12) = g3(k(evalᴛ1, f(ᴛ9, ᴛ10)));",
+		// The read of total keeps the map literal one unit, h ahead of g inside it.
+		"var evalᴛ1 = h();\nvar (ᴛ13, ᴛ14) = g();\nvar evalᴛ2 = new map<nint, nint>{[evalᴛ1] = 1, [2] = f(ᴛ13, ᴛ14)};",
 	} {
 		if !strings.Contains(cs, want) {
 			t.Errorf("want\n%s\nin:\n%s", want, cs)

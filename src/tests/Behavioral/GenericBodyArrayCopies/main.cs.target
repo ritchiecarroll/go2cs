@@ -812,6 +812,8 @@ internal static void main() {
     var zcp = cellPtrs(zcs);
     zcp[0].v[0] = 4;
     fmt.Println("address of a range struct holding the parameter:", zcs[0], zcp[0].Value);
+
+    constraintCopies();
 }
 
 } // end main_package

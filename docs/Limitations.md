@@ -406,8 +406,11 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
   * A pointer that went through a number **without arithmetic** can name memory that has since moved, if you keep it across a
     garbage collection. Two forms do it: a helper that ends in `x := uintptr(p); return unsafe.Pointer(x ^ 0)`, usually
     called `noescape`, and `unsafe.Pointer(uintptr(unsafe.Pointer(p)))`, also as one expression. It happens when `p` points
-    at an element of a slice of plain numbers, or at a plain field of a struct that also holds a pointer or a string.
-    **It is silent**, and right as long as no collection runs in between, which is how such a helper is mostly used. Go does
+    at an element of a slice or an array of plain numbers, at a field of a slice's element, or at a plain field of a struct
+    that also holds a pointer or a string.
+    **It is silent**, and right as long as no collection runs in between, which is how such a helper is mostly used. A write
+    through it lands in the other memory too, and many such writes can end the program with an internal CLR error at a later
+    collection. A field of a struct that holds numbers alone is not affected. Go does
     not move the value, so there it always works. To keep the pointer, keep the one the helper was given,
     `unsafe.Pointer(&v.w)`. For a slice element, converting the result at once, `(*int)(noescape(unsafe.Pointer(&s[1])))`, is
     enough too.
@@ -1046,7 +1049,7 @@ A package's own Go `Test` functions were converted, run, and compared with `go t
 verdict, by full test name. That's a real bar, and narrower than the word sounds:
 
 * **Tests only.** Examples, benchmarks and fuzz targets never run. No race detector either.
-  <!-- src/go2cs/testConversion.go:4556 `entry.Kind, entry.Status, entry.Reason = "fuzz", "unsupported", "fuzz execution is deferred to Phase 4D"`;
+  <!-- src/go2cs/testConversion.go:4559 `entry.Kind, entry.Status, entry.Reason = "fuzz", "unsupported", "fuzz execution is deferred to Phase 4D"`;
        Example- and Benchmark-only test files are left out of the compile set, :879
        `// Phase-4D file exclusion (option-a ruling): drop Example/Benchmark-only test files from the`. -->
 * **Matched is not passed.** A test that skips on both sides counts as a match and measures nothing.

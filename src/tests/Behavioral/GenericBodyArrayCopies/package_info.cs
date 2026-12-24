@@ -37,6 +37,8 @@ using static go.main_package;
 
 // <InterfaceImplementations>
 [assembly: GoImplement<A3, putter>]
+[assembly: GoImplement<coords, keyed>]
+[assembly: GoImplement<coords, narrow>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -47,6 +49,8 @@ using static go.main_package;
 [assembly: GoFieldAccess(typeof(Cell<>))]
 [assembly: GoFieldAccess(typeof(Stack<>))]
 [assembly: GoFieldAccess(typeof(Wrap<>))]
+[assembly: GoFieldAccess(typeof(keyedSlot<>))]
+[assembly: GoFieldAccess(typeof(slot<>))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -56,7 +60,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABMugpKggKSQtJSCgqaUlKCklIKCopSmgoKCppSigqbCgoLqgtigpKCkwoKCAAgMkJTAppC8lMKCqtKCgpSmwoKUzoCApKDolKCkpIKCpqKCpsKCgoKUgoKClKqUgICkgoKmooKCpqKCgqaigoKUqKKCgoKUpqKCpqKCpqKklIKqsqSClIKmsqSCgpSoooKigqSCgpSmlqKCooKkgoKU7KKCooKkgoKUpqKCooKkgoKUyrDswoKClKKCkoKW0oKClKaUwoKClKyCgoKylKaCgqKU6oKCopSmgoKCgpSCgoKUgoKClIKClIKCgoKUgoKClIKCgpSCgoKUgoKClIKCgpSCgoKUgoKClJaCgoKCgpaCgoKCgoKUgoKCgoKClIKCgoKCgpaCgoKWgoKCgoKCgoKCloKCgpSCgpSCgoKClIKCgpSCkoKUgoKCgpSCgpSCgICAkIKCkIKUgoKCgoKClIKCgpSCoJKClIKCgpSCgoKUgoKUgoKClIKSgoKUgoKAgICSgpyCgoKCgoKClIKCgpSCgoKCgoKClIKCgoKCgoKUgoKCgoKCgoKCgpSCgoKCgoKUgoKAkoKCkJKClIKCgpSCgoKCgoKUgoKC", "252-252:1;268-268:1;284-284:1;297-297:1;511-511:1;526-528:2;545-545:3;569-569:4;576-576:5;638-638:6;641-641:7")]
+[assembly: GoPositionMap("constraint.go", "constraint.cs", "AC9QoKKgAA8SwICkwoKCpqKCgoKmooKCgoKmooKCgoKCggAKFMKCgoKCgoKCpqCAgKSCgJKCgoKCgoKCgoI=", "104-104:1")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABMugpKggKSQtJSCgqaUlKCklIKCopSmgoKCppSigqbCgoLqgtigpKCkwoKCAAgMkJTAppC8lMKCqtKCgpSmwoKUzoCApKDolKCkpIKCpqKCpsKCgoKUgoKClKqUgICkgoKmooKCpqKCgqaigoKUqKKCgoKUpqKCpqKCpqKklIKqsqSClIKmsqSCgpSoooKigqSCgpSmlqKCooKkgoKU7KKCooKkgoKUpqKCooKkgoKUyrDswoKClKKCkoKW0oKClKaUwoKClKyCgoKylKaCgqKU6oKCopSmgoKCgpSCgoKUgoKClIKClIKCgoKUgoKClIKCgpSCgoKUgoKClIKCgpSCgoKUgoKClJaCgoKCgpaCgoKCgoKUgoKCgoKClIKCgoKCgpaCgoKWgoKCgoKCgoKCloKCgpSCgpSCgoKClIKCgpSCkoKUgoKCgpSCgpSCgICAkIKCkIKUgoKCgoKClIKCgpSCoJKClIKCgpSCgoKUgoKUgoKClIKSgoKUgoKAgICSgpyCgoKCgoKClIKCgpSCgoKCgoKClIKCgoKCgoKUgoKCgoKCgoKCgpSCgoKCgoKUgoKAkoKCkJKClIKCgpSCgoKCgoKUgoKClA==", "252-252:1;268-268:1;284-284:1;297-297:1;511-511:1;526-528:2;545-545:3;569-569:4;576-576:5;638-638:6;641-641:7")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -72,9 +77,20 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface integers<ΔT> {}
+    internal partial interface integersTwice<ΔT> {}
+    internal partial interface keyed {}
+    internal partial interface labeled {}
+    internal partial interface narrow {}
     internal partial interface putter {}
+    internal partial interface sized {}
+    internal partial interface sizedKey {}
     internal partial struct cell {}
+    internal partial struct coords {}
+    [GoBoxViews] [GoValueClone("v")] internal partial struct keyedSlot<S> {}
     [GoValueClone("v")] internal partial struct setter<T> {}
+    internal partial struct sharing<S> {}
+    [GoBoxViews] [GoValueClone("v")] internal partial struct slot<S> {}
     [GoValueClone("Arr")] public partial struct A {}
     public partial struct A3 {}
     [GoValueClone("v")] public partial struct Box<T> {}

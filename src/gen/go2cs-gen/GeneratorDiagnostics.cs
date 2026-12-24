@@ -298,5 +298,20 @@ internal static class GeneratorDiagnostics
         category: "go2cs-gen",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true);
+
+    // GO2CS0023, TypeGenerator: a hand-written [GoType] declaration outside a *_package class. The generator completes a
+    // type by reopening <name>_package in its namespace, which for a declaration anywhere else is another type, so the
+    // declared one kept no generated member: an interface got no run-time shells and every assertion to it answered false.
+    // An ERROR, by the rule above: the build would go green with members missing at run time. A struct with no fields and a
+    // type with a definition run there as plain values, so for those it is reported as a WARNING
+    // (TypeGenerator.LosesMembersOutsidePackageClass). Converted code always declares its types in the package class, so this
+    // names hand-written code only.
+    public static readonly DiagnosticDescriptor GoTypeOutsidePackageClass = new(
+        id: "GO2CS0023",
+        title: "A [GoType] declaration stands outside a *_package class",
+        messageFormat: "'{0}' is marked [GoType] but does not stand directly in a class whose name ends in '_package', itself directly in a namespace, so what go2cs-gen writes for it goes to another type (a type assertion to such an interface reads false); move it into such a class, for example my_package",
+        category: "go2cs-gen",
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
 #pragma warning restore RS2008
 }

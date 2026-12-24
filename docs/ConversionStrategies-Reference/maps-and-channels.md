@@ -444,7 +444,7 @@ impl sent through a `chan speaker`, method-dispatched on receive, output-compare
 
 **A pointer to a map and a pointer to a defined map over it name one variable.** protobuf's `internal/impl` reads `(*extensionMap)(p).Len()` with `p *map[int32]ExtensionField`. The pointer arms that re-view a defined type over a reference header existed for slices only (see `NamedSlicePointerReinterpret` in [slices-and-arrays.md](slices-and-arrays.md)), so the map pair was a bare `(ж<extensionMap>)p` cast, CS0030. A named map's wrapper holds the map in the same single `m_value` field, so both arms take maps too, and in both directions through golib's storage `Reinterpret`. Named to unnamed reaches the identical-type arm only when the unnamed map is spelled through an alias (`type plainMap = map[int32]extensionField; (*plainMap)(m)`); that arm's `.of(Named.Ꮡm_value)` view is for slices, whose wrappers have the accessor, so a map takes the reinterpret there as well. A store through either pointer is seen through the other, as in Go. In a dereference (`*(*extensionMap)(p) = …`) the raw-address route had already taken `Reinterpret`.
 
-<!-- source: src/tests/Behavioral/AliasEmbedMapPtrAtomicStore/main.cs:52-53 -->
+<!-- source: src/tests/Behavioral/AliasEmbedMapPtrAtomicStore/main.cs:72-73 -->
 ```csharp
     nint n = (Ꮡp.Reinterpret<map<int32, extensionField>, extensionMap>()).Len();
     (Ꮡp.Reinterpret<map<int32, extensionField>, extensionMap>()).ValueSlot = new extensionMap(new map<int32, extensionField>{[7] = new(v: 1), [8] = new(v: 2), [9] = new(v: 3)});
@@ -504,6 +504,22 @@ method's extension form at every call site; `close(ch)` routes through the golib
 no public surface is lost. (Guarded by `NamedChannelType` — the closeWaiter trio plus a buffered
 `type intQueue chan int` exercising make/send/len/cap/receive/comma-ok/close/range/select, output
 vs Go.)
+
+**A type defined over another defined channel type is a channel too.** `type requests queue`, with `type queue chan int`,
+keeps its written base in the declaration, and go2cs-gen follows the chain to the `chan T` at its end, in this package or
+another, and through an instantiated generic channel. The wrapper has the whole channel surface, the direction and the
+array lengths of that channel, and converts to and from both its base and `channel<T>`:
+
+<!-- source: src/tests/Behavioral/DefinedOverDefinedChannel/main.cs.target:10-12 -->
+```csharp
+partial struct queue /*chan nint*/;
+partial struct requests /*queue*/;
+partial struct backlog /*requests*/;
+```
+
+Two defined channel types where neither is written over the other convert through the channel type they share, as two
+defined map types do: `other(q)` is `(other)(channel<nint>)q`. (Guarded by the `DefinedOverDefinedChannel` behavioral
+test, output-compared with Go.)
 
 ## A channel's direction decides an assertion, a type switch and interface equality
 

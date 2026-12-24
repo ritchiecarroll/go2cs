@@ -88,9 +88,9 @@ func getProjectName(importPath string, options Options) (string, string) {
 		importPath, _ = pathReplace(filepath.Clean(importPath), filepath.Join(options.goRoot, "src"), "")
 	} else {
 		// Check if current folder has go.mod or a command's main.go (hasMainPackageFile)
-		if goMod, ok := goModFile(importPath); ok {
+		if moduleName, ok := moduleNameAt(importPath); ok {
 			// If we have a go.mod, try to read the module name from it
-			if moduleName := readModuleFromGoMod(goMod); moduleName != "" {
+			if moduleName != "" {
 				// Append remaining path segments if importPath has subdirectories
 				relPath := ""
 				if filepath.Base(importPath) != importPath {
@@ -164,9 +164,9 @@ func getProjectName(importPath string, options Options) (string, string) {
 
 					currentPath = parentDir
 
-					if goMod, ok := goModFile(currentPath); ok {
+					if moduleName, ok := moduleNameAt(currentPath); ok {
 						// Found go.mod, use module name and append relative path
-						if moduleName := readModuleFromGoMod(goMod); moduleName != "" {
+						if moduleName != "" {
 							// Get relative path from module root to import path
 							relPath := getRelativePath(importPath, currentPath)
 							if relPath != "" {

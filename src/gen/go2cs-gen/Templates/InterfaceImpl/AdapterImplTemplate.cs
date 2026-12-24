@@ -135,7 +135,7 @@ internal class AdapterImplTemplate : TemplateBase
     // its member cannot forward through the box (no such overload) — implement directly.
     private string FormattableImplementation =>
         ImplementsFormattable
-            ? "\r\n\r\n        string System.IFormattable.ToString(string? format, System.IFormatProvider? formatProvider) => m_box?.ToString() ?? \"\";"
+            ? "\r\n\r\n        string global::System.IFormattable.ToString(string? format, global::System.IFormatProvider? formatProvider) => m_box?.ToString() ?? \"\";"
             : string.Empty;
 
     private string MethodsImplementation

@@ -56,7 +56,8 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAgelAAIBIKWgoKWgpaWgpaCloKWlII=")]
+[assembly: GoPositionMap("joined.go", "joined.cs", "ABAilJSUoKSgpJSCkpKUgoKCkoKCgoKClIKCgoKCkKSCgoI=", "50-50:1")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAgelAAIBIKWgoKWgpaWgpaCloKWlIKC")]
 [assembly: GoPositionMap("rawliteral.go", "rawliteral.cs", "AAgYlNSCyAAJCLS0grSYAAkIloIADhLGtMbEgrQACwqCgoI=", "", "", "48=takeName/1/1/2;61=takeName/1/1/3;100=takeName/1/1/1,size/2/3/2,size/3/3/2")]
 [assembly: GoPositionMap("untypedconst.go", "untypedconst.cs", "AAwagoKU5oKCloKCgoKIhIKCgoKCgpiCgoKCloI=", "45-45:1")]
 // </GoSourcePositionMaps>
@@ -78,6 +79,8 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial struct descName {}
     internal partial struct fullName {}
+    internal partial struct joinedName {}
+    internal partial struct joinedPair {}
     [GoLocalName("rec")] internal partial struct main_rec {}
     internal partial struct partialName {}
     [GoLocalName("holder")] internal partial struct rawLiteralArm_holder {}

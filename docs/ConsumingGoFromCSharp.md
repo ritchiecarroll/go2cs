@@ -267,8 +267,11 @@ fmt.Fprintf(log, "%d gophers\n", 3);    // Go calls the C# Write
   conversion already does; `go.lib` does not bring it. Give it the same version as your other `go.*` packages;
 - a place inside a class whose name ends in `_package`, in a namespace, as converted code has it.
 
-Without either, an assertion to your interface fails even when the value has every method: the two-result form reads
-false and the one-result form panics with `interface conversion`. Nothing warns at build time.
+Without `go.gen`, an assertion to your interface fails even when the value has every method, and nothing warns at build
+time: the two-result form reads false and the one-result form panics with `interface conversion`. With `go.gen` and the
+interface in another place, the build stops with [`GO2CS0023`](DiagnosticCodes.md), which names it. Before
+1.26.12.1 the build did not stop there, and the assertion failed in the same way. A struct with fields stops it
+too; for one without fields, or a type with a definition, `GO2CS0023` is a warning.
 
 ```xml
 <PackageReference Include="go.gen" Version="1.26.12.1" PrivateAssets="all" />
@@ -297,8 +300,8 @@ namespace MyApp
 ```
 <!-- 2026-12-23 (C5, second walk from the packages, linux/amd64): with go.gen, the same interface asserted true in a class
      my_package in namespace MyApp only. Directly in the namespace, or in a class named Types there: builds with no warning and
-     reads false. In a class my_package outside any namespace, or in no class and no namespace: CS0400. For the release after
-     1.26.12.1: a warning from go2cs-gen for a [GoType] interface outside such a class (J62). -->
+     reads false. In a class my_package outside any namespace, or in no class and no namespace: CS0400. Since
+     2026-12-24 go2cs-gen refuses all four with GO2CS0023 (J62). -->
 <!-- 2026-11-30, P2's consumer check (COORD 15:33Z), JIT, against the go.* 1.26.11.2-ci.46397764043 feed: one value
      with every method and two interfaces the consumer declares (Namer, and generic Source[T]). Without go.gen:
      Namer ok=False, Source[int] ok=False, and thing.(Namer) panics "interface conversion"; the build exits 0 with no

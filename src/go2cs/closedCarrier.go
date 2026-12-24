@@ -48,12 +48,12 @@ import (
 // (type, interface) pair, the first keeps that name and each later one takes a number after it, `SliceFlagжSliceFlagTarget`
 // and `SliceFlagжSliceFlagTargetᴛ2`, which its record carries as `Ordinal = 2` (see assignClosedAdapterOrdinals).
 //
-// Two shapes are refused by warning, and keep the emission they had:
+// A method the type PROMOTES from an embedded field while it names the type parameter (`outer[T]{box[T]}`) is carried
+// as one of its own: the carrier calls the forwarder go2cs-gen writes for the promotion.
 //
-//   - the instantiation as a TYPE ARGUMENT whose constraint is the interface (`use[V valuer]` called with
-//     `box[point]`): C# checks the constraint nominally, and `box<point>` does not implement `valuer`;
-//   - a method the interface requires that the type PROMOTES from an embedded field while it names the type
-//     parameter (`outer[T]{box[T]}`): the carrier forwards to members the type declares itself.
+// One shape is refused by warning, and keeps the emission it had: the instantiation as a TYPE ARGUMENT whose constraint
+// is the interface (`use[V valuer]` called with `box[point]`). C# checks the constraint nominally, and `box<point>` does
+// not implement `valuer`.
 
 // closedCarrierRoute is closedCarrierRouteOf's answer for one (type, interface) pair.
 type closedCarrierRoute int
@@ -64,9 +64,6 @@ const (
 
 	// closedCarrierClosed: the pair is carried by a closed adapter class.
 	closedCarrierClosed
-
-	// closedCarrierRefused: the pair needs a closed carrier, and one of its required methods is promoted.
-	closedCarrierRefused
 )
 
 // closedCarrierRouteOf decides whether converting `targetType` (a value or a pointer) to `interfaceType` takes a
@@ -133,7 +130,7 @@ func closedCarrierRouteOf(targetType, interfaceType types.Type, pkg *types.Packa
 	}
 
 	methods := types.NewMethodSet(types.NewPointer(named.Origin()))
-	namesTypeParam, promoted := false, false
+	namesTypeParam := false
 
 	for i := range iface.NumMethods() {
 		required := iface.Method(i)
@@ -149,10 +146,6 @@ func closedCarrierRouteOf(targetType, interfaceType types.Type, pkg *types.Packa
 			return closedCarrierNone
 		}
 
-		if len(selection.Index()) != 1 {
-			promoted = true
-		}
-
 		if mentionsTypeParam(signature, map[types.Type]bool{}) {
 			namesTypeParam = true
 		}
@@ -163,8 +156,6 @@ func closedCarrierRouteOf(targetType, interfaceType types.Type, pkg *types.Packa
 		return closedCarrierNone
 	case genericInterface != nil && closedCarrierReopens(named, genericInterface):
 		return closedCarrierNone
-	case promoted:
-		return closedCarrierRefused
 	default:
 		return closedCarrierClosed
 	}
@@ -353,44 +344,6 @@ const closedCarrierRecordArgument = "Closed = true"
 // closedCarrierPairKey is closedCarrierImplementations' key for a recorded pair.
 func closedCarrierPairKey(interfaceTypeName, recordName string) string {
 	return interfaceTypeName + "|" + recordName
-}
-
-// warnClosedCarrierPromoted reports, once per file and pair, a conversion whose closed carrier would have to forward
-// a promoted method. The slot conversion has no node position, so the diagnostic names the file.
-func (v *Visitor) warnClosedCarrierPromoted(targetType, interfaceType types.Type) {
-	qualifier := types.RelativeTo(v.pkg)
-	fileName := ""
-
-	if v.file != nil {
-		fileName = v.file.Name()
-	}
-
-	text := fmt.Sprintf("%s to %s needs a closed carrier, and %s promotes a method %s requires that names its type parameter; "+
-		"the carrier forwards only methods the type declares itself, so this conversion is not carried and the C# build fails on it",
-		types.TypeString(targetType, qualifier), types.TypeString(interfaceType, qualifier),
-		closedCarrierDefinitionName(targetType, qualifier), types.TypeString(interfaceType, qualifier))
-
-	packageLock.Lock()
-	seen := closedCarrierWarnings.Contains(fileName + "|" + text)
-	closedCarrierWarnings.Add(fileName + "|" + text)
-	packageLock.Unlock()
-
-	if !seen {
-		reportWarningDiagnostic(fileName, diagnosticClosedCarrierRefused, text)
-	}
-}
-
-// closedCarrierDefinitionName names the generic definition behind a value or pointer target.
-func closedCarrierDefinitionName(targetType types.Type, qualifier types.Qualifier) string {
-	if ptr, ok := types.Unalias(targetType).(*types.Pointer); ok {
-		targetType = ptr.Elem()
-	}
-
-	if named, ok := types.Unalias(targetType).(*types.Named); ok {
-		return named.Obj().Name()
-	}
-
-	return types.TypeString(targetType, qualifier)
 }
 
 // warnClosedCarrierTypeArguments reports every instantiation in the package whose type argument meets its constraint

@@ -14,6 +14,12 @@ public class SigChanDirReaderTests
 {
     public struct Receiver { public int n; }
 
+    public struct One<T> { public T v; }
+
+    public struct Two<T> { public T v; }
+
+    public struct Three<T> { public T v; }
+
     public delegate void NamedRecv(channel<nint> c);
 
     [GoSigChanDir("Recv", new[] { typeof(channel<nint>) }, new[] { GoChanDir.Recv }, new GoChanDir[0])]
@@ -26,6 +32,9 @@ public class SigChanDirReaderTests
     // type parameter by null.
     [GoSigChanDir("GenericRecv", new[] { typeof(channel<>) }, new[] { GoChanDir.Recv }, new GoChanDir[0])]
     [GoSigChanDir("GenericSend", new Type?[] { null, typeof(channel<>) }, new[] { GoChanDir.Unstamped, GoChanDir.Send }, new GoChanDir[0])]
+    // The pointer methods of two generic types: both receivers are ж<>, and the entry says which the box holds.
+    [GoSigChanDir("Shared", new[] { typeof(ж<>), typeof(channel<>) }, new[] { GoChanDir.Unstamped, GoChanDir.Recv }, new GoChanDir[0], Receiver = typeof(One<>))]
+    [GoSigChanDir("Shared", new[] { typeof(ж<>), typeof(channel<>) }, new[] { GoChanDir.Unstamped, GoChanDir.Send }, new GoChanDir[0], Receiver = typeof(Two<>))]
     public static class Holder
     {
         public static void Recv(channel<nint> c) { }
@@ -37,6 +46,11 @@ public class SigChanDirReaderTests
         public static void Unlisted(channel<nint> c) { }
         public static void GenericRecv<T>(channel<T> c) { }
         public static void GenericSend<T>(T x, channel<T> c) { }
+        public static void Shared<T>(ж<One<T>> r, channel<T> c) { }
+        public static void Shared<T>(ж<Two<T>> r, channel<T> c) { }
+        public static void Shared<T>(ж<Three<T>> r, channel<T> c) { }
+        public static void Shared(ж<Receiver> r, channel<nint> c) { }
+        public static void Shared<T>(ref One<T> r, channel<T> c) { }
     }
 
     private static MethodInfo M(string name) => typeof(Holder).GetMethod(name)!;
@@ -76,6 +90,20 @@ public class SigChanDirReaderTests
     {
         CollectionAssert.AreEqual(new[] { GoChanDir.Recv }, GoReflect.FuncChanDirs((Action<channel<nint>>)Holder.GenericRecv<nint>).ins);
         CollectionAssert.AreEqual(new[] { GoChanDir.Unstamped, GoChanDir.Send }, GoReflect.FuncChanDirs((Action<@string, channel<@string>>)Holder.GenericSend<@string>).ins);
+    }
+
+    // An entry with a Receiver is the method's whose box holds that type alone, not that of another generic type, of a
+    // type that is not generic, or of the ref form.
+    [TestMethod]
+    public void AnEntryThatNamesItsReceiverIsReadForThatReceiverAlone()
+    {
+        CollectionAssert.AreEqual(new[] { GoChanDir.Unstamped, GoChanDir.Recv }, GoReflect.FuncChanDirs((Action<ж<One<nint>>, channel<nint>>)Holder.Shared<nint>).ins);
+        CollectionAssert.AreEqual(new[] { GoChanDir.Unstamped, GoChanDir.Send }, GoReflect.FuncChanDirs((Action<ж<Two<nint>>, channel<nint>>)Holder.Shared<nint>).ins);
+        Assert.IsNull(GoReflect.FuncChanDirs((Action<ж<Three<nint>>, channel<nint>>)Holder.Shared<nint>).ins);
+        Assert.IsNull(GoReflect.FuncChanDirs((Action<ж<Receiver>, channel<nint>>)Holder.Shared).ins);
+
+        MethodInfo byRef = Array.Find(typeof(Holder).GetMethods(), method => method.Name == "Shared" && method.GetParameters()[0].ParameterType.IsByRef)!;
+        Assert.AreEqual((null, null), GoReflect.MethodSigChanDirs(byRef));
     }
 
     [TestMethod]

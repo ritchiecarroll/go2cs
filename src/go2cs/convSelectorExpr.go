@@ -2033,7 +2033,16 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 
 				if exprRecvIsPointer && !declRecvIsPointer && !packageDirectBoxReceiverMethods[fn.Origin()] {
 					params, args := methodExpressionLambdaParams(sig)
-					args = append([]string{v.methodExpressionWrapperReceiver(sel) + ".Value"}, args...)
+
+					// The receiver of a func type may be a nil func, and Go calls the method on it: a pointer to one
+					// reads the held value with no nil check, as `*p` does (convStarExpr).
+					member := ".Value"
+
+					if _, recvIsFunc := sig.Recv().Type().Underlying().(*types.Signature); recvIsFunc {
+						member = ".ValueSlot"
+					}
+
+					args = append([]string{v.methodExpressionWrapperReceiver(sel) + member}, args...)
 
 					return fmt.Sprintf("((%s)(%s(%s) => %s(%s)))", delegateType, v.methodExpressionWrapperMark(sel, true), strings.Join(params, ", "), methodName, strings.Join(args, ", "))
 				}
@@ -2953,7 +2962,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 						// The hop names the FIELD as DECLARED: an interface embedded in a struct of its own simple name
 						// (`type Conn struct{ net.Conn }`) is declared `ΔConn` (CS0542), and the bare `.Conn` hop binds
 						// nothing (CS1061; behavioral SameNameInterfaceEmbed).
-						embedName := getSanitizedIdentifier(embedField.Name())
+						embedName := getCoreSanitizedIdentifier(embedField.Name())
 
 						if fieldCollidesWithOwnerType(embedField.Name(), recvType) {
 							embedName = removeLeadingSanitizationMarker(typeCollidingFieldName(getCoreSanitizedIdentifier(embedField.Name())))

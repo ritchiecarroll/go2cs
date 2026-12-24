@@ -207,7 +207,7 @@ public static partial class GoReflect
 
                 foreach (MethodInfo method in declaring.GetMethods(DeclaredMethods))
                 {
-                    if (!SignatureMatches(method, record.Method, record.ParameterTypes))
+                    if (!SignatureMatches(method, record.Method, record.ParameterTypes, record.Receiver))
                         continue;
 
                     if (target is not null)
@@ -270,7 +270,7 @@ public static partial class GoReflect
 
                 foreach (MethodInfo method in declaring.GetMethods(DeclaredMethods))
                 {
-                    if (!SignatureMatches(method, record.Method, record.ParameterTypes))
+                    if (!SignatureMatches(method, record.Method, record.ParameterTypes, record.Receiver))
                         continue;
 
                     if (target is not null)
@@ -329,10 +329,11 @@ public static partial class GoReflect
     /// An attribute argument cannot name a type parameter, so a generic method's key spells a type built from one by
     /// its open definition (<c>typeof(array&lt;&gt;)</c>, matching any <c>array&lt;X&gt;</c>) and a bare type parameter
     /// as null (matching any type); every other entry matches by Type identity. Go has no overloading, so the methods
-    /// of one name in a declaring type differ by receiver type, which the key keeps; go2cs-gen refuses at compile time
-    /// a key that would still match two of them (face lift D2).
+    /// of one name in a declaring type differ by receiver type, which the key keeps, but for the pointer methods of two
+    /// generic types: both receivers are <c>typeof(ж&lt;&gt;)</c>, and the record states what the box holds as
+    /// <paramref name="receiver"/>. go2cs-gen refuses at compile time a key that would still match two of them (face lift D2).
     /// </remarks>
-    internal static bool SignatureMatches(MethodInfo method, string name, Type?[] parameterTypes)
+    internal static bool SignatureMatches(MethodInfo method, string name, Type?[] parameterTypes, Type? receiver = null)
     {
         if (method.Name != name)
             return false;
@@ -366,7 +367,8 @@ public static partial class GoReflect
                 return false;
         }
 
-        return true;
+        return receiver is null || parameters.Length > 0 && parameters[0].ParameterType is { IsGenericType: true } box && box.GetGenericTypeDefinition() == typeof(ж<>) &&
+               box.GetGenericArguments()[0] is { IsGenericType: true } element && element.GetGenericTypeDefinition() == receiver;
     }
 
     // A func value bound to a constructed generic method (`first<int>`) finds the records of its definition, which is

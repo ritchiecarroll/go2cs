@@ -64,6 +64,12 @@ func (v *Visitor) emitDefinedTypePromotedForwarders(typeSpec *ast.TypeSpec, iden
 
 		if typeName == "" {
 			holder = v.suffixHolderOf(named)
+
+			if holder != "" {
+				v.enterForwarderHolder(named)
+				defer v.leaveHolder()
+			}
+
 			typeName = convertToCSTypeName(v.getAliasQualifiedTypeName(named, false))
 
 			if typeParams != "" {

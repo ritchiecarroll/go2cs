@@ -45,7 +45,7 @@ func (v *Visitor) goDeferInlineConstArgs(call *ast.CallExpr) []bool {
 	}
 
 	// golib's defer and go forms take at most 16 arguments, and a print or println of constants alone needs none.
-	if calleeFunc(v.info, call) == nil && !(len(call.Args) > 16 && v.callFunIsUniversePrint(call) && v.allConstant(call.Args)) {
+	if calleeFunc(v.info, call) == nil && !(goDeferIsWide(call) && v.callFunIsUniversePrint(call) && v.allConstant(call.Args)) {
 		return nil
 	}
 
@@ -93,6 +93,11 @@ func (v *Visitor) goDeferInlineForm(call *ast.CallExpr, renderLambdaParams, recv
 
 	if !renderLambdaParams && !v.goDeferCalleeIsFunction(call) {
 		return nil, renderLambdaParams
+	}
+
+	// The rest are too many for golib's forms, so every argument is an item of the one tuple (goDeferWideCall.go).
+	if goDeferEagerCount(inline, len(call.Args)) > goDeferMaxValues {
+		return nil, true
 	}
 
 	return inline, true
@@ -155,9 +160,11 @@ func (v *Visitor) allConstant(args []ast.Expr) bool {
 // castDeferredConstArg records the cast of a go/defer call's eager untyped numeric constant to the type of the parameter it is
 // bound to, or of a variadic parameter's element: its C# type is inferred from the argument alone. In the temp-parameter form
 // a constant whose default type is the parameter's keeps the cast to that default. A constant EXPRESSION (`'a' + 1`, `1 << 3`)
-// has the C# type of its operands, so it takes the cast wherever its default type is another. Joined string literals are a
-// C# string, which a defined string type takes only through golib's @string; one literal is an @string already, which a
-// thunk's call converts and a method group does not.
+// has the C# type of its operands, so it takes the cast wherever its default type is another, and for a method group with a
+// parameter of a defined type or of Go's int: `5 << 1` is C#'s int, and `defer q.push(5 << 1)` found no method (CS0123). One
+// over a named constant, `scale * 2`, is golib's untyped wrapper and takes it for a method group at every type. Joined string
+// literals are a C# string, which a thunk's call converts to golib's @string and a method group does not, and which a defined
+// string type takes only through @string; one literal and a named constant are an @string already.
 func (v *Visitor) castDeferredConstArg(arg ast.Expr, i int, paramType types.Type, context LambdaContext, callExprContext *CallExprContext) {
 	basic, isBasic := paramType.Underlying().(*types.Basic)
 
@@ -165,26 +172,32 @@ func (v *Visitor) castDeferredConstArg(arg ast.Expr, i int, paramType types.Type
 		return
 	}
 
-	if basic.Info()&types.IsString != 0 {
-		_, isDefined := types.Unalias(paramType).(*types.Named)
-		literal, isLiteral := ast.Unparen(arg).(*ast.BasicLit)
-		joined := joinsStringLiterals(arg)
+	_, isDefined := types.Unalias(paramType).(*types.Named)
 
-		if !isDefined || !joined && (context.renderParams || !isLiteral || literal.Kind != token.STRING) {
+	if basic.Info()&types.IsString != 0 {
+		joined := isStringLiteralConcat(arg)
+
+		if !isDefined && (!joined || context.renderParams) || isDefined && !joined && (context.renderParams || !v.isUntypedStringConst(arg)) {
 			return
 		}
 
-		if joined {
+		if joined && isDefined {
 			if callExprContext.castArgViaGoString == nil {
 				callExprContext.castArgViaGoString = make(map[int]bool)
 			}
 
 			callExprContext.castArgViaGoString[i] = true
 		}
+	} else if basic.Info()&types.IsBoolean != 0 {
+		// `defer h.set(false)`, `defer h.set(n > 1)` with `type flag bool`: a method group takes the defined type alone (CS0123),
+		// and a thunk's call converts.
+		if !isDefined || context.renderParams || !v.isUntypedBoolExpr(arg) {
+			return
+		}
 	} else if !v.isNarrowConstOperation(arg, basic, paramType) {
 		defaultType := v.untypedNumericConstExprDefaultType(arg)
 
-		if basic.Info()&types.IsNumeric == 0 || defaultType == nil || types.Identical(defaultType, basic) && (context.renderParams || !v.isUntypedNumericConstArg(arg)) {
+		if basic.Info()&types.IsNumeric == 0 || defaultType == nil || types.Identical(defaultType, basic) && (context.renderParams || !isDefined && basic.Kind() != types.Int && !v.isUntypedNumericConstArg(arg) && !v.containsUntypedNamedConstRef(arg)) {
 			return
 		}
 	}
@@ -211,20 +224,21 @@ func (v *Visitor) isNarrowConstOperation(arg ast.Expr, basic *types.Basic, param
 	return false
 }
 
-// joinsStringLiterals reports whether arg is `"a" + "b"`, string literals and nothing else.
-func joinsStringLiterals(arg ast.Expr) bool {
-	join, isBinary := ast.Unparen(arg).(*ast.BinaryExpr)
-
-	if !isBinary || join.Op != token.ADD {
-		return false
+// isUntypedStringConst reports whether arg is an untyped string constant: a literal, a named untyped constant, or a join of
+// these. (go/types records the type that the context gave it.)
+func (v *Visitor) isUntypedStringConst(arg ast.Expr) bool {
+	switch arg := ast.Unparen(arg).(type) {
+	case *ast.BasicLit:
+		return arg.Kind == token.STRING
+	case *ast.Ident:
+		return identIsUntypedConst(v.info, arg)
+	case *ast.SelectorExpr:
+		return identIsUntypedConst(v.info, arg.Sel)
+	case *ast.BinaryExpr:
+		return arg.Op == token.ADD && v.isUntypedStringConst(arg.X) && v.isUntypedStringConst(arg.Y)
 	}
 
-	isString := func(operand ast.Expr) bool {
-		literal, isLiteral := ast.Unparen(operand).(*ast.BasicLit)
-		return isLiteral && literal.Kind == token.STRING || joinsStringLiterals(operand)
-	}
-
-	return isString(join.X) && isString(join.Y)
+	return false
 }
 
 // untypedNumericConstExprDefaultType is untypedNumericConstArgDefaultType for a whole constant expression: parentheses, and an

@@ -42,6 +42,10 @@ using static go.main_package;
 // <ImplicitConversions>
 // </ImplicitConversions>
 
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(cell<>))]
+
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
 // can name the GO file and line a frame was converted from rather than the emitted C# one.
@@ -50,7 +54,9 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("GenericUntypedConstInfer.go", "GenericUntypedConstInfer.cs", "AAYuopKClAAEEKKCuqKqoqqCpqKmooKCqqKSAAMUopK4ooIACySiggAKDqKC6qKCAAoSgoLWgpaCloKWlpaWgoKUgoKUgoKUgpaWgpaCgpaCloKCgoKCgoI=", "24-30:1;37-39:1;72-74:1;84-86:1;90-92:1")]
+[assembly: GoPositionMap("GenericUntypedConstInfer.go", "GenericUntypedConstInfer.cs", "AAYuopKClAAEEKKCuqKqoqqCpqKmooKCqqKSAAMUopK4ooIACySiggAKDqKC6qKCAAoSgoLWgpaCloKWlpaWgoKUgoKUgoKUgpaWgpaCgpaCloKCgoKCgoKUgg==", "24-30:1;37-39:1;72-74:1;84-86:1;90-92:1")]
+[assembly: GoPositionMap("beside.go", "beside.cs", "AAkWoKKgoqCisP6UgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCzqCApJSCgoKCgoKCgoKCgoKCgoKCgoA=", "90-90:1")]
+[assembly: GoPositionMap("typed.go", "typed.cs", "ABcyoICkoKKgopCSgICikqCkooKClKaCgoKUgoKCgoKCgoI=", "50-50:1")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -67,12 +73,20 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial interface accum<T> {}
+    [GoLocalName("anyWide")] internal partial interface anyWideᴅ {}
+    internal partial struct anyFlag {}
+    internal partial struct anyInt {}
     internal partial struct bitset<T> {}
+    [GoValueClone("v")] internal partial struct cell<T> {}
     internal partial struct counter {}
+    internal partial struct flag {}
     [GoValueClone("kept")] internal partial struct keeper<P> {}
+    internal partial struct label {}
     internal partial struct namer<S> {}
     internal partial struct pathName {}
+    internal partial struct small {}
     internal partial struct streamState {}
+    internal partial struct wide {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -83,5 +97,6 @@ public static partial class main_package
 
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸslices() => builtin.initPackage(typeof(slices_package));
     // </ImportInitializers>
 }

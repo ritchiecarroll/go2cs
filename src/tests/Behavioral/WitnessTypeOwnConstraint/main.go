@@ -88,4 +88,6 @@ func main() {
 
 	inPlace()
 	forwards()
+	twice()
+	twiceForms()
 }

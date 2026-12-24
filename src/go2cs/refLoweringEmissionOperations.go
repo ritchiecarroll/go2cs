@@ -150,7 +150,7 @@ func (v *Visitor) refLoweredArgReplacement(arg ast.Expr, paramType types.Type, d
 
 	case refShapePointerVar:
 		// Row 3: a pointer-valued expression — carries a box; the ref derefs it at the argument.
-		return v.refLoweredPointerVarArg(arg, detail)
+		return v.refLoweredPointerVarArg(arg)
 
 	case refShapePtrConv:
 		// Row 5 (§10.3's hoisted-temp rule): (*T2)(&v.x) — hoist the reinterpreted VALUE into a
@@ -443,23 +443,16 @@ func (v *Visitor) refLoweredLocalAddrArg(arg ast.Expr) string {
 // refLoweredPointerVarArg renders row 3 — a pointer-valued expression:
 //
 //	a lowered `ref` parameter forwarded (D2): ref p             — it already IS the ref
-//	anything else (local, box read, field, deref, assert):      ref (<box>).DerefOrNull()
+//	anything else (local, box read, field, deref, assert, &*p): ref (<box>).DerefOrNull()
 //
 // The deref binds the identical null ref one frame earlier for a nil pointer; the fault still
 // happens at first callee use (§3.3's byte-for-byte case).
-func (v *Visitor) refLoweredPointerVarArg(arg ast.Expr, detail string) string {
+func (v *Visitor) refLoweredPointerVarArg(arg ast.Expr) string {
 	expr := ast.Unparen(arg)
 
 	if ident, ok := expr.(*ast.Ident); ok {
 		if obj := v.info.ObjectOf(ident); obj != nil && v.paramIsRefLoweredObj(obj) {
 			return "ref " + getSanitizedIdentifier(v.getIdentName(ident))
-		}
-	}
-
-	// &*p re-addresses a deref — the pointer itself is the inner operand.
-	if detail == "re-addressed-deref" {
-		if unary, ok := expr.(*ast.UnaryExpr); ok {
-			return fmt.Sprintf("ref (%s).DerefOrNull()", v.refBoxedArgRender(ast.Unparen(unary.X)))
 		}
 	}
 

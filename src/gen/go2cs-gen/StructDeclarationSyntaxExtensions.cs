@@ -707,9 +707,12 @@ public static class StructDeclarationSyntaxExtensions
         if (structDeclaration.TypeParameterList is { Parameters.Count: > 0 } typeParameterList)
             structName += $"<{string.Join(", ", typeParameterList.Parameters.Select(parameter => parameter.Identifier.Text))}>";
 
+        structName = WithoutWhitespace(structName);
+        string? packageClass = PackageClass(structDeclaration);
+
         // Get all extension method declarations in the compilation
         IEnumerable<MethodDeclarationSyntax> extensions = DeclarationIndex.Of(compilation).StaticMethods
-            .Where(method => method.IsExtensionMethodForStruct(structName) || RenamedReceiverParameters(method, structDeclaration, isBox: false) is not null);
+            .Where(method => method.IsExtensionMethodForStruct(structName, packageClass) || RenamedReceiverParameters(method, structDeclaration, isBox: false) is not null);
 
         return extensions.Select(method => GetReceiverMethodInfo(method, structDeclaration, compilation, isBox: false));
     }
@@ -730,6 +733,7 @@ public static class StructDeclarationSyntaxExtensions
         Compilation compilation)
     {
         string boxType = WithoutWhitespace($"{PointerPrefix}<{DeclaredTypeText(structDeclaration)}>");
+        string? packageClass = PackageClass(structDeclaration);
 
         return DeclarationIndex.Of(compilation).StaticMethods
             .Where(method =>
@@ -738,7 +742,7 @@ public static class StructDeclarationSyntaxExtensions
 
                 return firstParam is not null &&
                        firstParam.Modifiers.Any(m => m.IsKind(SyntaxKind.ThisKeyword)) &&
-                       WithoutWhitespace(firstParam.Type?.ToString() ?? "") == boxType ||
+                       ReceiverIs(firstParam, boxType, packageClass) ||
                        RenamedReceiverParameters(method, structDeclaration, isBox: true) is not null;
             })
             .Select(method => GetReceiverMethodInfo(method, structDeclaration, compilation, isBox: true));
@@ -747,7 +751,7 @@ public static class StructDeclarationSyntaxExtensions
     // Go lets each method name its receiver's type parameters itself: `func (p plain[E]) Alt(v E) E` is a method of
     // `type plain[T any] struct`. The names a method gives them, in the type's order, or null where its receiver is not
     // the generic type of this name.
-    private static string[]? ReceiverParameterNames(MethodDeclarationSyntax method, string typeName, int arity, bool isBox)
+    private static string[]? ReceiverParameterNames(MethodDeclarationSyntax method, string typeName, int arity, bool isBox, string? packageClass)
     {
         if (method.TypeParameterList is not { } own || method.ParameterList.Parameters.FirstOrDefault() is not { } receiver || !receiver.Modifiers.Any(SyntaxKind.ThisKeyword))
             return null;
@@ -756,6 +760,9 @@ public static class StructDeclarationSyntaxExtensions
 
         if (isBox)
             type = type is GenericNameSyntax { Arity: 1 } box && box.Identifier.Text == PointerPrefix ? box.TypeArgumentList.Arguments[0] : null;
+
+        if (type is QualifiedNameSyntax { Left: IdentifierNameSyntax qualifier } qualified && qualifier.Identifier.Text == packageClass)
+            type = qualified.Right;
 
         if (type is not GenericNameSyntax generic || generic.Identifier.Text != typeName || generic.Arity != arity)
             return null;
@@ -771,7 +778,7 @@ public static class StructDeclarationSyntaxExtensions
         if (structDeclaration.TypeParameterList is not { Parameters.Count: > 0 } declared)
             return null;
 
-        string[]? names = ReceiverParameterNames(method, structDeclaration.Identifier.Text, declared.Parameters.Count, isBox);
+        string[]? names = ReceiverParameterNames(method, structDeclaration.Identifier.Text, declared.Parameters.Count, isBox, PackageClass(structDeclaration));
 
         return names is null || names.SequenceEqual(declared.Parameters.Select(parameter => parameter.Identifier.Text)) ? null : names;
     }
@@ -806,6 +813,35 @@ public static class StructDeclarationSyntaxExtensions
     // its box-receiver methods (Load, LoadOrStore) into uniqueMap[T] -- CS1929 at unique/handle.cs:49,52.
     private static string DeclaredTypeText(StructDeclarationSyntax structDeclaration) =>
         structDeclaration.Identifier.Text + (structDeclaration.TypeParameterList?.ToString() ?? "");
+
+    // Whether a receiver has the type written typeText (without whitespace) in packageClass. In a method holder the converter writes a type's
+    // package class in front of a name that means something else there: a child namespace (`this ref store_package.store s`,
+    // a type named like its package, which has a subpackage), or a type of another class. Read as another type, the struct
+    // had no methods of its own: an interface it embeds answered for the methods it overrides, and a struct it embeds
+    // promoted them beside its own (CS0121). Another class's type of the same name stays another type: a test assembly
+    // holds both `gob_package.Point` and `gob_test_package.Point`.
+    private static bool ReceiverIs(ParameterSyntax receiver, string typeText, string? packageClass)
+    {
+        string text = receiver.Type?.ToString() ?? "";
+
+        if (packageClass is not null && text != typeText)
+            text = WithoutClass(text, packageClass);
+
+        return text == typeText || text.Contains(' ') && WithoutWhitespace(text) == typeText;
+    }
+
+    // `store_package.store` and `ж<store_package.store>` without the class, but not the `sync_package.` of
+    // `global::go.sync_package.Pool` or of `x_sync_package.Pool`.
+    private static string WithoutClass(string typeText, string packageClass)
+    {
+        int start = typeText.IndexOf($"{packageClass}.", StringComparison.Ordinal);
+
+        return start == 0 || start > 0 && typeText[start - 1] is '<' or ' ' ? typeText.Remove(start, packageClass.Length + 1) : typeText;
+    }
+
+    // The package class a struct is declared in.
+    internal static string? PackageClass(StructDeclarationSyntax structDeclaration) =>
+        (structDeclaration.Parent as ClassDeclarationSyntax)?.Identifier.Text;
 
     // Type text compared with its whitespace removed, so `Map<K,V>` and `Map<K, V>` are one spelling.
     private static string WithoutWhitespace(string typeText) =>
@@ -911,19 +947,15 @@ public static class StructDeclarationSyntaxExtensions
         return structDeclaration.EmbedDeclarations(compilation).Any(embed => !embed.Type.ToString().StartsWith("ж<") && !listed.Contains(embed.Name));
     }
 
-    private static bool IsExtensionMethodForStruct(this MethodDeclarationSyntax method, string structName)
+    private static bool IsExtensionMethodForStruct(this MethodDeclarationSyntax method, string structName, string? packageClass)
     {
         ParameterSyntax? firstParam = method.ParameterList.Parameters.FirstOrDefault();
 
         if (firstParam is null || !firstParam.Modifiers.Any(m => m.IsKind(SyntaxKind.ThisKeyword)))
             return false;
 
-        string paramType = firstParam.Type?.ToString() ?? "";
-
-        return paramType == structName ||
-               paramType == $"ref {structName}" ||
-               paramType == $"in {structName}" ||
-               paramType == $"ref readonly {structName}";
+        // `ref`, `in` and `ref readonly` are modifiers of the parameter, not of its type.
+        return ReceiverIs(firstParam, structName, packageClass);
     }
 
     /// <summary>
@@ -936,7 +968,7 @@ public static class StructDeclarationSyntaxExtensions
         this StructDeclarationSyntax structDeclaration,
         Compilation compilation)
     {
-        return GetBoxReceiverMethodNames(DeclaredTypeText(structDeclaration), compilation);
+        return GetBoxReceiverMethodNames(DeclaredTypeText(structDeclaration), compilation, PackageClass(structDeclaration));
     }
 
     /// <summary>
@@ -945,9 +977,10 @@ public static class StructDeclarationSyntaxExtensions
     /// (os's `fileWithoutWriteTo` embeds `*File`; File's `Read` is a direct-ж primary, so the hop
     /// must bind `this.File.Read(p)`, not the deref'd value — CS1929). Only converter-emitted
     /// primaries are visible in this compilation's syntax trees (sibling-generator ж-twins are
-    /// not), which is exactly the discrimination needed.
+    /// not), which is exactly the discrimination needed. <paramref name="packageClass"/> is the package class whose code
+    /// writes <paramref name="typeName"/>, through which a receiver may name the type as well.
     /// </summary>
-    public static HashSet<string> GetBoxReceiverMethodNames(string typeName, Compilation compilation)
+    public static HashSet<string> GetBoxReceiverMethodNames(string typeName, Compilation compilation, string? packageClass)
     {
         string boxType = WithoutWhitespace($"ж<{typeName}>");
         GenericNameSyntax? genericType = SyntaxFactory.ParseTypeName(typeName) as GenericNameSyntax;
@@ -959,14 +992,14 @@ public static class StructDeclarationSyntaxExtensions
 
                 return firstParam is not null &&
                        firstParam.Modifiers.Any(m => m.IsKind(SyntaxKind.ThisKeyword)) &&
-                       WithoutWhitespace(firstParam.Type?.ToString() ?? "") == boxType ||
-                       genericType is not null && ReceiverParameterNames(method, genericType.Identifier.Text, genericType.Arity, isBox: true) is not null;
+                       ReceiverIs(firstParam, boxType, packageClass) ||
+                       genericType is not null && ReceiverParameterNames(method, genericType.Identifier.Text, genericType.Arity, isBox: true, packageClass) is not null;
             })
             .Select(method => method.Identifier.Text), StringComparer.Ordinal);
     }
 
     /// <summary>
-    /// RETURN TYPES of the direct-ж primaries <see cref="GetBoxReceiverMethodNames(string, Compilation)"/>
+    /// RETURN TYPES of the direct-ж primaries <see cref="GetBoxReceiverMethodNames(string, Compilation, string)"/>
     /// names, keyed by method name.
     /// </summary>
     /// <remarks>
@@ -986,9 +1019,9 @@ public static class StructDeclarationSyntaxExtensions
     /// paid for on its adapter names.
     /// </para>
     /// </remarks>
-    public static Dictionary<string, string> GetBoxReceiverMethodReturnTypes(string typeName, Compilation compilation)
+    public static Dictionary<string, string> GetBoxReceiverMethodReturnTypes(string typeName, Compilation compilation, string? packageClass)
     {
-        string boxType = $"ж<{typeName}>";
+        string boxType = WithoutWhitespace($"ж<{typeName}>");
         Dictionary<string, string> returnTypes = new(StringComparer.Ordinal);
 
         foreach (MethodDeclarationSyntax method in DeclarationIndex.Of(compilation).StaticMethods)
@@ -996,7 +1029,7 @@ public static class StructDeclarationSyntaxExtensions
             ParameterSyntax? firstParam = method.ParameterList.Parameters.FirstOrDefault();
 
             if (firstParam is null || !firstParam.Modifiers.Any(modifier => modifier.IsKind(SyntaxKind.ThisKeyword)) ||
-                (firstParam.Type?.ToString() ?? "") != boxType)
+                !ReceiverIs(firstParam, boxType, packageClass))
                 continue;
 
             ITypeSymbol? returnSymbol = compilation.GetSemanticModel(method.SyntaxTree).GetTypeInfo(method.ReturnType).Type;
@@ -1062,7 +1095,7 @@ public static class StructDeclarationSyntaxExtensions
     }
 
     /// <summary>
-    /// SIMPLE-NAME form of <see cref="GetBoxReceiverMethodNames(string, Compilation)"/>, for a struct
+    /// SIMPLE-NAME form of <see cref="GetBoxReceiverMethodNames(string, Compilation, string)"/>, for a struct
     /// whose declaration is METADATA-ONLY here yet which gains direct-ж primaries from THIS
     /// compilation — the `-tests` white-box friend bridge, whose internal <c>_test.go</c> methods on a
     /// referenced PRODUCTION receiver emit into the test assembly. The exact-text match cannot serve
@@ -1193,7 +1226,7 @@ public static class StructDeclarationSyntaxExtensions
             .Select(directive => directive.Alias!.Name.Identifier.ValueText), StringComparer.Ordinal);
 
     /// <summary>
-    /// METADATA counterpart to <see cref="GetBoxReceiverMethodNames(string, Compilation)"/>: gets the
+    /// METADATA counterpart to <see cref="GetBoxReceiverMethodNames(string, Compilation, string)"/>: gets the
     /// names of PUBLIC direct-ж extension methods (<c>static M(this ж&lt;T&gt;)</c>) declared on a
     /// FOREIGN type's containing package class, visible only through compiled metadata — a syntax-tree
     /// scan of the current compilation cannot see them. Needed to forward an interface member promoted
