@@ -628,10 +628,12 @@ try {
     # decided from its declaration alone, so internal/runtime/gc/internal/gen's Ptr, Array, Deref and ConstArray change
     # arity and their methods move with them. Twenty-eight entries, 2 CP0001 for the two types and 26 CP0002, generated
     # by the ApiCompat tool against 1.26.11.1, all on the lib/ asset. The package is internal, so nothing outside the
-    # standard library reaches it and the break floor does not move. gen also carries wall E's entry, so its cap is the
+    # standard library reaches it and the break floor does not move. The generic constraint forms (2026-12-22) add
+    # seventeen CP0002 there, all on the lib/ asset: Arg's constraint is a type parameter of its own, and four value types
+    # lose the == and != with the interface that only their pointers implement. gen also carries wall E's entry, so its cap is the
     # two counts added. The file says its entries go once a release carrying the cut is published.
     Write-Host 'the tree carries at most the shape-witness cut''s generated entries'
-    $shapeCaps = [ordered]@{ 'go.internal.runtime.gc.internal.gen' = 28 }
+    $shapeCaps = [ordered]@{ 'go.internal.runtime.gc.internal.gen' = 28 + 17 }
     $known += @($shapeCaps.Keys | Where-Object { $known -cnotcontains $_ })
     $shapeOver = New-Object System.Collections.Generic.List[string]
     foreach ($id in @($shapeCaps.Keys)) {
@@ -644,6 +646,7 @@ try {
         if ($foreignKinds.Count) { $shapeOver.Add("$id has $($foreignKinds.Count) entries that are not CP0001 or CP0002 on its lib/ asset") }
         $text = [System.IO.File]::ReadAllText($real[$id])
         if (-not ($text.Contains('shape-witness Dyn cut') -and $text.Contains('2026-12-12T15:00:54Z'))) { $shapeOver.Add("$id does not cite the cut and its ruling") }
+        if (-not ($text.Contains('The generic constraint forms') -and $text.Contains('2026-12-22'))) { $shapeOver.Add("$id does not cite the constraint forms") }
     }
     Check 'each shape-witness file holds exactly its generated count on lib/, CP0001 or CP0002 only, and cites the cut' ($shapeOver.Count -eq 0) ($shapeOver -join '; ')
     # The major-version namespace (docs/ConversionStrategies-Reference/struct-types.md, "Major-version import
@@ -753,6 +756,24 @@ try {
         if (-not ($text.Contains('2026-12-21T13:08:30Z') -and $text.Contains('LoadPointer'))) { $loadPointerOver.Add("$atomicId does not cite LoadPointer's result type and its ruling") }
     }
     Check 'go.sync.atomic holds exactly its one CP0002, on LoadPointer<T> on lib/, and cites the ruling' ($loadPointerOver.Count -eq 0) ($loadPointerOver -join '; ')
+    # A method hides a promoted field (docs/ConversionStrategies-Reference/struct-embedding.md; COORD's ruling,
+    # 2026-12-23T13:16Z): a struct that declares a method has no accessor for the field of the name below it.
+    # text/template's Template declares Name over parse.Tree's field Name, and 1.26.11.1 published both, so the accessor's
+    # removal is one CP0002 on its one asset, lib/. text/template carries wall E's and the hop's entries as well, so its cap
+    # below is the counts added. It is reachable, so the break rides the .5 break floor.
+    Write-Host 'the tree carries at most the method-hidden accessor''s entry'
+    $methodHiddenCaps = [ordered]@{ 'go.text.template' = 1 }
+    $methodHiddenOver = New-Object System.Collections.Generic.List[string]
+    foreach ($id in @($methodHiddenCaps.Keys)) {
+        if (-not $real.Contains($id)) { $methodHiddenOver.Add("$id carries no suppression file"); continue }
+        $mine = @(Read-GoApiCompatSuppressions $real[$id] | Where-Object { $_.Target -ceq 'M:go.text.template_package.Template.get_Name' })
+        if ($mine.Count -ne $methodHiddenCaps[$id]) { $methodHiddenOver.Add("$id names the accessor $($mine.Count) times, not its $($methodHiddenCaps[$id])") }
+        $stray = @($mine | Where-Object { $_.DiagnosticId -cne 'CP0002' -or $_.Asset -cne "lib/net10.0/$id.dll" })
+        if ($stray.Count) { $methodHiddenOver.Add("$id's entry is not one CP0002 on its lib/ asset") }
+        $text = [System.IO.File]::ReadAllText($real[$id])
+        if (-not ($text.Contains('A method hides a promoted field') -and $text.Contains('2026-12-23T13:16Z'))) { $methodHiddenOver.Add("$id does not cite the rule and its ruling") }
+    }
+    Check 'go.text.template holds exactly its one method-hidden accessor, on lib/, and cites the ruling' ($methodHiddenOver.Count -eq 0) ($methodHiddenOver -join '; ')
     $other = @($real.Keys | Where-Object { $known -cnotcontains $_ } | Sort-Object)
     Check 'no other package carries a suppression file' ($other.Count -eq 0) ($other -join ', ')
     $kinds = @('CP0002', 'CP0006')
@@ -767,6 +788,7 @@ try {
         if ($adapterTierCaps.Contains($id)) { $cap += $adapterTierCaps[$id] }
         if ($shapeCaps.Contains($id)) { $cap += $shapeCaps[$id] }
         if ($definedPtrCaps.Contains($id)) { $cap += $definedPtrCaps[$id] }
+        if ($methodHiddenCaps.Contains($id)) { $cap += $methodHiddenCaps[$id] }
         $read = @(Read-GoApiCompatSuppressions $real[$id])
         if ($read.Count -gt $cap) { $over.Add("$id has $($read.Count) entries, over its $cap") }
         $foreign = @($read | Where-Object { $kinds -cnotcontains $_.DiagnosticId -and -not (($embedCaps.Contains($id) -or $adapterTierCaps.Contains($id) -or $shapeCaps.Contains($id)) -and $_.DiagnosticId -ceq 'CP0001') -and -not ($definedPtrCaps.Contains($id) -and $definedPtrKinds -ccontains $_.DiagnosticId) } | ForEach-Object { $_.DiagnosticId } | Sort-Object -Unique)

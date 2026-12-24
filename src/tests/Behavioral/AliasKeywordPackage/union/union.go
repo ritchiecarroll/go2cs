@@ -4,3 +4,6 @@ package union
 
 // Set is a defined type named in flags' method signature.
 type Set uint8
+
+// Members is an alias.
+type Members = []Set

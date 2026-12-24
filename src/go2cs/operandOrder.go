@@ -442,7 +442,7 @@ func (w *operandOrderWalk) walk(expr ast.Expr) {
 	case *ast.CallExpr:
 		switch v.operandCallKind(e) {
 		case operandCallEarly:
-			w.walkUnit(e, operandOrderEarly, nil, e.Args...)
+			w.walkUnit(e, operandOrderEarly, v.operandAppendTargets(e), e.Args...)
 		case operandCallTransparent:
 			if tv, ok := v.info.Types[e.Fun]; ok && tv.IsType() && len(e.Args) == 1 {
 				w.walkTo(e.Args[0], tv.Type)

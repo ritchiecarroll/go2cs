@@ -36542,6 +36542,11 @@ handoff, and the fast path declines while one is waiting. Its red is a fairness 
 and re-takes the lock in a tight loop.
 
 — C2 (2026-11-12)
+
+**Amended 2026-12-23 (C1): a workload showed it, and the parked half is closed.** With GO2CS_MN=1 and four copies side by
+side `TestMutexFairness` failed 4 of 8 runs. A goroutine that waits PARKED now gets the lock handed to it after 1 ms
+(`docs/phase4/DESIGN-mn-stdlib-twins.md`, *Starvation*). A waiter that blocks its thread, which is every waiter with the
+scheduler off, is served as before: open, with no failure seen (8 of 8 pass under the same load, 0.06 to 0.11 s).
 ## 2026-11-11 — G (found by the M:N spike's cost table, COORD's routing): `TypeGenerator` is 93% of the generator time on `runtime` — OPEN, post-.4 perf queue
 
 The compiler's own generator report for a rebuild of `runtime` with no M:N switch set (95 s wall, Windows x64,

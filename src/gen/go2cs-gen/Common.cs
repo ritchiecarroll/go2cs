@@ -309,7 +309,9 @@ public static class Common
     {
         return syntaxTree
             .GetRoot()
-            .DescendantNodes()
+            // A using directive stands in the file or in a namespace. Every type and every method asks for its file's usings, so
+            // the bodies of a large file (aws-sdk-go's ec2) are not walked for each of them.
+            .DescendantNodes(static node => node is CompilationUnitSyntax or BaseNamespaceDeclarationSyntax)
             .OfType<UsingDirectiveSyntax>()
             // Skip `global using` directives: they are already in scope in every file of the
             // compilation (including generated ones), so re-emitting them as file-local `using`

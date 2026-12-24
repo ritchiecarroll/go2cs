@@ -579,7 +579,7 @@
        GoEqualityComparer.Equals is for pointers alone; ж<T>.Equals(object) answers for an adapter over the pointer.
        Row InterfaceAssertionMapKey, GolibTests SyncMapGoEqualityTests. Found by the hunter C4 at 691f8bb007. -->
 - SEAT claude/i9-syncmap-go-equality — **Fixed: `make` with a capacity below the length did not panic.**
-  `make([]int, 5, 3)`, and a zero or negative capacity, now panic with `makeslice: cap out of range`, as in Go. One case
+  `make([]int, n, c)` with `c` below `n` now panics with `makeslice: cap out of range`, as in Go. One case
   remains: a capacity of exactly `-1` in a generic function that makes its type parameter (Known issues).
   <!-- golib slice.cs, the constructors a written capacity binds to; go2cs-gen ISliceTypeTemplate for a named slice; row
        MakeSlicePanicRange. -->
@@ -700,10 +700,11 @@
        assignClosedAdapterOrdinals, coreTypeParamAssign.go. -->
 - SEAT claude/p1-generic-home-pairs — **A generic type of another package can be a type argument under that package's
   interface.** `lib.Reduce[lib.Last[string]]("a", "b")` and `lib.Call(lib.Tag[int]{})` did not build in the importing
-  project (CS0315). The declaring package now states these pairs for its importers. One form remains: a generic
-  type of that package at a value type that meets the interface at an argument built from its own parameters,
-  `lib.Box[lib.Maps[string, int], map[string]int]` over `Merger[map[K]V]` (Known issues).
-  <!-- samePackageImplements.go recordSamePackageGenericImplements; row GenericHomePairs, TestGenericSamePackageImplements. -->
+  project (CS0315). The declaring package now states these pairs for its importers. A value type that meets the interface
+  at an argument built from its own parameters works as well, `dirty.Map[string, dirty.CloneableMap[string, int]]` where
+  `CloneableMap[K, V]` has `Clone() CloneableMap[K, V]`.
+  <!-- samePackageImplements.go recordSamePackageGenericImplements; row GenericHomePairs, TestGenericSamePackageImplements;
+       shapeWitness.go shapeWitnessTakesHomeDynamic, row GenericValueHomeWitness (claude/p1-witness-home-instance). -->
 - SEAT claude/g-defer-deref-param — **Fixed: `defer f(*p)` and `go f(*p)` with a pointer parameter `p` compile.** When a
   function only dereferences a pointer parameter, a deferred or `go` call that took `*p`, `**pp` or `(*p)[i]` as an
   operand named a variable the C# does not declare (CS0103). The operand now reads the value when the statement runs,
@@ -781,6 +782,13 @@
   ([the ones that remain](KnownIssues.md#a-few-calls-that-give-another-packages-generic-a-value-type-do-not-build)).
   <!-- src/go2cs/shapeWitnessValuePair.go and foreignGenericValueCall.go; behavioral rows ValueTypeMethodConstraint and
        ForeignValueTypeConstraint. COORD 20261222T003228Z finding 1. -->
+- SEAT claude/p2-param-handoff — **A generic hands its type parameter to another package's generic under a constraint
+  spelled another way.** `func Text[S interface{ String() string }](s S) string { return lib.Describe(s) }`, where
+  `lib.Describe` asks for `fmt.Stringer`, and the same with `PT interface{ *T; fmt.Stringer }`, stopped the C# build with
+  CS0314 or CS0311. So did an argument of an interface type that has the constraint's methods under another name. All
+  build and answer as in Go.
+  <!-- src/go2cs/foreignGenericValueCall.go foreignValuePositionsIn; behavioral row ForeignValueTypeConstraint (lib/hand).
+       COORD 20261223T013733Z. -->
 - SEAT claude/p1-value-slice — **Another package's generic takes a value type where its body makes a slice, a map or a
   channel of it, and as a func value.** `func Names[S fmt.Stringer](x S)` with `ss := []S{x}` in its body, called from
   another package with a `time.Duration` or a func type, did not build (CS0315), and neither did
@@ -937,6 +945,15 @@
   so two of its disclosures are gone.
   <!-- converter convCallExpr.go reinterpretManagedEmission; unsafe.Pointer.OfWordValue. Behavioral rows UnsafePointerWordRead,
        AtlasNamedRefusals; reflect 451 + 15 on windows, linux-x64, linux-arm64, osx-x64 and osx-arm64. -->
+- SEAT claude/h-defined-uintptr-pointer — **Fixed: a handle read as an `unsafe.Pointer` was its address, not its value.**
+  `*(*unsafe.Pointer)(unsafe.Pointer(&h))` is wrong this way when `h` has a defined type over `uintptr`, as `windows.Handle`
+  has. lazygit gives Windows its pseudoconsole like this, and git's own messages did not reach the screen.
+  <!-- converter convCallExpr.go reinterpretManagedEmission. Behavioral row UnsafePointerWordRead, converter test
+       TestUnsafePointerWordReadTakesTheStoredWord. lazygit v0.67.0's integration tests, 2026-12-23. -->
+- SEAT claude/h-alias-adapter-once — **Fixed: an interface used by its own name and by another package's alias of it did
+  not build.** With `type Tty = tty.Tty`, a pointer type converted to both names stopped the C# build with `CS0102`.
+  <!-- go2cs-gen ImplementGenerator.cs emittedPointerPairs; GenTests AliasedInterfacePointerRecordTests. lazygit v0.67.0's gocui
+       with tcell's Tty, 2026-12-23. -->
 - SEAT claude/p5-newat-nil — **Fixed: `reflect.NewAt` of a nil pointer is a nil pointer.** It answered a pointer to a new
   zero value, so protobuf's `proto.Clone` of a nil message gave an empty one, and a file descriptor written back out
   carried `options:{}` where Go writes nothing.
@@ -1058,3 +1075,12 @@
        withProductionInit; converter test TestTestHostInitializesTheTestFilesImportsFirstRuns (packages waits and
        asks). github.com/prometheus/client_golang's own tests, 2026-12-22. -->
 No changes yet.
+- SEAT claude/r-sealed-two-depths — **A type assertion to another package's sealed interface finds more types.** With
+  `lib.Sealed` declaring an unexported method, `v.(lib.Sealed)` read false for a struct that reaches the method twice, as
+  `struct{ inner; lib.V }` does when `inner` embeds `lib.V` too, and for a pointer to a generic struct that embeds `lib.V`.
+  **Also fixed: a struct kept its own unexported method only where it was the shallower.** With an unexported `seal` of
+  your package below one embed and a `seal` that another package's type promotes below another, Go has both; the
+  converted call did not compile, or failed with a `MissingMethodException`.
+  <!-- converter sealedThroughEmbed.go; go2cs-gen ImplementGenerator (RegisterOpen) and StructTypeTemplate
+       (ForeignMethodsBelow); rows SealedInterfaceThroughEmbed and UnexportedNameIdentity. R's proof run at 65e2f23e4c,
+       programs p402 and p611. -->

@@ -6,12 +6,12 @@ library, run under the Go-semantics test host, and compared verdict for verdict 
 comparison — it is the evidence behind the `go/internal/gcimporter` row in
 [Validated Test Packages](../../ValidatedTestPackages.md).
 
-*Validated 2026-10-25 · converter `b5fc1294d`*
+*Validated 2026-12-23 · converter `e94166983`*
 
-**638 matched · 0 disclosed** — Go 1.26.10, `windows/amd64`, converted package
+**639 matched · 0 disclosed** — Go 1.26.12, `windows/amd64`, converted package
 [`src/core/go/internal/gcimporter`](https://github.com/ritchiecarroll/go2cs/tree/master/src/core/go/internal/gcimporter).
 
-Measured at `Release` (tiered JIT off), oracle `go version go1.26.10 windows/amd64`.
+Measured at `Release` (tiered JIT off), oracle `go version go1.26.12 windows/amd64`.
 
 Both runtimes skip 13 of the matched tests identically.
 
@@ -214,6 +214,7 @@ Both runtimes skip 13 of the matched tests identically.
 | `TestImportStdLib/internal/goversion` | pass | pass |
 | `TestImportStdLib/internal/lazyregexp` | pass | pass |
 | `TestImportStdLib/internal/lazytemplate` | pass | pass |
+| `TestImportStdLib/internal/mediatype` | pass | pass |
 | `TestImportStdLib/internal/msan` | pass | pass |
 | `TestImportStdLib/internal/nettrace` | pass | pass |
 | `TestImportStdLib/internal/obscuretestdata` | pass | pass |

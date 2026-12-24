@@ -34,11 +34,11 @@ partial struct @base<T> {
 
 // Go method set entry for the promoted 'Getter.Get()' - provided ONLY by the embedded
 // interface field in *@base's method set; see the pointer-only satisfaction record.
-internal static T Get<T>(this @base<T> recvᴛ) => recvᴛ.Getter.Get();
+[global::go.GoPromoted(Depth = 1)] internal static T Get<T>(this @base<T> recvᴛ) => recvᴛ.Getter.Get();
 
 // Go method set entry for the promoted 'Getter.Set()' - provided ONLY by the embedded
 // interface field in *@base's method set; see the pointer-only satisfaction record.
-internal static void Set<T>(this @base<T> recvᴛ, T v) => recvᴛ.Getter.Set(v);
+[global::go.GoPromoted(Depth = 1)] internal static void Set<T>(this @base<T> recvᴛ, T v) => recvᴛ.Getter.Set(v);
 
 partial struct middle<T> {
     internal nint pad;
@@ -47,11 +47,11 @@ partial struct middle<T> {
 
 // Go method set entry for the promoted 'Getter.Get()' - selected through an interface embedded
 // below a struct embed of middle; the struct or a shallower embed supplies its other methods.
-internal static T Get<T>(this middle<T> recvᴛ) => recvᴛ.Getter.Get();
+[global::go.GoPromoted(Depth = 2)] internal static T Get<T>(this middle<T> recvᴛ) => recvᴛ.Getter.Get();
 
 // Go method set entry for the promoted 'Getter.Set()' - selected through an interface embedded
 // below a struct embed of middle; the struct or a shallower embed supplies its other methods.
-internal static void Set<T>(this middle<T> recvᴛ, T v) => recvᴛ.Getter.Set(v);
+[global::go.GoPromoted(Depth = 2)] internal static void Set<T>(this middle<T> recvᴛ, T v) => recvᴛ.Getter.Set(v);
 
 partial struct outer<T> {
     internal @string pad2;
@@ -60,11 +60,11 @@ partial struct outer<T> {
 
 // Go method set entry for the promoted 'Getter.Get()' - selected through an interface embedded
 // below a struct embed of outer; the struct or a shallower embed supplies its other methods.
-internal static T Get<T>(this outer<T> recvᴛ) => recvᴛ.Getter.Get();
+[global::go.GoPromoted(Depth = 3)] internal static T Get<T>(this outer<T> recvᴛ) => recvᴛ.Getter.Get();
 
 // Go method set entry for the promoted 'Getter.Set()' - selected through an interface embedded
 // below a struct embed of outer; the struct or a shallower embed supplies its other methods.
-internal static void Set<T>(this outer<T> recvᴛ, T v) => recvᴛ.Getter.Set(v);
+[global::go.GoPromoted(Depth = 3)] internal static void Set<T>(this outer<T> recvᴛ, T v) => recvᴛ.Getter.Set(v);
 
 partial struct pointers<T> {
     /*embed*/ internal ж<middle<T>> middle;
@@ -72,11 +72,11 @@ partial struct pointers<T> {
 
 // Go method set entry for the promoted 'Getter.Get()' - selected through an interface embedded
 // below a struct embed of pointers; the struct or a shallower embed supplies its other methods.
-internal static T Get<T>(this pointers<T> recvᴛ) => recvᴛ.Getter.Get();
+[global::go.GoPromoted(Depth = 3)] internal static T Get<T>(this pointers<T> recvᴛ) => recvᴛ.Getter.Get();
 
 // Go method set entry for the promoted 'Getter.Set()' - selected through an interface embedded
 // below a struct embed of pointers; the struct or a shallower embed supplies its other methods.
-internal static void Set<T>(this pointers<T> recvᴛ, T v) => recvᴛ.Getter.Set(v);
+[global::go.GoPromoted(Depth = 3)] internal static void Set<T>(this pointers<T> recvᴛ, T v) => recvᴛ.Getter.Set(v);
 
 partial struct swapped<K, V> {
     /*embed*/ internal middle<V> middle;
@@ -84,11 +84,11 @@ partial struct swapped<K, V> {
 
 // Go method set entry for the promoted 'Getter.Get()' - selected through an interface embedded
 // below a struct embed of swapped; the struct or a shallower embed supplies its other methods.
-internal static V Get<K, V>(this swapped<K, V> recvᴛ) => recvᴛ.Getter.Get();
+[global::go.GoPromoted(Depth = 3)] internal static V Get<K, V>(this swapped<K, V> recvᴛ) => recvᴛ.Getter.Get();
 
 // Go method set entry for the promoted 'Getter.Set()' - selected through an interface embedded
 // below a struct embed of swapped; the struct or a shallower embed supplies its other methods.
-internal static void Set<K, V>(this swapped<K, V> recvᴛ, V v) => recvᴛ.Getter.Set(v);
+[global::go.GoPromoted(Depth = 3)] internal static void Set<K, V>(this swapped<K, V> recvᴛ, V v) => recvᴛ.Getter.Set(v);
 
 partial struct @fixed {
     /*embed*/ internal middle<@string> middle;
@@ -100,7 +100,7 @@ partial struct partial<T> {
 
 // Go method set entry for the promoted 'Getter.Set()' - selected through an interface embedded
 // below a struct embed of partial; the struct or a shallower embed supplies its other methods.
-internal static void Set<T>(this partial<T> recvᴛ, T v) => recvᴛ.Getter.Set(v);
+[global::go.GoPromoted(Depth = 3)] internal static void Set<T>(this partial<T> recvᴛ, T v) => recvᴛ.Getter.Set(v);
 
 internal static T Get<T>(this partial<T> p) {
     T z = builtin.GoZero<T>();

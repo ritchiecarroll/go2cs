@@ -106,4 +106,9 @@ func main() {
 	ch <- struct{}{}
 	<-done
 	fmt.Println("chan assert:", chOK, len(done)) // chan assert: true 0
+
+	// A nil slice of a type without a size stays nil when it is resliced.
+	var none []struct{}
+	some := make([]struct{}, 2)
+	fmt.Println(none[:0] == nil, none[0:0:0] == nil, none[:] == nil, some[:0] == nil, some[2:] == nil) // true true true false false
 }

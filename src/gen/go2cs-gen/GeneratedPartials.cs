@@ -137,6 +137,26 @@ public static class GeneratedPartials
         method.ContainingType.GetMembers(method.Name).OfType<IMethodSymbol>()
             .Where(candidate => !SymbolEqualityComparer.Default.Equals(candidate, method) && KeyMatches(candidate, method.Parameters.Select(parameter => KeyOf(parameter.Type)).ToArray()));
 
+    /// <summary>
+    /// Whether <paramref name="method"/>'s key names a generic pointer receiver that a method of its name on another type
+    /// shares: the open ж&lt;&gt; matches any ж&lt;T&gt;, the overload another generator adds for a <c>ref</c> or value receiver
+    /// too, which is in the same class and invisible here. No record can say which of the methods it means, so none is
+    /// written: golib refuses one when the class's records are first read, or reads it for both. <paramref name="boxed"/>
+    /// asks it of the key of the method's own such overload (<see cref="BoxedTypeOf"/>).
+    /// </summary>
+    public static bool SharesBoxedKey(IMethodSymbol method, bool boxed = false)
+    {
+        ITypeSymbol?[] key = method.Parameters.Select(parameter => KeyOf(parameter.Type)).ToArray();
+
+        if (key.Length == 0 || (boxed ? !MentionsTypeParameter(method.Parameters[0].Type) : key[0] is not INamedTypeSymbol { IsUnboundGenericType: true, Name: "ж" }))
+            return false;
+
+        key[0] = null;
+
+        return method.ContainingType.GetMembers(method.Name).OfType<IMethodSymbol>()
+            .Any(candidate => !SymbolEqualityComparer.Default.Equals(candidate, method) && candidate.IsExtensionMethod && KeyMatches(candidate, key));
+    }
+
     /// <summary>The boxed receiver key a pointer-receiver method's ж&lt;T&gt; overload is matched by: <c>typeof(global::go.ж&lt;T&gt;)</c>, or its open definition.</summary>
     public static string BoxedTypeOf(ITypeSymbol receiver) => MentionsTypeParameter(receiver) ?
         "typeof(global::go.ж<>)" :

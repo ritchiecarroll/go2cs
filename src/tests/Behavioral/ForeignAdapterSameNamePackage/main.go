@@ -11,6 +11,7 @@ package main
 
 import (
 	gojson "encoding/json"
+	"encoding/xml"
 	"fmt"
 
 	"ForeignAdapterSameNamePackage/json"
@@ -36,4 +37,19 @@ func main() {
 	var std gojson.Marshaler = r
 	b, _ := std.MarshalJSON()
 	fmt.Println(string(b))
+
+	// Inside the sub-library: its own types converted to its Marshaler and to the standard one.
+	text, upper := json.Own("own")
+	fmt.Println(json.Encode(text), json.Encode(upper))
+
+	stdText, stdUpper := json.Standard("standard")
+	fmt.Println(json.Encode(stdText), json.Encode(stdUpper))
+	b, err := gojson.Marshal([]gojson.Marshaler{stdText, stdUpper})
+	fmt.Println(string(b), err)
+
+	// Two imported interfaces of one name, one of them from the package that shares the sub-library's name.
+	b, err = gojson.Marshal(json.BothJSON("both"))
+	fmt.Println(string(b), err)
+	b, err = xml.Marshal(json.BothXML("both"))
+	fmt.Println(string(b), err)
 }

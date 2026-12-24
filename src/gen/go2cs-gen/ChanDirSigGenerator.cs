@@ -101,7 +101,8 @@ public sealed class ChanDirMarkerFinder : ISyntaxReceiver
 /// partial everywhere, and a signature with an unmanaged pointer (typeof of a pointer needs an unsafe
 /// context). A generic method IS carried (face lift D2): its key spells a type built from a type parameter
 /// by its open definition and a bare type parameter as null (GeneratedPartials.TypeOf), and a key that
-/// would also match another method of the type is refused here, by name (GO2CS0003). A NESTED type is carried by repeating its enclosing partials around the generated one:
+/// would also match another method of the type is refused here, by name (GO2CS0003), or, where two generic types have
+/// a pointer method of one name, not written (GeneratedPartials.SharesBoxedKey). A NESTED type is carried by repeating its enclosing partials around the generated one:
 /// every converted Go interface is nested in its package class. A pointer-receiver method (an unmarked
 /// <c>this ref</c>, or <c>[GoRecv]</c>) gets a second entry keyed on <c>ж&lt;T&gt;</c>, the receiver of the overload
 /// RecvGenerator adds for it, since a generator cannot see another generator's output.
@@ -138,6 +139,9 @@ public class ChanDirSigGenerator : ISourceGenerator
             if (ns.Length == 0)
                 continue;
 
+            if (GeneratedPartials.SharesBoxedKey(symbol))
+                continue;
+
             byte[] parameterDirs = ChanDirMarkers.ParameterDirs(methodSyntax);
             byte[] resultDirs = ChanDirMarkers.ResultDirs(methodSyntax);
             // A key that would also match another method of this type is refused here, naming both, never written for
@@ -161,7 +165,8 @@ public class ChanDirSigGenerator : ISourceGenerator
 
             // A pointer receiver by RecvGenerator's own rule (an unmarked `this ref`, or [GoRecv]), so the
             // entry follows exactly the methods that get the ж<T> overload.
-            if (symbol.IsPointerSetMethod() && symbol.Parameters.Length > 0 && symbol.Parameters[0].RefKind == RefKind.Ref)
+            if (symbol.IsPointerSetMethod() && symbol.Parameters.Length > 0 && symbol.Parameters[0].RefKind == RefKind.Ref &&
+                !GeneratedPartials.SharesBoxedKey(symbol, true))
             {
                 string[] boxed = (string[])parameterTypes.Clone();
                 boxed[0] = GeneratedPartials.BoxedTypeOf(symbol.Parameters[0].Type);

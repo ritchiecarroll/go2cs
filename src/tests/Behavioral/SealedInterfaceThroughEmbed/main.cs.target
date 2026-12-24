@@ -78,6 +78,90 @@ partial struct extra {
 
 internal static nint Extra(this ref extra _) { return 7; }
 
+partial struct twice {
+    /*embed*/ internal byValue byValue;
+    /*embed*/ public SealedInterfaceThroughEmbed.lib_package.V V;
+}
+partial struct twiceDeep {
+    /*embed*/ public ж<SealedInterfaceThroughEmbed.lib_package.V> V;
+    /*embed*/ internal deep deep;
+}
+partial struct counterFirst {
+    /*embed*/ public SealedInterfaceThroughEmbed.lib_package.Counter Counter;
+    /*embed*/ internal throughHidden throughHidden;
+}
+
+partial struct text {
+}
+
+internal static @string Decode(this text _) { return "text decode"; }
+
+partial struct mixed {
+    /*embed*/ internal text text;
+    /*embed*/ internal byValue byValue;
+}
+
+partial struct textBelow {
+    /*embed*/ internal text text;
+}
+partial struct overText {
+    /*embed*/ internal textBelow textBelow;
+    /*embed*/ public SealedInterfaceThroughEmbed.lib_package.V V;
+}
+
+partial struct noText {
+    /*embed*/ internal text text;
+    /*embed*/ internal otherText otherText;
+}
+partial struct otherText {
+}
+
+internal static @string Decode(this otherText _) { return "other text"; }
+
+partial struct twoPointers {
+    /*embed*/ public ж<SealedInterfaceThroughEmbed.lib_package.Holder> Holder;
+    /*embed*/ internal noText noText;
+    /*embed*/ public ж<SealedInterfaceThroughEmbed.lib_package.V> V;
+}
+partial struct counterPointer {
+    /*embed*/ public ж<SealedInterfaceThroughEmbed.lib_package.Counter> Counter;
+    /*embed*/ internal noText noText;
+    /*embed*/ public ж<SealedInterfaceThroughEmbed.lib_package.Holder> Holder;
+}
+
+partial struct besideInterface {
+    /*embed*/ public SealedInterfaceThroughEmbed.lib_package.DecodesBelow DecodesBelow;
+    /*embed*/ internal byValue byValue;
+}
+partial struct twiceAgain /*twice*/;
+
+// Go method set entry for 'twiceAgain.Decode()', which twice promotes from an embedded field; twiceAgain is defined over it.
+[global::go.GoPromoted(Depth = 1)] internal static @string Decode(this twiceAgain recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<twiceAgain, twice>(ref recvᴛ).V.Decode();
+partial struct mixedAgain /*mixed*/;
+
+// Go method set entry for 'mixedAgain.Decode()', which mixed promotes from an embedded field; mixedAgain is defined over it.
+[global::go.GoPromoted(Depth = 1)] internal static @string Decode(this mixedAgain recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<mixedAgain, mixed>(ref recvᴛ).text.Decode();
+partial struct twiceMid {
+    /*embed*/ public SealedInterfaceThroughEmbed.mid_package.Twice Twice;
+}
+
+partial struct sibling {
+    /*embed*/ public SealedInterfaceThroughEmbed.lib_package.V V;
+}
+partial struct tied {
+    /*embed*/ internal byValue byValue;
+    /*embed*/ internal sibling sibling;
+}
+partial struct twiceBox<T> {
+    /*embed*/ internal byValue byValue;
+    /*embed*/ public SealedInterfaceThroughEmbed.lib_package.V V;
+    internal T value;
+}
+partial struct counterBox<T> {
+    /*embed*/ public SealedInterfaceThroughEmbed.lib_package.Counter Counter;
+    internal T value;
+}
+
 partial struct plain {
     public @string Name;
 }
@@ -131,6 +215,43 @@ internal static partial void main() {
     show("*marked", Ꮡ(new marked()));
     show("markedAgain", new markedAgain(new marked()));
     show("box", new box<nint>(V: v, value: 1));
+    show("*box", Ꮡ(new box<@string>(V: v, value: "s")));
+
+    var low = new lib.V(Name: "low");
+    show("twice", new twice(new byValue(low), v));
+    show("*twice", Ꮡ(new twice(new byValue(low), v)));
+    show("twiceDeep", new twiceDeep(Ꮡv, new deep(new byValue(low))));
+    show("*twiceDeep", Ꮡ(new twiceDeep(Ꮡv, new deep(new byValue(low)))));
+    show("counterFirst", new counterFirst());
+    var first = Ꮡ(new counterFirst(throughHidden: new throughHidden(lib.NewHolder("low"))));
+    show("*counterFirst", first.OrTypedNil());
+    fmt.Println(first.Count);
+    show("mixed", new mixed(byValue: new byValue(v)));
+    show("*mixed", Ꮡ(new mixed(byValue: new byValue(v))));
+    show("overText", new overText(V: v));
+    show("*overText", Ꮡ(new overText(V: v)));
+    var beside = new besideInterface(byValue: new byValue(v));
+    fmt.Println(beside.Name, beside.byValue.V.Decode());
+
+    ref var holder = ref heap<lib.Holder>(lib.NewHolder("holder"), out var Ꮡholder);
+    show("twoPointers", new twoPointers(Holder: Ꮡholder, V: Ꮡv));
+    show("*twoPointers", Ꮡ(new twoPointers(Holder: Ꮡholder, V: Ꮡv)));
+    show("counterPointer", new counterPointer(Counter: Ꮡ(new lib.Counter()), Holder: Ꮡholder));
+    show("*counterPointer", Ꮡ(new counterPointer(Counter: Ꮡ(new lib.Counter()), Holder: Ꮡholder)));
+    show("twiceAgain", new twiceAgain(new twice(new byValue(low), v)));
+    show("*twiceAgain", Ꮡ(new twiceAgain(new twice(new byValue(low), v))));
+    show("mixedAgain", new mixedAgain(new mixed(byValue: new byValue(v))));
+    show("mid.Twice", new mid.Twice(V: v));
+    show("*mid.Twice", Ꮡ(new mid.Twice(V: v)));
+    show("twiceMid", new twiceMid(new mid.Twice(V: v)));
+    show("tied", new tied(new byValue(v), new sibling(v)));
+    show("*tied", Ꮡ(new tied(new byValue(v), new sibling(v))));
+    show("twiceBox", new twiceBox<nint>(byValue: new byValue(low), V: v));
+    show("*twiceBox", Ꮡ(new twiceBox<nint>(byValue: new byValue(low), V: v)));
+    show("counterBox", new counterBox<nint>());
+    show("*counterBox", Ꮡ(new counterBox<nint>()));
+    show("*counterBox again", Ꮡ(new counterBox<@string>()));
+
     show("extra", new extra(v));
     show("*extra", Ꮡ(new extra(v)));
     show("plain", new plain("p"));

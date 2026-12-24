@@ -142,7 +142,7 @@ partial class fcgi_internal_testᴛrwNopCloser {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Close(this rwNopCloser _) => fcgi_internal_test_package.Close⁔(_);
 }
 partial class fcgi_internal_testᴛsignalingNopWriteCloser {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this signalingNopWriteCloser recvᴛ, slice<byte> p) => fcgi_internal_test_package.Read⁔(recvᴛ, p);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this signalingNopWriteCloser recvᴛ, slice<byte> p) => fcgi_internal_test_package.Read⁔(recvᴛ, p);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Write(this ref signalingNopWriteCloser _, slice<byte> buf) => fcgi_internal_test_package.Write⁔(ref _, buf);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Close(this ref signalingNopWriteCloser rc) => fcgi_internal_test_package.Close⁔(ref rc);
 }

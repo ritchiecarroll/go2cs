@@ -115,6 +115,13 @@ internal static class GoZeroSizeFacts
         if (!type.IsValueType || type.IsPrimitive || type.IsEnum || type.IsPointer)
             return false;
 
+        // Under Native AOT a go.arrays member keeps its layout and loses its field metadata, whatever the publish keeps: ILC
+        // compiles a library's generic struct whole over a reference, and the family admits only unmanaged elements. It is
+        // N >= 1 elements held inline, so its element answers for it (sqlite-cs's demo was refused at its first query,
+        // linux-x64, on the array6<uintptr> of libc's TLS). A member whose fields are there takes the walk below.
+        if (typeof(golib.IGoInlineArray).IsAssignableFrom(type) && GoFieldMetadata.ReportsNoFields(type))
+            return Classify(type.GetGenericArguments()[0]);
+
         // A generic type parameter reaching here would be an open type — it cannot, since T is
         // always closed at the point a static generic field initializes.
         foreach (FieldInfo field in GoFieldMetadata.InstanceFields(type))

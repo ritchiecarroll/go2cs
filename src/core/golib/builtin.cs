@@ -1700,7 +1700,14 @@ public static partial class builtin
     /// </para>
     /// </remarks>
     public static T GoZero<T>() =>
-        typeof(T).IsValueType && UnsizedZero<T>.IsArray ? throw UnsizedZero<T>.Refusal() : GoZeroUnchecked<T>();
+        typeof(T).IsValueType && UnsizedZero<T>.IsArray && !ShortArrayZeroAllowed ? throw UnsizedZero<T>.Refusal() : GoZeroUnchecked<T>();
+
+    /// <summary>
+    /// Whether the zero of a type parameter whose type argument is an array is a length-0 array instead of a refusal: what
+    /// go2cs 1.26.11.1 built. Off, and set by <c>GO2CS_SHORT_ARRAY_ZERO=1</c> for a program that ran under that release
+    /// because it never reads such a zero (a cache's <c>var zero V</c> beside <c>false</c>). Only an array reads it.
+    /// </summary>
+    internal static bool ShortArrayZeroAllowed = Environment.GetEnvironmentVariable("GO2CS_SHORT_ARRAY_ZERO") == "1";
 
     /// <summary>
     /// The zero value of <typeparamref name="TZero"/>, a struct that holds type parameter <typeparamref name="T1"/> by
@@ -1766,7 +1773,7 @@ public static partial class builtin
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static void Check()
         {
-            if (typeof(T).IsValueType && IsArray)
+            if (typeof(T).IsValueType && IsArray && !ShortArrayZeroAllowed)
                 throw Refusal();
         }
 

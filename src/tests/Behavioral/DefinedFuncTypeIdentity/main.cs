@@ -136,6 +136,7 @@ internal static void main() {
     fmt.Println("method type", g.Twice(1));
 
     methodValueLocals();
+    storeValues();
 }
 
 } // end main_package

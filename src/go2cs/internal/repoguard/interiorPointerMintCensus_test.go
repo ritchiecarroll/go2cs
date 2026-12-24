@@ -155,6 +155,7 @@ var nativeMints = map[string]interiorMintRow{
 	mintGolib + "ж.NativeArrayBox.cs|Over":                  {1, "carries: the anchor for retainedSource"},
 	mintGolib + "ж.NativeArrayBox.cs|ReadBoxSlot":           {1, "carries: the box's own anchor; a native struct window over the box's own address, decoded by value at once (reflect's *p)"},
 	mintGolib + "ж.NativeArrayBox.cs|TryGetNativeArrayView": {2, "carries: the box's own anchor, on both arms (a native struct window, and the native span)"},
+	mintGolib + "ж.NativeArrayBox.cs|WideElement":           {1, "carries: the box's own anchor; a window of the same native block that starts at the element, for an array longer than a span (&p[i] of bbolt's *[1<<48]byte)"},
 	mintGolib + "ж.NativeBox.cs|Onward":                     {1, "carries: the source this box carries, with the extent of its memory; null for a box with a pin, a token or no source"},
 	mintGolib + "ж.NativeDerivation.cs|Moved":               {1, "carries: NativeDerivation.Kept of what the pointer carried"},
 	mintGolib + "ж.NativePointerArrayBox.cs|Over":           {1, "C memory: the foreign pointer-array box itself"},

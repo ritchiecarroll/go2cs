@@ -733,8 +733,8 @@ partial class tlsᴛkeyUpdateMsg {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool unmarshal(this ref keyUpdateMsg m, slice<byte> data) => tls_package.unmarshal⁔(ref m, data);
 }
 partial class tlsᴛlistener {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr Addr(this listener recvᴛ) => tls_package.Addr⁔(recvᴛ);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Close(this listener recvᴛ) => tls_package.Close⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr Addr(this listener recvᴛ) => tls_package.Addr⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Close(this listener recvᴛ) => tls_package.Close⁔(recvᴛ);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (net.Conn, error) Accept(this ref listener l) => tls_package.Accept⁔(ref l);
 }
 partial class tlsᴛlruSessionCache {

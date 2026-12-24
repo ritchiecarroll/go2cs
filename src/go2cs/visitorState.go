@@ -410,6 +410,10 @@ type Visitor struct {
 	// automatically instead of silently diverging.
 	importAliasTargets map[string]string
 
+	// suppliedAliasTargets maps each package name no import of the file binds to the target that took the using
+	// visitFile supplies for it (claimSuppliedAlias).
+	suppliedAliasTargets map[string]string
+
 	// importPathAliases maps a Go import PATH to the C# alias THIS FILE bound for it, for the
 	// EXPLICITLY-ALIASED imports only. getAliasQualifiedTypeName consults it so a foreign type renders via the
 	// file's ACTUAL alias, not the canonical package name: cryptobyte's asn1.go imports
@@ -796,6 +800,11 @@ type Visitor struct {
 	// operandSharedLocals caches, for operandSharedLocalsFile, the locals a call can write (operandOrderSharedLocals).
 	operandSharedLocals     map[*types.Var]bool
 	operandSharedLocalsFile *ast.File
+
+	// operandLiteralReturns caches, for operandLiteralReturnsFile, the func literal of each return statement inside one
+	// (operandReturnLiterals).
+	operandLiteralReturns     map[*ast.ReturnStmt]*ast.FuncLit
+	operandLiteralReturnsFile *ast.File
 	// inForPost is set while emitting a for-loop's POST statement. A deref-aliased pointer
 	// param/box repointed in the post (`for ; scope != nil; scope = scope.Outer`) expands to a
 	// box-repoint PLUS a value re-alias (`Ꮡscope = scope.Outer; scope = ref Ꮡscope…`). The
@@ -896,10 +905,10 @@ type Visitor struct {
 	// (collectUnsizedZeroExemptReads); their miss passes no builtin.GoZero factory.
 	unsizedZeroExempt map[*ast.IndexExpr]bool
 
-	// unsizedNewStores maps a `p := new(T)` whose zero a type parameter can leave short to the x of the `*p = x` that
-	// overwrites it on the next statement (collectUnsizedNewStores); the pair emits as one box built from x, and
+	// unsizedNewStores maps a `p := new(T)` whose zero a type parameter can leave short to the `*p = x` that overwrites
+	// it on the next statement (collectUnsizedNewStores); the pair emits as one box built from x, and
 	// unsizedNewStoreStmts holds the store statements that pairing absorbs.
-	unsizedNewStores     map[*ast.CallExpr]ast.Expr
+	unsizedNewStores     map[*ast.CallExpr]*ast.AssignStmt
 	unsizedNewStoreStmts map[ast.Stmt]bool
 
 	// untypedConstContexts maps an UNTYPED constant subexpression to the resolved type of its

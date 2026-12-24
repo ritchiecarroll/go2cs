@@ -133,6 +133,8 @@ internal static void main() {
     fmt.Println("chan", plainChan.AssignableTo(myChanType), myChanType.AssignableTo(plainChan));
     fmt.Println("chan", wideChan.AssignableTo(myChanType), plainChan.AssignableTo(plainChan));
     fmt.Println("chan", plainChan.ConvertibleTo(myChanType), wideChan.ConvertibleTo(myChanType));
+
+    interfaces();
 }
 
 } // end main_package

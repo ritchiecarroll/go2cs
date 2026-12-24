@@ -191,7 +191,7 @@ func (v *Visitor) elementAddressTakeOf(operand ast.Expr) (elementAddressTake, bo
 		}
 
 		take.kind = elementTakeBox
-		take.typeArg = convertToCSTypeName(v.getScopeCheckedTypeName(arrayType.Elem()))
+		take.typeArg = v.scopeCheckedCSTypeName(arrayType.Elem())
 		take.unsignedArg = true
 		return take, true
 	}
@@ -205,7 +205,7 @@ func (v *Visitor) elementAddressTakeOf(operand ast.Expr) (elementAddressTake, bo
 		take.kind = elementTakeHeader
 
 		if baseIsNamed {
-			take.typeArg = convertToCSTypeName(v.getScopeCheckedTypeName(sliceType.Elem()))
+			take.typeArg = v.scopeCheckedCSTypeName(sliceType.Elem())
 		}
 
 		return take, true
@@ -237,7 +237,7 @@ func (v *Visitor) elementAddressTakeOf(operand ast.Expr) (elementAddressTake, bo
 			}
 
 			take.kind = elementTakeBox
-			take.typeArg = convertToCSTypeName(v.getScopeCheckedTypeName(arrayType.Elem()))
+			take.typeArg = v.scopeCheckedCSTypeName(arrayType.Elem())
 			take.unsignedArg = true
 			return take, true
 		}

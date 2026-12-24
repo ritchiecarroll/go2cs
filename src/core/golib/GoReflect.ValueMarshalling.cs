@@ -215,6 +215,10 @@ public static partial class GoReflect
         if (!ifaceType.IsInterface && ifaceType != typeof(object))
             return false;
 
+        // A type that is itself an interface has no receiver to find methods by: its own methods are asked.
+        if (valueType.IsInterface)
+            return ifaceType.IsAssignableFrom(valueType) || valueType.InterfaceImplements(ifaceType);
+
         // The assert's generated-adapter tier last: a pointer that meets the interface with another package's
         // unexported method has an adapter for the pair, and no method the probe can find.
         return ifaceType.IsAssignableFrom(valueType) || valueType.StructurallyImplements(ifaceType) || AdapterRegistry.TryGetAdapterFactory(valueType, ifaceType, out _);

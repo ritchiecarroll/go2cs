@@ -241,6 +241,8 @@ func TestRecurseLocalRefsPinTheTargetPlatform(t *testing.T) {
 			"<GoTargetOS>" + c.goos + "</GoTargetOS>",
 			"<PropertyGroup Condition=\"'$(GoTargetArch)' == ''\">",
 			"<GoTargetArch>" + c.goarch + "</GoTargetArch>",
+			// The library's own default is not named: a C# project outside the tree would build each library twice.
+			"<ItemDefinitionGroup Condition=\"'$(GoTargetOS)/$(GoTargetArch)' != 'windows/amd64'\">",
 			"<AdditionalProperties>GoTargetOS=$(GoTargetOS);GoTargetArch=$(GoTargetArch)</AdditionalProperties>",
 		} {
 			if !strings.Contains(props, line) {
