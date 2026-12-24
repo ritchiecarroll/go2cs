@@ -921,6 +921,9 @@ func resolveAdapterNameMarkers(outputFileNames []string, metadataAnchor ...strin
 				return "", false
 			}
 
+			// The struct is an unnamed one that a declaration after the cast lifts: its name is known now.
+			structBase, _ = resolvedDynamicTypeText(structBase)
+
 			// The RECORD the cast belongs to, looked up for EVERY marker rather than only for the
 			// anchored path: the facet is a property of the record, and the marker carries the
 			// cast's own spelling (which is the whole reason adapterStructQualifierIsLocal exists).

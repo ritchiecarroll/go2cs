@@ -53,7 +53,7 @@ using System.Runtime.CompilerServices;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("asker.go", "asker.cs", "AAgGgoKClA==")]
-[assembly: GoPositionMap("main.go", "main.cs", "AAwWgICilAALBIKaqpSUgpqCAAsQwoKClJSkwOSCgoKClIKCgpQACQiAgKKUgICi1IKCgqaCgoKCgpKSgpKCkpKCgoKC")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAwWgICilAALBIKaqpSUgpqCAAsQwoKClJSkwOSCgoKClIKCgpQACQiAgKKUgICi1IKCggAKCoKCggAJBAAIAoKCAAkEAAgCgoKmgoKCgoKSkoKSgpKSgoKSgoKC")]
 [assembly: GoPositionMap("maker.go", "maker.cs", "yA==")]
 // </GoSourcePositionMaps>
 
@@ -75,12 +75,22 @@ public static partial class main_package
     internal partial interface num<ΔT> {}
     [GoValueClone("A")] internal partial struct askArr_type<T> {}
     internal partial struct askEarlier_type<T> {}
+    [GoValueClone("In")] internal partial struct askNested_type<E> {}
+    [GoValueClone("Y")] internal partial struct askNested_type_In<E> {}
     internal partial struct askNum_type<N> {}
+    internal partial struct askRows_type<E> {}
+    [GoValueClone("Y")] internal partial struct askRows_type_Rows<E> {}
     [GoValueClone("Key", "Val")] internal partial struct askTwo_type<K, V> {}
     [GoValueClone("Val", "Key")] internal partial struct askTwo_typeᴛ1<V, K> {}
     [GoValueClone("X")] internal partial struct ask_type<T> {}
     [GoValueClone("B")] internal partial struct ask_typeᴛ1<T> {}
     [GoValueClone("v")] internal partial struct box<T> {}
+    [GoValueClone("In")] internal partial struct mkNested_type<T> {}
+    [GoValueClone("Y")] internal partial struct mkNested_type_In<T> {}
+    internal partial struct mkRows_type<T> {}
+    [GoValueClone("Y")] internal partial struct mkRows_type_Rows<T> {}
+    [GoValueClone("In")] internal partial struct nested_type<T> {}
+    [GoValueClone("Y")] internal partial struct nested_type_In<T> {}
     [GoValueClone("Q")] internal partial struct one_type<T> {}
     // </TypeAccessibility>
 

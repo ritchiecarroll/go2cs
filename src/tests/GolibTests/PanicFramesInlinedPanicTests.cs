@@ -79,7 +79,7 @@ public class PanicFramesInlinedPanicTests
     {
         string stack = panicframesprobe_package.onGoroutine(() => panicframesprobe_package.stackInDiv32Panic(1));
 
-        int panicLine = stack.IndexOf("panic: ", System.StringComparison.Ordinal);
+        int panicLine = stack.IndexOf("\npanic()\n", System.StringComparison.Ordinal);
         Assert.IsTrue(panicLine >= 0, $"no panic section:\n{stack}");
 
         // Go inlines Div32 and prints an inlined frame as `name(...)`; so does the optimized JIT's restored frame. Tier-0

@@ -136,7 +136,7 @@ func collectGenericStructLifts(files []FileEntry, info *types.Info) {
 		structType, ok := info.TypeOf(node).(*types.Struct)
 
 		// A parameter that is erased to its pointer has no place in the lift's parameter list.
-		if !ok || mentionsLocalType(structType) || len(erasedTypeParamsIn(structType)) > 0 {
+		if !ok || mentionsLocalType(structType) || len(erasedTypeParamsIn(structType)) > 0 || holdsUnnamedType(structType) {
 			return
 		}
 
@@ -233,6 +233,26 @@ func holdsArray(t types.Type) bool {
 			holds = true
 		}
 	})
+
+	return holds
+}
+
+// holdsUnnamedType reports whether a field of structType is written with an unnamed struct or interface. Such a one has a lift
+// of its own in each function, and a value of the other function's, `struct{ Y T }{v}` for the field In, does not go into the
+// field of this one's (CS1503).
+func holdsUnnamedType(structType *types.Struct) bool {
+	holds := false
+
+	for i := range structType.NumFields() {
+		visitTypesIn(structType.Field(i).Type(), func(t types.Type) {
+			switch t := t.(type) {
+			case *types.Struct:
+				holds = holds || t.NumFields() > 0
+			case *types.Interface:
+				holds = holds || !t.Empty()
+			}
+		})
+	}
 
 	return holds
 }

@@ -282,8 +282,8 @@ partial struct belowHall {
 
 internal static void keywordMethods() {
     ref var door = ref heap<lib.Door>(new lib.Door(Label: "door"), out var Ꮡdoor);
-    ref var first = ref heap<gated<nint>>(new gated<nint>(new lib_DoorᴠGate(door), 1), out var Ꮡfirst);
-    ref var second = ref heap<inHall>(new inHall(Ꮡ(new lib.Hall(Gate: new lib_DoorᴠGate(door)))), out var Ꮡsecond);
+    ref var first = ref heap<gated<nint>>(new gated<nint>(door, 1), out var Ꮡfirst);
+    ref var second = ref heap<inHall>(new inHall(Ꮡ(new lib.Hall(Gate: door))), out var Ꮡsecond);
     ref var third = ref heap<belowHall>(new belowHall(second), out var Ꮡthird);
     fmt.Println(lib.Lock(first), lib.Lock(new gatedжGate<nint>(Ꮡfirst)), lib.Lock(second), lib.Lock(new inHallжGate(Ꮡsecond)), lib.Lock(third), lib.Lock(new belowHallжGate(Ꮡthird)));
 }

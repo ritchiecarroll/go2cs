@@ -422,6 +422,23 @@ internal static object? transferDatum(Value x, System.Type slotType, GoChanDir s
     return x.addrBox is not null && ownsArrayStorage(cur) ? ((ICloneable)cur!).Clone() : cur;
 }
 
+// refusesInterfaceSource reports whether Go refuses to assign x to a slot of slotType because of x's DECLARED type.
+// A Value read out of an interface-typed field, element or variable has that interface as its type, and Go's assignTo
+// asks it alone: the methods of the value held do not count, and neither does its being nil. The marshalling below sees
+// the held value only, so a zeroer holding a Stringer was stored into a Stringer slot, and an any holding an int into an
+// int slot, where Go panics.
+internal static bool refusesInterfaceSource(Value x, System.Type slotType) {
+    if (x.kind() != Interface || x.typ_.Value.sysType is not { } declared || declared == slotType || slotType == typeof(object)) {
+        return false;
+    }
+    return !slotType.IsInterface || !GoReflect.GoImplements(slotType, declared);
+}
+
+// The type Go names when it refuses x: x's own. For an interface-typed x that is the interface, not what it holds, and a
+// channel's has its direction, which only the Value's type has.
+internal static string sourceTypeName(Value x) =>
+    x.kind() == Interface || x.kind() == Chan ? (string)x.Type().String() : GoReflect.GoTypeName(x.live?.GetType());
+
 private static bool ownsArrayStorage([System.Diagnostics.CodeAnalysis.NotNullWhen(true)] object? datum) =>
     datum is IArray and not ISlice or IGoValueClone;
 
@@ -1968,9 +1985,10 @@ public static Value MapIndex(this Value v, Value key) {
     // identical text -- so the rule lives in one place and this caller keeps its own message.
     // The key is marshalled as SetMapIndex stores it (storedDatum): a typed-nil *T key into an
     // interface-keyed map is (type=*T, value=nil), and its raw datum looked up the NIL interface key.
-    if (!GoReflect.TryMarshalAssignable(storedDatum(key, v.Type().Key().Kind(), keyType), keyType, out object? k, GoReflect.GoTypeRelation.Assignable)) {
+    if (refusesInterfaceSource(key, keyType) ||
+        !GoReflect.TryMarshalAssignable(storedDatum(key, v.Type().Key().Kind(), keyType), keyType, out object? k, GoReflect.GoTypeRelation.Assignable)) {
         // Go's own text, from assignTo: "value of type", not "key of type".
-        throw panic("reflect.Value.MapIndex: value of type " + GoReflect.GoTypeName(key.live?.GetType()) +
+        throw panic("reflect.Value.MapIndex: value of type " + sourceTypeName(key) +
                     " is not assignable to type " + GoReflect.GoTypeName(keyType));
     }
     object? liveMap = v.live;
@@ -2019,7 +2037,8 @@ public static void Set(this Value v, Value x) {
     GoChanDir slotDir = datum is IChannel && (v.addrBox.GetType() is { IsGenericType: true } box && box.GetGenericTypeDefinition() == typeof(ElemRefBox<>) || s_openChanSlots.TryGetValue(v.addrBox, out _))
         ? openChanDir(datum, dstType, dstDir)
         : dstDir;
-    if (!GoReflect.TryMarshalAssignable(datum, dstType, out object? marshalled, GoReflect.GoTypeRelation.Assignable, slotDir)) {
+    if (refusesInterfaceSource(x, dstType) ||
+        !GoReflect.TryMarshalAssignable(datum, dstType, out object? marshalled, GoReflect.GoTypeRelation.Assignable, slotDir)) {
         throw panic("reflect.Set: value of type " + x.Type().String() +
                     " is not assignable to type " + dstReflectType.String());
     }
@@ -2626,8 +2645,8 @@ public static void SetMapIndex(this Value v, Value key, Value elem) {
     // does not: a NIL interface key (`reflect.Zero(keyType)`, yaml.v3's gocheck) and a typed-nil
     // pointer key both carry a null datum, and GoDynamicTypeOf(null) dereferenced it.
     System.Type? keyDynamicType = key.live is not null ? GoReflect.GoDynamicTypeOf(key.live) : key.typ_ == nil ? null : key.typ_.Value.sysType;
-    if (keyDynamicType is not null && isBothNamedMismatch(keyDynamicType, keyType)) {
-        throw panic("reflect.Value.SetMapIndex: key of type " + GoReflect.GoTypeName(key.live?.GetType()) +
+    if (refusesInterfaceSource(key, keyType) || (keyDynamicType is not null && isBothNamedMismatch(keyDynamicType, keyType))) {
+        throw panic("reflect.Value.SetMapIndex: value of type " + sourceTypeName(key) +
                     " is not assignable to type " + GoReflect.GoTypeName(keyType));
     }
 
@@ -2646,7 +2665,7 @@ public static void SetMapIndex(this Value v, Value key, Value elem) {
     // TestNilMap), while the assignment beside it was already right, down to Go's exact text.
     if (elem.flag == 0) {
         if (!GoReflect.TryMarshalAssignable(storedDatum(key, keyKind, keyType), keyType, out object? dk, GoReflect.GoTypeRelation.Assignable)) {
-            throw panic("reflect.Value.SetMapIndex: key of type " + GoReflect.GoTypeName(key.live?.GetType()) +
+            throw panic("reflect.Value.SetMapIndex: value of type " + sourceTypeName(key) +
                         " is not assignable to type " + GoReflect.GoTypeName(keyType));
         }
         // A delete on a nil map is a no-op, after the key is hashed: Go's mapdelete runs
@@ -2663,12 +2682,13 @@ public static void SetMapIndex(this Value v, Value key, Value elem) {
         throw global::go.golib.RuntimeErrorPanic.PlainError("assignment to entry in nil map");
     }
     if (!GoReflect.TryMarshalAssignable(storedDatum(key, keyKind, keyType), keyType, out object? k, GoReflect.GoTypeRelation.Assignable)) {
-        throw panic("reflect.Value.SetMapIndex: key of type " + GoReflect.GoTypeName(key.live?.GetType()) +
+        throw panic("reflect.Value.SetMapIndex: value of type " + sourceTypeName(key) +
                     " is not assignable to type " + GoReflect.GoTypeName(keyType));
     }
     object? stored = storedDatum(elem, v.Type().Elem().Kind(), elemType);
-    if (!GoReflect.TryMarshalAssignable(stored, elemType, out object? e, GoReflect.GoTypeRelation.Assignable, openChanDir(stored, elemType, GoChanDir.Unstamped))) {
-        throw panic("reflect.Value.SetMapIndex: value of type " + slotSourceName(elem) +
+    if (refusesInterfaceSource(elem, elemType) ||
+        !GoReflect.TryMarshalAssignable(stored, elemType, out object? e, GoReflect.GoTypeRelation.Assignable, openChanDir(stored, elemType, GoChanDir.Unstamped))) {
+        throw panic("reflect.Value.SetMapIndex: value of type " + sourceTypeName(elem) +
                     " is not assignable to type " + GoReflect.GoTypeName(elemType));
     }
     GoReflect.SetMapEntry(liveMap, keyType, elemType, k, e);
@@ -2853,16 +2873,12 @@ internal static object? marshalCallArg(Value arg, System.Type want, GoChanDir wa
         throw panic("reflect: " + op + " using zero Value argument");
     }
     if (!marshalIntoSlot(arg, want, out object? marshalled, wantDir)) {
-        string given = slotSourceName(arg);
+        string given = sourceTypeName(arg);
         string wanted = GoReflect.GoTypeName(want, null, wantDir);
         throw panic(tail ? "reflect: cannot use " + given + " as type " + wanted + " in " + op : "reflect: " + op + " using " + given + " as type " + wanted);
     }
     return marshalled;
 }
-
-// The name of the type of a value that a slot refuses: a channel's with its direction, which only the Value's type has.
-internal static string slotSourceName(Value arg) =>
-    arg.kind() == Chan ? (string)arg.Type().String() : GoReflect.GoTypeName(arg.live?.GetType());
 
 // The rule above with the message left to the caller — shared with Value.send, the OTHER boundary
 // that assigns a Value into a typed slot. Both would otherwise reach Go's assignTo, whose managed
@@ -2873,6 +2889,10 @@ internal static string slotSourceName(Value arg) =>
 // wantDir is the direction of a channel slot, Both for one that is known to be two-way, and Unstamped where it is not
 // known (openChanDir).
 internal static bool marshalIntoSlot(Value arg, System.Type want, out object? marshalled, GoChanDir wantDir = GoChanDir.Unstamped) {
+    if (refusesInterfaceSource(arg, want)) {
+        marshalled = null;
+        return false;
+    }
     object? source = want.IsInterface || want == typeof(object) ? packInterfaceValue(arg) : transferDatum(arg, want, wantDir);
     return GoReflect.TryMarshalAssignable(source, want, out marshalled, GoReflect.GoTypeRelation.Assignable, openChanDir(source, want, wantDir));
 }
@@ -3973,7 +3993,7 @@ public static (nint chosen, Value recv, bool recvOK) Select(slice<SelectCase> ca
                 throw panic(Ꮡ(new ValueError("reflect.Select", ch.kind())));
             }
             if (!marshalIntoSlot(v, elem, out object? sent)) {
-                throw panic("reflect.Select: value of type " + GoReflect.GoTypeName(v.live?.GetType()) +
+                throw panic("reflect.Select: value of type " + sourceTypeName(v) +
                             " is not assignable to type " + GoReflect.GoTypeName(elem));
             }
             channels.Add(selectChannel(sch, elem)); isSend.Add(true); sendValues.Add(sent); recvElem.Add(null); opToCase.Add(i);
@@ -4062,7 +4082,7 @@ internal static bool /*selected*/ send(this Value v, Value xʗp, bool nb) {
     // Go's assignTo, with its message and without its Value: the sent element is the MANAGED value
     // the channel's element slot holds, marshalled by the one rule Value.Call's arguments use.
     if (!marshalIntoSlot(x, elem, out object? sent)) {
-        throw panic("reflect.Value.Send: value of type " + slotSourceName(x) +
+        throw panic("reflect.Value.Send: value of type " + sourceTypeName(x) +
                     " is not assignable to type " + GoReflect.GoTypeName(elem));
     }
     return ch.ChanSend(sent!, !nb);
@@ -5000,6 +5020,11 @@ public static Value Convert(this Value v, Type t) {
     System.Type? dstType = sysTypeOfReflectType(t);
     if (dstType is null) {
         throw panic("reflect.Value.Convert: convert to non-synthesized type");
+    }
+    // An interface-typed v converts by its declared type, whatever it holds: Go's convertOp admits another interface that
+    // the declared one implements and nothing else, so an any holding an int does not convert to int.
+    if (v.kind() == reflect_package.Interface && convertOp(t.common(), v.typ()) is null) {
+        throw panic("reflect.Value.Convert: value of type " + v.Type().String() + " cannot be converted to type " + t.String());
     }
     if (tryConvertOnlyShape(v, t, dstType, out Value only)) {
         return only;

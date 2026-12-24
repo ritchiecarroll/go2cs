@@ -2268,7 +2268,9 @@ With go2cs 1.26.11.1 or earlier the pointer reads false inside one package too, 
 is fixed in go2cs 1.26.12.1. Where the struct names a type parameter, a generic function that returns `&struct{ X T }{v}` and another
 that asks for `a.(*struct{ X E })`, it is fixed in a program (`package main`) that has no array among its type arguments, and
 anywhere under a constraint of basic types (`~int | ~string`). Elsewhere the two still disagree, because C# writes `[2]int` and `[3]int`
-as one type. The struct written out with the type argument, `a.(*struct{ X int })` for `T` = `int`, reads false for the generic
+as one type. They also disagree, in a program too, where the struct holds another unnamed struct or interface:
+`struct{ In struct{ Y T } }`.
+The struct written out with the type argument, `a.(*struct{ X int })` for `T` = `int`, reads false for the generic
 function's value everywhere.
 
 **Workaround.** Give the struct type a name.
@@ -2329,8 +2331,8 @@ as one taking the interface as a parameter that Go does not inline, prints the w
 <!-- P4, 2026-12-16, class N of the client-go unit-test scout (COORD 161940Z ruling 3, option c; revised COORD
      204548Z after the reviewer measured that a //go:noinline callee taking the interface prints panicwrap in Go 3 of 3,
      so the nil-pointer text needs the call devirtualized inside one function). All three routes follow the rule:
-     route 1, go2cs-gen ImplementGenerator's pointer adapter (ImplementGenerator.cs:1146 (`ValueMethodRecvCall`), and
-     :1258 (`ValueMethodRecvCall`) for a struct of another package, fold 2 after the reviewer's MUST-FIX 235126Z);
+     route 1, go2cs-gen ImplementGenerator's pointer adapter (ImplementGenerator.cs:1147 (`ValueMethodRecvCall`), and
+     :1259 (`ValueMethodRecvCall`) for a struct of another package, fold 2 after the reviewer's MUST-FIX 235126Z);
      route 2, InterfaceShellEmitter's typed shell; route 3, golib GoShellBinding.Invoke (the Native AOT tier); and
      golib error<T>. Measured with go1.26.12, 3 runs each: NilPointerValueReceiverCall's conversion and call in one
      closure prints the nil-pointer text under Go, so that arm prints only that the panic is a runtime.Error.
@@ -5609,6 +5611,17 @@ name what `p` points to, and `IsNil` and `SetPointer` panicked, naming a struct 
 earlier versions: convert first, `fmt.Println(unsafe.Pointer(p))` or `reflect.ValueOf(unsafe.Pointer(p))`.
 <!-- 2026-12-22, claude/c1-unsafe-pointer-kind (P3's NOTE 3): golib's GoReflect.KindOf had no arm for the generated
      wrapper over unsafe.Pointer. Held by the row NamedUnsafePointerReflect. The older releases by reading. -->
+
+## <a id="a-recovered-runtime-errors-frames"></a>With the go.* 1.26.11.1 packages or earlier, a handler that recovers most runtime errors cannot see where they happened {#a-recovered-runtime-errors-frames}
+
+In a deferred function that recovers an index out of range, a failed type assertion, a write to a nil map or a panic of a
+channel operation, `runtime.Callers` and `runtime.Caller` listed the deferred function and the functions that deferred it, and
+not the ones that panicked. A nil dereference, a division by zero and `panic(v)` were right, unless a function between the
+panic and the handler had a deferred call of its own, such as `defer mu.Unlock()`. `debug.Stack` and `runtime.Stack` had
+the frames of all of them, but at the end, under a line `panic: <value>`, where Go has them after `panic(...)`; so a recoverer that
+cuts the stack at that line, as chi's `Recoverer` does, printed the wrong functions first. Fixed in 1.26.12.1. On earlier
+versions, read the end of `debug.Stack`.
+<!-- 2026-12-24 (C4, claude/c4-day-panic-frames; COORD's J181 and J182). Held by the row RuntimeCallerFrames (panicframes.go). -->
 
 ## <a id="reflect-value-setpointer-on-an-unsafe-pointer-field-panics"></a>With the go.* 1.26.11.1 packages or earlier, `reflect.Value.SetPointer` on an `unsafe.Pointer` panics {#reflect-value-setpointer-on-an-unsafe-pointer-field-panics}
 

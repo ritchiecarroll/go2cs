@@ -62,6 +62,12 @@ interface-typed element is excluded — it is already the interface and needs no
 the `InterfaceFieldNamedScalar` behavioral test — a named `int` into an `error` field and a named
 `string` into a local interface field, positional and keyed forms, output-compared vs Go.)
 
+**The declaration may come after the use.** `both b = nop;` needs a record that gives `nop`'s C# type the interface,
+`[assembly: GoImplement<nopᴛ1, both>]`, and a pointer to it the adapter `nopᴛ1жboth`. The converter writes both wherever
+`var nop = struct{ namer; sizer }{…}` stands: above the conversion, below it, or in another file of the package. An
+unnamed struct whose C# type another package declares gets no record here; that package wrote its own. (Guarded by the
+`LaterDeclaredUnnamedStruct` behavioral test and `TestAnUnnamedStructDeclaredLaterImplementsAnInterface`.)
+
 **Naming a lift that has no name source — `new(struct{ SomeIface })`.** Every dyn-lift derives its
 C# type name from context (the declared var, the struct field, the parameter name). A package-level
 `var reserved = new(struct{ types.Type })` (go/internal/gccgoimporter's singleton) had NO source:
@@ -1072,6 +1078,8 @@ package scope under a function-prefixed name. Two Go type-identity rules ride th
   struct in a generic declaration's field is (`collectGenericStructLifts`): every function that writes the shape names the one
   generic lift, `ask_type<T>` here and `ask_type<E>` there. It is not where an array can be among the lift's type arguments: C# has
   one `array<nint>` for `[2]int` and `[3]int`, and the assertion would take one for the other (`arrayTypeArgumentsReach`).
+  Nor is a struct that holds another unnamed struct or interface (`holdsUnnamedType`): the inner one keeps a lift in each function,
+  and a value of one does not go into the field of the other (CS1503).
   (Guarded by `GenericPointerToLiteralAssert`, values vs Go, and `TestAssertedPointerLiftIsSharedWithoutArrays`.)
 
   <!-- source: src/tests/Behavioral/AnonTypeInsideAssertion/main.cs.target:113-114 -->

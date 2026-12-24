@@ -11,6 +11,7 @@ package main
 import (
 	"fmt"
 	"go/ast"
+	"go/types"
 	"strings"
 )
 
@@ -26,29 +27,6 @@ func (v *Visitor) definesPointerParamAgain(ident *ast.Ident, lhs ast.Expr) bool 
 	return v.exprIsCurrentDirectBoxReceiver(lhs) || isRealPointer && v.identIsParameter(ident)
 }
 
-// pointerParamAlias returns the name of the ref local over the box of the pointer parameter called name. The box keeps the
-// Go name; the ref local has another where the analysis renamed the parameter, as it does for one that is called like a
-// package the file imports (`source *source.Source`: box `Ꮡsource`, ref local `sourceΔ1`).
-func (v *Visitor) pointerParamAlias(name string) string {
-	if v.currentFuncSignature == nil {
-		return name
-	}
-
-	if recv := v.currentFuncSignature.Recv(); recv != nil && recv.Name() == name && v.varNames[recv] != "" {
-		return v.varNames[recv]
-	}
-
-	params := v.currentFuncSignature.Params()
-
-	for i := range params.Len() {
-		if param := params.At(i); param.Name() == name && v.varNames[param] != "" {
-			return v.varNames[param]
-		}
-	}
-
-	return name
-}
-
 // pointerParamTarget renders the box such an element is stored in, and the statement after the store that points the ref
 // local at it, `n = ref Ꮡn.DerefOrNull();`. There is no ref local inside a function literal, or where a literal gives the
 // parameter a new pointer (closureRepointedPointerParams).
@@ -59,8 +37,23 @@ func (v *Visitor) pointerParamTarget(lhs ast.Expr, lambdaContext LambdaContext) 
 
 	if name, isBox := strings.CutPrefix(target, AddressPrefix); isBox && !strings.Contains(target, ".") &&
 		(v.lambdaCapture == nil || !v.lambdaCapture.conversionInLambda) && !v.boxNameReadsThroughBox(target) {
-		reAlias = fmt.Sprintf(" %s = ref %s.%s;", getSanitizedIdentifier(v.pointerParamAlias(name)), target, NilDeferringDerefAccessor)
+		reAlias = fmt.Sprintf(" %s = ref %s.%s;", v.pointerAliasName(lhs, name), target, NilDeferringDerefAccessor)
 	}
 
 	return target, reAlias
+}
+
+// pointerAliasName is the name of the ref local over a pointer parameter's box: the one the body reads. A parameter named
+// like a package its function uses is renamed there (`source *source.Source`, `sourceΔ1`) and its box is not (`Ꮡsource`),
+// so the name cut from the box, boxBase, is the package's in that case: CS0118 where the pointer is assigned again.
+func (v *Visitor) pointerAliasName(lhs ast.Expr, boxBase string) string {
+	if ident, ok := ast.Unparen(lhs).(*ast.Ident); ok {
+		if param, ok := v.info.ObjectOf(ident).(*types.Var); ok {
+			if renamed := v.varNames[param]; renamed != "" && param.Name() == boxBase {
+				return getSanitizedIdentifier(renamed)
+			}
+		}
+	}
+
+	return getSanitizedIdentifier(boxBase)
 }
