@@ -280,6 +280,8 @@ internal static void main() {
     rangeUnderOverwrite();
     hashPanic();
     reflectSide();
+
+    nilFuncKeys();
 }
 
 } // end main_package

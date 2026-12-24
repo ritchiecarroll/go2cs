@@ -249,4 +249,6 @@ func main() {
 	rangeUnderOverwrite()
 	hashPanic()
 	reflectSide()
+
+	nilFuncKeys()
 }

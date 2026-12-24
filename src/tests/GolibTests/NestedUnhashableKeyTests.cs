@@ -57,6 +57,19 @@ public class NestedUnhashableKeyTests
         Assert.AreEqual(1, m.Count);
     }
 
+    // A nil func in an interface is golib's carrier of its type (NilFuncValue), which .NET would hash as any object.
+    [TestMethod]
+    public void ANilFuncKeyPanicsAsItsTypeDoes()
+    {
+        object key = GoReflect.CanonicalNilFunc(typeof(System.Action))!;
+        map<object, nint> m = new();
+
+        StringAssert.Contains(Assert.ThrowsException<PanicException>(() => m[key]).Message, "hash of unhashable type: func()", "lookup, empty");
+        StringAssert.Contains(Assert.ThrowsException<PanicException>(() => m[key] = 1).Message, "hash of unhashable type func()", "store, empty");
+        StringAssert.Contains(Assert.ThrowsException<PanicException>(() => m[new array<object>(new object[] { (nint)1, key })] = 1).Message, "hash of unhashable type func()", "in an array");
+        Assert.AreEqual(0, m.Count);
+    }
+
     [TestMethod]
     public void ComparingArraysOfInterfacesHoldingSlicesPanicsAsGo()
     {
