@@ -61,4 +61,6 @@ func main() {
 	sm.Store(reflect.TypeFor[Arr](), 2)
 	_, ok4 := sm.Load(reflect.TypeOf(a))
 	fmt.Println("sync.Map TypeOf->TypeFor", ok3, "TypeFor->TypeOf", ok4)
+
+	typeNumbers()
 }
