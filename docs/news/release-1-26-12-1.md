@@ -1598,6 +1598,13 @@ group, which go2cs refuses by name.
        425); rows ConstraintFuncType, StructViewOfDefinedStruct. Three specs over ginkgo v2.40.1 give Go's report but for one
        line number, and six functions of lo/it v1.53.0 are as Go, linux/amd64 (C3, 2026-12-24 09:39Z). ginkgo's own tests were
        not run. The published 1.26.11.1 could not convert either. -->
+- A module with a vendor folder, or with a `replace` to a fork, converts with `-recurse`: each package keeps the path that the
+  program requires it by. A package path that begins like a nearer namespace is written from the root, and a pointer to
+  another package's slice type can be viewed as a pointer to the plain slice.
+  <!-- Train 39, P1: claude/p1-day-replaced-module 8b88655c73 (row 433), claude/p1-day-root-paths 280c491db6 (row 434),
+       claude/p1-day-foreign-slice-pointer ad89c0099a (row 435); tests TestRecurseReplacedModules and TestRecurseVendorFolder,
+       rows NearerNamespaceRoot and ForeignSlicePointerView. traefik's fork of gorilla/mux, lazygit's vendor folder; three real
+       modules beside Go, linux/amd64 (P1, 20261224T102529Z). The published 1.26.11.1: CS0234, CS0117. -->
 
 **Refused by name.** Where go2cs cannot convert a construct, the conversion stops and names it, instead of writing C# that
 does not build or behaves otherwise:
@@ -2846,6 +2853,8 @@ changes the announcement names.
 | 076d229289 | Joined string constants build as a value of your own string type in a tuple, among several results and as a later value of a `...T` parameter. |
 | d355b52c68 | `f(&*p)`, `defer h.set(false)` for your own bool type, a mask of a constant past 64 bits as a shift count, and an unnamed type shared by an unexported variable and an exported type build. |
 | c9fc399560, a329f678ad, 0b2a425ee2 | Conversions between structs with several unnamed struct fields, a method promoted through a generic embedded struct behind an interface, and a type defined over another package's array type build. |
+| ec2d008234 | A module with a vendor folder or a `replace` to a fork converts with `-recurse`. |
+| 3d381ee1d3, af592a8777 | A package path that begins like a nearer namespace, and a view of another package's slice type through a pointer, build. |
 | 0274adc644 | A conversion between two struct types that are both defined over a third one builds. |
 | be4bbb194e | A variadic parameter named like the package of its element's type builds. |
 | 6516d714ed, bea68ffd47 | A generic function under another package's constraint of methods and a pointer converts; `package_info.cs` imports each package that its generic clauses name. |
