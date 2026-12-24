@@ -4489,6 +4489,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckTestingStructZeroLiteral() => CheckTarget("TestingStructZeroLiteral");
 
     [TestMethod]
+    public void CheckTestingTBEmbed() => CheckTarget("TestingTBEmbed");
+
+    [TestMethod]
     public void CheckThisRefReceiverTC0() => CheckTarget("ThisRefReceiverTC0");
 
     [TestMethod]
