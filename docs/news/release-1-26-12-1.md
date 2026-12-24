@@ -224,6 +224,11 @@ well-known modules.
   `labeled` and `sized`, and `sized` embeds `labeled` itself.
   <!-- Train 39, claude/c4-jan-two-declarations b99ae4134c (row 416, C4); row GenericBodyArrayCopies, constraint.go. The
        published 1.26.11.1 does the same (C4). The A reviewer: 43 units, 12 of them wrong before, all as Go. -->
+- **A copy in generic code stays a copy when the variable it came from is assigned as a whole.** After `o := x; x = y`, with `x` a generic
+  struct whose type argument is an array or holds one, `o` had the values of `y` where it was then only stored: `[]slot[E]{o}`, `m[k] = o`.
+  So it was with an element, `o := x[1]; x = y`, and with a type parameter over an array.
+  <!-- Train 39, 015d56d3fb (row 521, COORD, from the second reader's remark on a conversion); row GenericBodyArrayCopies (wholeassign.go).
+       The struct forms are right in 1.26.11.1; the element and the type parameter over an array are wrong there too. -->
 - **An unnamed struct over a type parameter copies its array in every function.** Two generic functions that each write
   `struct{ V T }` shared one C# type, made for the first of them. Where the first had a constraint such as `~int`, a copy in the
   second, with `T` an array, shared the array.
@@ -3074,6 +3079,7 @@ changes the announcement names.
 | 78d3d74677 | A `runtime.Goexit` goes on after a panic of a deferred call that a function further out recovers. |
 | 16bfd07233 | A pointer parameter in parentheses, `x := (p)`, is the pointer and not a copy of the struct. |
 | 358bfe0ed5 | An unexported method promoted from an embedded interface of another package is called, through a pointer and through the value. |
+| 015d56d3fb | A copy in generic code stays a copy when the variable it came from is assigned as a whole. |
 
 ### `reflect` and `unsafe`
 
