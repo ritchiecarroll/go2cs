@@ -19,7 +19,7 @@
 
 <!-- owner ruling (A), 2026-10-16: the converter declares every embed; before it, go2cs-gen declared the embed's
      storage (a `ʗT` field) and a `partial ref` accessor.
-     src/go2cs/visitStructType.go:1226 `An embed that PROMOTES (a defined type, or a pointer to one) is a FIELD`. -->
+     src/go2cs/visitStructType.go:1240 `An embed that PROMOTES (a defined type, or a pointer to one) is a FIELD`. -->
 
 Go structs use "[type embedding](https://go101.org/article/type-embedding.html)" instead of inheritance. Since converted structs are C# `struct`s (no inheritance), the `TypeGenerator` manages the equivalent: it adds a field for the embedded type and promotes the embedded type's fields and methods (selection shorthand). Both field and method promotion are **transitive through every embedding level**: when `top` embeds `mid` which embeds `inner`, `top` gets an accessor for `inner`'s field `n` (`top.n => ref mid.n`) and a forwarding receiver for `inner`'s method `describe` (`top.describe() => target.mid.describe()`), each resolving through `mid`'s own one-level promotion. The generator collects an embedded struct's members and methods recursively (following each field whose name equals its type's simple name — Go's embedding marker), with the closest declaration of a name winning, matching Go's promotion rules. **Pointer embeds promote too.** Go also embeds by pointer (`*traceBuf`), whose C# field type is `ж<traceBuf>`; its methods and fields are promoted exactly like a value embed (the embed field is dereferenced — `target.traceBuf.Value.method()` — which binds the pointer-receiver method via the `this ref` `ж<T>` overload). The embedding-marker comparison dereferences the field type first, because a pointer field's simple name carries a `.Value` suffix (`traceBuf.Value`) that would never match the bare embed field name. This matters most *transitively*: `traceExpWriter` embeds `traceWriter` (value) which embeds `*traceBuf` (pointer), and `traceBuf`'s `varint`/`byte` must promote all the way up — without the deref-aware marker the nested pointer embed is skipped and the upper struct silently loses the method (CS1929). (Guarded by the `NestedEmbeddingPromotion` behavioral test for value embeds and the `PointerEmbeddingPromotion` test for one-level and two-level-transitive pointer embeds; runtime relies on the field case for `stackWorkBuf` → `stackWorkBufHdr` → `workbufhdr.nobj` and the pointer case for the trace writers.) Because the promotion is performed at conversion time by the generator, methods added later in hand-written C# are not automatically promoted; keeping the source in Go and re-converting (or using explicit interfaces) is the maintainable path.
 
@@ -47,7 +47,7 @@ freshly `make`d slice's elements) runs no constructor, so a value embed whose ty
 null backing and a pointer embed holds a null reference rather than a nil box; golib cannot run a constructor
 generically there. (Guarded by the `NamedTypeOverStruct` behavioral test — `var s shadowed` with explicit
 `s.ctxt.fn` and promoted `s.fn` access, plus `new(shadowed)`, vs Go.)
-<!-- The declared embed fields: src/tests/Behavioral/UnsafeOperations/UnsafeOperations.cs.target:40 `/*embed*/ public Padded Padded;`; src/tests/Behavioral/StructPointerPromotionWithInterface/StructPointerPromotionWithInterface.cs.target:20 `/*embed*/ public ж<MyError> MyError;`. The generator reads them: src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs:72 `private HashSet<string> DeclaredEmbedFields => m_declaredEmbedFields ??=`, and builds each in both zero-value constructors: :3533 `result.Append($"{EmbedStorage(memberName)} = new {PointerConstructedTypeName(typeName)}(nil);\r\n");` (a pointer type maps to `new StandardBox<T>(nil)`, the nil box). The declaration: src/tests/Behavioral/NamedTypeOverStruct/NamedTypeOverStruct.cs.target:94 `shadowed z = new(nil);`. Detection: src/go2cs/visitStructType.go:1463 `func (v *Visitor) structHasPromotedEmbeds(t types.Type) bool {`. -->
+<!-- The declared embed fields: src/tests/Behavioral/UnsafeOperations/UnsafeOperations.cs.target:40 `/*embed*/ public Padded Padded;`; src/tests/Behavioral/StructPointerPromotionWithInterface/StructPointerPromotionWithInterface.cs.target:20 `/*embed*/ public ж<MyError> MyError;`. The generator reads them: src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs:72 `private HashSet<string> DeclaredEmbedFields => m_declaredEmbedFields ??=`, and builds each in both zero-value constructors: :3551 `result.Append($"{EmbedStorage(memberName)} = new {PointerConstructedTypeName(typeName)}(nil);\r\n");` (a pointer type maps to `new StandardBox<T>(nil)`, the nil box). The declaration: src/tests/Behavioral/NamedTypeOverStruct/NamedTypeOverStruct.cs.target:94 `shadowed z = new(nil);`. Detection: src/go2cs/visitStructType.go:1465 `func (v *Visitor) structHasPromotedEmbeds(t types.Type) bool {`. -->
 
 **A C#-keyword-named embed composes generated names from the unescaped member name.** A Go struct named for a C# keyword (`type base struct{…}`) is emitted with the `@` escape (`@base`), and embedding it makes `@base` the member name. Standalone identifier positions keep the escape (the declared embed field `/*embed*/ internal @base @base;`, the constructor parameter, member accesses like `instance.@base.id`), but every *composed* generated name must strip it, because `@` is only valid leading an identifier: the `Ꮡ`-prefixed field-reference statics, the converter's `structFieldBoxName`, and the generator-owned backing field of the property form that hand-owned files may still spell (`ʗbase`; `ʗ@base` is CS1002). <!-- src/tests/Behavioral/NamedTypeOverStruct/NamedTypeOverStruct.cs.target:44 `/*embed*/ internal @base @base;` --> (Guarded by the `NamedTypeOverStruct` extension — a keyword-named embed with promoted field/method access, a keyword-keyed composite literal, and a write through `&p.id` promoted through the embed, all vs Go.)
 
@@ -970,6 +970,10 @@ the names alone say the same. Where the rival is this package's own method from 
 with `func (value) seal() string`), it is recorded too, and `this.value.seal()` is called. The struct's forwarder of that
 name is this package's method, so lib's gets none.
 
+A pair that needs a record for one method records each of its embedded interfaces' methods too, so that it is written whole:
+`struct{ lib.M; lib.Sealed }` meets lib's interface over `mark` and `seal` with `M`'s `mark` and with the `seal` of the value
+in `Sealed`.
+
 The entry golib reads for an assertion that has no record (`seal(this own)`, in the class beside the implementation) has
 the bare name too. It is written unless another method of that name can come from this package or from another package's
 interface (`ForeignPromotions.NameHasRival`): golib calls a method by its name, so with both it could call the wrong one.
@@ -997,6 +1001,11 @@ type is the usual option, and its method is called on the function:
 ```csharp
 [assembly: GoForeignPromotion(typeof(holder), "describe", "Holder", Forwarded = true)]
 ```
+
+The same record serves a method of an interface below that field: `type Outer struct{ inner }` over `type inner struct{ I }`
+in lib. There `Outer` implements lib's interface in C#, and that is what the adapter of `type T struct{ lib.Outer }` calls:
+`((I)value.Outer).m()`, or `value.Outer.m()` where lib does not export the interface. A method `m` that `T` has of its own is
+this package's, so Go calls it through this package's interfaces only. Row `SealedInterfaceThroughEmbed`, beside.go.
 
 **A type assertion finds the type too.** `lib.IsSealed(w)`, where `func IsSealed(v any) bool { _, ok := v.(Sealed); return ok }`,
 is true in Go for `type W struct{ lib.V }`, though no conversion in either package says so. The run-time search for `W`'s

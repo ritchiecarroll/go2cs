@@ -266,6 +266,7 @@ internal static partial void main() {
     var (_, isOther) = reflect.TypeAssert<lib.Other>(reflect.ValueOf(Ꮡ(new counting())));
     fmt.Println(isSealed, isOther);
 
+    behindField(v);
     keywordMethods();
 }
 

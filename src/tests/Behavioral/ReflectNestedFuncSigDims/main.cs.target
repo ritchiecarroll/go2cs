@@ -15,6 +15,7 @@ partial struct R {
 public static void Meth(this R _, /*func([6])*/ Action<array<byte>> f) { }
 
 partial struct S {
+    [GoSigDims("func([7])")]
     public Action<array<byte>> F;
 }
 
@@ -183,7 +184,7 @@ internal static void main() {
     fmt.Println("Positions not carried yet (refuse by name):");
     lenOrRefusal("field Field(0).Type.In(0).Len", 7, [GoFunc("main.func35")] () => reflect.TypeOf(new S()).Field(0).Type.In(0).Len());
     ref var g = ref heap<Action<array<byte>>>(out var Ꮡg);
-    lenOrRefusal("var TypeOf(&g).Elem().In(0).Len", 8, [GoFunc("main.func36")] () => reflect.TypeOf(Ꮡg).Elem().In(0).Len());
+    lenOrRefusal("var TypeOf(&g).Elem().In(0).Len", 8, [GoFunc("main.func36")] () => reflect.TypeOf(Ꮡg.OrTypedNil("func([8])")).Elem().In(0).Len());
 }
 
 } // end main_package

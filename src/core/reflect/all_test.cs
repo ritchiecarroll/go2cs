@@ -2787,7 +2787,7 @@ public static void TestCallReturnsEmpty(ж<Δtesting.T> t) {
         }, ᏑcleanedUp);
         return (new emptyStruct(), i);
     };
-    var v = ValueOf((f).OrTypedNilFunc()).Call(default)[0]; // out[0] should not alias out[1]'s memory, so the cleanup should run.
+    var v = ValueOf((f).OrTypedNilFunc("func()(,[2])")).Call(default)[0]; // out[0] should not alias out[1]'s memory, so the cleanup should run.
     var timeout = time.After((time.Duration)(5000000000L));
     while (ᏑcleanedUp.Load() == 0) {
         var timeoutᴛ1 = timeout;
@@ -2927,7 +2927,7 @@ public static void TestMakeFuncValidReturnAssignments(ж<Δtesting.T> t) {
 
     // Channels should be promotable to directional channels.
     Func</*<-*/channel<nint>> h = default;
-    h = MakeFunc(TypeOf((h).OrTypedNilFunc()), [GoFunc("TestMakeFuncValidReturnAssignments.func3")] (slice<Δreflect.Value> _) => slice<Δreflect.Value>([ValueOf(new channel<nint>(0))])).Interface()._ᶠ<Func</*<-*/channel<nint>>>();
+    h = MakeFunc(TypeOf((h).OrTypedNilFunc("func()(<-)")), [GoFunc("TestMakeFuncValidReturnAssignments.func3")] (slice<Δreflect.Value> _) => slice<Δreflect.Value>([ValueOf(new channel<nint>(0))])).Interface()._ᶠ<Func</*<-*/channel<nint>>>("func()(<-)");
     h();
     Func<TestMakeFuncValidReturnAssignments_T> i = default;
     i = MakeFunc(TypeOf((i).OrTypedNilFunc()), [GoFunc("TestMakeFuncValidReturnAssignments.func4")] (slice<Δreflect.Value> _) => slice<Δreflect.Value>([ValueOf(new TestMakeFuncValidReturnAssignments_i(a: 1, b: 2, c: 3))])).Interface()._ᶠ<Func<TestMakeFuncValidReturnAssignments_T>>();
@@ -9019,7 +9019,7 @@ public static void TestGCBits(ж<Δtesting.T> t) {
     verifyGCBits(t, TypeOf(channel<array<Xscalar>>.Nil(ChanCargo.Of(null, new nint[] { 100 }))), lit(1));
     verifyGCBits(t, ChanOf(BothDir, ArrayOf(100, Tscalar)), lit(1));
 
-    verifyGCBits(t, TypeOf(((Action<array<Xscalarptr>>)(default)).OrTypedNilFunc()), lit(1));
+    verifyGCBits(t, TypeOf(((Action<array<Xscalarptr>>)(default)).OrTypedNilFunc("func([10000])")), lit(1));
     verifyGCBits(t, FuncOf(slice<Δreflect.Type>([ArrayOf(10000, Tscalarptr)]), default, false), lit(1));
 
     verifyGCBits(t, TypeOf((((map<array<Xscalarptr>, Xscalar>)default)).OrTypedNilKeyDims([10000L])), lit(1));

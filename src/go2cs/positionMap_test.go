@@ -16,6 +16,7 @@ import (
 	"go/token"
 	"os"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strings"
 	"testing"
@@ -593,5 +594,70 @@ func TestTestHostEnvironmentCarriesTheLinkTimeModuleCache(t *testing.T) {
 
 	if got := strings.TrimSpace(output); got != cache {
 		t.Errorf("the child's GO2CS_DEFAULT_GOMODCACHE = %q, want %q", got, cache)
+	}
+}
+
+// A literal whose one statement is a return becomes an expression on its statement's line, and the literal it returns keeps the
+// position marks of its own statements and of a deferred closure in it. The collapse dropped them all, so every line of a
+// middleware written in place read as the line of the call around it. The row CallerLineLiteralArgs (middleware.go) has the output.
+func TestAReturnedLiteralKeepsItsLines(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/fieldaccess\n\ngo 1.24\n")
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
+
+type handler func(int)
+
+func use(m func(handler) handler) { m(func(int) {})(1) }
+
+func main() {
+	use(func(next handler) handler {
+		return func(n int) {
+			defer func() {
+				println("deferred")
+			}()
+			next(n)
+		}
+	})
+}
+`)
+
+	out := convertFieldAccessModule(t, root)
+	record := regexp.MustCompile(`GoPositionMap\("[^"]*main\.go", "main\.cs", "([^"]*)"(?:, "([^"]*)")*\)`).FindStringSubmatch(readGenerated(t, filepath.Join(out, "package_info.cs")))
+
+	if record == nil {
+		t.Fatal("the package's info file has no record of main.cs")
+	}
+
+	goLines := map[int]int{}
+
+	for _, entry := range decodePositionTable(t, record[1]) {
+		goLines[entry.csLine] = entry.goLine
+	}
+
+	want := map[string]int{"println(": 11, "next(n);": 13}
+
+	for index, line := range strings.Split(readGenerated(t, filepath.Join(out, "main.cs")), "\n") {
+		for text, goLine := range want {
+			if strings.Contains(line, text) {
+				if goLines[index+1] != goLine {
+					t.Errorf("%q must read Go's line %d, got %d", strings.TrimSpace(line), goLine, goLines[index+1])
+				}
+
+				delete(want, text)
+			}
+		}
+	}
+
+	if len(want) != 0 {
+		t.Errorf("not found in the converted file: %v", want)
+	}
+
+	// The last argument lists the deferred closure: its lambda's brace and its first statement.
+	if closures := strings.Split(record[2], ","); len(closures) != 2 || !strings.Contains(closures[0], ":") {
+		t.Errorf("the deferred closure must be recorded, got %q", record[2])
 	}
 }

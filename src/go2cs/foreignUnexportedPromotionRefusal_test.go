@@ -81,6 +81,10 @@ type Outer struct{ inner }
 
 func (Outer) Name() string { return "Outer" }
 
+// Deep meets I through an interface below an unexported struct field, and has it itself in C#.
+type deep struct{ I }
+type Deep struct{ deep }
+
 // Of's v names its type parameter and its n does not.
 type Of[E any] struct{ V E }
 
@@ -236,6 +240,8 @@ func TestForeignUnexportedPromotionSites(t *testing.T) {
 		{"reachable, with a rival", `type R struct{ lib.T }; func (R) m() string { return "main.m" }; func main() { _ = lib.CallM(R{}); _ = lib.F(R{}) }`, 0},
 		{"reachable, value result", `type R struct{ *lib.T }; func main() { _ = lib.CallM(R{}); _ = lib.CallM(&R{}) }`, 0},
 		{"unexported struct field on the path", `type W struct{ lib.Outer }; func (W) m() string { return "main.m" }; func main() { var i lib.I = W{}; _ = i }`, 0},
+		{"interface below an unexported struct field, with a rival", `type W struct{ lib.Deep }; func (W) m() string { return "main.m" }; func main() { var i lib.I = W{}; _ = i; _ = lib.F(&W{}) }`, 0},
+		{"interface below an unexported struct field, a type declared over that struct", `type W lib.Deep; func main() { var i lib.I = W{}; _ = i }`, 1},
 		{"the other package's own types", `func main() { _ = lib.CallM(lib.Fn(nil)); _ = lib.Any(lib.T{}); _ = lib.Any(lib.Outer{}); _ = lib.CallM(lib.Outer{}) }`, 0},
 		{"the other package's own generic type, its parameter in the signature", `func main() { var i lib.Valuer[int] = lib.Of[int]{}; _ = i }`, 0},
 		{"void marker with a rival", `type V struct{ lib.UnimplementedSealed }; func (V) mustEmbedSealed() {}; func main() { _ = lib.Greet(V{}) }`, 0},
@@ -311,6 +317,10 @@ type Proxied struct{ lib.Marks }
 type Witnessed struct{ *lib.Marks }
 type Carried struct{ lib.Marks }
 type Hidden struct{ lib.Outer }
+type OverDeep struct{ *lib.Deep }
+
+func (OverDeep) m() string { return "main.m" }
+
 type Effect struct{ lib.Acting }
 
 type Both interface {
@@ -327,7 +337,7 @@ func main() {
 	_, _ = lib.Marked(&Proxied{}), lib.Marked(&lib.Marks{})
 	_, _ = lib.MarkedZero(&Witnessed{}), lib.MarkedZero(Witnessed{})
 	lib.Kept[*Carried]{V: &Carried{}}.Do()
-	_ = lib.CallM(Hidden{})
+	_ = []string{lib.CallM(Hidden{}), lib.CallM(OverDeep{}), lib.CallM(&OverDeep{})}
 	_ = lib.Sealed(Effect{})
 	_ = []string{lib.CallM(lib.Fn(nil)), lib.CallM(lib.T{}), lib.CallM(lib.Outer{})}
 	_ = []string{lib.Any(&lib.T{}), lib.Any(lib.Outer{})}
@@ -380,6 +390,7 @@ func main() {
 		`[assembly: GoForeignPromotion(typeof(Effect), "mustEmbedSealed", "Acting")]`,
 		`[assembly: GoForeignPromotion(typeof(Gen<>), "n", "Of", PointerReceiver = true)]`,
 		`[assembly: GoForeignPromotion(typeof(Hidden), "m", "Outer", Forwarded = true)]`,
+		`[assembly: GoForeignPromotion(typeof(OverDeep), "m", "Deep", Forwarded = true)]`,
 		`[assembly: GoForeignPromotion(typeof(Plain), "m", "T")]`,
 		`[assembly: GoForeignPromotion(typeof(Pointer), "m", "T")]`,
 		`[assembly: GoForeignPromotion(typeof(Proxied), "mark", "Marks", PointerReceiver = true)]`,

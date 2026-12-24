@@ -51,22 +51,22 @@ internal static void main() {
     };
     var plain = [GoFunc("main.func4")] (nint a, slice<byte> s) => a + len(s);
 
-    report("f32", reflect.TypeOf((f32).OrTypedNilFunc()));
-    report("f64", reflect.TypeOf((f64).OrTypedNilFunc()));
-    report("nested", reflect.TypeOf((nested).OrTypedNilFunc()));
+    report("f32", reflect.TypeOf((f32).OrTypedNilFunc("func([32])")));
+    report("f64", reflect.TypeOf((f64).OrTypedNilFunc("func([64],)")));
+    report("nested", reflect.TypeOf((nested).OrTypedNilFunc("func([2][3])")));
     report("plain", reflect.TypeOf((plain).OrTypedNilFunc()));
     report("declared", reflect.TypeOf(declared));
 
-    fmt.Println("distinct in0 types:", !AreEqual(reflect.TypeOf((f32).OrTypedNilFunc()).In(0), reflect.TypeOf((f64).OrTypedNilFunc()).In(0)));
-    fmt.Println("same as itself:    ", AreEqual(reflect.TypeOf((f32).OrTypedNilFunc()).In(0), reflect.TypeOf((f32).OrTypedNilFunc()).In(0)));
+    fmt.Println("distinct in0 types:", !AreEqual(reflect.TypeOf((f32).OrTypedNilFunc("func([32])")).In(0), reflect.TypeOf((f64).OrTypedNilFunc("func([64],)")).In(0)));
+    fmt.Println("same as itself:    ", AreEqual(reflect.TypeOf((f32).OrTypedNilFunc("func([32])")).In(0), reflect.TypeOf((f32).OrTypedNilFunc("func([32])")).In(0)));
 
-    var inner = reflect.TypeOf((nested).OrTypedNilFunc()).In(0).Elem();
+    var inner = reflect.TypeOf((nested).OrTypedNilFunc("func([2][3])")).In(0).Elem();
     fmt.Println("nested elem:", inner, inner.Len());
 
-    var field = reflect.TypeOf((f64).OrTypedNilFunc()).In(1).Field(0);
+    var field = reflect.TypeOf((f64).OrTypedNilFunc("func([64],)")).In(1).Field(0);
     fmt.Println("struct field:", field.Name, field.Type, field.Type.Len());
 
-    fmt.Println("generated call:", generateAndCall(reflect.ValueOf((f32).OrTypedNilFunc())));
+    fmt.Println("generated call:", generateAndCall(reflect.ValueOf((f32).OrTypedNilFunc("func([32])"))));
     fmt.Println("generated call:", generateAndCall(reflect.ValueOf(declared)));
 
     reportMethod();

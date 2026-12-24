@@ -16,6 +16,8 @@ import "go/types"
 // (typeForChanDir). The plain nil said `chan int`: reflect.New, Convert and a map's key by that type were the two-way
 // channel's.
 //
+// So does one to a func type, `(*func() [4]byte)(nil)`, with the signature's lengths and directions (NilBoxOfFunc).
+//
 // It answers "" for any other target: a defined pointer type, whose C# type has no such member; a pointer to a defined
 // channel type, which names its own direction; and a two-way channel. A nil that a declaration gives a variable keeps the
 // plain form.
@@ -24,6 +26,11 @@ func nilChanPtrValue(t types.Type, targetCS string) string {
 
 	if !ok || targetCS == "" {
 		return ""
+	}
+
+	// A pointer to a func type with a length or a direction in its signature carries the signature.
+	if signature := pointeeSigDims(pointer); signature != "" {
+		return targetCS + ".NilBoxOfFunc(\"" + signature + "\")"
 	}
 
 	elem := types.Unalias(pointer.Elem())
@@ -51,4 +58,13 @@ func nilChanPtrValue(t types.Type, targetCS string) string {
 	}
 
 	return targetCS + ".NilBoxOfChan(" + cargo + ")"
+}
+
+// pointeeSigDims is the signature text (chainSigDims) of the unnamed func type an unnamed pointer type reaches, or "".
+func pointeeSigDims(t types.Type) string {
+	if pointer, ok := types.Unalias(t).(*types.Pointer); ok {
+		return chainSigDims(pointer)
+	}
+
+	return ""
 }
