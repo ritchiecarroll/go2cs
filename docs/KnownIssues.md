@@ -3788,15 +3788,20 @@ place has no name at the constraint, and one value among several has no expressi
 **Symptom.** A generic function whose type parameter is constrained to a struct type, `[T ~struct{ X, Y int }]`, does
 not build where its body
 
-- writes a literal of the parameter, `T{X: 5}` or `T{1, 2}` (CS1003);
-- converts between the parameter and a struct type, `point(v)`, `T(p)` or `struct{ X, Y int }(v)` (CS0030).
+- assigns between the parameter and the struct type written out, with no conversion, `var s struct{ X, Y int } = v`
+  (CS0029);
+- writes a literal of the parameter, `T{X: 5}`, or a conversion, `point(v)`, and the struct type has an embedded field, or
+  a field whose own type holds an unnamed struct or interface (CS1003, CS0030).
 
-Every other use of such a parameter builds, including the zero value `T{}`.
+Every other literal and conversion of such a parameter builds, as does the zero value `T{}`.
 
 **Cause.** go2cs writes `T` as a C# type parameter. C# constructs a type parameter only with no arguments, and has no
-conversion between one and a struct, whatever the `where` clause says.
+conversion between one and a struct, whatever the `where` clause says. A literal and a conversion go through golib's
+`structcast` ([the constraint with one struct term](ConversionStrategies-Reference/generic-constraints.md)), which an
+assignment does not, and which cannot carry a field type that each declaration names for itself.
 
-**Workaround.** Take the conversion as a function argument (`func scale[T ~struct{ X, Y int }](v T, get func(T) point,
+**Workaround.** Write the conversion in the assignment, `s := struct{ X, Y int }(v)`. For the second form, take the
+conversion as a function argument (`func scale[T ~struct{ X, Y int }](v T, get func(T) point,
 make func(point) T) T`), or write the function for the struct type itself and convert at the call:
 `celsiusPoint(double(point(v)))`.
 <!-- 2026-12-22 (C4, seat claude/c4-small-builds): measured on two probes at 6c373a4ac8 plus the seat, where the

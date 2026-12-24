@@ -94,6 +94,8 @@ func (v *Visitor) typeParamCompositeLit(compositeLit *ast.CompositeLit, elidedTy
 		rendered = fmt.Sprintf("%s.FromBox(%s)", typeName, asCore(core))
 	} else if core, erased := v.typeParamPointerCore(tp); erased {
 		rendered = asCore(core)
+	} else if core := typeParamStructCore(tp); core != nil && len(compositeLit.Elts) > 0 {
+		rendered = v.typeParamStructLit(compositeLit, core, typeName, context)
 	} else {
 		return "", false
 	}

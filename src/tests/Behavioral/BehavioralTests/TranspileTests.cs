@@ -4534,6 +4534,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckTypeParamSliceElementAddress() => CheckTarget("TypeParamSliceElementAddress");
 
     [TestMethod]
+    public void CheckTypeParamStructLiteral() => CheckTarget("TypeParamStructLiteral");
+
+    [TestMethod]
     public void CheckTypeParamTypedNil() => CheckTarget("TypeParamTypedNil");
 
     [TestMethod]
