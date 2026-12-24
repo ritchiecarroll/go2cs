@@ -1496,6 +1496,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckGenericElidedPointerElements() => CheckTarget("GenericElidedPointerElements");
 
     [TestMethod]
+    public void CheckGenericEmbedOneInstantiation() => CheckTarget("GenericEmbedOneInstantiation");
+
+    [TestMethod]
     public void CheckGenericEmbedPromotion() => CheckTarget("GenericEmbedPromotion");
 
     [TestMethod]

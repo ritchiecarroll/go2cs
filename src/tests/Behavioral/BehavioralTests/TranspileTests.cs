@@ -1531,6 +1531,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckGenericElidedPointerElements() => CheckTarget("GenericElidedPointerElements");
 
     [TestMethod]
+    public void CheckGenericEmbedOneInstantiation() => CheckTarget("GenericEmbedOneInstantiation");
+
+    [TestMethod]
     public void CheckGenericEmbedPromotion() => CheckTarget("GenericEmbedPromotion");
 
     [TestMethod]

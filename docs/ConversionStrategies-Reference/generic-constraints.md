@@ -2332,6 +2332,21 @@ re-open (urfave/cli's `SliceFlag[T, S, E]` as `SliceFlagTarget[E]`, whose S is `
 <!-- 2026-11-30, P2 hunt 3c shape A: the anonymous interface fell outside the carrier's named-interface check and
 took the generic adapter, whose Push(T) could not implement Push(nint) (CS0029). -->
 
+A method the generic struct PROMOTES counts as its own: with `type b[K, V any] struct{ a[V]; k K }`, `b[string, int]` has
+`a[V]`'s `val() V` as `val() int`. The carrier calls the forwarder go2cs-gen writes for the promotion, by pointer on the
+box and by value on a copy of the held struct, whose forwarder may take it by `ref`:
+
+<!-- illustration: not converter output -->
+```csharp
+nint global::go.main_package.vals.val()
+{
+    var copy‿ = m_value;
+    return copy‿.val();
+}
+```
+(Guarded by the `GenericEmbedOneInstantiation` behavioral test: embeds by value and by pointer, two levels, another
+package's generic, and type assertions.)
+
 ### A pair only its own type arguments satisfy takes an adapter of its own
 
 An adapter written for one instantiation carries no type arguments in its name, so a package that converts two of
