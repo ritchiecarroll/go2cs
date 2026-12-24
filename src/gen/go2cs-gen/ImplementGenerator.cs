@@ -3530,7 +3530,8 @@ public class ImplementGenerator : ISourceGenerator
     /// The embed may sit below struct embeds (<c>type outer struct{ inner }</c> over <c>type inner struct{ ExtensionDescriptor }</c>):
     /// TypeGenerator declares the promoted accessor on the outer struct under the field's own name, so the walk takes
     /// the shallowest depth holding such an embed, as Go's selector does, and answers only when exactly one is there
-    /// and no shallower level declares a FIELD of that name. Only a field can shadow it: a Go method is an extension
+    /// and no shallower level declares a FIELD of that name. It crosses pointer embeds (cel-go's <c>mutableList{ *baseList }</c>
+    /// over <c>baseList{ Adapter }</c>), as the accessors do. Only a field can shadow it: a Go method is an extension
     /// method, never a struct member, and a promoted accessor TypeGenerator declared (visible on a struct read from
     /// metadata) is a property under the very name the walk is looking for.
     /// </remarks>
@@ -3554,7 +3555,7 @@ public class ImplementGenerator : ISourceGenerator
             }
 
             shallower.AddRange(level);
-            level = [.. level.Where(visited.Add).SelectMany(EmbeddedValueStructs).Where(type => !visited.Contains(type))];
+            level = [.. level.Where(visited.Add).SelectMany(EmbeddedStructsThroughPointers).Where(type => !visited.Contains(type))];
         }
 
         return null;
