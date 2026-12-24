@@ -452,6 +452,10 @@ A **struct field** named like a renamed package-level identifier is *not* rename
 
 One case *does* rename the field: when its name equals its **enclosing type's** name. C# forbids a member that shares its type's name (CS0542), so the field takes one `Δ`. internal/trace's `type Label struct{ Label string }` sits alongside `func (e Event) Label() Label`; the method's body is `Label⁔` and its forwarder stands in `Event`'s holder, the type keeps its name `Label`, and the field becomes `ΔLabel`. When the enclosing type is itself `Δ`-renamed (a remaining package-level rename, `type union struct{ union int }`, or the keyword family, whose type is `Δ`-renamed too), a single `Δ` would make the field *equal* to the type, so `typeCollidingFieldName` **doubles** the marker (`ΔΔunion`). Deterministic from the name, so the field declaration, the keyed composite-literal key, and every access site all agree:
 
+Each hop of a promoted call asks this of its own struct, not of the type the call starts from (`embedHopName`). With
+`type Header struct{ in.Header }` in package mid, `type Inline struct{ mid.Header }` reaches in's method through
+`Ꮡh.of(Inline.ᏑHeader).of(mid.Header.ᏑΔHeader).Set(…)`. (Guarded by `EmbedNamedAsType`.)
+
 Go's `type Label struct{ Label string }` keeps its field under one marker, which the composite
 literal's key and each access then use:
 
