@@ -40,21 +40,22 @@ internal static class GoHeapNumbers
 
     internal static bool Has(nuint address) => s_blocks.ContainsKey(address >> BlockBits);
 
-    // WHAT THE WORDS AT GO'S ADDRESSES WERE WHEN THE ADDRESSES BECAME NUMBERS, two bits for each word of a block.
+    // WHERE A NUMBER NAMED A .NET REFERENCE, two bits for each word of a block.
     //
     // `noescape(unsafe.Pointer(&p))`, p an unsafe.Pointer variable, a field or an element of one, is such a number and back.
     // The word there is a .NET reference: read as C memory's it is a number that names nothing, and a word written there is one
-    // the collector follows. So the word doors (GoPointerWords.Classify) ask here before they take an address for C memory's. In
-    // a block of the collector's they read and write only a word that was marked plain, and refuse any other by name: a
-    // reference, and a word that nothing marked, which is a neighbour's that arithmetic reached. A map or a channel is not read
-    // out of an unsafe.Pointer's reference either (NativeBox.ValueAddress). A mark stays when the collector moves the storage,
-    // and the next number taken at that address replaces it. The table is 128 KB for each block of 4 MB that a number was taken
-    // in, and the collector uses its blocks again.
+    // the collector follows. The word doors (GoPointerWords.Classify) refuse an address marked here, by name, and a map or a
+    // channel is not read out of an unsafe.Pointer's reference (NativeBox.ValueAddress). A mark stays when the collector moves
+    // the storage, for the old number names nothing then either, and goes when plain storage at that address is taken as a
+    // number. A word with no mark is read and written as C memory's is: whether a program's own plain word is refused must not
+    // depend on what else in its 4 MB was taken as a number.
     private const int WordsInABlock = (1 << BlockBits) / 8;
     private const int WordsInACell = 16;
-    private const uint Unknown = 0, Reference = 1, Plain = 2, UnsafePointer = 3;
+    private const uint None = 0, Reference = 1, UnsafePointer = 3;
 
+    // 128 KB for each block of 4 MB that a reference was marked in; the collector uses its blocks again.
     private static readonly ConcurrentDictionary<nuint, uint[]> s_marks = new();
+    private static volatile bool s_anyReference;
 
     // The latest marks, so that a loop over one array or one variable marks it once. An entry holds until the next collection:
     // before that no other storage is at the address.
@@ -65,20 +66,28 @@ internal static class GoHeapNumbers
     /// <summary>Notes the address a pointer's number is, where <paramref name="source"/> is the box it was made from.</summary>
     internal static void NoteNumber(nuint address, object source)
     {
+        if (source is not IReinterpretSource pointee)
+            return;
+
+        bool references = pointee.PointeeContainsReferences;
+
+        // Plain storage only takes marks away.
+        if (!references && !s_anyReference)
+            return;
+
         // Neither a token nor an address in C memory is one of the collector's.
-        if (address == 0 || source is not IReinterpretSource pointee || ManagedPointerTokens.IsTaggedToken(address) ||
-            source is not IGoReflectBox { NativeAddress: 0 } box || source is INativeRooted { IsNativeRooted: true })
+        if (address == 0 || ManagedPointerTokens.IsTaggedToken(address) || source is not IGoReflectBox { NativeAddress: 0 } box ||
+            source is INativeRooted { IsNativeRooted: true })
             return;
 
         long size = pointee.PointeeSize;
-        uint mark = !pointee.PointeeContainsReferences ? Plain :
-            typeof(IUnsafePointer).IsAssignableFrom(pointee.PointeeType) ? UnsafePointer : Reference;
+        uint mark = !references ? None : typeof(IUnsafePointer).IsAssignableFrom(pointee.PointeeType) ? UnsafePointer : Reference;
 
-        // Storage that a pin holds still, a Go array's elements among it: a number may step anywhere in it.
+        // Storage that a pin holds still has no references, a Go array's elements among it.
         if (source is IHeldStorage held && held.TryHeldTarget(out object target, out nuint origin, out nuint end) &&
             address >= origin && address < end && target.GetType().GetElementType() is { } element && !NativeStructMarshal.ContainsReferences(element))
         {
-            (address, size, mark) = (origin, (long)(end - origin), Plain);
+            (address, size, mark) = (origin, (long)(end - origin), None);
         }
 
         // A step from one element is a number inside the same array.
@@ -92,6 +101,15 @@ internal static class GoHeapNumbers
                 (address, size) = (start, length);
         }
 
+        // Where a Go array's pin no longer names its elements, the marks they have stay.
+        else if (references && typeof(IArray).IsAssignableFrom(pointee.PointeeType) && address != box.TransientSlotAddress())
+        {
+            return;
+        }
+
+        if (mark == None && !s_anyReference)
+            return;
+
         int collections = GC.CollectionCount(0);
         ref Marked? latest = ref s_latestMarks[(int)((address >> 3) * 0x9E3779B1u >> 7) & 63];
 
@@ -103,47 +121,57 @@ internal static class GoHeapNumbers
         Volatile.Write(ref latest, new Marked(address, size, mark, collections));
     }
 
-    /// <summary>
-    /// Whether the word at <paramref name="address"/> is not one to read or write through a number: the address is one of the
-    /// collector's, and no plain word was there when a number was taken.
-    /// </summary>
-    internal static bool IsNoPlainWord(nuint address) =>
-        s_marks.TryGetValue(address >> BlockBits, out uint[]? marks) && MarkIn(marks, address) != Plain;
-
     /// <summary>Whether the word at <paramref name="address"/> was a .NET reference's when its address was taken as a number.</summary>
-    internal static bool IsReference(nuint address) => MarkAt(address) is Reference or UnsafePointer;
+    internal static bool IsReference(nuint address) => MarkAt(address) != None;
 
     /// <summary>Whether that reference was an <c>unsafe.Pointer</c>'s.</summary>
     internal static bool IsUnsafePointer(nuint address) => MarkAt(address) == UnsafePointer;
 
-    private static uint MarkAt(nuint address) =>
-        s_marks.TryGetValue(address >> BlockBits, out uint[]? marks) ? MarkIn(marks, address) : Unknown;
-
-    private static uint MarkIn(uint[] marks, nuint address)
+    private static uint MarkAt(nuint address)
     {
-        int word = WordIn(address);
-        return Volatile.Read(ref marks[word / WordsInACell]) >> (word % WordsInACell * 2) & 3;
-    }
+        if (!s_anyReference || !s_marks.TryGetValue(address >> BlockBits, out uint[]? marks))
+            return None;
 
-    private static int WordIn(nuint address) => (int)(address >> 3) & WordsInABlock - 1;
+        int word = (int)(address >> 3) & WordsInABlock - 1;
+        return Volatile.Read(ref marks[word / WordsInACell]) >> (word % WordsInACell * 2) & UnsafePointer;
+    }
 
     private static void Mark(nuint address, long size, uint mark)
     {
         nuint word = address >> 3, end = (address + (nuint)Math.Max(size, 1) + 7) >> 3;
 
-        // One cell of sixteen words at a time.
+        if (mark != None)
+            s_anyReference = true;
+
         while (word < end)
         {
-            uint[] marks = s_marks.GetOrAdd(word / WordsInABlock, static _ => new uint[WordsInABlock / WordsInACell]);
-            ref uint cell = ref marks[(int)(word % WordsInABlock) / WordsInACell];
-            int first = (int)(word % WordsInACell), count = (int)Math.Min((nuint)(WordsInACell - first), end - word);
-            uint mask = (uint)((1UL << count * 2) - 1) << first * 2, value = mark * 0x55555555u & mask, old;
+            nuint block = word / WordsInABlock, last = Math.Min(end, (block + 1) * WordsInABlock);
 
-            while (((old = Volatile.Read(ref cell)) & mask) != value && Interlocked.CompareExchange(ref cell, old & ~mask | value, old) != old)
+            if (!s_marks.TryGetValue(block, out uint[]? marks))
             {
+                // A block with no table has no mark to take away.
+                if (mark == None)
+                {
+                    word = last;
+                    continue;
+                }
+
+                marks = s_marks.GetOrAdd(block, static _ => new uint[WordsInABlock / WordsInACell]);
             }
 
-            word += (nuint)count;
+            // One cell of sixteen words at a time.
+            while (word < last)
+            {
+                ref uint cell = ref marks[(int)(word % WordsInABlock) / WordsInACell];
+                int first = (int)(word % WordsInACell), count = (int)Math.Min((nuint)(WordsInACell - first), last - word);
+                uint mask = (uint)((1UL << count * 2) - 1) << first * 2, value = mark * 0x55555555u & mask, old;
+
+                while (((old = Volatile.Read(ref cell)) & mask) != value && Interlocked.CompareExchange(ref cell, old & ~mask | value, old) != old)
+                {
+                }
+
+                word += (nuint)count;
+            }
         }
     }
 }

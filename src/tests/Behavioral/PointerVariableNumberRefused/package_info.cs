@@ -46,6 +46,7 @@ using static go.main_package;
 [assembly: GoFieldAccess(typeof(field))]
 [assembly: GoFieldAccess(typeof(holder))]
 [assembly: GoFieldAccess(typeof(node))]
+[assembly: GoFieldAccess(typeof(reflect_package.SliceHeader))]
 [assembly: GoFieldAccess(typeof(two))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
@@ -56,7 +57,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAsigICklICAABUkgoK6goKCpoKUlIKygoaCgpSAgJKCgoKClLKAgJKAgJKCkICSgpCAkoKAgJKEkoKCgoKAgJKCkICSgpCAkoKQgJKCkqCAkoKigqKCgqSSgpSSgpSCgoKCgpSysoKClIKCgoKCgoKCkoKCgoCAkoKCgpSUgpSCgoKCgoKCgoKCgoKCog==", "47-51:1;60-62:1;63-66:2;67-67:3;68-68:4;69-73:5;75-75:6;76-76:7;78-78:8;80-80:9;82-82:10;83-83:11;85-85:12;90-90:13;92-92:14;94-94:15;96-96:16;98-98:17;99-99:18;101-101:19;103-103:20;108-111:21;112-115:22;116-122:23;125-125:24;126-126:25;141-141:26", "", "210=value/2/2/1;212=ValueOf/2/3/1,Pointer/1/1/1,value/2/3/1,ValueOf/3/3/1,UnsafePointer/1/1/1,value/3/3/1", "", "50:40,51:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAsigICklICAABUkgoK6goKCpoKUlIKygoaCgpSAgJKCgoKClLKAgJKAgJKCkICSgpCAkoKAgJKEkoKCgoKAgJKCkICSgpCAkoKQgJKCkqCAkoKigqKCgqSSgpSCgoKCgpSysoKClIKCgoKCgoKCkoKCgoCAkoKCgpSUgpSCgoKCgoKCloKCgoKCgpSCgoKigoKCpoKCgoKCog==", "47-51:1;60-62:1;63-66:2;67-67:3;68-68:4;69-73:5;75-75:6;76-76:7;78-78:8;80-80:9;82-82:10;83-83:11;85-85:12;90-90:13;92-92:14;94-94:15;96-96:16;98-98:17;99-99:18;101-101:19;103-103:20;108-111:21;112-118:22;121-121:23;122-122:24;137-137:25", "", "205=value/2/2/1;207=ValueOf/2/3/1,Pointer/1/1/1,value/2/3/1,ValueOf/3/3/1,UnsafePointer/1/1/1,value/3/3/1", "", "50:40,51:9")]
 // </GoSourcePositionMaps>
 
 namespace go;

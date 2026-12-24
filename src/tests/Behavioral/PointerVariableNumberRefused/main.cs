@@ -163,12 +163,7 @@ internal static void main() {
         @unsafe.Pointer pΔ9 = (@unsafe.Pointer)(uintptr)(@unsafe.Pointer)(uintptr)@unsafe.Pointer.FromBox(hʗ2.Ꮡp);
         return value(@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(pΔ9))) == 11;
     });
-    var hʗ3 = h;
-    sure("a step from the plain field beside it", [GoFunc("main.func22")] () => {
-        var u = (uintptr)hide(@unsafe.Pointer.FromBox(hʗ3.Ꮡw)) + /* unsafe.Offsetof(h.p) */ (uintptr)8;
-        return value(@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>((@unsafe.Pointer)u))) == 11;
-    });
-    sure("the old array of a grown slice", [GoFunc("main.func23")] () => {
+    sure("the old array of a grown slice", [GoFunc("main.func22")] () => {
         var xs = slice<@unsafe.Pointer>([Ꮡx.Value, @unsafe.Pointer.FromPinnedBox(Ꮡa2)]);
         var (u, old) = ((uintptr)@unsafe.Pointer.FromBox(Ꮡ(xs, 1)), xs);
         xs = append(xs, (@unsafe.Pointer)(nil), (@unsafe.Pointer)(nil));
@@ -183,8 +178,8 @@ internal static void main() {
     mw = ~Ꮡ(@unsafe.Pointer.OfWordValue(m));
     ref var cw = ref heap<@unsafe.Pointer>(out var Ꮡcw);
     cw = ~Ꮡ(@unsafe.Pointer.OfWordValue(c));
-    sure("a map's word", [GoFunc("main.func24")] () => (@unsafe.Pointer.To<map<@string, nint>>(hide(@unsafe.Pointer.FromBox(Ꮡmw)))).Value["a"] == 3);
-    sure("a channel's word", [GoFunc("main.func25")] () => cap(~@unsafe.Pointer.To<channel<nint>>(hide(@unsafe.Pointer.FromBox(Ꮡcw)))) == 4);
+    sure("a map's word", [GoFunc("main.func23")] () => (@unsafe.Pointer.To<map<@string, nint>>(hide(@unsafe.Pointer.FromBox(Ꮡmw)))).Value["a"] == 3);
+    sure("a channel's word", [GoFunc("main.func24")] () => cap(~@unsafe.Pointer.To<channel<nint>>(hide(@unsafe.Pointer.FromBox(Ꮡcw)))) == 4);
     collect();
 
     fmt.Println("direct", value(~Ꮡx), value(x), value(h.p), value(es[1]), value(global));
@@ -200,7 +195,7 @@ internal static void main() {
     fmt.Println("compared", atomic.CompareAndSwapPointer(q, @unsafe.Pointer.FromPinnedBox(Ꮡa2), nil), atomic.CompareAndSwapPointer(q, @unsafe.Pointer.FromPinnedBox(Ꮡa1), @unsafe.Pointer.FromPinnedBox(Ꮡa2)), value(y));
     @unsafe.Pointer.StoreWord(q, default);
     fmt.Println("nil", y == nil);
-    [GoFunc("main.func26")] void set(ж<@unsafe.Pointer> qΔ2, @unsafe.Pointer wΔ1) {
+    [GoFunc("main.func25")] void set(ж<@unsafe.Pointer> qΔ2, @unsafe.Pointer wΔ1) {
         collect();
         @unsafe.Pointer.StoreWord(qΔ2, wΔ1);
     }
@@ -222,14 +217,35 @@ internal static void main() {
     var @long = new slice<uintptr>(300);
     @long[299] = 6;
     fmt.Println("a word at the end of a slice", (uintptr)(@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Add(hide(@unsafe.Pointer.FromBox(Ꮡ(@long, 0))), 299 * 8)))));
+
+    array<slice<@unsafe.Pointer>> others = new(8);
+    ref var big = ref heap<slice<uintptr>>(new slice<uintptr>((1 << 16)), out var Ꮡbig);
+    big[1] = 11;
+    foreach (var round in range(3)) {
+        foreach (var iΔ1 in range(len(others))) {
+            others[iΔ1] = [x, x];
+            hide(@unsafe.Pointer.FromBox(Ꮡ(others[iΔ1], 0)));
+        }
+        var qΔ3 = @unsafe.Pointer.To<@unsafe.Pointer>((@unsafe.Pointer)((Ꮡbig.Reinterpret<slice<uintptr>, reflect.SliceHeader>()).Data + 8));
+        fmt.Println("a word by the header", round, (uintptr)atomic.LoadPointer(qΔ3), (uintptr)(@unsafe.Pointer.LoadWord(qΔ3)));
+        atomic.StorePointer(qΔ3, (@unsafe.Pointer)(uintptr)22);
+        var evalᴛ2 = atomic.SwapPointer(qΔ3, (@unsafe.Pointer)(uintptr)23);
+        var evalᴛ3 = atomic.CompareAndSwapPointer(qΔ3, (@unsafe.Pointer)(uintptr)23, (@unsafe.Pointer)(uintptr)24);
+        fmt.Println(big[1], (uintptr)evalᴛ2, evalᴛ3, big[1]);
+        @unsafe.Pointer.StoreWord(qΔ3, (@unsafe.Pointer)(uintptr)11);
+        fmt.Println(big[1]);
+        hide(@unsafe.Pointer.FromBox(Ꮡ(big, round)));
+        collect();
+    }
+
     ref var pair = ref heap<two>(new two(4, 5), out var Ꮡpair);
     ref var b = ref heap(new array<byte>(32), out var Ꮡb);
     b[8] = 5;
     fmt.Println("a word of bytes", (uintptr)(@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Add(hide(@unsafe.Pointer.FromPinnedBox(Ꮡb)), 8)))));
     fmt.Println("a word of a struct", (uintptr)(@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(hide(@unsafe.Pointer.FromBox(Ꮡpair.Ꮡa))))));
-    var evalᴛ2 = hide(@unsafe.Pointer.FromPinnedBox(Ꮡm));
-    var evalᴛ3 = hide(@unsafe.Pointer.FromPinnedBox(Ꮡc));
-    fmt.Println("a map", (@unsafe.Pointer.To<map<@string, nint>>(evalᴛ2)).Value["a"], cap(~@unsafe.Pointer.To<channel<nint>>(evalᴛ3)));
+    var evalᴛ4 = hide(@unsafe.Pointer.FromPinnedBox(Ꮡm));
+    var evalᴛ5 = hide(@unsafe.Pointer.FromPinnedBox(Ꮡc));
+    fmt.Println("a map", (@unsafe.Pointer.To<map<@string, nint>>(evalᴛ4)).Value["a"], cap(~@unsafe.Pointer.To<channel<nint>>(evalᴛ5)));
     runtime.KeepAlive(w);
 }
 

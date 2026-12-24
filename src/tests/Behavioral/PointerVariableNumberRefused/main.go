@@ -109,10 +109,6 @@ func main() {
 		p := unsafe.Pointer(uintptr(unsafe.Pointer(uintptr(unsafe.Pointer(&h.p)))))
 		return value(*(*unsafe.Pointer)(p)) == 11
 	})
-	sure("a step from the plain field beside it", func() bool {
-		u := uintptr(hide(unsafe.Pointer(&h.w))) + unsafe.Offsetof(h.p)
-		return value(*(*unsafe.Pointer)(unsafe.Pointer(u))) == 11
-	})
 	sure("the old array of a grown slice", func() bool {
 		xs := []unsafe.Pointer{x, unsafe.Pointer(&a2)}
 		u, old := uintptr(unsafe.Pointer(&xs[1])), xs
@@ -157,6 +153,26 @@ func main() {
 	long := make([]uintptr, 300)
 	long[299] = 6
 	fmt.Println("a word at the end of a slice", uintptr(*(*unsafe.Pointer)(unsafe.Pointer(uintptr(hide(unsafe.Pointer(&long[0]))) + 299*8))))
+
+	// A plain word that no number was taken for, the ones of other variables taken around it: read out of the slice's header.
+	var others [8][]unsafe.Pointer
+	big := make([]uintptr, 1<<16)
+	big[1] = 11
+	for round := range 3 {
+		for i := range others {
+			others[i] = []unsafe.Pointer{x, x}
+			hide(unsafe.Pointer(&others[i][0]))
+		}
+		q := (*unsafe.Pointer)(unsafe.Pointer((*reflect.SliceHeader)(unsafe.Pointer(&big)).Data + 8))
+		fmt.Println("a word by the header", round, uintptr(atomic.LoadPointer(q)), uintptr(*q))
+		atomic.StorePointer(q, unsafe.Pointer(uintptr(22)))
+		fmt.Println(big[1], uintptr(atomic.SwapPointer(q, unsafe.Pointer(uintptr(23)))), atomic.CompareAndSwapPointer(q, unsafe.Pointer(uintptr(23)), unsafe.Pointer(uintptr(24))), big[1])
+		*q = unsafe.Pointer(uintptr(11))
+		fmt.Println(big[1])
+		hide(unsafe.Pointer(&big[round]))
+		collect()
+	}
+
 	pair := two{4, 5}
 	var b [32]byte
 	b[8] = 5

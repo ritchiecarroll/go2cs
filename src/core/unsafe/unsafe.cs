@@ -552,7 +552,7 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
     public static implicit operator void*(Pointer value) {
         // Same nil tolerance as the uintptr bridge above: a nil-constructed box has no value to
         // read (.Value panics), and a nil pointer's native form is the null address.
-        return value is null || value.IsNull ? null : (void*)value.Value;
+        return (void*)(uintptr)value;
     }
 
     public static Pointer FromRef<T>(ref T type)

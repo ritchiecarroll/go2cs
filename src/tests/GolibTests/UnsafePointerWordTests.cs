@@ -589,11 +589,8 @@ public unsafe class UnsafePointerWordTests
         Refused(@unsafe.Pointer.To<@unsafe.Pointer>(NoEscape(@unsafe.Pointer.FromBox(field))));
         Assert.AreSame(held, holder.Value.P);
 
-        // Reached from the plain field beside it, in both layouts the runtime may choose.
+        // The plain field beside it keeps its word.
         ж<nint> plain = holder.of(static (ref NumberHolder h) => ref h.N);
-        nint step = (nint)((nuint)@unsafe.Pointer.FromBox(field).Value - (nuint)@unsafe.Pointer.FromBox(plain).Value);
-        Refused(@unsafe.Pointer.To<@unsafe.Pointer>(NoEscape(@unsafe.Pointer.FromBox(plain), (nuint)step)));
-        Assert.AreSame(held, holder.Value.P);
         Assert.AreEqual((nuint)1, (nuint)(uintptr)Load(@unsafe.Pointer.To<@unsafe.Pointer>(NoEscape(@unsafe.Pointer.FromBox(plain)))));
 
         slice<@unsafe.Pointer> elements = new([held, held, held]);
@@ -648,6 +645,12 @@ public unsafe class UnsafePointerWordTests
         Store(slot, new @unsafe.Pointer((uintptr)0x5678));
         Assert.AreEqual((nuint)0x5678, (nuint)word.Value);
 
+        // What else in the same 4 MB was taken as a number changes nothing for a word that was not, Go's or C's.
+        go.golib.GoHeapNumbers.NoteNumber(address + 8, reference);
+        Assert.IsTrue(go.golib.GoHeapNumbers.IsReference(address + 8));
+        Assert.AreEqual((nuint)0x5678, (nuint)(uintptr)Load(@unsafe.Pointer.To<@unsafe.Pointer>(new @unsafe.Pointer((uintptr)address))));
+        GC.KeepAlive(word);
+
         slice<byte> buffer = new(32);
         slot = @unsafe.Pointer.To<@unsafe.Pointer>(NoEscape(@unsafe.Pointer.FromPinnedBox(Ꮡ(buffer, 0)), 8));
         Store(slot, new @unsafe.Pointer((uintptr)0x5678));
@@ -667,5 +670,67 @@ public unsafe class UnsafePointerWordTests
         heap(new array<uintptr>(4), out ж<array<uintptr>> four);
         four.Value[3] = 4;
         Assert.AreEqual((nuint)4, (nuint)(uintptr)Load(@unsafe.Pointer.To<@unsafe.Pointer>(NoEscape(@unsafe.Pointer.FromPinnedBox(four), 24))));
+    }
+
+    private struct NumberSliceHeader
+    {
+        public uintptr Data;
+        public nint Len;
+        public nint Cap;
+    }
+
+    private struct NumberStringHeader
+    {
+        public uintptr Data;
+        public nint Len;
+    }
+
+    // Every place that answers a Go address as a number notes it: a header's Data word, the number of a pin, a void*.
+    [TestMethod]
+    public void W1W2_ANumberFromAHeaderIsStillAWord()
+    {
+        heap(new slice<uintptr>(new uintptr[] { 10, 11, 12 }), out ж<slice<uintptr>> words);
+        AllForms(() => words.Reinterpret<slice<uintptr>, NumberSliceHeader>().Value.Data + 8, () => words.Value[1]);
+
+        heap(words.Value[1..], out ж<slice<uintptr>> rest);
+        AllForms(() => rest.Reinterpret<slice<uintptr>, NumberSliceHeader>().Value.Data, () => words.Value[1]);
+
+        AllForms(() => (uintptr)Ꮡ(words.Value, 0) + 8, () => words.Value[1]);
+        AllForms(() => (uintptr)(nuint)(void*)Ꮡ(words.Value, 2) - 8, () => words.Value[1]);
+        AllForms(() => (uintptr)(nuint)(void*)@unsafe.Pointer.FromPinnedBox(Ꮡ(words.Value, 0)) + 8, () => words.Value[1]);
+
+        slice<byte> bytes = new(32);
+        bytes[8] = 11;
+        heap(@unsafe.String(Ꮡ(bytes, 0), (nint)32), out ж<@string> text);
+        AllForms(() => text.Reinterpret<@string, NumberStringHeader>().Value.Data + 8, () => (uintptr)BitConverter.ToUInt64(bytes.ToSpan()[8..16]));
+
+        heap(new array<uintptr>(3), out ж<array<uintptr>> three);
+        three.Value[1] = 11;
+        AllForms(() => (uintptr)three + 8, () => three.Value[1]);
+    }
+
+    // The word is 11: the four atomics and the two plain forms, each over a number taken anew.
+    private static void AllForms(Func<uintptr> number, Func<uintptr> word)
+    {
+        // A .NET reference was at the address before, and its mark is still there.
+        heap<@unsafe.Pointer>(null!, out ж<@unsafe.Pointer> reference);
+
+        ж<@unsafe.Pointer> slot()
+        {
+            go.golib.GoHeapNumbers.NoteNumber((nuint)number(), reference);
+            GC.Collect(0);
+            return @unsafe.Pointer.To<@unsafe.Pointer>(new @unsafe.Pointer(number()));
+        }
+
+        Assert.AreEqual((nuint)11, (nuint)(uintptr)atomic.LoadPointer(slot()));
+        Assert.AreEqual((nuint)11, (nuint)(uintptr)Load(slot()));
+        atomic.StorePointer(slot(), new @unsafe.Pointer((uintptr)22));
+        Assert.AreEqual((nuint)22, (nuint)word());
+        Store(slot(), new @unsafe.Pointer((uintptr)23));
+        Assert.AreEqual((nuint)23, (nuint)word());
+        Assert.AreEqual((nuint)23, (nuint)(uintptr)atomic.SwapPointer(slot(), new @unsafe.Pointer((uintptr)24)));
+        Assert.AreEqual((nuint)24, (nuint)word());
+        Assert.IsTrue(atomic.CompareAndSwapPointer(slot(), new @unsafe.Pointer((uintptr)24), new @unsafe.Pointer((uintptr)11)));
+        Assert.AreEqual((nuint)11, (nuint)word());
     }
 }

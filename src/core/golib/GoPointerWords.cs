@@ -101,16 +101,16 @@ public static class GoPointerWords
         if (slot is not NativeBox<T> native || native.NativeAddress == 0)
             return SlotKind.NotAWord;
 
-        // An address that carries nothing is C memory's, unless it is the collector's: there a plain Go word is one too.
+        // An address that carries nothing is C memory's, or a plain Go word's: the same to read and to write. A .NET reference is not.
         if (((INativeRooted)native).IsGenuinelyNativeRoot)
-            return GoHeapNumbers.IsNoPlainWord(native.NativeAddress) ? SlotKind.Unheld : SlotKind.CMemory;
+            return GoHeapNumbers.IsReference(native.NativeAddress) ? SlotKind.Unheld : SlotKind.CMemory;
 
         return TryLocate(native, out _, out _) ? SlotKind.GoMemory : SlotKind.Unheld;
     }
 
     // Why an Unheld slot is refused. A slot that carries nothing was made from a number (GoHeapNumbers), which is the program's doing.
     internal static string UnheldText<T>(ж<T> slot) => slot is INativeRooted { IsGenuinelyNativeRoot: true } ?
-        "unsafe.Pointer word: this pointer was made from the uintptr of a Go variable that holds a pointer, or by arithmetic beside one; go2cs gives such a variable no fixed address, so keep the unsafe.Pointer and do not go through a uintptr" :
+        "unsafe.Pointer word: this pointer was made from the uintptr of a Go variable that holds a pointer; go2cs gives such a variable no fixed address, so keep the unsafe.Pointer and do not go through a uintptr" :
         "unsafe.Pointer word: the slot is a native box over Go storage that nothing holds still";
 
     // The slot a native box over Go memory names: the pinned array that holds its word, and the word's byte offset in it.

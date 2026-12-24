@@ -239,8 +239,9 @@ other type it returns a pointer to a new zero value, with no panic, and a write 
 holds a pointer it panics. Keep the `unsafe.Pointer` rather than going through a `uintptr`.
 
 Where `x` itself holds a pointer, an `unsafe.Pointer` above all, a load or a store through such a number, `*(*unsafe.Pointer)(p)`, panics
-with `unsafe.Pointer word: this pointer was made from the uintptr of a Go variable that holds a pointer`; so does one through a
-number that arithmetic moved from one field to another. It is met where a package
+with `unsafe.Pointer word: this pointer was made from the uintptr of a Go variable that holds a pointer`. A number taken from a
+plain field and moved by arithmetic to a pointer field beside it is not recognized: the load answers a wrong number, and a store
+overwrites a .NET reference, both **with no message**. The panic is met where a package
 passes on the result of a helper that hides a pointer from Go's escape analysis, `x := uintptr(p); return
 unsafe.Pointer(x ^ 0)`, called through a function value or a parameter with the address of a pointer variable:
 `segmentio/encoding/json` does so when it marshals a map or a pointer to a struct. Where that variable holds the word of a map
@@ -250,8 +251,10 @@ and the like; go2cs 1.26.11.1 read a wrong map there **with no message**. Writte
 <!-- 2026-12-24 (P5, 20261224T041626Z, linux/amd64 at f335ab415f): Go 7; 1.26.11.1 panics by name; here 140065337509224. A refusal
      by the block of the heap (b5a190eace) was left out: the A reviewer measured that it refuses 12 of 18 loads and stores that
      are right, an element of a []uintptr among them. Then the exact rule (claude/p5-word-refusal, COORD 133002Z): the address
-     of a variable is marked when it is taken as a number, as a plain word or as a .NET reference, and in the collector's memory only
-     a word marked plain is read or written. A plain field's number moved to a pointer field beside it is refused by that. -->
+     of a variable that holds a reference is marked when it is taken as a number, and only a marked word is refused. The reverse
+     rule, only a word marked plain is read, was tried and left (COORD 152855Z): it refused a right program's word by what else in
+     the same 4 MB was taken as a number, and C's words. So the field beside a plain one stays open: the CLR does not keep Go's
+     field offsets in a struct that holds references, so marking the struct by its layout would not find it either. -->
 <!-- 2026-12-07, claude/i9-newat-cross (I9-NEWAT-CROSS, COORD ruling): the reinterpret arm reads a carried source
      through GoReflect.TryConvertPointer; a bare number has no source to view, so NewAt's last arm is still the zero
      box. Filed by COORD as I9-NEWAT-BARE; the coordinator opens its issue on the release day that publishes it.
