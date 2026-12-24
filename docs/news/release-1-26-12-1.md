@@ -1591,7 +1591,7 @@ group, which go2cs refuses by name.
        for a random token. -->
 - **hugo builds whole and writes the same site.** `github.com/gohugoio/hugo`, 510 packages with what it imports and no change by hand,
   made each file of a small test site byte for byte as Go's hugo does.
-  <!-- hugo v0.165.0, linux/amd64 (R, 20261224T164317Z, from the packages 1.26.12.1-ci.51582481836 with row 480, r-ent, and row 495,
+  <!-- hugo v0.165.0, windows/amd64 (R, 20261224T164317Z, from the packages 1.26.12.1-ci.51582481836 with row 480, r-ent, and row 495,
        r-later-struct): 495 projects, no build error, a site of 14 files. Its own unit tests have not been run converted. -->
 - **traefik runs, after some changes to its C# by hand.** Its 1,418 packages convert, 17 of them need a change before they
   build, and one more needs a function written by hand before the program starts; then its help text, and its answers as a
@@ -2153,20 +2153,23 @@ does not build or behaves otherwise:
   `-recurse`, built, and compared with the same program under Go; it printed the same. That is a check of the program, not of the
   library's own tests; for those see [Validated modules](../ValidatedModules.md).
   - *Web and network:* `chi`, `echo`, `fiber`, `gin`, `gorilla/mux`, `gorilla/websocket`, `resty`, `golang-jwt/jwt`, `nats.go`, `go-redis`,
-    `google/go-github`, `aws-sdk-go-v2` (S3).
-  - *Data:* `gorm`, `ent`, `pgx`, `lib/pq`, `go-sql-driver/mysql`, `squirrel`, `bbolt`, `modernc.org/sqlite`, `mattn/go-sqlite3`.
+    `google/go-github`, `aws-sdk-go-v2` (S3), `colly`, `graphql-go`, `casbin`.
+  - *Data:* `gorm`, `ent`, `pgx`, `lib/pq`, `go-sql-driver/mysql`, `squirrel`, `sqlx`, `go-sqlmock`, `bbolt`, `buntdb` (not its spatial index),
+    `ristretto`, `modernc.org/sqlite`, `mattn/go-sqlite3`.
   - *Command lines and configuration:* `cobra`, `urfave/cli` (v2 and v3), `kong`, `viper`, `validator`, `mapstructure`, `BurntSushi/toml`,
-    `yaml.v3`, `hashicorp/hcl`, `go-cty`, `godotenv`, `sprig`, `afero`, `lipgloss`, `tablewriter`, `fatih/color`.
+    `yaml.v3`, `hashicorp/hcl`, `go-cty`, `godotenv`, `sprig`, `afero`, `bubbletea` with `bubbles` and `glamour`,
+    `lipgloss`, `tablewriter`, `fatih/color`.
   - *Interpreters and parsers:* `mvdan/sh`, `go.starlark.net`, `tengo`, `gopher-lua`, `goja`, `expr-lang/expr`, `cel-go`, `participle`, ANTLR's
-    Go runtime, `goldmark`, `chroma`, `goquery`, `gjson`, `sjson`, `gojq`.
+    Go runtime, `goldmark`, `chroma`, `goquery`, `htmlquery`, `bluemonday`, `gjson`, `sjson`, `gojq`,
+    `kin-openapi`, `santhosh-tekuri/jsonschema`.
   - *Files, images and numbers:* `excelize`, `fpdf`, `imaging`, `fogleman/gg`, `golang.org/x/image`, `klauspost/compress`, `go-git`, `gonum`,
     `shopspring/decimal`.
   - *Logging and tools:* `zap`, `zerolog`, `go-hclog`, `pkg/errors`, `google/uuid`, `samber/lo`, `go-cmp`, `golang-lru`, `go-cache`,
-    `robfig/cron`, `golang/mock`, OpenTelemetry's SDK.
+    `robfig/cron`, `golang/mock`, `uber-go/fx`, `go-i18n`, `golang.org/x/text`, OpenTelemetry's SDK.
 
   Programs that still need something are on [Known issues](../KnownIssues.md).
   <!-- 2026-12-23 and 24, by lane, module version and state of this release: C5 (chi v5.5.0, echo v4.16.6, mux v1.8.1, jwt v5.4.0, nats.go
-       v1.56.0, pgx v5.13.0, goquery v1.14.0, go-github v89, S3 v1.119.3 and the image, file and utility group), P5 (gin v1.12.0, gorm
+       v1.56.0, 2026-12-24 17:00Z its second ten from the same packages: colly to jsonschema; pgx v5.13.0, goquery v1.14.0, go-github v89, S3 v1.119.3 and the image, file and utility group), P5 (gin v1.12.0, gorm
        v1.31.2, cobra, zap v1.28.0, lib/pq v1.12.3, goja, OpenTelemetry), COORD on the packages of run 51582481836 (sh v3.15.0,
        starlark, tengo v2.17.0, goldmark v1.8.8, chroma v2.27.0, participle v2.1.4, kong v1.17.0, viper v1.21.0, validator v10.30.6,
        mapstructure v2.6.0, hcl v2.26.0, go-cty v1.20.1, squirrel v1.5.4), R (antlr v4.13.0, cel-go v0.31.0, ent v0.14.6), P6 (cli

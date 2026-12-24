@@ -40,7 +40,7 @@ release.
   `github.com/json-iterator/go` runs with reflect2 as its authors publish it.
   All of the 25 most used Go modules build whole, and 98 percent of their own tests give Go's answer (measured on Linux).
   [More](news/release-1-26-12-1.md#go-code-that-did-not-build).
-- **Whole programs run with no change to the C#.** Small programs over about 90 well-known modules, among them gin, gorm, cobra,
+- **Whole programs run with no change to the C#.** Small programs over more than 100 well-known modules, among them gin, gorm, cobra,
   viper, goldmark, cel-go and nats.go, print what they print in Go. hugo builds whole and writes the same site, and etcd's server
   answers as Go's does. [The list](news/release-1-26-12-1.md#converting-and-testing-modules).
   <!-- 2026-12-24 (COORD): the list by module, version, lane and state is in COORD's proof/libs-run.md; hugo is R's, etcd P1's. -->
