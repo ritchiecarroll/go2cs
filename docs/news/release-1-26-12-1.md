@@ -141,6 +141,10 @@ well-known modules.
 - A nil func of a defined type is no map key: `m[handler(nil)] = 1` on a `map[any]int` panics as in Go. It stored an entry.
   <!-- Train 39, b2f7320d52 (row 503, claude/c4-day-nil-func-key aaf8d2c34a, C4, J201); row MapKeyUpdateAndHashPanic (nilfunckey.go). The same in 1.26.11.1.
        Found by random programs. -->
+- `x := -(3 &^ 1) + n`, with `n` an `int64`, makes `x` an `int64`. Its type was that of an untyped constant: `%T`, a type switch, an interface
+  and a generic function saw it; the value was right.
+  <!-- Train 39, 7a95646468 (row 504, claude/c4-day-const-bits 48c1a8d0e9, C4); row UntypedIntUnsignedArithmetic (bitconstants.go). The same in
+       1.26.11.1. Found by random programs. -->
 - <a id="a-full-slice-expression-shares-its-elements"></a>**A slice expression with three indexes shares its elements when
   the slice's type has a name.** `a[low:high:max]` gave a copy:
 
@@ -3015,6 +3019,7 @@ changes the announcement names.
 | a5eecb0211 | `for x = range seq` assigns `x` before it panics over an iterator that goes on after the loop ended. |
 | e946880a15 | An assertion to an interface that a struct hides below a field or a method of its own name answers as in Go (OpenTelemetry's wrappers). |
 | b2f7320d52 | A nil func of a defined type is refused as a map key. |
+| 7a95646468 | A sum with a signed constant bit operation has the type of its other operand. |
 
 ### `reflect` and `unsafe`
 
