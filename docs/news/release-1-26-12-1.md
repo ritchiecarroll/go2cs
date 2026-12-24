@@ -2650,6 +2650,12 @@ does not build or behaves otherwise:
 - **A type assertion to an anonymous struct type needs identical field types**, as in Go. The same field names were
   enough before, so an assertion that succeeded can now fail.
   <!-- Train 39, merge 931429937b (row 84). -->
+- **A func type with an unnamed array in it may not be found by `reflect.Type`.** `reflect` knows the array's length in
+  `func([]byte) [32]byte` for a func value now, and not yet for a struct field's type and a few other places, so the two are no
+  longer equal: a container that looks a dependency up by its type may miss it. Give the func type or the array a name
+  ([Known issues](../KnownIssues.md#reflection-refuses-the-length-of-an-unnamed-array-type-built-without-a-value)).
+  <!-- C1's finding of 2026-12-24 12:20Z, row 455 (claude/c1-day-func-type-equality-note 1414e0e281); the lengths of results came with
+       0cfecfb64c. The cure is January's (J176). -->
 - **In C#, `Equals(object)` on a pointer, `ж<T>`, is true for an interface value that holds the same pointer.**
   <!-- Train 39, merge 9549cf9361 (row 76). -->
 
