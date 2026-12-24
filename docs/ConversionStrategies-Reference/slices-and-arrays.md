@@ -165,6 +165,17 @@ so a nil `p` ranges N times as in Go, and a deref-aliased pointer parameter or r
 
 Two generator pieces make the view real aliasing: a named-slice wrapper's `m_value` is **mutable** (`ReadOnlyValue = false` — a readonly field would force a defensive copy and lose header writes), and `ISliceTypeTemplate` emits the field-ref accessor `internal static ref slice<T> Ꮡm_value(ref Buffers instance)` that `ж<T>.of()` projects through. Claimed narrowly: pointer→pointer, source pointee a NAMED type whose underlying is a slice identical to the (unnamed) target pointee. (Guarded by the `SortArrayType` extension `consumeOne` — a `(*[]Person)(&crew)` reinterpret whose reslice through the view shrinks the original `Roster`, runtime-verified against Go.)
 
+The accessor is internal to the package that declares the slice type. A pointer to ANOTHER package's slice type
+(`(*[]dom.User)(r.Labels)` with `type Labels []User` in `dom`, influxdb-client-go's API) is viewed through its storage,
+which is the same single field:
+
+<!-- source: src/tests/Behavioral/ForeignSlicePointerView/main.cs:9-9 -->
+```csharp
+internal static ж<slice<dom.User>> labels(ref dom.Reply r) { return r.Labels.Reinterpret<dom.Labels, slice<dom.User>>(); }
+```
+
+(Guarded by `ForeignSlicePointerView`.)
+
 The **reverse** direction — an underlying-slice pointer to a NAMED-slice pointer, `(*Buffer)(&b)` with `type Buffer []byte` (log/slog/internal/buffer's `sync.Pool.New`) — is **asymmetric**, because the projection above cannot run backwards: a named-wrapper box *contains* the underlying slice (project it out), but a bare-slice box does **not** contain a wrapper to project. It is emitted as golib's **storage reinterpret** instead — `Ꮡb.Reinterpret<slice<byte>, Buffer>()` — which re-views the *same slot* as the wrapper type rather than constructing anything: a generated named-slice wrapper is a single-field struct over the slice header, exactly the layout correspondence `ReinterpretAliasesStorage` recognizes, so the managed alias arm engages and the derived pointer ALIASES the addressed slice. A bare `(ж<Buffer>)(Ꮡ(b))` cast is CS0030 (unrelated instantiations). The source comes two ways and both render in BOX form (the `isPointer` ident context): an **address-of** arg (`&b`, `&h.field`) and an **existing pointer** arg (cryptobyte's `(*String)(out)` with `out *[]byte`). Claimed narrowly by the mirror gate: pointer→pointer, target pointee a NAMED type whose underlying is a slice identical to the (unnamed) source pointee.
 
 A wrapper box built over a copy — `Ꮡ(new Buffer(b))` — would be right only if the reinterpret were used through the

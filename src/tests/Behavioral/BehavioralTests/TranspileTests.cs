@@ -1354,6 +1354,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckForeignSameNameValueEmbedIface() => CheckTarget("ForeignSameNameValueEmbedIface");
 
     [TestMethod]
+    public void CheckForeignSlicePointerView() => CheckTarget("ForeignSlicePointerView");
+
+    [TestMethod]
     public void CheckForeignTwinNameConversion() => CheckTarget("ForeignTwinNameConversion");
 
     [TestMethod]
