@@ -1496,6 +1496,30 @@ cast and its compile error, so none is silent:
 by `TestAStructConversionBetweenTwoForeignTypesCallsItsFunction` in the converter, one package per site, and by
 the `ForeignPairStructConversionTests` generator tests.)
 
+### A move into or out of another package's unnamed struct type calls the function too
+Go assigns a struct value to an unnamed struct type with the same fields, and back, with no conversion written.
+ariga.io/atlas has `Start, End struct{ Line, Column, Byte int }` in one package, and another fills them with an
+`hcl.Pos` of a third. The unnamed type is a C# type that the first package's conversion declares, so here too neither
+side can be given an operator (CS1503, CS0029). The converter puts the pair's function around the value wherever Go
+assigns one: a field, an element, an assignment, a declaration with a type, an argument, a result, a send, and an
+operand of `==`.
+
+<!-- source: src/tests/Behavioral/ForeignUnnamedStructMove/main.go:30 -->
+```go
+return &lib.Span{Name: "r", Start: r.Start, End: r.End}
+```
+
+<!-- source: src/tests/Behavioral/ForeignUnnamedStructMove/main.cs:19 -->
+```csharp
+return Ꮡ(new lib.Span(Name: "r", Start: libꓸSpan_Start(r.Start), End: libꓸSpan_Start(r.End)));
+```
+
+The conditions on the named type are those above. A named type of this package, or an unnamed type this package
+lifts itself, still has its operator. Not served, and a compile error as before: a call of several results moved as a
+whole, a map index, a `case`, a range clause that assigns, and an argument to a function value of a defined type.
+(Guarded by the `ForeignUnnamedStructMove` behavioral test and the `move` arms of
+`TestAStructConversionBetweenTwoForeignTypesCallsItsFunction`.)
+
 ### Two types written over other types convert through those
 charm.land/bubbletea declares `type KeyPressMsg Key` and `type KeyReleaseMsg Key`, and a program converts the one to
 the other. Each C# type has operators to and from the type it is written over, `Key`, and none for the other (CS0030);

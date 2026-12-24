@@ -757,16 +757,8 @@ runs as in Go. `GO2CS2027` is a write through an unsafe pointer that would not r
 map into its variable that way.
 
 
-`ariga.io/atlas/schemahcl`, which ent's migrations use, converts but does not build: `error CS1503` at two lines of
-`spec.cs`, where a value of another package's named struct type goes into a field that a third package declares with an
-unnamed struct type. Write the struct out there, field by field:
-`Start: new schema.SetStart_s(r.Start.Line, r.Start.Column, r.Start.Byte)`, and `End` the same way.
-
 **What to do.** There is no switch that turns these refusals into warnings. A program that imports none of these
 packages is not affected.
-
-**One that converts and does not build yet.** `entgo.io/ent/dialect/sql` stops in the C# build (`CS0246`, `TxжTx`): it declares a
-type `Tx` beside an interface `Tx` it imports.
 
 **`ginkgo`.** A small program of three specs over `github.com/onsi/ginkgo/v2` v2.40.1, one of them failing, reports what it reports in
 Go.
@@ -805,7 +797,10 @@ does with what Go does before you rely on it.
      internal/decoder/map.go 114, 156, 193 and 229. cli v3.16.2: a program with five flags, one error per flag; v2 by COORD
      20261224T120323Z. With the go-sdk refusal cured (claude/p6-phantom-constraint, after this
      release) its 30 packages build, and a server's AddTool panics in segmentio/encoding/json, which reads a
-     reflect.Value's pointer through a struct of its own. -->
+     reflect.Value's pointer through a struct of its own.
+     2026-12-24, R, windows/amd64, on 4fa527aad2: dialect/sql builds (the CS0246 on TxжTx no longer occurs), and a program over its builders,
+     its driver, a transaction and a scan prints what Go prints. schemahcl's CS1503 is cured by claude/r-ent (ForeignUnnamedStructMove);
+     both entries went out. -->
 
 ## <a id="converting-modernc-sqlite-for-windows-needs-a-seed-for-libcs-largeinteger"></a>Converting modernc sqlite for Windows needs a seed for libc's `largeInteger` {#converting-modernc-sqlite-for-windows-needs-a-seed-for-libcs-largeinteger}
 

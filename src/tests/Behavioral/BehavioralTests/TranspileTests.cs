@@ -1378,6 +1378,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckForeignUnexportedPtrEmbed() => CheckTarget("ForeignUnexportedPtrEmbed");
 
     [TestMethod]
+    public void CheckForeignUnnamedStructMove() => CheckTarget("ForeignUnnamedStructMove");
+
+    [TestMethod]
     public void CheckForeignValueConstraintBody() => CheckTarget("ForeignValueConstraintBody");
 
     [TestMethod]
