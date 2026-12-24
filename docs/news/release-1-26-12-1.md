@@ -274,6 +274,11 @@ well-known modules.
 - **Another package's unexported method named like a C# keyword is called through a pointer.** An interface with `lock()` or `sealed()`,
   reached through an embedded pointer to that package's struct, answered with the zero value.
   <!-- Train 39, 3e63308a6c (row 473, COORD; found and cured by P3); row SealedInterfaceThroughEmbed. The same in earlier releases. -->
+- **A pointer to an unnamed struct that names a type parameter is one type in two generic functions.** One returns `&struct{ X T }{v}`,
+  another asks for `a.(*struct{ X E })`, and the assertion was false. It is Go's answer now in a program whose type arguments hold no
+  array; the rest is on [Known issues](../KnownIssues.md).
+  <!-- Train 39, claude/c3-jan-generic-pointer-to-literal 099aa947e1 (row 481, C3, J184; found by P3); row GenericPointerToLiteralAssert.
+       The same in 1.26.11.1. -->
 - **A constant expression beside an `any` in a generic call keeps Go's default type.** With `func second[T any](a, b T) T`,
   `second(any(1), 1+2)` gave an `int32` where Go gives an `int`. `slices.Contains(list, 1+2)` over a `[]any` and
   `slices.Contains([]float64{3}, 7/2)` did not build and do now, and `var u uint8 = mask & 200` with a `mask` wider than 64 bits no
@@ -2906,6 +2911,7 @@ changes the announcement names.
 | 8bbe4c0562 | `math.Exp`, and what is built on it, gives the bits of Go's assembly on x64. |
 | 15a239694c | An update of a map element keyed by `string(b)` reaches the map. |
 | 3e63308a6c | An unexported method named with a C# keyword is found through a pointer embed. |
+| 588e1542f6 | A pointer to an unnamed struct that names a type parameter, made by one generic function, is found by another's assertion. |
 
 ### `reflect` and `unsafe`
 
