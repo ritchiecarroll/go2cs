@@ -42,4 +42,6 @@ func main() {
 
 	fmt.Println(entry("own line", 1),
 		entry("own line", 1))
+
+	middlewareLines()
 }

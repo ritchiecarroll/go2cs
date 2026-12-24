@@ -940,6 +940,33 @@ func stripPositionSentinels(fragment string) string {
 	}
 }
 
+// returnedWithSentinels is the text after the first `return ` of a block's text, its sentinels kept: what convFuncLit's collapse
+// makes of a literal whose one statement is a return. The sentinels before that `return ` are the statement's own.
+func returnedWithSentinels(block string) string {
+	const keyword = "return "
+
+	for at := 0; at < len(block); {
+		if strings.HasPrefix(block[at:], PositionSentinel) {
+			end := strings.Index(block[at+len(PositionSentinel):], PositionSentinel)
+
+			if end < 0 {
+				break
+			}
+
+			at += end + 2*len(PositionSentinel)
+			continue
+		}
+
+		if strings.HasPrefix(block[at:], keyword) {
+			return block[at+len(keyword):]
+		}
+
+		at++
+	}
+
+	return ""
+}
+
 // encodePositionTable renders the map as Base64 over a delta stream — one record per mapped line,
 // in ascending C# line order.
 //
