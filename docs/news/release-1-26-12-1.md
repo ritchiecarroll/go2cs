@@ -1849,6 +1849,11 @@ group, which go2cs refuses by name.
   <!-- Train 39, e33a0eb1af (row 523, claude/p5-key-and-alias-constraint 15292a85a2, P5); rows SparseArrayNamedIntKey (combinedkeys.go),
        ConstraintAliases (aliaspointer.go). goccy/go-json's table of escapers. CS1503 and CS0311 before; some of the key forms built in
        1.26.11.1 (Known issues says which). -->
+- **The Caddy web server builds and serves as in Go.** `caddy` v2.11.9 with its HTTP server, file server, compression and reverse proxy, 736
+  packages, converts and builds with no change by hand, and answered 608 requests as Go's does. The last piece was a type defined over
+  another package's struct that has arrays and no exported field, as `circl`'s `kyber768.PublicKey` is.
+  <!-- Train 39, 25fb8ab4f2 (row 524, claude/c2-day-unexported-array-wrapper a5c5c59c5a, C2); row ForeignUnexportedArrayWrapper. CS0192 before, in
+       1.26.11.1 as well. C2's comparison, 2026-12-24, linux: 104 raw requests one by one, 400 with 50 at once, the 104 again. -->
 - `github.com/nats-io/nats.go` builds and runs: publish, subscribe, request, timeouts and drain. A type of a package that is named
   like something in go2cs's runtime, nats.go's `builtin` or a package `slice`, can be stored in an interface.
   <!-- Train 39, claude/c5-adapter-reserved-package 1544f3a918 (row 451, C5); row AdapterOfReservedNamePackage. nats.go v1.56.0
@@ -3296,6 +3301,7 @@ changes the announcement names.
 | 2b60f7f012 | A type parameter may be named like a C# keyword or a name of the runtime. |
 | f8fded2a33 | A method is reached through an embedded struct that embeds a type of its own name. |
 | e33a0eb1af | An array key of combined constants, and a pointer under a constraint that is an alias. |
+| 25fb8ab4f2 | A type over another package's struct with arrays and no exported field builds; the Caddy web server serves as in Go. |
 
 ### Code that reads closer to Go
 
