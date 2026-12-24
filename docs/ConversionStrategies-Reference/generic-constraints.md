@@ -43,6 +43,17 @@ SliceExtensions.slice(this IEnumerable<T>), which slices a COPY, so a write thro
 (Guarded by `TypeParamArraySlice`: seven slicing forms over `~[2]int` and `~[3]int`, named and unnamed type
 arguments, values vs Go.)
 
+### Slices beside arrays of one element type lift to `IArray<E>` too
+
+`[T []int | [4]int]` emits `where T : /* []int | [4]int */ IArray<nint>, new()`: golib's `ISlice<E>` is an `IArray<E>`, so
+a slice and an array both satisfy it, and it has what Go allows the body: an index, `len`, `cap` and an element's address.
+Go refuses `range` and slicing over such a set. The body treats the value as an array, so `x = x.ΔCopy();` at entry keeps
+the caller's array as it was; for a slice `ΔCopy` copies the header, and a store reaches the caller's elements, as in Go.
+`arrayTermsElem` (`constraintOperations.go`) decides it, for the clause and for `arrayCore` alike. (Guarded by
+`TypeParamSliceOrArray`.)
+<!-- history: such a set emitted no constraint, and the body's index did not compile (CS0021): Go's
+test/typeparam/index2.go. -->
+
 ### The address of an element of a type-parameter array
 
 `p := &d[1]` with `d T` and `type digest interface{ [4]byte | [8]byte }` as the constraint of `T` takes the

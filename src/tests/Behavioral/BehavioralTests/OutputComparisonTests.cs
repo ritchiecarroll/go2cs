@@ -4460,6 +4460,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckTypeParamSliceElementAddress() => CheckTarget("TypeParamSliceElementAddress");
 
     [TestMethod]
+    public void CheckTypeParamSliceOrArray() => CheckTarget("TypeParamSliceOrArray");
+
+    [TestMethod]
     public void CheckTypeParamStructLiteral() => CheckTarget("TypeParamStructLiteral");
 
     [TestMethod]

@@ -1368,24 +1368,37 @@ func (v *Visitor) getArrayConstraintElem(iface *types.Interface) (types.Type, bo
 		return nil, false
 	}
 
+	return arrayTermsElem(constraints)
+}
+
+// arrayTermsElem is the element type of a type set of arrays, or of slices beside at least one array, that all hold one
+// element type: `[4]byte | [8]byte`, `[]int | [5]int`. golib's ISlice<E> is an IArray<E>, so both kinds of type argument
+// have the surface Go allows a body over such a set: an index, len, cap and an element's address. A union of differing
+// element types has no single IArray<E>. Slices alone are ISlice<E>'s.
+func arrayTermsElem(terms []types.Type) (types.Type, bool) {
 	var elem types.Type
+	hasArray := false
 
-	for _, constraint := range constraints {
-		array, ok := constraint.Underlying().(*types.Array)
+	for _, term := range terms {
+		var termElem types.Type
 
-		if !ok {
+		switch underlying := term.Underlying().(type) {
+		case *types.Array:
+			termElem, hasArray = underlying.Elem(), true
+		case *types.Slice:
+			termElem = underlying.Elem()
+		default:
 			return nil, false
 		}
 
-		if elem == nil {
-			elem = array.Elem()
-		} else if !types.Identical(elem, array.Elem()) {
-			// A union of array cores with differing element types has no single IArray<E>.
+		if elem != nil && !types.Identical(elem, termElem) {
 			return nil, false
 		}
+
+		elem = termElem
 	}
 
-	return elem, true
+	return elem, hasArray
 }
 
 // ---- Generic definitions and constraint proxies ----
@@ -3756,23 +3769,24 @@ func isTypeParamArray(t types.Type) bool {
 }
 
 // arrayTermsCore is the array of a type parameter whose type set holds arrays of one element type and several lengths,
-// `[4]byte | [8]byte`. Go gives such a parameter no core type, but it indexes one and takes an element's address, so its
-// value is an array wherever a copy or an address is taken. The length of the array answered is one term's only: read its
-// element, never its length.
+// `[4]byte | [8]byte`, or slices beside arrays, `[]int | [5]int`. Go gives such a parameter no core type, but it indexes one
+// and takes an element's address, and its value may be an array, so it is an array wherever a copy or an address is taken.
+// A slice keeps Go's meaning there: golib's copy of a slice is its header, and its element's address points into its
+// storage. The length of the array answered is one term's only: read its element, never its length.
 func arrayTermsCore(typeParam *types.TypeParam) (*types.Array, bool) {
-	var core *types.Array
+	terms := typeParamTermTypes(typeParam)
 
-	for _, term := range typeParamTermTypes(typeParam) {
-		array, ok := term.Underlying().(*types.Array)
-
-		if !ok || core != nil && !types.Identical(core.Elem(), array.Elem()) {
-			return nil, false
-		}
-
-		core = array
+	if _, ok := arrayTermsElem(terms); !ok {
+		return nil, false
 	}
 
-	return core, core != nil
+	for _, term := range terms {
+		if array, ok := term.Underlying().(*types.Array); ok {
+			return array, true
+		}
+	}
+
+	return nil, false
 }
 
 // pointerArrayCore answers the array a pointer points to: its element's underlying array, or the core array of a type
