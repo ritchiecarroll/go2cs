@@ -254,6 +254,12 @@ well-known modules.
   longer panics.
   <!-- Train 39, claude/c2-jan-inferred-any 5d9a1bf418 (row 445, C2, J155); rows GenericUntypedConstInfer (beside.go) and
        WideConstMaskInt. Found by P3. -->
+- **A type named like its own package keeps the methods it overrides.** Package `store` declares `type store struct{ kinds.Store }`
+  over an embedded interface, gives it a `Get` of its own and imports a subpackage of its own, such as `store/kinds`: called
+  through an interface, `Get` ran the embedded value's method. Over an embedded struct the package did not build (`CS0121`). In
+  package `main`, a type named like a standard-library package with subpackages in view, `math` or `unicode`, could do the same.
+  <!-- Train 39, claude/r-package-named-type 39064f394d (row 454, R); row MethodHolderNames (embeds.go), GenTests
+       ReceiverThroughPackageClassTests. In 1.26.11.1 and at 2f38cb506a: Go "100 [1] wrapped mem 0", C# "1 1 mem 0". -->
 - **Arrays are copied where Go copies them.** With `m` a `map[string][2]int`, `if v, ok := m[k]; ok { v[0] = 9 }` wrote
   into the map, and so did a generic cache whose `Get` returns `v, ok`. A map element, a slice element and a pointer
   target that hold an array now take the value in place or as a copy, as Go does: after `m[k] = arr`, a change to `arr`
@@ -1675,6 +1681,12 @@ group, which go2cs refuses by name.
   <!-- Train 39, claude/c5-adapter-reserved-package 1544f3a918 (row 451, C5); row AdapterOfReservedNamePackage. nats.go v1.56.0
        against a small local server, as Go, linux/amd64 (C5, 2026-12-24 11:57Z). CS0246 before. It needs row 417's variadic cure
        too. -->
+- `github.com/antlr4-go/antlr/v4` and `github.com/google/cel-go` convert, build and run. A pointer to a generic type that calls its
+  type parameter's methods can be the type argument of another such type, `NewStore[*Word, *Equal[*Word]](…)`, which stopped with
+  `GO2CS2013`; an interface embedded through an alias is found below a pointer embed (`CS0103`).
+  <!-- Train 39, R: claude/r-pointer-to-witnessed 4c30bc8ae0 (row 453, C3's cure 5b7d5c4dc5, J145), claude/r-package-named-type
+       39064f394d (row 454); rows PointerToWitnessedGeneric and AliasEmbedMapPtrAtomicStore. antlr v4.13.0 and v4.13.1, a program over
+       each, and cel-go v0.31.0, a program that compiles and evaluates expressions: as Go, windows/amd64 (R). -->
 - `github.com/dgraph-io/ristretto` hashes its keys, and go-ethereum reads its clock. Modules pull such functions of Go's runtime
   by name, `//go:linkname memhash runtime.memhash`, and the first call of one stopped the program with a
   `NotImplementedException`. The eight that Go keeps open for them work now: `memhash`, `strhash`, `nanotime`, `cputicks`, `memmove`, `memclrNoHeapPointers`, `throw`, and
@@ -2778,6 +2790,7 @@ changes the announcement names.
 | 5013274a8d | A type switch takes a case that names an alias of an unnamed interface for every value that has its methods. |
 | c9a338f035 | An untyped constant beside an `any` in a generic call keeps Go's default type; `slices.Contains([]float64{3}, 7/2)` builds. |
 | f25c09e964 | A panic or a `runtime.Goexit` in the body of a loop over an iterator function goes through the iterator, whose deferred functions see it. |
+| a04fefebef | A type named like its own package keeps the methods it declares over promoted ones; an interface embedded through an alias is found below a pointer embed. |
 
 ### `reflect` and `unsafe`
 
@@ -2876,6 +2889,7 @@ changes the announcement names.
 | 97d9d94305 | A value handed on to a generic that uses `unsafe` and to one that does not; `unsafe` dot-imported or renamed. |
 | ceb8cd83ba, 137a005de3 | A type parameter is handed on to another package's generic function whose constraint is spelled another way. |
 | 92d23d1141 | A generic type builds at a value whose method returns the value's own type, in every package that names it. |
+| c7838e1d85 | A pointer to a generic type that takes witnesses can be the type argument of another such type: `antlr` and `cel-go` convert and run. |
 
 ### Code that failed to compile
 
