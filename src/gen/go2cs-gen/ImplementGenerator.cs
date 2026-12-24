@@ -905,10 +905,11 @@ public class ImplementGenerator : ISourceGenerator
                     if (embed is null)
                         return null;
 
-                    // Another assembly's struct: its own embedded interface field (lib's `T2 struct{ I }`) is public and
-                    // dispatches to the dynamic value, so it stays a forward (loud if it does not bind, never a stub).
+                    // Another assembly's struct: the embedded interface field Go selects the member from (lib's `T2 struct{ I }`,
+                    // `T3 struct{ *T2 }`) is public and dispatches to the dynamic value, so it stays a forward (loud if it
+                    // does not bind, never a stub).
                     if (!SymbolEqualityComparer.Default.Equals(embed.ContainingAssembly, currentAssembly) || depth >= 4)
-                        return AssemblyReachable(embed.ContainingAssembly, currentAssembly) || GetEmbeddedInterfaceFieldMembers(embed).Any(field => field.Members.Contains(member.TrimStart('@')));
+                        return AssemblyReachable(embed.ContainingAssembly, currentAssembly) || SelectsInterfaceField(embed, member.TrimStart('@'));
 
                     (StructDeclarationSyntax? embedDecl, Compilation? embedCompilation) = context.GetStructDeclaration(embed.ToDisplayString());
 
@@ -4072,6 +4073,26 @@ public class ImplementGenerator : ISourceGenerator
         }
 
         return (unranked == int.MaxValue, null);
+    }
+
+    // Whether Go selects structType's member from an interface field, of its own or of a struct below it. Each struct is
+    // read as its own assembly reads it: GoSelectedEmbed does not walk into another assembly's structs.
+    private static bool SelectsInterfaceField(INamedTypeSymbol structType, string member)
+    {
+        INamedTypeSymbol? type = structType;
+
+        for (int depth = 0; type is not null && depth < 32; depth++)
+        {
+            if (GetEmbeddedInterfaceFieldMembers(type).Any(field => field.Members.Contains(member)))
+                return true;
+
+            if (GoSelectedEmbed(type, member, type.ContainingAssembly) is not (true, string selected))
+                return false;
+
+            type = WalkEmbeds(type).FirstOrDefault(each => each.Path == selected || each.Path == $"{selected}.Value").Type;
+        }
+
+        return false;
     }
 
     // Whether another assembly's struct, which GoMethodEntryDepth found no depth for, holds member all the same: by a

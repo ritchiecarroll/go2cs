@@ -1750,6 +1750,10 @@ group, which go2cs refuses by name.
   through a pointer.
   <!-- Train 39, claude/p2-day-keyword-promotion ff6ae07e09 (row 465, P2, J147); row DynamicInterfaceKeywordMethod (promoted.go).
        CS1929 before. -->
+- Another package's unexported method, called through a pointer to a struct that promotes it from an embedded interface, answers what
+  Go answers where the method is named with a C# keyword, or the interface lies below two of that package's structs. It gave the
+  zero value.
+  <!-- Train 39, claude/p2-day-keyword-behind-pointer (P2); row DynamicInterfaceKeywordMethod (behind.go). Found by P3. Silent before. -->
 - A deferred method call, or one started with `go`, builds when it reads a variable twice inside a function literal: in its
   receiver, and in a call whose results spread among its arguments, `defer T{len(s)}.add(sum(sizes(len(s))))`.
   <!-- Train 39, fd43e0aad4 (row 467, COORD, found by random programs, qx9302 f33); row DeferMultiValueSpread. CS0841 before; the

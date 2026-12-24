@@ -648,6 +648,12 @@ Where go2cs-gen looks such a method up by name, it asks with the bare one: the m
 symbols, the methods of a record from syntax. A `sealed()` promoted from an embedded interface was looked up as `@sealed`,
 not found, and called on the struct's own box (CS1929). Same row, promoted.go.<!-- J147, 2026-12-24 -->
 
+The same question decides whether a pointer adapter can forward another package's unexported method at all. It can where Go
+selects the method from an embedded interface, whose C# field is public, at whatever depth below the other package's structs
+it lies (`struct{ *lib.HoldsPointer }` over `HoldsPointer struct{ *Holds }` over `Holds struct{ Gate }`). Asked with the escaped
+name, or below the first level, the answer was no, and the adapter gave the zero value. Same row, behind.go.<!-- P3's finding,
+2026-12-24; the depth was wrong for every name, not only a keyword -->
+
 ## A keyword-named type's interface adapters escape declarations and compose class names unescaped
 A Go **type** whose name is a C# reserved keyword (`type fixed struct{…}`, `type lock interface{…}`) is
 `@`-escaped by the converter everywhere it stands as its own identifier token (`partial struct
