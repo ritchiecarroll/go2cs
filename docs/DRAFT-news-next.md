@@ -1085,3 +1085,9 @@ No changes yet.
   <!-- converter sealedThroughEmbed.go; go2cs-gen ImplementGenerator (RegisterOpen) and StructTypeTemplate
        (ForeignMethodsBelow); rows SealedInterfaceThroughEmbed and UnexportedNameIdentity. R's proof run at 65e2f23e4c,
        programs p402 and p611. -->
+
+- SEAT claude/r-later-struct — **A variable of an unnamed struct type can be declared after the line that uses it as an
+  interface.** `var nop = struct{ namer; sizer }{…}` in one file and `var b both = nop` in another, or above it, did not
+  build (`CS0029`, `CS1503`). hugo's `resources/page` does this.
+  <!-- J113. converter isLocalImplType and resolveAdapterNameMarkers; row LaterDeclaredUnnamedStruct;
+       TestAnUnnamedStructDeclaredLaterImplementsAnInterface. -->
