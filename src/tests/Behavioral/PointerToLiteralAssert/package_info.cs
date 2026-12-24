@@ -28,22 +28,26 @@ using static go.main_package;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("696e746572666163657b446f285b325d696e74297d", "askIface_type")]
+[assembly: GoDynamicTypeLift("7374727563747b416d6f756e7420696e747d", "Δtype")]
 [assembly: GoDynamicTypeLift("7374727563747b42205b325d696e747d", "askEarlier_type")]
 [assembly: GoDynamicTypeLift("7374727563747b46205b325d696e747d", "makeFirst_type")]
 [assembly: GoDynamicTypeLift("7374727563747b47205b325d696e747d", "pkgVarᴛ1")]
 [assembly: GoDynamicTypeLift("7374727563747b4720696e747d", "mk_type")]
 [assembly: GoDynamicTypeLift("7374727563747b4720737472696e677d", "forms_type")]
+[assembly: GoDynamicTypeLift("7374727563747b4772616d7320696e747d", "Δtypeᴛ1")]
 [assembly: GoDynamicTypeLift("7374727563747b48205b325d696e747d", "askPkgPtr_type")]
 [assembly: GoDynamicTypeLift("7374727563747b4920696e747d", "a3_type")]
 [assembly: GoDynamicTypeLift("7374727563747b4a20696e747d", "a4_type")]
 [assembly: GoDynamicTypeLift("7374727563747b4b20696e747d", "a5_type")]
 [assembly: GoDynamicTypeLift("7374727563747b4c205b325d696e747d", "askSlice_type")]
+[assembly: GoDynamicTypeLift("7374727563747b4c697472657320696e747d", "Δtypeᴛ3")]
 [assembly: GoDynamicTypeLift("7374727563747b4d205b335d696e747d", "askMap_type")]
 [assembly: GoDynamicTypeLift("7374727563747b4e20696e747d", "askPlain_type")]
 [assembly: GoDynamicTypeLift("7374727563747b4f205b325d696e747d", "askOther_type")]
 [assembly: GoDynamicTypeLift("7374727563747b5020696e747d", "askPlainPtr_type")]
 [assembly: GoDynamicTypeLift("7374727563747b51205b325d696e747d", "askNested_type_In")]
 [assembly: GoDynamicTypeLift("7374727563747b53205b325d737472696e677d", "askSwitch_type")]
+[assembly: GoDynamicTypeLift("7374727563747b556e69747320696e747d", "Δtypeᴛ2")]
 [assembly: GoDynamicTypeLift("7374727563747b57205b325d696e747d", "askPtr_type")]
 [assembly: GoDynamicTypeLift("7374727563747b5820696e747d", "b1_type")]
 [assembly: GoDynamicTypeLift("7374727563747b59205b5d696e747d", "Holder_F")]
@@ -75,7 +79,8 @@ using static go.main_package;
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("aaa.go", "aaa.cs", "AAgGgIA=")]
 [assembly: GoPositionMap("functions.go", "functions.cs", "AAoKgICi1ICA4tSAgKLUgICi1IKUpKSUgtSAgKLUgICiyNSAgKKAoKSAgOSAgOTUgICkAAkEgIDi1ICA5ICA4tSSgIDUgoKCgoKCgoKCgoKCprg=", "72-79:1;73-77:1.1", "", "213=Invoke/1/1/7", "", "214:51,215:13")]
-[assembly: GoPositionMap("main.go", "main.cs", "7oCAooCA4oCA4oCA4oCAooCApIKCpILUgICigIAADgKClKSopKgACQiClICA5JSCgoLmgoaCgoKmgoKC")]
+[assembly: GoPositionMap("localtype.go", "localtype.cs", "AAwSwsLCloCAooCAooCAooCAooCAAA4EgooACQqC6ILSgoKCgpY=", "42-45:1")]
+[assembly: GoPositionMap("main.go", "main.cs", "7oCAooCA4oCA4oCA4oCAooCApIKCpILUgICigIAADgKClKSopKgACQiClICA5JSCgoLmgoaCgoKmgoKClII=")]
 [assembly: GoPositionMap("other.go", "other.cs", "xg==")]
 // </GoSourcePositionMaps>
 
@@ -118,12 +123,22 @@ public static partial class main_package
     [GoValueClone("In")] internal partial struct makeNested_type {}
     [GoValueClone("V")] internal partial struct makeVal_type {}
     internal partial struct mk_type {}
+    [GoLocalName("weight")] internal partial struct ownType_weight {}
+    [GoLocalName("amount")] internal partial struct ownTypes_amount {}
+    [GoLocalName("grams")] internal partial struct ownTypes_grams {}
+    [GoLocalName("units")] internal partial struct ownTypes_units {}
     [GoValueClone("G")] internal partial struct pkgVarᴛ1 {}
+    internal partial struct scale {}
+    [GoLocalName("own")] internal partial struct unnamedAfterOwnTypes_own {}
     public partial struct Holder {}
     public partial struct Holder_F {}
     public partial struct T {}
     public partial struct b1_type {}
     public partial struct b3_type {}
+    public partial struct Δtype {}
+    public partial struct Δtypeᴛ1 {}
+    public partial struct Δtypeᴛ2 {}
+    public partial struct Δtypeᴛ3 {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
