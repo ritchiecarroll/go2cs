@@ -2774,6 +2774,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckNestedSelectRecvTarget() => CheckTarget("NestedSelectRecvTarget");
 
     [TestMethod]
+    public void CheckNestedStructLiftConversion() => CheckTarget("NestedStructLiftConversion");
+
+    [TestMethod]
     public void CheckNestedTypeSwitchTemps() => CheckTarget("NestedTypeSwitchTemps");
 
     [TestMethod]

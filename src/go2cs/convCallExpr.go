@@ -16,6 +16,7 @@ import (
 	"go/types"
 	"math"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -5147,7 +5148,7 @@ func (v *Visitor) applyImplicitConversionOf(funcType, argType types.Type, target
 
 					packageLock.Unlock()
 
-					v.addImplicitSubStructConversions(argType, targetTypeName, targetTypeIsPointer)
+					v.addImplicitSubStructConversions(argType, funcType, targetTypeName, targetTypeIsPointer)
 				}
 			}
 		}
@@ -7474,49 +7475,117 @@ func (v *Visitor) isConstructorCall(callExpr *ast.CallExpr) bool {
 	}
 }
 
-func (v *Visitor) addImplicitSubStructConversions(sourceType types.Type, targetTypeName string, indirect bool) {
-	if subStructTypes, exists := v.subStructTypes[sourceType]; exists {
-		for _, subStructType := range subStructTypes {
-			// Check if subStructType is a pointer
-			if ptrType, ok := types.Unalias(subStructType).(*types.Pointer); ok {
-				subStructType = ptrType.Elem()
+// addImplicitSubStructConversions records, beside the pair of a converted struct and its target, the pairs of the
+// unnamed structs in their fields: each side's field has its own lift, `Two_In` and `Other_In` for `In struct{ X int }`
+// written in both, and the generated operator converts the field by the nested pair's operator. The two fields have
+// ONE lift where both types share it (`struct{ C struct{ A string } }` written in a function over a type that lifted
+// the same field first), and then there is nothing to record.
+func (v *Visitor) addImplicitSubStructConversions(sourceType, targetType types.Type, targetTypeName string, indirect bool) {
+	subStructTypes, exists := v.subStructTypes[sourceType]
+
+	if !exists {
+		return
+	}
+
+	source, isStruct := sourceType.Underlying().(*types.Struct)
+
+	if !isStruct {
+		return
+	}
+
+	target, _ := targetType.Underlying().(*types.Struct)
+
+	elem := func(t types.Type) types.Type {
+		if ptrType, ok := types.Unalias(t).(*types.Pointer); ok {
+			return ptrType.Elem()
+		}
+
+		return t
+	}
+
+	for i := range source.NumFields() {
+		field := source.Field(i)
+
+		if !slices.ContainsFunc(subStructTypes, func(t types.Type) bool { return types.Identical(t, field.Type()) }) {
+			continue
+		}
+
+		subStructType := elem(field.Type())
+		subStructTypeName := v.getCSharpTypeName(subStructType)
+
+		// The target's field is known by its lift. One without a lift yet, of a type this file has not come to, will
+		// have the name every field's lift has.
+		var subTargetName string
+		var subTargetType types.Type = subStructType
+
+		if target != nil && i < target.NumFields() {
+			subTargetType = elem(target.Field(i).Type())
+
+			if _, lifted := v.liftedNameFor(subTargetType); lifted {
+				subTargetName = v.getCSharpTypeName(subTargetType)
+			} else if lift := v.liftedFieldName(targetTypeName, i); lift != "" {
+				subTargetName = lift
+			}
+		}
+
+		if subTargetName == "" {
+			base, end := targetTypeName, ""
+
+			if strings.HasSuffix(base, ">") {
+				base, end = base[:len(base)-1], ">"
 			}
 
-			subStructTypeName := v.getCSharpTypeName(subStructType)
-			sourceTypeName := getRootSubStructName(subStructTypeName)
+			subTargetName = base + "_" + field.Name() + end
+		}
 
-			if strings.HasSuffix(targetTypeName, ">") {
-				targetTypeName = fmt.Sprintf("%s_%s>", targetTypeName[:len(targetTypeName)-1], sourceTypeName)
-			} else {
-				targetTypeName = fmt.Sprintf("%s_%s", targetTypeName, sourceTypeName)
+		if subTargetName == subStructTypeName {
+			continue
+		}
+
+		// Recursively add implicit conversions for sub-structs
+		v.addImplicitSubStructConversions(subStructType, subTargetType, subTargetName, indirect)
+
+		packageLock.Lock()
+
+		targetConversionsMap := implicitConversions
+
+		if indirect {
+			targetConversionsMap = indirectImplicitConversions
+		}
+
+		if conversions, exists := targetConversionsMap[subStructTypeName]; exists {
+			conversions.Add(subTargetName)
+		} else {
+			targetConversionsMap[subStructTypeName] = hashset.NewHashSet([]string{subTargetName})
+		}
+
+		packageLock.Unlock()
+	}
+}
+
+// liftedFieldName is the lift of the unnamed struct in field index of the struct lifted as structName, "" where there is
+// none. An unnamed struct written a second time takes the first one's lift without a visit of its fields, so the field's
+// type is registered for the first occurrence alone.
+func (v *Visitor) liftedFieldName(structName string, index int) string {
+	for t, name := range v.liftedTypeMap {
+		if name != structName {
+			continue
+		}
+
+		if occurrence, ok := t.(*types.Struct); ok && index < occurrence.NumFields() {
+			field := occurrence.Field(index).Type()
+
+			if ptrType, ok := types.Unalias(field).(*types.Pointer); ok {
+				field = ptrType.Elem()
 			}
 
-			// Recursively add implicit conversions for sub-structs
-			v.addImplicitSubStructConversions(subStructType, targetTypeName, indirect)
-
-			var targetConversionsMap map[string]hashset.HashSet[string]
-
-			if indirect {
-				targetConversionsMap = indirectImplicitConversions
-			} else {
-				targetConversionsMap = implicitConversions
+			if lift, ok := v.liftedNameFor(field); ok {
+				return lift
 			}
-
-			var conversions hashset.HashSet[string]
-			var exists bool
-
-			packageLock.Lock()
-
-			if conversions, exists = targetConversionsMap[subStructTypeName]; exists {
-				conversions.Add(targetTypeName)
-			} else {
-				conversions = hashset.NewHashSet([]string{targetTypeName})
-				targetConversionsMap[subStructTypeName] = conversions
-			}
-
-			packageLock.Unlock()
 		}
 	}
+
+	return ""
 }
 
 // isGenericNamedInstance reports whether t names an instantiation of a generic defined type, `ID[user]` or `ID[T]`.
@@ -7622,17 +7691,6 @@ func signatureResultsContainTypeParams(sig *types.Signature) bool {
 	}
 
 	return false
-}
-
-func getRootSubStructName(subStructName string) string {
-	// Get text beyond last underscore
-	lastUnderscoreIndex := strings.LastIndex(subStructName, "_")
-
-	if lastUnderscoreIndex == -1 {
-		return subStructName
-	}
-
-	return subStructName[lastUnderscoreIndex+1:]
 }
 
 func getShortFileName(fileToken *token.File) string {
