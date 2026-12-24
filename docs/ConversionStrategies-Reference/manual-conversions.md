@@ -5675,6 +5675,13 @@ values and is not a candidate, so minting is the right answer for it.
      "1. Interning is StructOf-local": the lift and the minted type were different CLR types, so == was false
      where Go answers true, while AssignableTo, ConvertibleTo, Convert and assignment already behaved. -->
 
+**A field may name an unexported type of any assembly.** An unexported Go type is `internal` in C#, and the minted type is in an
+assembly of its own, which .NET refuses it (a TypeLoadException, "Access is denied"). The library's projects grant that assembly
+access (`InternalsVisibleTo`); a program's and a module's project do not. So the minting assembly states the access itself, with
+`IgnoresAccessChecksTo` for each assembly whose type a field names, as .NET's `DispatchProxy` does
+(`GoStructSynthesis.SharedModuleFor`). `reflect.FuncOf`'s types take the same way. (Guarded by the `ReflectStructOfUnexported`
+behavioral test.)
+
 **Narrowings this hand-own ships with, recorded so they are met knowingly:**
 
 1. **A directional-channel field keeps its identity but not its description.** The direction is in

@@ -58,7 +58,8 @@ namespace go;
 // ONE ASSEMBLY, SHARED WITH THE STRUCT MINT — THE FRIEND GRANT DECIDES IT
 //   A minted delegate's Invoke signature names whatever types the Go signature names, and an
 //   UNEXPORTED Go type is emitted `internal`. Reaching one from a dynamic assembly needs that
-//   assembly's friend grant, and every converted csproj already carries exactly one —
+//   assembly's friend grant, and every converted LIBRARY csproj already carries exactly one (a program or a
+//   module gets the access from GoStructSynthesis.SharedModuleFor instead) —
 //   `<InternalsVisibleTo Include="go2cs.SynthesizedStructs" />`, emitted by the converter
 //   (projectFileWriter.go) and by the test-project template. Minting into the SAME assembly rides
 //   that grant and needs NO converter change; a separately named dynamic assembly would need a
@@ -161,7 +162,7 @@ internal static class GoDelegateSynthesis
         // minted delegate is Go's UNNAMED func type, so it must declare nowhere; Name() then answers
         // "" and String() renders structurally through goFuncTypeString, which is what a FuncOf
         // result reports.
-        TypeBuilder tb = GoStructSynthesis.SharedModule.DefineType(
+        TypeBuilder tb = GoStructSynthesis.SharedModuleFor([.. parameterTypes, returnType]).DefineType(
             "go.synth.funcᴛ" + (++s_nextTypeId).ToString(CultureInfo.InvariantCulture),
             TypeAttributes.Public | TypeAttributes.Sealed | TypeAttributes.AnsiClass | TypeAttributes.AutoClass,
             typeof(MulticastDelegate));
