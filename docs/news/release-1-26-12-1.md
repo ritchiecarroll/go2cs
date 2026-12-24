@@ -1522,12 +1522,15 @@ group, which go2cs refuses by name.
        6) and json-iterator v1.1.12's suite under Go 1.26.11 (1287 tests, the same verdict for each, original vs fork).
        COORD rulings 2026-12-07: NEWS in this block (b); LikePtr stays printed, parity never exclude. -->
 - **bbolt and etcd's server run.** `go.etcd.io/bbolt` converts and builds with no change. It keeps databases of up to 1 GB,
-  in files that Go's bbolt reads and changes too. etcd's server answers as Go's does, and needs a quota of 970 MB or less
+  in files that Go's bbolt reads and changes too. etcd's server, 357 packages with what it imports and no change by hand,
+  answers health, key-value, transaction, lease, maintenance and authentication requests as Go's does, and needs a quota of 970 MB or less
   ([Known issues](../KnownIssues.md#mapping-over-2-gb)).
   <!-- Train 39, merge f3a689ab09 (row 351, claude/p1-bbolt-cures), and the entry's merge (row 352). The published 1.26.11.1
        does not build bbolt (CS0234, probe rbolt, linux, 2026-12-23). P1 ran bbolt v1.5.1 and etcd v3.7.5 on linux/amd64
        beside Go, and gave the two limits. A small program that writes a database, opens it again and reads it prints what
-       Go prints (probe rbolt, linux). -->
+       Go prints (probe rbolt, linux).
+       From packages, 1.26.12.1-ci.51582481836: P1, 2026-12-24 14:40Z, one node over its HTTP gateway, 28 requests byte for byte Go's but
+       for a random token. -->
 - **traefik runs, after some changes to its C# by hand.** Its 1,418 packages convert, 17 of them need a change before they
   build, and one more needs a function written by hand before the program starts; then its help text, and its answers as a
   proxy in front of a small web server, are the same as Go's.
