@@ -59,8 +59,10 @@ public class PanicFramesReviewTests
         AssertNoSplice(Run(panicframesprobe_package.recursion), "rec");
 
     [TestMethod]
-    public void AnUnmodelledRuntimeErrorSplicesNothing() =>
-        AssertNoSplice(Run(() => panicframesprobe_package.indexPanic(5)), "indexPanic");
+    public void AnIndexOutOfRangeNamesPanicBounds() =>
+        CollectionAssert.AreEqual(
+            new[] { "runtime.gopanic", "runtime.panicBounds64", "runtime.panicBounds", Pkg + "indexPanic" },
+            Below(Run(() => panicframesprobe_package.indexPanic(5)), "indexPanic"));
 
     [TestMethod]
     public void APanicADeferredCallRaisesDuringGoexitSplicesNothing() =>

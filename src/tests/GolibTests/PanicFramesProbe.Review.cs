@@ -284,8 +284,8 @@ internal static partial class panicframesprobe_package
         return got;
     }
 
-    // Review S05/S19: an index out of range. Go: indexPanic.func1 | gopanic | goPanicIndex | indexPanic.
-    // goPanicIndex is not modelled, so NO splice, never gopanic straight over the site.
+    // Review S05/S19: an index out of range. Go: indexPanic.func1 | gopanic | panicBounds64 | panicBounds | indexPanic,
+    // never gopanic straight over the site.
     [MethodImpl(MethodImplOptions.NoInlining)]
     internal static List<string> indexPanic(nint i)
     {

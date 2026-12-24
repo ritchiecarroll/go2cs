@@ -5613,6 +5613,16 @@ earlier versions: convert first, `fmt.Println(unsafe.Pointer(p))` or `reflect.Va
 <!-- 2026-12-22, claude/c1-unsafe-pointer-kind (P3's NOTE 3): golib's GoReflect.KindOf had no arm for the generated
      wrapper over unsafe.Pointer. Held by the row NamedUnsafePointerReflect. The older releases by reading. -->
 
+## <a id="a-recovered-runtime-errors-frames"></a>With the go.* 1.26.11.1 packages or earlier, a handler that recovers most runtime errors cannot see where they happened {#a-recovered-runtime-errors-frames}
+
+In a deferred function that recovers an index out of range, a failed type assertion, a write to a nil map or a panic of a
+channel operation, `runtime.Callers` and `runtime.Caller` listed the deferred function and the functions that deferred it, and
+not the ones that panicked. A nil dereference, a division by zero and `panic(v)` were right. `debug.Stack` and `runtime.Stack` had
+the frames of all of them, but at the end, under a line `panic: <value>`, where Go has them after `panic(...)`; so a recoverer that
+cuts the stack at that line, as chi's `Recoverer` does, printed the wrong functions first. Fixed in 1.26.12.1. On earlier
+versions, read the end of `debug.Stack`.
+<!-- 2026-12-24 (C4, claude/c4-day-panic-frames; COORD's J181 and J182). Held by the row RuntimeCallerFrames (panicframes.go). -->
+
 ## <a id="reflect-value-setpointer-on-an-unsafe-pointer-field-panics"></a>With the go.* 1.26.11.1 packages or earlier, `reflect.Value.SetPointer` on an `unsafe.Pointer` panics {#reflect-value-setpointer-on-an-unsafe-pointer-field-panics}
 
 `v.Field(i).SetPointer(p)`, for an `unsafe.Pointer` field of an addressable struct `v`, panicked with a nil

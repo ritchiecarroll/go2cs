@@ -121,8 +121,8 @@ internal static partial class panicframesprobe_package
         return got;
     }
 
-    // Verification C2: runtime errors Go raises through a runtime frame that is not modelled. Each
-    // must splice NOTHING. Fully optimized, so the JIT tier cannot move the site.
+    // Verification C2: runtime errors Go raises through a runtime frame of its own. Fully optimized, so
+    // the JIT tier cannot move the site.
     [MethodImpl(MethodImplOptions.AggressiveOptimization | MethodImplOptions.NoInlining)]
     internal static List<string> runtimeErrorShape(int which)
     {
@@ -132,12 +132,14 @@ internal static partial class panicframesprobe_package
             defer(() => { recover(); got = callersHere(); }, ref ᒐ);
             switch (which)
             {
-                case 0: { array<nint> a = new(1); nint i = 5; got = [a[i].ToString()]; break; }               // goPanicIndex
-                case 1: { @string s = "a"u8; nint i = 5; got = [s[i].ToString()]; break; }                    // goPanicIndex
+                case 0: { array<nint> a = new(1); nint i = 5; got = [a[i].ToString()]; break; }               // panicBounds
+                case 1: { @string s = "a"u8; nint i = 5; got = [s[i].ToString()]; break; }                    // panicBounds
                 case 2: { map<@string, nint> m = default!; m["a"u8] = 1; break; }                             // mapassign_faststr
                 case 3: { channel<nint> ch = new(1); close(ch); close(ch); break; }                            // closechan
                 case 4: { object x = "s"; got = [x._<nint>().ToString()]; break; }                             // panicdottypeE
-                default: { slice<nint> s = new(1); nint lo = 3; got = [s[(int)lo..].Length.ToString()]; break; } // goPanicSliceB
+                case 6: { map<(nint, nint), nint> m = default!; m[(1, 2)] = 1; break; }                        // mapassign, not modelled
+                case 7: { map<object, nint> m = new(); m[new slice<nint>(1)] = 1; break; }                     // nilinterhash, not modelled
+                default: { slice<nint> s = new(1); nint lo = 3; got = [s[(int)lo..].Length.ToString()]; break; } // panicBounds
             }
         }
         catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }

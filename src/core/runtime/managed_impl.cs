@@ -2041,16 +2041,16 @@ partial class runtime_package
         // goroutine ahead of the rest, and this is the one stack the CLR can walk.
         Goroutine? current = Goroutine.Current;
 
-        appendGoroutineHeader(trace, current);
-        appendGoFrames(trace, frames);
-
-        // Go keeps a panicking goroutine's frames on the stack until the panic completes, so a
-        // debug.Stack() taken inside a deferred function shows the PANIC SITE. A CLR exception has
-        // already unwound those frames before the finally-based defer runs, so the frames Go would
-        // still be showing are appended from the in-flight panic's snapshot — below the live frames,
-        // which is where Go's traceback puts them too (the deferred call runs on top of gopanic).
+        // Go keeps a panicking goroutine's frames on the stack until the panic completes, so a debug.Stack() taken inside a
+        // deferred function shows them where they stand: the deferred call, `panic(...)`, the frames the panic was raised in,
+        // then the deferring function (splicePanicLines).
         PanicException? inFlight = GoFuncRoot.InFlightPanic;
 
+        appendGoroutineHeader(trace, current);
+        printGoFrames(trace, collectLiveFrames([.. frames], ref inFlight));
+
+        // A panic whose place on the stack golib could not prove (splicePanic's rules): its frames follow the live ones,
+        // under a line of their own, rather than stand where they may not belong.
         if (inFlight?.PanicTrace is StackTrace panicSite && panicSite.FrameCount > 0)
         {
             // `Message`, not `State.ToString()`: a panic value renders ONE way in this runtime, and
@@ -2298,6 +2298,68 @@ partial class runtime_package
     private static void appendGoFrames(StringBuilder trace, StackTrace stack, PanicException? site = null) =>
         appendGoFrames(trace, stack.GetFrames(), site);
 
+    // The live frames of the calling goroutine as the lines Go prints, with each running panic's frames where Go's stack
+    // holds them. The Run frames pair with golib's sequences as captureCallers pairs them. inFlight is set to null when its
+    // frames were placed, and is left for the caller to print otherwise.
+    private static List<(string name, string file, int line, bool inlined)> collectLiveFrames(StackFrame[] live, ref PanicException? inFlight)
+    {
+        List<(string name, string file, int line, bool inlined)> printed = [];
+        int start = 0, sequencesMet = 0;
+
+        for (int i = 0; i < live.Length; i++)
+        {
+            if (live[i].GetMethod() != GoFrame.RunMethod ||
+                GoFrame.SequenceFromTop(sequencesMet++) is not ({ } panic, long activation) || GoFrame.SplicesRefused ||
+                splicePanicLines(panic, activation, live, i, out int below) is not { } spliced)
+                continue;
+
+            printed.AddRange(collectGoFrames(live[start..i], site: null, asCallers: true, above: start > 0 ? live[start - 1] : null));
+            printed.AddRange(spliced);
+            start = below;
+
+            if (ReferenceEquals(panic, inFlight))
+                inFlight = null;
+        }
+
+        printed.AddRange(collectGoFrames(live[start..], site: null, asCallers: true, above: start > 0 ? live[start - 1] : null));
+        return printed;
+    }
+
+    // splicePanic for a printed stack: the lines from the gopanic that runs the deferred call to the deferring function, and in
+    // below the index of the live frame that follows it, or null when a link is refused. Go's printer hides the runtime frames
+    // between `panic(...)` and the site, so a panic raised through one that is not modelled is placed as well.
+    private static List<(string name, string file, int line, bool inlined)>? splicePanicLines(PanicException panic, long activation, StackFrame[] live, int runIndex, out int below)
+    {
+        below = runIndex + 1;
+
+        while (below < live.Length && !(live[below].GetMethod() is { } liveMethod && isGoSourceFrame(liveMethod)))
+            below++;
+
+        if (below == live.Length)
+            return null;
+
+        System.Reflection.MethodBase? owner = live[below++].GetMethod();
+        List<(string name, string file, int line, bool inlined)> lines = [];
+        HashSet<PanicException> visited = new(ReferenceEqualityComparer.Instance);
+
+        for (PanicException? link = panic; link is not null; link = link.Beneath)
+        {
+            if (!visited.Add(link) || link.SiteOwner != activation || !ReferenceEquals(link.SiteOwnerThread, GoFrame.ThreadToken) ||
+                spliceableSite(link, printed: true) is not { } accepted)
+                return null;
+
+            lines.Add(("panic", rootFrameFile("runtime/panic.go"), GopanicCallsDeferredLine, false));
+            lines.AddRange(collectGoFrames(accepted.raw, link, asCallers: true));
+
+            if (!link.SiteEndsAtRun)
+                return accepted.site.Count > 0 && accepted.site[^1].GetMethod() == owner ? lines : null;
+        }
+
+        // Every link was raised by a deferred call, so the deferring function is only live.
+        below--;
+        return lines;
+    }
+
     // The frames printed are the frames runtime.Callers counts (captureCallers' rule): Go frames, and
     // a GoStackRoot host method as the Go frame it stands in for. Everything else on the CLR stack —
     // golib, the BCL, the test host's own frames — has no Go frame, and printing it broke Go's own
@@ -2314,8 +2376,11 @@ partial class runtime_package
     // (crashChainPrefix) and prints them once, so Go's elision counts the whole traceback, as Go's does.
     // atCalls says every frame is stopped at a call, as a capture taken above a wait is: no frame faulted. Such a
     // frame's IL offset can fall short of its call (see goCallOffset), and is moved to it.
-    private static List<(string name, string file, int line, bool inlined)> collectGoFrames(IEnumerable<StackFrame> frames, PanicException? site, bool atCalls = false)
+    // asCallers positions each frame as runtime.Callers does for the same stack: every frame but one that faulted is at the
+    // call it made, which the frame above it names; above is the frame above the first of them.
+    private static List<(string name, string file, int line, bool inlined)> collectGoFrames(IEnumerable<StackFrame> frames, PanicException? site, bool atCalls = false, bool asCallers = false, StackFrame? above = null)
     {
+        System.Reflection.MethodBase? callee = above?.GetMethod();
         List<(string name, string file, int line, bool inlined)> printed = [];
         bool calledGo = false;
         bool first = true;
@@ -2323,6 +2388,8 @@ partial class runtime_package
         foreach (StackFrame frame in frames)
         {
             System.Reflection.MethodBase? method = frame.GetMethod();
+            System.Reflection.MethodBase? called = callee;
+            callee = method;
             bool faulting = first;
             first = false;
 
@@ -2373,14 +2440,19 @@ partial class runtime_package
             if (calledGoBelow && frameName.EndsWith("-fm", StringComparison.Ordinal))
                 continue;
 
-            (string file, int line) = atCalls
-                ? goILPosition(method, goCallOffset(method, frame.GetILOffset()))
-                : goFramePosition(method, frame);
+            (string file, int line) = asCallers
+                ? callerPosition(internCallerFrame(method, frame, returnAddress: site is null || !faulting, callee: called))
+                : atCalls
+                    ? goILPosition(method, goCallOffset(method, frame.GetILOffset()))
+                    : goFramePosition(method, frame);
             printed.Add((frameName, file, line, false));
         }
 
         return printed;
     }
+
+    private static (string file, int line) callerPosition(uintptr pc) =>
+        callerFrameRecord(pc) is { } record ? (record.File, (int)record.Line) : (string.Empty, 0);
 
     // appendGoFrames' second half: prints the lines, with Go's elision.
     private static void printGoFrames(StringBuilder trace, List<(string name, string file, int line, bool inlined)> printed)
@@ -4580,6 +4652,7 @@ partial class runtime_package
         bool sawInitDriver = false;
         bool bottomIsMain = false;
         int sequencesMet = 0;
+        uintptr? owner = null;
 
         for (int i = 0; i < frames.Length; i++)
         {
@@ -4598,7 +4671,7 @@ partial class runtime_package
                 // range-over-func seq's coro) answers its live stack only.
                 if (GoFrame.SequenceFromTop(sequencesMet++) is ({ } panic, long activation) && !GoFrame.SplicesRefused)
                 {
-                    foreach (uintptr spliced in splicePanic(panic, activation, frames, i))
+                    foreach (uintptr spliced in splicePanic(panic, activation, frames, i, out owner))
                     {
                         if (remainingSkip > 0)
                         {
@@ -4631,6 +4704,11 @@ partial class runtime_package
 
             bottomIsMain = root is null && isGoMain(method);
 
+            // The deferring function beneath a spliced panic: Go's unwinder finds it at the call that panicked, not where
+            // it runs its deferred calls.
+            uintptr? panickedAt = owner;
+            owner = null;
+
             if (remainingSkip > 0)
             {
                 remainingSkip--;
@@ -4642,7 +4720,8 @@ partial class runtime_package
             if (count >= len(pc))
                 return count;
 
-            pc[count++] = root is null ? internCallerFrame(method, frame, callee: i > 0 ? frames[i - 1].GetMethod() : null) : internRootFrame(root.Function, root.File, root.Line);
+            pc[count++] = root is not null ? internRootFrame(root.Function, root.File, root.Line) :
+                panickedAt ?? internCallerFrame(method, frame, callee: i > 0 ? frames[i - 1].GetMethod() : null);
         }
 
         // GO'S BOTTOM FRAME. Go's unwinder ends every goroutine at runtime.goexit, the return address
@@ -4816,7 +4895,7 @@ partial class runtime_package
     // Two kinds of site pass:
     //   - one that ends at the DEFERRING FUNCTION (its own catch caught the panic first): the site's
     //     last Go frame is that function, checked again against the next live Go frame by method, and
-    //     dropped, since the live walk reports it;
+    //     handed to the live walk, which reports it there in place of its own (Go's line is the call's);
     //   - one that ends at the RUN, in exactly three cases, and the chain then continues with the panic
     //     Beneath, whose gopanic called the deferred call: the zero-argument nil-deferred-func thunk
     //     (no Go frame of its own; its fault frames alone), the deferred delegate that is itself the
@@ -4829,10 +4908,10 @@ partial class runtime_package
     //     verification of the re-cut, B2 and C3). The converter's DEFERRED-CLOSURE record is what tells a
     //     closure from a wrapper (isRecordedDeferredClosure); without it, or without a symbol file to read
     //     the lambda's position from, the closure is refused as before.
-    // Only the fault kinds golib tags where the panic is RAISED are spliced: an explicit panic(v), a nil
-    // dereference and an integer divide. Every other runtime error (goPanicIndex, the goPanicSlice family,
-    // panicdottypeE/I, mapassign, closechan, ...: a runtime frame that is not modelled) is refused, and an
-    // explicit panic thrown outside Go code (a golib helper) is refused too, as a second guard.
+    // Only the fault kinds golib tags where the panic is RAISED are spliced (PanicFaultKind, faultFrames). A
+    // runtime error with no kind (an unhashable key, a comparison of uncomparable values, a write to a nil map
+    // with a struct key, ...: a runtime frame that is not modelled) is refused, and an explicit panic thrown
+    // outside Go code (a golib helper) is refused too, as a second guard.
     //
     // The chain is walked iteratively with a visited set, and every frame goes out through the caller's
     // skip and capacity path, so a long chain truncates from the top as Go's does ([P2-3]).
@@ -4848,9 +4927,91 @@ partial class runtime_package
     // (go1.26.10). repoguard's TestRootFrameLinesMatchThePinnedGoRoot derives it from that GOROOT and fails when it moves.
     private const int GopanicCallsDeferredLine = 860;
 
-    private static List<uintptr> splicePanic(PanicException panic, long activation, StackFrame[] live, int runIndex)
+    // The runtime frames between gopanic and the site, innermost first, as Go's unwinder names them for each kind of panic.
+    private static uintptr[] faultFrames(PanicFaultKind kind) => kind switch
+    {
+        // Go's `(*T).M` wrapper called with a nil *T (builtin.panicwrapRecv raised it, the emitter's marker):
+        // gopanic | runtime.panicwrap | (*T).M | owner.
+        PanicFaultKind.Panicwrap => [internRootFrame("runtime.panicwrap", "runtime/error.go", 348)],
+        PanicFaultKind.Memory =>
+        [
+            internRootFrame("runtime.panicmem", "runtime/panic.go", 336),
+            GOOS == "windows"u8
+                ? internRootFrame("runtime.sigpanic", "runtime/signal_windows.go", 393)
+                : internRootFrame("runtime.sigpanic", "runtime/signal_unix.go", 931)
+        ],
+        PanicFaultKind.Divide => [internRootFrame("runtime.panicdivide", "runtime/panic.go", 315)],
+        PanicFaultKind.Shift => [internRootFrame("runtime.panicshift", "runtime/panic.go", 307)],
+        PanicFaultKind.Bounds =>
+        [
+            internRootFrame("runtime.panicBounds64", "runtime/panic.go", 236),
+            GOARCH == "arm64"u8
+                ? internRootFrame("runtime.panicBounds", "runtime/asm_arm64.s", 1770)
+                : GOARCH == "loong64"u8
+                    ? internRootFrame("runtime.panicBounds", "runtime/asm_loong64.s", 1214)
+                    : internRootFrame("runtime.panicBounds", "runtime/asm_amd64.s", 2129)
+        ],
+        PanicFaultKind.AssertEmpty => [internRootFrame("runtime.panicdottypeE", "runtime/iface.go", 283)],
+        PanicFaultKind.AssertMethods =>
+        [
+            internRootFrame("runtime.panicdottypeE", "runtime/iface.go", 283),
+            internRootFrame("runtime.panicdottypeI", "runtime/iface.go", 293)
+        ],
+        PanicFaultKind.AssertInterface =>
+        [
+            internRootFrame("runtime.getitab", "runtime/iface.go", 102),
+            internRootFrame("runtime.typeAssert", "runtime/iface.go", 482)
+        ],
+        PanicFaultKind.AssertNil => [internRootFrame("runtime.panicnildottype", "runtime/iface.go", 299)],
+        PanicFaultKind.MapAssign => [internRootFrame("runtime.mapassign", "internal/runtime/maps/runtime.go", 208)],
+        PanicFaultKind.MapAssignFast32 => [internRootFrame("runtime.mapassign_fast32", "internal/runtime/maps/runtime_fast32.go", 197)],
+        PanicFaultKind.MapAssignFast64 => [internRootFrame("runtime.mapassign_fast64", "internal/runtime/maps/runtime_fast64.go", 198)],
+        PanicFaultKind.MapAssignFast64Ptr => [internRootFrame("runtime.mapassign_fast64ptr", "internal/runtime/maps/runtime_fast64.go", 376)],
+        PanicFaultKind.MapAssignFastStr => [internRootFrame("runtime.mapassign_faststr", "internal/runtime/maps/runtime_faststr.go", 265)],
+        PanicFaultKind.CloseNil => [internRootFrame("runtime.closechan", "runtime/chan.go", CloseNilLine)],
+        PanicFaultKind.CloseClosed => [internRootFrame("runtime.closechan", "runtime/chan.go", CloseClosedLine)],
+        PanicFaultKind.Send =>
+        [
+            internRootFrame("runtime.chansend", "runtime/chan.go", SendClosedLine),
+            internRootFrame("runtime.chansend1", "runtime/chan.go", 161)
+        ],
+        PanicFaultKind.SendWoken =>
+        [
+            internRootFrame("runtime.chansend", "runtime/chan.go", SendWokenLine),
+            internRootFrame("runtime.chansend1", "runtime/chan.go", 161)
+        ],
+        PanicFaultKind.SelectOneSend =>
+        [
+            internRootFrame("runtime.chansend", "runtime/chan.go", SendClosedLine),
+            internRootFrame("runtime.selectnbsend", "runtime/chan.go", 785)
+        ],
+        PanicFaultKind.Select => [internRootFrame("runtime.selectgo", "runtime/select.go", 542)],
+        PanicFaultKind.MakeSliceLen =>
+        [
+            internRootFrame("runtime.panicmakeslicelen", "runtime/slice.go", 30),
+            internRootFrame("runtime.makeslice", "runtime/slice.go", MakeSliceLenLine)
+        ],
+        PanicFaultKind.MakeSliceCap =>
+        [
+            internRootFrame("runtime.panicmakeslicecap", "runtime/slice.go", 34),
+            internRootFrame("runtime.makeslice", "runtime/slice.go", MakeSliceCapLine)
+        ],
+        PanicFaultKind.MakeChan => [internRootFrame("runtime.makechan", "runtime/chan.go", 88)],
+        _ => []
+    };
+
+    // Functions that panic at two places (runtime/chan.go, runtime/slice.go).
+    private const int CloseNilLine = 416;
+    private const int CloseClosedLine = 425;
+    private const int SendClosedLine = 226;
+    private const int SendWokenLine = 307;
+    private const int MakeSliceLenLine = 112;
+    private const int MakeSliceCapLine = 114;
+
+    private static List<uintptr> splicePanic(PanicException panic, long activation, StackFrame[] live, int runIndex, out uintptr? ownerFrame)
     {
         System.Reflection.MethodBase? owner = null;
+        ownerFrame = null;
 
         for (int j = runIndex + 1; j < live.Length && owner is null; j++)
         {
@@ -4873,23 +5034,7 @@ partial class runtime_package
 
             spliced.Add(internRootFrame("runtime.gopanic", "runtime/panic.go", GopanicCallsDeferredLine));
 
-            switch (link.FaultKind)
-            {
-                case PanicFaultKind.Panicwrap:
-                    // Go's `(*T).M` wrapper called with a nil *T (builtin.panicwrapRecv raised it, the
-                    // emitter's marker): gopanic | runtime.panicwrap | (*T).M | owner.
-                    spliced.Add(internRootFrame("runtime.panicwrap", "runtime/error.go", 348));
-                    break;
-                case PanicFaultKind.Memory:
-                    spliced.Add(internRootFrame("runtime.panicmem", "runtime/panic.go", 336));
-                    spliced.Add(GOOS == "windows"u8
-                        ? internRootFrame("runtime.sigpanic", "runtime/signal_windows.go", 393)
-                        : internRootFrame("runtime.sigpanic", "runtime/signal_unix.go", 931));
-                    break;
-                case PanicFaultKind.Divide:
-                    spliced.Add(internRootFrame("runtime.panicdivide", "runtime/panic.go", 315));
-                    break;
-            }
+            spliced.AddRange(faultFrames(link.FaultKind));
 
             // An explicit panic raised inside Go functions the JIT inlined into the faulting frame: their frames, as Go
             // records them (inlinedPanicFrames).
@@ -4906,6 +5051,7 @@ partial class runtime_package
                 if (site.Count == 0 || site[^1].GetMethod() != owner)
                     return [];
 
+                ownerFrame = internCallerFrame(owner!, site[^1], returnAddress: !isFaultingFrame(site[^1], raw), callee: rawCalleeOf(site[^1], raw));
                 site.RemoveAt(site.Count - 1);
 
                 foreach (StackFrame siteFrame in site)
@@ -4924,9 +5070,10 @@ partial class runtime_package
     // One link of a panic chain judged by the rules splicePanic and the crash traceback share: the link's Go site
     // frames (the faulting frame first) and the raw trace they came from, or null when it is a link a splice refuses.
     // Ownership by activation stays the caller's: splicePanic checks the Run it walks, the crash traceback the chain's.
-    private static (List<StackFrame> site, StackFrame[] raw)? spliceableSite(PanicException link)
+    // printed: a printed stack hides the runtime frames, so a panic with no fault kind passes.
+    private static (List<StackFrame> site, StackFrame[] raw)? spliceableSite(PanicException link, bool printed = false)
     {
-        if (link.FaultKind == PanicFaultKind.Unmodelled || link.CrossedRangeFunc)
+        if (link.FaultKind == PanicFaultKind.Unmodelled && !printed || link.CrossedRangeFunc)
             return null;
 
         StackFrame[] raw = link.SiteTrace?.GetFrames() ?? [];
@@ -6622,6 +6769,27 @@ partial class runtime_package
         "runtime.panicmem" => 334,      // runtime/panic.go
         "runtime.panicdivide" => 313,   // runtime/panic.go
         "runtime.panicwrap" => 324,     // runtime/error.go
+        "runtime.panicshift" => 305,    // runtime/panic.go
+        "runtime.panicBounds64" => 211, // runtime/panic.go
+        "runtime.panicBounds" => GOARCH == "arm64"u8 ? 1756 : GOARCH == "loong64"u8 ? 1190 : 2105, // runtime/asm_arm64.s, asm_loong64.s, asm_amd64.s
+        "runtime.panicdottypeE" => 282, // runtime/iface.go
+        "runtime.panicdottypeI" => 288, // runtime/iface.go
+        "runtime.panicnildottype" => 298, // runtime/iface.go
+        "runtime.getitab" => 44,        // runtime/iface.go
+        "runtime.typeAssert" => 475,    // runtime/iface.go
+        "runtime.mapassign" => 206,     // internal/runtime/maps/runtime.go
+        "runtime.mapassign_fast32" => 195, // internal/runtime/maps/runtime_fast32.go
+        "runtime.mapassign_fast64" => 196, // internal/runtime/maps/runtime_fast64.go
+        "runtime.mapassign_fast64ptr" => 374, // internal/runtime/maps/runtime_fast64.go
+        "runtime.mapassign_faststr" => 263, // internal/runtime/maps/runtime_faststr.go
+        "runtime.closechan" => 414,     // runtime/chan.go
+        "runtime.chansend" => 176,      // runtime/chan.go
+        "runtime.chansend1" => 160,     // runtime/chan.go
+        "runtime.selectnbsend" => 784,  // runtime/chan.go
+        "runtime.selectgo" => 122,      // runtime/select.go
+        "runtime.makechan" => 75,       // runtime/chan.go
+        "runtime.panicmakeslicelen" => 29, // runtime/slice.go
+        "runtime.panicmakeslicecap" => 33, // runtime/slice.go
         "runtime.sigpanic" => GOOS == "windows"u8 ? 384 : 912, // runtime/signal_windows.go : signal_unix.go
         "testing.tRunner" => 1876,      // testing/testing.go
         // The allocator frames a heap-profile record starts with (memProfileAlloc). Go 1.26 records them

@@ -136,6 +136,8 @@ func main() {
 	plainTrace := plainFrame()
 	fmt.Println("traceback names plain func:", hasSub(plainTrace, "main.plainFrame"))
 	fmt.Println("traceback parenthesizes plain func:", hasSub(plainTrace, "(*"))
+
+	panicFrames()
 }
 
 // hasByte reports whether s contains b. Hand-rolled rather than strings.Contains so this guard
