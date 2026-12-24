@@ -1332,6 +1332,10 @@ A non-shadowed parameter maps to its own raw name (no churn). (Guarded by the `P
 
 A shadow-renamed **pointer** parameter completes the same rule on two more paths. A `*T` parameter is deref-aliased as `ref var <value> = ref Ꮡ<raw>.DerefOrNull()`, so its box companion `Ꮡ<raw>` always keeps the **raw** Go name even when the value alias is shadow-renamed — `func decrypt(rand io.Reader, …)` where `rand` shadows the `math/rand`-style alias becomes `ref var randΔ1 = ref Ꮡrand.DerefOrNull()`. **(A)** An address-of or by-pointer pass of that parameter must therefore use the raw box name `Ꮡrand`, not `Ꮡ`+value-alias `ᏑrandΔ1` (which is not in scope, CS0103) — `boxBaseName` returns the raw name for a pointer *parameter* specifically (unlike an escaping shadow-renamed *local*, whose box *is* the shadow form `ᏑiΔ1`). **(B)** When a function has **both** a pointer parameter and a shadow-renamed value parameter, its signature is rebuilt through a separate `updatedSignature` path (not the `generateParametersSignature` path above), which resolves value-param names through `v.varNames` too, so `EncryptOAEP(hash.Hash hash, …)` matches its `hashΔ1` uses.<!-- at the fix: together these cleared 50 errors (crypto/rsa 23 + testing/quick 27). --> (Guarded by the `PackageShadowPointerParam` behavioral test.)
 
+A VARIADIC parameter takes the rename in its prologue. nats.go's `func Secure(tls ...*tls.Config) Option` arrives as
+`params ꓸꓸꓸжtlsꓸConfig tlsʗp`, and the slice made of the arguments is `var tlsΔ1 = tlsʗp.slice();`, the name the body
+reads. The incoming name keeps the Go spelling, since nothing in the body mentions it. (Row `VariadicNamedAsPackage`.)
+
 ## A declaration shadowing a BUILT-IN makes the call an ordinary call
 Go permits shadowing a universe built-in at any scope, after which a call through that name is an
 ordinary call to the declaration, **not** the built-in — math/big's own tests declare
