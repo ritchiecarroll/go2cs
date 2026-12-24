@@ -16,24 +16,93 @@ import (
 	"testing"
 )
 
+// TestStructTypeParamConversionTakesStructcast pins a conversion between a named struct type and a type parameter whose
+// type set holds only struct types, or between two such parameters: C# has none (CS0030), so it is golib's structcast,
+// and the result is copied where it is stored when a type argument can own an array. The controls keep what they had: a
+// parameter of a numeric type set, and an operand of an unnamed struct type.
+func TestStructTypeParamConversionTakesStructcast(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	mainCS, _ := convertStructConversionModule(t, map[string]string{"main.go": `package main
+
+type whole struct{ X, Y int }
+
+type left whole
+
+type right whole
+
+type grid struct{ Cells [2]int }
+
+type board grid
+
+type number interface{ ~int | ~float64 }
+
+func to[T left | right](b whole) T { return T(b) }
+
+func from[T left | right](v T) whole { return whole(v) }
+
+func between[T, U left | right](v T) U { return U(v) }
+
+func literal[T ~struct{ X, Y int }](v T) whole { return whole(v) }
+
+func toGrid[G board | grid](g grid) G {
+	r := G(g)
+	g.Cells[0] = 1
+	return r
+}
+
+func fromGrid[G board | grid](g G) grid {
+	r := grid(g)
+	r.Cells[0] = 1
+	return r
+}
+
+func numeric[N number](n N) int { return int(n) }
+
+func unnamed[T ~struct{ X, Y int }](v struct{ X, Y int }) T { return T(v) }
+
+func main() {
+	b := whole{1, 2}
+	println(from(to[left](b)).X, from(between[left, right](left(b))).Y, literal(b).X, numeric(2.5))
+	println(fromGrid(toGrid[board](grid{})).Cells[0], whole(unnamed[left](struct{ X, Y int }{3, 4})).X)
+}
+`})
+
+	for _, want := range []string{
+		"return builtin.structcast<whole, T>(b);",
+		"return builtin.structcast<T, whole>(v);",
+		"return builtin.structcast<T, U>(v).ΔCopy();",
+		"var r = builtin.structcast<grid, G>(g).ΔCopy();",
+		"var r = builtin.structcast<G, grid>(g).ΔClone();",
+	} {
+		if !strings.Contains(mainCS, want) {
+			t.Errorf("main.cs is missing\n  %s\n%s", want, mainCS)
+		}
+	}
+
+	if got := strings.Count(mainCS, "structcast<"); got != 6 {
+		t.Errorf("main.cs has %d structcast calls, want 6: the numeric and the unnamed conversion take none\n%s", got, mainCS)
+	}
+}
+
 // TestGenericStructConversionTakesNoOperator pins a conversion between two struct types where a generic one leaves C#
 // no operator to declare (CS0030 at the site): two generic types of one package, two whose type arguments do not
 // correspond, a generic type and a type of another package, an exported non-generic type and an unexported generic one,
 // and any of them written in a type parameter. Each is golib's structcast and records no GoImplicitConv. The controls
 // keep the operator a type of the package or its wrapper declares: a non-generic side of this package, a type written
 // over the other (directly, through another, and inside a generic function), and a pair with an unnamed struct field,
-// whose two lifts share no storage and whose cast names the site.
+// whose two lifts share no storage and whose cast names the site. Inside a generic function the result is cloned where
+// it is stored, since a type argument can be an array.
 func TestGenericStructConversionTakesNoOperator(t *testing.T) {
 	isolateConverterPathGlobals(t)
 	if testing.Short() {
 		t.Skip("integration test: runs the real converter over a module fixture")
 	}
 
-	root := t.TempDir()
-	appDir := filepath.Join(root, "app")
-
-	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/structconv\n\ngo 1.24\n")
-	writeModuleFile(t, filepath.Join(appDir, "lib", "lib.go"), `package lib
+	mainCS, infoCS := convertStructConversionModule(t, map[string]string{"lib/lib.go": `package lib
 
 type Pt[T any] struct{ V T }
 
@@ -42,8 +111,7 @@ type Raw struct{ V int }
 type PtInt Pt[int]
 
 type PtInts PtInt
-`)
-	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
+`, "main.go": `package main
 
 import "example.com/structconv/lib"
 
@@ -94,7 +162,70 @@ func main() {
 	println(lib.PtInts(pt).V, lib.Pt[int](lib.PtInts(pt)).V, lib.PtInt(pt).V, mine(pt).V, mine(b).V, B[int](mine(pt)).V)
 	println(open(b).V, openForeign(b).V, openOver(a).V, openFurther(a).V, openPlain[string](plain).V)
 }
-`)
+`})
+
+	for _, want := range []string{
+		"builtin.structcast<B<nint>, A<nint>>(b).V",
+		// A definition of the other package between the two: its wrapper declares no operator for the one further down.
+		"builtin.structcast<lib.Pt<nint>, lib.PtInts>(pt).V",
+		"builtin.structcast<lib.PtInts, lib.Pt<nint>>(",
+		"((lib.PtInt)pt).V",
+		"builtin.structcast<lib.Pt<nint>, mine>(pt).V",
+		// A type of this package over the other's has no fields here for an operator to an unrelated generic type.
+		"builtin.structcast<B<nint>, mine>(b).V",
+		"builtin.structcast<mine, B<nint>>(",
+		"builtin.structcast<Two<@string, nint>, A<nint>>(two).V",
+		"builtin.structcast<A<nint>, Two<@string, nint>>(a).V",
+		"builtin.structcast<A<nint>, lib.Pt<nint>>(a).V",
+		"builtin.structcast<lib.Pt<nint>, A<nint>>(pt).V",
+		"builtin.structcast<B<nint>, lib.Raw>(b).V",
+		"builtin.structcast<lib.Raw, B<nint>>(raw).V",
+		"builtin.structcast<hidden<nint>, Plain>(h).V",
+		"builtin.structcast<Plain, hidden<nint>>(plain).V",
+		"return builtin.structcast<B<T>, A<T>>(b).ΔClone();",
+		"return builtin.structcast<B<T>, lib.Pt<T>>(b).ΔClone();",
+		"return builtin.structcast<A<T>, Further<T>>(a).ΔClone();",
+		// The controls: an operator binds, or the cast names the site.
+		"((Plain)b).V",
+		"((B<nint>)plain).V",
+		"((A<nint>)over).V",
+		"((Over<nint>)a).V",
+		"((A<nint>)further).V",
+		"((U2<nint>)u).F.X",
+		"return ((Over<T>)a).ΔClone();",
+		"return (A<nint>)p;",
+	} {
+		if !strings.Contains(mainCS, want) {
+			t.Errorf("main.cs is missing\n  %s\n%s", want, mainCS)
+		}
+	}
+
+	// A record declares an operator, so only the pairs with one may have it.
+	for _, line := range strings.Split(infoCS, "\n") {
+		if !strings.Contains(line, "[assembly: GoImplicitConv<") {
+			continue
+		}
+
+		if strings.Contains(line, "Plain") && !strings.Contains(line, "hidden") || strings.Contains(line, "Further") || strings.Contains(line, "U1") {
+			continue
+		}
+
+		t.Errorf("package_info.cs records an operator no type can declare:\n  %s", strings.TrimSpace(line))
+	}
+}
+
+// convertStructConversionModule converts the module of files and answers its main.cs and package_info.cs.
+func convertStructConversionModule(t *testing.T, files map[string]string) (mainCS, infoCS string) {
+	t.Helper()
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/structconv\n\ngo 1.24\n")
+
+	for name, text := range files {
+		writeModuleFile(t, filepath.Join(appDir, filepath.FromSlash(name)), text)
+	}
 
 	goRoot := build.Default.GOROOT
 
@@ -121,55 +252,6 @@ func main() {
 	}
 
 	mainDir := filepath.Join(options.go2csPath, "src", "example.com", "structconv")
-	mainCS := readGenerated(t, filepath.Join(mainDir, "main.cs"))
-	infoCS := readGenerated(t, filepath.Join(mainDir, "package_info.cs"))
 
-	for _, want := range []string{
-		"builtin.structcast<B<nint>, A<nint>>(b).V",
-		// A definition of the other package between the two: its wrapper declares no operator for the one further down.
-		"builtin.structcast<lib.Pt<nint>, lib.PtInts>(pt).V",
-		"builtin.structcast<lib.PtInts, lib.Pt<nint>>(",
-		"((lib.PtInt)pt).V",
-		"builtin.structcast<lib.Pt<nint>, mine>(pt).V",
-		// A type of this package over the other's has no fields here for an operator to an unrelated generic type.
-		"builtin.structcast<B<nint>, mine>(b).V",
-		"builtin.structcast<mine, B<nint>>(",
-		"builtin.structcast<Two<@string, nint>, A<nint>>(two).V",
-		"builtin.structcast<A<nint>, Two<@string, nint>>(a).V",
-		"builtin.structcast<A<nint>, lib.Pt<nint>>(a).V",
-		"builtin.structcast<lib.Pt<nint>, A<nint>>(pt).V",
-		"builtin.structcast<B<nint>, lib.Raw>(b).V",
-		"builtin.structcast<lib.Raw, B<nint>>(raw).V",
-		"builtin.structcast<hidden<nint>, Plain>(h).V",
-		"builtin.structcast<Plain, hidden<nint>>(plain).V",
-		"return builtin.structcast<B<T>, A<T>>(b);",
-		"return builtin.structcast<B<T>, lib.Pt<T>>(b);",
-		"return builtin.structcast<A<T>, Further<T>>(a);",
-		// The controls: an operator binds, or the cast names the site.
-		"((Plain)b).V",
-		"((B<nint>)plain).V",
-		"((A<nint>)over).V",
-		"((Over<nint>)a).V",
-		"((A<nint>)further).V",
-		"((U2<nint>)u).F.X",
-		"return (Over<T>)a;",
-		"return (A<nint>)p;",
-	} {
-		if !strings.Contains(mainCS, want) {
-			t.Errorf("main.cs is missing\n  %s\n%s", want, mainCS)
-		}
-	}
-
-	// A record declares an operator, so only the pairs with one may have it.
-	for _, line := range strings.Split(infoCS, "\n") {
-		if !strings.Contains(line, "[assembly: GoImplicitConv<") {
-			continue
-		}
-
-		if strings.Contains(line, "Plain") && !strings.Contains(line, "hidden") || strings.Contains(line, "Further") || strings.Contains(line, "U1") {
-			continue
-		}
-
-		t.Errorf("package_info.cs records an operator no type can declare:\n  %s", strings.TrimSpace(line))
-	}
+	return readGenerated(t, filepath.Join(mainDir, "main.cs")), readGenerated(t, filepath.Join(mainDir, "package_info.cs"))
 }

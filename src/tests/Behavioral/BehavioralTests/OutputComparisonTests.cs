@@ -4283,6 +4283,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckStructTypeSetConstraint() => CheckTarget("StructTypeSetConstraint");
 
     [TestMethod]
+    public void CheckStructTypeParamConversion() => CheckTarget("StructTypeParamConversion");
+
+    [TestMethod]
     public void CheckStructViewOfDefinedStruct() => CheckTarget("StructViewOfDefinedStruct");
 
     [TestMethod]

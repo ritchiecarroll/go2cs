@@ -4351,6 +4351,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckStructTypeSetConstraint() => CheckTarget("StructTypeSetConstraint");
 
     [TestMethod]
+    public void CheckStructTypeParamConversion() => CheckTarget("StructTypeParamConversion");
+
+    [TestMethod]
     public void CheckStructViewOfDefinedStruct() => CheckTarget("StructViewOfDefinedStruct");
 
     [TestMethod]

@@ -48,7 +48,11 @@ func (v *Visitor) genericStructConversion(callExpr *ast.CallExpr) (string, bool)
 	arg := callExpr.Args[0]
 	target, source := namedStructType(tv.Type), namedStructType(v.info.TypeOf(arg))
 
-	if target == nil || source == nil || types.Identical(target, source) {
+	if target == nil || source == nil {
+		return v.structTypeParamConversion(tv.Type, v.info.TypeOf(arg), arg)
+	}
+
+	if types.Identical(target, source) {
 		return "", false
 	}
 
@@ -59,6 +63,47 @@ func (v *Visitor) genericStructConversion(callExpr *ast.CallExpr) (string, bool)
 	// The result shares the operand's array fields, as an operator's does; the copy Go converts is taken where the
 	// result is transferred (structConversionCopy.go).
 	return fmt.Sprintf("builtin.structcast<%s, %s>(%s)", v.getCSharpTypeName(source), v.getCSharpTypeName(target), v.convExpr(arg, nil)), true
+}
+
+// structTypeParamConversion renders a conversion between a type parameter whose type set holds only struct types and
+// a named struct type, or another such parameter: `T(t)` under `[T PlainDate | RFC3339]`, both written over time.Time.
+// C# converts no struct to a type parameter, whatever its `where` clause says (CS0030), so it is structcast again. A
+// type set of one spelling with an unnamed struct in a field keeps the cast, as above.
+func (v *Visitor) structTypeParamConversion(target, source types.Type, arg ast.Expr) (string, bool) {
+	if target == nil || source == nil || types.Identical(target, source) {
+		return "", false
+	}
+
+	_, targetIsParam := types.Unalias(target).(*types.TypeParam)
+	_, sourceIsParam := types.Unalias(source).(*types.TypeParam)
+
+	if !targetIsParam && !sourceIsParam || !convertsAsNamedStruct(target) || !convertsAsNamedStruct(source) {
+		return "", false
+	}
+
+	return fmt.Sprintf("builtin.structcast<%s, %s>(%s)", v.getCSharpTypeName(source), v.getCSharpTypeName(target), v.convExpr(arg, nil)), true
+}
+
+// convertsAsNamedStruct reports whether t is a named struct type, or a type parameter whose type set holds only
+// struct types, with no field of an unnamed struct or interface type (typeHoldsLiftedType).
+func convertsAsNamedStruct(t types.Type) bool {
+	if named := namedStructType(t); named != nil {
+		return !typeHoldsLiftedType(named.Underlying())
+	}
+
+	if _, isParam := types.Unalias(t).(*types.TypeParam); !isParam {
+		return false
+	}
+
+	set := typesOfTypeSet(t)
+
+	for _, term := range set {
+		if _, isStruct := term.Underlying().(*types.Struct); !isStruct || typeHoldsLiftedType(term.Underlying()) {
+			return false
+		}
+	}
+
+	return len(set) > 0
 }
 
 // namedStructType returns t as a named type over a struct, or nil.
