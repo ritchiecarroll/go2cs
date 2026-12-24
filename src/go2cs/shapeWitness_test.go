@@ -358,7 +358,7 @@ func TestShapeWitnessSitesAreNotRefused(t *testing.T) {
 
 // TestShapeWitnessTypeTakesItsOwnConstraint: a function under one constraint that names a generic type under another
 // takes that type's own witness (shapeWitnessComputeNamed), whether its constraint embeds the type's, spells the same
-// methods in place, or reaches the type through another function; one that only calls T's methods takes none. Holder's
+// methods in place, or reaches the type through another function or an alias; one that only calls T's methods takes none. Holder's
 // witness in Hold's result was Hold's own, a second C# type for Go's one: a type assertion to it was false. An
 // unexported constraint a public declaration comes to name is public (CS0703).
 func TestShapeWitnessTypeTakesItsOwnConstraint(t *testing.T) {
@@ -384,6 +384,10 @@ func Hold[S Both](s ...S) *Holder[S] { return &Holder[S]{s: s} }
 func Rehold[S Both](s ...S) any { return Hold(s...) }
 
 func Exact[S Labeler](s ...S) *Holder[S] { return &Holder[S]{s: s} }
+
+type Alias[S Labeler] = map[string]Holder[S]
+
+func ViaAlias[S Both](s ...S) any { return Alias[S]{"k": {s: s}} }
 
 type InPlace[S interface{ Label() string }] struct{ s []S }
 
@@ -414,7 +418,7 @@ func Total[S Both](s ...S) int { return pile[S]{s}.total() }
 		}
 	}
 
-	if want := map[string]string{"Hold": "Labeler", "Rehold": "Labeler", "NewInPlace": "InPlace_S", "Total": "narrow"}; fmt.Sprint(got) != fmt.Sprint(want) {
+	if want := map[string]string{"Hold": "Labeler", "Rehold": "Labeler", "ViaAlias": "Labeler", "NewInPlace": "InPlace_S", "Total": "narrow"}; fmt.Sprint(got) != fmt.Sprint(want) {
 		t.Errorf("extra witness families %v, want %v", got, want)
 	}
 

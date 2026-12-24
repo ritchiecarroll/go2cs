@@ -131,5 +131,17 @@ internal static nint Size⁔(/*this*/ ref Item i) { return i.N; }
 public static any Items() { return Hold<ж<Item>, ItemжBothΔshape, ItemжLabelerΔshape>(Ꮡ(new Item(1)), Ꮡ(new Item(2))).OrTypedNil(); }
 
 public static ж<Holder<ж<Item>, ItemжLabelerΔshape>> Direct() { return Ꮡ(new Holder<ж<Item>, ItemжLabelerΔshape>(s: [Ꮡ(new Item(7))])); }
+// type Alias[S Labeler] = Holder[S]
+// type Index[S Labeler] = map[string]*Holder[S]
+
+public static any ViaAlias<S, SΔBoth, SΔLabeler>(S x)
+    where SΔBoth : struct, BothΔshape<S>
+    where SΔLabeler : struct, LabelerΔshape<S>
+{ return Ꮡ(new Holder<S, SΔLabeler>(s: [x])); }
+
+public static any ViaIndex<S, SΔBoth, SΔLabeler>(S x)
+    where SΔBoth : struct, BothΔshape<S>
+    where SΔLabeler : struct, LabelerΔshape<S>
+{ return new map<@string, ж<Holder<S, SΔLabeler>>>{["k"] = Ꮡ(new Holder<S, SΔLabeler>(s: slice<S>([x])))}; }
 
 } // end lib_package

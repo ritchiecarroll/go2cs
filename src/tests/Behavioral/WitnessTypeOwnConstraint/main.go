@@ -75,6 +75,10 @@ func main() {
 	f := lib.Hold[tag]
 	fmt.Println(name(f(tag{5})))
 
+	fmt.Println(name(lib.ViaAlias(tag{6})))
+	index, ok := lib.ViaIndex(tag{7}).(map[string]*lib.Holder[tag])
+	fmt.Println(ok, len(index))
+
 	inPlace()
 	forwards()
 }
