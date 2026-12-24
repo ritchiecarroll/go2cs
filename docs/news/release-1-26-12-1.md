@@ -2134,6 +2134,10 @@ does not build or behaves otherwise:
   `GoVersion` in `debug.ReadBuildInfo()`.
   <!-- Train 39, merge f3a689ab09 (row 351, claude/p1-bbolt-cures 9beae9d763). The published 1.26.11.1 prints "" (probe
        rtver, linux, 2026-12-23). -->
+- **`testing.Testing()` is false in a program that is not a test**, as in Go. A program that imports `testing` was always told that it runs
+  a test, and some libraries behave differently then. `testing.Init`, `testing.Coverage` and the other missing names of the package
+  are there too.
+  <!-- Train 39, d2827d0530 (row 496, claude/p1-eve-testing-in-a-program e3bc674715, P1); row TestingInProgram. Silent, in 1.26.11.1 as well. -->
 
 ## Converting and testing modules
 
@@ -2971,6 +2975,7 @@ changes the announcement names.
 | 4cdb66dc25 | The right side of `&&` and `||` over a dereferenced `*bool` parameter is read only when the left side lets it. |
 | f7611ce792 | `math.Log` of a denormal number gives the bits of Go's assembly on x64. |
 | c53b0f2cb2 | `runtime.Callers` and `debug.Stack` in a deferred function show the functions that panicked, for every runtime error. |
+| d2827d0530 | `testing.Testing()` is false in a program that is not a test; the package has its missing names. |
 
 ### `reflect` and `unsafe`
 
