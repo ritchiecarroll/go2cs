@@ -101,6 +101,7 @@ func inner() int { return call(struct{ A, B int }{1, 2}) }
 func main() {
 	arrays()
 	methods()
+	generics()
 	gan.M = 4
 	w := Wan{In: gan}
 	w.As = append(w.As, w.In)
