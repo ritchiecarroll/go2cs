@@ -3083,7 +3083,7 @@ afterwards. If the folder holds changes of the module's own, those are not in th
      is the same, file for file, as that of the module without the folder; go.mod and go.sum did not change. A module of two
      packages, one of them vendored: red in the same way with 1.26.11.1, and with GOFLAGS=-mod=mod it converts, builds and prints what
      Go prints. What lazygit needs beyond this is not of the folder: a generic embed's methods from another package (its own entry
-     above), one interface met under its own name and an alias's (CS0102), and goid's assembly (GO2CS2012). For January. -->
+     above) and goid's assembly (GO2CS2012). For January. -->
 
 ## <a id="a-test-package-that-converts-the-packages-struct-to-its-own-may-not-build"></a>A `_test` package that converts one of the package's structs to its own struct may not build {#a-test-package-that-converts-the-packages-struct-to-its-own-may-not-build}
 
