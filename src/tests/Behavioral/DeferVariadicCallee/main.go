@@ -59,7 +59,34 @@ func signalDone(chans ...chan struct{}) {
 	}
 }
 
+type size int
+
+type tag struct{ n int }
+
+func (t tag) bytes(v ...byte)               { fmt.Println("bytes", t.n, v) }
+func (t tag) sizes(s string, v ...size)     { fmt.Println("sizes", t.n, s, v) }
+func (t tag) mixed(a uint16, v ...float32)  { fmt.Println("mixed", t.n, a, v) }
+func (t tag) send(c chan<- int, v ...int64) { c <- len(v) + int(v[len(v)-1]) + t.n }
+
+const nine = 9
+
+// A value method's receiver is evaluated at the statement, so its constants are arguments of the thunk, and one bound to the
+// variadic parameter has the element's type there: `defer t.bytes(7, 8)` handed over two ints (CS1503).
+func constants() {
+	t := tag{1}
+	defer t.bytes(7, 'x', nine)
+	defer t.sizes("s", 1, nine, size(t.n))
+	defer t.mixed(1, 2, 0.5, nine)
+	defer (&t).bytes(3)
+	defer t.bytes()
+	t.n++
+	c := make(chan int)
+	go t.send(c, 1, 1<<33, nine)
+	fmt.Println("sent", <-c)
+}
+
 func main() {
+	constants()
 	c := run()
 	for _, s := range order {
 		fmt.Println(s)
