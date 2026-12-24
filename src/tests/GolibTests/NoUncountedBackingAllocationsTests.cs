@@ -131,6 +131,7 @@ public class NoUncountedBackingAllocationsTests
         ("GoSigDims.cs|T?[] joined = new T?[Math.Max(one.Length, other.Length)];", "reflection metadata: the slots of a func signature that a defined type's declaration and a value state together"),
         ("GoReflect.ValueMarshalling.cs|long[] dims = new long[arrayDims.Length];", "reflection metadata: the dims of a nested array type"),
         ("GoStructSynthesis.cs|Type[] signature = new Type[targetParameters.Length - skip + 1];", "runtime struct-type synthesis: signature and dims metadata of a synthesized type"),
+        ("GoStructSynthesis.cs|Type[] named = new Type[fields.Length];", "runtime struct-type synthesis: the field types a synthesized type names, asked for the assemblies they come from"),
         ("GoStructSynthesis.cs|int[] result = new int[dims.Length];", "runtime struct-type synthesis: signature and dims metadata of a synthesized type"),
         ("GoStructSynthesis.cs|long[] result = new long[dims.Length];", "runtime struct-type synthesis: signature and dims metadata of a synthesized type"),
         ("string.cs|byte[][] table = new byte[256][];", "the one-byte string table: Go's runtime.staticuint64s, static data every one-byte string([]byte) views (runtime/string.go:144-150), built once, not an allocation of any conversion"),
