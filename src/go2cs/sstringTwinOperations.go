@@ -175,6 +175,25 @@ func (v *Visitor) sstringTwinFuncValue(fn *types.Func, renderedName string) (str
 	return renderedName + FuncValueMarker, true
 }
 
+// isSStringTwinValue reports whether expr is a reference to a twin as a func value, which renders as its canonical
+// delegate (sstringTwinFuncValue).
+func (v *Visitor) isSStringTwinValue(expr ast.Expr) bool {
+	var name *ast.Ident
+
+	switch operand := ast.Unparen(expr).(type) {
+	case *ast.Ident:
+		name = operand
+	case *ast.SelectorExpr:
+		name = operand.Sel
+	default:
+		return false
+	}
+
+	fn, ok := v.info.Uses[name].(*types.Func)
+
+	return ok && v.isSStringTwin(fn)
+}
+
 // callSStringTwinCallee returns the twin a call's Fun names, or nil.
 func (v *Visitor) callSStringTwinCallee(call *ast.CallExpr) *types.Func {
 	var ident *ast.Ident

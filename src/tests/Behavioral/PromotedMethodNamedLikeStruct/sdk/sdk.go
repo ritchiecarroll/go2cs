@@ -3,6 +3,7 @@
 package sdk
 
 import (
+	"PromotedMethodNamedLikeStruct/embedded"
 	"PromotedMethodNamedLikeStruct/noop"
 	"PromotedMethodNamedLikeStruct/trace"
 )
@@ -32,3 +33,16 @@ type tracerProvider struct {
 func (p *tracerProvider) Tracer(name string) trace.Tracer { return &tracer{scope: p.prefix + name} }
 
 func NewTracerProvider(prefix string) trace.TracerProvider { return &tracerProvider{prefix: prefix} }
+
+// Checks asserts this package's own types to the interfaces that they promote through the noop structs. No conversion in
+// the program names these pairs.
+func Checks() []bool {
+	_, a := any(span{}).(embedded.Span)
+	_, b := any(&span{}).(embedded.Span)
+	_, c := any(tracer{}).(embedded.Tracer)
+	_, d := any(tracerProvider{}).(embedded.TracerProvider)
+	_, e := any(&tracerProvider{}).(embedded.TracerProvider)
+	_, f := any(providerCore{}).(embedded.TracerProvider)
+	_, g := any(providerCore{}).(embedded.Tracer)
+	return []bool{a, b, c, d, e, f, g}
+}

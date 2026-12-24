@@ -441,6 +441,21 @@ public class FieldAccessGenerator : ISourceGenerator
         return null;
     }
 
+    /// <summary>
+    /// The struct that declares the fields of <paramref name="type"/>: itself, or the one at the end of its definitions, be
+    /// they of this compilation (DefinedStructTarget), of another assembly (StructTypeTemplate.DefinedOver), or first the one
+    /// and then the other.
+    /// </summary>
+    internal static INamedTypeSymbol FieldHolder(Compilation compilation, INamedTypeSymbol type)
+    {
+        INamedTypeSymbol holder = DefinedStructTarget(compilation, type) ?? type;
+
+        while (StructTypeTemplate.DefinedOver(holder) is { } over)
+            holder = over;
+
+        return holder;
+    }
+
     // receiver is the box expression the bodies read: the extension receiver itself, or a named pointer wrapper's box.
     private static List<string> Properties(Compilation compilation, INamedTypeSymbol type, HashSet<string> declared, string receiver = ReceiverName)
     {
@@ -618,16 +633,15 @@ public class FieldAccessGenerator : ISourceGenerator
             bool unreachable = !hops[^1].Type.Locations.Any(location => location.IsInSource) && ContainsErrorType(field.OriginalDefinition.Type);
 
             if (served.Contains(promotedName) || declared.Contains(promotedName) || s_collisionNames.Contains(name) || ShadowsPromotedMethod(type, name) ||
-                field.IsReadOnly || hops.Any(hop => hop.Field.IsReadOnly) || unreachable ||
-                !compilation.IsSymbolAccessibleWithin(field, compilation.Assembly) || !hops.All(hop => compilation.IsSymbolAccessibleWithin(hop.Field, compilation.Assembly)))
+                field.IsReadOnly || hops.Any(hop => hop.Field.IsReadOnly) || unreachable || ReachableHops(compilation, type, hops, field) is not { } reached)
             {
                 continue;
             }
 
             served.Add(promotedName);
 
-            string managed = $"ref {receiver}.Value{string.Concat(hops.Select(hop => $".{PropertyName(hop.Field.Name)}{(hop.Pointer ? ".Value" : "")}"))}.{PropertyName(name)}";
-            string? native = hops.Any(hop => hop.Pointer) ? null : NativeHops(compilation, receiver, type, typeName, hops, field);
+            string managed = $"ref {receiver}.Value{string.Concat(reached.Select(hop => $".{PropertyName(hop.Field.Name)}{(hop.Pointer ? ".Value" : "")}"))}.{PropertyName(name)}";
+            string? native = hops.Any(hop => hop.Pointer) || reached.Count < hops.Count ? null : NativeHops(compilation, receiver, type, typeName, hops, field);
 
             properties.Add($"public ref {TypeName(field.Type, type)} {PropertyName(promotedName)} {{ [{GetterAttributes}] get => " +
                 (native is null ? managed : $"ref {receiver} is global::go.NativeBox<{typeName}> ? ref {native} : {managed}") + "; }");
@@ -687,6 +701,9 @@ public class FieldAccessGenerator : ISourceGenerator
 
                     foreach (IFieldSymbol field in GoFields(compilation, embedded))
                     {
+                        if (!IsNameable(type, field))
+                            continue;
+
                         if (!atDepth.TryGetValue(field.Name, out List<(IFieldSymbol, List<EmbedHop>)>? occurrences))
                             atDepth[field.Name] = occurrences = [];
 
@@ -710,13 +727,44 @@ public class FieldAccessGenerator : ISourceGenerator
     }
 
     /// <summary>
+    /// The embeds a promoted field's property names, up to the first one another package keeps to itself: from there that
+    /// package's struct serves the field as its own promoted member (`lib.Top struct{ mid }`: `p.Top.ID`, not
+    /// `p.Top.mid.ID`). Null when neither can be named.
+    /// </summary>
+    private static List<EmbedHop>? ReachableHops(Compilation compilation, INamedTypeSymbol type, List<EmbedHop> hops, IFieldSymbol field)
+    {
+        int count = hops.TakeWhile(hop => compilation.IsSymbolAccessibleWithin(hop.Field, compilation.Assembly)).Count();
+
+        if (count == hops.Count && compilation.IsSymbolAccessibleWithin(field, compilation.Assembly))
+            return hops;
+
+        return (count > 0 ? hops[count - 1].Type : type).GetMembers(field.Name).OfType<IPropertySymbol>()
+            .Any(property => property is { IsStatic: false, RefKind: RefKind.Ref } && compilation.IsSymbolAccessibleWithin(property, compilation.Assembly)) ? hops.GetRange(0, count) : null;
+    }
+
+    /// <summary>
+    /// Whether <paramref name="type"/>'s package can say the field's name. Another package's unexported name is that
+    /// package's own: it hides no deeper field of the name and ties none (`struct{ mid; lib.Base }`, with an `id` under mid
+    /// and Base's `id`: `p.id` is mid's).
+    /// </summary>
+    private static bool IsNameable(INamedTypeSymbol type, IFieldSymbol field) =>
+        field.DeclaredAccessibility == Accessibility.Public || StructTypeTemplate.IsGoExportedName(field.Name) ||
+        TwinFields.TryGet(field, out _, out string twinName, out _) && char.IsUpper(twinName[0]) ||
+        SymbolEqualityComparer.Default.Equals(type.ContainingType, field.ContainingType.ContainingType) ||
+        StructTypeTemplate.GetGoPackageIdentity(type.ContainingType) == StructTypeTemplate.GetGoPackageIdentity(field.ContainingType.ContainingType);
+
+    /// <summary>
     /// A struct's Go fields as this compilation sees them: a foreign struct's instance fields, and a struct of this
     /// compilation's the fields of the type generator's target declaration (a companion partial's fields are not Go's).
-    /// A blank field is never selected or promoted.
+    /// Another package's defined type (`type Def Base`) has the fields of the struct it is defined over, which its
+    /// wrapper forwards under their own names. A blank field is never selected or promoted.
     /// </summary>
     private static IEnumerable<IFieldSymbol> GoFields(Compilation compilation, INamedTypeSymbol type)
     {
         bool foreign = !type.Locations.Any(location => location.IsInSource);
+
+        if (foreign && StructTypeTemplate.DefinedOver(type) is { } definition)
+            return GoFields(compilation, definition);
 
         return type.GetMembers().OfType<IFieldSymbol>().Where(field => !field.IsStatic && !field.IsConst && !field.IsImplicitlyDeclared && !IsBlank(field.Name, field) &&
             (foreign || HasGeneratedAccessor(compilation, type, field)));
@@ -821,7 +869,8 @@ public class FieldAccessGenerator : ISourceGenerator
 
     /// <summary>
     /// Whether a field <paramref name="name"/> of <paramref name="type"/> shadows a method an embedded type promotes,
-    /// as the converter's <c>shadowsPromotedMethod</c> reads it from Go's types.
+    /// as the converter's <c>shadowsPromotedMethod</c> reads it from Go's types, or is a promoted one that a method
+    /// <paramref name="type"/> declares hides.
     /// </summary>
     /// <remarks>
     /// Go selects the field, the shallower member, but the box carries the promoted method as an extension member, and a
@@ -835,7 +884,7 @@ public class FieldAccessGenerator : ISourceGenerator
     {
         HashSet<INamedTypeSymbol> seen = new(SymbolEqualityComparer.Default);
 
-        return Walk(type);
+        return HasMethod(type, name) || Walk(type);
 
         bool Walk(INamedTypeSymbol owner)
         {

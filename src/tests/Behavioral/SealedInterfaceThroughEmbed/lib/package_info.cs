@@ -39,11 +39,18 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<Counter, Decoder>(Pointer = true)]
 [assembly: GoImplement<Counter, Sealed>(Pointer = true)]
+[assembly: GoImplement<Decodes, Decoder>(Promoted = true)]
+[assembly: GoImplement<Decodes, Decoder>]
+[assembly: GoImplement<DecodesBelow, Decoder>(Promoted = true)]
 [assembly: GoImplement<M, Marker>(Pointer = true)]
 [assembly: GoImplement<M, Marker>]
+[assembly: GoImplement<V, Decoder>(Pointer = true)]
+[assembly: GoImplement<V, Decoder>]
 [assembly: GoImplement<V, Sealed>(Pointer = true)]
 [assembly: GoImplement<V, Sealed>]
+[assembly: GoImplement<inner, Decoder>]
 [assembly: GoImplement<inner, Sealed>]
 // </InterfaceImplementations>
 
@@ -76,10 +83,13 @@ public static partial class lib_package
 
     // <TypeAccessibility>
     internal partial struct inner {}
+    public partial interface Decoder {}
     public partial interface Marker {}
     public partial interface Other {}
     public partial interface Sealed {}
     public partial struct Counter {}
+    public partial struct Decodes {}
+    public partial struct DecodesBelow {}
     public partial struct Holder {}
     public partial struct M {}
     public partial struct V {}

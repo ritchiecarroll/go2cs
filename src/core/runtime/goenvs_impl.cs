@@ -87,6 +87,10 @@ partial class runtime_package
         defaultGOROOT = Environment.GetEnvironmentVariable(GoDefaultGorootVariable) ?? "";
         s_linkTimeModuleCache = Environment.GetEnvironmentVariable(GoDefaultModuleCacheVariable) ?? "";
 
+        // cmd/link's -X=runtime.buildVersion=...: the release whose library this is. The assembly's version states it, which
+        // the SDK stamps from GoStdLibVersion in src/version.props; its fourth part, go2cs's own build number, is not Go's.
+        buildVersion = $"go{typeof(runtime_package).Assembly.GetName().Version!.ToString(3)}";
+
         // cmd/go's -X=runtime.godebugDefault=...: the program's default GODEBUG, from its module's go line,
         // its go.mod godebug block and its //go:debug directives, which the converter stamps on the entry
         // assembly (GoDefaultGodebugAttribute). Before parsedebugvars, which parses it UNDER the environment.

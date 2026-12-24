@@ -124,6 +124,10 @@ partial struct DeepIface {
     /*embed*/ public WWIface WWIface;
 }
 
+// Go method set entry for the promoted 'Decoder.Decode()' - selected through an interface embedded
+// below a struct embed of DeepIface; the struct or a shallower embed supplies its other methods.
+[global::go.GoPromoted(Depth = 3)] public static @string Decode(this DeepIface recvᴛ) => recvᴛ.Decoder.Decode();
+
 partial struct WPNear {
     /*embed*/ public PromotedForeignDepth.lib_package.PNear PNear;
 }

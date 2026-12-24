@@ -106,7 +106,10 @@ func checkOutputRootOutsideModule(moduleDir string, outRoot string) error {
 //     `.test` suffix, and the package it tests (`p`) in the same load. The last clause keeps a genuine
 //     package whose path happens to end in `.test` convertible.
 //
-// Only ordinary packages reachable from the variants are added, with their production imports.
+// Only ordinary packages reachable from the variants are added, with their production imports. One of them can come
+// as a recompiled copy alone, `h [p.test]`: a helper only p's external test imports, which itself imports p. The copy
+// has h's own sources and imports, so it stands for h (grpc's testdata/grpc_testing_not_regenerated, CS0234 in the
+// status tests that import it).
 func (m *ModuleConverter) addTestOnlyPackages(moduleDir string, closure map[string]*packages.Package) error {
 	// The run's build tags and environment, as the production load (loadClosure) and each test conversion read the
 	// module: a test file under a -tags tag converts, so the packages only it imports must be discovered too.
@@ -148,6 +151,10 @@ func (m *ModuleConverter) addTestOnlyPackages(moduleDir string, closure map[stri
 		seen[pkg.ID] = true
 
 		isVariant := pkg.ID != pkg.PkgPath || pkg.ForTest != "" || isTestMain(pkg)
+
+		if pkg.ForTest != "" && pkg.PkgPath != pkg.ForTest && pkg.PkgPath != pkg.ForTest+"_test" && pkg.Name != "main" {
+			isVariant = false
+		}
 
 		if !isVariant && closure[pkg.PkgPath] == nil {
 			switch m.classify(pkg) {

@@ -154,6 +154,12 @@ var importedValueImplements hashset.HashSet[string]
 // same-named packages apart (implementRecordKeyNamesAnotherPackage).
 var importedForeignInterfaceImplementKeys hashset.HashSet[string]
 
+// importedImplementRecords holds, per key of an imported GoImplement record (any form), who wrote it: the declaring
+// package's import path, the package class of the interface as the record spells it, and the prefix that package's
+// generator put into the adapter's name. A key spells packages by NAME, so two packages of one name write one key;
+// this is what tells them apart (implementRecordKeyNamesAnotherPackage). Reset per package.
+var importedImplementRecords map[string][]importedImplementRecord
+
 // importPackageDirs maps a REACHABLE imported package's import path (the transitive closure, not
 // just direct imports) to its on-disk source directory and Go package name, captured from the
 // MODULE-AWARE go/packages graph at load time. It is the fallback resolver for cross-package

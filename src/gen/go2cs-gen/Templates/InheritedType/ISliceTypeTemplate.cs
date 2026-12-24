@@ -135,6 +135,10 @@ internal static class ISliceTypeTemplate
 
                 public {{structName}} slice(nint low, nint high) => new {{structName}}(m_value.slice(low, high));
 
+                // The full slice expression, `s[low:high:max]`. Without it the call bound golib's extension for any
+                // enumerable, which copies the elements: the result shared nothing with s and had lost the named type.
+                public {{structName}} slice(nint low, nint high, nint max) => new {{structName}}(m_value.slice(low, high, max));
+
                 ISlice<{{targetTypeName}}> ISlice<{{targetTypeName}}>.this[global::System.Range range] => m_value[range];
 
                 {{Claimable(goMethods, "Slice", $"public {structName} Slice(int start, int length) => new {structName}(m_value.Slice(start, length));", "")}}

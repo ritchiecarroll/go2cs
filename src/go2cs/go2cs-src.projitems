@@ -32,6 +32,7 @@
     <None Include="$(MSBuildThisFileDirectory)aliasKeywordName_test.go" />
     <None Include="$(MSBuildThisFileDirectory)aliasPublicization_test.go" />
     <None Include="$(MSBuildThisFileDirectory)aliasReceiverForm_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)anyLiteralReceiver_test.go" />
     <None Include="$(MSBuildThisFileDirectory)aliasReferenceImports_test.go" />
     <None Include="$(MSBuildThisFileDirectory)aliasSpelledLiftReuse_test.go" />
     <None Include="$(MSBuildThisFileDirectory)allocInliningFrames_test.go" />
@@ -68,12 +69,14 @@
     <None Include="$(MSBuildThisFileDirectory)anonStructPublicization_test.go" />
     <None Include="$(MSBuildThisFileDirectory)constraintPublicization_test.go" />
     <None Include="$(MSBuildThisFileDirectory)boolTypeParam.go" />
+    <None Include="$(MSBuildThisFileDirectory)constShiftArithmetic_test.go" />
     <None Include="$(MSBuildThisFileDirectory)constSlotKind.go" />
     <None Include="$(MSBuildThisFileDirectory)constSlotKind_test.go" />
     <None Include="$(MSBuildThisFileDirectory)anonStructTypeArgLift.go" />
     <None Include="$(MSBuildThisFileDirectory)anonStructTypeArgLift_test.go" />
     <None Include="$(MSBuildThisFileDirectory)anonymousInterfaceInstance.go" />
     <None Include="$(MSBuildThisFileDirectory)anonymousInterfaceInstance_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)appendElementCasts.go" />
     <None Include="$(MSBuildThisFileDirectory)appendOfMake_test.go" />
     <None Include="$(MSBuildThisFileDirectory)approxPointerConstraintDeref_test.go" />
     <None Include="$(MSBuildThisFileDirectory)approxStringMethodConstraintPin_test.go" />
@@ -287,6 +290,7 @@
     <None Include="$(MSBuildThisFileDirectory)typeForArrayDims.go" />
     <None Include="$(MSBuildThisFileDirectory)typeForArrayDims_test.go" />
     <None Include="$(MSBuildThisFileDirectory)unionNonOperatorMember_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)unionWithAny_test.go" />
     <None Include="$(MSBuildThisFileDirectory)unsafePointerWordDoor.go" />
     <None Include="$(MSBuildThisFileDirectory)unsafePointerWordDoor_test.go" />
     <None Include="$(MSBuildThisFileDirectory)unsafeSlotWrite.go" />
@@ -342,6 +346,7 @@
     <None Include="$(MSBuildThisFileDirectory)deadPointerParamAlias_test.go" />
     <None Include="$(MSBuildThisFileDirectory)declaredNotImplemented_test.go" />
     <None Include="$(MSBuildThisFileDirectory)declaredNotImplementedFlavour_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)deepInterfaceFieldReach_test.go" />
     <None Include="$(MSBuildThisFileDirectory)descriptorCompanion.go" />
     <None Include="$(MSBuildThisFileDirectory)descriptorCompanionCall_test.go" />
     <None Include="$(MSBuildThisFileDirectory)deterministicPrune_test.go" />
@@ -360,9 +365,11 @@
     <None Include="$(MSBuildThisFileDirectory)definedContainerDims_test.go" />
     <None Include="$(MSBuildThisFileDirectory)definedAliasTypeExpr.go" />
     <None Include="$(MSBuildThisFileDirectory)definedComponentLiftPins_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)definedFuncTypeStore_test.go" />
     <None Include="$(MSBuildThisFileDirectory)definedOverAliasTargetRefusal.go" />
     <None Include="$(MSBuildThisFileDirectory)definedOverAliasTargetRefusal_test.go" />
     <None Include="$(MSBuildThisFileDirectory)definedTypeChain_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)definedTypeEntryPath_test.go" />
     <None Include="$(MSBuildThisFileDirectory)definedPlainCompare_test.go" />
     <None Include="$(MSBuildThisFileDirectory)definedTypePromotedForwarders.go" />
     <None Include="$(MSBuildThisFileDirectory)definedTypeTiedPromotions.go" />
@@ -403,6 +410,7 @@
     <None Include="$(MSBuildThisFileDirectory)emptyStructConversion_test.go" />
     <None Include="$(MSBuildThisFileDirectory)elseIfPositionRecord_test.go" />
     <None Include="$(MSBuildThisFileDirectory)escapeAnalysisOperations.go" />
+    <None Include="$(MSBuildThisFileDirectory)entrySignatureAliases_test.go" />
     <None Include="$(MSBuildThisFileDirectory)escapeAnalysisWorkers_test.go" />
     <None Include="$(MSBuildThisFileDirectory)escapingAnonStructPointerLift_test.go" />
     <None Include="$(MSBuildThisFileDirectory)escapedArrayElementAddress_test.go" />
@@ -525,6 +533,7 @@
     <None Include="$(MSBuildThisFileDirectory)erasedPointerIface_test.go" />
     <None Include="$(MSBuildThisFileDirectory)erasedTypeArgument_test.go" />
     <None Include="$(MSBuildThisFileDirectory)implementRecordAliasCanonicalization_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)implementRecordDeclarer_test.go" />
     <None Include="$(MSBuildThisFileDirectory)implementRecordKey_test.go" />
     <None Include="$(MSBuildThisFileDirectory)implementerConstraintInstances.go" />
     <None Include="$(MSBuildThisFileDirectory)implementerConstraintInstances_test.go" />
@@ -756,6 +765,7 @@
     <None Include="$(MSBuildThisFileDirectory)localFuncTypeLift_test.go" />
     <None Include="$(MSBuildThisFileDirectory)localGenericTypeLift_test.go" />
     <None Include="$(MSBuildThisFileDirectory)localStringConstHoist_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)localTypeAnonStructKey_test.go" />
     <None Include="$(MSBuildThisFileDirectory)localTypeLift_test.go" />
     <None Include="$(MSBuildThisFileDirectory)localValueIfaceCallConversion_test.go" />
     <None Include="$(MSBuildThisFileDirectory)loopVarVersion.go" />
@@ -830,6 +840,7 @@
     <None Include="$(MSBuildThisFileDirectory)nestedArgScaling_test.go" />
     <None Include="$(MSBuildThisFileDirectory)nestedMapPointerValue_test.go" />
     <None Include="$(MSBuildThisFileDirectory)nestedMapStore_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)nestedMapStoreValue_test.go" />
     <None Include="$(MSBuildThisFileDirectory)nestedTypeSwitchTemps_test.go" />
     <None Include="$(MSBuildThisFileDirectory)nilCompareCollections_test.go" />
     <None Include="$(MSBuildThisFileDirectory)nilCompareOperands_test.go" />

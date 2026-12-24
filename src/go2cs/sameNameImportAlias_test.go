@@ -249,3 +249,98 @@ func detail(r *response) (result struct{ Code int }) {
 		}
 	}
 }
+
+// The full name of such a type starts at `go`, and a package whose imports reach one of Go's own go/ packages has a
+// namespace `go.go`, which C# finds first. hugo's fork of html/template is the shape: `type FuncMap =
+// template.FuncMap` over its fork of text/template, beside the standard html/template, whose imports reach go/token.
+// Each use of the name was CS0234.
+func TestASameNamedTypeIsRootedBesideAGoPackage(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/rooted\n\ngo 1.23\n")
+	writeModuleFile(t, filepath.Join(appDir, "text", "text.go"), "package template\n\ntype FuncMap map[string]any\n")
+	writeModuleFile(t, filepath.Join(appDir, "std", "inner", "inner.go"), "package inner\n\ntype Funcs map[string]int\n")
+	writeModuleFile(t, filepath.Join(appDir, "std", "std.go"), "package template\n\nimport \"example.com/rooted/std/inner\"\n\ntype FuncMap = inner.Funcs\n\nfunc Size(f FuncMap) int { return len(f) }\n")
+	writeModuleFile(t, filepath.Join(appDir, "html", "html.go"), `package template
+
+import (
+	"go/token"
+
+	std "example.com/rooted/std"
+	template "example.com/rooted/text"
+)
+
+type FuncMap = template.FuncMap
+
+var Funcs = template.FuncMap{"a": 1}
+
+type Template struct {
+	funcs FuncMap
+	pos   token.Pos
+}
+
+func (t *Template) Add(funcs FuncMap, apply func(FuncMap) int) int {
+	t.funcs = funcs
+	return apply(funcs) + std.Size(nil)
+}
+`)
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
+
+import template "example.com/rooted/html"
+
+func main() {
+	println((&template.Template{}).Add(template.Funcs, func(f template.FuncMap) int { return len(f) }))
+}
+`)
+
+	goRoot := build.Default.GOROOT
+
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	options := Options{
+		goRoot:              goRoot,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           filepath.Join(root, "out"),
+		recurse:             true,
+		targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	build.Default.GOROOT = options.goRoot
+	build.Default.GOPATH = options.goPath
+
+	if err := NewModuleConverter(options).ConvertModule(appDir); err != nil {
+		t.Fatalf("ConvertModule: %v", err)
+	}
+
+	outDir := filepath.Join(options.go2csPath, "src", "example.com", "rooted", "html")
+	const name = "go.example.com.rooted.text.template_package.FuncMap"
+	rooted := 0
+
+	for _, file := range []string{"html.cs", "package_info.cs"} {
+		text := readGenerated(t, filepath.Join(outDir, file))
+
+		for line := range strings.Lines(text) {
+			// A using directive outside the namespace and a GoTypeAlias record hold the name as it is.
+			if strings.HasPrefix(line, "global using ") || strings.HasPrefix(line, "[assembly: ") {
+				continue
+			}
+
+			if all, whole := strings.Count(line, name), strings.Count(line, "global::"+name); all != whole {
+				t.Errorf("C# reads %q as a name in the namespace go.go, in %s:\n%s", name, file, line)
+			} else {
+				rooted += whole
+			}
+		}
+	}
+
+	if rooted < 4 {
+		t.Errorf("found the full name %d times, want the variable, the field, the parameter and the func type", rooted)
+	}
+}

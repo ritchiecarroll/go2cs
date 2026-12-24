@@ -187,6 +187,7 @@
     <ProjectReference Include="$(go2csPath)core/golib/golib.csproj" />
 
     <ProjectReference Include="$(go2csPath)core/encoding/json/encoding.json.csproj" />
+    <ProjectReference Include="$(go2csPath)core/encoding/xml/encoding.xml.csproj" />
     <ProjectReference Include="$(go2csPath)core/fmt/fmt.csproj" />
     <ProjectReference Include="json/ForeignAdapterSameNamePackage.json.csproj" />
   </ItemGroup>

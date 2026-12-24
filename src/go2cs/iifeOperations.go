@@ -246,6 +246,11 @@ func (v *Visitor) iifeArgsContext(callExpr *ast.CallExpr, sig *types.Signature) 
 			continue
 		}
 
+		if _, isFunc := paramType.Underlying().(*types.Signature); isFunc {
+			v.recordFuncArgConversion(context, i, paramType, callExpr.Args[i])
+			continue
+		}
+
 		if !isPointer(paramType) {
 			continue
 		}
@@ -515,7 +520,7 @@ func (v *Visitor) aliasedElementTypeName(t types.Type) string {
 				// meant, and getAliasedTypeName leaves it unresolved (`Func<…, slog.Level>`,
 				// CS0426). This element knows its package: take that package's own target.
 				if target, ok := ambiguousImportedTypeAliasTarget(plainKey, pkg); ok {
-					return target
+					return globalQualifyRooted(target)
 				}
 
 				return getAliasedTypeName(plainKey)

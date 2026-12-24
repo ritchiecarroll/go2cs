@@ -41,10 +41,19 @@ internal static class GoBoxTables
     internal static readonly ConditionalWeakTable<Array, object> ArrayElementBoxes = new();
 
     /// <summary>The canonical typed nil for a pointer to a Go array, per (pointee type, dims).</summary>
-    internal static readonly ConcurrentDictionary<(Type, GoArrayDimsKey), object> NilArrayBoxes = new();
+    internal static ConcurrentDictionary<(Type, GoArrayDimsKey), object> NilArrayBoxes => NilBoxes.Arrays;
 
     /// <summary>The canonical typed nil that also carries a reached map's KEY dims, per (pointee type, key dims, dims).</summary>
-    internal static readonly ConcurrentDictionary<(Type, GoArrayDimsKey, GoArrayDimsKey), object> NilKeyDimsBoxes = new();
+    internal static ConcurrentDictionary<(Type, GoArrayDimsKey, GoArrayDimsKey), object> NilKeyDimsBoxes => NilBoxes.KeyDims;
+
+    // Apart from the tables around them, which every program builds with its first field pointer: these two dictionaries
+    // are instantiations of their own, and only a nil pointer to a Go array asks for them.
+    private static class NilBoxes
+    {
+        internal static readonly ConcurrentDictionary<(Type, GoArrayDimsKey), object> Arrays = new();
+
+        internal static readonly ConcurrentDictionary<(Type, GoArrayDimsKey, GoArrayDimsKey), object> KeyDims = new();
+    }
 
     /// <summary>A field accessor's Go offset (<c>FieldRefBox&lt;T&gt;</c>).</summary>
     internal static readonly ConditionalWeakTable<Delegate, FieldGoOffset> GoOffsetsByAccessor = new();

@@ -145,11 +145,17 @@ func sealedPairIsCallable(source types.Type, target *types.Named, current *types
 			return false
 		}
 
+		// A method C# can name is reached as in a call: go2cs-gen ranks the embeds that have one of its name as Go does,
+		// except one whose depth it cannot read.
 		if method.Exported() || method.Pkg() == current {
-			if !forwarderReachesMethod(source, method, index, current) {
+			if besideUnrankedInterfaceMethod(source, method, index, current) {
 				return false
 			}
-		} else if types.IsInterface(met.Signature().Recv().Type()) && !embeddedInterfaceMethodNeedsRecord(source, met, current) {
+
+			continue
+		}
+
+		if types.IsInterface(met.Signature().Recv().Type()) && !embeddedInterfaceMethodNeedsRecord(source, met, current) {
 			// Beside a method of another embed, go2cs-gen does not forward this one to the interface field that has it.
 			return false
 		}
@@ -158,54 +164,50 @@ func sealedPairIsCallable(source types.Type, target *types.Named, current *types
 	return true
 }
 
-// forwarderReachesMethod reports whether go2cs-gen writes the right receiver for a method C# can name that source has at
-// index: a method of its own, or of an embed that is the only one with that name. Between several it can take another
-// than Go does (CS1501, CS1929), and it does not read the embeds of a type defined over a struct with more than one.
-// Past an embed of another package's type there is nothing to find: that package's assembly has a forwarder on it.
-func forwarderReachesMethod(source types.Type, method *types.Func, index []int, current *types.Package) bool {
+// besideUnrankedInterfaceMethod reports whether go2cs-gen cannot tell that source has method at index: on the way there, an
+// embed of another package's struct has a method of the name too, from an interface that struct embeds at some level. In C# it
+// is a member of that struct and says no depth, so it could be as shallow as one level below the struct. A method directly on
+// the other embed is shallower than that whatever the depth is; one further down goes unwritten, and an adapter that calls it
+// does not compile (`struct { lib.Inner2; byValue }`, with `Inner2 struct{ Inner }`, `Inner struct{ Decoder }` and byValue over
+// the type that has Decode).
+func besideUnrankedInterfaceMethod(source types.Type, method *types.Func, index []int, current *types.Package) bool {
 	owner := source
 
-	for _, i := range index[:len(index)-1] {
+	for level, i := range index[:len(index)-1] {
 		structType, ok := derefStructUnderlying(owner)
 
 		if !ok || i >= structType.NumFields() {
 			return false
 		}
 
-		named := namedOrPointerNamed(owner)
-
-		if named != nil && named.Obj().Pkg() != current {
-			return true
+		if named := namedOrPointerNamed(owner); named != nil && named.Obj().Pkg() != current || len(index)-level <= 2 {
+			return false
 		}
-
-		overStruct := named != nil && definedOverStruct(named)
 
 		for other := range structType.NumFields() {
 			field := structType.Field(other)
 
-			if other == i || !field.Embedded() {
+			if other == i || !field.Embedded() || types.IsInterface(field.Type()) {
 				continue
 			}
 
-			if overStruct {
-				return false
+			named := namedOrPointerNamed(field.Type())
+
+			if named == nil || named.Obj().Pkg() == nil || named.Obj().Pkg() == current || sameAssembly(named.Obj().Pkg(), current) {
+				continue
 			}
 
-			embedded := field.Type()
+			rival, _, _ := types.LookupFieldOrMethod(types.NewPointer(named), true, method.Pkg(), method.Name())
 
-			if _, isPointer := types.Unalias(embedded).(*types.Pointer); !isPointer && !types.IsInterface(embedded) {
-				embedded = types.NewPointer(embedded)
-			}
-
-			if rival, _, _ := types.LookupFieldOrMethod(embedded, true, method.Pkg(), method.Name()); rival != nil {
-				return false
+			if rivalMethod, ok := rival.(*types.Func); ok && types.IsInterface(rivalMethod.Signature().Recv().Type()) {
+				return true
 			}
 		}
 
 		owner = structType.Field(i).Type()
 	}
 
-	return true
+	return false
 }
 
 // recordSealedThroughEmbed records the pairs of a type this file declares, at package scope or inside a function, once its

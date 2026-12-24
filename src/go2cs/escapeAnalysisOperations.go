@@ -2375,7 +2375,7 @@ func (v *Visitor) convertToHeapTypeDecl(ident *ast.Ident, createNew bool) string
 	if arrayLen := strings.Split(strings.TrimPrefix(goTypeName, "["), "]")[0]; strings.HasPrefix(goTypeName, "[") && arrayLen != "" {
 
 		// Get array element type
-		arrayType := convertToCSTypeName(goTypeName[strings.Index(goTypeName, "]")+1:])
+		arrayType := v.qualifyPackageReferences(convertToCSTypeName(goTypeName[strings.Index(goTypeName, "]")+1:]))
 
 		// A heap-boxed local array needs the SAME per-element construction the plain-local and
 		// global paths already emit: `new array<array<int32>>(16)` fills its backing with
@@ -2401,7 +2401,7 @@ func (v *Visitor) convertToHeapTypeDecl(ident *ast.Ident, createNew bool) string
 		return fmt.Sprintf("ref array<%s> %s = ref %s<array<%s>>(out %s%s);", arrayType, varName, v.heapIntrinsicName(), arrayType, AddressPrefix, csIDName)
 	}
 
-	csTypeName := convertToCSTypeName(goTypeName)
+	csTypeName := v.qualifyPackageReferences(convertToCSTypeName(goTypeName))
 
 	// An inherently heap-allocated type (interface/pointer/slice/map/chan/func) takes the
 	// parameterless box form: `new Animal()` is invalid for an interface (CS0144), and the

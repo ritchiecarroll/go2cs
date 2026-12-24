@@ -323,6 +323,15 @@ func definedTypeDeclaringStruct(named *types.Named, fset *token.FileSet) *types.
 // another package's unexported field, the entry calls the base's own promoted forwarder instead (nil path: testing.B's
 // `common`, CS0122 by name). A base that shadows the method there would bind its own method silently, so named then has
 // no entry, and the call fails to compile rather than run the wrong method.
+//
+// The base has no such forwarder for a method of an INTERFACE that its own package cannot name either: over
+// `struct{ lib.X }`, lib's `type X struct{ hid }` with an unexported interface hid, or `type X struct{ error }`, only X
+// carries the member, which go2cs-gen writes in lib. The entry then walks to the last field on the path that can be
+// named, X, and there is none where the path begins with a hidden field.
+//
+// Nor has the base a forwarder for a method promoted through a GENERIC type that it embeds itself (lib's
+// `type X struct{ gen[int] }`), or that a type of another package below it embeds (hasPromotedMember), so named has no
+// entry there: the bare declaration `type D lib.X` did not build (CS1929).
 func definedTypeEntryPath(named, base *types.Named, method *types.Func) ([]*types.Var, bool) {
 	selection := types.NewMethodSet(types.NewPointer(named)).Lookup(method.Pkg(), method.Name())
 
@@ -331,7 +340,7 @@ func definedTypeEntryPath(named, base *types.Named, method *types.Func) ([]*type
 	}
 
 	var path []*types.Var
-	reachable := true
+	hidden := -1
 	owner := named.Underlying()
 
 	for _, index := range selection.Index()[:len(selection.Index())-1] {
@@ -342,11 +351,12 @@ func definedTypeEntryPath(named, base *types.Named, method *types.Func) ([]*type
 		}
 
 		field := structType.Field(index)
-		path = append(path, field)
 
-		if !field.Exported() && field.Pkg() != named.Obj().Pkg() {
-			reachable = false
+		if hidden < 0 && !field.Exported() && field.Pkg() != named.Obj().Pkg() {
+			hidden = len(path)
 		}
+
+		path = append(path, field)
 
 		next := types.Unalias(field.Type())
 
@@ -357,8 +367,12 @@ func definedTypeEntryPath(named, base *types.Named, method *types.Func) ([]*type
 		owner = next.Underlying()
 	}
 
-	if reachable {
+	if hidden < 0 {
 		return path, true
+	}
+
+	if last := path[len(path)-1]; types.IsInterface(owner) && !last.Exported() && last.Pkg() != named.Obj().Pkg() && last.Pkg() != base.Obj().Pkg() {
+		return path[:hidden], hidden > 0
 	}
 
 	baseSelection := types.NewMethodSet(types.NewPointer(base)).Lookup(method.Pkg(), method.Name())
@@ -369,7 +383,39 @@ func definedTypeEntryPath(named, base *types.Named, method *types.Func) ([]*type
 		return nil, false
 	}
 
-	return nil, true
+	return nil, hasPromotedMember(base, path)
+}
+
+// hasPromotedMember reports whether base, as go2cs-gen compiles it, has a member for the method that path's last embed
+// declares. The generator writes one through every embed it reads in the source of base's own package, however deep. An
+// embed of another package is compiled: base takes what that type has a member for itself. And no type has one through a
+// GENERIC type that it embeds itself, so
+//
+//	type Over struct{ *G[string] }        // lib2: Over has no member for G's Pair
+//	type hidden struct{ lib2.Over }       // lib
+//	type Base struct{ hidden }            // lib: nor has Base, though G is three embeds down
+//
+// while Base has one where hidden embeds G itself, or where Over stands in lib too. A generic INTERFACE is no such type:
+// its methods are forwarded in the converted code (emitPromotedInterfaceForwarders).
+func hasPromotedMember(base *types.Named, path []*types.Var) bool {
+	owner, readFromSource := base, false
+
+	for _, field := range path {
+		embed := promotionNamed(field.Type())
+
+		if embed == nil {
+			return true
+		}
+
+		if embed.TypeArgs().Len() > 0 && !readFromSource && !types.IsInterface(embed) {
+			return false
+		}
+
+		readFromSource = embed.Obj().Pkg() == owner.Obj().Pkg()
+		owner = embed
+	}
+
+	return true
 }
 
 // pathHasPointerEmbed reports whether an embed path holds a pointer embed.

@@ -36,6 +36,10 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<OrderLayers_Dependency, Areaer>]
+[assembly: GoImplement<OrderLayers_Dependency, Namer>(Pointer = true)]
+[assembly: GoImplement<layer, Areaer>]
+[assembly: GoImplement<layer, Namer>]
 [assembly: GoImplement<plain, Areaer>]
 [assembly: GoImplement<plain, Namer>]
 [assembly: GoImplement<plain, Shape>(Pointer = true)]
@@ -68,7 +72,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABAmgoIAHiQADQoADQragpSCgpSClJSClIKUlIKUlJSUlJSCgoKCgg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABAmgoIAHiQADQoADQoAEhYADgiCnoKUpoKUgoKUgpSUgpSClJSClJSUlJSUgoKCgoKm")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -84,6 +88,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    [GoLocalName("Dependency")] internal partial struct OrderLayers_Dependency {}
     internal partial struct plain {}
     internal partial struct shadowPtr {}
     internal partial struct shadowSig {}
@@ -94,6 +99,7 @@ public static partial class main_package
     public partial interface Namer {}
     public partial interface Shape {}
     public partial interface Sizer {}
+    public partial struct layer {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

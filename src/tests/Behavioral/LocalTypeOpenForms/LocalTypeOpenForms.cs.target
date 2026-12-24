@@ -23,11 +23,11 @@ internal partial struct embeds_holder<T> /*dyn*/ {
 
 // Go method set entry for the promoted 'accessor.Get()' - provided ONLY by the embedded
 // interface field in *embeds_holder's method set; see the pointer-only satisfaction record.
-internal static T Get<T>(this embeds_holder<T> recvᴛ) => recvᴛ.accessor.Get();
+[global::go.GoPromoted(Depth = 1)] internal static T Get<T>(this embeds_holder<T> recvᴛ) => recvᴛ.accessor.Get();
 
 // Go method set entry for the promoted 'accessor.Set()' - provided ONLY by the embedded
 // interface field in *embeds_holder's method set; see the pointer-only satisfaction record.
-internal static void Set<T>(this embeds_holder<T> recvᴛ, T arg1ᴛ) => recvᴛ.accessor.Set(arg1ᴛ);
+[global::go.GoPromoted(Depth = 1)] internal static void Set<T>(this embeds_holder<T> recvᴛ, T arg1ᴛ) => recvᴛ.accessor.Set(arg1ᴛ);
 
 internal static partial T embeds<T>(T t, T u) {
     u = u.ΔCopy();
@@ -51,7 +51,7 @@ internal partial struct asserts_holder<T> /*dyn*/ {
 
 // Go method set entry for the promoted 'getter.Get()' - provided ONLY by the embedded
 // interface field in *asserts_holder's method set; see the pointer-only satisfaction record.
-internal static T Get<T>(this asserts_holder<T> recvᴛ) => recvᴛ.getter.Get();
+[global::go.GoPromoted(Depth = 1)] internal static T Get<T>(this asserts_holder<T> recvᴛ) => recvᴛ.getter.Get();
 
 internal partial interface asserts_type<T> /*dyn*/ {
     void Set(T _Δp0);

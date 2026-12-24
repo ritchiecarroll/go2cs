@@ -462,13 +462,27 @@ public class TypeGenerator : ISourceGenerator
                         // is a bare name relative to its own package.
                         HashSet<string> followedDefinitions = [typeDefinition];
 
+                        // The struct of another assembly the definitions end at (`type D C`, `type C lib.B`), when they do.
+                        string? foreignDefinition = null;
+
+                        // The Go methods of the type m_value holds: they are not this type's.
+                        HashSet<string>? wrappedMethods = null;
+                        ITypeSymbol? wrappedSymbol = null;
+
                         while (underlyingStruct is not null && underlyingCompilation == context.Compilation &&
                                StructTypeTemplate.InheritedStructDefinition(underlyingStruct) is { } nextDefinition &&
                                followedDefinitions.Add(nextDefinition))
                         {
                             (StructDeclarationSyntax? nextStruct, Compilation? nextCompilation) = context.GetStructDeclaration(nextDefinition);
 
-                            if (nextStruct is null)
+                            if (wrappedMethods is null)
+                            {
+                                SemanticModel wrappedModel = context.Compilation.GetSemanticModel(underlyingStruct.SyntaxTree);
+                                wrappedMethods = DeclaredGoMethodNames(wrappedModel, underlyingStruct);
+                                wrappedSymbol = wrappedModel.GetDeclaredSymbol(underlyingStruct) as ITypeSymbol;
+                            }
+
+                            if (nextStruct is null && context.FindUnderlyingStructSymbol(nextDefinition) is null)
                                 break;
 
                             // The next definition is written in THIS wrapper's own type parameters
@@ -477,6 +491,9 @@ public class TypeGenerator : ISourceGenerator
                                 TypeArgumentSubstitution.Substitute(nextDefinition, TypeArgumentSubstitution.TypeParameters(underlyingStruct), typeArguments));
 
                             (underlyingStruct, underlyingCompilation) = (nextStruct, nextCompilation);
+
+                            if (nextStruct is null)
+                                foreignDefinition = nextDefinition;
                         }
 
                         // Captured for the W3a wrapper-scaffolding fix below — the SAME symbol
@@ -526,7 +543,10 @@ public class TypeGenerator : ISourceGenerator
                                 }
 
                                 if (embedMembers.Count > 0 && underlyingCompilation == context.Compilation)
+                                {
                                     (promotedAccessors, promotedReferences) = PromotedFieldSurface(context, underlyingStruct, packageNamespace, packageName, typeArguments);
+                                    wrappedMethods ??= DeclaredGoMethodNames(context.Compilation.GetSemanticModel(underlyingStruct.SyntaxTree), underlyingStruct);
+                                }
                             }
                             else
                             {
@@ -555,7 +575,7 @@ public class TypeGenerator : ISourceGenerator
                                 }
                             }
                         }
-                        else if (context.FindUnderlyingStructSymbol(typeDefinition) is { } underlyingSymbol)
+                        else if (context.FindUnderlyingStructSymbol(foreignDefinition ?? typeDefinition) is { } underlyingSymbol)
                         {
                             // The underlying struct's SOURCE is not in this compilation — the normal
                             // shape in a real MSBuild build, where a <ProjectReference> arrives as
@@ -580,6 +600,26 @@ public class TypeGenerator : ISourceGenerator
                                 promotedReferences = StructDeclarationSyntaxExtensions.GetForeignFieldReferences(underlyingSymbol, context.Compilation)
                                     .Select(reference => (TypeArgumentSubstitution.Substitute(reference.typeName, foreignTypeParameters, typeArguments), reference.referenceName, reference.scope, reference.returnsBox))
                                     .ToList();
+
+                                // A promoted field that a method of the type hides there has its reference alone
+                                // (InheritedTypeTemplate.PromotedForwards). The method is not this type's: the field is.
+                                promotedAccessors = StructDeclarationSyntaxExtensions.GetForeignHiddenFieldReferences(underlyingSymbol, context.Compilation)
+                                    .Select(reference => (TypeArgumentSubstitution.Substitute(reference.typeName, foreignTypeParameters, typeArguments), EscapeCsKeyword(reference.referenceName.Substring(AddressPrefix.Length)), reference.scope))
+                                    .ToList();
+
+                                // So is one that a method of the type in the middle hides (`type D C`, C with the method).
+                                if (wrappedMethods is null)
+                                {
+                                    wrappedMethods = new(promotedAccessors.Select(accessor => accessor.accessorName.TrimStart('@')), StringComparer.Ordinal);
+                                }
+                                else
+                                {
+                                    bool hidden((string typeName, string memberName, bool isReferenceType, bool isProperty, bool isPublic) member) =>
+                                        wrappedMethods.Contains(member.memberName.TrimStart('@')) && promotedReferences.Any(reference => reference.referenceName == $"{AddressPrefix}{GetUnsanitizedIdentifier(member.memberName)}");
+
+                                    promotedAccessors.AddRange(members.Where(hidden).Select(member => (member.typeName, member.memberName, member.isPublic ? "public" : "internal")));
+                                    forwardedMembers = members.Where(member => !hidden(member)).ToList();
+                                }
                             }
                             else
                             {
@@ -623,6 +663,7 @@ public class TypeGenerator : ISourceGenerator
                         // symbol GetForeignStructMembers already resolved. Either answers the same
                         // question; only one is ever non-null for a given wrapper.
                         ITypeSymbol? underlyingStructSymbol = !isTestFileDeclaration ? null :
+                            foreignDefinition is not null ? wrappedSymbol :
                             underlyingStruct is not null && underlyingCompilation is not null
                                 ? underlyingCompilation.GetSemanticModel(underlyingStruct.SyntaxTree).GetDeclaredSymbol(underlyingStruct) as ITypeSymbol
                                 : foreignUnderlyingSymbol;
@@ -645,6 +686,7 @@ public class TypeGenerator : ISourceGenerator
                             EmbedMembers = embedMembers,
                             PromotedFieldAccessors = promotedAccessors,
                             PromotedFieldReferences = promotedReferences,
+                            WrappedGoMethodNames = wrappedMethods ?? new(StringComparer.Ordinal),
                             GoNameMembers = underlyingStruct is not null ? underlyingStruct.GetGoNameMembers() :
                                 foreignUnderlyingSymbol is not null ? StructDeclarationSyntaxExtensions.GetGoNameMembers(foreignUnderlyingSymbol) : [],
                             StructEquality = forwardedMembers is { Count: > 0 },
@@ -913,6 +955,11 @@ public class TypeGenerator : ISourceGenerator
     // over `type ni [3]int` prints correctly at master while `[2][3]int` does not.
     private static string? ArrayElementZeroFactory(GeneratorExecutionContext context, BaseTypeDeclarationSyntax targetSyntax, SemanticModel semanticModel, string elementTypeName, Dictionary<string, bool> needsConstructionCache)
     {
+        // A POINTER element is nil, whatever the type it points at needs, and the question below would be asked of that
+        // type: `type nodes [3]*node` over a node with an array field was given `new ж<node>(nil)` (CS0144).
+        if (GeneratorExecutionContextExtensions.GetUnderlyingTypeName(elementTypeName) != elementTypeName)
+            return null;
+
         long[] dims = GetGoArrayDims(targetSyntax, semanticModel);
 
         // dims[0] is this array's own length; anything beyond it describes the ELEMENT.
@@ -1541,7 +1588,7 @@ public class TypeGenerator : ISourceGenerator
     // The Go methods declared on the type, WITHOUT its own name: GoMethodNames less the CS0542 claim. A struct wrapper
     // reads both: a field named like the TYPE is forwarded under the converter's marked spelling
     // (InheritedTypeTemplate.OwnNameForward), where a field named like a Go METHOD is shadowed and dropped.
-    private static HashSet<string> DeclaredGoMethodNames(SemanticModel semanticModel, BaseTypeDeclarationSyntax declaration)
+    internal static HashSet<string> DeclaredGoMethodNames(SemanticModel semanticModel, BaseTypeDeclarationSyntax declaration)
     {
         HashSet<string> names = new(StringComparer.Ordinal);
 

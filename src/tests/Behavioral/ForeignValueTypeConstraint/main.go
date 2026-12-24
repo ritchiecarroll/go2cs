@@ -55,4 +55,6 @@ func main() {
 	fmt.Println(lib.SameUtil(time.Second, time.Minute), lib.SameUtil(x, x), lib.IdentUtil(x))
 	fmt.Println(lib.Size(x), lib.Bits(x), lib.Data(x, 1), lib.SizeUtil(x), lib.Counted(x), lib.Size(own(1)))
 	middle()
+	handed()
+	based()
 }

@@ -54,8 +54,9 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABAm7oKCpoKCgpKgpKDqloKC7IK4lIKCloKCgoKCgpSCgoKUlLS4goKCgoKCgoKCgoKCgoKiooKCgoKWgoKSgoKCgpaWgoKClA==", "42-42:1;61-61:1;62-62:2;68-68:3;69-69:4;102-102:5;119-119:6;124-124:7", "100=main.stringer.check;101=main.stringer.check")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABAm7oKCpoKCgpKgpKDqloKC7IK4lIKCloKCgoKCgpSCgoKUlLS4goKCgoKCgoKCgoKCgoKiooKCgoKWgoKSgoKCgpaWgoKClII=", "42-42:1;61-61:1;62-62:2;68-68:3;69-69:4;102-102:5;119-119:6;124-124:7", "100=main.stringer.check;101=main.stringer.check")]
 [assembly: GoPositionMap("methodvalue.go", "methodvalue.cs", "AAgS2JSUAAcQlKCAoqCAAAYQlIKm3qCAoqCApIKCooKUtLSCgpSCgoKWgoKClJSCgpS0tIKCloKCgoKCgqY=", "39-39:1", "54=main.counter.Get")]
+[assembly: GoPositionMap("stores.go", "stores.cs", "ABk0lJSUgoKUgpSCuJSUsICApJSUuL6CgoKCgpSCgpSCgoKigoKUgoKCgoKCgpaCgoKCgoKCgoKCgoKUgoL4lIKCgpaSgpKWopSilICAgICCgpCCgoKCkpSWgJKAkoCSgJKAkoCAkIKUgoI=", "101-101:1;134-136:2;146-146:3;147-147:4;148-148:5;149-149:6;150-150:7;151-151:8;151-151:8.1", "98=main.counted.plus", "", "", "181:60,182:13")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -71,10 +72,12 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct counted {}
     internal partial struct counter {}
     internal partial struct holder {}
     internal partial struct lexer {}
     internal partial struct node {}
+    internal partial struct options {}
     internal partial struct stringer {}
     // </TypeAccessibility>
 
@@ -85,7 +88,10 @@ public static partial class main_package
     // item of the project guarantees.
 
     // <ImportInitializers>
+    [GoInit] internal static void initᴛᴛimportꓸerrors() => builtin.initPackage(typeof(errors_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸio() => builtin.initPackage(typeof(io_package));
     [GoInit] internal static void initᴛᴛimportꓸreflect() => builtin.initPackage(typeof(reflect_package));
+    [GoInit] internal static void initᴛᴛimportꓸunicodeꓸutf8() => builtin.initPackage(typeof(unicode.utf8_package));
     // </ImportInitializers>
 }

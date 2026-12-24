@@ -3741,6 +3741,26 @@ func isTypeParamArray(t types.Type) bool {
 	return ok
 }
 
+// arrayTermsCore is the array of a type parameter whose type set holds arrays of one element type and several lengths,
+// `[4]byte | [8]byte`. Go gives such a parameter no core type, but it indexes one and takes an element's address, so its
+// value is an array wherever a copy or an address is taken. The length of the array answered is one term's only: read its
+// element, never its length.
+func arrayTermsCore(typeParam *types.TypeParam) (*types.Array, bool) {
+	var core *types.Array
+
+	for _, term := range typeParamTermTypes(typeParam) {
+		array, ok := term.Underlying().(*types.Array)
+
+		if !ok || core != nil && !types.Identical(core.Elem(), array.Elem()) {
+			return nil, false
+		}
+
+		core = array
+	}
+
+	return core, core != nil
+}
+
 // pointerArrayCore answers the array a pointer points to: its element's underlying array, or the core array of a type
 // parameter element, `*A` with `[A ~[2]T]`, which Go indexes and addresses through the pointer as it does `*[2]T`.
 func pointerArrayCore(pointer *types.Pointer) (*types.Array, bool) {
@@ -3754,7 +3774,7 @@ func pointerArrayCore(pointer *types.Pointer) (*types.Array, bool) {
 		var core types.Type
 
 		if !interfaceCoreTerms(iface, 0, &core, func(t types.Type) bool { _, ok := t.(*types.Array); return ok }) || core == nil {
-			return nil, false
+			return arrayTermsCore(typeParam)
 		}
 
 		return core.(*types.Array), true

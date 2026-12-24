@@ -51,7 +51,7 @@ using static go.main_package;
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("control.go", "control.cs", "AAkWgoI=")]
 [assembly: GoPositionMap("dot.go", "dot.cs", "AAgUgoKC")]
-[assembly: GoPositionMap("main.go", "main.cs", "AAsagoKUgpSClIKUgpSC")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA0cgoKUgpSClIKUgpSClIKCgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -79,6 +79,7 @@ public static partial class main_package
     [GoInit] internal static void initᴛᴛimportꓸTransitiveImportNameCollisionꓸforkedꓸatomic() => builtin.initPackage(typeof(TransitiveImportNameCollision.forked.atomic_package));
     [GoInit] internal static void initᴛᴛimportꓸTransitiveImportNameCollisionꓸforkedꓸos() => builtin.initPackage(typeof(TransitiveImportNameCollision.forked.os_package));
     [GoInit] internal static void initᴛᴛimportꓸTransitiveImportNameCollisionꓸforkedꓸreflect() => builtin.initPackage(typeof(TransitiveImportNameCollision.forked.reflect_package));
+    [GoInit] internal static void initᴛᴛimportꓸTransitiveImportNameCollisionꓸwrap() => builtin.initPackage(typeof(TransitiveImportNameCollision.wrap_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     [GoInit] internal static void initᴛᴛimportꓸreflect() => builtin.initPackage(typeof(reflect_package));
     // </ImportInitializers>

@@ -44,4 +44,42 @@ func main() {
 	fmt.Println("assigned:", *(*unsafe.Pointer)(unsafe.Pointer(&n)) == *(*unsafe.Pointer)(unsafe.Pointer(&e)))
 	(*(*map[string]int)(unsafe.Pointer(&n)))["b"] = 2
 	fmt.Println("written through:", n["b"], len(e))
+
+	definedWords()
+}
+
+// A DEFINED uintptr's word is its number as well: windows.Handle is one, and lazygit gives a pseudoconsole's handle to
+// UpdateProcThreadAttribute in this spelling. The emission read the handle's ADDRESS (2026-12-23).
+type handle uintptr
+type console handle
+
+type holder struct {
+	pad int32
+	h   handle
+}
+
+func wordOf(p unsafe.Pointer) uintptr { return uintptr(p) }
+
+func ofParameter(h handle) uintptr { return wordOf(*(*unsafe.Pointer)(unsafe.Pointer(&h))) }
+
+func ofPointer(h *handle) uintptr { return wordOf(*(*unsafe.Pointer)(unsafe.Pointer(h))) }
+
+func definedWords() {
+	var h handle = 42
+	p := *(*unsafe.Pointer)(unsafe.Pointer(&h))
+	fmt.Println("defined, a variable:", uintptr(p), p == *(*unsafe.Pointer)(unsafe.Pointer(&h)))
+
+	b, v := &holder{1, 43}, holder{2, 44}
+	fmt.Println("a field:", wordOf(*(*unsafe.Pointer)(unsafe.Pointer(&b.h))), wordOf(*(*unsafe.Pointer)(unsafe.Pointer(&v.h))))
+
+	s, a := []handle{45, 46}, [2]handle{47, 48}
+	fmt.Println("an element:", wordOf(*(*unsafe.Pointer)(unsafe.Pointer(&s[1]))), wordOf(*(*unsafe.Pointer)(unsafe.Pointer(&a[1]))))
+	fmt.Println("through a pointer:", ofPointer(&h), ofPointer(&b.h), ofPointer(&s[0]))
+	fmt.Println("a parameter:", ofParameter(49))
+
+	var c console = 50
+	fmt.Println("defined over defined:", wordOf(*(*unsafe.Pointer)(unsafe.Pointer(&c))))
+
+	h = 0
+	fmt.Println("zero is nil:", *(*unsafe.Pointer)(unsafe.Pointer(&h)) == nil)
 }
