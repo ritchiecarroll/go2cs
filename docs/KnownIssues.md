@@ -1891,7 +1891,13 @@ told only that it ended.
 **What else differs, and what does not.** A `recover` in the iterator's own deferred function answers `nil`, where Go's
 answers the panic. If nothing recovers the panic, the program ends without running the iterator's deferred functions. The
 panic itself is right: the function that holds the loop recovers the same value, and an unrecovered one ends the program
-with Go's message and exit status 2.
+with Go's message and exit status 2. The exception is an iterator that does not look at what `yield` returns: it calls `yield`
+once more, and the program sees `range function continued iteration after function for loop body returned false` in place of
+the body's panic.
+<!-- 2026-12-24 (COORD): 735 functions of random nested range-over-func loops with break, continue, return, defer, panic and
+     recover in the body, beside go run at 1.26.12, windows/amd64, at 77d843b22a: 2,189 of 2,205 lines equal. The others: this
+     entry (10), and a loop that assigns to a variable of its own, `for a[i] = range seq`, over an iterator at fault, which
+     stores the value before the check that stops the program (6). -->
 
 **Workaround.** Put the loop's body in a function literal and call it there, `for v := range rows { func() { … }() }`. The
 loop is then converted to a call. This does not fit a body whose `defer` has to wait for the end of the enclosing function, or
@@ -2160,7 +2166,8 @@ call of that operand. The converted program runs the first spread before that ca
 `fmt.Println(k(h(), f(g())), f(g2()))` runs `h`, `g`, `f`, `k`, `g2`, `f` under Go and `g` first in the converted program.
 The operand can be a call, `append`, `min`, `len`, a conversion, a slice expression, a type assertion, or an `&&` or `||`
 whose right operand calls (`return h() == f(g()) && ok(), f(g2())`). An operand that is a slice or map literal or a sum
-is right, and so is a statement with one spread.
+is right, and so is a statement with one spread, except one that assigns several variables and has the spread in a map
+literal, after another entry's call (`v, w = map[int]int{h(): 1, 2: f(g())}[2], 0`).
 
 **Cause.** C# has no way to pass one call's results as several arguments, so go2cs evaluates `g()` into temporaries
 ahead of the statement, and moves the calls Go runs before it ahead of it too
@@ -2171,7 +2178,10 @@ operand, which must not run unless the left operand lets it. So the operand's ow
 **Workaround.** Make the operand its own statement first: `v := k(h(), f(g()))` and then `fmt.Println(v, f(g2()))`.
 <!-- 2026-12-23 (C4): the operands other than && and ||, found with random programs beside go run at 1.26.12, linux/amd64, at
      c06b828bc9: 14 forms of the first operand, each with a spread after, before and none, in a slice literal, an argument, a
-     Println and an assignment. 1.26.11.1 also runs the spread first with no later spread. -->
+     Println and an assignment. 1.26.11.1 also runs the spread first with no later spread.
+     2026-12-24 (COORD): the map literal in a statement that assigns several, found with random programs of nested calls
+     that print their order, beside go run at 1.26.12, windows/amd64, at 06c8ac8ced; 28 other statements with one spread
+     (assignments, op=, defer, selectors, receives, index stores) print Go's order. -->
 <!-- C2, 2026-11-30, measured while curing the && / || spread (S4): the same g,h,f order at master 4e3850f0b8 and on
      the seat, in a statement and in an operand. Census at go1.26.11: 0 production sites in std on windows, linux and
      darwin; 2 test sites, html/template and text/template exec_test.go (`Must(New("x").Parse(…))` inside the tVal
