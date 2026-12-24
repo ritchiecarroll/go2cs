@@ -2033,7 +2033,16 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 
 				if exprRecvIsPointer && !declRecvIsPointer && !packageDirectBoxReceiverMethods[fn.Origin()] {
 					params, args := methodExpressionLambdaParams(sig)
-					args = append([]string{v.methodExpressionWrapperReceiver(sel) + ".Value"}, args...)
+
+					// The receiver of a func type may be a nil func, and Go calls the method on it: a pointer to one
+					// reads the held value with no nil check, as `*p` does (convStarExpr).
+					member := ".Value"
+
+					if _, recvIsFunc := sig.Recv().Type().Underlying().(*types.Signature); recvIsFunc {
+						member = ".ValueSlot"
+					}
+
+					args = append([]string{v.methodExpressionWrapperReceiver(sel) + member}, args...)
 
 					return fmt.Sprintf("((%s)(%s(%s) => %s(%s)))", delegateType, v.methodExpressionWrapperMark(sel, true), strings.Join(params, ", "), methodName, strings.Join(args, ", "))
 				}

@@ -168,7 +168,7 @@ func (v *Visitor) castDeferredConstArg(arg ast.Expr, i int, paramType types.Type
 	if basic.Info()&types.IsString != 0 {
 		_, isDefined := types.Unalias(paramType).(*types.Named)
 		literal, isLiteral := ast.Unparen(arg).(*ast.BasicLit)
-		joined := joinsStringLiterals(arg)
+		joined := isStringLiteralConcat(arg)
 
 		if !isDefined || !joined && (context.renderParams || !isLiteral || literal.Kind != token.STRING) {
 			return
@@ -209,22 +209,6 @@ func (v *Visitor) isNarrowConstOperation(arg ast.Expr, basic *types.Basic, param
 	}
 
 	return false
-}
-
-// joinsStringLiterals reports whether arg is `"a" + "b"`, string literals and nothing else.
-func joinsStringLiterals(arg ast.Expr) bool {
-	join, isBinary := ast.Unparen(arg).(*ast.BinaryExpr)
-
-	if !isBinary || join.Op != token.ADD {
-		return false
-	}
-
-	isString := func(operand ast.Expr) bool {
-		literal, isLiteral := ast.Unparen(operand).(*ast.BasicLit)
-		return isLiteral && literal.Kind == token.STRING || joinsStringLiterals(operand)
-	}
-
-	return isString(join.X) && isString(join.Y)
 }
 
 // untypedNumericConstExprDefaultType is untypedNumericConstArgDefaultType for a whole constant expression: parentheses, and an

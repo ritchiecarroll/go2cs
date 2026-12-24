@@ -1271,6 +1271,10 @@ internal static nint caseLocal(anonBox_V a, hertz h) {
   a referenced assembly's type cannot be reopened, so `ImplicitConvGenerator` declares it in the local target and
   names the source by its QUALIFIED name. Two packages that each declare a `Pitch` are two records and get an
   operator each (they were one by simple name: CS0030 at the second). The source named bare was CS0246.
+- **A FOREIGN target is known by its assembly, never by its bare name.** `uv.Key(k)` in a package that has a `Key` of
+  its own (charm.land/bubbletea) returns uv's Key; looked up by name it was the package's own (CS0555, CS0557). A
+  target defined over another struct, `type Wheel Mouse` in uv, is built through that definition, read off its
+  constructors: `new uv_package.Wheel(new uv_package.Mouse(src.X, src.Y))`. Guard: `ForeignTwinNameConversion`.
 
 <!-- source: src/tests/Behavioral/ForeignAndUnnamedStructConversion/package_info.cs:48, 51-52, 68, 74 -->
 ```csharp
@@ -1961,6 +1965,12 @@ compiles). No behavioral test covers it: the shape needs three packages (B decla
 `type X = B.Y`, C references `A.X`), which neither a single-package behavioral test nor the 2-package `CrossPkg`
 harness expresses; the `core/path/filepath` and io/ioutil builds exercise it.)
 <!-- GUARD OWED; path/filepath went 1→0 errors. -->
+
+**A lift is found by type identity, not by spelling.** A lifted literal is registered under the text of its Go type, and Go writes one
+type in several ways: `struct{ V any }` and `struct{ V interface{} }`, `byte` and `uint8`, an alias and its type. `liftSignature`
+(`dynamicTypeOperations.go`) gives every spelling the text the package asked about first, by `types.Identical`, so all of them reach
+one lift; `package_info.cs` publishes the lift under each text. An interface literal that embeds an interface and one that writes
+its methods out are one Go type too, but keep a lift each, since the first has the interface as its C# base. (Guarded by `LiteralTypeSpellings`, values vs Go.)
 
 **A func type renders structurally in EVERY type-name path — the signature never stringifies.**
 `getAliasQualifiedTypeName` now carries a `*types.Signature` arm (`signatureTypeName`, beside `iifeDelegateType`)

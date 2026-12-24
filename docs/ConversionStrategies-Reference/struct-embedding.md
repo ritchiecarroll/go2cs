@@ -1013,7 +1013,9 @@ interface of the package being converted:
 
 Where `W` has several embeds, the exported methods are reached as a call reaches them, by Go's depth. golib finds the
 methods of a pointer to a generic struct among the struct's own, and lib's `seal` is none, so go2cs-gen registers that adapter
-open (`AdapterRegistry.RegisterOpen`) and golib closes it over the type arguments of the pointer it meets.
+open (`AdapterRegistry.RegisterOpen`) and golib closes it over the type arguments of the pointer it meets. That holds for a
+`seal` with an empty body as well, which has no `GoForeignPromotion` record and which the adapter answers with an empty method
+of its own (behavioral row `SealedMarkerGenericPointer`).
 
 Such a record is written before any conversion asks for it, so it must not break a build: a pair whose adapter could not
 call a method is left out, and the assertion reads false

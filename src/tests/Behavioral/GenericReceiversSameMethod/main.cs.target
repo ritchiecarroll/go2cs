@@ -155,6 +155,161 @@ internal static nint peek<V>(this ref one<V> o, /*<-*/channel<V> c) { return len
 
 internal static nint peek<V>(this ref two<V> t, channel<V> c) { return cap(c); }
 
+partial struct One<V> {
+    internal Δsync.Mutex mu;
+    internal V v;
+}
+
+partial struct Two<V> {
+    internal Δsync.Mutex mu;
+    internal V v;
+}
+
+partial struct Three<V> {
+    internal V v;
+}
+
+partial struct Plain {
+    internal Δsync.Mutex mu;
+    internal nint v;
+}
+
+public delegate void Fn<V>(V _);
+
+public static /*[2]*/ array<V> Box<V>(this ж<One<V>> Ꮡo, /*<-*/channel<V> c, /*[2]*/ array<V> a, /*func([4])*/ Action<array<V>> f) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    a = a.Clone();
+    ref var o = ref Ꮡo.DerefOrNull();
+
+    o.mu.Lock();
+    /* defer o.mu.Unlock() */ ᒐd1 = true;
+    return a.Clone();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡo.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
+
+public static /*[3]*/ array<V> Box<V>(this ж<Two<V>> Ꮡt, channel<V> c, /*[3]*/ array<V> a, /*func([5])*/ Action<array<V>> f) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    a = a.Clone();
+    ref var t = ref Ꮡt.DerefOrNull();
+
+    t.mu.Lock();
+    /* defer t.mu.Unlock() */ ᒐd1 = true;
+    return a.Clone();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡt.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
+
+public static /*[2]*/ array<V> Ref<V>(this ref One<V> o, /*<-*/channel<V> c, /*[2]*/ array<V> a, /*func([4])*/ Action<array<V>> f) {
+    a = a.Clone();
+
+    o.v = a[0].ΔCopy();
+    return a.Clone();
+}
+
+public static /*[3]*/ array<V> Ref<V>(this ref Two<V> t, channel/*<-*/<V> c, /*[3]*/ array<V> a, /*func([5])*/ Action<array<V>> f) {
+    a = a.Clone();
+
+    t.v = a[0].ΔCopy();
+    return a.Clone();
+}
+
+public static (/*<-*/channel<V>, /*[2]*/ array<V>) Mix<V>(this ref One<V> o, /*<-*/channel<V> c, /*[2]*/ array<V> a, /*func([4])*/ Action<array<V>> f) {
+    a = a.Clone();
+
+    o.v = a[0].ΔCopy();
+    return (c, a.Clone());
+}
+
+public static (channel<V>, /*[3]*/ array<V>) Mix<V>(this ж<Two<V>> Ꮡt, channel<V> c, /*[3]*/ array<V> a, /*func([5])*/ Action<array<V>> f) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    a = a.Clone();
+    ref var t = ref Ꮡt.DerefOrNull();
+
+    t.mu.Lock();
+    /* defer t.mu.Unlock() */ ᒐd1 = true;
+    return (c, a.Clone());
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡt.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
+
+public static /*[2]*/ array<V> Val<V>(this Three<V> o, /*<-*/channel<V> c, /*[2]*/ array<V> a) {
+    a = a.Clone();
+
+    return a.Clone();
+}
+
+public static /*[3]*/ array<V> Val<V>(this ж<Two<V>> Ꮡt, channel/*<-*/<V> c, /*[3]*/ array<V> a) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    a = a.Clone();
+    ref var t = ref Ꮡt.DerefOrNull();
+
+    t.mu.Lock();
+    /* defer t.mu.Unlock() */ ᒐd1 = true;
+    return a.Clone();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡt.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
+
+public static /*[2]*/ array<nint> Non(this ж<Plain> Ꮡp, /*<-*/channel<nint> c, /*[2]*/ array<nint> a) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    a = a.Clone();
+    ref var p = ref Ꮡp.DerefOrNull();
+
+    p.mu.Lock();
+    /* defer p.mu.Unlock() */ ᒐd1 = true;
+    return a.Clone();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡp.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
+
+public static /*[3]*/ array<V> Non<V>(this ж<Two<V>> Ꮡt, channel/*<-*/<V> c, /*[3]*/ array<V> a) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    a = a.Clone();
+    ref var t = ref Ꮡt.DerefOrNull();
+
+    t.mu.Lock();
+    /* defer t.mu.Unlock() */ ᒐd1 = true;
+    return a.Clone();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡt.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
+
+public static /*[2]*/ array<V> Fun<V>(this ж<Fn<V>> Ꮡf, /*<-*/channel<V> c, /*[2]*/ array<V> a) {
+    a = a.Clone();
+
+    return a.Clone();
+}
+
+public static /*[3]*/ array<V> Fun<V>(this ж<Two<V>> Ꮡt, channel/*<-*/<V> c, /*[3]*/ array<V> a) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    a = a.Clone();
+    ref var t = ref Ꮡt.DerefOrNull();
+
+    t.mu.Lock();
+    /* defer t.mu.Unlock() */ ᒐd1 = true;
+    return a.Clone();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡt.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
+
+public static /*[2]*/ array<V> Far<V>(this ж<One<V>> Ꮡo, /*<-*/channel<V> c) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var o = ref Ꮡo.DerefOrNull();
+
+    o.mu.Lock();
+    /* defer o.mu.Unlock() */ ᒐd1 = true;
+    return new V[]{}.array(2);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡo.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
+
+public static /*[3]*/ array<V> Far<V>(this ж<Two<V>> Ꮡt, channel<V> c, ж<One<V>> o) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var t = ref Ꮡt.DerefOrNull();
+
+    t.mu.Lock();
+    /* defer t.mu.Unlock() */ ᒐd1 = true;
+    return new V[]{}.array(3);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡt.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
+
+public static /*[6]*/ array<V> Own<V>(this ref One<V> o, /*[2]*/ array<V> a, /*func([4])*/ Action<array<V>> f) {
+    a = a.Clone();
+
+    o.v = a[0].ΔCopy();
+    return new V[]{}.array(6);
+}
+
+public static /*[9]*/ array<nint> Own(this ref Plain p, /*[7]*/ ж<array<nint>> Ꮡa, /*func([8])*/ Action<array<nint>> f) {
+    ref var a = ref Ꮡa.DerefOrNull();
+
+    p.v = a[0];
+    return new nint[]{}.array(9);
+}
+
+internal static void methods(any v) {
+    var t = reflect.TypeOf(v);
+    fmt.Println(t);
+    foreach (var i in range(t.NumMethod())) {
+        fmt.Println("  ", t.Method(i).Name, t.Method(i).Type);
+    }
+}
+
 internal static partial /*[5]*/ array<nint> plain(/*func([4])*/ Func<array<nint>, nint> f) { return array<nint>(5, [f(array<nint>([1, 2, 3, 4]))]); }
 
 internal static void main() {
@@ -191,6 +346,21 @@ internal static void main() {
         return len(a);
     }), p.In(0).In(0).Len(), p.Out(0).Len());
     fmt.Println(reflect.TypeOf(((Func<ж<two<nint>>, Action<ж<nint>>, array<ж<nint>>>)(main_package.pin))).NumOut(), reflect.TypeOf(((Func<ж<two<nint>>, nint, array<nint>>)(main_package.both))).Out(0).Kind());
+
+    methods(@new<One<nint>>());
+    methods(@new<Two<@string>>());
+    methods(new Three<nint>());
+    methods(@new<Three<nint>>());
+    methods(@new<Plain>());
+    methods(@new<Fn<nint>>());
+    var (box, _) = reflect.TypeOf(@new<Two<nint>>()).MethodByName("Box");
+    fmt.Println(box.Type.In(1).ChanDir(), box.Type.In(2).Len(), box.Type.In(3).In(0).Len(), box.Type.Out(0).Len());
+    var (next, _) = reflect.TypeOf(@new<One<nint>>()).MethodByName("Ref");
+    fmt.Println(next.Type.In(1).ChanDir(), next.Type.In(2).Len(), next.Type.In(3).In(0).Len(), next.Type.Out(0).Len());
+    fmt.Println(reflect.TypeOf(((Func<ж<Two<nint>>, channel<nint>, array<nint>, Action<array<nint>>, array<nint>>)(main_package.Box))), reflect.TypeOf(((Func<ж<One<nint>>, /*<-*/channel<nint>, array<nint>, Action<array<nint>>, array<nint>>)(main_package.Ref))));
+    var r2 = box.Func.Call(new reflect.Value[]{reflect.ValueOf(@new<Two<nint>>()), reflect.ValueOf(c), reflect.ValueOf(array<nint>([29, 30, 31])), reflect.ValueOf([GoFunc("main.func5")] ([GoArrayDims(5)] array<nint> _Δp0) => {
+    })}.slice());
+    fmt.Println(r2[0]);
 }
 
 } // end main_package

@@ -53,7 +53,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABI0ooKCgqaigoKoooKCgpSigoKClqKCprKCguyUsoKCqLKCgoKmsoKCgqaigqaygoKCpqCksoKCgqiigoKCpqKCgoKmlJSUgoKCgICSgpCSkJKCgoKCgoKCgoKClIKQkg==", "135-135:1;137-137:2;138-138:3;152-152:4")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABI0ooKCgqaigoKoooKCgpSigoKClqKCprKCguyUsoKCqLKCgoKmsoKCgqaigqaygoKCpqCksoKCgqiigoKCpqKCgoKmlAAWLLKCgqaygoKmooKmooKmooKmsoKCqKCksoKCprKCgqaygoKmoKSygoKoooKCpqKCgqiigqaigqaCgoKCuJSCgoKAgJKCkJKQkoKCgoKCgoKCgoKUgpCSlIKCgoKCgoKCgoKCkg==", "249-249:1;251-251:2;252-252:3;266-266:4;280-280:5")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -72,6 +72,10 @@ public static partial class main_package
     [GoBoxViews] [GoValueClone("v")] internal partial struct one<V> {}
     [GoValueClone("v")] internal partial struct three<V> {}
     [GoBoxViews] [GoValueClone("m")] internal partial struct two<V> {}
+    [GoValueClone("v")] public partial struct One<V> {}
+    public partial struct Plain {}
+    [GoValueClone("v")] public partial struct Three<V> {}
+    [GoValueClone("v")] public partial struct Two<V> {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

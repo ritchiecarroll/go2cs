@@ -49,6 +49,10 @@ using static go.main_package;
 [assembly: GoImplicitConv<width, @scoped>(Inverted = true, ValueType = "uint32")]
 // </ImplicitConversions>
 
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(cabinet))]
+
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
 // can name the GO file and line a frame was converted from rather than the emitted C# one.
@@ -57,7 +61,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABM6lAAKGgAEEJSUvN6igoKUpoKCgoKUgoKkgpSCgpSCgoKU")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABM6lAAKGgAEEJSUvAAQKKKCgpSmgoKCgpSCgqSClIKClIKCgpSUgoKCgoKkgoKCgpSCgg==")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -75,12 +79,18 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial interface grower {}
     internal partial interface sizer {}
-    internal partial struct @file {}
-    internal partial struct @required<T> {}
     internal partial struct @scoped {}
+    [GoBoxViews] internal partial struct cabinet {}
     internal partial struct folder {}
     [GoValueClone("cells")] internal partial struct table {}
     internal partial struct width {}
+    internal partial struct wrapped<T> {}
+    public partial struct @file {}
+    public partial struct @required<T> {}
+    [GoBoxViews] public partial struct File {}
+    public partial struct Files {}
+    public partial struct Part {}
+    public partial struct Strings {}
     public partial struct Width {}
     // </TypeAccessibility>
 

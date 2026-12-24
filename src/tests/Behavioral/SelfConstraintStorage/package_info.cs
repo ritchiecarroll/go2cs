@@ -40,7 +40,7 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
-[assembly: GoImplement<OrderedSet<ж<when>, whenжOrderedSet_EΔshape>, Set<ж<when>>>(Pointer = true)]
+[assembly: GoImplement<OrderedSet<ж<when>, whenжOrderedSet_EΔshape, whenжComparerΔshape>, Set<ж<when>>>(Pointer = true)]
 [assembly: GoImplement<money, Comparer<money>>]
 [assembly: GoImplement<node, Lesser<node>>(ConstraintProxy = true)]
 [assembly: GoImplement<num, Lesser<num>>]
@@ -52,7 +52,7 @@ using System.Runtime.CompilerServices;
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(Graph<,,,>))]
-[assembly: GoFieldAccess(typeof(OrderedSet<,>))]
+[assembly: GoFieldAccess(typeof(OrderedSet<,,>))]
 [assembly: GoFieldAccess(typeof(Vertex))]
 [assembly: GoFieldAccess(typeof(methodNode<,>))]
 [assembly: GoFieldAccess(typeof(node))]
@@ -72,7 +72,7 @@ using System.Runtime.CompilerServices;
 [assembly: GoPositionMap("main.go", "main.cs", "AAQYgoKCgoI=")]
 [assembly: GoPositionMap("slices.go", "slices.cs", "6qKCooKmpqKCgsqUgoK60qKCpsqUgoKCgoKCgoCSgoKC", "52-52:1")]
 [assembly: GoPositionMap("storage.go", "storage.cs", "AA4SoAAJDsKClKaQ2JCUgoKCgoKCgoKygoKkgoKCgoKCgoKSgoI=")]
-[assembly: GoPositionMap("trees.go", "trees.cs", "ABom0oKUpLS0ppCUooC2wgAOFpCUwoKUgpSCppAABxCCgICAgoKQ6qDolIKCspSAgICAgoKCkIKCgoKClIKCgoCAgICCgpCC", "35-35:1;72-74:1;90-93:1;103-105:2")]
+[assembly: GoPositionMap("trees.go", "trees.cs", "ABom0oKUpLS0ppCUooC2wgAPFqCU0oKUgpSCpqAABxCCgICAgoKQ6qDolIKCspSAgICAgoKCkIKCgoKClIKCgoCAgICCgpCC", "35-35:1;72-74:1;90-93:1;103-105:2")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -106,7 +106,7 @@ public static partial class main_package
     public partial struct FromTo {}
     [GoTypeArgs("Node", "Edge")] public partial struct Graph<Node, Edge, NodeΔNodeC, EdgeΔEdgeC> {}
     [GoTypeArgs("E")] public partial struct MethodTree<E, EΔComparer> {}
-    [GoBoxViews] [GoTypeArgs("E")] public partial struct OrderedSet<E, EΔOrderedSet_E> {}
+    [GoBoxViews] [GoTypeArgs("E")] public partial struct OrderedSet<E, EΔOrderedSet_E, EΔComparer> {}
     public partial struct Vertex {}
     // </TypeAccessibility>
 

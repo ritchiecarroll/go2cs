@@ -36,7 +36,7 @@ func captureInternalTestDynamicTypeLifts() {
 		internalTestDynamicTypeNames = map[string]string{}
 	}
 
-	for signature, name := range packageDynamicTypeNames {
+	for signature, name := range publishedDynamicTypeNames() {
 		internalTestDynamicTypeNames[signature] = name
 	}
 }
