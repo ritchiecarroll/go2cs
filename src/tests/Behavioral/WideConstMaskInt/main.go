@@ -21,8 +21,39 @@ func counts() {
 	fmt.Println(n)
 }
 
+type octet uint8
+
+type word = uint16
+
+type mode uint32
+
+func unsigned() {
+	const local = 1<<90 | 0x12345
+	var a uint8 = mask & 200
+	var b uint16 = mask & 0xffff
+	var c uint32 = mask & 0xffff_ffff
+	var d octet = mask & 7
+	var e word = mask & 300
+	var f mode = mask>>40&0xffff_ffff | 1
+	var g uint8 = local >> 90
+	var h uint8 = local % 256
+	var i uint32 = (big - 1) >> 40
+	var j uint16 = mask/(1<<70) - 1
+	var k uint8 = ^neg & 0x7f
+	fmt.Println(a, b, c, d, e, f, g, h, i, j, k)
+	a += mask & 3
+	a |= mask & 1
+	d ^= mask & 5
+	fmt.Println(a, d, a == mask&203, []uint8{mask & 9, 1}, map[octet]word{mask & 1: mask & 2})
+	fmt.Printf("%T %T\n", octet(mask&3), uint16(mask&3))
+	fmt.Println(small(mask&200), uint8(mask&200), octet(mask&200)+1, a+mask&63)
+}
+
+func small(v uint8) uint8 { return v + 100 }
+
 func main() {
 	counts()
+	unsigned()
 	x, s := uint64(3), []int{1, 2, 3, 4}
 	var u8 uint8 = 1
 	fmt.Println(x<<(big&63|2), x<<(mask&^(mask-3)&7), x>>(mask&1), u8<<(mask&3))

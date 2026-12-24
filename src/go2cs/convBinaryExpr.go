@@ -1933,6 +1933,24 @@ func (v *Visitor) overflowingConstLiteral(expr ast.Expr) string {
 			return v.foldedUnsignedConst(tv.Type, basic, csType, val)
 		}
 
+		// A NARROWER unsigned target with an operand past 64 bits (`var u uint8 = mask & 200`) folds with its own cast, as a
+		// narrower signed one does below: the operand's cast to the width throws at run time.
+		if unrepresentable && isUnsignedNarrowerThan64(basic.Kind()) {
+			u, exact := constant.Uint64Val(val)
+
+			if !exact {
+				return ""
+			}
+
+			target := csType
+
+			if named, isNamed := types.Unalias(tv.Type).(*types.Named); isNamed {
+				target = v.scopeCheckedCSTypeName(named)
+			}
+
+			return "(" + target + ")(" + strconv.FormatUint(u, 10) + "UL)"
+		}
+
 		// A NARROWER unsigned target (uint8/16/32) is folded too, and for a reason the wider
 		// arms never meet: the operator form's own OPERAND overflows. `1<<32 - 2` against a
 		// `uint32` slot emitted `4294967296L - 2` — the literal path widens the beyond-int32
@@ -2136,6 +2154,11 @@ func (v *Visitor) overflowingConstLiteral(expr ast.Expr) string {
 	}
 
 	return lit
+}
+
+// isUnsignedNarrowerThan64 reports whether kind is uint8, uint16 or uint32.
+func isUnsignedNarrowerThan64(kind types.BasicKind) bool {
+	return kind == types.Uint8 || kind == types.Uint16 || kind == types.Uint32
 }
 
 // isBitwiseExpr reports whether expr is, below its parentheses, one of `&`, `|`, `^` and `&^` over two operands.
