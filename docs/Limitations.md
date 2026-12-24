@@ -406,7 +406,8 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
   * A pointer that went through a number **without arithmetic** can name memory that has since moved, if you keep it across a
     garbage collection. Two forms do it: a helper that ends in `x := uintptr(p); return unsafe.Pointer(x ^ 0)`, usually
     called `noescape`, and `unsafe.Pointer(uintptr(unsafe.Pointer(p)))`, also as one expression. It happens when `p` points
-    at an element of a slice of plain numbers, or at a plain field of a struct that also holds a pointer or a string.
+    at an element of a slice or an array of plain numbers, at a field of a slice's element, or at a plain field of a struct
+    that also holds a pointer or a string.
     **It is silent**, and right as long as no collection runs in between, which is how such a helper is mostly used. Go does
     not move the value, so there it always works. To keep the pointer, keep the one the helper was given,
     `unsafe.Pointer(&v.w)`. For a slice element, converting the result at once, `(*int)(noescape(unsafe.Pointer(&s[1])))`, is
