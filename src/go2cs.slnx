@@ -804,6 +804,9 @@
     <Project Path="tests/Behavioral/ReflectCopyArrayElements/ReflectCopyArrayElements.csproj" />
     <Project Path="tests/Behavioral/ReflectDefinedArraySlices/ReflectDefinedArraySlices.csproj" />
     <Project Path="tests/Behavioral/ReflectFieldByNameFunc/ReflectFieldByNameFunc.csproj" />
+    <Project Path="tests/Behavioral/ReflectStructOfUnexported/ReflectStructOfUnexported.csproj" />
+    <Project Path="tests/Behavioral/ReflectStructOfUnexported/other/ReflectStructOfUnexported.other.csproj" />
+    <Project Path="tests/Behavioral/ReflectStructOfUnexported/sub/ReflectStructOfUnexported.sub.csproj" />
     <Project Path="tests/Behavioral/RootPackageName/RootPackageName.csproj" />
     <Project Path="tests/Behavioral/RootPackageNameLib/RootPackageNameLib.csproj" />
     <Project Path="tests/Behavioral/RuneStringConstraint/RuneStringConstraint.csproj" />
