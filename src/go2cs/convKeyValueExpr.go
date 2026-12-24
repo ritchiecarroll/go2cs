@@ -513,7 +513,7 @@ func structFieldParameterName(name string, key string, compositeType types.Type)
 	if named, ok := collisionType.(*types.Named); ok {
 		obj := named.Obj()
 
-		if obj.Pkg() != nil && obj.Parent() == obj.Pkg().Scope() && fieldCollidesWithTypeName(name, obj.Name()) {
+		if obj.Pkg() != nil && obj.Parent() == obj.Pkg().Scope() && fieldCollidesWithTypeObject(name, obj) {
 			key = removeLeadingSanitizationMarker(typeCollidingFieldName(getCoreSanitizedIdentifier(name)))
 		}
 	}

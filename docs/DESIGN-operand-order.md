@@ -54,7 +54,9 @@ place among the calls, reading their own operands then:
 - the key of a map index, read or stored, by the map's type and the key's form: `m[pt{g, g}]`, `m[g+1]` with an `any` or
   float key or an element over 128 bytes, and any one-word struct or array key are copied; `m[s]` and `m[g]` with a
   string or integer key are not. The map itself is read after the calls. A map index whose key is `string(b)` for a
-  byte slice, alone or in a literal, runs whole at its place;
+  byte slice, alone or in a literal, runs whole at its place. That is for a lookup: the element that `m[string(b)] += f()`
+  updates is read after the calls as any other, and is the statement's target, so it never moves (`walkUpdated`; OperandOrderAssign,
+  `updatebytes.go`);
 - an operand of `==` or `!=` over structs or arrays that is not addressable (`pt{g, g} == p`, `m[k] == p`). gc
   runs both sides first, their calls included, and then copies: `m[k] == f()` reads `m[k]` after `f`, and before a call
   that follows the comparison;
@@ -206,7 +208,14 @@ is evaluated at the statement as well: one the thunk would read when it runs (a 
 field, a dereference) becomes the thunk's `ᴛ0` argument, `defer((ᴛ0, ᴛ1) => ᴛ0.m(ᴛ1.Item1, ᴛ1.Item2), gv, g(), ref ᒐ)`
 (`spreadLateOperand`, `thunkCallArgs`, visitDeferStmt.go; the same in visitGoStmt.go). A local variable is copied by
 the capture hoist already and keeps its form. A spread nested inside an argument (`defer use(h() == f(g()), k())`)
-spills into the same prelude while the call renders, so the eager argument reads its tuple temps.
+spills into the same prelude while the call renders, so the eager argument reads its tuple temps. The calls in the
+receiver run ahead of it, whatever the receiver is (`defer mk().show(f(g()))`): the statement's own callee is no method
+value, whose receiver would be copied apart (`operandOrderPlan`). A receiver or func value that a call can write is read
+after the statement's calls, so the statement's own spread becomes a temp as well, `var evalᴛ1 = g();`: the thunk takes the
+tuple as one value. A pointer method on an element, `defer s[i].inc(g())`, still finds the element before `g` runs.
+<!-- 2026-12-24 (C4, claude/c4-day-defer-receiver-order): at 78dd6a0cd4, 19 of 182 lines of SpreadCalleeOrder (deferreceiver.go) differed
+     from Go; 3,200 random functions with such receivers, spreads and stores equal Go after (before, 308 of 800 functions in two of the
+     programs differed, and a third did not build). In the library, its tests and its tools: 0 such receivers and 4 own spreads, none moved. -->
 <!-- Item 3, 2026-11-30 (C2; P3's pre-existing find on 368e8ef81b, COORD 214251Z): the receiver snapshot split the
      rendered call on `(ᴛ1, …)`, which a spread never renders, and the capture hoist copies locals only, so
      `defer gt.m(g()); gt = T{9}` ran m on T{9}, `defer arr[idx()].m(g())` ran idx at unwind, and `go tgo.gom(tg())`

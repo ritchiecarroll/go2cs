@@ -143,6 +143,7 @@ namespace go;
     private static readonly Dictionary<string, Type> s_byShape = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, TypeBuilder> s_containers = new(StringComparer.Ordinal);
     private static readonly HashSet<string> s_createdContainers = new(StringComparer.Ordinal);
+    private static readonly HashSet<string> s_accessGranted = new(StringComparer.Ordinal); // assembly names, of the current shard
 
     private static ModuleBuilder? s_module;
     private static int s_nextTypeId;
@@ -165,7 +166,7 @@ namespace go;
     /// <remarks>
     /// <para>
     /// The assembly NAME is the load-bearing part, and it is why the struct and func mints share one
-    /// name rather than two (and why every shard reuses it): every converted csproj carries exactly one
+    /// name rather than two (and why every shard reuses it): every standard-library csproj carries exactly one
     /// friend grant for a golib mint —
     /// <c>&lt;InternalsVisibleTo Include="go2cs.SynthesizedStructs" /&gt;</c>, emitted by the
     /// converter (<c>projectFileWriter.go</c>) and by the test-project template — which is what lets
@@ -195,6 +196,7 @@ namespace go;
                         .DefineDynamicModule(DynamicAssemblyName);
 
                     s_shardTypes = 1;
+                    s_accessGranted.Clear();
                     s_containers.Clear();
                     s_createdContainers.Clear();
                 }
@@ -202,6 +204,49 @@ namespace go;
                 return s_module;
             }
         }
+    }
+
+    /// <summary>
+    /// The <see cref="SharedModule"/> for a type that names <paramref name="named"/>, with access to those of them that are
+    /// not public.
+    /// </summary>
+    /// <remarks>
+    /// An unexported Go type is an <c>internal</c> C# one. The standard library's projects grant the mint's assembly access to
+    /// theirs (<c>InternalsVisibleTo</c>); a program's or a module's project does not, so <c>CreateType</c> refused a field of
+    /// such a type (a TypeLoadException, "Access is denied"). The mint's assembly states the access itself instead, with
+    /// <c>IgnoresAccessChecksTo</c>, as .NET's own <c>DispatchProxy</c> does. The runtime reads the attribute by its name.
+    /// </remarks>
+    internal static ModuleBuilder SharedModuleFor(params ReadOnlySpan<Type> named)
+    {
+        lock (s_mintLock)
+        {
+            ModuleBuilder module = SharedModule;
+
+            foreach (Type type in named)
+                grantAccess(module, type);
+
+            return module;
+        }
+    }
+
+    // Called under s_mintLock. The grants are per assembly, so a new shard starts with none (SharedModule).
+    private static void grantAccess(ModuleBuilder module, Type type)
+    {
+        if (type.IsVisible)
+            return;
+
+        if (type.HasElementType)
+        {
+            grantAccess(module, type.GetElementType()!);
+            return;
+        }
+
+        // A public generic type is not visible either where an argument is not.
+        foreach (Type argument in type.GenericTypeArguments)
+            grantAccess(module, argument);
+
+        if (type.Assembly.GetName().Name is { } name && s_accessGranted.Add(name))
+            ((AssemblyBuilder)module.Assembly).SetCustomAttribute(new CustomAttributeBuilder(s_ignoresAccessChecksToCtor, [name]));
     }
 
     // THE SHARD BOUND (option (b); ruled 2026-09-27). One dynamic module made every mint O(n) in the
@@ -344,7 +389,12 @@ namespace go;
     // Called under s_mintLock.
     private static Type mint(ReadOnlySpan<GoSynthField> fields, string pkgPath)
     {
-        ModuleBuilder module = SharedModule;
+        Type[] named = new Type[fields.Length];
+
+        for (int i = 0; i < named.Length; i++)
+            named[i] = fields[i].Type;
+
+        ModuleBuilder module = SharedModuleFor(named);
 
         string typeName = "structᴛ" + (++s_nextTypeId).ToString(System.Globalization.CultureInfo.InvariantCulture);
 
@@ -722,6 +772,7 @@ namespace go;
     // Go panic, so a NotImplementedException here surfaces as "did not panic" instead.
     private static readonly MethodInfo s_panicFactory = typeof(builtin).GetMethod(nameof(builtin.panic), BindingFlags.Public | BindingFlags.Static, [typeof(object)])!;
     private static readonly ConstructorInfo s_goTypeCtor = typeof(GoTypeAttribute).GetConstructor([typeof(string)])!;
+    private static readonly ConstructorInfo s_ignoresAccessChecksToCtor = typeof(System.Runtime.CompilerServices.IgnoresAccessChecksToAttribute).GetConstructor([typeof(string)])!;
     private static readonly ConstructorInfo s_goTagCtor = typeof(GoTagAttribute).GetConstructor([typeof(string)])!;
     private static readonly ConstructorInfo s_goArrayDimsCtor = typeof(GoArrayDimsAttribute).GetConstructor([typeof(long[])])!;
     private static readonly ConstructorInfo s_goMapKeyDimsCtor = typeof(GoMapKeyDimsAttribute).GetConstructor([typeof(int[])])!;

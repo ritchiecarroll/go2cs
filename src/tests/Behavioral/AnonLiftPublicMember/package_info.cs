@@ -31,6 +31,7 @@ using static go.main_package;
 [assembly: GoDynamicTypeLift("696e746572666163657b4c656e282920676f3263732f416e6f6e4c6966745075626c69634d656d6265722e6d696c653b206e616d65282920737472696e677d", "ifaceᴛ1")]
 [assembly: GoDynamicTypeLift("696e746572666163657b546f74616c282920696e747d", "rawA_I")]
 [assembly: GoDynamicTypeLift("7374727563747b41205b325d696e743b204e20696e747d", "vanᴛ1")]
+[assembly: GoDynamicTypeLift("7374727563747b41205b5d543b204220676f3263732f416e6f6e4c6966745075626c69634d656d6265722e6d696c657d", "Vals_R0")]
 [assembly: GoDynamicTypeLift("7374727563747b4120696e743b204220696e747d", "call_x")]
 [assembly: GoDynamicTypeLift("7374727563747b4220627974653b204120616e797d", "spelledᴛ1")]
 [assembly: GoDynamicTypeLift("7374727563747b422075696e74383b204120696e746572666163657b7d7d", "spelledᴛ1")]
@@ -44,6 +45,7 @@ using static go.main_package;
 [assembly: GoDynamicTypeLift("7374727563747b4c6f77207374727563747b4465657020696e747d7d", "rawA_L")]
 [assembly: GoDynamicTypeLift("7374727563747b4d20676f3263732f416e6f6e4c6966745075626c69634d656d6265722e6d696c653b206e20696e747d", "ganᴛ1")]
 [assembly: GoDynamicTypeLift("7374727563747b4f6e20626f6f6c7d", "optᴛ1")]
+[assembly: GoDynamicTypeLift("7374727563747b5120547d", "take_p")]
 [assembly: GoDynamicTypeLift("7374727563747b53697a6520696e747d", "earlyᴛ1_Info")]
 [assembly: GoDynamicTypeLift("7374727563747b5374617420696e747d", "earlyᴛ1_F")]
 [assembly: GoDynamicTypeLift("7374727563747b5820696e743b205920696e747d", "lit_x")]
@@ -68,7 +70,7 @@ using static go.main_package;
 // <ImplicitConversions>
 [assembly: GoImplicitConv<Pt, lit_x>]
 [assembly: GoImplicitConv<lit_x, Pt>]
-[assembly: GoImplicitConv<main_type, Gen_Rows<nint>>]
+[assembly: GoImplicitConv<main_type, queue_at<nint>>]
 // </ImplicitConversions>
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
@@ -83,8 +85,9 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA0YiAAJHKimgoKCgurUlAAKEJSCgoIAFh4ADAyC5s7UlNSCgoKCgoKygoKCgpKCgoKCggAjIpSCgoKCgoK2goIAEQY=", "111-111:1;138-138:1")]
-[assembly: GoPositionMap("public.go", "public.cs", "AA0ciKaIpoimlJSUABIQiAANGoiCiIiIggAJEA==")]
+[assembly: GoPositionMap("generic.go", "generic.cs", "ABQgguyUoICklKiCgpSmiAALFKCkiKaI/KgADBaUlILigoKSgoKCgoI=")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA0YiAAJHKimgoKCgurUlAAKEJSCgoIAFh4ADAyC5s7UlNSCgoKCgoKCsoKCgoKSgoKCgoIAIyKUgoKCgoKCtoKCABEG", "112-112:1;139-139:1")]
+[assembly: GoPositionMap("public.go", "public.cs", "AA0ciKaIpoimlJSUAA8QiAANGoiCiIiIggAJEA==")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -106,6 +109,7 @@ public static partial class main_package
     internal partial struct earlyᴛ1 {}
     internal partial struct hidden {}
     internal partial struct main_type {}
+    [GoValueClone("at")] internal partial struct queue<T> {}
     internal partial struct rawA {}
     internal partial struct rawA_K {}
     internal partial struct rawA_Kᴛ1 {}
@@ -119,11 +123,15 @@ public static partial class main_package
     public partial interface ifaceᴛ1 {}
     public partial interface rawA_I {}
     public partial struct Aliasᴛ1 {}
+    [GoValueClone("In")] public partial struct Couple<A, B> {}
+    [GoValueClone("X", "Y")] public partial struct Couple_In<A, B> {}
     public partial struct Gen<T> {}
-    [GoValueClone("K")] public partial struct Gen_Rows<T> {}
     public partial struct H {}
     public partial struct Pt {}
     public partial struct Shown {}
+    [GoValueClone("@in")] public partial struct Table<T> {}
+    [GoValueClone("H")] public partial struct Table_in<T> {}
+    public partial struct Vals_R0<T> {}
     [GoValueClone("In", "As")] public partial struct Van {}
     [GoBoxViews] public partial struct Wan {}
     public partial struct box_vR0 {}
@@ -134,7 +142,10 @@ public static partial class main_package
     public partial struct lit_x {}
     public partial struct mile {}
     public partial struct optᴛ1 {}
+    [GoValueClone("V")] public partial struct queue_Items<T> {}
+    [GoValueClone("K")] public partial struct queue_at<T> {}
     public partial struct spelledᴛ1 {}
+    [GoValueClone("Q")] public partial struct take_p<T> {}
     [GoValueClone("A")] public partial struct vanᴛ1 {}
     // </TypeAccessibility>
 

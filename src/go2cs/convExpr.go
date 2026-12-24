@@ -597,6 +597,11 @@ func (v *Visitor) convExpr(expr ast.Expr, contexts []ExprContext) string {
 		return wrapped
 	}
 
+	// A struct moving between another package's named type and a third one's unnamed type (markForeignStructMove).
+	if moved, marked := v.foreignStructMoveSlot(expr, contexts); marked {
+		return moved
+	}
+
 	// A call or receive the statement hoisted into its prelude reads its temp here (operandOrder.go).
 	if name, hoisted := v.operandTemps[expr]; hoisted {
 		return name

@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using slices = slices_package;
 using @unsafe = unsafe_package;
 
 partial class main_package {
@@ -15,6 +16,10 @@ internal static partial @unsafe.Pointer add(@unsafe.Pointer p, uintptr x) {
     return @unsafe.Add(p, x);
 }
 
+internal static bool contains(slice<@unsafe.Pointer> path, @unsafe.Pointer item) { return slices.Contains(path, item); }
+
+internal static bool same<T>(T a, T b) { return AreEqual(a, b); }
+
 internal static void main() {
     ref var @base = ref heap(new int64(), out var Ꮡbase);
     @base = 100;
@@ -25,6 +30,9 @@ internal static void main() {
 
     fmt.Println((uintptr)q - (uintptr)p == 16);
     fmt.Println((uintptr)r == (uintptr)p);
+
+    var path = slice<@unsafe.Pointer>([q, p]);
+    fmt.Println(contains(path[..1], p), contains(path, p), slices.Index(path, p), same(p, r), same(p, q));
 
     var c = Ꮡ(new counter());
     c.add(3);

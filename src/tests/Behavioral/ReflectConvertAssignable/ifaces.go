@@ -145,4 +145,6 @@ func interfaces() {
 		reflect.ValueOf(m).SetMapIndex(reflect.ValueOf("k"), reflect.ValueOf(&both).Elem())
 		return m
 	})
+
+	declared()
 }

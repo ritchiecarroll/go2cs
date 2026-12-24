@@ -77,4 +77,6 @@ func main() {
 	direct(&gate{name: "p"})
 
 	promotedKeywords()
+
+	behindPointers()
 }

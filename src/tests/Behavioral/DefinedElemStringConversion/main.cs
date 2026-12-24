@@ -74,9 +74,9 @@ internal static void main() {
     var pbs = (plainByteSlice)slice<byte>((@string)"abc"u8);
     fmt.Println(pbs, (@string)(slice<byte>)pbs);
 
-    fmt.Println((plainByteSlice)slice<byte>((@string)("a"u8 + "b"u8)), ((namedByteSlice)builtin.widen<byte, namedByte>(slice<byte>((@string)("c"u8 + "d"u8)), elemᴛ0 => (namedByte)elemᴛ0)), builtin.widen<byte, namedByte>(slice<byte>((@string)("e"u8 + "f"u8)), elemᴛ0 => (namedByte)elemᴛ0));
+    fmt.Println((plainByteSlice)slice<byte>("a"u8 + "b"u8), ((namedByteSlice)builtin.widen<byte, namedByte>(slice<byte>("c"u8 + "d"u8), elemᴛ0 => (namedByte)elemᴛ0)), builtin.widen<byte, namedByte>(slice<byte>("e"u8 + "f"u8), elemᴛ0 => (namedByte)elemᴛ0));
     fmt.Println((@string)(slice<rune>)((plainRuneSlice)slice<rune>((@string)("h"u8 + "é"u8 + "l"u8))), len((plainRuneSlice)slice<rune>((@string)("h"u8 + "é"u8))));
-    fmt.Println((plainRuneSlice)slice<rune>((@string)("p"u8)), (plainByteSlice)slice<byte>((@string)("q"u8 + "r"u8)), ((namedRuneSlice)builtin.widen<rune, namedRune>(slice<rune>((@string)("s"u8)), elemᴛ0 => (namedRune)elemᴛ0)));
+    fmt.Println((plainRuneSlice)slice<rune>((@string)("p"u8)), (plainByteSlice)slice<byte>(("q"u8 + "r"u8)), ((namedRuneSlice)builtin.widen<rune, namedRune>(slice<rune>((@string)("s"u8)), elemᴛ0 => (namedRune)elemᴛ0)));
 }
 
 } // end main_package

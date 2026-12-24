@@ -273,6 +273,10 @@ func (v *Visitor) visitGoStmt(goStmt *ast.GoStmt) {
 	// A spread nested in an argument (`defer use(h() == f(g()))`) spills its results where Go evaluates them: into
 	// the statement's prelude, with the operand hoists, so the eager argument reads the tuple temps. A method value's
 	// receiver copy in an argument lands in the same prelude (deferGoArgSink), so the deferred call reads the copy.
+	resultLiteral := v.resultLiteralCallee(goStmt.Call)
+	savedResultLiteral := v.deferGoResultLit
+	v.deferGoResultLit = resultLiteral
+
 	savedArgSink := v.deferGoArgSink
 	savedArgumentHoist := v.hoistedDecls
 	v.deferGoArgSink = lambdaContext.deferredDecls
@@ -281,6 +285,7 @@ func (v *Visitor) visitGoStmt(goStmt *ast.GoStmt) {
 	v.hoistedDecls = savedArgumentHoist
 	v.deferGoArgSink = savedArgSink
 	v.deferGoCallSelector = savedCallSelector
+	v.deferGoResultLit = savedResultLiteral
 
 	// The receiver snapshot splits the rendered call exactly as visitDeferStmt's does.
 	recvArg := ""
@@ -390,6 +395,9 @@ func (v *Visitor) visitGoStmt(goStmt *ast.GoStmt) {
 
 		if recvArg != "" {
 			callExpr = fmt.Sprintf("%s%d => %s%s, %s", TempVarMarker, 0, v.thunkBodySentinel(), callExpr, recvArg)
+		} else if resultLiteral != nil && strings.HasSuffix(callExpr, "()") {
+			// `goǃ` takes no func with a result at arity 0, and C# invokes no bare lambda: golib's `func` returns it.
+			callExpr = "() => " + v.thunkBodySentinel() + "func(" + strings.TrimSuffix(callExpr, "()") + ")()"
 		} else if boxGroup != "" {
 			callExpr = boxGroup
 		} else if (!hasResults || interfaceGroup) && !namedFuncType && !valueRecvMethodGroup && !variadicLit && !variadicCallee && strings.HasSuffix(callExpr, "()") {

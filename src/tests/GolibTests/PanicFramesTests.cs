@@ -100,10 +100,11 @@ public class PanicFramesTests
         CollectionAssert.AreEqual(new[] { Pkg + "replacedPanic" }, below, $"expected NO splice; got {string.Join(" | ", below)}");
     }
 
-    // [P2-2]: a site that does not end at the deferring function splices NOTHING (a stated residual).
+    // A panic that went past a function with a deferred call of its own: Go's stack still holds that function and what it called.
     [TestMethod]
-    public void AnOwnerMismatchSplicesNothing() =>
-        AssertBelow(panicframesprobe_package.onGoroutine(panicframesprobe_package.ownerMismatch), "ownerMismatch", Pkg + "ownerMismatch");
+    public void APanicPastADeferringFunctionKeepsItsFrames() =>
+        AssertBelow(panicframesprobe_package.onGoroutine(panicframesprobe_package.ownerMismatch), "ownerMismatch",
+            "runtime.gopanic", Pkg + "f3", Pkg + "deferringMiddle", Pkg + "ownerMismatch");
 
     // COORD 93c2bdd50b: a wrapper that IS the panic site is kept beneath the fault frames.
     [TestMethod]

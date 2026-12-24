@@ -55,6 +55,10 @@ func (v *Visitor) foreignPairStructConversion(callExpr *ast.CallExpr) (string, b
 	arg := callExpr.Args[0]
 	target, source := v.foreignLiteralStruct(tv.Type), v.foreignLiteralStruct(v.info.TypeOf(arg))
 
+	if (target == nil) != (source == nil) && v.foreignUnnamedStructPair(tv.Type, v.info.TypeOf(arg)) {
+		return v.foreignStructMoveCall(tv.Type, v.info.TypeOf(arg), v.convExpr(arg, nil))
+	}
+
 	if target == nil || source == nil {
 		return v.foreignDefinedStructConversion(tv.Type, arg)
 	}
@@ -262,10 +266,14 @@ func (v *Visitor) foreignLiteralStruct(t types.Type) *types.Named {
 // (`libꓸPitch`). The generator derives the same name from the two C# symbols, so a renamed type or a
 // package named differently from its directory agree on both sides.
 func (v *Visitor) foreignPairFunctionName(target *types.Named) (string, bool) {
-	packageClass := convertImportPathToNamespace(target.Obj().Pkg().Path(), PackageSuffix)
+	return foreignFunctionName(target.Obj().Pkg(), v.getCSharpTypeName(target))
+}
+
+// foreignFunctionName is that name for the type of pkg that C# code calls typeName.
+func foreignFunctionName(pkg *types.Package, typeName string) (string, bool) {
+	packageClass := convertImportPathToNamespace(pkg.Path(), PackageSuffix)
 	packageClass = strings.TrimPrefix(packageClass[strings.LastIndex(packageClass, ".")+1:], "@")
 
-	typeName := v.getCSharpTypeName(target)
 	typeName = strings.TrimPrefix(typeName[strings.LastIndex(typeName, ".")+1:], "@")
 
 	if !strings.HasSuffix(packageClass, PackageSuffix) || typeName == "" || strings.ContainsAny(typeName, "<>[]"+TypeAliasDot) {

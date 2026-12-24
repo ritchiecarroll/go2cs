@@ -106,6 +106,7 @@ func resetLoadScopedCaches() {
 	declaredInterfacesLock.Unlock()
 
 	packageClassMethodTypes.Clear()
+	structDeclaringTypes.Clear()
 
 	// A site warned GO2CS2028 is named by its position, which one load's conversion never meets twice across roots.
 	funcValueIdentityWarned.Clear()

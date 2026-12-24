@@ -3080,6 +3080,23 @@ func TestUnsupportedTestingCapabilityIsDiscovered(t *testing.T) {
 	}
 }
 
+// A package variable that calls testing.Init ahead of flag.Parse, and a test that reads testing.Coverage: until both were
+// listed, the package's suite did not run at all.
+func TestTestingInitAndCoverageAreSupported(t *testing.T) {
+	supported := hashset.NewHashSet(supportedTestCapabilities())
+
+	for _, name := range []string{"testing.Init", "testing.Coverage"} {
+		if !supported.Contains(name) {
+			t.Errorf("%s must be a supported capability: core/testing implements it", name)
+		}
+	}
+
+	// Refused by core/testing with a list to run, so a test that calls it stays out of the run.
+	if supported.Contains("testing.RunExamples") {
+		t.Error("testing.RunExamples is listed, but examples do not run")
+	}
+}
+
 // go-sqlite3's TestSuite reads the two fields of a table of testing.InternalTest that it runs itself through t.Run. The
 // host declares the struct, so the test must be in the run: until both fields were listed it was left out, and the
 // eight tests under it with it.

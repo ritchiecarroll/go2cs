@@ -1688,11 +1688,22 @@ Because a named result lives in the literal's OWN scope, a reference to it in th
 
 ## Deferred calls whose callee returns a value take the lambda form
 The no-arg defer arm passes a bare method group (`defer(k.Close, ref ᒐ)`) only when the callee returns VOID -- an error-returning method (`defer k.Close()`, registry `Key.Close`) is a `Func<error>` method group that cannot bind the golib `defer(Action, ref GoFrame)` (CS1503). The lambda form discards the result, exactly Go's deferred-call semantics:
-<!-- source: src/tests/Behavioral/DeferTypelessReturns/DeferTypelessReturns.cs:56 -->
+<!-- source: src/tests/Behavioral/DeferTypelessReturns/DeferTypelessReturns.cs:114 -->
 ```csharp
 defer(() => hʗ1.close(), ref ᒐ);
 ```
 An INTERFACE method is the exception: it binds as a method group whatever it returns ([below](#a-nil-interface-receiver-panics-at-the-defer-or-go-statement)). Guarded by `DeferTypelessReturns`.
+
+A func **literal** with results states its result type, whether its returns would give C# one or not (`return nil` alone gives none, CS8917). A deferred one without arguments binds golib's generic `deferᶠ`, which drops the result; a started one is called inside a thunk, since `go` drops what its call returns:
+<!-- source: src/tests/Behavioral/DeferTypelessReturns/DeferTypelessReturns.cs:74 -->
+```csharp
+    deferᶠ([GoFunc("literals.func4")] any () => {
+```
+<!-- source: src/tests/Behavioral/DeferTypelessReturns/DeferTypelessReturns.cs:56 -->
+```csharp
+    goǃ(() => func([GoFunc("literals.func1")] error () => {
+```
+A literal with arguments keeps `defer(…, args, ref ᒐ)` and `goǃ(…, args)`, with the result type stated. (Guarded by `DeferTypelessReturns`' `literals`; graphql-go's `printer.Print` defers `func() interface{}` around a `recover`.)
 
 ## Deferred pointer-receiver nullary calls bind the box method group
 `defer conf.releaseSema()` with `conf *resolverConfig` (net nss.go / dnsclient_unix.go) trimmed to the deref-alias method group `Ꮡconf.Value.releaseSema` — a struct VALUE against the `this ref` extension, which cannot create a delegate (CS1113). The emission binds the BOX method group instead:

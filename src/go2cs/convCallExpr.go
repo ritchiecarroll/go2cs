@@ -706,6 +706,10 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 						return nilArray
 					}
 
+					if nilChan := nilChanPtrValue(v.info.TypeOf(callExpr), pointerCS); nilChan != "" {
+						return nilChan
+					}
+
 					return fmt.Sprintf("((%s)nil)", pointerCS)
 				}
 
@@ -719,6 +723,10 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				// a name here rather than to a StarExpr, and carries the dimension identically.
 				if nilArray := v.nilArrayPtrValue(v.info.TypeOf(callExpr), targetCS); nilArray != "" {
 					return nilArray
+				}
+
+				if nilChan := nilChanPtrValue(v.info.TypeOf(callExpr), targetCS); nilChan != "" {
+					return nilChan
 				}
 
 				return fmt.Sprintf("((%s)nil)", targetCS)
@@ -1209,6 +1217,10 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 					}
 				}
 			}
+		}
+
+		if emission, ok := v.namedUnsafePointerWord(callExpr, arg, targetTypeName, expr); ok {
+			return emission
 		}
 
 		// unsafe.Pointer(ptr) where ptr is a Go pointer (`*T`, emitted as the managed box `ж<T>`).
@@ -3306,6 +3318,12 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				paramIsUnsafePtr := false
 
 				if basic, ok := paramType.Underlying().(*types.Basic); ok && basic.Kind() == types.UnsafePointer {
+					paramIsUnsafePtr = true
+				}
+
+				// So is one passed to a parameter of a type parameter's type, `slices.Contains(path, item)` over a []unsafe.Pointer:
+				// C# infers the element from both arguments, and `.Value` made it a uintptr beside the slice's (CS0315).
+				if _, ok := types.Unalias(paramType).(*types.TypeParam); ok {
 					paramIsUnsafePtr = true
 				}
 
@@ -9994,4 +10012,49 @@ func isDefinedToUnnamedAssignment(from, to types.Type) bool {
 	}
 
 	return false
+}
+
+// namedUnsafePointerWord renders a conversion between a uintptr and a defined unsafe.Pointer type, go.starlark.net's `type
+// intImpl unsafe.Pointer`: `uintptr(i.impl)`, `intImpl(word)`. The wrapper converts to and from unsafe.Pointer only, and
+// C# chains no two conversions of a type's own (CS0030), so each goes through unsafe.Pointer.
+func (v *Visitor) namedUnsafePointerWord(callExpr *ast.CallExpr, arg ast.Expr, targetTypeName, expr string) (string, bool) {
+	target, source := types.Unalias(v.info.TypeOf(callExpr)), types.Unalias(v.info.TypeOf(arg))
+
+	if target == nil || source == nil {
+		return "", false
+	}
+
+	targetBasic, targetOk := target.Underlying().(*types.Basic)
+	sourceBasic, sourceOk := source.Underlying().(*types.Basic)
+
+	if !targetOk || !sourceOk {
+		return "", false
+	}
+
+	// `uintptr(intImpl(&x))` is the pointer's own address: the conversion inside is already the pointer.
+	if inner, ok := ast.Unparen(arg).(*ast.CallExpr); ok && len(inner.Args) == 1 && v.info.Types[inner.Fun].IsType() {
+		if operand := v.info.TypeOf(inner.Args[0]); operand != nil {
+			if _, isPointer := operand.Underlying().(*types.Pointer); isPointer {
+				return "", false
+			}
+		}
+	}
+
+	_, targetNamed := target.(*types.Named)
+	_, sourceNamed := source.(*types.Named)
+
+	switch {
+	case targetBasic.Kind() == types.Uintptr && sourceBasic.Kind() == types.UnsafePointer && sourceNamed:
+		word := fmt.Sprintf("(uintptr)(%s)(%s)", v.getCSharpTypeName(types.Typ[types.UnsafePointer]), expr)
+
+		if targetNamed {
+			return fmt.Sprintf("((%s)%s)", targetTypeName, word), true
+		}
+
+		return fmt.Sprintf("(%s)", word), true
+	case targetBasic.Kind() == types.UnsafePointer && targetNamed && sourceBasic.Kind() == types.Uintptr:
+		return fmt.Sprintf("((%s)(%s)(uintptr)(%s))", targetTypeName, v.getCSharpTypeName(types.Typ[types.UnsafePointer]), expr), true
+	}
+
+	return "", false
 }

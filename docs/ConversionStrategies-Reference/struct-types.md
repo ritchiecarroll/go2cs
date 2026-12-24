@@ -62,6 +62,12 @@ interface-typed element is excluded — it is already the interface and needs no
 the `InterfaceFieldNamedScalar` behavioral test — a named `int` into an `error` field and a named
 `string` into a local interface field, positional and keyed forms, output-compared vs Go.)
 
+**The declaration may come after the use.** `both b = nop;` needs a record that gives `nop`'s C# type the interface,
+`[assembly: GoImplement<nopᴛ1, both>]`, and a pointer to it the adapter `nopᴛ1жboth`. The converter writes both wherever
+`var nop = struct{ namer; sizer }{…}` stands: above the conversion, below it, or in another file of the package. An
+unnamed struct whose C# type another package declares gets no record here; that package wrote its own. (Guarded by the
+`LaterDeclaredUnnamedStruct` behavioral test and `TestAnUnnamedStructDeclaredLaterImplementsAnInterface`.)
+
 **Naming a lift that has no name source — `new(struct{ SomeIface })`.** Every dyn-lift derives its
 C# type name from context (the declared var, the struct field, the parameter name). A package-level
 `var reserved = new(struct{ types.Type })` (go/internal/gccgoimporter's singleton) had NO source:
@@ -1068,6 +1074,13 @@ package scope under a function-prefixed name. Two Go type-identity rules ride th
   assertion of a value copies the fields into its own type, but a pointer has to be the one that was made. The value of
   a package variable, `var p = &struct{ N int }{1}`, takes the recorded lift too. (Guarded by `PointerToLiteralAssert`,
   values vs Go.)
+  Where the struct names a type parameter, `a.(*struct{ X T })` in a generic function, it is recorded by its shape, as an unnamed
+  struct in a generic declaration's field is (`collectGenericStructLifts`): every function that writes the shape names the one
+  generic lift, `ask_type<T>` here and `ask_type<E>` there. It is not where an array can be among the lift's type arguments: C# has
+  one `array<nint>` for `[2]int` and `[3]int`, and the assertion would take one for the other (`arrayTypeArgumentsReach`).
+  Nor is a struct that holds another unnamed struct or interface (`holdsUnnamedType`): the inner one keeps a lift in each function,
+  and a value of one does not go into the field of the other (CS1503).
+  (Guarded by `GenericPointerToLiteralAssert`, values vs Go, and `TestAssertedPointerLiftIsSharedWithoutArrays`.)
 
   <!-- source: src/tests/Behavioral/AnonTypeInsideAssertion/main.cs.target:113-114 -->
   ```csharp
@@ -1447,6 +1460,9 @@ struct. An exported struct's public members include the fields and methods it pr
 interface it embeds. The same row guards both (go-openapi/spec writes one such type in the fields of two structs, in two
 files).
 
+The same holds for a struct over type parameters, which functions share by its text and the fields of generic structs by
+its shape: `func take[T any](p *struct{ Q T }) T` declares the lift that `func Hold[T any](v T) *struct{ Q T }` returns.
+
 The residual: a lift that a `_test.go` file declares keeps its own access.
 
 An unnamed struct inside a FUNC type (a variable, field, parameter or result of func type, or a named func type)
@@ -1499,6 +1515,30 @@ cast and its compile error, so none is silent:
 (Guarded by the `ForeignPairStructConversion` behavioral test, three packages whose output is compared with Go's,
 by `TestAStructConversionBetweenTwoForeignTypesCallsItsFunction` in the converter, one package per site, and by
 the `ForeignPairStructConversionTests` generator tests.)
+
+### A move into or out of another package's unnamed struct type calls the function too
+Go assigns a struct value to an unnamed struct type with the same fields, and back, with no conversion written.
+ariga.io/atlas has `Start, End struct{ Line, Column, Byte int }` in one package, and another fills them with an
+`hcl.Pos` of a third. The unnamed type is a C# type that the first package's conversion declares, so here too neither
+side can be given an operator (CS1503, CS0029). The converter puts the pair's function around the value wherever Go
+assigns one: a field, an element, an assignment, a declaration with a type, an argument, a result, a send, and an
+operand of `==`.
+
+<!-- source: src/tests/Behavioral/ForeignUnnamedStructMove/main.go:30 -->
+```go
+return &lib.Span{Name: "r", Start: r.Start, End: r.End}
+```
+
+<!-- source: src/tests/Behavioral/ForeignUnnamedStructMove/main.cs:19 -->
+```csharp
+return Ꮡ(new lib.Span(Name: "r", Start: libꓸSpan_Start(r.Start), End: libꓸSpan_Start(r.End)));
+```
+
+The conditions on the named type are those above. A named type of this package, or an unnamed type this package
+lifts itself, still has its operator. Not served, and a compile error as before: a call of several results moved as a
+whole, a map index, a `case`, a range clause that assigns, and an argument to a function value of a defined type.
+(Guarded by the `ForeignUnnamedStructMove` behavioral test and the `move` arms of
+`TestAStructConversionBetweenTwoForeignTypesCallsItsFunction`.)
 
 ### Two types written over other types convert through those
 charm.land/bubbletea declares `type KeyPressMsg Key` and `type KeyReleaseMsg Key`, and a program converts the one to
@@ -2451,7 +2491,7 @@ One small generic trampoline per family arity — eighteen, the closed set golib
 declares — is closed over the delegate's own parameter types by `MakeGenericMethod` and cached as
 an ordinary delegate, the `MakeGenericMethod` + `CreateDelegate` idiom GoReflect.FieldAccess.cs already uses:
 
-<!-- source: src/core/golib/GoReflect.TypeLayout.cs:2431-2432 -->
+<!-- source: src/core/golib/GoReflect.TypeLayout.cs:2437-2438 -->
 ```csharp
 private static object? callVariadicFunc1<T1, TArg, TResult>(Delegate d, object?[] a, object? t)
 { return ((Funcꓸꓸꓸ<T1, TArg, TResult>)d)((T1)a[0]!, variadicTail<TArg>(t)); }
@@ -2462,8 +2502,8 @@ nothing is boxed and the callee receives the slice itself rather than a copy, as
 does. `Value.Call` packs its loose arguments into a fresh array first (Go builds a new slice for them
 too); `Value.CallSlice` passes the caller's own slice through `GoReflect.InvokeVariadicSlice`, so a
 callee's element writes reach the caller's backing array, as Go's `CallSlice` does.
-<!-- variadicTail: src/core/golib/GoReflect.TypeLayout.cs:2391-2399#1a17bc (a slice<TArg>, a named ISlice<TArg>, a TArg[] or null);
-     InvokeVariadicSlice: GoReflect.TypeLayout.cs:2299#e355fe. Wall E, COORD 2026-11-20T12:12:30Z. --> Two consequences worth
+<!-- variadicTail: src/core/golib/GoReflect.TypeLayout.cs:2397-2405#1a17bc (a slice<TArg>, a named ISlice<TArg>, a TArg[] or null);
+     InvokeVariadicSlice: GoReflect.TypeLayout.cs:2305#e355fe. Wall E, COORD 2026-11-20T12:12:30Z. --> Two consequences worth
 stating: a panic inside the callee propagates natively (a direct call wraps nothing in a
 `TargetInvocationException`, unlike the fixed-arity `DynamicInvoke` path beside it), and a fixed
 prefix beyond the family's eight throws a named `NotImplementedException` rather than mis-indexing.

@@ -967,6 +967,28 @@ The pointer-method idiom takes the same pair (`Move[T any, PT Setter[T]]` over `
 inference can reach, is refused with `GO2CS2013`, and so is a pointer to a type of a second imported package that
 shares the first one's package name and type name, since the two would share a pair name.
 
+Another package's unexported type can also be the VALUE of a witnessed argument, through an exported alias of that
+package: `urfave/cli` v3 declares `type StringFlag = FlagBase[string, StringConfig, stringValue]`, and an importer writes
+only `&cli.StringFlag{…}`. The package's own conversion makes every type that an exported alias names public, as the
+target or as a type argument, so the importer's witness can name it:
+
+<!-- source: src/tests/Behavioral/AliasOverHiddenWitness/lib/lib.go:62 -->
+```go
+	IntFlag         = FlagBase[int, IntegerConfig, intValue[int]]
+```
+
+<!-- source: src/tests/Behavioral/AliasOverHiddenWitness/main.go:49 -->
+```go
+		level: &lib.IntFlag{Name: "level", Value: 4},
+```
+
+<!-- source: src/tests/Behavioral/AliasOverHiddenWitness/main.cs:53 -->
+```csharp
+        level: Ꮡ(new lib.FlagBase<nint, lib.IntegerConfig, lib.intValue<nint>, lib.ValueCreatorΔshapeDyn<lib.intValue<nint>, nint, lib.IntegerConfig>>(Name: "level", Value: 4))
+```
+
+A type that no exported alias names stays refused.
+
 A generic type that holds a witnessed declaration over its own type parameter takes a witness parameter of its own
 even where its package instantiates it only with values, because it must name that declaration's witness:
 

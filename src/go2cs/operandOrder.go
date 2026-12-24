@@ -648,6 +648,20 @@ func (v *Visitor) operandMapIndexByBytes(expr *ast.IndexExpr) bool {
 	return v.operandKeyFromBytes(expr.Index)
 }
 
+// walkUpdated visits the target of `x op= y` or `x++`, which the statement reads and stores. gc marks a map element there as
+// assigned, so its key string(b) is an ordinary operand and not the lookup it reads in place: that lookup was an early form,
+// and `m[string(b)] += f(g())` added to the temp it moved to and stored nothing.
+func (w *operandOrderWalk) walkUpdated(expr ast.Expr) {
+	if index, isIndex := ast.Unparen(expr).(*ast.IndexExpr); isIndex && w.v.operandMapIndexByBytes(index) {
+		w.walk(index.X)
+		w.walkMapKey(types.Unalias(w.v.getExprType(index.X)).Underlying().(*types.Map), index.Index)
+		w.read(index)
+		return
+	}
+
+	w.walk(expr)
+}
+
 // walkStore visits the left side of an assignment: what it evaluates to find the place it stores into.
 func (w *operandOrderWalk) walkStore(expr ast.Expr) {
 	switch e := expr.(type) {
@@ -1214,7 +1228,7 @@ func (v *Visitor) operandOrderPlan(stores []ast.Expr, readStores bool, exprs []a
 
 		for _, store := range stores {
 			if readStores {
-				walk.walk(store)
+				walk.walkUpdated(store)
 			} else {
 				walk.walkStore(store)
 			}
@@ -1232,6 +1246,16 @@ func (v *Visitor) operandOrderPlan(stores []ast.Expr, readStores bool, exprs []a
 	}
 
 	copies := v.methodValueCopies(append(append([]ast.Expr{}, stores...), exprs...), v.operandOrderAssigns)
+
+	// A go or defer statement's own callee is no method value: the statement passes the receiver itself, beside its
+	// arguments, so the calls in `defer mk().show(f(g()))` are the statement's and move ahead of the spread as any other.
+	// A receiver that runs nothing keeps its reads, which gc makes after the calls.
+	if call != nil {
+		if selector, isSelector := ast.Unparen(call.Fun).(*ast.SelectorExpr); isSelector && copies[selector] && operandHoldsCall(v, selector.X) {
+			delete(copies, selector)
+		}
+	}
+
 	spreads := v.spreadSources(append(append([]ast.Expr{}, stores...), exprs...))
 
 	walk := walkAll(&operandOrderWalk{v: v, spreads: spreads, whole: map[ast.Expr]bool{}, copies: copies})
@@ -1440,6 +1464,14 @@ func operandOrderCovers(v *Visitor, events []operandOrderEvent, hoists []ast.Exp
 		seen[event.node] = true
 	}
 
+	// gc reads the key of `m[string(b)]` in place for a lookup alone. A store's is an ordinary operand (walkStore records
+	// what it runs), and no map element is a place inside another, so only a whole target is one.
+	for _, store := range stores {
+		if index, isIndex := ast.Unparen(store).(*ast.IndexExpr); isIndex {
+			seen[index] = true
+		}
+	}
+
 	lastHoist := hoists[len(hoists)-1]
 	covered := true
 
@@ -1560,6 +1592,14 @@ func (v *Visitor) beginOperandOrder(stores []ast.Expr, readStores bool, exprs ..
 		return func() {}
 	}
 
+	// A go or defer statement whose own call takes a spread hands the thunk the tuple as one value, so a temp can hold it:
+	// `defer ss[i()].two(g())` reads the receiver after g.
+	var wholeTuple ast.Expr
+
+	if call := v.operandOrderCall; call != nil && v.multiValueSpreadArity(call) >= 2 {
+		wholeTuple = ast.Unparen(call.Args[0])
+	}
+
 	hoists := v.operandOrderHoists(stores, readStores, exprs)
 
 	if len(hoists) == 0 {
@@ -1569,7 +1609,7 @@ func (v *Visitor) beginOperandOrder(stores []ast.Expr, readStores bool, exprs ..
 	hoists = v.dropHeldSpreads(hoists)
 
 	for _, hoist := range hoists {
-		if _, isTuple := v.getExprType(hoist).(*types.Tuple); isTuple {
+		if _, isTuple := v.getExprType(hoist).(*types.Tuple); isTuple && hoist != wholeTuple {
 			return func() {}
 		}
 	}
@@ -1638,6 +1678,12 @@ func (v *Visitor) hoistOperand(sink *strings.Builder, hoist ast.Expr, trailingNe
 	// its condition spilled (visitForStmt).
 	name := v.getTempVarName("eval")
 	v.operandHoistCount++
+
+	if v.spanOperandTemps == nil {
+		v.spanOperandTemps = map[string]bool{}
+	}
+
+	v.spanOperandTemps[name] = isSlicedU8StringLiteral(hoist, rendered)
 
 	// One leading newline per prelude: a hoist rendered after another (its argument) must not leave a blank line.
 	if pending := sink.String(); pending == "" || !strings.HasSuffix(pending, v.newline) {
@@ -2089,6 +2135,31 @@ func (v *Visitor) convShortCircuitOperand(operand ast.Expr, contexts []ExprConte
 	}
 
 	return "(" + prefix.String() + rendered + ")"
+}
+
+// guardedBoolDeref returns the right operand of an && or || so that C# reads it only when the left operand lets it.
+// The C# compiler writes `a && b` as `a & b` when b is a plain local or parameter, and does so for a ref local too, so
+// `Ꮡp != nil && p` with `ref var p = ref Ꮡp.DerefOrNull()` read a nil p: `p != nil && *p` panicked (esbuild's
+// lowerFunction). Only the bare name has that treatment: `p == true` is read behind the left operand. A named bool is a
+// struct, which its conversion reads there already.
+func (v *Visitor) guardedBoolDeref(operand ast.Expr, rendered string) string {
+	starExpr, isDeref := ast.Unparen(operand).(*ast.StarExpr)
+
+	if !isDeref || !types.Identical(v.getExprType(starExpr), types.Typ[types.Bool]) {
+		return rendered
+	}
+
+	name := strings.TrimSpace(rendered)
+
+	for strings.HasPrefix(name, "(") && strings.HasSuffix(name, ")") {
+		name = strings.TrimSpace(name[1 : len(name)-1])
+	}
+
+	if strings.ContainsFunc(strings.TrimPrefix(name, "@"), func(r rune) bool { return !isIdentifierRune(r) }) {
+		return rendered
+	}
+
+	return name + " == true"
 }
 
 // spreadOrderHoists returns what must move ahead of the spreads of expr for Go's order (operandOrderPlan with only the
