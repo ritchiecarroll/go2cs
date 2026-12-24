@@ -465,6 +465,13 @@ the symbol genuinely exists nowhere. <!-- history: the substitution once applied
 1.24 crypto/x509/internal/macos was `package macOS`, darwin-exclusive, and its importers emitted macos_package against a
 declared macOS_package (CS0234) until darwin was first built; Go 1.26 renamed the package macos. -->
 
+A path element that starts with a digit takes an underscore in front, on both sides: `github.com/42wim/httpsig` declares
+`namespace go.github.com._42wim;`, `9fans.net/go/acme` stands below `go._9fans.net`, and a directory `7z` that holds
+`package sevenz` is `…._7z.sevenz_package`. Go allows such an element and a C# namespace level cannot start with a digit.
+A digit after a dot inside one element joins the part before it instead, as `v1_0_0` above. The import path itself stays as Go has
+it, in `[GoPackage]`'s `ImportPath` and so in what `reflect`'s `PkgPath` and `%T` print. The rule is
+`joinDigitLeadingParts`; the `DigitPathElement` row builds each form.
+
 Censused across `windows`, `linux` and `darwin` at Go 1.26.10 (`go list std`, 2026-10-22), the standard-library paths whose package name differs from their tail are:
 
 | Import path | Package | Targets | Disposition |

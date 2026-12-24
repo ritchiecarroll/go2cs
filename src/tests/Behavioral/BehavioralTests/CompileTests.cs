@@ -985,6 +985,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckDescriptorCarrierFieldName() => CheckTarget("DescriptorCarrierFieldName");
 
     [TestMethod]
+    public void CheckDigitPathElement() => CheckTarget("DigitPathElement");
+
+    [TestMethod]
     public void CheckDirectBoxReceiverPassedWhole() => CheckTarget("DirectBoxReceiverPassedWhole");
 
     [TestMethod]
