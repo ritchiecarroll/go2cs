@@ -39,6 +39,8 @@ with the 1.26.12.1 packages.
   `json.RawMessage` was sent as a base64 string, with no error ([the shape](#a-full-slice-expression-shares-its-elements)).
 - **Arithmetic on a masked shift could overflow 32 bits.** `(1 << (n & 15)) * 1000000` could give a wrong number, with no
   error ([more](#a-masked-shift-is-an-int)).
+- **A panic in a loop over an iterator function did not stop the iterator.** An iterator that wraps a transaction could commit
+  it ([the shape](#a-panic-in-a-loop-over-an-iterator-reaches-the-iterator)).
 - **`google.golang.org/protobuf` converts, builds and runs**, also when several goroutines marshal one message while
   memory is collected ([more](#protobuf-reads-and-writes-its-messages)).
 - **`github.com/json-iterator/go` converts, builds and runs with reflect2 as its authors publish it**
