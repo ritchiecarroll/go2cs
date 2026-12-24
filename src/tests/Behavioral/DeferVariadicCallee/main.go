@@ -68,6 +68,21 @@ func (t tag) sizes(s string, v ...size)     { fmt.Println("sizes", t.n, s, v) }
 func (t tag) mixed(a uint16, v ...float32)  { fmt.Println("mixed", t.n, a, v) }
 func (t tag) send(c chan<- int, v ...int64) { c <- len(v) + int(v[len(v)-1]) + t.n }
 
+func (t tag) words(v ...word) { fmt.Println("words", t.n, v) }
+func (t tag) name(w word)     { fmt.Println("name", t.n, w) }
+
+type word string
+
+type tagged interface {
+	bytes(v ...byte)
+	words(v ...word)
+	name(w word)
+}
+
+type box[T ~uint8 | ~float32] struct{ v T }
+
+func (b box[T]) put(v ...T) { fmt.Println("put", b.v, v) }
+
 const nine = 9
 
 // A value method's receiver is evaluated at the statement, so its constants are arguments of the thunk, and one bound to the
@@ -79,6 +94,16 @@ func constants() {
 	defer t.mixed(1, 2, 0.5, nine)
 	defer (&t).bytes(3)
 	defer t.bytes()
+	// A constant expression has its operands' type in C#, and joined string literals are a C# string.
+	defer t.bytes('a'+1, 1<<3, (nine))
+	defer t.words("a"+"b", "c", "d"+("e"+"f"))
+	var i tagged = t
+	defer i.bytes(byte(nine), 'a'+1)
+	defer i.words("g" + "h")
+	defer i.name("i" + "j")
+	defer i.name("k")
+	defer box[byte]{1}.put(7, 'a'+1)
+	defer box[float32]{2}.put(1, 1.5*3)
 	t.n++
 	c := make(chan int)
 	go t.send(c, 1, 1<<33, nine)
