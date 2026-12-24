@@ -583,7 +583,20 @@ func (v *Visitor) declaredFunctionName(funcDecl *ast.FuncDecl) string {
 	return getMethodName(fn, funcDecl.Name.Name)
 }
 
+// visitFuncDecl emits a function into a builder of its own and then appends it to the file's. The markers
+// of a function are filled in once its body is known, and each replacement rewrites the builder it is in:
+// in the file's builder, a file of thousands of functions would be copied several times for each of them.
 func (v *Visitor) visitFuncDecl(funcDecl *ast.FuncDecl) {
+	enclosing := v.outputBuilder
+	v.outputBuilder = &strings.Builder{}
+
+	v.emitFuncDecl(funcDecl)
+
+	enclosing.WriteString(v.outputBuilder.String())
+	v.outputBuilder = enclosing
+}
+
+func (v *Visitor) emitFuncDecl(funcDecl *ast.FuncDecl) {
 	// A declaration owned by a manual conversion (see manualTypeOperations.go) emits only a
 	// marker comment — the package's *_impl.cs supplies the implementation.
 	//

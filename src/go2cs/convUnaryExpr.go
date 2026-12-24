@@ -1217,7 +1217,7 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 						return fmt.Sprintf("%s(%s%s, %s)", AddressPrefix, v.convExpr(indexExpr.X, nil), v.lazyArrayBackingProjection(ptr.Elem()), v.fullValueIndexOperand(indexExpr.Index))
 					}
 
-					elemCSType := convertToCSTypeName(v.getScopeCheckedTypeName(arrayType.Elem()))
+					elemCSType := v.scopeCheckedCSTypeName(arrayType.Elem())
 					// Render the base in POINTER context so it yields the `ж<[N]E>` BOX (`Ꮡtab` for a
 					// deref-aliased pointer PARAMETER, or the box-valued LOCAL `t` from `@new`), not the
 					// deref value alias `tab` (a bare `[N]E` value has no `at`, CS1061).

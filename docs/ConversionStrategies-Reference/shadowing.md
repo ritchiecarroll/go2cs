@@ -617,7 +617,7 @@ The records the method adds to `package_info.cs` are assembly attributes, outsid
 `wrap_package` names nothing for a package of a nested namespace. There the type is written bare, as every other
 method records it, so one pair of types stays one record:
 
-<!-- source: src/tests/Behavioral/TransitiveImportNameCollision/wrap/package_info.cs:45, 55 -->
+<!-- source: src/tests/Behavioral/TransitiveImportNameCollision/wrap/package_info.cs:46, 59 -->
 ```csharp
 [assembly: GoImplement<next, stepper>(Pointer = true)]
 …

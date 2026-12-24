@@ -1101,6 +1101,34 @@ func (v *Visitor) qualifyPackageReference(ns string) string {
 	return ns
 }
 
+// qualifyPackageReferences roots every sub-package class reference (`net.url_package.URL`) in a C# type
+// name, at any depth, whose leading segment a using alias of this file captures. etcd's client transport
+// imports net and net/http but not net/url, and boxes a url.URL it copies from req.URL: with
+// `using net = net_package;` in the file, `heap<net.url_package.URL>` names a type inside that class (CS0426).
+// A reference no alias captures is left as it is, and so is a class that the root does not declare under the
+// name written: a vendored package names its sibling `golang.org.x.crypto.cryptobyte.asn1_package`.
+func (v *Visitor) qualifyPackageReferences(typeName string) string {
+	return rootQualifyScanRegex.ReplaceAllStringFunc(typeName, func(match string) string {
+		segments := strings.Split(match, ".")
+
+		if !packageImportLeadingSegments[segments[0]] && !v.transitiveAliases.Contains(segments[0]) {
+			return match
+		}
+
+		for i, segment := range segments {
+			if strings.HasSuffix(segment, PackageSuffix) {
+				if i > 0 && packageQualifiedNamespaces[RootNamespace+"."+strings.Join(segments[:i+1], ".")] {
+					return v.qualifyPackageReference(match)
+				}
+
+				break
+			}
+		}
+
+		return match
+	})
+}
+
 // resolveUsingNamespace answers the namespace a file-level `using <namespace>;` entry imports, or
 // false for an entry that is not one (`static …`, `alias = …`) or names no namespace of this
 // compilation's go.* closure (System.*). A name binds innermost-first from the file's namespace and

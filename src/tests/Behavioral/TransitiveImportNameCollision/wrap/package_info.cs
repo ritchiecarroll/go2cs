@@ -42,6 +42,7 @@ using System.Runtime.CompilerServices;
 
 // <InterfaceImplementations>
 [assembly: GoImplement<counted, go.TransitiveImportNameCollision.conn_package.Counter>(Pointer = true)]
+[assembly: GoImplement<go.image.color_package.RGBA, go.image.color_package.Color>]
 [assembly: GoImplement<next, stepper>(Pointer = true)]
 [assembly: GoImplement<wrapped, go.TransitiveImportNameCollision.conn_package.Conn>(Pointer = true)]
 // </InterfaceImplementations>
@@ -52,6 +53,9 @@ using System.Runtime.CompilerServices;
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(counted))]
+[assembly: GoFieldAccess(typeof(go.image.color_package.RGBA))]
+[assembly: GoFieldAccess(typeof(image_package.Paletted))]
+[assembly: GoFieldAccess(typeof(image_package.RGBA))]
 [assembly: GoFieldAccess(typeof(next))]
 [assembly: GoFieldAccess(typeof(wrapped))]
 
@@ -64,6 +68,7 @@ using System.Runtime.CompilerServices;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("both.go", "both.cs", "ABgigICmgoKClII=")]
+[assembly: GoPositionMap("box.go", "box.cs", "AAkUgoKCgoKUgoKUgoKClIKCgg==")]
 [assembly: GoPositionMap("hidden.go", "hidden.cs", "AA4WgoKCqII=")]
 [assembly: GoPositionMap("one.go", "one.cs", "ABMggICmgoKC")]
 [assembly: GoPositionMap("sibling.go", "sibling.cs", "AAwWxoKC")]
@@ -100,6 +105,7 @@ public static partial class wrap_package
 
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸimage() => builtin.initPackage(typeof(image_package));
     // </ImportInitializers>
 }
 
