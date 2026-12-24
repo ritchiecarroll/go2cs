@@ -4390,6 +4390,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckTypeInference() => CheckTarget("TypeInference");
 
     [TestMethod]
+    public void CheckTypeNamedSystem() => CheckTarget("TypeNamedSystem");
+
+    [TestMethod]
     public void CheckTypeParamArrayLengths() => CheckTarget("TypeParamArrayLengths");
 
     [TestMethod]

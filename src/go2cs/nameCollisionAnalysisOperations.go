@@ -90,6 +90,11 @@ func packageNameCollisions(pkg *packages.Package) map[string]bool {
 						if typeSpec, ok := spec.(*ast.TypeSpec); ok {
 							if !typeSpec.Assign.IsValid() {
 								namedElementNames[typeSpec.Name.Name] = true
+							} else if frameworkRootNamespaces.Contains(typeSpec.Name.Name) {
+								// An alias is a `global using System = …;`, and C# refuses every use of one
+								// named like a namespace at the root (CS0576). A defined type is a member of
+								// the package's class and keeps its name.
+								collisions[typeSpec.Name.Name] = true
 							}
 						}
 					}

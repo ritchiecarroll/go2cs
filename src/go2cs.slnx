@@ -2140,6 +2140,13 @@
     <Project Path="tests/Behavioral/TypedNilPtrArrayDims/TypedNilPtrArrayDims.csproj" />
     <Project Path="tests/Behavioral/TypeConversionReturnType/TypeConversionReturnType.csproj" />
     <Project Path="tests/Behavioral/TypeInference/TypeInference.csproj" />
+    <Project Path="tests/Behavioral/TypeNamedSystem/TypeNamedSystem.csproj" />
+    <Project Path="tests/Behavioral/TypeNamedSystem/alias/TypeNamedSystem.alias.csproj" />
+    <Project Path="tests/Behavioral/TypeNamedSystem/api/TypeNamedSystem.api.csproj" />
+    <Project Path="tests/Behavioral/TypeNamedSystem/dot/TypeNamedSystem.dot.csproj" />
+    <Project Path="tests/Behavioral/TypeNamedSystem/dotted/TypeNamedSystem.dotted.csproj" />
+    <Project Path="tests/Behavioral/TypeNamedSystem/iface/TypeNamedSystem.iface.csproj" />
+    <Project Path="tests/Behavioral/TypeNamedSystem/sys/TypeNamedSystem.sys.csproj" />
     <Project Path="tests/Behavioral/TypeParamFloatConversion/TypeParamFloatConversion.csproj" />
     <Project Path="tests/Behavioral/TypeParamArraySlice/TypeParamArraySlice.csproj" />
     <Project Path="tests/Behavioral/TypeParamFuncArgNoBox/TypeParamFuncArgNoBox.csproj" />

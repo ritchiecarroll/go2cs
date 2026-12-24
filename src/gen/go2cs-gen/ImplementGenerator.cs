@@ -570,7 +570,7 @@ public class ImplementGenerator : ISourceGenerator
                     .Distinct()
                     .ToList();
 
-                bool interfaceAdapterImplementsFormattable = interfaceAdapterMethods.RemoveAll(m => m.Name.StartsWith("System.IFormattable.")) > 0;
+                bool interfaceAdapterImplementsFormattable = interfaceAdapterMethods.RemoveAll(m => m.Name.StartsWith("global::System.IFormattable.")) > 0;
                 // The ᴠ tier is plumbing: internal whatever its sides (AdapterTierScope).
                 string adapterScope = AdapterTierScope;
 
@@ -804,7 +804,7 @@ public class ImplementGenerator : ISourceGenerator
             // Reader does, for the dyn machinery): its ToString(format, provider) cannot
             // forward through the box or an uncast struct (CS1501/CS0030) — the templates
             // emit a canned explicit impl instead when flagged.
-            bool implementsFormattable = methods.RemoveAll(m => m.Name.StartsWith("System.IFormattable.")) > 0;
+            bool implementsFormattable = methods.RemoveAll(m => m.Name.StartsWith("global::System.IFormattable.")) > 0;
 
             // An interface member with NO direct struct method may be satisfied by Go method
             // promotion through an embedded POINTER field (`type rtype struct { *abi.Type }`).
