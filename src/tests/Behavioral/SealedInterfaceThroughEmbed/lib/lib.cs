@@ -81,4 +81,14 @@ public static @string Kind(any value) {
     return "neither";
 }
 
+partial interface Decoder {
+    @string Decode();
+}
+partial struct Decodes {
+    /*embed*/ public Decoder Decoder;
+}
+partial struct DecodesBelow {
+    /*embed*/ public Decodes Decodes;
+}
+
 } // end lib_package

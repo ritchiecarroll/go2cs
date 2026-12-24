@@ -14,6 +14,7 @@ import (
 	"go/constant"
 	"go/token"
 	"go/types"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -383,6 +384,11 @@ type hoistCollector struct {
 	ordered []*hoistedLiteral
 	uses    map[*ast.BasicLit]*hoistedLiteral
 	useFunc map[*ast.BasicLit]*ast.FuncDecl
+
+	// inferred maps each variable that funcDecl declares without a type in C# (`x := e`, a range variable) to the
+	// expression C# infers it from; built for inferredFunc on first use (inferredFrom).
+	inferred     map[types.Object]ast.Expr
+	inferredFunc *ast.FuncDecl
 
 	// initReachable is non-nil only when the driver cannot relocate an out-of-order package-level
 	// initializer; its members are the functions such an initializer can reach, which therefore
@@ -1211,7 +1217,8 @@ func hasBareCSharpForm(lit *ast.BasicLit) bool {
 //     non-interface type declared in this package (go2cs-gen's RecvGenerator writes its pointer-receiver
 //     forwarders here, so `p.Info("x")` binds to a ж<T> overload the interceptor generator cannot see), a
 //     promoted method (the forwarder is generated on the embedding type), and a method whose receiver is not a
-//     plain identifier (a field reached through a pointer is a generated ref property).
+//     plain identifier (a field reached through a pointer is a generated ref property), or is one whose C# type is
+//     inferred from such a member (`logger := a.Log`, see readsGeneratedMember).
 //
 // Each keeps the pre-boxed field. A method expression (`T.M(x, "s")`) is excluded with them. A function call
 // whose OTHER arguments use generated members still binds once all generators have run, and the generator
@@ -1264,7 +1271,7 @@ func (c *hoistCollector) interceptableAnyArgAs(lit *ast.BasicLit, stack []ast.No
 		return false
 	}
 
-	if _, isIdent := ast.Unparen(sel.X).(*ast.Ident); !isIdent {
+	if _, isIdent := ast.Unparen(sel.X).(*ast.Ident); !isIdent || c.readsGeneratedMember(sel.X) {
 		return false
 	}
 
@@ -1286,6 +1293,159 @@ func (c *hoistCollector) interceptableAnyArgAs(lit *ast.BasicLit, stack []ast.No
 	}
 
 	return fn.Pkg() != nil && fn.Pkg().Path() != c.pkgPath
+}
+
+// readsGeneratedMember reports whether the C# type of expr is known only once go2cs-gen has run: it is, or is inferred
+// from, a field read through a box or a promoted member, which are generated. A variable declared from one
+// (`var logger = a.Log;`) has no type yet for the interceptor generator, so no call on it can be resolved there.
+func (c *hoistCollector) readsGeneratedMember(expr ast.Expr) bool {
+	switch e := ast.Unparen(expr).(type) {
+	case *ast.Ident:
+		source := c.inferredFrom(c.info.Uses[e])
+		return source != nil && c.readsGeneratedMember(source)
+	case *ast.SelectorExpr:
+		selection := c.info.Selections[e]
+
+		if selection == nil {
+			return false // a package's own member, `pkg.Name`
+		}
+
+		if selection.Kind() == types.FieldVal && c.readsThroughBox(e.X) || len(selection.Index()) > 1 && c.declaresPromotions(selection.Recv()) {
+			return true
+		}
+
+		return c.readsGeneratedMember(e.X)
+	case *ast.CallExpr:
+		if tv, ok := c.info.Types[e.Fun]; ok && tv.IsType() {
+			return false // a conversion names its type
+		}
+
+		// C# infers the type arguments of a generic call from its arguments, unless they are written.
+		if fn := calleeFunc(c.info, e); fn != nil {
+			if sig, ok := fn.Origin().Type().(*types.Signature); ok && sig.TypeParams().Len() > 0 {
+				if !isExplicitInstantiation(e.Fun) && slices.ContainsFunc(e.Args, c.readsGeneratedMember) {
+					return true
+				}
+			}
+		}
+
+		return c.readsGeneratedMember(e.Fun)
+	case *ast.IndexExpr:
+		return c.readsGeneratedMember(e.X)
+	case *ast.IndexListExpr:
+		return c.readsGeneratedMember(e.X)
+	case *ast.SliceExpr:
+		return c.readsGeneratedMember(e.X)
+	case *ast.StarExpr:
+		return c.readsGeneratedMember(e.X)
+	case *ast.UnaryExpr:
+		return c.readsGeneratedMember(e.X)
+	case *ast.BinaryExpr:
+		return c.readsGeneratedMember(e.X) || c.readsGeneratedMember(e.Y)
+	}
+
+	return false
+}
+
+// readsThroughBox reports whether a field of expr is read through its ж<T> box, a ref property that go2cs-gen writes for
+// a named struct. The function's own pointer receiver and parameters are not: C# names the struct itself by them
+// (exprIsDerefAliasedPointer). Nor is an anonymous struct's pointer, which has no such properties (`p.Value.X`).
+func (c *hoistCollector) readsThroughBox(expr ast.Expr) bool {
+	ptr, isPtr := c.info.TypeOf(expr).Underlying().(*types.Pointer)
+
+	if !isPtr {
+		return false
+	}
+
+	if _, isAnonymous := types.Unalias(ptr.Elem()).(*types.Struct); isAnonymous {
+		return false
+	}
+
+	ident, isIdent := ast.Unparen(expr).(*ast.Ident)
+
+	if !isIdent {
+		return true
+	}
+
+	fn, isFunc := c.info.Defs[c.funcDecl.Name].(*types.Func)
+
+	if !isFunc {
+		return true
+	}
+
+	sig, obj := fn.Signature(), c.info.Uses[ident]
+
+	if recv := sig.Recv(); recv != nil && obj == recv {
+		return false
+	}
+
+	for param := range sig.Params().Variables() {
+		if obj == param {
+			return false
+		}
+	}
+
+	return true
+}
+
+// declaresPromotions reports whether t's promoted members are generated in this compilation: t is this package's type
+// or has no name. Another package's are in its assembly already, where the interceptor generator sees them.
+func (c *hoistCollector) declaresPromotions(t types.Type) bool {
+	if ptr, isPtr := types.Unalias(t).(*types.Pointer); isPtr {
+		t = ptr.Elem()
+	}
+
+	named, isNamed := types.Unalias(t).(*types.Named)
+
+	return !isNamed || named.Obj().Pkg() == nil || named.Obj().Pkg().Path() == c.pkgPath
+}
+
+// isExplicitInstantiation reports whether a call's function has its type arguments written: `F[int](x)`.
+func isExplicitInstantiation(fun ast.Expr) bool {
+	switch ast.Unparen(fun).(type) {
+	case *ast.IndexExpr, *ast.IndexListExpr:
+		return true
+	}
+
+	return false
+}
+
+// inferredFrom returns the expression that a variable of the current function takes its C# type from, `var x = e;` or
+// a foreach variable, or nil when its declaration names the type (a parameter, `var x T`, a type switch's variable).
+func (c *hoistCollector) inferredFrom(obj types.Object) ast.Expr {
+	if obj == nil || c.funcDecl == nil || c.funcDecl.Body == nil {
+		return nil
+	}
+
+	if c.inferredFunc != c.funcDecl {
+		c.inferredFunc, c.inferred = c.funcDecl, make(map[types.Object]ast.Expr)
+
+		define := func(target ast.Expr, source ast.Expr) {
+			if ident, ok := target.(*ast.Ident); ok && c.info.Defs[ident] != nil {
+				c.inferred[c.info.Defs[ident]] = source
+			}
+		}
+
+		ast.Inspect(c.funcDecl.Body, func(n ast.Node) bool {
+			switch stmt := n.(type) {
+			case *ast.AssignStmt:
+				if stmt.Tok == token.DEFINE {
+					for i, target := range stmt.Lhs {
+						define(target, stmt.Rhs[min(i, len(stmt.Rhs)-1)])
+					}
+				}
+			case *ast.RangeStmt:
+				if stmt.Tok == token.DEFINE {
+					define(stmt.Key, stmt.X)
+					define(stmt.Value, stmt.X)
+				}
+			}
+
+			return true
+		})
+	}
+
+	return c.inferred[obj]
 }
 
 // plainLiteralForm reports whether a literal has a plain C# form at all. A multi-line raw literal does

@@ -44,8 +44,9 @@
 // re-check `state` once, never acquire a held lock. Unlock sends none while it can see one kept (see
 // Unlock); two Unlocks that both see none can leave two, and a second one costs one more re-check.
 // Wakeups follow the semaphore's monitor order, and a woken waiter competes with newcomers for the free
-// lock, as in Go's normal mode; Go's starvation mode is not reproduced. See runtime_impl.cs for the
-// shared rationale.
+// lock, as in Go's normal mode. Go's starvation mode is reproduced for goroutines on the M:N scheduler
+// (Lockꞏtwin): one that has waited past 1 ms gets the lock handed to it by an Unlock (see handOff).
+// A waiter that blocks its thread is not served that way. See runtime_impl.cs for the shared rationale.
 //
 // A COPY of a Mutex is a separate mutex, as in Go: it copies the state word, so a copy of a locked
 // mutex is locked, and a copy of an idle mutex is a free mutex with no queue. Go's vet forbids the copy
@@ -148,6 +149,10 @@ internal sealed class WaitQueue : SemaphoreSlim {
     internal uint32 handle;
     internal int waiters;
     internal WaitQueue? next;   // the next queue of its bucket, or the next spare one
+
+    // The parked waiters that starve, in order, and the mutex each one waits for: a copy of a mutex can
+    // share the queue. Null until one starves; read and written under the stripe's lock.
+    internal System.Collections.Generic.LinkedList<(ж<Mutex> mutex, global::go.golib.GoParkSlot slot)>? starving;
 
     internal WaitQueue() : base(0) { }
 }
@@ -357,6 +362,59 @@ internal static void leave(ref Mutex m, WaitQueue queue) {
     }
 }
 
+// Go's starvationThresholdNs.
+internal static readonly System.TimeSpan s_starvationThreshold = System.TimeSpan.FromMilliseconds(1);
+
+// starve puts a parked waiter among those an Unlock hands the lock to, and returns the slot to wait on:
+// when it is woken, the caller has the lock. It returns null if the lock was free and the caller has it
+// now. The swap to 2 and the entry are one step under the stripe's lock, so the Unlock of whoever holds
+// the lock reads 2, and finds the entry in handOff.
+internal static global::go.golib.GoParkSlot? starve(ж<Mutex> Ꮡm, WaitQueue queue) {
+    lock (stripeOf(queue.handle)) {
+        if (Interlocked.Exchange(ref Ꮡm.Value.state, 2) == 0) {
+            return null;
+        }
+
+        global::go.golib.GoParkSlot slot = new();
+        (queue.starving ??= new()).AddLast((Ꮡm, slot));
+        return slot;
+    }
+}
+
+// handOff serves the first starving waiter of a mutex that was just unlocked with a waiter recorded, and
+// reports whether it has one. It takes the free lock FOR the waiter, with the waiter's own swap to 2, and
+// wakes it. If a newcomer took the lock first, that swap makes the newcomer's Unlock come back here.
+internal static bool handOff(ref Mutex m, WaitQueue queue, uint32 handle) {
+    global::go.golib.GoParkSlot slot;
+
+    lock (stripeOf(handle)) {
+        // Given up since the lookup, and perhaps another mutex's queue by now.
+        if (queue.handle != handle) {
+            return false;
+        }
+
+        var entry = queue.starving?.First;
+
+        while (entry is not null && !Unsafe.AreSame(ref entry.Value.mutex.Value, ref m)) {
+            entry = entry.Next;
+        }
+
+        if (entry is null) {
+            return false;
+        }
+
+        if (Interlocked.Exchange(ref m.state, 2) != 0) {
+            return true;
+        }
+
+        slot = entry.Value.slot;
+        queue.starving!.Remove(entry);
+    }
+
+    slot.Wake();
+    return true;
+}
+
 } partial class syncᴛMutex {
 
 // Lock locks m.
@@ -546,6 +604,10 @@ internal static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Se
 // continuation (Wake), and Wake queues the goroutine's step for a carrier. ExecuteSynchronously only keeps the
 // continuation on that pool thread. MnLockWake reads the hand-off's latency tail (row 7's record, section 6).
 //
+// STARVATION. That hop loses the race against a goroutine that unlocks and locks again at once, every time on a loaded
+// machine. So a waiter that has waited past 1 ms gets the lock handed to it by an Unlock, as in Go's starvation mode
+// (starve, handOff). What differs from Go: newcomers still try for the lock while a waiter starves.
+//
 // WEAK (N1, DESIGN-mn-nopark.md 3.2): a call to Lock never makes its caller a twin. A caller that is a twin for another
 // reason awaits this twin as above; a caller with no other park stays plain, and a contended Lock there blocks its
 // thread. The twin is hand-written, so the mark is written here by hand. (The generator does run over sync in a twin
@@ -565,10 +627,17 @@ public static global::go.golib.GoTask Lockꞏtwin(this ж<Mutex> Ꮡm) {
 
 private static async global::go.golib.GoTask lockSlowAsync(ж<Mutex> Ꮡm) {
     WaitQueue gate = gateOf(ref Ꮡm.Value);
+    long began = System.Diagnostics.Stopwatch.GetTimestamp();
     try {
         Goroutine.ParkScope scope = Goroutine.ParkTwin(WaitReason.SyncMutexLock);
         try {
             while (Interlocked.Exchange(ref Ꮡm.Value.state, 2) != 0) {
+                if (System.Diagnostics.Stopwatch.GetElapsedTime(began) > s_starvationThreshold) {
+                    if (starve(Ꮡm, gate) is { } handed) {
+                        await handed;
+                    }
+                    break;
+                }
                 System.Threading.Tasks.Task wait = gate.WaitAsync();
                 if (wait.IsCompleted) {
                     continue;
@@ -629,7 +698,8 @@ private static async global::go.golib.GoTask lockSlowAsync(ж<Mutex> Ꮡm) {
         if (stamped && s_waitStamps.TryGetValue(gate, out WaitStamps? stamps) && stamps.TryHandoff(out int64 dt)) {
             runtime_package.GoSyncMutexEvent(dt);
         }
-        if (old == 2 && gate.CurrentCount == 0) {
+        // Only a parked waiter starves (see Lockꞏtwin), so with the scheduler off there is none to look for.
+        if (old == 2 && !(global::go.golib.GoScheduler.Enabled && handOff(ref m, gate, handle)) && gate.CurrentCount == 0) {
             gate.Release();
         }
     }

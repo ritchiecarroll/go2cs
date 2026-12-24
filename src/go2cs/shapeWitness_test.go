@@ -516,11 +516,11 @@ var _ a.Set[a.Tag] // ALLOWED home-value
 
 var _ a.Hold[a.Num, int] // ALLOWED home-value-generic
 
-var _ a.Marked[a.Tag, int] // REFUSED home-value-unsettled
+var _ a.Marked[a.Tag, int] // ALLOWED home-value-unsettled
 
 var _ a.Hold[a.Box[int], int] // ALLOWED home-generic-value
 
-var _ a.Hold[a.Listed[int], []int] // REFUSED home-generic-unsettled
+var _ a.Hold[a.Listed[int], []int] // ALLOWED home-generic-unsettled
 
 var _ = a.Zero[a.Listed[int]]() // ALLOWED home-generic-unsettled-call
 
@@ -546,7 +546,8 @@ var _ Cache[val] // ALLOWED open-t-value
 // method set for the witness to bind, stays refused, as does a generic type with a constraint's method promoted from an
 // embed of a's, which its generated method set does not hold. A value declared in the witness home takes the
 // home's generic witness, the one the home names for it; under a generic constraint the home records the one
-// instantiation the value's methods settle, and a value whose methods settle none is refused.
+// instantiation the value's methods settle, and a value whose methods settle none takes the dynamic witness, which the
+// home's own types name for it too (row GenericValueHomeWitness).
 func TestShapeWitnessForeignInstantiations(t *testing.T) {
 	dir := t.TempDir()
 
@@ -572,15 +573,13 @@ func TestShapeWitnessForeignInstantiations(t *testing.T) {
 	for marker, reason := range map[string]string{
 		"REFUSED foreign-generic-promoted": "the generic type gitem has the method Name only from an embed of package example/swf/a",
 		"REFUSED foreign-func-value":       "is a func type",
-		"REFUSED home-value-unsettled":     "the value type Tag is declared in example/swf/a, the home of Marker's witnesses",
-		"REFUSED home-generic-unsettled":   "the value type Listed is declared in example/swf/a, the home of Getter's witnesses",
 	} {
 		if line := shapeWitnessFixtureLine(t, shapeWitnessForeignRoot, marker); !strings.Contains(got[line], reason) {
 			t.Errorf("line %d (%s): want a refusal naming %q, got %q", line, marker, reason, got[line])
 		}
 	}
 
-	for _, marker := range []string{"ALLOWED foreign-dyn", "ALLOWED foreign-pair", "ALLOWED foreign-value", "ALLOWED foreign-generic-value", "ALLOWED foreign-generic-own-promoted", "ALLOWED home-generic-value", "ALLOWED home-generic-unsettled-call", "ALLOWED open-t", "ALLOWED open-t-value", "ALLOWED home-value", "ALLOWED home-value-generic", "ALLOWED generic-foreign-value"} {
+	for _, marker := range []string{"ALLOWED foreign-dyn", "ALLOWED foreign-pair", "ALLOWED foreign-value", "ALLOWED foreign-generic-value", "ALLOWED foreign-generic-own-promoted", "ALLOWED home-generic-value", "ALLOWED home-value-unsettled", "ALLOWED home-generic-unsettled", "ALLOWED home-generic-unsettled-call", "ALLOWED open-t", "ALLOWED open-t-value", "ALLOWED home-value", "ALLOWED home-value-generic", "ALLOWED generic-foreign-value"} {
 		if line := shapeWitnessFixtureLine(t, shapeWitnessForeignRoot, marker); got[line] != "" {
 			t.Errorf("line %d (%s): want no refusal, got %q", line, marker, got[line])
 		}

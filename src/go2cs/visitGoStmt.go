@@ -455,6 +455,10 @@ func (v *Visitor) visitGoStmt(goStmt *ast.GoStmt) {
 
 		eagerArgs = append(eagerArgs, goDeferEagerArgs(inlineConstArgs, lambdaContext.callArgs)...)
 
+		if len(eagerArgs) == 1 && v.goLiteralTakesStringAsAny(goStmt.Call) {
+			eagerArgs[0] = "(any)" + parenthesizedOperand(eagerArgs[0])
+		}
+
 		if len(eagerArgs) > 0 {
 			result.WriteString(", ")
 			result.WriteString(strings.Join(eagerArgs, ", "))
@@ -468,4 +472,27 @@ func (v *Visitor) visitGoStmt(goStmt *ast.GoStmt) {
 	result.WriteString(");")
 
 	v.outputBuilder.WriteString(result.String())
+}
+
+// goLiteralTakesStringAsAny reports whether call is a func literal of one parameter, an empty interface, called with a
+// string: `go func(x any) {…}(s)`. Its lambda is a WaitCallback too, a void(object), and golib's goǃ of a WaitCallback goes
+// on with the caller's file, a C# string that C# fills in, to which a Go string converts by itself. C# prefers that
+// overload to the one that takes the argument as an object, so the goroutine ran with x nil, without a message. Cast to
+// any, the argument fits only the parameter it is meant for. A defined string type has no such conversion.
+func (v *Visitor) goLiteralTakesStringAsAny(call *ast.CallExpr) bool {
+	literal, ok := ast.Unparen(call.Fun).(*ast.FuncLit)
+
+	if !ok || len(call.Args) != 1 {
+		return false
+	}
+
+	sig, ok := v.info.TypeOf(literal).(*types.Signature)
+
+	if !ok || sig.Variadic() || sig.Params().Len() != 1 || !isEmptyInterfaceTarget(sig.Params().At(0).Type()) {
+		return false
+	}
+
+	basic, ok := types.Unalias(v.info.TypeOf(call.Args[0])).(*types.Basic)
+
+	return ok && basic.Info()&types.IsString != 0
 }

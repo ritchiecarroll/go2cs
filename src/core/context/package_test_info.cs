@@ -163,9 +163,9 @@ partial class context_testᴛcustomContext {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static any Value(this ref customContext c, any key) => context_test_package.Value⁔(ref c, key);
 }
 partial class context_testᴛcustomDoneContext {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (time.Time, bool) Deadline(this customDoneContext recvᴛ) => context_test_package.Deadline⁔(recvᴛ);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Err(this customDoneContext recvᴛ) => context_test_package.Err⁔(recvᴛ);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static any Value(this customDoneContext recvᴛ, any key) => context_test_package.Value⁔(recvᴛ, key);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (time.Time, bool) Deadline(this customDoneContext recvᴛ) => context_test_package.Deadline⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Err(this customDoneContext recvᴛ) => context_test_package.Err⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static any Value(this customDoneContext recvᴛ, any key) => context_test_package.Value⁔(recvᴛ, key);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static /*<-*/channel<EmptyStruct> Done(this ref customDoneContext c) => context_test_package.Done⁔(ref c);
 }
 partial class context_testᴛkey2 {

@@ -40,7 +40,7 @@ type breakFloorPackage struct {
 	// assets is the number of distinct assets the package resolves; each is listed as a compile AND a runtime item.
 	assets int
 	// ridTwin, when set, also writes each asset's runtimes/<ridTwin>/ twin, which GoSelectRidCompileAssets swaps in for
-	// the compile item of a go.* package.
+	// the compile item of a go.* or nugetgo.* package.
 	ridTwin string
 }
 
@@ -139,6 +139,23 @@ func TestTheBreakFloorNamesEachPackageBuiltBelowIt(t *testing.T) {
 			props:    []string{"GoRidCompileAssets=true", "GoCompileRuntimeIdentifier=linux-x64"},
 			named:    []string{"go.os"}, kind: "error",
 			text: "PROBE-COMPILE-ASSETS: runtimes/linux-x64/lib/net10.0/asset0.dll;runtimes/linux-x64/lib/net10.0/asset1.dll"},
+		// A nugetgo.* package can ship per-platform builds too, and their members differ: cobra's Windows build declares a
+		// package initializer (ᴛᴛinit) its Linux and macOS builds do not. A consumer compiled against lib/, the Windows
+		// build, called it and stopped at start on Linux with a MissingMethodException (measured 2026-12-23).
+		{name: "a nugetgo package's compile item is swapped for its RID twin",
+			packages: []breakFloorPackage{{id: "nugetgo.example.com.split", version: "1.0.7", release: str(floor), assets: 1, ridTwin: "linux-x64"}},
+			props:    []string{"GoRidCompileAssets=true", "GoCompileRuntimeIdentifier=linux-x64"},
+			text:     "PROBE-COMPILE-ASSETS: runtimes/linux-x64/lib/net10.0/asset0.dll"},
+		{name: "a package go2cs did not build keeps its own compile item",
+			packages: []breakFloorPackage{{id: "Contoso.Split", version: "1.0.0", assets: 1, ridTwin: "linux-x64"}},
+			props:    []string{"GoRidCompileAssets=true", "GoCompileRuntimeIdentifier=linux-x64"},
+			text:     "PROBE-COMPILE-ASSETS: lib/net10.0/asset0.dll"},
+		// The unshipped-RID refusal (GO2CS3003) speaks for the go.* packages: a nugetgo.* package that ships fewer
+		// platforms than they do is not refused by it, and compiles against lib/.
+		{name: "a nugetgo package with no twin for the RID is not refused",
+			packages: []breakFloorPackage{{id: "nugetgo.example.com.split", version: "1.0.7", release: str(floor), assets: 1, ridTwin: "linux-x64"}},
+			props:    []string{"GoRidCompileAssets=true", "GoCompileRuntimeIdentifier=osx-arm64"},
+			text:     "PROBE-COMPILE-ASSETS: lib/net10.0/asset0.dll"},
 		{name: "one diagnostic per package, however many assets it has",
 			packages: []breakFloorPackage{
 				{id: "go.syscall", version: below, assets: 3},

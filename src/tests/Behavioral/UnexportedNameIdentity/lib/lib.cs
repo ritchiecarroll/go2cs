@@ -89,4 +89,21 @@ public static @string Ask(any value) {
     return result;
 }
 
+partial struct wrappedV {
+    /*embed*/ public V V;
+}
+partial struct Wrapped {
+    /*embed*/ internal wrappedV wrappedV;
+}
+
+public static Wrapped NewWrapped(@string name) { return new Wrapped(new wrappedV(new V(Name: name))); }
+
+partial struct wrappedCounter {
+    /*embed*/ public Counter Counter;
+}
+partial struct WrappedCounter<T> {
+    /*embed*/ internal wrappedCounter wrappedCounter;
+    public T Held;
+}
+
 } // end lib_package

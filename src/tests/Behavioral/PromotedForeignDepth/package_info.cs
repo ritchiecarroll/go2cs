@@ -48,7 +48,6 @@ using static go.main_package;
 [assembly: GoImplement<ByValue, go.PromotedForeignDepth.lib_package.Decoder>(Pointer = true)]
 [assembly: GoImplement<ByValue, go.PromotedForeignDepth.lib_package.Decoder>]
 [assembly: GoImplement<DeepIface, go.PromotedForeignDepth.lib_package.Decoder>(Pointer = true)]
-[assembly: GoImplement<DeepIface, go.PromotedForeignDepth.lib_package.Decoder>(Promoted = true)]
 [assembly: GoImplement<DeepIface, go.PromotedForeignDepth.lib_package.Decoder>]
 [assembly: GoImplement<DeepLocal, go.PromotedForeignDepth.lib_package.Decoder>]
 [assembly: GoImplement<Defined, go.PromotedForeignDepth.lib_package.Decoder>]
@@ -115,7 +114,7 @@ using static go.main_package;
 [assembly: GoPositionMap("definedtie.go", "definedtie.cs", "ADx+gtiCAENmgoKCgoKClIKUAAkGgoKCgoKCgoKCgoKCgoKCgoKCgoKClIKCgoKCgoQ=")]
 [assembly: GoPositionMap("generic.go", "generic.cs", "ADZ2goKSpoKCgoKCgoKCgoKCgoKCgoKCgoI=")]
 [assembly: GoPositionMap("ifacetie.go", "ifacetie.cs", "ABcwgIAAIkYAChCCgoKCgpS0goKC5KaCgoKCgoKCgoKCgoKCgoKCgoKi")]
-[assembly: GoPositionMap("main.go", "main.cs", "AFCwAQAfLACLAYICgpSCgqamggAMBoKCkoKCspSCgpKCgpKCgoKCgoKCgoSKiJSCgoKSlIKCgoKCkoKCgoKCgoKClIKCgoKClIKCgoKCgoKCgoKCgoKUgpKCgoKCgoKCgoKCgoKCgoKCgoKUgoI=", "", "259=PromotedForeignDepth/lib.near0.Decode")]
+[assembly: GoPositionMap("main.go", "main.cs", "AFCwAQAfLACPAYICgpSCgqamggAMBoKCkoKCspSCgpKCgpKCgoKCgoKCgoSKiJSCgoKSlIKCgoKCkoKCgoKCgoKClIKCgoKClIKCgoKCgoKCgoKCgoKUgpKCgoKCgoKCgoKCgoKCgoKCgoKUgoI=", "", "259=PromotedForeignDepth/lib.near0.Decode")]
 // </GoSourcePositionMaps>
 
 namespace go;

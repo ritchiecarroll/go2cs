@@ -1310,6 +1310,18 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (holder is IHeldStorage storage && storage.HeldBytesFrom(held) is var room and not 0)
             return HeldWindow<E>(holder, held, room, lo, count, capacity, length, use);
 
+        // V2 over a Go slice's own array, through a pointer to another type: `(*page)(unsafe.Pointer(&buf[0]))`, or a pointer
+        // moved from it by unsafe.Add. That cast pins the ARRAY (TryPinnedReinterpret), and no box above holds the bytes: the
+        // element's own box pinned nothing. The view ends where the array ends, as unsafe.Slice's does (HeldObjectOf). As a
+        // copy it lost every write without a panic, which left bbolt's pages without their keys and values.
+        if (ptr.IsNative && !ManagedPointerTokens.IsTaggedToken(ptr.NativeAddress))
+        {
+            object? kept = NativeDerivation.Kept(ptr);
+
+            if (HeldObjectOf(ptr, kept, out nuint origin, out nuint last) && ptr.NativeAddress >= origin && ptr.NativeAddress <= last)
+                return HeldWindow<E>(kept ?? ptr, ptr.NativeAddress, last - ptr.NativeAddress, lo, count, capacity, length, use);
+        }
+
         unaliased = ptr;
 
         return default;

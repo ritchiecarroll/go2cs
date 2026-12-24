@@ -583,7 +583,20 @@ func (v *Visitor) declaredFunctionName(funcDecl *ast.FuncDecl) string {
 	return getMethodName(fn, funcDecl.Name.Name)
 }
 
+// visitFuncDecl emits a function into a builder of its own and then appends it to the file's. The markers
+// of a function are filled in once its body is known, and each replacement rewrites the builder it is in:
+// in the file's builder, a file of thousands of functions would be copied several times for each of them.
 func (v *Visitor) visitFuncDecl(funcDecl *ast.FuncDecl) {
+	enclosing := v.outputBuilder
+	v.outputBuilder = &strings.Builder{}
+
+	v.emitFuncDecl(funcDecl)
+
+	enclosing.WriteString(v.outputBuilder.String())
+	v.outputBuilder = enclosing
+}
+
+func (v *Visitor) emitFuncDecl(funcDecl *ast.FuncDecl) {
 	// A declaration owned by a manual conversion (see manualTypeOperations.go) emits only a
 	// marker comment — the package's *_impl.cs supplies the implementation.
 	//
@@ -1420,7 +1433,9 @@ func (v *Visitor) visitFuncDecl(funcDecl *ast.FuncDecl) {
 			blockPrefix += v.newline
 		}
 
-		if implicitPointers.Len() > 0 || paramHeapBoxes.Len() > 0 || skippedDeadPointerAlias || hasRefLoweredParams {
+		namelessFuncReceiver := directBoxReceiver && isNamelessFuncReceiver(signature)
+
+		if implicitPointers.Len() > 0 || paramHeapBoxes.Len() > 0 || skippedDeadPointerAlias || hasRefLoweredParams || namelessFuncReceiver {
 			updatedSignature := strings.Builder{}
 			dupBlankParams := hasDuplicateBlankParams(parameters) || bodyUsesBlankDiscard(funcDecl)
 
@@ -1459,7 +1474,11 @@ func (v *Visitor) visitFuncDecl(funcDecl *ast.FuncDecl) {
 
 						// A receiver whose own address is taken arrives under the `ʗp` name and is boxed at entry,
 						// like a heap-boxed value parameter (see addressTakenPointerParams).
-						if v.pointerParamIsBoxedLocal(param) {
+						if namelessFuncReceiver && dupBlankParams {
+							updatedSignature.WriteString("_Δp0")
+						} else if namelessFuncReceiver {
+							updatedSignature.WriteRune('_')
+						} else if v.pointerParamIsBoxedLocal(param) {
 							updatedSignature.WriteString(getHeapBoxParamName(param))
 						} else {
 							updatedSignature.WriteString(AddressPrefix + param.Name())
@@ -2407,7 +2426,7 @@ func (v *Visitor) generateResultSignature(signature *types.Signature) string {
 // result's signature dims) as the comment emitParamDims writes before a parameter's type: `/*[4]*/ array<int32> retArr()`,
 // `(nint, /*[1]*/ array<uint32>, float64)`. go2cs-gen records them as the method's own results ([GoParamSigDims] at
 // position -1), so reflect.TypeOf(retArr).Out(0) knows its length. Every other caller (a lambda, which carries
-// [return: GoSigDims] instead; a delegate declaration; an interface member) writes the bare signature.
+// [return: GoSigDims] instead, as a delegate declaration and an interface member do) writes the bare signature.
 func (v *Visitor) generateResultSignatureDims(signature *types.Signature, declaration bool) string {
 	results := signature.Results()
 

@@ -7,8 +7,8 @@
 // Additional permission for emitted output: see LICENSE-EXCEPTION (AGPL section 7).
 
 // The STRUCT-side locality rule of the collision key, and its SCOPE. The generator decides bare
-// versus `<pkg>_<Simple>` by resolving the SYMBOL (AdapterStructKey's `container ==
-// packageClassName`) and its own doc states the contract: "the two must agree or the collision
+// versus `<pkg>_<Simple>` by resolving the SYMBOL (AdapterStructKey, through
+// DeclaredByPackage) and its own doc states the contract: "the two must agree or the collision
 // groups diverge". The converter decides it from a SPELLING, and one spelling used to escape it.
 //
 // ⚠ THE SCOPE ARMS CARRY AS MUCH WEIGHT AS THE POSITIVE. A rule that called every dotted

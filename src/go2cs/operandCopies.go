@@ -497,16 +497,84 @@ func (v *Visitor) operandStoreTargets(stores []ast.Expr) []types.Type {
 }
 
 // operandResultTargets returns the types a return statement's operands are converted to, or nil when they are one call's
-// results or the function's signature is not known.
-func (v *Visitor) operandResultTargets(count int) []types.Type {
-	if v.currentFuncSignature == nil || v.currentFuncSignature.Results().Len() != count {
+// results or the function's signature is not known. A return in a func literal returns the literal's results.
+func (v *Visitor) operandResultTargets(statement *ast.ReturnStmt) []types.Type {
+	signature := v.currentFuncSignature
+
+	if literal := v.operandReturnLiterals()[statement]; literal != nil {
+		signature, _ = v.getExprType(literal).(*types.Signature)
+	}
+
+	if signature == nil || signature.Results().Len() != len(statement.Results) {
 		return nil
 	}
 
-	targets := make([]types.Type, count)
+	targets := make([]types.Type, len(statement.Results))
 
 	for i := range targets {
-		targets[i] = v.currentFuncSignature.Results().At(i).Type()
+		targets[i] = signature.Results().At(i).Type()
+	}
+
+	return targets
+}
+
+// operandReturnLiterals returns the func literal that each of the file's return statements returns from. A return of a
+// declared function is not among them.
+func (v *Visitor) operandReturnLiterals() map[*ast.ReturnStmt]*ast.FuncLit {
+	if v.operandLiteralReturns != nil && v.operandLiteralReturnsFile == v.astFile {
+		return v.operandLiteralReturns
+	}
+
+	literals := map[*ast.ReturnStmt]*ast.FuncLit{}
+	v.operandLiteralReturns, v.operandLiteralReturnsFile = literals, v.astFile
+
+	if v.astFile == nil {
+		return literals
+	}
+
+	// A literal is visited after the one around it, so the innermost literal of a statement is written last.
+	ast.Inspect(v.astFile, func(node ast.Node) bool {
+		if literal, isLiteral := node.(*ast.FuncLit); isLiteral {
+			ast.Inspect(literal.Body, func(inner ast.Node) bool {
+				if statement, isReturn := inner.(*ast.ReturnStmt); isReturn {
+					literals[statement] = literal
+				}
+
+				return true
+			})
+		}
+
+		return true
+	})
+
+	return literals
+}
+
+// operandAppendTargets returns the types append's arguments are converted to, or nil for another builtin. A spread hands
+// its slice over, and converts nothing.
+func (v *Visitor) operandAppendTargets(call *ast.CallExpr) []types.Type {
+	ident, isIdent := ast.Unparen(call.Fun).(*ast.Ident)
+
+	if !isIdent || ident.Name != "append" || call.Ellipsis != token.NoPos {
+		return nil
+	}
+
+	callType := v.getExprType(call)
+
+	if callType == nil {
+		return nil
+	}
+
+	slice, isSlice := types.Unalias(callType).Underlying().(*types.Slice)
+
+	if !isSlice {
+		return nil
+	}
+
+	targets := make([]types.Type, len(call.Args))
+
+	for i := 1; i < len(targets); i++ {
+		targets[i] = slice.Elem()
 	}
 
 	return targets

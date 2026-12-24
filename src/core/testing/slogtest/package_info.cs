@@ -122,9 +122,9 @@ partial class slogtestᴛreplace {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string String(this ref replace r) => slogtest_package.String⁔(ref r);
 }
 partial class slogtestᴛwrapper {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool Enabled(this wrapper recvᴛ, context.Context arg1ᴛ, slog.Level arg2ᴛ) => slogtest_package.Enabled⁔(recvᴛ, arg1ᴛ, arg2ᴛ);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static slog.Handler WithAttrs(this wrapper recvᴛ, slice<slog.Attr> attrs) => slogtest_package.WithAttrs⁔(recvᴛ, attrs);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static slog.Handler WithGroup(this wrapper recvᴛ, @string name) => slogtest_package.WithGroup⁔(recvᴛ, name);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool Enabled(this wrapper recvᴛ, context.Context arg1ᴛ, slog.Level arg2ᴛ) => slogtest_package.Enabled⁔(recvᴛ, arg1ᴛ, arg2ᴛ);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static slog.Handler WithAttrs(this wrapper recvᴛ, slice<slog.Attr> attrs) => slogtest_package.WithAttrs⁔(recvᴛ, attrs);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static slog.Handler WithGroup(this wrapper recvᴛ, @string name) => slogtest_package.WithGroup⁔(recvᴛ, name);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Handle(this ref wrapper h, context.Context ctx, slog.Record rʗp) => slogtest_package.Handle⁔(ref h, ctx, rʗp);
 }
 // </MethodForwarders>

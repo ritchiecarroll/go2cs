@@ -208,6 +208,43 @@ func (v *Visitor) fileBindsQualifierElsewhere(qualifier string, pkg *types.Packa
 	return bound && path != pkg.Path()
 }
 
+// qualifierNamesOtherPackage reports whether qualifier, the name this file's records would spell pkg's types through,
+// is bound to a different package: by an import of another file of the converted package, while no file imports pkg at
+// all (importQualifierPaths), or by a second package this file reaches without importing (claimSuppliedAlias).
+// package_info.cs binds the name to that other package. grpc's test/balancer_test.go embeds balancer.ClientConn, whose
+// MetricsRecorder method returns a type of experimental/stats, which no file of the suite imports, while four files
+// import google.golang.org/grpc/stats: the forwarder's `stats.MetricsRecorder` named the wrong class (CS0426).
+func (v *Visitor) qualifierNamesOtherPackage(qualifier string, pkg *types.Package) bool {
+	if v.fileBindsQualifierElsewhere(qualifier, pkg) {
+		return false
+	}
+
+	if _, bound := v.fileQualifierPaths[qualifier]; bound {
+		return false
+	}
+
+	if holder, claimed := v.suppliedAliasTargets[qualifier]; claimed &&
+		holder != rootQualifyIfAmbiguous(convertImportPathToNamespace(pkg.Path(), PackageSuffix)) {
+		return true
+	}
+
+	// A package some file imports, by a dot import too, keeps the using its records declare (go/types dot-imports
+	// internal/types/errors, and one file of it imports errors).
+	for _, imported := range v.pkg.Imports() {
+		if imported.Path() == pkg.Path() {
+			return false
+		}
+	}
+
+	for name, paths := range importQualifierPaths {
+		if emittedImportQualifier(name) == qualifier && len(paths) > 0 {
+			return true
+		}
+	}
+
+	return false
+}
+
 // packageInfoQualifier answers the qualifier a record in package_info.cs spells pkg's types through, as this file
 // renders them: the file's explicit alias for the import, else the package name (Δ-renamed where an import is).
 func (v *Visitor) packageInfoQualifier(pkg *types.Package) string {
@@ -223,7 +260,7 @@ func (v *Visitor) packageInfoQualifier(pkg *types.Package) string {
 // given types name (through every wrapper, signature and type argument) through that type's own namespace, as this
 // file binds it. Text naming no such type is returned unchanged.
 func (v *Visitor) spellAmbiguousQualifiers(text string, ts ...types.Type) string {
-	if len(ambiguousPackageQualifiers) == 0 {
+	if len(importQualifierPaths) == 0 {
 		return text
 	}
 
@@ -271,7 +308,7 @@ func (v *Visitor) spellAmbiguousQualifiers(text string, ts ...types.Type) string
 			walkTuple(t.Results(), walk)
 		case *types.Named:
 			if pkg := t.Obj().Pkg(); pkg != nil && pkg != v.pkg {
-				if qualifier := v.packageInfoQualifier(pkg); ambiguousPackageQualifiers[qualifier] && !fileBound[qualifier] {
+				if qualifier := v.packageInfoQualifier(pkg); (ambiguousPackageQualifiers[qualifier] || v.qualifierNamesOtherPackage(qualifier, pkg)) && !fileBound[qualifier] {
 					referents[qualifier] = "global::" + RootNamespace + "." + convertImportPathToNamespace(pkg.Path(), PackageSuffix)
 				}
 			}

@@ -1,3 +1,5 @@
+global using Members = go.slice<go.AliasKeywordPackage.union_package.Set>;
+
 namespace go.AliasKeywordPackage;
 
 partial class union_package {

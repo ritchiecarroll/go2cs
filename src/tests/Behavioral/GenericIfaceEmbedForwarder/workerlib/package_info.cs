@@ -106,8 +106,8 @@ public static partial class workerlib_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class workerlibᴛgw {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void input<T>(this gw<T> recvᴛ, any x) => workerlib_package.input⁔<T>(recvᴛ, x);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void inputs<T>(this gw<T> recvᴛ, params ꓸꓸꓸnint xsʗp) => workerlib_package.inputs⁔<T>(recvᴛ, xsʗp);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void input<T>(this gw<T> recvᴛ, any x) => workerlib_package.input⁔<T>(recvᴛ, x);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void inputs<T>(this gw<T> recvᴛ, params ꓸꓸꓸnint xsʗp) => workerlib_package.inputs⁔<T>(recvᴛ, xsʗp);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void run<T>(this ref gw<T> w) => workerlib_package.run⁔<T>(ref w);
 }
 partial class workerlibᴛimpl {

@@ -27,7 +27,7 @@ internal static partial @string dump(slice<byte> buf) {
     return (@string)(buf.slice(0, runtime.Stack(buf, true)));
 }
 
-internal static @string await(slice<byte> buf, slice<@string> want, bool sense) {
+internal static @string @await(slice<byte> buf, slice<@string> want, bool sense) {
     @string d = default;
 
     for (nint i = 0; i < pollLimit; i++) {
@@ -104,7 +104,7 @@ internal static partial void main() {
         doneʗ4.ᐸꟷ("waitgroup");
     });
 
-    @string blocked = await(buf, parked, true);
+    @string blocked = @await(buf, parked, true);
 
     foreach (var (_, state) in range(parked)) {
         fmt.Printf("parked %s: %v\n"u8, state, present(blocked, state));
@@ -123,7 +123,7 @@ internal static partial void main() {
         ᐸꟷ(done);
     }
 
-    @string released = await(buf, parked, false);
+    @string released = @await(buf, parked, false);
 
     foreach (var (_, state) in range(parked)) {
         fmt.Printf("released %s: %v\n"u8, state, present(released, state));

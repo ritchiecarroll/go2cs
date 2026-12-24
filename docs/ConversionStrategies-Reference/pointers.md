@@ -147,7 +147,7 @@ var s1 show.Shower = pb.Kind(1)
 var s2 showv2.Shower = pbv2.Kind(2)
 ```
 
-<!-- source: src/tests/Behavioral/AdapterStructSideCollision/main.cs.target:27-28 -->
+<!-- source: src/tests/Behavioral/AdapterStructSideCollision/main.cs.target:54-55 -->
 ```csharp
 show.Shower s1 = new proto_pb_Kindᴠapi_show_Shower(((pb.Kind)1));
 showv2.Shower s2 = new v2_pb_Kindᴠv2_show_Shower(((pbv2.Kind)2));
@@ -209,7 +209,7 @@ with zero bytes allocated, Go's aliasing and equality, the chunk cost, a type wi
 fresh boxes, and a dropped backing being collected.)
 <!-- The table: src/core/golib/ж.ElemRefBox.cs:168 (`internal static ж<T> OfArrayElement(array<T> array, int index)`),
      the chunk: src/core/golib/ж.ElemRefBox.cs:160 (`private const int ElementBoxChunk = 64;`), the first of the
-     three Ꮡ(array<T>, …) overloads: src/core/golib/builtin.cs:2892 (`return ElemRefBox<T>.OfArrayElement(target, index);`).
+     three Ꮡ(array<T>, …) overloads: src/core/golib/builtin.cs:2899 (`return ElemRefBox<T>.OfArrayElement(target, index);`).
      Commits 8a714cf6dd, edb753ebca, 29d469bc11. The slice<T> overloads keep a fresh box per expression. -->
 
 (Guarded by the `SlicePointerIdentity` behavioral output test — self identity, distinctness, re-slice and re-slice-of-re-slice aliasing, the in-capacity `append` result, array-vs-slice-over-that-array, struct elements, a write through an element pointer observed through both views, and `map[*int]` store/overwrite/lookup/miss including a lookup keyed through a *different* window — vs `go run`. Counter-proven: pre-fix **every** identity assertion printed `false`, both map lookups returned empty, and `len(m)` grew from 2 to 3 on the overwrite.)
@@ -942,7 +942,7 @@ So the run-time form answers through **`GoReflect.TryGoSizeOf`** — the same Go
 reflection bridge already stamps into a descriptor's `Size_`, and the same one `reflect.Type.Size()`
 reads:
 
-<!-- source: src/core/unsafe/unsafe.cs:2251-2259 -->
+<!-- source: src/core/unsafe/unsafe.cs:2263-2271 -->
 ```csharp
 public static uintptr Sizeof<T>(T x) {
     // TryGoSizeOf answers derivability separately from the size, which matters here: the old
@@ -1474,7 +1474,7 @@ p := *(*unsafe.Pointer)(unsafe.Pointer(&c))   // the word is a REFERENCE
 @unsafe.Pointer p = ~Ꮡ(new @unsafe.Pointer((uintptr)Ꮡc));   // the source BOX's pin token
 ```
 
-The uintptr arm is exact Go semantics. The managed arm carries the source box's
+The uintptr arm is exact Go semantics, a defined uintptr included (`(uintptr)(~Ꮡh)`). The managed arm carries the source box's
 `ManagedPointerTokens` pin token — non-nil for a live value, stable for the box's lifetime, and
 provenance-resolvable back to the storage it names. One corner is knowingly inexact and stated at
 the emission: a nil channel's word is 0 in Go while a box token is non-zero; the one stdlib
@@ -2011,7 +2011,7 @@ internal static ж<bool> boolFieldAddr(ж<types.Config> conf, @string name) {
 }
 ```
 
-The conversion back, `@unsafe.Pointer.To<T>`, is the number conversion: it and `ж<T>`'s `explicit operator ж<T>(uintptr)` share one body, `ж<T>.FromNumber`. <!-- src/core/unsafe/unsafe.cs:767 `return ж<T>.FromNumber(number, p.m_retainedSource);` (To<T>(Pointer? p), after the pointer-variable view, which answers only for T = unsafe.Pointer); src/core/golib/ж.cs:1214 `return FromNumber(value, carried: null);` (the uintptr operator). The sample spelled the cast (ж<bool>)(uintptr)(…) until the interior-pointer cut (837a413fdc); the .4 -tests regen moved the cited test file to the new spelling. --> That body builds a **native-address** box over whatever number it is handed (`m_nativeAddr`), so the `.Value` store writes a `bool` at the numeric value of an order token — an access violation when that page is not mapped, and silent heap corruption when it is. Without the table below it kills `go/types`' converted test host outright at the first test that reaches the idiom, `TestCheck/blank.go`; the fault arrives as a bare `System.AccessViolationException` in `testFilesImpl` with no frame below it, because the faulting store is inlined at the call site. <!-- with 542 verdicts behind it, when measured -->
+The conversion back, `@unsafe.Pointer.To<T>`, is the number conversion: it and `ж<T>`'s `explicit operator ж<T>(uintptr)` share one body, `ж<T>.FromNumber`. <!-- src/core/unsafe/unsafe.cs:767 `return ж<T>.FromNumber(number, p.m_retainedSource);` (To<T>(Pointer? p), after the pointer-variable view, which answers only for T = unsafe.Pointer); src/core/golib/ж.cs:1227 `return FromNumber(value, carried: null);` (the uintptr operator). The sample spelled the cast (ж<bool>)(uintptr)(…) until the interior-pointer cut (837a413fdc); the .4 -tests regen moved the cited test file to the new spelling. --> That body builds a **native-address** box over whatever number it is handed (`m_nativeAddr`), so the `.Value` store writes a `bool` at the numeric value of an order token — an access violation when that page is not mapped, and silent heap corruption when it is. Without the table below it kills `go/types`' converted test host outright at the first test that reaches the idiom, `TestCheck/blank.go`; the fault arrives as a bare `System.AccessViolationException` in `testFilesImpl` with no frame below it, because the faulting store is inlined at the call site. <!-- with 542 verdicts behind it, when measured -->
 
 The information needed to do better is never actually lost. `reflect.Value.Addr` surfaces the **real aliasing box** — an addressable Value already carries `addrBox`, minted by `GoReflect.FieldAliasBox` — and only the projection to a scalar discards it. So golib's `ManagedPointerTokens` (`golib/ж.PointerTokens.cs`) remembers the association the projection drops: the token that was handed out, and the box it named. `reflectPointerToken` registers on the way out, and the `uintptr → ж<T>` operator consults the table **first**, so a token that came from there recovers its own box and aliases the original storage exactly as Go's pointer would. Everything else keeps the native-address route.
 
@@ -2362,6 +2362,15 @@ started from (`Pointer.Moved`), so each of these resolves the NUMBER, never that
   rest of the offset inside the sibling.
 - A step that reaches no element is refused by name where an interface header takes it.
 
+**A Data word of the Type's own kind.** Go reads the memory at the Data word as the Type. gopher-lua keeps the numbers that a
+Lua program computes in a `[]float64` and stores the address of one, `header.word = unsafe.Pointer(&page[n])`, beside the Type
+word of `type LNumber float64`. The commit converts such a value to the Type where the two are of one kind, a defined type and
+its underlying type among them. A number of another kind and the same size is read as the Type, bit for bit, as Go reads it:
+an int64 beside `float64` gives the float64 of those bits, and a struct whose first field is of the Type gives that field.
+Anything else, a number of another size, another struct or a string among them, is refused by name. Where only that one word was stored it is held first, since the Type word may
+follow, and a second store of the same word beside a non-nil Type is refused. A read of the interface in between gives its
+last value.
+
 **A non-empty interface's own header.** Go's first word of a non-empty interface is an `*itab`, not the type. reflect2's
 `IFaceToEFace` reads it through `type iface struct { itab *itab; data unsafe.Pointer }`, with
 `type itab struct { ignore, rtype unsafe.Pointer }`. `InterfaceHeaderBox` serves that shape over a variable of an interface
@@ -2388,7 +2397,7 @@ Guarded by: GolibTests' `InterfaceHeaderBoxTests`, the converter's
 `TestInterfaceHeaderStoresCommitThroughAViewedInterfaceOnly` (the two whole stores commit, and so does a field store; a
 listNode-like struct and a padded shape keep their emission), and the
 behavioral `InterfaceHeaderWords` (reflect agreement for int32, string, a struct, `*T`, a map and nil; typeOf;
-round trips; a pointer pack; against Go). The field stores: `TestInterfaceHeaderFieldStoresCommit` and the behavioral
+round trips; a pointer pack; a Data word of the Type's own kind; against Go), the last with GolibTests' `InterfaceHeaderSameKindTests`. The field stores: `TestInterfaceHeaderFieldStoresCommit` and the behavioral
 `ReflectSliceLinknamePull` (`packEFace` of a pointer, a string, a defined int and a nil pointer; Data before Type; a store over
 another type's value; both words in one statement, through one view or two; through a parameter; against Go). A non-empty
 interface's header and an interface reached through a pointer value: `InterfaceHeaderBoxTests`, GenTests'
@@ -2801,11 +2810,11 @@ A literal with another, fully typed arm keeps inferred typing. <!-- 2026-11-27, 
 
 ## Numeric-returning literals with untyped-constant arms state their return type
 The SINGLE-result numeric sibling of the string arm above <!-- history: added 2026-07-17, the Phase-4 blocker-map row B7b (strings ×3, bytes ×2) -->: a literal with a declared numeric result whose return arm references a **named untyped constant** — strings/bytes TestMap's `maxRune := func(rune) rune { return unicode.MaxRune }`. The const reference emits as a golib `Untyped*` wrapper reference (`Δunicode.MaxRune`, an `UntypedInt` static), and the wrapper's implicit conversions run in **both** directions with every numeric type. So in natural-inference position an all-const arm set infers the wrapper delegate — `var maxRune = (rune r) => Δunicode.MaxRune;` is `Func<rune, UntypedInt>`, rejected at the invariant-delegate `Map(maxRune, …)` call (CS1503) — and a mixed const/typed arm set (TestMap's `encode`, mixing `unicode.MaxRune`/`utf8.RuneSelf` with the `rune` parameter) has no unique best common type at all (CS8917). When any top-level return arm is a bare named untyped-const reference, the lambda states the declared return type explicitly and each arm converts in place:
-<!-- source: src/tests/Behavioral/FuncLitUntypedConstReturn/main.cs:24 -->
+<!-- source: src/tests/Behavioral/FuncLitUntypedConstReturn/main.cs:37 -->
 ```csharp
 var maxFn = [GoFunc("main.func1")] rune (rune _) => maxRune;
 ```
-Same gates as the string arm: assignment position only (argument/return/composite-element literals are target-typed — no inference to fail), and a BASIC numeric result (a named numeric type would need a second user conversion the wrapper cannot chain — the `lambdaConstReturnCastType` named-type rationale).
+Same gates as the string arm: assignment position only (argument/return/composite-element literals are target-typed — no inference to fail). A basic numeric result and a defined one are treated alike.
 
 **Literal-only arm sets are NOT automatically safe.** <!-- history: corrected 2026-08-15 (the crypto/tls lane); this section used to end "literal-only arm sets stay inferred (no churn): an int literal is already C# `int`". --> They *are* concretely typed — but a BARE int literal is C# `int`, which is the declared type only when the Go result is `int32`. `crypto/tls` `TestCipherSuites`' comparator is the counterexample:
 ```go
@@ -2827,8 +2836,11 @@ var isBetter = nint (uint16 a, uint16 b) => { …; return -1; …; return +1; �
 | `func(bool) int32 { return 100 }` | `100` (bare) | `int32` — right | no |
 | `func() float32 { return 0.5 }` | `0.5F` | `float` — right | no |
 | `func() float64 { return 3 }` | `3D` | `double` — right | no |
+| `func(int) time.Duration { return 0 }` | `0` (bare) | `int` — wrong | **yes** |
 
-Only a declared **integer** width leaves the literal bare: a floating result carries its width into the literal, and `int32`/`rune` *is* the bare literal's own C# type. Three further things bound the rule. Any arm the predicate cannot classify suppresses it — every non-INT-literal expression is *assumed* to carry the declared type — so mixed arm sets keep their present emission, as does a bare `return` against named results. A literal bound to a name that is only ever CALLED never reaches this code at all: `localFunctionDefine` has already emitted it as a C# local function carrying an explicit result type, so the arm can only fire where the delegate type is genuinely observable. And both literal SIGNS are stripped (`numericBasicLit` unwraps unary `+` as well as unary `-`): Go writes an explicitly-positive literal precisely where it pairs with a negative one, which is the comparator shape this arm exists for, and treating `+1` as a non-literal would blind the predicate to half its own arm set. Not covered, and with no measured instance: a MIXED arm set whose declared type is NARROWER than the type C# picks (`func(…) uint16` with one `0` arm and one `ushort` arm, where `ushort` widens to `int`); that needs the natural C# type of an arbitrary expression, which the predicate deliberately does not attempt. (All five table rows sit side by side in the `FuncLitUntypedConstReturn` behavioral test, so the split stays pinned to the emission rather than to this table.)
+A **defined** numeric result (the last row) is stated for every arm set of literals or named untyped constants, whatever the width, because no literal has a defined type's own C# type: `backoff := func(int) time.Duration { …; return 0 }`, passed as a value, was a `Func<nint, int>` (CS1503). <!-- 2026-12-23, P5: grpc v1.83.2's internal/xds/clients/xdsclient/test, ads_stream_backoff_test.go, three sites; funcLitArmsAreLiterals in convFuncLit.go. -->
+
+At a basic result only a declared **integer** width leaves the literal bare: a floating result carries its width into the literal, and `int32`/`rune` *is* the bare literal's own C# type. Three further things bound the rule. Any arm the predicate cannot classify suppresses it — every non-INT-literal expression is *assumed* to carry the declared type — so mixed arm sets keep their present emission, as does a bare `return` against named results. A literal bound to a name that is only ever CALLED never reaches this code at all: `localFunctionDefine` has already emitted it as a C# local function carrying an explicit result type, so the arm can only fire where the delegate type is genuinely observable. And both literal SIGNS are stripped (`numericBasicLit` unwraps unary `+` as well as unary `-`): Go writes an explicitly-positive literal precisely where it pairs with a negative one, which is the comparator shape this arm exists for, and treating `+1` as a non-literal would blind the predicate to half its own arm set. Not covered, and with no measured instance: a MIXED arm set whose declared type is NARROWER than the type C# picks (`func(…) uint16` with one `0` arm and one `ushort` arm, where `ushort` widens to `int`); that needs the natural C# type of an arbitrary expression, which the predicate deliberately does not attempt. (All five table rows sit side by side in the `FuncLitUntypedConstReturn` behavioral test, so the split stays pinned to the emission rather than to this table.)
 
 A constant operator **expression** arm containing a named untyped constant counts the same as the bare reference (bytes TestMap's `invalidRune := func(r rune) rune { return utf8.MaxRune + 1 }`): the operator result keeps the wrapper type, so the inferred delegate would be `Func<int, UntypedInt>` against Map's `Func<int, int>` parameter (CS1503). The arm test (`returnArmKeepsUntypedWrapper`) walks paren/unary/binary trees for an untyped-named-const leaf, **except** when a constant fold (`overflowingConstLiteral` / `floatContextConstLiteral`) rewrites the whole arm to a plain literal — that emission is concretely typed and needs no prefix. All other gates unchanged. (Guarded by the `FuncLitUntypedConstReturn` behavioral test — the single-arm CS1503 shape, the mixed-arm CS8917 shape, an `int64` result with a beyond-int32 const arm, the const-expression arm (`return maxRune + 1`), plus literal-only and argument-position controls that must keep the plain form; output-compared vs Go.)
 

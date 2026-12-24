@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The split package of test-rid-compile-asset.ps1's SPLIT-HOOK arms. The script builds this project twice, with and
+       without SplitWindows, then packs it: lib/ carries the Windows build, as every go.* and nugetgo.* package's does,
+       and runtimes/<rid>/ the host's own. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <AssemblyName>example.com.split</AssemblyName>
+    <PackageId>nugetgo.example.com.split</PackageId>
+    <Version>1.0.0</Version>
+    <Authors>go2cs</Authors>
+    <Description>A test package; never published.</Description>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <NoWarn>$(NoWarn);NU5128;NU5100</NoWarn>
+    <DefineConstants Condition="'$(SplitWindows)' == 'true'">$(DefineConstants);SPLIT_WINDOWS</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(SplitBuilds)' != ''">
+    <None Include="$(SplitBuilds)/lib/example.com.split.dll" Pack="true" PackagePath="lib/net10.0/" />
+    <None Include="$(SplitBuilds)/$(SplitRid)/example.com.split.dll" Pack="true" PackagePath="runtimes/$(SplitRid)/lib/net10.0/" />
+    <None Include="$(SplitBuilds)/source-metadata.txt" Pack="true" PackagePath="go2cs/" />
+  </ItemGroup>
+</Project>

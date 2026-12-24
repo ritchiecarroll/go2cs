@@ -49,3 +49,38 @@ func TestRenderNestedForeignGenericArguments(t *testing.T) {
 		}
 	}
 }
+
+// The word after a function type's parameter list is its result, never part of the package path in front of it. Read as
+// one, a basic type that is also a C# keyword took the `@` a path segment takes, so go-org's
+// `type parseFn = func(*Document, int, stopFn) (int, Node)`, whose stopFn returns bool, named `go.@bool` (CS0234; hugo).
+func TestRenderFuncResultAfterOwnPackageType(t *testing.T) {
+	const doc = "go.ж<go.example.com.main_package.Document>"
+
+	cases := []struct {
+		name, goType, want string
+	}{
+		{"Bool", "func(*example.com.main_package/Document, int) bool", "System.Func<" + doc + ", nint, bool>"},
+		{"Int", "func(*example.com.main_package/Document) int", "System.Func<" + doc + ", nint>"},
+		{"Uint", "func(*example.com.main_package/Document) uint", "System.Func<" + doc + ", nuint>"},
+		{"Byte", "func(*example.com.main_package/Document) byte", "System.Func<" + doc + ", byte>"},
+		{"String", "func(*example.com.main_package/Document) string", "System.Func<" + doc + ", go.@string>"},
+		{"Error", "func(*example.com.main_package/Document) error", "System.Func<" + doc + ", go.error>"},
+		{"Float64", "func(*example.com.main_package/Document) float64", "System.Func<" + doc + ", double>"},
+		{"Slice", "func(*example.com.main_package/Document) []bool", "System.Func<" + doc + ", go.slice<bool>>"},
+		{"NestedParameter", "func(func(*example.com.main_package/Document) bool) (int, string)",
+			"System.Func<System.Func<" + doc + ", bool>, (nint, go.@string)>"},
+		{"NestedResult", "func(int) func(*example.com.main_package/Document) bool",
+			"System.Func<nint, System.Func<" + doc + ", bool>>"},
+		{"SliceElement", "[]func(*example.com.main_package/Document) bool", "go.slice<System.Func<" + doc + ", bool>>"},
+		{"ControlOwnTypeResult", "func(int) *example.com.main_package/Document", "System.Func<nint, " + doc + ">"},
+		{"ControlTwoOwnTypes", "func(*example.com.main_package/Document) *example.com.main_package/Document",
+			"System.Func<" + doc + ", " + doc + ">"},
+		{"ControlNoResult", "func(*example.com.main_package/Document)", "System.Action<" + doc + ">"},
+	}
+
+	for _, c := range cases {
+		if got := renderCSFullTypeName(c.goType, true); got != c.want {
+			t.Errorf("%s: renderCSFullTypeName(%q)\n got  %s\n want %s", c.name, c.goType, got, c.want)
+		}
+	}
+}

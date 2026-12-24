@@ -1907,11 +1907,11 @@ partial class httpᴛioFile {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (slice<fs.FileInfo>, error) Readdir(this ioFile f, nint count) => http_package.Readdir⁔(f, count);
 }
 partial class httpᴛloggingConn {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr LocalAddr(this loggingConn recvᴛ) => http_package.LocalAddr⁔(recvᴛ);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr RemoteAddr(this loggingConn recvᴛ) => http_package.RemoteAddr⁔(recvᴛ);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetDeadline(this loggingConn recvᴛ, time.Time t) => http_package.SetDeadline⁔(recvᴛ, t);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetReadDeadline(this loggingConn recvᴛ, time.Time t) => http_package.SetReadDeadline⁔(recvᴛ, t);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetWriteDeadline(this loggingConn recvᴛ, time.Time t) => http_package.SetWriteDeadline⁔(recvᴛ, t);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr LocalAddr(this loggingConn recvᴛ) => http_package.LocalAddr⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr RemoteAddr(this loggingConn recvᴛ) => http_package.RemoteAddr⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetDeadline(this loggingConn recvᴛ, time.Time t) => http_package.SetDeadline⁔(recvᴛ, t);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetReadDeadline(this loggingConn recvᴛ, time.Time t) => http_package.SetReadDeadline⁔(recvᴛ, t);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetWriteDeadline(this loggingConn recvᴛ, time.Time t) => http_package.SetWriteDeadline⁔(recvᴛ, t);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint n, error err) Write(this ref loggingConn c, slice<byte> p) => http_package.Write⁔(ref c, p);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint n, error err) Read(this ref loggingConn c, slice<byte> p) => http_package.Read⁔(ref c, p);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error /*err*/ Close(this ref loggingConn c) => http_package.Close⁔(ref c);
@@ -1943,8 +1943,8 @@ partial class httpᴛnothingWrittenError {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Unwrap(this nothingWrittenError nwe) => http_package.Unwrap⁔(nwe);
 }
 partial class httpᴛonceCloseListener {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (net.Conn, error) Accept(this onceCloseListener recvᴛ) => http_package.Accept⁔(recvᴛ);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr Addr(this onceCloseListener recvᴛ) => http_package.Addr⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (net.Conn, error) Accept(this onceCloseListener recvᴛ) => http_package.Accept⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr Addr(this onceCloseListener recvᴛ) => http_package.Addr⁔(recvᴛ);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Close(this ж<onceCloseListener> Ꮡoc) => http_package.Close⁔(Ꮡoc);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void close(this ref onceCloseListener oc) => http_package.close⁔(ref oc);
 }
@@ -1995,8 +1995,8 @@ partial class httpᴛreadTrackingBody {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Close(this ж<readTrackingBody> Ꮡr) => http_package.Close⁔(Ꮡr);
 }
 partial class httpᴛreadWriteCloserBody {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Close(this readWriteCloserBody recvᴛ) => http_package.Close⁔(recvᴛ);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Write(this readWriteCloserBody recvᴛ, slice<byte> p) => http_package.Write⁔(recvᴛ, p);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Close(this readWriteCloserBody recvᴛ) => http_package.Close⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Write(this readWriteCloserBody recvᴛ, slice<byte> p) => http_package.Write⁔(recvᴛ, p);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint n, error err) Read(this ref readWriteCloserBody b, slice<byte> p) => http_package.Read⁔(ref b, p);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error CloseWrite(this ref readWriteCloserBody b) => http_package.CloseWrite⁔(ref b);
 }

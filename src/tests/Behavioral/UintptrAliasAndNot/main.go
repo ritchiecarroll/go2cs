@@ -19,13 +19,38 @@ type nw uint
 
 type n64 uint64
 
+// A named 32-bit type beside a constant whose own arithmetic leaves int32 on the way.
+type h32 uint32
+
+type s32 int32
+
 const shift = 4
 
 func top(l int) ui { return ui(l) &^ 15 }
 
 func topNamed(l int) np { return np(l) &^ 15 }
 
+// The mask in parentheses and as arithmetic of literals, `x &^ (1<<3 - 1)`.
+func masks(w u64, y n64, x nw, p ui) {
+	fmt.Println(w&^(7), w&^(1<<3-1), w&^(8|1), w&^(1<<40-1), max(w, w&^(1<<3-1)))
+	fmt.Println(y&^(7), y&^(1<<3-1), y&^(1<<shift-1), y&^(1<<shift))
+	fmt.Println(x&^(7), x&^(1<<3-1), x&^(1<<40-1), y&^(1<<40-1), p&^(1<<40-1), p&^(1<<3-1))
+	w &^= 1<<3 - 1
+	fmt.Println(w)
+}
+
+func named32(h h32, s s32) {
+	fmt.Println(h+(1<<31-1), h-(1<<31-1), h*(1<<31-3), s-(1<<31-1), s+(1<<31-1), -s-(1<<31-2))
+	h -= 1<<31 - 1
+	s -= 1<<31 - 1
+	hs := []s32{s, 1<<31 - 1, -(1<<31 - 1)}
+	fmt.Println(h, s, hs, h == 1<<31-1, any(s-(1<<31-1)) == any(s32(1)))
+}
+
 func main() {
+	masks(1003, 1003, 1003, 1003)
+	named32(7, -9)
+
 	fmt.Println(top(37), top(16), top(0))
 
 	var a ui = 1000

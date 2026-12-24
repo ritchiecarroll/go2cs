@@ -424,7 +424,7 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 		// (dynamicTypeOperations.go): a struct signature can carry a field's backtick-quoted Go
 		// struct TAG, which can itself carry double quotes and backslashes (`json:"a\"b"`), and hex
 		// digits are the one encoding proof against every text transform between here and parsing.
-		for signature, typeName := range packageDynamicTypeNames {
+		for signature, typeName := range publishedDynamicTypeNames() {
 			lines.Add(fmt.Sprintf("[assembly: GoDynamicTypeLift(\"%s\", \"%s\")]", hex.EncodeToString([]byte(signature)), typeName))
 		}
 
@@ -1174,6 +1174,7 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 	// the file-scoped namespace, after the forwarder pass has rewritten the directives there.
 	packageInfoLines = applyShapeWitnessMethodUsings(packageInfoLines, priorMethodUsings)
 	packageInfoLines = applyPackageInfoSystemUsings(packageInfoLines)
+	packageInfoLines = rootAliasedImportInits(packageInfoLines)
 
 	// Remove trailing empty lines
 	for i := len(packageInfoLines) - 1; i >= 0; i-- {

@@ -1247,6 +1247,24 @@ alias-less generator files where the relative form resolves). This complements t
 Δ-rename, which only catches `<currentNS>.<alias>` collisions. (It recurs for any parent+sub-package import pair;
 `testing/fstest`'s conversion is the standard-library instance, and no single-package behavioral test covers it.)
 
+The sub-package need not be imported. A file that imports `image` and takes the address of a variable whose type
+`image/color` declares spells that type from the root in the box, at any depth of the type:
+
+```go
+img := image.NewRGBA(image.Rect(0, 0, 2, 2))
+c := img.RGBAAt(0, 0)
+red := &c
+```
+<!-- source: src/tests/Behavioral/TransitiveImportNameCollision/wrap/box.cs:11-13 -->
+```csharp
+var img = image.NewRGBA(image.Rect(0, 0, 2, 2));
+ref var c = ref heap<go.image.color_package.RGBA>(img.RGBAAt(0, 0), out var Ꮡc);
+var red = Ꮡc;
+```
+
+`url := *req.URL; req.URL = &url` in a file that imports `net` and `net/http` is the everyday case. The typed literal
+of a named constant type and the element type of an indexed address follow the same rule (`scopeCheckedCSTypeName`).
+
 The same collision detection must see GOROOT-VENDORED namespaces. `visitImportSpec` resolves a GOROOT package's
 `golang.org/x/…` import to its on-disk `vendor/…` path (and namespace) when the importing file lives under GOROOT, so
 `computeImportAliasRenames` applies `resolveGorootVendoredPath` to each closure path when the package lives under GOROOT
@@ -2195,14 +2213,14 @@ parameters, in any order:
 ```
 
 Three pairs stay out. An interface argument built from the type's parameters (`Merger[map[K]V]` for a `Maps[K, V]`)
-has no record form: an importer's call passes such a value through an adapter, and an importer's instantiation of a
-generic type at it is a [Known issue](../KnownIssues.md#another-packages-value-type-as-a-type-argument-where-the-type-or-its-interface-is-generic).
+has no record form: an importer's call passes such a value through an adapter, and an instantiation of a generic type at
+it takes the interface's dynamic witness, in the declaring package too (`GenericValueHomeWitness`).
 An interface that carries a shape witness is decided by the witness selection
 ([generic constraints](generic-constraints.md#the-pointer-method-idiom-t-any-pt-interface-t-m--erases-pt-and-calls-its-methods-through-a-shape-witness)).
 A pointer to a generic type is converted through an adapter that the importer mints. (Guarded by `GenericHomePairs`,
 each shape as a type argument from another package, and by `TestGenericSamePackageImplements`.)<!-- 2026-12-22, P1
 (claude/p1-generic-home-pairs): found with golang.org/x/tools internal/flow, whose MapLattice is the pair that stays
-out. -->
+out. 2026-12-23, P1: the generic type at it was refused (GO2CS2013) until claude/p1-witness-home-instance. -->
 
 ## The POINTER method set records the same way, for a different contract
 

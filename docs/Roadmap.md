@@ -190,7 +190,7 @@ Compiling is not the same as running correctly, which is what Phase 4 is for.
      c2591d5b95, read from the Phase 4 progress header of docs/ValidatedTestPackages.md, which carries
      the current figures. -->
 
-## 1.26.12.1, and the release after it {#the-next-two-releases}
+## <a id="the-next-two-releases"></a>1.26.12.1, and the release after it {#the-next-two-releases}
 <!-- 2026-11-23 .5 docs pass (P1), at master 97cca467a2: rewritten from "The next two releases" (see the provenance
      block at the top). The old section planned 1.26.11.1 and listed the release after it; the 2026-11-14 owner
      rulings it cited are in the 2026-11-15 block above. -->
@@ -258,6 +258,12 @@ planned extension.
   [roster](ValidatedTestPackages.md) row shows both. See [Platforms](#platforms).
 - **Phase 4D is planned.** It widens validation to examples, fuzz seed corpora and benchmarks
   ([below](#phase-4d-examples-fuzz-seed-corpora-and-benchmarks)).
+- **Go's own test programs are planned next.** Go's source tree also has a folder of small programs that test the
+  language itself. go2cs converts the ones that run as ordinary programs and compares what they print with Go. Most
+  match. After 1.26.12.1 the work is to cure as many of the others as is practical, silent differences first, and to
+  run the whole set for every release. Programs that test Go's own compiler or runtime are out of scope.
+  <!-- 2026-12-22, owner: clear as many of the Go conformance tests as practical after this release. The folder is
+       GOROOT/test, its programs marked // run; the counts are in the BOARD and in the lanes' tables. -->
 
 ## How the project moves: release hops
 
@@ -385,7 +391,7 @@ and the standard library's async twins add to the size; the plan to close that g
 [the next subsection](#closing-the-native-aot-size-gap).
 A build, `dotnet run` and a publish without Native AOT are not affected.
 
-### Closing the Native AOT size gap from M:N twins {#closing-the-native-aot-size-gap}
+### <a id="closing-the-native-aot-size-gap"></a>Closing the Native AOT size gap from M:N twins {#closing-the-native-aot-size-gap}
 
 The converted standard library carries [async twins](AsyncTwins.md): copies of its functions that the M:N scheduler
 runs. A Native AOT publish compiles them even for a program that never opts in to M:N, so its executable is larger

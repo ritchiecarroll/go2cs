@@ -54,6 +54,10 @@ using System.Runtime.CompilerServices;
 [assembly: GoImplement<V, Only>]
 [assembly: GoImplement<V, Sealed>(Pointer = true)]
 [assembly: GoImplement<V, Sealed>]
+[assembly: GoImplement<wrappedV, Marker>]
+[assembly: GoImplement<wrappedV, Numbered>]
+[assembly: GoImplement<wrappedV, Only>]
+[assembly: GoImplement<wrappedV, Sealed>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -67,7 +71,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AB42goKC2pKAgOyCgqiWgICmgICApoKCgpSClJS0pIKU")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AB42goKC2pKAgOyCgqiWgICmgICApoKCgpSClJS0pIKUAAkO")]
 // </GoSourcePositionMaps>
 
 namespace go.UnexportedNameIdentity;
@@ -84,6 +88,8 @@ public static partial class lib_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct wrappedCounter {}
+    internal partial struct wrappedV {}
     public partial interface Marker {}
     public partial interface Numbered {}
     public partial interface Only {}
@@ -91,6 +97,8 @@ public static partial class lib_package
     public partial struct Counter {}
     public partial struct Holder {}
     public partial struct V {}
+    public partial struct Wrapped {}
+    [GoValueClone("Held")] public partial struct WrappedCounter<T> {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

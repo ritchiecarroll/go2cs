@@ -30,6 +30,8 @@ internal struct objShellVal
 
 internal readonly struct objShellPanic;
 
+internal delegate nint objShellFunc(nint a);
+
 internal static class ErrorObjectShellTestExtensions
 {
     internal static @string Error(this objShellCode e) => "code(" + e.m_code + ")";
@@ -37,6 +39,8 @@ internal static class ErrorObjectShellTestExtensions
     internal static @string Error(this objShellVal v) => "val(" + v.N + ")";
 
     internal static @string Error(this objShellPanic _) => throw panic("boom");
+
+    internal static @string Error(this objShellFunc f) => f is null ? "nil func" : "func";
 }
 
 /// <summary>
@@ -128,6 +132,24 @@ public class ErrorObjectShellTests
         Assert.AreEqual("val(2)", shell.Error().ToString());
         Assert.AreEqual(error.As(box).Error().ToString(), shell.Error().ToString());
         Assert.AreEqual(Format(error.As(box), "T"), Format(shell, "T"));
+    }
+
+    // A func variable may hold nil. The pointer to it is not nil, and Go calls the value method on that nil func.
+    [TestMethod]
+    public void AValueReceiverOfANilFuncReachedThroughAPointerDispatches()
+    {
+        ж<objShellFunc> box = new StandardBox<objShellFunc>((objShellFunc)null!);
+
+        error shell = ObjectShell(box.GetType(), box);
+        error generic = error.As(box);
+
+        Assert.AreEqual("nil func", shell.Error().ToString());
+        Assert.AreEqual("nil func", generic.Error().ToString());
+
+        box.ValueSlot = a => a;
+
+        Assert.AreEqual("func", shell.Error().ToString());
+        Assert.AreEqual("func", generic.Error().ToString());
     }
 
     // A Go panic raised inside Error() is a Go panic where the caller meets it: fmt's catchPanic and recover() match
