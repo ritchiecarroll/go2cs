@@ -90,6 +90,9 @@ partial struct renamed /*own*/;
 // Go method set entry for 'renamed.Dec()', which own promotes from an embedded field; renamed is defined over it.
 [global::go.GoPromoted(Depth = 1)] internal static @string Dec(this renamed recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<renamed, own>(ref recvᴛ).Sealed.Dec();
 
+// Go method set entry for 'renamed.seal()', which own promotes from an embedded field; renamed is defined over it.
+[global::go.GoPromoted(Depth = 1)] [global::go.golib.GoPromotedFrom(typeof(global::go.UnexportedNameIdentity.lib_package.Sealed))] internal static @string seal(this renamed recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<renamed, own>(ref recvᴛ).Sealed.seal();
+
 partial struct renamedOwn /*own*/;
 
 // Go method set entry for 'renamedOwn.Dec()', which own promotes from an embedded field; renamedOwn is defined over it.

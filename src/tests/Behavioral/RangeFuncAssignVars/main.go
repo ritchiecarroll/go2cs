@@ -93,4 +93,6 @@ func main() {
 	blocking()
 	elements()
 	pointer(&cell{n: 1})
+
+	assignsBeforeTheCheck()
 }

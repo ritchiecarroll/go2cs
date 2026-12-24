@@ -14,16 +14,16 @@ internal static void plain() {
     // for last = range seq
     var rangeᴛ1 = new golib.RangeFuncState();
     seq([GoFunc("plain-range1")] (nint pᴛ1) => {
-        rangeᴛ1.Enter();
         last = pᴛ1;
+        rangeᴛ1.Enter();
         return rangeᴛ1.Continue();
     });
     rangeᴛ1.Exit();
     // for lastKey, lastValue = range seq2
     var rangeᴛ2 = new golib.RangeFuncState();
     seq2([GoFunc("plain-range2")] (@string pᴛ2, @string pᴛ3) => {
-        rangeᴛ2.Enter();
         (lastKey, lastValue) = (pᴛ2, pᴛ3);
+        rangeᴛ2.Enter();
         return rangeᴛ2.Continue();
     });
     rangeᴛ2.Exit();
@@ -143,6 +143,8 @@ internal static void main() {
     blocking();
     elements();
     pointer(Ꮡ(new cell(n: 1)));
+
+    assignsBeforeTheCheck();
 }
 
 } // end main_package

@@ -3820,6 +3820,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckReflectFuncOfUndeclared() => CheckTarget("ReflectFuncOfUndeclared");
 
     [TestMethod]
+    public void CheckReflectFuncTypeIdentity() => CheckTarget("ReflectFuncTypeIdentity");
+
+    [TestMethod]
     public void CheckReflectFuncTypeStringDims() => CheckTarget("ReflectFuncTypeStringDims");
 
     [TestMethod]
@@ -4070,6 +4073,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckSameNamedPackageAliases() => CheckTarget("SameNamedPackageAliases");
+
+    [TestMethod]
+    public void CheckSameNameWrapperHiddenMethod() => CheckTarget("SameNameWrapperHiddenMethod");
 
     [TestMethod]
     public void CheckSamePackageImplementNoWitness() => CheckTarget("SamePackageImplementNoWitness");

@@ -137,8 +137,8 @@ internal static void main() {
         // for i, w = range seq
         var rangeᴛ1 = new golib.RangeFuncState();
         seq([GoFunc("main-range1")] (nint pᴛ1, @string pᴛ2) => {
-            rangeᴛ1.Enter();
             (i, w) = (pᴛ1, pᴛ2);
+            rangeᴛ1.Enter();
             return rangeᴛ1.Continue();
         });
         rangeᴛ1.Exit();

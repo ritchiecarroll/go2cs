@@ -261,13 +261,14 @@ func (v *Visitor) litAttributePrefix(funcLit *ast.FuncLit) string {
 		attributes = append(attributes, "GoFunc("+csharpStringLiteral(name)+")")
 	}
 
-	// A literal's array results state their dims on its RETURN value: `[return: GoSigDims("func()([3])")] () => …`.
+	// A literal's array results state their dims on its RETURN value: `[return: GoSigDims("func()([3])")] () => …`. The same
+	// text has the directions of its channels, `[return: GoSigDims("func(<-)")] (/*<-*/channel<nint> c) => …`.
 	// golib reads it off the lambda's method (GoReflect.FuncSigDims), as a declaration's results are read off
 	// go2cs-gen's record.
 	returnList := ""
 
 	if signature, ok := v.info.TypeOf(funcLit).(*types.Signature); ok {
-		returnList = returnSigDimsAttribute(signature)
+		returnList = returnSigDimsAttribute(signature, false)
 	}
 
 	if len(attributes) == 0 {
