@@ -1746,6 +1746,11 @@ group, which go2cs refuses by name.
   name of an alias it imports (`golang/mock`), and a type named like a package beside it (`fsutil`).
   <!-- Train 39, claude/c2-jan-generic-lift-public 27716c764e (row 477), claude/c2-jan-same-name-alias 2c2ececc79 (row 478) and
        claude/c2-jan-type-named-package 84f1b3497f (row 479), all C2. CS0050 and CS0426 before, in 1.26.11.1 as well. -->
+- **A client that `ent` generates converts, builds and runs its migrations.** `ariga.io/atlas/schemahcl`, which they import, fills another
+  package's unnamed struct field with a third package's struct, `Start: r.Start`. go2cs writes that move, in both directions, wherever
+  Go assigns a value.
+  <!-- Train 39, claude/r-ent c77bd14642 (row 480, R); row ForeignUnnamedStructMove; converter foreignUnnamedStructMove.go. CS1503 before,
+       in 1.26.11.1 as well. ent v0.14.6, atlas v0.36.2. -->
 - `github.com/go-openapi/spec` builds: one unnamed struct type in the fields of two unexported structs, in two files, is one C# type.
   A struct converts through another package's chain of definitions below a generic type, `type GenInt Gen[int]` and `type GenInts GenInt`,
   and a method of a generic func type meets an interface where the type's constraint has methods, as in `github.com/stealthrocket/wazergo`.
@@ -3066,6 +3071,7 @@ changes the announcement names.
 | a6c17b39aa | A sign before a quotient of float constants folds where an integer is wanted. |
 | e2ae9a6bc4 | An unnamed struct type given to an exported generic type is public. |
 | 0be4dbf7b2, 538f8eddc1 | A package's own type may have the name of an alias it imports, or of a package beside it. |
+| c4afa7000b | A struct value moves into and out of another package's unnamed struct type. |
 
 ### Code that reads closer to Go
 
