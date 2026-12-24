@@ -267,8 +267,10 @@ fmt.Fprintf(log, "%d gophers\n", 3);    // Go calls the C# Write
   conversion already does; `go.lib` does not bring it. Give it the same version as your other `go.*` packages;
 - a place inside a class whose name ends in `_package`, in a namespace, as converted code has it.
 
-Without either, an assertion to your interface fails even when the value has every method: the two-result form reads
-false and the one-result form panics with `interface conversion`. Nothing warns at build time.
+Without `go.gen`, an assertion to your interface fails even when the value has every method, and nothing warns at build
+time: the two-result form reads false and the one-result form panics with `interface conversion`. With `go.gen` and the
+interface in another place, the build stops with [`GO2CS0023`](DiagnosticCodes.md), which names it. With go2cs 1.26.12.1
+and earlier the build does not stop there either, and the assertion fails in the same way.
 
 ```xml
 <PackageReference Include="go.gen" Version="1.26.12.1" PrivateAssets="all" />

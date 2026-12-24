@@ -95,6 +95,16 @@ public class TypeGenerator : ISourceGenerator
                     continue;
             }
 
+            // What is generated reopens the package class around the type. Anywhere else that declares another type, and
+            // this one silently keeps no generated member (GO2CS0023).
+            if (!targetSyntax.IsInPackageClass())
+            {
+                context.ReportDiagnostic(Diagnostic.Create(GeneratorDiagnostics.GoTypeOutsidePackageClass,
+                    targetSyntax.Identifier.GetLocation(), targetSyntax.Identifier.Text));
+
+                continue;
+            }
+
             string packageNamespace = targetSyntax.GetNamespaceName();
             string packageClassName = targetSyntax.GetParentClassName();
             string packageName = packageClassName.EndsWith(PackageSuffix) ? packageClassName[..^PackageSuffix.Length] : packageClassName;
