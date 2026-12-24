@@ -61,6 +61,9 @@ partial struct overNamed /*overPointer*/;
 // Go method set entry for 'overNamed.Name()', which overPointer promotes from an embedded field; overNamed is defined over it.
 [global::go.GoPromoted(Depth = 2)] internal static @string Name(this overNamed recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<overNamed, overPointer>(ref recvᴛ).Holds.Value.Gate.Name();
 
+// Go method set entry for 'overNamed.lock()', which overPointer promotes from an embedded field; overNamed is defined over it.
+[global::go.GoPromoted(Depth = 2)] [global::go.golib.GoPromotedFrom(typeof(global::go.DynamicInterfaceKeywordMethod.lib_package.Gate))] internal static @string @lock(this overNamed recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<overNamed, overPointer>(ref recvᴛ).Holds.Value.Gate.@lock();
+
 internal static void behindPointers() {
     ref var d = ref heap<lib.Door>(new lib.Door(N: "d"), out var Ꮡd);
     var h = Ꮡ(new lib.Holds(Gate: d));
