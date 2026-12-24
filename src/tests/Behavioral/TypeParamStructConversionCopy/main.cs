@@ -168,22 +168,14 @@ internal partial struct lit_type<E> /*dyn*/ {
 internal static H lit<E, H>(ref E p)
     where H : /* ~struct{V E} */ new()
 { return builtin.structcast<lit_type<E>, H>(new lit_type<E>(p.ΔCopy())); }
-internal partial struct litVar_p<E> /*dyn*/ {
-    public E V;
-}
-
-internal static H litVar<E, H>(ref litVar_p<E> p)
+internal static H litVar<E, H>(ref gen<E> p)
     where H : /* ~struct{V E} */ new()
-{ return builtin.structcast<litVar_p<E>, H>(p).ΔCopy(); }
+{ return builtin.structcast<gen<E>, H>(p).ΔCopy(); }
 
 internal static S fresh() { return new S(array<nint>([3, 4])); }
 internal static T call<T>()
     where T : /* arr */ new()
 { return builtin.structcast<S, T>(fresh()); }
-
-internal partial struct main_lv /*dyn*/ {
-    public S V;
-}
 
 internal static partial void main() {
     var x = new S(array<nint>([1, 2]));
@@ -241,7 +233,7 @@ internal static partial void main() {
     var e = new S(array<nint>([1, 2]));
     var h = lit<S, gen<S>>(ref e);
     h.V.A[0] = 63;
-    var lv = new main_lv(e.ΔClone());
+    var lv = new gen<S>(e.ΔClone());
     var hv = litVar<S, gen<S>>(ref lv);
     hv.V.A[0] = 64;
     var evalᴛ3 = call<R>();

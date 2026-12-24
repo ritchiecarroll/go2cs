@@ -28,7 +28,6 @@ using static go.main_package;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("7374727563747b41205b325d696e747d", "backLit_R0")]
-[assembly: GoDynamicTypeLift("7374727563747b5620457d", "litVar_p")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -51,7 +50,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABMawICAopCSwICiwICAosKCgpSilJDYoICAopCCkIKQgqCC0oKCgpSQwpCCkJKggKKQksCikIKigJKCkqCAAAsIkMKQlIKQ1IKClIKCgoKUgoKCgpSCgoKCgoKCgoKCgoKUgoKCgoKCgoKkgoKCgoKCgoKCpIKCgoKCgg==", "48-48:1;51-51:1", "", "", "", "146:48,147:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABMawICAopCSwICiwICAosKCgpSilJDYoICAopCCkIKQgqCC0oKCgpSQwpCCkJKggKKQksCikIKigJKCkqCAAAsIkIKQlIKQlIKClIKCgoKUgoKCgpSCgoKCgoKCgoKCgoKUgoKCgoKCgoKkgoKCgoKCgoKCpIKCgoKCgg==", "48-48:1;51-51:1", "", "", "", "146:48,147:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -71,9 +70,7 @@ public static partial class main_package
     [GoValueClone("A")] internal partial struct backLit_R0 {}
     [GoValueClone("F")] internal partial struct box<T> {}
     [GoValueClone("V")] internal partial struct gen<E> {}
-    [GoValueClone("V")] internal partial struct litVar_p<E> {}
     [GoValueClone("V")] internal partial struct lit_type<E> {}
-    [GoValueClone("V")] internal partial struct main_lv {}
     [GoValueClone("A")] public partial struct R {}
     [GoValueClone("A")] public partial struct S {}
     // </TypeAccessibility>

@@ -52,8 +52,8 @@ func clo[T arr](p *S) func() T { t := T(*p); return func() T { return t } }
 
 type gen[E any] struct{ V E }
 
-func lit[E any, H ~struct{ V E }](p *E) H                { return H(struct{ V E }{*p}) }
-func litVar[E any, H ~struct{ V E }](p *struct{ V E }) H { return H(*p) }
+func lit[E any, H ~struct{ V E }](p *E) H         { return H(struct{ V E }{*p}) }
+func litVar[E any, H ~struct{ V E }](p *gen[E]) H { return H(*p) }
 
 func fresh() S       { return S{[2]int{3, 4}} }
 func call[T arr]() T { return T(fresh()) }
@@ -112,7 +112,7 @@ func main() {
 	e := S{[2]int{1, 2}}
 	h := lit[S, gen[S]](&e)
 	h.V.A[0] = 63
-	lv := struct{ V S }{e}
+	lv := gen[S]{e}
 	hv := litVar[S, gen[S]](&lv)
 	hv.V.A[0] = 64
 	fmt.Println(h, hv, lv, e, call[R]())
