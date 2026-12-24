@@ -3319,11 +3319,6 @@ rather than answer 0. These types carry no length:
 - an array parameter or result of a method value, `reflect.TypeOf(s.M).In(0)` for a method
   `func (S) M([2]int) [3]int`, and of a method bound by reflection, `reflect.ValueOf(s).Method(0).Type().In(0)`, although
   the method expression `reflect.TypeOf(S.M)` and `reflect.TypeOf(s).Method(0).Type` carry them;
-- an array parameter or result of most methods with a pointer receiver, `reflect.TypeOf(&s).Method(0).Type.In(1)` for
-  `func (s *S) M([2]int) int`, and of a method promoted from an embedded field, and of the method expression of either,
-  `reflect.TypeOf((*S).M)`. So a server that makes a method's argument with `reflect.New(m.Type.In(1))`, as `net/rpc`
-  does, panics for an argument `[2]int` or `*[2]int` of such a method, and the server process ends; a struct argument with
-  an array field works. In go2cs 1.26.11.1 the array had length 0, and `net/rpc` answered the client with a gob error;
 - the element of a slice, map or channel parameter or result, `reflect.TypeOf(f).In(0).Elem()` for
   `func f([][2]int)`, and the same position of a func type built by `reflect.FuncOf`;
 - the element of a variadic parameter, `reflect.TypeOf(f).In(0).Elem()` for `func f(...[2]int)`;
@@ -3392,10 +3387,17 @@ named as a type argument (`reflect.TypeFor[map[[2]int]bool]().Key()`), written a
 made by `make` or a literal (`reflect.TypeOf(&m).Elem().Key()`). So does a nil slice or map of arrays the program
 converts to an interface itself: passed as an `any` argument (`reflect.TypeOf(s)`, `fmt.Printf("%T", s)`,
 `enc.Encode(s)`), assigned, declared, returned or sent as `any`, or written as an `any` field or element. A named array type (`type A4 [4]int`) knows its length. So does an array parameter or result
-of a declared function, a func literal, the method expression or `Method(i).Type` of a value receiver, a pointer to an array in that
+of a declared function, a func literal, a method expression or `Method(i).Type`, a pointer to an array in that
 position, an array parameter or result of a func-typed parameter at any depth (`reflect.TypeOf(f).In(0).In(0)`),
 and the same positions of a func type built by `reflect.FuncOf`, except the positions listed above. `String()` and
 `%T` spell those lengths as Go does.
+
+Two func types are equal only when both carry the length. For a method with an array parameter or result,
+`t.Method(i).Type == reflect.TypeOf(f)` is right when `f` holds a func, and false where Go answers true when `f` is a nil
+func variable or the other side is `reflect.TypeFor[func(*S, [2]int) int]()`. `AssignableTo` answers false in the same
+two cases, and `ConvertibleTo` panics. Compare with a func value that is not nil. For a promoted method and for most
+pointer methods this is new since go2cs 1.26.11.1, where neither side had the length: the comparison with a nil func and
+with `TypeFor` answered true there, and the one with a func that is not nil answered false.
 
 In go2cs 1.26.11.1, `Type.Len` reads these lengths as 0 instead of panicking. That answer is wrong for every
 array that is not empty: `CanConvert` from a slice of three to `[5]int` answers true, and `Convert`, `reflect.New`
@@ -3411,10 +3413,10 @@ and `reflect.Zero` build a 0-length array.
      paragraphs print [?]T and not []T since 20d027bbff, measured for the method value and the nil func value. -->
 <!-- 2026-12-24, C1 (claude/c1-jan-method-type-note, COORD's J154): the two bullets on methods and the paragraph on the
      direction in a func type. Measured at 2f38cb506a and with the published 1.26.11.1 against go run on go1.26.12: 35
-     types printed, and a net/rpc-shaped server over pointer and promoted methods. The missing records are on the method
-     the source declares; go2cs-gen's forwarders, the pointer form of a `ref` receiver and a promoted method, have none. A
-     cure of each half is on claude/c1-jan-bound-method-type and claude/c1-jan-promoted-method-dims, not merged: until a
-     nil func value, TypeFor and a method value carry the same, a cured side makes comparisons false that are true now. -->
+     types printed. The same day claude/c1-jan-method-lengths gave `Method(i).Type` and the method expression of a pointer
+     method and of a promoted one their lengths (row MethodTypeArrayLengths); the paragraph on == is its price, measured
+     with that cut. A cure for the bound method is on claude/c1-jan-bound-method-type, not merged: until a nil func value,
+     TypeFor and a method value carry the same, it makes comparisons false that are true now. -->
 
 **Workaround.** Take the type from a value (`reflect.TypeOf([4]int{})`) or use a named array type. Take the
 element type of a nil slice of arrays through its address (`reflect.TypeOf(&s).Elem().Elem()`), or pass the slice

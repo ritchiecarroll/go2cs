@@ -2509,18 +2509,19 @@ public static partial class GoReflect
     private static nint[]?[]? recordedParamDims(MethodInfo method)
     {
         MethodInfo recorded = recordedMethod(method);
-        return alignToEnd(paramDims(recorded, recorded.GetParameters()), method.GetParameters().Length);
+        nint[]?[]? dims = paramDims(recorded, recorded.GetParameters());
+
+        return dims is null || recorded == method ? dims : alignToEnd(dims, method.GetParameters().Length);
     }
 
     private static GoSigDims? recordedParamSigs(MethodInfo method)
     {
         MethodInfo recorded = recordedMethod(method);
-        int count = method.GetParameters().Length;
         GoSigDims? sig = paramSigs(recorded, recorded.GetParameters());
 
-        return sig?.NestedIns is null || sig.NestedIns.Length == count
+        return sig?.NestedIns is null || recorded == method
             ? sig
-            : new GoSigDims(null, sig.Outs, alignToEnd(sig.NestedIns, count), sig.NestedOuts);
+            : new GoSigDims(null, sig.Outs, alignToEnd(sig.NestedIns, method.GetParameters().Length), sig.NestedOuts);
     }
 
     private static readonly ConcurrentDictionary<MethodInfo, MethodInfo> s_recordedMethods = new();
@@ -2608,11 +2609,11 @@ public static partial class GoReflect
         return own;
     }
 
-    // The entries of `slots`, one method's parameters, for a form of the method with or without a receiver: the last
-    // `count` of them, after an empty one for a receiver they do not have.
-    private static T[]? alignToEnd<T>(T[]? slots, int count)
+    // The entries of `slots`, one method's parameters, for a form of the method with `count` of them: an interface's
+    // method has no receiver and its forwarder has one, whose entry is empty.
+    private static T[] alignToEnd<T>(T[] slots, int count)
     {
-        if (slots is null || slots.Length == count)
+        if (slots.Length == count)
             return slots;
 
         T[] aligned = new T[count];

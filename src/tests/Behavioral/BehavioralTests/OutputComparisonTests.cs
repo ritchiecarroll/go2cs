@@ -2285,6 +2285,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckMethodSelector() => CheckTarget("MethodSelector");
 
     [TestMethod]
+    public void CheckMethodTypeArrayLengths() => CheckTarget("MethodTypeArrayLengths");
+
+    [TestMethod]
     public void CheckMethodValueBinding() => CheckTarget("MethodValueBinding");
 
     [TestMethod]
