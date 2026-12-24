@@ -175,6 +175,36 @@ well-known modules.
   find the key. It concerned expressions whose value is beyond 32 bits; `big` alone was right, and so were types over
   `int64`, such as `time.Duration`.
   <!-- The same commit; probe ome. The published 1.26.11.1 writes the same (nint) cast. -->
+- **A constant beside a typed argument takes the type Go infers.** With `type small uint8` and
+  `func two[T any](a, b T) T`, the call `two(small(5), 200+50)` gave an `int32`, where Go gives a `small`: `%T`, a type
+  switch and the wrap at 8 bits were wrong after it. It concerned a constant expression, a sign before one, a named string
+  constant and the result of a comparison, beside an argument of your own type over a one- or two-byte number. A plain
+  number, `two(small(5), 3)`, was right.
+  <!-- Train 39, claude/c4-jan-generic-const 56a87f50c1 (row 409, C4); row GenericUntypedConstInfer, typed.go. "in every
+       release" (C4 2026-12-24 07:01Z). 2,781 calls as Go, linux/amd64; read by P3. -->
+- **A generic function copies an array also where its constraint reaches one interface twice.** In
+  `func keep[S narrow](v S)`, `w := v` shared the array of `v`, and a write to `w` showed in `v`, when `narrow` embeds
+  `labeled` and `sized`, and `sized` embeds `labeled` itself.
+  <!-- Train 39, claude/c4-jan-two-declarations b99ae4134c (row 416, C4); row GenericBodyArrayCopies, constraint.go. The
+       published 1.26.11.1 does the same (C4). The A reviewer: 43 units, 12 of them wrong before, all as Go. -->
+- **One unnamed type written in two ways is one type.** In one package, `[]struct{ A any }` and
+  `[]struct{ A interface{} }` were two types in the converted program, so an assertion or a type switch from one to the
+  other read false. The same for `byte` and `uint8`, and for an alias and the type it names.
+  [Known issues](../KnownIssues.md#an-unnamed-interface-that-embeds-another-and-one-that-writes-its-methods-out-are-two-types)
+  has the pair that is left.
+  <!-- Train 39, claude/c3-literal-type-spelling c343124c8c (row 414, C3); row LiteralTypeSpellings. Old (C3); read by P3,
+       39 cases in one package and 7 lines over two. -->
+- **A pointer to a generic struct has the unexported marker method of a type it embeds.** With
+  `type G[E any] struct{ lib.T }` and an empty `func (T) sealed() {}` in `lib`, `v.(lib.Sealed)` read false for a
+  `&G[int]{}`, and a type switch took another case. The value `G[int]{}` read true, as in Go, and so did the pointer where
+  the method returns something.
+  <!-- Train 39, claude/c3-jan-sealed-generic-pointer 2627eca530 (row 408, C3); row SealedMarkerGenericPointer. The A
+       reviewer: 14 units, 8 of them wrong before. -->
+- **Two calls that each hand several results on run in Go's order.** `fmt.Println(k(h(), f(g())), f(g2()))`, where `g` and
+  `g2` return two values that `f` takes, ran `g` before `h`. The same held inside `append`, `min`, a slice expression and an
+  assertion, and for a map literal with such a call among several assignments.
+  <!-- Train 39, claude/c4-jan-spread-order eb28bccf62 (row 410, C4); row SpreadCalleeOrder, spreadtwice.go. In every
+       release (C4). 3,887 random statements: 446 wrong before, 21 after, all of forms that Known issues lists. -->
 - **Arrays are copied where Go copies them.** With `m` a `map[string][2]int`, `if v, ok := m[k]; ok { v[0] = 9 }` wrote
   into the map, and so did a generic cache whose `Get` returns `v, ok`. A map element, a slice element and a pointer
   target that hold an array now take the value in place or as a copy, as Go does: after `m[k] = arr`, a change to `arr`
@@ -911,6 +941,12 @@ These are for code that uses `reflect` or `unsafe`. Most of them gave another an
   ```
   <!-- Train 39, merge 9553e509f5 (row 365, claude/h-defined-uintptr-pointer, H); row UnsafePointerWordRead. The
        published 1.26.11.1 gives the address of h (probe handle, linux, 2026-12-23). -->
+- **Two generic types with a method of one name keep a type each for it.** For two types such as `one[T]` and `two[T]`
+  that both have a pointer method `Send(ch chan<- T)`, the method's type in `reflect` lost its channel direction or took
+  the other's, and its array lengths were refused.
+  <!-- Train 39, claude/c1-jan-receiver-key 1ecb93f1b9 (row 407, C1); row GenericReceiversSameMethod. The A reviewer: 12
+       units word by word, 69 words right that were wrong, none the other way. The type of a BOUND method,
+       ValueOf(v).Method(i).Type(), still lacks both, for every type (J154). -->
 
 ### Go code that did not build
 
@@ -1503,6 +1539,19 @@ group, which go2cs refuses by name.
        cgo-e2e: PASS on linux-arm64 and linux-x64 (46394410319), win-x64 (46394420521), osx-arm64 and osx-x64
        (46396121903). The 1.26.11.1 notes' replace: NEWS.md, "github.com/zeebo/xxh3 converts through a copy go2cs
        carries". The fork stays in the repository for .5 for ritchiecarroll/typescript-go-cs (COORD 084023Z). -->
+
+**Types and values of your own names.**
+
+- A conversion to another package's type builds where your package has a type of the same name: `uv.Key(k)` beside a `Key`
+  of your own, as in `charm.land/bubbletea`. A type defined over a struct named `file`, `required`, `scoped` or `await` has
+  its fields, and a package variable named by a C# keyword, such as `var char = …`, builds with a large value.
+  <!-- Train 39, claude/c1-jan-foreign-name-twin f05b71691d (row 405) and claude/c1-jan-keyword-type-name 9944dbe5b5 (row
+       404), C1; claude/c3-lazy-keyword-var b5e27c284f (row 412), C3. The A reviewer: 10 units over three packages, and 92
+       keyword names. -->
+- `return 1, "a" + "b"` into a result of your own string type builds, and so do joined string constants among several
+  assignments and as the second value of a `...T` parameter.
+  <!-- Train 39, coord/day-joined-literals 328fdc25ee (row 413, COORD); row NamedStringConcat, joined.go. The published
+       1.26.11.1 stops with CS0029 and CS1503. -->
 
 **Refused by name.** Where go2cs cannot convert a construct, the conversion stops and names it, instead of writing C# that
 does not build or behaves otherwise:
@@ -2582,6 +2631,11 @@ changes the announcement names.
 | 48dfd512b0, c39c397647 | A `switch` without a value runs no second clause below a `fallthrough`. |
 | b66a3f35e0 | `time.Duration(d + s) * 2` with `d` and `s` of that type already keeps the parentheses of the conversion it drops. |
 | 1e7fe83ee9 | A constant sum of `int8`, `uint8`, `int16` or `uint16` conversions is cut to its type before a shift by a variable; a constant beyond 32 bits of a type defined over `int` keeps its type in an interface. |
+| 51c5b238e7 | A constant expression beside a typed argument of a generic function takes the inferred type, where it could make the result an `int32`. |
+| 0dbca318e4 | A generic function copies an array also where its constraint reaches one interface twice. |
+| 4339e7b8ab | One unnamed struct or interface type written in two ways, `any` and `interface{}`, is one type. |
+| f2b2c89888 | A pointer to a generic struct has the empty unexported method of a type it embeds, so an assertion to that package's interface finds it. |
+| ae073bf8a5 | A method expression through a pointer to a nil func calls the method, where it panicked. |
 
 ### `reflect` and `unsafe`
 
@@ -2621,6 +2675,7 @@ changes the announcement names.
 | 94a0ae729c | `reflect.Select` receives from and sends to a channel of a defined type, where it took it for a nil channel; `PkgPath` of an unnamed struct type is empty. |
 | f7286b9dca | `Slice` and `Slice3` of a `reflect.Value` keep a defined slice type. |
 | 099e241476 | A pointer stored in the data word of an interface's header is read under the type in its other word, as gopher-lua does for its numbers. |
+| 18d66e199d | Two generic types with a method of one name keep their own channel directions and array lengths in the method's type. |
 
 ### Go's order of evaluation
 
@@ -2634,6 +2689,7 @@ changes the announcement names.
 | 071db31282 | A range clause that assigns a map element stores under its own key. |
 | fdccea9499 | Map literal entries, multi-value calls, comma-ok forms, slice conversions and a `switch` over an array read their operands when Go does. |
 | 21a8fa2709 | A `:=` that reuses a variable stores after reads through a field, a slice and a type parameter too; `&Count` of a dot-imported variable is that variable's address. |
+| 2916b65899 | Two calls whose results each spread into another call, in one statement, keep what stands to their left ahead of them. |
 
 ### Generic code
 
@@ -2735,6 +2791,9 @@ changes the announcement names.
 | f783c27ab0 | A variable whose type comes from a package that the file does not import, such as `url := *req.URL`, builds beside an import of `net`. |
 | 250d35f1ac | `x &^ (1<<3 - 1)` with a `uint64` builds, and so does a `switch` over a concrete value with a label of an interface type. |
 | 0f0c78bd87 | A string literal passed to a `...any` method of an interface value that comes from a field builds; a type that two packages of one name both have is named in full beside one of Go's `go/` packages. |
+| 9a4b37c789 | A conversion to another package's type builds beside a type of the same name in your package. |
+| de5ce7e3da, 84bc0bf84d | A type defined over a struct named `file`, `required`, `scoped` or `await` has its fields; a package variable named by a C# keyword builds with a large value. |
+| 076d229289 | Joined string constants build as a value of your own string type in a tuple, among several results and as a later value of a `...T` parameter. |
 
 ### Code that reads closer to Go
 
@@ -2777,6 +2836,8 @@ changes the announcement names.
 | 826f66143c | A Native AOT publish in the folder of a `-recurse=nuget` program no longer stops on its libraries. |
 | 47a0ac9e6d, 9efef28fd1 | On Windows, a program that uses its own I/O completion port, as fsnotify does, runs. |
 | d0591b0e3f | Under Native AOT, `reflect.NewAt` and `Value.Convert` work for a pair of pointer types known only at run time. |
+| 116a18f704 | A Native AOT program starts sooner: its start no longer searches a large package of go2cs' own for methods. |
+| 0390b0fd59 | `errors.Is` and `reflect` work a type's kind out once. |
 
 ### Goroutines on a pool of threads (M:N, experimental)
 
