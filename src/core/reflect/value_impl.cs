@@ -829,6 +829,25 @@ internal static nint[]? windowElemDims(Value v, Kind k) {
     return k == Array ? (dims is { Length: > 1 } ? dims[1..] : null) : dims;
 }
 
+// windowValue answers the Value of a window that Slice or Slice3 took of v. A slice's window has v's OWN type, as Go's
+// `typ = (*sliceType)(unsafe.Pointer(v.typ()))` says, so a window of `type L []int` is an L with L's methods and
+// satisfies `v.Slice(1, 3).Interface().(L)`. An array's window has the type []E.
+internal static Value windowValue(Value v, Kind k, System.Type st, System.Type elemType, object window) {
+    if (k == Array) {
+        // AOT-CONSTRUCT: type-only -- P5's linux-x64 Native AOT probe (2026-12-09) passed Value.Slice and Value.Slice3 over a value-type struct nothing else instantiates
+        return makeTypedValue(window, typeof(slice<>).MakeGenericType(elemType), windowElemDims(v, k), v.flag.ro());
+    }
+    if (window.GetType() != st) {
+        if (!GoReflect.TryConvertTo(window, st, out object? named)) {
+            throw panic("reflect.Value.Slice: window is not convertible to the slice type");
+        }
+        window = named!;
+    }
+    var r = new Value(v.typ_, default!, ((flag)(uintptr)(uint8)k) | v.flag.ro());
+    r.boxed = window;
+    return r;
+}
+
 public static Value Slice(this Value v, nint i, nint j) {
     v.mustBeKind("reflect.Value.Slice"u8, reflect_package.Slice, Array, reflect_package.String);
     Kind k = v.kind();
@@ -863,8 +882,7 @@ public static Value Slice(this Value v, nint i, nint j) {
         throw panic("reflect.Value.Slice: slice index out of bounds");
     }
     object window = GoReflect.SliceWindow(liveContainer, elemType, i, j);
-    // AOT-CONSTRUCT: type-only -- P5's linux-x64 Native AOT probe (2026-12-09) passed Value.Slice over a value-type struct nothing else instantiates
-    return makeTypedValue(window, typeof(slice<>).MakeGenericType(elemType), windowElemDims(v, k), v.flag.ro());
+    return windowValue(v, k, st!, elemType, window);
 }
 
 // Slice3 is the 3-index form of the slice operation — v[i:j:k] — where k bounds the result's
@@ -899,8 +917,7 @@ public static Value Slice3(this Value v, nint i, nint j, nint k) {
         throw panic("reflect.Value.Slice3: slice index out of bounds");
     }
     object window = GoReflect.SliceWindow(liveContainer, elemType, i, j, k);
-    // AOT-CONSTRUCT: type-only -- P5's linux-x64 Native AOT probe (2026-12-09) passed Value.Slice3 over a value-type struct nothing else instantiates
-    return makeTypedValue(window, typeof(slice<>).MakeGenericType(elemType), windowElemDims(v, kind), v.flag.ro());
+    return windowValue(v, kind, st!, elemType, window);
 }
 
 // Cap returns v's capacity (v must be an Array, Chan, or Slice) through the golib container

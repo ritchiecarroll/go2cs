@@ -3730,6 +3730,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckReflectSliceAtShapes() => CheckTarget("ReflectSliceAtShapes");
 
     [TestMethod]
+    public void CheckReflectSliceKeepsDefinedType() => CheckTarget("ReflectSliceKeepsDefinedType");
+
+    [TestMethod]
     public void CheckReflectSliceLinknamePull() => CheckTarget("ReflectSliceLinknamePull");
 
     [TestMethod]
