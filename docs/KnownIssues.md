@@ -3406,7 +3406,13 @@ rather than answer 0. These types carry no length:
 - an array parameter of a func type reached through a pointer, `reflect.TypeOf(&g).Elem().In(0)` for
   `var g func([8]byte)`;
 - an array parameter or result of a method value, `reflect.TypeOf(s.M).In(0)` for a method
-  `func (S) M([2]int) [3]int`, although the method expression `reflect.TypeOf(S.M)` and `Method(0).Type` carry them;
+  `func (S) M([2]int) [3]int`, and of a method bound by reflection, `reflect.ValueOf(s).Method(0).Type().In(0)`, although
+  the method expression `reflect.TypeOf(S.M)` and `reflect.TypeOf(s).Method(0).Type` carry them;
+- an array parameter or result of most methods with a pointer receiver, `reflect.TypeOf(&s).Method(0).Type.In(1)` for
+  `func (s *S) M([2]int) int`, and of a method promoted from an embedded field, and of the method expression of either,
+  `reflect.TypeOf((*S).M)`. So a server that makes a method's argument with `reflect.New(m.Type.In(1))`, as `net/rpc`
+  does, panics for an argument `[2]int` or `*[2]int` of such a method, and the server process ends; a struct argument with
+  an array field works. In go2cs 1.26.11.1 the array had length 0, and `net/rpc` answered the client with a gob error;
 - the element of a slice, map or channel parameter or result, `reflect.TypeOf(f).In(0).Elem()` for
   `func f([][2]int)`, and the same position of a func type built by `reflect.FuncOf`;
 - the element of a variadic parameter, `reflect.TypeOf(f).In(0).Elem()` for `func f(...[2]int)`;
@@ -3422,6 +3428,13 @@ static type prints and reflects as a two-way channel. For `type Plain[T any] str
 prints `V:(chan *main.Item)(nil)`, and `reflect.TypeOf(p).Field(0).Type` and `reflect.ValueOf(p).Field(0).Type()`
 print `chan *main.Item` with `ChanDir()` answering `chan` (Go `<-chan`); `chan<- int` reads as `chan int` the same
 way. A live channel value keeps its direction: `reflect.TypeOf(p.V)` and `%T` of `p.V` print `<-chan *main.Item`.
+
+A func type loses the direction of a channel parameter or result, with no error, in these places: a func literal, a nil
+func value, a struct field, `reflect.TypeFor`, a method value, a method bound by reflection
+(`reflect.ValueOf(s).Method(0).Type()`), a promoted method, and a func type that is itself a parameter. For
+`func(<-chan int)` they print `func(chan int)`, and `In(0).ChanDir()` answers `chan`. A declared func, a method's
+`reflect.TypeOf(s).Method(0).Type` and its method expression keep the direction, so `==` and `AssignableTo` between one of
+these and one of the types above answer false where Go answers true.
 <!-- 2026-12-19, C1 (claude/c1-note2-chan-dir), COORD ruling 20261219T011139Z: documented as a known issue for .5;
      the cure (a direction attribute beside the type-argument marker, kept roomy for the array lengths above) is
      queued for .6. Measured at 2fee9c02ae with a 13-line probe (Plain[<-chan *Item], Plain[chan<- int],
@@ -3468,7 +3481,7 @@ named as a type argument (`reflect.TypeFor[map[[2]int]bool]().Key()`), written a
 made by `make` or a literal (`reflect.TypeOf(&m).Elem().Key()`). So does a nil slice or map of arrays the program
 converts to an interface itself: passed as an `any` argument (`reflect.TypeOf(s)`, `fmt.Printf("%T", s)`,
 `enc.Encode(s)`), assigned, declared, returned or sent as `any`, or written as an `any` field or element. A named array type (`type A4 [4]int`) knows its length. So does an array parameter or result
-of a declared function, a func literal, a method expression or `Method(i).Type`, a pointer to an array in that
+of a declared function, a func literal, the method expression or `Method(i).Type` of a value receiver, a pointer to an array in that
 position, an array parameter or result of a func-typed parameter at any depth (`reflect.TypeOf(f).In(0).In(0)`),
 and the same positions of a func type built by `reflect.FuncOf`, except the positions listed above. `String()` and
 `%T` spell those lengths as Go does.
@@ -3485,6 +3498,12 @@ and `reflect.Zero` build a 0-length array.
      by name except TypeFor[[4]int](), which reads 4 since the TypeFor seat (NEWS.md, "reflect.TypeFor describes an
      array type with its length"), so the first bullet names the two TypeFor forms that still refuse. The name
      paragraphs print [?]T and not []T since 20d027bbff, measured for the method value and the nil func value. -->
+<!-- 2026-12-24, C1 (claude/c1-jan-method-type-note, COORD's J154): the two bullets on methods and the paragraph on the
+     direction in a func type. Measured at 2f38cb506a and with the published 1.26.11.1 against go run on go1.26.12: 35
+     types printed, and a net/rpc-shaped server over pointer and promoted methods. The missing records are on the method
+     the source declares; go2cs-gen's forwarders, the pointer form of a `ref` receiver and a promoted method, have none. A
+     cure of each half is on claude/c1-jan-bound-method-type and claude/c1-jan-promoted-method-dims, not merged: until a
+     nil func value, TypeFor and a method value carry the same, a cured side makes comparisons false that are true now. -->
 
 **Workaround.** Take the type from a value (`reflect.TypeOf([4]int{})`) or use a named array type. Take the
 element type of a nil slice of arrays through its address (`reflect.TypeOf(&s).Elem().Elem()`), or pass the slice
