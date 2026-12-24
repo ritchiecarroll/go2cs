@@ -3292,6 +3292,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckPointerMethodConstraint() => CheckTarget("PointerMethodConstraint");
 
     [TestMethod]
+    public void CheckPointerMethodForeignConstraint() => CheckTarget("PointerMethodForeignConstraint");
+
+    [TestMethod]
     public void CheckPointerOutParameter() => CheckTarget("PointerOutParameter");
 
     [TestMethod]

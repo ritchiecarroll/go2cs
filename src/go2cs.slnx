@@ -550,6 +550,9 @@
     <Project Path="tests/Behavioral/PlainTypeGenericInterface/PlainTypeGenericInterface.csproj" />
     <Project Path="tests/Behavioral/PointerFieldStores/PointerFieldStores.csproj" />
     <Project Path="tests/Behavioral/PointerFieldWords/PointerFieldWords.csproj" />
+    <Project Path="tests/Behavioral/PointerMethodForeignConstraint/PointerMethodForeignConstraint.csproj" />
+    <Project Path="tests/Behavioral/PointerMethodForeignConstraint/base/PointerMethodForeignConstraint.base.csproj" />
+    <Project Path="tests/Behavioral/PointerMethodForeignConstraint/low/PointerMethodForeignConstraint.low.csproj" />
     <Project Path="tests/Behavioral/PointerParamDefinedAgain/PointerParamDefinedAgain.csproj" />
     <Project Path="tests/Behavioral/PromotedForeignDepth/PromotedForeignDepth.csproj" />
     <Project Path="tests/Behavioral/PromotedForeignDepth/lib/PromotedForeignDepth.lib.csproj" />

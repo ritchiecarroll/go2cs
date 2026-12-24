@@ -3242,6 +3242,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckPointerMethodConstraint() => CheckTarget("PointerMethodConstraint");
 
     [TestMethod]
+    public void CheckPointerMethodForeignConstraint() => CheckTarget("PointerMethodForeignConstraint");
+
+    [TestMethod]
     public void CheckPointerOutParameter() => CheckTarget("PointerOutParameter");
 
     [TestMethod]
