@@ -10,9 +10,15 @@ partial class main_package {
     [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
     public static void ᴛᴛinit() => global::go.builtin.initPackageOnce(typeof(main_package), static () => {
         global::go.builtin.initPackageVars(typeof(main_package));
+        initᴛfromVar();
+        initᴛfromMethod();
+        initᴛfromLiteral();
+        initᴛstackOfVar();
+        initᴛinGoroutine();
         init();
         initΔ1();
         initΔ2();
         initΔ3();
+        initΔ4();
     });
 } // end main_package
