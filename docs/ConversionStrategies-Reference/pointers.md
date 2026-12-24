@@ -5538,6 +5538,27 @@ address of a field reached through a conversion, a type whose only field address
 field of a value two ways, an element two ways, a local, and a field reached through a pointer; and by
 `TestAddressOfOperandParenthesesAreRemovedAtParse`, which pins the parsed form.)
 
+## Parentheses around a pointer variable change nothing
+Go's `(p)` is `p`. A pointer parameter has two C# names, the box `Ꮡp` and the reference `p` to what it points at, so
+the converter removes the parentheses around every variable that holds a pointer before it reads a function body, and
+`(p)` takes the box wherever `p` does:
+
+<!-- source: src/tests/Behavioral/ParenthesizedPointer/main.go:31 -->
+```go
+	x := (p)
+	x.n++
+```
+<!-- source: src/tests/Behavioral/ParenthesizedPointer/main.cs.target:64 -->
+```csharp
+    var x = Ꮡp;
+    x.n++;
+```
+A dereference, `(*p).n`, keeps its parentheses.
+
+<!-- Before it, `x := (p)` was `var x = (p);`, a copy of the struct, and a later write through x was lost; a call, a
+return, a comparison and an element did not compile. converter parenPointerNames.go; behavioral ParenthesizedPointer;
+TestAParenthesizedPointerNameEmitsAsThePlainOne. Found with hugo's common/hugio tests, `qt.New((t))`. -->
+
 ## Parentheses around a pointer method's operand change nothing
 A pointer method called on an addressable value takes the value's address, so Go's `(r).get()` is
 `(&r).get()`, exactly as `r.get()` is. Where the file is parsed, the converter removes the parentheses
