@@ -1532,7 +1532,7 @@ func (v *Visitor) emitFuncDecl(funcDecl *ast.FuncDecl) {
 				}
 
 				if i == parameters.Len()-1 && signature.Variadic() {
-					updatedSignature.WriteString("params ")
+					updatedSignature.WriteString("params " + emitParamDims(param.Type(), true))
 
 					// If parameter is a slice, convert it to a Span
 					if sliceType, ok := param.Type().(*types.Slice); ok {
@@ -2335,7 +2335,12 @@ func (v *Visitor) generateParametersSignature(signature *types.Signature, addRec
 		}
 
 		if i == parameters.Len()-1 && signature.Variadic() {
-			result.WriteString("params ")
+			// The slice's dims are its element's. The comment is read directly before the type; an attribute comes first.
+			if addRecv {
+				result.WriteString("params " + emitParamDims(param.Type(), true))
+			} else {
+				result.WriteString(emitParamDims(param.Type(), false) + "params ")
+			}
 
 			// If parameter is a slice, convert it to a Span
 			if sliceType, ok := param.Type().(*types.Slice); ok {

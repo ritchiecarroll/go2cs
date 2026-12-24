@@ -135,7 +135,8 @@ func emitGoArrayDimsAttribute(t types.Type) string {
 }
 
 // paramArrayDims is the Go array dimensions t DENOTES at a parameter position: its own when t is an
-// unnamed array type, its pointee's when t is a pointer to one, or nil.
+// unnamed array type, its pointee's when t is a pointer to one, those of the array its elements reach when t is a
+// container (containerArrayDims), or nil.
 func paramArrayDims(t types.Type) []int64 {
 	dims := arrayOfDims(t, types.Unalias)
 
@@ -145,7 +146,37 @@ func paramArrayDims(t types.Type) []int64 {
 		}
 	}
 
+	if len(dims) == 0 {
+		dims = containerArrayDims(t)
+	}
+
 	return dims
+}
+
+// containerArrayDims is the dims of the unnamed array that the elements of an unnamed slice, map, pointer or two-way
+// channel type reach, `[][2]int`, `map[string][2]int`, `*[][2]int`, or nil. They are the ones a value of the type carries
+// into an interface (typedNilContainerAccessorFor), so reflect.TypeOf(f).In(0) is the type of the argument. Elem hands
+// them down unchanged. A channel with a direction states the direction instead: a slot states one thing.
+func containerArrayDims(t types.Type) []int64 {
+	switch container := types.Unalias(t).(type) {
+	case *types.Slice:
+		if dims := sliceElemArrayDims(container); len(dims) > 0 && reachesUnnamedArray(container.Elem()) {
+			return dims
+		}
+	case *types.Chan:
+		if container.Dir() != types.SendRecv {
+			return nil
+		}
+	case *types.Map, *types.Pointer:
+	default:
+		return nil
+	}
+
+	if !reachesUnnamedArray(t) {
+		return nil
+	}
+
+	return nilPointeeDims(t)
 }
 
 // emitParamDims renders a parameter's array dims for a method or func DECLARATION as the dims comment

@@ -4557,33 +4557,35 @@ public static Type FuncOf(slice<Type> @in, slice<Type> @out, bool variadic) {
     GoSigDims?[] inSigs = new GoSigDims?[len(@in)];
     nint[]?[] outDims = new nint[]?[len(@out)];
     GoSigDims?[] outSigs = new GoSigDims?[len(@out)];
+    GoChanDir[] inDirs = new GoChanDir[len(@in)];
+    GoChanDir[] outDirs = new GoChanDir[len(@out)];
     bool anyInDims = false;
     for (nint i = 0; i < len(@in); i++) {
-        (inDims[i], inSigs[i]) = funcPositionCargo(@in[i]);
+        (inDims[i], inSigs[i], inDirs[i]) = funcPositionCargo(@in[i]);
         anyInDims |= inDims[i] is not null;
     }
     for (nint i = 0; i < len(@out); i++) {
-        (outDims[i], outSigs[i]) = funcPositionCargo(@out[i]);
+        (outDims[i], outSigs[i], outDirs[i]) = funcPositionCargo(@out[i]);
     }
-    return toType(abi.synthType(ft, null, anyInDims ? inDims : null, null, null, null, null, new GoSigDims(null, outDims, inSigs, outSigs)));
+    return toType(abi.synthType(ft, null, anyInDims ? inDims : null, null, null, inDirs, outDirs, new GoSigDims(null, outDims, inSigs, outSigs)));
 }
 
 // funcPositionCargo is the cargo a func signature position of type t carries, by the converter's own rule for a
-// parameter or a result (paramArrayDims and paramSigDims): an UNNAMED array's dims, or an unnamed pointer to one its
-// pointee's; an UNNAMED func type's own signature. A named type states its own and carries nothing here.
-private static (nint[]? dims, GoSigDims? sig) funcPositionCargo(Type t) {
+// parameter or a result (paramArrayDims, chainSigDims and chanDirSlot): the dims of the array an UNNAMED type is or its
+// elements reach, the signature of the func type it is or they reach, and a channel's direction, which stands alone. A
+// named type states its own and carries nothing here.
+private static (nint[]? dims, GoSigDims? sig, GoChanDir dir) funcPositionCargo(Type t) {
     if (len(t.Name()) != 0) {
-        return (null, null);
+        return (null, null, GoChanDir.Unstamped);
     }
     var (rt, ok) = t._<ж<rtype>>(ᐧ);
     if (!ok || rt == nil) {
-        return (null, null);
+        return (null, null, GoChanDir.Unstamped);
     }
-    Kind kind = t.Kind();
-    if (kind == Array || kind == Pointer && t.Elem().Kind() == Array && len(t.Elem().Name()) == 0) {
-        return (rt.Value.t.arrayDims, null);
+    if (chanDirOfReflectType(t) is var dir && t.Kind() == Chan && dir is GoChanDir.Recv or GoChanDir.Send) {
+        return (null, null, dir);
     }
-    return (null, abi.signatureOf(rt.common()));
+    return (rt.Value.t.arrayDims, abi.signatureOf(rt.common()), GoChanDir.Unstamped);
 }
 
 // ChanOf returns the channel type with the given direction and element type.
