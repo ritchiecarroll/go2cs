@@ -4149,8 +4149,8 @@ everything below them stays auto-converted and simply becomes unreachable.
 `Stack` had one divergence that looked like a bug: Go keeps the panicking frames alive until the
 panic completes, so `debug.Stack()` called from a deferred function *during* a panic shows the
 panicking stack, while a CLR exception pops those frames before the `finally` that runs the defers
-(sync's `TestOnceFuncPanicTraceback`). golib now snapshots the panic's origin and `Stack` appends it
-below the live frames — see *`runtime.Stack` renders a GO-shaped traceback* below.
+(sync's `TestOnceFuncPanicTraceback`). golib now snapshots the panic's origin and `Stack` puts its frames
+back where Go has them — see *`runtime.Stack` renders a GO-shaped traceback* below.
 
 **`runtime/debug`'s knobs are the same rule one package over.** `runtime/debug/stubs.go` declares
 `setGCPercent`/`setMemoryLimit`/`setMaxStack`/`setMaxThreads`/`setPanicOnFault`/`readGCStats`/
@@ -4780,8 +4780,13 @@ deferred frame. So golib snapshots the origin **once**, at the first (innermost,
 tracks which panic a deferred sequence is handling in a strictly save/restore-scoped thread-local
 (`HandledPanic`, surfaced as `GoFuncRoot.InFlightPanic`) — `recover()` clears `CapturedPanic`, but
 Go's traceback keeps showing the panicking frames for the rest of the sequence, and the strict scoping
-is what stops the value from ever going stale. `Stack` appends those frames *below* the live ones,
-which is where Go's traceback puts them too, since the deferred call runs on top of `gopanic`. Cost on
+is what stops the value from ever going stale. `Stack` prints those frames where Go's stack holds them: the
+deferred call, `panic()`, the frames the panic was raised in, then the function that deferred the call, at the line of the
+call that panicked (`collectLiveFrames`, `splicePanicLines`). They are placed by the rules of the `runtime.Callers` splice
+below; a panic those rules refuse is printed after the live frames instead, under a line `panic: <value>`. A recoverer that cuts
+the stack at `panic(`, as chi's does, then starts at the function that panicked. (Guarded by `RuntimeCallerFrames`,
+`panicframes.go`, output compared with Go.)<!-- 2026-12-24, C4 (claude/c4-day-panic-frames): before, every panic's frames were printed
+last, under `panic: <value>`, and the deferring function at its closing brace. --> Cost on
 the non-panicking path is zero: the CLR fills the trace at throw time anyway, and nothing is
 snapshotted unless a panic is actually caught.
 
@@ -4795,7 +4800,7 @@ levels. Anything the IL cannot prove keeps the frames the trace has, and an impl
 nil dereference) inside an inlinee is not covered, since a statement cannot say which instruction faulted. Nothing
 is emitted for this and nothing runs off the panic path. Guarded by GolibTests' `PanicFramesInlinedPanicTests`,
 including the controls where the IL names no single callee.
-<!-- src/core/runtime/managed_impl.cs:5755 (`INLINED PANIC SITES`), :5763 (`NEVER A GUESS. A frame is added only when the IL proves which one`);
+<!-- src/core/runtime/managed_impl.cs:5902 (`INLINED PANIC SITES`), :5910 (`NEVER A GUESS. A frame is added only when the IL proves which one`);
      src/tests/GolibTests/PanicFramesInlinedPanicTests.cs:14 (`AN EXPLICIT PANIC RAISED INSIDE A GO FUNCTION THE JIT INLINED`). -->
 
 ## `runtime.Stack(all: true)` enumerates every goroutine, and each one names the wait it is parked on
@@ -4959,6 +4964,37 @@ its `{` in a Debug build and its first statement in a Release build, never the e
 thunk's `=> `, so it cannot sit at a thunk's position even when the Go source puts both on one line. The
 behavioral `DeferThunkFrames` (tiering on) and `LineMarkerDeferEndTC0` (tiering off) pin every shape
 against `go run`.
+
+**A runtime error names the function that raised it.** Inside a deferred call Go's `runtime.Callers` finds
+`runtime.gopanic`, then the runtime functions that called it, then the function that panicked. Each panic golib raises for Go's
+runtime carries its kind (`PanicFaultKind`), and `faultFrames` gives that kind's functions and lines:
+
+| Panic | Frames under `runtime.gopanic` |
+|---|---|
+| `panic(v)` | none |
+| nil dereference | `panicmem`, `sigpanic` |
+| integer division by zero, negative shift | `panicdivide`, `panicshift` |
+| index or slice bound out of range, slice to array | `panicBounds64`, `panicBounds` |
+| failed assertion of an empty interface, of one with methods | `panicdottypeE`; `panicdottypeE`, `panicdottypeI` |
+| failed assertion to an interface, of a nil interface to one | `getitab`, `typeAssert`; `panicnildottype` |
+| write to a nil map | `mapassign` or `mapassign_fast32`, `_fast64`, `_fast64ptr`, `_faststr`, by the key's kind and the element's size |
+| send on a closed channel, by a statement or by a `select` | `chansend`, `chansend1`; `chansend`, `selectnbsend`; `selectgo` |
+| `close` of a nil or closed channel | `closechan` |
+| `make` with a size out of range | `panicmakeslicelen` or `panicmakeslicecap`, `makeslice`; `makechan` |
+
+The rest have no kind, and `Callers` lists no panicking frames for them: a nil map with a struct or array key, an unhashable key, a
+comparison of uncomparable values, an `append` past the address space. (Guarded by `RuntimeCallerFrames`, `panicframes.go`; the lines
+by repoguard's `TestRootFrameLinesMatchThePinnedGoRoot`.)
+
+**A panic that goes past functions with deferred calls keeps all its frames.** Each such function catches the panic, runs its
+deferred calls and raises it again (`GoFrame.Run`), which starts a new .NET trace, so a handler further out saw a trace that began in
+the middle: with one `defer mu.Unlock()` between the panic and the handler, `runtime.Callers` listed no panicking frame. The site now
+moves on with the panic: the next deferring function's `Run` appends the stretch between the two and becomes the site's owner
+(`PanicException.ExtendSite`). It moves only where every step is known: the `Run` that raised the panic again owned the site, and
+the new trace starts with that `Run` and its function. So do the sites of the panics beneath it, for a deferred function that recovers
+and panics again. A panic that a deferred call raises during a normal return, or one that leaves a range-over-func loop, still
+lists no frames in a handler further out. Each function passed costs a panic about 3 µs; a normal return costs what it did. (Guarded by `RuntimeCallerFrames`, `panicpath.go`.)<!-- 2026-12-24, C4 (claude/c4-day-panic-frames): only the first three had
+frames before (panic, nil dereference, division). -->
 
 **A panic a deferred Go CLOSURE raises shows Go's chain.** When a deferred call panics, the rest of the
 deferred sequence runs on top of `runtime.gopanic`, so Go's `runtime.Callers` from inside a later deferred
