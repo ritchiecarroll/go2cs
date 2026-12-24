@@ -57,12 +57,13 @@ internal static void main() {
     }
     fmt.Println(j, arr);
     j = 2;
-    foreach (var (iᴛ6, vᴛ7) in range([GoFunc("main.func1")] (Func<nint, nint, bool> yield) => {
+    var loopᴛ1 = new golib.RangeFuncLoop();
+    try { foreach (var (iᴛ6, vᴛ7) in range([GoFunc("main.func1")] (Func<nint, nint, bool> yield) => {
         _ = yield(0, 50) && yield(1, 60);
-    })) {
+    }, loopᴛ1)) {
         j = iᴛ6;
         arr[j] = vᴛ7;
-    }
+    } } catch (Exception ᒐe) when (loopᴛ1.Unwinds(ᒐe)) { throw; }
     fmt.Println(j, arr);
     var bs = new slice<rune>(3);
     j = 2;

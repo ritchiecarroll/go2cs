@@ -51,7 +51,7 @@ func interfaceCalleeForm(paramCount int, renderLambdaParams, variadicCallee bool
 		return !variadicCallee, variadicCallee
 	}
 
-	return !renderLambdaParams, renderLambdaParams && paramCount < 16
+	return !renderLambdaParams, renderLambdaParams
 }
 
 // dropInterfaceGroupCapture removes a deferred or spawned interface call's capture copies when its form is a method group

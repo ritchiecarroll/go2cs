@@ -219,7 +219,7 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 		if signatureType := v.getType(interfaceType, false); signatureType != nil && len(capturedTypeParams) == 0 && !declaresTypeParams(identType) && !witnessLift {
 			signature := liftSignature(signatureType)
 			existing := lookupDynamicTypeName(signature)
-			admissible := existing != "" && (v.inFunction || !liftNameNeedsPublicType(name) || liftDeclaredPublic(existing))
+			admissible := existing != "" && (v.inFunction || !liftNameNeedsPublicType(name) || liftDeclaredPublic(existing) || noPublicMemberNames(signatureType))
 
 			// The PRODUCTION-registry arm carries an accessibility question the same-pass arm above
 			// cannot have: its candidate may live in ANOTHER assembly, and this arm emits no
@@ -332,6 +332,7 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 
 		if t := v.getType(interfaceType, false); t != nil && shared {
 			registerDynamicTypeName(liftSignature(t), interfaceTypeName)
+			access = publicMemberLiftAccess(t, interfaceTypeName, access)
 			recordLiftDeclaredPublic(interfaceTypeName, access)
 		}
 	} else {

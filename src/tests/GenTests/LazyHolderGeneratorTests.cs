@@ -210,6 +210,35 @@ public class LazyHolderGeneratorTests
     }
 
     [TestMethod]
+    public void AVarNamedLikeACSharpKeywordKeepsItsEscape()
+    {
+        // `var char = &rule{...}` (github.com/pandatix/go-abnf): the converter writes the field as @char, and the accessor
+        // named it without the @ (CS0708).
+        Run run = Generate(Stubs, """
+            namespace go;
+
+            public static partial class word_package {
+
+            [GoLazy] partial class lazyᴛchar { internal static Box @char = new Box("CHAR"); }
+
+            [GoLazy] partial class lazyᴛlock { internal static readonly Cell<int> Ꮡlock = new Cell<int>(4); }
+            internal static ref int @lock => ref Ꮡlock.Value;
+
+            [GoLazy(Initial = true)] partial class lazyᴛbase { internal static Box @base = new Box("BASE"); }
+
+            public static string Run() => $"{@char.Name} {@lock} {@base.Name} {lazyᴛbase.initial.Name}";
+
+            } // end word_package
+            """);
+
+        Assert.IsNotNull(run.Image, Describe(run));
+        Assert.AreEqual(0, run.GeneratorDiagnostics.Length, Describe(run));
+
+        Assembly assembly = Assembly.Load(run.Image!);
+        Assert.AreEqual("CHAR 4 BASE BASE", (string)assembly.GetType("go.word_package")!.GetMethod("Run")!.Invoke(null, null)!);
+    }
+
+    [TestMethod]
     public void APartialClassWithoutGoLazyIsLeftAlone()
     {
         Run run = Generate(Stubs, Package);

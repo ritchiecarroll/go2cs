@@ -270,7 +270,7 @@ func TestRangeOverFuncBoxesItsYieldedVariablePerIteration(t *testing.T) {
 		t.Errorf("unboxedYield: an unboxed yielded variable must keep the bare foreach:\n%s", unboxed)
 	}
 
-	if strings.Contains(unboxed, TempVarMarker) || strings.Contains(unboxed, "ref heap") {
+	if strings.Contains(unboxed, "i"+TempVarMarker) || strings.Contains(unboxed, "ref heap") {
 		t.Errorf("unboxedYield: an unboxed yielded variable took a temp or a box it does not need:\n%s", unboxed)
 	}
 

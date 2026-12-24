@@ -44,4 +44,7 @@ namespace go;
 
     /// <summary>The signature dims text.</summary>
     public string Signature { get; } = signature;
+
+    /// <summary>The type a <c>ж&lt;&gt;</c> receiver holds, as <see cref="GoParamDimsAttribute.Receiver"/>.</summary>
+    public Type? Receiver { get; init; }
 }

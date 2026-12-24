@@ -214,7 +214,7 @@ is a golib slice-model capability rather than a per-GOOS hand-own (`src/core/gol
      Mprotect(b[:pagesize],
      PROT_NONE) and Munmap(b) answered `invalid argument` (the kernel was handed a managed element address); writes
      landed
-     in the copy. The native-backed arm that retires it: src/core/unsafe/unsafe.cs:2469
+     in the copy. The native-backed arm that retires it: src/core/unsafe/unsafe.cs:2503
      (`A pointer that ALIASES a GENUINELY NATIVE address yields a NATIVE-BACKED slice over that`); the door:
      src/core/golib/slice.cs:411 (`The single creation door for a native-backed slice`). -->
 
@@ -787,16 +787,19 @@ group) and is not a function of anything the managed side can see. The identity-
 *worse* than unspecified for this case — CoreCLR draws an object's identity hash from a per-thread
 PRNG, so the token is fixed per build but unrelated to the type, and the printed order flips whenever
 an unrelated edit shifts how many hashes are drawn first. `reflectPointerToken` therefore routes a
-`ж<rtype>`/`ж<abi.Type>` through `typeDescriptorOrderToken`, which packs the leading `IntPtr.Size`
-bytes of the descriptor's Go name (the one `Type.String()` prints) big-endian, so comparing tokens
-arithmetically compares the names lexically: **types that print alike token alike, and types that
-print differently order by that printed name** — stable across builds, runs and unrelated edits.
-Names agreeing over the whole packed prefix tie and fall through to fmtsort's concrete-value arm
-(Go's own "no good answer" `-1`, settled deterministically by `SortStableFunc`'s stability); matching
-Go's layout order for three or more key types is not on offer and would not be a property Go
-promises. Guarded by the fmtsort test suite (TestInterface's grouping) and the
+`ж<rtype>`/`ж<abi.Type>` through `typeDescriptorNumber`, which gives each type **a number of its own, in
+the order of the types' printed names**. A program may key a table on that number (`ugorji/go/codec`
+keys its functions on `reflect.ValueOf(t).Pointer()`), so two types may not share one, as they did while
+the number was the first eight bytes of the name: `main.User` and `main.UserID` were one. The number is
+now the name's first eight characters (the name `Type.String()` prints) read as digits in base 97, with room
+for 1,176 types between two such numbers; a hash of the whole name picks the place there, and a type whose
+place is taken gets the next free number, for the life of the process. So types whose names differ in the
+first eight characters order by name, types with one beginning order alike in every run, and no two types are
+one number. Matching Go's layout order is not on offer and would not be a property Go promises.
+Guarded by the fmtsort test suite (TestInterface's grouping) and the
 `InterfaceInheritance` behavioral test's output comparison, which is what caught the PRNG model
-landing tails.
+landing tails; and by `ReflectTypeIdentity`, which counts the numbers of 33 types with alike names and of 400
+types made at run time.
 <!-- Full derivation: [`docs/phase4/DESIGN-reflection-bridge.md`](../phase4/DESIGN-reflection-bridge.md) (internal record, unlinked 2026-10-26, OQ-1). -->
 
 **EXPORTEDNESS is a descriptor read too, and the value side had been right about it all along —
@@ -844,7 +847,7 @@ field is an embed to `reflect`* below).
 <!-- history: Anonymous first waited on field ORDER, because go2cs-gen declared the promoted-embed backing box
      after the declared fields, so struct{X; y; Inner; inner; Ptr} walked as X, y, Ptr, Inner, inner; GoFields'
      reorder by the all-fields constructor and the Anonymous projection landed together. The converter has since
-     declared embeds in place (src/go2cs/visitStructType.go:1215 `// declaration order, marked like every other embed:`). -->
+     declared embeds in place (src/go2cs/visitStructType.go:1219 `// declaration order, marked like every other embed:`). -->
 
 Guard: `tests/Behavioral/ReflectUnexportedFieldFlags`, byte-identical to `go run` — the indexed
 walk's `IsExported`/`PkgPath`/`Tag`, `FieldByName` carrying the same flags (including the blank
@@ -1384,6 +1387,31 @@ the puller's header struct is its own type:
 
 Guarded by the behavioral `ReflectTypedmemmovePull`, `ReflectMapLinknamePull` and `ReflectSliceLinknamePull`, GolibTests'
 `MapLinknameForwardTests`, and the converter's `linknameForward_test.go`.
+
+**The runtime functions that modules pull take the same bridges.** Go keeps `runtime.memhash`, `strhash`, `nanotime`,
+`cputicks`, `memclrNoHeapPointers`, `memmove`, `mallocgc` and `throw` linkable because published modules pull them, and
+names some of those modules in its own comments: ristretto, badger's cache, hashes every key with `memhash`;
+go-ethereum's clock is `nanotime`; pebble takes the buffer of every write batch from `mallocgc`. Each bridge is a public
+`runtime.GoLinkname…` function in `core/runtime/linkname_impl.cs` that calls the runtime's own function, which keeps its
+Go access. `mallocgc` answers the request those modules make, bytes with no type, with the address of a new byte slice's
+first element, so the slice taken over the address is that slice's storage; a request with a type panics by name:
+
+<!-- source: src/tests/Behavioral/RuntimeLinknamePull/main.cs:73-80 -->
+```csharp
+/*linkname*/ internal static partial @unsafe.Pointer mallocgc(uintptr size, @unsafe.Pointer typ, bool needzero) {
+    return go.runtime_package.GoLinknameMallocgc((uintptr)size, typ, needzero);
+}
+
+public static slice<byte> New(nint len, nint cap) {
+    @unsafe.Pointer ptr = mallocgc((uintptr)cap, nil, false);
+    return @unsafe.Pointer.View<byte>(ptr, 0, len, cap, 1125899906842623);
+}
+```
+
+`internal/poll`, which pulls `runtime.nanotime` too, has a body of its own for it and keeps that
+(`linknameForwardOwnBodies`). The other runtime functions a module may pull, such as `growslice`, `newarray`,
+`typedmemmove` and the `mapassign_fast` family, are not forwarded and stay stubs. Guarded by the behavioral
+`RuntimeLinknamePull`.
 
 **A pure-JMP ASSEMBLY TRAMPOLINE takes the same forwarder** (`asmTrampolines.go`).<!-- 2026-09-24 --> A bodyless
 function whose platform-selected `.s` block holds ONE instruction, a jump to a Go function, is Go's own
@@ -3782,7 +3810,7 @@ MINI-BRIDGE* above; `GoStructLayoutTests.FieldOrder_IsGoDeclarationOrder_NotMeta
      encoding/json's dominance rules are decided by DEPTH and tag, never by declaration order, and its one
      order-sensitive test (TestMarshalEmbeds) declares its single plain field first. The section then named
      declaration-order cargo as the remedy; the constructor reorder landed instead, and the converter later declared
-     embeds in place (src/go2cs/visitStructType.go:1215 `// declaration order, marked like every other embed:`). The
+     embeds in place (src/go2cs/visitStructType.go:1219 `// declaration order, marked like every other embed:`). The
      legacy property shape: src/core/golib/GoReflect.FieldAccess.cs:558 (`An embed is emitted by the converter as a partial PROPERTY`). -->
 
 ## An UNNAMED func type renders STRUCTURALLY, exactly as an unnamed struct does
@@ -4758,7 +4786,7 @@ levels. Anything the IL cannot prove keeps the frames the trace has, and an impl
 nil dereference) inside an inlinee is not covered, since a statement cannot say which instruction faulted. Nothing
 is emitted for this and nothing runs off the panic path. Guarded by GolibTests' `PanicFramesInlinedPanicTests`,
 including the controls where the IL names no single callee.
-<!-- src/core/runtime/managed_impl.cs:5642 (`INLINED PANIC SITES`), :5650 (`NEVER A GUESS. A frame is added only when the IL proves which one`);
+<!-- src/core/runtime/managed_impl.cs:5755 (`INLINED PANIC SITES`), :5763 (`NEVER A GUESS. A frame is added only when the IL proves which one`);
      src/tests/GolibTests/PanicFramesInlinedPanicTests.cs:14 (`AN EXPLICIT PANIC RAISED INSIDE A GO FUNCTION THE JIT INLINED`). -->
 
 ## `runtime.Stack(all: true)` enumerates every goroutine, and each one names the wait it is parked on
@@ -5203,7 +5231,22 @@ declaration order — and the converter's `Δ` counter follows that same order (
 probe), so `initΔK` → `init.K` is exact. Only package initialization is renamed: a module-initializer
 method, or, outside the standard library, a static parameterless method of a package class that declares
 `ᴛᴛinit` (Go reserves `init` at package scope, so nothing else there is spelled that way). A Go method or
-helper spelled `init` keeps its name, and the converter's import hooks (`initᴛᴛimport…`) never match.
+helper spelled `init` keeps its name, and the converter's import hooks (`initᴛᴛimport…`) never match. A variable that
+Go's dependency order initializes in a method of its own, `initᴛname`, is in Go's `init` as well.
+
+**What runs the initialization is no frame.** Outside the standard library a package's generated `ᴛᴛinit` runs it, called by
+the C# entry point and through `ᴛᴛinitImports`. Go has `runtime.doInit1`, `runtime.doInit` and `runtime.main` there: those are
+what `runtime.Callers` answers, with Go's lines, and a printed stack ends at the initializer, as Go's does. Any other
+frame in a generated file (`*.g.cs`, `package_init.cs`, `package_info.cs`) has the position `<autogenerated>:1`, Go's own words
+for a function its compiler makes, and never the path of the machine that built the program.
+<!-- 2026-12-24, C4 (claude/c4-jan-init-frames): at 2f38cb506a a debug.Stack() in an initializer listed main.ᴛᴛinit.func0(), main.ᴛᴛinit() and main.main(),
+     each with the full path of a generated file on the machine that built the program; Go's test/fixedbugs/issue29919 stopped on it, and passed with 1.26.11.1.
+     The main goroutine's runtime.main beneath main.main: the same day, C5 (claude/c5-callers-below-main), below. -->
+
+Beneath `main.main` stand `runtime.main`, at the line that calls it, and `runtime.goexit`. The walk of the main goroutine adds
+them where `main.main` is its bottom frame, so `CallersFrames` answers `more` true with `main.main`, as in Go. A loop that
+stops where `more` is false never looks at the last frame: that is how `github.com/sirupsen/logrus` looks for the caller of a
+log call, and a call directly in `main` had none. A printed stack ends at `main.main`, as Go's does (row `CallersBelowMain`).
 
 **Limit, stated rather than guarded.** A literal in a var initializer has no recorded counter (it is
 outside every function declaration), so its `N` is Roslyn's 0-based lambda ordinal within the static
@@ -5212,9 +5255,9 @@ files, the order Roslyn merges them into the one static constructor and Go's pac
 differ.
 
 **Guards.** `InitFrameNameTests` (GolibTests) pins each shape against hand-written stand-ins, the
-plain init functions of a package class with `ᴛᴛinit` included, with a plain method named `init` on a
-class without one as the control; the `InitFrameNames` behavioral project compares a three-file
-program's frame names with `go run`.
+plain init functions of a package class with `ᴛᴛinit` included and the stack beneath them, with a plain method named `init` on a
+class without one as the control; the `InitFrameNames` behavioral project compares a program's frame
+names, and the stacks of its initialization, with `go run`; repoguard's `TestRootFrameLinesMatchThePinnedGoRoot` holds the lines.
 
 ## `codegen-liveness` — a frame holds what Go has already dropped
 
@@ -5486,7 +5529,7 @@ exactly what the descriptor's **dims cargo** already carries for every declared 
 construction is the `(managed type, dims)` pair `abi.TypeOf` reaches from a live `[n]T` value. The hand-own
 `reflect/value_impl.cs` builds it, beside its sibling constructor `PointerTo`:
 
-<!-- source: src/core/reflect/value_impl.cs:4252-4274 -->
+<!-- source: src/core/reflect/value_impl.cs:4280-4302 -->
 ```csharp
 public static Type ArrayOf(nint length, Type elem) {
     if (length < 0) {
@@ -5627,7 +5670,7 @@ twice, in two contexts, the lift with the ordinal-least assembly-qualified name 
 result does not depend on load order; `==` between those two lifts already splits (the cross-context
 anonymous-lift identity split). Under trimming the index roots nothing: a lift the trimmer removed has no
 values and is not a candidate, so minting is the right answer for it.
-<!-- 2026-12-09, R-STRUCTOF-EQ (P4). src/core/reflect/value_impl.cs:4710 `SynthesizeStructType(synth, pkgpath, programStructOfShape)`;
+<!-- 2026-12-09, R-STRUCTOF-EQ (P4). src/core/reflect/value_impl.cs:4738 `SynthesizeStructType(synth, pkgpath, programStructOfShape)`;
      the resolver overload in src/core/golib/GoStructSynthesis.cs. Until this seat the list below opened with
      "1. Interning is StructOf-local": the lift and the minted type were different CLR types, so == was false
      where Go answers true, while AssignableTo, ConvertibleTo, Convert and assignment already behaved. -->

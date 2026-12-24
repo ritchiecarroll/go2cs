@@ -101,6 +101,11 @@ func (v *Visitor) nativeFieldArrayViewOf(callExpr *ast.CallExpr, arg ast.Expr) (
 		return nativeFieldArrayView{}, false
 	}
 
+	// An interface has no bytes to view. Its two words are read by the element doors (arrayPointerElementDoor.go).
+	if iface, _ := isInterface(v.info.TypeOf(unary.X)); iface {
+		return nativeFieldArrayView{}, false
+	}
+
 	return nativeFieldArrayView{field: unary, elem: targetArr.Elem(), length: targetArr.Len()}, true
 }
 

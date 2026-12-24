@@ -133,3 +133,30 @@ func TestDottedDigitPathSegmentIsOneNamespaceLevel(t *testing.T) {
 		t.Fatalf("scanned %d emitted sources: the fixture no longer emits both packages and their package_info", scanned)
 	}
 }
+
+// A FIRST part that starts with a digit has no part to join (github.com/42wim/httpsig, 9fans.net/go, a directory `7z`) and
+// takes the underscore alone, on both sides. The DigitPathElement row builds and runs one.
+func TestLeadingDigitPathSegmentIsOneNamespaceLevel(t *testing.T) {
+	for element, want := range map[string]string{
+		"42wim":     "_42wim",
+		"7z":        "_7z",
+		"9fans.net": "_9fans.net",
+		"0.1.2":     "_0_1_2",
+		"3d-tiles":  "_3d_tiles",
+		"v1.0.0":    "v1_0_0",
+		"yaml.v3":   "yaml.v3",
+		"x86":       "x86",
+	} {
+		if got := getSanitizedImport(element); got != want {
+			t.Errorf("the import side spells %q as %q, want %q", element, got, want)
+		}
+
+		if got := getCoreSanitizedIdentifier(joinDigitLeadingParts(element)); got != want {
+			t.Errorf("the declaration side spells %q as %q, want %q", element, got, want)
+		}
+
+		if got := getSanitizedImport(want); got != want {
+			t.Errorf("%q is not stable: spelled again it reads %q", want, got)
+		}
+	}
+}

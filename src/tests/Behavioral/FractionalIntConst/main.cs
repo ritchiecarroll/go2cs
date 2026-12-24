@@ -15,6 +15,7 @@ partial struct sample {
 }
 
 internal static UntypedFloat rate => 0.29;
+internal static UntypedFloat half => 0.5;
 
 internal static int64 take(int64 n) { return n; }
 
@@ -79,10 +80,31 @@ internal static void places() {
     fmt.Println((nint)(typed), (nint)(/* 2.0/0.5 + typed */ 33L), (nint)(/* (0.5 * 4) * typed */ 58L));
 }
 
+internal static void quotients(nint x) {
+    nint a = (nint)(/* 6 / 2.0 */ 3L);
+    uint8 b = (uint8)(/* 6.0 / 2 */ 3UL);
+    percent c = (nint)(/* 8 / 2.0 * 3 */ 12L);
+    uint64 d = /* 1 / half */ 2UL;
+    var list = slice<nint>([(nint)(/* 9 / 3.0 */ 3L), x + (nint)(/* 6 / 2.0 */ 3L)]);
+    var third = [GoFunc("quotients.func1")] nint () => (nint)(/* 6 / 2.0 */ 3L);
+    fmt.Println(a, b, c, d, list, take(/* 8 / 2.0 */ 4L), (uint8)(b << (int)(4 / 2.0D)), third());
+    fmt.Printf("%T\n"u8, (third).OrTypedNilFunc());
+
+    switch (x) {
+    case var ᴛ when ᴛ == (nint)(/* 6 / 2.0 */ 3L): {
+        fmt.Println("three");
+        break;
+    }}
+
+    array<nint> Δarray = new(3); /* 6 / 2.0D */
+    fmt.Println(len(Δarray), Δarray[(nint)(/* 4 / 2.0 */ 2L)]);
+}
+
 internal static void main() {
     conversions();
     operands(3, 3);
     places();
+    quotients(3);
 }
 
 } // end main_package

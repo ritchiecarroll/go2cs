@@ -370,10 +370,6 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 
 	if recordable {
 		closedCarrier = closedCarrierRouteOf(targetType, interfaceType, v.pkg)
-
-		if closedCarrier == closedCarrierRefused {
-			v.warnClosedCarrierPromoted(targetType, interfaceType)
-		}
 	}
 
 	// A VALUE conversion of a FOREIGN type to a LOCAL interface (os.Signal is DOWNSTREAM
@@ -980,7 +976,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 					simpleTarget = simpleTarget[idx+1:]
 				}
 
-				adapterSource = getSanitizedIdentifier(pkg.Name()) + "_" + simpleTarget
+				adapterSource = adapterPackagePrefix(pkg) + simpleTarget
 				adapterSourceIdentity = targetTypeName
 			}
 		} else if prefix := v.foreignAnonymousLiftPrefix(targetType, targetTypeName, whiteboxProductionTarget); prefix != "" {
@@ -1022,7 +1018,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 		// Another package's type is named with its package in front, as every adapter of a foreign type is.
 		if named := plainNamedTarget(targetType); named.Obj().Pkg() != nil && (named.Obj().Pkg() != v.pkg || whiteboxProductionTarget) {
 			_, simpleTarget := splitAdapterStructReference(targetTypeName)
-			adapterTarget, identity = getSanitizedIdentifier(named.Obj().Pkg().Name())+"_"+simpleTarget, targetTypeName
+			adapterTarget, identity = adapterPackagePrefix(named.Obj().Pkg())+simpleTarget, targetTypeName
 		}
 
 		if pointerTarget {
@@ -1064,7 +1060,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 					simpleTarget = simpleTarget[idx+1:]
 				}
 
-				qualifiedTarget = getSanitizedIdentifier(pkg.Name()) + "_" + simpleTarget
+				qualifiedTarget = adapterPackagePrefix(pkg) + simpleTarget
 				qualifiedIdentity = targetTypeName
 			}
 		}
@@ -1363,7 +1359,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 						simpleTarget = simpleTarget[idx+1:]
 					}
 
-					qualifiedTarget := getSanitizedIdentifier(pkg.Name()) + "_" + simpleTarget + typeArgs
+					qualifiedTarget := adapterPackagePrefix(pkg) + simpleTarget + typeArgs
 
 					// Two closed instantiations of one pair compose this one name, so each site carries its own number.
 					ordinal := ""
@@ -1599,6 +1595,10 @@ func (v *Visitor) genericAdapterTypeArguments(targetType types.Type) string {
 	for i := range named.TypeArgs().Len() {
 		args[i] = v.getCSharpTypeName(named.TypeArgs().At(i))
 	}
+
+	// The adapter is generic over the definition's C# parameters, so a definition that carries witness parameters takes
+	// the witnesses of the arguments too (wazergo's `contextualizedGoModuleFunction[T Module]`).
+	args = append(args, v.shapeWitnessInstanceArgs(named.Origin().Obj(), named.TypeArgs(), shapeWitnessCSharp)...)
 
 	return "<" + strings.Join(args, ", ") + ">"
 }
@@ -2796,6 +2796,13 @@ func constraintInterfaceTakesImplementer(interfaceType types.Type) bool {
 	}
 
 	return iface != nil && iface.NumMethods() > 0 && len(constraintTermTypes(iface)) > 0
+}
+
+// adapterPackagePrefix returns the prefix of an adapter's name for a type of another package, `<package>_`. go2cs-gen cuts
+// it from the package's class (ForeignPackagePrefix), `builtin_package`, which is the Go name as it is. So no rename that
+// a bare use of the name takes belongs here: `Δbuiltin_JsonEncoderжEncoder` was declared by nobody (CS0246, nats.go).
+func adapterPackagePrefix(pkg *types.Package) string {
+	return pkg.Name() + "_"
 }
 
 // foreignAnonymousLiftPrefix returns the adapter-name prefix go2cs-gen composes for a source value whose type is an

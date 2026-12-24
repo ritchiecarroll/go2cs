@@ -1377,17 +1377,25 @@ func (v *Visitor) emitFuncDecl(funcDecl *ast.FuncDecl) {
 					sliceType = "sslice"
 				}
 
+				// The body reads the name the variable analysis gave the parameter, which is another one where it is the name of an
+				// imported package the function's signature or body uses (`func add(chunks ...chunks.Meta)`: chunksΔ1).
+				localName := param.Name()
+
+				if adjusted, ok := v.varNames[param]; ok && adjusted != "" {
+					localName = adjusted
+				}
+
 				// A pack whose only use is a forward binds the pack itself (see packForwardOnly).
 				if v.packForwardOnly[param] {
 					if v.options.preferVarDecl {
-						v.writeString(resultParameters, "%s%svar %s = %s;", v.newline, v.indent(v.indentLevel+1), getSanitizedIdentifier(param.Name()), getVariadicParamName(param))
+						v.writeString(resultParameters, "%s%svar %s = %s;", v.newline, v.indent(v.indentLevel+1), getSanitizedIdentifier(localName), getVariadicParamName(param))
 					} else {
-						v.writeString(resultParameters, "%s%svariadic<%s> %s = %s;", v.newline, v.indent(v.indentLevel+1), v.getCSharpTypeName(param.Type().(*types.Slice).Elem()), getSanitizedIdentifier(param.Name()), getVariadicParamName(param))
+						v.writeString(resultParameters, "%s%svariadic<%s> %s = %s;", v.newline, v.indent(v.indentLevel+1), v.getCSharpTypeName(param.Type().(*types.Slice).Elem()), getSanitizedIdentifier(localName), getVariadicParamName(param))
 					}
 				} else if v.options.preferVarDecl {
-					v.writeString(resultParameters, "%s%svar %s = %s.%s();", v.newline, v.indent(v.indentLevel+1), getSanitizedIdentifier(param.Name()), getVariadicParamName(param), sliceMethod)
+					v.writeString(resultParameters, "%s%svar %s = %s.%s();", v.newline, v.indent(v.indentLevel+1), getSanitizedIdentifier(localName), getVariadicParamName(param), sliceMethod)
 				} else {
-					v.writeString(resultParameters, "%s%s%s<%s> %s = %s.%s();", v.newline, v.indent(v.indentLevel+1), sliceType, v.getCSharpTypeName(param.Type().(*types.Slice).Elem()), getSanitizedIdentifier(param.Name()), getVariadicParamName(param), sliceMethod)
+					v.writeString(resultParameters, "%s%s%s<%s> %s = %s.%s();", v.newline, v.indent(v.indentLevel+1), sliceType, v.getCSharpTypeName(param.Type().(*types.Slice).Elem()), getSanitizedIdentifier(localName), getVariadicParamName(param), sliceMethod)
 				}
 
 			}
@@ -2946,6 +2954,28 @@ var linknameForwardTargets = map[string]bool{
 	// each (linknameForwardBridges, linknameForwardBridgeOverBody).
 	"syscall.getsockopt": true,
 	"syscall.setsockopt": true,
+	// The runtime functions published modules pull (their "hall of shame" comments in Go's runtime name them), each
+	// answered by a hand-owned bridge in runtime/linkname_impl.cs. memhash, nanotime, cputicks and
+	// memclrNoHeapPointers: github.com/dgraph-io/ristretto's z/rtutil.go, which hashes every key badger touches.
+	// nanotime: github.com/ethereum/go-ethereum's common/mclock. mallocgc with no type: the byte buffers of
+	// github.com/cockroachdb/pebble's internal/rawalloc (every write batch) and github.com/bytedance/gopkg's dirtmake.
+	// memmove, strhash and throw: pebble, wazero, sonic and ristretto.
+	"runtime.memhash":              true,
+	"runtime.strhash":              true,
+	"runtime.nanotime":             true,
+	"runtime.cputicks":             true,
+	"runtime.memclrNoHeapPointers": true,
+	"runtime.memmove":              true,
+	"runtime.mallocgc":             true,
+	"runtime.throw":                true,
+}
+
+// linknameForwardOwnBodies names the pulls that are NOT forwarded because the pulling package answers them itself, in
+// a hand-owned companion: a forwarder's body beside that one would be a second body for one partial method (CS0757).
+// Keyed by the forward row, then by the pulling package; the value is the pulling package's own name for the symbol.
+// TestLinknameForwardOwnBodiesHoldTheirBody requires each entry's companion to declare the body.
+var linknameForwardOwnBodies = map[string]map[string]string{
+	"runtime.nanotime": {"internal/poll": "runtimeNano"},
 }
 
 // linknameForwardHandleElsewhere names linknameForwardTargets rows that packageFuncAccess widens
@@ -3001,6 +3031,10 @@ var linknameForwardDefinitions = map[string]string{
 // MakeMapWithSize, SetMapIndex, MapIndex, New) and refuses by name where a word names nothing it can resolve.
 //
 // reflect2's slice pulls, unsafe_NewArray and typedslicecopy, answer through MakeSlice, and SliceAt and Copy.
+//
+// The runtime rows answer through runtime's own companions (hash_impl.cs, memmove_impl.cs, cputicks_impl.cs,
+// panic_impl.cs) and, for mallocgc, through a new byte slice: the one request it answers is the pullers' own, bytes
+// with no type.
 var linknameForwardBridges = map[string]string{
 	"reflect.typedmemmove": "reflect.GoLinknameTypedmemmove",
 	"reflect.mapiterinit":  "reflect.GoLinknameMapiterinit",
@@ -3015,6 +3049,15 @@ var linknameForwardBridges = map[string]string{
 
 	"reflect.unsafe_NewArray": "reflect.GoLinknameUnsafeNewArray",
 	"reflect.typedslicecopy":  "reflect.GoLinknameTypedslicecopy",
+
+	"runtime.memhash":              "runtime.GoLinknameMemhash",
+	"runtime.strhash":              "runtime.GoLinknameStrhash",
+	"runtime.nanotime":             "runtime.GoLinknameNanotime",
+	"runtime.cputicks":             "runtime.GoLinknameCputicks",
+	"runtime.memclrNoHeapPointers": "runtime.GoLinknameMemclrNoHeapPointers",
+	"runtime.memmove":              "runtime.GoLinknameMemmove",
+	"runtime.mallocgc":             "runtime.GoLinknameMallocgc",
+	"runtime.throw":                "runtime.GoLinknameThrow",
 }
 
 // linknameForwardPushOnly names linknameForwardBridges rows whose target Go's reflect does NOT DECLARE at all: the
@@ -3034,11 +3077,17 @@ var linknameForwardPushOnly = map[string]string{
 // syscall.getsockopt takes a *_Socklen where golang.org/x/net passes a *uint32, which is the same case.
 // syscall.setsockopt's own signature is the puller's, and it is here so that the pair is answered in one place and the
 // generated wrapper keeps its Go access. Explicit rows naming the target, never a general loosening of the bodyless
-// rule (COORD's T36 ruling (c)).
+// rule (COORD's T36 ruling (c)). The runtime rows: mallocgc's body is Go's own allocator over memory a managed process
+// does not have, throw's is hand-owned (panic_impl.cs), cputicks has a body on some architectures and none on others,
+// and nanotime stands with them so that the runtime's own functions keep their Go access.
 var linknameForwardBridgeOverBody = map[string]bool{
 	"reflect.mapassign":  true,
 	"syscall.getsockopt": true,
 	"syscall.setsockopt": true,
+	"runtime.nanotime":   true,
+	"runtime.cputicks":   true,
+	"runtime.mallocgc":   true,
+	"runtime.throw":      true,
 }
 
 // linknameBridgeIterWords is a linknameForwardBridgeShapes parameter element that is not a basic kind: a pointer to a
@@ -3107,6 +3156,22 @@ var linknameForwardBridgeShapes = map[string]linknameBridgeShape{
 	"syscall.getsockopt": {params: []types.BasicKind{types.Int, types.Int, types.Int, types.UnsafePointer, linknameBridgeUint32Pointer}, results: []types.BasicKind{linknameBridgeError}},
 	// func syscall_setsockopt(s, level, name int, val unsafe.Pointer, vallen uintptr) error
 	"syscall.setsockopt": {params: []types.BasicKind{types.Int, types.Int, types.Int, types.UnsafePointer, types.Uintptr}, results: []types.BasicKind{linknameBridgeError}},
+	// func memhash(p unsafe.Pointer, h, s uintptr) uintptr
+	"runtime.memhash": {params: []types.BasicKind{types.UnsafePointer, types.Uintptr, types.Uintptr}, results: []types.BasicKind{types.Uintptr}},
+	// func strhash(p unsafe.Pointer, h uintptr) uintptr
+	"runtime.strhash": {params: []types.BasicKind{types.UnsafePointer, types.Uintptr}, results: []types.BasicKind{types.Uintptr}},
+	// func nanotime() int64
+	"runtime.nanotime": {params: []types.BasicKind{}, results: []types.BasicKind{types.Int64}},
+	// func cputicks() int64
+	"runtime.cputicks": {params: []types.BasicKind{}, results: []types.BasicKind{types.Int64}},
+	// func memclrNoHeapPointers(p unsafe.Pointer, n uintptr)
+	"runtime.memclrNoHeapPointers": {params: []types.BasicKind{types.UnsafePointer, types.Uintptr}},
+	// func memmove(to, from unsafe.Pointer, n uintptr)
+	"runtime.memmove": {params: []types.BasicKind{types.UnsafePointer, types.UnsafePointer, types.Uintptr}},
+	// func mallocgc(size uintptr, typ unsafe.Pointer, needzero bool) unsafe.Pointer
+	"runtime.mallocgc": {params: []types.BasicKind{types.Uintptr, types.UnsafePointer, types.Bool}, results: []types.BasicKind{types.UnsafePointer}},
+	// func throw(s string)
+	"runtime.throw": {params: []types.BasicKind{types.String}},
 }
 
 // linknameBridgeShapeHolds reports whether a pull's own declaration has the one shape its bridge answers.
@@ -3400,6 +3465,11 @@ func (v *Visitor) funcLinknameForward(funcDecl *ast.FuncDecl) (alias string, tar
 		}
 
 		if !linknameForwardTargets[target] {
+			return "", "", false
+		}
+
+		// A package that answers this pull in its own companion keeps that body.
+		if _, hasOwnBody := linknameForwardOwnBodies[target][currentPackagePath]; hasOwnBody {
 			return "", "", false
 		}
 

@@ -48,4 +48,10 @@ namespace go;
 
     /// <summary>The Go array dims, outermost first (the pointee's for a pointer to an array).</summary>
     public long[] Dims { get; } = dims;
+
+    /// <summary>
+    /// The open definition of the type a <c>ж&lt;&gt;</c> receiver holds, where two generic types of the declaring type's
+    /// package have a method of this name and the key alone matches both; else null.
+    /// </summary>
+    public Type? Receiver { get; init; }
 }

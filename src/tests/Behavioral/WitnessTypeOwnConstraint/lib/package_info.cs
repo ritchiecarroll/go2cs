@@ -64,6 +64,7 @@ using System.Runtime.CompilerServices;
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("hidden.go", "hidden.cs", "AA4QwoKUptAADArCgpSm0AAMCsKClKbSgqawgAAJCtCkoA==")]
 [assembly: GoPositionMap("lib.go", "lib.cs", "ABYcooKClKjSgqKCpqjQptAACQrQpKCU0oKUAAoQ0oKmoNqClJS+oJaygqaylKSmoA==")]
+[assembly: GoPositionMap("twice.go", "twice.cs", "ACI2wKaQ")]
 // </GoSourcePositionMaps>
 
 namespace go.WitnessTypeOwnConstraint;
@@ -82,12 +83,17 @@ public static partial class lib_package
     // <TypeAccessibility>
     [GoTypeArgs("S")] internal partial struct heap<S, SΔheap_S> {}
     public partial interface Both {}
+    public partial interface Labeled {}
     public partial interface Labeler {}
+    public partial interface Marked {}
+    public partial interface Sender {}
+    public partial interface Stamped {}
     public partial interface heap_S {}
     public partial interface narrow {}
     public partial interface stack_S {}
     [GoTypeArgs("S")] public partial struct Holder<S, SΔLabeler> {}
     public partial struct Item {}
+    [GoTypeArgs("S")] [GoValueClone("ΔS")] public partial struct Seal<S, SΔStamped> {}
     [GoTypeArgs("S")] public partial struct Shelf<S, SΔBoth, SΔLabeler> {}
     [GoTypeArgs("S")] public partial struct Wide<S, SΔBoth, SΔLabeler> {}
     [GoTypeArgs("S")] public partial struct Yard<S, SΔBoth, SΔnarrow> {}
@@ -112,7 +118,10 @@ public static partial class lib_package
 
     // <ShapeWitnesses>
     public interface BothΔshape<T> : LabelerΔshape<T> { static abstract nint Size(T self); }
+    public interface LabeledΔshape<T> { static abstract @string Label(T self); static abstract @string Mark(T self); }
     public interface LabelerΔshape<T> { static abstract @string Label(T self); }
+    public interface MarkedΔshape<T> { static abstract @string Mark(T self); static abstract nint Size(T self); }
+    public interface StampedΔshape<T> : LabeledΔshape<T>, MarkedΔshape<T> { new static abstract @string Mark(T self); }
     public interface heap_SΔshape<T> { static abstract @string Label(T self); }
     public interface narrowΔshape<T> { static abstract nint Size(T self); }
     public interface stack_SΔshape<T> { static abstract nint Size(T self); }
@@ -120,8 +129,12 @@ public static partial class lib_package
     public readonly partial struct BothΔshapeOf<T> : BothΔshape<T> where T : Both { public static @string Label(T self) => self.Label(); public static nint Size(T self) => self.Size(); }
     public readonly partial struct ItemжBothΔshape : BothΔshape<ж<Item>> { public static @string Label(ж<Item> self) => self.Label(); public static nint Size(ж<Item> self) => self.Size(); }
     public readonly partial struct ItemжLabelerΔshape : LabelerΔshape<ж<Item>> { public static @string Label(ж<Item> self) => self.Label(); }
+    public readonly partial struct LabeledΔshapeOf<T> : LabeledΔshape<T> where T : Labeled { public static @string Label(T self) => self.Label(); public static @string Mark(T self) => self.Mark(); }
     public readonly partial struct LabelerΔshapeDyn<T> : LabelerΔshape<T> { static global::System.Func<T, @string> ᴛLabel; public static @string Label(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛLabel, typeof(T), "Label")(self); }
     public readonly partial struct LabelerΔshapeOf<T> : LabelerΔshape<T> where T : Labeler { public static @string Label(T self) => self.Label(); }
+    public readonly partial struct MarkedΔshapeOf<T> : MarkedΔshape<T> where T : Marked { public static @string Mark(T self) => self.Mark(); public static nint Size(T self) => self.Size(); }
+    public readonly partial struct StampedΔshapeDyn<T> : StampedΔshape<T> { static global::System.Func<T, @string> ᴛLabel; public static @string Label(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛLabel, typeof(T), "Label")(self); static global::System.Func<T, @string> ᴛMark; public static @string Mark(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛMark, typeof(T), "Mark")(self); static global::System.Func<T, nint> ᴛSize; public static nint Size(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛSize, typeof(T), "Size")(self); }
+    public readonly partial struct StampedΔshapeOf<T> : StampedΔshape<T> where T : Stamped { public static @string Label(T self) => self.Label(); public static @string Mark(T self) => self.Mark(); public static nint Size(T self) => self.Size(); }
     public readonly partial struct heap_SΔshapeDyn<T> : heap_SΔshape<T> { static global::System.Func<T, @string> ᴛLabel; public static @string Label(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛLabel, typeof(T), "Label")(self); }
     public readonly partial struct heap_SΔshapeOf<T> : heap_SΔshape<T> where T : heap_S { public static @string Label(T self) => self.Label(); }
     public readonly partial struct narrowΔshapeDyn<T> : narrowΔshape<T> { static global::System.Func<T, nint> ᴛSize; public static nint Size(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛSize, typeof(T), "Size")(self); }
@@ -140,6 +153,7 @@ public static partial class lib_package
 // <MethodHolders>
 [GoMethodHost(typeof(lib_package.Holder<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛHolder;
 [GoMethodHost(typeof(lib_package.Item)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛItem;
+[GoMethodHost(typeof(lib_package.Seal<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛSeal;
 [GoMethodHost(typeof(lib_package.Shelf<,,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛShelf;
 [GoMethodHost(typeof(lib_package.Wide<,,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛWide;
 [GoMethodHost(typeof(lib_package.Yard<,,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛYard;
@@ -159,6 +173,9 @@ partial class libᴛHolder {
 partial class libᴛItem {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Label(this ref Item i) => lib_package.Label⁔(ref i);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Size(this ref Item i) => lib_package.Size⁔(ref i);
+}
+partial class libᴛSeal {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Text<S, SΔStamped>(this Seal<S, SΔStamped> s) where SΔStamped : struct, StampedΔshape<S> => lib_package.Text⁔<S, SΔStamped>(s);
 }
 partial class libᴛShelf {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<Holder<S, SΔLabeler>> Get<S, SΔBoth, SΔLabeler>(this Shelf<S, SΔBoth, SΔLabeler> s, @string k) where SΔBoth : struct, BothΔshape<S> where SΔLabeler : struct, LabelerΔshape<S> => lib_package.Get⁔<S, SΔBoth, SΔLabeler>(s, k);

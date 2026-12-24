@@ -38,11 +38,48 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement(typeof(genericCloser<>), typeof(closer), Promoted = true)]
+[assembly: GoImplement(typeof(genericTwo<>), typeof(onlySealed), Promoted = true)]
+[assembly: GoImplement<belowCloser, closer>(Promoted = true)]
+[assembly: GoImplement<belowCloser, nameSealed>(Pointer = true)]
+[assembly: GoImplement<belowCloser, nameSealed>]
+[assembly: GoImplement<belowGeneric, closer>(Promoted = true)]
+[assembly: GoImplement<belowGeneric, nameSealed>(Pointer = true)]
+[assembly: GoImplement<belowGeneric, nameSealed>]
+[assembly: GoImplement<belowPointer, closer>(Promoted = true)]
+[assembly: GoImplement<belowPointer, nameSealed>(Pointer = true)]
+[assembly: GoImplement<belowPointer, nameSealed>]
+[assembly: GoImplement<door, closer>]
+[assembly: GoImplement<door, onlySealed>]
+[assembly: GoImplement<genericCloser<@string>, nameSealed>(Pointer = true)]
+[assembly: GoImplement<genericCloser<nint>, nameSealed>(Pointer = true)]
+[assembly: GoImplement<genericCloser<nint>, nameSealed>]
+[assembly: GoImplement<genericTwo<@string>, nameSealed>(Pointer = true)]
+[assembly: GoImplement<genericTwo<nint>, nameSealed>]
 [assembly: GoImplement<harness, TB>]
+[assembly: GoImplement<holdsCloser, closer>(Promoted = true)]
+[assembly: GoImplement<holdsCloser, nameSealed>(Pointer = true)]
+[assembly: GoImplement<holdsCloser, nameSealed>]
+[assembly: GoImplement<holdsOnly, onlySealed>(Promoted = true)]
+[assembly: GoImplement<ownSealed, closer>(Promoted = true)]
+[assembly: GoImplement<ownSealed, nameSealed>(Pointer = true)]
+[assembly: GoImplement<ownSealed, nameSealed>]
+[assembly: GoImplement<turnstile, closer>(Pointer = true)]
+[assembly: GoImplement<turnstile, onlySealed>(Pointer = true)]
+[assembly: GoImplement<twoBelow, nameSealed>(Pointer = true)]
+[assembly: GoImplement<twoBelow, nameSealed>]
+[assembly: GoImplement<twoBelow, onlySealed>(Promoted = true)]
+[assembly: GoImplement<twoEmbeds, nameSealed>(Pointer = true)]
+[assembly: GoImplement<twoEmbeds, nameSealed>]
+[assembly: GoImplement<twoEmbeds, onlySealed>(Promoted = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
 // </ImplicitConversions>
+
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(door))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -52,7 +89,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABAogoL8goiClAAHKILkgoiClKaClpY=")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABAogoL8goiClAAHKILkgoiClKaClpaU")]
+[assembly: GoPositionMap("promoted.go", "promoted.cs", "ABgogoLYgICigICigIDYACc8lKKUgpSCpoCCosimgoKClIKCgoKCgoKC")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -68,10 +106,26 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface closer {}
     internal partial interface commandContext_type {}
     internal partial interface direct_type {}
+    internal partial interface nameSealed {}
+    internal partial interface onlySealed {}
+    internal partial struct belowCloser {}
+    internal partial struct belowGeneric {}
+    internal partial struct belowPointer {}
+    internal partial struct door {}
     internal partial struct gate {}
+    [GoValueClone("value")] internal partial struct genericCloser<T> {}
+    [GoValueClone("value")] internal partial struct genericTwo<T> {}
     internal partial struct harness {}
+    internal partial struct holdsCloser {}
+    internal partial struct holdsOnly {}
+    internal partial struct named {}
+    internal partial struct ownSealed {}
+    internal partial struct turnstile {}
+    internal partial struct twoBelow {}
+    internal partial struct twoEmbeds {}
     public partial interface TB {}
     // </TypeAccessibility>
 

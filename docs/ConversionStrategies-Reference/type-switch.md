@@ -175,6 +175,12 @@ non-matching control, label-order precedence both directions, a multi-type claus
 labels, interface-tag-to-interface-label dispatch, and write-through aliasing, output-compared
 vs Go.)
 
+**An alias of an unnamed interface takes the `when`-guard form too.**<!-- 2026-12-24 --> With `type Messager = interface{ Message()
+string }`, `case Messager:` was a plain type pattern until then, which matches a nominal implementer only, so a Go type with
+the method was passed over with no message. An alias of the empty interface (`any` is one) keeps the pattern: it matches every
+value that is not nil. (Guarded by the `TypeSwitchInterfaceAliasCase` behavioral test: a local alias, another package's, one
+that embeds an alias, one declared in a function, the unbound and the multi-type clause.)
+
 **A type-parameter case label takes the `when`-guard form and matches by the type argument.**<!-- 2026-12-01 --> In
 `switch x.(type) { case T: … }` Go matches the dynamic type against T's type ARGUMENT: by identity for a concrete
 argument, and by method set for an interface argument, as the comma-ok assertion `x.(T)` does. A C# type pattern

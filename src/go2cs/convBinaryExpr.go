@@ -301,6 +301,9 @@ func (v *Visitor) foldedTypedNamedConstLiteral(expr ast.Expr) string {
 // The THIRD trigger is a step that is not a whole number, `0.29 * 100` or `rate * 100` (see hasFractionalConstStep).
 // The emitted arithmetic runs in double, which has no implicit conversion to an integer (`time.Sleep(0.1 * 1e9)`), and
 // a conversion truncates what double rounded down: `int(0.29 * 100)` was 28 where Go's constant is exactly 29.
+//
+// The FOURTH trigger is a quotient with a whole floating literal in it, `6 / 2.0`: the literal keeps its `2.0D`, so that
+// C# divides as Go does, and the `double` result has no implicit conversion to the integer type either (CS0266).
 func (v *Visitor) foldedMixedIntegerConstLiteral(expr ast.Expr) string {
 	tv, ok := v.info.Types[expr]
 
@@ -322,7 +325,7 @@ func (v *Visitor) foldedMixedIntegerConstLiteral(expr ast.Expr) string {
 		mixed = v.literalStepPastInt64(expr)
 	}
 
-	if !mixed && !v.hasFractionalConstStep(expr) {
+	if !mixed && !v.hasFractionalConstStep(expr) && !v.hasFloatQuotient(expr) {
 		return ""
 	}
 
@@ -441,6 +444,26 @@ func (v *Visitor) hasFractionalConstStep(expr ast.Expr) bool {
 			if tv, ok := v.info.Types[step]; ok && tv.Value != nil && tv.Value.Kind() == constant.Float {
 				found = constant.ToInt(tv.Value).Kind() != constant.Int
 			}
+		}
+
+		return !found
+	})
+
+	return found
+}
+
+// hasFloatQuotient reports whether a constant expression divides with a float literal or a named untyped-float constant
+// on either side, not looking inside a call: a step that C# computes in double.
+func (v *Visitor) hasFloatQuotient(expr ast.Expr) bool {
+	found := false
+
+	ast.Inspect(expr, func(n ast.Node) bool {
+		if _, isCall := n.(*ast.CallExpr); found || isCall {
+			return false
+		}
+
+		if binary, ok := n.(*ast.BinaryExpr); ok && binary.Op == token.QUO {
+			found = v.containsFloatConstOperand(binary)
 		}
 
 		return !found
@@ -1910,6 +1933,24 @@ func (v *Visitor) overflowingConstLiteral(expr ast.Expr) string {
 			return v.foldedUnsignedConst(tv.Type, basic, csType, val)
 		}
 
+		// A NARROWER unsigned target with an operand past 64 bits (`var u uint8 = mask & 200`) folds with its own cast, as a
+		// narrower signed one does below: the operand's cast to the width throws at run time.
+		if unrepresentable && isUnsignedNarrowerThan64(basic.Kind()) {
+			u, exact := constant.Uint64Val(val)
+
+			if !exact {
+				return ""
+			}
+
+			target := csType
+
+			if named, isNamed := types.Unalias(tv.Type).(*types.Named); isNamed {
+				target = v.scopeCheckedCSTypeName(named)
+			}
+
+			return "(" + target + ")(" + strconv.FormatUint(u, 10) + "UL)"
+		}
+
 		// A NARROWER unsigned target (uint8/16/32) is folded too, and for a reason the wider
 		// arms never meet: the operator form's own OPERAND overflows. `1<<32 - 2` against a
 		// `uint32` slot emitted `4294967296L - 2` — the literal path widens the beyond-int32
@@ -2049,11 +2090,8 @@ func (v *Visitor) overflowingConstLiteral(expr ast.Expr) string {
 
 	if i >= math.MinInt32 && i <= math.MaxInt32 {
 		// In range — keep the readable operator form, unless an operand has no 64-bit
-		// materialization. The forced fold is confined to the 64-bit-wide signed targets, the only
-		// ones this function's `…L` / `(nint)(…L)` contract covers; a NARROWER signed target would
-		// need its own width cast, and no such site exists (a 128-bit-class untyped constant reaches
-		// a signed target only through the whole-width bitmap idiom). It stays on the operator form,
-		// where the wrapper cast fails LOUDLY rather than silently computing the wrong value.
+		// materialization (`mask & 7` with `const mask = 1<<80 - 1`): the wrapper's cast to a width
+		// throws. It folds at every signed width, a narrower one with its own cast.
 		//
 		// The second forced fold is a STEP the operator form cannot take: an untyped operator
 		// subexpression past int64 (`(1 << 100) >> 98`, `(1 << 64) % 1000`), which no literal or cast
@@ -2061,13 +2099,14 @@ func (v *Visitor) overflowingConstLiteral(expr ast.Expr) string {
 		// The value is Go's, exact, and it folds at every signed width. A step that fits int64 is
 		// folded to a 64-bit literal on its own when recursion reaches it, and the operators around it
 		// stay (`(1 << 40) >> 38` renders `(1099511627776L) >> 38`).
-		stepUnrenderable := v.constExprHasUnrenderableLiteralStep(expr)
-
-		if !stepUnrenderable && (!unrepresentable || (basic.Kind() != types.Int && basic.Kind() != types.Int64)) {
+		//
+		// A bitwise operator over such an operand folds as an UNTYPED int too, `x << (big & 63)` with `const big = 1 << 70`: its
+		// result is cast to UntypedInt, which has no conversion from a BigInteger (CS0030).
+		if !v.constExprHasUnrenderableLiteralStep(expr) && !(unrepresentable && (basic.Info()&types.IsUntyped == 0 || isBitwiseExpr(expr))) {
 			return ""
 		}
 
-		if stepUnrenderable && basic.Info()&types.IsUntyped == 0 {
+		if basic.Info()&types.IsUntyped == 0 {
 			if plain, isPlain := types.Unalias(tv.Type).(*types.Basic); isPlain {
 				switch plain.Kind() {
 				case types.Int8, types.Int16, types.Int32:
@@ -2115,6 +2154,27 @@ func (v *Visitor) overflowingConstLiteral(expr ast.Expr) string {
 	}
 
 	return lit
+}
+
+// isUnsignedNarrowerThan64 reports whether kind is uint8, uint16 or uint32.
+func isUnsignedNarrowerThan64(kind types.BasicKind) bool {
+	return kind == types.Uint8 || kind == types.Uint16 || kind == types.Uint32
+}
+
+// isBitwiseExpr reports whether expr is, below its parentheses, one of `&`, `|`, `^` and `&^` over two operands.
+func isBitwiseExpr(expr ast.Expr) bool {
+	binary, ok := ast.Unparen(expr).(*ast.BinaryExpr)
+
+	if !ok {
+		return false
+	}
+
+	switch binary.Op {
+	case token.AND, token.OR, token.XOR, token.AND_NOT:
+		return true
+	}
+
+	return false
 }
 
 // smallLiteralArithmeticOverflowsInt32 reports whether a constant expression is built only of
@@ -4347,9 +4407,7 @@ func (v *Visitor) namedOverUnnamed(namedType, other types.Type) (*types.Named, b
 	}
 
 	switch unnamed := types.Unalias(other).(type) {
-	case *types.Array:
-		return named, types.Identical(named.Underlying(), unnamed) && v.convertsFromItsArray(named)
-	case *types.Pointer:
+	case *types.Array, *types.Pointer:
 		return named, types.Identical(named.Underlying(), unnamed)
 	case *types.Chan:
 		channel, ok := named.Underlying().(*types.Chan)
@@ -4358,37 +4416,6 @@ func (v *Visitor) namedOverUnnamed(namedType, other types.Type) (*types.Named, b
 	}
 
 	return nil, false
-}
-
-// convertsFromItsArray reports whether the wrapper of a defined array type converts to and from array<E>. go2cs-gen
-// writes that pair for a type declared directly over the array and for a chain, `type board grid`, `type grid [2]int`,
-// whose types are all compiled together: one package, and either all or none of them in its test files. Any other type
-// (`type local dep.Grid`) has no such conversion, and its `==` with an array takes golib's IArray operator uncast.
-func (v *Visitor) convertsFromItsArray(named *types.Named) bool {
-	inTestFile := func(t *types.Named) bool {
-		return strings.HasSuffix(v.fset.Position(t.Obj().Pos()).Filename, "_test.go")
-	}
-
-	for current := named; ; {
-		rhs, ok := writtenTypeSpecRHS(current.Obj())
-
-		if !ok || rhs == nil {
-			return false
-		}
-
-		switch next := types.Unalias(rhs).(type) {
-		case *types.Array:
-			return true
-		case *types.Named:
-			if next.Obj().Pkg() != named.Obj().Pkg() || inTestFile(next) != inTestFile(named) {
-				return false
-			}
-
-			current = next
-		default:
-			return false
-		}
-	}
 }
 
 // isUntypedConstShift reports whether expr is a shift whose recorded type is an untyped integer

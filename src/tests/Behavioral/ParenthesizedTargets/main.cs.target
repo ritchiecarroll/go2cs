@@ -251,11 +251,12 @@ internal static void loops() {
         s[0] = iᴛ3;
     }
     fmt.Println("range targets", n.val, n.arr, s);
-    foreach (var iᴛ4 in range([GoFunc("loops.func1")] (Func<nint, bool> yield) => {
+    var loopᴛ1 = new golib.RangeFuncLoop();
+    try { foreach (var iᴛ4 in range([GoFunc("loops.func1")] (Func<nint, bool> yield) => {
         _ = yield(8) && yield(9);
-    })) {
+    }, loopᴛ1)) {
         k = iᴛ4;
-    }
+    } } catch (Exception ᒐe) when (loopᴛ1.Unwinds(ᒐe)) { throw; }
     fmt.Println("range func", k);
 
     var ch = new channel<nint>(3);

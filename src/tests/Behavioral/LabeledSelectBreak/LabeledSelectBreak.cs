@@ -125,7 +125,8 @@ internal static Action<Func<nint, bool>> count(nint n) {
 
 internal static void selectInRangeBody(channel<nint> c) {
     // range over func on a coroutine: body can park
-    foreach (var i in range(count(3))) {
+    var loopᴛ1 = new golib.RangeFuncLoop();
+    try { foreach (var i in range(count(3), loopᴛ1)) {
         c.ᐸꟷ(i);
 L:
         var cᴛ1 = c;
@@ -139,7 +140,7 @@ L:
         }}
         break_L:;
         fmt.Println("selectInRangeBody: after select", i);
-    }
+    } } catch (Exception ᒐe) when (loopᴛ1.Unwinds(ᒐe)) { throw; }
 }
 
 internal static nint rangeBodyBreaksSelect(channel<nint> c) {
