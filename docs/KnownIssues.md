@@ -6659,6 +6659,9 @@ result has another type for the rest of the program:
 Calling a method on the result (`f().Double()`), and passing `f` where a `func() count` or a `func() int` is expected,
 do not build (CS1929, CS1503).
 
+A defined string or bool type does the same: `f := func() flag { return n > 2 }` gives a plain `bool`, for a comparison, `true`, a
+string literal and a named constant alike. Where another `return` gives a value of the type itself, it does not build (CS8917).
+
 **Cause.** For such a variable, C# infers the literal's result type from what it returns. go2cs wrote the result type
 on the literal where each result is a single literal (`return 3`) or names an untyped constant (`return three`), but not
 where one was an expression of literals.

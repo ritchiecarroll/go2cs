@@ -224,6 +224,7 @@ internal static void main() {
         return 1;
     };
     show(mixed);
+    definedResults();
 }
 
 } // end main_package
