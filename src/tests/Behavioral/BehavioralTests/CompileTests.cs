@@ -1333,6 +1333,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckForeignSameNameValueEmbedIface() => CheckTarget("ForeignSameNameValueEmbedIface");
 
     [TestMethod]
+    public void CheckForeignTwinNameConversion() => CheckTarget("ForeignTwinNameConversion");
+
+    [TestMethod]
     public void CheckForeignUnexportedPromotion() => CheckTarget("ForeignUnexportedPromotion");
 
     [TestMethod]

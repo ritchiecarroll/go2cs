@@ -1336,6 +1336,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckForeignSameNameValueEmbedIface() => CheckTarget("ForeignSameNameValueEmbedIface");
 
     [TestMethod]
+    public void CheckForeignTwinNameConversion() => CheckTarget("ForeignTwinNameConversion");
+
+    [TestMethod]
     public void CheckForeignUnexportedPromotion() => CheckTarget("ForeignUnexportedPromotion");
 
     [TestMethod]
