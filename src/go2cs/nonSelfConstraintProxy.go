@@ -116,7 +116,8 @@ func (v *Visitor) nonSelfConstraintShape(typeParams *types.TypeParamList, typeAr
 }
 
 // namedMethodConstraint is a type parameter's constraint as a named interface: the declared one, or the lift of one
-// written in place, whether or not it captures a type parameter (inlineConstraintNamed reads the capturing form).
+// written in place or behind an alias (`type Messager = interface{ Message() string }`), whether or not it captures a
+// type parameter (inlineConstraintNamed reads the capturing form).
 func (v *Visitor) namedMethodConstraint(typeParam *types.TypeParam) (constraint *types.Named, resolved bool, ok bool) {
 	if named, isNamed := types.Unalias(typeParam.Constraint()).(*types.Named); isNamed {
 		return named, true, true
@@ -126,7 +127,7 @@ func (v *Visitor) namedMethodConstraint(typeParam *types.TypeParam) (constraint 
 		return named, resolved, true
 	}
 
-	iface, isInterface := typeParam.Constraint().(*types.Interface)
+	iface, isInterface := types.Unalias(typeParam.Constraint()).(*types.Interface)
 
 	if !isInterface || iface.NumMethods() == 0 || len(liftCapturedTypeParams(iface)) > 0 {
 		return nil, false, false
