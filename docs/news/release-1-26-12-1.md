@@ -1410,7 +1410,7 @@ group, which go2cs refuses by name.
 - **More generic code from Go's own test programs builds**: a constraint that is a type literal, `interface{ []byte }`; a type set of a
   slice and an array, `[T []int | [5]int]`; a constraint over two parameters, `[T Pairing[T, K], K any]`, with a pointer for `T`; a
   pointer at its own constraint, `f[T I[T]]`, and a variable of such an interface; an interface as the type argument of a constraint
-  whose methods it has, `setup[error](…)`; a literal without its type for a type parameter over a pointer, `[]P{{f: 1}}`; a conversion to
+  whose methods it has, `setup[error](…)`; an element without its type, `{f: 1}`, in a `[]P` with `P` a type parameter over a pointer; a conversion to
   an interface that a type parameter is part of; a generic type over the function's own parameters as a type argument,
   `Two[Node[V]]()`; and a defined pointer to an array, `type P *[4]int`, in `P(s)`, `*p = [4]int{1}` and `&p[0] == &s[0]`.
   <!-- Train 39, d62f7e9f12 (row 519, claude/c3-day-go-test-stack-3 342d6defde, C3, J190 with it); rows TypeLiteralConstraint, TypeParamSliceOrArray,
