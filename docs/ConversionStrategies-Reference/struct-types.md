@@ -1522,8 +1522,8 @@ Two types that end at DIFFERENT struct literals have those two converted between
 this package over another package's, `type Mine lib.Press`, takes the same way in both directions:
 `lib.Release(x)` is `(lib.Release)(lib.Key)(lib.Press)x`. A conversion of one step keeps its one cast, and so does one
 with a struct literal of this package, whose own operator go2cs-gen writes. The operand is evaluated once, and an
-array in it is cloned where the result is transferred. A generic type anywhere in the chain keeps the plain cast and
-its compile error.
+array in it is cloned where the result is transferred. With a generic type anywhere in the chain the conversion takes
+the call of the next section.
 
 (Guarded by the `ForeignDefinedPairConversion` behavioral test, four packages whose output is compared with Go's, and
 by arms of `TestAStructConversionBetweenTwoForeignTypesCallsItsFunction`.)
@@ -1556,14 +1556,17 @@ operand, as an operator's result does, and is cloned where it is transferred (*A
 
 An operator is still used wherever one exists, and no record is written for the others:
 
-- a type written over the other, `type Over[T any] A[T]`, converts through its wrapper;
+- a type written over the other, `type Over[T any] A[T]`, converts through its wrapper, unless a definition of
+  another package lies between them (`type GenInts GenInt` and `type GenInt Gen[int]` there, `dom.GenInts(gen)` here):
+  that pair takes the call;
 - a non-generic type of this package hosts the operator for a generic other side, `Plain(a)`, unless it is exported
-  and the generic type is not (a C# operator is public and cannot name a less accessible type);
+  and the generic type is not (a C# operator is public and cannot name a less accessible type), or it is written over
+  another package's type (`type ownInt dom.GenInt`), whose fields are not declared here;
 - a struct with a field of an unnamed struct type keeps the cast and its compile error: each declaration can lift
   its own C# type for the field.
 
-(Guarded by the `GenericStructConversions` behavioral test, whose output is compared with Go's, and by
-`TestGenericStructConversionTakesNoOperator` in the converter.)
+(Guarded by the `GenericStructConversions` and `DefinedForeignStructChain` behavioral tests, whose output is compared
+with Go's, and by `TestGenericStructConversionTakesNoOperator` in the converter.)
 
 ## A conversion copies its operand
 Go converts a COPY: after `c := chord(lc)` a write to `c.Notes`, or to an array inside a nested struct field,

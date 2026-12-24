@@ -850,6 +850,8 @@
     <Project Path="tests/Behavioral/DefinedElemStringConversion/DefinedElemStringConversion.csproj" />
     <Project Path="tests/Behavioral/DefinedForeignStructConvert/DefinedForeignStructConvert.csproj" />
     <Project Path="tests/Behavioral/DefinedForeignStructConvert/rec/DefinedForeignStructConvert.rec.csproj" />
+    <Project Path="tests/Behavioral/DefinedForeignStructChain/DefinedForeignStructChain.csproj" />
+    <Project Path="tests/Behavioral/DefinedForeignStructChain/dom/DefinedForeignStructChain.dom.csproj" />
     <Project Path="tests/Behavioral/DefinedFuncTypeCopy/DefinedFuncTypeCopy.csproj" />
     <Project Path="tests/Behavioral/DefinedFuncTypeIdentity/DefinedFuncTypeIdentity.csproj" />
     <Project Path="tests/Behavioral/DefinedFuncTypeIdentity/hooks/DefinedFuncTypeIdentity.hooks.csproj" />

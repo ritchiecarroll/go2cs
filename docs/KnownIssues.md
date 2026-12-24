@@ -2470,7 +2470,8 @@ declares the method (`v.(lib.I)`) works from go2cs 1.26.12.1. These still read f
   embeds the type that has `Decode`, and in `lib` are `type DecodesBelow struct{ Decodes }` and
   `type Decodes struct{ Decoder }`, with `Decoder` an interface;
 - a type where one of the interface's unexported methods comes from an embedded interface and is the type's only method of
-  that name;
+  that name. With go.opentelemetry.io/otel's `trace.Span` it is a wrapper called `Span` in a second struct:
+  `any(Outer{}).(trace.Span)` is false for `type Outer struct{ Span }` over `type Span struct{ trace.Span }`;
 - one of the three refused shapes above.
 
 A value of the first refused shape is worse off when your type has a method `m` of its own: the assertion is true and calls
@@ -2481,7 +2482,9 @@ that one, where Go calls `lib`'s. It needs two unexported steps down to the inte
      January, J146. -->
 
 For a named type, a conversion in the package that declares it, `var _ lib.I = U{}`, makes the assertion to an exported
-interface work where that conversion compiles.
+interface work where that conversion compiles. A pointer takes its own: `var _ lib.I = &U{}`.
+<!-- 2026-12-24 (P1, COORD's J109): the wrapper called Span and both conversions built and run on linux/amd64: value and pointer
+     read as in Go, each with its own line and not with the other's. The cure is on claude/p1-day-same-name-wrapper, for January. -->
 <!-- 2026-12-23 (R, claude/r-sealed-two-depths, COORD 20261223T015134Z): two shapes dropped, both cured: several embeds with
      an exported method of the name, at different depths, and a pointer to a generic type (on the JIT; Native AOT not
      measured). The entry "An assertion can miss a pointer to a struct with unexported methods of one name from two other
@@ -4340,14 +4343,16 @@ type, name its result (`type result struct{ Y int }`).
 
 ## <a id="a-struct-conversion-to-or-from-an-unnamed-struct-inside-a-generic-function-does-not-build"></a>A struct conversion to or from an unnamed struct inside a generic function does not build {#a-struct-conversion-to-or-from-an-unnamed-struct-inside-a-generic-function-does-not-build}
 
-**Symptom.** Two shapes of a struct conversion fail to build:
+**Symptom.** Three shapes of a struct conversion fail to build:
 
 - inside a generic function, a value of an unnamed struct converted or assigned to a generic struct, or the reverse,
   when the unnamed struct names the function's type parameter (CS0030, CS0029):
   `func back[T any](v T) A[T] { return A[T](struct{ V T }{v}) }` with `type A[T any] struct{ V T }`;
 - a conversion between two struct types, at least one generic, that have a field of an unnamed struct type
   (CS0246 in `package_info.cs`): `W2[int](w1)` with `type W1 struct{ S struct{ X int } }` and
-  `type W2[T any] struct{ S struct{ X int } }`.
+  `type W2[T any] struct{ S struct{ X int } }`;
+- in any function, a value of an unnamed struct converted to a type you define over another package's struct (CS0030):
+  `own(v)` with `type own dom.PostUser`. Convert through the package's type: `own(dom.PostUser(v))`.
 
 **Cause.** go2cs gives an unnamed struct a C# name of its own. A C# conversion operator is declared by one of its two
 operand types, and no record can declare one at a function's type parameter. A conversion between named types needs

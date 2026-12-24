@@ -895,6 +895,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckDefinedForeignStructConvert() => CheckTarget("DefinedForeignStructConvert");
 
     [TestMethod]
+    public void CheckDefinedForeignStructChain() => CheckTarget("DefinedForeignStructChain");
+
+    [TestMethod]
     public void CheckDefinedFuncTypeCopy() => CheckTarget("DefinedFuncTypeCopy");
 
     [TestMethod]

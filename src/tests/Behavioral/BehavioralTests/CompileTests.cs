@@ -895,6 +895,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckDefinedForeignStructConvert() => CheckTarget("DefinedForeignStructConvert");
 
     [TestMethod]
+    public void CheckDefinedForeignStructChain() => CheckTarget("DefinedForeignStructChain");
+
+    [TestMethod]
     public void CheckDefinedFuncTypeCopy() => CheckTarget("DefinedFuncTypeCopy");
 
     [TestMethod]
