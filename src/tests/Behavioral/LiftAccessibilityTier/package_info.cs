@@ -54,7 +54,7 @@ using static go.main_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("a_shape.go", "a_shape.cs", "AA4agoI=")]
-[assembly: GoPositionMap("b_shape.go", "b_shape.cs", "AAsYAAkOmIKCgg==")]
+[assembly: GoPositionMap("b_shape.go", "b_shape.cs", "AAsY7piCgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -72,7 +72,6 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial struct RegisterInternalShape_aᴛ1 {}
     internal partial struct hiddenNestedShapeᴛ1 {}
-    internal partial struct hiddenNestedShapeᴛ1_B {}
     public partial struct PublicNestedShapeᴛ1 {}
     public partial struct RegisterInternalShape_a {}
     // </TypeAccessibility>

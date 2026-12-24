@@ -110,6 +110,7 @@ internal static void work(@string s, nint n, flag t) { GoFrame ᒐ = default; tr
 
 internal static partial void main() {
     labels();
+    basics();
     work("a", 2, true);
     var c = new channel<flag>(0);
     var cʗ1 = c;

@@ -95,6 +95,15 @@ global using Headers = go.map<go.@string, go.net.http_package.Header>;
 
 (Guarded by the `UsingAliasMapTarget` behavioral test: ten map aliases in a library, an alias nested in the key, the value, a slice, an array, a channel and a generic argument, three foreign values, a func type nested in a map and a variadic one in a slice, and a root that declares its own map alias over the library's aliases, output-compared vs Go.)
 
+**An alias of another package's alias of an unnamed struct or interface names that package's lift.** The package that declares `type Messager = interface{ Message() string }` lifts the interface to a named C# one and publishes it (`GoTypeAlias`). An importer that declares `type Messager = mid.Messager` has no lift of its own and cannot name the importer-side alias in a `using`, so the published name is written, through however many packages of aliases lie between: cockroachdb/errors declares `type SafeMessager = redact.SafeMessager`, and redact the same over its `interfaces` package.
+
+<!-- source: src/tests/Behavioral/ForeignAnonInterfaceAliasAlias/main.cs:1 -->
+```csharp
+global using Messager = go.ForeignAnonInterfaceAliasAlias.inner_package.Messagerᴛ1;
+```
+
+An alias of the empty interface is `object` wherever it is declared. (Guarded by the `ForeignAnonInterfaceAliasAlias` behavioral test, and for a struct by `ForeignAnonStructAliasAlias`.)
+
 **Rooting is IDEMPOTENT: an already-`global::`-rooted target is not rooted again.** The rooted mode
 above prefixes the root namespace onto every name it renders, and one caller hands it names that are
 already rooted — a **white-box test conversion**, whose test-alias qualifiers build a reference to a

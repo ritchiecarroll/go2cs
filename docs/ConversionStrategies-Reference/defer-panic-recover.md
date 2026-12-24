@@ -676,6 +676,14 @@ argument that is no value of it yet is cast at the statement: with `type flag bo
 and a parameter of a defined string type, `defer h.name(prefix)` is `defer(h.name, (name)(prefix), ref ᒐ)`, and an operation
 over constants takes the cast too, `(level)(depth + 1)`. Without the cast it is CS0123. A thunk's call converts, and takes none. Guarded by `DeferNamedBool`.
 
+A parameter of Go's own types needs it as well where C# gives an expression another type: `5 << 1` is C#'s 32-bit `int`, so
+`defer s.push(5 << 1)` is `defer(sʗ1.push, (nint)(5 << 1), ref ᒐ)`; joined literals are a C# `string`, `(@string)("a" + "b")`; and an
+expression over a named constant is golib's untyped wrapper, `(float64)(scaleBy * 2)`. An `int32`, a floating or a rune
+expression of literals has its C# type already. Guarded by `DeferNamedBool` (`basic.go`, output compared with Go) and
+`TestDeferredMethodTakesAConstantExpression`.
+<!-- 2026-12-24, C4 (claude/c4-day-defer-constant): CS0123 with 1.26.11.1 too, for a deferred and a spawned call. A package-level function
+     takes the constant inside its thunk (goDeferInlineForm). None of the 16,130 defer and go statements of the library and its tests has one. -->
+
 The built-ins `print` and `println` are the same case with no signature to ask: go/types records them without a
 variadic one, and golib declares both with a `params` array. `callFunIsUniversePrint` recognizes them, so
 `defer println()` is `defer(() => println(), ref ᒐ)`. A function of the program's own named `println` takes the plain

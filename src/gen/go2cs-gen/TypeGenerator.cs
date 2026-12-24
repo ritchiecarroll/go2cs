@@ -676,7 +676,12 @@ public class TypeGenerator : ISourceGenerator
                                 underlyingArrayElem = ResolveArrayElementType(context, typeDefinition, []);
 
                                 if (underlyingArrayElem is not null)
+                                {
                                     mutableValue = true;
+
+                                    // The other package's wrapper converts to and from its array, so this one can go through it.
+                                    convertsFromArray = ConvertsFromArray(underlyingSymbol);
+                                }
                             }
 
                             foreignUnderlyingSymbol = underlyingSymbol;
@@ -1628,6 +1633,11 @@ public class TypeGenerator : ISourceGenerator
             space is { Name: "go", ContainingNamespace.IsGlobalNamespace: true } or
                 { Name: "golib", ContainingNamespace: { Name: "go", ContainingNamespace.IsGlobalNamespace: true } };
     }
+
+    // Whether a wrapper of another package has the conversion from golib's `array<T>`.
+    private static bool ConvertsFromArray(INamedTypeSymbol wrapper) =>
+        wrapper.GetMembers(WellKnownMemberNames.ImplicitConversionName).OfType<IMethodSymbol>().Any(conversion =>
+            conversion.Parameters is [{ Type: INamedTypeSymbol { Name: "array", Arity: 1, ContainingNamespace: { Name: "go", ContainingNamespace.IsGlobalNamespace: true } } }]);
 
     // Reads a struct declaration's own [GoType("…")] definition string (first constructor argument,
     // quotes stripped) — used to inspect the UNDERLYING type of a defined-over-defined chain

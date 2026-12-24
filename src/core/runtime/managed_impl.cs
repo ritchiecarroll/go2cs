@@ -157,7 +157,7 @@
 //     match Go's logical model (io's multiReader flatten tests assert exactly this). A host method
 //     marked GoStackRoot reports the Go frame it stands in for (the test host's testing.tRunner),
 //     and a goroutine's walk ends at runtime.goexit as Go's does; the main goroutine's runtime.main
-//     root is modeled while the packages initialize, and not under main.main. PC values are opaque
+//     root is modeled while the packages initialize and under main.main. PC values are opaque
 //     process-lifetime tokens, never addresses; Frame.Function is the Go spelling (goFrameName);
 //     Frame.File/Line name the GO position the conversion recorded for that frame, and the
 //     converted `.cs` position where it recorded none (goFramePosition). FuncForPC
@@ -3417,12 +3417,12 @@ partial class runtime_package
 
         int start = statements[index];
         int end = index + 1 < statements.Length ? statements[index + 1] : int.MaxValue;
-        string name = goCalleeName(target);
+        string name = goCalleeName(interceptedMethod(target));
         int ordinal = 0, total = 0;
 
         foreach (int call in calls)
         {
-            if (call < start || call >= end || callTarget(method, call) is not { } other || goCalleeName(other) != name)
+            if (call < start || call >= end || callTarget(method, call) is not { } other || goCalleeName(interceptedMethod(other)) != name)
                 continue;
 
             total++;
@@ -3433,6 +3433,13 @@ partial class runtime_package
 
         return record.CallLineDelta(csLine, name, ordinal, total) ?? 0;
     }
+
+    // The method a go2cs-gen literal interceptor stands in for, or target itself for any other method. Where a call passes a
+    // literal to an `any` parameter (`entry("one", 1)`), the C# compiler calls LiteralInterceptorGenerator's method in its
+    // place, `ˢI0`, which hands the call on as the last thing it does: `return main_package.entry(d, vʗp);`.
+    private static System.Reflection.MethodBase interceptedMethod(System.Reflection.MethodBase target) =>
+        target.Name.StartsWith("ˢI", StringComparison.Ordinal) && target.DeclaringType is { Namespace: "go2cs.Interceptors" } &&
+        callSiteOffsets(target) is { Length: > 0 } calls && callTarget(target, calls[^1]) is { } intercepted ? intercepted : target;
 
     // The Go name a call target is recorded under: its method name less the converter's `@` keyword
     // escape (never in metadata) and `Δ` collision or reserved-word prefix. A function or method the Go
@@ -4571,6 +4578,7 @@ partial class runtime_package
 
         bool sawRoot = false;
         bool sawInitDriver = false;
+        bool bottomIsMain = false;
         int sequencesMet = 0;
 
         for (int i = 0; i < frames.Length; i++)
@@ -4621,6 +4629,8 @@ partial class runtime_package
                 sawRoot = true;
             }
 
+            bottomIsMain = root is null && isGoMain(method);
+
             if (remainingSkip > 0)
             {
                 remainingSkip--;
@@ -4639,8 +4649,8 @@ partial class runtime_package
         // newproc plants below the start function, and Go's own tests read that bottom (runtime's
         // testCallersEqual drops the last frame it is given). A goroutine a `go` statement started
         // carries a creator; a host method standing in for Go's own root (the test host's tRunner)
-        // carries GoStackRoot. The main goroutine's runtime.main root is modeled only while it initializes the
-        // packages (initRoot, below), and a thread a host entered without a root gets none: nothing on it stands
+        // carries GoStackRoot. The main goroutine's runtime.main root is modeled while it initializes the packages and
+        // under main.main (below), and a thread a host entered without a root gets none: nothing on it stands
         // where a Go frame is.
         // M:N (A2). THE CALLERS A PARK TOOK OFF THE STACK. A twin that parked is resumed alone:
         // its awaiting callers are suspended state machines, reached through the parent link, and each is a
@@ -4683,11 +4693,33 @@ partial class runtime_package
             sawRoot = true;
         }
 
+        // main.main is called by runtime.main. A walk that ended at main.main had `more` false for it, and code that reads
+        // frames as `for f, more := frames.Next(); more; …` never saw it: logrus found no caller for a log call in main.
+        if (bottomIsMain && !sawRoot && Goroutine.Current is { IsMain: true })
+        {
+            if (remainingSkip > 0)
+                remainingSkip--;
+            else if (count >= len(pc))
+                return count;
+            else
+                pc[count++] = internRootFrame("runtime.main", "runtime/proc.go", MainCallsMainLine);
+
+            sawRoot = true;
+        }
+
         if ((sawRoot || Goroutine.Current?.Creator is not null) && remainingSkip == 0 && count < len(pc))
             pc[count++] = internRootFrame("runtime.goexit", "runtime/asm_amd64.s", 1771);
 
         return count;
     }
+
+    // The line of runtime.main that calls main.main (go1.26.12's runtime/proc.go), pinned with the other root lines.
+    private const int MainCallsMainLine = 290;
+
+    // The program's own main.main: the function `main` of the class `main_package` that declares the entry point.
+    private static bool isGoMain(System.Reflection.MethodBase method) =>
+        method.Name == "main" && method.DeclaringType is { Name: "main_package" } declaring &&
+        declaring == method.Module.Assembly.EntryPoint?.DeclaringType;
 
     // Go's frames beneath a package's initializers and init functions.
     private static uintptr[] initRootFrames() =>
@@ -4745,13 +4777,13 @@ partial class runtime_package
         resolveRecordedGoFile(file, "", defaultGOROOT.ToString());
 
     // Interns a root frame no live call site backs: the record is the Go frame itself, keyed by its
-    // Go function so every walk that reaches the root answers the same PC, as Go's does. The key
-    // carries the rooted file as well: the link-time root is fixed for a real process, and keying on
+    // Go function and line so every walk that reaches the root answers the same PC, as Go's does, and runtime.main has
+    // one for the call of an init task and another for the call of main.main. The key carries the rooted file as well: the link-time root is fixed for a real process, and keying on
     // it keeps a record from answering a root it was not rooted at.
     private static uintptr internRootFrame(string function, string file, int line)
     {
         file = rootFrameFile(file);
-        string key = $"root:{function}:{file}";
+        string key = $"root:{function}:{file}:{line}";
 
         lock (s_callerTableLock)
         {

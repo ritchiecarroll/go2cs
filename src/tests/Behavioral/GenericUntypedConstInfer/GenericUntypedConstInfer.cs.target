@@ -190,6 +190,7 @@ internal static partial void main() {
     fmt.Println("recv-iface", ac.add(2), ac.add(3));
 
     typedArguments();
+    beside();
 }
 
 } // end main_package

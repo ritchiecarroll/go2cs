@@ -682,6 +682,43 @@ var holderSpelledTypes map[string]string
 // declared in its body, is left out: the renderer sees one spelling for both, and the method's own
 // declaration is the nearer one.
 func (v *Visitor) holderHiddenTypes(funcDecl *ast.FuncDecl) map[string]string {
+	hidden := v.packageHiddenTypes()
+
+	if len(hidden) == 0 {
+		return nil
+	}
+
+	ast.Inspect(funcDecl, func(node ast.Node) bool {
+		switch decl := node.(type) {
+		case *ast.TypeSpec:
+			delete(hidden, decl.Name.Name)
+		case *ast.Ident:
+			if _, isTypeParam := v.info.TypeOf(decl).(*types.TypeParam); isTypeParam {
+				delete(hidden, decl.Name)
+			}
+		}
+
+		return true
+	})
+
+	return hidden
+}
+
+// enterForwarderHolder starts the emission of the promoted forwarders of the package-level type named, which stand in
+// its method holder as its declared methods do and name the package's types the same way (holderHiddenTypes). leaveHolder
+// ends it.
+func (v *Visitor) enterForwarderHolder(named *types.Named) {
+	hidden := v.packageHiddenTypes()
+
+	for typeParam := range named.TypeParams().TypeParams() {
+		delete(hidden, typeParam.Obj().Name())
+	}
+
+	holderHiddenTypeClasses = hidden
+}
+
+// packageHiddenTypes answers a copy of the types of holderHiddenTypes before any method's own names are left out.
+func (v *Visitor) packageHiddenTypes() map[string]string {
 	if v.pkg == nil {
 		return nil
 	}
@@ -710,19 +747,6 @@ func (v *Visitor) holderHiddenTypes(funcDecl *ast.FuncDecl) map[string]string {
 	for name, class := range v.namespaceHiddenTypes {
 		hidden[name] = class
 	}
-
-	ast.Inspect(funcDecl, func(node ast.Node) bool {
-		switch decl := node.(type) {
-		case *ast.TypeSpec:
-			delete(hidden, decl.Name.Name)
-		case *ast.Ident:
-			if _, isTypeParam := v.info.TypeOf(decl).(*types.TypeParam); isTypeParam {
-				delete(hidden, decl.Name)
-			}
-		}
-
-		return true
-	})
 
 	return hidden
 }

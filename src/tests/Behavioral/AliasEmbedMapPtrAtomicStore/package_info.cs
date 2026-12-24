@@ -37,11 +37,17 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<belowPointerDesc, go.AliasEmbedMapPtrAtomicStore.lib_package.FieldDescriptor>(Pointer = true)]
+[assembly: GoImplement<belowPointerDesc, go.AliasEmbedMapPtrAtomicStore.lib_package.FieldDescriptor>]
+[assembly: GoImplement<belowPointerDesc, libꓸExtensionDescriptor>(Promoted = true)]
 [assembly: GoImplement<extensionTypeDescriptor, go.AliasEmbedMapPtrAtomicStore.lib_package.ExtensionTypeDescriptor>(Pointer = true)]
 [assembly: GoImplement<extensionTypeDescriptor, libꓸExtensionDescriptor>(Promoted = true)]
 [assembly: GoImplement<innerDesc, libꓸExtensionDescriptor>(Promoted = true)]
 [assembly: GoImplement<outerDesc, go.AliasEmbedMapPtrAtomicStore.lib_package.FieldDescriptor>(Pointer = true)]
 [assembly: GoImplement<outerDesc, libꓸExtensionDescriptor>(Promoted = true)]
+[assembly: GoImplement<pointerDesc, go.AliasEmbedMapPtrAtomicStore.lib_package.FieldDescriptor>(Pointer = true)]
+[assembly: GoImplement<pointerDesc, go.AliasEmbedMapPtrAtomicStore.lib_package.FieldDescriptor>]
+[assembly: GoImplement<pointerDesc, libꓸExtensionDescriptor>(Promoted = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -51,6 +57,7 @@ using static go.main_package;
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(messageInfo))]
 [assembly: GoFieldAccess(typeof(messageState))]
+[assembly: GoFieldAccess(typeof(pointerDesc))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -60,7 +67,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABIkgpSCgoIAChCCggAIFJSigoKmooKuooKCAAoQgqaCqIKmgqaCgpSCgoKCgpSCgoKigoKigoI=")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABIkgpSCgoIAChCCggALFoKCgoKCgpQACBSUooKCpqKCrqKCggAKEIKmgqiCpoKmgoKClIKCgoKClIKCgqKCgqKCgg==")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -76,6 +83,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct belowPointerDesc {}
     internal partial struct extensionField {}
     internal partial struct extensionMap {}
     internal partial struct extensionTypeDescriptor {}
@@ -83,6 +91,7 @@ public static partial class main_package
     internal partial struct messageInfo {}
     [GoBoxViews] internal partial struct messageState {}
     internal partial struct outerDesc {}
+    [GoBoxViews] internal partial struct pointerDesc {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

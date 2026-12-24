@@ -313,6 +313,35 @@ func (v *Visitor) funcLitReturnsUntypedNamedConst(funcLit *ast.FuncLit) bool {
 	return found
 }
 
+// funcLitReturnsUntypedAtDefinedType reports whether a func literal with a DEFINED string or bool result returns, in an arm
+// of its own, an untyped constant or an untyped bool, a comparison or a negation of one. Such an arm has the C# type of
+// what it is written with: `cB` is a bool, `cS + "x"` an @string, a joined literal a span. Where every arm is one, C#
+// inferred that type for `f := func() Flag { return cB }`, silently; beside an arm of the declared type, which converts both
+// ways, it inferred none (CS8917). The numeric result has funcLitConstantArmsMisinfer.
+func (v *Visitor) funcLitReturnsUntypedAtDefinedType(funcLit *ast.FuncLit, declared types.Type) bool {
+	basic, ok := declared.Underlying().(*types.Basic)
+
+	if !ok || basic.Info()&(types.IsString|types.IsBoolean) == 0 {
+		return false
+	}
+
+	found := false
+
+	ast.Inspect(funcLit.Body, func(n ast.Node) bool {
+		if _, isLit := n.(*ast.FuncLit); isLit {
+			return false // a nested literal's returns belong to it
+		}
+
+		if ret, ok := n.(*ast.ReturnStmt); ok && len(ret.Results) == 1 && (v.isUntypedConstExpr(ret.Results[0]) || v.isUntypedBoolExpr(ret.Results[0])) {
+			found = true
+		}
+
+		return !found
+	})
+
+	return found
+}
+
 // funcLitConstantArmsMisinfer reports whether C# would infer another result type than the declared one from the
 // return arms of a single-result numeric func literal, because of an arm that is a constant without a type.
 //
@@ -1564,6 +1593,8 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 					// …; return 0 }` inferred Func<nint, int>, and the parameter of type func(int)
 					// time.Duration it is passed to refused it (CS1503, grpc's xdsclient tests). A literal
 					// never has a defined type's C# type, whatever its width.
+					returnTypePrefix = convertToCSTypeName(v.getAliasQualifiedTypeName(results.At(0).Type(), false)) + " "
+				} else if v.funcLitReturnsUntypedAtDefinedType(funcLit, results.At(0).Type()) {
 					returnTypePrefix = convertToCSTypeName(v.getAliasQualifiedTypeName(results.At(0).Type(), false)) + " "
 				}
 			}

@@ -519,7 +519,13 @@ public class PanicException(object? state, Exception? innerException = null) :
             panic.CrossedRangeFunc = true;
     }
 
-    internal static void ResetThread() => t_lastAdopted = null;
+    // The panic of a loop body whose loop caught it first (RangeFuncLoop): it is not adopted yet, and a mapped .NET
+    // exception becomes a new panic at each adoption, so the next one on this thread takes the mark.
+    [ThreadStatic] private static bool t_nextCrossed;
+
+    internal static void MarkNextAdoptedCrossedRangeFunc() => t_nextCrossed = true;
+
+    internal static void ResetThread() => (t_lastAdopted, t_nextCrossed) = (null, false);
 
     // M:N: exchanges this thread's last adopted panic with a goroutine's saved one (Goroutine.Mount / Unmount).
     internal static void SwapMounted(ref PanicException? saved) => (saved, t_lastAdopted) = (t_lastAdopted, saved);
@@ -533,6 +539,12 @@ public class PanicException(object? state, Exception? innerException = null) :
     {
         Catches++;
         t_lastAdopted = this;
+
+        if (t_nextCrossed)
+        {
+            CrossedRangeFunc = true;
+            t_nextCrossed = false;
+        }
 
         if (SiteTrace is not null)
             return;

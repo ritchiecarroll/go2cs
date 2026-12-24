@@ -1933,6 +1933,24 @@ func (v *Visitor) overflowingConstLiteral(expr ast.Expr) string {
 			return v.foldedUnsignedConst(tv.Type, basic, csType, val)
 		}
 
+		// A NARROWER unsigned target with an operand past 64 bits (`var u uint8 = mask & 200`) folds with its own cast, as a
+		// narrower signed one does below: the operand's cast to the width throws at run time.
+		if unrepresentable && isUnsignedNarrowerThan64(basic.Kind()) {
+			u, exact := constant.Uint64Val(val)
+
+			if !exact {
+				return ""
+			}
+
+			target := csType
+
+			if named, isNamed := types.Unalias(tv.Type).(*types.Named); isNamed {
+				target = v.scopeCheckedCSTypeName(named)
+			}
+
+			return "(" + target + ")(" + strconv.FormatUint(u, 10) + "UL)"
+		}
+
 		// A NARROWER unsigned target (uint8/16/32) is folded too, and for a reason the wider
 		// arms never meet: the operator form's own OPERAND overflows. `1<<32 - 2` against a
 		// `uint32` slot emitted `4294967296L - 2` — the literal path widens the beyond-int32
@@ -2136,6 +2154,11 @@ func (v *Visitor) overflowingConstLiteral(expr ast.Expr) string {
 	}
 
 	return lit
+}
+
+// isUnsignedNarrowerThan64 reports whether kind is uint8, uint16 or uint32.
+func isUnsignedNarrowerThan64(kind types.BasicKind) bool {
+	return kind == types.Uint8 || kind == types.Uint16 || kind == types.Uint32
 }
 
 // isBitwiseExpr reports whether expr is, below its parentheses, one of `&`, `|`, `^` and `&^` over two operands.
@@ -4384,9 +4407,7 @@ func (v *Visitor) namedOverUnnamed(namedType, other types.Type) (*types.Named, b
 	}
 
 	switch unnamed := types.Unalias(other).(type) {
-	case *types.Array:
-		return named, types.Identical(named.Underlying(), unnamed) && v.convertsFromItsArray(named)
-	case *types.Pointer:
+	case *types.Array, *types.Pointer:
 		return named, types.Identical(named.Underlying(), unnamed)
 	case *types.Chan:
 		channel, ok := named.Underlying().(*types.Chan)
@@ -4395,37 +4416,6 @@ func (v *Visitor) namedOverUnnamed(namedType, other types.Type) (*types.Named, b
 	}
 
 	return nil, false
-}
-
-// convertsFromItsArray reports whether the wrapper of a defined array type converts to and from array<E>. go2cs-gen
-// writes that pair for a type declared directly over the array and for a chain, `type board grid`, `type grid [2]int`,
-// whose types are all compiled together: one package, and either all or none of them in its test files. Any other type
-// (`type local dep.Grid`) has no such conversion, and its `==` with an array takes golib's IArray operator uncast.
-func (v *Visitor) convertsFromItsArray(named *types.Named) bool {
-	inTestFile := func(t *types.Named) bool {
-		return strings.HasSuffix(v.fset.Position(t.Obj().Pos()).Filename, "_test.go")
-	}
-
-	for current := named; ; {
-		rhs, ok := writtenTypeSpecRHS(current.Obj())
-
-		if !ok || rhs == nil {
-			return false
-		}
-
-		switch next := types.Unalias(rhs).(type) {
-		case *types.Array:
-			return true
-		case *types.Named:
-			if next.Obj().Pkg() != named.Obj().Pkg() || inTestFile(next) != inTestFile(named) {
-				return false
-			}
-
-			current = next
-		default:
-			return false
-		}
-	}
 }
 
 // isUntypedConstShift reports whether expr is a shift whose recorded type is an untyped integer

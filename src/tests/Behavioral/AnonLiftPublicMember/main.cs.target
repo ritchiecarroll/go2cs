@@ -147,6 +147,74 @@ internal static void main() {
     fmt.Println(g, new hidden(@in: new main_type(6)), new Alias(Z: 1));
     fmt.Printf("%T %T\n"u8, gan, w.As);
     fmt.Println(AreEqual(((any)gan), ((any)w.In)), AreEqual(((any)w.Get()), ((any)gan)));
+    @private();
 }
+
+partial struct rawA_Security /*dyn*/ {
+    public slice<@string> List;
+    public bool Pad;
+}
+
+public partial interface rawA_I /*dyn*/ {
+    nint Total();
+}
+
+partial struct rawA_K /*dyn*/ {
+    public nint Kin;
+}
+partial struct rawA_Kᴛ1 /*dyn*/ {
+    public nint Kout;
+}
+
+partial struct rawA_L_Low /*dyn*/ {
+    public nint Deep;
+}
+
+partial struct rawA_L /*dyn*/ {
+    public rawA_L_Low Low;
+}
+
+partial struct rawA {
+    public slice<map<@string, rawA_Security>> Security;
+    public rawA_I I;
+    public Func<rawA_K, rawA_Kᴛ1> K;
+    public rawA_L L;
+}
+
+partial struct total /*num:nint*/;
+
+internal static nint Total(this total t) { return (nint)t; }
+
+internal static void @private() {
+    var a = new rawA(I: ((total)4), K: [GoFunc("private.func1")] (rawA_K x) => new rawA_Kᴛ1(x.Kin * 2));
+    a.Security = encode("k", "v");
+    a.L.Low.Deep = 7;
+    var b = new rawB(a.Security, a.I, a.K, a.L);
+    b.L.Low.Deep++;
+    var evalᴛ1 = b.I.Total();
+    var evalᴛ2 = b.K(new rawA_K(3));
+    fmt.Println(a.Security, a.L, b.Security[0]["k"].List, evalᴛ1, evalᴛ2, b.L);
+
+    var n = new Shown(@base: new @base(Info: early.Info, Row: early.Row));
+    n.Info.Size = 5;
+    fmt.Println(n.Info, n.Row.Total(), n.Stat(), n.Info == early.Info);
+}
+
+
+public partial struct earlyᴛ1_Info /*dyn*/ {
+    public nint Size;
+}
+
+
+public partial struct earlyᴛ1_F /*dyn*/ {
+    public nint Stat;
+}
+
+partial struct earlyᴛ1 /*dyn*/ {
+    public earlyᴛ1_Info Info;
+    public rawA_I Row;
+    public Func<earlyᴛ1_F> F;
+}
+[GoLazy] partial class lazyᴛearly { internal static earlyᴛ1 early = new earlyᴛ1(Row: ((total)6)); }
 
 } // end main_package

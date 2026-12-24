@@ -106,4 +106,5 @@ func main() {
 	shadows()
 	others()
 	forms()
+	embeds()
 }

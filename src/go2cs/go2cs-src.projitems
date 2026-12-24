@@ -351,6 +351,7 @@
     <None Include="$(MSBuildThisFileDirectory)descriptorCompanionCall_test.go" />
     <None Include="$(MSBuildThisFileDirectory)deterministicPrune_test.go" />
     <None Include="$(MSBuildThisFileDirectory)developmentStamp_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)deferConstantExpression_test.go" />
     <None Include="$(MSBuildThisFileDirectory)deferFinallyDeadReceiverAlias_test.go" />
     <None Include="$(MSBuildThisFileDirectory)deferFinallyLowering.go" />
     <None Include="$(MSBuildThisFileDirectory)deferNilInterface.go" />
