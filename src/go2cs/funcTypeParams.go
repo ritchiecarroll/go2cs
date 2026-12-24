@@ -223,7 +223,7 @@ func (r *funcTypeParamRewriter) call(call *ast.CallExpr) {
 func (r *funcTypeParamRewriter) composite(literal *ast.CompositeLit) {
 	t := coreTypeOf(r.info.TypeOf(literal))
 
-	if pointer, ok := t.(*types.Pointer); ok {
+	if pointer, ok := types.Unalias(t).(*types.Pointer); ok {
 		t = coreTypeOf(pointer.Elem())
 	}
 

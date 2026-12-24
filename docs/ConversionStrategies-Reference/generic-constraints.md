@@ -1846,17 +1846,23 @@ and an element, and golib's `GoFuncConversion.As` is the one form of all of them
 func back[F ~func(int) int](n int) F {
 	return func(v int) int { return v + n }
 }
-func Filter[T any, I ~func(func(T) bool)](seq I, keep func(T) bool) I {
-	return func(yield func(T) bool) {
-		for v := range seq {
 ```
-<!-- source: src/tests/Behavioral/ConstraintFuncType/main.cs, lib/lib.cs -->
+<!-- source: src/tests/Behavioral/ConstraintFuncType/main.cs:32-36 -->
 ```csharp
 internal static F back<F>(nint n)
     where F : /* ~func(int) int */ global::System.Delegate
 {
     return global::go.golib.GoFuncConversion.As<F>(new Func<nint, nint>([GoFunc("back[...].func1")] (nint v) => v + n));
 }
+```
+The same in an iterator, whose own `range` is over the type parameter:
+```go
+func Filter[T any, I ~func(func(T) bool)](seq I, keep func(T) bool) I {
+	return func(yield func(T) bool) {
+		for v := range seq {
+```
+<!-- source: src/tests/Behavioral/ConstraintFuncType/lib/lib.cs:5-9 -->
+```csharp
 public static I Filter<T, I>(I seq, Func<T, bool> keep)
     where I : /* ~func(func(T) bool) */ global::System.Delegate
 {
