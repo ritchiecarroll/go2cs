@@ -2169,61 +2169,6 @@ way; only the `:=` local's dynamic type differs, so the symptom needs the local 
      The CS0029 that namedFuncTypeNameForSignature (typeNameResolution.go) cites for a structural local is the
      conversion the typed form now carries, so a cure looks reachable; not measured. -->
 
-## <a id="a-spread-call-runs-before-a-call-to-its-left"></a>A call whose results spread into another call can run before a call written to its left {#a-spread-call-runs-before-a-call-to-its-left}
-
-**Symptom.** A statement passes a call's several results straight into another call, as `f(g())` does with a `g` that
-returns two values. Another such spread follows in the same statement, and the first one sits inside an operand, after a
-call of that operand. The converted program runs the first spread before that call, **with no message**:
-`fmt.Println(k(h(), f(g())), f(g2()))` runs `h`, `g`, `f`, `k`, `g2`, `f` under Go and `g` first in the converted program.
-The operand can be a call, `append`, `min`, `len`, a conversion, a slice expression, a type assertion, or an `&&` or `||`
-whose right operand calls (`return h() == f(g()) && ok(), f(g2())`). An operand that is a slice or map literal or a sum
-is right, and so is a statement with one spread, except one that assigns several variables and has the spread in a map
-literal, after another entry's call (`v, w = map[int]int{h(): 1, 2: f(g())}[2], 0`).
-
-**Cause.** C# has no way to pass one call's results as several arguments, so go2cs evaluates `g()` into temporaries
-ahead of the statement, and moves the calls Go runs before it ahead of it too
-([Multi-Assignment and Evaluation Order](ConversionStrategies-Reference/multi-assignment.md#a-spread-calls-callee-or-receiver-runs-before-the-spread)).
-With a later spread it does not look inside such an operand for a call to move: opening an `&&` could move its right
-operand, which must not run unless the left operand lets it. So the operand's own call stays behind the spread.
-
-**Workaround.** Make the operand its own statement first: `v := k(h(), f(g()))` and then `fmt.Println(v, f(g2()))`.
-<!-- 2026-12-23 (C4): the operands other than && and ||, found with random programs beside go run at 1.26.12, linux/amd64, at
-     c06b828bc9: 14 forms of the first operand, each with a spread after, before and none, in a slice literal, an argument, a
-     Println and an assignment. 1.26.11.1 also runs the spread first with no later spread.
-     2026-12-24 (COORD): the map literal in a statement that assigns several, found with random programs of nested calls
-     that print their order, beside go run at 1.26.12, windows/amd64, at 06c8ac8ced; 28 other statements with one spread
-     (assignments, op=, defer, selectors, receives, index stores) print Go's order. -->
-<!-- C2, 2026-11-30, measured while curing the && / || spread (S4): the same g,h,f order at master 4e3850f0b8 and on
-     the seat, in a statement and in an operand. Census at go1.26.11: 0 production sites in std on windows, linux and
-     darwin; 2 test sites, html/template and text/template exec_test.go (`Must(New("x").Parse(…))` inside the tVal
-     literal, after earlier calls of the same literal). BOARD row of 2026-11-30 (C2), OPEN.
-     NARROWED 2026-11-30 (C2, claude/c2-spread-left-calls): the calls Go runs before a spread now move ahead of it in a
-     statement, an && / || operand, a case and a package-level initializer; what remains is a statement the read
-     trigger already orders (`s[idx()] + f(g())`), whose population is unmeasured (its predicate needs operandIsMutable).
-     NARROWED again 2026-11-30 (C2, P3 review of 368e8ef81b): a spread in the LEFT operand of an && or || and one in a
-     map literal now move what Go runs before them too (`h() == f(g()) && p`, `k() + b2i(fb(g()) && ok)`,
-     `map[int]int{h(): f(g())}`). In a statement the read trigger orders, those units stay closed as well, so the
-     remainder is still exactly the read-ordered statement.
-     WIDENED 2026-11-30 (P3 on 8943ac9895, 230313Z; COORD 232749Z): the remainder was not exactly that. A later spread
-     after an opened && / || whose right operand calls returns the plan closed (spreadOrderPlan), so the first spread
-     still runs ahead of the call to its left: `return h() == f(g()) && c(), f(g2())` and `b2i(h() == f(g()) && c())
-     + f(g2())` run g, h (Go h, g). Rare; no cure asked. Pinned by TestSpreadBeforeALaterSpreadKeepsTheUnitsClosed
-     (an emission pin: a behavioral row would differ from go run by design).
-     CURED 2026-12-01 (C2, claude/c2-read-spread; COORD 9e79cfec66 pull-in 1): the read-plus-spread shape
-     (`x := s[idx()] + f(g())`), the entry's original Symptom. The spread now joins the read trigger's hoists
-     (dropHeldSpreads): idx, g, f. Rows in SpreadCalleeOrder/spreadleft.go (one printed 13 where Go prints 18);
-     TestSpreadJoinsTheReadTriggersHoists. Only the later-spread shape remains.
-     CORRECTED 2026-12-01 (P3 021312Z and 045501Z, COORD 024934Z): it was not the only one. The comma-ok forms
-     (`v, ok := m[idx()+f(g())]`, `<-chs[...]`, `ifs[...].(int)`, and with `=`) kept C#'s order, g, idx, f; CURED the
-     same day by commaOkOperands (visitAssignStmt.go), four rows in SpreadCalleeOrder, TestSpreadInACommaOkFormOrdersItsOperand.
-     Found beside them and NOT cured: a select receive case (`case s := <-chs[idx()+f(g())]:`), named in the Symptom
-     and pinned as it is in the same test. What remains: the later-spread shape and the select receive case.
-     CURED 2026-12-01 (P1, claude/p1-method-value-binding, on C2's chain b50aaadec5): the select receive case. Its
-     channel operand now opens the operand order in the select's prelude (visitSelectStmt.go, the cure for a copied
-     method value there, COORD 065120Z FOUND 2), so the spread's calls run idx, g, f. Row "select receive" in
-     SpreadCalleeOrder/spreadleft.go (printed g,idx,f at 876b7ea5fc); the pin in
-     TestSpreadInACommaOkFormOrdersItsOperand now holds the cured order. Only the later-spread shape remains. -->
-
 ## <a id="a-func-value-replaced-by-its-own-arguments"></a>A func variable called with arguments that replace it runs the old function {#a-func-value-replaced-by-its-own-arguments}
 
 **Symptom.** A call through a func variable, a func field or an element has an argument whose call assigns that same
