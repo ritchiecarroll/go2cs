@@ -251,6 +251,13 @@ func describe(label string, v any) {
 	}
 }
 
+// The declaration alone: a method that comes through ifacelib's hidden type has no forwarder here.
+type overOpen struct{ ifacelib.Open }
+
+type overOpenPointer struct{ *ifacelib.Open }
+
+type overShown struct{ ifacelib.Shown }
+
 func main() {
 	describe("nv", nv{worker: impl{id: "a"}})
 	describe("*nv", &nv{worker: impl{id: "b"}})
@@ -385,4 +392,7 @@ func main() {
 	}())
 	_, ok = e.(interface{ Missing() })
 	fmt.Println("NV Missing", ok)
+
+	open, shown := ifacelib.NewCauses(errors.New("a cause"))
+	fmt.Printf("%T %T %s\n", overOpen{open}, overOpenPointer{&open}, overShown{shown}.Error())
 }
