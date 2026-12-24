@@ -1609,6 +1609,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 
 	if tupleResult || lhsLen == reassignedCount || parallelHazard || lhsLen == declaredCount && !anyTypeIsString && !anyTypeIsInt && !anyTypeIsUnsafePointer && !anyRhsIsFunctionValue {
 		leftExprs := hashset.HashSet[string]{}
+		boxAliases := map[string]string{}
 
 		// The tuple in-place copy (C5, bb687e3e32) appends its Assign calls after this statement and takes its left locations in
 		// the statement's hoist buffer. In statement position the calls follow as statements. A for-loop clause holds no
@@ -1854,6 +1855,10 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 			}
 
 			leftExprs.Add(lhsExpr)
+
+			if boxBaseName, isBox := strings.CutPrefix(lhsExpr, AddressPrefix); isBox {
+				boxAliases[lhsExpr] = v.pointerAliasName(lhs, boxBaseName)
+			}
 
 			// A single in-place copy on `*p` for an unnamed array calls the box's own Assign (valueAssignTarget, C6).
 			// A type parameter's array takes golib's static copy, which opens before the location (valueAssignOpen).
@@ -2508,8 +2513,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 				if strings.HasPrefix(leftExpr, AddressPrefix) && !strings.Contains(leftExpr, ".") && !insideLambda && !v.boxNameReadsThroughBox(leftExpr) {
 					// This is a special case for pointer reassignments which should be extended
 					// to also update local deference variable as well, e.g.: `x = ref Ꮡx.Value`
-					boxBaseName := leftExpr[len(AddressPrefix):]
-					derefExpr := getSanitizedIdentifier(v.pointerParamAlias(boxBaseName))
+					derefExpr := boxAliases[leftExpr]
 
 					// A repointed box re-aliases the way its ENTRY alias binds — nil-DEFERRING, for
 					// every box alike (see NilDeferringDerefAccessor). Repointing a pointer is not a
