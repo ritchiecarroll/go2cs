@@ -1207,6 +1207,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckForClauseSpill() => CheckTarget("ForClauseSpill");
 
     [TestMethod]
+    public void CheckForeignAnonInterfaceAliasAlias() => CheckTarget("ForeignAnonInterfaceAliasAlias");
+
+    [TestMethod]
     public void CheckForInitMixedTypes() => CheckTarget("ForInitMixedTypes");
 
     [TestMethod]
@@ -4457,6 +4460,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckTypeSwitchImpureTag() => CheckTarget("TypeSwitchImpureTag");
+
+    [TestMethod]
+    public void CheckTypeSwitchInterfaceAliasCase() => CheckTarget("TypeSwitchInterfaceAliasCase");
 
     [TestMethod]
     public void CheckTypeSwitchIntWidthCases() => CheckTarget("TypeSwitchIntWidthCases");
