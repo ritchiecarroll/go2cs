@@ -138,7 +138,7 @@ public class ErrorObjectShellTests
     [TestMethod]
     public void AValueReceiverOfANilFuncReachedThroughAPointerDispatches()
     {
-        ж<objShellFunc> box = new StandardBox<objShellFunc>(null!);
+        ж<objShellFunc> box = new StandardBox<objShellFunc>((objShellFunc)null!);
 
         error shell = ObjectShell(box.GetType(), box);
         error generic = error.As(box);
