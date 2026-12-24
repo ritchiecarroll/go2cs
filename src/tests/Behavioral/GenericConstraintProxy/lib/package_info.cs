@@ -56,6 +56,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
+[assembly: GoPositionMap("assert.go", "assert.cs", "yKKClA==")]
 [assembly: GoPositionMap("holder.go", "holder.cs", "AAoMkJTAgKKQksD6+sA=")]
 [assembly: GoPositionMap("lib.go", "lib.cs", "AAgMkNiQ1JAAChaAgKIABhCUwICkwKLAgKbCgoKmooIABxLSgoKClA==")]
 // </GoSourcePositionMaps>
@@ -101,9 +102,12 @@ public static partial class lib_package
     // one witness per (pointer, constraint) pair are declared once here, so every use names the same type.
 
     // <ShapeWitnesses>
+    public interface LenerΔshape<T> { static abstract nint Len(T self); }
     public interface MarkedΔshape<T> { static abstract nint Open(T self); static abstract void mark(T self, @string note); }
     public interface OrderedΔshape<TΔself, T> { static abstract bool Before(TΔself self, T p0); static abstract void mark(TΔself self, @string note); }
     public interface SealedΔshape<TΔself, T> { static abstract T Open(TΔself self); static abstract T seal(TΔself self, T p0); }
+    public readonly partial struct LenerΔshapeDyn<T> : LenerΔshape<T> { static global::System.Func<T, nint> ᴛLen; public static nint Len(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛLen, typeof(T), "Len")(self); }
+    public readonly partial struct LenerΔshapeOf<T> : LenerΔshape<T> where T : Lener { public static nint Len(T self) => self.Len(); }
     public readonly partial struct MarkedΔshapeDyn<T> : MarkedΔshape<T> { public static nint Open(T self) => global::go.golib.GoShapeWitness.As<T, Marked>(self).Open(); public static void mark(T self, @string note) => global::go.golib.GoShapeWitness.As<T, Marked>(self).mark(note); }
     public readonly partial struct MarkedΔshapeOf<T> : MarkedΔshape<T> where T : Marked { public static nint Open(T self) => self.Open(); public static void mark(T self, @string note) => self.mark(note); }
     public readonly partial struct OrderedΔshapeDyn<TΔself, T> : OrderedΔshape<TΔself, T> { public static bool Before(TΔself self, T p0) => global::go.golib.GoShapeWitness.As<TΔself, Ordered<T>>(self).Before(p0); public static void mark(TΔself self, @string note) => global::go.golib.GoShapeWitness.As<TΔself, Ordered<T>>(self).mark(note); }

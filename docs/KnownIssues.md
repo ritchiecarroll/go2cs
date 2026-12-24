@@ -2776,6 +2776,26 @@ defines the type.
      already declared `type LP lib.PA` as `partial class LP /*ж<nint>*/` through visitIdent's definedOverNamedPointer,
      written through; it left the refusal, and the row's LP line pins it. -->
 
+## <a id="a-slice-a-generic-function-builds-of-a-pointer-type-argument-is-not-found-by-a-type-assertion"></a>An assertion can miss a slice, map, func or pointer built of a generic function's pointer type argument {#a-slice-a-generic-function-builds-of-a-pointer-type-argument-is-not-found-by-a-type-assertion}
+
+**Symptom.** A generic function whose type parameter `T` has a method constraint, and that calls one of the methods, is
+given a pointer. An assertion to a type built of `T`, such as `[]T` or `*T`, answers false where Go's answers true, if
+the value was made outside such a function. So does an assertion outside the function for a value it made:
+
+```go
+func list[T namer](v T) any { fmt.Println(v.Name()); return []T{v} }
+
+ps, ok := list(&plain{"a"}).([]*plain) // Go: true, go2cs: false
+```
+
+**Cause.** A pointer is passed to such a function in a generated C# class that implements the constraint, so `[]T` holds
+that class there. An assertion to `T` itself, `x.(T)`, finds the pointer.
+
+**Workaround.** Return the slice as `[]T` rather than `any`, or write the function for the pointer's own type.
+<!-- 2026-12-24 (P2, claude/p2-day-assert-to-type-param): found and the first workaround run beside Go with small programs
+     of the seat; 1.26.11.1 answers the same. json.Unmarshal(data, &v) and errors.As(err, &v) in such a function work, in
+     1.26.11.1 and here. -->
+
 ## <a id="a-few-calls-that-give-another-packages-generic-a-value-type-do-not-build"></a>A few calls that give another package's generic a value type do not build {#a-few-calls-that-give-another-packages-generic-a-value-type-do-not-build}
 
 A generic function with a method constraint takes a func type, or a value type of another package, as its type
@@ -5352,6 +5372,29 @@ has an `s` or `i` of its own.
 **Workaround on 1.26.11.1.** Give the new variable another name, or move the assignment in the header to a line before the
 statement.
 <!-- 2026-12-22, C2 (claude/c2-shadow-literal-assign, found by the A reviewer's random statement programs). -->
+
+## <a id="with-go2cs-126111-or-earlier-an-assertion-to-a-type-parameter-misses-a-pointer"></a>With go2cs 1.26.11.1 or earlier, an assertion to a type parameter misses a pointer {#with-go2cs-126111-or-earlier-an-assertion-to-a-type-parameter-misses-a-pointer}
+
+**Symptom.** In a generic function whose type parameter has a method constraint, and that calls one of the methods, an
+assertion or a type-switch case for the type parameter does not find a pointer. There is no message:
+
+```go
+func pick[T namer](v T, x any) string {
+	if y, ok := x.(T); ok { // Go: true for pick(&plain{"a"}, &plain{"b"}), go2cs: false
+		return y.Name()
+	}
+	return v.Name()
+}
+```
+
+**Cause.** A pointer is passed to such a function in a generated C# class that implements the constraint, and the
+assertion compared the pointer in `x` with that class.
+
+**Fix.** Fixed in go2cs 1.26.12.1; re-convert with it, with the 1.26.12.1 packages.
+
+**Workaround.** Assert to the constraint, `x.(namer)`, where any type that has the methods will do.
+<!-- 2026-12-24 (P2, claude/p2-day-assert-to-type-param). Row GenericConstraintProxy (assert.go), compared with Go; the
+     1.26.11.1 reading is a small program converted and built with that release. -->
 
 ## <a id="with-go2cs-126111-or-earlier-a-type-assertion-accepts-an-array-of-another-length"></a>With go2cs 1.26.11.1 or earlier, a type assertion accepts an array of another length, or a related func type {#with-go2cs-126111-or-earlier-a-type-assertion-accepts-an-array-of-another-length}
 

@@ -38,4 +38,5 @@ func main() {
 	nestedArguments()
 	closed()
 	holders()
+	asserted()
 }

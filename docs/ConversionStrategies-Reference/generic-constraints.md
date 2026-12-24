@@ -2650,6 +2650,12 @@ line. The converter reads the arguments from the element's methods (`openProxyCo
 cannot tell a `string` the method names from one that is the element's `T`. An element whose methods leave an argument
 undetermined, or that has more than eight type parameters, is refused with `GO2CS2005`.
 
+**The type parameter asked of an interface value** (`v.(T)`, `case T:`) matches the pointer Go looks for: golib's assertion
+finds the box the value holds, with or without an interface's adapter around it, and puts it into a proxy of its own. A
+miss panics with the pointer's Go name, `interface conversion: interface {} is *main.other, not *main.sized`. A type
+built of the type parameter (`v.([]T)`, `case *T:`) names the proxy in C#, so it matches only a value that such a function
+made ([Known issues](../KnownIssues.md#a-slice-a-generic-function-builds-of-a-pointer-type-argument-is-not-found-by-a-type-assertion)).
+
 (Guarded by `GenericConstraintProxy`, output-compared vs Go, and in the converter by
 `TestSiblingConstraintNestedAndPointerArguments` and `TestClosedGenericConstraintPointerArgument`.)
 
