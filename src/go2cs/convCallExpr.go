@@ -6480,6 +6480,11 @@ func (v *Visitor) reinterpretManagedEmission(callExpr *ast.CallExpr, arg ast.Exp
 
 			if srcBasic, srcIsBasic := srcElem.(*types.Basic); srcIsBasic && srcBasic.Kind() == types.Uintptr {
 				carried = fmt.Sprintf("new @unsafe.Pointer(~%s)", boxExpr)
+			} else if srcBasic, underIsBasic := srcElem.Underlying().(*types.Basic); underIsBasic && srcBasic.Kind() == types.Uintptr {
+				// A DEFINED uintptr's word is its number as well (`type Handle uintptr`): the wrapper is read from its
+				// storage and converted. The box token here was the ADDRESS of the handle, silently (lazygit gives a
+				// pseudoconsole's handle to UpdateProcThreadAttribute in this spelling, which go vet accepts).
+				carried = fmt.Sprintf("new @unsafe.Pointer((uintptr)(~%s))", boxExpr)
 			} else if levels == 1 {
 				// The STORED value of x. For the literal `&x` shape it is x itself, converted in the
 				// context its kind is read in -- a pointer in the pointer context, which renders a

@@ -687,6 +687,10 @@ These are for code that uses `reflect` or `unsafe`. Most of them gave another an
   for a nil map `m`. For another map the pointer is the one `reflect.Value.Pointer` answers.
   <!-- converter convCallExpr.go reinterpretManagedEmission; unsafe.Pointer.OfWordValue. Behavioral rows UnsafePointerWordRead,
        AtlasNamedRefusals; reflect 451 + 15 on windows, linux-x64, linux-arm64, osx-x64 and osx-arm64. -->
+- **A handle read as an `unsafe.Pointer` is its value.** `*(*unsafe.Pointer)(unsafe.Pointer(&h))` was the address of `h`
+  when `h` has a defined type over `uintptr`, as `windows.Handle` has.
+  <!-- converter convCallExpr.go reinterpretManagedEmission. Behavioral row UnsafePointerWordRead, converter test
+       TestUnsafePointerWordReadTakesTheStoredWord. lazygit v0.67.0's integration tests, 2026-12-23. -->
 - **A slice or string changed by storing its header changes.** `*(*sliceHeader)(ptr) = *(*sliceHeader)(val)`, and a
   store through `reflect.SliceHeader` or `reflect.StringHeader` (`h.Len = n`), lost the write or stopped the program;
   they now change the slice or string. A store through the address of a header field (`p := &h.Len; *p = n`) and a few
