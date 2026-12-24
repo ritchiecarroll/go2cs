@@ -56,6 +56,9 @@ internal sealed partial class TestOptions
     public int Parallel { get; private set; } = (int)go.runtime_package.GOMAXPROCS(0);
     public int? ShuffleSeed { get; private set; }
     public TimeSpan Timeout { get; private set; } = TimeSpan.FromMinutes(10.0D);
+
+    /// <summary>The defaults Go's testing.Init gives its flags: this host's own, but no timeout.</summary>
+    internal static TestOptions GoDefaults() => new() { Timeout = TimeSpan.Zero };
     public string? ResultFile { get; private set; }
     public string? JUnitFile { get; private set; }
 
