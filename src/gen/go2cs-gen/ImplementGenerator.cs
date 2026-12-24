@@ -926,7 +926,7 @@ public class ImplementGenerator : ISourceGenerator
             // Hop-target methods that are direct-ж primaries bind on the box FIELD itself
             // (`this.File.Read(p)`) — deref'ing first strands the extension receiver (CS1929).
             HashSet<string> embedHopBoxMethods = embedHops.Count == 1
-                ? StructDeclarationSyntaxExtensions.GetBoxReceiverMethodNames(embedHops[0].TypeName, syntaxContext.SemanticModel.Compilation)
+                ? StructDeclarationSyntaxExtensions.GetBoxReceiverMethodNames(embedHops[0].TypeName, syntaxContext.SemanticModel.Compilation, structType.ContainingType?.Name)
                 : [];
 
             // A FOREIGN hop type (net/http's http2timeTimer embeds *time.Timer) declares its
@@ -974,7 +974,7 @@ public class ImplementGenerator : ISourceGenerator
 
                     foreach ((string fieldName, string fieldTypeName) in hopDecl.GetEmbeddedValueHopNames(hopCompilation!))
                     {
-                        foreach (string deepMethod in StructDeclarationSyntaxExtensions.GetBoxReceiverMethodNames(fieldTypeName, hopCompilation))
+                        foreach (string deepMethod in StructDeclarationSyntaxExtensions.GetBoxReceiverMethodNames(fieldTypeName, hopCompilation, StructDeclarationSyntaxExtensions.PackageClass(hopDecl)))
                         {
                             if (!embedHopBoxMethods.Contains(deepMethod) && !embedHopDeepPaths.ContainsKey(deepMethod))
                                 embedHopDeepPaths[deepMethod] = $".of({packageClassName}.{hopSimpleName}.Ꮡ{fieldName})";
@@ -1024,7 +1024,7 @@ public class ImplementGenerator : ISourceGenerator
 
                             HashSet<string> boxMethods = foreign
                                 ? StructDeclarationSyntaxExtensions.GetForeignBoxReceiverMethodNames(embedType, currentAssembly)
-                                : StructDeclarationSyntaxExtensions.GetBoxReceiverMethodNames(embedTypeName, declCompilation);
+                                : StructDeclarationSyntaxExtensions.GetBoxReceiverMethodNames(embedTypeName, declCompilation, embedType.ContainingType?.Name);
 
                             // An extension this file's usings cannot see is reached through the forwarder the hop's own
                             // type has for it, which binds on the hop's box.
@@ -1603,7 +1603,7 @@ public class ImplementGenerator : ISourceGenerator
                                 : embedTypeName;
                             currentTypeSymbol = embedTypeSymbol;
 
-                            if (StructDeclarationSyntaxExtensions.GetBoxReceiverMethodNames(embedTypeName, syntaxContext.SemanticModel.Compilation).Contains(methodName))
+                            if (StructDeclarationSyntaxExtensions.GetBoxReceiverMethodNames(embedTypeName, syntaxContext.SemanticModel.Compilation, embedTypeSymbol?.ContainingType?.Name).Contains(methodName))
                             {
                                 forwardReceivers[methodName] = receiver;
                                 break;
@@ -1923,7 +1923,7 @@ public class ImplementGenerator : ISourceGenerator
                 // foreign ALWAYS, which is why the row read CS0266 ×2 while every local pair wrapped.
                 Dictionary<string, string> forwardReturnTypes = structDecl is null
                     ? StructDeclarationSyntaxExtensions.GetForeignBoxReceiverMethodReturnTypes(structType)
-                    : StructDeclarationSyntaxExtensions.GetBoxReceiverMethodReturnTypes(structDecl.Identifier.Text, compilation!);
+                    : StructDeclarationSyntaxExtensions.GetBoxReceiverMethodReturnTypes(structDecl.Identifier.Text, compilation!, structType.ContainingType?.Name);
 
                 foreach (MethodInfo structMethod in structMethods ?? [])
                     forwardReturnTypes[structMethod.Name] = structMethod.ReturnType;
@@ -2475,7 +2475,7 @@ public class ImplementGenerator : ISourceGenerator
 
         foreach ((string hopName, string hopTypeName) in embedHops)
         {
-            HashSet<string> boxMethods = StructDeclarationSyntaxExtensions.GetBoxReceiverMethodNames(hopTypeName, compilation);
+            HashSet<string> boxMethods = StructDeclarationSyntaxExtensions.GetBoxReceiverMethodNames(hopTypeName, compilation, structType.ContainingType?.Name);
             HashSet<string> valueMethods = new(StringComparer.Ordinal);
 
             (StructDeclarationSyntax? hopDecl, Compilation? hopCompilation) = context.GetStructDeclaration(hopTypeName);

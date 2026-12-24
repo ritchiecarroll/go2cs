@@ -630,9 +630,11 @@ the record. (`respellHolderRecords` in `methodHolder.go`; guarded by the behavio
 
 A forwarder of a method the type gets from an embedded field names the type the same way (`enterForwarderHolder`).
 go2cs-gen reads `store_package.store` and `store` as one type when it collects the methods a struct declares, which hide
-the promoted methods of the same name (`ReceiverTypeText`). The common case is a type with its package's own name, in a
-package that imports a subpackage of its own: package `store` with `type store struct{ kinds.Store }`. (Guarded by the
-behavioral project `MethodHolderNames`, file `embeds.go`.)
+the promoted methods of the same name (`ReceiverIs`). A type of the same name in another package class stays another
+type: a test assembly holds both `gob_package.Point` and `gob_test_package.Point`. The common case is a type with its
+package's own name, in a package that imports a subpackage of its own: package `store` with
+`type store struct{ kinds.Store }`. (Guarded by the behavioral project `MethodHolderNames`, file `embeds.go`, and by
+GenTests `ReceiverThroughPackageClassTests`.)
 
 ### `package_info.cs` names its System attributes through usings, unless the package declares one of their names
 
