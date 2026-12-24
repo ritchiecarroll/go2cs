@@ -427,6 +427,9 @@ namespace go;
     /// </summary>
     public object? RetainedSource => m_retainedSource;
 
+    // This box stands for the variable it retains, and its address is not one to dereference (unsafe.Pointer's word doors).
+    internal bool StandsForItsSource => m_aliasesAnOrderToken;
+
     /// <summary>
     /// Whether this box's address is INTO managed storage, held still by a pin (see the constructor), rather than a
     /// genuinely native address. A cgo wrapper never hands C such an address (docs/phase4/DESIGN-cgo-phase2-pinvoke.md
