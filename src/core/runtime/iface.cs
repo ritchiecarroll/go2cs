@@ -556,7 +556,7 @@ internal static ж<itab> typeAssert(ж<abi.TypeAssert> Ꮡs, ж<_type> t) {
     // Update cache. Use compare-and-swap so if multiple threads
     // are fighting to update the cache, at least one of their
     // updates will stick.
-    atomic_casPointer(Ꮡ(@unsafe.Pointer.FromPinnedBox(s.Cache)), @unsafe.Pointer.FromPinnedBox(oldC), @unsafe.Pointer.FromPinnedBox(newC));
+    atomic_casPointer(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromBox(Ꮡs.ᏑCache)), @unsafe.Pointer.FromPinnedBox(oldC), @unsafe.Pointer.FromPinnedBox(newC));
 
     return tab;
 }
@@ -664,7 +664,7 @@ internal static (nint, ж<itab>) interfaceSwitch(ж<abi.InterfaceSwitch> Ꮡs, �
     // Update cache. Use compare-and-swap so if multiple threads
     // are fighting to update the cache, at least one of their
     // updates will stick.
-    atomic_casPointer(Ꮡ(@unsafe.Pointer.FromPinnedBox(s.Cache)), @unsafe.Pointer.FromPinnedBox(oldC), @unsafe.Pointer.FromPinnedBox(newC));
+    atomic_casPointer(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromBox(Ꮡs.ᏑCache)), @unsafe.Pointer.FromPinnedBox(oldC), @unsafe.Pointer.FromPinnedBox(newC));
 
     return (case_, tab);
 }

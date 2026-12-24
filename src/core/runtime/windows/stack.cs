@@ -725,7 +725,7 @@ retry:
                     print((@string)"adjust ptr ", (hex)(uint64)p, (@string)" ", funcname(f), (@string)"\n");
                 }
                 if (useCAS) {
-                    var ppu = Ꮡ(new @unsafe.Pointer(~pp));
+                    var ppu = @unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromBox(pp));
                     if (!atomic.Casp1(ppu, (@unsafe.Pointer)p, (@unsafe.Pointer)(p + delta))) {
                         goto retry;
                     }
