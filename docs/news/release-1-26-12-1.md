@@ -1860,6 +1860,12 @@ group, which go2cs refuses by name.
   another package's struct that has arrays and no exported field, as `circl`'s `kyber768.PublicKey` is.
   <!-- Train 39, 25fb8ab4f2 (row 524, claude/c2-day-unexported-array-wrapper a5c5c59c5a, C2); row ForeignUnexportedArrayWrapper. CS0192 before, in
        1.26.11.1 as well. C2's comparison, 2026-12-24, linux: 104 raw requests one by one, 400 with 50 at once, the 104 again. -->
+- A struct converts to and from a type parameter over struct types, `T(t)` with `[T PlainDate | RFC3339]`, both defined over `time.Time`:
+  the Azure SDK's `armresourcegraph` builds. A struct that holds an array still does not
+  ([Known issues](../KnownIssues.md#a-struct-literal-or-conversion-of-a-type-parameter-does-not-build)).
+  <!-- Train 39, 61937c67d5 (row 528, claude/p1-eve-struct-typeparam-cast 213ac22fb9, P1); row StructTypeParamConversion. CS0030 before, in
+       1.26.11.1 as well. The last package of traefik v3.7.16 that did not build. Azure's client answers a query, an error and the times
+       as Go. Arrays wait for January with C3's general form (J211). -->
 - `github.com/nats-io/nats.go` builds and runs: publish, subscribe, request, timeouts and drain. A type of a package that is named
   like something in go2cs's runtime, nats.go's `builtin` or a package `slice`, can be stored in an interface.
   <!-- Train 39, claude/c5-adapter-reserved-package 1544f3a918 (row 451, C5); row AdapterOfReservedNamePackage. nats.go v1.56.0
@@ -3309,6 +3315,7 @@ changes the announcement names.
 | f8fded2a33 | A method is reached through an embedded struct that embeds a type of its own name. |
 | e33a0eb1af | An array key of combined constants, and a pointer under a constraint that is an alias. |
 | 25fb8ab4f2 | A type over another package's struct with arrays and no exported field builds; the Caddy web server serves as in Go. |
+| 61937c67d5 | A struct without an array converts to and from a type parameter over struct types, as the Azure SDK does. |
 
 ### Code that reads closer to Go
 
