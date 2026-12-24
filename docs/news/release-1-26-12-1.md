@@ -1685,10 +1685,12 @@ group, which go2cs refuses by name.
        too. -->
 - `github.com/antlr4-go/antlr/v4` and `github.com/google/cel-go` convert, build and run. A pointer to a generic type that calls its
   type parameter's methods can be the type argument of another such type, `NewStore[*Word, *Equal[*Word]](…)`, which stopped with
-  `GO2CS2013`; an interface embedded through an alias is found below a pointer embed (`CS0103`).
+  `GO2CS2013`. A struct whose fields do not use such a parameter, `type Repo[T Lesser[T]] struct{ name string }`, takes a pointer for it
+  (`CS0311`), and an interface embedded through an alias is found below a pointer embed (`CS0103`).
   <!-- Train 39, R: claude/r-pointer-to-witnessed 4c30bc8ae0 (row 453, C3's cure 5b7d5c4dc5, J145), claude/r-package-named-type
        39064f394d (row 454); rows PointerToWitnessedGeneric and AliasEmbedMapPtrAtomicStore. antlr v4.13.0 and v4.13.1, a program over
-       each, and cel-go v0.31.0, a program that compiles and evaluates expressions: as Go, windows/amd64 (R). -->
+       each, and cel-go v0.31.0, a program that compiles and evaluates expressions: as Go, windows/amd64 (R). Repo: COORD's probe
+       sc1, 25 lines as Go, and no build without row 453. -->
 - `github.com/dgraph-io/ristretto` hashes its keys, and go-ethereum reads its clock. Modules pull such functions of Go's runtime
   by name, `//go:linkname memhash runtime.memhash`, and the first call of one stopped the program with a
   `NotImplementedException`. The eight that Go keeps open for them work now: `memhash`, `strhash`, `nanotime`, `cputicks`, `memmove`, `memclrNoHeapPointers`, `throw`, and
