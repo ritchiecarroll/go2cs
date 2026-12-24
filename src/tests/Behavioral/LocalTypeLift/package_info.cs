@@ -63,6 +63,7 @@ namespace go;
 
 using static go.main_package;
 
+[GoTestMatchingConsoleOutput]
 [GoPackage("main")]
 public static partial class main_package
 {
