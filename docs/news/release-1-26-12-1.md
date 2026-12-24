@@ -1844,6 +1844,11 @@ group, which go2cs refuses by name.
        before, in 1.26.11.1 as well. -->
 - A method is reached through an embedded struct that itself embeds a type of its own name, `type Header struct{ in.Header }`.
   <!-- Train 39, f8fded2a33 (row 517, claude/c5-embed-named-as-type e38a2475cc, C5); row EmbedNamedAsType. CS0117 before, in 1.26.11.1 as well. -->
+- Two small forms build: an array literal with keys of combined constants, `[...]string{optRead | optWrite: "rw"}`, and a pointer as the
+  type argument where the constraint is an alias, `type Messager = interface{ Message() string }`.
+  <!-- Train 39, e33a0eb1af (row 523, claude/p5-key-and-alias-constraint 15292a85a2, P5); rows SparseArrayNamedIntKey (combinedkeys.go),
+       ConstraintAliases (aliaspointer.go). goccy/go-json's table of escapers. CS1503 and CS0311 before; some of the key forms built in
+       1.26.11.1 (Known issues says which). -->
 - `github.com/nats-io/nats.go` builds and runs: publish, subscribe, request, timeouts and drain. A type of a package that is named
   like something in go2cs's runtime, nats.go's `builtin` or a package `slice`, can be stored in an interface.
   <!-- Train 39, claude/c5-adapter-reserved-package 1544f3a918 (row 451, C5); row AdapterOfReservedNamePackage. nats.go v1.56.0
@@ -3290,6 +3295,7 @@ changes the announcement names.
 | 9e536278bb | An unnamed interface in `make`, `new` or `append`; an alias in a package named like a C# keyword; a folder named like a predeclared type. |
 | 2b60f7f012 | A type parameter may be named like a C# keyword or a name of the runtime. |
 | f8fded2a33 | A method is reached through an embedded struct that embeds a type of its own name. |
+| e33a0eb1af | An array key of combined constants, and a pointer under a constraint that is an alias. |
 
 ### Code that reads closer to Go
 
