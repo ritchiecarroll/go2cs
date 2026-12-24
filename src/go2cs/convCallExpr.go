@@ -3441,7 +3441,15 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				}
 
 				if typeArgs := v.namedChanElemTypeArg(callExpr.Args[0]); typeArgs != "" {
-					return fmt.Sprintf("%s%s(%s)", ident.Name, typeArgs, v.convExpr(callExpr.Args[0], nil))
+					channel := v.convExpr(callExpr.Args[0], nil)
+
+					// Deferred or spawned, it fills its eager argument itself, as the arm above does.
+					if context.callArgs != nil && len(context.callArgs) == 1 && context.renderParams {
+						context.callArgs[0] = channel
+						channel = goDeferEagerTemp(context.inlineConstArgs, 0)
+					}
+
+					return fmt.Sprintf("%s%s(%s)", ident.Name, typeArgs, channel)
 				}
 			}
 		}

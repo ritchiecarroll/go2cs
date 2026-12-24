@@ -769,6 +769,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckDeferCallOrder() => CheckTarget("DeferCallOrder");
 
     [TestMethod]
+    public void CheckDeferCloseDefinedChan() => CheckTarget("DeferCloseDefinedChan");
+
+    [TestMethod]
     public void CheckDeferClosure() => CheckTarget("DeferClosure");
 
     [TestMethod]

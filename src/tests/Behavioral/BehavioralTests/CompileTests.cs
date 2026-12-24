@@ -766,6 +766,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckDeferCallOrder() => CheckTarget("DeferCallOrder");
 
     [TestMethod]
+    public void CheckDeferCloseDefinedChan() => CheckTarget("DeferCloseDefinedChan");
+
+    [TestMethod]
     public void CheckDeferClosure() => CheckTarget("DeferClosure");
 
     [TestMethod]
