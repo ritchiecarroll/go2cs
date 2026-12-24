@@ -95,6 +95,10 @@ public class ImplementGenerator : ISourceGenerator
         // distinct per interface and must keep their full method set, so they do not consult it.
         HashSet<string> emittedPartialMembers = new(StringComparer.Ordinal);
 
+        // The POINTER-form sibling: two records can name one interface, by its own name and by another package's alias of
+        // it (`type Tty = tty.Tty`: gocui's colorSchemeTty in lazygit), and a second adapter is the same class (CS0102).
+        HashSet<string> emittedPointerPairs = new(StringComparer.Ordinal);
+
         // A GENERIC struct is recorded once per INSTANTIATION (nistCurve<ж<P224Point>>,
         // nistCurve<ж<P384Point>>, …) but generates ONE generic adapter over the struct's OPEN
         // form (nistCurveжCurve<Point>). All those closed records collapse to the same open
@@ -1862,6 +1866,10 @@ public class ImplementGenerator : ISourceGenerator
                     localClosedStructName = structType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
                     adapterTypeParameters = $"<{string.Join(", ", widerInterfaceDefinition.TypeParameters.Select(typeParameter => typeParameter.Name))}>";
                     adapterConstraintClause = GetGenericConstraintClause(widerInterfaceDefinition.TypeParameters);
+                }
+                else if (!emittedPointerPairs.Add($"{structType.ToDisplayString()}|{interfaceType.ToDisplayString()}|{ordinal}"))
+                {
+                    continue;
                 }
 
                 // A FOREIGN generic's CLOSED instantiation whose type ARGUMENTS name a type this assembly
