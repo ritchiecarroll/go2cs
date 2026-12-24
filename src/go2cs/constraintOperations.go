@@ -412,8 +412,9 @@ func (v *Visitor) exprIsTypeConstraint(expr ast.Expr) (bool, int) {
 
 	case *ast.ArrayType, *ast.MapType, *ast.ChanType, *ast.FuncType, *ast.StructType:
 		// Any other type literal that stands alone (`interface{ []byte }`, no tilde and no union) is a term as well.
-		// It was emitted as a base of the interface, `slice<byte>` (CS0527).
-		return true, 0
+		// It was emitted as a base of the interface, `slice<byte>` (CS0527). An array still is, and a struct that holds one: a
+		// type parameter with such an argument has zero values of length 0 in some forms, with no message (Known issues).
+		return !typeNeedsValueClone(v.info.TypeOf(expr)), 0
 
 	case *ast.StarExpr:
 		// A pointer type literal (`interface{ *T }`) is a type-set term, not an embeddable

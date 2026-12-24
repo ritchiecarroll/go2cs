@@ -3819,6 +3819,20 @@ make func(point) T) T`), or write the function for the struct type itself and co
      declaration itself first builds (before, its `where` clause was a syntax error, CS1031). 0 struct-typed constraints
      in std at Go 1.26.12 (grep, tests included). -->
 
+## <a id="a-constraint-that-is-an-array-type-with-no-tilde-does-not-build"></a>A constraint that is an array type with no tilde does not build {#a-constraint-that-is-an-array-type-with-no-tilde-does-not-build}
+
+**Symptom.** `type Quad interface{ [4]byte }`, or an interface whose one term is a struct type with an array in it, fails to
+build with CS0527. A slice, a map, a channel, a func and a struct type without an array build there.
+
+**Cause.** go2cs takes the array for an interface that `Quad` embeds. It does so on purpose for now: C# has no length for an array
+that is a type argument, and a few zero values of such a type parameter would be arrays of length 0 with no message
+([The zero value of a type parameter whose type argument is an array](#the-zero-value-of-a-type-parameter-whose-type-argument-is-an-array)).
+
+**Workaround.** Write `interface{ ~[4]byte }`, which takes `[4]byte` too, and put the array in a struct, or name its type, where a
+generic type holds a value of the parameter.
+<!-- 2026-12-24 (COORD, row 519, on C3's 2025c3bcd4): exprIsTypeConstraint; TestAnArrayAloneInAConstraintIsNoTerm. The second
+     reader's ZzN15: `s := set[K]{n: 1}; return s.last` printed [] for Go's [0 0 0 0], where the program did not build before. -->
+
 ## <a id="a-nil-compare-on-a-type-parameter-of-mixed-nilable-kinds-does-not-compile"></a>A nil compare on a type parameter of mixed nilable kinds does not compile {#a-nil-compare-on-a-type-parameter-of-mixed-nilable-kinds-does-not-compile}
 
 **Symptom.** A converted package fails to build with CS8761 (`Operator '==' cannot be applied to 'default' and

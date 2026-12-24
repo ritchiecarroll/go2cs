@@ -7,7 +7,6 @@ type Bytes interface{ []byte }
 type Table interface{ map[string]int }
 type Callback interface{ func(int) int }
 type Queue interface{ chan int }
-type Quad interface{ [4]int }
 type Point interface{ struct{ X, Y int } }
 type Nested interface{ Bytes }
 type Of[E any] interface{ []E }
@@ -42,8 +41,6 @@ func queue[T Queue](q T) int {
 	return <-q
 }
 
-func quad[T Quad](a T) int { return a[1] + len(a) }
-
 func point[T Point](p T) string { return fmt.Sprint(p) }
 
 func elements[S Of[E], E any](s S) []E { return append(s, s...) }
@@ -56,7 +53,7 @@ func main() {
 	b := []byte("abc")
 	fmt.Println(bytesOf(b), string(b), zero[[]byte](), nested([]byte("nested")))
 	fmt.Println(table(map[string]int{"a": 1, "b": 2}))
-	fmt.Println(queue(make(chan int, 1)), quad([4]int{1, 2}))
+	fmt.Println(queue(make(chan int, 1)))
 	fmt.Println(point(struct{ X, Y int }{3, 4}))
 	fmt.Println(elements([]string{"e"}), either(map[string]string{"a": "b"}))
 	fmt.Println(keys(map[string]bool{"k": true}, "k"))

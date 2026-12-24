@@ -20,10 +20,6 @@ partial interface Queue<ΔT> {
     //  Type constraints: chan int
     // Derived operators: none
 }
-partial interface Quad<ΔT> {
-    //  Type constraints: [4]int
-    // Derived operators: none
-}
 partial interface Point<ΔT> {
     //  Type constraints: struct{ X, Y int }
     // Derived operators: none
@@ -83,10 +79,6 @@ internal static nint queue<T>(T q)
     return q.Receive();
 }
 
-internal static nint quad<T>(T a)
-    where T : /* Quad */ IArray<nint>, new()
-{ return a[1] + len(a); }
-
 internal static @string point<T>(T p)
     where T : /* Point */ new()
 {
@@ -122,7 +114,7 @@ internal static void main() {
     var evalᴛ4 = nested(evalᴛ3);
     fmt.Println(evalᴛ1, (@string)b, evalᴛ2, evalᴛ4);
     fmt.Println(table(new map<@string, nint>{["a"] = 1, ["b"] = 2}));
-    fmt.Println(queue(new channel<nint>(1)), quad(array<nint>(4, [1, 2])));
+    fmt.Println(queue(new channel<nint>(1)));
     fmt.Println(point(new main_p(3, 4)));
     fmt.Println(elements<slice<@string>, @string>(slice<@string>(["e"])), either(new map<@string, @string>{["a"] = "b"}));
     var (ᴛ1, ᴛ2) = keys<map<@string, bool>, @string, bool>(new map<@string, bool>{["k"] = true}, (@string)"k");

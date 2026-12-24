@@ -50,7 +50,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AC8ilKKCpqKCppCUooKCgpSmooKmkJTApJCUoICkkNSCgsKCgoKC")]
+[assembly: GoPositionMap("main.go", "main.cs", "ACsglKKCpqKCppCUooKCgpSmooKmwKSQlKCApJDUgoLCgoKCgg==")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -73,7 +73,6 @@ public static partial class main_package
     public partial interface Nested<ΔT> {}
     public partial interface Of<E> {}
     public partial interface Point<ΔT> {}
-    public partial interface Quad<ΔT> {}
     public partial interface Queue<ΔT> {}
     public partial interface Table<ΔT> {}
     public partial interface TableOf<K, V> {}
