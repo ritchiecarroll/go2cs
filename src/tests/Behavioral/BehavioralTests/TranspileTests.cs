@@ -1123,6 +1123,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckEmbeddedValuePointerMethod() => CheckTarget("EmbeddedValuePointerMethod");
 
     [TestMethod]
+    public void CheckEmbedNamedAsType() => CheckTarget("EmbedNamedAsType");
+
+    [TestMethod]
     public void CheckEmptyIfaceImplementRecord() => CheckTarget("EmptyIfaceImplementRecord");
 
     [TestMethod]

@@ -1123,6 +1123,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckEmbeddedValuePointerMethod() => CheckTarget("EmbeddedValuePointerMethod");
 
     [TestMethod]
+    public void CheckEmbedNamedAsType() => CheckTarget("EmbedNamedAsType");
+
+    [TestMethod]
     public void CheckEmptyIfaceImplementRecord() => CheckTarget("EmptyIfaceImplementRecord");
 
     [TestMethod]
