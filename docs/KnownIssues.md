@@ -4252,21 +4252,6 @@ interface directly.
      the entry; before cure A (f0a5c7c05c) `ID<T>` itself was CS0308. Guarded by GenericDefinedForeignShapes (UID, UKey,
      IntID, MID, MIntID) and genericNamedBasicBase_test.go. -->
 
-## <a id="two-reflect-types-can-have-one-pointer-number"></a>The pointer number of a `reflect.Type` can be the same for two types {#two-reflect-types-can-have-one-pointer-number}
-`reflect.ValueOf(t).Pointer()`, `UnsafePointer()` and `fmt`'s `%p` of a `reflect.Type` `t` give one number for two types whose
-printed names begin with the same eight bytes, such as `map[string]any` and `map[string]uint8`. Go gives each type its own
-number. Nothing reports the difference: a map keyed by the number finds the entry of another type. `ugorji/go/codec` v1.3.2
-keys its table of fast functions that way, and answers an error when a value holds a `map[string]any`.
-
-**Workaround.** Key the map by the `reflect.Type` itself. A map keyed by `reflect.Type` or by `any`, a comparison of two
-`reflect.Type` values and `reflect.DeepEqual` of them are right.
-
-**Fixed in the next go2cs release**: each type has a pointer number of its own there, in the order of the types' names.
-<!-- 2026-12-24 (P5, 20261224T044254Z, linux/amd64): Go false for `Pointer()` of map[string]any and map[string]uint8 being equal,
-     true at f335ab415f and in 1.26.11.1. src/core/reflect/value_impl.cs, typeDescriptorOrderToken: the number is the first eight
-     bytes of the type's name, so that fmt prints a map with interface keys in a stable order.
-     Same day, claude/p5-jan-type-number (J133): typeDescriptorNumber in its place, a number of its own; row ReflectTypeIdentity. -->
-
 ## <a id="defined-interface-reflect-name"></a>Reflection names the interface, not a defined type over it {#defined-interface-reflect-name}
 
 **Symptom.** For a defined type over a named interface, `reflect.TypeFor[Limiter]().Name()` answers the interface's
@@ -6772,6 +6757,21 @@ type's own operator, which follows Go.
      src/tests/Behavioral/NamedContextUntypedShift (red at its base: CS0019 on the computed constant) and by the pin
      TestUntypedShiftInANamedContextTakesTheGuard (knownIssueEmissionPins_test.go, P5's pin flipped). The workaround was
      measured with the base converter: `U32(1)<<33, I64(1)<<65, U32(0x80000000)>>33` print `0 0 0`, as go run does. -->
+
+## <a id="two-reflect-types-can-have-one-pointer-number"></a>With the go.* 1.26.11.1 packages or earlier, the pointer number of a `reflect.Type` can be the same for two types {#two-reflect-types-can-have-one-pointer-number}
+`reflect.ValueOf(t).Pointer()`, `UnsafePointer()` and `fmt`'s `%p` of a `reflect.Type` `t` give one number for two types whose
+printed names begin with the same eight bytes, such as `map[string]any` and `map[string]uint8`. Go gives each type its own
+number. Nothing reports it: a map keyed by the number finds the entry of another type. `ugorji/go/codec` v1.3.2
+keys its table of fast functions that way, and answers an error when a value holds a `map[string]any`.
+
+**Fix.** Fixed in the go.* 1.26.12.1 packages: each type has a number of its own.
+
+**Workaround on 1.26.11.1.** Key the map by the `reflect.Type` itself. A map keyed by `reflect.Type` or by `any`, a comparison of two
+`reflect.Type` values and `reflect.DeepEqual` of them are right.
+<!-- 2026-12-24 (P5, 20261224T044254Z, linux/amd64): Go false for `Pointer()` of map[string]any and map[string]uint8 being equal,
+     true at f335ab415f and in 1.26.11.1. src/core/reflect/value_impl.cs, typeDescriptorOrderToken: the number is the first eight
+     bytes of the type's name, so that fmt prints a map with interface keys in a stable order.
+     Same day, claude/p5-jan-type-number (J133): typeDescriptorNumber in its place, a number of its own; row ReflectTypeIdentity. -->
 
 ## With go2cs 1.26.10.2 or earlier, a program converted with local standard-library references runs its standard library built Debug
 
