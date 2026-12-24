@@ -62,4 +62,6 @@ func main() {
 	_, same := v.(*box[label, *sized[label]])
 	_, other := v.(*box[label, sizer[label]])
 	fmt.Println(same, other)
+
+	shared()
 }

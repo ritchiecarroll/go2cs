@@ -46,7 +46,9 @@ using static go.main_package;
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(box<,,>))]
+[assembly: GoFieldAccess(typeof(go.PointerToWitnessedGeneric.lib_package.Box<,>))]
 [assembly: GoFieldAccess(typeof(go.PointerToWitnessedGeneric.lib_package.Equal<,>))]
+[assembly: GoFieldAccess(typeof(go.PointerToWitnessedGeneric.lib_package.Outer<,>))]
 [assembly: GoFieldAccess(typeof(go.PointerToWitnessedGeneric.lib_package.Words))]
 [assembly: GoFieldAccess(typeof(num))]
 [assembly: GoFieldAccess(typeof(sized<>))]
@@ -59,12 +61,14 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAwYkqAADAyQuAAIDpCU4oKUpsKmgoKygpSUgoKCgpSCgpSCgoI=")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAwYkqAADAyQuAAIDpCU4oKUpsKmgoKygpSUgoKCgpSCgpSCgoKU")]
+[assembly: GoPositionMap("shared.go", "shared.cs", "AAoWlIKUpKSogpSCgpSCgoKCpIKCgoKCgg==")]
 // </GoSourcePositionMaps>
 
 namespace go;
 
 [GoPackage("main")]
+[GoTestMatchingConsoleOutput]
 public static partial class main_package
 {
     // C# nested types declared with no access modifier are always private, and the
@@ -77,6 +81,7 @@ public static partial class main_package
     internal partial interface sizer<T> {}
     [GoTypeArgs("T", "S")] [GoValueClone("v", "s")] internal partial struct box<T, S, SΔsizer> {}
     internal partial struct label {}
+    internal partial struct leaf {}
     internal partial struct num {}
     internal partial struct sized<T> {}
     // </TypeAccessibility>

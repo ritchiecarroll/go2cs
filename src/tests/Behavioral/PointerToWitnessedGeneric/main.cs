@@ -93,6 +93,8 @@ internal static void main() {
     var (_, same) = v._<ж<box<label, ж<sized<label>>, sizedжsizerΔshape<label>>>>(ᐧ);
     var (_, other) = v._<ж<box<label, sizer<label>, sizerΔshapeOf<sizer<label>, label>>>>(ᐧ);
     fmt.Println(same, other);
+
+    shared();
 }
 
 } // end main_package

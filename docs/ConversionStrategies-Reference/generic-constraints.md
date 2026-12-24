@@ -1061,7 +1061,8 @@ with `type Equal[T Item[T]] struct{ … }`, is
 `Store<ж<Word>, ж<Equal<ж<Word>, WordжItemΔshape>>, ComparatorΔshapeDyn<ж<Equal<ж<Word>, WordжItemΔshape>>, ж<Word>>>`.
 Under a constraint with an unexported method it is refused with `GO2CS2013`. A struct like `Equal`, self-constrained and
 with methods over `T` but no field that names it, takes a shape witness rather than the constraint proxy: its methods must
-take the `T` the other parameter is. (Guarded by `PointerToWitnessedGeneric`, one package and across two, values vs Go;
+take the `T` the other parameter is. (Guarded by `PointerToWitnessedGeneric`, one package and across two, values vs Go, and one C# type
+for one Go type where the library, a generic function of it and its importer each name the instantiation;
 `TestShapeWitnessPointerToWitnessedGeneric`.)
 
 A constraint written in place on a function or a type (`[T interface{ Len() int }]`) is lifted to an interface,

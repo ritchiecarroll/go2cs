@@ -44,6 +44,10 @@ using System.Runtime.CompilerServices;
 // <ImplicitConversions>
 // </ImplicitConversions>
 
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(Outer<,>))]
+
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
 // can name the GO file and line a frame was converted from rather than the emitted C# one.
@@ -53,6 +57,7 @@ using System.Runtime.CompilerServices;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("lib.go", "lib.cs", "ABQgwICi0IAACQ6ipsKCooKmgqaQ2JKg7oI=")]
+[assembly: GoPositionMap("shared.go", "shared.cs", "yJbCgoKUAAkSooKCAAwQkA==")]
 // </GoSourcePositionMaps>
 
 namespace go.PointerToWitnessedGeneric;
@@ -71,7 +76,11 @@ public static partial class lib_package
     // <TypeAccessibility>
     public partial interface Comparator<T> {}
     public partial interface Item<T> {}
+    public partial interface Sizer {}
+    [GoTypeArgs("S")] [GoValueClone("In")] public partial struct Box<S, SΔSizer> {}
     [GoTypeArgs("T")] public partial struct Equal<T, TΔItem> {}
+    [GoTypeArgs("S")] public partial struct Nest<S, SΔSizer> {}
+    [GoBoxViews] [GoTypeArgs("T")] public partial struct Outer<T, TΔItem> {}
     [GoTypeArgs("T", "C")] [GoValueClone("cmp")] public partial struct Store<T, C, CΔComparator> {}
     public partial struct Word {}
     public partial struct Words {}
@@ -94,10 +103,13 @@ public static partial class lib_package
     // <ShapeWitnesses>
     public interface ComparatorΔshape<TΔself, T> { static abstract bool Equals2(TΔself self, T a, T b); static abstract nint Hash1(TΔself self, T o); }
     public interface ItemΔshape<TΔself, T> { static abstract bool ΔEquals(TΔself self, T other); static abstract nint Hash(TΔself self); }
+    public interface SizerΔshape<T> { static abstract nint Size(T self); }
     public readonly partial struct ComparatorΔshapeDyn<TΔself, T> : ComparatorΔshape<TΔself, T> { static global::System.Func<TΔself, T, T, bool> ᴛEquals2; public static bool Equals2(TΔself self, T a, T b) => global::go.golib.GoShapeWitness.Bind(ref ᴛEquals2, typeof(TΔself), "Equals2")(self, a, b); static global::System.Func<TΔself, T, nint> ᴛHash1; public static nint Hash1(TΔself self, T o) => global::go.golib.GoShapeWitness.Bind(ref ᴛHash1, typeof(TΔself), "Hash1")(self, o); }
     public readonly partial struct ComparatorΔshapeOf<TΔself, T> : ComparatorΔshape<TΔself, T> where TΔself : Comparator<T> { public static bool Equals2(TΔself self, T a, T b) => self.Equals2(a, b); public static nint Hash1(TΔself self, T o) => self.Hash1(o); }
     public readonly partial struct ItemΔshapeDyn<TΔself, T> : ItemΔshape<TΔself, T> { static global::System.Func<TΔself, T, bool> ᴛΔEquals; public static bool ΔEquals(TΔself self, T other) => global::go.golib.GoShapeWitness.Bind(ref ᴛΔEquals, typeof(TΔself), "ΔEquals")(self, other); static global::System.Func<TΔself, nint> ᴛHash; public static nint Hash(TΔself self) => global::go.golib.GoShapeWitness.Bind(ref ᴛHash, typeof(TΔself), "Hash")(self); }
     public readonly partial struct ItemΔshapeOf<TΔself, T> : ItemΔshape<TΔself, T> where TΔself : Item<T> { public static bool ΔEquals(TΔself self, T other) => self.ΔEquals(other); public static nint Hash(TΔself self) => self.Hash(); }
+    public readonly partial struct SizerΔshapeDyn<T> : SizerΔshape<T> { static global::System.Func<T, nint> ᴛSize; public static nint Size(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛSize, typeof(T), "Size")(self); }
+    public readonly partial struct SizerΔshapeOf<T> : SizerΔshape<T> where T : Sizer { public static nint Size(T self) => self.Size(); }
     public readonly partial struct WordжItemΔshape : ItemΔshape<ж<Word>, ж<Word>> { public static bool ΔEquals(ж<Word> self, ж<Word> other) => self.ΔEquals(other); public static nint Hash(ж<Word> self) => self.Hash(); }
     // </ShapeWitnesses>
 }
@@ -109,6 +121,7 @@ public static partial class lib_package
 // in Go's declaration order.
 
 // <MethodHolders>
+[GoMethodHost(typeof(lib_package.Box<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛBox;
 [GoMethodHost(typeof(lib_package.Equal<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛEqual;
 [GoMethodHost(typeof(lib_package.Store<,,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛStore;
 [GoMethodHost(typeof(lib_package.Word)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛWord;
@@ -119,6 +132,9 @@ public static partial class lib_package
 // forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
 // the body's frame as the Go method.
 // <MethodForwarders>
+partial class libᴛBox {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Size<S, SΔSizer>(this ref Box<S, SΔSizer> b) where SΔSizer : struct, SizerΔshape<S> => lib_package.Size⁔<S, SΔSizer>(ref b);
+}
 partial class libᴛEqual {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Hash1<T, TΔItem>(this ref Equal<T, TΔItem> e, T o) where TΔItem : struct, ItemΔshape<T, T> => lib_package.Hash1⁔<T, TΔItem>(ref e, o);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Equals2<T, TΔItem>(this ref Equal<T, TΔItem> e, T a, T b) where TΔItem : struct, ItemΔshape<T, T> => lib_package.Equals2⁔<T, TΔItem>(ref e, a, b);
