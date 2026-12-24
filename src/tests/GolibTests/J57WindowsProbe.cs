@@ -1,6 +1,6 @@
 // J57's probe on a hosted Windows runner (not for merging): two programs that decode in generic code, published with
 // Native AOT, their output compared with Go's. The publish outlasts the stage's ten-minute hang limit, which counts
-// from the last test's end, so the work runs in the background and each data row waits four minutes for it.
+// from the last test's end, so the work runs in the background and each test waits four minutes for it.
 #nullable enable
 
 using System;
@@ -20,10 +20,24 @@ public class J57WindowsProbe
 {
     private static Task<string>? s_work;
 
-    [TestMethod]
-    [DataRow(1)] [DataRow(2)] [DataRow(3)] [DataRow(4)] [DataRow(5)] [DataRow(6)] [DataRow(7)] [DataRow(8)]
-    [DataRow(9)] [DataRow(10)] [DataRow(11)] [DataRow(12)] [DataRow(13)] [DataRow(14)] [DataRow(15)] [DataRow(16)]
-    public void Wait(int step)
+    [TestMethod] public void Wait01() => Wait(1);
+    [TestMethod] public void Wait02() => Wait(2);
+    [TestMethod] public void Wait03() => Wait(3);
+    [TestMethod] public void Wait04() => Wait(4);
+    [TestMethod] public void Wait05() => Wait(5);
+    [TestMethod] public void Wait06() => Wait(6);
+    [TestMethod] public void Wait07() => Wait(7);
+    [TestMethod] public void Wait08() => Wait(8);
+    [TestMethod] public void Wait09() => Wait(9);
+    [TestMethod] public void Wait10() => Wait(10);
+    [TestMethod] public void Wait11() => Wait(11);
+    [TestMethod] public void Wait12() => Wait(12);
+    [TestMethod] public void Wait13() => Wait(13);
+    [TestMethod] public void Wait14() => Wait(14);
+    [TestMethod] public void Wait15() => Wait(15);
+    [TestMethod] public void Wait16() => Wait(16);
+
+    private static void Wait(int step)
     {
         s_work ??= Task.Run(Work);
 
