@@ -2367,6 +2367,17 @@ build (CS0102, "already contains a definition for 'T'"). 1.26.11.1 fails in the 
      itself declares builds with 1.26.12.1. Built on linux/amd64 beside go run at 1.26.12, the workaround too, and with the
      published 1.26.11.1. -->
 
+## <a id="a-deferred-method-call-with-a-constant-for-a-parameter-of-your-own-bool-type-does-not-build"></a>A deferred method call with a constant for a parameter of your own bool type does not build {#a-deferred-method-call-with-a-constant-for-a-parameter-of-your-own-bool-type-does-not-build}
+
+**Symptom.** With `type Flag bool` and `func (h *H) set(f Flag)`, the statement `defer h.set(false)` does not build: error
+CS0123, "No overload for 'set' matches delegate 'Action<bool>'". The same for a named string constant and a parameter of
+your own string type: `defer h.name(prefix)` with `const prefix = "x"`. A string literal, a number, a plain function
+(`defer set(false)`) and the `go` statement are right.
+
+**Workaround.** Convert the constant: `defer h.set(Flag(false))`.
+<!-- 2026-12-24 (COORD): probes dcn (three errors at 2f38cb506a, four at 1.26.11.1), dcw (the workaround, as Go) and dcg (go, as
+     Go), windows/amd64. January, J152. -->
+
 ## <a id="a-function-literal-with-results-under-defer-or-go"></a>A function literal with results, called with no arguments by `defer` or `go`, does not build {#a-function-literal-with-results-under-defer-or-go}
 
 **Symptom.** `defer func() int { ...; return 1 }()` does not build (CS0149, "Method name expected"), and the same after `go`
