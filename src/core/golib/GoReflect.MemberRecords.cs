@@ -8,7 +8,6 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
-using System.Linq;
 using System.Reflection;
 using go.golib;
 
@@ -242,42 +241,8 @@ public static partial class GoReflect
                 dims[record.Position] = record.Dims;
             }
 
-            shareWithBoxForms(declaring.GetMethods(DeclaredMethods), resolved);
             return resolved;
         });
-
-    // A pointer method the converter emits as `M(this ref T)` is recorded in that form. go2cs-gen writes its `M(this ж<T>)`
-    // form beside it, the one a method set and a method expression hold, so the record describes that one too. A generic
-    // pair is matched by the receiver's definition: each of the two declares type parameters of its own.
-    private static void shareWithBoxForms<TRecord>(MethodInfo[] methods, Dictionary<MethodInfo, TRecord[]> resolved)
-    {
-        ILookup<string, MethodInfo> byRef = resolved.Keys.Where(static method => method.GetParameters() is [{ ParameterType.IsByRef: true }, ..])
-                                                         .ToLookup(static method => method.Name);
-
-        if (byRef.Count == 0)
-            return;
-
-        foreach (MethodInfo method in methods)
-        {
-            if (!byRef.Contains(method.Name) || resolved.ContainsKey(method) || method.GetParameters() is not [{ ParameterType: { IsGenericType: true } box }, ..] declared ||
-                box.GetGenericTypeDefinition() != typeof(ж<>))
-            {
-                continue;
-            }
-
-            Type element = definitionOf(box.GetGenericArguments()[0]);
-
-            foreach (MethodInfo original in byRef[method.Name])
-            {
-                ParameterInfo[] parameters = original.GetParameters();
-
-                if (parameters.Length == declared.Length && definitionOf(parameters[0].ParameterType.GetElementType()!) == element)
-                    resolved[method] = resolved[original];
-            }
-        }
-
-        static Type definitionOf(Type type) => type.IsGenericType ? type.GetGenericTypeDefinition() : type;
-    }
 
     private static readonly ConcurrentDictionary<Type, Dictionary<MethodInfo, string?[]>> s_paramSigDimsRecords = new();
 
@@ -352,7 +317,6 @@ public static partial class GoReflect
                 signatures[record.Position == -1 ? parameters.Length : record.Position] = record.Signature;
             }
 
-            shareWithBoxForms(declaring.GetMethods(DeclaredMethods), resolved);
             return resolved;
         });
 

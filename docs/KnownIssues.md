@@ -3413,10 +3413,11 @@ and `reflect.Zero` build a 0-length array.
      paragraphs print [?]T and not []T since 20d027bbff, measured for the method value and the nil func value. -->
 <!-- 2026-12-24, C1 (claude/c1-jan-method-type-note, COORD's J154): the two bullets on methods and the paragraph on the
      direction in a func type. Measured at 2f38cb506a and with the published 1.26.11.1 against go run on go1.26.12: 35
-     types printed. The same day claude/c1-jan-method-lengths gave `Method(i).Type` and the method expression of a pointer
-     method and of a promoted one their lengths (row MethodTypeArrayLengths); the paragraph on == is its price, measured
-     with that cut. A cure for the bound method is on claude/c1-jan-bound-method-type, not merged: until a nil func value,
-     TypeFor and a method value carry the same, it makes comparisons false that are true now. -->
+     types printed. The same day 70e214429c gave the method set's form of a pointer method its lengths, and
+     claude/c1-jan-method-lengths a promoted method and the lambda of a method expression (row MethodTypeArrayLengths);
+     the paragraph on == is the price of both, measured with a cut that held both. A cure for the bound method is on
+     claude/c1-jan-bound-method-type, not merged: until a nil func value, TypeFor and a method value carry the same, it
+     makes comparisons false that are true now. -->
 
 **Workaround.** Take the type from a value (`reflect.TypeOf([4]int{})`) or use a named array type. Take the
 element type of a nil slice of arrays through its address (`reflect.TypeOf(&s).Elem().Elem()`), or pass the slice
