@@ -1855,7 +1855,8 @@ group, which go2cs refuses by name.
        ConstraintAliases (aliaspointer.go). goccy/go-json's table of escapers. CS1503 and CS0311 before; some of the key forms built in
        1.26.11.1 (Known issues says which). -->
 - **The Caddy web server builds and serves as in Go.** `caddy` v2.11.9 with its HTTP server, file server, compression and reverse proxy, 736
-  packages, converts and builds with no change by hand, and answered 608 requests as Go's does. The last piece was a type defined over
+  packages, converts and builds with no change by hand, and answered several hundred requests as Go's does. It takes some seconds to start, where Go's
+  takes a fraction of one. The last piece was a type defined over
   another package's struct that has arrays and no exported field, as `circl`'s `kyber768.PublicKey` is.
   <!-- Train 39, 25fb8ab4f2 (row 524, claude/c2-day-unexported-array-wrapper a5c5c59c5a, C2); row ForeignUnexportedArrayWrapper. CS0192 before, in
        1.26.11.1 as well. C2's comparison, 2026-12-24, linux: 104 raw requests one by one, 400 with 50 at once, the 104 again. -->
