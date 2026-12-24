@@ -259,6 +259,10 @@ well-known modules.
   `case T:` were false for a value that holds a pointer of the type `T` stands for.
   <!-- Train 39, claude/p2-day-assert-to-type-param 6896b2d409 (row 466, P2); row GenericConstraintProxy (assert.go). The same in
        1.26.11.1. In a main package below its module's root such an assertion did not build here, CS0234, and did in 1.26.11.1. -->
+- **`math.Exp` has Go's last bit on x64.** Go computes it there with assembly of its own, and its last bit differs from the
+  portable version's for many arguments. `Pow`, `Sinh`, `Cosh`, `Tanh`, `Erf` and `Gamma` are built on it and follow.
+  <!-- Train 39, claude/c5-math-exp-bits f9d7fbb12b (row 468, C5); row MathExpBits. math/exp_asm_impl.cs is a port of
+       exp_amd64.s, with and without the fused multiply-add. The same difference in 1.26.11.1. arm64 keeps the portable version. -->
 - **A constant expression beside an `any` in a generic call keeps Go's default type.** With `func second[T any](a, b T) T`,
   `second(any(1), 1+2)` gave an `int32` where Go gives an `int`. `slices.Contains(list, 1+2)` over a `[]any` and
   `slices.Contains([]float64{3}, 7/2)` did not build and do now, and `var u uint8 = mask & 200` with a `mask` wider than 64 bits no
@@ -1714,6 +1718,10 @@ group, which go2cs refuses by name.
   receiver, and in a call whose results spread among its arguments, `defer T{len(s)}.add(sum(sizes(len(s))))`.
   <!-- Train 39, fd43e0aad4 (row 467, COORD, found by random programs, qx9302 f33); row DeferMultiValueSpread. CS0841 before; the
        random function builds in 1.26.11.1, the two small forms do not. -->
+- A type parameter that is a string or a slice of runes, `[T string | []rune]`, converts to `[]rune` and to `string`. `lipgloss` and
+  what is built on it need it.
+  <!-- Train 39, claude/c5-rune-string-constraint 44ca3dfb07 (row 469, C5); row RuneStringConstraint. CS1503 before, in
+       charmbracelet/x/cellbuf. -->
 - `github.com/go-openapi/spec` builds: one unnamed struct type in the fields of two unexported structs, in two files, is one C# type.
   A struct converts through another package's chain of definitions below a generic type, `type GenInt Gen[int]` and `type GenInts GenInt`,
   and a method of a generic func type meets an interface where the type's constraint has methods, as in `github.com/stealthrocket/wazergo`.
@@ -2843,6 +2851,7 @@ changes the announcement names.
 | a5e911b60b | `runtime.Callers` answers `runtime.main` and `runtime.goexit` beneath `main.main`: logrus finds the caller of a log call in `main`. |
 | a51248300a | A func literal with a result of a defined string or bool type keeps that type when it returns an untyped constant or a comparison. |
 | 52aea83cd6 | `v.(T)` and `case T:` in a generic function that calls its constraint's methods find a pointer. |
+| 8bbe4c0562 | `math.Exp`, and what is built on it, gives the bits of Go's assembly on x64. |
 
 ### `reflect` and `unsafe`
 
@@ -3023,6 +3032,7 @@ changes the announcement names.
 | 5e7fbedfc9, fcfc2d7103, c809dbc272 | One unnamed struct type in two unexported structs is one type (`go-openapi/spec`); a struct converts through another package's chain below a generic type; a generic func type with methods meets an interface. |
 | 47fbf3184a | A promoted interface method whose name is a C# keyword is called through a pointer's adapter. |
 | fd43e0aad4 | A `defer` or `go` statement takes its copies of captured variables before the calls that read them. |
+| 4b39305d5d | A type parameter of `string` and `[]rune` converts to `[]rune` and to `string`. |
 
 ### Code that reads closer to Go
 
