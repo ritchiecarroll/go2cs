@@ -25,7 +25,19 @@ Several Go semantics cannot be written directly in C#, so the converter emits co
 * **`ChanDirSigGenerator`** — for every method whose signature carries a directional channel, writes a
   `[GoSigChanDir]` on a generated partial of the method's type, so `reflect` recovers the direction the C#
   signature drops. A pointer-receiver method gets a second entry keyed on `ж<T>`, the receiver of the overload
-  `RecvGenerator` adds.
+  `RecvGenerator` adds. A `MemberRecordGenerator` record of a method's array lengths names both forms as well.
+
+  A record names its method by the C# parameter types, and an attribute argument cannot name a type parameter, so the
+  receiver of `func (t *two[V]) next(c chan<- V)` is only `typeof(ж<>)` there. Go allows a second generic type of the
+  package a pointer method of the same name, whose key is then the same. In that case alone the record also states what
+  the box holds, and golib matches it too (`GoReflect.SignatureMatches`):
+
+  ```csharp
+  [GoSigChanDir("next", new Type?[] { typeof(ж<>), typeof(channel<>) }, …, Receiver = typeof(main_package.two<>))]
+  ```
+
+  So `reflect.Type.Method(i).Type` has each method's own channel directions and array lengths. Guard:
+  `GenericReceiversSameMethod`.
 * **`ConstraintProxyGenerator`** — publishes the generic constraint proxy (`жLesser<E>`) of every
   self-referential constraint interface a package declares (`where T : Lesser<T>`), driven by the constraint
   clauses alone; see [Generic Constraints](generic-constraints.md#a-self-referential-generic-method-set-constraint-uses-a-box-wrapping-proxy-as-the-type-argument).
