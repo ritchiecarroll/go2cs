@@ -2767,7 +2767,10 @@ public static partial class GoReflect
             return null;
         }
 
-        GoChanDir[] known = dirs is null ? new GoChanDir[invoke.GetParameters().Length] : [.. alignToEnd(dirs, invoke.GetParameters().Length)];
+        GoChanDir[] known = new GoChanDir[invoke.GetParameters().Length];
+
+        if (dirs is not null)
+            alignToEnd(dirs, known.Length).CopyTo(known, 0);
 
         for (int i = 0; i < known.Length; i++)
         {

@@ -2749,7 +2749,7 @@ public static slice<Value> Call(this Value v, slice<Value> @in) {
     if (!GoReflect.TryFuncShape(del.GetType(), out System.Type[]? ins, out System.Type[]? outs, out bool isVariadic)) {
         throw panic("reflect.Value.Call: not a func value");
     }
-    GoChanDir[]? dirs = callChanDirs(v, del);
+    GoChanDir[]? dirs = callChanDirs(v, del, ins);
     if (isVariadic) {
         return callVariadic(del, @in, ins, outs, dirs);
     }
@@ -2853,7 +2853,10 @@ internal static GoChanDir openChanDir(object? source, System.Type want, GoChanDi
 
 // The channel direction of each parameter of the func v, called through del (openChanDir): that of the func or method it
 // is, or its type's where del is made for the type (MakeFunc).
-internal static GoChanDir[]? callChanDirs(Value v, Delegate del) {
+internal static GoChanDir[]? callChanDirs(Value v, Delegate del, System.Type[] ins) {
+    if (!System.Array.Exists(ins, static type => typeof(IChannel).IsAssignableFrom(type))) {
+        return null;
+    }
     return GoReflect.CalleeChanDirs(del) ?? v.typ_.Value.funcInChanDirs;
 }
 
@@ -2942,7 +2945,7 @@ public static slice<Value> CallSlice(this Value v, slice<Value> @in) {
     }
     nint fixedCount = ins.Length - 1;
     object?[] args = new object?[fixedCount];
-    GoChanDir[]? dirs = callChanDirs(v, del);
+    GoChanDir[]? dirs = callChanDirs(v, del, ins);
     for (nint i = 0; i < fixedCount; i++) {
         args[i] = marshalCallArg(@in[i], ins[i], abi.funcChanDirAt(dirs, (int)i), "CallSlice");
     }
