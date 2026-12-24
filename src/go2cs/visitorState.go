@@ -615,6 +615,9 @@ type Visitor struct {
 	// deferred-closure sentinels (markDeferredClosureBody) and clears it, so no other literal (a nested one, an
 	// argument of the deferred call) is ever marked.
 	deferredClosureLit *ast.FuncLit
+	// deferGoResultLit is the func literal with results that a defer or go statement calls (resultLiteralCallee), set for
+	// the conversion of that call only; convFuncLit states its result type.
+	deferGoResultLit *ast.FuncLit
 	// methodValueEntries collects this FILE's value-receiver method values -- the Go line and the
 	// `pkg.Recv.Method` Go names the `-fm` wrapper by -- appended per function declaration beside the
 	// literal names (collectMethodValueNames) and emitted as the record's methodValues argument.
