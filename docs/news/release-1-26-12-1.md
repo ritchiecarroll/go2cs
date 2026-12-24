@@ -1058,6 +1058,12 @@ These are for code that uses `reflect` or `unsafe`. Most of them gave another an
   that number, as `ugorji/go/codec` does for the types it encodes, could give one type the entry of the other.
   <!-- Train 39, claude/p5-jan-type-number 8a1fede420 (row 426, P5); row ReflectTypeIdentity. The published 1.26.11.1: 77
        named types had 47 numbers (the A reviewer, at 2f38cb506a, the same code). -->
+- **`reflect` keeps the direction of a channel type that is given by itself.** `reflect.TypeOf((*chan<- int)(nil)).Elem()` and
+  `reflect.TypeFor[<-chan T]()` are one-way types, `Value.Call`, `Convert`, `New`, `Set`, `SetMapIndex`, `Append` and `MakeFunc` take and give
+  one-way channels as Go does, and a copy made field by field through `reflect` of a struct with such channels works.
+  <!-- Train 39, claude/c1-day-reflect-call-chan-dir d36201f135 (row 483, C1); row ReflectCallChanDir. Call and Set with a one-way channel
+       panicked since the direction of a channel type was first kept; right in 1.26.11.1, never published. A slot whose type does not
+       say its direction takes a one-way channel, where Go may stop. go.uber.org/dig v1.19.0 runs with declared constructors. -->
 
 ### Go code that did not build
 
@@ -2969,6 +2975,7 @@ changes the announcement names.
 | c625a20a92 | `reflect.ValueOf(t).Pointer()` of a type is a number of that type alone, which ugorji/go/codec keys its functions by. |
 | c218f63bc5 | The two words of an interface variable can be read through `(*[2]uintptr)(unsafe.Pointer(&i))`, as zerolog does to find a nil pointer in it. |
 | c2699e311a | A promoted method and a method expression carry the array lengths of their parameters and results to `reflect`; `net/rpc` calls such a method. |
+| 2c3b0f471f | `reflect` keeps the direction of a channel type given by itself, and gives and takes one-way channels as Go does. |
 
 ### Go's order of evaluation
 
