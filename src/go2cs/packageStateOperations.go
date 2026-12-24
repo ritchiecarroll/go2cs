@@ -111,7 +111,6 @@ func resetPackageState(pkg *packages.Package) {
 	genericInterfaceRecordChoices = map[string]string{}
 	genericInterfaceRecordConflicts = hashset.HashSet[string]{}
 	implementerConstraintRecords = hashset.HashSet[string]{}
-	closedCarrierWarnings = hashset.HashSet[string]{}
 	implicitConversions = make(map[string]hashset.HashSet[string])
 	invertedImplicitConversions = make(map[string]hashset.HashSet[string])
 	indirectImplicitConversions = make(map[string]hashset.HashSet[string])

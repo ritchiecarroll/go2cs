@@ -1070,6 +1070,8 @@
     <Project Path="tests/Behavioral/GenericDelegateAdapter/fnlib/GenericDelegateAdapter.fnlib.csproj" />
     <Project Path="tests/Behavioral/GenericDelegateGenericIface/GenericDelegateGenericIface.csproj" />
     <Project Path="tests/Behavioral/GenericElidedPointerElements/GenericElidedPointerElements.csproj" />
+    <Project Path="tests/Behavioral/GenericEmbedOneInstantiation/GenericEmbedOneInstantiation.csproj" />
+    <Project Path="tests/Behavioral/GenericEmbedOneInstantiation/lib/GenericEmbedOneInstantiation.lib.csproj" />
     <Project Path="tests/Behavioral/GenericEmbedPromotion/GenericEmbedPromotion.csproj" />
     <Project Path="tests/Behavioral/GenericFieldNamedLikeTypeParam/GenericFieldNamedLikeTypeParam.csproj" />
     <Project Path="tests/Behavioral/GenericForeignAdapterInstantiations/GenericForeignAdapterInstantiations.csproj" />

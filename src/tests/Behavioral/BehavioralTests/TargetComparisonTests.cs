@@ -1507,6 +1507,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckGenericElidedPointerElements() => CheckTarget("GenericElidedPointerElements");
 
     [TestMethod]
+    public void CheckGenericEmbedOneInstantiation() => CheckTarget("GenericEmbedOneInstantiation");
+
+    [TestMethod]
     public void CheckGenericEmbedPromotion() => CheckTarget("GenericEmbedPromotion");
 
     [TestMethod]

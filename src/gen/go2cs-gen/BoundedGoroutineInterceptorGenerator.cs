@@ -287,17 +287,24 @@ public sealed class BoundedGoroutineInterceptorGenerator : IIncrementalGenerator
             _ => null
         };
 
-        IMethodSymbol[] matching =
-        [
-            .. rungs.Where(rung => rung.Parameters[0].Type is INamedTypeSymbol { DelegateInvokeMethod: { } invoke } &&
-                                   invoke.ReturnsVoid != returnsValue.Value && (parameterCount is null || invoke.Parameters.Length == parameterCount))
-        ];
+        IMethodSymbol[] matching = Matching(returnsValue.Value);
+
+        // `goǃ(() => x.get())` binds Action where no rung of its arity takes a result: a lambda whose body is a call
+        // converts to a void delegate, which drops the call's result.
+        if (matching.Length == 0 && returnsValue.Value && function is LambdaExpressionSyntax { ExpressionBody: InvocationExpressionSyntax })
+            matching = Matching(false);
 
         if (matching.Length == 1)
             return matching[0];
 
         undecided = $"lands on a goǃ call that {matching.Length.ToString(CultureInfo.InvariantCulture)} unmarked rungs could bind";
         return null;
+
+        IMethodSymbol[] Matching(bool withResult) =>
+        [
+            .. rungs.Where(rung => rung.Parameters[0].Type is INamedTypeSymbol { DelegateInvokeMethod: { } invoke } &&
+                                   invoke.ReturnsVoid != withResult && (parameterCount is null || invoke.Parameters.Length == parameterCount))
+        ];
     }
 
     // Whether a goroutine function (goǃ's delegate argument) returns a value, or null when this compilation cannot say.

@@ -1504,6 +1504,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckGenericElidedPointerElements() => CheckTarget("GenericElidedPointerElements");
 
     [TestMethod]
+    public void CheckGenericEmbedOneInstantiation() => CheckTarget("GenericEmbedOneInstantiation");
+
+    [TestMethod]
     public void CheckGenericEmbedPromotion() => CheckTarget("GenericEmbedPromotion");
 
     [TestMethod]

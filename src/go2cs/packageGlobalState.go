@@ -355,10 +355,6 @@ var genericInterfaceRecordConflicts hashset.HashSet[string]
 // written in the typeof form, which go2cs-gen reads through the same intake. Guarded by packageLock.
 var implementerConstraintRecords = hashset.HashSet[string]{}
 
-// closedCarrierWarnings holds the closed-carrier refusals already reported from a conversion site, as
-// "file|text", so one pair converted many times in a file is reported once. Guarded by packageLock.
-var closedCarrierWarnings hashset.HashSet[string]
-
 var implicitConversions map[string]hashset.HashSet[string]
 
 var invertedImplicitConversions map[string]hashset.HashSet[string]
