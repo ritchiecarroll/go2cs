@@ -1451,6 +1451,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckGenericBodyArrayCopies() => CheckTarget("GenericBodyArrayCopies");
 
     [TestMethod]
+    public void CheckGenericCallOfLiteralAddress() => CheckTarget("GenericCallOfLiteralAddress");
+
+    [TestMethod]
     public void CheckGenericCompositeLiterals() => CheckTarget("GenericCompositeLiterals");
 
     [TestMethod]

@@ -503,6 +503,7 @@
     <Project Path="tests/Behavioral/FuncLiteralAfterCallInSlice/FuncLiteralAfterCallInSlice.csproj" />
     <Project Path="tests/Behavioral/FuncNamedMain/FuncNamedMain.csproj" />
     <Project Path="tests/Behavioral/GeneratedSuffixGoFile/GeneratedSuffixGoFile.csproj" />
+    <Project Path="tests/Behavioral/GenericCallOfLiteralAddress/GenericCallOfLiteralAddress.csproj" />
     <Project Path="tests/Behavioral/GenericEmptyInterface/GenericEmptyInterface.csproj" />
     <Project Path="tests/Behavioral/GenericEmptyInterface/lib/GenericEmptyInterface.lib.csproj" />
     <Project Path="tests/Behavioral/GenericFuncLocalIdentity/GenericFuncLocalIdentity.csproj" />
