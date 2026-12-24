@@ -1558,6 +1558,27 @@ box, which the doors do not take: it keeps the carrying form, and a store throug
 ([Known issues](../KnownIssues.md#unsafe-pointer-slot-write)). (Guarded by the `UnsafePointerKeptSlot` behavioral output test
 and `unsafeSlotWrite_test.go`.)
 
+### An `unsafe.Pointer` variable read as the pointer, map or channel it holds
+
+A json library hands a map, a channel or a pointer on as one word in an `unsafe.Pointer`, and reads it back through the
+address of the variable that holds the word:
+
+```go
+func readMap(p unsafe.Pointer) map[string]int { return *(*map[string]int)(p) }   // p is unsafe.Pointer(&mw)
+```
+
+```csharp
+internal static map<@string, nint> readMap(@unsafe.Pointer p) { return ~@unsafe.Pointer.To<map<@string, nint>>(p); }
+```
+
+The variable holds an `unsafe.Pointer` object, not a map, so there is no `map` to take a `ref` of, and the read panicked by
+name. `~` needs the value alone. `NativeBox<T>.ReadGoValue` looks up the variable that the pointer's number names (the kept
+box, a registered box, a field or a slice element) and answers what it holds, converted by the rule that stores a pointer in a
+variable of that type; nil gives the type's nil. The value is the program's own map, channel or pointer, so a write into it is
+seen. These still panic by name, because they take a `ref`: a store, `*(**T)(p) = v`; an index on the conversion itself,
+`(*(*map[K]V)(p))["k"]`; and a func. So does a pointer to another type than the one that was stored. (Guarded by the
+`UnsafePointerOneWordView` behavioral output test.)
+
 ## A pointer to a DEFINED type over `unsafe.Pointer` converts to `*unsafe.Pointer` by aliasing its storage
 
 Go code that keeps a pointer in a field of a defined type, `type Pointer unsafe.Pointer`, reaches that field
@@ -2032,7 +2053,7 @@ internal static ж<bool> boolFieldAddr(ж<types.Config> conf, @string name) {
 }
 ```
 
-The conversion back, `@unsafe.Pointer.To<T>`, is the number conversion: it and `ж<T>`'s `explicit operator ж<T>(uintptr)` share one body, `ж<T>.FromNumber`. <!-- src/core/unsafe/unsafe.cs:804 `return ж<T>.FromNumber(number, p.m_retainedSource);` (To<T>(Pointer? p), after the pointer-variable view, which answers only for T = unsafe.Pointer); src/core/golib/ж.cs:1227 `return FromNumber(value, carried: null);` (the uintptr operator). The sample spelled the cast (ж<bool>)(uintptr)(…) until the interior-pointer cut (837a413fdc); the .4 -tests regen moved the cited test file to the new spelling. --> That body builds a **native-address** box over whatever number it is handed (`m_nativeAddr`), so the `.Value` store writes a `bool` at the numeric value of an order token — an access violation when that page is not mapped, and silent heap corruption when it is. Without the table below it kills `go/types`' converted test host outright at the first test that reaches the idiom, `TestCheck/blank.go`; the fault arrives as a bare `System.AccessViolationException` in `testFilesImpl` with no frame below it, because the faulting store is inlined at the call site. <!-- with 542 verdicts behind it, when measured -->
+The conversion back, `@unsafe.Pointer.To<T>`, is the number conversion: it and `ж<T>`'s `explicit operator ж<T>(uintptr)` share one body, `ж<T>.FromNumber`. <!-- src/core/unsafe/unsafe.cs:804 `return ж<T>.FromNumber(number, p.m_retainedSource);` (To<T>(Pointer? p), after the pointer-variable view, which answers only for T = unsafe.Pointer); src/core/golib/ж.cs:1232 `return FromNumber(value, carried: null);` (the uintptr operator). The sample spelled the cast (ж<bool>)(uintptr)(…) until the interior-pointer cut (837a413fdc); the .4 -tests regen moved the cited test file to the new spelling. --> That body builds a **native-address** box over whatever number it is handed (`m_nativeAddr`), so the `.Value` store writes a `bool` at the numeric value of an order token — an access violation when that page is not mapped, and silent heap corruption when it is. Without the table below it kills `go/types`' converted test host outright at the first test that reaches the idiom, `TestCheck/blank.go`; the fault arrives as a bare `System.AccessViolationException` in `testFilesImpl` with no frame below it, because the faulting store is inlined at the call site. <!-- with 542 verdicts behind it, when measured -->
 
 The information needed to do better is never actually lost. `reflect.Value.Addr` surfaces the **real aliasing box** — an addressable Value already carries `addrBox`, minted by `GoReflect.FieldAliasBox` — and only the projection to a scalar discards it. So golib's `ManagedPointerTokens` (`golib/ж.PointerTokens.cs`) remembers the association the projection drops: the token that was handed out, and the box it named. `reflectPointerToken` registers on the way out, and the `uintptr → ж<T>` operator consults the table **first**, so a token that came from there recovers its own box and aliases the original storage exactly as Go's pointer would. Everything else keeps the native-address route.
 

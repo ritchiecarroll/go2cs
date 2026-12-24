@@ -384,6 +384,13 @@ dereference of a managed pointer with no address`, where Go stores `&x` in `up`.
 unsafe.Pointer(&x)`. A read or a store through `(**arr)(unsafe.Pointer(&p))`, where `p` is a `*[3]int` variable and `arr` is
 `type arr [3]int`, panics with the same text. Workaround: convert `p` itself, `q := (*arr)(p)`, and store with
 `p = (*[3]int)(q)`.
+
+A read through such an address, `*(**T)(p)`, `*(*map[K]V)(p)` or `*(*chan T)(p)` where `p` is `unsafe.Pointer(&up)`, panics
+with the same text. **Fixed in the next go2cs release**: the read answers the value that `up` holds. Two forms still panic: a
+map indexed on the conversion itself, `(*(*map[K]V)(p))["k"]` (workaround: `m := *(*map[K]V)(p)`, then `m["k"]`), and a func,
+`*(*func())(p)`.
+<!-- 2026-12-24, claude/p5-jan-pointer-word-view (P5): measured on linux/amd64 beside go run (go1.26.12) at 464c3f097c; found
+     while reading how the json libraries hand a value on. -->
 <!-- 2026-12-22, claude/c1-native-memory-fast-path (COORD): the `(**arr)` sentence, measured on go1.26.12 against the
      converted probe at d061da9372 plus this branch: Go prints 2 and stores; the read and the store both panic by name, and
      the workaround reads and writes the one array. -->

@@ -310,6 +310,9 @@ namespace go;
     // never does.
     private protected override unsafe T ReadGoValue()
     {
+        if (m_aliasesAnOrderToken && TryReadPointerWord(out T? value))
+            return value!;
+
         if (!s_isReferenceBearingGoStruct)
             return ValueSlot;
 
@@ -320,6 +323,65 @@ namespace go;
 
         return (T)NativeStructMarshal.DecodeValue(typeof(T), (byte*)address);
     }
+
+    // `*(*map[K]V)(unsafe.Pointer(&p))` for p an unsafe.Pointer variable: Go's pointer, map, channel and func are one word, and
+    // p holds one of them (json libraries hand such a value on by the address of its word). The variable holds an
+    // unsafe.Pointer object, so there is no T to take a ref of, but the word names the value: a read answers that, and a
+    // store keeps the refusal of ValueAddress.
+    private bool TryReadPointerWord(out T? value)
+    {
+        value = default;
+
+        if (UnsafePointerVariableAt(m_nativeAddr, m_retainedSource) is not { } variable || !((IUntypedSlotAccess)variable).TryLoadThrough(out object? held))
+            return false;
+
+        if (held is null or INilPointer { IsNilPointer: true })
+            return true;
+
+        StandardBox<T> slot = new(default(T)!);
+
+        if (!((IUnsafePointer)held).TryStoreInto(slot))
+            return false;
+
+        value = slot.ValueSlot;
+        return true;
+    }
+
+    /// <summary>
+    /// The unsafe.Pointer variable <paramref name="number"/> names, for a one-word T: the kept one, a registered box, a field or an
+    /// element; otherwise <c>null</c>.
+    /// </summary>
+    internal static object? UnsafePointerVariableAt(nuint number, object? kept)
+    {
+        if (!s_isOneWord)
+            return null;
+
+        if (IsUnsafePointerVariable(kept) && ((INilPointer)kept!).StableAddress() == number)
+            return kept;
+
+        object? variable = ManagedPointerTokens.ResolveWhere(number, static box => IsUnsafePointerVariable(box) ? box : null);
+
+        if (variable is null && ManagedPointerTokens.ResolveArithmeticBase(number, out nuint offset) is not null)
+            variable = ManagedPointerTokens.ResolveWhere(number - offset, box => UnsafePointerNodeAt(box, offset));
+
+        if (variable is null && ElementStorages.Element(number, out nuint remainder) is { } element)
+            variable = UnsafePointerNodeAt(element, remainder);
+
+        return variable;
+    }
+
+    private static object? UnsafePointerNodeAt(object box, nuint offset)
+    {
+        if (offset == 0 && IsUnsafePointerVariable(box))
+            return box;
+
+        return GoReflect.ResolveInteriorAlias(box, offset, typeof(T), out _, out object? terminal) is null && IsUnsafePointerVariable(terminal) ? terminal : null;
+    }
+
+    private static bool IsUnsafePointerVariable(object? box) =>
+        box is IUntypedSlotAccess and INilPointer and IReinterpretSource { PointeeType: { } pointee } && typeof(IUnsafePointer).IsAssignableFrom(pointee);
+
+    private static readonly bool s_isOneWord = GoReflect.KindOf(typeof(T)) is GoReflect.Pointer or GoReflect.Map or GoReflect.Chan or GoReflect.Func;
 
     /// <summary>
     /// The field <paramref name="fieldRefFunc"/> names, at its GO offset in the native memory this box aliases --

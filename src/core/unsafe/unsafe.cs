@@ -1961,18 +1961,23 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
             throw RuntimeErrorPanic.RuntimeRaised(HeaderWordStoreText);
         }
 
+        if (!TryStoreWord(variable, v, word))
+            throw RuntimeErrorPanic.RuntimeRaised(VariableStoreText);
+    }
+
+    private static bool TryStoreWord(IUntypedSlotAccess variable, Pointer? v, nuint word)
+    {
         if (word != 0 && (v!.RetainedSource is { } referent && variable.TryStoreThrough(referent) ||
                           ManagedPointerTokens.ResolveWhere(word, box => variable.TryStoreThrough(box) ? box : null) is not null))
         {
-            return;
+            return true;
         }
 
         // Nil, the word of a map, chan or func variable of another type, or such a value's Data word.
-        if (variable.TryStoreOneWord(v?.RetainedSource, word))
-            return;
-
-        throw RuntimeErrorPanic.RuntimeRaised(VariableStoreText);
+        return variable.TryStoreOneWord(v?.RetainedSource, word);
     }
+
+    bool IUnsafePointer.TryStoreInto(IUntypedSlotAccess variable) => TryStoreWord(variable, this, IsNull ? 0 : (nuint)BaseOf(this).Value);
 
     // The word of plain numbers that a slot stands for (To), or null.
     private static ж<uintptr>? PlainWord(ж<Pointer> p) =>
