@@ -1814,6 +1814,9 @@ group, which go2cs refuses by name.
   (`error/` with a package below it).
   <!-- Train 39, 9e536278bb (row 511, claude/c2-jan-rest-of-j96 57dc150f25, C2, J96 and J97); rows UnnamedInterfaceOperand, KeywordPackageTypeAlias,
        PredeclaredNameFolder. Loud, in 1.26.11.1 as well. The folder's namespace is Δerror. -->
+- A type parameter may be named like a C# keyword or a name of go2cs's runtime, `func conv[in, out any]` or `type set[record any]`.
+  <!-- Train 39, 2b60f7f012 (row 516, claude/c5-type-param-keyword 6ac6cf9e52, C5, J208); row TypeParamKeywordNames. CS1031 and CS1960
+       before, in 1.26.11.1 as well. -->
 - `github.com/nats-io/nats.go` builds and runs: publish, subscribe, request, timeouts and drain. A type of a package that is named
   like something in go2cs's runtime, nats.go's `builtin` or a package `slice`, can be stored in an interface.
   <!-- Train 39, claude/c5-adapter-reserved-package 1544f3a918 (row 451, C5); row AdapterOfReservedNamePackage. nats.go v1.56.0
@@ -3254,6 +3257,7 @@ changes the announcement names.
 | 5a4fa45981 | A variable declared behind a label builds beside one of the same name in an earlier block. |
 | 164d4454d9 | A method promoted from an embedded generic type stays public where a type argument is another package's (lazygit). |
 | 9e536278bb | An unnamed interface in `make`, `new` or `append`; an alias in a package named like a C# keyword; a folder named like a predeclared type. |
+| 2b60f7f012 | A type parameter may be named like a C# keyword or a name of the runtime. |
 
 ### Code that reads closer to Go
 
