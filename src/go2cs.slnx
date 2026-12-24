@@ -2224,6 +2224,8 @@
     <Project Path="tests/Behavioral/TypeParamCaseLabel/TypeParamCaseLabel.csproj" />
     <Project Path="tests/Behavioral/TypeParamCompositeLit/TypeParamCompositeLit.csproj" />
     <Project Path="tests/Behavioral/TypeParamCoreAssign/TypeParamCoreAssign.csproj" />
+    <Project Path="tests/Behavioral/TypeParamKeywordNames/TypeParamKeywordNames.csproj" />
+    <Project Path="tests/Behavioral/TypeParamKeywordNames/lib/TypeParamKeywordNames.lib.csproj" />
     <Project Path="tests/Behavioral/TypeParamLocalElement/TypeParamLocalElement.csproj" />
     <Project Path="tests/Behavioral/TypeParamPointerCoreNil/TypeParamPointerCoreNil.csproj" />
     <Project Path="tests/Behavioral/TypeParamPointerCoreConv/TypeParamPointerCoreConv.csproj" />
