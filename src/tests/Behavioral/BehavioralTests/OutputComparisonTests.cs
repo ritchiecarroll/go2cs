@@ -3671,6 +3671,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckReflectSliceAtShapes() => CheckTarget("ReflectSliceAtShapes");
 
     [TestMethod]
+    public void CheckReflectSliceKeepsDefinedType() => CheckTarget("ReflectSliceKeepsDefinedType");
+
+    [TestMethod]
     public void CheckReflectSliceLinknamePull() => CheckTarget("ReflectSliceLinknamePull");
 
     [TestMethod]
