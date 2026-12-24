@@ -45,6 +45,47 @@ partial interface sealer {
     @string seal();
 }
 
+partial struct overMid {
+    /*embed*/ public ж<SealedInterfaceThroughEmbed.mid_package.OpenBox> OpenBox;
+}
+partial struct overMidValue {
+    /*embed*/ public SealedInterfaceThroughEmbed.mid_package.OpenBox OpenBox;
+}
+partial struct overOverMid {
+    /*embed*/ internal overMid overMid;
+}
+partial struct overOverMidPointer {
+    /*embed*/ internal ж<overMid> overMid;
+}
+partial struct overMidBeside {
+    /*embed*/ public ж<SealedInterfaceThroughEmbed.mid_package.OpenBox> OpenBox;
+    /*embed*/ internal text text;
+}
+
+// Go method set entry for the promoted 'Sealed.seal()' - selected through an interface embedded
+// below a struct embed of overMidBeside; the struct or a shallower embed supplies its other methods.
+[global::go.GoPromoted(Depth = 2)] [global::go.golib.GoPromotedFrom(typeof(global::go.SealedInterfaceThroughEmbed.lib_package.Sealed))] internal static @string seal(this overMidBeside recvᴛ) => recvᴛ.Sealed.seal();
+partial struct overMidBox<T> {
+    /*embed*/ public ж<SealedInterfaceThroughEmbed.mid_package.OpenBox> OpenBox;
+    internal T value;
+}
+
+internal static void throughMidBox(lib.V v) {
+    var box = Ꮡ(new mid.OpenBox(Sealed: v));
+    ref var below = ref heap<overMid>(new overMid(box), out var Ꮡbelow);
+    ref var value = ref heap<overMidValue>(new overMidValue(box.Value), out var Ꮡvalue);
+    ref var third = ref heap<overOverMid>(new overOverMid(below), out var Ꮡthird);
+    ref var pointer = ref heap<overOverMidPointer>(new overOverMidPointer(Ꮡbelow), out var Ꮡpointer);
+    ref var generic = ref heap<overMidBox<nint>>(new overMidBox<nint>(box, 1), out var Ꮡgeneric);
+
+    foreach (var (i, @sealed) in range(slice<lib.Sealed>([new mid_OpenBoxжSealed(box), box.Value, below, new overMidжSealed(Ꮡbelow), value, new overMidValueжSealed(Ꮡvalue), third, new overOverMidжSealed(Ꮡthird), pointer, new overOverMidPointerжSealed(Ꮡpointer), generic, new overMidBoxжSealed<nint>(Ꮡgeneric)]))) {
+        fmt.Println(i, @sealed.Decode(), "|", lib.IsSealed(@sealed), "|", mid.IsSealed(@sealed));
+    }
+
+    var (_, ok) = ((any)new overMidBeside(box, new text()))._<lib.Sealed>(ᐧ);
+    fmt.Println(ok, lib.IsSealed(new overMidBeside(box, new text())), lib.IsSealed(Ꮡ(new overMidBeside(box, new text()))));
+}
+
 internal static void besideHidden(lib.V v) {
     ref var box = ref heap<lib.HiddenBox>(lib.NewHiddenBox(v), out var Ꮡbox);
     ref var hidden = ref heap<ownHidden>(new ownHidden(box), out var Ꮡhidden);
@@ -80,6 +121,8 @@ internal static void besideHidden(lib.V v) {
     }
 
     fmt.Println(use(hidden), use(Ꮡhidden), use(generic), use(field), use(unnamed));
+
+    throughMidBox(v);
 }
 
 } // end main_package

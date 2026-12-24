@@ -2483,7 +2483,7 @@ that one, where Go calls `lib`'s. It needs two unexported steps down to the inte
      January, J146. -->
 
 For a named type, a conversion in the package that declares it, `var _ lib.I = U{}`, makes the assertion to an exported
-interface work where that conversion compiles.
+interface work where that conversion compiles. A pointer takes its own: `var _ lib.I = &U{}`.
 <!-- 2026-12-24 (P2, claude/p2-jan-sealed-behind-field): a shape dropped, cured: one of the interface's unexported methods from
      an embedded interface, beside a struct's or below a field of the interface's name. The converter's
      TestSealedPairsThroughEmbed and row SealedInterfaceThroughEmbed (behind.go) hold it. 2026-12-24 (P2,

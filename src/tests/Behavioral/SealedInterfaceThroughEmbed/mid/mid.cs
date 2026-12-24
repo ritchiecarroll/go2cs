@@ -31,4 +31,9 @@ partial struct SealedBox {
 
 public static SealedBox NewSealedBox(lib.Sealed @sealed) { return new SealedBox(new holdsSealed(@sealed)); }
 
+partial struct OpenBox {
+    public slice<byte> Data;
+    /*embed*/ public go.SealedInterfaceThroughEmbed.lib_package.Sealed Sealed;
+}
+
 } // end mid_package

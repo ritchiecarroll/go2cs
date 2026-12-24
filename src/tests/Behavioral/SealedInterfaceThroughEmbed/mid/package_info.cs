@@ -41,6 +41,7 @@ using static go.SealedInterfaceThroughEmbed.mid_package;
 [assembly: GoForeignPromotion(typeof(inner), "seal", "V")]
 [assembly: GoImplement<Mid, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Pointer = true)]
 [assembly: GoImplement<Mid, go.SealedInterfaceThroughEmbed.lib_package.Sealed>]
+[assembly: GoImplement<OpenBox, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Promoted = true)]
 [assembly: GoImplement<SealedBox, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Promoted = true)]
 [assembly: GoImplement<Twice, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Pointer = true)]
 [assembly: GoImplement<Twice, go.SealedInterfaceThroughEmbed.lib_package.Sealed>]
@@ -78,6 +79,7 @@ public static partial class mid_package
     internal partial struct holdsSealed {}
     internal partial struct inner {}
     public partial struct Mid {}
+    public partial struct OpenBox {}
     public partial struct SealedBox {}
     public partial struct Twice {}
     // </TypeAccessibility>

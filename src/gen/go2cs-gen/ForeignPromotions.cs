@@ -264,10 +264,11 @@ internal sealed class ForeignPromotions(GeneratorExecutionContext context)
         return false;
     }
 
-    // Whether method is the converter's forwarder of a method of an interface of member's own package.
+    // Whether method is the converter's forwarder of a method that an interface of member's own package declares: the
+    // interface the forwarder names, or one that it embeds.
     private static bool ForwardsFromPackageOf(IMethodSymbol method, IMethodSymbol member) =>
         method.GetAttributes().FirstOrDefault(attribute => attribute.AttributeClass?.Name == "GoPromotedFromAttribute") is { ConstructorArguments: [{ Value: INamedTypeSymbol from }] } &&
-        SymbolEqualityComparer.Default.Equals(PackageOf(from), PackageOf(member.ContainingType));
+        from.AllInterfaces.Prepend(from).Any(iface => SymbolEqualityComparer.Default.Equals(PackageOf(iface), PackageOf(member.ContainingType)) && iface.GetMembers(member.Name).Length > 0);
 
     // The type a pointer points to, and any other type itself.
     private static ITypeSymbol Pointee(ITypeSymbol type) =>

@@ -28,6 +28,37 @@ func (ownMid) seal() string            { return "own mid" }
 
 type sealer interface{ seal() string }
 
+// The interface is a field of mid's struct, two levels below: neither struct's package declares it.
+type overMid struct{ *mid.OpenBox }
+type overMidValue struct{ mid.OpenBox }
+type overOverMid struct{ overMid }
+type overOverMidPointer struct{ *overMid }
+type overMidBeside struct {
+	*mid.OpenBox
+	text
+}
+type overMidBox[T any] struct {
+	*mid.OpenBox
+	value T
+}
+
+func throughMidBox(v lib.V) {
+	box := &mid.OpenBox{Sealed: v}
+	below := overMid{box}
+	value := overMidValue{*box}
+	third := overOverMid{below}
+	pointer := overOverMidPointer{&below}
+	generic := overMidBox[int]{box, 1}
+
+	for i, sealed := range []lib.Sealed{box, *box, below, &below, value, &value, third, &third, pointer, &pointer, generic, &generic} {
+		fmt.Println(i, sealed.Decode(), "|", lib.IsSealed(sealed), "|", mid.IsSealed(sealed))
+	}
+
+	// text's Decode is the shallower one.
+	_, ok := any(overMidBeside{box, text{}}).(lib.Sealed)
+	fmt.Println(ok, lib.IsSealed(overMidBeside{box, text{}}), lib.IsSealed(&overMidBeside{box, text{}}))
+}
+
 func besideHidden(v lib.V) {
 	box := lib.NewHiddenBox(v)
 	hidden := ownHidden{box}
@@ -63,4 +94,6 @@ func besideHidden(v lib.V) {
 	}
 
 	fmt.Println(use(hidden), use(&hidden), use(generic), use(field), use(unnamed))
+
+	throughMidBox(v)
 }

@@ -4000,6 +4000,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckSameNamedPackageAliases() => CheckTarget("SameNamedPackageAliases");
 
     [TestMethod]
+    public void CheckSameNameWrapperHiddenMethod() => CheckTarget("SameNameWrapperHiddenMethod");
+
+    [TestMethod]
     public void CheckSamePackageImplementNoWitness() => CheckTarget("SamePackageImplementNoWitness");
 
     [TestMethod]

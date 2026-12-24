@@ -27,8 +27,8 @@ import (
 // value, so the two share a layout (golib's ReinterpretAliasing treats a single-field wrapper the same way). From there
 // it walks the embed path Go's promotion walks, writing in place (definedTypeEntryPath). The body stands in the package class and its
 // Go-named extension is a forwarder in the type's method holder, as emitPromotedInterfaceForwarders does for a
-// struct's interface promotions. A method D declares itself is not promoted and has no entry, and an unexported method
-// of another package cannot be named from here, as for any cross-package promotion.
+// struct's interface promotions. A method D declares itself is not promoted and has no entry. An unexported method of
+// another package has one where it comes from an embedded interface that can be named from here (hasHiddenInterfaceEntry).
 //
 // A base that is a generic instantiation (`type D Gn[int]`, `type DG lib.Gen[int]`) takes entries as any other base:
 // it is a closed type to see the receiver as, the walk reads the instantiation's fields, and the base's own promoted
@@ -137,6 +137,11 @@ func (v *Visitor) emitDefinedTypePromotedForwarders(typeSpec *ast.TypeSpec, iden
 		// method the type declares outranks and the entry, Depth embeds further down, may not.
 		promoted := fmt.Sprintf("[global::%s.GoPromoted(Depth = %d)] ", RootNamespace, len(selection.Index())-1)
 
+		if !method.Exported() && method.Pkg() != v.pkg {
+			mark, _ := v.promotedFromMark(method, identType, selectedEmbed(selection).Type())
+			promoted += mark
+		}
+
 		v.outputBuilder.WriteString(v.newline)
 		v.writeStringLn(v.outputBuilder, "// Go method set entry for '%s.%s()', which %s promotes from an embedded field; %s is defined over it.", named.Obj().Name(), method.Name(), base.Obj().Name(), named.Obj().Name())
 
@@ -189,11 +194,48 @@ func (v *Visitor) definedTypeEntryCandidate(selection *types.Selection) (*types.
 
 	method, ok := selection.Obj().(*types.Func)
 
-	if !ok || (!method.Exported() && method.Pkg() != v.pkg) {
+	if !ok || (!method.Exported() && method.Pkg() != v.pkg && !hasHiddenInterfaceEntry(selection, v.pkg)) {
 		return nil, false
 	}
 
 	return method, true
+}
+
+// hasHiddenInterfaceEntry reports whether selection, an unexported method of another package in a defined type's method
+// set, comes from an embedded interface that from can name: the entry calls the method on the interface, and is marked
+// with it (promotedFromMark). No C# call names such a method elsewhere, but an assertion to the interface asks for it.
+func hasHiddenInterfaceEntry(selection *types.Selection, from *types.Package) bool {
+	method, ok := selection.Obj().(*types.Func)
+
+	if !ok || hasUnexportedRival(selection.Recv(), method) {
+		return false
+	}
+
+	field := selectedEmbed(selection)
+
+	return field != nil && isNamedType(field.Type()) && types.IsInterface(field.Type()) && namedTypeVisibleFrom(field.Type(), from) && !typeContainsTypeParams(field.Type())
+}
+
+// selectedEmbed returns the embedded field that declares the method that selection selects, or nil where there is none.
+func selectedEmbed(selection *types.Selection) (last *types.Var) {
+	current := selection.Recv()
+
+	for _, index := range selection.Index()[:len(selection.Index())-1] {
+		if pointer, ok := types.Unalias(current).(*types.Pointer); ok {
+			current = pointer.Elem()
+		}
+
+		st, ok := current.Underlying().(*types.Struct)
+
+		if !ok {
+			return nil
+		}
+
+		last = st.Field(index)
+		current = last.Type()
+	}
+
+	return last
 }
 
 // definedTypeEntryMethods lists the methods emitDefinedTypePromotedForwarders writes an entry for in typeSpec's defined
