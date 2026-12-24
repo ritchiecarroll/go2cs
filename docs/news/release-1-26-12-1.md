@@ -1107,7 +1107,7 @@ These are for code that uses `reflect` or `unsafe`. Most of them gave another an
   element or `TypeFor` lost the lengths of arrays and the directions of channels in its signature, so it was not equal to the type of the
   func itself, and a map keyed by `reflect.Type` missed its entry. Dependency injection by type does that: `go.uber.org/dig` stopped on
   such constructors.
-  <!-- Train 39, 65c81aa688 (row 502, claude/c1-day-func-type-cargo e192c9c767, C1, J176 with J154); row ReflectFuncTypeIdentity. Of C1's 140 lines
+  <!-- Train 39, 65c81aa688 (row 502, claude/c1-day-func-type-cargo e192c9c767, C1, J176 with J154); row ReflectFuncTypeIdentity; with 472ff1c45c (row 507, claude/c1-day-func-type-cargo-2 27136ff828). Of C1's 140 lines
        1.26.11.1 has 47 wrong, silently. What is left is on Known issues. -->
 - **`reflect` keeps the direction of a channel type that is given by itself.** `reflect.TypeOf((*chan<- int)(nil)).Elem()` and
   `reflect.TypeFor[<-chan T]()` are one-way types, `Value.Call`, `Convert`, `New`, `Set`, `SetMapIndex`, `Append` and `MakeFunc` take and give
@@ -3074,6 +3074,7 @@ changes the announcement names.
 | adc9213538 | `reflect.StructOf` takes a field of an unexported type of any package. |
 | 48f1be8453 | A `reflect.Value` that holds an interface is assigned, sent, passed and converted by its declared type. |
 | 65c81aa688 | A func type keeps the array lengths and channel directions of its signature, wherever `reflect` meets it. |
+| 472ff1c45c | The signature of a func stays its own when it is read from a struct that `reflect.StructOf` made. |
 
 ### Go's order of evaluation
 
