@@ -44,6 +44,18 @@ internal static void churn() {
     runtime.GC();
 }
 
+partial struct word /*num:uintptr*/;
+
+internal partial struct wordArm_held /*dyn*/ {
+    internal stringptr p;
+}
+
+internal static void wordArm() {
+    [GoFunc("wordArm.func1")] stringptr small(uintptr n) => (stringptr)(@unsafe.Pointer)(uintptr)(n + 8);
+    var held = new wordArm_held(small(8));
+    fmt.Println("word", (uintptr)(@unsafe.Pointer)(held.p), (uintptr)(((uintptr)(@unsafe.Pointer)(held.p)) & ~(uintptr)3) == 16, ((word)(uintptr)(@unsafe.Pointer)(held.p)) + 1, (uintptr)(@unsafe.Pointer)(((stringptr)(@unsafe.Pointer)(uintptr)(((word)3)))), ((uintptr)(@unsafe.Pointer)(small(1))) - 8);
+}
+
 internal static void main() {
     fmt.Println(unpack(pack("hello"), 5));
 
@@ -78,6 +90,7 @@ internal static void main() {
     deepptr d = (deepptr)(@unsafe.Pointer)o;
     fmt.Println((@unsafe.Pointer.To<cell>(o)).n, (@unsafe.Pointer.To<cell>(d)).n, ((stringptr)(@unsafe.Pointer)d) == q, ((stringptr)(@unsafe.Pointer)o) == q, (@unsafe.Pointer)o == @unsafe.Pointer.FromPinnedBox(c));
 
+    wordArm();
     importedArm();
     foreignArm();
     ptrFieldArm();
