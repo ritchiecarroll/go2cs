@@ -737,9 +737,9 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 			}
 		}
 
-		// The signature of a func-typed field, with the lengths and directions that its delegate type does not have. The
-		// attribute line covers the whole group, as the one above.
-		if signature := paramSigDims(fieldType); signature != "" {
+		// The signature of the func type a field is or reaches, with the lengths and directions that its delegate type does
+		// not have. The attribute line covers the whole group, as the one above.
+		if signature := chainSigDims(fieldType); signature != "" {
 			v.writeString(target, "[GoSigDims(\"%s\")]", signature)
 			target.WriteString(v.newline)
 		}

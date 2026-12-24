@@ -60,10 +60,10 @@ func nilChanPtrValue(t types.Type, targetCS string) string {
 	return targetCS + ".NilBoxOfChan(" + cargo + ")"
 }
 
-// pointeeSigDims is the signature text (paramSigDims) of the unnamed func type an unnamed pointer type points at, or "".
+// pointeeSigDims is the signature text (chainSigDims) of the unnamed func type an unnamed pointer type reaches, or "".
 func pointeeSigDims(t types.Type) string {
 	if pointer, ok := types.Unalias(t).(*types.Pointer); ok {
-		return paramSigDims(pointer.Elem())
+		return chainSigDims(pointer)
 	}
 
 	return ""

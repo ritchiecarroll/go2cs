@@ -152,6 +152,14 @@ public sealed class GoSigDims
         }
     }
 
+    /// <summary>
+    /// What a type carries whose elements reach a func type with this signature, `[]F`, `map[K]F`, `*F` or `chan F`: the
+    /// signature as the one result of another, so that the interning key has the whole of it.
+    /// </summary>
+    public GoSigDims AsElement => m_asElement ??= new GoSigDims(null, null, null, [this]);
+
+    private GoSigDims? m_asElement;
+
     /// <summary>The nested signature of input <paramref name="i"/> of an optional value, or null.</summary>
     public static GoSigDims? InSigOf(GoSigDims? sig, int i) => sig?.InSig(i);
 

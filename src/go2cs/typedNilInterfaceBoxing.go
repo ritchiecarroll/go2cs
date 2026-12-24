@@ -864,9 +864,19 @@ func (v *Visitor) funcExprNeverRendersNull(expr ast.Expr) bool {
 // a map miss, a receive from a closed channel. A type assertion reads the direction (chanAssertDirections), so the box
 // takes it from the static type here, whatever produced the value: `AsRecvOnly()`, or the whole cargo when the element
 // is itself a channel or an array.
+//
+// One whose elements reach a func type with a length or a direction in its signature passes the signature,
+// `fs.OrTypedNil("func([2])")` (chainSigDims), whatever produced it: no creation site records it.
 func typedNilContainerAccessorFor(t types.Type) string {
 	if t == nil {
 		return ""
+	}
+
+	switch types.Unalias(t).(type) {
+	case *types.Chan, *types.Slice, *types.Map:
+		if signature := chainSigDims(t); signature != "" {
+			return "OrTypedNil(\"" + signature + "\")"
+		}
 	}
 
 	switch container := types.Unalias(t).(type) {
@@ -940,7 +950,7 @@ func (v *Visitor) applyTypedNilContainerBox(value ast.Expr, rendered string) str
 		return rendered
 	}
 
-	if v.containerExprNeverRendersNil(value) && !nestedSliceOfArrays(v.getType(value, false)) {
+	if v.containerExprNeverRendersNil(value) && !nestedSliceOfArrays(v.getType(value, false)) && chainSigDims(v.getType(value, false)) == "" {
 		return rendered
 	}
 

@@ -208,20 +208,17 @@ internal static Value makeTypedValue(object? boxed, System.Type staticType, nint
     return v;
 }
 
-// withFuncType gives the func-typed v the type with this signature, where v's own has lost its lengths and directions.
-internal static Value withFuncType(Value v, GoSigDims? signature) {
-    if (signature is not null && v.typ_ != nil && v.kind() == Func) {
-        v.typ_ = abi.funcPositionType(v.typ_.Value.sysType!, null, GoChanDir.Unstamped, signature);
+// withSignature gives v the type with this signature (abi.withSignature), where v's own has lost its lengths and directions.
+internal static Value withSignature(Value v, GoSigDims? signature) {
+    if (signature is not null) {
+        v.typ_ = abi.withSignature(v.typ_, signature);
     }
     return v;
 }
 
-// funcSignatureOf is the signature of the type of the func-typed v, or null.
-internal static GoSigDims? funcSignatureOf(Value v) => v.typ_ == nil ? null : funcSignatureOf(v.typ_.Value);
-
-internal static GoSigDims? funcSignatureOf(abi.Type t) =>
-    t.funcParamDims is null && t.funcSig is null && t.funcInChanDirs is null && t.funcOutChanDirs is null ? null
-    : new GoSigDims(t.funcParamDims, t.funcSig?.Outs, t.funcSig?.NestedIns, t.funcSig?.NestedOuts, t.funcInChanDirs, t.funcOutChanDirs);
+// withElementSignature is withSignature for v, an element of container.
+internal static Value withElementSignature(Value v, Value container) =>
+    container.typ_ == nil || container.typ_.Value.funcSig is null || container.kind() == Func ? v : withSignature(v, abi.signatureOf(container.typ_));
 
 // isNilGoValue answers Go nilness for a boxed container/pointer/func value — since 2026-08-18 a
 // direct delegation to golib's GoReflect.IsNilGoValue, where the rule moved so
@@ -344,8 +341,12 @@ public static (T, bool) TypeAssert<T>(Value v) {
 internal static any /*i*/ packInterfaceValue(Value v) {
     object? cur = v.live;
     if (cur is not null) {
-        if (cur is Delegate func && funcSignatureOf(v) is { } signature) {
-            GoReflect.CarrySignature(func, signature);
+        if (abi.signatureOf(v.typ_) is { } signature) {
+            if (cur is Delegate func) {
+                GoReflect.CarrySignature(func, signature);
+            } else {
+                GoReflect.CarryElementSignature(cur, signature);
+            }
         }
         if (v.addrBox is not null && ownsArrayStorage(cur)) {
             // An array (or a struct holding one) boxed out of its slot still shares the slot's backing, so the box is no
@@ -377,7 +378,7 @@ internal static any /*i*/ packInterfaceValue(Value v) {
     // must print `func(int8, int32)` — reflectlite's TestFunctionValue/TestTypes rows).
     if (k == Func) {
         System.Type? ft = v.typ_ == nil ? null : v.typ_.Value.sysType;
-        return (ft is null ? null : GoReflect.CanonicalNilFunc(ft, funcSignatureOf(v)))!;
+        return (ft is null ? null : GoReflect.CanonicalNilFunc(ft, abi.signatureOf(v.typ_)))!;
     }
     if (k != Pointer && k != UnsafePointer) {
         return cur!;
@@ -669,7 +670,7 @@ public static Value Index(this Value v, nint i) {
         var elem = makeTypedValue(null, elemType, v.typ_ == nil ? null : v.typ_.Value.arrayDims, ro);
         elem.flag |= flagAddr | flagIndir;
         elem.addrBox = GoReflect.ElementAliasBoxOfValue(liveSlice, elemType, i);
-        return elem;
+        return withElementSignature(elem, v);
     }
     if (k == Array && elemType is not null) {
         object? liveArr = v.live;
@@ -1116,7 +1117,7 @@ internal static Value extendSlice(this Value v, nint n) {
         window = named;
     }
     // AOT-CONSTRUCT: type-only -- P5's linux-x64 Native AOT probe (2026-12-09) passed reflect.Append (extendSlice) over a value-type struct nothing else instantiates
-    return makeTypedValue(window, st ?? typeof(slice<>).MakeGenericType(elemType), v.typ_ == nil ? null : v.typ_.Value.arrayDims, (flag)(v.flag & flagRO));
+    return withSignature(makeTypedValue(window, st ?? typeof(slice<>).MakeGenericType(elemType), v.typ_ == nil ? null : v.typ_.Value.arrayDims, (flag)(v.flag & flagRO)), abi.signatureOf(v.typ_));
 }
 
 // IsZero reports whether v is the zero value for its type.
@@ -1260,7 +1261,7 @@ public static Value Elem(this Value v) {
         // A MAP pointee's KEY dims descend from the descriptor: abi.TypeOf filled them from the carrier
         // or, for a live pointer, from the map itself (GoReflect.PointeeMapKeyDims).
         nint[]? pointeeKeyDims = v.typ_ == nil ? null : v.typ_.Value.keyDims;
-        var t = (v.typ_ == nil ? null : abi.funcPointee(pointee, v.typ_.Value.funcSig)) ?? abi.synthType(pointee, dims, null, pointeeDir, pointeeKeyDims);
+        var t = abi.withSignature(abi.synthType(pointee, dims, null, pointeeDir, pointeeKeyDims), abi.signatureOf(v.typ_));
         var elem = new Value(t, default!, ((flag)(uintptr)(uint8)GoReflect.KindOf(pointee)) | flagAddr | flagIndir | ((flag)(v.flag & flagRO)));
         // The pointee's address box is the ж<T> itself, never a named-pointer wrapper around it:
         // `type sPtr *s` makes Elem() the same addressable value Go has for the *s it converts from
@@ -1288,8 +1289,8 @@ public static Value Addr(this Value v) {
         // loud rather than hand back a pointer to a detached copy.
         throw panic("reflect.Value.Addr of value with no aliased storage");
     }
-    if (v.kind() == Func && funcSignatureOf(v) is { } signature) {
-        GoReflect.CarryPointeeSignature(v.addrBox, signature);
+    if (abi.signatureOf(v.typ_) is { } signature) {
+        GoReflect.CarryElementSignature(v.addrBox, signature);
     }
     var p = makeReflectValue(v.addrBox);
     // Preserve flagRO instead of using v.flag.ro() so that v.Addr().Elem() is equivalent to v.
@@ -1484,7 +1485,7 @@ public static Value Field(this Value v, nint i) {
         var elem = makeTypedValue(null, f.Type, f.ArrayDims ?? f.ChanCargo?.ElemDims, ro, f.ChanCargo?.DirChain, f.KeyDims);
         elem.flag |= flagAddr | flagIndir;
         elem.addrBox = GoReflect.FieldAliasBox(v.addrBox, f);
-        return withFuncType(elem, f.FuncSignature);
+        return withSignature(elem, f.FuncSignature);
     }
     object? cur = v.live;
     // A struct held in an interface through a structural shell (`Δ<iface>ᴛObj`, IInterfaceAdapter)
@@ -1501,7 +1502,7 @@ public static Value Field(this Value v, nint i) {
     if (cur is null) {
         throw panic(Ꮡ(new ValueError("reflect.Value.Field", v.kind())));
     }
-    return withFuncType(makeTypedValue(f.Read(cur), f.Type, f.ArrayDims ?? f.ChanCargo?.ElemDims, ro, f.ChanCargo?.DirChain, f.KeyDims), f.FuncSignature);
+    return withSignature(makeTypedValue(f.Read(cur), f.Type, f.ArrayDims ?? f.ChanCargo?.ElemDims, ro, f.ChanCargo?.DirChain, f.KeyDims), f.FuncSignature);
 }
 
 // UnsafePointer returns v's value as an unsafe.Pointer (v must be a Chan, Func, Map, Pointer, or
@@ -1851,6 +1852,8 @@ partial struct MapIter {
     // Without them a `map[[3]int]V` key or a `map[K][2]T` value reads `[]int` / `[]T` (see mapEntryDims).
     [GoReflectCompanion] internal nint[]? mapKeyDims;
     [GoReflectCompanion] internal nint[]? mapValueDims;
+    // The signature of the func type the map's elements reach, as its type carries it.
+    [GoReflectCompanion] internal GoSigDims? mapValueSignature;
 
     // Go's three iterator states, which `mapEnum` alone cannot express. Go reads them off the hiter:
     // `iter.m.IsValid()` (is a map associated at all), `iter.hiter.initialized()` (has Next run yet),
@@ -1883,6 +1886,7 @@ internal static void bindMapIter(ref MapIter it, Value v) {
     it.mapKeyType = GoReflect.KeyType(mapType);
     it.mapValueType = GoReflect.ElementType(mapType);
     (it.mapKeyDims, it.mapValueDims) = mapEntryDims(v);
+    it.mapValueSignature = abi.signatureOf(v.typ_);
     it.mapRO = (flag)(v.flag & flagRO);
     // A NIL map is valid and associated; its enumerator is simply null (Next answers false).
     it.mapAssociated = v.IsValid();
@@ -1983,7 +1987,7 @@ public static Value MapIndex(this Value v, Value key) {
     // Typed by the map's DECLARED element type, inheriting BOTH operands' read-only bits (Go's
     // `fl := (v.flag | key.flag).ro()`) — the same slot rule MapIter.Value follows, so a lookup and
     // a range over one map agree. The element's array lengths ride along (mapEntryDims).
-    return makeTypedValue(e, elemType, mapEntryDims(v).elemDims, (flag)(v.flag | key.flag));
+    return withElementSignature(makeTypedValue(e, elemType, mapEntryDims(v).elemDims, (flag)(v.flag | key.flag)), v);
 }
 
 // ==== Phase-3 write-back: Set, Zero, methodName ====
@@ -2058,7 +2062,7 @@ public static Value Zero(Type typ) {
     GoChanDir chanDir = chanDirOfReflectType(typ);
     // And its map-key dims: a map's own, or those of the map a slice, array, channel or pointer's element chain reaches.
     Value zero = makeTypedValue(GoReflect.ZeroValueOf(st, dims, chanDir), st, dims, default, chanDir, keyDimsOfReflectType(typ));
-    return typ.Kind() == Func ? withFuncType(zero, funcSignatureOf(typ.common().Value)) : zero;
+    return withSignature(zero, signatureOfReflectType(typ));
 }
 
 // New returns a Value representing a pointer to a new zero value for the specified type —
@@ -2097,11 +2101,9 @@ public static Value New(Type typ) {
     // `New(t2).Elem().Type() != tt.out.Type()` -- true with a dims-less pointer, the descriptor
     // spelled *[]uint8 beside the box's own *[0]uint8).
     Value pointer = makeTypedValue(box, typeof(ж<>).MakeGenericType(st), dims, default, chanDir, keyDims);
-    if (funcPointerType(typ) is { } funcPointer) {
-        pointer.typ_ = funcPointer;
-        if (typ.Kind() == Func) {
-            GoReflect.CarryPointeeSignature(box, funcSignatureOf(typ.common().Value)!);
-        }
+    if (signatureOfReflectType(typ) is { } signature) {
+        GoReflect.CarryElementSignature(box, signature);
+        pointer = withSignature(pointer, signature);
     }
     return pointer;
 }
@@ -2408,7 +2410,7 @@ public static Value MakeSlice(Type typ, nint len, nint cap) {
     if (keyDims is { Length: > 0 } && made is IGoReflectSlice keyRecordable) {
         made = keyRecordable.ReflectWithElemKeyDims(keyDims);
     }
-    return makeTypedValue(made, st, dims, default, GoChanDir.Unstamped, keyDims);
+    return withSignature(makeTypedValue(made, st, dims, default, GoChanDir.Unstamped, keyDims), signatureOfReflectType(typ));
 }
 
 // SliceAt returns a Value representing a slice whose underlying array starts at p and whose length
@@ -2576,7 +2578,7 @@ public static Value MakeChan(Type typ, nint buffer) {
     if (elemDims is { Length: > 0 } || keyDims is { Length: > 0 }) {
         made = GoReflect.WithChanCargo(made, ChanCargo.Of(null, elemDims, keyDims));
     }
-    return makeTypedValue(made, st, elemDims, default, GoChanDir.Both, keyDims);
+    return withSignature(makeTypedValue(made, st, elemDims, default, GoChanDir.Both, keyDims), signatureOfReflectType(typ));
 }
 
 public static Value MakeMapWithSize(Type typ, nint n) {
@@ -2591,7 +2593,7 @@ public static Value MakeMapWithSize(Type typ, nint n) {
     nint[]? elemDims = arrayDimsOfReflectType(typ);
     GoReflect.RecordMapKeyDims(made, keyDims);
     GoReflect.RecordMapElemDims(made, elemDims);
-    return makeTypedValue(made, st, elemDims, default, GoChanDir.Unstamped, keyDims);
+    return withSignature(makeTypedValue(made, st, elemDims, default, GoChanDir.Unstamped, keyDims), signatureOfReflectType(typ));
 }
 
 } partial class reflectᴛValue {
@@ -2903,11 +2905,11 @@ internal static slice<Value> callResults(object? result, System.Type[] outs, ж<
     var ret = new slice<Value>(outs.Length);
     GoSigDims? sig = func.Value.funcSig;
     if (outs.Length == 1) {
-        ret[0] = withFuncType(makeTypedValue(result, outs[0], GoSigDims.OutDimsOf(sig, 0), default, abi.funcChanDirAt(func.Value.funcOutChanDirs, 0)), GoSigDims.OutSigOf(sig, 0));
+        ret[0] = withSignature(makeTypedValue(result, outs[0], GoSigDims.OutDimsOf(sig, 0), default, abi.funcChanDirAt(func.Value.funcOutChanDirs, 0)), GoSigDims.OutSigOf(sig, 0));
     } else if (outs.Length > 1) {
         var tuple = (System.Runtime.CompilerServices.ITuple)result!;
         for (nint i = 0; i < outs.Length; i++) {
-            ret[i] = withFuncType(makeTypedValue(tuple[(int)i], outs[i], GoSigDims.OutDimsOf(sig, (int)i), default, abi.funcChanDirAt(func.Value.funcOutChanDirs, (int)i)), GoSigDims.OutSigOf(sig, (int)i));
+            ret[i] = withSignature(makeTypedValue(tuple[(int)i], outs[i], GoSigDims.OutDimsOf(sig, (int)i), default, abi.funcChanDirAt(func.Value.funcOutChanDirs, (int)i)), GoSigDims.OutSigOf(sig, (int)i));
         }
     }
     return ret;
@@ -2940,7 +2942,7 @@ public static Value Method(this Value v, nint i) {
         throw panic("reflect: Method on nil interface value");
     }
     var bound = GoReflect.GoMethodValue(st, (int)i, recv);
-    return withFuncType(makeTypedValue(bound, bound.GetType(), null, v.flag.ro()), GoReflect.CarriedSignature(bound));
+    return withSignature(makeTypedValue(bound, bound.GetType(), null, v.flag.ro()), GoReflect.CarriedSignature(bound));
 }
 
 // CallSlice is unimplemented on the bridge, and its named next consumer is RETIRED as measured
@@ -3026,19 +3028,10 @@ internal static GoChanDir chanDirOfReflectType(Type typ) {
     return ok && rt != nil && rt.Value.t.chanDirChain is { Length: > 0 } chain ? chain[0] : GoChanDir.Unstamped;
 }
 
-// funcPointerType is the descriptor of a pointer to typ, a func type with a length or a direction in its signature or a
-// pointer to one, or null for any other type.
-private static ж<abi.Type>? funcPointerType(Type typ) {
+// signatureOfReflectType recovers the signature of the func type that typ is or that its elements reach (abi.signatureOf).
+internal static GoSigDims? signatureOfReflectType(Type typ) {
     var (rt, ok) = typ._<ж<rtype>>(ᐧ);
-    if (!ok || rt == nil || rt.Value.t.sysType is not { } st) {
-        return null;
-    }
-    GoSigDims? cargo = GoReflect.KindOf(st) switch {
-        GoReflect.Func => abi.pointerToFunc(funcSignatureOf(rt.Value.t)),
-        GoReflect.Pointer => rt.Value.t.funcSig,
-        _ => null
-    };
-    return cargo is null ? null : abi.synthType(typeof(ж<>).MakeGenericType(st), null, null, null, null, null, null, cargo);
+    return ok && rt != nil ? abi.signatureOf(rt.common()) : null;
 }
 
 // keyDimsOfReflectType recovers the descriptor's carried map-KEY dims (non-identity cargo) — the
@@ -3135,7 +3128,7 @@ internal static @string methodName() {
     iter.mustBeStarted("MapIter.Value");
     object? cur = iter.mapEnum?.Current;
     object? value = cur?.GetType().GetProperty("Value")?.GetValue(cur);
-    return iter.mapValueType is null ? makeReflectValue(value) : makeTypedValue(value, iter.mapValueType, iter.mapValueDims, iter.mapRO);
+    return iter.mapValueType is null ? makeReflectValue(value) : withSignature(makeTypedValue(value, iter.mapValueType, iter.mapValueDims, iter.mapRO), iter.mapValueSignature);
 }
 
 // Reset modifies iter to iterate over v — Go's own contract, including Reset(Value{}) detaching the
@@ -3527,10 +3520,7 @@ internal static Type Elem(this ж<rtype> Ꮡt) {
     // element's; a defined `type SM []map[[2]int]bool` is stamped [2]).
     nint[]? elemKeyDims = throughPointer || kind == GoReflect.Slice || kind == GoReflect.Array || kind == GoReflect.Chan
         ? Ꮡt.Value.t.keyDims : null;
-    if (throughPointer && abi.funcPointee(GoReflect.ElementType(st), Ꮡt.Value.t.funcSig) is { } func) {
-        return toType(func);
-    }
-    return toType(abi.synthType(GoReflect.ElementType(st), elemDims, null, elemChanDirChain, elemKeyDims));
+    return toType(abi.withSignature(abi.synthType(GoReflect.ElementType(st), elemDims, null, elemChanDirChain, elemKeyDims), abi.signatureOf(Ꮡt.common())));
 }
 
 // Key returns a map type's key type — dimensioned from the descriptor's keyDims cargo, the one
@@ -4053,7 +4043,7 @@ internal static (Value val, bool ok) recv(this Value v, bool nb) {
     // from the channel's type.
     nint[]? dims = arrayDimsOfReflectType(v.Type());
     object? boxed = ok ? received : GoReflect.ZeroValueOf(elem, dims);
-    return (makeTypedValue(boxed, elem, dims, (flag)0), ok);
+    return (withElementSignature(makeTypedValue(boxed, elem, dims, (flag)0), v), ok);
 }
 
 // send sends x on a channel Value, blocking unless nb. x is assigned to the channel's element type
@@ -4323,10 +4313,7 @@ private static ж<abi.Type> structFieldDescriptor(GoReflect.GoFieldInfo f) {
     // function's own header gives: the identity walk and the abi.StructType a caller reads are
     // built from ONE rule, and a carrier applied to only one of them would make two descriptors
     // for one field disagree about its name.
-    if (kind == GoReflect.Func && f.FuncSignature is { } signature) {
-        return abi.funcPositionType(f.Type, null, GoChanDir.Unstamped, signature);
-    }
-    return abi.synthType(f.DescriptorSelf ?? f.Type, dims, null, fieldChain, keyDims);
+    return abi.withSignature(abi.synthType(f.DescriptorSelf ?? f.Type, dims, null, fieldChain, keyDims), f.FuncSignature);
 }
 
 // PointerTo returns the pointer type with element t — the managed ж<T> pointer form,
@@ -4338,7 +4325,7 @@ public static Type PointerTo(Type t) {
         throw panic("reflect: PointerTo of non-synthesized type");
     }
     // AOT-CONSTRUCT: type-only -- P5's linux-x64 Native AOT probe (2026-12-09) passed PointerTo over a value-type struct nothing else instantiates
-    return toType(funcPointerType(t) ?? abi.synthType(typeof(ж<>).MakeGenericType(st), arrayDimsOfReflectType(t), null, chanDirOfReflectType(t), keyDimsOfReflectType(t)));
+    return toType(abi.withSignature(abi.synthType(typeof(ж<>).MakeGenericType(st), arrayDimsOfReflectType(t), null, chanDirOfReflectType(t), keyDimsOfReflectType(t)), signatureOfReflectType(t)));
 }
 
 // PtrTo is the deprecated spelling of PointerTo. (The auto form already delegates; kept auto.)
@@ -4417,7 +4404,7 @@ public static Type SliceOf(Type t) {
         throw panic("reflect: SliceOf of non-synthesized type");
     }
     // AOT-CONSTRUCT: type-only -- P5's linux-x64 Native AOT probe (2026-12-09) passed SliceOf over a value-type struct nothing else instantiates
-    return toType(abi.synthType(typeof(slice<>).MakeGenericType(st), arrayDimsOfReflectType(t), null, chanDirOfReflectType(t), keyDimsOfReflectType(t)));
+    return toType(abi.withSignature(abi.synthType(typeof(slice<>).MakeGenericType(st), arrayDimsOfReflectType(t), null, chanDirOfReflectType(t), keyDimsOfReflectType(t)), signatureOfReflectType(t)));
 }
 
 // ChanOf and MapOf are the LAST TWO type constructors still on the typelinks path, and they die
@@ -4576,11 +4563,7 @@ private static (nint[]? dims, GoSigDims? sig) funcPositionCargo(Type t) {
     if (kind == Array || kind == Pointer && t.Elem().Kind() == Array && len(t.Elem().Name()) == 0) {
         return (rt.Value.t.arrayDims, null);
     }
-    if (kind == Func) {
-        GoSigDims sig = new(rt.Value.t.funcParamDims, rt.Value.t.funcSig?.Outs, rt.Value.t.funcSig?.NestedIns, rt.Value.t.funcSig?.NestedOuts);
-        return (null, sig.IsEmpty ? null : sig);
-    }
-    return (null, null);
+    return (null, abi.signatureOf(rt.common()));
 }
 
 // ChanOf returns the channel type with the given direction and element type.
@@ -4602,7 +4585,7 @@ public static Type ChanOf(ChanDir dir, Type t) {
     GoChanDir[]? elemChain = chanDirChainOfReflectType(t);
     GoChanDir[] chain = elemChain is { Length: > 0 } ? [head, .. elemChain] : [head];
     // AOT-CONSTRUCT: type-only -- COORD ruling 2026-12-09: the type builds under AOT (P5's probe reached the later MakeChan); that instance is its own site
-    return toType(abi.synthType(typeof(channel<>).MakeGenericType(st), arrayDimsOfReflectType(t), null, chain, keyDimsOfReflectType(t)));
+    return toType(abi.withSignature(abi.synthType(typeof(channel<>).MakeGenericType(st), arrayDimsOfReflectType(t), null, chain, keyDimsOfReflectType(t)), head == GoChanDir.Both ? signatureOfReflectType(t) : null));
 }
 
 // MapOf returns the map type with the given key and element types.
@@ -4636,8 +4619,8 @@ public static Type MapOf(Type key, Type elem) {
     // An ARRAY key carries its dimensions as keyDims — the cargo slot a map descriptor already
     // keeps, and what rtype.Key() hands back down.
     // AOT-CONSTRUCT: type-only -- COORD ruling 2026-12-09: the type builds under AOT (P5's probe reached the later MakeMap); that instance is its own site
-    return toType(abi.synthType(typeof(map<,>).MakeGenericType(kst, est), arrayDimsOfReflectType(elem), null,
-        GoChanDir.Unstamped, arrayDimsOfReflectType(key)));
+    return toType(abi.withSignature(abi.synthType(typeof(map<,>).MakeGenericType(kst, est), arrayDimsOfReflectType(elem), null,
+        GoChanDir.Unstamped, arrayDimsOfReflectType(key)), arrayDimsOfReflectType(key) is null ? signatureOfReflectType(elem) : null));
 }
 
 // StructOf returns the struct type containing fields — ArrayOf's sibling one order of magnitude up,
@@ -5026,7 +5009,7 @@ public static Value Convert(this Value v, Type t) {
         throw panic("reflect.Value.Convert: value of type " + GoReflect.GoTypeName(src is null ? null : GoReflect.GoDynamicTypeOf(src)) +
                     " cannot be converted to type " + t.String());
     }
-    return makeTypedValue(converted, dstType, arrayDimsOfReflectType(t), v.flag.ro());
+    return withSignature(makeTypedValue(converted, dstType, arrayDimsOfReflectType(t), v.flag.ro()), signatureOfReflectType(t));
 }
 
 } partial class reflect_package {

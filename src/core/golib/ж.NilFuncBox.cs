@@ -12,7 +12,7 @@ using go.golib;
 namespace go;
 
 /// <summary>
-/// A nil pointer to a func type that carries the array lengths and channel directions of its signature, as
+/// A nil pointer whose elements reach a func type and that carries the array lengths and channel directions of its signature, as
 /// <see cref="IGoChanPointer"/> carries a channel's direction.
 /// </summary>
 internal interface IGoFuncPointer
@@ -22,7 +22,7 @@ internal interface IGoFuncPointer
 }
 
 /// <summary>A nil <see cref="StandardBox{T}"/> with the signature of the func type it points at.</summary>
-/// <typeparam name="T">Pointee type: the delegate of an unnamed func type.</typeparam>
+/// <typeparam name="T">Pointee type: the delegate of an unnamed func type, or a type whose elements reach one.</typeparam>
 internal sealed class NilFuncBox<T>(GoSigDims signature) : StandardBox<T>(nil), IGoFuncPointer
 {
     /// <inheritdoc />
@@ -35,14 +35,17 @@ public static partial class PointerExtensions
     /// The pointer's <c>OrTypedNil()</c> for a pointer to a func type with an array or a one-way channel in it: the pointer
     /// carries <paramref name="signature"/> (<see cref="GoSigDims"/>), the lengths and directions of its static type.
     /// </summary>
-    public static ж<T> OrTypedNil<T>(this ж<T>? box, string signature) where T : Delegate
-    {
-        if (box is null || box.IsNilPointer)
-            return ж<T>.NilBoxOfFunc(signature);
+    public static ж<T> OrTypedNil<T>(this ж<T>? box, string signature) =>
+        box is null || box.IsNilPointer ? ж<T>.NilBoxOfFunc(signature) : (ж<T>)GoReflect.CarryElementSignature(box, GoSigDims.Parse(signature));
 
-        GoReflect.CarryPointeeSignature(box, GoSigDims.Parse(signature));
-        return box;
-    }
+    /// <summary>Boxes a slice whose elements reach such a func type, `[]func([2]int)`, with its signature.</summary>
+    public static object OrTypedNil<T>(this slice<T> value, string signature) => GoReflect.CarryElementSignature(value, GoSigDims.Parse(signature));
+
+    /// <summary>Boxes a map whose elements reach such a func type, `map[string]func([2]int)`, with its signature.</summary>
+    public static object OrTypedNil<K, V>(this map<K, V> value, string signature) where K : notnull => GoReflect.CarryElementSignature(value, GoSigDims.Parse(signature));
+
+    /// <summary>Boxes a channel whose elements reach such a func type, `chan func([2]int)`, with its signature.</summary>
+    public static object OrTypedNil<T>(this channel<T> value, string signature) => GoReflect.CarryElementSignature(value, GoSigDims.Parse(signature));
 }
 
 public abstract partial class ж<T>

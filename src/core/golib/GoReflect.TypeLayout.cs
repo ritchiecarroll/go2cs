@@ -2519,21 +2519,31 @@ public static partial class GoReflect
         _ => null
     };
 
-    // The signature of the func type a pointer points at, given where the pointer's static type was known, `Ꮡf.OrTypedNil("func([2])")`.
-    private static readonly ConditionalWeakTable<object, GoSigDims> s_pointeeSignatures = [];
+    // The signature of the func type that the elements of a pointer, slice, map or channel reach, given to its box where its
+    // static type was known, `fs.OrTypedNil("func([2])")`. abi.TypeOf asks for every such value, so a program that has given
+    // none does not look.
+    private static readonly ConditionalWeakTable<object, GoSigDims> s_elementSignatures = [];
+    private static bool s_hasElementSignatures;
 
-    /// <summary>Gives <paramref name="pointer"/>, a pointer to a func, the lengths and directions of that func's Go type.</summary>
-    public static void CarryPointeeSignature(object pointer, GoSigDims signature)
+    /// <summary>
+    /// Gives <paramref name="container"/>, a pointer or a boxed slice, map or channel, the lengths and directions of the func
+    /// type its elements reach. The first signature stays: a pointer has one static type.
+    /// </summary>
+    public static object CarryElementSignature(object container, GoSigDims signature)
     {
-        if (!s_pointeeSignatures.TryGetValue(pointer, out _))
-            s_pointeeSignatures.AddOrUpdate(pointer, signature);
+        if (!s_elementSignatures.TryGetValue(container, out _))
+            s_elementSignatures.AddOrUpdate(container, signature);
+
+        System.Threading.Volatile.Write(ref s_hasElementSignatures, true);
+        return container;
     }
 
     /// <summary>
-    /// The signature of <see cref="CarryPointeeSignature"/>, or of a nil pointer to a func type (<see cref="ж{T}.NilBoxOfFunc"/>), or null.
+    /// The signature of <see cref="CarryElementSignature"/>, or of a nil pointer (<see cref="ж{T}.NilBoxOfFunc"/>), or null.
     /// </summary>
-    public static GoSigDims? PointeeSignature(object? pointer) =>
-        pointer is null ? null : pointer is IGoFuncPointer nil ? nil.Signature : s_pointeeSignatures.TryGetValue(pointer, out GoSigDims? signature) ? signature : null;
+    public static GoSigDims? ElementSignature(object? container) =>
+        container is IGoFuncPointer nil ? nil.Signature :
+        System.Threading.Volatile.Read(ref s_hasElementSignatures) && container is not null ? s_elementSignatures.TryGetValue(container, out GoSigDims? signature) ? signature : null : null;
 
     /// <summary>
     /// The per-parameter Go array dimensions of the <paramref name="index"/>'th method of

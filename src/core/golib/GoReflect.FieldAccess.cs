@@ -258,10 +258,10 @@ public static partial class GoReflect
         public readonly ChanCargo? ChanCargo;
 
         /// <summary>
-        /// The array lengths and channel directions of the func type of a func-typed field, from the converter's
-        /// <c>[GoSigDims]</c> stamp, or <c>null</c>.
+        /// The array lengths and channel directions of the func type that the field's type is or that its elements reach, from
+        /// the converter's <c>[GoSigDims]</c> stamp, or <c>null</c>.
         /// </summary>
-        public GoSigDims? FuncSignature => Path is [.., { } own] && typeof(Delegate).IsAssignableFrom(own.FieldType) &&
+        public GoSigDims? FuncSignature => Path is [.., { } own] &&
             own.GetCustomAttribute<GoSigDimsAttribute>(false) is { } stamp ? GoSigDims.Parse(stamp.Signature) : null;
 
         /// <summary>

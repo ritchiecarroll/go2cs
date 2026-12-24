@@ -155,11 +155,11 @@ func paramArrayDims(t types.Type) []int64 {
 // member. A generic func or a method of a generic type is keyed (face lift D2): the key spells a type built
 // from a type parameter by its open definition.
 //
-// A parameter whose type is an UNNAMED func type carries that func type's signature dims instead (paramSigDims), as
+// A parameter whose type reaches an UNNAMED func type carries that func type's signature dims instead (chainSigDims), as
 // the `/*func(...)*/` comment on a declaration and the `[GoSigDims("func(...)")]` attribute everywhere else.
 func emitParamDims(t types.Type, declaration bool) string {
 	if !declaration {
-		if sig := paramSigDims(t); sig != "" {
+		if sig := chainSigDims(t); sig != "" {
 			return fmt.Sprintf("[GoSigDims(\"%s\")] ", sig)
 		}
 
@@ -170,7 +170,7 @@ func emitParamDims(t types.Type, declaration bool) string {
 		return dimsComment(dims)
 	}
 
-	if sig := paramSigDims(t); sig != "" {
+	if sig := chainSigDims(t); sig != "" {
 		return "/*" + sig + "*/ "
 	}
 
@@ -209,6 +209,37 @@ func paramSigDims(t types.Type) string {
 	}
 
 	return text
+}
+
+// chainSigDims is the signature dims text (paramSigDims) of the unnamed func type that t is or that its elements reach:
+// `[]F`, `map[K]F`, `*F`, `chan F` and any chain of them. Elem hands it down unchanged, as it does array dims, so the text
+// says the func's signature alone and the C# type says the chain. A chain that states something else on the way, an array's
+// length, a map key's or a channel's direction, has "": a slot states one thing.
+func chainSigDims(t types.Type) string {
+	for {
+		switch chain := types.Unalias(t).(type) {
+		case *types.Signature:
+			return paramSigDims(chain)
+		case *types.Pointer:
+			t = chain.Elem()
+		case *types.Slice:
+			t = chain.Elem()
+		case *types.Map:
+			if reachesUnnamedArray(chain.Key()) {
+				return ""
+			}
+
+			t = chain.Elem()
+		case *types.Chan:
+			if chain.Dir() != types.SendRecv {
+				return ""
+			}
+
+			t = chain.Elem()
+		default:
+			return ""
+		}
+	}
 }
 
 // resultSigDims is the dims text of a signature's own RESULTS, `func()(` slots `)`, or "" when no result has any: the
@@ -298,7 +329,7 @@ func signatureDimsSlots(tuple *types.Tuple) ([]string, bool) {
 
 			slots[i] = slot.String()
 			stated = true
-		} else if nested := paramSigDims(t); nested != "" {
+		} else if nested := chainSigDims(t); nested != "" {
 			slots[i] = nested
 			stated = true
 		} else if direction := chanDirSlot(t); direction != "" {

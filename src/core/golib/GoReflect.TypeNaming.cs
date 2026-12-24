@@ -147,9 +147,21 @@ public static partial class GoReflect
         if (t is not null && (funcInChanDirs is not null || funcOutChanDirs is not null || funcParamDims is not null || funcSig is not null) && isUnnamedFuncType(t))
             return goFuncTypeString(t, funcInChanDirs, funcOutChanDirs, funcParamDims, funcSig);
 
-        // A pointer to a func type carries the func's signature as the one result of its own (abi.pointerToFunc).
-        if (t is not null && funcSig?.OutSig(0) is { } pointee && KindOf(t) == Pointer && !HasGoName(t) && ElementType(t) is { } elem)
-            return "*" + (KindOf(elem) == Func ? funcPositionName(elem, null, 0, null, pointee) : GoTypeName(elem, null, null, null, null, null, null, funcSig));
+        // A type whose elements reach a func type carries the func's signature (GoSigDims.AsElement).
+        if (t is not null && funcSig?.OutSig(0) is { } reached && !HasGoName(t) && ElementType(t) is { } elem)
+        {
+            string prefix = KindOf(t) switch
+            {
+                Pointer => "*",
+                Slice => "[]",
+                Chan => "chan ",
+                Map => "map[" + GoTypeName(KeyType(t)) + "]",
+                _ => ""
+            };
+
+            if (prefix.Length > 0)
+                return prefix + funcPositionName(elem, null, 0, null, reached);
+        }
 
         return GoTypeName(t, arrayDims, chanDirChain, keyDims);
     }
@@ -425,6 +437,9 @@ public static partial class GoReflect
         if (nested is not null && isUnnamedFuncType(type))
             return goFuncTypeString(type, nested.InDirs, nested.OutDirs, nested.Ins, nested);
 
+        if (nested is not null)
+            return GoTypeName(type, null, null, null, null, null, null, nested.AsElement);
+
         GoChanDir dir = dirs is not null && i < dirs.Length ? dirs[i] : GoChanDir.Unstamped;
         return dir == GoChanDir.Unstamped ? GoTypeName(type, dims) : GoTypeName(type, dims, dir);
     }
@@ -445,7 +460,7 @@ public static partial class GoReflect
 
             // The variadic slice's dims are its element's (a slice passes them unshifted).
             if (isVariadic && i == ins.Length - 1)
-                builder.Append("...").Append(GoTypeName(ElementType(ins[i]), dims));
+                builder.Append("...").Append(funcPositionName(ElementType(ins[i])!, null, 0, dims, GoSigDims.InSigOf(funcSig, i)));
             else
                 builder.Append(funcPositionName(ins[i], funcInChanDirs, i, dims, GoSigDims.InSigOf(funcSig, i)));
         }
