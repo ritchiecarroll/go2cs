@@ -187,6 +187,11 @@ well-known modules.
   `labeled` and `sized`, and `sized` embeds `labeled` itself.
   <!-- Train 39, claude/c4-jan-two-declarations b99ae4134c (row 416, C4); row GenericBodyArrayCopies, constraint.go. The
        published 1.26.11.1 does the same (C4). The A reviewer: 43 units, 12 of them wrong before, all as Go. -->
+- **An unnamed struct over a type parameter copies its array in every function.** Two generic functions that each write
+  `struct{ V T }` shared one C# type, made for the first of them. Where the first had a constraint such as `~int`, a copy in the
+  second, with `T` an array, shared the array.
+  <!-- Train 39, claude/c5-generic-call-literal-address d4bdab2e65 (row 436, C5); row GenericCallOfLiteralAddress. P3's
+       program of 2026-12-24 10:05Z; the published 1.26.11.1 gives [9 2] [9 2] for Go's [1 2] [9 2] (COORD, probe lsh). -->
 - **One unnamed type written in two ways is one type.** In one package, `[]struct{ A any }` and
   `[]struct{ A interface{} }` were two types in the converted program, so an assertion or a type switch from one to the
   other read false. The same for `byte` and `uint8`, and for an alias and the type it names.
@@ -2687,6 +2692,7 @@ changes the announcement names.
 | 51c5b238e7 | A constant expression beside a typed argument of a generic function takes the inferred type, where it could make the result an `int32`. |
 | 0dbca318e4 | A generic function copies an array also where its constraint reaches one interface twice. |
 | 4339e7b8ab | One unnamed struct or interface type written in two ways, `any` and `interface{}`, is one type. |
+| eedb1fe587 | An unnamed struct over a type parameter, written in two generic functions, copies its array in both. |
 | f2b2c89888 | A pointer to a generic struct has the empty unexported method of a type it embeds, so an assertion to that package's interface finds it. |
 | ae073bf8a5 | A method expression through a pointer to a nil func calls the method, where it panicked. |
 
