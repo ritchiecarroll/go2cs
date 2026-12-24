@@ -2076,6 +2076,29 @@ does not build or behaves otherwise:
 
 ## Converting and testing modules
 
+- **Many well-known libraries run with no change to the converted C#.** For each of these a Go program was converted with
+  `-recurse`, built, and compared with the same program under Go; it printed the same. That is a check of the program, not of the
+  library's own tests; for those see [Validated modules](../ValidatedModules.md).
+  - *Web and network:* `chi`, `echo`, `fiber`, `gin`, `gorilla/mux`, `gorilla/websocket`, `resty`, `golang-jwt/jwt`, `nats.go`, `go-redis`,
+    `google/go-github`, `aws-sdk-go-v2` (S3).
+  - *Data:* `gorm`, `ent`, `pgx`, `lib/pq`, `go-sql-driver/mysql`, `squirrel`, `bbolt`, `modernc.org/sqlite`, `mattn/go-sqlite3`.
+  - *Command lines and configuration:* `cobra`, `urfave/cli` (v2 and v3), `kong`, `viper`, `validator`, `mapstructure`, `BurntSushi/toml`,
+    `yaml.v3`, `hashicorp/hcl`, `go-cty`, `godotenv`, `sprig`, `afero`, `lipgloss`, `tablewriter`, `fatih/color`.
+  - *Interpreters and parsers:* `mvdan/sh`, `go.starlark.net`, `tengo`, `gopher-lua`, `goja`, `expr-lang/expr`, `cel-go`, `participle`, ANTLR's
+    Go runtime, `goldmark`, `chroma`, `goquery`, `gjson`, `sjson`, `gojq`.
+  - *Files, images and numbers:* `excelize`, `fpdf`, `imaging`, `fogleman/gg`, `golang.org/x/image`, `klauspost/compress`, `go-git`, `gonum`,
+    `shopspring/decimal`.
+  - *Logging and tools:* `zap`, `zerolog`, `go-hclog`, `pkg/errors`, `google/uuid`, `samber/lo`, `go-cmp`, `golang-lru`, `go-cache`,
+    `robfig/cron`, `golang/mock`, OpenTelemetry's SDK.
+
+  Programs that still need something are on [Known issues](../KnownIssues.md).
+  <!-- 2026-12-23 and 24, by lane, module version and state of this release: C5 (chi v5.5.0, echo v4.16.6, mux v1.8.1, jwt v5.4.0, nats.go
+       v1.56.0, pgx v5.13.0, goquery v1.14.0, go-github v89, S3 v1.119.3 and the image, file and utility group), P5 (gin v1.12.0, gorm
+       v1.31.2, cobra, zap v1.28.0, lib/pq v1.12.3, goja, OpenTelemetry), COORD on the packages of run 51582481836 (sh v3.15.0,
+       starlark, tengo v2.17.0, goldmark v1.8.8, chroma v2.27.0, participle v2.1.4, kong v1.17.0, viper v1.21.0, validator v10.30.6,
+       mapstructure v2.6.0, hcl v2.26.0, go-cty v1.20.1, squirrel v1.5.4), R (antlr v4.13.0, cel-go v0.31.0, ent v0.14.6), P6 (cli
+       v3.16.2, gojq), P1 (bbolt v1.5.1, zerolog v1.35.1, go-hclog v1.6.3), C2 (fiber v2.52.16, gopher-lua v1.1.2, mock v1.6.0,
+       mysql), C3 (lo v1.53.0), P4 (both SQLite projects). The list by line: COORD's proof/libs-run.md, 16:19Z. -->
 - **Modules whose tests use testify convert and match Go.** github.com/stretchr/objx (v0.5.2
   and v0.5.3), whose tests use testify, go.yaml.in/yaml/v3 v3.0.5 and github.com/pmezard/go-difflib v1.0.0 are
   validated: each converted test suite matches Go's results (on linux/amd64), and objx's runs convert the testify
