@@ -763,8 +763,7 @@ packages is not affected.
 type `Tx` beside an interface `Tx` it imports.
 
 **`ginkgo`.** A small program of three specs over `github.com/onsi/ginkgo/v2` v2.40.1, one of them failing, reports what it reports in
-Go, but for one line number: a table entry that stands some lines below the start of its `Describe` statement can be reported at
-an earlier line of that statement.
+Go.
 
 **Modules that convert and build.** These converted in full and built on Linux:
 `testify`, `google/uuid`, `cobra`, `golang.org/x/crypto`, `google.golang.org/protobuf`, `pkg/errors`, `logrus`,
@@ -1772,6 +1771,9 @@ A `Release` build also gives every call in one statement the position of the sta
 in one statement, such as a method chain written over several lines (`b.On(1).` then `On(2)` on the next line), then
 both report the line of the first call. This holds under every JIT setting, because the positions a frame can report
 are fixed when the assembly is compiled.
+
+With go2cs 1.26.11.1 or earlier a third case reports the statement's first line: a call that stands below that line and passes a string
+literal to an `any` parameter, such as `entry("one", 1)` in an argument list written over several lines. Fixed in go2cs 1.26.12.1.
 
 Converted Go tests are not affected. The test assembly go2cs writes for a package's tests is
 compiled without optimization, so `t.Logf`, testify's failure locations and every other line read from test code match
