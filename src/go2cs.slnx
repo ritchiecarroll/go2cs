@@ -2156,6 +2156,8 @@
     <Project Path="tests/Behavioral/TypeSwitchGuardShadow/TypeSwitchGuardShadow.csproj" />
     <Project Path="tests/Behavioral/TypeSwitchImpureTag/TypeSwitchImpureTag.csproj" />
     <Project Path="tests/Behavioral/TypeSwitchIntWidthCases/TypeSwitchIntWidthCases.csproj" />
+    <Project Path="tests/Behavioral/TypeSwitchInterfaceAliasCase/TypeSwitchInterfaceAliasCase.csproj" />
+    <Project Path="tests/Behavioral/TypeSwitchInterfaceAliasCase/lib/TypeSwitchInterfaceAliasCase.lib.csproj" />
     <Project Path="tests/Behavioral/TypeSwitchMultiCase/TypeSwitchMultiCase.csproj" />
     <Project Path="tests/Behavioral/TypeSwitchNamedInterfaceCase/TypeSwitchNamedInterfaceCase.csproj" />
     <Project Path="tests/Behavioral/TypeSwitchNilArm/TypeSwitchNilArm.csproj" />

@@ -6826,6 +6826,21 @@ dynamic types were emitted as raw Go source, names the line, and stops. github.c
 <!-- 2026-12-24, claude/p5-jan-alias-of-alias-interface (P5): the same at nuget-1.26.11.1 and 464c3f097c; row
      ForeignAnonInterfaceAliasAlias. An alias of an unnamed STRUCT converts since ForeignAnonStructAliasAlias. -->
 
+## <a id="with-go2cs-126111-or-earlier-a-type-switch-passes-over-a-case-that-names-an-alias-of-an-interface"></a>With go2cs 1.26.11.1 or earlier, a type switch passes over a case that names an alias of an unnamed interface {#with-go2cs-126111-or-earlier-a-type-switch-passes-over-a-case-that-names-an-alias-of-an-interface}
+
+**Symptom.** With `type Messager = interface{ Message() string }`, declared in the program or in another package, the case
+of `switch v := v.(type) { case Messager: … }` is not taken for a value whose type has the method: the switch goes on to
+the next case or to `default`, with no message. The assertion `v.(Messager)` is right.
+
+**Cause.** The converter wrote a C# type pattern for that case, which asks for a declared interface; a Go interface asks for
+the methods.
+
+**Fix.** Fixed in go2cs 1.26.12.1; re-convert with it.
+
+**Workaround on 1.26.11.1.** Declare the interface without the `=`, or use the assertion with `ok`.
+<!-- 2026-12-24 (P5). Cured by claude/p5-jan-alias-interface-case: isInterfaceCaseLabel, row TypeSwitchInterfaceAliasCase. Run with
+     the nuget-1.26.11.1 converter and with 464c3f097c's, linux: every such case missed; go run took each. -->
+
 ## With go2cs 1.26.10.2 or earlier, a program converted with local standard-library references runs its standard library built Debug
 
 **Symptom.** A program converted by go2cs 1.26.10.2 or earlier with plain `-recurse` or `-recurse=module`
