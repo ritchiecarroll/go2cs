@@ -736,7 +736,7 @@ func unexportedMethodsOfOthers(source, target types.Type, current *types.Package
 		ownPackage = named.Obj().Pkg()
 	}
 
-	var promotions []foreignUnexportedPromotion
+	var promotions, throughInterface []foreignUnexportedPromotion
 	answers := false
 
 	for i := 0; i < targetInterface.NumMethods(); i++ {
@@ -765,9 +765,13 @@ func unexportedMethodsOfOthers(source, target types.Type, current *types.Package
 		if types.IsInterface(receiver.Type()) {
 			// Promoted through an embedded interface field: the adapter forwards through the field path, which is
 			// right only where it can reach every field on it.
+			promotion := foreignUnexportedPromotion{promoted: promoted, path: path, unreachable: unreachable}
+
 			if unreachable != nil || embeddedInterfaceMethodNeedsRecord(source, promoted, current) {
-				promotions = append(promotions, foreignUnexportedPromotion{promoted: promoted, path: path, unreachable: unreachable})
+				promotions = append(promotions, promotion)
 				answers = true
+			} else {
+				throughInterface = append(throughInterface, promotion)
 			}
 
 			continue
@@ -814,6 +818,11 @@ func unexportedMethodsOfOthers(source, target types.Type, current *types.Package
 		if hasRival || promoted.Signature().Results().Len() > 0 {
 			answers = true
 		}
+	}
+
+	// Beside a method that needs a record, one from an embedded interface is recorded too, so that the pair is written whole.
+	if len(promotions) > 0 {
+		promotions = append(promotions, throughInterface...)
 	}
 
 	return promotions, answers
