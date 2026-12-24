@@ -3331,7 +3331,9 @@ not find it; a container for dependencies, as go.uber.org/dig is, looks up that 
 nil, of a parameter or result of a declared function, and of a parameter of a func literal has the length. These have not,
 and are not equal to it: `reflect.TypeOf(T{}).Field(i).Type`, the element type of a slice of such funcs, a parameter or
 result of a method value or of `Value.Method(i)`, `Type()` of a value that `Value.Call` returned or that was read from a
-struct field by reflection, a nil func, `reflect.TypeFor`, and the element of a pointer to the func type. Where the array
+struct field by reflection, a nil func, `reflect.TypeFor`, and the element of a pointer to the func type. `AssignableTo` answers
+false between them too, and so does a comparison of their parameters one by one, `m.Type.In(i) == want.In(i)`: a program that
+checks a method's type against a struct field's before it stores the method there does not store it. Where the array
 is in the result, or inside a func-typed parameter or result, this is new since go2cs 1.26.11.1, which dropped the length
 on both sides and found them equal. `Call`, `Set`, `Append`, `SetMapIndex` and `MakeFunc` accept such funcs. Give the func
 type a name (`type Sum func([]byte) [32]byte`) or the array (`type Digest [32]byte`): either makes the types equal in
@@ -3359,7 +3361,8 @@ and `reflect.Zero` build a 0-length array.
      any func type with an unnamed array. Measured at 4fa527aad2, with the published 1.26.11.1 and with go run on
      go1.26.12, over fourteen places a func type comes from: with func([]byte) [32]byte 1.26.11.1 finds all fourteen
      equal, the day branch four; a named func or array, all of them. The container was a program of the shape of dig's,
-     not dig itself. The lengths of results came with 0cfecfb64c of 2026-12-06. -->
+     not dig itself. The lengths of results came with 0cfecfb64c of 2026-12-06. The check before a store: the A reviewer,
+     12:49Z, eight checks over a promoted method: 1.26.11.1 seven as Go, with row 452 one; storing itself is as Go in all. -->
 
 **Workaround.** Take the type from a value (`reflect.TypeOf([4]int{})`) or use a named array type. Take the
 element type of a nil slice of arrays through its address (`reflect.TypeOf(&s).Elem().Elem()`), or pass the slice
