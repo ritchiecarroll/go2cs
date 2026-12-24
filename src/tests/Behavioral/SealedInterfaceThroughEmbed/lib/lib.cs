@@ -105,6 +105,39 @@ partial struct HiddenBox {
 
 public static HiddenBox NewHiddenBox(Sealed @sealed) { return new HiddenBox(new hidden(@sealed)); }
 
+partial struct GenericBox<T> {
+    /*embed*/ internal hidden hidden;
+    public T Value;
+}
+partial struct FieldBox {
+    /*embed*/ internal hidden hidden;
+    public nint Sealed;
+}
+
+// Go method set entry for the promoted 'hidden.Decode()' - selected through an interface embedded
+// below a struct embed of FieldBox; the struct or a shallower embed supplies its other methods.
+internal static @string Decode⁔(/*this*/ FieldBox recvᴛ) => recvᴛ.hidden.Decode();
+
+// Go method set entry for the promoted 'hidden.seal()' - selected through an interface embedded
+// below a struct embed of FieldBox; the struct or a shallower embed supplies its other methods.
+internal static @string seal⁔(/*this*/ FieldBox recvᴛ) => recvᴛ.hidden.seal();
+partial interface unnamed {
+    @string Decode();
+    @string seal();
+}
+partial struct holdsUnnamed {
+    /*embed*/ internal unnamed unnamed;
+}
+partial struct UnnamedBox {
+    /*embed*/ internal holdsUnnamed holdsUnnamed;
+}
+
+public static GenericBox<T> NewGenericBox<T>(Sealed @sealed, T value) {
+    return new GenericBox<T>(new hidden(@sealed), value.ΔCopy());
+}
+public static FieldBox NewFieldBox(Sealed @sealed) { return new FieldBox(new hidden(@sealed), 1); }
+public static UnnamedBox NewUnnamedBox(Sealed @sealed) { return new UnnamedBox(new holdsUnnamed(Sealedᴠunnamed.ᐧFrom(@sealed))); }
+
 public partial struct step {
     internal nint count;
 }

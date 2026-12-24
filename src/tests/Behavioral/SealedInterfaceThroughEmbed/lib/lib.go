@@ -76,6 +76,28 @@ type HiddenBox struct{ hidden }
 
 func NewHiddenBox(sealed Sealed) HiddenBox { return HiddenBox{hidden{sealed}} }
 
+// GenericBox and FieldBox hold it the same way, and UnnamedBox holds an interface no other package can name either.
+type GenericBox[T any] struct {
+	hidden
+	Value T
+}
+type FieldBox struct {
+	hidden
+	Sealed int
+}
+type unnamed interface {
+	Decode() string
+	seal() string
+}
+type holdsUnnamed struct{ unnamed }
+type UnnamedBox struct{ holdsUnnamed }
+
+func NewGenericBox[T any](sealed Sealed, value T) GenericBox[T] {
+	return GenericBox[T]{hidden{sealed}, value}
+}
+func NewFieldBox(sealed Sealed) FieldBox     { return FieldBox{hidden{sealed}, 1} }
+func NewUnnamedBox(sealed Sealed) UnnamedBox { return UnnamedBox{holdsUnnamed{sealed}} }
+
 // Step's method takes and answers types of lib's own.
 type step struct{ count int }
 type Step interface {

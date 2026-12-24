@@ -144,4 +144,6 @@ func behindField(v lib.V) {
 	fmt.Println(lib.Keep(keepsBelow[int]{keepsHolder[int]{keeper}, 1}, 4), lib.Keep(&keepsBelow[int]{keepsHolder[int]{keeper}, 1}, 5))
 
 	fmt.Println(use(doc), use(&doc), use(PointerDoc{&s}), use(docBox[int]{s, 1}))
+
+	besideHidden(v)
 }
