@@ -4896,7 +4896,7 @@ parameter, an all-blank list, a generic struct and a generic func type; both out
 Converter unit tests `TestBlankTypeParamsAreNamedWhereTheFileIsParsed` and
 `TestBlankTypeParamNamesAreRefusedOnlyInSource`.)
 
-## A type parameter named like a predeclared identifier takes the Δ prefix
+## A type parameter named like a predeclared identifier or a C# keyword takes the Δ prefix
 
 Go lets a type parameter take a predeclared name. Inside its declaration `string` is then the type parameter, and
 everywhere else it is the Go string. A type name is emitted from its text, so the two could not be told apart; the type
@@ -4914,6 +4914,11 @@ internal static Δint tp2<Δint>(Δint v) {
     return v;
 }
 ```
+
+A type parameter named like a C# keyword (`func conv[in, out any]`), like a word C# reserves where a type stands (`record`,
+`union`), or like a name golib has taken (`slice`) is renamed the same way, `conv<Δin, Δout>`. The `@` that a variable named `in`
+takes is no remedy here: go2cs-gen spells a type's parameters from symbols, which don't have it. A field, a function or a
+variable of that name keeps its own spelling. (Guarded by `TypeParamKeywordNames`, which has another package's generics too.)
 
 A variable, constant or type switch guard named `nil` inside a function is renamed `Δnil` in the same pass: golib's
 `nil` is a member that C# finds by its simple name, so a local of that name would hide it for the whole block, a use above the

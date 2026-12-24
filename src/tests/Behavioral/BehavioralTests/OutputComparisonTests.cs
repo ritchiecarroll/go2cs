@@ -4466,6 +4466,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckTypeParamCoreAssign() => CheckTarget("TypeParamCoreAssign");
 
     [TestMethod]
+    public void CheckTypeParamKeywordNames() => CheckTarget("TypeParamKeywordNames");
+
+    [TestMethod]
     public void CheckTypeParamLocalElement() => CheckTarget("TypeParamLocalElement");
 
     [TestMethod]
