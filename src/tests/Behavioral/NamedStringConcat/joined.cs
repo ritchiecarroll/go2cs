@@ -64,7 +64,7 @@ internal static void joinedArm() {
     }))("a"u8 + "b"u8, "c"u8 + "d"u8, (joinedName)((@string)("e" + "f")));
 
     var names = slice<joinedName>(["a"u8 + "b"u8, (@string)"c"]);
-    names = append(names, "d"u8 + "e"u8, (@string)"f", (joinedName)((@string)("")));
+    names = append(names, "d"u8 + "e"u8, (@string)"f", (joinedName)((@string)""));
     fmt.Println(len(names), names);
     fmt.Printf("%T %T\n"u8, a, names[2]);
 }

@@ -2850,8 +2850,10 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			}
 
 			// The second value of a variadic parameter of a defined string type and those after it take no UTF-8 literal:
-			// joined literals and the empty one, which the literal pre-pass leaves uncast, are a bare C# string there.
-			if paramHasArg && funcSignature.Variadic() && i == params.Len()-1 && !callExprContext.hasSpreadOperator && isNamedStringType(paramType) {
+			// joined literals and the empty one, which the literal pre-pass leaves uncast, are a bare C# string there. The
+			// values of an append have their own casts (appendElementCasts).
+			if paramHasArg && funcSignature.Variadic() && i == params.Len()-1 && !callExprContext.hasSpreadOperator && isNamedStringType(paramType) &&
+				!v.info.Types[callExpr.Fun].IsBuiltin() {
 				for j := i + 1; j < len(callExpr.Args); j++ {
 					isConcat := isStringLiteralConcat(callExpr.Args[j])
 
