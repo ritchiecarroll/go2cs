@@ -52,7 +52,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AGBwgoLCgoKUgoKClITCpoSCgoKClIKCloKClIKClIKCgpSCgpiCgoKClIKCgoKWgoKClA==", "95-97:1", "", "141=Invoke/1/1/2")]
+[assembly: GoPositionMap("main.go", "main.cs", "AG6CAYKCgoKCgqSCguqCgsKCgpSCgoKUhMKmhIKCgoKUgoKWgoKUgoKUgoKClIKCmIKCgoKUgoKCgpaCgoKUgg==", "119-121:1", "", "173=Invoke/1/1/2")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -74,6 +74,11 @@ public static partial class main_package
     public partial struct DDirect {}
     public partial struct DFailure {}
     public partial struct DHolder {}
+    public partial struct DOverCell {}
+    public partial struct DOverDeep {}
+    public partial struct DOverGetter {}
+    public partial struct DOverHidden {}
+    public partial struct DOverPointer {}
     public partial struct DPointerHolder {}
     public partial struct DShown {}
     public partial struct DTwice {}

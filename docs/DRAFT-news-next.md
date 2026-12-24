@@ -945,6 +945,15 @@
   so two of its disclosures are gone.
   <!-- converter convCallExpr.go reinterpretManagedEmission; unsafe.Pointer.OfWordValue. Behavioral rows UnsafePointerWordRead,
        AtlasNamedRefusals; reflect 451 + 15 on windows, linux-x64, linux-arm64, osx-x64 and osx-arm64. -->
+- SEAT claude/h-defined-uintptr-pointer — **Fixed: a handle read as an `unsafe.Pointer` was its address, not its value.**
+  `*(*unsafe.Pointer)(unsafe.Pointer(&h))` is wrong this way when `h` has a defined type over `uintptr`, as `windows.Handle`
+  has. lazygit gives Windows its pseudoconsole like this, and git's own messages did not reach the screen.
+  <!-- converter convCallExpr.go reinterpretManagedEmission. Behavioral row UnsafePointerWordRead, converter test
+       TestUnsafePointerWordReadTakesTheStoredWord. lazygit v0.67.0's integration tests, 2026-12-23. -->
+- SEAT claude/h-alias-adapter-once — **Fixed: an interface used by its own name and by another package's alias of it did
+  not build.** With `type Tty = tty.Tty`, a pointer type converted to both names stopped the C# build with `CS0102`.
+  <!-- go2cs-gen ImplementGenerator.cs emittedPointerPairs; GenTests AliasedInterfacePointerRecordTests. lazygit v0.67.0's gocui
+       with tcell's Tty, 2026-12-23. -->
 - SEAT claude/p5-newat-nil — **Fixed: `reflect.NewAt` of a nil pointer is a nil pointer.** It answered a pointer to a new
   zero value, so protobuf's `proto.Clone` of a nil message gave an empty one, and a file descriptor written back out
   carried `options:{}` where Go writes nothing.

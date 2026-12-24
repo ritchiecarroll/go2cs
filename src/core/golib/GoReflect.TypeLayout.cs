@@ -11,6 +11,7 @@ using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
+using System.Linq;
 using System.Reflection;
 using go.golib;
 using static go2cs.Symbols;
@@ -2694,6 +2695,34 @@ public static partial class GoReflect
         }
 
         return (null, null);
+    }
+
+    /// <summary>
+    /// Whether two methods of one C# signature can have one Go signature. C#'s <c>array&lt;T&gt;</c> has no length and its
+    /// <c>channel&lt;T&gt;</c> no direction, which each method states in its records: <c>M([3]int)</c> is not
+    /// <c>M([4]int)</c>, nor <c>M(chan int)</c> <c>M(chan&lt;- int)</c>. A length that one of the two does not state, as in
+    /// the method of a generic interface, is no difference.
+    /// </summary>
+    internal static bool SignatureRecordsAgree(MethodInfo one, MethodInfo other)
+    {
+        ParameterInfo[] parameters = one.GetParameters(), others = other.GetParameters();
+
+        if (paramDims(one, parameters) is { } dims && paramDims(other, others) is { } otherDims)
+        {
+            for (int i = 0; i < dims.Length; i++)
+            {
+                if (dims[i] is { } left && otherDims[i] is { } right && !left.SequenceEqual(right))
+                    return false;
+            }
+        }
+
+        if (paramSigs(one, parameters) is { } sig && paramSigs(other, others) is { } otherSig && sig.Text != otherSig.Text)
+            return false;
+
+        (GoChanDir[]? ins, GoChanDir[]? outs) = MethodSigChanDirs(one);
+        (GoChanDir[]? otherIns, GoChanDir[]? otherOuts) = MethodSigChanDirs(other);
+
+        return (ins ?? []).SequenceEqual(otherIns ?? []) && (outs ?? []).SequenceEqual(otherOuts ?? []);
     }
 
     private static void refuseNonChannelStamp(Type declaring, string method, string position, int index, GoChanDir dir, Type type)

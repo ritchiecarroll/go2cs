@@ -32,6 +32,7 @@
     <None Include="$(MSBuildThisFileDirectory)aliasKeywordName_test.go" />
     <None Include="$(MSBuildThisFileDirectory)aliasPublicization_test.go" />
     <None Include="$(MSBuildThisFileDirectory)aliasReceiverForm_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)anyLiteralReceiver_test.go" />
     <None Include="$(MSBuildThisFileDirectory)aliasReferenceImports_test.go" />
     <None Include="$(MSBuildThisFileDirectory)aliasSpelledLiftReuse_test.go" />
     <None Include="$(MSBuildThisFileDirectory)allocInliningFrames_test.go" />
@@ -532,6 +533,7 @@
     <None Include="$(MSBuildThisFileDirectory)erasedPointerIface_test.go" />
     <None Include="$(MSBuildThisFileDirectory)erasedTypeArgument_test.go" />
     <None Include="$(MSBuildThisFileDirectory)implementRecordAliasCanonicalization_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)implementRecordDeclarer_test.go" />
     <None Include="$(MSBuildThisFileDirectory)implementRecordKey_test.go" />
     <None Include="$(MSBuildThisFileDirectory)implementerConstraintInstances.go" />
     <None Include="$(MSBuildThisFileDirectory)implementerConstraintInstances_test.go" />
@@ -763,6 +765,7 @@
     <None Include="$(MSBuildThisFileDirectory)localFuncTypeLift_test.go" />
     <None Include="$(MSBuildThisFileDirectory)localGenericTypeLift_test.go" />
     <None Include="$(MSBuildThisFileDirectory)localStringConstHoist_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)localTypeAnonStructKey_test.go" />
     <None Include="$(MSBuildThisFileDirectory)localTypeLift_test.go" />
     <None Include="$(MSBuildThisFileDirectory)localValueIfaceCallConversion_test.go" />
     <None Include="$(MSBuildThisFileDirectory)loopVarVersion.go" />

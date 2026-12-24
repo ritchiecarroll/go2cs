@@ -349,7 +349,7 @@ func (v *Visitor) foldedMixedIntegerConstLiteral(expr ast.Expr) string {
 		case csType == "nuint" || csType == "uintptr":
 			return uncheckedIfBeyond32Bit("nuint", lit, u > math.MaxUint32)
 		case isNamed:
-			return "(" + convertToCSTypeName(v.getScopeCheckedTypeName(named)) + ")(" + lit + ")"
+			return "(" + v.scopeCheckedCSTypeName(named) + ")(" + lit + ")"
 		case csType == "uint64":
 			return lit
 		default:
@@ -369,7 +369,7 @@ func (v *Visitor) foldedMixedIntegerConstLiteral(expr ast.Expr) string {
 	case basic.Kind() == types.Int:
 		return uncheckedIfBeyond32Bit("nint", lit, i > math.MaxInt32 || i < math.MinInt32)
 	case isNamed:
-		return "(" + convertToCSTypeName(v.getScopeCheckedTypeName(named)) + ")(" + lit + ")"
+		return "(" + v.scopeCheckedCSTypeName(named) + ")(" + lit + ")"
 	case basic.Kind() == types.Int64:
 		return lit
 	default:
@@ -1780,6 +1780,35 @@ func aliasOfBasic(t types.Type) bool {
 	return isBasic
 }
 
+// complementsAsSigned reports whether the constant right operand of `&^`, rendered, is a signed constant to C#: a
+// literal, or arithmetic of literals alone whose rendering has neither the cast to the result's type nor an unsigned
+// literal. Its complement is a negative `int` or `long`, which converts to no unsigned 64-bit type.
+func (v *Visitor) complementsAsSigned(expr ast.Expr, rendered, resultType string) bool {
+	if _, isLit := expr.(*ast.BasicLit); isLit {
+		return true
+	}
+
+	tv, ok := v.info.Types[expr]
+
+	if !ok || tv.Value == nil || strings.Contains(rendered, "UL") {
+		return false
+	}
+
+	literals := true
+
+	ast.Inspect(expr, func(n ast.Node) bool {
+		switch n.(type) {
+		case nil, *ast.ParenExpr, *ast.BinaryExpr, *ast.UnaryExpr, *ast.BasicLit:
+		default:
+			literals = false
+		}
+
+		return literals
+	})
+
+	return literals && !strings.HasPrefix(strings.TrimLeft(rendered, "("), resultType+")")
+}
+
 // namedOverWideUnsigned reports whether t is a NAMED type (not an alias) over uint64, uint or uintptr.
 func (v *Visitor) namedOverWideUnsigned(t types.Type) bool {
 	if _, isNamed := types.Unalias(t).(*types.Named); !isNamed {
@@ -1970,7 +1999,7 @@ func (v *Visitor) overflowingConstLiteral(expr ast.Expr) string {
 		if (smallLiteralOverflow || literalOperandOverflow || v.constExprHasUnrenderableLiteralStep(expr)) && (csType == "uint8" || csType == "uint16" || csType == "uint32") {
 			if named, isNamed := tv.Type.(*types.Named); isNamed {
 				if u, exact := constant.Uint64Val(val); exact {
-					return "(" + convertToCSTypeName(v.getScopeCheckedTypeName(named)) + ")(" + strconv.FormatUint(u, 10) + "UL)"
+					return "(" + v.scopeCheckedCSTypeName(named) + ")(" + strconv.FormatUint(u, 10) + "UL)"
 				}
 			}
 
@@ -2074,7 +2103,7 @@ func (v *Visitor) overflowingConstLiteral(expr ast.Expr) string {
 	// so the cast is always legal, and the Go source's own parentheses around a method-call receiver
 	// keep the postfix `.M()` binding to the cast rather than to the literal.
 	if named, isNamed := tv.Type.(*types.Named); isNamed {
-		return "(" + convertToCSTypeName(v.getScopeCheckedTypeName(named)) + ")(" + lit + ")"
+		return "(" + v.scopeCheckedCSTypeName(named) + ")(" + lit + ")"
 	}
 
 	return lit
@@ -2827,8 +2856,9 @@ func (v *Visitor) convBinaryExpr(binaryExpr *ast.BinaryExpr, context PatternMatc
 //   - The whole value must be int64-exact. Beyond that, an operand can exceed int64 and mis-emit as
 //     a truncating shift (a `uintptr` past int64 range), which must keep its visible error.
 //
-// PLAIN basic types only (not `.Underlying()`): a named type's [GoType] cast rejects a `long`
-// operand (CS0030), and an UNTYPED node is left to its enclosing context.
+// A named type of 32 bits or less takes its underlying type's cast, which it converts from: its own cast rejects a
+// `long` operand (CS0030), and without one `h + (1<<31 - 1)` was computed as `long`. A wider named type computes in
+// 64 bits already. An UNTYPED node is left to its enclosing context.
 //
 // BINARY and UNARY roots both qualify. go/types types only the ROOT of a constant operator
 // expression and leaves its operands untyped (updateExprType stops descending once it finds a
@@ -2862,6 +2892,18 @@ func (v *Visitor) widenedConstExprCastType(expr ast.Expr) string {
 	}
 
 	basic, ok := tv.Type.(*types.Basic)
+
+	if !ok {
+		if named, isNamed := types.Unalias(tv.Type).(*types.Named); isNamed {
+			if basic, ok = named.Underlying().(*types.Basic); ok {
+				switch basic.Kind() {
+				case types.Int8, types.Int16, types.Int32, types.Uint8, types.Uint16, types.Uint32:
+				default:
+					return ""
+				}
+			}
+		}
+	}
 
 	if !ok || basic.Info()&types.IsInteger == 0 || basic.Info()&types.IsUntyped != 0 || basic.Kind() == types.Int64 {
 		return ""
@@ -3872,15 +3914,24 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 			// native-int block below, and this completes the set.
 			//
 			// A NAMED type over uint64, uint or uintptr has the same gap (`nw(x) &^ 0xFF` was `nw & ~0xFF`, CS0019:
-			// the wrapper has no `&` with `int`, and a negative `int` converts to none of its widths). It takes
+			// the wrapper has no `&` with `int`, and a negative `int` converts to none of its widths). Arithmetic of
+			// literals beside either, `x &^ (1<<3 - 1)`, is a signed constant as well (complementsAsSigned). It takes
 			// concreteNumericCSType's cast: the underlying for uint64 and uint, after which the wrapper's implicit
 			// conversion binds, and the named type itself for uintptr (its UntypedInt bridge takes the literal).
 			if binaryExpr.Op == token.AND_NOT {
-				if _, isLit := binaryExpr.Y.(*ast.BasicLit); isLit {
+				if v.complementsAsSigned(binaryExpr.Y, rightOperand, binaryTypeName) {
+					castType := ""
+
 					if widthTypeName == "uint64" {
-						rightOperand = fmt.Sprintf("(%s)%s", binaryTypeName, rightOperand)
+						castType = binaryTypeName
 					} else if v.namedOverWideUnsigned(binaryType) {
-						rightOperand = fmt.Sprintf("(%s)%s", v.concreteNumericCSType(binaryType), rightOperand)
+						castType = v.concreteNumericCSType(binaryType)
+					}
+
+					if castType != "" && nativeIntCastBeyond32Bit(castType, v.info.Types[binaryExpr.Y].Value) {
+						rightOperand = fmt.Sprintf("unchecked((%s)%s)", castType, rightOperand)
+					} else if castType != "" {
+						rightOperand = fmt.Sprintf("(%s)%s", castType, rightOperand)
 					}
 				}
 			}

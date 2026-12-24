@@ -26,6 +26,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckAdapterNameInterfaceCollision() => CheckTarget("AdapterNameInterfaceCollision");
 
     [TestMethod]
+    public void CheckAdapterOfSameNamePackage() => CheckTarget("AdapterOfSameNamePackage");
+
+    [TestMethod]
     public void CheckAdapterStructSideCollision() => CheckTarget("AdapterStructSideCollision");
 
     [TestMethod]
@@ -738,6 +741,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckDeferCallOrder() => CheckTarget("DeferCallOrder");
+
+    [TestMethod]
+    public void CheckDeferCloseDefinedChan() => CheckTarget("DeferCloseDefinedChan");
 
     [TestMethod]
     public void CheckDeferClosure() => CheckTarget("DeferClosure");
@@ -2094,6 +2100,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckLocalTypeFullTypeArgs() => CheckTarget("LocalTypeFullTypeArgs");
+
+    [TestMethod]
+    public void CheckLocalTypeLift() => CheckTarget("LocalTypeLift");
 
     [TestMethod]
     public void CheckLocalTypeOpenForms() => CheckTarget("LocalTypeOpenForms");
@@ -3581,6 +3590,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckReflectDefinedContainerDims() => CheckTarget("ReflectDefinedContainerDims");
 
     [TestMethod]
+    public void CheckReflectDefinedFuncAndChan() => CheckTarget("ReflectDefinedFuncAndChan");
+
+    [TestMethod]
     public void CheckReflectDefinedFuncResultDims() => CheckTarget("ReflectDefinedFuncResultDims");
 
     [TestMethod]
@@ -3666,6 +3678,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckReflectSliceAtShapes() => CheckTarget("ReflectSliceAtShapes");
+
+    [TestMethod]
+    public void CheckReflectSliceKeepsDefinedType() => CheckTarget("ReflectSliceKeepsDefinedType");
 
     [TestMethod]
     public void CheckReflectSliceLinknamePull() => CheckTarget("ReflectSliceLinknamePull");
@@ -4332,6 +4347,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckTypeParamPointerCoreNil() => CheckTarget("TypeParamPointerCoreNil");
+
+    [TestMethod]
+    public void CheckTypeParamSliceElementAddress() => CheckTarget("TypeParamSliceElementAddress");
 
     [TestMethod]
     public void CheckTypeParamTypedNil() => CheckTarget("TypeParamTypedNil");

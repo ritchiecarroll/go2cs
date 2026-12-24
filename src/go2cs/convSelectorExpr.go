@@ -1313,6 +1313,11 @@ func (v *Visitor) exprIsIndexableElement(indexExpr *ast.IndexExpr) bool {
 		return true
 	}
 
+	// A type parameter's slice, `s[i]` with `[S ~[]E]`, for the same reason: its element's address is `Ꮡ(s, i)`.
+	if v.isTypeParamSlice(indexExpr.X) {
+		return true
+	}
+
 	switch t := baseType.Underlying().(type) {
 	case *types.Slice, *types.Array:
 		return true
@@ -2114,7 +2119,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 						if ptr, ok := types.Unalias(v.info.TypeOf(indexExpr.X)).(*types.Pointer); ok {
 							// An element that is itself a pointer is the receiver, not an address to take.
 							if arrayType, ok := ptr.Elem().Underlying().(*types.Array); ok && !isPointerType(arrayType.Elem()) {
-								elemTypeName := convertToCSTypeName(v.getScopeCheckedTypeName(arrayType.Elem()))
+								elemTypeName := v.scopeCheckedCSTypeName(arrayType.Elem())
 
 								// The pointer RECEIVER itself has no box to call `at` on: it renders as
 								// `this ref T recv`, so `recv.at<E>(i)` named a member the value does not

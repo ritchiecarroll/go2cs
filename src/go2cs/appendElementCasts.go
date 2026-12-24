@@ -56,7 +56,7 @@ func (v *Visitor) castAppendValues(callExpr *ast.CallExpr, sliceType types.Type,
 			return
 		}
 
-		_, funcElem := elem.Underlying().(*types.Signature)
+		signature, funcElem := elem.Underlying().(*types.Signature)
 		castsToElem := !definedElem && appendCastsToUnnamed(elem)
 
 		for i := 1; i < len(callExpr.Args); i++ {
@@ -68,6 +68,13 @@ func (v *Visitor) castAppendValues(callExpr *ast.CallExpr, sliceType types.Type,
 			_, definedValue := types.Unalias(v.info.TypeOf(callExpr.Args[i])).(*types.Named)
 
 			literal, isLiteral := ast.Unparen(callExpr.Args[i]).(*ast.FuncLit)
+
+			// A variadic literal or declared function has C#'s own delegate type, never golib's Funcꓸꓸꓸ: over
+			// `type Filters []func(msg string, args ...any) bool` the ISlice form stopped the program on it.
+			if funcElem && signature.Variadic() && v.funcExprNeverRendersNull(callExpr.Args[i]) {
+				mark(i)
+				continue
+			}
 
 			if castsToElem && definedValue || funcElem && isLiteral && (definedElem || !v.funcLitHasItsType(literal)) {
 				mark(i)

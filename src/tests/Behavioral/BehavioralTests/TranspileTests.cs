@@ -22,6 +22,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckAdapterNameInterfaceCollision() => CheckTarget("AdapterNameInterfaceCollision");
 
     [TestMethod]
+    public void CheckAdapterOfSameNamePackage() => CheckTarget("AdapterOfSameNamePackage");
+
+    [TestMethod]
     public void CheckAdapterStructSideCollision() => CheckTarget("AdapterStructSideCollision");
 
     [TestMethod]
@@ -764,6 +767,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckDeferCallOrder() => CheckTarget("DeferCallOrder");
+
+    [TestMethod]
+    public void CheckDeferCloseDefinedChan() => CheckTarget("DeferCloseDefinedChan");
 
     [TestMethod]
     public void CheckDeferClosure() => CheckTarget("DeferClosure");
@@ -2141,6 +2147,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckLocalTypeFullTypeArgs() => CheckTarget("LocalTypeFullTypeArgs");
+
+    [TestMethod]
+    public void CheckLocalTypeLift() => CheckTarget("LocalTypeLift");
 
     [TestMethod]
     public void CheckLocalTypeOpenForms() => CheckTarget("LocalTypeOpenForms");
@@ -3640,6 +3649,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckReflectDefinedContainerDims() => CheckTarget("ReflectDefinedContainerDims");
 
     [TestMethod]
+    public void CheckReflectDefinedFuncAndChan() => CheckTarget("ReflectDefinedFuncAndChan");
+
+    [TestMethod]
     public void CheckReflectDefinedFuncResultDims() => CheckTarget("ReflectDefinedFuncResultDims");
 
     [TestMethod]
@@ -3725,6 +3737,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckReflectSliceAtShapes() => CheckTarget("ReflectSliceAtShapes");
+
+    [TestMethod]
+    public void CheckReflectSliceKeepsDefinedType() => CheckTarget("ReflectSliceKeepsDefinedType");
 
     [TestMethod]
     public void CheckReflectSliceLinknamePull() => CheckTarget("ReflectSliceLinknamePull");
@@ -4406,6 +4421,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckTypeParamPointerCoreNil() => CheckTarget("TypeParamPointerCoreNil");
+
+    [TestMethod]
+    public void CheckTypeParamSliceElementAddress() => CheckTarget("TypeParamSliceElementAddress");
 
     [TestMethod]
     public void CheckTypeParamTypedNil() => CheckTarget("TypeParamTypedNil");

@@ -45,3 +45,15 @@ type Option struct{ Registry }
 type Word string
 
 func (w Word) Entry() string { return "entry " + string(w) }
+
+type cause struct{ error }
+
+// hidden has the entries of its promoted methods in this package alone.
+type hidden cause
+
+// Open is hidden for others to embed.
+type Open = hidden
+
+type Shown cause
+
+func NewCauses(err error) (Open, Shown) { return Open{err}, Shown{err} }

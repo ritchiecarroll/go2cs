@@ -1045,9 +1045,9 @@ public readonly partial struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>,
         // Zero-size backing: the Go bound check above is the WHOLE check — there is no storage whose
         // extent could disagree with it — so the window is rebuilt directly. Going through the
         // array-taking constructor would have measured the shared zerobase placeholder's length
-        // instead of the slice's capacity.
+        // instead of the slice's capacity. The nil slice stays nil, as below.
         if (GoZeroSizeFacts<T>.IsZeroSize)
-            return new slice<T>(GoZeroSizeFacts<T>.Storage, low, high, max);
+            return array is null ? default : new slice<T>(GoZeroSizeFacts<T>.Storage, low, high, max);
 
         // Native backing: same window arithmetic over the same base — reslicing never copies, so
         // the result aliases the identical memory and Ꮡ over it names the offset addresses.

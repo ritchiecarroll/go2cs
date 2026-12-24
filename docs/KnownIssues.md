@@ -1615,29 +1615,6 @@ A publish that is not a single file never makes a composite image, so it is not 
      unixpacket does not exist on darwin or windows. Residual, stated: the socket path is now 63 bytes plus TMPDIR
      against Go's 42, so a linux TMPDIR of 45 to 65 bytes still skips that one test where Go passes. -->
 
-## <a id="a-type-with-thousands-of-methods-takes-the-c-compiler-very-long"></a>A type with thousands of methods takes the C# compiler very long {#a-type-with-thousands-of-methods-takes-the-c-compiler-very-long}
-
-*Symptom.* The build of a converted module seems to hang on one project, with the C# compiler busy on one processor core
-and no message. The known case is `service/ec2` of the AWS SDK for Go, version 1 (`github.com/aws/aws-sdk-go`), whose
-client type has more than two thousand methods. It does finish, without an error, but that one package takes about an hour
-on a four-core machine. A type with a few hundred methods adds seconds, and almost every module stays far below that.
-
-*Cause.* For each type, go2cs generates a lookup from a method's name to the method, written as one `switch` with a case
-for every method. The C# compiler checks each case against the others, and the time this takes grows much faster than the
-number of cases.
-
-*Workaround.* Let the first build run: a later build in the same configuration compiles the package again only when it
-changes. `Debug` and `Release` each compile it once. A program that doesn't import the package is not affected, because
-`-recurse` converts only the packages that the program uses.
-<!-- 2026-12-23 (P2, row 7 of the .5 proof): aws-sdk-go converted at 65e2f23e4c, cloud box, 4 cores, 846 projects;
-     service/ec2 (2,227 methods) ended by itself after 60 minutes with 0 errors, one thread at 100 %, three stacks the same:
-     SwitchBinder -> CheckRedundantPatternsForSwitchStatement -> CheckOrAndAndReachability -> DecisionDagBuilder.
-     Go2cs-gen's MethodSet.cs writes `switch ((method, pointer))` with `case ("Name", true):`, two tests a case. The same
-     switch in one file: 125 cases 2.6 s, 250 5.2 s, 350 10.3 s, 500 27.2 s; as `switch (method)` with `case "Name" when
-     pointer:`, 500 cases 1.3 s, 1,000 2.0 s, 2,300 4.9 s. 1.26.11.1 writes the same switch, so this is not new. Next in
-     Go's sources: sagemaker 1,183 (built), connect 891, iot 883; the library's largest set has 158 cases. Cure held for
-     the next release: claude/p2-method-set-switch, which changes every MethodSet.g.cs and no behavior. -->
-
 ## A conversion keeps a Go build cache of its own
 
 <!-- Measured 2026-11-20 on linux/amd64, go1.26.11, converter 47ce71a520, github.com/yuin/goldmark v1.7.13 with
@@ -1850,6 +1827,103 @@ a name are numbered as Go numbers them, kept loops included, so only the kept bo
 
 In go2cs 1.26.12.1, only the kept loops differ. In go2cs 1.26.11.1 every range-over-func loop takes the `foreach`
 form, so every loop body reports the enclosing function.
+
+## <a id="a-panic-in-a-range-over-func-loop-kept-as-a-foreach-lets-the-iterator-go-on"></a>A panic in a range-over-func loop kept as a `foreach` lets the iterator go on {#a-panic-in-a-range-over-func-loop-kept-as-a-foreach-lets-the-iterator-go-on}
+<!-- 2026-12-24 (C4): random loops over PASS 68, 2,680 functions, one line off; read again at 94d6d152ab (PASS 70) and with
+     1.26.11.1, linux/amd64, beside go1.26.12. The program below: Go " rollback | p", ours " commit | p". The same with a defer
+     in the body, with time.Sleep, with a function of the package that receives, with a write to a nil map and with
+     runtime.Goexit. Right: a body that is converted to a call, the body in a function literal called at once, the iterator
+     called with a function, and break. 1.26.11.1 runs every such loop as a foreach, so there it is every loop. January's
+     list, J111. -->
+**Symptom.** The body of a `for … range` loop over an iterator function panics, and the iterator goes on as if the loop
+had ended with `break`: its `yield` returns `false`, and the code after that call runs. Go runs only the iterator's deferred
+functions. Nothing reports the difference. It matters for an iterator that finishes its work after the loop, such as a
+transaction:
+
+```go
+func rows(yield func(int) bool) {
+	done := false
+	defer func() {
+		if done {
+			fmt.Print(" commit")
+		} else {
+			fmt.Print(" rollback")
+		}
+	}()
+	for i := range 3 {
+		if !yield(i) {
+			break
+		}
+	}
+	done = true
+}
+
+for range rows {
+	<-c
+	panic("p")
+}
+```
+
+Go prints ` rollback`, go2cs ` commit`. A `runtime.Goexit` in the body does the same.
+
+**Which loops.** Those whose body holds a `defer`, or can block: a channel send or receive, a `select` with no `default`,
+`time.Sleep`, or a call of a function of the same package that does one of these. The converted code marks them with the
+comment `range over func on a coroutine`; the
+[Reference](ConversionStrategies-Reference/labels-and-loop-variables.md#a-range-over-func-loop-with-a-defer-or-a-body-that-can-block-keeps-the-foreach-form)
+has the whole list. The body of any other loop is a function that the iterator calls, and its panic takes Go's way.
+
+**Cause.** Such a loop runs the iterator on a goroutine of its own. When the body panics, the loop ends, and the iterator is
+told only that it ended.
+
+**What else differs, and what does not.** A `recover` in the iterator's own deferred function answers `nil`, where Go's
+answers the panic. If nothing recovers the panic, the program ends without running the iterator's deferred functions. The
+panic itself is right: the function that holds the loop recovers the same value, and an unrecovered one ends the program
+with Go's message and exit status 2.
+
+**Workaround.** Put the loop's body in a function literal and call it there, `for v := range rows { func() { … }() }`. The
+loop is then converted to a call. This does not fit a body whose `defer` has to wait for the end of the enclosing function, or
+one that leaves the loop from inside the literal; there, call the iterator with a function:
+`rows(func(v int) bool { …; return true })`. An iterator of your own can also set its success only when no `yield` has
+returned `false`.
+
+In go2cs 1.26.12.1, only the kept loops differ. In go2cs 1.26.11.1 every range-over-func loop takes the `foreach` form, so
+a panic in any of them does this.
+
+## <a id="a-panic-recovered-further-out-ends-a-runtimegoexit"></a>A panic recovered further out ends a `runtime.Goexit` {#a-panic-recovered-further-out-ends-a-runtimegoexit}
+<!-- 2026-12-24 (COORD): random nests of defer, panic, recover and Goexit, 900 functions, six of them off; the reduced program,
+     beside go1.26.12, windows/amd64, in 1.26.11.1 and at af362c6189: outer "returned", Go "exited". Right in both: the panic
+     recovered in the function that calls Goexit, and in the deferred call itself; a Goexit in a deferred call; the
+     workaround. January's list, J116. -->
+**Symptom.** A function calls `runtime.Goexit`, one of its deferred calls panics, and a function further out recovers that
+panic. Go then goes on with the `Goexit`: the goroutine runs its remaining deferred calls and ends. go2cs returns from the
+function that recovered, and the goroutine goes on after the call. Nothing reports the difference.
+
+```go
+func inner() {
+	defer func() { panic("x") }()
+	runtime.Goexit()
+}
+
+func outer() {
+	defer func() { recover() }()
+	inner()
+}
+
+go func() {
+	outer()
+	fmt.Println("Go does not get here")
+}()
+```
+
+**What is right.** A panic that the function calling `Goexit` recovers itself, or that the deferred call recovers itself: the
+`Goexit` goes on, as in Go.
+
+**Cause.** A `Goexit` unwinds as an exception, and the panic that leaves the function takes its place.
+
+**Workaround.** Recover the panic in the function that calls `runtime.Goexit`, or call it again where you recover:
+`if r := recover(); r != nil { …; runtime.Goexit() }`.
+
+go2cs 1.26.11.1 does the same.
 
 ## <a id="caller-depth-through-an-inlined-local-function"></a>A caller depth counted through inlined functions can land one or more frames off {#caller-depth-through-an-inlined-local-function}
 
@@ -2300,8 +2374,8 @@ as one taking the interface as a parameter that Go does not inline, prints the w
 <!-- P4, 2026-12-16, class N of the client-go unit-test scout (COORD 161940Z ruling 3, option c; revised COORD
      204548Z after the reviewer measured that a //go:noinline callee taking the interface prints panicwrap in Go 3 of 3,
      so the nil-pointer text needs the call devirtualized inside one function). All three routes follow the rule:
-     route 1, go2cs-gen ImplementGenerator's pointer adapter (ImplementGenerator.cs:1142 (`ValueMethodRecvCall`), and
-     :1254 (`ValueMethodRecvCall`) for a struct of another package, fold 2 after the reviewer's MUST-FIX 235126Z);
+     route 1, go2cs-gen ImplementGenerator's pointer adapter (ImplementGenerator.cs:1146 (`ValueMethodRecvCall`), and
+     :1258 (`ValueMethodRecvCall`) for a struct of another package, fold 2 after the reviewer's MUST-FIX 235126Z);
      route 2, InterfaceShellEmitter's typed shell; route 3, golib GoShellBinding.Invoke (the Native AOT tier); and
      golib error<T>. Measured with go1.26.12, 3 runs each: NilPointerValueReceiverCall's conversion and call in one
      closure prints the nil-pointer text under Go, so that arm prints only that the panic is a runtime.Error.
@@ -3106,7 +3180,7 @@ afterwards. If the folder holds changes of the module's own, those are not in th
      is the same, file for file, as that of the module without the folder; go.mod and go.sum did not change. A module of two
      packages, one of them vendored: red in the same way with 1.26.11.1, and with GOFLAGS=-mod=mod it converts, builds and prints what
      Go prints. What lazygit needs beyond this is not of the folder: a generic embed's methods from another package (its own entry
-     above), one interface met under its own name and an alias's (CS0102), and goid's assembly (GO2CS2012). For January. -->
+     above) and goid's assembly (GO2CS2012). For January. -->
 
 ## <a id="a-test-package-that-converts-the-packages-struct-to-its-own-may-not-build"></a>A `_test` package that converts one of the package's structs to its own struct may not build {#a-test-package-that-converts-the-packages-struct-to-its-own-may-not-build}
 
@@ -4506,8 +4580,7 @@ runtime error: the length of [?]int is not known (the length of [?]int is not ca
 ```
 
 where Go answers. `reflect.TypeOf(f).Out(0).Len()` gives `3` for `f := func() [3]int { … }`, as Go does, and every
-route to a defined type, `type FR func() [3]int`, gives `3` too (of a generic type `K[T any] func() T`, only a value knows
-the length that a type argument `[3]int` has). These panic:
+route to a defined type, `type FR func() [3]int`, gives `3` too. These panic:
 
 - `reflect.TypeFor[func() [3]int]().Out(0).Len()`, and any other unnamed func type named only as a type argument;
 - the type of a nil func value, `reflect.TypeOf(g).Out(0)` for `var g func() [3]int`;
@@ -4520,6 +4593,10 @@ The two types are also not equal, with no panic. For a field `F func() [4]int16`
 `reflect.TypeOf(s).Field(0).Type == reflect.TypeOf(s.F)` is false where Go says true, and a map keyed by `reflect.Type`
 that has the one does not find the other. `AssignableTo` between the two is true, as in Go. 1.26.11.1 said the two are
 equal.
+
+A generic defined type over an array has the same fault. For `type K[T any] func(T) T`, only a func value knows the 3 of
+`K[[3]int]`. A struct field of that type is not equal to the type of its own value, where Go says they are equal, and
+two fields of types `K[[3]int]` and `K[[4]int]` have equal types, where Go says they differ.
 
 The parameter side has the same cause: `reflect.TypeFor[func([3]int)]().In(0).Len()` panics the same way, for an
 unnamed func type named only as a type argument.
@@ -4534,7 +4611,7 @@ value carries its result lengths in what the conversion records on the func itse
 type has nowhere to carry them, so `reflect` refuses the length rather than answer 0, and the type's name is spelled
 from the C# type. A defined func type has them on its declaration.
 
-**Workaround.** Define the func type (`type FR func() [3]int`) and use that name, take the type from a func value
+**Workaround.** Define the func type (`type FR func() [3]int`, not generic) and use that name, take the type from a func value
 (`reflect.TypeOf(f)`), or read the length from a value the func returns (`len(f())`).
 <!-- 2026-12-08, P1 (R-NADIM-ELEM seat; COORD 20261208T071944Z files it as R-FUNCRESULT-DIMS). Measured in the seat's
      probe at the G1 tip c6a8f377c5: `type FR func() [3]int`, TypeOf(FR(f)).Out(0).Len() and TypeFor[FR]().Out(0).Len()
@@ -5302,6 +5379,31 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## <a id="a-type-with-thousands-of-methods-takes-the-c-compiler-very-long"></a>With go2cs 1.26.11.1 or earlier, a type with thousands of methods takes the C# compiler very long {#a-type-with-thousands-of-methods-takes-the-c-compiler-very-long}
+
+**Symptom.** The build of a converted module seems to hang on one project, with the C# compiler busy on one processor core
+and no message. The known case is `service/ec2` of the AWS SDK for Go, version 1 (`github.com/aws/aws-sdk-go`), whose
+client type has more than two thousand methods. It does finish, without an error, but that one package takes about an hour
+on a four-core machine. A type with a few hundred methods adds seconds.
+
+**Cause.** For each type, go2cs generates a lookup from a method's name to the method, written as one `switch` with a case
+for every method. The C# compiler checks each case against the others, and the time this takes grows much faster than the
+number of cases.
+
+**Fix.** Fixed in go2cs 1.26.12.1; build with its packages. The same package takes a few minutes on that machine.
+
+**Workaround on 1.26.11.1.** Let the first build run: a later build in the same configuration compiles the package again
+only when it changes.
+<!-- 2026-12-23 (P2, row 7 of the .5 proof): aws-sdk-go converted at 65e2f23e4c, cloud box, 4 cores, 846 projects;
+     service/ec2 (2,227 methods) ended by itself after 60 minutes with 0 errors, one thread at 100 %, three stacks the same:
+     SwitchBinder -> CheckRedundantPatternsForSwitchStatement -> CheckOrAndAndReachability -> DecisionDagBuilder.
+     Go2cs-gen's MethodSet.cs wrote `switch ((method, pointer))` with `case ("Name", true):`, two tests a case. The same
+     switch in one file: 125 cases 2.6 s, 250 5.2 s, 350 10.3 s, 500 27.2 s; as `switch (method)` with `case "Name" when
+     pointer:`, 500 cases 1.3 s, 1,000 2.0 s, 2,300 4.9 s. 1.26.11.1 writes the same switch (read, not timed). Next in
+     Go's sources: sagemaker 1,183 (built), connect 891, iot 883; the library's largest set has 158 cases.
+     Cured by train 39, merges 9ebf56a538 (row 345) and 050431475d (row 344): ec2 in 211 s on that box
+     (20261223T221836Z-P2). Moved here from the open issues with its id, 2026-12-23 (C2). -->
 
 ## <a id="a-func-literal-in-a-type-switch-guard-loses-its-writes"></a>With go2cs 1.26.11.1 or earlier, a func literal called in a type switch guard loses its writes to a captured variable {#a-func-literal-in-a-type-switch-guard-loses-its-writes}
 

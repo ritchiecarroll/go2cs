@@ -51,6 +51,30 @@ type DTwice twice
 
 type DDirect dtpmlib.Holder
 
+// The struct of the other package embeds a generic type itself, and has no member of its own for a method that comes
+// through it: the declaration alone has to build. One level further down it has one.
+type DOverCell dtpmlib.OverCell
+
+type DOverHidden dtpmlib.OverHidden
+
+type DOverPointer dtpmlib.OverPointer
+
+type DOverDeep dtpmlib.OverDeep
+type DOverGetter dtpmlib.OverGetter
+
+func genericEmbeds() {
+	var a DOverCell
+	var b DOverHidden
+	var c DOverPointer
+	var d DOverDeep
+	d.Bump("x")
+	fmt.Printf("%T %T %T %T %s\n", a, b, c, d, d.Own())
+
+	e := DOverGetter(dtpmlib.NewOverGetter())
+	get := DOverGetter.Get
+	fmt.Println(e.Get(), get(e))
+}
+
 type hider interface{ Hid() string }
 
 func hiddenInterfaces() {
@@ -122,4 +146,5 @@ func main() {
 	fmt.Println(isBumper, isOwner)
 
 	hiddenInterfaces()
+	genericEmbeds()
 }

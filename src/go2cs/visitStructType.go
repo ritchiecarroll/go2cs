@@ -13,6 +13,7 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -90,7 +91,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 		// (recordDeclaredAnonStructLift ignores every other struct expression).
 		if !v.inFunction && structSignatureType != nil {
 			defer func() {
-				recordDeclaredAnonStructLift(structType, structSignatureType.String(), structTypeName)
+				recordDeclaredAnonStructLift(structType, liftSignature(structSignatureType), structTypeName)
 			}()
 		}
 
@@ -136,7 +137,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 				liftScope = v.currentFuncName
 			}
 
-			anonLiftKey = liftScope + "\x00" + structSignatureType.String()
+			anonLiftKey = liftScope + "\x00" + liftSignature(structSignatureType)
 
 			if existing, ok := v.liftedAnonStructNames[anonLiftKey]; ok {
 				// A lift out of a generic function is used by its CONSTRUCTED spelling, as the minting site
@@ -204,7 +205,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 		// guards the one-lift result.
 		// This disjunct never admits a candidate with no record (declared internal, or not yet seen).
 		if anonLiftKey != "" {
-			existing := lookupDynamicTypeName(structSignatureType.String())
+			existing := lookupDynamicTypeName(liftSignature(structSignatureType))
 			admissible := existing != "" && (v.inFunction || !liftNameNeedsPublicType(name) || liftDeclaredPublic(existing))
 
 			// The reference-model `-tests` sibling of the same-pass check above: a name
@@ -227,7 +228,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 			// liftNameNeedsPublicType reason within ONE assembly, so they are conjoined with it
 			// rather than allowed to escape it. Falling through to a fresh mint is always safe.
 			if existing == "" {
-				existing = lookupProductionDynamicTypeName(structSignatureType.String())
+				existing = lookupProductionDynamicTypeName(liftSignature(structSignatureType))
 				admissible = productionLiftReuseReachable(existing, v.options) &&
 					(v.inFunction || !liftNameNeedsPublicType(name))
 			}
@@ -252,7 +253,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 			// boundary keeps its own route: it publishes a name of its own, and its accessibility
 			// follows the signature it serves.
 			if !admissible && v.inFunction && !v.liftAtCallBoundary {
-				if signature := structSignatureType.String(); pendingPackageAnonStructLift(signature) {
+				if signature := liftSignature(structSignatureType); pendingPackageAnonStructLift(signature) {
 					marker := dynamicTypeMarker(declaredAnonStructLiftKey(signature))
 
 					if identType != nil {
@@ -327,7 +328,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 		// too, letting whichever side of a matching signature/call-argument pair is visited first
 		// win the name and the second side simply reuse it via the wide lookup below.
 		if structSignatureType != nil && genericLift == nil && (!v.inFunction || v.liftAtCallBoundary || isSharedAnonType(structSignatureType)) {
-			registerDynamicTypeName(structSignatureType.String(), structTypeName)
+			registerDynamicTypeName(liftSignature(structSignatureType), structTypeName)
 			registeredLift = structTypeName
 		}
 
@@ -1696,6 +1697,7 @@ type deepPromoted struct {
 	methods   []*types.Func
 	every     bool
 	hops      []*types.Var // where fieldName does not reach the field: the struct's own embed that leads to each method
+	member    bool         // where fieldName reaches a struct that has the interface's methods, all of them hidden ones
 }
 
 // deepPromotedInterfaces returns the named, non-empty interfaces a struct embeds below its own fields, through
@@ -1716,7 +1718,9 @@ type deepPromoted struct {
 // name, not an unexported field of another package (lib's `type B struct{ error }`). Go still promotes the methods where
 // it does not: `Doc{ Reader }` over `Reader{ io.Reader; N int }`, whose name Reader is the struct. Such an interface is
 // returned with hops, the struct's own embeds that Go goes through, each with the method in its own method set. An
-// unexported method of another package is left out there: only the interface can be asked for it.
+// unexported method of another package is left out there: only the interface can be asked for it. Where the interface has
+// no other method and the name selects a struct embed that has it (go.opentelemetry.io's `span{ noop.Span }` over
+// `Span{ embedded.Span }`), the record stands: go2cs-gen calls the methods on that member.
 func deepPromotedInterfaces(structType types.Type, from *types.Package) []deepPromoted {
 	st, ok := structType.Underlying().(*types.Struct)
 
@@ -1772,7 +1776,7 @@ func deepPromotedInterfaces(structType types.Type, from *types.Package) []deepPr
 					method := underlying.Method(j)
 					hop := selectsThrough(structType, field, methodSet.Lookup(method.Pkg(), method.Name()))
 
-					if hop == nil || !reached && !method.Exported() && method.Pkg() != from {
+					if hop == nil || !reached && (!method.Exported() && method.Pkg() != from || hasOnlyHiddenEntries(hop, from)) {
 						continue
 					}
 
@@ -1785,6 +1789,8 @@ func deepPromotedInterfaces(structType types.Type, from *types.Package) []deepPr
 
 				if len(through) > 0 {
 					found = append(found, deepPromoted{iface: fieldType, fieldName: field.Name(), methods: through, every: len(through) == underlying.NumMethods(), hops: hops})
+				} else if !reached && memberHasHiddenMethods(structType, selected, field, underlying, methodSet, from) {
+					found = append(found, deepPromoted{iface: fieldType, fieldName: field.Name(), member: true})
 				}
 			}
 		}
@@ -1795,6 +1801,50 @@ func deepPromotedInterfaces(structType types.Type, from *types.Package) []deepPr
 	return found
 }
 
+// hasOnlyHiddenEntries reports whether hop, a struct's own embed, is of another package's unexported type defined over a
+// struct (`type hidden Base`, embedded as an exported alias of it). Such a type has its promoted methods as entries of its
+// own (emitDefinedTypePromotedForwarders), internal to its package, so a forwarder has nothing to call there (CS1929).
+func hasOnlyHiddenEntries(hop *types.Var, from *types.Package) bool {
+	named := promotionNamed(hop.Type())
+
+	if named == nil || named.Obj().Exported() || named.Obj().Pkg() == nil || named.Obj().Pkg() == from {
+		return false
+	}
+
+	declaring := definedTypeDeclaringStruct(named.Origin(), nil)
+
+	return declaring != nil && declaring != named.Origin()
+}
+
+// memberHasHiddenMethods reports whether selected, what the name of the embedded interface field selects on structType, is a
+// struct embedded by value that embeds the interface itself, on Go's way to every method of iface, and whether those are
+// all unexported methods of other packages. A struct that has the interface further down can lack the methods in C#.
+func memberHasHiddenMethods(structType types.Type, selected types.Object, field *types.Var, iface *types.Interface, methodSet *types.MethodSet, from *types.Package) bool {
+	member, ok := selected.(*types.Var)
+
+	if !ok || !member.Embedded() {
+		return false
+	}
+
+	if st, ok := member.Type().Underlying().(*types.Struct); !ok || !slices.Contains(slices.Collect(st.Fields()), field) {
+		return false
+	}
+
+	for method := range iface.Methods() {
+		selection := methodSet.Lookup(method.Pkg(), method.Name())
+
+		if method.Exported() || method.Pkg() == from || selectsThrough(structType, field, selection) == nil {
+			return false
+		}
+
+		if path, _ := promotedPath(selection); !slices.Contains(path, member) {
+			return false
+		}
+	}
+
+	return true
+}
+
 // takesForwarders reports whether structType, declared in from, has the methods of deep as forwarders, each an extension of
 // its own, and not as the members go2cs-gen writes for a record. A record names the field on the struct and leaves the
 // selection of each method to go2cs-gen, so it stands for every method of the interface, reached by the field's name. No
@@ -1802,7 +1852,7 @@ func deepPromotedInterfaces(structType types.Type, from *types.Package) []deepPr
 // depth one (ownTypeParamEmbed); and go2cs-gen cannot select for a struct with the interface's own name, whose member is
 // renamed, nor where a method has a second provider and another package's struct is on the way to one (GO2CS0003).
 func (v *Visitor) takesForwarders(deep deepPromoted, structType types.Type, structTypeName string, from *types.Package) bool {
-	return !deep.every || deep.hops != nil ||
+	return !deep.every && !deep.member || deep.hops != nil ||
 		typeContainsTypeParams(deep.iface) || len(v.localTypeArgs(deep.iface)) > 0 ||
 		structFieldDeclCollides(deep.fieldName, structType, structTypeName) ||
 		hasSecondProviderBeyondPackage(structType, deep.methods, from)

@@ -328,6 +328,10 @@ func definedTypeDeclaringStruct(named *types.Named, fset *token.FileSet) *types.
 // `struct{ lib.X }`, lib's `type X struct{ hid }` with an unexported interface hid, or `type X struct{ error }`, only X
 // carries the member, which go2cs-gen writes in lib. The entry then walks to the last field on the path that can be
 // named, X, and there is none where the path begins with a hidden field.
+//
+// Nor has the base a forwarder for a method promoted through a GENERIC type that it embeds itself (lib's
+// `type X struct{ gen[int] }`), or that a type of another package below it embeds (hasPromotedMember), so named has no
+// entry there: the bare declaration `type D lib.X` did not build (CS1929).
 func definedTypeEntryPath(named, base *types.Named, method *types.Func) ([]*types.Var, bool) {
 	selection := types.NewMethodSet(types.NewPointer(named)).Lookup(method.Pkg(), method.Name())
 
@@ -379,7 +383,39 @@ func definedTypeEntryPath(named, base *types.Named, method *types.Func) ([]*type
 		return nil, false
 	}
 
-	return nil, true
+	return nil, hasPromotedMember(base, path)
+}
+
+// hasPromotedMember reports whether base, as go2cs-gen compiles it, has a member for the method that path's last embed
+// declares. The generator writes one through every embed it reads in the source of base's own package, however deep. An
+// embed of another package is compiled: base takes what that type has a member for itself. And no type has one through a
+// GENERIC type that it embeds itself, so
+//
+//	type Over struct{ *G[string] }        // lib2: Over has no member for G's Pair
+//	type hidden struct{ lib2.Over }       // lib
+//	type Base struct{ hidden }            // lib: nor has Base, though G is three embeds down
+//
+// while Base has one where hidden embeds G itself, or where Over stands in lib too. A generic INTERFACE is no such type:
+// its methods are forwarded in the converted code (emitPromotedInterfaceForwarders).
+func hasPromotedMember(base *types.Named, path []*types.Var) bool {
+	owner, readFromSource := base, false
+
+	for _, field := range path {
+		embed := promotionNamed(field.Type())
+
+		if embed == nil {
+			return true
+		}
+
+		if embed.TypeArgs().Len() > 0 && !readFromSource && !types.IsInterface(embed) {
+			return false
+		}
+
+		readFromSource = embed.Obj().Pkg() == owner.Obj().Pkg()
+		owner = embed
+	}
+
+	return true
 }
 
 // pathHasPointerEmbed reports whether an embed path holds a pointer embed.
