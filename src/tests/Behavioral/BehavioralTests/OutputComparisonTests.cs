@@ -428,6 +428,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckCallerLineCallSite() => CheckTarget("CallerLineCallSite");
 
     [TestMethod]
+    public void CheckCallerLineLiteralArgs() => CheckTarget("CallerLineLiteralArgs");
+
+    [TestMethod]
     public void CheckCallerLineMultiLine() => CheckTarget("CallerLineMultiLine");
 
     [TestMethod]

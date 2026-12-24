@@ -433,6 +433,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckCallerLineCallSite() => CheckTarget("CallerLineCallSite");
 
     [TestMethod]
+    public void CheckCallerLineLiteralArgs() => CheckTarget("CallerLineLiteralArgs");
+
+    [TestMethod]
     public void CheckCallerLineMultiLine() => CheckTarget("CallerLineMultiLine");
 
     [TestMethod]

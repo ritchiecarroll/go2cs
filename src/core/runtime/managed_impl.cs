@@ -3417,12 +3417,12 @@ partial class runtime_package
 
         int start = statements[index];
         int end = index + 1 < statements.Length ? statements[index + 1] : int.MaxValue;
-        string name = goCalleeName(target);
+        string name = goCalleeName(interceptedMethod(target));
         int ordinal = 0, total = 0;
 
         foreach (int call in calls)
         {
-            if (call < start || call >= end || callTarget(method, call) is not { } other || goCalleeName(other) != name)
+            if (call < start || call >= end || callTarget(method, call) is not { } other || goCalleeName(interceptedMethod(other)) != name)
                 continue;
 
             total++;
@@ -3433,6 +3433,13 @@ partial class runtime_package
 
         return record.CallLineDelta(csLine, name, ordinal, total) ?? 0;
     }
+
+    // The method a go2cs-gen literal interceptor stands in for, or target itself for any other method. Where a call passes a
+    // literal to an `any` parameter (`entry("one", 1)`), the C# compiler calls LiteralInterceptorGenerator's method in its
+    // place, `ˢI0`, which hands the call on as the last thing it does: `return main_package.entry(d, vʗp);`.
+    private static System.Reflection.MethodBase interceptedMethod(System.Reflection.MethodBase target) =>
+        target.Name.StartsWith("ˢI", StringComparison.Ordinal) && target.DeclaringType is { Namespace: "go2cs.Interceptors" } &&
+        callSiteOffsets(target) is { Length: > 0 } calls && callTarget(target, calls[^1]) is { } intercepted ? intercepted : target;
 
     // The Go name a call target is recorded under: its method name less the converter's `@` keyword
     // escape (never in metadata) and `Δ` collision or reserved-word prefix. A function or method the Go
