@@ -805,6 +805,11 @@ explicit type arguments (`rec[T, PT](n-1, p)`), from a closure too. The same hol
 `[P *T]`. The pointer term may be spelled through a generic alias (`type Ptr[T any] = *T`, `interface{ Ptr[T]; M() }`
 or `[P Ptr[T]]`): it is the pointer, and converts exactly as `*T` does.
 
+The constraint may be another package's, as in libopenapi's `func extractComponentValues[T low.Buildable[N], N any]`, where
+`low` declares `type Buildable[T any] interface{ Build(…) error; *T }`. The function takes the witness `low` publishes for its
+own generics (`low.BuildableΔshapeDyn<ж<param>, param>`), and where `low` publishes none, its own package declares the witness
+interface (`lowꓸBuildableΔshape`). (Guarded by `PointerMethodForeignConstraint`, values vs Go.)
+
 One use needs a witness go2cs cannot place, and is refused by name with `GO2CS2013`: a pointer type argument that is
 not to a named type the package can name (another package's unexported type, reached by inference). A method value
 taken through `PT`
@@ -1829,13 +1834,50 @@ does. A `select` over such a parameter and a conversion to the plain channel typ
 vs Go.)<!-- 2026-12-01 (R, P6's C2, COORD 07:46:56Z): census 0 sites in the standard library on five targets with tests
 and in the nine nugetgo modules, otel, logrus and testify; the two IChannel<T> defaults were accepted as additive. -->
 
-## A type parameter constrained to a func type is refused
+## A type parameter constrained to a func type is a delegate, and its conversions are written out
 
-A type parameter whose constraint names a func type (`[F ~func() (bool, error)]`, `interface{ func(int) }`, a union
-that holds a func type) has no C# form: no constraint makes a C# type parameter callable. Its declaration is refused by
-name with `GO2CS2025` before any file is written, and the func-typed parameter it stands for converts
-([Known issues](../KnownIssues.md#func-type-parameter-refused)). The func term is found by `typeParamFuncTerm`, which
-reads the type set through its named terms, as the slice, map and channel cores are read.
+`[F ~func(int) int]` stays a C# type parameter, `where F : Delegate`, so a named func type passed for it keeps its identity:
+`%T` names it and its methods are found. C# gives such a parameter no call, and no conversion to or from the func type.
+Go writes neither. `makeFuncTypeParamConversionsExplicit` (`funcTypeParams.go`) therefore writes each conversion Go makes
+into the syntax tree before anything reads it, at a call, a `range`, an assignment, a declaration, a result, an argument, a send
+and an element, and golib's `GoFuncConversion.As` is the one form of all of them and of the ones the program writes:
+
+```go
+func back[F ~func(int) int](n int) F {
+	return func(v int) int { return v + n }
+}
+```
+<!-- source: src/tests/Behavioral/ConstraintFuncType/main.cs:32-36 -->
+```csharp
+internal static F back<F>(nint n)
+    where F : /* ~func(int) int */ global::System.Delegate
+{
+    return global::go.golib.GoFuncConversion.As<F>(new Func<nint, nint>([GoFunc("back[...].func1")] (nint v) => v + n));
+}
+```
+The same in an iterator, whose own `range` is over the type parameter:
+```go
+func Filter[T any, I ~func(func(T) bool)](seq I, keep func(T) bool) I {
+	return func(yield func(T) bool) {
+		for v := range seq {
+```
+<!-- source: src/tests/Behavioral/ConstraintFuncType/lib/lib.cs:5-9 -->
+```csharp
+public static I Filter<T, I>(I seq, Func<T, bool> keep)
+    where I : /* ~func(func(T) bool) */ global::System.Delegate
+{
+    return global::go.golib.GoFuncConversion.As<I>(new Action<Func<T, bool>>([GoFunc("Filter[...].func1")] (Func<T, bool> yield) => {
+        foreach (var v in range(global::go.golib.GoFuncConversion.As<Action<Func<T, bool>>>(seq))) {
+```
+
+`As` returns the value itself where it already is the target's delegate, which every unnamed func type is, and otherwise a
+delegate of the target type over the same method, so `runtime.FuncForPC` names the Go function; nil stays nil. A union of func types
+of different signatures takes the same clause and no conversion, since Go calls no such value.
+
+Refused by name with `GO2CS2025` ([Known issues](../KnownIssues.md#func-type-parameter-refused)): a func term beside a method, a
+union with a term that is no func type, a func type over a struct or interface written in place, and a conversion where several values
+are assigned at once (`_, f = two()`), which has no expression to be written on. (Guarded by `ConstraintFuncType`, values vs Go, and
+`TestFuncTypeParamRefused`.)
 
 ## A type set is read through its named terms
 Every question the converter asks of a type parameter's set (is it integer, numeric with a float, string, string or `[]byte`, a slice, a map) is answered from the set's terms as Go forms them. A term that is itself a named constraint, as in golang.org/x/exp/constraints (`type Integer interface{ Signed | Unsigned }`, `type Number interface{ Integer | Float }`), or an embedded one (`interface{ Ints }`), gives its own terms; `comparable` and a method-only interface give none. So `Number` reads as a numeric set with a float, exactly as `~int | ~float64` does:
@@ -2295,6 +2337,21 @@ re-open (urfave/cli's `SliceFlag[T, S, E]` as `SliceFlagTarget[E]`, whose S is `
 `go run`.)
 <!-- 2026-11-30, P2 hunt 3c shape A: the anonymous interface fell outside the carrier's named-interface check and
 took the generic adapter, whose Push(T) could not implement Push(nint) (CS0029). -->
+
+A method the generic struct PROMOTES counts as its own: with `type b[K, V any] struct{ a[V]; k K }`, `b[string, int]` has
+`a[V]`'s `val() V` as `val() int`. The carrier calls the forwarder go2cs-gen writes for the promotion, by pointer on the
+box and by value on a copy of the held struct, whose forwarder may take it by `ref`:
+
+<!-- illustration: not converter output -->
+```csharp
+nint global::go.main_package.vals.val()
+{
+    var copy‿ = m_value;
+    return copy‿.val();
+}
+```
+(Guarded by the `GenericEmbedOneInstantiation` behavioral test: embeds by value and by pointer, two levels, another
+package's generic, and type assertions.)
 
 ### A pair only its own type arguments satisfy takes an adapter of its own
 
@@ -3194,6 +3251,8 @@ Three further shapes in the same family, all met in `slices`' converted test sui
 - **A type parameter reachable only through an UNSUPPLIED parameter position.** `Insert[S ~[]E, E any](s S, i int, v ...E)` called as `Insert(s, 0)` hands C# an empty `params variadic<E>`, and `E` is inferable from nothing — while `calleeHasConstraintOnlyTypeParam` cannot see it, because `E` *does* appear in a parameter type. `calleeTypeParamUnsuppliedByCall` asks the question C# inference actually asks — which parameter positions did this call supply — and since every non-variadic parameter is always supplied in a well-typed Go call, it can fire on nothing but an empty variadic. `Insert(s, 0, 7, 8)` keeps its bare form.
 - **A PARTIAL explicit instantiation.** Go allows a written prefix and infers the rest through core types (`Equal[Slice]` against `Equal[S ~[]E, E comparable]`, slices' own `iter_test`); C# has no partial instantiation, so the prefix alone is CS0305, "requires 2 type arguments". `completedInstantiationTypeArgs` replaces the written list with the resolved one *only* when the resolved list is longer — a complete instantiation, which is nearly all of them, renders verbatim and byte-identically. The comparison is made after erasure filtering on both sides, so an erased pointer-core position cannot make a complete instantiation look partial.
   A written ANONYMOUS type argument is lifted before the list is rendered (Go 1.26 reflect's `testTypeAssert[interface{ A() }](t, vv, nil, false)`). The completed list renders each position from its go/types TYPE, and only visiting a type expression lifts an anonymous interface or struct, so an unvisited written argument would render as raw Go text, `interface{A()}`, an unresolved dynamic type that fails reflect's whole `-tests` conversion. `liftWrittenTypeArgs` visits each written argument that spells an anonymous type. It emits `testTypeAssert<TestTypeAssert_type, testTypeWithMethod, …>`, the lift and name a complete list gives. Guarded by `TestPartialInstantiationLiftsAnonymousTypeArg` and the `PartialInstantiationAnonymousTypeArg` behavioral project, which asserts through each lifted interface and gets Go's answers.
+  An INFERRED type argument is lifted the same way where the call names it through the address of a literal: go-github's `addOptions(u, &struct{ … }{…})`, with `func addOptions[P structPtr[T], T any](s string, opts P)`. `P` is erased, so the call writes `T` out, and it is written before the literal is visited. `liftInferredAnonStructTypeArgs` lifts the literal's struct first, under the name the literal gives it. The `GenericCallOfLiteralAddress` row holds the forms.
+  The lift is ONE C# type for every function of the package that writes the struct's Go text, as it is one type in Go, so an assertion made in one function finds the value another one made. Nothing about it may therefore come from the function that is converted first. Its `[GoValueClone]` mark reads each type parameter as an unconstrained one: `struct{ V T }` under `[T ~int]` holds no array there and does under `[T any]`, and a copy that took the first one's answer shared the array with the original, without a word. Its type parameters stand in the order in which the struct mentions them, not in the function's (`[K, V any]` against `[V, K any]`, CS1503). A parameter erased to a pointer (`[P *T]`) renders as that pointer in the lift, so it is part of the lift's key (`liftSignature`), and a function whose `P` is a parameter like any other has a lift of its own.
 
 Every one of the four is an ADDITION to the trigger set rather than a replacement, and each is gated on a property that is arithmetic rather than heuristic (is this argument a function reference; did this position receive an argument; is the written list shorter than the resolved one), which keeps them to exactly the shapes that need them; the production code of `slices` and `maps`, which leans hardest on this inference, emits no differently for them. <!-- at landing: CNR over 645 behavioral packages moved only the guard project; a seeded reconvert of the stdlib re-emitted 4,173 artifacts, 0 changed, 0 new; marker gate 0 violations across 78 marked files. --> Guarded by the `MethodGroupGenericArg` extension, which without these rules fails with exactly the `slices` error set — CS0411 ×4 (instantiated method-group argument, empty variadic, bare-ident generic value ×2) plus CS0305 ×1 (partial instantiation).
 

@@ -95,7 +95,7 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 		// instead of handing it over; convCallExpr casts it to its golib family delegate so that
 		// invocation binds. Go's defer-TIME argument evaluation is unaffected — the arguments are
 		// still the eager ones, and `ᴛ1`/`ᴛ2` are what the thunk receives back at unwind.
-		if paramCount > 0 && v.variadicFuncLitCallee(deferStmt.Call) != nil {
+		if paramCount > 0 && v.variadicFuncLitCallee(deferStmt.Call) != nil || goDeferIsWide(deferStmt.Call) {
 			renderLambdaParams = true
 		}
 	} else {
@@ -105,7 +105,7 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 
 		// If call expression parameter counts match those of target function signature,
 		// we can render call without lambda parameters
-		renderLambdaParams = paramCount != v.getFunctionParamCount(deferStmt.Call.Fun)
+		renderLambdaParams = paramCount != v.getFunctionParamCount(deferStmt.Call.Fun) || goDeferIsWide(deferStmt.Call)
 
 		// A method called through a shape witness (`defer PT(&v).Set(s)`, the pointer-method idiom) is a static call on
 		// the witness, `PTΔSetter.Set(box, s)`, with no method group on the box to hand over: take the temp-parameter
@@ -176,10 +176,10 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 		// orig`). An IDENTIFIER receiver is already copied by the capture hoist (`var kʗ1 = k;`) and keeps
 		// that form, unless it needs a clone: the capture copy shares its arrays, so `defer s.Report()` takes the
 		// snapshot, which carries the clone (deferGoReceiverNeedsCopy). The receiver takes one of golib's 16
-		// eager-argument slots.
+		// eager-argument slots (goDeferWideCall.go has more than 16).
 		lambdaFormLateReceiver := !v.deferReceiverIsIdentifier(deferStmt.Call) || v.deferGoReceiverNeedsCopy(deferStmt.Call)
 
-		recvSnapshot = (methodGroupForm || lambdaFormLateReceiver) && paramCount < 16
+		recvSnapshot = methodGroupForm || lambdaFormLateReceiver
 	}
 
 	if recvSnapshot && paramCount > 0 {
@@ -223,7 +223,7 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 	// A spread's thunk reads a package-level receiver, or a func value, when it runs; Go reads them at the statement.
 	spreadRecv, spreadCallee := v.spreadLateOperand(deferStmt.Call)
 
-	if !recvSnapshot && (spreadRecv || spreadCallee) && paramCount < 16 {
+	if !recvSnapshot && (spreadRecv || spreadCallee) {
 		recvSnapshot = true
 	}
 
@@ -279,7 +279,7 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 	// a spread's func value does (`defer(ᴛ0 => ᴛ0(), getv(), ref ᒐ)` at arity zero). The method-group form, and the
 	// arity-0 trim to a group, already evaluate it at the statement; a multi-value spread's callee is
 	// spreadLateOperand's.
-	if !recvSnapshot && paramCount < 16 && v.calleeIsLateValue(deferStmt.Call) {
+	if !recvSnapshot && v.calleeIsLateValue(deferStmt.Call) {
 		if paramCount > 0 && renderLambdaParams || paramCount == 0 && (hasResults || namedFuncType || variadicCallee) {
 			recvSnapshot, spreadCallee = true, true
 		}
@@ -308,6 +308,10 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 	// A CONSTANT argument renders inside the thunk's call instead of being captured, since it has the same
 	// value whenever it is evaluated: `defer(() => fmt.Println("done"), ref ᒐ)` (goDeferConstArgs.go).
 	var inlineConstArgs []bool
+
+	if goDeferWideLiteral(deferStmt.Call) {
+		recvSnapshot, spreadCallee = true, true
+	}
 
 	inlineConstArgs, renderLambdaParams = v.goDeferInlineForm(deferStmt.Call, renderLambdaParams, recvSnapshot)
 
@@ -385,7 +389,7 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 	}
 
 	// A call through a shape witness passes its receiver as the static member's first argument, which is snapshot there.
-	if recvArg == "" && paramCount < 16 {
+	if recvArg == "" {
 		recvArg, callExpr = v.witnessReceiverSnapshot(deferStmt.Call, callExpr)
 	}
 
@@ -486,6 +490,11 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 				firstParam = 0
 			}
 
+			if eagerCount+1-firstParam > goDeferMaxValues {
+				callExpr = goDeferTupleCall(callExpr, recvArg != "")
+				firstParam, eagerCount = 1, 1
+			}
+
 			if eagerCount+1-firstParam != 1 {
 				result.WriteRune('(')
 			}
@@ -534,6 +543,10 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 		}
 
 		eagerArgs = append(eagerArgs, goDeferEagerArgs(inlineConstArgs, lambdaContext.callArgs)...)
+
+		if len(eagerArgs) > goDeferMaxValues {
+			eagerArgs = []string{"(" + strings.Join(eagerArgs, ", ") + ")"}
+		}
 
 		if len(eagerArgs) > 0 {
 			result.WriteString(", ")
@@ -1330,7 +1343,7 @@ func (v *Visitor) lateReceiverSnapshot(call *ast.CallExpr, renderLambdaParams bo
 	lateRecv := v.deferGoLateReceiver(call)
 	paramCount := len(call.Args)
 
-	if lateRecv == nil || paramCount >= 16 {
+	if lateRecv == nil {
 		return false, nil
 	}
 
@@ -1504,7 +1517,7 @@ func (v *Visitor) spreadLateOperand(call *ast.CallExpr) (recv, callee bool) {
 func (v *Visitor) addressedLateReceiverBox(call *ast.CallExpr) *ast.Ident {
 	lateRecv := v.deferGoLateReceiver(call)
 
-	if lateRecv == nil || !lateRecv.addressed || len(call.Args) > 16 {
+	if lateRecv == nil || !lateRecv.addressed {
 		return nil
 	}
 
@@ -1536,7 +1549,7 @@ func (v *Visitor) addressedLateReceiverBox(call *ast.CallExpr) *ast.Ident {
 func (v *Visitor) lateCalleeBox(call *ast.CallExpr) *ast.Ident {
 	ident, ok := ast.Unparen(call.Fun).(*ast.Ident)
 
-	if !ok || len(call.Args) > 16 {
+	if !ok {
 		return nil
 	}
 

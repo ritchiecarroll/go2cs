@@ -108,7 +108,7 @@ func (v *Visitor) writeLiftedInterfaceBaseMarkers(target *strings.Builder, struc
 			}
 
 			closed := baseName + "<" + strings.Join(arguments, ", ") + ">"
-			signature := field.Type().String()
+			signature := liftSignature(field.Type())
 			markers[signature+"\x00"+closed] = dynamicBaseMarker(signature, closed, len(v.indent(v.indentLevel)))
 		}
 	}

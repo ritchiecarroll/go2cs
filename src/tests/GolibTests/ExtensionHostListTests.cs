@@ -18,7 +18,9 @@ namespace GolibTests;
 public class ExtensionHostListTests
 {
     // Assemblies that reference golib but are hand-written .NET projects built without go2cs-gen, so carry no list.
-    private static readonly HashSet<string> s_notConverted = ["GolibTests", "go2cs.CpuProfiler", "go.arrays"];
+    // go.arrays is hand-written too, but it holds 8,193 types, and a Native AOT program that uses an inline array carries
+    // it and would read them all at start: it states its list itself (InlineArrays.cs) and is held here like the others.
+    private static readonly HashSet<string> s_notConverted = ["GolibTests", "go2cs.CpuProfiler"];
 
     // Every assembly in the test's output directory that references golib, loaded. The output directory holds the
     // whole reference closure, so this is every converted assembly the project can reach.

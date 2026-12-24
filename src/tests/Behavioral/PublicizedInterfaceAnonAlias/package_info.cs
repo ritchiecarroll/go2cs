@@ -27,6 +27,7 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("676f3263732f5075626c6963697a6564496e74657266616365416e6f6e416c6961732e656e747279", "entryᴛ1")]
 [assembly: GoDynamicTypeLift("7374727563747b494420696e743b204e616d6520737472696e677d", "entryᴛ1")]
 // </ExportedTypeAliases>
 

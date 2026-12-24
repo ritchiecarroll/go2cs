@@ -270,11 +270,13 @@ public static class Common
     // `go.…` type reference in the generated adapter failed (CS0234 ×50 + CS0538 ×13).
     // Qualifies each type-reference position (string start, after '<', '(', ',' or space);
     // an interior `.go.` segment (go.go.build itself) is never touched.
-    private static readonly Regex s_rootTypeRefRegex = new(@"(^|[<(,\s])go\.", RegexOptions.Compiled);
+    // The framework's namespaces are rooted for the same reason: a Go type may be called System, and
+    // inside its package's class `System.Func<nint>` would look for a type Func within it (CS0426).
+    private static readonly Regex s_rootTypeRefRegex = new(@"(^|[<(,\s])(go|System|Microsoft)\.", RegexOptions.Compiled);
 
     public static string GlobalQualify(string typeName)
     {
-        return s_rootTypeRefRegex.Replace(typeName, "$1global::go.");
+        return s_rootTypeRefRegex.Replace(typeName, "$1global::$2.");
     }
 
     // RefKindPrefix renders a parameter's ref-kind modifier ("in " / "ref " / "out ") so a

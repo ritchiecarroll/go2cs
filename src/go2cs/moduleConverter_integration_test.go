@@ -611,6 +611,121 @@ func TestModuleCacheVestigialReplaceLoad(t *testing.T) {
 	}
 }
 
+// TestRecurseReplacedModules converts an app whose dependencies are modules a local `replace` supplies. Go calls such a
+// module by the path it is required by and reads no `replace` of its go.mod: the fork names itself after its own home, and
+// lib's go.mod holds an older dep for its own checkout. The fork's namespace, project and recorded paths are the required
+// path's, and lib is converted with the dep the app builds with, whose Size is 8.
+func TestRecurseReplacedModules(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	if testing.Short() {
+		t.Skip("integration test: loads the app's standard-library closure via go/packages")
+	}
+
+	root := t.TempDir()
+	write := func(path, text string) { writeModuleFile(t, filepath.Join(root, filepath.FromSlash(path)), text) }
+
+	write("fork/go.mod", "module example.net/other/mux\n\ngo 1.23\n")
+	write("fork/mux.go", "package mux\n\ntype Router struct{ N int }\n\nfunc New() *Router { return &Router{} }\n")
+	write("fork/route/route.go", "package route\n\nfunc Name() string { return \"route\" }\n")
+	write("dep/go.mod", "module example.org/dep\n\ngo 1.23\n")
+	write("dep/dep.go", "package dep\n\nconst Size = 8\n")
+	write("olddep/go.mod", "module example.org/dep\n\ngo 1.23\n")
+	write("olddep/dep.go", "package dep\n\nconst Size = 4\n")
+	write("lib/go.mod", "module example.org/lib\n\ngo 1.23\n\nrequire example.org/dep v1.0.0\n\nreplace example.org/dep => ../olddep\n")
+	write("lib/lib.go", "package lib\n\nimport \"example.org/dep\"\n\nfunc Len() int {\n\tvar b [dep.Size]byte\n\treturn len(b[:])\n}\n")
+	write("app/go.mod", "module example.com/app\n\ngo 1.23\n\nrequire (\n\texample.org/dep v1.1.0\n\texample.org/lib v1.0.0\n\texample.org/up/mux v1.0.0\n)\n\n"+
+		"replace (\n\texample.org/dep => ../dep\n\texample.org/lib => ../lib\n\texample.org/up/mux => ../fork\n)\n")
+	write("app/main.go", "package main\n\nimport (\n\t\"example.org/lib\"\n\t\"example.org/up/mux\"\n\t\"example.org/up/mux/route\"\n)\n\n"+
+		"func main() {\n\tprintln(mux.New().N, route.Name(), lib.Len())\n}\n")
+
+	output := convertSuppliedModules(t, root)
+
+	checkGenerated(t, output, map[string][]string{
+		"pkg/example.org/up/mux/mux.cs":                                {"namespace go.example.org.up;", "class mux" + PackageSuffix},
+		"pkg/example.org/up/mux/package_info.cs":                       {`ImportPath = "example.org/up/mux"`, `GoPositionMap("example.org/up/mux@v1.0.0/mux.go"`},
+		"pkg/example.org/up/mux/example.org.up.mux.csproj":             {"example.org.up.mux"},
+		"pkg/example.org/up/mux/route/route.cs":                        {"namespace go.example.org.up.mux;"},
+		"pkg/example.org/up/mux/route/example.org.up.mux.route.csproj": {"example.org.up.mux.route"},
+		"pkg/example.org/lib/lib.cs":                                   {"new(8)"},
+		"src/example.com/app/main.cs":                                  {"using mux = go.example.org.up.mux" + PackageSuffix + ";"},
+		"src/example.com/app/example.com.app.csproj":                   {"example.org.up.mux.csproj", "example.org.up.mux.route.csproj"},
+	})
+}
+
+// TestRecurseVendorFolder converts an app that carries its dependency in a vendor folder, which `go list` then names no
+// module directory for. The package is example.org/up/mux at v1.0.0, as in a load from the module cache, and never
+// example.com/app/vendor/example.org/up/mux; its license is copied from the vendor folder.
+func TestRecurseVendorFolder(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	if testing.Short() {
+		t.Skip("integration test: loads the app's standard-library closure via go/packages")
+	}
+
+	root := t.TempDir()
+	write := func(path, text string) { writeModuleFile(t, filepath.Join(root, filepath.FromSlash(path)), text) }
+
+	write("app/go.mod", "module example.com/app\n\ngo 1.23\n\nrequire example.org/up/mux v1.0.0\n")
+	write("app/main.go", "package main\n\nimport \"example.org/up/mux/route\"\n\nfunc main() { println(route.Name()) }\n")
+	write("app/vendor/modules.txt", "# example.org/up/mux v1.0.0\n## explicit; go 1.23\nexample.org/up/mux/route\n")
+	write("app/vendor/example.org/up/mux/LICENSE", "The mux license\n")
+	write("app/vendor/example.org/up/mux/route/route.go", "package route\n\nfunc Name() string { return \"route\" }\n")
+
+	checkGenerated(t, convertSuppliedModules(t, root), map[string][]string{
+		"pkg/example.org/up/mux/LICENSE":                               {"The mux license"},
+		"pkg/example.org/up/mux/route/route.cs":                        {"namespace go.example.org.up.mux;"},
+		"pkg/example.org/up/mux/route/package_info.cs":                 {`ImportPath = "example.org/up/mux/route"`, `GoPositionMap("example.org/up/mux@v1.0.0/route/route.go"`},
+		"pkg/example.org/up/mux/route/example.org.up.mux.route.csproj": {"example.org.up.mux.route"},
+		"src/example.com/app/main.cs":                                  {"using route = go.example.org.up.mux.route" + PackageSuffix + ";"},
+		"src/example.com/app/example.com.app.csproj":                   {"example.org.up.mux.route.csproj"},
+	})
+}
+
+// convertSuppliedModules converts the module at root/app with -recurse and returns the output root.
+func convertSuppliedModules(t *testing.T, root string) string {
+	t.Helper()
+
+	options := Options{
+		goRoot:              build.Default.GOROOT,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           filepath.Join(root, "runtime"),
+		recurseOutputRoot:   filepath.Join(root, "out"),
+		recurse:             true,
+		targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	if options.goRoot == "" {
+		options.goRoot = runtime.GOROOT()
+	}
+
+	// getImportPackageInfo resolves stdlib references through build.Default; pin it as main() does.
+	build.Default.GOROOT = options.goRoot
+	build.Default.GOPATH = options.goPath
+
+	if err := NewModuleConverter(options).ConvertModule(filepath.Join(root, "app")); err != nil {
+		t.Fatalf("ConvertModule: %v", err)
+	}
+
+	return options.recurseOutputRoot
+}
+
+// checkGenerated checks that each generated file, by its path under root, holds the texts given for it.
+func checkGenerated(t *testing.T, root string, files map[string][]string) {
+	t.Helper()
+
+	for file, wants := range files {
+		text := readGenerated(t, filepath.Join(root, filepath.FromSlash(file)))
+
+		for _, want := range wants {
+			if !strings.Contains(text, want) {
+				t.Errorf("%s is missing %q:\n%s", file, want, text)
+			}
+		}
+	}
+}
+
 // TestRecurseQuotedModulePath guards issue #33's csproj-filename failure end to end. A go.mod module
 // path is a token and may be QUOTED — gopkg.in/yaml.v3 declares itself `module "gopkg.in/yaml.v3"`,
 // and the gopkg.in family generally does — so reading the directive's raw remainder carried the

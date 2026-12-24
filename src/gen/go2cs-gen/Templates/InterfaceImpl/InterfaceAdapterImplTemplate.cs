@@ -75,7 +75,7 @@ internal class InterfaceAdapterImplTemplate : TemplateBase
 
     private string FormattableImplementation =>
         ImplementsFormattable
-            ? "\r\n\r\n        string System.IFormattable.ToString(string? format, System.IFormatProvider? formatProvider) => m_value?.ToString() ?? \"\";"
+            ? "\r\n\r\n        string global::System.IFormattable.ToString(string? format, global::System.IFormatProvider? formatProvider) => m_value?.ToString() ?? \"\";"
             : string.Empty;
 
     private string MethodsImplementation

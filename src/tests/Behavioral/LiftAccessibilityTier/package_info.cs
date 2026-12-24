@@ -28,7 +28,9 @@ using static go.main_package;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("7374727563747b41207374727563747b5820696e747d7d", "PublicNestedShapeᴛ1")]
-[assembly: GoDynamicTypeLift("7374727563747b5820696e747d", "PublicNestedShapeᴛ1_A")]
+[assembly: GoDynamicTypeLift("7374727563747b42207374727563747b5920696e747d7d", "hiddenNestedShapeᴛ1")]
+[assembly: GoDynamicTypeLift("7374727563747b5820696e747d", "RegisterInternalShape_a")]
+[assembly: GoDynamicTypeLift("7374727563747b5920696e747d", "RegisterInternalShape_aᴛ1")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -51,8 +53,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("a_shape.go", "a_shape.cs", "AAoYgg==")]
-[assembly: GoPositionMap("b_shape.go", "b_shape.cs", "AA4YmIKC")]
+[assembly: GoPositionMap("a_shape.go", "a_shape.cs", "AA4agoI=")]
+[assembly: GoPositionMap("b_shape.go", "b_shape.cs", "AAsYAAkOmIKCgg==")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -68,9 +70,11 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct RegisterInternalShape_a {}
+    internal partial struct RegisterInternalShape_aᴛ1 {}
+    internal partial struct hiddenNestedShapeᴛ1 {}
+    internal partial struct hiddenNestedShapeᴛ1_B {}
     public partial struct PublicNestedShapeᴛ1 {}
-    public partial struct PublicNestedShapeᴛ1_A {}
+    public partial struct RegisterInternalShape_a {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

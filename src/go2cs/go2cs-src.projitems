@@ -460,6 +460,7 @@
     <None Include="$(MSBuildThisFileDirectory)funcTypeAssert_test.go" />
     <None Include="$(MSBuildThisFileDirectory)funcTypeParamRefusal.go" />
     <None Include="$(MSBuildThisFileDirectory)funcTypeParamRefusal_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)funcTypeParams.go" />
     <None Include="$(MSBuildThisFileDirectory)funcValueTypes_test.go" />
     <None Include="$(MSBuildThisFileDirectory)funcWordOperations.go" />
     <None Include="$(MSBuildThisFileDirectory)funcWordOperations_test.go" />
@@ -490,6 +491,8 @@
     <None Include="$(MSBuildThisFileDirectory)goDeferConstArgs.go" />
     <None Include="$(MSBuildThisFileDirectory)goDeferConstArgs_test.go" />
     <None Include="$(MSBuildThisFileDirectory)goDeferThunkSites_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)goDeferWideCall.go" />
+    <None Include="$(MSBuildThisFileDirectory)goDeferWideCall_test.go" />
     <None Include="$(MSBuildThisFileDirectory)goFrameLayout_test.go" />
     <None Include="$(MSBuildThisFileDirectory)goFrameOperations.go" />
     <None Include="$(MSBuildThisFileDirectory)goImageCopyView.go" />

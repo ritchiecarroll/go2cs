@@ -359,6 +359,8 @@ func (m *ModuleConverter) loadClosure(moduleDir string) (map[string]*packages.Pa
 	// Collect the transitive closure (roots + all reachable imports), deduped by import path.
 	closure := make(map[string]*packages.Package)
 
+	suppliedModules = nil
+
 	var walk func(p *packages.Package)
 
 	walk = func(p *packages.Package) {
@@ -371,6 +373,7 @@ func (m *ModuleConverter) loadClosure(moduleDir string) (map[string]*packages.Pa
 		}
 
 		closure[p.PkgPath] = p
+		recordSuppliedModule(p)
 
 		for _, imp := range p.Imports {
 			walk(imp)

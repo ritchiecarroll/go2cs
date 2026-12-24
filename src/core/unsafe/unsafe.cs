@@ -1034,12 +1034,46 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         return ref Element<E>(p, i, length).Value;
     }
 
+    // `(*[2]uintptr)(p)[i]` read for its value, the one array type and the one position the converter emits this door for.
+    // It is ElementRef's value for every p but an interface variable's: `(*[2]uintptr)(unsafe.Pointer(&i))[1] == 0` is how
+    // zerolog asks whether an interface holds a nil. An interface here is one reference, so there is no word to refer to,
+    // and the number of Go's word is answered. A store there keeps ElementRef, which refuses it by name.
+    [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+    public static uintptr ElementValue(Pointer? p, long i, long length)
+    {
+        if ((ulong)i < (ulong)length && TryInterfaceWordNumber(p, i, out uintptr number))
+            return number;
+
+        return ElementRef<uintptr>(p, i, length);
+    }
+
+    // The number of word i of the interface variable p points to.
+    private static bool TryInterfaceWordNumber(Pointer? p, long i, out uintptr number)
+    {
+        number = 0;
+
+        if (p?.m_retainedSource is null || !NamesAManagedSourceAtOffsetZero(p, out IGoReflectBox? box) || !InterfaceHeaders.TryNumberSourceOf(box, i, out object? source))
+            return false;
+
+        if (source is InterfaceWordCopy { Number: null } copy)
+            number = (uintptr)((INilPointer)copy.Box).StableAddress();
+        else if (FromInterfaceWord(source) is { IsNull: false } word)
+            number = word.Value;
+
+        GC.KeepAlive(p);
+        return true;
+    }
+
     // `v := *(*A)(p)`: the array's N elements, copied, as a Go array value is. Over a Go value nothing can alias
     // (V4) the read is still exact.
     [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
     public static array<E> LoadArray<E>(Pointer? p, long length)
     {
         RequireArrayPointer(p);
+
+        // `*(*[2]uintptr)(unsafe.Pointer(&i))`, i an interface: the numbers of its two words (ElementValue).
+        if (typeof(E) == typeof(uintptr) && length == 2 && TryInterfaceWordNumber(p, 0, out uintptr type) && TryInterfaceWordNumber(p, 1, out uintptr data))
+            return (array<E>)(object)new array<uintptr>([type, data]);
 
         slice<E> view = Window<E>(p!, 0, length, length, length, ViewUse.ArrayLoad);
         array<E> value = new array<E>((int)length);

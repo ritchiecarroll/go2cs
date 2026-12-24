@@ -165,6 +165,8 @@ internal static partial @string go1<V, S, SΔgenericTwo>(this lookup<V, S, SΔge
 internal static partial @string go1<S, SΔembedsOther>(this embeds<S, SΔembedsOther> x)
     where SΔembedsOther : struct, embedsOtherΔshape<S>
 {
+    x = x.ΔClone();
+
     var (n, err) = SΔembedsOther.Send(x.s, "embeds", "d");
     return fmt.Sprint(n, err, SΔembedsOther.Name(x.s));
 }
@@ -222,12 +224,14 @@ internal static void forms<S, SΔforms_S, SΔembedsOther, SΔforeignSender, SΔf
     where SΔtwoSenders : struct, twoSendersΔshape<S>
     where SΔlibꓸStamped : struct, lib.StampedΔshape<S>
 {
-    fmt.Println(name, new two<S, SΔtwoSenders>(s).go1("x", "y"), new two<S, SΔtwoSenders>(s).go1());
-    fmt.Println(name, new three<S, SΔthreeSenders>(s).go1());
-    fmt.Println(name, new foreign<S, SΔforeignSender>(s).go1());
-    fmt.Println(name, new foreign2<S, SΔforeignTwo>(s).go1());
-    fmt.Println(name, new embeds<S, SΔembedsOther>(s).go1());
-    fmt.Println(name, lib.Sealed<S, SΔlibꓸStamped>(s).Text(), new lib.Seal<S, SΔlibꓸStamped>(ΔS: s).Text());
+    s = s.ΔCopy();
+
+    fmt.Println(name, new two<S, SΔtwoSenders>(s.ΔCopy()).go1("x", "y"), new two<S, SΔtwoSenders>(s.ΔCopy()).go1());
+    fmt.Println(name, new three<S, SΔthreeSenders>(s.ΔCopy()).go1());
+    fmt.Println(name, new foreign<S, SΔforeignSender>(s.ΔCopy()).go1());
+    fmt.Println(name, new foreign2<S, SΔforeignTwo>(s.ΔCopy()).go1());
+    fmt.Println(name, new embeds<S, SΔembedsOther>(s.ΔCopy()).go1());
+    fmt.Println(name, lib.Sealed<S, SΔlibꓸStamped>(s).Text(), new lib.Seal<S, SΔlibꓸStamped>(ΔS: s.ΔCopy()).Text());
 }
 
 internal static void twiceForms() {

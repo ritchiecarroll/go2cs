@@ -60,22 +60,22 @@ public static class InterfaceHeaders
     // wrapper: Go's unpackEFace(P(p)).data == unsafe.Pointer(p). view and over name the reading view in a refusal.
     // A Data box that is a copy of the value travels as an InterfaceWordCopy, so the word's factory can give it the number
     // Go's word has where the value itself is one word.
-    internal static (object Type, object? Data) WordSourcesOf(object value, Type view, Type over)
+    internal static (object Type, object? Data) WordSourcesOf(object value, Type view, Type over) =>
+        (DescriptorOf(value), DataSourceOf(value, view, over));
+
+    private static object? DataSourceOf(object value, Type view, Type over)
     {
         object? dynamicValue = GoReflect.GoDynamicValueOf(value);
 
-        if (dynamicValue is null)
-            return (DescriptorOf(value), null);
-
-        if (IsGoPointer(dynamicValue.GetType()) || IsUnsafePointer(dynamicValue.GetType()))
-            return (DescriptorOf(value), dynamicValue);
+        if (dynamicValue is null || IsGoPointer(dynamicValue.GetType()) || IsUnsafePointer(dynamicValue.GetType()))
+            return dynamicValue;
 
         // `type UP unsafe.Pointer` is one pointer word too: its Data is the pointer its wrapper holds.
         if (GoReflect.TryUnsafePointerWrapper(dynamicValue.GetType(), out _))
-            return (DescriptorOf(value), GoReflect.TryUnwrapWrapperValue(dynamicValue, out object? pointer) ? pointer : null);
+            return GoReflect.TryUnwrapWrapperValue(dynamicValue, out object? pointer) ? pointer : null;
 
         if (GoReflect.TryNamedPointerWrapper(dynamicValue.GetType(), out _, out _))
-            return (DescriptorOf(value), NamedPointerDataBox(dynamicValue, view, over));
+            return NamedPointerDataBox(dynamicValue, view, over);
 
         object copy = GoTypeOps.Of(dynamicValue.GetType()).NewBox(dynamicValue);
 
@@ -100,8 +100,39 @@ public static class InterfaceHeaders
             }
         }
 
-        return (DescriptorOf(value), new InterfaceWordCopy(copy, number));
+        return new InterfaceWordCopy(copy, number);
     }
+
+    /// <summary>
+    /// What word <paramref name="index"/> of the interface variable in <paramref name="box"/> names, for a caller that reads the
+    /// word as a NUMBER, <c>(*[2]uintptr)(unsafe.Pointer(&amp;i))[1]</c> (zerolog's nil test): null for the nil word. False
+    /// where the box holds no interface variable.
+    /// </summary>
+    /// <remarks>
+    /// A number keeps nothing alive, so the copy a Data word names is held by the interface's value here: one value has one
+    /// number for as long as the interface holds it, as in Go, and the number still names the copy when it is converted back.
+    /// </remarks>
+    internal static bool TryNumberSourceOf(IGoReflectBox box, long index, out object? source)
+    {
+        source = null;
+
+        if (InterfaceWordsViews.InterfacePointeeOf(box.GetType()) is not { } face)
+            return false;
+
+        if (box.ReadBoxSlot() is not { } value)
+            return true;
+
+        if (index == 0)
+            source = DescriptorOf(value);
+        else if (s_numberedCopies.TryGetValue(value, out InterfaceWordCopy? held))
+            source = held;
+        else if ((source = DataSourceOf(value, typeof(uintptr), face)) is InterfaceWordCopy { Number: null } copy)
+            source = s_numberedCopies.GetValue(value, _ => copy);
+
+        return true;
+    }
+
+    private static readonly ConditionalWeakTable<object, InterfaceWordCopy> s_numberedCopies = new();
 
     // Whether value is an array or struct that reduces to one pointer, map, chan or func, and the live one it reduces to.
     private static bool IsOnePointerValue(object value, out object? pointer)
