@@ -2841,7 +2841,11 @@ public static Value Method(this Value v, nint i) {
         throw panic("reflect: Method on nil interface value");
     }
     var bound = GoReflect.GoMethodValue(st, (int)i, recv);
-    return makeTypedValue(bound, bound.GetType(), null, v.flag.ro());
+    var ft = boundMethodType(st!, (int)i, bound.GetType());
+    stateFuncSignature(bound, ft);
+    var method = new Value(ft, default!, ((flag)(uintptr)(uint8)Func) | ((flag)(v.flag.ro() & flagRO)));
+    method.boxed = bound;
+    return method;
 }
 
 // CallSlice is unimplemented on the bridge, and its named next consumer is RETIRED as measured
@@ -3502,6 +3506,32 @@ internal static ж<abi.Type> methodFuncType(System.Type? st, int i) {
     (GoChanDir[]? inDirs, GoChanDir[]? outDirs) = GoReflect.MethodChanDirs(st, i);
     return abi.synthType(GoReflect.GoMethodFuncType(st, i), null, GoReflect.MethodParamDims(st, i), null, null, inDirs, outDirs,
         GoReflect.MethodSigDims(st, i));
+}
+
+private static readonly System.Collections.Concurrent.ConcurrentDictionary<(System.Type, int), ж<abi.Type>> s_boundMethodTypes = new();
+
+// boundMethodType is the func type of Value.Method(i): what methodFuncType carries for the same method, without the
+// receiver. The bound delegate's own target is a thunk that carries nothing, so read from it `func([2]int) [3]int` was
+// `func([?]int) [?]int` and a `<-chan int` parameter a `chan int`. An interface's method has no receiver to drop.
+internal static ж<abi.Type> boundMethodType(System.Type st, int i, System.Type funcType) {
+    return s_boundMethodTypes.GetOrAdd((st, i), static (key, funcType) => {
+        (System.Type st, int i) = key;
+        int count = GoReflect.TryFuncShape(funcType, out System.Type[]? ins, out _, out _) ? ins.Length : 0;
+        (GoChanDir[]? inDirs, GoChanDir[]? outDirs) = GoReflect.MethodChanDirs(st, i);
+        inDirs = GoReflect.AlignToEnd(inDirs, count);
+        GoSigDims? sig = GoReflect.MethodSigDims(st, i);
+        if (sig is not null) {
+            sig = new GoSigDims(null, sig.Outs, GoReflect.AlignToEnd(sig.NestedIns, count), sig.NestedOuts);
+        }
+        return abi.synthType(funcType, null, new GoSigDims(GoReflect.AlignToEnd(GoReflect.MethodParamDims(st, i), count), null, null, null).Ins, null, null,
+            inDirs is null || System.Array.TrueForAll(inDirs, static dir => dir == GoChanDir.Unstamped) ? null : inDirs, outDirs, sig is { IsEmpty: false } ? sig : null);
+    }, funcType);
+}
+
+// stateFuncSignature records on a func value reflect made what its descriptor says of the signature (GoReflect.StateFuncSignature).
+internal static void stateFuncSignature(Delegate func, ж<abi.Type> Ꮡt) {
+    ref var t = ref Ꮡt.Value;
+    GoReflect.StateFuncSignature(func, t.funcParamDims, t.funcSig, t.funcInChanDirs, t.funcOutChanDirs);
 }
 
 } partial class reflectᴛrtype {

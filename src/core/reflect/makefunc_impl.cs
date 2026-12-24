@@ -142,6 +142,7 @@ public static Value MakeFunc(Type typ, Func<slice<Value>, slice<Value>> fn) {
     if (del.GetType() != st && GoReflect.TryConvertTo(del, st, out object? named)) {
         v.boxed = named;
     }
+    stateFuncSignature((Delegate)v.boxed, Ꮡt);
     return v;
 }
 

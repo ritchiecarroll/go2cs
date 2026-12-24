@@ -9,10 +9,12 @@
 using System;
 using System.Collections;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using go.golib;
 using static go2cs.Symbols;
 
@@ -2472,6 +2474,9 @@ public static partial class GoReflect
     /// </remarks>
     public static nint[]?[]? FuncParamDims(object? funcValue)
     {
+        if (statedSignature(funcValue) is { } stated)
+            return stated.ParamDims;
+
         if (funcValue is not Delegate d || GoFuncPair.Underlying(d).Method is not { } method)
             return null;
 
@@ -2501,8 +2506,132 @@ public static partial class GoReflect
     /// </remarks>
     public static nint[]?[]? MethodParamDims(Type? t, int index)
     {
-        MethodInfo method = MethodAt(t, index).Method;
-        return paramDims(method, method.GetParameters());
+        (MethodInfo method, int count) = recordedMethodAt(t, index);
+        return AlignToEnd(paramDims(method, method.GetParameters()), count);
+    }
+
+    private sealed record StatedSignature(nint[]?[]? ParamDims, GoSigDims? Sig, GoChanDir[]? InDirs, GoChanDir[]? OutDirs);
+
+    private static readonly ConditionalWeakTable<Delegate, StatedSignature> s_statedSignatures = new();
+
+    // Set by the first StateFuncSignature, so that a program that never makes one pays no lookup for a func value's type.
+    private static volatile bool s_anyStatedSignature;
+
+    /// <summary>
+    /// States the array lengths and channel directions of the signature of a func value reflect made, a bound method or
+    /// a <c>MakeFunc</c>. The delegate's target is a thunk with no records, so without this they are lost once the value
+    /// leaves reflection: <c>%T</c> of <c>v.Method(i).Interface()</c>, or an assertion on it.
+    /// </summary>
+    public static void StateFuncSignature(Delegate func, nint[]?[]? paramDims, GoSigDims? sig, GoChanDir[]? inDirs, GoChanDir[]? outDirs)
+    {
+        if (paramDims is null && sig is null && inDirs is null && outDirs is null)
+            return;
+
+        s_statedSignatures.AddOrUpdate(GoFuncPair.Underlying(func), new StatedSignature(paramDims, sig, inDirs, outDirs));
+        s_anyStatedSignature = true;
+    }
+
+    private static StatedSignature? statedSignature(object? funcValue) =>
+        s_anyStatedSignature && funcValue is Delegate func && s_statedSignatures.TryGetValue(GoFuncPair.Underlying(func), out StatedSignature? stated) ? stated : null;
+
+    private static readonly ConcurrentDictionary<(Type t, int index), (MethodInfo method, int count)> s_recordedMethods = new();
+
+    // The Go method whose records describe the index'th method of t's method set, and how many parameters t's own form of
+    // it has. The table's entry can be a forwarder go2cs-gen wrote, which has no records: the `ж<T>` form of a pointer
+    // method the converter emitted over `ref T`, or a method an embedded field promotes, declared on the field's type.
+    private static (MethodInfo method, int count) recordedMethodAt(Type? t, int index)
+    {
+        GoMethodSetEntry entry = MethodAt(t, index);
+
+        return s_recordedMethods.GetOrAdd((t!, index), static (key, entry) =>
+        {
+            int count = entry.Method.GetParameters().Length;
+
+            if (key.t.IsInterface || TryAdapterWrappedType(key.t, out Type? wrapped, out _) && wrapped.IsInterface)
+                return (entry.Method, count);
+
+            golib.TypeExtensions.ResolveReceiverElement(wrapped ?? key.t, out Type element, out _);
+
+            return (declaredMethod(element, entry.GoName) ?? entry.Method, count);
+        }, entry);
+    }
+
+    // The method Go's selector rule finds for `name` on `element`: its own, else the shallowest of its embedded fields'.
+    private static MethodInfo? declaredMethod(Type element, string name)
+    {
+        List<Type> level = [element];
+        HashSet<Type> seen = [element];
+
+        while (level.Count > 0)
+        {
+            List<Type> next = [];
+
+            foreach (Type type in level)
+            {
+                if (type.IsInterface)
+                {
+                    foreach (GoMethodSetEntry entry in golib.TypeExtensions.GetGoInterfaceMethodEntries(type))
+                    {
+                        if (entry.GoName == name)
+                            return entry.Method;
+                    }
+
+                    continue;
+                }
+
+                MethodInfo? own = null;
+                bool promoted = false;
+
+                foreach (MethodInfo candidate in golib.TypeExtensions.GetGoMethodSetCandidates(type, true))
+                {
+                    if (golib.TypeExtensions.ProjectGoMethodName(candidate) != name)
+                        continue;
+
+                    // A method an embedded INTERFACE promotes has no mark: ImplementGenerator writes it in a class of its own.
+                    promoted |= candidate.IsDefined(typeof(GoPromotedAttribute), false) ||
+                                candidate.DeclaringType is { } host && host.Name.EndsWith($"{TempVarMarker}promoted", StringComparison.Ordinal);
+
+                    if (own is null || candidate.GetParameters() is [{ ParameterType.IsByRef: true }, ..])
+                        own = candidate;
+                }
+
+                if (own is not null && !promoted)
+                    return own;
+
+                if (KindOf(type) != Struct)
+                    continue;
+
+                foreach (GoFieldInfo field in GoFields(type))
+                {
+                    if (!field.Embedded)
+                        continue;
+
+                    golib.TypeExtensions.ResolveReceiverElement(field.Type, out Type embedded, out _);
+
+                    if (seen.Add(embedded))
+                        next.Add(embedded);
+                }
+            }
+
+            level = next;
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// The entries of <paramref name="slots"/> for a parameter list of <paramref name="count"/> that is the same method's
+    /// with or without a receiver: the last ones, after a null for a receiver the slots do not have.
+    /// </summary>
+    public static T[]? AlignToEnd<T>(T[]? slots, int count)
+    {
+        if (slots is null || slots.Length == count)
+            return slots;
+
+        T[] aligned = new T[count];
+        int common = Math.Min(slots.Length, count);
+        System.Array.Copy(slots, slots.Length - common, aligned, count - common, common);
+        return aligned;
     }
 
     // A parameter's dims: its own [GoArrayDims] (a lambda's or a local function's, and hand-written code), or
@@ -2540,6 +2669,9 @@ public static partial class GoReflect
     /// </remarks>
     public static GoSigDims? FuncSigDims(object? funcValue)
     {
+        if (statedSignature(funcValue) is { } stated)
+            return stated.Sig;
+
         if (funcValue is not Delegate d || GoFuncPair.Underlying(d).Method is not { } method)
             return null;
 
@@ -2559,8 +2691,10 @@ public static partial class GoReflect
     /// </summary>
     public static GoSigDims? MethodSigDims(Type? t, int index)
     {
-        MethodInfo method = MethodAt(t, index).Method;
-        return paramSigs(method, method.GetParameters());
+        (MethodInfo method, int count) = recordedMethodAt(t, index);
+        return paramSigs(method, method.GetParameters()) is not { } sig ? null
+            : sig.NestedIns is null || sig.NestedIns.Length == count ? sig
+            : new GoSigDims(null, sig.Outs, AlignToEnd(sig.NestedIns, count), sig.NestedOuts);
     }
 
     // A method's signature dims, its parameters' and its own results', depend on the method alone, and abi.TypeOf asks on
@@ -2616,6 +2750,9 @@ public static partial class GoReflect
     /// </remarks>
     public static (GoChanDir[]? ins, GoChanDir[]? outs) FuncChanDirs(object? funcValue)
     {
+        if (statedSignature(funcValue) is { } stated)
+            return (stated.InDirs, stated.OutDirs);
+
         if (funcValue is not Delegate outer || outer.GetType().GetMethod("Invoke") is not { } invoke)
             return (null, null);
 
@@ -2636,7 +2773,9 @@ public static partial class GoReflect
     /// </summary>
     public static (GoChanDir[]? ins, GoChanDir[]? outs) MethodChanDirs(Type? t, int index)
     {
-        return MethodSigChanDirs(MethodAt(t, index).Method);
+        (MethodInfo method, int count) = recordedMethodAt(t, index);
+        (GoChanDir[]? ins, GoChanDir[]? outs) = MethodSigChanDirs(method);
+        return (AlignToEnd(ins, count), outs);
     }
 
     /// <summary>
