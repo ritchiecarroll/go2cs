@@ -694,6 +694,12 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckConstraintAliases() => CheckTarget("ConstraintAliases");
 
     [TestMethod]
+    public void CheckConstraintArrayLength() => CheckTarget("ConstraintArrayLength");
+
+    [TestMethod]
+    public void CheckConstraintArrayLengthPackages() => CheckTarget("ConstraintArrayLengthPackages");
+
+    [TestMethod]
     public void CheckConstraintFuncValue() => CheckTarget("ConstraintFuncValue");
 
     [TestMethod]

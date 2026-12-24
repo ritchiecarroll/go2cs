@@ -189,7 +189,7 @@ func (t *CTable[T]) OkAnd(k string, x T) bool {
 	// A type parameter whose constraint admits no unnamed array (a union of non-array terms, a method) needs no test;
 	// `any` and a union with an array term do.
 	t.Run("constraints that admit an array", func(t *testing.T) {
-		for _, want := range []string{"builtin.GoZero<Cell<V>, V>()", "m[k, builtin.GoZero<P>]"} {
+		for _, want := range []string{"builtin.GoZero<Cell<V>, V>()", "m[k, () => GoArrayZero.Of<P>(2)]"} {
 			if !strings.Contains(mainCs, want) {
 				t.Errorf("main.cs lacks %q:\n%s", want, mainCs)
 			}

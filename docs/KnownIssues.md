@@ -3004,6 +3004,9 @@ Every form in the table is then right, and so are `make([]V, n)` and `iter.Pull`
 length of its array. A named array type (`type row [3]int`), a pointer (`Cache[string, *[3]int]`) and a slice
 (`Cache[string, []int]`) work too.
 
+A type parameter whose constraint names one array length, such as `[K ~[32]byte]` or `[T []int | [4]int]`, is not
+affected: every form above takes the length from the constraint, and there is no warning.
+
 If you cannot change the code, for example in a module you use, and the program never reads such a zero (it looks at
 the `ok` or the `err` beside it, or stores over it), run it with `GO2CS_SHORT_ARRAY_ZERO=1` in its environment. The zero
 is then what go2cs 1.26.11.1 built, an array of length 0, with no message. A program that does read it gets a wrong
@@ -3022,7 +3025,7 @@ and nowhere else:
   that returns a value), or of a struct that holds one by value (`var c Cell[T]`, a miss of `map[K]Cell[T]`), panics
   with the message above when the type argument is an unnamed array. It is right for every other type argument. In a
   generic function, the zero value of a generic struct that holds the function's type parameter by value panics the
-  same way (`var w wrap[A]` with `type wrap[A ~[2]T] struct{ arr A }`), though the function's own `var a A` is right. As
+  same way (`var w wrap[A]` with `type wrap[A ~[2]T, T any] struct{ arr A }`, whose elements are known only as `T`), though the function's own `var a A` is right. As
   an element (`make([]Cell[T], n)`, `var a [2]Cell[T]`) such a struct is not refused: its array has length 0. A
   miss of `map[K]T` itself (a cache's `v, ok := c.m[k]; return v, ok`) is right when the map knows the length: it holds
   an entry, or it was made outside generic code. A miss of an empty map that generic code made panics. A
@@ -3038,15 +3041,14 @@ and nowhere else:
   zero of the element, and the closing `next()` returns it. `ArrayTypeArgZeroRefusals` pins both.
 - Outside generic code, there is no type parameter left to test when the program runs, so the conversion warns
   instead: `GO2CS2019` at each instantiation of a generic struct that holds its type parameter by value with an
-  unnamed array type argument. The zero value of that struct (a `var`, `new`, `make`, a map miss, or a literal that
-  leaves the field out) holds a length-0 array.
+  unnamed array type argument. The zero value of that struct (a `var`, `new`, `make`, a map miss) holds a length-0 array.
+  A literal that names another field, `Pair[int, [3]int]{k: 1}`, is right: it writes the array. An empty one, `Pair[int, [3]int]{}`, is not.
 
 A named array type (`type A2 [2]int`) converts to a type that knows its length, and is not affected by either. Nor is a
 struct that holds an array (`type S struct{ id [3]int }`): its constructor knows the length, and golib runs it for the
 zero values of generic code too, the elements of `make([]T, n)` included.
 
-These forms are not covered yet and build a length-0 array silently: a failed type assertion to the type parameter in a method or an exported function, a composite literal that leaves a type-parameter field out, an empty composite literal of the type
-parameter itself (`a := A{}` with `[A ~[2]T]`, whose first index then panics with `index out of range`), and, in a
+These forms are not covered yet and build a length-0 array silently: a failed type assertion to the type parameter in a method or an exported function, a composite literal in generic code that leaves a type-parameter field out, and, in a
 method of a generic type or an exported generic function of a package another imports, an element that nothing assigned:
 
 - of `make([]T, n)`, and of `make([]T, n, c)` past its length, which a re-slice shows;
@@ -3189,7 +3191,7 @@ CS1950: `A` has no `Add` method.
 
 **Cause.** `A` renders as a type parameter constrained to `IArray<T>`, which has no `Add` for a collection
 initializer to call. A composite literal of a named or unnamed array type converts through its own constructor; a
-type parameter has none. With no elements, `A{}` builds but holds a length-0 array for an unnamed array type argument
+type parameter has none. With no elements, `A{}` is the zero value, right or refused by name as `var a A` is
 (see [the zero value of a type parameter whose type argument is an array](#the-zero-value-of-a-type-parameter-whose-type-argument-is-an-array)).
 
 **Workaround.** Declare the zero value and assign the elements: `var a A; a[0], a[1] = 1, 2`. It builds, and gives

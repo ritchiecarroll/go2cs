@@ -64,6 +64,12 @@ func (v *Visitor) assertedDimsArgs(t types.Type) string {
 		return companion + ".Dims"
 	}
 
+	// A type parameter whose constraint names one array length (constraintArrayLength.go): the lengths where the type
+	// argument is an array, and none where it is a slice.
+	if dims := v.constraintArrayDimsArgs(t); dims != "" {
+		return fmt.Sprintf("GoArrayZero.DimsOf<%s>(%s)", v.getCSharpTypeName(t), dims)
+	}
+
 	dims, keyDims := assertedDims(t)
 	var args []string
 

@@ -36,6 +36,10 @@ internal class StructTypeTemplate : TemplateBase
     // assignment for these when the argument is nil, so the field initializer that already ran
     // stands, exactly as the fixed-array member case preserves its own `= new(N)` initializer.
     public HashSet<string> ChanDirInitializerMembers = [];
+
+    // The names of fields of a type parameter whose initializer builds an array of the length the constraint names (see
+    // GetSizedInitializerMembers): AppendZeroValueInitializers leaves them to it.
+    public HashSet<string> SizedInitializerMembers = [];
     // The Go ZERO-SIZE fields the converter laid out READONLY at Go's offsets (the zero-size-field layout
     // arc; see GetReadOnlyExplicitLayoutMembers). Their `Ꮡ<field>` answers golib's shared per-type slot
     // (GoZeroSizeSlot<T>), since a writable ref to a readonly field is CS8160 and a zero-size write stores
@@ -3533,6 +3537,9 @@ internal class StructTypeTemplate : TemplateBase
                 result.Append($"{EmbedStorage(memberName)} = new {PointerConstructedTypeName(typeName)}(nil);\r\n");
                 continue;
             }
+
+            if (SizedInitializerMembers.Contains(memberName))
+                continue;
 
             // `v T` of `Box[T]`, or `b Box[S]`: `default` unless the type argument holds an array (golib's GoTypeArgZero).
             if (!IsBlankMember(memberName) && TypeArgMayNeedConstruction(typeName, isReferenceType))

@@ -770,6 +770,9 @@
     <Project Path="tests/Behavioral/ConstrainedSliceParamInPlace/ConstrainedSliceParamInPlace.csproj" />
     <Project Path="tests/Behavioral/ConstraintAliases/ConstraintAliases.csproj" />
     <Project Path="tests/Behavioral/ConstraintAliases/cmplib/ConstraintAliases.cmplib.csproj" />
+    <Project Path="tests/Behavioral/ConstraintArrayLength/ConstraintArrayLength.csproj" />
+    <Project Path="tests/Behavioral/ConstraintArrayLengthPackages/ConstraintArrayLengthPackages.csproj" />
+    <Project Path="tests/Behavioral/ConstraintArrayLengthPackages/lib/ConstraintArrayLengthPackages.lib.csproj" />
     <Project Path="tests/Behavioral/ConstraintFuncValue/ConstraintFuncValue.csproj" />
     <Project Path="tests/Behavioral/ConstraintFuncValue/lib/ConstraintFuncValue.lib.csproj" />
     <Project Path="tests/Behavioral/ConstraintFuncValue/other/ConstraintFuncValue.other.csproj" />

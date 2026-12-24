@@ -60,6 +60,35 @@ namespace go;
         TDims.Dims.Length == 0 ? builtin.@new<T>() : builtin.Ꮡ(Of<T, TDims>());
 
     /// <summary>
+    /// The zero value of <typeparamref name="T"/> where its constraint names the one length an unnamed array type argument
+    /// can have, <c>[T ~[5]int]</c>. Any other type argument's zero is its own: a slice's is nil, and a named array
+    /// allocates its declared length itself.
+    /// </summary>
+    /// <typeparam name="T">The type parameter.</typeparam>
+    /// <param name="dims">The array's dims, outermost first.</param>
+    /// <returns>A sized zero array for an unnamed array; otherwise <typeparamref name="T"/>'s zero value.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static T Of<T>(params ReadOnlySpan<nint> dims) =>
+        builtin.IsUnnamedArray<T>() ? (T)GoReflect.MakeSizedArray(typeof(T), dims.ToArray(), 0) : builtin.GoZeroUnchecked<T>();
+
+    /// <summary>A pointer to a new zero value of <typeparamref name="T"/>: <c>new(T)</c>, by its constraint's dims.</summary>
+    /// <typeparam name="T">The type parameter.</typeparam>
+    /// <param name="dims">The array's dims, outermost first.</param>
+    /// <returns>The box <see cref="builtin.@new{T}()"/> returns, holding <see cref="Of{T}(ReadOnlySpan{nint})"/>.</returns>
+    public static ж<T> New<T>(params ReadOnlySpan<nint> dims) =>
+        builtin.IsUnnamedArray<T>() ? builtin.Ꮡ(Of<T>(dims)) : builtin.@new<T>();
+
+    /// <summary>
+    /// <paramref name="dims"/> where <typeparamref name="T"/> is an unnamed array, and <c>null</c> for any other type
+    /// argument: what an assertion to <typeparamref name="T"/> compares, and the element dims of a channel of them.
+    /// </summary>
+    /// <typeparam name="T">The type parameter.</typeparam>
+    /// <param name="dims">The array's dims, outermost first.</param>
+    /// <returns>The dims, or <c>null</c>.</returns>
+    public static nint[]? DimsOf<T>(params nint[] dims) =>
+        builtin.IsUnnamedArray<T>() ? dims : null;
+
+    /// <summary>
     /// A call the converter REFUSED: an exported generic called with an array type argument at a parameter whose
     /// zero value it builds, which cannot carry an array-dims companion. Panics with <paramref name="message"/>.
     /// </summary>

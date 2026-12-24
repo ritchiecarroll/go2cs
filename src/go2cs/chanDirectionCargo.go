@@ -179,18 +179,7 @@ func chanCargoExpr(t types.Type) string {
 		return ""
 	}
 
-	chainExpr := "null"
-
-	if len(chain) > 0 {
-		members := make([]string, len(chain))
-
-		for i, dir := range chain {
-			members[i] = goChanDirMember(dir)
-		}
-
-		chainExpr = "new GoChanDir[] { " + strings.Join(members, ", ") + " }"
-	}
-
+	chainExpr := chanDirChainExpr(chain)
 	dimsExpr := "null"
 
 	if len(dims) > 0 {
@@ -208,6 +197,34 @@ func chanCargoExpr(t types.Type) string {
 	}
 
 	return fmt.Sprintf("ChanCargo.Of(%s, %s)", chainExpr, dimsExpr)
+}
+
+// chanDirChainExpr renders a direction chain as ChanCargo.Of's first argument, "null" for an empty one.
+func chanDirChainExpr(chain []types.ChanDir) string {
+	if len(chain) == 0 {
+		return "null"
+	}
+
+	members := make([]string, len(chain))
+
+	for i, dir := range chain {
+		members[i] = goChanDirMember(dir)
+	}
+
+	return "new GoChanDir[] { " + strings.Join(members, ", ") + " }"
+}
+
+// madeChanCargo is chanCargoExpr for the channel a make builds. In generic code the element can be a type parameter
+// whose constraint names one array length (constraintArrayLength.go): golib keeps the dims where the type argument is an
+// array, and a receive from the closed channel builds its zero from them.
+func (v *Visitor) madeChanCargo(t types.Type) string {
+	if chanType, isChan := types.Unalias(t).(*types.Chan); isChan {
+		if dims := v.constraintArrayDimsArgs(chanType.Elem()); dims != "" {
+			return fmt.Sprintf("ChanCargo.Of(%s, GoArrayZero.DimsOf<%s>(%s))", chanDirChainExpr(chanDirChain(t)), v.getCSharpTypeName(chanType.Elem()), dims)
+		}
+	}
+
+	return chanCargoExpr(t)
 }
 
 // chanElemMapKeyDims answers the key lengths of the first map an undefined channel type's element chain
