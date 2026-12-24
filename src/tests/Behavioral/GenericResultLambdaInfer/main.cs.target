@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using ꓸꓸꓸnint = variadic<nint>;
 
 partial class main_package {
 
@@ -88,6 +89,47 @@ internal static void main() {
 
     fmt.Println(pick(slice<nint>([3, 9, 4]), [GoFunc("main.func8")] (nint a, nint b) => a > b));
     fmt.Println(pick(slice<@string>(["pear", "fig", "plum"]), [GoFunc("main.func9")] (@string a, @string b) => len(a) < len(b)));
+
+    definedParameter();
+}
+
+public delegate (T, error) Operation<T>();
+
+public static (T, error) Retry<T>(nint tries, Operation<T> operation, params ꓸꓸꓸnint waitsʗp) {
+    var waits = waitsʗp.sslice();
+
+    foreach (var _ᴛ1 in range(tries - 1)) {
+        var (v, err) = operation(); if (err == nil) {
+            return (v, default);
+        }
+    }
+
+    return operation();
+}
+
+partial struct point {
+    internal nint x, y;
+}
+
+internal static void definedParameter() {
+    ref var calls = ref heap<nint>(0, out var Ꮡcalls);
+    var (p, err) = Retry(3, [GoFunc("definedParameter.func1")] (ж<point>, error) () => {
+        Ꮡcalls.Value++; if (Ꮡcalls.Value < 3) {
+            return (default, fmt.Errorf("try %d"u8, Ꮡcalls.Value));
+        }
+
+        return (Ꮡ(new point(x: Ꮡcalls.Value)), default);
+    }, 1, 2);
+    fmt.Println(p.x, err);
+
+    (_, err) = Retry(1, [GoFunc("definedParameter.func2")] (any, error) () => (default, fmt.Errorf("always"u8)));
+    fmt.Println(err);
+
+    (var n, err) = Retry(1, [GoFunc("definedParameter.func3")] (nint, error) () => (5, default));
+    fmt.Printf("%T %v %v\n"u8, n, n, err);
+
+    (var v, err) = Retry(1, [GoFunc("definedParameter.func4")] (any, error) () => (n, default));
+    fmt.Printf("%T %v %v\n"u8, v, v, err);
 }
 
 } // end main_package
