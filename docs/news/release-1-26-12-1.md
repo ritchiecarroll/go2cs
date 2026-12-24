@@ -147,8 +147,8 @@ well-known modules.
   It took a clause that matches above the one with the `fallthrough`, and a further case below the clause that it falls
   into. That case's condition was tested, and its body ran when it was true. `switch n { … }`, with a value and
   constant cases, was right.
-  <!-- Train 39, COORD's cure of 2026-12-24, after f335ab415f. The published 1.26.11.1 runs both clauses, and tests a condition that Go does not (probe
-       fallsw2, linux, 2026-12-24). -->
+  <!-- Train 39, COORD's cure of 2026-12-24, after f335ab415f. The published 1.26.11.1 runs both clauses, and
+       tests a condition that Go does not (probe fallsw2, linux, 2026-12-24). -->
 - <a id="a-masked-shift-is-an-int"></a>**Arithmetic on a masked shift is done in Go's `int`.** With `n` an `int` of 15,
   `(1 << (n & 15)) * 1000000` gave `-1591738368`, where Go gives `32768000000`: go2cs computed the shift and what followed it
   in 32 bits. It concerned a shift of a constant by a count masked with a small constant, used in the same expression. A
@@ -1399,6 +1399,12 @@ group, which go2cs refuses by name.
   `backoff.Retry(ctx, func() (*answer, error) { … })`.
   <!-- Train 39, ca098518bb (row 375, P1). The published 1.26.11.1 stops with CS0411 for v5.0.3 (probe rbackoff, linux,
        2026-12-24). -->
+- **`github.com/yuin/gopher-lua` runs.** It keeps most numbers that a script computes in a block of memory of its own, and
+  points an interface value at them through `unsafe`. A script stopped at the first such number, with "cannot read native
+  memory".
+  <!-- Train 39, 099e241476 (claude/p5-header-named-data, P5), after f335ab415f. With the published 1.26.11.1 the script of
+       probe rlua (fib(18), a sum, 1/3 in a loop, a table of 300 numbers sorted; gopher-lua v1.1.2) ends with that error;
+       with the cure it prints what Go prints (linux, 2026-12-24). -->
 - **`google.golang.org/grpc` builds in two more places**: its health package, where a function literal returns the
   results of a call with other result types, and its xds client, where two imported packages named `status` each keep
   their own type. grpc's test projects compile too.
@@ -2577,6 +2583,7 @@ changes the announcement names.
 | 9553e509f5 | An `unsafe.Pointer` read out of a variable of a type defined over `uintptr` is the variable's value, not its address. |
 | 94a0ae729c | `reflect.Select` receives from and sends to a channel of a defined type, where it took it for a nil channel; `PkgPath` of an unnamed struct type is empty. |
 | f7286b9dca | `Slice` and `Slice3` of a `reflect.Value` keep a defined slice type. |
+| 099e241476 | A pointer stored in the data word of an interface's header is read under the type in its other word, as gopher-lua does for its numbers. |
 
 ### Go's order of evaluation
 

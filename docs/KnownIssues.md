@@ -70,9 +70,17 @@ works as in Go, as protobuf and reflect2 use it. Four things differ:
 
   A Type word stored alone over a value changes nothing: after `var i any = 7; e.rtype = typeWord(myint(0))`, Go's `i`
   is a `main.myint` 7 and here it stays the `int` 7. Store the Data word of a `myint` with it.
+
+  A Data word stored alone, `h := (*eface)(unsafe.Pointer(&v)); h.data = unsafe.Pointer(&x)`, has to point at a value that
+  fits the Type word: one of that type, a number of the same size, or a struct whose first field is of that type. Go reads
+  the memory there as the type, whatever it holds. Here the interface keeps its old value, with no message, when `x` is two
+  `int32` for a `float64`, a `uint8` for a `bool`, or a struct of another type with the same fields. A second such store
+  through the same `h` panics by name ("interface header not committed"). Read the value yourself and store that:
+  `v = *(*float64)(unsafe.Pointer(&x))`.
 - **A value's Data word is new on each read.** For any dynamic type other than a pointer, `unsafe.Pointer`, map,
   chan or func, Data points to a fresh copy of the value, so two reads of one interface give two different words, where
-  Go gives one.
+  Go gives one. A store copies too: after `h.data = unsafe.Pointer(&page[0])`, a later `page[0] = 9.5` does not reach the
+  interface, and `h.data` read back is not the pointer that was stored.
 - **A live map, chan, func, one-pointer array or one-pointer struct reads as a pointer to a copy.** In Go such a value
   is its own Data word. The word of a nil one is nil, as in Go, and the word of a map, chan or func equals the word
   loaded from the variable. For a `map[string]int` and its Data word `p`, reading the word as the value,
@@ -118,7 +126,12 @@ The rule and its guards are in
      ReflectSliceLinknamePull.
      2026-12-22, same branch: limit 4 read "A non-empty interface's itab is not served", and the LikePtr paragraph said
      that json-iterator's Marshal panics on a live [1]*int, a live struct{ P *int } and a slice of two or more of these
-     over reflect2 v1.0.2. Measured converted -recurse, Release JIT, linux/amd64, against go run (go1.26.12): both equal Go. -->
+     over reflect2 v1.0.2. Measured converted -recurse, Release JIT, linux/amd64, against go run (go1.26.12): both equal Go.
+     2026-12-24 (the A reviewer's reading of claude/p5-header-named-data 099e241476, COORD; written by C2): the Data word
+     stored alone, and the copy a store takes. Measured at 099e241476, linux/amd64, against go run: two int32 and a uint8
+     (probe hdr1), a struct over its first field, which is right, and a struct of another type with the same fields, which
+     is not (hdr4, hdr5), the second store (hdr3), the copy (hdr2), the workaround for both values of hdr1 (hdr5). The published 1.26.11.1
+     panics at the first use of such a header in hdr1 to hdr3. -->
 
 ## <a id="some-stores-through-a-slice-or-string-header-are-lost"></a>Some stores through a slice or string header are lost {#some-stores-through-a-slice-or-string-header-are-lost}
 
