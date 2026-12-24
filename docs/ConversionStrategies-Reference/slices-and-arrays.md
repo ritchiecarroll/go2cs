@@ -864,8 +864,13 @@ the function returns. A range over a type parameter's value copies it with `ΔCo
 where a concrete array takes `ΔRangeSnapshot()`, and not at all when the body owns the value and only reads it in
 the loop (`for _, x := range a` stays `range(a)`).
 Hand-owned generic stores take the same copies (`sync.OnceValue`, `internal/sync`'s HashTrieMap,
-`runtime.AddCleanup`, `unique`'s clone). Guarded by `GenericBodyArrayCopies` and `ArrayCopyGenericSites`
-(output-compared).
+`runtime.AddCleanup`, `unique`'s clone). A type parameter takes these copies where its constraint admits an array or a
+struct (`constraintAdmitsCloneNeeding`): a constraint of methods alone does, one with type terms where a term is one, and
+each interface it embeds is asked every time it is reached. Guarded by `GenericBodyArrayCopies` and `ArrayCopyGenericSites`
+(output-compared), and `TestAConstraintReachedTwiceAdmitsAnArray`.
+<!-- 2026-12-24, C4: an interface reached twice (narrow embeds labeled and sized, and sized embeds labeled) answered "no"
+     the second time, since the walk took its set of visited interfaces for an answer: `w := v` shared v's array without a
+     message, in 1.26.11.1 too, and a generic struct over it did not build (CS1061, ΔClone). -->
 
 **A bare return copies a named result the function kept.** An explicit `return r, p` copies `r` by the rule above. A
 bare `return` names its results only in the emission, and it copies one when something can still reach the variable

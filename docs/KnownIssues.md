@@ -2930,12 +2930,37 @@ only calls the methods. Otherwise, give the function a type of your own package:
      The same day, P3's read of that seat (20261223T043450Z, points 4 and 5): the two interface arguments above, built on
      linux with P2's converter, and both ways round the second one compared with Go. -->
 
+## <a id="constraints-that-mix-methods-with-types-can-fail-to-build"></a>Constraints that mix methods with types can fail to build {#constraints-that-mix-methods-with-types-can-fail-to-build}
+
+**Symptom.** The converted package fails to build at one of these Go shapes:
+
+- a constraint with a `*T` or `comparable`, and with two interfaces that each declare the same method (CS0121, the call is
+  ambiguous): `type fresh[T any] interface { *T; one; two }`, where `one` and `two` both list `Close() error`;
+- a constraint that embeds `cmp.Ordered` and also asks for a method, used with `<`, `slices.Sort` or a generic type over
+  `cmp.Ordered` (CS0019, CS0314): `slices.Sort(xs)` in
+  `func sorted[T interface{ cmp.Ordered; fmt.Stringer }](xs []T)`. The same holds for a constraint of number types and a
+  method, where the function names a generic type that asks for the method alone.
+
+go2cs 1.26.11.1 builds neither.
+
+**Workaround.** For the first, give the shared method an interface of its own and embed that in both:
+`type closer interface{ Close() error }`. For the second, ask for the method alone and let the caller pass the comparison:
+`func sorted[T fmt.Stringer](xs []T, compare func(a, b T) int)`, called with `cmp.Compare[id]`. A constraint that lists
+the types itself, `interface{ ~int | ~string; String() string }`, has `<`.
+<!-- 2026-12-24 (C4): linux/amd64 beside go1.26.12, at 2f38cb506a and with the published 1.26.11.1. The first: the plain
+     interface declares a merged method again only where it is a method set (writeMergedEmbeddedMethods), and its generic
+     witness calls through it. The second: the C# clause of the wider constraint does not carry the operators of
+     cmp.Ordered. The workarounds were built and print what Go prints. -->
+
 ## <a id="a-few-generic-shapes-declared-inside-a-function-do-not-build"></a>A few generic shapes declared inside a function do not build {#a-few-generic-shapes-declared-inside-a-function-do-not-build}
 
-**Symptom.** The converted package fails to build (CS0234, CS0246, CS1503, CS1061 or CS0029) at one of these Go shapes:
+**Symptom.** The converted package fails to build (CS0234, CS0246, CS0314, CS1503, CS1061 or CS0029) at one of these Go shapes:
 
 - a generic type that is declared inside a generic function and names one of that function's type parameters:
   `func run[T any](v T) { type L[K any] struct{ k K; t T }; l := L[int]{1, v} }`;
+- a type declared inside a generic function that holds a package-level generic type over the function's type parameter,
+  where that type's constraint has methods: `func wrap[S labeler](v S) { type loc struct{ h holder[S] } }` with
+  `type holder[S labeler] struct{ v S }`;
 - a local alias of an anonymous struct over the function's type parameters:
   `type pair = struct{ K K; V V }` inside `func f[K comparable, V any]`;
 - two generic functions that return the same anonymous struct with their type parameters in a different
