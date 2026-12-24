@@ -532,6 +532,11 @@ well-known modules.
        SealedInterfaceThroughEmbed. Found by R's three-package generator. COORD, 2026-12-22. Several embeds and generic
        structs: merge a5b07ec14b (row 297); probes le1, le2 and li3 read false with the published 1.26.11.1, linux,
        2026-12-23. -->
+  An assertion also holds where the unexported method comes from an interface below a struct or a field of its name, as for
+  a wrapper `type Outer struct{ Span }` over `type Span struct{ trace.Span }` of go.opentelemetry.io, and a method
+  `m` of your own is not taken for another package's `m` below an embed.
+  <!-- claude/p2-day-own-name-hidden-2 (P2, J89, J103, J146; with P1's rule for J109); rows SealedInterfaceThroughEmbed
+       (behind.go, beside.go) and SameNameWrapperHiddenMethod. -->
 - **`interface{}` as a type argument is `any`.** For a value of type `Set[any]`, `v.(Set[interface{}])` read false, and
   `case Set[interface{}]:` did not match. The same held inside `[]Set[interface{}]` and in a map. Where the two met in one
   expression, as in a call, the program did not build.

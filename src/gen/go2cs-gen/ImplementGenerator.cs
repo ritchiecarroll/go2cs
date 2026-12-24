@@ -4088,6 +4088,29 @@ public class ImplementGenerator : ISourceGenerator
         return (unranked == int.MaxValue, null);
     }
 
+    // Whether another assembly's struct, which GoMethodEntryDepth found no depth for, holds member all the same: by a
+    // forwarder with no mark, written by a go2cs-gen that did not mark it. Go reaches it at a depth not known here.
+    private static bool HoldsUnrankedForwarder(INamedTypeSymbol type, string member)
+    {
+        if (type.ContainingType is not INamedTypeSymbol packageClass)
+            return false;
+
+        IEnumerable<IMethodSymbol> crossPackage = GoMethodHosts.CrossPackageForwarderClass(type)?.GetMembers(member).OfType<IMethodSymbol>() ?? [];
+
+        foreach (IMethodSymbol method in GoMethodHosts.PackageMethods(packageClass, type, member).Concat(crossPackage))
+        {
+            if (method is not { IsStatic: true, Parameters.Length: > 0 })
+                continue;
+
+            ITypeSymbol receiver = method.Parameters[0].Type is INamedTypeSymbol { Name: PointerPrefix, TypeArguments: [var element] } ? element : method.Parameters[0].Type;
+
+            if (SymbolEqualityComparer.Default.Equals(receiver.OriginalDefinition, type.OriginalDefinition))
+                return true;
+        }
+
+        return false;
+    }
+
     // The embeds of structType down to the interface field Go selects member from, as C# spells them from a value of it, or
     // null where Go selects a struct's method, or a field on the way is another assembly's own. A generic struct's box has no
     // forwarder of such a member where the struct has several value embeds (`struct{ lib.T; holder; e E }` over
@@ -4115,29 +4138,6 @@ public class ImplementGenerator : ISourceGenerator
         }
 
         return null;
-    }
-
-    // Whether another assembly's struct, which GoMethodEntryDepth found no depth for, holds member all the same: by a
-    // forwarder with no mark, written by a go2cs-gen that did not mark it. Go reaches it at a depth not known here.
-    private static bool HoldsUnrankedForwarder(INamedTypeSymbol type, string member)
-    {
-        if (type.ContainingType is not INamedTypeSymbol packageClass)
-            return false;
-
-        IEnumerable<IMethodSymbol> crossPackage = GoMethodHosts.CrossPackageForwarderClass(type)?.GetMembers(member).OfType<IMethodSymbol>() ?? [];
-
-        foreach (IMethodSymbol method in GoMethodHosts.PackageMethods(packageClass, type, member).Concat(crossPackage))
-        {
-            if (method is not { IsStatic: true, Parameters.Length: > 0 })
-                continue;
-
-            ITypeSymbol receiver = method.Parameters[0].Type is INamedTypeSymbol { Name: PointerPrefix, TypeArguments: [var element] } ? element : method.Parameters[0].Type;
-
-            if (SymbolEqualityComparer.Default.Equals(receiver.OriginalDefinition, type.OriginalDefinition))
-                return true;
-        }
-
-        return false;
     }
 
     // Whether Go's selection of member on another assembly's struct can go through its embed embedName. The struct's
