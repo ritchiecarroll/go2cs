@@ -223,6 +223,12 @@ well-known modules.
   package's alias of such an interface, as in `github.com/cockroachdb/errors`, converts.
   <!-- Train 39, claude/p5-jan-alias-of-alias-interface 699a8c55bb (row 444, P5); rows TypeSwitchInterfaceAliasCase and
        ForeignAnonInterfaceAliasAlias. The A reviewer: 13 units over three packages, 10 of them wrong before. -->
+- **A constant expression beside an `any` in a generic call keeps Go's default type.** With `func second[T any](a, b T) T`,
+  `second(any(1), 1+2)` gave an `int32` where Go gives an `int`. `slices.Contains(list, 1+2)` over a `[]any` and
+  `slices.Contains([]float64{3}, 7/2)` did not build and do now, and `var u uint8 = mask & 200` with a `mask` wider than 64 bits no
+  longer panics.
+  <!-- Train 39, claude/c2-jan-inferred-any 5d9a1bf418 (row 445, C2, J155); rows GenericUntypedConstInfer (beside.go) and
+       WideConstMaskInt. Found by P3. -->
 - **Arrays are copied where Go copies them.** With `m` a `map[string][2]int`, `if v, ok := m[k]; ok { v[0] = 9 }` wrote
   into the map, and so did a generic cache whose `Get` returns `v, ok`. A map element, a slice element and a pointer
   target that hold an array now take the value in place or as a copy, as Go does: after `m[k] = arr`, a change to `arr`
@@ -2728,6 +2734,7 @@ changes the announcement names.
 | ae073bf8a5 | A method expression through a pointer to a nil func calls the method, where it panicked. |
 | 8f61900ef4 | A func literal that returns a constant expression has its declared result type. |
 | 5013274a8d | A type switch takes a case that names an alias of an unnamed interface for every value that has its methods. |
+| c9a338f035 | An untyped constant beside an `any` in a generic call keeps Go's default type; `slices.Contains([]float64{3}, 7/2)` builds. |
 
 ### `reflect` and `unsafe`
 
