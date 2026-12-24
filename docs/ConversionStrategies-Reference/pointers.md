@@ -2366,8 +2366,8 @@ started from (`Pointer.Moved`), so each of these resolves the NUMBER, never that
 Lua program computes in a `[]float64` and stores the address of one, `header.word = unsafe.Pointer(&page[n])`, beside the Type
 word of `type LNumber float64`. The commit converts such a value to the Type where the two are of one kind, a defined type and
 its underlying type among them. A number of another kind and the same size is read as the Type, bit for bit, as Go reads it:
-an int64 beside `float64` gives the float64 of those bits. Anything else, a number of another size, a struct over a number or
-a string among them, is refused by name. Where only that one word was stored it is held first, since the Type word may
+an int64 beside `float64` gives the float64 of those bits, and a struct whose first field is of the Type gives that field.
+Anything else, a number of another size, another struct or a string among them, is refused by name. Where only that one word was stored it is held first, since the Type word may
 follow, and a second store of the same word beside a non-nil Type is refused. A read of the interface in between gives its
 last value.
 
