@@ -765,6 +765,12 @@ well-known modules.
   `%+v` of a `github.com/pkg/errors` error left the last two lines of Go's stack out.
   <!-- Train 39, claude/c5-callers-below-main e780dc6cb5 (row 459, C5); row CallersBelowMain. The same in 1.26.11.1. pkg/errors v0.9.1:
        the A reviewer, seven forms as Go, two before. -->
+- **A handler that recovers a panic sees where it happened.** In a deferred function, `runtime.Callers` and `runtime.Caller` list the
+  functions that panicked, for an index out of range, a failed assertion, a write to a nil map and the other runtime errors, and
+  past functions that have a `defer` of their own, such as `defer mu.Unlock()`. `debug.Stack` prints them where Go does, after
+  `panic(...)`: `chi`'s `Recoverer` begins with the function that panicked.
+  <!-- Train 39, c53b0f2cb2 (row 493, claude/c4-day-panic-frames 413fdfa81d, C4); row RuntimeCallerFrames (panicframes.go, panicpath.go).
+       Silent in earlier releases: the frames were missing, or at the end of the printed stack. -->
 
 ### `reflect` and `unsafe`, now Go's
 
@@ -2960,6 +2966,7 @@ changes the announcement names.
 | 588e1542f6 | A pointer to an unnamed struct that names a type parameter, made by one generic function, is found by another's assertion. |
 | 4cdb66dc25 | The right side of `&&` and `||` over a dereferenced `*bool` parameter is read only when the left side lets it. |
 | f7611ce792 | `math.Log` of a denormal number gives the bits of Go's assembly on x64. |
+| c53b0f2cb2 | `runtime.Callers` and `debug.Stack` in a deferred function show the functions that panicked, for every runtime error. |
 
 ### `reflect` and `unsafe`
 
