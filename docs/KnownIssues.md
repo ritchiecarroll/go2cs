@@ -6641,6 +6641,20 @@ literal calls no `recover`, it can also go into a variable first: `f := func() i
      at 1.26.12 on linux/amd64, at 6711ac417e and with the published 1.26.11.1. Cured the next day by
      claude/p5-jan-defer-literal-result (P5), rows DeferTypelessReturns and GoStmtValueReturn. -->
 
+## <a id="with-go2cs-126111-or-earlier-an-exported-alias-of-the-empty-struct-does-not-build-in-another-package"></a>With go2cs 1.26.11.1 or earlier, an exported alias of the empty struct does not build in another package {#with-go2cs-126111-or-earlier-an-exported-alias-of-the-empty-struct-does-not-build-in-another-package}
+
+**Symptom.** A package declares `type None = struct{}`, and another package names it, as in `map[string]lib.None{}` or
+`make(chan lib.None)`. The conversion passes and the build of the second package stops with CS0234: `ΔEmptyStruct` does not
+exist in the namespace `go`.
+
+**Cause.** The importing package wrote the runtime library's type `EmptyStruct` as if it were a Go type of that name.
+
+**Fix.** Fixed in go2cs 1.26.12.1; convert the package that imports the alias again with it.
+
+**Workaround on 1.26.11.1.** Write `struct{}` in the importing package, or declare the type without the `=`.
+<!-- 2026-12-24 (P5). Cured by claude/p5-jan-empty-struct-alias: applyExportedTypeAliases in importOperations.go, row
+     ExportedEmptyStructAlias. CS0234 with the nuget-1.26.11.1 converter and with 464c3f097c's. -->
+
 ## <a id="two-reflect-types-can-have-one-pointer-number"></a>With the go.* 1.26.11.1 packages or earlier, the pointer number of a `reflect.Type` can be the same for two types {#two-reflect-types-can-have-one-pointer-number}
 `reflect.ValueOf(t).Pointer()`, `UnsafePointer()` and `fmt`'s `%p` of a `reflect.Type` `t` give one number for two types whose
 printed names begin with the same eight bytes, such as `map[string]any` and `map[string]uint8`. Go gives each type its own

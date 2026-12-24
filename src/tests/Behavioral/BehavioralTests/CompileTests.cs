@@ -1165,6 +1165,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckExportedAliasUnexportedTarget() => CheckTarget("ExportedAliasUnexportedTarget");
 
     [TestMethod]
+    public void CheckExportedEmptyStructAlias() => CheckTarget("ExportedEmptyStructAlias");
+
+    [TestMethod]
     public void CheckExportedFieldTypeArgUnexported() => CheckTarget("ExportedFieldTypeArgUnexported");
 
     [TestMethod]

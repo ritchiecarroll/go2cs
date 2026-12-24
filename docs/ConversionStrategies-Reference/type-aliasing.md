@@ -138,6 +138,11 @@ global using PodBoxes = go.WitnessForeignCarrierAlias.lib_package.Pair<nint, go.
 
 An alias of another package's shape-witness carrier names the carrier's witness after its declared arguments, as every other spelling of the type does ([generic constraints](generic-constraints.md#a-conversion-at-a-generic-types-own-type-parameters-is-recorded-by-the-types-definition)). (Guarded by the `WitnessForeignCarrierAlias` behavioral test, red at the seat base, and by `TestRenderNestedForeignGenericArguments` in the converter: five rows that rendered the path unconverted, and six control rows.)
 
+**An exported alias of the empty struct.** `type None = struct{}` publishes `GoTypeAlias("None", "go.EmptyStruct")`, golib's one
+empty struct, and an importing package declares `global using libꓸNone = go.EmptyStruct;`. Until 2026-12-24 the importer passed
+the target through the identifier sanitizer, which renames a Go type called `EmptyStruct`, and wrote `go.ΔEmptyStruct` (CS0234).
+A target that golib itself declares is taken as it stands. (Guarded by the `ExportedEmptyStructAlias` behavioral test.)
+
 ## Generic Type Aliases
 
 A Go 1.24 generic alias (`type A[T any] = Box[T]`) cannot be a C# `using` alias: a `using` directive cannot declare type parameters (`using A<T> = Box<T>;` is CS1002), and a closed alias cannot take type arguments at a use (CS0307). A Go alias *is* its target (identity, method set, assignability), so the converter renders the target wherever the alias is named:
