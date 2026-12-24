@@ -1068,6 +1068,11 @@ package scope under a function-prefixed name. Two Go type-identity rules ride th
   assertion of a value copies the fields into its own type, but a pointer has to be the one that was made. The value of
   a package variable, `var p = &struct{ N int }{1}`, takes the recorded lift too. (Guarded by `PointerToLiteralAssert`,
   values vs Go.)
+  Where the struct names a type parameter, `a.(*struct{ X T })` in a generic function, it is recorded by its shape, as an unnamed
+  struct in a generic declaration's field is (`collectGenericStructLifts`): every function that writes the shape names the one
+  generic lift, `ask_type<T>` here and `ask_type<E>` there. It is not where an array can be among the lift's type arguments: C# has
+  one `array<nint>` for `[2]int` and `[3]int`, and the assertion would take one for the other (`arrayTypeArgumentsReach`).
+  (Guarded by `GenericPointerToLiteralAssert`, values vs Go, and `TestAssertedPointerLiftIsSharedWithoutArrays`.)
 
   <!-- source: src/tests/Behavioral/AnonTypeInsideAssertion/main.cs.target:113-114 -->
   ```csharp
