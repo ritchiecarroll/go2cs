@@ -67,12 +67,15 @@ func (v *Visitor) typeForArrayDims(callExpr *ast.CallExpr) string {
 
 	typeArg := instance.TypeArgs.At(0)
 
-	if !typeForCarriesArrayDims(typeArg) {
-		return ""
-	}
-
 	pointer := types.NewPointer(typeArg)
-	nilBox := v.nilArrayPtrValue(pointer, v.getCSharpTypeName(pointer))
+	nilBox := ""
+
+	if typeForCarriesArrayDims(typeArg) {
+		nilBox = v.nilArrayPtrValue(pointer, v.getCSharpTypeName(pointer))
+	} else if !typeContainsTypeParams(typeArg) {
+		// A channel with a direction, `reflect.TypeFor[chan<- int]()`, which `channel<T>` does not have either.
+		nilBox = nilChanPtrValue(pointer, v.getCSharpTypeName(pointer))
+	}
 
 	if nilBox == "" {
 		return ""

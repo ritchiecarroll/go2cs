@@ -3918,6 +3918,11 @@ public static partial class builtin
             return false;
         }
 
+        // `v.(O)` in a generic function whose O is a constraint proxy: O is Go's *T, so the pointer v holds matches and
+        // goes back into a proxy of its own.
+        if (ConstraintProxy<T>.Wrap is { } wrap)
+            return wrap(isAdapter ? UnwrapAdapter(target) : target, out value);
+
         // Two lifts of one anonymous struct type are one Go type (GoReflect.AnonymousStructs.cs). An assert to a NAMED
         // struct — the ordinary `v, ok := x.(T)` — is already decided a MISS here. Testing that from
         // the hoisted per-T fact keeps the miss off IsDynamicType, whose custom-attribute lookup is
@@ -3984,6 +3989,36 @@ public static partial class builtin
         internal static readonly bool IsInterface = typeof(T).IsInterface;
         internal static readonly bool IsValueType = typeof(T).IsValueType;
         internal static readonly bool IsDynamic = typeof(T).IsDynamicType();
+    }
+
+    // Wraps the box a constraint proxy T is over (`plainжnamerᴾ`, go2cs-gen's ConstraintProxyImplTemplate) in a T; null where
+    // T is no proxy, or its constructor was trimmed (Native AOT): the assertion is then a miss. The proxy is the only adapter
+    // class a type argument names, and its constructor takes the box.
+    private static class ConstraintProxy<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] T>
+    {
+        internal delegate bool Wrapper(object target, out T value);
+
+        internal static readonly Wrapper? Wrap = Find();
+
+        private static Wrapper? Find()
+        {
+            if (typeof(T).IsInterface || typeof(T).IsValueType || !typeof(IжAdapter).IsAssignableFrom(typeof(T)))
+                return null;
+
+            ConstructorInfo? constructor = typeof(T).GetConstructors().FirstOrDefault(each => each.GetParameters().Length == 1);
+
+            if (constructor is null)
+                return null;
+
+            Type boxType = constructor.GetParameters()[0].ParameterType;
+
+            return (object target, out T value) =>
+            {
+                bool matches = boxType.IsInstanceOfType(target);
+                value = matches ? (T)constructor.Invoke([target]) : default!;
+                return matches;
+            };
+        }
     }
 
     // Go's itab cache, projected per closed interface: ONE entry per (dynamic type, interface),

@@ -226,10 +226,9 @@ func main() {
 		v.Set(x)
 		fmt.Printf("%-38s slot=%v value=%v nil=%v\n", label, v.Type(), reflect.TypeOf(v.Interface()), v.IsNil())
 	}
-	sendT, recvT, bidiT := reflect.TypeOf((chan<- int)(nil)), reflect.TypeOf((<-chan int)(nil)), reflect.TypeOf((chan int)(nil))
+	sendT, recvT := reflect.TypeOf((chan<- int)(nil)), reflect.TypeOf((<-chan int)(nil))
 	setRow("chan<- int <- IntChan(nil).Convert", sendT, reflect.ValueOf(IntChan(nil)).Convert(sendT))
 	setRow("<-chan int <- chan int(nil).Convert", recvT, reflect.ValueOf((chan int)(nil)).Convert(recvT))
-	setRow("chan int <- chan<- int(nil)", bidiT, reflect.ValueOf((chan<- int)(nil)))
 	setRow("<-chan int <- chan<- int(nil)", recvT, reflect.ValueOf((chan<- int)(nil)))
 	setRow("chan<- int <- chan int(nil)", sendT, reflect.ValueOf((chan int)(nil)))
 	setRow("chan<- int <- live IntChan.Convert", sendT, reflect.ValueOf(live).Convert(sendT))

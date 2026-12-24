@@ -266,9 +266,9 @@ internal static partial class panicframesprobe_package
         finally { ᒐ.Run(); }
     }
 
-    // [P2-2]'s MISMATCH: the panic is first caught by an intermediate deferring frame, so its site ends
-    // there and not at the function whose sequence is running. The owner check fails and NOTHING is
-    // spliced (Go would show gopanic, f3 and deferringMiddle: a stated residual, never a wrong splice).
+    // [P2-2]'s MISMATCH: the panic is first caught by an intermediate deferring frame, whose Run raises it
+    // again straight to this function, so its site moves on (PanicException.ExtendSite). Go: gopanic | f3 |
+    // deferringMiddle | ownerMismatch.
     [MethodImpl(MethodImplOptions.NoInlining)]
     internal static List<string> ownerMismatch()
     {

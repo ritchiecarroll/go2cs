@@ -17,6 +17,7 @@ import (
 	"go/types"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 )
 
 func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
@@ -341,6 +342,10 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 	// A spread nested in an argument (`defer use(h() == f(g()))`) spills its results where Go evaluates them: into
 	// the statement's prelude, with the operand hoists, so the eager argument reads the tuple temps. A method value's
 	// receiver copy in an argument lands in the same prelude (deferGoArgSink), so the deferred call reads the copy.
+	resultLiteral := v.resultLiteralCallee(deferStmt.Call)
+	savedResultLiteral := v.deferGoResultLit
+	v.deferGoResultLit = resultLiteral
+
 	savedArgSink := v.deferGoArgSink
 	savedArgumentHoist := v.hoistedDecls
 	v.deferGoArgSink = lambdaContext.deferredDecls
@@ -349,6 +354,7 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 	v.hoistedDecls = savedArgumentHoist
 	v.deferGoArgSink = savedArgSink
 	v.deferGoCallSelector = savedCallSelector
+	v.deferGoResultLit = savedResultLiteral
 
 	v.deferredClosureLit = savedDeferredClosure
 
@@ -396,7 +402,15 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 	decls := v.generateCaptureDeclarations()
 	hasDecls := strings.TrimSpace(decls) != ""
 
-	if lambdaContext.deferredDecls != nil && lambdaContext.deferredDecls.Len() > 0 {
+	if hasDecls && lambdaContext.deferredDecls != nil && namesCaptureCopy(lambdaContext.deferredDecls.String(), decls) {
+		// A hoisted operand reads a copy, `pair(len(slʗ2))` beside a receiver over sl: the copies stand first.
+		result.WriteString(strings.TrimRight(decls, " \t\r\n"))
+		result.WriteString(v.newline)
+		result.WriteString(strings.TrimLeft(lambdaContext.deferredDecls.String(), "\r\n"))
+		result.WriteString(v.indent(v.indentLevel))
+
+		hasDecls, wroteDecls = false, true
+	} else if lambdaContext.deferredDecls != nil && lambdaContext.deferredDecls.Len() > 0 {
 		result.WriteString(lambdaContext.deferredDecls.String())
 
 		// The prelude ends its own line, and the capture copies open with a newline and carry their own indent: joined
@@ -433,8 +447,8 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 	}
 
 	if paramCount == 0 {
-		if interfaceGroup && hasResults {
-			result.WriteString("defer" + FuncValueMarker + "(") // golib's form for a method group with a result
+		if (interfaceGroup || resultLiteral != nil) && hasResults {
+			result.WriteString("defer" + FuncValueMarker + "(") // golib's form for a func with a result
 		} else {
 			result.WriteString("defer(")
 		}
@@ -468,7 +482,7 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 			callExpr = "() => " + v.thunkBodySentinel() + callExpr
 		} else if boxGroup != "" {
 			callExpr = boxGroup
-		} else if (!hasResults || interfaceGroup) && !namedFuncType && !variadicLit && !variadicCallee && strings.HasSuffix(callExpr, "()") {
+		} else if (!hasResults || interfaceGroup || resultLiteral != nil) && !namedFuncType && !variadicLit && !variadicCallee && strings.HasSuffix(callExpr, "()") {
 			callExpr = strings.TrimSuffix(callExpr, "()")
 		} else {
 			callExpr = "() => " + v.thunkBodySentinel() + callExpr
@@ -1635,4 +1649,54 @@ func (v *Visitor) goSourceText(node ast.Node) string {
 	}
 
 	return strings.Join(strings.Fields(text.String()), " ")
+}
+
+// namesCaptureCopy reports whether hoisted, the operands that a defer or go statement evaluates ahead of itself, reads a variable
+// that copies, the statement's capture declarations, declares. Both are C# text.
+func namesCaptureCopy(hoisted, copies string) bool {
+	isIdentifierRune := func(r rune) bool { return r == '_' || unicode.IsLetter(r) || unicode.IsDigit(r) }
+
+	for _, line := range strings.Split(copies, "\n") {
+		declared, _, found := strings.Cut(line, " = ")
+		words := strings.Fields(declared)
+
+		if !found || len(words) == 0 {
+			continue
+		}
+
+		name := words[len(words)-1]
+
+		for before, rest := "", hoisted; ; {
+			head, tail, found := strings.Cut(rest, name)
+
+			if !found {
+				break
+			}
+
+			before += head
+			last, _ := utf8.DecodeLastRuneInString(before)
+			next, _ := utf8.DecodeRuneInString(tail)
+
+			if !isIdentifierRune(last) && !isIdentifierRune(next) {
+				return true
+			}
+
+			before, rest = before+name, tail
+		}
+	}
+
+	return false
+}
+
+// resultLiteralCallee returns the callee of a deferred or started call when it is a func literal with results and no
+// variadic parameter: `defer func() any { … }()`, `go func(n int) error { … }(1)`. Go drops the results. The literal is an
+// argument of golib's generic `defer` or `go`, which reads the result type off the lambda, so the lambda states it.
+func (v *Visitor) resultLiteralCallee(call *ast.CallExpr) *ast.FuncLit {
+	if funcLit, isLit := ast.Unparen(call.Fun).(*ast.FuncLit); isLit {
+		if sig, ok := v.getType(funcLit, false).(*types.Signature); ok && sig.Results().Len() > 0 && !sig.Variadic() {
+			return funcLit
+		}
+	}
+
+	return nil
 }

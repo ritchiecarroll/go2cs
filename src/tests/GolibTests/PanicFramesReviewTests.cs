@@ -55,12 +55,20 @@ public class PanicFramesReviewTests
         AssertNoSplice(Run(panicframesprobe_package.nilDeferPropagated), "nilDeferPropagated");
 
     [TestMethod]
-    public void ARecursiveActivationIsNotTheOwner() =>
-        AssertNoSplice(Run(panicframesprobe_package.recursion), "rec");
+    public void ARecursiveActivationIsListedBeneathTheOneThatPanicked()
+    {
+        List<string> names = Run(panicframesprobe_package.recursion);
+        int from = names.IndexOf("runtime.gopanic");
+
+        CollectionAssert.AreEqual(new[] { "runtime.gopanic", Pkg + "rec", Pkg + "rec", Pkg + "recursion" },
+            names.GetRange(from, 4), string.Join(" | ", names));
+    }
 
     [TestMethod]
-    public void AnUnmodelledRuntimeErrorSplicesNothing() =>
-        AssertNoSplice(Run(() => panicframesprobe_package.indexPanic(5)), "indexPanic");
+    public void AnIndexOutOfRangeNamesPanicBounds() =>
+        CollectionAssert.AreEqual(
+            new[] { "runtime.gopanic", "runtime.panicBounds64", "runtime.panicBounds", Pkg + "indexPanic" },
+            Below(Run(() => panicframesprobe_package.indexPanic(5)), "indexPanic"));
 
     [TestMethod]
     public void APanicADeferredCallRaisesDuringGoexitSplicesNothing() =>

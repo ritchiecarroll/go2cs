@@ -481,7 +481,7 @@ public readonly struct map<TKey, TValue> : IMap<TKey, TValue>, ISupportMake<map<
         {
             // Writing to a nil map panics in Go ("assignment to entry in nil map").
             if (m_map is null)
-                throw RuntimeErrorPanic.PlainError("assignment to entry in nil map");
+                throw RuntimeErrorPanic.NilMapAssignment(typeof(TKey), typeof(TValue));
 
             if (isNilKey(key))
                 setNilKey(value);
@@ -558,7 +558,7 @@ public readonly struct map<TKey, TValue> : IMap<TKey, TValue>, ISupportMake<map<
     {
         // Adding to a nil map panics in Go, the same as an index assignment.
         if (m_map is null)
-            throw RuntimeErrorPanic.PlainError("assignment to entry in nil map");
+            throw RuntimeErrorPanic.NilMapAssignment(typeof(TKey), typeof(TValue));
 
         if (isNilKey(key))
             addNilKey(value);
@@ -576,7 +576,7 @@ public readonly struct map<TKey, TValue> : IMap<TKey, TValue>, ISupportMake<map<
     public void Set(TKey key, TValue value)
     {
         if (m_map is null)
-            throw RuntimeErrorPanic.PlainError("assignment to entry in nil map");
+            throw RuntimeErrorPanic.NilMapAssignment(typeof(TKey), typeof(TValue));
 
         if (isNilKey(key))
             setNilKey(value);

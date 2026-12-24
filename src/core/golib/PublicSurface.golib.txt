@@ -301,6 +301,7 @@ complex
 ConvertNumeric
 ConvertToFloat32
 ConvertToFloat64
+ConvertToRunes
 ConvertToType
 ConvertToUInt64
 copy
@@ -360,6 +361,7 @@ recover
 recoverChecked
 rem
 RemAssign
+RunesToString
 select
 slice
 StackAllocThreshold

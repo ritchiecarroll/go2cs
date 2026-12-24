@@ -165,3 +165,17 @@ func Keep[T any](keeps any, value T) string {
 
 	return "keeps nothing"
 }
+
+// Gate has an unexported method named with a C# keyword, and Hall holds one.
+type Gate interface {
+	Name() string
+	lock() string
+}
+type Door struct{ Label string }
+
+func (d Door) Name() string { return d.Label }
+func (d Door) lock() string { return d.Label + " locked" }
+
+type Hall struct{ Gate }
+
+func Lock(gate Gate) string { return gate.Name() + ": " + gate.lock() }

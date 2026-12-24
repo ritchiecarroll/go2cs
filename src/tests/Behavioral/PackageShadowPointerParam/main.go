@@ -32,7 +32,33 @@ func combine(io io.Writer, p *box) int {
 	return p.n * 2
 }
 
+// repoint gives such a parameter another pointer, so the reads after it are of the new target. (graphql-go's gqlerrors.)
+func repoint(w io.Writer, io *box, all []*box) (int, *box) {
+	for _, b := range all {
+		if b.n > io.n {
+			io = b
+		}
+	}
+
+	_ = w
+	io, extra := &box{n: io.n + 1}, 10
+	return io.n + extra, io
+}
+
+// spread's variadic parameter shares the package's name, and a closure holds it. (nats.go's Secure.)
+func spread(w io.Writer, io ...*box) func() int {
+	_ = w
+	return func() int {
+		if len(io) == 0 {
+			return -1
+		}
+		return io[len(io)-1].n
+	}
+}
+
 func main() {
+	n, last := repoint(nil, &box{n: 1}, []*box{{n: 3}, {n: 2}})
+	fmt.Println(n, last.n, spread(nil)(), spread(nil, &box{n: 5}, last)())
 	b := box{n: 7}
 	fmt.Println(consume(&b, nil))
 	fmt.Println(combine(nil, &b))

@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using System.Reflection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -20,7 +21,7 @@ public class ExtensionScanScopeTests
 
         MethodInfo[] fromGolib = [.. TypeExtensions.GetExtensionMethods()
             .Select(static entry => entry.Item1)
-            .Where(method => method.DeclaringType?.Assembly == golib && method.DeclaringType != typeof(go.golib.fallback.runtime_package))];
+            .Where(method => method.DeclaringType?.Assembly == golib)];
 
         Assert.AreEqual(0, fromGolib.Length,
             $"golib's helpers are not Go methods, yet the scan holds {fromGolib.Length} of them, e.g. " +
@@ -28,14 +29,26 @@ public class ExtensionScanScopeTests
     }
 
     // The one class of golib's whose extension methods ARE Go methods: the error values of a program that never loads the
-    // runtime package (RuntimeFallbackErrors.cs), each with Error and RuntimeError.
+    // runtime package (RuntimeFallbackErrors.cs), each with Error and RuntimeError. A question about one of its types
+    // finds them; the scan above does not hold them, so no other question pays for reading the class.
     [TestMethod]
-    public void TheScanHoldsTheMethodsOfGolibsOwnRuntimeErrors()
+    public void AQuestionAboutGolibsOwnRuntimeErrorsFindsTheirMethods()
     {
-        int found = TypeExtensions.GetExtensionMethods()
-            .Count(static entry => entry.Item1.DeclaringType == typeof(go.golib.fallback.runtime_package));
+        Type[] errors = typeof(go.golib.fallback.runtime_package).GetNestedTypes(BindingFlags.NonPublic)
+            .Where(static type => typeof(go.error).IsAssignableFrom(type)).ToArray();
 
-        Assert.AreEqual(10, found);
+        Assert.AreEqual(5, errors.Length);
+
+        foreach (Type error in errors)
+        {
+            foreach (string name in new[] { "Error", "RuntimeError" })
+            {
+                MethodInfo? method = TypeExtensions.GetExtensionMethod(error, name);
+
+                Assert.IsNotNull(method, $"{error.Name} has no {name}");
+                Assert.AreEqual(error, method.GetParameters()[0].ParameterType, $"{error.Name}.{name}'s receiver");
+            }
+        }
     }
 
     [TestMethod]

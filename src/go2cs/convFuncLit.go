@@ -1431,7 +1431,7 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 		// that thread the context flag (see markEmptyInterfaceFuncLits).
 		untypedInterfaceTarget := context.untypedInterfaceTarget || v.emptyInterfaceFuncLits[funcLit]
 
-		if results := litSig.Results(); context.genericResultInferenceTarget && results != nil && results.Len() > 0 {
+		if results := litSig.Results(); (context.genericResultInferenceTarget || funcLit == v.deferGoResultLit) && results != nil && results.Len() > 0 {
 			// The callee is generic and infers a type argument FROM this literal's return type
 			// (see CallExprContext.genericResultInferredFuncArgs). C# derives that from the arms'
 			// natural types, not from the Go result go/types resolved, so the declared type is

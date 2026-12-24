@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using ꓸꓸꓸnint = variadic<nint>;
 
 partial class main_package {
 
@@ -91,6 +92,20 @@ internal static nint viewLen(slice<byte> b) {
     return len(s) + Δsstring;
 }
 
+public delegate bool ΔEquals(nint a, nint b);
+
+internal static nint /*n*/ count(ΔEquals eq, params ꓸꓸꓸnint valuesʗp) {
+    nint n = default;
+    var values = valuesʗp.sslice();
+
+    foreach (var (_, v) in range(values)) {
+        if (eq(v, values[0])) {
+            n++;
+        }
+    }
+    return n;
+}
+
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly object twoˢ = (@string)"two"u8;
 
@@ -108,6 +123,7 @@ internal static void main() {
     var rc = new Δrecord(a: 1);
     var bx = new box(items: [4, 5]);
     fmt.Println(a.x, len(vals), vals[1], (nint)c, r.r, n.d, bi.z, sv.n, rq.c, sc.b, rc.a);
+    fmt.Println(count([GoFunc("main.func1")] (nint aΔ1, nint b) => aΔ1 == b, 1, 2, 1), new ΔEquals([GoFunc("main.func2")] (nint aΔ2, nint b) => aΔ2 > b)(2, 1));
     var (pd, es) = predeclLocals();
     fmt.Println(freeLen(), bx.len(), nilShadow(), keywordLocals(), pd, es, viewLen(slice<byte>("xyz"u8)), deferInShadowedPackage());
 }

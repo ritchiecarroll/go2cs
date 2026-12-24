@@ -10,10 +10,14 @@
 // importing type aliases at a namespace level.
 
 // <ImportedTypeAliases>
+global using libꓸByName = go.map<go.@string, object>;
 global using libꓸHeaders = go.map<go.@string, go.net.http_package.Header>;
 global using libꓸPackageName = go.@string;
 global using libꓸReferences = go.map<go.@string, go.map<go.@string, bool>>;
+global using libꓸSame = go.UsingAliasMapTarget.lib_package.Pair<object, object>;
 global using libꓸSymbol = go.@string;
+global using libꓸValue = object;
+global using libꓸValues = go.slice<object>;
 // </ImportedTypeAliases>
 
 using go;
@@ -54,7 +58,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAsYgoKUgpSClII=")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA4YgoKUgpSClIKClIKC")]
 // </GoSourcePositionMaps>
 
 namespace go;

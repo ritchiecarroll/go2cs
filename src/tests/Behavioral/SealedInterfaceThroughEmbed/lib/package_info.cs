@@ -57,6 +57,11 @@ using System.Runtime.CompilerServices;
 [assembly: GoImplement<Decodes, Decoder>(Promoted = true)]
 [assembly: GoImplement<Decodes, Decoder>]
 [assembly: GoImplement<DecodesBelow, Decoder>(Promoted = true)]
+[assembly: GoImplement<Door, Gate>(Pointer = true)]
+[assembly: GoImplement<Door, Gate>]
+[assembly: GoImplement<Hall, Gate>(Pointer = true)]
+[assembly: GoImplement<Hall, Gate>(Promoted = true)]
+[assembly: GoImplement<Hall, Gate>]
 [assembly: GoImplement<HiddenBox, Sealed>(Promoted = true)]
 [assembly: GoImplement<M, Marker>(Pointer = true)]
 [assembly: GoImplement<M, Marker>]
@@ -95,7 +100,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "ABksgsjagICigIAACQyUgpSCpqaClKSkpIKmABYaABwkgpSCAA4WoKSCgqYADBgABhCClIKmlAAKFJKwpJSigqY=")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "ABksgsjagICigIAACQyUgpSCpqaClKSkpIKmABYaABwkgpSCAA4WoKSCgqYADBgABhCClIKmlAAKFJKwpJSigqYAChSC2A==")]
 // </GoSourcePositionMaps>
 
 namespace go.SealedInterfaceThroughEmbed;
@@ -119,6 +124,7 @@ public static partial class lib_package
     internal partial struct inner {}
     [GoValueClone("value")] internal partial struct keeper<T> {}
     public partial interface Decoder {}
+    public partial interface Gate {}
     public partial interface Keeps<T> {}
     public partial interface Marked {}
     public partial interface Marker {}
@@ -131,8 +137,10 @@ public static partial class lib_package
     public partial struct Counter {}
     public partial struct Decodes {}
     public partial struct DecodesBelow {}
+    public partial struct Door {}
     public partial struct FieldBox {}
     [GoValueClone("Value")] public partial struct GenericBox<T> {}
+    public partial struct Hall {}
     public partial struct HiddenBox {}
     public partial struct Holder {}
     public partial struct M {}
@@ -163,6 +171,7 @@ public static partial class lib_package
 // <MethodHolders>
 [GoMethodHost(typeof(lib_package.Counted)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛCounted;
 [GoMethodHost(typeof(lib_package.Counter)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛCounter;
+[GoMethodHost(typeof(lib_package.Door)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛDoor;
 [GoMethodHost(typeof(lib_package.FieldBox)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛFieldBox;
 [GoMethodHost(typeof(lib_package.M)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛM;
 [GoMethodHost(typeof(lib_package.Stepper)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛStepper;
@@ -181,6 +190,10 @@ partial class libᴛCounted {
 partial class libᴛCounter {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Decode(this ref Counter c) => lib_package.Decode⁔(ref c);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string seal(this ref Counter c) => lib_package.seal⁔(ref c);
+}
+partial class libᴛDoor {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name(this Door d) => lib_package.Name⁔(d);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string @lock(this Door d) => lib_package.lock⁔(d);
 }
 partial class libᴛFieldBox {
     [global::go.GoPromoted(Depth = 2)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Decode(this FieldBox recvᴛ) => lib_package.Decode⁔(recvᴛ);

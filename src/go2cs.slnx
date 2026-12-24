@@ -289,6 +289,8 @@
     <Project Path="tests/Behavioral/AdapterOfSameNamePackage/client/AdapterOfSameNamePackage.client.csproj" />
     <Project Path="tests/Behavioral/AdapterOfSameNamePackage/kem/crypto/AdapterOfSameNamePackage.kem.crypto.csproj" />
     <Project Path="tests/Behavioral/AdapterOfSameNamePackage/smithy/http/AdapterOfSameNamePackage.smithy.http.csproj" />
+    <Project Path="tests/Behavioral/AliasOverHiddenWitness/AliasOverHiddenWitness.csproj" />
+    <Project Path="tests/Behavioral/AliasOverHiddenWitness/lib/AliasOverHiddenWitness.lib.csproj" />
     <Project Path="tests/Behavioral/AliasPromotedCollidingField/AliasPromotedCollidingField.csproj" />
     <Project Path="tests/Behavioral/AliasPromotedCollidingField/lib/AliasPromotedCollidingField.lib.csproj" />
     <Project Path="tests/Behavioral/AnonInterfaceConversion/AnonInterfaceConversion.csproj" />
@@ -532,6 +534,8 @@
     <Project Path="tests/Behavioral/GenericHomePairs/lib/GenericHomePairs.lib.csproj" />
     <Project Path="tests/Behavioral/GenericInterfaceBelowEmbeds/GenericInterfaceBelowEmbeds.csproj" />
     <Project Path="tests/Behavioral/GenericLocalTypeNames/GenericLocalTypeNames.csproj" />
+    <Project Path="tests/Behavioral/GenericPointerToLiteralAssert/GenericPointerToLiteralAssert.csproj" />
+    <Project Path="tests/Behavioral/GenericPointerToLiteralAssert/lib/GenericPointerToLiteralAssert.lib.csproj" />
     <Project Path="tests/Behavioral/GenericUnsafeLayout/GenericUnsafeLayout.csproj" />
     <Project Path="tests/Behavioral/GoTestProgramShapes/GoTestProgramShapes.csproj" />
     <Project Path="tests/Behavioral/GenericStringConstConcatArg/GenericStringConstConcatArg.csproj" />
@@ -549,6 +553,8 @@
     <Project Path="tests/Behavioral/LiteralTypeSpellings/LiteralTypeSpellings.csproj" />
     <Project Path="tests/Behavioral/LocalTypeLift/LocalTypeLift.csproj" />
     <Project Path="tests/Behavioral/MakeFuncGoroutine/MakeFuncGoroutine.csproj" />
+    <Project Path="tests/Behavioral/MathExpBits/MathExpBits.csproj" />
+    <Project Path="tests/Behavioral/MathLogBits/MathLogBits.csproj" />
     <Project Path="tests/Behavioral/MethodExprArguments/MethodExprArguments.csproj" />
     <Project Path="tests/Behavioral/NamedConstComparedType/NamedConstComparedType.csproj" />
     <Project Path="tests/Behavioral/NamedFuncTupleResult/NamedFuncTupleResult.csproj" />
@@ -586,6 +592,7 @@
     <Project Path="tests/Behavioral/PointerToLiteralAssert/PointerToLiteralAssert.csproj" />
     <Project Path="tests/Behavioral/PointerToWitnessedGeneric/PointerToWitnessedGeneric.csproj" />
     <Project Path="tests/Behavioral/PointerToWitnessedGeneric/lib/PointerToWitnessedGeneric.lib.csproj" />
+    <Project Path="tests/Behavioral/PointerVariableNumberRefused/PointerVariableNumberRefused.csproj" />
     <Project Path="tests/Behavioral/PromotedForeignDepth/PromotedForeignDepth.csproj" />
     <Project Path="tests/Behavioral/PromotedForeignDepth/lib/PromotedForeignDepth.lib.csproj" />
     <Project Path="tests/Behavioral/PromotedForeignDepth/lib2/PromotedForeignDepth.lib2.csproj" />
@@ -797,8 +804,13 @@
     <Project Path="tests/Behavioral/ReflectCopyArrayElements/ReflectCopyArrayElements.csproj" />
     <Project Path="tests/Behavioral/ReflectDefinedArraySlices/ReflectDefinedArraySlices.csproj" />
     <Project Path="tests/Behavioral/ReflectFieldByNameFunc/ReflectFieldByNameFunc.csproj" />
+    <Project Path="tests/Behavioral/ReflectStructOfUnexported/ReflectStructOfUnexported.csproj" />
+    <Project Path="tests/Behavioral/ReflectStructOfUnexported/other/ReflectStructOfUnexported.other.csproj" />
+    <Project Path="tests/Behavioral/ReflectStructOfUnexported/sub/ReflectStructOfUnexported.sub.csproj" />
+    <Project Path="tests/Behavioral/RepointedParamNamedAsPackage/RepointedParamNamedAsPackage.csproj" />
     <Project Path="tests/Behavioral/RootPackageName/RootPackageName.csproj" />
     <Project Path="tests/Behavioral/RootPackageNameLib/RootPackageNameLib.csproj" />
+    <Project Path="tests/Behavioral/RuneStringConstraint/RuneStringConstraint.csproj" />
     <Project Path="tests/Behavioral/SameNameImportAlias/SameNameImportAlias.csproj" />
     <Project Path="tests/Behavioral/SameNameImportAlias/a/foo/SameNameImportAlias.a.foo.csproj" />
     <Project Path="tests/Behavioral/SameNameImportAlias/b/foo/SameNameImportAlias.b.foo.csproj" />
@@ -918,6 +930,7 @@
     <Project Path="tests/Behavioral/DottedModulePath/DottedModulePath.csproj" />
     <Project Path="tests/Behavioral/DottedModulePath/dotted/example.com.dotted.v2.csproj" />
     <Project Path="tests/Behavioral/DynamicInterfaceKeywordMethod/DynamicInterfaceKeywordMethod.csproj" />
+    <Project Path="tests/Behavioral/DynamicInterfaceKeywordMethod/lib/DynamicInterfaceKeywordMethod.lib.csproj" />
     <Project Path="tests/Behavioral/DynIfaceParamNameCollision/DynIfaceParamNameCollision.csproj" />
     <Project Path="tests/Behavioral/ElementAddressCompare/ElementAddressCompare.csproj" />
     <Project Path="tests/Behavioral/ElementAddressUnsignedIndex/ElementAddressUnsignedIndex.csproj" />
@@ -964,6 +977,8 @@
     <Project Path="tests/Behavioral/ExplicitAddressReceiverWrites/ExplicitAddressReceiverWrites.csproj" />
     <Project Path="tests/Behavioral/ExportedAliasUnexportedTarget/ExportedAliasUnexportedTarget.csproj" />
     <Project Path="tests/Behavioral/ExportedAliasUnexportedTarget/aliaslib/ExportedAliasUnexportedTarget.aliaslib.csproj" />
+    <Project Path="tests/Behavioral/ExportedEmptyStructAlias/ExportedEmptyStructAlias.csproj" />
+    <Project Path="tests/Behavioral/ExportedEmptyStructAlias/lib/ExportedEmptyStructAlias.lib.csproj" />
     <Project Path="tests/Behavioral/ExportedFieldTypeArgUnexported/ExportedFieldTypeArgUnexported.csproj" />
     <Project Path="tests/Behavioral/ExportedFieldTypeArgUnexported/lib/ExportedFieldTypeArgUnexported.lib.csproj" />
     <Project Path="tests/Behavioral/ExportedFuncOfUnexportedFuncType/ExportedFuncOfUnexportedFuncType.csproj" />
@@ -1064,6 +1079,9 @@
     <Project Path="tests/Behavioral/ForeignSlicePointerView/dom/ForeignSlicePointerView.dom.csproj" />
     <Project Path="tests/Behavioral/ForeignUnexportedPromotion/ForeignUnexportedPromotion.csproj" />
     <Project Path="tests/Behavioral/ForeignUnexportedPromotion/lib/ForeignUnexportedPromotion.lib.csproj" />
+    <Project Path="tests/Behavioral/ForeignUnnamedStructMove/ForeignUnnamedStructMove.csproj" />
+    <Project Path="tests/Behavioral/ForeignUnnamedStructMove/lib/ForeignUnnamedStructMove.lib.csproj" />
+    <Project Path="tests/Behavioral/ForeignUnnamedStructMove/v2/ForeignUnnamedStructMove.v2.csproj" />
     <Project Path="tests/Behavioral/ForeignUnexportedPromotion/mid/ForeignUnexportedPromotion.mid.csproj" />
     <Project Path="tests/Behavioral/ForeignUnexportedPtrEmbed/ForeignUnexportedPtrEmbed.csproj" />
     <Project Path="tests/Behavioral/ForeignUnexportedPtrEmbed/lib/ForeignUnexportedPtrEmbed.lib.csproj" />
@@ -1327,6 +1345,8 @@
     <Project Path="tests/Behavioral/LabeledEmptyStmt/LabeledEmptyStmt.csproj" />
     <Project Path="tests/Behavioral/LabeledSelectBreak/LabeledSelectBreak.csproj" />
     <Project Path="tests/Behavioral/LargeUintptrConst/LargeUintptrConst.csproj" />
+    <Project Path="tests/Behavioral/LaterDeclaredUnnamedStruct/LaterDeclaredUnnamedStruct.csproj" />
+    <Project Path="tests/Behavioral/LaterDeclaredUnnamedStruct/lib/LaterDeclaredUnnamedStruct.lib.csproj" />
     <Project Path="tests/Behavioral/LazyPackageVars/LazyPackageVars.csproj" />
     <Project Path="tests/Behavioral/LazyPackageVars/tables/LazyPackageVars.tables.csproj" />
     <Project Path="tests/Behavioral/LiftAccessibilityTier/LiftAccessibilityTier.csproj" />
@@ -1877,6 +1897,7 @@
     <Project Path="tests/Behavioral/ReflectArrayTypeArgField/lib/ReflectArrayTypeArgField.lib.csproj" />
     <Project Path="tests/Behavioral/ReflectAssignabilityNamed/ReflectAssignabilityNamed.csproj" />
     <Project Path="tests/Behavioral/ReflectBridgeClosure/ReflectBridgeClosure.csproj" />
+    <Project Path="tests/Behavioral/ReflectCallChanDir/ReflectCallChanDir.csproj" />
     <Project Path="tests/Behavioral/ReflectChanDirection/ReflectChanDirection.csproj" />
     <Project Path="tests/Behavioral/ReflectChanNarrowing/ReflectChanNarrowing.csproj" />
     <Project Path="tests/Behavioral/ReflectConvertAssignable/ReflectConvertAssignable.csproj" />
@@ -1985,6 +2006,9 @@
     <Project Path="tests/Behavioral/SameNameDeepInterfaceEmbed/SameNameDeepInterfaceEmbed.csproj" />
     <Project Path="tests/Behavioral/SameNameDeepInterfaceEmbed/lib/SameNameDeepInterfaceEmbed.lib.csproj" />
     <Project Path="tests/Behavioral/SameNameDeepInterfaceEmbed/shapes/SameNameDeepInterfaceEmbed.shapes.csproj" />
+    <Project Path="tests/Behavioral/SameNamedImportAlias/SameNamedImportAlias.csproj" />
+    <Project Path="tests/Behavioral/SameNamedImportAlias/ersatz/SameNamedImportAlias.ersatz.csproj" />
+    <Project Path="tests/Behavioral/SameNamedImportAlias/other/ersatz/SameNamedImportAlias.other.ersatz.csproj" />
     <Project Path="tests/Behavioral/SameNameInterfaceEmbed/SameNameInterfaceEmbed.csproj" />
     <Project Path="tests/Behavioral/SameNameInterfaceEmbed/shapes/SameNameInterfaceEmbed.shapes.csproj" />
     <Project Path="tests/Behavioral/SameNameInterfaceEmbed/wire/SameNameInterfaceEmbed.wire.csproj" />
@@ -2154,6 +2178,7 @@
     <Project Path="tests/Behavioral/TermMethodIndirectBinding/lib/TermMethodIndirectBinding.lib.csproj" />
     <Project Path="tests/Behavioral/TestingStructZeroLiteral/TestingStructZeroLiteral.csproj" />
     <Project Path="tests/Behavioral/TerminatingSwitchDefaultFallthrough/TerminatingSwitchDefaultFallthrough.csproj" />
+    <Project Path="tests/Behavioral/TestingInProgram/TestingInProgram.csproj" />
     <Project Path="tests/Behavioral/ThisRefReceiverTC0/ThisRefReceiverTC0.csproj" />
     <Project Path="tests/Behavioral/TlsClientSuiteOrder/TlsClientSuiteOrder.csproj" />
     <Project Path="tests/Behavioral/TokenOwnerUnderCollection/TokenOwnerUnderCollection.csproj" />
@@ -2200,6 +2225,7 @@
     <Project Path="tests/Behavioral/TypedNilPtrArrayDims/TypedNilPtrArrayDims.csproj" />
     <Project Path="tests/Behavioral/TypeConversionReturnType/TypeConversionReturnType.csproj" />
     <Project Path="tests/Behavioral/TypeInference/TypeInference.csproj" />
+    <Project Path="tests/Behavioral/TypeNamedAsPackage/TypeNamedAsPackage.csproj" />
     <Project Path="tests/Behavioral/TypeNamedSystem/TypeNamedSystem.csproj" />
     <Project Path="tests/Behavioral/TypeNamedSystem/alias/TypeNamedSystem.alias.csproj" />
     <Project Path="tests/Behavioral/TypeNamedSystem/api/TypeNamedSystem.api.csproj" />

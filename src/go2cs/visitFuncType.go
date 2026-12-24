@@ -88,7 +88,7 @@ func (v *Visitor) writeFuncTypeDelegate(renderSignature func() (string, string),
 	}
 
 	v.writePendingTypeDoc(target)
-	v.writeString(target, "%s%s%s delegate %s %s%s(%s)%s;", localName, resultDims, access, resultsSignature, name, typeParams, parameterSignature, constraints)
+	v.writeString(target, "%s%s%s delegate %s %s%s(%s)%s;", localName, resultDims, access, resultsSignature, getSanitizedIdentifier(name), typeParams, parameterSignature, constraints)
 	target.WriteString(v.newline)
 	finish()
 }

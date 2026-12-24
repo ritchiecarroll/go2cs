@@ -90,6 +90,7 @@ using static go.main_package;
 [assembly: GoImplement(typeof(box<>), typeof(go.SealedInterfaceThroughEmbed.lib_package.Sealed))]
 [assembly: GoImplement(typeof(box<>), typeof(go.SealedInterfaceThroughEmbed.lib_package.Sealed), Pointer = true)]
 [assembly: GoImplement(typeof(counterBox<>), typeof(go.SealedInterfaceThroughEmbed.lib_package.Sealed), Pointer = true)]
+[assembly: GoImplement(typeof(gated<>), typeof(go.SealedInterfaceThroughEmbed.lib_package.Gate), Promoted = true)]
 [assembly: GoImplement(typeof(overMidBox<>), typeof(go.SealedInterfaceThroughEmbed.lib_package.Sealed), Promoted = true)]
 [assembly: GoImplement(typeof(ownGeneric<>), typeof(go.SealedInterfaceThroughEmbed.lib_package.Sealed))]
 [assembly: GoImplement(typeof(ownGeneric<>), typeof(go.SealedInterfaceThroughEmbed.lib_package.Sealed), Pointer = true)]
@@ -102,6 +103,9 @@ using static go.main_package;
 [assembly: GoImplement<PointerDoc, go.SealedInterfaceThroughEmbed.lib_package.Sealed>]
 [assembly: GoImplement<Sealed, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Promoted = true)]
 [assembly: GoImplement<Step, go.SealedInterfaceThroughEmbed.lib_package.Step>(Promoted = true)]
+[assembly: GoImplement<belowHall, go.SealedInterfaceThroughEmbed.lib_package.Gate>(Pointer = true)]
+[assembly: GoImplement<belowHall, go.SealedInterfaceThroughEmbed.lib_package.Gate>(Promoted = true)]
+[assembly: GoImplement<belowHall, go.SealedInterfaceThroughEmbed.lib_package.Gate>]
 [assembly: GoImplement<besideCounted, go.SealedInterfaceThroughEmbed.lib_package.Marked>(Pointer = true)]
 [assembly: GoImplement<besideCounted, go.SealedInterfaceThroughEmbed.lib_package.Marked>]
 [assembly: GoImplement<besideCounted, go.SealedInterfaceThroughEmbed.lib_package.Marker>(Pointer = true)]
@@ -126,8 +130,13 @@ using static go.main_package;
 [assembly: GoImplement<extra, Mine>(Pointer = true)]
 [assembly: GoImplement<extra, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Pointer = true)]
 [assembly: GoImplement<extra, go.SealedInterfaceThroughEmbed.lib_package.Sealed>]
+[assembly: GoImplement<gated<nint>, go.SealedInterfaceThroughEmbed.lib_package.Gate>(Pointer = true)]
+[assembly: GoImplement<gated<nint>, go.SealedInterfaceThroughEmbed.lib_package.Gate>]
 [assembly: GoImplement<go.SealedInterfaceThroughEmbed.mid_package.OpenBox, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Pointer = true)]
 [assembly: GoImplement<holder, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Promoted = true)]
+[assembly: GoImplement<inHall, go.SealedInterfaceThroughEmbed.lib_package.Gate>(Pointer = true)]
+[assembly: GoImplement<inHall, go.SealedInterfaceThroughEmbed.lib_package.Gate>(Promoted = true)]
+[assembly: GoImplement<inHall, go.SealedInterfaceThroughEmbed.lib_package.Gate>]
 [assembly: GoImplement<main_local, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Pointer = true)]
 [assembly: GoImplement<main_local, go.SealedInterfaceThroughEmbed.lib_package.Sealed>]
 [assembly: GoImplement<marked, go.SealedInterfaceThroughEmbed.lib_package.Marker>(Pointer = true)]
@@ -232,7 +241,7 @@ using static go.main_package;
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("behind.go", "behind.cs", "AF9KAAkKAEZEAAkKoAAfHKAAGwSCgpSCgoKCgoKCgoKCgoKCgoKCgoKEhJqCgpSCgoKClIKClIKClJQ=")]
 [assembly: GoPositionMap("beside.go", "beside.cs", "ACQsgoKCgoIAHiSCgoKCgoKUgqiCpoKCgoKCgoKClIKCgoKCgoKCgoKClIKUgoKmppQ=")]
-[assembly: GoPositionMap("main.go", "main.cs", "ACs2gtoAGzIAESYAFSoAMVKCgoLmgpSCgoKCgpSCgpSCgoKUgoKCgoKUgoKClIKSgoKCgoKUgoKCgoKCgoKCgoKCgoKUgoKCgoKCgoKCgoKCgoKCgoKUgoKChISUgpSCgpQ=")]
+[assembly: GoPositionMap("main.go", "main.cs", "ACs2gtoAGzIAESYAFSoAMVKCgoLmgpSCgoKCgpSCgpSCgoKUgoKCgoKUgoKClIKSgoKCgoKUgoKCgoKCgoKCgoKCgoKUgoKCgoKCgoKCgoKCgoKCgoKUgoKChISUgpSCgpSCAA0WgoKCgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -251,6 +260,7 @@ public static partial class main_package
     internal partial interface sealer {}
     [GoLocalName("local")] internal partial struct behindField_local {}
     internal partial struct behindField_value {}
+    internal partial struct belowHall {}
     [GoValueClone("value")] internal partial struct besideBox<T> {}
     internal partial struct besideCounted {}
     internal partial struct besideInterface {}
@@ -266,8 +276,10 @@ public static partial class main_package
     internal partial struct deep {}
     [GoValueClone("value")] internal partial struct docBox<T> {}
     internal partial struct extra {}
+    [GoValueClone("value")] internal partial struct gated<T> {}
     internal partial struct hiddenByField {}
     internal partial struct holder {}
+    internal partial struct inHall {}
     internal partial struct keepsBelow<E> {}
     internal partial struct keepsHolder<E> {}
     [GoLocalName("local")] internal partial struct main_local {}

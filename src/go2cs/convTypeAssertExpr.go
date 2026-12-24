@@ -362,8 +362,12 @@ func (v *Visitor) assertOverloadIsReachable(pkg *types.Package) bool {
 }
 
 // packageClassNamespace is the C# namespace of the class a package's declarations live in, which is where
-// its `<pkg>_package_asserts` class sits.
+// its `<pkg>_package_asserts` class sits. A main package's is the root one, wherever its directory is.
 func packageClassNamespace(pkg *types.Package) string {
+	if pkg.Name() == "main" {
+		return RootNamespace
+	}
+
 	classPath := convertImportPathToNamespace(pkg.Path(), PackageSuffix)
 	lastDot := strings.LastIndex(classPath, ".")
 
