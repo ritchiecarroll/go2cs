@@ -205,6 +205,9 @@ well-known modules.
   assertion, and for a map literal with such a call among several assignments.
   <!-- Train 39, claude/c4-jan-spread-order eb28bccf62 (row 410, C4); row SpreadCalleeOrder, spreadtwice.go. In every
        release (C4). 3,887 random statements: 446 wrong before, 21 after, all of forms that Known issues lists. -->
+- **A deferred call with sixteen arguments or more keeps the receiver it was given.** `defer t.report(…)` and `go t.report(…)`
+  read `t` when the call ran, so a later change to `t` showed in it. With seventeen arguments or more many forms did not build.
+  <!-- Train 39, claude/c1-jan-defer-many-args cef4c5f209 (row 429, C1). Found by the A reviewer (J126). -->
 - **Arrays are copied where Go copies them.** With `m` a `map[string][2]int`, `if v, ok := m[k]; ok { v[0] = 9 }` wrote
   into the map, and so did a generic cache whose `Get` returns `v, ok`. A map element, a slice element and a pointer
   target that hold an array now take the value in place or as a copy, as Go does: after `m[k] = arr`, a change to `arr`
@@ -1562,6 +1565,15 @@ group, which go2cs refuses by name.
   assignments and as the second value of a `...T` parameter.
   <!-- Train 39, coord/day-joined-literals 328fdc25ee (row 413, COORD); row NamedStringConcat, joined.go. The published
        1.26.11.1 stops with CS0029 and CS1503. -->
+- `f(&*p)` builds, and so does `defer h.set(false)` for a parameter of your own bool type, `v << (Big & 7)` with a constant past
+  64 bits, and a package where an unexported variable and an exported type share one unnamed struct type.
+  <!-- Train 39, claude/c2-jan-small-builds 5993cc6b7d (row 428, C2); rows ReAddressedPointer, AnonLiftPublicMember,
+       WideConstMaskInt, DeferNamedBool. Red at the published 1.26.11.1 (COORD's probes of 2026-12-24, and C2). -->
+- A type defined over another package's array type builds (`type arr lib.Arr`), and so do a method that a generic embedded
+  struct promotes behind an interface, `go x.get()` for such a method with a result, and a conversion between structs with
+  several unnamed struct fields.
+  <!-- Train 39, C1: claude/c1-jan-foreign-array-type 6add5e716a (row 432), claude/c1-jan-generic-embed 8e675d50ba (row
+       431), claude/c1-jan-nested-lift-record 9669ce7fc5 (row 430). CS0246, CS0029, CS1929 and GO2CS0010 before. -->
 - A conversion between two struct types that are both defined over a third one, `tea.KeyReleaseMsg(k)` with `k` a
   `tea.KeyPressMsg`, builds in every combination of packages.
   <!-- Train 39, claude/c1-jan-foreign-defined-pair 962998a5ca (row 420, C1); row ForeignDefinedPairConversion. CS0030 before;
@@ -2726,6 +2738,7 @@ changes the announcement names.
 | fdccea9499 | Map literal entries, multi-value calls, comma-ok forms, slice conversions and a `switch` over an array read their operands when Go does. |
 | 21a8fa2709 | A `:=` that reuses a variable stores after reads through a field, a slice and a type parameter too; `&Count` of a dot-imported variable is that variable's address. |
 | 2916b65899 | Two calls whose results each spread into another call, in one statement, keep what stands to their left ahead of them. |
+| 51dff95b05 | A deferred or `go` call of sixteen arguments or more takes its receiver and arguments when the statement runs, and builds at any number. |
 
 ### Generic code
 
@@ -2831,6 +2844,8 @@ changes the announcement names.
 | 9a4b37c789 | A conversion to another package's type builds beside a type of the same name in your package. |
 | de5ce7e3da, 84bc0bf84d | A type defined over a struct named `file`, `required`, `scoped` or `await` has its fields; a package variable named by a C# keyword builds with a large value. |
 | 076d229289 | Joined string constants build as a value of your own string type in a tuple, among several results and as a later value of a `...T` parameter. |
+| d355b52c68 | `f(&*p)`, `defer h.set(false)` for your own bool type, a mask of a constant past 64 bits as a shift count, and an unnamed type shared by an unexported variable and an exported type build. |
+| c9fc399560, a329f678ad, 0b2a425ee2 | Conversions between structs with several unnamed struct fields, a method promoted through a generic embedded struct behind an interface, and a type defined over another package's array type build. |
 | 0274adc644 | A conversion between two struct types that are both defined over a third one builds. |
 | be4bbb194e | A variadic parameter named like the package of its element's type builds. |
 | 6516d714ed, bea68ffd47 | A generic function under another package's constraint of methods and a pointer converts; `package_info.cs` imports each package that its generic clauses name. |
