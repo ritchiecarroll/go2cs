@@ -1006,6 +1006,11 @@ These are for code that uses `reflect` or `unsafe`. Most of them gave another an
   <!-- Train 39, claude/c1-jan-receiver-key 1ecb93f1b9 (row 407, C1); row GenericReceiversSameMethod. The A reviewer: 12
        units word by word, 69 words right that were wrong, none the other way. The type of a BOUND method,
        ValueOf(v).Method(i).Type(), still lacks both, for every type (J154). -->
+- **A promoted method and a method expression give their array lengths to `reflect`.** `reflect.TypeOf(v).Method(i).Type` for a method
+  that an embedded type declares, `func (*Base) Sum(a *[3]int, r *int) error`, had none, so a `net/rpc` server that registered
+  such a type stopped at a call with an array argument.
+  <!-- Train 39, claude/c1-jan-method-lengths 454c19d3fe (row 452, C1); row MethodTypeArrayLengths, GolibTests MethodFormDimsTests.
+       1.26.11.1 answered the client with an error. What it costs in comparisons with the type of a nil func is on Known issues. -->
 - **Each type has a pointer number of its own.** `reflect.ValueOf(t).Pointer()`, with `t` a `reflect.Type`, was made from
   the first letters of the type's name, so `main.User` and `main.UserID` had one number. A table that a library keeps by
   that number, as `ugorji/go/codec` does for the types it encodes, could give one type the entry of the other.
@@ -2815,6 +2820,7 @@ changes the announcement names.
 | 18d66e199d | Two generic types with a method of one name keep their own channel directions and array lengths in the method's type. |
 | c625a20a92 | `reflect.ValueOf(t).Pointer()` of a type is a number of that type alone, which ugorji/go/codec keys its functions by. |
 | c218f63bc5 | The two words of an interface variable can be read through `(*[2]uintptr)(unsafe.Pointer(&i))`, as zerolog does to find a nil pointer in it. |
+| c2699e311a | A promoted method and a method expression carry the array lengths of their parameters and results to `reflect`; `net/rpc` calls such a method. |
 
 ### Go's order of evaluation
 
