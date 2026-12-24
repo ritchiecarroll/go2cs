@@ -2202,6 +2202,8 @@
     <Project Path="tests/Behavioral/TestingStructZeroLiteral/TestingStructZeroLiteral.csproj" />
     <Project Path="tests/Behavioral/TerminatingSwitchDefaultFallthrough/TerminatingSwitchDefaultFallthrough.csproj" />
     <Project Path="tests/Behavioral/TestingInProgram/TestingInProgram.csproj" />
+    <Project Path="tests/Behavioral/TestingTBEmbed/TestingTBEmbed.csproj" />
+    <Project Path="tests/Behavioral/TestingTBEmbed/lib/TestingTBEmbed.lib.csproj" />
     <Project Path="tests/Behavioral/ThisRefReceiverTC0/ThisRefReceiverTC0.csproj" />
     <Project Path="tests/Behavioral/TlsClientSuiteOrder/TlsClientSuiteOrder.csproj" />
     <Project Path="tests/Behavioral/TokenOwnerUnderCollection/TokenOwnerUnderCollection.csproj" />
