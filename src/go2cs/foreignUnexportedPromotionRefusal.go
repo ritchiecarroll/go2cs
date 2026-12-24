@@ -26,8 +26,7 @@
 // Two shapes of (a) and (b) are refused, because the adapter cannot make the call:
 //   - The embeds cross a field the converting package cannot reach, an unexported field of another package
 //     (`type T struct{ impl }` in lib, embedded in main). A promotion through an embedded INTERFACE field crosses one the
-//     same way, and is refused with it, unless a struct of lib's that main can reach has the method in C# from an interface
-//     further down (holderPromotes). Where every field is reachable that promotion needs no record: the adapter forwards
+//     same way, and is refused with it. Where every field is reachable that promotion needs no record: the adapter forwards
 //     to the field's interface member, which is public in C# and dispatches to the dynamic value's own method, the method
 //     Go calls (crypto/internal/rand's reader embeds drbg.DefaultReader and is converted to it).
 //   - The method belongs to a generic type and its signature names that type's own parameters (`func (Of[T]) v() T`).
@@ -768,15 +767,6 @@ func unexportedMethodsOfOthers(source, target types.Type, current *types.Package
 			// right only where it can reach every field on it.
 			promotion := foreignUnexportedPromotion{promoted: promoted, path: path, unreachable: unreachable}
 
-			if holder, reached := unreachableFieldHolder(source, path, current); holder != nil && !sameAssembly(holder.Obj().Pkg(), current) && holderPromotes(holder, promoted) {
-				// The type that holds the field has the method in its own package's assembly, as below. One of this package's,
-				// declared over such a type (`type D lib.Outer`), has none.
-				promotion.path = path[:reached]
-				promotion.forwarded = true
-				promotion.unreachable = nil
-				promotion.namesTypeParameter = mentionsTypeParam(promoted.Origin().Type(), map[types.Type]bool{})
-			}
-
 			if unreachable != nil || embeddedInterfaceMethodNeedsRecord(source, promoted, current) {
 				promotions = append(promotions, promotion)
 				answers = true
@@ -875,14 +865,6 @@ func hasUnexportedRival(source types.Type, met *types.Func) bool {
 // internals to it: the package itself, or the package an external test package tests.
 func sameAssembly(pkg, current *types.Package) bool {
 	return pkg == current || strings.TrimSuffix(pkg.Path(), "_test") == strings.TrimSuffix(current.Path(), "_test")
-}
-
-// holderPromotes reports whether the assembly of holder's package has method, which holder promotes from an interface below an
-// unexported embed, on holder: as a member of the interface holder implements, or as a forwarder.
-func holderPromotes(holder *types.Named, method *types.Func) bool {
-	return slices.ContainsFunc(deepPromotedInterfaces(selfInstantiatedType(holder.Origin()), holder.Obj().Pkg()), func(deep deepPromoted) bool {
-		return deep.member || slices.ContainsFunc(deep.methods, func(promoted *types.Func) bool { return promoted.Id() == method.Id() })
-	})
 }
 
 // lookupMethod is the method t has for promoted's name in promoted's package.

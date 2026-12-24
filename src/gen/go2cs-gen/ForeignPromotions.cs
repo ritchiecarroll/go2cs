@@ -179,18 +179,6 @@ internal sealed class ForeignPromotions(GeneratorExecutionContext context)
                 continue;
             }
 
-            // Another package's struct that has the method from an interface below an embed this assembly cannot name
-            // implements that interface.
-            if (record.Forwarded && NameableInterfaceMember(declarer, member) is { } implemented &&
-                NameableInterfaceMember(openHops.Length > 0 ? (INamedTypeSymbol)openHops[^1].Type : declarer.OriginalDefinition, member) is { } openImplemented)
-            {
-                return new Call(record with { Forwarded = false }, hops, openHops, implemented, openImplemented);
-            }
-
-            // Where this assembly cannot name the interface either, the struct's own public method implements it.
-            if (record.Forwarded && ImplementsPublicly(declarer, member))
-                return new Call(record with { Forwarded = false }, hops, openHops, (string?)null);
-
             // An interface can hold two unexported methods of one name, each of its own package: a method implements the
             // member its own package declares.
             if (SymbolEqualityComparer.Default.Equals(PackageOf(declarer), PackageOf(member.ContainingType)))
@@ -278,19 +266,6 @@ internal sealed class ForeignPromotions(GeneratorExecutionContext context)
         held.GetAllBaseInterfaces(context.Compilation).Concat([held]).OfType<INamedTypeSymbol>().FirstOrDefault(iface =>
             SymbolEqualityComparer.Default.Equals(PackageOf(iface), PackageOf(member.ContainingType)) &&
             iface.GetMembers(member.Name).OfType<IMethodSymbol>().Any(method => !method.IsStatic));
-
-    // The same of the interfaces this assembly can name.
-    private INamedTypeSymbol? NameableInterfaceMember(INamedTypeSymbol held, IMethodSymbol member) =>
-        held.AllInterfaces.FirstOrDefault(iface =>
-            SymbolEqualityComparer.Default.Equals(PackageOf(iface), PackageOf(member.ContainingType)) &&
-            iface.GetMembers(member.Name).OfType<IMethodSymbol>().Any(method => !method.IsStatic) &&
-            context.Compilation.IsSymbolAccessibleWithin(iface, context.Compilation.Assembly));
-
-    // Whether type has a public method of member's name that implements an interface of member's own package.
-    private static bool ImplementsPublicly(INamedTypeSymbol type, IMethodSymbol member) =>
-        type.AllInterfaces.Where(iface => SymbolEqualityComparer.Default.Equals(PackageOf(iface), PackageOf(member.ContainingType)))
-            .SelectMany(iface => iface.GetMembers(member.Name).OfType<IMethodSymbol>())
-            .Any(method => type.FindImplementationForInterfaceMember(method) is IMethodSymbol { DeclaredAccessibility: Accessibility.Public } own && own.Name == member.Name);
 
     // The embedded fields path names, from type to the type that declares the method; null when one is not found.
     private Hop[]? Hops(ITypeSymbol type, string[] path)
