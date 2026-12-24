@@ -1791,7 +1791,7 @@ group, which go2cs refuses by name.
        before. Found by the A reviewer. -->
 - A variable declared behind a label, `retry: err := open()`, builds where a block ahead of it has one of the same name
   (`github.com/gofrs/flock`).
-  <!-- Train 39, claude/p2-day-label-scope (P2, h4); row GotoLoopVariables (scope.go). CS0136 before, in 1.26.11.1 too. -->
+  <!-- Train 39, 5a4fa45981 (row 506, claude/p2-day-label-scope 61ab7d089f, P2, h4); row GotoLoopVariables (scope.go). CS0136 before, in 1.26.11.1 too. -->
 - `github.com/nats-io/nats.go` builds and runs: publish, subscribe, request, timeouts and drain. A type of a package that is named
   like something in go2cs's runtime, nats.go's `builtin` or a package `slice`, can be stored in an interface.
   <!-- Train 39, claude/c5-adapter-reserved-package 1544f3a918 (row 451, C5); row AdapterOfReservedNamePackage. nats.go v1.56.0
@@ -3226,6 +3226,7 @@ changes the announcement names.
 | db70e38903 | A pointer parameter named like an imported package can be assigned again. |
 | 245cb1be1b | A variable of an unnamed struct type is given to an interface above its declaration, or in another file. |
 | 0b4e194d01 | `[]unsafe.Pointer(nil)` builds. |
+| 5a4fa45981 | A variable declared behind a label builds beside one of the same name in an earlier block. |
 
 ### Code that reads closer to Go
 
