@@ -12,6 +12,10 @@ partial struct M /*num:uint32*/;
 
 partial struct F /*num:float64*/;
 
+partial struct Size /*num:nint*/;
+
+internal static Size huge => /* 1 << 40 */ unchecked((Size)1099511627776);
+
 internal static void show(@string tag, any v) { fmt.Printf("%s %T %v\n"u8, tag, v, v); }
 
 internal static void main() {
@@ -49,6 +53,17 @@ internal static void main() {
     show("w9", (nint)(((300).Rsh((uint64)40)) + 5));
     show("w10", (N)((int64)300 >> 40));
     fmt.Println("w11", (nint)(((nint)unchecked((nint)0x4000000000000000L)).Rsh((uint64)64)), (nint)(((nint)(-unchecked((nint)0x4000000000000000L))).Rsh((uint64)64)), (nint)(((uint64)(unchecked((nuint)0xFFFFFFFFFFFFFFFFUL))).Rsh((uint64)64)));
+    show("w12", ((uint8)((uint8)200 + (uint8)50)).Lsh((int64)(n)));
+    show("w13", (nint)(((int8)((int8)100 + (int8)20)).Lsh((int64)(n))));
+    show("w14", ((uint16)((uint16)3 * (uint16)20000)).Lsh((int64)(n)));
+    show("w15", ((uint8)((uint8)1 << 7 | 1)).Lsh((int64)(n)));
+    show("w16", ((uint8)((uint8)200 - (uint8)1)).Rsh((int64)(n)));
+    fmt.Println("w17", (uint8)(((uint8)((uint8)200 + (uint8)50)).Lsh((int64)(n))) > 255, (uint32)(((uint16)((uint16)60000 + 5000)).Lsh((int64)(n))));
+    show("w18", (Size)unchecked((nint)(1099511627777L)));
+    show("w19", (Size)unchecked((nint)(1099511627776L)));
+    show("w20", (Size)unchecked((nint)(1099511627777L)));
+    var (_, isSize) = ((any)((Size)unchecked((nint)(1099511627777L))))._<Size>(ᐧ);
+    fmt.Println("w21", isSize, new map<any, nint>{[(Size)unchecked((nint)(1099511627777L))] = 5}[(Size)unchecked((nint)(1099511627777L))]);
     int64 b = ((int64)300 >> 40);
     nuint c = ((nuint)300 >> 40);
     uint64 d = ((uint64)300 >> 40);
