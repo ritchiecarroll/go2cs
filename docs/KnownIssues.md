@@ -133,6 +133,43 @@ The rule and its guards are in
      is not (hdr4, hdr5), the second store (hdr3), the copy (hdr2), the workaround for both values of hdr1 (hdr5). The published 1.26.11.1
      panics at the first use of such a header in hdr1 to hdr3. -->
 
+## <a id="zerolog-panics-when-it-logs-an-error"></a>zerolog up to v1.34.0 panics when it logs an error {#zerolog-panics-when-it-logs-an-error}
+
+**Symptom.** A program that uses `github.com/rs/zerolog` v1.18.0 to v1.34.0 builds, and stops at the first error that it
+logs, as in `log.Error().Err(err).Msg("failed")`:
+
+```
+panic: runtime error: unsafe pointer arithmetic on a managed pointer with no address (a Go-layout byte offset into CLR-laid-out storage cannot be honoured)
+```
+
+The same holds for `AnErr`, for `Errs`, and for an error among the values given to `Fields`. A line without an error is
+written as in Go. go2cs 1.26.11.1 does the same.
+
+**Cause.** zerolog asks whether an interface holds a nil pointer by reading its second word as a number,
+`(*[2]uintptr)(unsafe.Pointer(&i))[1] == 0`. An interface is not two words in memory here.
+
+**Workaround.** Use zerolog v1.35.1, which asks `reflect` instead. To stay on an older version, give zerolog the text of the
+error yourself, once, before the first line is logged:
+
+```go
+zerolog.ErrorMarshalFunc = func(err error) interface{} {
+	if err == nil {
+		return nil
+	}
+	return err.Error()
+}
+```
+
+If your program logs errors that are nil pointers, test for those too and return `nil`. In code of your own that has this
+test, read the interface as a struct, `(*words)(unsafe.Pointer(&i)).data == nil` with
+`type words struct{ typ, data unsafe.Pointer }` (1.26.11.1 panics there too), or ask `reflect.ValueOf(i).IsNil()` for the kinds that can be nil.
+<!-- 2026-12-24 (P1, the release hunt on traefik v3.7.16; COORD 20261224T050126Z asked for the entry). isNilValue in
+     zerolog's fields.go, v1.18.0 to v1.34.0; v1.17.2 has no such test, v1.35.1 uses reflect.TypeOf(e).Kind(). Measured
+     converted -recurse, Debug, linux/amd64, against go run (go1.26.12), with the published 1.26.11.1 and at 464c3f097c:
+     both panic in Err with v1.34.0 (probe r51); both print what Go prints with v1.35.1 (r53), and with v1.34.0 and
+     ErrorMarshalFunc, over Err, AnErr, Errs with a nil element, Fields and a nil pointer (r52). The two tests for code of
+     your own over eleven values: probe r55 (1.26.11.1 refuses the struct). The panic is unsafe.cs To, by way of ElementRef. The cure is on January's list. -->
+
 ## <a id="some-stores-through-a-slice-or-string-header-are-lost"></a>Some stores through a slice or string header are lost {#some-stores-through-a-slice-or-string-header-are-lost}
 
 Go code can view a slice as its header, `h := (*reflect.SliceHeader)(unsafe.Pointer(&b))`, and change the slice by
@@ -3193,6 +3230,22 @@ its packages: `go list ./...` prints the import paths, and none should end in `_
      Found when client-go's 1,919 test rows were counted at 65e2f23e4c: 11 belong to kubernetes_test, and with the folder
      renamed all 11 equal go test. A module of four packages, one of them a test-only folder and one an imported folder of
      such a name, was converted to see the two symptoms. The cure is J38. -->
+
+## <a id="a-replace-with-a-fork-that-keeps-its-own-module-name"></a>A `replace` with a fork that keeps its own module name converts, and its C# does not build {#a-replace-with-a-fork-that-keeps-its-own-module-name}
+
+**Symptom.** A `go.mod` replaces a module with a fork, and the fork's own `go.mod` names the fork: traefik has
+`replace github.com/gorilla/mux => github.com/containous/mux`, whose module line reads `module github.com/containous/mux`.
+The module converts with `-recurse`. The build of the C# stops with `CS0234`, that the replaced module's name does not exist
+in its namespace. go2cs 1.26.11.1 does the same.
+
+**Cause.** go2cs names the fork's packages after the fork's module line, and the code that uses them after its own imports.
+
+**Workaround.** Copy the fork, write the replaced module's name in the copy's module line
+(`go mod edit -module github.com/gorilla/mux`, run in the copy), and replace with the copy:
+`replace github.com/gorilla/mux => ./mux`.
+<!-- 2026-12-24 (P1, the release hunt on traefik v3.7.16; COORD 20261224T050126Z asked for the entry). Two modules, linux/amd64,
+     with the published 1.26.11.1 and at 464c3f097c: the fork that names itself is CS0234 with both (probe r33), the fork that
+     names the replaced module builds with both and prints what Go prints (r34). On January's list. -->
 
 ## <a id="a-module-with-a-vendor-folder-does-not-build"></a>A module with a `vendor` folder converts, and its C# does not build {#a-module-with-a-vendor-folder-does-not-build}
 
