@@ -586,6 +586,11 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 
 			for li, expr := range cc.List {
 				needAreEqualClose := false
+				ifaceLabelTag := ""
+
+				if !usePattenMatch && tag != nil && !tagNeedsAreEqual {
+					ifaceLabelTag = v.switchTagForInterfaceLabel(tag, expr, exprVarName)
+				}
 
 				// Where this label's comparison starts, after the ` || ` that joins it to the one before.
 				labelStart := cond.Len()
@@ -610,7 +615,7 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 				// (namedUnnamedStructComparison): the unnamed one is cast to the named type.
 				tagOperand, labelCast := exprVarName, ""
 
-				if tag != nil && !usePattenMatch && !tagNeedsAreEqual {
+				if tag != nil && !usePattenMatch && !tagNeedsAreEqual && ifaceLabelTag == "" {
 					if namedName, tagIsUnnamed, ok := v.namedUnnamedStructCase(tag, expr); ok {
 						if tagIsUnnamed {
 							tagOperand = "(" + namedName + ")" + exprVarName
@@ -631,6 +636,9 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 						} else if tagNeedsAreEqual {
 							cond.WriteString(fmt.Sprintf("AreEqual(%s, ", exprVarName))
 							needAreEqualClose = true
+						} else if ifaceLabelTag != "" {
+							cond.WriteString(fmt.Sprintf("AreEqual(%s, ", ifaceLabelTag))
+							needAreEqualClose = true
 						} else {
 							cond.WriteString(tagOperand)
 							cond.WriteString(" == ")
@@ -645,6 +653,9 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 						if tag != nil {
 							if tagNeedsAreEqual {
 								cond.WriteString(fmt.Sprintf("AreEqual(%s, ", exprVarName))
+								needAreEqualClose = true
+							} else if ifaceLabelTag != "" {
+								cond.WriteString(fmt.Sprintf("AreEqual(%s, ", ifaceLabelTag))
 								needAreEqualClose = true
 							} else {
 								cond.WriteString(tagOperand)
@@ -1893,4 +1904,32 @@ func caseLabelAsEqualityOperand(label string) string {
 // as golib's untyped wrapper, though go/types gives a switch tag its default type.
 func (v *Visitor) isUntypedConstant(expr ast.Expr) bool {
 	return v.info.Types[expr].Value != nil && v.onlyUntypedConstants(expr)
+}
+
+// switchTagForInterfaceLabel gives the tag as the left operand of an AreEqual where the tag is concrete and the label is
+// an interface (`switch f { case zero:` with `var zero Value`, goja's builtin_function.go), or "" for any other pair. Go
+// compares them as `f == zero` does: by the interface's dynamic type and value. No C# `==` takes the pair (CS0019), and
+// a pointer tag takes the treatment that comparison gives it (convBinaryExpr).
+func (v *Visitor) switchTagForInterfaceLabel(tag, label ast.Expr, tagName string) string {
+	tagType, labelType := v.getType(tag, false), v.getType(label, false)
+
+	if tagType == nil || labelType == nil {
+		return ""
+	}
+
+	if labelIsInterface, _ := isInterface(labelType); !labelIsInterface {
+		return ""
+	}
+
+	if tagIsInterface, _ := isInterface(tagType); tagIsInterface {
+		return ""
+	}
+
+	tagName = v.applyUntypedConstBoxCast(tag, tagName)
+
+	if isPointer(tagType) || chanDirCargoName(tagType) != "" {
+		tagName = v.boxPointerIntoEmptyInterface(labelType, tag, tagName)
+	}
+
+	return tagName
 }
