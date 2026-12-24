@@ -574,7 +574,7 @@ well-known modules.
   An assertion also holds where the unexported method comes from an interface below a struct or a field of its name, as for
   a wrapper `type Outer struct{ Span }` over `type Span struct{ trace.Span }` of go.opentelemetry.io, and a method
   `m` of your own is not taken for another package's `m` below an embed.
-  <!-- claude/p2-day-own-name-hidden-2 (P2, J89, J103, J146; with P1's rule for J109); rows SealedInterfaceThroughEmbed
+  <!-- Train 39, e946880a15 (row 500, claude/p2-day-own-name-hidden-2 14c23ec7ca, P2, J89, J103, J146; with P1's rule for J109); rows SealedInterfaceThroughEmbed
        (behind.go, beside.go) and SameNameWrapperHiddenMethod. -->
 - **`interface{}` as a type argument is `any`.** For a value of type `Set[any]`, `v.(Set[interface{}])` read false, and
   `case Set[interface{}]:` did not match. The same held inside `[]Set[interface{}]` and in a map. Where the two met in one
@@ -3004,6 +3004,7 @@ changes the announcement names.
 | d2827d0530 | `testing.Testing()` is false in a program that is not a test; the package has its missing names. |
 | 42b718d19c | Code inside a function literal that another literal returns reports its own lines. |
 | a5eecb0211 | `for x = range seq` assigns `x` before it panics over an iterator that goes on after the loop ended. |
+| e946880a15 | An assertion to an interface that a struct hides below a field or a method of its own name answers as in Go (OpenTelemetry's wrappers). |
 
 ### `reflect` and `unsafe`
 
