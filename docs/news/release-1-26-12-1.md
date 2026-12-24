@@ -236,6 +236,11 @@ well-known modules.
   such an array, `o := x; x[0][1] = 77`, and before a loop that receives from a channel.
   <!-- Train 39, 213e75691d (row 530, COORD, the second reader's programs); row GenericBodyArrayCopies (receivers.go, wholeassign.go). In 1.26.11.1 the
        deferred form with an array in the constraint did not build; the others are wrong there too. -->
+- **A swap of two variables in generic code over an array type gives each the other's value.** After `o, q = q, o; return q`, with `P ~[3]int`,
+  `q` had its own old value where `o` was not read again. So it was with `o[0], q = 9, o`, and a copy of a named result, `v := res; v[0] = 9; return`,
+  changed the result.
+  <!-- Train 39, fdff1433ea (row 533, claude/c4-day-generic-swap 2040b50aaf, C4, found by 1,940 random functions); row GenericBodyArrayCopies
+       (sameassign.go, namedresult.go). The swap is right in 1.26.11.1 and was never published wrong. -->
 - **A struct type declared in a function does not take over the unnamed struct with the same fields.** After `type local struct{ A int }` in
   one function, `v := struct{ A int }{2}` in a later one printed `main.local` for `%T`, and `v.(struct{ A int })` answered false, in a package
   that asserts a pointer to, a slice of or a map of that unnamed struct.
@@ -3116,6 +3121,7 @@ changes the announcement names.
 | 015d56d3fb | A copy in generic code stays a copy when the variable it came from is assigned as a whole. |
 | 213e75691d | A deferred or spawned method of a type parameter's value, a store further down in its array and a range over a channel keep a copy. |
 | 287adb8e35 | A struct type declared in a function does not take over the unnamed struct with the same fields. |
+| fdff1433ea | A swap of two variables in generic code over an array type, and a copy of a named result, keep their values. |
 
 ### `reflect` and `unsafe`
 
