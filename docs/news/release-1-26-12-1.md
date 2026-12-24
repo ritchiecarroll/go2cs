@@ -1562,6 +1562,13 @@ group, which go2cs refuses by name.
   <!-- Train 39, C3: claude/c3-variadic-package-name 2e2af09bce (row 417), claude/c3-pointer-method-foreign-constraint
        973aa6ddad (row 418), claude/c3-forwarder-witness-using dd611e46a5 (row 419); rows VariadicPackageName,
        PointerMethodForeignConstraint, ForwarderWitnessUsing. Both packages were built, not run (C3, 2026-12-24). -->
+- `github.com/google/go-github` converts and runs: a generic call may take the address of an unnamed struct literal beside
+  the type arguments it writes out. So does a module with an import path element that starts with a digit, such as
+  `github.com/42wim/httpsig`, and a struct may promote a pointer method from another package's empty struct.
+  <!-- Train 39, C5: claude/c5-generic-call-literal-address d1e1120e56 (row 421), claude/c5-digit-path-element e417ec4949
+       (row 422), claude/c5-zero-size-embed-forwarder f3f38f4329 (row 423). go-github v89: a program that lists issues with
+       paging and a rate limit, and reads a 404, against a local server, and httpsig's signature, as Go, linux/amd64 (C5,
+       2026-12-24 09:29Z). The published 1.26.11.1: the conversion fails, CS1514, CS0192. -->
 
 **Refused by name.** Where go2cs cannot convert a construct, the conversion stops and names it, instead of writing C# that
 does not build or behaves otherwise:
@@ -2807,6 +2814,7 @@ changes the announcement names.
 | 0274adc644 | A conversion between two struct types that are both defined over a third one builds. |
 | be4bbb194e | A variadic parameter named like the package of its element's type builds. |
 | 6516d714ed, bea68ffd47 | A generic function under another package's constraint of methods and a pointer converts; `package_info.cs` imports each package that its generic clauses name. |
+| 358ce43642, 73f77c976d, 73e1790a84 | google/go-github and 42wim/httpsig convert: the address of an unnamed struct literal in a generic call with written type arguments, an import path element that starts with a digit, a pointer method promoted from another package's empty struct. |
 
 ### Code that reads closer to Go
 
