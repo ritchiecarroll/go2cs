@@ -1288,6 +1288,31 @@ internal static nint caseLocal(anonBox_V a, hertz h) {
 [assembly: GoImplicitConv<other.Pitch, hertz>]
 ```
 
+### A field that is itself an unnamed struct
+A converted struct's unnamed struct field, `In struct{ X int }`, takes its own pair where the two sides have a C# type
+each for it: `Tagged` and `Plain` differ in the tags inside `A`, so `Tagged_A` and `Plain_A` are two types and the
+generated operator converts the field by theirs. Where the two sides write ONE Go type, one lift serves both and no
+nested pair is recorded. `Two` and `Other`, both `In struct{ X int }; Out struct{ Y string }`, record themselves alone:
+
+<!-- source: src/tests/Behavioral/NestedStructLiftConversion/main.go:61, 73 -->
+```go
+o := Other(t)
+…
+p := Plain(g)
+```
+
+<!-- source: src/tests/Behavioral/NestedStructLiftConversion/package_info.cs:57-61 -->
+```csharp
+[assembly: GoImplicitConv<Other, Two>]
+[assembly: GoImplicitConv<Plain, Tagged>]
+[assembly: GoImplicitConv<Plain_A, Tagged_A>]
+[assembly: GoImplicitConv<Plain_b_c, Tagged_b_c>]
+[assembly: GoImplicitConv<Plain_b_c_M, Tagged_b_c_M>]
+```
+
+The nested name is the lift the target's field has, looked up; it is put together from the target's name and the
+field's only for a type the file has not come to yet. (Guarded by the `NestedStructLiftConversion` behavioral test.)
+
 ### Two lifts of one unnamed type
 The same unnamed struct type written in two places is ONE Go type. The lifter gives both places one C# type when
 they are in one function, or when the second is written below a signature or package-level declaration that
