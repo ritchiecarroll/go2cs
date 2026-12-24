@@ -479,6 +479,12 @@ func (v *Visitor) isLocalImplType(t types.Type) bool {
 		return v.isLocalImplType(pointer.Elem())
 	}
 
+	// liftedTypeMap holds the lifts of the declarations this file has visited so far. An unnamed struct declared
+	// further down, or in another file, is this package's too, unless it takes the lift of an import.
+	if st, ok := types.Unalias(t).(*types.Struct); ok {
+		return !isEmptyStructType(st) && v.importedStructLift(st) == ""
+	}
+
 	if named, ok := t.(*types.Named); ok {
 		pkg := named.Obj().Pkg()
 		return pkg != nil && pkg == v.pkg

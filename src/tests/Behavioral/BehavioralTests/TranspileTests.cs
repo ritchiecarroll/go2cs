@@ -2131,6 +2131,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckLargeUintptrConst() => CheckTarget("LargeUintptrConst");
 
     [TestMethod]
+    public void CheckLaterDeclaredUnnamedStruct() => CheckTarget("LaterDeclaredUnnamedStruct");
+
+    [TestMethod]
     public void CheckLazyPackageVars() => CheckTarget("LazyPackageVars");
 
     [TestMethod]

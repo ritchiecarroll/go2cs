@@ -2134,6 +2134,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckLargeUintptrConst() => CheckTarget("LargeUintptrConst");
 
     [TestMethod]
+    public void CheckLaterDeclaredUnnamedStruct() => CheckTarget("LaterDeclaredUnnamedStruct");
+
+    [TestMethod]
     public void CheckLazyPackageVars() => CheckTarget("LazyPackageVars");
 
     [TestMethod]
