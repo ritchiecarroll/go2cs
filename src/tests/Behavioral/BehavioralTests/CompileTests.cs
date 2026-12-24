@@ -2344,6 +2344,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckMethodSelector() => CheckTarget("MethodSelector");
 
     [TestMethod]
+    public void CheckMethodTypeArrayLengths() => CheckTarget("MethodTypeArrayLengths");
+
+    [TestMethod]
     public void CheckMethodValueBinding() => CheckTarget("MethodValueBinding");
 
     [TestMethod]

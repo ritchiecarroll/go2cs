@@ -3232,7 +3232,8 @@ rather than answer 0. These types carry no length:
 - an array parameter of a func type reached through a pointer, `reflect.TypeOf(&g).Elem().In(0)` for
   `var g func([8]byte)`;
 - an array parameter or result of a method value, `reflect.TypeOf(s.M).In(0)` for a method
-  `func (S) M([2]int) [3]int`, although the method expression `reflect.TypeOf(S.M)` and `Method(0).Type` carry them;
+  `func (S) M([2]int) [3]int`, and of a method bound by reflection, `reflect.ValueOf(s).Method(0).Type().In(0)`, although
+  the method expression `reflect.TypeOf(S.M)` and `reflect.TypeOf(s).Method(0).Type` carry them;
 - the element of a slice, map or channel parameter or result, `reflect.TypeOf(f).In(0).Elem()` for
   `func f([][2]int)`, and the same position of a func type built by `reflect.FuncOf`;
 - the element of a variadic parameter, `reflect.TypeOf(f).In(0).Elem()` for `func f(...[2]int)`;
@@ -3248,6 +3249,13 @@ static type prints and reflects as a two-way channel. For `type Plain[T any] str
 prints `V:(chan *main.Item)(nil)`, and `reflect.TypeOf(p).Field(0).Type` and `reflect.ValueOf(p).Field(0).Type()`
 print `chan *main.Item` with `ChanDir()` answering `chan` (Go `<-chan`); `chan<- int` reads as `chan int` the same
 way. A live channel value keeps its direction: `reflect.TypeOf(p.V)` and `%T` of `p.V` print `<-chan *main.Item`.
+
+A func type loses the direction of a channel parameter or result, with no error, in these places: a func literal, a nil
+func value, a struct field, `reflect.TypeFor`, a method value, a method bound by reflection
+(`reflect.ValueOf(s).Method(0).Type()`), a promoted method, and a func type that is itself a parameter. For
+`func(<-chan int)` they print `func(chan int)`, and `In(0).ChanDir()` answers `chan`. A declared func, a method's
+`reflect.TypeOf(s).Method(0).Type` and its method expression keep the direction, so `==` and `AssignableTo` between one of
+these and one of the types above answer false where Go answers true.
 <!-- 2026-12-19, C1 (claude/c1-note2-chan-dir), COORD ruling 20261219T011139Z: documented as a known issue for .5;
      the cure (a direction attribute beside the type-argument marker, kept roomy for the array lengths above) is
      queued for .6. Measured at 2fee9c02ae with a 13-line probe (Plain[<-chan *Item], Plain[chan<- int],
@@ -3299,6 +3307,13 @@ position, an array parameter or result of a func-typed parameter at any depth (`
 and the same positions of a func type built by `reflect.FuncOf`, except the positions listed above. `String()` and
 `%T` spell those lengths as Go does.
 
+Two func types are equal only when both carry the length. For a method with an array parameter or result,
+`t.Method(i).Type == reflect.TypeOf(f)` is right when `f` holds a func, and false where Go answers true when `f` is a nil
+func variable or the other side is `reflect.TypeFor[func(*S, [2]int) int]()`. `AssignableTo` answers false in the same
+two cases, and `ConvertibleTo` panics. Compare with a func value that is not nil. For a promoted method and for most
+pointer methods this is new since go2cs 1.26.11.1, where neither side had the length: the comparison with a nil func and
+with `TypeFor` answered true there, and the one with a func that is not nil answered false.
+
 In go2cs 1.26.11.1, `Type.Len` reads these lengths as 0 instead of panicking. That answer is wrong for every
 array that is not empty: `CanConvert` from a slice of three to `[5]int` answers true, and `Convert`, `reflect.New`
 and `reflect.Zero` build a 0-length array.
@@ -3311,6 +3326,13 @@ and `reflect.Zero` build a 0-length array.
      by name except TypeFor[[4]int](), which reads 4 since the TypeFor seat (NEWS.md, "reflect.TypeFor describes an
      array type with its length"), so the first bullet names the two TypeFor forms that still refuse. The name
      paragraphs print [?]T and not []T since 20d027bbff, measured for the method value and the nil func value. -->
+<!-- 2026-12-24, C1 (claude/c1-jan-method-type-note, COORD's J154): the two bullets on methods and the paragraph on the
+     direction in a func type. Measured at 2f38cb506a and with the published 1.26.11.1 against go run on go1.26.12: 35
+     types printed. The same day 70e214429c gave the method set's form of a pointer method its lengths, and
+     claude/c1-jan-method-lengths a promoted method and the lambda of a method expression (row MethodTypeArrayLengths);
+     the paragraph on == is the price of both, measured with a cut that held both. A cure for the bound method is on
+     claude/c1-jan-bound-method-type, not merged: until a nil func value, TypeFor and a method value carry the same, it
+     makes comparisons false that are true now. -->
 
 **Workaround.** Take the type from a value (`reflect.TypeOf([4]int{})`) or use a named array type. Take the
 element type of a nil slice of arrays through its address (`reflect.TypeOf(&s).Elem().Elem()`), or pass the slice

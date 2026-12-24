@@ -1403,6 +1403,8 @@
     <Project Path="tests/Behavioral/MethodHolderAlias/tone/MethodHolderAlias.tone.csproj" />
     <Project Path="tests/Behavioral/MethodHolderNames/MethodHolderNames.csproj" />
     <Project Path="tests/Behavioral/MethodSelector/MethodSelector.csproj" />
+    <Project Path="tests/Behavioral/MethodTypeArrayLengths/MethodTypeArrayLengths.csproj" />
+    <Project Path="tests/Behavioral/MethodTypeArrayLengths/lib/MethodTypeArrayLengths.lib.csproj" />
     <Project Path="tests/Behavioral/MethodValueBinding/MethodValueBinding.csproj" />
     <Project Path="tests/Behavioral/MethodValueFmRecord/MethodValueFmRecord.csproj" />
     <Project Path="tests/Behavioral/MethodValueFuncNames/MethodValueFuncNames.csproj" />
