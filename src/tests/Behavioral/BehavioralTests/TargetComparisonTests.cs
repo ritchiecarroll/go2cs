@@ -4414,6 +4414,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckTerminatingSwitchDefaultFallthrough() => CheckTarget("TerminatingSwitchDefaultFallthrough");
 
     [TestMethod]
+    public void CheckTestingInProgram() => CheckTarget("TestingInProgram");
+
+    [TestMethod]
     public void CheckTestingStructZeroLiteral() => CheckTarget("TestingStructZeroLiteral");
 
     [TestMethod]

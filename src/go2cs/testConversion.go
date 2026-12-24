@@ -4696,6 +4696,9 @@ func supportedTestCapabilities() []string {
 		// NOWHERE (net/http and runtime/debug only name it inside expected-traceback strings), and
 		// of the modules only testify's suite_test.go does, 8 tests admitted there.
 		"testing.RunTests",
+		// Init defines the -test.* flags for a package variable that parses ahead of TestMain, and Coverage is 0 without
+		// -cover, as Go's is. No *_test.go under GOROOT (go1.26.12) calls either, so no validated package's run changes.
+		"testing.Coverage", "testing.Init",
 		// InternalTest's and InternalBenchmark's two fields: a test that builds a table of {Name, F} and reads it, as
 		// go-sqlite3's sqlite3_test.go does for its TestSuite (t.Run) and its BenchmarkSuite (b.Run). The host declares both
 		// structs (core/testing/testing.cs). Roster impact measured before widening: no *_test.go under GOROOT (go1.26.12)

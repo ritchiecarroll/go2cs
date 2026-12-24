@@ -4411,6 +4411,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckTerminatingSwitchDefaultFallthrough() => CheckTarget("TerminatingSwitchDefaultFallthrough");
 
     [TestMethod]
+    public void CheckTestingInProgram() => CheckTarget("TestingInProgram");
+
+    [TestMethod]
     public void CheckTestingStructZeroLiteral() => CheckTarget("TestingStructZeroLiteral");
 
     [TestMethod]
