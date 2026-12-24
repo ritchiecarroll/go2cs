@@ -2268,6 +2268,8 @@
     <Project Path="tests/Behavioral/DelegateNames/DelegateNames.csproj" />
     <Project Path="tests/Behavioral/DelegateNames/alias/DelegateNames.alias.csproj" />
     <Project Path="tests/Behavioral/DelegateNames/lib/DelegateNames.lib.csproj" />
+    <Project Path="tests/Behavioral/VariadicPackageName/VariadicPackageName.csproj" />
+    <Project Path="tests/Behavioral/VariadicPackageName/meta/VariadicPackageName.meta.csproj" />
     <Project Path="tests/Behavioral/VarInitAfterFuncScope/VarInitAfterFuncScope.csproj" />
     <Project Path="tests/Behavioral/VarInitAfterFuncSwitchTag/VarInitAfterFuncSwitchTag.csproj" />
     <Project Path="tests/Behavioral/VarInitLambdaAddressLift/VarInitLambdaAddressLift.csproj" />

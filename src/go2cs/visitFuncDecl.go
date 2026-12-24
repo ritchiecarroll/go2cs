@@ -1377,17 +1377,25 @@ func (v *Visitor) emitFuncDecl(funcDecl *ast.FuncDecl) {
 					sliceType = "sslice"
 				}
 
+				// The body reads the name the variable analysis gave the parameter, which is another one where it is the name of an
+				// imported package the function's signature or body uses (`func add(chunks ...chunks.Meta)`: chunksΔ1).
+				localName := param.Name()
+
+				if adjusted, ok := v.varNames[param]; ok && adjusted != "" {
+					localName = adjusted
+				}
+
 				// A pack whose only use is a forward binds the pack itself (see packForwardOnly).
 				if v.packForwardOnly[param] {
 					if v.options.preferVarDecl {
-						v.writeString(resultParameters, "%s%svar %s = %s;", v.newline, v.indent(v.indentLevel+1), getSanitizedIdentifier(param.Name()), getVariadicParamName(param))
+						v.writeString(resultParameters, "%s%svar %s = %s;", v.newline, v.indent(v.indentLevel+1), getSanitizedIdentifier(localName), getVariadicParamName(param))
 					} else {
-						v.writeString(resultParameters, "%s%svariadic<%s> %s = %s;", v.newline, v.indent(v.indentLevel+1), v.getCSharpTypeName(param.Type().(*types.Slice).Elem()), getSanitizedIdentifier(param.Name()), getVariadicParamName(param))
+						v.writeString(resultParameters, "%s%svariadic<%s> %s = %s;", v.newline, v.indent(v.indentLevel+1), v.getCSharpTypeName(param.Type().(*types.Slice).Elem()), getSanitizedIdentifier(localName), getVariadicParamName(param))
 					}
 				} else if v.options.preferVarDecl {
-					v.writeString(resultParameters, "%s%svar %s = %s.%s();", v.newline, v.indent(v.indentLevel+1), getSanitizedIdentifier(param.Name()), getVariadicParamName(param), sliceMethod)
+					v.writeString(resultParameters, "%s%svar %s = %s.%s();", v.newline, v.indent(v.indentLevel+1), getSanitizedIdentifier(localName), getVariadicParamName(param), sliceMethod)
 				} else {
-					v.writeString(resultParameters, "%s%s%s<%s> %s = %s.%s();", v.newline, v.indent(v.indentLevel+1), sliceType, v.getCSharpTypeName(param.Type().(*types.Slice).Elem()), getSanitizedIdentifier(param.Name()), getVariadicParamName(param), sliceMethod)
+					v.writeString(resultParameters, "%s%s%s<%s> %s = %s.%s();", v.newline, v.indent(v.indentLevel+1), sliceType, v.getCSharpTypeName(param.Type().(*types.Slice).Elem()), getSanitizedIdentifier(localName), getVariadicParamName(param), sliceMethod)
 				}
 
 			}
