@@ -60,3 +60,8 @@ func Kind(value any) string {
 
 	return "neither"
 }
+
+// DecodesBelow has Decode from an interface two embeds down.
+type Decoder interface{ Decode() string }
+type Decodes struct{ Decoder }
+type DecodesBelow struct{ Decodes }

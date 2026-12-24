@@ -57,6 +57,40 @@ public class GoZeroArrayRefusalTests
         Assert.AreEqual((nint)0, value.Length, "and reads the unchecked zero");
     }
 
+    // GO2CS_SHORT_ARRAY_ZERO=1: the length-0 array of go2cs 1.26.11.1, for a program that never reads such a zero.
+    [TestMethod]
+    [DoNotParallelize]
+    public void TheSwitchGivesTheShortZeroBack()
+    {
+        Assert.IsFalse(builtin.ShortArrayZeroAllowed, "the refusal is the default");
+        builtin.ShortArrayZeroAllowed = true;
+
+        try
+        {
+            Assert.AreEqual((nint)0, builtin.GoZero<array<nint>>().Length, "var z T");
+            Assert.AreEqual((nint)0, builtin.GoZero<Cell<array<nint>>, array<nint>>().V.Length, "a struct holding T");
+            Assert.AreEqual((nint)0, builtin.@new<array<nint>>().ValueSlot.Length, "new(T)");
+            Assert.AreEqual((nint)0, builtin.@new<Cell<array<nint>>, array<nint>>().Value.V.Length, "new of a struct holding T");
+
+            // A zero that is stored over holds what was stored.
+            ж<Cell<array<nint>>> cell = builtin.@new<Cell<array<nint>>, array<nint>>();
+            cell.Value.V = new array<nint>([1, 2]);
+            Assert.AreEqual((nint)2, cell.Value.V[1], "n := new(node[T]); n.v = v");
+
+            channel<array<nint>> closed = new(0);
+            builtin.close(closed);
+            (array<nint> value, bool ok) = builtin.ᐸꟷ(closed, builtin.ꟷ);
+            Assert.IsFalse(ok, "a closed channel");
+            Assert.AreEqual((nint)0, value.Length, "a receive from a closed channel");
+        }
+        finally
+        {
+            builtin.ShortArrayZeroAllowed = false;
+        }
+
+        AssertRefused(() => builtin.GoZero<array<nint>>(), "after it");
+    }
+
     private static void AssertRefused(System.Action zero, string form)
     {
         PanicException panic = Assert.ThrowsException<PanicException>(zero, $"{form}: an array type argument built a short zero");

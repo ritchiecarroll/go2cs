@@ -1,5 +1,6 @@
 // A write to an element of a map that is itself an element of a map: an increment, a compound assignment, a tuple
-// assignment, a range clause, a for clause and a select case, each evaluating its keys once.
+// assignment, a range clause, a for clause and a select case, each evaluating its keys once, and a plain store of every
+// kind of value that Go converts.
 package main
 
 import (
@@ -46,7 +47,116 @@ func setCore[K comparable, V any, M ~map[K]V](m map[string]M, k K, v V) {
 	(m["x"])[k], _ = m["x"][k], v
 }
 
+type failure struct{ code int }
+
+func (f *failure) Error() string { return fmt.Sprint("failure ", f.code) }
+
+type tally struct{ n int }
+
+func (t tally) get() int { return t.n }
+
+const limit = 7
+
+// values stores into a map held in a map every kind of value that Go converts on the way: a constant into an interface
+// takes its default type, a pointer into an interface its method set, an array and a method value's receiver are copied.
+func values() {
+	config := map[string]map[string]any{"server": {}}
+	config["server"]["port"] = 8080
+	config["server"]["ratio"] = 0.5
+	config["server"]["letter"] = 'x'
+	config["server"]["name"] = "n"
+	config["server"]["on"] = true
+	config["server"]["limit"] = limit
+	config["server"]["shift"] = 1 << 3
+	config["server"]["none"] = nil
+	config["server"]["nil"] = (*failure)(nil)
+	port, ok := config["server"]["port"].(int)
+	fmt.Println(port, ok, config["server"]["port"] == any(8080), config["server"]["none"] == nil, config["server"]["nil"] == nil)
+	for _, k := range []string{"port", "ratio", "letter", "name", "on", "limit", "shift", "nil"} {
+		fmt.Printf("%s %T, ", k, config["server"][k])
+	}
+	fmt.Println()
+
+	failures := map[string]map[int]error{"x": {}}
+	failures["x"][1] = &failure{1}
+	failures["x"][2] = errors.New("two")
+	failures["x"][3] = nil
+	var f *failure
+	fmt.Println(failures["x"][1], failures["x"][2], failures["x"][3] == nil, errors.As(failures["x"][1], &f), f.code)
+
+	n := byte(250)
+	narrow := map[string]map[int]byte{"x": {}}
+	narrow["x"][1] = n + 10
+	narrow["x"][2] = n << 1
+	narrow["x"][3] = 'c'
+
+	array := [2]int{1, 2}
+	arrays := map[string]map[int][2]int{"x": {}}
+	arrays["x"][1] = array
+	array[0] = 9
+
+	t := tally{1}
+	calls := []map[string]func() int{{}}
+	calls[0]["get"] = t.get
+	t.n = 2
+
+	receive := map[string]map[int]<-chan int{"x": {}}
+	receive["x"][1] = make(chan int, 3)
+	fmt.Println(narrow, arrays, calls[0]["get"](), cap(receive["x"][1]))
+	fmt.Printf("%T\n", receive["x"][1])
+}
+
+type anyKey interface{}
+
+type named int
+
+func (n named) Error() string { return fmt.Sprint("named ", int(n)) }
+
+func byPointer(m map[string]map[*failure]int, f *failure) {
+	m["p"][f] = f.code
+	m["p"][f]++
+}
+
+// keys stores under every kind of key that Go converts, and finds each again as a single map does.
+func keys() {
+	nested, single := map[string]map[any]string{"a": {}}, map[any]string{}
+	nested["a"][2], single[2] = "", ""
+	nested["a"][2] = "int"
+	single[2] = "int"
+	nested["a"][limit] = "constant"
+	single[limit] = "constant"
+	nested["a"][limit+1] = "sum"
+	single[limit+1] = "sum"
+	nested["a"][1<<4] = "shift"
+	single[1<<4] = "shift"
+	nested["a"]['x'] = "rune"
+	single['x'] = "rune"
+	nested["a"]["s"] = "string"
+	single["s"] = "string"
+	nested["a"][int32(2)] = "int32"
+	single[int32(2)] = "int32"
+	for _, key := range []any{2, 7, 8, 16, 'x', "s", int32(2)} {
+		fmt.Print(nested["a"][key], " ", nested["a"][key] == single[key], ", ")
+	}
+	fmt.Println(len(nested["a"]), len(single))
+
+	counted := map[string]map[anyKey]int{"a": {}}
+	counted["a"][2] = 1
+	counted["a"][2]++
+	counted["a"][2] += 5
+	f := &failure{7}
+	pointers := map[string]map[*failure]int{"p": {}}
+	byPointer(pointers, f)
+	failures := []map[error]int{{}}
+	failures[0][f] = 1
+	failures[0][named(3)] = 2
+	fmt.Println(counted["a"][2], len(counted["a"]), pointers["p"][f], failures[0][f], failures[0][named(3)], len(failures[0]))
+}
+
 func main() {
+	values()
+	keys()
+
 	m := map[string]map[string]int{"x": {"y": 1}}
 	m["x"]["y"]++
 	m["x"]["new"]--

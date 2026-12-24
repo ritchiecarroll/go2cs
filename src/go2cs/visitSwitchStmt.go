@@ -562,6 +562,25 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 			anyMatchVarName = v.getTempVarName("match")
 		}
 
+		// Constant labels of a tag exclude one another. The conditions of a tagless switch do not, nor do labels that are
+		// variables or calls: Go takes the FIRST that holds and tests none after it. The chain breaks at a fallthrough's
+		// target, whose `if` stands by itself, so an `else if` further down asks only that target. Such a clause is
+		// guarded (clauseNeedsMatchGuard), and where a default takes part, the labels are evaluated once, in order, into
+		// the number of the clause that matched (matchIsIndex); the any-match flag evaluated each of them twice.
+		//
+		//	switch { case x < 2: a(); case x < 4: b(); fallthrough; case x < 6: c(); case x < 8: d() }   // x = 1 ran a and d
+		matchIsIndex := nonTrailingDefault && hasFallthroughs && !switchLabelsExclude(tag, caseClauses, v.info)
+		guardClauses := hasFallthroughs && !nonTrailingDefault && !switchLabelsExclude(tag, caseClauses, v.info)
+
+		if matchIsIndex {
+			matchFlagRead = false
+		}
+
+		// A clause that holds a fallthrough may leave the switch by a `break` before it.
+		leavesBeforeFalling := func(i int) bool {
+			return caseHasFallthroughStmt[i] && caseBodyHasSwitchBreak(caseClauses[i].Body)
+		}
+
 		caseConds := make([]string, len(caseClauses))
 		caseUsesPattern := make([]bool, len(caseClauses))
 
@@ -586,6 +605,11 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 
 			for li, expr := range cc.List {
 				needAreEqualClose := false
+				ifaceLabelTag := ""
+
+				if !usePattenMatch && tag != nil && !tagNeedsAreEqual {
+					ifaceLabelTag = v.switchTagForInterfaceLabel(tag, expr, exprVarName)
+				}
 
 				// Where this label's comparison starts, after the ` || ` that joins it to the one before.
 				labelStart := cond.Len()
@@ -610,7 +634,7 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 				// (namedUnnamedStructComparison): the unnamed one is cast to the named type.
 				tagOperand, labelCast := exprVarName, ""
 
-				if tag != nil && !usePattenMatch && !tagNeedsAreEqual {
+				if tag != nil && !usePattenMatch && !tagNeedsAreEqual && ifaceLabelTag == "" {
 					if namedName, tagIsUnnamed, ok := v.namedUnnamedStructCase(tag, expr); ok {
 						if tagIsUnnamed {
 							tagOperand = "(" + namedName + ")" + exprVarName
@@ -631,6 +655,9 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 						} else if tagNeedsAreEqual {
 							cond.WriteString(fmt.Sprintf("AreEqual(%s, ", exprVarName))
 							needAreEqualClose = true
+						} else if ifaceLabelTag != "" {
+							cond.WriteString(fmt.Sprintf("AreEqual(%s, ", ifaceLabelTag))
+							needAreEqualClose = true
 						} else {
 							cond.WriteString(tagOperand)
 							cond.WriteString(" == ")
@@ -645,6 +672,9 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 						if tag != nil {
 							if tagNeedsAreEqual {
 								cond.WriteString(fmt.Sprintf("AreEqual(%s, ", exprVarName))
+								needAreEqualClose = true
+							} else if ifaceLabelTag != "" {
+								cond.WriteString(fmt.Sprintf("AreEqual(%s, ", ifaceLabelTag))
 								needAreEqualClose = true
 							} else {
 								cond.WriteString(tagOperand)
@@ -774,6 +804,12 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 					continue
 				}
 
+				if matchIsIndex {
+					parts = append(parts, fmt.Sprintf("(%s) ? %d", caseConds[ci], ci+1))
+					caseConds[ci] = fmt.Sprintf("%s == %d", anyMatchVarName, ci+1)
+					continue
+				}
+
 				condPart := caseConds[ci]
 
 				if len(cc.List) > 1 || strings.Contains(condPart, " || ") {
@@ -785,13 +821,21 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 
 			if v.options.preferVarDecl {
 				v.writeOutput("var ")
+			} else if matchIsIndex {
+				v.writeOutput("int ")
 			} else {
 				v.writeOutput("bool ")
 			}
 
 			v.outputBuilder.WriteString(anyMatchVarName)
 			v.outputBuilder.WriteString(" = ")
-			v.outputBuilder.WriteString(strings.Join(parts, " || "))
+
+			if matchIsIndex {
+				v.outputBuilder.WriteString(strings.Join(append(parts, "0"), " : "))
+			} else {
+				v.outputBuilder.WriteString(strings.Join(parts, " || "))
+			}
+
 			v.outputBuilder.WriteString(";" + v.newline)
 		}
 
@@ -861,7 +905,13 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 						guardVarName = anyMatchVarName
 					}
 
-					v.outputBuilder.WriteString(fmt.Sprintf("if (fallthrough || !%s) { /* default: */", guardVarName))
+					noMatch := "!" + guardVarName
+
+					if matchIsIndex {
+						noMatch = anyMatchVarName + " == 0"
+					}
+
+					v.outputBuilder.WriteString(fmt.Sprintf("if (fallthrough || %s) { /* default: */", noMatch))
 
 					// A default emitted in the guarded form leaves C# unable to prove the switch is
 					// exhaustive (see guardedTerminalDefault above). A non-trailing one is followed by case
@@ -875,7 +925,12 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 					// rather than a block also keeps the chain intact, so the next clause can take its
 					// `else` (a plain block followed by `else if` is CS8641, which is why the reorder
 					// above exists at all).
-					v.outputBuilder.WriteString(fmt.Sprintf("if (!%s) { /* default: */", anyMatchVarName))
+					if matchIsIndex {
+						v.outputBuilder.WriteString(fmt.Sprintf("if (%s == 0) { /* default: */", anyMatchVarName))
+					} else {
+						v.outputBuilder.WriteString(fmt.Sprintf("if (!%s) { /* default: */", anyMatchVarName))
+					}
+
 					guardedTerminalDefault = true
 				} else if hasFallthroughs {
 					// A TRAILING default in a switch WITH fallthroughs must be guarded on !match. The
@@ -898,9 +953,14 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 				v.outputBuilder.WriteString("if (")
 
 				usePattenMatch := caseUsesPattern[i]
+				guarded := caseFallsThrough || guardClauses && clauseNeedsMatchGuard(i, caseHasFallthroughStmt, leavesBeforeFalling)
 
 				if caseFallsThrough {
-					v.outputBuilder.WriteString(fmt.Sprintf("fallthrough || !%s && ", matchVarName))
+					v.outputBuilder.WriteString("fallthrough || ")
+				}
+
+				if guarded && !matchIsIndex {
+					v.outputBuilder.WriteString(fmt.Sprintf("!%s && ", matchVarName))
 
 					if caseClauseCount > 1 || !usePattenMatch && tag == nil {
 						v.outputBuilder.WriteRune('(')
@@ -914,13 +974,13 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 					// Only close the wrapping paren when it was actually opened above
 					// (same guard as the matching '(' write). Otherwise a fallthrough
 					// case with a single pattern-matched value emits an unbalanced ')'.
-					if caseFallsThrough && (caseClauseCount > 1 || !usePattenMatch && tag == nil) {
+					if guarded && !matchIsIndex && (caseClauseCount > 1 || !usePattenMatch && tag == nil) {
 						v.outputBuilder.WriteRune(')')
 					}
 
 					v.outputBuilder.WriteString(") {")
 
-					if (!nextClauseIsDefault || defaultCaseFallsThrough) && matchFlagRead {
+					if (!nextClauseIsDefault || defaultCaseFallsThrough || guardClauses && leavesBeforeFalling(i)) && matchFlagRead {
 						v.outputBuilder.WriteRune(' ')
 						v.outputBuilder.WriteString(matchVarName)
 						v.outputBuilder.WriteString(" = true;")
@@ -1893,4 +1953,71 @@ func caseLabelAsEqualityOperand(label string) string {
 // as golib's untyped wrapper, though go/types gives a switch tag its default type.
 func (v *Visitor) isUntypedConstant(expr ast.Expr) bool {
 	return v.info.Types[expr].Value != nil && v.onlyUntypedConstants(expr)
+}
+
+// switchTagForInterfaceLabel gives the tag as the left operand of an AreEqual where the tag is concrete and the label is
+// an interface (`switch f { case zero:` with `var zero Value`, goja's builtin_function.go), or "" for any other pair. Go
+// compares them as `f == zero` does: by the interface's dynamic type and value. No C# `==` takes the pair (CS0019), and
+// a pointer tag takes the treatment that comparison gives it (convBinaryExpr).
+func (v *Visitor) switchTagForInterfaceLabel(tag, label ast.Expr, tagName string) string {
+	tagType, labelType := v.getType(tag, false), v.getType(label, false)
+
+	if tagType == nil || labelType == nil {
+		return ""
+	}
+
+	if labelIsInterface, _ := isInterface(labelType); !labelIsInterface {
+		return ""
+	}
+
+	if tagIsInterface, _ := isInterface(tagType); tagIsInterface {
+		return ""
+	}
+
+	tagName = v.applyUntypedConstBoxCast(tag, tagName)
+
+	if isPointer(tagType) || chanDirCargoName(tagType) != "" {
+		tagName = v.boxPointerIntoEmptyInterface(labelType, tag, tagName)
+	}
+
+	return tagName
+}
+
+// switchLabelsExclude reports whether no two clauses of the switch can match at once: its labels are constants, or nil, of a
+// tag. Go refuses the same constant twice.
+func switchLabelsExclude(tag ast.Expr, clauses []*ast.CaseClause, info *types.Info) bool {
+	if tag == nil {
+		return false
+	}
+
+	for _, clause := range clauses {
+		for _, label := range clause.List {
+			if tv := info.Types[label]; tv.Value == nil && !tv.IsNil() {
+				return false
+			}
+		}
+	}
+
+	return true
+}
+
+// clauseNeedsMatchGuard reports whether clause i, which no fallthrough reaches, may be tested although an earlier clause
+// matched. Its `else` leads up to the target of the last fallthrough above it, whose `if` stands by itself: the clauses that
+// fall into that target enter it, unless one leaves by a `break` first, and any clause before those does not.
+func clauseNeedsMatchGuard(i int, fallsThrough []bool, leavesBeforeFalling func(int) bool) bool {
+	for target := i - 1; target > 0; target-- {
+		if !fallsThrough[target-1] {
+			continue
+		}
+
+		for source := target - 1; source >= 0; source-- {
+			if !fallsThrough[source] || leavesBeforeFalling(source) {
+				return true
+			}
+		}
+
+		return false
+	}
+
+	return false
 }

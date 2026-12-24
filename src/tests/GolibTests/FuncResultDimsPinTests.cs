@@ -13,17 +13,15 @@ namespace GolibTests;
 
 // R-FUNCRESULT-DIMS pins (COORD ruling 2026-12-09T08:46Z: no cut before .5, every disclosed shape pinned). C# spells
 // every Go [N]T as the one array<T>, so a func type's array result carries its length only beside the type. A func
-// VALUE carries it (a declaration's /*[N]*/ record, a lambda's [return: GoSigDims]); a func TYPE reached without a
-// value (a type argument, a nil func, a struct field, a container element, a nested result, a MakeFunc result built
-// with Zero) does not, and reflect refuses the length by name. The same holds for an unnamed func type's PARAMETERS.
+// VALUE carries it (a declaration's /*[N]*/ record, a lambda's [return: GoSigDims]), and so does a DEFINED func type
+// (the same attribute on its delegate); an UNNAMED func type reached without a value (a type argument, a nil func, a struct field, a container element, a nested result) does not, and reflect refuses the length by name. The same holds for an unnamed func type's PARAMETERS.
 // KnownIssues names these shapes ("Reflection refuses the length of a func type's array result without a func
-// value"), one arm per shape; these arms turn red when a cure lands, and the entry retires with them. The cure
-// ([return: GoSigDims] on the delegate declaration, read through Invoke.ReturnParameter) is queued after .5 with the
-// array<T, N> work.
+// value"), one arm per shape; these arms turn red when a cure lands, and the entry retires with them.
 [TestClass]
 public class FuncResultDimsPinTests
 {
-    // The converter's emission of `type FR func() [3]int`: the delegate declaration carries no result dims.
+    // The converter's emission of `type FR func() [3]int`.
+    [return: GoSigDims("func()([3])")]
     public delegate array<nint> FR();
 
     // The converter's emission of a struct holding the func type in a field and in each container (lengths all 3).
@@ -49,9 +47,9 @@ public class FuncResultDimsPinTests
 
     // The refusal pins, one per disclosed no-value route: each must refuse by name, never answer a plausible 0.
     [TestMethod]
-    public void ADefinedFuncTypeArgumentRefusesItsResultLengthByName()
+    public void ADefinedFuncTypeArgumentAnswersItsResultLength()
     {
-        AssertRefusesByName(() => reflect.TypeFor<FR>().Out(0).Len(), "TypeFor[FR]().Out(0).Len()");
+        Assert.AreEqual((nint)3, reflect.TypeFor<FR>().Out(0).Len(), "TypeFor[FR]().Out(0).Len()");
     }
 
     [TestMethod]
@@ -101,12 +99,12 @@ public class FuncResultDimsPinTests
     }
 
     [TestMethod]
-    public void AMakeFuncResultBuiltWithZeroRefusesItsLengthByName()
+    public void AMakeFuncResultOfADefinedTypeBuiltWithZeroHasItsLength()
     {
         reflect.Type t = reflect.TypeFor<FR>();
         reflect.Value mf = reflect.MakeFunc(t, (slice<reflect.Value> _) => new slice<reflect.Value>(new[] { reflect.Zero(t.Out(0)) }));
 
-        AssertRefusesByName(() => mf.Interface()._ᶠ<FR>()().Length, "MakeFunc(TypeFor[FR](), fn returning Zero(t.Out(0)))() result length");
+        Assert.AreEqual((nint)3, mf.Interface()._ᶠ<FR>()().Length, "MakeFunc(TypeFor[FR](), fn returning Zero(t.Out(0)))() result length");
     }
 
     // The same root on the parameter side: an unnamed func type with no value loses its parameter's length too.

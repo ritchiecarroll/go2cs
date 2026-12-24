@@ -12,6 +12,31 @@ func (c *Counter) Wrap(add int) {
 
 func (c Counter) Value() int { return c() }
 
+// Kind and Blank do not use the receiver, and do not name it.
+func (*Counter) Kind() string { return "counter" }
+
+func (_ *Counter) Blank(n int) int { return n }
+
+// Or answers for a nil func as well.
+func (c Counter) Or(n int) int {
+	if c == nil {
+		return n
+	}
+	return c()
+}
+
+type wrapper interface {
+	Wrap(int)
+	Kind() string
+	Blank(int) int
+	Or(int) int
+}
+
+// Step is generic, with a receiver that has no name.
+type Step[E any] func(E) E
+
+func (*Step[E]) Zero() (e E) { return }
+
 type holder struct {
 	name string
 	c    Counter
@@ -63,6 +88,16 @@ func main() {
 	h := holder{name: "h", c: one}
 	h.c.Wrap(5)
 	fmt.Println("field:", h.name, h.c())
+
+	var zero Counter
+	fmt.Println("no name:", zero.Kind(), zero.Blank(3), (*Counter)(nil).Kind(), new(Step[string]).Zero() == "")
+	w := any(&zero).(wrapper)
+	fmt.Println("nil func behind an interface:", w.Or(8), w.Kind(), w.Blank(4))
+	zero = one
+	w.Wrap(6)
+	fmt.Println("func behind an interface:", w.Or(8), zero())
+	var direct wrapper = new(Counter)
+	fmt.Println("nil func of new:", direct.Or(9))
 
 	inc := func() { c.Wrap(1) }
 	inc()

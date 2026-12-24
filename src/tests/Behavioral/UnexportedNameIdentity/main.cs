@@ -178,7 +178,7 @@ partial struct halfPlain {
 
 // Go method set entry for the promoted 'Sealed.seal()' - selected through an interface embedded
 // below a struct embed of halfPlain; the struct or a shallower embed supplies its other methods.
-[global::go.golib.GoPromotedFrom(typeof(global::go.UnexportedNameIdentity.lib_package.Sealed))] internal static @string seal(this halfPlain recvᴛ) => recvᴛ.Sealed.seal();
+[global::go.GoPromoted(Depth = 2)] [global::go.golib.GoPromotedFrom(typeof(global::go.UnexportedNameIdentity.lib_package.Sealed))] internal static @string seal(this halfPlain recvᴛ) => recvᴛ.Sealed.seal();
 
 internal static @string Dec(this halfPlain _) { return "half plain dec"; }
 
@@ -198,6 +198,14 @@ partial struct shelf {
 partial struct overShelf {
     /*embed*/ internal shelf shelf;
     /*embed*/ public UnexportedNameIdentity.lib_package.Sealed Sealed;
+}
+
+partial struct belowValue {
+    /*embed*/ internal value value;
+}
+partial struct besideWrapped {
+    /*embed*/ internal belowValue belowValue;
+    /*embed*/ public UnexportedNameIdentity.lib_package.Wrapped Wrapped;
 }
 
 internal static partial void main() {
@@ -268,6 +276,13 @@ internal static partial void main() {
 
     ref var over = ref heap<overShelf>(new overShelf(new shelf(new halfPlain(new inner(new lib.V(Name: "deep"))), both.Own), v), out var Ꮡover);
     fmt.Println(lib.Ask(over), "|", mid.Ask(over), "|", ask(over), "|", lib.Ask(Ꮡover), "|", mid.Ask(Ꮡover), "|", ask(Ꮡover));
+
+    ref var wrapped = ref heap<besideWrapped>(new besideWrapped(new belowValue(new value()), lib.NewWrapped("wrapped")), out var Ꮡwrapped);
+    fmt.Println(wrapped.seal(), "|", lib.Ask(wrapped), "|", mid.Ask(wrapped), "|", ask(wrapped), "|", lib.Ask(Ꮡwrapped), "|", ask(Ꮡwrapped));
+    fmt.Println(mid.Direct());
+    ref var two = ref heap<mid.Both>(mid.NewBoth("two"), out var Ꮡtwo);
+    fmt.Println(lib.Ask(two), "|", mid.Ask(two), "|", ask(two), "|", lib.Ask(Ꮡtwo), "|", mid.Ask(Ꮡtwo));
+    fmt.Println(lib.Ask(new mid.BothCounter()), "|", mid.Ask(new mid.BothCounter()), "|", lib.Ask(Ꮡ(new mid.BothCounter())), "|", mid.Ask(Ꮡ(new mid.BothCounter())));
 
     show("mid.Own", new mid.Own(Sealed: v), new mid.OwnжSealed(Ꮡ(new mid.Own(Sealed: v))));
     show("mid.Deep", new mid.Deep(Own: new mid.Own(Sealed: v)), new mid.DeepжSealed(Ꮡ(new mid.Deep(Own: new mid.Own(Sealed: v)))));

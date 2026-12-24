@@ -34,7 +34,7 @@
 // - The Type members: INSPIRED BY src/reflect/type.go, Go 1.26.11, funcs toType, TypeFor, implements,
 //   haveIdenticalUnderlyingType, PointerTo, ArrayOf, SliceOf, FuncOf, ChanOf, StructOf; methods Kind.String,
 //   rtype.Name, rtype.PkgPath, rtype.Elem, rtype.Len, rtype.NumField, rtype.NumMethod, interfaceType.Method,
-//   rtype.Field, structType.FieldByIndex, structType.FieldByName, rtype.Implements, rtype.ChanDir, rtype.NumIn,
+//   rtype.Field, structType.FieldByIndex, structType.FieldByName, structType.FieldByNameFunc, rtype.Implements, rtype.ChanDir, rtype.NumIn,
 //   rtype.In, rtype.NumOut, rtype.Out, rtype.IsVariadic. The same contract over descriptors synthesized from managed
 //   types.
 // - Swapper: INSPIRED BY src/reflect/swapper.go, Go 1.26.11, func Swapper. The same swap, through golib's slice
@@ -51,7 +51,7 @@
 //   reflect_unsafe_NewArray, and src/runtime/mbarrier.go, func reflect_typedslicecopy (the bodies those pulls reach in
 //   Go). The same contracts through reflect's own MakeSlice, SliceAt and Copy.
 // - GoLinknameTypelinks, makeReflectValue, unwrapShell, makeTypedValue, packInterfaceValue, the token helpers,
-//   canonType, tryConvertOnlyShape, promotedFieldByName, the haveIdentical*Shape helpers and the other unexported
+//   canonType, tryConvertOnlyShape, fieldByMatch, the haveIdentical*Shape helpers and the other unexported
 //   helpers: original go2cs code. The managed-model machinery the members call, golib's GoReflect bridge beneath
 //   them.
 
@@ -829,6 +829,25 @@ internal static nint[]? windowElemDims(Value v, Kind k) {
     return k == Array ? (dims is { Length: > 1 } ? dims[1..] : null) : dims;
 }
 
+// windowValue answers the Value of a window that Slice or Slice3 took of v. A slice's window has v's OWN type, as Go's
+// `typ = (*sliceType)(unsafe.Pointer(v.typ()))` says, so a window of `type L []int` is an L with L's methods and
+// satisfies `v.Slice(1, 3).Interface().(L)`. An array's window has the type []E.
+internal static Value windowValue(Value v, Kind k, System.Type st, System.Type elemType, object window) {
+    if (k == Array) {
+        // AOT-CONSTRUCT: type-only -- P5's linux-x64 Native AOT probe (2026-12-09) passed Value.Slice and Value.Slice3 over a value-type struct nothing else instantiates
+        return makeTypedValue(window, typeof(slice<>).MakeGenericType(elemType), windowElemDims(v, k), v.flag.ro());
+    }
+    if (window.GetType() != st) {
+        if (!GoReflect.TryConvertTo(window, st, out object? named)) {
+            throw panic("reflect.Value.Slice: window is not convertible to the slice type");
+        }
+        window = named!;
+    }
+    var r = new Value(v.typ_, default!, ((flag)(uintptr)(uint8)k) | v.flag.ro());
+    r.boxed = window;
+    return r;
+}
+
 public static Value Slice(this Value v, nint i, nint j) {
     v.mustBeKind("reflect.Value.Slice"u8, reflect_package.Slice, Array, reflect_package.String);
     Kind k = v.kind();
@@ -863,8 +882,7 @@ public static Value Slice(this Value v, nint i, nint j) {
         throw panic("reflect.Value.Slice: slice index out of bounds");
     }
     object window = GoReflect.SliceWindow(liveContainer, elemType, i, j);
-    // AOT-CONSTRUCT: type-only -- P5's linux-x64 Native AOT probe (2026-12-09) passed Value.Slice over a value-type struct nothing else instantiates
-    return makeTypedValue(window, typeof(slice<>).MakeGenericType(elemType), windowElemDims(v, k), v.flag.ro());
+    return windowValue(v, k, st!, elemType, window);
 }
 
 // Slice3 is the 3-index form of the slice operation — v[i:j:k] — where k bounds the result's
@@ -899,8 +917,7 @@ public static Value Slice3(this Value v, nint i, nint j, nint k) {
         throw panic("reflect.Value.Slice3: slice index out of bounds");
     }
     object window = GoReflect.SliceWindow(liveContainer, elemType, i, j, k);
-    // AOT-CONSTRUCT: type-only -- P5's linux-x64 Native AOT probe (2026-12-09) passed Value.Slice3 over a value-type struct nothing else instantiates
-    return makeTypedValue(window, typeof(slice<>).MakeGenericType(elemType), windowElemDims(v, kind), v.flag.ro());
+    return windowValue(v, kind, st!, elemType, window);
 }
 
 // Cap returns v's capacity (v must be an Array, Chan, or Slice) through the golib container
@@ -3348,7 +3365,9 @@ internal static @string Name(this ж<rtype> Ꮡt) {
 // synthesized abi.Type never populates, so it answered "" for EVERY type: gob's Register then keyed
 // its registry on the bare "N2" instead of "encoding/gob.N2" (TestRegistrationNaming).
 internal static @string PkgPath(this ж<rtype> Ꮡt) {
-    return (@string)GoReflect.GoPackagePath(Ꮡt.Value.t.sysType);
+    // A struct type without a name is lifted into its package's class, so its nesting names a package Go does not give it.
+    System.Type? st = Ꮡt.Value.t.sysType;
+    return GoReflect.HasGoName(st) ? (@string)GoReflect.GoPackagePath(st) : ""u8;
 }
 
 // Elem returns the element type of a slice/array/pointer/map/chan. An array descriptor's inner
@@ -3777,6 +3796,21 @@ internal static ChanDir ChanDir(this ж<rtype> Ꮡt) {
 // pointer-token round trip, no rselect: the reflect Value holds the channel object directly.
 // Concurrency semantics (closed-ready, nil-never-ready, default, blocking, fairness) are the
 // engine's contract, unchanged.
+//
+// selectChannel answers the plain channel of a case. The engine selects on golib's channel<T>; a value of a DEFINED
+// channel type (`type C chan int`) is go2cs-gen's wrapper around one, which the engine took for a nil channel: the case
+// was never ready, so a select with a default took the default and one without it deadlocked.
+private static IChannel selectChannel(IChannel channel, System.Type elem) {
+    if (!GoReflect.HasGoName(channel.GetType())) {
+        return channel;
+    }
+    // AOT-CONSTRUCT: type-only -- the wrapper holds a field of this very channel type, so compiled code constructs it
+    if (GoReflect.TryConvertTo(channel, typeof(channel<>).MakeGenericType(elem), out object? plain) && plain is IChannel core) {
+        return core;
+    }
+    throw panic("reflect.Select: channel of type " + GoReflect.GoTypeName(channel.GetType()) + " cannot be selected on");
+}
+
 public static (nint chosen, Value recv, bool recvOK) Select(slice<SelectCase> cases) {
     if (len(cases) > 65536) {
         throw panic("reflect.Select: too many cases (max 65536)");
@@ -3834,7 +3868,7 @@ public static (nint chosen, Value recv, bool recvOK) Select(slice<SelectCase> ca
                 throw panic("reflect.Select: value of type " + GoReflect.GoTypeName(v.live?.GetType()) +
                             " is not assignable to type " + GoReflect.GoTypeName(elem));
             }
-            channels.Add(sch); isSend.Add(true); sendValues.Add(sent); recvElem.Add(null); opToCase.Add(i);
+            channels.Add(selectChannel(sch, elem)); isSend.Add(true); sendValues.Add(sent); recvElem.Add(null); opToCase.Add(i);
         } else if (dir == SelectRecv) {
             if (c.Send.IsValid()) {
                 throw panic("reflect.Select: RecvDir case has Send value");
@@ -3854,7 +3888,7 @@ public static (nint chosen, Value recv, bool recvOK) Select(slice<SelectCase> ca
             if (ch.live is not IChannel rch || elem is null) {
                 throw panic(Ꮡ(new ValueError("reflect.Select", ch.kind())));
             }
-            channels.Add(rch); isSend.Add(false); sendValues.Add(null); recvElem.Add(elem); opToCase.Add(i);
+            channels.Add(selectChannel(rch, elem)); isSend.Add(false); sendValues.Add(null); recvElem.Add(elem); opToCase.Add(i);
         } else {
             throw panic("reflect.Select: invalid Dir");
         }
@@ -5114,12 +5148,24 @@ internal static (StructField, bool) FieldByName(this ж<rtype> Ꮡt, @string nam
     if (!hasEmbeds) {
         return (default!, false);
     }
-    return promotedFieldByName(Ꮡt, st, name);
+    return fieldByMatch(Ꮡt, st, s => s == name);
+}
+
+// FieldByNameFunc returns the struct field whose name satisfies match, by the search FieldByName runs below its
+// direct scan. The auto form read the descriptor as Go's structType, which a synthesized descriptor is not, so it
+// panicked for every struct. The direct fields go through the search too: two matches among them give no field.
+internal static (StructField, bool) FieldByNameFunc(this ж<rtype> Ꮡt, Func<@string, bool> match) {
+    System.Type? st = Ꮡt.Value.t.sysType;
+    if (st is null || GoReflect.KindOf(st) != GoReflect.Struct) {
+        throw panic("reflect: FieldByNameFunc of non-struct type " + Ꮡt.String());
+    }
+    return fieldByMatch(Ꮡt, st, match);
 }
 
 } partial class reflect_package {
 
-// Go's PROMOTED-field search — structType.FieldByNameFunc, breadth first over embedded fields.
+// Go's field search — structType.FieldByNameFunc, breadth first over embedded fields. FieldByName asks it for a
+// promoted name with an equality, FieldByNameFunc with the caller's own match.
 //
 // Until StructField.Anonymous became truthful this could not be written: an embed is what defines a
 // promotion, and nothing distinguished one. Without it FieldByName answered only DIRECT fields and
@@ -5138,7 +5184,7 @@ internal static (StructField, bool) FieldByName(this ж<rtype> Ꮡt, @string nam
 //
 // An embedded POINTER is followed through its pointee, as Go does; a visited set keeps a cyclic
 // embed graph finite (`type Loop struct { Loop1 int; *Loop }` — encoding/json's own fixture).
-internal static (StructField, bool) promotedFieldByName(ж<rtype> Ꮡt, System.Type st, @string name) {
+internal static (StructField, bool) fieldByMatch(ж<rtype> Ꮡt, System.Type st, Func<@string, bool> match) {
     // Go's structType.FieldByNameFunc in shape: breadth first, one depth at a time. There must be a
     // UNIQUE instance of the match at a given depth; two annihilate and inhibit any deeper match.
     // MULTIPLICITY is the clause this body lacked: an embedded type reached more than once at the
@@ -5164,7 +5210,7 @@ internal static (StructField, bool) promotedFieldByName(ж<rtype> Ꮡt, System.T
             for (int i = 0; i < fields.Length; i++) {
                 GoReflect.GoFieldInfo f = fields[i];
                 nint[] path = [.. index, (nint)i];
-                if ((@string)f.Name == name) {
+                if (match((@string)f.Name)) {
                     // A match on an owner reached more than once at this depth, or a second match at
                     // this depth, is ambiguous: Go reports absent, and nothing deeper can rescue it.
                     if ((count is not null && count.TryGetValue(owner, out int c) && c > 1) || ok) {
@@ -5194,6 +5240,10 @@ internal static (StructField, bool) promotedFieldByName(ж<rtype> Ꮡt, System.T
             }
         }
         if (ok) {
+            // A direct field is the one Type.Field gives, with what the type's own descriptor carries for it.
+            if (found!.Length == 1) {
+                return (Ꮡt.Field(found[0]), true);
+            }
             return (structFieldOf(foundOwner!, GoReflect.GoFields(foundOwner!)[(int)found![^1]], found), true);
         }
         current = next;

@@ -11,6 +11,7 @@ package main
 import (
 	"encoding/hex"
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -34,7 +35,9 @@ func TestAdapterQualifierSegments(t *testing.T) {
 		{s2aV2Struct, []string{"common_go_proto", "v2", "proto", "internal", "s2a_go", "google", "com", "github", "go"}},
 		{"go.example.a.util_package.Kind<go.@string>", []string{"util", "a", "example", "go"}},
 		{"Shower", nil},
-		{"main_package.Shower", []string{"main"}},
+		{"main_package.Shower", []string{"main", "go"}},
+		{"compress.gzip_package.Reader", []string{"gzip", "compress", "go"}},
+		{"go.compress.gzip_package.Reader", []string{"gzip", "compress", "go"}},
 		{"go.example.Outer.Inner", nil},
 	} {
 		if got := adapterQualifierSegments(test.spelling); !reflect.DeepEqual(got, test.want) {
@@ -152,6 +155,22 @@ func TestAdapterAxisResolvedNames(t *testing.T) {
 
 	if got := valueAdapterAxisResolvedName("util_KindᴠShower", "util_Kind", "Shower", "go.x.b.util_package.Kind", valueAdapterNameCollisionSet(valuePairs), valueDepths); got != "b_util_KindᴠShower" {
 		t.Errorf("value struct side = %q, want b_util_KindᴠShower", got)
+	}
+}
+
+// TestAdapterStandardLibrarySideIsRooted holds the cast site's name to the generator's where one of two packages of
+// one name is the standard library's, which a site can spell without the root.
+func TestAdapterStandardLibrarySideIsRooted(t *testing.T) {
+	for _, test := range []struct{ base, record, site, want string }{
+		{"gzip_Reader", "go.compress.gzip_package.Reader", "compress.gzip_package.Reader", "go_compress_gzip_ReaderжNamer"},
+		{"ast_Reader", "go.go.ast_package.Reader", "go.ast_package.Reader", "go_go_ast_ReaderжNamer"},
+	} {
+		pairs := [][2]string{{test.record, "Namer"}, {strings.Replace(test.record, "go.", "go.example.com.x.", 1), "Namer"}}
+		site := adapterRecordSpelling(pairs, 0, test.site)
+
+		if got := adapterAxisResolvedName(test.base, "Namer", site, adapterNameCollisionSet(pairs), false, computeAdapterAxisDepths(pairs, adapterGroupKey)); got != test.want {
+			t.Errorf("%s = %q, want %q", test.site, got, test.want)
+		}
 	}
 }
 

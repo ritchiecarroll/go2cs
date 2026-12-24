@@ -5,8 +5,11 @@
 // that can be found in the LICENSE file.
 
 using System;
+using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using go;
+using go.arrays;
+using go.golib;
 
 namespace GolibTests;
 
@@ -35,6 +38,8 @@ public class FieldMetadataGuardTests
     private struct ZeroSizeProbe { internal long a; }
 
     private struct LibcArgsProbe { internal int fd, cmd; internal int ret, errno; }
+
+    private struct InlineHolderProbe { internal array6<nuint> words; }
 
     private struct SliceHeaderProbe { internal nint data, len, cap; }
 
@@ -92,6 +97,64 @@ public class FieldMetadataGuardTests
         InvalidOperationException refusal = Refusal(typeof(ZeroSizeProbe), () => GoZeroSizeFacts.Classify(typeof(ZeroSizeProbe)));
 
         AssertNamesTheType(refusal, typeof(ZeroSizeProbe));
+    }
+
+    // A go.arrays member loses its field metadata under Native AOT whatever the publish keeps (its element type is
+    // constrained to unmanaged, so ILC cannot compile the definition over a reference), and it is the one struct whose
+    // answer does not need its fields: it is zero-size exactly when its element is. sqlite-cs's demo, published
+    // natively, was refused at its first query on the array6<uintptr> of libc's TLS.
+    [TestMethod]
+    public void AnInlineArrayWhoseFieldsAreGoneIsClassifiedByItsElement()
+    {
+        try
+        {
+            GoFieldMetadata.WithheldForTest = typeof(array6<nuint>);
+
+            Assert.IsFalse(GoZeroSizeFacts.Classify(typeof(array6<nuint>)), "six words are not zero-size");
+            Assert.IsFalse(GoZeroSizeFacts.Classify(typeof(InlineHolderProbe)), "nor is a struct that holds them");
+            Assert.IsFalse(GoZeroSizeFacts<InlineHolderProbe>.IsZeroSize, "the cached fact a field box asks");
+
+            GoFieldMetadata.WithheldForTest = typeof(array6<Empty>);
+
+            Assert.IsTrue(GoZeroSizeFacts.Classify(typeof(array6<Empty>)), "[6]struct{} is zero-size in Go");
+        }
+        finally
+        {
+            GoFieldMetadata.WithheldForTest = null;
+        }
+    }
+
+    // The answer without the fields is the answer with them, for every member of the family: over an element that occupies
+    // storage, one that does not, and a nested member of each kind.
+    [TestMethod]
+    public void EveryInlineArrayAnswersTheSameWithAndWithoutItsFields()
+    {
+        Type[] members = [.. typeof(array1<>).Assembly.GetTypes().Where(static type => type is { IsValueType: true, IsGenericTypeDefinition: true } && typeof(IGoInlineArray).IsAssignableFrom(type))];
+        (Type element, bool zeroSize)[] elements = [(typeof(byte), false), (typeof(ControlProbe), false), (typeof(Empty), true), (typeof(array2<nuint>), false), (typeof(array2<Empty>), true)];
+
+        Assert.AreEqual(4096, members.Length, "the family is lengths 1 to 4096");
+
+        try
+        {
+            foreach (Type member in members)
+            {
+                foreach ((Type element, bool zeroSize) in elements)
+                {
+                    Type closed = member.MakeGenericType(element);
+
+                    GoFieldMetadata.WithheldForTest = null;
+                    Assert.AreNotEqual(0, GoFieldMetadata.InstanceFields(closed).Length, $"{closed} reports its fields under the JIT");
+                    Assert.AreEqual(zeroSize, GoZeroSizeFacts.Classify(closed), $"{closed} with its fields");
+
+                    GoFieldMetadata.WithheldForTest = closed;
+                    Assert.AreEqual(zeroSize, GoZeroSizeFacts.Classify(closed), $"{closed} without them");
+                }
+            }
+        }
+        finally
+        {
+            GoFieldMetadata.WithheldForTest = null;
+        }
     }
 
     [TestMethod]

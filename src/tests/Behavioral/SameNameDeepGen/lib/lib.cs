@@ -23,6 +23,14 @@ partial struct PacketConn {
     /*embed*/ internal payloadHandler payloadHandler;
 }
 
+// Go method set entry for the promoted 'ΔPacketConn.LocalAddr()' - selected through an interface embedded
+// below a struct embed of PacketConn; the struct or a shallower embed supplies its other methods.
+internal static @string LocalAddr⁔(/*this*/ PacketConn recvᴛ) => recvᴛ.ΔPacketConn.LocalAddr();
+
+// Go method set entry for the promoted 'ΔPacketConn.Network()' - selected through an interface embedded
+// below a struct embed of PacketConn; the struct or a shallower embed supplies its other methods.
+internal static @string Network⁔(/*this*/ PacketConn recvᴛ) => recvᴛ.ΔPacketConn.Network();
+
 public static ж<PacketConn> NewPacketConn(shapes.PacketConn c) {
     return Ꮡ(new PacketConn(new genericOpt(64), new payloadHandler(c, new rawOpt(7))));
 }

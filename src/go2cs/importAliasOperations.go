@@ -217,8 +217,11 @@ func computeImportAliasRenames(files []FileEntry, pkg *types.Package, packageNS 
 		packageQualifiedNamespaces[packageNS+"."+getSanitizedImport(strings.TrimSuffix(pkg.Name(), "_test")+PackageSuffix)] = true
 	}
 
+	// Two kinds of name collide wherever they are bound. Every `interface{}` is emitted as `any`, so an import named
+	// any took that name from the whole file (`slice<any>` named a static class, CS0718). And a name golib reserves is
+	// marked wherever it is written as an identifier (`new Δslice.T(…)`), where the alias itself was not (CS0246).
 	collides := func(qualifier string) bool {
-		return packageChildNamespaces[packageNS+"."+getSanitizedImport(qualifier)]
+		return qualifier == "any" || reserved.Contains(qualifier) || packageChildNamespaces[packageNS+"."+getSanitizedImport(qualifier)]
 	}
 
 	// Canonical (unaliased) import names across the package.

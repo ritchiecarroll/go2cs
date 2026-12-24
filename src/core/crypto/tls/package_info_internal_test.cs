@@ -245,13 +245,13 @@ partial class tls_internal_testᴛbase64Flag {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Set(this ref base64Flag f, @string s) => tls_internal_test_package.Set⁔(ref f, s);
 }
 partial class tls_internal_testᴛbrokenConn {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Close(this brokenConn recvᴛ) => tls_internal_test_package.Close⁔(recvᴛ);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr LocalAddr(this brokenConn recvᴛ) => tls_internal_test_package.LocalAddr⁔(recvᴛ);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this brokenConn recvᴛ, slice<byte> b) => tls_internal_test_package.Read⁔(recvᴛ, b);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr RemoteAddr(this brokenConn recvᴛ) => tls_internal_test_package.RemoteAddr⁔(recvᴛ);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetDeadline(this brokenConn recvᴛ, time.Time t) => tls_internal_test_package.SetDeadline⁔(recvᴛ, t);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetReadDeadline(this brokenConn recvᴛ, time.Time t) => tls_internal_test_package.SetReadDeadline⁔(recvᴛ, t);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetWriteDeadline(this brokenConn recvᴛ, time.Time t) => tls_internal_test_package.SetWriteDeadline⁔(recvᴛ, t);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Close(this brokenConn recvᴛ) => tls_internal_test_package.Close⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr LocalAddr(this brokenConn recvᴛ) => tls_internal_test_package.LocalAddr⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this brokenConn recvᴛ, slice<byte> b) => tls_internal_test_package.Read⁔(recvᴛ, b);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr RemoteAddr(this brokenConn recvᴛ) => tls_internal_test_package.RemoteAddr⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetDeadline(this brokenConn recvᴛ, time.Time t) => tls_internal_test_package.SetDeadline⁔(recvᴛ, t);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetReadDeadline(this brokenConn recvᴛ, time.Time t) => tls_internal_test_package.SetReadDeadline⁔(recvᴛ, t);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetWriteDeadline(this brokenConn recvᴛ, time.Time t) => tls_internal_test_package.SetWriteDeadline⁔(recvᴛ, t);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Write(this ref brokenConn b, slice<byte> data) => tls_internal_test_package.Write⁔(ref b, data);
 }
 partial class tls_internal_testᴛbrokenSigner {
@@ -276,12 +276,12 @@ partial class tls_internal_testᴛcertificateVerifyMsg {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static reflect.Value Generate(this ref global::go.crypto.tls_package.certificateVerifyMsg _, ж<global::go.math.rand_package.Rand> Ꮡrand, nint size) => tls_internal_test_package.Generate⁔(ref _, Ꮡrand, size);
 }
 partial class tls_internal_testᴛchangeImplConn {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr LocalAddr(this changeImplConn recvᴛ) => tls_internal_test_package.LocalAddr⁔(recvᴛ);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this changeImplConn recvᴛ, slice<byte> b) => tls_internal_test_package.Read⁔(recvᴛ, b);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr RemoteAddr(this changeImplConn recvᴛ) => tls_internal_test_package.RemoteAddr⁔(recvᴛ);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetDeadline(this changeImplConn recvᴛ, time.Time t) => tls_internal_test_package.SetDeadline⁔(recvᴛ, t);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetReadDeadline(this changeImplConn recvᴛ, time.Time t) => tls_internal_test_package.SetReadDeadline⁔(recvᴛ, t);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetWriteDeadline(this changeImplConn recvᴛ, time.Time t) => tls_internal_test_package.SetWriteDeadline⁔(recvᴛ, t);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr LocalAddr(this changeImplConn recvᴛ) => tls_internal_test_package.LocalAddr⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this changeImplConn recvᴛ, slice<byte> b) => tls_internal_test_package.Read⁔(recvᴛ, b);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr RemoteAddr(this changeImplConn recvᴛ) => tls_internal_test_package.RemoteAddr⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetDeadline(this changeImplConn recvᴛ, time.Time t) => tls_internal_test_package.SetDeadline⁔(recvᴛ, t);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetReadDeadline(this changeImplConn recvᴛ, time.Time t) => tls_internal_test_package.SetReadDeadline⁔(recvᴛ, t);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetWriteDeadline(this changeImplConn recvᴛ, time.Time t) => tls_internal_test_package.SetWriteDeadline⁔(recvᴛ, t);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint n, error err) Write(this ref changeImplConn w, slice<byte> p) => tls_internal_test_package.Write⁔(ref w, p);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Close(this ref changeImplConn w) => tls_internal_test_package.Close⁔(ref w);
 }
@@ -298,13 +298,13 @@ partial class tls_internal_testᴛclientTest {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void run(this ж<clientTest> Ꮡtest, ж<testing.T> Ꮡt, bool write) => tls_internal_test_package.run⁔(Ꮡtest, Ꮡt, write);
 }
 partial class tls_internal_testᴛdiscardConn {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Close(this discardConn recvᴛ) => tls_internal_test_package.Close⁔(recvᴛ);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr LocalAddr(this discardConn recvᴛ) => tls_internal_test_package.LocalAddr⁔(recvᴛ);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this discardConn recvᴛ, slice<byte> b) => tls_internal_test_package.Read⁔(recvᴛ, b);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr RemoteAddr(this discardConn recvᴛ) => tls_internal_test_package.RemoteAddr⁔(recvᴛ);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetDeadline(this discardConn recvᴛ, time.Time t) => tls_internal_test_package.SetDeadline⁔(recvᴛ, t);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetReadDeadline(this discardConn recvᴛ, time.Time t) => tls_internal_test_package.SetReadDeadline⁔(recvᴛ, t);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetWriteDeadline(this discardConn recvᴛ, time.Time t) => tls_internal_test_package.SetWriteDeadline⁔(recvᴛ, t);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Close(this discardConn recvᴛ) => tls_internal_test_package.Close⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr LocalAddr(this discardConn recvᴛ) => tls_internal_test_package.LocalAddr⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this discardConn recvᴛ, slice<byte> b) => tls_internal_test_package.Read⁔(recvᴛ, b);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr RemoteAddr(this discardConn recvᴛ) => tls_internal_test_package.RemoteAddr⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetDeadline(this discardConn recvᴛ, time.Time t) => tls_internal_test_package.SetDeadline⁔(recvᴛ, t);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetReadDeadline(this discardConn recvᴛ, time.Time t) => tls_internal_test_package.SetReadDeadline⁔(recvᴛ, t);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetWriteDeadline(this discardConn recvᴛ, time.Time t) => tls_internal_test_package.SetWriteDeadline⁔(recvᴛ, t);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Write(this ref discardConn dc, slice<byte> data) => tls_internal_test_package.Write⁔(ref dc, data);
 }
 partial class tls_internal_testᴛencryptedExtensionsMsg {
@@ -317,13 +317,13 @@ partial class tls_internal_testᴛfinishedMsg {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static reflect.Value Generate(this ref global::go.crypto.tls_package.finishedMsg _, ж<global::go.math.rand_package.Rand> Ꮡrand, nint size) => tls_internal_test_package.Generate⁔(ref _, Ꮡrand, size);
 }
 partial class tls_internal_testᴛhairpinConn {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr LocalAddr(this hairpinConn recvᴛ) => tls_internal_test_package.LocalAddr⁔(recvᴛ);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this hairpinConn recvᴛ, slice<byte> b) => tls_internal_test_package.Read⁔(recvᴛ, b);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr RemoteAddr(this hairpinConn recvᴛ) => tls_internal_test_package.RemoteAddr⁔(recvᴛ);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetDeadline(this hairpinConn recvᴛ, time.Time t) => tls_internal_test_package.SetDeadline⁔(recvᴛ, t);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetReadDeadline(this hairpinConn recvᴛ, time.Time t) => tls_internal_test_package.SetReadDeadline⁔(recvᴛ, t);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetWriteDeadline(this hairpinConn recvᴛ, time.Time t) => tls_internal_test_package.SetWriteDeadline⁔(recvᴛ, t);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Write(this hairpinConn recvᴛ, slice<byte> b) => tls_internal_test_package.Write⁔(recvᴛ, b);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr LocalAddr(this hairpinConn recvᴛ) => tls_internal_test_package.LocalAddr⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this hairpinConn recvᴛ, slice<byte> b) => tls_internal_test_package.Read⁔(recvᴛ, b);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr RemoteAddr(this hairpinConn recvᴛ) => tls_internal_test_package.RemoteAddr⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetDeadline(this hairpinConn recvᴛ, time.Time t) => tls_internal_test_package.SetDeadline⁔(recvᴛ, t);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetReadDeadline(this hairpinConn recvᴛ, time.Time t) => tls_internal_test_package.SetReadDeadline⁔(recvᴛ, t);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetWriteDeadline(this hairpinConn recvᴛ, time.Time t) => tls_internal_test_package.SetWriteDeadline⁔(recvᴛ, t);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Write(this hairpinConn recvᴛ, slice<byte> b) => tls_internal_test_package.Write⁔(recvᴛ, b);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Close(this ref hairpinConn conn) => tls_internal_test_package.Close⁔(ref conn);
 }
 partial class tls_internal_testᴛintSlice {
@@ -358,12 +358,12 @@ partial class tls_internal_testᴛreaderFunc {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this readerFunc f, slice<byte> b) => tls_internal_test_package.Read⁔(f, b);
 }
 partial class tls_internal_testᴛrecordingConn {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Close(this recordingConn recvᴛ) => tls_internal_test_package.Close⁔(recvᴛ);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr LocalAddr(this recordingConn recvᴛ) => tls_internal_test_package.LocalAddr⁔(recvᴛ);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr RemoteAddr(this recordingConn recvᴛ) => tls_internal_test_package.RemoteAddr⁔(recvᴛ);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetDeadline(this recordingConn recvᴛ, time.Time t) => tls_internal_test_package.SetDeadline⁔(recvᴛ, t);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetReadDeadline(this recordingConn recvᴛ, time.Time t) => tls_internal_test_package.SetReadDeadline⁔(recvᴛ, t);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetWriteDeadline(this recordingConn recvᴛ, time.Time t) => tls_internal_test_package.SetWriteDeadline⁔(recvᴛ, t);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Close(this recordingConn recvᴛ) => tls_internal_test_package.Close⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr LocalAddr(this recordingConn recvᴛ) => tls_internal_test_package.LocalAddr⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr RemoteAddr(this recordingConn recvᴛ) => tls_internal_test_package.RemoteAddr⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetDeadline(this recordingConn recvᴛ, time.Time t) => tls_internal_test_package.SetDeadline⁔(recvᴛ, t);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetReadDeadline(this recordingConn recvᴛ, time.Time t) => tls_internal_test_package.SetReadDeadline⁔(recvᴛ, t);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetWriteDeadline(this recordingConn recvᴛ, time.Time t) => tls_internal_test_package.SetWriteDeadline⁔(recvᴛ, t);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint n, error err) Read(this ж<recordingConn> Ꮡr, slice<byte> b) => tls_internal_test_package.Read⁔(Ꮡr, b);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint n, error err) Write(this ж<recordingConn> Ꮡr, slice<byte> b) => tls_internal_test_package.Write⁔(Ꮡr, b);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (int64, error) WriteTo(this ref recordingConn r, io.Writer w) => tls_internal_test_package.WriteTo⁔(ref r, w);
@@ -392,13 +392,13 @@ partial class tls_internal_testᴛserverTest {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void run(this ж<serverTest> Ꮡtest, ж<testing.T> Ꮡt, bool write) => tls_internal_test_package.run⁔(Ꮡtest, Ꮡt, write);
 }
 partial class tls_internal_testᴛslowConn {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Close(this slowConn recvᴛ) => tls_internal_test_package.Close⁔(recvᴛ);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr LocalAddr(this slowConn recvᴛ) => tls_internal_test_package.LocalAddr⁔(recvᴛ);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this slowConn recvᴛ, slice<byte> b) => tls_internal_test_package.Read⁔(recvᴛ, b);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr RemoteAddr(this slowConn recvᴛ) => tls_internal_test_package.RemoteAddr⁔(recvᴛ);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetDeadline(this slowConn recvᴛ, time.Time t) => tls_internal_test_package.SetDeadline⁔(recvᴛ, t);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetReadDeadline(this slowConn recvᴛ, time.Time t) => tls_internal_test_package.SetReadDeadline⁔(recvᴛ, t);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetWriteDeadline(this slowConn recvᴛ, time.Time t) => tls_internal_test_package.SetWriteDeadline⁔(recvᴛ, t);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Close(this slowConn recvᴛ) => tls_internal_test_package.Close⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr LocalAddr(this slowConn recvᴛ) => tls_internal_test_package.LocalAddr⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this slowConn recvᴛ, slice<byte> b) => tls_internal_test_package.Read⁔(recvᴛ, b);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr RemoteAddr(this slowConn recvᴛ) => tls_internal_test_package.RemoteAddr⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetDeadline(this slowConn recvᴛ, time.Time t) => tls_internal_test_package.SetDeadline⁔(recvᴛ, t);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetReadDeadline(this slowConn recvᴛ, time.Time t) => tls_internal_test_package.SetReadDeadline⁔(recvᴛ, t);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetWriteDeadline(this slowConn recvᴛ, time.Time t) => tls_internal_test_package.SetWriteDeadline⁔(recvᴛ, t);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Write(this ref slowConn c, slice<byte> p) => tls_internal_test_package.Write⁔(ref c, p);
 }
 partial class tls_internal_testᴛstringSlice {
@@ -410,13 +410,13 @@ partial class tls_internal_testᴛtestQUICConn {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void setWriteSecret(this ref testQUICConn q, global::go.crypto.tls_package.QUICEncryptionLevel level, uint16 suite, slice<byte> secret) => tls_internal_test_package.setWriteSecret⁔(ref q, level, suite, secret);
 }
 partial class tls_internal_testᴛwriteCountingConn {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Close(this writeCountingConn recvᴛ) => tls_internal_test_package.Close⁔(recvᴛ);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr LocalAddr(this writeCountingConn recvᴛ) => tls_internal_test_package.LocalAddr⁔(recvᴛ);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this writeCountingConn recvᴛ, slice<byte> b) => tls_internal_test_package.Read⁔(recvᴛ, b);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr RemoteAddr(this writeCountingConn recvᴛ) => tls_internal_test_package.RemoteAddr⁔(recvᴛ);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetDeadline(this writeCountingConn recvᴛ, time.Time t) => tls_internal_test_package.SetDeadline⁔(recvᴛ, t);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetReadDeadline(this writeCountingConn recvᴛ, time.Time t) => tls_internal_test_package.SetReadDeadline⁔(recvᴛ, t);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetWriteDeadline(this writeCountingConn recvᴛ, time.Time t) => tls_internal_test_package.SetWriteDeadline⁔(recvᴛ, t);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Close(this writeCountingConn recvᴛ) => tls_internal_test_package.Close⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr LocalAddr(this writeCountingConn recvᴛ) => tls_internal_test_package.LocalAddr⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this writeCountingConn recvᴛ, slice<byte> b) => tls_internal_test_package.Read⁔(recvᴛ, b);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr RemoteAddr(this writeCountingConn recvᴛ) => tls_internal_test_package.RemoteAddr⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetDeadline(this writeCountingConn recvᴛ, time.Time t) => tls_internal_test_package.SetDeadline⁔(recvᴛ, t);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetReadDeadline(this writeCountingConn recvᴛ, time.Time t) => tls_internal_test_package.SetReadDeadline⁔(recvᴛ, t);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetWriteDeadline(this writeCountingConn recvᴛ, time.Time t) => tls_internal_test_package.SetWriteDeadline⁔(recvᴛ, t);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Write(this ref writeCountingConn wcc, slice<byte> data) => tls_internal_test_package.Write⁔(ref wcc, data);
 }
 partial class tls_internal_testᴛzeroSource {

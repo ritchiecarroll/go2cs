@@ -467,18 +467,21 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
   the argument, an earlier argument that changes the pointer (`first(syscall.SyscallN(p.Addr(), set(&b),
   uintptr(unsafe.Pointer(b))))` after an operand) runs before the pointer is read, where gc 1.26.12 reads the pointer
   first; assign the pointer before the call when the order matters.
-* **On Windows x64, a system call to an address Control Flow Guard does not list as a call target ends the
-  process.** Converted programs run with Control Flow Guard under the JIT, as measured on the apphost and on
-  `dotnet.exe` (and under Native AOT when built with `<ControlFlowGuard>Guard</ControlFlowGuard>`), and `syscall`'s
-  call trampoline checks the function it is given the way the process's own indirect calls are checked. An exported
-  function, or a pointer the API handed out, passes. An address computed by offset inside a system DLL, which Go
-  and an unguarded call would reach, ends the process with `0xc0000409` and no go2cs message. Call exported
-  functions, through `LazyProc` or `GetProcAddress`. The trampoline makes one more check with the same exit code:
-  its argument block must lie on the calling thread's live stack, which every `Proc.Call` and `SyscallN` meets, so a
-  process that ends with `0xc0000409` at a system call was stopped by one of the two.
-  <!-- docs/phase4/DESIGN-syscall-windows-amd64-trampoline.md section 6, P3's re-read of revision 3 (SHOULD 3,
-       2026-11-28): Go makes no CFG check in its trampoline, and neither did the C# function-pointer call under the
-       JIT; the check is what keeps the stub from being an unchecked forwarder in a CFG process. -->
+* **On Windows x64, a Native AOT program built with Control Flow Guard cannot call an address Control Flow Guard does
+  not list.** This is about a program published with `<ControlFlowGuard>Guard</ControlFlowGuard>`, which is not the
+  default. Such a program checks its own indirect calls, and `syscall`'s call trampoline checks the function it is given
+  the same way: an address that Windows leaves off its list of valid call targets ends the process with `0xc0000409`
+  and no go2cs message, where Go calls it. An address computed by offset inside a system DLL is one, and so are a few
+  exported functions of `kernel32.dll`, `kernelbase.dll` and `ntdll.dll`: `GetProcAddress`, `RaiseException`,
+  `SetThreadContext`, `SwitchToFiber` and others of that kind. So `syscall.GetProcAddress` ends such a program: look
+  functions up with `LazyProc` (or the one of `golang.org/x/sys/windows`) instead. Every other program makes no such check, as Go
+  makes none: one run with .NET's JIT, one published ReadyToRun or as a single file, and a Native AOT program with the
+  default settings. The trampoline has one more check with the same exit code,
+  in every program: its argument block must lie on the calling thread's live stack, which every `Proc.Call` and
+  `SyscallN` meets.
+  <!-- docs/phase4/DESIGN-syscall-windows-amd64-trampoline.md section 6, revision 6 (2026-12-23). From 2026-11-28 to
+       then the trampoline checked its target under the JIT too (P3's re-read of revision 3, SHOULD 3), and
+       syscall.GetProcAddress ended every JIT process; no release carried it. -->
 * **Under Native AOT on Windows, `syscall.NewCallback` refuses a func whose type no call site names**: one that reaches
   it only as an `any` value (one stored in an interface before the call, as the runtime's own callback tests do),
   one whose func type names a type parameter, and, from hand-written C#, a variadic or optional-parameter method,
@@ -910,7 +913,9 @@ The [validated modules](ValidatedModules.md) page lists the modules validated so
   you, so a fast path behind `!purego` or `!noasm` is replaced by the library's pure-Go fallback
   ([Build tags for a module](ConvertingAModule.md#build-tags-for-a-module)). A file gated on the
   architecture alone has no such fallback, and the conversion names each stub it leaves
-  (`warning GO2CS2012`). Where the same package already holds the answer in Go under another name, go2cs
+  (`warning GO2CS2012`). A program that calls such a stub while its packages initialize builds and stops at every start:
+  github.com/junegunn/fzf 0.76.0 does, on `windows/amd64`.
+  Where the same package already holds the answer in Go under another name, go2cs
   forwards the stub to it: zeebo/xxh3's `accumNEON` and `accumBlockNEON`, which its arm64 build calls for
   every input over 240 bytes, are forwarded to its own `accumScalar` and `accumBlockScalar`, so plain xxh3
   builds and hashes as Go does on arm64 too ([below](#unsafe-header-views)). An explicit `-tags` replaces every

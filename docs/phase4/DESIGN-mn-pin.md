@@ -230,6 +230,12 @@ and every 250 ms (run 2), 30 s each. Predicted: every tick runs, each within 5 m
 after the first second: at most 2. Stop: any tick later than 100 ms, or carriers started rising with the tick count
 (a retire/add churn). Made to fail first: with the old rule restored, M3b must show the strand (a late tick).
 
+**2026-12-23, a second retire.** The idle rule alone kept every surplus carrier while goroutines that yield filled the
+queue, and a program ran up to a hundred times slower. The monitor now reads the surplus on each tick, and what stayed
+surplus for five ticks retires between two steps, idle or not. A carrier back from its idle wait takes from the queue
+first: a waker may have chosen it. The surplus is the unblocked count, and at most the shared carriers, less P and the
+injected Ps.
+
 ### 10.2 The fourth step-end case (amends 3.1)
 
 A step can end with the goroutine locked, no park pending and the goroutine not ended: the twin awaited something

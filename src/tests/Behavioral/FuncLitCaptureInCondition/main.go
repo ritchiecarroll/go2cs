@@ -16,6 +16,42 @@ func anyMatch(vals []int, f func(int) bool) bool {
 	return false
 }
 
+// walk is an iterator held by value: next needs its address, and keeps an address inside it.
+type walk struct {
+	left  [3]int
+	sp    int
+	entry item
+}
+
+type item struct{ n int }
+
+var last *item
+
+func fill(n int, to *item) {
+	to.n = n
+	last = to
+}
+
+func (w *walk) next() bool {
+	if w.sp == 0 {
+		return false
+	}
+
+	w.sp--
+	fill(w.left[w.sp], &w.entry)
+
+	return true
+}
+
+func start() walk { return walk{left: [3]int{3, 2, 1}, sp: 3} }
+
+var steps []*int
+
+func step(i *int) {
+	*i++
+	steps = append(steps, i)
+}
+
 func main() {
 	vals := []int{1, 2, 3}
 	lookup := map[int]bool{2: true, 5: true}
@@ -44,4 +80,37 @@ func main() {
 		fmt.Println("while:", n)
 		n++
 	}
+
+	// (5) the condition calls a method through the address of the loop variable, whose box is the
+	// iteration's own, so the condition reads the box too.
+	for w := start(); w.next(); {
+		if w.entry.n == 2 {
+			continue
+		}
+
+		fmt.Println("address:", w.entry.n, w.sp, last == &w.entry)
+	}
+
+	var kept []func() int
+
+	for w := start(); w.next(); {
+		kept = append(kept, func() int { return w.entry.n })
+	}
+
+	for _, f := range kept {
+		fmt.Print(f(), " ")
+	}
+
+	fmt.Println()
+
+	// (6) the post takes the address: each iteration's variable is its own.
+	for i := 0; i < 3; step(&i) {
+		fmt.Print(i, " ")
+	}
+
+	for _, p := range steps {
+		fmt.Print(*p, " ")
+	}
+
+	fmt.Println()
 }

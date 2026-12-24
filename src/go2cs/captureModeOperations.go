@@ -555,13 +555,6 @@ func scanFileForCaptureModeMethods(file *ast.File, info *types.Info) {
 		}
 
 		recvField := funcDecl.Recv.List[0]
-
-		if len(recvField.Names) == 0 {
-			return true
-		}
-
-		recvName := recvField.Names[0].Name
-
 		funcObj, _ := info.Defs[funcDecl.Name].(*types.Func)
 
 		if funcObj == nil {
@@ -589,6 +582,23 @@ func scanFileForCaptureModeMethods(file *ast.File, info *types.Info) {
 			return true
 		}
 
+		// A named func type is a C# delegate, a reference type, and a `this ref` extension cannot take one
+		// (CS8337), whatever the body does with its receiver. Its pointer methods take the box as the receiver,
+		// as a capture-mode method does, and a value receiver at a call site is boxed for them.
+		_, recvIsFunc := types.Unalias(pointer.Elem()).Underlying().(*types.Signature)
+
+		// A receiver without a name (`func (*F) Len() int`): the body cannot use it, so nothing below asks for the box.
+		if len(recvField.Names) == 0 {
+			if recvIsFunc {
+				packageCaptureModeMethods[funcObj.Origin()] = true
+				packageDirectBoxReceiverMethods[funcObj.Origin()] = true
+			}
+
+			return true
+		}
+
+		recvName := recvField.Names[0].Name
+
 		// Record every pointer-receiver candidate for the transitive fixpoint below (a method
 		// that calls a direct-ж method on its receiver must itself become direct-ж).
 		captureModeCandidates = append(captureModeCandidates, &captureCandidate{
@@ -599,11 +609,6 @@ func scanFileForCaptureModeMethods(file *ast.File, info *types.Info) {
 		})
 
 		recvObj := recvObjectOf(funcDecl, info)
-
-		// A named func type is a C# delegate, a reference type, and a `this ref` extension cannot take one
-		// (CS8337), whatever the body does with its receiver. Its pointer methods take the box as the receiver,
-		// as a capture-mode method does, and a value receiver at a call site is boxed for them.
-		_, recvIsFunc := types.Unalias(pointer.Elem()).Underlying().(*types.Signature)
 
 		// A body that takes the receiver's OWN address (`q := &n`, `advance(&n)`) declares the receiver as a
 		// pointer-typed local boxed at entry (addressTakenPointerParams, pointerParamIsBoxedLocal). Outside this
@@ -628,6 +633,24 @@ func scanFileForCaptureModeMethods(file *ast.File, info *types.Info) {
 
 		return true
 	})
+}
+
+// isNamelessFuncReceiver reports whether the method's receiver is a pointer to a named func type and has no name, or `_`. The
+// box is its receiver as for a named one, and no line of the preamble says so.
+func isNamelessFuncReceiver(signature *types.Signature) bool {
+	if signature == nil || signature.Recv() == nil || signature.Recv().Name() != "" && signature.Recv().Name() != "_" {
+		return false
+	}
+
+	pointer, ok := types.Unalias(signature.Recv().Type()).(*types.Pointer)
+
+	if !ok {
+		return false
+	}
+
+	_, isFunc := pointer.Elem().Underlying().(*types.Signature)
+
+	return isFunc
 }
 
 // captureCandidate is a pointer-receiver method recorded for the transitive direct-ж fixpoint.

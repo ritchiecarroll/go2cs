@@ -2028,12 +2028,12 @@ func (v *Visitor) liftedConstraintName(iface *types.Interface, owner *types.Name
 	}
 
 	if !ok {
-		if name = lookupDynamicTypeName(iface.String()); name == "" {
-			if name = lookupProductionDynamicTypeName(iface.String()); name == "" {
+		if name = lookupDynamicTypeName(liftSignature(iface)); name == "" {
+			if name = lookupProductionDynamicTypeName(liftSignature(iface)); name == "" {
 				// A constraint written through another package's alias of an interface literal (`type NumStr =
 				// interface{ ~int; String() string }`) names the lift that package published for it.
 				if name = v.importedDynamicInterfaceName(iface); name == "" {
-					name = dynamicTypeMarker(iface.String())
+					name = dynamicTypeMarker(liftSignature(iface))
 				}
 			}
 		}

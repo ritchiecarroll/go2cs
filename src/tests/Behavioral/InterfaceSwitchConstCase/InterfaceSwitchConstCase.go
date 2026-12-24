@@ -328,6 +328,8 @@ func main() {
 	for _, u := range []uint{0xffffffff, 0x100000000, 3} {
 		fmt.Println(" ", u, edgeU(u))
 	}
+
+	interfaceLabels()
 }
 
 const big = 3       // untyped integer constant
@@ -415,4 +417,123 @@ func edgeU(u uint) string {
 		return "over"
 	}
 	return "none"
+}
+
+// A concrete tag beside labels of an interface type (goja's builtin_function.go): the label's dynamic type and value
+// decide, as in `f == zero`.
+type number interface{ sign() int }
+
+type real float64
+
+func (f real) sign() int { return int(f) }
+
+type count int
+
+func (c count) sign() int { return int(c) }
+
+type pair struct{ a, b int }
+
+func (p *pair) sign() int { return p.a }
+
+var (
+	zero   number = real(0)
+	three  number = count(3)
+	shared        = &pair{1, 2}
+	first  number = shared
+	none   number = (*pair)(nil)
+	empty  number
+	word   any = "three"
+	width  any = int64(3)
+)
+
+func label(name string) number {
+	fmt.Print(name, " ")
+
+	if name == "zero" {
+		return zero
+	}
+
+	return three
+}
+
+func realTag(f real) string {
+	switch f {
+	case three:
+		return "three"
+	case zero:
+		return "zero"
+	default:
+		return "other"
+	}
+}
+
+func countTag(c count) string {
+	switch c {
+	case zero, empty:
+		return "zero or empty"
+	case 7, three:
+		return "seven or three"
+	}
+
+	return "other"
+}
+
+func pointerTag(p *pair) string {
+	switch p {
+	case first:
+		return "first"
+	case none:
+		return "none"
+	case empty:
+		return "empty"
+	}
+
+	return "other"
+}
+
+func otherTags(s string, i int, w int64) (out string) {
+	switch s {
+	case width:
+		out += "width "
+	case word:
+		out += "word "
+	default:
+		out += "other "
+	}
+
+	switch i {
+	case width:
+		out += "width "
+	default:
+		out += "other "
+	}
+
+	switch w {
+	case word:
+		out += "word"
+	case width:
+		out += "width"
+		fallthrough
+	case 4:
+		out += " four"
+	}
+
+	return out
+}
+
+func interfaceLabels() {
+	fmt.Println(realTag(0), realTag(3), realTag(1))
+	fmt.Println(countTag(0), countTag(3), countTag(7), countTag(1))
+	fmt.Println(pointerTag(shared), pointerTag(nil), pointerTag(&pair{1, 2}))
+	fmt.Println(otherTags("three", 3, 3))
+	fmt.Println(otherTags("four", 4, 4))
+
+	switch count(3) {
+	case label("zero"):
+		fmt.Println("zero")
+	case label("three"):
+		fmt.Println("three")
+	case label("never"):
+		fmt.Println("never")
+	}
 }

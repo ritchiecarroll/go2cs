@@ -1,13 +1,16 @@
 <#
 .SYNOPSIS
     Post-publish smoke for the nugetgo wave on go.* 1.26.12.1: a consumer restore AND build of every package the
-    four PIN sheets publish, from nuget.org, next to go.fmt at the release, plus the break-floor control. One
-    command, run after S4's last push:
+    PIN sheet (S1) publishes, from nuget.org, next to go.fmt at the release, a converted program of each run beside
+    Go, and the break-floor control. One command, run after S1's block 5 has listed all nine:
 
-        pwsh -NoProfile -File docs/phase4/nugetgo-1-26-10-4/Test-PostPublishRestore.ps1
+        pwsh -NoProfile -File docs/phase4/nugetgo-1-26-12-1/Test-PostPublishRestore.ps1 -Converter <the release's go2cs>
+
+    Run it on a Linux or macOS host as well as on Windows: a package's builds can differ by platform, and a consumer
+    compiled against the wrong one builds cleanly and stops at start there alone (cobra, found 2026-12-23).
 
 .DESCRIPTION
-    The packages, their versions and the release are read from the sheets beside this script (each sheet's block 1
+    The packages, their versions and the release are read from the sheet beside this script (its block 1
     `$Release` line and its `$Kits` rows), never listed here. For each package it restores two throwaway net10.0
     consumer projects under a fresh temp folder, each with a nuget.config that clears every source but -Source and
     an empty, private packages folder:
@@ -16,7 +19,7 @@
       [go.fmt]  the package beside go.fmt at exactly the release -- the consumer shape of P2's audit findings #1
                 and #2, where a uuid package built on go.* 1.26.10.2 beside go.fmt 1.26.10.3 fails with NU1107.
 
-    A row PASSES when both restores exit 0 and, in each, the package resolves at its sheet version, every go.*
+    A row PASSES when [run] below passes, both restores exit 0 and, in each, the package resolves at its sheet version, every go.*
     package in the restored graph resolves at exactly the release, and every other nugetgo package in the graph
     (cobra's pflag and mousetrap) resolves at its own sheet version; and the [go.fmt] consumer then BUILDS, exit 0
     and no GO2CS3002. The build is the half a restore cannot stand in for: go.lib's break-floor check
@@ -25,8 +28,14 @@
     minutes to list a pushed version, so a NOT-PUBLISHED row soon after a push is re-run, and one an hour later is a
     finding.
 
+    [run] is the half a build cannot stand in for. The module's sample program (src/tests/ModuleBehavior/<module>@<version>/)
+    is run with `go run`, converted by -Converter against the package, built for this host and run, and the two outputs
+    must be equal. src/tools/nugetgo/Invoke-NugetgoBehaviorRow.ps1 does it, so it holds every check a behavioral proof
+    row does: the program references the package at exactly its version, and the assembly that loads is the package's
+    own for this host. It needs Go on PATH, and a checkout whose recorded release is the sheet's.
+
     The floor control (the last row, '<kit>-floor') is the build's red arm. It takes the -FloorControl kit's PREVIOUS
-    revision (the sheet's Rev less one; uuid rev 3 for this wave), built on an earlier release, and references it
+    revision (the sheet's Rev less one; uuid rev 4 for this wave), built on an earlier release, and references it
     beside go.fmt at the release. The release it was built on is read from that revision's own nuspec (nuget.org's
     flat container, or a local folder source), the lower bound of its go.lib range (go.* 1.26.11.1 for this wave),
     never derived from the release: a hop that moves the minor version (1.26.10.3 to 1.26.11.1) has no "release less
@@ -43,6 +52,10 @@
 
     Exit code = the number of rows that did not pass, the control's included.
 
+.PARAMETER Converter
+    The release's go2cs, for the [run] half. Required unless -NoRun.
+.PARAMETER NoRun
+    Skips the [run] half knowingly; the verdict line then says so.
 .PARAMETER FloorControl
     The kit whose previous revision is the floor control. Defaults to uuid.
 .PARAMETER NoFloorControl
@@ -57,6 +70,8 @@
     The package sources, every other source cleared. Defaults to nuget.org alone. A local folder feed of the kits'
     release packages placed before nuget.org rehearses the smoke before anything is pushed:
         -Source <folder>, https://api.nuget.org/v3/index.json
+    The [run] half takes the package from the first folder that holds it, and go.* from the first folder that holds
+    go.lib at the release (which must then hold every go.* package the programs need), else each from nuget.org.
     The NOT-PUBLISHED pre-check runs only when nuget.org is the one source.
 .PARAMETER Keep
     Keeps the temp folder (the projects, their restore logs and assets files) and prints its path.
@@ -70,6 +85,8 @@ param(
     [string]$CoReference = 'go.fmt',
     [string]$FloorControl = 'uuid',
     [switch]$NoFloorControl,
+    [string]$Converter,
+    [switch]$NoRun,
     [switch]$Keep
 )
 $ErrorActionPreference = 'Stop'
@@ -80,9 +97,18 @@ $Source  = @($Source  | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
 
 if ((dotnet --version) -notlike '10.*') { throw 'dotnet is not .NET 10: point DOTNET_ROOT and PATH at a .NET 10 SDK' }
 
+# ---- what the [run] half needs, refused before anything is restored ------------------------------------------------
+$src = Join-Path $PSScriptRoot '../../../src'
+if (-not $NoRun) {
+    if (-not $Converter) { throw "pass -Converter <the release's go2cs>, or -NoRun to skip running the consumers knowingly" }
+    $Converter = (Get-Command $Converter -ErrorAction Stop).Source
+    Get-Command go -ErrorAction Stop | Out-Null
+    $hostRid = [string](@(dotnet --info | ForEach-Object { if ($_ -match '^\s*RID:\s*(\S+)\s*$') { $Matches[1] } })[0])
+}
+
 # ---- the packages, from the sheets -------------------------------------------------------------------------------
 $sheets = @(Get-ChildItem -LiteralPath $PSScriptRoot -Filter 'S?-PIN-SHEET.md' | Sort-Object Name)
-if ($sheets.Count -ne 4) { throw "expected the four PIN sheets beside this script, found $($sheets.Count)" }
+if ($sheets.Count -ne 1) { throw "expected the one PIN sheet beside this script, found $($sheets.Count)" }
 $releases = @()
 $kits = [ordered]@{}
 $kitRe = "Name = '(?<name>[^']+)';\s*Base = '(?<base>[^']+)';\s*Rev = '(?<rev>[0-9]+)';\s*Id = '(?<id>[^']+)'"
@@ -125,6 +151,25 @@ if (-not $NoFloorControl) {
     if ($c.Rev -lt 1) { throw "-FloorControl $FloorControl is at its first revision ($($c.Version)): it has no previous revision" }
     $control = [ordered]@{ Name = "$($c.Name)-floor"; Id = $c.Id; Sheet = $c.Sheet; BuiltOn = ''
                            Version = if ($c.Rev -gt 1) { "$($c.Base).$($c.Rev - 1)" } else { $c.Base } }
+}
+
+# The sample program of each kit: the ModuleBehavior directory <module>@v<Base> whose mappings row carries the kit's ID.
+function Get-KitSample($k) {
+    $root = [IO.Path]::GetFullPath((Join-Path $src 'tests/ModuleBehavior'))
+    foreach ($f in Get-ChildItem -LiteralPath $root -Recurse -File -Filter 'mappings.txt') {
+        $rel = [IO.Path]::GetRelativePath($root, $f.DirectoryName).Replace('\', '/')
+        foreach ($line in [IO.File]::ReadAllLines($f.FullName)) {
+            $c = $line -split "`t"
+            if ($c.Count -gt 1 -and $c[1] -ceq $k.Id -and $rel -ceq "$($c[0])@v$($k.Base)") { return [pscustomobject]@{ Module = $c[0]; GoVersion = "v$($k.Base)" } }
+        }
+    }
+    return $null
+}
+if (-not $NoRun) {
+    $recorded = [IO.File]::ReadAllText((Join-Path $src 'go2cs/corpus-release.txt')).Trim()
+    if ($recorded -ne $Release) { throw "this checkout records release $recorded, not ${Release}: run from the release commit" }
+    $without = @($run | Where-Object { -not (Get-KitSample $_) } | ForEach-Object { $_.Name })
+    if ($without.Count) { throw "no sample program under src/tests/ModuleBehavior for: $($without -join ', ')" }
 }
 
 Write-Host "release $Release, $($run.Count) of $($kits.Count) package(s) from $(($sheets | ForEach-Object BaseName) -join ', '), source $($Source -join ' + ')"
@@ -221,6 +266,36 @@ function Invoke-ConsumerBuild([string]$dir, [string]$label, [string[]]$extra = @
                        FirstError = if ($first) { $first -replace '^.*?: error ', '' -replace '\s*\[[^\]]*\]\s*$', '' } else { '' } }
 }
 
+# The kit's sample program, converted against the package, built and run on this host beside `go run`.
+function Invoke-ConsumerRun($k) {
+    $sample = Get-KitSample $k
+    $dir = Join-Path $work "$($k.Name)-run"
+    New-Item -ItemType Directory $dir | Out-Null
+    $folders = @($Source | Where-Object { Test-Path -LiteralPath $_ -PathType Container })
+    $holds = { param($id, $v) @($folders | Where-Object { @(Get-ChildItem -LiteralPath $_ -File -Filter '*.nupkg' | Where-Object { $_.Name -ieq "$id.$v.nupkg" }).Count })[0] }
+    $feed = & $holds $k.Id $k.Version
+    if (-not $feed) { $feed = 'https://api.nuget.org/v3/index.json' }
+    $rowArgs = @('-NoProfile', '-File', (Join-Path $src 'tools/nugetgo/Invoke-NugetgoBehaviorRow.ps1'), '-ModulePath', $sample.Module, '-GoVersion', $sample.GoVersion,
+        '-PackageVersion', $k.Version, '-Feed', $feed, '-Rid', $hostRid, '-Converter', $Converter, '-OutDir', (Join-Path $dir 'row'), '-Work', (Join-Path $dir 'work'), '-HostLabel', 'post-publish-smoke')
+    $closure = & $holds 'go.lib' $Release
+    if ($closure) { $rowArgs += @('-ClosureFeed', $closure, '-ClosureVersion', $Release) }
+    $log = Join-Path $dir 'run.log'
+    pwsh @rowArgs *> $log
+    $rc = $LASTEXITCODE
+    $text = Get-Content -Raw -LiteralPath $log
+    $equal = $rc -eq 0 -and $text -match '(?m)^outputs-equal: true\s*$'
+    $detail = "ran on ${hostRid}, output as Go's"
+    if (-not $equal) {
+        $why = [regex]::Match($text, 'REFUSED: [^$\r\n][^\r\n]*|the converted program did not print[^\r\n]*').Value -replace '\x1b\[[0-9;]*m', ''
+        $err = Join-Path $dir 'work/dotnet-run.err'
+        $first = if (Test-Path -LiteralPath $err) { Get-Content -LiteralPath $err -TotalCount 1 }
+        $detail = "exit ${rc}: $why$(if ($first) { " -- $first" })"
+    }
+    # A restored closure is about 1 GB, so a finished program's work folder goes unless -Keep or a failure needs it.
+    if ($equal -and -not $Keep) { Remove-Item -Recurse -Force -LiteralPath $dir }
+    [pscustomobject]@{ Shape = 'run'; Ok = $equal; Detail = $detail; Dir = $dir }
+}
+
 # The control revision's own nuspec, read before its consumer restores: from nuget.org's flat container, or from a
 # local folder source that holds <id>.<version>.nupkg. '' when no source has it.
 function Get-ControlNuspec($k) {
@@ -302,6 +377,7 @@ foreach ($k in $run) {
                      elseif ($b.Floor.Count) { [pscustomobject]@{ Shape = 'build'; Ok = $false; Detail = "exit $($b.Rc): " + (($b.Floor | ForEach-Object { "$($_.Kind) GO2CS3002 $($_.Text -replace ',.*$', '')" }) -join '; ') } }
                      else { [pscustomobject]@{ Shape = 'build'; Ok = $false; Detail = "exit $($b.Rc)$(if ($b.FirstError) { ': ' + $b.FirstError })" } }
     }
+    if (-not $NoRun -and $beside.Ok) { $verdicts += Invoke-ConsumerRun $k }
     $failed = @($verdicts | Where-Object { -not $_.Ok })
     $row.Verdict = if ($failed.Count) { 'FAIL' } else { 'PASS' }
     $row.Detail = ($verdicts | ForEach-Object { "[$($_.Shape)] $($_.Detail)" }) -join '  '
@@ -338,6 +414,6 @@ if ($control) {
 
 $results | Format-Table Kit, Sheet, Package, Version, Verdict, Detail -AutoSize -Wrap | Out-String -Width 220 | Write-Host
 $notPass = @($results | Where-Object Verdict -ne 'PASS').Count
-Write-Host "$($results.Count - $notPass) of $($results.Count) PASS"
+Write-Host "$($results.Count - $notPass) of $($results.Count) PASS$(if ($NoRun) { ' (NOT RUN: no consumer was run, -NoRun)' })"
 if ($Keep) { Write-Host "kept: $work" } else { Remove-Item -Recurse -Force -LiteralPath $work }
 exit $notPass

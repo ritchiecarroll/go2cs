@@ -41,6 +41,8 @@ using static go.main_package;
 [assembly: GoImplement<nosysFileInfo, go.archive.tar_package.FileInfoNames>(Pointer = true)]
 [assembly: GoImplement<nosysFileInfo, go.io.fs_package.FileInfo>]
 [assembly: GoImplement<nosysFileInfo, infoaliasꓸFileInfo>(Promoted = true)]
+[assembly: GoImplement<renamedInfo, go.io.fs_package.FileInfo>(Pointer = true)]
+[assembly: GoImplement<renamedInfo, infoaliasꓸFileInfo>(Pointer = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -49,6 +51,7 @@ using static go.main_package;
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(go.archive.tar_package.Header))]
+[assembly: GoFieldAccess(typeof(renamedInfo))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -58,7 +61,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA0e3JSUyIKCgoKylIKClII=")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA0g3JSUyIKCgoKyABoSgICklJSCgpSClII=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -76,6 +79,7 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial struct fakeInfo {}
     internal partial struct nosysFileInfo {}
+    internal partial struct renamedInfo {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -88,6 +92,7 @@ public static partial class main_package
     [GoInit] internal static void initᴛᴛimportꓸPromotedInterfacePointerRecordꓸinfoalias() => builtin.initPackage(typeof(PromotedInterfacePointerRecord.infoalias_package));
     [GoInit] internal static void initᴛᴛimportꓸarchiveꓸtar() => builtin.initPackage(typeof(archive.tar_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸioꓸfs() => builtin.initPackage(typeof(io.fs_package));
     [GoInit] internal static void initᴛᴛimportꓸtime() => builtin.initPackage(typeof(time_package));
     // </ImportInitializers>
 }

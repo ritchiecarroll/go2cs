@@ -281,12 +281,16 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     {
         public static FieldRefFunc<TElem> For(FieldRefFunc<T, TElem> fieldRefFunc)
         {
-            return (FieldRefFunc<TElem>)GoBoxTables.FieldRefWrappers.GetValue(fieldRefFunc, static accessor => Wrap((FieldRefFunc<T, TElem>)accessor));
+            return (FieldRefFunc<TElem>)GoBoxTables.FieldRefWrappers.GetValue(fieldRefFunc, Wrap);
         }
 
-        private static FieldRefFunc<TElem> Wrap(FieldRefFunc<T, TElem> fieldRefFunc)
+        // The table's factory itself, not a lambda over it: this class is instantiated per (struct, field type), a
+        // converted program touches many of them before main, and a lambda costs each three more methods to compile.
+        private static Delegate Wrap(Delegate accessor)
         {
-            return getFieldRef;
+            FieldRefFunc<T, TElem> fieldRefFunc = (FieldRefFunc<T, TElem>)accessor;
+
+            return (FieldRefFunc<TElem>)getFieldRef;
 
             ref TElem getFieldRef(object structPtr)
             {
@@ -527,6 +531,11 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     /// </summary>
     public ж<Telem> at<Telem>(nint index)
     {
+        // An array of more elements than one span holds, over native memory (Go's *[1<<48]byte over a mapped file), has
+        // no view of the whole: its element is taken at its address. The type test is a constant for any other T.
+        if (typeof(T) == typeof(array<Telem>) && (object)this is NativeArrayBox<Telem> { IsWiderThanASpan: true } wide)
+            return wide.WideElement(index);
+
         IArray<Telem> array = (IArray<Telem>)arrayView(new TypedArrayViewCheck<Telem>());
 
         // Go's &p[i] through a pointer-to-array panics with runtime.boundsError, which recover() sees;
@@ -553,6 +562,10 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
 
     public ж<Telem> at<Telem>(ulong index)
     {
+        // As the signed form: no view of the whole exists.
+        if (typeof(T) == typeof(array<Telem>) && (object)this is NativeArrayBox<Telem> { IsWiderThanASpan: true } wide)
+            return index < (ulong)wide.Length ? wide.WideElement((nint)index) : throw RuntimeErrorPanic.IndexOutOfRange(index, wide.Length);
+
         IArray<Telem> array = (IArray<Telem>)arrayView(new TypedArrayViewCheck<Telem>());
 
         if (index >= (ulong)array.Length)
@@ -577,7 +590,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     /// </remarks>
     public ElementAddress<Telem> Ꮡelem<Telem>(nint index)
     {
-        if (typeof(T) == typeof(array<Telem>) && TryGetNativeArrayView(typeof(Telem)) is null)
+        if (typeof(T) == typeof(array<Telem>) && (object)this is not NativeArrayBox<Telem> && TryGetNativeArrayView(typeof(Telem)) is null)
         {
             array<Telem> storage = Unsafe.As<T, array<Telem>>(ref Value);
 
@@ -596,7 +609,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     /// <inheritdoc cref="Ꮡelem{Telem}(nint)"/>
     public ElementAddress<Telem> Ꮡelem<Telem>(ulong index)
     {
-        if (typeof(T) == typeof(array<Telem>) && TryGetNativeArrayView(typeof(Telem)) is null)
+        if (typeof(T) == typeof(array<Telem>) && (object)this is not NativeArrayBox<Telem> && TryGetNativeArrayView(typeof(Telem)) is null)
         {
             array<Telem> storage = Unsafe.As<T, array<Telem>>(ref Value);
 
@@ -1247,11 +1260,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
 
         // MEMORY NO GO VALUE OWNS, the usual case of a converted C library: a number that carries nothing, in user memory,
         // that resolved to nothing. Every arm below that is not the fall-through asks for a resolved box, an order token
-        // (its tag is a bit no user address has) or an array pointee, so this is the fall-through, reached at once -- with
-        // ONE exception, where the arm below was wrong. IsTokenArithmetic asks whether the number's low 32 bits cleared are
-        // a registered number, not whether that is a token, so 0x6100_0000_0040 was refused as arithmetic on a token once
-        // anything was registered at 0x6100_0000_0000 (reflect's Pointer or %p over C memory there). It is an address, and
-        // Go reads it.
+        // (its tag is a bit no user address has) or an array pointee, so this is the fall-through, reached at once.
         if (resolved is null && carried is null && value.Value != 0 && !ManagedPointerTokens.NamesNoUserMemory((nuint)value.Value) &&
             arrayOpener is null && !s_isArrayShaped && !Q44RegistryCensus.Enabled)
         {

@@ -1,10 +1,14 @@
 package main
 
 import (
+	"bytes"
 	"fmt"
+	"io"
 
+	apiio "AdapterStructSideCollision/api/io"
 	show "AdapterStructSideCollision/api/show"
 	showv2 "AdapterStructSideCollision/api/v2/show"
+	pbytes "AdapterStructSideCollision/proto/bytes"
 	pb "AdapterStructSideCollision/proto/pb"
 	pbv2 "AdapterStructSideCollision/proto/v2/pb"
 )
@@ -29,6 +33,32 @@ func v2Identity(uid string) *pbv2.Identity {
 	return &pbv2.Identity{IdentityOneof: &pbv2.Identity_Uid{Uid: uid}}
 }
 
+// One of the two packages of one name is the standard library's, whose namespace is the root itself: the
+// struct side is go_bytes_ against proto_bytes_, and the interface side go_io_ against api_io_.
+
+func standard(text string) io.Reader {
+	return bytes.NewReader([]byte(text))
+}
+
+func own(left int) io.Reader {
+	return &pbytes.Reader{Left: left}
+}
+
+func standardAsOwn(text string) apiio.Reader {
+	return bytes.NewReader([]byte(text))
+}
+
+func ownAsOwn(left int) apiio.Reader {
+	return &pbytes.Reader{Left: left}
+}
+
+func read(r apiio.Reader) string {
+	p := make([]byte, 4)
+	n, err := r.Read(p)
+
+	return fmt.Sprint(n, " ", err, " ", string(p[:n]))
+}
+
 func main() {
 	// The POINTER form.
 	fmt.Println(v1Identity("alpha").Describe())
@@ -42,4 +72,9 @@ func main() {
 
 	// Each adapter reaches its own generation's method.
 	fmt.Println(s1.Show() != s2.Show())
+
+	// The standard library's side.
+	fmt.Println(read(standard("abc")), read(own(2)))
+	fmt.Println(read(standardAsOwn("defgh")), read(ownAsOwn(9)))
+	fmt.Printf("%T %T\n", standard(""), own(0))
 }

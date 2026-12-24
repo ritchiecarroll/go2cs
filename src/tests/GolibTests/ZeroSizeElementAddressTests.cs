@@ -125,4 +125,19 @@ public class ZeroSizeElementAddressTests
 
         Assert.IsTrue(empty == Ꮡ(new slice<Void>(3), 0));
     }
+
+    // Go: a nil slice resliced is nil. A zero-size window took the shared storage whatever it was cut from, so
+    // `var s []struct{}; s[:0] == nil` was false, and so was reflect's SetLen(0) on one (a gob round trip was not
+    // DeepEqual). An empty slice that `make` gave stays non-nil.
+    [TestMethod]
+    public void ANilZeroSizeSliceStaysNilWhenItIsResliced()
+    {
+        slice<Void> none = default;
+
+        Assert.IsTrue(none.slice(0, 0) == nil, "s[:0]");
+        Assert.IsTrue(none.slice(0) == nil, "s[0:]");
+        Assert.IsTrue(none.slice(0, 0, 0) == nil, "s[0:0:0]");
+        Assert.IsFalse(new slice<Void>(0).slice(0, 0) == nil, "make([]struct{}, 0)[:0]");
+        Assert.IsFalse(new slice<Void>(3).slice(3) == nil, "make([]struct{}, 3)[3:]");
+    }
 }

@@ -274,12 +274,10 @@ func TestKnownIssueForeignUnexportedMethodRunsWithTheDisclosedAnswers(t *testing
 	}
 }
 
-// docs/KnownIssues.md, "An assertion can miss a pointer to a struct with unexported methods of one name from two other
-// packages": mixed has hub's seal and lib's. The converter records the pointer for hub.Sealer, whose method is hub's, and
-// not for lib.Sealed, so the run-time library is left to choose between two methods named seal. go run prints
-// "value: true pointer: true hub", the converted program "pointer: false". Named mid, which sorts after lib, the
-// middle package's method is not the one it takes, and the pointer is found.
-var knownIssueTwoSealsModule = map[string]string{
+// A type with unexported methods of one name from two other packages: mixed has hub's seal and lib's, and the assertions to
+// lib.Sealed find it, by value and by pointer. The pointer was missed where the run-time library met hub's method first,
+// since only a conversion recorded it; the declaration of mixed does now (sealedThroughEmbed.go).
+var twoSealsModule = map[string]string{
 	"lib/lib.go": `package lib
 
 type Sealed interface {
@@ -328,9 +326,9 @@ func main() {
 `,
 }
 
-// The emission half: mixed is recorded against lib.Sealed as a value, and its pointer against hub.Sealer alone.
-func TestKnownIssueTwoUnexportedMethodsOfOneNameRecordNoPointer(t *testing.T) {
-	out := convertKnownIssueModule(t, "kiseals", knownIssueTwoSealsModule)
+// The emission half: mixed is recorded against lib.Sealed as a value and by its pointer, and its pointer against hub.Sealer.
+func TestTwoUnexportedMethodsOfOneNameRecordThePointer(t *testing.T) {
+	out := convertKnownIssueModule(t, "kiseals", twoSealsModule)
 	info := readGenerated(t, filepath.Join(out, "package_info.cs"))
 
 	if !regexp.MustCompile(`(?m)^\[assembly: GoImplement<mixed, [\w.]*\blib_package\.Sealed>\(Promoted = true\)\]\r?$`).MatchString(info) {
@@ -341,18 +339,18 @@ func TestKnownIssueTwoUnexportedMethodsOfOneNameRecordNoPointer(t *testing.T) {
 		t.Errorf("*mixed is not recorded against hub.Sealer:\n%s", info)
 	}
 
-	if regexp.MustCompile(`(?m)^\[assembly: GoImplement<mixed, [\w.]*\blib_package\.Sealed>\(Pointer = true\)\]\r?$`).MatchString(info) {
-		t.Errorf("*mixed is recorded against lib.Sealed: re-measure the assertion to it against go run and, if it reads true, retire the KnownIssues entry and this arm:\n%s", info)
+	if !regexp.MustCompile(`(?m)^\[assembly: GoImplement<mixed, [\w.]*\blib_package\.Sealed>\(Pointer = true\)\]\r?$`).MatchString(info) {
+		t.Errorf("*mixed is not recorded against lib.Sealed:\n%s", info)
 	}
 }
 
 // The run half, opt-in as above.
-func TestKnownIssueTwoUnexportedMethodsOfOneNameRunWithTheDisclosedAnswer(t *testing.T) {
+func TestTwoUnexportedMethodsOfOneNameRunAsGo(t *testing.T) {
 	dotnet := requireInlineBuild(t)
-	out := convertKnownIssueModule(t, "kiseals", knownIssueTwoSealsModule)
+	out := convertKnownIssueModule(t, "kiseals", twoSealsModule)
 
-	if got, want := runKnownIssueModule(t, dotnet, out), "value: true pointer: false hub\n"; got != want {
-		t.Errorf("the converted program now prints %q where it printed %q (Go prints \"pointer: true\"): if the pointer is found, retire the KnownIssues entry and turn this arm into Go's answer", got, want)
+	if got, want := runKnownIssueModule(t, dotnet, out), "value: true pointer: true hub\n"; got != want {
+		t.Errorf("the converted program prints %q, and Go %q", got, want)
 	}
 }
 

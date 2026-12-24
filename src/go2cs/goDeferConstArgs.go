@@ -11,7 +11,9 @@ package main
 import (
 	"fmt"
 	"go/ast"
+	"go/token"
 	"go/types"
+	"slices"
 )
 
 // Go evaluates a go or defer statement's function value and arguments when the statement runs, so
@@ -148,4 +150,127 @@ func (v *Visitor) allConstant(args []ast.Expr) bool {
 	}
 
 	return true
+}
+
+// castDeferredConstArg records the cast of a go/defer call's eager untyped numeric constant to the type of the parameter it is
+// bound to, or of a variadic parameter's element: its C# type is inferred from the argument alone. In the temp-parameter form
+// a constant whose default type is the parameter's keeps the cast to that default. A constant EXPRESSION (`'a' + 1`, `1 << 3`)
+// has the C# type of its operands, so it takes the cast wherever its default type is another. Joined string literals are a
+// C# string, which a defined string type takes only through golib's @string; one literal is an @string already, which a
+// thunk's call converts and a method group does not.
+func (v *Visitor) castDeferredConstArg(arg ast.Expr, i int, paramType types.Type, context LambdaContext, callExprContext *CallExprContext) {
+	basic, isBasic := paramType.Underlying().(*types.Basic)
+
+	if !isBasic {
+		return
+	}
+
+	if basic.Info()&types.IsString != 0 {
+		_, isDefined := types.Unalias(paramType).(*types.Named)
+		literal, isLiteral := ast.Unparen(arg).(*ast.BasicLit)
+		joined := joinsStringLiterals(arg)
+
+		if !isDefined || !joined && (context.renderParams || !isLiteral || literal.Kind != token.STRING) {
+			return
+		}
+
+		if joined {
+			if callExprContext.castArgViaGoString == nil {
+				callExprContext.castArgViaGoString = make(map[int]bool)
+			}
+
+			callExprContext.castArgViaGoString[i] = true
+		}
+	} else if !v.isNarrowConstOperation(arg, basic, paramType) {
+		defaultType := v.untypedNumericConstExprDefaultType(arg)
+
+		if basic.Info()&types.IsNumeric == 0 || defaultType == nil || types.Identical(defaultType, basic) && (context.renderParams || !v.isUntypedNumericConstArg(arg)) {
+			return
+		}
+	}
+
+	if callExprContext.castArgToType == nil {
+		callExprContext.castArgToType = make(map[int]string)
+	}
+
+	callExprContext.castArgToType[i] = convertToCSTypeName(v.getAliasQualifiedTypeName(paramType, false))
+}
+
+// isNarrowConstOperation reports whether arg is an operator over constants of a one- or two-byte integer type, `c8 << 1`: C#
+// gives it the type int.
+func (v *Visitor) isNarrowConstOperation(arg ast.Expr, basic *types.Basic, paramType types.Type) bool {
+	if !isNarrowIntegerKind(basic.Kind()) || v.info.Types[arg].Value == nil || !types.Identical(v.info.TypeOf(arg), paramType) {
+		return false
+	}
+
+	switch ast.Unparen(arg).(type) {
+	case *ast.BinaryExpr, *ast.UnaryExpr:
+		return true
+	}
+
+	return false
+}
+
+// joinsStringLiterals reports whether arg is `"a" + "b"`, string literals and nothing else.
+func joinsStringLiterals(arg ast.Expr) bool {
+	join, isBinary := ast.Unparen(arg).(*ast.BinaryExpr)
+
+	if !isBinary || join.Op != token.ADD {
+		return false
+	}
+
+	isString := func(operand ast.Expr) bool {
+		literal, isLiteral := ast.Unparen(operand).(*ast.BasicLit)
+		return isLiteral && literal.Kind == token.STRING || joinsStringLiterals(operand)
+	}
+
+	return isString(join.X) && isString(join.Y)
+}
+
+// untypedNumericConstExprDefaultType is untypedNumericConstArgDefaultType for a whole constant expression: parentheses, and an
+// operator over untyped constants, whose default type is the later one of its operands' in the order int, rune, float64,
+// complex128 (Go's rule), or the left one's for a shift. nil where an operand is typed or no constant. (go/types records the
+// type that the context gave every part of such an expression, so the parts are asked.)
+func (v *Visitor) untypedNumericConstExprDefaultType(arg ast.Expr) types.Type {
+	switch arg := arg.(type) {
+	case *ast.ParenExpr:
+		return v.untypedNumericConstExprDefaultType(arg.X)
+	case *ast.UnaryExpr:
+		if arg.Op == token.SUB || arg.Op == token.ADD || arg.Op == token.XOR {
+			return v.untypedNumericConstExprDefaultType(arg.X)
+		}
+
+		return nil
+	case *ast.BinaryExpr:
+		left := v.untypedNumericConstExprDefaultType(arg.X)
+
+		if left == nil || v.info.Types[arg].Value == nil {
+			return nil
+		}
+
+		switch arg.Op {
+		case token.SHL, token.SHR:
+			return left
+		case token.ADD, token.SUB, token.MUL, token.QUO, token.REM, token.AND, token.OR, token.XOR, token.AND_NOT:
+			right := v.untypedNumericConstExprDefaultType(arg.Y)
+
+			if right == nil {
+				return nil
+			}
+
+			order := func(t types.Type) int {
+				return slices.Index([]types.BasicKind{types.Int, types.Rune, types.Float64, types.Complex128}, t.(*types.Basic).Kind())
+			}
+
+			if order(right) > order(left) {
+				return right
+			}
+
+			return left
+		}
+
+		return nil
+	}
+
+	return v.untypedNumericConstArgDefaultType(arg)
 }

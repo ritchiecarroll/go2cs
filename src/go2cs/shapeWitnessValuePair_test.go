@@ -258,6 +258,144 @@ func main() {
 	}
 }
 
+// TestForeignValueConstraintTakesAHandedTypeParameter: a type parameter whose own constraint does not lead to the callee's
+// in C# (a pointer term, or the method written out), and an interface that is not one of the constraint's C# bases, name
+// the callee's interface. A type parameter under the callee's own constraint keeps the call the source spells.
+func TestForeignValueConstraintTakesAHandedTypeParameter(t *testing.T) {
+	dir := convertKnownIssueModule(t, "fvh", map[string]string{
+		"lib/lib.go": strings.ReplaceAll(foreignValueConstraintLib, "example.com/fvc", "example.com/fvh"),
+		"named/named.go": `package named
+
+import (
+	"fmt"
+
+	"example.com/fvh/lib"
+)
+
+type Stringish interface{ String() string }
+
+func Name[S Stringish](s S) string { return s.String() }
+
+func Show[T any, PT interface{ *T; fmt.Stringer }](v T) string { return lib.Describe(PT(&v)) }
+`,
+		"main.go": `package main
+
+import (
+	"fmt"
+
+	"example.com/fvh/lib"
+	"example.com/fvh/named"
+)
+
+type own int
+
+func (o own) String() string { return "own" }
+
+type text interface {
+	String() string
+	Extra() int
+}
+
+func Text[S interface{ String() string }](s S) string { return lib.Describe(s) }
+
+func Same[S fmt.Stringer](s S) string { return lib.Describe(s) }
+
+func plain(t text, s named.Stringish) string { return named.Name(t) + named.Name(s) }
+
+type box struct{}
+
+func (b *box) String() string { return "box" }
+
+func main() {
+	println(named.Show(box{}), Text(own(1)), Same(own(1)), plain(nil, nil))
+}
+`,
+	})
+
+	emitted := readGenerated(t, filepath.Join(dir, "main.cs")) + readGenerated(t, filepath.Join(dir, "named", "named.cs"))
+
+	for _, want := range []string{
+		"lib.Describe<fmt.Stringer>(((any)(Ꮡv).OrTypedNilOf())?._<fmt.Stringer>())",
+		"lib.Describe<fmt.Stringer>(((any)(s).OrTypedNilOf())?._<fmt.Stringer>())",
+		"{ return lib.Describe(s); }",
+		"named.Name<named.Stringish>(textᴠStringish.ᐧFrom(t)) + named.Name(s)",
+	} {
+		if !strings.Contains(emitted, want) {
+			t.Errorf("the emission lacks %s:\n%s", want, emitted)
+		}
+	}
+}
+
+// TestForeignValueConstraintKeepsACallItsBasesSatisfy: an interface argument, or a type parameter's constraint, that
+// leads to the callee's interface through its C# bases keeps the call the source spells, wherever its declaration stands.
+// A constraint with the methods of two such interfaces has one of them as a base, and converts to the other.
+func TestForeignValueConstraintKeepsACallItsBasesSatisfy(t *testing.T) {
+	dir := convertKnownIssueModule(t, "fvb", map[string]string{
+		"lib/lib.go": strings.ReplaceAll(foreignValueConstraintLib, "example.com/fvc", "example.com/fvb"),
+		"named/named.go": `package named
+
+import "io"
+
+type Namer interface{ String() string }
+
+func Own[S Namer](s S) string { return s.String() }
+
+func Read[S io.Reader](s S) int { n, _ := s.Read(nil); return n }
+`,
+		"main.go": `package main
+
+import (
+	"fmt"
+	"io"
+	"io/fs"
+
+	"example.com/fvb/lib"
+	"example.com/fvb/named"
+)
+
+type renamed fmt.Stringer
+
+type nested interface{ renamed }
+
+type big interface {
+	String() string
+	Extra() int
+}
+
+func Renamed[S renamed](r S) string { return lib.Describe(r) }
+
+func Nested[S nested](n S) string { return lib.Describe(n) }
+
+func Big[S big](b S) string { return lib.Describe(b) + named.Own(b) }
+
+func reads(f fs.File, l later, c io.ReadCloser) int { return named.Read(f) + named.Read(l) + named.Read(c) }
+
+type later interface {
+	Read([]byte) (int, error)
+	Close() error
+}
+
+func main() { _ = reads }
+`,
+	})
+
+	emitted := readGenerated(t, filepath.Join(dir, "main.cs"))
+
+	for _, want := range []string{
+		"{ return lib.Describe(r); }",
+		"{ return lib.Describe(n); }",
+		"named.Read(f) + named.Read(l) + named.Read(c)",
+	} {
+		if !strings.Contains(emitted, want) {
+			t.Errorf("the emission lacks %s:\n%s", want, emitted)
+		}
+	}
+
+	if bare := strings.Contains(emitted, "lib.Describe(b)"); bare == strings.Contains(emitted, "named.Own(b)") {
+		t.Errorf("Big must keep the call to the one interface its constraint is in C#, and convert for the other:\n%s", emitted)
+	}
+}
+
 // foreignValueOpenBodies holds the bodies the Known issues entry names: the interface would not answer as the value does
 // there, and the function takes no witness.
 const foreignValueOpenBodies = `package lib

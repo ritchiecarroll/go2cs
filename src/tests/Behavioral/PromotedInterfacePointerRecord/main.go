@@ -3,6 +3,7 @@ package main
 import (
 	"archive/tar"
 	"fmt"
+	"io/fs"
 	"time"
 
 	"PromotedInterfacePointerRecord/infoalias"
@@ -33,10 +34,26 @@ func (fakeInfo) ModTime() time.Time       { return time.Unix(0, 0).UTC() }
 func (fakeInfo) IsDir() bool              { return false }
 func (fakeInfo) Sys() any                 { return "fake sys" }
 
+// A POINTER converted to the interface by the alias's name, with the interface embedded: the converter records the pair
+// once by each name, and go2cs-gen wrote the pointer's adapter twice (CS0102; gocui's colorSchemeTty in lazygit).
+type renamedInfo struct {
+	infoalias.FileInfo
+	asked int
+}
+
+func (r *renamedInfo) Name() string { r.asked++; return "renamed " + r.FileInfo.Name() }
+
+var _ infoalias.FileInfo = &renamedInfo{}
+
+func nameOf(fi fs.FileInfo) string { return fi.Name() }
+
 func main() {
 	var fi infoalias.FileInfo = nosysFileInfo{fakeInfo{}}
 	fmt.Println(fi.Name(), fi.Size(), fi.Mode(), fi.IsDir(), fi.Sys() == nil)
 
 	h, err := tar.FileInfoHeader(fi, "")
 	fmt.Println(h.Name, h.Size, h.Uname == "", err)
+
+	r := &renamedInfo{FileInfo: fi}
+	fmt.Println(nameOf(r), r.Size(), r.asked)
 }
