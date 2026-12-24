@@ -535,6 +535,10 @@ well-known modules.
   <!-- Train 39, merge 492965cb64 (row 357, claude/c3-local-type-lift af1e47578a); row LocalTypeLift. The published
        1.26.11.1 reads the other type's name (probe localtag), and stops with CS1061 or CS0030 (probes localtmp and
        localtmp2, linux, 2026-12-24). The modules are from af1e47578a's message. -->
+- **A sum of a number type of your own and a constant shift wraps.** With `type hash uint32` and `h` a `hash` of 4000000000,
+  `h + (1<<31 - 1)` gave 6147483647, where Go gives 1852516351. A plain `uint32` was right.
+  <!-- Train 39, 250d35f1ac (row 377, P5). The published 1.26.11.1 gives the wrong number (probe hwrap, linux,
+       2026-12-24). -->
 
 ### Starting, stopping and stack traces
 
@@ -1295,6 +1299,19 @@ group, which go2cs refuses by name.
 - **`defer close(c)` and `go close(c)` build** when `c` has a channel type of your own.
   <!-- Train 39, 7d974abfd7 (row 370, C1). The published 1.26.11.1 stops with CS0839 (probe deferclose, linux,
        2026-12-24). -->
+- **A copy of a request's URL can be stored back in a file that does not import `net/url`.** `url := *req.URL` and then
+  `req.URL = &url` did not build in a file that imports `net` and `net/http` alone. etcd's transport package has the form.
+  <!-- Train 39, f783c27ab0 (row 378, P2). The published 1.26.11.1 stops with CS0426 (probe netalias, linux,
+       2026-12-24); with net/url imported it built. -->
+- **`x &^ (1<<3 - 1)` builds** when `x` is a `uint64`.
+  <!-- Train 39, 250d35f1ac (row 377, P5). The published 1.26.11.1 stops with CS0019 (probe andnot, linux, 2026-12-24). -->
+- **A `switch` over a value of a type of your own takes a label of an interface type.** `switch n { case zero: }` did not
+  build with `var zero Value` and an `n` whose type implements the interface `Value`. `github.com/dop251/goja`, a JavaScript
+  engine, has this form. Its version of December 12, 2026 builds and runs. The one after it uses `weak.Pointer`, and is
+  refused with `GO2CS2021`.
+  <!-- Train 39, 250d35f1ac (row 377, P5). The published 1.26.11.1 stops with CS0019 (probe ifacelabel, linux, 2026-12-24).
+       goja, 26 of 26 projects, and 12 scripts beside Go, and the refusal of the newer commit: P5 (20261224T004624Z and
+       20261224T011150Z). -->
 
 **Modules.**
 
@@ -1336,9 +1353,10 @@ group, which go2cs refuses by name.
   <!-- Train 39, d91601a0bd (row 373, C5); row AdapterOfSameNamePackage. The program and its reading are C5's. The
        published 1.26.11.1 does not build the SDK (CS0412 and CS1628 in a program over feature/ec2/imds, probe rimds,
        linux, 2026-12-24). -->
-- **`github.com/hashicorp/go-hclog` builds and runs.** Its `ExcludeFuncs` is a slice of functions that take `...any`.
-  <!-- Train 39, ca098518bb (row 375, P1). The published 1.26.11.1 stops with CS0051, CS0102 and CS0106 for v1.6.3 (probe
-       rhclog, linux, 2026-12-24). -->
+- **`github.com/hashicorp/go-hclog` builds and runs.** Its `ExcludeFuncs` is a slice of functions that take `...any`. A
+  function value can be appended to such a slice.
+  <!-- Train 39, ca098518bb (row 375, P1) and ed40ba5efd (row 379, P1). The published 1.26.11.1 stops with CS0051, CS0102
+       and CS0106 for v1.6.3, and with CS0246 for the append (probes rhclog and appendfn, linux, 2026-12-24). -->
 - **`github.com/cenkalti/backoff/v5` can be called with a function literal**, as in
   `backoff.Retry(ctx, func() (*answer, error) { … })`.
   <!-- Train 39, ca098518bb (row 375, P1). The published 1.26.11.1 stops with CS0411 for v5.0.3 (probe rbackoff, linux,
@@ -2377,7 +2395,8 @@ changes the announcement names.
      that cure a defect made in this cycle, move cited lines, regenerate output or change only the project's own tests
      and publishing scripts have no row.
      2026-12-23 (C2), the merges after dd13a45f23: rows 326, 329, 338, 339, 341, 344, 345, 349, 351,
-     354 to 357, 361, 365 to 367, 369, 370 and 372 to 375 have a line (366 with 354).
+     354 to 357, 361, 365 to 367, 369, 370, 372 to 375 and 377 to 379 have a line (366 with
+     354, 379 with 375).
      Rows 318 to 322, 324, 325, 327, 328, 332 to 337, 340, 342, 343, 346, 350, 358 to 360, 362, 363 and 376 cure
      defects of this cycle (337: go.arrays is not in 1.26.11.1); 323, 330, 331, 347, 348, 352, 353, 364, 368 and 371 are
      documents and goldens. -->
@@ -2479,6 +2498,7 @@ changes the announcement names.
 | f0dfe32cc0 | `a[low:high:max]` of a defined slice type shares the elements of `a` and keeps its type, where it was a copy of the plain slice type. |
 | 492965cb64 | An unnamed struct over a type declared in a function belongs to that function, where two functions with a local type of one name shared one. |
 | ad7688a294 | In a generic function over `S ~[]E`, `&s[i]` is the address of the element, where it was the address of a copy. |
+| 250d35f1ac | A sum of a defined unsigned type and a constant shift wraps at the width of the type. |
 
 ### `reflect` and `unsafe`
 
@@ -2627,7 +2647,9 @@ changes the announcement names.
 | 9da72a6efc | Arithmetic around a shift by a named constant takes the type of the place it is stored in; a loop whose condition takes the address of its variable builds; an import named `any`, `array` or `slice` builds; two packages of one name with types of one name can both be passed as an interface, also when one is the standard library's. |
 | 7d974abfd7 | `defer close(c)` and `go close(c)` with a defined channel type build. |
 | d91601a0bd | Two packages of one name that each have a type of one name are told apart when a pointer becomes an interface, as in the AWS SDK for Go v2. |
-| ca098518bb | A defined slice of variadic functions builds, as in hashicorp/go-hclog, and a function literal passed for a generic function type gives the type argument, as in cenkalti/backoff v5. |
+| ca098518bb, ed40ba5efd | A defined slice of variadic functions builds, and so does an `append` to it, as in hashicorp/go-hclog; a function literal passed for a generic function type gives the type argument, as in cenkalti/backoff v5. |
+| f783c27ab0 | A variable whose type comes from a package that the file does not import, such as `url := *req.URL`, builds beside an import of `net`. |
+| 250d35f1ac | `x &^ (1<<3 - 1)` with a `uint64` builds, and so does a `switch` over a concrete value with a label of an interface type. |
 
 ### Code that reads closer to Go
 
