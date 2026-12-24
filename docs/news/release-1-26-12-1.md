@@ -1068,6 +1068,8 @@ These are for code that uses `reflect` or `unsafe`. Most of them gave another an
   that number, as `ugorji/go/codec` does for the types it encodes, could give one type the entry of the other.
   <!-- Train 39, claude/p5-jan-type-number 8a1fede420 (row 426, P5); row ReflectTypeIdentity. The published 1.26.11.1: 77
        named types had 47 numbers (the A reviewer, at 2f38cb506a, the same code). -->
+- `reflect.StructOf` takes a field of an unexported type, also one of another package; it stopped with a TypeLoadException.
+  <!-- Train 39, claude/c5-structof-unexported f6ac535dba (row 491, C5); golib's GoStructSynthesis. The same in 1.26.11.1. -->
 - **`reflect` keeps the direction of a channel type that is given by itself.** `reflect.TypeOf((*chan<- int)(nil)).Elem()` and
   `reflect.TypeFor[<-chan T]()` are one-way types, `Value.Call`, `Convert`, `New`, `Set`, `SetMapIndex`, `Append` and `MakeFunc` take and give
   one-way channels as Go does, and a copy made field by field through `reflect` of a struct with such channels works.
@@ -3001,6 +3003,7 @@ changes the announcement names.
 | c2699e311a | A promoted method and a method expression carry the array lengths of their parameters and results to `reflect`; `net/rpc` calls such a method. |
 | 2c3b0f471f | `reflect` keeps the direction of a channel type given by itself, and gives and takes one-way channels as Go does. |
 | 708643200f | A pointer variable's word is refused by name through a number of its address, and a number of plain storage is read and written as before. |
+| adc9213538 | `reflect.StructOf` takes a field of an unexported type of any package. |
 
 ### Go's order of evaluation
 
