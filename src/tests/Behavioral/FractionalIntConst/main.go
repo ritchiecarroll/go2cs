@@ -90,6 +90,11 @@ func quotients(x int) {
 
 	var array [6 / 2.0]int
 	fmt.Println(len(array), array[4/2.0])
+
+	// a sign before the quotient
+	var e percent = -(8 / 2.0)
+	signed := []int{-(4.0 / 2), +(9 / 3.0), -(-(6 / 2.0))}
+	fmt.Println(take(-(8 / 2.0)), take(-(4.0 / 2)), e, signed, x*-(4.0/2))
 }
 
 func main() {
