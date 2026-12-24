@@ -38,7 +38,13 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoForeignPromotion(typeof(overBeside), "base", "Tag")]
+[assembly: GoForeignPromotion(typeof(overDoor), "lock", "Door")]
+[assembly: GoForeignPromotion(typeof(overDoorPointer), "lock", "Door")]
+[assembly: GoForeignPromotion(typeof(overKnob), "lock", "Knob", PointerReceiver = true)]
+[assembly: GoForeignPromotion(typeof(overNamed), "lock", "Holds.Gate")]
 [assembly: GoImplement(typeof(genericCloser<>), typeof(closer), Promoted = true)]
+[assembly: GoImplement(typeof(genericGate<>), typeof(go.DynamicInterfaceKeywordMethod.lib_package.Gate), Promoted = true)]
 [assembly: GoImplement(typeof(genericTwo<>), typeof(onlySealed), Promoted = true)]
 [assembly: GoImplement<belowCloser, closer>(Promoted = true)]
 [assembly: GoImplement<belowCloser, nameSealed>(Pointer = true)]
@@ -54,6 +60,8 @@ using static go.main_package;
 [assembly: GoImplement<genericCloser<@string>, nameSealed>(Pointer = true)]
 [assembly: GoImplement<genericCloser<nint>, nameSealed>(Pointer = true)]
 [assembly: GoImplement<genericCloser<nint>, nameSealed>]
+[assembly: GoImplement<genericGate<nint>, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Pointer = true)]
+[assembly: GoImplement<genericGate<nint>, go.DynamicInterfaceKeywordMethod.lib_package.Gate>]
 [assembly: GoImplement<genericTwo<@string>, nameSealed>(Pointer = true)]
 [assembly: GoImplement<genericTwo<nint>, nameSealed>]
 [assembly: GoImplement<harness, TB>]
@@ -61,6 +69,41 @@ using static go.main_package;
 [assembly: GoImplement<holdsCloser, nameSealed>(Pointer = true)]
 [assembly: GoImplement<holdsCloser, nameSealed>]
 [assembly: GoImplement<holdsOnly, onlySealed>(Promoted = true)]
+[assembly: GoImplement<overBelow, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Pointer = true)]
+[assembly: GoImplement<overBelow, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Promoted = true)]
+[assembly: GoImplement<overBelow, go.DynamicInterfaceKeywordMethod.lib_package.Gate>]
+[assembly: GoImplement<overBelowPointer, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Pointer = true)]
+[assembly: GoImplement<overBelowPointer, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Promoted = true)]
+[assembly: GoImplement<overBelowPointer, go.DynamicInterfaceKeywordMethod.lib_package.Gate>]
+[assembly: GoImplement<overBeside, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Pointer = true)]
+[assembly: GoImplement<overBeside, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Promoted = true)]
+[assembly: GoImplement<overBeside, go.DynamicInterfaceKeywordMethod.lib_package.Gate>]
+[assembly: GoImplement<overBeside, go.DynamicInterfaceKeywordMethod.lib_package.Mark>(Pointer = true)]
+[assembly: GoImplement<overBeside, go.DynamicInterfaceKeywordMethod.lib_package.Mark>]
+[assembly: GoImplement<overBoth, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Pointer = true)]
+[assembly: GoImplement<overBoth, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Promoted = true)]
+[assembly: GoImplement<overBoth, go.DynamicInterfaceKeywordMethod.lib_package.Gate>]
+[assembly: GoImplement<overBoth, go.DynamicInterfaceKeywordMethod.lib_package.Mark>(Promoted = true)]
+[assembly: GoImplement<overDoor, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Pointer = true)]
+[assembly: GoImplement<overDoor, go.DynamicInterfaceKeywordMethod.lib_package.Gate>]
+[assembly: GoImplement<overDoorPointer, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Pointer = true)]
+[assembly: GoImplement<overDoorPointer, go.DynamicInterfaceKeywordMethod.lib_package.Gate>]
+[assembly: GoImplement<overGate, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Pointer = true)]
+[assembly: GoImplement<overGate, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Promoted = true)]
+[assembly: GoImplement<overGate, go.DynamicInterfaceKeywordMethod.lib_package.Gate>]
+[assembly: GoImplement<overKnob, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Pointer = true)]
+[assembly: GoImplement<overKnob, go.DynamicInterfaceKeywordMethod.lib_package.Gate>]
+[assembly: GoImplement<overNamed, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Pointer = true)]
+[assembly: GoImplement<overNamed, go.DynamicInterfaceKeywordMethod.lib_package.Gate>]
+[assembly: GoImplement<overPointer, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Pointer = true)]
+[assembly: GoImplement<overPointer, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Promoted = true)]
+[assembly: GoImplement<overPointer, go.DynamicInterfaceKeywordMethod.lib_package.Gate>]
+[assembly: GoImplement<overPointers, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Pointer = true)]
+[assembly: GoImplement<overPointers, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Promoted = true)]
+[assembly: GoImplement<overPointers, go.DynamicInterfaceKeywordMethod.lib_package.Gate>]
+[assembly: GoImplement<overValue, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Pointer = true)]
+[assembly: GoImplement<overValue, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Promoted = true)]
+[assembly: GoImplement<overValue, go.DynamicInterfaceKeywordMethod.lib_package.Gate>]
 [assembly: GoImplement<ownSealed, closer>(Promoted = true)]
 [assembly: GoImplement<ownSealed, nameSealed>(Pointer = true)]
 [assembly: GoImplement<ownSealed, nameSealed>]
@@ -89,7 +132,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABAogoL8goiClAAHKILkgoiClKaClpaU")]
+[assembly: GoPositionMap("behind.go", "behind.cs", "AEJCgoKC0tLSAAgEgoKCgoKCgoKCgoKClII=")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABAogoL8goiClAAHKILkgoiClKaClpaUlA==")]
 [assembly: GoPositionMap("promoted.go", "promoted.cs", "ABgogoLYgICigICigIDYACc8lKKUgpSCpoCCosimgoKClIKCgoKCgoKC")]
 // </GoSourcePositionMaps>
 
@@ -117,11 +161,24 @@ public static partial class main_package
     internal partial struct door {}
     internal partial struct gate {}
     [GoValueClone("value")] internal partial struct genericCloser<T> {}
+    [GoValueClone("v")] internal partial struct genericGate<T> {}
     [GoValueClone("value")] internal partial struct genericTwo<T> {}
     internal partial struct harness {}
     internal partial struct holdsCloser {}
     internal partial struct holdsOnly {}
     internal partial struct named {}
+    internal partial struct overBelow {}
+    internal partial struct overBelowPointer {}
+    internal partial struct overBeside {}
+    internal partial struct overBoth {}
+    internal partial struct overDoor {}
+    internal partial struct overDoorPointer {}
+    internal partial struct overGate {}
+    internal partial struct overKnob {}
+    internal partial struct overNamed {}
+    internal partial struct overPointer {}
+    internal partial struct overPointers {}
+    internal partial struct overValue {}
     internal partial struct ownSealed {}
     internal partial struct turnstile {}
     internal partial struct twoBelow {}

@@ -2143,6 +2143,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckLargeUintptrConst() => CheckTarget("LargeUintptrConst");
 
     [TestMethod]
+    public void CheckLaterDeclaredUnnamedStruct() => CheckTarget("LaterDeclaredUnnamedStruct");
+
+    [TestMethod]
     public void CheckLazyPackageVars() => CheckTarget("LazyPackageVars");
 
     [TestMethod]
@@ -2333,6 +2336,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckMathHugeArgReduction() => CheckTarget("MathHugeArgReduction");
+
+    [TestMethod]
+    public void CheckMathLogBits() => CheckTarget("MathLogBits");
 
     [TestMethod]
     public void CheckMemProfileAllocFrames() => CheckTarget("MemProfileAllocFrames");
@@ -3700,6 +3706,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckReflectFieldByNameFunc() => CheckTarget("ReflectFieldByNameFunc");
 
     [TestMethod]
+    public void CheckReflectStructOfUnexported() => CheckTarget("ReflectStructOfUnexported");
+
+    [TestMethod]
     public void CheckRefLoweredDeferChain() => CheckTarget("RefLoweredDeferChain");
 
     [TestMethod]
@@ -3779,6 +3788,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckReflectFuncOfUndeclared() => CheckTarget("ReflectFuncOfUndeclared");
+
+    [TestMethod]
+    public void CheckReflectFuncTypeIdentity() => CheckTarget("ReflectFuncTypeIdentity");
 
     [TestMethod]
     public void CheckReflectFuncTypeStringDims() => CheckTarget("ReflectFuncTypeStringDims");
@@ -3925,6 +3937,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckRenamedTypeAliasReexportRecords() => CheckTarget("RenamedTypeAliasReexportRecords");
 
     [TestMethod]
+    public void CheckRepointedParamNamedAsPackage() => CheckTarget("RepointedParamNamedAsPackage");
+
+    [TestMethod]
     public void CheckRepointTypeParamPointer() => CheckTarget("RepointTypeParamPointer");
 
     [TestMethod]
@@ -4022,6 +4037,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckSameNamedPackageAliases() => CheckTarget("SameNamedPackageAliases");
+
+    [TestMethod]
+    public void CheckSameNameWrapperHiddenMethod() => CheckTarget("SameNameWrapperHiddenMethod");
 
     [TestMethod]
     public void CheckSamePackageImplementNoWitness() => CheckTarget("SamePackageImplementNoWitness");
@@ -4427,6 +4445,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckTerminatingSwitchDefaultFallthrough() => CheckTarget("TerminatingSwitchDefaultFallthrough");
+
+    [TestMethod]
+    public void CheckTestingInProgram() => CheckTarget("TestingInProgram");
 
     [TestMethod]
     public void CheckTestingStructZeroLiteral() => CheckTarget("TestingStructZeroLiteral");

@@ -214,7 +214,7 @@ is a golib slice-model capability rather than a per-GOOS hand-own (`src/core/gol
      Mprotect(b[:pagesize],
      PROT_NONE) and Munmap(b) answered `invalid argument` (the kernel was handed a managed element address); writes
      landed
-     in the copy. The native-backed arm that retires it: src/core/unsafe/unsafe.cs:2503
+     in the copy. The native-backed arm that retires it: src/core/unsafe/unsafe.cs:2511
      (`A pointer that ALIASES a GENUINELY NATIVE address yields a NATIVE-BACKED slice over that`); the door:
      src/core/golib/slice.cs:411 (`The single creation door for a native-backed slice`). -->
 
@@ -847,7 +847,7 @@ field is an embed to `reflect`* below).
 <!-- history: Anonymous first waited on field ORDER, because go2cs-gen declared the promoted-embed backing box
      after the declared fields, so struct{X; y; Inner; inner; Ptr} walked as X, y, Ptr, Inner, inner; GoFields'
      reorder by the all-fields constructor and the Anonymous projection landed together. The converter has since
-     declared embeds in place (src/go2cs/visitStructType.go:1225 `// declaration order, marked like every other embed:`). -->
+     declared embeds in place (src/go2cs/visitStructType.go:1241 `// declaration order, marked like every other embed:`). -->
 
 Guard: `tests/Behavioral/ReflectUnexportedFieldFlags`, byte-identical to `go run` — the indexed
 walk's `IsExported`/`PkgPath`/`Tag`, `FieldByName` carrying the same flags (including the blank
@@ -980,7 +980,7 @@ literal or local function carries the attribute `[GoSigDims("func([5])")]`.
 ```go
 func nestedDecl(f func([2]uintptr, M) [2]uintptr, a0 [2]uintptr) [2]uintptr { return f(a0, M{}) }
 ```
-<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:25 -->
+<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:26 -->
 ```csharp
 internal static partial /*[2]*/ array<uintptr> nestedDecl(/*func([2],)([2])*/ Func<array<uintptr>, M, array<uintptr>> f, /*[2]*/ array<uintptr> a0) {
 ```
@@ -1008,7 +1008,7 @@ the type argument's length, so `GoSigDims.Union` joins what the declaration and 
 ```go
 func retArr() [4]int32 { return [4]int32{} }
 ```
-<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:43 -->
+<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:44 -->
 ```csharp
 internal static /*[4]*/ array<int32> retArr() { return new int32[]{}.array(4); }
 ```
@@ -1016,7 +1016,7 @@ internal static /*[4]*/ array<int32> retArr() { return new int32[]{}.array(4); }
 ```go
 func mixed(f func(int, [1]uint32, float64, M) (int, [1]uint32, float64), a0 int, a1 [1]uint32, a2 float64) (int, [1]uint32, float64) {
 ```
-<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:31 -->
+<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:32 -->
 ```csharp
 internal static partial (nint, /*[1]*/ array<uint32>, float64) mixed(/*func(,[1],,)(,[1],)*/ Func<nint, array<uint32>, float64, M, (nint, array<uint32>, float64)> f, nint a0, /*[1]*/ array<uint32> a1, float64 a2) {
 ```
@@ -1024,7 +1024,7 @@ internal static partial (nint, /*[1]*/ array<uint32>, float64) mixed(/*func(,[1]
 ```go
 show("lambda result Out(0).Len", func() any { return reflect.TypeOf(func() [3]int { return [3]int{} }).Out(0).Len() })
 ```
-<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:153 -->
+<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:154 -->
 ```csharp
     show("lambda result Out(0).Len", [GoFunc("main.func21")] () => reflect.TypeOf([GoFunc("main.func21.1")] [return: GoSigDims("func()([3])")] array<nint> () => new nint[]{}.array(3)).Out(0).Len());
 ```
@@ -1032,7 +1032,7 @@ show("lambda result Out(0).Len", func() any { return reflect.TypeOf(func() [3]in
 ```go
 type IR interface{ Get() [4]int32 }
 ```
-<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:21-23 -->
+<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:22-24 -->
 ```csharp
 partial interface IR {
     [return: GoSigDims("func()([4])")] array<int32> Get();
@@ -1057,11 +1057,40 @@ unnamed array (or an unnamed pointer to one) gives its dims, an unnamed func typ
 signature, and a named type gives nothing. So `reflect.FuncOf(nil, []reflect.Type{reflect.TypeOf([4]int32{})}, false)`
 is the very type `reflect.TypeOf(retArr)` reads, as in Go, and its `Out(0).Len()` is 4.
 
-Two positions are not carried yet and refuse by name, as
+**A signature with the value.** A method value, a nil func and a func variable have no method with a record: the
+delegate alone says neither a length nor a channel's direction. Where such a value enters an interface its static type
+still says both, so the converter passes the signature there, `f.OrTypedNilFunc("func([4])([2])")`. A direction is `<-`,
+receive only, or `->`, send only. golib keeps the signature beside the delegate, and a nil func's carrier has it. A func
+literal states its own channels' directions in the text on its return value, `[return: GoSigDims("func(<-)")]`; a declared
+func has a `GoSigChanDir` record. `GoSigDims.Union` joins what the value and the records say.
+
+A pointer, slice, map or channel whose elements reach such a func type carries the func's signature too, and `Elem` hands
+it down unchanged: `fs.OrTypedNil("func([4])([2])")` for `[]func([4]byte) [2]int`, and the same attribute on a parameter
+or a struct field of the func type or of such a chain:
+
+```go
+type Fields struct {
+	H    Hash
+	W, V Watch
+```
+<!-- source: src/tests/Behavioral/ReflectFuncTypeIdentity/main.cs.target:63-67 -->
+```csharp
+partial struct Fields {
+    [GoSigDims("func([4])([2])")]
+    public Hash H;
+    [GoSigDims("func(<-,[3])(->)")]
+    public Watch W, V;
+```
+
+`reflect` keeps the signature through `Method`, `Call`, `MakeFunc`, `New`, `Zero`, `Elem`, `Index`, `MapIndex`, `Convert`,
+`Addr`, `Interface` and the type constructors, so all of these give the one type a declared func has. A type assertion
+and a type switch compare it as well.
+
+A func type that is a type argument, or the element of an array, of a container of a defined type or of a variadic
+parameter, has no signature, and an array length there is refused by name, as
 [`reflect.Type.Len` refuses an array length it cannot see](#reflecttypelen-refuses-an-array-length-it-cannot-see).
-They are a func-typed struct **field**'s signature, and a func variable's signature reached through a
-**pointer** (`reflect.TypeOf(&g).Elem()`).
 See [Known issues](../KnownIssues.md#reflection-refuses-the-length-of-an-unnamed-array-type-built-without-a-value).
+Guarded by: `tests/Behavioral/ReflectFuncTypeIdentity`.
 
 Guarded by: `tests/Behavioral/ReflectNestedFuncSigDims`, which is byte-identical to `go run`. It covers
 the nested `Len`, `String`, `Zero` and `New` lengths through a declaration, a mixed signature, two
@@ -3819,8 +3848,8 @@ MINI-BRIDGE* above; `GoStructLayoutTests.FieldOrder_IsGoDeclarationOrder_NotMeta
      encoding/json's dominance rules are decided by DEPTH and tag, never by declaration order, and its one
      order-sensitive test (TestMarshalEmbeds) declares its single plain field first. The section then named
      declaration-order cargo as the remedy; the constructor reorder landed instead, and the converter later declared
-     embeds in place (src/go2cs/visitStructType.go:1225 `// declaration order, marked like every other embed:`). The
-     legacy property shape: src/core/golib/GoReflect.FieldAccess.cs:558 (`An embed is emitted by the converter as a partial PROPERTY`). -->
+     embeds in place (src/go2cs/visitStructType.go:1241 `// declaration order, marked like every other embed:`). The
+     legacy property shape: src/core/golib/GoReflect.FieldAccess.cs:571 (`An embed is emitted by the converter as a partial PROPERTY`). -->
 
 ## An UNNAMED func type renders STRUCTURALLY, exactly as an unnamed struct does
 
@@ -3848,7 +3877,7 @@ no marker — so it reported non-variadic and `In(1)` handed back the raw tail t
 ``func(string, Span`1)`` in the releases whose tail was a `Span<T>`. A `variadic<T>` parameter cannot
 arise any other way in converted code (Go has no such type, and the converter emits one only for a
 variadic tail), so testing for it subsumes the name test rather than widening it.
-<!-- the shape test: src/core/golib/GoReflect.TypeLayout.cs:2043 `tail.GetGenericTypeDefinition() == typeof(variadic<>);` (wall E moved it from Span<>). -->
+<!-- the shape test: src/core/golib/GoReflect.TypeLayout.cs:2049 `tail.GetGenericTypeDefinition() == typeof(variadic<>);` (wall E moved it from Span<>). -->
 
 Every defined func type, with or without methods, is its own delegate and keeps its name: `%T`,
 `Name()` and `String()` answer `main.F`, `"F"` and `"main.F"` for `type F func(string) error`. Until
@@ -4149,8 +4178,8 @@ everything below them stays auto-converted and simply becomes unreachable.
 `Stack` had one divergence that looked like a bug: Go keeps the panicking frames alive until the
 panic completes, so `debug.Stack()` called from a deferred function *during* a panic shows the
 panicking stack, while a CLR exception pops those frames before the `finally` that runs the defers
-(sync's `TestOnceFuncPanicTraceback`). golib now snapshots the panic's origin and `Stack` appends it
-below the live frames — see *`runtime.Stack` renders a GO-shaped traceback* below.
+(sync's `TestOnceFuncPanicTraceback`). golib now snapshots the panic's origin and `Stack` puts its frames
+back where Go has them — see *`runtime.Stack` renders a GO-shaped traceback* below.
 
 **`runtime/debug`'s knobs are the same rule one package over.** `runtime/debug/stubs.go` declares
 `setGCPercent`/`setMemoryLimit`/`setMaxStack`/`setMaxThreads`/`setPanicOnFault`/`readGCStats`/
@@ -4780,8 +4809,13 @@ deferred frame. So golib snapshots the origin **once**, at the first (innermost,
 tracks which panic a deferred sequence is handling in a strictly save/restore-scoped thread-local
 (`HandledPanic`, surfaced as `GoFuncRoot.InFlightPanic`) — `recover()` clears `CapturedPanic`, but
 Go's traceback keeps showing the panicking frames for the rest of the sequence, and the strict scoping
-is what stops the value from ever going stale. `Stack` appends those frames *below* the live ones,
-which is where Go's traceback puts them too, since the deferred call runs on top of `gopanic`. Cost on
+is what stops the value from ever going stale. `Stack` prints those frames where Go's stack holds them: the
+deferred call, `panic()`, the frames the panic was raised in, then the function that deferred the call, at the line of the
+call that panicked (`collectLiveFrames`, `splicePanicLines`). They are placed by the rules of the `runtime.Callers` splice
+below; a panic those rules refuse is printed after the live frames instead, under a line `panic: <value>`. A recoverer that cuts
+the stack at `panic(`, as chi's does, then starts at the function that panicked. (Guarded by `RuntimeCallerFrames`,
+`panicframes.go`, output compared with Go.)<!-- 2026-12-24, C4 (claude/c4-day-panic-frames): before, every panic's frames were printed
+last, under `panic: <value>`, and the deferring function at its closing brace. --> Cost on
 the non-panicking path is zero: the CLR fills the trace at throw time anyway, and nothing is
 snapshotted unless a panic is actually caught.
 
@@ -4795,7 +4829,7 @@ levels. Anything the IL cannot prove keeps the frames the trace has, and an impl
 nil dereference) inside an inlinee is not covered, since a statement cannot say which instruction faulted. Nothing
 is emitted for this and nothing runs off the panic path. Guarded by GolibTests' `PanicFramesInlinedPanicTests`,
 including the controls where the IL names no single callee.
-<!-- src/core/runtime/managed_impl.cs:5755 (`INLINED PANIC SITES`), :5763 (`NEVER A GUESS. A frame is added only when the IL proves which one`);
+<!-- src/core/runtime/managed_impl.cs:5902 (`INLINED PANIC SITES`), :5910 (`NEVER A GUESS. A frame is added only when the IL proves which one`);
      src/tests/GolibTests/PanicFramesInlinedPanicTests.cs:14 (`AN EXPLICIT PANIC RAISED INSIDE A GO FUNCTION THE JIT INLINED`). -->
 
 ## `runtime.Stack(all: true)` enumerates every goroutine, and each one names the wait it is parked on
@@ -4959,6 +4993,46 @@ its `{` in a Debug build and its first statement in a Release build, never the e
 thunk's `=> `, so it cannot sit at a thunk's position even when the Go source puts both on one line. The
 behavioral `DeferThunkFrames` (tiering on) and `LineMarkerDeferEndTC0` (tiering off) pin every shape
 against `go run`.
+
+**A runtime error names the function that raised it.** Inside a deferred call Go's `runtime.Callers` finds
+`runtime.gopanic`, then the runtime functions that called it, then the function that panicked. Each panic golib raises for Go's
+runtime carries its kind (`PanicFaultKind`), and `faultFrames` gives that kind's functions and lines:
+
+| Panic | Frames under `runtime.gopanic` |
+|---|---|
+| `panic(v)` | none |
+| nil dereference | `panicmem`, `sigpanic` |
+| integer division by zero, negative shift | `panicdivide`, `panicshift` |
+| index or slice bound out of range, slice to array | `panicBounds64`, `panicBounds` |
+| failed assertion of an empty interface, of one with methods | `panicdottypeE`; `panicdottypeE`, `panicdottypeI` |
+| failed assertion to an interface, of a nil interface to one | `getitab`, `typeAssert`; `panicnildottype` |
+| write to a nil map | `mapassign` or `mapassign_fast32`, `_fast64`, `_fast64ptr`, `_faststr`, by the key's kind and the element's size |
+| send on a closed channel, by a statement or by a `select` | `chansend`, `chansend1`; `chansend`, `selectnbsend`; `selectgo` |
+| `close` of a nil or closed channel | `closechan` |
+| `make` with a size out of range | `panicmakeslicelen` or `panicmakeslicecap`, `makeslice`; `makechan` |
+
+The rest have no kind, and `Callers` lists no panicking frames for them: a nil map with a struct or array key, an unhashable key, a
+comparison of uncomparable values, an `append` past the address space. (Guarded by `RuntimeCallerFrames`, `panicframes.go`; the lines
+by repoguard's `TestRootFrameLinesMatchThePinnedGoRoot`.)
+
+**A panic that goes past functions with deferred calls keeps all its frames.** Each such function catches the panic, runs its
+deferred calls and raises it again (`GoFrame.Run`), which starts a new .NET trace, so a handler further out saw a trace that began in
+the middle: with one `defer mu.Unlock()` between the panic and the handler, `runtime.Callers` listed no panicking frame. The site now
+moves on with the panic: the next deferring function's `Run` appends the stretch between the two and becomes the site's owner
+(`PanicException.ExtendSite`). It moves only where every step is known: the `Run` that raised the panic again owned the site, and
+the new trace starts with that `Run` and its function. So do the sites of the panics beneath it, for a deferred function that recovers
+and panics again. A panic that a deferred call raises during a normal return, or one that leaves a range-over-func loop, still
+lists no frames in a handler further out. Each function passed costs a panic about 3 µs; a normal return costs what it did. (Guarded by `RuntimeCallerFrames`, `panicpath.go`.)<!-- 2026-12-24, C4 (claude/c4-day-panic-frames): only the first three had
+frames before (panic, nil dereference, division). -->
+
+**The lines inside a literal that a literal returns.** A function literal whose one statement is a `return` becomes a C# expression
+(`(handler next) => (nint n) => { … }`), on the line of the statement around it. What it returns is often another literal, as in
+every middleware written in place, and the statements of that one have lines of their own. The collapse drops the position mark of
+the `return` alone and keeps those of the returned expression (`returnedWithSentinels`, convFuncLit.go), so `runtime.Caller`,
+`log.Lshortfile`, `slog`'s source and a stack read Go's lines there, and a deferred closure in it is recorded as one. (Guarded by
+`CallerLineLiteralArgs`, `middleware.go`, output compared with Go, and `TestAReturnedLiteralKeepsItsLines`.)<!-- 2026-12-24, C4
+(claude/c4-day-literal-lines): the collapse dropped every mark, so each line inside read the line of the `r.Use(` around it: 21 of the
+row's 32 lines were wrong, and the same with 1.26.11.1. Two other rows' records move, and in Go's library only those of test files. -->
 
 **A panic a deferred Go CLOSURE raises shows Go's chain.** When a deferred call panics, the rest of the
 deferred sequence runs on top of `runtime.gopanic`, so Go's `runtime.Callers` from inside a later deferred
@@ -5538,7 +5612,7 @@ exactly what the descriptor's **dims cargo** already carries for every declared 
 construction is the `(managed type, dims)` pair `abi.TypeOf` reaches from a live `[n]T` value. The hand-own
 `reflect/value_impl.cs` builds it, beside its sibling constructor `PointerTo`:
 
-<!-- source: src/core/reflect/value_impl.cs:4322-4344 -->
+<!-- source: src/core/reflect/value_impl.cs:4380-4402 -->
 ```csharp
 public static Type ArrayOf(nint length, Type elem) {
     if (length < 0) {
@@ -5679,10 +5753,17 @@ twice, in two contexts, the lift with the ordinal-least assembly-qualified name 
 result does not depend on load order; `==` between those two lifts already splits (the cross-context
 anonymous-lift identity split). Under trimming the index roots nothing: a lift the trimmer removed has no
 values and is not a candidate, so minting is the right answer for it.
-<!-- 2026-12-09, R-STRUCTOF-EQ (P4). src/core/reflect/value_impl.cs:4780 `SynthesizeStructType(synth, pkgpath, programStructOfShape)`;
+<!-- 2026-12-09, R-STRUCTOF-EQ (P4). src/core/reflect/value_impl.cs:4834 `SynthesizeStructType(synth, pkgpath, programStructOfShape)`;
      the resolver overload in src/core/golib/GoStructSynthesis.cs. Until this seat the list below opened with
      "1. Interning is StructOf-local": the lift and the minted type were different CLR types, so == was false
      where Go answers true, while AssignableTo, ConvertibleTo, Convert and assignment already behaved. -->
+
+**A field may name an unexported type of any assembly.** An unexported Go type is `internal` in C#, and the minted type is in an
+assembly of its own, which .NET refuses it (a TypeLoadException, "Access is denied"). The library's projects grant that assembly
+access (`InternalsVisibleTo`); a program's and a module's project do not. So the minting assembly states the access itself, with
+`IgnoresAccessChecksTo` for each assembly whose type a field names, as .NET's `DispatchProxy` does
+(`GoStructSynthesis.SharedModuleFor`). `reflect.FuncOf`'s types take the same way. (Guarded by the `ReflectStructOfUnexported`
+behavioral test.)
 
 **Narrowings this hand-own ships with, recorded so they are met knowingly:**
 
@@ -5838,15 +5919,20 @@ behavioral test, and `TestManualConversionRegistrationsHaveBodies`.
      P-521 generator-table build 523 ms ReadyToRun against Go's 6 ms. Record and scores:
      docs/phase4/DATA-p521-table.md. -->
 
-## `math.Exp` has the bits of Go's assembly on amd64
+## `math.Exp` and `math.Log` have the bits of Go's assembly on amd64
 
 Go writes a few functions of `math` in assembly. go2cs calls Go's portable version for them, which gives the same bits for
-`Log`, `Hypot`, `Floor` and the others, and not for `Exp`: `exp_amd64.s` is another algorithm than `exp`, and the two differ in
+`Hypot`, `Floor` and the others, and not for `Exp`: `exp_amd64.s` is another algorithm than `exp`, and the two differ in
 the last bit for many arguments. `math/exp_asm_impl.cs` is a port of the assembly, instruction for instruction. Like the
 assembly it uses a fused multiply-add where the processor has AVX and FMA and separate operations where it does not, which
 differ in the last bit too, so a program reads what Go gives on the same machine. `Pow`, `Sinh`, `Cosh`, `Tanh`, `Erf` and
 `Gamma` are built on `Exp`, and follow. On arm64 the portable version stays: Go's assembly there fuses its operations, and so
 does Go's compiler, which .NET does not. (Guarded by the `MathExpBits` behavioral test, which compares the bits on amd64.)
+
+`Log` is one algorithm in both, with the same bits, except for a denormal: `log_amd64.s` reads its exponent from the bits and
+gives another number (`Log(5e-324)` is -709.09; the portable version gives -744.44). `math/amd64/log_asm_impl.cs` is a port
+of the assembly, so a program reads what Go gives. `Log2` and `Log1p` don't call it with a denormal; `Pow` and `Lgamma` do.
+(Guarded by the `MathLogBits` behavioral test.)
 
 ---
 

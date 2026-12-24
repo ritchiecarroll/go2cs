@@ -82,7 +82,7 @@ internal static void main() {
     fmt.Println("isNil:", isNil(nil), isNil(Ꮡx));
 
     ref var sum4 = ref heap<Func<array<byte>, nint>>(out var Ꮡsum4);
-    var sv = reflect.ValueOf(Ꮡsum4).Elem();
+    var sv = reflect.ValueOf(Ꮡsum4.OrTypedNil("func([4])")).Elem();
     sv.Set(reflect.MakeFunc(sv.Type(), [GoFunc("main.func7")] (slice<reflect.Value> args) => {
         nint total = 0;
         for (nint i = 0; i < args[0].Len(); i++) {

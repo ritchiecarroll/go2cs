@@ -250,8 +250,9 @@ func methodsMayStayInPackageClass(origin *types.Named) bool {
 			for i := range methodSet.Len() {
 				fn, isFunc := methodSet.At(i).Obj().(*types.Func)
 
-				// Another package's unexported method takes no entry (definedTypeEntryCandidate).
-				if !isFunc || len(methodSet.At(i).Index()) < 2 || (!fn.Exported() && fn.Pkg() != origin.Obj().Pkg()) || !clashes(fn.Name()) {
+				// Another package's unexported method takes an entry from an interface alone (definedTypeEntryCandidate).
+				if !isFunc || len(methodSet.At(i).Index()) < 2 || !clashes(fn.Name()) ||
+					(!fn.Exported() && fn.Pkg() != origin.Obj().Pkg() && !hasHiddenInterfaceEntry(methodSet.At(i), origin.Obj().Pkg())) {
 					continue
 				}
 

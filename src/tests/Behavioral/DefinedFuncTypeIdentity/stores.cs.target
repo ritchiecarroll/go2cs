@@ -147,8 +147,8 @@ internal static void storeValues() {
     // for x = range each
     var rangeᴛ1 = new golib.RangeFuncState();
     each([GoFunc("storeValues-range1")] (Func<@string, nint> pᴛ1) => {
-        rangeᴛ1.Enter();
         Ꮡx.ValueSlot = (pᴛ1 is {} fnᴛ12 ? new Width(fnᴛ12) : null);
+        rangeᴛ1.Enter();
         fmt.Print("func ", Ꮡx.ValueSlot("é"), " ");
         return rangeᴛ1.Continue();
     });

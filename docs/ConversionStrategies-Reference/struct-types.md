@@ -62,6 +62,12 @@ interface-typed element is excluded — it is already the interface and needs no
 the `InterfaceFieldNamedScalar` behavioral test — a named `int` into an `error` field and a named
 `string` into a local interface field, positional and keyed forms, output-compared vs Go.)
 
+**The declaration may come after the use.** `both b = nop;` needs a record that gives `nop`'s C# type the interface,
+`[assembly: GoImplement<nopᴛ1, both>]`, and a pointer to it the adapter `nopᴛ1жboth`. The converter writes both wherever
+`var nop = struct{ namer; sizer }{…}` stands: above the conversion, below it, or in another file of the package. An
+unnamed struct whose C# type another package declares gets no record here; that package wrote its own. (Guarded by the
+`LaterDeclaredUnnamedStruct` behavioral test and `TestAnUnnamedStructDeclaredLaterImplementsAnInterface`.)
+
 **Naming a lift that has no name source — `new(struct{ SomeIface })`.** Every dyn-lift derives its
 C# type name from context (the declared var, the struct field, the parameter name). A package-level
 `var reserved = new(struct{ types.Type })` (go/internal/gccgoimporter's singleton) had NO source:
@@ -1072,6 +1078,8 @@ package scope under a function-prefixed name. Two Go type-identity rules ride th
   struct in a generic declaration's field is (`collectGenericStructLifts`): every function that writes the shape names the one
   generic lift, `ask_type<T>` here and `ask_type<E>` there. It is not where an array can be among the lift's type arguments: C# has
   one `array<nint>` for `[2]int` and `[3]int`, and the assertion would take one for the other (`arrayTypeArgumentsReach`).
+  Nor is a struct that holds another unnamed struct or interface (`holdsUnnamedType`): the inner one keeps a lift in each function,
+  and a value of one does not go into the field of the other (CS1503).
   (Guarded by `GenericPointerToLiteralAssert`, values vs Go, and `TestAssertedPointerLiftIsSharedWithoutArrays`.)
 
   <!-- source: src/tests/Behavioral/AnonTypeInsideAssertion/main.cs.target:113-114 -->
@@ -2483,7 +2491,7 @@ One small generic trampoline per family arity — eighteen, the closed set golib
 declares — is closed over the delegate's own parameter types by `MakeGenericMethod` and cached as
 an ordinary delegate, the `MakeGenericMethod` + `CreateDelegate` idiom GoReflect.FieldAccess.cs already uses:
 
-<!-- source: src/core/golib/GoReflect.TypeLayout.cs:2431-2432 -->
+<!-- source: src/core/golib/GoReflect.TypeLayout.cs:2437-2438 -->
 ```csharp
 private static object? callVariadicFunc1<T1, TArg, TResult>(Delegate d, object?[] a, object? t)
 { return ((Funcꓸꓸꓸ<T1, TArg, TResult>)d)((T1)a[0]!, variadicTail<TArg>(t)); }
@@ -2494,8 +2502,8 @@ nothing is boxed and the callee receives the slice itself rather than a copy, as
 does. `Value.Call` packs its loose arguments into a fresh array first (Go builds a new slice for them
 too); `Value.CallSlice` passes the caller's own slice through `GoReflect.InvokeVariadicSlice`, so a
 callee's element writes reach the caller's backing array, as Go's `CallSlice` does.
-<!-- variadicTail: src/core/golib/GoReflect.TypeLayout.cs:2391-2399#1a17bc (a slice<TArg>, a named ISlice<TArg>, a TArg[] or null);
-     InvokeVariadicSlice: GoReflect.TypeLayout.cs:2299#e355fe. Wall E, COORD 2026-11-20T12:12:30Z. --> Two consequences worth
+<!-- variadicTail: src/core/golib/GoReflect.TypeLayout.cs:2397-2405#1a17bc (a slice<TArg>, a named ISlice<TArg>, a TArg[] or null);
+     InvokeVariadicSlice: GoReflect.TypeLayout.cs:2305#e355fe. Wall E, COORD 2026-11-20T12:12:30Z. --> Two consequences worth
 stating: a panic inside the callee propagates natively (a direct call wraps nothing in a
 `TargetInvocationException`, unlike the fixed-arity `DynamicInvoke` path beside it), and a fixed
 prefix beyond the family's eight throws a named `NotImplementedException` rather than mis-indexing.
@@ -2556,7 +2564,7 @@ by identity. A VARIADIC func type's tail is `params variadic<T>`, a byref-like t
 carry, so `MakeGoFuncDelegate` builds it through a typed family (`makeVariadicFunc{N}`/`makeVariadicAction{N}`,
 golib's `GoReflect.MakeVariadicDelegate.cs`), the reverse of `InvokeVariadic`'s call trampolines above; the
 invoker receives the variadic parameter as its packed slice.
-<!-- src/core/reflect/makefunc_impl.cs:75 `A VARIADIC func (isVariadic) is no longer refused here`. history: MakeFunc
+<!-- src/core/reflect/makefunc_impl.cs:76 `A VARIADIC func (isVariadic) is no longer refused here`. history: MakeFunc
      threw NotImplementedException for a variadic func type before that family existed. --> `makeMethodValue`'s identical
 `funcLayout` read deliberately stays auto: it is reachable only through `flagMethod`, which the
 bridge never sets (`Value.Method` binds the receiver into an ordinary delegate instead). With

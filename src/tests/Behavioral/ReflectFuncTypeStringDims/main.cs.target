@@ -86,12 +86,12 @@ internal static void main() {
     var sʗ1 = s;
     lenOrRefusal("method value In(0)", 2, [GoFunc("main.func2")] () => {
         var sʗ2 = sʗ1;
-        return reflect.TypeOf((array<nint> p1) => sʗ2.M(p1)).In(0).Len();
+        return reflect.TypeOf(((Func<array<nint>, array<nint>>)((array<nint> p1) => sʗ2.M(p1))).OrTypedNilFunc("func([2])([3])")).In(0).Len();
     });
     var sʗ3 = s;
     lenOrRefusal("method value Out(0)", 3, [GoFunc("main.func3")] () => {
         var sʗ4 = sʗ3;
-        return reflect.TypeOf((array<nint> p1) => sʗ4.M(p1)).Out(0).Len();
+        return reflect.TypeOf(((Func<array<nint>, array<nint>>)((array<nint> p1) => sʗ4.M(p1))).OrTypedNilFunc("func([2])([3])")).Out(0).Len();
     });
     lenOrRefusal("slice position Elem()", 2, [GoFunc("main.func4")] () => reflect.TypeOf(elems).In(0).Elem().Len());
     lenOrRefusal("map position Elem()", 2, [GoFunc("main.func5")] () => reflect.TypeOf(elems).In(1).Elem().Len());
@@ -107,7 +107,7 @@ internal static void main() {
     lenOrRefusal("map key position Key()", 2, [GoFunc("main.func11")] () => reflect.TypeOf(mapKey).In(0).Key().Len());
     Action<array<nint>> nf = default;
     var nfʗ1 = nf;
-    lenOrRefusal("nil func value In(0)", 2, [GoFunc("main.func12")] () => reflect.TypeOf((nfʗ1).OrTypedNilFunc()).In(0).Len());
+    lenOrRefusal("nil func value In(0)", 2, [GoFunc("main.func12")] () => reflect.TypeOf((nfʗ1).OrTypedNilFunc("func([2])")).In(0).Len());
 }
 
 } // end main_package

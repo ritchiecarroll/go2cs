@@ -27,6 +27,7 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("7374727563747b5365616c6564496e746572666163655468726f756768456d6265642e686f6c6465723b205365616c656420696e747d", "behindField_value")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -37,6 +38,12 @@ using static go.main_package;
 
 // <InterfaceImplementations>
 [assembly: GoForeignPromotion(typeof(Exported), "seal", "V")]
+[assembly: GoForeignPromotion(typeof(besideBox<>), "mark", "Counted", PointerReceiver = true)]
+[assembly: GoForeignPromotion(typeof(besideBox<>), "seal", "holder.Sealed")]
+[assembly: GoForeignPromotion(typeof(besideCounted), "mark", "Counted", PointerReceiver = true)]
+[assembly: GoForeignPromotion(typeof(besideCounted), "seal", "holder.Sealed")]
+[assembly: GoForeignPromotion(typeof(besideMarker), "mark", "M")]
+[assembly: GoForeignPromotion(typeof(besideMarker), "seal", "Sealed")]
 [assembly: GoForeignPromotion(typeof(box<>), "seal", "V")]
 [assembly: GoForeignPromotion(typeof(byPointer), "seal", "V")]
 [assembly: GoForeignPromotion(typeof(byValue), "seal", "V")]
@@ -46,18 +53,30 @@ using static go.main_package;
 [assembly: GoForeignPromotion(typeof(counting), "seal", "Counter", PointerReceiver = true)]
 [assembly: GoForeignPromotion(typeof(deep), "seal", "byValue.V")]
 [assembly: GoForeignPromotion(typeof(extra), "seal", "V")]
-[assembly: GoForeignPromotion(typeof(go.SealedInterfaceThroughEmbed.lib_package.Door), "lock")]
+[assembly: GoForeignPromotion(typeof(go.SealedInterfaceThroughEmbed.mid_package.OpenBox), "seal", "Sealed")]
 [assembly: GoForeignPromotion(typeof(main_local), "seal", "V")]
 [assembly: GoForeignPromotion(typeof(markedAgain), "mark", "M")]
 [assembly: GoForeignPromotion(typeof(mixed), "seal", "byValue.V")]
 [assembly: GoForeignPromotion(typeof(mixedAgain), "seal", "byValue.V")]
 [assembly: GoForeignPromotion(typeof(overText), "seal", "V")]
+[assembly: GoForeignPromotion(typeof(ownBelow), "seal", "ownHidden")]
+[assembly: GoForeignPromotion(typeof(ownBelow), "seal", "ownHidden.HiddenBox", Forwarded = true)]
+[assembly: GoForeignPromotion(typeof(ownField), "seal", "FieldBox", Forwarded = true)]
+[assembly: GoForeignPromotion(typeof(ownGeneric<>), "seal", "GenericBox", Forwarded = true)]
+[assembly: GoForeignPromotion(typeof(ownHidden), "seal", "HiddenBox", Forwarded = true)]
+[assembly: GoForeignPromotion(typeof(ownHiddenPointer), "seal", "HiddenBox", Forwarded = true)]
+[assembly: GoForeignPromotion(typeof(ownMark), "mark", "Marked")]
+[assembly: GoForeignPromotion(typeof(ownMark), "seal", "Marked")]
+[assembly: GoForeignPromotion(typeof(ownMid), "seal", "SealedBox", Forwarded = true)]
+[assembly: GoForeignPromotion(typeof(ownSeal), "seal", "holder.Sealed")]
+[assembly: GoForeignPromotion(typeof(ownUnnamed), "seal", "UnnamedBox", Forwarded = true)]
 [assembly: GoForeignPromotion(typeof(renamed), "seal", "V")]
 [assembly: GoForeignPromotion(typeof(server), "mark", "M")]
 [assembly: GoForeignPromotion(typeof(server), "seal", "V")]
 [assembly: GoForeignPromotion(typeof(sharing), "seal", "Counter", PointerReceiver = true)]
 [assembly: GoForeignPromotion(typeof(sibling), "seal", "V")]
 [assembly: GoForeignPromotion(typeof(throughHidden), "seal", "Holder", Forwarded = true)]
+[assembly: GoForeignPromotion(typeof(throughHiddenBox), "seal", "HiddenBox", Forwarded = true)]
 [assembly: GoForeignPromotion(typeof(throughMid), "seal", "Mid.V")]
 [assembly: GoForeignPromotion(typeof(twice), "seal", "V")]
 [assembly: GoForeignPromotion(typeof(twiceAgain), "seal", "V")]
@@ -65,17 +84,38 @@ using static go.main_package;
 [assembly: GoForeignPromotion(typeof(twiceDeep), "seal", "V")]
 [assembly: GoForeignPromotion(typeof(twiceMid), "seal", "Twice.V")]
 [assembly: GoForeignPromotion(typeof(twoPointers), "seal", "V")]
+[assembly: GoImplement(typeof(besideBox<>), typeof(go.SealedInterfaceThroughEmbed.lib_package.Marked), Pointer = true)]
+[assembly: GoImplement(typeof(besideBox<>), typeof(go.SealedInterfaceThroughEmbed.lib_package.Marker), Pointer = true)]
+[assembly: GoImplement(typeof(besideBox<>), typeof(go.SealedInterfaceThroughEmbed.lib_package.Sealed), Promoted = true)]
 [assembly: GoImplement(typeof(box<>), typeof(go.SealedInterfaceThroughEmbed.lib_package.Sealed))]
 [assembly: GoImplement(typeof(box<>), typeof(go.SealedInterfaceThroughEmbed.lib_package.Sealed), Pointer = true)]
 [assembly: GoImplement(typeof(counterBox<>), typeof(go.SealedInterfaceThroughEmbed.lib_package.Sealed), Pointer = true)]
 [assembly: GoImplement(typeof(gated<>), typeof(go.SealedInterfaceThroughEmbed.lib_package.Gate), Promoted = true)]
+[assembly: GoImplement(typeof(overMidBox<>), typeof(go.SealedInterfaceThroughEmbed.lib_package.Sealed), Promoted = true)]
+[assembly: GoImplement(typeof(ownGeneric<>), typeof(go.SealedInterfaceThroughEmbed.lib_package.Sealed))]
+[assembly: GoImplement(typeof(ownGeneric<>), typeof(go.SealedInterfaceThroughEmbed.lib_package.Sealed), Pointer = true)]
+[assembly: GoImplement(typeof(ownGeneric<>), typeof(go.SealedInterfaceThroughEmbed.lib_package.Sealed), Promoted = true)]
 [assembly: GoImplement(typeof(twiceBox<>), typeof(go.SealedInterfaceThroughEmbed.lib_package.Sealed))]
 [assembly: GoImplement(typeof(twiceBox<>), typeof(go.SealedInterfaceThroughEmbed.lib_package.Sealed), Pointer = true)]
+[assembly: GoImplement<Doc, go.SealedInterfaceThroughEmbed.lib_package.Sealed>]
 [assembly: GoImplement<Exported, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Pointer = true)]
 [assembly: GoImplement<Exported, go.SealedInterfaceThroughEmbed.lib_package.Sealed>]
+[assembly: GoImplement<PointerDoc, go.SealedInterfaceThroughEmbed.lib_package.Sealed>]
+[assembly: GoImplement<Sealed, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Promoted = true)]
+[assembly: GoImplement<Step, go.SealedInterfaceThroughEmbed.lib_package.Step>(Promoted = true)]
 [assembly: GoImplement<belowHall, go.SealedInterfaceThroughEmbed.lib_package.Gate>(Pointer = true)]
 [assembly: GoImplement<belowHall, go.SealedInterfaceThroughEmbed.lib_package.Gate>(Promoted = true)]
 [assembly: GoImplement<belowHall, go.SealedInterfaceThroughEmbed.lib_package.Gate>]
+[assembly: GoImplement<besideCounted, go.SealedInterfaceThroughEmbed.lib_package.Marked>(Pointer = true)]
+[assembly: GoImplement<besideCounted, go.SealedInterfaceThroughEmbed.lib_package.Marked>]
+[assembly: GoImplement<besideCounted, go.SealedInterfaceThroughEmbed.lib_package.Marker>(Pointer = true)]
+[assembly: GoImplement<besideCounted, go.SealedInterfaceThroughEmbed.lib_package.Marker>]
+[assembly: GoImplement<besideCounted, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Promoted = true)]
+[assembly: GoImplement<besideMarker, go.SealedInterfaceThroughEmbed.lib_package.Marked>(Pointer = true)]
+[assembly: GoImplement<besideMarker, go.SealedInterfaceThroughEmbed.lib_package.Marked>]
+[assembly: GoImplement<besideMarker, go.SealedInterfaceThroughEmbed.lib_package.Marker>(Pointer = true)]
+[assembly: GoImplement<besideMarker, go.SealedInterfaceThroughEmbed.lib_package.Marker>]
+[assembly: GoImplement<besideMarker, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Promoted = true)]
 [assembly: GoImplement<byPointer, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Pointer = true)]
 [assembly: GoImplement<byPointer, go.SealedInterfaceThroughEmbed.lib_package.Sealed>]
 [assembly: GoImplement<byValue, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Pointer = true)]
@@ -86,12 +126,14 @@ using static go.main_package;
 [assembly: GoImplement<counting, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Pointer = true)]
 [assembly: GoImplement<deep, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Pointer = true)]
 [assembly: GoImplement<deep, go.SealedInterfaceThroughEmbed.lib_package.Sealed>]
+[assembly: GoImplement<docBox<nint>, go.SealedInterfaceThroughEmbed.lib_package.Sealed>]
 [assembly: GoImplement<extra, Mine>(Pointer = true)]
 [assembly: GoImplement<extra, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Pointer = true)]
 [assembly: GoImplement<extra, go.SealedInterfaceThroughEmbed.lib_package.Sealed>]
 [assembly: GoImplement<gated<nint>, go.SealedInterfaceThroughEmbed.lib_package.Gate>(Pointer = true)]
 [assembly: GoImplement<gated<nint>, go.SealedInterfaceThroughEmbed.lib_package.Gate>]
-[assembly: GoImplement<go.SealedInterfaceThroughEmbed.lib_package.Door, go.SealedInterfaceThroughEmbed.lib_package.Gate>]
+[assembly: GoImplement<go.SealedInterfaceThroughEmbed.mid_package.OpenBox, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Pointer = true)]
+[assembly: GoImplement<holder, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Promoted = true)]
 [assembly: GoImplement<inHall, go.SealedInterfaceThroughEmbed.lib_package.Gate>(Pointer = true)]
 [assembly: GoImplement<inHall, go.SealedInterfaceThroughEmbed.lib_package.Gate>(Promoted = true)]
 [assembly: GoImplement<inHall, go.SealedInterfaceThroughEmbed.lib_package.Gate>]
@@ -101,25 +143,70 @@ using static go.main_package;
 [assembly: GoImplement<marked, go.SealedInterfaceThroughEmbed.lib_package.Marker>]
 [assembly: GoImplement<markedAgain, go.SealedInterfaceThroughEmbed.lib_package.Marker>(Pointer = true)]
 [assembly: GoImplement<markedAgain, go.SealedInterfaceThroughEmbed.lib_package.Marker>]
+[assembly: GoImplement<mineBox, Mine>(Promoted = true)]
 [assembly: GoImplement<mixed, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Pointer = true)]
 [assembly: GoImplement<mixed, go.SealedInterfaceThroughEmbed.lib_package.Sealed>]
 [assembly: GoImplement<mixedAgain, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Pointer = true)]
 [assembly: GoImplement<mixedAgain, go.SealedInterfaceThroughEmbed.lib_package.Sealed>]
+[assembly: GoImplement<overMid, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Pointer = true)]
+[assembly: GoImplement<overMid, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Promoted = true)]
+[assembly: GoImplement<overMid, go.SealedInterfaceThroughEmbed.lib_package.Sealed>]
+[assembly: GoImplement<overMidBox<nint>, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Pointer = true)]
+[assembly: GoImplement<overMidBox<nint>, go.SealedInterfaceThroughEmbed.lib_package.Sealed>]
+[assembly: GoImplement<overMidValue, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Pointer = true)]
+[assembly: GoImplement<overMidValue, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Promoted = true)]
+[assembly: GoImplement<overMidValue, go.SealedInterfaceThroughEmbed.lib_package.Sealed>]
+[assembly: GoImplement<overOverMid, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Pointer = true)]
+[assembly: GoImplement<overOverMid, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Promoted = true)]
+[assembly: GoImplement<overOverMid, go.SealedInterfaceThroughEmbed.lib_package.Sealed>]
+[assembly: GoImplement<overOverMidPointer, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Pointer = true)]
+[assembly: GoImplement<overOverMidPointer, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Promoted = true)]
+[assembly: GoImplement<overOverMidPointer, go.SealedInterfaceThroughEmbed.lib_package.Sealed>]
 [assembly: GoImplement<overText, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Pointer = true)]
 [assembly: GoImplement<overText, go.SealedInterfaceThroughEmbed.lib_package.Sealed>]
+[assembly: GoImplement<ownBelow, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Pointer = true)]
+[assembly: GoImplement<ownBelow, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Promoted = true)]
+[assembly: GoImplement<ownBelow, go.SealedInterfaceThroughEmbed.lib_package.Sealed>]
+[assembly: GoImplement<ownBelow, sealer>(Pointer = true)]
+[assembly: GoImplement<ownBelow, sealer>]
+[assembly: GoImplement<ownField, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Pointer = true)]
+[assembly: GoImplement<ownField, go.SealedInterfaceThroughEmbed.lib_package.Sealed>]
+[assembly: GoImplement<ownGeneric<nint>, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Pointer = true)]
+[assembly: GoImplement<ownGeneric<nint>, go.SealedInterfaceThroughEmbed.lib_package.Sealed>]
+[assembly: GoImplement<ownHidden, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Pointer = true)]
+[assembly: GoImplement<ownHidden, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Promoted = true)]
+[assembly: GoImplement<ownHidden, go.SealedInterfaceThroughEmbed.lib_package.Sealed>]
+[assembly: GoImplement<ownHiddenPointer, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Pointer = true)]
+[assembly: GoImplement<ownHiddenPointer, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Promoted = true)]
+[assembly: GoImplement<ownHiddenPointer, go.SealedInterfaceThroughEmbed.lib_package.Sealed>]
+[assembly: GoImplement<ownMark, go.SealedInterfaceThroughEmbed.lib_package.Marked>(Pointer = true)]
+[assembly: GoImplement<ownMark, go.SealedInterfaceThroughEmbed.lib_package.Marked>(Promoted = true)]
+[assembly: GoImplement<ownMark, go.SealedInterfaceThroughEmbed.lib_package.Marked>]
+[assembly: GoImplement<ownMark, go.SealedInterfaceThroughEmbed.lib_package.Marker>(Pointer = true)]
+[assembly: GoImplement<ownMark, go.SealedInterfaceThroughEmbed.lib_package.Marker>]
+[assembly: GoImplement<ownMid, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Pointer = true)]
+[assembly: GoImplement<ownMid, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Promoted = true)]
+[assembly: GoImplement<ownMid, go.SealedInterfaceThroughEmbed.lib_package.Sealed>]
+[assembly: GoImplement<ownSeal, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Pointer = true)]
+[assembly: GoImplement<ownSeal, go.SealedInterfaceThroughEmbed.lib_package.Sealed>]
+[assembly: GoImplement<ownUnnamed, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Pointer = true)]
+[assembly: GoImplement<ownUnnamed, go.SealedInterfaceThroughEmbed.lib_package.Sealed>]
 [assembly: GoImplement<renamed, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Pointer = true)]
 [assembly: GoImplement<renamed, go.SealedInterfaceThroughEmbed.lib_package.Sealed>]
 [assembly: GoImplement<server, error>(Promoted = true)]
+[assembly: GoImplement<server, go.SealedInterfaceThroughEmbed.lib_package.Marked>(Pointer = true)]
+[assembly: GoImplement<server, go.SealedInterfaceThroughEmbed.lib_package.Marked>]
 [assembly: GoImplement<server, go.SealedInterfaceThroughEmbed.lib_package.Marker>(Pointer = true)]
 [assembly: GoImplement<server, go.SealedInterfaceThroughEmbed.lib_package.Marker>]
 [assembly: GoImplement<server, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Pointer = true)]
-[assembly: GoImplement<server, go.SealedInterfaceThroughEmbed.lib_package.Sealed>]
 [assembly: GoImplement<sharing, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Pointer = true)]
 [assembly: GoImplement<sharing, go.SealedInterfaceThroughEmbed.lib_package.Sealed>]
 [assembly: GoImplement<sibling, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Pointer = true)]
 [assembly: GoImplement<sibling, go.SealedInterfaceThroughEmbed.lib_package.Sealed>]
 [assembly: GoImplement<throughHidden, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Pointer = true)]
 [assembly: GoImplement<throughHidden, go.SealedInterfaceThroughEmbed.lib_package.Sealed>]
+[assembly: GoImplement<throughHiddenBox, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Pointer = true)]
+[assembly: GoImplement<throughHiddenBox, go.SealedInterfaceThroughEmbed.lib_package.Sealed>]
 [assembly: GoImplement<throughMid, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Pointer = true)]
 [assembly: GoImplement<throughMid, go.SealedInterfaceThroughEmbed.lib_package.Sealed>]
 [assembly: GoImplement<twice, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Pointer = true)]
@@ -141,6 +228,7 @@ using static go.main_package;
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(counterFirst))]
 [assembly: GoFieldAccess(typeof(counting))]
+[assembly: GoFieldAccess(typeof(go.SealedInterfaceThroughEmbed.lib_package.Counted))]
 [assembly: GoFieldAccess(typeof(go.SealedInterfaceThroughEmbed.lib_package.Counter))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
@@ -151,7 +239,9 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ACs2gtoAGzIAESYAFSoAMVKCgoLmgpSCgoKCgpSCgpSCgoKUgoKCgoKUgoKClIKSgoKCgoKUgoKCgoKCgoKCgoKCgoKUgoKCgoKCgoKCgoKCgoKCgoKUgoKChISUgpSCgpQADRaCgoKCgg==")]
+[assembly: GoPositionMap("behind.go", "behind.cs", "AF9KAAkKAEZEAAkKoAAfHKAAGwSCgpSCgoKCgoKCgoKCgoKCgoKCgoKEhJqCgpSCgoKClIKClIKClJQ=")]
+[assembly: GoPositionMap("beside.go", "beside.cs", "ACQsgoKCgoIAHiSCgoKCgoKUgqiCpoKCgoKCgoKClIKCgoKCgoKCgoKClIKUgoKmppQ=")]
+[assembly: GoPositionMap("main.go", "main.cs", "ACs2gtoAGzIAESYAFSoAMVKCgoLmgpSCgoKCgpSCgpSCgoKUgoKCgoKUgoKClIKSgoKCgoKUgoKCgoKCgoKCgoKCgoKUgoKCgoKCgoKCgoKCgoKCgoKUgoKChISUgpSCgpSCAA0WgoKCgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -167,8 +257,15 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface sealer {}
+    [GoLocalName("local")] internal partial struct behindField_local {}
+    internal partial struct behindField_value {}
     internal partial struct belowHall {}
+    [GoValueClone("value")] internal partial struct besideBox<T> {}
+    internal partial struct besideCounted {}
     internal partial struct besideInterface {}
+    internal partial struct besideMarker {}
+    internal partial struct both {}
     [GoValueClone("value")] internal partial struct box<T> {}
     internal partial struct byPointer {}
     internal partial struct byValue {}
@@ -177,25 +274,52 @@ public static partial class main_package
     internal partial struct counterPointer {}
     [GoBoxViews] internal partial struct counting {}
     internal partial struct deep {}
+    [GoValueClone("value")] internal partial struct docBox<T> {}
     internal partial struct extra {}
     [GoValueClone("value")] internal partial struct gated<T> {}
+    internal partial struct hiddenByField {}
+    internal partial struct holder {}
     internal partial struct inHall {}
+    internal partial struct keepsBelow<E> {}
+    internal partial struct keepsHolder<E> {}
     [GoLocalName("local")] internal partial struct main_local {}
     internal partial struct marked {}
     internal partial struct markedAgain {}
+    internal partial struct mineBox {}
+    internal partial struct mineDoc {}
     internal partial struct mixed {}
     internal partial struct mixedAgain {}
     internal partial struct noText {}
     internal partial struct otherText {}
+    internal partial struct overMid {}
+    internal partial struct overMidBeside {}
+    [GoValueClone("value")] internal partial struct overMidBox<T> {}
+    internal partial struct overMidValue {}
+    internal partial struct overOverMid {}
+    internal partial struct overOverMidPointer {}
     internal partial struct overText {}
+    internal partial struct ownBelow {}
+    internal partial struct ownDecode {}
+    internal partial struct ownField {}
+    [GoValueClone("GenericBox")] internal partial struct ownGeneric<T> {}
+    internal partial struct ownHidden {}
+    internal partial struct ownHiddenPointer {}
+    internal partial struct ownKept<E> {}
+    internal partial struct ownMark {}
+    internal partial struct ownMid {}
+    internal partial struct ownSeal {}
+    internal partial struct ownUnnamed {}
     internal partial struct plain {}
     internal partial struct renamed {}
     internal partial struct server {}
     internal partial struct sharing {}
     internal partial struct sibling {}
+    internal partial struct stepDoc {}
     internal partial struct text {}
     internal partial struct textBelow {}
+    internal partial struct throughBox {}
     internal partial struct throughHidden {}
+    internal partial struct throughHiddenBox {}
     internal partial struct throughMid {}
     internal partial struct tied {}
     internal partial struct twice {}
@@ -206,7 +330,12 @@ public static partial class main_package
     internal partial struct twoPointers {}
     internal partial struct wrongDecode {}
     public partial interface Mine {}
+    public partial struct DeepDoc {}
+    public partial struct Doc {}
     public partial struct Exported {}
+    public partial struct PointerDoc {}
+    public partial struct Sealed {}
+    public partial struct Step {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

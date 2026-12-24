@@ -648,6 +648,12 @@ Where go2cs-gen looks such a method up by name, it asks with the bare one: the m
 symbols, the methods of a record from syntax. A `sealed()` promoted from an embedded interface was looked up as `@sealed`,
 not found, and called on the struct's own box (CS1929). Same row, promoted.go.<!-- J147, 2026-12-24 -->
 
+The same question decides whether a pointer adapter can forward another package's unexported method at all. It can where Go
+selects the method from an embedded interface, whose C# field is public, at whatever depth below the other package's structs
+it lies (`struct{ *lib.HoldsPointer }` over `HoldsPointer struct{ *Holds }` over `Holds struct{ Gate }`). Asked with the escaped
+name, or below the first level, the answer was no, and the adapter gave the zero value. Same row, behind.go.<!-- P3's finding,
+2026-12-24; the depth was wrong for every name, not only a keyword -->
+
 ## A keyword-named type's interface adapters escape declarations and compose class names unescaped
 A Go **type** whose name is a C# reserved keyword (`type fixed struct{…}`, `type lock interface{…}`) is
 `@`-escaped by the converter everywhere it stands as its own identifier token (`partial struct
@@ -2329,11 +2335,27 @@ forwarder that calls it on the struct's own embed, which has the method by its o
 [global::go.GoPromoted(Depth = 2)] public static (nint, error) Read(this PointerDoc recvᴛ, slice<byte> p) => recvᴛ.Reader.Value.Read(p);
 ```
 
+An unexported method of another package is no member of that embed: in C# only the interface has it. Its forwarder calls it
+there, along every embed down to the interface. So `Doc{ Sealed }` over `Sealed{ lib.Sealed }` has lib's `seal`, and
+`any(doc).(lib.Sealed)` holds. An unexported embed of lib's own on the way is passed by the interface's name, which go2cs-gen
+puts on the struct above it. Where that name reaches something else, the method has no forwarder. Row
+`SealedInterfaceThroughEmbed`, behind.go.
+
 A forwarder in the holder belongs to the struct's package, so an unexported method of ANOTHER package carries
-`[GoPromotedFrom(typeof(Iface))]`, and golib's method-set probe takes the method's package from that interface:
+`[GoPromotedFrom(typeof(Iface))]`, `Iface` being the interface of that package that declares it (or the embedded one, where
+the declaring one has no exported name), and golib's method-set probe takes the method's package from that interface:
 `partial{ ownOther; wrap }` satisfies ifacelib's `tagger` through the `tag()` that `wrap`'s `Hidden` supplies, and
 not main's `localTagger`. A method Go leaves ambiguous at its depth gets nothing, as Go leaves it out of the method
 set.
+
+Go tells such a method from one of the same name of your own package, and one struct can have both: `struct{ Outer; below }`
+with a `func (below) span() string`, beside a wrapper of go.opentelemetry.io's `trace.Span`, whose interface embeds
+`embedded.Span` with its `span()`. C# has room for one extension method of the name on the struct. It is your package's, the
+only one that your code can call, and the converter records the way to the other (`GoForeignPromotion`). A field `span` of
+your package keeps its name too. A type defined over such a struct has the entry as well, marked the same way.
+Guarded by `SameNameWrapperHiddenMethod` (value and pointer wrappers, another package's wrappers, defined types, fields and
+methods in the way, ties, and the same bare name in one's own package; compared with Go), the converter's
+`TestDeepInterfaceHasHopsWhereItsFieldNameDoesNotReachIt`, and golib's `PromotedFromPackageTests`.
 
 In a generic struct the record depends on the interface. One that does not name the struct's type parameters is recorded
 against the struct's definition, `GoImplement(typeof(outer<>), typeof(Namer), Promoted = true)`. One that does

@@ -70,7 +70,7 @@ internal static partial void takePair(Func<(nint, nint)> f) {
     fmt.Println(ᴛ1, ᴛ2);
 }
 
-internal static partial void takeChan(Func<(/*<-*/channel<nint>, error)> f) {
+internal static partial void takeChan(/*func()(<-,)*/ Func<(/*<-*/channel<nint>, error)> f) {
     var (c, err) = f();
     fmt.Println("takeChan:", ᐸꟷ(c), err);
 }
@@ -110,7 +110,7 @@ internal static void namedLiteralArms() {
 }
 
 internal static void chanDirectionControl() {
-    var ch = [GoFunc("chanDirectionControl.func1")] () => {
+    var ch = [GoFunc("chanDirectionControl.func1")] [return: GoSigDims("func()(<-,)")] () => {
         var c = new channel<nint>(1);
         c.ᐸꟷ(4);
         return (c.AsRecvOnly(), errE);

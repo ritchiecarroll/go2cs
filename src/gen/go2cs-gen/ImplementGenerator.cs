@@ -95,6 +95,9 @@ public class ImplementGenerator : ISourceGenerator
         // distinct per interface and must keep their full method set, so they do not consult it.
         HashSet<string> emittedPartialMembers = new(StringComparer.Ordinal);
 
+        // The same for the method set entries of the members a promoted interface has.
+        HashSet<string> emittedPromotedEntries = new(StringComparer.Ordinal);
+
         // The POINTER-form sibling: two records can name one interface, by its own name and by another package's alias of
         // it (`type Tty = tty.Tty`: gocui's colorSchemeTty in lazygit), and a second adapter is the same class (CS0102).
         HashSet<string> emittedPointerPairs = new(StringComparer.Ordinal);
@@ -905,10 +908,11 @@ public class ImplementGenerator : ISourceGenerator
                     if (embed is null)
                         return null;
 
-                    // Another assembly's struct: its own embedded interface field (lib's `T2 struct{ I }`) is public and
-                    // dispatches to the dynamic value, so it stays a forward (loud if it does not bind, never a stub).
+                    // Another assembly's struct: the embedded interface field Go selects the member from (lib's `T2 struct{ I }`,
+                    // `T3 struct{ *T2 }`) is public and dispatches to the dynamic value, so it stays a forward (loud if it
+                    // does not bind, never a stub).
                     if (!SymbolEqualityComparer.Default.Equals(embed.ContainingAssembly, currentAssembly) || depth >= 4)
-                        return AssemblyReachable(embed.ContainingAssembly, currentAssembly) || GetEmbeddedInterfaceFieldMembers(embed).Any(field => field.Members.Contains(member.TrimStart('@')));
+                        return AssemblyReachable(embed.ContainingAssembly, currentAssembly) || SelectsInterfaceField(embed, member.TrimStart('@'));
 
                     (StructDeclarationSyntax? embedDecl, Compilation? embedCompilation) = context.GetStructDeclaration(embed.ToDisplayString());
 
@@ -1723,6 +1727,8 @@ public class ImplementGenerator : ISourceGenerator
 
                         if (foreignPath is not null)
                             forwardReceivers[simpleName] = $"m_box.Value.{foreignPath}";
+                        else if (walkType.IsGenericType && EmbeddedInterfacePath(walkType, GetSimpleName(method.Name).TrimStart('@'), syntaxContext.SemanticModel.Compilation.Assembly) is { } interfacePath)
+                            forwardReceivers[simpleName] = $"m_box.Value.{interfacePath}";
                     }
                 }
 
@@ -2299,6 +2305,14 @@ public class ImplementGenerator : ISourceGenerator
                 .Where(method => emittedPartialMembers.Add($"{implTypeKey}|{method.Name}"))
                 .ToList();
 
+            // `struct{ lib.M; lib.Sealed }` implements an interface over both, whose partial has seal. The record of the
+            // promoted Sealed writes seal's entry all the same: golib finds a pointer's method by it.
+            bool promotedInterface = promoted || promotedPairs.Contains($"{structType.ToDisplayString()}|{interfaceType.ToDisplayString()}");
+
+            List<MethodInfo> promotedMethods = promotedInterface
+                ? methods.Where(method => emittedPromotedEntries.Add($"{implTypeKey}|{method.Name}")).ToList()
+                : [];
+
             // The struct's one value embed, for the single-embed forwards below: none when it has another the hop list
             // leaves out (a generic instantiation), since Go may promote the member through that one instead.
             (string Name, string TypeName)? soleValueHop = embedHop is null && structDecl is not null &&
@@ -2342,7 +2356,7 @@ public class ImplementGenerator : ISourceGenerator
                 // its name from the interface's addresses nothing when a function-local lift renamed
                 // the type out from under it.
                 EmbedFieldName = ResolveEmbedFieldName(structType, interfaceType),
-                Promoted = promoted || promotedPairs.Contains($"{structType.ToDisplayString()}|{interfaceType.ToDisplayString()}"),
+                Promoted = promotedInterface,
                 PromotedNameQualifier = promotedSimpleNames.TryGetValue($"{structType.ToDisplayString()}|{interfaceType.Name}", out HashSet<string>? sameSimpleName) && sameSimpleName.Count > 1 ?
                     interfaceType.ToDisplayString() : "",
                 // No field of the struct's own holds the interface: Go promotes it from below a struct embed, and a
@@ -2357,6 +2371,7 @@ public class ImplementGenerator : ISourceGenerator
                 ShadowedMemberNames = shadowingMemberNames,
                 ShadowedMemberForwards = shadowedMemberForwards,
                 Methods = partialMethods,
+                PromotedMethods = promotedMethods,
                 EmbedHop = embedHop,
                 EmbedHopBoxMethods = embedHopBoxMethods,
                 EmbedHopMemberNames = embedHopMemberNames,
@@ -4074,6 +4089,26 @@ public class ImplementGenerator : ISourceGenerator
         return (unranked == int.MaxValue, null);
     }
 
+    // Whether Go selects structType's member from an interface field, of its own or of a struct below it. Each struct is
+    // read as its own assembly reads it: GoSelectedEmbed does not walk into another assembly's structs.
+    private static bool SelectsInterfaceField(INamedTypeSymbol structType, string member)
+    {
+        INamedTypeSymbol? type = structType;
+
+        for (int depth = 0; type is not null && depth < 32; depth++)
+        {
+            if (GetEmbeddedInterfaceFieldMembers(type).Any(field => field.Members.Contains(member)))
+                return true;
+
+            if (GoSelectedEmbed(type, member, type.ContainingAssembly) is not (true, string selected))
+                return false;
+
+            type = WalkEmbeds(type).FirstOrDefault(each => each.Path == selected || each.Path == $"{selected}.Value").Type;
+        }
+
+        return false;
+    }
+
     // Whether another assembly's struct, which GoMethodEntryDepth found no depth for, holds member all the same: by a
     // forwarder with no mark, written by a go2cs-gen that did not mark it. Go reaches it at a depth not known here.
     private static bool HoldsUnrankedForwarder(INamedTypeSymbol type, string member)
@@ -4095,6 +4130,35 @@ public class ImplementGenerator : ISourceGenerator
         }
 
         return false;
+    }
+
+    // The embeds of structType down to the interface field Go selects member from, as C# spells them from a value of it, or
+    // null where Go selects a struct's method, or a field on the way is another assembly's own. A generic struct's box has no
+    // forwarder of such a member where the struct has several value embeds (`struct{ lib.T; holder; e E }` over
+    // `holder struct{ lib.Decoder }`), so its pointer adapter goes to the field.
+    private static string? EmbeddedInterfacePath(INamedTypeSymbol structType, string member, IAssemblySymbol current)
+    {
+        string path = "";
+        INamedTypeSymbol type = structType;
+
+        for (int depth = 0; depth < 32; depth++)
+        {
+            if (GoSelectedEmbed(type, member, current) is not (true, string selected))
+                return null;
+
+            if (GetEmbeddedInterfaceFieldMembers(type).Any(field => field.FieldName == selected && field.Members.Contains(member)))
+                return FieldReachable(type, selected, current) ? $"{path}{EscapeCsKeyword(selected)}" : null;
+
+            (string hop, INamedTypeSymbol embed) = WalkEmbeds(type).FirstOrDefault(each => each.Path == selected || each.Path == $"{selected}.Value");
+
+            if (hop is null || GoMethodEntryDepth(embed, member) is not null || !FieldReachable(type, selected, current))
+                return null;
+
+            path += hop == selected ? $"{EscapeCsKeyword(selected)}." : $"{EscapeCsKeyword(selected)}.Value.";
+            type = embed;
+        }
+
+        return null;
     }
 
     // Whether Go's selection of member on another assembly's struct can go through its embed embedName. The struct's

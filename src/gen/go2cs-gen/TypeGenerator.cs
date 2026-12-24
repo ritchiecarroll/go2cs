@@ -1738,6 +1738,8 @@ public class TypeGenerator : ISourceGenerator
     // The Go methods declared on the type, WITHOUT its own name: GoMethodNames less the CS0542 claim. A struct wrapper
     // reads both: a field named like the TYPE is forwarded under the converter's marked spelling
     // (InheritedTypeTemplate.OwnNameForward), where a field named like a Go METHOD is shadowed and dropped.
+    // The converter's forwarder of another package's unexported method is none of them ([GoPromotedFrom]): Go tells the
+    // two names apart, so it hides no field of this package's (`struct{ outer; below }`, below with a field span).
     internal static HashSet<string> DeclaredGoMethodNames(SemanticModel semanticModel, BaseTypeDeclarationSyntax declaration)
     {
         HashSet<string> names = new(StringComparer.Ordinal);
@@ -1749,7 +1751,8 @@ public class TypeGenerator : ISourceGenerator
         {
             if (method.IsExtensionMethod && method.Parameters.Length > 0 &&
                 method.Parameters[0].Type is INamedTypeSymbol receiver &&
-                SymbolEqualityComparer.Default.Equals(receiver.OriginalDefinition, self.OriginalDefinition))
+                SymbolEqualityComparer.Default.Equals(receiver.OriginalDefinition, self.OriginalDefinition) &&
+                !method.GetAttributes().Any(static attribute => attribute.AttributeClass?.Name == "GoPromotedFromAttribute"))
             {
                 names.Add(method.Name);
             }

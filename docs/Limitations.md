@@ -960,7 +960,7 @@ The [validated modules](ValidatedModules.md) page lists the modules validated so
   every later result says it ran after the abandoned test.
   <!-- docs/CommandLine.md, the -test-deadline row (default 15m; 0 turns it off). A converted test's argv has the
        shape go test gives a test binary:
-       src/core/testing/TestOptions.cs:252-254 `keeps argv exactly the shape…gives a…test binary`. pflag's suite
+       src/core/testing/TestOptions.cs:255-257 `keeps argv exactly the shape…gives a…test binary`. pflag's suite
        reads identical to its published proof at 9dcf0bafe1 (docs/phase4/DATA-p2-nugetgo-trial-2026-10-24.md §3). -->
 * **Converter bugs that surface as C# compile errors**, usually in corners of the type system. In your
   own code, reshape the Go. In a dependency, point a `replace` at a patched copy, or fix the generated
@@ -1048,7 +1048,9 @@ The [validated modules](ValidatedModules.md) page lists the modules validated so
 A package's own Go `Test` functions were converted, run, and compared with `go test` verdict for
 verdict, by full test name. That's a real bar, and narrower than the word sounds:
 
-* **Tests only.** Examples, benchmarks and fuzz targets never run. No race detector either.
+* **Tests only.** Examples, benchmarks and fuzz targets never run. No race detector either. A program that calls
+  `testing.Main`, runs the result of `testing.MainStart`, gives `testing.RunExamples` a list, or gives
+  `testing.RunBenchmarks` one with `-test.bench` set, panics with a text that says so.
   <!-- src/go2cs/testConversion.go:4559 `entry.Kind, entry.Status, entry.Reason = "fuzz", "unsupported", "fuzz execution is deferred to Phase 4D"`;
        Example- and Benchmark-only test files are left out of the compile set, :879
        `// Phase-4D file exclusion (option-a ruling): drop Example/Benchmark-only test files from the`. -->
