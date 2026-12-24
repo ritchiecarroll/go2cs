@@ -7,12 +7,12 @@ using @unsafe = unsafe_package;
 partial class main_package {
 
 internal static void main() { GoFrame ᒐ = default; try {
-    ref var data = ref heap(new syscall.WSAData(), out var Ꮡdata);
-    var errΔ1 = syscall.WSAStartup((uint32)0x202, Ꮡdata); if (errΔ1 != nil) {
+    ref var data = ref heap(new invalid type(), out var Ꮡdata);
+    var errΔ1 = syscall.WSAStartup((uint32)0x202, Ꮡdata); if (errΔ1 != default) {
         fmt.Println("FATAL WSAStartup", errΔ1);
         return;
     }
-    defer(() => syscall.WSACleanup(), ref ᒐ);
+    defer(syscall.WSACleanup, ref ᒐ);
 
     fmt.Println("-- WSAStartup --");
     fmt.Println("version negotiated:", data.Version == 0x202);
@@ -23,11 +23,11 @@ internal static void main() { GoFrame ᒐ = default; try {
 
     ref var protos = ref heap<array<int32>>(array<int32>([syscall.IPPROTO_TCP, 0]), out var Ꮡprotos);
 
-    ref var buf = ref heap(new array<syscall.WSAProtocolInfo>(32, () => new()), out var Ꮡbuf);
-    ref var length = ref heap<uint32>((uint32)/* unsafe.Sizeof(buf) */ (uintptr)20096, out var Ꮡlength);
+    ref var buf = ref heap(new array<invalid type>(32), out var Ꮡbuf);
+    ref var length = ref heap<uint32>((uint32)/* unsafe.Sizeof(buf) */ (uintptr)256, out var Ꮡlength);
 
-    var (n, err) = syscall.WSAEnumProtocols(Ꮡprotos.at<int32>(0), Ꮡbuf.at<syscall.WSAProtocolInfo>(0), Ꮡlength);
-    if (err != nil) {
+    var (n, err) = syscall.WSAEnumProtocols(Ꮡprotos.at<int32>(0), Ꮡbuf.at<invalid type>(0), Ꮡlength);
+    if (err != default) {
         fmt.Println("FATAL WSAEnumProtocols", err);
         return;
     }
@@ -36,7 +36,7 @@ internal static void main() { GoFrame ᒐ = default; try {
 
     var (chainOK, familyOK, typeOK, protoOK, nameOK) = (true, true, true, true, true);
     for (var i = (int32)0; i < n; i++) {
-        var p = buf[i].ΔClone();
+        var p = buf[i];
         if (p.ProtocolChain.ChainLen < 0 || p.ProtocolChain.ChainLen > syscall.MAX_PROTOCOL_CHAIN) {
             chainOK = false;
         }
@@ -62,7 +62,7 @@ internal static void main() { GoFrame ᒐ = default; try {
 
     var ifs = true;
     for (var i = (int32)0; i < n; i++) {
-        if ((buf[i].ServiceFlags1 & (uint32)syscall.XP1_IFS_HANDLES) == 0) {
+        if ((invalid type)(buf[i].ServiceFlags1 & syscall.XP1_IFS_HANDLES) == 0) {
             ifs = false;
         }
     }
@@ -70,13 +70,14 @@ internal static void main() { GoFrame ᒐ = default; try {
 
     fmt.Println("-- required size --");
 
-    var record = (uint32)/* unsafe.Sizeof(buf[0]) */ (uintptr)628;
+    var record = (uint32)/* unsafe.Sizeof(buf[0]) */ (uintptr)8;
     ref var @required = ref heap<uint32>((uint32)0, out var Ꮡrequired);
 
-    (var m, err) = syscall.WSAEnumProtocols(Ꮡprotos.at<int32>(0), Ꮡbuf.at<syscall.WSAProtocolInfo>(0), Ꮡrequired);
-    fmt.Println("undersized buffer refused:", m == -1 && err != nil);
+    var m = syscall.WSAEnumProtocols(Ꮡprotos.at<int32>(0), Ꮡbuf.at<invalid type>(0), Ꮡrequired);
+    err = syscall.WSAEnumProtocols(Ꮡprotos.at<int32>(0), Ꮡbuf.at<invalid type>(0), Ꮡrequired);
+    fmt.Println("undersized buffer refused:", m == -1 && err != default);
     fmt.Println("required size is whole records:", @required >= record && @required % record == 0);
-    fmt.Println("required size matches entry count:", @required == (uint32)n * record);
+    fmt.Println("required size matches entry count:", @required == new uint32(n) * record);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static bool printableASCII(slice<byte> b) {

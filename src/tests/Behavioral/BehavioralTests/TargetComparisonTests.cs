@@ -25,6 +25,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckAdapterNameInterfaceCollision() => CheckTarget("AdapterNameInterfaceCollision");
 
     [TestMethod]
+    public void CheckAdapterOfReservedNamePackage() => CheckTarget("AdapterOfReservedNamePackage");
+
+    [TestMethod]
     public void CheckAdapterOfSameNamePackage() => CheckTarget("AdapterOfSameNamePackage");
 
     [TestMethod]

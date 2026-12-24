@@ -35,7 +35,7 @@ internal static void roundTrip(@string label, nint family, syscall.Sockaddr bind
         fmt.Printf("%s: socket failed\n"u8, label);
         return;
     }
-    defer(syscall.Closesocket, server, ref ᒐ);
+    defer(ᴛ1 => syscall.Closesocket(ᴛ1), server, ref ᒐ);
 
     var errΔ1 = syscall.Bind(server, bindTo); if (errΔ1 != nil) {
         fmt.Printf("%s: bind failed\n"u8, label);
@@ -65,7 +65,7 @@ internal static void roundTrip(@string label, nint family, syscall.Sockaddr bind
         fmt.Printf("%s: client socket failed\n"u8, label);
         return;
     }
-    defer(syscall.Closesocket, client, ref ᒐ);
+    defer(ᴛ1 => syscall.Closesocket(ᴛ1), client, ref ᒐ);
 
     var errΔ3 = syscall.Connect(client, bound); if (errΔ3 != nil) {
         fmt.Printf("%s: connect failed\n"u8, label);
@@ -118,8 +118,8 @@ internal static void decodeRawAny(@string label, uint16 family, Action<Action<ni
         putRaw(ref (Ꮡrsa).DerefOrNull(), off, v);
     });
 
-    var (sa, err) = Ꮡrsa.Sockaddr();
-    if (err != nil) {
+    var (sa, err) = rsa.Sockaddr();
+    if (err != default) {
         fmt.Printf("%s decode: err=%v\n"u8, label, err);
         return;
     }
@@ -146,12 +146,12 @@ internal static void decodeRawAny(@string label, uint16 family, Action<Action<ni
 }
 
 internal static void main() { GoFrame ᒐ = default; try {
-    ref var data = ref heap(new syscall.WSAData(), out var Ꮡdata);
-    var err = syscall.WSAStartup((uint32)0x202, Ꮡdata); if (err != nil) {
+    ref var data = ref heap(new invalid type(), out var Ꮡdata);
+    var err = syscall.WSAStartup((uint32)0x202, Ꮡdata); if (err != default) {
         fmt.Println("WSAStartup failed");
         return;
     }
-    defer(() => syscall.WSACleanup(), ref ᒐ);
+    defer(syscall.WSACleanup, ref ᒐ);
 
     roundTrip("tcp4", syscall.AF_INET, new syscall.SockaddrInet4жSockaddr(Ꮡ(new syscall.SockaddrInet4(Addr: array<byte>([127, 0, 0, 1])))));
     roundTrip("tcp6", syscall.AF_INET6, new syscall.SockaddrInet6жSockaddr(Ꮡ(new syscall.SockaddrInet6(Addr: new array<byte>(16){[15] = 1}))));
