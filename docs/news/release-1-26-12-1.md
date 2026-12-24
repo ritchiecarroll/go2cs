@@ -539,6 +539,10 @@ well-known modules.
   `h + (1<<31 - 1)` gave 6147483647, where Go gives 1852516351. A plain `uint32` was right.
   <!-- Train 39, 250d35f1ac (row 377, P5). The published 1.26.11.1 gives the wrong number (probe hwrap, linux,
        2026-12-24). -->
+- **A nil `[]struct{}` stays nil when it is sliced.** After `var s []struct{}`, `s[:0] == nil` was false. A nil slice of
+  another element type was right.
+  <!-- Train 39, row 383 (COORD). The published 1.26.11.1 gives false for s[:0] and s[0:0:0], and is right for []int and
+       [][0]int (probe nilzero, linux, 2026-12-24). -->
 
 ### Starting, stopping and stack traces
 
@@ -2403,7 +2407,7 @@ changes the announcement names.
      that cure a defect made in this cycle, move cited lines, regenerate output or change only the project's own tests
      and publishing scripts have no row.
      2026-12-23 (C2), the merges after dd13a45f23: rows 326, 329, 338, 339, 341, 344, 345, 349, 351,
-     354 to 357, 361, 365 to 367, 369, 370, 372 to 375 and 377 to 380 have a line (366 with
+     354 to 357, 361, 365 to 367, 369, 370, 372 to 375 and 377 to 380 and 383 have a line (366 with
      354, 379 with 375).
      Rows 318 to 322, 324, 325, 327, 328, 332 to 337, 340, 342, 343, 346, 350, 358 to 360, 362, 363 and 376 cure
      defects of this cycle (337: go.arrays is not in 1.26.11.1); 323, 330, 331, 347, 348, 352, 353, 364, 368, 371 and 382
@@ -2507,6 +2511,7 @@ changes the announcement names.
 | 492965cb64 | An unnamed struct over a type declared in a function belongs to that function, where two functions with a local type of one name shared one. |
 | ad7688a294 | In a generic function over `S ~[]E`, `&s[i]` is the address of the element, where it was the address of a copy. |
 | 250d35f1ac | A sum of a defined unsigned type and a constant shift wraps at the width of the type. |
+| *row 383 (COORD)* | A nil slice of a type without a size, such as `[]struct{}`, stays nil when it is sliced. |
 
 ### `reflect` and `unsafe`
 
