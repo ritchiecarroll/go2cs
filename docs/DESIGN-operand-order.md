@@ -211,9 +211,9 @@ receiver run ahead of it, whatever the receiver is (`defer mk().show(f(g()))`): 
 value, whose receiver would be copied apart (`operandOrderPlan`). A receiver or func value that a call can write is read
 after the statement's calls, so the statement's own spread becomes a temp as well, `var evalᴛ1 = g();`: the thunk takes the
 tuple as one value. A pointer method on an element, `defer s[i].inc(g())`, still finds the element before `g` runs.
-<!-- 2026-12-24 (C4, claude/c4-day-defer-receiver-order): at 78dd6a0cd4, 38 of 182 lines of SpreadCalleeOrder (deferreceiver.go) differed
-     from Go; 3,200 random functions with such receivers, spreads and stores equal Go after (616 of 1,200 lines before, over three
-     programs, one of which did not build). In the library, its tests and its tools: 0 such receivers and 4 own spreads, none moved. -->
+<!-- 2026-12-24 (C4, claude/c4-day-defer-receiver-order): at 78dd6a0cd4, 19 of 182 lines of SpreadCalleeOrder (deferreceiver.go) differed
+     from Go; 3,200 random functions with such receivers, spreads and stores equal Go after (before, 308 of 800 functions in two of the
+     programs differed, and a third did not build). In the library, its tests and its tools: 0 such receivers and 4 own spreads, none moved. -->
 <!-- Item 3, 2026-11-30 (C2; P3's pre-existing find on 368e8ef81b, COORD 214251Z): the receiver snapshot split the
      rendered call on `(ᴛ1, …)`, which a spread never renders, and the capture hoist copies locals only, so
      `defer gt.m(g()); gt = T{9}` ran m on T{9}, `defer arr[idx()].m(g())` ran idx at unwind, and `go tgo.gom(tg())`
