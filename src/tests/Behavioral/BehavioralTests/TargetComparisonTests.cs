@@ -1066,6 +1066,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckElidedNestedPtrComposite() => CheckTarget("ElidedNestedPtrComposite");
 
     [TestMethod]
+    public void CheckElidedPointerLiteral() => CheckTarget("ElidedPointerLiteral");
+
+    [TestMethod]
     public void CheckElidedPtrElemIfaceAssign() => CheckTarget("ElidedPtrElemIfaceAssign");
 
     [TestMethod]

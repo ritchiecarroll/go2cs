@@ -1063,6 +1063,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckElidedNestedPtrComposite() => CheckTarget("ElidedNestedPtrComposite");
 
     [TestMethod]
+    public void CheckElidedPointerLiteral() => CheckTarget("ElidedPointerLiteral");
+
+    [TestMethod]
     public void CheckElidedPtrElemIfaceAssign() => CheckTarget("ElidedPtrElemIfaceAssign");
 
     [TestMethod]

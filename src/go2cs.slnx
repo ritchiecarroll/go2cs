@@ -449,6 +449,7 @@
     <Project Path="tests/Behavioral/DigitPathElement/9fans.net/acme/DigitPathElement.9fans.net.acme.csproj" />
     <Project Path="tests/Behavioral/DotImportVariableAssign/DotImportVariableAssign.csproj" />
     <Project Path="tests/Behavioral/DotImportVariableAssign/lib/DotImportVariableAssign.lib.csproj" />
+    <Project Path="tests/Behavioral/ElidedPointerLiteral/ElidedPointerLiteral.csproj" />
     <Project Path="tests/Behavioral/EmbedAtTwoDepths/EmbedAtTwoDepths.csproj" />
     <Project Path="tests/Behavioral/EmptyInterfaceTypeArgument/EmptyInterfaceTypeArgument.csproj" />
     <Project Path="tests/Behavioral/ForeignAdapterNameCollision/ForeignAdapterNameCollision.csproj" />
