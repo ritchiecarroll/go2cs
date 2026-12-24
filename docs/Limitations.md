@@ -80,7 +80,9 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
   project builds clean, and the first call throws a `NotImplementedException` saying
   `no implementation reached this compilation`. Convert with the library's pure-Go build tag
   ([below](#third-party-modules-where-they-trip-today)), or write the body in C#. `//go:linkname` into
-  the runtime gets the same stub, outside a short list the converter knows.
+  the runtime gets the same stub, outside a short list the converter knows. `github.com/petermattis/goid`,
+  which lazygit and go-deadlock use, has such assembly and a
+  [workaround](KnownIssues.md#a-program-stops-in-goid-get-with-no-implementation-reached-this-compilation).
 * **A few generics forms.** `type Cell[T any] = struct{ Row, Col T }`, a generic alias of an anonymous
   struct or interface, gets a warning, and every use is a C# compile error. Name the struct instead. A generic
   function whose method-set constraint go2cs meets through a shape witness stops the run with `error GO2CS2013` at a
