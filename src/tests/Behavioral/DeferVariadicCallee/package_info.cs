@@ -47,8 +47,9 @@ using static go.main_package;
 
 // The go statements whose goroutine the converter proved cannot recurse, by the file, line and column of
 // their goǃ call: go2cs-gen starts each on golib's bounded stack reservation rather than the Go-scale default.
-[assembly: GoBoundedGoroutine("main.cs", 72, 5, 0)]
-[assembly: GoBoundedGoroutine("main.cs", 77, 5, 1)]
+[assembly: GoBoundedGoroutine("main.cs", 113, 5, 0)]
+[assembly: GoBoundedGoroutine("main.cs", 125, 5, 1)]
+[assembly: GoBoundedGoroutine("main.cs", 130, 5, 2)]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -58,7 +59,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAoeooKClIL8ooKClIK4goSEhJKSgqaUooKClIK4goKClJaCgpSCgoI=", "", "", "", "41:17,42:17,44:17,46:17,72:15,77:15")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA4eooKClIL8ooKClIK4goSEhJKSgqaUooKClIIACRCgoqCioKKgzIKCkpKSgoKCgoKClIKCgoKUloKClIKCgg==", "", "", "", "45:17,46:17,48:17,50:17,104:31,106:35,108:35,109:23,110:17,113:33,125:15,130:15")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -75,6 +76,8 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct counter {}
+    internal partial struct size {}
+    internal partial struct tag {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
