@@ -2969,9 +2969,10 @@ public sealed partial class TestExecution
 /// <c>finally</c> blocks — and it stays on the test's OWN thread, which is why the members that
 /// throw it verify thread ownership first. It carries no message because nothing reports it: the
 /// verdict was already recorded before the throw, and reaching a handler that treats this as a
-/// failure REASON means it escaped the thread it belongs to.
+/// failure REASON means it escaped the thread it belongs to. It is a <see cref="GoexitException"/>, so a deferring
+/// frame treats it as Go's Goexit; the catches here name this type first, which tells it from the test's own.
 /// </remarks>
-internal sealed class TestAbortException : Exception;
+internal sealed class TestAbortException : GoexitException;
 
 /// <summary>
 /// Go 1.25's <c>outputWriter</c> (testing.go:1124): the <see cref="go.io_package.Writer"/> that
