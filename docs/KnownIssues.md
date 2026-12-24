@@ -2299,8 +2299,8 @@ as one taking the interface as a parameter that Go does not inline, prints the w
 <!-- P4, 2026-12-16, class N of the client-go unit-test scout (COORD 161940Z ruling 3, option c; revised COORD
      204548Z after the reviewer measured that a //go:noinline callee taking the interface prints panicwrap in Go 3 of 3,
      so the nil-pointer text needs the call devirtualized inside one function). All three routes follow the rule:
-     route 1, go2cs-gen ImplementGenerator's pointer adapter (ImplementGenerator.cs:1149 (`ValueMethodRecvCall`), and
-     :1261 (`ValueMethodRecvCall`) for a struct of another package, fold 2 after the reviewer's MUST-FIX 235126Z);
+     route 1, go2cs-gen ImplementGenerator's pointer adapter (ImplementGenerator.cs:1146 (`ValueMethodRecvCall`), and
+     :1258 (`ValueMethodRecvCall`) for a struct of another package, fold 2 after the reviewer's MUST-FIX 235126Z);
      route 2, InterfaceShellEmitter's typed shell; route 3, golib GoShellBinding.Invoke (the Native AOT tier); and
      golib error<T>. Measured with go1.26.12, 3 runs each: NilPointerValueReceiverCall's conversion and call in one
      closure prints the nil-pointer text under Go, so that arm prints only that the panic is a runtime.Error.
@@ -2442,10 +2442,8 @@ declares the method (`v.(lib.I)`) works from go2cs 1.26.12.1. These still read f
   struct that has a method of that name still further down, from an interface: `struct { lib.DecodesBelow; own }`, where `own`
   embeds the type that has `Decode`, and in `lib` are `type DecodesBelow struct{ Decodes }` and
   `type Decodes struct{ Decoder }`, with `Decoder` an interface;
-- a type that has another method of the name of one of the interface's unexported methods, where that one comes from an
-  interface held by a struct of `lib`'s behind an embed `lib` does not export: `type T struct{ lib.Outer }` with a method
-  `m` of its own, and in `lib` `type Outer struct{ inner }` and `type inner struct{ I }`. This is so of `&T{}`. The assertion
-  of a value `T{}` holds, and a call of `m` through it runs `T`'s own method, where Go runs `lib`'s;
+- a type where one of the interface's unexported methods comes from an embedded interface and is the type's only method of
+  that name;
 - one of the three refused shapes above.
 
 A value of the first refused shape is worse off when your type has a method `m` of its own: the assertion is true and calls
@@ -2457,9 +2455,6 @@ that one, where Go calls `lib`'s. It needs two unexported steps down to the inte
 
 For a named type, a conversion in the package that declares it, `var _ lib.I = U{}`, makes the assertion to an exported
 interface work where that conversion compiles.
-<!-- 2026-12-24 (P2, claude/p2-jan-sealed-behind-field): a shape dropped, cured: one of the interface's unexported methods from
-     an embedded interface, beside a struct's or below a field of the interface's name. The fourth of the list is what is
-     left of it, and the converter's TestSealedPairsThroughEmbed and row SealedInterfaceThroughEmbed (behind.go) hold it. -->
 <!-- 2026-12-23 (R, claude/r-sealed-two-depths, COORD 20261223T015134Z): two shapes dropped, both cured: several embeds with
      an exported method of the name, at different depths, and a pointer to a generic type (on the JIT; Native AOT not
      measured). The entry "An assertion can miss a pointer to a struct with unexported methods of one name from two other

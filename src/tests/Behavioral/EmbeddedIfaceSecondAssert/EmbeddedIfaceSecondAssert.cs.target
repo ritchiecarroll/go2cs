@@ -298,10 +298,6 @@ partial struct figure {
 // interface field in *figure's method set; see the pointer-only satisfaction record.
 [global::go.GoPromoted(Depth = 1)] internal static @string Name(this figure recvᴛ) => recvᴛ.Figure.Name();
 
-// Go method set entry for the promoted 'Figure.seal()' - provided ONLY by the embedded
-// interface field in *figure's method set; see the pointer-only satisfaction record.
-[global::go.GoPromoted(Depth = 1)] [global::go.golib.GoPromotedFrom(typeof(global::go.EmbeddedIfaceSecondAssert.shapes_package.Shape))] internal static void seal(this figure recvᴛ) => recvᴛ.Figure.seal();
-
 partial struct Drawing {
     /*embed*/ internal figure figure;
 }

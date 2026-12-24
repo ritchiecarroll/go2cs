@@ -232,6 +232,4 @@ func main() {
 	_, isSealed := reflect.TypeAssert[lib.Sealed](reflect.ValueOf(&counting{}))
 	_, isOther := reflect.TypeAssert[lib.Other](reflect.ValueOf(&counting{}))
 	fmt.Println(isSealed, isOther)
-
-	behindField(v)
 }

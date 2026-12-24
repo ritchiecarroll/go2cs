@@ -68,10 +68,6 @@ internal class InterfaceImplTemplate : TemplateBase
     public required HashSet<string> Overrides;
     public required List<MethodInfo> Methods;
 
-    // The methods a promoted interface's method set entries are written for: Methods, and those another pair's partial has
-    // the member of. Null for Methods alone.
-    public List<MethodInfo>? PromotedMethods;
-
     // The struct's own non-method member names (its fields): a promoted member of one of these names is
     // implemented EXPLICITLY, because an implicit member beside the field is CS0102 (otel's autoSpan).
     public HashSet<string> ShadowedMemberNames = [];
@@ -286,7 +282,7 @@ internal class InterfaceImplTemplate : TemplateBase
 
             StringBuilder result = new();
 
-            foreach (MethodInfo method in PromotedMethods ?? Methods)
+            foreach (MethodInfo method in Methods)
             {
                 string simpleMethodName = GetSimpleName(method.Name);
 

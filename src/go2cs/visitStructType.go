@@ -1040,7 +1040,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 						// struct-embed promotion already has its extension, and an equal-depth
 						// collision resolves to nil (Go removed it; emitting would resurrect it —
 						// the JOB-010 direction).
-						provider, _, _ := types.LookupFieldOrMethod(declaredStructType, true, method.Pkg(), method.Name())
+						provider, _, _ := types.LookupFieldOrMethod(declaredStructType, true, v.pkg, method.Name())
 
 						providerFunc, isFunc := provider.(*types.Func)
 
@@ -1067,12 +1067,6 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 						// the generator's own Promoted path emits (no [GoRecv], no ref) — which is
 						// what keeps reflect's NumMethod arithmetic matching Go on BOTH forms
 						// (measured: ptr 2 / val 1 in Go; the all-ref first cut read val 0).
-						promotedFrom, hasRoom := v.promotedFromMark(method, declaredStructType, fieldType)
-
-						if !hasRoom {
-							continue
-						}
-
 						valueReceiver := false
 						valueMethodSet := types.NewMethodSet(declaredStructType)
 
@@ -1089,7 +1083,6 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 							embedName:     embedName,
 							method:        method,
 							valueReceiver: valueReceiver,
-							promotedFrom:  promotedFrom,
 						})
 					}
 				}
@@ -1383,14 +1376,26 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 			for i, method := range deep.methods {
 				embedName := deepEmbedName
 
+				// The struct's own embed has the method: its declaration takes a forwarder or a record as this one does.
 				if deep.hops != nil {
-					embedName = embedPathAccess(deep.hops[i], declaredStructType, structTypeName)
+					embedName = v.embedHopAccess(deep.hops[i], declaredStructType, structTypeName)
 				}
 
-				promotedFrom, hasRoom := v.promotedFromMark(method, declaredStructType, deep.iface)
+				// A forwarder lives in the struct's method holder, whose Go package is the struct's. An unexported
+				// method of ANOTHER package is that package's, so its forwarder names the interface it comes from,
+				// and golib's method-set probe reads the package from that (GoPromotedFromAttribute); unmarked, it
+				// would satisfy a same-named interface of this package, which Go keeps apart.
+				promotedFrom := ""
 
-				if !hasRoom {
-					continue
+				if !method.Exported() && method.Pkg() != v.pkg {
+					// Beside a method of the same name, this package's or a third's, the struct has room for one of the two:
+					// the other package's is recorded where an interface asks for it (embeddedInterfaceMethodNeedsRecord).
+					if hasUnexportedRival(declaredStructType, method) {
+						continue
+					}
+
+					// An alias of a third package (`type Figure = api.Shape`) is a using of that package's, no type of its class.
+					promotedFrom = fmt.Sprintf("[global::%s.golib.GoPromotedFrom(typeof(global::%s.%s))] ", RootNamespace, RootNamespace, convertToCSTypeName(v.getFullyQualifiedTypeName(types.Unalias(deep.iface), false)))
 				}
 
 				v.promotedInterfaceForwarders = append(v.promotedInterfaceForwarders, promotedInterfaceForwarder{
@@ -1695,8 +1700,8 @@ type deepPromoted struct {
 	fieldName string
 	methods   []*types.Func
 	every     bool
-	hops      [][]*types.Var // where fieldName does not reach the field: the embeds to the value each method is called on
-	member    bool           // where fieldName reaches a struct that has the interface's methods, all of them hidden ones
+	hops      []*types.Var // where fieldName does not reach the field: the struct's own embed that leads to each method
+	member    bool         // where fieldName reaches a struct that has the interface's methods, all of them hidden ones
 }
 
 // deepPromotedInterfaces returns the named, non-empty interfaces a struct embeds below its own fields, through
@@ -1716,11 +1721,10 @@ type deepPromoted struct {
 // select that field from the package: not another field or a method of the struct, not one of two deep fields of the
 // name, not an unexported field of another package (lib's `type B struct{ error }`). Go still promotes the methods where
 // it does not: `Doc{ Reader }` over `Reader{ io.Reader; N int }`, whose name Reader is the struct. Such an interface is
-// returned with hops, the way to the value that has each method: the struct's own embed that Go goes through, which has the
-// method in its own method set, and for an unexported method of another package, which C# finds on the interface alone, every
-// embed down to the interface (`Doc{ Sealed }` over `Sealed{ lib.Sealed }`). It is left out where from cannot name one of
-// them. Where the interface has no other method and the name selects a struct embed that has it (go.opentelemetry.io's
-// `span{ noop.Span }` over `Span{ embedded.Span }`), the record stands: go2cs-gen calls the methods on that member.
+// returned with hops, the struct's own embeds that Go goes through, each with the method in its own method set. An
+// unexported method of another package is left out there: only the interface can be asked for it. Where the interface has
+// no other method and the name selects a struct embed that has it (go.opentelemetry.io's `span{ noop.Span }` over
+// `Span{ embedded.Span }`), the record stands: go2cs-gen calls the methods on that member.
 func deepPromotedInterfaces(structType types.Type, from *types.Package) []deepPromoted {
 	st, ok := structType.Underlying().(*types.Struct)
 
@@ -1769,41 +1773,28 @@ func deepPromotedInterfaces(structType types.Type, from *types.Package) []deepPr
 				selected, _, _ := types.LookupFieldOrMethod(structType, true, from, field.Name())
 				reached := selected == field
 
-				if !reached && memberHasHiddenMethods(structType, selected, field, underlying, methodSet, from) {
-					found = append(found, deepPromoted{iface: fieldType, fieldName: field.Name(), member: true})
-					continue
-				}
-
 				var through []*types.Func
-				var hops [][]*types.Var
+				var hops []*types.Var
 
 				for j := range underlying.NumMethods() {
 					method := underlying.Method(j)
-					path := embedsTo(structType, field, methodSet.Lookup(method.Pkg(), method.Name()))
+					hop := selectsThrough(structType, field, methodSet.Lookup(method.Pkg(), method.Name()))
 
-					if path == nil {
+					if hop == nil || !reached && (!method.Exported() && method.Pkg() != from || hasOnlyHiddenEntries(hop, from)) {
 						continue
 					}
 
-					if !reached {
-						if hasOnlyHiddenEntries(path[0], from) {
-							continue
-						}
-
-						if method.Exported() || method.Pkg() == from {
-							path = path[:1]
-						} else if path = pastHiddenEmbeds(path, from); path == nil {
-							continue
-						}
-
-						hops = append(hops, path)
-					}
-
 					through = append(through, method)
+
+					if !reached {
+						hops = append(hops, hop)
+					}
 				}
 
 				if len(through) > 0 {
 					found = append(found, deepPromoted{iface: fieldType, fieldName: field.Name(), methods: through, every: len(through) == underlying.NumMethods(), hops: hops})
+				} else if !reached && memberHasHiddenMethods(structType, selected, field, underlying, methodSet, from) {
+					found = append(found, deepPromoted{iface: fieldType, fieldName: field.Name(), member: true})
 				}
 			}
 		}
@@ -1846,7 +1837,7 @@ func memberHasHiddenMethods(structType types.Type, selected types.Object, field 
 	for method := range iface.Methods() {
 		selection := methodSet.Lookup(method.Pkg(), method.Name())
 
-		if method.Exported() || method.Pkg() == from || embedsTo(structType, field, selection) == nil {
+		if method.Exported() || method.Pkg() == from || selectsThrough(structType, field, selection) == nil {
 			return false
 		}
 
@@ -1946,22 +1937,22 @@ func isNamedType(t types.Type) bool {
 	return ok
 }
 
-// embedsTo returns the embedded fields that selection, a method of structType's method set, goes through down to the embedded
-// interface field, that one last, or nil when Go does not select the method through that field, or when the field is
+// selectsThrough returns the field of structType's own that selection, a method of its method set, goes through on the way
+// to the embedded interface field, or nil when Go does not select the method through that field, or when the field is
 // structType's own. A struct can embed one interface twice, itself and through a struct embed (distribution's
 // `Context struct{ *App; context.Context }`): Go selects the direct field, which is visitStructType's own business, and
 // its methods would be written a second time here (CS0111).
-func embedsTo(structType types.Type, field *types.Var, selection *types.Selection) []*types.Var {
+func selectsThrough(structType types.Type, field *types.Var, selection *types.Selection) *types.Var {
 	if selection == nil || len(selection.Index()) < 3 {
 		return nil
 	}
 
-	index := selection.Index()
+	path := selection.Index()
 	current := structType
 
-	var path []*types.Var
+	var first, last *types.Var
 
-	for _, i := range index[:len(index)-1] {
+	for _, index := range path[:len(path)-1] {
 		if pointer, ok := types.Unalias(current).(*types.Pointer); ok {
 			current = pointer.Elem()
 		}
@@ -1972,99 +1963,35 @@ func embedsTo(structType types.Type, field *types.Var, selection *types.Selectio
 			return nil
 		}
 
-		path = append(path, fields.Field(i))
-		current = fields.Field(i).Type()
-	}
+		last = fields.Field(index)
+		current = last.Type()
 
-	if path[len(path)-1] != field {
-		return nil
-	}
-
-	return path
-}
-
-// promotedFromMark returns the attribute that a forwarder of method, which iface has and structType promotes, carries: none for
-// an exported method or one of this package. A forwarder lives in the struct's method holder, whose Go package is the
-// struct's. An unexported method of ANOTHER package is that package's, so its forwarder names the interface it comes from, and
-// golib's method-set probe reads the package from that (GoPromotedFromAttribute); unmarked, it would satisfy a same-named
-// interface of this package, which Go keeps apart. Beside a method of the same name, this package's or a third's, the struct
-// has room for one of the two: hasRoom is false, and the other package's is recorded where an interface asks for it
-// (embeddedInterfaceMethodNeedsRecord).
-func (v *Visitor) promotedFromMark(method *types.Func, structType, iface types.Type) (mark string, hasRoom bool) {
-	if method.Exported() || method.Pkg() == v.pkg {
-		return "", true
-	}
-
-	if hasUnexportedRival(structType, method) {
-		return "", false
-	}
-
-	// An alias of a third package (`type Figure = api.Shape`) is a using of that package's, no type of its class.
-	declaring := types.Unalias(declaringInterface(method, iface))
-	declaringName := convertToCSTypeName(v.getFullyQualifiedTypeName(declaring, false))
-
-	// An attribute can name no type parameter (CS0416), so a generic interface is named by its definition.
-	if named, ok := declaring.(*types.Named); ok && named.TypeArgs().Len() > 0 {
-		declaringName = openGenericTypeName(declaringName, named.TypeArgs().Len()+shapeWitnessArityDelta(named.Origin().Obj()))
-	}
-
-	return fmt.Sprintf("[global::%s.golib.GoPromotedFrom(typeof(global::%s.%s))] ", RootNamespace, RootNamespace, declaringName), true
-}
-
-// declaringInterface returns the interface of method's own package that declares it, and iface, the embedded one that has it,
-// where another package cannot name that: lib.Sealed for the sealed method of lib2's `Third interface{ lib.Sealed; Three() int }`.
-func declaringInterface(method *types.Func, iface types.Type) types.Type {
-	if declaring, ok := method.Signature().Recv().Type().(*types.Named); ok && declaring.Obj().Exported() && declaring.Obj().Pkg() == method.Pkg() {
-		return declaring
-	}
-
-	return iface
-}
-
-// pastHiddenEmbeds returns path, the embeds down to an interface, as from can name it: from the first unexported embed of
-// another package on, the interface is reached by its own name, a member go2cs-gen writes on the struct above that embed.
-// It is nil where the name does not reach it there.
-func pastHiddenEmbeds(path []*types.Var, from *types.Package) []*types.Var {
-	hidden := slices.IndexFunc(path, func(embed *types.Var) bool { return !embed.Exported() && embed.Pkg() != from })
-
-	if hidden == -1 {
-		return path
-	}
-
-	field := path[len(path)-1]
-
-	if hidden == 0 || !field.Exported() {
-		return nil
-	}
-
-	if selected, _, _ := types.LookupFieldOrMethod(path[hidden-1].Type(), true, from, field.Name()); selected != field {
-		return nil
-	}
-
-	return append(slices.Clone(path[:hidden]), field)
-}
-
-// embedPathAccess spells the value that a promoted forwarder of structType calls a method on, path being the embeds that lead
-// to it: each member as its struct declares it, and the struct itself behind a pointer embed, which has the method where its
-// box does not.
-func embedPathAccess(path []*types.Var, structType types.Type, structTypeName string) string {
-	var steps []string
-
-	for i, embed := range path {
-		name := getCoreSanitizedIdentifier(embed.Name())
-
-		if i == 0 && structFieldDeclCollides(embed.Name(), structType, structTypeName) || i > 0 && fieldCollidesWithOwnerType(embed.Name(), path[i-1].Type()) {
-			name = typeCollidingFieldName(name)
+		if first == nil {
+			first = last
 		}
-
-		if _, ok := types.Unalias(embed.Type()).(*types.Pointer); ok {
-			name += ".Value"
-		}
-
-		steps = append(steps, name)
 	}
 
-	return strings.Join(steps, ".")
+	if last != field {
+		return nil
+	}
+
+	return first
+}
+
+// embedHopAccess spells the struct's own embed that a promoted forwarder calls a method on: the member as the struct
+// declares it, and the struct itself behind a pointer embed, which has the method where its box does not.
+func (v *Visitor) embedHopAccess(hop *types.Var, structType types.Type, structTypeName string) string {
+	name := getCoreSanitizedIdentifier(hop.Name())
+
+	if structFieldDeclCollides(hop.Name(), structType, structTypeName) {
+		name = typeCollidingFieldName(name)
+	}
+
+	if _, ok := types.Unalias(hop.Type()).(*types.Pointer); ok {
+		return name + ".Value"
+	}
+
+	return name
 }
 
 // selfInstantiatedType returns a generic named type instantiated at its own type parameters, and any other type

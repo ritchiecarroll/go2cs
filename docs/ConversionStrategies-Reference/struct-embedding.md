@@ -970,10 +970,6 @@ the names alone say the same. Where the rival is this package's own method from 
 with `func (value) seal() string`), it is recorded too, and `this.value.seal()` is called. The struct's forwarder of that
 name is this package's method, so lib's gets none.
 
-A pair that needs a record for one method records each of its embedded interfaces' methods too, so that it is written whole:
-`struct{ lib.M; lib.Sealed }` meets lib's interface over `mark` and `seal` with `M`'s `mark` and with the `seal` of the value
-in `Sealed`.
-
 The entry golib reads for an assertion that has no record (`seal(this own)`, in the class beside the implementation) has
 the bare name too. It is written unless another method of that name can come from this package or from another package's
 interface (`ForeignPromotions.NameHasRival`): golib calls a method by its name, so with both it could call the wrong one.

@@ -265,8 +265,6 @@ internal static partial void main() {
     var (_, isSealed) = reflect.TypeAssert<lib.Sealed>(reflect.ValueOf(Ꮡ(new counting())));
     var (_, isOther) = reflect.TypeAssert<lib.Other>(reflect.ValueOf(Ꮡ(new counting())));
     fmt.Println(isSealed, isOther);
-
-    behindField(v);
 }
 
 } // end main_package
