@@ -75,4 +75,32 @@ func main() {
 	fmt.Println(len(pipe), cap(pipe))
 	go func() { pipe <- 77 }()
 	fmt.Println(<-pipe)
+
+	directionalKeys()
+}
+
+// watchSet and sendSet are defined maps whose keys are directional channels.
+type watchSet map[<-chan struct{}]struct{}
+type sendSet map[chan<- int]func(a, b int) (int, error)
+
+func (w watchSet) add(c <-chan struct{}) {
+	if w != nil {
+		w[c] = struct{}{}
+	}
+}
+
+func directionalKeys() {
+	w := watchSet{}
+	c := make(chan struct{})
+	w.add(c)
+	w.add(c)
+	_, ok := w[c]
+	fmt.Println(len(w), ok)
+
+	d := make(chan int, 1)
+	for k, f := range (sendSet{d: func(a, b int) (int, error) { return a * b, nil }}) {
+		n, err := f(3, 4)
+		k <- n
+		fmt.Println(<-d, err)
+	}
 }
