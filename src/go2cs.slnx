@@ -1905,6 +1905,7 @@
     <Project Path="tests/Behavioral/RootedUsingCapture/lib/RootedUsingCapture.lib.csproj" />
     <Project Path="tests/Behavioral/RuneLiteralContexts/RuneLiteralContexts.csproj" />
     <Project Path="tests/Behavioral/RuntimeCallerFrames/RuntimeCallerFrames.csproj" />
+    <Project Path="tests/Behavioral/RuntimeLinknamePull/RuntimeLinknamePull.csproj" />
     <Project Path="tests/Behavioral/SealedRivalSignature/SealedRivalSignature.csproj" />
     <Project Path="tests/Behavioral/SealedRivalSignature/lib/SealedRivalSignature.lib.csproj" />
     <Project Path="tests/Behavioral/SelfConstraintCrossPackage/SelfConstraintCrossPackage.csproj" />
