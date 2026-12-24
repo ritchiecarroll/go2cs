@@ -2504,11 +2504,26 @@ public static partial class GoReflect
     // `func(T, [2]int)` in a generic function has no length for T.
     private static readonly ConditionalWeakTable<Delegate, GoSigDims> s_carriedSignatures = [];
 
-    /// <summary>Gives <paramref name="func"/> the lengths and directions of its Go type.</summary>
+    /// <summary>
+    /// Gives <paramref name="func"/> the lengths and directions of its Go type. What it already has stays: a func value has
+    /// one type, and an interface value that holds it reads the same object.
+    /// </summary>
     public static void CarrySignature(Delegate func, GoSigDims signature)
     {
-        if (!s_carriedSignatures.TryGetValue(func, out GoSigDims? known) || known.Text != signature.Text)
-            s_carriedSignatures.AddOrUpdate(func, signature);
+        GoSigDims? known = CarriedSignature(func);
+        GoSigDims joined = GoSigDims.Union(known, signature)!;
+
+        if (known is null || known.Text != joined.Text)
+            s_carriedSignatures.AddOrUpdate(func, joined);
+    }
+
+    /// <summary>
+    /// <see cref="CarrySignature"/> for a func read from a slot of this type: only one that states nothing itself takes it.
+    /// </summary>
+    public static void CarrySlotSignature(Delegate func, GoSigDims signature)
+    {
+        if (FuncParamDims(func) is null && FuncSigDims(func) is null && FuncChanDirs(func) is (null, null))
+            CarrySignature(func, signature);
     }
 
     /// <summary>The signature of <see cref="CarrySignature"/>, or of a nil func's carrier, or null.</summary>

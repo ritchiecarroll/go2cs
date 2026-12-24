@@ -30,6 +30,8 @@ using System.Runtime.CompilerServices;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("7374727563747b462066756e63285b325d696e742920696e747d", "structs_i")]
+[assembly: GoDynamicTypeLift("7374727563747b462066756e63285b335d696e742920696e747d", "structs_iᴛ1")]
 [assembly: GoTypeAlias("Hash", "System.Func<go.array<byte>, go.array<nint>>")]
 [assembly: GoTypeAlias("Nest", "System.Func<System.Func<go.channel/*<-*/<nint>, go.array<nint>>, (System.Action<go./*<-*/channel<nint>>, go.error)>")]
 [assembly: GoTypeAlias("Watch", "System.Func<go./*<-*/channel<nint>, go.array<nint>, go.channel/*<-*/<go.@string>>")]
@@ -62,7 +64,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAwkoKKgotigoqCisKKCggAfKqKCgoLKgpSCgoKCgoKCgpKUsAAKEgAJCqCkkJKkgqCiloKwooKmkoKCgoKClJSCpoKGkqaSlLS0tLS2koCSkpSAkoKCgg==", "70-70:1;73-73:2;79-79:3;82-82:4;87-87:5;89-89:6;90-90:7;93-93:8;93-93:9;98-98:10;98-98:11;98-98:12;103-116:13;118-120:14;121-121:15;122-122:16;125-125:17;139-142:18;140-140:18.1;144-144:19", "82=main.Module.Watch;83=main.Module.Watch;98=main.Module.Watch;141=main.Module.Watch", "110=MethodByName/1/2/1,Type/1/8/1,TypeOf/5/20/1,TypeOf/6/20/1,TypeFor/1/1/1,TypeOf/7/20/2,Elem/1/14/2,TypeOf/8/20/2,Elem/2/14/2,TypeOf/9/20/2,Elem/3/14/2,Invoke/1/3/2,Field/1/5/2,Type/2/8/2,Field/2/5/3,Interface/1/2/3,TypeOf/10/20/3,Field/3/5/3,Addr/1/1/3,Type/3/8/3,Elem/4/14/3,in/1/2/3,out/1/2/3,out/2/2/3,MethodByName/2/2/4,Call/1/1/4,Type/4/8/4,Hasher/1/1/4,TypeOf/11/20/4,Invoke/2/3/4,Elem/5/14/4,Field/4/5/4,Index/1/1/4,Type/5/8/4,TypeOf/12/20/5,Elem/6/14/5,TypeOf/13/20/5,Elem/7/14/5,TypeOf/14/20/5,Elem/8/14/5,Invoke/3/3/5,Elem/9/14/5,Field/5/5/5,Elem/10/14/5,Type/6/8/5,in/2/2/6,Elem/11/14/6,Elem/12/14/6,TypeOf/15/20/6,Zero/1/1/6,Type/7/8/6,TypeOf/16/20/7,New/1/2/7,Elem/13/14/7,Type/8/8/7,TypeOf/17/20/7,New/2/2/7,Interface/2/2/7,TypeOf/18/20/7,Elem/14/14/7,TypeOf/19/20/8,TypeOf/20/20/8,FuncOf/1/1/8;125=TypeOf/4/11/1,TypeOf/5/11/1,MethodByName/1/1/1,Type/1/4/1,TypeOf/6/11/1,TypeFor/1/1/1,TypeOf/7/11/2,Elem/1/8/2,Invoke/1/6/2,Invoke/2/6/2,Field/1/3/2,Type/2/4/2,in/1/1/2,Invoke/3/6/2,Elem/2/8/2,TypeOf/8/11/2,Elem/3/8/2,Field/2/3/3,ValueOf/1/1/3,MapIndex/1/1/3,Type/3/4/3,Field/3/3/3,Interface/1/1/3,TypeOf/9/11/3,Elem/4/8/3,Invoke/4/6/3,SliceOf/1/1/3,MakeSlice/1/1/3,Index/1/1/3,Type/4/4/3,TypeOf/10/11/4,Invoke/5/6/4,MapOf/1/1/4,Elem/5/8/4,Invoke/6/6/4,PointerTo/1/1/4,Elem/6/8/4,TypeOf/11/11/4,Elem/7/8/4,Elem/8/8/4;135=TypeOf/4/5/1,TypeFor/1/1/1,Invoke/1/3/1,Invoke/2/3/1,Elem/1/3/1,TypeOf/5/5/1,Elem/2/3/1,Invoke/3/3/1,ChanOf/1/1/1,Elem/3/3/1;215=Invoke/1/1/3", "", "217:47,218:13")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAwkoKKgotigoqCisKKCggAfKqKCgoLKoKKgAAwIgoKCgoKCgoKCgoKClIKmgpSCgoKCgoKCgpKUsAAKEgAJCqCkkJKkgqCiloKwooKmkoKCgoKClJSCpoKGkqaSlLS0tLS2koCSkpSUgJKCgoI=", "93-93:1;96-96:2;102-102:3;105-105:4;110-110:5;112-112:6;113-113:7;116-116:8;116-116:9;121-121:10;121-121:11;121-121:12;126-139:13;141-143:14;144-144:15;145-145:16;148-148:17;162-165:18;163-163:18.1;169-169:19", "105=main.Module.Watch;106=main.Module.Watch;121=main.Module.Watch;164=main.Module.Watch", "150=MethodByName/1/2/1,Type/1/8/1,TypeOf/5/20/1,TypeOf/6/20/1,TypeFor/1/1/1,TypeOf/7/20/2,Elem/1/14/2,TypeOf/8/20/2,Elem/2/14/2,TypeOf/9/20/2,Elem/3/14/2,Invoke/1/3/2,Field/1/5/2,Type/2/8/2,Field/2/5/3,Interface/1/2/3,TypeOf/10/20/3,Field/3/5/3,Addr/1/1/3,Type/3/8/3,Elem/4/14/3,in/1/2/3,out/1/2/3,out/2/2/3,MethodByName/2/2/4,Call/1/1/4,Type/4/8/4,Hasher/1/1/4,TypeOf/11/20/4,Invoke/2/3/4,Elem/5/14/4,Field/4/5/4,Index/1/1/4,Type/5/8/4,TypeOf/12/20/5,Elem/6/14/5,TypeOf/13/20/5,Elem/7/14/5,TypeOf/14/20/5,Elem/8/14/5,Invoke/3/3/5,Elem/9/14/5,Field/5/5/5,Elem/10/14/5,Type/6/8/5,in/2/2/6,Elem/11/14/6,Elem/12/14/6,TypeOf/15/20/6,Zero/1/1/6,Type/7/8/6,TypeOf/16/20/7,New/1/2/7,Elem/13/14/7,Type/8/8/7,TypeOf/17/20/7,New/2/2/7,Interface/2/2/7,TypeOf/18/20/7,Elem/14/14/7,TypeOf/19/20/8,TypeOf/20/20/8,FuncOf/1/1/8;165=TypeOf/4/11/1,TypeOf/5/11/1,MethodByName/1/1/1,Type/1/4/1,TypeOf/6/11/1,TypeFor/1/1/1,TypeOf/7/11/2,Elem/1/8/2,Invoke/1/6/2,Invoke/2/6/2,Field/1/3/2,Type/2/4/2,in/1/1/2,Invoke/3/6/2,Elem/2/8/2,TypeOf/8/11/2,Elem/3/8/2,Field/2/3/3,ValueOf/1/1/3,MapIndex/1/1/3,Type/3/4/3,Field/3/3/3,Interface/1/1/3,TypeOf/9/11/3,Elem/4/8/3,Invoke/4/6/3,SliceOf/1/1/3,MakeSlice/1/1/3,Index/1/1/3,Type/4/4/3,TypeOf/10/11/4,Invoke/5/6/4,MapOf/1/1/4,Elem/5/8/4,Invoke/6/6/4,PointerTo/1/1/4,Elem/6/8/4,TypeOf/11/11/4,Elem/7/8/4,Elem/8/8/4;175=TypeOf/4/5/1,TypeFor/1/1/1,Invoke/1/3/1,Invoke/2/3/1,Elem/1/3/1,TypeOf/5/5/1,Elem/2/3/1,Invoke/3/3/1,ChanOf/1/1/1,Elem/3/3/1;255=Invoke/1/1/3", "", "257:47,258:13")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -80,6 +82,8 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct structs_i {}
+    internal partial struct structs_iᴛ1 {}
     public partial interface Watcher {}
     public partial struct App {}
     [GoBoxViews] public partial struct Fields {}

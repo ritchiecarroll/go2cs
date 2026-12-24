@@ -343,7 +343,7 @@ internal static any /*i*/ packInterfaceValue(Value v) {
     if (cur is not null) {
         if (abi.signatureOf(v.typ_) is { } signature) {
             if (cur is Delegate func) {
-                GoReflect.CarrySignature(func, signature);
+                GoReflect.CarrySlotSignature(func, signature);
             } else {
                 GoReflect.CarryElementSignature(cur, signature);
             }
@@ -4997,7 +4997,9 @@ private static GoSynthField synthFieldOf(StructField field, System.Type ft) {
     nint[]? dims = arrayDimsOfReflectType(field.Type);
     nint[]? keyDims = keyDimsOfReflectType(field.Type);
     string dimsKey = abi.descriptorDimsKey(dims, null, chanDirOfReflectType(field.Type), keyDims);
-    return new GoSynthField(field.Name, ft, (@string)field.Tag, field.Anonymous, dims, keyDims, dimsKey);
+    // A defined func type has its signature on its declaration.
+    string? signature = len(field.Type.Name()) == 0 ? signatureOfReflectType(field.Type)?.Text : null;
+    return new GoSynthField(field.Name, ft, (@string)field.Tag, field.Anonymous, dims, keyDims, dimsKey, signature);
 }
 
 } partial class reflectᴛValue {

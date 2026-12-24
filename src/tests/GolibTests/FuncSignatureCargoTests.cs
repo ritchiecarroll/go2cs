@@ -57,6 +57,38 @@ public class FuncSignatureCargoTests
     }
 
     [TestMethod]
+    public void AFuncKeepsWhatItHasAndASlotGivesOnlyToOneThatHasNothing()
+    {
+        Action<array<nint>, channel<nint>> func = new Holder().Method;
+        GoReflect.CarrySlotSignature(func, GoSigDims.Parse("func([2])"));
+        CollectionAssert.AreEqual(Of(2), GoReflect.FuncParamDims(func)![0]);
+
+        GoReflect.CarrySlotSignature(func, GoSigDims.Parse("func([3],<-)"));
+        CollectionAssert.AreEqual(Of(2), GoReflect.FuncParamDims(func)![0]);
+        Assert.IsNull(GoReflect.FuncChanDirs(func).ins);
+
+        GoReflect.CarrySignature(func, GoSigDims.Parse("func([3],<-)"));
+        CollectionAssert.AreEqual(Of(2), GoReflect.FuncParamDims(func)![0]);
+        Assert.AreEqual(GoChanDir.Recv, GoReflect.FuncChanDirs(func).ins![1], "what it lacked is added");
+
+        Func<array<nint>, nint> literal = ([GoArrayDims(3)] array<nint> a) => 0;
+        GoReflect.CarrySlotSignature(literal, GoSigDims.Parse("func([2])"));
+        CollectionAssert.AreEqual(Of(3), GoReflect.FuncParamDims(literal)![0], "a literal states its own");
+    }
+
+    [TestMethod]
+    public void AStructFieldsSignatureIsPartOfItsShape()
+    {
+        static Type Made(string? signature) => GoStructSynthesis.SynthesizeStructType([new GoSynthField("F", typeof(Func<array<nint>, nint>), "", false, null, null, "", signature)], "");
+
+        Type two = Made("func([2])");
+        Assert.AreSame(two, Made("func([2])"));
+        Assert.AreNotSame(two, Made("func([3])"));
+        Assert.AreNotSame(two, Made(null));
+        Assert.AreEqual("func([2])", GoReflect.GoFields(two)[0].FuncSignature!.Text);
+    }
+
+    [TestMethod]
     public void ANilFuncIsOneCarrierForEachTypeAndSignature()
     {
         Action<array<nint>>? none = null;
