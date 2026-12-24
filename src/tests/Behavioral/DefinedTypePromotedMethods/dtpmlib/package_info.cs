@@ -41,11 +41,13 @@ using System.Runtime.CompilerServices;
 // <InterfaceImplementations>
 [assembly: GoImplement<Failure, error>(Promoted = true)]
 [assembly: GoImplement<Holder, hidden>(Promoted = true)]
+[assembly: GoImplement<OverGetter, getter<nint>>(Promoted = true)]
 [assembly: GoImplement<Shown, Labeler>(Promoted = true)]
 [assembly: GoImplement<Wrapped, hidden>(Promoted = true)]
 [assembly: GoImplement<middle, hidden>(Promoted = true)]
 [assembly: GoImplement<secret, Labeler>]
 [assembly: GoImplement<secret, hidden>]
+[assembly: GoImplement<seven, getter<nint>>]
 [assembly: GoImplement<shown, Labeler>(Promoted = true)]
 [assembly: GoImplement<shown, Labeler>]
 // </InterfaceImplementations>
@@ -61,7 +63,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AAsWgoKmlAAGEAAJDIKCpgAHEJTY2AAJDAANEMjYlA==")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AAsWgoKmlAAGEAAJDIKCpgAHEJTY2AAJDAANEMjYlAAhLto=")]
 // </GoSourcePositionMaps>
 
 namespace go.go;
@@ -78,6 +80,7 @@ public static partial class dtpmlib_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface getter<T> {}
     internal partial interface hidden {}
     [GoValueClone("val")] internal partial struct cell<T> {}
     internal partial struct hides {}
@@ -85,6 +88,7 @@ public static partial class dtpmlib_package
     internal partial struct middle {}
     internal partial struct plain {}
     internal partial struct secret {}
+    internal partial struct seven {}
     internal partial struct shown {}
     public partial interface Labeler {}
     [GoValueClone("val")] public partial struct Cell<T> {}
@@ -94,6 +98,7 @@ public static partial class dtpmlib_package
     public partial struct Outer {}
     public partial struct OverCell {}
     public partial struct OverDeep {}
+    public partial struct OverGetter {}
     public partial struct OverHidden {}
     public partial struct OverPointer {}
     public partial struct Shown {}
@@ -125,6 +130,7 @@ public static partial class dtpmlib_package
 [GoMethodHost(typeof(dtpmlib_package.inner)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class dtpmlibᴛinner;
 [GoMethodHost(typeof(dtpmlib_package.plain)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class dtpmlibᴛplain;
 [GoMethodHost(typeof(dtpmlib_package.secret)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class dtpmlibᴛsecret;
+[GoMethodHost(typeof(dtpmlib_package.seven)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class dtpmlibᴛseven;
 // </MethodHolders>
 
 // A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
@@ -156,5 +162,8 @@ partial class dtpmlibᴛplain {
 partial class dtpmlibᴛsecret {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Hid(this secret s) => dtpmlib_package.Hid⁔(s);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Label(this secret s) => dtpmlib_package.Label⁔(s);
+}
+partial class dtpmlibᴛseven {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint Get(this seven _) => dtpmlib_package.Get⁔(_);
 }
 // </MethodForwarders>

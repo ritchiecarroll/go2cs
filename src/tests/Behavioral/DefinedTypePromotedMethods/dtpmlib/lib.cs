@@ -124,4 +124,19 @@ partial struct OverDeep {
     /*embed*/ internal hides hides;
 }
 
+partial interface getter<T> {
+    T Get();
+}
+
+partial struct seven {
+}
+
+internal static nint Get⁔(/*this*/ seven _) { return 7; }
+
+partial struct OverGetter {
+    /*embed*/ internal getter<nint> getter;
+}
+
+public static OverGetter NewOverGetter() { return new OverGetter(new seven()); }
+
 } // end dtpmlib_package

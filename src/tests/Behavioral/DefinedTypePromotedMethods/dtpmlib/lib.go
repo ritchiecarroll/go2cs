@@ -94,3 +94,14 @@ type OverPointer struct{ *cell[string] }
 type hides struct{ cell[int] }
 
 type OverDeep struct{ hides }
+
+type getter[T any] interface{ Get() T }
+
+type seven struct{}
+
+func (seven) Get() int { return 7 }
+
+// OverGetter embeds a generic interface itself.
+type OverGetter struct{ getter[int] }
+
+func NewOverGetter() OverGetter { return OverGetter{seven{}} }

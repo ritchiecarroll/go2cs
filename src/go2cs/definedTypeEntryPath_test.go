@@ -47,6 +47,8 @@ type Plain struct{}
 func (Plain) Get() int { return 3 }
 type Shows[T any] struct{ Plain; val T }
 type OverShows struct{ Shows[int] }
+type getter[T any] interface { Get() T }
+type OverGetter struct{ getter[int] }
 `, `package app
 
 import "lib"
@@ -75,6 +77,7 @@ type DHiddenGeneric lib.OverHiddenGeneric
 type DGeneric lib.OverGeneric
 type DMiddleGeneric lib.OverMiddleGeneric
 type DShows lib.OverShows
+type DGetter lib.OverGetter
 `)
 
 	named := func(pkg *types.Package, name string) *types.Named {
@@ -102,6 +105,7 @@ type DShows lib.OverShows
 		{"DGeneric", named(lib, "OverGeneric"), "Get", "none"},
 		{"DMiddleGeneric", named(lib, "OverMiddleGeneric"), "Get", "base"},
 		{"DShows", named(lib, "OverShows"), "Get", "Shows.Plain"},
+		{"DGetter", named(lib, "OverGetter"), "Get", "base"},
 	} {
 		defined := named(app, arm.defined)
 		selection := types.NewMethodSet(types.NewPointer(defined)).Lookup(lib, arm.method)
@@ -127,6 +131,64 @@ type DShows lib.OverShows
 
 		if got != arm.want {
 			t.Errorf("%s.%s: the entry goes by %q, want %q", arm.defined, arm.method, got, arm.want)
+		}
+	}
+}
+
+// The member go2cs-gen writes, or does not write, for a method that a struct's embeds promote. It reads the source of the
+// struct's own package, and what a type of another package has itself. No type has one through a generic struct that it
+// embeds itself. The nine forms are what 838 generated programs of up to four embeds showed (2026-12-24); before, only the
+// base's own embed was asked, and `type D lib.HidesOver` did not build (CS1929).
+func TestAStructHasThePromotedMemberItsGeneratorWrites(t *testing.T) {
+	_, app := checkTwoPackages(t, `package lib
+
+type G[T any] struct{ val T }
+func (G[T]) Pair() string { return "" }
+type Over struct{ *G[string] }
+type OverOver struct{ Over }
+type Plain struct{}
+func (Plain) Pair() string { return "" }
+type M[T any] struct{ Plain }
+type OverM struct{ M[int] }
+type Pairer[T any] interface { Pair() string }
+type OverPairer struct{ Pairer[int] }
+`, `package app
+
+import "lib"
+
+type Direct struct{ lib.G[int] }
+type hidesG struct{ lib.G[int] }
+type HidesG struct{ hidesG }
+type OverDirect struct{ lib.Over }
+type hidesOver struct{ lib.Over }
+type HidesOver struct{ hidesOver }
+type HidesOverPointer struct{ *hidesOver }
+type HidesOverOver struct{ lib.OverOver }
+type hidesM struct{ lib.M[int] }
+type HidesM struct{ hidesM }
+type hidesOverM struct{ lib.OverM }
+type HidesOverM struct{ hidesOverM }
+type hidesPairer struct{ lib.OverPairer }
+type HidesPairer struct{ hidesPairer }
+`)
+
+	for name, want := range map[string]bool{
+		"Direct": false, "HidesG": true, "OverDirect": false, "HidesOver": false, "HidesOverPointer": false,
+		"HidesOverOver": true, "HidesM": true, "HidesOverM": false, "HidesPairer": true,
+	} {
+		base := app.Scope().Lookup(name).Type().(*types.Named)
+		index := types.NewMethodSet(types.NewPointer(base)).Lookup(app, "Pair").Index()
+
+		var path []*types.Var
+		owner := types.Type(base)
+
+		for _, field := range index[:len(index)-1] {
+			path = append(path, promotionNamed(owner).Underlying().(*types.Struct).Field(field))
+			owner = path[len(path)-1].Type()
+		}
+
+		if got := hasPromotedMember(base, path); got != want {
+			t.Errorf("%s: has a member for Pair is %v, want %v", name, got, want)
 		}
 	}
 }
