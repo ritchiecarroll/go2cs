@@ -3982,6 +3982,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckSealedRivalSignature() => CheckTarget("SealedRivalSignature");
 
     [TestMethod]
+    public void CheckSelfArgumentConstraint() => CheckTarget("SelfArgumentConstraint");
+
+    [TestMethod]
     public void CheckSelfConstraintCrossPackage() => CheckTarget("SelfConstraintCrossPackage");
 
     [TestMethod]

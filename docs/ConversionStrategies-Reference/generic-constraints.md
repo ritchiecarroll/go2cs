@@ -1085,6 +1085,23 @@ the extension lookup reads the usings. Guarded by the `WitnessForeignMethodHost`
 `ObjectMeta`, output-compared against `go run`; red at master with CS1929 and CS1061), whose `events` package has
 the two shadowing imports.
 
+### A pointer as the type argument of a constraint at that pointer, `f[T I[T]]`
+
+A pair witness has one name for each pointer and interface, so it needs one set of type arguments for the interface. The
+pointer's methods settle them where the interface's methods name the parameter. With `type sizer[T any] interface{ size()
+int }` they do not, but `func largest[T sizer[T]](xs []T) T` instantiates it at the pointer itself, which is one set again:
+
+```csharp
+internal readonly partial struct fileжsizerΔshape : sizerΔshape<ж<file>, ж<file>> { … }
+internal readonly partial struct boxжsizerΔshape<E> : sizerΔshape<ж<box<E>>, ж<box<E>>> { … }
+```
+
+`shapeWitnessOpenConstraint` (`shapeWitness.go`) adds it to what `openProxyConstraint` reads from the methods. Such an
+interface at any other argument, `[T sizer[int]]` at `*file`, is still refused with `GO2CS2013`.
+<!-- src/tests/Behavioral/SelfArgumentConstraint/package_info.cs; history: Go's test/typeparam/issue47925b.go, c and d,
+refused with GO2CS2013. --> (Guarded by `SelfArgumentConstraint`: functions, a generic type, a generic element, another
+package's declarations and a nil pointer, values vs Go.)
+
 ### A pointer to a generic type takes one pair witness, generic over the element
 
 A shape witness names its pointer, `boxжsizerΔshape` for `*box` under `sizer`. When the pointer's element is generic,

@@ -1975,6 +1975,8 @@
     <Project Path="tests/Behavioral/SealedMarkerGenericPointer/lib/SealedMarkerGenericPointer.lib.csproj" />
     <Project Path="tests/Behavioral/SealedRivalSignature/SealedRivalSignature.csproj" />
     <Project Path="tests/Behavioral/SealedRivalSignature/lib/SealedRivalSignature.lib.csproj" />
+    <Project Path="tests/Behavioral/SelfArgumentConstraint/SelfArgumentConstraint.csproj" />
+    <Project Path="tests/Behavioral/SelfArgumentConstraint/lib/SelfArgumentConstraint.lib.csproj" />
     <Project Path="tests/Behavioral/SelfConstraintCrossPackage/SelfConstraintCrossPackage.csproj" />
     <Project Path="tests/Behavioral/SelfConstraintCrossPackage/lib/SelfConstraintCrossPackage.lib.csproj" />
     <Project Path="tests/Behavioral/SelfConstraintStorage/SelfConstraintStorage.csproj" />
