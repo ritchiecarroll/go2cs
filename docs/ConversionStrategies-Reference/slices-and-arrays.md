@@ -2158,6 +2158,16 @@ conversion operators the generator omits (see `OmitUnderlyingConversionOperators
 bare comparison nor the cast compiles there; no instance is known. Guarded by the
 `NamedArrayVsUnnamedCompare` and `DefinedPlainCompare` behavioral tests.
 
+## A defined type over ANOTHER PACKAGE's array type has that array's elements
+
+`type arr lib.Arr`, with `type Arr [2]Item` in `lib`, is an array of two `lib.Item`: it is indexed, sliced, ranged over,
+compared, copied and converted as one. The converter writes the definition as the Go source does,
+`partial struct arr /*global::go.….lib_package.Arr*/;`, and go2cs-gen finds the element. It reads it from the interface
+the other package's array wrapper implements, `IGoArrayStorage<Arr, Item>`, and writes it fully qualified. The definition
+text `[2]Item` holds the name as `lib` writes it, which names nothing in this package (CS0246). A slice's element is found
+the same way, through `ISliceWrap<Self, E>`. (Guarded by the `ForeignArrayDefinedType` behavioral test: structs, pointers,
+nested arrays, maps, funcs, a generic array type, and a type over a type over one.)
+
 ## A defined type over another DEFINED slice type is a slice wrapper too
 
 Go gives `type fermat nat`, where `type nat []uint64`, every slice operation: `make`, indexing,

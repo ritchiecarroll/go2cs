@@ -1264,6 +1264,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckForeignAnonStructForwardAlias() => CheckTarget("ForeignAnonStructForwardAlias");
 
     [TestMethod]
+    public void CheckForeignArrayDefinedType() => CheckTarget("ForeignArrayDefinedType");
+
+    [TestMethod]
     public void CheckForeignCarrierRootShadow() => CheckTarget("ForeignCarrierRootShadow");
 
     [TestMethod]
