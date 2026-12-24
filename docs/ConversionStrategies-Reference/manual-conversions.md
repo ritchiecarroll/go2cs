@@ -787,16 +787,19 @@ group) and is not a function of anything the managed side can see. The identity-
 *worse* than unspecified for this case — CoreCLR draws an object's identity hash from a per-thread
 PRNG, so the token is fixed per build but unrelated to the type, and the printed order flips whenever
 an unrelated edit shifts how many hashes are drawn first. `reflectPointerToken` therefore routes a
-`ж<rtype>`/`ж<abi.Type>` through `typeDescriptorOrderToken`, which packs the leading `IntPtr.Size`
-bytes of the descriptor's Go name (the one `Type.String()` prints) big-endian, so comparing tokens
-arithmetically compares the names lexically: **types that print alike token alike, and types that
-print differently order by that printed name** — stable across builds, runs and unrelated edits.
-Names agreeing over the whole packed prefix tie and fall through to fmtsort's concrete-value arm
-(Go's own "no good answer" `-1`, settled deterministically by `SortStableFunc`'s stability); matching
-Go's layout order for three or more key types is not on offer and would not be a property Go
-promises. Guarded by the fmtsort test suite (TestInterface's grouping) and the
+`ж<rtype>`/`ж<abi.Type>` through `typeDescriptorNumber`, which gives each type **a number of its own, in
+the order of the types' printed names**. A program may key a table on that number (`ugorji/go/codec`
+keys its functions on `reflect.ValueOf(t).Pointer()`), so two types may not share one, as they did while
+the number was the first eight bytes of the name: `main.User` and `main.UserID` were one. The number is
+now the name's first eight characters (the name `Type.String()` prints) read as digits in base 97, with room
+for 1,176 types between two such numbers; a hash of the whole name picks the place there, and a type whose
+place is taken gets the next free number, for the life of the process. So types whose names differ in the
+first eight characters order by name, types with one beginning order alike in every run, and no two types are
+one number. Matching Go's layout order is not on offer and would not be a property Go promises.
+Guarded by the fmtsort test suite (TestInterface's grouping) and the
 `InterfaceInheritance` behavioral test's output comparison, which is what caught the PRNG model
-landing tails.
+landing tails; and by `ReflectTypeIdentity`, which counts the numbers of 33 types with alike names and of 400
+types made at run time.
 <!-- Full derivation: [`docs/phase4/DESIGN-reflection-bridge.md`](../phase4/DESIGN-reflection-bridge.md) (internal record, unlinked 2026-10-26, OQ-1). -->
 
 **EXPORTEDNESS is a descriptor read too, and the value side had been right about it all along —
@@ -5486,7 +5489,7 @@ exactly what the descriptor's **dims cargo** already carries for every declared 
 construction is the `(managed type, dims)` pair `abi.TypeOf` reaches from a live `[n]T` value. The hand-own
 `reflect/value_impl.cs` builds it, beside its sibling constructor `PointerTo`:
 
-<!-- source: src/core/reflect/value_impl.cs:4252-4274 -->
+<!-- source: src/core/reflect/value_impl.cs:4280-4302 -->
 ```csharp
 public static Type ArrayOf(nint length, Type elem) {
     if (length < 0) {
@@ -5627,7 +5630,7 @@ twice, in two contexts, the lift with the ordinal-least assembly-qualified name 
 result does not depend on load order; `==` between those two lifts already splits (the cross-context
 anonymous-lift identity split). Under trimming the index roots nothing: a lift the trimmer removed has no
 values and is not a candidate, so minting is the right answer for it.
-<!-- 2026-12-09, R-STRUCTOF-EQ (P4). src/core/reflect/value_impl.cs:4710 `SynthesizeStructType(synth, pkgpath, programStructOfShape)`;
+<!-- 2026-12-09, R-STRUCTOF-EQ (P4). src/core/reflect/value_impl.cs:4738 `SynthesizeStructType(synth, pkgpath, programStructOfShape)`;
      the resolver overload in src/core/golib/GoStructSynthesis.cs. Until this seat the list below opened with
      "1. Interning is StructOf-local": the lift and the minted type were different CLR types, so == was false
      where Go answers true, while AssignableTo, ConvertibleTo, Convert and assignment already behaved. -->

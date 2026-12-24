@@ -4260,9 +4260,12 @@ keys its table of fast functions that way, and answers an error when a value hol
 
 **Workaround.** Key the map by the `reflect.Type` itself. A map keyed by `reflect.Type` or by `any`, a comparison of two
 `reflect.Type` values and `reflect.DeepEqual` of them are right.
+
+**Fixed in the next go2cs release**: each type has a pointer number of its own there, in the order of the types' names.
 <!-- 2026-12-24 (P5, 20261224T044254Z, linux/amd64): Go false for `Pointer()` of map[string]any and map[string]uint8 being equal,
      true at f335ab415f and in 1.26.11.1. src/core/reflect/value_impl.cs, typeDescriptorOrderToken: the number is the first eight
-     bytes of the type's name, so that fmt prints a map with interface keys in a stable order. January: a number of its own. -->
+     bytes of the type's name, so that fmt prints a map with interface keys in a stable order.
+     Same day, claude/p5-jan-type-number (J133): typeDescriptorNumber in its place, a number of its own; row ReflectTypeIdentity. -->
 
 ## <a id="defined-interface-reflect-name"></a>Reflection names the interface, not a defined type over it {#defined-interface-reflect-name}
 
