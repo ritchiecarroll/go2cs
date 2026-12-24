@@ -17,6 +17,8 @@ type (
 	overFarDefined struct{ *far.FarDefined }
 	overTwice      struct{ *overFarther }
 	overFarLock    struct{ *far.Far }
+	mine           lib.Holds
+	overMine       struct{ *mine }
 
 	overFarGeneric[T any] struct {
 		*far.Far
@@ -33,6 +35,8 @@ func behindFar(h *lib.Holds) {
 	ln, fr, fv, fn := overLibNamed{&n}, overFar{&f}, overFarValue{far.FarValue{Holds: *h}}, overFarNamed{far.FarNamed{Named: &n}}
 	ft, de, lo := overFarther{&far.Farther{Far: &f}}, overFarDefined{&fd}, overFarLock{&f}
 	tw, ge := overTwice{&ft}, overFarGeneric[int]{&f, 1}
+	mi := mine(*h)
+	om := overMine{&mi}
 
 	fmt.Println(lib.Use(ln), "|", lib.Use(&ln))
 	fmt.Println(lib.Use(fr), "|", lib.Use(&fr))
@@ -42,9 +46,11 @@ func behindFar(h *lib.Holds) {
 	fmt.Println(lib.Use(de), "|", lib.Use(&de))
 	fmt.Println(lib.Use(tw), "|", lib.Use(&tw))
 	fmt.Println(lib.Use(ge), "|", lib.Use(&ge))
+	fmt.Println(lib.Use(mi), "|", lib.Use(&mi))
+	fmt.Println(lib.Use(om), "|", lib.Use(&om))
 	fmt.Println(lib.Use(lo), "|", lib.Use(&lo), "|", lo.lock())
 
-	for i, v := range []any{ln, &ln, fr, &fr, fv, &fv, fn, &fn, ft, &ft, de, &de, tw, &tw, ge, &ge, lo, &lo} {
+	for i, v := range []any{ln, &ln, fr, &fr, fv, &fv, fn, &fn, ft, &ft, de, &de, tw, &tw, ge, &ge, mi, &mi, om, &om, lo, &lo} {
 		fmt.Println(i, lib.Ask(v))
 	}
 }

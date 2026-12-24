@@ -39,6 +39,18 @@ partial struct overFarLock {
     /*embed*/ public ж<DynamicInterfaceKeywordMethod.far_package.Far> Far;
 }
 
+partial struct mine /*global::go.DynamicInterfaceKeywordMethod.lib_package.Holds*/;
+
+// Go method set entry for 'mine.Name()', which Holds promotes from an embedded field; mine is defined over it.
+[global::go.GoPromoted(Depth = 1)] internal static @string Name(this mine recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<mine, lib.Holds>(ref recvᴛ).Gate.Name();
+
+// Go method set entry for 'mine.lock()', which Holds promotes from an embedded field; mine is defined over it.
+[global::go.GoPromoted(Depth = 1)] [global::go.golib.GoPromotedFrom(typeof(global::go.DynamicInterfaceKeywordMethod.lib_package.Gate))] internal static @string @lock(this mine recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<mine, lib.Holds>(ref recvᴛ).Gate.@lock();
+
+partial struct overMine {
+    /*embed*/ internal ж<mine> mine;
+}
+
 partial struct overFarGeneric<T> {
     /*embed*/ public ж<DynamicInterfaceKeywordMethod.far_package.Far> Far;
     internal T v;
@@ -72,6 +84,8 @@ internal static void behindFar(ж<lib.Holds> Ꮡh) {
     tw = new overTwice(Ꮡft);
     ref var ge = ref heap<overFarGeneric<nint>>(out var Ꮡge);
     ge = new overFarGeneric<nint>(Ꮡf, 1);
+    ref var mi = ref heap<mine>((mine)(h), out var Ꮡmi);
+    ref var om = ref heap<overMine>(new overMine(Ꮡmi), out var Ꮡom);
 
     fmt.Println(lib.Use(ln), "|", lib.Use(new overLibNamedжGate(Ꮡln)));
     fmt.Println(lib.Use(fr), "|", lib.Use(new overFarжGate(Ꮡfr)));
@@ -81,9 +95,11 @@ internal static void behindFar(ж<lib.Holds> Ꮡh) {
     fmt.Println(lib.Use(de), "|", lib.Use(new overFarDefinedжGate(Ꮡde)));
     fmt.Println(lib.Use(tw), "|", lib.Use(new overTwiceжGate(Ꮡtw)));
     fmt.Println(lib.Use(ge), "|", lib.Use(new overFarGenericжGate<nint>(Ꮡge)));
+    fmt.Println(lib.Use(mi), "|", lib.Use(new mineжGate(Ꮡmi)));
+    fmt.Println(lib.Use(om), "|", lib.Use(new overMineжGate(Ꮡom)));
     fmt.Println(lib.Use(lo), "|", lib.Use(new overFarLockжGate(Ꮡlo)), "|", lo.@lock());
 
-    foreach (var (i, v) in range(slice<any>([ln, Ꮡln, fr, Ꮡfr, fv, Ꮡfv, fn, Ꮡfn, ft, Ꮡft, de, Ꮡde, tw, Ꮡtw, ge, Ꮡge, lo, Ꮡlo]))) {
+    foreach (var (i, v) in range(slice<any>([ln, Ꮡln, fr, Ꮡfr, fv, Ꮡfv, fn, Ꮡfn, ft, Ꮡft, de, Ꮡde, tw, Ꮡtw, ge, Ꮡge, mi, Ꮡmi, om, Ꮡom, lo, Ꮡlo]))) {
         fmt.Println(i, lib.Ask(v));
     }
 }

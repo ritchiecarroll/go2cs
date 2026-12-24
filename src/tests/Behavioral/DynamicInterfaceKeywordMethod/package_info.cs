@@ -38,6 +38,7 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoForeignPromotion(typeof(mine), "lock", "Gate")]
 [assembly: GoForeignPromotion(typeof(overBeside), "base", "Tag")]
 [assembly: GoForeignPromotion(typeof(overDoor), "lock", "Door")]
 [assembly: GoForeignPromotion(typeof(overDoorPointer), "lock", "Door")]
@@ -71,6 +72,8 @@ using static go.main_package;
 [assembly: GoImplement<holdsCloser, nameSealed>(Pointer = true)]
 [assembly: GoImplement<holdsCloser, nameSealed>]
 [assembly: GoImplement<holdsOnly, onlySealed>(Promoted = true)]
+[assembly: GoImplement<mine, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Pointer = true)]
+[assembly: GoImplement<mine, go.DynamicInterfaceKeywordMethod.lib_package.Gate>]
 [assembly: GoImplement<overBelow, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Pointer = true)]
 [assembly: GoImplement<overBelow, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Promoted = true)]
 [assembly: GoImplement<overBelow, go.DynamicInterfaceKeywordMethod.lib_package.Gate>]
@@ -118,6 +121,9 @@ using static go.main_package;
 [assembly: GoImplement<overLibNamed, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Pointer = true)]
 [assembly: GoImplement<overLibNamed, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Promoted = true)]
 [assembly: GoImplement<overLibNamed, go.DynamicInterfaceKeywordMethod.lib_package.Gate>]
+[assembly: GoImplement<overMine, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Pointer = true)]
+[assembly: GoImplement<overMine, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Promoted = true)]
+[assembly: GoImplement<overMine, go.DynamicInterfaceKeywordMethod.lib_package.Gate>]
 [assembly: GoImplement<overNamed, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Pointer = true)]
 [assembly: GoImplement<overNamed, go.DynamicInterfaceKeywordMethod.lib_package.Gate>]
 [assembly: GoImplement<overPointer, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Pointer = true)]
@@ -161,7 +167,7 @@ using static go.main_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("behind.go", "behind.cs", "AEJCgoKC0tLSAAgEgoKCgoKCgoKCgoKClIKm")]
-[assembly: GoPositionMap("far.go", "far.cs", "AC44lKKygvLSxIKCgoKCgoKClII=")]
+[assembly: GoPositionMap("far.go", "far.cs", "ADo8lKKygvLSsoKUgoKCgoKCgoKCgpSC")]
 [assembly: GoPositionMap("main.go", "main.cs", "ABAogoL8goiClAAHKILkgoiClKaClpaUlA==")]
 [assembly: GoPositionMap("promoted.go", "promoted.cs", "ABgogoLYgICigICigIDYACc8lKKUgpSCpoCCosimgoKClIKCgoKCgoKC")]
 // </GoSourcePositionMaps>
@@ -195,6 +201,7 @@ public static partial class main_package
     internal partial struct harness {}
     internal partial struct holdsCloser {}
     internal partial struct holdsOnly {}
+    internal partial struct mine {}
     internal partial struct named {}
     internal partial struct overBelow {}
     internal partial struct overBelowPointer {}
@@ -212,6 +219,7 @@ public static partial class main_package
     internal partial struct overGate {}
     internal partial struct overKnob {}
     internal partial struct overLibNamed {}
+    internal partial struct overMine {}
     internal partial struct overNamed {}
     internal partial struct overPointer {}
     internal partial struct overPointers {}

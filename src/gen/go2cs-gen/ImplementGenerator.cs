@@ -1693,7 +1693,8 @@ public class ImplementGenerator : ISourceGenerator
                     string interfaceFieldName = GetDeltaLedGoName(interfaceType) ??
                         (ResolveEmbedFieldName(structType, interfaceType) is { } resolved && PromotesFieldThroughStructEmbeds(structType, interfaceType) ? resolved : null) ??
                         AliasEmbedFieldName(structType, interfaceType) ??
-                        GetSimpleName(interfaceName, dropCollisionPrefix: true);
+                        // The field of an embedded `Asks[int]` is Asks.
+                        GetSimpleName(interfaceType is INamedTypeSymbol { IsGenericType: true } ? EscapeCsKeyword(interfaceType.Name) : interfaceName, dropCollisionPrefix: true);
 
                     foreach (MethodInfo method in methods)
                     {
