@@ -348,9 +348,14 @@ A NAMED untyped complex constant (`case C:` with `const C = 2 + 3i`) is not cove
 the cast does not reach. It is the same gap as boxing that constant into any interface (`fmt.Println(C)`),
 a separate item.
 
+A label of an interface type under a CONCRETE tag (`switch f { case zero:` with `f` a `real` and `zero` an interface
+variable) goes through `AreEqual` too, as `f == zero` does: `case var ᴛ when AreEqual(ᴛ, zero):`. The other labels of
+the same clause keep `==`.
+
 (Guarded by `InterfaceSwitchConstCase`: every untyped constant kind and the typed near misses at every
 width, named constants, constant expressions, multi-value and mixed clauses, `default` first, in the middle
-and last, `fallthrough`, a call as the tag, and the tagless form, output-compared vs Go.)
+and last, `fallthrough`, a call as the tag, the tagless form, and interface labels under a concrete tag,
+output-compared vs Go.)
 <!-- R, claude/r-switch-literals, 2026-11-30/12-01, i9's S3 and C1 (inbox/COORD/20261130T213747Z-i9.md and
 214546Z-i9.md). Red at 8bee22e556: the row did not compile (C1's CS1503 at 10 sites); with only the string
 sites patched, the base emission differed from Go on 20 of 121 output lines, including `int32(1)` matching
