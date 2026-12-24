@@ -479,6 +479,10 @@
     <Project Path="tests/Behavioral/ForeignCarrierRootShadow/shadowlib/go.carriershadow.csproj" />
     <Project Path="tests/Behavioral/ForeignCarrierVersionedPath/ForeignCarrierVersionedPath.csproj" />
     <Project Path="tests/Behavioral/ForeignCarrierVersionedPath/inf.v0/ForeignCarrierVersionedPath.inf.v0.csproj" />
+    <Project Path="tests/Behavioral/ForeignDefinedPairConversion/ForeignDefinedPairConversion.csproj" />
+    <Project Path="tests/Behavioral/ForeignDefinedPairConversion/lib/ForeignDefinedPairConversion.lib.csproj" />
+    <Project Path="tests/Behavioral/ForeignDefinedPairConversion/other/ForeignDefinedPairConversion.other.csproj" />
+    <Project Path="tests/Behavioral/ForeignDefinedPairConversion/third/ForeignDefinedPairConversion.third.csproj" />
     <Project Path="tests/Behavioral/ForeignPairStructConversion/ForeignPairStructConversion.csproj" />
     <Project Path="tests/Behavioral/ForeignPairStructConversion/lib/ForeignPairStructConversion.lib.csproj" />
     <Project Path="tests/Behavioral/ForeignPairStructConversion/other/ForeignPairStructConversion.other.csproj" />

@@ -1247,6 +1247,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckForeignDefinedEmbedNames() => CheckTarget("ForeignDefinedEmbedNames");
 
     [TestMethod]
+    public void CheckForeignDefinedPairConversion() => CheckTarget("ForeignDefinedPairConversion");
+
+    [TestMethod]
     public void CheckForeignEmbedPromotedPointer() => CheckTarget("ForeignEmbedPromotedPointer");
 
     [TestMethod]

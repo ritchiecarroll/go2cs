@@ -1421,7 +1421,7 @@ The route is taken only where the function can be written and nothing else conve
 cast and its compile error, so none is silent:
 
 - a type written over another named type, `type Tag other.Pitch`, converts from that base through its own
-  operator and keeps the cast;
+  operator and keeps the cast (two such types take the way below);
 - a generic type on either side (*A struct conversion with a generic side calls golib's structcast* below);
 - an unexported field on either side (CS0030): it is `internal` to its own assembly, out of this package's reach
   in C# as it is by name in Go;
@@ -1433,6 +1433,36 @@ cast and its compile error, so none is silent:
 (Guarded by the `ForeignPairStructConversion` behavioral test, three packages whose output is compared with Go's,
 by `TestAStructConversionBetweenTwoForeignTypesCallsItsFunction` in the converter, one package per site, and by
 the `ForeignPairStructConversionTests` generator tests.)
+
+### Two types written over other types convert through those
+charm.land/bubbletea declares `type KeyPressMsg Key` and `type KeyReleaseMsg Key`, and a program converts the one to
+the other. Each C# type has operators to and from the type it is written over, `Key`, and none for the other (CS0030);
+C# does not chain two such operators in one cast. The converter writes the chain: up from the operand's type to the
+type both are written over, then down to the target, one cast for each step. `lib.Press` and `lib.Release` are both
+`type … Key`, and `lib.Long` is `type Long Release`:
+
+<!-- source: src/tests/Behavioral/ForeignDefinedPairConversion/main.go:33, 38 -->
+```go
+r := lib.Release(p)
+fmt.Println("longer:", lib.Long(p), lib.Press(lib.Long(p)), lib.Long(lib.Key{Text: "k"}), lib.Key(lib.Long(p)))
+```
+
+<!-- source: src/tests/Behavioral/ForeignDefinedPairConversion/main.cs:31, 36 -->
+```csharp
+var r = (lib.Release)(lib.Key)p;
+fmt.Println("longer:", (lib.Long)(lib.Release)(lib.Key)p, (lib.Press)(lib.Key)(lib.Release)((lib.Long)(lib.Release)(lib.Key)p), (lib.Long)(lib.Release)new lib.Key(Text: "k"), (lib.Key)(lib.Release)((lib.Long)(lib.Release)(lib.Key)p));
+```
+
+Two types that end at DIFFERENT struct literals have those two converted between, by the generated function above:
+`other.Event(p)`, with `type Event Key` over `other`'s own `Key`, is `(other.Event)otherꓸKey((lib.Key)p)`. A type of
+this package over another package's, `type Mine lib.Press`, takes the same way in both directions:
+`lib.Release(x)` is `(lib.Release)(lib.Key)(lib.Press)x`. A conversion of one step keeps its one cast, and so does one
+with a struct literal of this package, whose own operator go2cs-gen writes. The operand is evaluated once, and an
+array in it is cloned where the result is transferred. A generic type anywhere in the chain keeps the plain cast and
+its compile error.
+
+(Guarded by the `ForeignDefinedPairConversion` behavioral test, four packages whose output is compared with Go's, and
+by arms of `TestAStructConversionBetweenTwoForeignTypesCallsItsFunction`.)
 
 ## A struct conversion with a generic side calls golib's structcast
 Go converts `A[int](b)`, with `b` a `B[int]`, because the two structs have identical fields. A C# conversion operator
