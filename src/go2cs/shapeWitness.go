@@ -5486,6 +5486,50 @@ func shapeWitnessAccess(obj types.Object) string {
 	return "internal"
 }
 
+// collectShapeWitnessConstraintTypes publicizes the constraints a public carrier's witness parameters name: its own, and
+// those of its extra families that this package declares (`Total[S Both]` building a `pile[S]` in its body, over an
+// unexported `narrow`, reads `where SΔnarrow : struct, narrowΔshape<S>`). C# requires each to be at least as accessible
+// as the carrier (CS0703). A constraint written in place publicizes its lift, which its witness IΔshapeOf names.
+func collectShapeWitnessConstraintTypes() {
+	publicize := func(constraint *types.Named, home *types.Package) {
+		if constraint == nil || home == nil {
+			return
+		}
+
+		obj := constraint.Origin().Obj()
+
+		if obj.Pkg() == nil || obj.Pkg().Path() != home.Path() {
+			return
+		}
+
+		if !obj.Exported() {
+			packagePublicizedTypes[obj] = true
+		}
+
+		for tp, view := range shapeWitnessInlineConstraints {
+			if iface, ok := tp.Constraint().(*types.Interface); ok && view.Origin().Obj() == obj {
+				packagePublicizedLiftedTypes[iface] = true
+			}
+		}
+	}
+
+	for object, decl := range shapeWitnessDecls {
+		if !decl.carrier || shapeWitnessAccess(object) != "public" {
+			continue
+		}
+
+		for i, tp := range decl.tps {
+			publicize(shapeWitnessNamedConstraint(tp), object.Pkg())
+
+			for _, extra := range decl.extras[i] {
+				if extra.home.Path() == object.Pkg().Path() {
+					publicize(extra.constraint, object.Pkg())
+				}
+			}
+		}
+	}
+}
+
 // namedRendersResolved reports whether a written instantiation of named must render from the RESOLVED type rather than
 // the AST: a constraint-proxy argument (namedHasConstraintProxy), a shape-witness carrier, whose witness arguments
 // appear nowhere in the Go syntax (`Ptr[void]{}` is `new Ptr<@void, ValueΔshapeOf<@void>>()`), or a selected type whose
