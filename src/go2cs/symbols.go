@@ -172,7 +172,10 @@ const TypedNilBoxAccessor = "OrTypedNil()"
 // canonical box, while `(func())(nil)` renders `(Action)(default)` - a cast of null, which is
 // exactly the shape that loses the word. Only a func LITERAL or a method group - plain or
 // QUALIFIED - is provably non-null. Includes `()` as it is a method call.
-const TypedNilFuncAccessor = "OrTypedNilFunc()"
+const TypedNilFuncAccessor = TypedNilFuncAccessorName + "()"
+
+// TypedNilFuncAccessorName is the accessor without its arguments, for a func type that passes its signature.
+const TypedNilFuncAccessorName = "OrTypedNilFunc"
 
 // TypedNilUnsafePointerAccessor is the STATIC method on the hand-owned unsafe package's Pointer class
 // that an unsafe.Pointer takes on its way into an EMPTY interface - the third arm of the typed-nil

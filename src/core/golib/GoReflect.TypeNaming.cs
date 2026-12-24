@@ -147,6 +147,10 @@ public static partial class GoReflect
         if (t is not null && (funcInChanDirs is not null || funcOutChanDirs is not null || funcParamDims is not null || funcSig is not null) && isUnnamedFuncType(t))
             return goFuncTypeString(t, funcInChanDirs, funcOutChanDirs, funcParamDims, funcSig);
 
+        // A pointer to a func type carries the func's signature as the one result of its own (abi.pointerToFunc).
+        if (t is not null && funcSig?.OutSig(0) is { } pointee && KindOf(t) == Pointer && !HasGoName(t) && ElementType(t) is { } elem)
+            return "*" + (KindOf(elem) == Func ? funcPositionName(elem, null, 0, null, pointee) : GoTypeName(elem, null, null, null, null, null, null, funcSig));
+
         return GoTypeName(t, arrayDims, chanDirChain, keyDims);
     }
 
@@ -419,7 +423,7 @@ public static partial class GoReflect
     private static string funcPositionName(Type type, GoChanDir[]? dirs, int i, nint[]? dims, GoSigDims? nested)
     {
         if (nested is not null && isUnnamedFuncType(type))
-            return goFuncTypeString(type, null, null, nested.Ins, nested);
+            return goFuncTypeString(type, nested.InDirs, nested.OutDirs, nested.Ins, nested);
 
         GoChanDir dir = dirs is not null && i < dirs.Length ? dirs[i] : GoChanDir.Unstamped;
         return dir == GoChanDir.Unstamped ? GoTypeName(type, dims) : GoTypeName(type, dims, dir);
@@ -495,7 +499,9 @@ public static partial class GoReflect
             if (i > 0)
                 builder.Append("; ");
 
-            string fieldType = GoTypeName(fields[i].Type, fields[i].ArrayDims);
+            string fieldType = fields[i].FuncSignature is { } signature
+                ? funcPositionName(fields[i].Type, null, 0, null, signature)
+                : GoTypeName(fields[i].Type, fields[i].ArrayDims);
 
             // Go names an EMBEDDED field after its type's unqualified name, and prints only the
             // type — so that coincidence is exactly how the embed is recognized here.

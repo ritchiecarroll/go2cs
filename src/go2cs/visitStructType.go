@@ -737,6 +737,13 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 			}
 		}
 
+		// The signature of a func-typed field, with the lengths and directions that its delegate type does not have. The
+		// attribute line covers the whole group, as the one above.
+		if signature := paramSigDims(fieldType); signature != "" {
+			v.writeString(target, "[GoSigDims(\"%s\")]", signature)
+			target.WriteString(v.newline)
+		}
+
 		// The Go ZERO of a field whose managed default is not already it: a fixed-size array's
 		// length and a directional channel's direction are both parts of the Go TYPE that the
 		// emitted C# type cannot hold, so both are carried as an initializer the generated

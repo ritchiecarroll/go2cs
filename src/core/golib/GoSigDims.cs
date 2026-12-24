@@ -29,7 +29,8 @@ namespace go.golib;
 /// <para>
 /// The text: <c>func(</c> slots <c>)</c>, then <c>(</c> slots <c>)</c> when a result has any. A slot is empty, an
 /// array's dims outermost first (<c>[2]</c>, <c>[4][8]</c>; the pointee's for a pointer to an array), or a nested
-/// signature. <c>func([2],)([2])</c> is <c>func([2]uintptr, M) [2]uintptr</c>.
+/// signature. <c>func([2],)([2])</c> is <c>func([2]uintptr, M) [2]uintptr</c>. A channel with a direction is <c>&lt;-</c>,
+/// receive only, or <c>-&gt;</c>, send only.
 /// </para>
 /// </remarks>
 [EditorBrowsable(EditorBrowsableState.Never)]
@@ -50,28 +51,37 @@ public sealed class GoSigDims
     /// <summary>The signature of each func-typed result, null where none; null when no result has one.</summary>
     public GoSigDims?[]? NestedOuts { get; }
 
+    /// <summary>The direction of each channel-typed parameter, Unstamped where none; null when no parameter has one.</summary>
+    public GoChanDir[]? InDirs { get; }
+
+    /// <summary>The direction of each channel-typed result, Unstamped where none; null when no result has one.</summary>
+    public GoChanDir[]? OutDirs { get; }
+
     /// <summary>The canonical text (see the remarks).</summary>
     public string Text { get; }
 
     /// <summary>
     /// The part of the interning key this cargo adds: the nested signatures of the parameters and everything of the
-    /// results, never the parameters' own dims, which the descriptor's <c>funcParamDims</c> already renders. Empty when
-    /// it adds nothing, so a descriptor carrying such a value keys exactly as one carrying none.
+    /// results, never the parameters' own dims and never the directions, which the descriptor's <c>funcParamDims</c> and
+    /// its direction vectors already render. Empty when it adds nothing, so a descriptor carrying such a value keys exactly
+    /// as one carrying none.
     /// </summary>
     public string KeyTail { get; }
 
-    public GoSigDims(nint[]?[]? ins, nint[]?[]? outs, GoSigDims?[]? nestedIns, GoSigDims?[]? nestedOuts)
+    public GoSigDims(nint[]?[]? ins, nint[]?[]? outs, GoSigDims?[]? nestedIns, GoSigDims?[]? nestedOuts, GoChanDir[]? inDirs = null, GoChanDir[]? outDirs = null)
     {
+        InDirs = noneStated(inDirs) ? null : inDirs;
+        OutDirs = noneStated(outDirs) ? null : outDirs;
         Ins = allNull(ins) ? null : ins;
         Outs = allNull(outs) ? null : outs;
         NestedIns = allNull(nestedIns) ? null : nestedIns;
         NestedOuts = allNull(nestedOuts) ? null : nestedOuts;
-        Text = render(Ins, NestedIns, Outs, NestedOuts);
+        Text = render(Ins, NestedIns, Outs, NestedOuts, InDirs, OutDirs);
         KeyTail = NestedIns is null && Outs is null && NestedOuts is null ? "" : render(null, NestedIns, Outs, NestedOuts);
     }
 
     /// <summary>Whether the value states nothing at all.</summary>
-    public bool IsEmpty => Ins is null && Outs is null && NestedIns is null && NestedOuts is null;
+    public bool IsEmpty => Ins is null && Outs is null && NestedIns is null && NestedOuts is null && InDirs is null && OutDirs is null;
 
     /// <summary>The array dims at input <paramref name="i"/>, or null.</summary>
     public nint[]? InDims(int i) => at(Ins, i);
@@ -115,7 +125,8 @@ public sealed class GoSigDims
         // Cached per pair of texts: a value's type is read far more often than there are such types.
         return s_unions.GetOrAdd((left.Text, right.Text), static (_, pair) => new GoSigDims(
             slots(pair.left.Ins, pair.right.Ins, longer), slots(pair.left.Outs, pair.right.Outs, longer),
-            slots(pair.left.NestedIns, pair.right.NestedIns, Union), slots(pair.left.NestedOuts, pair.right.NestedOuts, Union)), (left, right));
+            slots(pair.left.NestedIns, pair.right.NestedIns, Union), slots(pair.left.NestedOuts, pair.right.NestedOuts, Union),
+            pair.left.InDirs ?? pair.right.InDirs, pair.left.OutDirs ?? pair.right.OutDirs), (left, right));
     }
 
     /// <summary>
@@ -186,25 +197,28 @@ public sealed class GoSigDims
         return true;
     }
 
-    private static string render(nint[]?[]? ins, GoSigDims?[]? nestedIns, nint[]?[]? outs, GoSigDims?[]? nestedOuts)
+    private static bool noneStated(GoChanDir[]? dirs) =>
+        dirs is null || !Array.Exists(dirs, static dir => dir is GoChanDir.Recv or GoChanDir.Send);
+
+    private static string render(nint[]?[]? ins, GoSigDims?[]? nestedIns, nint[]?[]? outs, GoSigDims?[]? nestedOuts, GoChanDir[]? inDirs = null, GoChanDir[]? outDirs = null)
     {
         StringBuilder builder = new("func(");
-        renderSlots(builder, ins, nestedIns);
+        renderSlots(builder, ins, nestedIns, inDirs);
         builder.Append(')');
 
-        if (outs is not null || nestedOuts is not null)
+        if (outs is not null || nestedOuts is not null || outDirs is not null)
         {
             builder.Append('(');
-            renderSlots(builder, outs, nestedOuts);
+            renderSlots(builder, outs, nestedOuts, outDirs);
             builder.Append(')');
         }
 
         return builder.ToString();
     }
 
-    private static void renderSlots(StringBuilder builder, nint[]?[]? dims, GoSigDims?[]? nested)
+    private static void renderSlots(StringBuilder builder, nint[]?[]? dims, GoSigDims?[]? nested, GoChanDir[]? dirs)
     {
-        int count = Math.Max(dims?.Length ?? 0, nested?.Length ?? 0);
+        int count = Math.Max(Math.Max(dims?.Length ?? 0, nested?.Length ?? 0), dirs?.Length ?? 0);
 
         for (int i = 0; i < count; i++)
         {
@@ -220,6 +234,10 @@ public sealed class GoSigDims
                 foreach (nint dim in slotDims)
                     builder.Append('[').Append(dim).Append(']');
             }
+            else if (dirs is not null && i < dirs.Length)
+            {
+                builder.Append(dirs[i] switch { GoChanDir.Recv => "<-", GoChanDir.Send => "->", _ => "" });
+            }
         }
     }
 
@@ -229,33 +247,41 @@ public sealed class GoSigDims
             throw malformed(text, position);
 
         position += 5;
-        (List<nint[]?> ins, List<GoSigDims?> nestedIns) = parseSlots(text, ref position);
+        (List<nint[]?> ins, List<GoSigDims?> nestedIns, List<GoChanDir> inDirs) = parseSlots(text, ref position);
         List<nint[]?>? outs = null;
         List<GoSigDims?>? nestedOuts = null;
+        List<GoChanDir>? outDirs = null;
 
         if (position < text.Length && text[position] == '(')
         {
             position++;
-            (outs, nestedOuts) = parseSlots(text, ref position);
+            (outs, nestedOuts, outDirs) = parseSlots(text, ref position);
         }
 
-        return new GoSigDims(ins.ToArray(), outs?.ToArray(), nestedIns.ToArray(), nestedOuts?.ToArray());
+        return new GoSigDims(ins.ToArray(), outs?.ToArray(), nestedIns.ToArray(), nestedOuts?.ToArray(), inDirs.ToArray(), outDirs?.ToArray());
     }
 
     // The slots up to and past the closing ')'.
-    private static (List<nint[]?> dims, List<GoSigDims?> nested) parseSlots(string text, ref int position)
+    private static (List<nint[]?> dims, List<GoSigDims?> nested, List<GoChanDir> dirs) parseSlots(string text, ref int position)
     {
+        List<GoChanDir> dirs = [];
         List<nint[]?> dims = [];
         List<GoSigDims?> nested = [];
 
         if (position < text.Length && text[position] == ')')
         {
             position++;
-            return (dims, nested);
+            return (dims, nested, dirs);
         }
 
         while (true)
         {
+            GoChanDir dir = string.CompareOrdinal(text, position, "<-", 0, 2) == 0 ? GoChanDir.Recv : string.CompareOrdinal(text, position, "->", 0, 2) == 0 ? GoChanDir.Send : GoChanDir.Unstamped;
+            dirs.Add(dir);
+
+            if (dir != GoChanDir.Unstamped)
+                position += 2;
+
             if (position < text.Length && text[position] == 'f')
             {
                 nested.Add(parseSig(text, ref position));
@@ -297,7 +323,7 @@ public sealed class GoSigDims
             if (text[position] == ')')
             {
                 position++;
-                return (dims, nested);
+                return (dims, nested, dirs);
             }
 
             throw malformed(text, position);

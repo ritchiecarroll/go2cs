@@ -187,6 +187,10 @@ public static ж<Type> synthType(System.Type? st, nint[]? arrayDims, nint[]?[]? 
     (nint[]?[]? declaredParamDims, GoSigDims? declaredSig) = GoReflect.DelegateTypeDims(st);
     funcParamDims = GoSigDims.UnionDims(funcParamDims, declaredParamDims);
     funcSig = GoSigDims.Union(declaredSig, funcSig);
+    if (funcSig is not null && GoReflect.KindOf(st) == GoReflect.Func) {
+        funcInChanDirs ??= funcSig.InDirs;
+        funcOutChanDirs ??= funcSig.OutDirs;
+    }
     if (keyDims is not null && GoReflect.KeyType(st) is { } keyType) {
         keyDims = GoReflect.ElementArrayDims(keyType, keyDims);
     }
@@ -232,7 +236,8 @@ public static ж<Type> synthType(System.Type? st, nint[]? arrayDims, nint[]?[]? 
     funcOutChanDirs = normalizeFuncChanDirs(funcOutChanDirs);
     // A signature that adds nothing to the key adds nothing at all (its parameter dims are funcParamDims), and only a func
     // type has one.
-    if (funcSig is { KeyTail.Length: 0 } || funcSig is not null && GoReflect.KindOf(st) != GoReflect.Func) {
+    // A pointer carries its pointee's (pointerToFunc).
+    if (funcSig is { KeyTail.Length: 0 } || funcSig is not null && GoReflect.KindOf(st) is not (GoReflect.Func or GoReflect.Pointer)) {
         funcSig = null;
     }
     string dimsKey = descriptorDimsKey(arrayDims, funcParamDims, chanDirChain, keyDims, funcInChanDirs, funcOutChanDirs, funcSig);
@@ -564,7 +569,7 @@ public static ж<Type> TypeOf(any a) {
     // A FUNC value's per-position channel directions, read off its target method's [GoSigChanDir].
     (GoChanDir[]? inDirs, GoChanDir[]? outDirs) = kind == GoReflect.Func ? GoReflect.FuncChanDirs(a) : (null, null);
     // A FUNC value's func-typed parameters' signatures, read off its target method's [GoParamSigDims] or [GoSigDims].
-    GoSigDims? funcSig = kind == GoReflect.Func ? GoReflect.FuncSigDims(a) : null;
+    GoSigDims? funcSig = kind == GoReflect.Func ? GoReflect.FuncSigDims(a) : kind == GoReflect.Pointer ? pointerToFunc(GoReflect.PointeeSignature(a)) : null;
     return synthType(dyn, dims, paramDims, chanCargo?.DirChain, keyDims, inDirs, outDirs, funcSig);
 }
 
@@ -844,8 +849,18 @@ internal static slice<ж<Type>> synthesizeFuncSide(ж<FuncType> Ꮡt, bool wantI
 // The descriptor of one func position: an array's dims, a channel's direction, or -- for a func-typed position whose
 // signature the cargo carries -- that func type's own parameter dims and signature, handed down whole.
 public static ж<Type> funcPositionType(System.Type st, nint[]? dims, GoChanDir dir, GoSigDims? nested) {
-    return nested is null ? synthType(st, dims, null, dir) : synthType(st, null, nested.Ins, null, null, null, null, nested);
+    return nested is null ? synthType(st, dims, null, dir) : synthType(st, null, nested.Ins, null, null, nested.InDirs, nested.OutDirs, nested);
 }
+
+// The cargo of a pointer to a func type with this signature: the signature as the one result of a func, so that the key
+// has the whole of it. A pointer to a pointer hands it down as it is.
+public static GoSigDims? pointerToFunc(GoSigDims? signature) => signature is null ? null : new GoSigDims(null, null, null, [signature]);
+
+// The descriptor of what a pointer with that cargo points at, or null when it has none.
+public static ж<Type>? funcPointee(System.Type? elem, GoSigDims? cargo) =>
+    cargo?.OutSig(0) is not { } signature || elem is null ? null
+    : GoReflect.KindOf(elem) == GoReflect.Func ? funcPositionType(elem, null, GoChanDir.Unstamped, signature)
+    : synthType(elem, null, null, null, null, null, null, cargo);
 
 } partial class abiᴛFuncType {
 
@@ -913,6 +928,9 @@ public static ж<Type> Elem(this ж<Type> Ꮡt) {
     // key cargo can only be the key of the map its element chain reaches (a defined `type SM []map[[2]int]bool`
     // is stamped [2], reflect.SliceOf carries its element's). A MAP consumes them as its own key's.
     nint[]? elemKeyDims = kind == Pointer || kind == Slice || kind == Array || kind == Chan ? Ꮡt.Value.keyDims : null;
+    if (kind == Pointer && funcPointee(elem, Ꮡt.Value.funcSig) is { } func) {
+        return func;
+    }
     return synthType(elem, elemDims, null, elemChanDirChain, elemKeyDims);
 }
 

@@ -30,9 +30,13 @@ namespace go;
     /// <summary>The managed delegate type this nil func carries — Go's eface type word.</summary>
     public Type Type { get; }
 
-    internal NilFuncValue(Type type)
+    /// <summary>The array lengths and channel directions of the func type, which the delegate type does not have, or null.</summary>
+    public golib.GoSigDims? Signature { get; }
+
+    internal NilFuncValue(Type type, golib.GoSigDims? signature = null)
     {
         Type = type;
+        Signature = signature;
     }
 }
 
@@ -75,5 +79,21 @@ namespace go;
         // compare reference-equal wherever the comparison is an untyped object reference compare,
         // exactly as ж<T>.NilBox does for pointers.
         return (object?)value ?? GoReflect.CanonicalNilFunc(typeof(TDelegate));
+    }
+
+    /// <summary>
+    /// <see cref="OrTypedNilFunc{TDelegate}(TDelegate)"/> for a func type with an array or a one-way channel in it: the value
+    /// carries <paramref name="signature"/> (<see cref="golib.GoSigDims"/>), the lengths and directions of its static type.
+    /// </summary>
+    public static object OrTypedNilFunc<TDelegate>(this TDelegate? value, string signature)
+        where TDelegate : Delegate
+    {
+        golib.GoSigDims parsed = golib.GoSigDims.Parse(signature);
+
+        if (value is null)
+            return GoReflect.CanonicalNilFunc(typeof(TDelegate), parsed);
+
+        GoReflect.CarrySignature(value, parsed);
+        return value;
     }
 }

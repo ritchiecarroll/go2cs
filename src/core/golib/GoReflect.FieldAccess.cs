@@ -258,6 +258,13 @@ public static partial class GoReflect
         public readonly ChanCargo? ChanCargo;
 
         /// <summary>
+        /// The array lengths and channel directions of the func type of a func-typed field, from the converter's
+        /// <c>[GoSigDims]</c> stamp, or <c>null</c>.
+        /// </summary>
+        public GoSigDims? FuncSignature => Path is [.., { } own] && typeof(Delegate).IsAssignableFrom(own.FieldType) &&
+            own.GetCustomAttribute<GoSigDimsAttribute>(false) is { } stamp ? GoSigDims.Parse(stamp.Signature) : null;
+
+        /// <summary>
         /// The DESCRIPTOR CARRIER for this field's own Go type — the uninhabited interface holding
         /// the Go name of a defined-over-interface type the emission erased to a `using` alias, from
         /// the converter's <c>[GoDescriptorType(Self = ...)]</c> stamp. Null for every field whose

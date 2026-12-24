@@ -185,7 +185,8 @@ func emitParamDims(t types.Type, declaration bool) string {
 //
 // The text is Go's signature with each type reduced to the dims it denotes: `func(` slots `)`, then `(` slots `)` when
 // a result has any; a slot is empty, an array's dims as paramArrayDims gives them (`[2]`, `[4][8]`), or a nested
-// signature. `func(f func([2]uintptr, M) [2]uintptr)` states `func([2],)([2])` on f. A NAMED func type is a delegate
+// signature. A channel with a direction is `<-`, receive only, or `->`, send only.
+// `func(f func([2]uintptr, M) [2]uintptr)` states `func([2],)([2])` on f. A NAMED func type is a delegate
 // declaration of its own and carries its dims there, so only an unnamed one is described here.
 func paramSigDims(t types.Type) string {
 	signature, ok := types.Unalias(t).(*types.Signature)
@@ -212,23 +213,69 @@ func paramSigDims(t types.Type) string {
 
 // resultSigDims is the dims text of a signature's own RESULTS, `func()(` slots `)`, or "" when no result has any: the
 // text a lambda or local function carries as [return: GoSigDims(...)] and go2cs-gen records for a declaration at position
-// -1. The in-slots are left empty because each parameter states its own; golib reads only the out half of this text.
-func resultSigDims(signature *types.Signature) string {
+// -1. An in-slot has the direction of a channel only, `func(<-,)`, because each parameter states its own dims.
+//
+// With directionsRecorded the member has a [GoSigChanDir] record, and neither half states the directions of its own channels.
+func resultSigDims(signature *types.Signature, directionsRecorded bool) string {
 	outs, anyOut := signatureDimsSlots(signature.Results())
+	ins := make([]string, signature.Params().Len())
+	anyIn := false
 
-	if !anyOut {
+	for i := range ins {
+		if ins[i] = chanDirSlot(signature.Params().At(i).Type()); ins[i] != "" {
+			anyIn = true
+		}
+	}
+
+	if directionsRecorded {
+		anyIn, anyOut = false, false
+
+		for i := range outs {
+			if chanDirSlot(signature.Results().At(i).Type()) != "" {
+				outs[i] = ""
+			}
+
+			anyOut = anyOut || outs[i] != ""
+		}
+	}
+
+	if !anyIn && !anyOut {
 		return ""
 	}
 
-	return "func()(" + strings.Join(outs, ",") + ")"
+	text := "func()"
+
+	if anyIn {
+		text = "func(" + strings.Join(ins, ",") + ")"
+	}
+
+	if anyOut {
+		text += "(" + strings.Join(outs, ",") + ")"
+	}
+
+	return text
+}
+
+// chanDirSlot is the slot of a channel type with a direction, `<-`, receive only, or `->`, send only, and "" for any other.
+func chanDirSlot(t types.Type) string {
+	channel, ok := types.Unalias(t).(*types.Chan)
+
+	switch {
+	case !ok || channel.Dir() == types.SendRecv:
+		return ""
+	case channel.Dir() == types.SendOnly:
+		return "->"
+	default:
+		return "<-"
+	}
 }
 
 // returnSigDimsAttribute is resultSigDims as the attribute list a member with no declaration record carries on its
 // RETURN value, `[return: GoSigDims("func()([3])")] ` (a lambda, a local function, an interface member, the delegate of a
 // defined func type), or "". A target specifier applies to the whole list, so the list is its own. golib reads it off
 // the method's return parameter.
-func returnSigDimsAttribute(signature *types.Signature) string {
-	if sig := resultSigDims(signature); sig != "" {
+func returnSigDimsAttribute(signature *types.Signature, directionsRecorded bool) string {
+	if sig := resultSigDims(signature, directionsRecorded); sig != "" {
 		return "[return: GoSigDims(\"" + sig + "\")] "
 	}
 
@@ -253,6 +300,9 @@ func signatureDimsSlots(tuple *types.Tuple) ([]string, bool) {
 			stated = true
 		} else if nested := paramSigDims(t); nested != "" {
 			slots[i] = nested
+			stated = true
+		} else if direction := chanDirSlot(t); direction != "" {
+			slots[i] = direction
 			stated = true
 		}
 	}

@@ -208,6 +208,21 @@ internal static Value makeTypedValue(object? boxed, System.Type staticType, nint
     return v;
 }
 
+// withFuncType gives the func-typed v the type with this signature, where v's own has lost its lengths and directions.
+internal static Value withFuncType(Value v, GoSigDims? signature) {
+    if (signature is not null && v.typ_ != nil && v.kind() == Func) {
+        v.typ_ = abi.funcPositionType(v.typ_.Value.sysType!, null, GoChanDir.Unstamped, signature);
+    }
+    return v;
+}
+
+// funcSignatureOf is the signature of the type of the func-typed v, or null.
+internal static GoSigDims? funcSignatureOf(Value v) => v.typ_ == nil ? null : funcSignatureOf(v.typ_.Value);
+
+internal static GoSigDims? funcSignatureOf(abi.Type t) =>
+    t.funcParamDims is null && t.funcSig is null && t.funcInChanDirs is null && t.funcOutChanDirs is null ? null
+    : new GoSigDims(t.funcParamDims, t.funcSig?.Outs, t.funcSig?.NestedIns, t.funcSig?.NestedOuts, t.funcInChanDirs, t.funcOutChanDirs);
+
 // isNilGoValue answers Go nilness for a boxed container/pointer/func value — since 2026-08-18 a
 // direct delegation to golib's GoReflect.IsNilGoValue, where the rule moved so
 // internal/reflectlite's mirror IsNil reads the SAME nilness (its own switch lacked the
@@ -329,6 +344,9 @@ public static (T, bool) TypeAssert<T>(Value v) {
 internal static any /*i*/ packInterfaceValue(Value v) {
     object? cur = v.live;
     if (cur is not null) {
+        if (cur is Delegate func && funcSignatureOf(v) is { } signature) {
+            GoReflect.CarrySignature(func, signature);
+        }
         if (v.addrBox is not null && ownsArrayStorage(cur)) {
             // An array (or a struct holding one) boxed out of its slot still shares the slot's backing, so the box is no
             // copy: a later in-place Set or SetZero of the slot reached the interface value. Clone() is packEface's one
@@ -359,7 +377,7 @@ internal static any /*i*/ packInterfaceValue(Value v) {
     // must print `func(int8, int32)` — reflectlite's TestFunctionValue/TestTypes rows).
     if (k == Func) {
         System.Type? ft = v.typ_ == nil ? null : v.typ_.Value.sysType;
-        return (ft is null ? null : GoReflect.CanonicalNilFunc(ft))!;
+        return (ft is null ? null : GoReflect.CanonicalNilFunc(ft, funcSignatureOf(v)))!;
     }
     if (k != Pointer && k != UnsafePointer) {
         return cur!;
@@ -1242,7 +1260,7 @@ public static Value Elem(this Value v) {
         // A MAP pointee's KEY dims descend from the descriptor: abi.TypeOf filled them from the carrier
         // or, for a live pointer, from the map itself (GoReflect.PointeeMapKeyDims).
         nint[]? pointeeKeyDims = v.typ_ == nil ? null : v.typ_.Value.keyDims;
-        var t = abi.synthType(pointee, dims, null, pointeeDir, pointeeKeyDims);
+        var t = (v.typ_ == nil ? null : abi.funcPointee(pointee, v.typ_.Value.funcSig)) ?? abi.synthType(pointee, dims, null, pointeeDir, pointeeKeyDims);
         var elem = new Value(t, default!, ((flag)(uintptr)(uint8)GoReflect.KindOf(pointee)) | flagAddr | flagIndir | ((flag)(v.flag & flagRO)));
         // The pointee's address box is the ж<T> itself, never a named-pointer wrapper around it:
         // `type sPtr *s` makes Elem() the same addressable value Go has for the *s it converts from
@@ -1269,6 +1287,9 @@ public static Value Addr(this Value v) {
         // flagAddr without an aliased box is a bridge invariant violation, not a Go state — fail
         // loud rather than hand back a pointer to a detached copy.
         throw panic("reflect.Value.Addr of value with no aliased storage");
+    }
+    if (v.kind() == Func && funcSignatureOf(v) is { } signature) {
+        GoReflect.CarryPointeeSignature(v.addrBox, signature);
     }
     var p = makeReflectValue(v.addrBox);
     // Preserve flagRO instead of using v.flag.ro() so that v.Addr().Elem() is equivalent to v.
@@ -1463,7 +1484,7 @@ public static Value Field(this Value v, nint i) {
         var elem = makeTypedValue(null, f.Type, f.ArrayDims ?? f.ChanCargo?.ElemDims, ro, f.ChanCargo?.DirChain, f.KeyDims);
         elem.flag |= flagAddr | flagIndir;
         elem.addrBox = GoReflect.FieldAliasBox(v.addrBox, f);
-        return elem;
+        return withFuncType(elem, f.FuncSignature);
     }
     object? cur = v.live;
     // A struct held in an interface through a structural shell (`Δ<iface>ᴛObj`, IInterfaceAdapter)
@@ -1480,7 +1501,7 @@ public static Value Field(this Value v, nint i) {
     if (cur is null) {
         throw panic(Ꮡ(new ValueError("reflect.Value.Field", v.kind())));
     }
-    return makeTypedValue(f.Read(cur), f.Type, f.ArrayDims ?? f.ChanCargo?.ElemDims, ro, f.ChanCargo?.DirChain, f.KeyDims);
+    return withFuncType(makeTypedValue(f.Read(cur), f.Type, f.ArrayDims ?? f.ChanCargo?.ElemDims, ro, f.ChanCargo?.DirChain, f.KeyDims), f.FuncSignature);
 }
 
 // UnsafePointer returns v's value as an unsafe.Pointer (v must be a Chan, Func, Map, Pointer, or
@@ -2036,7 +2057,8 @@ public static Value Zero(Type typ) {
     // cargo dies the moment it is boxed and re-described.
     GoChanDir chanDir = chanDirOfReflectType(typ);
     // And its map-key dims: a map's own, or those of the map a slice, array, channel or pointer's element chain reaches.
-    return makeTypedValue(GoReflect.ZeroValueOf(st, dims, chanDir), st, dims, default, chanDir, keyDimsOfReflectType(typ));
+    Value zero = makeTypedValue(GoReflect.ZeroValueOf(st, dims, chanDir), st, dims, default, chanDir, keyDimsOfReflectType(typ));
+    return typ.Kind() == Func ? withFuncType(zero, funcSignatureOf(typ.common().Value)) : zero;
 }
 
 // New returns a Value representing a pointer to a new zero value for the specified type —
@@ -2074,7 +2096,14 @@ public static Value New(Type typ) {
     // them back: New(t).Elem().Type() is t for a pointer-to-array t (TestConvert's Set rows read
     // `New(t2).Elem().Type() != tt.out.Type()` -- true with a dims-less pointer, the descriptor
     // spelled *[]uint8 beside the box's own *[0]uint8).
-    return makeTypedValue(box, typeof(ж<>).MakeGenericType(st), dims, default, chanDir, keyDims);
+    Value pointer = makeTypedValue(box, typeof(ж<>).MakeGenericType(st), dims, default, chanDir, keyDims);
+    if (funcPointerType(typ) is { } funcPointer) {
+        pointer.typ_ = funcPointer;
+        if (typ.Kind() == Func) {
+            GoReflect.CarryPointeeSignature(box, funcSignatureOf(typ.common().Value)!);
+        }
+    }
+    return pointer;
 }
 
 // NewAt returns a Value representing a pointer to a value of the specified type, using p as that
@@ -2755,7 +2784,7 @@ public static slice<Value> Call(this Value v, slice<Value> @in) {
     }
     GoChanDir[]? dirs = callChanDirs(v, del, ins);
     if (isVariadic) {
-        return callVariadic(del, @in, ins, outs, dirs);
+        return callVariadic(del, @in, ins, outs, dirs, v.typ_);
     }
     if (len(@in) < ins.Length) {
         throw panic("reflect: Call with too few input arguments");
@@ -2774,7 +2803,7 @@ public static slice<Value> Call(this Value v, slice<Value> @in) {
         System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(tie.InnerException).Throw();
         throw;
     }
-    return callResults(result, outs);
+    return callResults(result, outs, v.typ_);
 }
 
 } partial class reflect_package {
@@ -2784,7 +2813,7 @@ public static slice<Value> Call(this Value v, slice<Value> @in) {
 // marshalled positionally and everything after them packs into a fresh T[] the typed dispatch
 // hands over as the Span. A panic inside the callee needs no unwrapping here: the trampoline
 // calls the delegate directly, so nothing wraps it in a TargetInvocationException.
-internal static slice<Value> callVariadic(Delegate del, slice<Value> @in, System.Type[] ins, System.Type[] outs, GoChanDir[]? dirs) {
+internal static slice<Value> callVariadic(Delegate del, slice<Value> @in, System.Type[] ins, System.Type[] outs, GoChanDir[]? dirs, ж<abi.Type> func) {
     nint fixedCount = ins.Length - 1;
     if (len(@in) < fixedCount) {
         throw panic("reflect: Call with too few input arguments");
@@ -2801,7 +2830,7 @@ internal static slice<Value> callVariadic(Delegate del, slice<Value> @in, System
     for (nint i = fixedCount; i < len(@in); i++) {
         tail.SetValue(marshalCallArg(@in[i], tailElem, tail: true), (int)(i - fixedCount));
     }
-    return callResults(GoReflect.InvokeVariadic(del, args, tail), outs);
+    return callResults(GoReflect.InvokeVariadic(del, args, tail), outs, func);
 }
 
 // One argument, marshalled under the assignability rule emitted asserts use.
@@ -2870,14 +2899,15 @@ internal static GoChanDir[]? callChanDirs(Value v, Delegate del, System.Type[] i
 
 // The delegate's raw result as Values typed by the func's STATIC out types — a Go multi-return
 // arrives as a ValueTuple and destructures positionally.
-internal static slice<Value> callResults(object? result, System.Type[] outs) {
+internal static slice<Value> callResults(object? result, System.Type[] outs, ж<abi.Type> func) {
     var ret = new slice<Value>(outs.Length);
+    GoSigDims? sig = func.Value.funcSig;
     if (outs.Length == 1) {
-        ret[0] = makeTypedValue(result, outs[0], null, default);
+        ret[0] = withFuncType(makeTypedValue(result, outs[0], GoSigDims.OutDimsOf(sig, 0), default, abi.funcChanDirAt(func.Value.funcOutChanDirs, 0)), GoSigDims.OutSigOf(sig, 0));
     } else if (outs.Length > 1) {
         var tuple = (System.Runtime.CompilerServices.ITuple)result!;
         for (nint i = 0; i < outs.Length; i++) {
-            ret[i] = makeTypedValue(tuple[(int)i], outs[i], null, default);
+            ret[i] = withFuncType(makeTypedValue(tuple[(int)i], outs[i], GoSigDims.OutDimsOf(sig, (int)i), default, abi.funcChanDirAt(func.Value.funcOutChanDirs, (int)i)), GoSigDims.OutSigOf(sig, (int)i));
         }
     }
     return ret;
@@ -2910,7 +2940,7 @@ public static Value Method(this Value v, nint i) {
         throw panic("reflect: Method on nil interface value");
     }
     var bound = GoReflect.GoMethodValue(st, (int)i, recv);
-    return makeTypedValue(bound, bound.GetType(), null, v.flag.ro());
+    return withFuncType(makeTypedValue(bound, bound.GetType(), null, v.flag.ro()), GoReflect.CarriedSignature(bound));
 }
 
 // CallSlice is unimplemented on the bridge, and its named next consumer is RETIRED as measured
@@ -2963,7 +2993,7 @@ public static slice<Value> CallSlice(this Value v, slice<Value> @in) {
     // The marshalled slice itself is the tail: Go's CallSlice hands the callee the caller's slice, so
     // element writes in the callee are visible through it (golib InvokeVariadicSlice keeps the header).
     object? tail = marshalCallArg(@in[fixedCount], ins[^1], op: "CallSlice");
-    return callResults(GoReflect.InvokeVariadicSlice(del, args, tail), outs);
+    return callResults(GoReflect.InvokeVariadicSlice(del, args, tail), outs, v.typ_);
 }
 
 } partial class reflect_package {
@@ -2994,6 +3024,21 @@ internal static GoChanDir[]? chanDirChainOfReflectType(Type typ) {
 internal static GoChanDir chanDirOfReflectType(Type typ) {
     var (rt, ok) = typ._<ж<rtype>>(ᐧ);
     return ok && rt != nil && rt.Value.t.chanDirChain is { Length: > 0 } chain ? chain[0] : GoChanDir.Unstamped;
+}
+
+// funcPointerType is the descriptor of a pointer to typ, a func type with a length or a direction in its signature or a
+// pointer to one, or null for any other type.
+private static ж<abi.Type>? funcPointerType(Type typ) {
+    var (rt, ok) = typ._<ж<rtype>>(ᐧ);
+    if (!ok || rt == nil || rt.Value.t.sysType is not { } st) {
+        return null;
+    }
+    GoSigDims? cargo = GoReflect.KindOf(st) switch {
+        GoReflect.Func => abi.pointerToFunc(funcSignatureOf(rt.Value.t)),
+        GoReflect.Pointer => rt.Value.t.funcSig,
+        _ => null
+    };
+    return cargo is null ? null : abi.synthType(typeof(ж<>).MakeGenericType(st), null, null, null, null, null, null, cargo);
 }
 
 // keyDimsOfReflectType recovers the descriptor's carried map-KEY dims (non-identity cargo) — the
@@ -3482,6 +3527,9 @@ internal static Type Elem(this ж<rtype> Ꮡt) {
     // element's; a defined `type SM []map[[2]int]bool` is stamped [2]).
     nint[]? elemKeyDims = throughPointer || kind == GoReflect.Slice || kind == GoReflect.Array || kind == GoReflect.Chan
         ? Ꮡt.Value.t.keyDims : null;
+    if (throughPointer && abi.funcPointee(GoReflect.ElementType(st), Ꮡt.Value.t.funcSig) is { } func) {
+        return toType(func);
+    }
     return toType(abi.synthType(GoReflect.ElementType(st), elemDims, null, elemChanDirChain, elemKeyDims));
 }
 
@@ -4275,6 +4323,9 @@ private static ж<abi.Type> structFieldDescriptor(GoReflect.GoFieldInfo f) {
     // function's own header gives: the identity walk and the abi.StructType a caller reads are
     // built from ONE rule, and a carrier applied to only one of them would make two descriptors
     // for one field disagree about its name.
+    if (kind == GoReflect.Func && f.FuncSignature is { } signature) {
+        return abi.funcPositionType(f.Type, null, GoChanDir.Unstamped, signature);
+    }
     return abi.synthType(f.DescriptorSelf ?? f.Type, dims, null, fieldChain, keyDims);
 }
 
@@ -4287,7 +4338,7 @@ public static Type PointerTo(Type t) {
         throw panic("reflect: PointerTo of non-synthesized type");
     }
     // AOT-CONSTRUCT: type-only -- P5's linux-x64 Native AOT probe (2026-12-09) passed PointerTo over a value-type struct nothing else instantiates
-    return toType(abi.synthType(typeof(ж<>).MakeGenericType(st), arrayDimsOfReflectType(t), null, chanDirOfReflectType(t), keyDimsOfReflectType(t)));
+    return toType(funcPointerType(t) ?? abi.synthType(typeof(ж<>).MakeGenericType(st), arrayDimsOfReflectType(t), null, chanDirOfReflectType(t), keyDimsOfReflectType(t)));
 }
 
 // PtrTo is the deprecated spelling of PointerTo. (The auto form already delegates; kept auto.)

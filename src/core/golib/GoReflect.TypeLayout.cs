@@ -2480,7 +2480,10 @@ public static partial class GoReflect
     /// unpopulated, and a dims-less array descriptor is a state the bridge already handles.
     /// </para>
     /// </remarks>
-    public static nint[]?[]? FuncParamDims(object? funcValue)
+    public static nint[]?[]? FuncParamDims(object? funcValue) =>
+        CarriedSignature(funcValue) is { } carried ? GoSigDims.UnionDims(carried.Ins, methodParamDims(funcValue)) : methodParamDims(funcValue);
+
+    private static nint[]?[]? methodParamDims(object? funcValue)
     {
         if (funcValue is not Delegate d || GoFuncPair.Underlying(d).Method is not { } method)
             return null;
@@ -2495,6 +2498,42 @@ public static partial class GoReflect
 
         return recordedParamDims(method);
     }
+
+    // The signature a func value was given where its static type was known: at its conversion to an interface, or when
+    // reflect bound a method. Each reader joins it with the records of the value's method, since the static type can say less:
+    // `func(T, [2]int)` in a generic function has no length for T.
+    private static readonly ConditionalWeakTable<Delegate, GoSigDims> s_carriedSignatures = [];
+
+    /// <summary>Gives <paramref name="func"/> the lengths and directions of its Go type.</summary>
+    public static void CarrySignature(Delegate func, GoSigDims signature)
+    {
+        if (!s_carriedSignatures.TryGetValue(func, out GoSigDims? known) || known.Text != signature.Text)
+            s_carriedSignatures.AddOrUpdate(func, signature);
+    }
+
+    /// <summary>The signature of <see cref="CarrySignature"/>, or of a nil func's carrier, or null.</summary>
+    public static GoSigDims? CarriedSignature(object? funcValue) => funcValue switch
+    {
+        NilFuncValue nil => nil.Signature,
+        Delegate func => s_carriedSignatures.TryGetValue(func, out GoSigDims? signature) ? signature : null,
+        _ => null
+    };
+
+    // The signature of the func type a pointer points at, given where the pointer's static type was known, `Ꮡf.OrTypedNil("func([2])")`.
+    private static readonly ConditionalWeakTable<object, GoSigDims> s_pointeeSignatures = [];
+
+    /// <summary>Gives <paramref name="pointer"/>, a pointer to a func, the lengths and directions of that func's Go type.</summary>
+    public static void CarryPointeeSignature(object pointer, GoSigDims signature)
+    {
+        if (!s_pointeeSignatures.TryGetValue(pointer, out _))
+            s_pointeeSignatures.AddOrUpdate(pointer, signature);
+    }
+
+    /// <summary>
+    /// The signature of <see cref="CarryPointeeSignature"/>, or of a nil pointer to a func type (<see cref="ж{T}.NilBoxOfFunc"/>), or null.
+    /// </summary>
+    public static GoSigDims? PointeeSignature(object? pointer) =>
+        pointer is null ? null : pointer is IGoFuncPointer nil ? nil.Signature : s_pointeeSignatures.TryGetValue(pointer, out GoSigDims? signature) ? signature : null;
 
     /// <summary>
     /// The per-parameter Go array dimensions of the <paramref name="index"/>'th method of
@@ -2529,7 +2568,7 @@ public static partial class GoReflect
 
         return sig?.NestedIns is null || recorded == method
             ? sig
-            : new GoSigDims(null, sig.Outs, alignToEnd(sig.NestedIns, method.GetParameters().Length), sig.NestedOuts);
+            : new GoSigDims(null, sig.Outs, alignToEnd(sig.NestedIns, method.GetParameters().Length), sig.NestedOuts, sig.InDirs, sig.OutDirs);
     }
 
     private static readonly ConcurrentDictionary<MethodInfo, MethodInfo> s_recordedMethods = new();
@@ -2665,6 +2704,12 @@ public static partial class GoReflect
     /// </remarks>
     public static GoSigDims? FuncSigDims(object? funcValue)
     {
+        GoSigDims? carried = CarriedSignature(funcValue);
+        return carried is null ? methodSignature(funcValue) : GoSigDims.Union(carried, methodSignature(funcValue));
+    }
+
+    private static GoSigDims? methodSignature(object? funcValue)
+    {
         if (funcValue is not Delegate d || GoFuncPair.Underlying(d).Method is not { } method)
             return null;
 
@@ -2721,7 +2766,7 @@ public static partial class GoReflect
             nested[i] = GoSigDims.Parse(text);
         }
 
-        return nested is null && results is null ? null : new GoSigDims(null, results?.Outs, nested, results?.NestedOuts);
+        return nested is null && results is null ? null : new GoSigDims(null, results?.Outs, nested, results?.NestedOuts, results?.InDirs, results?.OutDirs);
     }
 
     // -------- func signature channel directions ([GoSigChanDir], NEW-1b) --------
@@ -2740,6 +2785,12 @@ public static partial class GoReflect
     /// </remarks>
     public static (GoChanDir[]? ins, GoChanDir[]? outs) FuncChanDirs(object? funcValue)
     {
+        (GoChanDir[]? ins, GoChanDir[]? outs) = methodChanDirs(funcValue);
+        return CarriedSignature(funcValue) is { } carried ? (carried.InDirs ?? ins, carried.OutDirs ?? outs) : (ins, outs);
+    }
+
+    private static (GoChanDir[]? ins, GoChanDir[]? outs) methodChanDirs(object? funcValue)
+    {
         if (funcValue is not Delegate outer || outer.GetType().GetMethod("Invoke") is not { } invoke)
             return (null, null);
 
@@ -2750,20 +2801,22 @@ public static partial class GoReflect
         if (method.GetParameters().Length != invoke.GetParameters().Length)
             return (null, null);
 
-        return MethodSigChanDirs(method);
+        // A declared func's directions have a record, and a func literal states its own ([return: GoSigDims("func(<-)")]).
+        (GoChanDir[]? ins, GoChanDir[]? outs) recorded = MethodSigChanDirs(method);
+        return recorded is (null, null) && recordedParamSigs(method) is { } sig ? (sig.InDirs, sig.OutDirs) : recorded;
     }
 
     /// <summary>
     /// The channel direction of each parameter the func value <paramref name="func"/> is called with, a method's that is
     /// bound to its receiver too: <see cref="GoChanDir.Both"/> for one that takes no direction. Null when they are not
-    /// known, as of a func literal, which has no record.
+    /// known, as of a func literal that states no direction.
     /// </summary>
     public static GoChanDir[]? CalleeChanDirs(Delegate func)
     {
         Delegate callee = GoFuncPair.Underlying(func);
         MethodInfo method = s_boundMethods.TryGetValue(callee, out MethodInfo? bound) ? bound : callee.Method;
         MethodInfo recorded = recordedMethod(method);
-        GoChanDir[]? dirs = MethodSigChanDirs(method).ins ?? MethodSigChanDirs(recorded).ins;
+        GoChanDir[]? dirs = MethodSigChanDirs(method).ins ?? MethodSigChanDirs(recorded).ins ?? recordedParamSigs(method)?.InDirs;
 
         // A declared func or method, and an interface's, has a record when one of its channels has a direction. The class of
         // a package is static; a lambda's, and an adapter's, is not.

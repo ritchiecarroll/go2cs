@@ -17,7 +17,7 @@ namespace go;
 /// function's own array results as <c>func()(</c> slots <c>)</c>: <c>[return: GoSigDims("func()([3])")] array&lt;nint&gt; () =&gt; …</c>
 /// (ReturnValue target, COORD ruling 2026-12-06T21:45Z); only the out half of that text is read.
 /// </summary>
-[AttributeUsage(AttributeTargets.Parameter | AttributeTargets.ReturnValue, AllowMultiple = false, Inherited = false)]
+[AttributeUsage(AttributeTargets.Parameter | AttributeTargets.ReturnValue | AttributeTargets.Field, AllowMultiple = false, Inherited = false)]
 [EditorBrowsable(EditorBrowsableState.Never)] public sealed class GoSigDimsAttribute(string signature) : Attribute
 {
     /// <summary>The signature dims text.</summary>
