@@ -4738,6 +4738,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckSameNamedImportAlias() => CheckTarget("SameNamedImportAlias");
 
     [TestMethod]
+    public void CheckTypeNamedAsPackage() => CheckTarget("TypeNamedAsPackage");
+
+    [TestMethod]
     public void CheckUnsafeSliceArrayPointer() => CheckTarget("UnsafeSliceArrayPointer");
 
     [TestMethod]

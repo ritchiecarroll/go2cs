@@ -4741,6 +4741,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckSameNamedImportAlias() => CheckTarget("SameNamedImportAlias");
 
     [TestMethod]
+    public void CheckTypeNamedAsPackage() => CheckTarget("TypeNamedAsPackage");
+
+    [TestMethod]
     public void CheckUnsafeSliceArrayPointer() => CheckTarget("UnsafeSliceArrayPointer");
 
     [TestMethod]
