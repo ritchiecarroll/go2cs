@@ -245,9 +245,14 @@ that hides a pointer from Go's escape analysis, `x := uintptr(p); return unsafe.
 value or a parameter with the address of a pointer variable: `segmentio/encoding/json` does so when it marshals a map or a
 pointer to a struct. If that variable holds the word of a map or a channel, `*(*map[string]any)(p)` reads a wrong map, and
 `*(*chan int)(p)` a wrong channel, in 1.26.11.1 too. Written in one expression, `noescape(unsafe.Pointer(&x))`, the load is right.
+
+**Fixed in the next go2cs release**: the load and the store reach the variable there. A read of the variable as a map or a
+channel is refused by name there, through a number and in the direct form, `*(*map[string]any)(unsafe.Pointer(&x))`. Read the
+word first, `*(*unsafe.Pointer)(unsafe.Pointer(&x))`, or keep the map in a variable of its own type.
 <!-- 2026-12-24 (P5, 20261224T041626Z, linux/amd64 at f335ab415f): Go 7; 1.26.11.1 panics by name; here 140065337509224. A refusal
      by the block of the heap (b5a190eace) was left out: the A reviewer measured that it refuses 12 of 18 loads and stores that
-     are right, an element of a []uintptr among them. January: an exact rule. -->
+     are right, an element of a []uintptr among them. Same day, claude/p5-jan-pointer-number (J131): the number of a pointer to
+     something that holds a reference is its order token; row PointerVariableNumbers. -->
 <!-- 2026-12-07, claude/i9-newat-cross (I9-NEWAT-CROSS, COORD ruling): the reinterpret arm reads a carried source
      through GoReflect.TryConvertPointer; a bare number has no source to view, so NewAt's last arm is still the zero
      box. Filed by COORD as I9-NEWAT-BARE; the coordinator opens its issue on the release day that publishes it.

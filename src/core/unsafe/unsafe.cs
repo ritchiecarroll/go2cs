@@ -533,7 +533,17 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         // box (the ==/!= operators above treat both as nil); its uintptr value is 0 in both cases.
         // Reading .Value off a nil-constructed box would instead panic with a nil dereference —
         // which is what `atomic.StorePointer(&slot.typ, nil)` followed by a reload used to do.
-        return value is null || value.IsNull ? (uintptr)0 : value.Value;
+        if (value is null || value.IsNull)
+            return (uintptr)0;
+
+        // FromBox stores the address its storage has now. Nothing holds a Go value that has references still, and the number
+        // may be converted back when the pointer is gone (`x := uintptr(p); return unsafe.Pointer(x ^ 0)`, noescape): read as an
+        // address, the .NET reference there is no word of Go's. Its number is its order token, the one `unsafe.Pointer(&v)`
+        // and `%p` answer for the same pointer, which converts back to the pointer itself.
+        if (value.m_retainedSource is IGoReflectBox { StorageKind: PointerStorage.None } box and not IUnsafePointer && NamesAManagedSourceByAddress(value, out _))
+            return (uintptr)box.NativeArgumentAddress();
+
+        return value.Value;
     }
 
     public static implicit operator Pointer(void* value) {

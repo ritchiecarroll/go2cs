@@ -942,7 +942,7 @@ So the run-time form answers through **`GoReflect.TryGoSizeOf`** — the same Go
 reflection bridge already stamps into a descriptor's `Size_`, and the same one `reflect.Type.Size()`
 reads:
 
-<!-- source: src/core/unsafe/unsafe.cs:2263-2271 -->
+<!-- source: src/core/unsafe/unsafe.cs:2273-2281 -->
 ```csharp
 public static uintptr Sizeof<T>(T x) {
     // TryGoSizeOf answers derivability separately from the size, which matters here: the old
@@ -2011,13 +2011,39 @@ internal static ж<bool> boolFieldAddr(ж<types.Config> conf, @string name) {
 }
 ```
 
-The conversion back, `@unsafe.Pointer.To<T>`, is the number conversion: it and `ж<T>`'s `explicit operator ж<T>(uintptr)` share one body, `ж<T>.FromNumber`. <!-- src/core/unsafe/unsafe.cs:767 `return ж<T>.FromNumber(number, p.m_retainedSource);` (To<T>(Pointer? p), after the pointer-variable view, which answers only for T = unsafe.Pointer); src/core/golib/ж.cs:1227 `return FromNumber(value, carried: null);` (the uintptr operator). The sample spelled the cast (ж<bool>)(uintptr)(…) until the interior-pointer cut (837a413fdc); the .4 -tests regen moved the cited test file to the new spelling. --> That body builds a **native-address** box over whatever number it is handed (`m_nativeAddr`), so the `.Value` store writes a `bool` at the numeric value of an order token — an access violation when that page is not mapped, and silent heap corruption when it is. Without the table below it kills `go/types`' converted test host outright at the first test that reaches the idiom, `TestCheck/blank.go`; the fault arrives as a bare `System.AccessViolationException` in `testFilesImpl` with no frame below it, because the faulting store is inlined at the call site. <!-- with 542 verdicts behind it, when measured -->
+The conversion back, `@unsafe.Pointer.To<T>`, is the number conversion: it and `ж<T>`'s `explicit operator ж<T>(uintptr)` share one body, `ж<T>.FromNumber`. <!-- src/core/unsafe/unsafe.cs:777 `return ж<T>.FromNumber(number, p.m_retainedSource);` (To<T>(Pointer? p), after the pointer-variable view, which answers only for T = unsafe.Pointer); src/core/golib/ж.cs:1227 `return FromNumber(value, carried: null);` (the uintptr operator). The sample spelled the cast (ж<bool>)(uintptr)(…) until the interior-pointer cut (837a413fdc); the .4 -tests regen moved the cited test file to the new spelling. --> That body builds a **native-address** box over whatever number it is handed (`m_nativeAddr`), so the `.Value` store writes a `bool` at the numeric value of an order token — an access violation when that page is not mapped, and silent heap corruption when it is. Without the table below it kills `go/types`' converted test host outright at the first test that reaches the idiom, `TestCheck/blank.go`; the fault arrives as a bare `System.AccessViolationException` in `testFilesImpl` with no frame below it, because the faulting store is inlined at the call site. <!-- with 542 verdicts behind it, when measured -->
 
 The information needed to do better is never actually lost. `reflect.Value.Addr` surfaces the **real aliasing box** — an addressable Value already carries `addrBox`, minted by `GoReflect.FieldAliasBox` — and only the projection to a scalar discards it. So golib's `ManagedPointerTokens` (`golib/ж.PointerTokens.cs`) remembers the association the projection drops: the token that was handed out, and the box it named. `reflectPointerToken` registers on the way out, and the `uintptr → ж<T>` operator consults the table **first**, so a token that came from there recovers its own box and aliases the original storage exactly as Go's pointer would. Everything else keeps the native-address route.
 
 Two properties are deliberate. **The token VALUE does not change.** The obvious alternative — minting self-identifying handles from a reserved numeric range — would also change what `%p` prints and what order pointer-keyed maps print in, because for a reference-bearing pointee those read the very same token; carrying the association out of band instead leaves every existing observable byte-identical, and costs one dictionary probe on a conversion that was already allocating an object. **Entries are weak, and verified on resolve**: the table must never be the reason a box stays alive, and a resolve re-derives the box's current token and requires equality, so a stale entry cannot answer. The type-descriptor path (`typeDescriptorOrderToken`, which packs type NAMES so fmtsort orders them lexically) returns before registration and is untouched — those tokens are shared by every descriptor with the same name and are not identities to recover.
 
 Corpus footprint of the idiom: in all of GOROOT it is `go/types`' `check_test.go` (bool and string), its `cmd/compile/internal/types2` twin, and four descriptor-walking sites in `reflect/type.go`; `sync/atomic`'s two uses only test alignment (`p&7 != 0`) and never dereference. (Guarded by the `ReflectFieldAddrWrite` behavioral **output** test — writes to a bool, a string and an int field through `Addr().UnsafePointer()`, each read back through the ORIGINAL struct to prove aliasing rather than a detached copy, two derivations of one field compared for pointer equality, and the untouched neighbours asserted unchanged, all vs `go run`. It faults with an access violation on pre-fix golib.)
+
+### The number of a pointer to something that holds a pointer is its order token
+
+Go's helper that hides a pointer from the escape analysis (`internal/abi.NoEscape`, and copies of it in reflect2 and
+`segmentio/encoding`) takes the number out of an `unsafe.Pointer` and puts it back:
+
+<!-- source: src/tests/Behavioral/PointerVariableNumbers/main.go:16 -->
+```go
+func noescape(p unsafe.Pointer) unsafe.Pointer { x := uintptr(p); return unsafe.Pointer(x ^ 0) }
+```
+
+`unsafe.Pointer(&v)` is `@unsafe.Pointer.FromBox(Ꮡv)`, which carries the box of `v` beside the address `v` has at that
+moment. Converting that pointer to a `uintptr` leaves the box behind. For a `v` that holds a reference, such as an
+`unsafe.Pointer` variable, a `*T` field or an element of a `[]*T`, the address is no use as a number: nothing holds `v` still,
+and what lies there is a .NET reference, which a load took for a word of Go's. So `implicit operator uintptr(Pointer)` answers
+the number the box itself answers, `(uintptr)Ꮡv`: the order token for such a pointee, registered, or the held address of an
+array of plain elements. One pointer has one number by every route, it does not change after a collection, and it converts back
+to `v`'s own box, or by token arithmetic to a field or a sibling element.
+
+The rule asks what the pointer points at and nothing else. A pointer to a word without a reference in it, an element of a
+`[]uintptr`, a `uintptr` field beside a pointer field, a global `[4]uintptr`, keeps the address it had. A view the direct form
+refuses, such as an `unsafe.Pointer` variable that holds a map's word read as `*map[K]V`, is refused by the same name through
+the number.
+
+Guarded by `tests/Behavioral/PointerVariableNumbers`, about fifty reads and writes through such a number: a variable, a field
+and an element, before and after collections, and plain words after them.
 
 ### Converting back as ANOTHER layout-identical type answers the direct reinterpret's view
 
