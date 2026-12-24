@@ -745,11 +745,11 @@ package is still converted.
 
 | Module | What is refused | Code |
 |:--|:--|:--|
-| `github.com/antlr4-go/antlr/v4` | the package itself, so also what imports it, directly or not: `cel-go`'s parser, `k8s.io/apiserver` from `pkg/server` to `pkg/admission`, and `controller-runtime`'s `pkg/metrics/filters` | `GO2CS2013` |
+| `github.com/urfave/cli/v3` | a program that uses one of its flag types, `StringFlag` or another; the package itself converts. Version 2 converts and runs as in Go | `GO2CS2013` |
 
-**Cause.** `GO2CS2013` is a shape of generic code that go2cs cannot write in C# yet ([diagnostic codes](DiagnosticCodes.md)): in
-`antlr`, a generic type that calls its type parameter's methods, used through a pointer as the type argument of another such
-generic: `NewJStore[*DFAState, *ObjEqComparator[*DFAState]]`.
+**Cause.** `GO2CS2013` is a shape of generic code that go2cs cannot write in C# yet ([diagnostic codes](DiagnosticCodes.md)): a flag of
+`cli` is a `FlagBase[string, StringConfig, stringValue]`, and the type argument `stringValue` is not exported, so the C# of
+another package cannot name it.
 
 `ariga.io/atlas/schemahcl`, which ent's migrations use, converts but does not build: `error CS1503` at two lines of
 `spec.cs`, where a value of another package's named struct type goes into a field that a third package declares with an
@@ -769,7 +769,7 @@ Go.
 `testify`, `google/uuid`, `cobra`, `golang.org/x/crypto`, `google.golang.org/protobuf`, `pkg/errors`, `logrus`,
 `golang.org/x/net`, `google.golang.org/grpc`, `viper`, `gin`, `zap`, `yaml.v3`, `yaml.v2`, `client_golang`, `k8s.io/apimachinery`, `k8s.io/api`,
 `golang.org/x/sync`, `godotenv`, `golang/protobuf`, `gorilla/mux`, `golang.org/x/sys`, `lib/pq`,
-`gorilla/websocket` and `k8s.io/client-go`. Building is not the same as behaving like Go: the modules whose own tests are verified are in
+`gorilla/websocket`, `antlr4-go/antlr/v4` and `k8s.io/client-go`. Building is not the same as behaving like Go: the modules whose own tests are verified are in
 [Validated Modules](ValidatedModules.md).
 
 **Modules that need care.** `golang.org/x/net` and `golang.org/x/sys` build, but some of their own tests for socket

@@ -3371,6 +3371,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckPointerToPointer() => CheckTarget("PointerToPointer");
 
     [TestMethod]
+    public void CheckPointerToWitnessedGeneric() => CheckTarget("PointerToWitnessedGeneric");
+
+    [TestMethod]
     public void CheckPointerUnionNilCompare() => CheckTarget("PointerUnionNilCompare");
 
     [TestMethod]

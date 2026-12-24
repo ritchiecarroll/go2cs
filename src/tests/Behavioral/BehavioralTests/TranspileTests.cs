@@ -3421,6 +3421,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckPointerToPointer() => CheckTarget("PointerToPointer");
 
     [TestMethod]
+    public void CheckPointerToWitnessedGeneric() => CheckTarget("PointerToWitnessedGeneric");
+
+    [TestMethod]
     public void CheckPointerUnionNilCompare() => CheckTarget("PointerUnionNilCompare");
 
     [TestMethod]
