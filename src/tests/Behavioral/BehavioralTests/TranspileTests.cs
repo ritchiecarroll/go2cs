@@ -3868,6 +3868,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckRuntimeCallerFrames() => CheckTarget("RuntimeCallerFrames");
 
     [TestMethod]
+    public void CheckRuntimeLinknamePull() => CheckTarget("RuntimeLinknamePull");
+
+    [TestMethod]
     public void CheckSealedRivalSignature() => CheckTarget("SealedRivalSignature");
 
     [TestMethod]
