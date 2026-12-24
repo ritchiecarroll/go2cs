@@ -720,6 +720,10 @@ func (v *Visitor) methodValueReceiverCopyType(selectorExpr *ast.SelectorExpr) ty
 		return nil
 	}
 
+	if copyType := v.typeParamReceiverCopyType(selectorExpr); copyType != nil {
+		return copyType
+	}
+
 	method, ok := sel.Obj().(*types.Func)
 
 	if !ok {
@@ -790,7 +794,8 @@ func (v *Visitor) methodValueReceiverCopy(selectorExpr *ast.SelectorExpr, saved 
 func (v *Visitor) deferGoReceiverCopy(call *ast.CallExpr, recvArg string) string {
 	selectorExpr, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr)
 
-	if !ok || v.methodValueReceiverCopyType(selectorExpr) == nil {
+	// The callee's own rendering has a type parameter's copy already (convSelectorExpr, deferGoCallSelector).
+	if !ok || v.methodValueReceiverCopyType(selectorExpr) == nil || strings.HasSuffix(recvArg, "."+ValueCopyMethod+"()") {
 		return recvArg
 	}
 
@@ -810,6 +815,36 @@ func (v *Visitor) deferGoReceiverNeedsCopy(call *ast.CallExpr) bool {
 	selectorExpr, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr)
 
 	return ok && v.methodValueReceiverCopyType(selectorExpr) != nil
+}
+
+// typeParamReceiverCopyType is the type of the value a constraint's method is selected on, `x.show` with x of a type
+// parameter T, where that value can hold an array: C# boxes it for the method group, and the box shares the array with x.
+// Nil for every other selector, and for a type parameter that is erased to a pointer.
+func (v *Visitor) typeParamReceiverCopyType(selectorExpr *ast.SelectorExpr) types.Type {
+	if selection := v.info.Selections[selectorExpr]; selection == nil || selection.Kind() != types.MethodVal {
+		return nil
+	}
+
+	typeParam, isTypeParam := types.Unalias(v.getExprType(selectorExpr.X)).(*types.TypeParam)
+
+	if !isTypeParam || !typeMayNeedValueClone(typeParam) || !v.exprReadsValueNeedingClone(selectorExpr.X) {
+		return nil
+	}
+
+	if _, erased := pointerMethodCore(typeParam); erased {
+		return nil
+	}
+
+	return typeParam
+}
+
+// deferGoTypeParamThunkReceiver reports whether a deferred or spawned call selects a constraint's method on a type
+// parameter's value that can hold an array (typeParamReceiverCopyType), and is written as a thunk: the thunk would read the
+// value when it runs, through a capture copy that shares the array, so the receiver takes the `ᴛ0` snapshot.
+func (v *Visitor) deferGoTypeParamThunkReceiver(call *ast.CallExpr, thunk bool) bool {
+	selectorExpr, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr)
+
+	return ok && thunk && v.typeParamReceiverCopyType(selectorExpr) != nil
 }
 
 // pointerExprRendersAsBox reports whether a pointer-typed expression renders as its ж box, so a value method or a
@@ -1575,7 +1610,7 @@ func (v *Visitor) genericWindowNodeWrites(n ast.Node, window readWindow, typePar
 			return true
 		}
 
-		if index, isIndex := ast.Unparen(target).(*ast.IndexExpr); typeParamElements && isIndex && typeIsTypeParam(v.getExprType(index.X)) {
+		if typeParamElements && v.storesInTypeParamArray(target) {
 			return true
 		}
 
@@ -1605,12 +1640,57 @@ func (v *Visitor) genericWindowNodeWrites(n ast.Node, window readWindow, typePar
 	case *ast.IncDecStmt:
 		return storeWrites(node.X)
 	case *ast.RangeStmt:
+		// A range over a channel receives from it, and what another goroutine wrote before it sent or closed is seen then.
+		if rangesOverChannel(v.getExprType(node.X)) {
+			return true
+		}
+
 		if node.Tok == token.ASSIGN {
 			return storeWrites(node.Key) || storeWrites(node.Value)
 		}
 	}
 
 	return false
+}
+
+// storesInTypeParamArray reports whether a store into target writes inside a type parameter's array, at any step of the way
+// down: `x[0] = 7`, `x[0][1] = 7` with `E ~[2][2]int`, `x.V[0].n = 7`.
+func (v *Visitor) storesInTypeParamArray(target ast.Expr) bool {
+	for {
+		switch t := ast.Unparen(target).(type) {
+		case *ast.IndexExpr:
+			if typeIsTypeParam(v.getExprType(t.X)) {
+				return true
+			}
+
+			target = t.X
+		case *ast.SelectorExpr:
+			target = t.X
+		default:
+			return false
+		}
+	}
+}
+
+// rangesOverChannel reports whether t, a range statement's operand, is a channel, or a type parameter for one.
+func rangesOverChannel(t types.Type) bool {
+	if t == nil {
+		return false
+	}
+
+	if _, isTypeParam := types.Unalias(t).(*types.TypeParam); isTypeParam {
+		for _, term := range typesOfTypeSet(t) {
+			if _, isChan := term.Underlying().(*types.Chan); isChan {
+				return true
+			}
+		}
+
+		return false
+	}
+
+	_, isChan := t.Underlying().(*types.Chan)
+
+	return isChan
 }
 
 // hasArrayCore reports whether t is an array, or a type parameter whose constraint's core type is one.

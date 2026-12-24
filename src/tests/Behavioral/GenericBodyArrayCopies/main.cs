@@ -436,7 +436,7 @@ internal static void deferRecv<T>(T a, Action w, ж<@string> @out)
 {
     a = a.ΔCopy();
 
-    defer(a.Put, @out, ref ᒐ);
+    defer(a.ΔCopy().Put, @out, ref ᒐ);
     w();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
@@ -445,7 +445,7 @@ internal static void deferBoundRecv<T>(slice<T> s, Action w, ж<@string> @out)
 {
     var x = s[0].ΔCopy();
     var xʗ1 = x;
-    defer(xʗ1.Put, @out, ref ᒐ);
+    defer(xʗ1.ΔCopy().Put, @out, ref ᒐ);
     w();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
@@ -816,6 +816,7 @@ internal static void main() {
     constraintCopies();
 
     laterWrites();
+    deferredReceivers();
 }
 
 } // end main_package

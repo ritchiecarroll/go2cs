@@ -66,7 +66,7 @@ internal static B direct<A, B>(A a)
 {
     a = a.ΔCopy();
 
-    return builtin.structcast<A, B>(a);
+    return builtin.structcast<A, B>(a).ΔCopy();
 }
 
 internal static T @double<T>(T v)

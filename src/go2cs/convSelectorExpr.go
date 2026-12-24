@@ -2295,6 +2295,14 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 		}
 	}
 
+	// The callee of a `defer` or `go` statement selected on a type parameter's value: the method group boxes the value at the
+	// statement, as a method value's above does, and takes the same copy.
+	if selectorExpr == v.deferGoCallSelector {
+		if copyType := v.typeParamReceiverCopyType(selectorExpr); copyType != nil && v.shapeWitnessReceiverCall(selectorExpr.X) == "" {
+			return fmt.Sprintf("%s.%s", appendValueClone(v.convExpr(selectorExpr.X, nil), copyType), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
+		}
+	}
+
 	// The callee of a `defer` or `go` statement, promoted from an interface two or more embeds down: the method group
 	// binds over the interface itself, so a nil one panics at the statement (deferNilInterface.go).
 	if selectorExpr == v.deferGoCallSelector {

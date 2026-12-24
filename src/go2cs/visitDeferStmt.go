@@ -275,6 +275,10 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 		interfaceGroup, recvSnapshot = interfaceCalleeForm(paramCount, renderLambdaParams, variadicCallee)
 	}
 
+	if v.deferGoTypeParamThunkReceiver(deferStmt.Call, paramCount > 0 && renderLambdaParams || paramCount == 0 && (hasResults || variadicCallee)) {
+		interfaceGroup, recvSnapshot = false, true
+	}
+
 	// A callee that is a function VALUE the thunk would read at unwind -- a call (`defer getf()("x", xs...)`), a field,
 	// an element, a dereference, a package-level variable -- is read at the statement in Go: it takes the `ᴛ0` slot as
 	// a spread's func value does (`defer(ᴛ0 => ᴛ0(), getv(), ref ᒐ)` at arity zero). The method-group form, and the

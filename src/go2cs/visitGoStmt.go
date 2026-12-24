@@ -237,6 +237,10 @@ func (v *Visitor) visitGoStmt(goStmt *ast.GoStmt) {
 		}
 	}
 
+	if v.deferGoTypeParamThunkReceiver(goStmt.Call, paramCount > 0 && renderLambdaParams || paramCount == 0 && (hasResults || variadicCallee)) {
+		interfaceGroup, recvSnapshot = false, true
+	}
+
 	// A callee that is a function VALUE (`go getw()("x", xs...)`, `go h.f(xs...)`) is read on the current goroutine in
 	// Go -- exact mirror of the callee snapshot in visitDeferStmt.
 	if !recvSnapshot && v.calleeIsLateValue(goStmt.Call) {

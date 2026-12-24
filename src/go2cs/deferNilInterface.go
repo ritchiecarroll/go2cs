@@ -78,8 +78,8 @@ func (v *Visitor) dropInterfaceGroupCapture(stmt ast.Stmt, call *ast.CallExpr) {
 
 // witnessReceiverSnapshot moves the receiver of a deferred or spawned call through a shape witness into the thunk's `ᴛ0`
 // slot, `defer(ᴛ0 => TΔcloser.Close(ᴛ0), Ꮡb.Value.c, ref ᒐ)`: Go evaluates b.c at the statement, and the thunk would read
-// it when it runs. An identifier is copied by the statement's capture copy already. It returns the snapshot, "" for any
-// other call, and the thunk's call.
+// it when it runs. An identifier is copied by the statement's capture copy already, unless its value can hold an array, which
+// that copy shares. It returns the snapshot, "" for any other call, and the thunk's call.
 func (v *Visitor) witnessReceiverSnapshot(call *ast.CallExpr, rendered string) (string, string) {
 	selector, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr)
 
@@ -87,7 +87,7 @@ func (v *Visitor) witnessReceiverSnapshot(call *ast.CallExpr, rendered string) (
 		return "", rendered
 	}
 
-	if _, isIdent := ast.Unparen(selector.X).(*ast.Ident); isIdent {
+	if _, isIdent := ast.Unparen(selector.X).(*ast.Ident); isIdent && v.typeParamReceiverCopyType(selector) == nil {
 		return "", rendered
 	}
 

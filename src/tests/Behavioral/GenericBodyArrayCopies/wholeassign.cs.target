@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -357,6 +358,59 @@ internal static slice<gate<E>> /*out*/ coreLiteralParam<E>(gate<E> x, gate<E> y)
     return @out;
 }
 
+partial struct point {
+    internal nint x, y;
+}
+
+internal static slice<E> coreNested<E>(E x)
+    where E : /* ~[2][2]int */ IArray<array<nint>>, new()
+{
+    x = x.ΔCopy();
+
+    var o = x.ΔCopy();
+    x[0][1] = 77;
+    return [o.ΔCopy(), x.ΔCopy()];
+}
+
+internal static slice<E> coreNestedField<E>(E x)
+    where E : /* ~[2]go2cs/GenericBodyArrayCopies.point */ IArray<point>, new()
+{
+    x = x.ΔCopy();
+
+    var o = x.ΔCopy();
+    x[1].y = 77;
+    return [o.ΔCopy(), x.ΔCopy()];
+}
+
+internal static slice<E> /*out*/ coreNestedLiteral<E>(E x)
+    where E : /* ~[2][2]int */ IArray<array<nint>>, new()
+{
+    slice<E> @out = default;
+    x = x.ΔCopy();
+
+    func([GoFunc("coreNestedLiteral[...].func1")] (E v) => {
+        v = v.ΔCopy();
+        x[1][0]++;
+        @out = append(@out, v.ΔCopy());
+    })(x);
+    return @out;
+}
+
+internal static slice<E> rangedChannel<E>(ref E v, channel<bool> done) {
+    var o = v.ΔCopy();
+    foreach (var _ᴛ1 in done) {
+    }
+    return [o.ΔCopy()];
+}
+
+internal static slice<E> rangedChannelParam<E>(E v, channel<bool> done) {
+    v = v.ΔCopy();
+
+    foreach (var _ᴛ1 in done) {
+    }
+    return [v.ΔCopy()];
+}
+
 internal static @string shown<E>(this gate<E> x)
     where E : /* ~[2]int */ IArray<nint>, new()
 {
@@ -396,6 +450,27 @@ internal static void laterWrites() {
     var (ᴛ3, ᴛ4) = coreMethodValue(x, y);
     fmt.Println(ᴛ3, ᴛ4);
     fmt.Println("core arguments", x, y);
+    fmt.Println((coreNested(new array<nint>[]{array<nint>([1, 2]), array<nint>([3, 4])}.array())).OrTypedNil(2L, 2L), (coreNestedField(array<point>([new(1, 2), new(3, 4)]))).OrTypedNil(2L), (coreNestedLiteral(new array<nint>[]{array<nint>([1, 2]), array<nint>([3, 4])}.array())).OrTypedNil(2L, 2L));
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("laterWrites.func7")] slice<array<nint>> later(Func<channel<bool>, slice<array<nint>>> f, slice<nint> bufΔ1) {
+        var done = new channel<bool>(0);
+        var started = new channel<bool>(0);
+        var bufʗ1 = bufΔ1;
+        var doneʗ1 = done;
+        var startedʗ1 = started;
+        goǃ([GoFunc("laterWrites.func7.1")] () => {
+            ᐸꟷ(startedʗ1);
+            doneʗ1.ᐸꟷ(true);
+            bufʗ1[0] = 77;
+            close(doneʗ1);
+        });
+        close(started);
+        return f(done);
+    }
+    ref var buf = ref heap<array<nint>>(array<nint>([1, 2]), out var Ꮡbuf);
+    fmt.Println((later([GoFunc("laterWrites.func8")] (channel<bool> done) => rangedChannel(ref (Ꮡbuf).DerefOrNull(), done), buf[..])).OrTypedNil(2L));
+    ref var arg = ref heap<array<nint>>(array<nint>([1, 2]), out var Ꮡarg);
+    var argʗ1 = arg;
+    fmt.Println((later([GoFunc("laterWrites.func9")] (channel<bool> done) => rangedChannelParam(argʗ1, done), arg[..])).OrTypedNil(2L));
 }
 
 } // end main_package

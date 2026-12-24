@@ -663,4 +663,5 @@ func main() {
 	constraintCopies()
 
 	laterWrites()
+	deferredReceivers()
 }

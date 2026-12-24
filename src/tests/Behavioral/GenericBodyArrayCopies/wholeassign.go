@@ -239,6 +239,42 @@ func coreLiteralParam[E ~[2]int](x, y gate[E]) (out []gate[E]) {
 	return
 }
 
+type point struct{ x, y int }
+
+func coreNested[E ~[2][2]int](x E) []E {
+	o := x
+	x[0][1] = 77
+	return []E{o, x}
+}
+
+func coreNestedField[E ~[2]point](x E) []E {
+	o := x
+	x[1].y = 77
+	return []E{o, x}
+}
+
+func coreNestedLiteral[E ~[2][2]int](x E) (out []E) {
+	func(v E) {
+		x[1][0]++
+		out = append(out, v)
+	}(x)
+	return
+}
+
+// The caller writes its array and closes the channel while the function ranges over it.
+func rangedChannel[E any](v *E, done chan bool) []E {
+	o := *v
+	for range done {
+	}
+	return []E{o}
+}
+
+func rangedChannelParam[E any](v E, done chan bool) []E {
+	for range done {
+	}
+	return []E{v}
+}
+
 func (x gate[E]) shown() string { return fmt.Sprint(x) }
 
 func coreMethodValue[E ~[2]int](x, y gate[E]) (string, string) {
@@ -259,4 +295,21 @@ func laterWrites() {
 	fmt.Println(coreSlice(x, y))
 	fmt.Println(coreMethodValue(x, y))
 	fmt.Println("core arguments", x, y)
+	fmt.Println(coreNested([2][2]int{{1, 2}, {3, 4}}), coreNestedField([2]point{{1, 2}, {3, 4}}), coreNestedLiteral([2][2]int{{1, 2}, {3, 4}}))
+	later := func(f func(chan bool) [][2]int, buf []int) [][2]int {
+		done := make(chan bool)
+		started := make(chan bool)
+		go func() {
+			<-started
+			done <- true // the function has bound its copy: it receives now
+			buf[0] = 77
+			close(done)
+		}()
+		close(started)
+		return f(done)
+	}
+	buf := [2]int{1, 2}
+	fmt.Println(later(func(done chan bool) [][2]int { return rangedChannel(&buf, done) }, buf[:]))
+	arg := [2]int{1, 2}
+	fmt.Println(later(func(done chan bool) [][2]int { return rangedChannelParam(arg, done) }, arg[:]))
 }
