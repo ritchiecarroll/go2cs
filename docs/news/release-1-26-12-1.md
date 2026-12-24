@@ -2253,20 +2253,23 @@ does not build or behaves otherwise:
 - **Many well-known libraries run with no change to the converted C#.** For each of these a Go program was converted with
   `-recurse`, built, and compared with the same program under Go; it printed the same. That is a check of the program, not of the
   library's own tests; for those see [Validated modules](../ValidatedModules.md).
-  - *Web and network:* `chi`, `echo`, `fiber`, `gin`, `gorilla/mux`, `gorilla/websocket`, `resty`, `golang-jwt/jwt`, `nats.go`, `go-redis`,
-    `google/go-github`, `aws-sdk-go-v2` (S3), `colly`, `graphql-go`, `casbin`.
-  - *Data:* `gorm`, `ent`, `pgx`, `lib/pq`, `go-sql-driver/mysql`, `squirrel`, `sqlx`, `go-sqlmock`, `bbolt`, `buntdb` (not its spatial index),
-    `ristretto`, `modernc.org/sqlite`, `mattn/go-sqlite3`.
-  - *Command lines and configuration:* `cobra`, `urfave/cli` (v2 and v3), `kong`, `viper`, `validator`, `mapstructure`, `BurntSushi/toml`,
-    `yaml.v3`, `hashicorp/hcl`, `go-cty`, `godotenv`, `sprig`, `afero`, `bubbletea` with `bubbles` and `glamour`,
-    `lipgloss`, `tablewriter`, `fatih/color`.
-  - *Interpreters and parsers:* `mvdan/sh`, `go.starlark.net`, `tengo`, `gopher-lua`, `goja`, `expr-lang/expr`, `cel-go`, `participle`, ANTLR's
-    Go runtime, `goldmark`, `chroma`, `goquery`, `htmlquery`, `bluemonday`, `gjson`, `sjson`, `gojq`,
-    `kin-openapi`, `santhosh-tekuri/jsonschema`.
-  - *Files, images and numbers:* `excelize`, `fpdf`, `imaging`, `fogleman/gg`, `golang.org/x/image`, `klauspost/compress`, `go-git`, `gonum`,
-    `shopspring/decimal`.
-  - *Logging and tools:* `zap`, `zerolog`, `go-hclog`, `pkg/errors`, `google/uuid`, `samber/lo`, `go-cmp`, `golang-lru`, `go-cache`,
-    `robfig/cron`, `golang/mock`, `uber-go/fx`, `go-i18n`, `golang.org/x/text`, OpenTelemetry's SDK.
+  - *Web and network:* `chi`, `echo`, `fiber`, `gin`, `gorilla/mux`, `gorilla/sessions`, `gorilla/websocket`, `rs/cors`, `resty`,
+    `golang-jwt/jwt`, `jwx`, `golang.org/x/oauth2`, `nats.go`, `watermill`, `go-redis`, `google/go-github`, `slack-go`, `aws-sdk-go-v2`
+    (S3), `colly`, `graphql-go`, `casbin`.
+  - *Data:* `gorm`, `ent`, `pgx`, `lib/pq`, `go-sql-driver/mysql`, `squirrel`, `sqlx`, `go-sqlmock`, `bbolt`, `buntdb` (not its spatial
+    index), `ristretto`, `tidwall/btree`, `modernc.org/sqlite`, `mattn/go-sqlite3`, etcd's server.
+  - *Command lines and configuration:* `cobra`, `pflag`, `urfave/cli` (v2 and v3), `kong`, `viper`, `validator`, `mapstructure`,
+    `BurntSushi/toml`, `go-toml`, `yaml.v2`, `yaml.v3`, `goccy/go-yaml`, `ini.v1`, `hashicorp/hcl`, `go-cty`, `godotenv`, `sprig`,
+    `afero`, `bubbletea` with `bubbles` and `glamour`, `lipgloss`, `tablewriter`, `fatih/color`.
+  - *Interpreters and parsers:* `mvdan/sh`, `go.starlark.net`, `tengo`, `gopher-lua`, `goja`, `wazero`, `expr-lang/expr`, `cel-go`,
+    `participle`, ANTLR's Go runtime, `goldmark`, `chroma`, `goquery`, `htmlquery`, `bluemonday`, `minify`, `gjson`, `sjson`,
+    `fastjson`, `buger/jsonparser`, `msgpack`, `ugorji/go/codec`, `gojq`, `kin-openapi`, `santhosh-tekuri/jsonschema`.
+  - *Files, images and numbers:* `excelize`, `fpdf`, `imaging`, `fogleman/gg`, `golang.org/x/image`, `go-qrcode`, `klauspost/compress`,
+    `brotli`, `lz4`, `xz`, `snappy`, `go-git`, `gonum`, `shopspring/decimal`.
+  - *Logging and tools:* `zap`, `zerolog`, `go-hclog`, `lumberjack`, OpenTelemetry's SDK, `prometheus/client_golang`, `pkg/errors`,
+    `google/uuid`, `samber/lo`, `go-cmp`, `golang-lru`, `go-cache`, `ttlcache`, `robfig/cron`, `gocron`, `clockwork`,
+    `cenkalti/backoff`, `ants`, `gofrs/flock`, `gopsutil`, `pquerna/otp`, `go-humanize`, `golang/mock`, `moq`, `uber-go/fx`,
+    `uber-go/dig`, `go-i18n`, `golang.org/x/text`, `golang.org/x/time`.
 
   Programs that still need something are on [Known issues](../KnownIssues.md).
   <!-- 2026-12-23 and 24, by lane, module version and state of this release: C5 (chi v5.5.0, echo v4.16.6, mux v1.8.1, jwt v5.4.0, nats.go
@@ -2275,7 +2278,11 @@ does not build or behaves otherwise:
        starlark, tengo v2.17.0, goldmark v1.8.8, chroma v2.27.0, participle v2.1.4, kong v1.17.0, viper v1.21.0, validator v10.30.6,
        mapstructure v2.6.0, hcl v2.26.0, go-cty v1.20.1, squirrel v1.5.4), R (antlr v4.13.0, cel-go v0.31.0, ent v0.14.6), P6 (cli
        v3.16.2, gojq), P1 (bbolt v1.5.1, zerolog v1.35.1, go-hclog v1.6.3), C2 (fiber v2.52.16, gopher-lua v1.1.2, mock v1.6.0,
-       mysql), C3 (lo v1.53.0), P4 (both SQLite projects). The list by line: COORD's proof/libs-run.md, 16:19Z. -->
+       mysql), C3 (lo v1.53.0), P4 (both SQLite projects). The list by line: COORD's proof/libs-run.md, 16:19Z.
+       22:48Z: the names from the same record that the list did not have: C5 (oauth2, jwx, slack-go, watermill, gocron, clockwork, ttlcache,
+       otp, gopsutil, go-qrcode, ini.v1, ants, brotli, lz4, xz, snappy, client_golang), C2 (cors, pflag, go-humanize, lumberjack, x/time as rows
+       of nugetgo; moq v0.5.3), P1 (backoff v5.0.3, etcd's server v3.7.5), P2 (flock v0.13.0), P5 (sessions, wazero, minify, msgpack, fastjson,
+       jsonparser, btree, codec v1.3.2, go-toml v2, goccy/go-yaml, yaml.v2), C1 (dig v1.19.0). -->
 - **Modules whose tests use testify convert and match Go.** github.com/stretchr/objx (v0.5.2
   and v0.5.3), whose tests use testify, go.yaml.in/yaml/v3 v3.0.5 and github.com/pmezard/go-difflib v1.0.0 are
   validated: each converted test suite matches Go's results (on linux/amd64), and objx's runs convert the testify
