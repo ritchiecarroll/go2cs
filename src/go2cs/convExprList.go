@@ -456,7 +456,7 @@ func (v *Visitor) convExprList(exprs []ast.Expr, prevEndPos token.Pos, callConte
 				resultExpr = v.applyVariadicFuncBoxCast(argType, resultExpr)
 			}
 
-			resultExpr = v.applyTypedNilFuncBox(argType, neverNull, v.funcExprHasNoRecord(expr), resultExpr)
+			resultExpr = v.applyTypedNilFuncBox(argType, neverNull, resultExpr)
 		}
 
 		// The unsafe.Pointer sibling, at the same slots: a nil unsafe.Pointer is a null CLASS

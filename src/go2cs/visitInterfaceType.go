@@ -32,6 +32,12 @@ const TypeT = ShadowVarMarker + "T"
 
 // Handles interface types in context of a TypeSpec
 func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType types.Type, name string, doc *ast.CommentGroup, lifted bool, target *strings.Builder) (interfaceTypeName string) {
+	// A lift can arrive with an empty name, as a struct's can (visitStructType): the operand of a built-in, `make(chan
+	// interface{ Close() error })`, is the argument of a parameter without one. It declared `partial interface  {`.
+	if lifted && name == "" {
+		name = "type"
+	}
+
 	// Consume any pending publicized-type access modifier — an unexported interface used in an
 	// exported signature (e.g. testing's `func MainStart(deps testDeps, …)`) is recorded by the
 	// accessibility pre-pass and must emit `public` or it defaults to `internal` and is less
@@ -473,7 +479,7 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 
 			// A method whose Go name starts with Δ keeps it for golib's method-set matching in a [GoName] stamp, and a
 			// method's array results state their dims on its return value, which golib reads for Method(i).Type.Out(i).
-			goNameStamp := goNameAttr(goMethodName, csMethodName) + returnSigDimsAttribute(signature, true)
+			goNameStamp := goNameAttr(goMethodName, csMethodName) + returnSigDimsAttribute(signature)
 			typeLenDeviation += token.Pos(len(goNameStamp))
 
 			result.WriteString(fmt.Sprintf("%s%s%s%s %s(%s);", innerIndent, goNameStamp, memberModifier, resultSignature, csMethodName, parameterSignature))
@@ -1109,7 +1115,7 @@ func (v *Visitor) writeMergedEmbeddedMethods(result *strings.Builder, interfaceT
 		signature := method.Signature()
 		parameterSignature, _ := v.generateParametersSignature(signature, false)
 
-		result.WriteString(fmt.Sprintf("%s%s%snew %s %s(%s);%s", indent, goNameAttr(method.Name(), getSanitizedFunctionName(method.Name())), returnSigDimsAttribute(signature, true), v.generateResultSignature(signature), getSanitizedFunctionName(method.Name()), parameterSignature, v.newline))
+		result.WriteString(fmt.Sprintf("%s%s%snew %s %s(%s);%s", indent, goNameAttr(method.Name(), getSanitizedFunctionName(method.Name())), returnSigDimsAttribute(signature), v.generateResultSignature(signature), getSanitizedFunctionName(method.Name()), parameterSignature, v.newline))
 	}
 }
 

@@ -1309,6 +1309,14 @@ func getAliasedTypeName(typeName string) string {
 				typeName = bare
 			}
 		}
+	} else if qualifier, member, found := strings.Cut(typeName, "."); found {
+		// The other way round, a package named by a C# keyword (netinet/in) is recorded and declared under the escaped
+		// name, `@inꓸA`, and a type position reads it from the Go type, `in.A` (CS0426).
+		if escaped := getSanitizedIdentifier(qualifier); escaped == "@"+qualifier {
+			if _, published := importedTypeAliases[escaped+"."+member]; published {
+				typeName = escaped + "." + member
+			}
+		}
 	}
 
 	alias, exists := importedTypeAliases[typeName]

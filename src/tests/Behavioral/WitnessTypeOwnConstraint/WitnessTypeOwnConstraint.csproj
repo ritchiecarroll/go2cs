@@ -189,6 +189,7 @@
     <ProjectReference Include="$(go2csPath)core/fmt/fmt.csproj" />
     <ProjectReference Include="api/WitnessTypeOwnConstraint.api.csproj" />
     <ProjectReference Include="lib/WitnessTypeOwnConstraint.lib.csproj" />
+    <ProjectReference Include="models/WitnessTypeOwnConstraint.models.csproj" />
     <ProjectReference Include="rotate/WitnessTypeOwnConstraint.rotate.csproj" />
   </ItemGroup>
 

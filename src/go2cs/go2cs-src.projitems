@@ -463,7 +463,6 @@
     <None Include="$(MSBuildThisFileDirectory)funcLitNamedNumericLiteralArm_test.go" />
     <None Include="$(MSBuildThisFileDirectory)funcNamedMain_test.go" />
     <None Include="$(MSBuildThisFileDirectory)funcResultProjection_test.go" />
-    <None Include="$(MSBuildThisFileDirectory)funcSignatureCargo_test.go" />
     <None Include="$(MSBuildThisFileDirectory)funcTypeAssert_test.go" />
     <None Include="$(MSBuildThisFileDirectory)funcTypeParamRefusal.go" />
     <None Include="$(MSBuildThisFileDirectory)funcTypeParamRefusal_test.go" />
