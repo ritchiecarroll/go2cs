@@ -1773,9 +1773,7 @@ internal class StructTypeTemplate : TemplateBase
                 // write through it changes nothing Go could observe, and Go leaves a zero-size value's address
                 // unspecified. json-iterator's `int32Any struct{ baseAny; val int32 }` with methods on *baseAny; the
                 // noCopy pattern. A deeper method reaches its own embed's forwarder, which applies this same rule.
-                string embedReceiver = method.IsRefRecv && ReadOnlyZeroSizeMembers.Contains(promotedMemberName)
-                    ? $"{QualifiedStructName}.{AddressPrefix}{GetUnsanitizedIdentifier(promotedMemberName)}(ref {receiver})"
-                    : $"{receiver}.{embedAccess}";
+                string embedReceiver = EmbedReceiver(method, QualifiedStructName, receiver, promotedMemberName, embedAccess);
 
                 result.Append($"){structConstraints} => {embedReceiver}.{method.Name}(");
                 result.Append(string.Join(", ", method.Parameters.Skip(1).Select(ArgumentName)));
@@ -1802,6 +1800,15 @@ internal class StructTypeTemplate : TemplateBase
 
         return result.ToString();
     }
+
+    // The receiver a forwarder calls the promoted method on: the embed's field, or, for a pointer-receiver method of a
+    // readonly zero-size embed, the embed's accessor (the rule is stated at PromotedStructReceivers' forwarder). Another
+    // package's embed takes the same rule in the sibling class (EmitCrossPackage): the option adapters of
+    // google.golang.org/api, `struct{ internaloption.EmbeddableAdapter; useJSON bool }`, were CS0192.
+    private string EmbedReceiver(MethodInfo method, string structName, string receiver, string promotedMemberName, string embedAccess) =>
+        method.IsRefRecv && ReadOnlyZeroSizeMembers.Contains(promotedMemberName)
+            ? $"{structName}.{AddressPrefix}{GetUnsanitizedIdentifier(promotedMemberName)}(ref {receiver})"
+            : $"{receiver}.{embedAccess}";
 
     // EmbedHop renders the `target.<embed>` hop every promoted accessor / forwarder descends
     // through. It is the embed's DECLARED member name — NOT the embed TYPE's simple name, which the
@@ -3098,10 +3105,11 @@ internal class StructTypeTemplate : TemplateBase
 
         string recvMod = pointerSetOnly ? "ref " : "";
         string goRecv = pointerSetOnly ? "[global::go.GoRecv] " : "";
+        string embedReceiver = EmbedReceiver(method, qualified, receiver, promotedMemberName, embedAccess);
 
-        m_xpkg.Append($"\r\n    {GoNameStamp(method)}{PromotedMark(method.GoDepth)}{goRecv}{scope} static {method.ReturnType} {method.Name}{typeParameters}(this {recvMod}{qualified} {receiver}{sep}{typedParams}){structConstraints} => {receiver}.{embedAccess}.{method.Name}({args});");
+        m_xpkg.Append($"\r\n    {GoNameStamp(method)}{PromotedMark(method.GoDepth)}{goRecv}{scope} static {method.ReturnType} {method.Name}{typeParameters}(this {recvMod}{qualified} {receiver}{sep}{typedParams}){structConstraints} => {embedReceiver}.{method.Name}({args});");
         m_xpkg.Append($"\r\n    {GoNameStamp(method)}{scope} static {method.ReturnType} {method.Name}{typeParameters}(this {PointerPrefix}<{qualified}> {AddressPrefix}{receiver}{sep}{typedParams}){structConstraints}");
-        m_xpkg.Append($"\r\n    {{\r\n        ref var {receiver} = ref {AddressPrefix}{receiver}.Value;\r\n        {ret}{receiver}.{embedAccess}.{method.Name}({args});\r\n    }}");
+        m_xpkg.Append($"\r\n    {{\r\n        ref var {receiver} = ref {AddressPrefix}{receiver}.Value;\r\n        {ret}{embedReceiver}.{method.Name}({args});\r\n    }}");
     }
 
     public override string TemplateFooter

@@ -4871,6 +4871,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckXpkgPromotedMethodSet() => CheckTarget("XpkgPromotedMethodSet");
 
     [TestMethod]
+    public void CheckZeroSizeEmbedOfOtherPackage() => CheckTarget("ZeroSizeEmbedOfOtherPackage");
+
+    [TestMethod]
     public void CheckZeroSizeEmbedPtrMethods() => CheckTarget("ZeroSizeEmbedPtrMethods");
 
     [TestMethod]

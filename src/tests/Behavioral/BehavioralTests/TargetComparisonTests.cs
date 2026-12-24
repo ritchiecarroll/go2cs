@@ -4957,6 +4957,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckXpkgPromotedMidLib() => CheckTarget("XpkgPromotedMidLib");
 
     [TestMethod]
+    public void CheckZeroSizeEmbedOfOtherPackage() => CheckTarget("ZeroSizeEmbedOfOtherPackage");
+
+    [TestMethod]
     public void CheckZeroSizeEmbedPtrMethods() => CheckTarget("ZeroSizeEmbedPtrMethods");
 
     [TestMethod]

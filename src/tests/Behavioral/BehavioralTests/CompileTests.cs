@@ -4954,6 +4954,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckXpkgPromotedMidLib() => CheckTarget("XpkgPromotedMidLib");
 
     [TestMethod]
+    public void CheckZeroSizeEmbedOfOtherPackage() => CheckTarget("ZeroSizeEmbedOfOtherPackage");
+
+    [TestMethod]
     public void CheckZeroSizeEmbedPtrMethods() => CheckTarget("ZeroSizeEmbedPtrMethods");
 
     [TestMethod]
