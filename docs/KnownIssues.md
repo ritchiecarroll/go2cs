@@ -618,25 +618,34 @@ one expression, `unsafe.Pointer(uintptr(unsafe.Pointer(&s[0])) + 16)`, as Go's r
 
 ## <a id="the-number-of-a-go-variable-is-wrong-after-a-garbage-collection"></a>The number of a Go variable, kept as a `uintptr`, is wrong after a garbage collection {#the-number-of-a-go-variable-is-wrong-after-a-garbage-collection}
 
-**Symptom.** `u := uintptr(unsafe.Pointer(&a[3]))`, a garbage collection, then `*(*int)(unsafe.Pointer(u))`: the load answers a
-wrong number, and a store goes to other memory of the .NET heap, both **with no message**. The same with `&x` of a variable and
-`&r.f` of a field. In Go the number stays right for as long as `a` is in use. When other goroutines allocate, the collection can
-fall between the two halves of `unsafe.Pointer(uintptr(unsafe.Pointer(p)))` too: of 800,000 such stores in eight goroutines, one to
-three were lost.
+**Symptom.** `u := uintptr(unsafe.Pointer(&a[3]))`, a garbage collection, then `*(*int)(unsafe.Pointer(u))`, in a Release build:
+the load answers a wrong number, and a store goes to other memory of the .NET heap, which can end the program later. Neither
+gives a message. It is the same with `&x` of a local variable, and with a number stepped from `&a[0]`. In Go the number stays
+right for as long as `a` is in use. Here it stays right while the program still uses the pointer it was made from, a
+`p := &a[3]` read later on, unless the variable itself is a `uintptr` or an `unsafe.Pointer`. For such a variable the
+collection can even fall between the two halves of `*(*uintptr)(unsafe.Pointer(uintptr(unsafe.Pointer(p))))` when other
+goroutines allocate: of 800,000 such stores in eight goroutines, one to three were lost.
+
+Two numbers of one variable can differ for the same reason, taken before and after a collection, even in one expression. Code
+that orders two locks by such numbers, or keys a map by one, sees it.
 
 **Cause.** The .NET garbage collector moves objects, and Go's does not move the heap. A `uintptr` is a number alone and does not
 follow the variable. Go's own rules do not allow a `uintptr` kept in a variable to be converted back, and `go vet` reports
 it (`possible misuse of unsafe.Pointer`).
 
-**Workaround.** Keep the `unsafe.Pointer`: it follows the variable. Move it with `unsafe.Add(p, n)`, or in one expression,
-`unsafe.Pointer(uintptr(p) + n)`. Where the program needs the number itself, hold the variable with Go's `runtime.Pinner`:
-`var pin runtime.Pinner; pin.Pin(&a[3])`, and `pin.Unpin()` when the number is done with. A system call holds its arguments
-itself.
-<!-- 2026-12-24 (P5): found while gating claude/p5-word-refusal. Beside go run at 1.26.12, linux/amd64, Release, with the published
-     1.26.11.1 and at 5ec2ec8333, the same in both: 198 or 199 of 200 rounds wrong for an element, a variable and a
-     field, load and store, each round with 800 KB allocated and runtime.GC() between; at 5ec2ec8333, 0 of 200 with runtime.Pinner, with
-     the unsafe.Pointer kept, and with `unsafe.Pointer(uintptr(unsafe.Pointer(r)) + unsafe.Offsetof(r.w))`. The number is
-     minted by unsafe.Pointer.FromBox, which does not pin; FromPinnedBox does. -->
+**Workaround.** Keep the `unsafe.Pointer`: it follows the variable, and two of one variable are equal. Move it with
+`unsafe.Add(p, n)`, or in one expression, `unsafe.Pointer(uintptr(p) + n)`. Where the program needs the number itself, hold the
+variable with Go's `runtime.Pinner`: `var pin runtime.Pinner; pin.Pin(&a[3])`, and `pin.Unpin()` when the number is done with.
+A system call holds its arguments itself.
+<!-- 2026-12-24 (P5): found while gating claude/p5-word-refusal. Beside go run at 1.26.12, linux/amd64, Release, 200 rounds, each with
+     800 KB allocated and runtime.GC() between the number and its use. The published 1.26.11.1 and 5ec2ec8333 agree. []int: an
+     element 198 or 199 rounds wrong, load and store, a number stepped from &a[0] 199, a local variable 119 to 131; an element or a new(int)
+     whose pointer is read later, and a field, 0. []uintptr, a uintptr variable and a uintptr field: 198 or 199, the pointer
+     read later or not (unsafe.Pointer.FromBox mints that number and does not pin; the other conversion pins for as long as the
+     pointer's box lives). In a Debug build the box lives to the end of the function and all are right. Eight goroutines, one
+     expression: int 0 of 800,000, uintptr 1 to 3. 0 of 200 with the unsafe.Pointer kept, and with runtime.Pinner at 5ec2ec8333
+     (1.26.11.1: an element pinned so was wrong all the same). The A reviewer (COORD 164946Z), eight goroutines with collections: two
+     numbers of one pointer variable differed 14 times of 672,000. -->
 
 ## <a id="a-large-array-pointer-over-a-slice-of-another-type-kept-in-a-variable-cannot-be-sliced"></a>A large array pointer over a slice of another type, kept in a variable, cannot be sliced {#a-large-array-pointer-over-a-slice-of-another-type-kept-in-a-variable-cannot-be-sliced}
 
