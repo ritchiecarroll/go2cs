@@ -79,4 +79,6 @@ func main() {
 	promotedKeywords()
 
 	behindPointers()
+
+	behindOthers()
 }

@@ -927,6 +927,19 @@ public class ImplementGenerator : ISourceGenerator
                 }).ToList();
             }
 
+            // A member a stub would stand in for, which Go promotes from an interface embedded on the way (`struct{
+            // lib.HoldsLocker; lib.HoldsNamer }`): the implementation calls it on the interface's field.
+            MethodInfo calledInEmbeddedInterface(MethodInfo method) =>
+                ((INamedTypeSymbol)interfaceType).GetAllBaseInterfaces(context.Compilation)
+                    .Concat([(INamedTypeSymbol)interfaceType])
+                    .SelectMany(iface => iface.GetMembers().OfType<IMethodSymbol>().Where(member => !member.IsStatic && method.Name == $"{GlobalQualify(iface.ToDisplayString())}.{EscapeCsKeyword(member.Name)}"))
+                    .FirstOrDefault() is { } member && foreignPromotions.FindInEmbeddedInterface(structType, member) is { } call
+                    ? method with { ForeignPromotion = call }
+                    : method;
+
+            if (!promoted && !pointer)
+                methods = methods.Select(method => method is { IsInaccessibleMarker: true, ForeignPromotion: null, ForwardTargetReachable: false } ? calledInEmbeddedInterface(method) : method).ToList();
+
             // Hop-target methods that are direct-ж primaries bind on the box FIELD itself
             // (`this.File.Read(p)`) — deref'ing first strands the extension receiver (CS1929).
             HashSet<string> embedHopBoxMethods = embedHops.Count == 1
@@ -1738,6 +1751,11 @@ public class ImplementGenerator : ISourceGenerator
                             forwardReceivers[simpleName] = $"m_box.Value.{interfacePath}";
                     }
                 }
+
+                methods = methods.Select(method => method is { IsInaccessibleMarker: true, ForeignPromotion: null } && method.ForwardTargetReachable != true &&
+                                                   !interfaceFieldForwards.Contains(method.ForwardMemberName(GetSimpleName(method.Name)))
+                    ? calledInEmbeddedInterface(method)
+                    : method).ToList();
 
                 // STRUCT scope by name-exportedness OR declared syntax modifier (the TypeGenerator's
                 // `public partial` is a SIBLING generator's output - invisible to this one's symbol,
@@ -3852,7 +3870,7 @@ public class ImplementGenerator : ISourceGenerator
 
     // Whether code compiled into current can name the instance field fieldName of type: a public field, or one of an
     // assembly current reaches.
-    private static bool FieldReachable(ITypeSymbol type, string fieldName, IAssemblySymbol current) =>
+    internal static bool FieldReachable(ITypeSymbol type, string fieldName, IAssemblySymbol current) =>
         type.GetMembers(fieldName).OfType<IFieldSymbol>().Any(field => !field.IsStatic &&
             (field.DeclaredAccessibility == Accessibility.Public || AssemblyReachable(field.ContainingAssembly, current)));
 
@@ -4228,7 +4246,7 @@ public class ImplementGenerator : ISourceGenerator
     // and the property embeds the name convention finds (GetForeignValueEmbeds, GetPointerEmbeds). The name
     // convention alone misses both shapes, and a member promoted through either went unseen: the walk forwarded the
     // foreign struct's member where Go calls the one below the generic or alias embed.
-    private static List<(string Path, INamedTypeSymbol Type)> WalkEmbeds(INamedTypeSymbol type)
+    internal static List<(string Path, INamedTypeSymbol Type)> WalkEmbeds(INamedTypeSymbol type)
     {
         List<(string, INamedTypeSymbol)> embeds = [];
         HashSet<string> names = new(StringComparer.Ordinal);

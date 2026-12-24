@@ -293,10 +293,13 @@ well-known modules.
        in 1.26.11.1. -->
 - **Another package's unexported method is called through a pointer.** A struct that promotes `lock()` from an interface that a struct of
   that package embeds answered with the zero value where the method is named like a C# keyword, or where the interface lies below two
-  of that package's structs, below a type defined over one (that package's or your own), or below a struct of a third package.
+  of that package's structs, below a type defined over one (that package's or your own), or below a struct of a third package. A struct
+  that has `lock()` from one embed and `Name()` from another answered so as well (`struct{ lib.Locker; lib.Namer }`); with the two
+  interfaces inside structs of that package, or with a wider interface there, the program did not build. Both answer as Go now.
   <!-- Train 39, 3e63308a6c (row 473, COORD; found and cured by P3) and claude/p2-day-keyword-behind-pointer a21efc0226 (row 489, P2); rows
        SealedInterfaceThroughEmbed and DynamicInterfaceKeywordMethod (behind.go; far.go for the last three shapes, P3's programs,
-       61ee8b97a5, row 505, claude/p2-day-empty-through-pointer 8f901345a1, P2). The same in earlier releases. -->
+       61ee8b97a5, row 505, claude/p2-day-empty-through-pointer 8f901345a1, P2; apart.go for two embeds and a wider interface,
+       three shapes of P3's, claude/p2-day-pointer-through-value, P2). In 1.26.11.1 the same, or CS1061 and CS1929. -->
 - **A pointer to an unnamed struct that names a type parameter is one type in two generic functions.** One returns `&struct{ X T }{v}`,
   another asks for `a.(*struct{ X E })`, and the assertion was false. It is Go's answer now in a program whose type arguments hold no
   array; the rest is on [Known issues](../KnownIssues.md).
