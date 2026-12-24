@@ -1561,6 +1561,11 @@
     <Project Path="tests/Behavioral/NativeIntConstMask/NativeIntConstMask.csproj" />
     <Project Path="tests/Behavioral/NativeIntWideConstAssign/NativeIntWideConstAssign.csproj" />
     <Project Path="tests/Behavioral/NativeIntWideConstElement/NativeIntWideConstElement.csproj" />
+    <Project Path="tests/Behavioral/NearerNamespaceRoot/NearerNamespaceRoot.csproj" />
+    <Project Path="tests/Behavioral/NearerNamespaceRoot/defaults/NearerNamespaceRoot.defaults.csproj" />
+    <Project Path="tests/Behavioral/NearerNamespaceRoot/gentype/NearerNamespaceRoot.gentype.csproj" />
+    <Project Path="tests/Behavioral/NearerNamespaceRoot/meta/NearerNamespaceRoot.meta.csproj" />
+    <Project Path="tests/Behavioral/NearerNamespaceRoot/sigs/NearerNamespaceRoot/typed/NearerNamespaceRoot.sigs.NearerNamespaceRoot.typed.csproj" />
     <Project Path="tests/Behavioral/NegativeConstCast/NegativeConstCast.csproj" />
     <Project Path="tests/Behavioral/NegativeShiftCount/NegativeShiftCount.csproj" />
     <Project Path="tests/Behavioral/NestedAliasUser/NestedAliasUser.csproj" />

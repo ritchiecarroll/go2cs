@@ -1102,22 +1102,29 @@ func (v *Visitor) qualifyPackageReference(ns string) string {
 }
 
 // qualifyPackageReferences roots every sub-package class reference (`net.url_package.URL`) in a C# type
-// name, at any depth, whose leading segment a using alias of this file captures. etcd's client transport
-// imports net and net/http but not net/url, and boxes a url.URL it copies from req.URL: with
-// `using net = net_package;` in the file, `heap<net.url_package.URL>` names a type inside that class (CS0426).
-// A reference no alias captures is left as it is, and so is a class that the root does not declare under the
+// name, at any depth, whose leading segment a using alias of this file or a nearer namespace captures. etcd's client
+// transport imports net and net/http but not net/url, and boxes a url.URL it copies from req.URL: with
+// `using net = net_package;` in the file, `heap<net.url_package.URL>` names a type inside that class (CS0426). In
+// sigs.k8s.io/gateway-api, `k8s.io.client_go.gentype_package` begins at the `k8s` of its own `go.sigs.k8s.io` (CS0234).
+// A reference nothing captures is left as it is, and so is a class that the root does not declare under the
 // name written: a vendored package names its sibling `golang.org.x.crypto.cryptobyte.asn1_package`.
 func (v *Visitor) qualifyPackageReferences(typeName string) string {
 	return rootQualifyScanRegex.ReplaceAllStringFunc(typeName, func(match string) string {
 		segments := strings.Split(match, ".")
 
-		if !packageImportLeadingSegments[segments[0]] && !v.transitiveAliases.Contains(segments[0]) {
+		nearer := nearerNamespaceDeclares(segments[0])
+
+		if !nearer && !packageImportLeadingSegments[segments[0]] && !v.transitiveAliases.Contains(segments[0]) {
 			return match
 		}
 
 		for i, segment := range segments {
 			if strings.HasSuffix(segment, PackageSuffix) {
 				if i > 0 && packageQualifiedNamespaces[RootNamespace+"."+strings.Join(segments[:i+1], ".")] {
+					if nearer {
+						return rootQualified(match)
+					}
+
 					return v.qualifyPackageReference(match)
 				}
 
@@ -1127,6 +1134,28 @@ func (v *Visitor) qualifyPackageReferences(typeName string) string {
 
 		return match
 	})
+}
+
+// nearerNamespaceDeclares reports whether a namespace around this package's code, below the root, has a namespace or a
+// package class called name, which C# finds before the root's.
+func nearerNamespaceDeclares(name string) bool {
+	for prefix := packageNamespace; prefix != "" && prefix != RootNamespace; {
+		nearer := prefix + "." + name
+
+		if strings.HasPrefix(packageNamespace+".", nearer+".") || packageChildNamespaces[nearer] || packageQualifiedNamespaces[nearer] {
+			return true
+		}
+
+		dot := strings.LastIndex(prefix, ".")
+
+		if dot < 0 {
+			break
+		}
+
+		prefix = prefix[:dot]
+	}
+
+	return false
 }
 
 // resolveUsingNamespace answers the namespace a file-level `using <namespace>;` entry imports, or

@@ -2797,6 +2797,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckNativeIntWideConstElement() => CheckTarget("NativeIntWideConstElement");
 
     [TestMethod]
+    public void CheckNearerNamespaceRoot() => CheckTarget("NearerNamespaceRoot");
+
+    [TestMethod]
     public void CheckNativeViewPointerEquality() => CheckTarget("NativeViewPointerEquality");
 
     [TestMethod]

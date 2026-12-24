@@ -1281,6 +1281,23 @@ var red = Ꮡc;
 `url := *req.URL; req.URL = &url` in a file that imports `net` and `net/http` is the everyday case. The typed literal
 of a named constant type and the element type of an indexed address follow the same rule (`scopeCheckedCSTypeName`).
 
+A namespace nearer than the root captures a leading segment in the same way. The packages of `sigs.k8s.io` are in
+`go.sigs.k8s.io`, so there `k8s.io.client_go` begins at `go.sigs.k8s` (CS0234). The type in a box, and the type
+arguments of an embedded generic type, its witnesses among them, are written from the root there too:
+
+```go
+type gateways struct {
+	*gentype.ClientWithList[*Gateway, *GatewayList]
+	gentype.Pair[string, gentype.Pair[int, bool]]
+}
+```
+<!-- source: src/tests/Behavioral/NearerNamespaceRoot/sigs/NearerNamespaceRoot/typed/typed.cs:31-31 -->
+```csharp
+/*embed*/ public go.NearerNamespaceRoot.gentype_package.Pair<@string, go.NearerNamespaceRoot.gentype_package.Pair<nint, bool>> Pair;
+```
+
+(Guarded by `NearerNamespaceRoot`: a package below a second directory of its module's name.)
+
 The same collision detection must see GOROOT-VENDORED namespaces. `visitImportSpec` resolves a GOROOT package's
 `golang.org/x/…` import to its on-disk `vendor/…` path (and namespace) when the importing file lives under GOROOT, so
 `computeImportAliasRenames` applies `resolveGorootVendoredPath` to each closure path when the package lives under GOROOT
