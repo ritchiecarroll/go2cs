@@ -101,8 +101,8 @@ public sealed class ChanDirMarkerFinder : ISyntaxReceiver
 /// partial everywhere, and a signature with an unmanaged pointer (typeof of a pointer needs an unsafe
 /// context). A generic method IS carried (face lift D2): its key spells a type built from a type parameter
 /// by its open definition and a bare type parameter as null (GeneratedPartials.TypeOf), and a key that
-/// would also match another method of the type is refused here, by name (GO2CS0003), or, where two generic types have
-/// a pointer method of one name, not written (GeneratedPartials.SharesBoxedKey). A NESTED type is carried by repeating its enclosing partials around the generated one:
+/// would also match another method of the type is refused here, by name (GO2CS0003); where two generic types have
+/// a pointer method of one name, the entry names the receiver's type too (GeneratedPartials.ReceiverArgument). A NESTED type is carried by repeating its enclosing partials around the generated one:
 /// every converted Go interface is nested in its package class. A pointer-receiver method (an unmarked
 /// <c>this ref</c>, or <c>[GoRecv]</c>) gets a second entry keyed on <c>ж&lt;T&gt;</c>, the receiver of the overload
 /// RecvGenerator adds for it, since a generator cannot see another generator's output.
@@ -139,7 +139,7 @@ public class ChanDirSigGenerator : ISourceGenerator
             if (ns.Length == 0)
                 continue;
 
-            if (GeneratedPartials.SharesBoxedKey(symbol))
+            if (GeneratedPartials.ReceiverArgument(symbol) is not { } receiver)
                 continue;
 
             byte[] parameterDirs = ChanDirMarkers.ParameterDirs(methodSyntax);
@@ -161,16 +161,13 @@ public class ChanDirSigGenerator : ISourceGenerator
                 byType[declaringType] = slot;
             }
 
-            slot.entries.Add(Entry(symbol.Name, parameterTypes, parameterDirs, resultDirs));
+            slot.entries.Add(Entry(symbol.Name, parameterTypes, parameterDirs, resultDirs, receiver));
 
-            // A pointer receiver by RecvGenerator's own rule (an unmarked `this ref`, or [GoRecv]), so the
-            // entry follows exactly the methods that get the ж<T> overload.
-            if (symbol.IsPointerSetMethod() && symbol.Parameters.Length > 0 && symbol.Parameters[0].RefKind == RefKind.Ref &&
-                !GeneratedPartials.SharesBoxedKey(symbol, true))
+            if (GeneratedPartials.HasBoxedOverload(symbol) && GeneratedPartials.ReceiverArgument(symbol, true) is { } boxedReceiver)
             {
                 string[] boxed = (string[])parameterTypes.Clone();
                 boxed[0] = GeneratedPartials.BoxedTypeOf(symbol.Parameters[0].Type);
-                slot.entries.Add(Entry(symbol.Name, boxed, parameterDirs, resultDirs));
+                slot.entries.Add(Entry(symbol.Name, boxed, parameterDirs, resultDirs, boxedReceiver));
             }
         }
 
@@ -181,10 +178,10 @@ public class ChanDirSigGenerator : ISourceGenerator
             context.AddGeneratedSource(GeneratedPartials.HintName(hintNames, pair.Value.ns, pair.Key, "chandir"), GeneratedPartials.Source(pair.Value.ns, pair.Key, pair.Value.entries));
     }
 
-    private static string Entry(string name, string[] parameterTypes, byte[] parameterDirs, byte[] resultDirs) =>
+    private static string Entry(string name, string[] parameterTypes, byte[] parameterDirs, byte[] resultDirs, string receiver) =>
         $"[global::go.GoSigChanDir(\"{name}\", new global::System.Type?[] {{ {string.Join(", ", parameterTypes)} }}, " +
         $"new global::go.GoChanDir[] {{ {string.Join(", ", parameterDirs.Select(DirName))} }}, " +
-        $"new global::go.GoChanDir[] {{ {string.Join(", ", resultDirs.Select(DirName))} }})]";
+        $"new global::go.GoChanDir[] {{ {string.Join(", ", resultDirs.Select(DirName))} }}{receiver})]";
 
     private static string DirName(byte dir) => dir switch
     {
