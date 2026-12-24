@@ -2425,7 +2425,9 @@ called later, or declare the variable in the file that reads it.
 an unexported method of that package (`lib.I` with `m()`). Most such conversions work; three shapes are refused:
 
 - `m` is not `lib.T`'s own, and comes from an unexported field that holds an interface: `type T struct{ impl }` in `lib`,
-  where `impl` is an interface with `m`. A value of `lib.T` itself, converted in your package, is refused with it;
+  where `impl` is an interface with `m`. A value of `lib.T` itself, converted in your package, is refused with it. One
+  struct further down, `type T struct{ inner }` over `type inner struct{ impl }`, both work, but for a type
+  of yours declared over it, `type D lib.T`;
 - `U` embeds a generic type and `m`'s signature names that type's parameters: `type U struct{ lib.Box[int] }` with
   `func (Box[E]) m() E`;
 - another package's generic type, or its generic function that takes a
@@ -2471,13 +2473,6 @@ declares the method (`v.(lib.I)`) works from go2cs 1.26.12.1. These still read f
   struct that has a method of that name still further down, from an interface: `struct { lib.DecodesBelow; own }`, where `own`
   embeds the type that has `Decode`, and in `lib` are `type DecodesBelow struct{ Decodes }` and
   `type Decodes struct{ Decoder }`, with `Decoder` an interface;
-- a type where one of the interface's unexported methods comes from an embedded interface and is the type's only method of
-  that name. With go.opentelemetry.io/otel's `trace.Span` it is a wrapper called `Span` in a second struct:
-  `any(Outer{}).(trace.Span)` is false for `type Outer struct{ Span }` over `type Span struct{ trace.Span }`;
-- a type that has another method of the name of one of the interface's unexported methods, where that one comes from an
-  interface held by a struct of `lib`'s behind an embed `lib` does not export: `type T struct{ lib.Outer }` with a method
-  `m` of its own, and in `lib` `type Outer struct{ inner }` and `type inner struct{ I }`. This is so of `&T{}`. The assertion
-  of a value `T{}` holds, and a call of `m` through it runs `T`'s own method, where Go runs `lib`'s;
 - one of the three refused shapes above.
 
 A value of the first refused shape is worse off when your type has a method `m` of its own: the assertion is true and calls
@@ -2490,8 +2485,11 @@ that one, where Go calls `lib`'s. It needs two unexported steps down to the inte
 For a named type, a conversion in the package that declares it, `var _ lib.I = U{}`, makes the assertion to an exported
 interface work where that conversion compiles.
 <!-- 2026-12-24 (P2, claude/p2-jan-sealed-behind-field): a shape dropped, cured: one of the interface's unexported methods from
-     an embedded interface, beside a struct's or below a field of the interface's name. The fourth of the list is what is
-     left of it, and the converter's TestSealedPairsThroughEmbed and row SealedInterfaceThroughEmbed (behind.go) hold it. -->
+     an embedded interface, beside a struct's or below a field of the interface's name. The converter's
+     TestSealedPairsThroughEmbed and row SealedInterfaceThroughEmbed (behind.go) hold it. 2026-12-24 (P2,
+     claude/p2-jan-hidden-interface-field): what was left of it, cured too: `T`'s own m beside the one of an interface below
+     an embed lib does not export. The value's assertion ran T's own m, silently, the pointer's read false, and a
+     conversion was refused (GO2CS2016). Same row, beside.go. -->
 <!-- 2026-12-23 (R, claude/r-sealed-two-depths, COORD 20261223T015134Z): two shapes dropped, both cured: several embeds with
      an exported method of the name, at different depths, and a pointer to a generic type (on the JIT; Native AOT not
      measured). The entry "An assertion can miss a pointer to a struct with unexported methods of one name from two other

@@ -1002,6 +1002,11 @@ type is the usual option, and its method is called on the function:
 [assembly: GoForeignPromotion(typeof(holder), "describe", "Holder", Forwarded = true)]
 ```
 
+The same record serves a method of an interface below that field: `type Outer struct{ inner }` over `type inner struct{ I }`
+in lib. There `Outer` implements lib's interface in C#, and that is what the adapter of `type T struct{ lib.Outer }` calls:
+`((I)value.Outer).m()`, or `value.Outer.m()` where lib does not export the interface. A method `m` that `T` has of its own is
+this package's, so Go calls it through this package's interfaces only. Row `SealedInterfaceThroughEmbed`, beside.go.
+
 **A type assertion finds the type too.** `lib.IsSealed(w)`, where `func IsSealed(v any) bool { _, ok := v.(Sealed); return ok }`,
 is true in Go for `type W struct{ lib.V }`, though no conversion in either package says so. The run-time search for `W`'s
 methods cannot find lib's `seal`, which is internal to lib's assembly. So the converter records the pair where `W` is

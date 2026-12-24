@@ -295,6 +295,8 @@ internal static void behindField(lib.V v) {
     fmt.Println(lib.Keep<nint>(new keepsBelow<nint>(new keepsHolder<nint>(keeper), 1), 4), lib.Keep<nint>(Ꮡ(new keepsBelow<nint>(new keepsHolder<nint>(keeper), 1)), 5));
 
     fmt.Println(use(doc), use(Ꮡdoc), use(new PointerDoc(Ꮡs)), use(new docBox<nint>(s, 1)));
+
+    besideHidden(v);
 }
 
 } // end main_package
