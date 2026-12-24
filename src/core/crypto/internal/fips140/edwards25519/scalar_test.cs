@@ -107,7 +107,7 @@ public static partial void TestScalarSetCanonicalBytes(ж<testing.T> t) {
         return bytes.Equal(@in[..], repr) && isReduced(repr);
     };
     {
-        var err = quick.Check((f1).OrTypedNilFunc("func([32],)"), quickCheckConfig(1024)); if (err != nil) {
+        var err = quick.Check((f1).OrTypedNilFunc(), quickCheckConfig(1024)); if (err != nil) {
             t.Errorf("failed bytes->scalar->bytes round-trip: %v", err);
         }
     }
@@ -167,7 +167,7 @@ public static void TestScalarSetUniformBytes(ж<testing.T> t) {
         var inBig = bigIntFromLittleEndianBytes(@in[..]);
         return inBig.Mod(inBig, modʗ1).Cmp(scBig) == 0;
     };
-    var err = quick.Check((f).OrTypedNilFunc("func([64],)"), quickCheckConfig(1024)); if (err != nil) {
+    var err = quick.Check((f).OrTypedNilFunc(), quickCheckConfig(1024)); if (err != nil) {
         t.Error(err);
     }
 }

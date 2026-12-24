@@ -28,7 +28,7 @@ partial struct Named /*chan nint*/;
 
 partial struct NamedR /*<-chan nint*/;
 
-[return: GoSigDims("func(<-)")] public delegate @string RF(/*<-*/channel<nint> _);
+public delegate @string RF(/*<-*/channel<nint> _);
 
 internal static @string kind(any c) { return fmt.Sprintf("%T"u8, c); }
 
@@ -97,13 +97,13 @@ internal static void main() {
     var evalᴛ1 = reflect.ValueOf(recv);
     var evalᴛ2 = reflect.ValueOf(send);
     var evalᴛ3 = reflect.ValueOf(both);
-    var evalᴛ4 = reflect.ValueOf([GoFunc("main.func1")] [return: GoSigDims("func(<-)")] @string (/*<-*/channel<nint> cΔ1) => kind(cΔ1.AsRecvOnly()));
-    var evalᴛ5 = reflect.ValueOf([GoFunc("main.func2")] [return: GoSigDims("func(->)")] @string (channel/*<-*/<nint> cΔ2) => kind(cΔ2.AsSendOnly()));
+    var evalᴛ4 = reflect.ValueOf([GoFunc("main.func1")] @string (/*<-*/channel<nint> cΔ1) => kind(cΔ1.AsRecvOnly()));
+    var evalᴛ5 = reflect.ValueOf([GoFunc("main.func2")] @string (channel/*<-*/<nint> cΔ2) => kind(cΔ2.AsSendOnly()));
     var evalᴛ6 = reflect.ValueOf([GoFunc("main.func3")] @string (channel<nint> cΔ3) => kind(cΔ3));
     var tʗ1 = t;
-    var evalᴛ7 = reflect.ValueOf(((Func</*<-*/channel<nint>, @string>)((/*<-*/channel<nint> p1) => tʗ1.Recv(p1))).OrTypedNilFunc("func(<-)"));
+    var evalᴛ7 = reflect.ValueOf((/*<-*/channel<nint> p1) => tʗ1.Recv(p1));
     var tʗ2 = t;
-    var evalᴛ8 = reflect.ValueOf(((Func<channel/*<-*/<nint>, @string>)((channel/*<-*/<nint> p1) => tʗ2.Send(p1))).OrTypedNilFunc("func(->)"));
+    var evalᴛ8 = reflect.ValueOf((channel/*<-*/<nint> p1) => tʗ2.Send(p1));
         var tʗ3 = t;
     var callees = slice<main_callees>([
         new("func", false, array<reflect.Value>([evalᴛ1, evalᴛ2, evalᴛ3])),
@@ -112,7 +112,7 @@ internal static void main() {
         new("method", false, array<reflect.Value>([reflect.ValueOf(t).MethodByName("Recv"), reflect.ValueOf(t).MethodByName("Send"), reflect.ValueOf(t).MethodByName("Both")])),
         new("promoted", false, array<reflect.Value>([reflect.ValueOf(new E(t)).MethodByName("Recv"), reflect.ValueOf(new E(t)).MethodByName("Send"), reflect.ValueOf(new E(t)).MethodByName("Both")])),
         new("interface", false, array<reflect.Value>([iv.MethodByName("Recv"), iv.MethodByName("Send"), iv.MethodByName("Both")])),
-        new("interface value", true, array<reflect.Value>([reflect.ValueOf(((Func</*<-*/channel<nint>, @string>)(i.Recv)).OrTypedNilFunc("func(<-)")), reflect.ValueOf(((Func<channel/*<-*/<nint>, @string>)(i.Send)).OrTypedNilFunc("func(->)")), reflect.ValueOf(i.Both)]))
+        new("interface value", true, array<reflect.Value>([reflect.ValueOf(i.Recv), reflect.ValueOf(i.Send), reflect.ValueOf(i.Both)]))
     ]);
     foreach (var (_, vᴛ1) in range(callees)) {
         ref var f = ref heap(new main_callees(), out var Ꮡf);

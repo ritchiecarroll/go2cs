@@ -48,8 +48,7 @@ public static partial class GoReflect
             GoFieldInfo fa = fieldsOfA[i], fb = fieldsOfB[i];
 
             if (fa.Name != fb.Name || fa.Tag != fb.Tag || fa.Embedded != fb.Embedded || fa.DescriptorSelf != fb.DescriptorSelf ||
-                directionOf(fa) != directionOf(fb) || !sameKnownDims(fa.ArrayDims, fb.ArrayDims) || !sameKnownDims(fa.KeyDims, fb.KeyDims) ||
-                fa.FuncSignature is { } signature && fb.FuncSignature is { } other && signature.Text != other.Text)
+                directionOf(fa) != directionOf(fb) || !sameKnownDims(fa.ArrayDims, fb.ArrayDims) || !sameKnownDims(fa.KeyDims, fb.KeyDims))
                 return false;
 
             if (!isSameGoType(fa.Type, fb.Type))

@@ -253,8 +253,7 @@ public static partial class GoReflect
     /// </summary>
     /// <remarks>
     /// The same refusals by name, with the type check the signature's own: the recorded parameter must be a delegate,
-    /// the one C# shape an unnamed Go func type takes, or a type whose elements reach one, `[]func([2]int)`, and the text
-    /// must parse.
+    /// the one C# shape an unnamed Go func type takes, and the text must parse.
     /// </remarks>
     [UnconditionalSuppressMessage("Trimming", "IL2070",
         Justification = "Every method a [GoParamSigDims] record names is kept by go2cs-gen's MemberRecordGenerator exactly as a " +
@@ -303,8 +302,8 @@ public static partial class GoReflect
                     if (parameterType.IsByRef)
                         parameterType = parameterType.GetElementType()!;
 
-                    if (!elementsReach(parameterType, static type => typeof(Delegate).IsAssignableFrom(type)))
-                        throw new InvalidOperationException($"go2cs: [GoParamSigDims] on {declaring.FullName} records signature dims for parameter {record.Position} of '{record.Method}', whose type {parameterType.FullName} is not a func type and its elements reach none");
+                    if (!typeof(Delegate).IsAssignableFrom(parameterType))
+                        throw new InvalidOperationException($"go2cs: [GoParamSigDims] on {declaring.FullName} records signature dims for parameter {record.Position} of '{record.Method}', whose type {parameterType.FullName} is not a func type");
                 }
 
                 GoSigDims.Parse(record.Signature);
@@ -320,21 +319,6 @@ public static partial class GoReflect
 
             return resolved;
         });
-
-    // Whether a type is one that `found` names or its elements reach one: through a slice, pointer, channel, map value or a
-    // variadic parameter's span, each a generic type whose last argument is its element.
-    private static bool elementsReach(Type type, Func<Type, bool> found)
-    {
-        while (!found(type))
-        {
-            if (!type.IsGenericType)
-                return false;
-
-            type = type.GetGenericArguments()[^1];
-        }
-
-        return true;
-    }
 
     /// <summary>
     /// Whether <paramref name="method"/> is the one named <paramref name="name"/> with <paramref name="parameterTypes"/>

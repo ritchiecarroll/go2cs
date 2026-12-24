@@ -3793,9 +3793,6 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckReflectFuncOfUndeclared() => CheckTarget("ReflectFuncOfUndeclared");
 
     [TestMethod]
-    public void CheckReflectFuncTypeIdentity() => CheckTarget("ReflectFuncTypeIdentity");
-
-    [TestMethod]
     public void CheckReflectFuncTypeStringDims() => CheckTarget("ReflectFuncTypeStringDims");
 
     [TestMethod]

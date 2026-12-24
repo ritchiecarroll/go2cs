@@ -3731,9 +3731,6 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckReflectFuncOfUndeclared() => CheckTarget("ReflectFuncOfUndeclared");
 
     [TestMethod]
-    public void CheckReflectFuncTypeIdentity() => CheckTarget("ReflectFuncTypeIdentity");
-
-    [TestMethod]
     public void CheckReflectFuncTypeStringDims() => CheckTarget("ReflectFuncTypeStringDims");
 
     [TestMethod]

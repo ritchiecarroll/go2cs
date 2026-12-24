@@ -444,26 +444,25 @@ A directional channel keeps its direction as a value: `reflect.TypeOf(recv)`, wh
 `map[string]chan int`, and `[]<-chan int` and `[1]<-chan int` print `[]chan int` and `[1]chan int`. `reflect` also calls the
 two container types equal. Two things follow. A cure is planned for a later release.
 
-- **Reading, with no error.** A directional channel that `reflect` reads from a map, slice or array element, or receives from
-  a channel, reports `chan int`. `Convert`, `CanConvert`, `ConvertibleTo` and `AssignableTo` then
+- **Reading, with no error.** A directional channel that `reflect` reads from a map, slice or array element, receives from a
+  channel, or gets as a func's result reports `chan int`. `Convert`, `CanConvert`, `ConvertibleTo` and `AssignableTo` then
   accept a plain `chan int`, where Go refuses. So `e.Convert(reflect.TypeOf(ch)).Interface().(chan int) <- 5`, with `ch` a
   `chan int`, sends on a receive-only channel; Go panics at `Convert`.
 - **Writing, with no error.** `SetMapIndex`, `Append`, `Index(i).Set` and `Send` take a directional channel of either
-  direction: `SetMapIndex` of a `chan<- int` into a `map[string]<-chan int` stores it, where Go panics. So does `Set` of a
-  variable that `reflect.New` made for a type without a direction, `New(TypeOf(ch))` with `ch` a `chan int` among them, and
-  `Convert` to such a type gives the directional channel back. `Call` does the same for a `chan int` parameter of a func
-  literal or of a method value (`reflect.ValueOf(x.M)`) and for a variadic one; for every other parameter it refuses what
-  Go refuses. go2cs 1.26.11.1 did not stop these either, except for a nil channel of a directional type, a channel that
-  `Convert` made, and one that a `Call` returned.
-
-  What the program then sees: a variable of type `chan int` that was given a `chan<- int` answers `%T` with `chan<- int`
-  and fails `any(x).(chan int)`. A channel stored in a slot of the other direction has the slot's type in the program and
-  its own direction through `reflect`.
+  direction, as in go2cs 1.26.11.1: `SetMapIndex` of a `chan<- int` into a `map[string]<-chan int` stores it, where Go
+  panics. So does `Set` of a variable that `reflect.New` made for a type without a direction, `New(TypeOf(ch))` with `ch` a
+  `chan int` among them, and `Convert` to such a type gives the directional channel back. `Call` does the same for a parameter of a func literal, of a method value (`reflect.ValueOf(x.M)`) and for a
+  variadic one. For a declared func or method, one found with `Method(i)` or `MethodByName`, and a parameter of a defined
+  channel type, `Call` refuses what Go refuses. The types of the func literal and the method value print `func(chan int)`.
+- **A result of `MakeFunc`, with a panic.** For the type of a func literal or of a nil func that returns a `<-chan int`,
+  a directional channel is refused as the result, where Go and go2cs 1.26.11.1 return it. The type of a declared func is
+  right.
 
 A struct field, and a variable set through a pointer to it, answer as in Go. A nil directional channel has nothing on it
 to ask: one that `reflect` reads from a slice or a map, or that a generic function receives as its `T` and converts to
 `any`, asserts and prints as `chan int`. Workarounds: for reading, ask the value again,
-`e = reflect.ValueOf(e.Interface())`, and its type and its answers are Go's.
+`e = reflect.ValueOf(e.Interface())`, and its type and its answers are Go's. For a result of `MakeFunc`, take the type
+from a declared func, or return the plain `chan int`.
 <!-- 2026-12-21 (C2, claude/c2-chan-direction-literals), replacing i9's 2026-12-20 entry "A channel converted to one direction is
      still bidirectional to `reflect`": its sources, a conversion, a literal's field or element and a value sent, now carry
      their direction (rows ChanDirectionLiveConversion and ChanDirectionLiterals), and reflect refuses each to `type C chan int`
@@ -3293,18 +3292,23 @@ rather than answer 0. These types carry no length:
   `reflect.TypeOf(Plain[[3]int]{}).Field(0).Type` for `type Plain[T any] struct{ V T }`, whether or not the field
   holds a value, and the element of a field that is an array of such a parameter, `Field(0).Type.Elem()` for
   `A [2]T` (`[2][?]int`: the outer length is known);
-- an array parameter of a func type that is a type argument, `reflect.TypeFor[T]()` inside `func f[T any]()` called as
-  `f[func([2]int)]()`, or the element of an array, of a container of a defined type or of a variadic parameter,
-  `reflect.TypeOf([2]func([2]int){}).Elem().In(0)`. A slice, map, pointer or channel of such funcs answers as in Go;
+- an array parameter of a func-typed struct field, `reflect.TypeOf(S{}).Field(0).Type.In(0)` for a field
+  `F func([7]byte)`;
+- an array parameter of a func type reached through a pointer, `reflect.TypeOf(&g).Elem().In(0)` for
+  `var g func([8]byte)`;
+- an array parameter or result of a method value, `reflect.TypeOf(s.M).In(0)` for a method
+  `func (S) M([2]int) [3]int`, and of a method bound by reflection, `reflect.ValueOf(s).Method(0).Type().In(0)`, although
+  the method expression `reflect.TypeOf(S.M)` and `reflect.TypeOf(s).Method(0).Type` carry them;
 - the element of a slice, map or channel parameter or result, `reflect.TypeOf(f).In(0).Elem()` for
   `func f([][2]int)`, and the same position of a func type built by `reflect.FuncOf`;
 - the element of a variadic parameter, `reflect.TypeOf(f).In(0).Elem()` for `func f(...[2]int)`;
-- the key of a map parameter, `reflect.TypeOf(f).In(0).Key()` for `func f(map[[2]int]bool)`.
+- the key of a map parameter, `reflect.TypeOf(f).In(0).Key()` for `func f(map[[2]int]bool)`;
+- an array parameter or result of a nil func value, `reflect.TypeOf(f).In(0)` for `var f func([2]int)` left nil.
 
-`String()` and `%T` spell an array at these positions as `[?]T`: the type of `func f([][2]int)` prints as `func([][?]int)`
-where Go prints `func([][2]int)`. A program that makes the argument from the func's type,
-`reflect.ValueOf(f).Call([]reflect.Value{reflect.MakeSlice(t.In(0), 2, 2)})`, panics with `the length of [?]int is not
-known`. go2cs 1.26.11.1 made arrays of length 0 there and went on.
+`String()` and `%T` spell an array at these positions as `[?]T`: a method value's type prints as
+`func([?]int) [?]int` where Go prints `func([2]int) [3]int`, and a nil `func([2]int)` value's type as `func([?]int)`.
+A program that makes the argument from the func's type, `reflect.ValueOf(f).Call([]reflect.Value{reflect.MakeSlice(t.In(0), 2, 2)})`
+for `func f([][2]int)`, panics with `the length of [?]int is not known`. go2cs 1.26.11.1 made arrays of length 0 there and went on.
 
 A directional channel used as a type argument loses its direction in the same way, though not its length: the
 static type prints and reflects as a two-way channel. For `type Plain[T any] struct{ V T }`, `%T` of a
@@ -3313,13 +3317,12 @@ prints `V:(chan *main.Item)(nil)`, and `reflect.TypeOf(p).Field(0).Type` and `re
 print `chan *main.Item` with `ChanDir()` answering `chan` (Go `<-chan`); `chan<- int` reads as `chan int` the same
 way. A live channel value keeps its direction: `reflect.TypeOf(p.V)` and `%T` of `p.V` print `<-chan *main.Item`.
 
-A func type loses the direction of a channel parameter or result in the same places as an array's length above: as a type
-argument, and as the element of an array, of a container of a defined type or of a variadic parameter. For
-`func(<-chan int)` they print `func(chan int)`, and `==` between one of these and the type of the func itself answers false
-where Go answers true. Everywhere else a func type has its directions and is one type, as in Go.
-<!-- 2026-12-24, C1 (claude/c1-day-func-type-cargo, J154 and J176): until then a func literal, a method value, a nil func, a
-     struct field, TypeFor, a pointer and a container's element had neither the lengths nor the directions. The func's
-     signature (GoSigDims) now enters an interface with the value; row ReflectFuncTypeIdentity compares about 70 places. -->
+A func type loses the direction of a channel parameter or result, with no error, in these places: a func literal, a nil
+func value, a struct field, `reflect.TypeFor`, a method value, a method bound by reflection
+(`reflect.ValueOf(s).Method(0).Type()`), a promoted method, and a func type that is itself a parameter. For
+`func(<-chan int)` they print `func(chan int)`, and `In(0).ChanDir()` answers `chan`. A declared func, a method's
+`reflect.TypeOf(s).Method(0).Type` and its method expression keep the direction, so `==` and `AssignableTo` between one of
+these and one of the types above answer false where Go answers true.
 <!-- 2026-12-19, C1 (claude/c1-note2-chan-dir), COORD ruling 20261219T011139Z: documented as a known issue for .5;
      the cure (a direction attribute beside the type-argument marker, kept roomy for the array lengths above) is
      queued for .6. Measured at 2fee9c02ae with a 13-line probe (Plain[<-chan *Item], Plain[chan<- int],

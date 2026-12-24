@@ -377,7 +377,7 @@ internal static partial (slice<IPAddr>, error) lookupIPAddr⁔(/*this*/ ж<Resol
         return (ᴛ1, ᴛ2);
     });
 
-    [GoFunc("(*Resolver).lookupIPAddr.func2")] [return: GoSigDims("func(<-,)")] void dnsWaitGroupDone(/*<-*/channel<singleflight.Result> chΔ1, context.CancelFunc cancelFn) {
+    [GoFunc("(*Resolver).lookupIPAddr.func2")] void dnsWaitGroupDone(/*<-*/channel<singleflight.Result> chΔ1, context.CancelFunc cancelFn) {
         ᐸꟷ(chΔ1);
         ᏑdnsWaitGroup.Done();
         cancelFn();
