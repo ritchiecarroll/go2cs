@@ -33,6 +33,8 @@ type namedRuneSlice []namedRune
 // through the underlying-slice hop (guarded on its own by NamedByteSliceFromStringLit).
 type plainByteSlice []byte
 
+type plainRuneSlice []rune
+
 func takesBytes(b []byte) int { return len(b) }
 
 func takesNamedBytes(b []namedByte) int { return len(b) }
@@ -101,4 +103,9 @@ func main() {
 	fmt.Println([]rune(plain))          // [97 98 99]
 	pbs := plainByteSlice("abc")
 	fmt.Println(pbs, string(pbs)) // [97 98 99] abc
+
+	// ---- joined literals, and one in parentheses ----
+	fmt.Println(plainByteSlice("a"+"b"), namedByteSlice("c"+"d"), []namedByte("e"+"f"))    // [97 98] [99 100] [101 102]
+	fmt.Println(string(plainRuneSlice("h"+"é"+"l")), len(plainRuneSlice("h"+"é")))         // hél 2
+	fmt.Println(plainRuneSlice(("p")), plainByteSlice(("q" + "r")), namedRuneSlice(("s"))) // [112] [113 114] [115]
 }

@@ -2291,6 +2291,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckMathBitsLeaves() => CheckTarget("MathBitsLeaves");
 
     [TestMethod]
+    public void CheckMathExpBits() => CheckTarget("MathExpBits");
+
+    [TestMethod]
     public void CheckMathFloatBits() => CheckTarget("MathFloatBits");
 
     [TestMethod]
@@ -3906,6 +3909,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckRuneLiteralContexts() => CheckTarget("RuneLiteralContexts");
+
+    [TestMethod]
+    public void CheckRuneStringConstraint() => CheckTarget("RuneStringConstraint");
 
     [TestMethod]
     public void CheckRuntimeCallerFrames() => CheckTarget("RuntimeCallerFrames");

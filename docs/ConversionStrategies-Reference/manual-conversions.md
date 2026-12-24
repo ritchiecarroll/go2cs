@@ -847,7 +847,7 @@ field is an embed to `reflect`* below).
 <!-- history: Anonymous first waited on field ORDER, because go2cs-gen declared the promoted-embed backing box
      after the declared fields, so struct{X; y; Inner; inner; Ptr} walked as X, y, Ptr, Inner, inner; GoFields'
      reorder by the all-fields constructor and the Anonymous projection landed together. The converter has since
-     declared embeds in place (src/go2cs/visitStructType.go:1219 `// declaration order, marked like every other embed:`). -->
+     declared embeds in place (src/go2cs/visitStructType.go:1225 `// declaration order, marked like every other embed:`). -->
 
 Guard: `tests/Behavioral/ReflectUnexportedFieldFlags`, byte-identical to `go run` — the indexed
 walk's `IsExported`/`PkgPath`/`Tag`, `FieldByName` carrying the same flags (including the blank
@@ -3810,7 +3810,7 @@ MINI-BRIDGE* above; `GoStructLayoutTests.FieldOrder_IsGoDeclarationOrder_NotMeta
      encoding/json's dominance rules are decided by DEPTH and tag, never by declaration order, and its one
      order-sensitive test (TestMarshalEmbeds) declares its single plain field first. The section then named
      declaration-order cargo as the remedy; the constructor reorder landed instead, and the converter later declared
-     embeds in place (src/go2cs/visitStructType.go:1219 `// declaration order, marked like every other embed:`). The
+     embeds in place (src/go2cs/visitStructType.go:1225 `// declaration order, marked like every other embed:`). The
      legacy property shape: src/core/golib/GoReflect.FieldAccess.cs:558 (`An embed is emitted by the converter as a partial PROPERTY`). -->
 
 ## An UNNAMED func type renders STRUCTURALLY, exactly as an unnamed struct does
@@ -3839,7 +3839,7 @@ no marker — so it reported non-variadic and `In(1)` handed back the raw tail t
 ``func(string, Span`1)`` in the releases whose tail was a `Span<T>`. A `variadic<T>` parameter cannot
 arise any other way in converted code (Go has no such type, and the converter emits one only for a
 variadic tail), so testing for it subsumes the name test rather than widening it.
-<!-- the shape test: src/core/golib/GoReflect.TypeLayout.cs:2039 `tail.GetGenericTypeDefinition() == typeof(variadic<>);` (wall E moved it from Span<>). -->
+<!-- the shape test: src/core/golib/GoReflect.TypeLayout.cs:2043 `tail.GetGenericTypeDefinition() == typeof(variadic<>);` (wall E moved it from Span<>). -->
 
 Every defined func type, with or without methods, is its own delegate and keeps its name: `%T`,
 `Name()` and `String()` answer `main.F`, `"F"` and `"main.F"` for `type F func(string) error`. Until
@@ -5828,6 +5828,16 @@ behavioral test, and `TestManualConversionRegistrationsHaveBodies`.
      calls per field multiply; a multiply took 2.37 us JIT / 13.7 us ReadyToRun against Go's 190 ns, and the
      P-521 generator-table build 523 ms ReadyToRun against Go's 6 ms. Record and scores:
      docs/phase4/DATA-p521-table.md. -->
+
+## `math.Exp` has the bits of Go's assembly on amd64
+
+Go writes a few functions of `math` in assembly. go2cs calls Go's portable version for them, which gives the same bits for
+`Log`, `Hypot`, `Floor` and the others, and not for `Exp`: `exp_amd64.s` is another algorithm than `exp`, and the two differ in
+the last bit for many arguments. `math/exp_asm_impl.cs` is a port of the assembly, instruction for instruction. Like the
+assembly it uses a fused multiply-add where the processor has AVX and FMA and separate operations where it does not, which
+differ in the last bit too, so a program reads what Go gives on the same machine. `Pow`, `Sinh`, `Cosh`, `Tanh`, `Erf` and
+`Gamma` are built on `Exp`, and follow. On arm64 the portable version stays: Go's assembly there fuses its operations, and so
+does Go's compiler, which .NET does not. (Guarded by the `MathExpBits` behavioral test, which compares the bits on amd64.)
 
 ---
 

@@ -53,7 +53,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("DeferMultiValueSpread.go", "DeferMultiValueSpread.cs", "AAkYmIKCpoKCqIKCpoKCpoKmgqaCpoKmgoLugqqCgoKCloKCgoKYgoKCgoKCmIKCgoKCmIKCgpKCgpiCgoKUgpiCgoKCmIKCgoKYgoKCgqqCgoKCpoKCpoKCgoKCgoKCgoKCgoKCpqKmnIKCgoKogoKCgpqCgoKUgpiCgoKC", "205-207:1", "", "", "63:17,69:17,75:17,83:17,84:17,92:17,100:21,107:17,119:15,126:15,170:17,176:17,184:17")]
+[assembly: GoPositionMap("DeferMultiValueSpread.go", "DeferMultiValueSpread.cs", "AAsYmIKCpoKCqIKCpoKCpoKmgqaCpoKmgoLugqqCgoKCloKCgoKYgoKCgoKCmIKCgoKCmIKCgpKCgpiCgoKUgpiCgoKCmIKCgoKYgoKCgqqCgoKCpoKCpoKCgoKCgoKCgoKCgoKCgoKmoqacgoKCgqiCgoKCmoKCgpSCmIKCgoLYgqaCgqaCgqailIKmqoKCkqKCqIKCkrSC", "207-209:1;251-254:1;260-262:1", "", "224=Invoke/1/1/3;235=Invoke/1/1/2", "65:17,71:17,77:17,85:17,86:17,94:17,102:21,109:17,121:15,128:15,174:17,180:17,188:17,228:27,239:25")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -69,6 +69,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct meter {}
     internal partial struct sink {}
     // </TypeAccessibility>
 

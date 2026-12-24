@@ -65,6 +65,7 @@ internal static void main() {
     nestedArguments();
     closed();
     holders();
+    asserted();
 }
 
 } // end main_package

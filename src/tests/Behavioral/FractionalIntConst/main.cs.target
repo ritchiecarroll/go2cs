@@ -98,6 +98,10 @@ internal static void quotients(nint x) {
 
     array<nint> Δarray = new(3); /* 6 / 2.0D */
     fmt.Println(len(Δarray), Δarray[(nint)(/* 4 / 2.0 */ 2L)]);
+
+    percent e = (nint)(/* -(8 / 2.0) */ -4L);
+    var signed = slice<nint>([(nint)(/* -(4.0 / 2) */ -2L), (nint)(/* +(9 / 3.0) */ 3L), (nint)(/* -(-(6 / 2.0)) */ 3L)]);
+    fmt.Println(take(/* -(8 / 2.0) */ -4L), take(/* -(4.0 / 2) */ -2L), e, signed, x * (nint)(/* -(4.0 / 2) */ -2L));
 }
 
 internal static void main() {

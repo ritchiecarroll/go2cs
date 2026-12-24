@@ -2032,6 +2032,25 @@ func TestShapeWitnessMethodUsingsSitInsideTheNamespace(t *testing.T) {
 	}
 }
 
+// TestShapeWitnessOfAMainPackageNeedsNoUsing: a main package's classes are in the root namespace wherever its directory
+// is, so a witness over its own type names no namespace. A main in a subdirectory of its module got a using of the
+// namespace a library there would have, which no assembly holds (CS0234).
+func TestShapeWitnessOfAMainPackageNeedsNoUsing(t *testing.T) {
+	t.Cleanup(resetShapeWitnessState)
+
+	recordShapeWitnessMethodNamespace(types.NewPackage("example.com/app/cmd/tool", "main"))
+
+	if len(shapeWitnessMethodNamespaces) != 0 {
+		t.Errorf("a main package's witness recorded %v, want nothing", shapeWitnessMethodNamespaces)
+	}
+
+	recordShapeWitnessMethodNamespace(types.NewPackage("example.com/app/cmd/tool", "tool"))
+
+	if !shapeWitnessMethodNamespaces["go.example.com.app.cmd"] {
+		t.Errorf("a library's witness recorded %v, want go.example.com.app.cmd", shapeWitnessMethodNamespaces)
+	}
+}
+
 // TestShapeWitnessMethodUsingsKeepTheFilesNamesBound: the usings sit inside the package's namespace, where they are read
 // before the enclosing ones. A go/* package in the import closure makes `go` the namespace go.go there, so the using is
 // rooted (CS0234 before). A root-level class the body names bare is rooted when an imported host namespace holds a class
