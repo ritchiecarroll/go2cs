@@ -1055,6 +1055,15 @@ When a package imports another and uses its exported surface, the converter must
 
 Resolving *where* an imported package lives is **module-aware**: the standard library is found under `GOROOT` and mapped to `$(go2csPath)core/<pkg>`, but a **local/user module** (reached via a `go.mod` `replace`, or simply co-located in the same module tree) is invisible to the legacy `go/build` GOPATH resolver. The converter therefore falls back to the dependency directory captured from the module-aware `go/packages` load, treats that package's converted output as **in-place** (co-located with its Go source), and emits a `ProjectReference` **relative to the referencing project** (e.g. `../barlib/barlib.csproj`) so the generated `.csproj` is portable. This is what makes "import a sibling package and use it" compile as separate assemblies.
 
+**A module that a `replace` or the `vendor` folder supplies is named by the path it is required by.** traefik writes
+`replace github.com/gorilla/mux => github.com/containous/mux`, and the fork's own `go.mod` says `module github.com/containous/mux`.
+Go never reads that line: every importer and the go command call the package `github.com/gorilla/mux`. A package in the main module's
+`vendor` folder has no `go.mod` above it but the main module's. With `-recurse` the converter takes the name and the version from the
+main module's selection (`suppliedModules`), so the namespace, the project, the import path and the recorded source paths are those of
+the same package in the module cache. It also loads such a package from the main module, as it loads one in the module cache: Go ignores
+the `replace` lines of a dependency and takes every version from the main module. (Guarded by `TestRecurseReplacedModules` and
+`TestRecurseVendorFolder`.)
+
 **Exported type aliases cross packages.** A package-level Go type alias that is exported — `type Temperature = Celsius` — is recorded in that package's `package_info.cs` as an assembly attribute in its `<ExportedTypeAliases>` block:
 
 <!-- source: src/tests/Behavioral/CrossPkgLib/package_info.cs:32-35 -->

@@ -185,12 +185,25 @@ func goModDownloadPreflight(moduleDir string) error {
 		cmd.Dir = moduleDir
 		cmd.Env = append(os.Environ(), "GOFLAGS="+strings.TrimSpace(os.Getenv("GOFLAGS")+" -mod=readonly"))
 
-		if output, err := cmd.CombinedOutput(); err != nil {
+		if output, err := cmd.CombinedOutput(); err != nil && !loadsFromVendorFolder(moduleDir) {
 			return goModDownloadFailure(moduleDir, strings.TrimSpace(string(output)))
 		}
 
 		return nil
 	})
+}
+
+// loadsFromVendorFolder reports whether the module has a vendor folder and `go`, with the run's own flags, finds every
+// dependency it builds with there: such a module needs nothing from the module cache.
+func loadsFromVendorFolder(moduleDir string) bool {
+	if _, err := os.Stat(filepath.Join(moduleDir, "vendor", "modules.txt")); err != nil {
+		return false
+	}
+
+	cmd := exec.Command("go", "list", "-deps", "./...")
+	cmd.Dir = moduleDir
+
+	return cmd.Run() == nil
 }
 
 // fillModuleCopySums records, in a module-cache release's COPY, the go.sum lines of every module its build list holds,

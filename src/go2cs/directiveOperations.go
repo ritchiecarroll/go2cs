@@ -415,7 +415,7 @@ func moduleRootDir(dir string) string {
 	}
 
 	for current := filepath.Clean(dir); ; {
-		if _, ok := goModFile(current); ok {
+		if isModuleRoot(current) {
 			return current
 		}
 

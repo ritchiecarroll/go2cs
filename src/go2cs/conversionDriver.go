@@ -197,7 +197,7 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 	// single-package conversion has no main module to borrow a context from.
 	loadPattern := inputFilePath
 	inModuleCache := isPathUnder(inputFilePath, goModCacheDir())
-	fromMainModule := inModuleCache && options.recurse && options.mainModuleDir != "" && options.packageImportPath != ""
+	fromMainModule := (inModuleCache || inSuppliedModule(inputFilePath)) && options.recurse && options.mainModuleDir != "" && options.packageImportPath != ""
 
 	if fromMainModule {
 		cfg.Dir = options.mainModuleDir
