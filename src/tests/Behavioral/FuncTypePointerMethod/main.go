@@ -99,6 +99,15 @@ func main() {
 	var direct wrapper = new(Counter)
 	fmt.Println("nil func of new:", direct.Or(9))
 
+	// A method expression through a pointer calls a value method on the func the pointer holds, also when that is nil.
+	var none Counter
+	or := (*Counter).Or
+	fmt.Println("method expressions of a nil func:", Counter.Or(none, 10), (*Counter).Or(&none, 11), or(&none, 12), or(&c, 13))
+	func() {
+		defer func() { fmt.Println("of a nil pointer:", recover()) }()
+		or(nil, 14)
+	}()
+
 	inc := func() { c.Wrap(1) }
 	inc()
 	inc()
