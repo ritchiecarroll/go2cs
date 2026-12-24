@@ -76,7 +76,7 @@ public static partial class main_package
     [GoBoxViews] internal partial struct @base {}
     [GoBoxViews] internal partial struct defined {}
     [GoBoxViews] [GoValueClone("t")] internal partial struct gbase<T> {}
-    [GoBoxViews] internal partial struct gdefined<T> {}
+    [GoBoxViews] [GoValueClone("Value")] internal partial struct gdefined<T> {}
     internal partial struct inner {}
     [GoBoxViews] internal partial struct outer {}
     internal partial struct outers {}
