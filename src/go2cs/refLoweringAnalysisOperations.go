@@ -1115,6 +1115,12 @@ func (a *refLoweringAnalysis) classifyParamUse(ident *ast.Ident, parents map[ast
 			continue
 
 		case *ast.StarExpr:
+			// &*p is p itself after a nil check, which a `ref` parameter has no box to take (convUnaryExpr's nilcheck):
+			// a representation use (§3.2 X3).
+			if isReAddressed(p, parents) {
+				return refVetoX3Repr, nil
+			}
+
 			// *p — the deref. Whatever happens to the VALUE is value-level (D1) — except a
 			// selector/index continuing the chain, which stays in state V below.
 			return a.classifyPointeeUse(p, parents)
@@ -1256,6 +1262,25 @@ func (a *refLoweringAnalysis) classifyParamUse(ident *ast.Ident, parents map[ast
 			return refVetoOtherUse, nil
 		}
 	}
+}
+
+// isReAddressed reports whether star, a dereference, is the operand of `&`: `&*p`, `&(*p)`.
+func isReAddressed(star *ast.StarExpr, parents map[ast.Node]ast.Node) bool {
+	parent := parents[star]
+
+	for {
+		paren, ok := parent.(*ast.ParenExpr)
+
+		if !ok {
+			break
+		}
+
+		parent = parents[paren]
+	}
+
+	address, ok := parent.(*ast.UnaryExpr)
+
+	return ok && address.Op == token.AND
 }
 
 // classifyPointerArgUse handles state P's call-argument case: p forwarded as an argument. D2 when

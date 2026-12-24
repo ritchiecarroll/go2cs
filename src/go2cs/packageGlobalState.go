@@ -572,6 +572,10 @@ var packageConversionOnlyInterfaceLiterals map[string]bool
 // public. Guarded by packageLock.
 var packageSharedAnonTypes map[string]bool
 
+// packagePublicMemberAnonTypes holds the signature of every anonymous struct and interface that a public member of this
+// package names (collectPublicMemberAnonTypes).
+var packagePublicMemberAnonTypes map[string]bool
+
 // packagePublicLiftNames holds the package-level lifts this package has DECLARED public: publicized
 // (isPublicizedLiftedType) or public by the name rule, and never a function-local lift, which
 // localTypeAccess pins internal whatever its name reads. A reuse that needs a public type may take

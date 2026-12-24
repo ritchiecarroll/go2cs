@@ -29,7 +29,7 @@ using static go.main_package;
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("696e746572666163657b436c6f73652829206572726f727d", "Δtype")]
 [assembly: GoDynamicTypeLift("696e746572666163657b4973286572726f722920626f6f6c7d", "testTypeAssertion_type")]
-[assembly: GoDynamicTypeLift("696e746572666163657b52656164285b5d62797465292028696e742c206572726f72297d", "WithInlineField_R")]
+[assembly: GoDynamicTypeLift("696e746572666163657b52656164285b5d62797465292028696e742c206572726f72297d", "takesReader_r")]
 [assembly: GoDynamicTypeLift("696e746572666163657b556e777261702829206572726f727d", "testTypeSwitch_type")]
 [assembly: GoDynamicTypeLift("7374727563747b696f2e5772697465727d", "fill_dst")]
 // </ExportedTypeAliases>
@@ -44,7 +44,6 @@ using static go.main_package;
 [assembly: GoImplement<byteRepeat, io_package.Reader>(Pointer = true)]
 [assembly: GoImplement<embeddedImpl, InlineEmbed>]
 [assembly: GoImplement<fakeError, error>]
-[assembly: GoImplement<fakeReader, WithInlineField_R>]
 [assembly: GoImplement<fakeReader, takesReader_r>]
 [assembly: GoImplement<fill_dst, io_package.Writer>(Promoted = true)]
 [assembly: GoImplement<fill_dst, io_package.Writer>]
@@ -66,7 +65,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("AnonymousInterfaces.go", "AnonymousInterfaces.cs", "AAsSgpTEAAgKgoKU+oKCgqiCgoKCAAoQgoKCggAOFoKUgoKC3oKC2oKC2IKCAAYQguqCgpSCgoKUgoKUAAgSgoKClKaCgoKCgoKUgoKUgg==")]
+[assembly: GoPositionMap("AnonymousInterfaces.go", "AnonymousInterfaces.cs", "AAsSgpTEAAgKgoKU+oKCgqiCgoKCAAcQgoKCggAOFoKUgoKC3oKC2oKC2IKCAAYQguqCgpSCgoKUgoKUAAgSgoKClKaCgoKCgoKUgoKUgg==")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -82,7 +81,6 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial interface takesReader_r {}
     internal partial interface testTypeAssertion_type {}
     internal partial interface testTypeSwitch_type {}
     internal partial struct byteRepeat {}
@@ -94,7 +92,7 @@ public static partial class main_package
     internal partial struct quad {}
     internal partial struct tally {}
     public partial interface InlineEmbed {}
-    public partial interface WithInlineField_R {}
+    public partial interface takesReader_r {}
     public partial interface Δtype {}
     public partial struct WithInlineField {}
     // </TypeAccessibility>

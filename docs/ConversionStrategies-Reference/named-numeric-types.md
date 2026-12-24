@@ -508,10 +508,9 @@ return ((uint64)((((uint64)1).Lsh((uint64)(c))) & (576284830442979328UL)) | (uin
 
 Unlike the sibling overflow folds this one is **magnitude-independent**: the operator form does not merely
 compute in the wrong width, it *throws*, so a folded value that fits int32 (`mask>>64` of `1<<70 | 1<<3` is
-64) folds too. Scope: the unsigned arm covers `uint64`/`nuint`/`uintptr`; the signed arm is confined to the
-64-bit-wide targets its `…L` / `(nint)(…L)` contract already covers (a narrower signed target keeps the
-operator form, where the wrapper cast fails LOUDLY rather than silently computing the wrong value — no such
-site exists in the stdlib corpus). The `mask` local itself stays emitted, unused, carrying the gofmt'd Go
+64) folds too. Scope: the unsigned arm covers `uint64`/`nuint`/`uintptr`, and the signed arm every width, with a
+narrower one's own cast. A bitwise operator folds as an untyped constant as well, which is what a shift count is:
+`x << (mask & 63)` is `x << (int)(63L)` (guarded by `WideConstMaskInt`). The `mask` local itself stays emitted, unused, carrying the gofmt'd Go
 constant as its comment: it is what makes the folded magic numbers readable back to the Go source (its
 `BigInteger.Parse` hoists to a static field — see the next subsection).
 

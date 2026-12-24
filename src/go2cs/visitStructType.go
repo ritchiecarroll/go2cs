@@ -437,6 +437,10 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 		access = v.localTypeAccess()
 	}
 
+	if registeredLift != "" && genericLift == nil {
+		access = publicMemberLiftAccess(v.getType(structType, false), registeredLift, access)
+	}
+
 	recordLiftDeclaredPublic(registeredLift, access)
 
 	// A struct carrying FIXED-SIZE ARRAY fields (directly, or through another such struct) is not

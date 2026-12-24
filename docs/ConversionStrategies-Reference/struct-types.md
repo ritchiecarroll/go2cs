@@ -1356,9 +1356,7 @@ Go's, by `TestEachNamedUnnamedStructMoveRecordsItsConversion` in the converter, 
 
 - two lifts in two FILES of one package record nothing (CS0029): a lift's name is known per file;
 - the unnamed type behind a pointer, slice, map or channel, `*struct{…}` against a second lift's pointer: no
-  operator converts `ж<A>` to `ж<B>`, and the cure is one lift, in the lifter;
-- an exported package-level declaration that reuses an unexported declaration's lift in one file
-  (CS0050/CS0052/CS0053: the reused lift is less accessible than the member that names it).
+  operator converts `ж<A>` to `ж<B>`, and the cure is one lift, in the lifter.
 
 <!-- one lift per anonymous type across a package's files: recorded declared accessibility, 2026-11-20 -->
 A site that needs a public type reuses a registered lift when that lift was
@@ -1379,9 +1377,41 @@ partial struct Box {
 
 The later file `lib/b.cs` declares `Box2` with `public Pair_R0 Q;`, the same lift.
 
-The residual: when the first lift of a type is internal and a later exported site needs it public,
-the later site still mints its own public lift: two C# types for one Go type, which fails to
-compile only where a value crosses from one to the other.
+The first site to lift a type may be an unexported one: a variable, or a call's argument inside a function. Its lift is
+declared public when a public member of the package names the same type (`collectPublicMemberAnonTypes`, read before the
+first file is visited), so that later member can take it. Otherwise the member is less accessible than its type
+(CS0050 to CS0052). Guarded by `AnonLiftPublicMember`:
+
+<!-- source: src/tests/Behavioral/AnonLiftPublicMember/main.go:7-17 -->
+```go
+var van struct {
+	A [2]int
+	N int
+}
+
+func getvan() struct {
+	A [2]int
+	N int
+} {
+	return van
+}
+```
+
+<!-- source: src/tests/Behavioral/AnonLiftPublicMember/main.cs.target:8-12, 20-23 -->
+```csharp
+public partial struct vanᴛ1 /*dyn*/ {
+    public array<nint> A = new(2);
+    public nint N;
+}
+internal static vanᴛ1 van = new();
+…
+partial struct Van {
+    public vanᴛ1 In;
+    public array<vanᴛ1> As = new(2, () => new());
+}
+```
+
+The residual: a lift that a `_test.go` file declares keeps its own access.
 
 An unnamed struct inside a FUNC type (a variable, field, parameter or result of func type, or a named func type)
 gets no lift at all and the conversion stops with `Unresolved dynamic struct type`; a declared function taken as

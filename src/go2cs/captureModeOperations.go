@@ -1320,6 +1320,13 @@ func bodyUsesReceiverAsPointerValue(body *ast.BlockStmt, recvName string, info *
 					return false
 				}
 			}
+		case *ast.UnaryExpr:
+			// `&*r` is the receiver itself after a nil check, in any position: a value-ref receiver has no box to check
+			// (`r.nilcheck()`, CS0411).
+			if star, ok := ast.Unparen(n.X).(*ast.StarExpr); ok && n.Op == token.AND && isReceiver(ast.Unparen(star.X)) {
+				found = true
+				return false
+			}
 		case *ast.BinaryExpr:
 			if n.Op == token.EQL || n.Op == token.NEQ {
 				if isReceiver(n.X) {

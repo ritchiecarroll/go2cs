@@ -181,6 +181,12 @@ func (v *Visitor) castDeferredConstArg(arg ast.Expr, i int, paramType types.Type
 
 			callExprContext.castArgViaGoString[i] = true
 		}
+	} else if basic.Info()&types.IsBoolean != 0 {
+		// `defer h.set(false)`, `defer h.set(n > 1)` with `type flag bool`: a method group takes the defined type alone (CS0123),
+		// and a thunk's call converts.
+		if _, isDefined := types.Unalias(paramType).(*types.Named); !isDefined || context.renderParams || !v.isUntypedBoolExpr(arg) {
+			return
+		}
 	} else if !v.isNarrowConstOperation(arg, basic, paramType) {
 		defaultType := v.untypedNumericConstExprDefaultType(arg)
 
@@ -206,6 +212,30 @@ func (v *Visitor) isNarrowConstOperation(arg ast.Expr, basic *types.Basic, param
 	switch ast.Unparen(arg).(type) {
 	case *ast.BinaryExpr, *ast.UnaryExpr:
 		return true
+	}
+
+	return false
+}
+
+// isUntypedBoolExpr reports whether arg is an untyped bool: true, false or an untyped constant, a comparison, and `!`, `&&` and
+// `||` over these. (go/types records the type that the context gave it.)
+func (v *Visitor) isUntypedBoolExpr(arg ast.Expr) bool {
+	switch arg := ast.Unparen(arg).(type) {
+	case *ast.Ident:
+		constant, isConst := v.info.ObjectOf(arg).(*types.Const)
+		return isConst && types.Identical(constant.Type(), types.Typ[types.UntypedBool])
+	case *ast.SelectorExpr:
+		constant, isConst := v.info.ObjectOf(arg.Sel).(*types.Const)
+		return isConst && types.Identical(constant.Type(), types.Typ[types.UntypedBool])
+	case *ast.UnaryExpr:
+		return arg.Op == token.NOT && v.isUntypedBoolExpr(arg.X)
+	case *ast.BinaryExpr:
+		switch arg.Op {
+		case token.EQL, token.NEQ, token.LSS, token.LEQ, token.GTR, token.GEQ:
+			return true
+		case token.LAND, token.LOR:
+			return v.isUntypedBoolExpr(arg.X) && v.isUntypedBoolExpr(arg.Y)
+		}
 	}
 
 	return false

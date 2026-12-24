@@ -289,7 +289,7 @@ func (embeddedImpl) Close() error { return nil }
 func (embeddedImpl) Flush() error { return nil }
 ```
 
-<!-- source: src/tests/Behavioral/AnonymousInterfaces/AnonymousInterfaces.cs.target:78-82 -->
+<!-- source: src/tests/Behavioral/AnonymousInterfaces/AnonymousInterfaces.cs.target:75-79 -->
 ```csharp
 partial struct embeddedImpl {
 }

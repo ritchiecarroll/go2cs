@@ -5640,6 +5640,11 @@ returns it unmodified), and it is an extension, not an instance member, so a nul
 managed spelling of a nil pointer, takes Go's panic and not a `NullReferenceException`.
 <!-- 2026-11-15, sqlite-cs wall W9b, the third of three spellings G's corpus read named (COORD ruling 20261115T065612Z: a golib member, not an inline throw). Census of Go source: 10 sites in std, all in crypto/internal/boring/sha.go (build tag boringcrypto, not in the corpus); 0 in the behavioral corpus. -->
 <!-- 2026-11-15, corrected the same day: that census was a text search (`&*` before a name or a parenthesis) and counted lines. Read off the syntax tree (docs/phase4/probes/p2-addr-deref-census) std has 16 sites: 15 in crypto/internal/boring/sha.go and runtime/malloc.go:899, `&(*arenaList)`, which is the one changed line of the seat's -stdlib footprint on each target (predicted 0; BOARD, the dated block under the W9b row). -->
+`nilcheck()` is called on the box, so a function that writes `&*p` over a parameter keeps that parameter a box: the
+parameter is not lowered to a `ref` one. A method that writes `&*r` over its receiver takes the receiver as a box too.
+Where the callee's own parameter is lowered, `f(&*p)` passes `ref (p.nilcheck()).DerefOrNull()`. (Guarded by the
+`ReAddressedPointer` behavioral test, and by `TestReceiverUsedAsPointerValue` for the receiver.)
+
 The pointer constraints the type-parameter erasure declines (`~*T`, a union of pointers, a pointer
 constraint with methods) keep their current emission as a whole, this form included.
 (Guarded by the `AddressOfFieldThroughConversion` behavioral output test: a write through `&*r`

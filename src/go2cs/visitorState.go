@@ -166,6 +166,7 @@ type Visitor struct {
 	// That text is split at its last dot into the receiver Go evaluates at the statement and the method, so a value
 	// method's receiver there must be the copied value, never the box a twin would copy from later (convSelectorExpr).
 	deferGoCallSelector *ast.SelectorExpr
+	inJoinedLiterals    bool // inside the outermost `+` of joined string literals (convBinaryExpr)
 
 	// The callee expression of the call convCallExpr is rendering, unparenthesized, or nil. An explicit instantiation
 	// there is called, not a value, so it takes the call's route rather than a func value's (nonSelfConstraintProxyFuncValue.go).

@@ -670,6 +670,11 @@ construction: an existing zero-arg variadic defer/go site would have been a comp
 corpus compiles. Guarded by `DeferVariadicCallee` (both statements, both arities, plain func and
 pointer-receiver method, output-compared vs `go run`).
 
+**A constant or a comparison for a parameter of a defined type.** The method group takes the defined type alone, so an
+argument that is no value of it yet is cast at the statement: with `type flag bool`, `defer h.set(false)` is
+`defer(h.set, (flag)(false), ref ᒐ)`, and so are a comparison and `!`, `&&` and `||` over these. Without the cast it is
+CS0123. A thunk's call converts, and takes none. Guarded by `DeferNamedBool`.
+
 The built-ins `print` and `println` are the same case with no signature to ask: go/types records them without a
 variadic one, and golib declares both with a `params` array. `callFunIsUniversePrint` recognizes them, so
 `defer println()` is `defer(() => println(), ref ᒐ)`. A function of the program's own named `println` takes the plain
