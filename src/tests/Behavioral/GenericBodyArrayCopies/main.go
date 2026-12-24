@@ -664,4 +664,8 @@ func main() {
 
 	laterWrites()
 	deferredReceivers()
+
+	sameAssignment()
+
+	namedResults()
 }
