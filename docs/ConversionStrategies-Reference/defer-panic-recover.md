@@ -355,11 +355,12 @@ with `mu sync.Mutex` is that shape. Every other deferred call is registered, whi
 ```
 
 A call on a type parameter's field goes through its witness, a static member, so the thunk takes the receiver as its
-first argument:
+first argument. `ΔReceiver` is the copy Go makes there, which matters where the type argument holds an array
+([Generic Constraints](generic-constraints.md)):
 
 <!-- source: src/tests/Behavioral/DeferBindsReceiver/main.cs:255 -->
 ```csharp
-    defer(ᴛ0 => TΔcloser.Close(ᴛ0), Ꮡb.Value.c, ref ᒐ);
+    defer(ᴛ0 => TΔcloser.Close(ᴛ0), Ꮡb.Value.c.ΔReceiver(), ref ᒐ);
 ```
 
 The receiver is compared as an object, not by name: `var s = other; defer s.Close()` in a block is a call on the local,
