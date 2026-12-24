@@ -16,7 +16,7 @@ internal static void put(this requests r, nint v) { r.ᐸꟷ(v); }
 partial struct other /*chan nint*/;
 
 partial struct names /*global::go.DefinedOverDefinedChannel.events_package.Names*/;
-partial struct pairs /*global::go.DefinedOverDefinedChannel.events_package.Pairs*/;
+/*[2]*/ partial struct pairs /*global::go.DefinedOverDefinedChannel.events_package.Pairs*/;
 partial struct done /*global::go.DefinedOverDefinedChannel.events_package.Done*/;
 
 partial struct pipe<T> /*chan T*/;

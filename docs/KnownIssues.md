@@ -3263,8 +3263,6 @@ rather than answer 0. These types carry no length:
 - an array type that reaches `reflect.TypeFor` through a type parameter, `reflect.TypeFor[T]()` inside
   `func f[T any]()` called as `f[[4]int]()`, and an array of a named array type, `reflect.TypeFor[[2]quad]()` with
   `type quad [4]int32` (`reflect.TypeFor[[4]int]()` written out carries its length);
-- the pointee of a nil value of a defined type over a named pointer-to-array type, `reflect.TypeOf(q).Elem()` for
-  `var q P2` with `type P *[4]int` and `type P2 P` (P itself carries its length);
 - the element of a nil slice of arrays taken from its value when the slice reaches `any` through a type
   parameter, `reflect.TypeOf(v).Elem()` inside `func f[T any](v T)` called with a nil `[][4]int32`, or by a
   route with no conversion to an interface written in the program, and the pointee of a nil slice of array
