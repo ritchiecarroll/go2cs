@@ -947,6 +947,11 @@ These are for code that uses `reflect` or `unsafe`. Most of them gave another an
   <!-- Train 39, claude/c1-jan-receiver-key 1ecb93f1b9 (row 407, C1); row GenericReceiversSameMethod. The A reviewer: 12
        units word by word, 69 words right that were wrong, none the other way. The type of a BOUND method,
        ValueOf(v).Method(i).Type(), still lacks both, for every type (J154). -->
+- **Each type has a pointer number of its own.** `reflect.ValueOf(t).Pointer()`, with `t` a `reflect.Type`, was made from
+  the first letters of the type's name, so `main.User` and `main.UserID` had one number. A table that a library keeps by
+  that number, as `ugorji/go/codec` does for the types it encodes, could give one type the entry of the other.
+  <!-- Train 39, claude/p5-jan-type-number 8a1fede420 (row 426, P5); row ReflectTypeIdentity. The published 1.26.11.1: 77
+       named types had 47 numbers (the A reviewer, at 2f38cb506a, the same code). -->
 
 ### Go code that did not build
 
@@ -2700,6 +2705,7 @@ changes the announcement names.
 | f7286b9dca | `Slice` and `Slice3` of a `reflect.Value` keep a defined slice type. |
 | 099e241476 | A pointer stored in the data word of an interface's header is read under the type in its other word, as gopher-lua does for its numbers. |
 | 18d66e199d | Two generic types with a method of one name keep their own channel directions and array lengths in the method's type. |
+| c625a20a92 | `reflect.ValueOf(t).Pointer()` of a type is a number of that type alone, which ugorji/go/codec keys its functions by. |
 
 ### Go's order of evaluation
 
