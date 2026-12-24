@@ -1699,6 +1699,12 @@ group, which go2cs refuses by name.
        too. -->
 - A deferred or spawned call of a method may take an expression of constants, `defer s.push(5 << 1)` or `go s.name("a" + "b")`.
   <!-- Train 39, claude/c4-day-defer-constant 62c7e44588 (row 461, C4); row DeferNamedBool (basic.go). CS0123 before. -->
+- `github.com/go-openapi/spec` builds: one unnamed struct type in the fields of two unexported structs, in two files, is one C# type.
+  A struct converts through another package's chain of definitions below a generic type, `type GenInt Gen[int]` and `type GenInts GenInt`,
+  and a method of a generic func type meets an interface where the type's constraint has methods, as in `github.com/stealthrocket/wazergo`.
+  <!-- Train 39: claude/c1-day-module-builds 7e0eac902e (row 464, C1; row AnonLiftPublicMember; CS0029), P1:
+       claude/p1-day-struct-chain-rest 5d9cd0c665 (row 462; row DefinedForeignStructChain; CS0030), claude/p1-eve-func-adapter-witness
+       a61ed2aaad (row 463; row WitnessedFuncTypeAdapter; CS0305). -->
 - `github.com/antlr4-go/antlr/v4` and `github.com/google/cel-go` convert, build and run. A pointer to a generic type that calls its
   type parameter's methods can be the type argument of another such type, `NewStore[*Word, *Equal[*Word]](…)`, which stopped with
   `GO2CS2013`. A struct whose fields do not use such a parameter, `type Repo[T Lesser[T]] struct{ name string }`, takes a pointer for it
@@ -2998,6 +3004,7 @@ changes the announcement names.
 | f16f7c818b | A type of a package named `builtin` or `slice`, stored in an interface, builds; `nats.go` runs. |
 | 15dfc32d7b | A type defined over another package's array type converts to and from the unnamed array, and an element literal may leave it out. |
 | 1876e49179 | `defer s.push(5 << 1)` and `go s.name("a" + "b")`, a method with an expression of constants, build. |
+| 5e7fbedfc9, fcfc2d7103, c809dbc272 | One unnamed struct type in two unexported structs is one type (`go-openapi/spec`); a struct converts through another package's chain below a generic type; a generic func type with methods meets an interface. |
 
 ### Code that reads closer to Go
 
