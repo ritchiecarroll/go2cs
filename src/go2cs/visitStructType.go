@@ -208,6 +208,12 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 			existing := lookupDynamicTypeName(liftSignature(structSignatureType))
 			admissible := existing != "" && (v.inFunction || !liftNameNeedsPublicType(name) || liftDeclaredPublic(existing))
 
+			// The literal of a package variable's value, `&struct{ N int }{1}`, has no name for that rule to read. A type
+			// that an assertion names too (collectSharedAnonTypes) is public already where an exported declaration needs it.
+			if existing != "" && name == "type" && isSharedAnonType(structSignatureType) {
+				admissible = true
+			}
+
 			// The reference-model `-tests` sibling of the same-pass check above: a name
 			// PRODUCTION already lifted and published via GoDynamicTypeLift for this exact
 			// signature (see seedProductionDynamicTypeLifts and visitInterfaceType's twin of

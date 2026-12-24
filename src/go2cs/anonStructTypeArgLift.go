@@ -307,6 +307,11 @@ func collectSharedAnonTypes(files []FileEntry, info *types.Info, pkg *types.Pack
 		// An assertion to a struct literal itself carries its fields across (GoReflect.CopyAnonymousStruct), which it
 		// cannot do for a slice or a pointer over a type that has another lift: the types inside the fields are shared.
 		if whole, isStruct := unpointed(typeExpr).(*ast.StructType); isStruct {
+			// A pointer to one is the pointer it was made as, `x.(*struct{ N int })`: no copy of the fields is that.
+			if _, isPointer := ast.Unparen(typeExpr).(*ast.StarExpr); isPointer {
+				literals = append(literals, whole)
+			}
+
 			for _, field := range whole.Fields.List {
 				literals = append(literals, field.Type)
 			}
