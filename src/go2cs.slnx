@@ -514,6 +514,9 @@
     <Project Path="tests/Behavioral/ForeignTwinNameConversion/ForeignTwinNameConversion.csproj" />
     <Project Path="tests/Behavioral/ForeignTwinNameConversion/other/ForeignTwinNameConversion.other.csproj" />
     <Project Path="tests/Behavioral/ForeignTwinNameConversion/uv/ForeignTwinNameConversion.uv.csproj" />
+    <Project Path="tests/Behavioral/ForeignUnexportedArrayWrapper/ForeignUnexportedArrayWrapper.csproj" />
+    <Project Path="tests/Behavioral/ForeignUnexportedArrayWrapper/common/ForeignUnexportedArrayWrapper.common.csproj" />
+    <Project Path="tests/Behavioral/ForeignUnexportedArrayWrapper/lib/ForeignUnexportedArrayWrapper.lib.csproj" />
     <Project Path="tests/Behavioral/ForInitTupleCopiesPointerParam/ForInitTupleCopiesPointerParam.csproj" />
     <Project Path="tests/Behavioral/ForwarderConstraintAlias/ForwarderConstraintAlias.csproj" />
     <Project Path="tests/Behavioral/ForwarderDirectionalChannel/ForwarderDirectionalChannel.csproj" />

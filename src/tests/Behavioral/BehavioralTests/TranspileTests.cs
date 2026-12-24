@@ -1399,6 +1399,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckForeignTwinNameConversion() => CheckTarget("ForeignTwinNameConversion");
 
     [TestMethod]
+    public void CheckForeignUnexportedArrayWrapper() => CheckTarget("ForeignUnexportedArrayWrapper");
+
+    [TestMethod]
     public void CheckForeignUnexportedPromotion() => CheckTarget("ForeignUnexportedPromotion");
 
     [TestMethod]
