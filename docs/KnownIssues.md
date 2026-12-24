@@ -4513,21 +4513,6 @@ dynamic-type gate catches the raw text and refuses the package by name, so nothi
      TestKnownIssueAliasAnonStructTypeArgumentRefusedPinned (aliasAnonStructArgPin_test.go), which asserts the refusal
      and its control; a cure turns it red and retires this entry. -->
 
-## <a id="an-alias-of-another-packages-alias-of-an-unnamed-interface-is-refused"></a>An alias of another package's alias of an unnamed interface is refused {#an-alias-of-another-packages-alias-of-an-unnamed-interface-is-refused}
-
-**Symptom.** A package declares `type Messager = mid.Messager`, where `mid` declares `Messager` as an alias of an unnamed
-interface type, `interface{ Message() string }`, or of a third package's alias of one. The conversion reports that unresolved
-dynamic types were emitted as raw Go source, names the line, and stops. github.com/cockroachdb/errors has one,
-`type SafeMessager = redact.SafeMessager`.
-
-**Cause.** The converter wrote the alias's target from Go's type text, not from the C# name the declaring package gives it.
-
-**Fixed in the next go2cs release.**
-
-**Workaround.** Name the declaring package's alias where the type is used, and drop the second alias.
-<!-- 2026-12-24, claude/p5-jan-alias-of-alias-interface (P5): the same at nuget-1.26.11.1 and 464c3f097c; row
-     ForeignAnonInterfaceAliasAlias. An alias of an unnamed STRUCT converts since ForeignAnonStructAliasAlias. -->
-
 ## <a id="an-anonymous-struct-or-interface-over-a-type-parameter-is-refused"></a>An anonymous struct or interface over a type parameter, or inside a func type in a defined map, is refused or does not build {#an-anonymous-struct-or-interface-over-a-type-parameter-is-refused}
 
 **Symptom.** Converting a package with one of these shapes fails, or the package converts and does not build:
@@ -6825,6 +6810,21 @@ type's own operator, which follows Go.
      src/tests/Behavioral/NamedContextUntypedShift (red at its base: CS0019 on the computed constant) and by the pin
      TestUntypedShiftInANamedContextTakesTheGuard (knownIssueEmissionPins_test.go, P5's pin flipped). The workaround was
      measured with the base converter: `U32(1)<<33, I64(1)<<65, U32(0x80000000)>>33` print `0 0 0`, as go run does. -->
+
+## <a id="an-alias-of-another-packages-alias-of-an-unnamed-interface-is-refused"></a>With go2cs 1.26.11.1 or earlier, an alias of another package's alias of an unnamed interface is refused {#an-alias-of-another-packages-alias-of-an-unnamed-interface-is-refused}
+
+**Symptom.** A package declares `type Messager = mid.Messager`, where `mid` declares `Messager` as an alias of an unnamed
+interface type, `interface{ Message() string }`, or of a third package's alias of one. The conversion reports that unresolved
+dynamic types were emitted as raw Go source, names the line, and stops. github.com/cockroachdb/errors has one,
+`type SafeMessager = redact.SafeMessager`.
+
+**Cause.** The converter wrote the alias's target from Go's type text, not from the C# name the declaring package gives it.
+
+**Fix.** Fixed in go2cs 1.26.12.1; re-convert with it.
+
+**Workaround on 1.26.11.1.** Name the declaring package's alias where the type is used, and drop the second alias.
+<!-- 2026-12-24, claude/p5-jan-alias-of-alias-interface (P5): the same at nuget-1.26.11.1 and 464c3f097c; row
+     ForeignAnonInterfaceAliasAlias. An alias of an unnamed STRUCT converts since ForeignAnonStructAliasAlias. -->
 
 ## With go2cs 1.26.10.2 or earlier, a program converted with local standard-library references runs its standard library built Debug
 

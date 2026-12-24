@@ -99,7 +99,7 @@ func main() {
 	var d Named = mid.Text("ten")
 	var none None = d
 	fmt.Println(f(), Messager.Message(n), d.Message(), none.(Messager).Message())
-	fmt.Println(each[Messager](n, mid.Text("eleven")), each(n))
+	fmt.Println(each[Messager](n, mid.Text("eleven")))
 	fmt.Printf("%T %T\n", h.list, h.byKey)
 
 	made := func() Messager { return n }

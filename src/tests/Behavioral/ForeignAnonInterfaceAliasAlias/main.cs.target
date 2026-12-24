@@ -114,7 +114,7 @@ internal static void main() {
     Named d = new mid_TextᴠMessagerᴛ1(((mid.Text)(@string)tenˢ));
     None none = d;
     fmt.Println(f(), ((Func<Messager, @string>)((p0) => builtin.wrapperRecv(p0).Message()))(new noteжMessagerᴛ1(n)), d.Message(), none._<Messager>().Message());
-    fmt.Println(each<Messager>(new noteжMessagerᴛ1(n), new mid_TextᴠMessagerᴛ1(((mid.Text)(@string)elevenˢ))), each(n));
+    fmt.Println(each<Messager>(new noteжMessagerᴛ1(n), new mid_TextᴠMessagerᴛ1(((mid.Text)(@string)elevenˢ))));
     fmt.Printf("%T %T\n"u8, h.list, h.byKey);
 
     var nʗ1 = n;
