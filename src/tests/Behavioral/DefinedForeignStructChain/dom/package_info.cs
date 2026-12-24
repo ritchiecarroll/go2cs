@@ -91,7 +91,7 @@ public static partial class dom_package
     public partial struct Nest_In {}
     public partial struct Other {}
     public partial struct OtherBody {}
-    public partial struct Pair<T> {}
+    [GoValueClone("Value")] public partial struct Pair<T> {}
     public partial struct PostUser {}
     [GoValueClone("V")] public partial struct Rival<T> {}
     public partial struct Twin {}

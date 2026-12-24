@@ -686,6 +686,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckConstraintFuncValue() => CheckTarget("ConstraintFuncValue");
 
     [TestMethod]
+    public void CheckConstraintOfTwoParameters() => CheckTarget("ConstraintOfTwoParameters");
+
+    [TestMethod]
     public void CheckConstraintProxyEmbeddedInterface() => CheckTarget("ConstraintProxyEmbeddedInterface");
 
     [TestMethod]
@@ -863,6 +866,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckDefinedArrayConversion() => CheckTarget("DefinedArrayConversion");
 
     [TestMethod]
+    public void CheckDefinedArrayPointer() => CheckTarget("DefinedArrayPointer");
+
+    [TestMethod]
     public void CheckDefinedChainCompare() => CheckTarget("DefinedChainCompare");
 
     [TestMethod]
@@ -1035,6 +1041,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckElidedNestedPtrComposite() => CheckTarget("ElidedNestedPtrComposite");
+
+    [TestMethod]
+    public void CheckElidedPointerLiteral() => CheckTarget("ElidedPointerLiteral");
 
     [TestMethod]
     public void CheckElidedPtrElemIfaceAssign() => CheckTarget("ElidedPtrElemIfaceAssign");
@@ -1344,6 +1353,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckForeignSameNameValueEmbedIface() => CheckTarget("ForeignSameNameValueEmbedIface");
+
+    [TestMethod]
+    public void CheckForeignSelfConstraintValue() => CheckTarget("ForeignSelfConstraintValue");
 
     [TestMethod]
     public void CheckForeignSlicePointerView() => CheckTarget("ForeignSlicePointerView");
@@ -1937,6 +1949,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckInlineConstraintLift() => CheckTarget("InlineConstraintLift");
 
     [TestMethod]
+    public void CheckInterfaceAsTypeArgument() => CheckTarget("InterfaceAsTypeArgument");
+
+    [TestMethod]
     public void CheckIntFormFloatConst() => CheckTarget("IntFormFloatConst");
 
     [TestMethod]
@@ -2361,6 +2376,15 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckFuncValueTypes() => CheckTarget("FuncValueTypes");
+
+    [TestMethod]
+    public void CheckGenericDefinedStructCopy() => CheckTarget("GenericDefinedStructCopy");
+
+    [TestMethod]
+    public void CheckGenericInterfaceConversion() => CheckTarget("GenericInterfaceConversion");
+
+    [TestMethod]
+    public void CheckGenericTypeArgumentConstraint() => CheckTarget("GenericTypeArgumentConstraint");
 
     [TestMethod]
     public void CheckJoinedLiteralNamedString() => CheckTarget("JoinedLiteralNamedString");
@@ -4712,7 +4736,19 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckSameNamedImportAlias() => CheckTarget("SameNamedImportAlias");
 
     [TestMethod]
+    public void CheckSelfArgumentConstraint() => CheckTarget("SelfArgumentConstraint");
+
+    [TestMethod]
+    public void CheckSelfConstrainedInterfaceValue() => CheckTarget("SelfConstrainedInterfaceValue");
+
+    [TestMethod]
+    public void CheckTypeLiteralConstraint() => CheckTarget("TypeLiteralConstraint");
+
+    [TestMethod]
     public void CheckTypeNamedAsPackage() => CheckTarget("TypeNamedAsPackage");
+
+    [TestMethod]
+    public void CheckTypeParamSliceOrArray() => CheckTarget("TypeParamSliceOrArray");
 
     [TestMethod]
     public void CheckUnnamedInterfaceOperand() => CheckTarget("UnnamedInterfaceOperand");

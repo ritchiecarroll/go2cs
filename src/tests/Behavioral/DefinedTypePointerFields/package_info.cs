@@ -79,7 +79,7 @@ public static partial class main_package
     internal partial struct e {}
     [GoValueClone("v")] internal partial struct g<T> {}
     internal partial struct gd {}
-    internal partial struct gp<T> {}
+    [GoValueClone("Value")] internal partial struct gp<T> {}
     internal partial struct info {}
     internal partial struct ld {}
     internal partial struct s {}

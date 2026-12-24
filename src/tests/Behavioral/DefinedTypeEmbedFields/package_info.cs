@@ -77,7 +77,7 @@ public static partial class main_package
     internal partial struct pholder {}
     public partial struct Again {}
     [GoValueClone("V")] public partial struct Box<T> {}
-    public partial struct GBox<T> {}
+    [GoValueClone("Value")] public partial struct GBox<T> {}
     public partial struct IntBox {}
     public partial struct Pair {}
     public partial struct Swapped {}

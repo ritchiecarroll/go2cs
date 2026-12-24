@@ -333,9 +333,22 @@ func valueAssignCall(method, target, source string) string {
 // valueAssignTarget is the rendered location an in-place copy is called on. `*p = R` for a pointer to an UNNAMED array
 // calls golib's ж<array<T>> extension, `p.Assign(R)`, so a box over NATIVE memory stores through its element door
 // (P5's C6: NativeArrayBox has no array<T> to hand out, and `p.Value` throws there by design); the rendering's
-// `.Value` deref is dropped for it. Every other location keeps its rendering.
-func valueAssignTarget(lhs ast.Expr, t types.Type, rendered string) string {
-	if _, isStar := ast.Unparen(lhs).(*ast.StarExpr); !isStar || t == nil {
+// `.Value` deref is dropped for it. Every other location keeps its rendering, and so does a pointer of a DEFINED type or
+// of a type parameter that goes through ICorePointer: the extension is the box's, which neither is (`p.Value.Assign(R)`).
+func (v *Visitor) valueAssignTarget(lhs ast.Expr, t types.Type, rendered string) string {
+	star, isStar := ast.Unparen(lhs).(*ast.StarExpr)
+
+	if !isStar || t == nil {
+		return rendered
+	}
+
+	pointerType := v.info.TypeOf(star.X)
+
+	if _, defined := types.Unalias(pointerType).(*types.Named); defined {
+		return rendered
+	}
+
+	if _, core := v.unerasedCorePointerType(pointerType); core {
 		return rendered
 	}
 
@@ -408,7 +421,8 @@ func wrapperValueCloneAttr(t types.Type) string {
 		return ""
 	}
 
-	if !typeNeedsValueClone(t) {
+	// `type Over[T any] A[T]`: T can be an array, and A is stamped for it (structValueCloneFields asks the same).
+	if !typeMayNeedValueClone(t) {
 		return ""
 	}
 
@@ -442,7 +456,8 @@ func (v *Visitor) exprReadsValueNeedingClone(expr ast.Expr) bool {
 		// layout) is the operand's value under another type: the converted `(array<nint>)n` hands n's backing over
 		// through the wrapper's operator, so it reads existing storage exactly when its operand does
 		// (DESIGN-array-reassign-in-place.md §8 N1). appendValueClone parenthesizes the cast it then clones.
-		if len(e.Args) != 1 || !v.callExprIsTypeConversion(e) || !typeNeedsValueClone(v.getExprType(expr)) {
+		// So does one between generic structs, `other[E](x)`, whose type argument can own an array.
+		if len(e.Args) != 1 || !v.callExprIsTypeConversion(e) || !typeMayNeedValueClone(v.getExprType(expr)) {
 			return false
 		}
 

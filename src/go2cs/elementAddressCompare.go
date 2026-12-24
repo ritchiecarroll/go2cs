@@ -185,6 +185,11 @@ func (v *Visitor) elementAddressTakeOf(operand ast.Expr) (elementAddressTake, bo
 			return take, true
 		}
 
+		// a DEFINED pointer type is go2cs-gen's wrapper over the box, which forwards `.at<E>(i)` and has no `Ꮡelem`
+		if baseIsNamed {
+			return take, false
+		}
+
 		// a NAMED array behind the box is published lazily through it (ж.arrayView), so it keeps `.at<E>(i)`
 		if _, isNamed := types.Unalias(ptr.Elem()).(*types.Named); isNamed {
 			return take, false

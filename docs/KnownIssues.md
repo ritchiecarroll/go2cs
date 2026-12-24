@@ -2814,14 +2814,8 @@ In any package, a constraint with a type term beside its method does not take an
 `lib.Tag(time.Duration(3))` fails to build with CS0535 in generated code.
 
 An argument of an interface type that has the constraint's methods, but does not lead to it by name in C#, fails to build
-with CS0311 in two more places:
-
-- The constraint has `comparable` beside its method: `lib.C(st, st)`, `st` a `fmt.Stringer`, against
-  `func C[T interface { comparable; String() string }](a, b T) bool`.
-- The generic function is in the same package as the call: `show(st)` against
-  `func show[T interface{ String() string }](x T) string`, or an `io.ReadWriteCloser` passed under `[T io.ReadWriter]`.
-  Spell the constraint as the argument's own interface (`[T fmt.Stringer]`), or convert the argument to the constraint's
-  interface (`write(io.ReadWriter(c))`).
+with CS0311 where another package's generic has `comparable` beside the method: `lib.C(st, st)`, `st` a `fmt.Stringer`,
+against `func C[T interface { comparable; String() string }](a, b T) bool`.
 
 **Workaround.** Name the constraint as the type argument, `lib.Describe[fmt.Stringer](time.Second)`, where the function
 only calls the methods. Otherwise, give the function a type of your own package: `type seconds time.Duration` with a
@@ -5963,7 +5957,9 @@ methods (`run(HandlerFunc(f))` against `func run[S Server](s S)`) or a value typ
 CS0315: there is no implicit reference or boxing conversion from the type to the interface. A generic function of
 another package fails the same way, or with CS0314, on a type parameter whose own constraint has a pointer term
 (`interface{ *T; fmt.Stringer }`) or writes the method out (`interface{ String() string }`), and on an interface with
-the constraint's methods that does not name it.
+the constraint's methods that does not name it. A generic function or type of the same package fails on such an interface
+too: `show(st)`, `st` a `fmt.Stringer`, against `func show[T interface{ String() string }](x T) string`, or an
+`io.ReadWriteCloser` under `[T io.ReadWriter]`.
 
 **Cause.** The constraint converted to a C# `where S : Server` clause, which only a type that names the interface
 satisfies. A func type converts to a delegate, which implements no interface, and another package's struct was compiled

@@ -83,7 +83,7 @@ public static partial class main_package
     [GoLocalName("LS")] internal partial struct kinds_LS<T> {}
     internal partial struct named {}
     [GoLocalName("LP")] [GoValueClone("X")] internal partial struct structs_LP<T> {}
-    [GoLocalName("LW")] internal partial struct structs_LW<T> {}
+    [GoLocalName("LW")] [GoValueClone("Value")] internal partial struct structs_LW<T> {}
     [GoLocalName("L")] [GoValueClone("ΔK")] internal partial struct within_L<K> {}
     // </TypeAccessibility>
 
