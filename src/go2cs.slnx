@@ -934,6 +934,7 @@
     <Project Path="tests/Behavioral/DottedModulePath/dotted/example.com.dotted.v2.csproj" />
     <Project Path="tests/Behavioral/DynamicInterfaceKeywordMethod/DynamicInterfaceKeywordMethod.csproj" />
     <Project Path="tests/Behavioral/DynamicInterfaceKeywordMethod/far/DynamicInterfaceKeywordMethod.far.csproj" />
+    <Project Path="tests/Behavioral/DynamicInterfaceKeywordMethod/wide/DynamicInterfaceKeywordMethod.wide.csproj" />
     <Project Path="tests/Behavioral/DynamicInterfaceKeywordMethod/lib/DynamicInterfaceKeywordMethod.lib.csproj" />
     <Project Path="tests/Behavioral/DynIfaceParamNameCollision/DynIfaceParamNameCollision.csproj" />
     <Project Path="tests/Behavioral/ElementAddressCompare/ElementAddressCompare.csproj" />
