@@ -980,7 +980,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 					simpleTarget = simpleTarget[idx+1:]
 				}
 
-				adapterSource = getSanitizedIdentifier(pkg.Name()) + "_" + simpleTarget
+				adapterSource = adapterPackagePrefix(pkg.Name()) + simpleTarget
 				adapterSourceIdentity = targetTypeName
 			}
 		} else if prefix := v.foreignAnonymousLiftPrefix(targetType, targetTypeName, whiteboxProductionTarget); prefix != "" {
@@ -1064,7 +1064,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 					simpleTarget = simpleTarget[idx+1:]
 				}
 
-				qualifiedTarget = getSanitizedIdentifier(pkg.Name()) + "_" + simpleTarget
+				qualifiedTarget = adapterPackagePrefix(pkg.Name()) + simpleTarget
 				qualifiedIdentity = targetTypeName
 			}
 		}
@@ -1151,7 +1151,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 				simpleTarget = simpleTarget[idx+1:]
 			}
 
-			structName := getSanitizedIdentifier(whiteboxGenericPkgName) + "_" + simpleTarget + typeArgs
+			structName := adapterPackagePrefix(whiteboxGenericPkgName) + simpleTarget + typeArgs
 
 			return fmt.Sprintf("new %s(%s)", adapterTypeRef(structName, interfaceTypeName, targetTypeName), exprResult)
 		}
@@ -1363,7 +1363,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 						simpleTarget = simpleTarget[idx+1:]
 					}
 
-					qualifiedTarget := getSanitizedIdentifier(pkg.Name()) + "_" + simpleTarget + typeArgs
+					qualifiedTarget := adapterPackagePrefix(pkg.Name()) + simpleTarget + typeArgs
 
 					// Two closed instantiations of one pair compose this one name, so each site carries its own number.
 					ordinal := ""
@@ -1903,6 +1903,19 @@ func mentionsTypeParam(t types.Type, seen map[types.Type]bool) bool {
 	}
 
 	return false
+}
+
+// adapterPackagePrefix returns the part of a foreign type's adapter name that names its package, `io_` in `io_Readerжcloser`.
+// The generator reads it off the package class (ForeignPackagePrefix), `builtin_package`, which keeps the Go name also where
+// the import's alias does not: a package named like one of golib's own names is imported as `Δbuiltin`.
+func adapterPackagePrefix(packageName string) string {
+	sanitized := getSanitizedIdentifier(packageName)
+
+	if strings.HasPrefix(sanitized, ShadowVarMarker) {
+		sanitized = packageName
+	}
+
+	return sanitized + "_"
 }
 
 // identity, when given, is the struct's record spelling (see adapterNameMarker).
