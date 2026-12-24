@@ -255,6 +255,10 @@ well-known modules.
   `&struct{ N int }{1}` from another function of the package, and `*a.(*struct{ N int })` panicked. Between two packages it is still so
   ([Known issues](../KnownIssues.md#an-unnamed-struct-behind-a-pointer-that-another-packages-function-makes-is-another-type)).
   <!-- Train 39, claude/c3-jan-pointer-to-literal-assert 0ba52dd163 (row 458, C3, J173); row PointerToLiteralAssert. Found by C5. -->
+- **An assertion to a type parameter finds a pointer.** In a generic function that calls a method of its constraint, `v.(T)` and
+  `case T:` were false for a value that holds a pointer of the type `T` stands for.
+  <!-- Train 39, claude/p2-day-assert-to-type-param 6896b2d409 (row 466, P2); row GenericConstraintProxy (assert.go). The same in
+       1.26.11.1. In a main package below its module's root such an assertion did not build here, CS0234, and did in 1.26.11.1. -->
 - **A constant expression beside an `any` in a generic call keeps Go's default type.** With `func second[T any](a, b T) T`,
   `second(any(1), 1+2)` gave an `int32` where Go gives an `int`. `slices.Contains(list, 1+2)` over a `[]any` and
   `slices.Contains([]float64{3}, 7/2)` did not build and do now, and `var u uint8 = mask & 200` with a `mask` wider than 64 bits no
@@ -2831,6 +2835,7 @@ changes the announcement names.
 | 6f7fde8ddc | An assertion to a pointer to an unnamed struct finds a value that another function of the package made. |
 | a5e911b60b | `runtime.Callers` answers `runtime.main` and `runtime.goexit` beneath `main.main`: logrus finds the caller of a log call in `main`. |
 | a51248300a | A func literal with a result of a defined string or bool type keeps that type when it returns an untyped constant or a comparison. |
+| 52aea83cd6 | `v.(T)` and `case T:` in a generic function that calls its constraint's methods find a pointer. |
 
 ### `reflect` and `unsafe`
 
