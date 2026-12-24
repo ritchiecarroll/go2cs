@@ -885,9 +885,15 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 							v.outputBuilder.WriteString(strings.TrimRight(hoistBuf.String(), " \t"))
 						}
 
-						heapTypeDecl := v.convertToHeapTypeDecl(ident, true)
+						// A box for a type parameter's value, or for a struct that holds one, takes the value at once, as `v := x`
+						// does: the zero value it would hold first has no length where the type argument is an unnamed array,
+						// and asking for it stops the program (typeParamZero).
+						takesValue := v.typeParamZero(v.info.TypeOf(ident)) != ""
+						heapTypeDecl := v.convertToHeapTypeDecl(ident, !takesValue)
 
-						if len(heapTypeDecl) > 0 {
+						if len(heapTypeDecl) > 0 && takesValue {
+							v.writeOutput("%s;", heapTypeDeclWithValue(heapTypeDecl, valExpr))
+						} else if len(heapTypeDecl) > 0 {
 							v.writeOutputLn("%s", heapTypeDecl)
 							v.outputBuilder.WriteString(v.newline)
 							v.writeOutput("%s = %s;", csIDName, valExpr)
