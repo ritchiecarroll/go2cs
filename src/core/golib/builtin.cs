@@ -3992,7 +3992,8 @@ public static partial class builtin
     }
 
     // Wraps the box a constraint proxy T is over (`plainжnamerᴾ`, go2cs-gen's ConstraintProxyImplTemplate) in a T; null where
-    // T is no proxy. The proxy is the only adapter class a type argument names, and its constructor takes the box.
+    // T is no proxy, or its constructor was trimmed (Native AOT): the assertion is then a miss. The proxy is the only adapter
+    // class a type argument names, and its constructor takes the box.
     private static class ConstraintProxy<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] T>
     {
         internal delegate bool Wrapper(object target, out T value);
@@ -4004,7 +4005,11 @@ public static partial class builtin
             if (typeof(T).IsInterface || typeof(T).IsValueType || !typeof(IжAdapter).IsAssignableFrom(typeof(T)))
                 return null;
 
-            ConstructorInfo constructor = typeof(T).GetConstructors().Single(each => each.GetParameters().Length == 1);
+            ConstructorInfo? constructor = typeof(T).GetConstructors().FirstOrDefault(each => each.GetParameters().Length == 1);
+
+            if (constructor is null)
+                return null;
+
             Type boxType = constructor.GetParameters()[0].ParameterType;
 
             return (object target, out T value) =>

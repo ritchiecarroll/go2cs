@@ -71,6 +71,7 @@ using System.Runtime.CompilerServices;
 [assembly: GoImplement<held, go.GenericConstraintProxy.lib_package.Sealed<nint>>]
 [assembly: GoImplement<ints, listed<slice<nint>>>]
 [assembly: GoImplement<item, moverBy<nint>>(Closed = true, ConstraintProxy = true)]
+[assembly: GoImplement<length, lener>]
 [assembly: GoImplement<many, into<slice<nint>>>]
 [assembly: GoImplement<marked, go.GenericConstraintProxy.lib_package.Marked>(ConstraintProxy = true)]
 [assembly: GoImplement<marked, go.GenericConstraintProxy.lib_package.Marked>(Pointer = true)]
@@ -116,7 +117,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("assert.go", "assert.cs", "AAgUgICkooKUppCUopS0pJSmwKbCgqaCgvyUgoKCpoKUgoKClIKCgoKUgoKUgpKS", "52-56:1;76-76:1;77-77:2;78-78:3", "", "", "", "74:43,75:9")]
+[assembly: GoPositionMap("assert.go", "assert.cs", "AAgUgICkooKUppCUopS0pJSmwKbCgqaCgvy4lIKCgqaClIKCgpSCgoKCgpSCgpSCkpKS", "56-60:1;81-81:1;82-82:2;83-83:3;84-84:4", "", "", "", "78:43,79:9")]
 [assembly: GoPositionMap("closed.go", "closed.cs", "AAwalMKClAAKDpTAgP6gAAoMgoKCtIKSgoKigsKCkpKSkqY=")]
 [assembly: GoPositionMap("elements.go", "elements.cs", "AAoQlIKCptiQlKCkgoKCpoKCgoKCgg==")]
 [assembly: GoPositionMap("holder.go", "holder.cs", "ABYugoKChNSCgpaCgoKUgpSCgoKkgJKCgg==", "48-48:1", "", "", "", "51:43,52:9")]
@@ -160,6 +161,7 @@ public static partial class main_package
     [GoBoxViews] internal partial struct holding {}
     internal partial struct ints {}
     internal partial struct item {}
+    internal partial struct length {}
     internal partial struct many {}
     [GoBoxViews] internal partial struct marked {}
     [GoValueClone("v")] internal partial struct node<T> {}

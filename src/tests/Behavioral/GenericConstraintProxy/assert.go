@@ -48,6 +48,10 @@ type other struct{ n int }
 
 func (o *other) Len() int { return 10 * o.n }
 
+type length int
+
+func (l length) Len() int { return int(l) }
+
 func attempt(name string, call func() int) {
 	defer func() {
 		if r := recover(); r != nil {
@@ -64,6 +68,7 @@ func asserted() {
 
 	fmt.Println(lenOf[*sized](three), lenOf[*sized](asLener), lenOf[*sized](o), lenOf[*sized](3), lenOf[*sized](nil))
 	fmt.Println(lenOf[*other](o), lenOf[lener](o), lib.LenOf[*sized](three), lib.LenOf[*sized](o))
+	fmt.Println(lenOf[length](length(6)), lenOf[length](three), lenOf[*sized](length(6)), lib.LenOf[length](length(7)))
 	fmt.Println(kind[*sized](three), kind[*sized](o), kind[*sized](nil), kind[*sized](3), kind[lener](three))
 	fmt.Println(holds(three, three), holds(three, o), holds(three, &sized{3}))
 	fmt.Println(store(three, &sized{5}))
@@ -74,6 +79,7 @@ func asserted() {
 
 	var none *sized
 	attempt("nil pointer found:", func() int { return lenOf[*sized](none) })
+	attempt("nil pointer found, by case:", func() int { return len(kind[*sized](none)) })
 	attempt("another type:", func() int { return must[*sized](o) })
 	attempt("no value:", func() int { return must[*sized](nil) })
 }

@@ -70,6 +70,10 @@ partial struct other {
 
 internal static nint Len(this ref other o) { return 10 * o.n; }
 
+partial struct length /*num:nint*/;
+
+internal static nint Len(this length l) { return (nint)l; }
+
 internal static void attempt(@string name, Func<nint> call) { GoFrame ᒐ = default; try {
     defer([GoFunc("attempt.func1")] () => {
         var r = recover(); if (r != nil) {
@@ -86,6 +90,7 @@ internal static void asserted() {
 
     fmt.Println(lenOf<sizedжlenerᴾ>(three.OrTypedNil()), lenOf<sizedжlenerᴾ>(asLener), lenOf<sizedжlenerᴾ>(o.OrTypedNil()), lenOf<sizedжlenerᴾ>((nint)3), lenOf<sizedжlenerᴾ>(default));
     fmt.Println(lenOf<otherжlenerᴾ>(o.OrTypedNil()), lenOf<lener>(o.OrTypedNil()), lib.LenOf<ж<sized>, lib.LenerΔshapeDyn<ж<sized>>>(three.OrTypedNil()), lib.LenOf<ж<sized>, lib.LenerΔshapeDyn<ж<sized>>>(o.OrTypedNil()));
+    fmt.Println(lenOf<length>((length)6), lenOf<length>(three.OrTypedNil()), lenOf<sizedжlenerᴾ>((length)6), lib.LenOf<length, lib.LenerΔshapeDyn<length>>((length)7));
     fmt.Println(kind<sizedжlenerᴾ>(three.OrTypedNil()), kind<sizedжlenerᴾ>(o.OrTypedNil()), kind<sizedжlenerᴾ>(default), kind<sizedжlenerᴾ>((nint)3), kind<lener>(three.OrTypedNil()));
     fmt.Println(holds<sizedжlenerᴾ>(three, three.OrTypedNil()), holds<sizedжlenerᴾ>(three, o.OrTypedNil()), holds<sizedжlenerᴾ>(three, Ꮡ(new sized(3))));
     fmt.Println(store<sizedжlenerᴾ>(three, Ꮡ(new sized(5))));
@@ -97,9 +102,11 @@ internal static void asserted() {
     ж<sized> none = default;
     var noneʗ1 = none;
     attempt("nil pointer found:", [GoFunc("asserted.func1")] () => lenOf<sizedжlenerᴾ>(noneʗ1.OrTypedNil()));
+    var noneʗ2 = none;
+    attempt("nil pointer found, by case:", [GoFunc("asserted.func2")] () => len(kind<sizedжlenerᴾ>(noneʗ2.OrTypedNil())));
     var oʗ1 = o;
-    attempt("another type:", [GoFunc("asserted.func2")] () => must<ж<sized>, sizedжlenerΔshape>(oʗ1.OrTypedNil()));
-    attempt("no value:", [GoFunc("asserted.func3")] () => must<ж<sized>, sizedжlenerΔshape>(default));
+    attempt("another type:", [GoFunc("asserted.func3")] () => must<ж<sized>, sizedжlenerΔshape>(oʗ1.OrTypedNil()));
+    attempt("no value:", [GoFunc("asserted.func4")] () => must<ж<sized>, sizedжlenerΔshape>(default));
 }
 
 } // end main_package
