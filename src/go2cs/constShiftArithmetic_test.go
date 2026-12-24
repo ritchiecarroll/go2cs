@@ -150,3 +150,53 @@ func main() {
 		}
 	}
 }
+
+// The complement of a constant that C# reads as an `int` is a negative `int`, which converts to no unsigned 64-bit type:
+// `x &^ (1<<3 - 1)` was CS0019 for a uint64. And a constant whose own arithmetic leaves int32 on the way is a `long`
+// to C#: beside a named 32-bit type, `h + (1<<31 - 1)` was computed in 64 bits.
+func TestConstantOperandTakesTheWidthOfTheOther(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	root := t.TempDir()
+
+	writeModuleFile(t, filepath.Join(root, "app", "go.mod"), "module example.com/fieldaccess\n\ngo 1.24\n")
+	writeModuleFile(t, filepath.Join(root, "app", "main.go"), `package main
+
+import "fmt"
+
+type U uint64
+type H uint32
+
+const shift = 4
+
+func masks(w uint64, u U, h H, n uint32) {
+	fmt.Println(w &^ (7), w &^ (1<<3 - 1), u &^ (1<<3 - 1), w &^ (8 | 1), w &^ (1<<40 - 1), n &^ (1<<3 - 1))
+	fmt.Println(h + (1<<31 - 1), h == 1<<31-1, n + (1<<31 - 1))
+	h -= 1<<31 - 1
+	fmt.Println(h, []H{1<<31 - 1}, w &^ (1<<shift - 1))
+}
+
+func main() { masks(9, 9, 9, 9) }
+`)
+
+	cs := readGenerated(t, filepath.Join(convertFieldAccessModule(t, root), "main.cs"))
+
+	for _, want := range []string{
+		"w & ~(uint64)(7)",
+		"w & ~(uint64)((1 << 3) - 1)",
+		"w & ~((uint64)(1099511627776L - 1))",
+		"u & ~(uint64)((1 << 3) - 1)",
+		"h + ((uint32)(2147483648L - 1))",
+		"h == (uint32)(2147483648L - 1)",
+		"h -= (uint32)(2147483648L - 1);",
+		"slice<H>([(uint32)(2147483648L - 1)])",
+		// Controls: these had their width
+		"w & ~((uint64)(8 | 1))",
+		"n & ~((1 << 3) - 1)",
+		"n + ((uint32)(2147483648L - 1))",
+	} {
+		if !strings.Contains(cs, want) {
+			t.Errorf("want %q in:\n%s", want, cs)
+		}
+	}
+}
