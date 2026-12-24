@@ -942,7 +942,7 @@ So the run-time form answers through **`GoReflect.TryGoSizeOf`** — the same Go
 reflection bridge already stamps into a descriptor's `Size_`, and the same one `reflect.Type.Size()`
 reads:
 
-<!-- source: src/core/unsafe/unsafe.cs:2263-2271 -->
+<!-- source: src/core/unsafe/unsafe.cs:2297-2305 -->
 ```csharp
 public static uintptr Sizeof<T>(T x) {
     // TryGoSizeOf answers derivability separately from the size, which matters here: the old
@@ -2298,6 +2298,16 @@ their emission. It materializes the header from the live interface on each acces
   too. Data of any other value is a copy no program holds a second pointer to: its number is the copy's address today.
   A func rebound as another func type keeps its word (`GoFuncCookie.ResolveAs`), and a value of a type over
   `unsafe.Pointer` is its own Data.
+- **The words read as numbers through an array**, `(*[2]uintptr)(unsafe.Pointer(&i))[1] == 0`, is how zerolog asks whether an
+  error it logs is a nil pointer (`isNilValue`; it panicked for every logged error before 2026-12-24). An interface has no
+  bytes, so the element door has nothing to refer to. The converter emits an element of a `*[2]uintptr` that is read for its
+  value as `@unsafe.Pointer.ElementValue(p, 1, 2)`, which answers a number: over an interface variable the word's number, over
+  anything else what `ElementRef` reads. `*(*[2]uintptr)(p)` answers both numbers. A number keeps nothing alive, so the
+  copy that a Data word names is held by the interface's value (`InterfaceHeaders.TryNumberSourceOf`): one value has one
+  number, as in Go, and the number still names the copy when it is converted back to a pointer. Every other form over an
+  interface is refused by name, never answered wrong: a store, the element's address, the array pointer kept in a variable,
+  sliced or ranged, one word alone (`*(*uintptr)(unsafe.Pointer(&i))`), and another number type (`[2]uint64`). Guard:
+  `InterfaceWordNumbers`.
 
 A WHOLE store, `*(*H)(unsafe.Pointer(&x)) = h` with `x` an interface, commits: the converter emits it as
 `global::go.golib.HeaderStore.Store(Ꮡx.Reinterpret<any, H>(), h);` (`interfaceHeaderStore`), which stores and calls
@@ -4395,6 +4405,7 @@ as a constant. As with [the view doors](#a-slice-taken-through-ntp-aliases-the-m
 | Go | C# |
 |---|---|
 | `(*A)(p)[i]` | `@unsafe.Pointer.ElementRef<E>(p, i, N)` |
+| `(*[2]uintptr)(p)[i]`, read for its value | `@unsafe.Pointer.ElementValue(p, i, 2)` |
 | `&(*A)(p)[i]` | `@unsafe.Pointer.Element<E>(p, i, N)` |
 | `*(*A)(p)`, read for its value | `@unsafe.Pointer.LoadArray<E>(p, N)` |
 | `*(*A)(p) = v` | `@unsafe.Pointer.StoreArray<E>(p, N, v)` |
