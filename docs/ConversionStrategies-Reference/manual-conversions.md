@@ -4786,7 +4786,7 @@ levels. Anything the IL cannot prove keeps the frames the trace has, and an impl
 nil dereference) inside an inlinee is not covered, since a statement cannot say which instruction faulted. Nothing
 is emitted for this and nothing runs off the panic path. Guarded by GolibTests' `PanicFramesInlinedPanicTests`,
 including the controls where the IL names no single callee.
-<!-- src/core/runtime/managed_impl.cs:5723 (`INLINED PANIC SITES`), :5731 (`NEVER A GUESS. A frame is added only when the IL proves which one`);
+<!-- src/core/runtime/managed_impl.cs:5755 (`INLINED PANIC SITES`), :5763 (`NEVER A GUESS. A frame is added only when the IL proves which one`);
      src/tests/GolibTests/PanicFramesInlinedPanicTests.cs:14 (`AN EXPLICIT PANIC RAISED INSIDE A GO FUNCTION THE JIT INLINED`). -->
 
 ## `runtime.Stack(all: true)` enumerates every goroutine, and each one names the wait it is parked on
@@ -5241,7 +5241,12 @@ frame in a generated file (`*.g.cs`, `package_init.cs`, `package_info.cs`) has t
 for a function its compiler makes, and never the path of the machine that built the program.
 <!-- 2026-12-24, C4 (claude/c4-jan-init-frames): at 2f38cb506a a debug.Stack() in an initializer listed main.ᴛᴛinit.func0(), main.ᴛᴛinit() and main.main(),
      each with the full path of a generated file on the machine that built the program; Go's test/fixedbugs/issue29919 stopped on it, and passed with 1.26.11.1.
-     The main goroutine's runtime.main beneath main.main is still not answered. -->
+     The main goroutine's runtime.main beneath main.main: the same day, C5 (claude/c5-callers-below-main), below. -->
+
+Beneath `main.main` stand `runtime.main`, at the line that calls it, and `runtime.goexit`. The walk of the main goroutine adds
+them where `main.main` is its bottom frame, so `CallersFrames` answers `more` true with `main.main`, as in Go. A loop that
+stops where `more` is false never looks at the last frame: that is how `github.com/sirupsen/logrus` looks for the caller of a
+log call, and a call directly in `main` had none. A printed stack ends at `main.main`, as Go's does (row `CallersBelowMain`).
 
 **Limit, stated rather than guarded.** A literal in a var initializer has no recorded counter (it is
 outside every function declaration), so its `N` is Roslyn's 0-based lambda ordinal within the static
