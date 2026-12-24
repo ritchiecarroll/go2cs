@@ -783,14 +783,10 @@ package is still converted.
 | Module | What is refused | Code |
 |:--|:--|:--|
 | `github.com/antlr4-go/antlr/v4` | the package itself, so also what imports it, directly or not: `cel-go`'s parser, `k8s.io/apiserver` from `pkg/server` to `pkg/admission`, and `controller-runtime`'s `pkg/metrics/filters` | `GO2CS2013` |
-| `github.com/onsi/ginkgo/v2` | the root package, `types` and `dsl/decorators` | `GO2CS2025` |
-| `entgo.io/ent` | `dialect/sql` | `GO2CS2025` |
-| `github.com/samber/lo` | the `it` package only | `GO2CS2025` |
 
-**Cause.** Each code is a shape of generic code that go2cs cannot write in C# yet ([diagnostic codes](DiagnosticCodes.md)).
-`GO2CS2025` is a type parameter whose constraint is a func type, such as `[I ~func(func(T) bool)]`. In `antlr`
-`GO2CS2013` is a generic type that calls its type parameter's methods, used through a pointer as the type argument of
-another such generic: `NewJStore[*DFAState, *ObjEqComparator[*DFAState]]`.
+**Cause.** `GO2CS2013` is a shape of generic code that go2cs cannot write in C# yet ([diagnostic codes](DiagnosticCodes.md)): in
+`antlr`, a generic type that calls its type parameter's methods, used through a pointer as the type argument of another such
+generic: `NewJStore[*DFAState, *ObjEqComparator[*DFAState]]`.
 
 `ariga.io/atlas/schemahcl`, which ent's migrations use, converts but does not build: `error CS1503` at two lines of
 `spec.cs`, where a value of another package's named struct type goes into a field that a third package declares with an
@@ -798,8 +794,13 @@ unnamed struct type. Write the struct out there, field by field:
 `Start: new schema.SetStart_s(r.Start.Line, r.Start.Column, r.Start.Byte)`, and `End` the same way.
 
 **What to do.** There is no switch that turns these refusals into warnings. A program that imports none of these
-packages is not affected: a program that uses `ginkgo` only in its tests is one, because `-recurse` does not convert
-test files. For `lo`, the root package converts, so keep to it and do without `lo/it`.
+packages is not affected.
+
+**Two that convert and do not work yet.** A program that imports `github.com/onsi/ginkgo/v2` builds and stops at its start with a
+panic, `dereference of a managed pointer with no address`: `golang.org/x/tools/internal/typeparams`, which ginkgo imports, reads
+one struct through a pointer to another package's struct of the same layout. A program that uses `ginkgo` only in its tests is not
+affected, because `-recurse` does not convert test files. `entgo.io/ent/dialect/sql` converts and does not build (`CS0246`, `TxжTx`):
+it declares a type `Tx` beside an interface `Tx` it imports.
 
 **Modules that convert and build.** These converted in full and built on Linux:
 `testify`, `google/uuid`, `cobra`, `golang.org/x/crypto`, `google.golang.org/protobuf`, `pkg/errors`, `logrus`,
@@ -3821,45 +3822,26 @@ or for the last shape pass an interface value (`var ts TSink[any] = si`, then `t
      2026-12-22 (P1, pair F): cured; the pin is now TestClosedGenericConstraintPointerArgument
      (src/go2cs/closedGenericConstraintPointer_test.go). -->
 
-## <a id="func-type-parameter-refused"></a>A type parameter constrained to a func type is refused {#func-type-parameter-refused}
+## <a id="func-type-parameter-refused"></a>Some type parameters constrained to a func type are refused {#func-type-parameter-refused}
 
-**Symptom.** Converting a package stops with error `GO2CS2025` where a generic function or type declares a type
-parameter whose constraint names a func type: `func poll[F ~func() (bool, error)](f F)`, `[F interface{ func(int) }]`,
-a func term beside a method (`interface{ ~func() int; M() }`), a union of func types, or a union that holds a func type
-(`int | func()`). The diagnostic names the declaration, the type parameter, the func type and the constraint. The rule
-reads the constraint, not the body, so a generic function that only converts its argument to a named func type and
-never calls it, `func conv[F ~func(int) int](f F) Wrapper { return Wrapper(f) }`, is refused too.
+**Symptom.** Converting a package stops with error `GO2CS2025` where a generic function or type declares a type parameter whose
+constraint has a func term beside a method (`interface{ ~func() int; M() }`), a union that holds a func type and another type
+(`int | func()`), or a func type over a struct or interface written in place (`~func(struct{ N int })`). It stops too where such a
+type parameter's value and its func type meet in an assignment of several values at once:
 
-`github.com/samber/lo/it` is refused for this reason, as a whole package. Its functions that take an iterator and
-return one of the same type, such as `Filter`, `Uniq`, `Take` and `Concat`, declare `I ~func(func(T) bool)`. The
-packages `lo`, `lo/mutable` and `lo/parallel` convert.
+```go
+func set[F ~func()](f F) F { _, f = two(); return f } // func two() (int, func())
+```
 
-**Cause.** go2cs writes a Go type parameter as a C# type parameter, and no C# constraint makes a type parameter
-callable or names a set of delegate types. The `where` clause go2cs would write lists no constraint, and the body's
-calls of the parameter (`f()`) have nothing to bind, so the package would not build. The conversion is refused rather
-than written to fail at the C# build. A type parameter whose constraint has no type terms (`any`, a method set,
-`comparable`) converts, though its type set holds func types, and so does a generic function that takes a func-typed
-parameter (`func apply[T any](f func(T) T, v T) T`).
+Every other type parameter constrained to a func type converts: `func poll[F ~func() (bool, error)](f F)`,
+`func Filter[T any, I ~func(func(T) bool)](seq I, keep func(T) bool) I`, a union of func types.
 
-**Workaround.** Use the func type in place of the type parameter, `func poll(f func() (bool, error))`, or a named
-func type, `func poll(f ConditionFunc)`. A value of a named func type with the same signature passes to the unnamed
-parameter as it is, as Go assigns it.
-In place of `lo/it`, use the slice functions of `lo` on `slices.Collect(seq)`, or a `for range` loop over the iterator.
+**Cause.** go2cs writes such a type parameter as a C# type parameter that any delegate satisfies, and writes out each conversion Go
+makes between it and the func type. A C# delegate has no methods of its own and shares no constraint with another type, a struct written in
+place has no name at the constraint, and one value among several has no expression to write its conversion on.
 
-**Cure.** go2cs could erase such a type parameter to the delegate type its constraint names, at the declaration and
-at every instantiation, converting each named func argument to it. That is planned for a later release.
-<!-- 2026-12-15, P2, seat claude/p2-go-funclit-typeparam-callee (P3 SF1 on claude/p2-go-funclit-blank-generic; COORD
-     ruling 20261215T000015Z option A, refusal with the erasure cure named here for a later release). Measured at
-     585a26cc85 before the refusal: `func pollT[F ~func() (bool, error)](f F, done chan struct{})` emitted
-     `where F : /* ~func() (bool, error) */ /* ~func() (bool, error) */, new()` with a body `var (ok, err) = f();`, and the
-     converter warned "@getGenericDefinition - unhandled function constraint" (constraintOperations.go); an explicit
-     instantiation `pollT[ConditionFunc](...)` reached the same declaration. Census by the predicate itself
-     (refuseFuncTypeParams over go/packages, a measurement harness, never committed; positive control a six-site probe,
-     6 found): 0 sites in std with tests on linux (972 packages), windows (969) and darwin (970), and 0 in the
-     client-go v0.37.0 closure with tests on linux (922 non-standard packages, none with load errors). Refusal in
-     src/go2cs/funcTypeParamRefusal.go (GO2CS2025), pinned by TestFuncTypeParamRefused (8 refused shapes, 6 admitted).
-     2026-12-20: the conversion-only shape (`conv[F ~func(int) int](f F) Wrapper`) found refused by A's read of
-     claude/g-func-pointer-token 157db31efa; COORD ruled a KnownIssues line, cure post-.5 with the erasure above. -->
+**Workaround.** Use the func type in place of the type parameter, `func poll(f func() (bool, error))`, or a named func type,
+`func poll(f ConditionFunc)`. For several values, declare variables with `:=` first and assign them after.
 
 ## <a id="a-struct-literal-or-conversion-of-a-type-parameter-does-not-build"></a>A struct literal or conversion of a type parameter does not build {#a-struct-literal-or-conversion-of-a-type-parameter-does-not-build}
 

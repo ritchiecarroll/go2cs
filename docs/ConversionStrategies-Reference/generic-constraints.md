@@ -1829,13 +1829,44 @@ does. A `select` over such a parameter and a conversion to the plain channel typ
 vs Go.)<!-- 2026-12-01 (R, P6's C2, COORD 07:46:56Z): census 0 sites in the standard library on five targets with tests
 and in the nine nugetgo modules, otel, logrus and testify; the two IChannel<T> defaults were accepted as additive. -->
 
-## A type parameter constrained to a func type is refused
+## A type parameter constrained to a func type is a delegate, and its conversions are written out
 
-A type parameter whose constraint names a func type (`[F ~func() (bool, error)]`, `interface{ func(int) }`, a union
-that holds a func type) has no C# form: no constraint makes a C# type parameter callable. Its declaration is refused by
-name with `GO2CS2025` before any file is written, and the func-typed parameter it stands for converts
-([Known issues](../KnownIssues.md#func-type-parameter-refused)). The func term is found by `typeParamFuncTerm`, which
-reads the type set through its named terms, as the slice, map and channel cores are read.
+`[F ~func(int) int]` stays a C# type parameter, `where F : Delegate`, so a named func type passed for it keeps its identity:
+`%T` names it and its methods are found. C# gives such a parameter no call, and no conversion to or from the func type.
+Go writes neither. `makeFuncTypeParamConversionsExplicit` (`funcTypeParams.go`) therefore writes each conversion Go makes
+into the syntax tree before anything reads it, at a call, a `range`, an assignment, a declaration, a result, an argument, a send
+and an element, and golib's `GoFuncConversion.As` is the one form of all of them and of the ones the program writes:
+
+```go
+func back[F ~func(int) int](n int) F {
+	return func(v int) int { return v + n }
+}
+func Filter[T any, I ~func(func(T) bool)](seq I, keep func(T) bool) I {
+	return func(yield func(T) bool) {
+		for v := range seq {
+```
+<!-- source: src/tests/Behavioral/ConstraintFuncType/main.cs, lib/lib.cs -->
+```csharp
+internal static F back<F>(nint n)
+    where F : /* ~func(int) int */ global::System.Delegate
+{
+    return GoFuncConversion.As<F>(new Func<nint, nint>([GoFunc("back[...].func1")] (nint v) => v + n));
+}
+public static I Filter<T, I>(I seq, Func<T, bool> keep)
+    where I : /* ~func(func(T) bool) */ global::System.Delegate
+{
+    return GoFuncConversion.As<I>(new Action<Func<T, bool>>([GoFunc("Filter[...].func1")] (Func<T, bool> yield) => {
+        foreach (var v in range(GoFuncConversion.As<Action<Func<T, bool>>>(seq))) {
+```
+
+`As` returns the value itself where it already is the target's delegate, which every unnamed func type is, and otherwise a
+delegate of the target type over the same method, so `runtime.FuncForPC` names the Go function; nil stays nil. A union of func types
+of different signatures takes the same clause and no conversion, since Go calls no such value.
+
+Refused by name with `GO2CS2025` ([Known issues](../KnownIssues.md#func-type-parameter-refused)): a func term beside a method, a
+union with a term that is no func type, a func type over a struct or interface written in place, and a conversion where several values
+are assigned at once (`_, f = two()`), which has no expression to be written on. (Guarded by `ConstraintFuncType`, values vs Go, and
+`TestFuncTypeParamRefused`.)
 
 ## A type set is read through its named terms
 Every question the converter asks of a type parameter's set (is it integer, numeric with a float, string, string or `[]byte`, a slice, a map) is answered from the set's terms as Go forms them. A term that is itself a named constraint, as in golang.org/x/exp/constraints (`type Integer interface{ Signed | Unsigned }`, `type Number interface{ Integer | Float }`), or an embedded one (`interface{ Ints }`), gives its own terms; `comparable` and a method-only interface give none. So `Number` reads as a numeric set with a float, exactly as `~int | ~float64` does:
