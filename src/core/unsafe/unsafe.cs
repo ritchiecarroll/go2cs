@@ -779,6 +779,10 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (atOffsetZero && SliceHeaderViews.TryMint(typeof(T), source) is ж<T> sliceHeader)
             return sliceHeader;
 
+        // A pointer to a []byte variable read as a pointer to a string, `*(*string)(p)`: the view the direct conversion answers.
+        if (typeof(T) == typeof(@string) && atOffsetZero && BytesAsString(source!, p) is { } text)
+            return (ж<T>)(object)text;
+
         // The other way: a pointer to a header read as a pointer to the slice or string its words name (HeaderValues).
         if (typeof(T).IsValueType && atOffsetZero && HeaderValueBox<T>.IsTarget && HeaderValueBox<T>.TryMint(source, SliceHeaderViews.PointeeOf(source!.GetType())) is { } headerValue)
             return headerValue;
@@ -804,6 +808,18 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         return ж<T>.FromNumber(number, p.m_retainedSource);
     }
 
+    // The string over the []byte variable that source is, `type raw []byte` included; null where it is no such variable.
+    private static ж<@string>? BytesAsString(object source, Pointer p)
+    {
+        if (source is ж<slice<byte>> bytes)
+            return SliceAsStringBox<slice<byte>>.Mint(bytes);
+
+        if (source is not IReinterpretSource { PointeeType: { IsValueType: true } pointee } || !typeof(ISlice<byte>).IsAssignableFrom(pointee))
+            return null;
+
+        return To<slice<byte>>(p) is { } view and not NativeBox<slice<byte>> ? SliceAsStringBox<slice<byte>>.Mint(view) : null;
+    }
+
     // The same conversion for an operand that is already a number: the number conversion, unchanged.
     [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
     public static ж<T> To<T>(uintptr number)
@@ -811,6 +827,13 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         // A plain field of a struct that holds a pointer: nothing holds it still, so the pointer keeps the field's box.
         if (ManagedPointerTokens.UnheldAt((nuint)number.Value) is { } field)
             return To<T>(new Pointer(number, field));
+
+        // The same number through a helper that hides it from the compiler, `*(*string)(noescape(unsafe.Pointer(&b)))`.
+        if (typeof(T) == typeof(@string) && ManagedPointerTokens.IsTaggedToken((nuint)number.Value) &&
+            ManagedPointerTokens.ResolveWhere((nuint)number.Value, static box => box as ж<slice<byte>>) is ж<slice<byte>> bytes)
+        {
+            return (ж<T>)(object)SliceAsStringBox<slice<byte>>.Mint(bytes);
+        }
 
         return PointerVariableView<T>((nuint)number.Value) ?? ж<T>.FromNumber(number, carried: null, bare: true);
     }

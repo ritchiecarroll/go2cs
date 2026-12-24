@@ -618,6 +618,7 @@
     <Project Path="tests/Behavioral/BuiltinShadowLocal/BuiltinShadowLocal.csproj" />
     <Project Path="tests/Behavioral/ByteSeqTypeParamConversion/ByteSeqTypeParamConversion.csproj" />
     <Project Path="tests/Behavioral/ByteSliceStringVerbs/ByteSliceStringVerbs.csproj" />
+    <Project Path="tests/Behavioral/BytesReadAsString/BytesReadAsString.csproj" />
     <Project Path="tests/Behavioral/ByteTableStringConst/ByteTableStringConst.csproj" />
     <Project Path="tests/Behavioral/ByteTableStringVar/ByteTableStringVar.csproj" />
     <Project Path="tests/Behavioral/ArrayAliasScalarField/ArrayAliasScalarField.csproj" />

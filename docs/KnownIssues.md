@@ -391,6 +391,12 @@ map indexed on the conversion itself, `(*(*map[K]V)(p))["k"]` (workaround: `m :=
 `*(*func())(p)`.
 <!-- 2026-12-24, claude/p5-jan-pointer-word-view (P5): measured on linux/amd64 beside go run (go1.26.12) at 464c3f097c; found
      while reading how the json libraries hand a value on. -->
+
+A `[]byte` read as a string through a pointer that is held first, `p := unsafe.Pointer(&b)` and then `*(*string)(p)`, or `p` a
+parameter, panics with the same text. **Fixed in the next go2cs release.** `*(*string)(unsafe.Pointer(&b))`, in one expression,
+works in both.
+<!-- 2026-12-24, claude/p5-jan-bytes-as-string (P5): measured on linux/amd64 beside go run (go1.26.12) at 464c3f097c and with
+     1.26.11.1, which panics the same way; segmentio/encoding/json reads its buffer so. -->
 <!-- 2026-12-22, claude/c1-native-memory-fast-path (COORD): the `(**arr)` sentence, measured on go1.26.12 against the
      converted probe at d061da9372 plus this branch: Go prints 2 and stores; the read and the store both panic by name, and
      the workaround reads and writes the one array. -->
