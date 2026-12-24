@@ -249,3 +249,39 @@ func TestUnsafeSlotWriteStatementForms(t *testing.T) {
 		}
 	}
 }
+
+// TestUnsafeSlotPointerKept: a conversion the program keeps is a slot over the pointee's own box, and one that is read at
+// once keeps the carrying form.
+func TestUnsafeSlotPointerKept(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration test: converts a module")
+	}
+
+	const slot = "@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromBox("
+
+	cases := []struct {
+		name string
+		body string
+		kept int
+	}{
+		{"a variable", `func f(p **int) { w := (*unsafe.Pointer)(unsafe.Pointer(p)); *w = nil }; func main() { f(nil) }`, 1},
+		{"a uintptr, in parentheses", `func f(p *uintptr) { w := ((*unsafe.Pointer)(unsafe.Pointer(p))); *w = nil }; func main() { f(nil) }`, 1},
+		{"an argument", `func set(w *unsafe.Pointer) { *w = nil }; func main() { var p *int; set((*unsafe.Pointer)(unsafe.Pointer(&p))) }`, 1},
+		{"a result", `func f(p **int) *unsafe.Pointer { return (*unsafe.Pointer)(unsafe.Pointer(p)) }; func main() { f(nil) }`, 1},
+		{"a package variable", `var p *int; var w = (*unsafe.Pointer)(unsafe.Pointer(&p)); func main() { *w = nil }`, 1},
+		{"a dereference", `func f(p **int) unsafe.Pointer { return *(*unsafe.Pointer)(unsafe.Pointer(p)) }; func main() { f(nil) }`, 0},
+		{"LoadPointer of a uintptr", `func f(p *uintptr) unsafe.Pointer { return atomic.LoadPointer((*unsafe.Pointer)(unsafe.Pointer(p))) }; func main() { f(nil) }`, 0},
+		{"a named pointer type", `type P *int; func main() { var p P; w := (*unsafe.Pointer)(unsafe.Pointer(&p)); _ = *w }`, 0},
+	}
+
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			main := "package main\n\nimport (\n\t\"sync/atomic\"\n\t\"unsafe\"\n)\n\nvar _ = atomic.LoadPointer\n\n" + c.body + "\n"
+			emitted := readGenerated(t, filepath.Join(convertKnownIssueModule(t, "uswkept", map[string]string{"main.go": main}), "main.cs"))
+
+			if got := strings.Count(emitted, slot); got != c.kept {
+				t.Errorf("%d slot(s) over the pointee's box, want %d\n%s", got, c.kept, emitted)
+			}
+		})
+	}
+}

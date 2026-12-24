@@ -6490,6 +6490,11 @@ func (v *Visitor) reinterpretManagedEmission(callExpr *ast.CallExpr, arg ast.Exp
 	// Reinterpret<Pointer, @unsafe.Pointer> aliases the field instead, through golib's offset-0 interior-alias step.
 	if levels, ok := unsafePointerTargetLevels(v.info.TypeOf(callExpr)); ok && !(levels == 1 && pointeeIsDefinedUnsafePointer(v.info.TypeOf(src))) {
 		boxExpr := v.convExpr(src, []ExprContext{identContext})
+
+		if levels == 1 && v.slotPointerIsKept(callExpr) {
+			return fmt.Sprintf("%s<@unsafe.Pointer>(@unsafe.Pointer.FromBox(%s))", typedPointerDoor, boxExpr), true
+		}
+
 		carried := fmt.Sprintf("new @unsafe.Pointer((uintptr)%s)", boxExpr)
 
 		if srcPtr, isPtr := types.Unalias(v.info.TypeOf(src)).(*types.Pointer); isPtr {

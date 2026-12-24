@@ -45,8 +45,8 @@
 // other assignment, so a for loop's post statement carries it without the statement's semicolon.
 //
 // A READ keeps its emission: LoadPointer through `&x` keeps managedAtomicPointerLoad's overload, and through any other
-// spelling keeps the carrying form, which reads the word Go reads. A write through the conversion held in a variable
-// first, or handed to a function, is outside this gate (docs/KnownIssues.md#unsafe-pointer-slot-write).
+// spelling keeps the carrying form, which reads the word Go reads. The conversion held in a variable first, or handed to
+// a function, is a slot over p's box (slotPointerIsKept), and what is written through it reaches *p.
 
 package main
 
@@ -86,6 +86,55 @@ func (v *Visitor) foldedSlotSource(expr ast.Expr) ast.Expr {
 	}
 
 	return src
+}
+
+// slotPointerIsKept reports whether callExpr, `(*unsafe.Pointer)(unsafe.Pointer(p))`, is a pointer the program keeps: held in
+// a variable or a field, given to a function, returned. What is written through it later must reach *p, so it takes the
+// route of `q := unsafe.Pointer(p); (*unsafe.Pointer)(q)`: a slot over p's box, whose reads and writes golib's word doors
+// take, and refuse by name for a word the managed model cannot store alone (the data pointer of a string). A dereference
+// and an atomic.LoadPointer read the word at once and keep the carrying form.
+//
+// A pointee of a DEFINED pointer type (`type P *T`) keeps the carrying form too: a C# struct over the box, which the word
+// doors do not take.
+func (v *Visitor) slotPointerIsKept(callExpr *ast.CallExpr) bool {
+	src, srcPtr, _ := v.pointerConversionSource(callExpr, callExpr.Args[0])
+
+	if src == nil {
+		return false
+	}
+
+	if _, isPointer := srcPtr.Elem().Underlying().(*types.Pointer); isPointer {
+		if _, unnamed := types.Unalias(srcPtr.Elem()).(*types.Pointer); !unnamed {
+			return false
+		}
+	}
+
+	parents := v.currentFuncParents()
+
+	if parents == nil {
+		parents = buildParentMap(v.astFile)
+	}
+
+	parent := parents[callExpr]
+
+	for {
+		paren, isParen := parent.(*ast.ParenExpr)
+
+		if !isParen {
+			break
+		}
+
+		parent = parents[paren]
+	}
+
+	switch user := parent.(type) {
+	case *ast.StarExpr:
+		return false
+	case *ast.CallExpr:
+		return v.syncAtomicPointerFunc(user) != "LoadPointer"
+	}
+
+	return true
 }
 
 // slotWriteElem returns the *T a folded source p (a **T) holds, when the cure can write it: an unnamed pointer, which

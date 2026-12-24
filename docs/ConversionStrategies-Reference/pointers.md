@@ -1532,10 +1532,31 @@ package is refused at conversion, `GO2CS2027`, before any file is written: a nam
 struct over the box), a number such as `int64`, a string or slice header, a struct, any other word into a
 map or channel, a conversion to more than one level, or a store inside a tuple assignment. The
 emitter and the refusal read one function, `plainSlotStore` (`unsafeSlotWrite.go`), so no store is both
-unwritten and unrefused. A func word takes the func-word route first. A pointer derived this way and SAVED
-to a variable, then stored through later (`runtime/stack.go`'s `ppu`), still writes the detached box: see
-[Known issues](../KnownIssues.md#unsafe-pointer-slot-write). (Guarded by the
+unwritten and unrefused. A func word takes the func-word route first. (Guarded by the
 `UnsafePointerSlotWrite` and `UnsafePointerCastStore` behavioral output tests and `unsafeSlotWrite_test.go`.)
+
+### The converted pointer, kept
+
+`ppu := (*unsafe.Pointer)(unsafe.Pointer(pp))` (`runtime/stack.go`) is stored through later, and so may be a pointer that is
+handed to a function, returned or held in a field. The carrying form is a box over a copy of the word, right for a read at
+once and for nothing else: a store through a kept one was lost with no message. A kept conversion takes the route of
+`q := unsafe.Pointer(pp); (*unsafe.Pointer)(q)`, a slot over `pp`'s own box:
+
+```go
+	w := (*unsafe.Pointer)(unsafe.Pointer(&x.p))
+```
+
+```csharp
+    var w = @unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromBox(x.Ꮡp));
+```
+
+The word doors (`LoadWord`, `StoreWord`) and the four atomics read and write the variable behind it: a `*T`, a `uintptr`, a map,
+a channel, a func, and the first field of a struct. A store into a string, a slice or an interface panics by name, since one
+word of it cannot be stored alone, and so does a store that is one target of a tuple assignment (`*w, x = nil, 1`). `slotPointerIsKept` (`unsafeSlotWrite.go`) says which conversions are kept: all but the one
+that a `*` or an `atomic.LoadPointer` reads at once. A pointee of a named pointer type (`type P *T`) is a C# struct over the
+box, which the doors do not take: it keeps the carrying form, and a store through a kept one is still lost
+([Known issues](../KnownIssues.md#unsafe-pointer-slot-write)). (Guarded by the `UnsafePointerKeptSlot` behavioral output test
+and `unsafeSlotWrite_test.go`.)
 
 ## A pointer to a DEFINED type over `unsafe.Pointer` converts to `*unsafe.Pointer` by aliasing its storage
 

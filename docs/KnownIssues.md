@@ -341,6 +341,10 @@ the converted pointer held in a variable first, `a := (*unsafe.Pointer)(unsafe.P
 handed to a function that writes `*a`, and `atomic.StorePointer` called through a func value,
 `f := atomic.StorePointer; f((*unsafe.Pointer)(unsafe.Pointer(&p)), v)`. Workaround: write `p` through its own type,
 `p = (*T)(v)`, or keep it in an `atomic.Pointer[T]`; read a struct's field by name.
+
+**Fixed in the next go2cs release**: the three writes that were lost. The converted pointer held in a variable or a field, handed
+to a function or returned is a pointer to `p`, and a write through it reaches `p`; one into a string, a slice or an interface
+panics by name. Only a `p` of a named pointer type (`type P *T`) still loses such a write.
 <!-- 2026-12-21, claude/g-unsafe-slot-write (COORD's L1 seat, ruled a cure 2026-12-20): the conversion's carrying form
      (convCallExpr.go reinterpretManagedEmission) is a fresh box over the slot's word, so every write landed in that box;
      the cure writes the slot's own box (unsafeSlotWrite.go, golib sync/atomic doc_impl.cs's ж<ж<T>> overloads), and
