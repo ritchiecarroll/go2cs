@@ -65,13 +65,16 @@ func (v *Visitor) unsizedZeroParams(t types.Type) (params []*types.TypeParam, is
 
 	seen := map[types.Type]bool{}
 
-	var walk func(types.Type)
+	// declared is t as the declaration that holds it writes it: the field A of `pair[A, B any]` where t is the K of
+	// `pair[K, int]`. The length that a constraint names sizes a field declared with that very parameter
+	// (constraintArrayLength.go), and no field that only an instantiation makes a K.
+	var walk func(t, declared types.Type)
 
-	walk = func(t types.Type) {
+	walk = func(t, declared types.Type) {
 		t = types.Unalias(t)
 
 		if typeParam, ok := t.(*types.TypeParam); ok {
-			if typeParamMayBeUnnamedArray(typeParam) && !slices.Contains(params, typeParam) && v.constraintArrayDims(typeParam) == nil {
+			if typeParamMayBeUnnamedArray(typeParam) && !slices.Contains(params, typeParam) && v.constraintArrayDims(declared) == nil {
 				params = append(params, typeParam)
 			}
 
@@ -87,14 +90,19 @@ func (v *Visitor) unsizedZeroParams(t types.Type) (params []*types.TypeParam, is
 		switch underlying := t.Underlying().(type) {
 		case *types.Struct:
 			for i := range underlying.NumFields() {
-				walk(underlying.Field(i).Type())
+				walk(underlying.Field(i).Type(), underlying.Field(i).Origin().Type())
 			}
 		case *types.Array:
-			walk(underlying.Elem())
+			// An array that stands for a field's parameter, `pair[[2]K, int]`, is declared nowhere: nothing sizes its elements.
+			if array, ok := declared.Underlying().(*types.Array); ok {
+				declared = array.Elem()
+			}
+
+			walk(underlying.Elem(), declared)
 		}
 	}
 
-	walk(t)
+	walk(t, t)
 
 	return params, false
 }
@@ -524,9 +532,12 @@ func (v *Visitor) reportArrayTypeArgStructs(file *ast.File) {
 				continue
 			}
 
-			// The struct's own constructor builds an array of the one length the constraint names.
+			// The struct's own constructor builds an array of the one length the constraint names, but for a field that hands
+			// the parameter on to another generic struct.
 			if v.constraintArrayDims(typeParams.At(i)) != nil {
-				continue
+				if unsized, _ := v.unsizedZeroParams(origin); !slices.Contains(unsized, typeParams.At(i)) {
+					continue
+				}
 			}
 
 			sites = append(sites, site{ident.Pos(), fmt.Sprintf(

@@ -450,3 +450,71 @@ func main() {
 		t.Errorf("a number needs no copy:\n%s", mainCs)
 	}
 }
+
+// TestConstraintLengthStaysWithItsOwnStruct pins that the length a constraint names, `[K ~[4]byte]`, sizes a K and the field of a
+// struct that declares its own parameter so, and that the zero of another generic struct holding a K keeps its stop by name: its
+// field is declared with a parameter that names no length, and was an array of length 0 with no message.
+func TestConstraintLengthStaysWithItsOwnStruct(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/lenzero\n\ngo 1.24\n")
+	writeModuleFile(t, filepath.Join(appDir, "zero.go"), `package lenzero
+
+type pair[A, B any] struct {
+	a A
+	b B
+}
+
+type set[K ~[4]byte] struct{ last K }
+
+func inPair[K ~[4]byte]()  { var v pair[K, int]; _ = v }
+func nested[K ~[4]byte]()  { var v pair[pair[K, int], int]; _ = v }
+func miss[K ~[4]byte]() pair[K, int] { m := map[int]pair[K, int]{}; return m[1] }
+
+func bare[K ~[4]byte]()   { var v K; _ = v }
+func inSet[K ~[4]byte]()  { var v set[K]; _ = v }
+`)
+
+	goRoot := build.Default.GOROOT
+
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	options := Options{
+		goRoot:              goRoot,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           filepath.Join(root, "out"),
+		recurse:             true,
+		targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	build.Default.GOROOT = options.goRoot
+	build.Default.GOPATH = options.goPath
+
+	if err := NewModuleConverter(options).ConvertModule(appDir); err != nil {
+		t.Fatalf("ConvertModule: %v", err)
+	}
+
+	text := readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "lenzero", "zero.cs"))
+
+	for _, want := range []string{
+		"pair<K, nint> v = builtin.GoZero<pair<K, nint>, K>();",
+		"pair<pair<K, nint>, nint> v = builtin.GoZero<pair<pair<K, nint>, nint>, K>();",
+		"K v = GoArrayZero.Of<K>(4);",
+		"set<K> v = new();",
+	} {
+		if !strings.Contains(text, want) {
+			t.Errorf("zero.cs is missing\n  %s\n%s", want, text)
+		}
+	}
+}

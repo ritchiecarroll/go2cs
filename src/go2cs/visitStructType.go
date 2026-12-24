@@ -1584,7 +1584,8 @@ func (v *Visitor) structZeroValueNeedsConstructionRec(t types.Type, seen map[*ty
 
 		fieldType := field.Type()
 
-		if v.constraintArrayDims(fieldType) != nil {
+		// The field's declared parameter names the length, not the one an instantiation puts there (unsizedZeroParams).
+		if typeIsTypeParam(fieldType) && v.constraintArrayDims(field.Origin().Type()) != nil {
 			return true
 		}
 
