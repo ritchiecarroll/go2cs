@@ -805,6 +805,12 @@ clone (`valueAssignMethod`): a concrete array takes `a[1].Assign(z)`, a struct h
 parameter's array takes golib's `GoValueAssign.CopyInto(ref a[1], z)`, a static call because a type argument declares no
 member to call on the location.
 
+A generic struct over any other type parameter, `hold[E any]`, is replaced by a copy, `x = y.ΔClone()`, as a value of the
+parameter itself is: its type argument may be an array, but the generic code has no slice of it and no pointer into it.
+That matters to the copies generic code leaves out (`genericBindUnobservable`, `genericParamOnlyRead`): after `o := x`, a
+later `x = y` gives `x` a storage of its own, and `o` keeps its value. Where the assignment is made in place, it counts as a
+write into what `o` was copied from, and `o` takes the copy. (Guarded by `GenericBodyArrayCopies`, `wholeassign.go`.)
+
 ## Array VALUE-COPY at every transfer site (range, composite, return, send, append) — DEEP for nested arrays
 
 Go copies the whole array at **every** value transfer, not just assignment and parameter passing —

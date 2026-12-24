@@ -274,7 +274,7 @@ partial struct Queue<T> {
 …
     q.items = append(q.items, new Queue_items<T>(v.ΔCopy(), len(q.items) + 1));
     q.last.v = v.ΔCopy();
-    q.last.AssignFrom(new Queue_last<T>(v.ΔCopy()));
+    q.last = new Queue_last<T>(v.ΔCopy());
 ```
 
 The lift binds only the parameters its fields name, in the order they appear, and carries no constraint clause: the
