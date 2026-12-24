@@ -116,10 +116,11 @@ internal static void namedLists() {
     }}}.slice());
     fmt.Println(counters[0]["len"](1, 2, 3));
 
-    var runners = append((Runners)default, [GoFunc("namedLists.func4")] (Actionꓸꓸꓸ<ж<nint>> run, params variadic<slice<nint>> valuesʗp) => {
+    var runners = new Runners(new Actionꓸꓸꓸ<Actionꓸꓸꓸ<ж<nint>>, slice<nint>>[]{[GoFunc("namedLists.func4")] (Actionꓸꓸꓸ<ж<nint>> run, params variadic<slice<nint>> valuesʗp) => {
         var values = valuesʗp.sslice();
         run(Ꮡ(values[0], 1), (ж<nint>)(nil));
-    });
+    }
+    }.slice());
     runners[0]([GoFunc("namedLists.func5")] (params ꓸꓸꓸжnint valuesʗp) => {
         var values = valuesʗp.sslice();
         fmt.Println(len(values), values[0].Value);

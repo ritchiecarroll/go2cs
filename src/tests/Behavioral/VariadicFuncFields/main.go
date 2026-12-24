@@ -108,9 +108,9 @@ func namedLists() {
 	counters := Counters{{"len": func(values ...int) int { return len(values) }}}
 	fmt.Println(counters[0]["len"](1, 2, 3))
 
-	runners := append(Runners(nil), func(run func(values ...*int), values ...[]int) {
+	runners := Runners{func(run func(values ...*int), values ...[]int) {
 		run(&values[0][1], nil)
-	})
+	}}
 	runners[0](func(values ...*int) { fmt.Println(len(values), *values[0]) }, []int{5, 6})
 
 	table := Table{{func(values ...any) { fmt.Println(values...) }}}
