@@ -56,6 +56,10 @@ func places(name string, base reflect.Type, others ...reflect.Type) {
 	}
 }
 
+// declared funcs over containers of func types
+func chain(hs []Hash, p *Watch, c chan Hash) (map[string][]Nest, error) { return nil, nil }
+func (*Module) Chain(hs []Hash, m map[string]*Watch) []Watch            { return nil }
+
 func two(a [2]int) int   { return 200 + a[0] }
 func three(a [3]int) int { return 300 + a[0] }
 
@@ -165,6 +169,10 @@ func main() {
 	}()
 
 	structs()
+
+	places("[]Hash", reflect.TypeOf([]Hash{}), in(chain, 0), in(m.Chain, 0), in((*Module).Chain, 1), rm.MethodByName("Chain").Type().In(0))
+	places("others", in(chain, 1).Elem(), reflect.TypeOf(watch), in(m.Chain, 1).Elem().Elem(), out(m.Chain, 0).Elem())
+	fmt.Println(reflect.TypeOf(chain), out(chain, 0).Elem().Elem() == reflect.TypeOf(nest), in(chain, 2).Elem() == reflect.TypeOf(hash))
 
 	set := func(target, value any) { reflect.ValueOf(target).Elem().Set(reflect.ValueOf(value)) }
 	set(&h, m.Hash)
