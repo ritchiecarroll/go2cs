@@ -747,15 +747,12 @@ package is still converted.
 |:--|:--|:--|
 | `github.com/antlr4-go/antlr/v4` | the package itself, so also what imports it, directly or not: `cel-go`'s parser, `k8s.io/apiserver` from `pkg/server` to `pkg/admission`, and `controller-runtime`'s `pkg/metrics/filters` | `GO2CS2013` |
 | `github.com/modelcontextprotocol/go-sdk` | `mcp`, the package that programs import | `GO2CS2013` |
-| `github.com/urfave/cli/v3` | a program that uses one of its flag types, such as `cli.StringFlag`; the module itself converts | `GO2CS2013` |
 | `github.com/goccy/go-json` | `internal/decoder`, so the root package does not build, nor what imports it, such as `yq`'s `pkg/yqlib` | `GO2CS2027` |
 
 **Cause.** `GO2CS2013` is a shape of generic code that go2cs cannot write in C# yet ([diagnostic codes](DiagnosticCodes.md)): in
 `antlr`, a generic type that calls its type parameter's methods, used through a pointer as the type argument of another such
 generic: `NewJStore[*DFAState, *ObjEqComparator[*DFAState]]`. In the MCP SDK, a pointer type argument for a constraint
-that has a type parameter which none of its methods names: `type listResult[T any] interface { nextCursorPtr() *string }`. In
-`urfave/cli`, an exported alias of a generic type over an unexported one: `type StringFlag = FlagBase[string, StringConfig, stringValue]`.
-Its v2 (`github.com/urfave/cli/v2`) converts and runs as in Go.
+that has a type parameter which none of its methods names: `type listResult[T any] interface { nextCursorPtr() *string }`.
 `GO2CS2027` is a write through an unsafe pointer that would not reach the variable: go-json's decoder stores a decoded map
 into its variable that way.
 
@@ -804,8 +801,7 @@ does with what Go does before you rely on it.
      schemahcl document prints what Go prints.
      2026-12-24, P6, linux/amd64 -recurse at ee5622bd2f: go-sdk v1.9.1, 29 of 30 packages of a server and client converted;
      mcp/server.go 923, 1046, 1097 and 1116, the calls of paginateList. go-json v0.12.0, read in yq v4:
-     internal/decoder/map.go 114, 156, 193 and 229. cli v3.16.2: a program with five flags, one error per flag; v2 by COORD
-     20261224T120323Z. With the go-sdk refusal cured (claude/p6-phantom-constraint, after this
+     internal/decoder/map.go 114, 156, 193 and 229. With the go-sdk refusal cured (claude/p6-phantom-constraint, after this
      release) its 30 packages build, and a server's AddTool panics in segmentio/encoding/json, which reads a
      reflect.Value's pointer through a struct of its own. -->
 

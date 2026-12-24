@@ -76,6 +76,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckAliasNamespaceShadow() => CheckTarget("AliasNamespaceShadow");
 
     [TestMethod]
+    public void CheckAliasOverHiddenWitness() => CheckTarget("AliasOverHiddenWitness");
+
+    [TestMethod]
     public void CheckAliasPromotedCollidingField() => CheckTarget("AliasPromotedCollidingField");
 
     [TestMethod]

@@ -725,6 +725,85 @@ type Meta struct{}
 func (*Meta) Name() string { return "o" }
 `
 
+const shapeWitnessAliasedValueRoot = `package root
+
+import "example/av/dep"
+
+func Exposed(f *dep.StringFlag) string { return f.Show() }
+
+func Nested(f *dep.SliceFlag) string { return f.Show() }
+
+func Hidden() string {
+	f := dep.Hide() // REFUSED no-alias
+	return f.Show()
+}
+`
+
+const shapeWitnessAliasedValueDep = `package dep
+
+type Creator[T any] interface{ Text(T) string }
+
+type FlagBase[T any, VC Creator[T]] struct {
+	Value   T
+	creator VC
+}
+
+func (f *FlagBase[T, VC]) Show() string { return f.creator.Text(f.Value) }
+
+type StringFlag = FlagBase[string, stringValue]
+
+type SliceFlag = FlagBase[[]int, SliceBase[int, intValue[int]]]
+
+type stringValue struct{ trim bool }
+
+func (stringValue) Text(s string) string { return s }
+
+type intValue[T int | int8] struct{ base T }
+
+func (intValue[T]) Text(v T) string { return "int" }
+
+type SliceBase[T any, VC Creator[T]] struct{ elem VC }
+
+func (s SliceBase[T, VC]) Text(v []T) string { return s.elem.Text(v[0]) }
+
+type other struct{ n int }
+
+func (other) Text(s string) string { return s }
+
+type hiddenFlag = FlagBase[string, other]
+
+func Hide() *hiddenFlag { return &hiddenFlag{} }
+`
+
+// TestShapeWitnessAliasedForeignValue: an importer names an unexported type of another package as a witness's value where
+// an exported alias of that package names it, which makes it public there (urfave/cli v3's StringFlag). One that no
+// exported alias names stays refused.
+func TestShapeWitnessAliasedForeignValue(t *testing.T) {
+	dir := t.TempDir()
+
+	writeModuleFiles(t, dir, map[string]string{
+		"go.mod":     "module example/av\n\ngo 1.23\n",
+		"av.go":      shapeWitnessAliasedValueRoot,
+		"dep/dep.go": shapeWitnessAliasedValueDep,
+	})
+
+	t.Cleanup(resetShapeWitnessState)
+
+	refusal := prepareShapeWitness(loadProductionForDir(t, dir))
+
+	if refusal == nil {
+		t.Fatal("no site was refused; the fixture holds a value type that no exported alias names")
+	}
+
+	hidden := shapeWitnessFixtureLine(t, shapeWitnessAliasedValueRoot, "REFUSED no-alias")
+
+	for _, site := range refusal.sites {
+		if site.position.Line != hidden && site.position.Line != hidden+1 || !strings.Contains(site.text, "dep.other") {
+			t.Errorf("unexpected refusal at line %d: %s", site.position.Line, site.text)
+		}
+	}
+}
+
 // TestShapeWitnessForeignPointerHome: a pointer to an exported type of an imported package is witnessed in this package,
 // under a pair name that carries the element's package; an unexported element and a pair-name clash are refused on their
 // own lines; and a generic type holding a kept carrier over its own T is selected rather than refused for having no
