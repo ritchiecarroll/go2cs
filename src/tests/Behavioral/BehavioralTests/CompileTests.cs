@@ -3904,6 +3904,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckRenamedTypeAliasReexportRecords() => CheckTarget("RenamedTypeAliasReexportRecords");
 
     [TestMethod]
+    public void CheckRepointedParamNamedAsPackage() => CheckTarget("RepointedParamNamedAsPackage");
+
+    [TestMethod]
     public void CheckRepointTypeParamPointer() => CheckTarget("RepointTypeParamPointer");
 
     [TestMethod]

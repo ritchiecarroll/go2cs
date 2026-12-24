@@ -3845,6 +3845,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckRenamedTypeAliasReexportRecords() => CheckTarget("RenamedTypeAliasReexportRecords");
 
     [TestMethod]
+    public void CheckRepointedParamNamedAsPackage() => CheckTarget("RepointedParamNamedAsPackage");
+
+    [TestMethod]
     public void CheckRepointTypeParamPointer() => CheckTarget("RepointTypeParamPointer");
 
     [TestMethod]
