@@ -293,9 +293,10 @@ well-known modules.
        in 1.26.11.1. -->
 - **Another package's unexported method is called through a pointer.** A struct that promotes `lock()` from an interface that a struct of
   that package embeds answered with the zero value where the method is named like a C# keyword, or where the interface lies below two
-  of that package's structs.
+  of that package's structs, below a type defined over one (that package's or your own), or below a struct of a third package.
   <!-- Train 39, 3e63308a6c (row 473, COORD; found and cured by P3) and claude/p2-day-keyword-behind-pointer a21efc0226 (row 489, P2); rows
-       SealedInterfaceThroughEmbed and DynamicInterfaceKeywordMethod (behind.go). The same in earlier releases. -->
+       SealedInterfaceThroughEmbed and DynamicInterfaceKeywordMethod (behind.go; far.go for the last three shapes, P3's programs,
+       61ee8b97a5, row 505, claude/p2-day-empty-through-pointer 8f901345a1, P2). The same in earlier releases. -->
 - **A pointer to an unnamed struct that names a type parameter is one type in two generic functions.** One returns `&struct{ X T }{v}`,
   another asks for `a.(*struct{ X E })`, and the assertion was false. It is Go's answer now in a program whose type arguments hold no
   array; the rest is on [Known issues](../KnownIssues.md).
@@ -791,6 +792,10 @@ well-known modules.
   and stack traces reported the line where the outer statement starts.
   <!-- Train 39, 42b718d19c (row 499, claude/c4-day-literal-lines b0cb437726, C4); row CallerLineLiteralArgs (middleware.go). Silent, in
        1.26.11.1 as well. The library's position records follow. -->
+- **`runtime.Goexit` ends the goroutine also where a deferred function panics and a function further out recovers.** The goroutine went on
+  living. `t.FailNow` and `t.SkipNow` end a test that way, so a test could go on after them.
+  <!-- Train 39, 78d3d74677 (row 509, claude/h-goexit-outer-recover 77188116e5, H, J116); rows GoexitDefers and GoexitFromMain. Silent, in 1.26.11.1 as
+       well. -->
 
 ### `reflect` and `unsafe`, now Go's
 
@@ -1102,12 +1107,6 @@ These are for code that uses `reflect` or `unsafe`. Most of them gave another an
   `Convert` looked at the value inside, so a `Value` of type `any` that held an `int` could be stored in an `int`, where Go panics.
   <!-- Train 39, 48f1be8453 (row 497, claude/g-reflect-declared-interface 51fc7e6890, G, J107 and J110); row ReflectConvertAssignable
        (declared.go). The same in 1.26.11.1. -->
-- **A func type is one `reflect.Type` wherever it comes from.** The type of a func literal, a method value, a nil func, a struct field, an
-  element or `TypeFor` lost the lengths of arrays and the directions of channels in its signature, so it was not equal to the type of the
-  func itself, and a map keyed by `reflect.Type` missed its entry. Dependency injection by type does that: `go.uber.org/dig` stopped on
-  such constructors.
-  <!-- Train 39, 65c81aa688 (row 502, claude/c1-day-func-type-cargo e192c9c767, C1, J176 with J154); row ReflectFuncTypeIdentity. Of C1's 140 lines
-       1.26.11.1 has 47 wrong, silently. What is left is on Known issues. -->
 - **`reflect` keeps the direction of a channel type that is given by itself.** `reflect.TypeOf((*chan<- int)(nil)).Elem()` and
   `reflect.TypeFor[<-chan T]()` are one-way types, `Value.Call`, `Convert`, `New`, `Set`, `SetMapIndex`, `Append` and `MakeFunc` take and give
   one-way channels as Go does, and a copy made field by field through `reflect` of a struct with such channels works.
@@ -1613,8 +1612,8 @@ group, which go2cs refuses by name.
        does not build bbolt (CS0234, probe rbolt, linux, 2026-12-23). P1 ran bbolt v1.5.1 and etcd v3.7.5 on linux/amd64
        beside Go, and gave the two limits. A small program that writes a database, opens it again and reads it prints what
        Go prints (probe rbolt, linux).
-       From packages, 1.26.12.1-ci.51582481836: P1, 2026-12-24 14:40Z, one node over its HTTP gateway, 28 requests byte for byte Go's but
-       for a random token. -->
+       From packages, 1.26.12.1-ci.51582481836: P1, 2026-12-24 14:40Z, one node over its HTTP gateway, 28 requests, the same answers but
+       for a random token; again from ci.51628934476, 33 checks, 19:25Z (the spaces after commas are protobuf's own coin toss). -->
 - **hugo builds whole and writes the same site.** `github.com/gohugoio/hugo`, 510 packages with what it imports and no change by hand,
   made each file of a small test site byte for byte as Go's hugo does.
   <!-- hugo v0.165.0, windows/amd64 (R, 20261224T164317Z, from the packages 1.26.12.1-ci.51582481836 with row 480, r-ent, and row 495,
@@ -1788,6 +1787,18 @@ group, which go2cs refuses by name.
   and an element of a `[]MyKey` may leave its type out, `{1, 2}` for `MyKey{1, 2}`.
   <!-- Train 39, claude/c1-day-foreign-array-conversion bc53f1d188 (row 457, C1, J165); row ForeignArrayDefinedType. CS0030 and CS0029
        before. Found by the A reviewer. -->
+- A variable declared behind a label, `retry: err := open()`, builds where a block ahead of it has one of the same name
+  (`github.com/gofrs/flock`).
+  <!-- Train 39, 5a4fa45981 (row 506, claude/p2-day-label-scope 61ab7d089f, P2, h4); row GotoLoopVariables (scope.go). CS0136 before, in 1.26.11.1 too. -->
+- A method promoted from an embedded generic type stays callable from another package where the type argument comes from a third one,
+  `Branches.GetItems()` over `type BranchesContext struct{ *FilteredListViewModel[*models.Branch] }`. `lazygit` builds with no error.
+  <!-- Train 39, 164d4454d9 (row 508, claude/h-witness-promoted-scope 5a6af47cd0, H); row WitnessTypeOwnConstraint (lists.go). CS1929; an old
+       fault: lazygit needed 12 lines by hand for it on the 23rd (H, 20261224T041250Z). -->
+- `make`, `new` and `append` take an unnamed interface, `make(chan interface{ Close() error })`: `caddy`'s core, 137 packages, builds with no change by hand. Beside it: an
+  exported alias of an unnamed struct in a package named like a C# keyword (`in.A`), and a folder named like a predeclared type
+  (`error/` with a package below it).
+  <!-- Train 39, 9e536278bb (row 511, claude/c2-jan-rest-of-j96 57dc150f25, C2, J96 and J97); rows UnnamedInterfaceOperand, KeywordPackageTypeAlias,
+       PredeclaredNameFolder. Loud, in 1.26.11.1 as well. The folder's namespace is Δerror. -->
 - `github.com/nats-io/nats.go` builds and runs: publish, subscribe, request, timeouts and drain. A type of a package that is named
   like something in go2cs's runtime, nats.go's `builtin` or a package `slice`, can be stored in an interface.
   <!-- Train 39, claude/c5-adapter-reserved-package 1544f3a918 (row 451, C5); row AdapterOfReservedNamePackage. nats.go v1.56.0
@@ -3021,6 +3032,8 @@ changes the announcement names.
 | e946880a15 | An assertion to an interface that a struct hides below a field or a method of its own name answers as in Go (OpenTelemetry's wrappers). |
 | b2f7320d52 | A nil func of a defined type is refused as a map key. |
 | 7a95646468 | A sum with a signed constant bit operation has the type of its other operand. |
+| 61ee8b97a5 | Another package's unexported method is called through a pointer to a type defined over its struct, and below a third package's struct. |
+| 78d3d74677 | A `runtime.Goexit` goes on after a panic of a deferred call that a function further out recovers. |
 
 ### `reflect` and `unsafe`
 
@@ -3068,7 +3081,6 @@ changes the announcement names.
 | 708643200f | A pointer variable's word is refused by name through a number of its address, and a number of plain storage is read and written as before. |
 | adc9213538 | `reflect.StructOf` takes a field of an unexported type of any package. |
 | 48f1be8453 | A `reflect.Value` that holds an interface is assigned, sent, passed and converted by its declared type. |
-| 65c81aa688 | A func type keeps the array lengths and channel directions of its signature, wherever `reflect` meets it. |
 
 ### Go's order of evaluation
 
@@ -3221,6 +3233,9 @@ changes the announcement names.
 | db70e38903 | A pointer parameter named like an imported package can be assigned again. |
 | 245cb1be1b | A variable of an unnamed struct type is given to an interface above its declaration, or in another file. |
 | 0b4e194d01 | `[]unsafe.Pointer(nil)` builds. |
+| 5a4fa45981 | A variable declared behind a label builds beside one of the same name in an earlier block. |
+| 164d4454d9 | A method promoted from an embedded generic type stays public where a type argument is another package's (lazygit). |
+| 9e536278bb | An unnamed interface in `make`, `new` or `append`; an alias in a package named like a C# keyword; a folder named like a predeclared type. |
 
 ### Code that reads closer to Go
 

@@ -383,11 +383,29 @@ func getCoreSanitizedIdentifier(identifier string) string {
 // (`go.Δruntime_package.dloggerFake`). A dotted element whose last part is reserved (`x.slice`) is not
 // covered.
 func importNamespaceElement(element string) string {
-	if reserved.Contains(element) {
+	if reserved.Contains(element) || namespaceHidesType.Contains(element) {
 		return ShadowVarMarker + element
 	}
 
 	return getSanitizedImport(element)
+}
+
+// namespaceHidesType holds Go's predeclared names that the converted code writes as C# type names, and which are no C# word
+// that golib reserves. A directory of such a name, `error/` with a package below it, would be a namespace that hides the
+// type from every package beside it: `error` is a namespace there (CS0118).
+var namespaceHidesType = hashset.NewHashSet([]string{
+	"any", "bool", "complex64", "complex128", "error", "float32", "float64", "int8", "int16", "int32", "int64", "map", "nil",
+	"rune", "string", "uint8", "uint16", "uint32", "uint64", "uintptr",
+})
+
+// declaredNamespaceElement renders one namespace element of a package's import path on the declaring side, the twin of
+// importNamespaceElement.
+func declaredNamespaceElement(element string) string {
+	if namespaceHidesType.Contains(element) {
+		return ShadowVarMarker + element
+	}
+
+	return getCoreSanitizedIdentifier(joinDigitLeadingParts(element))
 }
 
 // removeLeadingSanitizationMarker strips ONE leading "@" keyword-escape marker, recovering the

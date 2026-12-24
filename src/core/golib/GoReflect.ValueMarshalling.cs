@@ -154,14 +154,6 @@ public static partial class GoReflect
 
     private static readonly ConcurrentDictionary<Type, NilFuncValue> s_canonicalNilFuncs = new();
 
-    /// <summary>The canonical nil of a func type with <paramref name="signature"/>, one for each of the two.</summary>
-    public static object CanonicalNilFunc(Type delegateType, golib.GoSigDims? signature) =>
-        signature is null || signature.IsEmpty
-            ? CanonicalNilFunc(delegateType)
-            : s_signedNilFuncs.GetOrAdd((delegateType, signature.Text), static (key, signature) => new NilFuncValue(key.Item1, signature), signature);
-
-    private static readonly ConcurrentDictionary<(Type, string), NilFuncValue> s_signedNilFuncs = new();
-
     /// <summary>
     /// The canonical nil func <paramref name="value"/> stands for in INTERFACE space, or <c>null</c>
     /// when it stands for none. Tier 2: a seam for the converted reflect packages, not a user API.

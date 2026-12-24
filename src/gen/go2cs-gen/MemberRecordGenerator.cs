@@ -274,7 +274,7 @@ public static class MemberMarkers
 
         string text = comment.Substring(2, comment.Length - 4);
 
-        return text.All(character => character is '(' or ')' or ',' or '[' or ']' or 'f' or 'u' or 'n' or 'c' or '<' or '-' or '>' || char.IsDigit(character)) ? text : null;
+        return text.All(character => character is '(' or ')' or ',' or '[' or ']' or 'f' or 'u' or 'n' or 'c' || char.IsDigit(character)) ? text : null;
     }
 
     /// <summary>

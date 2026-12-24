@@ -111,6 +111,8 @@ internal static void behindPointers() {
     foreach (var (i, vΔ1) in range(slice<any>([g, Ꮡg, v, Ꮡv, p, Ꮡp, pp, Ꮡpp, b, Ꮡb, bp, Ꮡbp, @do, Ꮡdo, dp, Ꮡdp, k, Ꮡk, bo, Ꮡbo, bs, Ꮡbs, di, Ꮡdi, n, Ꮡn]))) {
         fmt.Println(i, lib.Ask(vΔ1));
     }
+
+    behindFar(h);
 }
 
 } // end main_package

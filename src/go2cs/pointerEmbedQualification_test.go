@@ -123,29 +123,35 @@ func TestEmbedOfOwnTypeNamedAsPathSegmentStaysBare(t *testing.T) {
 	}
 }
 
-// A predeclared type's name is bare as well, and it is rooted where a segment of the path has it: `error` in error/only binds
-// to the namespace otherwise (CS0118). The twin of the test above: the name alone cannot tell the two apart.
+// A predeclared type's name is bare as well, and it is rooted where a namespace of the path has it: `error` in x.error/only
+// binds to the namespace otherwise (CS0118). The twin of the test above: the name alone cannot tell the two apart. A folder
+// that is named `error` alone declares the namespace Δerror (declaredNamespaceElement), which hides nothing.
 func TestEmbedOfPredeclaredTypeNamedAsPathSegmentIsRooted(t *testing.T) {
 	isolateConverterPathGlobals(t)
 
 	root := t.TempDir()
 	appDir := filepath.Join(root, "app")
 
+	const source = "\n\ntype V struct{ error }\n\ntype own struct{ N int }\n\ntype P struct{ *own }\n"
+
 	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/fieldaccess\n\ngo 1.24\n")
-	writeModuleFile(t, filepath.Join(appDir, "error", "only", "only.go"), "package only\n\ntype V struct{ error }\n\n"+
-		"type own struct{ N int }\n\ntype P struct{ *own }\n")
-	writeModuleFile(t, filepath.Join(appDir, "main.go"), "package main\n\nimport \"example.com/fieldaccess/error/only\"\n\n"+
-		"func main() { _ = only.V{} }\n")
+	writeModuleFile(t, filepath.Join(appDir, "error", "only", "only.go"), "package only"+source)
+	writeModuleFile(t, filepath.Join(appDir, "x.error", "dotted", "dotted.go"), "package dotted"+source)
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), "package main\n\nimport (\n\t\"example.com/fieldaccess/error/only\"\n"+
+		"\t\"example.com/fieldaccess/x.error/dotted\"\n)\n\nfunc main() { _, _ = only.V{}, dotted.V{} }\n")
 
-	only := readGenerated(t, filepath.Join(convertFieldAccessModule(t, root), "error", "only", "only.cs"))
+	converted := convertFieldAccessModule(t, root)
 
-	if !strings.Contains(only, "namespace go.example.com.fieldaccess.error;") {
-		t.Fatalf("only must emit into a namespace with an `error` segment:\n%s", only)
-	}
+	for _, one := range []struct{ folder, file, namespace, embed string }{
+		{"error", "only", "namespace go.example.com.fieldaccess.Δerror;", "/*embed*/ internal error error;"},
+		{"x.error", "dotted", "namespace go.example.com.fieldaccess.x.error;", "/*embed*/ internal go.error error;"},
+	} {
+		text := readGenerated(t, filepath.Join(converted, one.folder, one.file, one.file+".cs"))
 
-	for _, field := range []string{"/*embed*/ internal go.error error;", "/*embed*/ internal ж<own> own;"} {
-		if !strings.Contains(only, field) {
-			t.Errorf("the embed must read %q:\n%s", field, only)
+		for _, want := range []string{one.namespace, one.embed, "/*embed*/ internal ж<own> own;"} {
+			if !strings.Contains(text, want) {
+				t.Errorf("%s/%s must hold %q:\n%s", one.folder, one.file, want, text)
+			}
 		}
 	}
 }

@@ -588,6 +588,7 @@ internal static void main() {
         _ = y(0) && y(1) && y(2);
     }));
     fmt.Println(gen(slice<@string>(["a", "b"])));
+    labeledScopes();
 }
 
 } // end main_package

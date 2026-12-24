@@ -64,6 +64,7 @@ using System.Runtime.CompilerServices;
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("hidden.go", "hidden.cs", "AA4QwoKUptAADArCgpSm0AAMCsKClKbSgqawgAAJCtCkoA==")]
 [assembly: GoPositionMap("lib.go", "lib.cs", "ABYcooKClKjSgqKCpqjQptAACQrQpKCU0oKUAAoQ0oKmoNqClJS+oJaygqaylKSmoA==")]
+[assembly: GoPositionMap("lists.go", "lists.cs", "ABQikJSigqKCpgAJEJCUooKmooKCpgAJEMKCAAoQooKylKaigoKUAAoQlKKCspSm2g==")]
 [assembly: GoPositionMap("twice.go", "twice.cs", "ACI2wKaQ")]
 // </GoSourcePositionMaps>
 
@@ -83,6 +84,7 @@ public static partial class lib_package
     // <TypeAccessibility>
     [GoTypeArgs("S")] internal partial struct heap<S, SΔheap_S> {}
     public partial interface Both {}
+    public partial interface HasID {}
     public partial interface Labeled {}
     public partial interface Labeler {}
     public partial interface Marked {}
@@ -91,13 +93,22 @@ public static partial class lib_package
     public partial interface heap_S {}
     public partial interface narrow {}
     public partial interface stack_S {}
+    [GoValueClone("V")] public partial struct Box<T> {}
+    public partial struct Branches {}
+    [GoTypeArgs("T")] public partial struct Cursor<T, TΔHasID> {}
+    [GoTypeArgs("T")] public partial struct FilteredList<T, TΔHasID> {}
+    public partial struct Hidden {}
     [GoTypeArgs("S")] public partial struct Holder<S, SΔLabeler> {}
     public partial struct Item {}
     [GoTypeArgs("S")] [GoValueClone("ΔS")] public partial struct Seal<S, SΔStamped> {}
     [GoTypeArgs("S")] public partial struct Shelf<S, SΔBoth, SΔLabeler> {}
+    public partial struct Tags {}
+    public partial struct Texts {}
+    [GoTypeArgs("T")] public partial struct View<T, TΔHasID> {}
     [GoTypeArgs("S")] public partial struct Wide<S, SΔBoth, SΔLabeler> {}
     [GoTypeArgs("S")] public partial struct Yard<S, SΔBoth, SΔnarrow> {}
     [GoTypeArgs("S")] public partial struct pile<S, SΔnarrow> {}
+    public partial struct secret {}
     [GoTypeArgs("S")] public partial struct stack<S, SΔstack_S> {}
     // </TypeAccessibility>
 
@@ -109,6 +120,7 @@ public static partial class lib_package
 
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸstrings() => builtin.initPackage(typeof(strings_package));
     // </ImportInitializers>
 
     // A generic declaration under a non-self method-set constraint can take a SHAPE WITNESS: its type
@@ -118,6 +130,7 @@ public static partial class lib_package
 
     // <ShapeWitnesses>
     public interface BothΔshape<T> : LabelerΔshape<T> { static abstract nint Size(T self); }
+    public interface HasIDΔshape<T> { static abstract @string ID(T self); }
     public interface LabeledΔshape<T> { static abstract @string Label(T self); static abstract @string Mark(T self); }
     public interface LabelerΔshape<T> { static abstract @string Label(T self); }
     public interface MarkedΔshape<T> { static abstract @string Mark(T self); static abstract nint Size(T self); }
@@ -127,6 +140,8 @@ public static partial class lib_package
     public interface stack_SΔshape<T> { static abstract nint Size(T self); }
     public readonly partial struct BothΔshapeDyn<T> : BothΔshape<T> { static global::System.Func<T, @string> ᴛLabel; public static @string Label(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛLabel, typeof(T), "Label")(self); static global::System.Func<T, nint> ᴛSize; public static nint Size(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛSize, typeof(T), "Size")(self); }
     public readonly partial struct BothΔshapeOf<T> : BothΔshape<T> where T : Both { public static @string Label(T self) => self.Label(); public static nint Size(T self) => self.Size(); }
+    public readonly partial struct HasIDΔshapeDyn<T> : HasIDΔshape<T> { static global::System.Func<T, @string> ᴛID; public static @string ID(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛID, typeof(T), "ID")(self); }
+    public readonly partial struct HasIDΔshapeOf<T> : HasIDΔshape<T> where T : HasID { public static @string ID(T self) => self.ID(); }
     public readonly partial struct ItemжBothΔshape : BothΔshape<ж<Item>> { public static @string Label(ж<Item> self) => self.Label(); public static nint Size(ж<Item> self) => self.Size(); }
     public readonly partial struct ItemжLabelerΔshape : LabelerΔshape<ж<Item>> { public static @string Label(ж<Item> self) => self.Label(); }
     public readonly partial struct LabeledΔshapeOf<T> : LabeledΔshape<T> where T : Labeled { public static @string Label(T self) => self.Label(); public static @string Mark(T self) => self.Mark(); }
@@ -137,8 +152,10 @@ public static partial class lib_package
     public readonly partial struct StampedΔshapeOf<T> : StampedΔshape<T> where T : Stamped { public static @string Label(T self) => self.Label(); public static @string Mark(T self) => self.Mark(); public static nint Size(T self) => self.Size(); }
     public readonly partial struct heap_SΔshapeDyn<T> : heap_SΔshape<T> { static global::System.Func<T, @string> ᴛLabel; public static @string Label(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛLabel, typeof(T), "Label")(self); }
     public readonly partial struct heap_SΔshapeOf<T> : heap_SΔshape<T> where T : heap_S { public static @string Label(T self) => self.Label(); }
+    public readonly partial struct modelsꓸBranchжHasIDΔshape : HasIDΔshape<ж<global::go.WitnessTypeOwnConstraint.models_package.Branch>> { public static @string ID(ж<global::go.WitnessTypeOwnConstraint.models_package.Branch> self) => self.ID(); }
     public readonly partial struct narrowΔshapeDyn<T> : narrowΔshape<T> { static global::System.Func<T, nint> ᴛSize; public static nint Size(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛSize, typeof(T), "Size")(self); }
     public readonly partial struct narrowΔshapeOf<T> : narrowΔshape<T> where T : narrow { public static nint Size(T self) => self.Size(); }
+    public readonly partial struct secretжHasIDΔshape : HasIDΔshape<ж<secret>> { public static @string ID(ж<secret> self) => self.ID(); }
     public readonly partial struct stack_SΔshapeDyn<T> : stack_SΔshape<T> { static global::System.Func<T, nint> ᴛSize; public static nint Size(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛSize, typeof(T), "Size")(self); }
     public readonly partial struct stack_SΔshapeOf<T> : stack_SΔshape<T> where T : stack_S { public static nint Size(T self) => self.Size(); }
     // </ShapeWitnesses>
@@ -151,6 +168,10 @@ public static partial class lib_package
 // in Go's declaration order.
 
 // <MethodHolders>
+[GoMethodHost(typeof(lib_package.Box<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛBox;
+[GoMethodHost(typeof(lib_package.Cursor<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛCursor;
+[GoMethodHost(typeof(lib_package.FilteredList<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛFilteredList;
+[GoMethodHost(typeof(lib_package.Hidden)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛHidden;
 [GoMethodHost(typeof(lib_package.Holder<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛHolder;
 [GoMethodHost(typeof(lib_package.Item)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛItem;
 [GoMethodHost(typeof(lib_package.Seal<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛSeal;
@@ -159,6 +180,7 @@ public static partial class lib_package
 [GoMethodHost(typeof(lib_package.Yard<,,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛYard;
 [GoMethodHost(typeof(lib_package.heap<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛheap;
 [GoMethodHost(typeof(lib_package.pile<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛpile;
+[GoMethodHost(typeof(lib_package.secret)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛsecret;
 [GoMethodHost(typeof(lib_package.stack<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛstack;
 // </MethodHolders>
 
@@ -167,6 +189,21 @@ public static partial class lib_package
 // forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
 // the body's frame as the Go method.
 // <MethodForwarders>
+partial class libᴛBox {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (T, bool) Get<T>(this ref Box<T> b) => lib_package.Get⁔<T>(ref b);
+}
+partial class libᴛCursor {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (T, nint) Selected<T, TΔHasID>(this ref Cursor<T, TΔHasID> c) where TΔHasID : struct, HasIDΔshape<T> => lib_package.Selected⁔<T, TΔHasID>(ref c);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string SelectedID<T, TΔHasID>(this ref Cursor<T, TΔHasID> c) where TΔHasID : struct, HasIDΔshape<T> => lib_package.SelectedID⁔<T, TΔHasID>(ref c);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (nint index, bool found) Find<T, TΔHasID>(this ref Cursor<T, TΔHasID> c, Func<T, bool> want) where TΔHasID : struct, HasIDΔshape<T> => lib_package.Find⁔<T, TΔHasID>(ref c, want);
+}
+partial class libᴛFilteredList {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool IsFiltering<T, TΔHasID>(this ref FilteredList<T, TΔHasID> l) where TΔHasID : struct, HasIDΔshape<T> => lib_package.IsFiltering⁔<T, TΔHasID>(ref l);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static slice<T> Items<T, TΔHasID>(this ref FilteredList<T, TΔHasID> l) where TΔHasID : struct, HasIDΔshape<T> => lib_package.Items⁔<T, TΔHasID>(ref l);
+}
+partial class libᴛHidden {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Count(this ref Hidden h) => lib_package.Count⁔(ref h);
+}
 partial class libᴛHolder {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string All<S, SΔLabeler>(this ref Holder<S, SΔLabeler> h) where SΔLabeler : struct, LabelerΔshape<S> => lib_package.All⁔<S, SΔLabeler>(ref h);
 }
@@ -192,6 +229,9 @@ partial class libᴛheap {
 }
 partial class libᴛpile {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint /*n*/ Total<S, SΔnarrow>(this ref pile<S, SΔnarrow> p) where SΔnarrow : struct, narrowΔshape<S> => lib_package.Total⁔<S, SΔnarrow>(ref p);
+}
+partial class libᴛsecret {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string ID(this ref secret s) => lib_package.ID⁔(ref s);
 }
 partial class libᴛstack {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint /*n*/ Total<S, SΔstack_S>(this ref stack<S, SΔstack_S> p) where SΔstack_S : struct, stack_SΔshape<S> => lib_package.Total⁔<S, SΔstack_S>(ref p);

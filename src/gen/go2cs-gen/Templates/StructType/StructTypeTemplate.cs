@@ -1620,8 +1620,9 @@ internal class StructTypeTemplate : TemplateBase
                 // public, while the forwarder is written over the embed's type ARGUMENTS, held here as text.
                 // Each rescue is taken only when each argument's name reads exported, so a forwarder over
                 // `Base<hidden>` is not made public over `hidden` (CS0050). That holds for the value-embed rescue
-                // too, which a generic value embed reaches (IsPlainValueHop).
-                bool typeArgumentsPublic = typeArgMap.Values.All(argument => GetScope(GetSimpleName(argument)) == "public");
+                // too, which a generic value embed reaches (IsPlainValueHop). An argument whose
+                // name does not read exported is asked for its declaration (IsPublicTypeArgument), as a return type is.
+                bool typeArgumentsPublic = typeArgMap.Values.All(argument => GetScope(GetSimpleName(argument)) == "public" || IsPublicTypeArgument(argument));
                 bool exportedMethod = GetStampedScope(method.GoName, GetSimpleName(method.Name)) == "public" && typeArgumentsPublic;
 
                 if (method.ReturnType != "void")
@@ -2195,6 +2196,13 @@ internal class StructTypeTemplate : TemplateBase
 
         return bound is INamedTypeSymbol { TypeKind: not TypeKind.Error } named ? named : null;
     }
+
+    // Whether a type argument's DECLARATION is public. A name in lower case is no sign of an unexported type: `@string` and
+    // `nint` are public, and so is the witness of another package's element type (`modelsꓸBranchжHasIDΔshape`). Read by the
+    // name alone, lazygit's BranchesContext promoted GetItems as internal, and the package that calls it did not find it
+    // (CS1929). An argument that does not bind keeps the answer its name gave.
+    private bool IsPublicTypeArgument(string typeArgument) =>
+        BindEmbedSpelling(typeArgument) is { } bound && MethodSyntaxExtensions.IsEffectivelyPublicType(bound, goScope: true);
 
     // Binds a method of a generic type to one instantiation of it: each of the method's type parameters is the
     // receiver type's argument at some position (a Go method declares no type parameters of its own, so the

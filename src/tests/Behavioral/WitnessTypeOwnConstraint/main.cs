@@ -76,6 +76,8 @@ internal static any viaOwn<S, SΔLabeler>(S x)
 { return Ꮡ(new lib.Holder<S, SΔLabeler>()); }
 
 internal static partial void main() {
+    promotedLists();
+
     any a = lib.Hold<tag, lib.BothΔshapeDyn<tag>, lib.LabelerΔshapeDyn<tag>>(new tag(1), new tag(0), new tag(3)).OrTypedNil();
     var (h, same) = a._<ж<lib.Holder<tag, lib.LabelerΔshapeDyn<tag>>>>(ᐧ);
     fmt.Println(same, h != nil, name(a));

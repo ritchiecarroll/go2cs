@@ -76,6 +76,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckAliasNamespaceShadow() => CheckTarget("AliasNamespaceShadow");
 
     [TestMethod]
+    public void CheckAliasOverHiddenWitness() => CheckTarget("AliasOverHiddenWitness");
+
+    [TestMethod]
     public void CheckAliasPromotedCollidingField() => CheckTarget("AliasPromotedCollidingField");
 
     [TestMethod]
@@ -95,9 +98,6 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckAliasedImportRenamedMember() => CheckTarget("AliasedImportRenamedMember");
-
-    [TestMethod]
-    public void CheckAliasOverHiddenWitness() => CheckTarget("AliasOverHiddenWitness");
 
     [TestMethod]
     public void CheckAndNotAssignNarrow() => CheckTarget("AndNotAssignNarrow");
@@ -1573,9 +1573,6 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckGenericDefinedMapChan() => CheckTarget("GenericDefinedMapChan");
 
     [TestMethod]
-    public void CheckGenericDefinedStructCopy() => CheckTarget("GenericDefinedStructCopy");
-
-    [TestMethod]
     public void CheckGenericDelegateAdapter() => CheckTarget("GenericDelegateAdapter");
 
     [TestMethod]
@@ -1660,9 +1657,6 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckGenericInterfaceConstraint() => CheckTarget("GenericInterfaceConstraint");
 
     [TestMethod]
-    public void CheckGenericInterfaceConversion() => CheckTarget("GenericInterfaceConversion");
-
-    [TestMethod]
     public void CheckGenericInterfaceCrossPackage() => CheckTarget("GenericInterfaceCrossPackage");
 
     [TestMethod]
@@ -1691,6 +1685,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckGenericPointerInterfaceImpl() => CheckTarget("GenericPointerInterfaceImpl");
+
+    [TestMethod]
+    public void CheckGenericPointerToLiteralAssert() => CheckTarget("GenericPointerToLiteralAssert");
 
     [TestMethod]
     public void CheckGenericPtrIfaceAdapter() => CheckTarget("GenericPtrIfaceAdapter");
@@ -1730,9 +1727,6 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckGenericTypeAliasLib() => CheckTarget("GenericTypeAliasLib");
-
-    [TestMethod]
-    public void CheckGenericTypeArgumentConstraint() => CheckTarget("GenericTypeArgumentConstraint");
 
     [TestMethod]
     public void CheckGenericTypeAssertions() => CheckTarget("GenericTypeAssertions");
@@ -2170,6 +2164,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckLargeUintptrConst() => CheckTarget("LargeUintptrConst");
 
     [TestMethod]
+    public void CheckLaterDeclaredUnnamedStruct() => CheckTarget("LaterDeclaredUnnamedStruct");
+
+    [TestMethod]
     public void CheckLazyPackageVars() => CheckTarget("LazyPackageVars");
 
     [TestMethod]
@@ -2362,6 +2359,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckMathHugeArgReduction() => CheckTarget("MathHugeArgReduction");
 
     [TestMethod]
+    public void CheckMathLogBits() => CheckTarget("MathLogBits");
+
+    [TestMethod]
     public void CheckMemProfileAllocFrames() => CheckTarget("MemProfileAllocFrames");
 
     [TestMethod]
@@ -2428,16 +2428,19 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckFuncValueTypes() => CheckTarget("FuncValueTypes");
 
     [TestMethod]
-    public void CheckGenericPointerToLiteralAssert() => CheckTarget("GenericPointerToLiteralAssert");
+    public void CheckGenericDefinedStructCopy() => CheckTarget("GenericDefinedStructCopy");
+
+    [TestMethod]
+    public void CheckGenericInterfaceConversion() => CheckTarget("GenericInterfaceConversion");
+
+    [TestMethod]
+    public void CheckGenericTypeArgumentConstraint() => CheckTarget("GenericTypeArgumentConstraint");
 
     [TestMethod]
     public void CheckJoinedLiteralNamedString() => CheckTarget("JoinedLiteralNamedString");
 
     [TestMethod]
-    public void CheckLaterDeclaredUnnamedStruct() => CheckTarget("LaterDeclaredUnnamedStruct");
-
-    [TestMethod]
-    public void CheckMathLogBits() => CheckTarget("MathLogBits");
+    public void CheckKeywordPackageTypeAlias() => CheckTarget("KeywordPackageTypeAlias");
 
     [TestMethod]
     public void CheckMinIntDivide() => CheckTarget("MinIntDivide");
@@ -3496,6 +3499,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckPointerVariableNumberRefused() => CheckTarget("PointerVariableNumberRefused");
 
     [TestMethod]
+    public void CheckPredeclaredNameFolder() => CheckTarget("PredeclaredNameFolder");
+
+    [TestMethod]
     public void CheckPredeclaredNameShadows() => CheckTarget("PredeclaredNameShadows");
 
     [TestMethod]
@@ -3736,6 +3742,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckReflectFieldByNameFunc() => CheckTarget("ReflectFieldByNameFunc");
 
     [TestMethod]
+    public void CheckReflectStructOfUnexported() => CheckTarget("ReflectStructOfUnexported");
+
+    [TestMethod]
     public void CheckRefLoweredDeferChain() => CheckTarget("RefLoweredDeferChain");
 
     [TestMethod]
@@ -3815,9 +3824,6 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckReflectFuncOfUndeclared() => CheckTarget("ReflectFuncOfUndeclared");
-
-    [TestMethod]
-    public void CheckReflectFuncTypeIdentity() => CheckTarget("ReflectFuncTypeIdentity");
 
     [TestMethod]
     public void CheckReflectFuncTypeStringDims() => CheckTarget("ReflectFuncTypeStringDims");
@@ -3940,9 +3946,6 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckReflectliteTypeName() => CheckTarget("ReflectliteTypeName");
 
     [TestMethod]
-    public void CheckReflectStructOfUnexported() => CheckTarget("ReflectStructOfUnexported");
-
-    [TestMethod]
     public void CheckRefusalDowngradeProxy() => CheckTarget("RefusalDowngradeProxy");
 
     [TestMethod]
@@ -4025,9 +4028,6 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckSealedRivalSignature() => CheckTarget("SealedRivalSignature");
-
-    [TestMethod]
-    public void CheckSelfArgumentConstraint() => CheckTarget("SelfArgumentConstraint");
 
     [TestMethod]
     public void CheckSelfConstraintCrossPackage() => CheckTarget("SelfConstraintCrossPackage");
@@ -4378,9 +4378,6 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckStructPromotionWithInterface() => CheckTarget("StructPromotionWithInterface");
 
     [TestMethod]
-    public void CheckStructTermConstraintForeign() => CheckTarget("StructTermConstraintForeign");
-
-    [TestMethod]
     public void CheckStructTypeSetConstraint() => CheckTarget("StructTypeSetConstraint");
 
     [TestMethod]
@@ -4481,6 +4478,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckTerminatingSwitchDefaultFallthrough() => CheckTarget("TerminatingSwitchDefaultFallthrough");
+
+    [TestMethod]
+    public void CheckTestingInProgram() => CheckTarget("TestingInProgram");
 
     [TestMethod]
     public void CheckTestingStructZeroLiteral() => CheckTarget("TestingStructZeroLiteral");
@@ -4598,15 +4598,6 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckTypeParamSliceElementAddress() => CheckTarget("TypeParamSliceElementAddress");
-
-    [TestMethod]
-    public void CheckTypeParamSliceOrArray() => CheckTarget("TypeParamSliceOrArray");
-
-    [TestMethod]
-    public void CheckTypeParamStructConversionCopy() => CheckTarget("TypeParamStructConversionCopy");
-
-    [TestMethod]
-    public void CheckTypeParamStructLiteral() => CheckTarget("TypeParamStructLiteral");
 
     [TestMethod]
     public void CheckTypeParamTypedNil() => CheckTarget("TypeParamTypedNil");
@@ -4816,16 +4807,31 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckSameNamedImportAlias() => CheckTarget("SameNamedImportAlias");
 
     [TestMethod]
+    public void CheckSelfArgumentConstraint() => CheckTarget("SelfArgumentConstraint");
+
+    [TestMethod]
     public void CheckSelfConstrainedInterfaceValue() => CheckTarget("SelfConstrainedInterfaceValue");
 
     [TestMethod]
-    public void CheckTestingInProgram() => CheckTarget("TestingInProgram");
+    public void CheckStructTermConstraintForeign() => CheckTarget("StructTermConstraintForeign");
 
     [TestMethod]
     public void CheckTypeLiteralConstraint() => CheckTarget("TypeLiteralConstraint");
 
     [TestMethod]
     public void CheckTypeNamedAsPackage() => CheckTarget("TypeNamedAsPackage");
+
+    [TestMethod]
+    public void CheckTypeParamSliceOrArray() => CheckTarget("TypeParamSliceOrArray");
+
+    [TestMethod]
+    public void CheckTypeParamStructConversionCopy() => CheckTarget("TypeParamStructConversionCopy");
+
+    [TestMethod]
+    public void CheckTypeParamStructLiteral() => CheckTarget("TypeParamStructLiteral");
+
+    [TestMethod]
+    public void CheckUnnamedInterfaceOperand() => CheckTarget("UnnamedInterfaceOperand");
 
     [TestMethod]
     public void CheckUnsafeSliceArrayPointer() => CheckTarget("UnsafeSliceArrayPointer");
