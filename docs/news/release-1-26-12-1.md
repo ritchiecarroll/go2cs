@@ -1653,6 +1653,16 @@ group, which go2cs refuses by name.
   made each file of a small test site byte for byte as Go's hugo does.
   <!-- hugo v0.165.0, windows/amd64 (R, 20261224T164317Z, from the packages 1.26.12.1-ci.51582481836 with row 480, r-ent, and row 495,
        r-later-struct): 495 projects, no build error, a site of 14 files. Its own unit tests have not been run converted. -->
+- **lazygit builds whole, and works in the terminal once one line of a dependency is changed.** `github.com/jesseduffield/lazygit`,
+  171 projects with what it imports, needs no change to its C#. With the line of Go that
+  [Known issues](../KnownIssues.md#a-program-stops-in-goid-get-with-no-implementation-reached-this-compilation) gives for
+  `petermattis/goid`, it shows and changes a repository, and 680 of its 681 integration tests pass on Windows, three of them only when each
+  runs alone. The last one allows the screen two seconds, and the converted program takes longer.
+  <!-- lazygit v0.67.0, windows/amd64 (H, 20261224T232338Z), converted from Go with the generator of row 508 (now in), in a real terminal:
+       status, files with a diff, branches, commits. Go passes the same 681 on that machine. The tests need two more changed lines of Go, for the
+       tests alone: a path in pkg/integration/components/test.go:244, which Go needs on Windows too, and deadlock.Opts.Disable in
+       pkg/gui/gui.go:1051, since their debug mode turns go-deadlock's checks on. The three that pass alone had met lazygit's own limit of
+       40 seconds; the one left is ui/range_select_with_autoscroll, right with a limit of 30 seconds in both. -->
 - **traefik runs, after some changes to its C# by hand.** Its core, 1,418 packages without the DNS providers of its ACME
   library, converts; 17 of them needed a change before they built, and one more a function written by hand before the program started; then
   its help text, and its answers as a proxy in front of a small web server, were the same as Go's.
