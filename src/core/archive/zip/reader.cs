@@ -496,7 +496,7 @@ parseExtras:
                 UntypedFloat ticksPerSecond = 1e7; // Windows timestamp resolution
                 var ts = (int64)attrBuf.uint64();  // ModTime since Windows epoch
                 var secs = ts / (int64)ticksPerSecond;
-                var nsecs = (int64)(1e9D / ticksPerSecond) * (ts % (int64)ticksPerSecond);
+                var nsecs = (int64)(/* 1e9 / ticksPerSecond */ 100L) * (ts % (int64)ticksPerSecond);
                 var epoch = time.Date(1601, time.January, 1, 0, 0, 0, 0, time.UTC);
                 modified = time.Unix(epoch.Unix() + secs, nsecs);
             }
