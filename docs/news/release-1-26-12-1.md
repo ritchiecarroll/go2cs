@@ -1792,6 +1792,10 @@ group, which go2cs refuses by name.
 - A variable declared behind a label, `retry: err := open()`, builds where a block ahead of it has one of the same name
   (`github.com/gofrs/flock`).
   <!-- Train 39, 5a4fa45981 (row 506, claude/p2-day-label-scope 61ab7d089f, P2, h4); row GotoLoopVariables (scope.go). CS0136 before, in 1.26.11.1 too. -->
+- A method promoted from an embedded generic type stays callable from another package where the type argument comes from a third one,
+  `Branches.GetItems()` over `type BranchesContext struct{ *FilteredListViewModel[*models.Branch] }`. `lazygit` builds with no error.
+  <!-- Train 39, 164d4454d9 (row 508, claude/h-witness-promoted-scope 5a6af47cd0, H); row WitnessTypeOwnConstraint (lists.go). CS1929; the forwarder was
+       internal since f335ab415f, in no release. -->
 - `github.com/nats-io/nats.go` builds and runs: publish, subscribe, request, timeouts and drain. A type of a package that is named
   like something in go2cs's runtime, nats.go's `builtin` or a package `slice`, can be stored in an interface.
   <!-- Train 39, claude/c5-adapter-reserved-package 1544f3a918 (row 451, C5); row AdapterOfReservedNamePackage. nats.go v1.56.0
@@ -3228,6 +3232,7 @@ changes the announcement names.
 | 245cb1be1b | A variable of an unnamed struct type is given to an interface above its declaration, or in another file. |
 | 0b4e194d01 | `[]unsafe.Pointer(nil)` builds. |
 | 5a4fa45981 | A variable declared behind a label builds beside one of the same name in an earlier block. |
+| 164d4454d9 | A method promoted from an embedded generic type stays public where a type argument is another package's (lazygit). |
 
 ### Code that reads closer to Go
 
