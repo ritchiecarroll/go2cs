@@ -548,6 +548,9 @@
     <Project Path="tests/Behavioral/InferredInterfaceArgument/seq/InferredInterfaceArgument.seq.csproj" />
     <Project Path="tests/Behavioral/IncDecIndexOrder/IncDecIndexOrder.csproj" />
     <Project Path="tests/Behavioral/IntegerTypeParamSizes/IntegerTypeParamSizes.csproj" />
+    <Project Path="tests/Behavioral/InterfaceAsTypeArgument/InterfaceAsTypeArgument.csproj" />
+    <Project Path="tests/Behavioral/InterfaceAsTypeArgument/errsink/InterfaceAsTypeArgument.errsink.csproj" />
+    <Project Path="tests/Behavioral/InterfaceAsTypeArgument/proxysink/InterfaceAsTypeArgument.proxysink.csproj" />
     <Project Path="tests/Behavioral/InterfaceKeyAdapterHash/InterfaceKeyAdapterHash.csproj" />
     <Project Path="tests/Behavioral/GenericIntegerSliceBound/GenericIntegerSliceBound.csproj" />
     <Project Path="tests/Behavioral/KeyedSliceArrayGaps/KeyedSliceArrayGaps.csproj" />

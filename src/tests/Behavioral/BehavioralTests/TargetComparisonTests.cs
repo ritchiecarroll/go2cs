@@ -1999,6 +1999,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckInlineConstraintLift() => CheckTarget("InlineConstraintLift");
 
     [TestMethod]
+    public void CheckInterfaceAsTypeArgument() => CheckTarget("InterfaceAsTypeArgument");
+
+    [TestMethod]
     public void CheckIntFormFloatConst() => CheckTarget("IntFormFloatConst");
 
     [TestMethod]
