@@ -723,6 +723,9 @@ well-known modules.
   `Lshortfile`, named the first line of the statement.
   <!-- Train 39, claude/c3-jan-literal-call-line 2eea438090 (row 443, C3); row CallerLineLiteralArgs. ginkgo's report of a
        DescribeTable. -->
+- **`runtime.Callers` from `main` ends as Go's does**, with `runtime.main` and `runtime.goexit` beneath `main.main`. With
+  `SetReportCaller(true)`, `github.com/sirupsen/logrus` printed no function and no file for a call made directly in `main`.
+  <!-- Train 39, claude/c5-callers-below-main e780dc6cb5 (row 459, C5); row CallersBelowMain. The same in 1.26.11.1. -->
 
 ### `reflect` and `unsafe`, now Go's
 
@@ -2811,6 +2814,7 @@ changes the announcement names.
 | f25c09e964 | A panic or a `runtime.Goexit` in the body of a loop over an iterator function goes through the iterator, whose deferred functions see it. |
 | a04fefebef | A type named like its own package keeps the methods it declares over promoted ones; an interface embedded through an alias is found below a pointer embed. |
 | 6f7fde8ddc | An assertion to a pointer to an unnamed struct finds a value that another function of the package made. |
+| a5e911b60b | `runtime.Callers` answers `runtime.main` and `runtime.goexit` beneath `main.main`: logrus finds the caller of a log call in `main`. |
 
 ### `reflect` and `unsafe`
 
