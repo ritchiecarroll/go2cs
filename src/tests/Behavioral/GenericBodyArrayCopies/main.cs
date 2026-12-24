@@ -817,6 +817,10 @@ internal static void main() {
 
     laterWrites();
     deferredReceivers();
+
+    sameAssignment();
+
+    namedResults();
 }
 
 } // end main_package

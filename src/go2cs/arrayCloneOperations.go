@@ -1113,7 +1113,8 @@ func (v *Visitor) anyExprReadsLocal(exprs []ast.Expr, local ast.Expr) bool {
 // after it in the function reads the local again, and no loop or goto can bring control back to it. Its storage then
 // moves to the new name (another owned local, or an interface) and needs no copy. A local still read afterwards keeps
 // the copy: both names would share one array, and either can reach code that writes it (`b := a; b[0] = 9` under
-// `T ~[2]int`, or `sink = x; return x` to a caller that writes the result).
+// `T ~[2]int`, or `sink = x; return x` to a caller that writes the result). So does one that the same assignment
+// writes in place (assignWritesInPlace), and a named result, which a bare return or a recovered panic hands to the caller.
 func (v *Visitor) genericLocalMovesValue(expr ast.Expr) bool {
 	if !v.genericLocalOwns(expr) {
 		return false
@@ -1121,6 +1122,11 @@ func (v *Visitor) genericLocalMovesValue(expr ast.Expr) bool {
 
 	ident := ast.Unparen(expr).(*ast.Ident)
 	obj := v.info.ObjectOf(ident)
+
+	if local, isVar := obj.(*types.Var); isVar && local.Kind() == types.ResultVar {
+		return false
+	}
+
 	last := true
 
 	ast.Inspect(v.currentFuncDecl.Body, func(n ast.Node) bool {
@@ -1131,6 +1137,10 @@ func (v *Visitor) genericLocalMovesValue(expr ast.Expr) bool {
 		switch node := n.(type) {
 		case *ast.Ident:
 			if node != ident && node.Pos() > ident.Pos() && v.info.Uses[node] == obj {
+				last = false
+			}
+		case *ast.AssignStmt:
+			if v.assignWritesInPlace(node, ident, obj) {
 				last = false
 			}
 		case *ast.BranchStmt:
@@ -1156,6 +1166,43 @@ func (v *Visitor) genericLocalMovesValue(expr ast.Expr) bool {
 	})
 
 	return last
+}
+
+// assignWritesInPlace reports whether assign reads obj at read, on its right, and writes the storage obj has on its left:
+// an element or a field of it (`o[0], q = 9, o`), or the whole of it when its type is assigned in place
+// (valueAssignMethod: `o, q = q, o`, with `P ~[3]int`). The stores run one after the other when every value has been
+// read, so a value that still shares that storage would be read after it is written. `o = o` alone changes nothing.
+func (v *Visitor) assignWritesInPlace(assign *ast.AssignStmt, read *ast.Ident, obj types.Object) bool {
+	if len(assign.Rhs) == 0 || read.Pos() < assign.Rhs[0].Pos() || read.End() > assign.Rhs[len(assign.Rhs)-1].End() {
+		return false
+	}
+
+	if len(assign.Lhs) == 1 && ast.Unparen(assign.Rhs[0]) == read {
+		if whole, isIdent := ast.Unparen(assign.Lhs[0]).(*ast.Ident); isIdent && v.info.Uses[whole] == obj {
+			return false
+		}
+	}
+
+	for _, target := range assign.Lhs {
+		whole := true
+		root := ast.Unparen(target)
+
+		for root != nil {
+			if index, isIndex := root.(*ast.IndexExpr); isIndex {
+				root, whole = ast.Unparen(index.X), false
+			} else if selector, isSelector := root.(*ast.SelectorExpr); isSelector {
+				root, whole = ast.Unparen(selector.X), false
+			} else {
+				break
+			}
+		}
+
+		if ident, isIdent := root.(*ast.Ident); isIdent && v.info.Uses[ident] == obj && (!whole || valueAssignMethod(obj.Type()) != "") {
+			return true
+		}
+	}
+
+	return false
 }
 
 func (v *Visitor) genericLocalOwns(expr ast.Expr) bool {
@@ -1758,7 +1805,8 @@ func (v *Visitor) storeRootedInOwnLocal(target ast.Expr) bool {
 // binding and the end of its read window (genericReadWindow) can write its source: no call, channel operation, store
 // not rooted in an own local, element write through a type parameter's array core or assignment made in place, and no
 // loop around a use that the binding is outside of. bindEnd is where the binding has taken effect: the end of its
-// statement, or the opening brace of a range body.
+// statement, or the opening brace of a range body. The binding's own statement may assign another variable in place, after
+// the read and so with the same effect (`a, q := q, f()`, which declares a alone).
 func (v *Visitor) genericBindUnobservable(lhs ast.Expr, bindEnd token.Pos) bool {
 	ident, isIdent := ast.Unparen(lhs).(*ast.Ident)
 
@@ -1777,7 +1825,7 @@ func (v *Visitor) genericBindUnobservable(lhs ast.Expr, bindEnd token.Pos) bool 
 	if bindEnd == token.NoPos {
 		bindEnd = innermostBindingEnd(body, ident)
 
-		if bindEnd == token.NoPos {
+		if bindEnd == token.NoPos || v.bindingAssignsInPlace(body, ident) {
 			return false
 		}
 	}
@@ -2173,6 +2221,42 @@ func (v *Visitor) genericUseReadsAt(use ast.Node, stack []ast.Node, selected boo
 	}
 
 	return false
+}
+
+// bindingAssignsInPlace reports whether the `:=` that declares ident also assigns a variable that exists, in place
+// (valueAssignMethod).
+func (v *Visitor) bindingAssignsInPlace(body *ast.BlockStmt, ident *ast.Ident) bool {
+	inPlace := false
+
+	ast.Inspect(body, func(n ast.Node) bool {
+		assign, isAssign := n.(*ast.AssignStmt)
+
+		if !isAssign {
+			return !inPlace
+		}
+
+		declares, assigns := false, false
+
+		for _, target := range assign.Lhs {
+			other, isIdent := ast.Unparen(target).(*ast.Ident)
+
+			if !isIdent {
+				continue
+			}
+
+			if other == ident {
+				declares = true
+			} else if v.info.Uses[other] != nil && valueAssignMethod(v.info.Uses[other].Type()) != "" {
+				assigns = true
+			}
+		}
+
+		inPlace = inPlace || declares && assigns
+
+		return !inPlace
+	})
+
+	return inPlace
 }
 
 // innermostBindingEnd is the end of the assignment or value spec that declares ident, or NoPos.
