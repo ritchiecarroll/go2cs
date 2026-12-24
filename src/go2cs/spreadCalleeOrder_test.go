@@ -518,7 +518,8 @@ func TestSpreadBeforeALaterSpreadKeepsWhatIsLeftOfIt(t *testing.T) {
 // spreadThunkOperandsFixture defers and spawns calls whose own argument is a multi-value spread. The thunk receives
 // the spread's tuple; Go evaluates the function value and the receiver at the statement, so a receiver or func value
 // the thunk would read when it runs (a package-level variable, an element, a field) is snapshotted as `ᴛ0`. A local
-// variable is copied by the capture hoist already and keeps its form.
+// variable is copied by the capture hoist already and keeps its form. gc reads such an operand after g, which can write it, so
+// g's tuple is a temp ahead of the statement.
 const spreadThunkOperandsFixture = `package main
 
 type T struct{ n int }
@@ -558,13 +559,13 @@ func TestSpreadThunkSnapshotsItsReceiverAndFuncValue(t *testing.T) {
 	cs := convertSpreadCalleeOrderFixture(t, spreadThunkOperandsFixture)
 
 	for _, want := range []string{
-		"defer((ᴛ0, ᴛ1) => ᴛ0.m(ᴛ1.Item1, ᴛ1.Item2), gv, g(), ref ᒐ);",
-		"defer((ᴛ0, ᴛ1) => ᴛ0.pm(ᴛ1.Item1, ᴛ1.Item2), gp, g(), ref ᒐ);",
-		"defer((ᴛ0, ᴛ1) => ᴛ0(ᴛ1.Item1, ᴛ1.Item2), gf, g(), ref ᒐ);",
-		"defer((ᴛ0, ᴛ1) => ᴛ0(ᴛ1.Item1, ᴛ1.Item2), fnsʗ1[j], g(), ref ᒐ);",
-		"defer((ᴛ0, ᴛ1) => ᴛ0(ᴛ1.Item1, ᴛ1.Item2), hʗ1.fn, g(), ref ᒐ);",
+		"defer((ᴛ0, ᴛ1) => ᴛ0.m(ᴛ1.Item1, ᴛ1.Item2), gv, evalᴛ1, ref ᒐ);",
+		"defer((ᴛ0, ᴛ1) => ᴛ0.pm(ᴛ1.Item1, ᴛ1.Item2), gp, evalᴛ2, ref ᒐ);",
+		"defer((ᴛ0, ᴛ1) => ᴛ0(ᴛ1.Item1, ᴛ1.Item2), gf, evalᴛ3, ref ᒐ);",
+		"defer((ᴛ0, ᴛ1) => ᴛ0(ᴛ1.Item1, ᴛ1.Item2), fnsʗ1[j], evalᴛ4, ref ᒐ);",
+		"defer((ᴛ0, ᴛ1) => ᴛ0(ᴛ1.Item1, ᴛ1.Item2), hʗ1.fn, evalᴛ5, ref ᒐ);",
 		"defer(ᴛ1 => lvʗ1.m(ᴛ1.Item1, ᴛ1.Item2), g(), ref ᒐ);",
-		"goǃ((ᴛ0, ᴛ1) => ᴛ0.m(ᴛ1.Item1, ᴛ1.Item2), gv, g());",
+		"goǃ((ᴛ0, ᴛ1) => ᴛ0.m(ᴛ1.Item1, ᴛ1.Item2), gv, evalᴛ6);",
 	} {
 		if !strings.Contains(cs, want) {
 			t.Errorf("want\n%s\nin:\n%s", want, cs)
@@ -891,6 +892,48 @@ func main() {
 	for _, want := range []string{
 		"\nh.reset();\nh.f(h.reset());\n",
 		"\nvar evalᴛ1 = runs()[0];\nvar (ᴛ1, ᴛ2) = two();\nevalᴛ1(ᴛ1, ᴛ2);\n",
+	} {
+		if !strings.Contains(cs, want) {
+			t.Errorf("missing %q in:\n%s", want, cs)
+		}
+	}
+}
+
+// A deferred or spawned method call's receiver is the statement's own operand, not a method value: the calls in it run ahead of
+// a spread among the arguments, and a receiver that a call can write is read after the call's own spread. So does the key of a
+// map store: `m[string(b)]` is read in place for a lookup alone. The row SpreadCalleeOrder (deferreceiver.go) has the output.
+func TestDeferredReceiverRunsAheadOfASpreadInTheArguments(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	cs := convertSpreadCalleeOrderFixture(t, `package main
+
+type box struct{ n int }
+
+func mk(n int) box          { return box{n} }
+func pair() (int, int)      { return 1, 2 }
+func sum(a, b int) int      { return a + b }
+func key() []byte           { return []byte("k") }
+func (b box) show(n int)    {}
+func (b box) two(x, y int)  {}
+
+var shared box
+
+func main() {
+	defer mk(1).show(sum(pair()))
+	go box{sum(3, 4)}.show(sum(pair()))
+	defer shared.two(pair())
+	m := map[string]int{}
+	m[string(key())] = sum(pair())
+}
+`)
+
+	for _, want := range []string{
+		"var evalᴛ1 = mk(1);\nvar (ᴛ1, ᴛ2) = pair();\ndefer((ᴛ0, ᴛ1) => ᴛ0.show(ᴛ1), evalᴛ1, sum(ᴛ1, ᴛ2), ref ᒐ);",
+		"var evalᴛ2 = sum(3, 4);\nvar (ᴛ3, ᴛ4) = pair();\ngoǃ((ᴛ0, ᴛ1) => ᴛ0.show(ᴛ1), new box(evalᴛ2), sum(ᴛ3, ᴛ4));",
+		"var evalᴛ3 = pair();\ndefer((ᴛ0, ᴛ1) => ᴛ0.two(ᴛ1.Item1, ᴛ1.Item2), shared, evalᴛ3, ref ᒐ);",
+		"var evalᴛ4 = key();\nvar (ᴛ5, ᴛ6) = pair();\nvar evalᴛ5 = sum(ᴛ5, ᴛ6);\nm[((@string)evalᴛ4)] = evalᴛ5;",
 	} {
 		if !strings.Contains(cs, want) {
 			t.Errorf("missing %q in:\n%s", want, cs)

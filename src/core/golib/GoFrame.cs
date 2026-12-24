@@ -177,6 +177,13 @@ namespace go;
         if (mainGoexit)
             state.MainGoexitCaught = false;
 
+        // This activation's number, once it has one: a panic it raises again carries it (PanicException.ReRaisedBy).
+        long activation = 0;
+
+        // A function that registered no deferred call on this path still caught the panic, and passes it on.
+        if (m_count == 0 && owned is not null)
+            OwnSite(owned, activation = ++t_lastActivation);
+
         if (m_count > 0)
         {
             // The panic this deferred sequence is handling, if any. It stays observable through
@@ -208,14 +215,8 @@ namespace go;
             if (recorded)
                 SetSequence(state, sequence, handling);
 
-            // The panic this frame's own catch caught FIRST has its site ending at this frame, so this
-            // activation owns it. Owned by ACTIVATION, not by method: a recursive activation of the
-            // same function is a different owner (review C1 of the cut).
-            if (owned is { Catches: 1, SiteOwner: 0 })
-            {
-                owned.SiteOwner = state.Sequences![sequence].Activation;
-                owned.SiteOwnerThread = ThreadToken;
-            }
+            if (owned is not null)
+                OwnSite(owned, activation = state.Sequences![sequence].Activation);
 
             // The delegate the loop last invoked: the one accepted re-raise is recognised by its OWN method
             // (ReRaisedByTheDeferredDelegate), never by frames missing from a trace.
@@ -380,6 +381,7 @@ namespace go;
                         // The new panic REPLACES the one this sequence was running, so the sequence's
                         // later deferred calls see it (the TestCallersAbortedPanic shape).
                         SetSequence(state, sequence, raised);
+                        activation = state.Sequences![sequence].Activation;
 
                         // A panic raised by THIS frame's own deferred call is this frame's to
                         // continue, whether or not the frame was already panicking — so the tail
@@ -425,7 +427,10 @@ namespace go;
         // frame was running (runtime's TestIssue43921), or left an outer recover() reading nil
         // (TestIssue43920). `owned` and the sequence's `handling` are always the same panic here.
         if (owned is { Recovered: false })
+        {
+            owned.ReRaisedBy = owned.SiteOwner == activation && ReferenceEquals(owned.SiteOwnerThread, ThreadToken) ? activation : 0;
             throw owned;
+        }
 
         // The foreign-unwind correction's second half: no real panic superseded the sequence, so
         // the ORIGINAL foreign exception continues unwinding with its stack intact — instead of
@@ -475,6 +480,22 @@ namespace go;
     }
 
     [ThreadStatic] private static long t_lastActivation;
+
+    // The panic this frame's own catch caught FIRST has its site ending at this frame, so this activation owns it. Owned by
+    // ACTIVATION, not by method: a recursive activation of the same function is a different owner (review C1 of the cut). A
+    // panic that the last deferring function raised again straight to this one has its site moved on to it.
+    private static void OwnSite(PanicException owned, long activation)
+    {
+        if (owned is { Catches: 1, SiteOwner: 0 })
+        {
+            owned.SiteOwner = activation;
+            owned.SiteOwnerThread = ThreadToken;
+        }
+        else
+        {
+            owned.ExtendSite(activation, ThreadToken);
+        }
+    }
 
     // Writes a sequence's entry on first need: grows the array and numbers the activation lazily, once.
     private static void SetSequence(GoThreadState state, int index, PanicException? panic)

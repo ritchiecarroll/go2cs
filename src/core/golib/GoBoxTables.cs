@@ -46,6 +46,15 @@ internal static class GoBoxTables
     /// <summary>The canonical typed nil that also carries a reached map's KEY dims, per (pointee type, key dims, dims).</summary>
     internal static ConcurrentDictionary<(Type, GoArrayDimsKey, GoArrayDimsKey), object> NilKeyDimsBoxes => NilBoxes.KeyDims;
 
+    /// <summary>The canonical typed nil for a pointer to a channel with a direction, per (pointee type, cargo).</summary>
+    internal static ConcurrentDictionary<(Type, string), object> NilChanBoxes => NilChans.Boxes;
+
+    // A dictionary instantiation of its own, as NilBoxes' are.
+    private static class NilChans
+    {
+        internal static readonly ConcurrentDictionary<(Type, string), object> Boxes = new();
+    }
+
     // Apart from the tables around them, which every program builds with its first field pointer: these two dictionaries
     // are instantiations of their own, and only a nil pointer to a Go array asks for them.
     private static class NilBoxes

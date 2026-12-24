@@ -467,13 +467,15 @@ func publicizeSharedAnonTypes(t types.Type, pkg *types.Package, shared map[strin
 }
 
 // collectPublicMemberAnonTypes records every anonymous struct and interface that a public member of the package names, by type
-// identity: liftSignature would record the spelling met here as the type's first. The first site that lifts such a type declares it for the whole package, and that may be an unexported
+// identity: liftSignature would record the spelling met here as the type's first. A struct over type parameters goes under
+// its text and its shape, by which the lifts of functions and of generic structs' fields are shared. The first site that lifts such a type declares it for the whole package, and that may be an unexported
 // variable (`var gan struct{ N int }`) or a call's argument inside a function. Its own access is internal, and then the
 // exported `func (w Wan) Get() struct{ N int }`, or the field of an exported struct, is CS0050 to CS0052 over it
 // (publicMemberLiftAccess). It runs after collectPublicizedTypes, which knows the unexported types that are public. A
 // `_test.go` file's declarations are left out: production is converted without them.
 func collectPublicMemberAnonTypes(pkg *types.Package, fset *token.FileSet) {
 	public := new(typeutil.Map)
+	generic := map[string]bool{}
 	seen := map[types.Type]bool{}
 	embeds := map[*types.Named]bool{}
 
@@ -529,7 +531,10 @@ func collectPublicMemberAnonTypes(pkg *types.Package, fset *token.FileSet) {
 
 		switch t := types.Unalias(t).(type) {
 		case *types.Struct, *types.Interface:
-			if !mentionsTypeParam(t, map[types.Type]bool{}) && !mentionsLocalType(t) {
+			if structType, ok := t.(*types.Struct); ok && mentionsTypeParam(t, map[types.Type]bool{}) {
+				shape, _ := genericStructShape(structType)
+				generic[liftText(t)], generic[shape] = true, true
+			} else if !mentionsTypeParam(t, map[types.Type]bool{}) && !mentionsLocalType(t) {
 				known, _ := public.At(t).([]types.Type)
 				public.Set(t, append(known, t))
 			}
@@ -583,7 +588,7 @@ func collectPublicMemberAnonTypes(pkg *types.Package, fset *token.FileSet) {
 	}
 
 	packageLock.Lock()
-	packagePublicMemberAnonTypes = public
+	packagePublicMemberAnonTypes, packagePublicMemberGenericStructs = public, generic
 	packageLock.Unlock()
 }
 
@@ -615,8 +620,25 @@ func publicMemberNames(t types.Type) bool {
 	packageLock.Lock()
 	defer packageLock.Unlock()
 
+	if packagePublicMemberGenericStructs[liftText(t)] {
+		return true
+	}
+
 	known, _ := packagePublicMemberAnonTypes.At(t).([]types.Type)
 	return slices.ContainsFunc(known, func(of types.Type) bool { return sameEmbeds(of, t) })
+}
+
+// publicMemberGenericLiftAccess is publicMemberLiftAccess for the lift of a generic struct's field, which any struct of its
+// shape shares: `type queue[T any] struct{ Items []struct{ V T } }` and `func Hold[E any](v E) struct{ V E }`.
+func publicMemberGenericLiftAccess(lift *genericStructLift, liftName string, access string) string {
+	packageLock.Lock()
+	defer packageLock.Unlock()
+
+	if access == "" && generatedTypeScope(liftName) != "public" && packagePublicMemberGenericStructs[lift.shape] {
+		return "public "
+	}
+
+	return access
 }
 
 // isSharedAnonType reports whether t is an anonymous struct or interface collectSharedAnonTypes recorded. A type that

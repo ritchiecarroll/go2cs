@@ -91,4 +91,21 @@ partial struct DecodesBelow {
     /*embed*/ public Decodes Decodes;
 }
 
+partial interface Gate {
+    @string Name();
+    @string @lock();
+}
+partial struct Door {
+    public @string Label;
+}
+
+internal static @string Name⁔(/*this*/ Door d) { return d.Label; }
+internal static @string lock⁔(/*this*/ Door d) { return d.Label + " locked"u8; }
+
+partial struct Hall {
+    /*embed*/ public Gate Gate;
+}
+
+public static partial @string Lock(Gate gate) { return gate.Name() + ": "u8 + gate.@lock(); }
+
 } // end lib_package

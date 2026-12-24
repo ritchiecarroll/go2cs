@@ -619,6 +619,9 @@ type Visitor struct {
 	// deferred-closure sentinels (markDeferredClosureBody) and clears it, so no other literal (a nested one, an
 	// argument of the deferred call) is ever marked.
 	deferredClosureLit *ast.FuncLit
+	// deferGoResultLit is the func literal with results that a defer or go statement calls (resultLiteralCallee), set for
+	// the conversion of that call only; convFuncLit states its result type.
+	deferGoResultLit *ast.FuncLit
 	// methodValueEntries collects this FILE's value-receiver method values -- the Go line and the
 	// `pkg.Recv.Method` Go names the `-fm` wrapper by -- appended per function declaration beside the
 	// literal names (collectMethodValueNames) and emitted as the record's methodValues argument.
@@ -771,6 +774,10 @@ type Visitor struct {
 	// operandTemps maps each call or receive the current statement hoisted into its prelude to the temp that holds
 	// its result (operandOrder.go); convExpr renders the temp in its place.
 	operandTemps map[ast.Expr]string
+
+	// spanOperandTemps tells, by temp name, whether a hoisted operand is a string literal sliced in place, a
+	// ReadOnlySpan<byte> that an append takes with no spread marker (isSlicedU8StringLiteral).
+	spanOperandTemps map[string]bool
 	// operandOrderCall is the call of the go or defer statement being ordered (beginCallOperandOrder), whose callee and
 	// arguments are the statement's operands.
 	operandOrderCall *ast.CallExpr
@@ -892,6 +899,10 @@ type Visitor struct {
 	// sliceIntoTypeParamSlots maps an expression of an unnamed slice type to the type parameter that Go assigns it to
 	// (see markSliceIntoTypeParamSlots). convExpr wraps its rendering through sliceIntoTypeParamSlot.
 	sliceIntoTypeParamSlots map[ast.Expr]types.Type
+
+	// foreignStructMoveSlots maps an expression to the struct types it moves between, both of other packages and one of
+	// them unnamed (see markForeignStructMove).
+	foreignStructMoveSlots map[ast.Expr]foreignStructMove
 
 	// emptyInterfaceFuncLits marks the func literals whose Go destination is an empty interface, at
 	// any position (see markEmptyInterfaceFuncLits). convFuncLit then states the declared result type.

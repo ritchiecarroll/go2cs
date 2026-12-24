@@ -364,6 +364,26 @@ internal static class TestFlagBridge
         return null;
     }
 
+    /// <summary>The converted <c>flag.Parsed()</c>; false in a program without the converted <c>flag</c> package.</summary>
+    internal static bool Parsed() =>
+        Type.GetType(FlagPackageTypeName, throwOnError: false) is { } flagPackage &&
+        Bind(flagPackage, "Parsed").Invoke(null, []) is true;
+
+    /// <summary>The text of a defined flag's current value (<c>flag.Lookup(name).Value.String()</c>), or null.</summary>
+    internal static string? FlagText(string name)
+    {
+        if (Type.GetType(FlagPackageTypeName, throwOnError: false) is not { } flagPackage ||
+            BindLookup(flagPackage).Invoke(null, [(@string)name]) is not { } flag)
+            return null;
+
+        object? contents = flag.GetType().GetProperty("Value")?.GetValue(flag);
+
+        // flag.Value embeds fmt.Stringer, in Go and in the converted package.
+        return contents is not null && InstanceField(contents.GetType(), "Value").GetValue(contents) is fmt_package.Stringer value
+            ? value.String().ToString()
+            : null;
+    }
+
     private static bool IsErrHelp(Type flagPackage, object error)
     {
         object? errHelp = flagPackage.GetField("ErrHelp", BindingFlags.Public | BindingFlags.Static)?.GetValue(null);

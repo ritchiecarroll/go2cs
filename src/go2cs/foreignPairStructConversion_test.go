@@ -99,6 +99,22 @@ func TestAStructConversionBetweenTwoForeignTypesCallsItsFunction(t *testing.T) {
 		// A conversion to the operand's own type converts nothing.
 		"self": {lib, "func F(p lib.Pitch) lib.Pitch { return lib.Pitch(p) }",
 			"", nil, []string{"libꓸPitch("}},
+
+		// Go also moves a value between a named type and lib's UNNAMED type with no conversion written
+		// (foreignUnnamedStructMove.go). Neither is this package's, so the same function serves, there and back.
+		"movein": {lib + "\n" + other, "func F(o other.Pitch) lib.Span { return lib.Span{Start: o} }",
+			"other.Pitch -> go.example.com.fp.lib_package.Span_Start", []string{"Start: libꓸSpan_Start(o)"}, nil},
+		"moveout": {lib + "\n" + other, "func F(s lib.Span) other.Pitch { return s.Start }",
+			"go.example.com.fp.lib_package.Span_Start -> other.Pitch", []string{"return otherꓸPitch(s.Start);"}, nil},
+		"moveequal": {lib + "\n" + other, "func F(s lib.Span, o other.Pitch) bool { return s.Start == o }",
+			"go.example.com.fp.lib_package.Span_Start -> other.Pitch", []string{"otherꓸPitch(s.Start) == o"}, nil},
+		"movewritten": {lib + "\n" + other, "func F(s lib.Span) int { return other.Pitch(s.Start).Hz }",
+			"go.example.com.fp.lib_package.Span_Start -> other.Pitch", []string{"otherꓸPitch(s.Start).Hz"}, nil},
+		// This package's own named type, or its own lift of the unnamed one, hosts the operator.
+		"movemine": {lib, "type mine struct{ Hz int }\n\nfunc F(m mine) lib.Span { return lib.Span{Start: m} }",
+			"mine -> go.example.com.fp.lib_package.Span_Start", []string{"Start: m)"}, []string{"libꓸSpan_Start("}},
+		"movelift": {other, "func F(o other.Pitch) int {\n\tvar x struct{ Hz int } = o\n\treturn x.Hz\n}",
+			"other.Pitch -> F_x", nil, []string{"ꓸF_x("}},
 	}
 
 	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/fp\n\ngo 1.23\n")
@@ -155,6 +171,8 @@ type Veiled struct{ hz int }
 type Deep struct{ In struct{ X int } }
 
 type Box[T any] struct{ V T }
+
+type Span struct{ Start struct{ Hz int } }
 `)
 
 	var names, imports []string

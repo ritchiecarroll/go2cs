@@ -84,11 +84,6 @@ func (v *Visitor) stringConversionOperand(arg ast.Expr, expr string) string {
 		return "(@string)" + expr
 	}
 
-	// Joined literals, `Runes("first " + "second")`, are cast as a whole, as the unnamed slice's are.
-	if v.isConstantStringConcat(arg) {
-		return castOf("@string", expr)
-	}
-
 	// A DEFINED string is a [GoType] wrapper; a plain `string` value is ALREADY an `@string` and
 	// needs nothing (which is what keeps every pre-existing site byte-identical).
 	if argType := v.info.TypeOf(arg); argType != nil && isStringTyped(argType) {
@@ -121,6 +116,12 @@ func (v *Visitor) elementProjection(fromElem, toElem types.Type, sliceExpr strin
 func (v *Visitor) stringToByteSliceConversion(sliceType *types.Slice, arg ast.Expr, expr string) string {
 	stringExpr := v.stringConversionOperand(arg, expr)
 	elemBasic, elemDefined := sliceElemIsDefined(sliceType)
+
+	// Joined literals, `Runes("first " + "second")`, are UTF-8 bytes in C#. A byte slice takes them; runes are decoded from a
+	// string, so they are cast as a whole, as the unnamed rune slice's are.
+	if basic, ok := sliceType.Elem().Underlying().(*types.Basic); ok && basic.Kind() == types.Rune && v.isConstantStringConcat(arg) {
+		stringExpr = castOf("@string", expr)
+	}
 
 	if !elemDefined {
 		// The plain element keeps the pre-existing form verbatim: golib's `@string` converts

@@ -44,6 +44,12 @@ using System.Runtime.CompilerServices;
 // <ImplicitConversions>
 // </ImplicitConversions>
 
+// The go statements whose goroutine the converter proved cannot recurse, by the file, line and column of
+// their goǃ call: go2cs-gen starts each on golib's bounded stack reservation rather than the Go-scale default.
+[assembly: GoBoundedGoroutine("DeferTypelessReturns.cs", 56, 5, 0)]
+[assembly: GoBoundedGoroutine("DeferTypelessReturns.cs", 62, 5, 1)]
+[assembly: GoBoundedGoroutine("DeferTypelessReturns.cs", 68, 5, 2)]
+
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
 // can name the GO file and line a frame was converted from rather than the emitted C# one.
@@ -52,7 +58,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("DeferTypelessReturns.go", "DeferTypelessReturns.cs", "AA8cmoKCgoKmqoKCqqKCypqCgoKUpoKIgpKCgoKCgoKCgoKCgoLagoI=", "", "", "", "19:17,45:17,53:17,56:17")]
+[assembly: GoPositionMap("DeferTypelessReturns.go", "DeferTypelessReturns.cs", "AA8cmoKCgoKmqoKCqqKCypqCgoKUqoKUkICSgpCAkoKQgJKUgoKCppSAgJKAgJKggICSgICkgqamgoKIgpKCgoKCgoKCgoKCgoLagoI=", "63-63:1;65-65:2;67-67:3;70-77:4;78-78:5;79-79:6;80-80:7;81-81:8", "", "", "19:17,45:17,56:15,62:15,111:17,114:17", "74:49,75:9,82:56,83:9,86:51,87:9,90:65,91:9,97:50,98:9")]
 // </GoSourcePositionMaps>
 
 namespace go;

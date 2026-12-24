@@ -160,7 +160,7 @@ internal static partial class panicframesprobe_package
     internal static List<string> recGot = [];
 
     // Review S03/S08: rec(1) -> rec(0) panics, rec(1)'s deferred call reads. Go: rec.func1 | gopanic | rec |
-    // rec. The site belongs to rec(0)'s activation, not rec(1)'s: NO splice (residual), never one rec.
+    // rec. The site is rec(0)'s activation's first and moves on to rec(1)'s: two rec, never one.
     [MethodImpl(MethodImplOptions.NoInlining)]
     internal static void rec(nint n)
     {
@@ -284,8 +284,8 @@ internal static partial class panicframesprobe_package
         return got;
     }
 
-    // Review S05/S19: an index out of range. Go: indexPanic.func1 | gopanic | goPanicIndex | indexPanic.
-    // goPanicIndex is not modelled, so NO splice, never gopanic straight over the site.
+    // Review S05/S19: an index out of range. Go: indexPanic.func1 | gopanic | panicBounds64 | panicBounds | indexPanic,
+    // never gopanic straight over the site.
     [MethodImpl(MethodImplOptions.NoInlining)]
     internal static List<string> indexPanic(nint i)
     {

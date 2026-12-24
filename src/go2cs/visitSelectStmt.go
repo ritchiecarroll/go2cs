@@ -705,7 +705,7 @@ func (v *Visitor) selectRepointedPointerBinding(lhs ast.Expr) (boxName string, r
 		return boxName, ""
 	}
 
-	return boxName, fmt.Sprintf("%s = ref %s.%s;", getSanitizedIdentifier(boxName[len(AddressPrefix):]), boxName, NilDeferringDerefAccessor)
+	return boxName, fmt.Sprintf("%s = ref %s.%s;", v.pointerAliasName(ident, boxName[len(AddressPrefix):]), boxName, NilDeferringDerefAccessor)
 }
 
 // selectCaseChannel returns the channel expression of a select case: the send statement's channel, or the operand of

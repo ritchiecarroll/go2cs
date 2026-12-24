@@ -95,6 +95,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckAliasedImportRenamedMember() => CheckTarget("AliasedImportRenamedMember");
 
     [TestMethod]
+    public void CheckAliasOverHiddenWitness() => CheckTarget("AliasOverHiddenWitness");
+
+    [TestMethod]
     public void CheckAndNotAssignNarrow() => CheckTarget("AndNotAssignNarrow");
 
     [TestMethod]
@@ -1154,6 +1157,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckExportedAliasUnexportedTarget() => CheckTarget("ExportedAliasUnexportedTarget");
 
     [TestMethod]
+    public void CheckExportedEmptyStructAlias() => CheckTarget("ExportedEmptyStructAlias");
+
+    [TestMethod]
     public void CheckExportedFieldTypeArgUnexported() => CheckTarget("ExportedFieldTypeArgUnexported");
 
     [TestMethod]
@@ -1365,6 +1371,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckForeignUnexportedPtrEmbed() => CheckTarget("ForeignUnexportedPtrEmbed");
+
+    [TestMethod]
+    public void CheckForeignUnnamedStructMove() => CheckTarget("ForeignUnnamedStructMove");
 
     [TestMethod]
     public void CheckForeignValueConstraintBody() => CheckTarget("ForeignValueConstraintBody");
@@ -2366,7 +2375,16 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckFuncValueTypes() => CheckTarget("FuncValueTypes");
 
     [TestMethod]
+    public void CheckGenericPointerToLiteralAssert() => CheckTarget("GenericPointerToLiteralAssert");
+
+    [TestMethod]
     public void CheckJoinedLiteralNamedString() => CheckTarget("JoinedLiteralNamedString");
+
+    [TestMethod]
+    public void CheckLaterDeclaredUnnamedStruct() => CheckTarget("LaterDeclaredUnnamedStruct");
+
+    [TestMethod]
+    public void CheckMathLogBits() => CheckTarget("MathLogBits");
 
     [TestMethod]
     public void CheckMinIntDivide() => CheckTarget("MinIntDivide");
@@ -3419,6 +3437,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckPointerValueToInterfaceArg() => CheckTarget("PointerValueToInterfaceArg");
 
     [TestMethod]
+    public void CheckPointerVariableNumberRefused() => CheckTarget("PointerVariableNumberRefused");
+
+    [TestMethod]
     public void CheckPredeclaredNameShadows() => CheckTarget("PredeclaredNameShadows");
 
     [TestMethod]
@@ -3683,6 +3704,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckReflectBridgeClosure() => CheckTarget("ReflectBridgeClosure");
 
     [TestMethod]
+    public void CheckReflectCallChanDir() => CheckTarget("ReflectCallChanDir");
+
+    [TestMethod]
     public void CheckReflectChanDirection() => CheckTarget("ReflectChanDirection");
 
     [TestMethod]
@@ -3848,6 +3872,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckReflectliteTypeName() => CheckTarget("ReflectliteTypeName");
 
     [TestMethod]
+    public void CheckReflectStructOfUnexported() => CheckTarget("ReflectStructOfUnexported");
+
+    [TestMethod]
     public void CheckRefusalDowngradeProxy() => CheckTarget("RefusalDowngradeProxy");
 
     [TestMethod]
@@ -3870,6 +3897,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckRenamedTypeAliasReexportRecords() => CheckTarget("RenamedTypeAliasReexportRecords");
+
+    [TestMethod]
+    public void CheckRepointedParamNamedAsPackage() => CheckTarget("RepointedParamNamedAsPackage");
 
     [TestMethod]
     public void CheckRepointTypeParamPointer() => CheckTarget("RepointTypeParamPointer");
@@ -4691,10 +4721,19 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckRoundedPointer() => CheckTarget("RoundedPointer");
 
     [TestMethod]
+    public void CheckSameNamedImportAlias() => CheckTarget("SameNamedImportAlias");
+
+    [TestMethod]
     public void CheckSelfConstrainedInterfaceValue() => CheckTarget("SelfConstrainedInterfaceValue");
 
     [TestMethod]
+    public void CheckTestingInProgram() => CheckTarget("TestingInProgram");
+
+    [TestMethod]
     public void CheckTypeLiteralConstraint() => CheckTarget("TypeLiteralConstraint");
+
+    [TestMethod]
+    public void CheckTypeNamedAsPackage() => CheckTarget("TypeNamedAsPackage");
 
     [TestMethod]
     public void CheckUnsafeSliceArrayPointer() => CheckTarget("UnsafeSliceArrayPointer");

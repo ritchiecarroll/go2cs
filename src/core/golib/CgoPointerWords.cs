@@ -22,12 +22,11 @@ internal static class CgoPointerWords
 {
     // The refusals, each by name. A load and a store over C memory take S-B1's wording (unsafe.cs: LoadFromCText,
     // StoreIntoCText); a C struct laid over Go memory has texts of its own, since that memory is Go's; and a slot over Go
-    // storage that no pin holds still is S-B1's UnheldSlotText, word for word.
+    // storage that no pin holds still is S-B1's (GoPointerWords.UnheldText).
     private const string LoadFromCText = "cgo struct field load: a Go pointer read out of C memory is refused (C memory must not hold a Go pointer)";
     private const string StoreIntoCText = "cgo struct field store: storing a Go pointer into C memory is refused (C memory must not hold a Go pointer)";
     private const string LoadOverGoText = "cgo struct field load: a Go pointer in a C struct laid over Go memory is not read in 3.2 (go2cs keeps no record of the pointer stored there)";
     private const string StoreOverGoText = "cgo struct field store: a Go pointer stored into a C struct laid over Go memory is not supported in 3.2";
-    private const string UnheldText = "unsafe.Pointer word: the slot is a native box over Go storage that nothing holds still";
 
     // C memory alone that names no address. Unreachable for a non-nil value, so no row can construct it: a native box
     // over C memory alone has a non-zero address (a zero box is nil, taken above), and an element of a native-backed
@@ -42,7 +41,7 @@ internal static class CgoPointerWords
         {
             GoPointerWords.SlotKind.CMemory => GoPointerWords.SlotKind.CMemory,
             GoPointerWords.SlotKind.GoMemory => GoPointerWords.SlotKind.GoMemory,
-            GoPointerWords.SlotKind.Unheld => throw RuntimeErrorPanic.RuntimeRaised(UnheldText),
+            GoPointerWords.SlotKind.Unheld => throw RuntimeErrorPanic.RuntimeRaised(GoPointerWords.UnheldText(slot)),
             _ => throw RuntimeErrorPanic.NilPointerDereference()
         };
 

@@ -1938,6 +1938,7 @@ type shapeWitnessForeignPackage struct {
 	selection  map[types.Object]*shapeWitnessDecl
 	interfaces map[types.Object]bool            // witness interfaces it declares public, each with a dynamic witness
 	pairs      map[shapeWitnessForeignPair]bool // the pointer pairs its own instantiations emit
+	aliased    map[string]bool                  // its unexported types that an exported alias names (shapeWitnessAliasedTypes)
 }
 
 // shapeWitnessForeignPair is one pointer pair witness another package emits: its element and its interface's origin.
@@ -1973,6 +1974,7 @@ func shapeWitnessForeignLoad(pkg *types.Package) *shapeWitnessForeignPackage {
 		// The selection's route visitor re-points currentLoadedPackage at the package it reads; this package's graph is
 		// restored after, as every later read of it expects.
 		saved := currentLoadedPackage
+		foreign.aliased = shapeWitnessAliasedTypes(loaded)
 		foreign.selection = computeShapeWitnessSelection(loaded)
 		currentLoadedPackage = saved
 
@@ -5618,13 +5620,61 @@ func (v *Visitor) shapeWitnessKeptClause(origin types.Object, i int, selection m
 // shapeWitnessNameable reports whether package pkg's assembly can NAME the type obj declares, so a pair witness for it can
 // be emitted there: obj is pkg's own, or an exported type of another package (public in its assembly, which pkg's
 // closure references, since the type reached pkg's syntax). An unexported foreign type is neither (the scout's
-// UNNAMEABLE column): its pair stays refused.
+// UNNAMEABLE column), and its pair stays refused, unless an exported alias of its package names it: urfave/cli v3 declares
+// `type StringFlag = FlagBase[string, StringConfig, stringValue]`, whose assembly makes stringValue public for that.
 func shapeWitnessNameable(obj types.Object, pkg *types.Package) bool {
 	if obj.Pkg() == nil || pkg == nil {
 		return false
 	}
 
-	return obj.Pkg().Path() == pkg.Path() || obj.Exported()
+	if obj.Pkg().Path() == pkg.Path() || obj.Exported() {
+		return true
+	}
+
+	return obj.Parent() == obj.Pkg().Scope() && shapeWitnessForeignLoad(obj.Pkg()).aliased[obj.Name()]
+}
+
+// shapeWitnessAliasedTypes is the unexported types of a package that its exported aliases name, as the target or as a type
+// argument at any depth. The package's own conversion declares each public (collectPublicizedTypes, the alias arm), since
+// every importer states the alias by its target. The walk is that function's, so it never claims a type that stays internal:
+// it stops at an alias inside the target, and an alias of a _test.go file makes nothing public there, nor here.
+func shapeWitnessAliasedTypes(loaded *packages.Package) map[string]bool {
+	aliased := map[string]bool{}
+	scope := loaded.Types.Scope()
+
+	var walk func(t types.Type)
+
+	walk = func(t types.Type) {
+		switch t := t.(type) {
+		case *types.Named:
+			if obj := t.Obj(); obj.Pkg() == loaded.Types && !obj.Exported() {
+				aliased[obj.Name()] = true
+			}
+
+			for i := range t.TypeArgs().Len() {
+				walk(t.TypeArgs().At(i))
+			}
+		case *types.Pointer:
+			walk(t.Elem())
+		case *types.Slice:
+			walk(t.Elem())
+		case *types.Array:
+			walk(t.Elem())
+		case *types.Map:
+			walk(t.Key())
+			walk(t.Elem())
+		case *types.Chan:
+			walk(t.Elem())
+		}
+	}
+
+	for _, name := range scope.Names() {
+		if obj, ok := scope.Lookup(name).(*types.TypeName); ok && obj.Exported() && obj.IsAlias() && !isTestFileObject(loaded.Fset, obj) {
+			walk(types.Unalias(obj.Type()))
+		}
+	}
+
+	return aliased
 }
 
 // shapeWitnessTypeNameable reports whether pkg can name every defined type t is written with, its type arguments at any

@@ -1281,6 +1281,10 @@ public class TypeGenerator : ISourceGenerator
 
             switch (ch)
             {
+                // A directional channel's comment (`/*<-*/channel<T>`) holds a `<` that opens nothing.
+                case '/' when string.CompareOrdinal(mapTypes, i, "/*", 0, 2) == 0 && mapTypes.IndexOf("*/", i + 2, System.StringComparison.Ordinal) is var end and > 0:
+                    i = end + 1;
+                    break;
                 case '<':
                 case '[':
                 case '(':

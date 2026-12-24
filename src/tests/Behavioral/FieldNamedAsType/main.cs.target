@@ -65,6 +65,8 @@ internal static void main() {
     leaf.rename(leaf.ΔLeaf + "?"u8);
     fmt.Println(leaf.ΔLeaf, leaf.Bark.Leaf, leaf.Rings);
     fmt.Printf("%+v\n"u8, leaf);
+
+    definedOver();
 }
 
 } // end main_package

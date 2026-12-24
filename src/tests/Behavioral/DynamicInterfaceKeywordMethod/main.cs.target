@@ -61,6 +61,8 @@ internal static void main() {
     direct(Ꮡ(new gate(name: "p")));
 
     promotedKeywords();
+
+    behindPointers();
 }
 
 } // end main_package

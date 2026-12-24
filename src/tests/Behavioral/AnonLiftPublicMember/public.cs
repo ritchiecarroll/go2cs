@@ -31,12 +31,9 @@ public static partial @string Shut(box_v c) { return c.Close().Err; }
 
 public static partial nint Do(Func<call_x, nint> f) { return f(Pair); }
 
-partial struct Gen_Rows<T> /*dyn*/ {
-    public T K;
-}
 
 partial struct Gen<T> {
-    public slice<Gen_Rows<T>> Rows;
+    public slice<queue_at<T>> Rows;
 }
 
 

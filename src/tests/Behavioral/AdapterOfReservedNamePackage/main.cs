@@ -6,7 +6,7 @@ using @event = AdapterOfReservedNamePackage.encoders.event_package;
 using Δslice = AdapterOfReservedNamePackage.encoders.slice_package;
 using tokens = AdapterOfReservedNamePackage.token_package;
 using AdapterOfReservedNamePackage.encoders;
-using token = AdapterOfReservedNamePackage.token_package;
+using Δtoken = AdapterOfReservedNamePackage.token_package;
 
 partial class main_package {
 

@@ -877,6 +877,15 @@ func (v *Visitor) getFullyQualifiedTypeName(t types.Type, isUnderlying bool) str
 			return v.getFullyQualifiedTypeName(unaliased, isUnderlying)
 		}
 
+		// A type defined over an interface (`type T any`, `type R io.Reader`) is a using alias as well, not a member of its
+		// package's class: open policy agent's `type HashMap = TypedHashMap[T, T]` named `util_package.T` (CS0426). The
+		// interface stands there, at any depth, as it does where such a type is the target itself (visitTypeSpec).
+		if target := interfaceAliasTarget(t); target != t {
+			return v.getFullyQualifiedTypeName(target, isUnderlying)
+		} else if iface, ok := t.Underlying().(*types.Interface); ok && iface.Empty() && isNamedType(t) {
+			return v.getFullyQualifiedTypeName(types.Universe.Lookup("any").Type(), isUnderlying)
+		}
+
 		// A map is rendered structurally here, its key and value each through this function, as the
 		// array, slice and channel arms below render their element. The t.String() tail spells a
 		// nested alias by its own name (x/tools' `type References = map[PackageName]map[Symbol]bool`
