@@ -122,6 +122,8 @@ internal static partial @string all<S, SΔdeep, SΔpipe>(this tunnel<S, SΔdeep,
     where SΔdeep : struct, deepΔshape<S>
     where SΔpipe : struct, pipeΔshape<S>
 {
+    t = t.ΔClone();
+
     return fmt.Sprint(t.send(1), SΔdeep.Close(t.other), SΔdeep.Name(t.other), t.Δchannel.closer()());
 }
 
@@ -142,7 +144,9 @@ internal static partial @string through<S, SΔdeep, SΔpipe>(S s)
     where SΔdeep : struct, deepΔshape<S>
     where SΔpipe : struct, pipeΔshape<S>
 {
-    return fmt.Sprint(SΔdeep.Close(s), new tunnel<S, SΔdeep, SΔpipe>(new Δchannel<S, SΔpipe>(s), s).all(), drain<S, SΔpipe>(s));
+    s = s.ΔCopy();
+
+    return fmt.Sprint(SΔdeep.Close(s), new tunnel<S, SΔdeep, SΔpipe>(new Δchannel<S, SΔpipe>(s.ΔCopy()), s.ΔCopy()).all(), drain<S, SΔpipe>(s));
 }
 
 internal static partial error redeclared<S>(S s)

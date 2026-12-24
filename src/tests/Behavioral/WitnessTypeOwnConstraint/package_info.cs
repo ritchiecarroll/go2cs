@@ -77,8 +77,8 @@ using System.Runtime.CompilerServices;
 [assembly: GoPositionMap("forwards.go", "forwards.cs", "AAoQgICigAAPGKCUsAANGKCUsAAOGoKUoJTCggAKDtSQlJCU0oKmgoKCgoKCgg==")]
 [assembly: GoPositionMap("inplace.go", "inplace.cs", "AA8ggoKCgoKUgpSClIKUgpSAkoKC", "35-35:1", "", "", "", "35:43,36:9")]
 [assembly: GoPositionMap("main.go", "main.cs", "AAwWgtiClAAIAoKCgpSCgpSCgpSCgpSCgoKmgpSkpKSkvJCUhIKClIKCgpSClIKCgoKClIKCgoKUgoKC")]
-[assembly: GoPositionMap("twice.go", "twice.cs", "AEF8gICAopKAgKKCgtiCgvjAgKKgAAsOsqbAgICikIKypMCAosCkgoKCgoI=")]
-[assembly: GoPositionMap("twiceforms.go", "twiceforms.cs", "AHeWAdKClMKSgqTAgKLCgpTCgpSiguqigpSCgoKCgrigooKCgoKCAA0EAAgMgoKCgoKmgoKCgoKCgoI=")]
+[assembly: GoPositionMap("twice.go", "twice.cs", "AEF8gICAopKAgKKCgtiCgvjAgKKgAAsO0qbAgICikILSpMCAosCkgoKCgoI=")]
+[assembly: GoPositionMap("twiceforms.go", "twiceforms.cs", "AHeWAdKClMKSgqTAgKLCgpTCgpTCguqigpSCgoKCgrigooKCgoKCAA0EAAoMgoKCgoKmgoKCgoKCgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -123,7 +123,7 @@ public static partial class main_package
     internal partial interface wider {}
     internal partial struct @fixed {}
     internal partial struct card {}
-    [GoTypeArgs("S")] internal partial struct embeds<S, SΔembedsOther> {}
+    [GoTypeArgs("S")] [GoValueClone("s")] internal partial struct embeds<S, SΔembedsOther> {}
     [GoTypeArgs("S")] [GoValueClone("s")] internal partial struct foreign2<S, SΔforeignTwo> {}
     [GoTypeArgs("S")] [GoValueClone("s")] internal partial struct foreign<S, SΔforeignSender> {}
     [GoTypeArgs("V", "S")] [GoValueClone("s")] internal partial struct lookup<V, S, SΔgenericTwo> {}
@@ -133,7 +133,7 @@ public static partial class main_package
     internal partial struct queue {}
     internal partial struct tag {}
     [GoTypeArgs("S")] [GoValueClone("s")] internal partial struct three<S, SΔthreeSenders> {}
-    [GoTypeArgs("S")] internal partial struct tunnel<S, SΔdeep, SΔpipe> {}
+    [GoTypeArgs("S")] [GoValueClone("Δchannel", "other")] internal partial struct tunnel<S, SΔdeep, SΔpipe> {}
     [GoTypeArgs("S")] [GoValueClone("s")] internal partial struct two<S, SΔtwoSenders> {}
     [GoTypeArgs("S")] [GoValueClone("s")] internal partial struct Δchannel<S, SΔpipe> {}
     public partial interface Conv<A, T> {}
