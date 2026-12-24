@@ -2607,8 +2607,6 @@ declares the method (`v.(lib.I)`) works from go2cs 1.26.12.1. These still read f
   type that embeds `*net.TCPConn`, Go uses the connection's vectored write and the converted program takes the plain write
   loop. The bytes written are the same;
 - any such assertion of a struct with no name (`struct{ lib.T }{}`);
-- a pointer to a generic struct, `&G[int]{}` with `type G[E any] struct{ lib.T }`, where the unexported method has no result,
-  as in `func (T) m() {}`. The value `G[int]{}` reads true, and so does the pointer where `m` returns something;
 - a type that reaches one of the interface's exported methods two or more embeds down, beside an embed of another package's
   struct that has a method of that name still further down, from an interface: `struct { lib.DecodesBelow; own }`, where `own`
   embeds the type that has `Decode`, and in `lib` are `type DecodesBelow struct{ Decodes }` and

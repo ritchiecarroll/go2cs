@@ -3809,6 +3809,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckRuntimeCallerFrames() => CheckTarget("RuntimeCallerFrames");
 
     [TestMethod]
+    public void CheckSealedMarkerGenericPointer() => CheckTarget("SealedMarkerGenericPointer");
+
+    [TestMethod]
     public void CheckSealedRivalSignature() => CheckTarget("SealedRivalSignature");
 
     [TestMethod]
