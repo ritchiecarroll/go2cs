@@ -197,8 +197,11 @@ internal static T keyed<T>(nint x)
 ```
 
 `structcast` reads the storage of its operand as the other type, which holds the same fields, and refuses a pair that does not. A
-generic constraint that lists methods beside the struct term (`valued[E]`, `~struct{ V E }; Get() E`) is a clause too,
-`where H : valued<E>, new()`, as one over a slice is, so the body can call them. An assignment without a conversion and a struct
+conversion of a variable is therefore copied where a struct that can own an array is, `builtin.structcast<S, T>(x).ΔCopy()`.
+(Guarded by `TypeParamStructConversionCopy`.) A generic constraint that lists methods beside the struct term (`valued[E]`,
+`~struct{ V E }; Get() E`) is a clause too, `where H : valued<E>, new()`, in a function that calls one of them or hands `H` to a
+function that does. Any other function keeps the comment, since a clause asks the type argument to list the interface in C#, and
+another package's struct does not (guarded by `StructTermConstraintForeign`). An assignment without a conversion and a struct
 type with an embedded or an unnamed field type remain
 ([Known issues](../KnownIssues.md#a-struct-literal-or-conversion-of-a-type-parameter-does-not-build)). (Guarded by
 `TypeParamStructLiteral`, and by `StructTypeSetConstraint`, which uses such a parameter in the other ways Go allows.)

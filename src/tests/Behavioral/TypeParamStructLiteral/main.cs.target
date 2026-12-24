@@ -82,7 +82,7 @@ internal static B across<A, B>(A a)
 {
     a = a.ΔCopy();
 
-    return builtin.structcast<A, B>(a);
+    return builtin.structcast<A, B>(a).ΔCopy();
 }
 
 partial interface summer<ΔT> {

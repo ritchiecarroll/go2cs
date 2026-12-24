@@ -49,6 +49,16 @@ func oneStructTerm(tp *types.TypeParam) bool {
 	return isStruct && len(typeParamTermTypes(tp)) == 1
 }
 
+// structTermClauseNeeded reports whether the i'th type parameter of the function being declared takes its generic constraint with
+// one struct term as a clause: the body calls a method through it, or hands it on to a function that does. A clause asks the type
+// argument to implement the interface in C#, and another package's struct does not (CS0315), so where nothing needs one, and for
+// a generic type, the constraint stays a comment.
+func (v *Visitor) structTermClauseNeeded(signature *types.Signature, i int, typeParam *types.TypeParam) bool {
+	fn := v.currentGenericFunc(signature)
+
+	return fn != nil && oneStructTerm(typeParam) && v.methodSetConstraintNeeded(fn, i)
+}
+
 // typeParamStructLit renders `T{X: 5}` for a type parameter over a struct type. C# constructs a type parameter only
 // without arguments, so the literal is one of the constraint's own struct type, read as a T (golib's structcast):
 //

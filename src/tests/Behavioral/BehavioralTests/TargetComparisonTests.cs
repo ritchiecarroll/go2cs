@@ -4369,6 +4369,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckStructPromotionWithInterface() => CheckTarget("StructPromotionWithInterface");
 
     [TestMethod]
+    public void CheckStructTermConstraintForeign() => CheckTarget("StructTermConstraintForeign");
+
+    [TestMethod]
     public void CheckStructTypeSetConstraint() => CheckTarget("StructTypeSetConstraint");
 
     [TestMethod]
@@ -4589,6 +4592,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckTypeParamSliceOrArray() => CheckTarget("TypeParamSliceOrArray");
+
+    [TestMethod]
+    public void CheckTypeParamStructConversionCopy() => CheckTarget("TypeParamStructConversionCopy");
 
     [TestMethod]
     public void CheckTypeParamStructLiteral() => CheckTarget("TypeParamStructLiteral");

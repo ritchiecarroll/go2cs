@@ -4366,6 +4366,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckStructPromotionWithInterface() => CheckTarget("StructPromotionWithInterface");
 
     [TestMethod]
+    public void CheckStructTermConstraintForeign() => CheckTarget("StructTermConstraintForeign");
+
+    [TestMethod]
     public void CheckStructTypeSetConstraint() => CheckTarget("StructTypeSetConstraint");
 
     [TestMethod]
@@ -4586,6 +4589,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckTypeParamSliceOrArray() => CheckTarget("TypeParamSliceOrArray");
+
+    [TestMethod]
+    public void CheckTypeParamStructConversionCopy() => CheckTarget("TypeParamStructConversionCopy");
 
     [TestMethod]
     public void CheckTypeParamStructLiteral() => CheckTarget("TypeParamStructLiteral");

@@ -1691,13 +1691,14 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 						// spelling of it. The warning has been right at every one of these sites
 						// and the emission ignored it.
 						continue
-					} else if !isMethodSetWithPointerNamedUnion(iface) && (iface.NumMethods() == 0 || isGenericConstraintInstance(constraint) && !oneStructTerm(typeParam)) && v.constraintTypeSetIsInexpressible(constraint) {
+					} else if !isMethodSetWithPointerNamedUnion(iface) && (iface.NumMethods() == 0 || isGenericConstraintInstance(constraint) && !v.structTermClauseNeeded(signature, i, typeParam)) && v.constraintTypeSetIsInexpressible(constraint) {
 						// METHOD-FREE, or generic. A non-generic union beside methods (`~struct{ n int } |
 						// ~[2]int; Name() string`) has the interface itself to say, and the method arm says it
 						// (`where T : named<T>, new()`); this arm's `/* named */ new()` left `v.Name()` unbound
 						// (CS1929). A generic one (`valuePoint[P]`) has no such spelling and stays here, unless its
 						// one term is a struct type (`interface{ ~struct{ V E }; Get() E }`), which a type argument
-						// implements as it does a generic constraint over a slice (`where H : valued<E>, new()`).
+						// implements as it does a generic constraint over a slice (`where H : valued<E>, new()`), and the
+						// function needs it (structTermClauseNeeded).
 						// A union whose terms are all COMPOSITE Go types — runtime/pprof's
 						// `[T runtime.StackRecord | runtime.MemProfileRecord |
 						// runtime.BlockProfileRecord]`. Every earlier arm in this chain has been

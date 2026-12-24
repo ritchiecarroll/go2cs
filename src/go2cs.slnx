@@ -2117,6 +2117,8 @@
     <Project Path="tests/Behavioral/StructConversionCopy/StructConversionCopy.csproj" />
     <Project Path="tests/Behavioral/StructConversionCopy/lib/StructConversionCopy.lib.csproj" />
     <Project Path="tests/Behavioral/StructConversionCopy/other/StructConversionCopy.other.csproj" />
+    <Project Path="tests/Behavioral/StructTermConstraintForeign/StructTermConstraintForeign.csproj" />
+    <Project Path="tests/Behavioral/StructTermConstraintForeign/lib/StructTermConstraintForeign.lib.csproj" />
     <Project Path="tests/Behavioral/StructTypeSetConstraint/StructTypeSetConstraint.csproj" />
     <Project Path="tests/Behavioral/StructuralAssertFailSoftMiss/StructuralAssertFailSoftMiss.csproj" />
     <Project Path="tests/Behavioral/StructFieldNamedOther/StructFieldNamedOther.csproj" />
@@ -2206,6 +2208,7 @@
     <Project Path="tests/Behavioral/TypeParamPointerCoreNil/TypeParamPointerCoreNil.csproj" />
     <Project Path="tests/Behavioral/TypeParamPointerCoreConv/TypeParamPointerCoreConv.csproj" />
     <Project Path="tests/Behavioral/TypeParamSliceOrArray/TypeParamSliceOrArray.csproj" />
+    <Project Path="tests/Behavioral/TypeParamStructConversionCopy/TypeParamStructConversionCopy.csproj" />
     <Project Path="tests/Behavioral/TypeParamStructLiteral/TypeParamStructLiteral.csproj" />
     <Project Path="tests/Behavioral/TypeParamTypedNil/TypeParamTypedNil.csproj" />
     <Project Path="tests/Behavioral/TypedNilFuncBoundaries/TypedNilFuncBoundaries.csproj" />
