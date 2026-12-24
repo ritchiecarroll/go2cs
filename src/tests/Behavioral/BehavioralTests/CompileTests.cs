@@ -22,6 +22,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckAdapterNameInterfaceCollision() => CheckTarget("AdapterNameInterfaceCollision");
 
     [TestMethod]
+    public void CheckAdapterOfSameNamePackage() => CheckTarget("AdapterOfSameNamePackage");
+
+    [TestMethod]
     public void CheckAdapterStructSideCollision() => CheckTarget("AdapterStructSideCollision");
 
     [TestMethod]

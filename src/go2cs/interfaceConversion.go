@@ -1215,6 +1215,11 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 				packageLock.Lock()
 				foreignAdapterExists := importedPointerImplements.Contains(key) && !implementRecordKeyNamesAnotherPackage(pkg, interfaceType, key)
 				foreignAdapterPrefix := importedPointerAdapterPrefixes[key]
+
+				if record, known, _ := importedImplementRecordFor(pkg, interfaceType, key); known {
+					foreignAdapterPrefix = record.adapterPrefix
+				}
+
 				packageLock.Unlock()
 
 				if foreignAdapterExists {
