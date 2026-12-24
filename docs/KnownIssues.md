@@ -133,6 +133,43 @@ The rule and its guards are in
      is not (hdr4, hdr5), the second store (hdr3), the copy (hdr2), the workaround for both values of hdr1 (hdr5). The published 1.26.11.1
      panics at the first use of such a header in hdr1 to hdr3. -->
 
+## <a id="zerolog-panics-when-it-logs-an-error"></a>zerolog up to v1.34.0 panics when it logs an error {#zerolog-panics-when-it-logs-an-error}
+
+**Symptom.** A program that uses `github.com/rs/zerolog` v1.18.0 to v1.34.0 builds, and stops at the first error that it
+logs, as in `log.Error().Err(err).Msg("failed")`:
+
+```
+panic: runtime error: unsafe pointer arithmetic on a managed pointer with no address (a Go-layout byte offset into CLR-laid-out storage cannot be honoured)
+```
+
+The same holds for `AnErr`, for `Errs`, and for an error among the values given to `Fields`. A line without an error is
+written as in Go. go2cs 1.26.11.1 does the same.
+
+**Cause.** zerolog asks whether an interface holds a nil pointer by reading its second word as a number,
+`(*[2]uintptr)(unsafe.Pointer(&i))[1] == 0`. An interface is not two words in memory here.
+
+**Workaround.** Use zerolog v1.35.1, which asks `reflect` instead. To stay on an older version, give zerolog the text of the
+error yourself, once, before the first line is logged:
+
+```go
+zerolog.ErrorMarshalFunc = func(err error) interface{} {
+	if err == nil {
+		return nil
+	}
+	return err.Error()
+}
+```
+
+If your program logs errors that are nil pointers, test for those too and return `nil`. In code of your own that has this
+test, read the interface as a struct, `(*words)(unsafe.Pointer(&i)).data == nil` with
+`type words struct{ typ, data unsafe.Pointer }` (1.26.11.1 panics there too), or ask `reflect.ValueOf(i).IsNil()` for the kinds that can be nil.
+<!-- 2026-12-24 (P1, the release hunt on traefik v3.7.16; COORD 20261224T050126Z asked for the entry). isNilValue in
+     zerolog's fields.go, v1.18.0 to v1.34.0; v1.17.2 has no such test, v1.35.1 uses reflect.TypeOf(e).Kind(). Measured
+     converted -recurse, Debug, linux/amd64, against go run (go1.26.12), with the published 1.26.11.1 and at 464c3f097c:
+     both panic in Err with v1.34.0 (probe r51); both print what Go prints with v1.35.1 (r53), and with v1.34.0 and
+     ErrorMarshalFunc, over Err, AnErr, Errs with a nil element, Fields and a nil pointer (r52). The two tests for code of
+     your own over eleven values: probe r55 (1.26.11.1 refuses the struct). The panic is unsafe.cs To, by way of ElementRef. The cure is on January's list. -->
+
 ## <a id="some-stores-through-a-slice-or-string-header-are-lost"></a>Some stores through a slice or string header are lost {#some-stores-through-a-slice-or-string-header-are-lost}
 
 Go code can view a slice as its header, `h := (*reflect.SliceHeader)(unsafe.Pointer(&b))`, and change the slice by
@@ -3194,6 +3231,22 @@ its packages: `go list ./...` prints the import paths, and none should end in `_
      renamed all 11 equal go test. A module of four packages, one of them a test-only folder and one an imported folder of
      such a name, was converted to see the two symptoms. The cure is J38. -->
 
+## <a id="a-replace-with-a-fork-that-keeps-its-own-module-name"></a>A `replace` with a fork that keeps its own module name converts, and its C# does not build {#a-replace-with-a-fork-that-keeps-its-own-module-name}
+
+**Symptom.** A `go.mod` replaces a module with a fork, and the fork's own `go.mod` names the fork: traefik has
+`replace github.com/gorilla/mux => github.com/containous/mux`, whose module line reads `module github.com/containous/mux`.
+The module converts with `-recurse`. The build of the C# stops with `CS0234`, that the replaced module's name does not exist
+in its namespace. go2cs 1.26.11.1 does the same.
+
+**Cause.** go2cs names the fork's packages after the fork's module line, and the code that uses them after its own imports.
+
+**Workaround.** Copy the fork, write the replaced module's name in the copy's module line
+(`go mod edit -module github.com/gorilla/mux`, run in the copy), and replace with the copy:
+`replace github.com/gorilla/mux => ./mux`.
+<!-- 2026-12-24 (P1, the release hunt on traefik v3.7.16; COORD 20261224T050126Z asked for the entry). Two modules, linux/amd64,
+     with the published 1.26.11.1 and at 464c3f097c: the fork that names itself is CS0234 with both (probe r33), the fork that
+     names the replaced module builds with both and prints what Go prints (r34). On January's list. -->
+
 ## <a id="a-module-with-a-vendor-folder-does-not-build"></a>A module with a `vendor` folder converts, and its C# does not build {#a-module-with-a-vendor-folder-does-not-build}
 
 **Symptom.** A module that carries its dependencies in a `vendor` folder, as github.com/jesseduffield/lazygit does, converts
@@ -4118,29 +4171,18 @@ the second, declare the method on the struct: `func (f Far[E]) Name() string { r
      Two-instantiation form: fails with CS0695 (package_info.cs), either alone builds, the same embed of the package's
      own type takes no record, and the workaround builds. All that build print what Go prints. No pin yet. -->
 
-## <a id="three-uses-of-the-pointer-method-constraint-idiom-are-refused"></a>Two uses of the pointer-method constraint idiom are refused {#three-uses-of-the-pointer-method-constraint-idiom-are-refused}
+## <a id="three-uses-of-the-pointer-method-constraint-idiom-are-refused"></a>One use of the pointer-method constraint idiom is refused {#three-uses-of-the-pointer-method-constraint-idiom-are-refused}
 The idiom `func F[T any, PT interface{ *T; M() }]`, in its inline spelling or through a named constraint such as
 `type Setter[T any] interface{ *T; Set(string) }`, converts and runs as in Go: `PT` becomes `ж<T>` and its methods
 are called through a shape witness (see
 [the reference](ConversionStrategies-Reference/generic-constraints.md#the-pointer-method-idiom-t-any-pt-interface-t-m--erases-pt-and-calls-its-methods-through-a-shape-witness)).
 That is go2cs 1.26.12.1; go2cs 1.26.11.1 has no shape witness and does not convert the idiom to working C#.
-Two uses are refused by name with [`GO2CS2013`](DiagnosticCodes.md), and the package is not converted (a `PT`
-converted to a non-empty interface converts, through its dynamic type):
-- a type argument whose pointer is not to a named type the converted package can name (its own, or an exported one of
-  a package it imports): another package's unexported type, reached by inference. A pointer to a generic named type
-  (`F[Pair[int]]`) converts;
-- `PT` passed on to a generic function whose constraint is neither `PT`'s own constraint nor one that constraint
-  embeds, where the two constraints are not both the converting package's own, or where a type argument of `PT`'s
-  constraint is none of the callee constraint's: from `[T any, PT Labeled[T, string]]` to `[T any, PT Setter[T]]`.
-  It is refused too where the callee's methods match `PT`'s only at this instantiation, since a bridge is declared
-  over the callee constraint's own type parameters and must hold at every instantiation: from
-  `[T any, PT ConvPlus[T]]`, whose `Conv(string) string` is the callee's `Conv(A) A` at `A = string`, to
-  `[T any, PT Conv[string, T]]`; or with a repeated type argument, from `[X comparable, T any, PT VK[X, X, T]]` to
-  `[K comparable, V any, T any, PT KV[K, V, T]]`.
-  The same forward between two constraints of the converting package whose type arguments line up converts through
-  a bridge witness: from `[T any, PT SetGetter[T]]` to `[T any, PT Setter[T]]`, where `SetGetter` lists `Set`
-  without embedding `Setter`, or between two inline constraints spelled the same
-  (see [the reference](ConversionStrategies-Reference/generic-constraints.md#the-pointer-method-idiom-t-any-pt-interface-t-m--erases-pt-and-calls-its-methods-through-a-shape-witness)).
+One use is refused by name with [`GO2CS2013`](DiagnosticCodes.md), and the package is not converted (a `PT`
+converted to a non-empty interface converts, through its dynamic type): a type argument whose pointer is not to a named
+type the converted package can name (its own, or an exported one of a package it imports), such as another package's
+unexported type, reached by inference. A pointer to a generic named type (`F[Pair[int]]`) converts, and so does `PT`
+passed on to a generic function under another constraint
+(see [the reference](ConversionStrategies-Reference/generic-constraints.md#a-generic-type-takes-the-witness-of-its-own-constraint)).
 
 A function its own package never instantiates with a pointer, one written only for its importers, converts too
 wherever it calls a method through `PT`: it is witnessed from its own source, and an importer's pointer names the
@@ -4151,8 +4193,7 @@ witness; converting `PT` to the interface and calling the method on the interfac
 `var q Positioner = p; q.Pos()`. A method of a generic type that calls a method through its receiver's `PT`
 (`func (b Box[S, P]) Do() string { return P(&b.s).Name() }`) is refused the same way: the type's methods are not
 witnessed, so write the operation as a generic function under the same constraint. Its other methods convert.
-**Workaround**: instantiate over a named type of the package that declares the method itself; or make the wider
-constraint embed the narrower one (`type SetGetter[T any] interface{ Setter[T]; Get() string }`).
+**Workaround**: instantiate over a named type of the package that declares the method itself.
 A package that instantiates another package's generic at its own pointer type through a generic named pointer-method
 constraint, as a caller of zap's `ObjectValues[T any, P ObjectMarshalerPtr[T]]` does, is refused with
 [`GO2CS2005`](DiagnosticCodes.md); spelling the constraint inline in the declaring package

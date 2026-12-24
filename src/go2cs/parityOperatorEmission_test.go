@@ -9,6 +9,7 @@
 package main
 
 import (
+	"go/parser"
 	"go/token"
 	"strings"
 	"testing"
@@ -175,6 +176,36 @@ func TestCastOfDropsParenthesesOnlyAroundAnUnsignedLiteral(t *testing.T) {
 	} {
 		if got := castOf("uint32", c.rendered); got != c.want {
 			t.Errorf("castOf(uint32, %q) = %q, want %q", c.rendered, got, c.want)
+		}
+	}
+}
+
+// The operand of a conversion that is not written out keeps a pair of parentheses where it has an operator of its own,
+// one pair and no more; a call, a name or a value read through a box needs none.
+func TestErasedConversionOperand(t *testing.T) {
+	for _, arm := range []struct{ goExpr, rendered, want string }{
+		{"a + b", "a + b", "(a + b)"},
+		{"a + b", "(a + b)", "(a + b)"},
+		{"a + b", "(a + b) * (c + d)", "((a + b) * (c + d))"},
+		{"a | 1", "(N)(a | 1)", "((N)(a | 1))"},
+		{"a / b", "quo(a, b)", "quo(a, b)"},
+		{"a + ' '", "a + (rune)' '", "(a + (rune)' ')"},
+		{"-a", "-a", "(-a)"},
+		{"^a", "~a", "(~a)"},
+		{"+a", "a", "a"},
+		{"<-a", "ᐸꟷ(a)", "ᐸꟷ(a)"},
+		{"a", "a", "a"},
+		{"*a", "a.Value", "a.Value"},
+		{"f(a, b)", "f(a, b)", "f(a, b)"},
+	} {
+		operand, err := parser.ParseExpr(arm.goExpr)
+
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if got := erasedConversionOperand(operand, arm.rendered); got != arm.want {
+			t.Errorf("%s written %s: got %s, want %s", arm.goExpr, arm.rendered, got, arm.want)
 		}
 	}
 }

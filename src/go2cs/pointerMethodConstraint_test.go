@@ -90,7 +90,7 @@ type Labeled[T any, L any] interface {
 func (r *Ref) Label() string { return "" }
 
 func Unmapped[T any, PT Labeled[T, string]](p PT) {
-	setOnly[T, PT](p) // REFUSED unmapped-forward
+	setOnly[T, PT](p) // CONVERTS unmapped-forward
 }
 
 type Conv[A any, T any] interface {
@@ -108,7 +108,7 @@ func (r *Ref) Conv(s string) string { return s }
 func convOne[T any, PT Conv[string, T]](p PT) { p.Conv("x") }
 
 func Concrete[T any, PT ConvPlus[T]](p PT) {
-	convOne[T, PT](p) // REFUSED concrete-forward
+	convOne[T, PT](p) // CONVERTS concrete-forward
 }
 
 type KV[K comparable, V any, T any] interface {
@@ -126,7 +126,7 @@ func (r *Ref) Put(int, int) {}
 func pairOne[K comparable, V any, T any, PT KV[K, V, T]](p PT, k K, v V) { p.Put(k, v) }
 
 func Repeated[X comparable, T any, PT VK[X, X, T]](p PT, x X) {
-	pairOne[X, X, T, PT](p, x, x) // REFUSED repeated-forward
+	pairOne[X, X, T, PT](p, x, x) // CONVERTS repeated-forward
 }
 
 func Use() {
@@ -188,20 +188,30 @@ func methodsOnly[T any, PT M]()                     {}
 	}
 }
 
-// TestPointerMethodIdiomIsSelectedAndRefusedOnlyWhereStageOneStops: both spellings are selected for a witness, and the
-// three shapes the witness does not carry are refused (GO2CS2013) on their own lines and nowhere else: a method value
-// through PT, a pointer to a generic type, and PT forwarded to a callee whose constraint its own neither is nor embeds
-// nor reaches through a bridge (one of its type arguments, string, is none of the callee's). The narrower forward a
-// bridge joins converts (TestPointerMethodNarrowerForwardPassesABridge).
+// TestPointerMethodIdiomIsSelectedAndForwarded: both spellings are selected for a witness, and nothing is refused. PT
+// forwarded to a callee whose constraint its own neither is nor embeds nor reaches through a bridge (one of its type
+// arguments, string, is none of the callee's) takes the callee's own witness as one more parameter: Unmapped, Concrete and
+// Repeated, refused before (GO2CS2013). The narrower forward a bridge joins takes none
+// (TestPointerMethodNarrowerForwardPassesABridge). The behavioral guard is WitnessTypeOwnConstraint (forwards.go).
 // PT converted to a non-empty interface converts, through its dynamic type.
-func TestPointerMethodIdiomIsSelectedAndRefusedOnlyWhereStageOneStops(t *testing.T) {
+func TestPointerMethodIdiomIsSelectedAndForwarded(t *testing.T) {
 	pkg := loadShapeWitnessFixture(t, "pm", pointerMethodFixture)
-	refusal := prepareShapeWitness(pkg)
+
+	if refusal := prepareShapeWitness(pkg); refusal != nil {
+		t.Errorf("refused %d site(s); every forward converts:\n%s", len(refusal.sites), refusal.Error())
+	}
 
 	var selected []string
+	extras := map[string]string{}
 
-	for object := range shapeWitnessDecls {
+	for object, decl := range shapeWitnessDecls {
 		selected = append(selected, object.Name())
+
+		for _, families := range decl.extras {
+			for _, extra := range families {
+				extras[object.Name()] += extra.constraint.Obj().Name()
+			}
+		}
 	}
 
 	sort.Strings(selected)
@@ -210,34 +220,8 @@ func TestPointerMethodIdiomIsSelectedAndRefusedOnlyWhereStageOneStops(t *testing
 		t.Errorf("selected %v, want both spellings, the method-value and interface bodies and the forwarding functions", selected)
 	}
 
-	if refusal == nil {
-		t.Fatal("no site was refused; the fixture holds three refused shapes")
-	}
-
-	reasons := map[string]string{
-		"REFUSED unmapped-forward": "forwards a witness for",
-		"REFUSED concrete-forward": "forwards a witness for",
-		"REFUSED repeated-forward": "forwards a witness for",
-	}
-
-	got := map[int]string{}
-
-	for _, site := range refusal.sites {
-		got[site.position.Line] += site.text + "\n"
-	}
-
-	for marker, reason := range reasons {
-		line := shapeWitnessFixtureLine(t, pointerMethodFixture, marker)
-
-		if !strings.Contains(got[line], reason) {
-			t.Errorf("line %d (%s): want a refusal naming %q, got %q", line, marker, reason, got[line])
-		}
-
-		delete(got, line)
-	}
-
-	for line, text := range got {
-		t.Errorf("unexpected refusal at line %d: %s", line, text)
+	if want := map[string]string{"Unmapped": "Setter", "Concrete": "Conv", "Repeated": "KV"}; fmt.Sprint(extras) != fmt.Sprint(want) {
+		t.Errorf("extra witness families %v, want %v", extras, want)
 	}
 }
 

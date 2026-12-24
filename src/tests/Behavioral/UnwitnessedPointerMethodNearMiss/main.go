@@ -33,9 +33,9 @@ func kind(n Node) string {
 	return "other"
 }
 
-// Bumper is a named pointer-method constraint. A witnessed type parameter forwards to another generic only under
-// the same named constraint: the same shape spelled inline is refused, and so is a narrower named one
-// (TestPointerMethodIdiomIsSelectedAndRefusedOnlyWhereStageOneStops).
+// Bumper is a named pointer-method constraint. A witnessed type parameter forwards its own witness to another generic
+// under the same named constraint; under another one, it forwards a bridge or takes one more witness parameter
+// (TestPointerMethodIdiomIsSelectedAndForwarded).
 type Bumper[S any] interface {
 	*S
 	Node

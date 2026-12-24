@@ -222,6 +222,9 @@ func (v *Visitor) narrowConstantProducer(expr ast.Expr) (castType string, ok boo
 // function's own type parameter, a comparison with an interface operand, or a case value or tag of a
 // switch that compares through an interface. stack holds expr's ancestors, innermost last.
 //
+// The left operand of a guarded shift is one too: golib's Lsh and Rsh are overloaded by the C# type of
+// their receiver, and `(uint8(200) + uint8(50)) << n` shifted an int, 500 where Go gives 244.
+//
 // Every other consumer keeps the bare expression: a typed destination converts the constant
 // implicitly, and arithmetic, an index or a shift count read only its value.
 func (v *Visitor) narrowConstantReachesTypeSlot(expr ast.Expr, stack []ast.Node) bool {
@@ -244,6 +247,10 @@ func (v *Visitor) narrowConstantReachesTypeSlot(expr ast.Expr, stack []ast.Node)
 
 	switch parent := stack[i].(type) {
 	case *ast.BinaryExpr:
+		if parent.Op == token.SHL || parent.Op == token.SHR {
+			return child == parent.X && v.narrowShiftGuarded(parent)
+		}
+
 		if parent.Op != token.EQL && parent.Op != token.NEQ {
 			return false
 		}

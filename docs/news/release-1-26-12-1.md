@@ -157,6 +157,24 @@ well-known modules.
   shift stored in a variable first, or an expression assigned to an `int64`, was right.
   <!-- Train 39, merge d010755862 (row 267); row ShiftBoundedCountWidth. The published 1.26.11.1 gives the wrong number
        (probe sh1, four of its seven lines, linux, 2026-12-23). -->
+- **A conversion that changes nothing keeps its parentheses.** With `d` a `time.Duration` already,
+  `time.Duration(d + time.Second) * 2` gave `d + time.Second*2`: 1m32s for a `d` of 1m30s, where Go gives 3m2s. It concerned
+  a conversion of an expression to the defined number type that it has, used under an operator, as a method's receiver or in
+  another conversion. As a value of its own, and with a value of another type inside, such as `time.Duration(n+1) * time.Second`,
+  it was right.
+  <!-- Train 39, claude/c1-jan-identity-conversion b66a3f35e0 (row 399, C1). The published 1.26.11.1 writes the same text
+       (C1 20261224T055831Z). Probe idc, 17 lines, 12 of them wrong before. In the standard library three such conversions,
+       none under an operator; none under an operator in about 1,450 packages of modules (C1). -->
+- **A sum of small constants is cut to its type before a shift.** `int((uint8(200) + uint8(50)) << n)` gave 500 with `n` 1,
+  where Go gives 244. It concerned a constant expression of `int8`, `uint8`, `int16` or `uint16` written with conversions and
+  shifted by a variable. One conversion alone, `uint8(200) << n`, a declared constant and variables were right.
+  <!-- Train 39, coord/const-operand-types 1e7fe83ee9 (row 398, COORD); row ConstShiftAtOperandWidth. The published 1.26.11.1
+       gives 500 (probe omd, windows, 2026-12-24). The A reviewer: 22 of 22 units as Go, 11 of them wrong before. -->
+- **A large constant of a type defined over `int` keeps its type.** With `type Size int` and `const big Size = 1 << 40`,
+  `any(big | 1)` held a plain `int`: `%T` printed `int`, a type switch took the `int` case, and a `map[any]string` did not
+  find the key. It concerned expressions whose value is beyond 32 bits; `big` alone was right, and so were types over
+  `int64`, such as `time.Duration`.
+  <!-- The same commit; probe ome. The published 1.26.11.1 writes the same (nint) cast. -->
 - **Arrays are copied where Go copies them.** With `m` a `map[string][2]int`, `if v, ok := m[k]; ok { v[0] = 9 }` wrote
   into the map, and so did a generic cache whose `Get` returns `v, ok`. A map element, a slice element and a pointer
   target that hold an array now take the value in place or as a copy, as Go does: after `m[k] = arr`, a change to `arr`
@@ -918,7 +936,9 @@ group, which go2cs refuses by name.
   go2cs declares for the instantiation. This works for a constraint, a generic or a type argument from another package
   too, and for a pointer, a func type or another package's value type, so client-go's typed clients and listers,
   `show[S fmt.Stringer](s S)` called with a `time.Duration`, zap's `ObjectValues` and `inspector.All` of
-  golang.org/x/tools convert. A constraint with a method and a type term, `interface{ ~int; String() string }`, compiles
+  golang.org/x/tools convert. A function may ask for more than the generic type it returns: with
+  `type Holder[S Labeler] struct{ … }` and an interface `Both` that embeds `Labeler`, `func Hold[S Both](s ...S) *Holder[S]`
+  takes a pointer too. A constraint with a method and a type term, `interface{ ~int; String() string }`, compiles
   however its type parameter is bound. A site the witness cannot place is refused with `GO2CS2013`, which names it, and
   a few calls that give another package's generic a value type still do not build
   ([Known issues](../KnownIssues.md#a-few-calls-that-give-another-packages-generic-a-value-type-do-not-build)).
@@ -936,6 +956,8 @@ group, which go2cs refuses by name.
        220303Z), stages A and B plus the kept bodies: shapeWitness.go, interfaceConversion.go, golib
        GoShapeWitness.cs; rows WitnessDynCrossAssembly, WitnessDeclIntrinsic, WitnessKeptBody and WitnessCrossFamily; 11.8 census under (b): std
        internal/runtime/gc/internal/gen 4 declarations (binary break suppressed, internal package), client-go 19. -->
+  <!-- Train 39, R's 95ff4b8e9b and 12c1849834 (row 397): a generic type is named by the witness of its own constraint.
+       Probe wit2: 1.26.11.1 refuses the pointer argument with GO2CS2005, and is right with a value. -->
   <!-- src/go2cs/shapeWitnessValuePair.go and foreignGenericValueCall.go; behavioral rows ValueTypeMethodConstraint and
        ForeignValueTypeConstraint. COORD 20261222T003228Z finding 1. -->
   <!-- 2026-12-05 (G): claude/g-zap-ptcore-dynamic, COORD ruling (zap layer B, types only). Unit
@@ -1379,6 +1401,17 @@ group, which go2cs refuses by name.
        does not build bbolt (CS0234, probe rbolt, linux, 2026-12-23). P1 ran bbolt v1.5.1 and etcd v3.7.5 on linux/amd64
        beside Go, and gave the two limits. A small program that writes a database, opens it again and reads it prints what
        Go prints (probe rbolt, linux). -->
+- **traefik runs, after some changes to its C# by hand.** Its 1,418 packages convert, 17 of them need a change before they
+  build, and two more need a function written by hand before the program starts; then its help text, and its answers as a
+  proxy in front of a small web server, are the same as Go's.
+  <!-- github.com/traefik/traefik/v3 v3.7.16, linux/amd64, Debug (P1, 20261224T045141Z). Converted at pass 70 of train 39,
+       built with golib and the generator of f335ab415f. 19 packages were changed by hand; rows 373 and 378 cure two of them
+       (feature/ec2/imds, etcd's transport), so 17 are left: gateway-api's typed clients (5), wasi-go (4), wazergo (2),
+       influxdb-client-go (2), go-github, nomad/api, yaegi's stdlib and the fork of gorilla/mux. The two functions: zerolog's
+       isNilValue and the cpuid of wazero, which is assembly. Compared: version, --help (1,746 lines), healthcheck --help
+       (1,738 lines), and 235 lines of answers: path, host, method and regexp rules, basic auth, a redirect, gzip, weighted
+       servers, a body of 3 MB, the admin API, the metric names. The published 1.26.11.1 stops at the smallest program
+       of each cause (probes r18, r31 to r40, r45 to r47), and does not build wazero v1.8.0 (CS1929, probe r54). -->
 - **`github.com/gofiber/fiber/v2` builds and runs.** Its brotli library computes with a constant shift,
   `var mask uint32 = 1<<bits - 1` where `bits` is a constant: that did not build where the result is unsigned or narrower
   than `int`. fiber also uses two packages named `gzip` that each have a type `Reader`; giving both to an `io.Reader`
@@ -2547,6 +2580,8 @@ changes the announcement names.
 | 250d35f1ac | A sum of a defined unsigned type and a constant shift wraps at the width of the type. |
 | d85dbb94dc | A nil slice of a type without a size, such as `[]struct{}`, stays nil when it is sliced. |
 | 48dfd512b0, c39c397647 | A `switch` without a value runs no second clause below a `fallthrough`. |
+| b66a3f35e0 | `time.Duration(d + s) * 2` with `d` and `s` of that type already keeps the parentheses of the conversion it drops. |
+| 1e7fe83ee9 | A constant sum of `int8`, `uint8`, `int16` or `uint16` conversions is cut to its type before a shift by a variable; a constant beyond 32 bits of a type defined over `int` keeps its type in an interface. |
 
 ### `reflect` and `unsafe`
 
