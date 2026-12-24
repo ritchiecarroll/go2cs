@@ -3418,10 +3418,16 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckPointerToInterfaceParamDeref() => CheckTarget("PointerToInterfaceParamDeref");
 
     [TestMethod]
+    public void CheckPointerToLiteralAssert() => CheckTarget("PointerToLiteralAssert");
+
+    [TestMethod]
     public void CheckPointerToNilPointerIdentity() => CheckTarget("PointerToNilPointerIdentity");
 
     [TestMethod]
     public void CheckPointerToPointer() => CheckTarget("PointerToPointer");
+
+    [TestMethod]
+    public void CheckPointerToWitnessedGeneric() => CheckTarget("PointerToWitnessedGeneric");
 
     [TestMethod]
     public void CheckPointerUnionNilCompare() => CheckTarget("PointerUnionNilCompare");

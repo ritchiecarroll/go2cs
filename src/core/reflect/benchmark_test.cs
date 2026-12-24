@@ -197,7 +197,8 @@ public static void BenchmarkIsZero(ж<Δtesting.B> b) {
     var source = ValueOf(s.ΔClone());
 
     // range over func on a coroutine: body can park
-    foreach (var (field, vᴛ1) in range<Δreflect.StructField, Δreflect.Value>(source.Fields().Invoke)) {
+    var loopᴛ1 = new golib.RangeFuncLoop();
+    try { foreach (var (field, vᴛ1) in range<Δreflect.StructField, Δreflect.Value>(source.Fields().Invoke, loopᴛ1)) {
         ref var value = ref heap(new Δreflect.Value(), out var Ꮡvalue);
         value = vᴛ1;
 
@@ -207,7 +208,7 @@ public static void BenchmarkIsZero(ж<Δtesting.B> b) {
                 sink = valueʗ1.IsZero();
             }
         });
-    }
+    } } catch (Exception ᒐe) when (loopᴛ1.Unwinds(ᒐe)) { throw; }
 }
 
 internal partial interface BenchmarkSetZero_type_Interface /*dyn*/ {
@@ -235,7 +236,8 @@ public static void BenchmarkSetZero(ж<Δtesting.B> b) {
     var source = ValueOf(@new<BenchmarkSetZero_type>()).Elem();
 
     // range over func on a coroutine: body can park
-    foreach (var (field, vᴛ1) in range<Δreflect.StructField, Δreflect.Value>(source.Fields().Invoke)) {
+    var loopᴛ1 = new golib.RangeFuncLoop();
+    try { foreach (var (field, vᴛ1) in range<Δreflect.StructField, Δreflect.Value>(source.Fields().Invoke, loopᴛ1)) {
         ref var value = ref heap(new Δreflect.Value(), out var Ꮡvalue);
         value = vᴛ1;
 
@@ -260,7 +262,7 @@ public static void BenchmarkSetZero(ж<Δtesting.B> b) {
                 valueʗ3.Set(Zero(valueʗ3.Type()));
             }
         });
-    }
+    } } catch (Exception ᒐe) when (loopᴛ1.Unwinds(ᒐe)) { throw; }
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)

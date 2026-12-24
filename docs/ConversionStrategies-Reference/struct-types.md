@@ -1064,7 +1064,10 @@ package scope under a function-prefixed name. Two Go type-identity rules ride th
   method of a declared type (`type Gen[E any] struct { Rows []struct{ N int } }`): a public member cannot take an
   internal type, and a lift of its own would make the case miss.
   An assertion to a struct literal itself, `v.(struct{ Cases []struct{ In, Out int } })`, records the types inside its
-  fields the same way.
+  fields the same way, and one to a pointer to a struct literal, `v.(*struct{ N int })`, records the struct itself: the
+  assertion of a value copies the fields into its own type, but a pointer has to be the one that was made. The value of
+  a package variable, `var p = &struct{ N int }{1}`, takes the recorded lift too. (Guarded by `PointerToLiteralAssert`,
+  values vs Go.)
 
   <!-- source: src/tests/Behavioral/AnonTypeInsideAssertion/main.cs.target:113-114 -->
   ```csharp

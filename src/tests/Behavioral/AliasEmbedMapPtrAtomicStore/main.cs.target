@@ -38,6 +38,26 @@ internal static partial @string describeDeep(libꓸExtensionDescriptor d) {
     return fmt.Sprintf("%s %d %t"u8, f.Name(), f.Number(), f.IsExtension());
 }
 
+partial struct pointerDesc {
+    /*embed*/ internal ж<innerDesc> innerDesc;
+    internal nint more;
+}
+
+partial struct belowPointerDesc {
+    /*embed*/ internal pointerDesc pointerDesc;
+}
+
+internal static @string describeThroughPointer(libꓸExtensionDescriptor d) {
+    var p = Ꮡ(new pointerDesc(Ꮡ(new innerDesc(d)), 1));
+    var forms = array<lib.FieldDescriptor>([new pointerDescжFieldDescriptor(p), p.Value, new belowPointerDesc(p.Value), new belowPointerDescжFieldDescriptor(Ꮡ(new belowPointerDesc(p.Value)))]);
+    p.ExtensionDescriptor = new lib.Field(N: d.Number() + 1, Text: "set");
+    @string s = "";
+    foreach (var (_, f) in range(forms.ΔRangeSnapshot())) {
+        s += fmt.Sprint(f.Name(), f.Number(), " ");
+    }
+    return s;
+}
+
 partial struct extensionField {
     internal nint v;
 }
@@ -95,6 +115,7 @@ internal static void publish(this ж<messageInfo> Ꮡmi, ж<messageState> ms) {
 
 internal static void main() {
     fmt.Println("embed:", describe(new lib.Field(N: 4, Text: "fext")));
+    fmt.Println("through a pointer embed:", describeThroughPointer(new lib.Field(N: 5, Text: "deep")));
     fmt.Println("embed deep:", describeDeep(new lib.Field(N: 6, Text: "deep")));
 
     ref var m = ref heap<map<int32, extensionField>>(new map<int32, extensionField>{[1] = new(v: 2), [3] = new(v: 4)}, out var Ꮡm);
