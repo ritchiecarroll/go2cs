@@ -2112,6 +2112,11 @@ methods settle none that one record can state (`Maps[K, V]` with `Merge(a, b map
 with `Clone() CloneableMap[K, V]` under `V Cloneable[V]`), every package takes the dynamic witness for the value, the one
 that declares it included: `lib.CloneableΔshapeDyn<lib.CloneableMap<@string, nint>, lib.CloneableMap<@string, nint>>`. A
 package that declares the constraint itself names its own dynamic witness for another package's value in the same way.
+A pointer can leave a generic constraint unsettled too: with `type listResult[T any] interface{ nextCursorPtr() *string }`,
+whose method never names `T`, a `*result` is a `listResult[T]` for every `T`. No one pair witness serves it, so every
+package takes the dynamic witness over the instantiation: `listResultΔshapeDyn<ж<result>, nint>`. (Guarded by
+`PhantomConstraintPointer`, values vs Go.) Under a constraint with an unexported method such a pointer is refused with
+`GO2CS2013` where the open type argument is a type parameter of the function around the call.
 (Guarded by `ShapeWitnessForeignElement`, `SelfConstraintValues`, `GenericHomePairs` and `GenericValueHomeWitness`, values
 vs Go.) A callee proven to read the slice keeps the copy above, which nothing can tell apart
 from the caller's slice. (Guarded by `WitnessRetainedSlice` — a kept slice of pointers and of values from another

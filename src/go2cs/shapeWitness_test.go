@@ -790,6 +790,105 @@ func TestShapeWitnessForeignPointerHome(t *testing.T) {
 	}
 }
 
+// shapeWitnessPhantomRoot instantiates generics over a pointer whose methods never settle the constraint's own type
+// argument, in the constraint's package and in an importer of it.
+const shapeWitnessPhantomRoot = `package root
+
+import "example/ph/dep"
+
+type size[T any] interface{ Size() int }
+
+type Set[T any] struct{ All []T }
+
+func Count[R size[T], T any](s *Set[T], r R) (R, int) { return r, r.Size() }
+
+type own struct{ N int }
+
+func (o *own) Size() int { return o.N }
+
+func TwoInstances() int {
+	_, a := Count(&Set[int]{}, &own{})
+	_, b := Count(&Set[string]{}, &own{})
+	return a + b
+}
+
+func Open[T any](s *Set[T]) int {
+	_, n := Count(s, &own{})
+	return n
+}
+
+func OpenUnexported[T any](s *dep.Set[T]) *dep.Page {
+	return dep.Paginate(s, &dep.Page{}) // REFUSED importer-open
+}
+
+func ClosedUnexported(s *dep.Set[int]) *dep.Page { return dep.Paginate(s, &dep.Page{}) }
+`
+
+const shapeWitnessPhantomDep = `package dep
+
+type cursor[T any] interface{ next() *string }
+
+type Set[T any] struct{ All []T }
+
+type Page struct{ Next string }
+
+func (p *Page) next() *string { return &p.Next }
+
+func Paginate[R cursor[T], T any](s *Set[T], r R) R {
+	var zero R
+	if len(s.All) == 0 {
+		return zero
+	}
+	*r.next() = "x"
+	return r
+}
+
+func Closed(s *Set[int]) *Page { return Paginate(s, &Page{}) }
+
+func Open[T any](s *Set[T]) *Page {
+	return Paginate(s, &Page{}) // REFUSED home-open
+}
+`
+
+// TestShapeWitnessPhantomConstraint: a pointer under a generic constraint that its methods do not settle takes the dynamic
+// witness, at any number of instantiations, and importers find no pair for it. Under a constraint with an unexported
+// method the instantiation has to be closed, in the constraint's package and in an importer alike. At 2f38cb506a every
+// call of Count and Paginate is refused.
+func TestShapeWitnessPhantomConstraint(t *testing.T) {
+	dir := t.TempDir()
+
+	writeModuleFiles(t, dir, map[string]string{
+		"go.mod":     "module example/ph\n\ngo 1.23\n",
+		"root.go":    shapeWitnessPhantomRoot,
+		"dep/dep.go": shapeWitnessPhantomDep,
+	})
+
+	t.Cleanup(resetShapeWitnessState)
+
+	for _, arm := range []struct{ dir, source, marker string }{
+		{dir, shapeWitnessPhantomRoot, "REFUSED importer-open"},
+		{filepath.Join(dir, "dep"), shapeWitnessPhantomDep, "REFUSED home-open"},
+	} {
+		refusal := prepareShapeWitness(loadProductionForDir(t, arm.dir))
+
+		if refusal == nil {
+			t.Fatalf("%s: no site was refused", arm.marker)
+		}
+
+		line := shapeWitnessFixtureLine(t, arm.source, arm.marker)
+
+		for _, site := range refusal.sites {
+			if site.position.Line != line || !strings.Contains(site.text, "which has an unexported method, and here they mention a type parameter") {
+				t.Errorf("unexpected refusal at line %d: %s", site.position.Line, site.text)
+			}
+		}
+
+		if len(refusal.sites) == 0 || len(shapeWitnessPairOwners) != 0 {
+			t.Errorf("%s: %d site(s), %d pair(s); want the marked site and no pair", arm.marker, len(refusal.sites), len(shapeWitnessPairOwners))
+		}
+	}
+}
+
 // shapeWitnessCrossFamilyRoot: api publishes no witnesses for Object, so lib (this package) and check each declare their
 // own. Every carrier of lib forwarding its T into one of check's takes a witness parameter of check's family too
 // (shapeWitnessComputeFamilies): a type holding check.Store[T], and functions handing T to check's functions, whether
