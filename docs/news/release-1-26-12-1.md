@@ -1552,6 +1552,16 @@ group, which go2cs refuses by name.
   assignments and as the second value of a `...T` parameter.
   <!-- Train 39, coord/day-joined-literals 328fdc25ee (row 413, COORD); row NamedStringConcat, joined.go. The published
        1.26.11.1 stops with CS0029 and CS1503. -->
+- A conversion between two struct types that are both defined over a third one, `tea.KeyReleaseMsg(k)` with `k` a
+  `tea.KeyPressMsg`, builds in every combination of packages.
+  <!-- Train 39, claude/c1-jan-foreign-defined-pair 962998a5ca (row 420, C1); row ForeignDefinedPairConversion. CS0030 before;
+       charm.land/bubbletea. -->
+- Prometheus's `tsdb/index` and libopenapi's `datamodel/low/v3` build. A variadic parameter may have the name of the package
+  its element's type comes from (`chunks ...chunks.Meta`), and a generic function may use another package's
+  `interface{ Build(string) error; *T }` as its constraint.
+  <!-- Train 39, C3: claude/c3-variadic-package-name 2e2af09bce (row 417), claude/c3-pointer-method-foreign-constraint
+       973aa6ddad (row 418), claude/c3-forwarder-witness-using dd611e46a5 (row 419); rows VariadicPackageName,
+       PointerMethodForeignConstraint, ForwarderWitnessUsing. Both packages were built, not run (C3, 2026-12-24). -->
 
 **Refused by name.** Where go2cs cannot convert a construct, the conversion stops and names it, instead of writing C# that
 does not build or behaves otherwise:
@@ -2794,6 +2804,9 @@ changes the announcement names.
 | 9a4b37c789 | A conversion to another package's type builds beside a type of the same name in your package. |
 | de5ce7e3da, 84bc0bf84d | A type defined over a struct named `file`, `required`, `scoped` or `await` has its fields; a package variable named by a C# keyword builds with a large value. |
 | 076d229289 | Joined string constants build as a value of your own string type in a tuple, among several results and as a later value of a `...T` parameter. |
+| 0274adc644 | A conversion between two struct types that are both defined over a third one builds. |
+| be4bbb194e | A variadic parameter named like the package of its element's type builds. |
+| 6516d714ed, bea68ffd47 | A generic function under another package's constraint of methods and a pointer converts; `package_info.cs` imports each package that its generic clauses name. |
 
 ### Code that reads closer to Go
 
