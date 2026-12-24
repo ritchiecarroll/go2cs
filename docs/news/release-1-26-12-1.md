@@ -263,6 +263,10 @@ well-known modules.
   portable version's for many arguments. `Pow`, `Sinh`, `Cosh`, `Tanh`, `Erf` and `Gamma` are built on it and follow.
   <!-- Train 39, claude/c5-math-exp-bits f9d7fbb12b (row 468, C5); row MathExpBits. math/exp_asm_impl.cs is a port of
        exp_amd64.s, with and without the fused multiply-add. The same difference in 1.26.11.1. arm64 keeps the portable version. -->
+- **`math.Log` of a denormal number gives what Go gives on x64.** Go's assembly reads the exponent from the bits there: `math.Log(5e-324)` is
+  -709.09 on x64, and was -744.44 here. Every other number had Go's bits already.
+  <!-- Train 39, claude/c5-math-log-bits 30da8cbe77 (row 490, C5); row MathLogBits; math/amd64/log_asm_impl.cs is a port of
+       log_amd64.s. The same difference in 1.26.11.1. -->
 - **An update of a map element whose key is `string(b)` reaches the map.** `m[string(b)] += sum(pair())`, with a call on the right whose
   results spread or that changes the key, added to a copy and left the map as it was. It does so in none of the releases before this one.
   <!-- Train 39, claude/c4-day-map-update a0b7fd18d3 (row 475, C4); row OperandOrderAssign (updatebytes.go). Right in 1.26.11.1, wrong
@@ -2951,6 +2955,7 @@ changes the announcement names.
 | 3e63308a6c | An unexported method named with a C# keyword is found through a pointer embed. |
 | 588e1542f6 | A pointer to an unnamed struct that names a type parameter, made by one generic function, is found by another's assertion. |
 | 4cdb66dc25 | The right side of `&&` and `||` over a dereferenced `*bool` parameter is read only when the left side lets it. |
+| f7611ce792 | `math.Log` of a denormal number gives the bits of Go's assembly on x64. |
 
 ### `reflect` and `unsafe`
 
