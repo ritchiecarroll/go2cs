@@ -263,6 +263,17 @@ well-known modules.
   portable version's for many arguments. `Pow`, `Sinh`, `Cosh`, `Tanh`, `Erf` and `Gamma` are built on it and follow.
   <!-- Train 39, claude/c5-math-exp-bits f9d7fbb12b (row 468, C5); row MathExpBits. math/exp_asm_impl.cs is a port of
        exp_amd64.s, with and without the fused multiply-add. The same difference in 1.26.11.1. arm64 keeps the portable version. -->
+- **An update of a map element whose key is `string(b)` reaches the map.** `m[string(b)] += sum(pair())`, with a call on the right whose
+  results spread or that changes the key, added to a copy and left the map as it was. It does so in none of the releases before this one.
+  <!-- Train 39, claude/c4-day-map-update a0b7fd18d3 (row 475, C4); row OperandOrderAssign (updatebytes.go). Right in 1.26.11.1, wrong
+       since the order of operands was made Go's; never published. -->
+- **A deferred call's receiver runs before its arguments.** `defer lock(mu).release(note(pair()))`, where the receiver is a value and an
+  argument holds a call whose results spread, ran the receiver last; so did `go`.
+  <!-- Train 39, claude/c4-day-defer-receiver-order c7f0717671 (row 476, C4, J187); row SpreadCalleeOrder (deferreceiver.go). In 1.26.11.1
+       most of these forms run in another order than Go's. -->
+- **Another package's unexported method named like a C# keyword is called through a pointer.** An interface with `lock()` or `sealed()`,
+  reached through an embedded pointer to that package's struct, answered with the zero value.
+  <!-- Train 39, 3e63308a6c (row 473, COORD; found and cured by P3); row SealedInterfaceThroughEmbed. The same in earlier releases. -->
 - **A constant expression beside an `any` in a generic call keeps Go's default type.** With `func second[T any](a, b T) T`,
   `second(any(1), 1+2)` gave an `int32` where Go gives an `int`. `slices.Contains(list, 1+2)` over a `[]any` and
   `slices.Contains([]float64{3}, 7/2)` did not build and do now, and `var u uint8 = mask & 200` with a `mask` wider than 64 bits no
@@ -1726,6 +1737,15 @@ group, which go2cs refuses by name.
   float constants where an integer is wanted, `f(-(4.0 / 2))`.
   <!-- Train 39, a222bcfcc4 and a6c17b39aa (rows 470 and 471, COORD, J122 and J134); rows DefinedElemStringConversion and
        FractionalIntConst. CS1503 before, in 1.26.11.1 as well. -->
+- Programs over `github.com/urfave/cli/v3` convert with its flag types, `cli.StringFlag` and the others: aliases of a generic type whose
+  argument the package does not export.
+  <!-- Train 39, claude/p6-cli-alias-witness c95c324805 (row 472, P6); row AliasOverHiddenWitness. GO2CS2013 before. -->
+- An `unsafe.Pointer` may be given to a type parameter, `slices.Contains(path, p)` over a `[]unsafe.Pointer`. `go.starlark.net` needs it.
+  <!-- Train 39, c366e4674e (row 474, COORD); row UnsafePointerArgPassing. CS0315 before. -->
+- Three forms met in mocks and file libraries build: an unnamed struct given to an exported generic type, a package's own type with the
+  name of an alias it imports (`golang/mock`), and a type named like a package beside it (`fsutil`).
+  <!-- Train 39, claude/c2-jan-generic-lift-public 27716c764e (row 477), claude/c2-jan-same-name-alias 2c2ececc79 (row 478) and
+       claude/c2-jan-type-named-package 84f1b3497f (row 479), all C2. CS0050 and CS0426 before, in 1.26.11.1 as well. -->
 - `github.com/go-openapi/spec` builds: one unnamed struct type in the fields of two unexported structs, in two files, is one C# type.
   A struct converts through another package's chain of definitions below a generic type, `type GenInt Gen[int]` and `type GenInts GenInt`,
   and a method of a generic func type meets an interface where the type's constraint has methods, as in `github.com/stealthrocket/wazergo`.
@@ -2856,6 +2876,8 @@ changes the announcement names.
 | a51248300a | A func literal with a result of a defined string or bool type keeps that type when it returns an untyped constant or a comparison. |
 | 52aea83cd6 | `v.(T)` and `case T:` in a generic function that calls its constraint's methods find a pointer. |
 | 8bbe4c0562 | `math.Exp`, and what is built on it, gives the bits of Go's assembly on x64. |
+| 15a239694c | An update of a map element keyed by `string(b)` reaches the map. |
+| 3e63308a6c | An unexported method named with a C# keyword is found through a pointer embed. |
 
 ### `reflect` and `unsafe`
 
@@ -2914,6 +2936,7 @@ changes the announcement names.
 | 21a8fa2709 | A `:=` that reuses a variable stores after reads through a field, a slice and a type parameter too; `&Count` of a dot-imported variable is that variable's address. |
 | 2916b65899 | Two calls whose results each spread into another call, in one statement, keep what stands to their left ahead of them. |
 | 51dff95b05 | A deferred or `go` call of sixteen arguments or more takes its receiver and arguments when the statement runs, and builds at any number. |
+| a5a2c3a143 | A `defer` or `go` statement runs a value receiver before an argument's spread call. |
 
 ### Generic code
 
@@ -2955,6 +2978,8 @@ changes the announcement names.
 | ceb8cd83ba, 137a005de3 | A type parameter is handed on to another package's generic function whose constraint is spelled another way. |
 | 92d23d1141 | A generic type builds at a value whose method returns the value's own type, in every package that names it. |
 | c7838e1d85 | A pointer to a generic type that takes witnesses can be the type argument of another such type: `antlr` and `cel-go` convert and run. |
+| 7d897529aa | An exported alias of a generic type makes its unexported type argument public, so an importer's witness can name it. |
+| c366e4674e | An `unsafe.Pointer` given to a type parameter passes as itself. |
 
 ### Code that failed to compile
 
@@ -3039,6 +3064,8 @@ changes the announcement names.
 | 4b39305d5d | A type parameter of `string` and `[]rune` converts to `[]rune` and to `string`. |
 | a222bcfcc4 | Joined string literals, and one in parentheses, convert to a defined byte or rune slice. |
 | a6c17b39aa | A sign before a quotient of float constants folds where an integer is wanted. |
+| e2ae9a6bc4 | An unnamed struct type given to an exported generic type is public. |
+| 0be4dbf7b2, 538f8eddc1 | A package's own type may have the name of an alias it imports, or of a package beside it. |
 
 ### Code that reads closer to Go
 
