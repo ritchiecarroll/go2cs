@@ -3027,7 +3027,11 @@ length of its array. A named array type (`type row [3]int`), a pointer (`Cache[s
 (`Cache[string, []int]`) work too.
 
 A type parameter whose constraint names one array length, such as `[K ~[32]byte]` or `[T []int | [4]int]`, is not
-affected: every form above takes the length from the constraint, and there is no warning.
+affected: every form above takes the length from the constraint, and there is no warning. That holds for the parameter itself, for
+an array of them, `[2]K`, and for a struct that declares its own parameter with such a constraint. A `K` handed on to another
+generic struct, `var p pair[K, int]` with `type pair[A, B any] struct{ a A; b B }`, is not covered: `pair` knows no length. The table
+applies there, and the literal `pair[K, int]{}`, the elements of `make([]pair[K, int], n)`, a receive from a closed channel and a
+failed type assertion give an array of length 0 with no message.
 
 If you cannot change the code, for example in a module you use, and the program never reads such a zero (it looks at
 the `ok` or the `err` beside it, or stores over it), run it with `GO2CS_SHORT_ARRAY_ZERO=1` in its environment. The zero

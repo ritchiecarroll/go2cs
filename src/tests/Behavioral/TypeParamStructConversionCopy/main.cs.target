@@ -160,6 +160,9 @@ internal static Func<T> clo<T>(ref S p)
 partial struct gen<E> {
     public E V;
 }
+partial struct oth<E> {
+    public E V;
+}
 
 internal partial struct lit_type<E> /*dyn*/ {
     public E V;
@@ -177,7 +180,51 @@ internal static T call<T>()
     where T : /* arr */ new()
 { return builtin.structcast<S, T>(fresh()); }
 
-internal static partial void main() {
+internal partial struct inLit_x<E> /*dyn*/ {
+    public E V;
+}
+
+internal static partial H inLit<E, H>(ref H p, Action<ж<E>, nint> set)
+    where H : /* ~struct{V E} */ new()
+{
+    ref var x = ref heap<inLit_x<E>>(builtin.structcast<H, inLit_x<E>>(p).ΔClone(), out var Ꮡx);
+    set(Ꮡx.of(inLit_x<E>.ᏑV), 10);
+    return p.ΔCopy();
+}
+internal static gen<E> toGen<E, H>(ref H p)
+    where H : /* ~struct{V E} */ new()
+{ return builtin.structcast<H, gen<E>>(p).ΔClone(); }
+internal static H toH<E, H>(ref gen<E> p)
+    where H : /* ~struct{V E} */ new()
+{ return builtin.structcast<gen<E>, H>(p).ΔCopy(); }
+internal static oth<E> toOth<E>(ref gen<E> p) { return builtin.structcast<gen<E>, oth<E>>(p).ΔClone(); }
+
+internal static gen<E> /*g*/ fromOth<E>(ref oth<E> p) {
+    gen<E> g = default!;
+
+    g.AssignFrom(builtin.structcast<oth<E>, gen<E>>(p));
+    return g;
+}
+
+internal static partial void generics<E>(Action<ж<E>, nint> set, gen<E> g) {
+    g = g.ΔClone();
+
+    var a = inLit<E, gen<E>>(ref g, set);
+    ref var b = ref heap<gen<E>>(out var Ꮡb);
+    b = toGen<E, gen<E>>(ref g);
+    ref var c = ref heap<oth<E>>(out var Ꮡc);
+    c = toH<E, oth<E>>(ref g);
+    ref var d = ref heap<oth<E>>(out var Ꮡd);
+    d = toOth<E>(ref g);
+    ref var e = ref heap<gen<E>>(fromOth<E>(ref d), out var Ꮡe);
+    set(Ꮡb.ᏑV, 11);
+    set(Ꮡc.ᏑV, 12);
+    set(Ꮡd.ᏑV, 13);
+    set(Ꮡe.ᏑV, 14);
+    fmt.Println(a, b.ΔClone(), c.ΔClone(), d.ΔClone(), e.ΔClone(), g.ΔClone());
+}
+
+internal static void main() {
     var x = new S(array<nint>([1, 2]));
     fmt.Println(conv<S>(x), conv<R>(x), x.ΔClone());
 
@@ -238,6 +285,16 @@ internal static partial void main() {
     hv.V.A[0] = 64;
     var evalᴛ3 = call<R>();
     fmt.Println(h.ΔClone(), hv.ΔClone(), lv.ΔClone(), e.ΔClone(), evalᴛ3);
+
+    generics([GoFunc("main.func1")] (ж<S> sΔ1, nint nΔ1) => {
+        sΔ1.A[1] = nΔ1;
+    }, new gen<S>(new S(array<nint>([1, 2]))));
+    generics([GoFunc("main.func2")] (ж<nint> p, nint nΔ2) => {
+        p.Value = nΔ2;
+    }, new gen<nint>(1));
+    generics([GoFunc("main.func3")] (ж<slice<nint>> p, nint nΔ3) => {
+        (p.ValueSlot)[0] = nΔ3;
+    }, new gen<slice<nint>>([1, 2]));
 }
 
 } // end main_package

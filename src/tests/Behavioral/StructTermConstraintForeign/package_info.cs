@@ -38,6 +38,7 @@ using static go.main_package;
 // <InterfaceImplementations>
 [assembly: GoImplement(typeof(go.StructTermConstraintForeign.lib_package.Holder<>), typeof(go.StructTermConstraintForeign.lib_package.Valued<>))]
 [assembly: GoImplement(typeof(go.StructTermConstraintForeign.lib_package.Holder<>), typeof(valued<>))]
+[assembly: GoImplement(typeof(plain), typeof(named<plain>))]
 [assembly: GoImplement<own<nint>, go.StructTermConstraintForeign.lib_package.Valued<nint>>]
 [assembly: GoImplement<own<nint>, valued<nint>>]
 // </InterfaceImplementations>
@@ -53,7 +54,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABIklMCiwKKQgpDCkPiQlIKCgoI=")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABIklMCiwKKQgpDCkPiQAAwWgpSQksCkgoKCgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -69,10 +70,12 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface named<ΔT> {}
     internal partial interface valued<E> {}
     [GoValueClone("h")] internal partial struct keep<E, H> {}
     [GoValueClone("V")] internal partial struct mkv_type<E> {}
     [GoValueClone("V")] internal partial struct own<E> {}
+    internal partial struct plain {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

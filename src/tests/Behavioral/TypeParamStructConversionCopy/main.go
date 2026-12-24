@@ -51,12 +51,35 @@ func defr[T arr](p *S, out *T) {
 func clo[T arr](p *S) func() T { t := T(*p); return func() T { return t } }
 
 type gen[E any] struct{ V E }
+type oth[E any] struct{ V E }
 
 func lit[E any, H ~struct{ V E }](p *E) H         { return H(struct{ V E }{*p}) }
 func litVar[E any, H ~struct{ V E }](p *gen[E]) H { return H(*p) }
 
 func fresh() S       { return S{[2]int{3, 4}} }
 func call[T arr]() T { return T(fresh()) }
+
+// inLit returns *p, which a change to the converted value does not reach.
+func inLit[E any, H ~struct{ V E }](p *H, set func(*E, int)) H {
+	x := struct{ V E }(*p)
+	set(&x.V, 10)
+	return *p
+}
+func toGen[E any, H ~struct{ V E }](p *H) gen[E] { return gen[E](*p) }
+func toH[E any, H ~struct{ V E }](p *gen[E]) H   { return H(*p) }
+func toOth[E any](p *gen[E]) oth[E]              { return oth[E](*p) }
+func fromOth[E any](p *oth[E]) (g gen[E])        { g = gen[E](*p); return }
+
+// generics converts between a generic struct, its underlying one and another generic struct, where the array is in the type argument.
+func generics[E any](set func(*E, int), g gen[E]) {
+	a, b, c, d := inLit(&g, set), toGen[E](&g), toH[E, oth[E]](&g), toOth(&g)
+	e := fromOth(&d)
+	set(&b.V, 11)
+	set(&c.V, 12)
+	set(&d.V, 13)
+	set(&e.V, 14)
+	fmt.Println(a, b, c, d, e, g)
+}
 
 func main() {
 	x := S{[2]int{1, 2}}
@@ -117,4 +140,7 @@ func main() {
 	hv.V.A[0] = 64
 	fmt.Println(h, hv, lv, e, call[R]())
 
+	generics(func(s *S, n int) { s.A[1] = n }, gen[S]{S{[2]int{1, 2}}})
+	generics(func(p *int, n int) { *p = n }, gen[int]{1})
+	generics(func(p *[]int, n int) { (*p)[0] = n }, gen[[]int]{[]int{1, 2}})
 }

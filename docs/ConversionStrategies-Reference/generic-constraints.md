@@ -94,7 +94,9 @@ own length. So do `new(K)` (`GoArrayZero.New<K>(4)`), a map miss, an element of 
 `K{}`, a receive from a closed channel (`ChanCargo.Of(null, GoArrayZero.DimsOf<K>(4))` on the `make`) and an assertion
 `x.(K)`, which compares the length too. go2cs-gen's constructors leave such a field to its initializer
 (`GetSizedInitializerMembers`). `constraintArrayDims` (`constraintArrayLength.go`) answers the length. It answers none for
-arrays of several lengths, nor for `~[2]E`, whose elements are known only as a type argument:
+arrays of several lengths, nor for `~[2]E`, whose elements are known only as a type argument. And it is asked of the parameter
+that a field is declared with, not of the one that an instantiation puts there: nothing sizes the field `a A` of `pair[K, int]`
+(`TestConstraintLengthStaysWithItsOwnStruct`):
 [the array-dims companion](#an-unnamed-array-type-argument-carries-its-length-through-an-array-dims-companion) and
 [the refusal](#a-zero-value-an-array-type-argument-would-leave-short-panics-by-name-or-is-warned-at-conversion) remain for
 those. A function that has a companion keeps using it.
