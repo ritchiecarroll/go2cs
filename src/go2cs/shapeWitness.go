@@ -2367,6 +2367,20 @@ func (v *Visitor) shapeWitnessArg(arg types.Type, constraint types.Type, scope s
 			return "", fmt.Sprintf("only *%s implements %s, so its value has no witness", x.Obj().Name(), iface.Obj().Name())
 		}
 
+		if v.shapeWitnessTakesHomeDynamic(x, iface, ifaceType) {
+			if !render {
+				return ShapeWitnessDynSuffix, ""
+			}
+
+			v.recordShapeWitnessInterface(iface)
+			v.recordShapeWitnessDynamic(iface)
+			v.queueShapeWitnessConversion(x, x, iface, ifaceType)
+
+			name := v.shapeWitnessBaseName(iface) + ShapeWitnessDynSuffix
+
+			return v.shapeWitnessOwnQualifier(name, form) + v.shapeWitnessOver(name, x, iface, form), ""
+		}
+
 		if !render {
 			return "Of", ""
 		}
@@ -2587,21 +2601,14 @@ func (v *Visitor) shapeWitnessForeignArg(arg types.Type, iface *types.Named, ifa
 			return "", reason
 		}
 
-		generic := iface.TypeArgs() != nil && iface.TypeArgs().Len() > 0
-
 		// A value declared IN the witness home takes the home's generic witness, the one the home's own conversion names
 		// for it (shapeWitnessArg's local arm), so both assemblies name one C# type: `shape.NamedΔshapeOf<shape.OwnVal>`.
 		// Under a generic constraint the home records the one instantiation the value's own methods settle
-		// (recordShapeWitnessImplementations); where they settle none (`Merge(a, b map[K]V) map[K]V`), only the home's own
-		// use sites make a record, and an importer cannot know which. A FUNCTION's type arguments are part of no other
-		// type, so an importer's call takes the dynamic witness there, whatever the home's own calls name.
-		unsettled := generic && named.Obj().Pkg().Path() == home.Path() && shapeWitnessSettledConstraint(named, iface) == nil
-
-		if named.Obj().Pkg().Path() == home.Path() && !(unsettled && function) {
-			if unsettled {
-				return "", fmt.Sprintf("the value type %s is declared in %s, the home of %s's witnesses, which names its witness per instantiation of the generic constraint, so another package's instantiation has no canonical form", named.Obj().Name(), home.Path(), iface.Obj().Name())
-			}
-
+		// (recordShapeWitnessImplementations). Where they settle none that a record can state (`Merge(a, b map[K]V) map[K]V`,
+		// or a generic type's `Clone() CloneableMap[K, V]` under `V Cloneable[V]`), the value takes the dynamic witness, as
+		// another package's does, and the home's own types and calls name it for that value too
+		// (shapeWitnessTakesHomeDynamic).
+		if named.Obj().Pkg().Path() == home.Path() && !shapeWitnessUnsettledValue(named, iface) {
 			if !render {
 				return ShapeWitnessGenericSuffix, ""
 			}
@@ -2834,6 +2841,23 @@ func shapeWitnessSettledConstraint(named, iface *types.Named) *types.Named {
 	}
 
 	return settled
+}
+
+// shapeWitnessUnsettledValue reports whether the value type named takes a generic constraint at an instantiation that its
+// own methods do not settle in a form its package's record can state, so that no package but the one writing the
+// instantiation knows it.
+func shapeWitnessUnsettledValue(named, iface *types.Named) bool {
+	return iface.TypeArgs().Len() > 0 && shapeWitnessSettledConstraint(named, iface) == nil
+}
+
+// shapeWitnessTakesHomeDynamic reports whether this package names the dynamic witness for the value type named, under a
+// constraint of its own: the witness every importer names for it (shapeWitnessForeignArg), or one Go type would be two in
+// C#. The value is the package's own; another package's takes the dynamic witness here in any case. That is a value the
+// constraint leaves unsettled, where importers see the constraint's witnesses and the dynamic one can bind. A function's
+// call names it as a type does, because its result can hold the type (`NewMap(base)` answering a `*Map[K, V]`).
+func (v *Visitor) shapeWitnessTakesHomeDynamic(named, iface *types.Named, ifaceType *types.Interface) bool {
+	return !types.IsInterface(named) && shapeWitnessUnsettledValue(named, iface) && v.shapeWitnessPublishes(iface.Origin()) &&
+		v.shapeWitnessDynamicValue(named, iface, ifaceType) == "" && shapeWitnessUnheldPromotion(named, named, ifaceType) == ""
 }
 
 // leaveUsingAliasTarget renders what follows as code of the package class, until the function it answers restores the

@@ -143,10 +143,10 @@ public class GoNameStampTests
     {
         string methodSet = Run().Single(part => part.Key.EndsWith(".MethodSet.g.cs", StringComparison.Ordinal) && part.Value.Contains("partial struct Plain")).Value;
 
-        StringAssert.Contains(methodSet, "case (\"ΔGet\", false):", "Go exports ΔGet: reflect sees it");
-        StringAssert.Contains(methodSet, "case (\"ΔScale\", true):", "and ΔScale in *T's set");
-        StringAssert.Contains(methodSet, "case (\"ΔGot\", false):", "a renamed Got is exported too: the projection reads Got");
-        StringAssert.Contains(methodSet, "case (\"Δlow\", false):", "Go exports Δlow, whose stamp starts with an upper-case letter");
+        StringAssert.Contains(methodSet, "case \"ΔGet\" when !pointer:", "Go exports ΔGet: reflect sees it");
+        StringAssert.Contains(methodSet, "case \"ΔScale\" when pointer:", "and ΔScale in *T's set");
+        StringAssert.Contains(methodSet, "case \"ΔGot\" when !pointer:", "a renamed Got is exported too: the projection reads Got");
+        StringAssert.Contains(methodSet, "case \"Δlow\" when !pointer:", "Go exports Δlow, whose stamp starts with an upper-case letter");
         Assert.IsFalse(methodSet.Contains("\"Δlower\""), "a renamed lower is unexported: the projection reads lower");
     }
 

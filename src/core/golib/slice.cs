@@ -806,7 +806,7 @@ public readonly partial struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>,
 
         // `make([]T, n)` in generic code, where only the type argument says that an element's zero must be built. The
         // factory constructor below comes through here too, and finds its elements built.
-        if (GoTypeArgZero.IsBuilt<T>())
+        if (RuntimeHelpers.IsReferenceOrContainsReferences<T>() && GoTypeArgZero.IsBuilt<T>())
             GoTypeArgZero.Fill<T>(m_array);
     }
 
@@ -827,7 +827,7 @@ public readonly partial struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>,
         : this(length, capacity, low)
     {
         // The factory builds the same zero the constructor above has just built.
-        if (GoTypeArgZero.IsBuilt<T>())
+        if (RuntimeHelpers.IsReferenceOrContainsReferences<T>() && GoTypeArgZero.IsBuilt<T>())
             return;
 
         for (int i = 0; i < m_array.Length; i++)
@@ -1045,9 +1045,9 @@ public readonly partial struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>,
         // Zero-size backing: the Go bound check above is the WHOLE check — there is no storage whose
         // extent could disagree with it — so the window is rebuilt directly. Going through the
         // array-taking constructor would have measured the shared zerobase placeholder's length
-        // instead of the slice's capacity.
+        // instead of the slice's capacity. The nil slice stays nil, as below.
         if (GoZeroSizeFacts<T>.IsZeroSize)
-            return new slice<T>(GoZeroSizeFacts<T>.Storage, low, high, max);
+            return array is null ? default : new slice<T>(GoZeroSizeFacts<T>.Storage, low, high, max);
 
         // Native backing: same window arithmetic over the same base — reslicing never copies, so
         // the result aliases the identical memory and Ꮡ over it names the offset addresses.
@@ -2326,7 +2326,7 @@ public readonly partial struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>,
         T[] elements = AllocationCounter.Materialize(source);
 
         // The gaps of `[]T{2: x}` in generic code.
-        if (GoTypeArgZero.IsBuilt<T>())
+        if (RuntimeHelpers.IsReferenceOrContainsReferences<T>() && GoTypeArgZero.IsBuilt<T>())
             GoTypeArgZero.Fill<T>(elements);
 
         return elements.slice();

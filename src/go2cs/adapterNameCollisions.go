@@ -935,7 +935,7 @@ func resolveAdapterNameMarkers(outputFileNames []string, metadataAnchor ...strin
 			// A group whose members the package name does not separate takes a namespace depth
 			// (adapterStructSideCollisions.go); every other group keeps the name above.
 			if axisDepths.needed(adapterGroupKey(structBase, interfaceTypeName)) {
-				resolvedName = adapterAxisResolvedName(structBase, interfaceTypeName, adapterNameMarkerIdentity(payload), colliding, keepsProductionName, axisDepths)
+				resolvedName = adapterAxisResolvedName(structBase, adapterRecordSpelling(pairs, 1, interfaceTypeName), adapterRecordSpelling(pairs, 0, adapterNameMarkerIdentity(payload)), colliding, keepsProductionName, axisDepths)
 			}
 			if defaultAnchor != "" && pairFound {
 				anchorClass := emittedAdapterPairAnchors[adapterGroupKey(pair[0], pair[1])]
@@ -968,7 +968,7 @@ func resolveAdapterNameMarkers(outputFileNames []string, metadataAnchor ...strin
 			}
 
 			if valueAxisDepths.needed(valueAdapterGroupKey(structSimple, interfaceTypeName)) {
-				return valueAdapterAxisResolvedName(composed, structSimple, interfaceTypeName, identity, valueColliding, valueAxisDepths), true
+				return valueAdapterAxisResolvedName(composed, structSimple, adapterRecordSpelling(valuePairs, 1, interfaceTypeName), adapterRecordSpelling(valuePairs, 0, identity), valueColliding, valueAxisDepths), true
 			}
 
 			return valueAdapterResolvedName(composed, structSimple, interfaceTypeName, valueColliding), true

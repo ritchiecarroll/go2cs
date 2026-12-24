@@ -203,6 +203,38 @@ func applyImportInitSection(packageInfoLines []string, mergeExisting bool) []str
 		append(indented, packageInfoLines[endLineIndex:]...)...)
 }
 
+// rootAliasedImportInits writes a hook's target in full where the file has a using alias of its leading segment. The method
+// set entries of a defined type bring the aliases of their signatures (forwarderAliasDirectives): beside `using io =
+// go.io_package;`, `typeof(io.fs_package)` is a type inside io_package (CS0426).
+func rootAliasedImportInits(packageInfoLines []string) []string {
+	const lead, tail = "builtin.initPackage(typeof(", "));"
+
+	aliases := map[string]bool{}
+
+	for _, line := range packageInfoLines {
+		if directive, ok := strings.CutPrefix(strings.TrimSpace(line), "using "); ok {
+			if alias, _, isAlias := strings.Cut(directive, " = "); isAlias {
+				aliases[alias] = true
+			}
+		}
+	}
+
+	for i, line := range packageInfoLines {
+		if importInitLineName(strings.TrimSpace(line)) == "" {
+			continue
+		}
+
+		start := strings.Index(line, lead) + len(lead)
+		target := strings.TrimSuffix(strings.TrimRight(line[start:], "\r"), tail)
+
+		if segment, _, nested := strings.Cut(target, "."); nested && aliases[segment] {
+			packageInfoLines[i] = line[:start] + globalQualifyForcingTarget(target) + tail
+		}
+	}
+
+	return packageInfoLines
+}
+
 // importInitLineName extracts a rendered hook line's METHOD NAME — the import's identity, and the
 // only part of the line that is decided by the import rather than by the emission unit. It is what
 // lets a merging write recognize a seeded entry and this pass's entry as the SAME hook when their

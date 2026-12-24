@@ -49,7 +49,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAo2lJSUlJSUhoKWgoKUgpSUgoKWgoKUlJqCloKagoKCgpSUloKClJSagpyCmIKClJSW", "42-42:1;46-54:2;60-65:3;71-71:4;75-75:5;81-88:6;92-97:7;103-103:8;110-110:9;115-120:10;124-124:11")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAtElJSUlJQACRaUlIaCloKClIKUlIKCloKClJSagpaCmoKCgoKUlJaCgpSUmoKcgpiCgpSUlpaCkviUgoKCgoKUlIKCgoKCgoKCgoKEgoKUlA==", "62-62:1;66-74:2;80-85:3;91-91:4;95-95:5;101-108:6;112-117:7;123-123:8;130-130:9;135-140:10;144-144:11;148-154:12;156-156:13;158-163:14;165-165:15;167-167:16;169-169:17;171-171:18;173-173:19;176-181:20")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -65,6 +65,11 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct handle {}
+    internal partial struct level {}
+    internal partial struct mark {}
+    internal partial struct ratio {}
+    internal partial struct small {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -75,5 +80,6 @@ public static partial class main_package
 
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸtime() => builtin.initPackage(typeof(time_package));
     // </ImportInitializers>
 }

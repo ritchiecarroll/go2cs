@@ -186,7 +186,8 @@ has the measured cost and the platform it was measured on, and the
 [Roadmap](Roadmap.md#native-aot-and-trimming) has the work under way to reduce it.
 [Tuning converted code](Tuning.md#choosing-a-deployment) compares Native AOT with the JIT and ReadyToRun,
 and says how to publish: put `<PublishAot>true</PublishAot>` in the program's own project file and name that
-project to `dotnet publish`. On Linux the publish needs `clang` and `zlib1g-dev`.
+project to `dotnet publish`. The publish needs the platform's C tools: `clang` and `zlib1g-dev` on Linux, the Visual
+Studio workload *Desktop development with C++* on Windows, and the Xcode command line tools on macOS.
 
 A release check publishes a program that uses the packages with Native AOT on Windows, Linux and macOS, and runs it. For
 this release more than a hundred of the project's test programs were also published that way on `win-x64`, and their

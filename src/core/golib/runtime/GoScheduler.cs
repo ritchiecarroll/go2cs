@@ -362,7 +362,7 @@ public static class GoScheduler
     private static int s_pinnedCount;
 
     // DESIGN-mn-pin.md 15.2 (review SHOULD on the floor fix): the pinned carriers counted in s_blocked, waiting pinned, in a
-    // plain park (EnterBlocked) or retaken in a native call; raised and lowered with s_blocked through each carrier's flag.
+    // plain park (EnterBlocked) or retaken in a native call; raised and lowered with s_blocked through each carrier's count.
     private static int s_pinnedBlocked;
     private static long s_sharedFloorViolations;
     private static long s_pinnedBlockedViolations;
@@ -383,6 +383,48 @@ public static class GoScheduler
 
             if (s_carriers.Count == before)
                 break;
+        }
+    }
+
+    // The shared carriers beyond one per P (and per P injected): threads added while others were blocked, which came back.
+    // Each of them takes a goroutine off the queue and then waits for a P, so a step costs a thread wake. The idle retire in
+    // Loop never sees them while goroutines keep the queue filled (runtime.Gosched in a loop), so the monitor reads the
+    // surplus on each tick and lets go what stayed surplus for a whole window; a carrier retires on it between two steps.
+    private const int SurplusWindowTicks = 5; // about 10 ms: a thread that is soon blocked again is not started anew
+    private static int s_surplus;
+    private static int s_surplusLow = int.MaxValue;
+    private static int s_surplusTicks;
+    private static long s_surplusRetired;
+
+    // Under s_carriersLock. A pinned carrier that wakes lowers s_blocked before its share of it (s_pinnedBlocked), so
+    // SharedUnblocked reads one too many for a moment. The shared carriers themselves are counted under this lock alone:
+    // with them as the ceiling, P shared carriers stay whatever the moment.
+    private static int SurplusCarriers() =>
+        Math.Min(SharedUnblocked(), s_carriers.Count - s_pinnedCount) - s_procs - Math.Max(Volatile.Read(ref s_overBudget), 0);
+
+    /// <summary>The carriers now, whatever they do (GolibTests' surplus row reads them fall).</summary>
+    internal static int CarriersForTest
+    {
+        get
+        {
+            lock (s_carriersLock)
+                return s_carriers.Count;
+        }
+    }
+
+    // The monitor's part, once a tick.
+    private static void ReadSurplus()
+    {
+        lock (s_carriersLock)
+        {
+            s_surplusLow = Math.Min(s_surplusLow, SurplusCarriers());
+
+            if (++s_surplusTicks < SurplusWindowTicks)
+                return;
+
+            Volatile.Write(ref s_surplus, Math.Max(s_surplusLow, 0));
+            s_surplusLow = int.MaxValue;
+            s_surplusTicks = 0;
         }
     }
 
@@ -657,7 +699,7 @@ public static class GoScheduler
                $" off-carrier-resumes={Interlocked.Read(ref s_offCarrierResumes)}" +
                $" nested-resumes={Interlocked.Read(ref s_nestedResumes)}" +
                $" pins={Interlocked.Read(ref s_pins)} pinned-wakes={Interlocked.Read(ref s_pinnedWakes)}" +
-               $" pin-retired={Interlocked.Read(ref s_pinRetired)} peak-pinned-waiting={Volatile.Read(ref s_peakPinnedWaiting)}" +
+               $" surplus-retired={Interlocked.Read(ref s_surplusRetired)} pin-retired={Interlocked.Read(ref s_pinRetired)} peak-pinned-waiting={Volatile.Read(ref s_peakPinnedWaiting)}" +
                $" off-carrier-locks={Interlocked.Read(ref s_offCarrierLocks)} idle-handoffs={Interlocked.Read(ref s_idleHandoffs)} idle-set-violations={Interlocked.Read(ref s_idleSetViolations)} shared-floor-violations={Interlocked.Read(ref s_sharedFloorViolations)} pinned-blocked-violations={Interlocked.Read(ref s_pinnedBlockedViolations)}" +
                $" context={(s_contextSwap ? "goroutine" : "off")}" + Goroutine.MainReading() + Goroutine.MountReading() +
                $" gosched-yields={Interlocked.Read(ref s_goschedYields)}" +
@@ -939,6 +981,8 @@ public static class GoScheduler
                     Enqueue(next, next.TakeReadyStep());
                 }
             }
+
+            ReadSurplus();
 
             bool queued = !s_runq.IsEmpty && Volatile.Read(ref s_idle) == 0;
 
@@ -1250,11 +1294,33 @@ public static class GoScheduler
             return new Item(goroutine, Interlocked.Exchange(ref m_pinnedStep, null)!);
         }
 
+        // Between two steps, with nothing in the run-next slot and not registered idle: no goroutine is with this carrier,
+        // and P others remain. The surplus is counted again here, because carriers may have blocked since the monitor read it.
+        private bool RetireSurplus()
+        {
+            lock (s_carriersLock)
+            {
+                if (s_surplus <= 0 || SurplusCarriers() <= 0)
+                    return false;
+
+                s_surplus--;
+                s_carriers.Remove(this);
+            }
+
+            Interlocked.Increment(ref s_surplusRetired);
+            return true;
+        }
+
         internal void Loop()
         {
             t_carrier = this;
             Thread = Thread.CurrentThread;
             m_baseContext = ExecutionContext.Capture();
+
+            // Whether the last turn of the loop ran a step. A carrier back from the idle wait may be the ONE a waker chose
+            // for the item it queued: it takes from the queue first, or the wake is spent and the item waits for the next
+            // idle timeout. A new carrier was started for work too.
+            bool stepped = false;
 
             while (true)
             {
@@ -1290,6 +1356,10 @@ public static class GoScheduler
                     Interlocked.Increment(ref s_runNextSteps);
                     item = new Item(next, next.TakeReadyStep());
                 }
+                else if (stepped && Volatile.Read(ref s_surplus) > 0 && RetireSurplus())
+                {
+                    return;
+                }
                 else if (s_runq.TryDequeue(out item))
                 {
                     Chain = 0;
@@ -1297,6 +1367,7 @@ public static class GoScheduler
                 else
                 {
                     Chain = 0;
+                    stepped = false;
 
                     // THE CURE (DESIGN-mn-pin.md 14): an idle carrier waits on its OWN semaphore, registered in the idle
                     // set, so a waker can hand it one goroutine directly. Registered first, then the run queue read
@@ -1336,6 +1407,7 @@ public static class GoScheduler
                     continue;
                 }
 
+                stepped = true;
                 Interlocked.Increment(ref s_pWaiters);
                 s_p.Wait();
                 Interlocked.Decrement(ref s_pWaiters);

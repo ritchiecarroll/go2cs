@@ -79,8 +79,16 @@ func (v *Visitor) writeFuncTypeDelegate(renderSignature func() (string, string),
 		target.WriteString(v.newline)
 	}
 
+	// The result's array lengths are stated on the declaration, as a parameter's are: `type HashFunc func([]byte) [32]byte`.
+	// A func value states them on its method, so without them here reflect saw two types under one name.
+	resultDims := ""
+
+	if signature, ok := identType.Underlying().(*types.Signature); ok {
+		resultDims = returnSigDimsAttribute(signature)
+	}
+
 	v.writePendingTypeDoc(target)
-	v.writeString(target, "%s%s delegate %s %s%s(%s)%s;", localName, access, resultsSignature, name, typeParams, parameterSignature, constraints)
+	v.writeString(target, "%s%s%s delegate %s %s%s(%s)%s;", localName, resultDims, access, resultsSignature, name, typeParams, parameterSignature, constraints)
 	target.WriteString(v.newline)
 	finish()
 }

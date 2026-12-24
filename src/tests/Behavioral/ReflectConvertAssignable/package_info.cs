@@ -27,6 +27,11 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("696e746572666163657b4572726f72282920737472696e677d", "interfaces_typeᴛ1")]
+[assembly: GoDynamicTypeLift("696e746572666163657b49735a65726f282920626f6f6c7d", "interfaces_type")]
+[assembly: GoDynamicTypeLift("696e746572666163657b4d2829205b335d696e747d", "interfaces_typeᴛ2")]
+[assembly: GoDynamicTypeLift("696e746572666163657b4d2829206368616e20696e747d", "interfaces_typeᴛ3")]
+[assembly: GoDynamicTypeLift("696e746572666163657b4d2866756e63285b325d696e7429205b335d696e74297d", "interfaces_typeᴛ4")]
 [assembly: GoDynamicTypeLift("7374727563747b42205b5d627974653b204d206d61705b737472696e675d696e747d", "main_i")]
 // </ExportedTypeAliases>
 
@@ -37,6 +42,9 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<number, alsoZeroer>]
+[assembly: GoImplement<number, zeroStringer>]
+[assembly: GoImplement<number, zeroer>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -50,7 +58,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AC9wAAkIgoKCgpyCgoKagoKCgoKCgpaCgoKCnIKCgoKClJqCAAEcgoKEhIKYgoKCggABEoKCgoKCgoKCjIKIgoIAARaCgoKCggABFoKCgoI=", "181-181:1;182-182:2;183-183:3;184-184:4")]
+[assembly: GoPositionMap("ifaces.go", "ifaces.cs", "AGWIAZQACBKigoKUpoKCgqaCABUEgoKEgoKCgoKCgoKCgoKCgoKCgoaUooKigICSgICSgoCAkoKClIKCkICSkICSkoKUhoKCgg==", "88-92:1;124-124:1;125-125:2;127-127:3;128-131:4;134-134:5;135-135:6;136-139:7;137-137:7.1;140-142:8;143-147:9", "", "154=TypeFor/4/7/1,TypeFor/5/7/1,TypeFor/6/7/1,TypeFor/7/7/1;171=TypeFor/3/3/2", "", "124:43,125:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "AC9wAAkIgoKCgpyCgoKagoKCgoKCgpaCgoKCnIKCgoKClJqCAAEcgoKEhIKYgoKCggABEoKCgoKCgoKCjIKIgoIAARaCgoKCggABFoKCgoKU", "181-181:1;182-182:2;183-183:3;184-184:4")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -66,6 +75,30 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface alsoSendOnly {}
+    internal partial interface alsoThree {}
+    internal partial interface anyWay {}
+    internal partial interface countsZeros {}
+    internal partial interface doCloser {}
+    internal partial interface doer {}
+    internal partial interface embedsBoth {}
+    internal partial interface givesChannel {}
+    internal partial interface givesFour {}
+    internal partial interface givesReceiver {}
+    internal partial interface givesThree {}
+    internal partial interface interfaces_type {}
+    internal partial interface interfaces_typeᴛ1 {}
+    internal partial interface interfaces_typeᴛ2 {}
+    internal partial interface interfaces_typeᴛ3 {}
+    internal partial interface interfaces_typeᴛ4 {}
+    internal partial interface sendOnly {}
+    internal partial interface sliceDoer {}
+    internal partial interface takesFour {}
+    internal partial interface takesFunc {}
+    internal partial interface takesOtherFunc {}
+    internal partial interface takesThree {}
+    internal partial interface zeroer {}
+    internal partial struct cells {}
     internal partial struct fieldsA {}
     internal partial struct fieldsRenamed {}
     internal partial struct fieldsShort {}
@@ -85,7 +118,10 @@ public static partial class main_package
     internal partial struct myWideMap {}
     internal partial struct myWidePtr {}
     internal partial struct namedFieldsA {}
+    internal partial struct number {}
     internal partial struct speaker {}
+    public partial interface alsoZeroer {}
+    public partial interface zeroStringer {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -95,7 +131,9 @@ public static partial class main_package
     // item of the project guarantees.
 
     // <ImportInitializers>
+    [GoInit] internal static void initᴛᴛimportꓸerrors() => builtin.initPackage(typeof(errors_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸio() => builtin.initPackage(typeof(io_package));
     [GoInit] internal static void initᴛᴛimportꓸreflect() => builtin.initPackage(typeof(reflect_package));
     // </ImportInitializers>
 }

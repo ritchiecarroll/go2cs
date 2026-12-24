@@ -151,7 +151,7 @@ public static slice<slice<MutatorUtil>> MutatorUtilizationV2(slice<Event> events
                 // N.B. A trace can't start during a STW, so we don't handle it here.
                 var r = ev.Range();
                 var matchᴛ2 = false;
-                if (handleMarkAssist(r)) {
+                if (handleMarkAssist(r)) { matchᴛ2 = true;
                     do {
                         if (!states[ev.Goroutine()].Executing()) {
                             // If the goroutine isn't executing, then the fact that it was in mark

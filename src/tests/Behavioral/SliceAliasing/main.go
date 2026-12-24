@@ -71,4 +71,5 @@ func run() {
 
 func main() {
 	run()
+	threeIndex()
 }

@@ -1558,8 +1558,9 @@ func (v *Visitor) recordFuncElementConversions(elts []ast.Expr, elementType type
 			// A method expression, `(*Session).stdin`, renders as a cast to its unnamed signature's delegate, a
 			// delegate VALUE that reaches the defined func type only through that type's constructor, as an
 			// assignment's does (funcValueForTarget); `[]F{(*Session).stdin}` was CS0029 (golang.org/x/crypto/ssh
-			// session.go). A func literal or a method group still converts natively.
-			if v.isMethodExpression(elt) {
+			// session.go). A twin's canonical delegate, `[]F{fmt.Sprintf}`, is such a value as well. A func literal or
+			// a method group still converts natively.
+			if v.isMethodExpression(elt) || v.isSStringTwinValue(elt) {
 				if context.wrapArgWithNew == nil {
 					context.wrapArgWithNew = make(map[int]string)
 				}

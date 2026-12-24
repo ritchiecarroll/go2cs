@@ -14,6 +14,7 @@ import (
 	"go/token"
 	"go/types"
 	"path/filepath"
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -251,6 +252,17 @@ func structGoAccess(owner types.Type, structTypeName string) string {
 	}
 
 	return getAccess(structTypeName)
+}
+
+// forwardedStructAccess is structGoAccess, except for a struct whose declaration is written `internal`: a type declared
+// in a function is, whatever its lifted name reads as (`ReorderModels_Dependency` starts with the letter of the
+// function ReorderModels), and a public forwarder that takes it is CS0051.
+func forwardedStructAccess(declared string, owner types.Type, structTypeName string) string {
+	if strings.TrimSpace(declared) == "internal" {
+		return "internal"
+	}
+
+	return structGoAccess(owner, structTypeName)
 }
 
 // structFieldDeclCollides is fieldCollidesWithOwnerType for a field's DECLARATION, where the owner may be a
@@ -1301,6 +1313,11 @@ func (v *Visitor) exprIsIndexableElement(indexExpr *ast.IndexExpr) bool {
 		return true
 	}
 
+	// A type parameter's slice, `s[i]` with `[S ~[]E]`, for the same reason: its element's address is `Ꮡ(s, i)`.
+	if v.isTypeParamSlice(indexExpr.X) {
+		return true
+	}
+
 	switch t := baseType.Underlying().(type) {
 	case *types.Slice, *types.Array:
 		return true
@@ -1530,9 +1547,16 @@ func (v *Visitor) aliasResolvedSelector(selectorExpr *ast.SelectorExpr, rendered
 	// Only a non-const type alias is redirected: every other member keeps the file-alias spelling.
 	// Two same-named imports both publish this alias name (see ambiguousImportedTypeAliases), so no
 	// `global using` declares it: render the alias's TARGET, which go/types resolved to the right
-	// package (`afoo.Alias{N: 2}` constructs `afoo.Inner`).
+	// package (`afoo.Alias{N: 2}` constructs `afoo.Inner`). The target is rooted, so it takes `global::` where a
+	// `go.go` namespace hides the root (CS0234, grpc's status tests).
 	if obj, ok := v.info.Uses[selectorExpr.Sel].(*types.TypeName); ok && obj.IsAlias() && obj.Pkg() != nil && obj.Pkg() != v.pkg && importedTypeAliasIsAmbiguous(obj) {
-		return v.getCSharpTypeName(obj.Type())
+		target := v.getCSharpTypeName(obj.Type())
+
+		if strings.HasPrefix(target, RootNamespace+".") {
+			return globalQualifyRooted(target)
+		}
+
+		return target
 	}
 
 	if declared := pkgName.Imported().Name(); pkgName.Name() != declared {
@@ -2095,7 +2119,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 						if ptr, ok := types.Unalias(v.info.TypeOf(indexExpr.X)).(*types.Pointer); ok {
 							// An element that is itself a pointer is the receiver, not an address to take.
 							if arrayType, ok := ptr.Elem().Underlying().(*types.Array); ok && !isPointerType(arrayType.Elem()) {
-								elemTypeName := convertToCSTypeName(v.getScopeCheckedTypeName(arrayType.Elem()))
+								elemTypeName := v.scopeCheckedCSTypeName(arrayType.Elem())
 
 								// The pointer RECEIVER itself has no box to call `at` on: it renders as
 								// `this ref T recv`, so `recv.at<E>(i)` named a member the value does not
@@ -2162,7 +2186,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 	// A method of an embedded INTERFACE promoted through a pointer, in any position: the method group binds over the
 	// interface value the walk reaches, which C# evaluates once, when the delegate is created (pointerPromotedInterfacePath).
 	if v.isMethodValue(selectorExpr, context.isCallExpr) {
-		if path := pointerPromotedInterfacePath(v.info.Selections[selectorExpr]); path != nil {
+		if path := v.pointerPromotedInterfacePath(v.info.Selections[selectorExpr]); path != nil {
 			// The walk stops short of the first unexported embedded field of another package, and the method group
 			// binds the promoted member of the struct it stops at, over that struct's value (hiddenEmbedPromotion.go).
 			path = v.pathBeforeHiddenEmbed(path)
@@ -3974,8 +3998,10 @@ func valuePromotedValuePath(sel *types.Selection) bool {
 //
 // An interface over its struct's own type parameters (`wrap[T]{ Getter[T] }`) is walked to from a value as well: the
 // struct cannot implement `Getter<T>` by a record, so it has the promoted method as an extension (visitStructType's
-// ownTypeParamEmbed), and an extension of a value type makes no method group (CS1113). Nil for any other selection.
-func pointerPromotedInterfacePath(sel *types.Selection) []*types.Var {
+// ownTypeParamEmbed), and an extension of a value type makes no method group (CS1113). So does any other struct that has the
+// method as a forwarder (takesForwarders): `d.Read` with `Doc struct{ Reader }` over `Reader struct{ io.Reader }`. Nil for
+// any other selection.
+func (v *Visitor) pointerPromotedInterfacePath(sel *types.Selection) []*types.Var {
 	sig := methodValueSignature(sel)
 
 	if sig == nil || !types.IsInterface(sig.Recv().Type()) {
@@ -3984,11 +4010,33 @@ func pointerPromotedInterfacePath(sel *types.Selection) []*types.Var {
 
 	path, crossesPointer := promotedPath(sel)
 
-	if crossesPointer || len(path) > 0 && typeContainsTypeParams(path[len(path)-1].Origin().Type()) {
+	if crossesPointer || len(path) > 0 && typeContainsTypeParams(path[len(path)-1].Origin().Type()) || v.hasMethodAsForwarder(sel) {
 		return path
 	}
 
 	return nil
+}
+
+// hasMethodAsForwarder reports whether the struct that sel, a method value, is taken of has the method as a forwarder to an
+// interface embedded below its own fields.
+func (v *Visitor) hasMethodAsForwarder(sel *types.Selection) bool {
+	if len(sel.Index()) < 3 {
+		return false
+	}
+
+	from := v.pkg
+
+	if named, ok := types.Unalias(sel.Recv()).(*types.Named); ok && named.Obj().Pkg() != nil {
+		from = named.Obj().Pkg()
+	}
+
+	for _, deep := range deepPromotedInterfaces(sel.Recv(), from) {
+		if slices.ContainsFunc(deep.methods, func(method *types.Func) bool { return method.Id() == sel.Obj().Id() }) {
+			return v.takesForwarders(deep, sel.Recv(), "", from)
+		}
+	}
+
+	return false
 }
 
 // methodValueSignature returns the signature of a promoted method value's method (selection depth 2 or more), or nil.

@@ -27,6 +27,7 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("7374727563747b5820696e743b205920696e747d", "pointsᴛ1")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -36,9 +37,12 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<done, error>]
+[assembly: GoImplement<done, fmt_package.Stringer>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
+[assembly: GoImplicitConv<point, pointsᴛ1>]
 // </ImplicitConversions>
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
@@ -49,7 +53,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAoigoKCgoKClIKCnIKCgoKegoKCgg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAsigoKCgoKClIKCnIKCgoKegoKCgpSCgoKCggANJoKCgoKCgoKCgoKCgpSCgoKCgoKCABYwgoKCgoKUgoKCgpSCgpSCgpSCgoKUgoKUgoKCABYkgoKCgoKClIKUgpSCqoKUlLS0tLTEABkylJSigoKClIKmlJSCgoK4gKSCgriUgoKmpoKCpoKUkpKUgpKQtIKClpLegoKCgg==", "184-184:1;184-184:2;236-236:1;237-237:2;237-237:3;249-252:4;255-255:5;255-255:6;263-263:7;265-271:8;278-278:9;278-278:10;281-281:11;282-282:12;282-282:13;286-286:14;286-286:14.1;287-287:15;294-294:16;294-294:17", "287=main.done.String")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -65,6 +69,35 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct ages {}
+    internal partial struct byName {}
+    internal partial struct calls {}
+    internal partial struct chain {}
+    internal partial struct checks {}
+    internal partial struct cleanups {}
+    internal partial struct count {}
+    internal partial struct counts {}
+    internal partial struct done {}
+    internal partial struct flag {}
+    internal partial struct flags {}
+    internal partial struct label {}
+    internal partial struct labels {}
+    internal partial struct list<T> {}
+    internal partial struct lookups {}
+    internal partial struct makers {}
+    internal partial struct nums {}
+    internal partial struct point {}
+    internal partial struct points {}
+    internal partial struct pointsᴛ1 {}
+    internal partial struct readings {}
+    internal partial struct row {}
+    internal partial struct rows {}
+    internal partial struct setups {}
+    internal partial struct small {}
+    internal partial struct tags {}
+    internal partial struct temps {}
+    internal partial struct verdict {}
+    internal partial struct wides {}
     internal partial struct words {}
     // </TypeAccessibility>
 

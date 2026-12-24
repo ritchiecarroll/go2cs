@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using Δmath = math_package;
 using reflect = reflect_package;
 using @unsafe = unsafe_package;
 
@@ -83,6 +84,84 @@ internal static ж<message> message⁔(/*this*/ ж<messageState> Ꮡms) {
     return Ꮡms.Reinterpret<messageState, message>();
 }
 
+partial interface stringer {
+    @string String();
+}
+
+partial struct number /*num:float64*/;
+
+internal static @string String(this number n) { return fmt.Sprint("number ", (float64)n); }
+
+partial struct itabHeader {
+    internal @unsafe.Pointer itab;
+    internal @unsafe.Pointer word;
+}
+
+partial struct pool {
+    internal slice<float64> page;
+    internal stringer scratch;
+    internal ж<itabHeader> scratchP;
+}
+
+internal static stringer box(this ref pool p, number n) {
+    if (cap(p.page) == len(p.page)) {
+        p.page = new slice<float64>(0, 2);
+    }
+
+    p.page = append(p.page, (float64)n);
+    var headerᴛ1 = p.scratchP;
+    headerᴛ1.word = @unsafe.Pointer.FromPinnedBox(Ꮡ(p.page, len(p.page) - 1));
+    global::go.golib.HeaderStore.Commit(headerᴛ1);
+    return p.scratch;
+}
+
+partial struct small /*num:int32*/;
+
+partial struct name /*@string*/;
+
+partial struct list /*[]nint*/;
+
+partial struct open /*bool*/;
+
+internal static any swapped(any vʗp, @unsafe.Pointer data) {
+    ref var v = ref heap(vʗp, out var Ꮡv);
+
+    var headerᴛ1 = Ꮡv.Reinterpret<any, eface>();
+    headerᴛ1.data = data;
+    global::go.golib.HeaderStore.Commit(headerᴛ1);
+    return v;
+}
+
+internal static void sameKinds() {
+    var p = Ꮡ(new pool(scratch: ((number)0D)));
+    p.scratchP = p.Ꮡscratch.Reinterpret<stringer, itabHeader>();
+    var (a, b, c) = (p.box(2584D), p.box(-1D), p.box(3.25D));
+    fmt.Println("pool", a, b, c, AreEqual(a, ((stringer)((number)2584D))), b._<stringer, number>() + 1D);
+
+    ref var n = ref heap<int32>(out var Ꮡn);
+    n = (int32)(-7);
+    ref var s = ref heap<@string>(out var Ꮡs);
+    s = "text";
+    ref var l = ref heap<slice<nint>>(out var Ꮡl);
+    l = slice<nint>([1, 2, 3]);
+    ref var t = ref heap<bool>(out var Ꮡt);
+    t = true;
+    fmt.Printf("%#v %#v\n"u8, swapped((small)1, @unsafe.Pointer.FromPinnedBox(Ꮡn)), swapped((name)(@string)"a", @unsafe.Pointer.FromPinnedBox(Ꮡs)));
+    fmt.Printf("%#v %#v\n"u8, swapped(new list(new nint[]{9}.slice()), @unsafe.Pointer.FromPinnedBox(Ꮡl)), swapped((open)false, @unsafe.Pointer.FromPinnedBox(Ꮡt)));
+
+    ref var d = ref heap<small>(out var Ꮡd);
+    d = (small)11;
+    ref var e = ref heap<number>(out var Ꮡe);
+    e = (number)1.5D;
+    fmt.Printf("%#v %#v\n"u8, swapped((int32)1, @unsafe.Pointer.FromPinnedBox(Ꮡd)), swapped((float64)0D, @unsafe.Pointer.FromPinnedBox(Ꮡe)));
+    var page = slice<float64>([0D, 8D, 9D]);
+    fmt.Printf("%#v\n"u8, packEFace(unpackEFace((number)0D).rtype, @unsafe.Pointer.FromPinnedBox(Ꮡ(page, 1))));
+    fmt.Printf("%#v\n"u8, swapped((number)0D, @unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡ(page, 0)), 16)));
+
+    ref var bits = ref heap<uint64>(Δmath.Float64bits(2.5D), out var Ꮡbits);
+    fmt.Printf("%#v %#v\n"u8, swapped((number)0D, @unsafe.Pointer.FromPinnedBox(Ꮡbits)), swapped((int64)0, @unsafe.Pointer.FromPinnedBox(Ꮡ(page, 1))));
+}
+
 internal static void main() {
     var p = Ꮡ(new point(1, 2));
     var m = new map<@string, nint>{["a"] = 1};
@@ -117,6 +196,8 @@ internal static void main() {
     var evalᴛ5 = evalᴛ4 == mm;
     var evalᴛ6 = ms.message();
     fmt.Println("message state", mm.state.atomicMessageInfo.name, evalᴛ5, evalᴛ6.name);
+
+    sameKinds();
 }
 
 } // end main_package

@@ -25,6 +25,10 @@
                  through the RID graph, as the host resolves it at run time.
       WIN-ARM64  -r win-arm64 must build with warning GO2CS3004: the Windows flavour is that platform's
                  operating system.
+      SPLIT-HOOK a nugetgo.* package whose Windows build alone declares a package initializer (cobra's shape,
+                 made here from SplitHook/Package) is imported by a program that is BUILT AND RUN: it must
+                 start. Its control, off Windows: with the swap off the same program must build and then stop
+                 at start with MissingMethodException.
 
     Exit 0 only when every arm reads as expected. Nothing outside a temporary work directory is
     written.
@@ -209,6 +213,40 @@ if (& $ships 'win-arm64') {
 else {
     $verdicts += Invoke-Arm 'WIN-ARM64 -r win-arm64' (@('-r', 'win-arm64') + $noHost) $true '' 'win-arm64' -BuildOnly -ExpectWarning 'GO2CS3004'
 }
+
+# SPLIT-HOOK: a nugetgo.* package takes the same swap. The failure it guards is at RUN time (the build is clean), so the
+# program is run. The package is made here: two builds of one project, the Windows one in lib/.
+function Invoke-SplitHookArms {
+    $sh = Join-Path $work 'split'
+    $builds = Join-Path $sh 'builds'
+    New-Item -ItemType Directory -Path (Join-Path $sh 'feed'), $builds | Out-Null
+    Copy-Item -Recurse (Join-Path $fixture 'SplitHook/Package'), (Join-Path $fixture 'SplitHook/Consumer') $sh
+    $pkgProj = Join-Path $sh 'Package/Split.csproj'
+    foreach ($b in @(@('lib', 'true'), @($rid, "$isReferencePlatform".ToLowerInvariant()))) {
+        $log = & dotnet build $pkgProj -c Release --no-incremental "-p:SplitWindows=$($b[1])" -o (Join-Path $builds $b[0]) -nologo -v:m 2>&1 | ForEach-Object { "$_" }
+        if ($LASTEXITCODE -ne 0) { $log | Select-Object -Last 5 | ForEach-Object { Write-Host "    $_" }; return "FAIL (SPLIT-HOOK): the split package's $($b[0]) build failed" }
+    }
+    # A nugetgo.* package states the release it was built on, or go.lib's break floor refuses it.
+    Set-Content -Path (Join-Path $builds 'source-metadata.txt') -Value "#go2cs-source-metadata v1`nmodule example.com/split`nmodule-version v1.0.0`ngo2cs-release $Version`npackage example.com/split example.com.split"
+    $log = & dotnet pack $pkgProj -c Release "-p:SplitBuilds=$builds" "-p:SplitRid=$rid" -o (Join-Path $sh 'feed') -nologo -v:m 2>&1 | ForEach-Object { "$_" }
+    if ($LASTEXITCODE -ne 0) { $log | Select-Object -Last 5 | ForEach-Object { Write-Host "    $_" }; return 'FAIL (SPLIT-HOOK): the split package did not pack' }
+
+    $consumer = Join-Path $sh 'Consumer'
+    (Get-Content -Raw (Join-Path $work 'nuget.config')).Replace('</packageSources>', "<add key=`"split`" value=`"$(Join-Path $sh 'feed')`" /></packageSources>") | Set-Content -Path (Join-Path $consumer 'nuget.config') -Encoding utf8
+    foreach ($arm in @(@('SPLIT-HOOK', @(), $true), @('CONTROL SPLIT-HOOK swap off', @('-p:GoRidCompileAssets=false'), $isReferencePlatform))) {
+        $name, $extra, $starts = $arm
+        Remove-Item -Recurse -Force (Join-Path $consumer 'bin'), (Join-Path $consumer 'obj') -ErrorAction SilentlyContinue
+        $log = & dotnet build (Join-Path $consumer 'SplitHook.csproj') -c Release @common @extra 2>&1 | ForEach-Object { "$_" }
+        if ($LASTEXITCODE -ne 0) { $log | Select-String ' error ' | Select-Object -First 5 | ForEach-Object { Write-Host "    $_" }; "FAIL ($name): expected a green build"; continue }
+        $run = & dotnet (Join-Path $consumer 'bin/Release/net10.0/SplitHook.dll') 2>&1 | ForEach-Object { "$_" }
+        $runCode = $LASTEXITCODE
+        $run | Select-Object -First 2 | ForEach-Object { Write-Host "    $_" }
+        if ($starts) { if ($runCode -eq 0 -and ($run -match 'SPLIT-HOOK: ran, answer 42')) { "PASS ($name): built and ran" } else { "FAIL ($name): built, but did not run clean (exit $runCode)" } }
+        elseif ($runCode -ne 0 -and ($run -match 'MissingMethodException')) { "PASS ($name): built, then stopped at start with MissingMethodException as the control requires" }
+        else { "FAIL ($name): expected MissingMethodException at start (exit $runCode)" }
+    }
+}
+$verdicts += Invoke-SplitHookArms
 
 $verdicts | ForEach-Object { Write-Host $_ }
 if (-not $KeepWork) { Remove-Item -Recurse -Force $work -ErrorAction SilentlyContinue } else { Write-Host "work kept: $work" }

@@ -36,6 +36,9 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<count, number>]
+[assembly: GoImplement<pair, number>(Pointer = true)]
+[assembly: GoImplement<real, number>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -49,7 +52,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("InterfaceSwitchConstCase.go", "InterfaceSwitchConstCase.cs", "ABIiloKUpKSkpKSkqIKUpKSkpKSkpKSogpSkpKSkpKSkpKiClKSkpKiClKSkyIKUpKTIgpSkpMqCgpSCpIKkpKSkqIKUpKSkqIKUpKSkpKSkpKSkpKSkpKSkpKiClKSkpKSkpKiCgpSClIKU9oSmgoKmgpSmgoKmgoKmgoKmgoKmgoKmgoKogoKCgpSCgqiCkoKSgpaCgqiCgqiCgpSCqoKUgu6ClKSkpKSkpMqClKSkpMqClKSkpKSkpoKUpKSkpoKUpKSkpoKUpKQ=")]
+[assembly: GoPositionMap("InterfaceSwitchConstCase.go", "InterfaceSwitchConstCase.cs", "ABIiloKUpKSkpKSkqIKUpKSkpKSkpKSogpSkpKSkpKSkpKiClKSkpKiClKSkyIKUpKTIgpSkpMqCgpSCpIKkpKSkqIKUpKSkqIKUpKSkpKSkpKSkpKSkpKSkpKiClKSkpKSkpKiCgpSClIKU9oSmgoKmgpSmgoKmgoKmgoKmgoKmgoKmgoKogoKCgpSCgqiCkoKSgpaCgqiCgqiCgpSCqoKUgqbcgpSkpKSkpKTKgpSkpKTKgpSkpKSkpKaClKSkpKaClKSkpKaClKSkAAgSuNi6goLMgpSCpqaClKSkyIKUpKamgpSkpKamopS0tLaUtLaUpIKkpqaCgoKCgpSUtLQ=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -65,6 +68,10 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface number {}
+    internal partial struct count {}
+    internal partial struct pair {}
+    internal partial struct real {}
     public partial struct MyInt {}
     public partial struct MyString {}
     // </TypeAccessibility>

@@ -41,6 +41,10 @@ using static go.main_package;
 // <ImplicitConversions>
 // </ImplicitConversions>
 
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(point))]
+
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
 // can name the GO file and line a frame was converted from rather than the emitted C# one.
@@ -49,7 +53,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAYugoKCgoKClLqCgoKCgoKClLqCgoKUrIKCooKmqJSCgpSmhJaCloCSkoCSgpaCgpaCgpaCloI=", "26-32:1;40-46:1;86-86:1;90-90:2;91-94:3;92-92:3.1;97-97:4;102-102:5;107-107:6;108-108:7;111-111:8;112-112:9", "", "70=Invoke/1/1/3", "", "72:46,73:13")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAcugoKCgoKClLqCgoKCgoKClLqCgoKUrIKCooKmqJSCgpSmhJaCloCSkoCSgpaCgpaCgpaCloKUzKKCgrjqgoKCgqaUlIKUgpSC", "26-32:1;40-46:1;86-86:1;90-90:2;91-94:3;92-92:3.1;97-97:4;102-102:5;107-107:6;108-108:7;111-111:8;112-112:9;134-140:1;143-143:2;146-146:3;149-149:4", "", "71=Invoke/1/1/3", "", "73:46,74:13")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -65,6 +69,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct point {}
     // </TypeAccessibility>
 
     // Go initializes the packages of a program, then runs main. This program's packages initialize from

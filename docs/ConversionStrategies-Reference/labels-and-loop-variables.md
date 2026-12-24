@@ -490,6 +490,10 @@ internal static void threeClauseAddress() {
 
 Go prints `three-clause address: 3 3 3 true`, and so does the C#.
 
+A clause that declares several variables keeps one tuple. A boxed one has its box before the loop and is only
+assigned in the clause, and a blank name is a discard: `for ((e, nint i) = (((error)default), 0); i < 2; i++)`,
+`for ((nint i, _) = (0, "unused"); i < 1; i++)`. (Guarded by `LoopTwoKinds`.)
+
 A C# `foreach` declares its variables per iteration, so a range loop whose variable outlives an iteration (a body
 func literal captures it, a `defer` or `go` callee is synthesized over it, or its address is taken) declares its
 variables once, before the loop, and is emitted as the assigning form `for k, v = range x` (the
@@ -668,8 +672,8 @@ is re-measured by a guard. -->
 
 ## An index-only range over a slice or array reads no element
 <!-- src/go2cs/visitRangeStmt.go:916 `} else if (isSlice || isArray) && valExpr == "_" {` and :997
-`foreach (%s%s in range(%s(%s)))` (the length call spelled by `v.golibCall("len")`); src/core/golib/builtin.cs:2376 `public static nint len<T>(in slice<T> slice)`,
-:2386 `public static nint len<T>(in sslice<T> slice)`, :2336 `public static nint len<T>(in array<T> array)`. -->
+`foreach (%s%s in range(%s(%s)))` (the length call spelled by `v.golibCall("len")`); src/core/golib/builtin.cs:2383 `public static nint len<T>(in slice<T> slice)`,
+:2393 `public static nint len<T>(in sslice<T> slice)`, :2343 `public static nint len<T>(in array<T> array)`. -->
 Go's index-only range (`for i := range s`, `for i, _ := range s`, or `for range s`) reads the length once and
 loads no element. The converter ranges the length, `foreach (var i in range(len(s)))`, when the operand is a
 slice, an array, a named slice or array type, a type parameter whose core type is one, or a variadic parameter

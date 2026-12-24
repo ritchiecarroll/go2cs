@@ -492,6 +492,14 @@ func (v *Visitor) convUnaryExpr(unaryExpr *ast.UnaryExpr, context UnaryExprConte
 		}
 	}
 
+	// A complement around a shift by a named constant runs in C#'s `int` in a float slot too:
+	// `var v float64 = ^(1 << b63)` was 2147483647. A sign keeps its place before the float literal of the operand.
+	if unaryExpr.Op == token.XOR && v.rendersInt32ConstShift(unaryExpr) {
+		if lit := v.floatContextConstLiteral(unaryExpr); lit != "" {
+			return lit
+		}
+	}
+
 	core := v.convUnaryExprCore(unaryExpr, context)
 
 	// `-0.0` is the exact constant 0 in Go; C# would keep the sign (literalFloatConstFold.go)
@@ -1133,6 +1141,14 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 				return fmt.Sprintf("%s.at<%s>(%s)", box, v.getCSharpTypeName(elem), v.convArrayIndex(indexExpr.Index))
 			}
 
+			// An element of a TYPE PARAMETER's slice, `&s[i]` with `[S ~[]E]`, is aliased as a plain slice's is, by
+			// `Ꮡ(s, i)` over the ISlice<E> the parameter is constrained to. Its underlying type is its constraint, so
+			// the slice branch below does not see it, and the naive fallback boxed a COPY of the element
+			// (`Ꮡ(s[i])`): every write through the pointer was lost.
+			if v.isTypeParamSlice(indexExpr.X) {
+				return fmt.Sprintf("%s(%s, %s)", AddressPrefix, v.convExpr(indexExpr.X, nil), v.fullValueIndexOperand(indexExpr.Index))
+			}
+
 			// `&t[i]` where t is a POINTER to an ARRAY (Go auto-derefs the index — `(*t)[i]`): the
 			// element lives in the pointed-to array on the heap. `t` already IS the `ж<[N]E>` box,
 			// so alias the element THROUGH THE BOX with `t.at<E>(i)` — ж's `at` materializes the
@@ -1201,7 +1217,7 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 						return fmt.Sprintf("%s(%s%s, %s)", AddressPrefix, v.convExpr(indexExpr.X, nil), v.lazyArrayBackingProjection(ptr.Elem()), v.fullValueIndexOperand(indexExpr.Index))
 					}
 
-					elemCSType := convertToCSTypeName(v.getScopeCheckedTypeName(arrayType.Elem()))
+					elemCSType := v.scopeCheckedCSTypeName(arrayType.Elem())
 					// Render the base in POINTER context so it yields the `ж<[N]E>` BOX (`Ꮡtab` for a
 					// deref-aliased pointer PARAMETER, or the box-valued LOCAL `t` from `@new`), not the
 					// deref value alias `tab` (a bare `[N]E` value has no `at`, CS1061).
@@ -1996,6 +2012,11 @@ func (v *Visitor) arrayOperandRoutesThroughBox(expr ast.Expr) bool {
 				return pointsAtArray
 			}
 
+			// A type parameter's slice (`[S ~[]row]`) is a slice here too, though its underlying type is its constraint.
+			if v.isTypeParamSlice(x.X) {
+				return true
+			}
+
 			switch base := baseType.Underlying().(type) {
 			case *types.Slice:
 				return true
@@ -2021,6 +2042,13 @@ func (v *Visitor) arrayOperandRoutesThroughBox(expr ast.Expr) bool {
 			return false
 		}
 	}
+}
+
+// isTypeParamSlice reports whether expr is a value of a type parameter whose core type is a slice, `s` with `[S ~[]E]`.
+func (v *Visitor) isTypeParamSlice(expr ast.Expr) bool {
+	typeParam, ok := types.Unalias(v.getType(expr, false)).(*types.TypeParam)
+
+	return ok && typeParamSliceCore(typeParam) != nil
 }
 
 // coreArrayElementBox answers the box an element of a TYPE PARAMETER's array is aliased through, and the element type,
@@ -2092,7 +2120,7 @@ func (v *Visitor) coreArrayElementBox(x ast.Expr) (string, types.Type, bool) {
 		// An element of a SLICE of the type parameter's arrays, `ss[1]` with `ss []B`: the element's own box,
 		// `Ꮡ(ss, 1)`, as a slice of a concrete array gives it, so `&ss[1][2]` is `Ꮡ(ss, 1).at<nint>(2)` over the
 		// slice's backing.
-		if _, isSlice := types.Unalias(v.getType(base.X, false)).Underlying().(*types.Slice); isSlice {
+		if _, isSlice := types.Unalias(v.getType(base.X, false)).Underlying().(*types.Slice); isSlice || v.isTypeParamSlice(base.X) {
 			return v.convUnaryExpr(&ast.UnaryExpr{Op: token.AND, X: base}, DefaultUnaryExprContext()), core.Elem(), true
 		}
 

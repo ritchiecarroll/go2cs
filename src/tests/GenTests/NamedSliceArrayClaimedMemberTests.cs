@@ -189,6 +189,24 @@ public class NamedSliceArrayClaimedMemberTests
         }
     }
 
+    // s[low:], s[low:high] and s[low:high:max] by a bound that a C# Range cannot carry are each a member of the wrapper.
+    // Without one the call binds golib's extension for any enumerable, which copies the elements: the full slice expression
+    // of a defined slice type shared nothing with s (row SliceAliasing).
+    [TestMethod]
+    public void EveryWrapperHasTheThreeSliceMethods()
+    {
+        foreach ((string kind, string declarations, string typeName, _) in s_kinds)
+        {
+            (INamedTypeSymbol type, string[] errors) = Generated(declarations, typeName);
+
+            Assert.AreEqual(0, errors.Length, $"{kind}: the plain wrapper does not compile:\n{string.Join("\n", errors)}");
+
+            int[] parameters = type.GetMembers("slice").OfType<IMethodSymbol>().Select(method => method.Parameters.Length).Order().ToArray();
+
+            CollectionAssert.AreEqual(new[] { 1, 2, 3 }, parameters, kind);
+        }
+    }
+
     [TestMethod]
     public void AViewOverAnArrayThatClaimsEveryNameCompiles()
     {

@@ -53,6 +53,12 @@ type Text struct{}
 
 func (Text) Decode() string { return "" }
 
+type Inner struct{ Open }
+type Inner2 struct{ Inner }
+type held struct{ Open }
+type Held struct{ held }
+type DV struct{ V }
+
 type wrapped interface{ mark() }
 type Wrap struct{ wrapped }
 `
@@ -109,14 +115,29 @@ func TestSealedPairsThroughEmbed(t *testing.T) {
 		{"generic embed", `type T struct{ lib.Gen[int] }`, "Marker *Marker"},
 		{"own interface over lib's", `type Mine interface { lib.Sealed; X() }; type T struct{ lib.V }; func (*T) X() {}`, "Sealed *Sealed *Mine"},
 		{"an embedded interface beside an own method of the name", `type T struct{ lib.Sealed }; func (T) seal() string { return "" }`, "Sealed *Sealed"},
+		{"two providers of an exported method", `type U struct{ lib.Text }; type T struct { U; lib.V }`, "Sealed *Sealed"},
+		{"one type at two depths", `type U struct{ lib.V }; type T struct { U; lib.V }`, "Sealed *Sealed"},
+		{"another package's type below", `type U struct{ lib.P }; type T struct { *lib.V; U }`, "Sealed *Sealed"},
+		{"defined over a struct with two embeds", `type U struct{ lib.V }; type S struct { U; lib.V }; type T S`, "Sealed *Sealed"},
+		{"generic with two embeds", `type U struct{ lib.V }; type T[E any] struct { U; lib.V; e E }`, "Sealed *Sealed"},
+
+		// Another package's struct that has Decode from an interface, at a depth go2cs-gen cannot read.
+		{"beside a deeper interface method of lib's", `type U struct{ lib.V }; type T struct { lib.Inner2; U }`, ""},
+		{"the same by pointer", `type U struct{ lib.V }; type T struct { *lib.Inner2; U }`, ""},
+		{"the same, generic", `type U struct{ lib.V }; type T[E any] struct { lib.Inner2; U; e E }`, ""},
+		{"the same beside lib's own embed", `type T struct { lib.Inner2; lib.DV }`, ""},
+		{"behind an unexported embed", `type U struct{ lib.V }; type T struct { lib.Held; U }`, ""},
+		{"behind an unexported embed, beside lib's own", `type T struct { lib.Held; lib.DV }`, ""},
+		{"the same one struct further down", `type U struct{ lib.V }; type S struct { lib.Inner2; U }; type T struct{ S }`, ""},
+		{"beside one, and the method is on the embed", `type T struct { lib.Inner2; lib.V }`, "Sealed *Sealed"},
+		{"beside one behind a struct of this package", `type U struct{ lib.V }; type S struct{ lib.Inner2 }; type T struct { S; U }`, "Sealed *Sealed"},
 
 		{"a field, not an embed", `type T struct{ v lib.V }`, ""},
 		{"no unexported method", `type T struct{ lib.Text }`, ""},
 		{"another signature", `type T struct{ lib.V }; func (T) Decode() int { return 0 }`, ""},
 		{"an embedded interface implements itself", `type T struct{ lib.Sealed }`, ""},
 		{"an unexported field holds the interface", `type T struct{ lib.Wrap }`, ""},
-		// Two embeds with a Decode at different depths: go2cs-gen can take the deeper.
-		{"two providers of an exported method", `type U struct{ lib.Text }; type T struct { U; lib.V }`, ""},
+		{"two embeds tie for a method", `type T struct { lib.Text; lib.V }`, ""},
 		{"no struct", `type T []lib.V`, ""},
 	} {
 		t.Run(c.name, func(t *testing.T) {

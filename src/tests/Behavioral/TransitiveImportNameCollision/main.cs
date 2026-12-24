@@ -4,6 +4,8 @@ using fmt = fmt_package;
 using atomic = TransitiveImportNameCollision.forked.atomic_package;
 using os = TransitiveImportNameCollision.forked.os_package;
 using reflect = TransitiveImportNameCollision.forked.reflect_package;
+using wrap = TransitiveImportNameCollision.wrap_package;
+using TransitiveImportNameCollision;
 using TransitiveImportNameCollision.forked;
 using fs = io.fs_package;
 
@@ -27,6 +29,12 @@ internal static void main() {
 
     importedControl();
     dotControl();
+
+    wrap.Both();
+    wrap.One();
+    wrap.Sibling();
+    wrap.Hidden();
+    wrap.Boxes();
 }
 
 } // end main_package

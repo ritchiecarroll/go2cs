@@ -137,6 +137,11 @@ public static Value MakeFunc(Type typ, Func<slice<Value>, slice<Value>> fn) {
     // survives and Type() interns back to the caller's wrapper — `MakeFunc(t, fn).Type() == t`.
     var v = new Value(Ꮡt, default!, ((flag)(uintptr)(nuint)Func));
     v.boxed = del;
+    // The maker of a variadic func answers golib's own delegate family. A defined type (`type Fn func(int, ...string)`)
+    // is a delegate type of its own, and Interface() must hand back that one, with its methods.
+    if (del.GetType() != st && GoReflect.TryConvertTo(del, st, out object? named)) {
+        v.boxed = named;
+    }
     return v;
 }
 

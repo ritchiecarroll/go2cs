@@ -32,4 +32,32 @@ public static partial @string Ask(any value) {
     return "no";
 }
 
+partial struct sealing {
+    public @string Tag;
+}
+
+internal static @string seal⁔(/*this*/ sealing s) { return "mid "u8 + s.Tag; }
+
+partial struct below {
+    /*embed*/ internal sealing sealing;
+}
+partial struct lower {
+    /*embed*/ internal below below;
+}
+partial struct Both {
+    /*embed*/ internal lower lower;
+    /*embed*/ public go.UnexportedNameIdentity.lib_package.Wrapped Wrapped;
+}
+partial struct BothCounter {
+    /*embed*/ internal lower lower;
+    /*embed*/ public go.UnexportedNameIdentity.lib_package.WrappedCounter<nint> WrappedCounter;
+}
+
+public static Both NewBoth(@string tag) { return new Both(new lower(new below(new sealing(tag))), lib.NewWrapped(tag)); }
+
+public static @string Direct() {
+    var counter = new BothCounter(lower: new lower(new below(new sealing("counter"))));
+    return NewBoth("direct").seal() + ", "u8 + counter.seal();
+}
+
 } // end mid_package

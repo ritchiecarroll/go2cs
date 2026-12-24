@@ -105,7 +105,7 @@ func (v *Visitor) twinMapElemDoorThroughPointer(indexExpr *ast.IndexExpr, sel *a
 	}
 
 	// The owner is spelled from the pointer's element type, as a declaration names it; sel.X itself is the pointer.
-	owner := convertToCSTypeName(v.getScopeCheckedTypeName(pointer.Elem()))
+	owner := v.scopeCheckedCSTypeName(pointer.Elem())
 	door := fmt.Sprintf("%s.%s%s", v.boxAccessorType(owner, "", nil), AddressPrefix, v.structFieldBoxName(sel.Sel, sel.X))
 
 	return fmt.Sprintf("%s(ref %s)", door, base), true

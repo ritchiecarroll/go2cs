@@ -7,6 +7,7 @@ package main
 import (
 	"fmt"
 
+	"PromotedMethodNamedLikeStruct/embedded"
 	"PromotedMethodNamedLikeStruct/sdk"
 	"PromotedMethodNamedLikeStruct/trace"
 )
@@ -20,4 +21,13 @@ func main() {
 	var any1 any = s
 	_, isSpan := any1.(trace.Span)
 	fmt.Println(isSpan)
+
+	switch any(tp).(type) {
+	case embedded.Tracer:
+		fmt.Println("a tracer")
+	case embedded.TracerProvider:
+		fmt.Println("a provider")
+	}
+	_, isTracer := any(t).(embedded.Tracer)
+	fmt.Println(isTracer, sdk.Checks())
 }

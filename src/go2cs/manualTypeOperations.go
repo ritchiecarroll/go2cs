@@ -1750,6 +1750,10 @@ var manualConversionFuncs = map[string]map[string]goosScope{
 		// struct). Bridged over the shared GoFields projection — the SAME field table
 		// NumField/Field/the value side use, single-hop Index included.
 		"rtype.FieldByName": goosAny,
+		// rtype.FieldByNameFunc reads the same structType, so it panicked for every struct. The hand form
+		// runs FieldByName's own breadth-first search with the caller's match function (value_impl.cs).
+		// Demonstrated by jinzhu/copier, which yq uses, and go-git's gcfg.
+		"rtype.FieldByNameFunc": goosAny,
 		// Value.Cap reads the never-populated v.ptr slice header (gob's decodeSlice probes
 		// `value.Cap() < n`); Value.SetLen writes a new header length through it. Bridged over
 		// the golib container interfaces; SetLen re-windows the live slice (same backing/cap,

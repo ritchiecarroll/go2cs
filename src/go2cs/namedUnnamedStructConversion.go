@@ -213,11 +213,11 @@ func (v *Visitor) structLiftComparisonCast(left, right ast.Expr) (liftName strin
 			return "", false, false
 		}
 	case leftLifted:
-		if lookupDynamicTypeName(leftType.String()) == leftName {
+		if lookupDynamicTypeName(liftSignature(leftType)) == leftName {
 			return "", false, false
 		}
 	case rightLifted:
-		if lookupDynamicTypeName(rightType.String()) == rightName {
+		if lookupDynamicTypeName(liftSignature(rightType)) == rightName {
 			return "", false, false
 		}
 

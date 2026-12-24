@@ -180,12 +180,10 @@ func main() {
 		}
 	}
 
-	// PIN, known issue R-FUNCRESULT-DIMS (docs/KnownIssues.md): a func TYPE's array result carries no dims, so
-	// reflect.TypeFor[FR]().Out(0).Len() refuses the length by name ("the length of [?]int is not known") where Go
-	// reads 3; a func VALUE reads Go's length (reflect.TypeOf(FR(f)) is 3). A cure stamps the result and turns this
-	// red, with GolibTests FuncResultDimsPinTests.
-	if !strings.Contains(mainCs, "public delegate array<nint> FR();") {
-		t.Errorf("pin R-FUNCRESULT-DIMS: want FR's result emitted with no dims:\n%s", mainCs)
+	// A defined func type states its results' lengths on its declaration, so reflect.TypeFor[FR]() is the type that
+	// reflect.TypeOf(FR(f)) is, with the length 3 (the row ReflectDefinedFuncResultDims).
+	if !strings.Contains(mainCs, "\n[return: GoSigDims(\"func()([3])\")] public delegate array<nint> FR();") {
+		t.Errorf("want FR's result length on its declaration:\n%s", mainCs)
 	}
 }
 

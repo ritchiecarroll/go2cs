@@ -477,22 +477,22 @@ internal static stateFn lexInsideAction(ж<lexer> Ꮡl) {
         l.backup();
         return lexNumber;
     }
-    if (isAlphaNumeric(r)) { matchᴛ1 = true;
+    if (!matchᴛ1 && (isAlphaNumeric(r))) { matchᴛ1 = true;
         l.backup();
         return lexIdentifier;
     }
-    if (r is '(') { matchᴛ1 = true;
+    if (!matchᴛ1 && r is '(') { matchᴛ1 = true;
         l.parenDepth++;
         return l.emit(itemLeftParen);
     }
-    if (r is ')') { matchᴛ1 = true;
+    if (!matchᴛ1 && r is ')') { matchᴛ1 = true;
         l.parenDepth--;
         if (l.parenDepth < 0) {
             return l.errorf("unexpected right paren");
         }
         return l.emit(itemRightParen);
     }
-    if (r <= unicode.MaxASCII && unicode.IsPrint(r)) {
+    if (!matchᴛ1 && (r <= unicode.MaxASCII && unicode.IsPrint(r))) {
         return l.emit(itemChar);
     }
     if (!matchᴛ1) { /* default: */

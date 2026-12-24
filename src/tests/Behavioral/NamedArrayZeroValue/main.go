@@ -18,6 +18,10 @@
 // named element's own wrapper allocates its own backing by this very route, so constructing it here
 // would be both redundant and unspellable. Both were already correct at master and must stay so.
 //
+// The pointer types (np and below) pin a third boundary: a POINTER element is nil, whatever its type points
+// at. The generator looked through `ж<wa>` to `wa`, which does need construction, and wrote a `new ж<wa>(nil)`
+// that cannot compile (CS0144; wazero's `type regInUseSet[...] [64]*vrState[...]`, in hugo).
+//
 // Sibling: CompositeLiteralElements guards the same element predicate reached through a composite
 // LITERAL. This one guards the zero value, which is where all five of the standard library's needy
 // named arrays are actually built.
@@ -41,6 +45,27 @@ type nb [4]byte
 // CONTROL 2 — a NAMED element: its own wrapper allocates its own backing lazily.
 type ni [3]int
 type no [2]ni
+
+// POINTER elements: nil, however much the type they point at needs.
+type np [3]*wa
+type npp [2][3]*wa
+type npa [2]*[3]int
+
+type cell[T any] struct {
+	a [2]int
+	v T
+}
+type cells[T any] [2]*cell[T]
+
+type ptrHolder struct {
+	name string
+	p    np
+	pp   npp
+}
+
+type box[T any] struct{ v T }
+
+func (b *box[T]) zero() (z T) { return }
 
 // A struct FIELD of each subject type: C# zeroes it to default(T), which reaches the same backing.
 type holder struct {
@@ -103,4 +128,37 @@ func main() {
 	fmt.Println("writeNN:", d)
 	fmt.Println("writeNS:", sv)
 	fmt.Println("writePtrNN:", *pd)
+
+	pointerElements()
+}
+
+// pointerElements reads and writes arrays of pointers at their zero values: a variable, new, a struct's field, a
+// generic type's argument and a generic array.
+func pointerElements() {
+	var p np
+	p[1] = &wa{n: 7}
+	fmt.Println("ptr:", len(p), p[0] == nil, p[1].n, len(p[1].a), p[2] == nil, p == np{})
+
+	pp := new(npp)
+	(*pp)[1][2] = p[1]
+	fmt.Println("ptrNested:", len(pp), len(pp[0]), pp[0][0] == nil, pp[1][2].n, pp[1][2] == p[1])
+
+	var pa npa
+	pa[0] = &[3]int{1, 2, 3}
+	fmt.Println("ptrArray:", len(pa), *pa[0], pa[1] == nil)
+
+	h := ptrHolder{name: "h"}
+	copied := h
+	copied.p[0] = p[1]
+	copied.pp[0][1] = p[1]
+	fmt.Println("ptrField:", h.p[0] == nil, copied.p[0].n, h.pp[0][1] == nil, copied.pp[0][1].n)
+
+	var b box[np]
+	b.v[2] = p[1]
+	z := b.zero()
+	fmt.Println("ptrArgument:", b.v[0] == nil, b.v[2].n, len(z), z[2] == nil)
+
+	var c cells[string]
+	c[1] = &cell[string]{v: "x"}
+	fmt.Println("ptrGeneric:", len(c), c[0] == nil, c[1].v, len(c[1].a))
 }

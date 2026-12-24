@@ -17,6 +17,17 @@ type (
 	String    string
 )
 
+// Reporter, Check and Done are aliases of func types, Done of one whose delegate has no type arguments. This package writes
+// their delegates from the root, and an importer names them.
+type (
+	Reporter = func(int)
+	Check    = func(string) (bool, error)
+	Done     = func()
+)
+
+// Report calls the reporter.
+func Report(r Reporter) { r(7) }
+
 // Run runs the action and swallows a panic of it.
 func (s *System) Run() (recovered any) {
 	defer func() { recovered = recover() }()

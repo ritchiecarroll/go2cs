@@ -187,9 +187,13 @@
     <ProjectReference Include="$(go2csPath)core/golib/golib.csproj" />
 
     <ProjectReference Include="$(go2csPath)core/fmt/fmt.csproj" />
+    <ProjectReference Include="$(go2csPath)core/io/fs/io.fs.csproj" />
+    <ProjectReference Include="$(go2csPath)core/io/io.csproj" />
     <ProjectReference Include="$(go2csPath)core/time/time.csproj" />
     <ProjectReference Include="lib/ForeignValueTypeConstraint.lib.csproj" />
+    <ProjectReference Include="lib/hand/ForeignValueTypeConstraint.lib.hand.csproj" />
     <ProjectReference Include="lib/mid/ForeignValueTypeConstraint.lib.mid.csproj" />
+    <ProjectReference Include="lib/named/ForeignValueTypeConstraint.lib.named.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -217,7 +217,7 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 		// signature text names `T`/`V`, which mean something different in every generic declaration.
 		// The same holds for a generic interface declared in a function, whose parameters are its own.
 		if signatureType := v.getType(interfaceType, false); signatureType != nil && len(capturedTypeParams) == 0 && !declaresTypeParams(identType) && !witnessLift {
-			signature := signatureType.String()
+			signature := liftSignature(signatureType)
 			existing := lookupDynamicTypeName(signature)
 			admissible := existing != "" && (v.inFunction || !liftNameNeedsPublicType(name) || liftDeclaredPublic(existing))
 
@@ -324,14 +324,14 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 		// attribute parse, CS1730 cascade). Mirrors the lifted anonymous-struct
 		// registration (visitStructType); see convertToInterfaceType for the resolution.
 		// A witness's own lift beside an earlier one of the same Go type leaves that one the type's name.
-		shared := len(capturedTypeParams) == 0 && !declaresTypeParams(identType) && !(witnessLift && identType != nil && lookupDynamicTypeName(identType.String()) != "")
+		shared := len(capturedTypeParams) == 0 && !declaresTypeParams(identType) && !(witnessLift && identType != nil && lookupDynamicTypeName(liftSignature(identType)) != "")
 
 		if identType != nil && shared {
-			registerDynamicTypeName(identType.String(), interfaceTypeName)
+			registerDynamicTypeName(liftSignature(identType), interfaceTypeName)
 		}
 
 		if t := v.getType(interfaceType, false); t != nil && shared {
-			registerDynamicTypeName(t.String(), interfaceTypeName)
+			registerDynamicTypeName(liftSignature(t), interfaceTypeName)
 			recordLiftDeclaredPublic(interfaceTypeName, access)
 		}
 	} else {
