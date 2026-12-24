@@ -242,9 +242,10 @@ well-known modules.
   <!-- Train 39, claude/c1-jan-defer-many-args cef4c5f209 (row 429, C1). Found by the A reviewer (J126). -->
 - **A func literal that returns a constant expression has its declared result type.** `f := func() int { return 1 + 2 }`, used as a
   value, gave an `int32` to a type switch, to `%T` and to a map with `any` keys, and `func() float64 { return 3 / 2 }` an `int32`
-  too. `var a int = 6 / 2.0`, a constant that is a whole number, builds.
-  <!-- Train 39, claude/p5-jan-constant-results c2a89f65ba (row 442, P5, J36 with J42); rows FuncLitUntypedConstReturn and
-       FractionalIntConst. The quotient found by the A reviewer. -->
+  too. The same for a string or bool type of your own: `f := func() flag { return n > 2 }`, with `type flag bool`, gave a plain `bool`,
+  without the methods of `flag`. `var a int = 6 / 2.0`, a constant that is a whole number, builds.
+  <!-- Train 39, claude/p5-jan-constant-results c2a89f65ba (row 442, P5, J36 with J42) and claude/c4-day-literal-result ed7269c3e2 (row
+       460, C4); rows FuncLitUntypedConstReturn and FractionalIntConst. The quotient found by the A reviewer. -->
 - **A type switch takes a case that names an alias of an unnamed interface.** With `type Messager = interface{ Message() string }`,
   in the program or in another package, `case Messager:` was passed over for a value that has the method. An alias of another
   package's alias of such an interface, as in `github.com/cockroachdb/errors`, converts.
@@ -1696,6 +1697,8 @@ group, which go2cs refuses by name.
   <!-- Train 39, claude/c5-adapter-reserved-package 1544f3a918 (row 451, C5); row AdapterOfReservedNamePackage. nats.go v1.56.0
        against a small local server, as Go, linux/amd64 (C5, 2026-12-24 11:57Z). CS0246 before. It needs row 417's variadic cure
        too. -->
+- A deferred or spawned call of a method may take an expression of constants, `defer s.push(5 << 1)` or `go s.name("a" + "b")`.
+  <!-- Train 39, claude/c4-day-defer-constant 62c7e44588 (row 461, C4); row DeferNamedBool (basic.go). CS0123 before. -->
 - `github.com/antlr4-go/antlr/v4` and `github.com/google/cel-go` convert, build and run. A pointer to a generic type that calls its
   type parameter's methods can be the type argument of another such type, `NewStore[*Word, *Equal[*Word]](…)`, which stopped with
   `GO2CS2013`. A struct whose fields do not use such a parameter, `type Repo[T Lesser[T]] struct{ name string }`, takes a pointer for it
@@ -2817,6 +2820,7 @@ changes the announcement names.
 | a04fefebef | A type named like its own package keeps the methods it declares over promoted ones; an interface embedded through an alias is found below a pointer embed. |
 | 6f7fde8ddc | An assertion to a pointer to an unnamed struct finds a value that another function of the package made. |
 | a5e911b60b | `runtime.Callers` answers `runtime.main` and `runtime.goexit` beneath `main.main`: logrus finds the caller of a log call in `main`. |
+| a51248300a | A func literal with a result of a defined string or bool type keeps that type when it returns an untyped constant or a comparison. |
 
 ### `reflect` and `unsafe`
 
@@ -2993,6 +2997,7 @@ changes the announcement names.
 | ac1ed61cdb | Eight functions of Go's runtime that modules pull by name with `//go:linkname` have bodies: `memhash`, `strhash`, `nanotime`, `cputicks`, `memmove`, `memclrNoHeapPointers`, `mallocgc` for bytes, `throw`. |
 | f16f7c818b | A type of a package named `builtin` or `slice`, stored in an interface, builds; `nats.go` runs. |
 | 15dfc32d7b | A type defined over another package's array type converts to and from the unnamed array, and an element literal may leave it out. |
+| 1876e49179 | `defer s.push(5 << 1)` and `go s.name("a" + "b")`, a method with an expression of constants, build. |
 
 ### Code that reads closer to Go
 
