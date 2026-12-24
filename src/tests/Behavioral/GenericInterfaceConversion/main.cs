@@ -31,8 +31,8 @@ internal partial interface anonymous_R0 /*dyn*/ {
 }
 
 internal static anonymous_R0 anonymous<T>(Tagged<T> x) { return Taggedᴠanonymous_R0<T>.ᐧFrom(x); }
-internal static Tagged<T> fromAnonymous<T>(anonymous_R0 x) { return ConvertInterface<Tagged<T>>(x); }
-internal static Tagged<T> toGeneric<T>(footer x) { return ConvertInterface<Tagged<T>>(x); }
+internal static Tagged<T> fromAnonymous<T>(anonymous_R0 x) { return global::go.golib.GoInterfaceConversion.As<Tagged<T>>(x); }
+internal static Tagged<T> toGeneric<T>(footer x) { return global::go.golib.GoInterfaceConversion.As<Tagged<T>>(x); }
 internal static Keeper<T> sameArguments<T>(Holder<T> x) { return HolderᴠKeeper<T>.ᐧFrom(x); }
 internal partial interface anonymousOverT_R0<T> /*dyn*/ {
     T get();
@@ -44,17 +44,17 @@ internal partial interface fromAnonymousOverT_x<T> /*dyn*/ {
 }
 
 internal static Holder<T> fromAnonymousOverT<T>(fromAnonymousOverT_x<T> x) { return fromAnonymousOverT_xᴠHolder<T>.ᐧFrom(x); }
-internal static Pair<K, V> toPair<K, V>(footer x) { return ConvertInterface<Pair<K, V>>(x); }
+internal static Pair<K, V> toPair<K, V>(footer x) { return global::go.golib.GoInterfaceConversion.As<Pair<K, V>>(x); }
 internal static footer fromPair<K, V>(Pair<K, V> x) { return Pairᴠfooter<K, V>.ᐧFrom(x); }
-internal static Pair<V, K> swapped<K, V>(Pair<K, V> x) { return ConvertInterface<Pair<V, K>>(x); }
-internal static (footer, Tagged<T>, error) results<T>(Tagged<T> x, footer y) { return (Taggedᴠfooter<T>.ᐧFrom(x), ConvertInterface<Tagged<T>>(y), default); }
+internal static Pair<V, K> swapped<K, V>(Pair<K, V> x) { return global::go.golib.GoInterfaceConversion.As<Pair<V, K>>(x); }
+internal static (footer, Tagged<T>, error) results<T>(Tagged<T> x, footer y) { return (Taggedᴠfooter<T>.ᐧFrom(x), global::go.golib.GoInterfaceConversion.As<Tagged<T>>(y), default); }
 
 internal partial interface local_inner<T> /*dyn*/ {
     nint foo();
 }
 
 internal static footer local<T>(any x) {
-    return ConvertInterface<footer>(x._<local_inner<T>>());
+    return global::go.golib.GoInterfaceConversion.As<footer>(x._<local_inner<T>>());
 }
 
 internal partial interface toLocal_inner<T> /*dyn*/ {
@@ -62,7 +62,7 @@ internal partial interface toLocal_inner<T> /*dyn*/ {
 }
 
 internal static partial nint toLocal<T>(footer x) {
-    toLocal_inner<T> l = ConvertInterface<toLocal_inner<T>>(x);
+    toLocal_inner<T> l = global::go.golib.GoInterfaceConversion.As<toLocal_inner<T>>(x);
     return l.foo();
 }
 
@@ -71,8 +71,8 @@ internal partial interface throughLocal_inner<T> /*dyn*/ {
 }
 
 internal static partial T throughLocal<T>(Holder<T> x) {
-    throughLocal_inner<T> l = ConvertInterface<throughLocal_inner<T>>(x);
-    Keeper<T> k = ConvertInterface<Keeper<T>>(l);
+    throughLocal_inner<T> l = global::go.golib.GoInterfaceConversion.As<throughLocal_inner<T>>(x);
+    Keeper<T> k = global::go.golib.GoInterfaceConversion.As<Keeper<T>>(l);
     return k.get();
 }
 

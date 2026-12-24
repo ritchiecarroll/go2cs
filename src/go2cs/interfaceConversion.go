@@ -983,7 +983,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 	}
 
 	if convertsAtRunTime {
-		return fmt.Sprintf("%s<%s>(%s)", v.golibCall("ConvertInterface"), interfaceTypeName, exprResult)
+		return fmt.Sprintf("global::go.golib.GoInterfaceConversion.As<%s>(%s)", interfaceTypeName, exprResult)
 	}
 
 	if recordableInterface && exprResult != "" {

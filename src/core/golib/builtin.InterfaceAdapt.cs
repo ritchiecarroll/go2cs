@@ -6,7 +6,6 @@
 
 using System;
 using System.ComponentModel;
-using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using go.golib;
 
@@ -57,25 +56,6 @@ public static partial class builtin
             else
                 return adapt(value);
         }
-    }
-
-    /// <summary>
-    /// Converts the Go interface value <paramref name="value"/> to the interface <typeparamref name="TTarget"/> where no
-    /// generated adapter can name the pair, since a type parameter of the enclosing function is part of it: nil stays
-    /// nil, and the dynamic value is found and converted as a type assertion does it.
-    /// </summary>
-    /// <typeparam name="TTarget">Target interface type.</typeparam>
-    /// <param name="value">Source interface value, whose Go type has every method of <typeparamref name="TTarget"/>.</param>
-    /// <returns><paramref name="value"/> as a <typeparamref name="TTarget"/>, or <c>null</c> for a nil interface.</returns>
-    [EditorBrowsable(EditorBrowsableState.Never)]
-    public static TTarget? ConvertInterface<[DynamicallyAccessedMembers(
-        DynamicallyAccessedMemberTypes.PublicMethods |
-        DynamicallyAccessedMemberTypes.PublicConstructors |
-        DynamicallyAccessedMemberTypes.PublicFields |
-        DynamicallyAccessedMemberTypes.NonPublicFields
-    )] TTarget>(object? value) where TTarget : class
-    {
-        return AdaptInterface(value, static source => source._<TTarget>());
     }
 
     /// <summary>

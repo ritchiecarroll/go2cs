@@ -194,7 +194,7 @@ VALUE-ADAPTER-CLOSED-GENERIC. Before it the cast spelled the source with its lis
 (`ifc_Getter<nint>ᴠNower`, CS1002), or wrote no record inside a generic function (CS0266). Population at the base:
 std 0 of 514 interface-sourced sites, behavioral 0 of 65; std aliases to generic interface instantiations 0. -->
 
-**A pair that no class can name is converted at run time.** Inside a generic function neither side of a conversion may name a type parameter in an assembly attribute, and some pairs are not open: an interface that is not generic to one that is (`footer` to `Pair[K, V]`), the same parameters in another order (`Pair[K, V]` to `Pair[V, K]`), and an interface declared in the generic function itself. The site then calls golib's `ConvertInterface<Pair<K, V>>(x)`, which keeps nil as nil and otherwise finds the value's own type and converts that, as a type assertion does. (Guarded by `GenericInterfaceConversion`, red at its base with `CS0246`.)
+**A pair that no class can name is converted at run time.** Inside a generic function neither side of a conversion may name a type parameter in an assembly attribute, and some pairs are not open: an interface that is not generic to one that is (`footer` to `Pair[K, V]`), the same parameters in another order (`Pair[K, V]` to `Pair[V, K]`), and an interface declared in the generic function itself. The site then calls golib's `GoInterfaceConversion.As<Pair<K, V>>(x)`, which keeps nil as nil and otherwise finds the value's own type and converts that, as a type assertion does. (Guarded by `GenericInterfaceConversion`, red at its base with `CS0246`.)
 
 Two rules govern how concrete implementation records are emitted:
 
