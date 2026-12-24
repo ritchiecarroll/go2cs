@@ -3328,6 +3328,7 @@ changes the announcement names.
 | e33a0eb1af | An array key of combined constants, and a pointer under a constraint that is an alias. |
 | 25fb8ab4f2 | A type over another package's struct with arrays and no exported field builds; the Caddy web server serves as in Go. |
 | 61937c67d5 | A struct without an array converts to and from a type parameter over struct types, as the Azure SDK does. |
+| 1047c9dba0 | A struct that embeds `testing.TB` builds, as a test double or ginkgo has it (broken only between releases). |
 
 ### Code that reads closer to Go
 
