@@ -2849,6 +2849,34 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				}
 			}
 
+			// The second value of a variadic parameter of a defined string type and those after it take no UTF-8 literal:
+			// joined literals and the empty one, which the literal pre-pass leaves uncast, are a bare C# string there.
+			if paramHasArg && funcSignature.Variadic() && i == params.Len()-1 && !callExprContext.hasSpreadOperator && isNamedStringType(paramType) {
+				for j := i + 1; j < len(callExpr.Args); j++ {
+					isConcat := isStringLiteralConcat(callExpr.Args[j])
+
+					if !isConcat && !isEmptyStringLiteral(callExpr.Args[j]) {
+						continue
+					}
+
+					if callExprContext.castArgToType == nil {
+						callExprContext.castArgToType = make(map[int]string)
+					}
+
+					if _, exists := callExprContext.castArgToType[j]; exists {
+						continue
+					}
+
+					callExprContext.castArgToType[j] = convertToCSTypeName(v.getAliasQualifiedTypeName(paramType, false))
+
+					if callExprContext.castArgViaGoString == nil {
+						callExprContext.castArgViaGoString = make(map[int]bool)
+					}
+
+					callExprContext.castArgViaGoString[j] = true
+				}
+			}
+
 			// The STRING twin of the numeric rule above (TS readiness C6+C12, COORD ruling A): an untyped string
 			// LITERAL bound to a TYPE-PARAMETER parameter of an INFERRED generic call, where go/types recorded a NAMED
 			// string type for it. `slices.Index(ps, "c")` with `ps []Path` (`type Path string`) emitted
@@ -5797,6 +5825,24 @@ func isStringLiteralConcat(expr ast.Expr) bool {
 	}
 
 	return literalsOnly(binary)
+}
+
+// isEmptyStringLiteral reports whether expr is `""`.
+func isEmptyStringLiteral(expr ast.Expr) bool {
+	literal, ok := ast.Unparen(expr).(*ast.BasicLit)
+
+	return ok && literal.Kind == token.STRING && len(literal.Value) == 2
+}
+
+// joinedLiteralsAsDefinedString sends joined string literals through golib's @string where target is a defined string type and
+// the place takes no UTF-8 literal, an element of a tuple: they render as a C# string, and C# goes from it to the type in two
+// steps, of which a conversion takes one.
+func joinedLiteralsAsDefinedString(target types.Type, expr ast.Expr, rendered string) string {
+	if !isNamedStringType(target) || !isStringLiteralConcat(expr) {
+		return rendered
+	}
+
+	return castOf("@string", rendered)
 }
 
 // genericInferenceArgCastType is untypedIntGenericArgCastType widened to the FOLDED constant
