@@ -118,9 +118,11 @@ type byDefined struct{ lib.Defined }
 		"reachedGeneric": "Getter", "reachedByAlias": "alias",
 		"byField": "wrap wrap", "byFieldBesideAPointer": "Direct", "byMethod": "wrap wrap", "byTwoFields": "wrap wrap other",
 		"byForeignField": "Failure", "Doc": "Holder Holder",
-		"byUnexportedMethod": "Sealed", "ambiguous": "", "nearerAlias": "alias",
-		// All of lib.Mark's methods are hidden: the record goes by the struct Mark, which embeds it, and there is no other way.
-		"byMember": "Mark", "byMemberBelow": "Mark", "byMemberPointer": "",
+		// Each of the interface's methods goes by the struct Sealed, lib's unexported one too.
+		"byUnexportedMethod": "Sealed Sealed", "ambiguous": "", "nearerAlias": "alias",
+		// All of lib.Mark's methods are hidden: the record goes by the struct Mark, which embeds it, where the name reaches it
+		// by value.
+		"byMember": "Mark", "byMemberBelow": "Mark", "byMemberPointer": "Mark",
 		// The entries of another package's unexported defined type are internal to it, and no forwarder can call them.
 		"byHiddenDefined": "", "byHiddenDefinedPointer": "", "byHiddenStruct": "OpenStruct", "byDefined": "Defined",
 	} {
@@ -178,6 +180,78 @@ type inPackage struct { option; own2 }
 	} {
 		if got := hasSecondProviderBeyondPackage(app.Scope().Lookup(name).Type(), []*types.Func{named.Method(0)}, app); got != want {
 			t.Errorf("%s: %v, want %v", name, got, want)
+		}
+	}
+}
+
+// A forwarder of another package's unexported method calls it on the struct's own embed, or asks the interface for it there.
+func TestHiddenMethodEntryOfEachKindOfEmbed(t *testing.T) {
+	lib, app := checkTwoPackages(t, `package lib
+
+type Span interface{ Name() string; span() }
+type Direct struct{ Span }
+type Deep struct{ Direct }
+type DeepPointer struct{ *Direct }
+type Defined Direct
+type Partial struct{ Span }
+func (Partial) Name() int { return 0 }
+type PartialPointer struct{ Span }
+func (*PartialPointer) Name() string { return "" }
+`, `package app
+
+import "lib"
+
+type own struct{ lib.Span }
+type ownDefined own
+type ownRival struct{ lib.Span }
+func (ownRival) span() {}
+
+type structs struct {
+	F1 own
+	F2 *own
+	F3 ownDefined
+	F4 ownRival
+	F5 lib.Direct
+	F6 *lib.Direct
+	F7 lib.Deep
+	F8 *lib.Deep
+	F9 lib.DeepPointer
+	F10 lib.Defined
+	F11 lib.Partial
+	F12 lib.PartialPointer
+	F13 *lib.PartialPointer
+}
+`)
+
+	span := lib.Scope().Lookup("Span").Type().Underlying().(*types.Interface)
+	hidden := span.Method(1)
+
+	if hidden.Name() != "span" {
+		t.Fatalf("the second method is %s", hidden.Name())
+	}
+
+	hops := app.Scope().Lookup("structs").Type().Underlying().(*types.Struct)
+
+	for i, want := range []hiddenEntry{
+		memberEntry, memberEntry, memberEntry, noHiddenEntry,
+		// lib's own forwarder on Deep is internal to its assembly, and Partial is no Span: nothing here can ask it for the method.
+		memberEntry, memberEntry, interfaceEntry, interfaceEntry, interfaceEntry, interfaceEntry,
+		noHiddenEntry, noHiddenEntry, interfaceEntry,
+	} {
+		var field *types.Var
+
+		for named := promotionNamed(hops.Field(i).Type()); field == nil; {
+			embedded := named.Underlying().(*types.Struct).Field(0)
+
+			if types.IsInterface(embedded.Type()) {
+				field = embedded
+			} else {
+				named = promotionNamed(embedded.Type())
+			}
+		}
+
+		if got := hiddenEntryOf(hops.Field(i), hidden, field, app); got != want {
+			t.Errorf("%s %s: entry %d, want %d", hops.Field(i).Name(), hops.Field(i).Type(), got, want)
 		}
 	}
 }

@@ -30,6 +30,7 @@ type promotedInterfaceForwarder struct {
 	structName    string
 	structAccess  string // the struct's own access (structGoAccess)
 	embedName     string
+	asInterface   string // the assertion that asks the embed's value for the interface, or ""
 	method        *types.Func
 	valueReceiver bool
 	promotedFrom  string // a [GoPromotedFrom] attribute naming the method's interface, or ""
@@ -1036,7 +1037,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 						// struct-embed promotion already has its extension, and an equal-depth
 						// collision resolves to nil (Go removed it; emitting would resurrect it —
 						// the JOB-010 direction).
-						provider, _, _ := types.LookupFieldOrMethod(declaredStructType, true, v.pkg, method.Name())
+						provider, _, _ := types.LookupFieldOrMethod(declaredStructType, true, method.Pkg(), method.Name())
 
 						providerFunc, isFunc := provider.(*types.Func)
 
@@ -1073,12 +1074,23 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 							}
 						}
 
+						promotedFrom := ""
+
+						if !method.Exported() && method.Pkg() != v.pkg {
+							if hasUnexportedRival(declaredStructType, method) {
+								continue
+							}
+
+							promotedFrom = v.promotedFromAttribute(fieldType)
+						}
+
 						v.promotedInterfaceForwarders = append(v.promotedInterfaceForwarders, promotedInterfaceForwarder{
 							structName:    structTypeName,
 							structAccess:  forwardedStructAccess(access, declaredStructType, structTypeName),
 							embedName:     embedName,
 							method:        method,
 							valueReceiver: valueReceiver,
+							promotedFrom:  promotedFrom,
 						})
 					}
 				}
@@ -1371,6 +1383,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 
 			for i, method := range deep.methods {
 				embedName := deepEmbedName
+				asInterface := ""
 
 				// The struct's own embed has the method: its declaration takes a forwarder or a record as this one does.
 				if deep.hops != nil {
@@ -1390,14 +1403,19 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 						continue
 					}
 
-					// An alias of a third package (`type Figure = api.Shape`) is a using of that package's, no type of its class.
-					promotedFrom = fmt.Sprintf("[global::%s.golib.GoPromotedFrom(typeof(global::%s.%s))] ", RootNamespace, RootNamespace, convertToCSTypeName(v.getFullyQualifiedTypeName(types.Unalias(deep.iface), false)))
+					promotedFrom = v.promotedFromAttribute(deep.iface)
+
+					if deep.hops != nil && hiddenEntryOf(deep.hops[i], method, deep.field, v.pkg) == interfaceEntry {
+						embedName = v.embedFieldAccess(deep.hops[i], declaredStructType, structTypeName)
+						asInterface = fmt.Sprintf("._<%s>()", v.rootedInterfaceName(deep.iface))
+					}
 				}
 
 				v.promotedInterfaceForwarders = append(v.promotedInterfaceForwarders, promotedInterfaceForwarder{
 					structName:    structTypeName,
 					structAccess:  forwardedStructAccess(access, declaredStructType, structTypeName),
 					embedName:     embedName,
+					asInterface:   asInterface,
 					method:        method,
 					valueReceiver: true,
 					promotedFrom:  promotedFrom,
@@ -1668,14 +1686,26 @@ func (v *Visitor) emitPromotedInterfaceForwarders(target *strings.Builder, mark 
 		}
 
 		if holder != "" {
-			v.writeStringLn(target, "internal static %s %s%s(/*this*/ %s%s)%s => recvᴛ.%s.%s(%s);", resultType, suffixBodyName(methodName), typeParams, receiverParameter, params, constraints, fwd.embedName, methodName, args)
+			v.writeStringLn(target, "internal static %s %s%s(/*this*/ %s%s)%s => recvᴛ.%s%s.%s(%s);", resultType, suffixBodyName(methodName), typeParams, receiverParameter, params, constraints, fwd.embedName, fwd.asInterface, methodName, args)
 			v.recordForwarderAttributed(receiver.Obj().Pos(), holder, access, false, resultType, methodName, fwd.method.Name(), typeParams, "this "+receiverParameter+params, constraints, fwd.method.Type().(*types.Signature), receiver.TypeParams(), fwd.promotedFrom)
 		} else {
-			v.writeStringLn(target, "%s%s%s static %s %s%s(this %s%s)%s => recvᴛ.%s.%s(%s);", fwd.promotedFrom, goNameAttr(fwd.method.Name(), methodName), access, resultType, methodName, typeParams, receiverParameter, params, constraints, fwd.embedName, methodName, args)
+			v.writeStringLn(target, "%s%s%s static %s %s%s(this %s%s)%s => recvᴛ.%s%s.%s(%s);", fwd.promotedFrom, goNameAttr(fwd.method.Name(), methodName), access, resultType, methodName, typeParams, receiverParameter, params, constraints, fwd.embedName, fwd.asInterface, methodName, args)
 		}
 	}
 
 	v.promotedInterfaceForwarders = v.promotedInterfaceForwarders[:mark]
+}
+
+// promotedFromAttribute marks a forwarder or an entry of an unexported method of another package with the interface that
+// it comes from, which is where golib's method-set probe reads the method's package.
+func (v *Visitor) promotedFromAttribute(iface types.Type) string {
+	return fmt.Sprintf("[global::%s.golib.GoPromotedFrom(typeof(%s))] ", RootNamespace, v.rootedInterfaceName(iface))
+}
+
+// rootedInterfaceName spells a named interface from the root namespace. An alias of a third package
+// (`type Figure = api.Shape`) is a using of that package's, no type of its class.
+func (v *Visitor) rootedInterfaceName(iface types.Type) string {
+	return fmt.Sprintf("global::%s.%s", RootNamespace, convertToCSTypeName(v.getFullyQualifiedTypeName(types.Unalias(iface), false)))
 }
 
 // namedTypeVisibleFrom reports whether package from can name the named type t: it is exported, or declared in from.
@@ -1693,6 +1723,7 @@ func namedTypeVisibleFrom(t types.Type, from *types.Package) bool {
 // that embedded field and whether those are all of them.
 type deepPromoted struct {
 	iface     types.Type
+	field     *types.Var
 	fieldName string
 	methods   []*types.Func
 	every     bool
@@ -1718,8 +1749,8 @@ type deepPromoted struct {
 // name, not an unexported field of another package (lib's `type B struct{ error }`). Go still promotes the methods where
 // it does not: `Doc{ Reader }` over `Reader{ io.Reader; N int }`, whose name Reader is the struct. Such an interface is
 // returned with hops, the struct's own embeds that Go goes through, each with the method in its own method set. An
-// unexported method of another package is left out there: only the interface can be asked for it. Where the interface has
-// no other method and the name selects a struct embed that has it (go.opentelemetry.io's `span{ noop.Span }` over
+// unexported method of another package is among them where a forwarder can reach it (hiddenEntryOf). Where the interface
+// has no other method and the name selects a struct embed that has it (go.opentelemetry.io's `span{ noop.Span }` over
 // `Span{ embedded.Span }`), the record stands: go2cs-gen calls the methods on that member.
 func deepPromotedInterfaces(structType types.Type, from *types.Package) []deepPromoted {
 	st, ok := structType.Underlying().(*types.Struct)
@@ -1776,7 +1807,7 @@ func deepPromotedInterfaces(structType types.Type, from *types.Package) []deepPr
 					method := underlying.Method(j)
 					hop := selectsThrough(structType, field, methodSet.Lookup(method.Pkg(), method.Name()))
 
-					if hop == nil || !reached && (!method.Exported() && method.Pkg() != from || hasOnlyHiddenEntries(hop, from)) {
+					if hop == nil || !reached && (hasOnlyHiddenEntries(hop, from) || !method.Exported() && method.Pkg() != from && hiddenEntryOf(hop, method, field, from) == noHiddenEntry) {
 						continue
 					}
 
@@ -1787,10 +1818,10 @@ func deepPromotedInterfaces(structType types.Type, from *types.Package) []deepPr
 					}
 				}
 
-				if len(through) > 0 {
-					found = append(found, deepPromoted{iface: fieldType, fieldName: field.Name(), methods: through, every: len(through) == underlying.NumMethods(), hops: hops})
-				} else if !reached && memberHasHiddenMethods(structType, selected, field, underlying, methodSet, from) {
-					found = append(found, deepPromoted{iface: fieldType, fieldName: field.Name(), member: true})
+				if !reached && memberHasHiddenMethods(structType, selected, field, underlying, methodSet, from) {
+					found = append(found, deepPromoted{iface: fieldType, field: field, fieldName: field.Name(), member: true})
+				} else if len(through) > 0 {
+					found = append(found, deepPromoted{iface: fieldType, field: field, fieldName: field.Name(), methods: through, every: len(through) == underlying.NumMethods(), hops: hops})
 				}
 			}
 		}
@@ -1814,6 +1845,59 @@ func hasOnlyHiddenEntries(hop *types.Var, from *types.Package) bool {
 	declaring := definedTypeDeclaringStruct(named.Origin(), nil)
 
 	return declaring != nil && declaring != named.Origin()
+}
+
+// hiddenEntry says how the struct that a hop embeds answers an unexported method of another package.
+type hiddenEntry int
+
+const (
+	noHiddenEntry  hiddenEntry = iota // it has no entry that a forwarder can call
+	memberEntry                       // a member or an extension method that this package can call
+	interfaceEntry                    // only the interface can be asked for it
+)
+
+// hiddenEntryOf returns how a forwarder of from reaches method, an unexported method of another package that hop, an
+// embed of a struct of from, promotes from the interface field below it. A struct of from has the method as a member, by
+// its Promoted record, or as an extension method, by a forwarder of its own; so has another package's struct that embeds
+// the interface itself and satisfies it by value. Any other struct of another package has an extension method internal to
+// its assembly: its interface is asked for the method, where Go says that it has it.
+func hiddenEntryOf(hop *types.Var, method *types.Func, field *types.Var, from *types.Package) hiddenEntry {
+	named := promotionNamed(hop.Type())
+
+	if named == nil {
+		return noHiddenEntry
+	}
+
+	st, ok := named.Underlying().(*types.Struct)
+
+	if !ok || hasUnexportedRival(named, method) {
+		return noHiddenEntry
+	}
+
+	declaring := definedTypeDeclaringStruct(named.Origin(), nil)
+	isDefined := declaring != nil && declaring != named.Origin()
+
+	if named.Obj().Pkg() == from {
+		if isDefined {
+			if _, ok := definedTypeEntryPath(named.Origin(), declaring, method); !ok {
+				return noHiddenEntry
+			}
+		}
+
+		return memberEntry
+	}
+
+	iface := field.Type().Underlying().(*types.Interface)
+
+	if !isDefined && slices.Contains(slices.Collect(st.Fields()), field) && types.Implements(named, iface) {
+		return memberEntry
+	}
+
+	if types.Implements(hop.Type(), iface) {
+		return interfaceEntry
+	}
+
+	return noHiddenEntry
 }
 
 // memberHasHiddenMethods reports whether selected, what the name of the embedded interface field selects on structType, is a
@@ -1977,14 +2061,21 @@ func selectsThrough(structType types.Type, field *types.Var, selection *types.Se
 // embedHopAccess spells the struct's own embed that a promoted forwarder calls a method on: the member as the struct
 // declares it, and the struct itself behind a pointer embed, which has the method where its box does not.
 func (v *Visitor) embedHopAccess(hop *types.Var, structType types.Type, structTypeName string) string {
+	name := v.embedFieldAccess(hop, structType, structTypeName)
+
+	if _, ok := types.Unalias(hop.Type()).(*types.Pointer); ok {
+		return name + ".Value"
+	}
+
+	return name
+}
+
+// embedFieldAccess spells the struct's own embed as the struct declares the member.
+func (v *Visitor) embedFieldAccess(hop *types.Var, structType types.Type, structTypeName string) string {
 	name := getCoreSanitizedIdentifier(hop.Name())
 
 	if structFieldDeclCollides(hop.Name(), structType, structTypeName) {
 		name = typeCollidingFieldName(name)
-	}
-
-	if _, ok := types.Unalias(hop.Type()).(*types.Pointer); ok {
-		return name + ".Value"
 	}
 
 	return name

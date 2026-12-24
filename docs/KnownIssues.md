@@ -2556,8 +2556,8 @@ declares the method (`v.(lib.I)`) works from go2cs 1.26.12.1. These still read f
   struct that has a method of that name still further down, from an interface: `struct { lib.DecodesBelow; own }`, where `own`
   embeds the type that has `Decode`, and in `lib` are `type DecodesBelow struct{ Decodes }` and
   `type Decodes struct{ Decoder }`, with `Decoder` an interface;
-- a type where one of the interface's unexported methods comes from an embedded interface and is the type's only method of
-  that name;
+- a type that has one of the interface's unexported methods from an embedded interface and another from an embedded
+  struct of `lib`'s: `struct { lib.A; lib.B }`, where `B` is an interface;
 - one of the three refused shapes above.
 
 A value of the first refused shape is worse off when your type has a method `m` of its own: the assertion is true and calls

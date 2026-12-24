@@ -2327,6 +2327,34 @@ A forwarder in the holder belongs to the struct's package, so an unexported meth
 not main's `localTagger`. A method Go leaves ambiguous at its depth gets nothing, as Go leaves it out of the method
 set.
 
+An unexported method of another package takes the same way, so that a wrapper named like the interface it embeds keeps
+all of it: `Outer{ Span }` over `Span{ trace.Span }`, whose interface embeds go.opentelemetry.io's `embedded.Span` with its
+`span()`. Without that forwarder `any(Outer{}).(trace.Span)` read false, unless some conversion in the program named the
+pair. The struct's own embed has the method where its type is one of this package's, or another package's struct that
+embeds the interface itself. In any other struct of another package the method is internal to that package's assembly, so
+the forwarder asks the interface for it, here for `Foreign{ wrap.Deep }`, wrap's `Deep{ Span }`:
+
+<!-- source: src/tests/Behavioral/SameNameWrapperHiddenMethod/main.cs.target:148 -->
+```csharp
+[global::go.GoPromoted(Depth = 3)] [global::go.golib.GoPromotedFrom(typeof(global::go.SameNameWrapperHiddenMethod.trace_package.Span))] internal static @string span(this ForeignDeep recvᴛ) => recvᴛ.Deep._<global::go.SameNameWrapperHiddenMethod.trace_package.Span>().span();
+```
+
+The attribute names the interface that the struct embeds. The method's package is that of the interface which declares
+it, that one or one that it embeds, and golib reads it there.
+
+Go tells `embedded`'s `span` from a `span` of your own package, and one struct can have both: `struct{ Outer; below }`, with
+a `func (below) span() string`. C# has room for one extension method of the name on the struct. It is your package's, the
+only one that your code can call, and the converter records the way to the other (`GoForeignPromotion`). A field `span` of
+your package is not hidden by the forwarder either.
+Guarded by `SameNameWrapperHiddenMethod` (sixty forms: value and pointer wrappers, another package's wrappers, defined types,
+fields and methods in the way, ties, and the same bare name in one's own package; compared with Go), the converter's
+`TestDeepInterfaceHasHopsWhereItsFieldNameDoesNotReachIt` and `TestHiddenMethodEntryOfEachKindOfEmbed`, and golib's
+`PromotedFromPackageTests`.
+<!-- P1, 2026-12-24, claude/p1-day-same-name-wrapper (COORD's J109; found in go.opentelemetry.io/otel's wrappers).
+     1.26.11.1 does not build the shape. What stays open is in Known issues, "Another package's unexported interface method,
+     met through an embedded struct, is refused": a struct with a rival of its own, asserted to an interface of a third
+     package over the declaring one, and a method set whose two unexported methods come from a struct and an interface. -->
+
 In a generic struct the record depends on the interface. One that does not name the struct's type parameters is recorded
 against the struct's definition, `GoImplement(typeof(outer<>), typeof(Namer), Promoted = true)`. One that does
 (`Getter[T]` below `outer[T]`) has no record, because an attribute cannot name `T`, so every method of it takes the

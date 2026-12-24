@@ -308,6 +308,8 @@ public static partial class TypeExtensions
     // embed, where a shallower embed supplies the interface's other methods, sits in the struct's method holder. For an
     // unexported method of another package it carries [GoPromotedFrom(typeof(Iface))], and its package is that
     // interface's: `partial{ ownOther; wrap }` satisfies ifacelib's `tagger` through the `tag` wrap's Hidden supplies.
+    // The interface named is the one the struct embeds; an interface that this one embeds may declare the method, and
+    // the package is then that interface's (go.opentelemetry.io's trace.Span has embedded.Span's `span`).
     private static bool UnexportedMethodPackageMatches(MethodInfo interfaceMethod, MethodInfo candidate)
     {
         string goName = GoNameAttribute.GoNameOf(interfaceMethod);
@@ -335,7 +337,7 @@ public static partial class TypeExtensions
 
         if (s_promotedFromPackages.GetOrAdd(candidate, static method =>
                 method.GetCustomAttributes(typeof(GoPromotedFromAttribute), inherit: false) is [GoPromotedFromAttribute from]
-                    ? from.Interface.DeclaringType
+                    ? DeclaringInterface(from.Interface, method.Name).DeclaringType
                     : null) is { } promotedFrom)
         {
             return promotedFrom;
@@ -355,6 +357,23 @@ public static partial class TypeExtensions
             return package;
 
         return s_promotedTwinPackages.GetOrAdd(candidate, static method => PromotedInterfaceMethodPackage(method)) ?? package;
+    }
+
+    // The interface that declares the method name: iface, or one it embeds; iface where none declares it.
+    private static Type DeclaringInterface(Type iface, string name)
+    {
+        const BindingFlags Declared = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
+
+        foreach (Type candidate in (Type[])[iface, .. iface.GetInterfaces()])
+        {
+            foreach (MethodInfo method in candidate.GetMethods(Declared))
+            {
+                if (string.Equals(method.Name, name, StringComparison.Ordinal))
+                    return candidate;
+            }
+        }
+
+        return iface;
     }
 
     private static readonly ConcurrentDictionary<Type, (Type? Package, bool MayHoldTwins)> s_promotedHostPackages = [];
