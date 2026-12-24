@@ -64,6 +64,26 @@ copy of the element.
 (Guarded by `TypeParamArrayLengths`: a
 local, a field, a pointer to the caller's array, a captured parameter, a slice of arrays and field chains, values vs Go.)
 
+### The address of an element of a type-parameter slice
+
+`p := &s[2]` with `[S ~[]E]` names the element in the slice's own storage, as a plain slice's does, by `Ꮡ(s, 2)`:
+
+<!-- source: src/tests/Behavioral/TypeParamSliceElementAddress/main.cs.target:17-22 -->
+```csharp
+internal static void elem<S, E>(S s, E v)
+    where S : /* ~[]E */ ISlice<E>, ISupportMake<S>, ISliceWrap<S, E>, new()
+{
+    var p = Ꮡ(s, 2);
+    p.ValueSlot = v.ΔCopy();
+}
+```
+
+A field below the element (`&s[1].Y`), a method value or deferred call on it (`s[1].Inc`), and an element or slice of an
+array inside it (`&s[1][2]`, `s[1][:2]`) start from the same address. The underlying type of a type parameter is its
+constraint and not a slice, so every place that asks for a slice asks `isTypeParamSlice` (`convUnaryExpr.go`) too.
+`Ꮡ(s[2])` would box a copy of the element: writes through the pointer were lost without a message.
+(Guarded by `TypeParamSliceElementAddress`, values vs Go.)<!-- 2026-12-24: std with its tests has no such address (0 of 17,861 uses over an index). -->
+
 ## A type set of COMPOSITE terms lifts nothing — the union survives only as a comment
 
 The array-core entry above is one SHAPE of a wider rule; `runtime/pprof`'s

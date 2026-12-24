@@ -1313,6 +1313,11 @@ func (v *Visitor) exprIsIndexableElement(indexExpr *ast.IndexExpr) bool {
 		return true
 	}
 
+	// A type parameter's slice, `s[i]` with `[S ~[]E]`, for the same reason: its element's address is `Ꮡ(s, i)`.
+	if v.isTypeParamSlice(indexExpr.X) {
+		return true
+	}
+
 	switch t := baseType.Underlying().(type) {
 	case *types.Slice, *types.Array:
 		return true
