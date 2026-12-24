@@ -2812,8 +2812,21 @@ public static partial class GoReflect
             return (null, null);
 
         // A declared func's directions have a record, and a func literal states its own ([return: GoSigDims("func(<-)")]).
-        (GoChanDir[]? ins, GoChanDir[]? outs) recorded = MethodSigChanDirs(method);
+        (GoChanDir[]? ins, GoChanDir[]? outs) recorded = recordedChanDirs(method);
         return recorded is (null, null) && recordedParamSigs(method) is { } sig ? (sig.InDirs, sig.OutDirs) : recorded;
+    }
+
+    // MethodSigChanDirs of a method, or of the declared one a forwarder stands for (recordedMethod), whose receiver can be
+    // another type: the parameters are the last ones of both.
+    private static (GoChanDir[]? ins, GoChanDir[]? outs) recordedChanDirs(MethodInfo? method)
+    {
+        (GoChanDir[]? ins, GoChanDir[]? outs) own = MethodSigChanDirs(method);
+
+        if (own is not (null, null) || method is null || recordedMethod(method) is var recorded && recorded == method)
+            return own;
+
+        (GoChanDir[]? ins, GoChanDir[]? outs) = MethodSigChanDirs(recorded);
+        return (ins is null ? null : alignToEnd(ins, method.GetParameters().Length), outs);
     }
 
     /// <summary>
@@ -2826,7 +2839,7 @@ public static partial class GoReflect
         Delegate callee = GoFuncPair.Underlying(func);
         MethodInfo method = s_boundMethods.TryGetValue(callee, out MethodInfo? bound) ? bound : callee.Method;
         MethodInfo recorded = recordedMethod(method);
-        GoChanDir[]? dirs = MethodSigChanDirs(method).ins ?? MethodSigChanDirs(recorded).ins ?? recordedParamSigs(method)?.InDirs;
+        GoChanDir[]? dirs = recordedChanDirs(method).ins ?? recordedParamSigs(method)?.InDirs;
 
         // A declared func or method, and an interface's, has a record when one of its channels has a direction. The class of
         // a package is static; a lambda's, and an adapter's, is not.
@@ -2857,7 +2870,7 @@ public static partial class GoReflect
     /// </summary>
     public static (GoChanDir[]? ins, GoChanDir[]? outs) MethodChanDirs(Type? t, int index)
     {
-        return MethodSigChanDirs(MethodAt(t, index).Method);
+        return recordedChanDirs(MethodAt(t, index).Method);
     }
 
     /// <summary>

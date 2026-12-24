@@ -3763,6 +3763,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckReflectFuncOfUndeclared() => CheckTarget("ReflectFuncOfUndeclared");
 
     [TestMethod]
+    public void CheckReflectFuncTypeIdentity() => CheckTarget("ReflectFuncTypeIdentity");
+
+    [TestMethod]
     public void CheckReflectFuncTypeStringDims() => CheckTarget("ReflectFuncTypeStringDims");
 
     [TestMethod]

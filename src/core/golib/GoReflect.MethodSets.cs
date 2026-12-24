@@ -638,10 +638,7 @@ public static partial class GoReflect
 
         nint[]?[]? dims = recordedParamDims(method);
         GoSigDims? nested = recordedParamSigs(method);
-        (GoChanDir[]? ins, GoChanDir[]? outs) = MethodSigChanDirs(method);
-
-        if (ins is null && outs is null)
-            (ins, outs) = MethodSigChanDirs(recordedMethod(method));
+        (GoChanDir[]? ins, GoChanDir[]? outs) = recordedChanDirs(method);
 
         GoSigDims signature = new(dims is null ? null : alignToEnd(dims, count), nested?.Outs, nested?.NestedIns is null ? null : alignToEnd(nested.NestedIns, count),
             nested?.NestedOuts, ins is null ? null : alignToEnd(ins, count), outs);
