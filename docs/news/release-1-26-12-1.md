@@ -157,6 +157,14 @@ well-known modules.
   shift stored in a variable first, or an expression assigned to an `int64`, was right.
   <!-- Train 39, merge d010755862 (row 267); row ShiftBoundedCountWidth. The published 1.26.11.1 gives the wrong number
        (probe sh1, four of its seven lines, linux, 2026-12-23). -->
+- **A conversion that changes nothing keeps its parentheses.** With `d` a `time.Duration` already,
+  `time.Duration(d + time.Second) * 2` gave `d + time.Second*2`: 1m32s for a `d` of 1m30s, where Go gives 3m2s. It concerned
+  a conversion of an expression to the defined number type that it has, used under an operator, as a method's receiver or in
+  another conversion. As a value of its own, and with a value of another type inside, such as `time.Duration(n+1) * time.Second`,
+  it was right.
+  <!-- Train 39, claude/c1-jan-identity-conversion b66a3f35e0 (row 399, C1). The published 1.26.11.1 writes the same text
+       (C1 20261224T055831Z). Probe idc, 17 lines, 12 of them wrong before. In the standard library three such conversions,
+       none under an operator; none under an operator in about 1,450 packages of modules (C1). -->
 - **A sum of small constants is cut to its type before a shift.** `int((uint8(200) + uint8(50)) << n)` gave 500 with `n` 1,
   where Go gives 244. It concerned a constant expression of `int8`, `uint8`, `int16` or `uint16` written with conversions and
   shifted by a variable. One conversion alone, `uint8(200) << n`, a declared constant and variables were right.
@@ -2572,6 +2580,7 @@ changes the announcement names.
 | 250d35f1ac | A sum of a defined unsigned type and a constant shift wraps at the width of the type. |
 | d85dbb94dc | A nil slice of a type without a size, such as `[]struct{}`, stays nil when it is sliced. |
 | 48dfd512b0, c39c397647 | A `switch` without a value runs no second clause below a `fallthrough`. |
+| b66a3f35e0 | `time.Duration(d + s) * 2` with `d` and `s` of that type already keeps the parentheses of the conversion it drops. |
 | 1e7fe83ee9 | A constant sum of `int8`, `uint8`, `int16` or `uint16` conversions is cut to its type before a shift by a variable; a constant beyond 32 bits of a type defined over `int` keeps its type in an interface. |
 
 ### `reflect` and `unsafe`
