@@ -1985,6 +1985,9 @@
     <Project Path="tests/Behavioral/SameNameDeepInterfaceEmbed/SameNameDeepInterfaceEmbed.csproj" />
     <Project Path="tests/Behavioral/SameNameDeepInterfaceEmbed/lib/SameNameDeepInterfaceEmbed.lib.csproj" />
     <Project Path="tests/Behavioral/SameNameDeepInterfaceEmbed/shapes/SameNameDeepInterfaceEmbed.shapes.csproj" />
+    <Project Path="tests/Behavioral/SameNamedImportAlias/SameNamedImportAlias.csproj" />
+    <Project Path="tests/Behavioral/SameNamedImportAlias/ersatz/SameNamedImportAlias.ersatz.csproj" />
+    <Project Path="tests/Behavioral/SameNamedImportAlias/other/ersatz/SameNamedImportAlias.other.ersatz.csproj" />
     <Project Path="tests/Behavioral/SameNameInterfaceEmbed/SameNameInterfaceEmbed.csproj" />
     <Project Path="tests/Behavioral/SameNameInterfaceEmbed/shapes/SameNameInterfaceEmbed.shapes.csproj" />
     <Project Path="tests/Behavioral/SameNameInterfaceEmbed/wire/SameNameInterfaceEmbed.wire.csproj" />
