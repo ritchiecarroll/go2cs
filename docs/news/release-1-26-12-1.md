@@ -1619,10 +1619,11 @@ group, which go2cs refuses by name.
   made each file of a small test site byte for byte as Go's hugo does.
   <!-- hugo v0.165.0, windows/amd64 (R, 20261224T164317Z, from the packages 1.26.12.1-ci.51582481836 with row 480, r-ent, and row 495,
        r-later-struct): 495 projects, no build error, a site of 14 files. Its own unit tests have not been run converted. -->
-- **traefik runs, after some changes to its C# by hand.** Its 1,418 packages convert, 17 of them need a change before they
-  build, and one more needs a function written by hand before the program starts; then its help text, and its answers as a
-  proxy in front of a small web server, are the same as Go's.
-  <!-- github.com/traefik/traefik/v3 v3.7.16, linux/amd64, Debug (P1, 20261224T045141Z). Converted at pass 70 of train 39,
+- **traefik runs, after some changes to its C# by hand.** Its core, 1,418 packages without the DNS providers of its ACME
+  library, converts; 17 of them needed a change before they built, and one more a function written by hand before the program started; then
+  its help text, and its answers as a proxy in front of a small web server, were the same as Go's.
+  <!-- github.com/traefik/traefik/v3 v3.7.16, linux/amd64, Debug (P1, 20261224T045141Z; corrected 20261224T183905Z: the whole program is 2,384
+       packages, all convert at 4fd8b1ce93, its build was running then). Converted at pass 70 of train 39,
        built with golib and the generator of f335ab415f. 19 packages were changed by hand; rows 373 and 378 cure two of them
        (feature/ec2/imds, etcd's transport), so 17 are left: gateway-api's typed clients (5), wasi-go (4), wazergo (2),
        influxdb-client-go (2), go-github, nomad/api, yaegi's stdlib and the fork of gorilla/mux. The function: the cpuid of
