@@ -503,6 +503,7 @@
     <None Include="$(MSBuildThisFileDirectory)goSegmentRootShadow_test.go" />
     <None Include="$(MSBuildThisFileDirectory)goStmtReceiverBoxMethodGroup_test.go" />
     <None Include="$(MSBuildThisFileDirectory)goTypeMarker_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)guardedBoolDeref_test.go" />
     <None Include="$(MSBuildThisFileDirectory)godebugDefault.go" />
     <None Include="$(MSBuildThisFileDirectory)godebugDefault_test.go" />
     <None Include="$(MSBuildThisFileDirectory)golibCall.go" />
