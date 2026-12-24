@@ -14,9 +14,9 @@ using reflect = reflect_package;
 using strconv = strconv_package;
 using strings = strings_package;
 using testing = testing_package;
-using encoding = encoding_package;
 using go.encoding;
 using static go.net.url_package;
+using Δencoding = encoding_package;
 
 partial class url_internal_test_package {
 
