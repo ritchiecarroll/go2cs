@@ -448,6 +448,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckCallerLineStackLocal() => CheckTarget("CallerLineStackLocal");
 
     [TestMethod]
+    public void CheckCallersBelowMain() => CheckTarget("CallersBelowMain");
+
+    [TestMethod]
     public void CheckCallerViaCallDepth() => CheckTarget("CallerViaCallDepth");
 
     [TestMethod]
