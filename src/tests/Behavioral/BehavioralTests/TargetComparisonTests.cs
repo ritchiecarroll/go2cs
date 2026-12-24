@@ -4762,6 +4762,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckSelfConstrainedInterfaceValue() => CheckTarget("SelfConstrainedInterfaceValue");
 
     [TestMethod]
+    public void CheckTypeLiteralConstraint() => CheckTarget("TypeLiteralConstraint");
+
+    [TestMethod]
     public void CheckUnsafeSliceArrayPointer() => CheckTarget("UnsafeSliceArrayPointer");
 
     [TestMethod]

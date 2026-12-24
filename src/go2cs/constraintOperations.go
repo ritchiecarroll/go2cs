@@ -410,6 +410,11 @@ func (v *Visitor) exprIsTypeConstraint(expr ast.Expr) (bool, int) {
 		// If it's a binary expression with | operator, it's a union type constraint
 		return t.Op == token.OR, 0
 
+	case *ast.ArrayType, *ast.MapType, *ast.ChanType, *ast.FuncType, *ast.StructType:
+		// Any other type literal that stands alone (`interface{ []byte }`, no tilde and no union) is a term as well.
+		// It was emitted as a base of the interface, `slice<byte>` (CS0527).
+		return true, 0
+
 	case *ast.StarExpr:
 		// A pointer type literal (`interface{ *T }`) is a type-set term, not an embeddable
 		// interface — without this it rode the embedded-interface path and emitted an interface
@@ -556,7 +561,7 @@ func (v *Visitor) getConstraintTypeSetFromExpr(expr ast.Expr) hashset.HashSet[Co
 			}
 
 		// Handle composite types in AST directly
-		case *ast.StarExpr, *ast.ArrayType, *ast.ChanType, *ast.StructType:
+		case *ast.StarExpr, *ast.ArrayType, *ast.ChanType, *ast.StructType, *ast.MapType, *ast.FuncType:
 			// If we encounter one of these directly in the AST, try to get its type
 			if typeInfo := v.info.TypeOf(t); typeInfo != nil {
 				results = append(results, typeInfo)
