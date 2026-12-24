@@ -767,6 +767,10 @@ type Visitor struct {
 	// operandTemps maps each call or receive the current statement hoisted into its prelude to the temp that holds
 	// its result (operandOrder.go); convExpr renders the temp in its place.
 	operandTemps map[ast.Expr]string
+
+	// spanOperandTemps tells, by temp name, whether a hoisted operand is a string literal sliced in place, a
+	// ReadOnlySpan<byte> that an append takes with no spread marker (isSlicedU8StringLiteral).
+	spanOperandTemps map[string]bool
 	// operandOrderCall is the call of the go or defer statement being ordered (beginCallOperandOrder), whose callee and
 	// arguments are the statement's operands.
 	operandOrderCall *ast.CallExpr
