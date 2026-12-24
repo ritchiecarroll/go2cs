@@ -42,11 +42,11 @@ func typeParamStructCore(t types.Type) *types.Struct {
 	return core
 }
 
-// oneStructTerm reports whether every term of a type parameter's constraint is over one struct type.
+// oneStructTerm reports whether a type parameter's constraint has one term, and that over a struct type.
 func oneStructTerm(tp *types.TypeParam) bool {
 	_, isStruct := compositeCoreType(tp).(*types.Struct)
 
-	return isStruct
+	return isStruct && len(typeParamTermTypes(tp)) == 1
 }
 
 // typeParamStructLit renders `T{X: 5}` for a type parameter over a struct type. C# constructs a type parameter only
