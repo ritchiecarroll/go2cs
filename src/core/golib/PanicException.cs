@@ -51,6 +51,14 @@ public class PanicException(object? state, Exception? innerException = null) :
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     internal bool Recovered { get; set; }
 
+    /// <summary>
+    /// The <c>runtime.Goexit</c> whose deferred call raised this panic, or the panic it replaced: this panic's unwind has
+    /// taken the Goexit's place. A panic does not end a Goexit, so the frame that recovers this one raises it again
+    /// (<see cref="GoFrame.Run"/>). Null for a panic that overtook none, and once the Goexit goes on.
+    /// </summary>
+    [DebuggerBrowsable(DebuggerBrowsableState.Never)]
+    internal GoexitException? Overtaken { get; set; }
+
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     private string? m_message;
 

@@ -1920,42 +1920,6 @@ a name are numbered as Go numbers them, kept loops included, so only the kept bo
 In go2cs 1.26.12.1, only the kept loops differ. In go2cs 1.26.11.1 every range-over-func loop takes the `foreach`
 form, so every loop body reports the enclosing function.
 
-## <a id="a-panic-recovered-further-out-ends-a-runtimegoexit"></a>A panic recovered further out ends a `runtime.Goexit` {#a-panic-recovered-further-out-ends-a-runtimegoexit}
-<!-- 2026-12-24 (COORD): random nests of defer, panic, recover and Goexit, 900 functions, six of them off; the reduced program,
-     beside go1.26.12, windows/amd64, in 1.26.11.1 and at af362c6189: outer "returned", Go "exited". Right in both: the panic
-     recovered in the function that calls Goexit, and in the deferred call itself; a Goexit in a deferred call; the
-     workaround. January's list, J116. -->
-**Symptom.** A function calls `runtime.Goexit`, one of its deferred calls panics, and a function further out recovers that
-panic. Go then goes on with the `Goexit`: the goroutine runs its remaining deferred calls and ends. go2cs returns from the
-function that recovered, and the goroutine goes on after the call. Nothing reports the difference.
-
-```go
-func inner() {
-	defer func() { panic("x") }()
-	runtime.Goexit()
-}
-
-func outer() {
-	defer func() { recover() }()
-	inner()
-}
-
-go func() {
-	outer()
-	fmt.Println("Go does not get here")
-}()
-```
-
-**What is right.** A panic that the function calling `Goexit` recovers itself, or that the deferred call recovers itself: the
-`Goexit` goes on, as in Go.
-
-**Cause.** A `Goexit` unwinds as an exception, and the panic that leaves the function takes its place.
-
-**Workaround.** Recover the panic in the function that calls `runtime.Goexit`, or call it again where you recover:
-`if r := recover(); r != nil { …; runtime.Goexit() }`.
-
-go2cs 1.26.11.1 does the same.
-
 ## <a id="caller-depth-through-an-inlined-local-function"></a>A caller depth counted through inlined functions can land one or more frames off {#caller-depth-through-an-inlined-local-function}
 
 <!-- 2026-12-20 lane G: client-go v0.37.0 rest, TestRequestLogging (io-reader, output, truncate, warnings), linux-x64,
