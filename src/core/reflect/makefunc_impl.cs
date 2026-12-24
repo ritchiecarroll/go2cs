@@ -226,7 +226,7 @@ private static object? marshalMakeFuncResult(Value result, System.Type want, GoC
         throw panic("reflect: function created by MakeFunc returned value obtained from unexported field");
     }
     if (!marshalIntoSlot(result, want, out object? marshalled, wantDir)) {
-        throw panic("reflect.MakeFunc: value of type " + GoReflect.GoTypeName(result.live?.GetType()) +
+        throw panic("reflect.MakeFunc: value of type " + sourceTypeName(result) +
                     " is not assignable to type " + GoReflect.GoTypeName(want));
     }
     return marshalled;
