@@ -469,3 +469,33 @@ func TestRangeOverATypeParameterValueCountsAsKeptOther(t *testing.T) {
 		t.Errorf("want no loop kept for a defer or a park, got %d", kept)
 	}
 }
+
+// `for x = range seq` assigns to x before the state check, as Go's rewrite does: a seq that goes on after the loop ended has
+// changed x by the time its call panics. The row RangeFuncAssignVars (goeson.go) has the output.
+func TestARangeOverFuncAssignsBeforeTheCheck(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/fieldaccess\n\ngo 1.24\n")
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
+
+func seq(yield func(int) bool) { yield(1) }
+
+func main() {
+	var x int
+	for x = range seq {
+		break
+	}
+	println(x)
+}
+`)
+
+	cs := strings.Join(strings.Fields(readGenerated(t, filepath.Join(convertFieldAccessModule(t, root), "main.cs"))), " ")
+	parameter, state := "p"+TempVarMarker+"1", "range"+TempVarMarker+"1"
+
+	if want := "x = " + parameter + "; " + state + ".Enter(); return " + state + ".Break();"; !strings.Contains(cs, want) {
+		t.Errorf("want %q in:\n%s", want, cs)
+	}
+}
