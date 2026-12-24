@@ -1614,8 +1614,8 @@ group, which go2cs refuses by name.
        does not build bbolt (CS0234, probe rbolt, linux, 2026-12-23). P1 ran bbolt v1.5.1 and etcd v3.7.5 on linux/amd64
        beside Go, and gave the two limits. A small program that writes a database, opens it again and reads it prints what
        Go prints (probe rbolt, linux).
-       From packages, 1.26.12.1-ci.51582481836: P1, 2026-12-24 14:40Z, one node over its HTTP gateway, 28 requests byte for byte Go's but
-       for a random token. -->
+       From packages, 1.26.12.1-ci.51582481836: P1, 2026-12-24 14:40Z, one node over its HTTP gateway, 28 requests, the same answers but
+       for a random token; again from ci.51628934476, 33 checks, 19:25Z (the spaces after commas are protobuf's own coin toss). -->
 - **hugo builds whole and writes the same site.** `github.com/gohugoio/hugo`, 510 packages with what it imports and no change by hand,
   made each file of a small test site byte for byte as Go's hugo does.
   <!-- hugo v0.165.0, windows/amd64 (R, 20261224T164317Z, from the packages 1.26.12.1-ci.51582481836 with row 480, r-ent, and row 495,
@@ -1794,8 +1794,8 @@ group, which go2cs refuses by name.
   <!-- Train 39, 5a4fa45981 (row 506, claude/p2-day-label-scope 61ab7d089f, P2, h4); row GotoLoopVariables (scope.go). CS0136 before, in 1.26.11.1 too. -->
 - A method promoted from an embedded generic type stays callable from another package where the type argument comes from a third one,
   `Branches.GetItems()` over `type BranchesContext struct{ *FilteredListViewModel[*models.Branch] }`. `lazygit` builds with no error.
-  <!-- Train 39, 164d4454d9 (row 508, claude/h-witness-promoted-scope 5a6af47cd0, H); row WitnessTypeOwnConstraint (lists.go). CS1929; the forwarder was
-       internal since f335ab415f, in no release. -->
+  <!-- Train 39, 164d4454d9 (row 508, claude/h-witness-promoted-scope 5a6af47cd0, H); row WitnessTypeOwnConstraint (lists.go). CS1929; an old
+       fault: lazygit needed 12 lines by hand for it on the 23rd (H, 20261224T041250Z). -->
 - `github.com/nats-io/nats.go` builds and runs: publish, subscribe, request, timeouts and drain. A type of a package that is named
   like something in go2cs's runtime, nats.go's `builtin` or a package `slice`, can be stored in an interface.
   <!-- Train 39, claude/c5-adapter-reserved-package 1544f3a918 (row 451, C5); row AdapterOfReservedNamePackage. nats.go v1.56.0
