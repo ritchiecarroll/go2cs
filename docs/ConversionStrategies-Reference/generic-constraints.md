@@ -1336,7 +1336,7 @@ public static ж<Holder<S, SΔLabeler>> Hold<S, SΔBoth, SΔLabeler>(params vari
 
 An importer names the same type, so an assertion on the result holds:
 
-<!-- source: src/tests/Behavioral/WitnessTypeOwnConstraint/main.cs:80 -->
+<!-- source: src/tests/Behavioral/WitnessTypeOwnConstraint/main.cs:82 -->
 ```csharp
     var (h, same) = a._<ж<lib.Holder<tag, lib.LabelerΔshapeDyn<tag>>>>(ᐧ);
 ```
@@ -1369,7 +1369,7 @@ type pipe interface {
 
 The converted interface declares such a method once more, and so does its witness interface:
 
-<!-- source: src/tests/Behavioral/WitnessTypeOwnConstraint/package_info.cs:177 -->
+<!-- source: src/tests/Behavioral/WitnessTypeOwnConstraint/package_info.cs:180 -->
 ```csharp
 internal interface pipeΔshape<T> : sourceΔshape<T>, sinkΔshape<T> { new static abstract error Close(T self); }
 ```
