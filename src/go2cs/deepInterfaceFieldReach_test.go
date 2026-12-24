@@ -57,6 +57,13 @@ type Box struct{ hidden }
 type Direct struct{ Pair }
 type Failure struct{ error }
 type Sealed interface{ Name() string; sealed() }
+type Mark interface{ mark() }
+type base struct{ error }
+type hiddenDefined base
+type Open = hiddenDefined
+type hiddenStruct struct{ error }
+type OpenStruct = hiddenStruct
+type Defined base
 `, `package app
 
 import "lib"
@@ -95,6 +102,15 @@ type nearerAlias struct { deeperWrap; aliasWrap }
 type Holder struct{ Pair3 }
 type Pair3 struct{ lib.Pair }
 type Doc struct { Holder; Pair int }
+
+type Mark struct{ lib.Mark }
+type byMember struct{ Mark }
+type byMemberBelow struct{ byMember }
+type byMemberPointer struct{ *Mark }
+type byHiddenDefined struct{ lib.Open }
+type byHiddenDefinedPointer struct{ *lib.Open }
+type byHiddenStruct struct{ lib.OpenStruct }
+type byDefined struct{ lib.Defined }
 `)
 
 	for name, want := range map[string]string{
@@ -103,6 +119,10 @@ type Doc struct { Holder; Pair int }
 		"byField": "wrap wrap", "byFieldBesideAPointer": "Direct", "byMethod": "wrap wrap", "byTwoFields": "wrap wrap other",
 		"byForeignField": "Failure", "Doc": "Holder Holder",
 		"byUnexportedMethod": "Sealed", "ambiguous": "", "nearerAlias": "alias",
+		// All of lib.Mark's methods are hidden: the record goes by the struct Mark, which embeds it, and there is no other way.
+		"byMember": "Mark", "byMemberBelow": "Mark", "byMemberPointer": "",
+		// The entries of another package's unexported defined type are internal to it, and no forwarder can call them.
+		"byHiddenDefined": "", "byHiddenDefinedPointer": "", "byHiddenStruct": "OpenStruct", "byDefined": "Defined",
 	} {
 		var got []string
 

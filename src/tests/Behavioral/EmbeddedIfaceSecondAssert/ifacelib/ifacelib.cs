@@ -1,4 +1,5 @@
 global using Figure = go.EmbeddedIfaceSecondAssert.shapes_package.Shape;
+global using Open = go.EmbeddedIfaceSecondAssert.ifacelib_package.hidden;
 
 namespace go.EmbeddedIfaceSecondAssert;
 
@@ -54,5 +55,21 @@ partial struct Option {
 partial struct Word /*@string*/;
 
 internal static @string Entry⁔(/*this*/ Word w) { return "entry "u8 + ((@string)w); }
+
+public partial struct cause {
+    /*embed*/ internal error error;
+}
+
+public partial struct hidden /*cause*/;
+
+// Go method set entry for 'hidden.Error()', which cause promotes from an embedded field; hidden is defined over it.
+internal static @string Error⁔(/*this*/ hidden recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<hidden, cause>(ref recvᴛ).error.Error();
+
+partial struct Shown /*cause*/;
+
+// Go method set entry for 'Shown.Error()', which cause promotes from an embedded field; Shown is defined over it.
+internal static @string Error⁔(/*this*/ Shown recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<Shown, cause>(ref recvᴛ).error.Error();
+
+public static (Open, Shown) NewCauses(error err) { return (new Open(new cause(err)), new Shown(new cause(err))); }
 
 } // end ifacelib_package

@@ -398,6 +398,22 @@ internal static void describe(@string label, any v) {
     }}
 }
 
+partial struct overOpen {
+    /*embed*/ public ifacelibꓸOpen Open;
+}
+
+partial struct overOpenPointer {
+    /*embed*/ public ж<ifacelibꓸOpen> Open;
+}
+
+partial struct overShown {
+    /*embed*/ public EmbeddedIfaceSecondAssert.ifacelib_package.Shown Shown;
+}
+
+// Go method set entry for the promoted 'Shown.Error()' - selected through an interface embedded
+// below a struct embed of overShown; the struct or a shallower embed supplies its other methods.
+[global::go.GoPromoted(Depth = 2)] internal static @string Error(this overShown recvᴛ) => recvᴛ.Shown.Error();
+
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly @string highˢ = "high"u8;
 private static readonly @string lowˢ = "low"u8;
@@ -567,6 +583,10 @@ internal static void main() {
     fmt.Println("NV Namer", ok, evalᴛ4);
     (_, ok) = e._<main_typeᴛ2>(ᐧ);
     fmt.Println("NV Missing", ok);
+
+    ref var open = ref heap<ifacelibꓸOpen>(out var Ꮡopen);
+    (open, var shown) = ifacelib.NewCauses(errors.New("a cause"));
+    fmt.Printf("%T %T %s\n"u8, new overOpen(open), new overOpenPointer(Ꮡopen), new overShown(shown).Shown.Error());
 }
 
 } // end main_package

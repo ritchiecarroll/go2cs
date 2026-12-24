@@ -31,6 +31,7 @@ using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 [assembly: GoTypeAlias("Figure", "go.EmbeddedIfaceSecondAssert.shapes_package.Shape")]
+[assembly: GoTypeAlias("Open", "go.EmbeddedIfaceSecondAssert.ifacelib_package.hidden")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -49,6 +50,7 @@ using System.Runtime.CompilerServices;
 [assembly: GoImplement<Option, Registry>]
 [assembly: GoImplement<Word, Registry>(Pointer = true)]
 [assembly: GoImplement<Word, Registry>]
+[assembly: GoImplement<cause, error>(Promoted = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -62,7 +64,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("ifacelib.go", "ifacelib.cs", "ABoogpiCgqbslAALEg==")]
+[assembly: GoPositionMap("ifacelib.go", "ifacelib.cs", "ABsogpiCgqbslAALEgAPGA==")]
 // </GoSourcePositionMaps>
 
 namespace go.EmbeddedIfaceSecondAssert;
@@ -86,7 +88,10 @@ public static partial class ifacelib_package
     public partial struct Failure {}
     public partial struct Impl {}
     public partial struct Option {}
+    public partial struct Shown {}
     public partial struct Word {}
+    public partial struct cause {}
+    public partial struct hidden {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -108,7 +113,9 @@ public static partial class ifacelib_package
 // <MethodHolders>
 [GoMethodHost(typeof(ifacelib_package.Failure)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class ifacelibᴛFailure;
 [GoMethodHost(typeof(ifacelib_package.Impl)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class ifacelibᴛImpl;
+[GoMethodHost(typeof(ifacelib_package.Shown)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class ifacelibᴛShown;
 [GoMethodHost(typeof(ifacelib_package.Word)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class ifacelibᴛWord;
+[GoMethodHost(typeof(ifacelib_package.hidden)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class ifacelibᴛhidden;
 // </MethodHolders>
 
 // A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
@@ -123,7 +130,13 @@ partial class ifacelibᴛImpl {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string tag(this Impl i) => ifacelib_package.tag⁔(i);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Other(this Impl i) => ifacelib_package.Other⁔(i);
 }
+partial class ifacelibᴛShown {
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Error(this Shown recvᴛ) => ifacelib_package.Error⁔(recvᴛ);
+}
 partial class ifacelibᴛWord {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Entry(this Word w) => ifacelib_package.Entry⁔(w);
+}
+partial class ifacelibᴛhidden {
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Error(this hidden recvᴛ) => ifacelib_package.Error⁔(recvᴛ);
 }
 // </MethodForwarders>

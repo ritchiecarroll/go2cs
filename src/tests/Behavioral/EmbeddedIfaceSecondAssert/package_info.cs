@@ -11,6 +11,7 @@
 
 // <ImportedTypeAliases>
 global using ifacelibꓸFigure = go.EmbeddedIfaceSecondAssert.shapes_package.Shape;
+global using ifacelibꓸOpen = go.EmbeddedIfaceSecondAssert.ifacelib_package.hidden;
 // </ImportedTypeAliases>
 
 using go;
@@ -102,7 +103,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("EmbeddedIfaceSecondAssert.go", "EmbeddedIfaceSecondAssert.cs", "ACdKgoKCABgoABIeggAIDAAUHgARFoIAGhYAEBQAFhIAhAGMAYIADBAADg6CgpSmgpSmgpSClJS0xAAdCIKClIKCgpSCgoKCgoKCgoKCgoKCgpaCgoKWgoKCgpSUgIKUpIKUlJSCgpSClKKCgoKCgoKCgoKmgoKCgoKCgpSCgoKCpoKCgpSyiqKCgoKmgoKCgrKCgoKClICClKSUgoKSgpSkgg==", "380-385:1", "", "560=Invoke/1/1/5")]
+[assembly: GoPositionMap("EmbeddedIfaceSecondAssert.go", "EmbeddedIfaceSecondAssert.cs", "ACdKgoKCABgoABIeggAIDAAUHgARFoIAGhYAEBQAFhIAhAGMAYIADBAADg6CgpSmgpSmgpSClJS0xAAtFoKClIKCgpSCgoKCgoKCgoKCgoKCgpaCgoKWgoKCgpSUgIKUpIKUlJSCgpSClKKCgoKCgoKCgoKmgoKCgoKCgpSCgoKCpoKCgpSyiqKCgoKmgoKCgrKCgoKClICClKSUgoKSgpSkgpSS", "387-392:1", "", "576=Invoke/1/1/5")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -151,6 +152,9 @@ public static partial class main_package
     internal partial struct outer {}
     internal partial struct outerG {}
     internal partial struct outerp {}
+    internal partial struct overOpen {}
+    internal partial struct overOpenPointer {}
+    internal partial struct overShown {}
     internal partial struct ownHolder {}
     internal partial struct ownOther {}
     internal partial struct pairHolder {}
