@@ -85,6 +85,57 @@ internal static void main() {
     m.SetMapIndex(reflect.ValueOf("k"), reflect.ValueOf(GoReflect.WithElemDims(slice<ж<array<nint>>>([Ꮡ(array<nint>([4, 5, 6]))]), 3)));
     fmt.Println("MakeMap(MS)", m.Len(), m.Interface()._<MS>()["k"][0].Value.Clone());
     fmt.Println("Zero(T)", reflect.Zero(reflect.TypeFor<T>()).Interface());
+
+    overDefined();
+}
+
+/*[2]*/ partial struct Rows /*[]array<int8>*/;
+
+/*[2]*/ partial struct Rows2 /*Rows*/;
+
+/*[2]*/ partial struct Rows3 /*Rows2*/;
+
+/*[2]*/ partial struct ByKey /*map[@string, array<int8>]*/;
+
+/*[2]*/ partial struct ByKey2 /*ByKey*/;
+
+/*key[2]*/ partial struct Keyed /*map[array<int8>, nint]*/;
+
+/*key[2]*/ partial struct Keyed2 /*Keyed*/;
+
+/*[2]*/ partial struct Feed /*chan array<int8>*/;
+
+/*[2]*/ partial struct Feed2 /*Feed*/;
+
+/*[2]*/ partial struct Ref /*ж<array<int8>>*/;
+
+/*[2]*/ partial struct Ref2 /*ж<array<int8>>*/;
+
+/*[0]*/ partial struct None /*[]array<nint>*/;
+
+/*[0]*/ partial struct None2 /*None*/;
+
+internal static partial void same<T>(@string name, T value) {
+    value = value.ΔCopy();
+
+    T zero = builtin.GoZero<T>();
+    var t = reflect.TypeOf((value).OrTypedNilOf());
+    fmt.Println(name, AreEqual(t, reflect.TypeOf((zero.ΔCopy()).OrTypedNilOf())), t.Elem(), reflect.TypeOf((zero).OrTypedNilOf()).Elem(), AreEqual(reflect.TypeFor<slice<T>>().Elem(), t));
+}
+
+internal static partial void overDefined() {
+    same("Rows2", new Rows2(GoReflect.WithElemDims(new array<int8>[]{array<int8>(2, [1])}.slice(), 2)));
+    same("Rows3", new Rows3(GoReflect.WithElemDims(new array<int8>[]{}.slice(), 2)));
+    same("ByKey2", new ByKey2(new map<@string, array<int8>>{["a"] = array<int8>(2, [1])}));
+    same("Keyed2", new Keyed2(new map<array<int8>, nint>{[array<int8>(2, [1])] = 1}));
+    same("Feed2", new Feed2(0));
+    same("Ref2", new Ref2(Ꮡ(new int8[]{}.array(2))));
+    same("None2", new None2(GoReflect.WithElemDims(new array<nint>[]{new nint[]{}.array()}.slice(), 0)));
+    fmt.Println(reflect.TypeFor<Rows3>().Elem(), reflect.TypeFor<ByKey2>().Elem(), reflect.TypeFor<Keyed2>().Key(), reflect.TypeFor<Feed2>().Elem(), reflect.TypeFor<Ref2>().Elem(), reflect.TypeFor<None2>().Elem());
+    fmt.Printf("%#v %#v\n"u8, slice<Rows2>([new array<int8>[]{array<int8>(2, [1])}.slice()]), slice<ByKey2>([new map<@string, array<int8>>{["a"] = array<int8>(2, [1])}, default]));
+    fmt.Println(reflect.MakeSlice(reflect.TypeFor<Rows3>(), 1, 1), reflect.New(reflect.TypeFor<Keyed2>().Key()).Elem());
+    var names = new map<reflect.Type, @string>{[reflect.TypeFor<ByKey2>()] = "ByKey2"};
+    fmt.Println(names[reflect.TypeOf(new ByKey2(new map<@string, array<int8>>{["a"] = array<int8>(2, [1])}))]);
 }
 
 } // end main_package

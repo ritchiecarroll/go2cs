@@ -540,7 +540,7 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 				v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), "", access, localNameRecord)
 
 				goTypeAttr, goTypeComment := goTypeMarker(rootGoTypeDescriptor(pointerTypeName))
-				v.writeString(target, "%s%s%spartial struct %s%s;", localName, goTypeAttr, access, getSanitizedIdentifier(name), goTypeComment)
+				v.writeString(target, "%s%s%s%spartial struct %s%s;", localName, goTypeAttr, overNamedDimsComment(identType), access, getSanitizedIdentifier(name), goTypeComment)
 				v.writePendingTypeComment(target, identType)
 				target.WriteString(v.newline)
 				usesUnsafeCode = true
@@ -603,7 +603,7 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 			}
 
 			goTypeAttr, goTypeComment := goTypeMarker(rootGoTypeDescriptor(csName))
-			v.writeString(target, "%s%s%s%spartial struct %s%s%s%s;", localName, goTypeAttr, inlineAttrs, access, getSanitizedIdentifier(name), typeParams, goTypeComment, constraints)
+			v.writeString(target, "%s%s%s%s%spartial struct %s%s%s%s;", localName, goTypeAttr, inlineAttrs, overNamedDimsComment(identType), access, getSanitizedIdentifier(name), typeParams, goTypeComment, constraints)
 			v.writePendingTypeComment(target, identType)
 			target.WriteString(v.newline)
 			finish()
