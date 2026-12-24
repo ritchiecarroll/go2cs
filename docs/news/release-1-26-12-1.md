@@ -1589,6 +1589,10 @@ group, which go2cs refuses by name.
        Go prints (probe rbolt, linux).
        From packages, 1.26.12.1-ci.51582481836: P1, 2026-12-24 14:40Z, one node over its HTTP gateway, 28 requests byte for byte Go's but
        for a random token. -->
+- **hugo builds whole and writes the same site.** `github.com/gohugoio/hugo`, 510 packages with what it imports and no change by hand,
+  made each file of a small test site byte for byte as Go's hugo does.
+  <!-- hugo v0.165.0, linux/amd64 (R, 20261224T164317Z, from the packages 1.26.12.1-ci.51582481836 with row 480, r-ent, and row 495,
+       r-later-struct): 495 projects, no build error, a site of 14 files. Its own unit tests have not been run converted. -->
 - **traefik runs, after some changes to its C# by hand.** Its 1,418 packages convert, 17 of them need a change before they
   build, and one more needs a function written by hand before the program starts; then its help text, and its answers as a
   proxy in front of a small web server, are the same as Go's.
