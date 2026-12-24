@@ -2267,11 +2267,13 @@ The struct itself, `lib.Val().(struct{ X int })`, is right, and so is a type tha
 names (`func Rows() []struct{ X int }`).
 
 With go2cs 1.26.11.1 or earlier the pointer reads false inside one package too, where one function makes it and another asks. That
-is fixed in go2cs 1.26.12.1.
+is fixed in go2cs 1.26.12.1, but for a struct that names a type parameter: a generic function that returns `&struct{ X T }{v}` and
+another that asks for `a.(*struct{ X T })` still disagree. One generic function that does both is right.
 
 **Workaround.** Give the struct type a name.
 <!-- 2026-12-24 (C3, J173). Measured on linux/amd64 beside go run at 1.26.12, at cc63af27b8 with the row PointerToLiteralAssert; one
-     package with the published 1.26.11.1 too. -->
+     package with the published 1.26.11.1 too. The type parameter: P3, 2026-12-24 13:40Z,
+     at 0ba52dd163 (program D); J184. -->
 
 ## <a id="two-unnamed-structs-that-embed-local-aliases-of-one-name-are-one-type"></a>Two unnamed structs that embed local aliases of one name are one type {#two-unnamed-structs-that-embed-local-aliases-of-one-name-are-one-type}
 
