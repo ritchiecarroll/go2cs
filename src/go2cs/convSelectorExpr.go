@@ -16,6 +16,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"unicode"
 	"unicode/utf8"
 )
@@ -160,7 +161,7 @@ func fieldCollidesWithOwnerType(fieldName string, xType types.Type) bool {
 		return false
 	}
 
-	return fieldCollidesWithTypeName(fieldName, obj.Name())
+	return fieldCollidesWithTypeObject(fieldName, obj)
 }
 
 // fieldCollidesWithTypeParam reports whether a field of a GENERIC struct is named like one of the type parameters
@@ -242,6 +243,61 @@ func fieldCollidesWithTypeName(goFieldName string, goTypeName string) bool {
 	return getSanitizedIdentifier(goFieldName) == typeName
 }
 
+// fieldCollidesWithTypeObject is fieldCollidesWithTypeName for a field of the package-level type obj, or of the struct type that
+// obj's type is defined over: `type expr struct{ expr any }` declares its field Δexpr, and `type andExpr expr` (mna/pigeon's
+// parsers) has that field, with that name. So does `type D Duration` over `type Duration struct{ time.Duration }`.
+func fieldCollidesWithTypeObject(goFieldName string, obj *types.TypeName) bool {
+	if fieldCollidesWithTypeName(goFieldName, obj.Name()) {
+		return true
+	}
+
+	declaring := structDeclaringType(obj)
+
+	return declaring != nil && declaring != obj && fieldCollidesWithTypeName(goFieldName, declaring.Name())
+}
+
+// structDeclaringTypes holds structDeclaringType's answers: *types.TypeName to *types.TypeName.
+var structDeclaringTypes sync.Map
+
+// structDeclaringType returns the package-level type whose declaration writes the struct that obj's type is made of: obj itself, or
+// the type a chain of definitions ends at, in this package or another. Nil when obj's type is no struct, has no field, or the
+// declaration is not found. go/types keeps no such link, but a field keeps its position, and the declaration is the type name
+// that stands last before it.
+func structDeclaringType(obj *types.TypeName) *types.TypeName {
+	if known, ok := structDeclaringTypes.Load(obj); ok {
+		return known.(*types.TypeName)
+	}
+
+	var declaring *types.TypeName
+
+	if structType, ok := obj.Type().Underlying().(*types.Struct); ok && structType.NumFields() > 0 {
+		if first := structType.Field(0); first.Pkg() != nil && first.Pos().IsValid() {
+			scope := first.Pkg().Scope()
+
+			for _, name := range scope.Names() {
+				candidate, isType := scope.Lookup(name).(*types.TypeName)
+
+				if isType && !candidate.IsAlias() && candidate.Pos() < first.Pos() && (declaring == nil || candidate.Pos() > declaring.Pos()) {
+					declaring = candidate
+				}
+			}
+
+			// The name found is the declaration's only when its struct has this very field.
+			if declaring != nil {
+				own, isStruct := declaring.Type().Underlying().(*types.Struct)
+
+				if !isStruct || own.NumFields() == 0 || own.Field(0).Pos() != first.Pos() {
+					declaring = nil
+				}
+			}
+		}
+	}
+
+	structDeclaringTypes.Store(obj, declaring)
+
+	return declaring
+}
+
 // structGoAccess is the access of the struct a promoted forwarder extends: Go's rule over a package-level
 // struct's Go name (getGoAccess), and the emitted name's for a lifted one.
 func structGoAccess(owner types.Type, structTypeName string) string {
@@ -272,7 +328,7 @@ func forwardedStructAccess(declared string, owner types.Type, structTypeName str
 func structFieldDeclCollides(goFieldName string, owner types.Type, structTypeName string) bool {
 	if named, ok := types.Unalias(owner).(*types.Named); ok {
 		if obj := named.Obj(); obj.Pkg() != nil && obj.Parent() == obj.Pkg().Scope() {
-			return fieldCollidesWithTypeName(goFieldName, obj.Name()) || fieldCollidesWithTypeParam(goFieldName, named)
+			return fieldCollidesWithTypeObject(goFieldName, obj) || fieldCollidesWithTypeParam(goFieldName, named)
 		}
 	}
 
