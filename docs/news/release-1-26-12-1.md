@@ -1397,6 +1397,16 @@ group, which go2cs refuses by name.
   slice, map or channel type.
   <!-- claude/c3-conformance-4, train 39, merge 3c23e44ea7 (row 222); behavioral rows GenericEmptyInterface,
        GoTestProgramShapes. Ten of Go's test programs, all the same as Go now. -->
+- **More generic code from Go's own test programs builds**: a constraint that is a type literal, `interface{ []byte }`; a type set of a
+  slice and an array, `[T []int | [5]int]`; a constraint over two parameters, `[T Pairing[T, K], K any]`, with a pointer for `T`; a
+  pointer at its own constraint, `f[T I[T]]`, and a variable of such an interface; an interface as the type argument of a constraint
+  whose methods it has, `setup[error](…)`; a literal without its type for a type parameter over a pointer, `[]P{{f: 1}}`; a conversion to
+  an interface that a type parameter is part of; a generic type over the function's own parameters as a type argument,
+  `Two[Node[V]]()`; and a defined pointer to an array, `type P *[4]int`, in `P(s)`, `*p = [4]int{1}` and `&p[0] == &s[0]`.
+  <!-- Train 39, 0f30f5e7af (row 519, claude/c3-day-go-test-stack-3 342d6defde, C3, J190 with it); rows TypeLiteralConstraint, TypeParamSliceOrArray,
+       ConstraintOfTwoParameters, SelfArgumentConstraint, SelfConstrainedInterfaceValue, ForeignSelfConstraintValue, InterfaceAsTypeArgument,
+       ElidedPointerLiteral, GenericInterfaceConversion, GenericTypeArgumentConstraint, DefinedArrayPointer. Twelve of Go's test programs.
+       Read by COORD's second reader in three rounds. An array alone in a constraint stays CS0527 (0f30f5e7af, Known issues). -->
 - **Constants of different kinds in one expression build**: a constant past 64 bits beside a smaller named one
   (`huge + one`), a shift by a complex constant (`x << (1 + 0i)`), a local constant named `iota`, `T(complex(re, im))`
   for a complex type parameter, and a deferred `println` of more than 16 constants.
@@ -3167,6 +3177,7 @@ changes the announcement names.
 | c7838e1d85 | A pointer to a generic type that takes witnesses can be the type argument of another such type: `antlr` and `cel-go` convert and run. |
 | 7d897529aa | An exported alias of a generic type makes its unexported type argument public, so an importer's witness can name it. |
 | c366e4674e | An `unsafe.Pointer` given to a type parameter passes as itself. |
+| 0f30f5e7af | More generic code from Go's own test programs builds: type literals as constraints, constraints over two parameters, an interface as a type argument, defined pointers to arrays. |
 
 ### Code that failed to compile
 
