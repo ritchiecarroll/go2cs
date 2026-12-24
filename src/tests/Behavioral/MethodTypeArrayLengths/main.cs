@@ -153,7 +153,7 @@ internal static void main() {
     fmt.Println(AreEqual(at.Method(1).Type, reflect.TypeOf([GoFunc("main.func1")] error (ж<Arith> _Δp0, [GoArrayDims(3)] array<nint> _Δp1, ж<nint> _Δp2) => default)));
     fmt.Println(AreEqual(at.Method(1).Type, reflect.TypeOf([GoFunc("main.func2")] error (ж<Arith> _Δp0, [GoArrayDims(4)] array<nint> _Δp1, ж<nint> _Δp2) => default)));
     fmt.Println(AreEqual(at.Method(1).Type.In(1), reflect.TypeOf(new nint[]{}.array(3))), st.Method(1).Type.In(1).Elem().Elem().Len());
-    fmt.Printf("%T %T %T %T\n"u8, ((Func<ж<Arith>, array<nint>, ж<nint>, error>)(main_package.Sum)), ((Func<ж<Svc>, ж<array<array<nint>>>, ж<array<nint>>, error>)([GoWrapper("(*Svc).Grid")] (p0, p1, p2) => builtin.wrapperRecv(p0).of(Svc.ᏑFar).Grid(p1, p2))), ((Func<Svc, array<nint>, ж<nint>, error>)(mainᴛSvcᴛpkg.Last)), ((Func<Summer, array<nint>, ж<nint>, error>)([GoWrapper("Summer.Sum")] (p0, p1, p2) => builtin.wrapperRecv(p0).Sum(p1, p2))));
+    fmt.Printf("%T %T %T %T\n"u8, ((Func<ж<Arith>, array<nint>, ж<nint>, error>)(main_package.Sum)), ((Func<ж<Svc>, ж<array<array<nint>>>, ж<array<nint>>, error>)([GoWrapper("(*Svc).Grid")] (p0, p1, p2) => builtin.wrapperRecv(p0).of(Svc.ᏑFar).Grid(p1, p2))), ((Func<Svc, array<nint>, ж<nint>, error>)(mainᴛSvcᴛpkg.Last)), ((Func<Summer, array<nint>, ж<nint>, error>)(((Func<Summer, array<nint>, ж<nint>, error>)([GoWrapper("Summer.Sum")] (p0, p1, p2) => builtin.wrapperRecv(p0).Sum(p1, p2))))).OrTypedNilFunc("func(,[3],)"));
 
     any x = ((Func<ж<Arith>, ж<array<nint>>, ж<array<nint>>, error>)(main_package.Swap));
     var (_, ok) = x._ᶠ<Func<ж<Arith>, ж<array<nint>>, ж<array<nint>>, error>>(ᐧ, "func(,[2],[2])");

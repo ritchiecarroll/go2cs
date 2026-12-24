@@ -3790,6 +3790,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckReflectFuncOfUndeclared() => CheckTarget("ReflectFuncOfUndeclared");
 
     [TestMethod]
+    public void CheckReflectFuncTypeIdentity() => CheckTarget("ReflectFuncTypeIdentity");
+
+    [TestMethod]
     public void CheckReflectFuncTypeStringDims() => CheckTarget("ReflectFuncTypeStringDims");
 
     [TestMethod]

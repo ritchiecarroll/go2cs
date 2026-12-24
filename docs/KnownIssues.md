@@ -444,25 +444,26 @@ A directional channel keeps its direction as a value: `reflect.TypeOf(recv)`, wh
 `map[string]chan int`, and `[]<-chan int` and `[1]<-chan int` print `[]chan int` and `[1]chan int`. `reflect` also calls the
 two container types equal. Two things follow. A cure is planned for a later release.
 
-- **Reading, with no error.** A directional channel that `reflect` reads from a map, slice or array element, receives from a
-  channel, or gets as a func's result reports `chan int`. `Convert`, `CanConvert`, `ConvertibleTo` and `AssignableTo` then
+- **Reading, with no error.** A directional channel that `reflect` reads from a map, slice or array element, or receives from
+  a channel, reports `chan int`. `Convert`, `CanConvert`, `ConvertibleTo` and `AssignableTo` then
   accept a plain `chan int`, where Go refuses. So `e.Convert(reflect.TypeOf(ch)).Interface().(chan int) <- 5`, with `ch` a
   `chan int`, sends on a receive-only channel; Go panics at `Convert`.
 - **Writing, with no error.** `SetMapIndex`, `Append`, `Index(i).Set` and `Send` take a directional channel of either
-  direction, as in go2cs 1.26.11.1: `SetMapIndex` of a `chan<- int` into a `map[string]<-chan int` stores it, where Go
-  panics. So does `Set` of a variable that `reflect.New` made for a type without a direction, `New(TypeOf(ch))` with `ch` a
-  `chan int` among them, and `Convert` to such a type gives the directional channel back. `Call` does the same for a parameter of a func literal, of a method value (`reflect.ValueOf(x.M)`) and for a
-  variadic one. For a declared func or method, one found with `Method(i)` or `MethodByName`, and a parameter of a defined
-  channel type, `Call` refuses what Go refuses. The types of the func literal and the method value print `func(chan int)`.
-- **A result of `MakeFunc`, with a panic.** For the type of a func literal or of a nil func that returns a `<-chan int`,
-  a directional channel is refused as the result, where Go and go2cs 1.26.11.1 return it. The type of a declared func is
-  right.
+  direction: `SetMapIndex` of a `chan<- int` into a `map[string]<-chan int` stores it, where Go panics. So does `Set` of a
+  variable that `reflect.New` made for a type without a direction, `New(TypeOf(ch))` with `ch` a `chan int` among them, and
+  `Convert` to such a type gives the directional channel back. `Call` does the same for a `chan int` parameter of a func
+  literal or of a method value (`reflect.ValueOf(x.M)`) and for a variadic one; for every other parameter it refuses what
+  Go refuses. go2cs 1.26.11.1 did not stop these either, except for a nil channel of a directional type, a channel that
+  `Convert` made, and one that a `Call` returned.
+
+  What the program then sees: a variable of type `chan int` that was given a `chan<- int` answers `%T` with `chan<- int`
+  and fails `any(x).(chan int)`. A channel stored in a slot of the other direction has the slot's type in the program and
+  its own direction through `reflect`.
 
 A struct field, and a variable set through a pointer to it, answer as in Go. A nil directional channel has nothing on it
 to ask: one that `reflect` reads from a slice or a map, or that a generic function receives as its `T` and converts to
 `any`, asserts and prints as `chan int`. Workarounds: for reading, ask the value again,
-`e = reflect.ValueOf(e.Interface())`, and its type and its answers are Go's. For a result of `MakeFunc`, take the type
-from a declared func, or return the plain `chan int`.
+`e = reflect.ValueOf(e.Interface())`, and its type and its answers are Go's.
 <!-- 2026-12-21 (C2, claude/c2-chan-direction-literals), replacing i9's 2026-12-20 entry "A channel converted to one direction is
      still bidirectional to `reflect`": its sources, a conversion, a literal's field or element and a value sent, now carry
      their direction (rows ChanDirectionLiveConversion and ChanDirectionLiterals), and reflect refuses each to `type C chan int`
@@ -633,6 +634,37 @@ one expression, `unsafe.Pointer(uintptr(unsafe.Pointer(&s[0])) + 16)`, as Go's r
      that is a struct, and two fields of a struct of numbers; the views of the array the reviewer kept alive make no
      difference. As Go: both workarounds, the numbers of the two pointers, and a number converted back unchanged from
      &arr[2].y. A walk from the struct's own number in a struct that holds a pointer is as Go too. -->
+
+## <a id="the-number-of-a-go-variable-is-wrong-after-a-garbage-collection"></a>The number of a Go variable, kept as a `uintptr`, is wrong after a garbage collection {#the-number-of-a-go-variable-is-wrong-after-a-garbage-collection}
+
+**Symptom.** `u := uintptr(unsafe.Pointer(&a[3]))`, a garbage collection, then `*(*int)(unsafe.Pointer(u))`, in a Release build:
+the load answers a wrong number, and a store goes to other memory of the .NET heap, which can end the program later. Neither
+gives a message. It is the same with `&x` of a local variable, and with a number stepped from `&a[0]`. In Go the number stays
+right for as long as `a` is in use. Here it stays right while the program still uses the pointer it was made from, a
+`p := &a[3]` read later on, unless the variable itself is a `uintptr` or an `unsafe.Pointer`. For such a variable the
+collection can even fall between the two halves of `*(*uintptr)(unsafe.Pointer(uintptr(unsafe.Pointer(p))))` when other
+goroutines allocate: of 800,000 such stores in eight goroutines, one to three were lost.
+
+Two numbers of one variable can differ for the same reason, taken before and after a collection, even in one expression. Code
+that orders two locks by such numbers, or keys a map by one, sees it.
+
+**Cause.** The .NET garbage collector moves objects, and Go's does not move the heap. A `uintptr` is a number alone and does not
+follow the variable. Go's own rules do not allow a `uintptr` kept in a variable to be converted back, and `go vet` reports
+it (`possible misuse of unsafe.Pointer`).
+
+**Workaround.** Keep the `unsafe.Pointer`: it follows the variable, and two of one variable are equal. Move it with
+`unsafe.Add(p, n)`, or in one expression, `unsafe.Pointer(uintptr(p) + n)`. Where the program needs the number itself, hold the
+variable with Go's `runtime.Pinner`: `var pin runtime.Pinner; pin.Pin(&a[3])`, and `pin.Unpin()` when the number is done with.
+A system call holds its arguments itself.
+<!-- 2026-12-24 (P5): found while gating claude/p5-word-refusal. Beside go run at 1.26.12, linux/amd64, Release, 200 rounds, each with
+     800 KB allocated and runtime.GC() between the number and its use. The published 1.26.11.1 and 5ec2ec8333 agree. []int: an
+     element 198 or 199 rounds wrong, load and store, a number stepped from &a[0] 199, a local variable 119 to 131; an element or a new(int)
+     whose pointer is read later, and a field, 0. []uintptr, a uintptr variable and a uintptr field: 198 or 199, the pointer
+     read later or not (unsafe.Pointer.FromBox mints that number and does not pin; the other conversion pins for as long as the
+     pointer's box lives). In a Debug build the box lives to the end of the function and all are right. Eight goroutines, one
+     expression: int 0 of 800,000, uintptr 1 to 3. 0 of 200 with the unsafe.Pointer kept, and with runtime.Pinner at 5ec2ec8333
+     (1.26.11.1: an element pinned so was wrong all the same). The A reviewer (COORD 164946Z), eight goroutines with collections: two
+     numbers of one pointer variable differed 14 times of 672,000. -->
 
 ## <a id="a-large-array-pointer-over-a-slice-of-another-type-kept-in-a-variable-cannot-be-sliced"></a>A large array pointer over a slice of another type, kept in a variable, cannot be sliced {#a-large-array-pointer-over-a-slice-of-another-type-kept-in-a-variable-cannot-be-sliced}
 
@@ -3297,21 +3329,16 @@ rather than answer 0. These types carry no length:
   `reflect.TypeOf(Plain[[3]int]{}).Field(0).Type` for `type Plain[T any] struct{ V T }`, whether or not the field
   holds a value, and the element of a field that is an array of such a parameter, `Field(0).Type.Elem()` for
   `A [2]T` (`[2][?]int`: the outer length is known);
-- an array parameter of a func-typed struct field, `reflect.TypeOf(S{}).Field(0).Type.In(0)` for a field
-  `F func([7]byte)`;
-- an array parameter of a func type reached through a pointer, `reflect.TypeOf(&g).Elem().In(0)` for
-  `var g func([8]byte)`;
-- an array parameter or result of a method value, `reflect.TypeOf(s.M).In(0)` for a method
-  `func (S) M([2]int) [3]int`, and of a method bound by reflection, `reflect.ValueOf(s).Method(0).Type().In(0)`, although
-  the method expression `reflect.TypeOf(S.M)` and `reflect.TypeOf(s).Method(0).Type` carry them;
+- an array parameter of a func type that is a type argument, `reflect.TypeFor[T]()` inside `func f[T any]()` called as
+  `f[func([2]int)]()`, or the element of an array, of a container of a defined type or of a variadic parameter,
+  `reflect.TypeOf([2]func([2]int){}).Elem().In(0)`. A slice, map, pointer or channel of such funcs answers as in Go;
 - the element of a slice, map or channel parameter or result, `reflect.TypeOf(f).In(0).Elem()` for
   `func f([][2]int)`, and the same position of a func type built by `reflect.FuncOf`;
 - the element of a variadic parameter, `reflect.TypeOf(f).In(0).Elem()` for `func f(...[2]int)`;
-- the key of a map parameter, `reflect.TypeOf(f).In(0).Key()` for `func f(map[[2]int]bool)`;
-- an array parameter or result of a nil func value, `reflect.TypeOf(f).In(0)` for `var f func([2]int)` left nil.
+- the key of a map parameter, `reflect.TypeOf(f).In(0).Key()` for `func f(map[[2]int]bool)`.
 
-`String()` and `%T` spell an array at these positions as `[?]T`: a method value's type prints as
-`func([?]int) [?]int` where Go prints `func([2]int) [3]int`, and a nil `func([2]int)` value's type as `func([?]int)`.
+`String()` and `%T` spell an array at these positions as `[?]T`: the type of `func f([][2]int)` prints as `func([][?]int)`
+where Go prints `func([][2]int)`.
 
 A directional channel used as a type argument loses its direction in the same way, though not its length: the
 static type prints and reflects as a two-way channel. For `type Plain[T any] struct{ V T }`, `%T` of a
@@ -3320,12 +3347,13 @@ prints `V:(chan *main.Item)(nil)`, and `reflect.TypeOf(p).Field(0).Type` and `re
 print `chan *main.Item` with `ChanDir()` answering `chan` (Go `<-chan`); `chan<- int` reads as `chan int` the same
 way. A live channel value keeps its direction: `reflect.TypeOf(p.V)` and `%T` of `p.V` print `<-chan *main.Item`.
 
-A func type loses the direction of a channel parameter or result, with no error, in these places: a func literal, a nil
-func value, a struct field, `reflect.TypeFor`, a method value, a method bound by reflection
-(`reflect.ValueOf(s).Method(0).Type()`), a promoted method, and a func type that is itself a parameter. For
-`func(<-chan int)` they print `func(chan int)`, and `In(0).ChanDir()` answers `chan`. A declared func, a method's
-`reflect.TypeOf(s).Method(0).Type` and its method expression keep the direction, so `==` and `AssignableTo` between one of
-these and one of the types above answer false where Go answers true.
+A func type loses the direction of a channel parameter or result in the same places as an array's length above: as a type
+argument, and as the element of an array, of a container of a defined type or of a variadic parameter. For
+`func(<-chan int)` they print `func(chan int)`, and `==` between one of these and the type of the func itself answers false
+where Go answers true. Everywhere else a func type has its directions and is one type, as in Go.
+<!-- 2026-12-24, C1 (claude/c1-day-func-type-cargo, J154 and J176): until then a func literal, a method value, a nil func, a
+     struct field, TypeFor, a pointer and a container's element had neither the lengths nor the directions. The func's
+     signature (GoSigDims) now enters an interface with the value; row ReflectFuncTypeIdentity compares about 70 places. -->
 <!-- 2026-12-19, C1 (claude/c1-note2-chan-dir), COORD ruling 20261219T011139Z: documented as a known issue for .5;
      the cure (a direction attribute beside the type-argument marker, kept roomy for the array lengths above) is
      queued for .6. Measured at 2fee9c02ae with a 13-line probe (Plain[<-chan *Item], Plain[chan<- int],
@@ -5618,6 +5646,15 @@ earlier versions: convert first, `fmt.Println(unsafe.Pointer(p))` or `reflect.Va
 <!-- 2026-12-22, claude/c1-unsafe-pointer-kind (P3's NOTE 3): golib's GoReflect.KindOf had no arm for the generated
      wrapper over unsafe.Pointer. Held by the row NamedUnsafePointerReflect. The older releases by reading. -->
 
+## <a id="lines-inside-an-inline-middleware"></a>With go2cs 1.26.11.1 or earlier, code inside a function literal that another literal returns reports the wrong line {#lines-inside-an-inline-middleware}
+
+In a middleware written in place, `r.Use(func(next http.Handler) http.Handler { return http.HandlerFunc(func(w http.ResponseWriter, q
+*http.Request) { … }) })`, every statement of the inner function reported the line where the outer statement starts: in `runtime.Caller`,
+in a logger with `log.Lshortfile`, in `slog`'s source and in a stack trace. The program runs as it should; only the lines are
+wrong. Fixed in 1.26.12.1. Workaround on earlier versions: declare the middleware as a function, `func logging(next http.Handler)
+http.Handler { return … }`, and pass its name.
+<!-- 2026-12-24 (C4, claude/c4-day-literal-lines). Held by the row CallerLineLiteralArgs (middleware.go). -->
+
 ## <a id="a-recovered-runtime-errors-frames"></a>With the go.* 1.26.11.1 packages or earlier, a handler that recovers most runtime errors cannot see where they happened {#a-recovered-runtime-errors-frames}
 
 In a deferred function that recovers an index out of range, a failed type assertion, a write to a nil map or a panic of a
@@ -5629,6 +5666,22 @@ cuts the stack at that line, as chi's `Recoverer` does, printed the wrong functi
 versions, read the end of `debug.Stack`.
 <!-- 2026-12-24 (C4, claude/c4-day-panic-frames; COORD's J181 and J182). Held by the row RuntimeCallerFrames (panicframes.go). -->
 
+## <a id="a-nil-func-is-accepted-as-a-map-key"></a>With the go.* 1.26.11.1 packages or earlier, a nil func of a defined type is accepted as a map key {#a-nil-func-is-accepted-as-a-map-key}
+
+For `type handler func(int)` and a `map[any]int`, `m[handler(nil)] = 1` stored an entry, where Go panics with `runtime error: hash
+of unhashable type main.handler`. The next operation with that key panicked, `comparing uncomparable type main.handler`. A func that is not nil
+was refused as in Go. Fixed in 1.26.12.1. Workaround on earlier versions: check the func for nil before it becomes a key.
+<!-- 2026-12-24 (C4, claude/c4-day-nil-func-key; COORD's J201). Held by the row MapKeyUpdateAndHashPanic (nilfunckey.go). -->
+
+## <a id="a-constant-with-a-bit-operation-changes-the-type"></a>With go2cs 1.26.11.1 or earlier, a sum with a signed bit constant has the wrong type {#a-constant-with-a-bit-operation-changes-the-type}
+
+In `x := -(3 &^ 1) + n`, with `n` an `int64` and only literals in the constant, `x` had go2cs's type for an untyped constant and not
+`int64`. The value was right. `fmt.Printf("%T", x)` printed `UntypedInt`, `%v` printed `{23 false}`, and a type switch, an
+interface or a generic function did not see an `int64`. A bit operation (`&`, `|`, `^`, `&^`) under a sign, in more parentheses
+or in a product did it, `(3 &^ 1) + n` did not. Fixed in 1.26.12.1. Workaround on earlier versions: give the variable its type, `var x
+int64 = -(3 &^ 1) + n`.
+<!-- 2026-12-24 (C4, claude/c4-day-const-bits). Held by the row UntypedIntUnsignedArithmetic (bitconstants.go). -->
+
 ## <a id="reflect-value-setpointer-on-an-unsafe-pointer-field-panics"></a>With the go.* 1.26.11.1 packages or earlier, `reflect.Value.SetPointer` on an `unsafe.Pointer` panics {#reflect-value-setpointer-on-an-unsafe-pointer-field-panics}
 
 `v.Field(i).SetPointer(p)`, for an `unsafe.Pointer` field of an addressable struct `v`, panicked with a nil
@@ -5637,6 +5690,18 @@ dereference, where Go stores `p` in the field, and so did `SetPointer` on
 `v.Field(i).Set(reflect.ValueOf(p))`, or assign the field.
 <!-- 2026-12-22, claude/c1-unsafe-pointer-kind (P3's NOTE 4): the converted body stored through v.ptr, which names no
      storage; the hand-owned one writes the Value's slot. Held by the row NamedUnsafePointerReflect. -->
+
+## <a id="a-nil-slice-of-unsafe-pointers-does-not-build"></a>With go2cs 1.26.11.1 or earlier, `[]unsafe.Pointer(nil)` does not build {#a-nil-slice-of-unsafe-pointers-does-not-build}
+
+**Symptom.** `[]unsafe.Pointer(nil)`, also as `append([]unsafe.Pointer(nil), s...)`, does not build: CS1503, `cannot convert from
+'go.NilType' to 'go.unsafe_package.Pointer[]'`. So does nil converted to another slice whose element type names
+`unsafe.Pointer`, `[][]unsafe.Pointer(nil)`.
+
+**Fix.** Fixed in go2cs 1.26.12.1; convert again with it.
+
+**Workaround on 1.26.11.1.** Declare the slice: `var none []unsafe.Pointer`, and `append(none, s...)`.
+<!-- 2026-12-24 (P5): built and run beside go run at 1.26.12 on linux/amd64, with the published 1.26.11.1 and at 4fd8b1ce93.
+     Cured by claude/p5-nil-pointer-slice, row NilSliceConversion. -->
 
 ## <a id="two-pointer-conversions-of-another-packages-generic-type-to-its-generic-interface-do-not-build"></a>With go2cs 1.26.11.1 or earlier, two conversions of another package's generic type to one of its interfaces, at different type arguments, do not build {#two-pointer-conversions-of-another-packages-generic-type-to-its-generic-interface-do-not-build}
 

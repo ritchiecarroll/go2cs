@@ -150,6 +150,10 @@ internal static partial class GoEqualityComparer
         if (root is IValueAdapter { Value: null } && GoReflect.ValueAdapterWrappedType(root.GetType()) is { } wrapped)
             throw go.golib.RuntimeErrorPanic.ErrorString($"hash of unhashable type {builtin.GetGoTypeName(wrapped)}");
 
+        // A nil func in an interface is golib's carrier of its type (NilFuncValue), a class of golib's own that .NET would hash.
+        if (root is NilFuncValue nilFunc)
+            throw go.golib.RuntimeErrorPanic.ErrorString($"hash of unhashable type {GoReflect.GoTypeName(nilFunc.Type)}");
+
         // Go hashes an interface key's DYNAMIC value, and a slice, map or func there is unhashable:
         // every map operation panics rather than answering (runtime.TestEmptyMapWithInterfaceKey).
         // The BCL would hash the slice/map struct's fields, or the delegate, and carry on. The type
@@ -345,6 +349,13 @@ internal static partial class GoEqualityComparer
         // The dominant dynamic types are hashable and answer without the per-type cache.
         if (root is null or IConvertible or @string)
             return null;
+
+        // A nil func, as the carrier of its type or in the adapter of an interface it implements (InterfacePartHash).
+        if (root is NilFuncValue nilFunc)
+            return nilFunc.Type;
+
+        if (root is IValueAdapter { Value: null } && GoReflect.ValueAdapterWrappedType(root.GetType()) is { } wrapped)
+            return wrapped;
 
         Type type = root.GetType();
 

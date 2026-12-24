@@ -48,6 +48,8 @@ internal static void main() {
 
     fmt.Println(entry("own line", (nint)1),
         entry("own line", (nint)1));
+
+    middlewareLines();
 }
 
 } // end main_package

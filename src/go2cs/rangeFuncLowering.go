@@ -1268,12 +1268,15 @@ func (r *rangeFuncRewriter) lower(rangeStmt *ast.RangeStmt, env rangeFuncEnv, la
 	}
 
 	// The body, rewritten with this loop as the target of its breaks, continues and returns.
-	body := []ast.Stmt{r.rawStmt(loop.state+".Enter();", rangeStmt.Body.Lbrace)}
+	// `for x = range seq` assigns x before the check, as Go's rewrite does: a seq that calls yield once more after the loop
+	// ended has changed x by the time it panics.
+	var body []ast.Stmt
 
 	if len(assignLhs) > 0 {
 		body = append(body, &ast.AssignStmt{Lhs: assignLhs, TokPos: rangeStmt.TokPos, Tok: token.ASSIGN, Rhs: assignRhs})
 	}
 
+	body = append(body, r.rawStmt(loop.state+".Enter();", rangeStmt.Body.Lbrace))
 	body = append(body, r.stmtList(rangeStmt.Body.List, rangeFuncEnv{function: env.function, loop: loop})...)
 
 	if !rangeFuncTerminates(body) {

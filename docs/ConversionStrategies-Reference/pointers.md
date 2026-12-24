@@ -2814,7 +2814,7 @@ A **func value** element marks its arm not-fully-typed too: a func literal, a me
 
 <!-- source: src/tests/Behavioral/FuncLitTupleResultInfer/main.cs.target:32-38 -->
 ```csharp
-var mk = [GoFunc("main.func1")] (/*<-*/channel<time.Time>, Func<bool>, Action) (time.Duration d) => {
+var mk = [GoFunc("main.func1")] [return: GoSigDims("func()(<-,,)")] (/*<-*/channel<time.Time>, Func<bool>, Action) (time.Duration d) => {
     var chΔ1 = new channel<time.Time>(1);
     chΔ1.ᐸꟷ(time.Unix(0, (int64)d));
     var cʗ2 = cʗ1;

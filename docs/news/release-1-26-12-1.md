@@ -135,6 +135,16 @@ well-known modules.
   <!-- Train 39, claude/c4-jan-loop-panic 43527684d2 (row 446, C4, J111); row RangeFuncLoweredCaptures (keptpanic.go), GolibTests
        RangeOverFuncTests. 1,250 random functions beside Go (C4), 27 lines of the A reviewer, 18 of them wrong before. 1.26.11.1
        has it in every loop over an iterator. A loop without a panic is no slower. -->
+- In `for x = range seq`, with `x` declared before the loop, `x` has the value of an iterator that calls `yield` once more after the loop
+  ended, as in Go, when the program recovers from the panic that follows.
+  <!-- Train 39, a5eecb0211 (row 501, claude/c4-day-range-assign 38160d20d1, C4, J189); row RangeFuncAssignVars (goeson.go). Found by random programs. -->
+- A nil func of a defined type is no map key: `m[handler(nil)] = 1` on a `map[any]int` panics as in Go. It stored an entry.
+  <!-- Train 39, b2f7320d52 (row 503, claude/c4-day-nil-func-key aaf8d2c34a, C4, J201); row MapKeyUpdateAndHashPanic (nilfunckey.go). The same in 1.26.11.1.
+       Found by random programs. -->
+- `x := -(3 &^ 1) + n`, with `n` an `int64`, makes `x` an `int64`. Its type was that of an untyped constant: `%T`, a type switch, an interface
+  and a generic function saw it; the value was right.
+  <!-- Train 39, 7a95646468 (row 504, claude/c4-day-const-bits 48c1a8d0e9, C4); row UntypedIntUnsignedArithmetic (bitconstants.go). The same in
+       1.26.11.1. Found by random programs. -->
 - <a id="a-full-slice-expression-shares-its-elements"></a>**A slice expression with three indexes shares its elements when
   the slice's type has a name.** `a[low:high:max]` gave a copy:
 
@@ -572,7 +582,7 @@ well-known modules.
   An assertion also holds where the unexported method comes from an interface below a struct or a field of its name, as for
   a wrapper `type Outer struct{ Span }` over `type Span struct{ trace.Span }` of go.opentelemetry.io, and a method
   `m` of your own is not taken for another package's `m` below an embed.
-  <!-- claude/p2-day-own-name-hidden-2 (P2, J89, J103, J146; with P1's rule for J109); rows SealedInterfaceThroughEmbed
+  <!-- Train 39, e946880a15 (row 500, claude/p2-day-own-name-hidden-2 14c23ec7ca, P2, J89, J103, J146; with P1's rule for J109); rows SealedInterfaceThroughEmbed
        (behind.go, beside.go) and SameNameWrapperHiddenMethod. -->
 - **`interface{}` as a type argument is `any`.** For a value of type `Set[any]`, `v.(Set[interface{}])` read false, and
   `case Set[interface{}]:` did not match. The same held inside `[]Set[interface{}]` and in a map. Where the two met in one
@@ -777,6 +787,11 @@ well-known modules.
   `panic(...)`: `chi`'s `Recoverer` begins with the function that panicked.
   <!-- Train 39, c53b0f2cb2 (row 493, claude/c4-day-panic-frames 413fdfa81d, C4); row RuntimeCallerFrames (panicframes.go, panicpath.go).
        Silent in earlier releases: the frames were missing, or at the end of the printed stack. -->
+- **A log line inside an inline middleware names its own line.** In a function literal that another literal returns,
+  `func(next http.Handler) http.Handler { return http.HandlerFunc(func(…) { … }) }`, `runtime.Caller`, `log.Lshortfile`, `slog`'s source
+  and stack traces reported the line where the outer statement starts.
+  <!-- Train 39, 42b718d19c (row 499, claude/c4-day-literal-lines b0cb437726, C4); row CallerLineLiteralArgs (middleware.go). Silent, in
+       1.26.11.1 as well. The library's position records follow. -->
 
 ### `reflect` and `unsafe`, now Go's
 
@@ -1088,6 +1103,12 @@ These are for code that uses `reflect` or `unsafe`. Most of them gave another an
   `Convert` looked at the value inside, so a `Value` of type `any` that held an `int` could be stored in an `int`, where Go panics.
   <!-- Train 39, 48f1be8453 (row 497, claude/g-reflect-declared-interface 51fc7e6890, G, J107 and J110); row ReflectConvertAssignable
        (declared.go). The same in 1.26.11.1. -->
+- **A func type is one `reflect.Type` wherever it comes from.** The type of a func literal, a method value, a nil func, a struct field, an
+  element or `TypeFor` lost the lengths of arrays and the directions of channels in its signature, so it was not equal to the type of the
+  func itself, and a map keyed by `reflect.Type` missed its entry. Dependency injection by type does that: `go.uber.org/dig` stopped on
+  such constructors.
+  <!-- Train 39, 65c81aa688 (row 502, claude/c1-day-func-type-cargo e192c9c767, C1, J176 with J154); row ReflectFuncTypeIdentity. Of C1's 140 lines
+       1.26.11.1 has 47 wrong, silently. What is left is on Known issues. -->
 - **`reflect` keeps the direction of a channel type that is given by itself.** `reflect.TypeOf((*chan<- int)(nil)).Elem()` and
   `reflect.TypeFor[<-chan T]()` are one-way types, `Value.Call`, `Convert`, `New`, `Set`, `SetMapIndex`, `Append` and `MakeFunc` take and give
   one-way channels as Go does, and a copy made field by field through `reflect` of a struct with such channels works.
@@ -1599,10 +1620,11 @@ group, which go2cs refuses by name.
   made each file of a small test site byte for byte as Go's hugo does.
   <!-- hugo v0.165.0, windows/amd64 (R, 20261224T164317Z, from the packages 1.26.12.1-ci.51582481836 with row 480, r-ent, and row 495,
        r-later-struct): 495 projects, no build error, a site of 14 files. Its own unit tests have not been run converted. -->
-- **traefik runs, after some changes to its C# by hand.** Its 1,418 packages convert, 17 of them need a change before they
-  build, and one more needs a function written by hand before the program starts; then its help text, and its answers as a
-  proxy in front of a small web server, are the same as Go's.
-  <!-- github.com/traefik/traefik/v3 v3.7.16, linux/amd64, Debug (P1, 20261224T045141Z). Converted at pass 70 of train 39,
+- **traefik runs, after some changes to its C# by hand.** Its core, 1,418 packages without the DNS providers of its ACME
+  library, converts; 17 of them needed a change before they built, and one more a function written by hand before the program started; then
+  its help text, and its answers as a proxy in front of a small web server, were the same as Go's.
+  <!-- github.com/traefik/traefik/v3 v3.7.16, linux/amd64, Debug (P1, 20261224T045141Z; corrected 20261224T183905Z: the whole program is 2,384
+       packages, all convert at 4fd8b1ce93, its build was running then). Converted at pass 70 of train 39,
        built with golib and the generator of f335ab415f. 19 packages were changed by hand; rows 373 and 378 cure two of them
        (feature/ec2/imds, etcd's transport), so 17 are left: gateway-api's typed clients (5), wasi-go (4), wazergo (2),
        influxdb-client-go (2), go-github, nomad/api, yaegi's stdlib and the fork of gorilla/mux. The function: the cpuid of
@@ -1812,6 +1834,8 @@ group, which go2cs refuses by name.
   file of the package. `hugo` does this.
   <!-- Train 39, 245cb1be1b (row 495, claude/r-later-struct fb0fe48d5a, R); row LaterDeclaredUnnamedStruct. CS0029 and CS1503 before, in
        1.26.11.1 as well. -->
+- `[]unsafe.Pointer(nil)` builds, also in `append([]unsafe.Pointer(nil), s...)` and for a slice of such slices.
+  <!-- Train 39, 0b4e194d01 (row 498, claude/p5-nil-pointer-slice e96f278ab5, P5); row NilSliceConversion. CS1503 before, in 1.26.11.1 as well. -->
 - `append(b, ("ab" + "cd")[:n]...)`, a joined or parenthesized string literal that is sliced and spread, builds.
   <!-- Train 39, claude/p2-day-sliced-literal-spread 6a7087d4b1 (row 485, P2, J186); row AppendSlicedStringLiteral. CS1061 before, in
        1.26.11.1 as well. -->
@@ -2993,6 +3017,11 @@ changes the announcement names.
 | f7611ce792 | `math.Log` of a denormal number gives the bits of Go's assembly on x64. |
 | c53b0f2cb2 | `runtime.Callers` and `debug.Stack` in a deferred function show the functions that panicked, for every runtime error. |
 | d2827d0530 | `testing.Testing()` is false in a program that is not a test; the package has its missing names. |
+| 42b718d19c | Code inside a function literal that another literal returns reports its own lines. |
+| a5eecb0211 | `for x = range seq` assigns `x` before it panics over an iterator that goes on after the loop ended. |
+| e946880a15 | An assertion to an interface that a struct hides below a field or a method of its own name answers as in Go (OpenTelemetry's wrappers). |
+| b2f7320d52 | A nil func of a defined type is refused as a map key. |
+| 7a95646468 | A sum with a signed constant bit operation has the type of its other operand. |
 
 ### `reflect` and `unsafe`
 
@@ -3040,6 +3069,7 @@ changes the announcement names.
 | 708643200f | A pointer variable's word is refused by name through a number of its address, and a number of plain storage is read and written as before. |
 | adc9213538 | `reflect.StructOf` takes a field of an unexported type of any package. |
 | 48f1be8453 | A `reflect.Value` that holds an interface is assigned, sent, passed and converted by its declared type. |
+| 65c81aa688 | A func type keeps the array lengths and channel directions of its signature, wherever `reflect` meets it. |
 
 ### Go's order of evaluation
 
@@ -3191,6 +3221,7 @@ changes the announcement names.
 | 738cdcdb67 | A sliced string literal, joined or in parentheses, spreads into `append`. |
 | db70e38903 | A pointer parameter named like an imported package can be assigned again. |
 | 245cb1be1b | A variable of an unnamed struct type is given to an interface above its declaration, or in another file. |
+| 0b4e194d01 | `[]unsafe.Pointer(nil)` builds. |
 
 ### Code that reads closer to Go
 

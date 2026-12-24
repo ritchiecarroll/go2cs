@@ -950,7 +950,9 @@ What the converter writes for one loop, in order:
   is a discard parameter (`_`, or `_Δp0` and `_Δp1` when there are two). In the `=` form (`for i, s = range seq`) the parameters are
   `pᴛ1` and `pᴛ2`, and the body starts with the assignment `(i, s) = (pᴛ1, pᴛ2);`. The assignment targets may
   be any assignable expression.
-- **`rangeᴛN.Enter();`** as the body's first statement.
+- **`rangeᴛN.Enter();`** as the body's first statement, after that assignment. Go assigns before it checks too: a `seq` that calls
+  `yield` once more after a `break` has changed `i` by the time the call panics (`RangeFuncAssignVars`, `goeson.go`). A loop
+  that stays a `foreach` (its body has a `defer`, or waits on a channel) panics as well, and leaves `i` as the `break` found it.
 - **`return rangeᴛN.Continue();`** where the body ends and for each `continue` of this loop;
   **`return rangeᴛN.Break();`** for each `break` of this loop. A `break` or `continue` that belongs to a `for`,
   `switch` or `select` inside the body is not changed.

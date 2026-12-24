@@ -41,6 +41,10 @@ using static go.main_package;
 // <ImplicitConversions>
 // </ImplicitConversions>
 
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(go.log.slog_package.Source))]
+
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
 // can name the GO file and line a frame was converted from rather than the emitted C# one.
@@ -49,7 +53,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAgUgICkoqaigoKCyoKCgrjKuJQ=", "26-30:1", "", "32=entry/1/2/4,entry/2/2/4;38=entry/1/3/1,entry/2/3/2,entry/3/3/3;43=entry/1/2/1,entry/2/2/2;49=entry/2/2/1")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAgUgICkoqaigoKCyoKCgrjKuJSm", "26-30:1", "", "32=entry/1/2/4,entry/2/2/4;38=entry/1/3/1,entry/2/3/2,entry/3/3/3;43=entry/1/2/1,entry/2/2/2;49=entry/2/2/1")]
+[assembly: GoPositionMap("middleware.go", "middleware.cs", "ABImgoKCgoKmgqaUgoKUgpS2loSCgqiWgrqChIKCgoKUgpSmhIKCgoKUgoSohoKCgqqCpoaCmJSApISWgpSWpqiCpoKSkpKCuII=", "64-75:1;65-74:1.1;75-75:2;78-88:3;79-87:3.1;80-85:3.1.1;88-90:4;93-103:5;94-102:5.1;95-101:5.1.1;97-100:5.1.1.1;104-106:6;108-115:7;109-114:7.1;110-113:7.1.1;118-118:8;120-124:9;121-123:9.1;128-137:10;130-132:10.1;133-135:10.2;143-150:11;144-149:11.1;145-148:11.1.1", "", "", "", "74:63,75:17")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -67,6 +72,14 @@ public static partial class main_package
     // <TypeAccessibility>
     // </TypeAccessibility>
 
+    // Go initializes the packages of a program, then runs main. This program's packages initialize from
+    // ᴛᴛinit (package_init.cs), which the entry point runs before main, outside every
+    // module initializer. Registering it here, first, tells the imported packages that it will.
+
+    // <PackageInitializers>
+    [GoInit] internal static void initᴛᴛprogram() => builtin.initProgram(ᴛᴛinit);
+    // </PackageInitializers>
+
     // Go initializes an imported package before the importing package, for every import
     // form - not only the blank one. .NET would never load an assembly nothing has touched
     // yet, so each import that initializes anything is forced below: once per assembly, and
@@ -75,6 +88,10 @@ public static partial class main_package
 
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸlog() => builtin.initPackage(typeof(log_package));
+    [GoInit] internal static void initᴛᴛimportꓸlogꓸslog() => builtin.initPackage(typeof(go.log.slog_package));
+    [GoInit] internal static void initᴛᴛimportꓸos() => builtin.initPackage(typeof(os_package));
+    [GoInit] internal static void initᴛᴛimportꓸpath() => builtin.initPackage(typeof(path_package));
     [GoInit] internal static void initᴛᴛimportꓸruntime() => builtin.initPackage(typeof(runtime_package));
     // </ImportInitializers>
 }
