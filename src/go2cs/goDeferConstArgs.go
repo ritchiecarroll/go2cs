@@ -149,3 +149,26 @@ func (v *Visitor) allConstant(args []ast.Expr) bool {
 
 	return true
 }
+
+// castDeferredConstArg records the cast of a go/defer call's eager untyped numeric constant to the type of the parameter it is
+// bound to, or of a variadic parameter's element: its C# type is inferred from the argument alone. In the temp-parameter form
+// a constant whose default type is the parameter's keeps the cast to that default.
+func (v *Visitor) castDeferredConstArg(arg ast.Expr, i int, paramType types.Type, context LambdaContext, callExprContext *CallExprContext) {
+	basic, isBasic := paramType.Underlying().(*types.Basic)
+
+	if !isBasic || basic.Info()&types.IsNumeric == 0 || !v.isUntypedNumericConstArg(arg) {
+		return
+	}
+
+	if context.renderParams {
+		if defaultType := v.untypedNumericConstArgDefaultType(arg); defaultType == nil || types.Identical(defaultType, basic) {
+			return
+		}
+	}
+
+	if callExprContext.castArgToType == nil {
+		callExprContext.castArgToType = make(map[int]string)
+	}
+
+	callExprContext.castArgToType[i] = convertToCSTypeName(v.getAliasQualifiedTypeName(paramType, false))
+}

@@ -2403,24 +2403,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				// none of these casts.
 				if context.callArgs != nil && !(i < len(context.inlineConstArgs) && context.inlineConstArgs[i]) {
 					deferParamType := params.At(i).Type()
-					if basic, ok := deferParamType.Underlying().(*types.Basic); ok && basic.Info()&types.IsNumeric != 0 {
-						if v.isUntypedNumericConstArg(callExpr.Args[i]) {
-							applyCast := !context.renderParams
-
-							if !applyCast {
-								if defaultType := v.untypedNumericConstArgDefaultType(callExpr.Args[i]); defaultType != nil {
-									applyCast = !types.Identical(defaultType, basic)
-								}
-							}
-
-							if applyCast {
-								if callExprContext.castArgToType == nil {
-									callExprContext.castArgToType = make(map[int]string)
-								}
-								callExprContext.castArgToType[i] = convertToCSTypeName(v.getAliasQualifiedTypeName(deferParamType, false))
-							}
-						}
-					}
+					v.castDeferredConstArg(callExpr.Args[i], i, deferParamType, context, callExprContext)
 
 					// An untyped-nil argument renders as golib `nil` (NilType), which unifies the
 					// defer/goǃ type parameter as NilType and breaks the method-group match
@@ -3323,12 +3306,16 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 
 		// The loop above stops at the LAST declared parameter, whose type is the variadic slice, so a
 		// func literal in a variadic tail (`go all(done, func() (bool, error) {…}, …)` with
-		// `fs ...ConditionFunc`) never reached markDeferFuncLitArg. Each tail argument binds the
-		// element type.
+		// `fs ...ConditionFunc`) never reached markDeferFuncLitArg, nor a constant its cast (`defer t.Write(7, 8)` with
+		// `b ...byte`: CS1503). Each tail argument binds the element type.
 		if context.callArgs != nil && funcSignature.Variadic() && !callExpr.Ellipsis.IsValid() && params.Len() > 0 {
 			if tail, isSlice := params.At(params.Len() - 1).Type().Underlying().(*types.Slice); isSlice {
 				for i := params.Len() - 1; i < len(callExpr.Args); i++ {
 					v.markDeferFuncLitArg(callExpr, i, tail.Elem(), context, callExprContext)
+
+					if !(i < len(context.inlineConstArgs) && context.inlineConstArgs[i]) {
+						v.castDeferredConstArg(callExpr.Args[i], i, tail.Elem(), context, callExprContext)
+					}
 				}
 			}
 		}
