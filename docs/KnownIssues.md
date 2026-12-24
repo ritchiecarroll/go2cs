@@ -4015,67 +4015,6 @@ NaN, infinity and larger values before you convert. Leave `uint64(f)` as it is w
      The converter writes a C# cast, which .NET saturates; a type parameter goes through golib's ConvertToType, which gives
      gc's answer for the machine. The cure is the same helper for the plain cast, after 1.26.12.1. -->
 
-## <a id="a-func-literal-that-returns-a-constant-expression-can-lose-its-declared-result-type"></a>A func literal that returns a constant expression can lose its declared result type {#a-func-literal-that-returns-a-constant-expression-can-lose-its-declared-result-type}
-
-**Symptom.** A func literal has a number type as its one result, every one of its `return` statements gives a constant,
-at least one of them as an expression (`1 + 2`, not `3`), and the variable that `:=` declares for the literal is used as
-a value somewhere, not only called. The result type is a defined one, or one of `int`, `int64`, `uint`, `uint32`,
-`uint64` and `uintptr`:
-
-```go
-type count int
-
-f := func() count { return 1 + 2 }
-fmt.Printf("%T %T %v\n", f, f(), f())
-```
-
-Go prints `func() main.count main.count 3`. The converted program prints `func() int32 int32 3`. `(4)`, `-(7)`,
-`1 << 3`, `'a' + 1` and, for a defined float or complex type, `1 / 2.0` and `2i` do the same, and with `func() int`
-the program prints `func() int32 int32 3` too. No error is reported, and more than the printing changes, because the
-result has another type for the rest of the program:
-
-- a type switch or a type assertion on it takes another branch (`int32` where the program lists `int` or `count`), and
-  it does not find a `count` key in a map with keys of type `any`;
-- `fmt.Println` does not call the type's `String` method: a `time.Duration` prints as `2000`, not `2µs`.
-
-Calling a method on the result (`f().Double()`), and passing `f` where a `func() count` or a `func() int` is expected,
-do not build (CS1929, CS1503).
-
-**Cause.** For such a variable, C# infers the literal's result type from what it returns. go2cs writes the result type
-on the literal where each result is a single literal (`return 3`) or names an untyped constant (`return three`), but not
-where one is an expression of literals.
-
-**Fixed in the next go2cs release**: it writes the result type on the literal for every constant that C# would type
-differently. Convert the package again with it.
-
-**Workaround.** Write the conversion, `return count(1 + 2)` or `return int(1 + 2)`, or declare the variable with its
-type, `var f func() count = func() count { return 1 + 2 }`. An expression that names a constant of the type itself,
-such as `2 * time.Second`, is not affected, and neither is a literal with a second result, such as an `error`.
-
-go2cs 1.26.12.1 and earlier do this, and up to 1.26.11.1 a single literal (`return 3`) loses a defined type as well.
-<!-- 2026-12-23, P5 (COORD 20261223T072138Z), from P3's read of row 295, finding 3 (20261223T071441Z-P3). Row 295 added
-     the one-literal and the named-constant forms at a defined type (funcLitArmsAreLiterals, convFuncLit.go); a plain type
-     has them from funcLitNumericArmsMisinfer and funcLitReturnsUntypedNamedConst. Every line above was run at that
-     seat's converter against go run, the two ways around too, at a defined type and at int; for uint32, uint64 and
-     uintptr, and for the plain types at nuget-1.26.11.1, the emission was read. int8, int16, uint8 and uint16 are
-     emitted with a cast. The cure is J36: funcLitConstantArmsMisinfer states the result
-     type wherever a constant arm would give C# another one; row FuncLitUntypedConstReturn. -->
-
-<!-- RETIRED 2026-12-13 (H, the struct-side adapter seat, COORD ruling 2026-12-13): "Two packages' same-named
-     types, converted to one interface, do not build". The entry read: "A package converts a value of one package's type
-     and of another's, both with the same package name and type name (`a/util.Kind` and `b/util.Kind`), to one
-     interface of its own, and the converted project fails to build with CS0102: the type already contains a
-     definition for `util_KindᴠShower`. The C# adapter that lets a value type meet an interface is named from the
-     type's package name, its type name and the interface name, so the two types get one adapter name. Convert one of
-     the two through a type of the converting package that forwards the methods the interface needs."
-     A group of adapter records whose foreign types share a package name now takes the shortest namespace suffix that
-     separates them, in the converter (adapterStructSideCollisions.go) and in go2cs-gen (ImplementGenerator's
-     AdapterAxisDepth), for the value AND the pointer form and on the interface side too: the fixture composes
-     `a_util_KindᴠShower` and `b_util_KindᴠShower`. Held by the AdapterStructSideCollisionSingle row (value and pointer,
-     struct side) and AdapterStructSideCollision (both sides, github.com/google/s2a-go's shape), each red at the seat's
-     base with CS0102 and printing Go's output at the cure. The pin TestKnownIssueSameNamedValueAdapterCollisionPinned
-     went red at the cure as written ("if the names now differ, retire this pin") and is removed with this entry. -->
-
 ## <a id="a-generic-type-converted-to-one-generic-interface-by-two-choices-of-its-type-parameters-does-not-build"></a>A generic type converted to one generic interface by two choices of its type parameters does not build {#a-generic-type-converted-to-one-generic-interface-by-two-choices-of-its-type-parameters-does-not-build}
 
 **Symptom.** A package converts a generic type to a generic interface over the type's own parameters, choosing a
@@ -6773,6 +6712,66 @@ type's own operator, which follows Go.
      src/tests/Behavioral/NamedContextUntypedShift (red at its base: CS0019 on the computed constant) and by the pin
      TestUntypedShiftInANamedContextTakesTheGuard (knownIssueEmissionPins_test.go, P5's pin flipped). The workaround was
      measured with the base converter: `U32(1)<<33, I64(1)<<65, U32(0x80000000)>>33` print `0 0 0`, as go run does. -->
+
+## <a id="a-func-literal-that-returns-a-constant-expression-can-lose-its-declared-result-type"></a>With go2cs 1.26.11.1 or earlier, a func literal that returns a constant expression can lose its declared result type {#a-func-literal-that-returns-a-constant-expression-can-lose-its-declared-result-type}
+
+**Symptom.** A func literal has a number type as its one result, every one of its `return` statements gives a constant,
+at least one of them as an expression (`1 + 2`, not `3`), and the variable that `:=` declares for the literal is used as
+a value somewhere, not only called. The result type is a defined one, or one of `int`, `int64`, `uint`, `uint32`,
+`uint64` and `uintptr`:
+
+```go
+type count int
+
+f := func() count { return 1 + 2 }
+fmt.Printf("%T %T %v\n", f, f(), f())
+```
+
+Go prints `func() main.count main.count 3`. The converted program prints `func() int32 int32 3`. `(4)`, `-(7)`,
+`1 << 3`, `'a' + 1` and, for a defined float or complex type, `1 / 2.0` and `2i` do the same, and with `func() int`
+the program prints `func() int32 int32 3` too. No error is reported, and more than the printing changes, because the
+result has another type for the rest of the program:
+
+- a type switch or a type assertion on it takes another branch (`int32` where the program lists `int` or `count`), and
+  it does not find a `count` key in a map with keys of type `any`;
+- `fmt.Println` does not call the type's `String` method: a `time.Duration` prints as `2000`, not `2µs`.
+
+Calling a method on the result (`f().Double()`), and passing `f` where a `func() count` or a `func() int` is expected,
+do not build (CS1929, CS1503).
+
+**Cause.** For such a variable, C# infers the literal's result type from what it returns. go2cs wrote the result type
+on the literal where each result is a single literal (`return 3`) or names an untyped constant (`return three`), but not
+where one was an expression of literals.
+
+**Fix.** Fixed in go2cs 1.26.12.1, which writes the result type on the literal for every constant that C# would type
+differently; re-convert with it.
+
+**Workaround on 1.26.11.1.** Write the conversion, `return count(1 + 2)` or `return int(1 + 2)`, or declare the variable
+with its type, `var f func() count = func() count { return 1 + 2 }`. An expression that names a constant of the type itself,
+such as `2 * time.Second`, is not affected, and neither is a literal with a second result, such as an `error`. A defined type
+needs it for a single literal (`return 3`) too.
+<!-- 2026-12-23, P5 (COORD 20261223T072138Z), from P3's read of row 295, finding 3 (20261223T071441Z-P3). Row 295 added
+     the one-literal and the named-constant forms at a defined type (funcLitArmsAreLiterals, convFuncLit.go); a plain type
+     has them from funcLitNumericArmsMisinfer and funcLitReturnsUntypedNamedConst. Every line above was run at that
+     seat's converter against go run, the two ways around too, at a defined type and at int; for uint32, uint64 and
+     uintptr, and for the plain types at nuget-1.26.11.1, the emission was read. int8, int16, uint8 and uint16 are
+     emitted with a cast. The cure is J36: funcLitConstantArmsMisinfer states the result
+     type wherever a constant arm would give C# another one; row FuncLitUntypedConstReturn. -->
+
+<!-- RETIRED 2026-12-13 (H, the struct-side adapter seat, COORD ruling 2026-12-13): "Two packages' same-named
+     types, converted to one interface, do not build". The entry read: "A package converts a value of one package's type
+     and of another's, both with the same package name and type name (`a/util.Kind` and `b/util.Kind`), to one
+     interface of its own, and the converted project fails to build with CS0102: the type already contains a
+     definition for `util_KindᴠShower`. The C# adapter that lets a value type meet an interface is named from the
+     type's package name, its type name and the interface name, so the two types get one adapter name. Convert one of
+     the two through a type of the converting package that forwards the methods the interface needs."
+     A group of adapter records whose foreign types share a package name now takes the shortest namespace suffix that
+     separates them, in the converter (adapterStructSideCollisions.go) and in go2cs-gen (ImplementGenerator's
+     AdapterAxisDepth), for the value AND the pointer form and on the interface side too: the fixture composes
+     `a_util_KindᴠShower` and `b_util_KindᴠShower`. Held by the AdapterStructSideCollisionSingle row (value and pointer,
+     struct side) and AdapterStructSideCollision (both sides, github.com/google/s2a-go's shape), each red at the seat's
+     base with CS0102 and printing Go's output at the cure. The pin TestKnownIssueSameNamedValueAdapterCollisionPinned
+     went red at the cure as written ("if the names now differ, retire this pin") and is removed with this entry. -->
 
 ## With go2cs 1.26.10.2 or earlier, a program converted with local standard-library references runs its standard library built Debug
 
