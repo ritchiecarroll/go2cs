@@ -418,6 +418,7 @@
     <Project Path="tests/Behavioral/BlankFieldValue/BlankFieldValue.csproj" />
     <Project Path="tests/Behavioral/CalleeValueOrder/CalleeValueOrder.csproj" />
     <Project Path="tests/Behavioral/CallerLineLiteralArgs/CallerLineLiteralArgs.csproj" />
+    <Project Path="tests/Behavioral/CallersBelowMain/CallersBelowMain.csproj" />
     <Project Path="tests/Behavioral/CaseLabelFuncLiteral/CaseLabelFuncLiteral.csproj" />
     <Project Path="tests/Behavioral/ClauseFuncLiterals/ClauseFuncLiterals.csproj" />
     <Project Path="tests/Behavioral/ClosedChannelArrayElem/ClosedChannelArrayElem.csproj" />
@@ -852,6 +853,8 @@
     <Project Path="tests/Behavioral/DefinedElemStringConversion/DefinedElemStringConversion.csproj" />
     <Project Path="tests/Behavioral/DefinedForeignStructConvert/DefinedForeignStructConvert.csproj" />
     <Project Path="tests/Behavioral/DefinedForeignStructConvert/rec/DefinedForeignStructConvert.rec.csproj" />
+    <Project Path="tests/Behavioral/DefinedForeignStructChain/DefinedForeignStructChain.csproj" />
+    <Project Path="tests/Behavioral/DefinedForeignStructChain/dom/DefinedForeignStructChain.dom.csproj" />
     <Project Path="tests/Behavioral/DefinedFuncTypeCopy/DefinedFuncTypeCopy.csproj" />
     <Project Path="tests/Behavioral/DefinedFuncTypeIdentity/DefinedFuncTypeIdentity.csproj" />
     <Project Path="tests/Behavioral/DefinedFuncTypeIdentity/hooks/DefinedFuncTypeIdentity.hooks.csproj" />
@@ -2444,6 +2447,7 @@
     <Project Path="tests/Behavioral/WitnessTypeOwnConstraint/api/WitnessTypeOwnConstraint.api.csproj" />
     <Project Path="tests/Behavioral/WitnessTypeOwnConstraint/lib/WitnessTypeOwnConstraint.lib.csproj" />
     <Project Path="tests/Behavioral/WitnessTypeOwnConstraint/rotate/WitnessTypeOwnConstraint.rotate.csproj" />
+    <Project Path="tests/Behavioral/WitnessedFuncTypeAdapter/WitnessedFuncTypeAdapter.csproj" />
     <Project Path="tests/Behavioral/WrittenCaptureParam/WrittenCaptureParam.csproj" />
     <Project Path="tests/Behavioral/WsaProtocolInfo/WsaProtocolInfo.csproj" />
     <Project Path="tests/Behavioral/WsaSendtoRoundTrip/WsaSendtoRoundTrip.csproj" />

@@ -1596,6 +1596,10 @@ func (v *Visitor) genericAdapterTypeArguments(targetType types.Type) string {
 		args[i] = v.getCSharpTypeName(named.TypeArgs().At(i))
 	}
 
+	// The adapter is generic over the definition's C# parameters, so a definition that carries witness parameters takes
+	// the witnesses of the arguments too (wazergo's `contextualizedGoModuleFunction[T Module]`).
+	args = append(args, v.shapeWitnessInstanceArgs(named.Origin().Obj(), named.TypeArgs(), shapeWitnessCSharp)...)
+
 	return "<" + strings.Join(args, ", ") + ">"
 }
 

@@ -78,6 +78,8 @@ var rootFramePins = []rootFramePin{
 	rootPin("runtime.main start", managedImpl, `"runtime\.main" => (\d+),`, "runtime/proc.go", `^func main\(\)`),
 	rootPin("runtime.main frame", managedImpl, `internRootFrame\("runtime\.main", "runtime/proc\.go", (\d+)\)`, "runtime/proc.go",
 		`^func main\(\)`, `^\s*doInit\(m\.inittasks\)`),
+	rootPin("runtime.main frame (main.main)", managedImpl, `private const int MainCallsMainLine = (\d+);`, "runtime/proc.go",
+		`^func main\(\)`, `^\s*fn\(\)\s*$`),
 	rootPin("runtime.doInit start", managedImpl, `"runtime\.doInit" => (\d+),`, "runtime/proc.go", `^func doInit\(`),
 	rootPin("runtime.doInit frame", managedImpl, `internRootFrame\("runtime\.doInit", "runtime/proc\.go", (\d+)\)`, "runtime/proc.go",
 		`^func doInit\(`, `^\s*doInit1\(t\)`),

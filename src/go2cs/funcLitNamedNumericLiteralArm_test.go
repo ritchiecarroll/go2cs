@@ -160,3 +160,51 @@ func TestFuncLitStatesItsResultAtANamedNumericLiteralArm(t *testing.T) {
 		t.Errorf("control: a named int result position must keep natural inference:\n%s", control)
 	}
 }
+
+// TestFuncLitStatesADefinedStringOrBoolResult: an untyped constant or an untyped bool in an arm of a literal whose result is a
+// defined string or bool type. Without the statement the first two were a Func<bool> and a Func<@string>, silently, and the
+// third did not build (CS8917). Typed arms alone keep the inferred form. The row FuncLitUntypedConstReturn (defined.go) has
+// the values beside go run.
+func TestFuncLitStatesADefinedStringOrBoolResult(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/fieldaccess\n\ngo 1.24\n")
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
+
+type name string
+type flag bool
+
+const on = true
+
+var n = 3
+
+func use(vs ...any) {}
+
+func main() {
+	compared := func() flag { return n > 2 }
+	joined := func() name { return "a" + "b" }
+	mixed := func() flag {
+		if n > 5 {
+			return !on
+		}
+		return flag(n > 2)
+	}
+	typed := func() name { return name("t") }
+	use(compared, joined, mixed, typed)
+}
+`)
+
+	cs := readGenerated(t, filepath.Join(convertFieldAccessModule(t, root), "main.cs"))
+
+	for _, want := range []string{
+		`var compared = [GoFunc("main.func1")] flag () => `, `var joined = [GoFunc("main.func2")] name () => `,
+		`var mixed = [GoFunc("main.func3")] flag () => `, `var typed = [GoFunc("main.func4")] () => `,
+	} {
+		if !strings.Contains(cs, want) {
+			t.Errorf("the literal must read %q:\n%s", want, cs)
+		}
+	}
+}

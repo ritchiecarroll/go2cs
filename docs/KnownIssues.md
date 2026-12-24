@@ -2262,11 +2262,13 @@ The struct itself, `lib.Val().(struct{ X int })`, is right, and so is a type tha
 names (`func Rows() []struct{ X int }`).
 
 With go2cs 1.26.11.1 or earlier the pointer reads false inside one package too, where one function makes it and another asks. That
-is fixed in go2cs 1.26.12.1.
+is fixed in go2cs 1.26.12.1, but for a struct that names a type parameter: a generic function that returns `&struct{ X T }{v}` and
+another that asks for `a.(*struct{ X T })` still disagree. One generic function that does both is right.
 
 **Workaround.** Give the struct type a name.
 <!-- 2026-12-24 (C3, J173). Measured on linux/amd64 beside go run at 1.26.12, at cc63af27b8 with the row PointerToLiteralAssert; one
-     package with the published 1.26.11.1 too. -->
+     package with the published 1.26.11.1 too. The type parameter: P3, 2026-12-24 13:40Z,
+     at 0ba52dd163 (program D); J184. -->
 
 ## <a id="two-unnamed-structs-that-embed-local-aliases-of-one-name-are-one-type"></a>Two unnamed structs that embed local aliases of one name are one type {#two-unnamed-structs-that-embed-local-aliases-of-one-name-are-one-type}
 
@@ -2465,7 +2467,8 @@ declares the method (`v.(lib.I)`) works from go2cs 1.26.12.1. These still read f
   embeds the type that has `Decode`, and in `lib` are `type DecodesBelow struct{ Decodes }` and
   `type Decodes struct{ Decoder }`, with `Decoder` an interface;
 - a type where one of the interface's unexported methods comes from an embedded interface and is the type's only method of
-  that name;
+  that name. With go.opentelemetry.io/otel's `trace.Span` it is a wrapper called `Span` in a second struct:
+  `any(Outer{}).(trace.Span)` is false for `type Outer struct{ Span }` over `type Span struct{ trace.Span }`;
 - one of the three refused shapes above.
 
 A value of the first refused shape is worse off when your type has a method `m` of its own: the assertion is true and calls
@@ -2476,7 +2479,9 @@ that one, where Go calls `lib`'s. It needs two unexported steps down to the inte
      January, J146. -->
 
 For a named type, a conversion in the package that declares it, `var _ lib.I = U{}`, makes the assertion to an exported
-interface work where that conversion compiles.
+interface work where that conversion compiles. A pointer takes its own: `var _ lib.I = &U{}`.
+<!-- 2026-12-24 (P1, COORD's J109): the wrapper called Span and both conversions built and run on linux/amd64: value and pointer
+     read as in Go, each with its own line and not with the other's. The cure is on claude/p1-day-same-name-wrapper, for January. -->
 <!-- 2026-12-23 (R, claude/r-sealed-two-depths, COORD 20261223T015134Z): two shapes dropped, both cured: several embeds with
      an exported method of the name, at different depths, and a pointer to a generic type (on the JIT; Native AOT not
      measured). The entry "An assertion can miss a pointer to a struct with unexported methods of one name from two other
@@ -3190,6 +3195,19 @@ Go's values for a named or an unnamed array type argument.
      (var w wrap[A], unnamed): the zero-value refusal panic, Go 3; p11e: both right with named type arguments; p11f:
      the var-then-assign workaround matches Go for both literal shapes and for A{}. The zero-value entry above gains the
      wrap[A] form (p11d) in its first item and A{} (p11a) in its list of silent length-0 forms. -->
+
+## <a id="a-conversion-between-a-type-parameter-and-its-array-type-does-not-build"></a>A conversion between a type parameter and its array type does not build {#a-conversion-between-a-type-parameter-and-its-array-type-does-not-build}
+
+**Symptom.** In a generic function with `[T ~[4]byte]`, `[4]byte(t)` with `t` of type `T`, and `T(a)` with `a` a `[4]byte`,
+do not build: CS1503 or CS1955 at the first, CS0030 at the second.
+
+**Cause.** `T` renders as a type parameter constrained to `IArray<byte>`, and C# has no conversion between a type parameter
+and `array<byte>`.
+
+**Workaround.** Copy the elements into a declared value: `var a [4]byte; for i, x := range t { a[i] = x }`, and
+`var t T; for i := range a { t[i] = a[i] }`. Both build and give Go's values.
+<!-- 2026-12-24, C1, COORD's order of 12:46Z. Measured at 4fa527aad2 (CS1503, CS0030) and with the published 1.26.11.1
+     (CS1955, CS0030), linux-x64; the workaround beside go run on go1.26.12, for a named and an unnamed array. -->
 
 ## <a id="slices-grow-on-a-nil-slice-of-an-unnamed-array-type-gives-elements-of-length-0"></a>`slices.Grow` on a nil slice of an unnamed array type gives elements of length 0 {#slices-grow-on-a-nil-slice-of-an-unnamed-array-type-gives-elements-of-length-0}
 
@@ -4335,14 +4353,16 @@ type, name its result (`type result struct{ Y int }`).
 
 ## <a id="a-struct-conversion-to-or-from-an-unnamed-struct-inside-a-generic-function-does-not-build"></a>A struct conversion to or from an unnamed struct inside a generic function does not build {#a-struct-conversion-to-or-from-an-unnamed-struct-inside-a-generic-function-does-not-build}
 
-**Symptom.** Two shapes of a struct conversion fail to build:
+**Symptom.** Three shapes of a struct conversion fail to build:
 
 - inside a generic function, a value of an unnamed struct converted or assigned to a generic struct, or the reverse,
   when the unnamed struct names the function's type parameter (CS0030, CS0029):
   `func back[T any](v T) A[T] { return A[T](struct{ V T }{v}) }` with `type A[T any] struct{ V T }`;
 - a conversion between two struct types, at least one generic, that have a field of an unnamed struct type
   (CS0246 in `package_info.cs`): `W2[int](w1)` with `type W1 struct{ S struct{ X int } }` and
-  `type W2[T any] struct{ S struct{ X int } }`.
+  `type W2[T any] struct{ S struct{ X int } }`;
+- in any function, a value of an unnamed struct converted to a type you define over another package's struct (CS0030):
+  `own(v)` with `type own dom.PostUser`. Convert through the package's type: `own(dom.PostUser(v))`.
 
 **Cause.** go2cs gives an unnamed struct a C# name of its own. A C# conversion operator is declared by one of its two
 operand types, and no record can declare one at a function's type parameter. A conversion between named types needs
@@ -6653,6 +6673,9 @@ result has another type for the rest of the program:
 
 Calling a method on the result (`f().Double()`), and passing `f` where a `func() count` or a `func() int` is expected,
 do not build (CS1929, CS1503).
+
+A defined string or bool type does the same: `f := func() flag { return n > 2 }` gives a plain `bool`, for a comparison, `true`, a
+string literal and a named constant alike. Where another `return` gives a value of the type itself, it does not build (CS8917).
 
 **Cause.** For such a variable, C# infers the literal's result type from what it returns. go2cs wrote the result type
 on the literal where each result is a single literal (`return 3`) or names an untyped constant (`return three`), but not

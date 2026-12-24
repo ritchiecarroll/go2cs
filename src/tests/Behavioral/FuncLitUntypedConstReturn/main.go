@@ -271,4 +271,5 @@ func main() {
 		return 1
 	}
 	show(mixed)
+	definedResults()
 }

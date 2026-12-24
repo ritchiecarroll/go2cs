@@ -38,6 +38,10 @@ func TestGenericStructConversionTakesNoOperator(t *testing.T) {
 type Pt[T any] struct{ V T }
 
 type Raw struct{ V int }
+
+type PtInt Pt[int]
+
+type PtInts PtInt
 `)
 	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
 
@@ -56,6 +60,8 @@ type Plain struct{ V int }
 type Over[T any] A[T]
 
 type Further[T any] Over[T]
+
+type mine lib.PtInt
 
 type U1[T any] struct{ F struct{ X T } }
 
@@ -85,6 +91,7 @@ func main() {
 	println(A[int](b).V, A[int](two).V, Two[string, int](a).V, lib.Pt[int](a).V, A[int](pt).V, lib.Raw(b).V, B[int](raw).V)
 	println(Plain(h).V, hidden[int](plain).V)
 	println(Plain(b).V, B[int](plain).V, A[int](over).V, Over[int](a).V, A[int](further).V, U2[int](u).F.X)
+	println(lib.PtInts(pt).V, lib.Pt[int](lib.PtInts(pt)).V, lib.PtInt(pt).V, mine(pt).V, mine(b).V, B[int](mine(pt)).V)
 	println(open(b).V, openForeign(b).V, openOver(a).V, openFurther(a).V, openPlain[string](plain).V)
 }
 `)
@@ -119,6 +126,14 @@ func main() {
 
 	for _, want := range []string{
 		"builtin.structcast<B<nint>, A<nint>>(b).V",
+		// A definition of the other package between the two: its wrapper declares no operator for the one further down.
+		"builtin.structcast<lib.Pt<nint>, lib.PtInts>(pt).V",
+		"builtin.structcast<lib.PtInts, lib.Pt<nint>>(",
+		"((lib.PtInt)pt).V",
+		"builtin.structcast<lib.Pt<nint>, mine>(pt).V",
+		// A type of this package over the other's has no fields here for an operator to an unrelated generic type.
+		"builtin.structcast<B<nint>, mine>(b).V",
+		"builtin.structcast<mine, B<nint>>(",
 		"builtin.structcast<Two<@string, nint>, A<nint>>(two).V",
 		"builtin.structcast<A<nint>, Two<@string, nint>>(a).V",
 		"builtin.structcast<A<nint>, lib.Pt<nint>>(a).V",

@@ -538,7 +538,8 @@ func namedAndUnnamed() {
 }
 
 // Two lifts of one unnamed type. Each function below writes `struct{ Bpm int }` for its own slot and takes the
-// value from a declaration further down the file, so the slot and the value have a C# type each.
+// value from a declaration further down the file, so the slot and the value have a C# type each. The box is a
+// function's own type: the field of a package type would take the type the file has already.
 func liftVar() int {
 	var x struct{ Bpm int } = laterTempo()
 	x.Bpm++
@@ -552,18 +553,16 @@ func liftAssign() int {
 }
 
 func liftField() int {
-	var v struct{ Bpm int }
-	v.Bpm = 70
-	b := laterBox{V: v}
+	type box struct{ V struct{ Bpm int } }
+	b := box{V: laterTempo()}
 	b.V.Bpm++
-	return b.V.Bpm + v.Bpm
+	return b.V.Bpm + laterTempo().Bpm
 }
 
 func liftSetField() int {
-	var v struct{ Bpm int }
-	v.Bpm = 71
-	var b laterBox
-	b.V = v
+	type box struct{ V struct{ Bpm int } }
+	var b box
+	b.V = laterTempo()
 	return b.V.Bpm
 }
 
@@ -660,8 +659,6 @@ func laterPair() (r struct{ Bpm int }, ok bool) {
 }
 
 func laterTake(x struct{ Bpm int }) int { return x.Bpm }
-
-type laterBox struct{ V struct{ Bpm int } }
 
 func twoLifts() {
 	fmt.Println("lifts: var, assign:", liftVar(), liftAssign())

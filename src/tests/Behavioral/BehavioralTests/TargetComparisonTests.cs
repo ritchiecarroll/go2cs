@@ -454,6 +454,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckCallerLineStackLocal() => CheckTarget("CallerLineStackLocal");
 
     [TestMethod]
+    public void CheckCallersBelowMain() => CheckTarget("CallersBelowMain");
+
+    [TestMethod]
     public void CheckCallerViaCallDepth() => CheckTarget("CallerViaCallDepth");
 
     [TestMethod]
@@ -899,6 +902,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckDefinedForeignStructConvert() => CheckTarget("DefinedForeignStructConvert");
+
+    [TestMethod]
+    public void CheckDefinedForeignStructChain() => CheckTarget("DefinedForeignStructChain");
 
     [TestMethod]
     public void CheckDefinedFuncTypeCopy() => CheckTarget("DefinedFuncTypeCopy");
@@ -5003,6 +5009,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckWitnessTypeOwnConstraint() => CheckTarget("WitnessTypeOwnConstraint");
+
+    [TestMethod]
+    public void CheckWitnessedFuncTypeAdapter() => CheckTarget("WitnessedFuncTypeAdapter");
 
     [TestMethod]
     public void CheckWritevIovecSeam() => CheckTarget("WritevIovecSeam");

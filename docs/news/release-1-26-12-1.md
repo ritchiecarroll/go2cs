@@ -242,9 +242,10 @@ well-known modules.
   <!-- Train 39, claude/c1-jan-defer-many-args cef4c5f209 (row 429, C1). Found by the A reviewer (J126). -->
 - **A func literal that returns a constant expression has its declared result type.** `f := func() int { return 1 + 2 }`, used as a
   value, gave an `int32` to a type switch, to `%T` and to a map with `any` keys, and `func() float64 { return 3 / 2 }` an `int32`
-  too. `var a int = 6 / 2.0`, a constant that is a whole number, builds.
-  <!-- Train 39, claude/p5-jan-constant-results c2a89f65ba (row 442, P5, J36 with J42); rows FuncLitUntypedConstReturn and
-       FractionalIntConst. The quotient found by the A reviewer. -->
+  too. The same for a string or bool type of your own: `f := func() flag { return n > 2 }`, with `type flag bool`, gave a plain `bool`,
+  without the methods of `flag`. `var a int = 6 / 2.0`, a constant that is a whole number, builds.
+  <!-- Train 39, claude/p5-jan-constant-results c2a89f65ba (row 442, P5, J36 with J42) and claude/c4-day-literal-result ed7269c3e2 (row
+       460, C4); rows FuncLitUntypedConstReturn and FractionalIntConst. The quotient found by the A reviewer. -->
 - **A type switch takes a case that names an alias of an unnamed interface.** With `type Messager = interface{ Message() string }`,
   in the program or in another package, `case Messager:` was passed over for a value that has the method. An alias of another
   package's alias of such an interface, as in `github.com/cockroachdb/errors`, converts.
@@ -723,6 +724,11 @@ well-known modules.
   `Lshortfile`, named the first line of the statement.
   <!-- Train 39, claude/c3-jan-literal-call-line 2eea438090 (row 443, C3); row CallerLineLiteralArgs. ginkgo's report of a
        DescribeTable. -->
+- **`runtime.Callers` from `main` ends as Go's does**, with `runtime.main` and `runtime.goexit` beneath `main.main`. With
+  `SetReportCaller(true)`, `github.com/sirupsen/logrus` printed no function and no file for a call made directly in `main`, and
+  `%+v` of a `github.com/pkg/errors` error left the last two lines of Go's stack out.
+  <!-- Train 39, claude/c5-callers-below-main e780dc6cb5 (row 459, C5); row CallersBelowMain. The same in 1.26.11.1. pkg/errors v0.9.1:
+       the A reviewer, seven forms as Go, two before. -->
 
 ### `reflect` and `unsafe`, now Go's
 
@@ -1683,7 +1689,7 @@ group, which go2cs refuses by name.
   <!-- Train 39, P1: claude/p1-day-channel-over-channel dbb318941e (row 440), claude/p1-day-type-system 1526f1ee83 (row 441); row
        TypeNamedSystem. CS0118, CS0426 and CS0576 before. -->
 - A type defined over another package's array type, `type MyKey lib.Key` with `type Key [4]byte`, converts to and from the plain array,
-  and `[]MyKey{{1}, {2}}` may leave the type out.
+  and an element of a `[]MyKey` may leave its type out, `{1, 2}` for `MyKey{1, 2}`.
   <!-- Train 39, claude/c1-day-foreign-array-conversion bc53f1d188 (row 457, C1, J165); row ForeignArrayDefinedType. CS0030 and CS0029
        before. Found by the A reviewer. -->
 - `github.com/nats-io/nats.go` builds and runs: publish, subscribe, request, timeouts and drain. A type of a package that is named
@@ -1691,6 +1697,18 @@ group, which go2cs refuses by name.
   <!-- Train 39, claude/c5-adapter-reserved-package 1544f3a918 (row 451, C5); row AdapterOfReservedNamePackage. nats.go v1.56.0
        against a small local server, as Go, linux/amd64 (C5, 2026-12-24 11:57Z). CS0246 before. It needs row 417's variadic cure
        too. -->
+- A deferred or spawned call of a method may take an expression of constants, `defer s.push(5 << 1)` or `go s.name("a" + "b")`.
+  <!-- Train 39, claude/c4-day-defer-constant 62c7e44588 (row 461, C4); row DeferNamedBool (basic.go). CS0123 before. -->
+- A struct that promotes a method named with a C# keyword, `lock` or `object`, from an embedded interface converts to an interface
+  through a pointer.
+  <!-- Train 39, claude/p2-day-keyword-promotion ff6ae07e09 (row 465, P2, J147); row DynamicInterfaceKeywordMethod (promoted.go).
+       CS1929 before. -->
+- `github.com/go-openapi/spec` builds: one unnamed struct type in the fields of two unexported structs, in two files, is one C# type.
+  A struct converts through another package's chain of definitions below a generic type, `type GenInt Gen[int]` and `type GenInts GenInt`,
+  and a method of a generic func type meets an interface where the type's constraint has methods, as in `github.com/stealthrocket/wazergo`.
+  <!-- Train 39: claude/c1-day-module-builds 7e0eac902e (row 464, C1; row AnonLiftPublicMember; CS0029), P1:
+       claude/p1-day-struct-chain-rest 5d9cd0c665 (row 462; row DefinedForeignStructChain; CS0030), claude/p1-eve-func-adapter-witness
+       a61ed2aaad (row 463; row WitnessedFuncTypeAdapter; CS0305). -->
 - `github.com/antlr4-go/antlr/v4` and `github.com/google/cel-go` convert, build and run. A pointer to a generic type that calls its
   type parameter's methods can be the type argument of another such type, `NewStore[*Word, *Equal[*Word]](…)`, which stopped with
   `GO2CS2013`. A struct whose fields do not use such a parameter, `type Repo[T Lesser[T]] struct{ name string }`, takes a pointer for it
@@ -2293,7 +2311,8 @@ does not build or behaves otherwise:
 ## Upgrading from an earlier release
 
 - **Packages built with go2cs 1.26.11.1 need a rebuild.** The build stops with error `GO2CS3002`, which names the
-  package. Convert that package again with this release, or take the version its author publishes for it. A project
+  package. Convert that package again with this release, or take the version its author publishes for it. Convert your own
+  program again too: C# that an earlier go2cs wrote is not meant to build against these packages. A project
   that references a `nugetgo` package built on 1.26.11.1 can stop earlier, at restore, with `NU1107`
   ([Known issues](../KnownIssues.md#a-nugetgo-package-built-on-126103-beside-the-go-126111-packages-fails-at-restore)):
   move that package to its revision built on 1.26.12.1.
@@ -2810,6 +2829,8 @@ changes the announcement names.
 | f25c09e964 | A panic or a `runtime.Goexit` in the body of a loop over an iterator function goes through the iterator, whose deferred functions see it. |
 | a04fefebef | A type named like its own package keeps the methods it declares over promoted ones; an interface embedded through an alias is found below a pointer embed. |
 | 6f7fde8ddc | An assertion to a pointer to an unnamed struct finds a value that another function of the package made. |
+| a5e911b60b | `runtime.Callers` answers `runtime.main` and `runtime.goexit` beneath `main.main`: logrus finds the caller of a log call in `main`. |
+| a51248300a | A func literal with a result of a defined string or bool type keeps that type when it returns an untyped constant or a comparison. |
 
 ### `reflect` and `unsafe`
 
@@ -2986,6 +3007,9 @@ changes the announcement names.
 | ac1ed61cdb | Eight functions of Go's runtime that modules pull by name with `//go:linkname` have bodies: `memhash`, `strhash`, `nanotime`, `cputicks`, `memmove`, `memclrNoHeapPointers`, `mallocgc` for bytes, `throw`. |
 | f16f7c818b | A type of a package named `builtin` or `slice`, stored in an interface, builds; `nats.go` runs. |
 | 15dfc32d7b | A type defined over another package's array type converts to and from the unnamed array, and an element literal may leave it out. |
+| 1876e49179 | `defer s.push(5 << 1)` and `go s.name("a" + "b")`, a method with an expression of constants, build. |
+| 5e7fbedfc9, fcfc2d7103, c809dbc272 | One unnamed struct type in two unexported structs is one type (`go-openapi/spec`); a struct converts through another package's chain below a generic type; a generic func type with methods meets an interface. |
+| 47fbf3184a | A promoted interface method whose name is a C# keyword is called through a pointer's adapter. |
 
 ### Code that reads closer to Go
 

@@ -1255,11 +1255,11 @@ internal static nint convLocal(hertz h) {
   user-defined `==` candidates for `a == h` (CS9342), so the unnamed side is cast: `(hertz)a == h`. A `switch`
   whose tag and case value are one of each does the same in its `when` clause.
 
-<!-- source: src/tests/Behavioral/ForeignAndUnnamedStructConversion/main.cs.target:249-581 -->
+<!-- source: src/tests/Behavioral/ForeignAndUnnamedStructConversion/main.cs.target:246-578 -->
 ```csharp
-internal static (bool, bool) sameLocal(anonBox_V a, hertz h) { return ((hertz)a == h, h != (hertz)a); }
+internal static (bool, bool) sameLocal(convLocal_x a, hertz h) { return ((hertz)a == h, h != (hertz)a); }
 …
-internal static nint caseLocal(anonBox_V a, hertz h) {
+internal static nint caseLocal(convLocal_x a, hertz h) {
     switch (h) {
     case var ᴛ when ᴛ == (hertz)a: {
         return 1;
@@ -1279,11 +1279,10 @@ internal static nint caseLocal(anonBox_V a, hertz h) {
   target defined over another struct, `type Wheel Mouse` in uv, is built through that definition, read off its
   constructors: `new uv_package.Wheel(new uv_package.Mouse(src.X, src.Y))`. Guard: `ForeignTwinNameConversion`.
 
-<!-- source: src/tests/Behavioral/ForeignAndUnnamedStructConversion/package_info.cs:48, 51-52, 68, 74 -->
+<!-- source: src/tests/Behavioral/ForeignAndUnnamedStructConversion/package_info.cs:49, 51, 68, 71 -->
 ```csharp
-[assembly: GoImplicitConv<anonBox_V, hertz>]
+[assembly: GoImplicitConv<convLocal_x, hertz>]
 …
-[assembly: GoImplicitConv<hertz, anonBox_V>]
 [assembly: GoImplicitConv<hertz, convLocal_x>]
 …
 [assembly: GoImplicitConv<lib.Pitch, hertz>]
@@ -1326,9 +1325,9 @@ later function's result or parameter, a later alias). The value then moves betwe
 two C# types with nothing written in Go, exactly as a named and an unnamed value do, so the same pass records
 the pair (`recordStructLiftMove`), and a comparison or `switch` casts one operand to the other's lift
 (`structLiftComparisonCast`). Where the lifter already made one type there is no move between two types and
-nothing is recorded; the converter's unit matrix holds eight such one-lift forms to no record.
+nothing is recorded; the converter's unit matrix holds ten such one-lift forms to no record.
 
-<!-- source: src/tests/Behavioral/ForeignAndUnnamedStructConversion/main.go:542-546, 618-622, 642-645, 664 -->
+<!-- source: src/tests/Behavioral/ForeignAndUnnamedStructConversion/main.go:543-547, 617-621, 641-644 -->
 ```go
 func liftVar() int {
 	var x struct{ Bpm int } = laterTempo()
@@ -1346,22 +1345,20 @@ func laterTempo() (r struct{ Bpm int }) {
 	r.Bpm = 60
 	return
 }
-…
-type laterBox struct{ V struct{ Bpm int } }
 ```
 
-<!-- source: src/tests/Behavioral/ForeignAndUnnamedStructConversion/main.cs.target:669-783 -->
+<!-- source: src/tests/Behavioral/ForeignAndUnnamedStructConversion/main.cs.target:670-828 -->
 ```csharp
 internal static nint liftVar() {
-    laterBox_V x = laterTempo();
+    liftVar_x x = laterTempo();
     x.Bpm++;
     return x.Bpm + laterTempo().Bpm;
 }
 …
 internal static (bool, bool) liftCompare(nint bpm) {
-    laterBox_V x = default;
+    liftCompare_x x = default;
     x.Bpm = bpm;
-    return (x == (laterBox_V)laterTempo(), (laterBox_V)laterTempo() != x);
+    return (x == (liftCompare_x)laterTempo(), (liftCompare_x)laterTempo() != x);
 }
 …
 internal static laterTempo_r /*r*/ laterTempo() {
@@ -1372,10 +1369,11 @@ internal static laterTempo_r /*r*/ laterTempo() {
 }
 ```
 
-<!-- source: src/tests/Behavioral/ForeignAndUnnamedStructConversion/package_info.cs:55-56 -->
+<!-- source: src/tests/Behavioral/ForeignAndUnnamedStructConversion/package_info.cs:55, 63 -->
 ```csharp
-[assembly: GoImplicitConv<laterBox_V, laterTempo_r>]
-[assembly: GoImplicitConv<laterTempo_r, laterBox_V>]
+[assembly: GoImplicitConv<laterTempo_r, liftCompare_x>]
+…
+[assembly: GoImplicitConv<laterTempo_r, liftVar_x>]
 ```
 
 (Guarded by the `ForeignAndUnnamedStructConversion` behavioral test, three packages whose output is compared with
@@ -1442,6 +1440,12 @@ partial struct Van {
     public array<vanᴛ1> As = new(2, () => new());
 }
 ```
+
+When no public member names the type, its one lift is internal, and every site of the package takes it
+(`noPublicMemberNames`), the exported field of an unexported struct among them: such a field is no more visible than its
+struct. An exported struct's public members include the fields and methods it promotes from an unexported struct or
+interface it embeds. The same row guards both (go-openapi/spec writes one such type in the fields of two structs, in two
+files).
 
 The residual: a lift that a `_test.go` file declares keeps its own access.
 
@@ -1522,8 +1526,8 @@ Two types that end at DIFFERENT struct literals have those two converted between
 this package over another package's, `type Mine lib.Press`, takes the same way in both directions:
 `lib.Release(x)` is `(lib.Release)(lib.Key)(lib.Press)x`. A conversion of one step keeps its one cast, and so does one
 with a struct literal of this package, whose own operator go2cs-gen writes. The operand is evaluated once, and an
-array in it is cloned where the result is transferred. A generic type anywhere in the chain keeps the plain cast and
-its compile error.
+array in it is cloned where the result is transferred. With a generic type anywhere in the chain the conversion takes
+the call of the next section.
 
 (Guarded by the `ForeignDefinedPairConversion` behavioral test, four packages whose output is compared with Go's, and
 by arms of `TestAStructConversionBetweenTwoForeignTypesCallsItsFunction`.)
@@ -1556,14 +1560,17 @@ operand, as an operator's result does, and is cloned where it is transferred (*A
 
 An operator is still used wherever one exists, and no record is written for the others:
 
-- a type written over the other, `type Over[T any] A[T]`, converts through its wrapper;
+- a type written over the other, `type Over[T any] A[T]`, converts through its wrapper, unless a definition of
+  another package lies between them (`type GenInts GenInt` and `type GenInt Gen[int]` there, `dom.GenInts(gen)` here):
+  that pair takes the call;
 - a non-generic type of this package hosts the operator for a generic other side, `Plain(a)`, unless it is exported
-  and the generic type is not (a C# operator is public and cannot name a less accessible type);
+  and the generic type is not (a C# operator is public and cannot name a less accessible type), or it is written over
+  another package's type (`type ownInt dom.GenInt`), whose fields are not declared here;
 - a struct with a field of an unnamed struct type keeps the cast and its compile error: each declaration can lift
   its own C# type for the field.
 
-(Guarded by the `GenericStructConversions` behavioral test, whose output is compared with Go's, and by
-`TestGenericStructConversionTakesNoOperator` in the converter.)
+(Guarded by the `GenericStructConversions` and `DefinedForeignStructChain` behavioral tests, whose output is compared
+with Go's, and by `TestGenericStructConversionTakesNoOperator` in the converter.)
 
 ## A conversion copies its operand
 Go converts a COPY: after `c := chord(lc)` a write to `c.Notes`, or to an array inside a nested struct field,

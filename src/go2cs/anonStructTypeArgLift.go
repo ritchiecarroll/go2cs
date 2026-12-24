@@ -475,8 +475,17 @@ func publicizeSharedAnonTypes(t types.Type, pkg *types.Package, shared map[strin
 func collectPublicMemberAnonTypes(pkg *types.Package, fset *token.FileSet) {
 	public := new(typeutil.Map)
 	seen := map[types.Type]bool{}
+	embeds := map[*types.Named]bool{}
 
 	var visit func(t types.Type)
+
+	visitMethods := func(t *types.Named) {
+		for i := range t.NumMethods() {
+			if method := t.Method(i); method.Exported() {
+				visit(method.Type())
+			}
+		}
+	}
 
 	visit = func(t types.Type) {
 		if t == nil || seen[t] {
@@ -485,13 +494,30 @@ func collectPublicMemberAnonTypes(pkg *types.Package, fset *token.FileSet) {
 
 		seen[t] = true
 
-		// The members of a public struct or interface: C# makes every interface member public, whatever its case.
-		visitMembers := func(t types.Type) {
+		// The members of a public struct or interface: C# makes every interface member public, whatever its case. A struct
+		// has the members of the types it embeds too, also of an unexported one.
+		var visitMembers func(t types.Type)
+
+		visitMembers = func(t types.Type) {
 			switch t := t.(type) {
 			case *types.Struct:
 				for i := range t.NumFields() {
-					if field := t.Field(i); field.Exported() {
+					field := t.Field(i)
+
+					if field.Exported() {
 						visit(field.Type())
+					} else if field.Embedded() {
+						embedded := types.Unalias(field.Type())
+
+						if pointer, ok := embedded.(*types.Pointer); ok {
+							embedded = types.Unalias(pointer.Elem())
+						}
+
+						if named, ok := embedded.(*types.Named); ok && named.Obj().Pkg() == pkg && !embeds[named] {
+							embeds[named] = true
+							visitMethods(named)
+							visitMembers(named.Underlying())
+						}
 					}
 				}
 			case *types.Interface:
@@ -527,11 +553,7 @@ func collectPublicMemberAnonTypes(pkg *types.Package, fset *token.FileSet) {
 				visit(underlying)
 			}
 
-			for i := range t.NumMethods() {
-				if method := t.Method(i); method.Exported() {
-					visit(method.Type())
-				}
-			}
+			visitMethods(t)
 		case *types.Pointer:
 			visit(t.Elem())
 		case *types.Slice:
@@ -573,14 +595,28 @@ func publicMemberLiftAccess(t types.Type, liftName string, access string) string
 		return access
 	}
 
-	packageLock.Lock()
-	defer packageLock.Unlock()
-
-	if known, _ := packagePublicMemberAnonTypes.At(t).([]types.Type); slices.ContainsFunc(known, func(of types.Type) bool { return sameEmbeds(of, t) }) {
+	if publicMemberNames(t) {
 		return "public "
 	}
 
 	return access
+}
+
+// noPublicMemberNames reports that the package has no public member that names the anonymous type t, so a lift of t may be
+// internal wherever it is used: the exported field of an unexported struct is no more visible than the struct
+// (go-openapi/spec writes one unnamed struct in such a field of two structs, in two files). False where that is not known:
+// in a test conversion, which does not collect the public members, and for a type that they are not recorded for.
+func noPublicMemberNames(t types.Type) bool {
+	return packagePublicMemberAnonTypes != nil && !mentionsTypeParam(t, map[types.Type]bool{}) && !mentionsLocalType(t) && !publicMemberNames(t)
+}
+
+// publicMemberNames reports whether a public member of the package names the anonymous type t (collectPublicMemberAnonTypes).
+func publicMemberNames(t types.Type) bool {
+	packageLock.Lock()
+	defer packageLock.Unlock()
+
+	known, _ := packagePublicMemberAnonTypes.At(t).([]types.Type)
+	return slices.ContainsFunc(known, func(of types.Type) bool { return sameEmbeds(of, t) })
 }
 
 // isSharedAnonType reports whether t is an anonymous struct or interface collectSharedAnonTypes recorded. A type that
