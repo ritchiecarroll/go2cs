@@ -1128,20 +1128,7 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 					found := map[int]*types.TypeParam{}
 					foundCarrier := false
 
-					ast.Inspect(node, func(n ast.Node) bool {
-						ident, ok := n.(*ast.Ident)
-
-						if !ok {
-							return true
-						}
-
-						instance, ok := pkg.TypesInfo.Instances[ident]
-
-						if !ok || instance.TypeArgs == nil {
-							return true
-						}
-
-						origin := shapeWitnessOrigin(pkg.TypesInfo, ident)
+					consider := func(ident *ast.Ident, origin types.Object, typeArgs *types.TypeList) {
 						target := selected[origin]
 
 						// A FUNCTION whose own type parameter list names a selected interface, `[E Key, D Holder[E]]`, is not
@@ -1151,7 +1138,7 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 						// the function, which must name it.
 						if target != nil && !target.carrier && !isType && shapeWitnessInTypeParams(decl, ident) {
 							if typeName, ok := origin.(*types.TypeName); ok && types.IsInterface(typeName.Type()) {
-								return true
+								return
 							}
 						}
 
@@ -1178,12 +1165,12 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 								}
 							}
 
-							for i := range min(typeParams.Len(), instance.TypeArgs.Len()) {
+							for i := range min(typeParams.Len(), typeArgs.Len()) {
 								if target != nil && target.tps[i] != nil {
 									continue
 								}
 
-								argTypeParam, isTypeParam := types.Unalias(instance.TypeArgs.At(i)).(*types.TypeParam)
+								argTypeParam, isTypeParam := types.Unalias(typeArgs.At(i)).(*types.TypeParam)
 
 								if !isTypeParam || !shapeWitnessOwnsTypeParam(ownerDecl, own, argTypeParam) {
 									continue
@@ -1220,18 +1207,18 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 						}
 
 						if target == nil || origin == owner {
-							return true
+							return
 						}
 
 						for i := range target.tps {
 							// A named type, or a pointer to one, takes the witness of that type whatever its own arguments
 							// are: `row[*box[T]]` names `boxжrow_TΔshape<T>`, which asks nothing of T.
-							if i >= instance.TypeArgs.Len() || shapeWitnessNamesOwnType(instance.TypeArgs.At(i)) {
+							if i >= typeArgs.Len() || shapeWitnessNamesOwnType(typeArgs.At(i)) {
 								continue
 							}
 
 							for j, tp := range own {
-								if typeMentionsTypeParam(instance.TypeArgs.At(i), tp, map[types.Type]bool{}) {
+								if typeMentionsTypeParam(typeArgs.At(i), tp, map[types.Type]bool{}) {
 									if isType {
 										found[j] = owner.Type().(*types.Named).TypeParams().At(j)
 									} else {
@@ -1250,6 +1237,31 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 								}
 							}
 						}
+					}
+
+					ast.Inspect(node, func(n ast.Node) bool {
+						ident, ok := n.(*ast.Ident)
+
+						if !ok {
+							return true
+						}
+
+						instance, ok := pkg.TypesInfo.Instances[ident]
+
+						if !ok || instance.TypeArgs == nil {
+							return true
+						}
+
+						origin := shapeWitnessOrigin(pkg.TypesInfo, ident)
+
+						// A generic alias names what its declaration does (shapeWitnessForwards): `own[S]{…}` for
+						// `type own[S lib.Labeler] = lib.Holder[S]` builds a lib.Holder[S], so its owner needs a witness.
+						if name, ok := origin.(*types.TypeName); ok && name.IsAlias() {
+							shapeWitnessNamedInstances(instance.Type, func(named *types.Named) { consider(ident, named.Origin().Obj(), named.TypeArgs()) })
+							return true
+						}
+
+						consider(ident, origin, instance.TypeArgs)
 
 						return true
 					})
