@@ -31,6 +31,7 @@ var arms = []struct {
 	{"e: the Goexit is raised two deferring frames below main", armE},
 	{"f: the Goexit reaches main through iter.Pull's next", armF},
 	{"g: a deferred call panics during the Goexit, and main recovers it", armG},
+	{"h: main's Goexit in a loop body, and the iterator panics", armH},
 }
 
 func main() {
@@ -160,6 +161,24 @@ func armG() {
 	}()
 
 	fmt.Println("unreachable: main went on after the recovery")
+}
+
+// The loop's body holds a defer, so the iterator runs on a goroutine of its own: the Goexit that goes on is still main's.
+func armH() {
+	defer func() { fmt.Println("main's last deferred call; recover() =", recover()) }()
+	defer func() { fmt.Println("main recovered", recover()) }()
+
+	seq := func(yield func(int) bool) {
+		defer func() { panic("from the iterator") }()
+		yield(1)
+	}
+
+	for v := range seq {
+		defer fmt.Println("deferred in the body", v)
+		runtime.Goexit()
+	}
+
+	fmt.Println("unreachable: main went on after the loop")
 }
 
 func parent(name string) {

@@ -79,7 +79,10 @@ internal static partial void recoveredFurtherOut() {
         new("a run-time error in the deferred call", runtimeErrorDeferred),
         new("recovered inside the deferred call", recoveredInside),
         new("the function that called Goexit recovers", ownFrameRecovers),
-        new("no Goexit", noGoexit)
+        new("no Goexit", noGoexit),
+        new("an iterator recovers the loop body's panic", iteratorRecovers),
+        new("an iterator replaces the loop body's panic", iteratorReplaces),
+        new("an iterator panics as the loop body exits", iteratorPanics)
     ]);
 
     foreach (var (_, vᴛ1) in range(arms)) {
@@ -244,6 +247,66 @@ internal static void noGoexit(Action<@string> log) {
             }, ref ᒐ);
             throw panic("first");
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
+    log("after the caller");
+}
+
+internal static void iteratorRecovers(Action<@string> log) {
+    var seq = [GoFunc("iteratorRecovers.func1")] (Func<nint, bool> yield) => { GoFrame ᒐ = default; try {
+        defer(ᴛ1 => recoverAndLog(ᴛ1, "iterator"), log, ref ᒐ, recovers: true);
+        yield(1);
+        log("after yield");
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } };
+    var seqʗ1 = seq;
+    func([GoFunc("iteratorRecovers.func2")] () => { GoFrame ᒐ = default; try {
+        defer(ᴛ1 => recoverAndLog(ᴛ1, "caller"), log, ref ᒐ, recovers: true);
+        // range over func on a coroutine: defer in body
+        var loopᴛ1 = new golib.RangeFuncLoop();
+        try { foreach (var v in range(seqʗ1, loopᴛ1)) {
+            defer(log, fmt.Sprint("deferred in the body ", v), ref ᒐ);
+            exitThenPanic("x");
+        } } catch (Exception ᒐe) when (loopᴛ1.Unwinds(ᒐe)) { throw; }
+        log("after the loop");
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
+    log("after the caller");
+}
+
+internal static void iteratorReplaces(Action<@string> log) {
+    var seq = [GoFunc("iteratorReplaces.func1")] (Func<nint, bool> yield) => { GoFrame ᒐ = default; try {
+        defer([GoFunc("iteratorReplaces.func1.1")] () => {
+            throw panic("from the iterator");
+        }, ref ᒐ);
+        yield(1);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } };
+    var seqʗ1 = seq;
+    func([GoFunc("iteratorReplaces.func2")] () => { GoFrame ᒐ = default; try {
+        defer(ᴛ1 => recoverAndLog(ᴛ1, "caller"), log, ref ᒐ, recovers: true);
+        // range over func on a coroutine: defer in body
+        var loopᴛ1 = new golib.RangeFuncLoop();
+        try { foreach (var v in range(seqʗ1, loopᴛ1)) {
+            defer(log, fmt.Sprint("deferred in the body ", v), ref ᒐ);
+            exitThenPanic("x");
+        } } catch (Exception ᒐe) when (loopᴛ1.Unwinds(ᒐe)) { throw; }
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
+    log("after the caller");
+}
+
+internal static void iteratorPanics(Action<@string> log) {
+    var seq = [GoFunc("iteratorPanics.func1")] (Func<nint, bool> yield) => { GoFrame ᒐ = default; try {
+        defer([GoFunc("iteratorPanics.func1.1")] () => {
+            throw panic("from the iterator");
+        }, ref ᒐ);
+        yield(1);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } };
+    var seqʗ1 = seq;
+    func([GoFunc("iteratorPanics.func2")] () => { GoFrame ᒐ = default; try {
+        defer(ᴛ1 => recoverAndLog(ᴛ1, "caller"), log, ref ᒐ, recovers: true);
+        // range over func on a coroutine: defer in body
+        var loopᴛ1 = new golib.RangeFuncLoop();
+        try { foreach (var v in range(seqʗ1, loopᴛ1)) {
+            defer(log, fmt.Sprint("deferred in the body ", v), ref ᒐ);
+            runtime.Goexit();
+        } } catch (Exception ᒐe) when (loopᴛ1.Unwinds(ᒐe)) { throw; }
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
     log("after the caller");
 }

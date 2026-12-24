@@ -25,7 +25,8 @@ partial struct armsᴛ1 /*dyn*/ {
     new("d: the goroutine left blocks forever in select{}", armD),
     new("e: the Goexit is raised two deferring frames below main", armE),
     new("f: the Goexit reaches main through iter.Pull's next", armF),
-    new("g: a deferred call panics during the Goexit, and main recovers it", armG)
+    new("g: a deferred call panics during the Goexit, and main recovers it", armG),
+    new("h: main's Goexit in a loop body, and the iterator panics", armH)
 ]; }
 
 internal static void main() {
@@ -162,6 +163,31 @@ internal static void armG() { GoFrame ᒐ = default; try {
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
 
     fmt.Println("unreachable: main went on after the recovery");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void armH() { GoFrame ᒐ = default; try {
+    defer([GoFunc("armH.func1")] () => {
+        fmt.Println("main's last deferred call; recover() =", recover());
+    }, ref ᒐ);
+    defer([GoFunc("armH.func2")] () => {
+        fmt.Println("main recovered", recover());
+    }, ref ᒐ);
+
+    var seq = [GoFunc("armH.func3")] (Func<nint, bool> yield) => { GoFrame ᒐ = default; try {
+        defer([GoFunc("armH.func3.1")] () => {
+            throw panic("from the iterator");
+        }, ref ᒐ);
+        yield(1);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } };
+
+    // range over func on a coroutine: defer in body
+    var loopᴛ1 = new golib.RangeFuncLoop();
+    try { foreach (var v in range(seq, loopᴛ1)) {
+        defer(ᴛ1 => fmt.Println("deferred in the body", ᴛ1), v, ref ᒐ);
+        runtime.Goexit();
+    } } catch (Exception ᒐe) when (loopᴛ1.Unwinds(ᒐe)) { throw; }
+
+    fmt.Println("unreachable: main went on after the loop");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void parent(@string name) {

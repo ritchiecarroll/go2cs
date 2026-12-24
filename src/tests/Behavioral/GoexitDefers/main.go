@@ -90,6 +90,9 @@ func recoveredFurtherOut() {
 		{"recovered inside the deferred call", recoveredInside},
 		{"the function that called Goexit recovers", ownFrameRecovers},
 		{"no Goexit", noGoexit},
+		{"an iterator recovers the loop body's panic", iteratorRecovers},
+		{"an iterator replaces the loop body's panic", iteratorReplaces},
+		{"an iterator panics as the loop body exits", iteratorPanics},
 	}
 
 	for _, arm := range arms {
@@ -228,6 +231,54 @@ func noGoexit(log func(string)) {
 			defer func() { panic("second") }()
 			panic("first")
 		}()
+	}()
+	log("after the caller")
+}
+
+// The three loops below hold a defer, so each is converted to a foreach over an iterator on a goroutine of its own.
+func iteratorRecovers(log func(string)) {
+	seq := func(yield func(int) bool) {
+		defer recoverAndLog(log, "iterator")
+		yield(1)
+		log("after yield")
+	}
+	func() {
+		defer recoverAndLog(log, "caller")
+		for v := range seq {
+			defer log(fmt.Sprint("deferred in the body ", v))
+			exitThenPanic("x")
+		}
+		log("after the loop")
+	}()
+	log("after the caller")
+}
+
+func iteratorReplaces(log func(string)) {
+	seq := func(yield func(int) bool) {
+		defer func() { panic("from the iterator") }()
+		yield(1)
+	}
+	func() {
+		defer recoverAndLog(log, "caller")
+		for v := range seq {
+			defer log(fmt.Sprint("deferred in the body ", v))
+			exitThenPanic("x")
+		}
+	}()
+	log("after the caller")
+}
+
+func iteratorPanics(log func(string)) {
+	seq := func(yield func(int) bool) {
+		defer func() { panic("from the iterator") }()
+		yield(1)
+	}
+	func() {
+		defer recoverAndLog(log, "caller")
+		for v := range seq {
+			defer log(fmt.Sprint("deferred in the body ", v))
+			runtime.Goexit()
+		}
 	}()
 	log("after the caller")
 }
