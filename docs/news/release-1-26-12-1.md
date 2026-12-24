@@ -1683,7 +1683,7 @@ group, which go2cs refuses by name.
   <!-- Train 39, P1: claude/p1-day-channel-over-channel dbb318941e (row 440), claude/p1-day-type-system 1526f1ee83 (row 441); row
        TypeNamedSystem. CS0118, CS0426 and CS0576 before. -->
 - A type defined over another package's array type, `type MyKey lib.Key` with `type Key [4]byte`, converts to and from the plain array,
-  and `[]MyKey{{1}, {2}}` may leave the type out.
+  and an element of a `[]MyKey` may leave its type out, `{1, 2}` for `MyKey{1, 2}`.
   <!-- Train 39, claude/c1-day-foreign-array-conversion bc53f1d188 (row 457, C1, J165); row ForeignArrayDefinedType. CS0030 and CS0029
        before. Found by the A reviewer. -->
 - `github.com/nats-io/nats.go` builds and runs: publish, subscribe, request, timeouts and drain. A type of a package that is named
@@ -2293,7 +2293,8 @@ does not build or behaves otherwise:
 ## Upgrading from an earlier release
 
 - **Packages built with go2cs 1.26.11.1 need a rebuild.** The build stops with error `GO2CS3002`, which names the
-  package. Convert that package again with this release, or take the version its author publishes for it. A project
+  package. Convert that package again with this release, or take the version its author publishes for it. Convert your own
+  program again too: C# that an earlier go2cs wrote is not meant to build against these packages. A project
   that references a `nugetgo` package built on 1.26.11.1 can stop earlier, at restore, with `NU1107`
   ([Known issues](../KnownIssues.md#a-nugetgo-package-built-on-126103-beside-the-go-126111-packages-fails-at-restore)):
   move that package to its revision built on 1.26.12.1.
