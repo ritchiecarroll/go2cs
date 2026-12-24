@@ -1419,6 +1419,11 @@ group, which go2cs refuses by name.
        ConstraintOfTwoParameters, SelfArgumentConstraint, SelfConstrainedInterfaceValue, ForeignSelfConstraintValue, InterfaceAsTypeArgument,
        ElidedPointerLiteral, GenericInterfaceConversion, GenericTypeArgumentConstraint, DefinedArrayPointer. Twelve of Go's test programs.
        Read by COORD's second reader in three rounds. An array alone in a constraint stays CS0527 (0f30f5e7af, Known issues). -->
+- **`var v E = a` in generic code no longer asks for a zero value first.** Where the address of `v` is taken, or a function literal
+  writes it, and `E` is an unnamed array, a method of a generic type, or a generic function used as a value, stopped with "the zero value of
+  a type parameter whose type argument is an array has no length".
+  <!-- Train 39, a6a3e1af1e (row 526, COORD, found by random programs); row GenericArrayTypeArgZero (declaredvalue.go). Right in 1.26.11.1 and
+       never published wrong. -->
 - **Constants of different kinds in one expression build**: a constant past 64 bits beside a smaller named one
   (`huge + one`), a shift by a complex constant (`x << (1 + 0i)`), a local constant named `iota`, `T(complex(re, im))`
   for a complex type parameter, and a deferred `println` of more than 16 constants.
@@ -3202,6 +3207,7 @@ changes the announcement names.
 | 7d897529aa | An exported alias of a generic type makes its unexported type argument public, so an importer's witness can name it. |
 | c366e4674e | An `unsafe.Pointer` given to a type parameter passes as itself. |
 | d62f7e9f12 | More generic code from Go's own test programs builds: type literals as constraints, constraints over two parameters, an interface as a type argument, defined pointers to arrays. |
+| a6a3e1af1e | `var v E = a` in generic code takes the value at once, also for a variable whose address is taken. |
 
 ### Code that failed to compile
 
