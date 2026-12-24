@@ -296,7 +296,7 @@ well-known modules.
   of that package's structs, below a type defined over one (that package's or your own), or below a struct of a third package.
   <!-- Train 39, 3e63308a6c (row 473, COORD; found and cured by P3) and claude/p2-day-keyword-behind-pointer a21efc0226 (row 489, P2); rows
        SealedInterfaceThroughEmbed and DynamicInterfaceKeywordMethod (behind.go; far.go for the last three shapes, P3's programs,
-       claude/p2-day-empty-through-pointer). The same in earlier releases. -->
+       61ee8b97a5, row 505, claude/p2-day-empty-through-pointer 8f901345a1, P2). The same in earlier releases. -->
 - **A pointer to an unnamed struct that names a type parameter is one type in two generic functions.** One returns `&struct{ X T }{v}`,
   another asks for `a.(*struct{ X E })`, and the assertion was false. It is Go's answer now in a program whose type arguments hold no
   array; the rest is on [Known issues](../KnownIssues.md).
@@ -3022,6 +3022,7 @@ changes the announcement names.
 | e946880a15 | An assertion to an interface that a struct hides below a field or a method of its own name answers as in Go (OpenTelemetry's wrappers). |
 | b2f7320d52 | A nil func of a defined type is refused as a map key. |
 | 7a95646468 | A sum with a signed constant bit operation has the type of its other operand. |
+| 61ee8b97a5 | Another package's unexported method is called through a pointer to a type defined over its struct, and below a third package's struct. |
 
 ### `reflect` and `unsafe`
 
