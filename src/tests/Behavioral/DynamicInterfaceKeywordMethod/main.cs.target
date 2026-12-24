@@ -59,6 +59,8 @@ internal static void main() {
     direct(new gate(name: "v"));
 
     direct(Ꮡ(new gate(name: "p")));
+
+    promotedKeywords();
 }
 
 } // end main_package

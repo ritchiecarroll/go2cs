@@ -640,6 +640,10 @@ internal/testenv has this shape.<!-- its only errors were this one method's casc
 method, embedded in a type-assertion's anonymous interface so the lifted `/*dyn*/` target's
 shell must implement the escaped `@private()`; it does not compile without the escape.
 
+Where go2cs-gen looks such a method up by name, it asks with the bare one: the members of an embedded interface come from
+symbols, the methods of a record from syntax. A `sealed()` promoted from an embedded interface was looked up as `@sealed`,
+not found, and called on the struct's own box (CS1929). Same row, promoted.go.<!-- J147, 2026-12-24 -->
+
 ## A keyword-named type's interface adapters escape declarations and compose class names unescaped
 A Go **type** whose name is a C# reserved keyword (`type fixed struct{…}`, `type lock interface{…}`) is
 `@`-escaped by the converter everywhere it stands as its own identifier token (`partial struct
