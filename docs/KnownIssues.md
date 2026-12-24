@@ -1953,6 +1953,61 @@ functions are not affected; a library it calls, built optimized, can be.
 [the entry on optimized code above](#in-optimized-code-runtimecaller-can-report-an-earlier-line-of-the-calling-function),
 building without optimization or running with `DOTNET_JITMinOpts=1`, keep these frames too, at the cost it states.
 
+## <a id="a-program-stops-in-goid-get-with-no-implementation-reached-this-compilation"></a>A program stops in `goid.Get` with `getg: no implementation reached this compilation` {#a-program-stops-in-goid-get-with-no-implementation-reached-this-compilation}
+
+**Symptom.** The program converts and builds, and ends with exit code 2 the first time it asks for a goroutine's number through
+`github.com/petermattis/goid`:
+
+```
+System.NotImplementedException: getg: no implementation reached this compilation (assembly, cgo, or a linkname whose push did not arrive)
+   at go.github.com.petermattis.goid_package.getg()
+   at go.github.com.petermattis.goid_package.Get()
+```
+
+You may never have imported that module: another one often brings it in. `lazygit` calls it each time it opens its screen, so it
+stops there, though `lazygit --version` works. `github.com/sasha-s/go-deadlock` calls it at the first `Lock` of a
+`deadlock.Mutex`. `go mod why github.com/petermattis/goid` names the packages that lead to it, and the conversion warns of it
+with `GO2CS2012`, naming `goid.getg`.
+
+**Cause.** `goid.Get` reads the number out of the Go runtime's own memory with a few lines of assembly, and go2cs does not
+convert assembly ([Limitations](Limitations.md)). The module also has a way in plain Go, `getSlow`, which reads the number from
+the first line of a stack trace, but it picks between the two by processor. No `-tags` setting selects the plain one.
+
+**Workaround.** Let `Get` take the plain way. Copy the module's folder, whose path is the `Dir` that
+`go list -m -json github.com/petermattis/goid` prints, into your project as `goid`, and make the copied files writable. In
+`goid/goid_go1.5.go` change one line:
+
+```go
+func Get() int64 {
+	return getSlow() // was: return getg().goid
+}
+```
+
+Point your module at the copy with `go mod edit -replace github.com/petermattis/goid=./goid`, then convert again. In a project
+with a `vendor` folder, change the line in `vendor/github.com/petermattis/goid/goid_go1.5.go` instead; `go mod vendor` undoes
+it. The change is valid Go and gives the same numbers there, but each call costs a stack trace.
+
+Two cases need no copy:
+
+- If `go-deadlock` is the only user, set `deadlock.Opts.Disable = true` before the first lock. Its locks then work as plain ones,
+  without its deadlock checks. Do this even with the line above changed: the checks stop again when a goroutine takes a lock
+  while it holds another, with `dereference of a managed pointer with no address (*deadlock.eface ...)`, because they read an
+  interface's memory in a form go2cs does not follow.
+- If your own code uses the number only to tell goroutines apart, give each goroutine a value of its own when you start it, as a
+  parameter or in its `context.Context`.
+<!-- 2026-12-24, lane H (claude/h-known-goid; COORD's order). Measured on windows/amd64, go1.26.12. Probe over goid
+     v0.0.0-20261222111400-54e79c568818 and go-deadlock v0.3.9, converted at 77188116e5: unchanged, goid.Get and
+     deadlock.Mutex.Lock each end with the text above, exit 2; with the one line changed through a replace directive, 50 goroutines
+     have 50 numbers, each equal to the one in the goroutine's own runtime.Stack and to a second read, the main goroutine 1, all as
+     in go run, and the lock works. With Opts.Disable, unchanged goid, 100 goroutines over a Mutex and an RWMutex end as in Go.
+     go-deadlock's build tag deadlock_disable is no way round: deadlock.Mutex still reaches goid.Get. Its checks: ptrFromInterface
+     (beforeafter_go124.go:17-23) views an interface through struct{ _ uintptr; data unsafe.Pointer }. go2cs follows that view with
+     an unsafe.Pointer in the first field and refuses it with a uintptr there, blank or named, local type or not; 1.26.11.1 refuses
+     all four. Met in lazygit's integration tests, which run it in debug mode. lazygit v0.67.0 (goid
+     v0.0.0-20250813065127-a731cc31b4fe), converted at 5a6af47cd0, stops in gocui.NewGui (gocui/gui.go:363) in a real terminal;
+     its go-deadlock is switched off outside debug mode. 1.26.11.1 gives the same GO2CS2012 warning for goid.getg; the probe was not
+     run there, for go-deadlock does not build with it (CS0120). -->
+
 ## <a id="leak-checkers-that-read-goroutine-dumps"></a>A leak checker that reads goroutine dumps, such as goleak, fails {#leak-checkers-that-read-goroutine-dumps}
 
 <!-- 2026-12-20 lane G: client-go v0.37.0 tools/record, TestBroadcasterShutdown and
