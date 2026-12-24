@@ -2408,6 +2408,15 @@ func closeSibling(tp *types.TypeParam, siblings func(*types.TypeParam) (types.Ty
 	return sibling, true
 }
 
+// constraintBeyondProxy reports whether typeParam's constraint is a generic interface that takes the parameter beside others, as
+// `[T Pairing[T, K], K any]` does. go2cs-gen writes a proxy for an interface of one parameter, over itself; such a T takes a
+// shape witness, which names every argument.
+func constraintBeyondProxy(typeParam *types.TypeParam) bool {
+	constraint, ok := types.Unalias(typeParam.Constraint()).(*types.Named)
+
+	return ok && constraint.TypeArgs().Len() > 1
+}
+
 // constraintProxyFor is the (type parameter, type argument) core shared by every instantiation
 // form. A generic NAMED TYPE reaches it through constraintProxyArg; a generic FUNCTION reaches it
 // through constraintProxySigArg — Go's `benchmarkScalarMult[P nistPoint[P]]` called with
@@ -2457,7 +2466,7 @@ func (v *Visitor) constraintProxyFor(typeParam *types.TypeParam, typeArg types.T
 
 	iface, ok := constraintNamed.Underlying().(*types.Interface)
 
-	if !ok || iface.NumMethods() == 0 || !(iface.IsMethodSet() || isMethodSetWithPointerNamedUnion(iface)) {
+	if !ok || iface.NumMethods() == 0 || !(iface.IsMethodSet() || isMethodSetWithPointerNamedUnion(iface)) || constraintBeyondProxy(typeParam) {
 		return "", false
 	}
 

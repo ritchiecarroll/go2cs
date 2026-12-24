@@ -700,6 +700,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckConstraintFuncValue() => CheckTarget("ConstraintFuncValue");
 
     [TestMethod]
+    public void CheckConstraintOfTwoParameters() => CheckTarget("ConstraintOfTwoParameters");
+
+    [TestMethod]
     public void CheckConstraintProxyEmbeddedInterface() => CheckTarget("ConstraintProxyEmbeddedInterface");
 
     [TestMethod]
@@ -4748,6 +4751,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckRoundedPointer() => CheckTarget("RoundedPointer");
+
+    [TestMethod]
+    public void CheckSelfConstrainedInterfaceValue() => CheckTarget("SelfConstrainedInterfaceValue");
 
     [TestMethod]
     public void CheckUnsafeSliceArrayPointer() => CheckTarget("UnsafeSliceArrayPointer");

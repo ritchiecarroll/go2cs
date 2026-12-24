@@ -141,6 +141,26 @@ func unaliasPointerElem(t types.Type) types.Type {
 	return t
 }
 
+// selfConstrainedInterfaceProxy is the constraint proxy that holds a pointer in an interface that constrains its type parameter by
+// itself: a *S in a Keyed[*S], with `type Keyed[T Keyed[T]] interface{ ... }`. The interface's type argument renders as the
+// proxy there, so `Keyed<SжKeyed>` is what the proxy implements; it holds the box as an adapter does, and an adapter for the pair
+// would take its name.
+func (v *Visitor) selfConstrainedInterfaceProxy(interfaceType, targetType types.Type) (string, bool) {
+	iface, ok := interfaceType.(*types.Named)
+
+	if !ok || !types.IsInterface(iface) || iface.TypeArgs().Len() != 1 || !types.Identical(iface.TypeArgs().At(0), targetType) {
+		return "", false
+	}
+
+	constraint, ok := types.Unalias(iface.Origin().TypeParams().At(0).Constraint()).(*types.Named)
+
+	if !ok || constraint.Origin() != iface.Origin() {
+		return "", false
+	}
+
+	return v.constraintProxyArg(iface, 0)
+}
+
 // convertToInterfaceTypeSlot is convertToInterfaceType's body; see that function for the
 // type-parameter split it sits behind.
 func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType types.Type, targetType types.Type, exprResult string) string {
@@ -182,6 +202,14 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 	}
 
 	interfaceType, targetType = v.anonymousInterfaceNamed(interfaceType), v.anonymousInterfaceNamed(targetType)
+
+	if proxy, ok := v.selfConstrainedInterfaceProxy(interfaceType, targetType); ok {
+		if exprResult == "" {
+			return ""
+		}
+
+		return fmt.Sprintf("new %s(%s)", proxy, exprResult)
+	}
 
 	interfaceTypeName := v.interfaceSlotTypeName(interfaceType)
 

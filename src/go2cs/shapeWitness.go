@@ -534,8 +534,13 @@ func shapeWitnessNamesOwnCarrier(tp *types.TypeParam) bool {
 }
 
 // shapeWitnessSelfUnforwardable reports whether a method of tp's self-referential constraint passes a value that shares
-// the element's own storage (`Children() []N`), which the proxy cannot forward (GO2CS2002) and a witness hands on as it is.
+// the element's own storage (`Children() []N`), which the proxy cannot forward (GO2CS2002) and a witness hands on as it is, or
+// whether the constraint has no proxy at all (constraintBeyondProxy).
 func shapeWitnessSelfUnforwardable(tp *types.TypeParam) bool {
+	if constraintBeyondProxy(tp) {
+		return true
+	}
+
 	interfaceName, iface, self, ok := selfReferentialConstraint(tp)
 
 	return ok && len(unforwardableConstraintMethods(interfaceName, iface, self)) > 0

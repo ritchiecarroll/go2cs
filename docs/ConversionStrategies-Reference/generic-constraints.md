@@ -3121,6 +3121,10 @@ the declaration, not its uses, so every package spells the same type. More cases
   gives a witness without that interface's unexported method, which no code of this package can call.
 * **A function over a type that keeps the proxy** (`func sign[P Point[P]](c *Curve[P])`, where `Curve` reaches its `P`
   only through `newPoint func() (P, error)`) keeps it too.
+* **A constraint that takes `T` beside other type arguments** (`[T Pairing[T, K], K any]`) takes the witness in every package and
+  form, as `PairingΔshape<T, T, K>`: go2cs-gen writes a proxy for an interface of one type parameter only. A value of such
+  an interface over a pointer, `Pairing[*P, string]`, names the pointer itself and is held by an adapter. Guarded by
+  `ConstraintOfTwoParameters`.
 * **A constraint whose method names a type constrained the same way** (`Owner() *Graph[N]` with
   `Graph[N GraphNode[N]]`) keeps the proxy: `Graph` would carry the witness, and the witness would need itself as a type
   argument.
@@ -3135,6 +3139,33 @@ Guarded by `SelfConstraintStorage` (fields, slices, a variadic list, a tree, a s
 constraints name each other), `SelfConstraintCrossPackage` (another package's heap, minimum and tree, and a type here
 that embeds the heap) and `SelfConstraintValues` (values of the constraint's package, of a third package and of the
 standard library, and a constraint a third package declares), each output-compared against Go, and by `TestShapeWitnessSelection`.
+
+### A value of an interface that constrains its own type parameter is the proxy
+
+A generic interface can constrain its type parameter by itself, `type Keyed[T Keyed[T]] interface { Double() T; Key() string }`, and
+a program can declare a variable of it as well as use it as a constraint. Over a pointer, `Keyed[*S]` renders its type
+argument as the proxy, `Keyed<SжKeyed>`, and that is the interface the proxy implements. So the proxy holds the pointer
+there, as an adapter does for other interfaces, and go2cs writes no adapter for the pair. A method that returns `T`
+returns the proxy, and the call converts it back to the pointer:
+
+<!-- source: src/tests/Behavioral/SelfConstrainedInterfaceValue/main.go:46-48 -->
+```go
+type holder struct{ k Keyed[*S] }
+
+func (h holder) next() Keyed[*S] { return h.k.Double() }
+```
+<!-- source: src/tests/Behavioral/SelfConstrainedInterfaceValue/main.cs.target:67 -->
+```csharp
+internal static partial Keyed<SжKeyed> next(this holder h) { return new SжKeyed(((ж<S>)(h.k.Double()))); }
+```
+
+For another package's interface it is that package's generic proxy, `new lib.жKeyed<S>(s)`. The proxy is registered as
+the pair's adapter, so an assertion of a `*S` to `Keyed[*S]` finds it. Where the interface does not constrain its own
+parameter (`type Lesser[T any] interface { Less(T) bool }`) and a program uses it both as a constraint
+(`[T Lesser[T]]`) and as a type (`var l Lesser[*S]`), the value takes an adapter over the pointer itself,
+`Lesser<ж<S>>`, whose class is numbered (`SжLesserᴛ2`) because the proxy has the name `SжLesser`.
+
+(Guarded by `SelfConstrainedInterfaceValue`, output-compared against Go.)
 
 ### What a proxy forwards, and the instantiations go2cs refuses
 
