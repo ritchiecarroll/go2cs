@@ -1858,7 +1858,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 			// A single in-place copy on `*p` for an unnamed array calls the box's own Assign (valueAssignTarget, C6).
 			// A type parameter's array takes golib's static copy, which opens before the location (valueAssignOpen).
 			if lhsLen == 1 && rhsLen == 1 && assignStmt.Tok == token.ASSIGN && v.valueAssignInPlace(assignStmt, lhs) {
-				lhsExpr = valueAssignTarget(lhs, v.info.TypeOf(lhs), lhsExpr)
+				lhsExpr = v.valueAssignTarget(lhs, v.info.TypeOf(lhs), lhsExpr)
 
 				if valueAssignMethod(v.info.TypeOf(lhs)) == typeParamValueAssign {
 					lhsExpr = typeParamValueAssign + "(ref " + lhsExpr
@@ -1874,7 +1874,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 			if lhsLen > 1 && tupleInPlaceOK && v.valueAssignInPlace(assignStmt, lhs) {
 				lhsType := v.info.TypeOf(lhs)
 				root := valueAssignTempRoot(lhs)
-				target := valueAssignTarget(lhs, lhsType, lhsExpr)
+				target := v.valueAssignTarget(lhs, lhsType, lhsExpr)
 
 				if _, isIdent := ast.Unparen(lhs).(*ast.Ident); !isIdent {
 					captured := v.getTempVarName(root)
@@ -2768,7 +2768,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 				} else if nestedMapTarget != "" {
 					target = nestedMapTarget
 				} else if inPlace {
-					target = valueAssignTarget(lhs, v.info.TypeOf(lhs), v.convExpr(lhs, lhsContexts))
+					target = v.valueAssignTarget(lhs, v.info.TypeOf(lhs), v.convExpr(lhs, lhsContexts))
 				} else {
 					target = v.convExpr(lhs, lhsContexts)
 				}

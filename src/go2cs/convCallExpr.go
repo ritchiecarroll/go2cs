@@ -923,37 +923,20 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				return v.sliceToArray("new array<%s>", arg, v.info.TypeOf(callExpr))
 			}
 
+			// `type P *[4]int; P(s)`, and `T(s)` for a type parameter that stands for a pointer to an array: the pointer
+			// that the literal's own conversion gives, handed to the target's constructor or to `T.FromBox`.
+			if pointer, open, ok := v.arrayPointerTarget(v.info.TypeOf(callExpr)); ok {
+				return open + v.sliceToArrayPointer(arg, pointer) + ")"
+			}
+
 			if resultPtr, ok := types.Unalias(v.info.TypeOf(callExpr)).(*types.Pointer); ok {
-				if resultArr, ok := resultPtr.Elem().Underlying().(*types.Array); ok {
+				if _, ok := resultPtr.Elem().Underlying().(*types.Array); ok {
 					// An array that is only read here needs no pointer (sliceArrayRead.go).
 					if read := packageSliceArrayReads[callExpr]; read != sliceArrayNotRead {
 						return v.sliceArrayReadEmission(read, arg, resultPtr.Elem())
 					}
 
-					elemName := convertToCSTypeName(v.getAliasQualifiedTypeName(resultArr.Elem(), false))
-
-					// A NIL slice converts to a NIL pointer ("if the slice is nil, the result is a nil pointer"), and
-					// only a zero-length target can meet one: a nil slice has length 0, so any longer target panics
-					// on the length check first. Boxing Alias's empty array made (*[0]T)(nilSlice) == nil read
-					// false, silently; golib's array<T>.AliasPointer(s, 0) returns nil for a nil slice and evaluates
-					// s once. A defined target passes its own conversion, which wraps without a copy as above.
-					if resultArr.Len() == 0 {
-						source := v.convExpr(arg, nil)
-
-						if definedName, ok := v.definedArrayTargetName(resultPtr.Elem()); ok {
-							return fmt.Sprintf("array<%s>.AliasPointer(%s, 0, static %s => (%s)%s)", elemName, source, TempVarMarker, definedName, TempVarMarker)
-						}
-
-						return fmt.Sprintf("array<%s>.AliasPointer(%s, 0)", elemName, source)
-					}
-
-					window := fmt.Sprintf("array<%s>.Alias(%s, %d)", elemName, v.convExpr(arg, nil), resultArr.Len())
-
-					if definedName, ok := v.definedArrayTargetName(resultPtr.Elem()); ok {
-						window = fmt.Sprintf("(%s)%s", definedName, window)
-					}
-
-					return fmt.Sprintf("%s(%s)", AddressPrefix, window)
+					return v.sliceToArrayPointer(arg, resultPtr)
 				}
 			}
 		}
@@ -9738,6 +9721,60 @@ func (c *CallExprContext) markCorePointerArg(j int, slotType types.Type) {
 	}
 
 	c.corePointerArgTargets[j] = slotType
+}
+
+// arrayPointerTarget reports a slice conversion's target that stands for a pointer to an array and is not written as one:
+// a DEFINED pointer type, or a type parameter whose type set has one core pointer. It answers that pointer and the text
+// that opens the target over it, `new P(` or `T.FromBox(`; an erased type parameter is the pointer itself, `(`.
+func (v *Visitor) arrayPointerTarget(target types.Type) (pointer *types.Pointer, open string, ok bool) {
+	switch t := types.Unalias(target).(type) {
+	case *types.Named:
+		pointer, ok = t.Underlying().(*types.Pointer)
+		open = "new " + v.getCSharpTypeName(target) + "("
+	case *types.TypeParam:
+		if pointer, ok = v.unerasedCorePointerType(target); ok {
+			open = v.getCSharpTypeName(target) + ".FromBox("
+		} else if pointer, ok = v.typeParamPointerCore(target); ok {
+			open = "("
+		}
+	}
+
+	if !ok {
+		return nil, "", false
+	}
+
+	_, ok = pointer.Elem().Underlying().(*types.Array)
+
+	return pointer, open, ok
+}
+
+// sliceToArrayPointer renders `(*[N]E)(s)`, a pointer into the slice's storage: a slice that is too short panics.
+func (v *Visitor) sliceToArrayPointer(arg ast.Expr, pointer *types.Pointer) string {
+	arrayType := pointer.Elem().Underlying().(*types.Array)
+	elemName := convertToCSTypeName(v.getAliasQualifiedTypeName(arrayType.Elem(), false))
+	source := v.convExpr(arg, nil)
+	definedName, defined := v.definedArrayTargetName(pointer.Elem())
+
+	// A NIL slice converts to a NIL pointer ("if the slice is nil, the result is a nil pointer"), and
+	// only a zero-length target can meet one: a nil slice has length 0, so any longer target panics
+	// on the length check first. Boxing Alias's empty array made (*[0]T)(nilSlice) == nil read
+	// false, silently; golib's array<T>.AliasPointer(s, 0) returns nil for a nil slice and evaluates
+	// s once. A defined target passes its own conversion, which wraps without a copy as above.
+	if arrayType.Len() == 0 {
+		if defined {
+			return fmt.Sprintf("array<%s>.AliasPointer(%s, 0, static %s => (%s)%s)", elemName, source, TempVarMarker, definedName, TempVarMarker)
+		}
+
+		return fmt.Sprintf("array<%s>.AliasPointer(%s, 0)", elemName, source)
+	}
+
+	window := fmt.Sprintf("array<%s>.Alias(%s, %d)", elemName, source, arrayType.Len())
+
+	if defined {
+		window = fmt.Sprintf("(%s)%s", definedName, window)
+	}
+
+	return fmt.Sprintf("%s(%s)", AddressPrefix, window)
 }
 
 // definedArrayTargetName names a slice-to-array conversion's DEFINED array target, the C# type the golib
