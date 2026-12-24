@@ -6756,7 +6756,8 @@ needs it for a single literal (`return 3`) too.
      seat's converter against go run, the two ways around too, at a defined type and at int; for uint32, uint64 and
      uintptr, and for the plain types at nuget-1.26.11.1, the emission was read. int8, int16, uint8 and uint16 are
      emitted with a cast. The cure is J36: funcLitConstantArmsMisinfer states the result
-     type wherever a constant arm would give C# another one; row FuncLitUntypedConstReturn. -->
+     type wherever a constant arm would give C# another one; row FuncLitUntypedConstReturn. A quotient or a remainder of
+     whole numbers at a floating result (`return 3 / 2` in a `func() float64`) joined on 2026-12-24. -->
 
 <!-- RETIRED 2026-12-13 (H, the struct-side adapter seat, COORD ruling 2026-12-13): "Two packages' same-named
      types, converted to one interface, do not build". The entry read: "A package converts a value of one package's type

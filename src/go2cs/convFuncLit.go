@@ -323,8 +323,8 @@ func (v *Visitor) funcLitReturnsUntypedNamedConst(funcLit *ast.FuncLit) bool {
 //     C# `int`); at the 8 and 16-bit kinds the expression carries a cast, and a lone rune literal carries one at each
 //     kind but uintptr;
 //   - at int32, only an expression with a floating literal in it (`6 / 2.0`, C# `double`);
-//   - at a basic floating result, an expression of no floating or integer literal outside a shift (`1 << 3`): a literal
-//     takes the declared width's suffix (`3F`) and gives it to the expression around it;
+//   - at a basic floating result, an expression in which no literal takes the declared width's suffix (`3F`), which it
+//     would give to the expression around it: a shift (`1 << 3`), a whole-number quotient or remainder (`3 / 2`);
 //   - at a basic complex result, a lone real literal; an expression renders as its real and imaginary part;
 //   - at a DEFINED result, every one.
 //
@@ -384,7 +384,7 @@ func (v *Visitor) constantArmIsBare(arm ast.Expr, declared types.Type) bool {
 	case info&types.IsComplex != 0:
 		return isLit && lit.Kind != token.IMAG
 	case info&types.IsFloat != 0:
-		return !isLit && !carriesFloatingWidth(arm)
+		return !isLit && !v.carriesFloatingWidth(arm)
 	case basic.Kind() == types.Int32:
 		return !isLit && holdsFloatLiteral(arm)
 	}
@@ -436,10 +436,27 @@ func literalWithoutSign(expr ast.Expr) (*ast.BasicLit, bool) {
 	return lit, ok
 }
 
-// carriesFloatingWidth reports whether a constant expression at a floating result has a literal that is emitted with
-// that width's suffix: an integer or floating one outside a shift.
-func carriesFloatingWidth(expr ast.Expr) bool {
-	return holdsLiteral(expr, func(kind token.Token) bool { return kind == token.INT || kind == token.FLOAT })
+// carriesFloatingWidth reports whether a constant expression at a floating result emits with that width: it has a floating
+// literal, or an integer one that takes the width's suffix, outside a shift; or it is a bitwise operation, which carries
+// a cast. The integer literals of a whole-number quotient, a remainder and a complement take no suffix (`3 / 2` is Go's
+// integer division, whatever the result type), so an expression of nothing else is C#'s `int`.
+func (v *Visitor) carriesFloatingWidth(expr ast.Expr) bool {
+	if binary, ok := ast.Unparen(expr).(*ast.BinaryExpr); ok {
+		switch binary.Op {
+		case token.AND, token.OR, token.XOR, token.AND_NOT:
+			return true
+		}
+	}
+
+	return holdsLiteral(expr, func(lit *ast.BasicLit) bool {
+		if lit.Kind != token.INT {
+			return lit.Kind == token.FLOAT
+		}
+
+		_, takesSuffix := v.intLiteralFloatKind(lit)
+
+		return takesSuffix
+	})
 }
 
 // holdsFloatLiteral reports whether a constant expression, not a lone literal, has a floating literal outside a shift.
@@ -448,10 +465,10 @@ func holdsFloatLiteral(expr ast.Expr) bool {
 		return false
 	}
 
-	return holdsLiteral(expr, func(kind token.Token) bool { return kind == token.FLOAT })
+	return holdsLiteral(expr, func(lit *ast.BasicLit) bool { return lit.Kind == token.FLOAT })
 }
 
-func holdsLiteral(expr ast.Expr, matches func(token.Token) bool) bool {
+func holdsLiteral(expr ast.Expr, matches func(*ast.BasicLit) bool) bool {
 	found := false
 
 	ast.Inspect(expr, func(n ast.Node) bool {
@@ -459,7 +476,7 @@ func holdsLiteral(expr ast.Expr, matches func(token.Token) bool) bool {
 			return false
 		}
 
-		if lit, ok := n.(*ast.BasicLit); ok && matches(lit.Kind) {
+		if lit, ok := n.(*ast.BasicLit); ok && matches(lit) {
 			found = true
 		}
 

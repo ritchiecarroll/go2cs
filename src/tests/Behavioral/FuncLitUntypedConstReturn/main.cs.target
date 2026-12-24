@@ -167,41 +167,57 @@ internal static void main() {
     var shifted = [GoFunc("main.func27")] float32 (nint _) => 1 << 3;
     show(shifted);
     fmt.Println(kind(sum(1)), kind(hours(1)), kind(bits(1)));
-    var narrow = [GoFunc("main.func28")] (nint _) => (uint8)(1 + 2);
+    var quotient = [GoFunc("main.func28")] float64 (nint _) => 3 / 2;
+    show(quotient);
+    var rest = [GoFunc("main.func29")] float32 (nint _) => 7 % 4 - 3 / 2;
+    show(rest);
+    var flipped = [GoFunc("main.func30")] float64 (nint _) => ~7;
+    show(flipped);
+    var either = [GoFunc("main.func31")] float32 (nint n) => {
+        if (n > 1) {
+            return 7 / 2;
+        }
+        return -(5 / 3);
+    };
+    show(either);
+    fmt.Println(kind(quotient(1)), kind(rest(1)), kind(flipped(1)), kind(either(1)));
+    var narrow = [GoFunc("main.func32")] (nint _) => (uint8)(1 + 2);
     show(narrow);
-    var quarter = [GoFunc("main.func29")] (nint _) => 1D / 4.0D;
+    var quarter = [GoFunc("main.func33")] (nint _) => 1D / 4.0D;
     show(quarter);
-    var twice = [GoFunc("main.func30")] (nint _) => 2 * time.Second;
+    var plus = [GoFunc("main.func34")] (nint _) => 3 / 2 + 4D;
+    show(plus);
+    var twice = [GoFunc("main.func35")] (nint _) => 2 * time.Second;
     show(twice);
-    var port = [GoFunc("main.func31")] uint16 (nint n) => {
+    var port = [GoFunc("main.func36")] uint16 (nint n) => {
         if (n > 1) {
             return (uint16)n;
         }
         return 80;
     };
     show(port);
-    var mask = [GoFunc("main.func32")] uint32 (nint n) => {
+    var mask = [GoFunc("main.func37")] uint32 (nint n) => {
         if (n > 1) {
             return (uint32)n;
         }
         return (1 << 4) - 1;
     };
     show(mask);
-    var tag = [GoFunc("main.func33")] mark (nint n) => {
+    var tag = [GoFunc("main.func38")] mark (nint n) => {
         if (n > 1) {
             return (mark)(rune)n;
         }
         return (rune)'m';
     };
     show(tag);
-    var part = [GoFunc("main.func34")] ratio (nint n) => {
+    var part = [GoFunc("main.func39")] ratio (nint n) => {
         if (n > 1) {
             return (ratio)(float64)n;
         }
         return 0.25D;
     };
     show(part);
-    var mixed = [GoFunc("main.func35")] (nint n) => {
+    var mixed = [GoFunc("main.func40")] (nint n) => {
         if (n > 1) {
             return (level)n;
         }

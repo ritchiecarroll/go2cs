@@ -210,11 +210,28 @@ func main() {
 	shifted := func(int) float32 { return 1 << 3 }
 	show(shifted)
 	fmt.Println(kind(sum(1)), kind(hours(1)), kind(bits(1)))
+	// Division of whole numbers is integer division at a floating result too, and its literals take no width.
+	quotient := func(int) float64 { return 3 / 2 }
+	show(quotient)
+	rest := func(int) float32 { return 7%4 - 3/2 }
+	show(rest)
+	flipped := func(int) float64 { return ^7 }
+	show(flipped)
+	either := func(n int) float32 {
+		if n > 1 {
+			return 7 / 2
+		}
+		return -(5 / 3)
+	}
+	show(either)
+	fmt.Println(kind(quotient(1)), kind(rest(1)), kind(flipped(1)), kind(either(1)))
 	// These emit at the declared type already: no prefix.
 	narrow := func(int) uint8 { return 1 + 2 }
 	show(narrow)
 	quarter := func(int) float64 { return 1 / 4.0 }
 	show(quarter)
+	plus := func(int) float64 { return 3/2 + 4 }
+	show(plus)
 	twice := func(int) time.Duration { return 2 * time.Second }
 	show(twice)
 	// A bare arm beside a typed one.
