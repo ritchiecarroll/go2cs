@@ -17,7 +17,7 @@ public static @string Key(this ref S s) { return fmt.Sprint("k", s.n); }
 
 internal static lib.Doubler<ж<S>> give(nint n) { return new SжDoubler(Ꮡ(new S(n))); }
 
-internal static lib.Keyed<lib.жKeyed<S>> keyed() { return new SжKeyed(Ꮡ(new S(10))); }
+internal static lib.Keyed<lib.жKeyed<S>> keyed() { return new lib.жKeyed<S>(Ꮡ(new S(10))); }
 
 internal static partial void main() {
     lib.Doubler<ж<S>> d = new SжDoubler(Ꮡ(new S(1)));
@@ -26,17 +26,17 @@ internal static partial void main() {
     lib.Doubler<ж<elem.Node>> e = new elem_NodeжDoubler(Ꮡ(new elem.Node(N: 5)));
     fmt.Println(e.Double().N);
 
-    lib.Keyed<lib.жKeyed<S>> p = new SжKeyed(Ꮡ(new S(7)));
-    ж<S> r = p.Double();
+    lib.Keyed<lib.жKeyed<S>> p = new lib.жKeyed<S>(Ꮡ(new S(7)));
+    ж<S> r = ((ж<S>)(p.Double()));
     fmt.Println(p.Key(), r.Key(), r.n);
 
-    lib.Keyed<lib.жKeyed<elem.Node>> k = new elem_NodeжKeyed(Ꮡ(new elem.Node(N: 6)));
-    ж<elem.Node> n = k.Double();
+    lib.Keyed<lib.жKeyed<elem.Node>> k = new lib.жKeyed<elem.Node>(Ꮡ(new elem.Node(N: 6)));
+    ж<elem.Node> n = ((ж<elem.Node>)(k.Double()));
     var evalᴛ1 = k.Key();
     var evalᴛ2 = keyed();
     var evalᴛ3 = evalᴛ2.Key();
     fmt.Println(evalᴛ1, n.N, evalᴛ3);
-    var keys = new map<@string, lib.Keyed<lib.жKeyed<S>>>{["a"] = new SжKeyed(Ꮡ(new S(8)))};
+    var keys = new map<@string, lib.Keyed<lib.жKeyed<S>>>{["a"] = new lib.жKeyed<S>(Ꮡ(new S(8)))};
     fmt.Println(keys["a"].Key());
 
     lib.Loose<ж<S>> l = new SжLoose(Ꮡ(new S(9)));

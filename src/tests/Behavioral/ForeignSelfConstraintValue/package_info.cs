@@ -39,12 +39,10 @@ using static go.main_package;
 [assembly: GoImplement<S, go.ForeignSelfConstraintValue.lib_package.Doubler<go.ForeignSelfConstraintValue.lib_package.жDoubler<S>>>(ConstraintProxy = true)]
 [assembly: GoImplement<S, go.ForeignSelfConstraintValue.lib_package.Doubler<ж<S>>>(Pointer = true)]
 [assembly: GoImplement<S, go.ForeignSelfConstraintValue.lib_package.Keyed<go.ForeignSelfConstraintValue.lib_package.жKeyed<S>>>(ConstraintProxy = true)]
-[assembly: GoImplement<S, go.ForeignSelfConstraintValue.lib_package.Keyed<go.ForeignSelfConstraintValue.lib_package.жKeyed<S>>>(Pointer = true)]
 [assembly: GoImplement<S, go.ForeignSelfConstraintValue.lib_package.Loose<ж<S>>>(Pointer = true)]
 [assembly: GoImplement<go.ForeignSelfConstraintValue.elem_package.Node, go.ForeignSelfConstraintValue.lib_package.Doubler<go.ForeignSelfConstraintValue.lib_package.жDoubler<go.ForeignSelfConstraintValue.elem_package.Node>>>(ConstraintProxy = true)]
 [assembly: GoImplement<go.ForeignSelfConstraintValue.elem_package.Node, go.ForeignSelfConstraintValue.lib_package.Doubler<ж<go.ForeignSelfConstraintValue.elem_package.Node>>>(Pointer = true)]
 [assembly: GoImplement<go.ForeignSelfConstraintValue.elem_package.Node, go.ForeignSelfConstraintValue.lib_package.Keyed<go.ForeignSelfConstraintValue.lib_package.жKeyed<go.ForeignSelfConstraintValue.elem_package.Node>>>(ConstraintProxy = true)]
-[assembly: GoImplement<go.ForeignSelfConstraintValue.elem_package.Node, go.ForeignSelfConstraintValue.lib_package.Keyed<go.ForeignSelfConstraintValue.lib_package.жKeyed<go.ForeignSelfConstraintValue.elem_package.Node>>>(Pointer = true)]
 [assembly: GoImplement<go.ForeignSelfConstraintValue.lib_package.Box<ж<S>, go.ForeignSelfConstraintValue.lib_package.DoublerΔshapeDyn<ж<S>, ж<S>>>, go.ForeignSelfConstraintValue.lib_package.Getter>]
 // </InterfaceImplementations>
 
@@ -70,6 +68,7 @@ using static go.main_package;
 namespace go;
 
 [GoPackage("main")]
+[GoTestMatchingConsoleOutput]
 public static partial class main_package
 {
     // C# nested types declared with no access modifier are always private, and the
