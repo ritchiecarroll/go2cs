@@ -841,6 +841,13 @@ These are for code that uses `reflect` or `unsafe`. Most of them gave another an
        rows 7, 8 and 7m, red at 43232038925. -->
   <!-- P2-DIMS-FOLLOWON c type level (COORD ruling 2026-12-08T08:55Z, item iv). Guard:
        src/tests/Behavioral/ReflectSliceArrayPtrDims, 22 lines output-compared, 16 red at 914ef0eabc. -->
+- **A type defined over a named array type has that type's length in `reflect` and in what `fmt` prints.** After
+  `type E [3]int; type E2 E`, `reflect.TypeFor[E2]().Len()` was 0, `reflect.Zero` and `reflect.New` made an array
+  with no elements, and a `[2]E2`, a map with `E2` as its key or value, and a struct field of type `E2` said so too.
+  <!-- 7546a732ca (row 513), C1's own generator (2026-12-24): eaed2e8369. golib's DefinedArrayDims takes the length of the type
+       it is defined over where the marker is a name and not a [N]. On the day's tip fmt.Printf("%T", [][2]E2{}) panicked
+       ("descriptor cargo ... disagrees with its stamp"), which 1.26.11.1 printed. Row ReflectNamedArrayIdentity;
+       GolibTests DefinedArrayDescriptorTests. -->
   <!-- P2-DIMS-FOLLOWON 3b (COORD ruling 2026-12-08T08:55Z, item v). Guard:
        src/tests/GolibTests/UnknownArrayLengthNameTests.cs, 4 arms red at ba33430786. -->
   <!-- P2-DIMS-FOLLOWON E2, branch claude/p2-dims-e2. Guards: ReflectNilSliceDims lines 1c, 1d, 14, b3, b4, b7, c4
@@ -3081,6 +3088,7 @@ changes the announcement names.
 | 708643200f | A pointer variable's word is refused by name through a number of its address, and a number of plain storage is read and written as before. |
 | adc9213538 | `reflect.StructOf` takes a field of an unexported type of any package. |
 | 48f1be8453 | A `reflect.Value` that holds an interface is assigned, sent, passed and converted by its declared type. |
+| 7546a732ca | A type defined over a named array type has that type's length |
 
 ### Go's order of evaluation
 
