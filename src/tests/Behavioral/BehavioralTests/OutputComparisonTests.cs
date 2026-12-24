@@ -2714,6 +2714,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckNativeIntWideConstElement() => CheckTarget("NativeIntWideConstElement");
 
     [TestMethod]
+    public void CheckNearerNamespaceRoot() => CheckTarget("NearerNamespaceRoot");
+
+    [TestMethod]
     public void CheckNativeViewPointerEquality() => CheckTarget("NativeViewPointerEquality");
 
     [TestMethod]
