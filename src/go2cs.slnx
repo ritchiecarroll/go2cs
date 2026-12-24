@@ -437,6 +437,7 @@
     <Project Path="tests/Behavioral/DeadlockNearMisses/DeadlockNearMisses.csproj" />
     <Project Path="tests/Behavioral/DeferPrintNoArguments/DeferPrintNoArguments.csproj" />
     <Project Path="tests/Behavioral/DeferRecoverInDeferred/DeferRecoverInDeferred.csproj" />
+    <Project Path="tests/Behavioral/DeferredLiteralResult/DeferredLiteralResult.csproj" />
     <Project Path="tests/Behavioral/DefinedChainCompare/DefinedChainCompare.csproj" />
     <Project Path="tests/Behavioral/DefinedArrayConversion/DefinedArrayConversion.csproj" />
     <Project Path="tests/Behavioral/DefinedTypeChain/DefinedTypeChain.csproj" />

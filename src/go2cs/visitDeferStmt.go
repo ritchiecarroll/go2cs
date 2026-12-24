@@ -80,6 +80,8 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 	// If we have a function literal, only prepare captures there, not on the DeferStmt. A
 	// PARENTHESIZED literal is the same callee (see the twin in visitGoStmt).
 	if funcLit, ok := ast.Unparen(deferStmt.Call.Fun).(*ast.FuncLit); ok {
+		v.stateLiteralResult(deferStmt.Call)
+
 		if captures, exists := v.lambdaCapture.stmtCaptures[deferStmt]; exists {
 			v.lambdaCapture.stmtCaptures[funcLit] = captures
 
@@ -433,8 +435,10 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 	}
 
 	if paramCount == 0 {
-		if interfaceGroup && hasResults {
-			result.WriteString("defer" + FuncValueMarker + "(") // golib's form for a method group with a result
+		literalResult := v.deferGoLiteralResult(deferStmt.Call)
+
+		if literalResult != "" || interfaceGroup && hasResults {
+			result.WriteString("defer" + FuncValueMarker + "(") // golib's form for a literal or a method group with a result
 		} else {
 			result.WriteString("defer(")
 		}
@@ -468,7 +472,7 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 			callExpr = "() => " + v.thunkBodySentinel() + callExpr
 		} else if boxGroup != "" {
 			callExpr = boxGroup
-		} else if (!hasResults || interfaceGroup) && !namedFuncType && !variadicLit && !variadicCallee && strings.HasSuffix(callExpr, "()") {
+		} else if (!hasResults || interfaceGroup || literalResult != "") && !namedFuncType && !variadicLit && !variadicCallee && strings.HasSuffix(callExpr, "()") {
 			callExpr = strings.TrimSuffix(callExpr, "()")
 		} else {
 			callExpr = "() => " + v.thunkBodySentinel() + callExpr

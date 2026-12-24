@@ -833,6 +833,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckDeferRecoverInDeferred() => CheckTarget("DeferRecoverInDeferred");
 
     [TestMethod]
+    public void CheckDeferredLiteralResult() => CheckTarget("DeferredLiteralResult");
+
+    [TestMethod]
     public void CheckDeferSimple() => CheckTarget("DeferSimple");
 
     [TestMethod]

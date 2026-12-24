@@ -2224,17 +2224,6 @@ build (CS0102, "already contains a definition for 'T'"). 1.26.11.1 fails in the 
      itself declares builds with 1.26.12.1. Built on linux/amd64 beside go run at 1.26.12, the workaround too, and with the
      published 1.26.11.1. -->
 
-## <a id="a-function-literal-with-results-under-defer-or-go"></a>A function literal with results, called with no arguments by `defer` or `go`, does not build {#a-function-literal-with-results-under-defer-or-go}
-
-**Symptom.** `defer func() int { ...; return 1 }()` does not build (CS0149, "Method name expected"), and the same after `go`
-does not either (CS8030). 1.26.11.1 fails in the same way.
-
-**Workaround.** Give the literal no results, since Go discards them there: `defer func() { ... }()`. If the literal calls no
-`recover`, it can also go into a variable first: `f := func() int { ... }` and then `defer f()`.
-<!-- 2026-12-23 (C4): as Go are a literal called with an argument, `defer func(s string) int { ... }("d")`, one in a variable,
-     and one called inside a literal with no results, after `defer` and `go` alike. Each form was built and run beside go run
-     at 1.26.12 on linux/amd64, at 6711ac417e and with the published 1.26.11.1. -->
-
 ## <a id="append-of-another-type-to-a-type-parameters-slice-of-interfaces"></a>In a generic function, `append` of another type to a slice of interfaces does not build {#append-of-another-type-to-a-type-parameters-slice-of-interfaces}
 
 **Symptom.** `func more[S ~[]any](s S) S { return append(s, "x") }` does not build (CS0029 or CS1503). The slice's type is a

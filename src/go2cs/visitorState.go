@@ -893,6 +893,10 @@ type Visitor struct {
 	// any position (see markEmptyInterfaceFuncLits). convFuncLit then states the declared result type.
 	emptyInterfaceFuncLits map[*ast.FuncLit]bool
 
+	// statedResultFuncLits marks the func literals with results that a `defer` or `go` statement calls (see
+	// stateLiteralResult). convFuncLit then states the declared result type.
+	statedResultFuncLits map[*ast.FuncLit]bool
+
 	// runeLiteralForms marks the rune literals that render without `(rune)` (see markRuneLiteralForms);
 	// convBasicLit consults it, and an unmarked literal keeps the cast.
 	runeLiteralForms map[*ast.BasicLit]runeLiteralForm

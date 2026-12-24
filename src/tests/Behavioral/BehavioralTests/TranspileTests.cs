@@ -859,6 +859,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckDeferRecoverInDeferred() => CheckTarget("DeferRecoverInDeferred");
 
     [TestMethod]
+    public void CheckDeferredLiteralResult() => CheckTarget("DeferredLiteralResult");
+
+    [TestMethod]
     public void CheckDeferSimple() => CheckTarget("DeferSimple");
 
     [TestMethod]

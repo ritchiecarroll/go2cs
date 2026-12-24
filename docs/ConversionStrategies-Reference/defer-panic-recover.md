@@ -1694,6 +1694,14 @@ defer(() => hʗ1.close(), ref ᒐ);
 ```
 An INTERFACE method is the exception: it binds as a method group whatever it returns ([below](#a-nil-interface-receiver-panics-at-the-defer-or-go-statement)). Guarded by `DeferTypelessReturns`.
 
+## A deferred or spawned function literal with results states its result type
+Go discards what `defer func() any { … }()` returns. The lambda of such a literal states its Go result type, as golib's `Func` forms infer a type argument from it, and a body like `return nil`, or two returns of different types, gives C# none (CS8030). With no arguments, `defer` takes golib's form for a function with a result, `deferᶠ`, and `go` calls the literal through a cast:
+<!-- source: src/tests/Behavioral/DeferredLiteralResult/main.cs:17 -->
+```csharp
+deferᶠ([GoFunc("Print.func1")] any () => {
+```
+A variadic literal keeps its cast to the family delegate ([above](#a-variadic-deferredspawned-func-literal-is-cast-to-its-golib-family-delegate)). Guarded by `DeferredLiteralResult`, with the forms of `go`, `recover` in the literal and generic results.
+
 ## Deferred pointer-receiver nullary calls bind the box method group
 `defer conf.releaseSema()` with `conf *resolverConfig` (net nss.go / dnsclient_unix.go) trimmed to the deref-alias method group `Ꮡconf.Value.releaseSema` — a struct VALUE against the `this ref` extension, which cannot create a delegate (CS1113). The emission binds the BOX method group instead:
 <!-- illustration: not converter output -->

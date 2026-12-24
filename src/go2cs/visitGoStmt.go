@@ -52,6 +52,10 @@ func (v *Visitor) visitGoStmt(goStmt *ast.GoStmt) {
 	// had no statement to precede and was written inside the call (`goǃ((⏎var cʗ2 = cʗ1;⏎() => …`,
 	// CS1002/CS1003/CS1026/CS1513).
 	if funcLit, ok := ast.Unparen(goStmt.Call.Fun).(*ast.FuncLit); ok {
+		if paramCount > 0 {
+			v.stateLiteralResult(goStmt.Call)
+		}
+
 		if captures, exists := v.lambdaCapture.stmtCaptures[goStmt]; exists {
 			v.lambdaCapture.stmtCaptures[funcLit] = captures
 
@@ -384,6 +388,9 @@ func (v *Visitor) visitGoStmt(goStmt *ast.GoStmt) {
 			callExpr = fmt.Sprintf("%s%d => %s%s, %s", TempVarMarker, 0, v.thunkBodySentinel(), callExpr, recvArg)
 		} else if boxGroup != "" {
 			callExpr = boxGroup
+		} else if result := v.deferGoLiteralResult(goStmt.Call); result != "" && strings.HasSuffix(callExpr, "()") {
+			// A function literal with results: C# calls a lambda only through a delegate type, so the cast states it.
+			callExpr = fmt.Sprintf("() => %s((Func<%s>)(%s))()", v.thunkBodySentinel(), result, strings.TrimSuffix(callExpr, "()"))
 		} else if (!hasResults || interfaceGroup) && !namedFuncType && !valueRecvMethodGroup && !variadicLit && !variadicCallee && strings.HasSuffix(callExpr, "()") {
 			callExpr = strings.TrimSuffix(callExpr, "()") // Action delegate
 		} else if (hasResults || namedFuncType || valueRecvMethodGroup || variadicLit || variadicCallee) && strings.HasSuffix(callExpr, "()") {

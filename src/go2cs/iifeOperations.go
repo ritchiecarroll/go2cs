@@ -225,6 +225,28 @@ func (v *Visitor) variadicFuncLitCallee(callExpr *ast.CallExpr) *types.Signature
 	return sig
 }
 
+// deferGoLiteralResult is the C# result type of a function literal with results that `defer` or `go` calls, `defer func() error
+// { … }()`, and "" for every other call. Go discards the results; golib's Func forms of the two do the same.
+func (v *Visitor) deferGoLiteralResult(callExpr *ast.CallExpr) string {
+	if funcLit, ok := ast.Unparen(callExpr.Fun).(*ast.FuncLit); ok && v.variadicFuncLitCallee(callExpr) == nil {
+		return v.iifeResultType(v.info.TypeOf(funcLit).(*types.Signature))
+	}
+
+	return ""
+}
+
+// stateLiteralResult has the lambda of such a literal state its result type, `error (@string s) => { … }`. golib infers a type
+// argument from it, and a body like `return nil`, or two returns of different types, gives C# none (CS8030).
+func (v *Visitor) stateLiteralResult(callExpr *ast.CallExpr) {
+	if v.deferGoLiteralResult(callExpr) != "" {
+		if v.statedResultFuncLits == nil {
+			v.statedResultFuncLits = map[*ast.FuncLit]bool{}
+		}
+
+		v.statedResultFuncLits[ast.Unparen(callExpr.Fun).(*ast.FuncLit)] = true
+	}
+}
+
 // iifeArgsContext is the argument context of an immediately invoked function literal, marked as the ordinary call
 // path (convCallExpr) marks an argument its pointer or interface parameter receives. The default context left every
 // argument unmarked, so a deref-aliased pointer parameter or the current method's direct-ж receiver rendered its
