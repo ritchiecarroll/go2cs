@@ -326,7 +326,7 @@ func coreTypeOf(t types.Type) types.Type {
 }
 
 // convFuncTypeParamConversion renders a conversion between a func-constrained type parameter and a func type, either way round,
-// as `GoFuncConversion.As<Target>(value)`: the same func value as the target's delegate type, and nil for nil. A func literal and a
+// as `global::go.golib.GoFuncConversion.As<Target>(value)`: the same func value as the target's delegate type, and nil for nil. A func literal and a
 // method have no delegate type of their own, so they are made one of the func type first.
 func (v *Visitor) convFuncTypeParamConversion(call *ast.CallExpr) (string, bool) {
 	if len(call.Args) != 1 {
@@ -357,5 +357,5 @@ func (v *Visitor) convFuncTypeParamConversion(call *ast.CallExpr) (string, bool)
 		rendered = fmt.Sprintf("new %s(%s)", v.getCSharpTypeName(core), rendered)
 	}
 
-	return fmt.Sprintf("GoFuncConversion.As<%s>(%s)", v.getCSharpTypeName(callee.Type), rendered), true
+	return fmt.Sprintf("global::go.golib.GoFuncConversion.As<%s>(%s)", v.getCSharpTypeName(callee.Type), rendered), true
 }

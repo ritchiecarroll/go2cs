@@ -1855,13 +1855,13 @@ func Filter[T any, I ~func(func(T) bool)](seq I, keep func(T) bool) I {
 internal static F back<F>(nint n)
     where F : /* ~func(int) int */ global::System.Delegate
 {
-    return GoFuncConversion.As<F>(new Func<nint, nint>([GoFunc("back[...].func1")] (nint v) => v + n));
+    return global::go.golib.GoFuncConversion.As<F>(new Func<nint, nint>([GoFunc("back[...].func1")] (nint v) => v + n));
 }
 public static I Filter<T, I>(I seq, Func<T, bool> keep)
     where I : /* ~func(func(T) bool) */ global::System.Delegate
 {
-    return GoFuncConversion.As<I>(new Action<Func<T, bool>>([GoFunc("Filter[...].func1")] (Func<T, bool> yield) => {
-        foreach (var v in range(GoFuncConversion.As<Action<Func<T, bool>>>(seq))) {
+    return global::go.golib.GoFuncConversion.As<I>(new Action<Func<T, bool>>([GoFunc("Filter[...].func1")] (Func<T, bool> yield) => {
+        foreach (var v in range(global::go.golib.GoFuncConversion.As<Action<Func<T, bool>>>(seq))) {
 ```
 
 `As` returns the value itself where it already is the target's delegate, which every unnamed func type is, and otherwise a

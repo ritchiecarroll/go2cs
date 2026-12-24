@@ -5,14 +5,16 @@
 // that can be found in the LICENSE file.
 
 using System;
+using System.ComponentModel;
 using System.Reflection;
 
-namespace go;
+namespace go.golib;
 
 /// <summary>
 /// Converts a func value between the delegate types of one Go signature where one of the two is a type parameter, which C# can
 /// neither construct nor cast.
 /// </summary>
+[EditorBrowsable(EditorBrowsableState.Never)]
 public static class GoFuncConversion
 {
     /// <summary>

@@ -21,18 +21,18 @@ public static partial nint Twice(this Wrapper w, nint v) { return w(w(v)); }
 internal static partial bool poll<F>(F f)
     where F : /* ~func() (bool, error) */ global::System.Delegate
 {
-    var (ok, err) = GoFuncConversion.As<Func<(bool, error)>>(f)();
+    var (ok, err) = global::go.golib.GoFuncConversion.As<Func<(bool, error)>>(f)();
     return ok && err == nil;
 }
 
 internal static Wrapper conv<F>(F f)
     where F : /* ~func(int) int */ global::System.Delegate
-{ return GoFuncConversion.As<Wrapper>(f); }
+{ return global::go.golib.GoFuncConversion.As<Wrapper>(f); }
 
 internal static F back<F>(nint n)
     where F : /* ~func(int) int */ global::System.Delegate
 {
-    return GoFuncConversion.As<F>(new Func<nint, nint>([GoFunc("back[...].func1")] (nint v) => v + n));
+    return global::go.golib.GoFuncConversion.As<F>(new Func<nint, nint>([GoFunc("back[...].func1")] (nint v) => v + n));
 }
 
 internal static F compose<F>(F a, F b)
@@ -42,7 +42,7 @@ internal static F compose<F>(F a, F b)
         return b;
     }
     F c = builtin.GoZero<F>();
-    c = GoFuncConversion.As<F>(new Func<nint, nint>([GoFunc("compose[...].func1")] (nint v) => GoFuncConversion.As<Func<nint, nint>>(b)(GoFuncConversion.As<Func<nint, nint>>(a)(v))));
+    c = global::go.golib.GoFuncConversion.As<F>(new Func<nint, nint>([GoFunc("compose[...].func1")] (nint v) => global::go.golib.GoFuncConversion.As<Func<nint, nint>>(b)(global::go.golib.GoFuncConversion.As<Func<nint, nint>>(a)(v))));
     return c;
 }
 
@@ -51,7 +51,7 @@ internal static slice<T> /*out*/ collect<T, I>(I seq)
 {
     slice<T> @out = default;
 
-    GoFuncConversion.As<Action<Func<T, bool>>>(seq)([GoFunc("collect[...].func1")] (T v) => {
+    global::go.golib.GoFuncConversion.As<Action<Func<T, bool>>>(seq)([GoFunc("collect[...].func1")] (T v) => {
         @out = append(@out, v.ΔCopy());
         return true;
     });
@@ -62,7 +62,7 @@ internal static partial nint apply(Func<nint, nint> f, nint v) { return f(v); }
 
 internal static nint pass<F>(F f)
     where F : /* ~func(int) int */ global::System.Delegate
-{ return apply(GoFuncConversion.As<Func<nint, nint>>(f), 1) + apply(GoFuncConversion.As<Func<nint, nint>>(((F)f)), 2); }
+{ return apply(global::go.golib.GoFuncConversion.As<Func<nint, nint>>(f), 1) + apply(global::go.golib.GoFuncConversion.As<Func<nint, nint>>(((F)f)), 2); }
 
 partial struct Box<F>
     where F : /* ~func() int */ global::System.Delegate
@@ -72,7 +72,7 @@ partial struct Box<F>
 
 internal static partial nint call<F>(this Box<F> b)
     where F : /* ~func() int */ global::System.Delegate
-{ return GoFuncConversion.As<Func<nint>>(b.f)(); }
+{ return global::go.golib.GoFuncConversion.As<Func<nint>>(b.f)(); }
 
 internal static iter.Seq<nint> count(nint n) {
     return [GoFunc("count.func1")] (Func<nint, bool> yield) => {
@@ -93,7 +93,7 @@ public static T Foo<T>()
     where T : /* Constraint[T] */ global::System.Delegate
 {
     ref var t = ref heap(builtin.GoZero<T>(), out var Ꮡt);
-    t = GoFuncConversion.As<T>(new Func<T>([GoFunc("Foo[...].func1")] () => Ꮡt.ValueSlot));
+    t = global::go.golib.GoFuncConversion.As<T>(new Func<T>([GoFunc("Foo[...].func1")] () => Ꮡt.ValueSlot));
     return t;
 }
 
@@ -126,9 +126,9 @@ internal static ж<mux<H>> add<H>(this ж<mux<H>> Ꮡm, @string name, Funcꓸꓸ
 {
     ref var m = ref Ꮡm.DerefOrNull();
 
-    m.byName[name] = GoFuncConversion.As<H>(h);
-    m.list = append(m.list, GoFuncConversion.As<H>(h), GoFuncConversion.As<H>(new Funcꓸꓸꓸ<@string, nint, @string>(hello)));
-    m.last = GoFuncConversion.As<H>(h);
+    m.byName[name] = global::go.golib.GoFuncConversion.As<H>(h);
+    m.list = append(m.list, global::go.golib.GoFuncConversion.As<H>(h), global::go.golib.GoFuncConversion.As<H>(new Funcꓸꓸꓸ<@string, nint, @string>(hello)));
+    m.last = global::go.golib.GoFuncConversion.As<H>(h);
     m.any = (m.last).OrTypedNilOf();
     return Ꮡm;
 }
@@ -139,7 +139,7 @@ internal static slice<@string> /*out*/ run<H>(this ref mux<H> m, @string s)
     slice<@string> @out = default;
 
     foreach (var (_, h) in range(m.list)) {
-        @out = append(@out, GoFuncConversion.As<Funcꓸꓸꓸ<@string, nint, @string>>(h)(s), GoFuncConversion.As<Funcꓸꓸꓸ<@string, nint, @string>>(h)(s, 3), GoFuncConversion.As<Funcꓸꓸꓸ<@string, nint, @string>>(h)(s, slice<nint>([4, 5]).ꓸꓸꓸ));
+        @out = append(@out, global::go.golib.GoFuncConversion.As<Funcꓸꓸꓸ<@string, nint, @string>>(h)(s), global::go.golib.GoFuncConversion.As<Funcꓸꓸꓸ<@string, nint, @string>>(h)(s, 3), global::go.golib.GoFuncConversion.As<Funcꓸꓸꓸ<@string, nint, @string>>(h)(s, slice<nint>([4, 5]).ꓸꓸꓸ));
     }
     return @out;
 }
@@ -152,13 +152,13 @@ internal partial struct literals_s<H> /*dyn*/ {
 internal static slice<Funcꓸꓸꓸ<@string, nint, @string>> literals<H>(H h, Funcꓸꓸꓸ<@string, nint, @string> f)
     where H : /* vari */ global::System.Delegate
 {
-    var a = array<H>([GoFuncConversion.As<H>(f), h]);
-    var m = new map<nint, H>{[1] = GoFuncConversion.As<H>(f), [2] = GoFuncConversion.As<H>(new Funcꓸꓸꓸ<@string, nint, @string>(hello))};
+    var a = array<H>([global::go.golib.GoFuncConversion.As<H>(f), h]);
+    var m = new map<nint, H>{[1] = global::go.golib.GoFuncConversion.As<H>(f), [2] = global::go.golib.GoFuncConversion.As<H>(new Funcꓸꓸꓸ<@string, nint, @string>(hello))};
     var c = new channel<H>(1);
-    c.ᐸꟷ(GoFuncConversion.As<H>(f));
-    var s = new literals_s<H>(GoFuncConversion.As<H>(f), GoFuncConversion.As<Funcꓸꓸꓸ<@string, nint, @string>>(h));
+    c.ᐸꟷ(global::go.golib.GoFuncConversion.As<H>(f));
+    var s = new literals_s<H>(global::go.golib.GoFuncConversion.As<H>(f), global::go.golib.GoFuncConversion.As<Funcꓸꓸꓸ<@string, nint, @string>>(h));
     var evalᴛ1 = ᐸꟷ(c);
-    return [GoFuncConversion.As<Funcꓸꓸꓸ<@string, nint, @string>>(h), GoFuncConversion.As<Funcꓸꓸꓸ<@string, nint, @string>>(a[0]), GoFuncConversion.As<Funcꓸꓸꓸ<@string, nint, @string>>(m[2]), GoFuncConversion.As<Funcꓸꓸꓸ<@string, nint, @string>>(evalᴛ1), GoFuncConversion.As<Funcꓸꓸꓸ<@string, nint, @string>>(s.ΔH), s.F];
+    return [global::go.golib.GoFuncConversion.As<Funcꓸꓸꓸ<@string, nint, @string>>(h), global::go.golib.GoFuncConversion.As<Funcꓸꓸꓸ<@string, nint, @string>>(a[0]), global::go.golib.GoFuncConversion.As<Funcꓸꓸꓸ<@string, nint, @string>>(m[2]), global::go.golib.GoFuncConversion.As<Funcꓸꓸꓸ<@string, nint, @string>>(evalᴛ1), global::go.golib.GoFuncConversion.As<Funcꓸꓸꓸ<@string, nint, @string>>(s.ΔH), s.F];
 }
 
 internal static @string /*r*/ panics<F>(F f)
@@ -167,14 +167,14 @@ internal static @string /*r*/ panics<F>(F f)
     defer([GoFunc("panics[...].func1")] () => {
         r = fmt.Sprint(recover());
     }, ref ᒐ);
-    GoFuncConversion.As<Action>(f)();
+    global::go.golib.GoFuncConversion.As<Action>(f)();
     r = "none";
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return r; }
 
 internal static void deferred<F>(F f)
     where F : /* ~func() */ global::System.Delegate { GoFrame ᒐ = default; try
 {
-    defer(GoFuncConversion.As<Action>(f), ref ᒐ);
+    defer(global::go.golib.GoFuncConversion.As<Action>(f), ref ᒐ);
     defer(() => fmt.Print("in deferred, "), ref ᒐ);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
@@ -183,8 +183,8 @@ internal static partial void spawned<F>(F f)
 {
     ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
     Ꮡwg.Add(2);
-    goǃ(GoFuncConversion.As<Action<ж<Δsync.WaitGroup>>>(f), Ꮡwg);
-    goǃ(GoFuncConversion.As<Action<ж<Δsync.WaitGroup>>>(GoFuncConversion.As<F>(new Action<ж<Δsync.WaitGroup>>([GoFunc("spawned[...].func1")] (ж<Δsync.WaitGroup> w) => {
+    goǃ(global::go.golib.GoFuncConversion.As<Action<ж<Δsync.WaitGroup>>>(f), Ꮡwg);
+    goǃ(global::go.golib.GoFuncConversion.As<Action<ж<Δsync.WaitGroup>>>(global::go.golib.GoFuncConversion.As<F>(new Action<ж<Δsync.WaitGroup>>([GoFunc("spawned[...].func1")] (ж<Δsync.WaitGroup> w) => {
         time.Sleep(time.Millisecond);
         w.Done();
     }))), Ꮡwg);
@@ -209,7 +209,7 @@ internal static @string choose<F>(F f)
 internal static partial @string names<F>(F f)
     where F : /* ~func() string */ global::System.Delegate
 {
-    return GoFuncConversion.As<Func<@string>>(f)() + " "u8 + GoFuncConversion.As<Func<@string>>(GoFuncConversion.As<F>(new Func<@string>([MethodImpl(MethodImplOptions.NoInlining), GoFunc("names[...].func1")] () => {
+    return global::go.golib.GoFuncConversion.As<Func<@string>>(f)() + " "u8 + global::go.golib.GoFuncConversion.As<Func<@string>>(global::go.golib.GoFuncConversion.As<F>(new Func<@string>([MethodImpl(MethodImplOptions.NoInlining), GoFunc("names[...].func1")] () => {
         var (pc, _, _, _) = runtime.Caller(0);
         @string n = runtime.FuncForPC(pc).Name();
         return n.slice(strings.LastIndex(n, ".") + 1);
@@ -218,7 +218,7 @@ internal static partial @string names<F>(F f)
 
 internal static (F, Func<nint>, error) two<F>(F f)
     where F : /* ~func() int */ global::System.Delegate
-{ return (GoFuncConversion.As<F>(new Func<nint>([GoFunc("two[...].func1")] () => 1)), GoFuncConversion.As<Func<nint>>(f), default); }
+{ return (global::go.golib.GoFuncConversion.As<F>(new Func<nint>([GoFunc("two[...].func1")] () => 1)), global::go.golib.GoFuncConversion.As<Func<nint>>(f), default); }
 
 internal static F wrap<F>(F f, nint times)
     where F : /* ~func(int) (int, error) */ global::System.Delegate
@@ -226,8 +226,8 @@ internal static F wrap<F>(F f, nint times)
     foreach (var _ᴛ1 in range(times)) {
         var inner = f;
         var innerʗ1 = inner;
-        f = GoFuncConversion.As<F>(new Func<nint, (nint, error)>([GoFunc("wrap[...].func1")] (nint v) => {
-            var (n, err) = GoFuncConversion.As<Func<nint, (nint, error)>>(innerʗ1)(v);
+        f = global::go.golib.GoFuncConversion.As<F>(new Func<nint, (nint, error)>([GoFunc("wrap[...].func1")] (nint v) => {
+            var (n, err) = global::go.golib.GoFuncConversion.As<Func<nint, (nint, error)>>(innerʗ1)(v);
             if (err != nil) {
                 return (0, err);
             }
@@ -302,25 +302,25 @@ internal static partial (nint, F) mv<F>(ж<tree> Ꮡt)
 {
     ref var t = ref Ꮡt.DerefOrNull();
 
-    F f = GoFuncConversion.As<F>(new Func<nint, nint>(Ꮡt.m));
-    var g = GoFuncConversion.As<F>(new Func<nint, nint>(Ꮡt.m));
-    t.f = GoFuncConversion.As<Func<nint, nint>>(f);
-    return (GoFuncConversion.As<Func<nint, nint>>(f)(1) + GoFuncConversion.As<Func<nint, nint>>(g)(2) + t.f(3), GoFuncConversion.As<F>(t.f));
+    F f = global::go.golib.GoFuncConversion.As<F>(new Func<nint, nint>(Ꮡt.m));
+    var g = global::go.golib.GoFuncConversion.As<F>(new Func<nint, nint>(Ꮡt.m));
+    t.f = global::go.golib.GoFuncConversion.As<Func<nint, nint>>(f);
+    return (global::go.golib.GoFuncConversion.As<Func<nint, nint>>(f)(1) + global::go.golib.GoFuncConversion.As<Func<nint, nint>>(g)(2) + t.f(3), global::go.golib.GoFuncConversion.As<F>(t.f));
 }
 
 internal static nint rec<F>(nint n, F f)
     where F : /* ~func(int) int */ global::System.Delegate
 {
     if (n == 0) {
-        return GoFuncConversion.As<Func<nint, nint>>(f)(0);
+        return global::go.golib.GoFuncConversion.As<Func<nint, nint>>(f)(0);
     }
-    return rec(n - 1, [GoFunc("rec[...].func1")] nint (nint v) => GoFuncConversion.As<Func<nint, nint>>(f)(v) + 1);
+    return rec(n - 1, [GoFunc("rec[...].func1")] nint (nint v) => global::go.golib.GoFuncConversion.As<Func<nint, nint>>(f)(v) + 1);
 }
 
 internal static Func<F> outer<F>(F f)
     where F : /* ~func(int) int */ global::System.Delegate
 {
-    return [GoFunc("outer[...].func1")] () => GoFuncConversion.As<F>(new Func<nint, nint>([GoFunc("outer[...].func1.1")] (nint v) => GoFuncConversion.As<Func<nint, nint>>(f)(v) + 100));
+    return [GoFunc("outer[...].func1")] () => global::go.golib.GoFuncConversion.As<F>(new Func<nint, nint>([GoFunc("outer[...].func1.1")] (nint v) => global::go.golib.GoFuncConversion.As<Func<nint, nint>>(f)(v) + 100));
 }
 
 partial struct cfg {

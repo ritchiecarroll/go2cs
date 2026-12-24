@@ -5,8 +5,8 @@ partial class lib_package {
 public static I Filter<T, I>(I seq, Func<T, bool> keep)
     where I : /* ~func(func(T) bool) */ global::System.Delegate
 {
-    return GoFuncConversion.As<I>(new Action<Func<T, bool>>([GoFunc("Filter[...].func1")] (Func<T, bool> yield) => {
-        foreach (var v in range(GoFuncConversion.As<Action<Func<T, bool>>>(seq))) {
+    return global::go.golib.GoFuncConversion.As<I>(new Action<Func<T, bool>>([GoFunc("Filter[...].func1")] (Func<T, bool> yield) => {
+        foreach (var v in range(global::go.golib.GoFuncConversion.As<Action<Func<T, bool>>>(seq))) {
             if (keep(v) && !yield(v)) {
                 return;
             }
@@ -26,7 +26,7 @@ public static ж<T> Build<T, O>(params variadic<O> optionsʗp)
 
     var t = @new<T>();
     foreach (var (_, option) in range(options)) {
-        GoFuncConversion.As<Action<ж<T>>>(option)(t);
+        global::go.golib.GoFuncConversion.As<Action<ж<T>>>(option)(t);
     }
     return t;
 }

@@ -72,7 +72,7 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial interface vari<ΔT> {}
     internal partial struct cfg {}
-    internal partial struct literals_s<H> {}
+    [GoValueClone("ΔH")] internal partial struct literals_s<H> {}
     internal partial struct mux<H> {}
     internal partial struct tree {}
     public partial interface Constraint<T> {}
