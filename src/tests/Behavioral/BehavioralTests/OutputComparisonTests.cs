@@ -77,6 +77,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckAliasNamespaceShadow() => CheckTarget("AliasNamespaceShadow");
 
     [TestMethod]
+    public void CheckAliasOverHiddenWitness() => CheckTarget("AliasOverHiddenWitness");
+
+    [TestMethod]
     public void CheckAliasPromotedCollidingField() => CheckTarget("AliasPromotedCollidingField");
 
     [TestMethod]

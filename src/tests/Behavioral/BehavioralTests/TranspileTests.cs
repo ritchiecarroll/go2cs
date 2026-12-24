@@ -76,6 +76,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckAliasNamespaceShadow() => CheckTarget("AliasNamespaceShadow");
 
     [TestMethod]
+    public void CheckAliasOverHiddenWitness() => CheckTarget("AliasOverHiddenWitness");
+
+    [TestMethod]
     public void CheckAliasPromotedCollidingField() => CheckTarget("AliasPromotedCollidingField");
 
     [TestMethod]
