@@ -253,6 +253,12 @@
        GoShapeWitness.cs; rows WitnessDynCrossAssembly, WitnessDeclIntrinsic, WitnessKeptBody and WitnessCrossFamily; 11.8 census under (b): std
        internal/runtime/gc/internal/gen 4 declarations (binary break suppressed, internal package), client-go 19. -->
 
+- SEAT claude/r-pointer-to-witnessed — **A pointer to a generic type that takes witnesses itself can be the type argument
+  of another.** `NewStore[*Word, *Equal[*Word]](…)`, where both `Store` and `Equal` call their type parameters' methods,
+  stopped with `GO2CS2013`. It converts now, so `antlr4-go/antlr/v4` does, which cel-go and `k8s.io/apiserver` import.
+  <!-- C3's cure 5b7d5c4dc5 (COORD 20261224T081538Z). Row PointerToWitnessedGeneric; TestShapeWitnessPointerToWitnessedGeneric.
+       antlr v4.13.0 and v4.13.1: a program over each prints what Go prints, windows/amd64. -->
+
 - SEAT claude/h-adapter-name-roots — **Fixed: a struct that embeds an interface and declares a field named like one
   of its methods now builds** (go.opentelemetry.io's auto span): go2cs-gen implements that method explicitly.
   <!-- Lane H, ADAPTER-NAME-ROOTS (COORD's GO of 2026-12-12; reconciled onto VACG's value-pair mechanism at T35,

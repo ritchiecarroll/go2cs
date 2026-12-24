@@ -737,30 +737,17 @@ slice, `xs := []*int{&n}` and `unsafe.Slice(&xs[0], 1)`, or convert the elements
      string and a pointer variable are refused; both rewrites equal Go. -->
 
 <a id="the-packages-do-not-ship-linux-arm64"></a>
-## <a id="some-widely-used-modules-do-not-convert-yet"></a>Some widely used modules do not convert yet {#some-widely-used-modules-do-not-convert-yet}
+## <a id="some-widely-used-modules-do-not-convert-yet"></a>Some packages of widely used modules do not build yet {#some-widely-used-modules-do-not-convert-yet}
 
-**Symptom.** Converting one of the modules below, or a program that imports a listed package, ends with exit code 1.
-The run names each refused package, and each converted package that imports one and so will not build. Every other
-package is still converted.
-
-| Module | What is refused | Code |
-|:--|:--|:--|
-| `github.com/antlr4-go/antlr/v4` | the package itself, so also what imports it, directly or not: `cel-go`'s parser, `k8s.io/apiserver` from `pkg/server` to `pkg/admission`, and `controller-runtime`'s `pkg/metrics/filters` | `GO2CS2013` |
-
-**Cause.** `GO2CS2013` is a shape of generic code that go2cs cannot write in C# yet ([diagnostic codes](DiagnosticCodes.md)): in
-`antlr`, a generic type that calls its type parameter's methods, used through a pointer as the type argument of another such
-generic: `NewJStore[*DFAState, *ObjEqComparator[*DFAState]]`.
+Two packages of the modules tried here convert and do not build in C# yet.
 
 `ariga.io/atlas/schemahcl`, which ent's migrations use, converts but does not build: `error CS1503` at two lines of
 `spec.cs`, where a value of another package's named struct type goes into a field that a third package declares with an
 unnamed struct type. Write the struct out there, field by field:
 `Start: new schema.SetStart_s(r.Start.Line, r.Start.Column, r.Start.Byte)`, and `End` the same way.
 
-**What to do.** There is no switch that turns these refusals into warnings. A program that imports none of these
-packages is not affected.
-
-**One that converts and does not build yet.** `entgo.io/ent/dialect/sql` stops in the C# build (`CS0246`, `TxжTx`): it declares a
-type `Tx` beside an interface `Tx` it imports.
+`entgo.io/ent/dialect/sql` stops in the C# build (`CS0246`, `TxжTx`): it declares a type `Tx` beside an interface `Tx`
+it imports.
 
 **`ginkgo`.** A small program of three specs over `github.com/onsi/ginkgo/v2` v2.40.1, one of them failing, reports what it reports in
 Go, but for one line number: a table entry that stands some lines below the start of its `Describe` statement can be reported at
@@ -770,7 +757,8 @@ an earlier line of that statement.
 `testify`, `google/uuid`, `cobra`, `golang.org/x/crypto`, `google.golang.org/protobuf`, `pkg/errors`, `logrus`,
 `golang.org/x/net`, `google.golang.org/grpc`, `viper`, `gin`, `zap`, `yaml.v3`, `yaml.v2`, `client_golang`, `k8s.io/apimachinery`, `k8s.io/api`,
 `golang.org/x/sync`, `godotenv`, `golang/protobuf`, `gorilla/mux`, `golang.org/x/sys`, `lib/pq`,
-`gorilla/websocket` and `k8s.io/client-go`. Building is not the same as behaving like Go: the modules whose own tests are verified are in
+`gorilla/websocket` and `k8s.io/client-go`. `antlr4-go/antlr/v4` and `cel-go` did on Windows, and a program over each prints
+what Go prints; `k8s.io/apiserver`, which imports both, has not been converted again since. Building is not the same as behaving like Go: the modules whose own tests are verified are in
 [Validated Modules](ValidatedModules.md).
 
 **Modules that need care.** `golang.org/x/net` and `golang.org/x/sys` build, but some of their own tests for socket
