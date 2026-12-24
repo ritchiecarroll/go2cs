@@ -128,7 +128,7 @@ public class ImplicitConvGenerator : ISourceGenerator
             string? valueType = arguments.FirstOrDefault(arg => arg.name.Equals("ValueType")).value?.Trim();
 
             List<(string typeName, string memberName)> structMembers;
-            bool foreignStructTarget = false;
+            bool foreignStructTarget = false, structCast = false;
             string? genericHost = null;
             List<string> constructionChain = [];
 
@@ -179,7 +179,7 @@ public class ImplicitConvGenerator : ISourceGenerator
                 // writes the conversion as a call, `libꓸPitch(o)`, and this is the function it calls: a static
                 // function of the converting package's class, named as Go names the target type and overloaded
                 // by the source type, so the operand is evaluated once, as an argument. A pair this assembly
-                // cannot copy field by field gets no function, and its call site does not compile (CS0103).
+                // cannot copy field by field is read through golib's structcast.
                 if (structDeclaration is null && !inverted && !indirect && genericHost is null &&
                     sourceType is INamedTypeSymbol foreignSource && targetType is INamedTypeSymbol { TypeKind: TypeKind.Struct } foreignTarget &&
                     !SymbolEqualityComparer.Default.Equals(sourceType.ContainingAssembly, context.Compilation.Assembly) &&
@@ -203,10 +203,11 @@ public class ImplicitConvGenerator : ISourceGenerator
                         Inverted = false,
                         Indirect = false,
                         ValueType = null,
-                        StructMembers = function.members,
+                        StructMembers = function.members ?? [],
                         UsingStatements = usingStatements,
                         LHTypeNameOverride = qualifiedTarget,
                         RHTypeNameOverride = qualifiedSource,
+                        StructCast = function.members is null,
                         FunctionName = function.name
                     }
                     .Generate();
@@ -215,14 +216,26 @@ public class ImplicitConvGenerator : ISourceGenerator
                     continue;
                 }
 
-                if (structDeclaration is null)
+                // A local type written over another package's (`type own dom.PostUser`), directly or through more local
+                // ones, has fields this assembly has no declaration of, so the operator reads the operand's storage
+                // instead: `own(u)` with u a `dom.User`. The type it is written over directly converts by the operators
+                // of the wrapper itself.
+                if (structDeclaration is null && !inverted && !indirect && (genericHost is null || IsGenericStruct(sourceType) != IsGenericStruct(targetType)))
+                {
+                    structCast = targetType.TypeKind == TypeKind.Struct && !IsBox(sourceType) && !IsBox(targetType) &&
+                        (EndsOutside(syntaxContext, sourceType, targetType) || EndsOutside(syntaxContext, targetType, sourceType));
+
+                    foreignStructTarget = structCast && !SymbolEqualityComparer.Default.Equals(targetType.ContainingAssembly, context.Compilation.Assembly);
+                }
+
+                if (structDeclaration is null && !structCast)
                     // The target type has no local struct declaration to enumerate members from — e.g. a
                     // golib generic box such as `ж<Type>` produced by an embedded cross-package pointer.
                     // Skip just this one conversion rather than throwing, which would suppress ALL of this
                     // generator's output for the whole compilation.
                     continue;
 
-                structMembers = structDeclaration
+                structMembers = structDeclaration is null ? [] : structDeclaration
                     .GetStructMembers(context.Compilation, true)
                     .Select(member => (TypeArgumentSubstitution.Substitute(member.typeName, memberTypeParameters, memberTypeArguments), member.memberName))
                     .ToList();
@@ -230,6 +243,12 @@ public class ImplicitConvGenerator : ISourceGenerator
                 // An open pair has no closed definitions to read.
                 if (foreignStructTarget && !IsGenericStruct(sourceType))
                     constructionChain = ForeignConstructionChain((INamedTypeSymbol)targetType, structMembers, context.Compilation);
+
+                // A foreign target written over another type (`type PostUser Body`) has no constructor that takes the
+                // fields, and one of its definitions may be out of this assembly's reach.
+                if (foreignStructTarget && constructionChain.Count == 0 && structMembers.Count > 0 && targetType is INamedTypeSymbol builtTarget &&
+                    !builtTarget.InstanceConstructors.Any(candidate => candidate.Parameters.Select(parameter => parameter.Name).SequenceEqual(structMembers.Select(member => member.memberName.TrimStart('@')))))
+                    structCast = true;
             }
             else
             {
@@ -475,6 +494,7 @@ public class ImplicitConvGenerator : ISourceGenerator
                 LHTypeNameOverride = lhTypeNameOverride,
                 RHTypeNameOverride = rhTypeNameOverride,
                 ConvExprOverride = convExprOverride,
+                StructCast = structCast,
                 ConstructionChain = constructionChain
             }
             .Generate();
@@ -622,23 +642,47 @@ public class ImplicitConvGenerator : ISourceGenerator
         return chain;
     }
 
+    // Whether a type declared here is written over a struct of another assembly, not over `other` directly.
+    private static bool EndsOutside(GeneratorSyntaxContext context, ITypeSymbol type, ITypeSymbol other)
+    {
+        if (!SymbolEqualityComparer.Default.Equals(type.ContainingAssembly, context.SemanticModel.Compilation.Assembly))
+            return false;
+
+        List<string> definitions = [];
+
+        if (ResolveStructChain(context, type.Name, definitions).declaration is not null || definitions.Count == 0 || GetStructDeclaration(context, type.Name) is not { } declaration)
+            return false;
+
+        // Bound where the type is declared, as GenericPairForm binds its own.
+        ITypeSymbol? Bound(string definition) => context.SemanticModel.Compilation.GetSemanticModel(declaration.SyntaxTree)
+            .GetSpeculativeTypeInfo(declaration.SpanStart, SyntaxFactory.ParseTypeName(definition), SpeculativeBindingOption.BindAsTypeOrNamespace).Type;
+
+        return Bound(definitions[^1]) is { TypeKind: TypeKind.Struct } && !SymbolEqualityComparer.Default.Equals(Bound(definitions[0]), other);
+    }
+
     // ForeignPairFunction names the conversion function of two struct types declared in referenced assemblies
     // and lists the members it copies, or returns null when this assembly cannot write it. The name is the
     // one the converter calls: the target's package name, the alias dot and the target's type name,
     // `libꓸPitch`, read off the package class that holds the type. The members are the parameters of the
     // target's own constructor, in its order, so the function builds the target the way every conversion
     // operator does. Go converts between struct types only when their fields are identical, so each
-    // parameter names a field of the source as well; a field this assembly cannot read (an unexported field
-    // of another package, `internal` there) leaves no function to write.
-    private static (string name, List<(string typeName, string memberName)> members)? ForeignPairFunction(INamedTypeSymbol sourceType, INamedTypeSymbol targetType, Compilation compilation)
+    // parameter names a field of the source as well. The members are null where this assembly cannot copy them: a field
+    // it cannot read (an unexported field of another package, `internal` there), or a type written over another
+    // named type (`type PostUser Body`), whose one field holds the other. A type that is itself out of reach has
+    // no function.
+    private static (string name, List<(string typeName, string memberName)>? members)? ForeignPairFunction(INamedTypeSymbol sourceType, INamedTypeSymbol targetType, Compilation compilation)
     {
         if (targetType.ContainingType is not { } targetPackage || !targetPackage.Name.EndsWith(PackageSuffix) || sourceType.IsGenericType || targetType.IsGenericType)
             return null;
 
+        if (!compilation.IsSymbolAccessibleWithin(sourceType, compilation.Assembly) || !compilation.IsSymbolAccessibleWithin(targetType, compilation.Assembly))
+            return null;
+
+        string name = $"{targetPackage.Name[..^PackageSuffix.Length]}{TypeAliasDot}{targetType.Name}";
         IFieldSymbol[] sourceFields = sourceType.GetMembers().OfType<IFieldSymbol>().Where(field => !field.IsStatic && !field.IsConst && !field.IsImplicitlyDeclared).ToArray();
 
         if (sourceFields.Any(field => !compilation.IsSymbolAccessibleWithin(field, compilation.Assembly)))
-            return null;
+            return (name, null);
 
         IMethodSymbol? constructor = targetType.InstanceConstructors.FirstOrDefault(candidate =>
             candidate.Parameters.Length == sourceFields.Length &&
@@ -647,12 +691,12 @@ public class ImplicitConvGenerator : ISourceGenerator
 
         // An empty struct is built by its implicit parameterless constructor, which metadata may not list.
         if (constructor is null && sourceFields.Length != 0)
-            return null;
+            return (name, null);
 
         List<(string typeName, string memberName)> members = constructor is null ? [] :
             constructor.Parameters.Select(parameter => (parameter.Type.ToDisplayString(s_qualifiedFormat), EscapeCsKeyword(parameter.Name))).ToList();
 
-        return ($"{targetPackage.Name[..^PackageSuffix.Length]}{TypeAliasDot}{targetType.Name}", members);
+        return (name, members);
     }
 
     // True when exactly one side of the pair is declared in ANOTHER assembly and that foreign side is

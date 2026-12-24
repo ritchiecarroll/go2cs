@@ -65,6 +65,13 @@ public class ForeignPairStructConversionTests
                     public Span(nint Lo = default!, @string Hi = default!) { this.Lo = Lo; this.Hi = Hi; }
                 }
 
+                public partial struct SpanOver
+                {
+                    internal Span m_value;
+
+                    public SpanOver(Span value) { m_value = value; }
+                }
+
                 public partial struct Unit
                 {
                 }
@@ -121,6 +128,11 @@ public class ForeignPairStructConversionTests
             public struct @string { }
 
             public struct NilType { }
+
+            public static class builtin
+            {
+                public static T structcast<TSource, T>(TSource value) where TSource : struct where T : struct => default;
+            }
         }
         """;
 
@@ -253,18 +265,45 @@ public class ForeignPairStructConversionTests
     }
 
     // An unexported field of another package is `internal` in its assembly: this assembly can neither read
-    // it from the source nor pass it to the target, so there is no function to write, and nothing generated
-    // fails to compile. Go allows this conversion only between two types of ONE package; its cure is an
-    // operator in that package.
+    // it from the source nor pass it to the target, so the function reads the operand's storage as the target.
     [TestMethod]
-    public void APairWithAFieldOutOfReachGeneratesNoFunction()
+    public void APairWithAFieldOutOfReachIsReadThroughStructcast()
     {
         (GeneratorRunResult run, Diagnostic[] errors) = Run(Consumer(
             "[assembly: GoImplicitConv<go.lib_package.Wax, go.lib_package.Sealed>]",
-            "    internal static nint Probe(lib_package.Wax value) => value.Hz;"));
+            "    internal static lib_package.Sealed Probe(lib_package.Wax value) => libꓸSealed(value);"));
 
-        Assert.AreEqual(0, run.GeneratedSources.Length, "a pair with a field out of reach has no function");
-        Assert.AreEqual(0, errors.Length, $"nothing generated may fail to compile: {Text(errors)}");
+        Assert.AreEqual(1, run.GeneratedSources.Length, "the record must generate its function");
+        Assert.AreEqual(0, errors.Length, $"the call must compile: {Text(errors)}");
+        StringAssert.Contains(run.GeneratedSources[0].SourceText.ToString(),
+            "libꓸSealed(global::go.lib_package.Wax src) => global::go.builtin.structcast<global::go.lib_package.Wax, global::go.lib_package.Sealed>(src);");
+    }
+
+    // A type written over another named type holds it in one field, so its constructor takes no field of the source. From a
+    // type declared here, whose fields are at hand, the operator builds the inner type first; from a foreign one it cannot.
+    [TestMethod]
+    public void ATypeWrittenOverAnotherIsConverted()
+    {
+        (GeneratorRunResult run, Diagnostic[] errors) = Run(Consumer(
+            """
+            [assembly: GoImplicitConv<go.other_package.Span, go.lib_package.SpanOver>]
+            [assembly: GoImplicitConv<go.main_package.Mine, go.lib_package.SpanOver>]
+            """,
+            """
+                internal static lib_package.SpanOver Probe(other_package.Span value) => libꓸSpanOver(value);
+                internal static lib_package.SpanOver Local(Mine value) => value;
+
+                public partial struct Mine
+                {
+                    public nint Lo;
+                    public @string Hi;
+                }
+            """));
+
+        Assert.AreEqual(2, run.GeneratedSources.Length, "each record must generate its conversion");
+        Assert.AreEqual(0, errors.Length, $"both conversions must compile: {Text(errors)}");
+        StringAssert.Contains(run.GeneratedSources[0].SourceText.ToString(), "structcast<global::go.other_package.Span, global::go.lib_package.SpanOver>(src)");
+        StringAssert.Contains(run.GeneratedSources[1].SourceText.ToString(), "operator global::go.lib_package.SpanOver(Mine src) => new global::go.lib_package.SpanOver(new global::go.lib_package.Span(src.Lo, src.Hi));");
     }
 
     private static string Text(Diagnostic[] errors) => string.Join("; ", errors.Select(error => error.ToString()));

@@ -40,6 +40,10 @@ internal class ImplicitConvTemplate : TemplateBase
     // struct declared with its own fields.
     public IReadOnlyList<string> ConstructionChain = [];
 
+    // Reads the operand's storage as the result (golib's structcast) instead of building the result from the fields:
+    // for a type whose fields this assembly cannot name or set.
+    public bool StructCast = false;
+
     // The name of the static FUNCTION that stands in for the operator when both types are declared in
     // referenced assemblies, where no operator can be declared: `libꓸPitch` for a conversion to `lib.Pitch`.
     // Null writes the operator.
@@ -74,6 +78,9 @@ internal class ImplicitConvTemplate : TemplateBase
     {
         get
         {
+            if (StructCast)
+                return $"global::go.builtin.structcast<{RHTypeName}, {LHTypeName}>(src)";
+
             if (ConstructionChain.Count == 0)
                 return $"new {LHTypeName}({ParamList})";
 

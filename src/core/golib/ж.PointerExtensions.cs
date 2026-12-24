@@ -1205,7 +1205,16 @@ internal static class ReinterpretAliasing
 
         // No fields on either side (a class, a primitive, an empty struct) is no shape to compare, and the offsets
         // below are measured only over a value type's own fields.
-        if (srcFields.Length != dstFields.Length || srcFields.Length == 0)
+        if (srcFields.Length != dstFields.Length)
+        {
+            // A single-field wrapper starts with what it wraps, so a defined type over one struct (`type PostUser Body`)
+            // is as compatible with a second struct as the struct below it is.
+            Type srcCore = UnwrapSingleField(src), dstCore = UnwrapSingleField(dst);
+
+            return (srcCore != src || dstCore != dst) && LayoutCompatible(srcCore, dstCore, comparedElements);
+        }
+
+        if (srcFields.Length == 0)
             return false;
 
         nint[] srcOffsets = ClrOffsets(src), dstOffsets = ClrOffsets(dst);

@@ -67,6 +67,19 @@ public class UnsafeSliceReinterpretAliasTests
         public Pair Inner;
     }
 
+    private struct WrapAndOne
+    {
+        public Pair Inner;
+        public long M;
+    }
+
+    private struct Flat
+    {
+        public ж<nint> P;
+        public long N;
+        public long M;
+    }
+
     private struct Twin
     {
         public ж<nint> P;
@@ -229,18 +242,36 @@ public class UnsafeSliceReinterpretAliasTests
         Assert.IsFalse(ReinterpretWindow.TryGet(sixth, 3, out _), "a window past the array's end");
     }
 
-    // The layout rule, asked of the ROOT. Each cast of a chain is admitted on its own (Wrap's one field is a Pair, and a Twin
-    // has a Pair's fields), and the rule does not admit the two ends (one field against two), so the elements are refused by
-    // name. Go shares them: the storage does lie alike here, and this pins the refusal go2cs has, not Go's answer.
+    // The layout rule, asked of the ROOT of a chain: Wrap's one field is a Pair, and a Twin has a Pair's fields, so a Wrap
+    // read as a Twin is the storage of the Pair inside it.
     [TestMethod]
-    public void AChainOfCastsWhoseEndsTheRuleDoesNotAdmitIsRefusedByName()
+    public void AWrappedStructSharesItsElementsWithATwinOfWhatItWraps()
     {
         slice<Wrap> s = new(new Wrap[2]);
         ж<Twin> twin = Ꮡ(s, 0).Reinterpret<Wrap, Pair>().Reinterpret<Pair, Twin>();
         twin.Value.N = 5;
 
         Assert.AreEqual(5L, s[0].Inner.N, "premise: the chain's view is of the element");
-        assertRefusedByName(() => @unsafe.Slice(twin, 2));
+
+        slice<Twin> twins = @unsafe.Slice(twin, 2);
+        ж<nint> n = Ꮡ((nint)7);
+        twins[1] = new Twin { P = n, N = 6 };
+
+        Assert.AreEqual(6L, s[1].Inner.N, "a write through the twins");
+        Assert.AreSame(n, s[1].Inner.P, "the pointer beside it");
+
+        s[1] = new Wrap { Inner = new Pair { P = n, N = 8 } };
+        Assert.AreEqual(8L, twins[1].N, "a write through the source");
+    }
+
+    // A struct that nests another beside a field of its own is not the flat struct of the same fields: two fields against
+    // three.
+    [TestMethod]
+    public void ANestedStructBesideAFieldIsNotTheFlatOne()
+    {
+        slice<WrapAndOne> s = new(new WrapAndOne[2]);
+
+        assertRefusedByName(() => @unsafe.Slice(Ꮡ(s, 0).Reinterpret<WrapAndOne, Flat>(), 2));
     }
 
     // Elements that are themselves pointers: a []*int read as a []Holder, the mirror of PointerWordViewTests' []PT read as

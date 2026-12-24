@@ -63,12 +63,20 @@ func TestAStructConversionBetweenTwoForeignTypesCallsItsFunction(t *testing.T) {
 		"renamed": {"l " + lib + "\n" + other, "func F(o other.Pitch) l.Pitch { return l.Pitch(o) }",
 			"other.Pitch -> l.Pitch", []string{"return libꓸPitch(o);"}, nil},
 
-		// A type written over another named type converts from that base through its own operator.
+		// A field no other package can name, and a type written over another further down its definitions.
+		"hidden": {lib, "func F(h lib.Hidden) lib.Veiled { return lib.Veiled(h) }",
+			"lib.Hidden -> lib.Veiled", []string{"return libꓸVeiled(h);"}, nil},
+		"chain": {lib + "\n" + other, "func F(o other.Pitch) lib.TagOver { return lib.TagOver(o) }",
+			"other.Pitch -> lib.TagOver", []string{"return libꓸTagOver(o);"}, nil},
+		"chainback": {lib + "\n" + other, "func F(t lib.TagOver) other.Pitch { return other.Pitch(t) }",
+			"lib.TagOver -> other.Pitch", []string{"return otherꓸPitch(t);"}, nil},
+		// The unnamed struct of a field is one C# type for all that are written over its declaration.
+		"nested": {lib, "func F(d lib.Deep) lib.DeepOver2 { return lib.DeepOver2(d) }",
+			"lib.Deep -> lib.DeepOver2", []string{"return libꓸDeepOver2(d);"}, nil},
+
+		// A type written over the other directly converts through its own operator.
 		"wrapper": {lib + "\n" + other, "func F(o other.Pitch) lib.Tag { return lib.Tag(o) }",
 			"", nil, []string{"libꓸTag("}},
-		// An unexported field is out of this package's reach.
-		"hidden": {lib, "func F(h lib.Hidden) lib.Veiled { return lib.Veiled(h) }",
-			"", nil, []string{"libꓸVeiled("}},
 		// Each package lifts its own C# type for an unnamed struct field.
 		"deep": {lib + "\n" + other, "func F(d other.Deep) lib.Deep { return lib.Deep(d) }",
 			"", nil, []string{"libꓸDeep("}},
@@ -111,11 +119,17 @@ type Note struct {
 
 type Tag other.Pitch
 
+type TagOver Tag
+
 type Hidden struct{ hz int }
 
 type Veiled struct{ hz int }
 
 type Deep struct{ In struct{ X int } }
+
+type DeepOver Deep
+
+type DeepOver2 DeepOver
 
 type Box[T any] struct{ V T }
 `)

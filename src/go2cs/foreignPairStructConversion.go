@@ -30,15 +30,20 @@ import (
 // and the site calls it, `libꓸPitch(o)`. The function is named as Go names its target, package then
 // type; a second source type overloads the same name. Its operand is evaluated once, as Go's is.
 //
+// A pair this package cannot copy field by field, for a field is unexported or one of the types is written over
+// another (`type PostUser Body`, `type Body User`, and User to PostUser), has a function that reads the operand's
+// storage as the target instead (golib's structcast):
+//
+//	internal static dom.PostUser domꓸPostUser(dom.User src) => builtin.structcast<dom.User, dom.PostUser>(src);
+//
 // The route is taken only where the function can be written and nothing else already converts:
 //
-//   - both types are declared with a struct type literal. A type written over another named type,
-//     `type Tag locale.Locale`, converts from that base through its own operator and keeps its cast;
+//   - a type written over the other directly, `type Tag locale.Locale`, converts from that base through its own
+//     operator and keeps its cast;
 //   - neither is generic, and neither is this package's own type (a local side hosts the operator);
-//   - every field is exported. An unexported field of another package is out of this package's
-//     reach in C# as it is by name in Go, and that pair keeps its cast, which names the site;
-//   - no field's type holds an unnamed struct type: each package lifts its own C# type for one, and
-//     the function would need a second conversion per field.
+//   - both have an exported name: C# keeps the other to its own assembly;
+//   - no field's type holds an unnamed struct type, unless both types come down to the one declaration that writes
+//     it: each declaration lifts its own C# type for one, and two lifts are no storage to share.
 func (v *Visitor) foreignPairStructConversion(callExpr *ast.CallExpr) (string, bool) {
 	if len(callExpr.Args) != 1 {
 		return "", false
@@ -51,10 +56,20 @@ func (v *Visitor) foreignPairStructConversion(callExpr *ast.CallExpr) (string, b
 	}
 
 	arg := callExpr.Args[0]
-	target, source := v.foreignLiteralStruct(tv.Type), v.foreignLiteralStruct(v.info.TypeOf(arg))
+	target, source := v.foreignStruct(tv.Type), v.foreignStruct(v.info.TypeOf(arg))
 
 	if target == nil || source == nil || types.Identical(target, source) {
 		return "", false
+	}
+
+	if structWrittenOver(target, source, true) || structWrittenOver(source, target, true) {
+		return "", false
+	}
+
+	if typeHoldsLiftedType(target.Underlying()) || typeHoldsLiftedType(source.Underlying()) {
+		if owner := structLiteralOwner(target); owner == nil || owner != structLiteralOwner(source) {
+			return "", false
+		}
 	}
 
 	functionName, ok := v.foreignPairFunctionName(target)
@@ -83,45 +98,40 @@ func (v *Visitor) foreignPairStructConversion(callExpr *ast.CallExpr) (string, b
 	return functionName + "(" + v.convExpr(arg, nil) + ")", true
 }
 
-// foreignLiteralStruct returns t as a named struct type one side of a foreign pair can be: declared by
-// ANOTHER package with a struct type literal, not generic, every field exported and none holding an
-// unnamed struct type. Any other type answers nil.
-func (v *Visitor) foreignLiteralStruct(t types.Type) *types.Named {
-	if t == nil {
+// foreignStruct returns t as a named struct type one side of a foreign pair can be: an exported, non-generic
+// type of ANOTHER package. Any other type answers nil.
+func (v *Visitor) foreignStruct(t types.Type) *types.Named {
+	named := namedStructType(t)
+
+	if named == nil || named.TypeParams().Len() > 0 || named.TypeArgs().Len() > 0 {
 		return nil
 	}
 
-	named, ok := types.Unalias(t).(*types.Named)
-
-	if !ok || named.TypeParams().Len() > 0 || named.TypeArgs().Len() > 0 {
+	if obj := named.Obj(); obj.Pkg() == nil || obj.Pkg() == v.pkg || !declaredPublic(named) {
 		return nil
-	}
-
-	obj := named.Obj()
-
-	if obj == nil || obj.Pkg() == nil || obj.Pkg() == v.pkg {
-		return nil
-	}
-
-	structType, ok := named.Underlying().(*types.Struct)
-
-	if !ok {
-		return nil
-	}
-
-	if rhs, found := writtenTypeSpecRHS(obj); !found || !isUnnamedStruct(rhs) {
-		return nil
-	}
-
-	for i := 0; i < structType.NumFields(); i++ {
-		field := structType.Field(i)
-
-		if !field.Exported() || typeHoldsUnnamedStruct(field.Type()) {
-			return nil
-		}
 	}
 
 	return named
+}
+
+// structLiteralOwner returns the declaration that writes the struct type literal a defined type comes down to: User's,
+// for `type PostUser Body` and `type Body User`. It is nil where the walk leaves what the source of the types shows.
+func structLiteralOwner(named *types.Named) types.Object {
+	for {
+		rhs, found := writtenTypeSpecRHS(named.Obj())
+
+		if !found || rhs == nil {
+			return nil
+		}
+
+		next, isNamed := types.Unalias(rhs).(*types.Named)
+
+		if !isNamed {
+			return named.Obj()
+		}
+
+		named = next
+	}
 }
 
 // foreignPairFunctionName is the name of the function go2cs-gen writes for a pair with this target:

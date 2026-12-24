@@ -3194,10 +3194,9 @@ and go2cs-gen writes, for the first:
 internal static lib.Pitch libꓸPitch(other.Pitch src) => new lib.Pitch(src.Hz);
 ```
 
-The route is taken only where the function can be written and no operator already converts: both types are
-declared with a struct type literal (a type written over another named type keeps its own operator), neither is
-generic or this package's own, every field is exported (an unexported field is `internal` to its assembly), and no
-field's type holds an unnamed struct type (each package lifts its own C# type for one). Any other pair keeps the
+The route is taken only where the function can be written and no operator already converts: neither type is
+written over the other directly (its own operator converts), neither is generic or this package's own, and no
+field's type holds an unnamed struct type (each declaration lifts its own C# type for one). Any other pair keeps the
 cast. Detail and limits: struct-types.md, *A struct conversion between two types of OTHER packages calls a
 generated function*. (Guarded by the `ForeignPairStructConversion` behavioral test,
 `TestAStructConversionBetweenTwoForeignTypesCallsItsFunction` in the converter and the

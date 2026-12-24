@@ -41,6 +41,17 @@ public class StructConversionTests
         public nint N;
     }
 
+    // Two wrappers over B, as `type C B; type D C` declares them.
+    private struct Over<T>
+    {
+        public B<T> Value;
+    }
+
+    private struct OverOver<T>
+    {
+        public Over<T> Value;
+    }
+
     private struct Narrow
     {
         public byte V;
@@ -70,6 +81,24 @@ public class StructConversionTests
 
         Assert.AreEqual((nint)1, operand.V);
         Assert.AreEqual((nint)2, result.N);
+    }
+
+    // A defined type holds the struct it is written over in one field, so a chain of them converts to and from a second
+    // struct of those fields as the struct below does; one over other fields is still refused.
+    [TestMethod]
+    public void AChainOfDefinedTypesConvertsAsTheStructBelowIt()
+    {
+        B<nint> bottom = new() { V = 1, Name = "b", N = 2 };
+        OverOver<nint> chain = new() { Value = new Over<nint> { Value = bottom } };
+
+        A<nint> down = builtin.structcast<OverOver<nint>, A<nint>>(chain);
+        Assert.AreEqual(((nint)1, "b", (nint)2), (down.V, down.Name.ToString(), down.N));
+
+        OverOver<nint> up = builtin.structcast<A<nint>, OverOver<nint>>(down);
+        Assert.AreEqual(((nint)1, "b", (nint)2), (up.Value.Value.V, up.Value.Value.Name.ToString(), up.Value.Value.N));
+
+        Assert.ThrowsException<PanicException>(() => builtin.structcast<OverOver<nint>, Other<nint>>(chain));
+        Assert.ThrowsException<PanicException>(() => builtin.structcast<Narrow, OverOver<nint>>(default));
     }
 
     [TestMethod]

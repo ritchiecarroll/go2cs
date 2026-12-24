@@ -4051,8 +4051,8 @@ index) pair pointer equality uses — so a pointer taken through a re-sliced vie
 would — and the result is a `slice<T>` over that backing with `len == cap == n`, exactly Go's shape.
 A REINTERPRETING pointer to such an element (`(*U)(unsafe.Pointer(&s[i]))`, U another element type)
 aliases too. Where U is the element's size and the layout rule the cast itself is made under admits the
-pair and both are value types (every pair of reference-free elements that are not arrays, and a one-field struct over the element
-type), golib's
+pair and both are value types (every pair of reference-free elements that are not arrays, a one-field struct over the element
+type, and two structs of the same fields, or one-field structs over them), golib's
 `ReinterpretWindow.TryGet` reads the element's own array as a `U[]` at the same index, as
 `slice.AliasOfElement` does, so `unsafe.Slice((*int8)(unsafe.Pointer(&b[0])), len(b))` writes through to
 `b` and sees writes to it. Where U is another size (`[]Point` as bytes) the slice is the native window below.

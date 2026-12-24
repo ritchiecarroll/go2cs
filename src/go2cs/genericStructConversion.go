@@ -92,8 +92,12 @@ func (v *Visitor) genericStructPairHasNoOperator(target, source *types.Named) bo
 	// remain, and those convert to and from the type it is written over directly.
 	open := typeContainsTypeParams(target) || typeContainsTypeParams(source)
 
-	if structWrittenOver(target, source, open) || structWrittenOver(source, target, open) {
-		return false
+	for _, pair := range [][2]*types.Named{{target, source}, {source, target}} {
+		if defined, base := pair[0], pair[1]; structWrittenOver(defined, base, open) {
+			// go2cs-gen declares the operator for a base further down in the wrapper itself, so only for one of this
+			// package's, written down to that base in this package: `lib.Ints` over `lib.Int` over `lib.Gen[int]` has none.
+			return !structWrittenOver(defined, base, true) && structWrittenThroughForeign(defined, base, v.pkg)
+		}
 	}
 
 	if open || targetGeneric && sourceGeneric {
@@ -139,6 +143,26 @@ func structWrittenOver(defined, base *types.Named, directOnly bool) bool {
 		}
 
 		current = next
+	}
+
+	return false
+}
+
+// structWrittenThroughForeign reports whether a definition between defined and base, or defined itself, is another
+// package's.
+func structWrittenThroughForeign(defined, base *types.Named, pkg *types.Package) bool {
+	for current := defined; current != nil && !types.Identical(current, base); {
+		if current.Obj().Pkg() != pkg {
+			return true
+		}
+
+		rhs, found := writtenTypeSpecRHS(current.Origin().Obj())
+
+		if !found || rhs == nil {
+			return true
+		}
+
+		current, _ = types.Unalias(instantiatedTypeSpecRHS(current, rhs)).(*types.Named)
 	}
 
 	return false

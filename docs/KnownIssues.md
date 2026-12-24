@@ -701,7 +701,8 @@ array outside the struct, and the struct no longer has the layout of the bytes.
   either element type is itself a pointer or a func (a `[]PT` with `type PT *int` read as `*int` elements, a `[]*int`
   read as `struct{ P *int }` elements), when the view's element type is an array, when one named interface type is read
   as another, or when the two do not hold the same fields in the same places (a `[]string` read as
-  `struct{ p unsafe.Pointer; n int }`, or a struct that nests another read as the flat struct with the same fields).
+  `struct{ p unsafe.Pointer; n int }`, or a struct that nests another beside a field of its own read as the flat struct
+  with the same fields).
 - The element holds a pointer, and `p` was made from a number: for `ptrs` a `[]*int`, `p := uintptr(unsafe.Pointer(&ptrs[0]))`
   and then `unsafe.Slice((**int)(unsafe.Pointer(p)), 3)` panics with `a Go value that holds pointers has no fixed address
   here, so its uintptr cannot be converted back`. Workaround: keep the `unsafe.Pointer`, or `unsafe.Slice(&ptrs[0], 3)`.
@@ -764,6 +765,8 @@ slice, `xs := []*int{&n}` and `unsafe.Slice(&xs[0], 1)`, or convert the elements
      go run (go1.26.12) three times: `[]MM` read as map[string]int, `[]MC` as chan int and `[]any` as `[]ME`, each both
      ways, run as in Go, so maps, channels and `any` left the refused list. Pointers and funcs both ways, an array as the
      view's element type, one named interface read as another, and `[]Wrap` (Wrap{Inner Pair}) read as Twin panic by name.
+     (Wrap read as Twin runs as in Go since 2026-12-24, claude/p1-day-defined-struct-chain; a Pair beside another field is
+     still refused.)
      The silent sentence: `[][8]byte` read as uint64 and `[]Arr4` as uint32 lose the write, the same before that change.
      2026-12-22, claude/g-unsafe-slice-array-pointer: that sentence is retired. The copy is gone; one element shares the
      array's storage and more are refused, as is any length past the storage (`unsafe.Slice(&m[0][0], 6)` over a

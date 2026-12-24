@@ -1421,21 +1421,42 @@ not from the file's import alias, so a file that imports `lib` as `l` still call
 evaluated once, and, as for every conversion, a result that carries an array is cloned where it is transferred
 (*A conversion copies its operand* below).
 
+Where this package cannot copy the fields, the function reads the operand's storage as the target instead, with
+golib's `structcast` (the next section). That is so for a field of an unexported name, which is `internal` to its own
+assembly, and for a type written over another named type: `type PostUser Body`, with `type Body User`, holds a `Body`
+in one field, and has no constructor that takes a `User`'s:
+
+<!-- source: src/tests/Behavioral/DefinedForeignStructChain/main.go:46 -->
+```go
+b, p, d := dom.Body(u), dom.PostUser(u), dom.Deep(u)
+```
+
+<!-- source: src/tests/Behavioral/DefinedForeignStructChain/main.cs:44 -->
+```csharp
+var (b, p, d) = ((dom.Body)u, domꓸPostUser(u), domꓸDeep(u));
+```
+
+<!-- illustration: go2cs-gen output, written into Generated/ at build time and not committed -->
+```csharp
+internal static dom.PostUser domꓸPostUser(dom.User src) => builtin.structcast<dom.User, dom.PostUser>(src);
+```
+
+`dom.Body` keeps its cast: a type converts to and from the type it is written over directly by its own operator. A
+type of THIS package written over a foreign one, `type own dom.PostUser`, hosts an operator with the same body, so
+`own(u)` stays `(own)u`; and so does a struct of this package converted to a foreign type that is itself written over
+another, `dom.Deep(plain(u))`.
+
 The route is taken only where the function can be written and nothing else converts. Each limit keeps today's
 cast and its compile error, so none is silent:
 
-- a type written over another named type, `type Tag other.Pitch`, converts from that base through its own
-  operator and keeps the cast;
 - a generic type on either side (*A struct conversion with a generic side calls golib's structcast* below);
-- an unexported field on either side (CS0030): it is `internal` to its own assembly, out of this package's reach
-  in C# as it is by name in Go;
-- a field whose type holds an unnamed struct type: each package lifts its own C# type for it, and the function
-  would need a second conversion per field;
+- a field whose type holds an unnamed struct type, unless both types come down to the one declaration that writes it
+  (`type NestOver2 NestOver`, `type NestOver Nest`): each declaration lifts its own C# type for it;
 - two target types of one name in two packages of one name (`a/lib.Pitch` and `b/lib.Pitch`), each converted
   from the same source type in one package: both functions are `libꓸPitch` with one parameter type (CS0111).
 
-(Guarded by the `ForeignPairStructConversion` behavioral test, three packages whose output is compared with Go's,
-by `TestAStructConversionBetweenTwoForeignTypesCallsItsFunction` in the converter, one package per site, and by
+(Guarded by the `ForeignPairStructConversion` and `DefinedForeignStructChain` behavioral tests, whose output is
+compared with Go's, by `TestAStructConversionBetweenTwoForeignTypesCallsItsFunction` in the converter, one package per site, and by
 the `ForeignPairStructConversionTests` generator tests.)
 
 ## A struct conversion with a generic side calls golib's structcast
@@ -1466,7 +1487,9 @@ operand, as an operator's result does, and is cloned where it is transferred (*A
 
 An operator is still used wherever one exists, and no record is written for the others:
 
-- a type written over the other, `type Over[T any] A[T]`, converts through its wrapper;
+- a type written over the other, `type Over[T any] A[T]`, converts through its wrapper, unless a definition of
+  another package lies between them (`type GenInts GenInt` and `type GenInt Gen[int]` there, `dom.GenInts(gen)` here):
+  that pair takes the call;
 - a non-generic type of this package hosts the operator for a generic other side, `Plain(a)`, unless it is exported
   and the generic type is not (a C# operator is public and cannot name a less accessible type);
 - a struct with a field of an unnamed struct type keeps the cast and its compile error: each declaration can lift
