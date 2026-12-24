@@ -66,6 +66,19 @@ type table struct {
 	cells [3]file
 }
 
+// Types DEFINED OVER them, a chain and an instantiation among them, have their fields (charmbracelet/x's iterm2,
+// `type File file`). The generator did not find the struct behind `@file`, and File had none (CS1061).
+type File file
+type Part File
+type Strings required[string]
+type wrapped[T any] required[T]
+type Files []file
+
+type cabinet struct {
+	File
+	spare Part
+}
+
 func total(items ...sizer) int {
 	sum := 0
 	for _, item := range items {
@@ -97,4 +110,21 @@ func main() {
 	fmt.Println("table:", t.cells[0].n, u.cells[0].n)
 
 	fmt.Println("total:", total(f, d, r, s, t.cells[2]))
+
+	c := cabinet{File: File{n: 40}, spare: Part{n: 1}}
+	c.n++
+	p := &c.File.n
+	*p++
+	c.spare.n = c.n * 2
+	fmt.Println("File:", c.File.n, c.spare.n, file(c.File).size(), File(c.spare).n)
+
+	ss := Strings{items: []string{"x"}}
+	ss.items = append(ss.items, "y")
+	w := wrapped[int]{items: []int{7, 8, 9}}
+	w.items[0]--
+	fmt.Println("over an instantiation:", len(ss.items), required[string](ss).size(), w.items)
+
+	fs := Files{{n: 1}, {n: 2}}
+	fs[1].n = 20
+	fmt.Println("Files:", fs[1].size(), len(fs))
 }

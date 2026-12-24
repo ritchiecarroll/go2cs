@@ -112,4 +112,22 @@ public class DeclarationIndexTests
         Assert.IsNull(compilation.FindStructDeclaration("Missing"));
         Assert.IsNull(compilation.FindStructDeclaration("Missing"));
     }
+
+    // The converter writes `@` before every keyword, reserved (`@fixed`) or contextual (`@file`), a symbol displays it
+    // before a reserved one alone: `[GoType("@file")]` of `type File file` found no struct, and File had no fields.
+    [TestMethod]
+    public void AStructNamedByAKeywordIsFoundWithItsEscapeAndWithout()
+    {
+        CSharpCompilation compilation = Compile("namespace go.@internal; partial class p_package { struct @file {} struct @scoped {} struct @fixed {} struct @required<T> {} struct Box<T> {} }");
+
+        foreach (string name in new[] { "file", "scoped", "fixed" })
+        {
+            foreach (string spelled in new[] { $"@{name}", name, $"go.@internal.p_package.@{name}", $"global::go.@internal.p_package.@{name}", $"ж<@{name}>" })
+                Assert.AreEqual(name, compilation.FindStructDeclaration(spelled)?.Identifier.ValueText, spelled);
+        }
+
+        Assert.AreEqual("required", compilation.FindStructDeclaration("@required<@file>")?.Identifier.ValueText);
+        Assert.AreEqual("Box", compilation.FindStructDeclaration("Box<@file>")?.Identifier.ValueText);
+        Assert.IsNull(compilation.FindStructDeclaration("@missing"));
+    }
 }
