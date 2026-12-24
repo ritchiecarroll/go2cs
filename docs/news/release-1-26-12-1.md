@@ -724,8 +724,10 @@ well-known modules.
   <!-- Train 39, claude/c3-jan-literal-call-line 2eea438090 (row 443, C3); row CallerLineLiteralArgs. ginkgo's report of a
        DescribeTable. -->
 - **`runtime.Callers` from `main` ends as Go's does**, with `runtime.main` and `runtime.goexit` beneath `main.main`. With
-  `SetReportCaller(true)`, `github.com/sirupsen/logrus` printed no function and no file for a call made directly in `main`.
-  <!-- Train 39, claude/c5-callers-below-main e780dc6cb5 (row 459, C5); row CallersBelowMain. The same in 1.26.11.1. -->
+  `SetReportCaller(true)`, `github.com/sirupsen/logrus` printed no function and no file for a call made directly in `main`, and
+  `%+v` of a `github.com/pkg/errors` error left the last two lines of Go's stack out.
+  <!-- Train 39, claude/c5-callers-below-main e780dc6cb5 (row 459, C5); row CallersBelowMain. The same in 1.26.11.1. pkg/errors v0.9.1:
+       the A reviewer, seven forms as Go, two before. -->
 
 ### `reflect` and `unsafe`, now Go's
 
