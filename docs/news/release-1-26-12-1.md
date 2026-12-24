@@ -2323,7 +2323,7 @@ does not build or behaves otherwise:
   types gets the warning, where Go would refuse the import.
   <!-- 2026-12-04 (G): train 22, merge 9b71871b51 (claude/c1-oq1-internal-marking 4702a2db75); DiagnosticCodes.md row
        GO2CS0022 at b84fd81611. -->
-- **Error `GO2CS0023` for a `[GoType]` interface in the wrong place.** go2cs-gen completes a type inside its package class, a
+- **Error `GO2CS0023` for a hand-written `GoType` interface in the wrong place.** go2cs-gen completes a type inside its package class, a
   class whose name ends in `_package` and that stands in a namespace. An interface declared anywhere else built, and every type
   assertion to it read false. The build stops at it now, and at a struct with fields; a fieldless struct or a type with a
   definition gives a warning. [The C# page](../ConsumingGoFromCSharp.md#how-a-go-declaration-appears-in-c) shows the right place.
@@ -3066,4 +3066,4 @@ changes the announcement names.
 | 9931fb811c | In C#, `make<T>()` of a defined map or slice type returns a made value, where it returned nil. |
 | 931429937b | An assertion to an anonymous struct type needs identical field types. |
 | ae26735965 | `GO2CS2015` also refuses a Go type named `TΔshapeOf` or `TΔshapeDyn` beside a type `T`. |
-| c732a36a82 | A `[GoType]` interface, or a struct with fields, outside a `*_package` class is error `GO2CS0023`. |
+| c732a36a82 | A hand-written `GoType` interface, or a struct with fields, outside a `*_package` class is error `GO2CS0023`. |
