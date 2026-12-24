@@ -21,4 +21,9 @@ func main() {
 
 	fmt.Println("describe:", lib.Describe())
 	fmt.Println("visit:", lib.Visit())
+	fmt.Println("nested:", lib.Nested())
+
+	values := lib.Values{1, "two", nil}
+	same := lib.Same{Key: "k", Val: values}
+	fmt.Println("same:", same.Swapped(), len(values), lib.ByName{"x": same}["x"])
 }

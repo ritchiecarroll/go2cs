@@ -71,6 +71,25 @@ namespace GolibTests
             Assert.AreSame(box, ((IжAdapter)marshalled!).Box);
         }
 
+        // `v.(T)` in a generic function whose T is the proxy: the pointer v holds, bare or in an interface's adapter, goes
+        // into a new proxy; a pointer to another type and a value are misses.
+        [TestMethod]
+        public void AnAssertionToAProxyTakesThePointer()
+        {
+            ж<elem_package.Node> box = builtin.Ꮡ(new elem_package.Node { K = 9 });
+
+            foreach (object held in new object[] { box, new lib_package.NodeжStringer(box), new lib_package.жLesser<elem_package.Node>(box) })
+            {
+                (lib_package.жLesser<elem_package.Node>? found, bool ok) = held._<lib_package.жLesser<elem_package.Node>>(builtin.ᐧ);
+
+                Assert.IsTrue(ok);
+                Assert.AreSame(box, found!.Box);
+            }
+
+            Assert.IsFalse(builtin.Ꮡ((nint)1)._<lib_package.жLesser<elem_package.Node>>(out _));
+            Assert.IsFalse(((object)(nint)1)._<lib_package.жLesser<elem_package.Node>>(out _));
+        }
+
         [TestMethod]
         public void AnInterfaceAdapterIsNotAProxySlot()
         {

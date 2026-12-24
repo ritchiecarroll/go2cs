@@ -9,7 +9,7 @@ using ꓸꓸꓸstring = variadic<@string>;
 
 partial class main_package {
 
-partial interface zeroer {
+public partial interface zeroer {
     bool IsZero();
 }
 
@@ -134,18 +134,14 @@ internal partial interface interfaces_type /*dyn*/ {
 }
 
 internal partial interface interfaces_typeᴛ1 /*dyn*/ {
-    @string Error();
-}
-
-internal partial interface interfaces_typeᴛ2 /*dyn*/ {
     [return: GoSigDims("func()([3])")] array<nint> M();
 }
 
-internal partial interface interfaces_typeᴛ3 /*dyn*/ {
+internal partial interface interfaces_typeᴛ2 /*dyn*/ {
     channel<nint> M();
 }
 
-internal partial interface interfaces_typeᴛ4 /*dyn*/ {
+internal partial interface interfaces_typeᴛ3 /*dyn*/ {
     void M([GoSigDims("func([2])([3])")] Func<array<nint>, array<nint>> _);
 }
 
@@ -161,14 +157,14 @@ internal static void interfaces() {
     relations("any"u8, reflect.TypeFor<any>(), others.ꓸꓸꓸ);
     relations("number"u8, reflect.TypeFor<number>(), others.ꓸꓸꓸ);
     relations("doCloser", reflect.TypeFor<doCloser>(), reflect.TypeFor<doer>(), reflect.TypeFor<sliceDoer>(), reflect.TypeFor<Δio.Closer>());
-    relations("error", reflect.TypeFor<error>(), reflect.TypeFor<interfaces_typeᴛ1>(), reflect.TypeFor<fmt.Stringer>());
+    relations("error", reflect.TypeFor<error>(), reflect.TypeFor<holder_E>(), reflect.TypeFor<fmt.Stringer>());
     relations("takesThree", reflect.TypeFor<takesThree>(), reflect.TypeFor<takesFour>(), reflect.TypeFor<alsoThree>());
-    relations("givesThree", reflect.TypeFor<givesThree>(), reflect.TypeFor<givesFour>(), reflect.TypeFor<interfaces_typeᴛ2>());
+    relations("givesThree", reflect.TypeFor<givesThree>(), reflect.TypeFor<givesFour>(), reflect.TypeFor<interfaces_typeᴛ1>());
     relations("anyWay", reflect.TypeFor<anyWay>(), reflect.TypeFor<sendOnly>());
     relations("sendOnly", reflect.TypeFor<sendOnly>(), reflect.TypeFor<anyWay>(), reflect.TypeFor<alsoSendOnly>());
     relations("givesReceiver", reflect.TypeFor<givesReceiver>(), reflect.TypeFor<givesChannel>());
-    relations("givesChannel", reflect.TypeFor<givesChannel>(), reflect.TypeFor<givesReceiver>(), reflect.TypeFor<interfaces_typeᴛ3>());
-    relations("takesFunc", reflect.TypeFor<takesFunc>(), reflect.TypeFor<takesOtherFunc>(), reflect.TypeFor<interfaces_typeᴛ4>());
+    relations("givesChannel", reflect.TypeFor<givesChannel>(), reflect.TypeFor<givesReceiver>(), reflect.TypeFor<interfaces_typeᴛ2>());
+    relations("takesFunc", reflect.TypeFor<takesFunc>(), reflect.TypeFor<takesOtherFunc>(), reflect.TypeFor<interfaces_typeᴛ3>());
     relations("ReadWriteCloser", reflect.TypeFor<Δio.ReadWriteCloser>(), reflect.TypeFor<Δio.ReadWriter>(), reflect.TypeFor<Δio.Seeker>());
 
     ref var from = ref heap<zeroer>(out var Ꮡfrom);
@@ -218,6 +214,8 @@ internal static void interfaces() {
         reflect.ValueOf(m).SetMapIndex(reflect.ValueOf("k"), reflect.ValueOf(Ꮡboth).Elem());
         return m;
     });
+
+    declared();
 }
 
 } // end main_package

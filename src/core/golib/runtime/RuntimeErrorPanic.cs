@@ -314,7 +314,7 @@ namespace go.golib;
     public static PanicException IndexOutOfRange(int64 index, int64 length)
     {
         return new PanicException(BoundsErrorValue?.Invoke(index, length, true, BoundsIndex) ??
-                                  new runtime_package.boundsError(string.Format(index < 0 ? IndexNegativeMessage : IndexOutOfRangeMessage, index, length))) { RuntimeThrowText = "index out of range" };
+                                  new runtime_package.boundsError(string.Format(index < 0 ? IndexNegativeMessage : IndexOutOfRangeMessage, index, length))) { RuntimeThrowText = "index out of range", FaultKind = PanicFaultKind.Bounds };
     }
 
     /// <summary>
@@ -326,7 +326,7 @@ namespace go.golib;
     public static PanicException IndexOutOfRange(uint64 index, int64 length)
     {
         return new PanicException(BoundsErrorValue?.Invoke(unchecked((int64)index), length, false, BoundsIndex) ??
-                                  new runtime_package.boundsError(string.Format(IndexOutOfRangeMessage, index, length))) { RuntimeThrowText = "index out of range" };
+                                  new runtime_package.boundsError(string.Format(IndexOutOfRangeMessage, index, length))) { RuntimeThrowText = "index out of range", FaultKind = PanicFaultKind.Bounds };
     }
 
     /// <summary>
@@ -369,9 +369,49 @@ namespace go.golib;
     /// <summary>
     /// A Go runtime panic whose value is <c>runtime.plainError(message)</c>.
     /// </summary>
-    public static PanicException PlainError(string message)
+    public static PanicException PlainError(string message) =>
+        PlainError(message, PanicFaultKind.Unmodelled);
+
+    // A plainError raised by the runtime function Go raises it from, which runtime.Callers then names.
+    private static PanicException PlainError(string message, PanicFaultKind raisedFrom)
     {
-        return new PanicException(PlainErrorValue?.Invoke(message) ?? new runtime_package.plainError(message));
+        return new PanicException(PlainErrorValue?.Invoke(message) ?? new runtime_package.plainError(message)) { FaultKind = raisedFrom };
+    }
+
+    /// <summary>Go's panic for a send on a closed channel, raised from chansend or selectgo.</summary>
+    internal static PanicException SendOnClosedChannel(PanicFaultKind raisedFrom) => PlainError("send on closed channel", raisedFrom);
+
+    /// <summary>Go's closechan panic for a channel that is closed already.</summary>
+    internal static PanicException CloseOfClosedChannel() => PlainError("close of closed channel", PanicFaultKind.CloseClosed);
+
+    /// <summary>Go's closechan panic for a nil channel.</summary>
+    internal static PanicException CloseOfNilChannel() => PlainError("close of nil channel", PanicFaultKind.CloseNil);
+
+    /// <summary>Go's mapassign panic for a nil map of these key and element types.</summary>
+    internal static PanicException NilMapAssignment(Type key, Type elem) => PlainError("assignment to entry in nil map", MapAssignOf(key, elem));
+
+    // The function gc calls to assign to a map (cmd/compile's mapfast): a fast path by the key's kind, unless an element is
+    // larger than 128 bytes. A struct or array key follows its fields, and an array's length is no part of its .NET type, so
+    // either is left unmodelled unless it cannot take a fast path.
+    private static PanicFaultKind MapAssignOf(Type key, Type elem)
+    {
+        PanicFaultKind fast = GoReflect.KindOf(key) switch
+        {
+            GoReflect.String => PanicFaultKind.MapAssignFastStr,
+            GoReflect.Int32 or GoReflect.Uint32 => PanicFaultKind.MapAssignFast32,
+            GoReflect.Int or GoReflect.Uint or GoReflect.Int64 or GoReflect.Uint64 or GoReflect.Uintptr => PanicFaultKind.MapAssignFast64,
+            GoReflect.Pointer or GoReflect.Chan or GoReflect.UnsafePointer => PanicFaultKind.MapAssignFast64Ptr,
+            GoReflect.Struct or GoReflect.Array => PanicFaultKind.Unmodelled,
+            _ => PanicFaultKind.MapAssign
+        };
+
+        if (fast is PanicFaultKind.Unmodelled or PanicFaultKind.MapAssign)
+            return fast;
+
+        if (!GoReflect.TryGoSizeOf(elem, null, out nuint size))
+            return PanicFaultKind.Unmodelled;
+
+        return size > 128 ? PanicFaultKind.MapAssign : fast;
     }
 
     private const string MakeChanSizeOutOfRangeMessage = "makechan: size out of range";
@@ -384,7 +424,7 @@ namespace go.golib;
     /// </summary>
     public static PanicException MakeChanSizeOutOfRange()
     {
-        return PlainError(MakeChanSizeOutOfRangeMessage);
+        return PlainError(MakeChanSizeOutOfRangeMessage, PanicFaultKind.MakeChan);
     }
 
     /// <summary>
@@ -425,7 +465,7 @@ namespace go.golib;
             BoundsSlice3Acap => x < 0 ? $"[::{x}]" : $"[::{x}] with capacity {y}",
             BoundsSlice3B => x < 0 ? $"[:{x}:]" : $"[:{x}:{y}]",
             _ => x < 0 ? $"[{x}::]" : $"[{x}:{y}:]"
-        })) { RuntimeThrowText = "slice bounds out of range" };
+        })) { RuntimeThrowText = "slice bounds out of range", FaultKind = PanicFaultKind.Bounds };
     }
 
     // Go's check ORDER (cmd/compile's ssagen slice): the highest bound against the length or capacity first, then
@@ -496,7 +536,8 @@ namespace go.golib;
     {
         return new PanicException(BoundsErrorValue?.Invoke(length, sourceLength, true, BoundsConvert) ?? new runtime_package.boundsError(string.Format(ArrayConversionLengthMessage, sourceLength, length)))
         {
-            RuntimeThrowText = "slice length too short to convert to array or pointer to array"
+            RuntimeThrowText = "slice length too short to convert to array or pointer to array",
+            FaultKind = PanicFaultKind.Bounds
         };
     }
 
@@ -549,7 +590,7 @@ namespace go.golib;
     /// </summary>
     public static PanicException NegativeShiftAmount()
     {
-        return new PanicException(ShiftErrorValue?.Invoke() ?? new runtime_package.errorString(NegativeShiftAmountText)) { RuntimeThrowText = NegativeShiftAmountText };
+        return new PanicException(ShiftErrorValue?.Invoke() ?? new runtime_package.errorString(NegativeShiftAmountText)) { RuntimeThrowText = NegativeShiftAmountText, FaultKind = PanicFaultKind.Shift };
     }
 
     private const string ComparingUncomparableTypeText = "comparing uncomparable type {0}";
@@ -573,7 +614,7 @@ namespace go.golib;
     private const string MakeSliceLenOutOfRangeText = "makeslice: len out of range";
     public static PanicException MakeSliceLenOutOfRange()
     {
-        return new PanicException(ErrorStringState(MakeSliceLenOutOfRangeText));
+        return new PanicException(ErrorStringState(MakeSliceLenOutOfRangeText)) { FaultKind = PanicFaultKind.MakeSliceLen };
     }
 
     private const string RangeFunctionContinuedText = "range function continued iteration after function for loop body returned false";
@@ -623,7 +664,7 @@ namespace go.golib;
     private const string MakeSliceCapOutOfRangeText = "makeslice: cap out of range";
     public static PanicException MakeSliceCapOutOfRange()
     {
-        return new PanicException(ErrorStringState(MakeSliceCapOutOfRangeText));
+        return new PanicException(ErrorStringState(MakeSliceCapOutOfRangeText)) { FaultKind = PanicFaultKind.MakeSliceCap };
     }
 
     private const string GrowSliceLenOutOfRangeText = "growslice: len out of range";
@@ -853,6 +894,10 @@ namespace go.golib;
     [EditorBrowsable(EditorBrowsableState.Never)]
     public static Func<Type?, object?, Type, string, nint[]?, nint[]?, GoSigDims?, object>? SizedTypeAssertionErrorValue { get; set; }
 
+    // The function gc calls when an assertion to a concrete type fails: by whether the interface has methods.
+    private static PanicFaultKind AssertionOf(Type source) =>
+        source == typeof(object) || source.GetMethods().Length == 0 && source.GetInterfaces().Length == 0 ? PanicFaultKind.AssertEmpty : PanicFaultKind.AssertMethods;
+
     /// <summary>
     /// A failed type assertion of <paramref name="target"/>, held as <paramref name="source"/>, to <paramref name="asserted"/>.
     /// </summary>
@@ -898,7 +943,7 @@ namespace go.golib;
                 TypeAssertionErrorValue?.Invoke(null, concrete, asserted, missing) ??
                 new runtime_package.TypeAssertionError(concrete is null ? $"interface conversion: interface is nil, not {assertedName}" :
                     missing.Length > 0 ? $"interface conversion: {GoReflect.GoTypeName(concrete)} is not {assertedName}: missing method {missing}" :
-                    $"interface conversion: interface is {GoReflect.GoTypeName(concrete)}, not {assertedName}"));
+                    $"interface conversion: interface is {GoReflect.GoTypeName(concrete)}, not {assertedName}")) { FaultKind = concrete is null ? PanicFaultKind.AssertNil : PanicFaultKind.AssertInterface };
         }
 
         string sourceName = source == typeof(object) ? "interface {}" : GoReflect.GoTypeName(source);
@@ -906,7 +951,7 @@ namespace go.golib;
         return new PanicException(
             SizedTypeAssertionErrorValue?.Invoke(source, target, asserted, "", dims, keyDims, sig) ??
             TypeAssertionErrorValue?.Invoke(source, concrete, asserted, "") ??
-            new runtime_package.TypeAssertionError($"interface conversion: {sourceName} is {builtin.GetGoTypeName(target)}, not {assertedName}"));
+            new runtime_package.TypeAssertionError($"interface conversion: {sourceName} is {builtin.GetGoTypeName(target)}, not {assertedName}")) { FaultKind = AssertionOf(source) };
     }
 
     /// <summary>
@@ -931,12 +976,12 @@ namespace go.golib;
             target = valueAdapter.Value;
 
         if (ChannelTypeAssertionErrorValue?.Invoke(source, target, asserted, assertedChain, dims, keyDims) is { } value)
-            return new PanicException(value);
+            return new PanicException(value) { FaultKind = AssertionOf(source) };
 
         string sourceName = source == typeof(object) ? "interface {}" : GoReflect.GoTypeName(source);
         string concreteName = target is IChannel { Cargo: { } cargo } ? GoReflect.GoTypeName(target.GetType(), cargo.ElemDims, cargo.DirChain, cargo.KeyDims) : builtin.GetGoTypeName(target);
 
-        return new PanicException(new runtime_package.TypeAssertionError($"interface conversion: {sourceName} is {concreteName}, not {GoReflect.GoTypeName(asserted, dims, assertedChain, keyDims)}"));
+        return new PanicException(new runtime_package.TypeAssertionError($"interface conversion: {sourceName} is {concreteName}, not {GoReflect.GoTypeName(asserted, dims, assertedChain, keyDims)}")) { FaultKind = AssertionOf(source) };
     }
 
     private const string ReadOnlyStringDataText =

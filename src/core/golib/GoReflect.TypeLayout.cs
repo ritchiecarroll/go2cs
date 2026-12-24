@@ -1930,6 +1930,9 @@ public static partial class GoReflect
         if (box is IжAdapter { Box: not null } pointerAdapter)
             box = pointerAdapter.Box;
 
+        if (box is IGoChanPointer carrier)
+            return carrier.Cargo.DirChain is { Length: > 0 } chain ? chain[0] : GoChanDir.Unstamped;
+
         if (box is null || box is INilPointer { IsNilPointer: true } ||
             !TryPointerBoxElement(box.GetType(), out Type? pointee) || KindOf(pointee) != Chan)
         {
@@ -1976,6 +1979,9 @@ public static partial class GoReflect
 
         if (box is IжAdapter { Box: not null } pointerAdapter)
             box = pointerAdapter.Box;
+
+        if (box is IGoChanPointer carrier)
+            return carrier.Cargo;
 
         if (box is null || box is INilPointer { IsNilPointer: true } ||
             !TryPointerBoxElement(box.GetType(), out Type? pointee) || KindOf(pointee) != Chan)
@@ -2745,6 +2751,40 @@ public static partial class GoReflect
             return (null, null);
 
         return MethodSigChanDirs(method);
+    }
+
+    /// <summary>
+    /// The channel direction of each parameter the func value <paramref name="func"/> is called with, a method's that is
+    /// bound to its receiver too: <see cref="GoChanDir.Both"/> for one that takes no direction. Null when they are not
+    /// known, as of a func literal, which has no record.
+    /// </summary>
+    public static GoChanDir[]? CalleeChanDirs(Delegate func)
+    {
+        Delegate callee = GoFuncPair.Underlying(func);
+        MethodInfo method = s_boundMethods.TryGetValue(callee, out MethodInfo? bound) ? bound : callee.Method;
+        MethodInfo recorded = recordedMethod(method);
+        GoChanDir[]? dirs = MethodSigChanDirs(method).ins ?? MethodSigChanDirs(recorded).ins;
+
+        // A declared func or method, and an interface's, has a record when one of its channels has a direction. The class of
+        // a package is static; a lambda's, and an adapter's, is not.
+        if (dirs is null && recorded.DeclaringType is not ({ IsAbstract: true, IsSealed: true } or { IsInterface: true }) ||
+            func.GetType().GetMethod("Invoke") is not { } invoke)
+        {
+            return null;
+        }
+
+        GoChanDir[] known = new GoChanDir[invoke.GetParameters().Length];
+
+        if (dirs is not null)
+            alignToEnd(dirs, known.Length).CopyTo(known, 0);
+
+        for (int i = 0; i < known.Length; i++)
+        {
+            if (known[i] == GoChanDir.Unstamped)
+                known[i] = GoChanDir.Both;
+        }
+
+        return known;
     }
 
     /// <summary>

@@ -42,16 +42,20 @@ internal static Action<nint, nint> tgf = [GoFunc("init.func2")] (nint a, nint b)
 };
 
 internal static void tdefers() { GoFrame ᒐ = default; try {
-    defer((ᴛ0, ᴛ1) => ᴛ0.m(ᴛ1.Item1, ᴛ1.Item2), tgv, tg(), ref ᒐ);
+    var evalᴛ1 = tg();
+    defer((ᴛ0, ᴛ1) => ᴛ0.m(ᴛ1.Item1, ᴛ1.Item2), tgv, evalᴛ1, ref ᒐ);
     tgv = new tval(9);
     var arr = slice<tval>([new(1), new(2)]);
     nint i = 0;
+    var evalᴛ2 = tg();
     var arrʗ1 = arr;
-    defer((ᴛ0, ᴛ1) => ᴛ0.m(ᴛ1.Item1, ᴛ1.Item2), arrʗ1[i], tg(), ref ᒐ);
+    defer((ᴛ0, ᴛ1) => ᴛ0.m(ᴛ1.Item1, ᴛ1.Item2), arrʗ1[i], evalᴛ2, ref ᒐ);
     i++;
-    defer((ᴛ0, ᴛ1) => ᴛ0.pm(ᴛ1.Item1, ᴛ1.Item2), tgp, tg(), ref ᒐ);
+    var evalᴛ3 = tg();
+    defer((ᴛ0, ᴛ1) => ᴛ0.pm(ᴛ1.Item1, ᴛ1.Item2), tgp, evalᴛ3, ref ᒐ);
     tgp = Ꮡ(new tval(9));
-    defer((ᴛ0, ᴛ1) => ᴛ0(ᴛ1.Item1, ᴛ1.Item2), tgf, tg(), ref ᒐ);
+    var evalᴛ4 = tg();
+    defer((ᴛ0, ᴛ1) => ᴛ0(ᴛ1.Item1, ᴛ1.Item2), tgf, evalᴛ4, ref ᒐ);
     tgf = [GoFunc("tdefers.func1")] (nint a, nint b) => {
         tnote(fmt.Sprint("gf2 ", a + b));
     };
@@ -62,19 +66,23 @@ internal static void tdefers() { GoFrame ᒐ = default; try {
         tnote(fmt.Sprint("fn1 ", a + b));
     }}.slice();
     nint j = 0;
+    var evalᴛ5 = tg();
     var fnsʗ1 = fns;
-    defer((ᴛ0, ᴛ1) => ᴛ0(ᴛ1.Item1, ᴛ1.Item2), fnsʗ1[j], tg(), ref ᒐ);
+    defer((ᴛ0, ᴛ1) => ᴛ0(ᴛ1.Item1, ᴛ1.Item2), fnsʗ1[j], evalᴛ5, ref ᒐ);
     j = 1;
     var h = Ꮡ(new tholder(fn: [GoFunc("tdefers.func4")] (nint a, nint b) => {
         tnote(fmt.Sprint("h1 ", a + b));
     }));
+    var evalᴛ6 = tg();
     var hʗ1 = h;
-    defer((ᴛ0, ᴛ1) => ᴛ0(ᴛ1.Item1, ᴛ1.Item2), hʗ1.fn, tg(), ref ᒐ);
+    defer((ᴛ0, ᴛ1) => ᴛ0(ᴛ1.Item1, ᴛ1.Item2), hʗ1.fn, evalᴛ6, ref ᒐ);
     h.fn = [GoFunc("tdefers.func5")] (nint a, nint b) => {
         tnote(fmt.Sprint("h2 ", a + b));
     };
+    var evalᴛ7 = tidx();
+    var evalᴛ8 = tg();
     var arrʗ2 = arr;
-    defer((ᴛ0, ᴛ1) => ᴛ0.m(ᴛ1.Item1, ᴛ1.Item2), arrʗ2[tidx()], tg(), ref ᒐ);
+    defer((ᴛ0, ᴛ1) => ᴛ0.m(ᴛ1.Item1, ᴛ1.Item2), arrʗ2[evalᴛ7], evalᴛ8, ref ᒐ);
     ref var lv = ref heap<tval>(new tval(1), out var Ꮡlv);
     var lvʗ1 = lv;
     defer(ᴛ1 => lvʗ1.m(ᴛ1.Item1, ᴛ1.Item2), tg(), ref ᒐ);
@@ -154,7 +162,8 @@ internal static partial void printThunkSpreads() {
     tflush("spread in an argument");
 
     (trelease, tdone) = (new channel<EmptyStruct>(0), new channel<EmptyStruct>(0));
-    goǃ((ᴛ0, ᴛ1) => ᴛ0.gom(ᴛ1.Item1, ᴛ1.Item2), tgo, tg());
+    var evalᴛ1 = tg();
+    goǃ((ᴛ0, ᴛ1) => ᴛ0.gom(ᴛ1.Item1, ᴛ1.Item2), tgo, evalᴛ1);
     tgo = new tval(9);
     close(trelease);
     ᐸꟷ(tdone);

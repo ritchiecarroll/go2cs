@@ -80,7 +80,7 @@ func isStringTyped(typ types.Type) bool {
 func (v *Visitor) stringConversionOperand(arg ast.Expr, expr string) string {
 	// A string LITERAL renders as a C# string or a `u8` ROM span — neither is an `@string`, and
 	// both convert to one implicitly, so the cast costs a token and buys the whole conversion.
-	if basicLit, ok := arg.(*ast.BasicLit); ok && basicLit.Kind == token.STRING {
+	if basicLit, ok := unparenthesize(arg).(*ast.BasicLit); ok && basicLit.Kind == token.STRING {
 		return "(@string)" + expr
 	}
 
@@ -116,6 +116,12 @@ func (v *Visitor) elementProjection(fromElem, toElem types.Type, sliceExpr strin
 func (v *Visitor) stringToByteSliceConversion(sliceType *types.Slice, arg ast.Expr, expr string) string {
 	stringExpr := v.stringConversionOperand(arg, expr)
 	elemBasic, elemDefined := sliceElemIsDefined(sliceType)
+
+	// Joined literals, `Runes("first " + "second")`, are UTF-8 bytes in C#. A byte slice takes them; runes are decoded from a
+	// string, so they are cast as a whole, as the unnamed rune slice's are.
+	if basic, ok := sliceType.Elem().Underlying().(*types.Basic); ok && basic.Kind() == types.Rune && v.isConstantStringConcat(arg) {
+		stringExpr = castOf("@string", expr)
+	}
 
 	if !elemDefined {
 		// The plain element keeps the pre-existing form verbatim: golib's `@string` converts

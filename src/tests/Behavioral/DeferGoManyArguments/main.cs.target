@@ -160,7 +160,7 @@ internal static partial void main() {
         x++;
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     @try("literal result", [GoFunc("main.func4")] () => { GoFrame ᒐ = default; try {
-        defer(ᴛ1 => ᴛ1.Item1(ᴛ1.Item2, ᴛ1.Item3, ᴛ1.Item4, ᴛ1.Item5, ᴛ1.Item6, ᴛ1.Item7, ᴛ1.Item8, ᴛ1.Item9, ᴛ1.Item10, ᴛ1.Item11, ᴛ1.Item12, ᴛ1.Item13, ᴛ1.Item14, ᴛ1.Item15, ᴛ1.Item16, ᴛ1.Item17, ᴛ1.Item18), (((Func<nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, (nint, error)>)([GoFunc("main.func4.1")] (nint a0, nint a1, nint a2, nint a3, nint a4, nint a5, nint a6, nint a7, nint a8, nint a9, nint a10, nint a11, nint a12, nint a13, nint a14, nint a15, nint a16) => {
+        defer(ᴛ1 => ᴛ1.Item1(ᴛ1.Item2, ᴛ1.Item3, ᴛ1.Item4, ᴛ1.Item5, ᴛ1.Item6, ᴛ1.Item7, ᴛ1.Item8, ᴛ1.Item9, ᴛ1.Item10, ᴛ1.Item11, ᴛ1.Item12, ᴛ1.Item13, ᴛ1.Item14, ᴛ1.Item15, ᴛ1.Item16, ᴛ1.Item17, ᴛ1.Item18), (((Func<nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, (nint, error)>)([GoFunc("main.func4.1")] (nint, error) (nint a0, nint a1, nint a2, nint a3, nint a4, nint a5, nint a6, nint a7, nint a8, nint a9, nint a10, nint a11, nint a12, nint a13, nint a14, nint a15, nint a16) => {
             fmt.Println("res", a0);
             return (a0, default);
         })), x, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16), ref ᒐ);

@@ -31,17 +31,26 @@ using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 [assembly: GoTypeAlias("Boxes", "go.map<go.@string, go.UsingAliasMapTarget.lib_package.Box<go.@string>>")]
+[assembly: GoTypeAlias("ByName", "go.map<go.@string, object>")]
 [assembly: GoTypeAlias("Chans", "go.map<go.@string, go.channel<go.@string>>")]
 [assembly: GoTypeAlias("Hdrs", "go.map<go.@string, go.slice<go.UsingAliasMapTarget.lib_package.Header>>")]
 [assembly: GoTypeAlias("Headers", "go.map<go.@string, go.net.http_package.Header>")]
+[assembly: GoTypeAlias("Held", "go.ж<go.UsingAliasMapTarget.lib_package.Pair<object, go.io_package.Reader>>")]
+[assembly: GoTypeAlias("Mixed", "go.UsingAliasMapTarget.lib_package.Pair<go.slice<object>, go.map<nint, go.io_package.Reader>>")]
 [assembly: GoTypeAlias("Modes", "go.map<go.@string, go.io.fs_package.FileMode>")]
 [assembly: GoTypeAlias("PackageName", "go.@string")]
 [assembly: GoTypeAlias("Pairs", "go.map<go.@string, go.array<go.@string>>")]
 [assembly: GoTypeAlias("Ptrs", "go.map<go.@string, go.ж<go.UsingAliasMapTarget.lib_package.Header>>")]
+[assembly: GoTypeAlias("Queue", "go.channel<object>")]
+[assembly: GoTypeAlias("Reads", "System.Func<object, go.io_package.Reader>")]
 [assembly: GoTypeAlias("References", "go.map<go.@string, go.map<go.@string, bool>>")]
+[assembly: GoTypeAlias("Same", "go.UsingAliasMapTarget.lib_package.Pair<object, object>")]
+[assembly: GoTypeAlias("Source", "go.io_package.Reader")]
 [assembly: GoTypeAlias("Stringers", "go.map<go.@string, go.fmt_package.Stringer>")]
 [assembly: GoTypeAlias("Symbol", "go.@string")]
 [assembly: GoTypeAlias("Tables", "go.slice<go.map<go.@string, nint>>")]
+[assembly: GoTypeAlias("Value", "object")]
+[assembly: GoTypeAlias("Values", "go.slice<object>")]
 [assembly: GoTypeAlias("Variadics", "go.slice<go.Funcꓸꓸꓸ<go.@string, go.@string, (nint n, go.error err)>>")]
 [assembly: GoTypeAlias("Visitors", "go.map<go.@string, System.Func<go.@string, nint>>")]
 // </ExportedTypeAliases>
@@ -54,6 +63,7 @@ using System.Runtime.CompilerServices;
 
 // <InterfaceImplementations>
 [assembly: GoImplement<name, fmt_package.Stringer>]
+[assembly: GoImplement<strings_package.Reader, io_package.Reader>(Pointer = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -62,6 +72,7 @@ using System.Runtime.CompilerServices;
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(Header))]
+[assembly: GoFieldAccess(typeof(Pair<,>))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -71,7 +82,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "ACJEgoKClMqUgoKCgoKCgoKCgoLmgoKQkoI=", "61-61:1;62-62:2")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AC1IgoKClMqUgoKCgoKCgoKCgoLmgoKQkoIAByrkgoKCgoKCgoI=", "63-63:1;64-64:2;90-90:1")]
 // </GoSourcePositionMaps>
 
 namespace go.UsingAliasMapTarget;
@@ -89,8 +100,11 @@ public static partial class lib_package
 
     // <TypeAccessibility>
     internal partial struct name {}
+    [GoLocalName("Source")] public partial interface Sourceᴅ {}
+    [GoLocalName("Value")] public partial interface Valueᴅ {}
     [GoValueClone("V")] public partial struct Box<T> {}
     public partial struct Header {}
+    [GoValueClone("Key", "Val")] public partial struct Pair<K, V> {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -101,8 +115,10 @@ public static partial class lib_package
 
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
-    [GoInit] internal static void initᴛᴛimportꓸioꓸfs() => builtin.initPackage(typeof(io.fs_package));
+    [GoInit] internal static void initᴛᴛimportꓸio() => builtin.initPackage(typeof(io_package));
+    [GoInit] internal static void initᴛᴛimportꓸioꓸfs() => builtin.initPackage(typeof(go.io.fs_package));
     [GoInit] internal static void initᴛᴛimportꓸnetꓸhttp() => builtin.initPackage(typeof(net.http_package));
+    [GoInit] internal static void initᴛᴛimportꓸstrings() => builtin.initPackage(typeof(strings_package));
     // </ImportInitializers>
 }
 
@@ -113,6 +129,7 @@ public static partial class lib_package
 // in Go's declaration order.
 
 // <MethodHolders>
+[GoMethodHost(typeof(lib_package.Pair<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛPair;
 [GoMethodHost(typeof(lib_package.name)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛname;
 // </MethodHolders>
 
@@ -121,6 +138,9 @@ public static partial class lib_package
 // forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
 // the body's frame as the Go method.
 // <MethodForwarders>
+partial class libᴛPair {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static Pair<V, K> Swapped<K, V>(this Pair<K, V> p) => lib_package.Swapped⁔<K, V>(p);
+}
 partial class libᴛname {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string String(this name n) => lib_package.String⁔(n);
 }

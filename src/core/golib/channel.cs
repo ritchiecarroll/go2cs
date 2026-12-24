@@ -672,7 +672,7 @@ internal sealed class ChanCore<T> : ChanCore
         if (Closed)
         {
             Monitor.Exit(SyncRoot);
-            throw RuntimeErrorPanic.PlainError("send on closed channel");
+            throw RuntimeErrorPanic.SendOnClosedChannel(PanicFaultKind.Send);
         }
 
         Waiter? receiver = Recvq.DequeueForWake();
@@ -729,7 +729,7 @@ internal sealed class ChanCore<T> : ChanCore
         }
 
         if (!parked.Ok)
-            throw RuntimeErrorPanic.PlainError("send on closed channel");
+            throw RuntimeErrorPanic.SendOnClosedChannel(PanicFaultKind.SendWoken);
 
         return true;
     }
@@ -849,7 +849,7 @@ internal sealed class ChanCore<T> : ChanCore
         if (Closed)
         {
             Monitor.Exit(SyncRoot);
-            throw RuntimeErrorPanic.PlainError("close of closed channel");
+            throw RuntimeErrorPanic.CloseOfClosedChannel();
         }
 
         Closed = true;
@@ -1091,7 +1091,7 @@ internal sealed class ChanCore<T> : ChanCore
         {
             // Again under the lock that publishes the waiter: a receiver may have parked since.
             if (Closed)
-                return Task.FromException(RuntimeErrorPanic.PlainError("send on closed channel"));
+                return Task.FromException(RuntimeErrorPanic.SendOnClosedChannel(PanicFaultKind.Send));
 
             if (TryCommitSendLocked(value))
                 return Task.CompletedTask;
@@ -1125,7 +1125,7 @@ internal sealed class ChanCore<T> : ChanCore
         {
             // Again under the lock that publishes the waiter: a receiver may have parked since.
             if (Closed)
-                throw RuntimeErrorPanic.PlainError("send on closed channel");
+                throw RuntimeErrorPanic.SendOnClosedChannel(PanicFaultKind.Send);
 
             if (TryCommitSendLocked(value))
                 return;
@@ -1141,7 +1141,7 @@ internal sealed class ChanCore<T> : ChanCore
         scope.Dispose();
 
         if (!parked.Ok)
-            throw RuntimeErrorPanic.PlainError("send on closed channel");
+            throw RuntimeErrorPanic.SendOnClosedChannel(PanicFaultKind.SendWoken);
     }
 
     // M:N: Go's chanrecv for a hidden TWIN; see SendTwin. unseen: RecvUnseen's caller, a range, which shows the program no
@@ -1186,7 +1186,7 @@ internal sealed class ChanCore<T> : ChanCore
         await AwaitParked(parked, token).ConfigureAwait(false);
 
         if (!parked.Ok)
-            throw RuntimeErrorPanic.PlainError("send on closed channel");
+            throw RuntimeErrorPanic.SendOnClosedChannel(PanicFaultKind.SendWoken);
     }
 }
 
@@ -1330,7 +1330,7 @@ internal static class SelectRuntime
 
         LockAll(lockOrder);
 
-        int committed = PollPassLocked(ops, pollOrder, lockOrder);
+        int committed = PollPassLocked(ops, pollOrder, lockOrder, ops.Length == 1 ? PanicFaultKind.Send : PanicFaultKind.Select);
 
         if (committed >= 0)
             return committed;
@@ -1403,7 +1403,7 @@ internal static class SelectRuntime
             // select's committed frame may be in flight when this select runs nested inside the
             // outer guard's target expression.
             if (!won.Ok)
-                throw RuntimeErrorPanic.PlainError("send on closed channel");
+                throw RuntimeErrorPanic.SendOnClosedChannel(ops.Length == 1 ? PanicFaultKind.SendWoken : PanicFaultKind.Select);
         }
         else
         {
@@ -1431,7 +1431,7 @@ internal static class SelectRuntime
 
         LockAll(lockOrder);
 
-        int committed = PollPassLocked(ops, pollOrder, lockOrder);
+        int committed = PollPassLocked(ops, pollOrder, lockOrder, ops.Length == 1 ? PanicFaultKind.Send : PanicFaultKind.Select);
 
         if (committed >= 0)
             return new GoTask<int>(committed);
@@ -1491,7 +1491,7 @@ internal static class SelectRuntime
         if (won.IsSend)
         {
             if (!won.Ok)
-                throw RuntimeErrorPanic.PlainError("send on closed channel");
+                throw RuntimeErrorPanic.SendOnClosedChannel(ops.Length == 1 ? PanicFaultKind.SendWoken : PanicFaultKind.Select);
         }
         else
         {
@@ -1523,7 +1523,7 @@ internal static class SelectRuntime
 
         LockAll(lockOrder);
 
-        int committed = PollPassLocked(ops, pollOrder, lockOrder);
+        int committed = PollPassLocked(ops, pollOrder, lockOrder, ops.Length == 1 ? PanicFaultKind.SelectOneSend : PanicFaultKind.Select);
 
         if (committed >= 0)
             return committed;
@@ -1535,7 +1535,7 @@ internal static class SelectRuntime
     // Commits exactly one ready op scanning in pollOrder; returns its ordinal (having released all
     // locks) or -1 with the locks still held. A send case on a closed channel panics — Go panics
     // there even when the select has a default clause.
-    private static int PollPassLocked(SelectOp[] ops, int[] pollOrder, ChanCore[] lockOrder)
+    private static int PollPassLocked(SelectOp[] ops, int[] pollOrder, ChanCore[] lockOrder, PanicFaultKind sendKind)
     {
         foreach (int i in pollOrder)
         {
@@ -1547,7 +1547,7 @@ internal static class SelectRuntime
                 if (core.Closed)
                 {
                     UnlockAll(lockOrder);
-                    throw RuntimeErrorPanic.PlainError("send on closed channel");
+                    throw RuntimeErrorPanic.SendOnClosedChannel(sendKind);
                 }
 
                 bool sent;
@@ -1976,7 +1976,7 @@ public struct channel<T> : IChannel<T>, IEnumerable<T>, ISupportMake<channel<T>>
     public void Close()
     {
         if (m_core is null)
-            throw RuntimeErrorPanic.PlainError("close of nil channel");
+            throw RuntimeErrorPanic.CloseOfNilChannel();
 
         m_core.Close();
     }

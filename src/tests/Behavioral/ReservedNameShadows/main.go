@@ -97,6 +97,18 @@ func viewLen(b []byte) int {
 	return len(s) + sstring
 }
 
+// Equals is a member every C# object has, so the func type is declared under the name its uses have.
+type Equals func(a, b int) bool
+
+func count(eq Equals, values ...int) (n int) {
+	for _, v := range values {
+		if eq(v, values[0]) {
+			n++
+		}
+	}
+	return n
+}
+
 func main() {
 	a := any{x: 1}
 	vals := []interface{}{1, "two", 3.5}
@@ -111,6 +123,7 @@ func main() {
 	rc := record{a: 1}
 	bx := box{items: []int{4, 5}}
 	fmt.Println(a.x, len(vals), vals[1], int(c), r.r, n.d, bi.z, sv.n, rq.c, sc.b, rc.a)
+	fmt.Println(count(func(a, b int) bool { return a == b }, 1, 2, 1), Equals(func(a, b int) bool { return a > b })(2, 1))
 	pd, es := predeclLocals()
 	fmt.Println(freeLen(), bx.len(), nilShadow(), keywordLocals(), pd, es, viewLen([]byte("xyz")), deferInShadowedPackage())
 }

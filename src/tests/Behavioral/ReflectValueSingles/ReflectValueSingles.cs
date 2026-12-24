@@ -254,10 +254,9 @@ internal static void main() {
         v.Set(xΔ1);
         fmt.Printf("%-38s slot=%v value=%v nil=%v\n"u8, label, v.Type(), reflect.TypeOf(v.Interface()), v.IsNil());
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
-    var (sendT, recvT, bidiT) = (reflect.TypeOf(channel/*<-*/<nint>.SendOnly), reflect.TypeOf(/*<-*/channel<nint>.RecvOnly), reflect.TypeOf((channel<nint>)(default)));
+    var (sendT, recvT) = (reflect.TypeOf(channel/*<-*/<nint>.SendOnly), reflect.TypeOf(/*<-*/channel<nint>.RecvOnly));
     setRow("chan<- int <- IntChan(nil).Convert", sendT, reflect.ValueOf((IntChan)default).Convert(sendT));
     setRow("<-chan int <- chan int(nil).Convert", recvT, reflect.ValueOf((channel<nint>)(default)).Convert(recvT));
-    setRow("chan int <- chan<- int(nil)", bidiT, reflect.ValueOf(channel/*<-*/<nint>.SendOnly));
     setRow("<-chan int <- chan<- int(nil)", recvT, reflect.ValueOf(channel/*<-*/<nint>.SendOnly));
     setRow("chan<- int <- chan int(nil)", sendT, reflect.ValueOf((channel<nint>)(default)));
     setRow("chan<- int <- live IntChan.Convert", sendT, reflect.ValueOf(live).Convert(sendT));

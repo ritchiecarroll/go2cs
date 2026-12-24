@@ -11,6 +11,7 @@ package main
 import (
 	"fmt"
 	"go/ast"
+	"go/types"
 	"strings"
 )
 
@@ -36,8 +37,23 @@ func (v *Visitor) pointerParamTarget(lhs ast.Expr, lambdaContext LambdaContext) 
 
 	if name, isBox := strings.CutPrefix(target, AddressPrefix); isBox && !strings.Contains(target, ".") &&
 		(v.lambdaCapture == nil || !v.lambdaCapture.conversionInLambda) && !v.boxNameReadsThroughBox(target) {
-		reAlias = fmt.Sprintf(" %s = ref %s.%s;", getSanitizedIdentifier(name), target, NilDeferringDerefAccessor)
+		reAlias = fmt.Sprintf(" %s = ref %s.%s;", v.pointerAliasName(lhs, name), target, NilDeferringDerefAccessor)
 	}
 
 	return target, reAlias
+}
+
+// pointerAliasName is the name of the ref local over a pointer parameter's box: the one the body reads. A parameter named
+// like a package its function uses is renamed there (`source *source.Source`, `sourceΔ1`) and its box is not (`Ꮡsource`),
+// so the name cut from the box, boxBase, is the package's in that case: CS0118 where the pointer is assigned again.
+func (v *Visitor) pointerAliasName(lhs ast.Expr, boxBase string) string {
+	if ident, ok := ast.Unparen(lhs).(*ast.Ident); ok {
+		if param, ok := v.info.ObjectOf(ident).(*types.Var); ok {
+			if renamed := v.varNames[param]; renamed != "" && param.Name() == boxBase {
+				return getSanitizedIdentifier(renamed)
+			}
+		}
+	}
+
+	return getSanitizedIdentifier(boxBase)
 }

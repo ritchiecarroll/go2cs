@@ -233,6 +233,11 @@ namespace go;
         if (s_isSliceOrString && address != null)
             throw RuntimeErrorPanic.NativeStructLayoutMismatch(typeof(T), ManagedReferenceReason);
 
+        // Nor is a map or a channel in an unsafe.Pointer variable, `*(*map[K]V)(noescape(unsafe.Pointer(&p)))`: the reference
+        // there is an unsafe.Pointer's (GoHeapNumbers), and the read took that object for the map.
+        if (s_isMapOrChannel && GoHeapNumbers.IsUnsafePointer((nuint)address))
+            throw RuntimeErrorPanic.NativeStructLayoutMismatch(typeof(T), "the variable at this number is an unsafe.Pointer, a managed reference");
+
         // The dereference census (NativeBoxDereferenceCensus): a T that holds a reference and was not refused above, and
         // a box derived from storage that cannot be pinned. Counted after the refusals, so no refused read is counted.
         // Every count at a non-zero address is a read or a write that happened; a nil box passes the floors above and is
@@ -289,6 +294,8 @@ namespace go;
     private static readonly bool s_isReference = !typeof(T).IsValueType;
 
     private static readonly bool s_isSliceOrString = HeaderValues.IsTarget(typeof(T));
+
+    private static readonly bool s_isMapOrChannel = typeof(T).IsValueType && GoReflect.KindOf(typeof(T)) is GoReflect.Map or GoReflect.Chan;
 
     private const string ManagedReferenceReason = "a managed reference where Go stores words";
 

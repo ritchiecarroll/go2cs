@@ -29,4 +29,6 @@ func main() {
 	setK := func() int { k = 5; return 7 }
 	m[k] = setK()
 	fmt.Println("left map key:", m)
+
+	updatesByBytes()
 }

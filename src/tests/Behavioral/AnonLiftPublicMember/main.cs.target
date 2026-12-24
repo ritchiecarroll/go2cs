@@ -129,6 +129,7 @@ internal partial struct main_type /*dyn*/ {
 internal static void main() {
     arrays();
     methods();
+    generics();
     gan.M = 4;
     ref var w = ref heap<Wan>(new Wan(In: gan), out var Ꮡw);
     w.As = append(w.As, w.In);

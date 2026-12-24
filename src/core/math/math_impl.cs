@@ -21,8 +21,7 @@ partial class math_package
     // are assembly only at amd64. At linux/arm64 Go's own log_stub.go and hypot_noasm.go body them, so their
     // bodies live in amd64/log_asm_impl.cs and amd64/hypot_asm_impl.cs (S3 site 9). arm64's own assembly
     // member, archExp2, is bodied in linux-arm64/exp2_asm_impl.cs.
-
-    internal static partial float64 archExp(float64 x) => exp(x);
+    // archExp is in exp_asm_impl.cs: Go's amd64 assembly is another algorithm than exp, with other last bits.
 
     internal static partial float64 archFloor(float64 x) => floor(x);
 

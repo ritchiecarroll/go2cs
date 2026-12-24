@@ -15,6 +15,8 @@ package main
 
 import (
 	"go/ast"
+	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -154,4 +156,38 @@ func TestOperandOrderFailSafeKeepsCSharpOrder(t *testing.T) {
 		t.Fatal("a call after the last hoist must not trip the fail-safe")
 	}
 
+}
+
+// TestUpdatedMapElementByBytesStaysTheTarget: the element `m[string(b)] += f(g())` updates is the statement's target. It was
+// read into a temp ahead of the spread, as a lookup by bytes is, and the sum went to the temp: the map kept its old value
+// without a message. The row OperandOrderAssign (updatebytes.go) has the forms beside go run.
+func TestUpdatedMapElementByBytesStaysTheTarget(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/fieldaccess\n\ngo 1.24\n")
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
+
+func pair() (int, int)    { return 1, 2 }
+func sum(a, b int) int    { return a + b }
+
+func main() {
+	b := []byte("k")
+	m := map[string]int{}
+	m[string(b)] += sum(pair())
+	println(m[string(b)] + sum(pair()))
+}
+`)
+
+	cs := readGenerated(t, filepath.Join(convertFieldAccessModule(t, root), "main.cs"))
+
+	if want := "m[((@string)b)] += "; !strings.Contains(cs, want) {
+		t.Errorf("the element must stay the target, %q:\n%s", want, cs)
+	}
+
+	if want := " = m[builtin.tmpstring(b)];"; !strings.Contains(cs, want) {
+		t.Errorf("the lookup must keep its place ahead of the spread, %q:\n%s", want, cs)
+	}
 }

@@ -151,3 +151,70 @@ func main() {
 		}
 	}
 }
+
+// TestAssertedPointerLiftIsSharedWithoutArrays pins where `a.(*struct{ X T })` names the lift that another function's
+// `&struct{ X E }{v}` names: in a program none of whose type arguments holds an array, and under a constraint of basic types
+// anywhere. C# writes [2]int and [3]int as one type, so elsewhere one lift would answer true for an array of another length.
+func TestAssertedPointerLiftIsSharedWithoutArrays(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	const pair = "func ask[T %s](a any) bool { _, ok := a.(*struct{ X T }); return ok }\nfunc mk[E %s](v E) any { return &struct{ X E }{v} }\n"
+
+	declare := func(constraint string) string { return strings.ReplaceAll(pair, "%s", constraint) }
+
+	for name, fixture := range map[string]struct {
+		pkg, source string
+		shared      bool
+	}{
+		"program":               {"main", declare("any") + "func main() { println(ask[int](mk(1))) }\n", true},
+		"program, array":        {"main", declare("any") + "func main() { println(ask[int](mk(1)), ask[[3]int](mk([2]int{}))) }\n", false},
+		"program, inner array":  {"main", declare("any") + "func use[T any](v T) bool { return ask[[][2]T](mk(v)) }\nfunc main() { println(use(1)) }\n", false},
+		"program, inner struct": {"main", "func ask[T any](a any) bool { _, ok := a.(*struct{ In struct{ Y T } }); return ok }\nfunc mk[E any](v E) any { return &struct{ In struct{ Y E } }{} }\nfunc main() { println(ask[int](mk(1))) }\n", false},
+		"program, inner row":    {"main", "func ask[T any](a any) bool { _, ok := a.(*struct{ In []struct{ Y T } }); return ok }\nfunc mk[E any](v E) any { return &struct{ In []struct{ Y E } }{} }\nfunc main() { println(ask[int](mk(1))) }\n", false},
+		"library":               {"lib", declare("any"), false},
+		"library, comparable":   {"lib", declare("comparable"), false},
+		"library, basic types":  {"lib", declare("interface{ ~int | ~string }"), true},
+		"library, slices":       {"lib", declare("interface{ ~int | ~[]int }"), false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			root := t.TempDir()
+			appDir := filepath.Join(root, "app")
+
+			writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/askptr\n\ngo 1.24\n")
+			writeModuleFile(t, filepath.Join(appDir, "ask.go"), "package "+fixture.pkg+"\n\n"+fixture.source)
+
+			goRoot := build.Default.GOROOT
+
+			if goRoot == "" {
+				goRoot = runtime.GOROOT()
+			}
+
+			options := Options{
+				goRoot:              goRoot,
+				goPath:              build.Default.GOPATH,
+				go2csPath:           filepath.Join(root, "out"),
+				recurse:             true,
+				targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+				indentSpaces:        4,
+				preferVarDecl:       true,
+				useChannelOperators: true,
+			}
+
+			build.Default.GOROOT = options.goRoot
+			build.Default.GOPATH = options.goPath
+
+			if err := NewModuleConverter(options).ConvertModule(appDir); err != nil {
+				t.Fatalf("ConvertModule: %v", err)
+			}
+
+			text := readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "askptr", "ask.cs"))
+
+			if shared := !strings.Contains(text, "partial struct mk_type"); shared != fixture.shared {
+				t.Errorf("one lift for both functions = %v, want %v\n%s", shared, fixture.shared, text)
+			}
+		})
+	}
+}

@@ -1340,6 +1340,11 @@ A non-shadowed parameter maps to its own raw name (no churn). (Guarded by the `P
 
 A shadow-renamed **pointer** parameter completes the same rule on two more paths. A `*T` parameter is deref-aliased as `ref var <value> = ref Ꮡ<raw>.DerefOrNull()`, so its box companion `Ꮡ<raw>` always keeps the **raw** Go name even when the value alias is shadow-renamed — `func decrypt(rand io.Reader, …)` where `rand` shadows the `math/rand`-style alias becomes `ref var randΔ1 = ref Ꮡrand.DerefOrNull()`. **(A)** An address-of or by-pointer pass of that parameter must therefore use the raw box name `Ꮡrand`, not `Ꮡ`+value-alias `ᏑrandΔ1` (which is not in scope, CS0103) — `boxBaseName` returns the raw name for a pointer *parameter* specifically (unlike an escaping shadow-renamed *local*, whose box *is* the shadow form `ᏑiΔ1`). **(B)** When a function has **both** a pointer parameter and a shadow-renamed value parameter, its signature is rebuilt through a separate `updatedSignature` path (not the `generateParametersSignature` path above), which resolves value-param names through `v.varNames` too, so `EncryptOAEP(hash.Hash hash, …)` matches its `hashΔ1` uses.<!-- at the fix: together these cleared 50 errors (crypto/rsa 23 + testing/quick 27). --> (Guarded by the `PackageShadowPointerParam` behavioral test.)
 
+**(C)** Giving such a parameter another pointer stores it in the box and points the value alias at it, and that alias is the renamed
+one too: graphql-go's `if source == nil { source = node.GetLoc().Source }`, with a parameter `source *source.Source`, is
+`Ꮡsource = node.GetLoc().Source; sourceΔ1 = ref Ꮡsource.DerefOrNull();`. (Guarded by `PackageShadowPointerParam`'s `repoint`, and by
+`RepointedParamNamedAsPackage`, with `:=`, a tuple, a `for` clause and a `select`.)
+
 A variadic parameter arrives under a name of its own (`chunksʗp`), so it is the local made from it that takes the renamed one:
 prometheus's `func (w *Writer) AddSeries(…, chunks ...chunks.Meta)` opens with `var chunksΔ1 = chunksʗp.slice();`. (Guarded by
 `VariadicPackageName`, values vs Go.)
