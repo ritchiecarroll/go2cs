@@ -6,12 +6,12 @@ library, run under the Go-semantics test host, and compared verdict for verdict 
 comparison — it is the evidence behind the `text/template` row in
 [Validated Test Packages](../../ValidatedTestPackages.md).
 
-*Validated 2026-10-25 · converter `b5fc1294d`*
+*Validated 2026-12-24 · converter `f7286b9dc`*
 
-**53 matched · 0 disclosed** — Go 1.26.10, `windows/amd64`, converted package
+**53 matched · 0 disclosed** — Go 1.26.12, `linux/amd64`, converted package
 [`src/core/text/template`](https://github.com/ritchiecarroll/go2cs/tree/master/src/core/text/template).
 
-Measured at `Release` (tiered JIT off), oracle `go version go1.26.10 windows/amd64`.
+Measured at `Release` (tiered JIT off), oracle `go version go1.26.12 linux/amd64`, with no controlling terminal.
 
 ## Verdicts
 

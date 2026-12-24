@@ -773,6 +773,7 @@
     <Project Path="tests/Behavioral/DeferBindsReceiver/DeferBindsReceiver.csproj" />
     <Project Path="tests/Behavioral/DeferCallFuncLitArgCapture/DeferCallFuncLitArgCapture.csproj" />
     <Project Path="tests/Behavioral/DeferCallOrder/DeferCallOrder.csproj" />
+    <Project Path="tests/Behavioral/DeferCloseDefinedChan/DeferCloseDefinedChan.csproj" />
     <Project Path="tests/Behavioral/DeferClosure/DeferClosure.csproj" />
     <Project Path="tests/Behavioral/DeferDerefParam/DeferDerefParam.csproj" />
     <Project Path="tests/Behavioral/DeferDiscardedMultiValue/DeferDiscardedMultiValue.csproj" />
