@@ -213,6 +213,11 @@ well-known modules.
 - **A deferred call with sixteen arguments or more keeps the receiver it was given.** `defer t.report(…)` and `go t.report(…)`
   read `t` when the call ran, so a later change to `t` showed in it. With seventeen arguments or more many forms did not build.
   <!-- Train 39, claude/c1-jan-defer-many-args cef4c5f209 (row 429, C1). Found by the A reviewer (J126). -->
+- **A func literal that returns a constant expression has its declared result type.** `f := func() int { return 1 + 2 }`, used as a
+  value, gave an `int32` to a type switch, to `%T` and to a map with `any` keys, and `func() float64 { return 3 / 2 }` an `int32`
+  too. `var a int = 6 / 2.0`, a constant that is a whole number, builds.
+  <!-- Train 39, claude/p5-jan-constant-results c2a89f65ba (row 442, P5, J36 with J42); rows FuncLitUntypedConstReturn and
+       FractionalIntConst. The quotient found by the A reviewer. -->
 - **Arrays are copied where Go copies them.** With `m` a `map[string][2]int`, `if v, ok := m[k]; ok { v[0] = 9 }` wrote
   into the map, and so did a generic cache whose `Get` returns `v, ok`. A map element, a slice element and a pointer
   target that hold an array now take the value in place or as a copy, as Go does: after `m[k] = arr`, a change to `arr`
@@ -660,6 +665,11 @@ well-known modules.
   `main.str.ΔToString`; stack traces, `runtime.Caller` and `runtime.FuncForPC` now print `main.str.ToString`.
   <!-- claude/p2-delegate-names-followups, merge a2a5042679 (row 180); row DelegateNames. The published 1.26.11.1 prints the
        mark (probe u5trace, linux, 2026-12-22). -->
+- **A stack taken while packages initialize ends as Go's does.** What runs beneath a package variable's initializer or an
+  `init` function is `runtime.doInit` and `runtime.main` for `runtime.Callers`, and no function or file of the generated code
+  is shown.
+  <!-- Train 39, claude/c4-jan-init-frames 29b3ae6c8f (row 437, C4); row InitFrameNames. Go's test/fixedbugs/issue29919 passed
+       with 1.26.11.1 and not with the state before this row. -->
 
 ### `reflect` and `unsafe`, now Go's
 
@@ -1610,6 +1620,10 @@ group, which go2cs refuses by name.
        claude/p1-day-foreign-slice-pointer ad89c0099a (row 435); tests TestRecurseReplacedModules and TestRecurseVendorFolder,
        rows NearerNamespaceRoot and ForeignSlicePointerView. traefik's fork of gorilla/mux, lazygit's vendor folder; three real
        modules beside Go, linux/amd64 (P1, 20261224T102529Z). The published 1.26.11.1: CS0234, CS0117. -->
+- A type defined over another defined channel type, `type Requests Queue` with `type Queue chan Request`, is a channel: it is made,
+  sent to, ranged over and closed. A Go type may be called `System` or `Microsoft`, as in `github.com/hashicorp/nomad/api`.
+  <!-- Train 39, P1: claude/p1-day-channel-over-channel dbb318941e (row 440), claude/p1-day-type-system 1526f1ee83 (row 441); row
+       TypeNamedSystem. CS0118, CS0426 and CS0576 before. -->
 
 **Refused by name.** Where go2cs cannot convert a construct, the conversion stops and names it, instead of writing C# that
 does not build or behaves otherwise:
@@ -2251,6 +2265,11 @@ does not build or behaves otherwise:
   types gets the warning, where Go would refuse the import.
   <!-- 2026-12-04 (G): train 22, merge 9b71871b51 (claude/c1-oq1-internal-marking 4702a2db75); DiagnosticCodes.md row
        GO2CS0022 at b84fd81611. -->
+- **Error `GO2CS0023` for a `[GoType]` interface in the wrong place.** go2cs-gen completes a type inside its package class, a
+  class whose name ends in `_package` and that stands in a namespace. An interface declared anywhere else built, and every type
+  assertion to it read false. The build stops at it now, and at a struct with fields; a fieldless struct or a type with a
+  definition gives a warning. [The C# page](../ConsumingGoFromCSharp.md#how-a-go-declaration-appears-in-c) shows the right place.
+  <!-- Train 39, claude/c5-jan-gotype-interface 6943eca3e9 (row 438, C5, J62); GoTypePlacementTests. -->
 - **golib's internal helpers are called as `builtin.<name>`.** Converted code calls golib's internal helpers through
   the `builtin` class, so a Go declaration of the same name (a package function `tmpstring`, a local `len`) cannot
   capture them; `m[tmpstring(b)]` called the program's own `tmpstring`. Converted output changes where it calls them.
@@ -2596,6 +2615,7 @@ changes the announcement names.
 | 1ee779533c | A package variable reached only through functions that call each other, or through a method of a generic type, is initialized after the variables it reads. |
 | b5e12e6a27 | A package variable copied from one that an earlier initializer changes holds the changed value. |
 | 5d80117ef2 | `var a, b = f(g())`, with a `g` of several results, builds at package level and in a function. |
+| 088be98e27 | A stack taken while packages initialize has Go's frames, and no file of the generated code. |
 
 ### Deadlocks and Go's fatal errors
 
@@ -2695,6 +2715,7 @@ changes the announcement names.
 | eedb1fe587 | An unnamed struct over a type parameter, written in two generic functions, copies its array in both. |
 | f2b2c89888 | A pointer to a generic struct has the empty unexported method of a type it embeds, so an assertion to that package's interface finds it. |
 | ae073bf8a5 | A method expression through a pointer to a nil func calls the method, where it panicked. |
+| 8f61900ef4 | A func literal that returns a constant expression has its declared result type. |
 
 ### `reflect` and `unsafe`
 
@@ -2865,6 +2886,7 @@ changes the announcement names.
 | be4bbb194e | A variadic parameter named like the package of its element's type builds. |
 | 6516d714ed, bea68ffd47 | A generic function under another package's constraint of methods and a pointer converts; `package_info.cs` imports each package that its generic clauses name. |
 | 358ce43642, 73f77c976d, 73e1790a84 | google/go-github and 42wim/httpsig convert: the address of an unnamed struct literal in a generic call with written type arguments, an import path element that starts with a digit, a pointer method promoted from another package's empty struct. |
+| c528fa868f, 88cd0c7c07 | A type defined over another defined channel type is a channel; a Go type may be called `System` or `Microsoft`. |
 
 ### Code that reads closer to Go
 
@@ -2979,3 +3001,4 @@ changes the announcement names.
 | 9931fb811c | In C#, `make<T>()` of a defined map or slice type returns a made value, where it returned nil. |
 | 931429937b | An assertion to an anonymous struct type needs identical field types. |
 | ae26735965 | `GO2CS2015` also refuses a Go type named `TΔshapeOf` or `TΔshapeDyn` beside a type `T`. |
+| c732a36a82 | A `[GoType]` interface, or a struct with fields, outside a `*_package` class is error `GO2CS0023`. |
