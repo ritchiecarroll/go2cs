@@ -1828,6 +1828,67 @@ a name are numbered as Go numbers them, kept loops included, so only the kept bo
 In go2cs 1.26.12.1, only the kept loops differ. In go2cs 1.26.11.1 every range-over-func loop takes the `foreach`
 form, so every loop body reports the enclosing function.
 
+## <a id="a-panic-in-a-range-over-func-loop-kept-as-a-foreach-lets-the-iterator-go-on"></a>A panic in a range-over-func loop kept as a `foreach` lets the iterator go on {#a-panic-in-a-range-over-func-loop-kept-as-a-foreach-lets-the-iterator-go-on}
+<!-- 2026-12-24 (C4): random loops over PASS 68, 2,680 functions, one line off; read again at 94d6d152ab (PASS 70) and with
+     1.26.11.1, linux/amd64, beside go1.26.12. The program below: Go " rollback | p", ours " commit | p". The same with a defer
+     in the body, with time.Sleep, with a function of the package that receives, with a write to a nil map and with
+     runtime.Goexit. Right: a body that is converted to a call, the body in a function literal called at once, the iterator
+     called with a function, and break. 1.26.11.1 runs every such loop as a foreach, so there it is every loop. January's
+     list, J111. -->
+**Symptom.** The body of a `for … range` loop over an iterator function panics, and the iterator goes on as if the loop
+had ended with `break`: its `yield` returns `false`, and the code after that call runs. Go runs only the iterator's deferred
+functions. Nothing reports the difference. It matters for an iterator that finishes its work after the loop, such as a
+transaction:
+
+```go
+func rows(yield func(int) bool) {
+	done := false
+	defer func() {
+		if done {
+			fmt.Print(" commit")
+		} else {
+			fmt.Print(" rollback")
+		}
+	}()
+	for i := range 3 {
+		if !yield(i) {
+			break
+		}
+	}
+	done = true
+}
+
+for range rows {
+	<-c
+	panic("p")
+}
+```
+
+Go prints ` rollback`, go2cs ` commit`. A `runtime.Goexit` in the body does the same.
+
+**Which loops.** Those whose body holds a `defer`, or can block: a channel send or receive, a `select` with no `default`,
+`time.Sleep`, or a call of a function of the same package that does one of these. The converted code marks them with the
+comment `range over func on a coroutine`; the
+[Reference](ConversionStrategies-Reference/labels-and-loop-variables.md#a-range-over-func-loop-with-a-defer-or-a-body-that-can-block-keeps-the-foreach-form)
+has the whole list. The body of any other loop is a function that the iterator calls, and its panic takes Go's way.
+
+**Cause.** Such a loop runs the iterator on a goroutine of its own. When the body panics, the loop ends, and the iterator is
+told only that it ended.
+
+**What else differs, and what does not.** A `recover` in the iterator's own deferred function answers `nil`, where Go's
+answers the panic. If nothing recovers the panic, the program ends without running the iterator's deferred functions. The
+panic itself is right: the function that holds the loop recovers the same value, and an unrecovered one ends the program
+with Go's message and exit status 2.
+
+**Workaround.** Put the loop's body in a function literal and call it there, `for v := range rows { func() { … }() }`. The
+loop is then converted to a call. This does not fit a body whose `defer` has to wait for the end of the enclosing function, or
+one that leaves the loop from inside the literal; there, call the iterator with a function:
+`rows(func(v int) bool { …; return true })`. An iterator of your own can also set its success only when no `yield` has
+returned `false`.
+
+In go2cs 1.26.12.1, only the kept loops differ. In go2cs 1.26.11.1 every range-over-func loop takes the `foreach` form, so
+a panic in any of them does this.
+
 ## <a id="caller-depth-through-an-inlined-local-function"></a>A caller depth counted through inlined functions can land one or more frames off {#caller-depth-through-an-inlined-local-function}
 
 <!-- 2026-12-20 lane G: client-go v0.37.0 rest, TestRequestLogging (io-reader, output, truncate, warnings), linux-x64,
