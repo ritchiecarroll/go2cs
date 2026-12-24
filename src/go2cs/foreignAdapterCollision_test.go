@@ -28,17 +28,20 @@ func withImportedImplementState(t *testing.T, fn func()) {
 	savedValue := importedValueImplements
 	savedForeign := importedForeignInterfaceImplementKeys
 	savedPrefixes := importedPointerAdapterPrefixes
+	savedRecords := importedImplementRecords
 
 	importedPointerImplements = emptyLike(importedPointerImplements)
 	importedValueImplements = emptyLike(importedValueImplements)
 	importedForeignInterfaceImplementKeys = emptyLike(importedForeignInterfaceImplementKeys)
 	importedPointerAdapterPrefixes = make(map[string]string)
+	importedImplementRecords = make(map[string][]importedImplementRecord)
 
 	defer func() {
 		importedPointerImplements = savedPointer
 		importedValueImplements = savedValue
 		importedForeignInterfaceImplementKeys = savedForeign
 		importedPointerAdapterPrefixes = savedPrefixes
+		importedImplementRecords = savedRecords
 	}()
 
 	fn()

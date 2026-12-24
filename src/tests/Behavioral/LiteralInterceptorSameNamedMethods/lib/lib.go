@@ -26,3 +26,17 @@ func Show(kv ...any) {
 	}
 	fmt.Println()
 }
+
+// Logger is reached through its interface; Print says whether each argument arrived as a Go string.
+type Logger interface{ Print(args ...any) }
+
+// Printer implements Logger.
+type Printer struct{}
+
+func (Printer) Print(args ...any) {
+	for _, arg := range args {
+		s, ok := arg.(string)
+		fmt.Print(ok, s, " ")
+	}
+	fmt.Println()
+}

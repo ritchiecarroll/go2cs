@@ -125,6 +125,46 @@ func declVal[T Cplx](v, w T) bool {
 	return v == o
 }
 
+// A union with `any` admits every type, whatever stands beside it and however it is reached: the terms beside the
+// `any` restrict nothing (hugo's hmaps.LookupEqualFold[T any | string]).
+type AnyOrString interface{ any | string }
+
+type NamedAny interface{ AnyOrString }
+
+func lookupAny[T any | string](m map[string]T, key string) (T, bool) {
+	v, ok := m[key]
+	return v, ok
+}
+
+func twice[T AnyOrString](v T) []T { return []T{v, v} }
+
+func zeroOf[T NamedAny](v T) (z T) { return }
+
+func count[T any | int](v ...T) int { return len(v) }
+
+func show[T []int | any](v T) string { return fmt.Sprint(v) }
+
+func same[T ~int | any | ~string](v T) T { return v }
+
+type entry[K comparable, V any | string] struct {
+	key K
+	val V
+}
+
+func (e entry[K, V]) value() V { return e.val }
+
+func unionWithAny() {
+	a, ok := lookupAny(map[string]any{"a": 3}, "a")
+	s, _ := lookupAny(map[string]string{"a": "b"}, "a")
+	c, _ := lookupAny(map[string]Celsius{"a": 1.5}, "a")
+	fmt.Println(a, ok, s, c)
+	fmt.Println(twice[any](5), twice("y"), twice(6), zeroOf(7), zeroOf("gone") == "")
+	fmt.Println(count[any](1, "2"), count(1, 2, 3), count("a"))
+	fmt.Println(show[any](8), show([]int{1, 2}), show("s"), show(true))
+	fmt.Println(same[any](9), same("z"), same(1.5), same(Count(3)))
+	fmt.Println(entry[string, any]{"k", 14}.value(), entry[int, string]{1, "v"}.value(), entry[int, Celsius]{1, 4}.value())
+}
+
 func main() {
 	fmt.Println(isZero(0), isZero(int8(0)), isZero(uint64(3)), isZero(float32(0)), isZero(0.5), isZero(Count(0)), isZero(Celsius(0)))
 	fmt.Println(nonZero(0), nonZero(int8(-1)), nonZero(uint64(0)), nonZero(Count(7)))
@@ -149,4 +189,5 @@ func main() {
 	fmt.Println(isOne(1), isOne(int8(1)), isOne(1.5), isOne(Celsius(1)), one128(complex(1, 0)), one128(1i))
 	fmt.Println(declNum(1), declNum(int8(2)), declNum(1.0), declNum(Celsius(1)))
 	fmt.Println(declVal(complex(1, 2), complex(1, 2)), declVal(complex64(1i), complex64(2i)), declVal(MyC(3), MyC(3)))
+	unionWithAny()
 }

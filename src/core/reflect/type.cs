@@ -640,15 +640,7 @@ internal static ж<abi.Type> elem(ж<abi.Type> t) {
 
 // go2cs generated this placeholder — func FieldByName is hand-converted with managed semantics in the package's *_impl.cs ([module: GoManualConversion])
 
-internal static (StructField, bool) FieldByNameFunc⁔(/*this*/ ж<rtype> Ꮡt, Func<@string, bool> match) {
-    ref var t = ref Ꮡt.DerefOrNull();
-
-    if (t.Kind() != Struct) {
-        throw panic("reflect: FieldByNameFunc of non-struct type " + Ꮡt.String());
-    }
-    var tt = Ꮡt.Reinterpret<rtype, structType>();
-    return tt.FieldByNameFunc(match);
-}
+// go2cs generated this placeholder — func FieldByNameFunc is hand-converted with managed semantics in the package's *_impl.cs ([module: GoManualConversion])
 
 // go2cs generated this placeholder — func Len is hand-converted with managed semantics in the package's *_impl.cs ([module: GoManualConversion])
 

@@ -606,14 +606,16 @@ namespace go;
     // Whether the table holds an entry at number, alive or dead: the test of the order above.
     internal static bool HasEntryAt(nuint number) => s_table.ContainsKey(number);
 
+    // Every number minted in place of an address has bit 63 set, so a number in user memory is an address and no arithmetic on
+    // a token, though its low 32 bits cleared may be registered: a mapped file can start at a multiple of 4 GiB (bbolt).
     internal static bool IsTokenArithmetic(nuint number)
     {
-        if (number == 0 || Volatile.Read(ref s_count) == 0)
+        if (!NamesNoUserMemory(number) || Volatile.Read(ref s_count) == 0)
             return false;
 
         nuint allocationBase = number & ~(nuint)0xFFFFFFFFu;
 
-        if (allocationBase == 0 || allocationBase == number || IsNeverRegistered(allocationBase))
+        if (allocationBase == number)
             return false;
 
         // The latest registrant may be a view that is garbage already, `(*state)(unsafe.Pointer(m))` in another goroutine,

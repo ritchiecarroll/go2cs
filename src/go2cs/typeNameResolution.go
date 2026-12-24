@@ -804,6 +804,11 @@ func typeReachesAnonymousComposite(t types.Type) bool {
 	return false
 }
 
+// spellsVariadicFunc reports whether the Go text of t holds a func type with a variadic parameter, at any depth.
+func spellsVariadicFunc(t types.Type) bool {
+	return strings.Contains(t.String(), "...")
+}
+
 // typeReachesSlashedPath reports whether t is, or is composed of, a named type of another package whose import path has a
 // slash. A type argument and a function's parameters and results count as parts.
 func (v *Visitor) typeReachesSlashedPath(t types.Type) bool {
@@ -954,8 +959,17 @@ func (v *Visitor) getFullyQualifiedTypeName(t types.Type, isUnderlying bool) str
 		// So does one whose key or value reaches a type of a package with a slash in its path: the fall-through keeps what
 		// follows the last slash, and dropped the map with the rest of the path (grpc's `type intermediateBalancerConfig
 		// []map[string]json.RawMessage` was marked `[]json.RawMessage`, and ranging it was CS1503).
-		if v.inUsingAliasTarget || typeReachesAnonymousComposite(composite) || v.typeReachesSlashedPath(composite) {
+		//
+		// And one that spells a variadic func type, as in the arm below.
+		if v.inUsingAliasTarget || typeReachesAnonymousComposite(composite) || v.typeReachesSlashedPath(composite) || spellsVariadicFunc(composite) {
 			return fmt.Sprintf("map[%s]%s", v.getFullyQualifiedTypeName(composite.Key(), isUnderlying), v.getFullyQualifiedTypeName(composite.Elem(), isUnderlying))
+		}
+	case *types.Signature:
+		// A func type with a variadic parameter, its own or a nested func type's: the fall-through takes two of the
+		// three dots away, and hclog's `type ExcludeFuncs []func(level Level, msg string, args ...interface{}) bool`
+		// marked its element `Func<Level, @string, .interface{}, bool>`, which does not parse.
+		if spellsVariadicFunc(composite) {
+			return signatureText(composite, func(element types.Type) string { return v.getFullyQualifiedTypeName(element, isUnderlying) })
 		}
 	}
 
@@ -1250,6 +1264,12 @@ func (v *Visitor) getScopeCheckedTypeName(t types.Type) string {
 	return v.getAliasQualifiedTypeName(t, false)
 }
 
+// scopeCheckedCSTypeName is getScopeCheckedTypeName as C# text, with each fully-qualified name rooted where a
+// using alias of this file captures its leading segment (qualifyPackageReferences).
+func (v *Visitor) scopeCheckedCSTypeName(t types.Type) string {
+	return v.qualifyPackageReferences(convertToCSTypeName(v.getScopeCheckedTypeName(t)))
+}
+
 // markImportedTypeAliasUsed records that an emitted reference resolved through an imported type
 // alias, which is what qualifies its `global using` for emission (see usedImportedTypeAliases).
 func markImportedTypeAliasUsed(alias string) {
@@ -1261,6 +1281,18 @@ func markImportedTypeAliasUsed(alias string) {
 
 func getAliasedTypeName(typeName string) string {
 	packageLock.Lock()
+
+	// An expression writes a package qualifier that is one of csReservedTypeNames with '@' (convIdent), `record.A{…}` as
+	// `@record.A`. The alias of another package's `type A = …` is recorded and declared under the bare name, `recordꓸA`,
+	// as a type position reads it.
+	if bare, escaped := strings.CutPrefix(typeName, "@"); escaped {
+		if qualifier, _, _ := strings.Cut(bare, "."); csReservedTypeNames.Contains(qualifier) {
+			if _, published := importedTypeAliases[bare]; published && !constImportedTypeAliases.Contains(bare) {
+				typeName = bare
+			}
+		}
+	}
+
 	alias, exists := importedTypeAliases[typeName]
 	isConst := constImportedTypeAliases.Contains(typeName)
 	isQualified := qualifiedImportedTypeAliases.Contains(typeName)
@@ -1282,7 +1314,7 @@ func getAliasedTypeName(typeName string) string {
 		// production's binding of that name untouched. See qualifiedImportedTypeAliases; the writer
 		// skips exactly the same keys.
 		if isQualified {
-			return alias
+			return globalQualifyRooted(alias)
 		}
 
 		if isConst {
@@ -1682,7 +1714,7 @@ func (v *Visitor) foreignAliasedTypeName(t types.Type) (string, bool) {
 	plainKey := fmt.Sprintf("%s.%s", getSanitizedIdentifier(pkg.Name()), getCoreSanitizedIdentifier(named.Obj().Name()))
 
 	if target, ok := ambiguousImportedTypeAliasTarget(plainKey, pkg); ok {
-		return target, true
+		return globalQualifyRooted(target), true
 	}
 
 	packageLock.Lock()
@@ -2066,9 +2098,14 @@ func renderCSFullTypeNameAs(typeName string, rootNested bool, declared bool) str
 			// (`[]chan<- T` emitted `go.slice<go.chan<_ T>`). `<-` cannot occur inside an import path.
 			pathStart := importPathStart(typeName[:scanEnd])
 
-			typeName = typeName[:pathStart] + keepingChanArrows(typeName[pathStart:], func(text string) string {
-				return convertImportPathToNamespace(text, "")
-			})
+			// A word that begins after the last slash is no path: it is the result of a func type whose parameters
+			// name a type of the package itself (`func(*example.com.main_package/Document, int) bool`). Converted as
+			// a path segment, `bool` became `@bool`, which names nothing. The func branch below renders each piece.
+			if lastSlash == -1 || pathStart < lastSlash {
+				typeName = typeName[:pathStart] + keepingChanArrows(typeName[pathStart:], func(text string) string {
+					return convertImportPathToNamespace(text, "")
+				})
+			}
 		}
 	}
 
@@ -2460,7 +2497,7 @@ func (v *Visitor) implicitConvStructTypeName(t types.Type) string {
 		return name
 	}
 
-	signature := t.String()
+	signature := liftSignature(t)
 
 	if name := lookupDynamicTypeName(signature); name != "" {
 		return name

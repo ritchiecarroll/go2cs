@@ -955,6 +955,11 @@ public class TypeGenerator : ISourceGenerator
     // over `type ni [3]int` prints correctly at master while `[2][3]int` does not.
     private static string? ArrayElementZeroFactory(GeneratorExecutionContext context, BaseTypeDeclarationSyntax targetSyntax, SemanticModel semanticModel, string elementTypeName, Dictionary<string, bool> needsConstructionCache)
     {
+        // A POINTER element is nil, whatever the type it points at needs, and the question below would be asked of that
+        // type: `type nodes [3]*node` over a node with an array field was given `new ж<node>(nil)` (CS0144).
+        if (GeneratorExecutionContextExtensions.GetUnderlyingTypeName(elementTypeName) != elementTypeName)
+            return null;
+
         long[] dims = GetGoArrayDims(targetSyntax, semanticModel);
 
         // dims[0] is this array's own length; anything beyond it describes the ELEMENT.

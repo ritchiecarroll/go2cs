@@ -41,7 +41,6 @@ using System.Runtime.CompilerServices;
 
 // <InterfaceImplementations>
 [assembly: GoImplement<Dual, go.SameNameDeepGen.shapes_package.Addrer>]
-[assembly: GoImplement<PacketConn, go.SameNameDeepGen.shapes_package.PacketConn>(Promoted = true)]
 [assembly: GoImplement<Shallow, go.SameNameDeepGen.shapes_package.Addrer>(Promoted = true)]
 [assembly: GoImplement<Wrapper, go.SameNameDeepGen.shapes_package.Addrer>(Promoted = true)]
 [assembly: GoImplement<handler, go.SameNameDeepGen.shapes_package.Addrer>(Promoted = true)]
@@ -60,7 +59,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "ABkqggAKEJagAA4QlJag")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "ACEqggAKEJagAA4QlJag")]
 // </GoSourcePositionMaps>
 
 namespace go.SameNameDeepGen;
@@ -107,6 +106,7 @@ public static partial class lib_package
 
 // <MethodHolders>
 [GoMethodHost(typeof(lib_package.Dual)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛDual;
+[GoMethodHost(typeof(lib_package.PacketConn)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛPacketConn;
 // </MethodHolders>
 
 // A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
@@ -117,5 +117,9 @@ public static partial class lib_package
 partial class libᴛDual {
     [global::go.GoPromoted(Depth = 2)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string LocalAddr(this Dual recvᴛ) => lib_package.LocalAddr⁔(recvᴛ);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name(this Dual d) => lib_package.Name⁔(d);
+}
+partial class libᴛPacketConn {
+    [global::go.GoPromoted(Depth = 2)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string LocalAddr(this PacketConn recvᴛ) => lib_package.LocalAddr⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 2)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Network(this PacketConn recvᴛ) => lib_package.Network⁔(recvᴛ);
 }
 // </MethodForwarders>

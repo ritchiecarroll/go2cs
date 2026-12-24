@@ -210,6 +210,7 @@ internal static void foreign() {
         fmt.Print(k.Kind(), " ");
     }
     fmt.Println();
+    hidden();
 }
 
 } // end main_package

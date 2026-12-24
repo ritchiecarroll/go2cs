@@ -3208,7 +3208,7 @@ func (v *Visitor) methodValueTakesNoReceiverSnapshot(sel *ast.SelectorExpr) bool
 
 	selection := v.info.Selections[sel]
 
-	if pointerPromotedValuePath(selection) != nil || pointerPromotedInterfacePath(selection) != nil {
+	if pointerPromotedValuePath(selection) != nil || v.pointerPromotedInterfacePath(selection) != nil {
 		return true
 	}
 

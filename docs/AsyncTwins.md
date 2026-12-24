@@ -290,6 +290,14 @@ nothing from twins.
   `k := "key"[:1]`, then `m[k] = f()`. Without `GoTwinsFor` it builds.
   <!-- 2026-12-23 (C3), linux-x64 at 8c51439fd4: `=` and `+=`, a constant and a variable bound, and a sum that holds such a slice
        do not build; a slice of a named string constant, a slice as an argument, and `m["ab"[1:]], ok = <-c` do. -->
+- **A wait on the left of an assignment to several elements or fields.** `a[f()], p.x = 1, 2`, where `f` can wait, does not
+  build with twins (`CS8178`), and neither does `a[1], f().x = g()`. Put the index or the pointer in a variable first,
+  `i := f()`, then `a[i], p.x = 1, 2`. One target alone, `a[f()] = 1` and `a[f()] += g()`, builds, and so do waits on the
+  right. Without `GoTwinsFor` all of them build.
+  <!-- 2026-12-24 (COORD), win-x64 at 464c3f097c's converter: seven sites of 339 random functions, reduced to nine forms (four do
+       not build: two elements, a field and an element, an element and a call's field, a field beside a waiting index). Random
+       programs of defers, control flow, calls and range-over-func loops whose every function waits print Go's lines with
+       GO2CS_MN=1, 17,240 of 17,249; the nine are a panic in a kept range-over-func loop (Known issues). January, J140. -->
 - **`runtime.LockOSThread`.** A goroutine that locks its thread keeps that thread to itself until it unlocks it, as in
   Go; the thread leaves the shared pool while it is locked.
 - **`debug.SetMaxThreads`.** A read from an `os.Pipe` that waits holds its thread, where Go parks the goroutine, and

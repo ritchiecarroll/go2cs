@@ -16,16 +16,17 @@ internal static void typeNames() {
     any a = t;
     var (_, ok) = a._<Tagged<Label>>(ᐧ);
     fmt.Println(ok);
-    fmt.Println(bridgedNames<Tally, TallyжSetGetterΔshape>());
+    fmt.Println(bridgedNames<Tally, TallyжSetGetterΔshape, TallyжSetterΔshape>());
     stampedForms();
     carrierNames();
 }
 
-internal static @string bridgedNames<T, PTΔSetGetter>()
+internal static @string bridgedNames<T, PTΔSetGetter, PTΔSetter>()
     /* where PT : SetGetter[T] (erased: PT renders as ж<T>) */
     where PTΔSetGetter : struct, SetGetterΔshape<ж<T>, T>
+    where PTΔSetter : struct, SetterΔshape<ж<T>, T>
 {
-    Box<T, SetterΔshapeViaSetGetter<ж<T>, T, PTΔSetGetter>> b = default;
+    Box<T, PTΔSetter> b = default;
     Tagged<T> t = builtin.GoZero<Tagged<T>, T>();
     return fmt.Sprintf("%T %T"u8, b, t);
 }

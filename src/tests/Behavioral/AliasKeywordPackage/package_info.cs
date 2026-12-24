@@ -10,6 +10,9 @@
 // importing type aliases at a namespace level.
 
 // <ImportedTypeAliases>
+global using recordꓸIndex = go.map<go.@string, go.AliasKeywordPackage.record_package.Entry>;
+global using recordꓸPage = go.AliasKeywordPackage.record_package.Pageᴛ1;
+global using unionꓸMembers = go.slice<go.AliasKeywordPackage.union_package.Set>;
 // </ImportedTypeAliases>
 
 using go;
@@ -49,7 +52,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA8mgoKCgoKC")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA8mgoKCgoKCgqiigoKUgoK4")]
 // </GoSourcePositionMaps>
 
 namespace go;

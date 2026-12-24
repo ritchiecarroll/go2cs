@@ -72,7 +72,29 @@ func adapterQualifierSegments(spelling string) []string {
 		segments = append(segments, strings.TrimPrefix(parts[i], "@"))
 	}
 
+	// The generator reads the chain from the namespace symbol, which always ends at the root. A cast site can
+	// spell a standard library type without it (`compress.gzip_package.Reader`), and then the site's
+	// `compress_gzip_` named no class beside the generator's `go_compress_gzip_` (CS0246).
+	if segments[len(segments)-1] != RootNamespace {
+		segments = append(segments, RootNamespace)
+	}
+
 	return segments
+}
+
+// adapterRecordSpelling returns a cast site's spelling of one side of a pair (0 the struct, 1 the interface) as
+// the records spell it. A site can leave the root off, and for go/ast that leaves `go.ast_package.Ident`, which
+// reads as a package `ast` at the root: only the record, `go.go.ast_package.Ident`, tells the two apart.
+func adapterRecordSpelling(pairs [][2]string, side int, spelling string) string {
+	rooted := RootNamespace + "." + spelling
+
+	for _, pair := range pairs {
+		if pair[side] == rooted {
+			return rooted
+		}
+	}
+
+	return spelling
 }
 
 // adapterQualifierSuffix returns the qualifier depth segments deep, outermost first, each followed by

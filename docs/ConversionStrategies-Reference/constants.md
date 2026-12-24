@@ -908,7 +908,7 @@ applied to the operand before the shift discards the bits the shift was about to
 and `var hi int16 = 0x12345678 >> 16` did not compile (CS0221). Where either applies, the shift is golib's
 `Rsh` on the literal at its own width, and the result takes the target's cast:
 
-<!-- source: src/tests/Behavioral/ConstShiftAtOperandWidth/main.go:23, 39, 41 -->
+<!-- source: src/tests/Behavioral/ConstShiftAtOperandWidth/main.go:27-45 -->
 ```go
 var s8 int8 = 0x4000000000000000 >> 60
 …
@@ -916,7 +916,7 @@ var a int = 300 >> 40
 …
 var h D = 0x7F00 >> 40
 ```
-<!-- source: src/tests/Behavioral/ConstShiftAtOperandWidth/main.cs.target:19, 35, 37 -->
+<!-- source: src/tests/Behavioral/ConstShiftAtOperandWidth/main.cs.target:23-41 -->
 ```csharp
 int8 s8 = (int8)((unchecked((nint)0x4000000000000000L)).Rsh((uint64)60));
 …
