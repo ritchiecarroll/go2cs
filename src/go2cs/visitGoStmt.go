@@ -321,7 +321,15 @@ func (v *Visitor) visitGoStmt(goStmt *ast.GoStmt) {
 	decls := v.generateCaptureDeclarations()
 	hasDecls := strings.TrimSpace(decls) != ""
 
-	if lambdaContext.deferredDecls != nil && lambdaContext.deferredDecls.Len() > 0 {
+	if hasDecls && lambdaContext.deferredDecls != nil && namesCaptureCopy(lambdaContext.deferredDecls.String(), decls) {
+		// A hoisted operand reads a copy, `pair(len(slʗ2))` beside a receiver over sl: the copies stand first.
+		result.WriteString(strings.TrimRight(decls, " \t\r\n"))
+		result.WriteString(v.newline)
+		result.WriteString(strings.TrimLeft(lambdaContext.deferredDecls.String(), "\r\n"))
+		result.WriteString(v.indent(v.indentLevel))
+
+		hasDecls, wroteDecls = false, true
+	} else if lambdaContext.deferredDecls != nil && lambdaContext.deferredDecls.Len() > 0 {
 		result.WriteString(lambdaContext.deferredDecls.String())
 
 		// The prelude ends its own line, and the capture copies open with a newline and carry their own indent: joined

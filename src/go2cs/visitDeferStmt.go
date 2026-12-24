@@ -17,6 +17,7 @@ import (
 	"go/types"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 )
 
 func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
@@ -396,7 +397,15 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 	decls := v.generateCaptureDeclarations()
 	hasDecls := strings.TrimSpace(decls) != ""
 
-	if lambdaContext.deferredDecls != nil && lambdaContext.deferredDecls.Len() > 0 {
+	if hasDecls && lambdaContext.deferredDecls != nil && namesCaptureCopy(lambdaContext.deferredDecls.String(), decls) {
+		// A hoisted operand reads a copy, `pair(len(slʗ2))` beside a receiver over sl: the copies stand first.
+		result.WriteString(strings.TrimRight(decls, " \t\r\n"))
+		result.WriteString(v.newline)
+		result.WriteString(strings.TrimLeft(lambdaContext.deferredDecls.String(), "\r\n"))
+		result.WriteString(v.indent(v.indentLevel))
+
+		hasDecls, wroteDecls = false, true
+	} else if lambdaContext.deferredDecls != nil && lambdaContext.deferredDecls.Len() > 0 {
 		result.WriteString(lambdaContext.deferredDecls.String())
 
 		// The prelude ends its own line, and the capture copies open with a newline and carry their own indent: joined
@@ -1635,4 +1644,41 @@ func (v *Visitor) goSourceText(node ast.Node) string {
 	}
 
 	return strings.Join(strings.Fields(text.String()), " ")
+}
+
+// namesCaptureCopy reports whether hoisted, the operands that a defer or go statement evaluates ahead of itself, reads a variable
+// that copies, the statement's capture declarations, declares. Both are C# text.
+func namesCaptureCopy(hoisted, copies string) bool {
+	isIdentifierRune := func(r rune) bool { return r == '_' || unicode.IsLetter(r) || unicode.IsDigit(r) }
+
+	for _, line := range strings.Split(copies, "\n") {
+		declared, _, found := strings.Cut(line, " = ")
+		words := strings.Fields(declared)
+
+		if !found || len(words) == 0 {
+			continue
+		}
+
+		name := words[len(words)-1]
+
+		for before, rest := "", hoisted; ; {
+			head, tail, found := strings.Cut(rest, name)
+
+			if !found {
+				break
+			}
+
+			before += head
+			last, _ := utf8.DecodeLastRuneInString(before)
+			next, _ := utf8.DecodeRuneInString(tail)
+
+			if !isIdentifierRune(last) && !isIdentifierRune(next) {
+				return true
+			}
+
+			before, rest = before+name, tail
+		}
+	}
+
+	return false
 }
