@@ -99,10 +99,13 @@ public class TypeGenerator : ISourceGenerator
             // this one silently keeps no generated member (GO2CS0023).
             if (!targetSyntax.IsInPackageClass())
             {
-                context.ReportDiagnostic(Diagnostic.Create(GeneratorDiagnostics.GoTypeOutsidePackageClass,
-                    targetSyntax.Identifier.GetLocation(), targetSyntax.Identifier.Text));
+                bool losesMembers = LosesMembersOutsidePackageClass(targetSyntax, attributes, semanticModel);
 
-                continue;
+                context.ReportDiagnostic(Diagnostic.Create(GeneratorDiagnostics.GoTypeOutsidePackageClass, targetSyntax.Identifier.GetLocation(),
+                    losesMembers ? DiagnosticSeverity.Error : DiagnosticSeverity.Warning, null, null, targetSyntax.Identifier.Text));
+
+                if (losesMembers)
+                    continue;
             }
 
             string packageNamespace = targetSyntax.GetNamespaceName();
@@ -828,6 +831,22 @@ public class TypeGenerator : ISourceGenerator
         EmitGoTypeRegistrations(context, emittedHintNames, registrations);
         EmitGoZeroFactories(context, emittedHintNames, goZeroFactories);
         EmitAssertHostAttributes(context, emittedHintNames, assertHosts);
+    }
+
+    // GO2CS0023's severity. An interface outside its package class builds and answers every assertion false, a struct that
+    // declares fields does not build there, and nothing builds outside a namespace: an error. A struct with no fields, or a
+    // type with a definition ("num:nint", "[]nint", "map[...]"), builds there and runs as a plain value, so it is a warning
+    // and is generated as before.
+    private static bool LosesMembersOutsidePackageClass(BaseTypeDeclarationSyntax declaration, List<AttributeSyntax> attributes, SemanticModel semanticModel)
+    {
+        if (declaration is InterfaceDeclarationSyntax || declaration.GetNamespaceName().Length == 0)
+            return true;
+
+        if (attributes.Any(attribute => !string.IsNullOrWhiteSpace(GetTypeDefinition(attribute))))
+            return false;
+
+        return semanticModel.GetDeclaredSymbol(declaration) is INamedTypeSymbol type &&
+            type.GetMembers().OfType<IFieldSymbol>().Any(field => !field.IsStatic && !field.IsImplicitlyDeclared);
     }
 
     // <pkg>_package_asserts is plumbing (docs/PublicSurface.md, tier 2): every interface's template reopens it, and

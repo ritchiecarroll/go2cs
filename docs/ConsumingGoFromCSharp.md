@@ -270,7 +270,8 @@ fmt.Fprintf(log, "%d gophers\n", 3);    // Go calls the C# Write
 Without `go.gen`, an assertion to your interface fails even when the value has every method, and nothing warns at build
 time: the two-result form reads false and the one-result form panics with `interface conversion`. With `go.gen` and the
 interface in another place, the build stops with [`GO2CS0023`](DiagnosticCodes.md), which names it. Before
-1.26.12.1 the build did not stop there, and the assertion failed in the same way.
+1.26.12.1 the build did not stop there, and the assertion failed in the same way. A struct with fields stops it
+too; for one without fields, or a type with a definition, `GO2CS0023` is a warning.
 
 ```xml
 <PackageReference Include="go.gen" Version="1.26.12.1" PrivateAssets="all" />

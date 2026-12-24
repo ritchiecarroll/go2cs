@@ -604,7 +604,7 @@ run.
 <!-- The queueing initializer: src/gen/go2cs-gen/DeferredRegistration.cs:22
      (`public static string Initializer(string registry, string name)`). Its callers:
      src/gen/go2cs-gen/ImplementGenerator.cs:2435 (`DeferredRegistration.Initializer("Adapters", "Adapters")`),
-     src/gen/go2cs-gen/TypeGenerator.cs:900 (`DeferredRegistration.Initializer("ZeroFactories", "GoZeroFactories")`),
+     src/gen/go2cs-gen/TypeGenerator.cs:919 (`DeferredRegistration.Initializer("ZeroFactories", "GoZeroFactories")`),
      src/gen/go2cs-gen/EscapeRegistryGenerator.cs:407 (`DeferredRegistration.Initializer("EscapeRegistry", "EscapingContainers")`),
      src/gen/go2cs-gen/NativeArrayOpenerGenerator.cs:221
      (`DeferredRegistration.Initializer("NativeArrayOpeners", "NativeArrayOpeners")`),
@@ -695,7 +695,7 @@ wrapper `myPair<T>` beside a production `T`; the controls keep a test-local elem
      (cookie_test.cs, testfs_test.cs, export_test.cs), module cache 0. P3's NIT on the fold: the type-parameter
      guard's plain-arm reach is pinned by the myPair<T> arm, which reads CS8151 x2 + CS0030 with the guard disabled. -->
 
-## A type declared outside its package class is refused
+## A type declared outside its package class is reported
 
 `TypeGenerator` completes a type by reopening the class around it, `<name>_package`, in the declaration's namespace.
 Converted code declares every type there. Hand-written C# can declare one directly in a namespace, in a class of another
@@ -703,16 +703,20 @@ name, or inside another type. What the generator wrote was then a second type of
 own, and the declared one kept only what the author wrote. For an interface that means no run-time shells, so
 `v._<Failer>(ᐧ)` read false for a value that has every method, and nothing said so.
 
-Such a declaration is refused now with `GO2CS0023`, at its name, and nothing is generated for it. The test is one
-condition on the syntax: the declaration's parent is a class whose name ends in `_package`, and that class's parent is a
-namespace. It is an error rather than a warning by the rule the diagnostic registry states: the build would otherwise go
-green with members missing at run time. A package class outside any namespace is refused too; it used to fail with CS0400
-on a generated file. `GoTypePlacementTests` holds each placement, and
+Such a declaration is reported now with `GO2CS0023`, at its name. The test is one condition on the syntax: the
+declaration's parent is a class whose name ends in `_package`, and that class's parent is a namespace. For an interface it
+is an error, and nothing is generated, by the rule the diagnostic registry states: the build would otherwise go green with
+members missing at run time. It is one for a struct that declares fields and for anything outside a namespace too, which
+never built. A struct without fields, and a type with a definition (`num:nint`, `[]nint`, `map[@string, nint]`), built and
+ran there as a plain value, so for those it is a warning and the output stays as it was. `GoTypePlacementTests` holds each placement, and
 [Declaring a Go interface in your own C#](../ConsumingGoFromCSharp.md#how-a-go-declaration-appears-in-c) shows the right one.
 <!-- 2026-12-24 (C5, J62): found on the second walk of the C# page. Measured on linux/amd64 with a console project over
      errors and golib at 464c3f097c: directly in a namespace and in a class Types, false before and GO2CS0023 after; in no
      class and in my_package without a namespace, CS0400 before and GO2CS0023 after; in my_package in MyApp, true. Every
-     [GoType] declaration in the repository's C# that the generator sees stands in the right place. -->
+     [GoType] declaration in the repository's C# that the generator sees stands in the right place.
+     The same day, the A reviewer's four shapes: a fieldless struct and number, slice and map types ran outside a package
+     class in 1.26.11.1, so the error became a warning for them. Nine shapes in six places, 1.26.11.1 beside the seat's
+     generator: every cell that built prints the same, now with the warning. -->
 
 ---
 
