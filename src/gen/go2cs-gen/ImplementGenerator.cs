@@ -2202,6 +2202,10 @@ public class ImplementGenerator : ISourceGenerator
                 {
                     Dictionary<string, RefKind> receiverKinds = StructDeclarationSyntaxExtensions.GetForeignValueReceiverMethods(byRefStructType);
 
+                    // The struct a closed carrier holds is of this assembly, so its own methods include the internal ones.
+                    if (closed)
+                        receiverKinds = StructDeclarationSyntaxExtensions.GetForeignValueReceiverMethods(byRefStructType, syntaxContext.SemanticModel.Compilation.Assembly);
+
                     foreach (MethodInfo valueMethod in methods)
                     {
                         string valueSimpleName = GetSimpleName(valueMethod.Name);
