@@ -92,6 +92,9 @@ internal static void places(@string name, reflect.Type @base, params ꓸꓸꓸre
     }
 }
 
+internal static (/*func(func(->)([2]))(func(<-),)*/ map<@string, slice<Nest>>, error) chain(/*func([4])([2])*/ slice<Hash> hs, /*func(<-,[3])(->)*/ ж<Watch> p, /*func([4])([2])*/ channel<Hash> c) { return (default, default); }
+internal static /*func(<-,[3])(->)*/ slice<Watch> Chain⁔(/*this*/ ref Module _, /*func([4])([2])*/ slice<Hash> hs, /*func(<-,[3])(->)*/ map<@string, ж<Watch>> m) { return default; }
+
 internal static nint two(/*[2]*/ array<nint> a) {
     a = a.Clone();
 
@@ -262,6 +265,10 @@ internal static void main() {
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
 
     structs();
+
+    places("[]Hash", reflect.TypeOf((slice<Hash>([])).OrTypedNil("func([4])([2])")), @in(chain, 0), @in(((Func<slice<Hash>, map<@string, ж<Watch>>, slice<Watch>>)(m.Chain)).OrTypedNilFunc("func(func([4])([2]),func(<-,[3])(->))(func(<-,[3])(->))"), 0), @in(((Func<ж<Module>, slice<Hash>, map<@string, ж<Watch>>, slice<Watch>>)(mainᴛModule.Chain)), 1), rm.MethodByName("Chain").Type().In(0));
+    places("others", @in(chain, 1).Elem(), reflect.TypeOf(watch), @in(((Func<slice<Hash>, map<@string, ж<Watch>>, slice<Watch>>)(m.Chain)).OrTypedNilFunc("func(func([4])([2]),func(<-,[3])(->))(func(<-,[3])(->))"), 1).Elem().Elem(), @out(((Func<slice<Hash>, map<@string, ж<Watch>>, slice<Watch>>)(m.Chain)).OrTypedNilFunc("func(func([4])([2]),func(<-,[3])(->))(func(<-,[3])(->))"), 0).Elem());
+    fmt.Println(reflect.TypeOf(chain), AreEqual(@out(chain, 0).Elem().Elem(), reflect.TypeOf(nest)), AreEqual(@in(chain, 2).Elem(), reflect.TypeOf(hash)));
 
     [GoFunc("main.func19")] void set(any target, any value) {
         reflect.ValueOf(target).Elem().Set(reflect.ValueOf(value));
