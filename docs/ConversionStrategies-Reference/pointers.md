@@ -5543,12 +5543,12 @@ Go's `(p)` is `p`. A pointer parameter has two C# names, the box `Ꮡp` and the 
 the converter removes the parentheses around every variable that holds a pointer, or a value of a type parameter,
 before it reads a function body, and `(p)` takes the box wherever `p` does:
 
-<!-- source: src/tests/Behavioral/ParenthesizedPointer/main.go:31 -->
+<!-- source: src/tests/Behavioral/ParenthesizedPointer/main.go:31-32 -->
 ```go
 	x := (p)
 	x.n++
 ```
-<!-- source: src/tests/Behavioral/ParenthesizedPointer/main.cs.target:64 -->
+<!-- source: src/tests/Behavioral/ParenthesizedPointer/main.cs.target:64-65 -->
 ```csharp
     var x = Ꮡp;
     x.n++;
