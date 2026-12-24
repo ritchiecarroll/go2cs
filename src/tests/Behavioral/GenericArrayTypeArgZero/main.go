@@ -59,6 +59,30 @@ func pick[T any](a, b T, first bool) (r T) {
 	return
 }
 
+// The next statement stores over the zero of new(T), so the box is built from the value. A caller with an array and
+// callers with other types share the function: all of them read what was stored.
+func boxed[T any](v T) *T {
+	p := new(T)
+	*p = v
+	return p
+}
+
+func boxedCopy[T comparable](v T) (T, bool) {
+	p := new(T)
+	*p = v
+	return *p, *p == v
+}
+
+func boxes() {
+	a := [2]int{1, 2}
+	p, q := boxed(a), boxed(5)
+	a[0], *q = 9, *q+1
+	c, same := boxedCopy([1]string{"s"})
+	d, sameInt := boxedCopy(7)
+	e, sameStruct := boxedCopy(withArray{[2]int{3, 4}})
+	fmt.Println("boxed:", *p, *q, *boxed("text"), *boxed([]int{6}), c, same, d, sameInt, e, sameStruct)
+}
+
 func main() {
 	a, b := z[[16]byte]()
 	fmt.Println("[16]byte:", a, b)
@@ -94,4 +118,6 @@ func main() {
 	fmt.Println("maps.Equal hit:", maps.Equal(m1, map[string][2]int{"a": {1, 2}}))
 
 	elements()
+	boxes()
+	stores()
 }

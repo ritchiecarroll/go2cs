@@ -110,4 +110,42 @@ func main() {
 	// NEGATIVE CONTROL: parameter-position type parameter only, inferred from the lambda's params.
 	fmt.Println(pick([]int{3, 9, 4}, func(a, b int) bool { return a > b }))
 	fmt.Println(pick([]string{"pear", "fig", "plum"}, func(a, b string) bool { return len(a) < len(b) }))
+
+	definedParameter()
+}
+
+// Operation is a parameter's DEFINED func type, as in backoff's `Retry[T any](ctx, operation Operation[T], …)`.
+type Operation[T any] func() (T, error)
+
+func Retry[T any](tries int, operation Operation[T], waits ...int) (T, error) {
+	for range tries - 1 {
+		if v, err := operation(); err == nil {
+			return v, nil
+		}
+	}
+
+	return operation()
+}
+
+type point struct{ x, y int }
+
+func definedParameter() {
+	calls := 0
+	p, err := Retry(3, func() (*point, error) {
+		if calls++; calls < 3 {
+			return nil, fmt.Errorf("try %d", calls)
+		}
+
+		return &point{x: calls}, nil
+	}, 1, 2)
+	fmt.Println(p.x, err)
+
+	_, err = Retry(1, func() (any, error) { return nil, fmt.Errorf("always") })
+	fmt.Println(err)
+
+	n, err := Retry(1, func() (int, error) { return 5, nil })
+	fmt.Printf("%T %v %v\n", n, n, err)
+
+	v, err := Retry(1, func() (any, error) { return n, nil })
+	fmt.Printf("%T %v %v\n", v, v, err)
 }

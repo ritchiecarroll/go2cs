@@ -366,7 +366,7 @@ func (v *Visitor) collectUnsizedZeroExemptReads(file *ast.File) {
 // nowhere in between, so the pair emits as one box built from x, `var p = Ꮡ(x);`, and the refusal @new<T>() makes for
 // an array type argument does not fire on a zero that is never seen (unique's newEntryNode: `k := new(T); *k = key`).
 func (v *Visitor) collectUnsizedNewStores(file *ast.File) {
-	v.unsizedNewStores = map[*ast.CallExpr]ast.Expr{}
+	v.unsizedNewStores = map[*ast.CallExpr]*ast.AssignStmt{}
 	v.unsizedNewStoreStmts = map[ast.Stmt]bool{}
 
 	pair := func(list []ast.Stmt) {
@@ -421,7 +421,7 @@ func (v *Visitor) collectUnsizedNewStores(file *ast.File) {
 				continue
 			}
 
-			v.unsizedNewStores[call] = store.Rhs[0]
+			v.unsizedNewStores[call] = store
 			v.unsizedNewStoreStmts[store] = true
 		}
 	}

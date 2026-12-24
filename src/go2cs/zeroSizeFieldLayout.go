@@ -177,7 +177,7 @@ func (v *Visitor) inlineArrayTypeName(array *types.Array) string {
 		return fmt.Sprintf("array%d<%s>", array.Len(), v.inlineArrayTypeName(inner))
 	}
 
-	return fmt.Sprintf("array%d<%s>", array.Len(), convertToCSTypeName(v.getScopeCheckedTypeName(elem)))
+	return fmt.Sprintf("array%d<%s>", array.Len(), v.scopeCheckedCSTypeName(elem))
 }
 
 // alignmentCarrierType is the primitive that carries a [0]T field's alignment: T's Go alignment in bytes.

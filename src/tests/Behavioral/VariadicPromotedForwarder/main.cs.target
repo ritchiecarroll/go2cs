@@ -16,7 +16,7 @@ partial struct cached {
 
 // Go method set entry for the promoted 'Host.Trace()' - provided ONLY by the embedded
 // interface field in *cached's method set; see the pointer-only satisfaction record.
-internal static @string Trace(this cached recvᴛ, @string format, params ꓸꓸꓸany argsʗp) => recvᴛ.Host.Trace(format, argsʗp);
+[global::go.GoPromoted(Depth = 1)] internal static @string Trace(this cached recvᴛ, @string format, params ꓸꓸꓸany argsʗp) => recvᴛ.Host.Trace(format, argsʗp);
 
 internal static partial @string Name(this ref cached c) {
     c.hits++;

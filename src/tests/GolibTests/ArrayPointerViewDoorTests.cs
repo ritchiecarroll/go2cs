@@ -651,6 +651,43 @@ public class ArrayPointerViewDoorTests
     }
 
     /// <summary>
+    /// A view cut through a pointer to a STRUCT over a byte slice, at the pointer and past the struct:
+    /// <c>p := (*page)(unsafe.Pointer(&amp;buf[0]))</c>, then <c>(*[1 &lt;&lt; 28]byte)(unsafe.Add(unsafe.Pointer(p), 32))[:n:n]</c>.
+    /// The cast pins buf's own array, so the view is a window on buf that ends where buf's array ends. bbolt writes its pages so.
+    /// </summary>
+    /// <remarks>Red before the cure: the view was a copy, and every write through it was lost without a panic.</remarks>
+    [TestMethod]
+    public void AViewThroughAStructPointerOverAByteSliceIsAWindowOnTheSlice()
+    {
+        slice<byte> buf = new byte[64];
+        ж<Pair> page = Ꮡ(buf, 0).Reinterpret<byte, Pair>();
+        @unsafe.Pointer p = @unsafe.Pointer.FromPinnedBox(page);
+        @unsafe.Pointer past = @unsafe.Add(p, 32);
+
+        slice<byte> view = @unsafe.Pointer.View<byte>(past, 0, 3, 3, Big);
+        copy(view, Bytes("abc"));
+        Assert.AreEqual("abc", Text(buf[32..35]), "a write through the view must reach the slice");
+
+        Assert.AreEqual((nuint)32, (nuint)((uintptr)Ꮡ(view, 0)).Value - (nuint)((uintptr)page).Value, "the view's element lies where Go puts it");
+
+        copy(@unsafe.Pointer.View<byte>(p, 40, 43, Big), Bytes("def"));
+        Assert.AreEqual("def", Text(buf[40..43]), "a view that starts at the pointer reaches the slice too");
+
+        Assert.AreEqual((nint)2, @unsafe.Pointer.CopyInto(@unsafe.Add(p, 50), 0, Big, Bytes("gh")));
+        Assert.AreEqual("gh", Text(buf[50..52]));
+
+        @unsafe.Pointer.Element<byte>(past, 5, Big).Value = 7;
+        Assert.AreEqual((byte)7, buf[37]);
+
+        buf[33] = (byte)'x';
+        Assert.AreEqual("axc", Text(view), "a write to the slice is read through the view");
+
+        Assert.AreEqual((nint)32, @unsafe.Pointer.View<byte>(past, 0, 1, Big).Capacity, "the view ends where the slice's array ends");
+        Assert.AreEqual($"go2cs: (*[{Big}]uint8)(p)[0:33] would pass the end of the Go value p points to (32 elements of it remain)",
+            PanicText(() => @unsafe.Pointer.View<byte>(past, 0, 33, Big)));
+    }
+
+    /// <summary>
     /// The same inside a Go array of another element type, whose box holds the array's elements still rather than
     /// its own slot: <c>(*[1 &lt;&lt; 30]byte)(unsafe.Add(unsafe.Pointer(&amp;init), 4))[:n]</c>, init a [4]uint32.
     /// </summary>

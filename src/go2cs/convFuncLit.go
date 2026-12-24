@@ -1457,6 +1457,12 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 						// arbitrary arm, which this predicate deliberately does not attempt.
 						returnTypePrefix = convertToCSTypeName(v.getAliasQualifiedTypeName(results.At(0).Type(), false)) + " "
 					}
+				} else if isNumericType(results.At(0).Type().Underlying()) && (v.funcLitArmsAreLiterals(funcLit) || v.funcLitReturnsUntypedNamedConst(funcLit)) {
+					// The same two arm sets at a DEFINED numeric result: `backoff := func(int) time.Duration {
+					// …; return 0 }` inferred Func<nint, int>, and the parameter of type func(int)
+					// time.Duration it is passed to refused it (CS1503, grpc's xdsclient tests). A literal
+					// never has a defined type's C# type, whatever its width.
+					returnTypePrefix = convertToCSTypeName(v.getAliasQualifiedTypeName(results.At(0).Type(), false)) + " "
 				}
 			}
 		} else if results := litSig.Results(); results != nil && results.Len() > 1 && context.isAssignment {
@@ -1904,4 +1910,32 @@ func forwardedTupleDiffers(tuple *types.Tuple, results *types.Tuple) bool {
 	}
 
 	return false
+}
+
+// funcLitArmsAreLiterals reports whether every return arm of the literal's own is one numeric or rune literal, and there
+// is one. A bare return (named results) emits the declared-typed names, so it reports false.
+func (v *Visitor) funcLitArmsAreLiterals(funcLit *ast.FuncLit) bool {
+	arms, literals := 0, 0
+
+	ast.Inspect(funcLit.Body, func(n ast.Node) bool {
+		if _, isLit := n.(*ast.FuncLit); isLit {
+			return false // a nested literal's returns belong to it
+		}
+
+		if ret, ok := n.(*ast.ReturnStmt); ok {
+			arms++
+
+			if len(ret.Results) == 1 {
+				_, isNumeric := numericBasicLit(ret.Results[0])
+
+				if lit, isLit := ret.Results[0].(*ast.BasicLit); isNumeric || isLit && lit.Kind == token.CHAR {
+					literals++
+				}
+			}
+		}
+
+		return true
+	})
+
+	return arms > 0 && literals == arms
 }

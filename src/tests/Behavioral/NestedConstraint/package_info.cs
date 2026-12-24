@@ -27,6 +27,10 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("696e746572666163657b616e79207c20737472696e677d", "AnyOrStringᴛ1")]
+[assembly: GoDynamicTypeLift("696e746572666163657b676f3263732f4e6573746564436f6e73747261696e742e416e794f72537472696e677d", "NamedAnyᴛ1")]
+[assembly: GoTypeAlias("AnyOrString", "object")]
+[assembly: GoTypeAlias("NamedAny", "object")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -49,7 +53,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ACk+kJSQlpCUkJSQlpCUkJaQlJCUoJaQlJCUkJaQlqKClAAMEJAACwyQABASkJSQAAgUkJSilKSmkJSUooKmooLWgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoI=")]
+[assembly: GoPositionMap("main.go", "main.cs", "ACw+kJSQlpCUkJSQlpCUkJaQlJCUoJaQlJCUkJaQlqKClAAMEJAACwyQABASkJSQAAgUkJSilKSmkJSUooKmooIADBKigqaQlMCkwKTApMAACQ6QxIKCgoKCgoKCgtaCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -65,6 +69,9 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    [GoValueClone("key", "val")] internal partial struct entry<K, V> {}
+    [GoLocalName("AnyOrString")] public partial interface AnyOrStringᴅ {}
+    public partial interface AnyOrStringᴛ1<ΔT> {}
     public partial interface Bytes<ΔT> {}
     public partial interface Cplx<ΔT> {}
     public partial interface Float<ΔT> {}
@@ -73,6 +80,8 @@ public static partial class main_package
     public partial interface Ints<ΔT> {}
     public partial interface Maps2<ΔT> {}
     public partial interface Maps<ΔT> {}
+    [GoLocalName("NamedAny")] public partial interface NamedAnyᴅ {}
+    public partial interface NamedAnyᴛ1 {}
     public partial interface Number<ΔT> {}
     public partial interface Ordered<ΔT> {}
     public partial interface Seq<ΔT> {}

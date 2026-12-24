@@ -23,6 +23,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 
@@ -1209,14 +1210,15 @@ func applyExportedTypeAliases(results [][2]string, info PackageInfo) {
 
 		typeName := getCoreSanitizedIdentifier(target)
 
-		if isCSharpBuiltinTypeName(target) || strings.HasPrefix(target, "System.") {
+		if isCSharpBuiltinTypeName(target) || isRootedAliasTarget(target) {
 			// A C# BUILT-IN type target (`object` from `type X any`, or a numeric/bool/string
 			// primitive) is NOT a package member — import it BARE, never @-escaped or
 			// go.<pkg>_package.-qualified. crypto's `type PublicKey any` exports "object"; an
 			// importer qualified it to `go.crypto_package.@object`, a nonexistent nested type
 			// (CS0426, crypto/md5 + crypto/internal/boring + every crypto importer). A func alias's
-			// target is the BCL delegate, already rooted (`System.Func<nint, nint>`), and qualifying
-			// it named `go.<pkg>_package.System.Func<…>` in every importer (CS0234).
+			// target is the BCL delegate, already rooted (`System.Func<nint, nint>`, or
+			// `global::System.Func<nint, nint>` from a package with a type System of its own), and
+			// qualifying it named `go.<pkg>_package.System.Func<…>` in every importer (CS0234, CS7000).
 			typeName = target
 		} else if strings.HasPrefix(typeName, "const:") {
 			typeName = strings.TrimPrefix(typeName, "const:")
@@ -1429,12 +1431,15 @@ func loadPackageImplementLines(lines []string, rootPackageName string, importPat
 		for _, pair := range pairs {
 			key := implementRecordKey(rootPackageName, pair[0], pair[1], rootPackageName)
 			importedPointerImplements.Add(key)
+			prefix := ""
 
 			if colliding[adapterGroupKey(pair[0], pair[1])] {
-				if prefix := adapterInterfacePackagePrefix(stripAdapterInterfaceTypeArgs(pair[1])); prefix != "" {
+				if prefix = adapterInterfacePackagePrefix(stripAdapterInterfaceTypeArgs(pair[1])); prefix != "" {
 					importedPointerAdapterPrefixes[key] = prefix
 				}
 			}
+
+			noteImportedImplementRecord(key, importPath, pair[1], prefix)
 
 			if implementRecordNamesForeignInterface(pair[1], importPath) {
 				importedForeignInterfaceImplementKeys.Add(key)
@@ -1454,7 +1459,9 @@ func loadPackageImplementLines(lines []string, rootPackageName string, importPat
 		packageLock.Lock()
 
 		for _, pair := range pairs {
-			importedOpenPointerImplements.Add(implementRecordKey(rootPackageName, pair[0], pair[1], rootPackageName))
+			key := implementRecordKey(rootPackageName, pair[0], pair[1], rootPackageName)
+			importedOpenPointerImplements.Add(key)
+			noteImportedImplementRecord(key, importPath, pair[1], "")
 		}
 
 		packageLock.Unlock()
@@ -1472,6 +1479,7 @@ func loadPackageImplementLines(lines []string, rootPackageName string, importPat
 		for _, pair := range pairs {
 			key := implementRecordKey(rootPackageName, pair[0], pair[1], rootPackageName)
 			importedValueImplements.Add(key)
+			noteImportedImplementRecord(key, importPath, pair[1], "")
 
 			if implementRecordNamesForeignInterface(pair[1], importPath) {
 				importedForeignInterfaceImplementKeys.Add(key)
@@ -1985,8 +1993,18 @@ func implementRecordKey(declaringPackageName string, csTypeName string, ifaceNam
 // stays accepted, as before (SameNamePackageInterface: a `slog` package's Handler implementing
 // log/slog.Handler). The key keeps its spelling, and nothing changes where the names differ.
 //
-// Named residual: two FOREIGN packages that share the declaring package's name still compose one key.
+// Two packages of one name on the STRUCT's side compose one key as well, and so do two on the interface's side where
+// neither is the declaring package. The AWS SDK's aws/transport/http and smithy-go's transport/http are both `package
+// http`, both declare ResponseError, and only the first converts its own to an error; a package importing both cast
+// smithy's to smithyhttp.ResponseErrorжerror, which nothing declares (CS0426). filippo.io/hpke/crypto declares its own
+// Encapsulator beside the standard library's crypto.Encapsulator, which crypto/mlkem's keys record. So the records
+// behind the key are asked first (importedImplementRecords): one of them has to be written by the type's own package,
+// for this interface. Only where a record's package is not known does the spelling below decide.
 func implementRecordKeyNamesAnotherPackage(declaringPkg *types.Package, interfaceType types.Type, key string) bool {
+	if _, known, found := importedImplementRecordFor(declaringPkg, interfaceType, key); known {
+		return !found
+	}
+
 	ifaceNamed, ok := types.Unalias(interfaceType).(*types.Named)
 
 	if !ok || declaringPkg == nil {
@@ -2001,6 +2019,124 @@ func implementRecordKeyNamesAnotherPackage(declaringPkg *types.Package, interfac
 
 	// Every caller reads the key sets under packageLock already, so this does not take it.
 	return !importedForeignInterfaceImplementKeys.Contains(key)
+}
+
+// importedImplementRecord is what an imported GoImplement record says beyond its key (importedImplementRecords).
+type importedImplementRecord struct {
+	importPath     string // the declaring package, whose record it is; empty where the loader does not know it
+	interfaceClass string // the interface's package class as spelled, `crypto_package`; empty for an own or universe one
+	adapterPrefix  string // what the declaring package's generator put before the interface in the adapter's name
+}
+
+// noteImportedImplementRecord adds a record to importedImplementRecords once. Callers hold packageLock.
+func noteImportedImplementRecord(key, importPath, interfaceName, adapterPrefix string) {
+	record := importedImplementRecord{
+		importPath:     resolveGorootVendoredPath(importPath),
+		interfaceClass: recordedInterfaceClass(interfaceName),
+		adapterPrefix:  adapterPrefix,
+	}
+
+	if importedImplementRecords == nil {
+		importedImplementRecords = make(map[string][]importedImplementRecord)
+	}
+
+	if !slices.Contains(importedImplementRecords[key], record) {
+		importedImplementRecords[key] = append(importedImplementRecords[key], record)
+	}
+}
+
+// recordedInterfaceClass returns the package class a record's interface is spelled under, the root namespace and the
+// type arguments left out: `crypto_package` of `go.crypto_package.Encapsulator`. A bare name has none.
+func recordedInterfaceClass(interfaceName string) string {
+	name, _, _ := strings.Cut(strings.TrimPrefix(interfaceName, "global::"), "<")
+	parts := strings.Split(name, ".")
+
+	for i, part := range parts {
+		if strings.HasSuffix(part, PackageSuffix) {
+			return strings.Join(parts[:i+1], ".")
+		}
+	}
+
+	return ""
+}
+
+// importedImplementRecordFor looks for the record behind key that declaringPkg itself wrote for interfaceType. known is
+// false where no record of the key says who wrote it, and then nothing is concluded. Callers hold packageLock.
+func importedImplementRecordFor(declaringPkg *types.Package, interfaceType types.Type, key string) (record importedImplementRecord, known bool, found bool) {
+	if declaringPkg == nil {
+		return record, false, false
+	}
+
+	records := importedImplementRecords[key]
+	declaringPath := resolveGorootVendoredPath(declaringPkg.Path())
+
+	for _, candidate := range records {
+		if candidate.importPath == "" {
+			return record, false, false
+		}
+	}
+
+	for _, candidate := range records {
+		if candidate.importPath == declaringPath && candidate.namesInterfaceOf(interfaceType) {
+			return candidate, true, true
+		}
+	}
+
+	return record, len(records) > 0, false
+}
+
+// namesInterfaceOf reports whether the record's interface can be interfaceType: a bare one is the declaring package's
+// own or the universe's, and a qualified one is spelled from the root namespace or from a namespace the declaring
+// package stands in.
+func (record importedImplementRecord) namesInterfaceOf(interfaceType types.Type) bool {
+	named, ok := types.Unalias(interfaceType).(*types.Named)
+
+	if !ok || named.Obj().Pkg() == nil {
+		return true
+	}
+
+	interfacePkg := named.Obj().Pkg()
+	interfacePath := resolveGorootVendoredPath(interfacePkg.Path())
+
+	if record.interfaceClass == "" {
+		return interfacePath == record.importPath
+	}
+
+	plain := func(class string) string { return strings.ReplaceAll(class, "@", "") }
+	class := plain(convertImportPathToNamespace(interfacePath, PackageSuffix))
+	spelled := plain(record.interfaceClass)
+
+	if spelled == class || spelled == RootNamespace+"."+class {
+		return true
+	}
+
+	// The class of a package whose name is not its path's last element, where the import graph does not hold it.
+	if namespace, _, nested := cutLast(class, "."); nested && spelled == RootNamespace+"."+namespace+"."+plain(interfacePkg.Name())+PackageSuffix {
+		return true
+	}
+
+	declaring := plain(convertImportPathToNamespace(record.importPath, PackageSuffix))
+
+	for namespace, _, nested := cutLast(declaring, "."); nested || namespace != ""; namespace, _, nested = cutLast(namespace, ".") {
+		if namespace+"."+spelled == class {
+			return true
+		}
+
+		if !nested {
+			break
+		}
+	}
+
+	return false
+}
+
+// cutLast slices s around the last sep, as strings.Cut does around the first.
+func cutLast(s, sep string) (before, after string, found bool) {
+	if i := strings.LastIndex(s, sep); i >= 0 {
+		return s[:i], s[i+len(sep):], true
+	}
+
+	return s, "", false
 }
 
 // implementRecordNamesForeignInterface reports whether an imported GoImplement record's interface

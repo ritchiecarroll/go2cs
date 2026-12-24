@@ -216,6 +216,9 @@ public class CrossPackagePromotedForwarderTests
             {
                 [GoPromoted(Depth = 1)] public static int M(this xa_package.Wrap w) => 0;
 
+                // A forwarder is public whatever the Go name says, so another package's build sees this one.
+                [GoPromoted(Depth = 1)] public static int seal(this xa_package.Wrap w) => 0;
+
                 // The unmarked box shim beside the forwarder: a promotion too, never a method Wrap declares.
                 public static int M(this ж<xa_package.Wrap> Ꮡw) => 0;
             }
@@ -472,6 +475,29 @@ public class CrossPackagePromotedForwarderTests
                 {
                     public partial ref xa_package.BoxWrap BoxWrap { get; }
                     internal partial ref localDeeper localDeeper { get; }
+                }
+
+                // xa's seal, which Wrap promotes, and this package's own, one level further down: two methods in Go.
+                [GoType] partial struct sealing
+                {
+                }
+
+                internal static int seal(this sealing s) => 1;
+
+                [GoType] partial struct localSealing
+                {
+                    internal partial ref sealing sealing { get; }
+                }
+
+                [GoType] partial struct localSealingDeep
+                {
+                    internal partial ref localSealing localSealing { get; }
+                }
+
+                [GoType] partial struct SealBoth
+                {
+                    internal partial ref localSealingDeep localSealingDeep { get; }
+                    public partial ref xa_package.Wrap Wrap { get; }
                 }
 
                 // OverM's field M and Foreign's method M, both one level down: Go selects neither.
@@ -1144,6 +1170,15 @@ public class CrossPackagePromotedForwarderTests
         string generated = GeneratedFor(GenerateClean(Consumer), "OverFieldTie");
 
         Assert.IsFalse(generated.Contains("target.Foreign.M()"), $"OverFieldTie promotes no M\n{generated}");
+    }
+
+    // An unexported method is its package's own: xa's seal, shallower, hides none of this package's of the same spelling.
+    [TestMethod]
+    public void AnotherPackagesUnexportedMethodHidesNone()
+    {
+        string generated = GeneratedFor(GenerateClean(Consumer), "SealBoth");
+
+        StringAssert.Contains(generated, " seal(this global::go.main_package.SealBoth target) => target.localSealingDeep.seal();", generated);
     }
 
     // Tie's embeds tie for M, so Tie has none, and its mark says so: the tie hides an M as deep or deeper, another

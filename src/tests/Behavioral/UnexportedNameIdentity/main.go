@@ -152,6 +152,12 @@ type overShelf struct {
 	lib.Sealed
 }
 
+type belowValue struct{ value }
+type besideWrapped struct {
+	belowValue
+	lib.Wrapped
+}
+
 func main() {
 	v := lib.V{Name: "v"}
 	o := own{v}
@@ -216,6 +222,14 @@ func main() {
 
 	over := overShelf{shelf{halfPlain{inner{lib.V{Name: "deep"}}}, both.Own}, v}
 	fmt.Println(lib.Ask(over), "|", mid.Ask(over), "|", ask(over), "|", lib.Ask(&over), "|", mid.Ask(&over), "|", ask(&over))
+
+	// Another package's unexported method neither hides nor ties with one of this package's.
+	wrapped := besideWrapped{belowValue{value{}}, lib.NewWrapped("wrapped")}
+	fmt.Println(wrapped.seal(), "|", lib.Ask(wrapped), "|", mid.Ask(wrapped), "|", ask(wrapped), "|", lib.Ask(&wrapped), "|", ask(&wrapped))
+	fmt.Println(mid.Direct())
+	two := mid.NewBoth("two")
+	fmt.Println(lib.Ask(two), "|", mid.Ask(two), "|", ask(two), "|", lib.Ask(&two), "|", mid.Ask(&two))
+	fmt.Println(lib.Ask(mid.BothCounter{}), "|", mid.Ask(mid.BothCounter{}), "|", lib.Ask(&mid.BothCounter{}), "|", mid.Ask(&mid.BothCounter{}))
 
 	// Mid's types, converted here.
 	show("mid.Own", mid.Own{Sealed: v}, &mid.Own{Sealed: v})

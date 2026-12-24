@@ -873,7 +873,7 @@ partial struct divWWTestsᴛ1 /*dyn*/ {
 }
 internal static slice<divWWTestsᴛ1> divWWTests = [
     new(unchecked((nuint)(/* _M >> 1 */ 9223372036854775807UL)), 0, _M, unchecked((nuint)(/* _M >> 1 */ 9223372036854775807UL)), unchecked((nuint)(/* _M >> 1 */ 9223372036854775807UL))),
-    new(_M - (4611686018427387904L), _M, (global::go.math.big_package.Word)((nuint)3 << (int)(_W - 2)), _M, _M - (4611686018427387904L))
+    new((global::go.math.big_package.Word)(unchecked((nuint)(13835058055282163711UL))), _M, (global::go.math.big_package.Word)((nuint)3 << (int)(_W - 2)), _M, (global::go.math.big_package.Word)(unchecked((nuint)(13835058055282163711UL))))
 ];
 
 internal static UntypedInt testsNumber => /* 1 << 16 */ 65536;

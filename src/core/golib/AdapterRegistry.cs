@@ -78,7 +78,7 @@ namespace go;
     /// <param name="adapterDefinition">The adapter's generic type definition, of the struct's own type parameters.</param>
     /// <remarks>
     /// Only an adapter with a member that golib cannot find among the struct's methods is registered: an unexported method
-    /// of another package's interface, promoted beside a method of the same name. A lookup that misses closes it.
+    /// of another package's interface. A lookup that misses closes it.
     /// </remarks>
     public static void RegisterOpen(Type structDefinition, Type interfaceType, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] Type adapterDefinition)
     {

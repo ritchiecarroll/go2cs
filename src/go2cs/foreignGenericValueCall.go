@@ -40,6 +40,12 @@ func (v *Visitor) foreignValuePositions(fn *types.Func, instance types.Instance)
 // witnessed S has no C# clause and holds any value, so `lib.Name(s)` takes the interface form as a value type does:
 //
 //	lib.Name<fmt.Stringer>(((any)(s).OrTypedNilOf())?._<fmt.Stringer>())
+//
+// So does a type parameter whose own constraint does not lead to the callee's in C# (typeParamConvertsDynamically): it has a
+// pointer term, or writes the method out, which declares an interface of its own. So does an interface with the methods of
+// the callee's constraint that is not one of its C# bases:
+//
+//	hand.Written<hand.Written_S>(fmt_StringerᴠWritten_S.ᐧFrom(s))
 func (v *Visitor) foreignValuePositionsIn(fn *types.Func, instance types.Instance, clauseDropped func(*types.TypeParam) bool) map[int]types.Type {
 	signature, ok := fn.Origin().Type().(*types.Signature)
 
@@ -54,10 +60,20 @@ func (v *Visitor) foreignValuePositionsIn(fn *types.Func, instance types.Instanc
 
 		instantiated := shapeWitnessInstantiatedConstraint(typeParam, instance.TypeArgs)
 		argTypeParam, isTypeParam := types.Unalias(typeArg).(*types.TypeParam)
-		witnessed := isTypeParam && clauseDropped(argTypeParam)
+
+		// An interface, or a type parameter's constraint, that leads to the callee's by its own C# bases satisfies the clause.
+		based := !isTypeParam && types.IsInterface(typeArg) && interfaceHasCSBase(typeArg, instantiated, 0)
+
+		if isTypeParam {
+			_, pointerCore := pointerCoreConstraint(argTypeParam)
+			based = !pointerCore && interfaceHasCSBase(argTypeParam.Constraint(), instantiated, 0)
+		}
+
+		dynamic := isTypeParam && (clauseDropped(argTypeParam) || !based && v.typeParamConvertsDynamically(argTypeParam, instantiated))
+		adapted := !isTypeParam && !based && types.IsInterface(typeArg) && v.interfaceElementTakesAdapter(instantiated, typeArg)
 
 		// A type whose own package implements the interface needs no adapter, and satisfies the clause as it is.
-		if !witnessed && !shapeWitnessTakesValuePair(v.pkg, typeArg, instantiated) || shapeWitnessed(fn.Origin(), i) {
+		if !dynamic && !adapted && !shapeWitnessTakesValuePair(v.pkg, typeArg, instantiated) || shapeWitnessed(fn.Origin(), i) {
 			continue
 		}
 
@@ -78,7 +94,7 @@ func (v *Visitor) foreignValuePositionsIn(fn *types.Func, instance types.Instanc
 		}
 
 		// So does one whose record this package has read.
-		if probe := TempVarMarker + "probe"; !witnessed && !isAdapterWrap(v.convertToInterfaceType(constraint, typeArg, probe), probe) {
+		if probe := TempVarMarker + "probe"; !dynamic && !isAdapterWrap(v.convertToInterfaceType(constraint, typeArg, probe), probe) {
 			continue
 		}
 

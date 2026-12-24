@@ -517,6 +517,27 @@ func mapCoreOf(t types.Type) *types.Map {
 	return mapType
 }
 
+// mapStoreKey renders key as the key of a store into a map of type mapType that is not written between brackets, a nested
+// map's `m[k1].Set(key, …)`, with every conversion that convIndexExpr gives the key of `m[key] = v`: a pointer's box, an
+// interface's adapter, and an untyped constant's default type under an `any` key.
+func (v *Visitor) mapStoreKey(mapType *types.Map, key ast.Expr) string {
+	contexts := v.appendRhsPtrContext(nil, key)
+
+	if types.Identical(mapType.Key(), types.NewInterfaceType(nil, nil)) {
+		contexts = []ExprContext{anyBoxedStringLitContext()}
+	}
+
+	rendered := v.convExpr(key, v.emptyInterfacePointerContexts(mapType.Key(), key, contexts))
+
+	if keyIsInterface, keyIsEmptyInterface := isInterface(mapType.Key()); keyIsInterface && !keyIsEmptyInterface {
+		rendered = v.convertToInterfaceType(mapType.Key(), v.getType(key, false), rendered)
+	}
+
+	rendered = v.boxUntypedConstAsDefaultType(mapType.Key(), key, rendered)
+
+	return v.boxPointerIntoEmptyInterface(mapType.Key(), key, rendered)
+}
+
 // mapReadShapedZero renders the CALL-SITE zero factory a map READ must supply when the map's
 // ELEMENT type's Go zero value carries run-time SHAPE its C# type does not — a fixed-size array,
 // whose Go length lives only in the constructed `array<T>` instance. Returns "" for every other

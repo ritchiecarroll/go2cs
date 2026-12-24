@@ -791,7 +791,7 @@ names and is spelled with them at the use (`boxed._<asserts_type<T>>(ᐧ)`):
 ```
 <!-- source: src/tests/Behavioral/LocalTypeOpenForms/LocalTypeOpenForms.cs.target:26 -->
 ```csharp
-internal static T Get<T>(this embeds_holder<T> recvᴛ) => recvᴛ.accessor.Get();
+[global::go.GoPromoted(Depth = 1)] internal static T Get<T>(this embeds_holder<T> recvᴛ) => recvᴛ.accessor.Get();
 ```
 A field of a local type reached through a pointer (`p.R = other` where `p := &o`) records the type's definition,
 `[assembly: GoFieldAccess(typeof(fields_pair<>))]`. (Guarded by `LocalTypeOpenForms`, output-compared against

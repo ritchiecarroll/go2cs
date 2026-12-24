@@ -57,7 +57,6 @@ using static go.main_package;
 [assembly: GoImplement<hiddenBelow, go.CrossPackageInterfaceDepth.lib_package.Namer>(Promoted = true)]
 [assembly: GoImplement<hiddenBelow, go.CrossPackageInterfaceDepth.lib_package.Namer>]
 [assembly: GoImplement<outer, go.CrossPackageInterfaceDepth.lib_package.Namer>(Pointer = true)]
-[assembly: GoImplement<outer, go.CrossPackageInterfaceDepth.lib_package.Namer>(Promoted = true)]
 [assembly: GoImplement<outer, go.CrossPackageInterfaceDepth.lib_package.Namer>]
 [assembly: GoImplement<pointerBelow, go.CrossPackageInterfaceDepth.lib_package.Namer>(Pointer = true)]
 [assembly: GoImplement<pointerBelow, go.CrossPackageInterfaceDepth.lib_package.Namer>]
@@ -78,7 +77,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA8c2ICAAC1eooIACQiCooKCgoKCgoKCgoKCgoKCgoKCgoKCloKC")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA8c2ICAADFeooIACQiCooKCgoKCgoKCgoKCgoKCgoKCgoKCloKC")]
 // </GoSourcePositionMaps>
 
 namespace go;

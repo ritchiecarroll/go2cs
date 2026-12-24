@@ -70,6 +70,12 @@ var keywords = hashset.NewHashSet([]string{
 	// need a RENAME, see `reserved`. csBannedTypeAndAliasNames_test.go holds every case.)
 	"required", "scoped",
 
+	// `await` is a C# contextual keyword inside an async method, where a name so spelled is refused (CS4003) or read as
+	// the operator (CS1525). Go code converts to plain methods, but the twin go2cs-gen writes of a function that waits
+	// (GoTwinsFor) is async and copies its names. The '@' escape is valid in every position. Guarded by the behavioral
+	// test AwaitName, run with --mn.
+	"await",
+
 	// These C# keywords are Go keywords too. A Go identifier can never be a Go keyword, so escaping
 	// them changes no identifier's spelling. They still arrive as import-path ELEMENTS, which are
 	// directory names: the namespace a package declares and the namespace its consumers import are

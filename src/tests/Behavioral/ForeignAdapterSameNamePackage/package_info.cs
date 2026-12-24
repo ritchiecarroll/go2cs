@@ -37,6 +37,7 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<go.encoding.json_package.Marshaler, go.ForeignAdapterSameNamePackage.json_package.Marshaler>]
 [assembly: GoImplement<go.encoding.json_package.RawMessage, go.ForeignAdapterSameNamePackage.json_package.Marshaler>(Pointer = true)]
 [assembly: GoImplement<go.encoding.json_package.RawMessage, go.ForeignAdapterSameNamePackage.json_package.Marshaler>]
 // </InterfaceImplementations>
@@ -52,7 +53,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAomgoKWgoKWgpSCloKC")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAsogoKWgoKWgpSCloKCloKUgoKCloKCgg==")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -87,6 +88,7 @@ public static partial class main_package
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸForeignAdapterSameNamePackageꓸjson() => builtin.initPackage(typeof(ForeignAdapterSameNamePackage.json_package));
     [GoInit] internal static void initᴛᴛimportꓸencodingꓸjson() => builtin.initPackage(typeof(encoding.json_package));
+    [GoInit] internal static void initᴛᴛimportꓸencodingꓸxml() => builtin.initPackage(typeof(encoding.xml_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     // </ImportInitializers>
 }

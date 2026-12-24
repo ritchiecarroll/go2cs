@@ -52,6 +52,7 @@ internal static partial void run() {
 
 internal static void main() {
     run();
+    threeIndex();
 }
 
 } // end main_package

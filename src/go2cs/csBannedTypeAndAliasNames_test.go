@@ -57,3 +57,30 @@ func TestCSBannedTypeAndAliasNamesAreEscaped(t *testing.T) {
 		}
 	}
 }
+
+// Another package's alias, `package record; type A = map[string]T`, is recorded under the package's bare name and
+// declared as `recordꓸA`. An expression writes the qualifier with '@', so the literal `record.A{…}` found no alias and named
+// a member that the package class does not have (CS0426). 1.26.11.1, which wrote the qualifier bare, found it.
+func TestAnAliasOfAPackageWithAReservedNameIsFoundFromAnExpression(t *testing.T) {
+	saved := importedTypeAliases
+	defer func() { importedTypeAliases = saved }()
+
+	importedTypeAliases = map[string]string{}
+
+	for _, name := range []string{"record.A", "union.A", "@event.A"} {
+		importedTypeAliases[name] = "go.map<go.@string, nint>"
+	}
+
+	for _, arm := range []struct{ name, want string }{
+		{"@record.A", "recordꓸA"},
+		{"@union.A", "unionꓸA"},
+		{"record.A", "recordꓸA"},
+		{"@event.A", "@eventꓸA"},
+		{"@record.T", "@record.T"},
+		{"@other.A", "@other.A"},
+	} {
+		if got := getAliasedTypeName(arm.name); got != arm.want {
+			t.Errorf("%s: %s, want %s", arm.name, got, arm.want)
+		}
+	}
+}

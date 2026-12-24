@@ -179,7 +179,7 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
         m_array = AllocationCounter.NewArray<T>(length);
         m_length = length;
 
-        if (GoTypeArgZero.IsBuilt<T>())
+        if (RuntimeHelpers.IsReferenceOrContainsReferences<T>() && GoTypeArgZero.IsBuilt<T>())
             GoTypeArgZero.Fill<T>(m_array);
     }
 
@@ -189,7 +189,7 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
         m_array = AllocationCounter.NewArray<T>(length);
         m_length = (int)length;
 
-        if (GoTypeArgZero.IsBuilt<T>())
+        if (RuntimeHelpers.IsReferenceOrContainsReferences<T>() && GoTypeArgZero.IsBuilt<T>())
             GoTypeArgZero.Fill<T>(m_array);
     }
 
@@ -199,7 +199,7 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
         m_array = AllocationCounter.NewArray<T>(length);
         m_length = (int)length;
 
-        if (GoTypeArgZero.IsBuilt<T>())
+        if (RuntimeHelpers.IsReferenceOrContainsReferences<T>() && GoTypeArgZero.IsBuilt<T>())
             GoTypeArgZero.Fill<T>(m_array);
     }
 
@@ -458,7 +458,7 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
             if (source is not null and not ж<array<T>> && GoReflect.PointeeArrayDims(source) is { Length: > 1 } dims && length <= product(dims))
                 return new RefusedArrayBox<array<T>>(source, [length, .. inner]);
 
-            if (ReinterpretAliasing.UltimateRoot(p) is ElemRefBox<array<T>> row && row.TryGetElementStorage(out array<T>[]? rows, out nint first) &&
+            if (ReinterpretAliasing.UltimateRoot(p) is ж<array<T>> row && row.TryGetElementStorage(out array<T>[]? rows, out nint first) &&
                 length <= (rows.Length - first) * available)
             {
                 return new RefusedArrayBox<array<T>>(row, [length, .. inner]);
@@ -1473,7 +1473,7 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
         array.AsSpan(0, Math.Min(array.Length, length)).CopyTo(padded);
 
         // `[3]T{x}` in generic code: the elements the literal leaves out, a sparse one's gaps included.
-        if (GoTypeArgZero.IsBuilt<T>())
+        if (RuntimeHelpers.IsReferenceOrContainsReferences<T>() && GoTypeArgZero.IsBuilt<T>())
             GoTypeArgZero.Fill<T>(padded);
 
         return new array<T>(padded);
@@ -1551,7 +1551,7 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
         T[] elements = AllocationCounter.Materialize(source);
 
         // The gaps of `[3]T{2: x}` in generic code.
-        if (GoTypeArgZero.IsBuilt<T>())
+        if (RuntimeHelpers.IsReferenceOrContainsReferences<T>() && GoTypeArgZero.IsBuilt<T>())
             GoTypeArgZero.Fill<T>(elements);
 
         return new array<T>(elements);

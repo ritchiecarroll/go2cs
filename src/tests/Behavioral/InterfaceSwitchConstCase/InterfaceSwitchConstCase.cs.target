@@ -383,6 +383,8 @@ internal static void main() {
     foreach (var (_, u) in range(slice<nuint>([0xffffffffU, unchecked((nuint)0x100000000UL), 3]))) {
         fmt.Println(" ", u, edgeU(u));
     }
+
+    interfaceLabels();
 }
 
 internal static UntypedInt big => 3;
@@ -492,6 +494,149 @@ internal static @string edgeU(nuint u) {
     }}
 
     return "none";
+}
+
+partial interface number {
+    nint sign();
+}
+
+partial struct real /*num:float64*/;
+
+internal static nint sign(this real f) { return (nint)f; }
+
+partial struct count /*num:nint*/;
+
+internal static nint sign(this count c) { return (nint)c; }
+
+partial struct pair {
+    internal nint a, b;
+}
+
+internal static nint sign(this ref pair p) { return p.a; }
+
+internal static number zero = ((real)0D);
+internal static number three = ((count)3);
+internal static ж<pair> shared = Ꮡ(new pair(1, 2));
+internal static number first = new pairжnumber(shared);
+internal static number none = new pairжnumber(((ж<pair>)nil));
+internal static number empty;
+internal static any word = (@string)"three";
+internal static any width = (int64)3;
+
+internal static number label(@string name) {
+    fmt.Print(name, " ");
+
+    if (name == "zero"u8) {
+        return zero;
+    }
+
+    return three;
+}
+
+internal static @string realTag(real f) {
+    switch (f) {
+    case var ᴛ when AreEqual(ᴛ, three): {
+        return "three";
+    }
+    case var ᴛ when AreEqual(ᴛ, zero): {
+        return "zero";
+    }
+    default: {
+        return "other";
+    }}
+
+}
+
+internal static @string countTag(count c) {
+    switch (c) {
+    case var ᴛ when AreEqual(ᴛ, zero) || AreEqual(ᴛ, empty): {
+        return "zero or empty";
+    }
+    case var ᴛ when ᴛ == (count)(7) || AreEqual(ᴛ, three): {
+        return "seven or three";
+    }}
+
+    return "other";
+}
+
+internal static @string pointerTag(ж<pair> p) {
+    switch (p) {
+    case var ᴛ when AreEqual(ᴛ, first): {
+        return "first";
+    }
+    case var ᴛ when AreEqual(ᴛ, none): {
+        return "none";
+    }
+    case var ᴛ when AreEqual(ᴛ, empty): {
+        return "empty";
+    }}
+
+    return "other";
+}
+
+internal static @string /*out*/ otherTags(@string s, nint i, int64 w) {
+    @string @out = default;
+
+    switch (ᐧ) {
+    case {} when AreEqual(s, width): {
+        @out += "width "u8;
+        break;
+    }
+    case {} when AreEqual(s, word): {
+        @out += "word "u8;
+        break;
+    }
+    default: {
+        @out += "other "u8;
+        break;
+    }}
+
+    switch (i) {
+    case var ᴛ when AreEqual(ᴛ, width): {
+        @out += "width "u8;
+        break;
+    }
+    default: {
+        @out += "other "u8;
+        break;
+    }}
+
+    var matchᴛ1 = false;
+    if (AreEqual(w, word)) { matchᴛ1 = true;
+        @out += "word"u8;
+    }
+    else if (AreEqual(w, width)) {
+        @out += "width"u8;
+        fallthrough = true;
+    }
+    if (fallthrough || !matchᴛ1 && w is 4) { matchᴛ1 = true;
+        @out += " four"u8;
+    }
+
+    return @out;
+}
+
+internal static void interfaceLabels() {
+    fmt.Println(realTag(0D), realTag(3D), realTag(1D));
+    fmt.Println(countTag(0), countTag(3), countTag(7), countTag(1));
+    fmt.Println(pointerTag(shared), pointerTag(nil), pointerTag(Ꮡ(new pair(1, 2))));
+    fmt.Println(otherTags("three", 3, 3));
+    fmt.Println(otherTags("four", 4, 4));
+
+    switch (((count)3)) {
+    case var ᴛ when AreEqual(ᴛ, label("zero")): {
+        fmt.Println("zero");
+        break;
+    }
+    case var ᴛ when AreEqual(ᴛ, label("three")): {
+        fmt.Println("three");
+        break;
+    }
+    case var ᴛ when AreEqual(ᴛ, label("never")): {
+        fmt.Println("never");
+        break;
+    }}
+
 }
 
 } // end main_package

@@ -179,11 +179,14 @@ public static ж<Type> synthType(System.Type? st, nint[]? arrayDims, nint[]?[]? 
     // and both are one Go type. quad answers its own length from its own marker when Elem() builds it, so the cut is
     // the one spelling every route reaches (GoReflect.OwnArrayDims).
     arrayDims = GoReflect.OwnArrayDims(st, arrayDims);
-    // A defined map's KEY lengths and a defined func's PARAMETER lengths are type-level too (R-NADIM-ELEM): the
-    // wrapper's [GoMapKeyDims] and the delegate's own Invoke [GoArrayDims], read when no cargo arrived, so a nil
-    // or TypeFor route and a value route intern to one descriptor.
+    // A defined map's KEY lengths and a defined func's lengths are type-level too (R-NADIM-ELEM): the wrapper's
+    // [GoMapKeyDims], read when no cargo arrived, and the delegate's own Invoke, so a nil or TypeFor route and a value
+    // route intern to one descriptor. A func's are what the declaration and the value's method state together, since
+    // either can state less: a generic function's method has no length for its type parameter.
     keyDims ??= GoReflect.TypeStampedKeyDims(st);
-    funcParamDims ??= GoReflect.DelegateTypeParamDims(st);
+    (nint[]?[]? declaredParamDims, GoSigDims? declaredSig) = GoReflect.DelegateTypeDims(st);
+    funcParamDims = GoSigDims.UnionDims(funcParamDims, declaredParamDims);
+    funcSig = GoSigDims.Union(declaredSig, funcSig);
     if (keyDims is not null && GoReflect.KeyType(st) is { } keyType) {
         keyDims = GoReflect.ElementArrayDims(keyType, keyDims);
     }

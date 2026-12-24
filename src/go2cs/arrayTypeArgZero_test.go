@@ -243,7 +243,22 @@ func TestUnsizedNewStore(t *testing.T) {
 
 	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
 
-type Box[T any] struct{ n int }
+type Box[T any] struct {
+	n int
+	v T
+}
+
+func (b *Box[T]) Kept() *T {
+	kept := new(T)
+	*kept = b.v
+	return kept
+}
+
+func (b *Box[T]) Fresh(f func() T) *T {
+	fresh := new(T)
+	*fresh = f()
+	return fresh
+}
 
 func (b *Box[T]) Paired(v T) *T {
 	paired := new(T)
@@ -276,9 +291,25 @@ func concrete() *int {
 	return concrete
 }
 
+// A function that carries an array-dims companion, since it is called with an array. The companion's zero stood in front
+// of the pair, so the box held a zero and the store was dropped: every caller read a zero, the int one too.
+func carried[T any](v T) *T {
+	carried := new(T)
+	*carried = v
+	return carried
+}
+
+func apart[T any](v T) *T {
+	free := new(T)
+	println()
+	*free = v
+	return free
+}
+
 func main() {
 	b := &Box[[2]int]{}
 	println(len(*b.Paired([2]int{1, 2})), len(*b.Apart([2]int{3, 4})), *concrete())
+	println(len(*carried([2]int{1, 2})), *carried(5), len(*apart([2]int{1, 2})))
 }
 `)
 
@@ -311,12 +342,17 @@ func main() {
 	mainCs := readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "newstore", "main.cs"))
 
 	for _, want := range []string{
-		"var paired = Ꮡ(v);",
+		"var paired = Ꮡ(v.ΔCopy());", // a copy, as the store writes one: v or what it was read from can change later
+		"var kept = Ꮡ(b.v.ΔCopy());",
+		"var fresh = Ꮡ(f());",
 		"var readsP = @new<T>();",
 		"var apart = @new<T>();",
 		"apart.ValueSlot = v", // v.ΔCopy() at the union with P2's G1 (an extra copy after the entry copy; post-.5)
 		"var concrete = @new<nint>();",
 		"concrete.Value = 1;",
+		"static ж<T> carried<T, Tᴀ>(T v)",
+		"var carried = Ꮡ(v.ΔCopy());",
+		"var free = GoArrayZero.New<T, Tᴀ>();",
 	} {
 		if !strings.Contains(mainCs, want) {
 			t.Errorf("main.cs lacks %q:\n%s", want, mainCs)
