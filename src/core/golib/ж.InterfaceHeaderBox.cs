@@ -46,9 +46,10 @@ namespace go;
 /// the value Data's box holds. A Data word that carries no box, the number reflect hands out (<c>Value.UnsafePointer</c>),
 /// names the box that number resolves to, as reflect.NewAt resolves it, so the header and reflect are one pointer family
 /// (COORD 2026-12-07). A Data word that points at a struct, under a pointer to the type of the node at the struct's
-/// offset 0 (its first field), names that node, as reflect.NewAt resolves it (COORD 2026-12-18). A word this runtime
-/// did not mint, a Data whose value is not of the Type, and a value that does not implement a non-empty source
-/// interface are refused by name.
+/// offset 0 (its first field), names that node, as reflect.NewAt resolves it (COORD 2026-12-18). A Data whose value is of
+/// the Type's own kind, a float64 beside <c>type LNumber float64</c>, is that value under the Type (gopher-lua,
+/// 2026-12-24). A word this runtime did not mint, a Data whose value is not of the Type, and a value that does not
+/// implement a non-empty source interface are refused by name.
 /// </para>
 /// <para>
 /// A FIELD store (<c>e.rtype = r; e.data = d</c>, reflect2's packEFace) commits too: the converter follows it with
@@ -520,6 +521,12 @@ internal sealed class InterfaceHeaderBox<TDst> : ж<TDst>
             if (value is not null && !dynamic.IsInstanceOfType(value) && dataWord is ж<uintptr> { IsNull: false } address &&
                 GoReflect.ResolveNewAtSource(carried, address.Value.Value, dynamic) is IGoReflectPointer node0)
                 value = node0.ReadReflectSlot();
+
+            // Or as a type of the same kind, whose value is the same word: gopher-lua keeps its numbers in a []float64 and stores
+            // an element's address beside the Type word of `type LNumber float64`. An array's length may differ, so it refuses.
+            if (value is not null && !dynamic.IsInstanceOfType(value) && GoReflect.KindOf(dynamic) is var kind && kind != GoReflect.Array &&
+                kind == GoReflect.KindOf(value.GetType()) && GoReflect.TryConvertTo(value, dynamic, out object? named))
+                value = named;
 
             if (value is not null && !dynamic.IsInstanceOfType(value))
                 return $"its Data word holds a {value.GetType().Name} where the Type names {dynamic.Name}";

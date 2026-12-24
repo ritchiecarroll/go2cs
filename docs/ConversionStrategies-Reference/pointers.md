@@ -2362,6 +2362,12 @@ started from (`Pointer.Moved`), so each of these resolves the NUMBER, never that
   rest of the offset inside the sibling.
 - A step that reaches no element is refused by name where an interface header takes it.
 
+**A Data word of the Type's own kind.** Go reads the memory at the Data word as the Type. gopher-lua keeps the numbers that a
+Lua program computes in a `[]float64` and stores the address of one, `header.word = unsafe.Pointer(&page[n])`, beside the Type
+word of `type LNumber float64`. The commit converts such a value to the Type where the two are of one kind, a defined type and
+its underlying type among them. An array is not converted, since its length may differ, and a value of another kind is refused
+by name, or held where only one word was stored.
+
 **A non-empty interface's own header.** Go's first word of a non-empty interface is an `*itab`, not the type. reflect2's
 `IFaceToEFace` reads it through `type iface struct { itab *itab; data unsafe.Pointer }`, with
 `type itab struct { ignore, rtype unsafe.Pointer }`. `InterfaceHeaderBox` serves that shape over a variable of an interface
@@ -2388,7 +2394,7 @@ Guarded by: GolibTests' `InterfaceHeaderBoxTests`, the converter's
 `TestInterfaceHeaderStoresCommitThroughAViewedInterfaceOnly` (the two whole stores commit, and so does a field store; a
 listNode-like struct and a padded shape keep their emission), and the
 behavioral `InterfaceHeaderWords` (reflect agreement for int32, string, a struct, `*T`, a map and nil; typeOf;
-round trips; a pointer pack; against Go). The field stores: `TestInterfaceHeaderFieldStoresCommit` and the behavioral
+round trips; a pointer pack; a Data word of the Type's own kind; against Go), the last with GolibTests' `InterfaceHeaderSameKindTests`. The field stores: `TestInterfaceHeaderFieldStoresCommit` and the behavioral
 `ReflectSliceLinknamePull` (`packEFace` of a pointer, a string, a defined int and a nil pointer; Data before Type; a store over
 another type's value; both words in one statement, through one view or two; through a parameter; against Go). A non-empty
 interface's header and an interface reached through a pointer value: `InterfaceHeaderBoxTests`, GenTests'

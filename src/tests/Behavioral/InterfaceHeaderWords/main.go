@@ -76,6 +76,64 @@ func (ms *messageState) message() *message {
 	return (*message)(unsafe.Pointer(ms))
 }
 
+// gopher-lua's number pool: the header of one interface variable stays a pointer, and storing its Data word alone makes the
+// variable hold the float64 at that address under the number type its Type word names.
+type stringer interface{ String() string }
+
+type number float64
+
+func (n number) String() string { return fmt.Sprint("number ", float64(n)) }
+
+type itabHeader struct {
+	itab unsafe.Pointer
+	word unsafe.Pointer
+}
+
+type pool struct {
+	page     []float64
+	scratch  stringer
+	scratchP *itabHeader
+}
+
+func (p *pool) box(n number) stringer {
+	if cap(p.page) == len(p.page) {
+		p.page = make([]float64, 0, 2)
+	}
+
+	p.page = append(p.page, float64(n))
+	p.scratchP.word = unsafe.Pointer(&p.page[len(p.page)-1])
+	return p.scratch
+}
+
+type (
+	small int32
+	name  string
+	list  []int
+	open  bool
+)
+
+// swapped stores the address data alone beside v's own Type word.
+func swapped(v any, data unsafe.Pointer) any {
+	(*eface)(unsafe.Pointer(&v)).data = data
+	return v
+}
+
+func sameKinds() {
+	p := &pool{scratch: number(0)}
+	p.scratchP = (*itabHeader)(unsafe.Pointer(&p.scratch))
+	a, b, c := p.box(2584), p.box(-1), p.box(3.25)
+	fmt.Println("pool", a, b, c, a == stringer(number(2584)), b.(number)+1)
+
+	n, s, l, t := int32(-7), "text", []int{1, 2, 3}, true
+	fmt.Printf("%#v %#v\n", swapped(small(1), unsafe.Pointer(&n)), swapped(name("a"), unsafe.Pointer(&s)))
+	fmt.Printf("%#v %#v\n", swapped(list{9}, unsafe.Pointer(&l)), swapped(open(false), unsafe.Pointer(&t)))
+
+	// And back: a value of the defined type under the Type word of the plain one.
+	d, e := small(11), number(1.5)
+	fmt.Printf("%#v %#v\n", swapped(int32(1), unsafe.Pointer(&d)), swapped(float64(0), unsafe.Pointer(&e)))
+	fmt.Printf("%#v\n", packEFace(unpackEFace(number(0)).rtype, unsafe.Pointer(&[]float64{0, 8}[1])))
+}
+
 func main() {
 	p := &point{1, 2}
 	m := map[string]int{"a": 1}
@@ -104,4 +162,6 @@ func main() {
 	ms := messageStateOf(mm)
 	ms.atomicMessageInfo = &info{"mi"}
 	fmt.Println("message state", mm.state.atomicMessageInfo.name, ms.message() == mm, ms.message().name)
+
+	sameKinds()
 }
