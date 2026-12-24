@@ -3309,6 +3309,12 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 					paramIsUnsafePtr = true
 				}
 
+				// So is one passed to a parameter of a type parameter's type, `slices.Contains(path, item)` over a []unsafe.Pointer:
+				// C# infers the element from both arguments, and `.Value` made it a uintptr beside the slice's (CS0315).
+				if _, ok := types.Unalias(paramType).(*types.TypeParam); ok {
+					paramIsUnsafePtr = true
+				}
+
 				// A variadic pointer parameter (`...*T`) receives EVERY trailing argument, so the
 				// per-argument box treatment below must apply to all of them — this loop only visits
 				// declared parameters, and argTypeIsPtr's false default left args after the first as
