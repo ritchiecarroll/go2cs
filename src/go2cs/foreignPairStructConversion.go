@@ -11,6 +11,7 @@ package main
 import (
 	"go/ast"
 	"go/types"
+	"slices"
 	"strings"
 
 	"github.com/ritchiecarroll/hashset"
@@ -33,7 +34,8 @@ import (
 // The route is taken only where the function can be written and nothing else already converts:
 //
 //   - both types are declared with a struct type literal. A type written over another named type,
-//     `type Tag locale.Locale`, converts from that base through its own operator and keeps its cast;
+//     `type Tag locale.Locale`, converts to and from that base by its own operator, and two such types
+//     convert through the bases (foreignDefinedStructConversion below);
 //   - neither is generic, and neither is this package's own type (a local side hosts the operator);
 //   - every field is exported. An unexported field of another package is out of this package's
 //     reach in C# as it is by name in Go, and that pair keeps its cast, which names the site;
@@ -53,16 +55,34 @@ func (v *Visitor) foreignPairStructConversion(callExpr *ast.CallExpr) (string, b
 	arg := callExpr.Args[0]
 	target, source := v.foreignLiteralStruct(tv.Type), v.foreignLiteralStruct(v.info.TypeOf(arg))
 
-	if target == nil || source == nil || types.Identical(target, source) {
+	if target == nil || source == nil {
+		return v.foreignDefinedStructConversion(tv.Type, arg)
+	}
+
+	if types.Identical(target, source) {
 		return "", false
 	}
 
+	// The function builds its result from the operand's fields; the copy Go converts is taken where the
+	// result is transferred (structConversionCopy.go).
+	return v.foreignPairFunctionCall(target, source, func() string { return v.convExpr(arg, nil) })
+}
+
+// foreignPairFunctionCall calls the function go2cs-gen writes for the pair, and records the pair for it.
+func (v *Visitor) foreignPairFunctionCall(target, source *types.Named, operand func() string) (string, bool) {
 	functionName, ok := v.foreignPairFunctionName(target)
 
 	if !ok {
 		return "", false
 	}
 
+	v.recordStructConversion(target, source)
+
+	return functionName + "(" + operand() + ")", true
+}
+
+// recordStructConversion records a pair for which go2cs-gen writes the operator, or the function.
+func (v *Visitor) recordStructConversion(target, source *types.Named) {
 	sourceName, targetName := v.getCSharpTypeName(source), v.getCSharpTypeName(target)
 
 	packageLock.Lock()
@@ -77,10 +97,123 @@ func (v *Visitor) foreignPairStructConversion(callExpr *ast.CallExpr) (string, b
 
 	v.recordConversionPackageUsing(source)
 	v.recordConversionPackageUsing(target)
+}
 
-	// The function builds its result from the operand's fields; the copy Go converts is taken where the
-	// result is transferred (structConversionCopy.go).
-	return functionName + "(" + v.convExpr(arg, nil) + ")", true
+// foreignDefinedStructConversion renders a conversion between two struct types of which one is written over
+// a type of another package, `tea.KeyReleaseMsg(k)` with k a `tea.KeyPressMsg`, both `type … Key` there.
+// Neither has an operator for the other, but each converts to and from the type it is written over, so the
+// value goes up to the type both come from and down again, a cast for each step:
+// `(tea.KeyReleaseMsg)(tea.Key)k`. Two types that end at different struct literals have those two converted
+// between, by the pair's function, or by the operator of the one that is this package's own.
+//
+// One step alone is the cast the converter writes anyway. So is a conversion with one of this package's
+// struct literals, whose operator is declared here (go2cs-gen builds the other side through its definitions).
+func (v *Visitor) foreignDefinedStructConversion(targetType types.Type, arg ast.Expr) (string, bool) {
+	up, down := v.structDefinitions(v.info.TypeOf(arg)), v.structDefinitions(targetType)
+
+	if len(up) == 0 || len(down) == 0 {
+		return "", false
+	}
+
+	local := func(named *types.Named) bool { return named.Obj().Pkg() == v.pkg }
+	endsLocal := func(definitions []*types.Named) bool { return local(definitions[len(definitions)-1]) }
+
+	// A type of this package over another package's, `type Mine tea.KeyPressMsg`, has no members here for an operator.
+	overForeign := func(definitions []*types.Named) bool { return local(definitions[0]) && !endsLocal(definitions) }
+
+	if (endsLocal(up) || endsLocal(down)) && !overForeign(up) && !overForeign(down) {
+		return "", false
+	}
+
+	i, j, shared := len(up)-1, len(down)-1, false
+
+	for at, definition := range up {
+		if to := slices.IndexFunc(down, func(other *types.Named) bool { return types.Identical(definition, other) }); to >= 0 {
+			i, j, shared = at, to, true
+			break
+		}
+	}
+
+	if shared && i+j < 2 {
+		return "", false
+	}
+
+	cast := func(converted string, to *types.Named) string {
+		v.recordConversionPackageUsing(to)
+		return "(" + v.getCSharpTypeName(to) + ")" + converted
+	}
+
+	climbed := func() string {
+		converted := v.convExpr(arg, nil)
+
+		if v.needsParentheses(arg) {
+			converted = "(" + converted + ")"
+		}
+
+		for _, definition := range up[1 : i+1] {
+			converted = cast(converted, definition)
+		}
+
+		return converted
+	}
+
+	var converted string
+
+	switch source, target := up[i], down[j]; {
+	case shared:
+		converted = climbed()
+	case !v.isStructLiteralType(source) || !v.isStructLiteralType(target):
+		return "", false
+	case local(source) || local(target):
+		v.recordStructConversion(target, source)
+		converted = cast(climbed(), target)
+	case v.foreignLiteralStruct(source) == nil || v.foreignLiteralStruct(target) == nil:
+		return "", false
+	default:
+		called, ok := v.foreignPairFunctionCall(target, source, climbed)
+
+		if !ok || j == 0 {
+			return called, ok
+		}
+
+		converted = called
+	}
+
+	for j--; j >= 0; j-- {
+		converted = cast(converted, down[j])
+	}
+
+	// Wrapped as every cast is, for a selector or a call after it; a whole expression drops the pair again.
+	return "(" + converted + ")", true
+}
+
+// structDefinitions is t and the named types it is written over, one after the other, down to the one written
+// with a struct literal or the last that can be followed: struct types, none generic. Any other type answers nil.
+func (v *Visitor) structDefinitions(t types.Type) []*types.Named {
+	var definitions []*types.Named
+
+	for t != nil {
+		named, ok := types.Unalias(t).(*types.Named)
+
+		if !ok || named.Obj().Pkg() == nil || named.TypeParams().Len() > 0 || named.TypeArgs().Len() > 0 {
+			break
+		}
+
+		if _, isStruct := named.Underlying().(*types.Struct); !isStruct {
+			break
+		}
+
+		definitions = append(definitions, named)
+		t, _ = writtenTypeSpecRHS(named.Obj())
+	}
+
+	return definitions
+}
+
+// isStructLiteralType reports whether named is written with a struct type literal.
+func (v *Visitor) isStructLiteralType(named *types.Named) bool {
+	rhs, found := writtenTypeSpecRHS(named.Obj())
+	return found && isUnnamedStruct(rhs)
 }
 
 // foreignLiteralStruct returns t as a named struct type one side of a foreign pair can be: declared by
@@ -109,7 +242,7 @@ func (v *Visitor) foreignLiteralStruct(t types.Type) *types.Named {
 		return nil
 	}
 
-	if rhs, found := writtenTypeSpecRHS(obj); !found || !isUnnamedStruct(rhs) {
+	if !v.isStructLiteralType(named) {
 		return nil
 	}
 

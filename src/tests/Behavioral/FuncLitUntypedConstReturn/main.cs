@@ -33,6 +33,24 @@ internal static partial time.Duration wait(Func<nint, time.Duration> backoff) { 
 
 internal static partial void show<T>(Func<nint, T> f) { fmt.Printf("%T %v\n"u8, (f).OrTypedNilFunc(), (f(1)).OrTypedNilOf()); }
 
+internal static @string kind(any v) {
+    switch (v.type()) {
+    case nint: {
+        return "int";
+    }
+    case time.Duration: {
+        return "duration";
+    }
+    case int32: {
+        return "int32";
+    }
+    case int64: {
+        return "int64";
+    }}
+
+    return "other";
+}
+
 internal static void main() {
     var maxFn = [GoFunc("main.func1")] rune (rune _) => maxRune;
     fmt.Println(apply(maxFn, 'a'));
@@ -131,7 +149,75 @@ internal static void main() {
     show(third);
     var halved = [GoFunc("main.func19")] ratio (nint _) => halfConst;
     show(halved);
-    var mixed = [GoFunc("main.func20")] (nint n) => {
+
+    var sum = [GoFunc("main.func20")] nint (nint _) => 1 + 2;
+    show(sum);
+    var bits = [GoFunc("main.func21")] int64 (nint _) => (int64)1 << 3;
+    show(bits);
+    var paren = [GoFunc("main.func22")] nuint (nint _) => (4);
+    show(paren);
+    var letter = [GoFunc("main.func23")] nint (nint _) => (rune)'a' + 1;
+    show(letter);
+    var hours = [GoFunc("main.func24")] time.Duration (nint _) => 2 * 3;
+    show(hours);
+    var share = [GoFunc("main.func25")] ratio (nint _) => 1D / 2.0D;
+    show(share);
+    var wave = [GoFunc("main.func26")] complex64 (nint _) => 2F;
+    show(wave);
+    var shifted = [GoFunc("main.func27")] float32 (nint _) => 1 << 3;
+    show(shifted);
+    fmt.Println(kind(sum(1)), kind(hours(1)), kind(bits(1)));
+    var quotient = [GoFunc("main.func28")] float64 (nint _) => 3 / 2;
+    show(quotient);
+    var rest = [GoFunc("main.func29")] float32 (nint _) => 7 % 4 - 3 / 2;
+    show(rest);
+    var flipped = [GoFunc("main.func30")] float64 (nint _) => ~7;
+    show(flipped);
+    var either = [GoFunc("main.func31")] float32 (nint n) => {
+        if (n > 1) {
+            return 7 / 2;
+        }
+        return -(5 / 3);
+    };
+    show(either);
+    fmt.Println(kind(quotient(1)), kind(rest(1)), kind(flipped(1)), kind(either(1)));
+    var narrow = [GoFunc("main.func32")] (nint _) => (uint8)(1 + 2);
+    show(narrow);
+    var quarter = [GoFunc("main.func33")] (nint _) => 1D / 4.0D;
+    show(quarter);
+    var plus = [GoFunc("main.func34")] (nint _) => 3 / 2 + 4D;
+    show(plus);
+    var twice = [GoFunc("main.func35")] (nint _) => 2 * time.Second;
+    show(twice);
+    var port = [GoFunc("main.func36")] uint16 (nint n) => {
+        if (n > 1) {
+            return (uint16)n;
+        }
+        return 80;
+    };
+    show(port);
+    var mask = [GoFunc("main.func37")] uint32 (nint n) => {
+        if (n > 1) {
+            return (uint32)n;
+        }
+        return (1 << 4) - 1;
+    };
+    show(mask);
+    var tag = [GoFunc("main.func38")] mark (nint n) => {
+        if (n > 1) {
+            return (mark)(rune)n;
+        }
+        return (rune)'m';
+    };
+    show(tag);
+    var part = [GoFunc("main.func39")] ratio (nint n) => {
+        if (n > 1) {
+            return (ratio)(float64)n;
+        }
+        return 0.25D;
+    };
+    show(part);
+    var mixed = [GoFunc("main.func40")] (nint n) => {
         if (n > 1) {
             return (level)n;
         }

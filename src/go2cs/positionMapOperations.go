@@ -1273,17 +1273,12 @@ func (v *Visitor) goSourceIdentity(outputFileName string) string {
 }
 
 // mainModuleSourceIdentity spells a source by the module that holds it, `<module path>@/<path in module>`: the
-// nearest go.mod above it names the module, and the rest is the source's path below that go.mod. False when no
-// go.mod is found or it names no module.
+// nearest go.mod above it names the module, and the rest is the source's path below that go.mod. A module a `replace` or the
+// vendor folder supplies has the version it is required at too, `<module path>@<version>/<path in module>`, as -trimpath
+// writes it. False when no go.mod is found or it names no module.
 func mainModuleSourceIdentity(source string) (string, bool) {
 	root := moduleRootDir(filepath.Dir(source))
-	goMod, found := goModFile(root)
-
-	if !found {
-		return "", false
-	}
-
-	modulePath := readModuleFromGoMod(goMod)
+	modulePath, _ := moduleNameAt(root)
 
 	if modulePath == "" {
 		return "", false
@@ -1295,7 +1290,7 @@ func mainModuleSourceIdentity(source string) (string, bool) {
 		return "", false
 	}
 
-	return modulePath + "@/" + filepath.ToSlash(relative), true
+	return modulePath + "@" + suppliedModules[root].version + "/" + filepath.ToSlash(relative), true
 }
 
 // moduleCacheSourceIdentity spells a source under the module cache as <module>@<version>/<file>: the

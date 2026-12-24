@@ -437,6 +437,10 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 		access = v.localTypeAccess()
 	}
 
+	if registeredLift != "" && genericLift == nil {
+		access = publicMemberLiftAccess(v.getType(structType, false), registeredLift, access)
+	}
+
 	recordLiftDeclaredPublic(registeredLift, access)
 
 	// A struct carrying FIXED-SIZE ARRAY fields (directly, or through another such struct) is not
@@ -2096,5 +2100,6 @@ func (v *Visitor) qualifyEmbeddedType(name string, goType types.Type) string {
 		}
 	}
 
-	return v.qualifyPackageReference(name)
+	// The type arguments of a generic embed, its witnesses among them, are package references of their own.
+	return v.qualifyPackageReferences(v.qualifyPackageReference(name))
 }

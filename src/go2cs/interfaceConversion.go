@@ -370,10 +370,6 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 
 	if recordable {
 		closedCarrier = closedCarrierRouteOf(targetType, interfaceType, v.pkg)
-
-		if closedCarrier == closedCarrierRefused {
-			v.warnClosedCarrierPromoted(targetType, interfaceType)
-		}
 	}
 
 	// A VALUE conversion of a FOREIGN type to a LOCAL interface (os.Signal is DOWNSTREAM

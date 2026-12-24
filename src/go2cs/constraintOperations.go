@@ -1624,10 +1624,11 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 					typeConstraint = fmt.Sprintf("ICorePointer<%s, %s>", typeParamNames[i], convertToCSTypeName(v.getAliasQualifiedTypeName(core.Elem(), false)))
 					suppressLiftedConstraints = true
 					pointerCore = true
-				} else if strings.HasPrefix(constraintExpr, "func") {
-					// TODO: Handle function
-					v.showWarning("@getGenericDefinition - unhandled function constraint `%s` on `%s`", constraintName, srcType.String())
-					typeConstraint = originalConstraint
+				} else if typeParamIsFuncOnly(typeParam) {
+					// A func type, or a union of them: every C# type argument is a delegate. The calls and conversions the
+					// parameter takes in Go are written with golib's GoFuncConversion (funcTypeParams.go).
+					constraintNames = append(constraintNames, fmt.Sprintf("%s%s    where %s : %s global::System.Delegate", v.newline, v.indent(v.indentLevel), typeParamNames[i], originalConstraint))
+					continue
 				} else {
 					// (A string-only type set takes IByteSeq above, decided from the type set; a lone `[]byte`
 					// takes the `[]` prefix arm.)

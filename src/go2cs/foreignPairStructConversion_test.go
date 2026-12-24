@@ -66,6 +66,25 @@ func TestAStructConversionBetweenTwoForeignTypesCallsItsFunction(t *testing.T) {
 		// A type written over another named type converts from that base through its own operator.
 		"wrapper": {lib + "\n" + other, "func F(o other.Pitch) lib.Tag { return lib.Tag(o) }",
 			"", nil, []string{"libꓸTag("}},
+		// Two types over ONE foreign type have no operator for each other: the value goes through that type.
+		"through": {lib, "func F(p lib.Press) (lib.Release, string) { r := lib.Release(p); return r, lib.Release(p).Text }",
+			"", []string{"var r = (lib.Release)(lib.Key)p;", "((lib.Release)(lib.Key)p).Text"}, []string{"libꓸRelease("}},
+		"longer": {lib, "func F(p lib.Press) lib.Long { return lib.Long(p) }",
+			"", []string{"return (lib.Long)(lib.Release)(lib.Key)p;"}, nil},
+		"down": {lib, "func F(l lib.Long) lib.Press { return lib.Press(l) }",
+			"", []string{"return (lib.Press)(lib.Key)(lib.Release)l;"}, nil},
+		// One step is the operator the type has.
+		"step": {lib, "func F(l lib.Long) lib.Release { return lib.Release(l) }",
+			"", []string{"return (lib.Release)l;"}, nil},
+		// Two that end at different structs have those two converted between, and only those two recorded.
+		"roots": {lib + "\n" + other, "func F(p lib.Press) other.Event { return other.Event(p) }",
+			"lib.Key -> other.Key", []string{"return (other.Event)otherꓸKey((lib.Key)p);"}, nil},
+		// A type of this package over a foreign one takes the same way, there and back.
+		"mine": {lib, "type mine lib.Press\n\nfunc F(m mine) lib.Release { return lib.Release(m) }\n\nfunc G(r lib.Release) mine { return mine(r) }",
+			"", []string{"return (lib.Release)(lib.Key)(lib.Press)m;", "return (mine)(lib.Press)(lib.Key)r;"}, nil},
+		// This package's own struct declares the operator, so one cast is enough.
+		"own": {lib, "type own struct {\n\tCode int\n\tText string\n}\n\nfunc F(o own) lib.Release { return lib.Release(o) }",
+			"own -> lib.Release", []string{"return (lib.Release)o;"}, nil},
 		// An unexported field is out of this package's reach.
 		"hidden": {lib, "func F(h lib.Hidden) lib.Veiled { return lib.Veiled(h) }",
 			"", nil, []string{"libꓸVeiled("}},
@@ -95,6 +114,13 @@ type Note struct {
 type Deep struct{ In struct{ X int } }
 
 type Box[T any] struct{ V T }
+
+type Key struct {
+	Code int
+	Text string
+}
+
+type Event Key
 `)
 	writeModuleFile(t, filepath.Join(appDir, "lib", "lib.go"), `package lib
 
@@ -110,6 +136,17 @@ type Note struct {
 }
 
 type Tag other.Pitch
+
+type Key struct {
+	Code int
+	Text string
+}
+
+type Press Key
+
+type Release Key
+
+type Long Release
 
 type Hidden struct{ hz int }
 

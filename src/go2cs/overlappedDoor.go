@@ -62,7 +62,7 @@ func keepAliveStatement(name string) string {
 		return name[len(overlappedDoorStatementPrefix):]
 	}
 
-	return "System.GC.KeepAlive(" + name + ");"
+	return systemNamespace() + "GC.KeepAlive(" + name + ");"
 }
 
 func (v *Visitor) queueOverlappedDoorStatement(statement string) {

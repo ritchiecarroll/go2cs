@@ -570,7 +570,7 @@ public class ImplementGenerator : ISourceGenerator
                     .Distinct()
                     .ToList();
 
-                bool interfaceAdapterImplementsFormattable = interfaceAdapterMethods.RemoveAll(m => m.Name.StartsWith("System.IFormattable.")) > 0;
+                bool interfaceAdapterImplementsFormattable = interfaceAdapterMethods.RemoveAll(m => m.Name.StartsWith("global::System.IFormattable.")) > 0;
                 // The ᴠ tier is plumbing: internal whatever its sides (AdapterTierScope).
                 string adapterScope = AdapterTierScope;
 
@@ -804,7 +804,7 @@ public class ImplementGenerator : ISourceGenerator
             // Reader does, for the dyn machinery): its ToString(format, provider) cannot
             // forward through the box or an uncast struct (CS1501/CS0030) — the templates
             // emit a canned explicit impl instead when flagged.
-            bool implementsFormattable = methods.RemoveAll(m => m.Name.StartsWith("System.IFormattable.")) > 0;
+            bool implementsFormattable = methods.RemoveAll(m => m.Name.StartsWith("global::System.IFormattable.")) > 0;
 
             // An interface member with NO direct struct method may be satisfied by Go method
             // promotion through an embedded POINTER field (`type rtype struct { *abi.Type }`).
@@ -2204,6 +2204,10 @@ public class ImplementGenerator : ISourceGenerator
                 {
                     Dictionary<string, RefKind> receiverKinds = StructDeclarationSyntaxExtensions.GetForeignValueReceiverMethods(byRefStructType);
 
+                    // The struct a closed carrier holds is of this assembly, so its own methods include the internal ones.
+                    if (closed)
+                        receiverKinds = StructDeclarationSyntaxExtensions.GetForeignValueReceiverMethods(byRefStructType, syntaxContext.SemanticModel.Compilation.Assembly);
+
                     foreach (MethodInfo valueMethod in methods)
                     {
                         string valueSimpleName = GetSimpleName(valueMethod.Name);
@@ -2211,9 +2215,10 @@ public class ImplementGenerator : ISourceGenerator
                         if (receiverKinds.TryGetValue(valueMethod.ForwardMemberName(valueSimpleName).TrimStart('@'), out RefKind receiverKind) && receiverKind == RefKind.Ref)
                             valueByRefReceivers.Add(valueSimpleName);
 
-                        // A struct of this assembly takes a value adapter only behind an interface over parameters it does
-                        // not have (widerInterfaceDefinition), and it may promote the method: `type Empty struct{ None }`.
-                        if (widerInterfaceDefinition is not null && structDecl is not null &&
+                        // A struct of this assembly takes a value adapter behind an interface over parameters it does not have
+                        // (widerInterfaceDefinition) or as a closed carrier, and it may promote the method: `type Empty
+                        // struct{ None }`, `type outer[T any] struct{ box[T] }`.
+                        if ((widerInterfaceDefinition is not null || closed) && structDecl is not null &&
                             !receiverKinds.ContainsKey(valueMethod.ForwardMemberName(valueSimpleName).TrimStart('@')))
                             valueLocalPromotions.Add(valueSimpleName);
                     }

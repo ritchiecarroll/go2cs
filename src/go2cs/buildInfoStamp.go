@@ -60,13 +60,14 @@ func programModInfo(importPath, modulePath string, dependencies []thirdPartyModu
 	return lines.String()
 }
 
-// directoryModulePath is the path of the module a package directory belongs to, or "" when it has no go.mod
-// above it (or the go.mod declares no module).
+// directoryModulePath is the path of the module a package directory belongs to, as its go.mod declares it or, in the vendor
+// folder, as it is required; "" when it has no go.mod above it (or the go.mod declares no module).
 func directoryModulePath(packageDir string) string {
-	path, ok := goModFile(moduleRootDir(packageDir))
+	root := moduleRootDir(packageDir)
+	path, ok := goModFile(root)
 
 	if !ok {
-		return ""
+		return suppliedModules[root].path
 	}
 
 	data, err := os.ReadFile(path)

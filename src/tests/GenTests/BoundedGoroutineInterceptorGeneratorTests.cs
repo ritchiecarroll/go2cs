@@ -238,6 +238,7 @@ public class BoundedGoroutineInterceptorGeneratorTests
 
     [TestMethod]
     [DataRow("goǃ(() => { int x = Added; });", "Action", DisplayName = "a lambda body naming a sibling generator's member")]
+    [DataRow("goǃ(() => Leaf(Added));", "Action", DisplayName = "a parameterless expression lambda whose call returns a value")]
     [DataRow("goǃ(ᴛ1 => Leaf(ᴛ1), Added);", "Func1", DisplayName = "an argument the sibling supplies, to an expression lambda")]
     [DataRow("goǃ(ᴛ1 => { Leaf(ᴛ1); }, Added);", "Action1", DisplayName = "an argument the sibling supplies, to a block lambda")]
     [DataRow("goǃ(Leaf, Added);", "Func1", DisplayName = "a method group with a result, beside a sibling member")]

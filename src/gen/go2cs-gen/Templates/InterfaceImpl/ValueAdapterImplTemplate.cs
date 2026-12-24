@@ -135,7 +135,7 @@ internal class ValueAdapterImplTemplate : TemplateBase
     // its member cannot forward through the copy uncast — implement directly.
     private string FormattableImplementation =>
         ImplementsFormattable
-            ? "\r\n\r\n        string System.IFormattable.ToString(string? format, System.IFormatProvider? formatProvider) => m_value.ToString() ?? \"\";"
+            ? "\r\n\r\n        string global::System.IFormattable.ToString(string? format, global::System.IFormatProvider? formatProvider) => m_value.ToString() ?? \"\";"
             : string.Empty;
 
     // The static class containing the wrapped struct's extension methods — the struct's own

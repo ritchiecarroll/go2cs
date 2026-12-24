@@ -93,6 +93,30 @@ public class ReinterpretClrFieldOrderTests
         public ж<nint> b;
     }
 
+    private struct term
+    {
+        public bool tilde;
+        public ж<nint> typ;
+    }
+
+    private struct other
+    {
+        public bool tilde;
+        public ж<nint> typ;
+    }
+
+    // Stand-in for go2cs-gen's `type Other other` over a struct.
+    [GoType("other")] private struct Other
+    {
+        internal other m_value;
+    }
+
+    // Stand-in for `type OtherIP withIP`, whose struct has another CLR field order than withPT.
+    [GoType("withIP")] private struct OtherIP
+    {
+        internal withIP m_value;
+    }
+
     private static string PanicText(System.Action action)
     {
         try
@@ -236,5 +260,34 @@ public class ReinterpretClrFieldOrderTests
 
         v.Value.b = pk;
         Assert.IsTrue(w.Value.b.m_value == pk, "a write through v.b is seen through w.b");
+    }
+
+    // golang.org/x/tools reads its own term as a go/types.Term, a type defined over another struct of the same fields.
+    [TestMethod]
+    public void ATypeDefinedOverAStructOfTheSameFieldsAliases()
+    {
+        nint n = 7, m = 8;
+        ж<nint> pn = Ꮡ(n), pm = Ꮡ(m);
+        ж<term> t = Ꮡ(new term { tilde = true, typ = pn });
+
+        ж<Other> v = t.Reinterpret<term, Other>();
+        Assert.IsTrue(v.Value.m_value.tilde);
+        Assert.IsTrue(v.Value.m_value.typ == pn, "the view reads the source's pointer");
+
+        v.Value.m_value.typ = pm;
+        Assert.IsTrue(t.Value.typ == pm, "a write through the view is seen through the source");
+
+        ж<term> back = Ꮡ(new Other { m_value = new other { typ = pm } }).Reinterpret<Other, term>();
+        Assert.IsTrue(back.Value.typ == pm, "and the other way");
+    }
+
+    // The struct a defined type holds is compared field by field as any other: another CLR field order is refused.
+    [TestMethod]
+    public void ATypeDefinedOverAStructOfAnotherFieldOrderDoesNotAlias()
+    {
+        nint n = 7;
+        ж<withPT> w = Ꮡ(new withPT { a = new PT { m_value = Ꮡ(n) }, b = 5 });
+
+        StringAssert.Contains(PanicText(() => _ = w.Reinterpret<withPT, OtherIP>().Value.m_value.b), "dereference of a managed pointer with no address");
     }
 }

@@ -505,6 +505,22 @@ no public surface is lost. (Guarded by `NamedChannelType` — the closeWaiter tr
 `type intQueue chan int` exercising make/send/len/cap/receive/comma-ok/close/range/select, output
 vs Go.)
 
+**A type defined over another defined channel type is a channel too.** `type requests queue`, with `type queue chan int`,
+keeps its written base in the declaration, and go2cs-gen follows the chain to the `chan T` at its end, in this package or
+another, and through an instantiated generic channel. The wrapper has the whole channel surface, the direction and the
+array lengths of that channel, and converts to and from both its base and `channel<T>`:
+
+<!-- source: src/tests/Behavioral/DefinedOverDefinedChannel/main.cs.target:10-12 -->
+```csharp
+partial struct queue /*chan nint*/;
+partial struct requests /*queue*/;
+partial struct backlog /*requests*/;
+```
+
+Two defined channel types where neither is written over the other convert through the channel type they share, as two
+defined map types do: `other(q)` is `(other)(channel<nint>)q`. (Guarded by the `DefinedOverDefinedChannel` behavioral
+test, output-compared with Go.)
+
 ## A channel's direction decides an assertion, a type switch and interface equality
 
 `chan int`, `<-chan int` and `chan<- int` are three Go types and one C# type, `channel<nint>`, whose value carries the

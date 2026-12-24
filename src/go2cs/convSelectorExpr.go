@@ -2962,7 +2962,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 						// The hop names the FIELD as DECLARED: an interface embedded in a struct of its own simple name
 						// (`type Conn struct{ net.Conn }`) is declared `ΔConn` (CS0542), and the bare `.Conn` hop binds
 						// nothing (CS1061; behavioral SameNameInterfaceEmbed).
-						embedName := getSanitizedIdentifier(embedField.Name())
+						embedName := getCoreSanitizedIdentifier(embedField.Name())
 
 						if fieldCollidesWithOwnerType(embedField.Name(), recvType) {
 							embedName = removeLeadingSanitizationMarker(typeCollidingFieldName(getCoreSanitizedIdentifier(embedField.Name())))

@@ -175,6 +175,49 @@ well-known modules.
   find the key. It concerned expressions whose value is beyond 32 bits; `big` alone was right, and so were types over
   `int64`, such as `time.Duration`.
   <!-- The same commit; probe ome. The published 1.26.11.1 writes the same (nint) cast. -->
+- **A constant beside a typed argument takes the type Go infers.** With `type small uint8` and
+  `func two[T any](a, b T) T`, the call `two(small(5), 200+50)` gave an `int32`, where Go gives a `small`: `%T`, a type
+  switch and the wrap at 8 bits were wrong after it. It concerned a constant expression, a sign before one, a named string
+  constant and the result of a comparison, beside an argument of your own type over a one- or two-byte number. A plain
+  number, `two(small(5), 3)`, was right.
+  <!-- Train 39, claude/c4-jan-generic-const 56a87f50c1 (row 409, C4); row GenericUntypedConstInfer, typed.go. "in every
+       release" (C4 2026-12-24 07:01Z). 2,781 calls as Go, linux/amd64; read by P3. -->
+- **A generic function copies an array also where its constraint reaches one interface twice.** In
+  `func keep[S narrow](v S)`, `w := v` shared the array of `v`, and a write to `w` showed in `v`, when `narrow` embeds
+  `labeled` and `sized`, and `sized` embeds `labeled` itself.
+  <!-- Train 39, claude/c4-jan-two-declarations b99ae4134c (row 416, C4); row GenericBodyArrayCopies, constraint.go. The
+       published 1.26.11.1 does the same (C4). The A reviewer: 43 units, 12 of them wrong before, all as Go. -->
+- **An unnamed struct over a type parameter copies its array in every function.** Two generic functions that each write
+  `struct{ V T }` shared one C# type, made for the first of them. Where the first had a constraint such as `~int`, a copy in the
+  second, with `T` an array, shared the array.
+  <!-- Train 39, claude/c5-generic-call-literal-address d4bdab2e65 (row 436, C5); row GenericCallOfLiteralAddress. P3's
+       program of 2026-12-24 10:05Z; the published 1.26.11.1 gives [9 2] [9 2] for Go's [1 2] [9 2] (COORD, probe lsh). -->
+- **One unnamed type written in two ways is one type.** In one package, `[]struct{ A any }` and
+  `[]struct{ A interface{} }` were two types in the converted program, so an assertion or a type switch from one to the
+  other read false. The same for `byte` and `uint8`, and for an alias and the type it names.
+  [Known issues](../KnownIssues.md#an-unnamed-interface-that-embeds-another-and-one-that-writes-its-methods-out-are-two-types)
+  has the pair that is left.
+  <!-- Train 39, claude/c3-literal-type-spelling c343124c8c (row 414, C3); row LiteralTypeSpellings. Old (C3); read by P3,
+       39 cases in one package and 7 lines over two. -->
+- **A pointer to a generic struct has the unexported marker method of a type it embeds.** With
+  `type G[E any] struct{ lib.T }` and an empty `func (T) sealed() {}` in `lib`, `v.(lib.Sealed)` read false for a
+  `&G[int]{}`, and a type switch took another case. The value `G[int]{}` read true, as in Go, and so did the pointer where
+  the method returns something.
+  <!-- Train 39, claude/c3-jan-sealed-generic-pointer 2627eca530 (row 408, C3); row SealedMarkerGenericPointer. The A
+       reviewer: 14 units, 8 of them wrong before. -->
+- **Two calls that each hand several results on run in Go's order.** `fmt.Println(k(h(), f(g())), f(g2()))`, where `g` and
+  `g2` return two values that `f` takes, ran `g` before `h`. The same held inside `append`, `min`, a slice expression and an
+  assertion, and for a map literal with such a call among several assignments.
+  <!-- Train 39, claude/c4-jan-spread-order eb28bccf62 (row 410, C4); row SpreadCalleeOrder, spreadtwice.go. In every
+       release (C4). 3,887 random statements: 446 wrong before, 21 after, all of forms that Known issues lists. -->
+- **A deferred call with sixteen arguments or more keeps the receiver it was given.** `defer t.report(…)` and `go t.report(…)`
+  read `t` when the call ran, so a later change to `t` showed in it. With seventeen arguments or more many forms did not build.
+  <!-- Train 39, claude/c1-jan-defer-many-args cef4c5f209 (row 429, C1). Found by the A reviewer (J126). -->
+- **A func literal that returns a constant expression has its declared result type.** `f := func() int { return 1 + 2 }`, used as a
+  value, gave an `int32` to a type switch, to `%T` and to a map with `any` keys, and `func() float64 { return 3 / 2 }` an `int32`
+  too. `var a int = 6 / 2.0`, a constant that is a whole number, builds.
+  <!-- Train 39, claude/p5-jan-constant-results c2a89f65ba (row 442, P5, J36 with J42); rows FuncLitUntypedConstReturn and
+       FractionalIntConst. The quotient found by the A reviewer. -->
 - **Arrays are copied where Go copies them.** With `m` a `map[string][2]int`, `if v, ok := m[k]; ok { v[0] = 9 }` wrote
   into the map, and so did a generic cache whose `Get` returns `v, ok`. A map element, a slice element and a pointer
   target that hold an array now take the value in place or as a copy, as Go does: after `m[k] = arr`, a change to `arr`
@@ -622,6 +665,11 @@ well-known modules.
   `main.str.ΔToString`; stack traces, `runtime.Caller` and `runtime.FuncForPC` now print `main.str.ToString`.
   <!-- claude/p2-delegate-names-followups, merge a2a5042679 (row 180); row DelegateNames. The published 1.26.11.1 prints the
        mark (probe u5trace, linux, 2026-12-22). -->
+- **A stack taken while packages initialize ends as Go's does.** What runs beneath a package variable's initializer or an
+  `init` function is `runtime.doInit` and `runtime.main` for `runtime.Callers`, and no function or file of the generated code
+  is shown.
+  <!-- Train 39, claude/c4-jan-init-frames 29b3ae6c8f (row 437, C4); row InitFrameNames. Go's test/fixedbugs/issue29919 passed
+       with 1.26.11.1 and not with the state before this row. -->
 
 ### `reflect` and `unsafe`, now Go's
 
@@ -911,6 +959,17 @@ These are for code that uses `reflect` or `unsafe`. Most of them gave another an
   ```
   <!-- Train 39, merge 9553e509f5 (row 365, claude/h-defined-uintptr-pointer, H); row UnsafePointerWordRead. The
        published 1.26.11.1 gives the address of h (probe handle, linux, 2026-12-23). -->
+- **Two generic types with a method of one name keep a type each for it.** For two types such as `one[T]` and `two[T]`
+  that both have a pointer method `Send(ch chan<- T)`, the method's type in `reflect` lost its channel direction or took
+  the other's, and its array lengths were refused.
+  <!-- Train 39, claude/c1-jan-receiver-key 1ecb93f1b9 (row 407, C1); row GenericReceiversSameMethod. The A reviewer: 12
+       units word by word, 69 words right that were wrong, none the other way. The type of a BOUND method,
+       ValueOf(v).Method(i).Type(), still lacks both, for every type (J154). -->
+- **Each type has a pointer number of its own.** `reflect.ValueOf(t).Pointer()`, with `t` a `reflect.Type`, was made from
+  the first letters of the type's name, so `main.User` and `main.UserID` had one number. A table that a library keeps by
+  that number, as `ugorji/go/codec` does for the types it encodes, could give one type the entry of the other.
+  <!-- Train 39, claude/p5-jan-type-number 8a1fede420 (row 426, P5); row ReflectTypeIdentity. The published 1.26.11.1: 77
+       named types had 47 numbers (the A reviewer, at 2f38cb506a, the same code). -->
 
 ### Go code that did not build
 
@@ -1402,16 +1461,21 @@ group, which go2cs refuses by name.
        beside Go, and gave the two limits. A small program that writes a database, opens it again and reads it prints what
        Go prints (probe rbolt, linux). -->
 - **traefik runs, after some changes to its C# by hand.** Its 1,418 packages convert, 17 of them need a change before they
-  build, and two more need a function written by hand before the program starts; then its help text, and its answers as a
+  build, and one more needs a function written by hand before the program starts; then its help text, and its answers as a
   proxy in front of a small web server, are the same as Go's.
   <!-- github.com/traefik/traefik/v3 v3.7.16, linux/amd64, Debug (P1, 20261224T045141Z). Converted at pass 70 of train 39,
        built with golib and the generator of f335ab415f. 19 packages were changed by hand; rows 373 and 378 cure two of them
        (feature/ec2/imds, etcd's transport), so 17 are left: gateway-api's typed clients (5), wasi-go (4), wazergo (2),
-       influxdb-client-go (2), go-github, nomad/api, yaegi's stdlib and the fork of gorilla/mux. The two functions: zerolog's
-       isNilValue and the cpuid of wazero, which is assembly. Compared: version, --help (1,746 lines), healthcheck --help
+       influxdb-client-go (2), go-github, nomad/api, yaegi's stdlib and the fork of gorilla/mux. The function: the cpuid of
+       wazero, which is assembly. P1 wrote zerolog's isNilValue by hand too; it converts since claude/p5-jan-interface-words. Compared: version, --help (1,746 lines), healthcheck --help
        (1,738 lines), and 235 lines of answers: path, host, method and regexp rules, basic auth, a redirect, gzip, weighted
        servers, a body of 3 MB, the admin API, the metric names. The published 1.26.11.1 stops at the smallest program
        of each cause (probes r18, r31 to r40, r45 to r47), and does not build wazero v1.8.0 (CS1929, probe r54). -->
+- **`github.com/rs/zerolog` logs errors.** `log.Error().Err(err).Msg("failed")` stopped the program with a panic, in every
+  zerolog from v1.18.0 to v1.34.0. The library asks whether an interface holds a nil pointer by reading the interface's second
+  word as a number, `(*[2]uintptr)(unsafe.Pointer(&i))[1] == 0`; go2cs now answers it.
+  <!-- claude/p5-jan-interface-words (P5, 2026-12-24); row InterfaceWordNumbers, which has zerolog's function. The published
+       1.26.11.1 panics in Err (P1, probe r51). -->
 - **`github.com/gofiber/fiber/v2` builds and runs.** Its brotli library computes with a constant shift,
   `var mask uint32 = 1<<bits - 1` where `bits` is a constant: that did not build where the result is unsigned or narrower
   than `int`. fiber also uses two packages named `gzip` that each have a type `Reader`; giving both to an `io.Reader`
@@ -1504,11 +1568,68 @@ group, which go2cs refuses by name.
        (46396121903). The 1.26.11.1 notes' replace: NEWS.md, "github.com/zeebo/xxh3 converts through a copy go2cs
        carries". The fork stays in the repository for .5 for ritchiecarroll/typescript-go-cs (COORD 084023Z). -->
 
+**Types and values of your own names.**
+
+- A conversion to another package's type builds where your package has a type of the same name: `uv.Key(k)` beside a `Key`
+  of your own, as in `charm.land/bubbletea`. A type defined over a struct named `file`, `required`, `scoped` or `await` has
+  its fields, and a package variable named by a C# keyword, such as `var char = …`, builds with a large value.
+  <!-- Train 39, claude/c1-jan-foreign-name-twin f05b71691d (row 405) and claude/c1-jan-keyword-type-name 9944dbe5b5 (row
+       404), C1; claude/c3-lazy-keyword-var b5e27c284f (row 412), C3. The A reviewer: 10 units over three packages, and 92
+       keyword names. -->
+- `return 1, "a" + "b"` into a result of your own string type builds, and so do joined string constants among several
+  assignments and as the second value of a `...T` parameter.
+  <!-- Train 39, coord/day-joined-literals 328fdc25ee (row 413, COORD); row NamedStringConcat, joined.go. The published
+       1.26.11.1 stops with CS0029 and CS1503. -->
+- `f(&*p)` builds, and so does `defer h.set(false)` for a parameter of your own bool type, `v << (Big & 7)` with a constant past
+  64 bits, and a package where an unexported variable and an exported type share one unnamed struct type.
+  <!-- Train 39, claude/c2-jan-small-builds 5993cc6b7d (row 428, C2); rows ReAddressedPointer, AnonLiftPublicMember,
+       WideConstMaskInt, DeferNamedBool. Red at the published 1.26.11.1 (COORD's probes of 2026-12-24, and C2). -->
+- A type defined over another package's array type builds (`type arr lib.Arr`), and so do a method that a generic embedded
+  struct promotes behind an interface, `go x.get()` for such a method with a result, and a conversion between structs with
+  several unnamed struct fields.
+  <!-- Train 39, C1: claude/c1-jan-foreign-array-type 6add5e716a (row 432), claude/c1-jan-generic-embed 8e675d50ba (row
+       431), claude/c1-jan-nested-lift-record 9669ce7fc5 (row 430). CS0246, CS0029, CS1929 and GO2CS0010 before. -->
+- A conversion between two struct types that are both defined over a third one, `tea.KeyReleaseMsg(k)` with `k` a
+  `tea.KeyPressMsg`, builds in every combination of packages.
+  <!-- Train 39, claude/c1-jan-foreign-defined-pair 962998a5ca (row 420, C1); row ForeignDefinedPairConversion. CS0030 before;
+       charm.land/bubbletea. -->
+- Prometheus's `tsdb/index` and libopenapi's `datamodel/low/v3` build. A variadic parameter may have the name of the package
+  its element's type comes from (`chunks ...chunks.Meta`), and a generic function may use another package's
+  `interface{ Build(string) error; *T }` as its constraint.
+  <!-- Train 39, C3: claude/c3-variadic-package-name 2e2af09bce (row 417), claude/c3-pointer-method-foreign-constraint
+       973aa6ddad (row 418), claude/c3-forwarder-witness-using dd611e46a5 (row 419); rows VariadicPackageName,
+       PointerMethodForeignConstraint, ForwarderWitnessUsing. Both packages were built, not run (C3, 2026-12-24). -->
+- `github.com/google/go-github` converts and runs: a generic call may take the address of an unnamed struct literal beside
+  the type arguments it writes out. So does a module with an import path element that starts with a digit, such as
+  `github.com/42wim/httpsig`, and a struct may promote a pointer method from another package's empty struct.
+  <!-- Train 39, C5: claude/c5-generic-call-literal-address d1e1120e56 (row 421), claude/c5-digit-path-element e417ec4949
+       (row 422), claude/c5-zero-size-embed-forwarder f3f38f4329 (row 423). go-github v89: a program that lists issues with
+       paging and a rate limit, and reads a 404, against a local server, and httpsig's signature, as Go, linux/amd64 (C5,
+       2026-12-24 09:29Z). The published 1.26.11.1: the conversion fails, CS1514, CS0192. -->
+- `github.com/onsi/ginkgo/v2` and the `it` package of `github.com/samber/lo` convert and run. A type parameter may have a
+  func type as its constraint, `[I ~func(func(T) bool)]`: a call, a `range` over it, an assignment and a conversion are
+  Go's. [Known issues](../KnownIssues.md#func-type-parameter-refused) has the forms that are still refused.
+  <!-- Train 39, C3: claude/c3-jan-func-type-param 56f9581698 (row 424), claude/c3-jan-defined-struct-view be95d94233 (row
+       425); rows ConstraintFuncType, StructViewOfDefinedStruct. Three specs over ginkgo v2.40.1 give Go's report but for one
+       line number, and six functions of lo/it v1.53.0 are as Go, linux/amd64 (C3, 2026-12-24 09:39Z). ginkgo's own tests were
+       not run. The published 1.26.11.1 could not convert either. -->
+- A module with a vendor folder, or with a `replace` to a fork, converts with `-recurse`: each package keeps the path that the
+  program requires it by. A package path that begins like a nearer namespace is written from the root, and a pointer to
+  another package's slice type can be viewed as a pointer to the plain slice.
+  <!-- Train 39, P1: claude/p1-day-replaced-module 8b88655c73 (row 433), claude/p1-day-root-paths 280c491db6 (row 434),
+       claude/p1-day-foreign-slice-pointer ad89c0099a (row 435); tests TestRecurseReplacedModules and TestRecurseVendorFolder,
+       rows NearerNamespaceRoot and ForeignSlicePointerView. traefik's fork of gorilla/mux, lazygit's vendor folder; three real
+       modules beside Go, linux/amd64 (P1, 20261224T102529Z). The published 1.26.11.1: CS0234, CS0117. -->
+- A type defined over another defined channel type, `type Requests Queue` with `type Queue chan Request`, is a channel: it is made,
+  sent to, ranged over and closed. A Go type may be called `System` or `Microsoft`, as in `github.com/hashicorp/nomad/api`.
+  <!-- Train 39, P1: claude/p1-day-channel-over-channel dbb318941e (row 440), claude/p1-day-type-system 1526f1ee83 (row 441); row
+       TypeNamedSystem. CS0118, CS0426 and CS0576 before. -->
+
 **Refused by name.** Where go2cs cannot convert a construct, the conversion stops and names it, instead of writing C# that
 does not build or behaves otherwise:
 
 - `GO2CS2024`, a generic type defined over a named interface (`type Gen[V any] Lookup[string, V]`); `GO2CS2025`, a type
-  parameter constrained to a func type; `GO2CS2026`, a method value, deferred call or `go` call bound past another
+  parameter whose constraint has a func type beside a method or another kind of type; `GO2CS2026`, a method value, deferred call or `go` call bound past another
   package's unexported embed and a pointer, where a plain call converts; `GO2CS2027`, a store through
   `*(*unsafe.Pointer)(…)` into a type it cannot reach. [Diagnostic codes](../DiagnosticCodes.md) has every code, and
   [Known issues](../KnownIssues.md) has the way around each.
@@ -2144,6 +2265,11 @@ does not build or behaves otherwise:
   types gets the warning, where Go would refuse the import.
   <!-- 2026-12-04 (G): train 22, merge 9b71871b51 (claude/c1-oq1-internal-marking 4702a2db75); DiagnosticCodes.md row
        GO2CS0022 at b84fd81611. -->
+- **Error `GO2CS0023` for a `[GoType]` interface in the wrong place.** go2cs-gen completes a type inside its package class, a
+  class whose name ends in `_package` and that stands in a namespace. An interface declared anywhere else built, and every type
+  assertion to it read false. The build stops at it now, and at a struct with fields; a fieldless struct or a type with a
+  definition gives a warning. [The C# page](../ConsumingGoFromCSharp.md#how-a-go-declaration-appears-in-c) shows the right place.
+  <!-- Train 39, claude/c5-jan-gotype-interface 6943eca3e9 (row 438, C5, J62); GoTypePlacementTests. -->
 - **golib's internal helpers are called as `builtin.<name>`.** Converted code calls golib's internal helpers through
   the `builtin` class, so a Go declaration of the same name (a package function `tmpstring`, a local `len`) cannot
   capture them; `m[tmpstring(b)]` called the program's own `tmpstring`. Converted output changes where it calls them.
@@ -2489,6 +2615,7 @@ changes the announcement names.
 | 1ee779533c | A package variable reached only through functions that call each other, or through a method of a generic type, is initialized after the variables it reads. |
 | b5e12e6a27 | A package variable copied from one that an earlier initializer changes holds the changed value. |
 | 5d80117ef2 | `var a, b = f(g())`, with a `g` of several results, builds at package level and in a function. |
+| 088be98e27 | A stack taken while packages initialize has Go's frames, and no file of the generated code. |
 
 ### Deadlocks and Go's fatal errors
 
@@ -2582,6 +2709,13 @@ changes the announcement names.
 | 48dfd512b0, c39c397647 | A `switch` without a value runs no second clause below a `fallthrough`. |
 | b66a3f35e0 | `time.Duration(d + s) * 2` with `d` and `s` of that type already keeps the parentheses of the conversion it drops. |
 | 1e7fe83ee9 | A constant sum of `int8`, `uint8`, `int16` or `uint16` conversions is cut to its type before a shift by a variable; a constant beyond 32 bits of a type defined over `int` keeps its type in an interface. |
+| 51c5b238e7 | A constant expression beside a typed argument of a generic function takes the inferred type, where it could make the result an `int32`. |
+| 0dbca318e4 | A generic function copies an array also where its constraint reaches one interface twice. |
+| 4339e7b8ab | One unnamed struct or interface type written in two ways, `any` and `interface{}`, is one type. |
+| eedb1fe587 | An unnamed struct over a type parameter, written in two generic functions, copies its array in both. |
+| f2b2c89888 | A pointer to a generic struct has the empty unexported method of a type it embeds, so an assertion to that package's interface finds it. |
+| ae073bf8a5 | A method expression through a pointer to a nil func calls the method, where it panicked. |
+| 8f61900ef4 | A func literal that returns a constant expression has its declared result type. |
 
 ### `reflect` and `unsafe`
 
@@ -2621,6 +2755,9 @@ changes the announcement names.
 | 94a0ae729c | `reflect.Select` receives from and sends to a channel of a defined type, where it took it for a nil channel; `PkgPath` of an unnamed struct type is empty. |
 | f7286b9dca | `Slice` and `Slice3` of a `reflect.Value` keep a defined slice type. |
 | 099e241476 | A pointer stored in the data word of an interface's header is read under the type in its other word, as gopher-lua does for its numbers. |
+| 18d66e199d | Two generic types with a method of one name keep their own channel directions and array lengths in the method's type. |
+| c625a20a92 | `reflect.ValueOf(t).Pointer()` of a type is a number of that type alone, which ugorji/go/codec keys its functions by. |
+| c218f63bc5 | The two words of an interface variable can be read through `(*[2]uintptr)(unsafe.Pointer(&i))`, as zerolog does to find a nil pointer in it. |
 
 ### Go's order of evaluation
 
@@ -2634,6 +2771,8 @@ changes the announcement names.
 | 071db31282 | A range clause that assigns a map element stores under its own key. |
 | fdccea9499 | Map literal entries, multi-value calls, comma-ok forms, slice conversions and a `switch` over an array read their operands when Go does. |
 | 21a8fa2709 | A `:=` that reuses a variable stores after reads through a field, a slice and a type parameter too; `&Count` of a dot-imported variable is that variable's address. |
+| 2916b65899 | Two calls whose results each spread into another call, in one statement, keep what stands to their left ahead of them. |
+| 51dff95b05 | A deferred or `go` call of sixteen arguments or more takes its receiver and arguments when the statement runs, and builds at any number. |
 
 ### Generic code
 
@@ -2664,7 +2803,8 @@ changes the announcement names.
 | 1a753396e3 | A conversion between two struct types where one is generic builds, and one between two types over `unsafe.Pointer`. |
 | 954221580a | A generic Go type named like a generic .NET type builds. |
 | 1dfc83960f, e1a794937c | Blank receivers and method type parameters, and `T(string)` for a type parameter over `string` and `[]byte`, build. |
-| c8d43a99e6, 98fd598d11 | A type parameter constrained to a func type, and a generic type defined over a named interface, are refused by name: `GO2CS2025` and `GO2CS2024`. |
+| c8d43a99e6, 98fd598d11 | A type parameter whose constraint mixes a func type with a method or another kind of type, and a generic type defined over a named interface, are refused by name: `GO2CS2025` and `GO2CS2024`. |
+| e0e27d621f, 81ea06f419 | A type parameter constrained to a func type converts, and a struct viewed through `unsafe.Pointer` as a type defined over it shares its fields: ginkgo v2 and samber/lo's `it` run. |
 | ec41f18d75, 418a325517 | Another package's generic function takes a value of a third package's type where its body makes a slice, a map or a channel of it, and as a func value. |
 | 579ba5b5ef, 72593acdce | An array reached through a type parameter in a slice, an array or a map has Go's length. |
 | 87e087af87 | A generic type defined over a struct satisfies the interfaces its embedded fields give it. |
@@ -2735,6 +2875,18 @@ changes the announcement names.
 | f783c27ab0 | A variable whose type comes from a package that the file does not import, such as `url := *req.URL`, builds beside an import of `net`. |
 | 250d35f1ac | `x &^ (1<<3 - 1)` with a `uint64` builds, and so does a `switch` over a concrete value with a label of an interface type. |
 | 0f0c78bd87 | A string literal passed to a `...any` method of an interface value that comes from a field builds; a type that two packages of one name both have is named in full beside one of Go's `go/` packages. |
+| 9a4b37c789 | A conversion to another package's type builds beside a type of the same name in your package. |
+| de5ce7e3da, 84bc0bf84d | A type defined over a struct named `file`, `required`, `scoped` or `await` has its fields; a package variable named by a C# keyword builds with a large value. |
+| 076d229289 | Joined string constants build as a value of your own string type in a tuple, among several results and as a later value of a `...T` parameter. |
+| d355b52c68 | `f(&*p)`, `defer h.set(false)` for your own bool type, a mask of a constant past 64 bits as a shift count, and an unnamed type shared by an unexported variable and an exported type build. |
+| c9fc399560, a329f678ad, 0b2a425ee2 | Conversions between structs with several unnamed struct fields, a method promoted through a generic embedded struct behind an interface, and a type defined over another package's array type build. |
+| ec2d008234 | A module with a vendor folder or a `replace` to a fork converts with `-recurse`. |
+| 3d381ee1d3, af592a8777 | A package path that begins like a nearer namespace, and a view of another package's slice type through a pointer, build. |
+| 0274adc644 | A conversion between two struct types that are both defined over a third one builds. |
+| be4bbb194e | A variadic parameter named like the package of its element's type builds. |
+| 6516d714ed, bea68ffd47 | A generic function under another package's constraint of methods and a pointer converts; `package_info.cs` imports each package that its generic clauses name. |
+| 358ce43642, 73f77c976d, 73e1790a84 | google/go-github and 42wim/httpsig convert: the address of an unnamed struct literal in a generic call with written type arguments, an import path element that starts with a digit, a pointer method promoted from another package's empty struct. |
+| c528fa868f, 88cd0c7c07 | A type defined over another defined channel type is a channel; a Go type may be called `System` or `Microsoft`. |
 
 ### Code that reads closer to Go
 
@@ -2777,6 +2929,8 @@ changes the announcement names.
 | 826f66143c | A Native AOT publish in the folder of a `-recurse=nuget` program no longer stops on its libraries. |
 | 47a0ac9e6d, 9efef28fd1 | On Windows, a program that uses its own I/O completion port, as fsnotify does, runs. |
 | d0591b0e3f | Under Native AOT, `reflect.NewAt` and `Value.Convert` work for a pair of pointer types known only at run time. |
+| 116a18f704 | A Native AOT program starts sooner: its start no longer searches a large package of go2cs' own for methods. |
+| 0390b0fd59 | `errors.Is` and `reflect` work a type's kind out once. |
 
 ### Goroutines on a pool of threads (M:N, experimental)
 
@@ -2847,3 +3001,4 @@ changes the announcement names.
 | 9931fb811c | In C#, `make<T>()` of a defined map or slice type returns a made value, where it returned nil. |
 | 931429937b | An assertion to an anonymous struct type needs identical field types. |
 | ae26735965 | `GO2CS2015` also refuses a Go type named `TΔshapeOf` or `TΔshapeDyn` beside a type `T`. |
+| c732a36a82 | A `[GoType]` interface, or a struct with fields, outside a `*_package` class is error `GO2CS0023`. |
