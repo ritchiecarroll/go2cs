@@ -9,10 +9,12 @@
 using System;
 using System.Collections;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using go.golib;
 using static go2cs.Symbols;
 
@@ -2483,7 +2485,7 @@ public static partial class GoReflect
             return null;
         }
 
-        return paramDims(method, declared);
+        return recordedParamDims(method);
     }
 
     /// <summary>
@@ -2501,8 +2503,122 @@ public static partial class GoReflect
     /// </remarks>
     public static nint[]?[]? MethodParamDims(Type? t, int index)
     {
-        MethodInfo method = MethodAt(t, index).Method;
-        return paramDims(method, method.GetParameters());
+        return recordedParamDims(MethodAt(t, index).Method);
+    }
+
+    private static nint[]?[]? recordedParamDims(MethodInfo method)
+    {
+        MethodInfo recorded = recordedMethod(method);
+        return alignToEnd(paramDims(recorded, recorded.GetParameters()), method.GetParameters().Length);
+    }
+
+    private static GoSigDims? recordedParamSigs(MethodInfo method)
+    {
+        MethodInfo recorded = recordedMethod(method);
+        int count = method.GetParameters().Length;
+        GoSigDims? sig = paramSigs(recorded, recorded.GetParameters());
+
+        return sig?.NestedIns is null || sig.NestedIns.Length == count
+            ? sig
+            : new GoSigDims(null, sig.Outs, alignToEnd(sig.NestedIns, count), sig.NestedOuts);
+    }
+
+    private static readonly ConcurrentDictionary<MethodInfo, MethodInfo> s_recordedMethods = new();
+
+    // The Go method whose records describe `method`: itself, except for a forwarder, which has none: go2cs-gen's of a
+    // method an embedded field promotes, which the field's type declares, and the lambda the converter writes for a method
+    // expression with no static form to name (`I.M`, `(*Svc).Grid` promoted from another package).
+    private static MethodInfo recordedMethod(MethodInfo method) => s_recordedMethods.GetOrAdd(method, static method =>
+    {
+        ParameterInfo[] declared = method.GetParameters();
+
+        if (declared is not [{ ParameterType: var receiver }, ..] || paramDims(method, declared) is not null || paramSigs(method, declared) is not null)
+            return method;
+
+        string name;
+
+        if (method.GetCustomAttribute<GoWrapperAttribute>() is { } wrapper)
+            name = wrapper.GoName[(wrapper.GoName.LastIndexOf('.') + 1)..];
+        else if (method.IsStatic && method.IsDefined(typeof(ExtensionAttribute), false))
+            name = golib.TypeExtensions.ProjectGoMethodName(method);
+        else
+            return method;
+
+        golib.TypeExtensions.ResolveReceiverElement(receiver.IsByRef ? receiver.GetElementType()! : receiver, out Type element, out _);
+
+        return declaredMethod(element, name) ?? method;
+    });
+
+    // The method Go's selector rule finds for `name` on `element`: its own, else the shallowest of its embedded fields'.
+    private static MethodInfo? declaredMethod(Type element, string name)
+    {
+        List<Type> level = [element];
+        HashSet<Type> seen = [element];
+
+        while (level.Count > 0)
+        {
+            List<Type> next = [];
+
+            foreach (Type type in level)
+            {
+                if (ownMethod(type, name) is { } own)
+                    return own;
+
+                if (KindOf(type) != Struct)
+                    continue;
+
+                foreach (GoFieldInfo field in GoFields(type))
+                {
+                    if (!field.Embedded)
+                        continue;
+
+                    golib.TypeExtensions.ResolveReceiverElement(field.Type, out Type embedded, out _);
+
+                    if (seen.Add(embedded))
+                        next.Add(embedded);
+                }
+            }
+
+            level = next;
+        }
+
+        return null;
+    }
+
+    // The method `type` declares itself under the Go name, or null where it has none or promotes it.
+    private static MethodInfo? ownMethod(Type type, string name)
+    {
+        if (type.IsInterface)
+            return golib.TypeExtensions.GetGoInterfaceMethodEntries(type).FirstOrDefault(entry => entry.GoName == name).Emitted;
+
+        MethodInfo? own = null;
+
+        foreach (MethodInfo candidate in golib.TypeExtensions.GetGoMethodSetCandidates(type, true))
+        {
+            if (golib.TypeExtensions.ProjectGoMethodName(candidate) != name)
+                continue;
+
+            // A method an embedded INTERFACE promotes has no mark: ImplementGenerator writes it in a class of its own.
+            if (candidate.IsDefined(typeof(GoPromotedAttribute), false) || candidate.DeclaringType!.Name.EndsWith($"{TempVarMarker}promoted", StringComparison.Ordinal))
+                return null;
+
+            own ??= candidate;
+        }
+
+        return own;
+    }
+
+    // The entries of `slots`, one method's parameters, for a form of the method with or without a receiver: the last
+    // `count` of them, after an empty one for a receiver they do not have.
+    private static T[]? alignToEnd<T>(T[]? slots, int count)
+    {
+        if (slots is null || slots.Length == count)
+            return slots;
+
+        T[] aligned = new T[count];
+        int common = Math.Min(slots.Length, count);
+        System.Array.Copy(slots, slots.Length - common, aligned, count - common, common);
+        return aligned;
     }
 
     // A parameter's dims: its own [GoArrayDims] (a lambda's or a local function's, and hand-written code), or
@@ -2550,7 +2666,7 @@ public static partial class GoReflect
         if (d.GetType().GetMethod("Invoke") is not { } invoke || invoke.GetParameters().Length != declared.Length)
             return null;
 
-        return paramSigs(method, declared);
+        return recordedParamSigs(method);
     }
 
     /// <summary>
@@ -2559,8 +2675,7 @@ public static partial class GoReflect
     /// </summary>
     public static GoSigDims? MethodSigDims(Type? t, int index)
     {
-        MethodInfo method = MethodAt(t, index).Method;
-        return paramSigs(method, method.GetParameters());
+        return recordedParamSigs(MethodAt(t, index).Method);
     }
 
     // A method's signature dims, its parameters' and its own results', depend on the method alone, and abi.TypeOf asks on
