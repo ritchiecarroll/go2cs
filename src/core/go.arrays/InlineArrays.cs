@@ -6,6 +6,12 @@
 
 using System;
 using System.ComponentModel;
+using go;
+
+// This assembly's extension-host list, stated complete and empty: no class here declares an extension method. go2cs-gen
+// writes the list of a converted assembly, and this one is built without it. Under Native AOT golib's method-set scan
+// reads every type of an assembly that has none (Assembly.GetTypes), here two for each length of the family.
+[assembly: GoExtensionHostList(HomesListed = true)]
 
 namespace go.arrays;
 
