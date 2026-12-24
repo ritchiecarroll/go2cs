@@ -1502,7 +1502,7 @@ public class ImplementGenerator : ISourceGenerator
                             continue;
 
                         List<(string FieldName, HashSet<string> Members)> declaringFields = embeddedIfaceFieldMembers
-                            .Where(field => field.Members.Contains(simpleName))
+                            .Where(field => field.Members.Contains(simpleName.TrimStart('@')))
                             .ToList();
 
                         if (declaringFields.Count == 1)
@@ -1659,7 +1659,7 @@ public class ImplementGenerator : ISourceGenerator
                                 // A field this assembly cannot reach binds nothing (CS0122): another package's
                                 // unexported embed, `Hidden struct{ namer }`. The last arm binds the embed's own member.
                                 List<(string FieldName, HashSet<string> Members)> hopIfaceFields = GetEmbeddedInterfaceFieldMembers(currentTypeSymbol)
-                                    .Where(field => field.Members.Contains(methodName) && FieldReachable(currentTypeSymbol, field.FieldName, syntaxContext.SemanticModel.Compilation.Assembly))
+                                    .Where(field => field.Members.Contains(methodName.TrimStart('@')) && FieldReachable(currentTypeSymbol, field.FieldName, syntaxContext.SemanticModel.Compilation.Assembly))
                                     .ToList();
 
                                 if (hopIfaceFields.Count == 1)
@@ -2155,7 +2155,7 @@ public class ImplementGenerator : ISourceGenerator
                                 continue;
 
                             List<(string FieldName, HashSet<string> Members)> valueDeclaringFields = valueIfaceFields
-                                .Where(field => field.Members.Contains(valueSimpleName))
+                                .Where(field => field.Members.Contains(valueSimpleName.TrimStart('@')))
                                 .ToList();
 
                             // A field this compilation cannot reach, an unexported embed of another package (internal to
@@ -3472,7 +3472,7 @@ public class ImplementGenerator : ISourceGenerator
         foreach (MethodInfo method in methods)
         {
             string simpleName = GetSimpleName(method.Name);
-            List<string> declaring = fields.Where(field => field.Members.Contains(simpleName)).Select(field => field.FieldName).ToList();
+            List<string> declaring = fields.Where(field => field.Members.Contains(simpleName.TrimStart('@'))).Select(field => field.FieldName).ToList();
 
             if (declaring.Count == 1)
                 routes[simpleName] = declaring[0];
