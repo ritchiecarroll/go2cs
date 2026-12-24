@@ -1396,6 +1396,10 @@ public class TypeGenerator : ISourceGenerator
         if (!seen.Add(typeName))
             return null;
 
+        // Another package's array type: its definition is a bare name relative to its own package (`[2]Item`).
+        if (ForeignWrapElementType(context, typeName, "IGoArrayStorage") is { } foreignElement)
+            return foreignElement;
+
         INamedTypeSymbol? containingType = null;
         string? definition;
         (StructDeclarationSyntax? structDecl, Compilation? structCompilation) = context.GetStructDeclaration(typeName);
@@ -1456,7 +1460,7 @@ public class TypeGenerator : ISourceGenerator
         (StructDeclarationSyntax? structDecl, Compilation? structCompilation) = context.GetStructDeclaration(typeName);
 
         if (structDecl is null)
-            return ForeignSliceElementType(context, typeName);
+            return ForeignWrapElementType(context, typeName, "ISliceWrap");
 
         if (structCompilation != context.Compilation || GetGoTypeDefinition(structDecl) is not { } definition)
             return null;
@@ -1469,24 +1473,29 @@ public class TypeGenerator : ISourceGenerator
             null : ResolveSliceElementType(context, InstantiateDefinition(definition, structDecl, typeName), seen);
     }
 
-    // The element of another package's named slice, reached as compiled METADATA. Its own package's
-    // TypeGenerator pass gave it the slice template, whose ISliceWrap<Self, E> no other template declares,
-    // so E is read as a symbol and written fully qualified: it binds here however the other package
-    // spells it. A generic slice's E is written in its own type parameters, so it takes the arguments
-    // typeName gives them. Null (the plain named-base wrapper, as before) for anything else: a type of this
-    // compilation, or a type that is not a named slice.
-    private static string? ForeignSliceElementType(GeneratorExecutionContext context, string typeName)
+    // The element of another package's named slice or array, reached as compiled METADATA. Its own package's
+    // TypeGenerator pass gave it the template of its kind, whose wrap interface (ISliceWrap<Self, E>,
+    // IGoArrayStorage<Self, E>) no other kind declares, so E is read as a symbol and written fully qualified: it
+    // binds here however the other package spells it. A generic type's E is written in its own type parameters, so it
+    // takes the arguments typeName gives them. Null (the plain named-base wrapper, as before) for anything else: a
+    // type of this compilation, or a type of another kind.
+    private static string? ForeignWrapElementType(GeneratorExecutionContext context, string typeName, string wrapName)
     {
         if (context.FindUnderlyingStructSymbol(typeName) is not { } symbol ||
             SymbolEqualityComparer.Default.Equals(symbol.ContainingAssembly, context.Compilation.Assembly))
             return null;
 
-        INamedTypeSymbol? sliceWrap = symbol.AllInterfaces.FirstOrDefault(face =>
-            face is { Name: "ISliceWrap", Arity: 2, ContainingNamespace: { Name: "go", ContainingNamespace.IsGlobalNamespace: true } } &&
+        INamedTypeSymbol? wrap = symbol.AllInterfaces.FirstOrDefault(face =>
+            face.Name == wrapName && face.Arity == 2 && face.ContainingNamespace is { } space && IsGolibNamespace(space) &&
             SymbolEqualityComparer.Default.Equals(face.TypeArguments[0], symbol));
 
-        return sliceWrap is null ? null :
-            InstantiateDefinition(sliceWrap.TypeArguments[1].ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), symbol, typeName);
+        return wrap is null ? null :
+            InstantiateDefinition(wrap.TypeArguments[1].ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), symbol, typeName);
+
+        // `go` holds ISliceWrap and `go.golib` holds IGoArrayStorage.
+        static bool IsGolibNamespace(INamespaceSymbol space) =>
+            space is { Name: "go", ContainingNamespace.IsGlobalNamespace: true } or
+                { Name: "golib", ContainingNamespace: { Name: "go", ContainingNamespace.IsGlobalNamespace: true } };
     }
 
     // Reads a struct declaration's own [GoType("…")] definition string (first constructor argument,
