@@ -1279,6 +1279,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckForeignDefinedEmbedNames() => CheckTarget("ForeignDefinedEmbedNames");
 
     [TestMethod]
+    public void CheckForeignDefinedPairConversion() => CheckTarget("ForeignDefinedPairConversion");
+
+    [TestMethod]
     public void CheckForeignEmbedPromotedPointer() => CheckTarget("ForeignEmbedPromotedPointer");
 
     [TestMethod]
