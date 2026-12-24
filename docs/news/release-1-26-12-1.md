@@ -1312,6 +1312,14 @@ group, which go2cs refuses by name.
   <!-- Train 39, 250d35f1ac (row 377, P5). The published 1.26.11.1 stops with CS0019 (probe ifacelabel, linux, 2026-12-24).
        goja, 26 of 26 projects, and 12 scripts beside Go, and the refusal of the newer commit: P5 (20261224T004624Z and
        20261224T011150Z). -->
+- **A string literal passed to a `...any` method builds when the interface value comes from a field.** With `a := &app{…}`,
+  whose field `Log` has another package's interface type, `logger := a.Log` and then `logger.Println("one", 1)` stopped
+  with `GO2CS0004`.
+  <!-- Train 39, 8c2ddbf807 (row 380, R). The published 1.26.11.1 stops with GO2CS0004 (probe ptrlog, linux, 2026-12-24);
+       in a method, with a from its pointer receiver, it built (probe fieldlog). -->
+- **A package may use `html/template` beside a fork of it.** Both have a type `FuncMap`, and a package that also reaches
+  `go/token` did not build.
+  <!-- Train 39, 0f0c78bd87 (row 380, R). The published 1.26.11.1 stops with CS0426 (probe tfork2, linux, 2026-12-24). -->
 
 **Modules.**
 
@@ -2395,11 +2403,11 @@ changes the announcement names.
      that cure a defect made in this cycle, move cited lines, regenerate output or change only the project's own tests
      and publishing scripts have no row.
      2026-12-23 (C2), the merges after dd13a45f23: rows 326, 329, 338, 339, 341, 344, 345, 349, 351,
-     354 to 357, 361, 365 to 367, 369, 370, 372 to 375 and 377 to 379 have a line (366 with
+     354 to 357, 361, 365 to 367, 369, 370, 372 to 375 and 377 to 380 have a line (366 with
      354, 379 with 375).
      Rows 318 to 322, 324, 325, 327, 328, 332 to 337, 340, 342, 343, 346, 350, 358 to 360, 362, 363 and 376 cure
-     defects of this cycle (337: go.arrays is not in 1.26.11.1); 323, 330, 331, 347, 348, 352, 353, 364, 368 and 371 are
-     documents and goldens. -->
+     defects of this cycle (337: go.arrays is not in 1.26.11.1); 323, 330, 331, 347, 348, 352, 353, 364, 368, 371 and 382
+     are documents and goldens. -->
 
 ### Package initialization
 
@@ -2650,6 +2658,7 @@ changes the announcement names.
 | ca098518bb, ed40ba5efd | A defined slice of variadic functions builds, and so does an `append` to it, as in hashicorp/go-hclog; a function literal passed for a generic function type gives the type argument, as in cenkalti/backoff v5. |
 | f783c27ab0 | A variable whose type comes from a package that the file does not import, such as `url := *req.URL`, builds beside an import of `net`. |
 | 250d35f1ac | `x &^ (1<<3 - 1)` with a `uint64` builds, and so does a `switch` over a concrete value with a label of an interface type. |
+| 0f0c78bd87 | A string literal passed to a `...any` method of an interface value that comes from a field builds; a type that two packages of one name both have is named in full beside one of Go's `go/` packages. |
 
 ### Code that reads closer to Go
 
