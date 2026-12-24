@@ -5646,6 +5646,15 @@ earlier versions: convert first, `fmt.Println(unsafe.Pointer(p))` or `reflect.Va
 <!-- 2026-12-22, claude/c1-unsafe-pointer-kind (P3's NOTE 3): golib's GoReflect.KindOf had no arm for the generated
      wrapper over unsafe.Pointer. Held by the row NamedUnsafePointerReflect. The older releases by reading. -->
 
+## <a id="lines-inside-an-inline-middleware"></a>With go2cs 1.26.11.1 or earlier, code inside a function literal that another literal returns reports the wrong line {#lines-inside-an-inline-middleware}
+
+In a middleware written in place, `r.Use(func(next http.Handler) http.Handler { return http.HandlerFunc(func(w http.ResponseWriter, q
+*http.Request) { … }) })`, every statement of the inner function reported the line where the outer statement starts: in `runtime.Caller`,
+in a logger with `log.Lshortfile`, in `slog`'s source and in a stack trace. The program runs as it should; only the lines are
+wrong. Fixed in 1.26.12.1. Workaround on earlier versions: declare the middleware as a function, `func logging(next http.Handler)
+http.Handler { return … }`, and pass its name.
+<!-- 2026-12-24 (C4, claude/c4-day-literal-lines). Held by the row CallerLineLiteralArgs (middleware.go). -->
+
 ## <a id="a-recovered-runtime-errors-frames"></a>With the go.* 1.26.11.1 packages or earlier, a handler that recovers most runtime errors cannot see where they happened {#a-recovered-runtime-errors-frames}
 
 In a deferred function that recovers an index out of range, a failed type assertion, a write to a nil map or a panic of a

@@ -4996,6 +4996,15 @@ and panics again. A panic that a deferred call raises during a normal return, or
 lists no frames in a handler further out. Each function passed costs a panic about 3 µs; a normal return costs what it did. (Guarded by `RuntimeCallerFrames`, `panicpath.go`.)<!-- 2026-12-24, C4 (claude/c4-day-panic-frames): only the first three had
 frames before (panic, nil dereference, division). -->
 
+**The lines inside a literal that a literal returns.** A function literal whose one statement is a `return` becomes a C# expression
+(`(handler next) => (nint n) => { … }`), on the line of the statement around it. What it returns is often another literal, as in
+every middleware written in place, and the statements of that one have lines of their own. The collapse drops the position mark of
+the `return` alone and keeps those of the returned expression (`returnedWithSentinels`, convFuncLit.go), so `runtime.Caller`,
+`log.Lshortfile`, `slog`'s source and a stack read Go's lines there, and a deferred closure in it is recorded as one. (Guarded by
+`CallerLineLiteralArgs`, `middleware.go`, output compared with Go, and `TestAReturnedLiteralKeepsItsLines`.)<!-- 2026-12-24, C4
+(claude/c4-day-literal-lines): the collapse dropped every mark, so each line inside read the line of the `r.Use(` around it: 21 of the
+row's 32 lines were wrong, and the same with 1.26.11.1. Two other rows' records move, and in Go's library only those of test files. -->
+
 **A panic a deferred Go CLOSURE raises shows Go's chain.** When a deferred call panics, the rest of the
 deferred sequence runs on top of `runtime.gopanic`, so Go's `runtime.Callers` from inside a later deferred
 call, and its crash traceback, read that call, then `gopanic`, then the deferred function that raised the

@@ -1258,12 +1258,12 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 		// prefix test below see `{` plus a sentinel rather than `{`, and every single-return
 		// literal in the corpus (110 files, measured) refuses to collapse and emits a block body.
 		// A collapsed body has no emitted line of its own — it lands on the enclosing statement's
-		// line, which already carries that statement's sentinel — so the collapse DROPS them
-		// rather than relocating them, and the block-body path below keeps the original text.
-		// A BOUNDED sentinel is not a position: it is the only mark a bounded go statement inside
-		// the returned expression has, and dropping it would start that goroutine on the default
-		// reservation (goroutineStackRecords.go), so it is kept; it only ever follows the `return`.
-		collapsible := stripPositionSentinelsKeepingBounded(body)
+		// line, which already carries that statement's sentinel — so the collapse DROPS the return's
+		// own. Those of the returned expression stay: a function literal in it has statements on lines
+		// of their own (`func(next H) H { return func(…) { … } }`, any inline middleware), whose every
+		// line runtime.Caller and a stack name by them, and a bounded go statement and a deferred
+		// closure have no other mark.
+		collapsible := stripPositionSentinels(body)
 
 		// Find return statement in string and remove it
 		returnIndex := strings.Index(collapsible, "return ")
@@ -1288,7 +1288,7 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 			// expression containing its own `}` — `return []Value{ValueOf(yield(in[0]))}`
 			// emitted `new ΔValue[]{ValueOf(yield(@in[0]))` with `}.slice()` chopped
 			// (reflect/iter.go MakeFunc literals, CS1513 x2).
-			expr := strings.TrimSpace(collapsible[returnIndex+7:])
+			expr := strings.TrimSpace(returnedWithSentinels(body))
 			expr = strings.TrimSpace(strings.TrimSuffix(expr, "}"))
 
 			// Only the return statement's own `;` may end the block. A COMMENT after it — the
