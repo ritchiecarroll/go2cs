@@ -49,7 +49,65 @@ internal static (uint32, error) mixedRet(bool ok) { GoFrame ᒐ = default; try {
     return (width(), errNil);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
+internal static partial any /*printed*/ literals(nint n) { any printed = default; GoFrame ᒐ = default; try {
+    var done = new channel<nint>(3);
+
+    var doneʗ1 = done;
+    goǃ(() => func([GoFunc("literals.func1")] error () => {
+        doneʗ1.ᐸꟷ(1);
+        return default;
+    })());
+    fmt.Println(ᐸꟷ(done));
+    var doneʗ2 = done;
+    goǃ(() => func([GoFunc("literals.func2")] (nint, error) () => {
+        doneʗ2.ᐸꟷ(2);
+        return (1, default);
+    })());
+    fmt.Println(ᐸꟷ(done));
+    var doneʗ3 = done;
+    goǃ([GoFunc("literals.func3")] error (nint k) => {
+        doneʗ3.ᐸꟷ(k);
+        return default;
+    }, (nint)3);
+    fmt.Println(ᐸꟷ(done));
+
+    deferᶠ([GoFunc("literals.func4")] any () => {
+        var r = recover(); if (r != nil) {
+            fmt.Println("recovered", r);
+            return (nint)1;
+        }
+
+        return printed;
+    }, ref ᒐ);
+    defer([GoFunc("literals.func5")] error (nint k) => {
+        fmt.Println("argument", k);
+        return default;
+    }, (nint)4, ref ᒐ);
+    deferᶠ([GoFunc("literals.func6")] error () => {
+        fmt.Println("nil only");
+        return default;
+    }, ref ᒐ);
+    deferᶠ([GoFunc("literals.func7")] (nint a, error err) () => {
+        nint a = default;
+        error err = default;
+        fmt.Println("named");
+        a = 1;
+        return (a, err);
+    }, ref ᒐ);
+    deferᶠ([GoFunc("literals.func8")] nint () => {
+        fmt.Println("paren");
+        return 1;
+    }, ref ᒐ);
+
+    if (n > 1) {
+        throw panic("two");
+    }
+
+    printed = n;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return printed; }
+
 internal static void main() { GoFrame ᒐ = default; try {
+    fmt.Println(literals(1), literals(2));
     defer(ᴛ1 => closeIt(ᴛ1, 3), nil, ref ᒐ);
     ref var h = ref heap<res>(new res(id: 4), out var Ꮡh);
     var hʗ1 = h;
