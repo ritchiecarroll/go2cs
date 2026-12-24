@@ -142,9 +142,10 @@ func main() {
 		"builtin.structcast<lib.Raw, B<nint>>(raw).V",
 		"builtin.structcast<hidden<nint>, Plain>(h).V",
 		"builtin.structcast<Plain, hidden<nint>>(plain).V",
-		"return builtin.structcast<B<T>, A<T>>(b);",
-		"return builtin.structcast<B<T>, lib.Pt<T>>(b);",
-		"return builtin.structcast<A<T>, Further<T>>(a);",
+		// A copy, as Go's: T can be an array, whose storage the two would share.
+		"return builtin.structcast<B<T>, A<T>>(b).ΔClone();",
+		"return builtin.structcast<B<T>, lib.Pt<T>>(b).ΔClone();",
+		"return builtin.structcast<A<T>, Further<T>>(a).ΔClone();",
 		// The controls: an operator binds, or the cast names the site.
 		"((Plain)b).V",
 		"((B<nint>)plain).V",
