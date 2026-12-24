@@ -16,6 +16,10 @@ type M uint32
 
 type F float64
 
+type Size int
+
+const huge Size = 1 << 40
+
 func show(tag string, v any) { fmt.Printf("%s %T %v\n", tag, v, v) }
 
 func main() {
@@ -53,6 +57,19 @@ func main() {
 	show("w9", (300>>40)+5)
 	show("w10", N(300>>40))
 	fmt.Println("w11", 0x4000000000000000>>64, -0x4000000000000000>>64, 0xFFFFFFFFFFFFFFFF>>64)
+	// A constant sum of narrow conversions, shifted by a count that is not constant, shifts at its own width.
+	show("w12", (uint8(200)+uint8(50))<<n)
+	show("w13", int((int8(100)+int8(20))<<n))
+	show("w14", (uint16(3)*uint16(20000))<<n)
+	show("w15", (uint8(1)<<7|1)<<n)
+	show("w16", (uint8(200)-uint8(1))>>n)
+	fmt.Println("w17", (uint8(200)+uint8(50))<<n > 255, uint32((uint16(60000)+5000)<<n))
+	// A constant beyond 32 bits of a defined int keeps its type.
+	show("w18", huge|1)
+	show("w19", huge*2-huge)
+	show("w20", Size(1)<<40+1)
+	_, isSize := any(huge + 1).(Size)
+	fmt.Println("w21", isSize, map[any]int{huge + 1: 5}[Size(1<<40+1)])
 	// CONTROLS -- C# computes these as Go does.
 	var b int64 = 300 >> 40
 	var c uint = 300 >> 40

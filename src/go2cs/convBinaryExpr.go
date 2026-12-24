@@ -2091,7 +2091,15 @@ func (v *Visitor) overflowingConstLiteral(expr ast.Expr) string {
 	// An UNTYPED-int subtree keeps the bare `L` form (kind UntypedInt — its enclosing context
 	// supplies the conversion), as does an int64 target (`long` is already exact).
 	if basic.Kind() == types.Int {
-		return uncheckedIfBeyond32Bit("nint", lit, i > math.MaxInt32 || i < math.MinInt32)
+		native := uncheckedIfBeyond32Bit("nint", lit, i > math.MaxInt32 || i < math.MinInt32)
+
+		// A NAMED type over int keeps its name, as every other named integer type does below: `any(big | 1)` with
+		// `const big Size = 1 << 40` held an int.
+		if named, isNamed := types.Unalias(tv.Type).(*types.Named); isNamed {
+			return "(" + v.scopeCheckedCSTypeName(named) + ")" + native
+		}
+
+		return native
 	}
 
 	// A constant of a NAMED integer type folds to a bare basic literal, which DROPS the Go type:

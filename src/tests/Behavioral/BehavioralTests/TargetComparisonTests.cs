@@ -1108,6 +1108,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckEnvironBlockWalk() => CheckTarget("EnvironBlockWalk");
 
     [TestMethod]
+    public void CheckErasedConversionOperand() => CheckTarget("ErasedConversionOperand");
+
+    [TestMethod]
     public void CheckErrorMethodPanicFormat() => CheckTarget("ErrorMethodPanicFormat");
 
     [TestMethod]
@@ -4901,6 +4904,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckWitnessTupleInterfaceSlot() => CheckTarget("WitnessTupleInterfaceSlot");
+
+    [TestMethod]
+    public void CheckWitnessTypeOwnConstraint() => CheckTarget("WitnessTypeOwnConstraint");
 
     [TestMethod]
     public void CheckWritevIovecSeam() => CheckTarget("WritevIovecSeam");

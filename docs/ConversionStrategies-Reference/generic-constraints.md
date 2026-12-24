@@ -805,9 +805,9 @@ explicit type arguments (`rec[T, PT](n-1, p)`), from a closure too. The same hol
 `[P *T]`. The pointer term may be spelled through a generic alias (`type Ptr[T any] = *T`, `interface{ Ptr[T]; M() }`
 or `[P Ptr[T]]`): it is the pointer, and converts exactly as `*T` does.
 
-Two uses need a witness go2cs cannot place, and each is refused by name with `GO2CS2013`: a pointer type argument
-that is not to a named type the package can name (another package's unexported type, reached by inference), and `PT`
-passed on to a generic function whose constraint no bridge below reaches. A method value taken through `PT`
+One use needs a witness go2cs cannot place, and is refused by name with `GO2CS2013`: a pointer type argument that is
+not to a named type the package can name (another package's unexported type, reached by inference). A method value
+taken through `PT`
 (`f := p.Set`) binds the box, [as below](#a-method-value-taken-through-a-witnessed-type-parameter). A `PT` converted
 to a non-empty interface converts at run time through its dynamic type, as in the unwitnessed function below.
 
@@ -851,14 +851,17 @@ witness. Two inline constraints spelled the same are one type in Go and two lift
 names the positions (`PutterΔshapeViaHolderΔ1Δ0`). The bridge covers two constraints the converting package declares,
 each of whose type arguments is one of the callee constraint's, with the same pointer term, and with every method of
 the callee's in the caller's at an identical signature. The signatures are compared with both constraints at the
-callee's own type parameters, since the bridge is declared over them, so a method that matches only at this
-instantiation is refused: `Conv(string) string` against a callee's `Conv(A) A` called at `A = string`, or a caller that
-passes one type argument at two of the callee's positions. Any other forward the families of extra witness parameters
-do not take is refused with `GO2CS2013`.
+callee's own type parameters, since the bridge is declared over them, so it does not serve a method that matches only
+at this instantiation: `Conv(string) string` against a callee's `Conv(A) A` called at `A = string`, or a caller that
+passes one type argument at two of the callee's positions. Such a forward, and one that names a generic type, gives
+the caller one more witness parameter instead, for the callee's constraint, as
+[below](#a-generic-type-takes-the-witness-of-its-own-constraint).
 <!-- 2026-12-16, C1 (claude/c1-note1-rawgo; COORD 20261216T074048Z ruled the pick GO with the Via bridge). Before it
      the three forwards in PointerMethodConstraint/forwards.go were refused at forwards.go(20,2), (28,2) and (56,9)
      by the tip converter, and the bridge cure converts, builds and prints Go's 38 lines. shapeWitnessSatisfies
-     takes a bridgeable pair as satisfied, so the families pass mints no extra witness parameter for it. -->
+     takes a bridgeable pair as satisfied, so the families pass mints no extra witness parameter for it.
+     2026-12-24, R (claude/r-jan-inline-constraint): the forwards no bridge serves were refused (GO2CS2013) until the
+     refusal pass read the extra parameters the families pass already computed for them; now they convert. -->
 
 A function its own package never instantiates with a pointer (`inspector.All` in golang.org/x/tools, instantiated
 only by its importers) has no witness when its body selects no method through `PT`, and keeps its erased form: `PT` is
@@ -891,8 +894,8 @@ Neither C# type spells Go's type arguments, so the type's name would not be Go's
 carries Go's parameter list, a C# type parameter by name or a pointer to one, and golib builds the reflect and `%T`
 name from it: `[GoTypeArgs("T", "*T")] public partial struct Box<T, PTΔSetter> {}` prints
 `main.Box[main.Label,*main.Label]` as Go does, and `Tagged[Label, *Label]` prints `main.Tagged[main.Label,*main.Label]`.
-A `Box` instantiated where `PT` reaches it through a bridge (`Box<T, SetterΔshapeViaSetGetter<ж<T>, T, PTΔSetGetter>>`)
-is named from the same stamp, so no witness or bridge appears in the name.
+A `Box` instantiated where `PT` has another constraint (`Box<T, PTΔSetter>` in a function of `PT SetGetter[T]`) is named
+from the same stamp, so no witness appears in the name.
 `%v` prints no type name; `%#v` does, through the same name. A generic func type becomes a delegate, which has no
 record, so the delegate's own declaration carries the stamp: `[GoTypeArgs("T", "*T")] public delegate T FnOf<T>(T _)`
 prints `main.FnOf[main.Num,*main.Num]`. A generic type whose own methods call through a method constraint carries
@@ -913,7 +916,7 @@ Guarded by the `PointerMethodConstraint` behavioral test (both spellings and eve
 the `UnwitnessedPointerMethodNearMiss` behavioral test (the shapes beside the unwitnessed refusals that do convert,
 the interface conversions among them, from the declaring package and from an importing one, values against Go), and by
 `TestPointerMethodCoreRecognizesTheIdiom`,
-`TestPointerMethodIdiomIsSelectedAndRefusedOnlyWhereStageOneStops` (the five refusals, by their reasons),
+`TestPointerMethodIdiomIsSelectedAndForwarded` (the forwards no bridge serves, by the witness each adds),
 `TestPointerMethodNarrowerForwardPassesABridge` (the bridges of a narrower named constraint, of two inline constraints
 spelled alike and of a reordering callee, the caller's arity kept, each bridge declared once),
 `TestPointerMethodTypeArgsAreStamped` (the stamp on the erased and the witnessed form, none on a type with no
@@ -1266,6 +1269,54 @@ partial struct Client<T, TΔObject, TΔcheckꓸObject>
 A type parameter whose constraint is not a named interface (`T interface{ api.Object; comparable }`) forwarded into a
 carrier is refused with `GO2CS2013`: it has no witness interface of its own to forward.
 
+#### A generic type takes the witness of its own constraint
+
+Go names a generic type by its type arguments alone. In C# the witness is one of them, so it has to be the same one
+wherever the type is named: the witness for the constraint the TYPE declares. A function with another constraint that
+names the type takes that witness as one more parameter, after its own. `Hold` asks for more than `Holder` does:
+
+<!-- source: src/tests/Behavioral/WitnessTypeOwnConstraint/lib/lib.go:12-12 -->
+```go
+type Holder[S Labeler] struct{ s []S }
+```
+
+<!-- source: src/tests/Behavioral/WitnessTypeOwnConstraint/lib/lib.go:23-24 -->
+```go
+func Hold[S Both](s ...S) *Holder[S] {
+	h := &Holder[S]{}
+```
+
+<!-- source: src/tests/Behavioral/WitnessTypeOwnConstraint/lib/lib.cs:33-39 -->
+```csharp
+public static ж<Holder<S, SΔLabeler>> Hold<S, SΔBoth, SΔLabeler>(params variadic<S> sʗp)
+    where SΔBoth : struct, BothΔshape<S>
+    where SΔLabeler : struct, LabelerΔshape<S>
+{
+    var s = sʗp.sslice();
+
+    var h = Ꮡ(new Holder<S, SΔLabeler>());
+```
+
+An importer names the same type, so an assertion on the result holds:
+
+<!-- source: src/tests/Behavioral/WitnessTypeOwnConstraint/main.cs:80 -->
+```csharp
+    var (h, same) = a._<ж<lib.Holder<tag, lib.LabelerΔshapeDyn<tag>>>>(ᐧ);
+```
+
+The rule reaches through other functions (`Rehold[S Both]` returning `Hold(s...)` takes `SΔLabeler` too), a generic type
+that holds or answers the other one, and a constraint each of the two writes in place, which is one type in Go and two
+lifts in C#. A function that only calls the type parameter's methods names no type, so it forwards its own witness or a
+bridge and takes no more. Where the type's constraint is unexported, it is made public with the declaration that names
+its witness. An INTERFACE type argument that has the constraint's methods without embedding it takes the dynamic
+witness: `rotate.NewRotating(h, n)` with `h` an `api.HandlerOutputter`, under `H interface{ api.Handler; api.Outputter }`
+written in place, as github.com/olekukonko/ll does. Guarded by the `WitnessTypeOwnConstraint` behavioral test
+(output-compared vs Go) and `TestShapeWitnessTypeTakesItsOwnConstraint`.
+<!-- 2026-12-24, R (claude/r-jan-inline-constraint). At 464c3f097c Hold answered Holder<S, SΔBoth>, a second C# type:
+     `lib.Hold(tag{1})` in an `any`, asserted to *lib.Holder[tag], was false without a word and a type switch took its
+     default branch, and `var h *lib.Holder[tag] = lib.Hold(...)` was CS0029. go2cs 1.26.11.1 had no witness and was
+     right. shapeWitnessComputeNamed marks the positions whose witness enters a type's name. -->
+
 #### A method value taken through a witnessed type parameter
 
 `f := x.M` has no C# method group of the right shape: the witness's static member takes the receiver as its first
@@ -1374,7 +1425,7 @@ A package's test files pair their own types with the witness interface its produ
 (`itemжMarkerPtrΔshape : MarkerPtrΔshape<ж<item>, item>`), so the test build selects exactly what the production
 build does. Guarded by the `WitnessDynCrossAssembly`, `WitnessDeclIntrinsic`, `WitnessKeptBody`,
 `WitnessCrossFamily` and `WitnessNamedPointerMethod` behavioral tests (output-compared vs Go) and
-`TestShapeWitnessForeignInstantiations`, `TestShapeWitnessSelection`, `TestShapeWitnessRefusalsFireBySite`,
+`TestShapeWitnessForeignInstantiations`, `TestShapeWitnessSelection`, `TestShapeWitnessSitesAreNotRefused`,
 `TestShapeWitnessUnnamedConstraintForward`, `TestShapeWitnessNamedPointerMethodIsIntrinsic` and
 `TestShapeWitnessTestVariantPairsNameProductionsWitness` in `shapeWitness_test.go`.
 

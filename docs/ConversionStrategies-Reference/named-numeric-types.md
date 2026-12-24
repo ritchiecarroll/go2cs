@@ -681,6 +681,28 @@ The first was **silently value-changing** and compiled cleanly: Go folds the con
 
 Keyed on the **AST**, not the rendered text: the operand's emission may be a call, a literal or a folded constant, and only the written expression says whether a binary operator is left exposed. A `ParenExpr` operand already renders wrapped, so the direct type test suffices. **Unary operands are deliberately excluded** — a cast and a unary operator share precedence and associate right, so `(T)~0` already means `(T)(~0)`; their only hazard is the sign ambiguity the section above covers. (Guarded by the `NamedConstConversionPrecedence` behavioral test, which is output-compared so the silent value divergence is caught, not merely the CS0030.)
 
+## A conversion that is not written out keeps the parentheses of its operand
+`N(n + o)`, where n and o are `N` already, does nothing in Go but group, and the converter writes no cast for it. The
+grouping stays: an operand with an operator of its own keeps a pair where the conversion stands under an operator,
+another conversion, or a method call. As an argument, an assigned or a returned value it needs none and has none.
+
+<!-- source: src/tests/Behavioral/ErasedConversionOperand/main.go:34, 49 -->
+```go
+fmt.Println("methods:", N(n+o).Half(), N(-n).Half(), N(^n).Half(), N(n|o).Half(), N(n/o).Half())
+…
+fmt.Println("durations:", time.Duration(d+time.Second)*2, float64(time.Duration(d/7)), int64(time.Duration(d/7)))
+```
+
+<!-- source: src/tests/Behavioral/ErasedConversionOperand/main.cs.target:33, 48 -->
+```csharp
+fmt.Println("methods:", (n + o).Half(), (-n).Half(), (~n).Half(), ((N)(n | o)).Half(), (n / o).Half());
+…
+fmt.Println("durations:", (d + time.Second) * 2, (float64)(d / 7), (int64)(d / 7));
+```
+
+Without the pair, `time.Duration(d + time.Second) * 2` read `d + time.Second * 2`, a wrong value with no error.
+(Guarded by `ErasedConversionOperand`; the helper is `erasedConversionOperand` in `parityOperatorEmission.go`.)
+
 ## A stacked sign keeps its space: `- -a` never becomes `--a`
 A unary `-` or `+` whose operand's emitted text starts with the SAME sign keeps a space between the two, which is also how gofmt writes it. C# reads `--` and `++` as single tokens, the decrement and increment operators, so the bare form changes the program: `--a` subtracts one from `a` and stores it, where Go's `- -a` negates twice and leaves `a` alone, and `--1` or `--k` over a constant does not compile.
 

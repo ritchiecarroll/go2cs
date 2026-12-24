@@ -1893,7 +1893,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 						}
 					}
 
-					return expr
+					return erasedConversionOperand(arg, expr)
 				}
 
 				// A NAMED numeric arg needs the underlying hop even when its underlying is

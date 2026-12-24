@@ -403,15 +403,28 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
     `x = (x + 63) &^ 63`, `at := unsafe.Pointer(x)`, and so is a helper that takes and returns a `uintptr`; `go vet`
     reports both. Do the arithmetic and the conversion in one expression,
     `unsafe.Pointer((uintptr(unsafe.Pointer(&buf[0])) + 63) &^ 63)`, or use `unsafe.Add`.
+  * A pointer that went through a number **without arithmetic** can name memory that has since moved, if you keep it across a
+    garbage collection. Two forms do it: a helper that ends in `x := uintptr(p); return unsafe.Pointer(x ^ 0)`, usually
+    called `noescape`, and `unsafe.Pointer(uintptr(unsafe.Pointer(p)))`, also as one expression. It happens when `p` points
+    at an element of a slice of plain numbers, or at a plain field of a struct that also holds a pointer or a string.
+    **It is silent**, and right as long as no collection runs in between, which is how such a helper is mostly used. Go does
+    not move the value, so there it always works. To keep the pointer, keep the one the helper was given,
+    `unsafe.Pointer(&v.w)`. For a slice element, converting the result at once, `(*int)(noescape(unsafe.Pointer(&s[1])))`, is
+    enough too.
   * Two pointers taken at different times to one live slice element or string (`&s[0]`, `unsafe.SliceData(s)`,
     `unsafe.StringData(str)`) can have different `uintptr` numbers when a garbage collection ran between them. Go never
     moves the heap, so there they are equal. A pointer you keep does not change its number.
+  <!-- 2026-12-24 (P5, COORD 20261224T060708Z): the item on a number without arithmetic. 200 pointers of each form, kept, two collections, then read:
+       at 464c3f097c and in 1.26.11.1 the helper and the one expression are wrong 198 to 200 times for an []int element and for
+       an int field beside a string and a pointer, typed at once or not for the field; 0 for a variable, a field of a struct of
+       numbers, an array field, the element converted to *int at once, `&v[1]` and `&v.w` themselves, and at 464c3f097c
+       unsafe.Add. Go: 0. -->
   <!-- docs/phase4/DESIGN-interior-pointer-root.md (P5, 2026-11-14): the first item is its section 4.2 and the
        review's SHOULD of that date; the last is shape 9 of its section 1.1, measured false at master 314e1d8b60
        and at H's 83fbf28560, disclosed by COORD's ruling 2 (section 10.9) until increment I5 lands. Read again
        on 2026-11-14 at master c2919b8b16 with the named-array floor, before this landed: for a local and for a
        heap value Go prints `true`, the conversion `false`, and both read the field's value.
-       2026-12-19, claude/i9-type-word (COORD ruling): the second item. Measured at e1e1c70955 and at that branch: of
+       2026-12-19, claude/i9-type-word (COORD ruling): the item on two pointers taken at different times. Measured at e1e1c70955 and at that branch: of
        34 kinds of pointer read twice across five runtime.GC() calls, Go changed none; &s[0] and &s[3] of an []int,
        SliceData and StringData changed, and an unsafe.Pointer held from the first read did not.
        2026-12-22, claude/g-array-pointer-identity: the item on a field pointer made by arithmetic (shape 9) is retired;
