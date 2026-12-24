@@ -1694,14 +1694,17 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		// `Ꮡbuf.of(Buffers.Ꮡm_value)` — TRUE aliasing: header writes through the view
 		// (Writev's consume reslicing) land on the original wrapper. A named MAP reaches this arm only when
 		// the unnamed map is spelled through an alias (`type plain = map[K]V; (*plain)(m)`); its wrapper has
-		// no Ꮡm_value accessor, so it takes the storage reinterpret the unaliased spelling already gets.
+		// no Ꮡm_value accessor, so it takes the storage reinterpret the unaliased spelling already gets. So does
+		// ANOTHER package's named slice, whose accessor is internal to that package (influxdb-client-go's domain.Labels).
 		if targetPtr, ok := types.Unalias(v.info.TypeOf(callExpr)).(*types.Pointer); ok {
 			if _, targetElemIsNamed := types.Unalias(targetPtr.Elem()).(*types.Named); !targetElemIsNamed {
 				if targetHeader := targetPtr.Elem().Underlying(); isSliceOrMapType(targetHeader) {
 					if argPtr, ok := types.Unalias(v.info.TypeOf(arg)).(*types.Pointer); ok {
 						if argNamed, ok := types.Unalias(argPtr.Elem()).(*types.Named); ok {
 							if types.Identical(argNamed.Underlying(), targetHeader) {
-								if _, isMap := targetHeader.(*types.Map); isMap {
+								_, isMap := targetHeader.(*types.Map)
+
+								if declaring := argNamed.Obj().Pkg(); isMap || declaring != nil && declaring.Path() != v.pkg.Path() {
 									if emission, ok := v.reinterpretManagedEmission(callExpr, arg); ok {
 										return emission
 									}

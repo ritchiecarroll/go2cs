@@ -1298,6 +1298,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckForeignSameNameValueEmbedIface() => CheckTarget("ForeignSameNameValueEmbedIface");
 
     [TestMethod]
+    public void CheckForeignSlicePointerView() => CheckTarget("ForeignSlicePointerView");
+
+    [TestMethod]
     public void CheckForeignTwinNameConversion() => CheckTarget("ForeignTwinNameConversion");
 
     [TestMethod]
