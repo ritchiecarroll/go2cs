@@ -2323,17 +2323,6 @@ your own string type: `defer h.name(prefix)` with `const prefix = "x"`. A string
 <!-- 2026-12-24 (COORD): probes dcn (three errors at 2f38cb506a, four at 1.26.11.1), dcw (the workaround, as Go) and dcg (go, as
      Go), windows/amd64. January, J152. -->
 
-## <a id="a-function-literal-with-results-under-defer-or-go"></a>A function literal with results, called with no arguments by `defer` or `go`, does not build {#a-function-literal-with-results-under-defer-or-go}
-
-**Symptom.** `defer func() int { ...; return 1 }()` does not build (CS0149, "Method name expected"), and the same after `go`
-does not either (CS8030). 1.26.11.1 fails in the same way.
-
-**Workaround.** Give the literal no results, since Go discards them there: `defer func() { ... }()`. If the literal calls no
-`recover`, it can also go into a variable first: `f := func() int { ... }` and then `defer f()`.
-<!-- 2026-12-23 (C4): as Go are a literal called with an argument, `defer func(s string) int { ... }("d")`, one in a variable,
-     and one called inside a literal with no results, after `defer` and `go` alike. Each form was built and run beside go run
-     at 1.26.12 on linux/amd64, at 6711ac417e and with the published 1.26.11.1. -->
-
 ## <a id="append-of-another-type-to-a-type-parameters-slice-of-interfaces"></a>In a generic function, `append` of another type to a slice of interfaces does not build {#append-of-another-type-to-a-type-parameters-slice-of-interfaces}
 
 **Symptom.** `func more[S ~[]any](s S) S { return append(s, "x") }` does not build (CS0029 or CS1503). The slice's type is a
@@ -6795,6 +6784,20 @@ type's own operator, which follows Go.
      src/tests/Behavioral/NamedContextUntypedShift (red at its base: CS0019 on the computed constant) and by the pin
      TestUntypedShiftInANamedContextTakesTheGuard (knownIssueEmissionPins_test.go, P5's pin flipped). The workaround was
      measured with the base converter: `U32(1)<<33, I64(1)<<65, U32(0x80000000)>>33` print `0 0 0`, as go run does. -->
+
+## <a id="a-function-literal-with-results-under-defer-or-go"></a>With go2cs 1.26.11.1 or earlier, a function literal with results, called with no arguments by `defer` or `go`, does not build {#a-function-literal-with-results-under-defer-or-go}
+
+**Symptom.** `defer func() int { ...; return 1 }()` does not build (CS0149, "Method name expected"), and the same after `go`
+does not either (CS8030).
+
+**Fix.** Fixed in go2cs 1.26.12.1; convert again with it.
+
+**Workaround on 1.26.11.1.** Give the literal no results, since Go discards them there: `defer func() { ... }()`. If the
+literal calls no `recover`, it can also go into a variable first: `f := func() int { ... }` and then `defer f()`.
+<!-- 2026-12-23 (C4): as Go are a literal called with an argument, `defer func(s string) int { ... }("d")`, one in a variable,
+     and one called inside a literal with no results, after `defer` and `go` alike. Each form was built and run beside go run
+     at 1.26.12 on linux/amd64, at 6711ac417e and with the published 1.26.11.1. Cured the next day by
+     claude/p5-jan-defer-literal-result (P5), rows DeferTypelessReturns and GoStmtValueReturn. -->
 
 ## With go2cs 1.26.10.2 or earlier, a program converted with local standard-library references runs its standard library built Debug
 
