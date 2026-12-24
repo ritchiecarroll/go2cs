@@ -1756,6 +1756,9 @@ group, which go2cs refuses by name.
   Go assigns a value.
   <!-- Train 39, claude/r-ent c77bd14642 (row 480, R); row ForeignUnnamedStructMove; converter foreignUnnamedStructMove.go. CS1503 before,
        in 1.26.11.1 as well. ent v0.14.6, atlas v0.36.2. -->
+- `append(b, ("ab" + "cd")[:n]...)`, a joined or parenthesized string literal that is sliced and spread, builds.
+  <!-- Train 39, claude/p2-day-sliced-literal-spread 6a7087d4b1 (row 485, P2, J186); row AppendSlicedStringLiteral. CS1061 before, in
+       1.26.11.1 as well. -->
 - Seven small forms build: a func literal with results in `defer` or `go`; a parameter that has the name of an imported package, in
   every statement; a variable that hides another below a label; a type defined over `unsafe.Pointer` to and from `uintptr`; a named map
   keyed by a one-way channel; an exported alias of `struct{}` in the packages that import it; and an interface of a package whose
@@ -3114,6 +3117,7 @@ changes the announcement names.
 | c4afa7000b | A struct value moves into and out of another package's unnamed struct type. |
 | 32653f9680 | A field may have its struct's name where other types are defined over the struct, a func type may be called `Equals`, and an alias may nest a type defined over an interface. |
 | cb7e889846 | Seven small forms: func literals with results in `defer` and `go`, names that hide packages and variables, and others. |
+| 738cdcdb67 | A sliced string literal, joined or in parentheses, spreads into `append`. |
 
 ### Code that reads closer to Go
 
