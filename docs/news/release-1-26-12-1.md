@@ -157,6 +157,16 @@ well-known modules.
   shift stored in a variable first, or an expression assigned to an `int64`, was right.
   <!-- Train 39, merge d010755862 (row 267); row ShiftBoundedCountWidth. The published 1.26.11.1 gives the wrong number
        (probe sh1, four of its seven lines, linux, 2026-12-23). -->
+- **A sum of small constants is cut to its type before a shift.** `int((uint8(200) + uint8(50)) << n)` gave 500 with `n` 1,
+  where Go gives 244. It concerned a constant expression of `int8`, `uint8`, `int16` or `uint16` written with conversions and
+  shifted by a variable. One conversion alone, `uint8(200) << n`, a declared constant and variables were right.
+  <!-- Train 39, coord/const-operand-types 1e7fe83ee9 (row 398, COORD); row ConstShiftAtOperandWidth. The published 1.26.11.1
+       gives 500 (probe omd, windows, 2026-12-24). The A reviewer: 22 of 22 units as Go, 11 of them wrong before. -->
+- **A large constant of a type defined over `int` keeps its type.** With `type Size int` and `const big Size = 1 << 40`,
+  `any(big | 1)` held a plain `int`: `%T` printed `int`, a type switch took the `int` case, and a `map[any]string` did not
+  find the key. It concerned expressions whose value is beyond 32 bits; `big` alone was right, and so were types over
+  `int64`, such as `time.Duration`.
+  <!-- The same commit; probe ome. The published 1.26.11.1 writes the same (nint) cast. -->
 - **Arrays are copied where Go copies them.** With `m` a `map[string][2]int`, `if v, ok := m[k]; ok { v[0] = 9 }` wrote
   into the map, and so did a generic cache whose `Get` returns `v, ok`. A map element, a slice element and a pointer
   target that hold an array now take the value in place or as a copy, as Go does: after `m[k] = arr`, a change to `arr`
@@ -918,7 +928,9 @@ group, which go2cs refuses by name.
   go2cs declares for the instantiation. This works for a constraint, a generic or a type argument from another package
   too, and for a pointer, a func type or another package's value type, so client-go's typed clients and listers,
   `show[S fmt.Stringer](s S)` called with a `time.Duration`, zap's `ObjectValues` and `inspector.All` of
-  golang.org/x/tools convert. A constraint with a method and a type term, `interface{ ~int; String() string }`, compiles
+  golang.org/x/tools convert. A function may ask for more than the generic type it returns: with
+  `type Holder[S Labeler] struct{ … }` and an interface `Both` that embeds `Labeler`, `func Hold[S Both](s ...S) *Holder[S]`
+  takes a pointer too. A constraint with a method and a type term, `interface{ ~int; String() string }`, compiles
   however its type parameter is bound. A site the witness cannot place is refused with `GO2CS2013`, which names it, and
   a few calls that give another package's generic a value type still do not build
   ([Known issues](../KnownIssues.md#a-few-calls-that-give-another-packages-generic-a-value-type-do-not-build)).
@@ -936,6 +948,8 @@ group, which go2cs refuses by name.
        220303Z), stages A and B plus the kept bodies: shapeWitness.go, interfaceConversion.go, golib
        GoShapeWitness.cs; rows WitnessDynCrossAssembly, WitnessDeclIntrinsic, WitnessKeptBody and WitnessCrossFamily; 11.8 census under (b): std
        internal/runtime/gc/internal/gen 4 declarations (binary break suppressed, internal package), client-go 19. -->
+  <!-- Train 39, R's 95ff4b8e9b and 12c1849834 (row 397): a generic type is named by the witness of its own constraint.
+       Probe wit2: 1.26.11.1 refuses the pointer argument with GO2CS2005, and is right with a value. -->
   <!-- src/go2cs/shapeWitnessValuePair.go and foreignGenericValueCall.go; behavioral rows ValueTypeMethodConstraint and
        ForeignValueTypeConstraint. COORD 20261222T003228Z finding 1. -->
   <!-- 2026-12-05 (G): claude/g-zap-ptcore-dynamic, COORD ruling (zap layer B, types only). Unit
@@ -2558,6 +2572,7 @@ changes the announcement names.
 | 250d35f1ac | A sum of a defined unsigned type and a constant shift wraps at the width of the type. |
 | d85dbb94dc | A nil slice of a type without a size, such as `[]struct{}`, stays nil when it is sliced. |
 | 48dfd512b0, c39c397647 | A `switch` without a value runs no second clause below a `fallthrough`. |
+| 1e7fe83ee9 | A constant sum of `int8`, `uint8`, `int16` or `uint16` conversions is cut to its type before a shift by a variable; a constant beyond 32 bits of a type defined over `int` keeps its type in an interface. |
 
 ### `reflect` and `unsafe`
 

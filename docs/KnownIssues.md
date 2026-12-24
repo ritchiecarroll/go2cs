@@ -4068,29 +4068,6 @@ NaN, infinity and larger values before you convert. Leave `uint64(f)` as it is w
      The converter writes a C# cast, which .NET saturates; a type parameter goes through golib's ConvertToType, which gives
      gc's answer for the machine. The cure is the same helper for the plain cast, after 1.26.12.1. -->
 
-## <a id="a-sum-of-small-constants-shifted-by-a-variable-is-not-cut-to-its-type"></a>A sum of small constants, shifted left by a variable, is not cut to its type {#a-sum-of-small-constants-shifted-by-a-variable-is-not-cut-to-its-type}
-**Symptom.** A shift by a variable takes a constant expression of `int8`, `uint8`, `int16` or `uint16` that is written with
-conversions, such as `(uint8(200) + uint8(50)) << n`. It keeps the bits that Go cuts off, **with no message**: with `n` 1
-`int((uint8(200) + uint8(50)) << n)` gives 500, where Go gives 244. A shift to the right gives the right number, but an
-interface that holds the result says `int32`. go2cs 1.26.11.1 does the same.
-
-**What is right.** One conversion alone, `uint8(200) << n`; a declared constant, `(k + 50) << n` with `const k uint8 = 200`;
-a type of your own, `type D uint8`; variables; and a result that is stored in a variable or a field of its own type.
-
-**Workaround.** Declare the sum as a constant, `const sum uint8 = 200 + 50`, and shift that.
-<!-- 2026-12-24 (COORD): random arithmetic of every width beside go run at 1.26.12, windows/amd64, at 464c3f097c; the reduced
-     program, and what is right, checked there; the same numbers from 1.26.11.1. Cured after this release's last commit, on
-     coord/const-operand-types. January's list, J138. -->
-
-## <a id="a-large-constant-of-a-type-defined-over-int-is-an-int-in-an-interface"></a>A large constant of a type defined over `int` is an `int` in an interface {#a-large-constant-of-a-type-defined-over-int-is-an-int-in-an-interface}
-**Symptom.** With `type Size int` and `const big Size = 1 << 40`, an expression over it whose value is beyond 32 bits, such as
-`big | 1` or `big * 2`, is a plain `int` where it is stored in an interface, **with no message**: `%T` prints `int`, a type
-switch takes the `int` case, and a `map[any]string` does not find the key. The number is right. `big` alone is right, and so
-are types over `int64`, `time.Duration` among them, and over the unsigned types. go2cs 1.26.11.1 does the same.
-
-**Workaround.** Give the expression a name first, `const next = big + 1` or `var next Size = big + 1`, and store that.
-<!-- 2026-12-24 (COORD): as the entry above; the same text comes out of 1.26.11.1. Cured on coord/const-operand-types, J138. -->
-
 ## <a id="a-func-literal-that-returns-a-constant-expression-can-lose-its-declared-result-type"></a>A func literal that returns a constant expression can lose its declared result type {#a-func-literal-that-returns-a-constant-expression-can-lose-its-declared-result-type}
 
 **Symptom.** A func literal has a number type as its one result, every one of its `return` statements gives a constant,
