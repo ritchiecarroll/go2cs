@@ -1696,7 +1696,9 @@ public class ImplementGenerator : ISourceGenerator
                     {
                         string simpleName = method.ForwardMemberName(GetSimpleName(method.Name));
 
-                        if (!forwardReceivers.ContainsKey(simpleName))
+                        // A receiver bound above for a member of another assembly, which this one cannot reach there, would
+                        // be a stub. The value form calls the interface field for it, and so does this.
+                        if (!forwardReceivers.ContainsKey(simpleName) || method.IsInaccessibleMarker && method.ForwardTargetReachable != true)
                         {
                             forwardReceivers[simpleName] = $"m_box.Value.{interfaceFieldName}";
                             // Bound through an interface field: the field's member is public in C#, so the
