@@ -1,0 +1,27 @@
+1 json map value decoded: {ByKey:map[a:{A:1 B:x} b:{A:2 B:y}]}
+1 json map value encoded: {"ByKey":{"a":{"A":1,"B":"x"},"b":{"A":2,"B":"y"}}}
+2 json slice element decoded: {List:[{X:1.5 T:[p q]} {X:-2 T:[]}]}
+2 json slice element encoded: {"List":[{"X":1.5,"T":["p","q"]},{"X":-2,"T":null}]}
+3 json array element decoded: {Arr:[{Y:true N:7} {Y:false N:255}]}
+3 json array element encoded: {"Arr":[{"Y":true,"N":7},{"Y":false,"N":255}]}
+4 json nested pointer decoded: {Leaf:map[j:{Z:-1} k:{Z:9}]}
+4 json nested pointer encoded: {"Mid":{"Leaf":{"j":{"Z":-1},"k":{"Z":9}}}}
+5 json struct map key decoded: {Count:map[{P:a Q:b}:3 {P:c Q:d}:4]}
+5 json struct map key encoded: {"Count":{"a/b":3,"c/d":4}}
+6 json chan field decoded: N=5 chan nil true
+6 json chan field encoded: {"N":5}
+7 gob map value decoded: {ByKey:map[a:{A:1 B:x} b:{A:2 B:y}] Name:n}
+8 gob slice element decoded: {List:[{X:1.5} {X:-2}]}
+9 gob array element decoded: {Arr:[{Y:3} {Y:4}]}
+10 gob nested pointer decoded: {Leaf:map[k:{Z:9}]}
+11 gob struct map key decoded: {Count:map[{P:a Q:b}:3 {P:c Q:d}:4]}
+12 gob pointer map key and chan field decoded: [k1=1 k2=2] N=5 chan nil true
+13 xml slice element decoded: [{Name:a Qty:1} {Name:b Qty:2}]
+13 xml slice element encoded: <order><item><name>a</name><qty>1</qty></item><item><name>b</name><qty>2</qty></item></order>
+14 json unimported map value decoded: {Name:c Items:map[i:{Code:7 Label:seven}]}
+14 json unimported map value encoded: {"Name":"c","Items":{"i":{"Code":7,"Label":"seven"}}}
+14 gob unimported map value decoded: {Name:g Items:map[j:{Code:8 Label:eight}]}
+15 json generic decode decoded: 2 1 2
+16 json named map values decoded: {Temp:map[t:21.5] Label:map[l:x] Tags:map[g:[a b]]}
+16 json named map values encoded: {"Temp":{"t":21.5},"Label":{"l":"x"},"Tags":{"g":["a","b"]}}
+17 gob named map values decoded: {Temp:map[t:21.5] Label:map[l:x] Tags:map[g:[a b]]}

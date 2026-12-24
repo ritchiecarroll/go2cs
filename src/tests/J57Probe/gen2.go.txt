@@ -1,0 +1,26 @@
+json struct with map of slices {"M":{"a":[{"N":1}]}} <nil> <nil>
+json map of slices {"a":[{"N":1}]} <nil> <nil>
+json slice [{"N":1}] <nil> <nil>
+json struct with slice {"S":[{"N":1}]} <nil> <nil>
+json struct with map {"M":{"a":{"N":1}}} <nil> <nil>
+json struct with map of pointers {"M":{"a":{"N":1}}} <nil> <nil>
+json struct with map of arrays {"M":{"a":[{"N":1},{"N":2}]}} <nil> <nil>
+json struct with map of maps {"M":{"a":{"b":{"N":1}}}} <nil> <nil>
+json struct with slice of slices {"S":[[{"N":1}]]} <nil> <nil>
+json struct with pointer to slice {"P":[{"N":1}]} <nil> <nil>
+json struct with pointer to map {"P":{"a":{"N":1}}} <nil> <nil>
+json generic client {"M":{"a":[{"N":1}]}} <nil> <nil>
+gob {"M":{"a":[{"N":1}]}} <nil> <nil>
+xml {"S":[{"N":1},{"N":2}],"P":[{"N":3}]} <nil> <nil>
+line json {"M":{"a":[{"N":1}]}} <nil> <nil>
+not generic {"M":{"a":[{"N":1}]}} <nil> <nil>
+lib decode of T {"a":[{"N":1}]} <nil> <nil>
+lib map of T {"a":{"N":1}} <nil> <nil>
+lib map of slices of T, result printed {"a":[{"N":1}]} <nil> <nil>
+lib map of T with T a slice {"a":[{"N":1}]} <nil> <nil>
+lib struct over T {"Items":{"a":[{"N":1}]},"Next":[{"N":2}]} <nil> <nil>
+lib reflect.New of []T 0
+lib map of slices of T, kept inside 1 <nil>
+literal field 0
+literal field map 0
+pointer method 0
