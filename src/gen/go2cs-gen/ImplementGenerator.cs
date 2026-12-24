@@ -1683,20 +1683,27 @@ public class ImplementGenerator : ISourceGenerator
                 // The Promoted flag may live on the pair's SIBLING attribute instance. The FIELD
                 // carries the Go embed name — the Δ-stripped simple name when the interface TYPE
                 // was collision-renamed (`m_box.Value.ΔHandler` binds nothing, CS1061 — slogtest).
-                if (promoted || promotedPairs.Contains($"{structType.ToDisplayString()}|{interfaceType.ToDisplayString()}"))
+                bool pairPromoted = promoted || promotedPairs.Contains($"{structType.ToDisplayString()}|{interfaceType.ToDisplayString()}");
+                bool genericPromoted = structType is INamedTypeSymbol { IsGenericType: true } && promotedPairs.Contains($"{structType.OriginalDefinition.ToDisplayString()}|{interfaceType.ToDisplayString()}");
+
+                if (pairPromoted || genericPromoted)
                 {
                     // A same-name interface promoted from below a struct embed is the struct's `ΔName` member, which the
                     // value form reads too (ResolveEmbedFieldName): x/net's ipv4/ipv6 PacketConn.
                     string interfaceFieldName = GetDeltaLedGoName(interfaceType) ??
                         (ResolveEmbedFieldName(structType, interfaceType) is { } resolved && PromotesFieldThroughStructEmbeds(structType, interfaceType) ? resolved : null) ??
                         AliasEmbedFieldName(structType, interfaceType) ??
-                        GetSimpleName(interfaceName, dropCollisionPrefix: true);
+                        // The field of an embedded `Asks[int]` is Asks.
+                        GetSimpleName(interfaceType is INamedTypeSymbol { IsGenericType: true } ? EscapeCsKeyword(interfaceType.Name) : interfaceName, dropCollisionPrefix: true);
 
                     foreach (MethodInfo method in methods)
                     {
                         string simpleName = method.ForwardMemberName(GetSimpleName(method.Name));
 
-                        if (!forwardReceivers.ContainsKey(simpleName))
+                        // A receiver bound above for a member of another assembly, which this one cannot reach there, would
+                        // be a stub. The value form calls the interface field for it, and so does this. A generic struct's
+                        // promotion is recorded at its definition, and its other members are bound above or below.
+                        if (pairPromoted && !forwardReceivers.ContainsKey(simpleName) || method.IsInaccessibleMarker && method.ForwardTargetReachable != true)
                         {
                             forwardReceivers[simpleName] = $"m_box.Value.{interfaceFieldName}";
                             // Bound through an interface field: the field's member is public in C#, so the

@@ -43,6 +43,14 @@ partial struct HoldsPointer {
     /*embed*/ public ж<Holds> Holds;
 }
 
+partial struct Named /*Holds*/;
+
+// Go method set entry for 'Named.Name()', which Holds promotes from an embedded field; Named is defined over it.
+internal static @string Name⁔(/*this*/ Named recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<Named, Holds>(ref recvᴛ).Gate.Name();
+
+// Go method set entry for 'Named.lock()', which Holds promotes from an embedded field; Named is defined over it.
+internal static @string lock⁔(/*this*/ Named recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<Named, Holds>(ref recvᴛ).Gate.@lock();
+
 partial struct Both {
     /*embed*/ public Gate Gate;
     /*embed*/ public Mark Mark;
