@@ -2338,6 +2338,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckMathHugeArgReduction() => CheckTarget("MathHugeArgReduction");
 
     [TestMethod]
+    public void CheckMathLogBits() => CheckTarget("MathLogBits");
+
+    [TestMethod]
     public void CheckMemProfileAllocFrames() => CheckTarget("MemProfileAllocFrames");
 
     [TestMethod]
