@@ -3262,6 +3262,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckParenthesizedConcatContext() => CheckTarget("ParenthesizedConcatContext");
 
     [TestMethod]
+    public void CheckParenthesizedPointer() => CheckTarget("ParenthesizedPointer");
+
+    [TestMethod]
     public void CheckParenthesizedTargets() => CheckTarget("ParenthesizedTargets");
 
     [TestMethod]

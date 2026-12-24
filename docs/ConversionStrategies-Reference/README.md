@@ -502,6 +502,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [The address of a field whose base crosses a pointer is taken through that pointer](pointers.md#the-address-of-a-field-whose-base-crosses-a-pointer-is-taken-through-that-pointer)
   - [The address of an array element under a slice element, a pointer or a box is that box's element](pointers.md#the-address-of-an-array-element-under-a-slice-element-a-pointer-or-a-box-is-that-boxs-element)
   - [Parentheses around an address-of operand change nothing](pointers.md#parentheses-around-an-address-of-operand-change-nothing)
+  - [Parentheses around a pointer variable change nothing](pointers.md#parentheses-around-a-pointer-variable-change-nothing)
   - [`&*p` is `p`, after Go's nil check](pointers.md#p-is-p-after-gos-nil-check)
   - [`unsafe.Pointer(p)` on a pointer PARAMETER renders the box, never a deref](pointers.md#unsafepointerp-on-a-pointer-parameter-renders-the-box-never-a-deref)
   - [A reference-type-pointee pointer parameter uses the nil-check-free `.ValueSlot` deref alias](pointers.md#a-reference-type-pointee-pointer-parameter-uses-the-nil-check-free-valueslot-deref-alias)
