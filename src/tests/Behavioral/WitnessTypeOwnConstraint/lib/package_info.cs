@@ -63,7 +63,7 @@ using System.Runtime.CompilerServices;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("hidden.go", "hidden.cs", "AA4QwoKUptAADArCgpSm0AAMCsKClKbSgqawgAAJCtCkoA==")]
-[assembly: GoPositionMap("lib.go", "lib.cs", "ABYcooKClKjSgqKCpqjQptAACQrQpKCU0oKUAAoQ0oKmoNqClJQ=")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "ABYcooKClKjSgqKCpqjQptAACQrQpKCU0oKUAAoQ0oKmoNqClJS+oJSg")]
 // </GoSourcePositionMaps>
 
 namespace go.WitnessTypeOwnConstraint;

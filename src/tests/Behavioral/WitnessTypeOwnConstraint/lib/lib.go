@@ -71,3 +71,12 @@ func (i *Item) Size() int     { return i.N }
 func Items() any { return Hold(&Item{1}, &Item{2}) }
 
 func Direct() *Holder[*Item] { return &Holder[*Item]{s: []*Item{{7}}} }
+
+// A generic alias names the type its declaration does.
+type Alias[S Labeler] = Holder[S]
+
+type Index[S Labeler] = map[string]*Holder[S]
+
+func ViaAlias[S Both](x S) any { return &Alias[S]{s: []S{x}} }
+
+func ViaIndex[S Both](x S) any { return Index[S]{"k": {s: []S{x}}} }

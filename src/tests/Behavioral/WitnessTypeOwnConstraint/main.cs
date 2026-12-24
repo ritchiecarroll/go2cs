@@ -90,6 +90,10 @@ internal static partial void main() {
     Funcꓸꓸꓸ<tag, ж<lib.Holder<tag, lib.LabelerΔshapeDyn<tag>>>> f = lib.Hold<tag, lib.BothΔshapeDyn<tag>, lib.LabelerΔshapeDyn<tag>>;
     fmt.Println(name(f(new tag(5)).OrTypedNil()));
 
+    fmt.Println(name(lib.ViaAlias<tag, lib.BothΔshapeDyn<tag>, lib.LabelerΔshapeDyn<tag>>(new tag(6))));
+    var (index, ok) = lib.ViaIndex<tag, lib.BothΔshapeDyn<tag>, lib.LabelerΔshapeDyn<tag>>(new tag(7))._<map<@string, ж<lib.Holder<tag, lib.LabelerΔshapeDyn<tag>>>>>(ᐧ);
+    fmt.Println(ok, len(index));
+
     inPlace();
     forwards();
 }

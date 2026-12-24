@@ -1519,6 +1519,40 @@ func shapeWitnessComputeNamed(pkg *packages.Package, files []*ast.File, selected
 // parameters, position j, to a selected position i of another carrier, this package's or another's, with the type
 // arguments of that instantiation.
 func shapeWitnessForwards(pkg *packages.Package, files []*ast.File, selected map[types.Object]*shapeWitnessDecl, visit func(owner *shapeWitnessDecl, j int, target *shapeWitnessDecl, i int, typeArgs *types.TypeList)) {
+	forward := func(owner *shapeWitnessDecl, sc shapeWitnessScopeSpec, origin types.Object, typeArgs *types.TypeList) {
+		if origin == nil || origin == sc.owner {
+			return
+		}
+
+		target := selected[origin]
+
+		if origin.Pkg() != nil && origin.Pkg().Path() != pkg.Types.Path() {
+			target = shapeWitnessForeignSelected(origin)
+		}
+
+		if target == nil || !target.carrier {
+			return
+		}
+
+		for _, i := range target.indices() {
+			if i >= typeArgs.Len() {
+				continue
+			}
+
+			arg, isTypeParam := types.Unalias(typeArgs.At(i)).(*types.TypeParam)
+
+			if !isTypeParam {
+				continue
+			}
+
+			for j, tp := range sc.own {
+				if tp == arg && owner.tps[j] != nil {
+					visit(owner, j, target, i, typeArgs)
+				}
+			}
+		}
+	}
+
 	for _, file := range files {
 		for _, decl := range file.Decls {
 			for _, sc := range shapeWitnessClosureScopes(pkg, decl) {
@@ -1543,43 +1577,76 @@ func shapeWitnessForwards(pkg *packages.Package, files []*ast.File, selected map
 
 					origin := shapeWitnessOrigin(pkg.TypesInfo, ident)
 
-					if origin == nil || origin == sc.owner {
+					// A generic alias names what its declaration does, at these type arguments: `Alias[S]{…}` for
+					// `type Alias[S Labeler] = Holder[S]` builds a Holder[S].
+					if name, ok := origin.(*types.TypeName); ok && name.IsAlias() {
+						shapeWitnessNamedInstances(instance.Type, func(named *types.Named) { forward(owner, sc, named.Origin().Obj(), named.TypeArgs()) })
 						return true
 					}
 
-					target := selected[origin]
-
-					if origin.Pkg() != nil && origin.Pkg().Path() != pkg.Types.Path() {
-						target = shapeWitnessForeignSelected(origin)
-					}
-
-					if target == nil || !target.carrier {
-						return true
-					}
-
-					for _, i := range target.indices() {
-						if i >= instance.TypeArgs.Len() {
-							continue
-						}
-
-						arg, isTypeParam := types.Unalias(instance.TypeArgs.At(i)).(*types.TypeParam)
-
-						if !isTypeParam {
-							continue
-						}
-
-						for j, tp := range sc.own {
-							if tp == arg && owner.tps[j] != nil {
-								visit(owner, j, target, i, instance.TypeArgs)
-							}
-						}
-					}
+					forward(owner, sc, origin, instance.TypeArgs)
 
 					return true
 				})
 			}
 		}
 	}
+}
+
+// shapeWitnessNamedInstances calls visit for each generic named type instantiated in t as it is written: t itself, an
+// element, a parameter, a field or a type argument, and nothing inside a named type's own declaration.
+func shapeWitnessNamedInstances(t types.Type, visit func(*types.Named)) {
+	seen := map[types.Type]bool{}
+
+	var walk func(t types.Type)
+
+	walk = func(t types.Type) {
+		if t == nil || seen[t] {
+			return
+		}
+
+		seen[t] = true
+
+		switch x := types.Unalias(t).(type) {
+		case *types.Named:
+			if x.TypeArgs().Len() > 0 {
+				visit(x)
+			}
+
+			for i := range x.TypeArgs().Len() {
+				walk(x.TypeArgs().At(i))
+			}
+		case *types.Pointer:
+			walk(x.Elem())
+		case *types.Slice:
+			walk(x.Elem())
+		case *types.Array:
+			walk(x.Elem())
+		case *types.Map:
+			walk(x.Key())
+			walk(x.Elem())
+		case *types.Chan:
+			walk(x.Elem())
+		case *types.Signature:
+			for i := range x.Params().Len() {
+				walk(x.Params().At(i).Type())
+			}
+
+			for i := range x.Results().Len() {
+				walk(x.Results().At(i).Type())
+			}
+		case *types.Struct:
+			for i := range x.NumFields() {
+				walk(x.Field(i).Type())
+			}
+		case *types.Interface:
+			for i := range x.NumExplicitMethods() {
+				walk(x.ExplicitMethod(i).Type())
+			}
+		}
+	}
+
+	walk(t)
 }
 
 // shapeWitnessFamilies is every witness family position i of a carrier takes at an instantiation: its own (the home
