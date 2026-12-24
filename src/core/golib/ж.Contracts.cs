@@ -320,6 +320,12 @@ namespace go;
     /// <summary>The managed box this pointer was minted from, when there is one; null for numeric and native mints.</summary>
     /// <remarks>unsafe.Pointer's own public property implements it; the default serves a probe type that carries none.</remarks>
     object? RetainedSource => null;
+
+    /// <summary>
+    /// Stores this pointer in <paramref name="variable"/>, a variable of a type that is one word in Go (a pointer, a map, a
+    /// channel or a func). <c>false</c> where it names no value of that type.
+    /// </summary>
+    internal bool TryStoreInto(IUntypedSlotAccess variable) => false;
 }
 
 /// <summary>

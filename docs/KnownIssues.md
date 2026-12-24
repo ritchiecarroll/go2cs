@@ -282,9 +282,14 @@ that hides a pointer from Go's escape analysis, `x := uintptr(p); return unsafe.
 value or a parameter with the address of a pointer variable: `segmentio/encoding/json` does so when it marshals a map or a
 pointer to a struct. If that variable holds the word of a map or a channel, `*(*map[string]any)(p)` reads a wrong map, and
 `*(*chan int)(p)` a wrong channel, in 1.26.11.1 too. Written in one expression, `noescape(unsafe.Pointer(&x))`, the load is right.
+
+**Fixed in the next go2cs release**: the load and the store reach the variable there. A read of the variable as a map or a
+channel is refused by name there, through a number and in the direct form, `*(*map[string]any)(unsafe.Pointer(&x))`. Read the
+word first, `*(*unsafe.Pointer)(unsafe.Pointer(&x))`, or keep the map in a variable of its own type.
 <!-- 2026-12-24 (P5, 20261224T041626Z, linux/amd64 at f335ab415f): Go 7; 1.26.11.1 panics by name; here 140065337509224. A refusal
      by the block of the heap (b5a190eace) was left out: the A reviewer measured that it refuses 12 of 18 loads and stores that
-     are right, an element of a []uintptr among them. January: an exact rule. -->
+     are right, an element of a []uintptr among them. Same day, claude/p5-jan-pointer-number (J131): the number of a pointer to
+     something that holds a reference is its order token; row PointerVariableNumbers. -->
 <!-- 2026-12-07, claude/i9-newat-cross (I9-NEWAT-CROSS, COORD ruling): the reinterpret arm reads a carried source
      through GoReflect.TryConvertPointer; a bare number has no source to view, so NewAt's last arm is still the zero
      box. Filed by COORD as I9-NEWAT-BARE; the coordinator opens its issue on the release day that publishes it.
@@ -373,6 +378,13 @@ the converted pointer held in a variable first, `a := (*unsafe.Pointer)(unsafe.P
 handed to a function that writes `*a`, and `atomic.StorePointer` called through a func value,
 `f := atomic.StorePointer; f((*unsafe.Pointer)(unsafe.Pointer(&p)), v)`. Workaround: write `p` through its own type,
 `p = (*T)(v)`, or keep it in an `atomic.Pointer[T]`; read a struct's field by name.
+
+**Fixed in the next go2cs release**: the three writes that were lost. The converted pointer held in a variable or a field, handed
+to a function or returned is a pointer to `p`, and a write through it reaches `p`; one into a string, a slice or an interface
+panics by name. Only a `p` of a named pointer type (`type P *T`) still loses such a write.
+`**(**unsafe.Pointer)(unsafe.Pointer(&p)) = v`, where `p` is itself an `unsafe.Pointer`, was refused with `GO2CS2027` too; it is
+`*(*unsafe.Pointer)(p) = v` and is now converted as that. goccy/go-json has it: the module builds, and panics when it starts, since
+it reads the inside of a `reflect.Type`.
 <!-- 2026-12-21, claude/g-unsafe-slot-write (COORD's L1 seat, ruled a cure 2026-12-20): the conversion's carrying form
      (convCallExpr.go reinterpretManagedEmission) is a fresh box over the slot's word, so every write landed in that box;
      the cure writes the slot's own box (unsafeSlotWrite.go, golib sync/atomic doc_impl.cs's ж<ж<T>> overloads), and
@@ -412,6 +424,21 @@ dereference of a managed pointer with no address`, where Go stores `&x` in `up`.
 unsafe.Pointer(&x)`. A read or a store through `(**arr)(unsafe.Pointer(&p))`, where `p` is a `*[3]int` variable and `arr` is
 `type arr [3]int`, panics with the same text. Workaround: convert `p` itself, `q := (*arr)(p)`, and store with
 `p = (*[3]int)(q)`.
+
+A read through such an address, `*(**T)(p)`, `*(*map[K]V)(p)` or `*(*chan T)(p)` where `p` is `unsafe.Pointer(&up)`, panics
+with the same text. **Fixed in the next go2cs release**: the read answers the value that `up` holds. Two forms still panic: a
+map indexed on the conversion itself, `(*(*map[K]V)(p))["k"]` (workaround: `m := *(*map[K]V)(p)`, then `m["k"]`), and a func,
+`*(*func())(p)`.
+<!-- 2026-12-24, claude/p5-jan-pointer-word-view (P5): measured on linux/amd64 beside go run (go1.26.12) at 464c3f097c; found
+     while reading how the json libraries hand a value on. -->
+
+A `[]byte` read as a string through a pointer that is held first, `p := unsafe.Pointer(&b)` and then `*(*string)(p)`, or `p` a
+parameter, panics with the same text. **Fixed in the next go2cs release.** `*(*string)(unsafe.Pointer(&b))`, in one expression,
+works in both.
+
+`*(**T)(unsafe.Pointer(&up)) = &x`, at the start of this entry: **fixed in the next go2cs release**. It stores `&x` in `up`.
+<!-- 2026-12-24, claude/p5-jan-bytes-as-string (P5): measured on linux/amd64 beside go run (go1.26.12) at 464c3f097c and with
+     1.26.11.1, which panics the same way; segmentio/encoding/json reads its buffer so. -->
 <!-- 2026-12-22, claude/c1-native-memory-fast-path (COORD): the `(**arr)` sentence, measured on go1.26.12 against the
      converted probe at d061da9372 plus this branch: Go prints 2 and stores; the read and the store both panic by name, and
      the workaround reads and writes the one array. -->

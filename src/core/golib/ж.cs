@@ -1123,6 +1123,11 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         if (value.IsNilPointer)
             throw RuntimeErrorPanic.NilPointerDereference();
 
+        // A pointer to a pointer, a map or a channel may name an unsafe.Pointer variable (NativeBox.TryReadPointerWord). For
+        // every other T the compiler drops the test.
+        if ((!typeof(T).IsValueType || default(T) is IMap or IChannel) && value is NativeBox<T> native)
+            return native.ReadGoValue();
+
         return value.ValueSlot;
     }
 
@@ -1417,6 +1422,11 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
 
             if (resolveCarried(carried, (nuint)value.Value) is { } own)
                 return own;
+
+            // An unsafe.Pointer variable inside that storage, asked for as a pointer, a map, a channel or a func: a read answers
+            // the value it holds (NativeBox.TryReadPointerWord).
+            if (NativeBox<T>.UnsafePointerVariableAt((nuint)value.Value, null) is { } word)
+                return new NativeBox<T>((nuint)value.Value, retainedSource: word, aliasesAnOrderToken: true);
 
             throw RuntimeErrorPanic.UnsafePointerArithmeticWithoutAddress();
         }

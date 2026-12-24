@@ -525,7 +525,26 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
     }
 
     public static implicit operator Pointer(uintptr value) {
-        return new Pointer(value);
+        return OfNumber(value);
+    }
+
+    // The number of a Go pointer whose box is alive and still answers for it: the pointer made from it is that pointer, and
+    // carries the box, as the one the number was taken from did. A number alone kept nothing still, so a pointer that
+    // `x := uintptr(p); return unsafe.Pointer(x ^ 0)` returned read other memory after a collection. A token is found again
+    // by its allocation (ManagedPointerTokens), and C memory's number names no box.
+    private static Pointer OfNumber(uintptr value)
+    {
+        nuint number = (nuint)value.Value;
+
+        if (ManagedPointerTokens.IsTaggedToken(number) ||
+            (ManagedPointerTokens.Resolve(number) ?? ManagedPointerTokens.UnheldAt(number)) is not IGoReflectBox { NativeAddress: 0 } box)
+            return new Pointer(value);
+
+        // The program's own number, as `(*T)(p)` of a pointer that carries nothing says it (IHeldStorage.NamedByNumber).
+        if (box is IHeldStorage named)
+            named.NamedByNumber = true;
+
+        return new Pointer(value, box);
     }
 
     public static implicit operator uintptr(Pointer value) {
@@ -533,7 +552,12 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         // box (the ==/!= operators above treat both as nil); its uintptr value is 0 in both cases.
         // Reading .Value off a nil-constructed box would instead panic with a nil dereference —
         // which is what `atomic.StorePointer(&slot.typ, nil)` followed by a reload used to do.
-        return value is null || value.IsNull ? (uintptr)0 : value.Value;
+        if (value is null || value.IsNull)
+            return (uintptr)0;
+
+        // FromBox stores the address its storage has at that moment. BaseOf is the box's own number: storage held still and
+        // recorded, or an order token.
+        return BaseOf(value);
     }
 
     public static implicit operator Pointer(void* value) {
@@ -755,11 +779,28 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (atOffsetZero && SliceHeaderViews.TryMint(typeof(T), source) is ж<T> sliceHeader)
             return sliceHeader;
 
+        // A pointer to a []byte variable read as a pointer to a string, `*(*string)(p)`: the view the direct conversion answers.
+        if (typeof(T) == typeof(@string) && atOffsetZero && BytesAsString(source!, p) is { } text)
+            return (ж<T>)(object)text;
+
         // The other way: a pointer to a header read as a pointer to the slice or string its words name (HeaderValues).
         if (typeof(T).IsValueType && atOffsetZero && HeaderValueBox<T>.IsTarget && HeaderValueBox<T>.TryMint(source, SliceHeaderViews.PointeeOf(source!.GetType())) is { } headerValue)
             return headerValue;
 
         uintptr number = BaseOf(p);
+
+        if (atOffsetZero && ManagedPointerTokens.IsUnheldAt(source, (nuint)number.Value) &&
+            ReinterpretAliasing.UltimateRoot(source!) is IReinterpretSource { PointeeContainsReferences: false } root)
+        {
+            // Storage that nothing holds still has no address to keep: the view reads it where it is, `(*int32)(p)` over an int.
+            if (ReinterpretAliasing.HoldsForRoot(root, typeof(T), Unsafe.SizeOf<T>(), RuntimeHelpers.IsReferenceOrContainsReferences<T>()))
+                return root as ж<T> ?? new FieldRefBox<T>(root, ж<T>.RootReinterpretRef);
+
+            // `(*unsafe.Pointer)(p)` over a uintptr: a word of plain numbers, which the word doors read and write (PlainWord).
+            if (typeof(T) == typeof(Pointer) && root.PointeeSize == IntPtr.Size)
+                return (ж<T>)(object)new NativeBox<Pointer>((nuint)number.Value, aliasesAnOrderToken: true,
+                    retainedSource: root as ж<uintptr> ?? new FieldRefBox<uintptr>(root, ж<uintptr>.RootReinterpretRef));
+        }
 
         if (PointerVariableView<T>((nuint)number.Value, p.m_retainedSource) is { } view)
             return view;
@@ -767,10 +808,33 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         return ж<T>.FromNumber(number, p.m_retainedSource);
     }
 
+    // The string over the []byte variable that source is, `type raw []byte` included; null where it is no such variable.
+    private static ж<@string>? BytesAsString(object source, Pointer p)
+    {
+        if (source is ж<slice<byte>> bytes)
+            return SliceAsStringBox<slice<byte>>.Mint(bytes);
+
+        if (source is not IReinterpretSource { PointeeType: { IsValueType: true } pointee } || !typeof(ISlice<byte>).IsAssignableFrom(pointee))
+            return null;
+
+        return To<slice<byte>>(p) is { } view and not NativeBox<slice<byte>> ? SliceAsStringBox<slice<byte>>.Mint(view) : null;
+    }
+
     // The same conversion for an operand that is already a number: the number conversion, unchanged.
     [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
     public static ж<T> To<T>(uintptr number)
     {
+        // A plain field of a struct that holds a pointer: nothing holds it still, so the pointer keeps the field's box.
+        if (ManagedPointerTokens.UnheldAt((nuint)number.Value) is { } field)
+            return To<T>(new Pointer(number, field));
+
+        // The same number through a helper that hides it from the compiler, `*(*string)(noescape(unsafe.Pointer(&b)))`.
+        if (typeof(T) == typeof(@string) && ManagedPointerTokens.IsTaggedToken((nuint)number.Value) &&
+            ManagedPointerTokens.ResolveWhere((nuint)number.Value, static box => box as ж<slice<byte>>) is ж<slice<byte>> bytes)
+        {
+            return (ж<T>)(object)SliceAsStringBox<slice<byte>>.Mint(bytes);
+        }
+
         return PointerVariableView<T>((nuint)number.Value) ?? ж<T>.FromNumber(number, carried: null, bare: true);
     }
 
@@ -1920,18 +1984,30 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
             throw RuntimeErrorPanic.RuntimeRaised(HeaderWordStoreText);
         }
 
+        if (!TryStoreWord(variable, v, word))
+            throw RuntimeErrorPanic.RuntimeRaised(VariableStoreText);
+    }
+
+    private static bool TryStoreWord(IUntypedSlotAccess variable, Pointer? v, nuint word)
+    {
         if (word != 0 && (v!.RetainedSource is { } referent && variable.TryStoreThrough(referent) ||
                           ManagedPointerTokens.ResolveWhere(word, box => variable.TryStoreThrough(box) ? box : null) is not null))
         {
-            return;
+            return true;
         }
 
         // Nil, the word of a map, chan or func variable of another type, or such a value's Data word.
-        if (variable.TryStoreOneWord(v?.RetainedSource, word))
-            return;
-
-        throw RuntimeErrorPanic.RuntimeRaised(VariableStoreText);
+        return variable.TryStoreOneWord(v?.RetainedSource, word);
     }
+
+    bool IUnsafePointer.TryStoreInto(IUntypedSlotAccess variable) => TryStoreWord(variable, this, IsNull ? 0 : (nuint)BaseOf(this).Value);
+
+    // The word of plain numbers that a slot stands for (To), or null.
+    private static ж<uintptr>? PlainWord(ж<Pointer> p) =>
+        p is NativeBox<Pointer> { StandsForItsSource: true, RetainedSource: ж<uintptr> word } ? word : null;
+
+    // What such a word holds for v: its number, or 0 for nil. As in Go, a number keeps nothing alive.
+    private static uintptr NumberFor(Pointer? v) => v is null || v.IsNull ? (uintptr)0 : BaseOf(v);
 
     /// <summary>W1: Go's <c>*p</c> for <c>p</c> a <c>*unsafe.Pointer</c>.</summary>
     [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
@@ -1960,6 +2036,9 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
             case GoPointerWords.SlotKind.Unheld:
                 if (TryPointerVariable(p!, out IUntypedSlotAccess? variable))
                     return LoadVariable(variable);
+
+                if (PlainWord(p!) is { } plain)
+                    return FromWord((nuint)plain.ValueSlot.Value, null);
 
                 throw RuntimeErrorPanic.RuntimeRaised(UnheldSlotText);
 
@@ -2011,6 +2090,13 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
                     return;
                 }
 
+                // A word of plain numbers takes the number, as in Go.
+                if (PlainWord(p!) is { } plain)
+                {
+                    plain.ValueSlot = NumberFor(v);
+                    return;
+                }
+
                 throw RuntimeErrorPanic.RuntimeRaised(UnheldSlotText);
 
             default:
@@ -2055,6 +2141,9 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
                         return previous;
                     }
                 }
+
+                if (PlainWord(p) is { } plain)
+                    return FromWord(System.Threading.Interlocked.Exchange(ref Unsafe.As<uintptr, nuint>(ref plain.ValueSlot), (nuint)NumberFor(v).Value), null);
 
                 throw RuntimeErrorPanic.RuntimeRaised(UnheldSlotText);
 
@@ -2109,6 +2198,12 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
                         StoreVariable(variable, @new);
                         return true;
                     }
+                }
+
+                if (PlainWord(p) is { } plain)
+                {
+                    nuint expected = ProjectWord(old, out _, check: false);
+                    return System.Threading.Interlocked.CompareExchange(ref Unsafe.As<uintptr, nuint>(ref plain.ValueSlot), (nuint)NumberFor(@new).Value, expected) == expected;
                 }
 
                 throw RuntimeErrorPanic.RuntimeRaised(UnheldSlotText);

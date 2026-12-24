@@ -1003,6 +1003,19 @@ namespace go;
         return Volatile.Read(ref s_displacedCount) != 0 ? Promote(token, weak) : null;
     }
 
+    /// <summary>
+    /// The box last converted to <paramref name="number"/> where nothing holds its storage still (a plain field of a struct that
+    /// holds a reference) and the storage is there NOW; else <c>null</c>. For a pointer made from the number at once.
+    /// </summary>
+    internal static object? UnheldAt(nuint number) =>
+        number != 0 && !IsNeverRegistered(number) && s_table.TryGetValue(number, out WeakReference<object>? weak) &&
+        weak.TryGetTarget(out object? box) && IsUnheldAt(box, number) ? box : null;
+
+    // Whether box is at number now, and by nothing but chance.
+    internal static bool IsUnheldAt(object? box, nuint number) =>
+        box is IGoReflectBox { NativeAddress: 0, StorageKind: not PointerStorage.None } field and INilPointer pointer &&
+        field.TransientSlotAddress() == number && !pointer.IsPinnedAt(number);
+
     // EVERY LIVE REGISTRANT OF A PINNED ADDRESS (cgo Phase 3 increment 3.1, the review's finding 6;
     // docs/phase4/DESIGN-cgo-phase3-marshaling.md 16.11). The table above names ONE registrant per address, the
     // latest: every evaluation of `&b[0]` mints a fresh box, and each registers the same address. So with p1 alive

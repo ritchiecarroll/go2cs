@@ -942,7 +942,7 @@ So the run-time form answers through **`GoReflect.TryGoSizeOf`** — the same Go
 reflection bridge already stamps into a descriptor's `Size_`, and the same one `reflect.Type.Size()`
 reads:
 
-<!-- source: src/core/unsafe/unsafe.cs:2263-2271 -->
+<!-- source: src/core/unsafe/unsafe.cs:2330-2338 -->
 ```csharp
 public static uintptr Sizeof<T>(T x) {
     // TryGoSizeOf answers derivability separately from the size, which matters here: the old
@@ -1532,10 +1532,94 @@ package is refused at conversion, `GO2CS2027`, before any file is written: a nam
 struct over the box), a number such as `int64`, a string or slice header, a struct, any other word into a
 map or channel, a conversion to more than one level, or a store inside a tuple assignment. The
 emitter and the refusal read one function, `plainSlotStore` (`unsafeSlotWrite.go`), so no store is both
-unwritten and unrefused. A func word takes the func-word route first. A pointer derived this way and SAVED
-to a variable, then stored through later (`runtime/stack.go`'s `ppu`), still writes the detached box: see
-[Known issues](../KnownIssues.md#unsafe-pointer-slot-write). (Guarded by the
+unwritten and unrefused. A func word takes the func-word route first. (Guarded by the
 `UnsafePointerSlotWrite` and `UnsafePointerCastStore` behavioral output tests and `unsafeSlotWrite_test.go`.)
+
+### The converted pointer, kept
+
+`ppu := (*unsafe.Pointer)(unsafe.Pointer(pp))` (`runtime/stack.go`) is stored through later, and so may be a pointer that is
+handed to a function, returned or held in a field. The carrying form is a box over a copy of the word, right for a read at
+once and for nothing else: a store through a kept one was lost with no message. A kept conversion takes the route of
+`q := unsafe.Pointer(pp); (*unsafe.Pointer)(q)`, a slot over `pp`'s own box:
+
+```go
+	w := (*unsafe.Pointer)(unsafe.Pointer(&x.p))
+```
+
+```csharp
+    var w = @unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromBox(x.Ꮡp));
+```
+
+The word doors (`LoadWord`, `StoreWord`) and the four atomics read and write the variable behind it: a `*T`, a `uintptr`, a map,
+a channel, a func, and the first field of a struct. A store into a string, a slice or an interface panics by name, since one
+word of it cannot be stored alone, and so does a store that is one target of a tuple assignment (`*w, x = nil, 1`). `slotPointerIsKept` (`unsafeSlotWrite.go`) says which conversions are kept: all but the one
+that a `*` or an `atomic.LoadPointer` reads at once. A pointee of a named pointer type (`type P *T`) is a C# struct over the
+box, which the doors do not take: it keeps the carrying form, and a store through a kept one is still lost
+([Known issues](../KnownIssues.md#unsafe-pointer-slot-write)). (Guarded by the `UnsafePointerKeptSlot` behavioral output test
+and `unsafeSlotWrite_test.go`.)
+
+### An `unsafe.Pointer` variable read as the pointer, map or channel it holds
+
+A json library hands a map, a channel or a pointer on as one word in an `unsafe.Pointer`, and reads it back through the
+address of the variable that holds the word:
+
+```go
+func readMap(p unsafe.Pointer) map[string]int { return *(*map[string]int)(p) }   // p is unsafe.Pointer(&mw)
+```
+
+```csharp
+internal static map<@string, nint> readMap(@unsafe.Pointer p) { return ~@unsafe.Pointer.To<map<@string, nint>>(p); }
+```
+
+The variable holds an `unsafe.Pointer` object, not a map, so there is no `map` to take a `ref` of, and the read panicked by
+name. `~` needs the value alone. `NativeBox<T>.ReadGoValue` looks up the variable that the pointer's number names (the kept
+box, a registered box, a field or a slice element) and answers what it holds, converted by the rule that stores a pointer in a
+variable of that type; nil gives the type's nil. The value is the program's own map, channel or pointer, so a write into it is
+seen. These still panic by name, because they take a `ref`: a store, `*(**T)(p) = v`; an index on the conversion itself,
+`(*(*map[K]V)(p))["k"]`; and a func. So does a pointer to another type than the one that was stored. (Guarded by the
+`UnsafePointerOneWordView` behavioral output test.)
+
+### The address of a pointer variable, read or stored as a pointer to another type
+
+`*(**T)(unsafe.Pointer(&p))`, with `p` an `unsafe.Pointer`, is the word of `p` under the type `*T`, which is `(*T)(p)`. A json
+decoder stores every value so, to hide `p` from Go's escape analysis:
+
+<!-- source: src/tests/Behavioral/PointerVariableAddress/main.go:21, 71 -->
+```go
+func setInt(p unsafe.Pointer, v int)             { **(**int)(unsafe.Pointer(&p)) = v }
+	*(**rec)(unsafe.Pointer(&h.p)) = &rec{1, "one"}
+```
+
+`foldPointerVariableAddressesInLoad` (`pointerVariableAddress.go`) rewrites the two forms in the syntax, before anything reads a
+function body, so each takes the conversion of its shorter spelling, `*(*int)(p) = v` and `h.p = unsafe.Pointer(&rec{1, "one"})`:
+
+<!-- source: src/tests/Behavioral/PointerVariableAddress/main.cs.target -->
+```csharp
+    h.p = @unsafe.Pointer.FromPinnedBox(Ꮡ(new rec(1, "one")));
+```
+
+`p` can be a field or an element. A `uintptr` variable is read so too, `(*T)(unsafe.Pointer(u))`. Not rewritten: a store into a
+`uintptr`, the address `&*(**T)(…)`, and a variable of a type defined over `unsafe.Pointer`. (Guarded by the
+`PointerVariableAddress` behavioral output test and `pointerVariableAddress_test.go`.)
+
+### A `[]byte` read as a string through a held pointer
+
+`*(*string)(unsafe.Pointer(&b))` in one expression is a reinterpret with both types known, and answers a string over the
+slice's own bytes (`SliceAsStringBox`). When the pointer goes through a variable or a parameter first, only the conversion to
+`string` is left at the site:
+
+```go
+func text(p unsafe.Pointer) string { return *(*string)(p) }
+```
+
+```csharp
+internal static @string text(@unsafe.Pointer p) { return ~@unsafe.Pointer.To<@string>(p); }
+```
+
+`Pointer.To<@string>` asks what the pointer was made from. Over a `[]byte` variable, a field, a slice element or a variable of a
+defined type such as `type raw []byte`, it answers the same view: the string shares the bytes and follows the variable. A
+pointer to a defined string type, `*(*name)(p)`, still panics by name. (Guarded by the `BytesReadAsString` behavioral output
+test.)
 
 ## A pointer to a DEFINED type over `unsafe.Pointer` converts to `*unsafe.Pointer` by aliasing its storage
 
@@ -2011,13 +2095,61 @@ internal static ж<bool> boolFieldAddr(ж<types.Config> conf, @string name) {
 }
 ```
 
-The conversion back, `@unsafe.Pointer.To<T>`, is the number conversion: it and `ж<T>`'s `explicit operator ж<T>(uintptr)` share one body, `ж<T>.FromNumber`. <!-- src/core/unsafe/unsafe.cs:767 `return ж<T>.FromNumber(number, p.m_retainedSource);` (To<T>(Pointer? p), after the pointer-variable view, which answers only for T = unsafe.Pointer); src/core/golib/ж.cs:1227 `return FromNumber(value, carried: null);` (the uintptr operator). The sample spelled the cast (ж<bool>)(uintptr)(…) until the interior-pointer cut (837a413fdc); the .4 -tests regen moved the cited test file to the new spelling. --> That body builds a **native-address** box over whatever number it is handed (`m_nativeAddr`), so the `.Value` store writes a `bool` at the numeric value of an order token — an access violation when that page is not mapped, and silent heap corruption when it is. Without the table below it kills `go/types`' converted test host outright at the first test that reaches the idiom, `TestCheck/blank.go`; the fault arrives as a bare `System.AccessViolationException` in `testFilesImpl` with no frame below it, because the faulting store is inlined at the call site. <!-- with 542 verdicts behind it, when measured -->
+The conversion back, `@unsafe.Pointer.To<T>`, is the number conversion: it and `ж<T>`'s `explicit operator ж<T>(uintptr)` share one body, `ж<T>.FromNumber`. <!-- src/core/unsafe/unsafe.cs:808 `return ж<T>.FromNumber(number, p.m_retainedSource);` (To<T>(Pointer? p), after the pointer-variable view, which answers only for T = unsafe.Pointer); src/core/golib/ж.cs:1232 `return FromNumber(value, carried: null);` (the uintptr operator). The sample spelled the cast (ж<bool>)(uintptr)(…) until the interior-pointer cut (837a413fdc); the .4 -tests regen moved the cited test file to the new spelling. --> That body builds a **native-address** box over whatever number it is handed (`m_nativeAddr`), so the `.Value` store writes a `bool` at the numeric value of an order token — an access violation when that page is not mapped, and silent heap corruption when it is. Without the table below it kills `go/types`' converted test host outright at the first test that reaches the idiom, `TestCheck/blank.go`; the fault arrives as a bare `System.AccessViolationException` in `testFilesImpl` with no frame below it, because the faulting store is inlined at the call site. <!-- with 542 verdicts behind it, when measured -->
 
 The information needed to do better is never actually lost. `reflect.Value.Addr` surfaces the **real aliasing box** — an addressable Value already carries `addrBox`, minted by `GoReflect.FieldAliasBox` — and only the projection to a scalar discards it. So golib's `ManagedPointerTokens` (`golib/ж.PointerTokens.cs`) remembers the association the projection drops: the token that was handed out, and the box it named. `reflectPointerToken` registers on the way out, and the `uintptr → ж<T>` operator consults the table **first**, so a token that came from there recovers its own box and aliases the original storage exactly as Go's pointer would. Everything else keeps the native-address route.
 
 Two properties are deliberate. **The token VALUE does not change.** The obvious alternative — minting self-identifying handles from a reserved numeric range — would also change what `%p` prints and what order pointer-keyed maps print in, because for a reference-bearing pointee those read the very same token; carrying the association out of band instead leaves every existing observable byte-identical, and costs one dictionary probe on a conversion that was already allocating an object. **Entries are weak, and verified on resolve**: the table must never be the reason a box stays alive, and a resolve re-derives the box's current token and requires equality, so a stale entry cannot answer. The type-descriptor path (`typeDescriptorOrderToken`, which packs type NAMES so fmtsort orders them lexically) returns before registration and is untouched — those tokens are shared by every descriptor with the same name and are not identities to recover.
 
 Corpus footprint of the idiom: in all of GOROOT it is `go/types`' `check_test.go` (bool and string), its `cmd/compile/internal/types2` twin, and four descriptor-walking sites in `reflect/type.go`; `sync/atomic`'s two uses only test alignment (`p&7 != 0`) and never dereference. (Guarded by the `ReflectFieldAddrWrite` behavioral **output** test — writes to a bool, a string and an int field through `Addr().UnsafePointer()`, each read back through the ORIGINAL struct to prove aliasing rather than a detached copy, two derivations of one field compared for pointer equality, and the untouched neighbours asserted unchanged, all vs `go run`. It faults with an access violation on pre-fix golib.)
+
+### The number of a pointer to something that holds a pointer is its order token
+
+Go's helper that hides a pointer from the escape analysis (`internal/abi.NoEscape`, and copies of it in reflect2 and
+`segmentio/encoding`) takes the number out of an `unsafe.Pointer` and puts it back:
+
+<!-- source: src/tests/Behavioral/PointerVariableNumbers/main.go:16 -->
+```go
+func noescape(p unsafe.Pointer) unsafe.Pointer { x := uintptr(p); return unsafe.Pointer(x ^ 0) }
+```
+
+`unsafe.Pointer(&v)` is `@unsafe.Pointer.FromBox(Ꮡv)`, which carries the box of `v` beside the address `v` has at that
+moment. Converting that pointer to a `uintptr` leaves the box behind. For a `v` that holds a reference, such as an
+`unsafe.Pointer` variable, a `*T` field or an element of a `[]*T`, the address is no use as a number: nothing holds `v` still,
+and what lies there is a .NET reference, which a load took for a word of Go's. So `implicit operator uintptr(Pointer)` answers
+the number the box itself answers, `(uintptr)Ꮡv`: the order token for such a pointee, registered, or the held address of an
+array of plain elements. One pointer has one number by every route, it does not change after a collection, and it converts back
+to `v`'s own box, or by token arithmetic to a field or a sibling element.
+
+The rule asks what the pointer points at and nothing else. A pointer to a word without a reference in it, an element of a
+`[]uintptr`, a `uintptr` field beside a pointer field, a global `[4]uintptr`, keeps the address it had. A view the direct form
+refuses, such as an `unsafe.Pointer` variable that holds a map's word read as `*map[K]V`, is refused by the same name through
+the number.
+
+Guarded by `tests/Behavioral/PointerVariableNumbers`, about fifty reads and writes through such a number: a variable, a field
+and an element, before and after collections, and plain words after them.
+
+### A pointer made from a number keeps the box the number came from
+
+`unsafe.Pointer(x ^ 0)` is `(@unsafe.Pointer)(x ^ 0)`. A number holds nothing still, so a pointer that kept the number alone
+read other memory once a collection had moved the value: an element of a `[]int`, or a plain field of a struct that also holds
+a string. `implicit operator Pointer(uintptr)` therefore asks which box the number was taken from, and the pointer carries
+it, as the pointer before the number did:
+
+- The number of storage that can be held still (a variable, a slice element, a field of a struct of plain numbers) is
+  registered with its box when it is taken, and the box pins the storage. `ManagedPointerTokens.Resolve` answers the box.
+- A plain field of a struct that holds a reference cannot be pinned. Its box is registered at the address it had, and
+  `ManagedPointerTokens.UnheldAt` answers it as long as the field is at that address, which is so when the number is
+  converted at once. `unsafe.Pointer.To<T>` then answers the field's own box, or a view of it for another plain type
+  (`(*int32)(p)` over an `int`), and never the address. A `uintptr` field read as `*unsafe.Pointer` is a word of numbers: the
+  word doors (`LoadWord`, `StoreWord`, the atomics) read and write the field, and a store of a Go pointer there writes its
+  number, which keeps nothing alive, as in Go.
+
+C memory's number is in no table and stays a number. A number that a program keeps in a `uintptr` across a collection, and
+converts later, can still be stale ([Limitations](../Limitations.md)).
+
+Guarded by `tests/Behavioral/PointerThroughNumber`: ten kinds of pointer, 200 of each, kept across collections and then read
+and written.
 
 ### Converting back as ANOTHER layout-identical type answers the direct reinterpret's view
 
