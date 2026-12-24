@@ -2889,8 +2889,16 @@ func (v *Visitor) funcResultProjectionLocal(funIdent *ast.Ident, typeArgs *types
 		return nil, nil, nil, false
 	}
 
-	// The reach: every parameter that mentions the type parameter is exactly `func() H`, at
-	// least one does, no result mentions it, and no other type parameter's constraint names it.
+	if !reachedAsFuncResultOnly(sig, typeParam) {
+		return nil, nil, nil, false
+	}
+
+	return arg, constraint, checkConstraint, true
+}
+
+// reachedAsFuncResultOnly is the reach of the delegate projection: every parameter of sig that mentions typeParam is exactly
+// `func() H`, at least one does, and no result mentions it.
+func reachedAsFuncResultOnly(sig *types.Signature, typeParam *types.TypeParam) bool {
 	reached := false
 
 	for j := range sig.Params().Len() {
@@ -2901,21 +2909,17 @@ func (v *Visitor) funcResultProjectionLocal(funIdent *ast.Ident, typeArgs *types
 		}
 
 		if sig.Variadic() && j == sig.Params().Len()-1 {
-			return nil, nil, nil, false
+			return false
 		}
 
 		if _, ok := funcResultPositionOf(paramType, typeParam); !ok {
-			return nil, nil, nil, false
+			return false
 		}
 
 		reached = true
 	}
 
-	if !reached || typeMentionsTypeParam(sig.Results(), typeParam, map[types.Type]bool{}) {
-		return nil, nil, nil, false
-	}
-
-	return arg, constraint, checkConstraint, true
+	return reached && !typeMentionsTypeParam(sig.Results(), typeParam, map[types.Type]bool{})
 }
 
 // siblingProjectedConstraint reports the constraint a sibling type parameter PROJECTS to, for use as

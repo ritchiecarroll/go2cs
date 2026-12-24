@@ -81,9 +81,18 @@ func shapeWitnessMeetsByMethods(arg, constraint types.Type) bool {
 }
 
 // shapeWitnessNoClauseAdmits reports whether a type argument is a value, or an interface, that Go admits under the constraint of
-// package pkg's generic and no C# clause does.
-func shapeWitnessNoClauseAdmits(pkg *types.Package, arg, constraint types.Type) bool {
-	return shapeWitnessTakesValuePair(pkg, arg, constraint) || shapeWitnessMeetsByMethods(arg, constraint)
+// package pkg's generic origin, at its type parameter typeParam, and no C# clause does. An interface that origin reaches as the
+// result of a `func() H` alone has its projection (funcResultProjection) and needs no witness.
+func shapeWitnessNoClauseAdmits(pkg *types.Package, origin types.Object, typeParam *types.TypeParam, arg, constraint types.Type) bool {
+	if shapeWitnessTakesValuePair(pkg, arg, constraint) {
+		return true
+	}
+
+	if fn, ok := origin.(*types.Func); ok && reachedAsFuncResultOnly(fn.Signature(), typeParam) {
+		return false
+	}
+
+	return shapeWitnessMeetsByMethods(arg, constraint)
 }
 
 // shapeWitnessValueDemand is each type-parameter position of the package's own generics that an instantiation in files
@@ -114,7 +123,7 @@ func shapeWitnessValueDemand(pkg *packages.Package, files []*ast.File) map[types
 			typeParams := shapeWitnessTypeParams(origin)
 
 			for i := range min(instance.TypeArgs.Len(), typeParams.Len()) {
-				if !shapeWitnessNoClauseAdmits(pkg.Types, instance.TypeArgs.At(i), shapeWitnessInstantiatedConstraint(typeParams.At(i), instance.TypeArgs)) {
+				if !shapeWitnessNoClauseAdmits(pkg.Types, origin, typeParams.At(i), instance.TypeArgs.At(i), shapeWitnessInstantiatedConstraint(typeParams.At(i), instance.TypeArgs)) {
 					continue
 				}
 

@@ -1337,7 +1337,8 @@ interface; under a dynamic witness it binds the interface's own method.
 An interface that only has the constraint's methods, `errsink.Interface` for `proxysink.Backend[error]` in httprc, implements
 nothing in C#, where an interface implements another only by listing it (CS0311). Such a type argument selects the package's
 generic for a witness, as a value that no clause admits does (`shapeWitnessNoClauseAdmits`), and takes the constraint's dynamic
-witness: `setupSink<error, errsink.Interface, proxysinkꓸBackendΔshapeDyn<errsink.Interface, error>>`. (Guarded by
+witness: `setupSink<error, errsink.Interface, proxysinkꓸBackendΔshapeDyn<errsink.Interface, error>>`. A function that reaches
+the type parameter as the result of a `func() H` alone keeps its projection (`funcResultProjection`). (Guarded by
 `InterfaceAsTypeArgument`, values vs Go, and `TestShapeWitnessSelectsStructuralInterfaces`.)
 
 A witnessed type parameter handed to another package's generic whose package declares its own witnesses for the same

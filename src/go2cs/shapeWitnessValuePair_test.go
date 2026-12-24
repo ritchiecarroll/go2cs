@@ -601,6 +601,8 @@ func byEmbedding[T Lener](x T) int { return x.Len() }
 
 func anyList[T any](x T) T { return x }
 
+func byFuncResult[T Lener](f func() T) int { return f().Len() }
+
 func use(l Lener, e embeds, n nested, x list) {
 	byMethods(x)
 	byInline(x)
@@ -609,6 +611,7 @@ func use(l Lener, e embeds, n nested, x list) {
 	byEmbedding(e)
 	byEmbedding(n)
 	anyList(x)
+	byFuncResult(func() list { return x })
 }
 `
 
@@ -622,7 +625,7 @@ func use(l Lener, e embeds, n nested, x list) {
 		selected[object.Name()] = true
 	}
 
-	for name, want := range map[string]bool{"byMethods": true, "byInline": true, "double": true, "byForward": true, "byItself": false, "byEmbedding": false, "anyList": false} {
+	for name, want := range map[string]bool{"byMethods": true, "byInline": true, "double": true, "byForward": true, "byItself": false, "byEmbedding": false, "anyList": false, "byFuncResult": false} {
 		if selected[name] != want {
 			t.Errorf("%s selected = %v, want %v", name, selected[name], want)
 		}
