@@ -135,6 +135,9 @@ well-known modules.
   <!-- Train 39, claude/c4-jan-loop-panic 43527684d2 (row 446, C4, J111); row RangeFuncLoweredCaptures (keptpanic.go), GolibTests
        RangeOverFuncTests. 1,250 random functions beside Go (C4), 27 lines of the A reviewer, 18 of them wrong before. 1.26.11.1
        has it in every loop over an iterator. A loop without a panic is no slower. -->
+- In `for x = range seq`, with `x` declared before the loop, `x` has the value of an iterator that calls `yield` once more after the loop
+  ended, as in Go, when the program recovers from the panic that follows.
+  <!-- Train 39, a5eecb0211 (row 501, claude/c4-day-range-assign 38160d20d1, C4, J189); row RangeFuncAssignVars (goeson.go). Found by random programs. -->
 - <a id="a-full-slice-expression-shares-its-elements"></a>**A slice expression with three indexes shares its elements when
   the slice's type has a name.** `a[low:high:max]` gave a copy:
 
@@ -3000,6 +3003,7 @@ changes the announcement names.
 | c53b0f2cb2 | `runtime.Callers` and `debug.Stack` in a deferred function show the functions that panicked, for every runtime error. |
 | d2827d0530 | `testing.Testing()` is false in a program that is not a test; the package has its missing names. |
 | 42b718d19c | Code inside a function literal that another literal returns reports its own lines. |
+| a5eecb0211 | `for x = range seq` assigns `x` before it panics over an iterator that goes on after the loop ended. |
 
 ### `reflect` and `unsafe`
 
