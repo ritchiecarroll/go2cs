@@ -2349,6 +2349,9 @@
     <Project Path="tests/Behavioral/DelegateNames/DelegateNames.csproj" />
     <Project Path="tests/Behavioral/DelegateNames/alias/DelegateNames.alias.csproj" />
     <Project Path="tests/Behavioral/DelegateNames/lib/DelegateNames.lib.csproj" />
+    <Project Path="tests/Behavioral/ForeignSelfConstraintValue/ForeignSelfConstraintValue.csproj" />
+    <Project Path="tests/Behavioral/ForeignSelfConstraintValue/elem/ForeignSelfConstraintValue.elem.csproj" />
+    <Project Path="tests/Behavioral/ForeignSelfConstraintValue/lib/ForeignSelfConstraintValue.lib.csproj" />
     <Project Path="tests/Behavioral/JoinedLiteralNamedString/JoinedLiteralNamedString.csproj" />
     <Project Path="tests/Behavioral/ReAddressedPointer/ReAddressedPointer.csproj" />
     <Project Path="tests/Behavioral/SelfConstrainedInterfaceValue/SelfConstrainedInterfaceValue.csproj" />

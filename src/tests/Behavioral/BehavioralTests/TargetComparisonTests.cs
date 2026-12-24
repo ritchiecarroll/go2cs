@@ -1390,6 +1390,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckForeignSameNameValueEmbedIface() => CheckTarget("ForeignSameNameValueEmbedIface");
 
     [TestMethod]
+    public void CheckForeignSelfConstraintValue() => CheckTarget("ForeignSelfConstraintValue");
+
+    [TestMethod]
     public void CheckForeignSlicePointerView() => CheckTarget("ForeignSlicePointerView");
 
     [TestMethod]
