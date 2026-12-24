@@ -942,7 +942,7 @@ So the run-time form answers through **`GoReflect.TryGoSizeOf`** — the same Go
 reflection bridge already stamps into a descriptor's `Size_`, and the same one `reflect.Type.Size()`
 reads:
 
-<!-- source: src/core/unsafe/unsafe.cs:2263-2271 -->
+<!-- source: src/core/unsafe/unsafe.cs:2297-2305 -->
 ```csharp
 public static uintptr Sizeof<T>(T x) {
     // TryGoSizeOf answers derivability separately from the size, which matters here: the old
@@ -2015,7 +2015,7 @@ The conversion back, `@unsafe.Pointer.To<T>`, is the number conversion: it and `
 
 The information needed to do better is never actually lost. `reflect.Value.Addr` surfaces the **real aliasing box** — an addressable Value already carries `addrBox`, minted by `GoReflect.FieldAliasBox` — and only the projection to a scalar discards it. So golib's `ManagedPointerTokens` (`golib/ж.PointerTokens.cs`) remembers the association the projection drops: the token that was handed out, and the box it named. `reflectPointerToken` registers on the way out, and the `uintptr → ж<T>` operator consults the table **first**, so a token that came from there recovers its own box and aliases the original storage exactly as Go's pointer would. Everything else keeps the native-address route.
 
-Two properties are deliberate. **The token VALUE does not change.** The obvious alternative — minting self-identifying handles from a reserved numeric range — would also change what `%p` prints and what order pointer-keyed maps print in, because for a reference-bearing pointee those read the very same token; carrying the association out of band instead leaves every existing observable byte-identical, and costs one dictionary probe on a conversion that was already allocating an object. **Entries are weak, and verified on resolve**: the table must never be the reason a box stays alive, and a resolve re-derives the box's current token and requires equality, so a stale entry cannot answer. The type-descriptor path (`typeDescriptorOrderToken`, which packs type NAMES so fmtsort orders them lexically) returns before registration and is untouched — those tokens are shared by every descriptor with the same name and are not identities to recover.
+Two properties are deliberate. **The token VALUE does not change.** The obvious alternative — minting self-identifying handles from a reserved numeric range — would also change what `%p` prints and what order pointer-keyed maps print in, because for a reference-bearing pointee those read the very same token; carrying the association out of band instead leaves every existing observable byte-identical, and costs one dictionary probe on a conversion that was already allocating an object. **Entries are weak, and verified on resolve**: the table must never be the reason a box stays alive, and a resolve re-derives the box's current token and requires equality, so a stale entry cannot answer. The type-descriptor path (`typeDescriptorNumber`, whose numbers follow the types' NAMES so that fmtsort orders them) returns before registration and is untouched: the number is the type's, one for every descriptor of it, and names no box to recover.
 
 Corpus footprint of the idiom: in all of GOROOT it is `go/types`' `check_test.go` (bool and string), its `cmd/compile/internal/types2` twin, and four descriptor-walking sites in `reflect/type.go`; `sync/atomic`'s two uses only test alignment (`p&7 != 0`) and never dereference. (Guarded by the `ReflectFieldAddrWrite` behavioral **output** test — writes to a bool, a string and an int field through `Addr().UnsafePointer()`, each read back through the ORIGINAL struct to prove aliasing rather than a detached copy, two derivations of one field compared for pointer equality, and the untouched neighbours asserted unchanged, all vs `go run`. It faults with an access violation on pre-fix golib.)
 
@@ -2298,6 +2298,16 @@ their emission. It materializes the header from the live interface on each acces
   too. Data of any other value is a copy no program holds a second pointer to: its number is the copy's address today.
   A func rebound as another func type keeps its word (`GoFuncCookie.ResolveAs`), and a value of a type over
   `unsafe.Pointer` is its own Data.
+- **The words read as numbers through an array**, `(*[2]uintptr)(unsafe.Pointer(&i))[1] == 0`, is how zerolog asks whether an
+  error it logs is a nil pointer (`isNilValue`; it panicked for every logged error before 2026-12-24). An interface has no
+  bytes, so the element door has nothing to refer to. The converter emits an element of a `*[2]uintptr` that is read for its
+  value as `@unsafe.Pointer.ElementValue(p, 1, 2)`, which answers a number: over an interface variable the word's number, over
+  anything else what `ElementRef` reads. `*(*[2]uintptr)(p)` answers both numbers. A number keeps nothing alive, so the
+  copy that a Data word names is held by the interface's value (`InterfaceHeaders.TryNumberSourceOf`): one value has one
+  number, as in Go, and the number still names the copy when it is converted back to a pointer. Every other form over an
+  interface is refused by name, never answered wrong: a store, the element's address, the array pointer kept in a variable,
+  sliced or ranged, one word alone (`*(*uintptr)(unsafe.Pointer(&i))`), and another number type (`[2]uint64`). Guard:
+  `InterfaceWordNumbers`.
 
 A WHOLE store, `*(*H)(unsafe.Pointer(&x)) = h` with `x` an interface, commits: the converter emits it as
 `global::go.golib.HeaderStore.Store(Ꮡx.Reinterpret<any, H>(), h);` (`interfaceHeaderStore`), which stores and calls
@@ -2810,7 +2820,7 @@ A literal with another, fully typed arm keeps inferred typing. <!-- 2026-11-27, 
 
 ## Numeric-returning literals with untyped-constant arms state their return type
 The SINGLE-result numeric sibling of the string arm above <!-- history: added 2026-07-17, the Phase-4 blocker-map row B7b (strings ×3, bytes ×2) -->: a literal with a declared numeric result whose return arm references a **named untyped constant** — strings/bytes TestMap's `maxRune := func(rune) rune { return unicode.MaxRune }`. The const reference emits as a golib `Untyped*` wrapper reference (`Δunicode.MaxRune`, an `UntypedInt` static), and the wrapper's implicit conversions run in **both** directions with every numeric type. So in natural-inference position an all-const arm set infers the wrapper delegate — `var maxRune = (rune r) => Δunicode.MaxRune;` is `Func<rune, UntypedInt>`, rejected at the invariant-delegate `Map(maxRune, …)` call (CS1503) — and a mixed const/typed arm set (TestMap's `encode`, mixing `unicode.MaxRune`/`utf8.RuneSelf` with the `rune` parameter) has no unique best common type at all (CS8917). When any top-level return arm is a bare named untyped-const reference, the lambda states the declared return type explicitly and each arm converts in place:
-<!-- source: src/tests/Behavioral/FuncLitUntypedConstReturn/main.cs:37 -->
+<!-- source: src/tests/Behavioral/FuncLitUntypedConstReturn/main.cs:55 -->
 ```csharp
 var maxFn = [GoFunc("main.func1")] rune (rune _) => maxRune;
 ```
@@ -2822,7 +2832,7 @@ isBetter := func(a, b uint16) int { …; return -1; …; return +1; …; return 
 …
 if !slices.IsSortedFunc(prefOrder, isBetter) { … }
 ```
-Every arm rendered as C# `int` against a Go `int` (C# `nint`) result, so the inferred delegate was `Func<ushort, ushort, int>`. Every *call* of the variable accepted it (`int` converts to `nint`); the delegate-VALUED use did not, delegate types being invariant — `CS1503: cannot convert from 'System.Func<ushort, ushort, int>' to 'System.Func<ushort, ushort, nint>'`, one of the package's four build errors. So a third arm joins: when **every** top-level single-result return arm is an INT literal and the declared basic result is an integer type other than `int32`, the declared type is stated:
+Every arm rendered as C# `int` against a Go `int` (C# `nint`) result, so the inferred delegate was `Func<ushort, ushort, int>`. Every *call* of the variable accepted it (`int` converts to `nint`); the delegate-VALUED use did not, delegate types being invariant — `CS1503: cannot convert from 'System.Func<ushort, ushort, int>' to 'System.Func<ushort, ushort, nint>'`, one of the package's four build errors. So a third arm joins: when **every** top-level single-result return arm is an untyped constant that is emitted with another C# type than the declared result's, the declared type is stated:
 <!-- illustration: not converter output -->
 ```csharp
 var isBetter = nint (uint16 a, uint16 b) => { …; return -1; …; return +1; …; return 0; };
@@ -2837,10 +2847,19 @@ var isBetter = nint (uint16 a, uint16 b) => { …; return -1; …; return +1; �
 | `func() float32 { return 0.5 }` | `0.5F` | `float` — right | no |
 | `func() float64 { return 3 }` | `3D` | `double` — right | no |
 | `func(int) time.Duration { return 0 }` | `0` (bare) | `int` — wrong | **yes** |
+| `func(int) int { return 1 + 2 }` | `1 + 2` (bare) | `int` — wrong | **yes** |
+| `func(int) uint8 { return 1 + 2 }` | `(uint8)(1 + 2)` | `byte` — right | no |
+| `func(int) float32 { return 1 << 3 }` | `1 << 3` (bare) | `int` — wrong | **yes** |
+| `func(int) float64 { return 3 / 2 }` | `3 / 2` (bare) | `int` — wrong | **yes** |
+| `func(int) complex64 { return 2 }` | `2F` | `float` — wrong | **yes** |
 
-A **defined** numeric result (the last row) is stated for every arm set of literals or named untyped constants, whatever the width, because no literal has a defined type's own C# type: `backoff := func(int) time.Duration { …; return 0 }`, passed as a value, was a `Func<nint, int>` (CS1503). <!-- 2026-12-23, P5: grpc v1.83.2's internal/xds/clients/xdsclient/test, ads_stream_backoff_test.go, three sites; funcLitArmsAreLiterals in convFuncLit.go. -->
+A **defined** numeric result (the row of `time.Duration`) is stated for every arm set of untyped constants, whatever the width, because no literal has a defined type's own C# type: `backoff := func(int) time.Duration { …; return 0 }`, passed as a value, was a `Func<nint, int>` (CS1503). <!-- 2026-12-23, P5: grpc v1.83.2's internal/xds/clients/xdsclient/test, ads_stream_backoff_test.go, three sites; funcLitConstantArmsMisinfer in convFuncLit.go. -->
 
-At a basic result only a declared **integer** width leaves the literal bare: a floating result carries its width into the literal, and `int32`/`rune` *is* the bare literal's own C# type. Three further things bound the rule. Any arm the predicate cannot classify suppresses it — every non-INT-literal expression is *assumed* to carry the declared type — so mixed arm sets keep their present emission, as does a bare `return` against named results. A literal bound to a name that is only ever CALLED never reaches this code at all: `localFunctionDefine` has already emitted it as a C# local function carrying an explicit result type, so the arm can only fire where the delegate type is genuinely observable. And both literal SIGNS are stripped (`numericBasicLit` unwraps unary `+` as well as unary `-`): Go writes an explicitly-positive literal precisely where it pairs with a negative one, which is the comparator shape this arm exists for, and treating `+1` as a non-literal would blind the predicate to half its own arm set. Not covered, and with no measured instance: a MIXED arm set whose declared type is NARROWER than the type C# picks (`func(…) uint16` with one `0` arm and one `ushort` arm, where `ushort` widens to `int`); that needs the natural C# type of an arbitrary expression, which the predicate deliberately does not attempt. (All five table rows sit side by side in the `FuncLitUntypedConstReturn` behavioral test, so the split stays pinned to the emission rather than to this table.)
+An untyped constant arm is judged by its emission (`constantArmIsBare`, convFuncLit.go). An **expression** of literals emits as written: at an integer result it has the literals' C# type, except at the 8 and 16-bit kinds, where it carries a cast; at a floating result a literal in it carries the width, unless the expression is a shift, or a quotient or remainder of whole numbers (Go divides `3 / 2` as integers whatever the result type, so its literals take no suffix), and a complement (`^7`); at a complex result it is folded to its two parts, and only a lone real literal is bare. An arm of another kind (a variable, a conversion, `2 * time.Second`) has the declared type. <!-- 2026-12-23, P5 (J36): measured over 17 arm sets at each of the 15 numeric kinds and a defined type over each: 510 func literals, %T of each equal to go run. The first cut read a lone literal only, so `func() int { return 1 + 2 }` printed int32 from %T of its result. -->
+
+Beside an arm that has the declared type, a bare arm needs the statement only where C# cannot choose the declared type by itself. `int` converts to `nint`, `long` and the floating types, so a mixed `func(…) int` keeps the plain form. It does not convert to an unsigned or narrow type: at `uint32` there is no common type (CS8917), and at `uint16` C# takes `int`. At a defined type over `int32` or a floating or complex kind, the arm's type is the underlying one and the two convert both ways, so there is no common type either.
+
+Three further things bound the rule. A bare `return` against named results emits the declared-typed names and counts as a typed arm. A literal bound to a name that is only ever CALLED never reaches this code at all: `localFunctionDefine` has already emitted it as a C# local function carrying an explicit result type, so the arm can only fire where the delegate type is genuinely observable. And literal SIGNS and parentheses are looked through: Go writes an explicitly-positive literal precisely where it pairs with a negative one, which is the comparator shape this arm exists for. (The table rows sit side by side in the `FuncLitUntypedConstReturn` behavioral test, so the split stays pinned to the emission rather than to this table.)
 
 A constant operator **expression** arm containing a named untyped constant counts the same as the bare reference (bytes TestMap's `invalidRune := func(r rune) rune { return utf8.MaxRune + 1 }`): the operator result keeps the wrapper type, so the inferred delegate would be `Func<int, UntypedInt>` against Map's `Func<int, int>` parameter (CS1503). The arm test (`returnArmKeepsUntypedWrapper`) walks paren/unary/binary trees for an untyped-named-const leaf, **except** when a constant fold (`overflowingConstLiteral` / `floatContextConstLiteral`) rewrites the whole arm to a plain literal — that emission is concretely typed and needs no prefix. All other gates unchanged. (Guarded by the `FuncLitUntypedConstReturn` behavioral test — the single-arm CS1503 shape, the mixed-arm CS8917 shape, an `int64` result with a beyond-int32 const arm, the const-expression arm (`return maxRune + 1`), plus literal-only and argument-position controls that must keep the plain form; output-compared vs Go.)
 
@@ -4155,9 +4174,11 @@ wrong-read the address route gives. So the alias is taken only where it is demon
 pointees value types; the destination fits inside the source; and either neither type contains
 managed references, or the two are layout-compatible in the senses the converter generates (the same
 type, a single-field wrapper over the other — Go's struct-embedding idiom and the generated
-named-type wrappers — or an identical recursive field-type sequence). Everything else falls back to
+named-type wrappers — or an identical recursive field-type sequence, each looked at inside such a
+wrapper: `(*types.Term)(unsafe.Pointer(t))` over another struct of `types.Term`'s fields, with
+`type Term term` in go/types). Everything else falls back to
 the address route, so the change is additive: where it does not apply, behavior is exactly what it
-was.
+was. (Guarded by `StructViewOfDefinedStruct`, values vs Go, and GolibTests' `ReinterpretClrFieldOrderTests`.)
 
 This mirrors **Go's own rule** on the other axis too: a pointer obtained through `unsafe.Pointer` is a
 real reference the collector tracks, while a `uintptr` is a number that does not keep its referent
@@ -4395,6 +4416,7 @@ as a constant. As with [the view doors](#a-slice-taken-through-ntp-aliases-the-m
 | Go | C# |
 |---|---|
 | `(*A)(p)[i]` | `@unsafe.Pointer.ElementRef<E>(p, i, N)` |
+| `(*[2]uintptr)(p)[i]`, read for its value | `@unsafe.Pointer.ElementValue(p, i, 2)` |
 | `&(*A)(p)[i]` | `@unsafe.Pointer.Element<E>(p, i, N)` |
 | `*(*A)(p)`, read for its value | `@unsafe.Pointer.LoadArray<E>(p, N)` |
 | `*(*A)(p) = v` | `@unsafe.Pointer.StoreArray<E>(p, N, v)` |
@@ -5640,6 +5662,11 @@ returns it unmodified), and it is an extension, not an instance member, so a nul
 managed spelling of a nil pointer, takes Go's panic and not a `NullReferenceException`.
 <!-- 2026-11-15, sqlite-cs wall W9b, the third of three spellings G's corpus read named (COORD ruling 20261115T065612Z: a golib member, not an inline throw). Census of Go source: 10 sites in std, all in crypto/internal/boring/sha.go (build tag boringcrypto, not in the corpus); 0 in the behavioral corpus. -->
 <!-- 2026-11-15, corrected the same day: that census was a text search (`&*` before a name or a parenthesis) and counted lines. Read off the syntax tree (docs/phase4/probes/p2-addr-deref-census) std has 16 sites: 15 in crypto/internal/boring/sha.go and runtime/malloc.go:899, `&(*arenaList)`, which is the one changed line of the seat's -stdlib footprint on each target (predicted 0; BOARD, the dated block under the W9b row). -->
+`nilcheck()` is called on the box, so a function that writes `&*p` over a parameter keeps that parameter a box: the
+parameter is not lowered to a `ref` one. A method that writes `&*r` over its receiver takes the receiver as a box too.
+Where the callee's own parameter is lowered, `f(&*p)` passes `ref (p.nilcheck()).DerefOrNull()`. (Guarded by the
+`ReAddressedPointer` behavioral test, and by `TestReceiverUsedAsPointerValue` for the receiver.)
+
 The pointer constraints the type-parameter erasure declines (`~*T`, a union of pointers, a pointer
 constraint with methods) keep their current emission as a whole, this form included.
 (Guarded by the `AddressOfFieldThroughConversion` behavioral output test: a write through `&*r`

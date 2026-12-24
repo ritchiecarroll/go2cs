@@ -133,18 +133,40 @@ public static class GeneratedPartials
     /// at run time (<c>GoReflect.SignatureMatches</c>, mirrored here over symbols): a record is refused at compile time,
     /// naming both, rather than written. Generated overloads are invisible to a generator, and golib's refusal stays for them.
     /// </summary>
-    public static IEnumerable<IMethodSymbol> KeyCollisions(IMethodSymbol method) =>
-        method.ContainingType.GetMembers(method.Name).OfType<IMethodSymbol>()
-            .Where(candidate => !SymbolEqualityComparer.Default.Equals(candidate, method) && KeyMatches(candidate, method.Parameters.Select(parameter => KeyOf(parameter.Type)).ToArray()));
+    public static IEnumerable<IMethodSymbol> KeyCollisions(IMethodSymbol method)
+    {
+        ITypeSymbol?[] key = method.Parameters.Select(parameter => KeyOf(parameter.Type)).ToArray();
+        ITypeSymbol? receiver = SharesBoxedKey(method) ? ReceiverKey(method) : null;
+
+        return method.ContainingType.GetMembers(method.Name).OfType<IMethodSymbol>()
+            .Where(candidate => !SymbolEqualityComparer.Default.Equals(candidate, method) && KeyMatches(candidate, key) &&
+                                (receiver is null || BoxedElement(candidate.Parameters[0].Type) is { } element && SymbolEqualityComparer.Default.Equals(element.OriginalDefinition, receiver.OriginalDefinition)));
+    }
+
+    /// <summary>
+    /// What a record's attribute states beside its key where the key's ж&lt;&gt; receiver is not the method's alone
+    /// (<see cref="SharesBoxedKey"/>): <c>, Receiver = typeof(global::go.p_package.two&lt;&gt;)</c>, the open definition of the
+    /// type the box holds, which golib matches too (<c>GoReflect.SignatureMatches</c>). Empty where the key is the
+    /// method's own; null where no <c>typeof</c> can spell the type, and no record can be written.
+    /// </summary>
+    public static string? ReceiverArgument(IMethodSymbol method, bool boxed = false) =>
+        !SharesBoxedKey(method, boxed) ? "" :
+        ReceiverKey(method, boxed) is { } receiver ? $", Receiver = typeof({receiver.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)})" : null;
+
+    private static ITypeSymbol? ReceiverKey(IMethodSymbol method, bool boxed = false) =>
+        (boxed ? method.Parameters[0].Type : BoxedElement(method.Parameters[0].Type)) is { } element ? KeyOf(element) : null;
+
+    private static ITypeSymbol? BoxedElement(ITypeSymbol type) =>
+        type is INamedTypeSymbol { Name: "ж", TypeArguments: { Length: 1 } arguments } ? arguments[0] : null;
 
     /// <summary>
     /// Whether <paramref name="method"/>'s key names a generic pointer receiver that a method of its name on another type
     /// shares: the open ж&lt;&gt; matches any ж&lt;T&gt;, the overload another generator adds for a <c>ref</c> or value receiver
-    /// too, which is in the same class and invisible here. No record can say which of the methods it means, so none is
-    /// written: golib refuses one when the class's records are first read, or reads it for both. <paramref name="boxed"/>
-    /// asks it of the key of the method's own such overload (<see cref="BoxedTypeOf"/>).
+    /// too, which is in the same class and invisible here. The record then names the receiver's type beside the key
+    /// (<see cref="ReceiverArgument"/>). <paramref name="boxed"/> asks it of the key of the method's own such overload
+    /// (<see cref="BoxedTypeOf"/>).
     /// </summary>
-    public static bool SharesBoxedKey(IMethodSymbol method, bool boxed = false)
+    private static bool SharesBoxedKey(IMethodSymbol method, bool boxed = false)
     {
         ITypeSymbol?[] key = method.Parameters.Select(parameter => KeyOf(parameter.Type)).ToArray();
 
@@ -156,6 +178,14 @@ public static class GeneratedPartials
         return method.ContainingType.GetMembers(method.Name).OfType<IMethodSymbol>()
             .Any(candidate => !SymbolEqualityComparer.Default.Equals(candidate, method) && candidate.IsExtensionMethod && KeyMatches(candidate, key));
     }
+
+    /// <summary>
+    /// Whether RecvGenerator adds a <c>ж&lt;T&gt;</c> overload beside <paramref name="method"/>, by its own rule: a pointer
+    /// receiver that is by ref (an unmarked <c>this ref</c>, or <c>[GoRecv]</c>). A record names the overload too, as a
+    /// generator cannot see another generator's output.
+    /// </summary>
+    public static bool HasBoxedOverload(IMethodSymbol method) =>
+        method.IsPointerSetMethod() && method.Parameters.Length > 0 && method.Parameters[0].RefKind == RefKind.Ref;
 
     /// <summary>The boxed receiver key a pointer-receiver method's ж&lt;T&gt; overload is matched by: <c>typeof(global::go.ж&lt;T&gt;)</c>, or its open definition.</summary>
     public static string BoxedTypeOf(ITypeSymbol receiver) => MentionsTypeParameter(receiver) ?

@@ -1660,10 +1660,9 @@ internal static uintptr reflectPointerToken(Value v, bool asNumber = true) {
     if (cur is null || GoReflect.IsNilGoValue(cur)) {
         return 0;
     }
-    // A TYPE DESCRIPTOR pointer is ordered by the type it describes, never by its box identity —
-    // see typeDescriptorOrderToken.
-    if (typeDescriptorOrderToken(cur) is {} descriptorToken) {
-        return descriptorToken;
+    // A TYPE DESCRIPTOR pointer has a number of its own that follows the type's name — see typeDescriptorNumber.
+    if (typeDescriptorNumber(cur) is {} descriptorNumber) {
+        return descriptorNumber;
     }
     // Pointer-bearing golib values answer their own stable, order-consistent address token
     // (equal pointers token equally; same-storage element pointers order by index; channel
@@ -1734,54 +1733,83 @@ internal static @unsafe.Pointer? unsafePointerOf(object? value) {
         GoReflect.TryUnwrapWrapperValue(value, out object? held) ? held as @unsafe.Pointer : null;
 }
 
-// typeDescriptorOrderToken answers the order token for a pointer to a TYPE DESCRIPTOR (*rtype or
-// *abi.Type), which is the one pointer whose ordering is OBSERVABLE in ordinary program output:
-// internal/fmtsort compares interface-kinded map keys by their dynamic types, and it does that by
-// comparing the two descriptor pointers arithmetically (`compare(reflect.ValueOf(a.Elem().Type()),
-// …)` lands in the ΔPointer branch), so this token IS the printed order of
-// `fmt.Println(map[I]int{…})`.
+// typeDescriptorNumber answers the number of a pointer to a TYPE DESCRIPTOR (*rtype or *abi.Type): Pointer, UnsafePointer
+// and `%p` of a reflect.Type. Two things are read from it.
 //
-// Go answers with the descriptor's machine address, i.e. the linker's type-section layout. That is
-// deliberately unspecified — fmtsort's own TestInterface says "the relative ordering of types is
-// unspecified" and asserts only that same-type keys form contiguous groups — and it is not a
-// function of anything the managed side can see (measured: Go orders `main.Apple` before
-// `main.Mango` in one program and after it in another).
+// IDENTITY. In Go it is the descriptor's address, so two types never share one: ugorji/go/codec keys its table of functions
+// on `reflect.ValueOf(t).Pointer()`. It was the first eight bytes of the type's name, and `main.User` and `main.UserID`
+// were one number.
 //
-// The box identity hash the general path falls back to is WORSE than unspecified, though: it is
-// drawn from a per-thread PRNG, so it is fixed for a given build but bears no relation to the type,
-// and the printed order flips whenever an unrelated edit shifts how many hashes are drawn before
-// these. Order descriptors by their Go type NAME instead — the only key that is stable across
-// builds, runs and unrelated edits — by packing the name's leading bytes big-endian, so comparing
-// tokens arithmetically compares the names lexically. The name is the one `Type.String()` prints,
-// so types that print alike token alike and same-type grouping is exact.
+// ORDER. internal/fmtsort compares interface-kinded map keys by their dynamic types, by comparing the two descriptor
+// pointers arithmetically (`compare(reflect.ValueOf(a.Elem().Type()), ...)` lands in the ΔPointer branch), so this number IS
+// the printed order of `fmt.Println(map[I]int{...})`. Go's order is the linker's type-section layout, deliberately
+// unspecified (fmtsort's own TestInterface asks only that the keys of one type stand together) and not a function of
+// anything the managed side can see (measured: Go orders `main.Apple` before `main.Mango` in one program and after it in
+// another). A box's identity would be worse than unspecified: it follows the order the program first asked in, and the
+// keys of a map arrive in a random order. So a descriptor is ordered by its Go type NAME, the one `Type.String()` prints.
 //
-// Names agreeing over the whole packed prefix tie; fmtsort then falls through to its concrete-value
-// comparison, the same arm Go reaches for two keys of one type. Returns null for anything that is
-// not a descriptor, and for a descriptor with no managed type or an empty name, since zero is the
-// reserved nil token.
-private static uintptr? typeDescriptorOrderToken(object box) {
-    System.Type? st = null;
-    nint[]? dims = null;
+// The number is the name's first eight characters read as the digits of a number in base 97, one digit for each printable
+// ASCII character in ASCII order, one below them for the name's end and one above them for anything else, with room for
+// 1,176 types between two such numbers. A hash of the whole name picks the place there, so that two types with one
+// beginning print in one order in every run. A type whose place is taken goes to the next free number: a number is one
+// type's alone for the life of the process, whatever the names. Every number is below 2^63 and above 2^56: no address, and
+// none of the numbers that golib tags.
+//
+// Returns null for anything that is not a descriptor, and for a descriptor with no managed type or no name.
+private static uintptr? typeDescriptorNumber(object box) {
+    ref readonly abi.Type descriptor = ref System.Runtime.CompilerServices.Unsafe.NullRef<abi.Type>();
     switch (box) {
     case ж<rtype> Ꮡrt:
-        st = Ꮡrt.Value.t.sysType;
-        dims = Ꮡrt.Value.t.arrayDims;
+        descriptor = ref Ꮡrt.Value.t;
         break;
     case ж<abi.Type> Ꮡt:
-        st = Ꮡt.Value.sysType;
-        dims = Ꮡt.Value.arrayDims;
+        descriptor = ref Ꮡt.Value;
         break;
-    }
-    if (st is null) {
+    default:
         return null;
     }
-    byte[] name = System.Text.Encoding.UTF8.GetBytes(GoReflect.GoTypeName(st, dims));
-    nuint token = 0;
-    for (int i = 0; i < System.IntPtr.Size; i++) {
-        nuint b = i < name.Length ? name[i] : (nuint)0;
-        token = (token << 8) | b;
+    if (descriptor.sysType is not {} st) {
+        return null;
     }
-    return token == 0 ? null : ((uintptr)token);
+    // One type, one key: the pair reflect's own canonical Type is kept under (canonType).
+    string dimsKey = abi.descriptorDimsKey(descriptor.arrayDims, descriptor.funcParamDims, descriptor.chanDirChain, descriptor.keyDims,
+        descriptor.funcInChanDirs, descriptor.funcOutChanDirs, descriptor.funcSig);
+    if (s_typeNumbers.TryGetValue((st, dimsKey), out nuint known)) {
+        return ((uintptr)known);
+    }
+    nuint number = nameNumber(GoReflect.GoTypeName(st, descriptor.arrayDims));
+    if (number == 0) {
+        return null;
+    }
+    lock (s_typeNumbersTaken) {
+        if (!s_typeNumbers.TryGetValue((st, dimsKey), out known)) {
+            known = number;
+            while (!s_typeNumbersTaken.Add(known)) {
+                known++;
+            }
+            s_typeNumbers[(st, dimsKey)] = known;
+        }
+    }
+    return ((uintptr)known);
+}
+
+private static readonly System.Collections.Concurrent.ConcurrentDictionary<(System.Type, string), nuint> s_typeNumbers = new();
+private static readonly System.Collections.Generic.HashSet<nuint> s_typeNumbersTaken = new();
+
+private static nuint nameNumber(string name) {
+    if (name.Length == 0) {
+        return 0;
+    }
+    const int Digits = 8, Room = 1176;
+    ulong number = 0;
+    uint hash = 2166136261; // FNV-1a: string.GetHashCode differs from run to run
+    for (int i = 0; i < Digits; i++) {
+        number = number * 97 + (i >= name.Length ? 0UL : name[i] is >= ' ' and <= '~' ? (ulong)(name[i] - ' ' + 1) : 96UL);
+    }
+    foreach (char c in name) {
+        hash = unchecked((hash ^ c) * 16777619);
+    }
+    return (nuint)(number * Room + hash % Room);
 }
 
 // The managed backing for a MapIter: the map's enumerator (a golib map<K,V> enumerates as

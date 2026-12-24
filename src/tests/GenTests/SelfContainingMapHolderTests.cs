@@ -209,7 +209,7 @@ public class SelfContainingMapHolderTests
 
         AssertInline(sources, "ViaPtr", "map<nint, ж<ViaPtr>>");
         AssertInline(sources, "ViaChan", "map<nint, channel<ViaChan>>");
-        AssertInline(sources, "ViaFunc", "map<nint, System.Func<ViaFunc>>");
+        AssertInline(sources, "ViaFunc", "map<nint, global::System.Func<ViaFunc>>");
         AssertInline(sources, "ViaIface", "map<nint, viaIfaceI>");
         AssertInline(sources, "ViaPtrStruct", "map<nint, viaPtrStruct>");
     }
@@ -241,7 +241,7 @@ public class SelfContainingMapHolderTests
         AssertHolder(sources, "Generic", "map<nint, Generic<T>>");
         AssertInline(sources, "ViaPtr", "map<nint, ж<ViaPtr>>");
         AssertInline(sources, "ViaChan", "map<nint, channel<ViaChan>>");
-        AssertInline(sources, "ViaFunc", "map<nint, System.Func<ViaFunc>>");
+        AssertInline(sources, "ViaFunc", "map<nint, global::System.Func<ViaFunc>>");
         AssertInline(sources, "ViaIface", "map<nint, viaIfaceI>");
         AssertInline(sources, "ViaPtrStruct", "map<nint, viaPtrStruct>");
         AssertInline(sources, "PlainMap", "map<nint, nint>");

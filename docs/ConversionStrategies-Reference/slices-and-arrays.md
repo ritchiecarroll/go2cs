@@ -165,6 +165,17 @@ so a nil `p` ranges N times as in Go, and a deref-aliased pointer parameter or r
 
 Two generator pieces make the view real aliasing: a named-slice wrapper's `m_value` is **mutable** (`ReadOnlyValue = false` — a readonly field would force a defensive copy and lose header writes), and `ISliceTypeTemplate` emits the field-ref accessor `internal static ref slice<T> Ꮡm_value(ref Buffers instance)` that `ж<T>.of()` projects through. Claimed narrowly: pointer→pointer, source pointee a NAMED type whose underlying is a slice identical to the (unnamed) target pointee. (Guarded by the `SortArrayType` extension `consumeOne` — a `(*[]Person)(&crew)` reinterpret whose reslice through the view shrinks the original `Roster`, runtime-verified against Go.)
 
+The accessor is internal to the package that declares the slice type. A pointer to ANOTHER package's slice type
+(`(*[]dom.User)(r.Labels)` with `type Labels []User` in `dom`, influxdb-client-go's API) is viewed through its storage,
+which is the same single field:
+
+<!-- source: src/tests/Behavioral/ForeignSlicePointerView/main.cs:9-9 -->
+```csharp
+internal static ж<slice<dom.User>> labels(ref dom.Reply r) { return r.Labels.Reinterpret<dom.Labels, slice<dom.User>>(); }
+```
+
+(Guarded by `ForeignSlicePointerView`.)
+
 The **reverse** direction — an underlying-slice pointer to a NAMED-slice pointer, `(*Buffer)(&b)` with `type Buffer []byte` (log/slog/internal/buffer's `sync.Pool.New`) — is **asymmetric**, because the projection above cannot run backwards: a named-wrapper box *contains* the underlying slice (project it out), but a bare-slice box does **not** contain a wrapper to project. It is emitted as golib's **storage reinterpret** instead — `Ꮡb.Reinterpret<slice<byte>, Buffer>()` — which re-views the *same slot* as the wrapper type rather than constructing anything: a generated named-slice wrapper is a single-field struct over the slice header, exactly the layout correspondence `ReinterpretAliasesStorage` recognizes, so the managed alias arm engages and the derived pointer ALIASES the addressed slice. A bare `(ж<Buffer>)(Ꮡ(b))` cast is CS0030 (unrelated instantiations). The source comes two ways and both render in BOX form (the `isPointer` ident context): an **address-of** arg (`&b`, `&h.field`) and an **existing pointer** arg (cryptobyte's `(*String)(out)` with `out *[]byte`). Claimed narrowly by the mirror gate: pointer→pointer, target pointee a NAMED type whose underlying is a slice identical to the (unnamed) source pointee.
 
 A wrapper box built over a copy — `Ꮡ(new Buffer(b))` — would be right only if the reinterpret were used through the
@@ -864,8 +875,13 @@ the function returns. A range over a type parameter's value copies it with `ΔCo
 where a concrete array takes `ΔRangeSnapshot()`, and not at all when the body owns the value and only reads it in
 the loop (`for _, x := range a` stays `range(a)`).
 Hand-owned generic stores take the same copies (`sync.OnceValue`, `internal/sync`'s HashTrieMap,
-`runtime.AddCleanup`, `unique`'s clone). Guarded by `GenericBodyArrayCopies` and `ArrayCopyGenericSites`
-(output-compared).
+`runtime.AddCleanup`, `unique`'s clone). A type parameter takes these copies where its constraint admits an array or a
+struct (`constraintAdmitsCloneNeeding`): a constraint of methods alone does, one with type terms where a term is one, and
+each interface it embeds is asked every time it is reached. Guarded by `GenericBodyArrayCopies` and `ArrayCopyGenericSites`
+(output-compared), and `TestAConstraintReachedTwiceAdmitsAnArray`.
+<!-- 2026-12-24, C4: an interface reached twice (narrow embeds labeled and sized, and sized embeds labeled) answered "no"
+     the second time, since the walk took its set of visited interfaces for an answer: `w := v` shared v's array without a
+     message, in 1.26.11.1 too, and a generic struct over it did not build (CS1061, ΔClone). -->
 
 **A bare return copies a named result the function kept.** An explicit `return r, p` copies `r` by the rule above. A
 bare `return` names its results only in the emission, and it copies one when something can still reach the variable
@@ -2158,6 +2174,16 @@ conversion operators the generator omits (see `OmitUnderlyingConversionOperators
 bare comparison nor the cast compiles there; no instance is known. Guarded by the
 `NamedArrayVsUnnamedCompare` and `DefinedPlainCompare` behavioral tests.
 
+## A defined type over ANOTHER PACKAGE's array type has that array's elements
+
+`type arr lib.Arr`, with `type Arr [2]Item` in `lib`, is an array of two `lib.Item`: it is indexed, sliced, ranged over,
+compared, copied and converted as one. The converter writes the definition as the Go source does,
+`partial struct arr /*global::go.….lib_package.Arr*/;`, and go2cs-gen finds the element. It reads it from the interface
+the other package's array wrapper implements, `IGoArrayStorage<Arr, Item>`, and writes it fully qualified. The definition
+text `[2]Item` holds the name as `lib` writes it, which names nothing in this package (CS0246). A slice's element is found
+the same way, through `ISliceWrap<Self, E>`. (Guarded by the `ForeignArrayDefinedType` behavioral test: structs, pointers,
+nested arrays, maps, funcs, a generic array type, and a type over a type over one.)
+
 ## A defined type over another DEFINED slice type is a slice wrapper too
 
 Go gives `type fermat nat`, where `type nat []uint64`, every slice operation: `make`, indexing,
@@ -2277,7 +2303,7 @@ element dims from the slice descriptor, and records those dims on the new backin
 hand still reads them. It records the key dims of the first map the element chain reaches the same way, the record
 the converter's own slice creations make. `MakeSizedArray` applies the same factory at its innermost level:
 
-<!-- source: src/core/reflect/value_impl.cs:2330-2345 -->
+<!-- source: src/core/reflect/value_impl.cs:2358-2373 -->
 ```csharp
 object made = GoReflect.MakeContainer(st, len, cap);
 GoReflect.FillElementZeros(made, arrayDimsOfReflectType(typ.Elem()));

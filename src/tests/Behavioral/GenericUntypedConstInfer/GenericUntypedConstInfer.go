@@ -199,4 +199,6 @@ func main() {
 	fmt.Println("recv-nil", kp.keep(nil) == nil, kp.kept == nil)
 	var ac accum[streamState] = &counter{}
 	fmt.Println("recv-iface", ac.add(2), ac.add(3))
+
+	typedArguments()
 }

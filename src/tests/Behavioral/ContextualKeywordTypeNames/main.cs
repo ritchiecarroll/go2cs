@@ -13,7 +13,7 @@ partial interface grower {
     void grow(nint by);
 }
 
-partial struct @file {
+public partial struct @file {
     internal nint n;
 }
 
@@ -26,7 +26,7 @@ partial struct folder {
     internal @string name;
 }
 
-partial struct @required<T> {
+public partial struct @required<T> {
     internal slice<T> items;
 }
 
@@ -47,6 +47,17 @@ internal static @scoped scopedOf(Width w) { return (@scoped)(int16)w; }
 
 partial struct table {
     internal array<@file> cells = new(3);
+}
+
+partial struct File /*@file*/;
+partial struct Part /*File*/;
+partial struct Strings /*@required<@string>*/;
+partial struct wrapped<T> /*@required<T>*/;
+partial struct Files /*[]@file*/;
+
+partial struct cabinet {
+    /*embed*/ public File File;
+    internal Part spare;
 }
 
 internal static nint total(params ꓸꓸꓸsizer itemsʗp) {
@@ -83,6 +94,24 @@ internal static partial void main() {
     fmt.Println("table:", t.cells[0].n, u.cells[0].n);
 
     fmt.Println("total:", total(f, d, r, s, t.cells[2]));
+
+    ref var c = ref heap<cabinet>(new cabinet(File: new File(new @file(n: 40)), spare: new Part(new @file(n: 1))), out var Ꮡc);
+    c.n++;
+    var p = Ꮡc.ᏑFile.of(File.Ꮡn);
+    p.Value++;
+    c.spare.n = c.n * 2;
+    var evalᴛ2 = ((@file)c.File).size();
+    fmt.Println("File:", c.File.n, c.spare.n, evalᴛ2, ((File)c.spare).n);
+
+    var ss = new Strings(new @required<@string>(items: ["x"]));
+    ss.items = append(ss.items, (@string)"y");
+    var w = new wrapped<nint>(new @required<nint>(items: [7, 8, 9]));
+    w.items[0]--;
+    fmt.Println("over an instantiation:", len(ss.items), ((@required<@string>)ss).size(), w.items);
+
+    var fs = new Files(new @file[]{new(n: 1), new(n: 2)}.slice());
+    fs[1].n = 20;
+    fmt.Println("Files:", fs[1].size(), len(fs));
 }
 
 } // end main_package

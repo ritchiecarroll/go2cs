@@ -332,6 +332,7 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 
 		if t := v.getType(interfaceType, false); t != nil && shared {
 			registerDynamicTypeName(liftSignature(t), interfaceTypeName)
+			access = publicMemberLiftAccess(t, interfaceTypeName, access)
 			recordLiftDeclaredPublic(interfaceTypeName, access)
 		}
 	} else {

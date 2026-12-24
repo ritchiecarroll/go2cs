@@ -122,6 +122,7 @@ internal static void main() {
     twoNames(nm, nc);
     nilWords(p, m, c, f);
     stored(m, nm, c, f);
+    uintptrWords(p, m, c, f);
 }
 
 internal static partial void packed(ж<Δrecord> p, map<@string, nint> mʗp, namedMap nmʗp, channel<nint> cʗp, Func<nint> fʗp) {

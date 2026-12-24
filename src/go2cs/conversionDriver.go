@@ -197,7 +197,7 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 	// single-package conversion has no main module to borrow a context from.
 	loadPattern := inputFilePath
 	inModuleCache := isPathUnder(inputFilePath, goModCacheDir())
-	fromMainModule := inModuleCache && options.recurse && options.mainModuleDir != "" && options.packageImportPath != ""
+	fromMainModule := (inModuleCache || inSuppliedModule(inputFilePath)) && options.recurse && options.mainModuleDir != "" && options.packageImportPath != ""
 
 	if fromMainModule {
 		cfg.Dir = options.mainModuleDir
@@ -648,6 +648,7 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 				collectConversionOnlyInterfaceLiterals(files, info)
 				collectPublicizedTypes(packageTypes, fset)
 				collectSharedAnonTypes(files, info, packageTypes)
+				collectPublicMemberAnonTypes(packageTypes, fset)
 
 				// ж-box A1: the ref-lowering classification runs in the hand-owned-sibling driver
 				// too (the three-driver rule, DESIGN-zh-box-reduction §3.5) — analysis only, no
@@ -804,6 +805,7 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		collectConversionOnlyInterfaceLiterals(files, info)
 		collectPublicizedTypes(packageTypes, fset)
 		collectSharedAnonTypes(files, info, packageTypes)
+		collectPublicMemberAnonTypes(packageTypes, fset)
 
 		// Find this package's definition-side one-arg //go:linkname handles (Go 1.23's opt-in that
 		// authorizes cross-package linkname pulls) so the handled vars emit `public` — letting a

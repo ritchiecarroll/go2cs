@@ -42,6 +42,7 @@ internal static void main() {
 
     untypedConstArm();
     rawLiteralArm();
+    joinedArm();
 }
 
 } // end main_package

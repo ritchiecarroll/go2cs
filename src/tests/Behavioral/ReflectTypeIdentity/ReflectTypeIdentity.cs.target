@@ -62,6 +62,8 @@ internal static partial void main() {
     Ꮡsm.Store(reflect.TypeFor<Arr>(), (nint)2);
     var (_, ok4) = Ꮡsm.Load(reflect.TypeOf(a.Clone()));
     fmt.Println("sync.Map TypeOf->TypeFor", ok3, "TypeFor->TypeOf", ok4);
+
+    typeNumbers();
 }
 
 } // end main_package
