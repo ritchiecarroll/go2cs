@@ -81,6 +81,7 @@ C# spells every Go `[N]E` as `array<E>`, so a type argument does not say how lon
 names one length does: `~[4]byte`, or `[]int | [3]int`. Every zero value of such a type parameter is built with it, in
 generic functions, methods and structs:
 
+<!-- source: src/tests/Behavioral/ConstraintArrayLength/main.cs.target:30-33 -->
 ```csharp
 partial struct set<K>
     where K : /* key */ IArray<byte>, new()
@@ -1091,6 +1092,7 @@ A pair witness has one name for each pointer and interface, so it needs one set 
 pointer's methods settle them where the interface's methods name the parameter. With `type sizer[T any] interface{ size()
 int }` they do not, but `func largest[T sizer[T]](xs []T) T` instantiates it at the pointer itself, which is one set again:
 
+<!-- illustration: the bodies left out -->
 ```csharp
 internal readonly partial struct fileжsizerΔshape : sizerΔshape<ж<file>, ж<file>> { … }
 internal readonly partial struct boxжsizerΔshape<E> : sizerΔshape<ж<box<E>>, ж<box<E>>> { … }
@@ -1875,7 +1877,7 @@ Every generated named-slice wrapper also implements the non-generic `IArray` sur
 
 **A composite literal of a type parameter's own type.** Go lets a generic function write `S{e}` with `S ~[]E`. C# has no collection initializer for a type parameter. The literal converts as one of the core type, and the parameter's own `Wrap` gives it the type `S`: `S.Wrap(slice<E>([e]))`. A map literal `M{"k": v}` with `M ~map[K]V` converts to `builtin.MapToType<M, K, V>(new map<K, V>{["k"u8] = v})`. An empty literal is empty and not nil, as in Go, so `M{}` converts to `make<M>()`. golib's `make<T>` always calls the type's own `Make`, because `new T()` on a defined map type is a nil map. A literal of an array type parameter (`A{1, 2}` with `A ~[2]int`) does not compile yet: a C# type parameter does not carry the array's length. (Guarded by `TypeParamCompositeLit`.)
 
-A type parameter that stands for a pointer has such a literal where the element's type is left out: `[]P{{f: 1}}` with `P ~*S` means `&S{f: 1}`. It converts as the pointer's own literal, `Ꮡ(new S(f: 1))`, which is the whole value where `P` is erased to the pointer, and goes through `P.FromBox(…)` where it is not. (Guarded by `ElidedPointerLiteral`, red at its base with CS0144 and CS0304.)
+A type parameter that stands for a pointer has such a literal where the element's type is left out: `map[string]P{"a": {f: 1}}` with `P ~*S` means `&S{f: 1}`. It converts as the pointer's own literal, `Ꮡ(new S(f: 1))`, which is the whole value where `P` is erased to the pointer, and goes through `P.FromBox(…)` where it is not. (Guarded by `ElidedPointerLiteral`, red at its base with CS0144 and CS0304.)
 
 **S where `[]E` is expected.** Go assignability lets a named-slice-typed value pass where the unnamed `[]E` is expected (`rotateRight(s[m:i], …)`, `pdqsortOrdered(x, …)`); the converter materializes such an argument through the SHARING `slice<T>(ISlice<T>)` constructor — `pdqsortOrdered(new slice<E>(x), …)` — a cast cannot apply (interface-constrained source; C# forbids user conversions from interfaces). The constructor unboxes a boxed `slice<T>` directly and otherwise takes the implementer's full-window interface sub-slice, which every golib implementer returns as a boxed shared `slice<T>` — NOT `Source`, which materializes a detached copy (caught by the write-through gate: the helper's write must land in the caller's array). The 3-index form on a constrained value emits `subslice3<S, E>`, and a constrained spread (`append(s, v.ꓸꓸꓸ)` — a `Span<E>`) binds an exact `params Span<T>` twin of the constrained append (betterness otherwise picked the legacy `params T[]` candidate with `T = Span<E>`, a ref struct as type argument — CS9244). (Guarded by the `GenericTypeInference` extension `PassSlice` — S passed to a concrete `[]E` helper, write-through verified by value vs Go — and by the `ConstrainedSliceParamInPlace` behavioral test, which drives a *full in-place mutation* through the materialized `slice<E>` — an element reversal and a real insertion sort mirroring `slices.Sort`/`SortStableFunc` and `internal/fmtsort`'s make+append-built `SortedMap` — over plain, named, and `[]string` sequences, asserting the caller observes the reordering. A detached copy would leave the caller's slice untouched.)
 
