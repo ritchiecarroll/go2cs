@@ -288,9 +288,12 @@ public sealed class GoSigDims
             dirs.Add(dir);
 
             if (dir != GoChanDir.Unstamped)
+            {
                 position += 2;
-
-            if (position < text.Length && text[position] == 'f')
+                dims.Add(null);
+                nested.Add(null);
+            }
+            else if (position < text.Length && text[position] == 'f')
             {
                 nested.Add(parseSig(text, ref position));
                 dims.Add(null);
