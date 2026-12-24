@@ -174,8 +174,8 @@ public class VariadicInterfaceShellTests
     {
         string generated = For(Generate(), "V.MethodSet");
 
-        StringAssert.Contains(generated, "case (\"logf\", false):", "an unexported variadic method, which an interface in its package can name");
-        StringAssert.Contains(generated, "case (\"Error\", false):");
-        Assert.IsFalse(generated.Contains("case (\"count\""), "an unexported method with no variadic tail still has no arm");
+        StringAssert.Contains(generated, "case \"logf\" when !pointer:", "an unexported variadic method, which an interface in its package can name");
+        StringAssert.Contains(generated, "case \"Error\" when !pointer:");
+        Assert.IsFalse(generated.Contains("case \"count\""), "an unexported method with no variadic tail still has no arm");
     }
 }

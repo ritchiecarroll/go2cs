@@ -211,6 +211,30 @@ public static partial class TypeExtensions
         return refused is null ? true : throw CannotCloseGoMethod(refused, valueElement);
     }
 
+    /// <summary>
+    /// Determines, by Go's rules, whether the method set of <paramref name="type"/>, itself an interface, holds every method of
+    /// <paramref name="interfaceType"/>: the same Go name, signature and, for an unexported method, package. Only reflection
+    /// asks this, since a value's dynamic type is never an interface.
+    /// </summary>
+    internal static bool InterfaceImplements(this Type type, Type interfaceType)
+    {
+        MethodInfo[] methods = [.. type.GetInterfaceMethods()];
+
+        return interfaceType.GetInterfaceMethods().All(wanted => methods.Any(method => IsSameInterfaceMethod(wanted, method)));
+    }
+
+    private static bool IsSameInterfaceMethod(MethodInfo wanted, MethodInfo method)
+    {
+        string goName = GoNameAttribute.GoNameOf(wanted);
+
+        if (goName != GoNameAttribute.GoNameOf(method) || !SignaturesMatch(wanted, method, receivers: 0) || !GoReflect.SignatureRecordsAgree(wanted, method))
+            return false;
+
+        return goName.Length == 0 || char.IsUpper(goName[0]) || PackageOf(wanted) == PackageOf(method);
+
+        static string PackageOf(MethodInfo interfaceMethod) => GoReflect.GoPackageClassPath(interfaceMethod.DeclaringType?.DeclaringType);
+    }
+
     // Determines whether any candidate satisfies one interface method, comparing names either exactly
     // or against the candidate's Go-name projection (see GoMethodNameMatches). A refused candidate
     // (IsRefusedGoMethod) has the name but no signature to compare: it answers yes and is handed back in
@@ -953,8 +977,9 @@ public static partial class TypeExtensions
     }
 
     // Compares a duck-typed interface method against a candidate extension method by full signature.
-    // The candidate's first parameter is the extension receiver; the interface method has none.
-    private static bool SignaturesMatch(MethodInfo interfaceMethod, MethodInfo candidate)
+    // The candidate's first parameter is the extension receiver; the interface method has none, and neither has a candidate
+    // that is an interface's method too (receivers 0).
+    private static bool SignaturesMatch(MethodInfo interfaceMethod, MethodInfo candidate, int receivers = 1)
     {
         if (!TypesEquivalent(interfaceMethod.ReturnType, candidate.ReturnType))
             return false;
@@ -962,12 +987,12 @@ public static partial class TypeExtensions
         ParameterInfo[] interfaceParameters = interfaceMethod.GetParameters();
         ParameterInfo[] candidateParameters = candidate.GetParameters();
 
-        if (interfaceParameters.Length != candidateParameters.Length - 1)
+        if (interfaceParameters.Length != candidateParameters.Length - receivers)
             return false;
 
         for (int i = 0; i < interfaceParameters.Length; i++)
         {
-            if (!TypesEquivalent(interfaceParameters[i].ParameterType, candidateParameters[i + 1].ParameterType))
+            if (!TypesEquivalent(interfaceParameters[i].ParameterType, candidateParameters[i + receivers].ParameterType))
                 return false;
         }
 

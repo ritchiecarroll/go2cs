@@ -121,6 +121,42 @@ public class NativeBackedArrayPointerTests
         }
     }
 
+    // Go's *[0xFFFFFFFFFFFF]byte over a mapped file (bbolt's db.data): the length is a bound and not the mapping's size, and
+    // &p[i] is an address. Red before the wide element door: every &p[i] built a slice over all N elements, which is refused.
+    [TestMethod]
+    public void AnElementOfAnArrayLongerThanASpanIsTakenAtItsAddress()
+    {
+        const long Wide = 0xFFFFFFFFFFFF;
+
+        nuint addr = AllocBlock();
+
+        try
+        {
+            ж<array<Elem>> p = NativeArrayBox<Elem>.Over(addr, (nint)Wide);
+            ж<array<Elem>> narrow = NativeArrayBox<Elem>.Over(addr, 4);
+
+            p.at<Elem>(3).Value.A = 303;
+            p.at<Elem>(2UL).Value.B = 202;
+            Assert.AreEqual(303UL, narrow.at<Elem>(3).Value.A, "the store reaches the block");
+            Assert.AreEqual(202UL, narrow.at<Elem>(2).Value.B, "the store through an unsigned index reaches the block");
+
+            Assert.AreEqual(narrow.at<Elem>(3).PointerOrderToken, p.at<Elem>(3).PointerOrderToken, "one address");
+            Assert.IsTrue(narrow.at<Elem>(3) == p.at<Elem>(3), "one Go pointer, whichever array names it");
+            Assert.IsTrue(p.Ꮡelem<Elem>(3) == narrow.Ꮡelem<Elem>(3), "one identity");
+            Assert.IsFalse(p.at<Elem>(2) == p.at<Elem>(3), "two elements");
+            Assert.AreEqual(addr + (nuint)(Wide - 1) * 16, p.at<Elem>((nint)Wide - 1).PointerOrderToken, "the last element's address");
+
+            PanicException past = Assert.ThrowsException<PanicException>(() => p.at<Elem>((nint)Wide), "past the length");
+            StringAssert.Contains(past.Message, "index out of range [281474976710655] with length 281474976710655");
+            Assert.ThrowsException<PanicException>(() => p.at<Elem>(ulong.MaxValue), "an unsigned index past the length");
+            Assert.ThrowsException<PanicException>(() => p.at<Elem>(-1), "a negative index");
+        }
+        finally
+        {
+            Marshal.FreeHGlobal((nint)addr);
+        }
+    }
+
     [TestMethod]
     public void DereferencingTheArrayIsRefusedByName()
     {

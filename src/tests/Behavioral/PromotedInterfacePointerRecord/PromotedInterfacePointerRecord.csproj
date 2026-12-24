@@ -188,6 +188,7 @@
 
     <ProjectReference Include="$(go2csPath)core/archive/tar/archive.tar.csproj" />
     <ProjectReference Include="$(go2csPath)core/fmt/fmt.csproj" />
+    <ProjectReference Include="$(go2csPath)core/io/fs/io.fs.csproj" />
     <ProjectReference Include="$(go2csPath)core/time/time.csproj" />
     <ProjectReference Include="infoalias/PromotedInterfacePointerRecord.infoalias.csproj" />
   </ItemGroup>

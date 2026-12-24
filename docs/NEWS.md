@@ -40,9 +40,9 @@ release.
   `github.com/json-iterator/go` runs with reflect2 as its authors publish it.
   All of the 25 most used Go modules build whole, and 98 percent of their own tests give Go's answer (measured on Linux).
   [More](news/release-1-26-12-1.md#go-code-that-did-not-build).
-- **More wrong results with no error are fixed.** Copies of arrays, constant arithmetic, arithmetic on a masked
-  shift, the order of assignments, type assertions, struct and pointer comparison, map keys and embedded methods now
-  follow Go.
+- **More wrong results with no error are fixed.** Copies of arrays, slice expressions with three indexes, constant
+  arithmetic, arithmetic on a masked shift, the order of assignments, type assertions, struct and pointer comparison, map
+  keys and embedded methods now follow Go.
   [The list](news/release-1-26-12-1.md#wrong-results-with-no-error-now-gos) shows the code each one is about, so you can
   see whether your program was affected.
 - **Programs start and stop as in Go.** Packages initialize in Go's order before `main`. A program whose goroutines are
@@ -52,7 +52,8 @@ release.
   `unsafe.Slice`, and slice and string headers. [More](news/release-1-26-12-1.md#reflect-and-unsafe-now-gos).
 - **Much more Go code builds**: generic code with method constraints, methods promoted through several embedded types,
   types that share a name with a .NET type, `append` to a slice type of your own, and more forms of `defer`, `go` and
-  `select`. Kubernetes' client-go, zap, grpc and go-toml are among the modules these shapes come from.
+  `select`. Kubernetes' client-go, the AWS SDK v2, zap, grpc, go-toml, bbolt, fiber and miekg/dns are among
+  the modules these shapes come from.
   [More](news/release-1-26-12-1.md#go-code-that-did-not-build).
 - **cgo packages build their own C code.** `go2cs -cgo` compiles the C functions in a preamble and a package's `.c` files,
   and converts together with the rest of a module. [More](news/release-1-26-12-1.md#cgo).
@@ -1239,7 +1240,7 @@ reported it abandoned instead of its own result. `t.Deadline()` now reports the 
      time"; GolibTests ProfilerOwnAllocationTests, child-process bound; found as an 84-minute hang of GolibTests Debug in
      batch 283's battery; no platform named). GOARCH: merge 26186c1739 (28cfcf657e darwin, 030725e30e windows: Windows on
      Arm UNMEASURED, no package ships for it; osx-arm64 debug/buildinfo 211, net/http/pprof 15, go/build 57, gcimporter
-     634 validate per the merge subject); KnownIssues.md:6203-6207#432991 already describes the behaviour (re-cited 2026-12-04 at the 1.26.11.2 release, and 2026-12-18 for the #43 move, where
+     634 validate per the merge subject); KnownIssues.md:6499-6503#432991 already describes the behaviour (re-cited 2026-12-04 at the 1.26.11.2 release, and 2026-12-18 for the #43 move, where
      the entry, condensed, moved under Issues in older versions); NEWS 1.26.10.3 (line
      229) called it planned work. FuncForPC: merge 40b021f8c4 (b20b20c5db; rows read as master on linux, darwin both
      RIDs and windows). os.Args: merge 813f55b5e8 (6a87a161f4: GolibTests WindowsCommandLineTests, windows/amd64; the

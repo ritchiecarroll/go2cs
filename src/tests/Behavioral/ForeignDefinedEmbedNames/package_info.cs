@@ -49,10 +49,24 @@ using static go.main_package;
 [assembly: GoImplement<go.ForeignDefinedEmbedNames.lib_package.MD, kinder>]
 [assembly: GoImplement<hmLow, kinder>(Pointer = true)]
 [assembly: GoImplement<hmLow, kinder>]
+[assembly: GoImplement<says, namer>]
+[assembly: GoImplement<says, tagger>]
 [assembly: GoImplement<top2M, markerM>(Pointer = true)]
 [assembly: GoImplement<top2M, markerM>]
 [assembly: GoImplement<topM, markerM>(Pointer = true)]
 [assembly: GoImplement<topM, markerM>]
+[assembly: GoImplement<w1, namer>(Promoted = true)]
+[assembly: GoImplement<w1, namer>]
+[assembly: GoImplement<w2, namer>(Promoted = true)]
+[assembly: GoImplement<w2, namer>]
+[assembly: GoImplement<w3, namer>(Promoted = true)]
+[assembly: GoImplement<w3, namer>]
+[assembly: GoImplement<w4, namer>(Promoted = true)]
+[assembly: GoImplement<w4, namer>]
+[assembly: GoImplement<w5, tagger>(Promoted = true)]
+[assembly: GoImplement<w5, tagger>]
+[assembly: GoImplement<w6, namer>(Promoted = true)]
+[assembly: GoImplement<w6, namer>]
 [assembly: GoImplement<xg, kinder>(Pointer = true)]
 [assembly: GoImplement<xg, kinder>]
 // </InterfaceImplementations>
@@ -103,8 +117,9 @@ using static go.main_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("generic.go", "generic.cs", "AC1EAAoOgoKCgoKCgrKCgoKCkoKCgoKCgoKCgoKCgoKCgoKCkoKCgoKCgoKCgoKSgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoI=")]
+[assembly: GoPositionMap("hidden.go", "hidden.cs", "ABMogoIAOlKCgoKCgpSCgg==")]
 [assembly: GoPositionMap("local.go", "local.cs", "ABAWAAkQ/LiCgoKCgoKCgoKCkoKCgoKCgoKCgoKSgoKCgoI=")]
-[assembly: GoPositionMap("main.go", "main.cs", "AD1gACAmgoKCgoKCpoKCgoKCgoKSgoKCgpKCgoKCgoKSgoKCgoKCgoKkgoKCgoKCooKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgrKCgoKCgoKCgoKCgoKCgoKCgpQ=")]
+[assembly: GoPositionMap("main.go", "main.cs", "AD1gACAmgoKCgoKCpoKCgoKCgoKSgoKCgpKCgoKCgoKSgoKCgoKCgoKkgoKCgoKCooKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgrKCgoKCgoKCgoKCgoKCgoKCgpSC")]
 [assembly: GoPositionMap("methods.go", "methods.cs", "AA8SADE2ABAQgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoLCgoKCgoKClIKS", "", "80=main.a12M.Mark")]
 [assembly: GoPositionMap("own.go", "own.cs", "ACw+AAgKAAkMlIKCgqKCsoKCkoKCgoKCgoKSlIKCgoKCgoKCgoKCgoKCgpSCgoKigoKCgoKCgoKCgoKCgoKUgoKCooKCgqLSgoKCgoKCgoI=", "", "49=ForeignDefinedEmbedNames/own.B19.Tag;60=ForeignDefinedEmbedNames/own.b20.Tag")]
 [assembly: GoPositionMap("pointers.go", "pointers.cs", "AGiOAYKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgpSCgoKCgoKSgoKCgoKCgoKCgoKCgg==")]
@@ -125,6 +140,8 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial interface kinder {}
     internal partial interface markerM {}
+    internal partial interface namer {}
+    internal partial interface tagger {}
     internal partial struct a12M {}
     [GoBoxViews] internal partial struct a15M {}
     internal partial struct a16M {}
@@ -146,6 +163,19 @@ public static partial class main_package
     internal partial struct deep2 {}
     internal partial struct diG {}
     internal partial struct dtopM {}
+    internal partial struct h1 {}
+    internal partial struct h2 {}
+    internal partial struct h3 {}
+    internal partial struct h4 {}
+    internal partial struct h5 {}
+    internal partial struct h6 {}
+    internal partial struct hDef {}
+    [GoValueClone("Name")] internal partial struct hGen<T> {}
+    internal partial struct hInner {}
+    internal partial struct hInst {}
+    internal partial struct hMid {}
+    internal partial struct hOver {}
+    internal partial struct hPlain {}
     internal partial struct hm {}
     [GoBoxViews] internal partial struct hmLow {}
     internal partial struct hx {}
@@ -197,10 +227,17 @@ public static partial class main_package
     [GoBoxViews] internal partial struct pouterL {}
     internal partial struct ptrsL {}
     internal partial struct px {}
+    internal partial struct says {}
     internal partial struct top2M {}
     internal partial struct topM {}
+    internal partial struct w1 {}
     internal partial struct w1P {}
+    internal partial struct w2 {}
     internal partial struct w2P {}
+    internal partial struct w3 {}
+    internal partial struct w4 {}
+    internal partial struct w5 {}
+    internal partial struct w6 {}
     internal partial struct wrapL {}
     [GoBoxViews] internal partial struct x {}
     internal partial struct x2 {}

@@ -224,8 +224,9 @@ func resultSigDims(signature *types.Signature) string {
 }
 
 // returnSigDimsAttribute is resultSigDims as the attribute list a member with no declaration record carries on its
-// RETURN value, `[return: GoSigDims("func()([3])")] ` (a lambda, a local function, an interface member), or "". A target
-// specifier applies to the whole list, so the list is its own. golib reads it off the method's return parameter.
+// RETURN value, `[return: GoSigDims("func()([3])")] ` (a lambda, a local function, an interface member, the delegate of a
+// defined func type), or "". A target specifier applies to the whole list, so the list is its own. golib reads it off
+// the method's return parameter.
 func returnSigDimsAttribute(signature *types.Signature) string {
 	if sig := resultSigDims(signature); sig != "" {
 		return "[return: GoSigDims(\"" + sig + "\")] "

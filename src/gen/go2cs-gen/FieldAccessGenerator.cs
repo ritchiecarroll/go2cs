@@ -441,6 +441,21 @@ public class FieldAccessGenerator : ISourceGenerator
         return null;
     }
 
+    /// <summary>
+    /// The struct that declares the fields of <paramref name="type"/>: itself, or the one at the end of its definitions, be
+    /// they of this compilation (DefinedStructTarget), of another assembly (StructTypeTemplate.DefinedOver), or first the one
+    /// and then the other.
+    /// </summary>
+    internal static INamedTypeSymbol FieldHolder(Compilation compilation, INamedTypeSymbol type)
+    {
+        INamedTypeSymbol holder = DefinedStructTarget(compilation, type) ?? type;
+
+        while (StructTypeTemplate.DefinedOver(holder) is { } over)
+            holder = over;
+
+        return holder;
+    }
+
     // receiver is the box expression the bodies read: the extension receiver itself, or a named pointer wrapper's box.
     private static List<string> Properties(Compilation compilation, INamedTypeSymbol type, HashSet<string> declared, string receiver = ReceiverName)
     {

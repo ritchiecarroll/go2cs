@@ -81,6 +81,43 @@ partial struct plain {
     /*embed*/ public Shape Shape;
 }
 
+public partial struct layer {
+    /*embed*/ public Shape Shape;
+    internal nint depth;
+}
+
+// Go method set entry for the promoted 'Shape.Area()' - provided ONLY by the embedded
+// interface field in *layer's method set; see the pointer-only satisfaction record.
+[global::go.GoPromoted(Depth = 1)] internal static nint Area(this layer recvᴛ) => recvᴛ.Shape.Area();
+
+// Go method set entry for the promoted 'Shape.Name()' - provided ONLY by the embedded
+// interface field in *layer's method set; see the pointer-only satisfaction record.
+[global::go.GoPromoted(Depth = 1)] internal static @string Name(this layer recvᴛ) => recvᴛ.Shape.Name();
+
+public static nint Scale(this ref layer l, nint k) { return l.depth * k; }
+
+internal partial struct OrderLayers_Dependency /*dyn*/ {
+    /*embed*/ internal ж<layer> layer;
+    internal slice<nint> deps;
+}
+
+// Go method set entry for the promoted 'Shape.Area()' - selected through an interface embedded
+// below a struct embed of OrderLayers_Dependency; the struct or a shallower embed supplies its other methods.
+[global::go.GoPromoted(Depth = 2)] internal static nint Area(this OrderLayers_Dependency recvᴛ) => recvᴛ.Shape.Area();
+
+// Go method set entry for the promoted 'Shape.Name()' - selected through an interface embedded
+// below a struct embed of OrderLayers_Dependency; the struct or a shallower embed supplies its other methods.
+[global::go.GoPromoted(Depth = 2)] internal static @string Name(this OrderLayers_Dependency recvᴛ) => recvᴛ.Shape.Name();
+
+public static partial void OrderLayers(ж<layer> l) {
+    ref var d = ref heap<OrderLayers_Dependency>(new OrderLayers_Dependency(l, [1, 2]), out var Ꮡd);
+
+    Areaer a = d;
+    Namer n = new OrderLayers_DependencyжNamer(Ꮡd);
+
+    fmt.Println("local:", d.Area(), d.Name(), d.Scale(2), a.Area(), n.Name(), len(d.deps));
+}
+
 internal static void main() {
     ref var g = ref heap<shadowSig>(new shadowSig(new square(3), 2), out var Ꮡg);
 
@@ -121,6 +158,8 @@ internal static void main() {
         var (_, isNameCode) = b._<NameCode>(ᐧ);
         fmt.Println("assert", i, isShape, isAreaer, isSizer, isNameCode);
     }
+
+    OrderLayers(Ꮡ(new layer(new square(7), 3)));
 }
 
 } // end main_package

@@ -623,7 +623,7 @@ internal sealed class ChanCore<T> : ChanCore
     /// </remarks>
     internal T ClosedZero() =>
         m_elemDims is not null ? (T)GoReflect.MakeSizedArray(typeof(T), m_elemDims, 0) :
-        builtin.IsUnnamedArray<T>() && UnseenZero.Depth == 0 ? throw builtin.UnsizedZeroRefusal<T>() :
+        builtin.IsUnnamedArray<T>() && UnseenZero.Depth == 0 && !builtin.ShortArrayZeroAllowed ? throw builtin.UnsizedZeroRefusal<T>() :
         builtin.GoZeroUnchecked<T>();
 
     /// <summary>

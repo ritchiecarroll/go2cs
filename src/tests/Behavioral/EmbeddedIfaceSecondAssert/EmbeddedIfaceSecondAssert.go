@@ -3,9 +3,13 @@
 package main
 
 import (
+	"errors"
 	"fmt"
+	"io"
+	"strings"
 
 	"EmbeddedIfaceSecondAssert/ifacelib"
+	"EmbeddedIfaceSecondAssert/shapes"
 )
 
 type worker interface {
@@ -82,6 +86,115 @@ type mixedPair struct {
 	pairHolder
 }
 
+// nearPair embeds pair below a struct embed and directly: Second comes from its own field, First is its own. throughNear
+// gets both through nearPair, and nearPairOnly has every method from its own field.
+type nearPair struct {
+	*pairHolder
+	pair
+	name string
+}
+
+func (n *nearPair) First() string { return n.name + " first" }
+
+type throughNear struct{ *nearPair }
+
+type nearPairOnly struct {
+	pairHolder
+	pair
+}
+
+type otherPair struct{}
+
+func (otherPair) First() string  { return "other first" }
+func (otherPair) Second() string { return "other second" }
+
+// The interface embedded below these structs is not theirs by its field's name: a field or a method of the struct has the
+// name, two deep fields have it, or it is another package's.
+type hiddenByField struct {
+	pairHolder
+	pair string
+}
+
+type hiddenByMethod struct{ pairHolder }
+
+func (hiddenByMethod) pair() string { return "a method" }
+
+type libHolder struct{ ifacelib.Pair }
+
+type ownHolder struct{ Pair }
+
+type Pair interface{ Third() string }
+
+type third struct{}
+
+func (third) Third() string { return "third" }
+
+type hiddenByTwo struct {
+	libHolder
+	ownHolder
+}
+
+type hiddenInLib struct{ ifacelib.Failure }
+
+func (h hiddenInLib) Text() string { return "own " + h.Failure.Text() }
+
+// Registry has the name of the interface it embeds below ifacelib's struct.
+type Registry struct{ *ifacelib.Option }
+
+// twoDepths reaches ifacelib's interface twice below ifacelib's struct: Go selects the shallower one.
+type lowOption struct{ ifacelib.Option }
+
+type twoDepths struct {
+	*ifacelib.Option
+	lowOption
+}
+
+// twoProviders has a second Entry, further down than the interface's.
+type lowEntry struct{ ifacelib.Word }
+
+type lowerEntry struct{ lowEntry }
+
+type twoProviders struct {
+	ifacelib.Option
+	lowerEntry
+}
+
+type hiddenByNumber struct {
+	Registry int
+	*ifacelib.Option
+}
+
+// Reader has the name of the interface it embeds, so in Doc the name Reader is the struct, and the interface below it is
+// reached by the path alone. Go promotes Read through every one of these.
+type Reader struct {
+	io.Reader
+	N int
+}
+
+type Doc struct{ Reader }
+
+type PointerDoc struct {
+	*Reader
+	Title string
+}
+
+type DeepDoc struct{ Doc }
+
+type ReadWriter struct {
+	Reader
+	io.Writer
+}
+
+// figure hides Area of the interface it embeds by another package's alias; the rest is promoted, seal among it.
+type figure struct {
+	ifacelib.Figure
+	Area int
+}
+
+type Drawing struct{ figure }
+
+type PointerDrawing struct{ *figure }
+
 type NV struct{ Worker }
 
 // Source is a generic interface; outerG reaches all of Source[int] two levels down, partialG takes Name()
@@ -138,6 +251,13 @@ func describe(label string, v any) {
 	}
 }
 
+// The declaration alone: a method that comes through ifacelib's hidden type has no forwarder here.
+type overOpen struct{ ifacelib.Open }
+
+type overOpenPointer struct{ *ifacelib.Open }
+
+type overShown struct{ ifacelib.Shown }
+
 func main() {
 	describe("nv", nv{worker: impl{id: "a"}})
 	describe("*nv", &nv{worker: impl{id: "b"}})
@@ -190,6 +310,71 @@ func main() {
 	}
 	fmt.Println("mixedPair.Second()", mixedPair{pairHolder: pairHolder{pairImpl{}}}.Second())
 
+	near := &nearPair{&pairHolder{pairImpl{}}, otherPair{}, "near"}
+	for _, each := range []pair{near, throughNear{near}, &throughNear{near}, nearPairOnly{pairHolder{pairImpl{}}, otherPair{}}} {
+		fmt.Println("pair beside a deeper pair", each.First(), "/", each.Second())
+	}
+	_, isPair := any(*near).(pair)
+	fmt.Println("nearPair pair", isPair, near.Second(), throughNear{near}.Second())
+
+	byField, byMethod := hiddenByField{pairHolder{pairImpl{}}, "a field"}, hiddenByMethod{pairHolder{pairImpl{}}}
+	byTwo := hiddenByTwo{libHolder{ifacelib.Impl{ID: "lib"}}, ownHolder{third{}}}
+	fmt.Println("hidden by", byField.pair, byField.First(), "/", byMethod.pair(), byMethod.Second())
+	fmt.Println("hidden by two", byTwo.Other(), "/", byTwo.Third())
+	inLib := hiddenInLib{ifacelib.NewFailure(errors.New("an error"))}
+	fmt.Println("hidden in lib", inLib.Text(), "/", inLib.Error())
+	for _, v := range []any{byField, &byMethod, byTwo} {
+		_, isPair := v.(pair)
+		_, isLibPair := v.(ifacelib.Pair)
+		_, isOwnPair := v.(Pair)
+		fmt.Println("hidden is", isPair, isLibPair, isOwnPair)
+	}
+
+	doc := Doc{Reader{strings.NewReader("abcdefghijklmno"), 1}}
+	pointerDoc := PointerDoc{&doc.Reader, "title"}
+	read := doc.Read
+	var reader io.Reader = DeepDoc{doc}
+	for _, next := range []func([]byte) (int, error){doc.Read, pointerDoc.Read, DeepDoc{doc}.Read, read, reader.Read} {
+		buffer := make([]byte, 2)
+		n, err := next(buffer)
+		fmt.Println("doc read", n, err, string(buffer))
+	}
+	for _, v := range []any{doc, &pointerDoc, DeepDoc{doc}} {
+		if r, ok := v.(io.Reader); ok {
+			buffer := make([]byte, 1)
+			n, err := r.Read(buffer)
+			fmt.Println("doc any", n, err, string(buffer))
+		}
+	}
+	var written strings.Builder
+	both := ReadWriter{doc.Reader, &written}
+	copied, err := io.Copy(both, both)
+	fmt.Println("doc copy", copied, err, written.String())
+
+	high, low := ifacelib.Option{Registry: ifacelib.Word("high")}, ifacelib.Option{Registry: ifacelib.Word("low")}
+	type local struct {
+		pairHolder
+		firstOwn
+	}
+	var registry ifacelib.Registry = Registry{&high}
+	depths, providers := twoDepths{&high, lowOption{low}}, twoProviders{high, lowerEntry{lowEntry{"lower"}}}
+	fmt.Println("registry", registry.Entry(), Registry{&low}.Entry(), depths.Entry(), providers.Entry())
+	for _, v := range []any{Registry{&high}, &Registry{&low}, depths, &depths, providers} {
+		if r, ok := v.(ifacelib.Registry); ok {
+			fmt.Println("registry", r.Entry())
+		}
+	}
+	byNumber := hiddenByNumber{5, &high}
+	registry = byNumber
+	fmt.Println("hidden by number", byNumber.Registry, byNumber.Entry(), registry.Entry())
+	square := figure{shapes.Square{Side: 3}, 5}
+	fmt.Println("figure", Drawing{square}.Name(), Drawing{square}.Area, PointerDrawing{&square}.Name(), square.Figure.Area())
+	_, isShape := any(Drawing{square}).(shapes.Shape)
+	_, hasName := any(PointerDrawing{&square}).(Namer)
+	fmt.Println("figure is", isShape, hasName)
+	inFunction := local{pairHolder: pairHolder{pairImpl{}}}
+	fmt.Println("local", inFunction.First(), "/", inFunction.Second())
+
 	if s, ok := any(outerG{wrapG{sourceImpl{}}}).(Source[int]); ok {
 		fmt.Println("outerG Source[int] true ", s.Next(), s.Name())
 	} else {
@@ -207,4 +392,7 @@ func main() {
 	}())
 	_, ok = e.(interface{ Missing() })
 	fmt.Println("NV Missing", ok)
+
+	open, shown := ifacelib.NewCauses(errors.New("a cause"))
+	fmt.Printf("%T %T %s\n", overOpen{open}, overOpenPointer{&open}, overShown{shown}.Error())
 }

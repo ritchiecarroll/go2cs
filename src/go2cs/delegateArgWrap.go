@@ -113,6 +113,27 @@ func (v *Visitor) recordDelegateArgWrap(context *CallExprContext, index int, tar
 	}
 }
 
+// recordFuncArgConversion records how argument index passes arg to a parameter of the func type target, where arg is a
+// func value of another func type that C# does not convert by itself: `func(p printer) {…}(fmt.Printf)` with `type printer
+// func(string, ...any) (int, error)`. A func literal and a method group convert natively and are left as they are.
+func (v *Visitor) recordFuncArgConversion(context *CallExprContext, index int, target types.Type, arg ast.Expr) {
+	argType := v.info.TypeOf(arg)
+
+	if argType == nil || types.Identical(argType, target) || v.typeParamsOutOfScope(target) || v.typeParamsOutOfScope(argType) {
+		return
+	}
+
+	if _, isFunc := argType.Underlying().(*types.Signature); !isFunc {
+		return
+	}
+
+	if _, isLit := ast.Unparen(arg).(*ast.FuncLit); isLit || v.exprIsMethodGroup(arg) && !v.isMethodExpression(arg) && !v.isSStringTwinValue(arg) {
+		return
+	}
+
+	v.recordDelegateArgWrap(context, index, target, arg, argType)
+}
+
 // funcValueForSlot converts the rendered func value expr to a slot of Go type target where Go assigns between two
 // DIFFERENT func types: a defined func type and its unnamed signature, either way round. Go's assignability makes
 // that implicit (the underlying types are identical and one side is unnamed); every defined func type renders as a
@@ -142,8 +163,10 @@ func (v *Visitor) funcValueForTarget(targetExpr ast.Expr, target types.Type, exp
 	}
 
 	// A method expression, `(*node).add`, renders as a cast of the method group to its unnamed signature's
-	// delegate: a delegate VALUE, never nil, which reaches a defined func type through that type's constructor.
-	if v.isMethodExpression(expr) {
+	// delegate: a delegate VALUE, never nil, which reaches a defined func type through that type's constructor. So does
+	// the canonical delegate of an sstring twin, `o.Format = fmt.Sprintf` written with `fmt.Sprintfᶠ`: a method group
+	// would convert by itself, and the twin's name is a field (sstringTwinFuncValue).
+	if v.isMethodExpression(expr) || v.isSStringTwinValue(expr) {
 		if targetName, ok := v.funcSlotDelegateName(targetExpr, target, source); ok {
 			return fmt.Sprintf("new %s(%s)", targetName, rendered)
 		}

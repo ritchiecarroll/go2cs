@@ -98,7 +98,28 @@ func parse[T ~bool](s string) (v T, err error) {
 	return false, errors.New("parse " + s)
 }
 
+// own and kind look at the value through an interface, which holds the type argument's own type.
+func own[T ~bool](v T) (string, bool) {
+	_, ok := any(v).(T)
+	return fmt.Sprintf("%T", any(v)), ok
+}
+
+func kind[T ~bool](v T) string {
+	switch any(v).(type) {
+	case fmt.Stringer:
+		return "Stringer"
+	case bool:
+		return "bool"
+	case T:
+		return "T"
+	}
+	return "neither"
+}
+
 func main() {
+	fmt.Println(own(true))
+	fmt.Println(own(flag(true)))
+	fmt.Println(kind(true), kind(flag(true)), kind(nested(true)))
 	fmt.Println(isTrue(true))
 	fmt.Println(isTrue(flag(true)))
 	fmt.Println(isTrue(nested(false)))

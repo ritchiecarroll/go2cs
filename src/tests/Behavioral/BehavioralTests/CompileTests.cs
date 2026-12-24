@@ -22,6 +22,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckAdapterNameInterfaceCollision() => CheckTarget("AdapterNameInterfaceCollision");
 
     [TestMethod]
+    public void CheckAdapterOfSameNamePackage() => CheckTarget("AdapterOfSameNamePackage");
+
+    [TestMethod]
     public void CheckAdapterStructSideCollision() => CheckTarget("AdapterStructSideCollision");
 
     [TestMethod]
@@ -764,6 +767,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckDeferCallOrder() => CheckTarget("DeferCallOrder");
+
+    [TestMethod]
+    public void CheckDeferCloseDefinedChan() => CheckTarget("DeferCloseDefinedChan");
 
     [TestMethod]
     public void CheckDeferClosure() => CheckTarget("DeferClosure");
@@ -1603,6 +1609,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckGenericReceiverFieldAddress() => CheckTarget("GenericReceiverFieldAddress");
 
     [TestMethod]
+    public void CheckGenericReceiversSameMethod() => CheckTarget("GenericReceiversSameMethod");
+
+    [TestMethod]
     public void CheckGenericResultLambdaInfer() => CheckTarget("GenericResultLambdaInfer");
 
     [TestMethod]
@@ -2138,6 +2147,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckLocalTypeFullTypeArgs() => CheckTarget("LocalTypeFullTypeArgs");
+
+    [TestMethod]
+    public void CheckLocalTypeLift() => CheckTarget("LocalTypeLift");
 
     [TestMethod]
     public void CheckLocalTypeOpenForms() => CheckTarget("LocalTypeOpenForms");
@@ -2995,6 +3007,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckOsGetpagesize() => CheckTarget("OsGetpagesize");
 
     [TestMethod]
+    public void CheckOwnTypeNamedAsPath() => CheckTarget("OwnTypeNamedAsPath");
+
+    [TestMethod]
     public void CheckP256CurveBytes() => CheckTarget("P256CurveBytes");
 
     [TestMethod]
@@ -3580,6 +3595,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckReexecArgv0Token() => CheckTarget("ReexecArgv0Token");
 
     [TestMethod]
+    public void CheckReflectFieldByNameFunc() => CheckTarget("ReflectFieldByNameFunc");
+
+    [TestMethod]
     public void CheckRefLoweredDeferChain() => CheckTarget("RefLoweredDeferChain");
 
     [TestMethod]
@@ -3629,6 +3647,12 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckReflectDefinedContainerDims() => CheckTarget("ReflectDefinedContainerDims");
+
+    [TestMethod]
+    public void CheckReflectDefinedFuncAndChan() => CheckTarget("ReflectDefinedFuncAndChan");
+
+    [TestMethod]
+    public void CheckReflectDefinedFuncResultDims() => CheckTarget("ReflectDefinedFuncResultDims");
 
     [TestMethod]
     public void CheckReflectEmptyContainerIdentity() => CheckTarget("ReflectEmptyContainerIdentity");
@@ -3715,6 +3739,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckReflectSliceAtShapes() => CheckTarget("ReflectSliceAtShapes");
 
     [TestMethod]
+    public void CheckReflectSliceKeepsDefinedType() => CheckTarget("ReflectSliceKeepsDefinedType");
+
+    [TestMethod]
     public void CheckReflectSliceLinknamePull() => CheckTarget("ReflectSliceLinknamePull");
 
     [TestMethod]
@@ -3794,6 +3821,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckRepointTypeParamPointer() => CheckTarget("RepointTypeParamPointer");
+
+    [TestMethod]
+    public void CheckReservedImportNames() => CheckTarget("ReservedImportNames");
 
     [TestMethod]
     public void CheckReservedNameShadows() => CheckTarget("ReservedNameShadows");
@@ -4391,6 +4421,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckTypeParamPointerCoreNil() => CheckTarget("TypeParamPointerCoreNil");
+
+    [TestMethod]
+    public void CheckTypeParamSliceElementAddress() => CheckTarget("TypeParamSliceElementAddress");
 
     [TestMethod]
     public void CheckTypeParamTypedNil() => CheckTarget("TypeParamTypedNil");

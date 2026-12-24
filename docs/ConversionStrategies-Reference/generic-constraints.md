@@ -64,6 +64,26 @@ copy of the element.
 (Guarded by `TypeParamArrayLengths`: a
 local, a field, a pointer to the caller's array, a captured parameter, a slice of arrays and field chains, values vs Go.)
 
+### The address of an element of a type-parameter slice
+
+`p := &s[2]` with `[S ~[]E]` names the element in the slice's own storage, as a plain slice's does, by `Ꮡ(s, 2)`:
+
+<!-- source: src/tests/Behavioral/TypeParamSliceElementAddress/main.cs.target:17-22 -->
+```csharp
+internal static void elem<S, E>(S s, E v)
+    where S : /* ~[]E */ ISlice<E>, ISupportMake<S>, ISliceWrap<S, E>, new()
+{
+    var p = Ꮡ(s, 2);
+    p.ValueSlot = v.ΔCopy();
+}
+```
+
+A field below the element (`&s[1].Y`), a method value or deferred call on it (`s[1].Inc`), and an element or slice of an
+array inside it (`&s[1][2]`, `s[1][:2]`) start from the same address. The underlying type of a type parameter is its
+constraint and not a slice, so every place that asks for a slice asks `isTypeParamSlice` (`convUnaryExpr.go`) too.
+`Ꮡ(s[2])` would box a copy of the element: writes through the pointer were lost without a message.
+(Guarded by `TypeParamSliceElementAddress`, values vs Go.)<!-- 2026-12-24: std with its tests has no such address (0 of 17,861 uses over an index). -->
+
 ## A type set of COMPOSITE terms lifts nothing — the union survives only as a comment
 
 The array-core entry above is one SHAPE of a wider rule; `runtime/pprof`'s
@@ -1748,7 +1768,7 @@ func isZero[T Number](v T) bool { return v == 0 }
 type Ints2 interface{ Ints }
 func head[S Ints2](s S) int { return s[0] }
 ```
-<!-- source: src/tests/Behavioral/NestedConstraint/main.cs:42-44, 118-120 -->
+<!-- source: src/tests/Behavioral/NestedConstraint/main.cs:45-123 -->
 ```csharp
 internal static bool isZero<T>(T v)
     where T : /* Number */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
@@ -4518,7 +4538,7 @@ public static ж<T> New<K, T>(this ref Table<K, T> t) {
 public static ж<T> Store<K, T>(this ref Table<K, T> t, T v) {
     v = v.ΔCopy();
 
-    var p = Ꮡ(v);
+    var p = Ꮡ(v.ΔCopy());
     return p;
 }
 
@@ -4560,7 +4580,7 @@ internal static T /*r*/ named<T, Tᴀ>()
      errors.asType, whose blank `_ E` returns builtin.GoZero<E>() as AsType's `var zero E` already did. -->
 
 A `new(T)` whose zero the next statement overwrites, `p := new(T); *p = v` as in `Store`, builds no zero at all: the
-pair becomes one box built from the stored value, `var p = Ꮡ(v);`, so it runs for an array type argument as it does in
+pair becomes one box built from a copy of the stored value, `var p = Ꮡ(v.ΔCopy());`, so it runs for an array type argument as in
 Go. The pairing needs the store on the very next statement of the same block, a stored value of type `T` that does not
 read `p`, and a `T` whose zero would be tested; any other shape keeps `@new<T>()` and its separate store.
 

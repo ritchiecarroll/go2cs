@@ -437,7 +437,7 @@ type forPerIterVar struct {
 // variable would leak the post-mutated final value into every closure), or that is heap-boxed
 // (a stored `&i` must point to a DISTINCT box each pass — mirrors visitRangeStmt's deferred
 // range-var box). Untouched loops emit exactly as before. clausesInBody reports that a func literal
-// of the condition or the post references a variable, whose own copy is in scope only in the body:
+// of the condition or the post references a variable, or that either takes a boxed one's address, whose own copy is in scope only in the body:
 // both clauses then move there (visitForStmt), and every variable is copied back to its carrier,
 // since the post writes it in the body.
 func (v *Visitor) forClausePerIterVars(forStmt *ast.ForStmt) (perIterVars []*forPerIterVar, clausesInBody bool) {
@@ -470,6 +470,12 @@ func (v *Visitor) forClausePerIterVars(forStmt *ast.ForStmt) (perIterVars []*for
 		boxDecl := v.convertToHeapTypeDecl(ident, false)
 
 		clauseCaptured := v.funcLitReferences(forStmt.Cond, obj) || v.funcLitReferences(forStmt.Post, obj)
+
+		// A clause that takes the address of a boxed variable (`for it := walk(); it.next(); `, next on *iter) must
+		// reach the box, and the carrier has none: `Ꮡitᴛ1.next()` named nothing (CS0103).
+		if boxDecl != "" && (v.loopVarAddressedIn(forStmt.Cond, obj) || v.loopVarAddressedIn(forStmt.Post, obj)) {
+			clauseCaptured = true
+		}
 
 		if boxDecl == "" && !clauseCaptured && !v.funcLitReferences(forStmt.Body, obj) && !v.deferOrGoCalleeReferences(forStmt.Body, obj) {
 			continue
@@ -594,6 +600,38 @@ func (v *Visitor) deferOrGoCalleeReferences(node ast.Node, obj types.Object) boo
 	})
 
 	return found
+}
+
+// loopVarAddressedIn reports whether node takes the address of obj's own storage: a pointer-receiver method called on
+// it, `&obj`, `&obj.f`, or an array in it sliced.
+func (v *Visitor) loopVarAddressedIn(node ast.Node, obj types.Object) bool {
+	if node == nil || obj == nil {
+		return false
+	}
+
+	addressed := false
+
+	rootsAtObj := func(expr ast.Expr) bool {
+		ident := v.writeTargetRootIdent(expr)
+		return ident != nil && v.info.Uses[ident] == obj
+	}
+
+	ast.Inspect(node, func(n ast.Node) bool {
+		switch expr := n.(type) {
+		case *ast.CallExpr:
+			addressed = addressed || v.callImpliesReceiverAddr(expr, obj)
+		case *ast.UnaryExpr:
+			addressed = addressed || expr.Op == token.AND && rootsAtObj(expr.X)
+		case *ast.SliceExpr:
+			if t := v.getExprType(expr.X); typeIsArrayValue(t) || t != nil && typeIsTypeParam(t) {
+				addressed = addressed || rootsAtObj(expr.X)
+			}
+		}
+
+		return !addressed
+	})
+
+	return addressed
 }
 
 // loopVarWrittenIn reports whether node contains a statement that writes obj: an assignment with

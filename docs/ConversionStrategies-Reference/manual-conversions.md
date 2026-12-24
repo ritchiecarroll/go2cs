@@ -214,7 +214,7 @@ is a golib slice-model capability rather than a per-GOOS hand-own (`src/core/gol
      Mprotect(b[:pagesize],
      PROT_NONE) and Munmap(b) answered `invalid argument` (the kernel was handed a managed element address); writes
      landed
-     in the copy. The native-backed arm that retires it: src/core/unsafe/unsafe.cs:2457
+     in the copy. The native-backed arm that retires it: src/core/unsafe/unsafe.cs:2469
      (`A pointer that ALIASES a GENUINELY NATIVE address yields a NATIVE-BACKED slice over that`); the door:
      src/core/golib/slice.cs:411 (`The single creation door for a native-backed slice`). -->
 
@@ -480,7 +480,7 @@ semantic boundary onto the SAME golib machinery emitted asserts use: `rtype.Impl
 `rtype.AssignableTo` over `GoReflect.GoImplements` (mirroring the reflectlite increment-1 forms),
 `PointerTo` synthesizing the managed `ж<T>` pointer type (canonical via `toType`),
 `rtype.FieldByName` over the shared `GoFields` projection (direct fields first, then Go's
-breadth-first promoted-field search over embedded fields, `promotedFieldByName`),
+breadth-first search over embedded fields, `fieldByMatch`), `rtype.FieldByNameFunc` over the same search,
 and `Value.Convert` over `GoReflect.TryConvertTo` — THE convertibility relation<!-- the recorded R-13 remedy -->,
 severing the `cvtInt → makeInt → unsafe_New` stub chain (internal/fmtsort's
 package-level `ct()` table)<!-- R-14 -->. `Value.Cap`/`Value.SetLen` join over the golib container interfaces
@@ -675,8 +675,8 @@ Guards: the behavioral test `ReflectVariadicCall`; GolibTests' `GoReflectBridgeC
      (`if (!golib.TypeExtensions.IsDynamicCodeSupported && System.Array.Exists(typeArguments, static argument => argument.IsValueType))`),
      :100 (`go2cs: reflect cannot call or make the variadic func`). go2cs-gen: src/gen/go2cs-gen/EscapeRegistryGenerator.cs:428
      (`internal static string? VariadicRegistration(Compilation? compilation, INamedTypeSymbol? package, ITypeSymbol type)`),
-     src/gen/go2cs-gen/MethodSet.cs:445 (`private static string? Registration(Compilation compilation, IReadOnlyList<string> parameters, string variadic, string returns)`),
-     :406 (`Registration(compilation, [receiverType, .. shape.Parameters], shape.Variadic, shape.Returns)`), :132-133
+     src/gen/go2cs-gen/MethodSet.cs:447 (`private static string? Registration(Compilation compilation, IReadOnlyList<string> parameters, string variadic, string returns)`),
+     :408 (`Registration(compilation, [receiverType, .. shape.Parameters], shape.Variadic, shape.Returns)`), :134-135
      (`body.Append(register);`). Guards: src/tests/GolibTests/GoReflectBridgeClosureTests.cs:173
      (`public void ARegisteredVariadicSignatureIsServedByItsCompiledTrampolines()`), :209
      (`public void AnUnregisteredValueTypeVariadicIsRefusedByNameWithoutDynamicCode()`);
@@ -844,7 +844,7 @@ field is an embed to `reflect`* below).
 <!-- history: Anonymous first waited on field ORDER, because go2cs-gen declared the promoted-embed backing box
      after the declared fields, so struct{X; y; Inner; inner; Ptr} walked as X, y, Ptr, Inner, inner; GoFields'
      reorder by the all-fields constructor and the Anonymous projection landed together. The converter has since
-     declared embeds in place (src/go2cs/visitStructType.go:1208 `// declaration order, marked like every other embed:`). -->
+     declared embeds in place (src/go2cs/visitStructType.go:1215 `// declaration order, marked like every other embed:`). -->
 
 Guard: `tests/Behavioral/ReflectUnexportedFieldFlags`, byte-identical to `go run` — the indexed
 walk's `IsExported`/`PkgPath`/`Tag`, `FieldByName` carrying the same flags (including the blank
@@ -995,8 +995,12 @@ problem: a result has no value to measure, and a multi-result func returns a `Va
 elements have no attribute position. So a declaration states each array result's dims as a comment
 before that result's type, a lone result or a tuple element, and go2cs-gen records the results as
 one `GoParamSigDimsAttribute` at position `-1`, "the method's own results", whose text is the
-results' signature with no parameters, `func()(` slots `)`. A func literal, a local function or an
-interface member carries the same text on its return value, `[return: GoSigDims("func()([3])")]`.
+results' signature with no parameters, `func()(` slots `)`. A func literal, a local function, an
+interface member or the delegate of a defined func type carries the same text on its return value,
+`[return: GoSigDims("func()([3])")]`. The delegate's makes a defined func type ONE type to `reflect`,
+whether reached through a value or through a field, a type argument or a nil value, which have only
+the type (`GoReflect.DelegateTypeDims`). For a generic type over an array the declaration cannot state
+the type argument's length, so `GoSigDims.Union` joins what the declaration and a value state.
 
 ```go
 func retArr() [4]int32 { return [4]int32{} }
@@ -1032,6 +1036,14 @@ partial interface IR {
 }
 ```
 
+```go
+type hashFunc func([]byte) [32]byte
+```
+<!-- source: src/tests/Behavioral/ReflectDefinedFuncResultDims/main.cs.target:11 -->
+```csharp
+[return: GoSigDims("func()([32])")] public delegate array<byte> hashFunc(slice<byte> _);
+```
+
 The reader stores the results one slot past the parameters, and `GoReflect.FuncSigDims` and
 `GoReflect.MethodSigDims` fold them into the same `GoSigDims` as the results' dims, so `Out(i)` of the
 top-level func type knows its length exactly as `Out(i)` of a nested one does. A `-1` record on a
@@ -1057,7 +1069,8 @@ an interface method,
 checks that `FuncOf` over arrays, a pointer to an array and a func-typed parameter equals `TypeOf` of
 the matching declaration with the same lengths on both sides, and checks that the two uncarried
 positions refuse rather than answer a wrong length. `tests/Behavioral/ArrayTypeArgZeroRefusals` pins
-the attribute form on two lambdas. `GenTests.MemberRecordGeneratorTests` pins the `-1` record.
+the attribute form on two lambdas. `tests/Behavioral/ReflectDefinedFuncResultDims` compares each defined
+func type's field, value and nil value. `GenTests.MemberRecordGeneratorTests` pins the `-1` record.
 
 <!-- 2026-12-06, i9 P1 (claude/i9-g5-sig-dims-nested), COORD rulings that day: G5's reflect sweep read
      TestReflectMakeFuncCallABI and its three subtests undisclosed (the B2 Zero refusal firing on In(0).In(0));
@@ -1270,7 +1283,7 @@ borrow expressions; each word-size function is a single expression with no `Uint
 behavioral test, whose output matches Go over the edge cases and a 100,000-value sweep.
 <!-- src/core/math/bits/bits_impl.cs:159 `public static (uint64 hi, uint64 lo) Mul64(uint64 x, uint64 y)`,
      :129 `public static (uint64 sum, uint64 carryOut) Add64(uint64 x, uint64 y, uint64 carry)`,
-     :70-71 (`MEASURED (linux/amd64, min over seven`); src/go2cs/manualTypeOperations.go:2929 (`"math/bits": {`);
+     :70-71 (`MEASURED (linux/amd64, min over seven`); src/go2cs/manualTypeOperations.go:2933 (`"math/bits": {`);
      src/tests/Behavioral/MathBitsLeaves/main.go:37 (`for i := 0; i < 100000; i++ {`); commit d89ec81a23. -->
 
 ## A cross-package `//go:linkname` PULL emits a forwarder, not a throwing stub
@@ -3769,7 +3782,7 @@ MINI-BRIDGE* above; `GoStructLayoutTests.FieldOrder_IsGoDeclarationOrder_NotMeta
      encoding/json's dominance rules are decided by DEPTH and tag, never by declaration order, and its one
      order-sensitive test (TestMarshalEmbeds) declares its single plain field first. The section then named
      declaration-order cargo as the remedy; the constructor reorder landed instead, and the converter later declared
-     embeds in place (src/go2cs/visitStructType.go:1208 `// declaration order, marked like every other embed:`). The
+     embeds in place (src/go2cs/visitStructType.go:1215 `// declaration order, marked like every other embed:`). The
      legacy property shape: src/core/golib/GoReflect.FieldAccess.cs:558 (`An embed is emitted by the converter as a partial PROPERTY`). -->
 
 ## An UNNAMED func type renders STRUCTURALLY, exactly as an unnamed struct does
@@ -3798,7 +3811,7 @@ no marker — so it reported non-variadic and `In(1)` handed back the raw tail t
 ``func(string, Span`1)`` in the releases whose tail was a `Span<T>`. A `variadic<T>` parameter cannot
 arise any other way in converted code (Go has no such type, and the converter emits one only for a
 variadic tail), so testing for it subsumes the name test rather than widening it.
-<!-- the shape test: src/core/golib/GoReflect.TypeLayout.cs:2028 `tail.GetGenericTypeDefinition() == typeof(variadic<>);` (wall E moved it from Span<>). -->
+<!-- the shape test: src/core/golib/GoReflect.TypeLayout.cs:2039 `tail.GetGenericTypeDefinition() == typeof(variadic<>);` (wall E moved it from Span<>). -->
 
 Every defined func type, with or without methods, is its own delegate and keeps its name: `%T`,
 `Name()` and `String()` answer `main.F`, `"F"` and `"main.F"` for `type F func(string) error`. Until
@@ -5473,7 +5486,7 @@ exactly what the descriptor's **dims cargo** already carries for every declared 
 construction is the `(managed type, dims)` pair `abi.TypeOf` reaches from a live `[n]T` value. The hand-own
 `reflect/value_impl.cs` builds it, beside its sibling constructor `PointerTo`:
 
-<!-- source: src/core/reflect/value_impl.cs:4218-4240 -->
+<!-- source: src/core/reflect/value_impl.cs:4252-4274 -->
 ```csharp
 public static Type ArrayOf(nint length, Type elem) {
     if (length < 0) {
@@ -5614,7 +5627,7 @@ twice, in two contexts, the lift with the ordinal-least assembly-qualified name 
 result does not depend on load order; `==` between those two lifts already splits (the cross-context
 anonymous-lift identity split). Under trimming the index roots nothing: a lift the trimmer removed has no
 values and is not a candidate, so minting is the right answer for it.
-<!-- 2026-12-09, R-STRUCTOF-EQ (P4). src/core/reflect/value_impl.cs:4676 `SynthesizeStructType(synth, pkgpath, programStructOfShape)`;
+<!-- 2026-12-09, R-STRUCTOF-EQ (P4). src/core/reflect/value_impl.cs:4710 `SynthesizeStructType(synth, pkgpath, programStructOfShape)`;
      the resolver overload in src/core/golib/GoStructSynthesis.cs. Until this seat the list below opened with
      "1. Interning is StructOf-local": the lift and the minted type were different CLR types, so == was false
      where Go answers true, while AssignableTo, ConvertibleTo, Convert and assignment already behaved. -->

@@ -70,9 +70,17 @@ works as in Go, as protobuf and reflect2 use it. Four things differ:
 
   A Type word stored alone over a value changes nothing: after `var i any = 7; e.rtype = typeWord(myint(0))`, Go's `i`
   is a `main.myint` 7 and here it stays the `int` 7. Store the Data word of a `myint` with it.
+
+  A Data word stored alone, `h := (*eface)(unsafe.Pointer(&v)); h.data = unsafe.Pointer(&x)`, has to point at a value that
+  fits the Type word: one of that type, a number of the same size, or a struct whose first field is of that type. Go reads
+  the memory there as the type, whatever it holds. Here the interface keeps its old value, with no message, when `x` is two
+  `int32` for a `float64`, a `uint8` for a `bool`, or a struct of another type with the same fields. A second such store
+  through the same `h` panics by name ("interface header not committed"). Read the value yourself and store that:
+  `v = *(*float64)(unsafe.Pointer(&x))`.
 - **A value's Data word is new on each read.** For any dynamic type other than a pointer, `unsafe.Pointer`, map,
   chan or func, Data points to a fresh copy of the value, so two reads of one interface give two different words, where
-  Go gives one.
+  Go gives one. A store copies too: after `h.data = unsafe.Pointer(&page[0])`, a later `page[0] = 9.5` does not reach the
+  interface, and `h.data` read back is not the pointer that was stored.
 - **A live map, chan, func, one-pointer array or one-pointer struct reads as a pointer to a copy.** In Go such a value
   is its own Data word. The word of a nil one is nil, as in Go, and the word of a map, chan or func equals the word
   loaded from the variable. For a `map[string]int` and its Data word `p`, reading the word as the value,
@@ -118,7 +126,12 @@ The rule and its guards are in
      ReflectSliceLinknamePull.
      2026-12-22, same branch: limit 4 read "A non-empty interface's itab is not served", and the LikePtr paragraph said
      that json-iterator's Marshal panics on a live [1]*int, a live struct{ P *int } and a slice of two or more of these
-     over reflect2 v1.0.2. Measured converted -recurse, Release JIT, linux/amd64, against go run (go1.26.12): both equal Go. -->
+     over reflect2 v1.0.2. Measured converted -recurse, Release JIT, linux/amd64, against go run (go1.26.12): both equal Go.
+     2026-12-24 (the A reviewer's reading of claude/p5-header-named-data 099e241476, COORD; written by C2): the Data word
+     stored alone, and the copy a store takes. Measured at 099e241476, linux/amd64, against go run: two int32 and a uint8
+     (probe hdr1), a struct over its first field, which is right, and a struct of another type with the same fields, which
+     is not (hdr4, hdr5), the second store (hdr3), the copy (hdr2), the workaround for both values of hdr1 (hdr5). The published 1.26.11.1
+     panics at the first use of such a header in hdr1 to hdr3. -->
 
 ## <a id="some-stores-through-a-slice-or-string-header-are-lost"></a>Some stores through a slice or string header are lost {#some-stores-through-a-slice-or-string-header-are-lost}
 
@@ -224,6 +237,17 @@ A pointer rebuilt from a number, `unsafe.Pointer(uintptr(unsafe.Pointer(&x)))`, 
 came from. NewAt over it still finds `x` when `t` is `x`'s own type. With any
 other type it returns a pointer to a new zero value, with no panic, and a write through it does not reach `x`. Keep
 the `unsafe.Pointer` rather than going through a `uintptr`.
+
+Where `x` is itself an `unsafe.Pointer` variable, a load through such a number, `*(*unsafe.Pointer)(p)`, answers a wrong
+number, and a store through it overwrites a .NET reference, which can end the program at a later garbage collection, both
+**with no message**. go2cs 1.26.11.1 refuses the load with a panic. It is met where a package passes on the result of a helper
+that hides a pointer from Go's escape analysis, `x := uintptr(p); return unsafe.Pointer(x ^ 0)`, called through a function
+value or a parameter with the address of a pointer variable: `segmentio/encoding/json` does so when it marshals a map or a
+pointer to a struct. If that variable holds the word of a map or a channel, `*(*map[string]any)(p)` reads a wrong map, and
+`*(*chan int)(p)` a wrong channel, in 1.26.11.1 too. Written in one expression, `noescape(unsafe.Pointer(&x))`, the load is right.
+<!-- 2026-12-24 (P5, 20261224T041626Z, linux/amd64 at f335ab415f): Go 7; 1.26.11.1 panics by name; here 140065337509224. A refusal
+     by the block of the heap (b5a190eace) was left out: the A reviewer measured that it refuses 12 of 18 loads and stores that
+     are right, an element of a []uintptr among them. January: an exact rule. -->
 <!-- 2026-12-07, claude/i9-newat-cross (I9-NEWAT-CROSS, COORD ruling): the reinterpret arm reads a carried source
      through GoReflect.TryConvertPointer; a bare number has no source to view, so NewAt's last arm is still the zero
      box. Filed by COORD as I9-NEWAT-BARE; the coordinator opens its issue on the release day that publishes it.
@@ -1124,6 +1148,33 @@ it**, work in chunks, or stream through an `io.Reader` and `io.Writer`.
      with the seat's fix: the one miss was this test, C# panic "unsafe.Slice: length 4294967296 exceeds the maximum
      slice length of this runtime", Go pass (channel_test.go, `unsafe.Slice(&backing[0], int(1<<32))`). -->
 
+## <a id="mapping-over-2-gb"></a>A mapped file of more than about 2 GB is refused, as etcd's server asks for by default {#mapping-over-2-gb}
+
+**Symptom.** A program that maps a file into one `[]byte` of 2,147,483,592 bytes or more panics at the mapping, on the
+[limit of a slice](#slice-element-ceiling):
+
+```
+panic: unsafe.Slice: length 10737418240 exceeds the maximum slice length of this runtime
+```
+
+- **etcd's server** maps 10 GB at its start, so it stops there. **Start it with a quota**, `--quota-backend-bytes=970000000`
+  or less. With a quota of 1,000,000,000 bytes it maps 2 GB and stops too.
+- **bbolt** maps in steps of 1 GB from that size on, so it opens a database of up to 1 GB and not a larger one. Keep the
+  database below 1 GB, or divide the data over several files. `InitialMmapSize` must not be above 1 GB either.
+
+**Pointers to a longer array.** Such code often holds the mapping as a pointer to an array of a size that no file has,
+`data := (*[0xFFFFFFFFFFFF]byte)(unsafe.Pointer(&b[0]))`. The address `&data[i]` is right, and what is read or written
+through it too. A slice of that pointer, `data[i:j]`, and an element read as a value, `x := data[i]`, panic with a message
+that names the array's length. **Write** `unsafe.Slice(&data[i], j-i)` for the slice and `p := &data[i]; x := *p` for the
+value, or give the array a length below 2,147,483,591.
+<!-- 2026-12-23 (P1, the release hunt on etcd server/v3 v3.7.5 and bbolt v1.5.1; COORD 20261223T225522Z asked for the entry).
+     Measured on linux/amd64 with golib and unsafe at 14da7f0cfd: etcd healthy with the quota 970000000, the panic with
+     1000000000 (etcd maps the quota and a tenth, bbolt's DB.mmapSize rounds up to 1 GB steps above 1 GB) and without the
+     flag; bbolt opens with InitialMmapSize 1<<30 and not with 1<<30 + 1. The array forms by a probe against go run: `&d[i]`,
+     `*p` and unsafe.Slice(&d[i], 8) as Go; `d[i:j]`, `d[i:j:k]` "native-backed slice: length 281474976710655 exceeds the
+     2147483591-element window"; `d[i]` as a value "has no array<T> to dereference" (its advice, `p[:]`, is refused for this
+     length). GolibTests AnElementOfAnArrayLongerThanASpanIsTakenAtItsAddress. -->
+
 
 ## <a id="a-nugetgo-package-built-on-126103-beside-the-go-126111-packages-fails-at-restore"></a>A nugetgo package built on an earlier release fails at restore beside newer go.* packages {#a-nugetgo-package-built-on-126103-beside-the-go-126111-packages-fails-at-restore}
 
@@ -1132,17 +1183,26 @@ on one `go.*` package (`go.internal.bytealg`, for one). The project references a
 1.26.11.1 and `go.*` packages at 1.26.12.1. A revision built on 1.26.10.3 beside `go.*` packages at 1.26.11.1 fails in
 the same way.
 
+A program that you convert with `-recurse=nuget` can meet it too, because go2cs references a module's `nugetgo.*` package
+instead of converting the module, `github.com/google/uuid` for one. While that package has no revision for the release you
+convert with, the build stops with `NU1107` or with `GO2CS3002`.
+
 **Cause.** Each `go.*` package pins the `go.*` packages it depends on to its own exact version. A `nugetgo.*`
 revision built on 1.26.11.1 accepts any `go.*` version from 1.26.11.1 up to 1.27.0. When nothing else in the project
 asks for a newer version of one of those packages, NuGet takes the lowest, 1.26.11.1, and that package's exact pins
 conflict with the 1.26.12.1 pins of the `go.*` packages the project references. Restore fails before the build
 runs, so the break-floor check, which would name the old package (`GO2CS3002`), is never reached.
 
-**Workaround.** Move each `nugetgo.*` reference to its revision built on 1.26.12.1. The package's description names the
+**Workaround.** For a program that you convert, let go2cs convert the module instead: add
+`-nuget-map-exclude github.com/google/uuid`, or `-nuget-map off` for all modules. For a C# project, move each `nugetgo.*`
+reference to its revision built on 1.26.12.1. The package's description names the
 Go release it is built on. Until that revision is published, keep the project's `go.*` references at 1.26.11.1. A
 revision built on 1.26.11.1 is below the break floor of 1.26.12.1 in any case: if you reference its `go.*`
 dependencies at 1.26.12.1 directly, restore succeeds and the build stops with `GO2CS3002`, naming that package.
 
+<!-- 2026-12-23 (P4 and P6), linux/amd64, packages 1.26.12.1-ci.51355785113: ritchiecarroll/sqlite-cs's demo converted with
+     -recurse=nuget references google/uuid's revision 4 and stops with GO2CS3002, naming go.crypto 1.26.11.1; with
+     -nuget-map off it converts uuid too, builds and prints what Go prints. -->
 <!-- 2026-12-23 (C2, COORD's order of that day, item 1): the entry named 1.26.10.3 beside 1.26.11.1 only. Measured for the
      next pair with go.* packed at 1.26.12.1 from the T39 tree (the closure of the uuid package's references, 120
      packages, exact pins read in the nuspecs) and nuget.org for the rest. google/uuid's revision 4 (built on
@@ -1341,6 +1401,21 @@ unless the project asks for them, which makes the publish a little faster
 <!-- 2026-11-28 (i9 seat claude/i9-aot-fold-default): the fold-off default. The 18 min 9 s reading is P3's on the
      published 1.26.11.1 packages, which predate it; no publish with the new default has been timed on that machine,
      so no figure is given. -->
+
+**Memory.** The compiler also needs memory in proportion to the program. With the 1.26.12.1 packages, a program that uses
+`modernc.org/sqlite` took about 23 minutes on a 4-core `linux-x64` machine, needed about 14 GB and made an executable of
+528 MB. When the compiler ends with `System.OutOfMemoryException` although memory is free, it has met .NET's own limit: in
+a container with a memory limit, .NET uses at most three quarters of it for its heap, 12 GB of 16. Give the container more
+memory, or add swap and raise the limit for the publish with the environment variable `DOTNET_GCHeapHardLimit`. Its value
+is in hexadecimal and must be written without `0x`: `DOTNET_GCHeapHardLimit=500000000` is 20 GB. The compiler ignores a
+value written with `0x`.
+<!-- 2026-12-23 (P6), packages 1.26.12.1-ci.51355785113, ILC of SDK 10.0.404: sqlite-cs's demo at 2a68008, a
+     container of 14,338,224,128 bytes with 10 GB of swap. Four publishes ended in OutOfMemoryException in
+     ElfObjectWriter.EmitRelocation with ILC at 10.5 GB: plain, with swap, with DOTNET_GCHeapHardLimit=0x500000000, and with
+     a larger vm.max_map_count. With 500000000 without 0x: rc 0, 1,372 s with the C# compiled beforehand, ILC peak
+     14,276,496 kB resident and swapped. A native program that prints GC.GetConfigurationVariables shows no
+     GCHeapHardLimit for the 0x form. Windows (COORD, the same day): 684 MB, 36 minutes. -->
+
 With the 1.26.10.3 packages the walkthrough's program does not publish at
 all on `linux-x64`: the compiler stops at the native string table's 2 GiB ceiling
 ([how to recognize it](Tuning.md#native-aot-method-body-folding)). A build, `dotnet run` and a publish without
@@ -1564,29 +1639,6 @@ A publish that is not a single file never makes a composite image, so it is not 
      unixpacket does not exist on darwin or windows. Residual, stated: the socket path is now 63 bytes plus TMPDIR
      against Go's 42, so a linux TMPDIR of 45 to 65 bytes still skips that one test where Go passes. -->
 
-## <a id="a-type-with-thousands-of-methods-takes-the-c-compiler-very-long"></a>A type with thousands of methods takes the C# compiler very long {#a-type-with-thousands-of-methods-takes-the-c-compiler-very-long}
-
-*Symptom.* The build of a converted module seems to hang on one project, with the C# compiler busy on one processor core
-and no message. The known case is `service/ec2` of the AWS SDK for Go, version 1 (`github.com/aws/aws-sdk-go`), whose
-client type has more than two thousand methods. It does finish, without an error, but that one package takes about an hour
-on a four-core machine. A type with a few hundred methods adds seconds, and almost every module stays far below that.
-
-*Cause.* For each type, go2cs generates a lookup from a method's name to the method, written as one `switch` with a case
-for every method. The C# compiler checks each case against the others, and the time this takes grows much faster than the
-number of cases.
-
-*Workaround.* Let the first build run: a later build in the same configuration compiles the package again only when it
-changes. `Debug` and `Release` each compile it once. A program that doesn't import the package is not affected, because
-`-recurse` converts only the packages that the program uses.
-<!-- 2026-12-23 (P2, row 7 of the .5 proof): aws-sdk-go converted at 65e2f23e4c, cloud box, 4 cores, 846 projects;
-     service/ec2 (2,227 methods) ended by itself after 60 minutes with 0 errors, one thread at 100 %, three stacks the same:
-     SwitchBinder -> CheckRedundantPatternsForSwitchStatement -> CheckOrAndAndReachability -> DecisionDagBuilder.
-     Go2cs-gen's MethodSet.cs writes `switch ((method, pointer))` with `case ("Name", true):`, two tests a case. The same
-     switch in one file: 125 cases 2.6 s, 250 5.2 s, 350 10.3 s, 500 27.2 s; as `switch (method)` with `case "Name" when
-     pointer:`, 500 cases 1.3 s, 1,000 2.0 s, 2,300 4.9 s. 1.26.11.1 writes the same switch, so this is not new. Next in
-     Go's sources: sagemaker 1,183 (built), connect 891, iot 883; the library's largest set has 158 cases. Cure held for
-     the next release: claude/p2-method-set-switch, which changes every MethodSet.g.cs and no behavior. -->
-
 ## A conversion keeps a Go build cache of its own
 
 <!-- Measured 2026-11-20 on linux/amd64, go1.26.11, converter 47ce71a520, github.com/yuin/goldmark v1.7.13 with
@@ -1726,10 +1778,16 @@ To get Go's lines in a program, use one of these, at a large cost in speed:
 <!-- Measured 2026-11-24 on linux-x64 (.NET 10), go1.26.11, P2's Δ cure seat at 27691240dc: Native AOT publishes of
      DeltaNameProjection (Go `frame: main.Δf 78`, AOT `frame: main.Δf 0`) and CallerLineCallSite (9 of 9 rows false
      against Go's true) under PublishAot=true. COORD 2026-11-24T05:20:52Z: same class as the 11-22 ruling; BOARD row
-     "caller line under Native AOT reads 0". -->
-Under Native AOT, `runtime.Caller` reports line 0 instead of the call's line, measured on `linux-x64`; the function
-name it reports matches Go. Neither route above applies to a Native AOT program, so for Go's lines run the program
-under the JIT with one of them.
+     "caller line under Native AOT reads 0". Measured 2026-12-23 (i9) on win-x64, go1.26.12: CallerLineCallSite 14 of 14
+     lines false, CallerViaInterface 9 of 9 `.:0`, the same with DebugType=portable and NativeDebugSymbols=true, the
+     symbol file beside the executable; a scratch program at 49aa7c3c2f reads file "", line 0, ok true and the right
+     function name, and its log.Lshortfile line starts `:0:`. -->
+Under Native AOT, `runtime.Caller` reports line 0 instead of the call's line, measured on `linux-x64` and `win-x64`;
+on `win-x64` the file name it reports is empty too. A program that prints `filepath.Base(file)` and the line shows
+`.:0` where Go shows `main.go:61`, and a line that `log` writes with `log.Lshortfile` starts with `:0:`. The function
+name matches Go. No publish setting brings the position back: .NET 10's Native AOT compiler has no option for it, and
+a program published with its debug symbols reports the same. Neither route above applies to a Native AOT program, so
+for Go's lines run the program under the JIT with one of them.
 
 ## <a id="converted-tests-that-check-collection"></a>A converted test that checks an object was collected can fail {#converted-tests-that-check-collection}
 
@@ -1793,6 +1851,109 @@ a name are numbered as Go numbers them, kept loops included, so only the kept bo
 
 In go2cs 1.26.12.1, only the kept loops differ. In go2cs 1.26.11.1 every range-over-func loop takes the `foreach`
 form, so every loop body reports the enclosing function.
+
+## <a id="a-panic-in-a-range-over-func-loop-kept-as-a-foreach-lets-the-iterator-go-on"></a>A panic in a range-over-func loop kept as a `foreach` lets the iterator go on {#a-panic-in-a-range-over-func-loop-kept-as-a-foreach-lets-the-iterator-go-on}
+<!-- 2026-12-24 (C4): random loops over PASS 68, 2,680 functions, one line off; read again at 94d6d152ab (PASS 70) and with
+     1.26.11.1, linux/amd64, beside go1.26.12. The program below: Go " rollback | p", ours " commit | p". The same with a defer
+     in the body, with time.Sleep, with a function of the package that receives, with a write to a nil map and with
+     runtime.Goexit. Right: a body that is converted to a call, the body in a function literal called at once, the iterator
+     called with a function, and break. 1.26.11.1 runs every such loop as a foreach, so there it is every loop. January's
+     list, J111. -->
+**Symptom.** The body of a `for … range` loop over an iterator function panics, and the iterator goes on as if the loop
+had ended with `break`: its `yield` returns `false`, and the code after that call runs. Go runs only the iterator's deferred
+functions. Nothing reports the difference. It matters for an iterator that finishes its work after the loop, such as a
+transaction:
+
+```go
+func rows(yield func(int) bool) {
+	done := false
+	defer func() {
+		if done {
+			fmt.Print(" commit")
+		} else {
+			fmt.Print(" rollback")
+		}
+	}()
+	for i := range 3 {
+		if !yield(i) {
+			break
+		}
+	}
+	done = true
+}
+
+for range rows {
+	<-c
+	panic("p")
+}
+```
+
+Go prints ` rollback`, go2cs ` commit`. A `runtime.Goexit` in the body does the same.
+
+**Which loops.** Those whose body holds a `defer`, or can block: a channel send or receive, a `select` with no `default`,
+`time.Sleep`, or a call of a function of the same package that does one of these. The converted code marks them with the
+comment `range over func on a coroutine`; the
+[Reference](ConversionStrategies-Reference/labels-and-loop-variables.md#a-range-over-func-loop-with-a-defer-or-a-body-that-can-block-keeps-the-foreach-form)
+has the whole list. The body of any other loop is a function that the iterator calls, and its panic takes Go's way.
+
+**Cause.** Such a loop runs the iterator on a goroutine of its own. When the body panics, the loop ends, and the iterator is
+told only that it ended.
+
+**What else differs, and what does not.** A `recover` in the iterator's own deferred function answers `nil`, where Go's
+answers the panic. If nothing recovers the panic, the program ends without running the iterator's deferred functions. The
+panic itself is right: the function that holds the loop recovers the same value, and an unrecovered one ends the program
+with Go's message and exit status 2. The exception is an iterator that does not look at what `yield` returns: it calls `yield`
+once more, and the program sees `range function continued iteration after function for loop body returned false` in place of
+the body's panic.
+<!-- 2026-12-24 (COORD): 735 functions of random nested range-over-func loops with break, continue, return, defer, panic and
+     recover in the body, beside go run at 1.26.12, windows/amd64, at 77d843b22a: 2,189 of 2,205 lines equal. The others: this
+     entry (10), and a loop that assigns to a variable of its own, `for a[i] = range seq`, over an iterator at fault, which
+     stores the value before the check that stops the program (6). -->
+
+**Workaround.** Put the loop's body in a function literal and call it there, `for v := range rows { func() { … }() }`. The
+loop is then converted to a call. This does not fit a body whose `defer` has to wait for the end of the enclosing function, or
+one that leaves the loop from inside the literal; there, call the iterator with a function:
+`rows(func(v int) bool { …; return true })`. An iterator of your own can also set its success only when no `yield` has
+returned `false`.
+
+In go2cs 1.26.12.1, only the kept loops differ. In go2cs 1.26.11.1 every range-over-func loop takes the `foreach` form, so
+a panic in any of them does this.
+
+## <a id="a-panic-recovered-further-out-ends-a-runtimegoexit"></a>A panic recovered further out ends a `runtime.Goexit` {#a-panic-recovered-further-out-ends-a-runtimegoexit}
+<!-- 2026-12-24 (COORD): random nests of defer, panic, recover and Goexit, 900 functions, six of them off; the reduced program,
+     beside go1.26.12, windows/amd64, in 1.26.11.1 and at af362c6189: outer "returned", Go "exited". Right in both: the panic
+     recovered in the function that calls Goexit, and in the deferred call itself; a Goexit in a deferred call; the
+     workaround. January's list, J116. -->
+**Symptom.** A function calls `runtime.Goexit`, one of its deferred calls panics, and a function further out recovers that
+panic. Go then goes on with the `Goexit`: the goroutine runs its remaining deferred calls and ends. go2cs returns from the
+function that recovered, and the goroutine goes on after the call. Nothing reports the difference.
+
+```go
+func inner() {
+	defer func() { panic("x") }()
+	runtime.Goexit()
+}
+
+func outer() {
+	defer func() { recover() }()
+	inner()
+}
+
+go func() {
+	outer()
+	fmt.Println("Go does not get here")
+}()
+```
+
+**What is right.** A panic that the function calling `Goexit` recovers itself, or that the deferred call recovers itself: the
+`Goexit` goes on, as in Go.
+
+**Cause.** A `Goexit` unwinds as an exception, and the panic that leaves the function takes its place.
+
+**Workaround.** Recover the panic in the function that calls `runtime.Goexit`, or call it again where you recover:
+`if r := recover(); r != nil { …; runtime.Goexit() }`.
+
+go2cs 1.26.11.1 does the same.
 
 ## <a id="caller-depth-through-an-inlined-local-function"></a>A caller depth counted through inlined functions can land one or more frames off {#caller-depth-through-an-inlined-local-function}
 
@@ -2016,7 +2177,8 @@ call of that operand. The converted program runs the first spread before that ca
 `fmt.Println(k(h(), f(g())), f(g2()))` runs `h`, `g`, `f`, `k`, `g2`, `f` under Go and `g` first in the converted program.
 The operand can be a call, `append`, `min`, `len`, a conversion, a slice expression, a type assertion, or an `&&` or `||`
 whose right operand calls (`return h() == f(g()) && ok(), f(g2())`). An operand that is a slice or map literal or a sum
-is right, and so is a statement with one spread.
+is right, and so is a statement with one spread, except one that assigns several variables and has the spread in a map
+literal, after another entry's call (`v, w = map[int]int{h(): 1, 2: f(g())}[2], 0`).
 
 **Cause.** C# has no way to pass one call's results as several arguments, so go2cs evaluates `g()` into temporaries
 ahead of the statement, and moves the calls Go runs before it ahead of it too
@@ -2027,7 +2189,10 @@ operand, which must not run unless the left operand lets it. So the operand's ow
 **Workaround.** Make the operand its own statement first: `v := k(h(), f(g()))` and then `fmt.Println(v, f(g2()))`.
 <!-- 2026-12-23 (C4): the operands other than && and ||, found with random programs beside go run at 1.26.12, linux/amd64, at
      c06b828bc9: 14 forms of the first operand, each with a spread after, before and none, in a slice literal, an argument, a
-     Println and an assignment. 1.26.11.1 also runs the spread first with no later spread. -->
+     Println and an assignment. 1.26.11.1 also runs the spread first with no later spread.
+     2026-12-24 (COORD): the map literal in a statement that assigns several, found with random programs of nested calls
+     that print their order, beside go run at 1.26.12, windows/amd64, at 06c8ac8ced; 28 other statements with one spread
+     (assignments, op=, defer, selectors, receives, index stores) print Go's order. -->
 <!-- C2, 2026-11-30, measured while curing the && / || spread (S4): the same g,h,f order at master 4e3850f0b8 and on
      the seat, in a statement and in an operand. Census at go1.26.11: 0 production sites in std on windows, linux and
      darwin; 2 test sites, html/template and text/template exec_test.go (`Must(New("x").Parse(…))` inside the tVal
@@ -2243,8 +2408,8 @@ as one taking the interface as a parameter that Go does not inline, prints the w
 <!-- P4, 2026-12-16, class N of the client-go unit-test scout (COORD 161940Z ruling 3, option c; revised COORD
      204548Z after the reviewer measured that a //go:noinline callee taking the interface prints panicwrap in Go 3 of 3,
      so the nil-pointer text needs the call devirtualized inside one function). All three routes follow the rule:
-     route 1, go2cs-gen ImplementGenerator's pointer adapter (ImplementGenerator.cs:1142 (`ValueMethodRecvCall`), and
-     :1254 (`ValueMethodRecvCall`) for a struct of another package, fold 2 after the reviewer's MUST-FIX 235126Z);
+     route 1, go2cs-gen ImplementGenerator's pointer adapter (ImplementGenerator.cs:1146 (`ValueMethodRecvCall`), and
+     :1258 (`ValueMethodRecvCall`) for a struct of another package, fold 2 after the reviewer's MUST-FIX 235126Z);
      route 2, InterfaceShellEmitter's typed shell; route 3, golib GoShellBinding.Invoke (the Native AOT tier); and
      golib error<T>. Measured with go1.26.12, 3 runs each: NilPointerValueReceiverCall's conversion and call in one
      closure prints the nil-pointer text under Go, so that arm prints only that the panic is a runtime.Error.
@@ -2287,6 +2452,23 @@ only one that a test file declares does. *Cause.* With no Go `main`, each packag
 own module initializer, and a module initializer holds a lock that the goroutine waits on. *Workaround.* Do not
 depend on the order of two packages that do not import each other; import the one that must come first. Start such
 a goroutine on first use rather than from `init`.
+**On Windows, a Native AOT program that makes a callback while a package initializes stops at its start.**
+
+*Symptom.* In a Native AOT executable, `syscall.NewCallback`, or `NewCallback` of `golang.org/x/sys/windows`, panics with
+"compileCallback: no native code for callback type" when an `init` function or a package variable's initializer of a package
+outside the standard library calls it. On the JIT it works, as in Go. `modernc.org/libc` makes such a callback in an `init`,
+so a program that uses `modernc.org/sqlite` stops at its start when it is published with Native AOT for Windows.
+*Cause.* A Native AOT executable runs each package's initialization from the package's own module initializer, before `main`'s
+entry point can, and the native code for the callback is registered by a later one. *Workaround.* Publish without Native AOT,
+or make the callback on first use rather than while the package initializes: a call from `main`, or from a function it calls,
+works.
+<!-- 2026-12-23 (COORD), win-x64, packages 1.26.12.1-ci.51355785113: ritchiecarroll/sqlite-cs's demo publishes (684 MB) and
+     exits 2 from modernc.org/libc.init.2. A small module, the callback in an init: exit 2; the same call from main: works,
+     and so do the order of three packages' init functions and a type assertion in one. go-sqlite3's demo, native with cgo,
+     prints what Go prints. golib's builtin.initLibrary runs a package at once when no program has registered yet, and ILC
+     runs the libraries' module initializers before the program's. 1.26.11.1 initializes from module initializers on the JIT
+     too. For the release after 1.26.12.1 (J66). -->
+
 **A dependency converted by an older go2cs initializes earlier than Go.**
 *Symptom.* A package converted by go2cs 1.26.11.1 or earlier, referenced by a program converted by 1.26.12.1, runs its
 `init` functions when the program's module initializers force it, before the program's other packages and so
@@ -2889,6 +3071,14 @@ Every form in the table is then right, and so are `make([]V, n)` and `iter.Pull`
 length of its array. A named array type (`type row [3]int`), a pointer (`Cache[string, *[3]int]`) and a slice
 (`Cache[string, []int]`) work too.
 
+If you cannot change the code, for example in a module you use, and the program never reads such a zero (it looks at
+the `ok` or the `err` beside it, or stores over it), run it with `GO2CS_SHORT_ARRAY_ZERO=1` in its environment. The zero
+is then what go2cs 1.26.11.1 built, an array of length 0, with no message. A program that does read it gets a wrong
+result, so prefer the struct.
+<!-- src/core/golib/builtin.cs ShortArrayZeroAllowed; read once, at the start, and only for an array type argument. It
+     does not bring back a call the converter refused (an exported generic function, GoArrayZero.Refuse).
+     GoZeroArrayRefusalTests pins both. -->
+
 **Cause.** C# spells every Go `[N]E` as the one `array<E>`, so the length of an unnamed array is held in the array
 value and not in its type. A zero value built from the type alone has no length to build from. go2cs carries the
 length into an unexported generic function (see
@@ -3003,6 +3193,28 @@ its packages: `go list ./...` prints the import paths, and none should end in `_
      Found when client-go's 1,919 test rows were counted at 65e2f23e4c: 11 belong to kubernetes_test, and with the folder
      renamed all 11 equal go test. A module of four packages, one of them a test-only folder and one an imported folder of
      such a name, was converted to see the two symptoms. The cure is J38. -->
+
+## <a id="a-module-with-a-vendor-folder-does-not-build"></a>A module with a `vendor` folder converts, and its C# does not build {#a-module-with-a-vendor-folder-does-not-build}
+
+**Symptom.** A module that carries its dependencies in a `vendor` folder, as github.com/jesseduffield/lazygit does, converts
+with `-recurse` and no error. The build of the C# then stops with many `CS0234` errors that a part of a dependency's import
+path does not exist, such as `The type or namespace name 'golang' does not exist in the namespace 'go'`, and with others that
+follow from them in generated files (`CS0708`, `CS0102`, `CS0246`).
+
+**Cause.** Go reads such a module's dependencies from the folder, and go2cs then names the converted package by its place
+there, `github.com/jesseduffield/lazygit/vendor/golang.org/x/exp/slices`, while the code that uses it names it as Go does,
+`golang.org/x/exp/slices`.
+
+**Workaround.** Set `GOFLAGS=-mod=mod` for the conversion, so that Go reads the dependencies from its module cache and not
+from the folder. In PowerShell: `$env:GOFLAGS = '-mod=mod'`, then run go2cs as before, into an empty output folder. Go downloads what
+the cache does not hold yet, and it may add lines to `go.mod` and `go.sum`, so use a copy of the module or look at `git diff`
+afterwards. If the folder holds changes of the module's own, those are not in the conversion.
+<!-- 2026-12-23, claude/h-vendor-entry (COORD's order), windows/amd64, the converter of 856bc00890 beside go1.26.12. lazygit v0.67.0 with
+     its folder: 171 of 171 packages convert, 18 projects build, 160 errors. With GOFLAGS=-mod=mod the output has no vendor path and
+     is the same, file for file, as that of the module without the folder; go.mod and go.sum did not change. A module of two
+     packages, one of them vendored: red in the same way with 1.26.11.1, and with GOFLAGS=-mod=mod it converts, builds and prints what
+     Go prints. What lazygit needs beyond this is not of the folder: a generic embed's methods from another package (its own entry
+     above) and goid's assembly (GO2CS2012). For January. -->
 
 ## <a id="a-test-package-that-converts-the-packages-struct-to-its-own-may-not-build"></a>A `_test` package that converts one of the package's structs to its own struct may not build {#a-test-package-that-converts-the-packages-struct-to-its-own-may-not-build}
 
@@ -4040,6 +4252,18 @@ interface directly.
      the entry; before cure A (f0a5c7c05c) `ID<T>` itself was CS0308. Guarded by GenericDefinedForeignShapes (UID, UKey,
      IntID, MID, MIntID) and genericNamedBasicBase_test.go. -->
 
+## <a id="two-reflect-types-can-have-one-pointer-number"></a>The pointer number of a `reflect.Type` can be the same for two types {#two-reflect-types-can-have-one-pointer-number}
+`reflect.ValueOf(t).Pointer()`, `UnsafePointer()` and `fmt`'s `%p` of a `reflect.Type` `t` give one number for two types whose
+printed names begin with the same eight bytes, such as `map[string]any` and `map[string]uint8`. Go gives each type its own
+number. Nothing reports the difference: a map keyed by the number finds the entry of another type. `ugorji/go/codec` v1.3.2
+keys its table of fast functions that way, and answers an error when a value holds a `map[string]any`.
+
+**Workaround.** Key the map by the `reflect.Type` itself. A map keyed by `reflect.Type` or by `any`, a comparison of two
+`reflect.Type` values and `reflect.DeepEqual` of them are right.
+<!-- 2026-12-24 (P5, 20261224T044254Z, linux/amd64): Go false for `Pointer()` of map[string]any and map[string]uint8 being equal,
+     true at f335ab415f and in 1.26.11.1. src/core/reflect/value_impl.cs, typeDescriptorOrderToken: the number is the first eight
+     bytes of the type's name, so that fmt prints a map with interface keys in a stable order. January: a number of its own. -->
+
 ## <a id="defined-interface-reflect-name"></a>Reflection names the interface, not a defined type over it {#defined-interface-reflect-name}
 
 **Symptom.** For a defined type over a named interface, `reflect.TypeFor[Limiter]().Name()` answers the interface's
@@ -4394,23 +4618,31 @@ slice (`[]map[[2]int]bool{}`), which carry the lengths, or name the type (`type 
 
 ## <a id="reflection-refuses-the-length-of-a-func-types-array-result-without-a-func-value"></a>Reflection refuses the length of a func type's array result without a func value {#reflection-refuses-the-length-of-a-func-types-array-result-without-a-func-value}
 
-**Symptom.** For a func type whose result is an array, `reflect` reads the result's length only from a func value.
+**Symptom.** For an unnamed func type whose result is an array, `reflect` reads the result's length only from a func value.
 Reached any other way, the length panics with a runtime error such as
 
 ```
 runtime error: the length of [?]int is not known (the length of [?]int is not carried for an unnamed array type argument)
 ```
 
-where Go answers. `reflect.TypeOf(f).Out(0).Len()` gives `3` for `f := func() [3]int { … }`, as Go does, and so does
-a defined type reached through a value, `reflect.TypeOf(FR(f))` for `type FR func() [3]int`. These panic:
+where Go answers. `reflect.TypeOf(f).Out(0).Len()` gives `3` for `f := func() [3]int { … }`, as Go does, and every
+route to a defined type, `type FR func() [3]int`, gives `3` too. These panic:
 
-- `reflect.TypeFor[func() [3]int]().Out(0).Len()`, `reflect.TypeFor[FR]().Out(0).Len()`, and any other func type
-  named only as a type argument;
+- `reflect.TypeFor[func() [3]int]().Out(0).Len()`, and any other unnamed func type named only as a type argument;
 - the type of a nil func value, `reflect.TypeOf(g).Out(0)` for `var g func() [3]int`;
 - a func-typed struct field, `reflect.TypeOf(S{}).Field(0).Type.Out(0)` for a field `F func() [4]int16`;
 - the element of a slice, map or pointer of funcs, `reflect.TypeOf(s).Elem().Out(0)` for `s []func() [2]int`;
 - a func result that is itself a func, `reflect.TypeFor[func() func() [2]int]().Out(0).Out(0)`;
 - the result a `reflect.MakeFunc` function builds from such a type with `reflect.Zero(t.Out(0))`.
+
+The two types are also not equal, with no panic. For a field `F func() [4]int16`,
+`reflect.TypeOf(s).Field(0).Type == reflect.TypeOf(s.F)` is false where Go says true, and a map keyed by `reflect.Type`
+that has the one does not find the other. `AssignableTo` between the two is true, as in Go. 1.26.11.1 said the two are
+equal.
+
+A generic defined type over an array has the same fault. For `type K[T any] func(T) T`, only a func value knows the 3 of
+`K[[3]int]`. A struct field of that type is not equal to the type of its own value, where Go says they are equal, and
+two fields of types `K[[3]int]` and `K[[4]int]` have equal types, where Go says they differ.
 
 The parameter side has the same cause: `reflect.TypeFor[func([3]int)]().In(0).Len()` panics the same way, for an
 unnamed func type named only as a type argument.
@@ -4423,10 +4655,10 @@ Go's `func() [3]int`.
 **Cause.** C# spells every Go `[N]T` as one `array<T>`, so an array's length has to travel beside the type. A func
 value carries its result lengths in what the conversion records on the func itself; a func type named only as a
 type has nowhere to carry them, so `reflect` refuses the length rather than answer 0, and the type's name is spelled
-from the C# type.
+from the C# type. A defined func type has them on its declaration.
 
-**Workaround.** Take the type from a func value (`reflect.TypeOf(f)`), or read the length from a value the func
-returns (`len(f())`).
+**Workaround.** Define the func type (`type FR func() [3]int`, not generic) and use that name, take the type from a func value
+(`reflect.TypeOf(f)`), or read the length from a value the func returns (`len(f())`).
 <!-- 2026-12-08, P1 (R-NADIM-ELEM seat; COORD 20261208T071944Z files it as R-FUNCRESULT-DIMS). Measured in the seat's
      probe at the G1 tip c6a8f377c5: `type FR func() [3]int`, TypeOf(FR(f)).Out(0).Len() and TypeFor[FR]().Out(0).Len()
      both 0 (Go 3). The converter emits `public delegate array<nint> FR();` with no result dims, and golib's
@@ -4444,7 +4676,11 @@ returns (`len(f())`).
      parameter refusals by name, the value route's length, and the spelling) beside the converter pin above. The cure
      ([return: GoSigDims] read through the delegate's Invoke.ReturnParameter for a defined type) is post-.5 work with
      array<T, N>. 2026-12-11, P2 (E2 restack onto T33): 3b lands second, so the type-argument and struct-field arms
-     and the sentence above read func() [?]int; Go's func() [3]int there waits for the same cure. -->
+     and the sentence above read func() [?]int; Go's func() [3]int there waits for the same cure.
+     2026-12-23, C1 (claude/c1-defined-func-result-dims): the defined half is cured, [return: GoSigDims] on the
+     delegate, read by GoReflect.DelegateTypeDims; the entry keeps the unnamed half. Found as a silent difference: a
+     struct field of `type HashFunc func([]byte) [32]byte` was not the type of its value (true in 1.26.11.1), since a
+     value's descriptor had the length and the field's had none. The unnamed half has the same difference. -->
 
 ## <a id="under-native-aot-a-type-assertion-can-panic-for-a-method-a-generic-struct-promotes"></a>Under Native AOT, a type assertion can panic for a method a generic struct promotes from an embedded field {#under-native-aot-a-type-assertion-can-panic-for-a-method-a-generic-struct-promotes}
 
@@ -4461,16 +4697,44 @@ Asking such a value at run time for one of the promoted methods panics: `any(&c)
 case, `reflect.Type.Implements`, or `reflect.Value.MethodByName("Lock")`. The panic reads "go2cs: cannot close method Lock
 of main.cache[string,int] over its type arguments: the type has no generated method source (IGoMethodSource) and this
 runtime cannot generate code", and `recover` can catch it. An embedded interface gives the same panic for an interface
-that is not the embedded one but asks for one of its methods. Everything else works: calling `c.Lock()`, giving `&c` to a
-`sync.Locker` variable, `fmt.Println(&c)`, `json.Marshal(&c)`, and assertions to interfaces that ask for other methods.
-Under the JIT, and so with the default publish, all of it works.
+that is not the embedded one but asks for one of its methods. An assertion panics also where Go answers false, when the
+interface asks for a promoted method by name but with another signature. Calling `c.Lock()`, giving `&c` to a
+`sync.Locker` variable, and assertions to interfaces that ask for other methods work.
+
+`fmt` and `encoding/json` make such assertions themselves. `fmt.Println(&c)` and `json.Marshal(&c)` work for the struct
+above, because `sync.Mutex` has none of the methods they ask for. They panic when the embedded type has one, as
+`time.Time` has:
+
+```go
+type timed[T any] struct {
+	time.Time
+	Value T
+}
+```
+
+For a `timed[string]`, `fmt.Println` panics for the method `Format`, `json.Marshal` for `MarshalJSON` and
+`json.Unmarshal` for `UnmarshalJSON`. Under the JIT, and so with the default publish, all of it works.
 
 **Cause.** A .NET method of a generic type must be compiled for each type it is used with. For Native AOT, go2cs writes a
 table of these methods beside each generic struct. The methods that Go promotes from an embedded field are written by
 another step and are missing from that table. A struct that is not generic is not affected.
 
-**Workaround.** Convert the value to the interface in the code that knows its type (`var l sync.Locker = &c`) and pass the
-interface on. Or declare the promoted method on the generic struct yourself. Or publish without Native AOT.
+**Workaround.** Use one of these:
+- Declare the promoted methods on the generic struct yourself, each calling the embedded field's. Declare every one that
+  the code or package asks for: for `timed`, `MarshalJSON` and `UnmarshalJSON` are enough for `encoding/json`, but
+  `fmt` needs `Format` as well as `String`.
+
+  ```go
+  func (t timed[T]) Format(layout string) string      { return t.Time.Format(layout) }
+  func (t timed[T]) String() string                   { return t.Time.String() }
+  func (t timed[T]) MarshalJSON() ([]byte, error)     { return t.Time.MarshalJSON() }
+  func (t *timed[T]) UnmarshalJSON(data []byte) error { return t.Time.UnmarshalJSON(data) }
+  ```
+
+- Pass the embedded field instead of the struct: `fmt.Println(v.Time)`, `json.Marshal(v.Time)`.
+- Convert the value to the interface in the code that knows its type (`var l sync.Locker = &c`) and call the methods
+  through that interface. This does not help with `fmt` or `encoding/json`, which ask the value again.
+- Use a struct without type parameters, or publish without Native AOT.
 <!-- 2026-12-23 (i9), found by the Native AOT pass: row GenericInterfaceBelowEmbeds. Measured at this
      branch with one scratch program, 46 cases, one per process, against go1.26.12: the JIT is right in all; Native AOT
      win-x64, and the JIT with RuntimeFeature.IsDynamicCodeSupported=false, stop in the same 5, each an assertion,
@@ -4479,7 +4743,14 @@ interface on. Or declare the promoted method on the generic struct yourself. Or 
      golib's (the refused method stays in the candidate list, open, and only its use refuses), any read of the method set
      refused: 21 of 29 cases stopped at 3103e696db, fmt.Println and json.Marshal of the cache above among them. The declared
      method is measured for an interface with one method. The cause: go2cs-gen MethodSource sees the converter's methods, not
-     the promoted ones ImplementGenerator writes. The cure in the generator is planned after 1.26.12.1 (COORD). -->
+     the promoted ones ImplementGenerator writes. The cure in the generator is planned after 1.26.12.1 (COORD).
+     The time.Time part and the workarounds: one scratch program at 49aa7c3c2f, 32 cases, each struct a type of its own,
+     go1.26.12 and win-x64; the JIT is right in all. Native AOT stops in the 6 cases of the plain struct (Println of the
+     value and of its pointer, Marshal, Unmarshal, an assertion to fmt.Formatter, which Go answers false, and one to
+     fmt.Stringer), in Println and Marshal with only String declared, in Println with only the JSON pair declared, and in
+     json.Marshal(json.Marshaler(v)), json.Unmarshal(data, json.Unmarshaler(&v)) and Println(fmt.Stringer(v)). It is
+     right with all four declared (7 cases), with the JSON pair for encoding/json, with the field passed, with a named
+     field, with a struct that is not generic, and for String called through the converted interface. -->
 
 ## <a id="under-native-aot-an-assertion-to-another-packages-sealed-interface-can-panic-for-a-pointer-to-a-generic-struct"></a>Under Native AOT, an assertion to another package's interface with an unexported method can panic for a pointer to a generic struct {#under-native-aot-an-assertion-to-another-packages-sealed-interface-can-panic-for-a-pointer-to-a-generic-struct}
 
@@ -5154,6 +5425,31 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## <a id="a-type-with-thousands-of-methods-takes-the-c-compiler-very-long"></a>With go2cs 1.26.11.1 or earlier, a type with thousands of methods takes the C# compiler very long {#a-type-with-thousands-of-methods-takes-the-c-compiler-very-long}
+
+**Symptom.** The build of a converted module seems to hang on one project, with the C# compiler busy on one processor core
+and no message. The known case is `service/ec2` of the AWS SDK for Go, version 1 (`github.com/aws/aws-sdk-go`), whose
+client type has more than two thousand methods. It does finish, without an error, but that one package takes about an hour
+on a four-core machine. A type with a few hundred methods adds seconds.
+
+**Cause.** For each type, go2cs generates a lookup from a method's name to the method, written as one `switch` with a case
+for every method. The C# compiler checks each case against the others, and the time this takes grows much faster than the
+number of cases.
+
+**Fix.** Fixed in go2cs 1.26.12.1; build with its packages. The same package takes a few minutes on that machine.
+
+**Workaround on 1.26.11.1.** Let the first build run: a later build in the same configuration compiles the package again
+only when it changes.
+<!-- 2026-12-23 (P2, row 7 of the .5 proof): aws-sdk-go converted at 65e2f23e4c, cloud box, 4 cores, 846 projects;
+     service/ec2 (2,227 methods) ended by itself after 60 minutes with 0 errors, one thread at 100 %, three stacks the same:
+     SwitchBinder -> CheckRedundantPatternsForSwitchStatement -> CheckOrAndAndReachability -> DecisionDagBuilder.
+     Go2cs-gen's MethodSet.cs wrote `switch ((method, pointer))` with `case ("Name", true):`, two tests a case. The same
+     switch in one file: 125 cases 2.6 s, 250 5.2 s, 350 10.3 s, 500 27.2 s; as `switch (method)` with `case "Name" when
+     pointer:`, 500 cases 1.3 s, 1,000 2.0 s, 2,300 4.9 s. 1.26.11.1 writes the same switch (read, not timed). Next in
+     Go's sources: sagemaker 1,183 (built), connect 891, iot 883; the library's largest set has 158 cases.
+     Cured by train 39, merges 9ebf56a538 (row 345) and 050431475d (row 344): ec2 in 211 s on that box
+     (20261223T221836Z-P2). Moved here from the open issues with its id, 2026-12-23 (C2). -->
 
 ## <a id="a-func-literal-in-a-type-switch-guard-loses-its-writes"></a>With go2cs 1.26.11.1 or earlier, a func literal called in a type switch guard loses its writes to a captured variable {#a-func-literal-in-a-type-switch-guard-loses-its-writes}
 

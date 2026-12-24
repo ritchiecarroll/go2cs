@@ -186,9 +186,13 @@
   <ItemGroup>
     <ProjectReference Include="$(go2csPath)core/golib/golib.csproj" />
 
+    <ProjectReference Include="$(go2csPath)core/bytes/bytes.csproj" />
     <ProjectReference Include="$(go2csPath)core/fmt/fmt.csproj" />
+    <ProjectReference Include="$(go2csPath)core/io/io.csproj" />
+    <ProjectReference Include="api/io/AdapterStructSideCollision.api.io.csproj" />
     <ProjectReference Include="api/show/AdapterStructSideCollision.api.show.csproj" />
     <ProjectReference Include="api/v2/show/AdapterStructSideCollision.api.v2.show.csproj" />
+    <ProjectReference Include="proto/bytes/AdapterStructSideCollision.proto.bytes.csproj" />
     <ProjectReference Include="proto/pb/AdapterStructSideCollision.proto.pb.csproj" />
     <ProjectReference Include="proto/v2/pb/AdapterStructSideCollision.proto.v2.pb.csproj" />
   </ItemGroup>
