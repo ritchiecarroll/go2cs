@@ -96,6 +96,8 @@ public static Value MakeFunc(Type typ, Func<slice<Value>, slice<Value>> fn) {
     // which is why the family reads as absent rather than broken.
     System.Type returnType = st.GetMethod("Invoke")!.ReturnType;
     nint[]?[]? paramDims = Ꮡt.Value.funcParamDims;
+    GoChanDir[]? inDirs = Ꮡt.Value.funcInChanDirs;
+    GoChanDir[]? outDirs = Ꮡt.Value.funcOutChanDirs;
 
     object? invoke(object?[] rawArgs) {
         var args = new slice<Value>(ins.Length);
@@ -106,7 +108,13 @@ public static Value MakeFunc(Type typ, Func<slice<Value>, slice<Value>> fn) {
             // parameter carries the descriptor's per-parameter dims cargo (the one route a
             // `[32]byte` parameter's length reaches reflect at all — see rtype.In).
             nint[]? dims = paramDims is not null && i < paramDims.Length ? paramDims[i] : null;
-            args[i] = makeTypedValue(rawArgs[i], ins[i], dims, default);
+            // A channel is one of the parameter's direction in the body, whatever the caller gave.
+            GoChanDir dir = abi.funcChanDirAt(inDirs, i);
+            object? arg = rawArgs[i];
+            if (dir is GoChanDir.Send or GoChanDir.Recv && arg is IChannel { Direction: GoChanDir.Unstamped } given) {
+                arg = GoReflect.WithChanCargo(arg, ChanCargo.Of([dir], given.Cargo?.ElemDims));
+            }
+            args[i] = makeTypedValue(arg, ins[i], dims, default, dir);
         }
         slice<Value> results = fn(args);
         if (len(results) != outs.Length) {
@@ -117,7 +125,10 @@ public static Value MakeFunc(Type typ, Func<slice<Value>, slice<Value>> fn) {
         }
         object?[] marshalled = new object?[outs.Length];
         for (int i = 0; i < outs.Length; i++) {
-            marshalled[i] = marshalMakeFuncResult(results[i], outs[i]);
+            // A result whose channel direction typ does not name is taken for a two-way one, as Go's own test asks of
+            // typ's `func() chan int`.
+            GoChanDir dir = abi.funcChanDirAt(outDirs, i);
+            marshalled[i] = marshalMakeFuncResult(results[i], outs[i], dir == GoChanDir.Unstamped ? GoChanDir.Both : dir);
         }
         return outs.Length == 1 ? marshalled[0] : packResultTuple(returnType, marshalled, 0);
     }
@@ -207,14 +218,14 @@ private const string TupleFieldsJustification =
 // Interface() packs, a concrete one hands over the box it holds). The guards are Go's own, in Go's
 // order: the zero Value and a read-only Value (obtained from an unexported field) are refused
 // before assignability is asked at all.
-private static object? marshalMakeFuncResult(Value result, System.Type want) {
+private static object? marshalMakeFuncResult(Value result, System.Type want, GoChanDir wantDir) {
     if (result.flag == 0) {
         throw panic("reflect: function created by MakeFunc returned zero Value");
     }
     if ((flag)(result.flag & flagRO) != 0) {
         throw panic("reflect: function created by MakeFunc returned value obtained from unexported field");
     }
-    if (!marshalIntoSlot(result, want, out object? marshalled)) {
+    if (!marshalIntoSlot(result, want, out object? marshalled, wantDir)) {
         throw panic("reflect.MakeFunc: value of type " + GoReflect.GoTypeName(result.live?.GetType()) +
                     " is not assignable to type " + GoReflect.GoTypeName(want));
     }

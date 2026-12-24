@@ -706,6 +706,10 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 						return nilArray
 					}
 
+					if nilChan := nilChanPtrValue(v.info.TypeOf(callExpr), pointerCS); nilChan != "" {
+						return nilChan
+					}
+
 					return fmt.Sprintf("((%s)nil)", pointerCS)
 				}
 
@@ -719,6 +723,10 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				// a name here rather than to a StarExpr, and carries the dimension identically.
 				if nilArray := v.nilArrayPtrValue(v.info.TypeOf(callExpr), targetCS); nilArray != "" {
 					return nilArray
+				}
+
+				if nilChan := nilChanPtrValue(v.info.TypeOf(callExpr), targetCS); nilChan != "" {
+					return nilChan
 				}
 
 				return fmt.Sprintf("((%s)nil)", targetCS)

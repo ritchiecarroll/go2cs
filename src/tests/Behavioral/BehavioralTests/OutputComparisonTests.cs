@@ -3668,6 +3668,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckReflectBridgeClosure() => CheckTarget("ReflectBridgeClosure");
 
     [TestMethod]
+    public void CheckReflectCallChanDir() => CheckTarget("ReflectCallChanDir");
+
+    [TestMethod]
     public void CheckReflectChanDirection() => CheckTarget("ReflectChanDirection");
 
     [TestMethod]

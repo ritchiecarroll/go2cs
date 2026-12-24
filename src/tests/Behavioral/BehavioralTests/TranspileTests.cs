@@ -3727,6 +3727,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckReflectBridgeClosure() => CheckTarget("ReflectBridgeClosure");
 
     [TestMethod]
+    public void CheckReflectCallChanDir() => CheckTarget("ReflectCallChanDir");
+
+    [TestMethod]
     public void CheckReflectChanDirection() => CheckTarget("ReflectChanDirection");
 
     [TestMethod]
