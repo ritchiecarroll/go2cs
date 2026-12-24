@@ -28,6 +28,11 @@ import (
 //   - an instantiated copy keeps the declaration's own field objects (types.Var.Origin), which name the lift, and its
 //     arguments are read by walking the declared struct and the copy side by side.
 //
+// An unnamed struct behind a pointer that a function asserts, `a.(*struct{ X T })`, is recorded in the same way: another
+// function makes the value, `&struct{ X E }{v}`, and the two are one Go type at one argument. An assertion of the struct
+// itself copies the fields into its own type, which a pointer cannot do (collectSharedAnonTypes has the ones that name no
+// type parameter).
+//
 // The lifts are collected before any file is visited, so a function above the declaration, or in an earlier file,
 // names one through the deferred marker a non-generic declaration's lift takes (collectPendingPackageAnonStructLifts).
 
@@ -110,6 +115,61 @@ func collectGenericStructLifts(files []FileEntry, info *types.Info) {
 				})
 			}
 		}
+	}
+
+	record := func(typeExpr ast.Expr) {
+		pointer, isPointer := ast.Unparen(typeExpr).(*ast.StarExpr)
+
+		if !isPointer {
+			return
+		}
+
+		node, isStruct := ast.Unparen(pointer.X).(*ast.StructType)
+
+		if !isStruct {
+			return
+		}
+
+		structType, ok := info.TypeOf(node).(*types.Struct)
+
+		// A parameter that is erased to its pointer has no place in the lift's parameter list.
+		if !ok || mentionsLocalType(structType) || len(erasedTypeParamsIn(structType)) > 0 {
+			return
+		}
+
+		shape, params := genericStructShape(structType)
+
+		if _, seen := shapes[shape]; seen || len(params) == 0 {
+			return
+		}
+
+		lift := &genericStructLift{node: node, structType: structType, shape: shape, params: params, key: fmt.Sprintf("generic assertion %d", node.Pos())}
+		lifts[node], shapes[shape] = lift, lift
+	}
+
+	for _, entry := range files {
+		if entry.manualConversion || entry.file == nil {
+			continue
+		}
+
+		ast.Inspect(entry.file, func(node ast.Node) bool {
+			switch node := node.(type) {
+			case *ast.TypeAssertExpr:
+				if node.Type != nil {
+					record(node.Type)
+				}
+			case *ast.TypeSwitchStmt:
+				for _, stmt := range node.Body.List {
+					if clause, ok := stmt.(*ast.CaseClause); ok {
+						for _, caseType := range clause.List {
+							record(caseType)
+						}
+					}
+				}
+			}
+
+			return true
+		})
 	}
 
 	packageLock.Lock()

@@ -1660,6 +1660,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckGenericPointerInterfaceImpl() => CheckTarget("GenericPointerInterfaceImpl");
 
     [TestMethod]
+    public void CheckGenericPointerToLiteralAssert() => CheckTarget("GenericPointerToLiteralAssert");
+
+    [TestMethod]
     public void CheckGenericPtrIfaceAdapter() => CheckTarget("GenericPtrIfaceAdapter");
 
     [TestMethod]
