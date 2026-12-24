@@ -127,6 +127,28 @@ well-known modules.
   and so was a slice of type `[]int`.
   <!-- Train 39, merge f0dfe32cc0 (row 361, COORD); row SliceAliasing. The published 1.26.11.1 gives all of these wrong
        results (probes fullslice and fullip, linux, 2026-12-24). -->
+- **A `switch` without a value that holds a `fallthrough` runs one clause, as in Go.** It could run a second one:
+
+  <!-- illustration: the shape of probe fallsw2 -->
+  ```go
+  switch {
+  case age < 6:
+      s += "free"
+  case member:
+      s += "gift "
+      fallthrough
+  case age < 18:
+      s += "half"
+  case age < 200:
+      s += "full" // ran too for an age of 3: s was "freefull", now "free" as in Go
+  }
+  ```
+
+  It took a clause that matches above the one with the `fallthrough`, and a further case below the clause that it falls
+  into. That case's condition was tested, and its body ran when it was true. `switch n { … }`, with a value and
+  constant cases, was right.
+  <!-- Train 39, COORD's cure of 2026-12-24, after f335ab415f. The published 1.26.11.1 runs both clauses, and tests a condition that Go does not (probe
+       fallsw2, linux, 2026-12-24). -->
 - <a id="a-masked-shift-is-an-int"></a>**Arithmetic on a masked shift is done in Go's `int`.** With `n` an `int` of 15,
   `(1 << (n & 15)) * 1000000` gave `-1591738368`, where Go gives `32768000000`: go2cs computed the shift and what followed it
   in 32 bits. It concerned a shift of a constant by a count masked with a small constant, used in the same expression. A
@@ -2516,6 +2538,7 @@ changes the announcement names.
 | ad7688a294 | In a generic function over `S ~[]E`, `&s[i]` is the address of the element, where it was the address of a copy. |
 | 250d35f1ac | A sum of a defined unsigned type and a constant shift wraps at the width of the type. |
 | d85dbb94dc | A nil slice of a type without a size, such as `[]struct{}`, stays nil when it is sliced. |
+| *COORD's fallthrough cure, 2026-12-24* | A `switch` without a value runs no second clause below a `fallthrough`. |
 
 ### `reflect` and `unsafe`
 
