@@ -35,6 +35,8 @@ with the 1.26.12.1 packages.
   value.** No error was reported ([the shape](#a-deferred-function-sees-the-results)).
 - **A `recover` could be lost, and a panic that Go lets continue could be stopped.** It concerns
   a deferred func value, and programs built with optimization ([the shapes](#a-recover-follows-gos-rule)).
+- **A slice expression with three indexes copied the elements of a slice whose type has a name.** `raw[:n:n]` of a
+  `json.RawMessage` was sent as a base64 string, with no error ([the shape](#a-full-slice-expression-shares-its-elements)).
 - **Arithmetic on a masked shift could overflow 32 bits.** `(1 << (n & 15)) * 1000000` could give a wrong number, with no
   error ([more](#a-masked-shift-is-an-int)).
 - **`google.golang.org/protobuf` converts, builds and runs**, also when several goroutines marshal one message while
@@ -106,6 +108,25 @@ well-known modules.
        gives both wrong results (that row in Debug and with DOTNET_TieredCompilation=0 in Release, and probe dr1: a slice, a
        map, a method expression, a helper in a variable, linux, 2026-12-23). `defer helper()` written directly, a method
        value and `f := h1; defer f(4)` were right there. -->
+- <a id="a-full-slice-expression-shares-its-elements"></a>**A slice expression with three indexes shares its elements when
+  the slice's type has a name.** `a[low:high:max]` gave a copy:
+
+  <!-- illustration: the shape of row SliceAliasing, threeindex.go -->
+  ```go
+  type list []int
+
+  a := list{1, 2, 3, 4}
+  b := a[1:2:3]
+  a[1] = 9
+  fmt.Println(b[0]) // printed 2, now 9 as in Go
+  ```
+
+  A write through `b` did not reach `a`, and `append(b, 8)` went to a new array where Go writes into the one of `a`. The
+  result was also a plain `[]int`, without the methods of `list`: such a slice of a `net.IP` printed as a list of
+  numbers, and one of a `json.RawMessage` was encoded as a base64 string and not as the JSON it holds. `a[1:2]` was right,
+  and so was a slice of type `[]int`.
+  <!-- Train 39, merge f0dfe32cc0 (row 361, COORD); row SliceAliasing. The published 1.26.11.1 gives all of these wrong
+       results (probes fullslice and fullip, linux, 2026-12-24). -->
 - <a id="a-masked-shift-is-an-int"></a>**Arithmetic on a masked shift is done in Go's `int`.** With `n` an `int` of 15,
   `(1 << (n & 15)) * 1000000` gave `-1591738368`, where Go gives `32768000000`: go2cs computed the shift and what followed it
   in 32 bits. It concerned a shift of a constant by a count masked with a small constant, used in the same expression. A
@@ -469,6 +490,35 @@ well-known modules.
   <!-- Train 21, merge f74324baa4 (claude/p2-embed-iface-depth2); for the hidden name train 39, merge b92a06feba (row 339); row
        EmbeddedIfaceSecondAssert. The published 1.26.11.1 answers false for the value, the pointer, the smaller interface
        and the hidden name (probes deepassert, deepother and hidden, linux, 2026-12-23). -->
+- **`encoding/json` leaves out an `omitzero` field of an interface type when Go does.** With
+  `type zeroer interface{ IsZero() bool }`, a field `At zeroer` that has the tag `json:"at,omitzero"` was written
+  even when its value's `IsZero` returns true.
+  <!-- Train 39, merge 1a4c73910b (row 354, COORD); found by G in Kubernetes' apimachinery. The published 1.26.11.1 writes the
+       field (probe omitz, linux, 2026-12-24). -->
+- **Two functions that each declare a local type of one name keep them apart in an unnamed struct.** Code for reading JSON
+  often has this form, one method for each type:
+
+  <!-- illustration: the shape of row LocalTypeLift -->
+  ```go
+  func (v *Volume) UnmarshalJSON(b []byte) error {
+      type tmp struct {
+          Name string `json:"label"` // the tmp of Server.UnmarshalJSON has `json:"name"`
+      }
+      var s struct {
+          tmp
+          ID any
+      }
+      err := json.Unmarshal(b, &s) // read "name", now "label" as in Go
+      v.Name = s.Name
+      return err
+  }
+  ```
+
+  The second method decoded through the fields of the first one's `tmp`. Where it used a field that only its own `tmp` has,
+  it did not build. gophercloud and go-openapi's `spec` have the form.
+  <!-- Train 39, merge 492965cb64 (row 357, claude/c3-local-type-lift af1e47578a); row LocalTypeLift. The published
+       1.26.11.1 reads the other type's name (probe localtag), and stops with CS1061 or CS0030 (probes localtmp and
+       localtmp2, linux, 2026-12-24). The modules are from af1e47578a's message. -->
 
 ### Starting, stopping and stack traces
 
@@ -752,14 +802,28 @@ These are for code that uses `reflect` or `unsafe`. Most of them gave another an
   `AssignableTo` and `ConvertibleTo` were false too, and so was the case where the first interface has more methods. Where
   the first interface embeds the second, and for a type that is not an interface, the answer was right. Kubernetes'
   `apimachinery` asks this question when it converts an object, and kept an `omitzero` field that Go leaves out.
+  `text/template` asks it too: it refused a nil result of one interface type for a function that takes another one, with
+  "wrong type for value".
   <!-- Train 39, merge 1a4c73910b (row 354, COORD); row ReflectConvertAssignable. The published 1.26.11.1 answers false for
        all of them, and true for one interface and itself (probe rimpl, linux, 2026-12-23). An interface that embeds the
-       other: dd22769661's message. The apimachinery reading is G's. -->
+       other: dd22769661's message. The apimachinery reading is G's; text/template: probe
+       tmplnil. -->
 - **`FieldByNameFunc` works**, on a `reflect.Type` and on a `reflect.Value`. It panicked for every struct.
   `github.com/jinzhu/copier` and go-git's reader of configuration files call it.
   <!-- Train 39, merge 9728fb225f (row 356, claude/c5-field-by-name-func); row ReflectFieldByNameFunc. The published
        1.26.11.1 panics with "cannot read native memory as abi.StructType" (probe fbnf, linux, 2026-12-23). copier and
        go-git's gcfg: C5, cf63eef629. -->
+- **A pointer kept in a number type of your own reads back as that pointer.**
+
+  <!-- illustration: the shape of row UnsafePointerWordRead -->
+  ```go
+  type Handle uintptr
+
+  h := Handle(uintptr(unsafe.Pointer(p)))
+  q := *(*unsafe.Pointer)(unsafe.Pointer(&h)) // q was the address of h, now p
+  ```
+  <!-- Train 39, merge 9553e509f5 (row 365, claude/h-defined-uintptr-pointer, H); row UnsafePointerWordRead. The
+       published 1.26.11.1 gives the address of h (probe handle, linux, 2026-12-23). -->
 
 ### Go code that did not build
 
@@ -2263,10 +2327,11 @@ changes the announcement names.
      `git log --merges --first-parent b84fd81611..coord/t39-assembly`, one row for the merges about one thing. Merges
      that cure a defect made in this cycle, move cited lines, regenerate output or change only the project's own tests
      and publishing scripts have no row.
-     2026-12-23 (C2), the merges after dd13a45f23: rows 326, 329, 338, 339, 341, 344, 345, 349, 351 and
-     354 to 356 have a line.
-     Rows 318 to 322, 324, 325, 327, 328, 332 to 337, 340, 342, 343, 346 and 350 cure defects of this cycle (337:
-     go.arrays is not in 1.26.11.1); 323, 330, 331, 347, 348, 352 and 353 are documents and goldens. -->
+     2026-12-23 (C2), the merges after dd13a45f23: rows 326, 329, 338, 339, 341, 344, 345, 349, 351,
+     354 to 357, 361 and 365 have a line.
+     Rows 318 to 322, 324, 325, 327, 328, 332 to 337, 340, 342, 343, 346, 350, 358 to 360, 362 and 363 cure
+     defects of this cycle (337: go.arrays is not in 1.26.11.1); 323, 330, 331, 347, 348, 352, 353 and 364 are documents and
+     goldens. -->
 
 ### Package initialization
 
@@ -2362,6 +2427,8 @@ changes the announcement names.
 | f74324baa4, b92a06feba | A type assertion finds an interface embedded two levels down, also where a field has the interface's name. |
 | 1989e4e0f1, 1a2a037387 | An untyped constant stored into a map that is inside a map, as the value or the key, has Go's default type; a string passed to a `go` func literal with one `any` parameter arrives. |
 | ff9c278d92 | In a generic function, `p := new(T)` with `*p = v` copies an array, or a struct holding one. |
+| f0dfe32cc0 | `a[low:high:max]` of a defined slice type shares the elements of `a` and keeps its type, where it was a copy of the plain slice type. |
+| 492965cb64 | An unnamed struct over a type declared in a function belongs to that function, where two functions with a local type of one name shared one. |
 
 ### `reflect` and `unsafe`
 
@@ -2397,6 +2464,7 @@ changes the announcement names.
 | 955d960a02 | `runtime.Caller` gives the line of a call through a func value. |
 | 1a4c73910b | `reflect`: an interface type implements, and is assignable and convertible to, another interface whose methods it has. |
 | 9728fb225f | `reflect`'s `FieldByNameFunc` finds a field, where it always panicked. |
+| 9553e509f5 | An `unsafe.Pointer` read out of a variable of a type defined over `uintptr` is the variable's value, not its address. |
 
 ### Go's order of evaluation
 
