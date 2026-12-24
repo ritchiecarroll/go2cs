@@ -1338,6 +1338,8 @@
     <Project Path="tests/Behavioral/KeywordPackageAliases/kwlib/file/go.kwlib.file.csproj" />
     <Project Path="tests/Behavioral/KeywordPackageAliases/kwlib/required/go.kwlib.required.csproj" />
     <Project Path="tests/Behavioral/KeywordPackageAliases/kwlib/scoped/go.kwlib.scoped.csproj" />
+    <Project Path="tests/Behavioral/KeywordPackageTypeAlias/KeywordPackageTypeAlias.csproj" />
+    <Project Path="tests/Behavioral/KeywordPackageTypeAlias/in/KeywordPackageTypeAlias.in.csproj" />
     <Project Path="tests/Behavioral/KeywordTrueFalseIdent/KeywordTrueFalseIdent.csproj" />
     <Project Path="tests/Behavioral/LambdaFunctions/LambdaFunctions.csproj" />
     <Project Path="tests/Behavioral/LambdaNilOnlyReturnInference/LambdaNilOnlyReturnInference.csproj" />
@@ -1808,6 +1810,11 @@
     <Project Path="tests/Behavioral/PointerUnionNilCompare/PointerUnionNilCompare.csproj" />
     <Project Path="tests/Behavioral/PointerUnionNilCompare/ptrunionlib/go.ptrunion.csproj" />
     <Project Path="tests/Behavioral/PointerValueToInterfaceArg/PointerValueToInterfaceArg.csproj" />
+    <Project Path="tests/Behavioral/PredeclaredNameFolder/PredeclaredNameFolder.csproj" />
+    <Project Path="tests/Behavioral/PredeclaredNameFolder/error/PredeclaredNameFolder.error.csproj" />
+    <Project Path="tests/Behavioral/PredeclaredNameFolder/error/code/PredeclaredNameFolder.error.code.csproj" />
+    <Project Path="tests/Behavioral/PredeclaredNameFolder/map/any/PredeclaredNameFolder.map.any.csproj" />
+    <Project Path="tests/Behavioral/PredeclaredNameFolder/string/conv/PredeclaredNameFolder.string.conv.csproj" />
     <Project Path="tests/Behavioral/PredeclaredNameShadows/PredeclaredNameShadows.csproj" />
     <Project Path="tests/Behavioral/PrintfFormatCommaParen/PrintfFormatCommaParen.csproj" />
     <Project Path="tests/Behavioral/PrintfWidthFlags/PrintfWidthFlags.csproj" />
@@ -2287,6 +2294,7 @@
     <Project Path="tests/Behavioral/UntypedNestedSliceComposite/UntypedNestedSliceComposite.csproj" />
     <Project Path="tests/Behavioral/UnnamedArrayTypeArgDescriptor/UnnamedArrayTypeArgDescriptor.csproj" />
     <Project Path="tests/Behavioral/UnnamedArrayTypeArgDescriptor/wrap/UnnamedArrayTypeArgDescriptor.wrap.csproj" />
+    <Project Path="tests/Behavioral/UnnamedInterfaceOperand/UnnamedInterfaceOperand.csproj" />
     <Project Path="tests/Behavioral/UnnamedMapNilConversion/UnnamedMapNilConversion.csproj" />
     <Project Path="tests/Behavioral/UnnamedParams/UnnamedParams.csproj" />
     <Project Path="tests/Behavioral/UnrelatedInstantiationsLoad/UnrelatedInstantiationsLoad.csproj" />

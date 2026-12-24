@@ -32,6 +32,12 @@ const TypeT = ShadowVarMarker + "T"
 
 // Handles interface types in context of a TypeSpec
 func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType types.Type, name string, doc *ast.CommentGroup, lifted bool, target *strings.Builder) (interfaceTypeName string) {
+	// A lift can arrive with an empty name, as a struct's can (visitStructType): the operand of a built-in, `make(chan
+	// interface{ Close() error })`, is the argument of a parameter without one. It declared `partial interface  {`.
+	if lifted && name == "" {
+		name = "type"
+	}
+
 	// Consume any pending publicized-type access modifier — an unexported interface used in an
 	// exported signature (e.g. testing's `func MainStart(deps testDeps, …)`) is recorded by the
 	// accessibility pre-pass and must emit `public` or it defaults to `internal` and is less

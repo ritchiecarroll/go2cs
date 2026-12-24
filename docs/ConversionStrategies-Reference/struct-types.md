@@ -96,6 +96,9 @@ path → `main_type`), so no caller can produce an unnamed type declaration. (Gu
 interface through the lifted type's pointer adapter, the embedded field filled and called through
 the promotion, plus the function-local form — output-compared vs Go.)
 
+An unnamed interface in such an operand takes the generic name too: `var events = make(chan interface{ Close() error })`
+declares `Δtype`. Without it the lift had an empty name. Guarded by `UnnamedInterfaceOperand`.
+
 ## An anonymous struct lifts from ANY depth of its declared type
 The lift only happens if the converter can *find* the `struct{…}` literal in the declaration it is
 converting, and the probe that found it used to look exactly one level down: through a pointer, or

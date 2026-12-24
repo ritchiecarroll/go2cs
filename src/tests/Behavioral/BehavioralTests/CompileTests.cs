@@ -2410,6 +2410,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckJoinedLiteralNamedString() => CheckTarget("JoinedLiteralNamedString");
 
     [TestMethod]
+    public void CheckKeywordPackageTypeAlias() => CheckTarget("KeywordPackageTypeAlias");
+
+    [TestMethod]
     public void CheckMinIntDivide() => CheckTarget("MinIntDivide");
 
     [TestMethod]
@@ -3464,6 +3467,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckPointerVariableNumberRefused() => CheckTarget("PointerVariableNumberRefused");
+
+    [TestMethod]
+    public void CheckPredeclaredNameFolder() => CheckTarget("PredeclaredNameFolder");
 
     [TestMethod]
     public void CheckPredeclaredNameShadows() => CheckTarget("PredeclaredNameShadows");
@@ -4769,6 +4775,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckTypeNamedAsPackage() => CheckTarget("TypeNamedAsPackage");
+
+    [TestMethod]
+    public void CheckUnnamedInterfaceOperand() => CheckTarget("UnnamedInterfaceOperand");
 
     [TestMethod]
     public void CheckUnsafeSliceArrayPointer() => CheckTarget("UnsafeSliceArrayPointer");
