@@ -18,6 +18,7 @@
 
 using System;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
@@ -395,6 +396,88 @@ public class PanicException(object? state, Exception? innerException = null) :
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     internal StackTrace? SiteTrace { get; private set; }
 
+    // The frames below SiteTrace's last, one stretch for each deferring function the panic was raised past (ExtendSite).
+    private StackFrame[]? m_siteTail;
+
+    // The trace of the last re-raise, from the Run that made it to the frame that caught it, until that frame's Run takes it.
+    private StackTrace? m_reRaise;
+
+    /// <summary>
+    /// Gets the activation of the <see cref="GoFrame.Run"/> that is raising this panic again past a function whose site it owns,
+    /// or 0. The next catch is then the next deferring function, and the frames between the two are known.
+    /// </summary>
+    [DebuggerBrowsable(DebuggerBrowsableState.Never)]
+    internal long ReRaisedBy { get; set; }
+
+    /// <summary>Gets the frames of the panic's site: from the throw to the function whose Run owns it (<see cref="SiteOwner"/>).</summary>
+    internal StackFrame[] SiteFrames()
+    {
+        StackFrame[] frames = SiteTrace?.GetFrames() ?? [];
+        return m_siteTail is null ? frames : [.. frames, .. m_siteTail];
+    }
+
+    /// <summary>
+    /// Moves the site on to the next deferring function, whose Run is <paramref name="activation"/>. The panic went from the
+    /// function that owned the site straight to this one: Go's stack still holds both, and what lies between them.
+    /// </summary>
+    /// <remarks>
+    /// Nothing moves unless every step is known: the Run that raised the panic again owned the site of each panic of the chain
+    /// (<see cref="Beneath"/>), and the re-raise's trace starts with that Run and its function. A trace names that function
+    /// twice, its finally and then the function itself; the last frame is the new owner, which may be the same method.
+    /// </remarks>
+    [UnconditionalSuppressMessage("Trimming", "IL2026",
+        Justification = "Compares frame methods by identity. Without their metadata (Native AOT) the site stays where it was, and a trace omits the frames.")]
+    internal void ExtendSite(long activation, object thread)
+    {
+        StackTrace? reRaise = m_reRaise;
+        long owner = ReRaisedBy;
+
+        m_reRaise = null;
+        ReRaisedBy = 0;
+
+        if (reRaise is null || owner == 0)
+            return;
+
+        // The chain's panics sit on one stack: the oldest one's frames reach down to the function that owned them all.
+        PanicException oldest = this;
+
+        for (int links = 0; ; links++)
+        {
+            if (links > 64 || oldest.SiteOwner != owner || !ReferenceEquals(oldest.SiteOwnerThread, thread))
+                return;
+
+            if (!oldest.SiteEndsAtRun)
+                break;
+
+            if (oldest.Beneath is not { } beneath)
+                return;
+
+            oldest = beneath;
+        }
+
+        StackFrame[] site = oldest.SiteFrames(), frames = reRaise.GetFrames();
+        int first = 0;
+
+        while (first < frames.Length && frames[first].GetMethod() == GoFrame.RunMethod)
+            first++;
+
+        if (first == 0 || site.Length == 0 || site[^1].GetMethod() is not { } function || first >= frames.Length - 1 || frames[first].GetMethod() != function)
+            return;
+
+        while (first < frames.Length - 1 && frames[first].GetMethod() == function)
+            first++;
+
+        oldest.m_siteTail = [.. oldest.m_siteTail ?? [], .. frames[first..]];
+
+        for (PanicException link = this; ; link = link.Beneath!)
+        {
+            link.SiteOwner = activation;
+
+            if (ReferenceEquals(link, oldest))
+                return;
+        }
+    }
+
     /// <summary>
     /// Gets the runtime frames Go's unwinder shows between <c>runtime.gopanic</c> and the panic site:
     /// a hardware fault adds <c>panicmem</c> and <c>sigpanic</c>, an integer divide adds
@@ -452,9 +535,10 @@ public class PanicException(object? state, Exception? innerException = null) :
     /// <summary>
     /// Gets the deferring <see cref="GoFrame.Run"/> ACTIVATION that owns this panic's site, or 0 when
     /// none provably does. It is stamped only at the first catch: by the Run of the frame whose catch
-    /// that was, or by the Run whose own catch caught a deferred call's panic. A panic re-raised past
-    /// its first catcher keeps its stamp, so a later Run never matches it: its site does not reach that
-    /// Run, and runtime's <c>captureCallers</c> then splices nothing rather than a wrong list.
+    /// that was, or by the Run whose own catch caught a deferred call's panic, and moves on with a panic
+    /// that goes from one deferring function straight to the next (<see cref="ExtendSite"/>). Any other
+    /// panic re-raised past its first catcher keeps its stamp, so a later Run never matches it: its site
+    /// does not reach that Run, and runtime's <c>captureCallers</c> then splices nothing rather than a wrong list.
     /// </summary>
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     internal long SiteOwner { get; set; }
@@ -547,7 +631,10 @@ public class PanicException(object? state, Exception? innerException = null) :
         }
 
         if (SiteTrace is not null)
+        {
+            m_reRaise = ReRaisedBy != 0 ? new StackTrace(thrown, fNeedFileInfo: false) : null;
             return;
+        }
 
         SiteTrace = new StackTrace(thrown, fNeedFileInfo: false);
         PanicTrace ??= SiteTrace;

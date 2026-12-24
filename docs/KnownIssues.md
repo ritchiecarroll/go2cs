@@ -5617,7 +5617,8 @@ earlier versions: convert first, `fmt.Println(unsafe.Pointer(p))` or `reflect.Va
 
 In a deferred function that recovers an index out of range, a failed type assertion, a write to a nil map or a panic of a
 channel operation, `runtime.Callers` and `runtime.Caller` listed the deferred function and the functions that deferred it, and
-not the ones that panicked. A nil dereference, a division by zero and `panic(v)` were right. `debug.Stack` and `runtime.Stack` had
+not the ones that panicked. A nil dereference, a division by zero and `panic(v)` were right, unless a function between the
+panic and the handler had a deferred call of its own, such as `defer mu.Unlock()`. `debug.Stack` and `runtime.Stack` had
 the frames of all of them, but at the end, under a line `panic: <value>`, where Go has them after `panic(...)`; so a recoverer that
 cuts the stack at that line, as chi's `Recoverer` does, printed the wrong functions first. Fixed in 1.26.12.1. On earlier
 versions, read the end of `debug.Stack`.

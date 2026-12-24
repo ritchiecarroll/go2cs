@@ -4887,9 +4887,9 @@ partial class runtime_package
     //
     // OWNERSHIP IS CHECKED BY ACTIVATION, NOT BY METHOD ([P2-2], amended by COORD's review of the cut).
     // Every link of a splice must be a panic whose SiteOwner is the ACTIVATION of the Run being walked:
-    // golib stamps it only where the site provably ends (GoFrame.Run). A link fails the whole splice
-    // otherwise, so a panic re-raised past its first catcher, a recursive activation, or a site golib
-    // could not place splices NOTHING: a missing splice is a known divergence, and a wrong one is a
+    // golib stamps it only where the site provably ends (GoFrame.Run), and moves it on with a panic that goes
+    // from one deferring function straight to the next (PanicException.ExtendSite). A link fails the whole
+    // splice otherwise, so a panic re-raised in any other way, or a site golib could not place, splices NOTHING: a missing splice is a known divergence, and a wrong one is a
     // silent lie. The owner is the activation AND its thread (SiteOwnerThread): activation numbers are
     // per thread, and range-over-func carries a panic from a coro's thread to the ranging goroutine.
     // Two kinds of site pass:
@@ -5076,7 +5076,7 @@ partial class runtime_package
         if (link.FaultKind == PanicFaultKind.Unmodelled && !printed || link.CrossedRangeFunc)
             return null;
 
-        StackFrame[] raw = link.SiteTrace?.GetFrames() ?? [];
+        StackFrame[] raw = link.SiteFrames();
         List<StackFrame> site = [];
 
         foreach (StackFrame siteFrame in raw)

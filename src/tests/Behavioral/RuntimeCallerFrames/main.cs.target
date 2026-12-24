@@ -108,6 +108,7 @@ internal static partial void main() {
     fmt.Println("traceback parenthesizes plain func:", hasSub(plainTrace, "(*"));
 
     panicFrames();
+    panicPaths();
 }
 
 internal static bool hasByte(@string s, byte b) {

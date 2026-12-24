@@ -4975,7 +4975,16 @@ runtime carries its kind (`PanicFaultKind`), and `faultFrames` gives that kind's
 
 The rest have no kind, and `Callers` lists no panicking frames for them: a nil map with a struct or array key, an unhashable key, a
 comparison of uncomparable values, an `append` past the address space. (Guarded by `RuntimeCallerFrames`, `panicframes.go`; the lines
-by repoguard's `TestRootFrameLinesMatchThePinnedGoRoot`.)<!-- 2026-12-24, C4 (claude/c4-day-panic-frames): only the first three had
+by repoguard's `TestRootFrameLinesMatchThePinnedGoRoot`.)
+
+**A panic that goes past functions with deferred calls keeps all its frames.** Each such function catches the panic, runs its
+deferred calls and raises it again (`GoFrame.Run`), which starts a new .NET trace, so a handler further out saw a trace that began in
+the middle: with one `defer mu.Unlock()` between the panic and the handler, `runtime.Callers` listed no panicking frame. The site now
+moves on with the panic: the next deferring function's `Run` appends the stretch between the two and becomes the site's owner
+(`PanicException.ExtendSite`). It moves only where every step is known: the `Run` that raised the panic again owned the site, and
+the new trace starts with that `Run` and its function. So do the sites of the panics beneath it, for a deferred function that recovers
+and panics again. A panic that a deferred call raises during a normal return, or one that leaves a range-over-func loop, still
+lists no frames in a handler further out. Each function passed costs a panic about 3 µs; a normal return costs what it did. (Guarded by `RuntimeCallerFrames`, `panicpath.go`.)<!-- 2026-12-24, C4 (claude/c4-day-panic-frames): only the first three had
 frames before (panic, nil dereference, division). -->
 
 **A panic a deferred Go CLOSURE raises shows Go's chain.** When a deferred call panics, the rest of the

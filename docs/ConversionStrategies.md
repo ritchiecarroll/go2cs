@@ -8447,12 +8447,12 @@ receiver-field call lowered into the finally (golden DeferFinallyLowering/main.c
 function that calls recover() or has named results), runtime.Goexit, the crash report, and
 (manual-conversions.md, runtime.Stack sections) the Go-shaped tracebacks, main-goroutine Goexit and
 the NoInlining pin on runtime.Caller callers. src/core/golib/GoFrame.cs: m_d0..m_d3 are the inline slots; a
-fifth registration allocates the List<object> overflow. PanicException: src/core/golib/PanicException.cs:32#6fd451.
+fifth registration allocates the List<object> overflow. PanicException: src/core/golib/PanicException.cs:33#6fd451.
 Run() re-throws a panic no deferred call recovered: GoFrame.cs:125-154#1286a5. Capture parks it for recover():
-GoFrame.cs:898-929#7c8067; builtin.recover reads and clears that slot: builtin.cs:349#9159ef. defer/panic/recover live on
+GoFrame.cs:919-950#7c8067; builtin.recover reads and clears that slot: builtin.cs:349#9159ef. defer/panic/recover live on
 the partial class builtin (builtin.DeferRegistrations.cs:58#ffe49b, builtin.cs:299#09e845, :349#9159ef); the project-wide
 `using static go.builtin` is described at builtin.cs:35#bbc027. A non-panic exception fails IsPanic and propagates
-unchanged while the finally still runs the defers: GoFrame.cs:822-893#af6cd8. -->
+unchanged while the finally still runs the defers: GoFrame.cs:843-914#af6cd8. -->
 **A function that defers wraps its body in `try`/`catch`/`finally`.** This is the smallest `defer`:
 
 <!-- source: src/tests/Behavioral/DeferSimple/DeferSimple.go:5-9 -->
@@ -8612,7 +8612,7 @@ func-typed field or an interface method is marked when its signature matches a r
 package, or a method expression of one. The mark names the function the `defer` names, so a function that does
 not recover and calls one that does leaves it, and that `recover` returns `nil` as in Go. An unexported recovering function that another package receives as a func value and defers is not
 marked there, so its `recover` returns `nil`.
-<!-- the mark: src/core/golib/GoFrame.cs:627 `public static bool TakeDeferredCall(`; the read:
+<!-- the mark: src/core/golib/GoFrame.cs:648 `public static bool TakeDeferredCall(`; the read:
      src/core/golib/builtin.cs:379 `public static object? recover(bool calledByDefer) => calledByDefer ? recover() : null;`;
      a literal reached through a func value: :393 `public static object? recoverChecked()`; the converter's forms:
      src/go2cs/recoverForms.go. Guard: src/tests/Behavioral/RecoverInHelper, compared with Go's output (the
