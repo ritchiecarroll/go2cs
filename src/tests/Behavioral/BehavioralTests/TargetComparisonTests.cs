@@ -4738,6 +4738,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckRoundedPointer() => CheckTarget("RoundedPointer");
 
     [TestMethod]
+    public void CheckSameNamedImportAlias() => CheckTarget("SameNamedImportAlias");
+
+    [TestMethod]
     public void CheckUnsafeSliceArrayPointer() => CheckTarget("UnsafeSliceArrayPointer");
 
     [TestMethod]

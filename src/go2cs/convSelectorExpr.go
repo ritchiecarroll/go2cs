@@ -1559,6 +1559,15 @@ func (v *Visitor) aliasResolvedSelector(selectorExpr *ast.SelectorExpr, rendered
 		return target
 	}
 
+	// The same for `type Token interface{}`, no alias in Go and one in C#: it is `object`, and no member of its class.
+	if obj, ok := v.info.Uses[selectorExpr.Sel].(*types.TypeName); ok && !obj.IsAlias() {
+		key := getSanitizedIdentifier(pkgName.Imported().Name()) + "." + getCoreSanitizedIdentifier(obj.Name())
+
+		if target, ok := ambiguousImportedTypeAliasTarget(key, pkgName.Imported()); ok && isCSharpBuiltinTypeName(target) {
+			return target
+		}
+	}
+
 	if declared := pkgName.Imported().Name(); pkgName.Name() != declared {
 		// A Δ-renamed import qualifier (`plugin`, beside a sibling package's namespace of that name) renders its
 		// base as `Δplugin`: golang/protobuf's `&plugin.CodeGeneratorResponse_File{…}` over `package plugin_go`.
@@ -1627,7 +1636,18 @@ func aliasSourceMatchesPackage(rendered string, pkg *types.Package) bool {
 		return true
 	}
 
-	return filepath.Clean(dir.Dir) == sourceDir
+	if filepath.Clean(dir.Dir) == sourceDir {
+		return true
+	}
+
+	// The entry names the package that was loaded last. Another one of its name that publishes the same target under the
+	// key is that package as well: two packages ersatz, each with `type Return interface{}`, are one `object` (golang/mock).
+	packageLock.Lock()
+	defer packageLock.Unlock()
+
+	own, publishes := importedTypeAliasTargetsByDir[filepath.Clean(dir.Dir)+"\x00"+rendered]
+
+	return publishes && own == importedTypeAliases[rendered]
 }
 
 // importedTypeAliasIsAmbiguous reports whether a foreign type alias's imported-type-alias key is one
