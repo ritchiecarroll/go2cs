@@ -4541,8 +4541,8 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 	// temp-parameter form so the thunk can spread the tuple's components, and a bare lambda literal
 	// cannot be invoked (CS0149). Phase 1a's IIFE cast declines every defer/go callee because such a
 	// literal is normally handed to the rung AS a delegate with no argument list at all — true for
-	// every shape but this one.
-	if context.renderParams && context.callArgs != nil && v.multiValueSpreadArity(callExpr) > 1 {
+	// every shape but this one and a call of more than 16 arguments, whose literal is an item of the thunk's tuple.
+	if context.renderParams && context.callArgs != nil && (v.multiValueSpreadArity(callExpr) > 1 || goDeferWideLiteral(callExpr)) {
 		if funcLit, ok := ast.Unparen(callExpr.Fun).(*ast.FuncLit); ok {
 			if sig, ok := v.info.TypeOf(funcLit).(*types.Signature); ok && !sig.Variadic() {
 				funcName = fmt.Sprintf("((%s)(%s))", v.iifeDelegateType(sig), funcName)

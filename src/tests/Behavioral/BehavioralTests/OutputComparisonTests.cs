@@ -767,6 +767,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckDeferFrameScopes() => CheckTarget("DeferFrameScopes");
 
     [TestMethod]
+    public void CheckDeferGoManyArguments() => CheckTarget("DeferGoManyArguments");
+
+    [TestMethod]
     public void CheckDeferGoMethodValueArgs() => CheckTarget("DeferGoMethodValueArgs");
 
     [TestMethod]
