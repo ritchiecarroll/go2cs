@@ -1569,13 +1569,7 @@ func shapeWitnessSatisfies(declPkg *types.Package, tp *types.TypeParam, family *
 		return false
 	}
 
-	if shapeWitnessFamilyKey(family.home, iface) == family.key || shapeWitnessEmbeds(iface, family.constraint) {
-		return true
-	}
-
-	_, bridged := shapeWitnessBridge(iface, family.constraint, declPkg)
-
-	return bridged
+	return shapeWitnessFamilyKey(family.home, iface) == family.key
 }
 
 // shapeWitnessExtraNames is the witness parameter of each extra family of a carrier's type parameter tp, in order:
