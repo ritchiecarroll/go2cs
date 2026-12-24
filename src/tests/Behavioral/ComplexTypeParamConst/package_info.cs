@@ -69,7 +69,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct places_p<T> {}
+    [GoValueClone("v")] internal partial struct places_p<T> {}
     public partial interface Complex<ΔT> {}
     public partial interface Float<ΔT> {}
     public partial interface Integer<ΔT> {}
