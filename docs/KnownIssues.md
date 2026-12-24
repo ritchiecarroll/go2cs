@@ -2329,19 +2329,6 @@ CS0030 in a generic method). The first value may be either of them, and so may a
 <!-- 2026-12-23 (account A's reviewer): functions, methods, generic functions and generic methods, windows/amd64 at 35cdde844d
      and at the tag nuget-1.26.11.1; the workarounds, a variable and a spread slice were run too. -->
 
-## <a id="a-generic-function-that-builds-another-packages-generic-type-through-your-own-alias-does-not-build"></a>A generic function that builds another package's generic type through your own alias of it does not build {#a-generic-function-that-builds-another-packages-generic-type-through-your-own-alias-does-not-build}
-
-**Symptom.** Package `lib` has `type Holder[S Labeler] struct{ … }`, where `Labeler` is an interface with methods. Your package
-declares a generic alias of it, `type own[S lib.Labeler] = lib.Holder[S]`, and a generic function that uses the alias with its own
-type parameter: `func wrap[S lib.Labeler](x S) own[S] { return own[S]{V: x} }`. The converted project does not build (CS0246,
-`ΔshapeWitnessUnresolved`). go2cs 1.26.11.1 builds it. The alias with a type of its own, `own[tag]`, is right, and so are an
-alias that `lib` itself declares and a function that names `lib.Holder[S]`.
-
-**Workaround.** Name the type itself in the generic function: `lib.Holder[S]{V: x}`.
-<!-- 2026-12-24 (COORD): probes al2 (this form alone) and ali (eight aliases over three packages), windows/amd64, at e68b4fc087;
-     1.26.11.1 is right on al2. The closure that selects who takes a witness reads the alias's own name
-     (shapeWitness.go, computeShapeWitnessSelectionFiles); R's 01843f26a1 does it for the forwards. January, J143. -->
-
 ## <a id="another-packages-struct-that-embeds-a-generic-struct-does-not-give-all-its-methods"></a>Another package's struct that embeds a generic struct does not give you all of its methods {#another-packages-struct-that-embeds-a-generic-struct-does-not-give-all-its-methods}
 
 **Symptom.** Package `lib` has `type Gen[T any] struct{ Name string; Val T }` with `func (g Gen[T]) Get() string`, and
