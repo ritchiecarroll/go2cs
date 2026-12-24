@@ -942,7 +942,7 @@ So the run-time form answers through **`GoReflect.TryGoSizeOf`** — the same Go
 reflection bridge already stamps into a descriptor's `Size_`, and the same one `reflect.Type.Size()`
 reads:
 
-<!-- source: src/core/unsafe/unsafe.cs:2330-2338 -->
+<!-- source: src/core/unsafe/unsafe.cs:2358-2366 -->
 ```csharp
 public static uintptr Sizeof<T>(T x) {
     // TryGoSizeOf answers derivability separately from the size, which matters here: the old
@@ -1546,6 +1546,7 @@ once and for nothing else: a store through a kept one was lost with no message. 
 	w := (*unsafe.Pointer)(unsafe.Pointer(&x.p))
 ```
 
+<!-- source: src/tests/Behavioral/UnsafePointerKeptSlot/main.cs.target:105 -->
 ```csharp
     var w = @unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromBox(x.Ꮡp));
 ```
@@ -1567,6 +1568,7 @@ address of the variable that holds the word:
 func readMap(p unsafe.Pointer) map[string]int { return *(*map[string]int)(p) }   // p is unsafe.Pointer(&mw)
 ```
 
+<!-- source: src/tests/Behavioral/UnsafePointerOneWordView/main.cs.target:25 -->
 ```csharp
 internal static map<@string, nint> readMap(@unsafe.Pointer p) { return ~@unsafe.Pointer.To<map<@string, nint>>(p); }
 ```
@@ -1584,16 +1586,20 @@ seen. These still panic by name, because they take a `ref`: a store, `*(**T)(p) 
 `*(**T)(unsafe.Pointer(&p))`, with `p` an `unsafe.Pointer`, is the word of `p` under the type `*T`, which is `(*T)(p)`. A json
 decoder stores every value so, to hide `p` from Go's escape analysis:
 
-<!-- source: src/tests/Behavioral/PointerVariableAddress/main.go:21, 71 -->
+<!-- source: src/tests/Behavioral/PointerVariableAddress/main.go:21 -->
 ```go
 func setInt(p unsafe.Pointer, v int)             { **(**int)(unsafe.Pointer(&p)) = v }
+```
+
+<!-- source: src/tests/Behavioral/PointerVariableAddress/main.go:71 -->
+```go
 	*(**rec)(unsafe.Pointer(&h.p)) = &rec{1, "one"}
 ```
 
 `foldPointerVariableAddressesInLoad` (`pointerVariableAddress.go`) rewrites the two forms in the syntax, before anything reads a
 function body, so each takes the conversion of its shorter spelling, `*(*int)(p) = v` and `h.p = unsafe.Pointer(&rec{1, "one"})`:
 
-<!-- source: src/tests/Behavioral/PointerVariableAddress/main.cs.target -->
+<!-- source: src/tests/Behavioral/PointerVariableAddress/main.cs.target:66 -->
 ```csharp
     h.p = @unsafe.Pointer.FromPinnedBox(Ꮡ(new rec(1, "one")));
 ```
@@ -1612,6 +1618,7 @@ slice's own bytes (`SliceAsStringBox`). When the pointer goes through a variable
 func text(p unsafe.Pointer) string { return *(*string)(p) }
 ```
 
+<!-- source: src/tests/Behavioral/BytesReadAsString/main.cs.target:27 -->
 ```csharp
 internal static @string text(@unsafe.Pointer p) { return ~@unsafe.Pointer.To<@string>(p); }
 ```
