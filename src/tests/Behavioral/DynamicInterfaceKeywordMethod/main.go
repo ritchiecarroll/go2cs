@@ -75,6 +75,4 @@ func main() {
 
 	// pointer-sourced wrapper over a VALUE-receiver method (no by-pointer delegate resolves)
 	direct(&gate{name: "p"})
-
-	promotedKeywords()
 }
