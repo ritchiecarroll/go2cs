@@ -36,6 +36,7 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<tag, tagged>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -47,9 +48,9 @@ using static go.main_package;
 
 // The go statements whose goroutine the converter proved cannot recurse, by the file, line and column of
 // their goǃ call: go2cs-gen starts each on golib's bounded stack reservation rather than the Go-scale default.
-[assembly: GoBoundedGoroutine("main.cs", 113, 5, 0)]
-[assembly: GoBoundedGoroutine("main.cs", 125, 5, 1)]
-[assembly: GoBoundedGoroutine("main.cs", 130, 5, 2)]
+[assembly: GoBoundedGoroutine("main.cs", 157, 5, 0)]
+[assembly: GoBoundedGoroutine("main.cs", 169, 5, 1)]
+[assembly: GoBoundedGoroutine("main.cs", 174, 5, 2)]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -59,7 +60,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA4eooKClIL8ooKClIK4goSEhJKSgqaUooKClIIACRCgoqCioKKgzIKCkpKSgoKCgoKClIKCgoKUloKClIKCgg==", "", "", "", "45:17,46:17,48:17,50:17,104:31,106:35,108:35,109:23,110:17,113:33,125:15,130:15")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA8eooKClIL8ooKClIK4goSEhJKSgqaUooKClIIACRCgoqCioKKgpKCiAA8YwMyCgpKSkoKEgoKCkpKSkoKCgoKCgpSCgoKClJaCgpSCgoI=", "", "", "", "46:17,47:17,49:17,51:17,135:31,137:35,139:35,140:23,141:17,142:31,143:31,146:27,148:23,153:27,154:27,157:33,169:15,174:15")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -75,9 +76,12 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface tagged {}
+    internal partial struct box<T> {}
     internal partial struct counter {}
     internal partial struct size {}
     internal partial struct tag {}
+    internal partial struct word {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

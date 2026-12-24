@@ -7,6 +7,7 @@ using ꓸꓸꓸint64 = variadic<int64>;
 using ꓸꓸꓸnint = variadic<nint>;
 using ꓸꓸꓸsize = variadic<main_package.size>;
 using ꓸꓸꓸstring = variadic<@string>;
+using ꓸꓸꓸword = variadic<main_package.word>;
 
 partial class main_package {
 
@@ -96,6 +97,36 @@ internal static void send(this tag t, channel/*<-*/<nint> c, params ꓸꓸꓸint
     c.ᐸꟷ(len(v) + (nint)v[len(v) - 1] + t.n);
 }
 
+internal static void words(this tag t, params ꓸꓸꓸword vʗp) {
+    var v = vʗp.slice();
+
+    fmt.Println("words", t.n, v);
+}
+
+internal static void name(this tag t, word w) { fmt.Println("name", t.n, w); }
+
+partial struct word /*@string*/;
+
+partial interface tagged {
+    void bytes(params ꓸꓸꓸbyte vʗp);
+    void words(params ꓸꓸꓸword vʗp);
+    void name(word w);
+}
+
+partial struct box<T>
+    where T : /* ~uint8 | ~float32 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{
+    internal T v;
+}
+
+internal static void put<T>(this box<T> b, params variadic<T> vʗp)
+    where T : /* ~uint8 | ~float32 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{
+    var v = vʗp.slice();
+
+    fmt.Println("put", b.v, v);
+}
+
 internal static UntypedInt nine => 9;
 
 internal static partial void constants() { GoFrame ᒐ = default; try {
@@ -108,9 +139,22 @@ internal static partial void constants() { GoFrame ᒐ = default; try {
     defer((ᴛ0, ᴛ1, ᴛ2, ᴛ3, ᴛ4) => ᴛ0.mixed(ᴛ1, ᴛ2, ᴛ3, ᴛ4), tʗ3, (uint16)1, (float32)2F, (float32)0.5F, (float32)(nine), ref ᒐ);
     defer((ᴛ0, ᴛ1) => ᴛ0.bytes(ᴛ1), (~(Ꮡt)), (byte)3, ref ᒐ);
     defer(ᴛ0 => ᴛ0.bytes(), Ꮡt.Value, ref ᒐ);
+    defer((ᴛ0, ᴛ1, ᴛ2, ᴛ3) => ᴛ0.bytes(ᴛ1, ᴛ2, ᴛ3), Ꮡt.Value, (byte)((rune)'a' + 1), (byte)(1 << 3), (byte)(nine), ref ᒐ);
+    defer((ᴛ0, ᴛ1, ᴛ2, ᴛ3) => ᴛ0.words(ᴛ1, ᴛ2, ᴛ3), Ꮡt.Value, (word)((@string)("a" + "b")), (@string)"c", (word)((@string)("d" + ("e" + "f"))), ref ᒐ);
+    tagged i = t;
+    var iʗ1 = i;
+    defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0.bytes(ᴛ1, ᴛ2), builtin.nonnil(iʗ1), (byte)nine, (byte)((rune)'a' + 1), ref ᒐ);
+    var iʗ2 = i;
+    defer((ᴛ0, ᴛ1) => ᴛ0.words(ᴛ1), builtin.nonnil(iʗ2), (word)((@string)("g" + "h")), ref ᒐ);
+    var iʗ3 = i;
+    defer(iʗ3.name, (word)((@string)("i" + "j")), ref ᒐ);
+    var iʗ4 = i;
+    defer(iʗ4.name, (word)((@string)"k"), ref ᒐ);
+    defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0.put(ᴛ1, ᴛ2), new box<byte>(1), (byte)7, (byte)((rune)'a' + 1), ref ᒐ);
+    defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0.put(ᴛ1, ᴛ2), new box<float32>(2F), (float32)1F, (float32)(1.5F * 3F), ref ᒐ);
     t.n++;
     var c = new channel<nint>(0);
-    goǃ((ᴛ0, ᴛ1, ᴛ2, ᴛ3, ᴛ4) => ᴛ0.send(ᴛ1, ᴛ2, ᴛ3, ᴛ4), Ꮡt.Value, c.AsSendOnly(), (int64)1, 8589934592L, (int64)(nine));
+    goǃ((ᴛ0, ᴛ1, ᴛ2, ᴛ3, ᴛ4) => ᴛ0.send(ᴛ1, ᴛ2, ᴛ3, ᴛ4), Ꮡt.Value, c.AsSendOnly(), (int64)1, (int64)8589934592L, (int64)(nine));
     fmt.Println("sent", ᐸꟷ(c));
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
