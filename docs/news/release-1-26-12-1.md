@@ -792,6 +792,10 @@ well-known modules.
   and stack traces reported the line where the outer statement starts.
   <!-- Train 39, 42b718d19c (row 499, claude/c4-day-literal-lines b0cb437726, C4); row CallerLineLiteralArgs (middleware.go). Silent, in
        1.26.11.1 as well. The library's position records follow. -->
+- **`runtime.Goexit` ends the goroutine also where a deferred function panics and a function further out recovers.** The goroutine went on
+  living. `t.FailNow` and `t.SkipNow` end a test that way, so a test could go on after them.
+  <!-- Train 39, 78d3d74677 (row 509, claude/h-goexit-outer-recover 77188116e5, H, J116); rows GoexitDefers and GoexitFromMain. Silent, in 1.26.11.1 as
+       well. -->
 
 ### `reflect` and `unsafe`, now Go's
 
@@ -3030,6 +3034,7 @@ changes the announcement names.
 | b2f7320d52 | A nil func of a defined type is refused as a map key. |
 | 7a95646468 | A sum with a signed constant bit operation has the type of its other operand. |
 | 61ee8b97a5 | Another package's unexported method is called through a pointer to a type defined over its struct, and below a third package's struct. |
+| 78d3d74677 | A `runtime.Goexit` goes on after a panic of a deferred call that a function further out recovers. |
 
 ### `reflect` and `unsafe`
 
