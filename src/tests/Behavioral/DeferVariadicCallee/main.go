@@ -84,6 +84,7 @@ type box[T ~uint8 | ~float32] struct{ v T }
 func (b box[T]) put(v ...T) { fmt.Println("put", b.v, v) }
 
 const nine = 9
+const eight byte = 8
 
 // A value method's receiver is evaluated at the statement, so its constants are arguments of the thunk, and one bound to the
 // variadic parameter has the element's type there: `defer t.bytes(7, 8)` handed over two ints (CS1503).
@@ -99,6 +100,8 @@ func constants() {
 	defer t.words("a"+"b", "c", "d"+("e"+"f"))
 	var i tagged = t
 	defer i.bytes(byte(nine), 'a'+1)
+	defer i.bytes(1, eight<<1, eight|1, eight+1)
+	defer t.mixed(uint16(eight)<<4, 1, -nine)
 	defer i.words("g" + "h")
 	defer i.name("i" + "j")
 	defer i.name("k")

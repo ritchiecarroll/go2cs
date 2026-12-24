@@ -128,6 +128,7 @@ internal static void put<T>(this box<T> b, params variadic<T> vʗp)
 }
 
 internal static UntypedInt nine => 9;
+internal const byte eight = 8;
 
 internal static partial void constants() { GoFrame ᒐ = default; try {
     ref var t = ref heap<tag>(new tag(1), out var Ꮡt);
@@ -145,11 +146,14 @@ internal static partial void constants() { GoFrame ᒐ = default; try {
     var iʗ1 = i;
     defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0.bytes(ᴛ1, ᴛ2), builtin.nonnil(iʗ1), (byte)nine, (byte)((rune)'a' + 1), ref ᒐ);
     var iʗ2 = i;
-    defer((ᴛ0, ᴛ1) => ᴛ0.words(ᴛ1), builtin.nonnil(iʗ2), (word)((@string)("g" + "h")), ref ᒐ);
+    defer((ᴛ0, ᴛ1, ᴛ2, ᴛ3, ᴛ4) => ᴛ0.bytes(ᴛ1, ᴛ2, ᴛ3, ᴛ4), builtin.nonnil(iʗ2), (byte)1, (byte)(eight << 1), (byte)(eight | 1), (byte)(eight + 1), ref ᒐ);
+    defer((ᴛ0, ᴛ1, ᴛ2, ᴛ3) => ᴛ0.mixed(ᴛ1, ᴛ2, ᴛ3), Ꮡt.Value, (uint16)((uint16)eight << 4), (float32)1F, (float32)(/* -nine */ -9F), ref ᒐ);
     var iʗ3 = i;
-    defer(iʗ3.name, (word)((@string)("i" + "j")), ref ᒐ);
+    defer((ᴛ0, ᴛ1) => ᴛ0.words(ᴛ1), builtin.nonnil(iʗ3), (word)((@string)("g" + "h")), ref ᒐ);
     var iʗ4 = i;
-    defer(iʗ4.name, (word)((@string)"k"), ref ᒐ);
+    defer(iʗ4.name, (word)((@string)("i" + "j")), ref ᒐ);
+    var iʗ5 = i;
+    defer(iʗ5.name, (word)((@string)"k"), ref ᒐ);
     defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0.put(ᴛ1, ᴛ2), new box<byte>(1), (byte)7, (byte)((rune)'a' + 1), ref ᒐ);
     defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0.put(ᴛ1, ᴛ2), new box<float32>(2F), (float32)1F, (float32)(1.5F * 3F), ref ᒐ);
     t.n++;

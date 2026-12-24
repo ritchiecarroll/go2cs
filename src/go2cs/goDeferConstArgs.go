@@ -181,7 +181,7 @@ func (v *Visitor) castDeferredConstArg(arg ast.Expr, i int, paramType types.Type
 
 			callExprContext.castArgViaGoString[i] = true
 		}
-	} else {
+	} else if !v.isNarrowConstOperation(arg, basic, paramType) {
 		defaultType := v.untypedNumericConstExprDefaultType(arg)
 
 		if basic.Info()&types.IsNumeric == 0 || defaultType == nil || types.Identical(defaultType, basic) && (context.renderParams || !v.isUntypedNumericConstArg(arg)) {
@@ -194,6 +194,21 @@ func (v *Visitor) castDeferredConstArg(arg ast.Expr, i int, paramType types.Type
 	}
 
 	callExprContext.castArgToType[i] = convertToCSTypeName(v.getAliasQualifiedTypeName(paramType, false))
+}
+
+// isNarrowConstOperation reports whether arg is an operator over constants of a one- or two-byte integer type, `c8 << 1`: C#
+// gives it the type int.
+func (v *Visitor) isNarrowConstOperation(arg ast.Expr, basic *types.Basic, paramType types.Type) bool {
+	if !isNarrowIntegerKind(basic.Kind()) || v.info.Types[arg].Value == nil || !types.Identical(v.info.TypeOf(arg), paramType) {
+		return false
+	}
+
+	switch ast.Unparen(arg).(type) {
+	case *ast.BinaryExpr, *ast.UnaryExpr:
+		return true
+	}
+
+	return false
 }
 
 // joinsStringLiterals reports whether arg is `"a" + "b"`, string literals and nothing else.
