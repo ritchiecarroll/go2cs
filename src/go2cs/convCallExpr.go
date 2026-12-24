@@ -335,6 +335,11 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		return converted
 	}
 
+	// A conversion between a type parameter constrained to a func type and that func type (funcTypeParams.go).
+	if converted, ok := v.convFuncTypeParamConversion(callExpr); ok {
+		return converted
+	}
+
 	// The untyped nil converted to a func-type literal, `(func(int) int)(nil)`, is the typed nil of that delegate.
 	if converted, ok := v.funcTypeNilConversion(callExpr); ok {
 		return converted
