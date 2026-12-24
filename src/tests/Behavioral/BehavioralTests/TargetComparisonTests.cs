@@ -988,6 +988,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckDescriptorCarrierFieldName() => CheckTarget("DescriptorCarrierFieldName");
 
     [TestMethod]
+    public void CheckDigitPathElement() => CheckTarget("DigitPathElement");
+
+    [TestMethod]
     public void CheckDirectBoxReceiverPassedWhole() => CheckTarget("DirectBoxReceiverPassedWhole");
 
     [TestMethod]

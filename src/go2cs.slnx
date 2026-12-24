@@ -431,6 +431,11 @@
     <Project Path="tests/Behavioral/DefinedArrayConversion/DefinedArrayConversion.csproj" />
     <Project Path="tests/Behavioral/DefinedTypeChain/DefinedTypeChain.csproj" />
     <Project Path="tests/Behavioral/DefinedPlainCompare/DefinedPlainCompare.csproj" />
+    <Project Path="tests/Behavioral/DigitPathElement/DigitPathElement.csproj" />
+    <Project Path="tests/Behavioral/DigitPathElement/3d-tiles/DigitPathElement.3d-tiles.csproj" />
+    <Project Path="tests/Behavioral/DigitPathElement/42wim/httpsig/DigitPathElement.42wim.httpsig.csproj" />
+    <Project Path="tests/Behavioral/DigitPathElement/7z/DigitPathElement.7z.csproj" />
+    <Project Path="tests/Behavioral/DigitPathElement/9fans.net/acme/DigitPathElement.9fans.net.acme.csproj" />
     <Project Path="tests/Behavioral/DotImportVariableAssign/DotImportVariableAssign.csproj" />
     <Project Path="tests/Behavioral/DotImportVariableAssign/lib/DotImportVariableAssign.lib.csproj" />
     <Project Path="tests/Behavioral/EmbedAtTwoDepths/EmbedAtTwoDepths.csproj" />
