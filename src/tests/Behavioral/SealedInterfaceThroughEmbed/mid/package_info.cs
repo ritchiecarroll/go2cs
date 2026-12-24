@@ -41,8 +41,11 @@ using static go.SealedInterfaceThroughEmbed.mid_package;
 [assembly: GoForeignPromotion(typeof(inner), "seal", "V")]
 [assembly: GoImplement<Mid, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Pointer = true)]
 [assembly: GoImplement<Mid, go.SealedInterfaceThroughEmbed.lib_package.Sealed>]
+[assembly: GoImplement<OpenBox, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Promoted = true)]
+[assembly: GoImplement<SealedBox, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Promoted = true)]
 [assembly: GoImplement<Twice, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Pointer = true)]
 [assembly: GoImplement<Twice, go.SealedInterfaceThroughEmbed.lib_package.Sealed>]
+[assembly: GoImplement<holdsSealed, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Promoted = true)]
 [assembly: GoImplement<inner, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Pointer = true)]
 [assembly: GoImplement<inner, go.SealedInterfaceThroughEmbed.lib_package.Sealed>]
 // </InterfaceImplementations>
@@ -58,7 +61,7 @@ using static go.SealedInterfaceThroughEmbed.mid_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("mid.go", "mid.cs", "ABMegoI=")]
+[assembly: GoPositionMap("mid.go", "mid.cs", "ABMegoIACQ4=")]
 // </GoSourcePositionMaps>
 
 namespace go.SealedInterfaceThroughEmbed;
@@ -73,8 +76,11 @@ public static partial class mid_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct holdsSealed {}
     internal partial struct inner {}
     public partial struct Mid {}
+    public partial struct OpenBox {}
+    public partial struct SealedBox {}
     public partial struct Twice {}
     // </TypeAccessibility>
 

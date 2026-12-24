@@ -22,4 +22,18 @@ public static bool IsSealed(any value) {
     return ok;
 }
 
+partial struct holdsSealed {
+    /*embed*/ public go.SealedInterfaceThroughEmbed.lib_package.Sealed Sealed;
+}
+partial struct SealedBox {
+    /*embed*/ internal holdsSealed holdsSealed;
+}
+
+public static SealedBox NewSealedBox(lib.Sealed @sealed) { return new SealedBox(new holdsSealed(@sealed)); }
+
+partial struct OpenBox {
+    public slice<byte> Data;
+    /*embed*/ public go.SealedInterfaceThroughEmbed.lib_package.Sealed Sealed;
+}
+
 } // end mid_package

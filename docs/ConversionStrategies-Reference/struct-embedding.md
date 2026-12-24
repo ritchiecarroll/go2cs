@@ -970,6 +970,10 @@ the names alone say the same. Where the rival is this package's own method from 
 with `func (value) seal() string`), it is recorded too, and `this.value.seal()` is called. The struct's forwarder of that
 name is this package's method, so lib's gets none.
 
+A pair that needs a record for one method records each of its embedded interfaces' methods too, so that it is written whole:
+`struct{ lib.M; lib.Sealed }` meets lib's interface over `mark` and `seal` with `M`'s `mark` and with the `seal` of the value
+in `Sealed`.
+
 The entry golib reads for an assertion that has no record (`seal(this own)`, in the class beside the implementation) has
 the bare name too. It is written unless another method of that name can come from this package or from another package's
 interface (`ForeignPromotions.NameHasRival`): golib calls a method by its name, so with both it could call the wrong one.
@@ -997,6 +1001,11 @@ type is the usual option, and its method is called on the function:
 ```csharp
 [assembly: GoForeignPromotion(typeof(holder), "describe", "Holder", Forwarded = true)]
 ```
+
+The same record serves a method of an interface below that field: `type Outer struct{ inner }` over `type inner struct{ I }`
+in lib. There `Outer` implements lib's interface in C#, and that is what the adapter of `type T struct{ lib.Outer }` calls:
+`((I)value.Outer).m()`, or `value.Outer.m()` where lib does not export the interface. A method `m` that `T` has of its own is
+this package's, so Go calls it through this package's interfaces only. Row `SealedInterfaceThroughEmbed`, beside.go.
 
 **A type assertion finds the type too.** `lib.IsSealed(w)`, where `func IsSealed(v any) bool { _, ok := v.(Sealed); return ok }`,
 is true in Go for `type W struct{ lib.V }`, though no conversion in either package says so. The run-time search for `W`'s

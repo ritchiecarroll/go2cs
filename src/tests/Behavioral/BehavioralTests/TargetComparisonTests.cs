@@ -4039,6 +4039,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckSameNamedPackageAliases() => CheckTarget("SameNamedPackageAliases");
 
     [TestMethod]
+    public void CheckSameNameWrapperHiddenMethod() => CheckTarget("SameNameWrapperHiddenMethod");
+
+    [TestMethod]
     public void CheckSamePackageImplementNoWitness() => CheckTarget("SamePackageImplementNoWitness");
 
     [TestMethod]

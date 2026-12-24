@@ -155,7 +155,7 @@ func sealedPairIsCallable(source types.Type, target *types.Named, current *types
 			continue
 		}
 
-		if types.IsInterface(met.Signature().Recv().Type()) && !embeddedInterfaceMethodNeedsRecord(source, met, current) {
+		if types.IsInterface(met.Signature().Recv().Type()) && !slices.ContainsFunc(promotions, func(promotion foreignUnexportedPromotion) bool { return promotion.promoted == met }) {
 			// Beside a method of another embed, go2cs-gen does not forward this one to the interface field that has it.
 			return false
 		}
