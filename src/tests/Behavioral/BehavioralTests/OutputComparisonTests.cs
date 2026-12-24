@@ -26,6 +26,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckAdapterNameInterfaceCollision() => CheckTarget("AdapterNameInterfaceCollision");
 
     [TestMethod]
+    public void CheckAdapterOfReservedNamePackage() => CheckTarget("AdapterOfReservedNamePackage");
+
+    [TestMethod]
     public void CheckAdapterOfSameNamePackage() => CheckTarget("AdapterOfSameNamePackage");
 
     [TestMethod]

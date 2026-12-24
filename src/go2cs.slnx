@@ -279,6 +279,11 @@
   </Folder>
   <Folder Name="/tests/" />
   <Folder Name="/tests/behavioral/">
+    <Project Path="tests/Behavioral/AdapterOfReservedNamePackage/AdapterOfReservedNamePackage.csproj" />
+    <Project Path="tests/Behavioral/AdapterOfReservedNamePackage/encoders/builtin/AdapterOfReservedNamePackage.encoders.builtin.csproj" />
+    <Project Path="tests/Behavioral/AdapterOfReservedNamePackage/encoders/event/AdapterOfReservedNamePackage.encoders.event.csproj" />
+    <Project Path="tests/Behavioral/AdapterOfReservedNamePackage/encoders/slice/AdapterOfReservedNamePackage.encoders.slice.csproj" />
+    <Project Path="tests/Behavioral/AdapterOfReservedNamePackage/token/AdapterOfReservedNamePackage.token.csproj" />
     <Project Path="tests/Behavioral/AdapterOfSameNamePackage/AdapterOfSameNamePackage.csproj" />
     <Project Path="tests/Behavioral/AdapterOfSameNamePackage/aws/http/AdapterOfSameNamePackage.aws.http.csproj" />
     <Project Path="tests/Behavioral/AdapterOfSameNamePackage/client/AdapterOfSameNamePackage.client.csproj" />

@@ -372,7 +372,9 @@ reference), the converting package records `GoImplement<os_package.File, io_pack
 interface otherwise compose a single colliding class — math/big records both `bytes.Reader` and
 `strings.Reader` against `io.ByteScanner` (CS0102/CS0111/CS8646 ×8). The local VALUE adapters for
 foreign structs qualify the same way (`syscall_ΔSignalᴠΔSignal`); a LOCAL delegate's value adapter
-stays bare (`funcValueᴠValue`). Forwarding decisions come from **metadata** — the compiled foreign
+stays bare (`funcValueᴠValue`). `{pkg}` is the Go name as it stands in the package's class: for
+`github.com/nats-io/nats.go/encoders/builtin` it is `builtin_JsonEncoderжEncoder`, though a bare use of that
+package reads `Δbuiltin` (row `AdapterOfReservedNamePackage`). Forwarding decisions come from **metadata** — the compiled foreign
 assembly exposes every converter and sibling-generator form as real symbols, so an extension on
 `ж<T>` binds the box (`m_box.Read(p)`) and everything else binds the deref'd value
 (`m_box.Value.M()`, ref extensions bind through the ref-returning `Value`). No deref-COPY fallback
