@@ -117,6 +117,7 @@ func main() {
 	twoNames(nm, nc)
 	nilWords(p, m, c, f)
 	stored(m, nm, c, f)
+	uintptrWords(p, m, c, f)
 }
 
 // packed hands a word loaded from a variable back through a header, under the value's own type and under another of the same
