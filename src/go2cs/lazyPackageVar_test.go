@@ -15,7 +15,11 @@
 package main
 
 import (
+	"go/ast"
 	"go/build"
+	"go/parser"
+	"go/token"
+	"go/types"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -579,5 +583,115 @@ func TestLazyPackageVarRefusesByName(t *testing.T) {
 				t.Errorf("the refused file fails the run, named; droppedFileError returned:\n%v", err)
 			}
 		})
+	}
+}
+
+type lazyVarImporter map[string]*types.Package
+
+func (i lazyVarImporter) Import(path string) (*types.Package, error) { return i[path], nil }
+
+// TestLazyPackageVarAllowsAFunctionsPC pins rule 6: internal/abi's two FuncPC intrinsics over a function named directly
+// may be computed on the first read, and nothing else that looks like them may.
+func TestLazyPackageVarAllowsAFunctionsPC(t *testing.T) {
+	fset := token.NewFileSet()
+
+	check := func(path, source string, importer types.Importer) (*types.Package, *ast.File, *types.Info) {
+		file, err := parser.ParseFile(fset, path+".go", source, 0)
+
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		info := &types.Info{Types: map[ast.Expr]types.TypeAndValue{}, Uses: map[*ast.Ident]types.Object{}, Selections: map[*ast.SelectorExpr]*types.Selection{}}
+		pkg, err := (&types.Config{Importer: importer}).Check(path, fset, []*ast.File{file}, info)
+
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		return pkg, file, info
+	}
+
+	const intrinsics = "package abi\n\nfunc FuncPCABI0(f any) uintptr { return 0 }\n\nfunc FuncPCABIInternal(f any) uintptr { return 0 }\n\nfunc Other(f any) uintptr { return 0 }\n"
+
+	abi, _, _ := check("internal/abi", intrinsics, nil)
+	lookalike, _, _ := check("example.com/abi", intrinsics, nil)
+
+	pkg, file, info := check("example.com/pcs", `package pcs
+
+import (
+	"example.com/abi"
+	real "internal/abi"
+)
+
+func f() {}
+
+var value = f
+
+var internal = real.FuncPCABIInternal(f)
+var abi0 = real.FuncPCABI0((f))
+var ofVar = real.FuncPCABIInternal(value)
+var other = real.Other(f)
+var notReal = abi.FuncPCABIInternal(f)
+`, lazyVarImporter{"internal/abi": abi, "example.com/abi": lookalike})
+
+	want := map[string]bool{"internal": true, "abi0": true, "ofVar": false, "other": false, "notReal": false}
+	seen := 0
+
+	for _, decl := range file.Decls {
+		gen, ok := decl.(*ast.GenDecl)
+
+		if !ok || gen.Tok != token.VAR {
+			continue
+		}
+
+		spec := gen.Specs[0].(*ast.ValueSpec)
+		allowed, named := want[spec.Names[0].Name]
+
+		if !named {
+			continue
+		}
+
+		seen++
+
+		var deps []*types.Var
+
+		if refusal := lazyInitializerRefusal(info, pkg.Scope(), spec.Values[0], &deps); (refusal == "") != allowed {
+			t.Errorf("%s: allowed = %v, want %v (%q)", spec.Names[0].Name, refusal == "", allowed, refusal)
+		}
+	}
+
+	if seen != len(want) {
+		t.Errorf("read %d of %d vars", seen, len(want))
+	}
+}
+
+// TestRuntimeChannelPCsAreBuiltOnFirstRead reads the corpus: runtime's static constructor must not compute a function's
+// PC. The first one a Native AOT program computes builds .NET's table of every method the program can reflect on, which
+// cost each converted program most of its start (J98).
+func TestRuntimeChannelPCsAreBuiltOnFirstRead(t *testing.T) {
+	for _, target := range []string{"windows", "linux", "darwin"} {
+		dir := filepath.Join("..", "core", "runtime", target)
+		selectSource, err := os.ReadFile(filepath.Join(dir, "select.cs"))
+
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		packageInit, err := os.ReadFile(filepath.Join(dir, PackageInitFileName))
+
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		for _, name := range []string{"chansendpc", "chanrecvpc"} {
+			if holder := "[GoLazy] partial class lazyᴛ" + name + " "; !strings.Contains(string(selectSource), holder) {
+				t.Errorf("%s/select.cs lacks %q", target, holder)
+			}
+
+			if strings.Contains(string(packageInit), "initᴛ"+name+"()") {
+				t.Errorf("%s/%s computes %s at start", target, PackageInitFileName, name)
+			}
+		}
 	}
 }

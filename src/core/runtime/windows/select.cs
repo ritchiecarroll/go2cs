@@ -22,10 +22,8 @@ partial struct scase {
     internal @unsafe.Pointer elem; // data element
 }
 
-internal static uintptr chansendpc;
-internal static void initᴛchansendpc() { chansendpc = abi.FuncPCABIInternal(chansend); }
-internal static uintptr chanrecvpc;
-internal static void initᴛchanrecvpc() { chanrecvpc = abi.FuncPCABIInternal(chanrecv); }
+[GoLazy] partial class lazyᴛchansendpc { internal static uintptr chansendpc = abi.FuncPCABIInternal(chansend); }
+[GoLazy] partial class lazyᴛchanrecvpc { internal static uintptr chanrecvpc = abi.FuncPCABIInternal(chanrecv); }
 
 internal static void selectsetpc(ref uintptr pc) {
     pc = sys.GetCallerPC();

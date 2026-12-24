@@ -9,7 +9,5 @@ namespace go;
 partial class runtime_package {
     static runtime_package() {
         initᴛitabTable();
-        initᴛchansendpc();
-        initᴛchanrecvpc();
     }
 } // end runtime_package

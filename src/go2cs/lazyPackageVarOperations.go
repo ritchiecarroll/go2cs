@@ -27,7 +27,7 @@ import (
 // read, exactly once; package_init.cs does not call it. A use site reads exactly as it did.
 //
 // WHICH VARS (collectLazyPackageVars): an ELIGIBLE initializer has a value that cannot depend on when it is computed and
-// a computation nothing can observe (lazyInitializerRefusal states the five rules), and of the eligible vars a var is
+// a computation nothing can observe (lazyInitializerRefusal states the six rules), and of the eligible vars a var is
 // lazy when its initializer has at least lazyPackageVarNodeFloor nodes, or it reads a lazy var (closure: an eager reader
 // would build the lazy var at class init and undo it), or it is an EXPORTED var a lazy initializer reads (it then needs
 // its initial-value snapshot, below). A var whose address is taken is built lazily with its box in the holder, so `&X`
@@ -35,10 +35,15 @@ import (
 //
 // lazyPackageVars lists vars that MUST be lazy whatever their size (COORD's ruling (A): runtime's malloc dispatch
 // tables, read only behind a const-false gate); a listed var the predicate refuses is refused by name at its declaration.
+// runtime's chansendpc and chanrecvpc are small, but only the race detector's code reads them, and a function's PC is
+// read off its delegate's Method: the first such read in a Native AOT program builds .NET's table of every method the
+// program can reflect on, which was most of the start of a program that does nothing (J98).
 var lazyPackageVars = map[string]map[string]bool{
 	"runtime": {
 		"mallocScanTable":   true,
 		"mallocNoScanTable": true,
+		"chansendpc":        true,
+		"chanrecvpc":        true,
 	},
 }
 
@@ -291,7 +296,8 @@ func collectLazyPackageVars(fset *token.FileSet, pkg *types.Package, info *types
 // whose body does not run when it is made); (2) composite literals and &T{...} allocations of eligible parts; (3)
 // conversions and operators over eligible operands; (4) reads of same-package vars that are themselves eligible and never
 // mutated (collectLazyPackageVars checks deps; an exported one is read through its initial-value snapshot); (5) slices
-// with constant bounds of such a var (slicing aliases, so it is the same alias whenever it is taken). Everything else
+// with constant bounds of such a var (slicing aliases, so it is the same alias whenever it is taken); (6) the entry PC of
+// a function named directly (isFuncPCOfPackageFunc). Everything else
 // refuses: a call, an imported package's var, an index or a dereference (each copies a value as it is at that moment), a
 // method value (it binds its receiver now), a channel receive, a type assertion.
 func lazyInitializerRefusal(info *types.Info, scope *types.Scope, expr ast.Expr, deps *[]*types.Var) string {
@@ -379,6 +385,10 @@ func lazyInitializerRefusal(info *types.Info, scope *types.Scope, expr ast.Expr,
 			return lazyInitializerRefusal(info, scope, node.Args[0], deps)
 		}
 
+		if isFuncPCOfPackageFunc(info, node) {
+			return ""
+		}
+
 		return "its initializer makes a call, which would run on the first read instead of at init"
 	case *ast.SliceExpr:
 		for _, bound := range []ast.Expr{node.Low, node.High, node.Max} {
@@ -401,6 +411,32 @@ func lazyInitializerRefusal(info *types.Info, scope *types.Scope, expr ast.Expr,
 	}
 
 	return fmt.Sprintf("its initializer is an expression of kind %T", expr)
+}
+
+// isFuncPCOfPackageFunc reports whether call is internal/abi's FuncPCABI0 or FuncPCABIInternal over a function named
+// directly. The compiler answers those two itself (they are intrinsics): the function's entry address, a constant of the
+// linked program, so the call is the same whenever it runs.
+func isFuncPCOfPackageFunc(info *types.Info, call *ast.CallExpr) bool {
+	selector, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr)
+
+	if !ok || len(call.Args) != 1 {
+		return false
+	}
+
+	callee, ok := info.Uses[selector.Sel].(*types.Func)
+
+	if !ok || callee.Pkg() == nil || callee.Pkg().Path() != "internal/abi" || (callee.Name() != "FuncPCABI0" && callee.Name() != "FuncPCABIInternal") {
+		return false
+	}
+
+	argument, ok := ast.Unparen(call.Args[0]).(*ast.Ident)
+
+	if !ok {
+		return false
+	}
+
+	_, ok = info.Uses[argument].(*types.Func)
+	return ok
 }
 
 // packageVarMutations finds the package vars the package ASSIGNS (assignment, increment, range assignment) or takes the
