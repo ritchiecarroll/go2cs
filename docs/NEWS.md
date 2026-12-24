@@ -40,9 +40,9 @@ release.
   `github.com/json-iterator/go` runs with reflect2 as its authors publish it.
   All of the 25 most used Go modules build whole, and 98 percent of their own tests give Go's answer (measured on Linux).
   [More](news/release-1-26-12-1.md#go-code-that-did-not-build).
-- **More wrong results with no error are fixed.** Copies of arrays, constant arithmetic, arithmetic on a masked
-  shift, the order of assignments, type assertions, struct and pointer comparison, map keys and embedded methods now
-  follow Go.
+- **More wrong results with no error are fixed.** Copies of arrays, slice expressions with three indexes, constant
+  arithmetic, arithmetic on a masked shift, the order of assignments, type assertions, struct and pointer comparison, map
+  keys and embedded methods now follow Go.
   [The list](news/release-1-26-12-1.md#wrong-results-with-no-error-now-gos) shows the code each one is about, so you can
   see whether your program was affected.
 - **Programs start and stop as in Go.** Packages initialize in Go's order before `main`. A program whose goroutines are
@@ -52,7 +52,8 @@ release.
   `unsafe.Slice`, and slice and string headers. [More](news/release-1-26-12-1.md#reflect-and-unsafe-now-gos).
 - **Much more Go code builds**: generic code with method constraints, methods promoted through several embedded types,
   types that share a name with a .NET type, `append` to a slice type of your own, and more forms of `defer`, `go` and
-  `select`. Kubernetes' client-go, zap, grpc and go-toml are among the modules these shapes come from.
+  `select`. Kubernetes' client-go, the AWS SDK v2, zap, grpc, go-toml, bbolt, fiber and miekg/dns are among
+  the modules these shapes come from.
   [More](news/release-1-26-12-1.md#go-code-that-did-not-build).
 - **cgo packages build their own C code.** `go2cs -cgo` compiles the C functions in a preamble and a package's `.c` files,
   and converts together with the rest of a module. [More](news/release-1-26-12-1.md#cgo).

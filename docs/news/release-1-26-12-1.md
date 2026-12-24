@@ -146,6 +146,22 @@ well-known modules.
   <!-- Train 39 merges 97b55cb16e (row 147), 2daf4e58c4 (rows 113 and 114), f5203888e9 (rows 115 to 117), 4d84027805
        (row 152) and c290093882, a4a7427bb0, 632af3f913 (rows 54, 39 and 70). new(T) and a store: merge ff9c278d92 (row
        355); row GenericArrayTypeArgZero; the published 1.26.11.1 shares the array (probe foldcopy, linux, 2026-12-23). -->
+- **In generic code, the address of a slice element is the element's own.** It was the address of a copy, so a write was lost:
+
+  <!-- illustration: the shape of row TypeParamSliceElementAddress -->
+  ```go
+  func set[S ~[]E, E any](s S, v E) {
+      p := &s[1]
+      *p = v // lost, now written into s as in Go
+  }
+  ```
+
+  It happened where the slice itself is a type parameter, `S ~[]E`, for a plain `[]int` too. With
+  `func set[E any](s []E, v E)` the write was kept.
+  <!-- Train 39, merge ad7688a294 (row 367, claude/c1-typeparam-element-address c031807c27); row
+       TypeParamSliceElementAddress. The published 1.26.11.1 loses the write, and keeps it with []E (probe sliceset, linux,
+       2026-12-24). The same commit cures &s[1][2] and &s[1].N, which do not build there in the programs tried (CS0103 in
+       probe slicecell, CS0234 in slicefield, whose constraint names a type of the package). -->
 - **Addresses of fields, constants and loop variables are Go's.** Taking the address of a field reached through a
   pointer (`&r.e.f` through an embedded `*E`) addresses the field itself, so writes through it are kept, and a call of
   a pointer method on a captured struct, or on a parenthesized operand, works on the variable, not on a copy. An
@@ -793,6 +809,23 @@ These are for code that uses `reflect` or `unsafe`. Most of them gave another an
        behavioral UnsafePointerReceiverOutlives; unit TestReceiverPointerEmitsItsBoxAtEveryUse; GolibTests
        ReflectOffsetResolutionTests. The text: ConversionStrategies-Reference/pointers.md, "A pointer receiver
        inside its own method"; DESIGN-interior-pointer-root.md 10.12's dated line. -->
+- **`reflect.Select` sees a channel of a type of your own.** With `type ticks chan int` and a value waiting in `c`:
+
+  <!-- illustration: the shape of row ReflectDefinedFuncAndChan -->
+  ```go
+  i, v, ok := reflect.Select([]reflect.SelectCase{
+      {Dir: reflect.SelectRecv, Chan: reflect.ValueOf(c)},
+      {Dir: reflect.SelectDefault},
+  }) // always chose the default
+  ```
+
+  Without a default the program ended with `all goroutines are asleep - deadlock!`. A `chan int` was right.
+  <!-- Train 39, 94a0ae729c (row 372, C1); row ReflectDefinedFuncAndChan. The published 1.26.11.1 gives both (probes
+       rselect and rselect2, linux, 2026-12-24). -->
+- **`Slice` and `Slice3` of a `reflect.Value` keep the type of the slice.** For `type list []int`, `v.Slice(0, 2)` was a
+  plain `[]int` without the methods of `list`. `PkgPath` of a struct type without a name is empty, where it was `main`.
+  <!-- Train 39, f7286b9dca (row 369, C1), row ReflectSliceKeepsDefinedType, and 94a0ae729c (row 372). The published 1.26.11.1
+       gives both (probe rslice, linux, 2026-12-24). -->
 - **An interface type implements another interface that asks for its methods.**
 
   <!-- illustration: the shape of row ReflectConvertAssignable -->
@@ -1263,6 +1296,9 @@ group, which go2cs refuses by name.
        so the second callee's site was attached to the first callee's interceptor; it now keys on the method's
        documentation-comment id. GenTests SameNamedMethodsOfTwoReceiversGetTwoInterceptors (red at the base: one
        body for two receivers) and behavioral LiteralInterceptorSameNamedMethods (red at the base: CS9144). -->
+- **`defer close(c)` and `go close(c)` build** when `c` has a channel type of your own.
+  <!-- Train 39, 7d974abfd7 (row 370, C1). The published 1.26.11.1 stops with CS0839 (probe deferclose, linux,
+       2026-12-24). -->
 
 **Modules.**
 
@@ -1298,6 +1334,19 @@ group, which go2cs refuses by name.
        UntypedConstUnsignedContext and AdapterStructSideCollision. The published 1.26.11.1 stops with CS0266 (probe mask,
        and fiber v2.52.16 itself, linux, 2026-12-23). A small fiber service prints what Go prints (probe rfiber, and P5,
        20261223T211744Z). -->
+- **The AWS SDK for Go, version 2, builds and runs.** A program that uses its `config`, `credentials` and `service/s3`
+  packages converts whole and prints what Go prints. The SDK has two packages named `http` that each have a type
+  `ResponseError`, and go2cs took one for the other.
+  <!-- Train 39, d91601a0bd (row 373, C5); row AdapterOfSameNamePackage. The program and its reading are C5's. The
+       published 1.26.11.1 does not build the SDK (CS0412 and CS1628 in a program over feature/ec2/imds, probe rimds,
+       linux, 2026-12-24). -->
+- **`github.com/hashicorp/go-hclog` builds and runs.** Its `ExcludeFuncs` is a slice of functions that take `...any`.
+  <!-- Train 39, ca098518bb (row 375, P1). The published 1.26.11.1 stops with CS0051, CS0102 and CS0106 for v1.6.3 (probe
+       rhclog, linux, 2026-12-24). -->
+- **`github.com/cenkalti/backoff/v5` can be called with a function literal**, as in
+  `backoff.Retry(ctx, func() (*answer, error) { … })`.
+  <!-- Train 39, ca098518bb (row 375, P1). The published 1.26.11.1 stops with CS0411 for v5.0.3 (probe rbackoff, linux,
+       2026-12-24). -->
 - **`google.golang.org/grpc` builds in two more places**: its health package, where a function literal returns the
   results of a call with other result types, and its xds client, where two imported packages named `status` each keep
   their own type. grpc's test projects compile too.
@@ -2332,10 +2381,10 @@ changes the announcement names.
      that cure a defect made in this cycle, move cited lines, regenerate output or change only the project's own tests
      and publishing scripts have no row.
      2026-12-23 (C2), the merges after dd13a45f23: rows 326, 329, 338, 339, 341, 344, 345, 349, 351,
-     354 to 357, 361 and 365 have a line.
-     Rows 318 to 322, 324, 325, 327, 328, 332 to 337, 340, 342, 343, 346, 350, 358 to 360, 362 and 363 cure
-     defects of this cycle (337: go.arrays is not in 1.26.11.1); 323, 330, 331, 347, 348, 352, 353 and 364 are documents and
-     goldens. -->
+     354 to 357, 361, 365 to 367, 369, 370 and 372 to 375 have a line (366 with 354).
+     Rows 318 to 322, 324, 325, 327, 328, 332 to 337, 340, 342, 343, 346, 350, 358 to 360, 362, 363 and 376 cure
+     defects of this cycle (337: go.arrays is not in 1.26.11.1); 323, 330, 331, 347, 348, 352, 353, 364, 368 and 371 are
+     documents and goldens. -->
 
 ### Package initialization
 
@@ -2433,6 +2482,7 @@ changes the announcement names.
 | ff9c278d92 | In a generic function, `p := new(T)` with `*p = v` copies an array, or a struct holding one. |
 | f0dfe32cc0 | `a[low:high:max]` of a defined slice type shares the elements of `a` and keeps its type, where it was a copy of the plain slice type. |
 | 492965cb64 | An unnamed struct over a type declared in a function belongs to that function, where two functions with a local type of one name shared one. |
+| ad7688a294 | In a generic function over `S ~[]E`, `&s[i]` is the address of the element, where it was the address of a copy. |
 
 ### `reflect` and `unsafe`
 
@@ -2469,6 +2519,8 @@ changes the announcement names.
 | 1a4c73910b | `reflect`: an interface type implements, and is assignable and convertible to, another interface whose methods it has. |
 | 9728fb225f | `reflect`'s `FieldByNameFunc` finds a field, where it always panicked. |
 | 9553e509f5 | An `unsafe.Pointer` read out of a variable of a type defined over `uintptr` is the variable's value, not its address. |
+| 94a0ae729c | `reflect.Select` receives from and sends to a channel of a defined type, where it took it for a nil channel; `PkgPath` of an unnamed struct type is empty. |
+| f7286b9dca | `Slice` and `Slice3` of a `reflect.Value` keep a defined slice type. |
 
 ### Go's order of evaluation
 
@@ -2577,6 +2629,9 @@ changes the announcement names.
 | b92a06feba | A struct that embeds a pointer to a struct named like the interface below it, as miekg/dns's `Transfer` does, has the interface's methods. |
 | 6a445f188d | A type defined over an array of pointers builds when the struct they point at holds an array. |
 | 9da72a6efc | Arithmetic around a shift by a named constant takes the type of the place it is stored in; a loop whose condition takes the address of its variable builds; an import named `any`, `array` or `slice` builds; two packages of one name with types of one name can both be passed as an interface, also when one is the standard library's. |
+| 7d974abfd7 | `defer close(c)` and `go close(c)` with a defined channel type build. |
+| d91601a0bd | Two packages of one name that each have a type of one name are told apart when a pointer becomes an interface, as in the AWS SDK for Go v2. |
+| ca098518bb | A defined slice of variadic functions builds, as in hashicorp/go-hclog, and a function literal passed for a generic function type gives the type argument, as in cenkalti/backoff v5. |
 
 ### Code that reads closer to Go
 
