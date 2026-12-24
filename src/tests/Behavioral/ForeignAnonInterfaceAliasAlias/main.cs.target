@@ -55,10 +55,10 @@ internal static Messager pick(bool first, Messager a, Messager b) {
 
 internal static @string kind(any v) {
     switch (v.type()) {
-    case Pair vΔ1: {
+    case {} ΔvΔ1 when ΔvΔ1._<Pair>(out var vΔ1): {
         return "pair "u8 + vΔ1.Message();
     }
-    case Messager vΔ1: {
+    case {} ΔvΔ1 when ΔvΔ1._<Messager>(out var vΔ1): {
         return "messager "u8 + vΔ1.Message();
     }
     case null: {
