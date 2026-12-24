@@ -1877,6 +1877,7 @@
     <Project Path="tests/Behavioral/ReflectArrayTypeArgField/lib/ReflectArrayTypeArgField.lib.csproj" />
     <Project Path="tests/Behavioral/ReflectAssignabilityNamed/ReflectAssignabilityNamed.csproj" />
     <Project Path="tests/Behavioral/ReflectBridgeClosure/ReflectBridgeClosure.csproj" />
+    <Project Path="tests/Behavioral/ReflectCallChanDir/ReflectCallChanDir.csproj" />
     <Project Path="tests/Behavioral/ReflectChanDirection/ReflectChanDirection.csproj" />
     <Project Path="tests/Behavioral/ReflectChanNarrowing/ReflectChanNarrowing.csproj" />
     <Project Path="tests/Behavioral/ReflectConvertAssignable/ReflectConvertAssignable.csproj" />

@@ -2748,6 +2748,37 @@ public static partial class GoReflect
     }
 
     /// <summary>
+    /// The channel direction of each parameter the func value <paramref name="func"/> is called with, a method's that is
+    /// bound to its receiver too: <see cref="GoChanDir.Both"/> for one that takes no direction. Null when they are not
+    /// known, as of a func literal, which has no record.
+    /// </summary>
+    public static GoChanDir[]? CalleeChanDirs(Delegate func)
+    {
+        Delegate callee = GoFuncPair.Underlying(func);
+        MethodInfo method = s_boundMethods.TryGetValue(callee, out MethodInfo? bound) ? bound : callee.Method;
+        MethodInfo recorded = recordedMethod(method);
+        GoChanDir[]? dirs = MethodSigChanDirs(method).ins ?? MethodSigChanDirs(recorded).ins;
+
+        // A declared func or method, and an interface's, has a record when one of its channels has a direction. The class of
+        // a package is static; a lambda's, and an adapter's, is not.
+        if (dirs is null && recorded.DeclaringType is not ({ IsAbstract: true, IsSealed: true } or { IsInterface: true }) ||
+            func.GetType().GetMethod("Invoke") is not { } invoke)
+        {
+            return null;
+        }
+
+        GoChanDir[] known = dirs is null ? new GoChanDir[invoke.GetParameters().Length] : [.. alignToEnd(dirs, invoke.GetParameters().Length)];
+
+        for (int i = 0; i < known.Length; i++)
+        {
+            if (known[i] == GoChanDir.Unstamped)
+                known[i] = GoChanDir.Both;
+        }
+
+        return known;
+    }
+
+    /// <summary>
     /// The channel directions of the <paramref name="index"/>'th method of <paramref name="t"/>'s method
     /// set — <see cref="FuncChanDirs"/> for the func type <c>reflect.Type.Method(i).Type</c> reports, which
     /// is built from the method table (receiver included, so indices are <c>In(i)</c>'s).

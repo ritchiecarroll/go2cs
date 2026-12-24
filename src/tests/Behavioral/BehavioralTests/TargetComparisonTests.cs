@@ -3718,6 +3718,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckReflectBridgeClosure() => CheckTarget("ReflectBridgeClosure");
 
     [TestMethod]
+    public void CheckReflectCallChanDir() => CheckTarget("ReflectCallChanDir");
+
+    [TestMethod]
     public void CheckReflectChanDirection() => CheckTarget("ReflectChanDirection");
 
     [TestMethod]
