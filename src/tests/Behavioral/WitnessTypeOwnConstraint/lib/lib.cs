@@ -139,6 +139,26 @@ public static any ViaAlias<S, SΔBoth, SΔLabeler>(S x)
     where SΔLabeler : struct, LabelerΔshape<S>
 { return Ꮡ(new Holder<S, SΔLabeler>(s: [x])); }
 
+public static bool IsAlias<S, SΔBoth, SΔLabeler>(any v)
+    where SΔBoth : struct, BothΔshape<S>
+    where SΔLabeler : struct, LabelerΔshape<S>
+{
+    var (_, ok) = v._<ж<Holder<S, SΔLabeler>>>(ᐧ);
+    return ok;
+}
+
+public static @string Kind<S, SΔBoth, SΔLabeler>(any v)
+    where SΔBoth : struct, BothΔshape<S>
+    where SΔLabeler : struct, LabelerΔshape<S>
+{
+    switch (v.type()) {
+    case ж<Holder<S, SΔLabeler>>: {
+        return "holder";
+    }}
+
+    return "other";
+}
+
 public static any ViaIndex<S, SΔBoth, SΔLabeler>(S x)
     where SΔBoth : struct, BothΔshape<S>
     where SΔLabeler : struct, LabelerΔshape<S>

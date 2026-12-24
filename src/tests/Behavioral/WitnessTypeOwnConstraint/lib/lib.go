@@ -79,4 +79,18 @@ type Index[S Labeler] = map[string]*Holder[S]
 
 func ViaAlias[S Both](x S) any { return &Alias[S]{s: []S{x}} }
 
+// IsAlias and Kind name the alias in an assertion and a case alone.
+func IsAlias[S Both](v any) bool {
+	_, ok := v.(*Alias[S])
+	return ok
+}
+
+func Kind[S Both](v any) string {
+	switch v.(type) {
+	case *Alias[S]:
+		return "holder"
+	}
+	return "other"
+}
+
 func ViaIndex[S Both](x S) any { return Index[S]{"k": {s: []S{x}}} }

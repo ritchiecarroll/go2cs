@@ -54,6 +54,11 @@ func name(x any) string {
 	return fmt.Sprintf("unknown %T", x)
 }
 
+// own is this package's alias of lib's type.
+type own[S lib.Labeler] = lib.Holder[S]
+
+func viaOwn[S lib.Labeler](x S) any { return &own[S]{} }
+
 func main() {
 	// Nothing names the type before the assertion: a second C# type for it was a silent false.
 	var a any = lib.Hold(tag{1}, tag{0}, tag{3})
@@ -78,6 +83,8 @@ func main() {
 	fmt.Println(name(lib.ViaAlias(tag{6})))
 	index, ok := lib.ViaIndex(tag{7}).(map[string]*lib.Holder[tag])
 	fmt.Println(ok, len(index))
+	_, ok = viaOwn(tag{8}).(*lib.Holder[tag])
+	fmt.Println(ok, lib.IsAlias[tag](a), lib.IsAlias[tag](8), lib.Kind[tag](viaOwn(tag{9})), lib.Kind[tag](nil))
 
 	inPlace()
 	forwards()

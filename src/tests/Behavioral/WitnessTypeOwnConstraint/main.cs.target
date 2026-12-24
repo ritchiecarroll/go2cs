@@ -69,6 +69,11 @@ internal static @string name(any x) {
 
     return fmt.Sprintf("unknown %T"u8, x);
 }
+// type own[S lib.Labeler] = lib.Holder[S]
+
+internal static any viaOwn<S, SΔLabeler>(S x)
+    where SΔLabeler : struct, lib.LabelerΔshape<S>
+{ return Ꮡ(new lib.Holder<S, SΔLabeler>()); }
 
 internal static partial void main() {
     any a = lib.Hold<tag, lib.BothΔshapeDyn<tag>, lib.LabelerΔshapeDyn<tag>>(new tag(1), new tag(0), new tag(3)).OrTypedNil();
@@ -93,6 +98,8 @@ internal static partial void main() {
     fmt.Println(name(lib.ViaAlias<tag, lib.BothΔshapeDyn<tag>, lib.LabelerΔshapeDyn<tag>>(new tag(6))));
     var (index, ok) = lib.ViaIndex<tag, lib.BothΔshapeDyn<tag>, lib.LabelerΔshapeDyn<tag>>(new tag(7))._<map<@string, ж<lib.Holder<tag, lib.LabelerΔshapeDyn<tag>>>>>(ᐧ);
     fmt.Println(ok, len(index));
+    (_, ok) = viaOwn<tag, lib.LabelerΔshapeDyn<tag>>(new tag(8))._<ж<lib.Holder<tag, lib.LabelerΔshapeDyn<tag>>>>(ᐧ);
+    fmt.Println(ok, lib.IsAlias<tag, lib.BothΔshapeDyn<tag>, lib.LabelerΔshapeDyn<tag>>(a), lib.IsAlias<tag, lib.BothΔshapeDyn<tag>, lib.LabelerΔshapeDyn<tag>>((nint)8), lib.Kind<tag, lib.BothΔshapeDyn<tag>, lib.LabelerΔshapeDyn<tag>>(viaOwn<tag, lib.LabelerΔshapeDyn<tag>>(new tag(9))), lib.Kind<tag, lib.BothΔshapeDyn<tag>, lib.LabelerΔshapeDyn<tag>>(default));
 
     inPlace();
     forwards();
