@@ -2606,6 +2606,13 @@ declares the method (`v.(lib.I)`) works from go2cs 1.26.12.1. These still read f
   that name;
 - one of the three refused shapes above.
 
+A value of the first refused shape is worse off when your type has a method `m` of its own: the assertion is true and calls
+that one, where Go calls `lib`'s. It needs two unexported steps down to the interface: `type T struct{ lib.Outer }` over
+`type Outer struct{ inner }` and `type inner struct{ I }` in `lib`. The pointer `&T{}` reads false.
+<!-- 2026-12-24 (P2's finding, COORD's probe p2v at 2f38cb506a, windows/amd64): value "main's own", pointer "no I"; one step
+     down (`type Direct struct{ I }`, `type Plain struct{ impl }`) is right for both. 1.26.11.1 calls main's own in all six.
+     January, J146. -->
+
 For a named type, a conversion in the package that declares it, `var _ lib.I = U{}`, makes the assertion to an exported
 interface work where that conversion compiles.
 <!-- 2026-12-23 (R, claude/r-sealed-two-depths, COORD 20261223T015134Z): two shapes dropped, both cured: several embeds with
@@ -4563,6 +4570,18 @@ type, name its result (`type result struct{ Y int }`).
      TestKnownIssueGenericLocalComponentEmissionPinned (src/go2cs/definedComponentLiftPins_test.go); a cure turns its
      shape red and retires the line here. -->
 
+## <a id="an-unnamed-struct-type-shared-by-an-unexported-variable-and-an-exported-type-does-not-build"></a>An unnamed struct type shared by an unexported variable and an exported type does not build {#an-unnamed-struct-type-shared-by-an-unexported-variable-and-an-exported-type-does-not-build}
+
+**Symptom.** One package has an unexported variable of an unnamed struct type, `var origin struct{ X, Y int }`, and an
+exported type with a field, a method result or a parameter of that same type, `type Path struct{ From struct{ X, Y int } }`.
+Where the variable comes first, the converted package does not build: errors CS0050, CS0051 and CS0052, "Inconsistent
+accessibility". The C# type that stands for the unnamed one takes its name from the first of the two, and is internal when
+that one is.
+
+**Workaround.** Give the struct type a name, or declare the exported type before the variable.
+<!-- 2026-12-24 (COORD): probes acc (the variable first: 10 errors) and acc2 (a library, the exported type first: as Go),
+     windows/amd64, at 2f38cb506a; acc has the same errors at 1.26.11.1. January, J149. -->
+
 ## <a id="a-struct-conversion-to-or-from-an-unnamed-struct-inside-a-generic-function-does-not-build"></a>A struct conversion to or from an unnamed struct inside a generic function does not build {#a-struct-conversion-to-or-from-an-unnamed-struct-inside-a-generic-function-does-not-build}
 
 **Symptom.** Two shapes of a struct conversion fail to build:
@@ -5355,6 +5374,15 @@ wrap the call in a function literal (`f := func(v int) { l.Set(v) }`). They conv
      entry said every type defined over a non-generic struct was unaffected; a FUNCTION-LOCAL one is not, as
      definedTypePromotedForwarders.go:41#95b69c states ("Not covered: a type declared in a function body (no method holder)"). Measured at 1f0dc3eb2d's converter (runs/dset/e2e6): `f := l.Set` CS1061 and `g := (&l).Set` CS1929 at
      build; `l.Set(1)` and both workarounds build and print as go run does. The pin carries the function-local arms. -->
+
+## <a id="the-address-of-a-dereferenced-pointer-as-an-argument-does-not-build"></a>`&*p` as an argument does not build {#the-address-of-a-dereferenced-pointer-as-an-argument-does-not-build}
+
+**Symptom.** A call that hands `&*p` or `&(*p)` to a pointer parameter, as `inc(&*p)` for `func inc(p *S)`, does not build
+where the function only reads and writes through the pointer: error CS1929, "does not contain a definition for
+'DerefOrNull'". In Go `&*p` is `p`.
+
+**Workaround.** Hand on `p` itself: `inc(p)`.
+<!-- 2026-12-24 (COORD): probe adr, windows/amd64, at 2f38cb506a and at 1.26.11.1, the same six errors. January, J148. -->
 
 ## <a id="a-method-value-off-a-dereferenced-pointer-receiver-does-not-build"></a>A method value off a dereferenced pointer receiver does not build {#a-method-value-off-a-dereferenced-pointer-receiver-does-not-build}
 
