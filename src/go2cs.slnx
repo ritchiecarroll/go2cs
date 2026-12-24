@@ -2365,6 +2365,10 @@
     <Project Path="tests/Behavioral/WitnessRetainedSlice/lib/WitnessRetainedSlice.lib.csproj" />
     <Project Path="tests/Behavioral/WitnessTupleInterfaceSlot/WitnessTupleInterfaceSlot.csproj" />
     <Project Path="tests/Behavioral/WitnessTupleInterfaceSlot/lib/WitnessTupleInterfaceSlot.lib.csproj" />
+    <Project Path="tests/Behavioral/WitnessTypeOwnConstraint/WitnessTypeOwnConstraint.csproj" />
+    <Project Path="tests/Behavioral/WitnessTypeOwnConstraint/api/WitnessTypeOwnConstraint.api.csproj" />
+    <Project Path="tests/Behavioral/WitnessTypeOwnConstraint/lib/WitnessTypeOwnConstraint.lib.csproj" />
+    <Project Path="tests/Behavioral/WitnessTypeOwnConstraint/rotate/WitnessTypeOwnConstraint.rotate.csproj" />
     <Project Path="tests/Behavioral/WrittenCaptureParam/WrittenCaptureParam.csproj" />
     <Project Path="tests/Behavioral/WsaProtocolInfo/WsaProtocolInfo.csproj" />
     <Project Path="tests/Behavioral/WsaSendtoRoundTrip/WsaSendtoRoundTrip.csproj" />

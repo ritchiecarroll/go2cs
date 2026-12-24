@@ -4900,6 +4900,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckWitnessTupleInterfaceSlot() => CheckTarget("WitnessTupleInterfaceSlot");
 
     [TestMethod]
+    public void CheckWitnessTypeOwnConstraint() => CheckTarget("WitnessTypeOwnConstraint");
+
+    [TestMethod]
     public void CheckWritevIovecSeam() => CheckTarget("WritevIovecSeam");
 
     [TestMethod]
