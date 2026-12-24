@@ -236,6 +236,11 @@ well-known modules.
   such an array, `o := x; x[0][1] = 77`, and before a loop that receives from a channel.
   <!-- Train 39, 213e75691d (row 530, COORD, the second reader's programs); row GenericBodyArrayCopies (receivers.go, wholeassign.go). In 1.26.11.1 the
        deferred form with an array in the constraint did not build; the others are wrong there too. -->
+- **A struct type declared in a function does not take over the unnamed struct with the same fields.** After `type local struct{ A int }` in
+  one function, `v := struct{ A int }{2}` in a later one printed `main.local` for `%T`, and `v.(struct{ A int })` answered false, in a package
+  that asserts a pointer to, a slice of or a map of that unnamed struct.
+  <!-- Train 39, 287adb8e35 (row 531, COORD, found and explained by P3, 20261224T222447Z); row PointerToLiteralAssert (localtype.go). Right in
+       1.26.11.1 and never published wrong. -->
 - **An unnamed struct over a type parameter copies its array in every function.** Two generic functions that each write
   `struct{ V T }` shared one C# type, made for the first of them. Where the first had a constraint such as `~int`, a copy in the
   second, with `T` an array, shared the array.
@@ -3110,6 +3115,7 @@ changes the announcement names.
 | 358bfe0ed5 | An unexported method promoted from an embedded interface of another package is called, through a pointer and through the value. |
 | 015d56d3fb | A copy in generic code stays a copy when the variable it came from is assigned as a whole. |
 | 213e75691d | A deferred or spawned method of a type parameter's value, a store further down in its array and a range over a channel keep a copy. |
+| 287adb8e35 | A struct type declared in a function does not take over the unnamed struct with the same fields. |
 
 ### `reflect` and `unsafe`
 
