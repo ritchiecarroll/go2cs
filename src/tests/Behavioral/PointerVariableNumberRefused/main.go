@@ -8,6 +8,7 @@ package main
 
 import (
 	"fmt"
+	"reflect"
 	"runtime"
 	"sync/atomic"
 	"unsafe"
@@ -16,6 +17,8 @@ import (
 func noescape(p unsafe.Pointer) unsafe.Pointer { x := uintptr(p); return unsafe.Pointer(x ^ 0) }
 
 var hide = noescape
+
+func typed[T any](p *T) *T { x := uintptr(unsafe.Pointer(p)); return (*T)(unsafe.Pointer(x ^ 0)) }
 
 type node struct{ v int64 }
 
@@ -102,6 +105,21 @@ func main() {
 		collect()
 		fmt.Println("the field and its neighbours", f.n, value(f.p), f.s)
 	}
+	sure("converted twice", func() bool {
+		p := unsafe.Pointer(uintptr(unsafe.Pointer(uintptr(unsafe.Pointer(&h.p)))))
+		return value(*(*unsafe.Pointer)(p)) == 11
+	})
+	sure("a step from the plain field beside it", func() bool {
+		u := uintptr(hide(unsafe.Pointer(&h.w))) + unsafe.Offsetof(h.p)
+		return value(*(*unsafe.Pointer)(unsafe.Pointer(u))) == 11
+	})
+	sure("the old array of a grown slice", func() bool {
+		xs := []unsafe.Pointer{x, unsafe.Pointer(&a2)}
+		u, old := uintptr(unsafe.Pointer(&xs[1])), xs
+		xs = append(xs, nil, nil)
+		*(*unsafe.Pointer)(unsafe.Pointer(u)) = nil
+		return old[1] == nil && xs[1] != nil
+	})
 	m, c := map[string]int{"a": 3}, make(chan int, 4)
 	mw, cw := *(*unsafe.Pointer)(unsafe.Pointer(&m)), *(*unsafe.Pointer)(unsafe.Pointer(&c))
 	sure("a map's word", func() bool { return (*(*map[string]int)(hide(unsafe.Pointer(&mw))))["a"] == 3 })
@@ -124,6 +142,11 @@ func main() {
 	set(&h.p, unsafe.Pointer(&a2))
 	set(&es[2], nil)
 	fmt.Println("a field and an element", value(h.p), es[2] == nil)
+	fmt.Println("arithmetic in one expression", value(*(*unsafe.Pointer)(unsafe.Pointer(uintptr(unsafe.Pointer(h)) + unsafe.Offsetof(h.p)))),
+		value(*(*unsafe.Pointer)(unsafe.Pointer(uintptr(unsafe.Pointer(&es[0])) + 8))))
+	fmt.Println("reflect", value(*(*unsafe.Pointer)(unsafe.Pointer(reflect.ValueOf(h).Elem().Field(1).UnsafeAddr()))),
+		value(*(*unsafe.Pointer)(unsafe.Pointer(reflect.ValueOf(&h.p).Pointer()))), value(*(*unsafe.Pointer)(reflect.ValueOf(&h.p).UnsafePointer())))
+	fmt.Println("a generic noescape", value(*typed(&h.p)))
 	fmt.Println("a *int64 in one expression", value(*(*unsafe.Pointer)(noescape(unsafe.Pointer(&i)))))
 
 	w := []uintptr{1, 2, 3}
@@ -131,6 +154,9 @@ func main() {
 	fmt.Println("a word", uintptr(*(*unsafe.Pointer)(p)))
 	*(*unsafe.Pointer)(hide(unsafe.Pointer(&w[2]))) = nil
 	fmt.Println("a word stored", w)
+	long := make([]uintptr, 300)
+	long[299] = 6
+	fmt.Println("a word at the end of a slice", uintptr(*(*unsafe.Pointer)(unsafe.Pointer(uintptr(hide(unsafe.Pointer(&long[0]))) + 299*8))))
 	pair := two{4, 5}
 	var b [32]byte
 	b[8] = 5

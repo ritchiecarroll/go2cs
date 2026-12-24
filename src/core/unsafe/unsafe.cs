@@ -1692,7 +1692,6 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
     private const string StoreUnheldText = "unsafe.Pointer store: the stored pointer's storage can be neither pinned nor tokened";
     private const string StoreIntoCText = "unsafe.Pointer store: storing a Go pointer into C memory is refused (C memory must not hold a Go pointer)";
     private const string LoadFromCText = "unsafe.Pointer load: a Go pointer read out of C memory is refused (C memory must not hold a Go pointer)";
-    private const string UnheldSlotText = "unsafe.Pointer word: the slot is a native box over Go storage that nothing holds still";
 
     // The projection: the number a store writes for v, and the referent the word's entry keeps. A pointer with no referent
     // is a number and keeps nothing. With `check`, a referent whose number names nothing held still is refused by name.
@@ -2004,7 +2003,7 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
                 if (TryPointerVariable(p!, out IUntypedSlotAccess? variable))
                     return LoadVariable(variable);
 
-                throw RuntimeErrorPanic.RuntimeRaised(UnheldSlotText);
+                throw RuntimeErrorPanic.RuntimeRaised(GoPointerWords.UnheldText(p));
 
             default:
                 // A managed slot: its slot itself, never Value, which throws on a box whose held unsafe.Pointer is nil (a nil
@@ -2054,7 +2053,7 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
                     return;
                 }
 
-                throw RuntimeErrorPanic.RuntimeRaised(UnheldSlotText);
+                throw RuntimeErrorPanic.RuntimeRaised(GoPointerWords.UnheldText(p));
 
             default:
                 // A managed slot: written through its slot, as LoadWord reads it (Value would read the held nil first).
@@ -2099,7 +2098,7 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
                     }
                 }
 
-                throw RuntimeErrorPanic.RuntimeRaised(UnheldSlotText);
+                throw RuntimeErrorPanic.RuntimeRaised(GoPointerWords.UnheldText(p));
 
             default:
                 // A native kind the table does not classify: the word is a number, as the atomics always read it.
@@ -2154,7 +2153,7 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
                     }
                 }
 
-                throw RuntimeErrorPanic.RuntimeRaised(UnheldSlotText);
+                throw RuntimeErrorPanic.RuntimeRaised(GoPointerWords.UnheldText(p));
 
             default:
                 return p.CompareExchangePointerWord(ProjectWord(old, out _, check: false), ProjectWord(@new, out _, check: false));

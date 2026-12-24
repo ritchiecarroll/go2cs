@@ -555,7 +555,7 @@ public unsafe class UnsafePointerWordTests
         ];
 
         foreach (Action door in doors)
-            StringAssert.Contains(Assert.ThrowsException<PanicException>(door).Message, "the slot is a native box over Go storage that nothing holds still");
+            StringAssert.Contains(Assert.ThrowsException<PanicException>(door).Message, "this pointer was made from the uintptr of a Go variable that holds a pointer");
     }
 
     private struct NumberHolder
@@ -588,6 +588,13 @@ public unsafe class UnsafePointerWordTests
         ж<@unsafe.Pointer> field = holder.of(static (ref NumberHolder h) => ref h.P);
         Refused(@unsafe.Pointer.To<@unsafe.Pointer>(NoEscape(@unsafe.Pointer.FromBox(field))));
         Assert.AreSame(held, holder.Value.P);
+
+        // Reached from the plain field beside it, in both layouts the runtime may choose.
+        ж<nint> plain = holder.of(static (ref NumberHolder h) => ref h.N);
+        nint step = (nint)((nuint)@unsafe.Pointer.FromBox(field).Value - (nuint)@unsafe.Pointer.FromBox(plain).Value);
+        Refused(@unsafe.Pointer.To<@unsafe.Pointer>(NoEscape(@unsafe.Pointer.FromBox(plain), (nuint)step)));
+        Assert.AreSame(held, holder.Value.P);
+        Assert.AreEqual((nuint)1, (nuint)(uintptr)Load(@unsafe.Pointer.To<@unsafe.Pointer>(NoEscape(@unsafe.Pointer.FromBox(plain)))));
 
         slice<@unsafe.Pointer> elements = new([held, held, held]);
         Refused(@unsafe.Pointer.To<@unsafe.Pointer>(NoEscape(@unsafe.Pointer.FromBox(Ꮡ(elements, 1)))));
@@ -647,5 +654,18 @@ public unsafe class UnsafePointerWordTests
         Assert.AreEqual((nuint)0x5678, (nuint)(uintptr)Load(slot));
         Assert.AreEqual((byte)0x78, buffer[8]);
         GC.KeepAlive(buffer);
+
+        // An array of another length at an address that a mark was made for, and the last words of a long one.
+        slice<uintptr> words = new(1000);
+        words[999] = 9;
+        words[33] = 3;
+        @unsafe.Pointer first = @unsafe.Pointer.FromBox(Ꮡ(words, 0));
+        Assert.AreEqual((nuint)9, (nuint)(uintptr)Load(@unsafe.Pointer.To<@unsafe.Pointer>(NoEscape(first, 999 * 8))));
+        Assert.AreEqual((nuint)3, (nuint)(uintptr)Load(@unsafe.Pointer.To<@unsafe.Pointer>(NoEscape(first, 33 * 8))));
+        GC.KeepAlive(words);
+
+        heap(new array<uintptr>(4), out ж<array<uintptr>> four);
+        four.Value[3] = 4;
+        Assert.AreEqual((nuint)4, (nuint)(uintptr)Load(@unsafe.Pointer.To<@unsafe.Pointer>(NoEscape(@unsafe.Pointer.FromPinnedBox(four), 24))));
     }
 }
