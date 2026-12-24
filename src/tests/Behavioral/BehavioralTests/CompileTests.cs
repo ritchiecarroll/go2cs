@@ -3436,6 +3436,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckPointerValueToInterfaceArg() => CheckTarget("PointerValueToInterfaceArg");
 
     [TestMethod]
+    public void CheckPointerVariableNumberRefused() => CheckTarget("PointerVariableNumberRefused");
+
+    [TestMethod]
     public void CheckPredeclaredNameShadows() => CheckTarget("PredeclaredNameShadows");
 
     [TestMethod]

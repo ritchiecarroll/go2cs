@@ -533,7 +533,16 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         // box (the ==/!= operators above treat both as nil); its uintptr value is 0 in both cases.
         // Reading .Value off a nil-constructed box would instead panic with a nil dereference —
         // which is what `atomic.StorePointer(&slot.typ, nil)` followed by a reload used to do.
-        return value is null || value.IsNull ? (uintptr)0 : value.Value;
+        if (value is null || value.IsNull)
+            return (uintptr)0;
+
+        uintptr number = value.Value;
+
+        // The number may come back as a pointer to a word, and the word may be a .NET reference (GoHeapNumbers).
+        if (value.m_retainedSource is { } source)
+            GoHeapNumbers.NoteNumber((nuint)number.Value, source);
+
+        return number;
     }
 
     public static implicit operator Pointer(void* value) {

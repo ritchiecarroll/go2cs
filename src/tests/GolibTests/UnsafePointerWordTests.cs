@@ -535,4 +535,117 @@ public unsafe class UnsafePointerWordTests
 
         Assert.IsNull(Load(slot), "a nil store into a managed slot reads back nil");
     }
+
+    // `noescape(unsafe.Pointer(&p))`: a function that takes the number and converts it back (segmentio/encoding's json).
+    private static @unsafe.Pointer NoEscape(@unsafe.Pointer p, nuint step = 0)
+    {
+        uintptr number = (uintptr)p;
+        return (@unsafe.Pointer)(uintptr)((number ^ 0) + (uintptr)step);
+    }
+
+    private static void Refused(ж<@unsafe.Pointer> slot)
+    {
+        Action[] doors =
+        [
+            () => Load(slot),
+            () => Store(slot, null),
+            () => Store(slot, new @unsafe.Pointer((uintptr)0x5678)),
+            () => @unsafe.Pointer.SwapWord(slot, new @unsafe.Pointer((uintptr)0x5678)),
+            () => @unsafe.Pointer.CompareAndSwapWord(slot, null, new @unsafe.Pointer((uintptr)0x5678))
+        ];
+
+        foreach (Action door in doors)
+            StringAssert.Contains(Assert.ThrowsException<PanicException>(door).Message, "the slot is a native box over Go storage that nothing holds still");
+    }
+
+    private struct NumberHolder
+    {
+        public nint N;
+        public @unsafe.Pointer P;
+    }
+
+    // The bytes at the number of a variable that holds a pointer are a .NET reference (COORD, 2026-12-24). 1.26.11.1 refused the
+    // load; the word rule read the reference as a word, and let a word be stored over it.
+    [TestMethod]
+    public void W1W2_TheNumberOfAVariableThatHoldsAPointerIsRefusedByName()
+    {
+        heap(7, out ж<nint> n);
+        @unsafe.Pointer held = @unsafe.Pointer.FromPinnedBox(n);
+
+        heap(held, out ж<@unsafe.Pointer> variable);
+        Refused(@unsafe.Pointer.To<@unsafe.Pointer>(NoEscape(@unsafe.Pointer.FromBox(variable))));
+        Assert.AreSame(held, variable.Value, "the variable keeps what it held");
+
+        heap(n, out ж<ж<nint>> typed);
+        Refused(@unsafe.Pointer.To<@unsafe.Pointer>(NoEscape(@unsafe.Pointer.FromBox(typed))));
+        Assert.AreSame(n, typed.Value);
+
+        heap<@unsafe.Pointer>(null!, out ж<@unsafe.Pointer> empty);
+        Refused(@unsafe.Pointer.To<@unsafe.Pointer>(NoEscape(@unsafe.Pointer.FromBox(empty))));
+        Assert.IsNull(empty.ValueSlot);
+
+        heap(new NumberHolder { N = 1, P = held }, out ж<NumberHolder> holder);
+        ж<@unsafe.Pointer> field = holder.of(static (ref NumberHolder h) => ref h.P);
+        Refused(@unsafe.Pointer.To<@unsafe.Pointer>(NoEscape(@unsafe.Pointer.FromBox(field))));
+        Assert.AreSame(held, holder.Value.P);
+
+        slice<@unsafe.Pointer> elements = new([held, held, held]);
+        Refused(@unsafe.Pointer.To<@unsafe.Pointer>(NoEscape(@unsafe.Pointer.FromBox(Ꮡ(elements, 1)))));
+        Refused(@unsafe.Pointer.To<@unsafe.Pointer>(NoEscape(@unsafe.Pointer.FromBox(Ꮡ(elements, 0)), 16)));
+        Assert.AreSame(held, elements[1]);
+        Assert.AreSame(held, elements[2]);
+
+        // The old number, after the collector had a chance to move the variable.
+        ж<@unsafe.Pointer> old = @unsafe.Pointer.To<@unsafe.Pointer>(NoEscape(@unsafe.Pointer.FromBox(variable)));
+        GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
+        Refused(old);
+        GC.KeepAlive(variable);
+    }
+
+    // `*(*map[string]int)(noescape(unsafe.Pointer(&p)))`, p an unsafe.Pointer that holds a map's word: the reference there is an
+    // unsafe.Pointer's, and was read as the map (segmentio/encoding's json, in 1.26.11.1 too). A map variable's own number at
+    // once is right as before.
+    [TestMethod]
+    public void AMapOrAChannelIsNotReadOutOfAPointerVariablesNumber()
+    {
+        map<@string, nint> map = new(1) { ["a"] = 3 };
+        heap(map, out ж<map<@string, nint>> own);
+        heap(@unsafe.Pointer.FromPinnedBox(own), out ж<@unsafe.Pointer> variable);
+
+        ж<map<@string, nint>> read = @unsafe.Pointer.To<map<@string, nint>>(NoEscape(@unsafe.Pointer.FromBox(variable)));
+        StringAssert.Contains(Assert.ThrowsException<PanicException>(() => _ = read.Value.Count).Message, "is an unsafe.Pointer");
+        StringAssert.Contains(Assert.ThrowsException<PanicException>(() => read.Value = map).Message, "is an unsafe.Pointer");
+
+        ж<channel<nint>> channel = @unsafe.Pointer.To<channel<nint>>(NoEscape(@unsafe.Pointer.FromBox(variable)));
+        StringAssert.Contains(Assert.ThrowsException<PanicException>(() => _ = channel.Value).Message, "is an unsafe.Pointer");
+
+        Assert.AreEqual((nint)3, @unsafe.Pointer.To<map<@string, nint>>(NoEscape(@unsafe.Pointer.FromBox(own))).Value["a"]);
+    }
+
+    // Plain words keep their numbers: storage of the program's own words, held still or not, and an address a .NET reference
+    // was at once.
+    [TestMethod]
+    public void W1W2_TheNumberOfAPlainWordIsStillAWord()
+    {
+        heap<uintptr>((uintptr)0x1234, out ж<uintptr> word);
+        ж<@unsafe.Pointer> slot = @unsafe.Pointer.To<@unsafe.Pointer>(NoEscape(@unsafe.Pointer.FromPinnedBox(word)));
+        Assert.AreEqual((nuint)0x1234, (nuint)(uintptr)Load(slot));
+
+        nuint address = (nuint)(uintptr)@unsafe.Pointer.FromPinnedBox(word);
+        heap<@unsafe.Pointer>(null!, out ж<@unsafe.Pointer> reference);
+        go.golib.GoHeapNumbers.NoteNumber(address, reference);
+        Assert.IsTrue(go.golib.GoHeapNumbers.IsReference(address));
+
+        slot = @unsafe.Pointer.To<@unsafe.Pointer>(NoEscape(@unsafe.Pointer.FromPinnedBox(word)));
+        Assert.IsFalse(go.golib.GoHeapNumbers.IsReference(address), "the number of a plain word takes the mark away");
+        Store(slot, new @unsafe.Pointer((uintptr)0x5678));
+        Assert.AreEqual((nuint)0x5678, (nuint)word.Value);
+
+        slice<byte> buffer = new(32);
+        slot = @unsafe.Pointer.To<@unsafe.Pointer>(NoEscape(@unsafe.Pointer.FromPinnedBox(Ꮡ(buffer, 0)), 8));
+        Store(slot, new @unsafe.Pointer((uintptr)0x5678));
+        Assert.AreEqual((nuint)0x5678, (nuint)(uintptr)Load(slot));
+        Assert.AreEqual((byte)0x78, buffer[8]);
+        GC.KeepAlive(buffer);
+    }
 }

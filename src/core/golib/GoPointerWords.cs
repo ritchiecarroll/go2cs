@@ -101,8 +101,9 @@ public static class GoPointerWords
         if (slot is not NativeBox<T> native || native.NativeAddress == 0)
             return SlotKind.NotAWord;
 
+        // An address that carries nothing is C memory's, unless a .NET reference was there when it became a number.
         if (((INativeRooted)native).IsGenuinelyNativeRoot)
-            return SlotKind.CMemory;
+            return GoHeapNumbers.IsReference(native.NativeAddress) ? SlotKind.Unheld : SlotKind.CMemory;
 
         return TryLocate(native, out _, out _) ? SlotKind.GoMemory : SlotKind.Unheld;
     }

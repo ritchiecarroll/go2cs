@@ -160,10 +160,15 @@ public static partial class GoReflect
     /// I9-NEWAT-FIRSTFIELD). The view is <see cref="TryConvertPointer"/>'s, which reaches what go2cs's own cast aliases: a
     /// first-field container, the cast's aliasing arms, and each container outward, FIRSTFIELD's outward step, which the cast
     /// takes on its prefix downcast's miss (I9-CAST-OUTWARD-CONTAINER). A pointer that
-    /// carries no source (a number round-tripped through <c>uintptr</c>) is not reached here and keeps NewAt's zero box (docs/KnownIssues.md).
+    /// carries no source (a number round-tripped through <c>uintptr</c>) keeps NewAt's zero box (docs/KnownIssues.md), but for the
+    /// number of a variable that holds a pointer (GoHeapNumbers): segmentio/encoding's json reads such an unsafe.Pointer as the
+    /// map it holds, and the zero box was a nil map with no message.
     /// </remarks>
     public static object? ReinterpretNewAtSource(object? source, nuint number, Type target, Type pointerType)
     {
+        if (source is null && go.golib.GoHeapNumbers.IsReference(number))
+            throw new PanicException($"go2cs: reflect.NewAt: the number of a variable that holds a pointer read as *{GoTypeName(target)}: nothing holds that variable still, so the read is refused rather than answered with a zero value");
+
         if (!sourceNamesOffsetZero(source, number))
             return null;
 
