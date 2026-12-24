@@ -1722,6 +1722,10 @@ group, which go2cs refuses by name.
   what is built on it need it.
   <!-- Train 39, claude/c5-rune-string-constraint 44ca3dfb07 (row 469, C5); row RuneStringConstraint. CS1503 before, in
        charmbracelet/x/cellbuf. -->
+- Joined string literals convert to a defined byte or rune slice, `Runes("a" + "b")`, and a sign may stand before a quotient of
+  float constants where an integer is wanted, `f(-(4.0 / 2))`.
+  <!-- Train 39, a222bcfcc4 and a6c17b39aa (rows 470 and 471, COORD, J122 and J134); rows DefinedElemStringConversion and
+       FractionalIntConst. CS1503 before, in 1.26.11.1 as well. -->
 - `github.com/go-openapi/spec` builds: one unnamed struct type in the fields of two unexported structs, in two files, is one C# type.
   A struct converts through another package's chain of definitions below a generic type, `type GenInt Gen[int]` and `type GenInts GenInt`,
   and a method of a generic func type meets an interface where the type's constraint has methods, as in `github.com/stealthrocket/wazergo`.
@@ -3033,6 +3037,8 @@ changes the announcement names.
 | 47fbf3184a | A promoted interface method whose name is a C# keyword is called through a pointer's adapter. |
 | fd43e0aad4 | A `defer` or `go` statement takes its copies of captured variables before the calls that read them. |
 | 4b39305d5d | A type parameter of `string` and `[]rune` converts to `[]rune` and to `string`. |
+| a222bcfcc4 | Joined string literals, and one in parentheses, convert to a defined byte or rune slice. |
+| a6c17b39aa | A sign before a quotient of float constants folds where an integer is wanted. |
 
 ### Code that reads closer to Go
 
