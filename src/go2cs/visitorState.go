@@ -889,6 +889,10 @@ type Visitor struct {
 	// (see markSliceIntoTypeParamSlots). convExpr wraps its rendering through sliceIntoTypeParamSlot.
 	sliceIntoTypeParamSlots map[ast.Expr]types.Type
 
+	// foreignStructMoveSlots maps an expression to the struct types it moves between, both of other packages and one of
+	// them unnamed (see markForeignStructMove).
+	foreignStructMoveSlots map[ast.Expr]foreignStructMove
+
 	// emptyInterfaceFuncLits marks the func literals whose Go destination is an empty interface, at
 	// any position (see markEmptyInterfaceFuncLits). convFuncLit then states the declared result type.
 	emptyInterfaceFuncLits map[*ast.FuncLit]bool

@@ -1085,3 +1085,9 @@ No changes yet.
   <!-- converter sealedThroughEmbed.go; go2cs-gen ImplementGenerator (RegisterOpen) and StructTypeTemplate
        (ForeignMethodsBelow); rows SealedInterfaceThroughEmbed and UnexportedNameIdentity. R's proof run at 65e2f23e4c,
        programs p402 and p611. -->
+
+- SEAT claude/r-ent — **A client that ent generates converts and builds.** ent's migrations import `ariga.io/atlas/schemahcl`,
+  which fills another package's unnamed struct field with a third package's struct, `Start: r.Start`, and the C# did not
+  build (`CS1503`). go2cs now writes that move, in both directions, wherever Go assigns a value.
+  <!-- Row ForeignUnnamedStructMove; converter foreignUnnamedStructMove.go; the move arms of
+       TestAStructConversionBetweenTwoForeignTypesCallsItsFunction. ent v0.14.6, atlas v0.36.2. -->
