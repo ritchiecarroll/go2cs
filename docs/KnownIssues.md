@@ -2345,21 +2345,6 @@ variable. 1.26.11.1 fails in the same way.
      `S ~[]string`, and `S ~[]E` with an E. Each form was built and run beside go run at 1.26.12 on linux/amd64, at 6711ac417e;
      the failures and the workaround with the published 1.26.11.1 too. -->
 
-## <a id="one-literal-spelled-in-two-ways-is-two-types"></a>An unnamed struct or interface type spelled in two ways is two types {#one-literal-spelled-in-two-ways-is-two-types}
-
-**Symptom.** One package writes `struct{ A interface{} }` in one place and `struct{ A any }` in another. Go has one type there, and
-the converted program has two. With no message, `v.([]struct{ A any })` answers false for a `[]struct{ A interface{} }` held in an
-interface, and a type switch does not take that case. The same holds behind a pointer, a map, a channel or a type argument, and
-for `byte` and `uint8`, `rune` and `int32`, or an alias and the type it names, inside the struct or interface type. A struct value
-held by itself, `v.(struct{ A any })`, answers as in Go.
-
-**Cause.** go2cs finds the C# type of an unnamed Go type by the type's text, and Go's type checker writes these differently.
-
-**Workaround.** Spell the type one way in the package, or name it once: `type row struct{ A any }`.
-<!-- 2026-12-23 (C3): found while curing the type argument interface{} (row EmptyInterfaceTypeArgument). Measured on linux/amd64
-     beside go run at 1.26.12. The cure, claude/c3-literal-type-spelling e87ecce81c, keys the registry by type identity and
-     waits for the release after 1.26.12.1. -->
-
 ## <a id="two-unnamed-structs-that-embed-local-aliases-of-one-name-are-one-type"></a>Two unnamed structs that embed local aliases of one name are one type {#two-unnamed-structs-that-embed-local-aliases-of-one-name-are-one-type}
 
 One function declares `type C = int32` in one block and `type C = uint32` in another, and writes `struct{ C }{}` in both. Go
@@ -5701,6 +5686,22 @@ fails instead (CS1503, CS1929, CS9174), as `github.com/zclconf/go-cty` does.
 **Fix.** Fixed in go2cs 1.26.12.1; re-convert with it.
 
 **Workaround on 1.26.11.1.** Write `any`.
+
+## <a id="one-literal-spelled-in-two-ways-is-two-types"></a>With go2cs 1.26.11.1 or earlier, an unnamed struct or interface type spelled in two ways is two types {#one-literal-spelled-in-two-ways-is-two-types}
+
+**Symptom.** One package writes `struct{ A interface{} }` in one place and `struct{ A any }` in another. Go has one type there, and
+the converted program has two. With no message, `v.([]struct{ A any })` answers false for a `[]struct{ A interface{} }` held in an
+interface, and a type switch does not take that case. The same holds behind a pointer, a map, a channel or a type argument, and
+for `byte` and `uint8`, `rune` and `int32`, or an alias and the type it names, inside the struct or interface type. A struct value
+held by itself, `v.(struct{ A any })`, answers as in Go.
+
+**Cause.** go2cs finds the C# type of an unnamed Go type by the type's text, and Go's type checker writes these differently.
+
+**Fix.** Fixed in go2cs 1.26.12.1; re-convert with it.
+
+**Workaround on 1.26.11.1.** Spell the type one way in the package, or name it once: `type row struct{ A any }`.
+<!-- 2026-12-23 (C3): found while curing the type argument interface{} (row EmptyInterfaceTypeArgument). Measured on linux/amd64
+     beside go run at 1.26.12. The cure keys the registry by type identity (liftSignature). -->
 
 ## <a id="with-go2cs-126111-or-earlier-four-more-go-forms-do-not-build"></a>With go2cs 1.26.11.1 or earlier, four more Go forms do not build {#with-go2cs-126111-or-earlier-four-more-go-forms-do-not-build}
 

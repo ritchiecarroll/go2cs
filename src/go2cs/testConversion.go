@@ -1434,7 +1434,7 @@ func convertTestVariants(model testProjectModel, production, internal, external 
 	// into its own.
 	internalSeed := productionSeed{
 		liftedTypeNames:      packageLiftedTypeNames,
-		dynamicTypeNames:     packageDynamicTypeNames,
+		dynamicTypeNames:     publishedDynamicTypeNames(),
 		hoistedConstOrdinals: packageHoistedConstOrdinals,
 		globalTempVarCounts:  globalTempVarCount,
 		importForces:         packageImportForces,
