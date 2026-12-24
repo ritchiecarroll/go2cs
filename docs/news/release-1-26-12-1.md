@@ -1675,6 +1675,11 @@ group, which go2cs refuses by name.
   interface through a pointer.
   <!-- Train 39, claude/p2-jan-keyword-promotion de2db12429 (row 450, P2, J147); row DynamicInterfaceKeywordMethod (promoted.go).
        CS1929 before. -->
+- `github.com/nats-io/nats.go` builds and runs: publish, subscribe, request, timeouts and drain. A type of a package that is named
+  like something in go2cs's runtime, nats.go's `builtin` or a package `slice`, can be stored in an interface.
+  <!-- Train 39, claude/c5-adapter-reserved-package 1544f3a918 (row 451, C5); row AdapterOfReservedNamePackage. nats.go v1.56.0
+       against a small local server, as Go, linux/amd64 (C5, 2026-12-24 11:57Z). CS0246 before. It needs row 417's variadic cure
+       too. -->
 - `github.com/dgraph-io/ristretto` hashes its keys, and go-ethereum reads its clock. Modules pull such functions of Go's runtime
   by name, `//go:linkname memhash runtime.memhash`, and the first call of one stopped the program with a
   `NotImplementedException`. The eight that Go keeps open for them work now: `memhash`, `strhash`, `nanotime`, `cputicks`, `memmove`, `memclrNoHeapPointers`, `throw`, and
@@ -2952,6 +2957,7 @@ changes the announcement names.
 | c528fa868f, 88cd0c7c07 | A type defined over another defined channel type is a channel; a Go type may be called `System` or `Microsoft`. |
 | ac1ed61cdb | Eight functions of Go's runtime that modules pull by name with `//go:linkname` have bodies: `memhash`, `strhash`, `nanotime`, `cputicks`, `memmove`, `memclrNoHeapPointers`, `mallocgc` for bytes, `throw`. |
 | e6d86f7e5d | A promoted interface method whose name is a C# keyword is called through a pointer's adapter. |
+| f16f7c818b | A type of a package named `builtin` or `slice`, stored in an interface, builds; `nats.go` runs. |
 
 ### Code that reads closer to Go
 
