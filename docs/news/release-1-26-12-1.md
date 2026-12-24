@@ -541,7 +541,7 @@ well-known modules.
        2026-12-24). -->
 - **A nil `[]struct{}` stays nil when it is sliced.** After `var s []struct{}`, `s[:0] == nil` was false. A nil slice of
   another element type was right.
-  <!-- Train 39, row 383 (COORD). The published 1.26.11.1 gives false for s[:0] and s[0:0:0], and is right for []int and
+  <!-- Train 39, d85dbb94dc (row 383, COORD). The published 1.26.11.1 gives false for s[:0] and s[0:0:0], and is right for []int and
        [][0]int (probe nilzero, linux, 2026-12-24). -->
 
 ### Starting, stopping and stack traces
@@ -2515,7 +2515,7 @@ changes the announcement names.
 | 492965cb64 | An unnamed struct over a type declared in a function belongs to that function, where two functions with a local type of one name shared one. |
 | ad7688a294 | In a generic function over `S ~[]E`, `&s[i]` is the address of the element, where it was the address of a copy. |
 | 250d35f1ac | A sum of a defined unsigned type and a constant shift wraps at the width of the type. |
-| *row 383 (COORD)* | A nil slice of a type without a size, such as `[]struct{}`, stays nil when it is sliced. |
+| d85dbb94dc | A nil slice of a type without a size, such as `[]struct{}`, stays nil when it is sliced. |
 
 ### `reflect` and `unsafe`
 
