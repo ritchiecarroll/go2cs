@@ -533,7 +533,9 @@
     <Project Path="tests/Behavioral/GenericHomePairs/GenericHomePairs.csproj" />
     <Project Path="tests/Behavioral/GenericHomePairs/lib/GenericHomePairs.lib.csproj" />
     <Project Path="tests/Behavioral/GenericInterfaceBelowEmbeds/GenericInterfaceBelowEmbeds.csproj" />
+    <Project Path="tests/Behavioral/GenericInterfaceConversion/GenericInterfaceConversion.csproj" />
     <Project Path="tests/Behavioral/GenericLocalTypeNames/GenericLocalTypeNames.csproj" />
+    <Project Path="tests/Behavioral/GenericTypeArgumentConstraint/GenericTypeArgumentConstraint.csproj" />
     <Project Path="tests/Behavioral/GenericUnsafeLayout/GenericUnsafeLayout.csproj" />
     <Project Path="tests/Behavioral/GoTestProgramShapes/GoTestProgramShapes.csproj" />
     <Project Path="tests/Behavioral/GenericStringConstConcatArg/GenericStringConstConcatArg.csproj" />

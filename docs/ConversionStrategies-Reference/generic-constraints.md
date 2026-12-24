@@ -2304,6 +2304,22 @@ self-referential `lesser[T]`, output-compared against `go run`) and by `GenericC
      standard library on windows, linux, darwin amd64 or linux arm64 (the self-referential control reads 154 on linux), and in
      1133 behavioral modules only this row. -->
 
+A generic function can give a type over its own type parameters as the argument: `unnamed[Node[V]]()` where the constraint is
+`interface{ Length() int }`, `pull[[]T](pages[T]{n})` where it is `source[T]`. The record cannot name `V` or `T`, so it is written by
+the type's DEFINITION, as a conversion to the interface inside that function would write it (`recordsConstraintByDefinition`):
+
+<!-- source: src/tests/Behavioral/GenericTypeArgumentConstraint/package_info.cs:41-44 -->
+```csharp
+[assembly: GoImplement(typeof(Node<>), typeof(Lengther))]
+[assembly: GoImplement(typeof(Node<>), typeof(unnamed_V))]
+[assembly: GoImplement(typeof(pages<>), typeof(source<slice<go.golib.GoTypeParameter0>>))]
+[assembly: GoImplement(typeof(sets<,>), typeof(list<>), InterfaceArguments = new[] { 1 })]
+```
+
+It covers a generic type of this package. A type of another package, and a type with no type parameters given to a constraint over
+the function's own (`pull[T, none]`), get no record from the type argument. Guarded by `GenericTypeArgumentConstraint` (red at its
+base with six CS0315).
+
 An INLINE constraint naming its own parameter (`type Ord[T interface{ Less(T) bool }]`, lifted to
 `Ord_T<T>`) is closed over each instantiation exactly as the named `Lesser[T]` is: `inlineConstraintNamed`
 presents the lift as a synthetic generic interface (`Ord_T[T]`, its method set rewritten over fresh
@@ -3569,8 +3585,12 @@ takes, and `ImplementGenerator` constructs the interface from those positions:
 
 `listMerger[T, V]` satisfies `Value[V]`, its second parameter, so go2cs-gen builds `listMergerжValue<T, V> :
 Value<V>`; `swapFunc[K, E]` satisfies `Pair[E, K]` and takes `swapFuncᴠPair<K, E> : Pair<E, K>`. An argument that
-is not one of the type's parameters (`listFunc[T]` as `Value[[]T]`) has no position to name, so that pair stays
-unrecorded, and its cast site names an adapter nothing produces (CS0246). Guarded by the
+is not one of the type's parameters (`listFunc[T]` as `Value[[]T]`) has no position to name. That record spells the
+interface over the type's parameters, read from the type's own methods, with golib's placeholder for each:
+`GoImplement(typeof(once<>), typeof(Value<slice<go.golib.GoTypeParameter0>>))`, from which go2cs-gen writes
+`once<T> : Value<slice<T>>`. A type instantiated at such an argument itself (`box[[]T]` as `Value[[]T]`) takes the
+record of `box[T]`. An interface with a constraint of its own on the parameter keeps today's behavior: an adapter
+nothing produces (CS0246), unless another cast of the package instantiates the pair. Guarded by the
 `GenericStructInterfaceRecord` behavioral test (value, pointer, second-parameter and permuted forms,
 output-compared against `go run`, red at the seat base with CS0029 and CS0246) and by
 `TestGenericInterfaceRecordNamePositions` in the converter. One record serves every instantiation of a pair,
@@ -3942,7 +3962,7 @@ CS0579) and by `TestForeignClosedInstantiationsTakeTheOpenAdapterThroughPromotio
      name and stays unrecorded, as for a local generic", which was also wrong as written: the site took the closed route and
      recorded Box<slice<T>> with T in an assembly attribute. Red at 866122ae8e with the three new arms in the row, built on
      linux: rc 1, CS0246 x14, CS0102 x2, CS0111 x7, CS0579 x4, CS8646 x1. At the fold the row builds and matches go run
-     ("composite [4] m 9"). Local generics keep the identity rule (Value[[]T] stays unrecorded there). -->
+     ("composite [4] m 9"). Local generics kept the identity rule (Value[[]T] stayed unrecorded there) until 2026-12-23. -->
 <!-- 2026-12-15, P5 L4e (COORD 20261215T035347Z): replaced the sentence "A cast at the importer's own type parameter,
      inside a generic function, does not build yet ([Known issues](…))". Red per arm at the L4d converter with the
      scope-fixed generator, each arm alone beside the closed controls, built on linux: the carrier by value CS1503 x1,

@@ -466,6 +466,20 @@ public class ImplementGenerator : ISourceGenerator
                 interfaceName = interfaceType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
             }
 
+            // A DEFINITION record whose interface takes something else than the type's bare parameters, `GoImplement(typeof(once<>),
+            // typeof(Value<slice<go.golib.GoTypeParameter0>>))`: the converter spells each of the type's parameters by golib's
+            // placeholder for its position, which becomes the parameter here, `once<T> : Value<slice<T>>`. From there it is the
+            // pair above, and one adapter or partial with every closed record of it.
+            if (!constraintProxy && structType is INamedTypeSymbol { TypeKind: TypeKind.Delegate or TypeKind.Struct, IsGenericType: true } placedDefinition &&
+                SymbolEqualityComparer.Default.Equals(placedDefinition, placedDefinition.OriginalDefinition) &&
+                interfaceType is INamedTypeSymbol { IsGenericType: true } placedInterface &&
+                ReplaceTypeParameterPlaceholders(context.Compilation, placedInterface, placedDefinition.TypeParameters) is INamedTypeSymbol overParameters &&
+                !SymbolEqualityComparer.Default.Equals(overParameters, placedInterface))
+            {
+                interfaceType = overParameters;
+                interfaceName = interfaceType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+            }
+
             // A DEFINITION record whose interface takes parameters the type does not, `GoImplement(typeof(gval<>),
             // typeof(localIfaceSecond_setter<,>), Pointer = true, TargetArguments = new[] { 1 })`: the converter writes it
             // for a local generic pointer converted inside a generic function to an interface over more of the function's

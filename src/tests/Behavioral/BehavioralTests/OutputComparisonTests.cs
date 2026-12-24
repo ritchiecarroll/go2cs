@@ -1601,6 +1601,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckGenericInterfaceConstraint() => CheckTarget("GenericInterfaceConstraint");
 
     [TestMethod]
+    public void CheckGenericInterfaceConversion() => CheckTarget("GenericInterfaceConversion");
+
+    [TestMethod]
     public void CheckGenericInterfaceCrossPackage() => CheckTarget("GenericInterfaceCrossPackage");
 
     [TestMethod]
@@ -1665,6 +1668,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckGenericTypeAliasBystander() => CheckTarget("GenericTypeAliasBystander");
+
+    [TestMethod]
+    public void CheckGenericTypeArgumentConstraint() => CheckTarget("GenericTypeArgumentConstraint");
 
     [TestMethod]
     public void CheckGenericTypeAssertions() => CheckTarget("GenericTypeAssertions");
