@@ -5829,6 +5829,16 @@ behavioral test, and `TestManualConversionRegistrationsHaveBodies`.
      P-521 generator-table build 523 ms ReadyToRun against Go's 6 ms. Record and scores:
      docs/phase4/DATA-p521-table.md. -->
 
+## `math.Exp` has the bits of Go's assembly on amd64
+
+Go writes a few functions of `math` in assembly. go2cs calls Go's portable version for them, which gives the same bits for
+`Log`, `Hypot`, `Floor` and the others, and not for `Exp`: `exp_amd64.s` is another algorithm than `exp`, and the two differ in
+the last bit for many arguments. `math/exp_asm_impl.cs` is a port of the assembly, instruction for instruction. Like the
+assembly it uses a fused multiply-add where the processor has AVX and FMA and separate operations where it does not, which
+differ in the last bit too, so a program reads what Go gives on the same machine. `Pow`, `Sinh`, `Cosh`, `Tanh`, `Erf` and
+`Gamma` are built on `Exp`, and follow. On arm64 the portable version stays: Go's assembly there fuses its operations, and so
+does Go's compiler, which .NET does not. (Guarded by the `MathExpBits` behavioral test, which compares the bits on amd64.)
+
 ---
 
 [← The standard-library conversion applies `-tags purego`](purego.md) · [Index](README.md) · [Comments →](comments.md)

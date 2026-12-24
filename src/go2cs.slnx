@@ -549,6 +549,7 @@
     <Project Path="tests/Behavioral/LiteralTypeSpellings/LiteralTypeSpellings.csproj" />
     <Project Path="tests/Behavioral/LocalTypeLift/LocalTypeLift.csproj" />
     <Project Path="tests/Behavioral/MakeFuncGoroutine/MakeFuncGoroutine.csproj" />
+    <Project Path="tests/Behavioral/MathExpBits/MathExpBits.csproj" />
     <Project Path="tests/Behavioral/MethodExprArguments/MethodExprArguments.csproj" />
     <Project Path="tests/Behavioral/NamedConstComparedType/NamedConstComparedType.csproj" />
     <Project Path="tests/Behavioral/NamedFuncTupleResult/NamedFuncTupleResult.csproj" />

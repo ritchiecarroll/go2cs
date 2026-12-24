@@ -2314,6 +2314,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckMathBitsLeaves() => CheckTarget("MathBitsLeaves");
 
     [TestMethod]
+    public void CheckMathExpBits() => CheckTarget("MathExpBits");
+
+    [TestMethod]
     public void CheckMathFloatBits() => CheckTarget("MathFloatBits");
 
     [TestMethod]
