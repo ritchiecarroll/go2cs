@@ -491,6 +491,59 @@ form leaves C# unable to prove exhaustiveness, so a value-returning terminal swi
 trailing `return default;`. Guarded by `SwitchFallthroughDefault` (a `fallthrough`+`default` switch
 where a matched non-fallthrough case must NOT run the default, output-compared vs Go).
 
+## Conditions that can hold together: the first clause that matches is the only one
+The labels of a tag are constants and exclude one another. The conditions of a switch without a tag do not, nor do labels
+that are variables or calls, and Go takes the first that holds and tests none after it:
+
+<!-- source: src/tests/Behavioral/SwitchFallthroughDefault/main.go:29-39 -->
+```go
+	switch {
+	case x < 2:
+		fmt.Print("small ")
+	case x < 4:
+		fmt.Print("falls ")
+		fallthrough
+	case x < 6:
+		fmt.Print("middle ")
+	case x < 8:
+		fmt.Print("large ")
+	}
+```
+
+The `if` of a `fallthrough`'s target stands by itself, so an `else if` below it says only that the target did not match. A
+clause there asks `!match` as well:
+
+<!-- source: src/tests/Behavioral/SwitchFallthroughDefault/main.cs:28-41 -->
+```csharp
+    var matchᴛ1 = false;
+    if (x is < 2) { matchᴛ1 = true;
+        fmt.Print("small ");
+    }
+    else if (x is < 4) { matchᴛ1 = true;
+        fmt.Print("falls ");
+        fallthrough = true;
+    }
+    if (fallthrough || !matchᴛ1 && x is < 6) {
+        fmt.Print("middle ");
+    }
+    else if (!matchᴛ1 && x is < 8) { matchᴛ1 = true;
+        fmt.Print("large ");
+    }
+```
+
+Where a `default` in the middle takes part, the labels are evaluated once, in order and up front, into the number of the
+clause that matched, and each clause compares that number. A label that is a call is so asked once, and none after the one
+that holds:
+
+<!-- source: src/tests/Behavioral/SwitchFallthroughDefault/main.cs:74 -->
+```csharp
+    var matchᴛ2 = (ask("zero", x == 0)) ? 1 : (ask("big", x > 5)) ? 3 : (ask("odd", x % 2 == 1)) ? 4 : 0;
+```
+
+A switch whose labels are constants keeps the plain chain. Guarded by `SwitchFallthroughDefault`.
+<!-- 2026-12-24, COORD: visitSwitchStmt.go clauseNeedsMatchGuard, switchLabelsExclude, matchIsIndex. Before, `first(0)` printed
+     "small large 0", silently, as 1.26.11.1 does; found by random control flow beside Go. -->
+
 ## A NON-TRAILING `default` is guarded on the PRECOMPUTED any-case-match, never the running flag
 Go allows `default` in **any** clause position and still picks it only when no case matches — position
 is presentation, not semantics. The if-chain lowering emits clauses in **source order**, so a default
