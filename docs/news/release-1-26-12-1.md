@@ -1817,6 +1817,8 @@ group, which go2cs refuses by name.
 - A type parameter may be named like a C# keyword or a name of go2cs's runtime, `func conv[in, out any]` or `type set[record any]`.
   <!-- Train 39, 2b60f7f012 (row 516, claude/c5-type-param-keyword 6ac6cf9e52, C5, J208); row TypeParamKeywordNames. CS1031 and CS1960
        before, in 1.26.11.1 as well. -->
+- A method is reached through an embedded struct that itself embeds a type of its own name, `type Header struct{ in.Header }`.
+  <!-- Train 39, f8fded2a33 (row 517, claude/c5-embed-named-as-type e38a2475cc, C5); row EmbedNamedAsType. CS0117 before, in 1.26.11.1 as well. -->
 - `github.com/nats-io/nats.go` builds and runs: publish, subscribe, request, timeouts and drain. A type of a package that is named
   like something in go2cs's runtime, nats.go's `builtin` or a package `slice`, can be stored in an interface.
   <!-- Train 39, claude/c5-adapter-reserved-package 1544f3a918 (row 451, C5); row AdapterOfReservedNamePackage. nats.go v1.56.0
@@ -3258,6 +3260,7 @@ changes the announcement names.
 | 164d4454d9 | A method promoted from an embedded generic type stays public where a type argument is another package's (lazygit). |
 | 9e536278bb | An unnamed interface in `make`, `new` or `append`; an alias in a package named like a C# keyword; a folder named like a predeclared type. |
 | 2b60f7f012 | A type parameter may be named like a C# keyword or a name of the runtime. |
+| f8fded2a33 | A method is reached through an embedded struct that embeds a type of its own name. |
 
 ### Code that reads closer to Go
 
