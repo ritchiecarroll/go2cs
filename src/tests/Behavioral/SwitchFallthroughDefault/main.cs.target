@@ -138,8 +138,44 @@ internal static void values(any x) {
     fmt.Println(x);
 }
 
+internal static void leaves(nint x) {
+    var matchᴛ1 = false;
+    if (x is > 5) { matchᴛ1 = true;
+        do {
+            fmt.Print("above five ");
+            if (x == 7) {
+                break;
+            }
+            fallthrough = true;
+        } while (false);
+    }
+    if (fallthrough || !matchᴛ1 && x is > 4) { matchᴛ1 = true;
+        fmt.Print("above four ");
+    }
+
+    var matchᴛ2 = false;
+    if (x % 2 is 1) { matchᴛ2 = true;
+        do {
+            fmt.Print("odd ");
+            if (x % 3 == 0) {
+                break;
+            }
+            fallthrough = true;
+        } while (false);
+    }
+    if (fallthrough || !matchᴛ2 && x is < 8) {
+        fmt.Print("below eight ");
+    }
+    else if (!matchᴛ2 && ((x < 8) || (ask("below ten", x < 10)))) { matchᴛ2 = true;
+        fmt.Print("below ten ");
+    }
+
+    fmt.Println(x);
+}
+
 internal static void main() {
     foreach (var x in range(10)) {
+        leaves(x);
         first(x);
         fmt.Println(firstOrDefault(x), x);
         asked(x);

@@ -116,8 +116,37 @@ func values(x any) {
 	fmt.Println(x)
 }
 
+// A clause that holds a fallthrough and leaves by a break first has matched all the same.
+func leaves(x int) {
+	switch {
+	case x > 5:
+		fmt.Print("above five ")
+		if x == 7 {
+			break
+		}
+		fallthrough
+	case x > 4:
+		fmt.Print("above four ")
+	}
+
+	switch {
+	case x%2 == 1:
+		fmt.Print("odd ")
+		if x%3 == 0 {
+			break
+		}
+		fallthrough
+	case x < 8:
+		fmt.Print("below eight ")
+	case x < 8, ask("below ten", x < 10):
+		fmt.Print("below ten ")
+	}
+	fmt.Println(x)
+}
+
 func main() {
 	for x := range 10 {
+		leaves(x)
 		first(x)
 		fmt.Println(firstOrDefault(x), x)
 		asked(x)
