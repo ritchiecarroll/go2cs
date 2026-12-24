@@ -16,11 +16,7 @@ internal partial struct mk_type /*dyn*/ {
 }
 
 internal static any mk() { return new mk_type((nint)1); }
-internal partial struct mk2_type /*dyn*/ {
-    public any V;
-}
-
-internal static any mk2() { return new mk2_type((nint)1); }
+internal static any mk2() { return new mk_type((nint)1); }
 
 internal static bool has<T>(any v) {
     var (_, ok) = v._<T>(ᐧ);
@@ -99,16 +95,16 @@ internal partial struct main_vᴛ1 /*dyn*/ {
 }
 
 internal static partial void main() {
-    fmt.Println(AreEqual(mk(), mk2()), has<mk2_type>(mk()), has<mk2_type>(mk2()));
-    var m = new map<any, nint>{[new mk2_type((nint)2)] = 1};
-    fmt.Println(m[new mk2_type((nint)2)]);
+    fmt.Println(AreEqual(mk(), mk2()), has<mk_type>(mk()), has<mk_type>(mk2()));
+    var m = new map<any, nint>{[new mk_type((nint)2)] = 1};
+    fmt.Println(m[new mk_type((nint)2)]);
 
     fmt.Println(kind(slice<kind_type>([new((nint)1), new((nint)2)])), kind(new map<@string, kind_type>{["k"] = new((@string)"v")}), kind(Ꮡ(new kind_type((nint)3))));
     fmt.Println(kind(slice<kind_typeᴛ1>([new impl()])));
 
     fmt.Println(has<slice<main_type>>(slice<main_type>([])), has<slice<main_typeᴛ1>>(slice<main_typeᴛ1>([])), has<slice<main_typeᴛ2>>(slice<main_typeᴛ2>([])));
     fmt.Println(has<slice<main_typeᴛ3>>(slice<main_typeᴛ3>([])), has<channel<main_typeᴛ4>>(new channel<main_typeᴛ4>(0)));
-    fmt.Println(has<Set<mk2_type>>(new Set<mk2_type>()), has<Set<kind_typeᴛ1>>(new Set<kind_typeᴛ1>()));
+    fmt.Println(has<Set<mk_type>>(new Set<mk_type>()), has<Set<kind_typeᴛ1>>(new Set<kind_typeᴛ1>()));
     fmt.Println(AreEqual(reflect.TypeOf(slice<kind_type>([])), reflect.TypeOf(slice<kind_type>([]))));
     fmt.Println(has<slice<main_typeᴛ5>>(slice<main_typeᴛ5>([])), has<slice<main_typeᴛ5>>(slice<mover>([])));
 

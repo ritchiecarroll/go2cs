@@ -43,8 +43,8 @@ using static go.main_package;
 [assembly: GoDynamicTypeLift("7374727563747b4e20696e747d", "main_typeᴛ2")]
 [assembly: GoDynamicTypeLift("7374727563747b5220696e7433327d", "main_typeᴛ1")]
 [assembly: GoDynamicTypeLift("7374727563747b522072756e657d", "main_typeᴛ1")]
-[assembly: GoDynamicTypeLift("7374727563747b5620616e797d", "mk2_type")]
-[assembly: GoDynamicTypeLift("7374727563747b5620696e746572666163657b7d7d", "mk2_type")]
+[assembly: GoDynamicTypeLift("7374727563747b5620616e797d", "mk_type")]
+[assembly: GoDynamicTypeLift("7374727563747b5620696e746572666163657b7d7d", "mk_type")]
 [assembly: GoDynamicTypeLift("7374727563747b627974657d", "main_typeᴛ6")]
 [assembly: GoDynamicTypeLift("7374727563747b75696e74387d", "main_vᴛ1")]
 [assembly: GoTypeAlias("Alias", "nint")]
@@ -71,7 +71,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABEcwpSCggAKBoKUpKSklAAJDgAmBIKCgpSClIKCgoKWlIKCgoKCgoI=")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABEcgpSCggAKBoKUpKSklAAJDgAmBIKCgpSClIKCgoKWlIKCgoKCgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -99,7 +99,6 @@ public static partial class main_package
     internal partial struct main_typeᴛ6 {}
     internal partial struct main_v {}
     internal partial struct main_vᴛ1 {}
-    internal partial struct mk2_type {}
     internal partial struct mk_type {}
     public partial struct Set<T> {}
     // </TypeAccessibility>
