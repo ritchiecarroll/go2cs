@@ -2248,7 +2248,7 @@ golib carries the run-time form of `arrayElemFactory`, `GoReflect.ElementZeroFac
   unless the zero it builds is `default` (`Box[int]`, which carries the hook because `Box[T]` does);
 - every other element returns null, so `default(T)` stands.
 
-<!-- source: src/core/golib/GoReflect.ValueMarshalling.cs:854-873 -->
+<!-- source: src/core/golib/GoReflect.ValueMarshalling.cs:858-877 -->
 ```csharp
 internal static Func<object>? ElementZeroFactory(Type elem, nint[]? elemDims)
 {
@@ -2277,7 +2277,7 @@ element dims from the slice descriptor, and records those dims on the new backin
 hand still reads them. It records the key dims of the first map the element chain reaches the same way, the record
 the converter's own slice creations make. `MakeSizedArray` applies the same factory at its innermost level:
 
-<!-- source: src/core/reflect/value_impl.cs:2313-2328 -->
+<!-- source: src/core/reflect/value_impl.cs:2330-2345 -->
 ```csharp
 object made = GoReflect.MakeContainer(st, len, cap);
 GoReflect.FillElementZeros(made, arrayDimsOfReflectType(typ.Elem()));
@@ -2451,7 +2451,7 @@ emitted both public; the CS0111 held fmt's (63 verdicts) and archive/tar's (97) 
 
 The non-generic overload is explicit —
 
-<!-- source: src/gen/go2cs-gen/Templates/InheritedType/ISliceTypeTemplate.cs:165 -->
+<!-- source: src/gen/go2cs-gen/Templates/InheritedType/ISliceTypeTemplate.cs:169 -->
 ```csharp
 ISlice? ISlice.Append(object[] elems) => ((ISlice)m_value).Append(elems);
 ```
@@ -2513,7 +2513,7 @@ A value appended to a `[]Iface` slice whose type is not already the interface --
     pack = append(pack, (Animal)(new Dog()));
 ```
 An already-interface-typed element stays bare. The **empty interface** (`any`) element type is affected identically and takes the same cast — `append(args[:len(args):len(args)], c.output)` with `args []any` and `c.output []byte` infers `T=[]byte` on the `ISlice` overload but `T=any` on the `slice<T>` overload (testing's `flushToParent`, CS0121), and appending a scalar (`append(anys, 5)`) is the same shape; the differing element is cast to `any` so both overloads agree, as in the `AppendUntypedConst` golden:
-<!-- source: src/tests/Behavioral/AppendUntypedConst/main.cs.target:31 -->
+<!-- source: src/tests/Behavioral/AppendUntypedConst/main.cs.target:32 -->
 ```csharp
 anys = append(anys.slice(0, len(anys), len(anys)), (any)(data));
 ```

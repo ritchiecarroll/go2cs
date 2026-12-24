@@ -1,5 +1,6 @@
 namespace go.PromotedMethodNamedLikeStruct;
 
+using embedded = go.PromotedMethodNamedLikeStruct.embedded_package;
 using noop = go.PromotedMethodNamedLikeStruct.noop_package;
 using trace = go.PromotedMethodNamedLikeStruct.trace_package;
 using go.PromotedMethodNamedLikeStruct;
@@ -32,5 +33,16 @@ partial struct tracerProvider {
 internal static trace.Tracer Tracer⁔(/*this*/ ref tracerProvider p, @string name) { return new tracerжTracer(Ꮡ(new tracer(scope: p.prefix + name))); }
 
 public static trace.TracerProvider NewTracerProvider(@string prefix) { return new tracerProviderжTracerProvider(Ꮡ(new tracerProvider(prefix: prefix))); }
+
+public static slice<bool> Checks() {
+    var (_, a) = ((any)new span())._<embedded.Span>(ᐧ);
+    var (_, b) = ((any)(Ꮡ(new span())))._<embedded.Span>(ᐧ);
+    var (_, c) = ((any)new tracer())._<embedded.Tracer>(ᐧ);
+    var (_, d) = ((any)new tracerProvider())._<embedded.TracerProvider>(ᐧ);
+    var (_, e) = ((any)(Ꮡ(new tracerProvider())))._<embedded.TracerProvider>(ᐧ);
+    var (_, f) = ((any)new providerCore())._<embedded.TracerProvider>(ᐧ);
+    var (_, g) = ((any)new providerCore())._<embedded.Tracer>(ᐧ);
+    return [a, b, c, d, e, f, g];
+}
 
 } // end sdk_package

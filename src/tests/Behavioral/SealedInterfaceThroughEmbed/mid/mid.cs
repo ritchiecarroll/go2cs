@@ -9,6 +9,14 @@ partial struct Mid {
     /*embed*/ public go.SealedInterfaceThroughEmbed.lib_package.V V;
 }
 
+partial struct inner {
+    /*embed*/ public go.SealedInterfaceThroughEmbed.lib_package.V V;
+}
+partial struct Twice {
+    /*embed*/ internal inner inner;
+    /*embed*/ public go.SealedInterfaceThroughEmbed.lib_package.V V;
+}
+
 public static bool IsSealed(any value) {
     var (_, ok) = value._<lib.Sealed>(ᐧ);
     return ok;

@@ -663,6 +663,22 @@ public static class StructDeclarationSyntaxExtensions
         return references;
     }
 
+    /// <summary>
+    /// Those of <see cref="GetForeignFieldReferences"/> that have no accessor beside them: a promoted field that a method of
+    /// <paramref name="structType"/> hides. A type defined over it does not have the method, and reaches the field through
+    /// the reference.
+    /// </summary>
+    public static IEnumerable<(string typeName, string referenceName, string scope, bool returnsBox)> GetForeignHiddenFieldReferences(
+        INamedTypeSymbol structType,
+        Compilation compilation) =>
+        GetForeignFieldReferences(structType, compilation).Where(reference =>
+        {
+            string name = reference.referenceName.Substring(AddressPrefix.Length);
+
+            // A field named like the type has its accessor under the marked name.
+            return structType.GetMembers(name).IsEmpty && name != structType.Name && structType.GetMembers($"{ShadowVarMarker}{name}").IsEmpty;
+        });
+
     // Determine if type is a reference type or unconstrained generic type parameter
     private static bool IsReferenceTypeOrUnconstrainedGeneric(ITypeSymbol? typeSymbol)
     {

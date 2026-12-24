@@ -173,7 +173,7 @@ printbig SAME
 range SAME
 range3 SAME
 range4 SAME
-recover EXIT2
+recover SAME
 recover1 SAME
 recover2 SAME
 recover3 SAME

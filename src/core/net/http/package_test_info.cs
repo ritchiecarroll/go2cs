@@ -756,18 +756,18 @@ partial class http_testᴛasyncResult {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (T, error) result<T>(this ref asyncResult<T> r) => http_test_package.result⁔<T>(ref r);
 }
 partial class http_testᴛblockingRemoteAddrConn {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Close(this blockingRemoteAddrConn recvᴛ) => http_test_package.Close⁔(recvᴛ);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr LocalAddr(this blockingRemoteAddrConn recvᴛ) => http_test_package.LocalAddr⁔(recvᴛ);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this blockingRemoteAddrConn recvᴛ, slice<byte> b) => http_test_package.Read⁔(recvᴛ, b);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetDeadline(this blockingRemoteAddrConn recvᴛ, time.Time t) => http_test_package.SetDeadline⁔(recvᴛ, t);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetReadDeadline(this blockingRemoteAddrConn recvᴛ, time.Time t) => http_test_package.SetReadDeadline⁔(recvᴛ, t);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetWriteDeadline(this blockingRemoteAddrConn recvᴛ, time.Time t) => http_test_package.SetWriteDeadline⁔(recvᴛ, t);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Write(this blockingRemoteAddrConn recvᴛ, slice<byte> b) => http_test_package.Write⁔(recvᴛ, b);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Close(this blockingRemoteAddrConn recvᴛ) => http_test_package.Close⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr LocalAddr(this blockingRemoteAddrConn recvᴛ) => http_test_package.LocalAddr⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this blockingRemoteAddrConn recvᴛ, slice<byte> b) => http_test_package.Read⁔(recvᴛ, b);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetDeadline(this blockingRemoteAddrConn recvᴛ, time.Time t) => http_test_package.SetDeadline⁔(recvᴛ, t);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetReadDeadline(this blockingRemoteAddrConn recvᴛ, time.Time t) => http_test_package.SetReadDeadline⁔(recvᴛ, t);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetWriteDeadline(this blockingRemoteAddrConn recvᴛ, time.Time t) => http_test_package.SetWriteDeadline⁔(recvᴛ, t);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Write(this blockingRemoteAddrConn recvᴛ, slice<byte> b) => http_test_package.Write⁔(recvᴛ, b);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr RemoteAddr(this ref blockingRemoteAddrConn c) => http_test_package.RemoteAddr⁔(ref c);
 }
 partial class http_testᴛblockingRemoteAddrListener {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr Addr(this blockingRemoteAddrListener recvᴛ) => http_test_package.Addr⁔(recvᴛ);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Close(this blockingRemoteAddrListener recvᴛ) => http_test_package.Close⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr Addr(this blockingRemoteAddrListener recvᴛ) => http_test_package.Addr⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Close(this blockingRemoteAddrListener recvᴛ) => http_test_package.Close⁔(recvᴛ);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (net.Conn, error) Accept(this ref blockingRemoteAddrListener l) => http_test_package.Accept⁔(ref l);
 }
 partial class http_testᴛbodyCloser {
@@ -779,13 +779,13 @@ partial class http_testᴛbodyLimitReader {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Close(this ж<bodyLimitReader> Ꮡr) => http_test_package.Close⁔(Ꮡr);
 }
 partial class http_testᴛbreakableConn {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Close(this breakableConn recvᴛ) => http_test_package.Close⁔(recvᴛ);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr LocalAddr(this breakableConn recvᴛ) => http_test_package.LocalAddr⁔(recvᴛ);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this breakableConn recvᴛ, slice<byte> b) => http_test_package.Read⁔(recvᴛ, b);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr RemoteAddr(this breakableConn recvᴛ) => http_test_package.RemoteAddr⁔(recvᴛ);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetDeadline(this breakableConn recvᴛ, time.Time t) => http_test_package.SetDeadline⁔(recvᴛ, t);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetReadDeadline(this breakableConn recvᴛ, time.Time t) => http_test_package.SetReadDeadline⁔(recvᴛ, t);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetWriteDeadline(this breakableConn recvᴛ, time.Time t) => http_test_package.SetWriteDeadline⁔(recvᴛ, t);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Close(this breakableConn recvᴛ) => http_test_package.Close⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr LocalAddr(this breakableConn recvᴛ) => http_test_package.LocalAddr⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this breakableConn recvᴛ, slice<byte> b) => http_test_package.Read⁔(recvᴛ, b);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr RemoteAddr(this breakableConn recvᴛ) => http_test_package.RemoteAddr⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetDeadline(this breakableConn recvᴛ, time.Time t) => http_test_package.SetDeadline⁔(recvᴛ, t);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetReadDeadline(this breakableConn recvᴛ, time.Time t) => http_test_package.SetReadDeadline⁔(recvᴛ, t);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetWriteDeadline(this breakableConn recvᴛ, time.Time t) => http_test_package.SetWriteDeadline⁔(recvᴛ, t);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint n, error err) Write(this ж<breakableConn> Ꮡw, slice<byte> b) => http_test_package.Write⁔(Ꮡw, b);
 }
 partial class http_testᴛbyteAtATimeReader {
@@ -817,8 +817,8 @@ partial class http_testᴛcontextCounter {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static int64 /*live*/ Read(this ж<contextCounter> Ꮡcc) => http_test_package.Read⁔(Ꮡcc);
 }
 partial class http_testᴛcountCloseListener {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (net.Conn, error) Accept(this countCloseListener recvᴛ) => http_test_package.Accept⁔(recvᴛ);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr Addr(this countCloseListener recvᴛ) => http_test_package.Addr⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (net.Conn, error) Accept(this countCloseListener recvᴛ) => http_test_package.Accept⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr Addr(this countCloseListener recvᴛ) => http_test_package.Addr⁔(recvᴛ);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Close(this ж<countCloseListener> Ꮡp) => http_test_package.Close⁔(Ꮡp);
 }
 partial class http_testᴛcountCloseReader {
@@ -1003,11 +1003,11 @@ partial class http_testᴛlogWrites {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint n, error err) Write(this logWrites l, slice<byte> p) => http_test_package.Write⁔(l, p);
 }
 partial class http_testᴛlogWritesConn {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr LocalAddr(this logWritesConn recvᴛ) => http_test_package.LocalAddr⁔(recvᴛ);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr RemoteAddr(this logWritesConn recvᴛ) => http_test_package.RemoteAddr⁔(recvᴛ);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetDeadline(this logWritesConn recvᴛ, time.Time t) => http_test_package.SetDeadline⁔(recvᴛ, t);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetReadDeadline(this logWritesConn recvᴛ, time.Time t) => http_test_package.SetReadDeadline⁔(recvᴛ, t);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetWriteDeadline(this logWritesConn recvᴛ, time.Time t) => http_test_package.SetWriteDeadline⁔(recvᴛ, t);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr LocalAddr(this logWritesConn recvᴛ) => http_test_package.LocalAddr⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr RemoteAddr(this logWritesConn recvᴛ) => http_test_package.RemoteAddr⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetDeadline(this logWritesConn recvᴛ, time.Time t) => http_test_package.SetDeadline⁔(recvᴛ, t);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetReadDeadline(this logWritesConn recvᴛ, time.Time t) => http_test_package.SetReadDeadline⁔(recvᴛ, t);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetWriteDeadline(this logWritesConn recvᴛ, time.Time t) => http_test_package.SetWriteDeadline⁔(recvᴛ, t);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint n, error err) Write(this ж<logWritesConn> Ꮡc, slice<byte> p) => http_test_package.Write⁔(Ꮡc, p);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint n, error err) Read(this ref logWritesConn c, slice<byte> p) => http_test_package.Read⁔(ref c, p);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Close(this ref logWritesConn c) => http_test_package.Close⁔(ref c);
@@ -1080,13 +1080,13 @@ partial class http_testᴛterrorWriter {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Write(this terrorWriter w, slice<byte> p) => http_test_package.Write⁔(w, p);
 }
 partial class http_testᴛtestCloseConn {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr LocalAddr(this testCloseConn recvᴛ) => http_test_package.LocalAddr⁔(recvᴛ);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this testCloseConn recvᴛ, slice<byte> b) => http_test_package.Read⁔(recvᴛ, b);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr RemoteAddr(this testCloseConn recvᴛ) => http_test_package.RemoteAddr⁔(recvᴛ);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetDeadline(this testCloseConn recvᴛ, time.Time t) => http_test_package.SetDeadline⁔(recvᴛ, t);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetReadDeadline(this testCloseConn recvᴛ, time.Time t) => http_test_package.SetReadDeadline⁔(recvᴛ, t);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetWriteDeadline(this testCloseConn recvᴛ, time.Time t) => http_test_package.SetWriteDeadline⁔(recvᴛ, t);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Write(this testCloseConn recvᴛ, slice<byte> b) => http_test_package.Write⁔(recvᴛ, b);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr LocalAddr(this testCloseConn recvᴛ) => http_test_package.LocalAddr⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this testCloseConn recvᴛ, slice<byte> b) => http_test_package.Read⁔(recvᴛ, b);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr RemoteAddr(this testCloseConn recvᴛ) => http_test_package.RemoteAddr⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetDeadline(this testCloseConn recvᴛ, time.Time t) => http_test_package.SetDeadline⁔(recvᴛ, t);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetReadDeadline(this testCloseConn recvᴛ, time.Time t) => http_test_package.SetReadDeadline⁔(recvᴛ, t);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetWriteDeadline(this testCloseConn recvᴛ, time.Time t) => http_test_package.SetWriteDeadline⁔(recvᴛ, t);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Write(this testCloseConn recvᴛ, slice<byte> b) => http_test_package.Write⁔(recvᴛ, b);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Close(this ж<testCloseConn> Ꮡc) => http_test_package.Close⁔(Ꮡc);
 }
 partial class http_testᴛtestConn {
@@ -1149,13 +1149,13 @@ partial class http_testᴛwrapWriter {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static Δhttp.ResponseWriter Unwrap(this wrapWriter w) => http_test_package.Unwrap⁔(w);
 }
 partial class http_testᴛwriteCountingConn {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Close(this writeCountingConn recvᴛ) => http_test_package.Close⁔(recvᴛ);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr LocalAddr(this writeCountingConn recvᴛ) => http_test_package.LocalAddr⁔(recvᴛ);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this writeCountingConn recvᴛ, slice<byte> b) => http_test_package.Read⁔(recvᴛ, b);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr RemoteAddr(this writeCountingConn recvᴛ) => http_test_package.RemoteAddr⁔(recvᴛ);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetDeadline(this writeCountingConn recvᴛ, time.Time t) => http_test_package.SetDeadline⁔(recvᴛ, t);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetReadDeadline(this writeCountingConn recvᴛ, time.Time t) => http_test_package.SetReadDeadline⁔(recvᴛ, t);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetWriteDeadline(this writeCountingConn recvᴛ, time.Time t) => http_test_package.SetWriteDeadline⁔(recvᴛ, t);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Close(this writeCountingConn recvᴛ) => http_test_package.Close⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr LocalAddr(this writeCountingConn recvᴛ) => http_test_package.LocalAddr⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this writeCountingConn recvᴛ, slice<byte> b) => http_test_package.Read⁔(recvᴛ, b);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr RemoteAddr(this writeCountingConn recvᴛ) => http_test_package.RemoteAddr⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetDeadline(this writeCountingConn recvᴛ, time.Time t) => http_test_package.SetDeadline⁔(recvᴛ, t);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetReadDeadline(this writeCountingConn recvᴛ, time.Time t) => http_test_package.SetReadDeadline⁔(recvᴛ, t);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetWriteDeadline(this writeCountingConn recvᴛ, time.Time t) => http_test_package.SetWriteDeadline⁔(recvᴛ, t);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Write(this ref writeCountingConn c, slice<byte> p) => http_test_package.Write⁔(ref c, p);
 }
 partial class http_testᴛwriterFuncConn {

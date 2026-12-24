@@ -41,11 +41,11 @@ partial struct shadowSig {
 
 // Go method set entry for the promoted 'Shape.Area()' - provided ONLY by the embedded
 // interface field in *shadowSig's method set; see the pointer-only satisfaction record.
-internal static nint Area(this shadowSig recvᴛ) => recvᴛ.Shape.Area();
+[global::go.GoPromoted(Depth = 1)] internal static nint Area(this shadowSig recvᴛ) => recvᴛ.Shape.Area();
 
 // Go method set entry for the promoted 'Shape.Name()' - provided ONLY by the embedded
 // interface field in *shadowSig's method set; see the pointer-only satisfaction record.
-internal static @string Name(this shadowSig recvᴛ) => recvᴛ.Shape.Name();
+[global::go.GoPromoted(Depth = 1)] internal static @string Name(this shadowSig recvᴛ) => recvᴛ.Shape.Name();
 
 internal static nint Scale(this ref shadowSig s, nint k) { return s.Shape.Area() * k * s.k; }
 
@@ -55,11 +55,11 @@ partial struct shadowVal {
 
 // Go method set entry for the promoted 'Shape.Area()' - provided ONLY by the embedded
 // interface field in *shadowVal's method set; see the pointer-only satisfaction record.
-internal static nint Area(this shadowVal recvᴛ) => recvᴛ.Shape.Area();
+[global::go.GoPromoted(Depth = 1)] internal static nint Area(this shadowVal recvᴛ) => recvᴛ.Shape.Area();
 
 // Go method set entry for the promoted 'Shape.Scale()' - provided ONLY by the embedded
 // interface field in *shadowVal's method set; see the pointer-only satisfaction record.
-internal static Shape Scale(this shadowVal recvᴛ, nint k) => recvᴛ.Shape.Scale(k);
+[global::go.GoPromoted(Depth = 1)] internal static Shape Scale(this shadowVal recvᴛ, nint k) => recvᴛ.Shape.Scale(k);
 
 internal static nint Name(this shadowVal s) { return 7; }
 
@@ -69,16 +69,53 @@ partial struct shadowPtr {
 
 // Go method set entry for the promoted 'Shape.Area()' - provided ONLY by the embedded
 // interface field in *shadowPtr's method set; see the pointer-only satisfaction record.
-internal static nint Area(this shadowPtr recvᴛ) => recvᴛ.Shape.Area();
+[global::go.GoPromoted(Depth = 1)] internal static nint Area(this shadowPtr recvᴛ) => recvᴛ.Shape.Area();
 
 // Go method set entry for the promoted 'Shape.Scale()' - provided ONLY by the embedded
 // interface field in *shadowPtr's method set; see the pointer-only satisfaction record.
-internal static Shape Scale(this shadowPtr recvᴛ, nint k) => recvᴛ.Shape.Scale(k);
+[global::go.GoPromoted(Depth = 1)] internal static Shape Scale(this shadowPtr recvᴛ, nint k) => recvᴛ.Shape.Scale(k);
 
 internal static partial @string Name(this ref shadowPtr s) { return "ptr-"u8 + s.Shape.Name(); }
 
 partial struct plain {
     /*embed*/ public Shape Shape;
+}
+
+public partial struct layer {
+    /*embed*/ public Shape Shape;
+    internal nint depth;
+}
+
+// Go method set entry for the promoted 'Shape.Area()' - provided ONLY by the embedded
+// interface field in *layer's method set; see the pointer-only satisfaction record.
+[global::go.GoPromoted(Depth = 1)] internal static nint Area(this layer recvᴛ) => recvᴛ.Shape.Area();
+
+// Go method set entry for the promoted 'Shape.Name()' - provided ONLY by the embedded
+// interface field in *layer's method set; see the pointer-only satisfaction record.
+[global::go.GoPromoted(Depth = 1)] internal static @string Name(this layer recvᴛ) => recvᴛ.Shape.Name();
+
+public static nint Scale(this ref layer l, nint k) { return l.depth * k; }
+
+internal partial struct OrderLayers_Dependency /*dyn*/ {
+    /*embed*/ internal ж<layer> layer;
+    internal slice<nint> deps;
+}
+
+// Go method set entry for the promoted 'Shape.Area()' - selected through an interface embedded
+// below a struct embed of OrderLayers_Dependency; the struct or a shallower embed supplies its other methods.
+[global::go.GoPromoted(Depth = 2)] internal static nint Area(this OrderLayers_Dependency recvᴛ) => recvᴛ.Shape.Area();
+
+// Go method set entry for the promoted 'Shape.Name()' - selected through an interface embedded
+// below a struct embed of OrderLayers_Dependency; the struct or a shallower embed supplies its other methods.
+[global::go.GoPromoted(Depth = 2)] internal static @string Name(this OrderLayers_Dependency recvᴛ) => recvᴛ.Shape.Name();
+
+public static partial void OrderLayers(ж<layer> l) {
+    ref var d = ref heap<OrderLayers_Dependency>(new OrderLayers_Dependency(l, [1, 2]), out var Ꮡd);
+
+    Areaer a = d;
+    Namer n = new OrderLayers_DependencyжNamer(Ꮡd);
+
+    fmt.Println("local:", d.Area(), d.Name(), d.Scale(2), a.Area(), n.Name(), len(d.deps));
 }
 
 internal static void main() {
@@ -121,6 +158,8 @@ internal static void main() {
         var (_, isNameCode) = b._<NameCode>(ᐧ);
         fmt.Println("assert", i, isShape, isAreaer, isSizer, isNameCode);
     }
+
+    OrderLayers(Ꮡ(new layer(new square(7), 3)));
 }
 
 } // end main_package

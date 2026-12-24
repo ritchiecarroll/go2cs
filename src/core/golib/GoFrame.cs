@@ -666,6 +666,11 @@ namespace go;
         if (DiagnosticMethodInfo.Create(callee) is not { } method || IsGolib(method) || IsConverterClosure(method.Name, callee.Method))
             return true;
 
+        // So does a delegate made at run time, whose method has no declaring type or one of .NET's own: reflect.MakeFunc's, and a
+        // method's that reflect reaches through a compiled lambda.
+        if (method.DeclaringTypeName is not { } declaring || declaring.StartsWith("System.", StringComparison.Ordinal))
+            return true;
+
         return FunctionName(method.Name).SequenceEqual(FunctionName(function));
     }
 

@@ -635,6 +635,7 @@ namespace go;
     private readonly bool[] m_dereference;
     private readonly MethodInfo?[] m_valueMethods;
     private readonly PropertyInfo? m_pointee;
+    private readonly bool m_pointeeIsFunc;
     private readonly Func<object, Delegate>?[]? m_variadic;
 
     internal GoShellBinding(MethodInvoker?[] invokers, bool[] dereference, MethodInfo?[] valueMethods, Type? boxType, Func<object, Delegate>?[]? variadic = null)
@@ -643,6 +644,7 @@ namespace go;
         m_dereference = dereference;
         m_valueMethods = valueMethods;
         m_pointee = boxType?.GetProperty(nameof(ж<int>.Value));
+        m_pointeeIsFunc = typeof(Delegate).IsAssignableFrom(m_pointee?.PropertyType.GetElementType());
         m_variadic = variadic;
     }
 
@@ -695,7 +697,9 @@ namespace go;
             if (target is null || target is INilPointer { IsNilPointer: true })
                 throw GoReflect.NilValueMethodReceiver(m_valueMethods[index]!);
 
-            target = m_pointee.GetValue(target, BindingFlags.DoNotWrapExceptions, null, null, null)!;
+            // A func variable may hold nil, and Go calls the method on that nil func: its slot is read without the nil
+            // check of the Value getter, as GoReflect.ValueMethodPointee reads it.
+            target = m_pointeeIsFunc ? GoReflect.ReadPointerSlot(target)! : m_pointee.GetValue(target, BindingFlags.DoNotWrapExceptions, null, null, null)!;
         }
 
         MethodInvoker invoker = m_invokers[index]!;

@@ -601,6 +601,33 @@ output-compared against `go run`, and by the converter test `TestGenericHolderIs
      instantiated-generic arm of getAliasQualifiedTypeName already spelled the name getSanitizedIdentifier(name);
      src/go2cs/methodHolder.go holderTypeName now takes that spelling for every generic type. -->
 
+### A method that names a type through its class still records the type bare
+
+A forwarder stands outside the package class, so a type of the package that a namespace in view hides there is
+named through its class in the method's signature and body. The type `next` below shares its name with the parent
+directory of package `next/stats`:
+
+<!-- source: src/tests/Behavioral/TransitiveImportNameCollision/wrap/hidden.cs:15-16 -->
+```csharp
+internal static stepper Step⁔(/*this*/ ref wrap_package.next p) {
+    var q = Ꮡ(new wrap_package.next(p.n + 1));
+```
+
+The records the method adds to `package_info.cs` are assembly attributes, outside every namespace, where
+`wrap_package` names nothing for a package of a nested namespace. There the type is written bare, as every other
+method records it, so one pair of types stays one record:
+
+<!-- source: src/tests/Behavioral/TransitiveImportNameCollision/wrap/package_info.cs:46, 59 -->
+```csharp
+[assembly: GoImplement<next, stepper>(Pointer = true)]
+…
+[assembly: GoFieldAccess(typeof(next))]
+```
+
+A type named like one of golib's namespace keeps its class, because `using go;` makes the bare name ambiguous in
+the record. (`respellHolderRecords` in `methodHolder.go`; guarded by the behavioral project
+`TransitiveImportNameCollision`, file `wrap/hidden.go`.)
+
 ### `package_info.cs` names its System attributes through usings, unless the package declares one of their names
 
 A method holder's declaration carries `EditorBrowsable(EditorBrowsableState.Never)`, and each forwarder in the
@@ -1127,6 +1154,7 @@ Every non-function predeclared Go identifier, the golib public top-level type su
 - **User types named `builtin` or `sstring`** would shadow golib names the emitter references even when the Go source never spells them — the qualified `builtin.len(…)` calls (emitted when a package method shadows a built-in) would bind the nested user struct (CS1501), and the string([]byte) elision's `sstring` views would bind the user type (CS0030). Both names are in the `reserved` set: the user types decline to `Δbuiltin`/`Δsstring`.
 - **User types named `any`, `rune`, `nint`, or `nuint`** shadow spellings the *emitter itself* produces: `interface{}` renders `any` (`slice<any>` bound the user struct, CS0029), an untyped rune-constant default spells `rune` (`c := 'x'` emits `rune c = 'x';`, CS0030), and Go `int`/`uint` map to the C# native-int contextual keywords (`partial struct nint { internal nint d; }` is a CS0523 layout cycle, and `@` cannot fix a name-identity problem). These names must **never** enter the string-based `reserved` set — legitimate emissions re-enter the same sanitizers, so corpus-wide `slice<rune>(…)` would corrupt to `slice<Δrune>` and re-fed delegate compositions corrupt `Func<…, nint, nint>` to `Δnint`. Instead `performNameCollisionAnalysis` registers a package-level TYPE bearing one of these names (`emitterSpelledTypeNames`) in the package-scoped `nameCollisions` map: every ident with that name *in that package* is `Δ`-renamed — exactly mirroring Go's package-scoped shadowing — with zero effect on any other package (the behavioral regression check is byte-identical<!-- [CNR](../Glossary.md#cnr) -->).
 - **`required` and `scoped`** are C# 11 contextual keywords banned as *type* names (CS9029/CS9062, surfacing in both the converted declaration and the TypeGenerator's output). Both are in the `keywords` `@`-escape set like `file` (`partial struct @required`; the `@` escape is valid in every position). go2cs-gen reads a type's name back from its SYMBOL, which carries the bare name, so each DECLARATION it writes from that name (the value-receiver interface partial, an implicit-conversion host, a value adapter's field type) goes through `EscapeCsRefusedTypeName`, which escapes a reserved word and the contextual keywords C# refuses as a type name (`RefusedContextualTypeNames`: `file`, `required`, `scoped`, `extension`), where the reserved-word escape `EscapeCsKeyword` leaves them bare. Every other contextual keyword stays bare (`partial struct value`, internal/godebug), as before.<!-- 2026-12-15, COORD ruling on P3's NOTE1: the first cut used `EscapeCsTypeName`, which escapes EVERY contextual keyword for a member-start position (the value clone); legal, but it moved the generated text of std types named `value` and `field` for no defect. --> Guarded by the `ContextualKeywordTypeNames` behavioral test and GenTests' `ContextualKeywordTypeNameTests`, which derives the refused set from the compiler it runs.<!-- 2026-12-15, P5 gen seat (COORD 104055Z item 2). Until then this line said the generator carried the `@` through. It did for a TypeGenerator declaration and a qualified reference, and not for ImplementGenerator's value-receiver partial (`partial struct file : sizer`, CS9056; `required` CS9029; `scoped` CS9062) or ImplicitConvGenerator's host (`partial struct scoped`, CS9062), measured on the row's red build at 2fee9c02ae. embed's `@file` compiled because its only record is Pointer=true. --> `partial` and the other contextual keywords compile clean as type names on C# 13/net9 (verified empirically) and stay unescaped. `record` does not: it is legal as a name, but at the START of a member declaration C# reads it as a record declaration, so a return type `static record M()` or `static record.Entry M()` fails CS1519/CS1001. It sits in `csReservedTypeNames` beside `closed`, `union` and `extension`: a declared type named `record` is renamed package-wide to `Δrecord` (net/http/fcgi's `type record struct`), an import alias or package qualifier named `record` is written `@record`, and a local named `record` stays bare unless its own package declares the type (there every identifier of that name takes `Δrecord`, the package-wide rule above: `ReservedNameShadows`' local `record := 1` becomes `nint Δrecord = 1;`). The type takes `Δ` rather than `@` although, for `record`, the `@` does survive go2cs-gen: one list and one marker serve every member-start keyword, where `@` would need a second, type-position-only escape path. Guarded by the `ReservedNameShadows` and `AliasKeywordPackage` behavioral tests.<!-- 2026-11-25, owner ruling via COORD ("Δrecord (as ruled)"). Until then this line said `record` compiled clean as a type name and stayed unescaped: true as a NAME, false at member start, which no corpus use had reached (P3's alias-escape review row, measured on claude/i9-alias-keyword-escape). Why Δ and not @ -- the @record probe (i9, 2026-11-24, outside the repo): the seat's converter with `record` moved into `keywords`, so a declared type emits `@record`; one Go package declaring `type record struct{ n int; name string }` with a pointer method, value methods (one of them `Clone() record`), interfaces implemented through the value and the pointer adapter (one with a member returning `record`), fmt.Stringer, and `type holder struct{ rec record; n int }`; Debug, windows. Build rc 0, stdout byte-equal to `go run .`. Every member-start spelling go2cs-gen wrote (TypeGenerator's declaration, RecvGenerator's pointer overloads, ImplementGenerator's adapters, the holder constructor) was the qualified `global::go.main_package.@record`; the bare `record` it also wrote sits only in legal positions. So for `record` the `@` survives the generator, unlike S2's finding for `closed`/`union`. The probe did not settle locals: `keywords` would also put `@record` on std locals (crypto/tls, archive/tar and others), and keeping them bare needed a new type-position-only path. The owner chose the existing list. -->
+- **`await`** is a keyword only inside an `async` method, where a name so spelled is refused (CS4003, CS1525). Go code converts to plain methods, but the twin go2cs-gen writes of a function that waits (`GoTwinsFor`) is `async` and copies its names, so `await` is in the same `@`-escape set: `@await(c)`, `nint @await = 10;`. Guarded by the behavioral test `AwaitName`, run with `--mn`.
 - **`extension`** is a C# 14 contextual keyword banned as a type or alias name (CS9306), and is escaped only in those two positions. A Go package named `extension` reaches C# as an import alias, which is written `using @extension = …;` (the `@` is carried on the alias's type-position uses too, `@extension.Kind e = 1;`). A package that declares a type named `extension` renames that name package-wide to `Δextension`, the same rule as `closed` and `union`. A local or field named `extension` stays bare (`nint extension = 7;`): the name is legal there, and escaping it in every position would put `@` on ordinary std locals. The C# 15 names `closed`, `union` and `safe` get the same `@` at an import alias. Guarded by `TestCSBannedTypeAndAliasNamesAreEscaped` and the `KeywordPackageAliases` behavioral test.<!-- 2026-11-20, board (qq): goldmark's `using extension = …` failed CS9306. The first cut put `extension` in the keywords set and its footprint moved 6 std files on windows/amd64 (`@extension` on locals in crypto/tls, crypto/x509, image/gif and mime), so the escape was narrowed to the alias and type positions. -->
 - **A user type whose name is a spelling the converter maps to a builtin** (`type float struct{…}` in modernc.org/mathutil) is named by its go/types object, never by its spelling: a type-position identifier that resolves to a package-level or function-local `TypeName` (not the Universe) skips the basic-type spellings (`float` to `float64`, `int` to `nint`) and renders as declared, `new @float(n: n, fracBits: fracBits)`. Before this the composite literal emitted `new float64(n: n, …)` (CS1739). Guarded by the `DeclaredTypeNamedFloat` behavioral test.
 - **`__arglist`** is a real (undocumented) Roslyn keyword, so a Go local of that name is escaped: `nint @__arglist = 5;` (unescaped it fails to parse, CS1002).<!-- history: the keyword set once carried the typo __argslist, which covered nothing. -->
@@ -1676,7 +1704,7 @@ the name alone because a real import already holds it. When an import of the fil
 to a different target, the type is therefore named through the package's own class, rooted in `global::`,
 exactly as the dot-import rule above does:
 
-<!-- source: src/tests/Behavioral/TransitiveImportNameCollision/main.cs:6, 13, 16 -->
+<!-- source: src/tests/Behavioral/TransitiveImportNameCollision/main.cs:6, 15, 18 -->
 ```csharp
 using reflect = TransitiveImportNameCollision.forked.reflect_package;
 …
@@ -1692,13 +1720,28 @@ name for two reached packages and visitFile supplies neither. A file that dot-im
 name therefore takes the rooted form too. An alias such as `os.FileMode` renders its target (`fs.FileMode`)
 and never reaches the rule.
 
+Two packages of one name can both be reached this way, with no import of either: grpc's `balancer.ClientConn`
+has methods that name types of `grpc/stats` and of `grpc/experimental/stats`, and a struct that embeds it
+declares both methods again. One using cannot name both, so the first the file names a type of takes the
+supplied using and the other is rooted. `package_info.cs` is one file for the whole package, so there a
+forwarder is rooted too when another file of the package imports a different package by that name:
+
+<!-- source: src/tests/Behavioral/TransitiveImportNameCollision/wrap/both.cs:8, 19, 23 -->
+```csharp
+using stats = go.TransitiveImportNameCollision.old.stats_package;
+…
+internal static stats.Handler Handler⁔(/*this*/ wrapped recvᴛ) => recvᴛ.Conn.Handler();
+…
+internal static global::go.TransitiveImportNameCollision.next.stats_package.Recorder Recorder⁔(/*this*/ wrapped recvᴛ) => recvᴛ.Conn.Recorder();
+```
+
 The rooted qualifier names the declaring package's class, so the member is spelled as that package declares
 it: a name C# reserves or keeps as a keyword takes its sanitized spelling (`Equals` is `ΔEquals`, since
 object.Equals is reserved), on a generic type as well (`GetType[int]` is `ΔGetType<nint>`). A rename the
 declaring package makes for a collision of its own is not known here, because a file that does not import the
 package loads none of its metadata.
 
-<!-- source: src/tests/Behavioral/TransitiveImportNameCollision/main.cs:22 -->
+<!-- source: src/tests/Behavioral/TransitiveImportNameCollision/main.cs:24 -->
 ```csharp
 var q = new reflect.Eqs(new map<global::go.TransitiveImportNameCollision.inner.reflect_package.ΔEquals, nint>{[1] = 2});
 ```
@@ -1712,7 +1755,9 @@ The rule lives in `transitiveImportCollisionQualifier` (`typeNameResolution.go`)
 `getAliasQualifiedTypeName` after the dot-import one. Guarded by the behavioral project
 `TransitiveImportNameCollision`: a plain named type and a generic one through same-named forks, the alias
 control, a file that also imports the standard package under another name, a member C# reserves on a plain
-and on a generic type, and a file that dot-imports the fork.
+and on a generic type, a file that dot-imports the fork, and package `wrap`, whose promoted methods name
+types of two packages called `stats`. `claimSuppliedAlias` decides which package takes the supplied using, and
+`qualifierNamesOtherPackage` (`ambiguousQualifiers.go`) decides for `package_info.cs`.
 
 ## A method calls a package function of its own name bare
 

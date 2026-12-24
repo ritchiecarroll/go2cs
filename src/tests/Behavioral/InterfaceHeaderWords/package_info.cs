@@ -39,6 +39,7 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<number, stringer>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -49,8 +50,10 @@ using System.Runtime.CompilerServices;
 [assembly: GoFieldAccess(typeof(eface))]
 [assembly: GoFieldAccess(typeof(ifaceHeader))]
 [assembly: GoFieldAccess(typeof(info))]
+[assembly: GoFieldAccess(typeof(itabHeader))]
 [assembly: GoFieldAccess(typeof(message))]
 [assembly: GoFieldAccess(typeof(point))]
+[assembly: GoFieldAccess(typeof(pool))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -60,7 +63,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA0moqaiggAIFKIABxCigqaiggAWKIKmgqaCgpSCsqaCgoKUgoKCgoKUgpSCgoI=")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA4ooqaiggAIFKIABxCigqaiggAWKIKmggAIEgAMGoKCpoKiAAoWoqKmgoKCgpTygpaygoKCloKmgoKUgrKmgoKClIKCgoKClIKUgoKCxA==")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -78,12 +81,20 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface stringer {}
     internal partial struct eface {}
     internal partial struct ifaceHeader {}
     internal partial struct info {}
+    internal partial struct itabHeader {}
+    internal partial struct list {}
     internal partial struct message {}
     internal partial struct messageState {}
+    internal partial struct name {}
+    internal partial struct number {}
+    internal partial struct open {}
     internal partial struct point {}
+    [GoBoxViews] internal partial struct pool {}
+    internal partial struct small {}
     internal partial struct value {}
     public partial struct MessageState {}
     // </TypeAccessibility>
@@ -96,6 +107,7 @@ public static partial class main_package
 
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸmath() => builtin.initPackage(typeof(math_package));
     [GoInit] internal static void initᴛᴛimportꓸreflect() => builtin.initPackage(typeof(reflect_package));
     // </ImportInitializers>
 }

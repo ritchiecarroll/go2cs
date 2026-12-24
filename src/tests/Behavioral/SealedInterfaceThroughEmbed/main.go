@@ -57,6 +57,83 @@ type extra struct{ lib.V }
 
 func (*extra) Extra() int { return 7 }
 
+// In each of the next types another method of a name lies deeper than the one Go selects.
+type twice struct {
+	byValue
+	lib.V
+}
+type twiceDeep struct {
+	*lib.V
+	deep
+}
+type counterFirst struct {
+	lib.Counter
+	throughHidden
+}
+
+// Decode is text's, seal is V's.
+type text struct{}
+
+func (text) Decode() string { return "text decode" }
+
+type mixed struct {
+	text
+	byValue
+}
+
+// Text's Decode is one level down, V's is direct.
+type textBelow struct{ text }
+type overText struct {
+	textBelow
+	lib.V
+}
+
+// Two pointer embeds hold each method, one of them deeper, beside a value embed that holds none.
+type noText struct {
+	text
+	otherText
+}
+type otherText struct{}
+
+func (otherText) Decode() string { return "other text" }
+
+type twoPointers struct {
+	*lib.Holder
+	noText
+	*lib.V
+}
+type counterPointer struct {
+	*lib.Counter
+	noText
+	*lib.Holder
+}
+
+// go2cs-gen cannot read how deep DecodesBelow has Decode, so an assertion to lib.Sealed misses this type (Known issues). It
+// has to build.
+type besideInterface struct {
+	lib.DecodesBelow
+	byValue
+}
+type twiceAgain twice
+type mixedAgain mixed
+type twiceMid struct{ mid.Twice }
+
+// tied has two of each, equally deep, so none.
+type sibling struct{ lib.V }
+type tied struct {
+	byValue
+	sibling
+}
+type twiceBox[T any] struct {
+	byValue
+	lib.V
+	value T
+}
+type counterBox[T any] struct {
+	lib.Counter
+	value T
+}
+
 type plain struct{ Name string }
 
 func show(name string, value any) {
@@ -103,6 +180,43 @@ func main() {
 	show("*marked", &marked{})
 	show("markedAgain", markedAgain{})
 	show("box", box[int]{V: v, value: 1})
+	show("*box", &box[string]{V: v, value: "s"})
+
+	low := lib.V{Name: "low"}
+	show("twice", twice{byValue{low}, v})
+	show("*twice", &twice{byValue{low}, v})
+	show("twiceDeep", twiceDeep{&v, deep{byValue{low}}})
+	show("*twiceDeep", &twiceDeep{&v, deep{byValue{low}}})
+	show("counterFirst", counterFirst{})
+	first := &counterFirst{throughHidden: throughHidden{lib.NewHolder("low")}}
+	show("*counterFirst", first)
+	fmt.Println(first.Count)
+	show("mixed", mixed{byValue: byValue{v}})
+	show("*mixed", &mixed{byValue: byValue{v}})
+	show("overText", overText{V: v})
+	show("*overText", &overText{V: v})
+	beside := besideInterface{byValue: byValue{v}}
+	fmt.Println(beside.Name, beside.byValue.Decode())
+
+	holder := lib.NewHolder("holder")
+	show("twoPointers", twoPointers{Holder: &holder, V: &v})
+	show("*twoPointers", &twoPointers{Holder: &holder, V: &v})
+	show("counterPointer", counterPointer{Counter: &lib.Counter{}, Holder: &holder})
+	show("*counterPointer", &counterPointer{Counter: &lib.Counter{}, Holder: &holder})
+	show("twiceAgain", twiceAgain{byValue{low}, v})
+	show("*twiceAgain", &twiceAgain{byValue{low}, v})
+	show("mixedAgain", mixedAgain{byValue: byValue{v}})
+	show("mid.Twice", mid.Twice{V: v})
+	show("*mid.Twice", &mid.Twice{V: v})
+	show("twiceMid", twiceMid{mid.Twice{V: v}})
+	show("tied", tied{byValue{v}, sibling{v}})
+	show("*tied", &tied{byValue{v}, sibling{v}})
+	show("twiceBox", twiceBox[int]{byValue: byValue{low}, V: v})
+	show("*twiceBox", &twiceBox[int]{byValue: byValue{low}, V: v})
+	show("counterBox", counterBox[int]{})
+	show("*counterBox", &counterBox[int]{})
+	show("*counterBox again", &counterBox[string]{})
+
 	show("extra", extra{v})
 	show("*extra", &extra{v})
 	show("plain", plain{"p"})

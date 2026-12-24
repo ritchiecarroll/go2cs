@@ -78,6 +78,10 @@ internal static void main() {
     ch.ᐸꟷ(new EmptyStruct());
     ᐸꟷ(done);
     fmt.Println("chan assert:", chOK, len(done));
+
+    slice<EmptyStruct> none = default;
+    var some = new slice<EmptyStruct>(2);
+    fmt.Println(none[..0] == nil, none.slice(0, 0, 0) == nil, none[..] == nil, some[..0] == nil, some[2..] == nil);
 }
 
 } // end main_package

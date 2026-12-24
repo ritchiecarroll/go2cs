@@ -100,7 +100,7 @@ partial struct pointerOnly {
 
 // Go method set entry for the promoted 'ReadWriter.Read()' - provided ONLY by the embedded
 // interface field in *pointerOnly's method set; see the pointer-only satisfaction record.
-internal static @string Read(this pointerOnly recvᴛ) => recvᴛ.ReadWriter.Read();
+[global::go.GoPromoted(Depth = 1)] internal static @string Read(this pointerOnly recvᴛ) => recvᴛ.ReadWriter.Read();
 
 internal static @string Write(this ref pointerOnly p, @string s) { return "po:"u8 + s; }
 

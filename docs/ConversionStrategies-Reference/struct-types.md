@@ -1048,6 +1048,12 @@ package scope under a function-prefixed name. Two Go type-identity rules ride th
   guarantees across files), and the adoption path's ordering generally. (Guarded by
   `TestPackageLevelAnonStructDedup`; a seeded whole-stdlib reconvert found the package-level extension's
   corpus footprint to be reflect's lookup-cache pair alone.)
+- **An anonymous struct or interface over a FUNCTION-LOCAL type belongs to its function.** Go's text of a local type is its
+  package and its name, so `struct { tmp; ID any }` reads the same in every function that declares a `type tmp`. The key
+  (`liftSignature`) therefore holds, beside the text, where each local type it mentions is declared. Two `UnmarshalJSON`
+  methods that each write `type tmp T` and embed it lift two structs, where the second one took the first one's and decoded
+  through its fields. Written twice in one function over one local type, the struct stays one type. (Guarded by
+  `LocalTypeLift` and `TestAnonymousStructOverALocalTypeIsItsFunctionsOwn`.)
 - **A type named inside an assertion, a type-switch case or a type argument has one lift in the whole package.** In
   `v.([]struct{ N int })` or `case map[string]struct{ N int }:` the asserted type renders from its Go text, so the
   anonymous struct or interface inside it is lifted first (`liftComposedAnonTypes`). C# compares `slice<A>` and
@@ -2338,7 +2344,7 @@ One small generic trampoline per family arity — eighteen, the closed set golib
 declares — is closed over the delegate's own parameter types by `MakeGenericMethod` and cached as
 an ordinary delegate, the `MakeGenericMethod` + `CreateDelegate` idiom GoReflect.FieldAccess.cs already uses:
 
-<!-- source: src/core/golib/GoReflect.TypeLayout.cs:2416-2417 -->
+<!-- source: src/core/golib/GoReflect.TypeLayout.cs:2427-2428 -->
 ```csharp
 private static object? callVariadicFunc1<T1, TArg, TResult>(Delegate d, object?[] a, object? t)
 { return ((Funcꓸꓸꓸ<T1, TArg, TResult>)d)((T1)a[0]!, variadicTail<TArg>(t)); }
@@ -2349,8 +2355,8 @@ nothing is boxed and the callee receives the slice itself rather than a copy, as
 does. `Value.Call` packs its loose arguments into a fresh array first (Go builds a new slice for them
 too); `Value.CallSlice` passes the caller's own slice through `GoReflect.InvokeVariadicSlice`, so a
 callee's element writes reach the caller's backing array, as Go's `CallSlice` does.
-<!-- variadicTail: src/core/golib/GoReflect.TypeLayout.cs:2376-2384#1a17bc (a slice<TArg>, a named ISlice<TArg>, a TArg[] or null);
-     InvokeVariadicSlice: GoReflect.TypeLayout.cs:2284#e355fe. Wall E, COORD 2026-11-20T12:12:30Z. --> Two consequences worth
+<!-- variadicTail: src/core/golib/GoReflect.TypeLayout.cs:2387-2395#1a17bc (a slice<TArg>, a named ISlice<TArg>, a TArg[] or null);
+     InvokeVariadicSlice: GoReflect.TypeLayout.cs:2295#e355fe. Wall E, COORD 2026-11-20T12:12:30Z. --> Two consequences worth
 stating: a panic inside the callee propagates natively (a direct call wraps nothing in a
 `TargetInvocationException`, unlike the fixed-arity `DynamicInvoke` path beside it), and a fixed
 prefix beyond the family's eight throws a named `NotImplementedException` rather than mis-indexing.

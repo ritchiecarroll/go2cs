@@ -51,6 +51,30 @@ func (s *shadowPtr) Name() string { return "ptr-" + s.Shape.Name() }
 // plain shadows nothing: both forms implement Shape (the whole-interface record).
 type plain struct{ Shape }
 
+// layer holds the interface one struct down and shadows one of its methods.
+type layer struct {
+	Shape
+	depth int
+}
+
+func (l *layer) Scale(k int) int { return l.depth * k }
+
+// OrderLayers declares a struct of its own over layer, as gorm's migrator does in ReorderModels. The type belongs to
+// this function, whose name is exported, and it is given the promoted methods of the Shape below layer.
+func OrderLayers(l *layer) {
+	type Dependency struct {
+		*layer
+		deps []int
+	}
+
+	d := Dependency{l, []int{1, 2}}
+
+	var a Areaer = d
+	var n Namer = &d
+
+	fmt.Println("local:", d.Area(), d.Name(), d.Scale(2), a.Area(), n.Name(), len(d.deps))
+}
+
 func main() {
 	g := shadowSig{square{3}, 2}
 
@@ -91,4 +115,6 @@ func main() {
 		_, isNameCode := b.(NameCode)
 		fmt.Println("assert", i, isShape, isAreaer, isSizer, isNameCode)
 	}
+
+	OrderLayers(&layer{square{7}, 3})
 }

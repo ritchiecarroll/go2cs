@@ -37,8 +37,14 @@ using static go.SealedInterfaceThroughEmbed.mid_package;
 
 // <InterfaceImplementations>
 [assembly: GoForeignPromotion(typeof(Mid), "seal", "V")]
+[assembly: GoForeignPromotion(typeof(Twice), "seal", "V")]
+[assembly: GoForeignPromotion(typeof(inner), "seal", "V")]
 [assembly: GoImplement<Mid, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Pointer = true)]
 [assembly: GoImplement<Mid, go.SealedInterfaceThroughEmbed.lib_package.Sealed>]
+[assembly: GoImplement<Twice, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Pointer = true)]
+[assembly: GoImplement<Twice, go.SealedInterfaceThroughEmbed.lib_package.Sealed>]
+[assembly: GoImplement<inner, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Pointer = true)]
+[assembly: GoImplement<inner, go.SealedInterfaceThroughEmbed.lib_package.Sealed>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -52,7 +58,7 @@ using static go.SealedInterfaceThroughEmbed.mid_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("mid.go", "mid.cs", "AAsQgoI=")]
+[assembly: GoPositionMap("mid.go", "mid.cs", "ABMegoI=")]
 // </GoSourcePositionMaps>
 
 namespace go.SealedInterfaceThroughEmbed;
@@ -67,7 +73,9 @@ public static partial class mid_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct inner {}
     public partial struct Mid {}
+    public partial struct Twice {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

@@ -81,6 +81,7 @@ func TestPackageConversionWritesTheTargetPlatform(t *testing.T) {
 		packageBuildFileMarker,
 		"<GoTargetOS>" + goosOfTarget(flavour) + "</GoTargetOS>",
 		"<GoTargetArch>" + archOfTarget(flavour) + "</GoTargetArch>",
+		"<ItemDefinitionGroup Condition=\"'$(GoTargetOS)/$(GoTargetArch)' != 'windows/amd64'\">",
 		"<AdditionalProperties>GoTargetOS=$(GoTargetOS);GoTargetArch=$(GoTargetArch)</AdditionalProperties>",
 		"<PropertyGroup Condition=\"'$(go2csPath)' == ''\">",
 	} {

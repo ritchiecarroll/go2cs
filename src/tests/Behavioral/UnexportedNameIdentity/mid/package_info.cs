@@ -39,9 +39,29 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoForeignPromotion(typeof(Both), "mark", "Wrapped", Forwarded = true)]
+[assembly: GoForeignPromotion(typeof(Both), "number", "Wrapped", Forwarded = true)]
+[assembly: GoForeignPromotion(typeof(Both), "seal", "Wrapped", Forwarded = true)]
+[assembly: GoForeignPromotion(typeof(Both), "seal", "lower.below.sealing")]
+[assembly: GoForeignPromotion(typeof(BothCounter), "seal", "WrappedCounter", Forwarded = true)]
+[assembly: GoForeignPromotion(typeof(BothCounter), "seal", "lower.below.sealing")]
 [assembly: GoForeignPromotion(typeof(Deep), "seal", "Own")]
 [assembly: GoForeignPromotion(typeof(Deep), "seal", "Own.Sealed")]
 [assembly: GoForeignPromotion(typeof(Own), "seal", "Sealed")]
+[assembly: GoImplement<Both, Sealer>(Pointer = true)]
+[assembly: GoImplement<Both, Sealer>]
+[assembly: GoImplement<Both, go.UnexportedNameIdentity.lib_package.Marker>(Pointer = true)]
+[assembly: GoImplement<Both, go.UnexportedNameIdentity.lib_package.Marker>]
+[assembly: GoImplement<Both, go.UnexportedNameIdentity.lib_package.Numbered>(Pointer = true)]
+[assembly: GoImplement<Both, go.UnexportedNameIdentity.lib_package.Numbered>]
+[assembly: GoImplement<Both, go.UnexportedNameIdentity.lib_package.Only>(Pointer = true)]
+[assembly: GoImplement<Both, go.UnexportedNameIdentity.lib_package.Only>]
+[assembly: GoImplement<Both, go.UnexportedNameIdentity.lib_package.Sealed>(Pointer = true)]
+[assembly: GoImplement<Both, go.UnexportedNameIdentity.lib_package.Sealed>]
+[assembly: GoImplement<BothCounter, Sealer>(Pointer = true)]
+[assembly: GoImplement<BothCounter, Sealer>]
+[assembly: GoImplement<BothCounter, go.UnexportedNameIdentity.lib_package.Only>(Pointer = true)]
+[assembly: GoImplement<BothCounter, go.UnexportedNameIdentity.lib_package.Sealed>(Pointer = true)]
 [assembly: GoImplement<Deep, Sealer>(Pointer = true)]
 [assembly: GoImplement<Deep, Sealer>]
 [assembly: GoImplement<Deep, go.UnexportedNameIdentity.lib_package.Only>(Pointer = true)]
@@ -57,6 +77,8 @@ using System.Runtime.CompilerServices;
 [assembly: GoImplement<Own, go.UnexportedNameIdentity.lib_package.Sealed>(Promoted = true)]
 [assembly: GoImplement<Own, go.UnexportedNameIdentity.lib_package.Sealed>]
 [assembly: GoImplement<Plain, go.UnexportedNameIdentity.lib_package.Sealed>(Promoted = true)]
+[assembly: GoImplement<below, Sealer>]
+[assembly: GoImplement<sealing, Sealer>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -70,7 +92,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("mid.go", "mid.cs", "AA8YAAkSloKClA==")]
+[assembly: GoPositionMap("mid.go", "mid.cs", "AA8YAAkSloKClOwAEBqWgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go.UnexportedNameIdentity;
@@ -87,7 +109,12 @@ public static partial class mid_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct below {}
+    internal partial struct lower {}
+    internal partial struct sealing {}
     public partial interface Sealer {}
+    public partial struct Both {}
+    public partial struct BothCounter {}
     public partial struct Deep {}
     public partial struct Own {}
     public partial struct Plain {}
@@ -112,6 +139,7 @@ public static partial class mid_package
 
 // <MethodHolders>
 [GoMethodHost(typeof(mid_package.Own)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class midᴛOwn;
+[GoMethodHost(typeof(mid_package.sealing)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class midᴛsealing;
 // </MethodHolders>
 
 // A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
@@ -121,5 +149,8 @@ public static partial class mid_package
 // <MethodForwarders>
 partial class midᴛOwn {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string seal(this Own _) => mid_package.seal⁔(_);
+}
+partial class midᴛsealing {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string seal(this sealing s) => mid_package.seal⁔(s);
 }
 // </MethodForwarders>
