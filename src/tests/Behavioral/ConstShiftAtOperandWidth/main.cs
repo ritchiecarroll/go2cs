@@ -63,7 +63,7 @@ internal static void main() {
     show("w19", (Size)unchecked((nint)(1099511627776L)));
     show("w20", (Size)unchecked((nint)(1099511627777L)));
     var (_, isSize) = ((any)((Size)unchecked((nint)(1099511627777L))))._<Size>(ᐧ);
-    fmt.Println("w21", isSize, new map<any, nint>{[(Size)unchecked((nint)(1099511627777L))] = 5}[(Size)unchecked((nint)(1099511627777L))]);
+    fmt.Println("w21", isSize, new map<any, nint>{[(Size)unchecked((nint)(1099511627777L))] = 5}[((Size)unchecked((nint)(1099511627777L)))]);
     int64 b = ((int64)300 >> 40);
     nuint c = ((nuint)300 >> 40);
     uint64 d = ((uint64)300 >> 40);
