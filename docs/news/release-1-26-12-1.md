@@ -639,6 +639,10 @@ well-known modules.
   <!-- 2026-11-23 (P1): train 2, merge d4f9ca9311 (claude/p1-f5-closure-rebind e9be5c1897: 65036cc094 "a silent wrong
        read, and an endless loop", e8c6ef082d (CS0029 before), 6cf0ee95c5 (DerefOrNull)); behavioral
        PointerParamClosureRepoint. -->
+- **A pointer parameter in parentheses is the pointer.** In `func f(p *T) { x := (p); x.n++ }`, `x` was a copy of the struct, and the
+  write was lost. `g((p))`, `return (p)` and `(p) == q` did not build.
+  <!-- Train 39, b0bc4da2c8 (row 514, claude/r-paren-pointer fd976be289, R); row ParenthesizedPointer. The same in 1.26.11.1. Found with
+       hugo's common/hugio tests, qt.New((t)). -->
 - **A method from an embedded interface counts when a struct is asserted to another interface.** With `nv{worker}`,
   where `worker` is an interface with an unexported `name() string`, an assertion to `namer{ name() string }`, or a
   `case namer:`, answers as in Go.
@@ -3041,6 +3045,7 @@ changes the announcement names.
 | 7a95646468 | A sum with a signed constant bit operation has the type of its other operand. |
 | 61ee8b97a5 | Another package's unexported method is called through a pointer to a type defined over its struct, and below a third package's struct. |
 | 78d3d74677 | A `runtime.Goexit` goes on after a panic of a deferred call that a function further out recovers. |
+| b0bc4da2c8 | A pointer parameter in parentheses, `x := (p)`, is the pointer and not a copy of the struct. |
 
 ### `reflect` and `unsafe`
 
