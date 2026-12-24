@@ -47,6 +47,54 @@ partial interface sliceDoer {
     (zeroer, error) Do(nint x, slice<@string> y);
 }
 
+partial interface takesThree {
+    void M([GoArrayDims(3)] array<nint> a);
+}
+
+partial interface takesFour {
+    void M([GoArrayDims(4)] array<nint> a);
+}
+
+partial interface alsoThree {
+    void M([GoArrayDims(3)] array<nint> b);
+}
+
+partial interface givesThree {
+    [return: GoSigDims("func()([3])")] array<nint> M();
+}
+
+partial interface givesFour {
+    [return: GoSigDims("func()([4])")] array<nint> /*r*/ M();
+}
+
+partial interface anyWay {
+    void M(channel<nint> c);
+}
+
+partial interface sendOnly {
+    void M(channel/*<-*/<nint> c);
+}
+
+partial interface alsoSendOnly {
+    void M(channel/*<-*/<nint> _);
+}
+
+partial interface givesReceiver {
+    /*<-*/channel<nint> M();
+}
+
+partial interface givesChannel {
+    channel<nint> M();
+}
+
+partial interface takesFunc {
+    void M([GoSigDims("func([2])([3])")] Func<array<nint>, array<nint>> f);
+}
+
+partial interface takesOtherFunc {
+    void M([GoSigDims("func([2])([4])")] Func<array<nint>, array<nint>> f);
+}
+
 partial struct number {
     internal nint n;
 }
@@ -89,6 +137,18 @@ internal partial interface interfaces_typeᴛ1 /*dyn*/ {
     @string Error();
 }
 
+internal partial interface interfaces_typeᴛ2 /*dyn*/ {
+    [return: GoSigDims("func()([3])")] array<nint> M();
+}
+
+internal partial interface interfaces_typeᴛ3 /*dyn*/ {
+    channel<nint> M();
+}
+
+internal partial interface interfaces_typeᴛ4 /*dyn*/ {
+    void M([GoSigDims("func([2])([3])")] Func<array<nint>, array<nint>> _);
+}
+
 internal static void interfaces() {
     var unnamed = reflect.TypeFor<interfaces_type>();
     var others = slice<reflect.Type>([reflect.TypeFor<zeroer>(), reflect.TypeFor<alsoZeroer>(), unnamed, reflect.TypeFor<zeroStringer>(), reflect.TypeFor<embedsBoth>(), reflect.TypeFor<countsZeros>(), reflect.TypeFor<any>(), reflect.TypeFor<error>()]);
@@ -102,6 +162,13 @@ internal static void interfaces() {
     relations("number"u8, reflect.TypeFor<number>(), others.ꓸꓸꓸ);
     relations("doCloser", reflect.TypeFor<doCloser>(), reflect.TypeFor<doer>(), reflect.TypeFor<sliceDoer>(), reflect.TypeFor<Δio.Closer>());
     relations("error", reflect.TypeFor<error>(), reflect.TypeFor<interfaces_typeᴛ1>(), reflect.TypeFor<fmt.Stringer>());
+    relations("takesThree", reflect.TypeFor<takesThree>(), reflect.TypeFor<takesFour>(), reflect.TypeFor<alsoThree>());
+    relations("givesThree", reflect.TypeFor<givesThree>(), reflect.TypeFor<givesFour>(), reflect.TypeFor<interfaces_typeᴛ2>());
+    relations("anyWay", reflect.TypeFor<anyWay>(), reflect.TypeFor<sendOnly>());
+    relations("sendOnly", reflect.TypeFor<sendOnly>(), reflect.TypeFor<anyWay>(), reflect.TypeFor<alsoSendOnly>());
+    relations("givesReceiver", reflect.TypeFor<givesReceiver>(), reflect.TypeFor<givesChannel>());
+    relations("givesChannel", reflect.TypeFor<givesChannel>(), reflect.TypeFor<givesReceiver>(), reflect.TypeFor<interfaces_typeᴛ3>());
+    relations("takesFunc", reflect.TypeFor<takesFunc>(), reflect.TypeFor<takesOtherFunc>(), reflect.TypeFor<interfaces_typeᴛ4>());
     relations("ReadWriteCloser", reflect.TypeFor<Δio.ReadWriteCloser>(), reflect.TypeFor<Δio.ReadWriter>(), reflect.TypeFor<Δio.Seeker>());
 
     ref var from = ref heap<zeroer>(out var Ꮡfrom);
