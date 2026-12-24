@@ -12,7 +12,10 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
+	"slices"
 	"strings"
+
+	"golang.org/x/tools/go/types/typeutil"
 )
 
 // explicitCallTypeArgs returns the type-argument expressions a call WRITES at its Fun, or nil when
@@ -137,6 +140,42 @@ func (v *Visitor) liftExplicitAnonStructTypeArgs(callExpr *ast.CallExpr) {
 	}
 
 	v.liftWrittenTypeArgAnonStructs(explicitCallTypeArgs(callExpr.Fun))
+}
+
+// liftInferredAnonStructTypeArgs lifts and publishes the anonymous struct a generic function's type argument is INFERRED
+// from when the argument is the ADDRESS of a literal: go-github's `addOptions(u, &struct{ … }{…})`, with
+// `func addOptions[P structPtr[T], T any](s string, opts P)`. The emission writes such a call's type arguments (P is
+// erased, or the callee's result names T), so the struct is named before the literal is visited, and the lift the
+// literal makes for itself is not published. The type argument was emitted as raw Go. A literal passed by value is
+// lifted by convCallExpr's own argument walk, which does not look through the `&`.
+//
+// The lift takes the name the literal takes for itself, "type", so the declaration keeps its name.
+func (v *Visitor) liftInferredAnonStructTypeArgs(callExpr *ast.CallExpr) {
+	if callExpr == nil {
+		return
+	}
+
+	funIdent := getCallFunIdent(callExpr.Fun)
+
+	if funIdent == nil {
+		return
+	}
+
+	if instance, isGeneric := v.info.Instances[funIdent]; !isGeneric || instance.TypeArgs == nil {
+		return
+	}
+
+	for _, arg := range callExpr.Args {
+		address, isAddress := ast.Unparen(arg).(*ast.UnaryExpr)
+
+		if !isAddress || address.Op != token.AND {
+			continue
+		}
+
+		if literal, isLiteral := ast.Unparen(address.X).(*ast.CompositeLit); isLiteral && literal.Type != nil {
+			v.liftWrittenTypeArgAnonStructs([]ast.Expr{literal.Type})
+		}
+	}
 }
 
 // liftWrittenTypeArgAnonStructs lifts and publishes the anonymous structs a list of WRITTEN type arguments
@@ -291,7 +330,7 @@ func collectSharedAnonTypes(files []FileEntry, info *types.Info, pkg *types.Pack
 				t := info.TypeOf(node.(ast.Expr))
 
 				if !mentionsTypeParam(t, map[types.Type]bool{}) && !mentionsLocalType(t) {
-					shared[t.String()] = false
+					shared[liftSignature(t)] = false
 				}
 
 				return true
@@ -343,8 +382,8 @@ func collectSharedAnonTypes(files []FileEntry, info *types.Info, pkg *types.Pack
 		}
 
 		for t := range packagePublicizedLiftedTypes {
-			if _, isShared := shared[t.String()]; isShared {
-				shared[t.String()] = true
+			if _, isShared := shared[liftSignature(t)]; isShared {
+				shared[liftSignature(t)] = true
 			}
 		}
 	}
@@ -393,7 +432,7 @@ func publicizeMemberAnonTypes(t types.Type, pkg *types.Package, shared map[strin
 func publicizeSharedAnonTypes(t types.Type, pkg *types.Package, shared map[string]bool) {
 	switch t := types.Unalias(t).(type) {
 	case *types.Struct, *types.Interface:
-		if _, isShared := shared[t.String()]; isShared && !pendingPackageAnonStructLift(t.String()) {
+		if _, isShared := shared[liftSignature(t)]; isShared && !pendingPackageAnonStructLift(liftSignature(t)) {
 			collectPublicizedLiftedType(t, pkg)
 		}
 
@@ -422,14 +461,14 @@ func publicizeSharedAnonTypes(t types.Type, pkg *types.Package, shared map[strin
 	}
 }
 
-// collectPublicMemberAnonTypes records the signature of every anonymous struct and interface that a public member of the
-// package names. The first site that lifts such a type declares it for the whole package, and that may be an unexported
+// collectPublicMemberAnonTypes records every anonymous struct and interface that a public member of the package names, by type
+// identity: liftSignature would record the spelling met here as the type's first. The first site that lifts such a type declares it for the whole package, and that may be an unexported
 // variable (`var gan struct{ N int }`) or a call's argument inside a function. Its own access is internal, and then the
 // exported `func (w Wan) Get() struct{ N int }`, or the field of an exported struct, is CS0050 to CS0052 over it
 // (publicMemberLiftAccess). It runs after collectPublicizedTypes, which knows the unexported types that are public. A
 // `_test.go` file's declarations are left out: production is converted without them.
 func collectPublicMemberAnonTypes(pkg *types.Package, fset *token.FileSet) {
-	public := map[string]bool{}
+	public := new(typeutil.Map)
 	seen := map[types.Type]bool{}
 
 	var visit func(t types.Type)
@@ -460,7 +499,8 @@ func collectPublicMemberAnonTypes(pkg *types.Package, fset *token.FileSet) {
 		switch t := types.Unalias(t).(type) {
 		case *types.Struct, *types.Interface:
 			if !mentionsTypeParam(t, map[types.Type]bool{}) && !mentionsLocalType(t) {
-				public[liftSignature(t)] = true
+				known, _ := public.At(t).([]types.Type)
+				public.Set(t, append(known, t))
 			}
 
 			visitMembers(t)
@@ -524,27 +564,33 @@ func collectPublicMemberAnonTypes(pkg *types.Package, fset *token.FileSet) {
 // package: access, or "public " where the lift would be internal and a public member names t
 // (collectPublicMemberAnonTypes).
 func publicMemberLiftAccess(t types.Type, liftName string, access string) string {
-	packageLock.Lock()
-	defer packageLock.Unlock()
-
-	if t == nil || access == "public " || access == "" && generatedTypeScope(liftName) == "public" || !packagePublicMemberAnonTypes[liftSignature(t)] {
+	if t == nil || access == "public " || access == "" && generatedTypeScope(liftName) == "public" {
 		return access
 	}
 
-	return "public "
+	packageLock.Lock()
+	defer packageLock.Unlock()
+
+	if known, _ := packagePublicMemberAnonTypes.At(t).([]types.Type); slices.ContainsFunc(known, func(of types.Type) bool { return sameEmbeds(of, t) }) {
+		return "public "
+	}
+
+	return access
 }
 
 // isSharedAnonType reports whether t is an anonymous struct or interface collectSharedAnonTypes recorded. A type that
 // names a function's own type is none, though the record can hold its text from the package type of the same name.
 func isSharedAnonType(t types.Type) bool {
-	packageLock.Lock()
-	defer packageLock.Unlock()
-
-	if t == nil || len(packageSharedAnonTypes) == 0 {
+	if t == nil {
 		return false
 	}
 
-	_, shared := packageSharedAnonTypes[t.String()]
+	signature := liftSignature(t) // takes packageLock itself
+
+	packageLock.Lock()
+	defer packageLock.Unlock()
+
+	_, shared := packageSharedAnonTypes[signature]
 	return shared && !mentionsLocalType(t)
 }
 
@@ -612,11 +658,16 @@ func localTypesIn(t types.Type) []*types.Named {
 
 // sharedAnonTypeIsPublic reports whether t is one whose lift has to be public.
 func sharedAnonTypeIsPublic(t types.Type) bool {
+	if t == nil || mentionsLocalType(t) {
+		return false
+	}
+
+	signature := liftSignature(t) // takes packageLock itself
+
 	packageLock.Lock()
 	defer packageLock.Unlock()
 
-	return t != nil && len(packageSharedAnonTypes) > 0 && packageSharedAnonTypes[t.String()] &&
-		!mentionsLocalType(t)
+	return packageSharedAnonTypes[signature]
 }
 
 // liftUncalledInstantiationAnonStructs lifts the written type arguments of a generic FUNCTION instantiation

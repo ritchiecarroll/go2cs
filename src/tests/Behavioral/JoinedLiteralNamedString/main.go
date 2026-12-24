@@ -47,7 +47,7 @@ func positions() {
 	take("x", "a"+"b")
 	mixed(1, "q", "r"+"s", pre+"t")
 	arg("m" + "n")
-	func(p name, q int) { fmt.Println(p, q) }("a"+"b", 2)
+	func(p name, q int, r name) { fmt.Println(p, q, len(r)) }("a"+("b"+"c"), 2, "")
 	r := rec{1, "a" + "b"}
 	r2 := rec{s: "c" + "d"}
 	m := map[name]name{"k" + "1": "v" + "1"}

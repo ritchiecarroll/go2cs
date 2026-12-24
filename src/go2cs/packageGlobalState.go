@@ -30,6 +30,7 @@ import (
 
 	"github.com/ritchiecarroll/hashset"
 	"golang.org/x/tools/go/packages"
+	"golang.org/x/tools/go/types/typeutil"
 )
 
 // Converter-internal template sentinels and limits. The cross-language symbol constants
@@ -537,6 +538,10 @@ var packageLock = sync.Mutex{}
 // file-visit barrier (files are visited sequentially), bridges that gap. Guarded by packageLock.
 var packageDynamicTypeNames map[string]string
 
+// packageLiftSpellings is the []*liftSpelling of each lifted type of a package (liftSignature), by type identity. Guarded by
+// packageLock.
+var packageLiftSpellings typeutil.Map
+
 // packagePendingAnonStructLifts maps the signature (`types.Type.String()`) of an anonymous struct
 // nested in a package-level TYPE declaration of this conversion's visited files to the first such
 // struct expression in visit order (collectPendingPackageAnonStructLifts). A function-local lift of
@@ -572,9 +577,10 @@ var packageConversionOnlyInterfaceLiterals map[string]bool
 // public. Guarded by packageLock.
 var packageSharedAnonTypes map[string]bool
 
-// packagePublicMemberAnonTypes holds the signature of every anonymous struct and interface that a public member of this
-// package names (collectPublicMemberAnonTypes).
-var packagePublicMemberAnonTypes map[string]bool
+// packagePublicMemberAnonTypes holds every anonymous struct and interface that a public member of this package names
+// (collectPublicMemberAnonTypes), under its identity: a []types.Type, since an interface that embeds another and one that writes its
+// methods out are one Go type with two lifts (sameEmbeds). Guarded by packageLock.
+var packagePublicMemberAnonTypes *typeutil.Map
 
 // packagePublicLiftNames holds the package-level lifts this package has DECLARED public: publicized
 // (isPublicizedLiftedType) or public by the name rule, and never a function-local lift, which

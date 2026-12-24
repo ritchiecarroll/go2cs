@@ -45,3 +45,10 @@ type Gen[T any] struct{ Rows []struct{ K T } }
 type hidden struct{ in struct{ K int } }
 
 type Alias = struct{ Z int }
+
+func Spell(v struct {
+	B byte
+	A any
+}) (byte, any) {
+	return v.B, v.A
+}

@@ -991,6 +991,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckDescriptorCarrierFieldName() => CheckTarget("DescriptorCarrierFieldName");
 
     [TestMethod]
+    public void CheckDigitPathElement() => CheckTarget("DigitPathElement");
+
+    [TestMethod]
     public void CheckDirectBoxReceiverPassedWhole() => CheckTarget("DirectBoxReceiverPassedWhole");
 
     [TestMethod]
@@ -1285,6 +1288,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckForeignDefinedEmbedNames() => CheckTarget("ForeignDefinedEmbedNames");
 
     [TestMethod]
+    public void CheckForeignDefinedPairConversion() => CheckTarget("ForeignDefinedPairConversion");
+
+    [TestMethod]
     public void CheckForeignEmbedPromotedPointer() => CheckTarget("ForeignEmbedPromotedPointer");
 
     [TestMethod]
@@ -1339,6 +1345,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckForeignSameNameValueEmbedIface() => CheckTarget("ForeignSameNameValueEmbedIface");
 
     [TestMethod]
+    public void CheckForeignTwinNameConversion() => CheckTarget("ForeignTwinNameConversion");
+
+    [TestMethod]
     public void CheckForeignUnexportedPromotion() => CheckTarget("ForeignUnexportedPromotion");
 
     [TestMethod]
@@ -1373,6 +1382,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckForwarderDirectionalChannel() => CheckTarget("ForwarderDirectionalChannel");
+
+    [TestMethod]
+    public void CheckForwarderWitnessUsing() => CheckTarget("ForwarderWitnessUsing");
 
     [TestMethod]
     public void CheckFractionalIntConst() => CheckTarget("FractionalIntConst");
@@ -1481,6 +1493,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckGenericBodyArrayCopies() => CheckTarget("GenericBodyArrayCopies");
+
+    [TestMethod]
+    public void CheckGenericCallOfLiteralAddress() => CheckTarget("GenericCallOfLiteralAddress");
 
     [TestMethod]
     public void CheckGenericCompositeLiterals() => CheckTarget("GenericCompositeLiterals");
@@ -2120,6 +2135,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckLiteralInterceptorSameNamedMethods() => CheckTarget("LiteralInterceptorSameNamedMethods");
+
+    [TestMethod]
+    public void CheckLiteralTypeSpellings() => CheckTarget("LiteralTypeSpellings");
 
     [TestMethod]
     public void CheckLocalFuncTypeDeclarations() => CheckTarget("LocalFuncTypeDeclarations");
@@ -3295,6 +3313,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckPointerMethodConstraint() => CheckTarget("PointerMethodConstraint");
 
     [TestMethod]
+    public void CheckPointerMethodForeignConstraint() => CheckTarget("PointerMethodForeignConstraint");
+
+    [TestMethod]
     public void CheckPointerOutParameter() => CheckTarget("PointerOutParameter");
 
     [TestMethod]
@@ -3878,6 +3899,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckRuntimeCallerFrames() => CheckTarget("RuntimeCallerFrames");
+
+    [TestMethod]
+    public void CheckSealedMarkerGenericPointer() => CheckTarget("SealedMarkerGenericPointer");
 
     [TestMethod]
     public void CheckSealedRivalSignature() => CheckTarget("SealedRivalSignature");
@@ -4756,6 +4780,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckValueTypeMethodConstraint() => CheckTarget("ValueTypeMethodConstraint");
 
     [TestMethod]
+    public void CheckVariadicPackageName() => CheckTarget("VariadicPackageName");
+
+    [TestMethod]
     public void CheckVariadicPromotedInterface() => CheckTarget("VariadicPromotedInterface");
 
     [TestMethod]
@@ -4940,6 +4967,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckXpkgPromotedMidLib() => CheckTarget("XpkgPromotedMidLib");
+
+    [TestMethod]
+    public void CheckZeroSizeEmbedOfOtherPackage() => CheckTarget("ZeroSizeEmbedOfOtherPackage");
 
     [TestMethod]
     public void CheckZeroSizeEmbedPtrMethods() => CheckTarget("ZeroSizeEmbedPtrMethods");

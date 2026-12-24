@@ -63,6 +63,7 @@ func work(s string, n int, t flag) {
 }
 
 func main() {
+	labels()
 	work("a", 2, true)
 	c := make(chan flag)
 	go func(f flag) { c <- f }(1 < 2)

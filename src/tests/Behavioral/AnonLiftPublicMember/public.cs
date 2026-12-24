@@ -48,4 +48,8 @@ partial struct Aliasᴛ1 /*dyn*/ {
     public nint Z;
 }
 
+public static (byte, any) Spell(spelledᴛ1 v) {
+    return (v.B, v.A);
+}
+
 } // end main_package

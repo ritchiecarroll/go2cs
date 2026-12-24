@@ -1271,6 +1271,10 @@ internal static nint caseLocal(anonBox_V a, hertz h) {
   a referenced assembly's type cannot be reopened, so `ImplicitConvGenerator` declares it in the local target and
   names the source by its QUALIFIED name. Two packages that each declare a `Pitch` are two records and get an
   operator each (they were one by simple name: CS0030 at the second). The source named bare was CS0246.
+- **A FOREIGN target is known by its assembly, never by its bare name.** `uv.Key(k)` in a package that has a `Key` of
+  its own (charm.land/bubbletea) returns uv's Key; looked up by name it was the package's own (CS0555, CS0557). A
+  target defined over another struct, `type Wheel Mouse` in uv, is built through that definition, read off its
+  constructors: `new uv_package.Wheel(new uv_package.Mouse(src.X, src.Y))`. Guard: `ForeignTwinNameConversion`.
 
 <!-- source: src/tests/Behavioral/ForeignAndUnnamedStructConversion/package_info.cs:48, 51-52, 68, 74 -->
 ```csharp
@@ -1451,7 +1455,7 @@ The route is taken only where the function can be written and nothing else conve
 cast and its compile error, so none is silent:
 
 - a type written over another named type, `type Tag other.Pitch`, converts from that base through its own
-  operator and keeps the cast;
+  operator and keeps the cast (two such types take the way below);
 - a generic type on either side (*A struct conversion with a generic side calls golib's structcast* below);
 - an unexported field on either side (CS0030): it is `internal` to its own assembly, out of this package's reach
   in C# as it is by name in Go;
@@ -1463,6 +1467,38 @@ cast and its compile error, so none is silent:
 (Guarded by the `ForeignPairStructConversion` behavioral test, three packages whose output is compared with Go's,
 by `TestAStructConversionBetweenTwoForeignTypesCallsItsFunction` in the converter, one package per site, and by
 the `ForeignPairStructConversionTests` generator tests.)
+
+### Two types written over other types convert through those
+charm.land/bubbletea declares `type KeyPressMsg Key` and `type KeyReleaseMsg Key`, and a program converts the one to
+the other. Each C# type has operators to and from the type it is written over, `Key`, and none for the other (CS0030);
+C# does not chain two such operators in one cast. The converter writes the chain: up from the operand's type to the
+type both are written over, then down to the target, one cast for each step. `lib.Press` and `lib.Release` are both
+`type … Key`, and `lib.Long` is `type Long Release`:
+
+<!-- source: src/tests/Behavioral/ForeignDefinedPairConversion/main.go:33, 38 -->
+```go
+r := lib.Release(p)
+…
+fmt.Println("longer:", lib.Long(p), lib.Press(lib.Long(p)), lib.Long(lib.Key{Text: "k"}), lib.Key(lib.Long(p)))
+```
+
+<!-- source: src/tests/Behavioral/ForeignDefinedPairConversion/main.cs:31, 36 -->
+```csharp
+var r = (lib.Release)(lib.Key)p;
+…
+fmt.Println("longer:", (lib.Long)(lib.Release)(lib.Key)p, (lib.Press)(lib.Key)(lib.Release)((lib.Long)(lib.Release)(lib.Key)p), (lib.Long)(lib.Release)new lib.Key(Text: "k"), (lib.Key)(lib.Release)((lib.Long)(lib.Release)(lib.Key)p));
+```
+
+Two types that end at DIFFERENT struct literals have those two converted between, by the generated function above:
+`other.Event(p)`, with `type Event Key` over `other`'s own `Key`, is `(other.Event)otherꓸKey((lib.Key)p)`. A type of
+this package over another package's, `type Mine lib.Press`, takes the same way in both directions:
+`lib.Release(x)` is `(lib.Release)(lib.Key)(lib.Press)x`. A conversion of one step keeps its one cast, and so does one
+with a struct literal of this package, whose own operator go2cs-gen writes. The operand is evaluated once, and an
+array in it is cloned where the result is transferred. A generic type anywhere in the chain keeps the plain cast and
+its compile error.
+
+(Guarded by the `ForeignDefinedPairConversion` behavioral test, four packages whose output is compared with Go's, and
+by arms of `TestAStructConversionBetweenTwoForeignTypesCallsItsFunction`.)
 
 ## A struct conversion with a generic side calls golib's structcast
 Go converts `A[int](b)`, with `b` a `B[int]`, because the two structs have identical fields. A C# conversion operator
@@ -1991,6 +2027,12 @@ compiles). No behavioral test covers it: the shape needs three packages (B decla
 `type X = B.Y`, C references `A.X`), which neither a single-package behavioral test nor the 2-package `CrossPkg`
 harness expresses; the `core/path/filepath` and io/ioutil builds exercise it.)
 <!-- GUARD OWED; path/filepath went 1→0 errors. -->
+
+**A lift is found by type identity, not by spelling.** A lifted literal is registered under the text of its Go type, and Go writes one
+type in several ways: `struct{ V any }` and `struct{ V interface{} }`, `byte` and `uint8`, an alias and its type. `liftSignature`
+(`dynamicTypeOperations.go`) gives every spelling the text the package asked about first, by `types.Identical`, so all of them reach
+one lift; `package_info.cs` publishes the lift under each text. An interface literal that embeds an interface and one that writes
+its methods out are one Go type too, but keep a lift each, since the first has the interface as its C# base. (Guarded by `LiteralTypeSpellings`, values vs Go.)
 
 **A func type renders structurally in EVERY type-name path — the signature never stringifies.**
 `getAliasQualifiedTypeName` now carries a `*types.Signature` arm (`signatureTypeName`, beside `iifeDelegateType`)

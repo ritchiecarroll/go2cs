@@ -508,7 +508,7 @@ func (v *Visitor) convExprList(exprs []ast.Expr, prevEndPos token.Pos, callConte
 					value = v.applyUntypedConstBoxCast(expr, value)
 				}
 
-				if callContext.castArgViaGoString[i] && !wholeExprIsCastOfType(value, "@string") {
+				if callContext.castArgViaGoString[i] {
 					value = castOf("@string", value)
 				}
 

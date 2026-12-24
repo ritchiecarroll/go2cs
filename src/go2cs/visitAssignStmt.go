@@ -2257,6 +2257,10 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 				// The all-reassigned branch: a `+=` whose left side counts as reassigned. A target with no identifier root,
 				// `*f() += c` or `(acc) += c`, takes the mixed branch's no-identifier arm below instead.
 				rhsExpr = v.compoundConcatOperand(assignStmt, rhs, rhsExpr)
+
+				if rhsLen > 1 {
+					rhsExpr = joinedLiteralsAsDefinedString(v.getType(lhs, false), rhs, rhsExpr)
+				}
 			}
 
 			if signedAssignOmitOperand {

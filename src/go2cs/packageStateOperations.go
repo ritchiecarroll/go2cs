@@ -18,6 +18,7 @@ import (
 
 	"github.com/ritchiecarroll/hashset"
 	"golang.org/x/tools/go/packages"
+	"golang.org/x/tools/go/types/typeutil"
 )
 
 // This file centralizes the three pieces of per-package conversion setup that every conversion
@@ -124,6 +125,7 @@ func resetPackageState(pkg *packages.Package) {
 	cgoPseudoPackageTypeAccess = hashset.HashSet[string]{}
 	globalTempVarCount = make(map[string]int)
 	packageDynamicTypeNames = make(map[string]string)
+	packageLiftSpellings = typeutil.Map{}
 	packagePendingAnonStructLifts = make(map[string]*ast.StructType)
 	packageDeclaredAnonStructLiftNames = make(map[string]string)
 	packageGenericStructLifts = make(map[*ast.StructType]*genericStructLift)

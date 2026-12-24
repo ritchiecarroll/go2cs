@@ -48,4 +48,5 @@ func main() {
 
 	untypedConstArm()
 	rawLiteralArm()
+	joinedArm()
 }

@@ -824,6 +824,27 @@ public class CrossPackagePromotedForwarderTests
         }
         """;
 
+    // A consumer whose embed the zero-size layout arc overlays with its neighbour: declared readonly, under an explicit
+    // layout, as `struct{ internaloption.EmbeddableAdapter; useJSON bool }` is (google.golang.org/api).
+    private const string OverlaidConsumer =
+        """
+        using System.Runtime.InteropServices;
+        using go;
+
+        namespace go
+        {
+            [GoPackage("main")]
+            public static partial class main_package
+            {
+                [GoType] [StructLayout(LayoutKind.Explicit, Size = 8)] public partial struct Overlaid
+                {
+                    [FieldOffset(0)] /*embed*/ public readonly xa_package.Inner Inner;
+                    [FieldOffset(0)] internal ulong value;
+                }
+            }
+        }
+        """;
+
     internal sealed record Run(Dictionary<string, string> Sources, IReadOnlyList<Diagnostic> Diagnostics);
 
     private static IEnumerable<MetadataReference> CoreReferences()
@@ -968,6 +989,20 @@ public class CrossPackagePromotedForwarderTests
         }
 
         Assert.AreEqual(8, siblings);
+    }
+
+    [TestMethod]
+    public void AReadOnlyZeroSizeEmbedLendsItsAccessorAsTheReceiver()
+    {
+        (_, string sibling) = Split(GeneratedFor(GenerateClean(OverlaidConsumer), "Overlaid"), "mainᴛOverlaidᴛxpkg");
+        const string Accessor = "global::go.main_package.Overlaid.ᏑInner(ref target)";
+
+        // A `this ref` method cannot take its receiver from the readonly field (CS0192), in the value form or in its
+        // pointer twin. A value-receiver method reads the field as it is.
+        StringAssert.Contains(sibling, $"Set(this ref global::go.main_package.Overlaid target, int n) => {Accessor}.Set(n);");
+        StringAssert.Contains(sibling, $"        {Accessor}.Set(n);\r\n");
+        Assert.IsFalse(sibling.Contains("target.Inner.Set("), "no by-ref call on the readonly field");
+        StringAssert.Contains(sibling, "Name(this global::go.main_package.Overlaid target) => target.Inner.Name();");
     }
 
     [TestMethod]

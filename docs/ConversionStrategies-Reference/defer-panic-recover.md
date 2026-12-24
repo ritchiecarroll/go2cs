@@ -672,8 +672,9 @@ pointer-receiver method, output-compared vs `go run`).
 
 **A constant or a comparison for a parameter of a defined type.** The method group takes the defined type alone, so an
 argument that is no value of it yet is cast at the statement: with `type flag bool`, `defer h.set(false)` is
-`defer(h.set, (flag)(false), ref ᒐ)`, and so are a comparison and `!`, `&&` and `||` over these. Without the cast it is
-CS0123. A thunk's call converts, and takes none. Guarded by `DeferNamedBool`.
+`defer(h.set, (flag)(false), ref ᒐ)`, and so are a comparison and `!`, `&&` and `||` over these. With `const prefix = "x"`
+and a parameter of a defined string type, `defer h.name(prefix)` is `defer(h.name, (name)(prefix), ref ᒐ)`, and an operation
+over constants takes the cast too, `(level)(depth + 1)`. Without the cast it is CS0123. A thunk's call converts, and takes none. Guarded by `DeferNamedBool`.
 
 The built-ins `print` and `println` are the same case with no signature to ask: go/types records them without a
 variadic one, and golib declares both with a `params` array. `callFunIsUniversePrint` recognizes them, so

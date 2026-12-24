@@ -12,7 +12,7 @@ partial struct name /*@string*/;
 partial struct list /*[]name*/;
 
 internal static (name, @string, any, error) f() { return ((@string)("a" + ("b" + "c")), "d" + "e", (@string)("f" + "g"), default); }
-internal static (other, name) g() { return (((@string)("a" + "b")), (@string)("" + "x")); }
+internal static (other, name) g() { return ((@string)("a" + "b"), (@string)("" + "x")); }
 internal static (name n, bool ok) h() { return ((@string)(((@string)(new byte[]{0xff})) + "a"), true); }
 
 internal static nint count(nint a, params ꓸꓸꓸname sʗp) {
@@ -75,12 +75,12 @@ internal static void positions() {
     name u = "x"u8 + "y"u8, v = (@string)"z";
     fmt.Println(u, v);
     take("a"u8 + "b"u8);
-    take((@string)"x", (@string)("a" + "b"));
-    mixed(1, (@string)"q", (@string)("r" + "s"), pre + "t");
+    take((@string)"x", (name)((@string)("a" + "b")));
+    mixed(1, (@string)"q", (name)((@string)("r" + "s")), pre + "t");
     arg("m"u8 + "n"u8);
-    func([GoFunc("positions.func1")] (name p, nint q) => {
-        fmt.Println(p, q);
-    })((@string)("a" + "b"), 2);
+    func([GoFunc("positions.func1")] (name p, nint q, name rΔ1) => {
+        fmt.Println(p, q, len(rΔ1));
+    })((name)((@string)("a" + ("b" + "c"))), 2, (name)((@string)("")));
     var r = new rec(1, "a"u8 + "b"u8);
     var r2 = new rec(s: "c"u8 + "d"u8);
     var m = new map<name, name>{["k"u8 + "1"u8] = "v"u8 + "1"u8};
@@ -110,7 +110,7 @@ internal static void main() {
     fmt.Println(ᴛ8, ᴛ9);
     var (x, ok) = h();
     fmt.Println(len(x), ok);
-    fmt.Println(count(1, (@string)"a", (@string)("b" + "c"), (@string)(@"raw" + "q")));
+    fmt.Println(count(1, (@string)"a", (name)((@string)("b" + "c")), (name)((@string)(@"raw" + "q"))));
     var (ᴛ10, ᴛ11) = gen<name>(1);
     fmt.Println(ᴛ10, ᴛ11);
     var (ᴛ12, ᴛ13) = fn()();

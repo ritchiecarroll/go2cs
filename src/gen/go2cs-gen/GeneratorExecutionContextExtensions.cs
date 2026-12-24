@@ -59,7 +59,9 @@ public static class GeneratorExecutionContextExtensions
     {
         DeclarationIndex index = DeclarationIndex.Of(compilation);
 
-        return index.StructNamed(GetUnderlyingTypeName(structTypeName), name => FindStructDeclaration(index, name));
+        // Names are compared without `@`: the converter writes `@file`, `@required` and `@scoped`, which a symbol
+        // displays bare, while it displays `@fixed` as the converter writes it.
+        return index.StructNamed(GetUnderlyingTypeName(structTypeName).Replace("@", ""), name => FindStructDeclaration(index, name));
     }
 
     private static StructDeclarationSyntax? FindStructDeclaration(DeclarationIndex index, string structTypeName)

@@ -561,7 +561,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				// keeps that site's lift (collectConversionOnlyInterfaceLiterals). A literal that mentions a type
 				// parameter (`interface{ Get() T }(b)` in a generic function) is not lifted: the lift is non-generic and
 				// would name an unbound T (CS0246), so the literal stays raw and the conversion refuses it by name.
-				if iface, ok := ifaceType.(*types.Interface); ok && conversionOnlyInterfaceLiteral(iface.String()) &&
+				if iface, ok := ifaceType.(*types.Interface); ok && conversionOnlyInterfaceLiteral(liftSignature(iface)) &&
 					!literalMentionsTypeParam(iface) && !v.liftedTypeExists(ifaceLit) && lookupAnyDynamicTypeName(liftSignature(iface)) == "" {
 					v.convInterfaceType(ifaceLit, DefaultIdentContext())
 				}
@@ -2323,6 +2323,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 	// this precedes every path that can RENDER a written type argument — which is the property, and
 	// "before anything renders the callee" was a stronger sentence than the code supports.
 	v.liftExplicitAnonStructTypeArgs(callExpr)
+	v.liftInferredAnonStructTypeArgs(callExpr)
 
 	// ---- Phase 3: classify each argument against the callee signature ----
 	//
@@ -2849,6 +2850,18 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				}
 			}
 
+			// The second value of a variadic parameter of a defined string type and those after it take no UTF-8 literal:
+			// joined literals and the empty one, which the literal pre-pass leaves uncast, are a bare C# string there. The
+			// values of an append have their own casts (appendElementCasts).
+			if paramHasArg && funcSignature.Variadic() && i == params.Len()-1 && !callExprContext.hasSpreadOperator && isNamedStringType(paramType) &&
+				!v.info.Types[callExpr.Fun].IsBuiltin() {
+				for j := i + 1; j < len(callExpr.Args); j++ {
+					// A literal that moves into a deferred call's thunk is uncast too (goDeferInlineConstArgs).
+					inThunk := j < len(context.inlineConstArgs) && context.inlineConstArgs[j]
+					v.castLiteralsToDefinedString(callExprContext, j, callExpr.Args[j], paramType, inThunk)
+				}
+			}
+
 			// The STRING twin of the numeric rule above (TS readiness C6+C12, COORD ruling A): an untyped string
 			// LITERAL bound to a TYPE-PARAMETER parameter of an INFERRED generic call, where go/types recorded a NAMED
 			// string type for it. `slices.Index(ps, "c")` with `ps []Path` (`type Path string`) emitted
@@ -2900,6 +2913,32 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 								callExprContext.castArgViaGoString[j] = true
 							}
 						}
+					}
+				}
+			}
+
+			// Every other untyped constant bound to a type parameter, and an untyped bool, where C# infers another type than
+			// Go: an expression, a parenthesized literal, a named string constant, `n > 2` (untypedArgInferenceType).
+			if paramHasArg && v.paramIsTypeParameter(callExpr, paramType, i) {
+				lastArg := i
+
+				if funcSignature.Variadic() && i == params.Len()-1 {
+					lastArg = len(callExpr.Args) - 1
+				}
+
+				for j := i; j <= lastArg; j++ {
+					castType := v.untypedArgInferenceType(callExpr.Args[j], v.instantiatedParamType(callExpr, j))
+
+					if castType == nil {
+						continue
+					}
+
+					if callExprContext.castArgToType == nil {
+						callExprContext.castArgToType = make(map[int]string)
+					}
+
+					if _, exists := callExprContext.castArgToType[j]; !exists {
+						callExprContext.castArgToType[j] = convertToCSTypeName(v.getAliasQualifiedTypeName(castType, false))
 					}
 				}
 			}
@@ -5669,6 +5708,83 @@ func (v *Visitor) isBasicStringConstConcat(expr ast.Expr) bool {
 	return isBasic && basic.Info()&types.IsString != 0
 }
 
+// untypedArgInferenceType returns the type to emit an untyped argument at when it is bound to a type parameter, or nil
+// where it stays as it is. Go converts an untyped constant, and the untyped bool of a comparison, to the type it inferred
+// from the typed arguments, param. C# infers from the argument's own type as well: beside a `Small` over uint8,
+// `two(Small(5), 1+2)` took int for T without a message, as `Small` converts to it, and beside a wider type, a string or a
+// bool type of one's own it infers nothing (CS0411). A plain literal and a named numeric constant have rules of their own
+// at the call site. An unnamed type that a bare C# constant infers or converts to is left alone, so its call keeps its text.
+func (v *Visitor) untypedArgInferenceType(arg ast.Expr, param types.Type) types.Type {
+	if param == nil {
+		return nil
+	}
+
+	basic, ok := param.Underlying().(*types.Basic)
+
+	if !ok || basic.Info()&types.IsUntyped != 0 {
+		return nil
+	}
+
+	if _, isTypeParam := types.Unalias(param).(*types.TypeParam); isTypeParam {
+		return nil
+	}
+
+	_, isDefined := types.Unalias(param).(*types.Named)
+
+	switch {
+	case basic.Info()&types.IsBoolean != 0:
+		if isDefined && v.isUntypedBoolExpr(arg) {
+			return param
+		}
+	case basic.Info()&types.IsString != 0:
+		if isDefined && isUntypedConstArg(v.info, arg) {
+			return param
+		}
+	case basic.Info()&types.IsNumeric != 0:
+		if !isUntypedConstArg(v.info, arg) {
+			return nil
+		}
+
+		if !isDefined {
+			switch basic.Kind() {
+			case types.Int, types.Int32, types.Int64, types.Complex64, types.Complex128:
+				return nil
+			case types.Float32, types.Float64:
+				// The literals take the type's suffix, but a shift is integer arithmetic.
+				if shift, ok := ast.Unparen(arg).(*ast.BinaryExpr); !ok || shift.Op != token.SHL && shift.Op != token.SHR {
+					return nil
+				}
+			}
+		}
+
+		return param
+	}
+
+	return nil
+}
+
+// isUntypedBoolExpr reports whether expr is an untyped bool in Go: an untyped constant, a comparison, or a logical
+// expression over such. go/types records it at the type it is converted to, so the form decides.
+func (v *Visitor) isUntypedBoolExpr(expr ast.Expr) bool {
+	switch e := ast.Unparen(expr).(type) {
+	case *ast.Ident:
+		return identIsUntypedConst(v.info, e)
+	case *ast.SelectorExpr:
+		return identIsUntypedConst(v.info, e.Sel)
+	case *ast.UnaryExpr:
+		return e.Op == token.NOT && v.isUntypedBoolExpr(e.X)
+	case *ast.BinaryExpr:
+		switch e.Op {
+		case token.LAND, token.LOR:
+			return v.isUntypedBoolExpr(e.X) && v.isUntypedBoolExpr(e.Y)
+		case token.EQL, token.NEQ, token.LSS, token.LEQ, token.GTR, token.GEQ:
+			return true
+		}
+	}
+
+	return false
+}
+
 // isStringLiteralConcat reports whether expr is a `+` whose every operand is a string literal, parentheses
 // aside: `"a" + "b"`, `("a" + "b") + "c"`. Its C# rendering is a System.String expression, not an @string.
 func isStringLiteralConcat(expr ast.Expr) bool {
@@ -5694,6 +5810,48 @@ func isStringLiteralConcat(expr ast.Expr) bool {
 	}
 
 	return literalsOnly(binary)
+}
+
+// isEmptyStringLiteral reports whether expr is `""`.
+func isEmptyStringLiteral(expr ast.Expr) bool {
+	literal, ok := ast.Unparen(expr).(*ast.BasicLit)
+
+	return ok && literal.Kind == token.STRING && len(literal.Value) == 2
+}
+
+// castLiteralsToDefinedString records the cast of argument i to its parameter's defined string type, through golib's @string,
+// where the place takes no UTF-8 literal and arg is joined string literals or the empty one, which render as a C# string. So
+// does every other literal where the literal pre-pass casts none (anyLiteral).
+func (v *Visitor) castLiteralsToDefinedString(context *CallExprContext, i int, arg ast.Expr, paramType types.Type, anyLiteral bool) {
+	if !isStringLiteralConcat(arg) && !isEmptyStringLiteral(arg) && !(anyLiteral && isStringBasicLit(ast.Unparen(arg))) {
+		return
+	}
+
+	if _, exists := context.castArgToType[i]; exists {
+		return
+	}
+
+	if context.castArgToType == nil {
+		context.castArgToType = make(map[int]string)
+	}
+
+	if context.castArgViaGoString == nil {
+		context.castArgViaGoString = make(map[int]bool)
+	}
+
+	context.castArgToType[i] = convertToCSTypeName(v.getAliasQualifiedTypeName(paramType, false))
+	context.castArgViaGoString[i] = true
+}
+
+// joinedLiteralsAsDefinedString sends joined string literals through golib's @string where target is a defined string type and
+// the place takes no UTF-8 literal, an element of a tuple: they render as a C# string, and C# goes from it to the type in two
+// steps, of which a conversion takes one.
+func joinedLiteralsAsDefinedString(target types.Type, expr ast.Expr, rendered string) string {
+	if !isNamedStringType(target) || !isStringLiteralConcat(expr) {
+		return rendered
+	}
+
+	return castOf("@string", rendered)
 }
 
 // genericInferenceArgCastType is untypedIntGenericArgCastType widened to the FOLDED constant

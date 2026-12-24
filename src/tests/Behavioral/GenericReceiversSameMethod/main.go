@@ -3,7 +3,7 @@
 // lengths in one's signature, or of its channels' directions, would name both: go2cs-gen refused it as an error, and the
 // package did not build (go.opentelemetry.io/otel/sdk/metric's two bound maps, whose pin methods hold a lock by a
 // defer), or golib refused it when reflect first read the package's records, which ended the program. Such a record
-// is left out, and the others of the package are read as before.
+// names the type of its receiver too, and reflect reads each method's own lengths and directions.
 package main
 
 import (
@@ -127,6 +127,120 @@ func (o *one[V]) peek(c <-chan V) int { return len(c) }
 
 func (t *two[V]) peek(c chan V) int { return cap(c) }
 
+// The exported ones, for reflect's Method: both by a defer, neither, only one.
+type One[V any] struct {
+	mu sync.Mutex
+	v  V
+}
+
+type Two[V any] struct {
+	mu sync.Mutex
+	v  V
+}
+
+type Three[V any] struct{ v V }
+
+type Plain struct {
+	mu sync.Mutex
+	v  int
+}
+
+type Fn[V any] func(V)
+
+func (o *One[V]) Box(c <-chan V, a [2]V, f func([4]V)) [2]V {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	return a
+}
+
+func (t *Two[V]) Box(c chan V, a [3]V, f func([5]V)) [3]V {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return a
+}
+
+func (o *One[V]) Ref(c <-chan V, a [2]V, f func([4]V)) [2]V {
+	o.v = a[0]
+	return a
+}
+
+func (t *Two[V]) Ref(c chan<- V, a [3]V, f func([5]V)) [3]V {
+	t.v = a[0]
+	return a
+}
+
+func (o *One[V]) Mix(c <-chan V, a [2]V, f func([4]V)) (<-chan V, [2]V) {
+	o.v = a[0]
+	return c, a
+}
+
+func (t *Two[V]) Mix(c chan V, a [3]V, f func([5]V)) (chan V, [3]V) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return c, a
+}
+
+// Two beside a value receiver, a type that is not generic, and a func type.
+func (o Three[V]) Val(c <-chan V, a [2]V) [2]V { return a }
+
+func (t *Two[V]) Val(c chan<- V, a [3]V) [3]V {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return a
+}
+
+func (p *Plain) Non(c <-chan int, a [2]int) [2]int {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return a
+}
+
+func (t *Two[V]) Non(c chan<- V, a [3]V) [3]V {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return a
+}
+
+func (f *Fn[V]) Fun(c <-chan V, a [2]V) [2]V { return a }
+
+func (t *Two[V]) Fun(c chan<- V, a [3]V) [3]V {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return a
+}
+
+// With one parameter more, of the other type.
+func (o *One[V]) Far(c <-chan V) [2]V {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	return [2]V{}
+}
+
+func (t *Two[V]) Far(c chan V, o *One[V]) [3]V {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return [3]V{}
+}
+
+// A name of its own: a ref receiver's ж overload has the lengths too, generic or not.
+func (o *One[V]) Own(a [2]V, f func([4]V)) [6]V {
+	o.v = a[0]
+	return [6]V{}
+}
+
+func (p *Plain) Own(a *[7]int, f func([8]int)) [9]int {
+	p.v = a[0]
+	return [9]int{}
+}
+
+func methods(v any) {
+	t := reflect.TypeOf(v)
+	fmt.Println(t)
+	for i := range t.NumMethod() {
+		fmt.Println("  ", t.Method(i).Name, t.Method(i).Type)
+	}
+}
+
 func plain(f func([4]int) int) [5]int { return [5]int{f([4]int{1, 2, 3, 4})} }
 
 func main() {
@@ -151,4 +265,18 @@ func main() {
 	p := reflect.TypeOf(plain)
 	fmt.Println(plain(func(a [4]int) int { return len(a) }), p.In(0).In(0).Len(), p.Out(0).Len())
 	fmt.Println(reflect.TypeOf((*two[int]).pin).NumOut(), reflect.TypeOf((*two[int]).both).Out(0).Kind())
+
+	methods(new(One[int]))
+	methods(new(Two[string]))
+	methods(Three[int]{})
+	methods(new(Three[int]))
+	methods(new(Plain))
+	methods(new(Fn[int]))
+	box, _ := reflect.TypeOf(new(Two[int])).MethodByName("Box")
+	fmt.Println(box.Type.In(1).ChanDir(), box.Type.In(2).Len(), box.Type.In(3).In(0).Len(), box.Type.Out(0).Len())
+	next, _ := reflect.TypeOf(new(One[int])).MethodByName("Ref")
+	fmt.Println(next.Type.In(1).ChanDir(), next.Type.In(2).Len(), next.Type.In(3).In(0).Len(), next.Type.Out(0).Len())
+	fmt.Println(reflect.TypeOf((*Two[int]).Box), reflect.TypeOf((*One[int]).Ref))
+	r2 := box.Func.Call([]reflect.Value{reflect.ValueOf(new(Two[int])), reflect.ValueOf(c), reflect.ValueOf([3]int{29, 30, 31}), reflect.ValueOf(func([5]int) {})})
+	fmt.Println(r2[0])
 }

@@ -805,6 +805,11 @@ explicit type arguments (`rec[T, PT](n-1, p)`), from a closure too. The same hol
 `[P *T]`. The pointer term may be spelled through a generic alias (`type Ptr[T any] = *T`, `interface{ Ptr[T]; M() }`
 or `[P Ptr[T]]`): it is the pointer, and converts exactly as `*T` does.
 
+The constraint may be another package's, as in libopenapi's `func extractComponentValues[T low.Buildable[N], N any]`, where
+`low` declares `type Buildable[T any] interface{ Build(…) error; *T }`. The function takes the witness `low` publishes for its
+own generics (`low.BuildableΔshapeDyn<ж<param>, param>`), and where `low` publishes none, its own package declares the witness
+interface (`lowꓸBuildableΔshape`). (Guarded by `PointerMethodForeignConstraint`, values vs Go.)
+
 One use needs a witness go2cs cannot place, and is refused by name with `GO2CS2013`: a pointer type argument that is
 not to a named type the package can name (another package's unexported type, reached by inference). A method value
 taken through `PT`
@@ -1316,6 +1321,33 @@ written in place, as github.com/olekukonko/ll does. Guarded by the `WitnessTypeO
      `lib.Hold(tag{1})` in an `any`, asserted to *lib.Holder[tag], was false without a word and a type switch took its
      default branch, and `var h *lib.Holder[tag] = lib.Hold(...)` was CS0029. go2cs 1.26.11.1 had no witness and was
      right. shapeWitnessComputeNamed marks the positions whose witness enters a type's name. -->
+
+#### A method of two embedded interfaces is declared again
+
+Go merges a method that two embedded interfaces each declare. The C# interface keeps both and prefers neither, so a
+call through it is ambiguous (CS0121). `Close` is in `source` and in `sink`:
+
+<!-- source: src/tests/Behavioral/WitnessTypeOwnConstraint/twice.go:18-21 -->
+```go
+type pipe interface {
+	source
+	sink
+}
+```
+
+The converted interface declares such a method once more, and so does its witness interface:
+
+<!-- source: src/tests/Behavioral/WitnessTypeOwnConstraint/package_info.cs:177 -->
+```csharp
+internal interface pipeΔshape<T> : sourceΔshape<T>, sinkΔshape<T> { new static abstract error Close(T self); }
+```
+
+The one member of each witness fills all three. One interface that two paths reach is one declaration, and nothing is
+declared again for it. Guarded by the `WitnessTypeOwnConstraint` behavioral test (`twice.go` and `twiceforms.go`, output-compared vs Go) and
+`TestShapeWitnessRedeclaresAMethodOfTwoBases`.
+<!-- 2026-12-24, C4 (claude/c4-jan-two-declarations): at 2f38cb506a `h.v.Close()` in a method of `type channel[S pipe]`, with a
+     pointer for S, was CS0121. go2cs 1.26.11.1 had no witness and built it. A constraint that also has a type term
+     (`*T`) or `comparable` keeps a plain interface without the declaration, and its generic witness is still CS0121. -->
 
 #### A method value taken through a witnessed type parameter
 
@@ -3167,6 +3199,7 @@ Three further shapes in the same family, all met in `slices`' converted test sui
 - **A type parameter reachable only through an UNSUPPLIED parameter position.** `Insert[S ~[]E, E any](s S, i int, v ...E)` called as `Insert(s, 0)` hands C# an empty `params variadic<E>`, and `E` is inferable from nothing — while `calleeHasConstraintOnlyTypeParam` cannot see it, because `E` *does* appear in a parameter type. `calleeTypeParamUnsuppliedByCall` asks the question C# inference actually asks — which parameter positions did this call supply — and since every non-variadic parameter is always supplied in a well-typed Go call, it can fire on nothing but an empty variadic. `Insert(s, 0, 7, 8)` keeps its bare form.
 - **A PARTIAL explicit instantiation.** Go allows a written prefix and infers the rest through core types (`Equal[Slice]` against `Equal[S ~[]E, E comparable]`, slices' own `iter_test`); C# has no partial instantiation, so the prefix alone is CS0305, "requires 2 type arguments". `completedInstantiationTypeArgs` replaces the written list with the resolved one *only* when the resolved list is longer — a complete instantiation, which is nearly all of them, renders verbatim and byte-identically. The comparison is made after erasure filtering on both sides, so an erased pointer-core position cannot make a complete instantiation look partial.
   A written ANONYMOUS type argument is lifted before the list is rendered (Go 1.26 reflect's `testTypeAssert[interface{ A() }](t, vv, nil, false)`). The completed list renders each position from its go/types TYPE, and only visiting a type expression lifts an anonymous interface or struct, so an unvisited written argument would render as raw Go text, `interface{A()}`, an unresolved dynamic type that fails reflect's whole `-tests` conversion. `liftWrittenTypeArgs` visits each written argument that spells an anonymous type. It emits `testTypeAssert<TestTypeAssert_type, testTypeWithMethod, …>`, the lift and name a complete list gives. Guarded by `TestPartialInstantiationLiftsAnonymousTypeArg` and the `PartialInstantiationAnonymousTypeArg` behavioral project, which asserts through each lifted interface and gets Go's answers.
+  An INFERRED type argument is lifted the same way where the call names it through the address of a literal: go-github's `addOptions(u, &struct{ … }{…})`, with `func addOptions[P structPtr[T], T any](s string, opts P)`. `P` is erased, so the call writes `T` out, and it is written before the literal is visited. `liftInferredAnonStructTypeArgs` lifts the literal's struct first, under the name the literal gives it. The `GenericCallOfLiteralAddress` row holds the forms.
 
 Every one of the four is an ADDITION to the trigger set rather than a replacement, and each is gated on a property that is arithmetic rather than heuristic (is this argument a function reference; did this position receive an argument; is the written list shorter than the resolved one), which keeps them to exactly the shapes that need them; the production code of `slices` and `maps`, which leans hardest on this inference, emits no differently for them. <!-- at landing: CNR over 645 behavioral packages moved only the guard project; a seeded reconvert of the stdlib re-emitted 4,173 artifacts, 0 changed, 0 new; marker gate 0 violations across 78 marked files. --> Guarded by the `MethodGroupGenericArg` extension, which without these rules fails with exactly the `slices` error set — CS0411 ×4 (instantiated method-group argument, empty variadic, bare-ident generic value ×2) plus CS0305 ×1 (partial instantiation).
 
@@ -4315,6 +4348,23 @@ Where the type parameter is fixed to a defined string type by another argument, 
 A concatenation with a non-constant operand (`"a" + v`) is already a Go string and is left alone.
 
 Guarded by `GenericStringConstConcatArg` (the concatenation at either position of a comparable pair, alone, in a variadic, as a key and as a value, `%T` of the results, and the same forms against a defined string type), output-compared vs `go run`. <!-- P3 constants follow-up, 2026-12-22, item 9 of COORD 113650Z: loud (CS0411) at the assembly tip f2016d7b96. -->
+
+## An untyped argument beside a typed one takes the type Go infers
+Go converts an untyped constant to the type it infers from the typed arguments: `second(small(5), 200+50)` is `second[small]`, and gives a `small`. C# infers from the constant's own type as well. `200 + 50` is a C# `int`, and a type defined over `int8`, `uint8`, `int16` or `uint16` converts to `int`, so the bare call instantiated `second<int>` **with no message**: `%T` printed `int32`, and the value no longer wrapped at 8 bits. Beside an unsigned number of 32 bits or more, a type defined over a float, a complex, `int32` or such an unsigned number, or a string or bool type of the program's own, C# infers nothing (CS0411).
+
+A plain literal and a named numeric constant had their casts already (above). Every other untyped argument at a position whose type is a type parameter is now cast to the type go/types recorded (`untypedArgInferenceType`): a constant expression, a sign over one, a literal in parentheses, a named string constant, and the untyped bool of a comparison or a logical expression, which is no constant:
+
+<!-- source: src/tests/Behavioral/GenericUntypedConstInfer/typed.cs.target:75-76, 81 -->
+```csharp
+    var wraps = second(s, (small)(200 + 50));
+    wraps += 10;
+…
+    typed("bools:", second((flag)true, (flag)(n > 2)), second((flag)(n < 2), (flag)true), second((flag)true, (flag)((flag)((bool)((flag)(!(bool)(n > 2)))  ||  (bool)(n == 4)))), second((flag)false, (flag)((flag)((bool)true  &&  (bool)(1 < 2)))));
+```
+
+The text stays as it was beside a type of Go's own where C# infers that type or converts the result to it: `int`, `int32`, `int64`, a float, a complex, a `string`, a `bool`. The one exception is a shift beside a float (`grow([]float32{1}, 1<<3)`), which is integer arithmetic in C# and takes the cast.
+
+Guarded by `GenericUntypedConstInfer` (`typed.go`: two parameters in either order, a variadic, `~[]T`, a pointer, a func, a map value and a method, over number, string and bool types, with the forms that keep their text), output-compared vs `go run`, and by `TestAnUntypedArgumentBesideATypedOneTakesTheInferredType`. <!-- 2026-12-24 (C4, January): 2,781 calls, eleven generic shapes over fifteen defined and six unnamed types with every form of constant, linux/amd64 beside go1.26.12: all equal; at 464c3f097c the program does not build. A type defined over uintptr with a constant past int32 does not build in a plain conversion either (`Ptr(1<<40+1)`, CS0030), so it does not here. -->
 
 ## Increment/decrement on a type parameter
 `i++` / `i--` on a constrained type parameter binds `IIncrementOperators<T>` / `IDecrementOperators<T>`, which the lifted **Arithmetic** operator set includes (reflect `rangeNum`'s loop; CS0023 without them). They live in the numeric-only Arithmetic set -- never the string-including Sum set, since `@string` implements neither. The list is emitted in two places that must stay in sync: the converter's `getLiftedConstraints` (`constraintOperations.go`) and the go2cs-gen `InterfaceTypeTemplate`.

@@ -104,11 +104,12 @@ internal static void work(@string s, nint n, flag t) { GoFrame ᒐ = default; tr
     defer(gen, t, ref ᒐ);
     defer([GoFunc("work.func1")] (flag fΔ1, name sΔ1) => {
         fmt.Println(fΔ1, sΔ1);
-    }, (flag)(n > 1), (name)((@string)((@string)("a" + ("b" + "c")))), ref ᒐ);
+    }, (flag)(n > 1), (name)((@string)("a" + ("b" + "c"))), ref ᒐ);
     f = ((flag)(!(bool)f));
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static partial void main() {
+    labels();
     work("a", 2, true);
     var c = new channel<flag>(0);
     var cʗ1 = c;

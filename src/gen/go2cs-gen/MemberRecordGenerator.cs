@@ -578,7 +578,7 @@ public class MemberRecordGenerator : ISourceGenerator
                 // position. A key no typeof can spell (a pointer) or one that would also match another method of the
                 // type is an error, naming what it collides with, never a silent loss. Go writes one such pair itself:
                 // two generic types of one package with a pointer method of one name, `*one[V]` and `*two[V]`, are both
-                // typeof(ж<>). There no record is written, and golib refuses the length by name when reflect asks for it.
+                // typeof(ж<>). There the record names the receiver's type too (GeneratedPartials.ReceiverArgument).
                 case MethodDeclarationSyntax method:
                     if (semanticModel.GetDeclaredSymbol(method) is not IMethodSymbol methodSymbol)
                         break;
@@ -589,7 +589,7 @@ public class MemberRecordGenerator : ISourceGenerator
                         break;
                     }
 
-                    if (GeneratedPartials.SharesBoxedKey(methodSymbol))
+                    if (GeneratedPartials.ReceiverArgument(methodSymbol) is not { } receiver)
                         break;
 
                     IMethodSymbol? collision = GeneratedPartials.KeyCollisions(methodSymbol).FirstOrDefault();
@@ -600,34 +600,42 @@ public class MemberRecordGenerator : ISourceGenerator
                         break;
                     }
 
-                    string parameterTypes = string.Join(", ", methodSymbol.Parameters.Select(parameter => GeneratedPartials.TypeOf(parameter.Type)));
+                    string[] parameterTypes = methodSymbol.Parameters.Select(parameter => GeneratedPartials.TypeOf(parameter.Type)).ToArray();
+                    List<(string types, string receiver)> keys = [(string.Join(", ", parameterTypes), receiver)];
+
+                    // A by-ref pointer receiver has the ж<T> overload RecvGenerator adds as well, invisible here, and reflect
+                    // reads a pointer's method there: it gets the same records, as in ChanDirSigGenerator.
+                    if (GeneratedPartials.HasBoxedOverload(methodSymbol) && GeneratedPartials.ReceiverArgument(methodSymbol, true) is { } boxedReceiver)
+                    {
+                        parameterTypes[0] = GeneratedPartials.BoxedTypeOf(methodSymbol.Parameters[0].Type);
+                        keys.Add((string.Join(", ", parameterTypes), boxedReceiver));
+                    }
 
                     bool recordedAny = false;
+
+                    void recordParameter(string attribute, int position, string value)
+                    {
+                        foreach ((string types, string receiverArgument) in keys)
+                        {
+                            add(method, methodSymbol.ContainingType, $"[global::go.{attribute}({SymbolDisplay.FormatLiteral(methodSymbol.Name, true)}, " +
+                                $"new global::System.Type[] {{ {types} }}, {position}, {value}{receiverArgument})]");
+                        }
+
+                        recordedAny = true;
+                    }
 
                     for (int position = 0; position < method.ParameterList.Parameters.Count; position++)
                     {
                         if (MemberMarkers.DimsOf(method.ParameterList.Parameters[position]) is { } parameterDims)
-                        {
-                            add(method, methodSymbol.ContainingType, $"[global::go.GoParamDims({SymbolDisplay.FormatLiteral(methodSymbol.Name, true)}, " +
-                                $"new global::System.Type[] {{ {parameterTypes} }}, {position}, {MemberMarkers.DimsArguments(parameterDims)})]");
-                            recordedAny = true;
-                        }
+                            recordParameter("GoParamDims", position, MemberMarkers.DimsArguments(parameterDims));
                         // A func-typed parameter's signature dims, keyed the same way (golib's GoParamSigDims).
                         else if (collision is null && MemberMarkers.SigOf(method.ParameterList.Parameters[position]) is { } parameterSig)
-                        {
-                            add(method, methodSymbol.ContainingType, $"[global::go.GoParamSigDims({SymbolDisplay.FormatLiteral(methodSymbol.Name, true)}, " +
-                                $"new global::System.Type[] {{ {parameterTypes} }}, {position}, {SymbolDisplay.FormatLiteral(parameterSig, true)})]");
-                            recordedAny = true;
-                        }
+                            recordParameter("GoParamSigDims", position, SymbolDisplay.FormatLiteral(parameterSig, true));
                     }
 
                     // The method's own results, at position -1: `func()(` slots `)` (golib's GoReflect.ParamSigDimsRecords).
                     if (collision is null && MemberMarkers.ResultSig(method) is { } resultSig)
-                    {
-                        add(method, methodSymbol.ContainingType, $"[global::go.GoParamSigDims({SymbolDisplay.FormatLiteral(methodSymbol.Name, true)}, " +
-                            $"new global::System.Type[] {{ {parameterTypes} }}, -1, {SymbolDisplay.FormatLiteral(resultSig, true)})]");
-                        recordedAny = true;
-                    }
+                        recordParameter("GoParamSigDims", -1, SymbolDisplay.FormatLiteral(resultSig, true));
 
                     if (recordedAny)
                         keepRecordedMethod(method, methodSymbol);

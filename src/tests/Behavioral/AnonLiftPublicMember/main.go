@@ -84,6 +84,12 @@ type box struct {
 func (m mile) Len() mile    { return m }
 func (m mile) name() string { return "mile" }
 
+// One type spelled in two ways: Spell writes byte and any.
+var spelled = struct {
+	B uint8
+	A interface{}
+}{7, "s"}
+
 type closer struct{}
 
 func (closer) Close() struct{ Err string } { return struct{ Err string }{"none"} }
@@ -103,6 +109,7 @@ func main() {
 	fmt.Println(Measure(iface), Opts(opt), Pair.A)
 	b := box{closer{}}
 	fmt.Println(Shut(b.v), Do(func(x struct{ A, B int }) int { return x.B }))
+	fmt.Println(Spell(spelled))
 	var g Gen[int]
 	g.Rows = append(g.Rows, struct{ K int }{5})
 	fmt.Println(g, hidden{in: struct{ K int }{6}}, Alias{Z: 1})

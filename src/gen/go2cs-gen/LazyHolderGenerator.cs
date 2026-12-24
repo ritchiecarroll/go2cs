@@ -10,6 +10,7 @@ using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using static go2cs.Common;
 
 namespace go2cs;
 
@@ -124,7 +125,9 @@ public class LazyHolderGenerator : ISourceGenerator
                 {
                     string type = field.Declaration.Type.WithoutTrivia().ToFullString();
                     string holderName = holder.Identifier.ValueText;
-                    string fieldName = field.Declaration.Variables[0].Identifier.ValueText;
+
+                    // A Go var may have a C# keyword's name, `var char = ...`; ValueText reads it without its @.
+                    string fieldName = EscapeCsKeyword(field.Declaration.Variables[0].Identifier.ValueText);
 
                     // The var's field, or its box (ᏑX) for a var whose address is taken: the accessor takes the field's name. A
                     // box is readonly, which a writable ref cannot return (CS8161), so its accessor returns the box itself.
@@ -134,7 +137,7 @@ public class LazyHolderGenerator : ISourceGenerator
                         source.Append($"{memberIndent}{Accessibility(field)} static ref {type} {fieldName} => ref {holderName}.{fieldName};\r\n");
 
                     if (initial)
-                        source.Append($"{memberIndent}partial class {holderName} {{ internal static readonly {type} initial; static {holderName}() {{ initial = {name}; }} }}\r\n");
+                        source.Append($"{memberIndent}partial class {holderName} {{ internal static readonly {type} initial; static {holderName}() {{ initial = {EscapeCsKeyword(name)}; }} }}\r\n");
                 }
 
                 for (int level = depth - 1; level >= 0; level--)

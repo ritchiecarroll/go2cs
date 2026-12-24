@@ -116,7 +116,7 @@ Compile-time emission so converted C# stays visually close to Go. Referenced as 
 | `TwinGenerator` | a project built with `GoTwins=true` (the opt-in M:N scheduler) | A hidden async twin beside each converted function that can park, so a goroutine run with `GO2CS_MN=1` waits without holding a pool thread ([Async twins](AsyncTwins.md)); inert otherwise. |
 | `GoFrameRuleGenerator` | every file that names golib's `GoFrame` | `GO2CS0016`, refusing any copy, store or capture of a function's defer list. It is a generator, not an analyzer, so it still runs when `RunAnalyzers` is off. |
 | `NewCallbackShapeGenerator` | a call of `syscall.NewCallback` or `syscall.NewCallbackCDecl` | A module initializer registering each callback's func type, so Native AOT compiles the generic binder the callback needs. |
-| `ExtensionHostListGenerator` | every converted project | `[assembly: GoExtensionHostList]` and one `[assembly: GoExtensionHost(typeof(X))]` per top-level static class, which golib's extension-method scan reads in place of `Assembly.GetTypes()` under Native AOT. |
+| `ExtensionHostListGenerator` | every converted project | `[assembly: GoExtensionHostList]` and one `[assembly: GoExtensionHost(typeof(X))]` per top-level static class, which golib's extension-method scan reads in place of `Assembly.GetTypes()` under Native AOT. `go.arrays`, which is built without this generator, states its own empty list (`InlineArrays.cs`). |
 
 Six analyzers ship beside them: `StringLiteralBindingAnalyzer` fails the build when a C# string literal in
 converted code binds a C# type where Go has a `string`; `StackAppendBufferAnalyzer` fails it when a

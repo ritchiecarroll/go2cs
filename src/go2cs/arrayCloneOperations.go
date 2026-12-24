@@ -870,6 +870,10 @@ func constraintAdmitsCloneNeeding(constraint types.Type, seen map[types.Type]boo
 
 	seen[constraint] = true
 
+	// The set ends a cycle and holds no answers: a constraint can reach one interface twice, itself and through another it
+	// embeds, and the second time has the answer of the first.
+	defer delete(seen, constraint)
+
 	iface, isIface := constraint.Underlying().(*types.Interface)
 
 	if !isIface {

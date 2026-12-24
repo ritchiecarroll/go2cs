@@ -554,6 +554,11 @@ func shapeWitnessForeignConstraint(tp *types.TypeParam) bool {
 
 	iface, ok := named.Underlying().(*types.Interface)
 
+	// The pointer-method idiom under another package's constraint, `func extract[T low.Buildable[N], N any]`.
+	if _, pointerMethod := pointerMethodCore(tp); pointerMethod {
+		return !shapeWitnessSelfReferential(tp)
+	}
+
 	return ok && iface.NumMethods() > 0 && (isMethodSetBeyondComparable(iface) || isMethodSetWithPointerNamedUnion(iface)) && !shapeWitnessNamesOwnCarrier(tp)
 }
 
@@ -3266,10 +3271,41 @@ func shapeWitnessDeclFor(object types.Object) *shapeWitnessDecl {
 // ---- emission ----
 
 // shapeWitnessMethods is an interface's method set split for its witness interface: the methods it declares itself
-// (inherited from no same-package embedded witness), and the bases it inherits.
-func (v *Visitor) shapeWitnessMethods(named *types.Named) ([]*types.Func, []*types.Named) {
+// (inherited from no same-package embedded witness), and the bases it inherits. A method that two of the bases have from
+// interfaces of their own is declared again, since C# prefers neither (CS0121); redeclared names those.
+func (v *Visitor) shapeWitnessMethods(named *types.Named) (own []*types.Func, bases []*types.Named, redeclared map[string]bool) {
+	inherited := map[string]*types.Named{}
+	redeclared = map[string]bool{}
+	bases = v.shapeWitnessBases(named)
+
+	for _, base := range bases {
+		it := base.Underlying().(*types.Interface)
+
+		for i := range it.NumMethods() {
+			name := it.Method(i).Name()
+			declaring := v.shapeWitnessDeclaring(base, name)
+
+			if other := inherited[name]; other == nil {
+				inherited[name] = declaring
+			} else if !types.Identical(other, declaring) {
+				redeclared[name] = true
+			}
+		}
+	}
+
+	for _, method := range v.shapeWitnessMethodSet(named) {
+		if name := method.Name(); inherited[name] == nil || redeclared[name] {
+			own = append(own, method)
+		}
+	}
+
+	return own, bases, redeclared
+}
+
+// shapeWitnessBases is the interfaces that the witness interface of an interface inherits: the ones it embeds that its own
+// package declares.
+func (v *Visitor) shapeWitnessBases(named *types.Named) []*types.Named {
 	it := named.Underlying().(*types.Interface)
-	inherited := map[string]bool{}
 	bases := []*types.Named{}
 
 	for i := range it.NumEmbeddeds() {
@@ -3280,23 +3316,37 @@ func (v *Visitor) shapeWitnessMethods(named *types.Named) ([]*types.Func, []*typ
 		}
 
 		bases = append(bases, embedded)
+	}
 
-		embeddedIface := embedded.Underlying().(*types.Interface)
+	return bases
+}
 
-		for j := range embeddedIface.NumMethods() {
-			inherited[embeddedIface.Method(j).Name()] = true
+// shapeWitnessDeclaring is the interface whose witness interface declares the named method for the witness interface of an
+// interface that has it: the interface itself, or the one interface below it that all its bases have the method from.
+func (v *Visitor) shapeWitnessDeclaring(named *types.Named, method string) *types.Named {
+	var declaring *types.Named
+
+	for _, base := range v.shapeWitnessBases(named) {
+		it := base.Underlying().(*types.Interface)
+
+		for i := range it.NumMethods() {
+			if it.Method(i).Name() != method {
+				continue
+			}
+
+			if below := v.shapeWitnessDeclaring(base, method); declaring == nil {
+				declaring = below
+			} else if !types.Identical(declaring, below) {
+				return named
+			}
 		}
 	}
 
-	own := []*types.Func{}
-
-	for _, method := range v.shapeWitnessMethodSet(named) {
-		if !inherited[method.Name()] {
-			own = append(own, method)
-		}
+	if declaring == nil {
+		return named
 	}
 
-	return own, bases
+	return declaring
 }
 
 // shapeWitnessMethodSet is the methods the witnesses of interface I declare: its method set, less an unexported method of
@@ -3547,7 +3597,7 @@ func (v *Visitor) shapeWitnessInterfaceDecl(named *types.Named) (string, string)
 		constraintRef = v.shapeWitnessDeclType(overOwnTypeParams(named))
 	}
 
-	own, bases := v.shapeWitnessMethods(named)
+	own, bases, redeclared := v.shapeWitnessMethods(named)
 	inherits := ""
 
 	if len(bases) > 0 {
@@ -3565,7 +3615,13 @@ func (v *Visitor) shapeWitnessInterfaceDecl(named *types.Named) (string, string)
 
 	for _, method := range own {
 		resultType, params, _ := v.shapeWitnessSignature(method)
-		abstracts = append(abstracts, fmt.Sprintf("static abstract %s %s(%s);", resultType, getSanitizedFunctionName(method.Name()), shapeWitnessParams(selfName, params)))
+		hides := ""
+
+		if redeclared[method.Name()] {
+			hides = "new "
+		}
+
+		abstracts = append(abstracts, fmt.Sprintf("%sstatic abstract %s %s(%s);", hides, resultType, getSanitizedFunctionName(method.Name()), shapeWitnessParams(selfName, params)))
 	}
 
 	forwarders := []string{}

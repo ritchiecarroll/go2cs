@@ -83,7 +83,7 @@ internal static void main() { GoFrame ᒐ = default; try {
     var g = iʗ1.Invoke;
     fmt.Println(g("e"));
     var p = Ꮡh;
-    fmt.Println(p.ΔInvoke("f"), ((Func<ж<Handler>, @string, @string>)([GoWrapper("(*Handler).Invoke")] (p0, p1) => main_package.ΔInvoke(builtin.panicwrapRecv(p0, "value method main.Handler.Invoke called using nil *Handler pointer").Value, p1)))(p, "g"));
+    fmt.Println(p.ΔInvoke("f"), ((Func<ж<Handler>, @string, @string>)([GoWrapper("(*Handler).Invoke")] (p0, p1) => main_package.ΔInvoke(builtin.panicwrapRecv(p0, "value method main.Handler.Invoke called using nil *Handler pointer").ValueSlot, p1)))(p, "g"));
 
     ref var m = ref heap<Middle>(new Middle(Handler: h), out var Ꮡm);
     fmt.Println(m.ΔInvoke("h"), m.Handler.ΔInvoke("i"), (Ꮡm).ΔInvoke("j"));

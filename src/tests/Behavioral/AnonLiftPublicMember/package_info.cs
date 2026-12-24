@@ -31,6 +31,8 @@ using static go.main_package;
 [assembly: GoDynamicTypeLift("696e746572666163657b4c656e282920676f3263732f416e6f6e4c6966745075626c69634d656d6265722e6d696c653b206e616d65282920737472696e677d", "ifaceᴛ1")]
 [assembly: GoDynamicTypeLift("7374727563747b41205b325d696e743b204e20696e747d", "vanᴛ1")]
 [assembly: GoDynamicTypeLift("7374727563747b4120696e743b204220696e747d", "call_x")]
+[assembly: GoDynamicTypeLift("7374727563747b4220627974653b204120616e797d", "spelledᴛ1")]
+[assembly: GoDynamicTypeLift("7374727563747b422075696e74383b204120696e746572666163657b7d7d", "spelledᴛ1")]
 [assembly: GoDynamicTypeLift("7374727563747b45727220737472696e677d", "box_vR0")]
 [assembly: GoDynamicTypeLift("7374727563747b4b20696e747d", "main_type")]
 [assembly: GoDynamicTypeLift("7374727563747b4d20676f3263732f416e6f6e4c6966745075626c69634d656d6265722e6d696c653b206e20696e747d", "ganᴛ1")]
@@ -71,8 +73,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA0YiAAJHKimgoKCgurUlAAKEJSCgoIAFh4ADAyCyNSU1IKCgoKCgrKCgoKCgoKCgg==", "105-105:1")]
-[assembly: GoPositionMap("public.go", "public.cs", "AA0ciKaIpoimlJSU")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA0YiAAJHKimgoKCgurUlAAKEJSCgoIAFh4ADAyC5s7UlNSCgoKCgoKygoKCgpKCgoKC", "111-111:1")]
+[assembly: GoPositionMap("public.go", "public.cs", "AA0ciKaIpoimlJSUABIQiA==")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -108,6 +110,7 @@ public static partial class main_package
     public partial struct lit_x {}
     public partial struct mile {}
     public partial struct optᴛ1 {}
+    public partial struct spelledᴛ1 {}
     [GoValueClone("A")] public partial struct vanᴛ1 {}
     // </TypeAccessibility>
 

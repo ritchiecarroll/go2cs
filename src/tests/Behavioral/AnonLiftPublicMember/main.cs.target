@@ -102,6 +102,13 @@ partial struct box {
 public static mile Len(this mile m) { return m; }
 internal static @string name(this mile m) { return "mile"; }
 
+
+public partial struct spelledᴛ1 /*dyn*/ {
+    public uint8 B;
+    public any A;
+}
+internal static spelledᴛ1 spelled = new spelledᴛ1(7, (@string)"s");
+
 partial struct closer {
 }
 
@@ -133,6 +140,8 @@ internal static void main() {
     fmt.Println(Measure(iface), Opts(opt), Pair.A);
     var b = new box(new closer());
     fmt.Println(Shut(b.v), Do([GoFunc("main.func1")] (call_x x) => x.B));
+    var (ᴛ1, ᴛ2) = Spell(spelled);
+    fmt.Println(ᴛ1, ᴛ2);
     Gen<nint> g = default;
     g.Rows = append(g.Rows, new main_type(5));
     fmt.Println(g, new hidden(@in: new main_type(6)), new Alias(Z: 1));

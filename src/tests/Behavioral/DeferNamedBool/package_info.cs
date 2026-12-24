@@ -14,6 +14,9 @@
 
 using go;
 using static go.main_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -36,6 +39,7 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<H, labeler>(Pointer = true)]
 [assembly: GoImplement<sw, setter>]
 // </InterfaceImplementations>
 
@@ -44,7 +48,7 @@ using static go.main_package;
 
 // The go statements whose goroutine the converter proved cannot recurse, by the file, line and column of
 // their goǃ call: go2cs-gen starts each on golib's bounded stack reservation rather than the Go-scale default.
-[assembly: GoBoundedGoroutine("main.cs", 115, 5, 0)]
+[assembly: GoBoundedGoroutine("main.cs", 116, 5, 0)]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -54,10 +58,14 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABQkkqCigpKgooCAooKQ2ICA6IKCgoKygpKSkpKSkpKSkpKSgoKCgoKCkpKCgoKAkoKUgoKCkJKCkJKS", "61-61:1;68-68:1;70-70:2", "37=main.sw.set", "", "77:23,79:23,81:23,83:23,85:23,87:23,89:23,91:23,92:17,93:17,94:27,95:27,96:27,97:23,103:17", "105:58,106:9")]
+[assembly: GoPositionMap("constants.go", "constants.cs", "ABw4goKCkqCigICioKLYgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKSgJKAkpSCgoKQgJKCgqCAkg==", "63-63:1;64-64:2;70-70:1;73-73:2", "", "", "70:23,75:17,77:17,78:17,79:17", "82:52,83:9,85:52,86:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABQkkqCigpKgooCAooKQ2ICA6IKCgoKygpKSkpKSkpKSkpKSgoKCgoKCkpKCgoKAkoKUgoKCgpCSgpCSkg==", "61-61:1;69-69:1;71-71:2", "37=main.sw.set", "", "77:23,79:23,81:23,83:23,85:23,87:23,89:23,91:23,92:17,93:17,94:27,95:27,96:27,97:23,103:17", "105:58,106:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
+
+using static go.main_package;
+using ꓸꓸꓸlabel = variadic<main_package.label>;
 
 [GoPackage("main")]
 [GoTestMatchingConsoleOutput]
@@ -70,11 +78,16 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface labeler {}
     internal partial interface setter {}
     internal partial struct flag {}
     internal partial struct gate {}
+    internal partial struct label {}
+    internal partial struct level {}
     internal partial struct name {}
+    internal partial struct ratio {}
     internal partial struct sw {}
+    public partial struct H {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -85,5 +98,31 @@ public static partial class main_package
 
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸtime() => builtin.initPackage(typeof(time_package));
     // </ImportInitializers>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(main_package.H)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class mainᴛH;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class mainᴛH {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void label(this ref H h, label n) => main_package.label⁔(ref h, n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void val(this H h, label n) => main_package.val⁔(h, n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void two(this ref H h, label n, level l) => main_package.two⁔(ref h, n, l);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void rat(this ref H h, ratio r, @string s) => main_package.rat⁔(ref h, r, s);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void many(this ref H h, nint a, params ꓸꓸꓸlabel nʗp) => main_package.many⁔(ref h, a, nʗp);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error res(this ref H h, label n) => main_package.res⁔(ref h, n);
+}
+// </MethodForwarders>

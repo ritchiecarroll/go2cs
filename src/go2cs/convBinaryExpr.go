@@ -2839,24 +2839,7 @@ func (v *Visitor) convBinaryExpr(binaryExpr *ast.BinaryExpr, context PatternMatc
 		v.typeFractionalShiftCount(binaryExpr.Y)
 	}
 
-	// `"a" + "b"` where the literals render as C# strings (a tuple element, a later variadic argument, an argument of a
-	// func literal called in place) is a C# string, which converts to golib's @string and to no defined string type (CS0029,
-	// CS1503): it takes the @string that a single literal takes there. Only the outermost `+` of the join does.
-	outermostJoin := !v.inJoinedLiterals && joinsStringLiterals(binaryExpr)
-
-	if outermostJoin {
-		v.inJoinedLiterals = true
-	}
-
 	core := v.convBinaryExprCore(binaryExpr, context, litContext)
-
-	if outermostJoin {
-		v.inJoinedLiterals = false
-
-		if strings.HasSuffix(strings.TrimRight(core, ")"), "\"") && isNamedStringType(v.getType(binaryExpr, false)) {
-			return "(@string)(" + core + ")"
-		}
-	}
 
 	// A TYPED-integer constant expression whose VALUE fits its target type but whose emitted
 	// arithmetic an operand fold has widened to `long` carries its own narrowing cast — see
