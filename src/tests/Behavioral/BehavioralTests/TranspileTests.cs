@@ -3646,6 +3646,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckReflectDefinedContainerDims() => CheckTarget("ReflectDefinedContainerDims");
 
     [TestMethod]
+    public void CheckReflectDefinedFuncAndChan() => CheckTarget("ReflectDefinedFuncAndChan");
+
+    [TestMethod]
     public void CheckReflectDefinedFuncResultDims() => CheckTarget("ReflectDefinedFuncResultDims");
 
     [TestMethod]
