@@ -357,7 +357,7 @@ func main() {
 
 	mainCs := readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "tparrbox", "main.cs"))
 
-	const boxedLocal = "ref var a = ref heap(GoArrayZero.Of<A>(2), out var Ꮡa);"
+	const boxedLocal = "ref var a = ref heap(builtin.GoZero<A>(), out var Ꮡa);"
 
 	arms := []struct {
 		function string
@@ -371,11 +371,11 @@ func main() {
 		{"tpaNamed", []string{boxedLocal, "var q = Ꮡa.at<outer>(0).Ꮡbase.Ꮡinner;"}, nil},
 		// The copy boxes its own storage; the original stays a plain local, so a write through the copy's element
 		// cannot reach it.
-		{"tpaCopy", []string{"A a = GoArrayZero.Of<A>(2);", "ref var b = ref heap<A>(a.ΔCopy(), out var Ꮡb);",
+		{"tpaCopy", []string{"A a = builtin.GoZero<A>();", "ref var b = ref heap<A>(a.ΔCopy(), out var Ꮡb);",
 			"var kept = Ꮡb.at<outer>(1).Ꮡinner;"}, nil},
 		// A parameter is boxed at entry over its own copy, so the caller's array is untouched.
 		{"tpaParam", []string{"ref var a = ref heap(aʗp.ΔCopy(), out var Ꮡa);", "var q = Ꮡa.at<outer>(0).Ꮡbase.Ꮡinner;"}, nil},
-		{"tpaReadOnly", []string{"A a = GoArrayZero.Of<A>(2);"}, []string{"heap("}},
+		{"tpaReadOnly", []string{"A a = builtin.GoZero<A>();"}, []string{"heap("}},
 		{"tpaParamReadOnly", []string{"(A a)"}, []string{"heap(", "aʗp"}},
 	}
 

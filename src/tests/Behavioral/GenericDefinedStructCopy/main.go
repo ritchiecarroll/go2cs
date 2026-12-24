@@ -9,6 +9,7 @@ type Over[T any] A[T]
 type Third[T any] Over[T]
 type Num[T ~int | ~string] A[T]
 type Fixed A[[2]int]
+type Other[T any] struct{ V T }
 type Two[K comparable, V any] struct {
 	K K
 	V V
@@ -26,6 +27,9 @@ func third[T any](o *Over[T]) Third[T]                    { return Third[T](*o) 
 func num[T ~int | ~string](a *A[T]) Num[T]                { return Num[T](*a) }
 func swap[V any, K comparable](t *Two[K, V]) Swap[V, K]   { return Swap[V, K](*t) }
 func unswap[V any, K comparable](s *Swap[V, K]) Two[K, V] { return Two[K, V](*s) }
+func cross[T any](a *A[T]) Other[T]                       { return Other[T](*a) }
+func uncross[T any](o *Other[T]) (a A[T])                 { a = A[T](*o); return }
+func crossList[T any](a *A[T]) ([]Other[T], any)          { return []Other[T]{Other[T](*a)}, Other[T](*a) }
 func list[T any](o *Over[T]) ([]Over[T], map[string]Over[T], any) {
 	return []Over[T]{*o}, map[string]Over[T]{"k": *o}, *o
 }
@@ -58,4 +62,10 @@ func main() {
 	z = o
 	z.V[0] = 20
 	fmt.Println(o, z, o == z, open(&A[int]{3}), id(&Over[[]int]{[]int{4}}))
+	w := A[[2]int]{[2]int{1, 2}}
+	p := cross(&w)
+	q := uncross(&p)
+	ps, pa := crossList(&w)
+	w.V[1], p.V[0], q.V[0], ps[0].V[0] = 21, 22, 23, 24
+	fmt.Println(w, p, q, ps, pa, cross(&A[string]{"s"}))
 }

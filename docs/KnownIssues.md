@@ -3018,13 +3018,6 @@ Every form in the table is then right, and so are `make([]V, n)` and `iter.Pull`
 length of its array. A named array type (`type row [3]int`), a pointer (`Cache[string, *[3]int]`) and a slice
 (`Cache[string, []int]`) work too.
 
-A type parameter whose constraint names one array length, such as `[K ~[32]byte]` or `[T []int | [4]int]`, is not
-affected: every form above takes the length from the constraint, and there is no warning. That holds for the parameter itself, for
-an array of them, `[2]K`, and for a struct that declares its own parameter with such a constraint. A `K` handed on to another
-generic struct, `var p pair[K, int]` with `type pair[A, B any] struct{ a A; b B }`, is not covered: `pair` knows no length. The table
-applies there, and the literal `pair[K, int]{}`, the elements of `make([]pair[K, int], n)`, a receive from a closed channel and a
-failed type assertion give an array of length 0 with no message.
-
 If you cannot change the code, for example in a module you use, and the program never reads such a zero (it looks at
 the `ok` or the `err` beside it, or stores over it), run it with `GO2CS_SHORT_ARRAY_ZERO=1` in its environment. The zero
 is then what go2cs 1.26.11.1 built, an array of length 0, with no message. A program that does read it gets a wrong
@@ -3043,7 +3036,7 @@ and nowhere else:
   that returns a value), or of a struct that holds one by value (`var c Cell[T]`, a miss of `map[K]Cell[T]`), panics
   with the message above when the type argument is an unnamed array. It is right for every other type argument. In a
   generic function, the zero value of a generic struct that holds the function's type parameter by value panics the
-  same way (`var w wrap[A]` with `type wrap[A ~[2]T, T any] struct{ arr A }`, whose elements are known only as `T`), though the function's own `var a A` is right. As
+  same way (`var w wrap[A]` with `type wrap[A ~[2]T] struct{ arr A }`), though the function's own `var a A` is right. As
   an element (`make([]Cell[T], n)`, `var a [2]Cell[T]`) such a struct is not refused: its array has length 0. A
   miss of `map[K]T` itself (a cache's `v, ok := c.m[k]; return v, ok`) is right when the map knows the length: it holds
   an entry, or it was made outside generic code. A miss of an empty map that generic code made panics. A
@@ -3059,14 +3052,15 @@ and nowhere else:
   zero of the element, and the closing `next()` returns it. `ArrayTypeArgZeroRefusals` pins both.
 - Outside generic code, there is no type parameter left to test when the program runs, so the conversion warns
   instead: `GO2CS2019` at each instantiation of a generic struct that holds its type parameter by value with an
-  unnamed array type argument. The zero value of that struct (a `var`, `new`, `make`, a map miss) holds a length-0 array.
-  A literal that names another field, `Pair[int, [3]int]{k: 1}`, is right: it writes the array. An empty one, `Pair[int, [3]int]{}`, is not.
+  unnamed array type argument. The zero value of that struct (a `var`, `new`, `make`, a map miss, or a literal that
+  leaves the field out) holds a length-0 array.
 
 A named array type (`type A2 [2]int`) converts to a type that knows its length, and is not affected by either. Nor is a
 struct that holds an array (`type S struct{ id [3]int }`): its constructor knows the length, and golib runs it for the
 zero values of generic code too, the elements of `make([]T, n)` included.
 
-These forms are not covered yet and build a length-0 array silently: a failed type assertion to the type parameter in a method or an exported function, a composite literal in generic code that leaves a type-parameter field out, and, in a
+These forms are not covered yet and build a length-0 array silently: a failed type assertion to the type parameter in a method or an exported function, a composite literal that leaves a type-parameter field out, an empty composite literal of the type
+parameter itself (`a := A{}` with `[A ~[2]T]`, whose first index then panics with `index out of range`), and, in a
 method of a generic type or an exported generic function of a package another imports, an element that nothing assigned:
 
 - of `make([]T, n)`, and of `make([]T, n, c)` past its length, which a re-slice shows;
@@ -3209,7 +3203,7 @@ CS1950: `A` has no `Add` method.
 
 **Cause.** `A` renders as a type parameter constrained to `IArray<T>`, which has no `Add` for a collection
 initializer to call. A composite literal of a named or unnamed array type converts through its own constructor; a
-type parameter has none. With no elements, `A{}` is the zero value, right or refused by name as `var a A` is
+type parameter has none. With no elements, `A{}` builds but holds a length-0 array for an unnamed array type argument
 (see [the zero value of a type parameter whose type argument is an array](#the-zero-value-of-a-type-parameter-whose-type-argument-is-an-array)).
 
 **Workaround.** Declare the zero value and assign the elements: `var a A; a[0], a[1] = 1, 2`. It builds, and gives
@@ -3810,20 +3804,15 @@ place has no name at the constraint, and one value among several has no expressi
 **Symptom.** A generic function whose type parameter is constrained to a struct type, `[T ~struct{ X, Y int }]`, does
 not build where its body
 
-- assigns between the parameter and the struct type written out, with no conversion, `var s struct{ X, Y int } = v`
-  (CS0029);
-- writes a literal of the parameter, `T{X: 5}`, or a conversion, `point(v)`, and the struct type has an embedded field, or
-  a field whose own type holds an unnamed struct or interface (CS1003, CS0030).
+- writes a literal of the parameter, `T{X: 5}` or `T{1, 2}` (CS1003);
+- converts between the parameter and a struct type, `point(v)`, `T(p)` or `struct{ X, Y int }(v)` (CS0030).
 
-Every other literal and conversion of such a parameter builds, as does the zero value `T{}`.
+Every other use of such a parameter builds, including the zero value `T{}`.
 
 **Cause.** go2cs writes `T` as a C# type parameter. C# constructs a type parameter only with no arguments, and has no
-conversion between one and a struct, whatever the `where` clause says. A literal and a conversion go through golib's
-`structcast` ([the constraint with one struct term](ConversionStrategies-Reference/generic-constraints.md)), which an
-assignment does not, and which cannot carry a field type that each declaration names for itself.
+conversion between one and a struct, whatever the `where` clause says.
 
-**Workaround.** Write the conversion in the assignment, `s := struct{ X, Y int }(v)`. For the second form, take the
-conversion as a function argument (`func scale[T ~struct{ X, Y int }](v T, get func(T) point,
+**Workaround.** Take the conversion as a function argument (`func scale[T ~struct{ X, Y int }](v T, get func(T) point,
 make func(point) T) T`), or write the function for the struct type itself and convert at the call:
 `celsiusPoint(double(point(v)))`.
 <!-- 2026-12-22 (C4, seat claude/c4-small-builds): measured on two probes at 6c373a4ac8 plus the seat, where the

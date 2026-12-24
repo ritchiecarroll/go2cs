@@ -350,15 +350,14 @@ internal static nint assignRow<A, B, Aᴀ, Bᴀ>(nint v)
 
 private sealed class ᴀ3 : IGoArrayDims { public static nint[] Dims { get; } = [3]; }
 
-internal static nint assignLit<A, B, Aᴀ, Bᴀ>(nint v)
+internal static nint assignLit<A, B, Aᴀ>(nint v)
     where A : /* ~[2]B */ IArray<B>, new()
     where B : /* ~[3]int */ IArray<nint>, new()
     where Aᴀ : IGoArrayDims
-    where Bᴀ : IGoArrayDims
 {
     ref var a = ref heap(GoArrayZero.Of<A, Aᴀ>(), out var Ꮡa);
     var p = Ꮡa.at<B>(1).at<nint>(2);
-    global::go.golib.GoValueAssign.CopyInto(ref a[1], GoArrayZero.Of<B, Bᴀ>());
+    global::go.golib.GoValueAssign.CopyInto(ref a[1], new B{});
     p.Value = v;
     return a[1][2];
 }
@@ -524,7 +523,7 @@ partial struct tholder<B>
     where B : /* ~[3]int */ IArray<nint>, new()
 {
     internal nint n;
-    internal B row = GoArrayZero.Of<B>(3);
+    internal B row;
 }
 
 internal static @string holderWhole<B>(tholder<B> h, tholder<B> k, nint v)
@@ -610,7 +609,7 @@ internal static void setAt<B>(this ж<tholder<B>> Ꮡh, nint i, nint v)
 partial struct towner<A>
     where A : /* ~[2]go2cs/ArrayElementBoxReceiverWrites.outer */ IArray<outer>, new()
 {
-    internal A arr = GoArrayZero.Of<A>(2);
+    internal A arr;
 }
 
 internal static void leafAt<A>(this ж<towner<A>> Ꮡo, nint i, nint v)
@@ -714,7 +713,7 @@ internal static partial void main() {
     fmt.Println("follow defer named:", followDeferNamed<array<outer>, ᴀ2>(41)[0].v);
     fmt.Println("promoted receiver:", recvLocal<array<outer>, ᴀ2>(1), recvRange<array<outer>, ᴀ2>(5), recvClosure<array<outer>, ᴀ2>(6));
     fmt.Println("assign row:", assignRow<array<array<nint>>, array<nint>, ᴀ2_3, ᴀ3>(4), assignRow<rows2, row3, ᴀnone, ᴀnone>(42));
-    fmt.Println("assign literal:", assignLit<array<array<nint>>, array<nint>, ᴀ2_3, ᴀ3>(5));
+    fmt.Println("assign literal:", assignLit<array<array<nint>>, array<nint>, ᴀ2_3>(5));
     var (ᴛ6, ᴛ7) = assignSwap<array<array<nint>>, array<nint>, ᴀ2_3>(6);
     fmt.Println(ᴛ6, ᴛ7);
     var (ᴛ8, ᴛ9) = assignSwap<rows2, row3, ᴀnone>(61);

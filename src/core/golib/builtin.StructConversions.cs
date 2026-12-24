@@ -28,7 +28,7 @@ public static partial class builtin
     /// result where it is stored.
     /// </remarks>
     [EditorBrowsable(EditorBrowsableState.Never)]
-    public static T structcast<TSource, T>(TSource value)
+    public static T structcast<TSource, T>(TSource value) where TSource : struct where T : struct
     {
         if (!PointerExtensions.ReinterpretAliasesStorage<TSource, T>.Value)
             throw new PanicException($"go2cs: conversion of {GoReflect.GoTypeName(typeof(TSource))} to {GoReflect.GoTypeName(typeof(T))}: the two C# structs do not hold their fields alike");

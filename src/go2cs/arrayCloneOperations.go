@@ -456,7 +456,7 @@ func (v *Visitor) exprReadsValueNeedingClone(expr ast.Expr) bool {
 		// layout) is the operand's value under another type: the converted `(array<nint>)n` hands n's backing over
 		// through the wrapper's operator, so it reads existing storage exactly when its operand does
 		// (DESIGN-array-reassign-in-place.md §8 N1). appendValueClone parenthesizes the cast it then clones.
-		// So does one to a type parameter, `T(x)`, whose type argument can own an array.
+		// So does one between generic structs, `other[E](x)`, whose type argument can own an array.
 		if len(e.Args) != 1 || !v.callExprIsTypeConversion(e) || !typeMayNeedValueClone(v.getExprType(expr)) {
 			return false
 		}

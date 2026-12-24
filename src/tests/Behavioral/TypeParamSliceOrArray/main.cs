@@ -83,7 +83,7 @@ internal static byte bytesOrText<T>(T x)
 partial struct box<T>
     where T : /* []int | [4]int */ IArray<nint>, new()
 {
-    internal T v = GoArrayZero.Of<T>(4);
+    internal T v;
 }
 
 internal static nint at<T>(this box<T> b, nint i)
@@ -108,7 +108,7 @@ internal static nint lost<T>(this box<T> b, nint i, nint v)
 partial struct cell<T>
     where T : /* ~[]int | ~[4]int */ IArray<nint>, new()
 {
-    internal T val = GoArrayZero.Of<T>(4);
+    internal T val;
     internal slice<T> list;
 }
 
@@ -144,7 +144,7 @@ internal static (slice<T>, map<@string, T>, T) elements<T>(T x)
     p.Value = 91;
     var m = new map<@string, T>{["k"] = x.ΔCopy()};
     x[3] = 92;
-    var y = m["k", () => GoArrayZero.Of<T>(4)].ΔCopy();
+    var y = m["k", builtin.GoZero<T>].ΔCopy();
     var yʗ1 = y;
     func([GoFunc("elements[...].func1")] () => {
         yʗ1[0] = 93;

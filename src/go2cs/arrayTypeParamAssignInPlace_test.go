@@ -232,7 +232,7 @@ func main() {
 		refuse   []string
 	}{
 		{"faRow", []string{copyInto + "ref a[1], z);"}, []string{"a[1] = z"}},
-		{"faLit", []string{copyInto + "ref a[1], GoArrayZero.Of<B, Bᴀ>());"}, []string{"a[1] = new B{}"}},
+		{"faLit", []string{copyInto + "ref a[1], new B{});"}, []string{"a[1] = new B{}"}},
 		// The swap takes each location by ref first and copies each operand, as a concrete array's swap does: an
 		// operand read as it stands would share the row the first copy overwrites.
 		{"faSwap", []string{"ref var aᴛ1 = ref a[1];", "ref var aᴛ3 = ref a[0];", "(var aᴛ2, var aᴛ4) = (a[0].ΔCopy(), a[1].ΔCopy());",

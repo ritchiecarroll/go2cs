@@ -75,36 +75,6 @@ copy of the element.
 (Guarded by `TypeParamArrayLengths`: a
 local, a field, a pointer to the caller's array, a captured parameter, a slice of arrays and field chains, values vs Go.)
 
-### The zero value of a type parameter takes its length from the constraint
-
-C# spells every Go `[N]E` as `array<E>`, so a type argument does not say how long an unnamed array is. A constraint that
-names one length does: `~[4]byte`, or `[]int | [3]int`. Every zero value of such a type parameter is built with it, in
-generic functions, methods and structs:
-
-<!-- source: src/tests/Behavioral/ConstraintArrayLength/main.cs.target:30-33 -->
-```csharp
-partial struct set<K>
-    where K : /* key */ IArray<byte>, new()
-{
-    internal K last = GoArrayZero.Of<K>(4);
-```
-
-golib builds an array for an unnamed array type argument only: a slice's zero stays nil, and a named array allocates its
-own length. So do `new(K)` (`GoArrayZero.New<K>(4)`), a map miss, an element of `make([]K, n)` or `[2]K`, the empty literal
-`K{}`, a receive from a closed channel (`ChanCargo.Of(null, GoArrayZero.DimsOf<K>(4))` on the `make`) and an assertion
-`x.(K)`, which compares the length too. go2cs-gen's constructors leave such a field to its initializer
-(`GetSizedInitializerMembers`). `constraintArrayDims` (`constraintArrayLength.go`) answers the length. It answers none for
-arrays of several lengths, nor for `~[2]E`, whose elements are known only as a type argument. And it is asked of the parameter
-that a field is declared with, not of the one that an instantiation puts there: nothing sizes the field `a A` of `pair[K, int]`
-(`TestConstraintLengthStaysWithItsOwnStruct`):
-[the array-dims companion](#an-unnamed-array-type-argument-carries-its-length-through-an-array-dims-companion) and
-[the refusal](#a-zero-value-an-array-type-argument-would-leave-short-panics-by-name-or-is-warned-at-conversion) remain for
-those. A function that has a companion keeps using it.
-<!-- src/tests/Behavioral/ConstraintArrayLength/main.cs.target, struct set. --> (Guarded by `ConstraintArrayLength` and
-`ConstraintArrayLengthPackages`, values vs Go, and `GolibTests.GoArrayZeroByConstraintTests`.)
-<!-- history: Go's test/typeparam/issue49659b.go. Such a field had no initializer, and its zero was a length-0 array
-(GO2CS2019 warned of it); in a method it panicked by name. -->
-
 ### The address of an element of a type-parameter slice
 
 `p := &s[2]` with `[S ~[]E]` names the element in the slice's own storage, as a plain slice's does, by `Ꮡ(s, 2)`:
@@ -183,32 +153,15 @@ internal static T firstOf<T>(slice<T> p)
 clauses; with the import-path form it gated crypto/x509/constraints.cs. -->
 
 A constraint with ONE struct term, `[T ~struct{ X, Y int }]`, is the smallest such type set and takes the same clause.
-Go allows no field access through the parameter, so nothing in the body asks the constraint for more. A literal
-`T{X: 5}` is one of the struct type itself, read as a `T`, and a conversion with `T` on either side is the same cast:
-
-<!-- source: src/tests/Behavioral/TypeParamStructLiteral/main.go:14 -->
-```go
-func keyed[T ~struct{ X, Y int }](x int) T       { return T{X: x} }
-```
-
-<!-- source: src/tests/Behavioral/TypeParamStructLiteral/main.cs.target:22-24 -->
-```csharp
-internal static T keyed<T>(nint x)
-    where T : /* ~struct{X int; Y int} */ new()
-{ return builtin.structcast<keyed_type, T>(new keyed_type(X: x)); }
-```
-
-`structcast` reads the storage of its operand as the other type, which holds the same fields, and refuses a pair that does not. A
-conversion of a variable is therefore copied where a struct that can own an array is, `builtin.structcast<S, T>(x).ΔCopy()`.
-(Guarded by `TypeParamStructConversionCopy`.) A type defined over a generic struct, `type Over[T any] A[T]`, takes the stamp
-`[GoValueClone("Value")]` where its base takes one, so `return *o` and `Over[T](*a)` copy as well (guarded by
-`GenericDefinedStructCopy`). A generic constraint that lists methods beside the struct term (`valued[E]`,
-`~struct{ V E }; Get() E`) is a clause too, `where H : valued<E>, new()`, in a function that calls one of them or hands `H` to a
-function that does. Any other function keeps the comment, since a clause asks the type argument to list the interface in C#, and
-another package's struct does not (guarded by `StructTermConstraintForeign`). An assignment without a conversion and a struct
-type with an embedded or an unnamed field type remain
+Go allows no field access through the parameter, so nothing in the body asks the constraint for more. The two uses
+that need the struct itself, a literal `T{X: 5}` and a conversion between `T` and a struct type, do not build
 ([Known issues](../KnownIssues.md#a-struct-literal-or-conversion-of-a-type-parameter-does-not-build)). (Guarded by
-`TypeParamStructLiteral`, and by `StructTypeSetConstraint`, which uses such a parameter in the other ways Go allows.)
+`StructTypeSetConstraint`, which uses such a parameter in the other ways Go allows.)
+
+A conversion between two generic structs, `other[E](x)`, hands over a copy where `x` is a variable, since `E` can be an array:
+`builtin.structcast<hold<E>, other<E>>(x).ΔClone()` in a `return`. A type defined over a generic struct, `type Over[T any] A[T]`,
+takes the stamp `[GoValueClone("Value")]` where its base takes one, so `return *o` and `Over[T](*a)` copy as well. (Guarded by
+`GenericDefinedStructCopy`.)
 
 ## A type set holding `bool` lifts no equality constraint
 

@@ -52,7 +52,7 @@ func (v *Visitor) unsizedZeroParams(t types.Type) (params []*types.TypeParam, is
 	}
 
 	if typeParam, ok := types.Unalias(t).(*types.TypeParam); ok {
-		if v.arrayDimsCompanionFor(typeParam) != "" || !typeParamMayBeUnnamedArray(typeParam) || v.constraintArrayDims(typeParam) != nil {
+		if v.arrayDimsCompanionFor(typeParam) != "" || !typeParamMayBeUnnamedArray(typeParam) {
 			return nil, true
 		}
 
@@ -65,16 +65,13 @@ func (v *Visitor) unsizedZeroParams(t types.Type) (params []*types.TypeParam, is
 
 	seen := map[types.Type]bool{}
 
-	// declared is t as the declaration that holds it writes it: the field A of `pair[A, B any]` where t is the K of
-	// `pair[K, int]`. The length that a constraint names sizes a field declared with that very parameter
-	// (constraintArrayLength.go), and no field that only an instantiation makes a K.
-	var walk func(t, declared types.Type)
+	var walk func(types.Type)
 
-	walk = func(t, declared types.Type) {
+	walk = func(t types.Type) {
 		t = types.Unalias(t)
 
 		if typeParam, ok := t.(*types.TypeParam); ok {
-			if typeParamMayBeUnnamedArray(typeParam) && !slices.Contains(params, typeParam) && v.constraintArrayDims(declared) == nil {
+			if typeParamMayBeUnnamedArray(typeParam) && !slices.Contains(params, typeParam) {
 				params = append(params, typeParam)
 			}
 
@@ -90,19 +87,14 @@ func (v *Visitor) unsizedZeroParams(t types.Type) (params []*types.TypeParam, is
 		switch underlying := t.Underlying().(type) {
 		case *types.Struct:
 			for i := range underlying.NumFields() {
-				walk(underlying.Field(i).Type(), underlying.Field(i).Origin().Type())
+				walk(underlying.Field(i).Type())
 			}
 		case *types.Array:
-			// An array that stands for a field's parameter, `pair[[2]K, int]`, is declared nowhere: nothing sizes its elements.
-			if array, ok := declared.Underlying().(*types.Array); ok {
-				declared = array.Elem()
-			}
-
-			walk(underlying.Elem(), declared)
+			walk(underlying.Elem())
 		}
 	}
 
-	walk(t, t)
+	walk(t)
 
 	return params, false
 }
@@ -495,7 +487,7 @@ func nodeUsesObject(info *types.Info, node ast.Node, obj types.Object) bool {
 
 // reportArrayTypeArgStructs warns at each instantiation in file of a generic struct that holds a type parameter by
 // value, with an unnamed array type argument at that parameter (GO2CS2019). Its zero value (a var, new, make, a map
-// miss, an empty literal) holds a length-0 array, and no type parameter is left to test at run
+// miss, a literal that leaves the field out) holds a length-0 array, and no type parameter is left to test at run
 // time. A named array type argument is not short, and is not warned.
 func (v *Visitor) reportArrayTypeArgStructs(file *ast.File) {
 	type site struct {
@@ -532,17 +524,9 @@ func (v *Visitor) reportArrayTypeArgStructs(file *ast.File) {
 				continue
 			}
 
-			// The struct's own constructor builds an array of the one length the constraint names, but for a field that hands
-			// the parameter on to another generic struct.
-			if v.constraintArrayDims(typeParams.At(i)) != nil {
-				if unsized, _ := v.unsizedZeroParams(origin); !slices.Contains(unsized, typeParams.At(i)) {
-					continue
-				}
-			}
-
 			sites = append(sites, site{ident.Pos(), fmt.Sprintf(
 				"%s holds its type parameter %s by value, and the type argument %s is an array: the zero value of %s[...] "+
-					"(a var, new, make, a map miss, an empty literal) holds a length-0 array, because C# keeps "+
+					"(a var, new, make, a map miss, a literal that leaves the field out) holds a length-0 array, because C# keeps "+
 					"an array's length in the value and not in its type; give the field a value, or use a pointer or slice type argument",
 				origin.Obj().Name(), typeParams.At(i).Obj().Name(), types.TypeString(arg, nil), origin.Obj().Name())})
 

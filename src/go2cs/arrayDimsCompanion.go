@@ -525,7 +525,7 @@ func computeArrayDimsFacts(handle *packages.Package, inputs arrayDimsInputs) *ar
 
 // zeroSinkTypeParams returns the indices of fn's own type parameters whose zero value decl builds: a
 // result named in its signature (declared at its zero before the body runs), a `var x T` without a
-// value, `new(T)`, the empty literal `T{}` of an array, or a READ of a map whose element type is T, which answers the zero on a miss (plain and
+// value, `new(T)`, or a READ of a map whose element type is T, which answers the zero on a miss (plain and
 // comma-ok alike; a store is not a read). Func literals inside the body count, named results included,
 // since they share the declaration's type parameters.
 func zeroSinkTypeParams(info *types.Info, decl *ast.FuncDecl, fn *types.Func) []int {
@@ -574,12 +574,6 @@ func zeroSinkTypeParams(info *types.Info, decl *ast.FuncDecl, fn *types.Func) []
 			if !stores[n] {
 				if mapType, isMap := info.TypeOf(n.X).Underlying().(*types.Map); isMap {
 					mark(mapType.Elem())
-				}
-			}
-		case *ast.CompositeLit:
-			if typeParam, isTypeParam := types.Unalias(info.TypeOf(n)).(*types.TypeParam); isTypeParam && len(n.Elts) == 0 {
-				if _, isArray := compositeCoreType(typeParam).(*types.Array); isArray {
-					mark(typeParam)
 				}
 			}
 		case *ast.CallExpr:
@@ -1176,7 +1170,7 @@ func (v *Visitor) arrayDimsRefusal(funIdent *ast.Ident, typeArgs *types.TypeList
 	carried := v.arrayDimsCompanionParams(fn)
 
 	for _, index := range zeroSinkTypeParams(handle.TypesInfo, decl, fn) {
-		if slices.Contains(carried, index) || v.constraintArrayDims(fn.Type().(*types.Signature).TypeParams().At(index)) != nil {
+		if slices.Contains(carried, index) {
 			continue
 		}
 

@@ -786,11 +786,6 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 			}
 		}
 
-		// A field of a type parameter whose constraint names one array length (constraintArrayLength.go).
-		if zero := v.constraintArrayZero(fieldType); zero != "" {
-			fieldInitializer = " = " + zero
-		}
-
 		// A DIRECTIONAL channel FIELD carries its direction the same way an array field carries its
 		// length — as an initializer the generated parameterless constructor runs, which is where
 		// GoReflect.FieldChanDir reads it back off a cached zero instance. This is the position
@@ -1578,11 +1573,6 @@ func (v *Visitor) structZeroValueNeedsConstructionRec(t types.Type, seen map[*ty
 		}
 
 		fieldType := field.Type()
-
-		// The field's declared parameter names the length, not the one an instantiation puts there (unsizedZeroParams).
-		if typeIsTypeParam(fieldType) && v.constraintArrayDims(field.Origin().Type()) != nil {
-			return true
-		}
 
 		// A reference field keeps its nil zero value (correct — a nil pointer/slice/map/chan/func
 		// matches Go), so it never forces construction; skipping it also stops the recursion from

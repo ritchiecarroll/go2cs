@@ -593,11 +593,6 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		}
 	}
 
-	// A conversion where a side is a type parameter over a struct type, `T(p)` : golib's structcast (typeParamStruct.go).
-	if converted, ok := v.typeParamStructConversion(callExpr); ok {
-		return converted
-	}
-
 	// A conversion whose target is an UNNAMED STRUCT type literal, `struct{ Hz int }(v)`: a cast to the
 	// lifted type (namedUnnamedStructConversion.go).
 	if converted, ok := v.structTypeLiteralConversion(callExpr); ok {
@@ -3660,7 +3655,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				// it rides along as the channel constructor's second argument, descriptor cargo the
 				// reflection bridge reads back (see chanDirectionCargo.go). A bidirectional or
 				// defined channel type stamps nothing and emits byte-identically.
-				if cargo := v.madeChanCargo(typeParam); cargo != "" {
+				if cargo := chanCargoExpr(typeParam); cargo != "" {
 					// Increment D: the element is a channel or an array, so the whole cargo rides
 					// the constructor instead of one direction (chanDirectionCargo.go).
 					remainingArgs += ", " + cargo
@@ -3741,10 +3736,6 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			// sized from the dims the call site supplied (arrayDimsCompanion.go).
 			if companion := v.arrayDimsCompanionFor(newType); companion != "" {
 				return fmt.Sprintf("GoArrayZero.New<%s, %s>()", typeName, companion)
-			}
-
-			if dims := v.constraintArrayDimsArgs(newType); dims != "" {
-				return fmt.Sprintf("GoArrayZero.New<%s>(%s)", typeName, dims)
 			}
 
 			// `new(S)` of a struct holding a type parameter by value tests it the way @new<T>() tests a bare one:

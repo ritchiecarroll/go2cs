@@ -694,12 +694,6 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckConstraintAliases() => CheckTarget("ConstraintAliases");
 
     [TestMethod]
-    public void CheckConstraintArrayLength() => CheckTarget("ConstraintArrayLength");
-
-    [TestMethod]
-    public void CheckConstraintArrayLengthPackages() => CheckTarget("ConstraintArrayLengthPackages");
-
-    [TestMethod]
     public void CheckConstraintFuncValue() => CheckTarget("ConstraintFuncValue");
 
     [TestMethod]
@@ -4813,9 +4807,6 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckSelfConstrainedInterfaceValue() => CheckTarget("SelfConstrainedInterfaceValue");
 
     [TestMethod]
-    public void CheckStructTermConstraintForeign() => CheckTarget("StructTermConstraintForeign");
-
-    [TestMethod]
     public void CheckTypeLiteralConstraint() => CheckTarget("TypeLiteralConstraint");
 
     [TestMethod]
@@ -4823,12 +4814,6 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckTypeParamSliceOrArray() => CheckTarget("TypeParamSliceOrArray");
-
-    [TestMethod]
-    public void CheckTypeParamStructConversionCopy() => CheckTarget("TypeParamStructConversionCopy");
-
-    [TestMethod]
-    public void CheckTypeParamStructLiteral() => CheckTarget("TypeParamStructLiteral");
 
     [TestMethod]
     public void CheckUnnamedInterfaceOperand() => CheckTarget("UnnamedInterfaceOperand");

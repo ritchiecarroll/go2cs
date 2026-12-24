@@ -45,8 +45,7 @@ func compositeCoreType(t types.Type) types.Type {
 // form.
 //
 // A map literal, `M{"a": v}` with M ~map[K]V, goes through golib's MapToType<M, K, V>, and an empty one is `make<M>()`:
-// `new M{}` on a defined map type is its zero value, a nil map, whose first store panics. An empty array literal, `A{}`
-// with A ~[2]E, is the zero value.
+// `new M{}` on a defined map type is its zero value, a nil map, whose first store panics.
 //
 // An elided literal can also be of a type parameter that stands for a pointer, `[]P{{f: 1}}` with P ~*S, which is `&S{f: 1}`:
 // the box itself where P is erased to it, `P.FromBox(Ꮡ(new S(f: 1)))` where it is not. ok is false for any other literal.
@@ -95,11 +94,6 @@ func (v *Visitor) typeParamCompositeLit(compositeLit *ast.CompositeLit, elidedTy
 		rendered = fmt.Sprintf("%s.FromBox(%s)", typeName, asCore(core))
 	} else if core, erased := v.typeParamPointerCore(tp); erased {
 		rendered = asCore(core)
-	} else if core := typeParamStructCore(tp); core != nil && len(compositeLit.Elts) > 0 {
-		rendered = v.typeParamStructLit(compositeLit, core, typeName, context)
-	} else if _, isArray := compositeCoreType(tp).(*types.Array); isArray && len(compositeLit.Elts) == 0 {
-		// `A{}` with A ~[2]E is the zero value, sized as `var a A` is.
-		rendered = v.typeParamZero(tp)
 	} else {
 		return "", false
 	}

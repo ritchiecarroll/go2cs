@@ -12,6 +12,9 @@ partial struct Third<T> /*Over<T>*/;
 partial struct Num<T> /*A<T>*/
     where T : /* ~int | ~string */ IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new();
 partial struct Fixed /*A<array<nint>>*/;
+partial struct Other<T> {
+    public T V;
+}
 partial struct Two<K, V> {
     public K ΔK;
     public V ΔV;
@@ -38,6 +41,16 @@ internal static Num<T> num<T>(ref A<T> a)
 { return (Num<T>)(a); }
 internal static Swap<V, K> swap<V, K>(ref Two<K, V> t) { return ((Swap<V, K>)(t)).ΔClone(); }
 internal static Two<K, V> unswap<V, K>(ref Swap<V, K> s) { return ((Two<K, V>)(s)).ΔClone(); }
+internal static Other<T> cross<T>(ref A<T> a) { return builtin.structcast<A<T>, Other<T>>(a).ΔClone(); }
+
+internal static A<T> /*a*/ uncross<T>(ref Other<T> o) {
+    A<T> a = default!;
+
+    a.AssignFrom(builtin.structcast<Other<T>, A<T>>(o));
+    return a;
+}
+
+internal static (slice<Other<T>>, any) crossList<T>(ref A<T> a) { return (slice<Other<T>>([builtin.structcast<A<T>, Other<T>>(a).ΔClone()]), builtin.structcast<A<T>, Other<T>>(a).ΔClone()); }
 internal static (slice<Over<T>>, map<@string, Over<T>>, any) list<T>(ref Over<T> o) {
     return (slice<Over<T>>([o.ΔClone()]), new map<@string, Over<T>>{["k"] = o.ΔClone()}, o.ΔClone());
 }
@@ -82,6 +95,14 @@ internal static void main() {
     var ᴛ4 = new Over<slice<nint>>(new A<slice<nint>>([4]));
     var evalᴛ5 = id<slice<nint>>(ref ᴛ4);
     fmt.Println(o.ΔClone(), z.ΔClone(), evalᴛ3, evalᴛ4, evalᴛ5);
+    var w = new A<array<nint>>(array<nint>([1, 2]));
+    var p = cross<array<nint>>(ref w);
+    var q = uncross<array<nint>>(ref p);
+    var (ps, pa) = crossList(ref w);
+    (w.V[1], p.V[0], q.V[0], ps[0].V[0]) = (21, 22, 23, 24);
+    var ᴛ5 = new A<@string>("s");
+    var evalᴛ6 = cross<@string>(ref ᴛ5);
+    fmt.Println(w.ΔClone(), p.ΔClone(), q.ΔClone(), ps, pa, evalᴛ6);
 }
 
 } // end main_package
