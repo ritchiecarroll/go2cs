@@ -52,7 +52,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAwcgoIAESCUgoKCgpKgoqCigpSCgoKmgpYAFgyCgpqCooIAExqygrKClNiygpKSlqKClLSCtoKmkpKShpSSpIKggJKCooKUoICSgpCAkoKggLiKgoKygqCApJCApJI=", "45-49:1;76-76:1;76-76:2;76-76:3;89-89:4;95-95:5;96-96:6;97-99:7;100-103:8;104-104:9;107-107:10;114-114:11;115-115:12;116-121:13;117-119:13.1;122-124:14;123-123:14.1;126-126:15;128-131:16;132-132:17;134-134:18;136-136:19;149-149:20;151-151:21;153-153:22;154-154:23", "77=main.T.Both;77=main.T.Recv;77=main.T.Send", "90=ValueOf/1/5/3,ValueOf/2/5/3,ValueOf/3/5/3,ValueOf/4/5/3,ValueOf/5/5/4,TypeOf/1/1/4,Zero/1/1/4;97=ValueOf/1/18/5,ValueOf/2/18/5,ValueOf/3/18/5,ValueOf/4/18/6,ValueOf/5/18/6,ValueOf/6/18/6,ValueOf/7/18/7,ValueOf/8/18/7,ValueOf/9/18/7,ValueOf/10/18/8,MethodByName/1/9/8,ValueOf/11/18/8,MethodByName/2/9/8,ValueOf/12/18/8,MethodByName/3/9/8,ValueOf/13/18/9,MethodByName/4/9/9,ValueOf/14/18/9,MethodByName/5/9/9,ValueOf/15/18/9,MethodByName/6/9/9,MethodByName/7/9/10,MethodByName/8/9/10,MethodByName/9/9/10,ValueOf/16/18/11,ValueOf/17/18/11,ValueOf/18/18/11", "", "57:39,58:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAwcgoIAESCUgoKCgpKgoqCigpSCgoKmgpYAFgyCgpqCooIAExqygrKClNiygpKSlqKClLSCtoKmkpKShpSSpIKggJKCooKUoICSgpCAkoKggLiKgoKygqCApJCApJKS", "45-49:1;76-76:1;76-76:2;76-76:3;89-89:4;95-95:5;96-96:6;97-99:7;100-103:8;104-104:9;107-107:10;114-114:11;115-115:12;116-121:13;117-119:13.1;122-124:14;123-123:14.1;126-126:15;128-131:16;132-132:17;134-134:18;136-136:19;149-149:20;151-151:21;153-153:22;154-154:23", "77=main.T.Both;77=main.T.Recv;77=main.T.Send", "90=ValueOf/1/5/3,ValueOf/2/5/3,ValueOf/3/5/3,ValueOf/4/5/3,ValueOf/5/5/4,TypeOf/1/1/4,Zero/1/1/4;97=ValueOf/1/18/5,ValueOf/2/18/5,ValueOf/3/18/5,ValueOf/4/18/6,ValueOf/5/18/6,ValueOf/6/18/6,ValueOf/7/18/7,ValueOf/8/18/7,ValueOf/9/18/7,ValueOf/10/18/8,MethodByName/1/9/8,ValueOf/11/18/8,MethodByName/2/9/8,ValueOf/12/18/8,MethodByName/3/9/8,ValueOf/13/18/9,MethodByName/4/9/9,ValueOf/14/18/9,MethodByName/5/9/9,ValueOf/15/18/9,MethodByName/6/9/9,MethodByName/7/9/10,MethodByName/8/9/10,MethodByName/9/9/10,ValueOf/16/18/11,ValueOf/17/18/11,ValueOf/18/18/11", "", "57:39,58:9")]
+[assembly: GoPositionMap("types.go", "types.cs", "ABMugoL0goKCgoKCgoIABxiCgrKCgpSCgoKigoKUoICAkqKCgpSUpqSCgpSCgoKUlMaGlIKClIKCggAQJIKUgoKUpIKClKSCgpSkgoKkgoKUpIKC", "57-61:1;62-62:2;63-69:3;70-72:4;73-73:5;79-85:6;86-86:7;89-91:8", "", "38=ValueOf/1/17/5,ValueOf/2/17/5,ValueOf/3/17/5,ValueOf/4/17/6,Field/1/3/6,ValueOf/5/17/6,Field/2/3/6,ValueOf/6/17/6,Field/3/3/6,ValueOf/7/17/7,ValueOf/8/17/7,MapIndex/1/1/7,ValueOf/9/17/7,Index/1/1/7,ValueOf/10/17/8,ValueOf/11/17/8,ValueOf/12/17/8,ValueOf/13/17/9,ValueOf/14/17/9,ValueOf/15/17/10,TypeOf/1/1/10,Convert/1/1/10,ValueOf/16/17/10,ValueOf/17/17/10,Call/1/1/10;104=Interface/1/1/2")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -68,14 +69,20 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    [GoValueClone("A")] internal partial struct deep {}
+    internal partial struct holder {}
     internal partial struct main_args {}
     [GoValueClone("f")] internal partial struct main_callees {}
     internal partial struct main_st {}
+    internal partial struct types_vals {}
     public partial interface I {}
     public partial struct E {}
     public partial struct Named {}
     public partial struct NamedR {}
+    public partial struct RecvOnly {}
+    public partial struct SendOnly {}
     public partial struct T {}
+    public partial struct TwoWay {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

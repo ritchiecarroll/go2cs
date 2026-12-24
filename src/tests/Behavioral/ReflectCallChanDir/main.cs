@@ -236,6 +236,7 @@ internal static void main() {
     @try("two", [GoFunc("main.func22")] () => reflect.ValueOf(two).Call([argsʗ1[1].v, argsʗ1[0].v])[0]);
     var argsʗ2 = args;
     @try("two swapped", [GoFunc("main.func23")] () => reflect.ValueOf(two).Call([argsʗ2[0].v, argsʗ2[1].v])[0]);
+    types();
 }
 
 } // end main_package

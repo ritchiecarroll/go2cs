@@ -1987,10 +1987,11 @@ public static void Set(this Value v, Value x) {
     // panic names both DESCRIPTORS, as Go's v.typ().String() does; the live managed type spells neither
     // a direction nor a defined type's name.
     Type dstReflectType = v.Type();
-    // An element of a slice or an array is a slot whose direction its container's type does not say (openChanDir).
+    // An element of a slice or an array is a slot whose direction its container's type does not say (openChanDir), and so is
+    // the variable that New makes for a type without one, such as a container's Elem().
     GoChanDir dstDir = chanDirOfReflectType(dstReflectType);
     object? datum = storedDatum(x, v.kind(), dstType);
-    GoChanDir slotDir = datum is IChannel && v.addrBox.GetType() is { IsGenericType: true } box && box.GetGenericTypeDefinition() == typeof(ElemRefBox<>)
+    GoChanDir slotDir = datum is IChannel && (v.addrBox.GetType() is { IsGenericType: true } box && box.GetGenericTypeDefinition() == typeof(ElemRefBox<>) || s_openChanSlots.TryGetValue(v.addrBox, out _))
         ? openChanDir(datum, dstType, dstDir)
         : dstDir;
     if (!GoReflect.TryMarshalAssignable(datum, dstType, out object? marshalled, GoReflect.GoTypeRelation.Assignable, slotDir)) {
@@ -2066,6 +2067,9 @@ public static Value New(Type typ) {
     object box = typ.Kind() == Array
         ? GoReflect.NewPointerBox(st, zero)
         : GoReflect.NewPointerBox(st, zero, dims, keyDims);
+    if (zero is IChannel && chanDir == GoChanDir.Unstamped) {
+        s_openChanSlots.AddOrUpdate(box, box);
+    }
     // The POINTER descriptor carries its pointee's direction AND dims unshifted, so Elem() hands
     // them back: New(t).Elem().Type() is t for a pointer-to-array t (TestConvert's Set rows read
     // `New(t2).Elem().Type() != tt.out.Type()` -- true with a dims-less pointer, the descriptor
@@ -2846,6 +2850,10 @@ internal static bool marshalIntoSlot(Value arg, System.Type want, out object? ma
 // the element of a slice, map or channel type and the parameter of a func literal do not say which they are. Go assigns a
 // one-way channel to a slot of its own direction, so a slot whose direction is not known takes it: a right program runs,
 // and one that Go stops is not stopped. A defined channel type names its direction, or is two-way.
+//
+// The variables reflect.New made for a channel type without a direction.
+internal static readonly System.Runtime.CompilerServices.ConditionalWeakTable<object, object> s_openChanSlots = [];
+
 internal static GoChanDir openChanDir(object? source, System.Type want, GoChanDir wantDir) =>
     wantDir == GoChanDir.Unstamped && source is IChannel channel && typeof(IChannel).IsAssignableFrom(want) && !GoReflect.HasGoName(want)
         ? channel.Direction
@@ -5098,6 +5106,14 @@ internal static bool tryConvertOnlyShape(Value v, Type t, System.Type dstType, o
             (t.Name() != ""u8 || chanDirOfReflectType(t) is GoChanDir.Send or GoChanDir.Recv) &&
             v.live is IChannel { Direction: GoChanDir.Send or GoChanDir.Recv } narrowed) {
             from = makeTypedValue(narrowed, narrowed.GetType(), arrayDimsOfReflectType(from), default, narrowed.Cargo?.DirChain, null).Type();
+        }
+        // A plain destination that does not say its direction (a container's Elem()) may be of v's own (openChanDir): v is
+        // the result, and stays the one-way channel it is.
+        GoChanDir fromDir = chanDirOfReflectType(from) is var stated && stated != GoChanDir.Unstamped ? stated : (v.live as IChannel)?.Direction ?? GoChanDir.Unstamped;
+        if (fromDir is GoChanDir.Send or GoChanDir.Recv && from.Name() == ""u8 && t.Name() == ""u8 && chanDirOfReflectType(t) == GoChanDir.Unstamped &&
+            sysTypeOfReflectType(from) == dstType && v.live is not null) {
+            result = makeTypedValue(GoReflect.WithChanCargo(v.live, ChanCargo.Of([fromDir], (v.live as IChannel)?.Cargo?.ElemDims)), dstType, arrayDimsOfReflectType(t), v.flag.ro(), fromDir);
+            return true;
         }
         if (!from.ConvertibleTo(t)) {
             throw panic("reflect.Value.Convert: value of type " + from.String() + " cannot be converted to type " + t.String());

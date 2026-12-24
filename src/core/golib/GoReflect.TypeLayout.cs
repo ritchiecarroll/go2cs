@@ -1930,6 +1930,9 @@ public static partial class GoReflect
         if (box is IжAdapter { Box: not null } pointerAdapter)
             box = pointerAdapter.Box;
 
+        if (box is IGoChanPointer carrier)
+            return carrier.Cargo.DirChain is { Length: > 0 } chain ? chain[0] : GoChanDir.Unstamped;
+
         if (box is null || box is INilPointer { IsNilPointer: true } ||
             !TryPointerBoxElement(box.GetType(), out Type? pointee) || KindOf(pointee) != Chan)
         {
@@ -1976,6 +1979,9 @@ public static partial class GoReflect
 
         if (box is IжAdapter { Box: not null } pointerAdapter)
             box = pointerAdapter.Box;
+
+        if (box is IGoChanPointer carrier)
+            return carrier.Cargo;
 
         if (box is null || box is INilPointer { IsNilPointer: true } ||
             !TryPointerBoxElement(box.GetType(), out Type? pointee) || KindOf(pointee) != Chan)

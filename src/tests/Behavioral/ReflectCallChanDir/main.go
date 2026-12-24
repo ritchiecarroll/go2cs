@@ -152,4 +152,5 @@ func main() {
 	}
 	try("two", func() any { return reflect.ValueOf(two).Call([]reflect.Value{args[1].v, args[0].v})[0] })
 	try("two swapped", func() any { return reflect.ValueOf(two).Call([]reflect.Value{args[0].v, args[1].v})[0] })
+	types()
 }

@@ -96,6 +96,7 @@ public static Value MakeFunc(Type typ, Func<slice<Value>, slice<Value>> fn) {
     // which is why the family reads as absent rather than broken.
     System.Type returnType = st.GetMethod("Invoke")!.ReturnType;
     nint[]?[]? paramDims = Ꮡt.Value.funcParamDims;
+    GoChanDir[]? inDirs = Ꮡt.Value.funcInChanDirs;
     GoChanDir[]? outDirs = Ꮡt.Value.funcOutChanDirs;
 
     object? invoke(object?[] rawArgs) {
@@ -107,7 +108,13 @@ public static Value MakeFunc(Type typ, Func<slice<Value>, slice<Value>> fn) {
             // parameter carries the descriptor's per-parameter dims cargo (the one route a
             // `[32]byte` parameter's length reaches reflect at all — see rtype.In).
             nint[]? dims = paramDims is not null && i < paramDims.Length ? paramDims[i] : null;
-            args[i] = makeTypedValue(rawArgs[i], ins[i], dims, default);
+            // A channel is one of the parameter's direction in the body, whatever the caller gave.
+            GoChanDir dir = abi.funcChanDirAt(inDirs, i);
+            object? arg = rawArgs[i];
+            if (dir is GoChanDir.Send or GoChanDir.Recv && arg is IChannel { Direction: GoChanDir.Unstamped } given) {
+                arg = GoReflect.WithChanCargo(arg, ChanCargo.Of([dir], given.Cargo?.ElemDims));
+            }
+            args[i] = makeTypedValue(arg, ins[i], dims, default, dir);
         }
         slice<Value> results = fn(args);
         if (len(results) != outs.Length) {
