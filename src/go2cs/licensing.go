@@ -381,7 +381,7 @@ func licenseModuleRoot(dir string) string {
 	dir = filepath.Clean(dir)
 
 	for {
-		if _, ok := goModFile(dir); ok {
+		if isModuleRoot(dir) {
 			return dir
 		}
 
