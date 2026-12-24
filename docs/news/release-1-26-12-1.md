@@ -776,6 +776,11 @@ well-known modules.
   `panic(...)`: `chi`'s `Recoverer` begins with the function that panicked.
   <!-- Train 39, c53b0f2cb2 (row 493, claude/c4-day-panic-frames 413fdfa81d, C4); row RuntimeCallerFrames (panicframes.go, panicpath.go).
        Silent in earlier releases: the frames were missing, or at the end of the printed stack. -->
+- **A log line inside an inline middleware names its own line.** In a function literal that another literal returns,
+  `func(next http.Handler) http.Handler { return http.HandlerFunc(func(…) { … }) }`, `runtime.Caller`, `log.Lshortfile`, `slog`'s source
+  and stack traces reported the line where the outer statement starts.
+  <!-- Train 39, 42b718d19c (row 499, claude/c4-day-literal-lines b0cb437726, C4); row CallerLineLiteralArgs (middleware.go). Silent, in
+       1.26.11.1 as well. The library's position records follow. -->
 
 ### `reflect` and `unsafe`, now Go's
 
@@ -2994,6 +2999,7 @@ changes the announcement names.
 | f7611ce792 | `math.Log` of a denormal number gives the bits of Go's assembly on x64. |
 | c53b0f2cb2 | `runtime.Callers` and `debug.Stack` in a deferred function show the functions that panicked, for every runtime error. |
 | d2827d0530 | `testing.Testing()` is false in a program that is not a test; the package has its missing names. |
+| 42b718d19c | Code inside a function literal that another literal returns reports its own lines. |
 
 ### `reflect` and `unsafe`
 
