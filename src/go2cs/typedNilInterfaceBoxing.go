@@ -722,7 +722,7 @@ func (v *Visitor) applyTypedNilFuncBox(valueType types.Type, neverNull bool, noR
 			rendered = fmt.Sprintf("(%s)(%s)", v.getCSharpTypeName(valueType), rendered)
 		}
 
-		return "(" + rendered + ")." + TypedNilFuncAccessorName + "(\"" + signature + "\")"
+		return "(" + rendered + ")." + strings.TrimSuffix(TypedNilFuncAccessor, ")") + "\"" + signature + "\")"
 	}
 
 	if neverNull {

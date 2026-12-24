@@ -71,7 +71,7 @@ var knownIssuesAnchor = regexp.MustCompile(`\{#([A-Za-z0-9_-]+)\}`)
 
 // aotConstructionPending is "path under src/core: the line, trimmed" -> who owns it and why it is not marked yet.
 var aotConstructionPending = map[string]string{
-	"reflect/value_impl.cs: return makeTypedValue(box, typeof(ж<>).MakeGenericType(st), dims, default, chanDir, keyDims);": "P6 AOT-TYPEOPS (claude/p6-aot-typeops) and P5's KnownIssues line: reflect.New",
+	"reflect/value_impl.cs: Value pointer = makeTypedValue(box, typeof(ж<>).MakeGenericType(st), dims, default, chanDir, keyDims);": "P6 AOT-TYPEOPS (claude/p6-aot-typeops) and P5's KnownIssues line: reflect.New",
 	"runtime/arena_impl.cs: .MakeGenericMethod(elem).CreateDelegate<Func<object, object?>>())(value);":                     "unreachable in shipped builds (arena experiment off: GOEXPERIMENT=arenas; no `arena` package ships). COORD ruling 2026-12-09: no fix and no KnownIssues line; if arenas ever ship, this row names the site",
 }
 
