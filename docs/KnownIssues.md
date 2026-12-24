@@ -2258,6 +2258,21 @@ slice, a map or a func, are right.
 <!-- 2026-12-24 (P3, reading row 414; the same answer at 84bc0bf84d and with the row). What row 414 cured is in "With go2cs
      1.26.11.1 or earlier, an unnamed struct or interface type spelled in two ways is two types". -->
 
+## <a id="an-unnamed-struct-behind-a-pointer-that-another-packages-function-makes-is-another-type"></a>An unnamed struct behind a pointer that another package's function makes is another type {#an-unnamed-struct-behind-a-pointer-that-another-packages-function-makes-is-another-type}
+
+**Symptom.** Package `lib` has `func Ptr() any { return &struct{ X int }{1} }`, and package `main` asks
+`lib.Ptr().(*struct{ X int })`. Go answers true. The converted program answers false, or panics where the assertion has no second
+result. A slice or a map of such a struct, `[]struct{ X int }`, reads false in the same way, and so does a `case` of a type switch.
+The struct itself, `lib.Val().(struct{ X int })`, is right, and so is a type that an exported function, variable or field of `lib`
+names (`func Rows() []struct{ X int }`).
+
+With go2cs 1.26.11.1 or earlier the pointer reads false inside one package too, where one function makes it and another asks. That
+is fixed in go2cs 1.26.12.1.
+
+**Workaround.** Give the struct type a name.
+<!-- 2026-12-24 (C3, J173). Measured on linux/amd64 beside go run at 1.26.12, at cc63af27b8 with the row PointerToLiteralAssert; one
+     package with the published 1.26.11.1 too. -->
+
 ## <a id="two-unnamed-structs-that-embed-local-aliases-of-one-name-are-one-type"></a>Two unnamed structs that embed local aliases of one name are one type {#two-unnamed-structs-that-embed-local-aliases-of-one-name-are-one-type}
 
 One function declares `type C = int32` in one block and `type C = uint32` in another, and writes `struct{ C }{}` in both. Go

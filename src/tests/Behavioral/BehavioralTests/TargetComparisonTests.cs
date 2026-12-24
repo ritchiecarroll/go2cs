@@ -3418,6 +3418,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckPointerToInterfaceParamDeref() => CheckTarget("PointerToInterfaceParamDeref");
 
     [TestMethod]
+    public void CheckPointerToLiteralAssert() => CheckTarget("PointerToLiteralAssert");
+
+    [TestMethod]
     public void CheckPointerToNilPointerIdentity() => CheckTarget("PointerToNilPointerIdentity");
 
     [TestMethod]

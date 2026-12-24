@@ -582,6 +582,7 @@
     <Project Path="tests/Behavioral/PointerMethodForeignConstraint/base/PointerMethodForeignConstraint.base.csproj" />
     <Project Path="tests/Behavioral/PointerMethodForeignConstraint/low/PointerMethodForeignConstraint.low.csproj" />
     <Project Path="tests/Behavioral/PointerParamDefinedAgain/PointerParamDefinedAgain.csproj" />
+    <Project Path="tests/Behavioral/PointerToLiteralAssert/PointerToLiteralAssert.csproj" />
     <Project Path="tests/Behavioral/PointerToWitnessedGeneric/PointerToWitnessedGeneric.csproj" />
     <Project Path="tests/Behavioral/PointerToWitnessedGeneric/lib/PointerToWitnessedGeneric.lib.csproj" />
     <Project Path="tests/Behavioral/PromotedForeignDepth/PromotedForeignDepth.csproj" />
