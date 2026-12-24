@@ -3460,6 +3460,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckPointerValueToInterfaceArg() => CheckTarget("PointerValueToInterfaceArg");
 
     [TestMethod]
+    public void CheckPointerVariableNumberRefused() => CheckTarget("PointerVariableNumberRefused");
+
+    [TestMethod]
     public void CheckPredeclaredNameShadows() => CheckTarget("PredeclaredNameShadows");
 
     [TestMethod]
