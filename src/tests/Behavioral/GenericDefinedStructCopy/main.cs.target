@@ -31,7 +31,7 @@ internal static Over<T> id<T>(ref Over<T> o) { return o.ΔClone(); }
 internal static Over<T> /*o*/ assign<T>(ref A<T> a) {
     Over<T> o = default!;
 
-    o.AssignFrom((Over<T>)(a));
+    o = ((Over<T>)(a)).ΔClone();
     return o;
 }
 
@@ -46,7 +46,7 @@ internal static Other<T> cross<T>(ref A<T> a) { return builtin.structcast<A<T>, 
 internal static A<T> /*a*/ uncross<T>(ref Other<T> o) {
     A<T> a = default!;
 
-    a.AssignFrom(builtin.structcast<Other<T>, A<T>>(o));
+    a = builtin.structcast<Other<T>, A<T>>(o).ΔClone();
     return a;
 }
 

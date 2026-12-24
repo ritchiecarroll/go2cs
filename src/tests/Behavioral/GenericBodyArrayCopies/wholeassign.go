@@ -138,6 +138,45 @@ func wholeTwice[E any](x, y bay[E]) []bay[E] {
 	return []bay[E]{b}
 }
 
+func wholeForInit[E any](x, y bay[E]) (out []bay[E]) {
+	for o, i := x, 0; i < 2; i++ {
+		out = append(out, o)
+		x = y
+	}
+	return
+}
+
+func wholeLiteralParam[E any](x, y bay[E]) (out []bay[E]) {
+	func(v bay[E]) {
+		x = y
+		out = append(out, v)
+	}(x)
+	again := func(v bay[E]) {
+		x = bay[E]{V: y.V, n: 5}
+		out = append(out, v)
+	}
+	again(x)
+	return
+}
+
+func (x bay[E]) shown() string { return fmt.Sprint(x) }
+
+func wholeMethodValue[E any](x, y bay[E]) string {
+	f := x.shown
+	x = y
+	return f()
+}
+
+func (x bay[E]) show(out *[]string) { *out = append(*out, x.shown()) }
+
+func wholeDeferred[E any](x, y bay[E]) (out []string) {
+	func() {
+		defer x.show(&out)
+		x = y
+	}()
+	return
+}
+
 func wholeAssigns[E any](name string, a, b func() E) {
 	s := func(f func() E) bay[E] { return bay[E]{V: f(), n: 1} }
 	fmt.Println(name, "kept", wholeKept(s(a), s(b)), wholeSwapped(s(a), s(b)), wholeMapped(s(a), s(b)))
@@ -146,6 +185,68 @@ func wholeAssigns[E any](name string, a, b func() E) {
 	fmt.Println(name, "declared", wholeVar(s(a), s(b)), wholeTwo(s(a), s(b)), wholeIf(s(a), s(b)), wholeLiteral(s(a), s(b)))
 	fmt.Println(name, "written", wholeRange(s(a), []bay[E]{s(b)}), wholeLookup(s(a), map[string]bay[E]{"k": s(b)}), s(a).wholeReceiver(s(b)))
 	fmt.Println(name, "converted", wholeConverted(s(a), s(b)), wholeTwice(s(a), s(b)))
+	fmt.Println(name, "later", wholeForInit(s(a), s(b)), wholeLiteralParam(s(a), s(b)), wholeMethodValue(s(a), s(b)), wholeDeferred(s(a), s(b)))
+}
+
+// The same with a type parameter that is an array: its struct is written in place, and so is one element of it.
+
+type gate[E ~[2]int] struct {
+	V E
+	n int
+}
+
+func coreKept[E ~[2]int](x, y gate[E]) []gate[E] {
+	o := x
+	x = y
+	return []gate[E]{o, x}
+}
+
+func coreField[E ~[2]int](x, y gate[E]) []E {
+	o := x.V
+	x = y
+	return []E{o}
+}
+
+func coreSlice[E ~[2]int](x, y gate[E]) ([]int, gate[E]) {
+	s := x.V[:]
+	x = y
+	return s, x
+}
+
+func coreElement[E ~[2]int](x gate[E]) []gate[E] {
+	o := x
+	x.V[0] = 9
+	return []gate[E]{o, x}
+}
+
+func coreForInit[E ~[2]int](x, y gate[E]) (out []gate[E]) {
+	for o, i := x, 0; i < 2; i++ {
+		out = append(out, o)
+		x = y
+	}
+	return
+}
+
+func coreLiteralParam[E ~[2]int](x, y gate[E]) (out []gate[E]) {
+	func(v gate[E]) {
+		x = y
+		out = append(out, v)
+	}(x)
+	func(v gate[E]) {
+		x.V[1] = 7
+		out = append(out, v, x)
+	}(x)
+	return
+}
+
+func (x gate[E]) shown() string { return fmt.Sprint(x) }
+
+func coreMethodValue[E ~[2]int](x, y gate[E]) (string, string) {
+	f := x.shown
+	x.V[0] = 9
+	g := x.shown
+	x = y
+	return f(), g()
 }
 
 func laterWrites() {
@@ -153,4 +254,9 @@ func laterWrites() {
 	wholeAssigns("struct", func() mark { return mark{[2]int{1, 2}, "a"} }, func() mark { return mark{[2]int{8, 9}, "b"} })
 	wholeAssigns("int", func() int { return 1 }, func() int { return 8 })
 	fmt.Println("core", wholeCore([2]int{1, 2}, [2]int{8, 9}))
+	x, y := gate[[2]int]{[2]int{1, 2}, 1}, gate[[2]int]{[2]int{8, 9}, 2}
+	fmt.Println("core", coreKept(x, y), coreField(x, y), coreElement(x), coreForInit(x, y), coreLiteralParam(x, y))
+	fmt.Println(coreSlice(x, y))
+	fmt.Println(coreMethodValue(x, y))
+	fmt.Println("core arguments", x, y)
 }

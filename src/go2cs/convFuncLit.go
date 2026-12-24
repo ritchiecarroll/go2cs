@@ -1159,7 +1159,7 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 					continue
 				}
 
-				if !paramNeedsEntryCopy(v.getIdentType(name)) || v.genericParamOnlyRead(name, funcLit.Body) {
+				if !paramNeedsEntryCopy(v.getIdentType(name)) || v.genericParamOnlyRead(name, funcLit.Body, true) {
 					continue
 				}
 

@@ -293,11 +293,13 @@ func valueAssignMethod(t types.Type) string {
 		return "Assign"
 	}
 
-	// typeMayNeedValueClone, not typeNeedsValueClone: a generic struct holding a type parameter that may be an array
-	// (`holder[B]` with `B ~[3]int`, in a generic body) is stamped by the same predicate (structValueCloneFields), so it
-	// carries the generated AssignFrom, which copies that field in place through CopyInto. typeNeedsValueClone does not
-	// see the type parameter, so `h = k` was a plain C# struct copy that left h.row on k's storage.
-	if _, isStruct := t.Underlying().(*types.Struct); isStruct && typeMayNeedValueClone(t) {
+	// typeNeedsValueClone does not see a type parameter, so a generic struct with a field whose type parameter is an array
+	// (`holder[B]` with `B ~[3]int`, in a generic body) is asked for too: its body can hold a slice of that field, or an
+	// element's address, and the generated AssignFrom copies the field in place through CopyInto. A struct over any other
+	// type parameter is replaced by a copy (cloneValueCopy), as a value of the parameter itself is, also where its type
+	// argument is an array: no code of the body has a view into one, and the copies it leaves out (genericParamOnlyRead,
+	// genericBindUnobservable) count on an assignment that does not write into the value it replaces.
+	if _, isStruct := t.Underlying().(*types.Struct); isStruct && (typeNeedsValueClone(t) || holdsTypeParamArray(t, map[types.Type]bool{})) {
 		if declaresGoMethod(t, "AssignFrom") {
 			return "ΔAssignFrom"
 		}
@@ -306,6 +308,32 @@ func valueAssignMethod(t types.Type) string {
 	}
 
 	return ""
+}
+
+// holdsTypeParamArray reports whether t is a struct with a field, at any depth, whose type is a type parameter with an array
+// for its core type (isTypeParamArray).
+func holdsTypeParamArray(t types.Type, seen map[types.Type]bool) bool {
+	structType, isStruct := t.Underlying().(*types.Struct)
+
+	if !isStruct || inlineArrayHeld(t) || seen[t] {
+		return false
+	}
+
+	seen[t] = true
+
+	for i := range structType.NumFields() {
+		field := structType.Field(i)
+
+		if field.Name() == "_" || typeIsZeroLengthArray(field.Type()) {
+			continue
+		}
+
+		if isTypeParamArray(field.Type()) || holdsTypeParamArray(field.Type(), seen) {
+			return true
+		}
+	}
+
+	return false
 }
 
 // typeParamValueAssign is golib's in-place copy for a location known only as a type argument, the member
@@ -718,7 +746,7 @@ func (v *Visitor) methodValueReceiverCopyType(selectorExpr *ast.SelectorExpr) ty
 		valueType = ptr.Elem()
 	}
 
-	if !typeNeedsValueClone(valueType) {
+	if !typeMayNeedValueClone(valueType) {
 		return nil
 	}
 
@@ -1237,8 +1265,9 @@ func typeIsTypeParam(t types.Type) bool {
 
 // genericParamOnlyRead reports whether a value parameter of a type-parameter type is only read or compared in body: it
 // is never written, its address is never taken, no function literal captures it, and every use reads it (genericUseReads).
-// Such a parameter takes no entry copy. param is the parameter's *types.Var or its declaring *ast.Ident.
-func (v *Visitor) genericParamOnlyRead(param any, body *ast.BlockStmt) bool {
+// Such a parameter takes no entry copy. param is the parameter's *types.Var or its declaring *ast.Ident. literal says that
+// body is a function literal's: its argument can be a variable of the enclosing function, which body can write.
+func (v *Visitor) genericParamOnlyRead(param any, body *ast.BlockStmt, literal bool) bool {
 	var obj *types.Var
 
 	switch p := param.(type) {
@@ -1254,7 +1283,7 @@ func (v *Visitor) genericParamOnlyRead(param any, body *ast.BlockStmt) bool {
 
 	uses, ok := v.genericValueUses(obj, body, nil)
 
-	return ok && v.genericParamUnobservable(body, uses)
+	return ok && v.genericParamUnobservable(body, uses, literal)
 }
 
 // genericParamUnobservable reports whether nothing can write a parameter's array while body still reads it. The
@@ -1263,8 +1292,9 @@ func (v *Visitor) genericParamOnlyRead(param any, body *ast.BlockStmt) bool {
 // (genericReadWindow), a call that can run code, a goroutine start, a channel operation, or a store whose target is not
 // rooted in one of the body's own locals refuses. The call that takes the last read as an argument runs after that
 // read (when no later argument runs code), and the stores of an assignment holding it on its right-hand side happen
-// after it, so neither does.
-func (v *Visitor) genericParamUnobservable(body *ast.BlockStmt, uses []*ast.Ident) bool {
+// after it, so neither does. A function literal's parameter may hold the storage of a variable the literal captures, so
+// it takes a bound local's rule for the stores (genericWindowNodeWrites).
+func (v *Visitor) genericParamUnobservable(body *ast.BlockStmt, uses []*ast.Ident, literal bool) bool {
 	window, ok := v.genericReadWindow(body, uses, nil)
 
 	if !ok {
@@ -1292,7 +1322,7 @@ func (v *Visitor) genericParamUnobservable(body *ast.BlockStmt, uses []*ast.Iden
 			return true
 		}
 
-		observable = v.genericWindowNodeWrites(n, window, false)
+		observable = v.genericWindowNodeWrites(n, window, literal)
 
 		return !observable
 	})
@@ -1311,7 +1341,7 @@ type readWindow struct {
 
 // genericReadWindow returns the read window of a value with the given uses: from its binding (the caller's entry, for
 // a parameter) to the end of the statement holding its last use, and to the end of any loop holding a use (a loop
-// around bound, the binding, rebinds it, so it does not extend the window). The whole statement counts, not just the
+// around bound, the binding, rebinds it, so it does not extend the window: loopRebinds). The whole statement counts, not just the
 // code before the read: in `pick(x, mut())` the later argument runs before pick's body takes its entry copy, and in
 // `a, b = x, f()` the operand hoist evaluates f() first. An if, switch or case clause counts only its header. A body
 // holding a goto has no such span (ok false): control can come back to a read.
@@ -1435,7 +1465,7 @@ func (v *Visitor) genericReadWindow(body *ast.BlockStmt, uses []*ast.Ident, boun
 				continue
 			}
 
-			if bound != nil && n.Pos() <= bound.Pos() && bound.Pos() < n.End() {
+			if bound != nil && loopRebinds(n, bound.Pos()) {
 				continue
 			}
 
@@ -1532,8 +1562,9 @@ func exprRunsCode(expr ast.Expr) bool {
 }
 
 // genericWindowNodeWrites reports whether n, a node inside a read window, can write storage the value's reads see.
-// typeParamElements adds a bound local's own rule: an element write through a type parameter's array core, or a value
-// assigned in place, may write the very array the local was bound from, even when the store is rooted in a local.
+// typeParamElements adds the rule of a bound local, and of a function literal's parameter: an element write through a type
+// parameter's array core, or a value assigned in place, may write the very array the value came from, even when the store
+// is rooted in a local.
 func (v *Visitor) genericWindowNodeWrites(n ast.Node, window readWindow, typeParamElements bool) bool {
 	storeWrites := func(target ast.Expr) bool {
 		if target == nil {
@@ -1703,7 +1734,7 @@ func (v *Visitor) genericBindUnobservable(lhs ast.Expr, bindEnd token.Pos) bool 
 		switch node := n.(type) {
 		case *ast.ForStmt, *ast.RangeStmt:
 			// A use inside a loop the binding is outside of runs again after the loop's later statements.
-			if !(obj.Pos() >= node.Pos() && obj.Pos() < node.End()) {
+			if !loopRebinds(node, obj.Pos()) {
 				for _, use := range uses {
 					if use.Pos() >= node.Pos() && use.Pos() < node.End() {
 						observable = true
@@ -1724,6 +1755,17 @@ func (v *Visitor) genericBindUnobservable(lhs ast.Expr, bindEnd token.Pos) bool 
 	})
 
 	return !observable
+}
+
+// loopRebinds reports whether loop binds the local declared at pos anew in every round: one declared in its body, or a range
+// statement's own. A for statement's init binds once, before the first round (`for o, i := x, 0; i < 2; i++`), and the
+// variable of a later round takes the value of the one before.
+func loopRebinds(loop ast.Node, pos token.Pos) bool {
+	if forStmt, isFor := loop.(*ast.ForStmt); isFor {
+		return forStmt.Body.Pos() <= pos && pos < forStmt.Body.End()
+	}
+
+	return loop.Pos() <= pos && pos < loop.End()
 }
 
 // callCannotWrite reports whether a call runs no code that could write an array: a conversion, or len or cap.
