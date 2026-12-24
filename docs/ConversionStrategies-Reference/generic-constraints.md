@@ -805,6 +805,11 @@ explicit type arguments (`rec[T, PT](n-1, p)`), from a closure too. The same hol
 `[P *T]`. The pointer term may be spelled through a generic alias (`type Ptr[T any] = *T`, `interface{ Ptr[T]; M() }`
 or `[P Ptr[T]]`): it is the pointer, and converts exactly as `*T` does.
 
+The constraint may be another package's, as in libopenapi's `func extractComponentValues[T low.Buildable[N], N any]`, where
+`low` declares `type Buildable[T any] interface{ Build(…) error; *T }`. The function takes the witness `low` publishes for its
+own generics (`low.BuildableΔshapeDyn<ж<param>, param>`), and where `low` publishes none, its own package declares the witness
+interface (`lowꓸBuildableΔshape`). (Guarded by `PointerMethodForeignConstraint`, values vs Go.)
+
 One use needs a witness go2cs cannot place, and is refused by name with `GO2CS2013`: a pointer type argument that is
 not to a named type the package can name (another package's unexported type, reached by inference). A method value
 taken through `PT`

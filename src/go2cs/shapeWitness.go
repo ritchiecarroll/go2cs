@@ -554,6 +554,11 @@ func shapeWitnessForeignConstraint(tp *types.TypeParam) bool {
 
 	iface, ok := named.Underlying().(*types.Interface)
 
+	// The pointer-method idiom under another package's constraint, `func extract[T low.Buildable[N], N any]`.
+	if _, pointerMethod := pointerMethodCore(tp); pointerMethod {
+		return !shapeWitnessSelfReferential(tp)
+	}
+
 	return ok && iface.NumMethods() > 0 && (isMethodSetBeyondComparable(iface) || isMethodSetWithPointerNamedUnion(iface)) && !shapeWitnessNamesOwnCarrier(tp)
 }
 

@@ -3286,6 +3286,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckPointerMethodConstraint() => CheckTarget("PointerMethodConstraint");
 
     [TestMethod]
+    public void CheckPointerMethodForeignConstraint() => CheckTarget("PointerMethodForeignConstraint");
+
+    [TestMethod]
     public void CheckPointerOutParameter() => CheckTarget("PointerOutParameter");
 
     [TestMethod]
