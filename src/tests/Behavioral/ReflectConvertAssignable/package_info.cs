@@ -34,6 +34,8 @@ using static go.main_package;
 [assembly: GoDynamicTypeLift("696e746572666163657b4d28662066756e63285b325d696e7429205b335d696e74297d", "interfaces_typeᴛ3")]
 [assembly: GoDynamicTypeLift("696e746572666163657b4d2866756e63285b325d696e7429205b335d696e74297d", "interfaces_typeᴛ3")]
 [assembly: GoDynamicTypeLift("7374727563747b42205b5d627974653b204d206d61705b737472696e675d696e747d", "main_i")]
+[assembly: GoDynamicTypeLift("7374727563747b4e20696e747d", "oneField_type")]
+[assembly: GoDynamicTypeLift("7374727563747b53205b5d696e747d", "oneField_typeᴛ1")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -63,7 +65,8 @@ using static go.main_package;
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("declared.go", "declared.cs", "ABgqlJSUgoKC8pSCgoKCgoKClKCAkqCAkqCAkqCAkqCAkqCAkqCAkoKggJKggJKUoICSoICSoICSoICSoICSoICSoICSoICkgpKCgoKmgoKCgoKCgoKCgoKUkqSCsrCAkrCAkrCAkqCAkqKikqSCkJKiopa0gqCAkqKggJKigpSSkg==", "31-31:1;42-42:2;43-43:3;44-44:4;45-45:5;46-46:6;47-47:7;48-48:8;50-50:9;51-51:10;54-54:11;55-55:12;56-56:13;57-57:14;58-58:15;59-59:16;60-60:17;61-61:18;63-70:19;64-69:19.1;84-84:20;85-85:21;89-89:22;90-90:23;91-91:24;92-92:25;93-93:26;94-94:27;95-95:28;96-96:29;98-98:30;99-99:31;100-100:32;101-101:33;102-104:34;103-103:34.1;105-105:35;108-108:36;109-109:37;110-110:38;111-114:39;115-118:40;116-116:40.1")]
 [assembly: GoPositionMap("ifaces.go", "ifaces.cs", "AGWIAZQACBKigoKUpoKCgqaCABEEgoKEgoKCgoKCgoKCgoKCgoKCgoaUooKigICSgICSgoCAkoKClIKCkICSkICSkoKUhoKCgqY=", "88-92:1;124-124:1;125-125:2;127-127:3;128-131:4;134-134:5;135-135:6;136-139:7;137-137:7.1;140-142:8;143-147:9", "", "150=TypeFor/4/7/1,TypeFor/5/7/1,TypeFor/6/7/1,TypeFor/7/7/1;167=TypeFor/3/3/2", "", "124:43,125:9")]
-[assembly: GoPositionMap("main.go", "main.cs", "AC9wAAkIgoKCgpyCgoKagoKCgoKCgpaCgoKCnIKCgoKClJqCAAEcgoKEhIKYgoKCggABEoKCgoKCgoKCjIKIgoIAARaCgoKCggABFoKCgoKU", "181-181:1;182-182:2;183-183:3;184-184:4")]
+[assembly: GoPositionMap("main.go", "main.cs", "AC9wAAkIgoKCgpyCgoKagoKCgoKCgpaCgoKCnIKCgoKClJqCAAEcgoKEhIKYgoKCggABEoKCgoKCgoKCjIKIgoIAARaCgoKCggABFoKCgoKUgg==", "181-181:1;182-182:2;183-183:3;184-184:4")]
+[assembly: GoPositionMap("onefield.go", "onefield.cs", "ADEwgpyUgoKCuIKmooKClKaigoLMgoKCgoI=", "31-31:1;36-38:2;44-48:3;49-51:4;52-56:5", "", "51=TypeFor/1/13/1,TypeFor/2/13/1,TypeFor/3/13/1,TypeFor/4/13/1,TypeFor/5/13/2,TypeFor/6/13/2,TypeFor/7/13/2,TypeFor/8/13/2,TypeFor/9/13/3,TypeFor/10/13/3,TypeFor/11/13/3,TypeFor/12/13/4,TypeFor/13/13/4")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -102,6 +105,8 @@ public static partial class main_package
     internal partial interface takesOtherFunc {}
     internal partial interface takesThree {}
     internal partial struct cells {}
+    internal partial struct count {}
+    internal partial struct counts {}
     internal partial struct failure {}
     internal partial struct fieldsA {}
     internal partial struct fieldsRenamed {}
@@ -124,6 +129,19 @@ public static partial class main_package
     internal partial struct myWidePtr {}
     internal partial struct namedFieldsA {}
     internal partial struct number {}
+    internal partial struct oneAny {}
+    [GoValueClone("A")] internal partial struct oneArray {}
+    internal partial struct oneEmbedded {}
+    internal partial struct oneField_type {}
+    internal partial struct oneField_typeᴛ1 {}
+    internal partial struct oneFunc {}
+    internal partial struct oneInt {}
+    internal partial struct oneIntAgain {}
+    internal partial struct oneMap {}
+    [GoValueClone("V")] internal partial struct oneOf<T> {}
+    internal partial struct oneSlice {}
+    internal partial struct oneString {}
+    internal partial struct overOneInt {}
     internal partial struct speaker {}
     public partial interface alsoZeroer {}
     public partial interface zeroStringer {}

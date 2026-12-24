@@ -1167,7 +1167,10 @@ public static partial class GoReflect
     {
         return s_wrapperConstructors.GetOrAdd(t, static type =>
         {
-            if (goTypeMarkerOf(type) is null)
+            // Only a type written over another names its underlying type on the marker. A struct's own marker is empty, or
+            // "dyn" for an unnamed one, and its constructor over its fields, with one field, has the shape sought here:
+            // taken for a wrapper's, it made an int convertible to struct{ N int }, and assignable to it.
+            if (goTypeMarkerOf(type) is not { Definition: { Length: > 0 } and not "dyn" })
                 return null;
 
             bool sized = typeof(IMap).IsAssignableFrom(type) || typeof(IChannel).IsAssignableFrom(type);
