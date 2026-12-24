@@ -127,3 +127,39 @@ func TestUntypedIntArithmeticThatLeavesInt64FoldsToGoValue(t *testing.T) {
 		t.Errorf("an in-range constant expression was folded; it must keep its operators:\n%s", inRange)
 	}
 }
+
+// A constant operand whose bit operation go/types left untyped, `-(3 &^ 1)` beside an int64, is cast to the type beside it: the
+// operation is golib's UntypedInt, and the sum had that type for %T, a type switch and an interface. The row
+// UntypedIntUnsignedArithmetic (bitconstants.go) has the output.
+func TestAConstantWithABitOperationTakesTheTypeBesideIt(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/fieldaccess\n\ngo 1.24\n")
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
+
+func main() {
+	n, w := int64(25), uint64(90)
+	a := -(3 &^ 1) + n
+	b := n - (3|1)*2
+	c := (3 &^ 1) + n
+	d := w &^ +(14 & 51)
+	println(a, b, c, d)
+}
+`)
+
+	cs := readGenerated(t, filepath.Join(convertFieldAccessModule(t, root), "main.cs"))
+
+	for _, want := range []string{
+		"a = (int64)(-((UntypedInt)(3 & ~1))) + n;",
+		"b = n - (int64)(((UntypedInt)(3 | 1)) * 2);",
+		"c = ((int64)(3 & ~1)) + n;",
+		"~(uint64)(+((UntypedInt)(14 & 51)))",
+	} {
+		if !strings.Contains(cs, want) {
+			t.Errorf("want %q in:\n%s", want, cs)
+		}
+	}
+}
