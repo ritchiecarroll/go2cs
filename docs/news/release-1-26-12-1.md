@@ -254,12 +254,6 @@ well-known modules.
   longer panics.
   <!-- Train 39, claude/c2-jan-inferred-any 5d9a1bf418 (row 445, C2, J155); rows GenericUntypedConstInfer (beside.go) and
        WideConstMaskInt. Found by P3. -->
-- **A struct that embeds another package's interface under a type of the same name meets that interface.** With
-  `type Span struct{ trace.Span }` and `type Outer struct{ Span }`, `any(Outer{}).(trace.Span)` was false where the interface has an
-  unexported method, as OpenTelemetry's has. A method of your type with the same unexported name as the other package's no longer
-  answers for it.
-  <!-- Train 39, P2: claude/p2-jan-sealed-behind-field 28f743555b (row 448, J103), claude/p2-jan-hidden-interface-field 10d0b29724
-       (row 449, J146); row SealedInterfaceThroughEmbed (behind.go, beside.go). The same in 1.26.11.1. -->
 - **Arrays are copied where Go copies them.** With `m` a `map[string][2]int`, `if v, ok := m[k]; ok { v[0] = 9 }` wrote
   into the map, and so did a generic cache whose `Get` returns `v, ok`. A map element, a slice element and a pointer
   target that hold an array now take the value in place or as a copy, as Go does: after `m[k] = arr`, a change to `arr`
@@ -1671,10 +1665,6 @@ group, which go2cs refuses by name.
   sent to, ranged over and closed. A Go type may be called `System` or `Microsoft`, as in `github.com/hashicorp/nomad/api`.
   <!-- Train 39, P1: claude/p1-day-channel-over-channel dbb318941e (row 440), claude/p1-day-type-system 1526f1ee83 (row 441); row
        TypeNamedSystem. CS0118, CS0426 and CS0576 before. -->
-- A struct that promotes a method named with a C# keyword, `lock` or `object`, from an embedded interface converts to an
-  interface through a pointer.
-  <!-- Train 39, claude/p2-jan-keyword-promotion de2db12429 (row 450, P2, J147); row DynamicInterfaceKeywordMethod (promoted.go).
-       CS1929 before. -->
 - `github.com/nats-io/nats.go` builds and runs: publish, subscribe, request, timeouts and drain. A type of a package that is named
   like something in go2cs's runtime, nats.go's `builtin` or a package `slice`, can be stored in an interface.
   <!-- Train 39, claude/c5-adapter-reserved-package 1544f3a918 (row 451, C5); row AdapterOfReservedNamePackage. nats.go v1.56.0
@@ -2783,7 +2773,6 @@ changes the announcement names.
 | 5013274a8d | A type switch takes a case that names an alias of an unnamed interface for every value that has its methods. |
 | c9a338f035 | An untyped constant beside an `any` in a generic call keeps Go's default type; `slices.Contains([]float64{3}, 7/2)` builds. |
 | f25c09e964 | A panic or a `runtime.Goexit` in the body of a loop over an iterator function goes through the iterator, whose deferred functions see it. |
-| 5621e5a09d, bcf48a532d | A struct meets an interface of another package with an unexported method that it promotes through a type of the interface's name, and its own method of that name does not answer for it. |
 
 ### `reflect` and `unsafe`
 
@@ -2956,7 +2945,6 @@ changes the announcement names.
 | 358ce43642, 73f77c976d, 73e1790a84 | google/go-github and 42wim/httpsig convert: the address of an unnamed struct literal in a generic call with written type arguments, an import path element that starts with a digit, a pointer method promoted from another package's empty struct. |
 | c528fa868f, 88cd0c7c07 | A type defined over another defined channel type is a channel; a Go type may be called `System` or `Microsoft`. |
 | ac1ed61cdb | Eight functions of Go's runtime that modules pull by name with `//go:linkname` have bodies: `memhash`, `strhash`, `nanotime`, `cputicks`, `memmove`, `memclrNoHeapPointers`, `mallocgc` for bytes, `throw`. |
-| e6d86f7e5d | A promoted interface method whose name is a C# keyword is called through a pointer's adapter. |
 | f16f7c818b | A type of a package named `builtin` or `slice`, stored in an interface, builds; `nats.go` runs. |
 
 ### Code that reads closer to Go
