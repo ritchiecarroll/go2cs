@@ -576,6 +576,11 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 			matchFlagRead = false
 		}
 
+		// A clause that holds a fallthrough may leave the switch by a `break` before it.
+		leavesBeforeFalling := func(i int) bool {
+			return caseHasFallthroughStmt[i] && caseBodyHasSwitchBreak(caseClauses[i].Body)
+		}
+
 		caseConds := make([]string, len(caseClauses))
 		caseUsesPattern := make([]bool, len(caseClauses))
 
@@ -948,7 +953,7 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 				v.outputBuilder.WriteString("if (")
 
 				usePattenMatch := caseUsesPattern[i]
-				guarded := caseFallsThrough || guardClauses && clauseNeedsMatchGuard(i, caseHasFallthroughStmt)
+				guarded := caseFallsThrough || guardClauses && clauseNeedsMatchGuard(i, caseHasFallthroughStmt, leavesBeforeFalling)
 
 				if caseFallsThrough {
 					v.outputBuilder.WriteString("fallthrough || ")
@@ -975,7 +980,7 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 
 					v.outputBuilder.WriteString(") {")
 
-					if (!nextClauseIsDefault || defaultCaseFallsThrough) && matchFlagRead {
+					if (!nextClauseIsDefault || defaultCaseFallsThrough || guardClauses && leavesBeforeFalling(i)) && matchFlagRead {
 						v.outputBuilder.WriteRune(' ')
 						v.outputBuilder.WriteString(matchVarName)
 						v.outputBuilder.WriteString(" = true;")
@@ -1998,15 +2003,15 @@ func switchLabelsExclude(tag ast.Expr, clauses []*ast.CaseClause, info *types.In
 
 // clauseNeedsMatchGuard reports whether clause i, which no fallthrough reaches, may be tested although an earlier clause
 // matched. Its `else` leads up to the target of the last fallthrough above it, whose `if` stands by itself: the clauses that
-// fall into that target enter it, and any clause before those does not.
-func clauseNeedsMatchGuard(i int, fallsThrough []bool) bool {
+// fall into that target enter it, unless one leaves by a `break` first, and any clause before those does not.
+func clauseNeedsMatchGuard(i int, fallsThrough []bool, leavesBeforeFalling func(int) bool) bool {
 	for target := i - 1; target > 0; target-- {
 		if !fallsThrough[target-1] {
 			continue
 		}
 
 		for source := target - 1; source >= 0; source-- {
-			if !fallsThrough[source] {
+			if !fallsThrough[source] || leavesBeforeFalling(source) {
 				return true
 			}
 		}
