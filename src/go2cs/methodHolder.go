@@ -1185,7 +1185,7 @@ func (v *Visitor) recordForwarderAttributed(pos token.Pos, holder string, access
 	// (ambiguousQualifiers.go), since package_info.cs can bind the name only once.
 	// A clause spells a constraint as the body's file does (`where T : fmt.Stringer`): its types are walked as the
 	// signature's are.
-	constraintTypes := typeParamConstraints(constrained)
+	constraintTypes := append(typeParamConstraints(constrained), v.witnessFamilyConstraints(signature, constrained)...)
 	line = v.spellAmbiguousQualifiers(line, append([]types.Type{signature}, constraintTypes...)...)
 
 	position := v.fset.Position(pos)
@@ -1452,6 +1452,36 @@ func typeParamConstraints(list *types.TypeParamList) []types.Type {
 
 	for i := 0; i < list.Len(); i++ {
 		constraints = append(constraints, list.At(i).Constraint())
+	}
+
+	return constraints
+}
+
+// witnessFamilyConstraints answers the constraints of the witness families the type parameters of list take beside their
+// own (shapeWitnessDecl.extras). A clause spells them too (`where TΔloserꓸSequence : struct, loser.SequenceΔshape<T, E>`),
+// and a type that hands its parameter to another package's generic in a field names that package in no signature.
+func (v *Visitor) witnessFamilyConstraints(signature *types.Signature, list *types.TypeParamList) []types.Type {
+	if signature == nil || list == nil {
+		return nil
+	}
+
+	decl := v.shapeWitnessDeclOfList(nil, signature, list)
+
+	if decl == nil {
+		return nil
+	}
+
+	var constraints []types.Type
+
+	for _, i := range decl.indices() {
+		for _, extra := range decl.extras[i] {
+			constraints = append(constraints, extra.constraint)
+
+			// Where the constraint's package declares no witness, the carrier's does (`tree.loserꓸRankedΔshape<T>`).
+			if pkg := extra.constraint.Obj().Pkg(); pkg != nil && extra.home != nil && extra.home.Path() != pkg.Path() {
+				constraints = append(constraints, types.NewNamed(types.NewTypeName(token.NoPos, extra.home, "ᴛhome", nil), types.NewStruct(nil, nil), nil))
+			}
+		}
 	}
 
 	return constraints

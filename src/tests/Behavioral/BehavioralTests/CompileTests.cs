@@ -1372,6 +1372,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckForwarderDirectionalChannel() => CheckTarget("ForwarderDirectionalChannel");
 
     [TestMethod]
+    public void CheckForwarderWitnessUsing() => CheckTarget("ForwarderWitnessUsing");
+
+    [TestMethod]
     public void CheckFractionalIntConst() => CheckTarget("FractionalIntConst");
 
     [TestMethod]
