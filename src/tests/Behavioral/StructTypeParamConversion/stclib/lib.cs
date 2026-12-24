@@ -32,10 +32,4 @@ partial struct Pt {
     public nint X, Y;
 }
 
-partial struct Grid {
-    public array<nint> Cells = new(3);
-    public Pt In;
-    public @string Name;
-}
-
 } // end stclib_package

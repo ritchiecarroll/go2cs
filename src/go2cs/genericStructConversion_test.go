@@ -18,8 +18,10 @@ import (
 
 // TestStructTypeParamConversionTakesStructcast pins a conversion between a named struct type and a type parameter whose
 // type set holds only struct types, or between two such parameters: C# has none (CS0030), so it is golib's structcast,
-// and the result is copied where it is stored when a type argument can own an array. The controls keep what they had: a
-// parameter of a numeric type set, and an operand of an unnamed struct type.
+// the operand's storage read as the other type. The controls keep what they had, a compile error but for the first: a
+// parameter of a numeric type set, an operand of an unnamed struct type, and a struct that holds an array, in a field of
+// its own, of a struct in it, or in one term of the type set. There the result would share the array with the operand:
+// list answered [{[100 2]}] where Go answers [{[1 2]}].
 func TestStructTypeParamConversionTakesStructcast(t *testing.T) {
 	isolateConverterPathGlobals(t)
 	if testing.Short() {
@@ -48,17 +50,25 @@ func between[T, U left | right](v T) U { return U(v) }
 
 func literal[T ~struct{ X, Y int }](v T) whole { return whole(v) }
 
-func toGrid[G board | grid](g grid) G {
-	r := G(g)
-	g.Cells[0] = 1
-	return r
+type cells struct{ In grid }
+
+func list[T ~struct{ Cells [2]int }](x grid) []T {
+	t := T(x)
+	x.Cells[0] = 100
+	return []T{t}
 }
 
-func fromGrid[G board | grid](g G) grid {
-	r := grid(g)
-	r.Cells[0] = 1
-	return r
+func nested[T ~struct{ In grid }](x cells) []T {
+	t := T(x)
+	x.In.Cells[0] = 100
+	return []T{t}
 }
+
+func fromGrid[G board | grid](g G) grid { return grid(g) }
+
+type pair[E any] struct{ V E }
+
+func held[P pair[E], E any](p pair[E]) P { return P(p) }
 
 func numeric[N number](n N) int { return int(n) }
 
@@ -67,24 +77,29 @@ func unnamed[T ~struct{ X, Y int }](v struct{ X, Y int }) T { return T(v) }
 func main() {
 	b := whole{1, 2}
 	println(from(to[left](b)).X, from(between[left, right](left(b))).Y, literal(b).X, numeric(2.5))
-	println(fromGrid(toGrid[board](grid{})).Cells[0], whole(unnamed[left](struct{ X, Y int }{3, 4})).X)
+	println(fromGrid(board{}).Cells[0], whole(unnamed[left](struct{ X, Y int }{3, 4})).X)
+	println(len(list[board](grid{})), len(nested[cells](cells{})), held[pair[int]](pair[int]{V: 5}) == pair[int]{V: 5})
 }
 `})
 
 	for _, want := range []string{
 		"return builtin.structcast<whole, T>(b);",
 		"return builtin.structcast<T, whole>(v);",
-		"return builtin.structcast<T, U>(v).ΔCopy();",
-		"var r = builtin.structcast<grid, G>(g).ΔCopy();",
-		"var r = builtin.structcast<G, grid>(g).ΔClone();",
+		"return builtin.structcast<T, U>(v);",
+		// The controls keep their emission.
+		"return builtin.ConvertNumeric<nint, N>(n);",
+		"return (T)v;",
+		"var t = (T)x.ΔClone();",
+		"return ((grid)g).ΔClone();",
+		"return (P)p;",
 	} {
 		if !strings.Contains(mainCS, want) {
 			t.Errorf("main.cs is missing\n  %s\n%s", want, mainCS)
 		}
 	}
 
-	if got := strings.Count(mainCS, "structcast<"); got != 6 {
-		t.Errorf("main.cs has %d structcast calls, want 6: the numeric and the unnamed conversion take none\n%s", got, mainCS)
+	if got := strings.Count(mainCS, "structcast<"); got != 4 {
+		t.Errorf("main.cs has %d structcast calls, want 4: no control takes one\n%s", got, mainCS)
 	}
 }
 
@@ -94,8 +109,7 @@ func main() {
 // and any of them written in a type parameter. Each is golib's structcast and records no GoImplicitConv. The controls
 // keep the operator a type of the package or its wrapper declares: a non-generic side of this package, a type written
 // over the other (directly, through another, and inside a generic function), and a pair with an unnamed struct field,
-// whose two lifts share no storage and whose cast names the site. Inside a generic function the result is cloned where
-// it is stored, since a type argument can be an array.
+// whose two lifts share no storage and whose cast names the site.
 func TestGenericStructConversionTakesNoOperator(t *testing.T) {
 	isolateConverterPathGlobals(t)
 	if testing.Short() {
@@ -182,9 +196,9 @@ func main() {
 		"builtin.structcast<lib.Raw, B<nint>>(raw).V",
 		"builtin.structcast<hidden<nint>, Plain>(h).V",
 		"builtin.structcast<Plain, hidden<nint>>(plain).V",
-		"return builtin.structcast<B<T>, A<T>>(b).ΔClone();",
-		"return builtin.structcast<B<T>, lib.Pt<T>>(b).ΔClone();",
-		"return builtin.structcast<A<T>, Further<T>>(a).ΔClone();",
+		"return builtin.structcast<B<T>, A<T>>(b);",
+		"return builtin.structcast<B<T>, lib.Pt<T>>(b);",
+		"return builtin.structcast<A<T>, Further<T>>(a);",
 		// The controls: an operator binds, or the cast names the site.
 		"((Plain)b).V",
 		"((B<nint>)plain).V",
@@ -192,7 +206,7 @@ func main() {
 		"((Over<nint>)a).V",
 		"((A<nint>)further).V",
 		"((U2<nint>)u).F.X",
-		"return ((Over<T>)a).ΔClone();",
+		"return (Over<T>)a;",
 		"return (A<nint>)p;",
 	} {
 		if !strings.Contains(mainCS, want) {

@@ -29,9 +29,3 @@ func (s *Seconds) UnmarshalText(b []byte) error {
 }
 
 type Pt struct{ X, Y int }
-
-type Grid struct {
-	Cells [3]int
-	In    Pt
-	Name  string
-}

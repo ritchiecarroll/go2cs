@@ -1602,7 +1602,8 @@ record can name `T`. So does a generic type to or from a type of another package
 operand, as an operator's result does, and is cloned where it is transferred (*A conversion copies its operand* below).
 
 A type parameter constrained to struct types takes the call as well, in both directions, because C# has no conversion
-between a type parameter and a struct:
+between a type parameter and a struct. A struct that holds an array keeps the cast and its compile error: the array
+would be shared with the operand, and a type parameter's value is not copied at every place that stores it.
 
 <!-- source: src/tests/Behavioral/StructTypeParamConversion/main.go:17, 28 -->
 ```go

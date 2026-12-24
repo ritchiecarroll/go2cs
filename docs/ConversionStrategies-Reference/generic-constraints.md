@@ -143,9 +143,9 @@ clauses; with the import-path form it gated crypto/x509/constraints.cs. -->
 
 A constraint with ONE struct term, `[T ~struct{ X, Y int }]`, is the smallest such type set and takes the same clause.
 Go allows no field access through the parameter, so nothing in the body asks the constraint for more. A conversion
-between `T` and a named struct type is golib's `structcast` (*A struct conversion with a generic side calls golib's
-structcast* in [struct-types.md](struct-types.md)). A literal `T{X: 5}` and a conversion between `T` and an unnamed struct
-type do not build ([Known issues](../KnownIssues.md#a-struct-literal-or-conversion-of-a-type-parameter-does-not-build)).
+between `T` and a named struct type without an array is golib's `structcast` (*A struct conversion with a generic side
+calls golib's structcast* in [struct-types.md](struct-types.md)). A literal `T{X: 5}` and any other conversion between `T`
+and a struct type do not build ([Known issues](../KnownIssues.md#a-struct-literal-or-conversion-of-a-type-parameter-does-not-build)).
 (Guarded by `StructTypeSetConstraint` and `StructTypeParamConversion`.)
 
 ## A type set holding `bool` lifts no equality constraint

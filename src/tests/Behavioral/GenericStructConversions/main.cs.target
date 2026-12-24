@@ -63,13 +63,13 @@ partial interface getter {
 internal static A<T> toA<T>(B<T> b) {
     b = b.ΔClone();
 
-    return builtin.structcast<B<T>, A<T>>(b).ΔClone();
+    return builtin.structcast<B<T>, A<T>>(b);
 }
 
 internal static gsclib.Pt<T> toPt<T>(Loc<T> l) {
     l = l.ΔClone();
 
-    return builtin.structcast<Loc<T>, gsclib.Pt<T>>(l).ΔClone();
+    return builtin.structcast<Loc<T>, gsclib.Pt<T>>(l);
 }
 
 internal static A<array<T>> grid<T>(B<array<T>> b) {

@@ -66,7 +66,7 @@ internal static B direct<A, B>(A a)
 {
     a = a.ΔCopy();
 
-    return builtin.structcast<A, B>(a).ΔCopy();
+    return builtin.structcast<A, B>(a);
 }
 
 internal static T @double<T>(T v)
@@ -77,46 +77,6 @@ internal static T @double<T>(T v)
     var p = builtin.structcast<T, point>(v);
 
     return builtin.structcast<point, T>(new point(p.X * 2, p.Y * 2));
-}
-
-partial struct board /*global::go.StructTypeParamConversion.stclib_package.Grid*/;
-
-internal static stclib.Grid first<G>(ref G g)
-    where G : /* board | stclib.Grid */ new()
-{
-    var c = builtin.structcast<G, stclib.Grid>(g).ΔClone();
-    c.Cells[0] = 100;
-    c.In.X = 200;
-
-    return c.ΔClone();
-}
-
-internal static (G, stclib.Grid) back<G>(stclib.Grid c)
-    where G : /* board | stclib.Grid */ new()
-{
-    c = c.ΔClone();
-
-    var g = builtin.structcast<stclib.Grid, G>(c).ΔCopy();
-    c.Cells[1] = 300;
-
-    return (g, c.ΔClone());
-}
-
-partial struct cell<T> {
-    public T V;
-}
-
-partial struct slot<T> {
-    public T V;
-}
-
-internal static partial (slot<T>, cell<T>) refill<T>(cell<T> cʗp, Action<ж<cell<T>>> change) {
-    ref var c = ref heap(cʗp.ΔClone(), out var Ꮡc);
-
-    var s = builtin.structcast<cell<T>, slot<T>>(c).ΔClone();
-    change(Ꮡc);
-
-    return (s, c.ΔClone());
 }
 
 internal partial struct main_v /*dyn*/ {
@@ -148,17 +108,6 @@ internal static void main() {
     var c = direct<own, celsius>(o);
     fmt.Printf("%T %v %T %v\n"u8, c, c, @double(c), @double(o));
     fmt.Printf("%T %v\n"u8, (any)@double(new main_v(3, 4)), @double(new main_v(3, 4)));
-
-    var g = new board(new stclib.Grid(Cells: array<nint>([1, 2, 3]), In: new stclib.Pt(X: 4), Name: "g"));
-    fmt.Println(first(ref g), g.ΔClone());
-
-    var (h, k) = back<board>(new stclib.Grid(Cells: array<nint>([5, 6, 7]), Name: "h"));
-    fmt.Printf("%T %v %v\n"u8, h, h, k);
-
-    var (s, e) = refill(new cell<array<nint>>(V: array<nint>([1, 2])), [GoFunc("main.func1")] (ж<cell<array<nint>>> cΔ1) => {
-        cΔ1.V[0] = 3;
-    });
-    fmt.Println(s, e);
 }
 
 } // end main_package

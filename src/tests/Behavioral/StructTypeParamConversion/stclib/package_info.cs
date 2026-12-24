@@ -69,7 +69,6 @@ public static partial class stclib_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoValueClone("Cells")] public partial struct Grid {}
     public partial struct PlainDate {}
     public partial struct Pt {}
     public partial struct Seconds {}
