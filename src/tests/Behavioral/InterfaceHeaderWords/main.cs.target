@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using Δmath = math_package;
 using reflect = reflect_package;
 using @unsafe = unsafe_package;
 
@@ -153,7 +154,12 @@ internal static void sameKinds() {
     ref var e = ref heap<number>(out var Ꮡe);
     e = (number)1.5D;
     fmt.Printf("%#v %#v\n"u8, swapped((int32)1, @unsafe.Pointer.FromPinnedBox(Ꮡd)), swapped((float64)0D, @unsafe.Pointer.FromPinnedBox(Ꮡe)));
-    fmt.Printf("%#v\n"u8, packEFace(unpackEFace((number)0D).rtype, @unsafe.Pointer.FromPinnedBox(Ꮡ(slice<float64>([0D, 8D]), 1))));
+    var page = slice<float64>([0D, 8D, 9D]);
+    fmt.Printf("%#v\n"u8, packEFace(unpackEFace((number)0D).rtype, @unsafe.Pointer.FromPinnedBox(Ꮡ(page, 1))));
+    fmt.Printf("%#v\n"u8, swapped((number)0D, @unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡ(page, 0)), 16)));
+
+    ref var bits = ref heap<uint64>(Δmath.Float64bits(2.5D), out var Ꮡbits);
+    fmt.Printf("%#v %#v\n"u8, swapped((number)0D, @unsafe.Pointer.FromPinnedBox(Ꮡbits)), swapped((int64)0, @unsafe.Pointer.FromPinnedBox(Ꮡ(page, 1))));
 }
 
 internal static void main() {

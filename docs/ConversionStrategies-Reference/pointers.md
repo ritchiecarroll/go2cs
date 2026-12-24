@@ -2365,8 +2365,11 @@ started from (`Pointer.Moved`), so each of these resolves the NUMBER, never that
 **A Data word of the Type's own kind.** Go reads the memory at the Data word as the Type. gopher-lua keeps the numbers that a
 Lua program computes in a `[]float64` and stores the address of one, `header.word = unsafe.Pointer(&page[n])`, beside the Type
 word of `type LNumber float64`. The commit converts such a value to the Type where the two are of one kind, a defined type and
-its underlying type among them. An array is not converted, since its length may differ, and a value of another kind is refused
-by name, or held where only one word was stored.
+its underlying type among them. A number of another kind and the same size is read as the Type, bit for bit, as Go reads it:
+an int64 beside `float64` gives the float64 of those bits. Anything else, a number of another size, a struct over a number or
+a string among them, is refused by name. Where only that one word was stored it is held first, since the Type word may
+follow, and a second store of the same word beside a non-nil Type is refused. A read of the interface in between gives its
+last value.
 
 **A non-empty interface's own header.** Go's first word of a non-empty interface is an `*itab`, not the type. reflect2's
 `IFaceToEFace` reads it through `type iface struct { itab *itab; data unsafe.Pointer }`, with

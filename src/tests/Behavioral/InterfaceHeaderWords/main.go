@@ -6,6 +6,7 @@ package main
 
 import (
 	"fmt"
+	"math"
 	"reflect"
 	"unsafe"
 )
@@ -131,7 +132,13 @@ func sameKinds() {
 	// And back: a value of the defined type under the Type word of the plain one.
 	d, e := small(11), number(1.5)
 	fmt.Printf("%#v %#v\n", swapped(int32(1), unsafe.Pointer(&d)), swapped(float64(0), unsafe.Pointer(&e)))
-	fmt.Printf("%#v\n", packEFace(unpackEFace(number(0)).rtype, unsafe.Pointer(&[]float64{0, 8}[1])))
+	page := []float64{0, 8, 9}
+	fmt.Printf("%#v\n", packEFace(unpackEFace(number(0)).rtype, unsafe.Pointer(&page[1])))
+	fmt.Printf("%#v\n", swapped(number(0), unsafe.Add(unsafe.Pointer(&page[0]), 16)))
+
+	// The bits of another number, where a conversion would give 4612811918334230528.
+	bits := math.Float64bits(2.5)
+	fmt.Printf("%#v %#v\n", swapped(number(0), unsafe.Pointer(&bits)), swapped(int64(0), unsafe.Pointer(&page[1])))
 }
 
 func main() {

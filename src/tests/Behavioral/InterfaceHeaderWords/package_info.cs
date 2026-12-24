@@ -63,7 +63,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA0moqaiggAIFKIABxCigqaiggAWKIKmggAIEgAMGoKCpoKiAAoWoqKmgoKCgpTygpaygqaCgpSCsqaCgoKUgoKCgoKUgpSCgoLE")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA4ooqaiggAIFKIABxCigqaiggAWKIKmggAIEgAMGoKCpoKiAAoWoqKmgoKCgpTygpaygoKCloKmgoKUgrKmgoKClIKCgoKClIKUgoKCxA==")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -107,6 +107,7 @@ public static partial class main_package
 
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸmath() => builtin.initPackage(typeof(math_package));
     [GoInit] internal static void initᴛᴛimportꓸreflect() => builtin.initPackage(typeof(reflect_package));
     // </ImportInitializers>
 }

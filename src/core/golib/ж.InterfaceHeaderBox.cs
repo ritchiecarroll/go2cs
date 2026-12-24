@@ -48,8 +48,8 @@ namespace go;
 /// (COORD 2026-12-07). A Data word that points at a struct, under a pointer to the type of the node at the struct's
 /// offset 0 (its first field), names that node, as reflect.NewAt resolves it (COORD 2026-12-18). A Data whose value is of
 /// the Type's own kind, a float64 beside <c>type LNumber float64</c>, is that value under the Type (gopher-lua,
-/// 2026-12-24). A word this runtime did not mint, a Data whose value is not of the Type, and a value that does not
-/// implement a non-empty source interface are refused by name.
+/// 2026-12-24), and a number of another kind and the same size gives its bits. A word this runtime did not mint, a Data
+/// whose value is not of the Type, and a value that does not implement a non-empty source interface are refused by name.
 /// </para>
 /// <para>
 /// A FIELD store (<c>e.rtype = r; e.data = d</c>, reflect2's packEFace) commits too: the converter follows it with
@@ -57,11 +57,12 @@ namespace go;
 /// (2026-12-21). One word at a time passes through headers no interface value has: a Type whose Data is still nil, or
 /// still the old value's. A header one store left that way is HELD, as the slice header's L2: the header reads back its
 /// own words, the interface keeps its last value, and the store of the other word commits the two. If that store leaves
-/// words that name no value, it is refused by name. A header never completed changes nothing in the interface, where Go
-/// would leave it corrupt. A store through a field's ADDRESS (<c>p := &amp;e.data; *p = d</c>) is still L1: the box
-/// refuses by name on its next access, and says nothing when it is never touched again. A tuple assignment through two
-/// views, <c>(*eface)(p).rtype, (*eface)(p).data = r, d</c>, reads both headers before either store: the second commit
-/// takes the word it did not store from the first view, or from the interface that view has changed.
+/// words that name no value, it is refused by name, and so is a second store of the same word before the other's. A header
+/// never completed changes nothing in the interface, where Go would read the memory at the word as the Type. A store
+/// through a field's ADDRESS (<c>p := &amp;e.data; *p = d</c>) is still L1: the box refuses by name on its next access,
+/// and says nothing when it is never touched again. A tuple assignment through two views,
+/// <c>(*eface)(p).rtype, (*eface)(p).data = r, d</c>, reads both headers before either store: the second commit takes
+/// the word it did not store from the first view, or from the interface that view has changed.
 /// </para>
 /// <para>
 /// THE ITAB HEADER (2026-12-22, reflect2's IFaceToEFace, UnsafeIFaceType.UnsafeIsNil and assertType). A NON-EMPTY interface's first word in Go is an
@@ -278,6 +279,7 @@ internal sealed class InterfaceHeaderBox<TDst> : ж<TDst>
         }
 
         object? typeWord = TypeWordOf(typeField);
+        bool again = (dataStored && m_dataStored || typeStored && m_typeStored) && m_held && !IsNilWord(typeWord) && !IsNilWord(dataWord);
         m_typeStored |= typeStored;
         m_dataStored |= dataStored;
 
@@ -287,7 +289,10 @@ internal sealed class InterfaceHeaderBox<TDst> : ж<TDst>
 
         bool pair = m_typeStored && m_dataStored;
 
-        if (reason is not null && pair)
+        // One word stored again beside another value's word: no value came of the first store, and a program that keeps the
+        // header's pointer and stores one word for each value it makes has read the old value since. Beside a nil word there
+        // was nothing to read, in Go either.
+        if (reason is not null && (pair || again))
             throw Refusal(reason);
 
         // One word that names a value beside the other, a pointer Type beside a nil Data, commits and still counts as the
@@ -528,6 +533,13 @@ internal sealed class InterfaceHeaderBox<TDst> : ж<TDst>
                 kind == GoReflect.KindOf(value.GetType()) && GoReflect.TryConvertTo(value, dynamic, out object? named))
                 value = named;
 
+            // Or as a number of another kind and the same size, whose bits are read as the Type: an int64 under a float64.
+            // One of another size is refused: the variable's own words would then keep less than the header was given.
+            if (value is not null && !dynamic.IsInstanceOfType(value) && IsNumber(dynamic) && IsNumber(value.GetType()) &&
+                GoReflect.GoSizeOf(dynamic) == GoReflect.GoSizeOf(value.GetType()) &&
+                GoReflect.TryConvertPointer(carried, GoTypeOps.Of(dynamic).NilBox().GetType(), out object? bits) && bits is IGoReflectPointer view)
+                value = view.ReadReflectSlot();
+
             if (value is not null && !dynamic.IsInstanceOfType(value))
                 return $"its Data word holds a {value.GetType().Name} where the Type names {dynamic.Name}";
         }
@@ -584,6 +596,8 @@ internal sealed class InterfaceHeaderBox<TDst> : ж<TDst>
         m_handedOut = m_value;
         m_materialized = true;
     }
+
+    private static bool IsNumber(Type type) => GoReflect.KindOf(type) is >= GoReflect.Int and <= GoReflect.Complex128;
 
     private const string NoDescriptor = "its Type word is not a type descriptor this runtime minted";
 
