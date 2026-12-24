@@ -6546,6 +6546,16 @@ one C# assignment, `(p.Value, y) = (y, (p.Value));`.
      parenTargets.go. Held by the row ParenthesizedTargets (values and panics beside go run) and by
      TestAParenthesizedTargetEmitsAsThePlainOne. -->
 
+## <a id="a-deferred-calls-receiver-runs-after-a-spread"></a>With go2cs 1.26.11.1 or earlier, a deferred call's receiver runs after a multi-value call in its arguments {#a-deferred-calls-receiver-runs-after-a-spread}
+
+In `defer mk().show(sum(pair()))`, where `pair` returns two values and `show` has a value receiver, Go runs `mk`, then
+`pair` and `sum`; the converted program ran `pair` first, without a message. The same with `go`. `defer gs.two(pair())`
+passed the package variable `gs` as it was before `pair`, where Go passes it as `pair` leaves it. An assignment to a map
+element keyed by a byte slice, `m[string(key())] = sum(pair())`, ran `key` after `pair`. Fixed in 1.26.12.1. Workaround on
+earlier versions: take the receiver, or the key, into a variable first.
+<!-- 2026-12-24 (C4, claude/c4-day-defer-receiver-order; COORD's reviewers found the first and the last form). The deferred
+     callee was planned as a method value, whose receiver copy a go or defer statement never writes (operandOrderPlan). -->
+
 ## <a id="bool-operations-on-a-bool-type-parameter-do-not-compile"></a>With go2cs 1.26.11.1 or earlier, bool operations on a bool type parameter do not compile, and a comparison with a constant is wrong {#bool-operations-on-a-bool-type-parameter-do-not-compile}
 
 **Symptom.** In a generic function whose type parameter is constrained to bool or a defined bool type (`[T ~bool]`),

@@ -1232,6 +1232,16 @@ func (v *Visitor) operandOrderPlan(stores []ast.Expr, readStores bool, exprs []a
 	}
 
 	copies := v.methodValueCopies(append(append([]ast.Expr{}, stores...), exprs...), v.operandOrderAssigns)
+
+	// A go or defer statement's own callee is no method value: the statement passes the receiver itself, beside its
+	// arguments, so the calls in `defer mk().show(f(g()))` are the statement's and move ahead of the spread as any other.
+	// A receiver that runs nothing keeps its reads, which gc makes after the calls.
+	if call != nil {
+		if selector, isSelector := ast.Unparen(call.Fun).(*ast.SelectorExpr); isSelector && copies[selector] && operandHoldsCall(v, selector.X) {
+			delete(copies, selector)
+		}
+	}
+
 	spreads := v.spreadSources(append(append([]ast.Expr{}, stores...), exprs...))
 
 	walk := walkAll(&operandOrderWalk{v: v, spreads: spreads, whole: map[ast.Expr]bool{}, copies: copies})
@@ -1440,6 +1450,14 @@ func operandOrderCovers(v *Visitor, events []operandOrderEvent, hoists []ast.Exp
 		seen[event.node] = true
 	}
 
+	// gc reads the key of `m[string(b)]` in place for a lookup alone. A store's is an ordinary operand (walkStore records
+	// what it runs), and no map element is a place inside another, so only a whole target is one.
+	for _, store := range stores {
+		if index, isIndex := ast.Unparen(store).(*ast.IndexExpr); isIndex {
+			seen[index] = true
+		}
+	}
+
 	lastHoist := hoists[len(hoists)-1]
 	covered := true
 
@@ -1560,6 +1578,14 @@ func (v *Visitor) beginOperandOrder(stores []ast.Expr, readStores bool, exprs ..
 		return func() {}
 	}
 
+	// A go or defer statement whose own call takes a spread hands the thunk the tuple as one value, so a temp can hold it:
+	// `defer ss[i()].two(g())` reads the receiver after g.
+	var wholeTuple ast.Expr
+
+	if call := v.operandOrderCall; call != nil && v.multiValueSpreadArity(call) >= 2 {
+		wholeTuple = ast.Unparen(call.Args[0])
+	}
+
 	hoists := v.operandOrderHoists(stores, readStores, exprs)
 
 	if len(hoists) == 0 {
@@ -1569,7 +1595,7 @@ func (v *Visitor) beginOperandOrder(stores []ast.Expr, readStores bool, exprs ..
 	hoists = v.dropHeldSpreads(hoists)
 
 	for _, hoist := range hoists {
-		if _, isTuple := v.getExprType(hoist).(*types.Tuple); isTuple {
+		if _, isTuple := v.getExprType(hoist).(*types.Tuple); isTuple && hoist != wholeTuple {
 			return func() {}
 		}
 	}
