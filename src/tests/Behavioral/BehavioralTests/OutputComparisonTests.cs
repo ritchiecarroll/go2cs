@@ -4652,6 +4652,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckRoundedPointer() => CheckTarget("RoundedPointer");
 
     [TestMethod]
+    public void CheckTypeNamedAsPackage() => CheckTarget("TypeNamedAsPackage");
+
+    [TestMethod]
     public void CheckUnsafeSliceArrayPointer() => CheckTarget("UnsafeSliceArrayPointer");
 
     [TestMethod]
