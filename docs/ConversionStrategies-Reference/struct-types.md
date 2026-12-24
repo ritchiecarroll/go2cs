@@ -1444,12 +1444,14 @@ type both are written over, then down to the target, one cast for each step. `li
 <!-- source: src/tests/Behavioral/ForeignDefinedPairConversion/main.go:33, 38 -->
 ```go
 r := lib.Release(p)
+…
 fmt.Println("longer:", lib.Long(p), lib.Press(lib.Long(p)), lib.Long(lib.Key{Text: "k"}), lib.Key(lib.Long(p)))
 ```
 
 <!-- source: src/tests/Behavioral/ForeignDefinedPairConversion/main.cs:31, 36 -->
 ```csharp
 var r = (lib.Release)(lib.Key)p;
+…
 fmt.Println("longer:", (lib.Long)(lib.Release)(lib.Key)p, (lib.Press)(lib.Key)(lib.Release)((lib.Long)(lib.Release)(lib.Key)p), (lib.Long)(lib.Release)new lib.Key(Text: "k"), (lib.Key)(lib.Release)((lib.Long)(lib.Release)(lib.Key)p));
 ```
 
