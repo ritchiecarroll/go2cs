@@ -39,23 +39,47 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement(typeof(keeper<>), typeof(Keeps<>))]
+[assembly: GoImplement<Both, Decoder>]
+[assembly: GoImplement<Both, Marked>(Pointer = true)]
+[assembly: GoImplement<Both, Marked>]
+[assembly: GoImplement<Both, Marker>(Pointer = true)]
+[assembly: GoImplement<Both, Marker>]
+[assembly: GoImplement<Both, Sealed>(Pointer = true)]
+[assembly: GoImplement<Box, Decoder>]
+[assembly: GoImplement<Box, Sealed>(Pointer = true)]
+[assembly: GoImplement<Box, Sealed>(Promoted = true)]
+[assembly: GoImplement<Box, Sealed>]
+[assembly: GoImplement<Counted, Marker>(Pointer = true)]
 [assembly: GoImplement<Counter, Decoder>(Pointer = true)]
 [assembly: GoImplement<Counter, Sealed>(Pointer = true)]
 [assembly: GoImplement<Decodes, Decoder>(Promoted = true)]
 [assembly: GoImplement<Decodes, Decoder>]
 [assembly: GoImplement<DecodesBelow, Decoder>(Promoted = true)]
+[assembly: GoImplement<HiddenBox, Sealed>(Promoted = true)]
 [assembly: GoImplement<M, Marker>(Pointer = true)]
 [assembly: GoImplement<M, Marker>]
+[assembly: GoImplement<Stepper, Decoder>]
+[assembly: GoImplement<Stepper, Sealed>(Pointer = true)]
+[assembly: GoImplement<Stepper, Step>(Pointer = true)]
+[assembly: GoImplement<Stepper, Step>]
 [assembly: GoImplement<V, Decoder>(Pointer = true)]
 [assembly: GoImplement<V, Decoder>]
 [assembly: GoImplement<V, Sealed>(Pointer = true)]
 [assembly: GoImplement<V, Sealed>]
+[assembly: GoImplement<hidden, Decoder>]
+[assembly: GoImplement<hidden, Sealed>(Promoted = true)]
+[assembly: GoImplement<hidden, Sealed>]
 [assembly: GoImplement<inner, Decoder>]
 [assembly: GoImplement<inner, Sealed>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
 // </ImplicitConversions>
+
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(step))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -65,12 +89,13 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "ABcmgsjagICigIAACQyUgpSCpqaClKSkpIKm")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "ABksgsjagICigIAACQyUgpSCpqaClKSkpIKmABYaAA4WoKSCgqYADBgABhCClIKmlAAKFJKwpJSigqY=")]
 // </GoSourcePositionMaps>
 
 namespace go.SealedInterfaceThroughEmbed;
 
 using static go.SealedInterfaceThroughEmbed.lib_package;
+using ꓸꓸꓸnint = variadic<nint>;
 
 [GoPackage("lib")]
 public static partial class lib_package
@@ -82,17 +107,28 @@ public static partial class lib_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct hidden {}
     internal partial struct inner {}
+    [GoValueClone("value")] internal partial struct keeper<T> {}
     public partial interface Decoder {}
+    public partial interface Keeps<T> {}
+    public partial interface Marked {}
     public partial interface Marker {}
     public partial interface Other {}
     public partial interface Sealed {}
+    public partial interface Step {}
+    public partial struct Both {}
+    public partial struct Box {}
+    public partial struct Counted {}
     public partial struct Counter {}
     public partial struct Decodes {}
     public partial struct DecodesBelow {}
+    public partial struct HiddenBox {}
     public partial struct Holder {}
     public partial struct M {}
+    public partial struct Stepper {}
     public partial struct V {}
+    public partial struct step {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -102,6 +138,7 @@ public static partial class lib_package
     // item of the project guarantees.
 
     // <ImportInitializers>
+    [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     [GoInit] internal static void initᴛᴛimportꓸstrconv() => builtin.initPackage(typeof(strconv_package));
     // </ImportInitializers>
 }
@@ -113,9 +150,12 @@ public static partial class lib_package
 // in Go's declaration order.
 
 // <MethodHolders>
+[GoMethodHost(typeof(lib_package.Counted)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛCounted;
 [GoMethodHost(typeof(lib_package.Counter)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛCounter;
 [GoMethodHost(typeof(lib_package.M)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛM;
+[GoMethodHost(typeof(lib_package.Stepper)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛStepper;
 [GoMethodHost(typeof(lib_package.V)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛV;
+[GoMethodHost(typeof(lib_package.keeper<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛkeeper;
 // </MethodHolders>
 
 // A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
@@ -123,6 +163,9 @@ public static partial class lib_package
 // forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
 // the body's frame as the Go method.
 // <MethodForwarders>
+partial class libᴛCounted {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void mark(this ref Counted c) => lib_package.mark⁔(ref c);
+}
 partial class libᴛCounter {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Decode(this ref Counter c) => lib_package.Decode⁔(ref c);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string seal(this ref Counter c) => lib_package.seal⁔(ref c);
@@ -130,8 +173,15 @@ partial class libᴛCounter {
 partial class libᴛM {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void mark(this M _) => lib_package.mark⁔(_);
 }
+partial class libᴛStepper {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static ж<step> step(this Stepper v, step s, params ꓸꓸꓸnint moreʗp) => lib_package.step⁔(v, s, moreʗp);
+}
 partial class libᴛV {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Decode(this V v) => lib_package.Decode⁔(v);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string seal(this V v) => lib_package.seal⁔(v);
+}
+partial class libᴛkeeper {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static T Kept<T>(this keeper<T> k) => lib_package.Kept⁔<T>(k);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string keep<T>(this keeper<T> k, T value) => lib_package.keep⁔<T>(k, value);
 }
 // </MethodForwarders>
