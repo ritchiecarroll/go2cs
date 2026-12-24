@@ -1665,6 +1665,13 @@ group, which go2cs refuses by name.
   sent to, ranged over and closed. A Go type may be called `System` or `Microsoft`, as in `github.com/hashicorp/nomad/api`.
   <!-- Train 39, P1: claude/p1-day-channel-over-channel dbb318941e (row 440), claude/p1-day-type-system 1526f1ee83 (row 441); row
        TypeNamedSystem. CS0118, CS0426 and CS0576 before. -->
+- `github.com/dgraph-io/ristretto` and go-ethereum's clock run. Modules pull functions of Go's runtime by name,
+  `//go:linkname memhash runtime.memhash`, and the first call of one stopped the program with a `NotImplementedException`. The eight
+  that Go keeps open for them work now: `memhash`, `strhash`, `nanotime`, `cputicks`, `memmove`, `memclrNoHeapPointers`, `throw`, and
+  `mallocgc` for bytes. The stores of badger v4 and pebble v1 still stop later, at their skip list
+  ([Known issues](../KnownIssues.md#a-module-that-pulls-a-runtime-function-by-name-stops-at-its-first-call)).
+  <!-- Train 39, claude/p5-jan-runtime-pulls 777ee49984 (row 447, P5); row RuntimeLinknamePull has the modules' own functions. The A
+       reviewer: 12 units, memory kept and zeroed over collections. -->
 
 **Refused by name.** Where go2cs cannot convert a construct, the conversion stops and names it, instead of writing C# that
 does not build or behaves otherwise:
@@ -2932,6 +2939,7 @@ changes the announcement names.
 | 6516d714ed, bea68ffd47 | A generic function under another package's constraint of methods and a pointer converts; `package_info.cs` imports each package that its generic clauses name. |
 | 358ce43642, 73f77c976d, 73e1790a84 | google/go-github and 42wim/httpsig convert: the address of an unnamed struct literal in a generic call with written type arguments, an import path element that starts with a digit, a pointer method promoted from another package's empty struct. |
 | c528fa868f, 88cd0c7c07 | A type defined over another defined channel type is a channel; a Go type may be called `System` or `Microsoft`. |
+| ac1ed61cdb | Eight functions of Go's runtime that modules pull by name with `//go:linkname` have bodies: `memhash`, `strhash`, `nanotime`, `cputicks`, `memmove`, `memclrNoHeapPointers`, `mallocgc` for bytes, `throw`. |
 
 ### Code that reads closer to Go
 

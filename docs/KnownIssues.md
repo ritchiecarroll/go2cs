@@ -6665,6 +6665,8 @@ hashes every key that way; go-ethereum reads its clock and pebble takes a write 
 **Fix.** Fixed in go2cs 1.26.12.1 for `memhash`, `strhash`, `nanotime`, `cputicks`, `memclrNoHeapPointers`, `memmove`,
 `mallocgc` with no type, and `throw`. Any other runtime function keeps the stub, but for the ones that reach `reflect`'s maps
 and slices, `runtime.fastrand` and the few more that worked before.
+The stores of badger v4 and pebble v1 get past these calls and still stop later, with a message that names the place: their
+skip list reads its nodes out of one block of bytes.
 
 **Workaround on 1.26.11.1, and for any other runtime function.** Give the function a body in the module's Go source:
 `time.Now().UnixNano()` for `nanotime`, `hash/maphash` for `memhash`, `make([]byte, n)` for `mallocgc`.
