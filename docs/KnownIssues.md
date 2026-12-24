@@ -6811,6 +6811,20 @@ type's own operator, which follows Go.
      TestUntypedShiftInANamedContextTakesTheGuard (knownIssueEmissionPins_test.go, P5's pin flipped). The workaround was
      measured with the base converter: `U32(1)<<33, I64(1)<<65, U32(0x80000000)>>33` print `0 0 0`, as go run does. -->
 
+## <a id="with-go2cs-126111-or-earlier-an-exported-alias-of-the-empty-struct-does-not-build-in-another-package"></a>With go2cs 1.26.11.1 or earlier, an exported alias of the empty struct does not build in another package {#with-go2cs-126111-or-earlier-an-exported-alias-of-the-empty-struct-does-not-build-in-another-package}
+
+**Symptom.** A package declares `type None = struct{}`, and another package names it, as in `map[string]lib.None{}` or
+`make(chan lib.None)`. The conversion passes and the build of the second package stops with CS0234: `ΔEmptyStruct` does not
+exist in the namespace `go`.
+
+**Cause.** The importing package wrote the runtime library's type `EmptyStruct` as if it were a Go type of that name.
+
+**Fix.** Fixed in go2cs 1.26.12.1; convert the package that imports the alias again with it.
+
+**Workaround on 1.26.11.1.** Write `struct{}` in the importing package, or declare the type without the `=`.
+<!-- 2026-12-24 (P5). Cured by claude/p5-jan-empty-struct-alias: applyExportedTypeAliases in importOperations.go, row
+     ExportedEmptyStructAlias. CS0234 with the nuget-1.26.11.1 converter and with 464c3f097c's. -->
+
 ## With go2cs 1.26.10.2 or earlier, a program converted with local standard-library references runs its standard library built Debug
 
 **Symptom.** A program converted by go2cs 1.26.10.2 or earlier with plain `-recurse` or `-recurse=module`

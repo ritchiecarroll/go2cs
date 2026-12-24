@@ -1220,6 +1220,10 @@ func applyExportedTypeAliases(results [][2]string, info PackageInfo) {
 			// `global::System.Func<nint, nint>` from a package with a type System of its own), and
 			// qualifying it named `go.<pkg>_package.System.Func<…>` in every importer (CS0234, CS7000).
 			typeName = target
+		} else if golibName, isRooted := strings.CutPrefix(target, RootNamespace+"."); isRooted && golibNamespaceTypes[golibName] {
+			// golib's own type, as `type None = struct{}` exports "go.EmptyStruct". The name is reserved, so the
+			// sanitizer above wrote `go.ΔEmptyStruct`, the spelling of a Go type with that name (CS0234).
+			typeName = target
 		} else if strings.HasPrefix(typeName, "const:") {
 			typeName = strings.TrimPrefix(typeName, "const:")
 
