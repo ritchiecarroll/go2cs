@@ -5673,6 +5673,15 @@ of unhashable type main.handler`. The next operation with that key panicked, `co
 was refused as in Go. Fixed in 1.26.12.1. Workaround on earlier versions: check the func for nil before it becomes a key.
 <!-- 2026-12-24 (C4, claude/c4-day-nil-func-key; COORD's J201). Held by the row MapKeyUpdateAndHashPanic (nilfunckey.go). -->
 
+## <a id="a-constant-with-a-bit-operation-changes-the-type"></a>With go2cs 1.26.11.1 or earlier, a sum with a signed bit constant has the wrong type {#a-constant-with-a-bit-operation-changes-the-type}
+
+In `x := -(3 &^ 1) + n`, with `n` an `int64` and only literals in the constant, `x` had go2cs's type for an untyped constant and not
+`int64`. The value was right. `fmt.Printf("%T", x)` printed `UntypedInt`, `%v` printed `{23 false}`, and a type switch, an
+interface or a generic function did not see an `int64`. A bit operation (`&`, `|`, `^`, `&^`) under a sign, in more parentheses
+or in a product did it, `(3 &^ 1) + n` did not. Fixed in 1.26.12.1. Workaround on earlier versions: give the variable its type, `var x
+int64 = -(3 &^ 1) + n`.
+<!-- 2026-12-24 (C4, claude/c4-day-const-bits). Held by the row UntypedIntUnsignedArithmetic (bitconstants.go). -->
+
 ## <a id="reflect-value-setpointer-on-an-unsafe-pointer-field-panics"></a>With the go.* 1.26.11.1 packages or earlier, `reflect.Value.SetPointer` on an `unsafe.Pointer` panics {#reflect-value-setpointer-on-an-unsafe-pointer-field-panics}
 
 `v.Field(i).SetPointer(p)`, for an `unsafe.Pointer` field of an addressable struct `v`, panicked with a nil

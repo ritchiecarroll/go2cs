@@ -3996,7 +3996,15 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 						castType = v.concreteNumericCSType(binaryType)
 					}
 
-					if castType != "" && nativeIntCastBeyond32Bit(castType, v.info.Types[binaryExpr.Y].Value) {
+					// C# reads `(uint64)+(x)` as a sum, and refuses to cast a negative constant to an unsigned type.
+					if castType != "" && (strings.HasPrefix(rightOperand, "-") || strings.HasPrefix(rightOperand, "+")) {
+						rightOperand = "(" + rightOperand + ")"
+					}
+
+					value := v.info.Types[binaryExpr.Y].Value
+					negative := value != nil && value.Kind() == constant.Int && constant.Sign(value) < 0
+
+					if castType != "" && (negative || nativeIntCastBeyond32Bit(castType, value)) {
 						rightOperand = fmt.Sprintf("unchecked((%s)%s)", castType, rightOperand)
 					} else if castType != "" {
 						rightOperand = fmt.Sprintf("(%s)%s", castType, rightOperand)
@@ -4149,7 +4157,7 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 				return false
 			}
 
-			return v.isComputedConstOperand(operand) && v.containsUntypedNamedConstRef(operand)
+			return v.isComputedConstOperand(operand) && (v.containsUntypedNamedConstRef(operand) || v.holdsUntypedBitOperation(operand))
 		}
 
 		// The COMPUTED-only half of untypedConstOperand — excludes a BARE named-const reference,
@@ -4719,4 +4727,26 @@ func (v *Visitor) convBinaryOperand(operand ast.Expr, contexts []ExprContext) st
 	lambdaContext.untypedInterfaceTarget = true
 
 	return "(" + v.convExpr(funcLit, []ExprContext{lambdaContext}) + ")"
+}
+
+// holdsUntypedBitOperation reports whether a constant operand holds a bit operation that go/types left untyped, `-(3 &^ 1)` or
+// `(3 | 1) * 2` beside an int64, and that is cast to its own type (convBinaryExpr's bitwise arm), golib's UntypedInt, which
+// then is the type of all C# computes with it. go/types gives the operand its type whole, not what stands inside it.
+func (v *Visitor) holdsUntypedBitOperation(operand ast.Expr) bool {
+	switch e := ast.Unparen(operand).(type) {
+	case *ast.UnaryExpr:
+		return v.holdsUntypedBitOperation(e.X)
+	case *ast.BinaryExpr:
+		switch e.Op {
+		case token.AND, token.OR, token.XOR, token.AND_NOT:
+			basic, ok := v.info.TypeOf(e).(*types.Basic)
+			return ok && basic.Info()&types.IsUntyped != 0
+		case token.SHL, token.SHR:
+			return v.holdsUntypedBitOperation(e.X)
+		}
+
+		return v.holdsUntypedBitOperation(e.X) || v.holdsUntypedBitOperation(e.Y)
+	}
+
+	return false
 }
