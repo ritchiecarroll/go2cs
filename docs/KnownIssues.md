@@ -2569,6 +2569,85 @@ struct, or nothing, in place of the interface.
      alias of another package's struct prints Go's on the final packages and does not build with 1.26.11.1 (CS1929).
      The emission of the wrong line is `new viaAliasжnamer(Ꮡa)`; the cause was not read. -->
 
+## <a id="a-struct-that-embeds-a-pointer-to-an-alias-can-answer-with-a-deeper-embeds-method"></a>A struct that embeds a pointer to an alias can answer with a deeper embed's method {#a-struct-that-embeds-a-pointer-to-an-alias-can-answer-with-a-deeper-embeds-method}
+
+**Symptom.** A struct embeds a pointer to an alias of a struct (`*intBox`, where `type intBox = box[int]`), another
+pointer, and a struct that has a method of the same name one level further down. The struct's value, held as an
+interface, calls the method further down, where Go calls the alias's. Nothing reports it. go2cs 1.26.11.1
+does the same, for a pointer to the struct too:
+
+```go
+type namer interface{ Name() string }
+
+type base struct{}
+
+func (base) Name() string { return "base" }
+
+type mid struct{ base }
+type empty struct{}
+
+type box[T any] struct{ V T }
+
+func (*box[T]) Name() string { return "box" }
+
+type intBox = box[int]
+
+type outer struct {
+    mid
+    *empty
+    *intBox
+}
+
+v := outer{intBox: &intBox{}}
+var n namer = v
+fmt.Println(n.Name()) // Go: box, go2cs: base
+```
+
+It takes all three embeds; the alias can be of a struct without type parameters too. It is the same through
+`any(v).(namer)` and in a generic function called with `v`. A pointer to the struct, held as the interface, and the direct
+call `v.Name()` answer as Go does.
+
+**Workaround.** Embed the type by its own name, `*box[int]` in place of `*intBox`.
+<!-- 2026-12-25 (P5; COORD 20261225T185503Z; the cure is J323, January). Found by a generator of structs with fields named as their
+     types (claude/p5-probe-programs-2, generators/exn.py), reduced to the program above. Run on linux/amd64, Release, beside
+     go1.26.12, with the converter of 094c687c2f and the packages of run 51720193366, and with 1.26.11.1: the program, the pointer,
+     the generic call, the workaround; an alias of a struct without type parameters and of one with value receivers (wrong too); two
+     of the three embeds, the third as an ordinary field, mid by pointer, empty by value, and the method on the struct itself (all
+     right). Cause not read. -->
+
+## <a id="two-embeds-with-one-method-implement-the-interface-if-one-is-another-packages-func-type"></a>Two embeds with the same method implement the interface if one is another package's func type {#two-embeds-with-one-method-implement-the-interface-if-one-is-another-packages-func-type}
+
+**Symptom.** A struct embeds two types that both have a method `Name`. Go promotes neither, so the struct does not
+implement an interface with `Name`. If one of the two is a func type of another package, an assertion on the converted struct
+succeeds, and the method of the first of the two embeds is called. Nothing reports it:
+
+```go
+// package lib: type Func func() int, with the method Name
+
+type local struct{}
+
+func (local) Name() string { return "local" }
+
+type both struct {
+    local
+    lib.Func
+}
+
+_, ok := any(both{}).(interface{ Name() string })
+fmt.Println(ok) // Go: false, go2cs: true
+```
+
+A pointer to the struct and a generic func type of another package are the same. An embedded struct, map, slice, array,
+channel, string or number type of another package answers as Go does, and so does a func type of your own package.
+go2cs 1.26.11.1 does not build such a struct.
+
+**Workaround.** Embed a func type of your own that calls the other's method: `type myFunc lib.Func` with
+`func (f myFunc) Name() string { return lib.Func(f).Name() }`.
+<!-- 2026-12-25 (P5; COORD 20261225T185503Z; the cure is J324, January). Found and run as the entry above; 1.26.11.1 stops with
+     CS0149. Fourteen structs of two embeds with one method: a func type, a generic func type, either order, and a func type beside
+     a map type of the same package are wrong; a map, slice, array, chan, string, int, a pointer to a struct, time.Duration beside a
+     String method, and the workaround are right. Cause not read. -->
+
 ## <a id="t-of-a-generic-type-over-a-function-local-type-leaves-out-gos-number"></a>`%T` of a generic type over a function-local type leaves out Go's number {#t-of-a-generic-type-over-a-function-local-type-leaves-out-gos-number}
 
 With `type loc struct{ n int }` declared inside `main`, `%T` of `G[loc]{}` prints `main.G[main.loc]`, where Go prints
