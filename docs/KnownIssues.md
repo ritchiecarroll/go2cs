@@ -7253,3 +7253,22 @@ of the performance suite but the TLS handshake published this way; that one fail
      private and printed 97,161 "will always throw" lines against the 56,190 above. The same program on 1.26.10.1
      writes a 2.67 GB object and links (338.5 MB image). The default recipe stalls on that leg as well, so the
      performance re-baseline's 1.24 TLS AOT cell reads n/a with this reason. -->
+
+## <a id="with-the-go-126121-packages-or-earlier-reflectdeepequal-of-two-pointers-to-one-element-can-be-false"></a>With the go.* 1.26.12.1 packages or earlier, `reflect.DeepEqual` of two pointers to one element can be false {#with-the-go-126121-packages-or-earlier-reflectdeepequal-of-two-pointers-to-one-element-can-be-false}
+
+**Symptom.** `reflect.DeepEqual(&table[0], &table[0])` is false where the element of the slice or array holds a func that
+is not nil, or a NaN, and so is `DeepEqual` of two values that each hold such a pointer. Go answers true. `==` of the two
+pointers is right, and so is `DeepEqual` of two pointers to one variable or to one struct field. Two protobuf messages of
+one type are unequal this way once both were used, since each keeps a pointer into a table of its generated file: a
+message and its `proto.Clone`, also through testify's `require.Equal`.
+
+**Cause.** `DeepEqual` took two pointers for the same one only where they were one C# object, and each `&table[0]` makes a
+new one. It then compared the element with itself, and a func that is not nil is not deeply equal to itself.
+
+**Fixed in the packages after 1.26.12.1**: `DeepEqual` asks the pointers' own `==`.
+
+**Workaround.** Compare protobuf messages with `proto.Equal`. Elsewhere, compare the pointers with `==` first.
+<!-- 2026-12-25 (P1, claude/p1-jan-deepequal-pointers). Found by the own tests of go.etcd.io/raft/v3 v3.7.0:
+     TestUnstableRestore and TestUnstableNextSnapshot/1 compare a raftpb.Snapshot with its proto.Clone through
+     require.Equal. Run on linux with packages 1.26.11.1 and 1.26.12.1-ci.51687992725: false in both, and proto.Equal
+     true. Guard: behavioral row DeepEqual, the lines over infoAt and nans, red at 1e78772c53. -->

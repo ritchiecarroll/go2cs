@@ -1107,8 +1107,8 @@ distinction read from the REAL backing (`m_array` null ⟺ the golib `default` =
 reflection, the same pattern as the bridge's `IsNull`/`Value` property reads); struct fields via
 the bridged `NumField`/`Field(i)`; maps compared key-by-key through the backing `Dictionary` (same-map identity
 short-circuits — Go's "same map object" rule — and a missing key fails exactly like Go's invalid
-`MapIndex`); pointer identity as `ж<T>`-box reference equality (one box per variable ≙ Go's address
-equality, so the same slice/pointer is deeply equal to itself even holding NaN); IEEE float semantics
+`MapIndex`); pointer identity asked by Go's `==` of the two pointers, since `&table[0]` makes a new box each
+time (so the same slice/pointer is deeply equal to itself even holding NaN or a func); IEEE float semantics
 (C# `==` on `double` — NaN ≠ NaN, like Go); funcs never deeply equal unless both nil. Cycle detection
 mirrors Go's `hard()` step on managed identity: (pointer box | map `Dictionary` | slice backing array
 + `Low`) pairs in a reference-identity set, added before recursing so in-progress checks are assumed

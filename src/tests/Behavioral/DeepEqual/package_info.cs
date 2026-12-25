@@ -44,6 +44,7 @@ using static go.main_package;
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(guarded))]
+[assembly: GoFieldAccess(typeof(info))]
 [assembly: GoFieldAccess(typeof(node))]
 [assembly: GoFieldAccess(typeof(point))]
 
@@ -55,7 +56,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ADRyhIKCgoKCloKCgoKYgoKCloKCgoKYgoKCgoKCgoKCloKCgoKCgoKCgpaCgoKCgoKCloKagoKCgoKCgoKCgoKWgoKCgoKCmIKCgoKCgoKCgoKCgoIAARCCgpKCgoKCgpKCgoIAAhCCgoKCgoKCgoKCgoaCkgABEoKCgoKCgoKCgpiCgoKCgoKYgoKCmoKCgpqCmoKCgoKCgoI=", "176-176:1;182-182:2;186-186:3;209-209:4")]
+[assembly: GoPositionMap("main.go", "main.cs", "ADZ0xAAPGoSCgoKCgpaCgoKCmIKCgpaCgoKCmIKCgoKCgoKCgpaCgoKCgoKCgoKWgoKCgoKCgpaCmoKCgoKCgoKCgoKCloKCgoKCgpiCgoKCgoKCgoKCgoKCAAEQgoKSgoKCgoKSgoKCAAIQgoKCgoKCgoKCgoKGgpIAARKCgoKCgoKCgoKYgoKCgoKCmIKCgpqCgoKagpqCgoKCgoKCmIKCgoKCgoKCgoKS", "192-192:1;198-198:2;202-202:3;225-225:4;301-301:5")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -74,6 +75,10 @@ public static partial class main_package
     internal partial struct charData {}
     [GoBoxViews] internal partial struct guarded {}
     internal partial struct hooks {}
+    [GoBoxViews] internal partial struct info {}
+    internal partial struct infoPtr {}
+    [GoBoxViews] internal partial struct main_hold {}
+    internal partial struct message {}
     internal partial struct myByte {}
     internal partial struct myBytes {}
     internal partial struct named {}
@@ -94,6 +99,7 @@ public static partial class main_package
 
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸmath() => builtin.initPackage(typeof(math_package));
     [GoInit] internal static void initᴛᴛimportꓸreflect() => builtin.initPackage(typeof(reflect_package));
     [GoInit] internal static void initᴛᴛimportꓸsync() => builtin.initPackage(typeof(sync_package));
     // </ImportInitializers>
