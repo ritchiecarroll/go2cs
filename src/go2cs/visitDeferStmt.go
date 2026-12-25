@@ -376,8 +376,9 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 				recvArg = head
 				callExpr = fmt.Sprintf("%s%d%s", TempVarMarker, 0, callExpr[len(head):])
 			} else if dot := strings.LastIndex(head, "."); dot > 0 && isPlainIdentifier(head[dot+1:]) {
-				recvArg = head[:dot]
-				callExpr = fmt.Sprintf("%s%d%s", TempVarMarker, 0, callExpr[dot:])
+				if recvArg = v.promotedReceiverSnapshot(deferStmt.Call, head[:dot]); recvArg != "" {
+					callExpr = fmt.Sprintf("%s%d%s", TempVarMarker, 0, callExpr[dot:])
+				}
 			}
 		}
 
@@ -1201,11 +1202,63 @@ func (v *Visitor) deferGoLateReceiver(call *ast.CallExpr) *lateReceiver {
 		return &lateReceiver{sig: sig, x: selectorExpr.X}
 	}
 
+	if v.promotedThroughValueEmbeds(selectorExpr) {
+		return &lateReceiver{sig: sig, x: selectorExpr.X}
+	}
+
 	if _, named := xType.(*types.Named); !named || !types.Identical(recvPtr.Elem(), xType) && !v.boxForwardsPastHiddenEmbed(selectorExpr) || v.rootedInOtherPackage(selectorExpr.X) {
 		return nil
 	}
 
 	return &lateReceiver{sig: sig, x: selectorExpr.X, addressed: true}
+}
+
+// promotedThroughValueEmbeds reports whether a pointer-receiver method is promoted to a VALUE receiver expression, not a
+// plain identifier, through value embeds that can all be named from here: `defer s[i].Flush()` with
+// `type conn struct{ base }` and Flush on *base. The call is written on the embed's own box,
+// `Ꮡ(s, i).of(conn.Ꮡbase).Flush()`, so that box is the receiver the thunk saves at the statement, where Go evaluates
+// `&s[i].base`.
+func (v *Visitor) promotedThroughValueEmbeds(selectorExpr *ast.SelectorExpr) bool {
+	if _, isIdent := ast.Unparen(selectorExpr.X).(*ast.Ident); isIdent || v.rootedInOtherPackage(selectorExpr.X) {
+		return false
+	}
+
+	sig := methodValueSignature(v.info.Selections[selectorExpr])
+
+	if sig == nil {
+		return false
+	}
+
+	if _, isPtrRecv := types.Unalias(sig.Recv().Type()).(*types.Pointer); !isPtrRecv {
+		return false
+	}
+
+	path, crossesPointer := promotedPath(v.info.Selections[selectorExpr])
+
+	return len(path) > 0 && !crossesPointer && firstForeignUnexportedHop(v.pkg, path) < 0
+}
+
+// promotedReceiverSnapshot is the text of a deferred or spawned call's receiver the thunk saves as its `ᴛ0`, given the text
+// the call is made on. A promotedThroughValueEmbeds call is made on the embed's box, `….of(conn.Ꮡbase)`, which is what Go
+// saves. Written any other way (`(~c).Flush()` for `(*c).Flush()`, `pa.at<conn>(i).Flush()` through a pointer to an
+// array) it is saved as the method value `x.M` binds it, the address of x (methodValueReceiverAddress), and "" says that
+// this address is a copy's, which would take the method's writes. Any other receiver is saved as it is written.
+func (v *Visitor) promotedReceiverSnapshot(call *ast.CallExpr, receiver string) string {
+	selectorExpr, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr)
+
+	if !ok || !v.promotedThroughValueEmbeds(selectorExpr) {
+		return receiver
+	}
+
+	if view := strings.LastIndex(receiver, ".of("); view > 0 && strings.HasSuffix(receiver, ")") && strings.Count(receiver[view:], "(") == strings.Count(receiver[view:], ")") {
+		return receiver
+	}
+
+	if address := v.methodValueReceiverAddress(selectorExpr); !receiverAddressIsCopyBox(address, false) {
+		return address
+	}
+
+	return ""
 }
 
 // recvIsPointerOrInterface reports whether a method's receiver is the VALUE of a receiver variable of type xType: an

@@ -300,8 +300,9 @@ func (v *Visitor) visitGoStmt(goStmt *ast.GoStmt) {
 				recvArg = head
 				callExpr = fmt.Sprintf("%s%d%s", TempVarMarker, 0, callExpr[len(head):])
 			} else if dot := strings.LastIndex(head, "."); dot > 0 && isPlainIdentifier(head[dot+1:]) {
-				recvArg = head[:dot]
-				callExpr = fmt.Sprintf("%s%d%s", TempVarMarker, 0, callExpr[dot:])
+				if recvArg = v.promotedReceiverSnapshot(goStmt.Call, head[:dot]); recvArg != "" {
+					callExpr = fmt.Sprintf("%s%d%s", TempVarMarker, 0, callExpr[dot:])
+				}
 			}
 		}
 
