@@ -39,7 +39,10 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement(typeof(handlerFor<>), typeof(Handler), Pointer = true)]
 [assembly: GoImplement<gateways, GatewayInterface>(Pointer = true)]
+[assembly: GoImplement<handlerFor<go.NearerNamespaceRoot.meta_package.Object>, Handler>(Pointer = true)]
+[assembly: GoImplement<naming<go.NearerNamespaceRoot.meta_package.Object>, Handler>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -49,6 +52,7 @@ using System.Runtime.CompilerServices;
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(gateways))]
 [assembly: GoFieldAccess(typeof(go.NearerNamespaceRoot.meta_package.Meta))]
+[assembly: GoFieldAccess(typeof(handlerFor<>))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -58,7 +62,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("typed.go", "typed.cs", "AA4e7gALGJSCAAcSgoKCgoKUxoKU", "39-39:1;40-40:2", "", "37=NewClientWithList/1/1/1")]
+[assembly: GoPositionMap("typed.go", "typed.cs", "AA4g7gALGJSCAAcSgoKCgoKUxoKUAAscgpTKlJSUgpSClA==", "40-40:1;41-41:2", "", "37=NewClientWithList/1/1/1")]
 // </GoSourcePositionMaps>
 
 namespace go.NearerNamespaceRoot.sigs.NearerNamespaceRoot;
@@ -76,7 +80,9 @@ public static partial class typed_package
 
     // <TypeAccessibility>
     [GoBoxViews] internal partial struct gateways {}
+    internal partial struct handlerFor<T> {}
     public partial interface GatewayInterface {}
+    public partial interface Handler {}
     public partial struct Gateway {}
     public partial struct GatewayList {}
     // </TypeAccessibility>
@@ -101,6 +107,8 @@ public static partial class typed_package
 // <MethodHolders>
 [GoMethodHost(typeof(typed_package.Gateway)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class typedᴛGateway;
 [GoMethodHost(typeof(typed_package.GatewayList)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class typedᴛGatewayList;
+[GoMethodHost(typeof(typed_package.handlerFor<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class typedᴛhandlerFor;
+[GoMethodHost(typeof(typed_package.naming<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class typedᴛnaming;
 // </MethodHolders>
 
 // A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
@@ -113,5 +121,11 @@ partial class typedᴛGateway {
 }
 partial class typedᴛGatewayList {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string GetName(this ref GatewayList l) => typed_package.GetName⁔(ref l);
+}
+partial class typedᴛhandlerFor {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Handle<T>(this ref handlerFor<T> h, any at) => typed_package.Handle⁔<T>(ref h, at);
+}
+partial class typedᴛnaming {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Handle<T>(this naming<T> n, any at) => typed_package.Handle⁔<T>(n, at);
 }
 // </MethodForwarders>

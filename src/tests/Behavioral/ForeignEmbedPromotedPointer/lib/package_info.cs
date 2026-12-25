@@ -44,6 +44,7 @@ using System.Runtime.CompilerServices;
 [assembly: GoImplement<T, Counter>(Pointer = true)]
 [assembly: GoImplement<T, Named>(Pointer = true)]
 [assembly: GoImplement<T, Named>]
+[assembly: GoImplement<T, Selfer>(Pointer = true)]
 [assembly: GoImplement<bigError, error>]
 // </InterfaceImplementations>
 
@@ -58,7 +59,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "ABEsloKCAAYSgpSCptqUAAkagg==")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "ABEsloKCAAYSgpSCptqUAAUQAAkagg==")]
 // </GoSourcePositionMaps>
 
 namespace go.ForeignEmbedPromotedPointer;
@@ -79,6 +80,7 @@ public static partial class lib_package
     public partial interface Adder {}
     public partial interface Counter {}
     public partial interface Named {}
+    public partial interface Selfer {}
     public partial interface Tagger {}
     public partial struct Inner {}
     public partial struct T {}
@@ -120,6 +122,7 @@ partial class libᴛT {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name(this T t) => lib_package.Name⁔(t);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Inc(this ref T t) => lib_package.Inc⁔(ref t);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (nint, error) Add(this ref T t, nint a, nint b) => lib_package.Add⁔(ref t, a, b);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static Counter Self(this ж<T> Ꮡt) => lib_package.Self⁔(Ꮡt);
 }
 partial class libᴛbigError {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Error(this bigError _) => lib_package.Error⁔(_);

@@ -1264,6 +1264,20 @@ public static class StructDeclarationSyntaxExtensions
     }
 
     /// <summary>
+    /// The names a FOREIGN struct promotes from a third package that its cross-package class forwards from a box:
+    /// authentication/v1's <c>TokenReview</c> embeds meta/v1's <c>TypeMeta</c>, whose <c>GetObjectKind</c> returns its
+    /// receiver, so <c>v1ᴛTokenReviewᴛxpkg</c> holds it for <c>ж&lt;TokenReview&gt;</c> alone. A struct here that embeds
+    /// <c>*TokenReview</c> binds it on the embedded pointer; on the value it was CS1929 (controller-runtime's
+    /// <c>unversionedTokenReview</c>).
+    /// </summary>
+    public static HashSet<string> GetForeignPromotedBoxMethodNames(INamedTypeSymbol embedType, IAssemblySymbol? current = null) =>
+        new(GoMethodHosts.CrossPackageForwarderClass(embedType)?.GetMembers().OfType<IMethodSymbol>()
+            .Where(method => method is { IsExtensionMethod: true, Parameters: [{ RefKind: RefKind.None, Type: INamedTypeSymbol { Name: "ж", TypeArguments: [ITypeSymbol boxed] } }, ..] } &&
+                             SymbolEqualityComparer.Default.Equals(boxed.OriginalDefinition, embedType.OriginalDefinition) &&
+                             ForeignExtensionBinds(method, current))
+            .Select(method => method.Name) ?? [], StringComparer.Ordinal);
+
+    /// <summary>
     /// Whether <paramref name="receiver"/> is a generic type's receiver written over the METHOD's own type parameters,
     /// for an instantiation of that type: atomic.Pointer's methods are <c>Load&lt;T&gt;(this ж&lt;Pointer&lt;T&gt;&gt;)</c>,
     /// and an embed of <c>*atomic.Pointer[int]</c> is <c>Pointer&lt;nint&gt;</c>, which exact equality never matches. Missed,

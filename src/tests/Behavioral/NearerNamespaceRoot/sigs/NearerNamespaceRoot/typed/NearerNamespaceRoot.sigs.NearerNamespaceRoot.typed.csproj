@@ -188,6 +188,7 @@
 
     <ProjectReference Include="../../../defaults/NearerNamespaceRoot.defaults.csproj" />
     <ProjectReference Include="../../../gentype/NearerNamespaceRoot.gentype.csproj" />
+    <ProjectReference Include="../../../meta/NearerNamespaceRoot.meta.csproj" />
   </ItemGroup>
 
 </Project>

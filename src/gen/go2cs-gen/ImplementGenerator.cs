@@ -996,6 +996,7 @@ public class ImplementGenerator : ISourceGenerator
                     !SymbolEqualityComparer.Default.Equals(hopElement.ContainingAssembly, syntaxContext.SemanticModel.Compilation.Assembly))
                 {
                     embedHopBoxMethods.UnionWith(StructDeclarationSyntaxExtensions.GetForeignBoxReceiverMethodNames(hopElement, syntaxContext.SemanticModel.Compilation.Assembly));
+                    embedHopBoxMethods.UnionWith(StructDeclarationSyntaxExtensions.GetForeignPromotedBoxMethodNames(hopElement, syntaxContext.SemanticModel.Compilation.Assembly));
                 }
             }
 
@@ -2572,6 +2573,7 @@ public class ImplementGenerator : ISourceGenerator
             if (hopElement is not null && !SymbolEqualityComparer.Default.Equals(hopElement.ContainingAssembly, compilation.Assembly))
             {
                 boxMethods.UnionWith(StructDeclarationSyntaxExtensions.GetForeignBoxReceiverMethodNames(hopElement));
+                boxMethods.UnionWith(StructDeclarationSyntaxExtensions.GetForeignPromotedBoxMethodNames(hopElement));
                 valueMethods.UnionWith(StructDeclarationSyntaxExtensions.GetForeignValueReceiverMethods(hopElement).Keys);
             }
 

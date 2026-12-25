@@ -40,7 +40,9 @@ using static go.main_package;
 [assembly: GoImplement<@file, sizer>]
 [assembly: GoImplement<@required<@string>, sizer>]
 [assembly: GoImplement<@scoped, sizer>]
+[assembly: GoImplement<above, matcher<nint>>]
 [assembly: GoImplement<folder, sizer>]
+[assembly: GoImplement<Δnot<nint>, matcher<nint>>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -52,6 +54,7 @@ using static go.main_package;
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(cabinet))]
+[assembly: GoFieldAccess(typeof(Δpartial))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -61,7 +64,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABM6lAAKGgAEEJSUvAAQKKKCgpSmgoKCgpSCgqSClIKClIKCgpSUgoKCgoKkgoKCgpSCgg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABM+lAAKGgAEEJSUvAAQKKKCgpSmgoKCgpSCgqSClIKClIKCgpSUgoKCgoKkgoKCgpSCgpQ=")]
+[assembly: GoPositionMap("patterns.go", "patterns.cs", "AA8a2AANEIKUpKSklKaCgoKUgpCSlIKCloKC", "44-44:1;45-45:2")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -78,13 +82,19 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial interface grower {}
+    internal partial interface matcher<T> {}
     internal partial interface sizer {}
     internal partial struct @scoped {}
+    internal partial struct above {}
     [GoBoxViews] internal partial struct cabinet {}
     internal partial struct folder {}
     [GoValueClone("cells")] internal partial struct table {}
     internal partial struct width {}
     internal partial struct wrapped<T> {}
+    internal partial struct Δfrom {}
+    internal partial struct Δnot<T> {}
+    internal partial struct Δpartial {}
+    internal partial struct Δwhere {}
     public partial struct @file {}
     public partial struct @required<T> {}
     [GoBoxViews] public partial struct File {}

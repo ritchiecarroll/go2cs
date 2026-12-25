@@ -112,6 +112,8 @@ internal static partial void main() {
     var fs = new Files(new @file[]{new(n: 1), new(n: 2)}.slice());
     fs[1].n = 20;
     fmt.Println("Files:", fs[1].size(), len(fs));
+
+    patterns();
 }
 
 } // end main_package

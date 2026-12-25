@@ -36,6 +36,10 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<P, go.ForeignEmbedPromotedPointer.lib_package.Selfer>(Pointer = true)]
+[assembly: GoImplement<P, go.ForeignEmbedPromotedPointer.lib_package.Selfer>]
+[assembly: GoImplement<Q, go.ForeignEmbedPromotedPointer.lib_package.Selfer>(Pointer = true)]
+[assembly: GoImplement<Q, go.ForeignEmbedPromotedPointer.lib_package.Selfer>]
 [assembly: GoImplement<U, go.ForeignEmbedPromotedPointer.lib_package.Adder>(Pointer = true)]
 [assembly: GoImplement<U, go.ForeignEmbedPromotedPointer.lib_package.Counter>(Pointer = true)]
 [assembly: GoImplement<U, go.ForeignEmbedPromotedPointer.lib_package.Named>(Pointer = true)]
@@ -48,7 +52,9 @@ using static go.main_package;
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(P))]
 [assembly: GoFieldAccess(typeof(U))]
+[assembly: GoFieldAccess(typeof(go.ForeignEmbedPromotedPointer.fam.left_package.LL))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -58,7 +64,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABMwgpaCloKCloKWgoKCgpaCgoKW")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABxElIKWgpaCgpaCloKCgoKWgoKCloKCgpSW")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -74,6 +80,8 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    public partial struct P {}
+    public partial struct Q {}
     [GoBoxViews] public partial struct U {}
     [GoBoxViews] public partial struct W {}
     // </TypeAccessibility>
