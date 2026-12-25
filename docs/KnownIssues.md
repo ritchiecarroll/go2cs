@@ -2268,6 +2268,36 @@ method that a struct declares carries its depth, and is ranked as in Go.
      them a field further down now convert and call Go's choice. The refusal is pinned by GenTests
      ForeignHiddenDepthRankTests. Measured on linux/amd64 beside go run at 1.26.12. -->
 
+## <a id="an-assertion-misses-a-method-beside-another-packages-struct-that-has-it-from-an-interface"></a>An assertion misses a method that another package's struct also has, from an interface further down {#an-assertion-misses-a-method-beside-another-packages-struct-that-has-it-from-an-interface}
+
+**Symptom.** Package `lib` has `type Decoder interface{ Decode() string }`, `type Near struct{ Decoder }`,
+`type Far struct{ Near }`, and a struct `V` that declares `Decode`. In your package:
+
+```go
+type mine struct{ lib.V }
+type S struct {
+	lib.Far
+	mine
+}
+```
+
+Go gives S the `Decode` of `V`, which is one level nearer than the interface in `lib.Far`, and `s.Decode()` calls it here
+too. But `_, ok := any(s).(lib.Decoder)` sets `ok` to false, **with no message**, for `s` and for `&s`, and a type switch
+takes its `default`. It is the same for every interface that asks for that method, also one with an unexported method, and
+for `fmt`: with `String` in place of `Decode`, `fmt.Println(s)` prints the fields and does not call `String`. A
+conversion, `var d lib.Decoder = s`, does not build (CS1929). 1.26.11.1 fails in the same way, and in more forms.
+
+It takes all three: `lib.Far` has the method from an embedded interface, not from a struct; you embed `lib.Far` itself; and
+the method Go selects sits behind another embed (`mine`), not in a struct that S embeds directly.
+
+**Workaround.** Declare the method on S, `func (s S) Decode() string { return s.mine.Decode() }`, or put `lib.Far` in a struct
+of your own, `type far struct{ lib.Far }`, and embed that. Either one also makes the conversion build. If the struct with
+the interface sits behind an unexported embed, see also
+[the entry above](#a-method-promoted-behind-another-packages-hidden-fields-beside-a-deeper-local-one-is-refused).
+<!-- 2026-12-25 (R, claude/r-sealed-note; J268): found by claude/r-probe-programs cases/promotion/g14. Each form and both
+     workarounds were built and run beside go run at 1.26.12, windows/amd64, with the packages of 1e78772c53 and with
+     1.26.11.1; the workarounds hold for 1.26.12.1 only. -->
+
 ## <a id="a-variadic-parameter-of-your-own-string-type-does-not-take-an-empty-string-after-the-first-value"></a>A variadic parameter of your own string type does not take an empty string or a constant expression after the first value {#a-variadic-parameter-of-your-own-string-type-does-not-take-an-empty-string-after-the-first-value}
 
 **Symptom.** With `type Name string` and `func all(v ...Name)`, `all("x", "")` and `all("x", "a"+"b")` do not build (CS1503, or
