@@ -4323,6 +4323,41 @@ the second, declare the method on the struct: `func (f Far[E]) Name() string { r
      Two-instantiation form: fails with CS0695 (package_info.cs), either alone builds, the same embed of the package's
      own type takes no record, and the workaround builds. All that build print what Go prints. No pin yet. -->
 
+## <a id="a-generic-struct-whose-constraint-has-a-method-with-a-func-or-map-over-another-packages-type-may-not-build"></a>A generic struct whose constraint has a method with a func or a map over another package's type may not build {#a-generic-struct-whose-constraint-has-a-method-with-a-func-or-map-over-another-packages-type-may-not-build}
+
+**Symptom.** A generic struct takes a type parameter constrained by an interface, and a method of that interface has a
+func or a map type that names a type of another package:
+
+```go
+type Repository interface {
+	WithTx(ctx context.Context, fn func(ctx context.Context) error) error
+}
+type Service[R Repository] struct{ repo R }
+
+s := &Service[*memory]{repo: m} // *memory has the methods
+```
+
+The package converts, and its project fails to build with CS0246 or CS0234 in `package_info.cs`: the name `context` could not be
+found. It takes one of these two:
+- the interface is your own and the type argument is a pointer, as above. 1.26.11.1 refuses that form with GO2CS2005;
+- the interface is another package's, with any type argument (`type factory[T store.Backend] struct{ ... }`). **1.26.11.1
+  builds this form**, unless something else in the package stops it.
+
+The type is then one of a package with a one-word import path (`io`, `time`, `context`), or any other package's when the func or
+map stands inside another one. A plain parameter, `Load(rd io.Reader)`, is right, and so is `func(*http.Request) error`.
+
+In the second form an alias of a package that yours does not import fails too, also as a plain parameter: `Size(info os.FileInfo)`,
+where `os.FileInfo` is an alias of `fs.FileInfo`.
+
+**Workaround.** Name the func or map type beside the interface, `type Tx func(ctx context.Context) error`, and write
+`WithTx(ctx context.Context, fn Tx) error`. A caller that passes a func literal stays as it is. For the alias, write the type it
+stands for, `fs.FileInfo`: in Go the two are one type.
+<!-- 2026-12-25 (R, claude/r-day-witness-note; J283): found in restic, internal/backend/location, whose factory[T backend.Backend]
+     holds an interface with Load(..., fn func(rd io.Reader) error) error. Each form and both workarounds were built and run
+     beside go run at 1.26.12, windows/amd64, with the packages of 1e78772c53 and with 1.26.11.1. The nested form with other
+     packages' types was found by COORD at 90b6bccf64. The witness declarations of package_info.cs take a func or map type from
+     Go's own text; the cure renders it element by element, claude/r-day-witness-func-types, row WitnessFuncMapTypes. -->
+
 ## <a id="three-uses-of-the-pointer-method-constraint-idiom-are-refused"></a>One use of the pointer-method constraint idiom is refused {#three-uses-of-the-pointer-method-constraint-idiom-are-refused}
 The idiom `func F[T any, PT interface{ *T; M() }]`, in its inline spelling or through a named constraint such as
 `type Setter[T any] interface{ *T; Set(string) }`, converts and runs as in Go: `PT` becomes `ж<T>` and its methods
