@@ -16,7 +16,7 @@ python3 src/tests/Probes/c3/run.py --converter src/go2cs/go2cs-probe --tree . \
 ```
 
 With `--packages <version>` in place of `--tree` it takes the library from NuGet, so a published release can be run beside a
-commit. With `--known` it prints only what differs from `known.txt`. The programs need about 25 minutes on four cores.
+commit. With `--known` it prints only what differs from `known.txt`. The programs need about 20 minutes on four cores.
 
 ## Generated programs
 
@@ -54,7 +54,7 @@ issues). `embs1`, `embs5` and `embs10` do not build: a type of `runtime/cgo` as 
 
 ## Hand-written programs
 
-`programs` holds 316 modules, most of a single file, written for one question each, in December 2026. The names say little.
+`programs` holds 311 modules, most of a single file, written for one question each, in December 2026. The names say little.
 What they ask about:
 
 - arrays: copies, addresses of elements and fields, slices of arrays, arrays in structs, maps, channels and interfaces;

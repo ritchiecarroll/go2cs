@@ -1,0 +1,90 @@
+# The programs that differ from Go at 1e78772c53 on linux/amd64: name, scheduler off, scheduler on, first difference or error.
+# Written by run.py. gink prints a random seed and times; its text is Go's but for them and for the paths.
+a2 DIFF DIFF Go: 03 [[8 2] [3 4] [5 9]] [8 2] | C#: 03 [[1 2] [3 4] [8 9]] [8 9]
+azv EXIT2/0 EXIT2/0 panic: runtime error: index out of range [1] with length 0
+c3 DIFF DIFF Go: 12 [22 23] [22 23] {[22 23]} | C#: 12 [20 2] [22 23] {[22 23]}
+c4 DIFF DIFF Go: 27 runtime error: index out of range [4] with length 2 [1000 10] | C#: 27 runtime error: index out of range [4] with length 2 [2 10]
+callln DIFF DIFF Go: [26 27] | C#: [26 26]
+callln2 ERRTEXT ERRTEXT Go: qualified plain 31 31 31 | C#: qualified plain 31 27 27
+callln3 ERRTEXT ERRTEXT Go: other pkg, int params 28 29 | C#: other pkg, int params 27 27
+caz EXIT2/0 EXIT2/0 panic: runtime error: index out of range [2] with length 0
+caz2 EXIT2/0 EXIT2/0 panic: runtime error: index out of range [1] with length 0
+e1 EXIT2/0 EXIT2/0 panic: go2cs: a *[4]uint8 over memory that does not start a Go array of its own has no array<T> to dereference, so p[i], *p and a range over p are refused; slice the pointer, p[:], and use the slice, 
+e2 EXIT2/0 EXIT2/0 panic: go2cs: unsafe.Slice of int32: length 4 passes the end of the Go array or variable ptr points into (go2cs keeps an array inside another array or a struct in storage of its own)
+e3 EXIT2/0 EXIT2/0 panic: go2cs: unsafe.Slice of uint8: ptr names Go storage that no slice can share here (it cannot be held at one address)
+e4 EXIT2/0 EXIT2/0 panic: go2cs: a *int16 that pointer arithmetic moved outside the Go array or variable it was made from cannot be read or written (go2cs keeps every array in storage of its own, also one inside a struc
+e5 EXIT2/0 EXIT2/0 panic: runtime error: dereference of a managed pointer with no address (**uint32 over 0x8000000b00000000 — the order token of a reference-bearing pointee at offset 0, Q44 §10.3 arm 2a; a Go-layout byt
+f4 DIFF DIFF Go: [3 4] [1 2] [3 4] | C#: [3 4] [1 2] [1 2]
+g4 EXIT2/0 EXIT2/0 panic: go2cs: a *[4]uint8 over memory that does not start a Go array of its own has no array<T> to dereference, so p[i], *p and a range over p are refused; slice the pointer, p[:], and use the slice, 
+g5 EXIT2/0 EXIT2/0 panic: go2cs: unsafe.Slice of int32: length 4 passes the end of the Go array or variable ptr points into (go2cs keeps an array inside another array or a struct in storage of its own)
+g6 DIFF DIFF Go: 02 [4 3 2 1] | C#: 02 PANIC
+g7 EXIT2/0 EXIT2/0 panic: go2cs: a pointer to [2][2]int32 converted to a pointer to arrays of another length: each array inside an array has storage of its own, which cannot be read or written at another length
+g8 EXIT2/0 EXIT2/0 panic: go2cs: unsafe.Slice of int32: length 4 passes the end of the Go array or variable ptr points into (go2cs keeps an array inside another array or a struct in storage of its own)
+gink DIFF DIFF Go: Random Seed: 1798158770 | C#: Random Seed: 1798158950
+h3 EXIT2/0 EXIT2/0 panic: runtime error: the length of [?][?]int is not known (the length of [?][?]int is not carried for an unnamed array type argument)
+h4 DIFF DIFF Go: 12 false | C#: 12 true
+i3 DIFF DIFF Go: 02 [[60 70] [2 3] [3 1]] | C#: 02 [[1 2] [2 3] [60 70]]
+ifd DIFF DIFF Go: true <nil> | C#: false go2cs: cannot assert to an anonymous struct that another function wrote: its field V holds a []interface { M([?]int) [?]int }, and each function that writes the anonymous ty
+ifw REFUSED REFUSED /ma
+jan-ConstraintArrayLength EXIT2/0 EXIT2/0 panic: runtime error: index out of range [2] with length 0
+jan-ConstraintArrayLengthPackages EXIT2/0 EXIT2/0 panic: runtime error: index out of range [1] with length 0
+jan-StructTermConstraintForeign NOBUILD NOBUILD CS1003: Syntax error, '=' expected
+jan-TypeParamStructConversionCopy NOBUILD NOBUILD CS0030: Cannot convert type 'go.main_package.S' to 'T'
+jan-TypeParamStructLiteral NOBUILD NOBUILD CS1003: Syntax error, '=' expected
+k11 DIFF DIFF Go: map[1:1] | C#: map[]
+k2 DIFF DIFF Go: false | C#: true
+k21 DIFF DIFF Go: runtime error: slice bounds out of range [:9223372036854775808] with capacity 3 | C#: runtime error: slice bounds out of range [:-9223372036854775808]
+k22 ERRTEXT ERRTEXT Go: k22/main.go:22 | C#: k22/main.go:21
+k31 DIFF DIFF Go: 9 new 1 2 | C#: 9 old 1 2
+k32 DIFF DIFF Go: new 1 2 | C#: old 1 2
+k42 DIFF DIFF Go: str runtime error: slice bounds out of range [7:3] | C#: str runtime error: index out of range [7] with length 3
+kicmp NOBUILD NOBUILD CS0311: The type 'go.fmt_package.Stringer' cannot be used as type parameter 'T' in the generic type or method 'lib_package.C<T>(T, T)'. There is no implicit reference conversion from 'go.fmt_package.S
+l3 EXIT2/0 EXIT2/0 panic: go2cs: cannot assert to an anonymous struct that another function wrote: its field W holds a []struct { Q int }, and each function that writes the anonymous type inside it has its own C# type f
+las NOBUILD NOBUILD CS0234: The type or namespace name 'K' does not exist in the namespace 'go' (are you missing an assembly reference?)
+lbll NOBUILD NOBUILD CS1061: 'lib_package.Labeled' does not contain a definition for 'stmt' and no accessible extension method 'stmt' accepting a first argument of type 'lib_package.Labeled' could be found (are you missin
+lbln NOBUILD NOBUILD CS1061: 'ast_package.LabeledStmt' does not contain a definition for 'stmtNode' and no accessible extension method 'stmtNode' accepting a first argument of type 'ast_package.LabeledStmt' could be found
+lblp NOBUILD NOBUILD CS1061: 'ast_package.LabeledStmt' does not contain a definition for 'stmtNode' and no accessible extension method 'stmtNode' accepting a first argument of type 'ast_package.LabeledStmt' could be found
+lenzero EXIT2/0 EXIT2/0 panic: go2cs: the zero value of a type parameter whose type argument is an array has no length in C#: an array-dims companion reaches only an unexported generic function, not a method of a generic typ
+li DIFF DIFF Go: main.box[int;int] false | C#: main.box[int] true
+litarg DIFF DIFF Go: true true true true true | C#: true true false false true
+litz EXIT2/0 EXIT2/0 panic: runtime error: index out of range [2] with length 0
+n3 EXIT2/0 EXIT2/0 panic: go2cs: *(*[24]uint8)(p) would pass the end of the Go value p points to (20 elements of it remain)
+n5 DIFF DIFF Go: 26 [32 64 128 256 512 896 1408 2048 3072] | C#: 26 [8 16 32 64 128 256 512 896 1408 2048 3072]
+namedarr DIFF DIFF Go: named true false | C#: named true true
+nestptr DIFF DIFF Go: in true false | C#: in false false
+nie ERRTEXT ERRTEXT Go: panic({0x48cf80?, 0x509c41b4078?}) | C#: panic()
+nii ERRTEXT ERRTEXT Go: panic({0x4a3fa0?, 0x37fe41036078?}) | C#: panic()
+nilgrow DIFF DIFF Go: nil 5 | C#: nil panic: runtime error: index out of range [1] with length 0
+nmk DIFF DIFF Go: new 2 | C#: new PANIC runtime error: the length of [?]int32 is not known (the length of [?]int32 is not carried for an unnamed array type argument)
+nsl DIFF DIFF Go: arrwhole [[[1 2]] [[3 4]]] <nil> | C#: arrwhole PANIC runtime error: the length of [?]int is not known (the length of [?]int is not carried for an unnamed array type argument)
+nsm DIFF DIFF Go: gen [[1 2]] <nil> | C#: gen PANIC runtime error: the length of [?]int is not known (the length of [?]int is not carried for an unnamed array type argument)
+otherarg REFUSED REFUSED /main.go(16,2): error GO2CS2013: other[T otherarg.sizer[int]] instantiated with *otherarg.file: the pointer *otherarg.file is not the pointer term of the generic constraint sizer, nor do its methods s
+ovl DIFF DIFF Go: {9 6 [7 8]} | C#: {5 6 [7 8]}
+pt3 NOBUILD NOBUILD CS0246: The type or namespace name 'T' could not be found (are you missing a using directive or an assembly reference?)
+pt8 NOBUILD NOBUILD CS0246: The type or namespace name 'K' could not be found (are you missing a using directive or an assembly reference?)
+ra2 DIFF DIFF Go: func arr other: false | C#: func arr other: true
+ra7 DIFF DIFF Go: 2 false | C#: 2 true
+rb4 DIFF DIFF Go: []eface as []any false | C#: []eface as []any true
+rchan DIFF DIFF Go: chan [][2]int | C#: chan [][?]int
+reada NOBUILD NOBUILD CS0030: Cannot convert type 'go.main_package.S' to 'T'
+readb EXIT2/0 EXIT2/0 panic: go2cs: the zero value of a type parameter whose type argument is an array has no length in C#: an array-dims companion reaches only an unexported generic function, not a method of a generic typ
+rec2 DIFF DIFF Go: lit 2 | C#: lit <nil>
+rec3 DIFF DIFF Go: catch <nil> | C#: catch 11
+rec4 DIFF DIFF Go: withInt 3 7 | C#: withInt <nil> 7
+recm DIFF DIFF Go: direct got direct | C#: direct got <nil>
+rtc NOBUILD NOBUILD CS0246: The type or namespace name 'runtime' could not be found (are you missing a using directive or an assembly reference?)
+sbuf DIFF DIFF Go: 2 5 | C#: 1 5
+stl NOBUILD NOBUILD CS1003: Syntax error, '=' expected
+t1 DIFF DIFF Go: main.item[[2]int] | {[1 2]} | {V:[1 2]} | name="item[[2]int]" str="main.item[[2]int]" pkg="main" kind=struct | C#: main.item[[?]int] | {[1 2]} | {V:[1 2]} | name="item[[?]int]" str="main.item[[?]i
+t3 DIFF DIFF Go: main.box[[2]int] | C#: main.box[[?]int]
+tdead ERRTEXT HANG Go: main.main() | C#: [stack unavailable: go2cs does not capture another goroutine's frames]
+tpsconv NOBUILD NOBUILD CS1003: Syntax error, '=' expected
+tval NOBUILD NOBUILD CS1739: The best overload for 'BenchmarkResult' does not have a parameter named 'N'
+twopkg DIFF DIFF Go: true true true true true | C#: false true true false true
+usb EXIT-6/0 EXIT-6/0 Fatal error.
+v1 DIFF DIFF Go: 04 [[0 0] [1 0]] | C#: 04 PANIC runtime error: index out of range [0] with length 0
+via2 NOBUILD NOBUILD CS0315: The type 'go.main_package.hold<nint>' cannot be used as type parameter 'H' in the generic type or method 'main_package.viaNamed<H>(H)'. There is no boxing conversion from 'go.main_package.hold
+viewo DIFF DIFF Go: set [8 9] 8 | C#: set [1 2] 8
+views2 DIFF DIFF Go: mmap slice page ! 33 | C#: mmap panic: native-backed slice: length 281474976710655 exceeds the 2147483591-element window a managed span can address (Go allows it; a platform bound of go2cs)
+viewx DIFF DIFF Go: set [8 9] {[8 9] 2} | C#: set [1 2] {[8 9] 2}
+wide12 NOBUILD NOBUILD CS1003: Syntax error, '=' expected

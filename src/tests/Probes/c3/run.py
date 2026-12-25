@@ -164,6 +164,7 @@ for start in range(0, len(programs), options.batch):
 
     for program in batch:
         expected = known.get(program.name, ["SAME", "SAME"])
+        program.note = re.sub(r"\x1b\[[0-9;]*m|WARNING: Package license[^\n]*", "", program.note)
         note = " ".join(program.note.replace(program.folder, "").replace(out, "").split())[:200]
 
         if not options.known or program.results != expected:
