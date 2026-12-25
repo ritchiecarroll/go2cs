@@ -1,0 +1,42 @@
+package main
+
+import (
+	"fmt"
+	"math"
+	"unsafe"
+)
+
+type Kind uint8
+type Dur int64
+type F32 float32
+type Bits uint16
+type Str string
+type Flag bool
+type Small int8
+type Word uint
+
+const (
+	KA Kind = iota
+	KB
+	KC
+)
+const big = 1 << 40
+const huge = 1 << 62
+const c8 uint8 = 3
+const ci8 int8 = -5
+const neg = -1
+const frac = 2.5
+const xb Bits = 1 << 15
+const d1 Dur = 1
+const word Word = 1
+const u32max = 1<<32 - 1
+const u64max = 1<<64 - 1
+const name = "go"
+
+var _ = math.Pi
+var _ = unsafe.Sizeof(0)
+
+func show(i int, slot string, v any)    { fmt.Printf("%03d %s %T %v\n", i, slot, v, v) }
+func viaGen[T any](x T) any             { return x }
+func same[T comparable](a, b T) bool    { return a == b }
+func anchor()                           {}

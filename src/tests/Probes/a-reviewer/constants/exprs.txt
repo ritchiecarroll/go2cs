@@ -1,0 +1,381 @@
+1 + 2
+7 / 2
+-7 / 2
+7 % 3
+-7 % 3
+1 << 10
+1 << 31
+1 << 32
+1 << 62
+1<<63 - 1
+-1 << 63
+-(1 << 63)
+-9223372036854775808
+-(9223372036854775807 + 1)
+1<<64 >> 2
+(1<<64 - 1) >> 1
+1 << 100 >> 98
+(1 << 70) / (1 << 68)
+1<<3 | 1
+0xFF &^ 0x0F
+^0
+^5
++5
+-(-5)
+100 * 100 * 100 * 100
+(1 << 40) >> 38
+0x7fffffff + 1
+0xffffffff + 1
+0xffffffff * 2
+4294967295 + 1
+2147483647 + 1
+-2147483648 - 1
+1<<31 - 1
+1<<32 - 1
+-1 << 31
+3 * (1 << 31)
+255 + 1
+127 + 1
+65535 + 1
+6 &^ 3
+6 ^ 3
+6 | 9
+6 & 3
+10 - 20
+big
+big >> 38
+big * 2
+-big
+big + 1
+huge >> 60
+huge*2 - 1
+neg + 2
+neg * big
+u32max
+u32max + 1
+u32max * 2
+u64max
+u64max >> 1
+u64max - huge
+0
+-0
+1 << 0
+len(name)
+len("h\u00e9llo")
+len(name) << 30
+5 / 2 * 2
+1 << (2 + 3)
+1 << len(name)
+'a'
+'a' + 1
+'z' - 'a'
+'a' * 2
+1 + 'a'
+'\n'
+'世'
+'a' << 1
+-'a'
+^'a'
+'a' / 2
+'a' % 7
+1.5
+1.0
+2.0 * 3
+1 / 2.0
+3 / 2
+3 / 2.0
+1<<3 + 1.0
+0.1 + 0.2
+1.0 / 3
+2.0 / 3
+1e3
+1e100
+1e-7
+0x1p-2
+frac
+frac * 2
+frac / 2
+-frac
+frac + 1
+'a' + 1.5
+(1 << 62) + 0.5
+math.Pi
+math.Pi * 2
+math.MaxFloat64
+math.SmallestNonzeroFloat64
+math.MaxFloat32
+math.E
+7.0 / 2
+7.0
+-7.5
+1e15 + 0.3
+123456789.0 * 1000
+1 / 3.0 * 3
+100 * 1.1
+1i
+1i * 1i
+2 + 3i
+(2 + 3i) * (1 - 1i)
+real(2 + 3i)
+imag(2 + 3i)
+3 + 0i
+complex(1, 2)
+complex(frac, 1)
+-1i
+1.5i + 2
+1 < 2
+"a" < "b"
+true && false
+!true
+true || false
+1 == 1.0
+'a' == 97
+name + "lang"
+"a" + "b"
+name
+name == "go"
+len(name) == 2
+""
+big > u32max
+u64max > huge
+uint8(3) + 1
+uint8(255) - 1
+uint8(1) << 7
+uint8(7) &^ uint8(2)
+uint8(0xF0) >> 4
+^uint8(0)
+^uint8(1)
+uint8(200) / 3
+uint8(200) % 7
+uint8(3) * 5
++uint8(3)
+-uint8(0)
+uint8(2) - 1
+byte('a') + 1
+byte('a')
+c8 + 1
+c8 << 4
+c8 * c8
+^c8
+c8 - 3
+c8 | 0x80
+int8(-128)
+int8(127)
+-int8(127) - 1
+int8(-8) >> 1
+int8(1) << 6
+^int8(0)
+^int8(127)
+-int8(5)
+int8(100) + 27
+ci8
+-ci8
+ci8 * 2
+ci8 << 1
+^ci8
+ci8 % 3
+ci8 / 2
+uint16(1) << 15
+^uint16(0)
+uint16(0x8000) >> 15
+uint16(65535) - 1
+int16(1) << 14
+-int16(32767) - 1
+^int16(0)
+int16(-1) >> 3
+uint32(1) << 31
+^uint32(0)
+uint32(0xFFFFFFFF)
+uint32(1<<32 - 1)
+uint32(3) * 1000000000
+uint32(1<<31) + (1<<31 - 1)
+uint32(u32max)
+uint32(5) - 5
+-uint32(0)
+uint32(1) << 31 >> 31
+uint32(7) % 4
+int32(1) << 30
+-int32(5)
+-int32(2147483647) - 1
+^int32(0)
+int32(-1) << 31
+int32(1<<31 - 1)
+int32(-7) / 2
+int32(-7) % 2
+int32(-7) >> 1
+uint64(1) << 63
+uint64(1)<<63 | 1
+^uint64(0)
+uint64(1<<64 - 1)
+uint64(u64max)
+uint64(1<<40) + uint64(1<<40)
+uint64(1) << 40 >> 38
+uint64(3) * (1 << 62)
+uint64(1<<63) + (1<<63 - 1)
+uint64(math.MaxUint64)
+uint64(math.MaxUint64) - 1
+uint64(1 << 32)
+uint64(1<<32) * (1 << 31)
+uint64(18446744073709551615)
+uint64(10000000000000000000)
+uint64(9223372036854775808)
+uint64(0xFFFFFFFF) + 1
+int64(-1) << 63
+int64(1) << 62
+int64(-(1 << 63))
+-int64(9223372036854775807) - 1
+int64(math.MinInt64)
+int64(math.MaxInt64)
+^int64(0)
+int64(1<<63 - 1)
+int64(1<<32) * (1 << 30)
+int64(-1) >> 1
+int64(5000000000) * 2
+-int64(5000000000)
+uint(1) << 63
+uint(3) * uint(1<<40)
+uint(4294967295) + 1
+uint(1<<32) * 2
+uint(5000000000) - 1
+uint(1<<32) | 1
+^uint(0)
+uint(1<<64 - 1)
+uint(0xFFFFFFFF) * 3
+uint(7) / 2
+uint(4294967296)
+uint(1) << 32
+uint(3000000000) + 3000000000
+uint(2147483648)
+uint(2147483647) + 1
+-uint(0)
+uint(1)<<31 + uint(1)<<31
+uint(10) - 3
+int(1) << 62
+int(-1) << 63
+int(1<<63 - 1)
+-int(5)
+int(3000000000) * 2
+int(2147483647) + 1
+int(-2147483648) - 1
+^int(0)
+int(7) / 2
+int(-7) % 3
+uintptr(1) << 40
+uintptr(4294967295) + 1
+^uintptr(0)
+unsafe.Sizeof(int32(0))
+unsafe.Sizeof(int64(0)) * 2
+unsafe.Sizeof(uint8(0)) << 40
+Kind(3) + 1
+KB + 1
+KC << 1
+KA
+KC
+^KA
+KB | 0x80
+Kind(255) - KC
+KC * KC
+Dur(1) << 40
+d1 * 1000000000
+d1 << 62
+-d1
+Dur(5000000000)
+d1 * 3600 * 1000000000
+^d1
+xb
+^xb
+xb | 1
+xb >> 15
+Bits(1) << 15
+Bits(0xFFFF)
+xb - 1
+Small(-128)
+Small(127)
+-Small(127) - 1
+^Small(0)
+word << 63
+Word(1<<64 - 1)
+word * 5000000000
+^word
+word<<32 | 1
+math.MaxInt64
+math.MinInt64
+math.MaxUint32 + 1
+math.MaxInt8 + 1
+-math.MaxInt64 - 1
+math.MaxInt64 - 1
+math.MaxUint32
+math.MaxInt32 + 1
+math.MinInt32 - 1
+math.MaxUint16 * math.MaxUint16
+uint64(math.MaxUint32) * 2
+uint32(math.MaxUint32)
+int32(math.MinInt32)
+math.MaxUint8 + math.MaxUint8
+float32(1.5) * 2
+float32(0.1)
+float32(1) / 3
+float32(0.1) + float32(0.2)
+float64(1) / 3
+float64(0.1) + 0.2
+float32(math.Pi)
+float32(1<<24) + 1
+float64(1<<53) + 1
+F32(1.5) * 2
+F32(0.1) + 0.2
+-float32(2.5)
+float64(big)
+float32(big)
+float64(7) / 2
+float32(16777217)
+float64(u64max)
+float32(1e38) * 2
+float64(1e308)
+float32(3) / 2
+complex64(1 + 2i)
+complex128(1i) * 1i
+complex64(1.5)
+complex(float32(1), 2)
+real(complex64(1 + 2i))
+imag(complex128(3 - 4i))
+Flag(true)
+Flag(1 < 2)
+Str("a") + "b"
+Str(name)
+string(rune(65))
+string(rune('世'))
+Str(name) == "go"
+uint8(3) == 3
+c8 < 4
+KB == 1
+int8(-5) < 0
+uint64(1)<<63 > math.MaxInt64
+big == 1<<40
+uint8(int8(5))
+int8(uint8(100))
+uint16(uint8(255)) + 1
+int64(int32(-5))
+uint64(uint32(u32max)) + 1
+float64(float32(0.5))
+int(frac * 2)
+int64(frac * 4)
+uint8(frac * 2)
+int(7.0)
+uint8(1 << 3)
+int32('a')
+rune(97)
+rune('a' + 1)
+byte(1 << 7)
+uint8('a' - 'A')
+Kind(c8)
+uint8(KC)
+Dur(big)
+int64(d1 << 40)
+Bits(c8) << 8
+uint(c8) << 60
+uint64(c8) << 61
+int8(neg)
+uint8(neg + 2)
+int16(ci8)
+float64(c8) / 2
+float32(ci8) / 2

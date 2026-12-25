@@ -1,0 +1,776 @@
+
+// ---- type arguments ----
+
+type MyInt int
+
+func (m MyInt) String() string { return fmt.Sprintf("my%d", int(m)) }
+
+type Str string
+
+type Pt struct{ X, Y int }
+
+func (p Pt) String() string { return fmt.Sprintf("(%d,%d)", p.X, p.Y) }
+
+type Arr struct {
+	a [2]int
+	n int
+}
+
+type Op func(int) int
+
+func (o Op) String() string { return fmt.Sprintf("op%d", o(1)) }
+
+var (
+	pa, pb, pc    = &Pt{3, 4}, &Pt{1, 2}, &Pt{5, 6}
+	opA, opB, opC = Op(func(x int) int { return x + 2 }), Op(func(x int) int { return x * 5 }), Op(func(x int) int { return x - 1 })
+	errA, errB    = errors.New("ea"), errors.New("eb")
+)
+
+// ---- constraints ----
+
+type Number interface {
+	~int | ~int64 | ~float64 | ~uint8
+}
+
+type IntOrString interface{ ~int | ~string }
+
+type Stringer interface{ String() string }
+
+type StringerInt interface {
+	~int
+	String() string
+}
+
+type Container[T any] interface {
+	Push(T)
+	Len() int
+}
+
+// ---- functions ----
+
+func Zero[T any]() T                 { var z T; return z }
+func ZeroNamed[T any]() (z T)        { return }
+func IsZero[T comparable](v T) bool  { var z T; return v == z }
+func Ptr[T any](v T) *T              { return &v }
+func Deref[T any](p *T) T            { return *p }
+func Swap[T any](a, b *T)            { *a, *b = *b, *a }
+func Ident[T any](v T) T             { return v }
+func Equal[T comparable](a, b T) bool { return a == b }
+func PairOf[T, U any](a T, b U) Pair[T, U] { return Pair[T, U]{a, b} }
+func First[T, U any](p Pair[T, U]) T { return p.First }
+
+func Map[T, U any](xs []T, f func(T) U) []U {
+	out := make([]U, 0, len(xs))
+	for _, x := range xs {
+		out = append(out, f(x))
+	}
+	return out
+}
+
+func Filter[T any](xs []T, keep func(T) bool) (out []T) {
+	for _, x := range xs {
+		if keep(x) {
+			out = append(out, x)
+		}
+	}
+	return
+}
+
+func Reduce[T, A any](xs []T, acc A, f func(A, T) A) A {
+	for _, x := range xs {
+		acc = f(acc, x)
+	}
+	return acc
+}
+
+func Contains[T comparable](xs []T, v T) bool { return Index(xs, v) >= 0 }
+
+func Index[T comparable](xs []T, v T) int {
+	for i, x := range xs {
+		if x == v {
+			return i
+		}
+	}
+	return -1
+}
+
+func Uniq[T comparable](xs []T) []T {
+	seen := map[T]bool{}
+	var out []T
+	for _, x := range xs {
+		if !seen[x] {
+			seen[x] = true
+			out = append(out, x)
+		}
+	}
+	return out
+}
+
+func Group[T any, K comparable](xs []T, key func(T) K) map[K][]T {
+	m := map[K][]T{}
+	for _, x := range xs {
+		k := key(x)
+		m[k] = append(m[k], x)
+	}
+	return m
+}
+
+func Max[T cmp.Ordered](a T, rest ...T) T {
+	m := a
+	for _, r := range rest {
+		if r > m {
+			m = r
+		}
+	}
+	return m
+}
+
+func Min[T cmp.Ordered](a, b T) T {
+	if b < a {
+		return b
+	}
+	return a
+}
+
+func Clamp[T cmp.Ordered](v, lo, hi T) T { return Max(lo, Min(v, hi)) }
+
+func Sorted[T cmp.Ordered](xs []T) []T {
+	out := append([]T(nil), xs...)
+	sort.Slice(out, func(i, j int) bool { return out[i] < out[j] })
+	return out
+}
+
+func SortBy[T any, K cmp.Ordered](xs []T, key func(T) K) []T {
+	out := slices.Clone(xs)
+	slices.SortStableFunc(out, func(a, b T) int { return cmp.Compare(key(a), key(b)) })
+	return out
+}
+
+func Sum[T Number](xs ...T) T {
+	var s T
+	for _, x := range xs {
+		s += x
+	}
+	return s
+}
+
+func Add[T Number](a, b T) T        { return a + b }
+func Mul[T Number](a, b T) T        { return a * b }
+func Half[T Number](a T) T          { return a / 2 }
+func Less[T Number](a, b T) bool    { return a < b }
+func Convert[T, U Number](x T) U    { return U(x) }
+func ConvertTo[U, T Number](x T) U  { return U(x) }
+func Scale[T Number](x T, by float64) T { return T(float64(x) * by) }
+
+func Counter[T Number](step T) func() T {
+	var n T
+	return func() T { n += step; return n }
+}
+
+func Join[T Stringer](xs ...T) string {
+	var sb strings.Builder
+	for i, x := range xs {
+		if i > 0 {
+			sb.WriteString("+")
+		}
+		sb.WriteString(x.String())
+	}
+	return sb.String()
+}
+
+func Concat[T IntOrString](a, b T) T { return a + b }
+func Tag[T StringerInt](v T) string { return v.String() + "/" + fmt.Sprint(int(v)+1) }
+
+func Clone[S ~[]E, E any](s S) S { return append(S(nil), s...) }
+
+func Last[S ~[]E, E any](s S) (e E, ok bool) {
+	if len(s) == 0 {
+		return
+	}
+	return s[len(s)-1], true
+}
+
+func SortedKeys[M ~map[K]V, K cmp.Ordered, V any](m M) []K { return slices.Sorted(maps.Keys(m)) }
+func MapLen[M ~map[K]V, K comparable, V any](m M) int      { return len(m) }
+
+func Apply[T any](v T, fs ...func(T) T) T {
+	for _, f := range fs {
+		v = f(v)
+	}
+	return v
+}
+
+func Compose[A, B, C any](f func(A) B, g func(B) C) func(A) C { return func(a A) C { return g(f(a)) } }
+
+func Memo[K comparable, V any](f func(K) V) (func(K) V, func() int) {
+	cache := map[K]V{}
+	calls := 0
+	return func(k K) V {
+		if v, ok := cache[k]; ok {
+			return v
+		}
+		calls++
+		v := f(k)
+		cache[k] = v
+		return v
+	}, func() int { return calls }
+}
+
+func Safe[T any](f func() T) (v T, err error) {
+	defer func() {
+		if e := recover(); e != nil {
+			err = fmt.Errorf("recovered %v", e)
+		}
+	}()
+	return f(), nil
+}
+
+func Must[T any](v T, err error) T {
+	if err != nil {
+		panic(err)
+	}
+	return v
+}
+
+func Finally[T any](xs []T) (out []T) {
+	for _, x := range xs {
+		defer func() { out = append(out, x) }()
+	}
+	return
+}
+
+func Describe[T any](v T) string {
+	switch x := any(v).(type) {
+	case nil:
+		return "nil"
+	case int:
+		return fmt.Sprintf("int %d", x+1)
+	case string:
+		return "string " + x
+	case float64:
+		return fmt.Sprintf("float %.1f", x)
+	case fmt.Stringer:
+		return "stringer " + x.String()
+	case []int:
+		return fmt.Sprintf("ints %d", len(x))
+	case error:
+		return "error " + x.Error()
+	case T:
+		return fmt.Sprintf("T %v", x)
+	}
+	return "other"
+}
+
+func Zip[T, U any](xs []T, ys []U) []Pair[T, U] {
+	n := min(len(xs), len(ys))
+	out := make([]Pair[T, U], n)
+	for i := range n {
+		out[i] = PairOf(xs[i], ys[i])
+	}
+	return out
+}
+
+func Unzip[T, U any](ps []Pair[T, U]) (xs []T, ys []U) {
+	for _, p := range ps {
+		xs, ys = append(xs, p.First), append(ys, p.Second)
+	}
+	return
+}
+
+func Flatten[T any](xss [][]T) []T { return Reduce(xss, []T(nil), func(acc []T, xs []T) []T { return append(acc, xs...) }) }
+
+func Repeat[T any](v T, n int) []T {
+	out := make([]T, n)
+	for i := range out {
+		out[i] = v
+	}
+	return out
+}
+
+func Drain[T any](ch chan T) (out []T) {
+	close(ch)
+	for v := range ch {
+		out = append(out, v)
+	}
+	return
+}
+
+func Collect[T any](seq iter.Seq[T]) (out []T) {
+	for v := range seq {
+		out = append(out, v)
+	}
+	return
+}
+
+// ---- types ----
+
+type Pair[T, U any] struct {
+	First  T
+	Second U
+}
+
+func (p Pair[T, U]) Swap() Pair[U, T] { return Pair[U, T]{p.Second, p.First} }
+func (p *Pair[T, U]) SetFirst(v T)    { p.First = v }
+func (p Pair[T, U]) Both() (T, U)     { return p.First, p.Second }
+
+type Box[T any] struct {
+	v    T
+	xs   []T
+	m    map[string]T
+	f    func(T) T
+	next *Box[T]
+}
+
+func NewBox[T any](v T) *Box[T]  { return &Box[T]{v: v, m: map[string]T{}} }
+func (b Box[T]) Get() T          { return b.v }
+func (b *Box[T]) Set(v T)        { b.xs = append(b.xs, b.v); b.v = v }
+func (b *Box[T]) Put(k string, v T) *Box[T] { b.m[k] = v; return b }
+func (b *Box[T]) Lookup(k string) (T, bool) { v, ok := b.m[k]; return v, ok }
+func (b *Box[T]) Run() T {
+	if b.f == nil {
+		return b.v
+	}
+	return b.f(b.v)
+}
+func (b *Box[T]) Chain(v T) *Box[T] { b.next = NewBox(v); return b.next }
+func (b *Box[T]) Depth() int {
+	n := 0
+	for p := b; p != nil; p = p.next {
+		n++
+	}
+	return n
+}
+func (b Box[T]) History() []T { return b.xs }
+
+type Wrapper[T any] struct {
+	Box[T]
+	tag string
+}
+
+func (w Wrapper[T]) Tagged() string { return fmt.Sprint(w.tag, ":", w.Get()) }
+
+type Node[T any] struct {
+	val  T
+	next *Node[T]
+}
+
+type List[T any] struct {
+	head *Node[T]
+	n    int
+}
+
+func (l *List[T]) Push(v T) { l.head = &Node[T]{v, l.head}; l.n++ }
+func (l *List[T]) Len() int { return l.n }
+func (l *List[T]) All() (out []T) {
+	for n := l.head; n != nil; n = n.next {
+		out = append(out, n.val)
+	}
+	return
+}
+func (l *List[T]) Reverse() *List[T] {
+	r := &List[T]{}
+	for n := l.head; n != nil; n = n.next {
+		r.Push(n.val)
+	}
+	return r
+}
+func (l *List[T]) Iter() iter.Seq[T] {
+	return func(yield func(T) bool) {
+		for n := l.head; n != nil; n = n.next {
+			if !yield(n.val) {
+				return
+			}
+		}
+	}
+}
+func (l *List[T]) Indexed() iter.Seq2[int, T] {
+	return func(yield func(int, T) bool) {
+		i := 0
+		for n := l.head; n != nil; n = n.next {
+			if !yield(i, n.val) {
+				return
+			}
+			i++
+		}
+	}
+}
+
+type Stack[T any] struct{ xs []T }
+
+func (s *Stack[T]) Push(v T) { s.xs = append(s.xs, v) }
+func (s Stack[T]) Len() int  { return len(s.xs) }
+func (s *Stack[T]) Pop() (v T, ok bool) {
+	if len(s.xs) == 0 {
+		return
+	}
+	v, s.xs = s.xs[len(s.xs)-1], s.xs[:len(s.xs)-1]
+	return v, true
+}
+func (s Stack[T]) Peek() T { return s.xs[len(s.xs)-1] }
+
+type Set[K comparable] map[K]struct{}
+
+func (s Set[K]) Add(k K) bool {
+	_, had := s[k]
+	s[k] = struct{}{}
+	return !had
+}
+func (s Set[K]) Has(k K) bool { _, ok := s[k]; return ok }
+
+type Table[K comparable, V any] struct {
+	m    map[K]V
+	keys []K
+}
+
+func NewTable[K comparable, V any]() *Table[K, V] { return &Table[K, V]{m: map[K]V{}} }
+func (t *Table[K, V]) Put(k K, v V) {
+	if _, ok := t.m[k]; !ok {
+		t.keys = append(t.keys, k)
+	}
+	t.m[k] = v
+}
+func (t *Table[K, V]) Get(k K) (V, bool) { v, ok := t.m[k]; return v, ok }
+func (t *Table[K, V]) Or(k K, def V) V {
+	if v, ok := t.m[k]; ok {
+		return v
+	}
+	return def
+}
+func (t *Table[K, V]) Each(f func(K, V)) {
+	for _, k := range t.keys {
+		f(k, t.m[k])
+	}
+}
+func (t *Table[K, V]) Pairs() []Pair[K, V] {
+	var out []Pair[K, V]
+	t.Each(func(k K, v V) { out = append(out, PairOf(k, v)) })
+	return out
+}
+
+type Opt[T any] struct {
+	v  T
+	ok bool
+}
+
+func Some[T any](v T) Opt[T] { return Opt[T]{v, true} }
+func None[T any]() Opt[T]    { return Opt[T]{} }
+func (o Opt[T]) OrElse(d T) T {
+	if o.ok {
+		return o.v
+	}
+	return d
+}
+func (o Opt[T]) Then(f func(T) T) Opt[T] {
+	if !o.ok {
+		return o
+	}
+	return Some(f(o.v))
+}
+
+type Tree[T cmp.Ordered] struct {
+	left, right *Tree[T]
+	v           T
+}
+
+func (t *Tree[T]) Insert(v T) *Tree[T] {
+	if t == nil {
+		return &Tree[T]{v: v}
+	}
+	if v < t.v {
+		t.left = t.left.Insert(v)
+	} else {
+		t.right = t.right.Insert(v)
+	}
+	return t
+}
+func (t *Tree[T]) Walk(f func(T)) {
+	if t == nil {
+		return
+	}
+	t.left.Walk(f)
+	f(t.v)
+	t.right.Walk(f)
+}
+
+type Named[T Stringer] struct{ v T }
+
+func (n Named[T]) Label() string { return "<" + n.v.String() + ">" }
+
+type Num[T Number] struct{ v T }
+
+func (n Num[T]) Plus(o Num[T]) Num[T] { return Num[T]{n.v + o.v} }
+func (n *Num[T]) Inc()                { n.v++ }
+func (n Num[T]) As() float64          { return float64(n.v) }
+
+type Fn[T any] func(T) T
+
+func (f Fn[T]) Twice() Fn[T] { return func(v T) T { return f(f(v)) } }
+
+type Vec[T Number] []T
+
+func (v Vec[T]) Sum() T { return Sum(v...) }
+func (v Vec[T]) Map(f func(T) T) Vec[T] {
+	out := make(Vec[T], len(v))
+	for i, x := range v {
+		out[i] = f(x)
+	}
+	return out
+}
+
+type Dict[K comparable, V any] map[K]V
+
+func (d Dict[K, V]) Has(k K) bool { _, ok := d[k]; return ok }
+func (d Dict[K, V]) Size() int    { return len(d) }
+
+func show(id int, label string, f func() string) {
+	defer func() {
+		if e := recover(); e != nil {
+			fmt.Printf("%05d %s | PANIC %v\n", id, label, e)
+		}
+	}()
+	fmt.Printf("%05d %s | %s\n", id, label, f())
+}
+
+// ---- second batch ----
+
+type PW[T any] struct {
+	*Box[T]
+	n int
+}
+
+type Cfg struct {
+	s string
+	n int
+}
+
+func (c *Cfg) Set(s string) { c.s = s; c.n++ }
+
+type Flag struct{ on bool }
+
+func (f *Flag) Set(s string) { f.on = s != "" }
+
+type Setter[T any] interface {
+	*T
+	Set(string)
+}
+
+func Make[T any, PT Setter[T]](s string) T {
+	var v T
+	PT(&v).Set(s)
+	return v
+}
+
+func MakeAll[T any, PT Setter[T]](ss ...string) []T {
+	out := make([]T, len(ss))
+	for i, s := range ss {
+		p := PT(&out[i])
+		p.Set(s)
+	}
+	return out
+}
+
+type Eq[T any] interface{ Equal(T) bool }
+
+func (p Pt) Equal(o Pt) bool       { return p.X == o.X }
+func (m MyInt) Equal(o MyInt) bool { return m%2 == o%2 }
+func (p Pt) Less(o Pt) bool        { return p.X+p.Y < o.X+o.Y }
+func (m MyInt) Less(o MyInt) bool  { return m > o }
+
+func IndexEq[T Eq[T]](xs []T, v T) int {
+	for i, x := range xs {
+		if x.Equal(v) {
+			return i
+		}
+	}
+	return -1
+}
+
+type Lesser[T any] interface{ Less(T) bool }
+
+func SortL[T Lesser[T]](xs []T) []T {
+	out := slices.Clone(xs)
+	for i := 1; i < len(out); i++ {
+		for j := i; j > 0 && out[j].Less(out[j-1]); j-- {
+			out[j], out[j-1] = out[j-1], out[j]
+		}
+	}
+	return out
+}
+
+type Key interface {
+	comparable
+	String() string
+}
+
+func CountBy[K Key](xs []K) (string, int) {
+	m := map[K]int{}
+	var order []string
+	for _, x := range xs {
+		if m[x] == 0 {
+			order = append(order, x.String())
+		}
+		m[x]++
+	}
+	return strings.Join(order, ","), len(m)
+}
+
+type Chars interface{ ~string | ~[]byte }
+
+func Bytes[T Chars](v T) []byte  { return []byte(v) }
+func Text[T Chars](v T) string   { return string(v) }
+func CharAt[T Chars](v T, i int) byte { return v[i] }
+func Size[T Chars](v T) int      { return len(v) }
+func Cut[T Chars](v T, n int) T  { return v[:n] }
+
+type Ints interface {
+	~int | ~int8 | ~uint8 | ~int64
+}
+
+func Shl[T Ints](v T, n uint) T { return v << n }
+func Div[T Ints](a, b T) T      { return a / b }
+func Mod[T Ints](a, b T) T      { return a % b }
+func Neg[T Ints](a T) T         { return -a }
+func Fact[T Ints](n T) T {
+	if n <= 1 {
+		return 1
+	}
+	return n * Fact(n-1)
+}
+
+func IsNil[S ~[]E, E any](s S) bool { return s == nil }
+func Grow[S ~[]E, E any](s S, vs ...E) S {
+	t := append(s, vs...)
+	return t
+}
+func CopyInto[S ~[]E, E any](dst, src S) (S, int) { n := copy(dst, src); return dst, n }
+func Wipe[M ~map[K]V, K comparable, V any](m M) int { n := len(m); clear(m); return n - len(m) }
+
+type MyErr struct{ code int }
+
+func (e *MyErr) Error() string { return fmt.Sprintf("myerr %d", e.code) }
+
+type ValErr struct{ msg string }
+
+func (e ValErr) Error() string { return "valerr " + e.msg }
+
+func AsErr[T error](err error) (T, bool) {
+	var t T
+	ok := errors.As(err, &t)
+	return t, ok
+}
+
+type Twin[T any] = Pair[T, T]
+
+func MakeTwin[T any](v T) Twin[T] { return Twin[T]{v, v} }
+
+func Mutate[T any](p *T, v T) T {
+	old := *p
+	*p = v
+	return old
+}
+
+func CopyOf[T any](v T) (T, *T) { c := v; return c, &c }
+
+func Curry[A, B, C any](f func(A, B) C) func(A) func(B) C {
+	return func(a A) func(B) C { return func(b B) C { return f(a, b) } }
+}
+
+func Gen[T any](vs ...T) func() (T, bool) {
+	i := 0
+	return func() (v T, ok bool) {
+		if i >= len(vs) {
+			return
+		}
+		v, ok = vs[i], true
+		i++
+		return
+	}
+}
+
+func Either[T any](cond bool, a, b T) T {
+	if cond {
+		return a
+	}
+	return b
+}
+
+func Count[T any](seq iter.Seq[T]) (n int) {
+	for range seq {
+		n++
+	}
+	return
+}
+
+// ---- third batch ----
+
+type Deep struct {
+	in  Arr
+	tag [2]string
+}
+
+func Runes[T ~string](v T) []rune { return []rune(v) }
+func Rev[T ~string](v T) T {
+	r := []rune(v)
+	slices.Reverse(r)
+	return T(r)
+}
+func EachRune[T ~string](v T) (out []string) {
+	for i, r := range v {
+		out = append(out, fmt.Sprint(i, string(r)))
+	}
+	return
+}
+
+func Local[T any](v T) string {
+	type wrap struct {
+		v T
+		n int
+	}
+	type list []wrap
+	l := list{{v, 1}, {v, 2}}
+	return fmt.Sprintf("%+v %d", l, len(l))
+}
+
+func LocalIface[T Stringer](v T) string {
+	type named interface{ String() string }
+	var n named = v
+	return n.String()
+}
+
+func Consts[T Number]() (T, T, T) {
+	var x T = 1 << 3
+	y := T(100) / 8
+	z := x*2 + 1
+	return x, y, z
+}
+
+func Avg[T Number](xs ...T) float64 { return float64(Sum(xs...)) / float64(len(xs)) }
+
+type BinOp[T any] struct {
+	name string
+	f    func(T, T) T
+}
+
+func (o BinOp[T]) Fold(first T, rest ...T) T {
+	for _, r := range rest {
+		first = o.f(first, r)
+	}
+	return first
+}
+
+func TryRecv[T any](ch chan T) (v T, ok bool) {
+	select {
+	case v, ok = <-ch:
+	default:
+	}
+	return
+}
+
+func TrySend[T any](ch chan T, v T) bool {
+	select {
+	case ch <- v:
+		return true
+	default:
+		return false
+	}
+}

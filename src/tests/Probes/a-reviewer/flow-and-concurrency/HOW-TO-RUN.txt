@@ -1,0 +1,14 @@
+flow-and-concurrency: one program, 70 units, each under a watchdog. go1.txt is Go's output (go 1.26.12, three runs equal).
+
+Convert, build with twins for this one package, run with the scheduler on, compare:
+
+    go2cs -go2cspath <tree>/src . .                                   (in a copy of this folder; output directory is the second ".")
+    dotnet build <name>.csproj -c Debug -p:GoTwinsFor=<name>         (<name> is the .csproj the conversion wrote, without .csproj)
+    GO2CS_MN=1 GO2CS_MN_READING=1 ./bin/Debug/net10.0/<name> > mn.txt 2> mn-err.txt
+    diff go1.txt mn.txt                                               (strip \r first on Windows; equal means 70 of 70)
+
+Run it three times: the units are written so that Go's output is fixed, and a difference in any one run is a finding.
+mn-err.txt holds the scheduler's reading line (procs, parks, handoffs): parks above zero shows the twins really parked.
+The same binary without the two variables is the scheduler-off arm and must also equal go1.txt.
+-only=N runs one unit. Give each run a time limit (15 minutes is far more than it needs); a watchdog line in the output
+names a unit that hung.

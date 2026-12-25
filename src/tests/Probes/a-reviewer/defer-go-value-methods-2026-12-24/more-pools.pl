@@ -1,0 +1,21 @@
+# more constant expressions for each parameter type; read by dfgen4.pl after the first table
+push @{$pool{'byte'}}, "ci + 1", "cr + 1", "'a' + ci", "ci * 2", "(7)", "-(-1)", "1 << ci >> 10", "7 / 2", "('a' + 1)", "'a' + 'b' - 'a'", "^0 & 0x7f", "ci % 5", "+7", "c8 + 1", "1 + c8", "'z' - 1", "cf * 2", "7.5 - 0.5", "len(cs)", "'a' | 1";
+push @{$pool{'uint8'}}, "ci + 1", "'a' + 1", "1 << 3", "(9)";
+push @{$pool{'int'}}, "ci + 1", "'a' + 1", "1 << 3", "cr - 'a'", "len(cs) + 1";
+push @{$pool{'int64'}}, "ci + 1", "'a' + 1", "1 << 40 + 1", "cr * 2", "-(ci)", "cf * 2", "4.0 / 2";
+push @{$pool{'float32'}}, "ci + 1", "1 / 2.0", "cf * 2", "1 << 3", "'a' + 1", "(0.5)", "-cf", "ci / 5";
+push @{$pool{'float64'}}, "ci + 1", "1 / 2.0", "cf * 2", "'a' + 1.5", "ci + cf", "(2.5)", "ci / 5", "1 << 3 + 0.5";
+push @{$pool{'Str'}}, '"a" + "b" + "c"', '("a" + "b")', '"a" + cs', 'cs + cs', 'cst + "x"', '"x" + cst', '("lit")', '"a" + ("b" + "c")', 'cs', '`raw`', '`raw` + "b"';
+push @{$pool{'string'}}, '"a" + "b"', '"a" + cs', '("lit")', '"a" + "b" + "c"';
+push @{$pool{'any'}}, "'a' + 1", "ci + 1", "ci + cf", "cr + 1", '"a" + "b"', '"a" + cs', "1 << 3 + 0.5", "2.5 * 2", "1 + 2i", "(7)", "-(1)", "c8 + 1", "cst + \"x\"", "1 < 2", "!cb", "cb && true", "'a' + 1.0", "len(cs)", "Sec * 2", "7 / 2", "7 / 2.0";
+push @{$pool{'B'}}, "cb && true", "!true", "(true)", "1 < 2 || cb", "ci > 3", "cs == \"cs\"";
+push @{$pool{'rune'}}, "'a' + ci", "ci + 1", "cr + 1", "('r')", "1 << 3", "c8 + 0 - c8 + 'q' - 'q' + 65 - 65 + 'a' - 'a'" x 0, "'a' * 1", "-(-65)";
+push @{$pool{'uint16'}}, "ci + 1", "'a' + 1", "1 << 15 + 1", "cr * 2";
+push @{$pool{'Dur'}}, "ci * 1000", "ci + 1", "'a' + 1", "1 << 3", "Sec + 1", "2 * Sec + ci", "(5)", "-Sec";
+push @{$pool{'complex64'}}, "ci + 1", "ci + 2i", "'a' + 1", "cf * 2", "1 << 3";
+push @{$pool{'int8'}}, "ci + 1", "'a' + 1", "-(ci)", "1 << 3";
+push @{$pool{'int16'}}, "ci + 1", "'a' + 1", "cr * 2", "1 << 9";
+push @{$pool{'int32'}}, "ci + 1", "'a' + 1", "cr + 1", "1 << 3";
+push @{$pool{'uint32'}}, "ci + 1", "'a' + 1", "1 << 31 + 1", "cr * 2";
+push @{$pool{'uint64'}}, "ci + 1", "'a' + 1", "1 << 63 + 1", "cr * 2";
+1;

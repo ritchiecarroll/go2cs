@@ -1,0 +1,182 @@
+package main
+
+import (
+	"errors"
+	"fmt"
+	"math"
+	"strings"
+)
+
+type Name string
+type Flag bool
+type Num int
+type Small uint8
+type Tag string
+
+func (t Tag) String() string { return "tag:" + string(t) }
+
+type Names []Name
+type Ints []int
+type Flags []Flag
+type Strs []string
+type Nums []Num
+type Bytes []byte
+type Floats []float64
+type I64s []int64
+type U8s []Small
+type Row []string
+type Rows [][]string
+type M map[string]int
+type Ms []map[string]int
+type A [2]int
+type As [][2]int
+type St struct{ a int }
+type Sts []struct{ a int }
+type PI *int
+type Ps []*int
+type Ch chan int
+type Chs []chan int
+type F func() int
+type Fs []func() int
+type Anys []any
+type Errs []error
+type Strers []fmt.Stringer
+
+type MyErr struct{}
+
+func (*MyErr) Error() string { return "myerr" }
+
+const (
+	big   = 1 << 40
+	small = 7
+	fl    = 2.5
+	str   = "s"
+	ch    = 'x'
+)
+
+const kc Name = "k"
+const ni int8 = 3
+
+var trace []string
+
+func f(tag string, v int) int {
+	trace = append(trace, tag)
+	return v
+}
+
+func fs(tag string, v []int) []int {
+	trace = append(trace, tag)
+	return v
+}
+
+// d prints each value with its type.
+func d(vals ...any) string {
+	parts := make([]string, len(vals))
+	for i, v := range vals {
+		parts[i] = fmt.Sprintf("%v:%T", v, v)
+	}
+	return strings.Join(parts, " ")
+}
+
+func add[S ~[]E, E any](s S, v E) S           { return append(s, v) }
+func addOne[T ~int | ~int8 | ~uint8 | ~int64 | ~float64](s []T) []T { return append(s, 1, 2) }
+func addStr[S ~[]string](s S) S               { return append(s, "x", "") }
+func addKey[E ~string](s []E) []E             { return append(s, "k", "") }
+func addBool[E ~bool](s []E, n int) []E       { return append(s, n > 2, true) }
+func spread[S ~[]E, E any](s S, t S) S        { return append(s, t...) }
+func addNil[E any](s []*E) []*E               { return append(s, nil) }
+func addZero[E any](s []E) []E                { var z E; return append(s, z) }
+func anyOf(s Names) any                       { return append(s, "c") }
+func namesOf(s Names) Names                   { return append(s, "c", "") }
+
+type Stack[T any] []T
+
+func (s *Stack[T]) Push(v T) { *s = append(*s, v) }
+
+type List[T any] struct{ items []T }
+
+func (l *List[T]) Add(v ...T) { l.items = append(l.items, v...) }
+
+type Holder struct {
+	names Names
+	any   any
+	ints  []int
+}
+
+var _ = math.MaxInt8
+var _ = errors.New
+
+// Function literals with one, two and three results (units 53 and after).
+type F2 func() (int, error)
+type F2s []F2
+type P2s []func() (int, error)
+type FFs []func() (func() int, error)
+type F3s []func() (Name, func() int, error)
+type MkF func() (F, error)
+type MkFs []MkF
+
+type Box struct{ n int }
+
+func (b Box) Len() int                    { return b.n }
+func (b *Box) Pair() (int, error)         { return b.n, nil }
+func (b Box) Mk() (func() int, error)     { return b.Len, nil }
+func seven() int                          { return 7 }
+func two() (int, error)                   { return 2, nil }
+func mk() (func() int, error)             { return seven, nil }
+
+func r2(fs []func() (int, error)) string {
+	out := ""
+	for _, fn := range fs {
+		if fn == nil {
+			out += "nil;"
+			continue
+		}
+		n, err := fn()
+		out += fmt.Sprint(n, "/", err, ";")
+	}
+	return out
+}
+
+func rf(fs []func() (func() int, error)) string {
+	out := ""
+	for _, fn := range fs {
+		if fn == nil {
+			out += "nil;"
+			continue
+		}
+		g, err := fn()
+		if g == nil {
+			out += fmt.Sprint("nilfn/", err, ";")
+			continue
+		}
+		out += fmt.Sprint(g(), "/", err, ";")
+	}
+	return out
+}
+
+func r3(fs []func() (Name, func() int, error)) string {
+	out := ""
+	for _, fn := range fs {
+		if fn == nil {
+			out += "nil;"
+			continue
+		}
+		n, g, err := fn()
+		if g == nil {
+			out += fmt.Sprint("[", n, "]/nilfn/", err, ";")
+			continue
+		}
+		out += fmt.Sprint("[", n, "]/", g(), "/", err, ";")
+	}
+	return out
+}
+
+// The slice comes in as a parameter and every result of the literal has a type of its own (units 80 and after).
+func openAll(o FFs, n int, err error) FFs {
+	o = append(o, func() (func() int, error) { return func() int { return n }, err })
+	return o
+}
+
+func openPlain(o []func() (func() int, error), b Box, err error) []func() (func() int, error) {
+	return append(o, func() (func() int, error) { return b.Len, err }, func() (func() int, error) { return seven, err })
+}

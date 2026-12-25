@@ -1,0 +1,91 @@
+package main
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+)
+
+var _ = slices.Equal[[]int]
+var _ = strings.Repeat
+
+type P struct{ a, b int }
+
+func (p P) sum() int   { return p.a + p.b }
+func (p *P) psum() int { return p.a*2 + p.b }
+
+type Arr [2]int
+
+type Fn func() int
+
+func f1() int   { return 1 }
+func f11() int  { return 11 }
+func f100() int { return 100 }
+
+var i1, i2, i100 = 1, 11, 100
+
+var big []int
+var bigarr [300]int
+var bigp = &bigarr
+var bigs = strings.Repeat("abcdefghijklmnopqrstuvwxyz", 12)
+
+func init() {
+	for i := 0; i < 300; i++ {
+		big = append(big, i*1000)
+		bigarr[i] = i * 1000
+	}
+}
+
+func two(a, b int) string        { return fmt.Sprint(a, ",", b) }
+func three(a, b, c int) string   { return fmt.Sprint(a, ",", b, ",", c) }
+func ident[T any](v T) T         { return v }
+func ptr[T any](v T) *T          { return &v }
+func pair[T any](a, b T) string  { return fmt.Sprint(a, ";", b) }
+func tri[T any](a, b, c T) string { return fmt.Sprint(a, ";", b, ";", c) }
+func outs(a ...any) string       { return fmt.Sprint(a...) }
+func derefs(ps ...*int) string {
+	s := ""
+	for _, p := range ps {
+		s += fmt.Sprint(*p, " ")
+	}
+	return s
+}
+func calls(fs ...Fn) string {
+	s := ""
+	for _, f := range fs {
+		s += fmt.Sprint(f(), " ")
+	}
+	return s
+}
+func retTwo[T any](a, b T) (T, T) { return a, b }
+func anyTwo(a any, b any) string  { return fmt.Sprint(a, ";", b) }
+
+func show(id int, label string, f func() string) {
+	defer func() {
+		if e := recover(); e != nil {
+			fmt.Printf("%05d %s | PANIC %v\n", id, label, e)
+		}
+	}()
+	fmt.Printf("%05d %s | %s\n", id, label, f())
+}
+
+// helpers of the second table (calls with several results, comma-ok, select, range, method values)
+func pass2(a, b int) (int, int)   { return a, b }
+func pass2any(a, b int) (any, any) { return a, b }
+func anyOf(a, b int) any          { return a + b }
+func chOf(a, b int) chan int {
+	c := make(chan int, 1)
+	c <- a + b
+	return c
+}
+func pick(c chan int, _ int) chan int { return c }
+func mk(a, b int) []int             { return []int{a, b} }
+
+var mm4 = map[int]int{1: 7, 11: 8, 100: 9, 101: 10, 111: 12}
+
+type G struct{ v int }
+
+func (g G) get() int      { return g.v }
+func (g *G) pget() int    { return g.v * 2 }
+func (g G) rec(o *[]any)  { *o = append(*o, g.v) }
+func gOf(v int) G         { return G{v} }

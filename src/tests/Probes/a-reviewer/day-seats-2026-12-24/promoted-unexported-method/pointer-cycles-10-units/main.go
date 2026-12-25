@@ -1,0 +1,70 @@
+// An unexported method of another package promoted from an embedded interface, with pointer cycles between the embeds.
+package main
+
+import (
+	"fmt"
+
+	"pp4/lib"
+)
+
+type (
+	cycA struct {
+		*cycB
+		lib.HoldsLocker
+		lib.HoldsTitler
+	}
+	cycB struct{ *cycA }
+
+	pair1 struct {
+		*pair2
+		lib.Locker
+	}
+	pair2 struct {
+		*pair1
+		lib.Titler
+	}
+
+	self struct {
+		*self
+		lib.HoldsSealer
+	}
+
+	ring1 struct{ *ring2 }
+	ring2 struct{ *ring3 }
+	ring3 struct {
+		*ring1
+		lib.Sealed
+	}
+)
+
+func both(label string, v, p any) {
+	fmt.Println(label+":", lib.Ask(v), "|", lib.Ask(p))
+}
+
+func main() {
+	d, o := lib.Door{N: "d"}, lib.Door{N: "o"}
+	a := &cycA{nil, lib.HoldsLocker{Locker: o}, lib.HoldsTitler{Titler: d}}
+	b := &cycB{a}
+	a.cycB = b
+	both("01 cycA", *a, a)
+	both("02 cycB", *b, b)
+	p1 := &pair1{nil, o}
+	p2 := &pair2{p1, d}
+	p1.pair2 = p2
+	both("03 pair1", *p1, p1)
+	both("04 pair2", *p2, p2)
+	s := &self{nil, lib.HoldsSealer{Sealer: d}}
+	s.self = s
+	both("05 self", *s, s)
+	r3 := &ring3{nil, lib.CountingMark{}}
+	r2 := &ring2{r3}
+	r1 := &ring1{r2}
+	r3.ring1 = r1
+	both("09 ring1", *r1, r1)
+	both("10 ring3", *r3, r3)
+	var zb cycB
+	var zr ring1
+	both("11 cycB, a nil pointer", zb, &zb)
+	both("13 ring1, a nil pointer", zr, &zr)
+	fmt.Println("14 static:", lib.Use(a), "|", lib.Use(b), "|", lib.Use(*p1), "|", lib.Use(p2), "|", lib.Seal(s), "|", lib.IsSealed(r1))
+}

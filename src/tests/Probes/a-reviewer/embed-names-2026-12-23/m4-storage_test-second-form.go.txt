@@ -1,0 +1,29 @@
+package storage
+
+import "testing"
+
+type storage struct{ k int }
+
+type m4 struct{ y int }
+
+type gen[T any] struct{ g T }
+
+type wrap struct {
+	*registry
+	storage
+	*m4
+	gen[int]
+}
+
+type held struct {
+	registry
+	m4
+}
+
+func TestWrap(t *testing.T) {
+	w := wrap{&registry{4}, storage{5}, &m4{1}, gen[int]{2}}
+	h := held{registry{6}, m4{3}}
+	if got := w.limit + w.k + w.y + w.g + h.limit + h.y; got != 21 {
+		t.Fatalf("got %d", got)
+	}
+}

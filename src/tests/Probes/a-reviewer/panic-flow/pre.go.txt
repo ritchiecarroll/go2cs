@@ -1,0 +1,113 @@
+package main
+
+import (
+	"errors"
+	"fmt"
+	"reflect"
+	"regexp"
+	"runtime"
+	"strings"
+	"sync"
+	"time"
+)
+
+var _ = reflect.ValueOf
+var _ = regexp.MustCompile
+var _ = strings.Repeat
+var _ sync.Mutex
+var _ = time.Second
+
+var errBase = errors.New("base")
+
+type myErr struct{ code int }
+
+func (e myErr) Error() string { return fmt.Sprint("myErr ", e.code) }
+
+type ptrErr struct{ msg string }
+
+func (e *ptrErr) Error() string { return "ptrErr " + e.msg }
+
+type str5 int
+
+func (s str5) String() string { return fmt.Sprint("str5(", int(s), ")") }
+
+type P struct{ a, b int }
+
+func idx(n int) int { return n }
+
+// desc prints a recovered value: its type apart, so that a difference in a type's name alone can be told from one in the value.
+func desc(r any) string {
+	if r == nil {
+		return "nil"
+	}
+	s := fmt.Sprintf("T=%T V=%v", r, r)
+	if err, ok := r.(error); ok {
+		var re runtime.Error
+		s += fmt.Sprint(" err is=", errors.Is(err, errBase), " as=", errors.As(err, &re))
+		if re != nil {
+			s += " rt=" + re.Error()
+		}
+		var me myErr
+		if errors.As(err, &me) {
+			s += fmt.Sprint(" myErr=", me.code)
+		}
+		var pn *runtime.PanicNilError
+		if errors.As(err, &pn) {
+			s += " panicnil"
+		}
+	}
+	if _, ok := r.(runtime.Error); ok {
+		s += " isRuntimeError"
+	}
+	if st, ok := r.(fmt.Stringer); ok {
+		s += " stringer=" + st.String()
+	}
+	switch v := r.(type) {
+	case string:
+		s += fmt.Sprint(" eq=", v == "boom")
+	case int:
+		s += fmt.Sprint(" eq=", v == 42)
+	case P:
+		s += fmt.Sprint(" eq=", v == P{1, 2})
+	}
+	return s
+}
+
+func helperRecover() any { return recover() }
+
+type rec struct{ got any }
+
+func (r *rec) run() { r.got = recover() }
+
+type recV struct{ p *rec }
+
+func (r recV) run() { r.p.got = recover() }
+
+type outerRec struct {
+	name string
+	rec
+}
+
+type outerPtr struct {
+	*rec
+	n int
+}
+
+type runner interface{ run() }
+
+func recTo(got *any) { *got = recover() }
+
+func recG[T any](got *any, tag T) { *got = recover(); _ = tag }
+
+func call1(f func()) { call2(f) }
+func call2(f func()) { call3(f) }
+func call3(f func()) { f() }
+
+func show(id int, label string, f func() string) {
+	defer func() {
+		if e := recover(); e != nil {
+			fmt.Printf("%05d %s | ESCAPED %s\n", id, label, desc(e))
+		}
+	}()
+	fmt.Printf("%05d %s | %s\n", id, label, f())
+}

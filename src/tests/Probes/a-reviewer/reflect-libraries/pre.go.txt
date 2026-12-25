@@ -1,0 +1,291 @@
+package main
+
+import (
+	"bytes"
+	"cmp"
+	"encoding/gob"
+	"encoding/json"
+	"encoding/xml"
+	"errors"
+	"fmt"
+	"maps"
+	"math"
+	"net/netip"
+	"reflect"
+	"slices"
+	"sort"
+	"strconv"
+	"strings"
+	"text/template"
+	"time"
+)
+
+var (
+	_ = cmp.Compare[int]
+	_ = errors.New
+	_ = math.Pi
+	_ = netip.Addr{}
+	_ = maps.Keys[map[int]int]
+	_ = slices.Sort[[]int]
+	_ = sort.Ints
+	_ = xml.Header
+	_ = template.HTMLEscapeString
+	_ bytes.Buffer
+	_ time.Duration
+)
+
+// ---- fixed leaf types ----
+
+type Level int
+
+func (l Level) MarshalText() ([]byte, error) { return []byte("L" + strconv.Itoa(int(l))), nil }
+func (l *Level) UnmarshalText(b []byte) error {
+	n, err := strconv.Atoi(strings.TrimPrefix(string(b), "L"))
+	*l = Level(n)
+	return err
+}
+
+type Name string
+type Flag bool
+type Ratio float64
+type Small int8
+type Big uint64
+type Blob []byte
+type Tags []string
+type Dict map[string]int
+
+type StrV int
+
+func (s StrV) String() string { return "strv" + strconv.Itoa(int(s)) }
+
+type StrP struct{ X int }
+
+func (s *StrP) String() string {
+	if s == nil {
+		return "nilstrp"
+	}
+	return "strp" + strconv.Itoa(s.X)
+}
+
+type ErrV struct{ Code int }
+
+func (e ErrV) Error() string { return "errv " + strconv.Itoa(e.Code) }
+
+type ErrP struct{ Msg string }
+
+func (e *ErrP) Error() string { return "errp " + e.Msg }
+
+type TextV struct{ A, B int }
+
+func (t TextV) MarshalText() ([]byte, error) { return []byte(fmt.Sprintf("%d:%d", t.A, t.B)), nil }
+func (t *TextV) UnmarshalText(b []byte) error {
+	_, err := fmt.Sscanf(string(b), "%d:%d", &t.A, &t.B)
+	return err
+}
+
+type TextP struct{ S string }
+
+func (t *TextP) MarshalText() ([]byte, error) {
+	if t == nil {
+		return []byte("tp:<nil>"), nil
+	}
+	return []byte("tp:" + t.S), nil
+}
+func (t *TextP) UnmarshalText(b []byte) error  { t.S = strings.TrimPrefix(string(b), "tp:"); return nil }
+
+type JSONV struct{ N int }
+
+func (j JSONV) MarshalJSON() ([]byte, error) {
+	return []byte(fmt.Sprintf(`{"n":%d,"twice":%d}`, j.N, 2*j.N)), nil
+}
+func (j *JSONV) UnmarshalJSON(b []byte) error {
+	var aux struct {
+		N int `json:"n"`
+	}
+	if err := json.Unmarshal(b, &aux); err != nil {
+		return err
+	}
+	j.N = aux.N
+	return nil
+}
+
+type JSONP struct{ N int }
+
+func (j *JSONP) MarshalJSON() ([]byte, error) { return []byte(`"jsonp-` + strconv.Itoa(j.N) + `"`), nil }
+
+type JSONErr struct{ N int }
+
+func (j JSONErr) MarshalJSON() ([]byte, error) {
+	if j.N < 0 {
+		return nil, errors.New("negative")
+	}
+	return []byte(strconv.Itoa(j.N)), nil
+}
+
+type GobV struct{ a, b int }
+
+func (g GobV) GobEncode() ([]byte, error) { return []byte{byte(g.a), byte(g.b)}, nil }
+func (g *GobV) GobDecode(b []byte) error {
+	if len(b) != 2 {
+		return errors.New("gobv: bad length")
+	}
+	g.a, g.b = int(b[0]), int(b[1])
+	return nil
+}
+
+type GobP struct{ s string }
+
+func (g *GobP) GobEncode() ([]byte, error) {
+	if g == nil {
+		return []byte("gp:<nil>"), nil
+	}
+	return []byte("gp:" + g.s), nil
+}
+func (g *GobP) GobDecode(b []byte) error  { g.s = strings.TrimPrefix(string(b), "gp:"); return nil }
+
+// ---- generic structs ----
+
+type G1[T any] struct {
+	V  T            `json:"v"`
+	Vs []T          `json:"vs,omitempty"`
+	M  map[string]T `xml:"-"`
+	P  *T
+}
+
+func (g G1[T]) Count() int { return len(g.Vs) + len(g.M) }
+
+type G2[K comparable, V any] struct {
+	Key   K
+	Val   V
+	ByKey map[K]V `xml:"-"`
+	next  *G2[K, V]
+}
+
+func init() {
+	gob.Register(StrV(0))
+	gob.Register(&StrP{})
+	gob.Register(ErrV{})
+	gob.Register(&ErrP{})
+	gob.Register(TextV{})
+	gob.Register([]any(nil))
+	gob.Register(map[string]any(nil))
+}
+
+func ptr[T any](v T) *T { return &v }
+
+// dump prints a value through reflect without addresses: pointers are followed, map keys are sorted.
+func dump(x any) string {
+	var sb strings.Builder
+	dumpValue(&sb, reflect.ValueOf(x), 0)
+	return sb.String()
+}
+
+func dumpValue(sb *strings.Builder, v reflect.Value, depth int) {
+	if !v.IsValid() {
+		sb.WriteString("<invalid>")
+		return
+	}
+	if depth > 9 {
+		sb.WriteString("...")
+		return
+	}
+	switch v.Kind() {
+	case reflect.Bool:
+		sb.WriteString(strconv.FormatBool(v.Bool()))
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		sb.WriteString(strconv.FormatInt(v.Int(), 10))
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64, reflect.Uintptr:
+		sb.WriteString(strconv.FormatUint(v.Uint(), 10))
+	case reflect.Float32, reflect.Float64:
+		sb.WriteString(strconv.FormatFloat(v.Float(), 'g', -1, 64))
+	case reflect.Complex64, reflect.Complex128:
+		sb.WriteString(strconv.FormatComplex(v.Complex(), 'g', -1, 128))
+	case reflect.String:
+		sb.WriteString(strconv.Quote(v.String()))
+	case reflect.Pointer:
+		if v.IsNil() {
+			sb.WriteString("nil")
+			return
+		}
+		sb.WriteString("&")
+		dumpValue(sb, v.Elem(), depth+1)
+	case reflect.Interface:
+		if v.IsNil() {
+			sb.WriteString("nil")
+			return
+		}
+		sb.WriteString("(" + v.Elem().Type().String() + ")")
+		dumpValue(sb, v.Elem(), depth+1)
+	case reflect.Slice, reflect.Array:
+		if v.Kind() == reflect.Slice && v.IsNil() {
+			sb.WriteString("nil[]")
+			return
+		}
+		sb.WriteString("[")
+		for i := 0; i < v.Len(); i++ {
+			if i > 0 {
+				sb.WriteString(" ")
+			}
+			dumpValue(sb, v.Index(i), depth+1)
+		}
+		sb.WriteString("]")
+	case reflect.Map:
+		if v.IsNil() {
+			sb.WriteString("nil{}")
+			return
+		}
+		type entry struct{ k, v string }
+		var es []entry
+		for it := v.MapRange(); it.Next(); {
+			var kb, vb strings.Builder
+			dumpValue(&kb, it.Key(), depth+1)
+			dumpValue(&vb, it.Value(), depth+1)
+			es = append(es, entry{kb.String(), vb.String()})
+		}
+		sort.Slice(es, func(i, j int) bool {
+			if es[i].k != es[j].k {
+				return es[i].k < es[j].k
+			}
+			return es[i].v < es[j].v
+		})
+		sb.WriteString("{")
+		for i, e := range es {
+			if i > 0 {
+				sb.WriteString(" ")
+			}
+			sb.WriteString(e.k + ":" + e.v)
+		}
+		sb.WriteString("}")
+	case reflect.Struct:
+		t := v.Type()
+		if t.PkgPath() != "main" && t.Name() != "" {
+			if v.CanInterface() {
+				fmt.Fprintf(sb, "%s(%v)", t.String(), v.Interface())
+			} else {
+				sb.WriteString(t.String() + "(unexported)")
+			}
+			return
+		}
+		sb.WriteString(t.Name() + "{")
+		for i := 0; i < v.NumField(); i++ {
+			if i > 0 {
+				sb.WriteString(" ")
+			}
+			sb.WriteString(t.Field(i).Name + ":")
+			dumpValue(sb, v.Field(i), depth+1)
+		}
+		sb.WriteString("}")
+	default:
+		sb.WriteString("?" + v.Kind().String())
+	}
+}
+
+func show(id int, label string, f func() string) {
+	defer func() {
+		if e := recover(); e != nil {
+			fmt.Printf("%05d %s | PANIC %v\n", id, label, e)
+		}
+	}()
+	s := strings.ReplaceAll(strings.ReplaceAll(f(), "\n", "\\n"), "\r", "\\r")
+	fmt.Printf("%05d %s | %s\n", id, label, s)
+}

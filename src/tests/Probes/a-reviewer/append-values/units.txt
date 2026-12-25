@@ -1,0 +1,528 @@
+### defined string slice, literal
+names := Names{"a"}
+names = append(names, "c")
+return d(names, names[1], len(names))
+### defined string slice, empty and several
+names := Names{"a"}
+names = append(names, "", "b", "c"+"d", ("p"), str, kc, str+"t")
+return d(names, len(names))
+### defined string slice, into an interface
+var e any = append(Names{"a"}, "c")
+return d(e, anyOf(Names{"z"}), namesOf(nil))
+### defined int slice, constant expressions
+ints := Ints{1}
+ints = append(ints, 1+2, small, small*2, big, 'a', 1<<10, -1, 2.0)
+return d(ints, ints[4])
+### defined bool slice, comparisons
+x, y := 3, 4
+flags := Flags{true}
+flags = append(flags, x > 2, true, !(x > 5), x == y && x < y, x != y || x > 9, !(x > y))
+return d(flags, flags[1])
+### unnamed bool slice, comparisons
+x, y := 3, 4
+bs := append([]bool{}, x > 2, false, x == y, !(x < y))
+fs2 := append([]Flag{}, x > 2, false, x == y)
+return d(bs, fs2, fs2[0])
+### plain string slice, empty literal
+strs := Strs{"a"}
+strs = append(strs, "")
+strs = append(strs, "b", "")
+plain := append([]string{}, "", "q", "", "a"+"b", ("p"), str)
+return d(strs, len(strs), plain, len(plain))
+### slice of a defined string, unnamed
+ns := []Name{"a"}
+ns = append(ns, "b", "", "c"+"d", ("p"), str, kc)
+return d(ns, len(ns), ns[1])
+### defined numbers
+nums := Nums{1}
+nums = append(nums, 2, small, 1+2, 'a')
+u8 := U8s{1}
+u8 = append(u8, 2, small, 255, 'a', 1<<7)
+return d(nums, nums[1], u8, u8[3])
+### narrow kinds, unnamed
+i8 := append([]int8{}, 1, -128, 127, ni, small, 'a')
+i16 := append([]int16{}, 1, -32768, small, 1<<14)
+u8 := append([]uint8{}, 0, 255, small, 'z', 1<<7)
+u16 := append([]uint16{}, 65535, small, 'z')
+return d(i8, i16, u8, u16, i8[1], u8[1])
+### unsigned kinds, unnamed
+u := append([]uint{}, 1, small, big, 1<<63, 0xFFFFFFFF)
+u32 := append([]uint32{}, 1, small, 1<<31, math.MaxUint32)
+u64 := append([]uint64{}, 1, small, big, 1<<63, 18446744073709551615)
+up := append([]uintptr{}, 1, small, big, 0xFFFFFFFF)
+return d(u, u32, u64, up, u64[4])
+### signed kinds, unnamed
+i32 := append([]int32{}, 1, 'a', small, -1, 1<<30, math.MaxInt32, 2.0)
+i64 := append([]int64{}, 1, small, big, -1, 1<<62, math.MinInt64, 'a')
+i64d := append(I64s{}, 1, small, big, -1)
+in := append([]int{}, 1, small, big, -1, 'a', 2.0, math.MaxInt64)
+return d(i32, i64, i64d, in, i64[2])
+### floats and complex
+f64 := append([]float64{}, 1, 2.5, small, fl, big, 1/2.0, 1<<3, 'a', 1e300)
+f32 := append([]float32{}, 0.1, 1, small, fl, 1<<24+1)
+fd := append(Floats{}, 1, fl, small)
+cs := append([]complex128{}, 1, 2i, 1.5, small, fl+1i)
+return d(f64, f32, fd, cs, f32[0])
+### runes and bytes
+rs := append([]rune{}, 'a', 98, ch, 0x1F600, 1<<4)
+bs := append([]byte{}, 'a', 98, 0x41, small, "s"[0])
+by := append(Bytes{}, 'a', 98, small)
+return d(rs, bs, by, string(rs), string(bs), string(by))
+### bytes from a string
+bs := append([]byte("ab"), "cd"...)
+by := append(Bytes("ab"), "cd"...)
+var s = "xyz"
+bn := append([]byte(nil), s...)
+return d(bs, by, bn, string(bs), string(by), string(bn), string(append([]byte("ab"), 'c')), string(append([]rune("ab"), 'c')))
+### shift with a variable count
+n := 7
+ints := append(Ints{}, 1<<(n&7), (1<<(n&15))*1000000)
+plain := append([]int{}, 1<<(n&7), (1<<(n&15))*1000000)
+anys := append([]any{}, 1<<(n&7))
+i64 := append([]int64{}, 1<<(n+33))
+return d(ints, plain, anys, anys[0], i64)
+### interface elements, every kind
+x := 3
+n := 7
+var np *int
+anys := append([]any{}, 1, "a", nil, 1.5, 'c', true, x > 2, Name("n"), np, []int(nil), big, 1<<(n&7), small, fl, str, ch, kc, ni)
+res := ""
+for _, v := range anys {
+	res += fmt.Sprintf("%v:%T ", v, v)
+}
+return res
+### defined interface slice, every kind
+x := 3
+anys := Anys{0}
+anys = append(anys, 1, "a", nil, 1.5, 'c', true, x > 2, Name("n"), big, small, str, kc)
+res := ""
+for _, v := range anys {
+	res += fmt.Sprintf("%v:%T ", v, v)
+}
+return res
+### errors, nil and typed nil
+var typed *MyErr
+var none error
+errs := append([]error{}, nil, errors.New("e"), typed, none, &MyErr{})
+de := append(Errs{}, nil, errors.New("e"), typed, none)
+return d(len(errs), errs[0] == nil, errs[1] == nil, errs[2] == nil, errs[3] == nil, errs[4] == nil, len(de), de[0] == nil, de[2] == nil, de[3] == nil)
+### stringers
+ss := append([]fmt.Stringer{}, Tag("a"), nil)
+ds := append(Strers{}, Tag("b"), nil)
+return d(ss[0], ss[1] == nil, ds[0], ds[1] == nil, len(ds))
+### rows: a defined slice into its unnamed element shares
+row := Row{"a", "b"}
+rows := Rows{}
+rows = append(rows, row, Row{"c"}, []string{"d"})
+row[0] = "changed"
+rows[0][1] = "also"
+return d(rows, row, len(rows))
+### rows: nil stays nil
+var none Row
+rows := append(Rows{}, none, nil, Row{}, Row(nil))
+return d(len(rows), rows[0] == nil, rows[1] == nil, rows[2] == nil, rows[3] == nil, rows)
+### maps: a defined map into its unnamed element shares
+m := M{"a": 1}
+var none M
+ms := append(Ms{}, m, none, nil, M{"z": 26}, map[string]int{"y": 25})
+m["b"] = 2
+ms[0]["c"] = 3
+return d(len(ms[0]), len(m), ms[1] == nil, ms[2] == nil, ms[3], ms[4])
+### arrays: a defined array into its unnamed element copies
+a := A{1, 2}
+as := append(As{}, a, A{3, 4}, [2]int{5, 6})
+a[0] = 9
+as[0][1] = 8
+return d(as, a)
+### structs: a defined struct into its unnamed element copies
+s := St{1}
+sts := append(Sts{}, s, St{2}, struct{ a int }{3})
+s.a = 9
+sts[0].a = 8
+return d(sts, s)
+### pointers: a defined pointer keeps its identity
+x := 1
+p := PI(&x)
+var none PI
+ps := append(Ps{}, p, none, nil, &x)
+*ps[0] = 5
+return d(x, ps[0] == &x, ps[1] == nil, ps[2] == nil, ps[3] == ps[0], len(ps))
+### channels: a defined channel keeps its identity
+c := make(Ch, 1)
+var none Ch
+chs := append(Chs{}, c, none, nil, make(chan int))
+chs[0] <- 4
+return d(<-c, chs[0] == (chan int)(c), chs[1] == nil, chs[2] == nil, len(chs))
+### funcs: literals, values and nil
+one := func() int { return 1 }
+var named F = func() int { return 2 }
+var none F
+var plain func() int
+fns := append(Fs{}, func() int { return 3 }, one, named, none, plain, nil)
+return d(fns[0](), fns[1](), fns[2](), fns[3] == nil, fns[4] == nil, fns[5] == nil, len(fns))
+### funcs, unnamed slice
+var named F = func() int { return 2 }
+var none F
+fns := append([]func() int{}, func() int { return 3 }, named, none, nil)
+return d(fns[0](), fns[1](), fns[2] == nil, fns[3] == nil)
+### shares the array below capacity, defined
+a := make(Ints, 2, 4)
+b := append(a, 1+2)
+c := append(a, 7)
+return d(b, c, b[2], len(a), cap(b))
+### shares the array below capacity, defined strings
+a := make(Names, 1, 4)
+b := append(a, "x")
+c := append(a, "y")
+c[0] = "first"
+return d(a, b, c)
+### grows past capacity, defined
+a := Ints{1, 2}
+b := append(a, small)
+b[0] = 9
+return d(a, b, cap(a) < cap(b))
+### nil and empty results
+var none Names
+var ni2 Ints
+r1 := append(none)
+r2 := append(none, none...)
+r3 := append(Names{})
+r4 := append(ni2, []int{}...)
+r5 := append([]int(nil))
+r6 := append(none, "a")[:0]
+return d(r1 == nil, r2 == nil, r3 == nil, r4 == nil, r5 == nil, r6 == nil, len(r3))
+### spread of defined and unnamed
+names := Names{"a"}
+other := Names{"b", "c"}
+plain := []Name{"d"}
+r1 := append(names, other...)
+r2 := append(names, plain...)
+r3 := append(plain, names...)
+r4 := append([]Name(nil), names...)
+r5 := append(Names(nil), plain...)
+return d(r1, r2, r3, r4, r5)
+### append to itself and the delete idiom
+s := Ints{1, 2, 3, 4}
+s = append(s, s...)
+t := Ints{1, 2, 3, 4, 5}
+t = append(t[:1], t[2:]...)
+u := []int{1, 2, 3}
+u = append(u[:0], u[1:]...)
+return d(s, t, len(t), u)
+### a value read while the slice grows
+s := Ints{5}
+s = append(s, len(s), s[0], cap(s))
+s = append(s, s[len(s)-1]+1)
+return d(s)
+### order of the values
+trace = nil
+s := append(Ints{}, f("a", 1), f("b", 2), 1+2, f("c", 4))
+t := append(fs("x", []int{0}), fs("y", []int{1})...)
+return d(s, t, trace)
+### the result in an index, a length, a range
+total := 0
+for _, v := range append(Ints{1}, 2, small) {
+	total += v
+}
+return d(append(Names{"a"}, "b")[1], len(append(Strs{}, "", "")), total, cap(append(Bytes(nil), 'a')) > 0)
+### the result as an argument and a field
+h := Holder{names: append(Names{}, "f", ""), any: append(Ints{}, 1+2), ints: append([]int(nil), small)}
+return d(h.names, h.any, h.ints, fmt.Sprint(append(Names{"a"}, "b")), strings.Join(append(Strs{"a"}, "b", ""), "-"))
+### the result keeps the defined type
+return fmt.Sprintf("%T %T %T %T %T %T", append(Names{}, "a"), append(Ints{}, 1), append(Flags{}, true), append(Rows{}, Row{}), append(Anys{}, 1), append(Fs{}, nil))
+### generic: element of the caller
+r1 := add(Names{"a"}, "b")
+r2 := add(Ints{1}, 2)
+r3 := add([]any{1}, nil)
+r4 := add(Rows{}, []string{"r"})
+r5 := add([]float64{}, 1)
+return d(r1, r2, r3, len(r3), r4, r5)
+### generic: constants into a type parameter
+return d(addOne([]int{0}), addOne([]int8{0}), addOne([]uint8{0}), addOne([]int64{0}), addOne([]float64{0}), addOne([]Num{0}))
+### generic: strings and bools into a type parameter
+return d(addStr(Strs{"a"}), addStr([]string{}), addKey([]Name{"a"}), addKey([]string{}), addBool([]Flag{}, 3), addBool([]bool{}, 1), len(addStr(Strs(nil))))
+### generic: spread, nil and zero
+x := 1
+r1 := spread(Names{"a"}, Names{"b"})
+r2 := addNil([]*int{&x})
+r3 := addZero([]Row{{"a"}})
+r4 := addZero([]error{})
+r5 := addZero(Names{})
+return d(r1, len(r2), r2[1] == nil, len(r3), r3[1] == nil, r4[0] == nil, r5, len(r5))
+### generic types
+var st Stack[Name]
+st.Push("a")
+st.Push("")
+var si Stack[int]
+si.Push(1 + 2)
+var sa Stack[any]
+sa.Push(nil)
+sa.Push(1)
+l := &List[Name]{}
+l.Add("x", str)
+l.Add()
+li := &List[uint8]{}
+li.Add(1, small, 'a')
+return d(st, len(st), si, sa, len(sa), sa[0] == nil, l.items, li.items)
+### typed constants and conversions
+i8 := append([]int8{}, ni, int8(4), 5)
+names := append(Names{}, kc, Name("n"), Name(str))
+nums := append(Nums{}, Num(1), 2, Num(small))
+return d(i8, names, nums)
+### mixed kinds beside each other
+is := append([]int{}, 1, 2.0, 'c', small, 1<<3)
+fl2 := append([]float64{}, 1, 2.5, 'c', small)
+st := append([]string{}, "a", str, "", str+"b")
+bl := append([]bool{}, true, 1 < 2, false)
+return d(is, fl2, st, bl)
+### nested appends
+s := append(append(Names{"a"}, "b"), append(Names{}, "c", "")...)
+t := append(append([]int{}, 1), append([]int{2}, 1+2)...)
+return d(s, len(s), t)
+### a slice of slices of a defined element
+grid := [][]Name{{"a"}}
+grid = append(grid, []Name{"b"}, Names{"c"}, nil)
+grid[0] = append(grid[0], "z", "")
+return d(grid, len(grid), grid[3] == nil, len(grid[0]))
+### map values and struct fields that are slices
+m := map[string]Names{}
+m["k"] = append(m["k"], "a", "")
+m["k"] = append(m["k"], "b")
+type box struct{ flags Flags }
+b := box{}
+x := 3
+b.flags = append(b.flags, x > 2, false)
+return d(m, len(m["k"]), b.flags)
+### through a pointer and in a closure
+names := Names{}
+p := &names
+*p = append(*p, "a", "")
+grow := func() { names = append(names, "c") }
+grow()
+return d(names, len(*p))
+### generic type, variadic method, an empty literal for a defined string
+l := &List[Name]{}
+l.Add("x", "", str)
+return d(l.items, len(l.items))
+### func literals, two results, defined slice of an unnamed func type
+fns := append(P2s{}, func() (int, error) { return 1, nil }, func() (int, error) { return 0, errors.New("e") }, nil, two)
+return d(r2(fns), len(fns), fns[2] == nil)
+### func literals, two results, plain slice
+fns := append([]func() (int, error){}, func() (int, error) { return 1 + 2, nil }, two, nil)
+fns = append(fns, func() (n int, err error) { n = small; return })
+return d(r2(fns), len(fns))
+### func literals, two results, slice of a defined func type
+var none F2
+fns := append(F2s{}, func() (int, error) { return 4, nil }, none, two, F2(two))
+acc := ""
+for _, fn := range fns { if fn == nil { acc += "nil;"; continue }; n, err := fn(); acc += fmt.Sprint(n, "/", err, ";") }
+return d(acc, len(fns))
+### a func literal that returns a func beside an error, defined slice
+fns := append(FFs{}, func() (func() int, error) { return func() int { return 7 }, nil }, func() (func() int, error) { return nil, errors.New("none") }, mk)
+return d(rf(fns), len(fns))
+### a func literal that returns a func beside an error, plain slice
+fns := append([]func() (func() int, error){}, func() (func() int, error) { return func() int { return 8 }, nil }, mk, nil)
+return d(rf(fns), len(fns))
+### the returned func is a declared function, a method value, a variable, a named func
+b := Box{5}
+var named F = func() int { return 2 }
+loc := func() int { return 3 }
+fns := append(FFs{}, func() (func() int, error) { return seven, nil }, func() (func() int, error) { return b.Len, nil }, func() (func() int, error) { return loc, nil }, func() (func() int, error) { return named, nil }, b.Mk)
+return d(rf(fns), len(fns))
+### a func literal that returns a named func type beside an error, defined slice
+fns := append(MkFs{}, func() (F, error) { return func() int { return 9 }, nil }, func() (F, error) { return seven, nil }, func() (F, error) { return nil, errors.New("x") })
+acc := ""
+for _, fn := range fns { g, err := fn(); if g == nil { acc += fmt.Sprint("nil/", err, ";"); continue }; acc += fmt.Sprint(g(), "/", err, ";") }
+return d(acc)
+### a func literal that returns a named func type beside an error, plain slice
+fns := append([]func() (F, error){}, func() (F, error) { return func() int { return 9 }, nil }, func() (F, error) { return seven, nil })
+g, err := fns[1]()
+h, _ := fns[0]()
+return d(g(), h(), err == nil, len(fns))
+### three results: a named string, a func and an error, defined slice
+fns := append(F3s{}, func() (Name, func() int, error) { return "n", func() int { return 1 }, nil }, func() (Name, func() int, error) { return kc + "x", seven, errors.New("e3") }, func() (Name, func() int, error) { return "", nil, nil })
+return d(r3(fns), len(fns))
+### three results: a named string, a func and an error, plain slice
+fns := append([]func() (Name, func() int, error){}, func() (Name, func() int, error) { return str, func() int { return small }, nil })
+fns = append(fns, fns[0], nil)
+return d(r3(fns), len(fns))
+### three results: a named func first, then a named number and a named bool
+fns := append([]func() (F, Num, Flag){}, func() (F, Num, Flag) { return seven, 1 + 2, 3 > 2 }, func() (F, Num, Flag) { return nil, small, false })
+g, n, ok := fns[0]()
+h, m, no := fns[1]()
+return d(g(), n, ok, h == nil, m, no)
+### one result, itself a func
+fns := append([]func() func() int{}, func() func() int { return func() int { return 1 } }, func() func() int { return seven })
+type Mks []func() func() int
+more := append(Mks{}, fns...)
+more = append(more, func() func() int { return nil })
+return d(fns[0]()(), fns[1]()(), more[0]()(), more[2]() == nil, len(more))
+### one result of a named type from an untyped constant
+type NameFns []func() Name
+a := append(NameFns{}, func() Name { return "a" }, func() Name { return str + "b" }, func() Name { return kc })
+b := append([]func() Small{}, func() Small { return 200 + 50 }, func() Small { return ch })
+return d(a[0](), a[1](), a[2](), b[0](), b[1]())
+### two results of named types from untyped constants
+fns := append([]func() (Name, Num){}, func() (Name, Num) { return "a", 1 + 2 }, func() (Name, Num) { return str, small })
+type Pairs []func() (Small, error)
+ps := append(Pairs{}, func() (Small, error) { return 200 + 50, nil }, func() (Small, error) { return ch, errors.New("p") })
+n0, m0 := fns[0]()
+n1, m1 := fns[1]()
+s0, e0 := ps[0]()
+s1, e1 := ps[1]()
+return d(n0, m0, n1, m1, s0, e0, s1, e1)
+### interfaces among the results
+fns := append([]func() (fmt.Stringer, error){}, func() (fmt.Stringer, error) { return Tag("t"), nil }, func() (fmt.Stringer, error) { return nil, &MyErr{} })
+type AnyFns []func() (any, bool)
+as := append(AnyFns{}, func() (any, bool) { return Name("x"), true }, func() (any, bool) { return 1 + 2, false }, func() (any, bool) { return nil, small > 2 })
+s0, e0 := fns[0]()
+s1, e1 := fns[1]()
+a0, b0 := as[0]()
+a1, b1 := as[1]()
+a2, b2 := as[2]()
+return d(s0, e0, s1 == nil, e1, a0, b0, a1, b1, a2, b2)
+### a func and an interface among the results
+fns := append([]func() (func() int, any){}, func() (func() int, any) { return seven, Name("n") }, func() (func() int, any) { return nil, nil })
+type FA []func() (any, func() int)
+gs := append(FA{}, func() (any, func() int) { return 1.5, func() int { return 4 } })
+g, a := fns[0]()
+h, b := fns[1]()
+c, k := gs[0]()
+return d(g(), a, h == nil, b, c, k())
+### parameters and a variadic, two results
+type Op func(a int, b ...Name) (Name, int)
+ops := append([]Op{}, func(a int, b ...Name) (Name, int) { return "op", a + len(b) }, nil)
+plain := append([]func(int, ...Name) (Name, int){}, func(a int, b ...Name) (Name, int) { return b[0], a }, ops[0])
+n0, l0 := ops[0](1, "x", "y")
+n1, l1 := plain[0](2, "z")
+n2, l2 := plain[1](3)
+return d(n0, l0, n1, l1, n2, l2, ops[1] == nil)
+### named results and a defer
+fns := append(P2s{}, func() (n int, err error) { defer func() { n *= 2 }(); n = 21; return }, func() (n int, err error) { defer func() { err = errors.New("late") }(); return 1, nil })
+return d(r2(fns))
+### closures appended in a loop, two results
+var fns P2s
+for i := 0; i < 3; i++ { fns = append(fns, func() (int, error) { return i * 10, nil }) }
+var gs []func() (func() int, error)
+for _, v := range []int{4, 5} { gs = append(gs, func() (func() int, error) { return func() int { return v }, nil }) }
+return d(r2(fns), rf(gs))
+### a spread of funcs and an append of the result of append
+a := P2s{func() (int, error) { return 1, nil }}
+b := []func() (int, error){two, func() (int, error) { return 3, errors.New("three") }}
+c := append(append(P2s{}, a...), b...)
+c = append(c[:1], append([]func() (int, error){func() (int, error) { return 9, nil }}, c[1:]...)...)
+return d(r2(c), len(c), cap(c) >= 4)
+### generic append of func literals
+a := add(P2s{}, func() (int, error) { return 1, nil })
+b := add([]func() (func() int, error){}, func() (func() int, error) { return seven, nil })
+l := &List[func() (Name, func() int, error)]{}
+l.Add(func() (Name, func() int, error) { return "g", seven, nil }, nil)
+var st Stack[F2]
+st.Push(func() (int, error) { return 6, nil })
+st.Push(two)
+n, err := st[0]()
+m, _ := st[1]()
+return d(r2(a), rf(b), r3(l.items), n, err, m, len(st))
+### in a struct field, a map element and through a pointer
+type Reg struct { fns FFs; byName map[string][]func() (int, error) }
+r := &Reg{byName: map[string][]func() (int, error){}}
+r.fns = append(r.fns, func() (func() int, error) { return seven, nil })
+r.byName["k"] = append(r.byName["k"], func() (int, error) { return 5, nil }, two)
+p := &r.fns
+*p = append(*p, func() (func() int, error) { return nil, errors.New("p") })
+return d(rf(r.fns), r2(r.byName["k"]), len(*p))
+### as an argument, a return value and a composite element
+take := func(fs []func() (func() int, error)) string { return rf(fs) }
+give := func() FFs { return append(FFs{}, func() (func() int, error) { return seven, nil }) }
+all := [][]func() (int, error){append([]func() (int, error){}, func() (int, error) { return 1, nil }), append(P2s{}, two)}
+return d(take(append(FFs{}, func() (func() int, error) { return func() int { return 2 }, nil })), rf(give()), r2(all[0]), r2(all[1]))
+### a func that returns a func that returns two results
+fns := append([]func() func() (int, error){}, func() func() (int, error) { return two }, func() func() (int, error) { return func() (int, error) { return 8, errors.New("in") } })
+type Deep []func() (func() (Name, error), bool)
+ds := append(Deep{}, func() (func() (Name, error), bool) { return func() (Name, error) { return "deep", nil }, true })
+a, e := fns[0]()()
+b, f2 := fns[1]()()
+g, ok := ds[0]()
+n, e3 := g()
+return d(a, e, b, f2, n, e3, ok)
+### an immediately called literal's results appended
+ns := append(Names{}, func() Name { return "now" }(), func() Name { return str }())
+is := append([]int{}, func() int { n, _ := two(); return n }())
+g, _ := func() (func() int, error) { return seven, nil }()
+fs2 := append(Fs{}, g, func() int { return 1 })
+return d(ns, is, fs2[0](), fs2[1](), len(fs2))
+### a method value and a method expression with two results
+b := &Box{3}
+fns := append(P2s{}, b.Pair, two)
+es := append([]func(*Box) (int, error){}, (*Box).Pair, func(x *Box) (int, error) { return x.n * 2, nil })
+ms := append(FFs{}, Box{6}.Mk, mk)
+n, _ := es[0](b)
+m, _ := es[1](b)
+return d(r2(fns), n, m, rf(ms))
+### an error and a func side by side, the error first
+fns := append([]func() (error, func() int){}, func() (error, func() int) { return &MyErr{}, seven }, func() (error, func() int) { return nil, func() int { return 0 } })
+type EF []func() (*MyErr, F)
+es := append(EF{}, func() (*MyErr, F) { return nil, seven }, func() (*MyErr, F) { return &MyErr{}, nil })
+e0, g0 := fns[0]()
+e1, g1 := fns[1]()
+p0, h0 := es[0]()
+p1, h1 := es[1]()
+return d(e0, g0(), e1 == nil, g1(), p0 == nil, h0(), p1 != nil, h1 == nil)
+### a func beside a typed error variable, defined slice
+var failed error
+n := 4
+b := Box{5}
+fns := append(FFs{}, func() (func() int, error) { return func() int { return n }, failed })
+fns = append(fns, func() (func() int, error) { return b.Len, failed }, func() (func() int, error) { return seven, failed })
+failed = errors.New("after")
+return d(rf(fns), len(fns))
+### a func beside a typed error variable, plain slice
+failed := errors.New("f")
+n := 4
+loc := func() int { return n + 1 }
+fns := append([]func() (func() int, error){}, func() (func() int, error) { return func() int { return n }, failed }, func() (func() int, error) { return loc, failed })
+return d(rf(fns), len(fns))
+### three results, each with a type of its own
+var failed error
+var nm Name = "v"
+n := 6
+b := Box{2}
+fns := append(F3s{}, func() (Name, func() int, error) { return nm, func() int { return n }, failed }, func() (Name, func() int, error) { return nm + "2", seven, failed }, func() (Name, func() int, error) { return nm, b.Len, errors.New("x") })
+more := append([]func() (Name, func() int, error){}, func() (Name, func() int, error) { return nm, b.Len, failed })
+return d(r3(fns), r3(more))
+### a named func type beside typed values
+var failed error
+var named F = func() int { return 2 }
+var num Num = 5
+fns := append(MkFs{}, func() (F, error) { return named, failed }, func() (F, error) { return F(seven), failed })
+gs := append([]func() (Num, F){}, func() (Num, F) { return num, named }, func() (Num, F) { return num + 1, F(seven) })
+f0, e0 := fns[0]()
+f1, e1 := fns[1]()
+n0, g0 := gs[0]()
+n1, g1 := gs[1]()
+return d(f0(), e0, f1(), e1, n0, g0(), n1, g1())
+### a func beside a typed number, two funcs, a func with two results beside an error
+var failed error
+n := 3
+b := &Box{8}
+a := append([]func() (int, func() int){}, func() (int, func() int) { return n, seven }, func() (int, func() int) { return n * 2, func() int { return n } })
+type Twos []func() (func() int, func() int)
+t := append(Twos{}, func() (func() int, func() int) { return seven, b.Len }, func() (func() int, func() int) { return func() int { return n }, seven })
+type Deeps []func() (func() (int, error), error)
+ds := append(Deeps{}, func() (func() (int, error), error) { return two, failed }, func() (func() (int, error), error) { return b.Pair, failed })
+a0, f0 := a[0]()
+a1, f1 := a[1]()
+t0, t1 := t[0]()
+t2, t3 := t[1]()
+d0, e0 := ds[0]()
+d1, e1 := ds[1]()
+x0, _ := d0()
+x1, _ := d1()
+return d(a0, f0(), a1, f1(), t0(), t1(), t2(), t3(), x0, e0, x1, e1)
+### the slice comes in as a parameter
+var o FFs
+o = openAll(o, 4, nil)
+o = openAll(o, 5, errors.New("five"))
+p := openPlain(nil, Box{6}, errors.New("six"))
+p = openPlain(p, Box{7}, nil)
+return d(rf(o), rf(p), len(o), len(p))

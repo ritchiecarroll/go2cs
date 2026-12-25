@@ -1,0 +1,8 @@
+# usage: tab19.pl go.txt arm.txt ... : pw19 by route x operation; cell = plain/collected per arm. k as Go, W wrong, r refused, D died, - none
+use strict; my ($g, @arms) = @ARGV; my (%G, %num, @routes, %sr, @ops, %so, @A);
+my @opn = ('load', 'atomic load', 'store nil', 'store a number', 'store a pointer', 'atomic store nil', 'swap nil', 'compare and swap to nil', 'write through the loaded word');
+my $opre = join '|', map { quotemeta } sort { length $b <=> length $a } @opn;
+open my $f, '<', $g or die; while (<$f>) { s/\r?\n$//; if (/^(\d+) (.*?): (.*)$/) { $G{$2} = $3; $num{int $1} = $2; if ($2 =~ /^(.*), (?:$opre)(?:, after a collection)?$/) { push @routes, $1 unless $sr{$1}++ } } }
+for my $a (@arms) { my %h; if (open my $fh, '<', $a) { while (<$fh>) { s/\r?\n$//; if (/^(\d{4}) rc=(\S+) (.*)$/) { my ($u, $rest) = ($1, $3); my $alive = $rest =~ /\d+ alive\|/; if ($rest =~ /^\d+ (.*?): ([^|]*(?:\| [^|]*)?)\|/) { $h{$1} = $alive ? $2 : 'DIED' } elsif (defined $num{int $u}) { $h{$num{int $u}} = 'DIED' } next } $h{$1} = $2 if /^\d+ (.*?): (.*)$/ } } push @A, \%h }
+printf "%-44s %s\n", '', join(' ', map { sprintf '%-*s', 4 * @arms - 1, substr($_, 0, 4 * @arms - 1) } ('load', 'aload', 'nil', 'number', 'pointer', 'anil', 'swap', 'cas', 'through'));
+for my $r (@routes) { my @c; for my $op (@opn) { my @cell; for my $h (@A) { my $cell = ''; for my $suf ('', ', after a collection') { my $l = "$r, $op$suf"; my $v = $h->{$l}; $cell .= !defined $v ? '-' : $v eq $G{$l} ? 'k' : $v =~ /^DIED/ ? 'D' : $v =~ /^PANIC/ ? 'r' : 'W' } push @cell, join('/', split //, $cell) } push @c, join(' ', @cell) } printf "%-44s %s\n", $r, join(' ', @c) }

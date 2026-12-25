@@ -1,0 +1,20 @@
+# usage: filter.sh S outdir module (S = a work folder holding v/gen12 with the generator; Go on PATH, GOPROXY=off) -- generate with gen12, drop units Go does not compile, units printing 0x addresses or
+# differing between Go runs, until stable. Leaves outdir/main.go, go1..3.txt and outdir/goskip.txt.
+S="$1"; V="$S/v"; D="$V/$2"; mod="$3"
+mkdir -p "$D"; printf 'module %s\n\ngo 1.26\n' "$mod" > "$D/go.mod"; [ -f "$D/goskip.txt" ] || : > "$D/goskip.txt"
+for round in 1 2 3 4 5 6 7 8; do
+  ( cd "$V/gen12" && go run . "$(cygpath -w "$D/goskip.txt")" > "$D/main.go" ) || { echo "generator failed"; exit 1; }
+  cd "$D"; gofmt -w main.go 2> fmt.err; [ -s fmt.err ] && { head -5 fmt.err; exit 1; }
+  go build -gcflags=-e -o p.exe . 2> build.err; rc=$?
+  if [ $rc != 0 ]; then
+    grep -n '^func u[0-9]*() string' main.go | sed 's/^\([0-9]*\):func u0*\([0-9]*\)().*/\1 \2/' > units.txt
+    grep -o '^\.[\\/]main\.go:[0-9]*' build.err | sed 's/.*://' | sort -n -u | while read ln; do awk -v l="$ln" '$1<=l{u=$2} END{print u}' units.txt; done | sort -n -u > newskip.txt
+    echo "round $round: go build errors in $(wc -l < newskip.txt) units"; grep 'main.go' build.err | sed 's/^[^:]*:[0-9]*:[0-9]*: //' | sed 's/[0-9]\+/N/g' | sort | uniq -c | sort -rn | head -5 | cut -c1-170
+    [ -s newskip.txt ] || { echo STUCK; head -5 build.err; exit 1; }
+    cat newskip.txt >> goskip.txt; continue
+  fi
+  for i in 1 2 3; do ./p.exe > go$i.txt 2>&1; done
+  { grep '0x[0-9a-f]\{6,\}' go1.txt | awk '{print $1+0}'; diff go1.txt go2.txt | grep '^<' | awk '{print $2+0}'; diff go1.txt go3.txt | grep '^<' | awk '{print $2+0}'; } | sort -n -u > newskip.txt
+  if [ -s newskip.txt ]; then echo "round $round: $(wc -l < newskip.txt) units print addresses or are unstable"; cat newskip.txt >> goskip.txt; continue; fi
+  echo "stable: units=$(grep -c '^func u[0-9]*() string' main.go) lines=$(wc -l < go1.txt) skipped=$(wc -l < goskip.txt) panics=$(grep -c PANIC go1.txt)"; exit 0
+done
