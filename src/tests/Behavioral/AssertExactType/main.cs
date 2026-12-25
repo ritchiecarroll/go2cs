@@ -477,6 +477,7 @@ internal static void main() {
     generic();
     zeros();
     literals();
+    failures();
 }
 
 } // end main_package

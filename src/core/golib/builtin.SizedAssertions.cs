@@ -39,7 +39,7 @@ public static partial class builtin
         DynamicallyAccessedMemberTypes.PublicFields |
         DynamicallyAccessedMemberTypes.NonPublicFields
     )] T>(this object target, params ReadOnlySpan<nint> dims) =>
-        SizedAssert(target, default, dims, out T value) ? value : throw RuntimeErrorPanic.TypeAssertion(typeof(object), target, typeof(T), dims.ToArray(), null);
+        SizedAssert(target, default, dims, out T value) ? value : throw RuntimeErrorPanic.TypeAssertion(typeof(object), target, typeof(T), dims.IsEmpty ? null : dims.ToArray(), null);
 
     /// <summary>
     /// Type asserts <paramref name="target"/>, whose Go static type is the interface <typeparamref name="TSource"/>, as
@@ -57,7 +57,7 @@ public static partial class builtin
         DynamicallyAccessedMemberTypes.PublicFields |
         DynamicallyAccessedMemberTypes.NonPublicFields
     )] T>(this TSource target, params ReadOnlySpan<nint> dims) =>
-        SizedAssert(target, default, dims, out T value) ? value : throw RuntimeErrorPanic.TypeAssertion(typeof(TSource), target, typeof(T), dims.ToArray(), null);
+        SizedAssert(target, default, dims, out T value) ? value : throw RuntimeErrorPanic.TypeAssertion(typeof(TSource), target, typeof(T), dims.IsEmpty ? null : dims.ToArray(), null);
 
     /// <summary>
     /// Attempts type assert of <paramref name="target"/> as <typeparamref name="T"/>, whose Go array lengths are <paramref name="dims"/>.
@@ -114,7 +114,7 @@ public static partial class builtin
         DynamicallyAccessedMemberTypes.PublicFields |
         DynamicallyAccessedMemberTypes.NonPublicFields
     )] T>(this object target, ReadOnlySpan<nint> keyDims, params ReadOnlySpan<nint> dims) =>
-        SizedAssert(target, keyDims, dims, out T value) ? value : throw RuntimeErrorPanic.TypeAssertion(typeof(object), target, typeof(T), dims.ToArray(), keyDims.ToArray());
+        SizedAssert(target, keyDims, dims, out T value) ? value : throw RuntimeErrorPanic.TypeAssertion(typeof(object), target, typeof(T), dims.IsEmpty ? null : dims.ToArray(), keyDims.IsEmpty ? null : keyDims.ToArray());
 
     /// <summary>
     /// Type asserts <paramref name="target"/>, whose Go static type is the interface <typeparamref name="TSource"/>, as
@@ -133,7 +133,7 @@ public static partial class builtin
         DynamicallyAccessedMemberTypes.PublicFields |
         DynamicallyAccessedMemberTypes.NonPublicFields
     )] T>(this TSource target, ReadOnlySpan<nint> keyDims, params ReadOnlySpan<nint> dims) =>
-        SizedAssert(target, keyDims, dims, out T value) ? value : throw RuntimeErrorPanic.TypeAssertion(typeof(TSource), target, typeof(T), dims.ToArray(), keyDims.ToArray());
+        SizedAssert(target, keyDims, dims, out T value) ? value : throw RuntimeErrorPanic.TypeAssertion(typeof(TSource), target, typeof(T), dims.IsEmpty ? null : dims.ToArray(), keyDims.IsEmpty ? null : keyDims.ToArray());
 
     /// <summary>
     /// Attempts type assert of <paramref name="target"/> as <typeparamref name="T"/>, whose Go array lengths are <paramref name="dims"/>.

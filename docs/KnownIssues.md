@@ -486,17 +486,22 @@ Go's. In generic code compare the values themselves, `v == zero`, with `T` const
 ## <a id="two-array-pointers-of-different-lengths-can-be-equal-in-an-interface"></a>Two array pointers of different lengths can be equal in an interface {#two-array-pointers-of-different-lengths-can-be-equal-in-an-interface}
 
 **Symptom.** Go never calls a `*[2]T` and a `*[4]T` equal in an interface, since they are two types. go2cs does, for two
-pointers to one place made through `unsafe.Pointer`, in two cases. **It is silent**, and a `map[any]` takes the two for
-one key. In the second, the converted pointer also has the other array's length, so `p[:]` is as long as that,
-and `*p = v` sets the elements past `v`'s to zero.
+pointers to one place made through `unsafe.Pointer`, in two cases, and for two nil pointers in a third. **It is silent**,
+and a `map[any]` takes the two for one key. In the second, the converted pointer also has the other array's length, so
+`p[:]` is as long as that, and `*p = v` sets the elements past `v`'s to zero.
 - The length passes the end of the slice: for `s` a slice of capacity 4, `(*[1 << 10]int)(unsafe.Pointer(&s[0]))` has the 4
   elements there are, and equals `(*[4]int)(s)`.
 - The conversion is in a generic function, `(*T)(p)` with `T` a `[2]int`.
+- Both pointers are nil, and generic code made one of them from its type parameter: with `func zero[T any]() any { var z T;
+  return z }`, `zero[*[2]int]() == any((*[3]int)(nil))` is true. So are `*new(T)`, `make([]T, 1)[0]`, a map miss, and a nil
+  `*E` with `E` a `[2]int`. A nil pointer that is passed to a generic function as its `T` is right.
 
-**Cause.** An array's length is not part of its .NET type, so a pointer has the length of the storage it names.
+**Cause.** An array's length is not part of its .NET type, so a pointer has the length of the storage it names, and a nil
+one that generic code makes has none.
 
 **Workaround.** Compare the pointers in their own types, or key the map by a struct that holds the length too. For the
-shorter array, slice the longer one: `(*[2]string)(s[:2])`.
+shorter array, slice the longer one: `(*[2]string)(s[:2])`. For the nil pointers, give the array a name: with
+`type Pair [2]int`, a nil `*Pair` equals no other pointer type's nil.
 <!-- 2026-12-22, claude/g-array-pointer-identity-fold. The account-A reviewer found the one-level form, which the seat had made
      true and this fold makes false again (ж<T>.PointeeArrayLength). Measured on windows/amd64 with a converted probe of 21
      pairs against go run, and with i9's 158 pairs (154 equal; the 4 left are the generic case). The first and third were so
@@ -506,6 +511,8 @@ shorter array, slice the longer one: `(*[2]string)(s[:2])`.
 <!-- 2026-12-23 (C4, truth pass): the case of elements that hold pointers is cured: `(*[2]string)(unsafe.Pointer(&s))` has
      its own length and is unequal. An array of arrays viewed at another length is refused by name when it is read.
      Measured on linux/amd64 beside go run at 1.26.12. -->
+<!-- 2026-12-25 (C4, J337): the third case. In 1.26.11.1 two nil array pointers of any lengths were equal, but for the zero
+     value beside one that was passed in, which is the regression: 3 of 9,145 random questions. Measured on linux/amd64. -->
 
 ## <a id="a-pointer-to-an-array-over-the-bytes-of-another-value-is-refused"></a>A pointer to an array over the bytes of another value is refused {#a-pointer-to-an-array-over-the-bytes-of-another-value-is-refused}
 
