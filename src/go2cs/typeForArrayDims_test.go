@@ -50,6 +50,15 @@ var (
 	mapKeySlice []map[[2]int]bool
 	mapKeyField map[struct{ A [3]byte }]bool
 	mapKeyInner map[string]map[[2]int]bool
+	twoKeys     map[[3]int]map[[2]byte]string
+	keyAndNamed map[[3]int]quad
+	keyAndOfNamed map[[3]int][2]quad
+	keyAndField map[[3]int]struct{ A [3]byte }
+	keyFieldTwo map[struct{ A [3]byte }]map[[2]int]bool
+	elemKeyTwo  map[string][5]map[[8]byte]int
+	keyFieldElem map[struct{ A [3]bool }][3]byte
+	elemOfNamed map[string][2]quad
+	sliceTwo    []map[[3]int]map[[2]byte]string
 	field       struct{ A [3]byte }
 	fieldSlice  []struct{ A [3]byte }
 	scalar      int32
@@ -100,6 +109,18 @@ func TestTypeForCarriesArrayDimsPredicate(t *testing.T) {
 		{"mapKeySlice", false},
 		{"mapKeyField", false},
 		{"mapKeyInner", false},
+		// A map's own element and key decide, as they do for its values, whatever else follows: a second map's key, a
+		// named array, an unnamed array off the walk.
+		{"twoKeys", true},
+		{"keyAndNamed", true},
+		{"keyAndOfNamed", true},
+		{"keyAndField", true},
+		{"elemKeyTwo", true},
+		{"keyFieldElem", true},
+		{"elemOfNamed", true},
+		// Neither the element nor the key has a length of its own, or the map is below a slice.
+		{"sliceTwo", false},
+		{"keyFieldTwo", false},
 		// A struct field is off the walk too.
 		{"field", false},
 		{"fieldSlice", false},
@@ -157,6 +178,7 @@ func aliased() reflect.Type   { return r.TypeFor[[4]int32]() }
 
 func mapKey() reflect.Type    { return reflect.TypeFor[map[[2]int]bool]() }
 func mapKeyBoth() reflect.Type { return reflect.TypeFor[map[[2]int][3]byte]() }
+func twoKeys() reflect.Type { return reflect.TypeFor[map[[3]int]map[[2]byte]string]() }
 
 // CONTROLS: a named array, a map under a slice, a struct field, a type parameter, no array.
 func named() reflect.Type     { return reflect.TypeFor[quad]() }
@@ -167,7 +189,7 @@ func scalar() reflect.Type    { return reflect.TypeFor[int32]() }
 
 func main() {
 	fmt.Println(unnamed(), nested(), pointer(), sliceOf(), viaNamed(), aliased())
-	fmt.Println(mapKey(), mapKeyBoth())
+	fmt.Println(mapKey(), mapKeyBoth(), twoKeys())
 	fmt.Println(named(), mapKeySlice(), field(), generic[int](), scalar())
 }
 `)
@@ -209,6 +231,7 @@ func main() {
 		{"named", "reflect.TypeFor<quad>()"},
 		{"mapKey", "reflect.TypeOf(ж<map<array<nint>, bool>>.NilBoxOfKeyDims([2L])).Elem()"},
 		{"mapKeyBoth", "reflect.TypeOf(ж<map<array<nint>, array<byte>>>.NilBoxOfKeyDims([2L], 3L)).Elem()"},
+		{"twoKeys", "reflect.TypeOf(ж<map<array<nint>, map<array<byte>, @string>>>.NilBoxOfKeyDims([3L])).Elem()"},
 		{"mapKeySlice", "reflect.TypeFor<slice<map<array<nint>, bool>>>()"},
 		{"scalar", "reflect.TypeFor<int32>()"},
 	} {

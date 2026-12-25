@@ -94,6 +94,7 @@ internal static void main() {
     made();
     local();
     uses();
+    inner();
 }
 
 } // end main_package

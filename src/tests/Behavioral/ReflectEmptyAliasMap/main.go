@@ -97,4 +97,5 @@ func main() {
 	made()
 	local()
 	uses()
+	inner()
 }

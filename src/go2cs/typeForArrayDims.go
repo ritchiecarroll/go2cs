@@ -31,9 +31,12 @@ import (
 // every array-free X keep today's emission byte for byte. A map KEY's arrays ride the nil too, when the
 // map is reached through pointers alone (`map[[2]int32]bool`, `*map[[3]byte]string`): emitted as
 // `NilBoxOfKeyDims([2L])`. An unnamed array the walk cannot reach -- the key of a map under a slice,
-// array, channel or another map, a struct field, a func signature -- keeps today's emission, which
-// refuses by name.
-// So does an unnamed array OF a named array (`[2]quad`): its typed nil would carry quad's length as
+// array or channel, a struct field, a func signature -- keeps today's emission, which
+// refuses by name. An X that is itself a map (or a pointer to one) follows the VALUES of the type: a literal and a
+// make of it record the lengths on its element and on its key (withMapDims), so X does whenever they do, also where
+// a further length in it is on neither (`map[[3]int]map[[2]byte]string`, `map[string][5]map[[8]byte]int`). TypeFor
+// and TypeOf then know the same lengths and are one reflect.Type (J344); the further one refuses by name from both.
+// Elsewhere it stays out, as does an unnamed array OF a named array (`[2]quad`): its typed nil would carry quad's length as
 // well, and golib's reflect.New and Zero walk that cargo into quad and throw an exception recover()
 // cannot see. A refusal by name is a correct answer; that is not.
 //
@@ -107,8 +110,9 @@ func indexedCallee(fun ast.Expr) ast.Expr {
 
 // typeForCarriesArrayDims reports whether a TypeFor type argument is in scope: concrete, holding at
 // least one UNNAMED array, every unnamed array in it on the element chain the nil's walk follows
-// (array, slice, pointer, map value, channel element; nilPointeeDims) or on the key of a map reached
-// through pointers alone (nilArrayPtrKeyDims), and no named array at the end of that chain.
+// (array, slice, pointer, map value, channel element; nilPointeeDims), and no named array at the end of that
+// chain. A map reached through pointers alone is in scope when its element or its key has such a chain
+// (nilPointeeDims, nilArrayPtrKeyDims), because its values record exactly those.
 func typeForCarriesArrayDims(t types.Type) bool {
 	if typeContainsTypeParams(t) {
 		return false
@@ -137,28 +141,15 @@ func typeForCarriesArrayDims(t types.Type) bool {
 			throughPointers = false
 			t = e.Elem()
 		case *types.Map:
-			if typeHoldsUnnamedArray(e.Key(), 0) {
-				if !throughPointers || !arrayChainFullyCarried(e.Key()) {
-					return false
-				}
-
-				unnamed = true
+			// The same two walks as a value of the map makes, and so the same answer.
+			if throughPointers {
+				return len(nilPointeeDims(e.Elem())) > 0 || len(nilPointeeDims(e.Key())) > 0
 			}
 
-			throughPointers = false
 			t = e.Elem()
 		default:
-			// An unnamed array whose chain reaches a NAMED array ([2]quad, [2]*quad) stays out: its
-			// typed nil would carry the named element's length too, and golib's reflect.New and Zero
-			// follow that cargo into the named element and die uncatchably (MakeSizedArray), where
-			// today's TypeFor refuses by name (COORD ruling (a), 2026-12-07).
-			if isNamedArrayType(t) {
-				return false
-			}
-
-			// The chain ends at a named type (whose own declaration answers for it) or at anything
-			// else; an unnamed array beyond that point is one the nil cannot carry.
-			return unnamed && !typeHoldsUnnamedArray(t, 0)
+			// The chain ends at a named type (whose own declaration answers for it) or at anything else.
+			return unnamed
 		}
 	}
 

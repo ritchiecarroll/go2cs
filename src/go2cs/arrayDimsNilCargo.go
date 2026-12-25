@@ -154,10 +154,6 @@ func nilArrayPtrKeyDims(t types.Type) []int64 {
 			ptr = e
 			continue
 		case *types.Map:
-			if !arrayChainFullyCarried(e.Key()) {
-				return nil
-			}
-
 			return nilPointeeDims(e.Key())
 		}
 
