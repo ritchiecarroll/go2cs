@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"reflect"
 	"time"
 )
 
@@ -23,6 +24,18 @@ type Entry struct {
 type stampPtr struct {
 	id [2]int
 	*time.Time
+}
+
+// Generic, with the array over its type parameter.
+type Keyed[K any] struct {
+	id [2]K
+	time.Time
+}
+
+// SetInt has a value receiver and no result.
+type slot struct {
+	id [2]int
+	reflect.Value
 }
 
 // The same-package control: the forwarder takes the outer struct, whose copy has the array.
@@ -83,13 +96,55 @@ func deferredElement() (b []byte) {
 	return b
 }
 
+func deferredGeneric[K any](k K) (b []byte) {
+	b = make([]byte, 0, 40)
+	defer func() { fmt.Println("generic", seen(b[:40]), seen(b[10:40])) }()
+	x := Keyed[K]{id: [2]K{k, k}, Time: base}
+	p := &x
+	defer x.AppendFormat(b, "2006")
+	defer p.AppendFormat(b[10:10], "2006")
+	x.Time = next
+	return b
+}
+
+func noResult() {
+	first, second, third := 1, 2, 3
+	func() {
+		s := slot{Value: reflect.ValueOf(&first).Elem()}
+		p := &s
+		defer s.SetInt(10)
+		s.Value = reflect.ValueOf(&second).Elem()
+		defer p.SetInt(20)
+		s.Value = reflect.ValueOf(&third).Elem()
+	}()
+	fmt.Println("no result", first, second, third)
+}
+
 func spawned() {
-	b := make([]byte, 40)
 	r := Record{Time: base}
-	go r.AppendFormat(b[:0], "2006")
-	r.Time = next
-	time.Sleep(20 * time.Millisecond)
-	fmt.Println("spawned", r.Year())
+	p := &r
+	k := Keyed[string]{Time: base}
+	var years [3]int
+	var saved [3]reflect.Value
+
+	for i := range years {
+		saved[i] = reflect.ValueOf(&years[i]).Elem()
+	}
+
+	go r.AppendFormat(nil, "2006")
+	go p.AppendFormat(nil, "2006")
+	go k.AppendFormat(nil, "2006")
+
+	s := slot{Value: saved[0]}
+	go s.SetInt(2026)
+	s.Value = saved[1]
+	q := &s
+	go q.SetInt(2027)
+	s.Value = saved[2]
+
+	r.Time, k.Time = next, next
+	time.Sleep(50 * time.Millisecond)
+	fmt.Println("spawned", years, r.Year(), k.Year())
 }
 
 func methodValue() {
@@ -111,6 +166,9 @@ func deferredCalls() {
 	deferredParameter(r, &r)
 	Record{Time: base}.deferredReceiver()
 	deferredElement()
+	deferredGeneric(1)
+	deferredGeneric("k")
+	noResult()
 	spawned()
 	methodValue()
 	control()

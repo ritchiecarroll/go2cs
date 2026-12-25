@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using reflect = reflect_package;
 using time = time_package;
 
 partial class main_package {
@@ -18,6 +19,16 @@ partial struct Entry {
 partial struct stampPtr {
     internal array<nint> id = new(2);
     /*embed*/ public ж<time_package.Time> Time;
+}
+
+partial struct Keyed<K> {
+    internal array<K> id = new(2);
+    /*embed*/ public time_package.Time Time;
+}
+
+partial struct slot {
+    internal array<nint> id = new(2);
+    /*embed*/ public reflect_package.Value Value;
 }
 
 partial struct sums {
@@ -102,14 +113,75 @@ internal static slice<byte> /*b*/ deferredElement() { slice<byte> b = default; G
     m["a"] = new Entry();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return b; }
 
+internal static slice<byte> /*b*/ deferredGeneric<K>(K k) { slice<byte> b = default; GoFrame ᒐ = default; try {
+    k = k.ΔCopy();
+
+    b = new slice<byte>(0, 40);
+    var bʗ1 = b;
+    defer([GoFunc("deferredGeneric[...].func1")] () => {
+        fmt.Println("generic", seen(bʗ1[..40]), seen(bʗ1[10..40]));
+    }, ref ᒐ);
+    ref var x = ref heap<Keyed<K>>(new Keyed<K>(id: array<K>([k.ΔCopy(), k.ΔCopy()]), Time: @base), out var Ꮡx);
+    var p = Ꮡx;
+    var xʗ1 = x;
+    defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0.AppendFormat(ᴛ1, ᴛ2), xʗ1.Time, b, (@string)"2006", ref ᒐ);
+    var pʗ1 = p;
+    defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0.AppendFormat(ᴛ1, ᴛ2), pʗ1.Value.Time, b[10..10], (@string)"2006", ref ᒐ);
+    x.Time = next;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return b; }
+
+internal static void noResult() {
+    ref var first = ref heap<nint>(out var Ꮡfirst);
+    first = 1;
+    ref var second = ref heap<nint>(out var Ꮡsecond);
+    second = 2;
+    ref var third = ref heap<nint>(out var Ꮡthird);
+    third = 3;
+    func([GoFunc("noResult.func1")] () => { GoFrame ᒐ = default; try {
+        ref var s = ref heap<slot>(new slot(Value: reflect.ValueOf(Ꮡfirst).Elem()), out var Ꮡs);
+        var p = Ꮡs;
+        var sʗ1 = s;
+        defer((ᴛ0, ᴛ1) => ᴛ0.SetInt(ᴛ1), sʗ1.Value, (int64)10, ref ᒐ);
+        s.Value = reflect.ValueOf(Ꮡsecond).Elem();
+        var pʗ1 = p;
+        defer((ᴛ0, ᴛ1) => ᴛ0.SetInt(ᴛ1), pʗ1.Value.Value, (int64)20, ref ᒐ);
+        s.Value = reflect.ValueOf(Ꮡthird).Elem();
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
+    fmt.Println("no result", first, second, third);
+}
+
 internal static partial void spawned() {
-    var b = new slice<byte>(40);
     ref var r = ref heap<Record>(new Record(Time: @base), out var Ꮡr);
+    var p = Ꮡr;
+    ref var k = ref heap<Keyed<@string>>(new Keyed<@string>(Time: @base), out var Ꮡk);
+    ref var years = ref heap(new array<nint>(3), out var Ꮡyears);
+    array<reflect.Value> saved = new(3, () => new(nil));
+
+    foreach (var i in range(len(years))) {
+        saved[i] = reflect.ValueOf(Ꮡyears.at<nint>(i)).Elem();
+    }
+
     var rʗ1 = r;
-    goǃ((ᴛ0, ᴛ1, ᴛ2) => ᴛ0.AppendFormat(ᴛ1, ᴛ2), rʗ1.Time, b[..0], (@string)"2006");
-    r.Time = next;
-    time.Sleep(20 * time.Millisecond);
-    fmt.Println("spawned", r.Time.Year());
+    goǃ((ᴛ0, ᴛ1, ᴛ2) => ᴛ0.AppendFormat(ᴛ1, ᴛ2), rʗ1.Time, (slice<byte>)(default), (@string)"2006");
+    var pʗ1 = p;
+    goǃ((ᴛ0, ᴛ1, ᴛ2) => ᴛ0.AppendFormat(ᴛ1, ᴛ2), pʗ1.Value.Time, (slice<byte>)(default), (@string)"2006");
+    var kʗ1 = k;
+    goǃ((ᴛ0, ᴛ1, ᴛ2) => ᴛ0.AppendFormat(ᴛ1, ᴛ2), kʗ1.Time, (slice<byte>)(default), (@string)"2006");
+
+    ref var s = ref heap<slot>(new slot(Value: saved[0]), out var Ꮡs);
+    var sʗ1 = s;
+    goǃ((ᴛ0, ᴛ1) => ᴛ0.SetInt(ᴛ1), sʗ1.Value, (int64)2026);
+    s.Value = saved[1];
+    var q = Ꮡs;
+    var qʗ1 = q;
+    goǃ((ᴛ0, ᴛ1) => ᴛ0.SetInt(ᴛ1), qʗ1.Value.Value, (int64)2027);
+    s.Value = saved[2];
+
+    (r.Time, k.Time) = (next, next);
+    time.Sleep(50 * time.Millisecond);
+    var evalᴛ1 = r.Time.Year();
+    var evalᴛ2 = k.Time.Year();
+    fmt.Println("spawned", years.Clone(), evalᴛ1, evalᴛ2);
 }
 
 internal static partial void methodValue() {
@@ -135,6 +207,9 @@ internal static void deferredCalls() {
     deferredParameter(r, Ꮡr);
     new Record(Time: @base).deferredReceiver();
     deferredElement();
+    deferredGeneric<nint>(1);
+    deferredGeneric((@string)"k");
+    noResult();
     spawned();
     methodValue();
     control();

@@ -49,7 +49,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("deferred.go", "deferred.cs", "ABo+oP6WlIKCkJKCgpKSgpaygpCSkoKClqKCkJKSgpaCgpCSgoKCgpKSkoKCloKCgpKCgqaCgrKCpoKCkoKUgoKCgoKCgoI=", "45-45:1;56-56:1;65-65:1;73-73:1", "97=time.Time.Year", "", "51:27,53:27,67:27,68:27,81:27,96:27,98:27,100:27,109:25,128:23", "45:49,46:9,63:53,64:9,77:59,78:9,88:51,89:9")]
+[assembly: GoPositionMap("deferred.go", "deferred.cs", "ACVYoP6WlIKCkJKCgpKSgpaygpCSkoKClqKCkJKSgpaCgpCSgoKCgpKSkoKClqKCkJKCgpKSgpaC0oKCgpKCkoKCpoKCgoKClIKmkpKkgpKCgpKUgoLGgoKygqaCgpKClIKCgoKCgoKCgoKC", "58-58:1;69-69:1;78-78:1;86-86:1;101-101:1;112-119:1", "152=time.Time.Year", "140=Invoke/1/1/7", "62:27,64:27,78:27,79:27,92:27,107:27,109:27,111:27,127:27,129:27,144:27,147:27,165:25,167:25,169:25,173:21,177:21,200:23", "56:49,57:9,74:53,75:9,88:59,89:9,99:51,100:9,121:56,122:9")]
 [assembly: GoPositionMap("main.go", "main.cs", "ABtE7JSCgpaCgpaCgoKWgoKGooKSloKU", "", "63=time.Time.Truncate")]
 // </GoSourcePositionMaps>
 
@@ -69,9 +69,11 @@ public static partial class main_package
     [GoValueClone("id", "sums")] internal partial struct holder {}
     internal partial struct inner {}
     internal partial struct localBase {}
+    [GoValueClone("id")] internal partial struct slot {}
     [GoValueClone("id")] internal partial struct stampPtr {}
     [GoValueClone("n")] internal partial struct sums {}
     [GoValueClone("Record")] public partial struct Entry {}
+    [GoValueClone("id")] public partial struct Keyed<K> {}
     public partial struct Outer {}
     public partial struct PtrStamp {}
     [GoValueClone("id")] public partial struct Record {}
@@ -95,6 +97,7 @@ public static partial class main_package
 
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸreflect() => builtin.initPackage(typeof(reflect_package));
     [GoInit] internal static void initᴛᴛimportꓸtime() => builtin.initPackage(typeof(time_package));
     // </ImportInitializers>
 }
