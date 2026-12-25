@@ -1,0 +1,25 @@
+# program	why it is not read
+gotest/fixedbugs/bug513	Needs the race detector and cgo.
+gotest/fixedbugs/bug514	Needs cgo.
+gotest/fixedbugs/issue10607	Needs cgo.
+gotest/fixedbugs/issue11053	Its packages are tests, and Go builds no program from them.
+gotest/fixedbugs/issue20780b	Needs the race detector and cgo.
+gotest/fixedbugs/issue24187	For amd64p32 only.
+gotest/fixedbugs/issue29264	Its build takes over an hour: a slice type nested 100 levels deep.
+gotest/fixedbugs/issue29312	Its build takes over an hour: slice types nested up to 253 levels deep.
+gotest/fixedbugs/issue29329	Needs the race detector and cgo.
+gotest/fixedbugs/issue34968	Needs cgo.
+gotest/fixedbugs/issue36516	Needs the race detector and cgo.
+gotest/fixedbugs/issue36705	Needs cgo.
+gotest/fixedbugs/issue38093	For js only.
+gotest/fixedbugs/issue40954	Needs cgo.
+gotest/fixedbugs/issue42032	Needs cgo.
+gotest/fixedbugs/issue42076	Needs cgo.
+gotest/fixedbugs/issue46903	Needs cgo.
+gotest/fixedbugs/issue47227	Needs cgo.
+gotest/fixedbugs/issue47928	Needs the Go experiment fieldtrack.
+gotest/fixedbugs/issue51733	Needs cgo.
+gotest/fixedbugs/issue73483	Needs the race detector and cgo.
+gotest/fixedbugs/issue9608	A function without a body, which Go refuses to link; that is what it tests.
+gotest/nilptr_aix	For AIX only.
+gotest/typeparam/issue48185a	Its packages are tests, and Go builds no program from them.

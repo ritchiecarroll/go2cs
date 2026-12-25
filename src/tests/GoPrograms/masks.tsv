@@ -1,0 +1,2 @@
+# mask	what the C# line has	what Go may have in its place, {1} for the first group	reason
+[?]	\[\?\]	\[\d+\]	The length of an array in the name of a type argument is not known in C# (Known issues, #the-zero-value-of-a-type-parameter-whose-type-argument-is-an-array).

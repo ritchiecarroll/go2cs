@@ -1,0 +1,77 @@
+# program	system, * for every one	state, * where it is another one from run to run	lines that differ, or *	the first of them in C#, or the codes of the error; # is a number that changes, a lone * is anything	reason
+gotest/cmp	*	refused	0	1 unresolved dynamic type(s) were emitted as raw Go source, which cannot compile:	Its module is called after the program, and the last part of the name is the standard package cmp.
+gotest/convert5	*	differs	35	p32_plus4k_plus1 255	A float that the integer type cannot hold: Known issues, #a-float-that-does-not-fit-the-integer-type-converts-to-another-value-than-in-go.
+gotest/devirtualization_nil_panics	*	exits	3	2 for 0: panic: runtime error: invalid memory address or nil pointer dereference [recovered]	Checks the line number in the panic text of Go's compiler when it devirtualizes a call.
+gotest/finprofiled	*	exits	3	2 for 0: got 0 want >= 4194272	Reads Go's heap profile of tiny objects.
+gotest/fixedbugs/issue11326b	*	exits	2	2 for 0: System.FormatException: The value could not be parsed.	A constant with an exponent of millions, 1e6464569, stops the program when it starts (FormatException).
+gotest/fixedbugs/issue15277	*	differs	*	after alloc: expected delta at least 9MB, got: #	Measures the heap after each allocation.
+gotest/fixedbugs/issue15281	*	differs	*	BUG: f1: after alloc: expected delta below 1MB, got: #	Measures the heap after each allocation.
+gotest/fixedbugs/issue17381	*	exits	2	2 for 0: panic: runtime error: unsafe pointer arithmetic on a managed pointer with no address (a Go-layout byte offset into CLR-laid-out storage cannot be honoured)	Reads a function's address out of an interface by pointer arithmetic, which is refused by name.
+gotest/fixedbugs/issue18149	*	exits	2	2 for 0: panic: got gotest_fixedbugs_issue18149/main.go:123; want /foo/bar.go:123	A //line directive that names another file.
+gotest/fixedbugs/issue19467	*	differs	1	#/#/# #:#:# frame 0: got gotest_fixedbugs_issue19467/mysync.(*WaitGroup).Add, want test/mysync.(*WaitGroup).Add	Asks for its module to be named test. Go's own run fails here in the same way; the log lines differ in their time.
+gotest/fixedbugs/issue22083	*	differs	7	runtime/debug/stack.go:26	Asks for Go's text of a stack; Go's own run fails here in the same way, with another trace.
+gotest/fixedbugs/issue22662	*	exits	2	2 for 0: panic: got gotest_fixedbugs_issue22662/main.go:1; want ??:1	A //line directive that names another file.
+gotest/fixedbugs/issue22881	*	differs	1	map insert happened, case fa2	The order of a panic and a map insert in one assignment: Known issues, #a-multiple-assignment-that-panics-can-leave-other-values-than-in-go.
+gotest/fixedbugs/issue23017	*	exits	3	2 for 0: panic: runtime error: invalid memory address or nil pointer dereference [recovered]	A nil dereference in an assignment of several values, after another part of it was stored: Known issues, #a-multiple-assignment-that-panics-can-leave-other-values-than-in-go.
+gotest/fixedbugs/issue24491a	*	exits	2	2 for 0: panic: runtime error: invalid memory address or nil pointer dereference	A pointer kept as a uintptr through //go:uintptrescapes.
+gotest/fixedbugs/issue24491b	*	exits	2	2 for 0: panic: GC early	Waits for a finalizer to run at a chosen moment.
+gotest/fixedbugs/issue27518b	*	exits	2	2 for 0: panic: heap object finalized at the wrong time	Waits for a finalizer to run at a chosen moment.
+gotest/fixedbugs/issue29190	*	exits	3	2 for 0: panic: runtime error: slice bounds out of range [::-9223372036854775808] [recovered]	The text of a panic (J201): append grows a slice of an empty struct past MaxInt.
+gotest/fixedbugs/issue29504	*	exits	234	2 for 0: could not find marker line in traceback:	//line directives inside one expression.
+gotest/fixedbugs/issue30116u	*	differs	97	slice[0:18446744073709551615] runtime error: slice bounds out of range [:-1]	The text of a panic (J201): a slice bound above MaxInt64 of an unsigned type prints as [:-1].
+gotest/fixedbugs/issue32477	*	exits	2	2 for 0: panic: heap object finalized at the wrong time	Waits for a finalizer to run at a chosen moment.
+gotest/fixedbugs/issue34123	*	exits	3	2 for 0: panic: runtime error: invalid memory address or nil pointer dereference [recovered]	The line of a panic in optimized code.
+gotest/fixedbugs/issue42401	*	no-build	0	CS0234	//go:linkname to a variable, by the module name test (CS0234).
+gotest/fixedbugs/issue43835	*	exits	2	2 for 0: panic: FAIL	An assignment through a nil array pointer: Known issues, #a-multiple-assignment-that-panics-can-leave-other-values-than-in-go.
+gotest/fixedbugs/issue45045	*	exits	2	2 for 0: fatal error: all goroutines are asleep - deadlock!	Waits for a finalizer; here every goroutine then sleeps, and the program ends with Go's deadlock message.
+gotest/fixedbugs/issue4618	*	exits	1	1 for 0: AllocsPerRun(100, F) = 88, want 1	Counts the allocations of Go's compiler.
+gotest/fixedbugs/issue4667	*	exits	1	1 for 0: AllocsPerRun(100, F) = 88, want 1	Counts the allocations of Go's compiler.
+gotest/fixedbugs/issue46725	*	exits	2	2 for 0: panic: never GC'd	Waits for a finalizer to run at a chosen moment.
+gotest/fixedbugs/issue50190	*	exits	2	2 for 0: panic: FAIL	Known issues, #two-unnamed-structs-that-embed-local-aliases-of-one-name-are-one-type.
+gotest/fixedbugs/issue5493	*	exits	3	2 for 0: # out of 10 finalizer are not called	Waits for a finalizer to run at a chosen moment.
+gotest/fixedbugs/issue56990	*	exits	3	2 for 0: panic: testing: go2cs runs tests only in a project that go2cs -tests made, not from testing.Main or testing.MainStart	Calls testing.MainStart outside a test project, which testing refuses by name.
+gotest/fixedbugs/issue57823	*	exits	2	2 for 0: panic: never GC'd	Waits for a finalizer to run at a chosen moment.
+gotest/fixedbugs/issue5856	*	differs	1	BUG: defer called from gotest_fixedbugs_issue5856/main.go:28, want issue5856.go:28	Prints a path and its own file's name, which are others here.
+gotest/fixedbugs/issue72063	*	no-build	0	CS0307	A generic func type that names itself (CS0307).
+gotest/fixedbugs/issue79874	*	exits	2	2 for 0: panic: unsafe.Slice: length 17179873280 exceeds the maximum slice length of this runtime	A slice longer than 2,147,483,591 elements is refused by name.
+gotest/fixedbugs/issue8606b	*	exits	3	-6 for 0: Fatal error.	Compares strings that point at unmapped memory, to check that Go's compiler compares lengths first. 1.26.11.1 passes only since its write through reflect.StringHeader had no effect.
+gotest/heapsampling	*	exits	2	2 for 0: panic: main.allocInterleaved#:# want objects in [#: #], got [# # #]	Reads Go's heap profile sampling.
+gotest/mallocfin	*	differs	*	*	Prints the order in which Go's collector runs finalizers.
+gotest/nilptr	*	exits	2	2 for 0: panic: dummy too far out	Asks that a 256 MB variable sit in the first 256 MB of memory.
+gotest/noinit	*	no-build	0	CS0234	Reads the init tasks Go's linker writes, through //go:linkname.
+gotest/recover4	*	exits	3	-6 for 0: Fatal error.	Unmaps a page and turns the memory fault into a panic (debug.SetPanicOnFault); .NET ends the process.
+gotest/slicecap	*	exits	2	2 for 0: panic: runtime error: dereference of a managed pointer with no address (*uintptr over 0x8000000100000000 — the order token of a reference-bearing pointee at offset 0, Q44 §10.3 arm 2a; a Go-l	Compares the words of string headers after slicing, read through unsafe.
+gotest/stackobj	*	exits	2	2 for 0: panic: expected collection at phase 1, got phase 3	Asks at which collection Go's collector frees an object on the stack.
+gotest/stackobj3	*	exits	2	2 for 0: panic: bad liveness	Asks at which collection Go's collector frees an object on the stack.
+gotest/typeparam/absdiff2	*	no-build	0	CS1003	Known issues, #a-struct-literal-or-conversion-of-a-type-parameter-does-not-build.
+gotest/typeparam/absdiffimp2	*	no-build	0	CS1003	Known issues, #a-struct-literal-or-conversion-of-a-type-parameter-does-not-build.
+gotest/typeparam/chans	*	exits	2	2 for 0: panic: _Ranger Send should have failed, but timed out	Waits for a finalizer to run at a chosen moment; Go's own collector decides that.
+gotest/typeparam/chansimp	*	exits	2	2 for 0: panic: Ranger Send should have failed, but timed out	Waits for a finalizer to run at a chosen moment; Go's own collector decides that.
+gotest/typeparam/issue49659b	*	exits	2	2 for 0: panic: runtime error: index out of range [3] with length 0	The zero of an array without a name in a generic struct: Known issues, #the-zero-value-of-a-type-parameter-whose-type-argument-is-an-array.
+gotest/typeparam/mdempsky/13	*	refused	0	GO2CS2013	A struct without a name that embeds the interface, as a type argument; the converter refuses it by name (GO2CS2013).
+gotest/typeparam/mdempsky/16	*	refused	0	1 unresolved dynamic type(s) were emitted as raw Go source, which cannot compile:	A type assertion on nil as an interface written in place that names a local type in a generic function: the converter stops and names it.
+gotest/typeparam/mdempsky/17	*	no-build	0	CS0266	for _, v = range s that stores an element of a type parameter in an interface variable (CS0266).
+gotest/typeparam/nested	*	differs	524	0,3: main.T[int]	Known issues, #a-local-pointer-or-generic-type-in-a-generic-function-is-one-type.
+gotest/unsafebuiltins	*	exits	2	2 for 0: panic: FAIL	Asks unsafe.Slice and unsafe.String to panic at a made-up address, the last byte of memory.
+random/bits/1	*	differs	5	181 UntypedInt {13 false}|	A constant that is a rune with a bit operation keeps the type UntypedInt (January).
+random/bits/2	*	differs	3	77 UntypedInt {5 false}|77 int -8589934592|	A constant that is a rune with a bit operation keeps the type UntypedInt (January).
+random/bits/3	*	differs	1	144 UntypedInt {-39 false}|	A constant that is a rune with a bit operation keeps the type UntypedInt (January).
+random/boxes/1	*	differs	93	5 [false] 1	A value read beside a call that changes it: Known issues, #operand-order-limits, and docs/DESIGN-operand-order.md. Go itself changes with its inliner.
+random/boxes/2	*	differs	101	0 {8 1 <nil> <nil> <nil> <nil> <nil>}	A value read beside a call that changes it: Known issues, #operand-order-limits, and docs/DESIGN-operand-order.md. Go itself changes with its inliner.
+random/boxes/3	*	differs	97	0 {{8 9} 7} {8 9} {{8 9} 7} 1	A value read beside a call that changes it: Known issues, #operand-order-limits, and docs/DESIGN-operand-order.md. Go itself changes with its inliner.
+random/definedtypes/2	*	refused	0	2 unresolved dynamic type(s) were emitted as raw Go source, which cannot compile:	A struct type without a name that the converter leaves unresolved in a library package, and refuses.
+random/embeddedtypes/1	*	no-build	0	CS1113 CS1503 CS1593 CS1615 CS1929	A struct that embeds an interface, used through a type parameter or as a method value; the same in 1.26.11.1 (P5 has the small programs).
+random/embeddedtypes/2	*	no-build	0	CS1929	A struct that embeds an interface, used through a type parameter or as a method value; the same in 1.26.11.1 (P5 has the small programs).
+random/embeddedtypes/3	*	no-build	0	CS1113 CS1503 CS1593 CS1615 CS1929	A struct that embeds an interface, used through a type parameter or as a method value; the same in 1.26.11.1 (P5 has the small programs).
+random/embedpaths/2	*	no-build	0	CS1061	An interface that a struct of another package reaches by two paths: the member that forwards to it is not there; the same in 1.26.11.1.
+random/embedpaths/3	*	no-build	0	CS1061	An interface that a struct of another package reaches by two paths: the member that forwards to it is not there; the same in 1.26.11.1.
+random/methodsets/1	*	refused	0	1 unresolved dynamic type(s) were emitted as raw Go source, which cannot compile:	A struct type without a name, as the parameter of an interface method in a library package, that the converter leaves unresolved and refuses.
+random/methodsets/2	*	differs	11	u1: r chan int chan true	The direction of a channel inside a func type: Known issues, #reflect-loses-the-direction-of-a-channel-inside-a-container.
+random/methodsets/3	*	differs	22	u0: bound func(*int, chan string) int	The direction of a channel inside a func type: Known issues, #reflect-loses-the-direction-of-a-channel-inside-a-container.
+random/reads/2	*	differs	1	22: h18 g18 F18,19 h40 G1,40 f40,1 g2 f2,3 k45,-1 h90 h2 h4 v[90 2 4] h6 = 9 0 false 0 0 9 [0 6 0] 0	A variable read beside a call that changes it: Known issues, #operand-order-limits, and docs/DESIGN-operand-order.md. Go itself changes with its inliner.
+random/reads/3	*	differs	1	116: h2 h7 h16 k8,16 k13,24 k23,3 = 0 0 false 0 0 6 [0 3 0] 0	A variable read beside a call that changes it: Known issues, #operand-order-limits, and docs/DESIGN-operand-order.md. Go itself changes with its inliner.
+random/reflecttypes/1	*	differs	32	T35 walk PANIC runtime error: the size of [?]uint64 is not known (the length of [?]uint64 is not carried for an unnamed array type argument)	The size of an array without a name as a type argument is not known: Known issues, #the-zero-value-of-a-type-parameter-whose-type-argument-is-an-array.
+random/storage/2	*	differs	33	8 21 4 100 200 [1 2 3] [0 0 0] [7 8 9] [1 1 1] [2 2 2] [1 2 3 4] [5 6 8] [[1 2 3] [4 5 6]] [1 2 3] [1 2 3] 100 5 0	Known issues, #a-generic-function-that-stores-an-array-leaves-an-earlier-slice-of-it-on-the-old-values.
+random/swaps/1	*	differs	15	37 [1 2 0] <nil> [[196 197 0] [194 195 0]] [[1 2 0] [3 4 0]] [1 2 0] [3 4 0]	An element stored in the same assignment as its whole variable, x, x[1] = y, 5: Known issues, #an-assignment-of-a-whole-array-and-one-of-its-elements; the same in 1.26.11.1.
+random/swaps/2	*	differs	11	210 {[1 2 0] 2} <nil> [{[1 2 0] 2} {[1 2 0] 2} {[3 4 0] 4}] [{[1 2 0] 2} {[1 2 0] 2}] {[1 2 0] 2} {[3 4 0] 4}	An element stored in the same assignment as its whole variable, x, x[1] = y, 5: Known issues, #an-assignment-of-a-whole-array-and-one-of-its-elements; the same in 1.26.11.1.
+random/swaps/3	*	differs	7	86 [386 387 0] <nil> [[3 4 0] [3 4 0]] [[1 2 0] [3 4 0]] [1 2 0] [3 4 0]	An element stored in the same assignment as its whole variable, x, x[1] = y, 5: Known issues, #an-assignment-of-a-whole-array-and-one-of-its-elements; the same in 1.26.11.1.

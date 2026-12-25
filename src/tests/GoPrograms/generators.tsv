@@ -1,0 +1,33 @@
+# generator	command, run in the folder that holds the program's	fixed seeds	flags for go build, and NAME=VALUE for both runs	what it presses on, and the lane that wrote it
+anys	anys.py {seed} 700 {name}	1 2 3		C4: constants and values converted to an interface at every place
+appends	appends.py {seed} 200 {name}	1 2 3		C4: append and literals of defined slice types, constants of every kind
+arithmetic	arithmetic.py {seed} 2400 {name}	1 2 3		C4: integer and duration arithmetic full of conversions and shifts
+bits	bits.py {seed} 700 {name}	1 2 3		C4: bit operations and shifts of mixed constants
+boxes	boxes.py {seed} 400 {name}	1 2 3		C4: values boxed beside calls that change them
+control	control.py {seed} 60 {name}	1 3 4		P5: loops, labels, goto, switch, defer, recover
+copies	copies.py {seed} 420 {name}	1 2 3		C4: copies in generic code of arrays and of structs that hold them, and later writes to the source
+defers	defers.py {seed} 300 {name}	1 2 3		C4: defer, go and plain calls with constants for every parameter type, fallthrough
+definedtypes	definedtypes.py {seed} 11 {name} {name}	1 2 3		C1: defined types over defined types, as elements, keys and fields, under fmt, reflect and json
+embeddedtypes	embeddedtypes {seed} 40 {name}	1 2 3		P5: random types that embed each other, and every legal use of each method and promoted field
+embedpaths	embedpaths.py {seed} 60 {name}	1 2 3		C4: one struct of another package embedded by two paths
+embeds	embeds.py {seed} 60 {name}	1 2 3		C4: embedded interfaces of two other packages
+frames	frames.py {seed} 250 {name}	1 2 3	-gcflags=-l	C4: the frames runtime.Callers sees in a deferred function after a panic; Go without inlining, which renames function literals
+funcs	funcs.py {seed} 500 {name}	1 2 3		C4: function literals of every kind of result, appended, called, printed with their types
+genericarrays	genericarrays.py {seed} {name} 12	1 2 3		C3: generic functions over arrays, each with four type arguments
+genericcopies	genericcopies.py {seed} 60 {name}	1 2 3	GO2CS_SHORT_ARRAY_ZERO=1	P5: generic functions that copy, change and pass arrays, structs, slices, maps and closures
+generics	generics.py {seed} 60 {name}	1 2 3		C4: bodies of generic functions, called with arrays, structs and plain types
+interfaces	interfaces.py {seed} {name} 16 0	1 2 3		C4: one method set spelled as several interfaces, in two packages
+literals	literals.py {seed} 700 {name}	1 2 3		C4: composite literals, keyed and not, untyped constants
+loops	loops.py {seed} 250 {name}	1 2 3		C4: loops in generic functions, over iterators with defer, select, labels
+methodsets	methodsets.py {seed} 9 {name} {name}	1 2 3		C1: method sets, func types and what reflect says of them
+nestedpanics	nestedpanics.py {seed} {name}	1 2 3		C3: random nests of defer, recover and panic, the last one uncaught
+numbers	numbers.py {seed} 50 {name}	1 2 3		P5: typed arithmetic, shifts and conversions over all widths
+order	order.py {seed} 200 {name}	1 2 3		C4: the order of nested calls that print themselves
+panics	panics.py {seed} 250 {name}	1 2 3		C4: panics, recovery, and what is left afterwards
+reads	order.py {seed} 200 {name} r	1 2 3		C4: as order, with reads of variables beside calls that change them
+receivers	receivers.py {seed} 400 {name}	1 2 3		C4: receivers of deferred and plain calls that are calls themselves
+reflecttypes	reflecttypes.py {seed} 60 {name}	1 2 3		P5: random types and values through fmt, encoding/json, encoding/gob and reflect
+slices	slices.py {seed} 200 {name}	1 2 3		C4: slices and arrays that share storage
+storage	storage.py {seed} {name}	1 2 3		C3: value copies, addresses and shared storage, the state printed after every step
+swaps	swaps.py {seed} 500 {name}	1 2 3		C4: assignments of two to four values in generic code, named results, variables not read again
+values	values.py {seed} 14 {name} {name}	1 2 3		C1: values and conversions of random types from two packages, through fmt and reflect
