@@ -1818,12 +1818,12 @@ generic, so C# infers `T` from the arguments as emitted, and a bare integer lite
 converter therefore casts each untyped-constant argument to the call's type wherever the bare form
 would infer a different `T`:
 
-<!-- source: src/tests/Behavioral/MinMaxBuiltin/main.go:143-144 -->
+<!-- source: src/tests/Behavioral/MinMaxBuiltin/main.go:144-145 -->
 ```go
 x := max(u8, 1)
 x += 100
 ```
-<!-- source: src/tests/Behavioral/MinMaxBuiltin/main.cs.target:96-97 -->
+<!-- source: src/tests/Behavioral/MinMaxBuiltin/main.cs.target:97-98 -->
 ```csharp
 var x = max(u8, (uint8)1);
 x += 100;
