@@ -1,0 +1,60 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "app.name" . }}
+  labels: {{- include "app.labels" . | nindent 4 }}
+data:
+  {{- range $k, $v := .Values.env }}
+  {{ $k }}: {{ $v | quote }}
+  {{- end }}
+  sum: {{ add 1 2 3 | quote }}
+  div: {{ divf 10 4 | quote }}
+  sha: {{ .Values.secret.password | sha256sum }}
+  b64: {{ .Values.secret.password | b64enc }}
+  list: {{ .Values.ports | join "," | quote }}
+  json: {{ .Values.resources | toJson | quote }}
+  sem: {{ semverCompare ">=2.0.0" .Chart.AppVersion | quote }}
+  rx: {{ regexReplaceAll "([a-z]+)\\.example" "x.example.y" "${1}!" | quote }}
+  up: {{ "hello world" | title | snakecase | quote }}
+  dt: {{ dict "a" 1 "b" (list 1 2.5 "x") | toYaml | nindent 4 | quote }}
+  dflt: {{ .Values.none | default "none" }}
+  tern: {{ ternary "yes" "no" .Values.debug | quote }}
+---
+{{- if gt (int .Values.replicas) 1 }}
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: {name: {{ include "app.name" . }}}
+spec: {minAvailable: {{ sub .Values.replicas 1 }}}
+{{- else }}
+# single
+{{- end }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "app.name" . }}
+spec:
+  replicas: {{ .Values.replicas }}
+  template:
+    spec:
+      containers:
+        - name: main
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          {{- with .Values.resources }}
+          resources: {{- toYaml . | nindent 12 }}
+          {{- end }}
+          ports:
+          {{- range $i, $p := .Values.ports }}
+            - {name: p{{ $i }}, containerPort: {{ $p }}}
+          {{- end }}
+---
+{{- range .Values.hosts }}
+{{- if .paths }}
+apiVersion: v1
+kind: Service
+metadata: {name: {{ .name | replace "." "-" }}}
+spec:
+  hosts: {{ tpl "{{ .Release.Name }}" $ }}/{{ .name }}
+  paths: {{ .paths | toJson }}
+{{- end }}
+{{- end }}

@@ -1,0 +1,13 @@
+replicas: 3
+debug: false
+image: {repository: example/app, tag: "", pullPolicy: IfNotPresent}
+env: {LOG: info, PORT: 8080, RATIO: 0.25, BIG: 12345678901}
+ports: [80, 443, 9090]
+secret: {password: hunter2}
+hosts:
+  - name: a.example.org
+    paths: ["/", "/api"]
+  - name: b.example.org
+    paths: []
+resources:
+  limits: {cpu: 500m, memory: 256Mi}

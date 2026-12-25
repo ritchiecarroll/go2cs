@@ -1,0 +1,9 @@
+apiVersion: v2
+name: app
+description: A chart with loops and conditions
+type: application
+version: 0.3.1
+appVersion: "2.4.0"
+kubeVersion: ">=1.20.0-0"
+maintainers:
+  - name: nobody

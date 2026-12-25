@@ -1,0 +1,13 @@
+resources: [pod.yaml]
+namePrefix: x-
+commonLabels: {team: blue}
+images: [{name: nginx, newTag: "1.28"}]
+configMapGenerator:
+- name: cm
+  literals: [a=1, b=two]
+patches:
+- target: {kind: Deployment}
+  patch: |-
+    - op: replace
+      path: /spec/replicas
+      value: 5

@@ -1,0 +1,1 @@
+{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","properties":{"replicas":{"type":"integer","minimum":1},"ports":{"type":"array","items":{"type":"integer"}}},"required":["replicas","image"]}

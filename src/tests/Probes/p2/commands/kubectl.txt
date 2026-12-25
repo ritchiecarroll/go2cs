@@ -1,0 +1,45 @@
+version --client
+version --client -o yaml
+version --client -o json
+create deployment web --image=nginx:1.27 --replicas=3 --port=80 --dry-run=client -o yaml
+create deployment web --image=nginx --dry-run=client -o json -- sleep 10
+create configmap cm --from-literal=a=1 --from-literal=b=two --dry-run=client -o yaml
+create configmap cm --from-file=k/pod.yaml --dry-run=client -o yaml
+create secret generic s --from-literal=p=hunter2 --dry-run=client -o yaml
+create secret docker-registry r --docker-username=u --docker-password=p --docker-server=h --dry-run=client -o json
+create service clusterip svc --tcp=80:8080 --dry-run=client -o yaml
+create service nodeport svc --tcp=80 --node-port=30080 --dry-run=client -o yaml
+create job j --image=busybox --dry-run=client -o yaml -- echo hi
+create cronjob cj --image=busybox '--schedule=*/5 * * * *' --dry-run=client -o yaml
+create ingress ing '--rule=a.example.org/api*=svc:80,tls=t' --dry-run=client -o yaml
+create role r --verb=get,list --resource=pods --dry-run=client -o yaml
+create rolebinding rb --role=r --user=u --serviceaccount=ns:sa --dry-run=client -o yaml
+create quota q --hard=cpu=1,memory=1Gi,pods=2 --dry-run=client -o yaml
+create pdb pd --selector=app=x --min-available=50% --dry-run=client -o yaml
+create priorityclass pc --value=1000 --description=x --dry-run=client -o yaml
+create namespace n --dry-run=client -o name
+create serviceaccount sa --dry-run=client -o 'jsonpath={.metadata.name}'
+create deployment web --image=nginx --dry-run=client -o 'go-template={{.metadata.name}}/{{len .spec.template.spec.containers}}'
+run p --image=nginx --labels=a=b,c=d --env=X=1 --port=80 --dry-run=client -o yaml
+run p --image=nginx '--overrides={"spec":{"nodeName":"n1"}}' --dry-run=client -o yaml
+create deployment --dry-run=client -o yaml
+create quota q --hard=cpu=zz --dry-run=client -o yaml
+kustomize k/kz
+label --local -f k/pod.yaml x=y -o yaml
+annotate --local -f k/pod.yaml x=y -o json
+set image --local -f k/pod.yaml c=nginx:9 -o yaml
+set env --local -f k/pod.yaml A=1 -o yaml
+set resources --local -f k/pod.yaml --limits=cpu=200m,memory=512Mi --requests=cpu=0.1 -o yaml
+patch --local -f k/kz/pod.yaml --type=merge -p '{"metadata":{"labels":{"q":"r"}}}' -o yaml
+config view
+config view --raw -o json
+config get-contexts
+config current-context
+config view --minify -o 'jsonpath={.clusters[0].cluster.server}'
+options
+api-resources
+get pods
+plugin list
+completion bash
+help create
+crate

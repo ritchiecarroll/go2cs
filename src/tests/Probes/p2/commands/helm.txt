@@ -1,0 +1,30 @@
+version
+version --short
+template r1 chart/app
+template r1 chart/app --set replicas=1,debug=true,image.tag=9 --set-string env.PORT=1 --set-json 'ports=[1,2]'
+template r1 chart/app --set replicas=0
+template r1 chart/app --set replicas=x
+template r1 chart/web --set ingress.enabled=true,autoscaling.enabled=true -n ns
+template r1 chart/web --show-only templates/service.yaml
+template r1 chart/app --kube-version 1.10.0
+template r1 chart/web --set-string a=1 --debug
+lint chart/app
+lint chart/web
+lint chart/app --strict --set replicas=0
+show chart chart/app
+show values chart/app
+show all chart/web
+dependency list chart/app
+package chart/web -d tmp
+show chart tmp/web-0.1.0.tgz
+template z tmp/web-0.1.0.tgz
+create tmp/newc
+repo list
+env
+search repo x
+plugin list
+template r1 nosuch
+install r1 chart/web --dry-run=client
+completion bash
+help template
+frob

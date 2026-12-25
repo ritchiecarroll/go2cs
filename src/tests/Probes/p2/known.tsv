@@ -1,0 +1,87 @@
+earlier/c-probe	reflect does not know the length of an array type that a value reaches only through a nil pointer, an empty slice or a map key; it answers ? or panics by name
+earlier/c-probe2	reflect does not know the length of an array type that a value reaches only through a nil pointer, an empty slice or a map key; it answers ? or panics by name
+earlier/dgiprobe	refused by GO2CS2024: a generic type defined over an interface
+earlier/fo-probe	reflect does not know the length of an array type that a value reaches only through a nil pointer, an empty slice or a map key; it answers ? or panics by name
+earlier/fo-probe2	reflect does not know the length of an array type that a value reaches only through a nil pointer, an empty slice or a map key; it answers ? or panics by name
+earlier/fold-probe	reflect does not know the length of an array type that a value reaches only through a nil pointer, an empty slice or a map key; it answers ? or panics by name
+earlier/ftpcen-ctl	refused by GO2CS2025: a func type beside a method or another type in a constraint
+earlier/n13ctl	refused by GO2CS2026: a deferred or spawned method that another package promotes through an unexported pointer embed
+earlier/n17g	CS0029, CS0311, CS0411, CS1061: select over a channel of a type parameter, with pointer type arguments
+earlier/n33-lim	CS0535: a type of another package passed through a constraint that joins a method and a type set
+earlier/n35-v2	the text of the panic: a value method called through a nil pointer in an interface
+earlier/n36-m	runtime.FuncForPC names a closure inside a method without one of its package prefixes
+earlier/n4probe	refused by GO2CS2026: a deferred or spawned method that another package promotes through an unexported pointer embed
+earlier/n9probe	refused by GO2CS2026: a deferred or spawned method that another package promotes through an unexported pointer embed
+earlier/npprobe2	reflect does not know the length of an array type that a value reaches only through a nil pointer, an empty slice or a map key; it answers ? or panics by name
+earlier/p3probe	refused by GO2CS2024: a generic type defined over an interface
+embeds/d1	CS1061 in c7: a method promoted through an exported alias of an unexported interface
+embeds/d7	GO2CS0003: String promoted through a struct of another package whose fields cannot be seen
+embeds/rd	refused by GO2CS2016: an unexported method of another package that is reached through its hidden embed
+embeds/rd2	refused by GO2CS2016: an unexported method of another package that is reached through its hidden embed
+embeds/rd4	refused by GO2CS2016: an unexported method of another package that is reached through its hidden embed
+embeds/rg	CS1929: a pointer to a struct that embeds an interface with an unexported method
+embeds/rp	a type assertion to an interface with the unexported methods of two packages is false (1.26.11.1 does not build it)
+embeds/rpx	a type assertion to an interface with the unexported methods of two packages is false (1.26.11.1 does not build it)
+embeds/rs	CS1501: a method that a generic struct of another package promotes from a hidden sealed interface
+generated/fields-201	CS1929: a promoted method of a type defined over a type that is itself defined over a struct
+generated/fields-206	CS1061: a promoted member of a type defined over a struct of another package
+generic-slices/ts/c1	CS1503, CS0029: KnownIssues.md, an index of a wide type or the slice in a literal, over S ~[]E
+generic-slices/ts/c2	CS1503, CS0029: KnownIssues.md, an index of a wide type or the slice in a literal, over S ~[]E
+generic-slices/tw/c3	CS1503, CS0029: KnownIssues.md, an index of a wide type or the slice in a literal, over S ~[]E
+keyword-names/p3d/c1	an unexported generic method that is promoted through two pointers returns an empty text (1.26.11.1 does not build it)
+keyword-names/p3k/c1	CS1929: a pointer to a struct that embeds a generic interface with an unexported method
+keyword-names/p3m/c4	CS0121: a generic interface that is wider than the one embedded
+libraries/tm/c4	CS1503, CS0029: KnownIssues.md, an index of a wide type or the slice in a literal, over S ~[]E
+libraries/tr/c4	CS1503, CS0029: KnownIssues.md, an index of a wide type or the slice in a literal, over S ~[]E
+library-shapes/h10	CS0426: a type of the program with the name of the first segment of an import path
+pointer-through-value/qb/c1	a pointer type argument whose method set the C# wrapper does not carry: CS0311 or CS1929, or errors.As and an assertion are false
+pointer-through-value/qb/c2	a pointer type argument whose method set the C# wrapper does not carry: CS0311 or CS1929, or errors.As and an assertion are false
+pointer-through-value/qc/c1	a pointer type argument: []T, map[K]T and func(T) are not []*S, map[K]*S and func(*S) to a type assertion
+pointer-through-value/qc/c2	a pointer type argument: []T, map[K]T and func(T) are not []*S, map[K]*S and func(*S) to a type assertion
+pointer-through-value/qc/c3	a pointer type argument: []T, map[K]T and func(T) are not []*S, map[K]*S and func(*S) to a type assertion
+pointer-through-value/ri/c1	a pointer type argument whose method set the C# wrapper does not carry: CS0311 or CS1929, or errors.As and an assertion are false
+pointer-through-value/ri/c2	a pointer type argument whose method set the C# wrapper does not carry: CS0311 or CS1929, or errors.As and an assertion are false
+pointer-through-value/ri/c4	a pointer type argument whose method set the C# wrapper does not carry: CS0311 or CS1929, or errors.As and an assertion are false
+pointer-through-value/ri/c9	a pointer type argument whose method set the C# wrapper does not carry: CS0311 or CS1929, or errors.As and an assertion are false
+pointer-through-value/ri/d1	a pointer type argument whose method set the C# wrapper does not carry: CS0311 or CS1929, or errors.As and an assertion are false
+pointer-through-value/ri/d2	a pointer type argument whose method set the C# wrapper does not carry: CS0311 or CS1929, or errors.As and an assertion are false
+pointer-through-value/ri/d3	a pointer type argument whose method set the C# wrapper does not carry: CS0311 or CS1929, or errors.As and an assertion are false
+pointer-through-value/ri/d4	a pointer type argument whose method set the C# wrapper does not carry: CS0311 or CS1929, or errors.As and an assertion are false
+pointer-through-value/ri/d5	a pointer type argument whose method set the C# wrapper does not carry: CS0311 or CS1929, or errors.As and an assertion are false
+pointer-through-value/ri/d6	a pointer type argument whose method set the C# wrapper does not carry: CS0311 or CS1929, or errors.As and an assertion are false
+pointer-through-value/ri/d7	a pointer type argument whose method set the C# wrapper does not carry: CS0311 or CS1929, or errors.As and an assertion are false
+pointer-through-value/ri/d8	a pointer type argument whose method set the C# wrapper does not carry: CS0311 or CS1929, or errors.As and an assertion are false
+pointer-through-value/rj	a pointer type argument whose method set the C# wrapper does not carry: CS0311 or CS1929, or errors.As and an assertion are false
+pointer-through-value/rl-c8/c8	refused by GO2CS2005: a pointer handed on under a different constraint
+pointer-through-value/rl/c1	a pointer type argument whose method set the C# wrapper does not carry: CS0311 or CS1929, or errors.As and an assertion are false
+pointer-through-value/rl/c3	a pointer type argument whose method set the C# wrapper does not carry: CS0311 or CS1929, or errors.As and an assertion are false
+pointer-through-value/rl/c4	a pointer type argument whose method set the C# wrapper does not carry: CS0311 or CS1929, or errors.As and an assertion are false
+pointer-through-value/rl/c5	a pointer type argument whose method set the C# wrapper does not carry: CS0311 or CS1929, or errors.As and an assertion are false
+pointer-through-value/rl/c6	a pointer type argument whose method set the C# wrapper does not carry: CS0311 or CS1929, or errors.As and an assertion are false
+pointer-through-value/rl/c7	a pointer type argument whose method set the C# wrapper does not carry: CS0311 or CS1929, or errors.As and an assertion are false
+pointer-through-value/rl/c9	a pointer type argument whose method set the C# wrapper does not carry: CS0311 or CS1929, or errors.As and an assertion are false
+pointer-through-value/rl/d1	a pointer type argument whose method set the C# wrapper does not carry: CS0311 or CS1929, or errors.As and an assertion are false
+pointer-through-value/rl/d2	a pointer type argument whose method set the C# wrapper does not carry: CS0311 or CS1929, or errors.As and an assertion are false
+pointer-through-value/rl/d3	a pointer type argument whose method set the C# wrapper does not carry: CS0311 or CS1929, or errors.As and an assertion are false
+pointer-through-value/rl/d4	a pointer type argument whose method set the C# wrapper does not carry: CS0311 or CS1929, or errors.As and an assertion are false
+pointer-through-value/rm-d2/d2	refused by GO2CS2005: a constraint that holds comparable beside methods, with a pointer type argument
+pointer-through-value/rm/c1	a pointer type argument whose method set the C# wrapper does not carry: CS0311 or CS1929, or errors.As and an assertion are false
+pointer-through-value/rm/c2	a pointer type argument whose method set the C# wrapper does not carry: CS0311 or CS1929, or errors.As and an assertion are false
+pointer-through-value/rm/c4	a pointer type argument whose method set the C# wrapper does not carry: CS0311 or CS1929, or errors.As and an assertion are false
+pointer-through-value/rm/c5	a pointer type argument whose method set the C# wrapper does not carry: CS0311 or CS1929, or errors.As and an assertion are false
+pointer-through-value/rm/c6	a pointer type argument whose method set the C# wrapper does not carry: CS0311 or CS1929, or errors.As and an assertion are false
+pointer-through-value/rm/c7	a pointer type argument whose method set the C# wrapper does not carry: CS0311 or CS1929, or errors.As and an assertion are false
+pointer-through-value/rm/c9	a pointer type argument whose method set the C# wrapper does not carry: CS0311 or CS1929, or errors.As and an assertion are false
+pointer-through-value/rm/d1	a pointer type argument whose method set the C# wrapper does not carry: CS0311 or CS1929, or errors.As and an assertion are false
+pointer-through-value/rm/d3	a pointer type argument whose method set the C# wrapper does not carry: CS0311 or CS1929, or errors.As and an assertion are false
+pointer-through-value/rn/c3	a pointer type argument whose method set the C# wrapper does not carry: CS0311 or CS1929, or errors.As and an assertion are false
+pointer-through-value/ro1/c1	a pointer type argument whose method set the C# wrapper does not carry: CS0311 or CS1929, or errors.As and an assertion are false
+pointer-through-value/ro1/c2	a pointer type argument whose method set the C# wrapper does not carry: CS0311 or CS1929, or errors.As and an assertion are false
+pointer-through-value/rv/c1	a pointer type argument whose method set the C# wrapper does not carry: CS0311 or CS1929, or errors.As and an assertion are false
+pointer-through-value/rv/c6	a pointer type argument whose method set the C# wrapper does not carry: CS0311 or CS1929, or errors.As and an assertion are false
+pointer-through-value/rz/c2	a pointer type argument: a type assertion or switch inside or after the generic function is false
+pointer-through-value/rz/c3	a pointer type argument: a type assertion or switch inside or after the generic function is false
+testing-tb/tc/c3	a type assertion to testing.TB, or to an interface that a pointer has and its value has not, is false where only the value was converted
+testing-tb/td/c1	a type assertion to testing.TB, or to an interface that a pointer has and its value has not, is false where only the value was converted
+testing-tb/te/c1	a type assertion to testing.TB, or to an interface that a pointer has and its value has not, is false where only the value was converted
+testing-tb/tf/c1	a type assertion to testing.TB, or to an interface that a pointer has and its value has not, is false where only the value was converted
