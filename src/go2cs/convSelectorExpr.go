@@ -924,18 +924,28 @@ func methodExpressionLambdaParams(sig *types.Signature) (params, args []string) 
 	return params, args
 }
 
+// crossPackagePromotedPath is the path of embeds the rendered receiver of a crossPackageValuePromotion names, nil for any
+// other selector. The walk stops at the first unexported embed of another package and calls the member go2cs-gen gives the
+// struct it stops at (hiddenEmbedPromotion.go): `o.Value.Handle.N()`, never into lib's hidden `holder`.
+func (v *Visitor) crossPackagePromotedPath(selectorExpr *ast.SelectorExpr) []*types.Var {
+	path := crossPackageValuePromotion(v.info.Selections[selectorExpr], v.pkg)
+
+	if path == nil {
+		return nil
+	}
+
+	return v.pathBeforeHiddenEmbed(path)
+}
+
 // crossPackagePromotedReceiver applies crossPackagePromotionHop to a selector's rendered receiver when the selector is a
 // crossPackageValuePromotion; the rendering is returned unchanged otherwise.
 func (v *Visitor) crossPackagePromotedReceiver(selectorExpr *ast.SelectorExpr, rendered string) string {
-	path := crossPackageValuePromotion(v.info.Selections[selectorExpr], v.pkg)
+	path := v.crossPackagePromotedPath(selectorExpr)
 
 	if path == nil {
 		return rendered
 	}
 
-	// The walk stops at the first unexported embed of another package and calls the member go2cs-gen gives the struct
-	// it stops at (hiddenEmbedPromotion.go): `o.Value.Handle.N()`, never into lib's hidden `holder`.
-	path = v.pathBeforeHiddenEmbed(path)
 	xType := v.info.TypeOf(selectorExpr.X)
 	_, xIsPtr := types.Unalias(xType).Underlying().(*types.Pointer)
 

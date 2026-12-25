@@ -31,7 +31,8 @@ partial struct Wrap {
     /*embed*/ internal localBase localBase;
 }
 
-internal static time.Time @base = time.Date(2026, 9, 30, 12, 34, 56, 789000000, time.UTC);
+internal static time.Time @base;
+internal static void initᴛbase() { @base = time.Date(2026, 9, 30, 12, 34, 56, 789000000, time.UTC); }
 
 internal static partial void main() {
     var s = new Stamp(@base);
@@ -59,6 +60,8 @@ internal static partial void main() {
 
     var w = new Wrap(new localBase(21));
     fmt.Println(w.Twice());
+
+    deferredCalls();
 }
 
 } // end main_package
