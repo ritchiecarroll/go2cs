@@ -2082,6 +2082,10 @@ does not build or behaves otherwise:
        runtime: 487 / 582 / 572 ms with four CPUs, 610 / 750 / 549 ms on one (taskset).
        i9 at 1e78772c53 (2026-12-25), an empty program, win-x64, 4 of 24 CPUs, paired rounds, each reading twice, 1.26.11.1 / now: JIT
        281 / 329 and 291 / 339 ms, ReadyToRun 204 / 236, Native AOT 84.5 / 107.8. The cause is being looked for (J257). -->
+- **Converting takes somewhat longer.** go2cs reads more of a program before it writes the C# than 1.26.11.1 did. The modules we timed took
+  about a fifth to a third longer to convert, and a program of one page about the same time (measured on linux/amd64).
+  <!-- C3, 2026-12-25 02:08Z, converter of 1e78772c53 against 1.26.11.1, a small box, two runs each, the second counted: samber/lo's it
+       13.5 s for 11.4, ginkgo v2.40.1 44 s for 35, a file of 530 KB with 1,960 generic functions 66 s for 50, one page 1.7 s for 1.5. J264. -->
 - **Taking the address of one slice element many times no longer slows down as it goes.** Each `&b[0]` converted to
   `unsafe.Pointer` was checked against every earlier one at that address, so gorilla/websocket's mask loop, which does
   this once per 8-byte word, slowed down as a message grew. Each one now costs the same (measured on windows/amd64).
