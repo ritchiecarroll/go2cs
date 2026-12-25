@@ -4664,6 +4664,31 @@ full and builds.
      KnownIssueAGenericElementNamedLikeADotNetGenericTypeIsAmbiguous (TestClassSystemNameElementTests.cs), which
      asserts the CS0104 on List<>; a cure turns it red and retires this entry. -->
 
+## <a id="a-program-that-imports-runtime-cgo-and-has-no-c-code-does-not-restore"></a>A program that imports `runtime/cgo` and has no C code does not restore {#a-program-that-imports-runtime-cgo-and-has-no-c-code-does-not-restore}
+
+**Symptom.** A Go program without `import "C"` uses `cgo.NewHandle` to pass a Go value as a number. It converts, and `dotnet build`
+stops with `error NU1101: Unable to find package go.runtime.cgo`. A blank import, `import _ "runtime/cgo"`, does the same.
+
+**Cause.** The standard library is converted without cgo, and `runtime/cgo` has nothing to convert there, so there is no such
+package. Where the program has C code, go2cs says so itself and refuses it with `GO2CS2001`
+([Limitations](Limitations.md#cgo)); without C code it does not check.
+
+**Workaround.** Remove a blank import. In place of a `cgo.Handle`, keep the values in a table of your own:
+
+```go
+var (
+	handles sync.Map
+	last    atomic.Uintptr
+)
+
+func newHandle(v any) uintptr { h := last.Add(1); handles.Store(h, v); return h }
+func value(h uintptr) any     { v, _ := handles.Load(h); return v }
+func deleteHandle(h uintptr)  { handles.Delete(h) }
+```
+<!-- 2026-12-25 (C3, on COORD's word). Measured on linux/amd64 with the packages of 90b6bccf64: NewHandle, NewHandle beside an import
+     of runtime, and the blank import, NU1101 each; the same with 1.26.11.1 (NewHandle). With import "C", GO2CS2001 with -cgo. The table was
+     run beside Go. From a source tree (-go2cspath) the build fails too, CS0246 at `using cgo = runtime.cgo_package;`. -->
+
 ## <a id="a-promoted-method-or-field-of-a-struct-from-a-package-named-like-a-c-keyword-can-fail-to-build"></a>A promoted method or field of a struct from a package named like a C# keyword can fail to build {#a-promoted-method-or-field-of-a-struct-from-a-package-named-like-a-c-keyword-can-fail-to-build}
 
 **Symptom.** For a package whose name is a C# keyword and not a Go one (`params`, `event`, `base`, `lock`), a call of a pointer
