@@ -874,6 +874,7 @@ package is still converted.
 |:--|:--|:--|
 | `github.com/modelcontextprotocol/go-sdk` | `mcp`, the package that programs import | `GO2CS2013` |
 | `github.com/goccy/go-json` | `internal/decoder`, so the root package does not build, nor what imports it, such as `yq`'s `pkg/yqlib` | `GO2CS2027` |
+| `github.com/Azure/azure-sdk-for-go/sdk/storage/azblob` from v1.8.1 on | go-json, which it imports through `github.com/apache/arrow-go`, so the Azure Blob client does not build, nor what imports it, such as `restic` | `GO2CS2027` |
 
 **Cause.** `GO2CS2013` is a shape of generic code that go2cs cannot write in C# yet ([diagnostic codes](DiagnosticCodes.md)). In the
 MCP SDK, it is a pointer type argument for a constraint that has a type parameter which none of its methods names:
@@ -882,6 +883,12 @@ reach the variable: go-json's decoder stores a decoded map into its variable tha
 
 **What to do.** There is no switch that turns these refusals into warnings. A program that imports none of these
 packages is not affected.
+For the Azure Blob client, use v1.8.0, which does not import go-json: `go get github.com/Azure/azure-sdk-for-go/sdk/storage/azblob@v1.8.0`.
+It converts and runs as in Go. If another module of yours requires a later one, Go keeps the later one.
+<!-- 2026-12-25 (R): azblob v1.8.4 (the newest) and v1.8.0 converted with the packages of 90b6bccf64, windows/amd64: v1.8.4 97 of 98
+     packages, go-json's internal/decoder refused; v1.8.0 49 of 49, and a program that uploads, lists, downloads and meets a 404
+     over a transport of its own prints what go run prints. go list shows go-json for v1.8.1 and v1.8.4, not for v1.7.0 and v1.8.0.
+     With 1.26.11.1 v1.8.0 does not build (CS1503). -->
 
 **Modules that convert and do not build.** `github.com/deckarep/golang-set/v2` stops the C# build with `GO2CS0003`, at its two methods
 `Iter`, each of which returns a one-way channel. Version 1 of the module, `github.com/deckarep/golang-set`, builds, and a small program over
@@ -2484,6 +2491,42 @@ with `type Base = lib.Meta` gives `struct { Base lib.Meta }`, where Go gives `st
 aliases different names, or declare the struct as a named type.
 <!-- 2026-12-23 (C4, truth pass): Go's test/fixedbugs/issue50190.go. Measured on linux/amd64 beside go run at 1.26.12. -->
 
+## <a id="a-pointer-to-a-struct-that-embeds-an-alias-of-a-struct-can-skip-that-structs-own-method"></a>A pointer to a struct that embeds an alias of a struct can skip that struct's own method {#a-pointer-to-a-struct-that-embeds-an-alias-of-a-struct-can-skip-that-structs-own-method}
+
+**Symptom.** A struct embeds an alias of a struct of its own package. That struct embeds an interface and declares one
+of the interface's methods itself. A pointer to the outer struct, held as the interface, calls the embedded
+interface's method, where Go calls the struct's own. Nothing reports it, and go2cs 1.26.11.1 does the same:
+
+```go
+type namer interface{ Name() string }
+
+type over struct{ namer }
+
+func (over) Name() string { return "over" }
+
+type alias = over
+
+type viaAlias struct{ alias }
+
+a := viaAlias{over{inner{}}} // inner's Name returns "inner"
+var p namer = &a
+fmt.Println(p.Name()) // Go: over, go2cs: inner
+```
+
+It is the same where `Name` has a pointer receiver. The value `a` held as the interface and the direct call
+`(&a).Name()` answer as Go does. So do an alias of another package's struct, and an alias of a struct that embeds a
+struct, or nothing, in place of the interface.
+
+**Workaround.** Embed the type by its own name: `type viaName struct{ over }`.
+<!-- 2026-12-25 (P3, claude/p3-ki-j304; COORD 20261225T105847Z; the cure is J305, January). Found by the short look at
+     the final packages; first seen in a two-package form on 12-22. Run on linux/amd64, Release, three runs each beside
+     go1.26.12, with the converters of 90b6bccf64 and of 79df89493f and packages 1.26.12.1-ci.51720193366, and with the
+     converter and packages of 1.26.11.1: the program above (`over inner` for the value and the pointer, Go
+     `over over`, the same on all three); the pointer passed to another package's function and through
+     `any(&a).(namer)`, which are wrong too; the forms named as right, and the workaround, which print Go's. The
+     alias of another package's struct prints Go's on the final packages and does not build with 1.26.11.1 (CS1929).
+     The emission of the wrong line is `new viaAliasжnamer(Ꮡa)`; the cause was not read. -->
+
 ## <a id="t-of-a-generic-type-over-a-function-local-type-leaves-out-gos-number"></a>`%T` of a generic type over a function-local type leaves out Go's number {#t-of-a-generic-type-over-a-function-local-type-leaves-out-gos-number}
 
 With `type loc struct{ n int }` declared inside `main`, `%T` of `G[loc]{}` prints `main.G[main.loc]`, where Go prints
@@ -2572,6 +2615,21 @@ inside the type initializer, and a second thread that reads a static field of th
 initializer finishes. A goroutine that reads only its own arguments is not affected. *Workaround.* Do the work in an
 `init` function (`var ready bool` and `func init() { ready = start() }`): `init` functions run outside the type
 initializer. Or pass the goroutine the values it needs as arguments.
+**With tiered compilation off, a package whose `init` starts a goroutine and waits for it hangs.**
+*Symptom.* A program published or run with `DOTNET_TieredCompilation=0`, `DOTNET_TC_QuickJit=0`, or the same setting in its
+project file or `runtimeconfig.json`, prints nothing and never ends. It needs a package outside the standard library whose
+`init` function starts a goroutine and waits for it. `github.com/prometheus/client_golang` is one: its
+`init` registers collectors that way. With .NET's defaults the program runs, in a Debug build and published with ReadyToRun
+too. *Cause.* The optimizing compiler, when it compiles the program's own initializer, already loads the packages that
+initializer names. So they initialize before the program has taken their initialization over, each inside its module
+initializer, whose lock the goroutine waits on. *Workaround.* Leave tiered compilation and quick JIT on, as
+[Tuning converted code](Tuning.md#net-runtime-settings) advises.
+<!-- 2026-12-25 (H, for January), win-x64, packages of 90b6bccf64. caddy v2 stops at its start with TieredCompilation=0, 4 of 4
+     runs, with and without ReadyToRun: dotnet-stack shows prometheus's init in Registry.Register's receive, under
+     the module's static constructor and initPackageOnce, and the goroutine's worker thread in native frames. A 40-line module of the same shape
+     hangs with TieredCompilation=0 (3 of 3) and TC_QuickJit=0; runs with the defaults, TC_QuickJitForLoops=0, TieredPGO=0,
+     Debug and ReadyToRun. 1.26.11.1 hangs with the defaults and with TieredCompilation=0. Tried by hand in the emission: NoInlining on
+     the [GoInit] import initializers of package_info.cs makes the module run with tiering off. -->
 **Without a converted Go program, packages initialize in .NET's order.**
 *Symptom.* In a library used from C#, in a converted program run from a host other than its own entry point (a C#
 host, or the test host of a package `main`), and in the host that runs a package's converted tests (`-tests`), an imported
@@ -3001,13 +3059,36 @@ func list[T namer](v T) any { fmt.Println(v.Name()); return []T{v} }
 ps, ok := list(&plain{"a"}).([]*plain) // Go: true, go2cs: false
 ```
 
+An assertion to a generic interface over `T` misses in the same way, in a generic function of another package, and
+there the function need not call a method. With `type Outer[T Object] interface{ Out() T }` beside it in package
+`lib`, and `holdsPod` a type of the program whose `Out` returns a `*pod`:
+
+```go
+func Is[T Object](v any) bool { _, ok := v.(Outer[T]); return ok }
+
+lib.Is[*pod](holdsPod{}) // Go: true, go2cs: false
+```
+
+A type switch with `case Outer[T]` misses too. A value type argument, the same function declared in the package that
+calls it, and an interface whose parameter is `any` answer as Go does. go2cs 1.26.11.1 does not build this program
+(CS0311).
+
 **Cause.** A pointer is passed to such a function in a generated C# class that implements the constraint, so `[]T` holds
 that class there. An assertion to `T` itself, `x.(T)`, finds the pointer.
 
-**Workaround.** Return the slice as `[]T` rather than `any`, or write the function for the pointer's own type.
+**Workaround.** Return the slice as `[]T` rather than `any`, or write the function for the pointer's own type. For the
+generic interface, take the value as `Outer[T]` rather than `any`, or declare the function in the package that calls
+it.
 <!-- 2026-12-24 (P2, claude/p2-day-assert-to-type-param): found and the first workaround run beside Go with small programs
      of the seat; 1.26.11.1 answers the same. json.Unmarshal(data, &v) and errors.As(err, &v) in such a function work, in
-     1.26.11.1 and here. -->
+     1.26.11.1 and here.
+     2026-12-25 (P3, claude/p3-ki-j304; COORD 20261225T105847Z; the cure is J304, January): the generic interface.
+     Found by the short look at the final packages. Run on linux/amd64, Release, three runs each beside go1.26.12, with
+     the converters of 90b6bccf64 and of 79df89493f and packages 1.26.12.1-ci.51720193366: the assertion and the type
+     switch (Go `true`, `outer`; go2cs `false`, `other`), also with a body that calls a method of T, a holder with
+     pointer methods, a pointer type of lib's own and a value held as `lib.Outer[*pod]`; the forms named as right;
+     both workarounds, which print Go's. 1.26.11.1: CS0311. The call is emitted as `lib.Is<podжObjectᴾ>(...)` and
+     the assertion as `v._<Outer<T>>(ᐧ)`. -->
 
 ## <a id="a-few-calls-that-give-another-packages-generic-a-value-type-do-not-build"></a>A few calls that give another package's generic a value type do not build {#a-few-calls-that-give-another-packages-generic-a-value-type-do-not-build}
 
@@ -3057,6 +3138,107 @@ only calls the methods. Otherwise, give the function a type of your own package:
      A Text given a pointer stays refused by name, GO2CS2005 (P1, 6c4e43450c, beside go run).
      The same day, P3's read of that seat (20261223T043450Z, points 4 and 5): the two interface arguments above, built on
      linux with P2's converter, and both ways round the second one compared with Go. -->
+
+## <a id="a-generic-struct-whose-constraint-has-an-unsafe-pointer-in-a-method-does-not-build"></a>A generic struct whose constraint has an `unsafe.Pointer` in a method does not build {#a-generic-struct-whose-constraint-has-an-unsafe-pointer-in-a-method-does-not-build}
+
+**Symptom.** The build stops with CS0246 in `package_info.cs`, "The type or namespace name 'unsafe' could not be found".
+The Go program has a generic struct whose constraint is an interface with a method that takes or returns an
+`unsafe.Pointer`, also inside a slice, map or func type:
+
+```go
+type Memory interface { View(p unsafe.Pointer) int32 }
+
+type Holder[T Memory] struct { v T }
+```
+
+It happens in two cases:
+
+- The generic struct is in a package that is not `main`, whatever its type argument is. go2cs 1.26.11.1 builds this one
+  where the type argument is a value type or the interface itself.
+- The type argument is a pointer (`Holder[*mapped]`). go2cs 1.26.11.1 refuses this one with GO2CS2005.
+
+A generic function with such a constraint builds.
+
+**Cause.** go2cs writes a declaration for the constraint into `package_info.cs`, and names the pointer there by the
+short name `unsafe` that only the converted source files define.
+
+**Workaround.** Give the pointer a name of its own in the package of the interface, and use that in the methods:
+
+```go
+type Ptr unsafe.Pointer
+
+type Memory interface { View(p Ptr) int32 }
+```
+
+The types that have the method change with it, and a caller writes `h.v.View(Ptr(p))`. Where the interface is not yours to
+change, take the constraint off the struct, `type Holder[T any] struct { v T }`, and ask for the interface where the method
+is called: `any(h.v).(Memory).View(p)`.
+<!-- 2026-12-25 (P6, claude/p6-ki-witness-unsafe-pointer; COORD 20261225T070608Z; the cure is J289, on
+     claude/p6-witness-unsafe-pointer). Run on linux/amd64 beside go1.26.12 with packages 1.26.11.1 and
+     1.26.12.1-ci.51720193366: the struct in a library with the interface in its own or in another package, and in main;
+     a value type, the interface and a pointer as the type argument; the pointer alone, in a slice, map and func
+     type and as a result; generic functions. Both workarounds run with a pointer and the interface as arguments and equal
+     Go. The declaration is the shape witness (shapeWitnessDeclType,
+     src/go2cs/shapeWitness.go). Found by the look at J283, which had the same fault for func and map types. -->
+
+## <a id="a-generic-struct-whose-constraint-names-an-alias-of-an-unnamed-type-of-a-package-it-does-not-import-does-not-build"></a>A generic struct whose constraint names an alias of an unnamed type, from a package it does not import, does not build {#a-generic-struct-whose-constraint-names-an-alias-of-an-unnamed-type-of-a-package-it-does-not-import-does-not-build}
+
+**Symptom.** The build stops with CS1056 in `package_info.cs`, "Unexpected character '«'". The Go program has three
+packages. One declares an alias of an unnamed struct. The second has an interface with a method that takes or returns
+that alias. The third has a generic struct with that interface as its constraint, and does not import the first:
+
+```go
+// package c
+type Un = struct{ A int }
+
+// package a, which imports c
+type Face interface{ Get() c.Un }
+
+// package b, which imports a and not c
+type Box[T a.Face] struct{ V T }
+
+func (x Box[T]) Run() int { return x.V.Get().A }
+```
+
+It does not matter whether the type argument is a value type (`b.Box[impl]`) or a pointer. go2cs 1.26.11.1 builds this
+program with a value type, and refuses a pointer with GO2CS2005. The same happens where the alias is inside a slice,
+map, pointer or func type (`All() []c.Un`, `Each(f func(c.Un) bool) int`), and where it is an alias of an unnamed
+interface with a method (`type In = interface{ M() int }`). go2cs 1.26.11.1 builds those with a value type too.
+
+These build: the alias declared in the package of the interface, the generic struct in a package that imports the
+package of the alias, and a generic function with such a constraint.
+
+The build stops in the same way where the method writes the unnamed struct out, `Get() struct{ A int }`, and the generic
+struct is in another package than the interface. go2cs 1.26.11.1 does not build that program either (CS0029).
+
+**Cause.** go2cs writes a declaration for the constraint into `package_info.cs` of the package of the generic struct. It
+writes an alias of a package that is not imported there as the type the alias stands for, and that declaration has no C#
+name for an unnamed struct or interface.
+
+**Workaround.** Import the package of the alias in the package of the generic struct. A blank import is enough:
+
+```go
+// package b
+import _ "example.com/app/c"
+```
+
+Or declare the struct as a type of its own in place of the alias, `type Un struct{ A int }`. It is then another type
+than the unnamed struct, and a value of it is converted where the unnamed struct is wanted: `struct{ A int }(u)`. Do the
+same for the method that writes the unnamed struct out. Or take the constraint off the generic struct,
+`type Box[T any] struct{ V T }`, and ask for the interface where the method is called: `any(x.V).(a.Face).Get()`.
+<!-- 2026-12-25 (P3, claude/p3-ki-j291; COORD 20261225T081351Z; the cure is J291, January, with J289 and J290: a
+     witness that cannot be spelled is not declared, and the site goes the way of 1.26.11.1). Run on linux/amd64,
+     Release, three runs each beside go1.26.12, with the converter of ffbaf0ab3b and packages
+     1.26.12.1-ci.51720193366, and with the converter and packages of 1.26.11.1: the alias as a result, inside a func
+     type, a slice and a map to a pointer;
+     an alias of an unnamed interface; a value type and a pointer as the type argument; the alias in the package of the
+     interface; the generic struct in a package that imports the alias's package, and in main; a generic function; the
+     struct written out. The blank import run with a value type, a pointer and the interface as arguments, and for the
+     slice, map and interface forms with a value type; the defined type with all three, also for the struct written
+     out; the constraint taken off with a value type and a pointer. All equal Go. The declaration is the
+     shape witness (shapeWitnessDeclType, src/go2cs/shapeWitness.go); the alias is written out by
+     isUnpublishedForeignAlias (src/go2cs/typeNameResolution.go), new with the cure of J283. Found by the look at
+     J283. -->
 
 ## <a id="constraints-that-mix-methods-with-types-can-fail-to-build"></a>Constraints that mix methods with types can fail to build {#constraints-that-mix-methods-with-types-can-fail-to-build}
 
@@ -3337,6 +3519,53 @@ constrain the function with it, or move one of the two functions to a package of
 <!-- 2026-12-22 (C2, COORD 20261220T193306Z item 4: loud, older, a KnownIssues line now and the cure post-.5). A measured
      CS0535 x4 with both carriers in one test package. The recursive conversion reproduces it with the carriers in a
      main package: package_info.cs declares apiꓸObjectΔshape once, with a/api's method alone. -->
+
+## <a id="two-packages-of-one-name-one-under-another-name-can-fail-to-build"></a>Two packages of one name used by one package, one of them under another name, can fail to build {#two-packages-of-one-name-one-under-another-name-can-fail-to-build}
+
+**Symptom.** The build stops with CS0426, "The type name 'Handler' does not exist in the type 'stats_package'", in
+`package_info.cs` and in a generated file. Go builds the program, and so does go2cs 1.26.11.1. One package of the
+program uses two packages of one name, `one/stats` and `two/stats`, in three files:
+
+```go
+// a.go
+import "example.com/app/one/stats"
+
+type Tagger struct{ h stats.Handler }
+
+func (t Tagger) With(h stats.Handler) (stats.Handler, bool) { return h, t.h == nil }
+
+// b.go, which imports neither; mk.NewFixed returns a Fixed of two/stats
+type local int
+
+func C() int { return int(local(mk.NewFixed())) }
+
+// c.go
+import st2 "example.com/app/two/stats"
+
+func D() int { return st2.Fixed(3).Count() }
+```
+
+It takes all three: a method whose signature names a type of the first package, a file that converts a value of the
+second package's type and does not import that package, and a file that imports the second package under another
+name. Without `b.go`, or without `c.go`, the program builds.
+
+**Cause.** go2cs writes one `package_info.cs` for a package. It holds a line for the conversion in `b.go` and, from
+go2cs 1.26.12.1, a line with the signature of `With`. Each names its type through the package's name, `stats`, and the
+file gives that name to one package only, here the second. Where two files import the two packages under one name,
+go2cs writes both types with their full names.
+
+**Workaround.** Import the second package under its own name in `c.go`, `import "example.com/app/two/stats"`. Or
+import the first package under another name in `a.go`, `import one "example.com/app/one/stats"`.
+<!-- 2026-12-25 (P3, claude/p3-ki-j300; COORD 20261225T102905Z; the cure is J300, January). Found by the short look at
+     the final packages, cut from a larger program of mine. Run on linux/amd64, Release, three runs each beside
+     go1.26.12, with the converters of 90b6bccf64 and of 79df89493f and packages 1.26.12.1-ci.51720193366, and with the
+     converter and packages of 1.26.11.1: the three files (CS0426 x4, at the MethodForwarders line of With in
+     lib/package_info.cs and in the generated receiver file for Tagger.With; 1.26.11.1 prints Go's); the same without
+     b.go and without c.go, which build; both workarounds, which print Go's on the final packages. package_info.cs
+     of the failing program
+     has `using stats = go.<module>.two.stats_package;` twice and writes `stats.Handler` in the forwarder; with the
+     first workaround it writes `global::go.<module>.one.stats_package.Handler`. The three files were in a package
+     other than main; main was not run. -->
 
 ## <a id="a-package-whose-folder-name-ends-in-test-is-left-out-of-a-modules-conversion"></a>A package whose folder name ends in `_test` is left out of a module's conversion {#a-package-whose-folder-name-ends-in-test-is-left-out-of-a-modules-conversion}
 
@@ -3909,6 +4138,31 @@ struct that C code or mapped memory fills still needs the rule.
      CS0234 or CS0246; without the import both equal go run; with the option it builds and equals go run. The usings are
      written by visitStructType.go and inlineArrayEmission.go. -->
 
+## <a id="three-shapes-that-controller-runtime-uses-do-not-build"></a>Three shapes that `sigs.k8s.io/controller-runtime` uses do not build {#three-shapes-that-controller-runtime-uses-do-not-build}
+
+**Symptom.** Of the 72 packages of controller-runtime v0.24.1 that go2cs converts, 55 build. The others have one of these three shapes, or need a
+package that has one. go2cs 1.26.11.1 does not build them either.
+
+- **A type named `not`, `from`, `partial` or `where`.** C# reads the name as a keyword where the type is used:
+  `type not[T any] struct{ … }` in a type assertion fails with CS0103 or CS8781.
+- **A struct that embeds a pointer to another package's struct, for a method that comes from a third package.** With
+  `type review struct{ *v1.Review }`, where `Review` embeds `meta.TypeMeta` and the pointer method `GetObjectKind` of `TypeMeta` returns
+  its receiver, the conversion of `&review{}` to an interface with that method fails with CS1929.
+- **A pointer to a generic type over another package's type, converted to a plain interface, in a module whose domain ends in the other package's
+  domain.** In `sigs.k8s.io/app`, `var h Handler = &forType[runtime.Object]{}` with `runtime` from `k8s.io/apimachinery` fails with CS0234.
+
+**Cause.** In the first, go2cs does not rename these four contextual keywords, as it does the others. In the second, the generated code calls
+the method on the struct instead of on its pointer. In the third, the type argument is written as `k8s.io…`, and inside the namespace
+`go.sigs.k8s.io` C# takes `k8s` for `go.sigs.k8s`.
+
+**Workaround.** In your own code: give the type another name. Declare the method on the outer struct,
+`func (r *review) GetObjectKind() schema.ObjectKind { return r.Review.GetObjectKind() }`. Convert in a generic function,
+`func wrap[T runtime.Object](f *forType[T]) Handler { return f }`, and call `wrap(&forType[runtime.Object]{})`. For controller-runtime itself there is none.
+<!-- 2026-12-25 (P5, January): hosted reading of controller-runtime v0.24.1, run 51683018948 (1e78772c53): 55 of 72 packages build, 14
+     errors, these three causes. One program for each shape, linux/amd64, Release, with the packages of 1e78772c53 and of
+     1.26.11.1: neither builds; with the workaround (the second and the third run at 90b6bccf64) equal to go run. All three are cured
+     on P5's January branch, rows ContextualKeywordTypeNames, ForeignEmbedPromotedPointer and NearerNamespaceRoot. -->
+
 ## <a id="a-non-literal-array-stored-into-another-packages-inline-array-does-not-compile"></a>A non-literal array stored into another package's inline array does not compile {#a-non-literal-array-stored-into-another-packages-inline-array-does-not-compile}
 
 **Symptom.** A converted package fails to build (CS1929 on `Assign`) when it stores an array value other than a
@@ -4353,6 +4607,58 @@ the interface forms, `size<key, holder<key>>`. A value type has no such form, an
 `size[*smallKey](pocket{k})`. That converts and runs as in Go.
 <!-- 2026-12-22, P3 030952Z (P3I4, N4, N7) on the fold ea90f4d0be. Pin: TestShapeWitnessConstraintOnlyInterfaceKnownIssue. -->
 
+## <a id="a-generic-function-given-a-func-that-returns-its-type-parameter-may-not-build-at-a-pointer"></a>A generic function given a func that returns its type parameter may not build at a pointer {#a-generic-function-given-a-func-that-returns-its-type-parameter-may-not-build-at-a-pointer}
+
+A generic function takes a func whose result is a type parameter, the constraint has a method, and the type argument is a
+pointer. The build fails with CS1503, `cannot convert from 'method group' to 'slice<...>'`:
+
+```go
+type Backend interface{ Name() string }
+
+func Wrap[B Backend](f func(n string) B) func(n string) Backend {
+	return func(n string) Backend { return f(n) }
+}
+
+func Create(n string) *Local { return &Local{n} } // *Local has the method Name
+
+f := Wrap(Create)
+```
+
+It depends on the func's parameters and results:
+
+| The func | Result |
+|:--|:--|
+| `func() B`, `func() (B, error)`, `func(n string) (B, error)` | builds |
+| `func(n string) B`, or several parameters with `(B, error)` | CS1503 |
+| `func(c C) (B, error)`, where `C` is a type parameter too | CS0246 on `C`; it builds when the call names its type arguments, `Wrap[*Local, string](Create)` |
+
+With a type argument that is not a pointer, the failing forms build too. The restic backup program has the form with
+several parameters, in its local and SFTP backends.
+
+**Workaround.** Give the function a func literal that returns the interface. It fits every form:
+
+```go
+f := Wrap(func(n string) Backend { return Create(n) })
+```
+
+Where the func returns an error too, return a plain `nil` with it, not the nil pointer:
+
+```go
+f := Wrap(func(n string) (Backend, error) {
+	l, err := Create(n)
+	if err != nil {
+		return nil, err
+	}
+	return l, nil
+})
+```
+<!-- 2026-12-25 (R, COORD 20261225T090126Z; the cure is row J299, January). Found with restic 0.20.0 without its Azure client,
+     internal/backend/local and sftp, limiter.WrapBackendConstructor(Create). Each form built and compared with go run on
+     windows/amd64, with the packages and the converter of 90b6bccf64 and with 1.26.11.1: the same results, but that
+     1.26.11.1 did not build the program of the first row (CS0266). By read: funcResultWidening (constraintOperations.go)
+     has a form for func() (B, error) and for func(A) (B, error), and writes A as declared; every other func gets the
+     two-argument builtin.widen, which fits func() B. The programs: branch claude/r-probe-programs. -->
+
 ## <a id="a-generic-function-with-the-constraint-error-does-not-take-a-pointer"></a>A generic function with the constraint `error` does not take a pointer {#a-generic-function-with-the-constraint-error-does-not-take-a-pointer}
 
 **Symptom.** A generic function whose constraint is the built-in `error`, `func show[T error](e T) string`, fails to
@@ -4606,6 +4912,31 @@ runs under the JIT, comparing names works too: `runtime.FuncForPC(reflect.ValueO
 the same for each such value. In a Native AOT executable the name of a value-receiver method value also differs from
 place to place.
 
+## <a id="on-windows-fsnotify-v19-or-older-stops-at-its-first-event"></a>On Windows, fsnotify v1.9 or older stops at its first event {#on-windows-fsnotify-v19-or-older-stops-at-its-first-event}
+
+**Symptom.** A program that watches files with `github.com/fsnotify/fsnotify` v1.9.0 builds and starts, and ends at the first
+change it sees, with a panic that names `backend_windows.go`:
+
+```
+panic: slice header not committed: a SliceHeader stored over a []uint16 names no slice the managed runtime can build,
+because its Data names an element of a Byte[] (uintptr)
+```
+
+The panic is on fsnotify's own goroutine, so the program can't recover it. go2cs 1.26.11.1 stops at the first event too, with
+another panic, and does so with v1.10 as well.
+
+**Cause.** fsnotify v1.5 to v1.9 make the file's name by storing the address of a byte in their buffer into the header of a
+`[]uint16`. go2cs does not build a slice of one element type over an array of another that way. fsnotify v1.10 uses
+`unsafe.Slice`, which works.
+
+**Workaround.** Update the module before you convert: `go get github.com/fsnotify/fsnotify@v1.10.1`. It is often there through
+another module, such as viper; `go list -m github.com/fsnotify/fsnotify` shows the version in use.
+<!-- 2026-12-25 (H, January): one program (watch a folder, write a file, print the event) beside go run on go1.26.12,
+     windows/amd64, Release. v1.9.0: the panic above with the packages of 1e78772c53 and of 90b6bccf64, "cannot read native
+     memory as fsnotify.watch" with 1.26.11.1. v1.10.1: equal with 90b6bccf64, the 1.26.11.1 panic with 1.26.11.1. v1.5.4 to
+     v1.8.0 read, not run: the same reflect.SliceHeader; v1.4 casts to an array pointer and was not run. The program is
+     windows-overlapped-06 of the branch claude/h-probe-programs. -->
+
 ## <a id="on-windows-timeloadlocation-finds-no-time-zone-unless-the-program-brings-the-zone-data"></a>On Windows, `time.LoadLocation` finds no time zone unless the program brings the zone data {#on-windows-timeloadlocation-finds-no-time-zone-unless-the-program-brings-the-zone-data}
 
 **Symptom.** On Windows, `time.LoadLocation("Europe/Berlin")` returns the error
@@ -4664,6 +4995,31 @@ full and builds.
      KnownIssueAGenericElementNamedLikeADotNetGenericTypeIsAmbiguous (TestClassSystemNameElementTests.cs), which
      asserts the CS0104 on List<>; a cure turns it red and retires this entry. -->
 
+## <a id="a-program-that-imports-runtime-cgo-and-has-no-c-code-does-not-restore"></a>A program that imports `runtime/cgo` and has no C code does not restore {#a-program-that-imports-runtime-cgo-and-has-no-c-code-does-not-restore}
+
+**Symptom.** A Go program without `import "C"` uses `cgo.NewHandle` to pass a Go value as a number. It converts, and `dotnet build`
+stops with `error NU1101: Unable to find package go.runtime.cgo`. A blank import, `import _ "runtime/cgo"`, does the same.
+
+**Cause.** The standard library is converted without cgo, and `runtime/cgo` has nothing to convert there, so there is no such
+package. Where the program has C code, go2cs says so itself and refuses it with `GO2CS2001`
+([Limitations](Limitations.md#cgo)); without C code it does not check.
+
+**Workaround.** Remove a blank import. In place of a `cgo.Handle`, keep the values in a table of your own:
+
+```go
+var (
+	handles sync.Map
+	last    atomic.Uintptr
+)
+
+func newHandle(v any) uintptr { h := last.Add(1); handles.Store(h, v); return h }
+func value(h uintptr) any     { v, _ := handles.Load(h); return v }
+func deleteHandle(h uintptr)  { handles.Delete(h) }
+```
+<!-- 2026-12-25 (C3, on COORD's word). Measured on linux/amd64 with the packages of 90b6bccf64: NewHandle, NewHandle beside an import
+     of runtime, and the blank import, NU1101 each; the same with 1.26.11.1 (NewHandle). With import "C", GO2CS2001 with -cgo. The table was
+     run beside Go. From a source tree (-go2cspath) the build fails too, CS0246 at `using cgo = runtime.cgo_package;`. -->
+
 ## <a id="a-promoted-method-or-field-of-a-struct-from-a-package-named-like-a-c-keyword-can-fail-to-build"></a>A promoted method or field of a struct from a package named like a C# keyword can fail to build {#a-promoted-method-or-field-of-a-struct-from-a-package-named-like-a-c-keyword-can-fail-to-build}
 
 **Symptom.** For a package whose name is a C# keyword and not a Go one (`params`, `event`, `base`, `lock`), a call of a pointer
@@ -4703,6 +5059,44 @@ build (`GO2CS1003`, `unknown field Δnil`). Write the element's type: `list[rec]
      (PredeclaredNameShadows). -->
 <!-- 2026-12-23 (C4, truth pass): a local `iota`, variable or constant, builds and is right in the seven forms tried, Go's
      test/const8.go among them. Measured on linux/amd64 beside go run at 1.26.12. -->
+
+## <a id="a-field-named-nil-in-a-literal-with-its-type-left-out-inside-a-generic-slice-or-map-does-not-build"></a>A field named `nil`, in a literal with its type left out inside a generic slice or map type, does not build {#a-field-named-nil-in-a-literal-with-its-type-left-out-inside-a-generic-slice-or-map-does-not-build}
+
+**Symptom.** The build stops with CS1739, "The best overload for 'rec' does not have a parameter named 'Δnil'". Go
+builds the program, and so does go2cs 1.26.11.1:
+
+```go
+type rec struct{ nil int }
+
+type list[T any] []T
+
+func main() {
+	nil := 3
+	a := list[rec]{
+		{nil: nil},
+	}
+	fmt.Println(a[0].nil)
+}
+```
+
+It takes all of these: a struct field named `nil`, a variable named `nil` where the literal stands, a slice or map
+type with a type parameter (`list[rec]`, `list[*rec]`, `dict[string, rec]` over
+`type dict[K comparable, V any] map[K]V`), and an element whose type is left out. These build: the same element in
+a `[]rec` or a `map[string]rec`, the element `{nil: 3}` with no variable of that name, and fields named `len`, `size`
+or `new` beside variables of those names.
+
+**Cause.** A variable named `nil` has another name in C#, `Δnil`. In such an element go2cs writes the field's name
+as it writes the variable's: `new(Δnil: Δnil)`.
+
+**Workaround.** Write the element's type: `list[rec]{rec{nil: nil}}`, `list[*rec]{&rec{nil: nil}}`,
+`dict[string, rec]{"k": rec{nil: nil}}`. Or give the variable another name.
+<!-- 2026-12-25 (P3, claude/p3-ki-j300; COORD 20261225T102905Z; the cure is J301, January). Found by the short look at
+     the final packages, cut from a larger program of mine. Run on linux/amd64, Release, three runs each beside
+     go1.26.12, with the converters of 90b6bccf64 and of 79df89493f and packages 1.26.12.1-ci.51720193366, and with the
+     converter and packages of 1.26.11.1: the program above, with the element on one line and on a line of its own
+     (CS1739; 1.26.11.1 prints Go's); the map and the pointer element (CS1739 x2; 1.26.11.1 prints Go's); the plain
+     slice, map and slice of pointers, the literal with no variable named nil, and the fields named len, size and
+     new, which print Go's; both workarounds for the three generic forms, which print Go's on the final packages. -->
 
 ## <a id="alias-anonymous-struct-type-argument"></a>An alias of a generic type instantiated with an anonymous struct is refused {#alias-anonymous-struct-type-argument}
 
@@ -4918,6 +5312,9 @@ concerned, and neither is a map whose key is a named array. go2cs 1.26.11.1 answ
 The unnamed types `map[[2]int]string` and `[]map[[2]int]string` miss some of these comparisons too, most of them when the value
 reached `reflect` through a type parameter.
 
+A defined channel type with a direction misses the same four comparisons, in go2cs 1.26.11.1 too: with `type Done <-chan struct{}`,
+`reflect.PointerTo(reflect.TypeOf(Done(nil))) == reflect.TypeOf((*Done)(nil))` is false.
+
 **Cause.** C# spells every Go `[N]T` as one `array<T>`, so the key's length travels beside the type. The types `reflect` builds
 bring the key's length of `Sums` along, a typed nil or an address does not, and `reflect` takes the two for different types,
 although `Sums` itself states the length.
@@ -4928,7 +5325,10 @@ register the element types: `reflect.New(t).Type().Elem() == reflect.TypeOf(&v).
      cuts key lengths past a named element that states them, as GoReflect.OwnArrayDims cuts array lengths). Measured on
      linux/amd64 beside go run at 1.26.12, Release, with the packages of release-smoke run 51687992725 (1e78772c53) and with
      1.26.11.1: Sum, Sums and a defined channel miss PointerTo, New, SliceOf and ChanOf now; ArrayOf, MapOf, the struct, the named key,
-     gob and the element comparison are right. COORD's program of 135 lines: 23 went from right to wrong, 16 from wrong to right. -->
+     gob and the element comparison are right. COORD's program of 135 lines: 23 went from right to wrong, 16 from wrong to right.
+     The channel types: 2026-12-25 (P5), a program of 24 channel types, packages of run 51720193366 (90b6bccf64) and of 1.26.11.1:
+     PointerTo, New, SliceOf and ChanOf false in both for every defined type with a direction, Elem() and ArrayOf right. Cured on
+     the same January branch. -->
 
 ## <a id="reflection-refuses-the-length-of-a-func-types-array-result-without-a-func-value"></a>Reflection refuses the length of a func type's array result without a func value {#reflection-refuses-the-length-of-a-func-types-array-result-without-a-func-value}
 
@@ -5692,6 +6092,61 @@ taking the address.
 <!-- 2026-12-22 (lane R, from the account A reviewer's read of claude/r-promoted-field-address, COORD 20261222T072516Z):
      older than that seat. A variable's box binds the accessor lazily, `Ꮡ(h).of(handler.Ꮡn)`. -->
 
+## <a id="a-nil-pointer-dereference-whose-value-is-not-used-does-not-panic"></a>A nil pointer dereference whose value is not used does not panic {#a-nil-pointer-dereference-whose-value-is-not-used-does-not-panic}
+
+**Symptom.** Go panics wherever a nil pointer is dereferenced, also where the program does nothing with the value. The
+converted program does not panic in the two cases below, and nothing reports it. Every dereference whose value the
+program uses still panics as in Go, with Go's text.
+
+A read that is thrown away: `_ = *p`, `_ = p.v`, or `x := p.v` with `_ = x`, where `p` is a parameter or a method's
+receiver. Go programs write this as a nil check ahead of a side effect, and `net/http` does so in `Client.do`:
+
+```go
+func (n *node) set(v int) {
+	_ = *n // panic early if n is nil
+	steps++
+	n.v = v
+}
+```
+
+With a nil `n`, Go panics before `steps++`. The converted program adds one to `steps` and panics at `n.v = v`. A
+function that holds only the check does not panic at all. The same lines panic as in Go where `p` is a local variable,
+and so does `_ = p.a[1]` for an array field.
+
+The address of a field that is never used: `x := &p.w` with `_ = x`, where `p` is nil and reached the function as the
+word `nil`: `f(nil)`, `f((*node)(nil))`, a field set in a struct literal (`holder{p: nil}`), or a variable set from a
+conversion (`r := PT(nil)`). It is the same for `&p.in.v`, `&p.a` and a method value of a field, `p.in.bump`. Where the
+address is used, the program panics at its first load or store, after the statements in between have run, as it does
+for [an address through a nil embedded pointer](#address-through-a-nil-embedded-pointer). A pointer that is nil as the
+zero value of a variable, by `var p *node = nil` or `p = nil`, from a map, from a slice element or as a function's
+result panics as in Go, and so does `&p.a[1]`.
+
+go2cs 1.26.11.1 does the same, with one difference. In a generic function over a pointer type,
+`func g[P *node](p P)`, `x := &(*p).w` with a nil argument panicked there as in Go. From go2cs 1.26.12.1 it does not.
+
+**Cause.** go2cs passes a pointer that a function only reads through as a C# reference to the struct. It writes
+`_ = *n` as `_ = n;`, which reads nothing, and a field read through such a reference is not carried out where nothing
+takes its value. The address of a field is an object that finds the field when it is first used, and the word `nil`
+given where a pointer is wanted is an object too, so making the address dereferences nothing.
+
+**Workaround.** Write the check out, `if n == nil { panic("nil node") }`, ahead of the side effect or of the address.
+Or use the value that is read, `sink = n.v` for a package variable `sink`, which panics with Go's text.
+<!-- 2026-12-25 (P3, claude/p3-ki-j300; COORD 20261225T102905Z; the cure is J302, January). Found by the short look at
+     the final packages, from one line of a program of mine that 1.26.11.1 had right (the generic form). Run on
+     linux/amd64, Release, three runs each beside go1.26.12, with the converters of 90b6bccf64 and of 79df89493f and
+     packages 1.26.12.1-ci.51720193366, and with the converter and packages of 1.26.11.1; the method, the function,
+     the two checks and the two addresses also in a Debug build. The reads: a receiver and a parameter, `_ = *p`,
+     `_ = p.v`, a local that is blanked, a nested field, a slice field and a pointer field, which do not panic; an
+     array element, a read that is returned, compared or stored, and the same lines on a local variable, which panic
+     as in Go. The addresses: the forms named above, a nested field, an inner struct, an array field and a method
+     value of a field, which do not panic; the others named above, which do. A load, and a store, through such an
+     address panic with Go's text after the statements in between; `x != nil` is true. Both workarounds for the
+     method, the written check for the address and for the generic form, and a load through the address equal Go on
+     all three. The emission is `_ = n;` with `this ref node n`, and `var x = p.Ꮡw;`; 1.26.11.1 wrote the generic
+     body as `Ꮡ((p)).Ꮡw`. The word nil is the NilBox instance (src/core/golib/ж.cs, the implicit operator from
+     NilType). Go's line: net/http client.go, "panic early if c is nil"; the converted client.cs has `_ = c;`
+     there. -->
+
 ## <a id="blank-array-field-prints-empty"></a>A blank field that holds an array prints empty in a `var` declaration {#blank-array-field-prints-empty}
 
 `var x T` for `type T struct{ a int; _ [2]int }` prints `{0 []}` where Go prints `{0 [0 0]}`, when every field of `T`
@@ -5742,6 +6197,83 @@ the counts, also when both counts are zero. `reflect.DeepEqual` is true for two 
 <!-- 2026-12-23 (C5), linux/amd64, 906f4ea721 and the published 1.26.11.1 alike, beside go1.26.12: the struct copy's Done lets
      a.wg.Wait return within 300 ms, Go still waits. A WaitGroup here holds a reference to its state, made at its
      first use (src/core/sync/waitgroup.cs, WaitGroupState). A copied Mutex and RWMutex are locks of their own, as in Go. -->
+
+## <a id="a-command-started-on-a-terminal-of-its-own-is-refused"></a>On Linux and macOS, a command started on a pseudo-terminal or as another user is refused {#a-command-started-on-a-terminal-of-its-own-is-refused}
+
+**Symptom.** `cmd.Start` returns `fork/exec /usr/bin/sh: posix_spawn seam: SysProcAttr.Setctty is not supported`, and
+nothing is started; `errors.Is(err, errors.ErrUnsupported)` is true. You meet it with `pty.Start` of
+`github.com/creack/pty`, and with what is built on it: terminal programs, and tests that drive a command through etcd's
+`expect` package or one like it.
+
+These fields of `syscall.SysProcAttr` are refused the same way, each by its name: `Credential` (a command run as another user),
+`Chroot`, `Ptrace`, `Setctty` and `Noctty`, and on Linux also `Pdeathsig`, `Cloneflags`, `Unshareflags`, the user
+and group ID mappings, `AmbientCaps` and `UseCgroupFD`. `Setpgid` and `Setsid` work.
+
+**Cause.** .NET cannot continue in a process made by `fork`, so go2cs starts commands with `posix_spawn`, which has no
+form of these requests. It refuses them rather than start the command without them.
+
+**Workaround.** Start the command on the pseudo-terminal without making it the command's controlling terminal:
+
+```go
+f, err := pty.StartWithAttrs(cmd, size, &syscall.SysProcAttr{Setsid: true}) // not pty.StartWithSize(cmd, size)
+```
+
+The command then sees a terminal of that size, and reads and writes it as in Go. It has no controlling terminal, though: it cannot
+open `/dev/tty`, and a Ctrl-C written to `f` does not interrupt it. For the other fields on Linux, let a system
+program make the change: `setpriv --reuid=65534 --regid=65534 --clear-groups cmd` for `Credential`, `setpriv --pdeathsig TERM cmd` for
+`Pdeathsig`, `unshare` for the namespaces. A module that calls `pty.Start` itself, as etcd's `expect` does, has no
+workaround but a change in its code.
+<!-- 2026-12-25 (P1, claude/p1-fri-two-entries; COORD 20261225T061044Z). The refusals: unsupportedSysProcAttrField in
+     src/core/syscall/linux/exec_unix.cs and src/core/syscall/darwin/exec_libc2_impl.cs, the same in 1.26.11.1.
+     Run on linux/amd64 against go run: creack/pty v1.1.18 with packages 1.26.11.1 and 1.26.12.1-ci.51720193366,
+     pty.StartWithSize refused, StartWithAttrs with no attributes and with Setsid equal to Go (size, input, end of
+     file), /dev/tty and Ctrl-C as said here; Credential, Chroot, Noctty, Pdeathsig, Cloneflags and Unshareflags refused,
+     Setpgid and Setsid right. macOS, Ptrace, the ID mappings, AmbientCaps and UseCgroupFD are read in the source, not
+     run. Found by the own tests of go.etcd.io/etcd/pkg/v3 v3.7.5: every test of expect that starts a command fails. -->
+
+## <a id="a-unix-socket-in-the-module-stops-its-converted-tests"></a>A unix socket in the module's folder stops its converted tests {#a-unix-socket-in-the-module-stops-its-converted-tests}
+
+**Symptom.** `go2cs -tests` reports `Go="pass" C#=""` for every test of a package, and the test host's output is
+`System.IO.IOException: staging module example.com/m failed: ... did not complete (No such device or address : '.../left.sock')`.
+The file it names is a unix socket in the module's folder. Every package that runs while the socket is there fails this way.
+
+A Go test left it there. go2cs runs the module's Go tests too, in the module's own folder, and a test that listens on a
+socket in its package's folder leaves the file behind when it is stopped before it cleans up.
+
+**Cause.** Each converted test host works on a copy of the module, and the copy opens every file. A socket cannot be
+opened, and the host stops rather than run its tests on half a copy. go2cs 1.26.11.1 ran them on the half it had.
+
+**Workaround.** Delete the socket and run again. If a Go test leaves it on every run, have that test make its socket in
+`t.TempDir()`, or convert a copy of the module without that test file.
+<!-- 2026-12-25 (P1, claude/p1-fri-two-entries; COORD 20261225T061044Z; the cure is J284). CopyModuleTree and
+     TryStageModule in src/core/testing/PackageAncestry.cs. Run on linux/amd64 with a module of two packages, one of whose
+     Go tests leaves a socket (src/tests/Probes/p1/programs/sock on claude/p1-probe-programs), and
+     `-tests -recurse -test-action all`: at 90b6bccf64 both packages fail so; without the test file, and with t.TempDir(),
+     both are validated. 1.26.11.1 with go1.26.11: both validated with the socket there. Met first in
+     go.etcd.io/etcd/pkg/v3 v3.7.5, whose proxy tests leave sockets when they are stopped at the time limit. -->
+
+## <a id="reflectdeepequal-does-not-see-a-changed-reflectvalue-atomicpointer-or-syncmap"></a>`reflect.DeepEqual` does not see a changed `reflect.Value`, `atomic.Pointer` or `sync.Map` {#reflectdeepequal-does-not-see-a-changed-reflectvalue-atomicpointer-or-syncmap}
+
+**Symptom.** `reflect.DeepEqual` is true where Go answers false, for two values of these types, also inside a struct, a
+slice or a map:
+
+- two `reflect.Value`s of one type, whatever they hold: `reflect.DeepEqual(reflect.ValueOf(1), reflect.ValueOf(2))`;
+- two `atomic.Pointer`s to different variables that hold equal values;
+- two `sync.Map`s or `sync.WaitGroup`s, whatever is in them, and two `sync.Pool`s without a `New`;
+- two weak pointers, `weak.Make(p)` and `weak.Make(q)`.
+
+A test that asserts that two `reflect.Value`s are not equal fails this way. Earlier versions answer the same.
+
+**Cause.** `DeepEqual` compares a struct field by field. The C# versions of these types keep their value in an object that
+is not one of Go's fields, so no field differs.
+
+**Workaround.** Compare two `reflect.Value`s, or two weak pointers, with `==`; two `atomic.Pointer`s with
+`p.Load() == q.Load()`; and two `sync.Map`s by a `Range` over one that looks each key up in the other, and their counts.
+<!-- 2026-12-25 (P1, J303, COORD's yes 20261225T102925Z). Found by traefik v3.7.16's own test TestDeepCopy
+     (pkg/config/dynamic), which asserts NotEqual of two reflect.Values. Run on linux/amd64 beside go1.26.12, with the
+     packages of the final commit 90b6bccf64 (1.26.12.1-ci.51720193366): the same wrong answers as with the published
+     1.26.11.1; every workaround run there equals Go. The cure and its row (DeepEqual, state.go) are on
+     claude/p1-jan-deepequal-state. -->
 
 ## <a id="issues-in-older-versions"></a>Issues in older versions {#issues-in-older-versions}
 

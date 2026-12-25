@@ -5086,6 +5086,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckWitnessForeignConstraintAppend() => CheckTarget("WitnessForeignConstraintAppend");
 
     [TestMethod]
+    public void CheckWitnessFuncMapTypes() => CheckTarget("WitnessFuncMapTypes");
+
+    [TestMethod]
     public void CheckWitnessForeignMethodHost() => CheckTarget("WitnessForeignMethodHost");
 
     [TestMethod]
