@@ -404,8 +404,11 @@ public class PanicException(object? state, Exception? innerException = null) :
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     internal StackTrace? SiteTrace { get; private set; }
 
-    // The frames below SiteTrace's last, one stretch for each deferring function the panic was raised past (ExtendSite).
-    private StackFrame[]? m_siteTail;
+    // The frames below SiteTrace's last, one stretch for each deferring function the panic was raised past (ExtendSite), and
+    // how many of the array's places hold one. It grows by doubling: a panic that leaves a recursion passes a deferring function
+    // at each level, and a copy of the whole tail at each made a panic from a depth of a hundred thousand take many minutes.
+    private StackFrame[] m_siteTail = [];
+    private int m_siteTailLength;
 
     // The trace of the last re-raise, from the Run that made it to the frame that caught it, until that frame's Run takes it.
     private StackTrace? m_reRaise;
@@ -421,7 +424,21 @@ public class PanicException(object? state, Exception? innerException = null) :
     internal StackFrame[] SiteFrames()
     {
         StackFrame[] frames = SiteTrace?.GetFrames() ?? [];
-        return m_siteTail is null ? frames : [.. frames, .. m_siteTail];
+        return m_siteTailLength == 0 ? frames : [.. frames, .. m_siteTail.AsSpan(0, m_siteTailLength)];
+    }
+
+    // The last of SiteFrames, without making the list.
+    private StackFrame? LastSiteFrame => m_siteTailLength > 0 ? m_siteTail[m_siteTailLength - 1] : SiteTrace is { FrameCount: > 0 } site ? site.GetFrame(site.FrameCount - 1) : null;
+
+    private void AppendSiteTail(ReadOnlySpan<StackFrame> frames)
+    {
+        int length = m_siteTailLength + frames.Length;
+
+        if (length > m_siteTail.Length)
+            Array.Resize(ref m_siteTail, Math.Max(length, m_siteTail.Length * 2));
+
+        frames.CopyTo(m_siteTail.AsSpan(m_siteTailLength));
+        m_siteTailLength = length;
     }
 
     /// <summary>
@@ -463,19 +480,19 @@ public class PanicException(object? state, Exception? innerException = null) :
             oldest = beneath;
         }
 
-        StackFrame[] site = oldest.SiteFrames(), frames = reRaise.GetFrames();
+        StackFrame[] frames = reRaise.GetFrames();
         int first = 0;
 
         while (first < frames.Length && frames[first].GetMethod() == GoFrame.RunMethod)
             first++;
 
-        if (first == 0 || site.Length == 0 || site[^1].GetMethod() is not { } function || first >= frames.Length - 1 || frames[first].GetMethod() != function)
+        if (first == 0 || oldest.LastSiteFrame?.GetMethod() is not { } function || first >= frames.Length - 1 || frames[first].GetMethod() != function)
             return;
 
         while (first < frames.Length - 1 && frames[first].GetMethod() == function)
             first++;
 
-        oldest.m_siteTail = [.. oldest.m_siteTail ?? [], .. frames[first..]];
+        oldest.AppendSiteTail(frames.AsSpan(first));
 
         for (PanicException link = this; ; link = link.Beneath!)
         {
