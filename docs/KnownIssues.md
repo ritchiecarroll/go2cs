@@ -2386,6 +2386,24 @@ before you store it, or key the map by `float64`.
 <!-- 2026-12-23 (C4, truth pass): Go's test/maplinear.go. The cause is the hash GoEqualityComparer gives a double in an
      interface, which is .NET's and the same for every NaN. Measured on linux/amd64 beside go run at 1.26.12. -->
 
+## <a id="a-struct-that-embeds-one-struct-by-two-names-does-not-build"></a>A struct that embeds one struct by two names, or embeds `*ast.LabeledStmt`, does not build {#a-struct-that-embeds-one-struct-by-two-names-does-not-build}
+
+Both forms are rare. Both built with go2cs 1.26.11.1 and stop the C# build now.
+
+**One struct by two names.** Package `lib` has `type X struct{ fs.FileInfo; K int }`. Your package embeds it under an alias, `type Al = lib.X`,
+or as a type defined over it, and has it again further down under its own name:
+`type A struct{ lib.X }`, `type B struct{ Al; A; K int }`. The build stops with `CS0111`: the methods of the interface that `X` embeds are
+written twice. By one name in both places it builds. **Workaround:** embed it as `lib.X` in both.
+
+**`*ast.LabeledStmt`.** `type marked struct{ *ast.LabeledStmt; n int }` stops with `CS1061` for `stmtNode`. `LabeledStmt` is the one type of Go's
+library with this shape: a field named like its own interface type, `Stmt Stmt`, where that interface has an unexported method. A struct of
+another package with such a field, embedded by pointer, stops in the same way. **Workaround:** give the field a name,
+`stmt *ast.LabeledStmt`.
+<!-- 2026-12-25. Two names: C4 (reports, 02:24Z), cure ready on claude/c4-day-embed-two-names 9a33b3f4f6, J265. LabeledStmt: C3 (reports, 12-24
+     22:44Z), found by embedding every exported type of the library, 652 with methods, J236. COORD ran both forms and both workarounds on
+     windows/amd64 with the packages 1.26.12.1-ci.51687992725: 12 times CS0111, twice CS1061, both workarounds as Go. No program known to
+     us has either form. -->
+
 ## <a id="a-struct-that-embeds-two-pointers-and-another-packages-type-may-not-convert-to-an-interface"></a>A struct that embeds two pointers and another package's type may not convert to an interface {#a-struct-that-embeds-two-pointers-and-another-packages-type-may-not-convert-to-an-interface}
 
 `type T struct { *A; lib.Str; *B }`, where Go promotes the interface's methods from inside `*B` and that method is declared in
