@@ -3157,6 +3157,7 @@ changes the announcement names.
 | 287adb8e35 | A struct type declared in a function does not take over the unnamed struct with the same fields. |
 | fdff1433ea | A swap of two variables in generic code over an array type, and a copy of a named result, keep their values. |
 | d9a8249e7f | A constant `min` or `max` with an operand beyond its type, `var u uint8 = min(1000, 200)`, has its value; it was 0, or did not build. |
+| 66fdd20db5 | A local variable of an array alias, `type vec = [4]int`, whose address is taken or which a closure writes has its length; it was empty. |
 
 ### `reflect` and `unsafe`
 
