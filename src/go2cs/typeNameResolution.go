@@ -131,6 +131,18 @@ func isForeignUnexportedAlias(aliasObj *types.TypeName, current *types.Package) 
 	return !aliasObj.Exported() && current != nil && aliasObj.Pkg().Path() != current.Path()
 }
 
+// isUnpublishedForeignAlias reports whether t is another package's alias that no `global using` of this package names,
+// because this package does not import the alias's.
+func isUnpublishedForeignAlias(t types.Type, current *types.Package) bool {
+	alias, ok := t.(*types.Alias)
+
+	if !ok || alias.Obj().Pkg() == nil || alias.Obj().Pkg() == current {
+		return false
+	}
+
+	return !importedTypeAliasPublishedBy(alias.Obj(), alias.Obj().Pkg())
+}
+
 // getExpressionTypeName resolves expr to its type and names it with getAliasQualifiedTypeName —
 // the convenience spelling for the common "I have an expression, I need its type name" caller.
 //
@@ -914,6 +926,12 @@ func (v *Visitor) getFullyQualifiedTypeName(t types.Type, isUnderlying bool) str
 		}
 	}
 
+	// So has an alias of a package this one does not import, which a shape witness can be the first to name: the interface
+	// takes an os.FileInfo, and the package that holds it by a type parameter imports only the interface's.
+	if v.inShapeWitnessDecl && isUnpublishedForeignAlias(t, v.pkg) {
+		return v.getFullyQualifiedTypeName(types.Unalias(t), isUnderlying)
+	}
+
 	// The SPELLED type, as in getAliasQualifiedTypeName: an alias of a pointer type keeps its name.
 	if pointer, ok := t.(*types.Pointer); ok {
 		return "*" + v.getFullyQualifiedTypeName(pointer.Elem(), isUnderlying)
@@ -978,15 +996,17 @@ func (v *Visitor) getFullyQualifiedTypeName(t types.Type, isUnderlying bool) str
 		// follows the last slash, and dropped the map with the rest of the path (grpc's `type intermediateBalancerConfig
 		// []map[string]json.RawMessage` was marked `[]json.RawMessage`, and ranging it was CS1503).
 		//
-		// And one that spells a variadic func type, as in the arm below.
-		if v.inUsingAliasTarget || typeReachesAnonymousComposite(composite) || v.typeReachesSlashedPath(composite) || spellsVariadicFunc(composite) {
+		// And one that spells a variadic func type, as in the arm below, or that a shape witness declares (inShapeWitnessDecl).
+		if v.inUsingAliasTarget || v.inShapeWitnessDecl || typeReachesAnonymousComposite(composite) || v.typeReachesSlashedPath(composite) || spellsVariadicFunc(composite) {
 			return fmt.Sprintf("map[%s]%s", v.getFullyQualifiedTypeName(composite.Key(), isUnderlying), v.getFullyQualifiedTypeName(composite.Elem(), isUnderlying))
 		}
 	case *types.Signature:
 		// A func type with a variadic parameter, its own or a nested func type's: the fall-through takes two of the
 		// three dots away, and hclog's `type ExcludeFuncs []func(level Level, msg string, args ...interface{}) bool`
 		// marked its element `Func<Level, @string, .interface{}, bool>`, which does not parse.
-		if spellsVariadicFunc(composite) {
+		//
+		// And every func type a shape witness declares (inShapeWitnessDecl).
+		if v.inShapeWitnessDecl || spellsVariadicFunc(composite) {
 			return signatureText(composite, func(element types.Type) string { return v.getFullyQualifiedTypeName(element, isUnderlying) })
 		}
 	}
