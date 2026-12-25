@@ -219,8 +219,8 @@ internal static ref array<Func<uintptr, ж<_type>, bool, @unsafe.Pointer>> mallo
 A holder must hold exactly one static field, named for the holder, or for a var whose address is taken its box,
 `Ꮡ<name>` (below). The generator refuses any other holder by name (GO2CS0009) and generates nothing for it. `collectMovedInitVars` skips a lazy var, so it gets no `initᴛ` method and
 the package's static constructor never builds it.
-<!-- The holder line: src/go2cs/lazyPackageVarOperations.go:579 (`func (v *Visitor) writeLazyPackageVar(access, csTypeName, csIDName, valExpr string, snapshot bool, writeTrailing func()) {`),
-     its name :609 (`return "lazy" + TempVarMarker + strings.TrimPrefix(csIDName, "@")`), and for a var whose address is taken :596 (`func (v *Visitor) writeLazyAddressedPackageVar(`). The accessor is generated, so it is shown uncited:
+<!-- The holder line: src/go2cs/lazyPackageVarOperations.go:615 (`func (v *Visitor) writeLazyPackageVar(access, csTypeName, csIDName, valExpr string, snapshot bool, writeTrailing func()) {`),
+     its name :645 (`return "lazy" + TempVarMarker + strings.TrimPrefix(csIDName, "@")`), and for a var whose address is taken :632 (`func (v *Visitor) writeLazyAddressedPackageVar(`). The accessor is generated, so it is shown uncited:
      src/gen/go2cs-gen/LazyHolderGenerator.cs:137 (`source.Append($"{memberIndent}{Accessibility(field)} static ref {type} {fieldName} => ref {holderName}.{fieldName};\r\n");`),
      pinned by src/tests/GenTests/LazyHolderGeneratorTests.cs:165 (`"internal static ref Box _Lu => ref lazyᴛ_Lu._Lu;",`);
      a readonly box's by-value accessor src/gen/go2cs-gen/LazyHolderGenerator.cs:135 (`source.Append($"{memberIndent}{Accessibility(field)} static {type} {fieldName} => {holderName}.{fieldName};\r\n");`).
@@ -236,7 +236,7 @@ anyone could see. `lazyInitializerRefusal` accepts:
 * conversions and operators over eligible operands (a conversion applies a type, so it is not a call);
 * reads of same-package vars that are themselves eligible and never assigned or addressed, and slices of such a
   var with constant bounds (slicing aliases, so the slice is the same whenever it is taken).
-  <!-- src/go2cs/lazyPackageVarOperations.go:189 (`if mutated[dep] || packageAddressedGlobals[dep] {`) -->
+  <!-- src/go2cs/lazyPackageVarOperations.go:194 (`if mutated[dep] || packageAddressedGlobals[dep] {`) -->
 
 Everything else keeps the var eager: a call, a read of an imported var (its package may change it first) or of a
 field, an index or a dereference (each copies a value as it is at that moment), a method value (it binds its
@@ -247,13 +247,13 @@ receiver when it runs), `&` of storage, a channel receive and a type assertion.
 * a var declared with other names from one value;
 * a var whose address only a pointer-receiver method value takes (`f := X.M`): the converter keeps no heap box
   for it, so the holder would carry no box for the pointer to name;
-  <!-- src/go2cs/lazyPackageVarOperations.go:164 (`candidate.reason = "its address is taken where the converter keeps no box for it"`) -->
+  <!-- src/go2cs/lazyPackageVarOperations.go:169 (`candidate.reason = "its address is taken where the converter keeps no box for it"`) -->
 * a var whose declaration is hand-owned, and every var that reads it: the converter does not shape a declaration it
   does not emit;
 * a var that reads a var the package or its internal tests assign or take the address of;
 * a var that copies another whose storage a slice aliases, since a write through the slice would change the copy;
 * a var declared in a `_test.go` file.
-  <!-- src/go2cs/lazyPackageVarOperations.go:121 (`if strings.HasSuffix(fset.Position(obj.Pos()).Filename, "_test.go") {`) -->
+  <!-- src/go2cs/lazyPackageVarOperations.go:126 (`if strings.HasSuffix(fset.Position(obj.Pos()).Filename, "_test.go") {`) -->
 
 **Which eligible vars are built on their first read.** An eligible var gets a holder when its initializer has at
 least 20 syntax nodes (a bool or a short string costs less built eagerly than a class of its own), when it reads a
@@ -291,7 +291,7 @@ field instead of the var:
 An exported var such an initializer reads always has a holder of its own, so the snapshot has somewhere to live; a
 reader of an exported var with a constant initializer, which has no holder, stays eager.
 <!-- the snapshot: src/gen/go2cs-gen/LazyHolderGenerator.cs:140 (`source.Append($"{memberIndent}partial class {holderName} `, which adds `internal static readonly T initial` and sets it in the holder's static constructor);
-     the marker argument: src/go2cs/lazyPackageVarOperations.go:583 (`marker = "GoLazy(Initial = true)"`). The importer's
+     the marker argument: src/go2cs/lazyPackageVarOperations.go:619 (`marker = "GoLazy(Initial = true)"`). The importer's
      assignment is the LazyPackageVars behavioral test's case: tables.Heavy, assigned before tables.ByName is first read. -->
 
 **runtime's malloc tables are always built on their first read.** The converter lists runtime's two malloc dispatch
@@ -315,18 +315,18 @@ all in `lazyPackageVar_test.go`, and
 a first read finds each one populated, entry for entry, as Go's `mkmalloc` writes it; and by the `LazyPackageVars`
 behavioral test, whose output matches Go's: init order, an importer's assignment before a first read, one pointer
 per allocation, func literal values, and an address taken before a var's first read that is its address after it.
-<!-- The predicate: src/go2cs/lazyPackageVarOperations.go:97 (`func collectLazyPackageVars(fset *token.FileSet, pkg *types.Package, info *types.Info, syntax []*ast.File) {`),
-     :297 (`func lazyInitializerRefusal(info *types.Info, scope *types.Scope, expr ast.Expr, deps *[]*types.Var) string {`),
-     the floor :48 (`const lazyPackageVarNodeFloor = 20`), the eager cases :154 (`candidate.reason = "its declaration is hand-owned"`),
-     :164 (`candidate.reason = "its address is taken where the converter keeps no box for it"`),
-     :195 (`candidate.reason = fmt.Sprintf("it copies the var %s, whose storage a slice aliases", dep.Name())`);
-     the list :38 (`var lazyPackageVars = map[string]map[string]bool{`). The refusals: src/go2cs/visitValueSpec.go:914
+<!-- The predicate: src/go2cs/lazyPackageVarOperations.go:102 (`func collectLazyPackageVars(fset *token.FileSet, pkg *types.Package, info *types.Info, syntax []*ast.File) {`),
+     :303 (`func lazyInitializerRefusal(info *types.Info, scope *types.Scope, expr ast.Expr, deps *[]*types.Var) string {`),
+     the floor :53 (`const lazyPackageVarNodeFloor = 20`), the eager cases :159 (`candidate.reason = "its declaration is hand-owned"`),
+     :169 (`candidate.reason = "its address is taken where the converter keeps no box for it"`),
+     :200 (`candidate.reason = fmt.Sprintf("it copies the var %s, whose storage a slice aliases", dep.Name())`);
+     the list :41 (`var lazyPackageVars = map[string]map[string]bool{`). The refusals: src/go2cs/visitValueSpec.go:914
      (`cannot be built on its first read: %s`), :929 (`its initializer spills a hoisted holder`). The reader's gate, at
      go1.26.10: GOROOT/src/runtime/malloc.go:1039 (`const sizeSpecializedMallocEnabled = goexperiment.SizeSpecializedMalloc`).
      package_init.cs: src/go2cs/initOrderOperations.go:579 (`func retireStalePackageInitFile(outputDir string) error {`),
      src/go2cs/platformEmit.go:1796 (`func retireUnemittedPackageInitFiles(coreDir string, targets []string, emissions []*platformEmission, emitted map[string]bool) (int, error) {`).
-     Guards: src/go2cs/lazyPackageVar_test.go:158 (`func TestLazyPackageVarIsBuiltOnFirstRead(t *testing.T) {`), :502
-     (`func TestLazyPackageVarRefusesByName(t *testing.T) {`), :412 (`func TestLazyPackageVarCarriesItsBox(t *testing.T) {`);
+     Guards: src/go2cs/lazyPackageVar_test.go:162 (`func TestLazyPackageVarIsBuiltOnFirstRead(t *testing.T) {`), :506
+     (`func TestLazyPackageVarRefusesByName(t *testing.T) {`), :416 (`func TestLazyPackageVarCarriesItsBox(t *testing.T) {`);
      src/tests/GolibTests/MallocDispatchTablesTests.cs:82 (`public void TheRuntimeStaticConstructorNoLongerBuildsThem()`).
      Why the two malloc tables are listed (COORD's ruling (A), 2026-10-22, per the list's own comment): built eagerly they
      were 2 x 17.1K IL JIT-compiled at every startup; no platform is recorded for that figure, so it stays here. The node

@@ -1395,7 +1395,7 @@ does ([Pointers](#pointers)). Inside each holder is the declaration the var woul
 go2cs's [source generators](#source-generators), gives the package class an accessor under the var's Go
 name, `internal static ref ж<RangeTable> _Lu => ref lazyᴛ_Lu._Lu;`, so code reads and writes `_Lu` as it
 would a field, and neither the package's static constructor nor `package_init.cs` builds it.
-<!-- the holder line: src/go2cs/lazyPackageVarOperations.go:579 `func (v *Visitor) writeLazyPackageVar(access, csTypeName, csIDName, valExpr string, snapshot bool, writeTrailing func()) {`;
+<!-- the holder line: src/go2cs/lazyPackageVarOperations.go:615 `func (v *Visitor) writeLazyPackageVar(access, csTypeName, csIDName, valExpr string, snapshot bool, writeTrailing func()) {`;
      the accessor: src/gen/go2cs-gen/LazyHolderGenerator.cs:137 `source.Append($"{memberIndent}{Accessibility(field)} static ref {type} {fieldName} => ref {holderName}.{fieldName};\r\n");`,
      pinned by src/tests/GenTests/LazyHolderGeneratorTests.cs:165 `"internal static ref Box _Lu => ref lazyᴛ_Lu._Lu;",`;
      left out of the ordered static constructor: src/go2cs/initOrderOperations.go:212 `if len(initializer.Lhs) == 1 && isLazyPackageVar(initializer.Lhs[0]) {`. -->
@@ -1415,13 +1415,13 @@ first read when its initializer has at least 20 syntax nodes, or when it reads a
 reader would build that var at startup anyway: `Upper` is one short line, but it reads `_Lu`. runtime's two
 malloc dispatch tables, `mallocScanTable` and `mallocNoScanTable`, are always built this way; if either broke
 a rule, the conversion would stop and name it.
-<!-- the predicate: src/go2cs/lazyPackageVarOperations.go:97 `func collectLazyPackageVars(fset *token.FileSet, pkg *types.Package, info *types.Info, syntax []*ast.File) {`,
-     the initializer rules :297 `func lazyInitializerRefusal(info *types.Info, scope *types.Scope, expr ast.Expr, deps *[]*types.Var) string {`,
-     the floor :48 `const lazyPackageVarNodeFloor = 20`, the listed tables :38 `var lazyPackageVars = map[string]map[string]bool{`;
-     a dep never assigned or addressed: :189 `if mutated[dep] || packageAddressedGlobals[dep] {`; a test file's vars:
-     :120 `// A test file's own vars stay eager`; the unboxed address (probe at 3e3f18925a: a 21-field struct var whose
+<!-- the predicate: src/go2cs/lazyPackageVarOperations.go:102 `func collectLazyPackageVars(fset *token.FileSet, pkg *types.Package, info *types.Info, syntax []*ast.File) {`,
+     the initializer rules :303 `func lazyInitializerRefusal(info *types.Info, scope *types.Scope, expr ast.Expr, deps *[]*types.Var) string {`,
+     the floor :53 `const lazyPackageVarNodeFloor = 20`, the listed tables :41 `var lazyPackageVars = map[string]map[string]bool{`;
+     a dep never assigned or addressed: :194 `if mutated[dep] || packageAddressedGlobals[dep] {`; a test file's vars:
+     :125 `// A test file's own vars stay eager`; the unboxed address (probe at 3e3f18925a: a 21-field struct var whose
      method value `mv.sum` is taken stays `internal static six mv = new six(…);`, read as `Ꮡ(mv).sum`):
-     :164 `candidate.reason = "its address is taken where the converter keeps no box for it"`;
+     :169 `candidate.reason = "its address is taken where the converter keeps no box for it"`;
      the refusal of a listed var: src/go2cs/visitValueSpec.go:914 `panic(fmt.Sprintf("@visitValueSpec - lazyPackageVars entry %s cannot be built on its first read: %s", goIDName, refusal))`.
      A malloc table's holder: src/core/runtime/malloc_tables_generated.cs:9 `[GoLazy] partial class lazyᴛmallocScanTable { internal static array<Func<uintptr, ж<_type>, bool, @unsafe.Pointer>> mallocScanTable = array<Func<uintptr, ж<_type>, bool, @unsafe.Pointer>>([`.
      Why those two are listed: their one reader, mallocgc's size-specialized branch, is gated by a const false
