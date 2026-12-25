@@ -6,7 +6,7 @@ Go's. There is no generator of random programs here, so there are no seeds. All 
 These are the programs written after 16:14Z on 2026-12-24. The earlier ones were lost with their machine; the faults they
 found have their rows in the behavioral suite.
 
-## programs: 16 programs, one module each
+## programs: 22 programs, one module each
 
 `run.sh NAME...` converts one, builds it, runs it and compares its output with `go run .`:
 
@@ -29,6 +29,12 @@ Without `GO2CS_SRC` it takes the packages: set `GO2CS_VERSION` and `NUGET_CONFIG
 | `ast` | `errors.AsType`, and the constraint under a name, `interface{ error }` | equal |
 | `tee` | the lookup helpers `As`, `Find` and `Is` with `[T error]`, here and in a library | equal |
 | `tew` | the two workarounds of the Known issue | equal |
+| `pan` | panics out of deep calls, panics again in a deferred call, one struct embedded by two names, run-time errors | equal at 90b6bccf64, from its packages |
+| `dep` | `reflect.DeepEqual` of pointers: into an array or slice whose element holds a function or NaN, and beside it | equal at 90b6bccf64; 1.26.11.1 and 1e78772c53 answer false for a pointer compared with itself |
+| `rsn` | raft's Snapshot, `proto.Clone` and DeepEqual | equal at 90b6bccf64 |
+| `ptyp` | creack/pty: a command on a pseudo-terminal, with and without `Setctty` | `Setctty` is refused, as in 1.26.11.1; the rest equal at 90b6bccf64 |
+| `spa` | the fields of `syscall.SysProcAttr`, one at a time (run it as root) | `Setpgid` and `Setsid` equal, the other six refused by name |
+| `sock` | a module whose test leaves a unix socket in its folder | run it with `own-tests.sh`: both packages stop with "staging module ... failed"; without `a/a_test.go` both are right |
 | `w2` | a package's own test: `testing.Testing()`, `testing.Init()` and flags before TestMain | run it with `go2cs -tests -test-action all`, not with `run.sh` |
 
 ## servers: a converted server beside Go's
@@ -44,6 +50,25 @@ Without `GO2CS_SRC` it takes the packages: set `GO2CS_VERSION` and `NUGET_CONFIG
   wazero/internal/platform; lego's DNS provider rage4 is the shape of `rgx` and needs a hand too. Known to differ: the start date,
   which the script replaces, and the order of the log's last lines.
 
+## own-tests.sh: a module's own tests
+
+`own-tests.sh NAME MODULEDIR` converts a module with its tests, runs them, and compares the verdicts with `go test`. To run one
+converted test host again by hand, start it in the package's source folder with `GO2CS_MODULE_ROOT` set to the module's folder and
+Go's flags (`-test.v -test.run NAME -test.count N`).
+
+Read at 90b6bccf64 on 2026-12-25, linux/amd64:
+
+| Module | Result |
+|---|---|
+| go.etcd.io/raft/v3 v3.7.0 | six packages; only `TestNodeProposeWaitDropped` fails, a 100 ms limit missed at the first run, met at the next four |
+| go.etcd.io/etcd/api/v3 v3.7.5 | 8 tests in 3 packages, all validated |
+| go.etcd.io/etcd/client/pkg/v3 v3.7.5 | 113 tests validated, read at 1e78772c53, not repeated |
+| go.etcd.io/etcd/pkg/v3 v3.7.5 | all pass but `expect` (it needs a pseudo-terminal: `SysProcAttr.Setctty` is refused) and one time limit in `proxy` at its first run |
+
+etcd's `proxy` tests with TLS need `tests/fixtures` of etcd's repository, which the module does not carry: Go's own run then hangs
+until its time limit and leaves unix sockets in the folder. Delete these before the next run: a socket in the module stops the
+converted test host with "staging module ... failed".
+
 ## large: building a program of 2,000 packages on 16 GB
 
 traefik has 2,384 packages, and `dotnet build` of all of them at once is killed for memory there. Convert it with nothing beside it
@@ -56,6 +81,7 @@ A stopped build goes on from there: run order.py again. The last 164 projects of
 whole of it was not built from nothing with this script. Build aws-sdk-go-v2's `service/ec2` (20 MB of C#) first and alone, with
 `-p:UseSharedCompilation=false`; it takes about 20 minutes. `nocopy.targets`, imported at the end of ROOT's Directory.Build.targets
 for every project that is not an Exe, keeps each library from copying all its references; without it the disk fills.
+The copies are hard links: change a file in one output folder and every other one has the change too.
 
 ## census: which sites a change reaches
 
