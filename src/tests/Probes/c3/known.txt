@@ -88,3 +88,4 @@ viewo DIFF DIFF Go: set [8 9] 8 | C#: set [1 2] 8
 views2 DIFF DIFF Go: mmap slice page ! 33 | C#: mmap panic: native-backed slice: length 281474976710655 exceeds the 2147483591-element window a managed span can address (Go allows it; a platform bound of go2cs)
 viewx DIFF DIFF Go: set [8 9] {[8 9] 2} | C#: set [1 2] {[8 9] 2}
 wide12 NOBUILD NOBUILD CS1003: Syntax error, '=' expected
+fld DIFF DIFF Go: base a base a | C#: FIELD base a

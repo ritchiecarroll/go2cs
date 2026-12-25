@@ -62,7 +62,7 @@ and ends at the first function that has a `defer` where another one further up h
 
 ## Hand-written programs
 
-`programs` holds 311 modules, most of a single file, written for one question each, in December 2026. The names say little.
+`programs` holds 312 modules, most of a single file, written for one question each, in December 2026. The names say little.
 What they ask about:
 
 - arrays: copies, addresses of elements and fields, slices of arrays, arrays in structs, maps, channels and interfaces;
