@@ -4,7 +4,7 @@
     python compare.py --go2cs <converter> --out <empty work folder> [--configuration Release] [name ...]
 
 The converter is one built from this repository (src/go2cs); the programs are built against this checkout's
-src/core. A program's folder is its name; no name means all of them. The exit code is the number of programs
+src/core, or with --packages <version> [--feed <folder>] against the go.* packages of that version. A program's folder is its name; no name means all of them. The exit code is the number of programs
 that differ or do not get as far as an output. Programs in WINDOWS are left out on other systems.
 """
 import argparse, os, re, subprocess, sys, time
@@ -49,26 +49,35 @@ def compare(name, args):
     want = run([go], work, 60)
 
     tree = os.path.join(work, "cs")
-    rc, text = run([args.go2cs, "-recurse", "-go2cspath", SRC, package, tree], HERE, 1800, env)
+    how = ["-recurse", "-go2cspath", SRC]
+    if args.packages:
+        how, env["GoStdLibVersion"] = ["-recurse=nuget", "-nuget-map", "off"], args.packages
+    rc, text = run([args.go2cs, *how, package, tree], HERE, 1800, env)
     if rc:
         return "NOT CONVERTED", text
+    if args.feed:
+        with open(os.path.join(tree, "nuget.config"), "w", encoding="utf-8") as f:
+            f.write('<configuration><packageSources><clear /><add key="feed" value="%s" /><add key="nuget.org" '
+                    'value="https://api.nuget.org/v3/index.json" /></packageSources></configuration>' % args.feed)
 
     projects = []
     for folder, _, files in os.walk(os.path.join(tree, "src")):
         for f in files:
             if f.endswith(".csproj"):
                 with open(os.path.join(folder, f), encoding="utf-8") as p:
-                    if "<OutputType>Exe" in p.read():
-                        projects.append(os.path.join(folder, f))
+                    text = p.read()
+                    if "<OutputType>Exe" in text:
+                        name = re.search("<AssemblyName>([^<]*)<", text)
+                        projects.append((os.path.join(folder, f), name.group(1) if name else f[:-len(".csproj")]))
     if len(projects) != 1:
         return "NO PROGRAM", "%d executable projects" % len(projects)
 
-    rc, text = run(["dotnet", "build", projects[0], "-c", args.configuration, "--nologo", "-o", os.path.join(work, "bin")],
+    rc, text = run(["dotnet", "build", projects[0][0], "-c", args.configuration, "--nologo", "-o", os.path.join(work, "bin")],
                    work, 1800, env)
     if rc:
         return "DOES NOT BUILD", "\n".join(sorted({l.split(" [")[0] for l in text.splitlines() if ": error " in l}))
 
-    program = os.path.join(work, "bin", os.path.splitext(os.path.basename(projects[0]))[0] + exe)
+    program = os.path.join(work, "bin", projects[0][1] + exe)
     got = run([program], work, 120)
     if got == want:
         return "equal", ""
@@ -80,6 +89,8 @@ def main():
     p.add_argument("--go2cs", required=True)
     p.add_argument("--out", required=True)
     p.add_argument("--configuration", default="Debug")
+    p.add_argument("--packages", metavar="VERSION")
+    p.add_argument("--feed")
     p.add_argument("names", nargs="*")
     args = p.parse_args()
     args.go2cs, args.out = os.path.abspath(args.go2cs), os.path.abspath(args.out)

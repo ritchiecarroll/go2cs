@@ -7,16 +7,17 @@ generator of random programs in this folder: lane H did not use one.
 
 ## Running them
 
-Each folder is a module of its own, and prints the same text every time. `compare.py` runs each one with Go and with
-go2cs, one after the other, and compares the output and the exit code:
+Each folder is a module of its own, and prints the same text every time (two print addresses). `compare.py`
+runs each one with Go and with go2cs, one after the other, and compares the output and the exit code:
 
 ```bash
 cd src/go2cs && go build -o /path/to/go2cs . && cd ../..
 python src/tests/Probes/h/compare.py --go2cs /path/to/go2cs --out /path/to/an/empty/folder
 ```
 
-Names after the options pick single programs. The exit code is the number of programs that are not equal, and a program
-that is not equal leaves its text in the output folder. The programs whose names start with `windows-` run on Windows only.
+With `--packages <version>`, and `--feed <folder>` for packages that are not on nuget.org, the programs are built against the
+`go.*` packages of that version and not against this checkout. Names after the options pick single
+programs. The exit code is the number of programs that are not equal, and a program that is not equal leaves its text in the output folder. The programs whose names start with `windows-` run on Windows only.
 `goroutine-id-01`, `goroutine-id-02` and `windows-overlapped-06` need modules from Go's module cache.
 
 ## What they cover
@@ -44,13 +45,26 @@ that is not equal leaves its text in the output folder. The programs whose names
 
 ## What is known to differ
 
-With Go 1.26.12 every program builds and ends with exit code 0. The comparison of all of them at one commit is not made
-yet. Known from the days they were written:
+Read on December 25, 2026, windows/amd64, Release, with the converter of 90b6bccf64 and its packages
+(1.26.12.1-ci.51720193366): 81 of 106 are equal. The other 25, but for the two that print addresses, were run with the
+released go2cs 1.26.11.1 too: none of them is equal there.
 
-- `unsafe-word-04`: the way back from an unsafe pointer to a word is refused with a panic that names it.
-- `unsafe-word-05`: an interface read through a view whose first field is a `uintptr` panics; two weak pointers made from
-  one interface are not equal, where Go's are.
-- `goroutine-id-01`: stops in `goid.Get`, which is assembly in Go. See Known issues.
+| Programs | What happens |
+|---|---|
+| `array-copy-02` | **A different answer, no message**: a slice of an array follows the array through `slices.SortFunc`. Known issues. |
+| `goexit-panic-02` | **A different answer, no message**: a `recover` in the body of a range-over-func loop, in a deferred function, stops the panic. In Go it returns nil. |
+| `unsafe-word-05` | **A different answer, no message**: two weak pointers made from one interface are not equal. Its views with a `uintptr` first field are refused by name. |
+| `unsafe-word-01`, `-03`, `-04` | The way back from an unsafe pointer to a word is refused by name. |
+| `array-copy-03`, `array-element-receiver-06`, `-10` | The zero value of a type parameter that is an array, in a generic type's method or a struct, is refused by name. Known issues. |
+| `type-param-array-04` | `A{}` for `A ~[2]T` has length 0: an index panics. |
+| `type-param-array-05`, `-06` | `A{{v}, {v + 1}}` does not build (CS1929). Known issues. |
+| `defined-over-embed-07`, `-08`, `-11` | A method value or call off `(*p)` inside a pointer method does not build (CS0411 on `nilcheck`). Known issues. |
+| `odd-names-04`, `-05` | A type named `error` or `string` does not build. Known issues. |
+| `goroutine-id-01` | Stops in `goid.Get`, which is assembly in Go. Known issues. |
+| `windows-overlapped-01`, `-02` | They print addresses: other numbers than Go's, by nature. |
+| `windows-overlapped-04`, `-05` | They ask whether .NET moved a value: it did. The event arrives. |
+| `windows-overlapped-06` | fsnotify v1.9.0 stops at its first event (`slice header not committed`). fsnotify v1.10.1 runs as with Go. |
+| `windows-syscall-order-01`, `-03` | A system call with a pointer argument in a case label or a package variable is refused by the converter. Limitations. |
 
 ## Programs too large to keep here
 
@@ -68,6 +82,8 @@ with the test program that `PLAY_EXE` names, several at a time.
 
 Read on December 24: Go passes 681. C# passes 677 with three at a time, and three of the other four when played alone.
 The last one, `ui/range_select_with_autoscroll`, has a limit of two seconds that the C# version does not meet.
+On December 25, from the packages of 1e78772c53, C# passes 676, that one among them, and four of the other five alone. The
+last, `interactive_rebase/outside_rebase_range_select`, takes longer than lazygit's limit of 40 seconds.
 
 **fzf v0.76.0, 19 uses without a screen.** Build fzf with Go, convert it with `go2cs -recurse`, build that, and run
 `fzf/uses.sh` with both programs, a file of about 35,000 paths (`git ls-files` of this repository) and a work folder.
