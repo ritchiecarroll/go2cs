@@ -256,6 +256,8 @@ internal static void main() {
     var hold = Ꮡ(new main_hold(new info(2, [GoFunc("main.func5")] () => {
     })));
     fmt.Println(reflect.DeepEqual(hold.of(main_hold.Ꮡin), hold.of(main_hold.Ꮡin)), reflect.DeepEqual(hold.of(main_hold.Ꮡin).Ꮡstep, hold.of(main_hold.Ꮡin).Ꮡstep));
+
+    unknownLengths();
 }
 
 } // end main_package
