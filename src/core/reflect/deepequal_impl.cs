@@ -267,8 +267,11 @@ private static bool deepValueEqualBoxed(Value v1, Value v2, ref visitSet visited
         return deepValueEqualBoxed(v1.Elem(), v2.Elem(), ref visited);
     }
     if (kind == Pointer) {
-        if (live1 is not null && ReferenceEquals(live1, live2)) {
-            // Same ж<T> box — Go's same-address short-circuit (one box per variable).
+        // Go's same-address short-circuit, asked by Go's `==` of the two pointers. The same box is the common
+        // case, but one address can have two boxes: `&table[0]` makes one each time it is evaluated. The walk
+        // would then compare the element with itself, and an element that holds a func or a NaN is not equal
+        // to itself (a generated protobuf message keeps such a pointer to its message info).
+        if (live1 is not null && live2 is not null && (ReferenceEquals(live1, live2) || AreEqual(live1, live2))) {
             return true;
         }
         // Elem maps a nil box to the invalid Value, so two distinct nil pointers compare equal

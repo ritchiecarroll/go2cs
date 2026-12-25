@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"math"
 	"reflect"
 	"sync"
 )
@@ -44,6 +45,21 @@ type hooks struct {
 	fill func(int) int
 	step func()
 }
+
+// An element that is not equal to itself when it is walked: it holds a func. Generated protobuf code
+// keeps a pointer to such an element of a table in every message.
+type info struct {
+	n    int
+	step func()
+}
+
+type message struct{ mi *info }
+
+var infos = []info{{0, func() {}}, {1, func() {}}}
+
+func infoAt(i int) *info { return &infos[i] }
+
+type infoPtr *info
 
 // A struct holding sync primitives, always reached through a pointer so nothing copies a lock.
 type guarded struct {
@@ -269,4 +285,19 @@ func main() {
 	r3 := make(recur, 1)
 	r3[0] = "x"
 	fmt.Println(reflect.DeepEqual(r1, r3))
+
+	// Two pointers to one address are deeply equal without a walk, also when each was made by its own
+	// `&`: an element of a slice or of an array, held in a struct, a slice, a map or a named pointer.
+	fmt.Println(infoAt(0) == infoAt(0), reflect.DeepEqual(infoAt(0), infoAt(0)))
+	fmt.Println(reflect.DeepEqual(infoAt(0), infoAt(1)))
+	fmt.Println(reflect.DeepEqual(message{infoAt(1)}, message{infoAt(1)}))
+	fmt.Println(reflect.DeepEqual(&message{infoAt(1)}, &message{infoAt(0)}))
+	fmt.Println(reflect.DeepEqual([]*info{infoAt(0)}, []*info{infoAt(0)}))
+	fmt.Println(reflect.DeepEqual(map[int]*info{1: infoAt(0)}, map[int]*info{1: infoAt(0)}))
+	fmt.Println(reflect.DeepEqual(infoPtr(infoAt(1)), infoPtr(infoAt(1))))
+	nans := &[2]float64{math.NaN(), math.NaN()}
+	fmt.Println(reflect.DeepEqual(&nans[1], &nans[1]))
+	fmt.Println(reflect.DeepEqual(&nans[0], &nans[1]))
+	hold := &struct{ in info }{info{2, func() {}}}
+	fmt.Println(reflect.DeepEqual(&hold.in, &hold.in), reflect.DeepEqual(&hold.in.step, &hold.in.step))
 }
