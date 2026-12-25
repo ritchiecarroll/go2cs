@@ -51,17 +51,18 @@ its base's: `mkconv.sh base <sha>`, `mkconv.sh seat <sha>`, then the program onc
 
 | Script | Writes | As used |
 |---|---|---|
-| `spgen.py <seed> <statements> <c or r>` | Statements whose operands are calls that note their order; `r` adds reads of a variable the calls change. | Seeds 11, 12 (`c`) and 13, 14, 15 (`r`), 100 statements: `d1224/P3SA` to `P3SE`. |
+| `spgen.py <seed> <statements> <c or r>` | Statements whose operands are calls that note their order; `r` adds reads of a variable the calls change. | Seeds 11, 12 (`c`) and 13, 14, 15 (`r`), 100 statements: `d1224/P3SA` to `P3SE` (the first three then through gofmt). |
 | `appendexpr/gen.go <out.go>` | 400 constant expressions, each checked with go/types, appended to a defined `[]float64`. | Seed 20261223, in the source: `ar/P3RD`. |
 | `genea.py`, `geneb.py`, `genec.py`, `genec2.py` | Three or four packages whose types are named like standard-library packages. | Names `unicode,container,encoding,text,sync,math,os,io,path,hash,log,runtime,crypto,net,internal,image`, also with a `t` before each; packages `store depot cache` and `keeper bin holder`: `d1224/P3EA` to `P3EJ`. |
-| `genra.py <name> <out> <pkg[=alias],...>` | Packages named like C# keywords and golib's names. | `plain,event=ev,object,lock,fixed,in,ref,internal,builtin,slice,array,channel,token=tokens,sstring`: `d1224/P3RA`, `P3RB`. |
+| `genra.py <name> <out> <pkg[=alias],...>` | Packages named like C# keywords and golib's names. | `plain,event=ev,object,lock,fixed,in,ref,internal,builtin,slice,array,channel,token=tokens,sstring`: `d1224/P3RA`. `plain,object,lock,fixed,in,ref,internal,params,base,checked`: `P3RB`. |
 | `genla.py <name> <out> [exclude]` | One unit per func-literal form. | `d1224/P3LA`, `P3LB`. |
 | `lkgen.py <r or c>`, `vbgen.py` | Variables and fields named like C#'s reserved (`r`) and contextual (`c`) keywords. | `d1224/P3LC`, `P3LK`, `P3VB`. |
 | `genqb.sh <name>` | A package reached by a nearer namespace of the same name. | `d1224/P3QBs`, `P3QBb`. |
 | `mkarr.sh <root> <a> <b> <c>` | Another package's named arrays, with two controls. | `d1224/P3BA`, `P3BB`, `P3BC`. |
 | `cut.py`, `splitu.py` | Helpers: cut functions out of a program; list the units that moved between two emissions. | |
 
-The generated programs are kept as well, since they are small.
+The generated programs are kept as well, since they are small. Run again on 25 December, `spgen.py` and `genra.py`
+wrote theirs byte for byte; the others were not run again.
 
 ## What is known to differ
 
