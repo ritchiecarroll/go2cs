@@ -1,8 +1,8 @@
 # P5's probe programs
 
-Generators of random programs, and 153 programs written by hand to find faults or to compare a cure with Go. They are no behavioral rows:
+Generators of random programs, and 151 programs written by hand to find faults or to compare a cure with Go. They are no behavioral rows:
 no conversion is stored, and each is compared with Go on the spot. All readings are from linux/amd64, Release builds, December 2026. A fault
-that was cured has its row in `src/tests/Behavioral`.
+that was cured has its row in `src/tests/Behavioral`. The programs without other modules ran once more on 2026-12-25 with this commit's base.
 
 ## Run
 
@@ -49,16 +49,17 @@ overlapping assignments of a generated program into two statements; `errf.py` li
 | Programs | What they ask about | Beside Go at 1e78772c53 |
 |---|---|---|
 | `aa` to `ag`, `al`, `al2`, `al3`, `alk`, `tsw`, `ems` | Aliases of unnamed structs and interfaces, here and in another package | equal |
-| `alc`, `alc2` to `alc5` | An alias of an interface as a constraint | `alc` does not build (CS0311), nor in 1.26.11.1 |
+| `alc`, `alc2` to `alc5` | An alias of an interface as a constraint | `alc2`, `alc5` equal; `alc`, `alc3` do not build (CS0311) and `alc4` is refused (GO2CS2005), nor in 1.26.11.1 |
 | `ak`, `ak2`, `ak4`, `ba` | Constants as array and map keys, constants in expressions | equal |
-| `ei1` to `ei6`, `am1` to `am3`, `ia1` | A struct that embeds an interface: through type parameters, as a method value, under a defined type, embedded again | `ei1` CS1929, `ei5`, `ei6` CS1113, `am1` to `am3` CS0121; 1.26.11.1 does not build them either |
-| `tb1`, `tb2`, `tb3` | A struct that embeds `testing.TB` | equal |
-| `az1`, `nz1`, `nz2`, `ov1` | Arrays inside generic structs; overlapping assignment | `ov1` as above |
+| `ei1` to `ei6`, `am1` to `am3` | A struct that embeds an interface: through type parameters, as a method value, under a defined type, embedded again | `ei1` CS1929, `ei5`, `ei6` CS1113, `am1` to `am3` CS0121; 1.26.11.1 does not build them either |
+| `tb1`, `tb2`, `tb3` | A struct that embeds `testing.TB`; `tb2` is a package test: `go2cs -tests -test-action all`, not `run.sh` | equal |
+| `ia1` | A struct laid out inline in a package that imports go/ast | does not build (CS0246), nor in 1.26.11.1 |
+| `az1`, `nz1`, `nz2`, `ov1` | Arrays inside generic structs; overlapping assignment | as above: the array without a name (`az1` prints `[]` for it, `nz1` and `nz2` panic by name), and `ov1` |
 | `p5-*`, `guard1` | Defined types over generic types of another package, constraint checks | equal |
-| `pnm`, `prn`, `flt` | Names that are C#'s own, or Go's predeclared ones | `flt` does not build: `type float float64` beside `type double float64` |
+| `pnm`, `flt` | Names that are C#'s own, or Go's predeclared ones | `flt` does not build: `type float float64` beside `type double float64` |
 | `x5`, `x7`, `ff-*` | Labels, defer and recover, words of memory | equal |
 | `w3`, `w4`, `w13`, `w15`, `dy1`, `dy2` | Type identity in reflect, order of package variables, channels as map keys, a tour of the library | equal |
-| `h?`, `u?`, `un*`, `w2`, `wa`, `wb`, `wh*`, `wm`, `wn`, `wp*`, `wq`, `wr`, `wt*`, `z1`, `z2`, `lw`, `prow` | Pointers seen as numbers, `unsafe.Pointer` arithmetic, words of interfaces, maps and slices | many differ: go2cs gives a Go variable no fixed address, and refuses such a read or store by name, or the number is another one. They are here to show that a change refuses no more than before and answers nothing wrong in silence |
+| `h?`, `u?`, `un*`, `w2`, `wa`, `wb`, `wh*`, `wm`, `wn`, `wp*`, `wq`, `wr`, `wt*`, `z1`, `z2`, `lw`, `prow` | Pointers seen as numbers, `unsafe.Pointer` arithmetic, words of interfaces, maps and slices | many differ: go2cs gives a Go variable no fixed address, and refuses most such reads and stores by name. `hg`, `hl`, `hn`, `hu`, `prow` and `wb` still have lines with a wrong answer: a number kept while the collector moves the variable, a step to the field beside it. They are here to show that a change makes neither list longer |
 | the others | Programs over third-party modules, named in each go.mod | see below |
 
 Programs over third-party modules that do not equal Go, all as in earlier readings: `w5` and `gj` (the converter refuses a package of
