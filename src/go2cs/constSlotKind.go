@@ -205,6 +205,33 @@ func (v *Visitor) containsMinMaxCall(expr ast.Expr) bool {
 	return found
 }
 
+// minMaxConstBeyondOperand is the value of a constant min or max call that has an operand the call's type does not hold,
+// `min('z' << 32, 3)`, and "" for every other call. The operands take a cast to the call's type, which would cut such an
+// operand: `(rune)('z' << 32)` is 0.
+func (v *Visitor) minMaxConstBeyondOperand(callExpr *ast.CallExpr, callType types.Type) string {
+	basic, ok := callType.Underlying().(*types.Basic)
+	value := v.info.Types[callExpr].Value
+
+	if !ok || value == nil || basic.Info()&(types.IsInteger|types.IsFloat) == 0 {
+		return ""
+	}
+
+	for _, arg := range callExpr.Args {
+		if operand := v.info.Types[arg].Value; operand != nil && !constRepresentableAs(operand, basic) {
+			literal := v.complexConstInRealSlot(callExpr, types.TypeAndValue{Type: callType, Value: value}, basic)
+
+			// A value beyond int32 has its cast already.
+			if basic.Info()&types.IsInteger != 0 && !fitsInt32(constant.ToInt(value)) {
+				return literal
+			}
+
+			return castOf(convertToCSTypeName(v.getAliasQualifiedTypeName(callType, false)), literal)
+		}
+	}
+
+	return ""
+}
+
 // constSlotLiteral is a constant's literal text, with its Go source beside it where it names a constant. A name is an
 // operand that takes no parentheses of its own, so a negative value in its place brings them: `(nint)(-1)`.
 func (v *Visitor) constSlotLiteral(expr ast.Expr, text, suffix string) string {
