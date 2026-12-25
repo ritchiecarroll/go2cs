@@ -29,8 +29,10 @@ WORK=... ./compare.sh gojq                             # the native program agai
 Any program can be given to `compare.sh`, so a build for the JIT is compared in the same way.
 
 Time and memory of one native compile on 4 cores with 16 GB: `gojq` 12 minutes and 5 GB; `esbuild` 52 minutes with 8 GB of swap;
-`caddyc` is the largest (more than 24 GB with .NET's default collector, so `native.sh` sets the smaller one, and 20 GB of
-swap). Publish one at a time. `DOTNET_GCHeapHardLimit` (hexadecimal) lets the compiler use the swap.
+`caddyc`
+did not finish there: after 70 minutes the compiler held 21 GB and swapped, and it was stopped at 1 h 54 min. It needs a machine
+with 32 GB or more; its comparison was made with a build for the JIT. `native.sh` sets .NET's smaller collector, which lowers the
+peak. Publish one at a time. `DOTNET_GCHeapHardLimit` (hexadecimal) lets the compiler use the swap.
 
 ## What is known to differ, and why
 
