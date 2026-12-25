@@ -3156,6 +3156,7 @@ changes the announcement names.
 | 213e75691d | A deferred or spawned method of a type parameter's value, a store further down in its array and a range over a channel keep a copy. |
 | 287adb8e35 | A struct type declared in a function does not take over the unnamed struct with the same fields. |
 | fdff1433ea | A swap of two variables in generic code over an array type, and a copy of a named result, keep their values. |
+| d9a8249e7f | A constant `min` or `max` with an operand beyond its type, `var u uint8 = min(1000, 200)`, has its value; it was 0, or did not build. |
 
 ### `reflect` and `unsafe`
 
