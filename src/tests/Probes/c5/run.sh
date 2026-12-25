@@ -5,7 +5,8 @@
 #   GO2CS      the converter (default: go2cs from PATH)
 #   GO2CS_SRC  the src folder of a checkout whose library the C# is built against; without it the go.* packages are used,
 #              of the version in GoStdLibVersion when that is set
-#   PROBE_OUT  a folder for the output (default: a new temporary one). It is not cleared.
+#   PROBE_OUT  a folder for the output (default: a new temporary one). It is not cleared, and a case needs about 10 MB of it when
+#              hard links to the NuGet cache are possible (the same volume), 50 MB or more when not
 #
 # The exit code and standard output are compared. Standard error is not: a traceback has addresses and paths.
 set -u
@@ -34,7 +35,7 @@ for case in "$@"; do
 
   module=$(awk '$1 == "module" { print $2; exit }' "$dir/go.mod")
   project=$(ls "$work/src/$module"/*.csproj 2> /dev/null | head -1)
-  dotnet build -c Debug "$project" > "$work.build" 2>&1 < /dev/null || {
+  dotnet build -c Debug -p:CreateHardLinksForCopyLocalIfPossible=true "$project" > "$work.build" 2>&1 < /dev/null || {
     echo "$name BUILD"; grep -oE '[^/\\( ]+\.cs\([0-9,]+\): error [A-Z0-9]+: [^[]*' "$work.build" | sort -u | head -5; bad=1; continue; }
 
   (cd "$dir" && timeout 120 dotnet run --no-build -c Debug --project "$project" > "$work.cs.out" 2> "$work.cs.err" < /dev/null); csExit=$?

@@ -19,8 +19,8 @@ GoStdLibVersion=1.26.12.1 ./run.sh small/*                  # against the packag
 ```
 
 `run.sh` converts a case, builds it, runs it, and compares standard output and the exit code with Go's. It prints a line for each:
-`SAME`, `DIFF`, `BUILD`, `CONV` (refused, with the diagnostic) or `GO`. Its head names the variables. A case takes 10 to 20 seconds,
-a library up to five minutes the first time. A build that says a package is missing although its source has it may have run in an MSBuild
+`SAME`, `DIFF`, `BUILD`, `CONV` (refused, with the diagnostic) or `GO`. Its head names the variables. A small case takes about 5 seconds,
+a library up to two minutes. A build that says a package is missing although its source has it may have run in an MSBuild
 process left from a build with another NuGet configuration: set `MSBUILDDISABLENODEREUSE=1`.
 
 The closures:
@@ -35,15 +35,38 @@ that Go refuses to compile. `csharp-shapes.py 1.26.11.1 1.26.12.1` prints a line
 
 ## What is known to differ
 
-Every program printed the same in three runs of Go 1.26.12 on linux/amd64, December 25, 2026. In C#:
+Every program printed the same in three runs of Go 1.26.12 on linux/amd64. All of them were then converted at 1e78772c53 and run from
+the packages of that commit, on December 25, 2026:
 
-- `libraries/badger` panics, `cannot read native memory as skl.node`: its store keeps Go structs in raw memory (docs/KnownIssues.md).
-- `libraries/goja` is refused, GO2CS2021, and `libraries/cli` (urfave/cli v3), GO2CS2013, when last run on December 24. `libraries/cli2` is version 2.
-- `libraries/gonum` needs `-tags safe,purego,noasm`, which `run.sh` does not pass.
-- `small/ml`, `small/lg`, `small/mathexp`: the last bits of `math` are the processor's. On arm64 Go fuses operations and .NET does not.
-- `small/j0102`, `jg`, `jr`, `js1`, `pb1` and `t1` use a module, so Go downloads it the first time.
-- The small programs were each run when their question was open, over several days, not all together at one commit. A
-  difference in one of them can be a known issue; docs/KnownIssues.md comes first.
+| | As Go | Differ |
+|---|---|---|
+| `libraries/` | 53 of 56 | 3 |
+| `small/` | 433 of 472 | 39 |
+
+None of the 42 is right in 1.26.11.1 and wrong here: each was run with the published release too, and compared line by line.
+
+**The libraries:**
+
+- `badger` panics, `cannot read native memory as skl.node`: its store keeps Go structs in raw memory (docs/KnownIssues.md).
+- `goja` is refused, GO2CS2021.
+- `testify` prints the address of a function, which each runtime chooses.
+- `gonum` counts as equal beside `go run -tags safe,purego,noasm`. go2cs converts with these tags, and Go's result without them has
+  other last digits, so `run.sh` reports a difference.
+
+**The small ones.** Not each has been matched with an entry in docs/KnownIssues.md. Those in the last row are the ones to look at first.
+
+| What happens | Programs |
+|---|---|
+| Does not build | `clb` `clg` `clh` `clp` `complexcmp` `fc` `fd` `fe` `gb` `o2` `tparr` |
+| Refused, or no project written | `d1` `j0102` |
+| Stops with a message that names the limit: pointer arithmetic over a struct's fields, an array as a type argument | `h_uptr` `headerstore` `t1` `v1lru` `z3outside` `ff` (goes on after `recover`) |
+| Runs and prints something else, with no message | `a` `caseord` `define` `fb` `fr` `g1store` `g2store` `ga` `gl1` `ha` `ki` `min` `more` `ob-p8-cli` `plain` `pr1` `pr2` `pr3` `pr4` `types` |
+
+Some of the last row ask what Go leaves open: `ha` converts numbers that are out of range, `caseord` and `fb` depend on the order in which an
+expression reads its operands, and `gl1`, `pr2`, `pr4` and `ga` look at the inside of a `sync` type.
+
+`ml`, `lg` and `mathexp` compare the last bits of `math`, which are the processor's: on arm64 Go fuses operations and .NET does not.
+`j0102`, `jg`, `jr`, `js1`, `pb1` and `t1` use a module, so Go downloads it the first time.
 
 ## Not in here
 
