@@ -3122,6 +3122,65 @@ is called: `any(h.v).(Memory).View(p)`.
      Go. The declaration is the shape witness (shapeWitnessDeclType,
      src/go2cs/shapeWitness.go). Found by the look at J283, which had the same fault for func and map types. -->
 
+## <a id="a-generic-struct-whose-constraint-names-an-alias-of-an-unnamed-type-of-a-package-it-does-not-import-does-not-build"></a>A generic struct whose constraint names an alias of an unnamed type, from a package it does not import, does not build {#a-generic-struct-whose-constraint-names-an-alias-of-an-unnamed-type-of-a-package-it-does-not-import-does-not-build}
+
+**Symptom.** The build stops with CS1056 in `package_info.cs`, "Unexpected character '«'". The Go program has three
+packages. One declares an alias of an unnamed struct. The second has an interface with a method that takes or returns
+that alias. The third has a generic struct with that interface as its constraint, and does not import the first:
+
+```go
+// package c
+type Un = struct{ A int }
+
+// package a, which imports c
+type Face interface{ Get() c.Un }
+
+// package b, which imports a and not c
+type Box[T a.Face] struct{ V T }
+
+func (x Box[T]) Run() int { return x.V.Get().A }
+```
+
+It does not matter whether the type argument is a value type (`b.Box[impl]`) or a pointer. go2cs 1.26.11.1 builds this
+program with a value type, and refuses a pointer with GO2CS2005. The same happens where the alias is inside a slice,
+map, pointer or func type (`All() []c.Un`, `Each(f func(c.Un) bool) int`), and where it is an alias of an unnamed
+interface with a method (`type In = interface{ M() int }`). go2cs 1.26.11.1 builds those with a value type too.
+
+These build: the alias declared in the package of the interface, the generic struct in a package that imports the
+package of the alias, and a generic function with such a constraint.
+
+The build stops in the same way where the method writes the unnamed struct out, `Get() struct{ A int }`, and the generic
+struct is in another package than the interface. go2cs 1.26.11.1 does not build that program either (CS0029).
+
+**Cause.** go2cs writes a declaration for the constraint into `package_info.cs` of the package of the generic struct. It
+writes an alias of a package that is not imported there as the type the alias stands for, and that declaration has no C#
+name for an unnamed struct or interface.
+
+**Workaround.** Import the package of the alias in the package of the generic struct. A blank import is enough:
+
+```go
+// package b
+import _ "example.com/app/c"
+```
+
+Or declare the struct as a type of its own in place of the alias, `type Un struct{ A int }`. It is then another type
+than the unnamed struct, and a value of it is converted where the unnamed struct is wanted: `struct{ A int }(u)`. Do the
+same for the method that writes the unnamed struct out. Or take the constraint off the generic struct,
+`type Box[T any] struct{ V T }`, and ask for the interface where the method is called: `any(x.V).(a.Face).Get()`.
+<!-- 2026-12-25 (P3, claude/p3-ki-j291; COORD 20261225T081351Z; the cure is J291, January, with J289 and J290: a
+     witness that cannot be spelled is not declared, and the site goes the way of 1.26.11.1). Run on linux/amd64,
+     Release, three runs each beside go1.26.12, with the converter of ffbaf0ab3b and packages
+     1.26.12.1-ci.51720193366, and with the converter and packages of 1.26.11.1: the alias as a result, inside a func
+     type, a slice and a map to a pointer;
+     an alias of an unnamed interface; a value type and a pointer as the type argument; the alias in the package of the
+     interface; the generic struct in a package that imports the alias's package, and in main; a generic function; the
+     struct written out. The blank import run with a value type, a pointer and the interface as arguments, and for the
+     slice, map and interface forms with a value type; the defined type with all three, also for the struct written
+     out; the constraint taken off with a value type and a pointer. All equal Go. The declaration is the
+     shape witness (shapeWitnessDeclType, src/go2cs/shapeWitness.go); the alias is written out by
+     isUnpublishedForeignAlias (src/go2cs/typeNameResolution.go), new with the cure of J283. Found by the look at
+     J283. -->
+
 ## <a id="constraints-that-mix-methods-with-types-can-fail-to-build"></a>Constraints that mix methods with types can fail to build {#constraints-that-mix-methods-with-types-can-fail-to-build}
 
 **Symptom.** The converted package fails to build at one of these Go shapes:
