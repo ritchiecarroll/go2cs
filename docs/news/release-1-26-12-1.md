@@ -1196,6 +1196,8 @@ group, which go2cs refuses by name.
        220303Z), stages A and B plus the kept bodies: shapeWitness.go, interfaceConversion.go, golib
        GoShapeWitness.cs; rows WitnessDynCrossAssembly, WitnessDeclIntrinsic, WitnessKeptBody and WitnessCrossFamily; 11.8 census under (b): std
        internal/runtime/gc/internal/gen 4 declarations (binary break suppressed, internal package), client-go 19. -->
+  <!-- Train 39, 5a7b89aa3f (row 543, claude/r-day-witness-func-types 62e217c7dc, R, J283, found by restic): the func and map types of a constraint's
+       methods; row WitnessFuncMapTypes. 1.26.11.1 built the form over another package's interface and refused the own one with a pointer. -->
   <!-- Train 39, R's 95ff4b8e9b and 12c1849834 (row 397): a generic type is named by the witness of its own constraint.
        Probe wit2: 1.26.11.1 refuses the pointer argument with GO2CS2005, and is right with a value. -->
   <!-- src/go2cs/shapeWitnessValuePair.go and foreignGenericValueCall.go; behavioral rows ValueTypeMethodConstraint and
@@ -3266,6 +3268,7 @@ changes the announcement names.
 | c366e4674e | An `unsafe.Pointer` given to a type parameter passes as itself. |
 | d62f7e9f12 | More generic code from Go's own test programs builds: type literals as constraints, constraints over two parameters, an interface as a type argument, defined pointers to arrays. |
 | a6a3e1af1e | `var v E = a` in generic code takes the value at once, also for a variable whose address is taken. |
+| 5a7b89aa3f | A constraint's method may take or give a func or a map over another package's types, such as `WithTx(ctx, func(context.Context) error)`; the package did not build. |
 
 ### Code that failed to compile
 
