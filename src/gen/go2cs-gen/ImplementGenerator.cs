@@ -3537,17 +3537,9 @@ public class ImplementGenerator : ISourceGenerator
     /// declares, keyed to that field's name; null when there is none. A name two fields declare is promoted from
     /// neither, as in Go, and stays on the path it took before.
     /// </summary>
-    /// <remarks>
-    /// Only a field that says it is embedded (<see cref="MemberMarkers.IsGoEmbedded"/>) counts. An ordinary field named as
-    /// its type (<c>type Chain struct { Pos; Node Node }</c>, text/template/parse's ChainNode) promotes nothing, and these
-    /// routes win over the value embed, so taking it by its name called the field's <c>Position</c> for the embed's: a
-    /// silent wrong answer.
-    /// </remarks>
     private static Dictionary<string, string>? InterfaceFieldRoutes(ITypeSymbol structType, List<MethodInfo> methods)
     {
-        List<(string FieldName, HashSet<string> Members)> fields = GetEmbeddedInterfaceFieldMembers(structType)
-            .Where(field => structType.GetMembers(field.FieldName).OfType<IFieldSymbol>().Any(MemberMarkers.IsGoEmbedded))
-            .ToList();
+        List<(string FieldName, HashSet<string> Members)> fields = GetEmbeddedInterfaceFieldMembers(structType);
 
         if (fields.Count == 0)
             return null;
@@ -3572,41 +3564,20 @@ public class ImplementGenerator : ISourceGenerator
     /// interface declares — including everything that interface itself embeds.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// Detection is SEMANTIC by name (the field's name equals its interface type's simple name),
-    /// because the converter names an embed field after the Go embed and a Δ-renamed interface TYPE
-    /// keeps a markerless FIELD (slogtest's <c>wrapper</c> embeds <c>slog.ΔHandler</c> as
-    /// <c>Handler</c>). It is a heuristic — an ordinary named field whose name happens to equal its
-    /// type's simple name matches too — which is why every caller resolves a hard marker FIRST and
-    /// consults this only for what remains. Enumeration order follows <c>GetMembers</c>, i.e.
-    /// declaration order, so the emission it feeds is deterministic.
-    /// </para>
-    /// <para>
-    /// A FUNCTION-LOCAL interface lift defeats the bare name test: the converter renames the TYPE to
-    /// <c>&lt;Func&gt;_&lt;name&gt;</c> while the field keeps <c>&lt;name&gt;</c>, so reflect's
-    /// <c>func TestCallPanic() { type T1 interface{…}; type T2 struct { T1 } }</c> emits field
-    /// <c>T1</c> of type <c>TestCallPanic_T1</c>. The third arm reads the lift's
-    /// <c>[GoLocalName]</c> stamp — the ORIGINAL Go name the converter records for exactly this kind
-    /// of question — so the embed is seen again. Without it the member bound nowhere and promotion
-    /// fell back to naming the TYPE as the accessor (<c>recvᴛ.TestCallPanic_T1.Y()</c>), a member
-    /// that does not exist: CS1061/CS0120.
-    /// </para>
-    /// <para>
-    /// Reading the stamp rather than matching by TYPE is deliberate, and keeps the discrimination the
-    /// bare-name test exists for: <c>type PtrType struct { CommonType; Type Type }</c> has an
-    /// ordinary <c>Type</c> field that a type match would call an embed. Only a function-local lift
-    /// carries the stamp, so an ordinary field cannot acquire one.
-    /// </para>
+    /// A field is an embed when it says so (<see cref="MemberMarkers.IsGoEmbedded"/>: the converter's <c>/*embed*/</c>, a
+    /// hand-written <c>[GoEmbedded]</c>, or the record in metadata), never for its name. An ordinary field named as its type
+    /// (<c>type Chain struct { Pos; Node Node }</c>, text/template/parse's ChainNode) promotes nothing: taken for an embed,
+    /// it answered for the embedded struct beside it, with no error. The field's name says nothing in the other direction
+    /// either: a Δ-renamed interface keeps the Go name on the field (slogtest's <c>Handler</c> of <c>slog.ΔHandler</c>), and
+    /// a function-local one has its function's name before it (reflect's field <c>T1</c> of type
+    /// <c>TestCallPanic_T1</c>). Enumeration order follows <c>GetMembers</c>, i.e. declaration order, so the emission it
+    /// feeds is deterministic.
     /// </remarks>
     private static List<(string FieldName, HashSet<string> Members)> GetEmbeddedInterfaceFieldMembers(ITypeSymbol structType) =>
         structType.GetMembers()
             .OfType<IFieldSymbol>()
             .Where(field => !field.IsStatic && field.Type.TypeKind == TypeKind.Interface &&
-                            field.Type is INamedTypeSymbol &&
-                            (field.Name == field.Type.Name || ShadowVarMarker + field.Name == field.Type.Name && GetGoNameStamp(field.Type) is null ||
-                             GetGoLocalName(field.Type) == field.Name ||
-                             field.Type.Name == structType.Name && field.Name == ShadowVarMarker + field.Type.Name ||
-                             MemberMarkers.IsGoEmbedded(field)))
+                            field.Type is INamedTypeSymbol && MemberMarkers.IsGoEmbedded(field))
             .Select(field => (field.Name, new HashSet<string>(((INamedTypeSymbol)field.Type).AllInterfaces
                 .Concat([(INamedTypeSymbol)field.Type])
                 .SelectMany(iface => iface.GetMembers().OfType<IMethodSymbol>())
@@ -3781,14 +3752,14 @@ public class ImplementGenerator : ISourceGenerator
             .Select(field => (field, type: field.Type is INamedTypeSymbol { Name: "ж", TypeArguments: [INamedTypeSymbol boxed] } box &&
                                            box.ContainingNamespace.ToDisplayString() == "go" ? boxed : field.Type as INamedTypeSymbol))
             .Where(pair => pair.type is { TypeKind: TypeKind.Struct } &&
-                           (pair.field.Name == pair.type.Name || pair.field.Name == ShadowVarMarker + pair.type.Name || MemberMarkers.IsGoEmbedded(pair.field)))
+                           MemberMarkers.IsGoEmbedded(pair.field))
             .Select(pair => pair.type!);
 
     private static IEnumerable<INamedTypeSymbol> EmbeddedValueStructs(ITypeSymbol structType) =>
         structType.GetMembers()
             .OfType<IFieldSymbol>()
             .Where(field => !field.IsStatic && field.Type is INamedTypeSymbol { TypeKind: TypeKind.Struct } &&
-                            (field.Name == field.Type.Name || field.Name == ShadowVarMarker + field.Type.Name || MemberMarkers.IsGoEmbedded(field)))
+                            MemberMarkers.IsGoEmbedded(field))
             .Select(field => (INamedTypeSymbol)field.Type);
 
     /// <summary>
