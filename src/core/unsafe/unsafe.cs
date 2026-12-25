@@ -533,7 +533,16 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         // box (the ==/!= operators above treat both as nil); its uintptr value is 0 in both cases.
         // Reading .Value off a nil-constructed box would instead panic with a nil dereference —
         // which is what `atomic.StorePointer(&slot.typ, nil)` followed by a reload used to do.
-        return value is null || value.IsNull ? (uintptr)0 : value.Value;
+        if (value is null || value.IsNull)
+            return (uintptr)0;
+
+        uintptr number = value.Value;
+
+        // The number may come back as a pointer to a word, and the word may be a .NET reference (GoHeapNumbers).
+        if (value.m_retainedSource is { } source)
+            GoHeapNumbers.NoteNumber((nuint)number.Value, source);
+
+        return number;
     }
 
     public static implicit operator Pointer(void* value) {
@@ -543,7 +552,7 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
     public static implicit operator void*(Pointer value) {
         // Same nil tolerance as the uintptr bridge above: a nil-constructed box has no value to
         // read (.Value panics), and a nil pointer's native form is the null address.
-        return value is null || value.IsNull ? null : (void*)value.Value;
+        return (void*)(uintptr)value;
     }
 
     public static Pointer FromRef<T>(ref T type)
@@ -970,12 +979,46 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         return ref Element<E>(p, i, length).Value;
     }
 
+    // `(*[2]uintptr)(p)[i]` read for its value, the one array type and the one position the converter emits this door for.
+    // It is ElementRef's value for every p but an interface variable's: `(*[2]uintptr)(unsafe.Pointer(&i))[1] == 0` is how
+    // zerolog asks whether an interface holds a nil. An interface here is one reference, so there is no word to refer to,
+    // and the number of Go's word is answered. A store there keeps ElementRef, which refuses it by name.
+    [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+    public static uintptr ElementValue(Pointer? p, long i, long length)
+    {
+        if ((ulong)i < (ulong)length && TryInterfaceWordNumber(p, i, out uintptr number))
+            return number;
+
+        return ElementRef<uintptr>(p, i, length);
+    }
+
+    // The number of word i of the interface variable p points to.
+    private static bool TryInterfaceWordNumber(Pointer? p, long i, out uintptr number)
+    {
+        number = 0;
+
+        if (p?.m_retainedSource is null || !NamesAManagedSourceAtOffsetZero(p, out IGoReflectBox? box) || !InterfaceHeaders.TryNumberSourceOf(box, i, out object? source))
+            return false;
+
+        if (source is InterfaceWordCopy { Number: null } copy)
+            number = (uintptr)((INilPointer)copy.Box).StableAddress();
+        else if (FromInterfaceWord(source) is { IsNull: false } word)
+            number = word.Value;
+
+        GC.KeepAlive(p);
+        return true;
+    }
+
     // `v := *(*A)(p)`: the array's N elements, copied, as a Go array value is. Over a Go value nothing can alias
     // (V4) the read is still exact.
     [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
     public static array<E> LoadArray<E>(Pointer? p, long length)
     {
         RequireArrayPointer(p);
+
+        // `*(*[2]uintptr)(unsafe.Pointer(&i))`, i an interface: the numbers of its two words (ElementValue).
+        if (typeof(E) == typeof(uintptr) && length == 2 && TryInterfaceWordNumber(p, 0, out uintptr type) && TryInterfaceWordNumber(p, 1, out uintptr data))
+            return (array<E>)(object)new array<uintptr>([type, data]);
 
         slice<E> view = Window<E>(p!, 0, length, length, length, ViewUse.ArrayLoad);
         array<E> value = new array<E>((int)length);
@@ -1649,7 +1692,6 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
     private const string StoreUnheldText = "unsafe.Pointer store: the stored pointer's storage can be neither pinned nor tokened";
     private const string StoreIntoCText = "unsafe.Pointer store: storing a Go pointer into C memory is refused (C memory must not hold a Go pointer)";
     private const string LoadFromCText = "unsafe.Pointer load: a Go pointer read out of C memory is refused (C memory must not hold a Go pointer)";
-    private const string UnheldSlotText = "unsafe.Pointer word: the slot is a native box over Go storage that nothing holds still";
 
     // The projection: the number a store writes for v, and the referent the word's entry keeps. A pointer with no referent
     // is a number and keeps nothing. With `check`, a referent whose number names nothing held still is refused by name.
@@ -1961,7 +2003,7 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
                 if (TryPointerVariable(p!, out IUntypedSlotAccess? variable))
                     return LoadVariable(variable);
 
-                throw RuntimeErrorPanic.RuntimeRaised(UnheldSlotText);
+                throw RuntimeErrorPanic.RuntimeRaised(GoPointerWords.UnheldText(p));
 
             default:
                 // A managed slot: its slot itself, never Value, which throws on a box whose held unsafe.Pointer is nil (a nil
@@ -2011,7 +2053,7 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
                     return;
                 }
 
-                throw RuntimeErrorPanic.RuntimeRaised(UnheldSlotText);
+                throw RuntimeErrorPanic.RuntimeRaised(GoPointerWords.UnheldText(p));
 
             default:
                 // A managed slot: written through its slot, as LoadWord reads it (Value would read the held nil first).
@@ -2056,7 +2098,7 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
                     }
                 }
 
-                throw RuntimeErrorPanic.RuntimeRaised(UnheldSlotText);
+                throw RuntimeErrorPanic.RuntimeRaised(GoPointerWords.UnheldText(p));
 
             default:
                 // A native kind the table does not classify: the word is a number, as the atomics always read it.
@@ -2111,7 +2153,7 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
                     }
                 }
 
-                throw RuntimeErrorPanic.RuntimeRaised(UnheldSlotText);
+                throw RuntimeErrorPanic.RuntimeRaised(GoPointerWords.UnheldText(p));
 
             default:
                 return p.CompareExchangePointerWord(ProjectWord(old, out _, check: false), ProjectWord(@new, out _, check: false));

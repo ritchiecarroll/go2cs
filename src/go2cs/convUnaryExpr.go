@@ -463,8 +463,8 @@ func (v *Visitor) convUnaryExpr(unaryExpr *ast.UnaryExpr, context UnaryExprConte
 				return lit
 			}
 
-			// `-(0.29 * 100)` at an integer type (foldedMixedIntegerConstLiteral)
-			if v.hasFractionalConstStep(unaryExpr) {
+			// `-(0.29 * 100)` and `-(4.0 / 2)` at an integer type (foldedMixedIntegerConstLiteral)
+			if v.hasFractionalConstStep(unaryExpr) || v.hasFloatQuotient(unaryExpr) {
 				if lit := v.foldedMixedIntegerConstLiteral(unaryExpr); lit != "" {
 					return lit
 				}

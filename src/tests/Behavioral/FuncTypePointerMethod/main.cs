@@ -110,14 +110,25 @@ internal static void main() { GoFrame ᒐ = default; try {
     wrapper direct = new Counterжwrapper(@new<Counter>());
     fmt.Println("nil func of new:", direct.Or(9));
 
-    [GoFunc("main.func1")] void inc() {
+    ref var none = ref heap<Counter>(out var Ꮡnone);
+    var or = ((Func<ж<Counter>, nint, nint>)([GoWrapper("(*Counter).Or")] (p0, p1) => main_package.Or(builtin.panicwrapRecv(p0, "value method main.Counter.Or called using nil *Counter pointer").ValueSlot, p1)));
+    fmt.Println("method expressions of a nil func:", ((Func<Counter, nint, nint>)(main_package.Or))(none, 10), ((Func<ж<Counter>, nint, nint>)([GoWrapper("(*Counter).Or")] (p0, p1) => main_package.Or(builtin.panicwrapRecv(p0, "value method main.Counter.Or called using nil *Counter pointer").ValueSlot, p1)))(Ꮡnone, 11), or(Ꮡnone, 12), or(Ꮡc, 13));
+    var orʗ1 = or;
+    func([GoFunc("main.func1")] () => { GoFrame ᒐ = default; try {
+        defer([GoFunc("main.func1.1")] () => {
+            fmt.Println("of a nil pointer:", recover());
+        }, ref ᒐ);
+        orʗ1(nil, 14);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
+
+    [GoFunc("main.func2")] void inc() {
         Ꮡc.Wrap(1);
     }
     inc();
     inc();
     fmt.Println("closure:", c());
 
-    defer([GoFunc("main.func2")] () => {
+    defer([GoFunc("main.func3")] () => {
         fmt.Println("deferred read:", Ꮡc.ValueSlot());
     }, ref ᒐ);
     defer(Ꮡc.Wrap, (nint)7, ref ᒐ);

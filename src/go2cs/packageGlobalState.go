@@ -30,6 +30,7 @@ import (
 
 	"github.com/ritchiecarroll/hashset"
 	"golang.org/x/tools/go/packages"
+	"golang.org/x/tools/go/types/typeutil"
 )
 
 // Converter-internal template sentinels and limits. The cross-language symbol constants
@@ -355,10 +356,6 @@ var genericInterfaceRecordConflicts hashset.HashSet[string]
 // written in the typeof form, which go2cs-gen reads through the same intake. Guarded by packageLock.
 var implementerConstraintRecords = hashset.HashSet[string]{}
 
-// closedCarrierWarnings holds the closed-carrier refusals already reported from a conversion site, as
-// "file|text", so one pair converted many times in a file is reported once. Guarded by packageLock.
-var closedCarrierWarnings hashset.HashSet[string]
-
 var implicitConversions map[string]hashset.HashSet[string]
 
 var invertedImplicitConversions map[string]hashset.HashSet[string]
@@ -537,6 +534,10 @@ var packageLock = sync.Mutex{}
 // file-visit barrier (files are visited sequentially), bridges that gap. Guarded by packageLock.
 var packageDynamicTypeNames map[string]string
 
+// packageLiftSpellings is the []*liftSpelling of each lifted type of a package (liftSignature), by type identity. Guarded by
+// packageLock.
+var packageLiftSpellings typeutil.Map
+
 // packagePendingAnonStructLifts maps the signature (`types.Type.String()`) of an anonymous struct
 // nested in a package-level TYPE declaration of this conversion's visited files to the first such
 // struct expression in visit order (collectPendingPackageAnonStructLifts). A function-local lift of
@@ -571,6 +572,15 @@ var packageConversionOnlyInterfaceLiterals map[string]bool
 // name one C# type. The value is true when an exported declaration names the type too, so that its one lift has to be
 // public. Guarded by packageLock.
 var packageSharedAnonTypes map[string]bool
+
+// packagePublicMemberAnonTypes holds every anonymous struct and interface that a public member of this package names
+// (collectPublicMemberAnonTypes), under its identity: a []types.Type, since an interface that embeds another and one that writes its
+// methods out are one Go type with two lifts (sameEmbeds). Guarded by packageLock.
+var packagePublicMemberAnonTypes *typeutil.Map
+
+// packagePublicMemberGenericStructs holds the text (liftText) and the shape (genericStructShape) of every anonymous struct
+// over type parameters that a public member names. Guarded by packageLock.
+var packagePublicMemberGenericStructs map[string]bool
 
 // packagePublicLiftNames holds the package-level lifts this package has DECLARED public: publicized
 // (isPublicizedLiftedType) or public by the name rule, and never a function-local lift, which

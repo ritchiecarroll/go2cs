@@ -32,4 +32,5 @@ func main() {
 	fmt.Println("direct:", direct)
 	fmt.Println("viaClosure:", viaClosure)
 	fmt.Println("viaClosure2:", viaClosure2)
+	stacks()
 }

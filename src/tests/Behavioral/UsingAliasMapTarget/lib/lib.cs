@@ -12,13 +12,24 @@ global using Modes = go.map<go.@string, go.io.fs_package.FileMode>;
 global using Tables = go.slice<go.map<go.@string, nint>>;
 global using Visitors = go.map<go.@string, System.Func<go.@string, nint>>;
 global using Variadics = go.slice<go.Funcꓸꓸꓸ<go.@string, go.@string, (nint n, go.error err)>>;
+global using Value = object;
+global using Source = go.io_package.Reader;
+global using Values = go.slice<object>;
+global using ByName = go.map<go.@string, object>;
+global using Same = go.UsingAliasMapTarget.lib_package.Pair<object, object>;
+global using Mixed = go.UsingAliasMapTarget.lib_package.Pair<go.slice<object>, go.map<nint, go.io_package.Reader>>;
+global using Reads = System.Func<object, go.io_package.Reader>;
+global using Queue = go.channel<object>;
+global using Held = go.ж<go.UsingAliasMapTarget.lib_package.Pair<object, go.io_package.Reader>>;
 
 namespace go.UsingAliasMapTarget;
 
 using fmt = fmt_package;
-using fs = io.fs_package;
+using io = io_package;
+using fs = go.io.fs_package;
 using http = net.http_package;
-using io;
+using strings = strings_package;
+using go.io;
 using net;
 using ꓸꓸꓸSymbol = variadic<Symbol>;
 
@@ -70,6 +81,31 @@ public static nint Visit() {
     }}.slice();
     var (n, _) = w[0]("ab", "c", "d");
     return v["a"]("abc") + n;
+}
+
+partial struct Pair<K, V> {
+    public K Key;
+    public V Val;
+}
+
+internal static Pair<V, K> Swapped⁔<K, V>(/*this*/ Pair<K, V> p) { return new Pair<V, K>(p.Val.ΔCopy(), p.Key.ΔCopy()); }
+
+// Hoisted @string literals (single allocation; Go keeps these in RODATA)
+private static readonly object sentˢ = (@string)"sent"u8;
+private static readonly object heldˢ = (@string)"held"u8;
+private static readonly object twoˢ = (@string)"two"u8;
+
+public static @string Nested() {
+    Reads read = [GoFunc("Nested.func1")] (Value v) => new strings_ReaderжReader(strings.NewReader(fmt.Sprint(v)));
+    var (text, _) = io.ReadAll(read((nint)42));
+    var queue = new Queue(1);
+    queue.ᐸꟷ(sentˢ);
+    var mixed = new Mixed([(nint)1, default], new map<nint, Source>{[2] = read((@string)"q")});
+    var held = Ꮡ(new Pair<Value, Source>((@string)"h", read(heldˢ)));
+    var (more, _) = io.ReadAll(held.Val);
+    var evalᴛ1 = new Same((nint)1, (@string)"x").Swapped();
+    var evalᴛ2 = ᐸꟷ(queue);
+    return fmt.Sprint(slice<Value>([(nint)1, twoˢ]), new ByName{["a"] = 1.5D}, evalᴛ1, (@string)text, evalᴛ2, len(mixed.Key), len(mixed.Val), held.Key, (@string)more);
 }
 
 } // end lib_package

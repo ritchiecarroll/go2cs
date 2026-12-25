@@ -391,10 +391,10 @@ func (v *Visitor) performVariableAnalysis(funcDecl *ast.FuncDecl, signature *typ
 	}
 
 	// Helper function to determine if a node is directly in the function body
-	// (not in a nested block or control structure)
+	// (not in a nested block or control structure). A label opens no scope: the statement it stands on is there too.
 	isFunctionLevelNode := func(node ast.Node, funcBody *ast.BlockStmt) bool {
 		for _, stmt := range funcBody.List {
-			if stmt == node {
+			if unlabeled(stmt) == node {
 				return true
 			}
 		}
@@ -917,12 +917,12 @@ func (v *Visitor) performVariableAnalysis(funcDecl *ast.FuncDecl, signature *typ
 	// nested statements — including a control statement's own init `:=`, which is scoped to that
 	// statement rather than the block — are excluded, mirroring collectFunctionLevelDecls'
 	// direct-child gate. The result is order-independent, so forward (later-in-source) declarations
-	// are captured as well as backward ones.
+	// are captured as well as backward ones. A label opens no scope, so a labeled declaration is the block's own.
 	collectBlockLevelDecls := func(list []ast.Stmt) map[string]bool {
 		names := make(map[string]bool)
 
 		for _, stmt := range list {
-			switch n := stmt.(type) {
+			switch n := unlabeled(stmt).(type) {
 			case *ast.DeclStmt:
 				if genDecl, ok := n.Decl.(*ast.GenDecl); ok {
 					for _, spec := range genDecl.Specs {

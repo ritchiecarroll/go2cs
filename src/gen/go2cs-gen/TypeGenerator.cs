@@ -95,6 +95,19 @@ public class TypeGenerator : ISourceGenerator
                     continue;
             }
 
+            // What is generated reopens the package class around the type. Anywhere else that declares another type, and
+            // this one silently keeps no generated member (GO2CS0023).
+            if (!targetSyntax.IsInPackageClass())
+            {
+                bool losesMembers = LosesMembersOutsidePackageClass(targetSyntax, attributes, semanticModel);
+
+                context.ReportDiagnostic(Diagnostic.Create(GeneratorDiagnostics.GoTypeOutsidePackageClass, targetSyntax.Identifier.GetLocation(),
+                    losesMembers ? DiagnosticSeverity.Error : DiagnosticSeverity.Warning, null, null, targetSyntax.Identifier.Text));
+
+                if (losesMembers)
+                    continue;
+            }
+
             string packageNamespace = targetSyntax.GetNamespaceName();
             string packageClassName = targetSyntax.GetParentClassName();
             string packageName = packageClassName.EndsWith(PackageSuffix) ? packageClassName[..^PackageSuffix.Length] : packageClassName;
@@ -419,6 +432,38 @@ public class TypeGenerator : ISourceGenerator
 
                         break;
 
+                    // The CHANNEL twin of the two cases above: a defined type over another DEFINED channel type
+                    // (`type Requests Queue`, `type Queue chan Request`) is a channel in Go: it is made, sent to,
+                    // received from, ranged and closed like its base, whose direction and element lengths it has too.
+                    // The base may be ANOTHER package's defined channel, reached as metadata. The plain named-base
+                    // wrapper declared no channel surface for it. Follow the chain to the `chan T` at its bottom.
+                    case StructDeclarationSyntax when !string.IsNullOrWhiteSpace(typeDefinition) &&
+                                                      ResolveChannelType(context, typeDefinition, []) is { } channelBase:
+                        typeName = QualifySourceAliasReferences(channelBase.Element, syntaxTree, semanticModel, targetSyntax);
+
+                        generatedSource = new InheritedTypeTemplate
+                        {
+                            PackageNamespace = packageNamespace,
+                            EmitGoTypeAttribute = emitGoTypeAttribute,
+                            GoTypeDefinition = typeDefinition,
+                            GoChanDir = channelBase.Direction,
+                            PackageName = packageName,
+                            ObjectName = identifier,
+                            Scope = scope,
+                            TypeName = $"channel<{typeName}>",
+                            TargetTypeName = typeName,
+                            ElementDims = channelBase.ElementDims,
+                            TypeClass = "Channel",
+                            GoMethodNames = GoMethodNames(semanticModel, targetSyntax),
+                            NamedBaseTypeName = QualifySourceAliasReferences(typeDefinition, syntaxTree, semanticModel, targetSyntax),
+                            NamedBaseIsPublic = NamedBaseIsPublic(context, typeDefinition),
+                            TwinValue = HasTwinValueStamp(targetSyntax, semanticModel),
+                            UsingStatements = usingStatements
+                        }
+                        .Generate();
+
+                        break;
+
                     case StructDeclarationSyntax when !string.IsNullOrWhiteSpace(typeDefinition):
                         // The emitted spelling goes through the same qualification as the composite arms' elements: a
                         // bare production name from another package class ties with System (TestClassSystemNameElementTests).
@@ -631,7 +676,12 @@ public class TypeGenerator : ISourceGenerator
                                 underlyingArrayElem = ResolveArrayElementType(context, typeDefinition, []);
 
                                 if (underlyingArrayElem is not null)
+                                {
                                     mutableValue = true;
+
+                                    // The other package's wrapper converts to and from its array, so this one can go through it.
+                                    convertsFromArray = ConvertsFromArray(underlyingSymbol);
+                                }
                             }
 
                             foreignUnderlyingSymbol = underlyingSymbol;
@@ -818,6 +868,22 @@ public class TypeGenerator : ISourceGenerator
         EmitGoTypeRegistrations(context, emittedHintNames, registrations);
         EmitGoZeroFactories(context, emittedHintNames, goZeroFactories);
         EmitAssertHostAttributes(context, emittedHintNames, assertHosts);
+    }
+
+    // GO2CS0023's severity. An interface outside its package class builds and answers every assertion false, a struct that
+    // declares fields does not build there, and nothing builds outside a namespace: an error. A struct with no fields, or a
+    // type with a definition ("num:nint", "[]nint", "map[...]"), builds there and runs as a plain value, so it is a warning
+    // and is generated as before.
+    private static bool LosesMembersOutsidePackageClass(BaseTypeDeclarationSyntax declaration, List<AttributeSyntax> attributes, SemanticModel semanticModel)
+    {
+        if (declaration is InterfaceDeclarationSyntax || declaration.GetNamespaceName().Length == 0)
+            return true;
+
+        if (attributes.Any(attribute => !string.IsNullOrWhiteSpace(GetTypeDefinition(attribute))))
+            return false;
+
+        return semanticModel.GetDeclaredSymbol(declaration) is INamedTypeSymbol type &&
+            type.GetMembers().OfType<IFieldSymbol>().Any(field => !field.IsStatic && !field.IsImplicitlyDeclared);
     }
 
     // <pkg>_package_asserts is plumbing (docs/PublicSurface.md, tier 2): every interface's template reopens it, and
@@ -1214,6 +1280,10 @@ public class TypeGenerator : ISourceGenerator
 
             switch (ch)
             {
+                // A directional channel's comment (`/*<-*/channel<T>`) holds a `<` that opens nothing.
+                case '/' when string.CompareOrdinal(mapTypes, i, "/*", 0, 2) == 0 && mapTypes.IndexOf("*/", i + 2, System.StringComparison.Ordinal) is var end and > 0:
+                    i = end + 1;
+                    break;
                 case '<':
                 case '[':
                 case '(':
@@ -1282,6 +1352,72 @@ public class TypeGenerator : ISourceGenerator
         return map is null ? null :
             (InstantiateDefinition(map.TypeArguments[0].ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), symbol, typeName),
              InstantiateDefinition(map.TypeArguments[1].ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), symbol, typeName));
+    }
+
+    // The CHANNEL twin of ResolveMapTypes: walks a defined-type-over-defined-type chain to its `chan T` bottom and
+    // returns T with what the bottom declares beside it, its direction (a [GoChanDir] argument list, "" for a
+    // two-way channel) and the lengths of an array element; null once the chain reaches anything else. A hop's
+    // SOURCE is read only in this compilation, and another package's defined channel from its metadata
+    // (ForeignChannelType), as the other two walks do.
+    private static (string Element, string Direction, long[]? ElementDims)? ResolveChannelType(GeneratorExecutionContext context, string typeName, HashSet<string> seen)
+    {
+        if (!seen.Add(typeName))
+            return null;
+
+        (StructDeclarationSyntax? structDecl, Compilation? structCompilation) = context.GetStructDeclaration(typeName);
+
+        if (structDecl is null)
+            return ForeignChannelType(context, typeName);
+
+        if (structCompilation != context.Compilation || GetGoTypeDefinition(structDecl) is not { } definition)
+            return null;
+
+        if (definition.StartsWith("chan "))
+        {
+            // The direction rides the definition comment, or, for a definition written as an attribute, a [GoChanDir].
+            Common.NormalizeChanDefinition(structDecl.GetDefinitionComment(), out string direction);
+
+            if (direction.Length == 0)
+            {
+                direction = structDecl.AttributeLists.SelectMany(list => list.Attributes)
+                    .FirstOrDefault(attribute => GetSimpleName(attribute.Name.ToString()) is "GoChanDir" or "GoChanDirAttribute")
+                    ?.ArgumentList?.Arguments.ToString() ?? "";
+            }
+
+            return (InstantiateDefinition(definition[5..].Trim(), structDecl, typeName), direction, MemberMarkers.DimsOf(structDecl));
+        }
+
+        // Another named hop (`type A B`, `type B C`, `type C chan T`); anything else ends the walk.
+        return definition.StartsWith("[") || definition.StartsWith("map[") || definition.Contains('(') ?
+            null : ResolveChannelType(context, InstantiateDefinition(definition, structDecl, typeName), seen);
+    }
+
+    // The element, direction and element lengths of another package's defined channel, reached as compiled METADATA. Its
+    // own package's TypeGenerator pass gave it the channel template, the one template that declares IChannel<T>, and
+    // stamped the other two as [GoChanDir] and [GoArrayDims]. Null (the plain named-base wrapper, as before) for
+    // anything else: a type of this compilation, or a type that is not a defined channel.
+    private static (string Element, string Direction, long[]? ElementDims)? ForeignChannelType(GeneratorExecutionContext context, string typeName)
+    {
+        if (context.FindUnderlyingStructSymbol(typeName) is not { } symbol ||
+            SymbolEqualityComparer.Default.Equals(symbol.ContainingAssembly, context.Compilation.Assembly))
+            return null;
+
+        INamedTypeSymbol? channel = symbol.Interfaces.FirstOrDefault(face =>
+            face is { Name: "IChannel", Arity: 1, ContainingNamespace: { Name: "go", ContainingNamespace.IsGlobalNamespace: true } });
+
+        if (channel is null)
+            return null;
+
+        object?[] stamped(string attributeName) => symbol.GetAttributes()
+            .FirstOrDefault(attribute => attribute.AttributeClass?.Name == attributeName)?.ConstructorArguments
+            .SelectMany(argument => argument.Kind == TypedConstantKind.Array ? argument.Values.Select(value => value.Value) : [argument.Value])
+            .ToArray() ?? [];
+
+        object?[] dims = stamped("GoArrayDimsAttribute");
+
+        return (InstantiateDefinition(channel.TypeArguments[0].ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), symbol, typeName),
+                string.Join(", ", stamped("GoChanDirAttribute").Select(value => $"(GoChanDir){value}")),
+                dims.Length == 0 ? null : dims.Select(value => System.Convert.ToInt64(value)).ToArray());
     }
 
     // A type spelling read from a generic declaration, written in the declaration's own type parameters, at
@@ -1396,6 +1532,10 @@ public class TypeGenerator : ISourceGenerator
         if (!seen.Add(typeName))
             return null;
 
+        // Another package's array type: its definition is a bare name relative to its own package (`[2]Item`).
+        if (ForeignWrapElementType(context, typeName, "IGoArrayStorage") is { } foreignElement)
+            return foreignElement;
+
         INamedTypeSymbol? containingType = null;
         string? definition;
         (StructDeclarationSyntax? structDecl, Compilation? structCompilation) = context.GetStructDeclaration(typeName);
@@ -1456,7 +1596,7 @@ public class TypeGenerator : ISourceGenerator
         (StructDeclarationSyntax? structDecl, Compilation? structCompilation) = context.GetStructDeclaration(typeName);
 
         if (structDecl is null)
-            return ForeignSliceElementType(context, typeName);
+            return ForeignWrapElementType(context, typeName, "ISliceWrap");
 
         if (structCompilation != context.Compilation || GetGoTypeDefinition(structDecl) is not { } definition)
             return null;
@@ -1469,25 +1609,35 @@ public class TypeGenerator : ISourceGenerator
             null : ResolveSliceElementType(context, InstantiateDefinition(definition, structDecl, typeName), seen);
     }
 
-    // The element of another package's named slice, reached as compiled METADATA. Its own package's
-    // TypeGenerator pass gave it the slice template, whose ISliceWrap<Self, E> no other template declares,
-    // so E is read as a symbol and written fully qualified: it binds here however the other package
-    // spells it. A generic slice's E is written in its own type parameters, so it takes the arguments
-    // typeName gives them. Null (the plain named-base wrapper, as before) for anything else: a type of this
-    // compilation, or a type that is not a named slice.
-    private static string? ForeignSliceElementType(GeneratorExecutionContext context, string typeName)
+    // The element of another package's named slice or array, reached as compiled METADATA. Its own package's
+    // TypeGenerator pass gave it the template of its kind, whose wrap interface (ISliceWrap<Self, E>,
+    // IGoArrayStorage<Self, E>) no other kind declares, so E is read as a symbol and written fully qualified: it
+    // binds here however the other package spells it. A generic type's E is written in its own type parameters, so it
+    // takes the arguments typeName gives them. Null (the plain named-base wrapper, as before) for anything else: a
+    // type of this compilation, or a type of another kind.
+    private static string? ForeignWrapElementType(GeneratorExecutionContext context, string typeName, string wrapName)
     {
         if (context.FindUnderlyingStructSymbol(typeName) is not { } symbol ||
             SymbolEqualityComparer.Default.Equals(symbol.ContainingAssembly, context.Compilation.Assembly))
             return null;
 
-        INamedTypeSymbol? sliceWrap = symbol.AllInterfaces.FirstOrDefault(face =>
-            face is { Name: "ISliceWrap", Arity: 2, ContainingNamespace: { Name: "go", ContainingNamespace.IsGlobalNamespace: true } } &&
+        INamedTypeSymbol? wrap = symbol.AllInterfaces.FirstOrDefault(face =>
+            face.Name == wrapName && face.Arity == 2 && face.ContainingNamespace is { } space && IsGolibNamespace(space) &&
             SymbolEqualityComparer.Default.Equals(face.TypeArguments[0], symbol));
 
-        return sliceWrap is null ? null :
-            InstantiateDefinition(sliceWrap.TypeArguments[1].ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), symbol, typeName);
+        return wrap is null ? null :
+            InstantiateDefinition(wrap.TypeArguments[1].ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), symbol, typeName);
+
+        // `go` holds ISliceWrap and `go.golib` holds IGoArrayStorage.
+        static bool IsGolibNamespace(INamespaceSymbol space) =>
+            space is { Name: "go", ContainingNamespace.IsGlobalNamespace: true } or
+                { Name: "golib", ContainingNamespace: { Name: "go", ContainingNamespace.IsGlobalNamespace: true } };
     }
+
+    // Whether a wrapper of another package has the conversion from golib's `array<T>`.
+    private static bool ConvertsFromArray(INamedTypeSymbol wrapper) =>
+        wrapper.GetMembers(WellKnownMemberNames.ImplicitConversionName).OfType<IMethodSymbol>().Any(conversion =>
+            conversion.Parameters is [{ Type: INamedTypeSymbol { Name: "array", Arity: 1, ContainingNamespace: { Name: "go", ContainingNamespace.IsGlobalNamespace: true } } }]);
 
     // Reads a struct declaration's own [GoType("…")] definition string (first constructor argument,
     // quotes stripped) — used to inspect the UNDERLYING type of a defined-over-defined chain
@@ -1588,6 +1738,8 @@ public class TypeGenerator : ISourceGenerator
     // The Go methods declared on the type, WITHOUT its own name: GoMethodNames less the CS0542 claim. A struct wrapper
     // reads both: a field named like the TYPE is forwarded under the converter's marked spelling
     // (InheritedTypeTemplate.OwnNameForward), where a field named like a Go METHOD is shadowed and dropped.
+    // The converter's forwarder of another package's unexported method is none of them ([GoPromotedFrom]): Go tells the
+    // two names apart, so it hides no field of this package's (`struct{ outer; below }`, below with a field span).
     internal static HashSet<string> DeclaredGoMethodNames(SemanticModel semanticModel, BaseTypeDeclarationSyntax declaration)
     {
         HashSet<string> names = new(StringComparer.Ordinal);
@@ -1599,7 +1751,8 @@ public class TypeGenerator : ISourceGenerator
         {
             if (method.IsExtensionMethod && method.Parameters.Length > 0 &&
                 method.Parameters[0].Type is INamedTypeSymbol receiver &&
-                SymbolEqualityComparer.Default.Equals(receiver.OriginalDefinition, self.OriginalDefinition))
+                SymbolEqualityComparer.Default.Equals(receiver.OriginalDefinition, self.OriginalDefinition) &&
+                !method.GetAttributes().Any(static attribute => attribute.AttributeClass?.Name == "GoPromotedFromAttribute"))
             {
                 names.Add(method.Name);
             }

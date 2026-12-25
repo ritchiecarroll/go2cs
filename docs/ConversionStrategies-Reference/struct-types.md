@@ -62,6 +62,12 @@ interface-typed element is excluded — it is already the interface and needs no
 the `InterfaceFieldNamedScalar` behavioral test — a named `int` into an `error` field and a named
 `string` into a local interface field, positional and keyed forms, output-compared vs Go.)
 
+**The declaration may come after the use.** `both b = nop;` needs a record that gives `nop`'s C# type the interface,
+`[assembly: GoImplement<nopᴛ1, both>]`, and a pointer to it the adapter `nopᴛ1жboth`. The converter writes both wherever
+`var nop = struct{ namer; sizer }{…}` stands: above the conversion, below it, or in another file of the package. An
+unnamed struct whose C# type another package declares gets no record here; that package wrote its own. (Guarded by the
+`LaterDeclaredUnnamedStruct` behavioral test and `TestAnUnnamedStructDeclaredLaterImplementsAnInterface`.)
+
 **Naming a lift that has no name source — `new(struct{ SomeIface })`.** Every dyn-lift derives its
 C# type name from context (the declared var, the struct field, the parameter name). A package-level
 `var reserved = new(struct{ types.Type })` (go/internal/gccgoimporter's singleton) had NO source:
@@ -89,6 +95,9 @@ path → `main_type`), so no caller can produce an unnamed type declaration. (Gu
 `NewAnonStructIfaceEmbed` behavioral test — the package-level singleton converted to its embedded
 interface through the lifted type's pointer adapter, the embedded field filled and called through
 the promotion, plus the function-local form — output-compared vs Go.)
+
+An unnamed interface in such an operand takes the generic name too: `var events = make(chan interface{ Close() error })`
+declares `Δtype`. Without it the lift had an empty name. Guarded by `UnnamedInterfaceOperand`.
 
 ## An anonymous struct lifts from ANY depth of its declared type
 The lift only happens if the converter can *find* the `struct{…}` literal in the declaration it is
@@ -265,7 +274,7 @@ partial struct Queue<T> {
 …
     q.items = append(q.items, new Queue_items<T>(v.ΔCopy(), len(q.items) + 1));
     q.last.v = v.ΔCopy();
-    q.last.AssignFrom(new Queue_last<T>(v.ΔCopy()));
+    q.last = new Queue_last<T>(v.ΔCopy());
 ```
 
 The lift binds only the parameters its fields name, in the order they appear, and carries no constraint clause: the
@@ -1064,7 +1073,17 @@ package scope under a function-prefixed name. Two Go type-identity rules ride th
   method of a declared type (`type Gen[E any] struct { Rows []struct{ N int } }`): a public member cannot take an
   internal type, and a lift of its own would make the case miss.
   An assertion to a struct literal itself, `v.(struct{ Cases []struct{ In, Out int } })`, records the types inside its
-  fields the same way.
+  fields the same way, and one to a pointer to a struct literal, `v.(*struct{ N int })`, records the struct itself: the
+  assertion of a value copies the fields into its own type, but a pointer has to be the one that was made. The value of
+  a package variable, `var p = &struct{ N int }{1}`, takes the recorded lift too. (Guarded by `PointerToLiteralAssert`,
+  values vs Go.)
+  Where the struct names a type parameter, `a.(*struct{ X T })` in a generic function, it is recorded by its shape, as an unnamed
+  struct in a generic declaration's field is (`collectGenericStructLifts`): every function that writes the shape names the one
+  generic lift, `ask_type<T>` here and `ask_type<E>` there. It is not where an array can be among the lift's type arguments: C# has
+  one `array<nint>` for `[2]int` and `[3]int`, and the assertion would take one for the other (`arrayTypeArgumentsReach`).
+  Nor is a struct that holds another unnamed struct or interface (`holdsUnnamedType`): the inner one keeps a lift in each function,
+  and a value of one does not go into the field of the other (CS1503).
+  (Guarded by `GenericPointerToLiteralAssert`, values vs Go, and `TestAssertedPointerLiftIsSharedWithoutArrays`.)
 
   <!-- source: src/tests/Behavioral/AnonTypeInsideAssertion/main.cs.target:113-114 -->
   ```csharp
@@ -1252,11 +1271,11 @@ internal static nint convLocal(hertz h) {
   user-defined `==` candidates for `a == h` (CS9342), so the unnamed side is cast: `(hertz)a == h`. A `switch`
   whose tag and case value are one of each does the same in its `when` clause.
 
-<!-- source: src/tests/Behavioral/ForeignAndUnnamedStructConversion/main.cs.target:249-581 -->
+<!-- source: src/tests/Behavioral/ForeignAndUnnamedStructConversion/main.cs.target:246-578 -->
 ```csharp
-internal static (bool, bool) sameLocal(anonBox_V a, hertz h) { return ((hertz)a == h, h != (hertz)a); }
+internal static (bool, bool) sameLocal(convLocal_x a, hertz h) { return ((hertz)a == h, h != (hertz)a); }
 …
-internal static nint caseLocal(anonBox_V a, hertz h) {
+internal static nint caseLocal(convLocal_x a, hertz h) {
     switch (h) {
     case var ᴛ when ᴛ == (hertz)a: {
         return 1;
@@ -1271,18 +1290,46 @@ internal static nint caseLocal(anonBox_V a, hertz h) {
   a referenced assembly's type cannot be reopened, so `ImplicitConvGenerator` declares it in the local target and
   names the source by its QUALIFIED name. Two packages that each declare a `Pitch` are two records and get an
   operator each (they were one by simple name: CS0030 at the second). The source named bare was CS0246.
+- **A FOREIGN target is known by its assembly, never by its bare name.** `uv.Key(k)` in a package that has a `Key` of
+  its own (charm.land/bubbletea) returns uv's Key; looked up by name it was the package's own (CS0555, CS0557). A
+  target defined over another struct, `type Wheel Mouse` in uv, is built through that definition, read off its
+  constructors: `new uv_package.Wheel(new uv_package.Mouse(src.X, src.Y))`. Guard: `ForeignTwinNameConversion`.
 
-<!-- source: src/tests/Behavioral/ForeignAndUnnamedStructConversion/package_info.cs:48, 51-52, 68, 74 -->
+<!-- source: src/tests/Behavioral/ForeignAndUnnamedStructConversion/package_info.cs:49, 51, 68, 71 -->
 ```csharp
-[assembly: GoImplicitConv<anonBox_V, hertz>]
+[assembly: GoImplicitConv<convLocal_x, hertz>]
 …
-[assembly: GoImplicitConv<hertz, anonBox_V>]
 [assembly: GoImplicitConv<hertz, convLocal_x>]
 …
 [assembly: GoImplicitConv<lib.Pitch, hertz>]
 …
 [assembly: GoImplicitConv<other.Pitch, hertz>]
 ```
+
+### A field that is itself an unnamed struct
+A converted struct's unnamed struct field, `In struct{ X int }`, takes its own pair where the two sides have a C# type
+each for it: `Tagged` and `Plain` differ in the tags inside `A`, so `Tagged_A` and `Plain_A` are two types and the
+generated operator converts the field by theirs. Where the two sides write ONE Go type, one lift serves both and no
+nested pair is recorded. `Two` and `Other`, both `In struct{ X int }; Out struct{ Y string }`, record themselves alone:
+
+<!-- source: src/tests/Behavioral/NestedStructLiftConversion/main.go:61, 73 -->
+```go
+o := Other(t)
+…
+p := Plain(g)
+```
+
+<!-- source: src/tests/Behavioral/NestedStructLiftConversion/package_info.cs:57-61 -->
+```csharp
+[assembly: GoImplicitConv<Other, Two>]
+[assembly: GoImplicitConv<Plain, Tagged>]
+[assembly: GoImplicitConv<Plain_A, Tagged_A>]
+[assembly: GoImplicitConv<Plain_b_c, Tagged_b_c>]
+[assembly: GoImplicitConv<Plain_b_c_M, Tagged_b_c_M>]
+```
+
+The nested name is the lift the target's field has, looked up; it is put together from the target's name and the
+field's only for a type the file has not come to yet. (Guarded by the `NestedStructLiftConversion` behavioral test.)
 
 ### Two lifts of one unnamed type
 The same unnamed struct type written in two places is ONE Go type. The lifter gives both places one C# type when
@@ -1294,9 +1341,9 @@ later function's result or parameter, a later alias). The value then moves betwe
 two C# types with nothing written in Go, exactly as a named and an unnamed value do, so the same pass records
 the pair (`recordStructLiftMove`), and a comparison or `switch` casts one operand to the other's lift
 (`structLiftComparisonCast`). Where the lifter already made one type there is no move between two types and
-nothing is recorded; the converter's unit matrix holds eight such one-lift forms to no record.
+nothing is recorded; the converter's unit matrix holds ten such one-lift forms to no record.
 
-<!-- source: src/tests/Behavioral/ForeignAndUnnamedStructConversion/main.go:542-546, 618-622, 642-645, 664 -->
+<!-- source: src/tests/Behavioral/ForeignAndUnnamedStructConversion/main.go:543-547, 617-621, 641-644 -->
 ```go
 func liftVar() int {
 	var x struct{ Bpm int } = laterTempo()
@@ -1314,22 +1361,20 @@ func laterTempo() (r struct{ Bpm int }) {
 	r.Bpm = 60
 	return
 }
-…
-type laterBox struct{ V struct{ Bpm int } }
 ```
 
-<!-- source: src/tests/Behavioral/ForeignAndUnnamedStructConversion/main.cs.target:669-783 -->
+<!-- source: src/tests/Behavioral/ForeignAndUnnamedStructConversion/main.cs.target:670-828 -->
 ```csharp
 internal static nint liftVar() {
-    laterBox_V x = laterTempo();
+    liftVar_x x = laterTempo();
     x.Bpm++;
     return x.Bpm + laterTempo().Bpm;
 }
 …
 internal static (bool, bool) liftCompare(nint bpm) {
-    laterBox_V x = default;
+    liftCompare_x x = default;
     x.Bpm = bpm;
-    return (x == (laterBox_V)laterTempo(), (laterBox_V)laterTempo() != x);
+    return (x == (liftCompare_x)laterTempo(), (liftCompare_x)laterTempo() != x);
 }
 …
 internal static laterTempo_r /*r*/ laterTempo() {
@@ -1340,10 +1385,11 @@ internal static laterTempo_r /*r*/ laterTempo() {
 }
 ```
 
-<!-- source: src/tests/Behavioral/ForeignAndUnnamedStructConversion/package_info.cs:55-56 -->
+<!-- source: src/tests/Behavioral/ForeignAndUnnamedStructConversion/package_info.cs:55, 63 -->
 ```csharp
-[assembly: GoImplicitConv<laterBox_V, laterTempo_r>]
-[assembly: GoImplicitConv<laterTempo_r, laterBox_V>]
+[assembly: GoImplicitConv<laterTempo_r, liftCompare_x>]
+…
+[assembly: GoImplicitConv<laterTempo_r, liftVar_x>]
 ```
 
 (Guarded by the `ForeignAndUnnamedStructConversion` behavioral test, three packages whose output is compared with
@@ -1356,9 +1402,7 @@ Go's, by `TestEachNamedUnnamedStructMoveRecordsItsConversion` in the converter, 
 
 - two lifts in two FILES of one package record nothing (CS0029): a lift's name is known per file;
 - the unnamed type behind a pointer, slice, map or channel, `*struct{…}` against a second lift's pointer: no
-  operator converts `ж<A>` to `ж<B>`, and the cure is one lift, in the lifter;
-- an exported package-level declaration that reuses an unexported declaration's lift in one file
-  (CS0050/CS0052/CS0053: the reused lift is less accessible than the member that names it).
+  operator converts `ж<A>` to `ж<B>`, and the cure is one lift, in the lifter.
 
 <!-- one lift per anonymous type across a package's files: recorded declared accessibility, 2026-11-20 -->
 A site that needs a public type reuses a registered lift when that lift was
@@ -1379,9 +1423,50 @@ partial struct Box {
 
 The later file `lib/b.cs` declares `Box2` with `public Pair_R0 Q;`, the same lift.
 
-The residual: when the first lift of a type is internal and a later exported site needs it public,
-the later site still mints its own public lift: two C# types for one Go type, which fails to
-compile only where a value crosses from one to the other.
+The first site to lift a type may be an unexported one: a variable, or a call's argument inside a function. Its lift is
+declared public when a public member of the package names the same type (`collectPublicMemberAnonTypes`, read before the
+first file is visited), so that later member can take it. Otherwise the member is less accessible than its type
+(CS0050 to CS0052). Guarded by `AnonLiftPublicMember`:
+
+<!-- source: src/tests/Behavioral/AnonLiftPublicMember/main.go:7-17 -->
+```go
+var van struct {
+	A [2]int
+	N int
+}
+
+func getvan() struct {
+	A [2]int
+	N int
+} {
+	return van
+}
+```
+
+<!-- source: src/tests/Behavioral/AnonLiftPublicMember/main.cs.target:8-12, 20-23 -->
+```csharp
+public partial struct vanᴛ1 /*dyn*/ {
+    public array<nint> A = new(2);
+    public nint N;
+}
+internal static vanᴛ1 van = new();
+…
+partial struct Van {
+    public vanᴛ1 In;
+    public array<vanᴛ1> As = new(2, () => new());
+}
+```
+
+When no public member names the type, its one lift is internal, and every site of the package takes it
+(`noPublicMemberNames`), the exported field of an unexported struct among them: such a field is no more visible than its
+struct. An exported struct's public members include the fields and methods it promotes from an unexported struct or
+interface it embeds. The same row guards both (go-openapi/spec writes one such type in the fields of two structs, in two
+files).
+
+The same holds for a struct over type parameters, which functions share by its text and the fields of generic structs by
+its shape: `func take[T any](p *struct{ Q T }) T` declares the lift that `func Hold[T any](v T) *struct{ Q T }` returns.
+
+The residual: a lift that a `_test.go` file declares keeps its own access.
 
 An unnamed struct inside a FUNC type (a variable, field, parameter or result of func type, or a named func type)
 gets no lift at all and the conversion stops with `Unresolved dynamic struct type`; a declared function taken as
@@ -1421,7 +1506,7 @@ The route is taken only where the function can be written and nothing else conve
 cast and its compile error, so none is silent:
 
 - a type written over another named type, `type Tag other.Pitch`, converts from that base through its own
-  operator and keeps the cast;
+  operator and keeps the cast (two such types take the way below);
 - a generic type on either side (*A struct conversion with a generic side calls golib's structcast* below);
 - an unexported field on either side (CS0030): it is `internal` to its own assembly, out of this package's reach
   in C# as it is by name in Go;
@@ -1433,6 +1518,62 @@ cast and its compile error, so none is silent:
 (Guarded by the `ForeignPairStructConversion` behavioral test, three packages whose output is compared with Go's,
 by `TestAStructConversionBetweenTwoForeignTypesCallsItsFunction` in the converter, one package per site, and by
 the `ForeignPairStructConversionTests` generator tests.)
+
+### A move into or out of another package's unnamed struct type calls the function too
+Go assigns a struct value to an unnamed struct type with the same fields, and back, with no conversion written.
+ariga.io/atlas has `Start, End struct{ Line, Column, Byte int }` in one package, and another fills them with an
+`hcl.Pos` of a third. The unnamed type is a C# type that the first package's conversion declares, so here too neither
+side can be given an operator (CS1503, CS0029). The converter puts the pair's function around the value wherever Go
+assigns one: a field, an element, an assignment, a declaration with a type, an argument, a result, a send, and an
+operand of `==`.
+
+<!-- source: src/tests/Behavioral/ForeignUnnamedStructMove/main.go:30 -->
+```go
+return &lib.Span{Name: "r", Start: r.Start, End: r.End}
+```
+
+<!-- source: src/tests/Behavioral/ForeignUnnamedStructMove/main.cs:19 -->
+```csharp
+return Ꮡ(new lib.Span(Name: "r", Start: libꓸSpan_Start(r.Start), End: libꓸSpan_Start(r.End)));
+```
+
+The conditions on the named type are those above. A named type of this package, or an unnamed type this package
+lifts itself, still has its operator. Not served, and a compile error as before: a call of several results moved as a
+whole, a map index, a `case`, a range clause that assigns, and an argument to a function value of a defined type.
+(Guarded by the `ForeignUnnamedStructMove` behavioral test and the `move` arms of
+`TestAStructConversionBetweenTwoForeignTypesCallsItsFunction`.)
+
+### Two types written over other types convert through those
+charm.land/bubbletea declares `type KeyPressMsg Key` and `type KeyReleaseMsg Key`, and a program converts the one to
+the other. Each C# type has operators to and from the type it is written over, `Key`, and none for the other (CS0030);
+C# does not chain two such operators in one cast. The converter writes the chain: up from the operand's type to the
+type both are written over, then down to the target, one cast for each step. `lib.Press` and `lib.Release` are both
+`type … Key`, and `lib.Long` is `type Long Release`:
+
+<!-- source: src/tests/Behavioral/ForeignDefinedPairConversion/main.go:33, 38 -->
+```go
+r := lib.Release(p)
+…
+fmt.Println("longer:", lib.Long(p), lib.Press(lib.Long(p)), lib.Long(lib.Key{Text: "k"}), lib.Key(lib.Long(p)))
+```
+
+<!-- source: src/tests/Behavioral/ForeignDefinedPairConversion/main.cs:31, 36 -->
+```csharp
+var r = (lib.Release)(lib.Key)p;
+…
+fmt.Println("longer:", (lib.Long)(lib.Release)(lib.Key)p, (lib.Press)(lib.Key)(lib.Release)((lib.Long)(lib.Release)(lib.Key)p), (lib.Long)(lib.Release)new lib.Key(Text: "k"), (lib.Key)(lib.Release)((lib.Long)(lib.Release)(lib.Key)p));
+```
+
+Two types that end at DIFFERENT struct literals have those two converted between, by the generated function above:
+`other.Event(p)`, with `type Event Key` over `other`'s own `Key`, is `(other.Event)otherꓸKey((lib.Key)p)`. A type of
+this package over another package's, `type Mine lib.Press`, takes the same way in both directions:
+`lib.Release(x)` is `(lib.Release)(lib.Key)(lib.Press)x`. A conversion of one step keeps its one cast, and so does one
+with a struct literal of this package, whose own operator go2cs-gen writes. The operand is evaluated once, and an
+array in it is cloned where the result is transferred. With a generic type anywhere in the chain the conversion takes
+the call of the next section.
+
+(Guarded by the `ForeignDefinedPairConversion` behavioral test, four packages whose output is compared with Go's, and
+by arms of `TestAStructConversionBetweenTwoForeignTypesCallsItsFunction`.)
 
 ## A struct conversion with a generic side calls golib's structcast
 Go converts `A[int](b)`, with `b` a `B[int]`, because the two structs have identical fields. A C# conversion operator
@@ -1460,16 +1601,38 @@ record can name `T`. So does a generic type to or from a type of another package
 (`ReinterpretAliasesStorage`), and panics by name for any other pair. The result shares an array field with the
 operand, as an operator's result does, and is cloned where it is transferred (*A conversion copies its operand* below).
 
+A type parameter constrained to struct types takes the call as well, in both directions, because C# has no conversion
+between a type parameter and a struct. A struct that holds an array keeps the cast and its compile error: the array
+would be shared with the operand, and a type parameter's value is not copied at every place that stores it.
+
+<!-- source: src/tests/Behavioral/StructTypeParamConversion/main.go:17, 28 -->
+```go
+n := T(*t)
+…
+n := time.Time(aux)
+```
+
+<!-- source: src/tests/Behavioral/StructTypeParamConversion/main.cs:20, 33 -->
+```csharp
+ref var n = ref heap<T>(builtin.structcast<time.Time, T>(t), out var Ꮡn);
+…
+ref var n = ref heap<time.Time>(builtin.structcast<T, time.Time>(aux), out var Ꮡn);
+```
+
 An operator is still used wherever one exists, and no record is written for the others:
 
-- a type written over the other, `type Over[T any] A[T]`, converts through its wrapper;
+- a type written over the other, `type Over[T any] A[T]`, converts through its wrapper, unless a definition of
+  another package lies between them (`type GenInts GenInt` and `type GenInt Gen[int]` there, `dom.GenInts(gen)` here):
+  that pair takes the call;
 - a non-generic type of this package hosts the operator for a generic other side, `Plain(a)`, unless it is exported
-  and the generic type is not (a C# operator is public and cannot name a less accessible type);
+  and the generic type is not (a C# operator is public and cannot name a less accessible type), or it is written over
+  another package's type (`type ownInt dom.GenInt`), whose fields are not declared here;
 - a struct with a field of an unnamed struct type keeps the cast and its compile error: each declaration can lift
   its own C# type for the field.
 
-(Guarded by the `GenericStructConversions` behavioral test, whose output is compared with Go's, and by
-`TestGenericStructConversionTakesNoOperator` in the converter.)
+(Guarded by the `GenericStructConversions`, `StructTypeParamConversion` and `DefinedForeignStructChain` behavioral tests,
+whose output is compared with Go's, and by `TestGenericStructConversionTakesNoOperator` and
+`TestStructTypeParamConversionTakesStructcast` in the converter.)
 
 ## A conversion copies its operand
 Go converts a COPY: after `c := chord(lc)` a write to `c.Notes`, or to an array inside a nested struct field,
@@ -1962,6 +2125,12 @@ compiles). No behavioral test covers it: the shape needs three packages (B decla
 harness expresses; the `core/path/filepath` and io/ioutil builds exercise it.)
 <!-- GUARD OWED; path/filepath went 1→0 errors. -->
 
+**A lift is found by type identity, not by spelling.** A lifted literal is registered under the text of its Go type, and Go writes one
+type in several ways: `struct{ V any }` and `struct{ V interface{} }`, `byte` and `uint8`, an alias and its type. `liftSignature`
+(`dynamicTypeOperations.go`) gives every spelling the text the package asked about first, by `types.Identical`, so all of them reach
+one lift; `package_info.cs` publishes the lift under each text. An interface literal that embeds an interface and one that writes
+its methods out are one Go type too, but keep a lift each, since the first has the interface as its C# base. (Guarded by `LiteralTypeSpellings`, values vs Go.)
+
 **A func type renders structurally in EVERY type-name path — the signature never stringifies.**
 `getAliasQualifiedTypeName` now carries a `*types.Signature` arm (`signatureTypeName`, beside `iifeDelegateType`)
 mirroring the slice/map/chan composite arms: Go syntax — `func(name type, …) results` — with every
@@ -2344,7 +2513,7 @@ One small generic trampoline per family arity — eighteen, the closed set golib
 declares — is closed over the delegate's own parameter types by `MakeGenericMethod` and cached as
 an ordinary delegate, the `MakeGenericMethod` + `CreateDelegate` idiom GoReflect.FieldAccess.cs already uses:
 
-<!-- source: src/core/golib/GoReflect.TypeLayout.cs:2427-2428 -->
+<!-- source: src/core/golib/GoReflect.TypeLayout.cs:2441-2442 -->
 ```csharp
 private static object? callVariadicFunc1<T1, TArg, TResult>(Delegate d, object?[] a, object? t)
 { return ((Funcꓸꓸꓸ<T1, TArg, TResult>)d)((T1)a[0]!, variadicTail<TArg>(t)); }
@@ -2355,8 +2524,8 @@ nothing is boxed and the callee receives the slice itself rather than a copy, as
 does. `Value.Call` packs its loose arguments into a fresh array first (Go builds a new slice for them
 too); `Value.CallSlice` passes the caller's own slice through `GoReflect.InvokeVariadicSlice`, so a
 callee's element writes reach the caller's backing array, as Go's `CallSlice` does.
-<!-- variadicTail: src/core/golib/GoReflect.TypeLayout.cs:2387-2395#1a17bc (a slice<TArg>, a named ISlice<TArg>, a TArg[] or null);
-     InvokeVariadicSlice: GoReflect.TypeLayout.cs:2295#e355fe. Wall E, COORD 2026-11-20T12:12:30Z. --> Two consequences worth
+<!-- variadicTail: src/core/golib/GoReflect.TypeLayout.cs:2401-2409#1a17bc (a slice<TArg>, a named ISlice<TArg>, a TArg[] or null);
+     InvokeVariadicSlice: GoReflect.TypeLayout.cs:2309#e355fe. Wall E, COORD 2026-11-20T12:12:30Z. --> Two consequences worth
 stating: a panic inside the callee propagates natively (a direct call wraps nothing in a
 `TargetInvocationException`, unlike the fixed-arity `DynamicInvoke` path beside it), and a fixed
 prefix beyond the family's eight throws a named `NotImplementedException` rather than mis-indexing.

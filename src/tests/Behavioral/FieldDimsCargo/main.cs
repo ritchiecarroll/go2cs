@@ -74,6 +74,21 @@ internal static void main() {
     fmt.Println("-- boundaries --");
     fmt.Println("named ptr elem kind", t.Field(7).Type.Elem().Kind());
     fmt.Println("slice elem kind    ", t.Field(8).Type.Elem().Kind());
+
+    var empty = reflect.TypeOf(new Empty());
+
+    fmt.Println("-- empty arrays of a defined array type --");
+    fmt.Println("pairs", empty.Field(0).Type, empty.Field(0).Type.Len(), empty.Field(0).Type.Elem().Len());
+    fmt.Println("rows ", empty.Field(1).Type, empty.Field(1).Type.Len(), empty.Field(1).Type.Elem().Len());
+    fmt.Printf("%#v %d\n"u8, new Empty(), reflect.ValueOf(new Pair[]{}.array()).Len());
+}
+
+partial struct Pair /*[2]nint*/;
+
+partial struct Empty {
+    public array<Pair> Pairs = new(0);
+    public array<array<Pair>> Rows = new(3, () => new(0));
+    public nint N;
 }
 
 } // end main_package

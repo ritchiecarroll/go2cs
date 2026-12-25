@@ -16,6 +16,7 @@ import (
 	"go/types"
 	"math"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -335,6 +336,11 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		return converted
 	}
 
+	// A conversion between a type parameter constrained to a func type and that func type (funcTypeParams.go).
+	if converted, ok := v.convFuncTypeParamConversion(callExpr); ok {
+		return converted
+	}
+
 	// The untyped nil converted to a func-type literal, `(func(int) int)(nil)`, is the typed nil of that delegate.
 	if converted, ok := v.funcTypeNilConversion(callExpr); ok {
 		return converted
@@ -561,7 +567,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				// keeps that site's lift (collectConversionOnlyInterfaceLiterals). A literal that mentions a type
 				// parameter (`interface{ Get() T }(b)` in a generic function) is not lifted: the lift is non-generic and
 				// would name an unbound T (CS0246), so the literal stays raw and the conversion refuses it by name.
-				if iface, ok := ifaceType.(*types.Interface); ok && conversionOnlyInterfaceLiteral(iface.String()) &&
+				if iface, ok := ifaceType.(*types.Interface); ok && conversionOnlyInterfaceLiteral(liftSignature(iface)) &&
 					!literalMentionsTypeParam(iface) && !v.liftedTypeExists(ifaceLit) && lookupAnyDynamicTypeName(liftSignature(iface)) == "" {
 					v.convInterfaceType(ifaceLit, DefaultIdentContext())
 				}
@@ -700,6 +706,10 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 						return nilArray
 					}
 
+					if nilChan := nilChanPtrValue(v.info.TypeOf(callExpr), pointerCS); nilChan != "" {
+						return nilChan
+					}
+
 					return fmt.Sprintf("((%s)nil)", pointerCS)
 				}
 
@@ -713,6 +723,10 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				// a name here rather than to a StarExpr, and carries the dimension identically.
 				if nilArray := v.nilArrayPtrValue(v.info.TypeOf(callExpr), targetCS); nilArray != "" {
 					return nilArray
+				}
+
+				if nilChan := nilChanPtrValue(v.info.TypeOf(callExpr), targetCS); nilChan != "" {
+					return nilChan
 				}
 
 				return fmt.Sprintf("((%s)nil)", targetCS)
@@ -917,37 +931,20 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				return v.sliceToArray("new array<%s>", arg, v.info.TypeOf(callExpr))
 			}
 
+			// `type P *[4]int; P(s)`, and `T(s)` for a type parameter that stands for a pointer to an array: the pointer
+			// that the literal's own conversion gives, handed to the target's constructor or to `T.FromBox`.
+			if pointer, open, ok := v.arrayPointerTarget(v.info.TypeOf(callExpr)); ok {
+				return open + v.sliceToArrayPointer(arg, pointer) + ")"
+			}
+
 			if resultPtr, ok := types.Unalias(v.info.TypeOf(callExpr)).(*types.Pointer); ok {
-				if resultArr, ok := resultPtr.Elem().Underlying().(*types.Array); ok {
+				if _, ok := resultPtr.Elem().Underlying().(*types.Array); ok {
 					// An array that is only read here needs no pointer (sliceArrayRead.go).
 					if read := packageSliceArrayReads[callExpr]; read != sliceArrayNotRead {
 						return v.sliceArrayReadEmission(read, arg, resultPtr.Elem())
 					}
 
-					elemName := convertToCSTypeName(v.getAliasQualifiedTypeName(resultArr.Elem(), false))
-
-					// A NIL slice converts to a NIL pointer ("if the slice is nil, the result is a nil pointer"), and
-					// only a zero-length target can meet one: a nil slice has length 0, so any longer target panics
-					// on the length check first. Boxing Alias's empty array made (*[0]T)(nilSlice) == nil read
-					// false, silently; golib's array<T>.AliasPointer(s, 0) returns nil for a nil slice and evaluates
-					// s once. A defined target passes its own conversion, which wraps without a copy as above.
-					if resultArr.Len() == 0 {
-						source := v.convExpr(arg, nil)
-
-						if definedName, ok := v.definedArrayTargetName(resultPtr.Elem()); ok {
-							return fmt.Sprintf("array<%s>.AliasPointer(%s, 0, static %s => (%s)%s)", elemName, source, TempVarMarker, definedName, TempVarMarker)
-						}
-
-						return fmt.Sprintf("array<%s>.AliasPointer(%s, 0)", elemName, source)
-					}
-
-					window := fmt.Sprintf("array<%s>.Alias(%s, %d)", elemName, v.convExpr(arg, nil), resultArr.Len())
-
-					if definedName, ok := v.definedArrayTargetName(resultPtr.Elem()); ok {
-						window = fmt.Sprintf("(%s)%s", definedName, window)
-					}
-
-					return fmt.Sprintf("%s(%s)", AddressPrefix, window)
+					return v.sliceToArrayPointer(arg, resultPtr)
 				}
 			}
 		}
@@ -1205,6 +1202,10 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			}
 		}
 
+		if emission, ok := v.namedUnsafePointerWord(callExpr, arg, targetTypeName, expr); ok {
+			return emission
+		}
+
 		// unsafe.Pointer(ptr) where ptr is a Go pointer (`*T`, emitted as the managed box `ж<T>`).
 		// A managed box has no conversion to the numeric Pointer (`ж<uintptr>`), so a plain cast is
 		// CS0030 — e.g. `unsafe.Pointer(&u.value)` → `(@unsafe.Pointer)(Ꮡu.of(…))`. Mint through
@@ -1364,6 +1365,11 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				// string source ToGoString returns the @string itself, with no copy (the constructor copies).
 				if typeParamIsStringByteUnion(tp) || typeParamIsByteSeqString(tp) {
 					return fmt.Sprintf("%s.ToGoString()", expr)
+				}
+
+				// A `string | []rune` union has no golib interface; the type argument decides at run time.
+				if typeParamIsStringRuneUnion(tp) {
+					return fmt.Sprintf("RunesToString(%s)", expr)
 				}
 
 				return fmt.Sprintf("new %s(%s)", targetTypeName, expr)
@@ -1694,14 +1700,17 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		// `Ꮡbuf.of(Buffers.Ꮡm_value)` — TRUE aliasing: header writes through the view
 		// (Writev's consume reslicing) land on the original wrapper. A named MAP reaches this arm only when
 		// the unnamed map is spelled through an alias (`type plain = map[K]V; (*plain)(m)`); its wrapper has
-		// no Ꮡm_value accessor, so it takes the storage reinterpret the unaliased spelling already gets.
+		// no Ꮡm_value accessor, so it takes the storage reinterpret the unaliased spelling already gets. So does
+		// ANOTHER package's named slice, whose accessor is internal to that package (influxdb-client-go's domain.Labels).
 		if targetPtr, ok := types.Unalias(v.info.TypeOf(callExpr)).(*types.Pointer); ok {
 			if _, targetElemIsNamed := types.Unalias(targetPtr.Elem()).(*types.Named); !targetElemIsNamed {
 				if targetHeader := targetPtr.Elem().Underlying(); isSliceOrMapType(targetHeader) {
 					if argPtr, ok := types.Unalias(v.info.TypeOf(arg)).(*types.Pointer); ok {
 						if argNamed, ok := types.Unalias(argPtr.Elem()).(*types.Named); ok {
 							if types.Identical(argNamed.Underlying(), targetHeader) {
-								if _, isMap := targetHeader.(*types.Map); isMap {
+								_, isMap := targetHeader.(*types.Map)
+
+								if declaring := argNamed.Obj().Pkg(); isMap || declaring != nil && declaring.Path() != v.pkg.Path() {
 									if emission, ok := v.reinterpretManagedEmission(callExpr, arg); ok {
 										return emission
 									}
@@ -2132,12 +2141,12 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 					// NO cross-package gate — the named base is kept for a composite underlying
 					// whether that base is same-package or not.
 					if !writtenRHSIsNamedType(argNamed, targetNamed) && !writtenRHSIsNamedType(targetNamed, argNamed) {
-						// Map/slice/array underlyings have a nameable C# cast target (map<K,V>, slice<T>,
-						// array<T>). A STRUCT underlying is anonymous (struct{...} — not a valid cast term,
+						// Map/slice/array/channel underlyings have a nameable C# cast target (map<K,V>, slice<T>,
+						// array<T>, channel<T>). A STRUCT underlying is anonymous (struct{...} — not a valid cast term,
 						// CS1525) AND is the reverse *underlying->*named REINTERPRET case (NamedPointerReinterpret),
 						// so it is excluded.
 						switch targetNamed.Underlying().(type) {
-						case *types.Map, *types.Slice, *types.Array:
+						case *types.Map, *types.Slice, *types.Array, *types.Chan:
 							expr = fmt.Sprintf("(%s)%s", convertToCSTypeName(v.getAliasQualifiedTypeName(targetNamed.Underlying(), false)), expr)
 						}
 					}
@@ -2323,6 +2332,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 	// this precedes every path that can RENDER a written type argument — which is the property, and
 	// "before anything renders the callee" was a stronger sentence than the code supports.
 	v.liftExplicitAnonStructTypeArgs(callExpr)
+	v.liftInferredAnonStructTypeArgs(callExpr)
 
 	// ---- Phase 3: classify each argument against the callee signature ----
 	//
@@ -2741,8 +2751,9 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 
 							// A constant CONCATENATION has no single literal to carry that cast, and its
 							// rendering is a C# string: `same(v, "a" + "b")` gave C# an @string and a
-							// System.String for one T (CS0411). The whole expression takes the cast.
-							if v.isBasicStringConstConcat(callExpr.Args[j]) {
+							// System.String for one T (CS0411). The whole expression takes the cast. Beside an any it takes
+							// that one, below (untypedArgInferenceType).
+							if v.isBasicStringConstConcat(callExpr.Args[j]) && !isEmptyInterfaceTarget(v.instantiatedParamType(callExpr, j)) {
 								if callExprContext.castArgToType == nil {
 									callExprContext.castArgToType = make(map[int]string)
 								}
@@ -2849,6 +2860,18 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				}
 			}
 
+			// The second value of a variadic parameter of a defined string type and those after it take no UTF-8 literal:
+			// joined literals and the empty one, which the literal pre-pass leaves uncast, are a bare C# string there. The
+			// values of an append have their own casts (appendElementCasts).
+			if paramHasArg && funcSignature.Variadic() && i == params.Len()-1 && !callExprContext.hasSpreadOperator && isNamedStringType(paramType) &&
+				!v.info.Types[callExpr.Fun].IsBuiltin() {
+				for j := i + 1; j < len(callExpr.Args); j++ {
+					// A literal that moves into a deferred call's thunk is uncast too (goDeferInlineConstArgs).
+					inThunk := j < len(context.inlineConstArgs) && context.inlineConstArgs[j]
+					v.castLiteralsToDefinedString(callExprContext, j, callExpr.Args[j], paramType, inThunk)
+				}
+			}
+
 			// The STRING twin of the numeric rule above (TS readiness C6+C12, COORD ruling A): an untyped string
 			// LITERAL bound to a TYPE-PARAMETER parameter of an INFERRED generic call, where go/types recorded a NAMED
 			// string type for it. `slices.Index(ps, "c")` with `ps []Path` (`type Path string`) emitted
@@ -2900,6 +2923,32 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 								callExprContext.castArgViaGoString[j] = true
 							}
 						}
+					}
+				}
+			}
+
+			// Every other untyped constant bound to a type parameter, and an untyped bool, where C# infers another type than
+			// Go: an expression, a parenthesized literal, a named string constant, `n > 2` (untypedArgInferenceType).
+			if paramHasArg && v.paramIsTypeParameter(callExpr, paramType, i) {
+				lastArg := i
+
+				if funcSignature.Variadic() && i == params.Len()-1 {
+					lastArg = len(callExpr.Args) - 1
+				}
+
+				for j := i; j <= lastArg; j++ {
+					castType := v.untypedArgInferenceType(callExpr.Args[j], v.instantiatedParamType(callExpr, j))
+
+					if castType == nil {
+						continue
+					}
+
+					if callExprContext.castArgToType == nil {
+						callExprContext.castArgToType = make(map[int]string)
+					}
+
+					if _, exists := callExprContext.castArgToType[j]; !exists {
+						callExprContext.castArgToType[j] = convertToCSTypeName(v.getAliasQualifiedTypeName(castType, false))
 					}
 				}
 			}
@@ -3252,6 +3301,12 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				paramIsUnsafePtr := false
 
 				if basic, ok := paramType.Underlying().(*types.Basic); ok && basic.Kind() == types.UnsafePointer {
+					paramIsUnsafePtr = true
+				}
+
+				// So is one passed to a parameter of a type parameter's type, `slices.Contains(path, item)` over a []unsafe.Pointer:
+				// C# infers the element from both arguments, and `.Value` made it a uintptr beside the slice's (CS0315).
+				if _, ok := types.Unalias(paramType).(*types.TypeParam); ok {
 					paramIsUnsafePtr = true
 				}
 
@@ -4298,6 +4353,9 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				return fmt.Sprintf("%s.ToSlice()", v.convExpr(callExpr.Args[0], nil))
 			case stringDecodeTarget == "[]rune" && typeParamIsByteSeqString(tp):
 				return fmt.Sprintf("slice<%s>(%s.ToGoString())", stringDecodeElem, v.convExpr(callExpr.Args[0], nil))
+			case stringDecodeTarget == "[]rune" && typeParamIsStringRuneUnion(tp):
+				// No golib interface holds a string and a []rune, so the type argument decides at run time.
+				return fmt.Sprintf("ConvertToRunes(%s)", v.convExpr(callExpr.Args[0], nil))
 			}
 		}
 	}
@@ -4541,8 +4599,8 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 	// temp-parameter form so the thunk can spread the tuple's components, and a bare lambda literal
 	// cannot be invoked (CS0149). Phase 1a's IIFE cast declines every defer/go callee because such a
 	// literal is normally handed to the rung AS a delegate with no argument list at all — true for
-	// every shape but this one.
-	if context.renderParams && context.callArgs != nil && v.multiValueSpreadArity(callExpr) > 1 {
+	// every shape but this one and a call of more than 16 arguments, whose literal is an item of the thunk's tuple.
+	if context.renderParams && context.callArgs != nil && (v.multiValueSpreadArity(callExpr) > 1 || goDeferWideLiteral(callExpr)) {
 		if funcLit, ok := ast.Unparen(callExpr.Fun).(*ast.FuncLit); ok {
 			if sig, ok := v.info.TypeOf(funcLit).(*types.Signature); ok && !sig.Variadic() {
 				funcName = fmt.Sprintf("((%s)(%s))", v.iifeDelegateType(sig), funcName)
@@ -5147,7 +5205,7 @@ func (v *Visitor) applyImplicitConversionOf(funcType, argType types.Type, target
 
 					packageLock.Unlock()
 
-					v.addImplicitSubStructConversions(argType, targetTypeName, targetTypeIsPointer)
+					v.addImplicitSubStructConversions(argType, funcType, targetTypeName, targetTypeIsPointer)
 				}
 			}
 		}
@@ -5669,6 +5727,122 @@ func (v *Visitor) isBasicStringConstConcat(expr ast.Expr) bool {
 	return isBasic && basic.Info()&types.IsString != 0
 }
 
+// untypedArgInferenceType returns the type to emit an untyped argument at when it is bound to a type parameter, or nil
+// where it stays as it is. Go converts an untyped constant, and the untyped bool of a comparison, to the type it inferred
+// from the typed arguments, param. C# infers from the argument's own type as well: beside a `Small` over uint8,
+// `two(Small(5), 1+2)` took int for T without a message, as `Small` converts to it, and beside a wider type, a string or a
+// bool type of one's own it infers nothing (CS0411). A plain literal and a named numeric constant have rules of their own
+// at the call site. An unnamed type that a bare C# constant infers or converts to is left alone, so its call keeps its text.
+func (v *Visitor) untypedArgInferenceType(arg ast.Expr, param types.Type) types.Type {
+	if param == nil {
+		return nil
+	}
+
+	// `second(any(1), 1+2)`: C# infers any too, and boxes the constant at its C# type, an int32 for Go's int, without a
+	// message. `slices.Contains(list, 1+2)` over a `[]any` infers the constant's type (CS0315).
+	if isEmptyInterfaceTarget(param) {
+		if isUntypedConstArg(v.info, arg) || v.isUntypedBoolExpr(arg) {
+			return types.Universe.Lookup("any").Type()
+		}
+
+		return nil
+	}
+
+	basic, ok := param.Underlying().(*types.Basic)
+
+	if !ok || basic.Info()&types.IsUntyped != 0 {
+		return nil
+	}
+
+	if _, isTypeParam := types.Unalias(param).(*types.TypeParam); isTypeParam {
+		return nil
+	}
+
+	_, isDefined := types.Unalias(param).(*types.Named)
+
+	switch {
+	case basic.Info()&types.IsBoolean != 0:
+		if isDefined && v.isUntypedBoolExpr(arg) {
+			return param
+		}
+	case basic.Info()&types.IsString != 0:
+		if isDefined && isUntypedConstArg(v.info, arg) {
+			return param
+		}
+	case basic.Info()&types.IsNumeric != 0:
+		if !isUntypedConstArg(v.info, arg) {
+			return nil
+		}
+
+		if !isDefined {
+			switch basic.Kind() {
+			case types.Int, types.Int32, types.Int64, types.Complex64, types.Complex128:
+				return nil
+			case types.Float32, types.Float64:
+				// The literals take the type's suffix, but a shift, `7/2` or `7 % 4` is integer arithmetic.
+				if !v.hasIntegerConstOperation(arg) {
+					return nil
+				}
+			}
+		}
+
+		return param
+	}
+
+	return nil
+}
+
+// hasIntegerConstOperation reports whether the constant expression expr holds an operation that Go evaluates over integers
+// alone, or a division of two integer constants, which truncates.
+func (v *Visitor) hasIntegerConstOperation(expr ast.Expr) bool {
+	switch e := expr.(type) {
+	case *ast.ParenExpr:
+		return v.hasIntegerConstOperation(e.X)
+	case *ast.UnaryExpr:
+		return e.Op == token.XOR || v.hasIntegerConstOperation(e.X)
+	case *ast.BinaryExpr:
+		switch e.Op {
+		case token.SHL, token.SHR, token.REM, token.AND, token.OR, token.XOR, token.AND_NOT:
+			return true
+		case token.QUO:
+			isInteger := func(operand ast.Expr) bool {
+				basic, ok := v.untypedNumericConstExprDefaultType(operand).(*types.Basic)
+				return ok && basic.Info()&types.IsInteger != 0
+			}
+
+			if isInteger(e.X) && isInteger(e.Y) {
+				return true
+			}
+		}
+
+		return v.hasIntegerConstOperation(e.X) || v.hasIntegerConstOperation(e.Y)
+	}
+
+	return false
+}
+
+// isUntypedBoolExpr reports whether expr is an untyped bool in Go: an untyped constant, a comparison, or a logical
+// expression over such. go/types records it at the type it is converted to, so the form decides.
+func (v *Visitor) isUntypedBoolExpr(expr ast.Expr) bool {
+	switch e := ast.Unparen(expr).(type) {
+	case *ast.Ident:
+		return identIsUntypedConst(v.info, e)
+	case *ast.SelectorExpr:
+		return identIsUntypedConst(v.info, e.Sel)
+	case *ast.UnaryExpr:
+		return e.Op == token.NOT && v.isUntypedBoolExpr(e.X)
+	case *ast.BinaryExpr:
+		switch e.Op {
+		case token.LAND, token.LOR:
+			return v.isUntypedBoolExpr(e.X) && v.isUntypedBoolExpr(e.Y)
+		case token.EQL, token.NEQ, token.LSS, token.LEQ, token.GTR, token.GEQ:
+			return true
+		}
+	}
+
+	return false
+}
+
 // isStringLiteralConcat reports whether expr is a `+` whose every operand is a string literal, parentheses
 // aside: `"a" + "b"`, `("a" + "b") + "c"`. Its C# rendering is a System.String expression, not an @string.
 func isStringLiteralConcat(expr ast.Expr) bool {
@@ -5694,6 +5868,48 @@ func isStringLiteralConcat(expr ast.Expr) bool {
 	}
 
 	return literalsOnly(binary)
+}
+
+// isEmptyStringLiteral reports whether expr is `""`.
+func isEmptyStringLiteral(expr ast.Expr) bool {
+	literal, ok := ast.Unparen(expr).(*ast.BasicLit)
+
+	return ok && literal.Kind == token.STRING && len(literal.Value) == 2
+}
+
+// castLiteralsToDefinedString records the cast of argument i to its parameter's defined string type, through golib's @string,
+// where the place takes no UTF-8 literal and arg is joined string literals or the empty one, which render as a C# string. So
+// does every other literal where the literal pre-pass casts none (anyLiteral).
+func (v *Visitor) castLiteralsToDefinedString(context *CallExprContext, i int, arg ast.Expr, paramType types.Type, anyLiteral bool) {
+	if !isStringLiteralConcat(arg) && !isEmptyStringLiteral(arg) && !(anyLiteral && isStringBasicLit(ast.Unparen(arg))) {
+		return
+	}
+
+	if _, exists := context.castArgToType[i]; exists {
+		return
+	}
+
+	if context.castArgToType == nil {
+		context.castArgToType = make(map[int]string)
+	}
+
+	if context.castArgViaGoString == nil {
+		context.castArgViaGoString = make(map[int]bool)
+	}
+
+	context.castArgToType[i] = convertToCSTypeName(v.getAliasQualifiedTypeName(paramType, false))
+	context.castArgViaGoString[i] = true
+}
+
+// joinedLiteralsAsDefinedString sends joined string literals through golib's @string where target is a defined string type and
+// the place takes no UTF-8 literal, an element of a tuple: they render as a C# string, and C# goes from it to the type in two
+// steps, of which a conversion takes one.
+func joinedLiteralsAsDefinedString(target types.Type, expr ast.Expr, rendered string) string {
+	if !isNamedStringType(target) || !isStringLiteralConcat(expr) {
+		return rendered
+	}
+
+	return castOf("@string", rendered)
 }
 
 // genericInferenceArgCastType is untypedIntGenericArgCastType widened to the FOLDED constant
@@ -7474,49 +7690,117 @@ func (v *Visitor) isConstructorCall(callExpr *ast.CallExpr) bool {
 	}
 }
 
-func (v *Visitor) addImplicitSubStructConversions(sourceType types.Type, targetTypeName string, indirect bool) {
-	if subStructTypes, exists := v.subStructTypes[sourceType]; exists {
-		for _, subStructType := range subStructTypes {
-			// Check if subStructType is a pointer
-			if ptrType, ok := types.Unalias(subStructType).(*types.Pointer); ok {
-				subStructType = ptrType.Elem()
+// addImplicitSubStructConversions records, beside the pair of a converted struct and its target, the pairs of the
+// unnamed structs in their fields: each side's field has its own lift, `Two_In` and `Other_In` for `In struct{ X int }`
+// written in both, and the generated operator converts the field by the nested pair's operator. The two fields have
+// ONE lift where both types share it (`struct{ C struct{ A string } }` written in a function over a type that lifted
+// the same field first), and then there is nothing to record.
+func (v *Visitor) addImplicitSubStructConversions(sourceType, targetType types.Type, targetTypeName string, indirect bool) {
+	subStructTypes, exists := v.subStructTypes[sourceType]
+
+	if !exists {
+		return
+	}
+
+	source, isStruct := sourceType.Underlying().(*types.Struct)
+
+	if !isStruct {
+		return
+	}
+
+	target, _ := targetType.Underlying().(*types.Struct)
+
+	elem := func(t types.Type) types.Type {
+		if ptrType, ok := types.Unalias(t).(*types.Pointer); ok {
+			return ptrType.Elem()
+		}
+
+		return t
+	}
+
+	for i := range source.NumFields() {
+		field := source.Field(i)
+
+		if !slices.ContainsFunc(subStructTypes, func(t types.Type) bool { return types.Identical(t, field.Type()) }) {
+			continue
+		}
+
+		subStructType := elem(field.Type())
+		subStructTypeName := v.getCSharpTypeName(subStructType)
+
+		// The target's field is known by its lift. One without a lift yet, of a type this file has not come to, will
+		// have the name every field's lift has.
+		var subTargetName string
+		var subTargetType types.Type = subStructType
+
+		if target != nil && i < target.NumFields() {
+			subTargetType = elem(target.Field(i).Type())
+
+			if _, lifted := v.liftedNameFor(subTargetType); lifted {
+				subTargetName = v.getCSharpTypeName(subTargetType)
+			} else if lift := v.liftedFieldName(targetTypeName, i); lift != "" {
+				subTargetName = lift
+			}
+		}
+
+		if subTargetName == "" {
+			base, end := targetTypeName, ""
+
+			if strings.HasSuffix(base, ">") {
+				base, end = base[:len(base)-1], ">"
 			}
 
-			subStructTypeName := v.getCSharpTypeName(subStructType)
-			sourceTypeName := getRootSubStructName(subStructTypeName)
+			subTargetName = base + "_" + field.Name() + end
+		}
 
-			if strings.HasSuffix(targetTypeName, ">") {
-				targetTypeName = fmt.Sprintf("%s_%s>", targetTypeName[:len(targetTypeName)-1], sourceTypeName)
-			} else {
-				targetTypeName = fmt.Sprintf("%s_%s", targetTypeName, sourceTypeName)
+		if subTargetName == subStructTypeName {
+			continue
+		}
+
+		// Recursively add implicit conversions for sub-structs
+		v.addImplicitSubStructConversions(subStructType, subTargetType, subTargetName, indirect)
+
+		packageLock.Lock()
+
+		targetConversionsMap := implicitConversions
+
+		if indirect {
+			targetConversionsMap = indirectImplicitConversions
+		}
+
+		if conversions, exists := targetConversionsMap[subStructTypeName]; exists {
+			conversions.Add(subTargetName)
+		} else {
+			targetConversionsMap[subStructTypeName] = hashset.NewHashSet([]string{subTargetName})
+		}
+
+		packageLock.Unlock()
+	}
+}
+
+// liftedFieldName is the lift of the unnamed struct in field index of the struct lifted as structName, "" where there is
+// none. An unnamed struct written a second time takes the first one's lift without a visit of its fields, so the field's
+// type is registered for the first occurrence alone.
+func (v *Visitor) liftedFieldName(structName string, index int) string {
+	for t, name := range v.liftedTypeMap {
+		if name != structName {
+			continue
+		}
+
+		if occurrence, ok := t.(*types.Struct); ok && index < occurrence.NumFields() {
+			field := occurrence.Field(index).Type()
+
+			if ptrType, ok := types.Unalias(field).(*types.Pointer); ok {
+				field = ptrType.Elem()
 			}
 
-			// Recursively add implicit conversions for sub-structs
-			v.addImplicitSubStructConversions(subStructType, targetTypeName, indirect)
-
-			var targetConversionsMap map[string]hashset.HashSet[string]
-
-			if indirect {
-				targetConversionsMap = indirectImplicitConversions
-			} else {
-				targetConversionsMap = implicitConversions
+			if lift, ok := v.liftedNameFor(field); ok {
+				return lift
 			}
-
-			var conversions hashset.HashSet[string]
-			var exists bool
-
-			packageLock.Lock()
-
-			if conversions, exists = targetConversionsMap[subStructTypeName]; exists {
-				conversions.Add(targetTypeName)
-			} else {
-				conversions = hashset.NewHashSet([]string{targetTypeName})
-				targetConversionsMap[subStructTypeName] = conversions
-			}
-
-			packageLock.Unlock()
 		}
 	}
+
+	return ""
 }
 
 // isGenericNamedInstance reports whether t names an instantiation of a generic defined type, `ID[user]` or `ID[T]`.
@@ -7622,17 +7906,6 @@ func signatureResultsContainTypeParams(sig *types.Signature) bool {
 	}
 
 	return false
-}
-
-func getRootSubStructName(subStructName string) string {
-	// Get text beyond last underscore
-	lastUnderscoreIndex := strings.LastIndex(subStructName, "_")
-
-	if lastUnderscoreIndex == -1 {
-		return subStructName
-	}
-
-	return subStructName[lastUnderscoreIndex+1:]
 }
 
 func getShortFileName(fileToken *token.File) string {
@@ -7830,6 +8103,13 @@ func (v *Visitor) getFunctionSignature(callExpr *ast.CallExpr) *types.Signature 
 	}
 
 	resultType := v.info.TypeOf(callExpr)
+
+	// `[]unsafe.Pointer(nil)` names unsafe.Pointer and is no pointer conversion: a slice's nil is the value `default`, not golib's pointer `nil`.
+	if resultType != nil && len(callExpr.Args) == 1 && v.exprIsUniverseNil(callExpr.Args[0]) {
+		if _, isSlice := resultType.Underlying().(*types.Slice); isSlice {
+			return nil
+		}
+	}
 
 	// An alias of unsafe.Pointer does not print that name, so the type is tested too. The string test stays beside it:
 	// it also admits a type that only spells unsafe.Pointer inside (a *unsafe.Pointer), which this does not re-scope.
@@ -8623,7 +8903,7 @@ func (v *Visitor) unsafeFieldOperandPath(arg ast.Expr) ([]unsafeFieldStep, bool)
 		}
 
 		field := structUnder.Field(index)
-		path = append(path, unsafeFieldStep{structType, strings.TrimPrefix(getSanitizedIdentifier(field.Name()), "@")})
+		path = append(path, unsafeFieldStep{structType, strings.TrimPrefix(getCoreSanitizedIdentifier(field.Name()), "@")})
 		structType = field.Type()
 	}
 
@@ -9476,6 +9756,60 @@ func (c *CallExprContext) markCorePointerArg(j int, slotType types.Type) {
 	c.corePointerArgTargets[j] = slotType
 }
 
+// arrayPointerTarget reports a slice conversion's target that stands for a pointer to an array and is not written as one:
+// a DEFINED pointer type, or a type parameter whose type set has one core pointer. It answers that pointer and the text
+// that opens the target over it, `new P(` or `T.FromBox(`; an erased type parameter is the pointer itself, `(`.
+func (v *Visitor) arrayPointerTarget(target types.Type) (pointer *types.Pointer, open string, ok bool) {
+	switch t := types.Unalias(target).(type) {
+	case *types.Named:
+		pointer, ok = t.Underlying().(*types.Pointer)
+		open = "new " + v.getCSharpTypeName(target) + "("
+	case *types.TypeParam:
+		if pointer, ok = v.unerasedCorePointerType(target); ok {
+			open = v.getCSharpTypeName(target) + ".FromBox("
+		} else if pointer, ok = v.typeParamPointerCore(target); ok {
+			open = "("
+		}
+	}
+
+	if !ok {
+		return nil, "", false
+	}
+
+	_, ok = pointer.Elem().Underlying().(*types.Array)
+
+	return pointer, open, ok
+}
+
+// sliceToArrayPointer renders `(*[N]E)(s)`, a pointer into the slice's storage: a slice that is too short panics.
+func (v *Visitor) sliceToArrayPointer(arg ast.Expr, pointer *types.Pointer) string {
+	arrayType := pointer.Elem().Underlying().(*types.Array)
+	elemName := convertToCSTypeName(v.getAliasQualifiedTypeName(arrayType.Elem(), false))
+	source := v.convExpr(arg, nil)
+	definedName, defined := v.definedArrayTargetName(pointer.Elem())
+
+	// A NIL slice converts to a NIL pointer ("if the slice is nil, the result is a nil pointer"), and
+	// only a zero-length target can meet one: a nil slice has length 0, so any longer target panics
+	// on the length check first. Boxing Alias's empty array made (*[0]T)(nilSlice) == nil read
+	// false, silently; golib's array<T>.AliasPointer(s, 0) returns nil for a nil slice and evaluates
+	// s once. A defined target passes its own conversion, which wraps without a copy as above.
+	if arrayType.Len() == 0 {
+		if defined {
+			return fmt.Sprintf("array<%s>.AliasPointer(%s, 0, static %s => (%s)%s)", elemName, source, TempVarMarker, definedName, TempVarMarker)
+		}
+
+		return fmt.Sprintf("array<%s>.AliasPointer(%s, 0)", elemName, source)
+	}
+
+	window := fmt.Sprintf("array<%s>.Alias(%s, %d)", elemName, source, arrayType.Len())
+
+	if defined {
+		window = fmt.Sprintf("(%s)%s", definedName, window)
+	}
+
+	return fmt.Sprintf("%s(%s)", AddressPrefix, window)
+}
+
 // definedArrayTargetName names a slice-to-array conversion's DEFINED array target, the C# type the golib
 // array<E> result is wrapped in, spelled as the general conversion path spells a target (a foreign renamed type
 // through its recorded alias). An unnamed array target, or an alias of one, has no wrapper: false.
@@ -9722,4 +10056,49 @@ func isDefinedToUnnamedAssignment(from, to types.Type) bool {
 	}
 
 	return false
+}
+
+// namedUnsafePointerWord renders a conversion between a uintptr and a defined unsafe.Pointer type, go.starlark.net's `type
+// intImpl unsafe.Pointer`: `uintptr(i.impl)`, `intImpl(word)`. The wrapper converts to and from unsafe.Pointer only, and
+// C# chains no two conversions of a type's own (CS0030), so each goes through unsafe.Pointer.
+func (v *Visitor) namedUnsafePointerWord(callExpr *ast.CallExpr, arg ast.Expr, targetTypeName, expr string) (string, bool) {
+	target, source := types.Unalias(v.info.TypeOf(callExpr)), types.Unalias(v.info.TypeOf(arg))
+
+	if target == nil || source == nil {
+		return "", false
+	}
+
+	targetBasic, targetOk := target.Underlying().(*types.Basic)
+	sourceBasic, sourceOk := source.Underlying().(*types.Basic)
+
+	if !targetOk || !sourceOk {
+		return "", false
+	}
+
+	// `uintptr(intImpl(&x))` is the pointer's own address: the conversion inside is already the pointer.
+	if inner, ok := ast.Unparen(arg).(*ast.CallExpr); ok && len(inner.Args) == 1 && v.info.Types[inner.Fun].IsType() {
+		if operand := v.info.TypeOf(inner.Args[0]); operand != nil {
+			if _, isPointer := operand.Underlying().(*types.Pointer); isPointer {
+				return "", false
+			}
+		}
+	}
+
+	_, targetNamed := target.(*types.Named)
+	_, sourceNamed := source.(*types.Named)
+
+	switch {
+	case targetBasic.Kind() == types.Uintptr && sourceBasic.Kind() == types.UnsafePointer && sourceNamed:
+		word := fmt.Sprintf("(uintptr)(%s)(%s)", v.getCSharpTypeName(types.Typ[types.UnsafePointer]), expr)
+
+		if targetNamed {
+			return fmt.Sprintf("((%s)%s)", targetTypeName, word), true
+		}
+
+		return fmt.Sprintf("(%s)", word), true
+	case targetBasic.Kind() == types.UnsafePointer && targetNamed && sourceBasic.Kind() == types.Uintptr:
+		return fmt.Sprintf("((%s)(%s)(uintptr)(%s))", targetTypeName, v.getCSharpTypeName(types.Typ[types.UnsafePointer]), expr), true
+	}
+
+	return "", false
 }

@@ -68,6 +68,17 @@ public class ForeignConstraintProxyTests
 
             public interface IжAdapter { object? Box { get; } }
 
+            public static class AdapterRegistry
+            {
+                public static void Register(System.Type boxType, System.Type interfaceType, System.Func<object, object> factory) { }
+            }
+
+            public sealed class GoDeferredRegistrations
+            {
+                public static readonly GoDeferredRegistrations Adapters = new();
+                public void Defer(System.Action register) { }
+            }
+
             public class PanicException(object? state) : System.Exception(state?.ToString()) { }
 
             public static partial class builtin { public static PanicException panic(object? state) => new(state); }
@@ -409,5 +420,9 @@ public class ForeignConstraintProxyTests
 
         StringAssert.Contains(proxy, "global::System.Func<ж<E>, global::go.ж<global::go.example.graph_package.Graph<жGraphNode<E>>>> ᴛOwner");
         StringAssert.Contains(proxy, "global::System.Func<ж<E>, ж<E>> ᴛNext");
+
+        // GraphNode constrains its own parameter, so the proxy is the adapter of the pair too: an assertion of a *GNode to
+        // GraphNode[*GNode] finds it.
+        StringAssert.Contains(Source(built, "gmain", "AdapterRegistry"), "static box => new global::go.example.graph_package.жGraphNode<global::go.example.gnode_package.GNode>(");
     }
 }

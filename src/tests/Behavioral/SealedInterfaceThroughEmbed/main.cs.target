@@ -265,6 +265,28 @@ internal static partial void main() {
     var (_, isSealed) = reflect.TypeAssert<lib.Sealed>(reflect.ValueOf(Ꮡ(new counting())));
     var (_, isOther) = reflect.TypeAssert<lib.Other>(reflect.ValueOf(Ꮡ(new counting())));
     fmt.Println(isSealed, isOther);
+
+    behindField(v);
+    keywordMethods();
+}
+
+partial struct gated<T> {
+    /*embed*/ public SealedInterfaceThroughEmbed.lib_package.Gate Gate;
+    internal T value;
+}
+partial struct inHall {
+    /*embed*/ public ж<SealedInterfaceThroughEmbed.lib_package.Hall> Hall;
+}
+partial struct belowHall {
+    /*embed*/ internal inHall inHall;
+}
+
+internal static void keywordMethods() {
+    ref var door = ref heap<lib.Door>(new lib.Door(Label: "door"), out var Ꮡdoor);
+    ref var first = ref heap<gated<nint>>(new gated<nint>(door, 1), out var Ꮡfirst);
+    ref var second = ref heap<inHall>(new inHall(Ꮡ(new lib.Hall(Gate: door))), out var Ꮡsecond);
+    ref var third = ref heap<belowHall>(new belowHall(second), out var Ꮡthird);
+    fmt.Println(lib.Lock(first), lib.Lock(new gatedжGate<nint>(Ꮡfirst)), lib.Lock(second), lib.Lock(new inHallжGate(Ꮡsecond)), lib.Lock(third), lib.Lock(new belowHallжGate(Ꮡthird)));
 }
 
 } // end main_package

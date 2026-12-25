@@ -15,6 +15,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"golang.org/x/tools/go/packages"
 )
 
 // goModFile returns the go.mod that describes the module rooted at dir, and whether there is one.
@@ -38,6 +40,78 @@ func goModFile(dir string) (string, bool) {
 	}
 
 	return "", false
+}
+
+// suppliedModule is a dependency the main module names otherwise than its own directory does: the path it is required by,
+// and the version required.
+type suppliedModule struct{ path, version string }
+
+// suppliedModules holds, by root directory, the modules of the run whose directory does not say what Go calls them:
+// a module a `replace` supplies, whose go.mod may name the fork (traefik's `github.com/gorilla/mux =>
+// github.com/containous/mux`) and carries replaces Go ignores, and a module in the main module's vendor folder, which has
+// no go.mod at all. Filled by a -recurse run's closure load (recordSuppliedModule), empty otherwise.
+var suppliedModules map[string]suppliedModule
+
+// recordSuppliedModule notes a package's module when a `replace` or the vendor folder supplies it.
+func recordSuppliedModule(pkg *packages.Package) {
+	if pkg.Module == nil || pkg.Module.Main || pkg.Dir == "" {
+		return
+	}
+
+	root := pkg.Module.Dir
+
+	// `go list -mod=vendor` gives a vendored module no directory: it is the package's, less its path inside the module.
+	if root == "" {
+		inside := filepath.FromSlash(strings.TrimPrefix(pkg.PkgPath, pkg.Module.Path))
+
+		if root = strings.TrimSuffix(pkg.Dir, inside); inside != "" && root == pkg.Dir {
+			return
+		}
+	} else if pkg.Module.Replace == nil {
+		return
+	}
+
+	if suppliedModules == nil {
+		suppliedModules = make(map[string]suppliedModule)
+	}
+
+	suppliedModules[filepath.Clean(root)] = suppliedModule{pkg.Module.Path, pkg.Module.Version}
+}
+
+// inSuppliedModule reports whether a package directory belongs to one of them. Such a package loads from the main module, as
+// one in the module cache does (processConversion): Go ignores the replace directives of its go.mod and takes every version
+// from the main module, so a load from its own directory resolved its imports to another version than the one converted, or
+// to nothing at all, and named a vendored package by its place in the vendor folder.
+func inSuppliedModule(dir string) bool {
+	return len(suppliedModules) > 0 && suppliedModules[moduleRootDir(dir)].path != ""
+}
+
+// isModuleRoot reports whether a module is rooted at dir.
+func isModuleRoot(dir string) bool {
+	if suppliedModules[filepath.Clean(dir)].path != "" {
+		return true
+	}
+
+	_, ok := goModFile(dir)
+
+	return ok
+}
+
+// moduleNameAt is the path Go calls the module rooted at dir by, and whether one is rooted there: the path the main
+// module requires it by when that is not the directory's to say (suppliedModules), otherwise the one its go.mod declares,
+// "" when the go.mod declares none.
+func moduleNameAt(dir string) (string, bool) {
+	if supplied := suppliedModules[filepath.Clean(dir)]; supplied.path != "" {
+		return supplied.path, true
+	}
+
+	goMod, ok := goModFile(dir)
+
+	if !ok {
+		return "", false
+	}
+
+	return readModuleFromGoMod(goMod), true
 }
 
 // moduleCacheReleaseRoot reports whether dir IS a module-cache module root (<GOMODCACHE>/<escaped path>@<version>,

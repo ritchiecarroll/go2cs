@@ -20,6 +20,11 @@
 // EXTENDED with a DEFINED numeric result (`backoff := func(int) time.Duration { …; return 0 }`,
 // grpc's xdsclient tests): no literal has a defined type's C# type, whatever its width, so the
 // result type is stated for every arm set of literals and named untyped constants (CS1503 before).
+//
+// EXTENDED with constant EXPRESSIONS of literals (`func() int { return 1 + 2 }`), at a basic and at a
+// defined result: they emit as written, so the func took the literals' C# type and `%T` of its result
+// printed int32 where Go prints int. Also a bare arm beside a typed one where C# finds no common type
+// (`uint32`, and a defined type over int32 or a floating kind, CS8917) or widens to `int` (`uint16`).
 package main
 
 import (
@@ -55,6 +60,20 @@ const halfConst = 0.5 // untyped float
 func wait(backoff func(int) time.Duration) time.Duration { return backoff(1) }
 
 func show[T any](f func(int) T) { fmt.Printf("%T %v\n", f, f(1)) }
+
+func kind(v any) string {
+	switch v.(type) {
+	case int:
+		return "int"
+	case time.Duration:
+		return "duration"
+	case int32:
+		return "int32"
+	case int64:
+		return "int64"
+	}
+	return "other"
+}
 
 func main() {
 	// Single arm returning a named untyped constant: without the explicit return type the
@@ -172,6 +191,78 @@ func main() {
 	show(third)
 	halved := func(int) ratio { return halfConst }
 	show(halved)
+
+	// Constant expressions of literals.
+	sum := func(int) int { return 1 + 2 }
+	show(sum)
+	bits := func(int) int64 { return 1 << 3 }
+	show(bits)
+	paren := func(int) uint { return (4) }
+	show(paren)
+	letter := func(int) int { return 'a' + 1 }
+	show(letter)
+	hours := func(int) time.Duration { return 2 * 3 }
+	show(hours)
+	share := func(int) ratio { return 1 / 2.0 }
+	show(share)
+	wave := func(int) complex64 { return 2 }
+	show(wave)
+	shifted := func(int) float32 { return 1 << 3 }
+	show(shifted)
+	fmt.Println(kind(sum(1)), kind(hours(1)), kind(bits(1)))
+	// Division of whole numbers is integer division at a floating result too, and its literals take no width.
+	quotient := func(int) float64 { return 3 / 2 }
+	show(quotient)
+	rest := func(int) float32 { return 7%4 - 3/2 }
+	show(rest)
+	flipped := func(int) float64 { return ^7 }
+	show(flipped)
+	either := func(n int) float32 {
+		if n > 1 {
+			return 7 / 2
+		}
+		return -(5 / 3)
+	}
+	show(either)
+	fmt.Println(kind(quotient(1)), kind(rest(1)), kind(flipped(1)), kind(either(1)))
+	// These emit at the declared type already: no prefix.
+	narrow := func(int) uint8 { return 1 + 2 }
+	show(narrow)
+	quarter := func(int) float64 { return 1 / 4.0 }
+	show(quarter)
+	plus := func(int) float64 { return 3/2 + 4 }
+	show(plus)
+	twice := func(int) time.Duration { return 2 * time.Second }
+	show(twice)
+	// A bare arm beside a typed one.
+	port := func(n int) uint16 {
+		if n > 1 {
+			return uint16(n)
+		}
+		return 80
+	}
+	show(port)
+	mask := func(n int) uint32 {
+		if n > 1 {
+			return uint32(n)
+		}
+		return 1<<4 - 1
+	}
+	show(mask)
+	tag := func(n int) mark {
+		if n > 1 {
+			return mark(n)
+		}
+		return 'm'
+	}
+	show(tag)
+	part := func(n int) ratio {
+		if n > 1 {
+			return ratio(n)
+		}
+		return 0.25
+	}
+	show(part)
 	// A typed arm beside a literal one already fixes the delegate: no prefix.
 	mixed := func(n int) level {
 		if n > 1 {
@@ -180,4 +271,5 @@ func main() {
 		return 1
 	}
 	show(mixed)
+	definedResults()
 }

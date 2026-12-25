@@ -41,10 +41,15 @@ using static go.main_package;
 // <ImplicitConversions>
 // </ImplicitConversions>
 
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(bodyErr))]
+[assembly: GoFieldAccess(typeof(txn))]
+
 // The go statements whose goroutine the converter proved cannot recurse, by the file, line and column of
 // their goǃ call: go2cs-gen starts each on golib's bounded stack reservation rather than the Go-scale default.
-[assembly: GoBoundedGoroutine("main.cs", 383, 9, 0)]
-[assembly: GoBoundedGoroutine("main.cs", 403, 9, 1)]
+[assembly: GoBoundedGoroutine("main.cs", 386, 9, 0)]
+[assembly: GoBoundedGoroutine("main.cs", 406, 9, 1)]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -54,7 +59,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABU+goKCgtyCgoKC3IKCgsqCkoKC3IKCsoCAgICCgpCClLKAgICAgoKQgpSSgICAgIKCkIKkpqKAgICAgoKCkIKmgoKCgoKCgICAkIKCgoKCkIKCpqKigICAgIKCkIKAgICCgpCCgICAgoKQgqaygICAgJCCgoCUgoKQgICSpoKCgoCAgICCgICAgIKCkIKQgoKUpoKAgIKCgICAgICCgpCAlIKQgICSlIKCpoCCgoCAgICAgpSktICApMSCkICAkqaCgoKCgICAkICCgpCCpoKCgoCAgICCgICAgIKCgJSCgJSCkICAgJCAgJKQgqaCkoCkloKCgpKCpIKSgoCAgIKUgqaCgoKCgICAgIKCgoKCgoKCkIKCpoKAkoCAgICCgpSQgqaCgoCAgICCgpCCgICAgIKQgqaCgoKCgoKSkpKCkoKSgoKCgoI=", "32-38:1;42-48:1;60-66:1;72-74:1;78-80:2;84-86:3;93-96:1;106-111:1;118-120:1;121-123:2;124-126:3;131-137:1;144-148:1;145-147:1.1;146-146:1.1.1;156-165:1;158-163:1.1;173-185:1;193-195:1;202-212:1;203-211:1.1;218-218:1;233-233:1;244-252:1;246-251:1.1;258-258:1;259-263:2;269-271:1;272-273:2", "", "", "", "364:49,365:13,417:42,418:9")]
+[assembly: GoPositionMap("keptpanic.go", "keptpanic.cs", "AAkalICApIKCgpSmgpSCgoCSgoKCpoKUgoKCgoKmgoKUgoKUgpSCgJKCgpSCgoCSgoKmgoKAkoKCpoKAkoKUgoKmgoKCooKCgqaC6oKCgoKUpoKCpoLYlIKigoKmlIKCoqKClLS0pPimgoKigoK4gqKCgriCoqaCooKCuIKigqaCooKmgoKigoK4gqKCpoKigqaCooKmgqKCpoKigqaCooKmgqKCpoKigqaCooKmgqKCpoKCooKmgoKigqaCgqKCpoKCooKmgqKCgICQkoK4gqKCgICQkoK4gJKAkoKApIKSooKmkqKmkqKCpoKSgICAkqKClIKCgoKCgJKigoKmgoKCgoKCooKUgoKCgoCSgJKigpQ=", "18-24:1;30-30:1;41-47:1;60-60:1;66-69:1;67-67:1.1;74-78:1;75-75:1.1;82-82:1;92-102:1;109-115:1;158-165:1;166-173:2;174-178:3;179-186:4;187-192:5;193-198:6;199-207:7;208-213:8;214-219:9;220-225:10;226-231:11;232-237:12;238-243:13;244-249:14;250-255:15;256-261:16;262-267:17;268-274:18;275-281:19;282-288:20;289-295:21;296-304:22;299-299:22.1;299-299:22.1.1;305-313:23;308-308:23.1;308-308:23.1.1;314-314:24;315-315:25;317-317:26;320-325:27;326-330:28;331-336:29;338-344:30;339-339:30.1;347-357:31;349-349:31.1;360-367:32;369-376:33;370-370:33.1;371-371:33.2", "", "70=Invoke/1/1/3;80=Invoke/1/1/4;440=Invoke/1/1/6;484=Invoke/1/1/7", "55:17,103:21,148:21", "18:43,19:9,30:44,31:9,43:45,44:9,62:47,63:9,71:55,72:13,81:59,82:13,90:47,91:9,123:47,124:9,375:63,376:21,391:63,392:21,442:53,443:13,458:53,459:13,485:53,486:13,488:53,489:13")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABU+goKCgtyCgoKC3IKCgsqCkoKC3IKCsoCAgICCgpCClLKAgICAgoKQgpSSgICAgIKCkIKkpqKAgICAgoKCkIKmgoKCgoKCgICAkIKCgoKCkIKCpqKigICAgIKCkIKAgICCgpCCgICAgoKQgqaygICAgJCCgoCUgoKQgICSpoKCgoCAgICCgICAgIKCkIKQgoKUpoKAgIKCgICAgICCgpCAlIKQgICSlIKCpoCCgoCAgICAgpSktICApMSCkICAkqaCgoKCgICAkICCgpCCpoKCgoCAgICCgICAgIKCgJSCgJSCkICAgJCAgJKQgqaCooCkloKCgqKCpIKigoCAgIKUgqaCgoKCgICAgIKCgoKCgoKCkIKCpoKAkoCAgICCgpSQgqaCgoCAgICCgpCCgICAgIKQgqaCgoKCgoKSkpKCkoKSgoKCgoKC", "32-38:1;42-48:1;60-66:1;72-74:1;78-80:2;84-86:3;93-96:1;106-111:1;118-120:1;121-123:2;124-126:3;131-137:1;144-148:1;145-147:1.1;146-146:1.1.1;156-165:1;158-163:1.1;173-185:1;193-195:1;202-212:1;203-211:1.1;218-218:1;233-233:1;244-252:1;246-251:1.1;258-258:1;259-263:2;269-271:1;272-273:2", "", "", "", "365:49,366:13,420:42,421:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -70,8 +76,10 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct bodyErr {}
     internal partial struct box {}
     internal partial struct pair {}
+    internal partial struct txn {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -84,6 +92,7 @@ public static partial class main_package
     [GoInit] internal static void initᴛᴛimportꓸerrors() => builtin.initPackage(typeof(errors_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     [GoInit] internal static void initᴛᴛimportꓸiter() => builtin.initPackage(typeof(iter_package));
+    [GoInit] internal static void initᴛᴛimportꓸruntime() => builtin.initPackage(typeof(runtime_package));
     [GoInit] internal static void initᴛᴛimportꓸsync() => builtin.initPackage(typeof(sync_package));
     [GoInit] internal static void initᴛᴛimportꓸtime() => builtin.initPackage(typeof(time_package));
     // </ImportInitializers>

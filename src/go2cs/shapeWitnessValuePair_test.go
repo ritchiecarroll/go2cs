@@ -9,6 +9,7 @@
 package main
 
 import (
+	"fmt"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -501,6 +502,138 @@ func main() {
 	} {
 		if !strings.Contains(emitted, want) {
 			t.Errorf("the emission lacks %s; if this call now converts, retire its line in docs/KnownIssues.md:\n%s", want, emitted)
+		}
+	}
+}
+
+// TestShapeWitnessPointerToWitnessedGeneric pins the witness of a pointer to a generic type that takes shape witnesses itself:
+// the constraint's dynamic witness, except under a constraint with an unexported method, which stays refused.
+func TestShapeWitnessPointerToWitnessedGeneric(t *testing.T) {
+	const fixture = `package pwg
+
+type item[T any] interface {
+	Hash() int
+	Equals(T) bool
+}
+
+type comparator[T any] interface{ Compare(a, b T) %s }
+
+type equal[T item[T]] struct{ calls int }
+
+func (e *equal[T]) Compare(a, b T) bool { return a.Equals(b) }
+%s
+type store[T any, C comparator[T]] struct {
+	cmp C
+	vs  []T
+}
+
+func (s *store[T, C]) has(v T) bool {
+	for _, have := range s.vs {
+		if s.cmp.Compare(have, v) {
+			return true
+		}
+	}
+	return false
+}
+
+type word struct{ s string }
+
+func (w *word) Hash() int           { return len(w.s) }
+func (w *word) Equals(o *word) bool { return w.s == o.s }
+
+func use() bool {
+	s := &store[*word, *equal[*word]]{cmp: &equal[*word]{}}
+	return s.has(&word{"a"})
+}
+`
+
+	if refusal := prepareShapeWitness(loadShapeWitnessFixture(t, "pwg", fmt.Sprintf(fixture, "bool", ""))); refusal != nil {
+		t.Fatalf("refused %d site(s):\n%s", len(refusal.sites), refusal.Error())
+	}
+
+	selected := map[string]bool{}
+
+	for object := range shapeWitnessDecls {
+		selected[object.Name()] = true
+	}
+
+	if !selected["store"] || !selected["equal"] {
+		t.Errorf("store and equal both take a shape witness, selected: %v", selected)
+	}
+
+	refusal := prepareShapeWitness(loadShapeWitnessFixture(t, "pwgu", fmt.Sprintf(fixture, "bool; mark()", "\nfunc (e *equal[T]) mark() {}\n")))
+
+	if refusal == nil || !strings.Contains(refusal.sites[0].text, "takes shape witnesses itself") {
+		t.Errorf("a constraint with an unexported method is refused, got %v", refusal)
+	}
+}
+
+// TestShapeWitnessSelectsStructuralInterfaces: a generic instantiated at an interface that has the constraint's methods without
+// embedding it is witnessed. One instantiated at the constraint itself, or at an interface that embeds it, keeps its clause.
+func TestShapeWitnessSelectsStructuralInterfaces(t *testing.T) {
+	const fixture = `package sif
+
+type Lener interface{ Len() int }
+
+type embeds interface {
+	Lener
+	At(int) string
+}
+
+type nested interface{ embeds }
+
+type list interface {
+	Len() int
+	At(int) string
+}
+
+func byMethods[T Lener](x T) int { return x.Len() }
+
+func byInline[T interface{ Len() int }](x T) int { return x.Len() }
+
+func double[T interface{ Len() int }](x T) int { return byForward(x) }
+
+func byForward[T Lener](x T) int { return x.Len() }
+
+func byItself[T Lener](x T) int { return x.Len() }
+
+func byEmbedding[T Lener](x T) int { return x.Len() }
+
+func anyList[T any](x T) T { return x }
+
+func byFuncResult[T Lener](f func() T) int { return f().Len() }
+
+func use(l Lener, e embeds, n nested, x list) {
+	byMethods(x)
+	byInline(x)
+	double(x)
+	byItself(l)
+	byEmbedding(e)
+	byEmbedding(n)
+	anyList(x)
+	byFuncResult(func() list { return x })
+}
+`
+
+	if refusal := prepareShapeWitness(loadShapeWitnessFixture(t, "sif", fixture)); refusal != nil {
+		t.Fatalf("refused %d site(s):\n%s", len(refusal.sites), refusal.Error())
+	}
+
+	selected := map[string]bool{}
+
+	for object := range shapeWitnessDecls {
+		selected[object.Name()] = true
+	}
+
+	for name, want := range map[string]bool{"byMethods": true, "byInline": true, "double": true, "byForward": true, "byItself": false, "byEmbedding": false, "anyList": false, "byFuncResult": false} {
+		if selected[name] != want {
+			t.Errorf("%s selected = %v, want %v", name, selected[name], want)
+		}
+	}
+
+	for _, name := range shapeWitnessPredictedLifts {
+		if strings.HasPrefix(name, "@") {
+			t.Errorf("the lift of an in-place constraint is predicted as %s, which is part of longer names", name)
 		}
 	}
 }

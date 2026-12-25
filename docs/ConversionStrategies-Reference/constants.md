@@ -104,6 +104,14 @@ constant comparison: with `const m = 0xc6a4a7935bd1e995`, `x * (m >> 62)` multip
 wrapped negative. A result that fits neither 64-bit range keeps its low 64 bits. (Guarded by the
 `UntypedIntUnsignedArithmetic` behavioral test, output-compared vs Go, and `UntypedIntUnsignedArithmeticTests` in
 GolibTests, one case per operator with signed controls.)
+
+**A constant with a bit operation in it takes the type beside it.** go/types gives `-(3 &^ 1)` in `-(3 &^ 1) + n` the type of `n`
+and leaves the `3 &^ 1` inside it untyped, so that is an `UntypedInt`, and so was the whole sum: `%T`, a type switch, an interface
+and a generic function saw golib's type. Such an operand is cast as one with a named constant is, `(int64)(-((UntypedInt)(3 &
+~1))) + n` (`holdsUntypedBitOperation`, convBinaryExpr.go). A constant alone that is a rune, `-(3 | 1) + 'c'`, still has
+the wrapper's type in a `:=`. (Guarded by `UntypedIntUnsignedArithmetic`, `bitconstants.go`, and
+`TestAConstantWithABitOperationTakesTheTypeBesideIt`.)
+
 <!-- 2026-12-01, i9 (claude/i9-untypedint-unsigned; P3's FOUND 20261201T1802Z, COORD 180254Z). With master's
      UntypedInt.cs the behavioral row differs from Go on four of five lines (-1 -123 0; -2 -122.5 1; false false false;
      false false false true) and the GolibTests class fails 6 of 7 (the signed control passes).

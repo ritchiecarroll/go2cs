@@ -232,4 +232,23 @@ func main() {
 	_, isSealed := reflect.TypeAssert[lib.Sealed](reflect.ValueOf(&counting{}))
 	_, isOther := reflect.TypeAssert[lib.Other](reflect.ValueOf(&counting{}))
 	fmt.Println(isSealed, isOther)
+
+	behindField(v)
+	keywordMethods()
+}
+
+type gated[T any] struct {
+	lib.Gate
+	value T
+}
+type inHall struct{ *lib.Hall }
+type belowHall struct{ inHall }
+
+// keywordMethods calls lib's lock, which this package cannot name, through a value and through a pointer of each type.
+func keywordMethods() {
+	door := lib.Door{Label: "door"}
+	first := gated[int]{door, 1}
+	second := inHall{&lib.Hall{Gate: door}}
+	third := belowHall{second}
+	fmt.Println(lib.Lock(first), lib.Lock(&first), lib.Lock(second), lib.Lock(&second), lib.Lock(third), lib.Lock(&third))
 }

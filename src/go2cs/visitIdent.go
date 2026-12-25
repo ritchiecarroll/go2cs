@@ -108,7 +108,7 @@ func (v *Visitor) visitIdent(ident *ast.Ident, identType types.Type, name string
 	if strings.HasPrefix(name, PointerPrefix) || definedOverNamedPointer {
 		// Handle pointer types
 		v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), "", access, localNameRecord)
-		v.writeString(target, "%spartial struct %s%s;", access, getSanitizedIdentifier(name), goTypeComment)
+		v.writeString(target, "%s%spartial struct %s%s;", overNamedDimsComment(identType), access, getSanitizedIdentifier(name), goTypeComment)
 		usesUnsafeCode = true
 	} else {
 		// A defined type over a struct that carries fixed-size ARRAY fields inherits the by-value
@@ -124,7 +124,7 @@ func (v *Visitor) visitIdent(ident *ast.Ident, identType types.Type, name string
 		typeParams = v.liftedDeclTypeParams(identType, typeParams)
 		inlineAttrs := v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), typeParams, access, localNameRecord+wrapperValueCloneAttr(identType)+v.tiedPromotionAttrs(identType))
 
-		v.writeString(target, "%s%spartial struct %s%s%s%s;", inlineAttrs, access, getSanitizedIdentifier(name), typeParams, goTypeComment, constraints)
+		v.writeString(target, "%s%s%spartial struct %s%s%s%s;", inlineAttrs, overNamedDimsComment(identType), access, getSanitizedIdentifier(name), typeParams, goTypeComment, constraints)
 	}
 
 	v.writePendingTypeComment(target, identType)
@@ -176,6 +176,7 @@ func (v *Visitor) localTypeUsedTypeParams(t types.Type) []string {
 
 	used := map[string]bool{}
 
+	var mentioned []string
 	var walk func(types.Type, int)
 
 	walk = func(current types.Type, depth int) {
@@ -195,7 +196,10 @@ func (v *Visitor) localTypeUsedTypeParams(t types.Type) []string {
 				return
 			}
 
-			used[shape.Obj().Name()] = true
+			if name := shape.Obj().Name(); !used[name] {
+				used[name] = true
+				mentioned = append(mentioned, name)
+			}
 		case *types.Struct:
 			for i := 0; i < shape.NumFields(); i++ {
 				walk(shape.Field(i).Type(), depth+1)
@@ -248,6 +252,13 @@ func (v *Visitor) localTypeUsedTypeParams(t types.Type) []string {
 
 	if len(used) == 0 {
 		return nil
+	}
+
+	// An anonymous struct's lift is shared by every function that writes the same text, whose parameters can stand in
+	// another order (`[K, V any]` and `[V, K any]` over `struct{ A K; B V }`). A use names the arguments by position, so
+	// the order is the one in which the struct itself mentions them.
+	if _, anonymous := types.Unalias(t).(*types.Struct); anonymous {
+		return mentioned
 	}
 
 	var ordered []string

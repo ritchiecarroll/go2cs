@@ -104,7 +104,7 @@ public static partial class main_package
     [GoValueClone("v")] public partial struct Queue_last<T> {}
     public partial struct Set<K> {}
     public partial struct Stat<N> {}
-    public partial struct Stat_acc<N> {}
+    [GoValueClone("sum")] public partial struct Stat_acc<N> {}
     [GoValueClone("E")] public partial struct Swapped<V, K> {}
     // </TypeAccessibility>
 

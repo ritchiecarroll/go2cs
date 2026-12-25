@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using Δmath = math_package;
 using reflect = reflect_package;
 using Δsync = sync_package;
 
@@ -42,12 +43,34 @@ partial struct hooks {
     internal Action step;
 }
 
+partial struct info {
+    internal nint n;
+    internal Action step;
+}
+
+partial struct message {
+    internal ж<info> mi;
+}
+
+internal static readonly ж<slice<info>> Ꮡinfos = new StaticBox<slice<info>>(new info[]{new(0, [GoFunc("init.func1")] () => {
+}), new(1, [GoFunc("init.func2")] () => {
+})}.slice());
+internal static ref slice<info> infos => ref ((StaticBox<slice<info>>)Ꮡinfos).ValueSlot;
+
+internal static ж<info> infoAt(nint i) { return Ꮡ(infos, i); }
+
+partial struct infoPtr /*ж<info>*/;
+
 partial struct guarded {
     internal Δsync.Mutex mu;
     internal Δsync.RWMutex rw;
     internal Δsync.Once once;
     internal nint n;
     internal @string name;
+}
+
+internal partial struct main_hold /*dyn*/ {
+    internal info @in;
 }
 
 internal static void main() {
@@ -219,6 +242,20 @@ internal static void main() {
     var r3 = new recur(1);
     r3[0] = (@string)"x";
     fmt.Println(reflect.DeepEqual(r1, r3));
+
+    fmt.Println(infoAt(0) == infoAt(0), reflect.DeepEqual(infoAt(0).OrTypedNil(), infoAt(0).OrTypedNil()));
+    fmt.Println(reflect.DeepEqual(infoAt(0).OrTypedNil(), infoAt(1).OrTypedNil()));
+    fmt.Println(reflect.DeepEqual(new message(infoAt(1)), new message(infoAt(1))));
+    fmt.Println(reflect.DeepEqual(Ꮡ(new message(infoAt(1))), Ꮡ(new message(infoAt(0)))));
+    fmt.Println(reflect.DeepEqual(slice<ж<info>>([infoAt(0)]), slice<ж<info>>([infoAt(0)])));
+    fmt.Println(reflect.DeepEqual(new map<nint, ж<info>>{[1] = infoAt(0)}, new map<nint, ж<info>>{[1] = infoAt(0)}));
+    fmt.Println(reflect.DeepEqual(new infoPtr(infoAt(1)), new infoPtr(infoAt(1))));
+    var nans = Ꮡ(array<float64>([Δmath.NaN(), Δmath.NaN()]));
+    fmt.Println(reflect.DeepEqual(nans.at<float64>(1), nans.at<float64>(1)));
+    fmt.Println(reflect.DeepEqual(nans.at<float64>(0), nans.at<float64>(1)));
+    var hold = Ꮡ(new main_hold(new info(2, [GoFunc("main.func5")] () => {
+    })));
+    fmt.Println(reflect.DeepEqual(hold.of(main_hold.Ꮡin), hold.of(main_hold.Ꮡin)), reflect.DeepEqual(hold.of(main_hold.Ꮡin).Ꮡstep, hold.of(main_hold.Ꮡin).Ꮡstep));
 }
 
 } // end main_package

@@ -18,6 +18,7 @@
 
 using System;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
@@ -49,6 +50,14 @@ public class PanicException(object? state, Exception? innerException = null) :
     /// </summary>
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     internal bool Recovered { get; set; }
+
+    /// <summary>
+    /// The <c>runtime.Goexit</c> whose deferred call raised this panic, or the panic it replaced: this panic's unwind has
+    /// taken the Goexit's place. A panic does not end a Goexit, so the frame that recovers this one raises it again
+    /// (<see cref="GoFrame.Run"/>). Null for a panic that overtook none, and once the Goexit goes on.
+    /// </summary>
+    [DebuggerBrowsable(DebuggerBrowsableState.Never)]
+    internal GoexitException? Overtaken { get; set; }
 
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     private string? m_message;
@@ -395,12 +404,111 @@ public class PanicException(object? state, Exception? innerException = null) :
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     internal StackTrace? SiteTrace { get; private set; }
 
+    // The frames below SiteTrace's last, one stretch for each deferring function the panic was raised past (ExtendSite), and
+    // how many of the array's places hold one. It grows by doubling: a panic that leaves a recursion passes a deferring function
+    // at each level, and a copy of the whole tail at each made a panic from a depth of a hundred thousand take many minutes.
+    private StackFrame[] m_siteTail = [];
+    private int m_siteTailLength;
+
+    // The trace of the last re-raise, from the Run that made it to the frame that caught it, until that frame's Run takes it.
+    private StackTrace? m_reRaise;
+
+    /// <summary>
+    /// Gets the activation of the <see cref="GoFrame.Run"/> that is raising this panic again past a function whose site it owns,
+    /// or 0. The next catch is then the next deferring function, and the frames between the two are known.
+    /// </summary>
+    [DebuggerBrowsable(DebuggerBrowsableState.Never)]
+    internal long ReRaisedBy { get; set; }
+
+    /// <summary>Gets the frames of the panic's site: from the throw to the function whose Run owns it (<see cref="SiteOwner"/>).</summary>
+    internal StackFrame[] SiteFrames()
+    {
+        StackFrame[] frames = SiteTrace?.GetFrames() ?? [];
+        return m_siteTailLength == 0 ? frames : [.. frames, .. m_siteTail.AsSpan(0, m_siteTailLength)];
+    }
+
+    // The last of SiteFrames, without making the list.
+    private StackFrame? LastSiteFrame => m_siteTailLength > 0 ? m_siteTail[m_siteTailLength - 1] : SiteTrace is { FrameCount: > 0 } site ? site.GetFrame(site.FrameCount - 1) : null;
+
+    private void AppendSiteTail(ReadOnlySpan<StackFrame> frames)
+    {
+        int length = m_siteTailLength + frames.Length;
+
+        if (length > m_siteTail.Length)
+            Array.Resize(ref m_siteTail, Math.Max(length, m_siteTail.Length * 2));
+
+        frames.CopyTo(m_siteTail.AsSpan(m_siteTailLength));
+        m_siteTailLength = length;
+    }
+
+    /// <summary>
+    /// Moves the site on to the next deferring function, whose Run is <paramref name="activation"/>. The panic went from the
+    /// function that owned the site straight to this one: Go's stack still holds both, and what lies between them.
+    /// </summary>
+    /// <remarks>
+    /// Nothing moves unless every step is known: the Run that raised the panic again owned the site of each panic of the chain
+    /// (<see cref="Beneath"/>), and the re-raise's trace starts with that Run and its function. A trace names that function
+    /// twice, its finally and then the function itself; the last frame is the new owner, which may be the same method.
+    /// </remarks>
+    [UnconditionalSuppressMessage("Trimming", "IL2026",
+        Justification = "Compares frame methods by identity. Without their metadata (Native AOT) the site stays where it was, and a trace omits the frames.")]
+    internal void ExtendSite(long activation, object thread)
+    {
+        StackTrace? reRaise = m_reRaise;
+        long owner = ReRaisedBy;
+
+        m_reRaise = null;
+        ReRaisedBy = 0;
+
+        if (reRaise is null || owner == 0)
+            return;
+
+        // The chain's panics sit on one stack: the oldest one's frames reach down to the function that owned them all.
+        PanicException oldest = this;
+
+        for (int links = 0; ; links++)
+        {
+            if (links > 64 || oldest.SiteOwner != owner || !ReferenceEquals(oldest.SiteOwnerThread, thread))
+                return;
+
+            if (!oldest.SiteEndsAtRun)
+                break;
+
+            if (oldest.Beneath is not { } beneath)
+                return;
+
+            oldest = beneath;
+        }
+
+        StackFrame[] frames = reRaise.GetFrames();
+        int first = 0;
+
+        while (first < frames.Length && frames[first].GetMethod() == GoFrame.RunMethod)
+            first++;
+
+        if (first == 0 || oldest.LastSiteFrame?.GetMethod() is not { } function || first >= frames.Length - 1 || frames[first].GetMethod() != function)
+            return;
+
+        while (first < frames.Length - 1 && frames[first].GetMethod() == function)
+            first++;
+
+        oldest.AppendSiteTail(frames.AsSpan(first));
+
+        for (PanicException link = this; ; link = link.Beneath!)
+        {
+            link.SiteOwner = activation;
+
+            if (ReferenceEquals(link, oldest))
+                return;
+        }
+    }
+
     /// <summary>
     /// Gets the runtime frames Go's unwinder shows between <c>runtime.gopanic</c> and the panic site:
     /// a hardware fault adds <c>panicmem</c> and <c>sigpanic</c>, an integer divide adds
-    /// <c>panicdivide</c>, and an explicit <c>panic(v)</c> adds none. Tagged where the panic is RAISED
-    /// (builtin.panic, and RuntimeErrorPanic's nil-dereference and divide factories); every other panic
-    /// golib raises keeps the default, <see cref="PanicFaultKind.Unmodelled"/>, which runtime's
+    /// <c>panicdivide</c>, an index out of range <c>panicBounds64</c> and <c>panicBounds</c>, and an explicit
+    /// <c>panic(v)</c> adds none. Tagged where the panic is RAISED (builtin.panic and RuntimeErrorPanic's
+    /// factories); every other panic golib raises keeps the default, <see cref="PanicFaultKind.Unmodelled"/>, which runtime's
     /// captureCallers refuses to splice.
     /// </summary>
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
@@ -452,9 +560,10 @@ public class PanicException(object? state, Exception? innerException = null) :
     /// <summary>
     /// Gets the deferring <see cref="GoFrame.Run"/> ACTIVATION that owns this panic's site, or 0 when
     /// none provably does. It is stamped only at the first catch: by the Run of the frame whose catch
-    /// that was, or by the Run whose own catch caught a deferred call's panic. A panic re-raised past
-    /// its first catcher keeps its stamp, so a later Run never matches it: its site does not reach that
-    /// Run, and runtime's <c>captureCallers</c> then splices nothing rather than a wrong list.
+    /// that was, or by the Run whose own catch caught a deferred call's panic, and moves on with a panic
+    /// that goes from one deferring function straight to the next (<see cref="ExtendSite"/>). Any other
+    /// panic re-raised past its first catcher keeps its stamp, so a later Run never matches it: its site
+    /// does not reach that Run, and runtime's <c>captureCallers</c> then splices nothing rather than a wrong list.
     /// </summary>
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     internal long SiteOwner { get; set; }
@@ -519,7 +628,13 @@ public class PanicException(object? state, Exception? innerException = null) :
             panic.CrossedRangeFunc = true;
     }
 
-    internal static void ResetThread() => t_lastAdopted = null;
+    // The panic of a loop body whose loop caught it first (RangeFuncLoop): it is not adopted yet, and a mapped .NET
+    // exception becomes a new panic at each adoption, so the next one on this thread takes the mark.
+    [ThreadStatic] private static bool t_nextCrossed;
+
+    internal static void MarkNextAdoptedCrossedRangeFunc() => t_nextCrossed = true;
+
+    internal static void ResetThread() => (t_lastAdopted, t_nextCrossed) = (null, false);
 
     // M:N: exchanges this thread's last adopted panic with a goroutine's saved one (Goroutine.Mount / Unmount).
     internal static void SwapMounted(ref PanicException? saved) => (saved, t_lastAdopted) = (t_lastAdopted, saved);
@@ -534,8 +649,17 @@ public class PanicException(object? state, Exception? innerException = null) :
         Catches++;
         t_lastAdopted = this;
 
+        if (t_nextCrossed)
+        {
+            CrossedRangeFunc = true;
+            t_nextCrossed = false;
+        }
+
         if (SiteTrace is not null)
+        {
+            m_reRaise = ReRaisedBy != 0 ? new StackTrace(thrown, fNeedFileInfo: false) : null;
             return;
+        }
 
         SiteTrace = new StackTrace(thrown, fNeedFileInfo: false);
         PanicTrace ??= SiteTrace;
@@ -559,7 +683,7 @@ public class PanicException(object? state, Exception? innerException = null) :
 /// </summary>
 internal enum PanicFaultKind
 {
-    /// <summary>The default: a panic raised through a runtime frame that is not modelled (goPanicIndex, panicdottypeE, mapassign, closechan, ...).</summary>
+    /// <summary>The default: a panic raised through a runtime frame that is not modelled (typehash, efaceeq, growslice, ...).</summary>
     Unmodelled,
 
     /// <summary>An explicit <c>panic(v)</c> (builtin.panic): no runtime frame between gopanic and the site.</summary>
@@ -572,5 +696,65 @@ internal enum PanicFaultKind
     Divide,
 
     /// <summary>A value method called through a nil *T by Go's autogenerated `(*T).M` wrapper: panicwrap.</summary>
-    Panicwrap
+    Panicwrap,
+
+    /// <summary>An index, a slice bound or a slice-to-array conversion out of range: panicBounds and panicBounds64.</summary>
+    Bounds,
+
+    /// <summary>A negative shift amount: panicshift.</summary>
+    Shift,
+
+    /// <summary>A failed assertion of an empty interface to a concrete type: panicdottypeE.</summary>
+    AssertEmpty,
+
+    /// <summary>A failed assertion of an interface with methods to a concrete type: panicdottypeI and panicdottypeE.</summary>
+    AssertMethods,
+
+    /// <summary>A failed assertion to an interface: typeAssert and getitab.</summary>
+    AssertInterface,
+
+    /// <summary>An assertion of a nil interface to an interface: panicnildottype.</summary>
+    AssertNil,
+
+    /// <summary>A write to a nil map through the general path: mapassign.</summary>
+    MapAssign,
+
+    /// <summary>A write to a nil map keyed by a four-byte integer: mapassign_fast32.</summary>
+    MapAssignFast32,
+
+    /// <summary>A write to a nil map keyed by an eight-byte integer: mapassign_fast64.</summary>
+    MapAssignFast64,
+
+    /// <summary>A write to a nil map keyed by a pointer or a channel: mapassign_fast64ptr.</summary>
+    MapAssignFast64Ptr,
+
+    /// <summary>A write to a nil map keyed by a string: mapassign_faststr.</summary>
+    MapAssignFastStr,
+
+    /// <summary>A close of a nil channel: closechan.</summary>
+    CloseNil,
+
+    /// <summary>A close of a closed channel: closechan.</summary>
+    CloseClosed,
+
+    /// <summary>A send on a closed channel: chansend1 and chansend.</summary>
+    Send,
+
+    /// <summary>A send that waited as its channel was closed: chansend1 and chansend.</summary>
+    SendWoken,
+
+    /// <summary>A select of one send and a default, on a closed channel: selectnbsend and chansend.</summary>
+    SelectOneSend,
+
+    /// <summary>Any other select that sends on a closed channel: selectgo.</summary>
+    Select,
+
+    /// <summary>A make with a length out of range: makeslice and panicmakeslicelen.</summary>
+    MakeSliceLen,
+
+    /// <summary>A make with a capacity out of range: makeslice and panicmakeslicecap.</summary>
+    MakeSliceCap,
+
+    /// <summary>A make of a channel with a size out of range: makechan.</summary>
+    MakeChan
 }

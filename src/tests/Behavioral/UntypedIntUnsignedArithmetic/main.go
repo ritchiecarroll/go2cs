@@ -62,4 +62,6 @@ func main() {
 	fmt.Println(+bias<<t, +bias<<t < 0, -bias<<t, isInt)
 
 	fmt.Println(m|1 > half, m&top > 0, (m|1)%1000 == 493, addOrMod[int64](0), addAndNot[int64](0))
+
+	bitConstants()
 }

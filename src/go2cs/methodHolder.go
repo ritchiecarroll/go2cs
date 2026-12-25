@@ -250,8 +250,9 @@ func methodsMayStayInPackageClass(origin *types.Named) bool {
 			for i := range methodSet.Len() {
 				fn, isFunc := methodSet.At(i).Obj().(*types.Func)
 
-				// Another package's unexported method takes no entry (definedTypeEntryCandidate).
-				if !isFunc || len(methodSet.At(i).Index()) < 2 || (!fn.Exported() && fn.Pkg() != origin.Obj().Pkg()) || !clashes(fn.Name()) {
+				// Another package's unexported method takes an entry from an interface alone (definedTypeEntryCandidate).
+				if !isFunc || len(methodSet.At(i).Index()) < 2 || !clashes(fn.Name()) ||
+					(!fn.Exported() && fn.Pkg() != origin.Obj().Pkg() && !hasHiddenInterfaceEntry(methodSet.At(i), origin.Obj().Pkg())) {
 					continue
 				}
 
@@ -682,6 +683,43 @@ var holderSpelledTypes map[string]string
 // declared in its body, is left out: the renderer sees one spelling for both, and the method's own
 // declaration is the nearer one.
 func (v *Visitor) holderHiddenTypes(funcDecl *ast.FuncDecl) map[string]string {
+	hidden := v.packageHiddenTypes()
+
+	if len(hidden) == 0 {
+		return nil
+	}
+
+	ast.Inspect(funcDecl, func(node ast.Node) bool {
+		switch decl := node.(type) {
+		case *ast.TypeSpec:
+			delete(hidden, decl.Name.Name)
+		case *ast.Ident:
+			if _, isTypeParam := v.info.TypeOf(decl).(*types.TypeParam); isTypeParam {
+				delete(hidden, decl.Name)
+			}
+		}
+
+		return true
+	})
+
+	return hidden
+}
+
+// enterForwarderHolder starts the emission of the promoted forwarders of the package-level type named, which stand in
+// its method holder as its declared methods do and name the package's types the same way (holderHiddenTypes). leaveHolder
+// ends it.
+func (v *Visitor) enterForwarderHolder(named *types.Named) {
+	hidden := v.packageHiddenTypes()
+
+	for typeParam := range named.TypeParams().TypeParams() {
+		delete(hidden, typeParam.Obj().Name())
+	}
+
+	holderHiddenTypeClasses = hidden
+}
+
+// packageHiddenTypes answers a copy of the types of holderHiddenTypes before any method's own names are left out.
+func (v *Visitor) packageHiddenTypes() map[string]string {
 	if v.pkg == nil {
 		return nil
 	}
@@ -710,19 +748,6 @@ func (v *Visitor) holderHiddenTypes(funcDecl *ast.FuncDecl) map[string]string {
 	for name, class := range v.namespaceHiddenTypes {
 		hidden[name] = class
 	}
-
-	ast.Inspect(funcDecl, func(node ast.Node) bool {
-		switch decl := node.(type) {
-		case *ast.TypeSpec:
-			delete(hidden, decl.Name.Name)
-		case *ast.Ident:
-			if _, isTypeParam := v.info.TypeOf(decl).(*types.TypeParam); isTypeParam {
-				delete(hidden, decl.Name)
-			}
-		}
-
-		return true
-	})
 
 	return hidden
 }
@@ -1185,7 +1210,7 @@ func (v *Visitor) recordForwarderAttributed(pos token.Pos, holder string, access
 	// (ambiguousQualifiers.go), since package_info.cs can bind the name only once.
 	// A clause spells a constraint as the body's file does (`where T : fmt.Stringer`): its types are walked as the
 	// signature's are.
-	constraintTypes := typeParamConstraints(constrained)
+	constraintTypes := append(typeParamConstraints(constrained), v.witnessFamilyConstraints(signature, constrained)...)
 	line = v.spellAmbiguousQualifiers(line, append([]types.Type{signature}, constraintTypes...)...)
 
 	position := v.fset.Position(pos)
@@ -1452,6 +1477,36 @@ func typeParamConstraints(list *types.TypeParamList) []types.Type {
 
 	for i := 0; i < list.Len(); i++ {
 		constraints = append(constraints, list.At(i).Constraint())
+	}
+
+	return constraints
+}
+
+// witnessFamilyConstraints answers the constraints of the witness families the type parameters of list take beside their
+// own (shapeWitnessDecl.extras). A clause spells them too (`where TΔloserꓸSequence : struct, loser.SequenceΔshape<T, E>`),
+// and a type that hands its parameter to another package's generic in a field names that package in no signature.
+func (v *Visitor) witnessFamilyConstraints(signature *types.Signature, list *types.TypeParamList) []types.Type {
+	if signature == nil || list == nil {
+		return nil
+	}
+
+	decl := v.shapeWitnessDeclOfList(nil, signature, list)
+
+	if decl == nil {
+		return nil
+	}
+
+	var constraints []types.Type
+
+	for _, i := range decl.indices() {
+		for _, extra := range decl.extras[i] {
+			constraints = append(constraints, extra.constraint)
+
+			// Where the constraint's package declares no witness, the carrier's does (`tree.loserꓸRankedΔshape<T>`).
+			if pkg := extra.constraint.Obj().Pkg(); pkg != nil && extra.home != nil && extra.home.Path() != pkg.Path() {
+				constraints = append(constraints, types.NewNamed(types.NewTypeName(token.NoPos, extra.home, "ᴛhome", nil), types.NewStruct(nil, nil), nil))
+			}
+		}
 	}
 
 	return constraints

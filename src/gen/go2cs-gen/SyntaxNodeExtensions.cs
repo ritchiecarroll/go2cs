@@ -4,9 +4,11 @@
 // Use of this source code is governed by an MIT-style license
 // that can be found in the LICENSE file.
 
+using System;
 using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using static go2cs.Symbols;
 
 namespace go2cs;
 
@@ -37,4 +39,12 @@ public static class SyntaxNodeExtensions
 
         return classDeclaration?.Identifier.Text ?? string.Empty;
     }
+
+    /// <summary>
+    /// Tells whether the declaration stands directly in a <c>*_package</c> class, and that class directly in a namespace:
+    /// the one place the generators reopen for it.
+    /// </summary>
+    public static bool IsInPackageClass(this BaseTypeDeclarationSyntax declaration) =>
+        declaration.Parent is ClassDeclarationSyntax { Parent: BaseNamespaceDeclarationSyntax } packageClass &&
+        packageClass.Identifier.Text.EndsWith(PackageSuffix, StringComparison.Ordinal);
 }

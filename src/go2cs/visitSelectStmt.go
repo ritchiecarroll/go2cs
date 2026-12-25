@@ -382,7 +382,7 @@ func (v *Visitor) visitSelectStmtCore(selectStmt *ast.SelectStmt, label string) 
 									temp := v.getTempVarName(valueAssignTempRoot(lhs))
 									starContext := DefaultStarExprContext()
 									starContext.inLhsAssign = true
-									target := valueAssignTarget(lhs, lhsType, v.convExpr(lhs, []ExprContext{starContext}))
+									target := v.valueAssignTarget(lhs, lhsType, v.convExpr(lhs, []ExprContext{starContext}))
 
 									v.outputBuilder.WriteString("var " + temp)
 									commBoxDecls = append(commBoxDecls, valueAssignCall(valueAssignMethod(lhsType), target, temp)+";")
@@ -705,7 +705,7 @@ func (v *Visitor) selectRepointedPointerBinding(lhs ast.Expr) (boxName string, r
 		return boxName, ""
 	}
 
-	return boxName, fmt.Sprintf("%s = ref %s.%s;", getSanitizedIdentifier(boxName[len(AddressPrefix):]), boxName, NilDeferringDerefAccessor)
+	return boxName, fmt.Sprintf("%s = ref %s.%s;", v.pointerAliasName(ident, boxName[len(AddressPrefix):]), boxName, NilDeferringDerefAccessor)
 }
 
 // selectCaseChannel returns the channel expression of a select case: the send statement's channel, or the operand of

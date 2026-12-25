@@ -725,6 +725,85 @@ type Meta struct{}
 func (*Meta) Name() string { return "o" }
 `
 
+const shapeWitnessAliasedValueRoot = `package root
+
+import "example/av/dep"
+
+func Exposed(f *dep.StringFlag) string { return f.Show() }
+
+func Nested(f *dep.SliceFlag) string { return f.Show() }
+
+func Hidden() string {
+	f := dep.Hide() // REFUSED no-alias
+	return f.Show()
+}
+`
+
+const shapeWitnessAliasedValueDep = `package dep
+
+type Creator[T any] interface{ Text(T) string }
+
+type FlagBase[T any, VC Creator[T]] struct {
+	Value   T
+	creator VC
+}
+
+func (f *FlagBase[T, VC]) Show() string { return f.creator.Text(f.Value) }
+
+type StringFlag = FlagBase[string, stringValue]
+
+type SliceFlag = FlagBase[[]int, SliceBase[int, intValue[int]]]
+
+type stringValue struct{ trim bool }
+
+func (stringValue) Text(s string) string { return s }
+
+type intValue[T int | int8] struct{ base T }
+
+func (intValue[T]) Text(v T) string { return "int" }
+
+type SliceBase[T any, VC Creator[T]] struct{ elem VC }
+
+func (s SliceBase[T, VC]) Text(v []T) string { return s.elem.Text(v[0]) }
+
+type other struct{ n int }
+
+func (other) Text(s string) string { return s }
+
+type hiddenFlag = FlagBase[string, other]
+
+func Hide() *hiddenFlag { return &hiddenFlag{} }
+`
+
+// TestShapeWitnessAliasedForeignValue: an importer names an unexported type of another package as a witness's value where
+// an exported alias of that package names it, which makes it public there (urfave/cli v3's StringFlag). One that no
+// exported alias names stays refused.
+func TestShapeWitnessAliasedForeignValue(t *testing.T) {
+	dir := t.TempDir()
+
+	writeModuleFiles(t, dir, map[string]string{
+		"go.mod":     "module example/av\n\ngo 1.23\n",
+		"av.go":      shapeWitnessAliasedValueRoot,
+		"dep/dep.go": shapeWitnessAliasedValueDep,
+	})
+
+	t.Cleanup(resetShapeWitnessState)
+
+	refusal := prepareShapeWitness(loadProductionForDir(t, dir))
+
+	if refusal == nil {
+		t.Fatal("no site was refused; the fixture holds a value type that no exported alias names")
+	}
+
+	hidden := shapeWitnessFixtureLine(t, shapeWitnessAliasedValueRoot, "REFUSED no-alias")
+
+	for _, site := range refusal.sites {
+		if site.position.Line != hidden && site.position.Line != hidden+1 || !strings.Contains(site.text, "dep.other") {
+			t.Errorf("unexpected refusal at line %d: %s", site.position.Line, site.text)
+		}
+	}
+}
+
 // TestShapeWitnessForeignPointerHome: a pointer to an exported type of an imported package is witnessed in this package,
 // under a pair name that carries the element's package; an unexported element and a pair-name clash are refused on their
 // own lines; and a generic type holding a kept carrier over its own T is selected rather than refused for having no
@@ -2032,6 +2111,25 @@ func TestShapeWitnessMethodUsingsSitInsideTheNamespace(t *testing.T) {
 	}
 }
 
+// TestShapeWitnessOfAMainPackageNeedsNoUsing: a main package's classes are in the root namespace wherever its directory
+// is, so a witness over its own type names no namespace. A main in a subdirectory of its module got a using of the
+// namespace a library there would have, which no assembly holds (CS0234).
+func TestShapeWitnessOfAMainPackageNeedsNoUsing(t *testing.T) {
+	t.Cleanup(resetShapeWitnessState)
+
+	recordShapeWitnessMethodNamespace(types.NewPackage("example.com/app/cmd/tool", "main"))
+
+	if len(shapeWitnessMethodNamespaces) != 0 {
+		t.Errorf("a main package's witness recorded %v, want nothing", shapeWitnessMethodNamespaces)
+	}
+
+	recordShapeWitnessMethodNamespace(types.NewPackage("example.com/app/cmd/tool", "tool"))
+
+	if !shapeWitnessMethodNamespaces["go.example.com.app.cmd"] {
+		t.Errorf("a library's witness recorded %v, want go.example.com.app.cmd", shapeWitnessMethodNamespaces)
+	}
+}
+
 // TestShapeWitnessMethodUsingsKeepTheFilesNamesBound: the usings sit inside the package's namespace, where they are read
 // before the enclosing ones. A go/* package in the import closure makes `go` the namespace go.go there, so the using is
 // rooted (CS0234 before). A root-level class the body names bare is rooted when an imported host namespace holds a class
@@ -2097,5 +2195,73 @@ func TestShapeWitnessMethodUsingsKeepTheFilesNamesBound(t *testing.T) {
 
 	if merged := applyShapeWitnessMethodUsings(written(file("", "flag_package")), prior); join(merged) != join(want) {
 		t.Errorf("a merging write left a captured name bare (%v):\n%s", prior, join(merged))
+	}
+}
+
+// TestShapeWitnessRedeclaresAMethodOfTwoBases: a constraint has Close from two interfaces that each declare it. Its witness
+// interface inherited both and declared neither, so a call through it was ambiguous (CS0121) where 1.26.11.1, without a
+// witness, built. One interface reached over two paths is one declaration, and `once` declares nothing again. The row
+// WitnessTypeOwnConstraint (twice.go) has the calls beside go run.
+func TestShapeWitnessRedeclaresAMethodOfTwoBases(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	t.Cleanup(resetShapeWitnessState)
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/fieldaccess\n\ngo 1.24\n")
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
+
+type closer interface{ Close() int }
+
+type source interface {
+	Close() int
+	Next() int
+}
+
+type sink interface {
+	Close() int
+	Put(int)
+}
+
+type pipe interface {
+	source
+	sink
+}
+
+type closing interface {
+	closer
+	Next() int
+}
+
+type once interface {
+	closing
+	closer
+}
+
+type queue struct{ n int }
+
+func (q *queue) Close() int { q.n++; return q.n }
+func (q *queue) Next() int  { return q.n }
+func (q *queue) Put(n int)  { q.n = n }
+
+type channel[S pipe] struct{ s S }
+type door[S once] struct{ s S }
+
+func (c channel[S]) drain() int { return c.s.Close() }
+func (d door[S]) shut() int     { return d.s.Close() }
+
+func main() { println(channel[*queue]{&queue{}}.drain(), door[*queue]{&queue{}}.shut()) }
+`)
+
+	info := readGenerated(t, filepath.Join(convertFieldAccessModule(t, root), "package_info.cs"))
+
+	for _, want := range []string{
+		"interface pipeΔshape<T> : sourceΔshape<T>, sinkΔshape<T> { new static abstract nint Close(T self); }",
+		"interface onceΔshape<T> : closingΔshape<T>, closerΔshape<T> {  }",
+	} {
+		if !strings.Contains(info, want) {
+			t.Errorf("package_info.cs must hold %q:\n%s", want, info)
+		}
 	}
 }

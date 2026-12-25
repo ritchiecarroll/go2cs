@@ -47,7 +47,7 @@ internal static partial void main() {
     goǃ(emit, @out);
     fmt.Println("emit:", ᐸꟷ(@out));
 
-    goǃ([GoFunc("main.func2")] (channel<nint> o) => { error retErr = default; GoFrame ᒐ = default; try {
+    goǃ([GoFunc("main.func2")] error (channel<nint> o) => { error retErr = default; GoFrame ᒐ = default; try {
         var oʗ1 = o;
         defer([GoFunc("main.func2.1")] () => {
             oʗ1.ᐸꟷ(11);
@@ -93,7 +93,7 @@ internal static partial void stringAsAny() {
     fmt.Println("any expression:", ᐸꟷ(any1));
     foreach (var (_, name) in range(slice<@string>(["loop"]))) {
         var any1ʗ4 = any1;
-        goǃ([GoFunc("stringAsAny.func4")] (any x) => {
+        goǃ([GoFunc("stringAsAny.func4")] bool (any x) => {
             any1ʗ4.ᐸꟷ(x);
             return true;
         }, (any)name);

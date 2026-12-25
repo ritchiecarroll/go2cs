@@ -1,14 +1,14 @@
 namespace go;
 
 using fmt = fmt_package;
-using runtime = runtime_package;
+using Δruntime = runtime_package;
 using System.Runtime.CompilerServices;
 
 partial class main_package {
 
 internal static partial @string here() {
-    var (pc, _, line, _) = runtime.Caller(1);
-    return fmt.Sprintf("%s:%d"u8, runtime.FuncForPC(pc).Name(), line);
+    var (pc, _, line, _) = Δruntime.Caller(1);
+    return fmt.Sprintf("%s:%d"u8, Δruntime.FuncForPC(pc).Name(), line);
 }
 
 internal static @string direct = here();
@@ -32,6 +32,7 @@ internal static void main() {
     fmt.Println("direct:", direct);
     fmt.Println("viaClosure:", viaClosure);
     fmt.Println("viaClosure2:", viaClosure2);
+    stacks();
 }
 
 } // end main_package

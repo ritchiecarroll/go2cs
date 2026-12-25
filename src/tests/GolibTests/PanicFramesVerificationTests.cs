@@ -61,14 +61,22 @@ public class PanicFramesVerificationTests
     public void ANilNamedFuncTypeThroughTheConvertersLambdaSplicesNothing() =>
         AssertNoSplice(Run(panicframesprobe_package.nilNamedFuncTypeWhilePanicking), "nilNamedFuncTypeWhilePanicking");
 
-    // C2: runtime errors tagged where raised; none of these runtime frames is modelled.
+    // C2: runtime errors tagged where raised: each names the runtime function Go raises it from.
     [DataTestMethod]
-    [DataRow(0, DisplayName = "array index (goPanicIndex)")]
-    [DataRow(1, DisplayName = "string index (goPanicIndex)")]
-    [DataRow(2, DisplayName = "nil map write (mapassign_faststr)")]
-    [DataRow(3, DisplayName = "close of a closed channel (closechan)")]
-    [DataRow(4, DisplayName = "failed type assertion (panicdottypeE)")]
-    [DataRow(5, DisplayName = "slice bounds (goPanicSliceB)")]
+    [DataRow(0, "runtime.panicBounds64 runtime.panicBounds", DisplayName = "array index")]
+    [DataRow(1, "runtime.panicBounds64 runtime.panicBounds", DisplayName = "string index")]
+    [DataRow(2, "runtime.mapassign_faststr", DisplayName = "nil map write")]
+    [DataRow(3, "runtime.closechan", DisplayName = "close of a closed channel")]
+    [DataRow(4, "runtime.panicdottypeE", DisplayName = "failed type assertion")]
+    [DataRow(5, "runtime.panicBounds64 runtime.panicBounds", DisplayName = "slice bounds")]
+    public void ARuntimeErrorNamesTheFunctionThatRaisesIt(int which, string raisers) =>
+        CollectionAssert.AreEqual(new List<string>(["runtime.gopanic", .. raisers.Split(' '), Pkg + "runtimeErrorShape"]),
+            Below(Run(() => panicframesprobe_package.runtimeErrorShape(which)), "runtimeErrorShape"));
+
+    // A runtime error raised through a runtime frame that is not modelled splices nothing: a missing list, never a wrong one.
+    [DataTestMethod]
+    [DataRow(6, DisplayName = "a nil map with a struct key (mapassign or a fast path)")]
+    [DataRow(7, DisplayName = "an unhashable key (nilinterhash)")]
     public void AnUnmodelledRuntimeErrorSplicesNothing(int which) =>
         AssertNoSplice(Run(() => panicframesprobe_package.runtimeErrorShape(which)), "runtimeErrorShape");
 

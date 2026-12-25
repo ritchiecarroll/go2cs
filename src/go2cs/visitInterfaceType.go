@@ -32,6 +32,12 @@ const TypeT = ShadowVarMarker + "T"
 
 // Handles interface types in context of a TypeSpec
 func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType types.Type, name string, doc *ast.CommentGroup, lifted bool, target *strings.Builder) (interfaceTypeName string) {
+	// A lift can arrive with an empty name, as a struct's can (visitStructType): the operand of a built-in, `make(chan
+	// interface{ Close() error })`, is the argument of a parameter without one. It declared `partial interface  {`.
+	if lifted && name == "" {
+		name = "type"
+	}
+
 	// Consume any pending publicized-type access modifier — an unexported interface used in an
 	// exported signature (e.g. testing's `func MainStart(deps testDeps, …)`) is recorded by the
 	// accessibility pre-pass and must emit `public` or it defaults to `internal` and is less
@@ -219,7 +225,7 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 		if signatureType := v.getType(interfaceType, false); signatureType != nil && len(capturedTypeParams) == 0 && !declaresTypeParams(identType) && !witnessLift {
 			signature := liftSignature(signatureType)
 			existing := lookupDynamicTypeName(signature)
-			admissible := existing != "" && (v.inFunction || !liftNameNeedsPublicType(name) || liftDeclaredPublic(existing))
+			admissible := existing != "" && (v.inFunction || !liftNameNeedsPublicType(name) || liftDeclaredPublic(existing) || noPublicMemberNames(signatureType))
 
 			// The PRODUCTION-registry arm carries an accessibility question the same-pass arm above
 			// cannot have: its candidate may live in ANOTHER assembly, and this arm emits no
@@ -332,6 +338,7 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 
 		if t := v.getType(interfaceType, false); t != nil && shared {
 			registerDynamicTypeName(liftSignature(t), interfaceTypeName)
+			access = publicMemberLiftAccess(t, interfaceTypeName, access)
 			recordLiftDeclaredPublic(interfaceTypeName, access)
 		}
 	} else {

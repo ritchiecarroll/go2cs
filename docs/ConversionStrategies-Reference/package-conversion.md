@@ -465,6 +465,17 @@ the symbol genuinely exists nowhere. <!-- history: the substitution once applied
 1.24 crypto/x509/internal/macos was `package macOS`, darwin-exclusive, and its importers emitted macos_package against a
 declared macOS_package (CS0234) until darwin was first built; Go 1.26 renamed the package macos. -->
 
+A path element that starts with a digit takes an underscore in front, on both sides: `github.com/42wim/httpsig` declares
+`namespace go.github.com._42wim;`, `9fans.net/go/acme` stands below `go._9fans.net`, and a directory `7z` that holds
+`package sevenz` is `…._7z.sevenz_package`. Go allows such an element and a C# namespace level cannot start with a digit.
+A digit after a dot inside one element joins the part before it instead, as `v1_0_0` above. The import path itself stays as Go has
+it, in `[GoPackage]`'s `ImportPath` and so in what `reflect`'s `PkgPath` and `%T` print. The rule is
+`joinDigitLeadingParts`; the `DigitPathElement` row builds each form.
+
+A directory with the name of a **predeclared Go type** and a package below it takes the Δ marker, as one named like a golib
+type (`slice/`) does: `error/code` is in `namespace go.<module>.Δerror`. A namespace `error` would hide the type from every
+package beside the directory (CS0118). Guarded by `PredeclaredNameFolder` (`error`, `string` and `map`).
+
 Censused across `windows`, `linux` and `darwin` at Go 1.26.10 (`go list std`, 2026-10-22), the standard-library paths whose package name differs from their tail are:
 
 | Import path | Package | Targets | Disposition |
@@ -1055,6 +1066,15 @@ When a package imports another and uses its exported surface, the converter must
 
 Resolving *where* an imported package lives is **module-aware**: the standard library is found under `GOROOT` and mapped to `$(go2csPath)core/<pkg>`, but a **local/user module** (reached via a `go.mod` `replace`, or simply co-located in the same module tree) is invisible to the legacy `go/build` GOPATH resolver. The converter therefore falls back to the dependency directory captured from the module-aware `go/packages` load, treats that package's converted output as **in-place** (co-located with its Go source), and emits a `ProjectReference` **relative to the referencing project** (e.g. `../barlib/barlib.csproj`) so the generated `.csproj` is portable. This is what makes "import a sibling package and use it" compile as separate assemblies.
 
+**A module that a `replace` or the `vendor` folder supplies is named by the path it is required by.** traefik writes
+`replace github.com/gorilla/mux => github.com/containous/mux`, and the fork's own `go.mod` says `module github.com/containous/mux`.
+Go never reads that line: every importer and the go command call the package `github.com/gorilla/mux`. A package in the main module's
+`vendor` folder has no `go.mod` above it but the main module's. With `-recurse` the converter takes the name and the version from the
+main module's selection (`suppliedModules`), so the namespace, the project, the import path and the recorded source paths are those of
+the same package in the module cache. It also loads such a package from the main module, as it loads one in the module cache: Go ignores
+the `replace` lines of a dependency and takes every version from the main module. (Guarded by `TestRecurseReplacedModules` and
+`TestRecurseVendorFolder`.)
+
 **Exported type aliases cross packages.** A package-level Go type alias that is exported — `type Temperature = Celsius` — is recorded in that package's `package_info.cs` as an assembly attribute in its `<ExportedTypeAliases>` block:
 
 <!-- source: src/tests/Behavioral/CrossPkgLib/package_info.cs:32-35 -->
@@ -1264,6 +1284,23 @@ var red = Ꮡc;
 
 `url := *req.URL; req.URL = &url` in a file that imports `net` and `net/http` is the everyday case. The typed literal
 of a named constant type and the element type of an indexed address follow the same rule (`scopeCheckedCSTypeName`).
+
+A namespace nearer than the root captures a leading segment in the same way. The packages of `sigs.k8s.io` are in
+`go.sigs.k8s.io`, so there `k8s.io.client_go` begins at `go.sigs.k8s` (CS0234). The type in a box, and the type
+arguments of an embedded generic type, its witnesses among them, are written from the root there too:
+
+```go
+type gateways struct {
+	*gentype.ClientWithList[*Gateway, *GatewayList]
+	gentype.Pair[string, gentype.Pair[int, bool]]
+}
+```
+<!-- source: src/tests/Behavioral/NearerNamespaceRoot/sigs/NearerNamespaceRoot/typed/typed.cs:31-31 -->
+```csharp
+/*embed*/ public go.NearerNamespaceRoot.gentype_package.Pair<@string, go.NearerNamespaceRoot.gentype_package.Pair<nint, bool>> Pair;
+```
+
+(Guarded by `NearerNamespaceRoot`: a package below a second directory of its module's name.)
 
 The same collision detection must see GOROOT-VENDORED namespaces. `visitImportSpec` resolves a GOROOT package's
 `golang.org/x/…` import to its on-disk `vendor/…` path (and namespace) when the importing file lives under GOROOT, so

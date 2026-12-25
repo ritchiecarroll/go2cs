@@ -106,6 +106,7 @@ func resetLoadScopedCaches() {
 	declaredInterfacesLock.Unlock()
 
 	packageClassMethodTypes.Clear()
+	structDeclaringTypes.Clear()
 
 	// A site warned GO2CS2028 is named by its position, which one load's conversion never meets twice across roots.
 	funcValueIdentityWarned.Clear()
@@ -1319,6 +1320,13 @@ func bodyUsesReceiverAsPointerValue(body *ast.BlockStmt, recvName string, info *
 					found = true
 					return false
 				}
+			}
+		case *ast.UnaryExpr:
+			// `&*r` is the receiver itself after a nil check, in any position: a value-ref receiver has no box to check
+			// (`r.nilcheck()`, CS0411).
+			if star, ok := ast.Unparen(n.X).(*ast.StarExpr); ok && n.Op == token.AND && isReceiver(ast.Unparen(star.X)) {
+				found = true
+				return false
 			}
 		case *ast.BinaryExpr:
 			if n.Op == token.EQL || n.Op == token.NEQ {

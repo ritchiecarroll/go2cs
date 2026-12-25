@@ -246,9 +246,6 @@ namespace go;
         if (t is null)
             return Invalid;
 
-        if (TryAdapterWrappedType(t, out Type? adapterWrapped, out bool adapterPointerSourced))
-            return adapterPointerSourced ? Pointer : KindOf(adapterWrapped);
-
         // Fast, exact matches for the built-in Go scalar representations.
         if (t == typeof(bool)) return Bool;
         if (t == typeof(nint)) return Int;                 // Go int
@@ -282,6 +279,19 @@ namespace go;
         // inter-argument spacing depends on it).
         if (t == typeof(string)) return String;
         if (t == typeof(uintptr)) return Uintptr;
+
+        return s_kinds.GetOrAdd(t, static type => kindOfUncached(type));
+    }
+
+    // The kind of every type KindOf's exact matches do not answer, asked once per type: it is a fact of the type's own
+    // attributes, constructors and interfaces, which cannot change (ElementType's remarks). Each answer below is one more
+    // test, and a struct meets them all: reflectlite.TypeOf asks several times a call, on the path of every errors.Is.
+    private static readonly ConcurrentDictionary<Type, int> s_kinds = new();
+
+    private static int kindOfUncached(Type t)
+    {
+        if (TryAdapterWrappedType(t, out Type? adapterWrapped, out bool adapterPointerSourced))
+            return adapterPointerSourced ? Pointer : KindOf(adapterWrapped);
 
         // A named numeric / string wrapper carries its underlying kind in [GoType("num:<kind>")] or
         // [GoType("@string")]; report the underlying kind (Name() recovers the name elsewhere).

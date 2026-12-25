@@ -13,6 +13,7 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
+	"maps"
 	"strings"
 )
 
@@ -78,6 +79,10 @@ type operandOrderWalk struct {
 	spreads     map[ast.Expr]bool
 	conditional map[ast.Expr]bool
 
+	// whole, when set, keeps each opened unit a unit: its events show, without its reads, and run with it unless a spread
+	// it holds follows them (runsWithUnit). The walk of a statement that a read orders is one, since the unit moves there.
+	whole map[ast.Expr]bool
+
 	// early holds the callees read at their place among the calls (earlyCallee), until the walk reaches them.
 	early map[ast.Expr]bool
 }
@@ -107,6 +112,38 @@ func (w *operandOrderWalk) holdsSpread(expr ast.Expr) bool {
 	})
 
 	return found
+}
+
+// hasSpreadAfter reports whether one of the walk's spreads stands after expr in the statement.
+func (w *operandOrderWalk) hasSpreadAfter(expr ast.Expr) bool {
+	for spread := range w.spreads {
+		if spread.Pos() >= expr.End() {
+			return true
+		}
+	}
+
+	return false
+}
+
+// walkWhole visits the operands of an ordered unit that holds a spread and records the unit, a call: visit's events are
+// inside it. What the unit reads it reads at its own place, as gc evaluates it, so its reads order nothing in the statement.
+func (w *operandOrderWalk) walkWhole(unit ast.Expr, visit func()) {
+	first := len(w.events)
+	w.stack = append(w.stack, unit)
+	visit()
+	w.stack = w.stack[:len(w.stack)-1]
+
+	kept := w.events[:first]
+
+	for _, event := range w.events[first:] {
+		if event.kind != operandOrderRead {
+			kept = append(kept, event)
+		}
+	}
+
+	w.events = kept
+	w.whole[unit] = true
+	w.record(unit, operandOrderCall)
 }
 
 func (w *operandOrderWalk) record(node ast.Expr, kind operandOrderKind) {
@@ -210,24 +247,34 @@ func (w *operandOrderWalk) walk(expr ast.Expr) {
 			// literal is one ordered unit: a call when it holds one, like && and ||, and otherwise an early form when it
 			// reads an operand a call can write. Either way it moves whole.
 			if operandHoldsCall(v, e) {
-				if !w.holdsSpread(e) {
-					if v.mapEntryMisordered(e) {
-						w.walkMapEntries(e)
-					} else {
-						w.walkUnit(e, operandOrderCall, nil)
-					}
+				spread := w.holdsSpread(e)
 
+				if (!spread || w.whole != nil) && v.mapEntryMisordered(e) {
+					w.walkMapEntries(e)
+					return
+				}
+
+				if !spread {
+					w.walkUnit(e, operandOrderCall, nil)
 					return
 				}
 
 				// Opened for a spread: the elements are ordinary events, in place, so what precedes the spread moves.
-				for _, elt := range e.Elts {
-					if kv, ok := elt.(*ast.KeyValueExpr); ok {
-						w.walk(kv.Key)
-						w.walk(kv.Value)
-					} else {
-						w.walk(elt)
+				elements := func() {
+					for _, elt := range e.Elts {
+						if kv, ok := elt.(*ast.KeyValueExpr); ok {
+							w.walk(kv.Key)
+							w.walk(kv.Value)
+						} else {
+							w.walk(elt)
+						}
 					}
+				}
+
+				if w.whole != nil {
+					w.walkWhole(e, elements)
+				} else {
+					elements()
 				}
 
 				return
@@ -289,18 +336,33 @@ func (w *operandOrderWalk) walk(expr ast.Expr) {
 				}
 
 				// Opened for a spread in its left operand, which always runs: the left operand's events are the
-				// statement's, and the right operand is one conditional unit after them.
-				w.walk(e.X)
+				// statement's, and the right operand is one conditional unit after them. With another spread further
+				// on, the right operand has to run ahead of that one, and only as part of the whole: the && or || stays a
+				// unit, and what Go runs before the spread it holds moves out of it (runsWithUnit).
+				operands := func() {
+					w.walk(e.X)
 
-				if operandHoldsCall(v, e.Y) {
-					if w.conditional == nil {
-						w.conditional = map[ast.Expr]bool{}
+					if operandHoldsCall(v, e.Y) {
+						if w.conditional == nil {
+							w.conditional = map[ast.Expr]bool{}
+						}
+
+						w.conditional[e.Y] = true
+						w.walkUnit(e.Y, operandOrderCall, nil)
+					} else {
+						w.walk(e.Y)
 					}
+				}
 
-					w.conditional[e.Y] = true
-					w.walkUnit(e.Y, operandOrderCall, nil)
+				if w.whole != nil {
+					w.walkWhole(e, operands)
+				} else if w.hasSpreadAfter(e) {
+					w.stack = append(w.stack, e)
+					operands()
+					w.stack = w.stack[:len(w.stack)-1]
+					w.record(e, operandOrderCall)
 				} else {
-					w.walk(e.Y)
+					operands()
 				}
 
 				return
@@ -584,6 +646,20 @@ func (v *Visitor) operandMapIndexByBytes(expr *ast.IndexExpr) bool {
 	}
 
 	return v.operandKeyFromBytes(expr.Index)
+}
+
+// walkUpdated visits the target of `x op= y` or `x++`, which the statement reads and stores. gc marks a map element there as
+// assigned, so its key string(b) is an ordinary operand and not the lookup it reads in place: that lookup was an early form,
+// and `m[string(b)] += f(g())` added to the temp it moved to and stored nothing.
+func (w *operandOrderWalk) walkUpdated(expr ast.Expr) {
+	if index, isIndex := ast.Unparen(expr).(*ast.IndexExpr); isIndex && w.v.operandMapIndexByBytes(index) {
+		w.walk(index.X)
+		w.walkMapKey(types.Unalias(w.v.getExprType(index.X)).Underlying().(*types.Map), index.Index)
+		w.read(index)
+		return
+	}
+
+	w.walk(expr)
 }
 
 // walkStore visits the left side of an assignment: what it evaluates to find the place it stores into.
@@ -1152,7 +1228,7 @@ func (v *Visitor) operandOrderPlan(stores []ast.Expr, readStores bool, exprs []a
 
 		for _, store := range stores {
 			if readStores {
-				walk.walk(store)
+				walk.walkUpdated(store)
 			} else {
 				walk.walkStore(store)
 			}
@@ -1171,12 +1247,23 @@ func (v *Visitor) operandOrderPlan(stores []ast.Expr, readStores bool, exprs []a
 
 	copies := v.methodValueCopies(append(append([]ast.Expr{}, stores...), exprs...), v.operandOrderAssigns)
 
-	walk := walkAll(&operandOrderWalk{v: v, copies: copies})
+	// A go or defer statement's own callee is no method value: the statement passes the receiver itself, beside its
+	// arguments, so the calls in `defer mk().show(f(g()))` are the statement's and move ahead of the spread as any other.
+	// A receiver that runs nothing keeps its reads, which gc makes after the calls.
+	if call != nil {
+		if selector, isSelector := ast.Unparen(call.Fun).(*ast.SelectorExpr); isSelector && copies[selector] && operandHoldsCall(v, selector.X) {
+			delete(copies, selector)
+		}
+	}
+
+	spreads := v.spreadSources(append(append([]ast.Expr{}, stores...), exprs...))
+
+	walk := walkAll(&operandOrderWalk{v: v, spreads: spreads, whole: map[ast.Expr]bool{}, copies: copies})
 
 	// A call must move when a read evaluated before it can see its write: a read whose every enclosing unit also
 	// encloses the call. A read inside an earlier call or early form is evaluated when that unit runs, before the call
 	// in either order, and a read inside the call itself is its own operand.
-	last := -1
+	last, previous := -1, -1
 
 	for i, event := range walk.events {
 		if event.kind != operandOrderCall || event.node == root {
@@ -1186,7 +1273,7 @@ func (v *Visitor) operandOrderPlan(stores []ast.Expr, readStores bool, exprs []a
 		for _, earlier := range walk.events[:i] {
 			if earlier.kind == operandOrderRead && (readTriggers || earlier.receiverRead) &&
 				operandAncestorsWithin(earlier.ancestors, event.ancestors) {
-				last = i
+				previous, last = last, i
 				break
 			}
 		}
@@ -1208,7 +1295,7 @@ func (v *Visitor) operandOrderPlan(stores []ast.Expr, readStores bool, exprs []a
 	//
 	// A read that moves a call after a spread keeps the spread among the hoists, as before: beginOperandOrder then keeps
 	// C#'s order for the whole statement (a named limit, docs/DESIGN-operand-order.md).
-	sources := v.spreadSources(append(append([]ast.Expr{}, stores...), exprs...))
+	sources := maps.Clone(spreads)
 
 	// A method value's receiver copy is declared ahead of the statement too (methodValueCopies), so what Go runs before
 	// the method value moves ahead of it the same way: `use(h(), mk().Get)` runs h, then mk.
@@ -1232,21 +1319,31 @@ func (v *Visitor) operandOrderPlan(stores []ast.Expr, readStores bool, exprs []a
 		}
 	}
 
+	// The last call a read moves can be a spread itself, whose results no temp can hold. The call that takes them is the
+	// next event and runs next, so it moves as well, with the spread written ahead of it (dropHeldSpreads). Only where
+	// that changes anything: with no other call before the spread and no spread after it, the spread's own place is Go's.
+	// Where the call is the statement's own, or its one expression, nothing follows it: it stays, the spread with it.
+	if last >= 0 && last+1 < len(walk.events) && spreads[walk.events[last].node] {
+		spread, holder := walk.events[last].node, walk.events[last+1].node
+		isWhole := holder == root || len(exprs) == 1 && ast.Unparen(exprs[0]) == holder
+		hasOthers := false
+
+		for i, event := range walk.events {
+			hasOthers = hasOthers || i < last && event.kind != operandOrderRead && !event.ancestors[spread] || i > last && sources[event.node]
+		}
+
+		if isWhole {
+			last = previous
+		} else if hasOthers && walk.events[last].ancestors[holder] {
+			last++
+		}
+	}
+
 	// A receiver copy among the calls a read moves stays a source: it is declared after every hoist in either case,
-	// so the calls the read moves land ahead of it (methodValueCopies).
+	// so the calls the read moves land ahead of it (methodValueCopies). So does a later spread: what Go runs before it moves.
 	for _, event := range walk.events[:last+1] {
-		if sources[event.node] && !copies[event.node] {
-			sources = nil
-
-			for copied := range copies {
-				if sources == nil {
-					sources = map[ast.Expr]bool{}
-				}
-
-				sources[copied] = true
-			}
-
-			break
+		if !copies[event.node] {
+			delete(sources, event.node)
 		}
 	}
 
@@ -1277,7 +1374,13 @@ func (v *Visitor) operandOrderPlan(stores []ast.Expr, readStores bool, exprs []a
 			continue
 		}
 
-		if i > readLast && (operandEnclosedBy(event.ancestors, spreadMoved) || operandEnclosedBy(event.ancestors, sources)) {
+		// Inside a map literal or an && or || that moves, only what Go runs before a spread moves on its own, and the
+		// spread is written with the unit.
+		if runsWithUnit(walk.events, i, walk.whole, spreads) || spreads[event.node] && operandEnclosedBy(event.ancestors, walk.whole) {
+			continue
+		}
+
+		if i > readLast && (runsWithUnit(walk.events, i, spreadMoved, spreads) || runsWithUnit(walk.events, i, sources, spreads)) {
 			continue
 		}
 
@@ -1328,12 +1431,12 @@ func (v *Visitor) spreadOrderPlan(walk *operandOrderWalk, sources map[ast.Expr]b
 		}
 	}
 
-	for _, event := range walk.events[:last+1] {
+	for i, event := range walk.events[:last+1] {
 		if event.kind == operandOrderRead || sources[event.node] {
 			continue
 		}
 
-		if operandEnclosedBy(event.ancestors, moved) || operandEnclosedBy(event.ancestors, sources) {
+		if runsWithUnit(walk.events, i, moved, sources) || runsWithUnit(walk.events, i, sources, sources) {
 			continue
 		}
 
@@ -1359,6 +1462,14 @@ func operandOrderCovers(v *Visitor, events []operandOrderEvent, hoists []ast.Exp
 
 	for _, event := range events {
 		seen[event.node] = true
+	}
+
+	// gc reads the key of `m[string(b)]` in place for a lookup alone. A store's is an ordinary operand (walkStore records
+	// what it runs), and no map element is a place inside another, so only a whole target is one.
+	for _, store := range stores {
+		if index, isIndex := ast.Unparen(store).(*ast.IndexExpr); isIndex {
+			seen[index] = true
+		}
 	}
 
 	lastHoist := hoists[len(hoists)-1]
@@ -1421,6 +1532,36 @@ func operandOrderCovers(v *Visitor, events []operandOrderEvent, hoists []ast.Exp
 	return covered
 }
 
+// runsWithUnit reports whether the event at index runs in Go's order when one of the moved units that hold it runs. A unit
+// that holds a spread after the event is not such a one: rendered as a temp, it writes the spread's results ahead of itself,
+// so `k(h(), f(g()))` ran g before h. The event then moves on its own, ahead of the unit.
+func runsWithUnit(events []operandOrderEvent, index int, moved, sources map[ast.Expr]bool) bool {
+	for unit := range events[index].ancestors {
+		if !moved[unit] {
+			continue
+		}
+
+		split := false
+
+		for _, later := range events[index+1:] {
+			if later.node == unit {
+				break
+			}
+
+			if sources[later.node] && later.ancestors[unit] {
+				split = true
+				break
+			}
+		}
+
+		if !split {
+			return true
+		}
+	}
+
+	return false
+}
+
 // operandEnclosedBy reports whether one of ancestors is in units.
 func operandEnclosedBy(ancestors, units map[ast.Expr]bool) bool {
 	for ancestor := range ancestors {
@@ -1451,6 +1592,14 @@ func (v *Visitor) beginOperandOrder(stores []ast.Expr, readStores bool, exprs ..
 		return func() {}
 	}
 
+	// A go or defer statement whose own call takes a spread hands the thunk the tuple as one value, so a temp can hold it:
+	// `defer ss[i()].two(g())` reads the receiver after g.
+	var wholeTuple ast.Expr
+
+	if call := v.operandOrderCall; call != nil && v.multiValueSpreadArity(call) >= 2 {
+		wholeTuple = ast.Unparen(call.Args[0])
+	}
+
 	hoists := v.operandOrderHoists(stores, readStores, exprs)
 
 	if len(hoists) == 0 {
@@ -1460,7 +1609,7 @@ func (v *Visitor) beginOperandOrder(stores []ast.Expr, readStores bool, exprs ..
 	hoists = v.dropHeldSpreads(hoists)
 
 	for _, hoist := range hoists {
-		if _, isTuple := v.getExprType(hoist).(*types.Tuple); isTuple {
+		if _, isTuple := v.getExprType(hoist).(*types.Tuple); isTuple && hoist != wholeTuple {
 			return func() {}
 		}
 	}
@@ -1529,6 +1678,12 @@ func (v *Visitor) hoistOperand(sink *strings.Builder, hoist ast.Expr, trailingNe
 	// its condition spilled (visitForStmt).
 	name := v.getTempVarName("eval")
 	v.operandHoistCount++
+
+	if v.spanOperandTemps == nil {
+		v.spanOperandTemps = map[string]bool{}
+	}
+
+	v.spanOperandTemps[name] = isSlicedU8StringLiteral(hoist, rendered)
 
 	// One leading newline per prelude: a hoist rendered after another (its argument) must not leave a blank line.
 	if pending := sink.String(); pending == "" || !strings.HasSuffix(pending, v.newline) {
@@ -1980,6 +2135,31 @@ func (v *Visitor) convShortCircuitOperand(operand ast.Expr, contexts []ExprConte
 	}
 
 	return "(" + prefix.String() + rendered + ")"
+}
+
+// guardedBoolDeref returns the right operand of an && or || so that C# reads it only when the left operand lets it.
+// The C# compiler writes `a && b` as `a & b` when b is a plain local or parameter, and does so for a ref local too, so
+// `Ꮡp != nil && p` with `ref var p = ref Ꮡp.DerefOrNull()` read a nil p: `p != nil && *p` panicked (esbuild's
+// lowerFunction). Only the bare name has that treatment: `p == true` is read behind the left operand. A named bool is a
+// struct, which its conversion reads there already.
+func (v *Visitor) guardedBoolDeref(operand ast.Expr, rendered string) string {
+	starExpr, isDeref := ast.Unparen(operand).(*ast.StarExpr)
+
+	if !isDeref || !types.Identical(v.getExprType(starExpr), types.Typ[types.Bool]) {
+		return rendered
+	}
+
+	name := strings.TrimSpace(rendered)
+
+	for strings.HasPrefix(name, "(") && strings.HasSuffix(name, ")") {
+		name = strings.TrimSpace(name[1 : len(name)-1])
+	}
+
+	if strings.ContainsFunc(strings.TrimPrefix(name, "@"), func(r rune) bool { return !isIdentifierRune(r) }) {
+		return rendered
+	}
+
+	return name + " == true"
 }
 
 // spreadOrderHoists returns what must move ahead of the spreads of expr for Go's order (operandOrderPlan with only the

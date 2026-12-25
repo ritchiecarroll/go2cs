@@ -38,11 +38,216 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoForeignPromotion(typeof(go.DynamicInterfaceKeywordMethod.wide_package.Door), "lock")]
+[assembly: GoForeignPromotion(typeof(mine), "lock", "Gate")]
+[assembly: GoForeignPromotion(typeof(mineWide), "lock", "Wide")]
+[assembly: GoForeignPromotion(typeof(mineWide), "seal", "Wide")]
+[assembly: GoForeignPromotion(typeof(overBeside), "base", "Tag")]
+[assembly: GoForeignPromotion(typeof(overDoor), "lock", "Door")]
+[assembly: GoForeignPromotion(typeof(overDoorPointer), "lock", "Door")]
+[assembly: GoForeignPromotion(typeof(overFarLock), "lock", "Far.Holds.Gate")]
+[assembly: GoForeignPromotion(typeof(overKnob), "lock", "Knob", PointerReceiver = true)]
+[assembly: GoForeignPromotion(typeof(overNamed), "lock", "Holds.Gate")]
+[assembly: GoForeignPromotion(typeof(wideUnsealed), "lock", "HoldsLocker.Locker")]
+[assembly: GoForeignPromotion(typeof(wideUnsealed), "seal", "Unsealed")]
+[assembly: GoImplement(typeof(apartGeneric<>), typeof(go.DynamicInterfaceKeywordMethod.wide_package.Locker), Promoted = true)]
+[assembly: GoImplement(typeof(apartGeneric<>), typeof(go.DynamicInterfaceKeywordMethod.wide_package.Titler), Promoted = true)]
+[assembly: GoImplement(typeof(genericCloser<>), typeof(closer), Promoted = true)]
+[assembly: GoImplement(typeof(genericGate<>), typeof(go.DynamicInterfaceKeywordMethod.lib_package.Gate), Promoted = true)]
+[assembly: GoImplement(typeof(genericTwo<>), typeof(onlySealed), Promoted = true)]
+[assembly: GoImplement(typeof(overFarGeneric<>), typeof(go.DynamicInterfaceKeywordMethod.lib_package.Gate), Promoted = true)]
+[assembly: GoImplement<apart, go.DynamicInterfaceKeywordMethod.wide_package.Gate>(Pointer = true)]
+[assembly: GoImplement<apart, go.DynamicInterfaceKeywordMethod.wide_package.Locker>(Promoted = true)]
+[assembly: GoImplement<apart, go.DynamicInterfaceKeywordMethod.wide_package.Titler>(Promoted = true)]
+[assembly: GoImplement<apart, onlyGate>(Pointer = true)]
+[assembly: GoImplement<apart, onlyGate>]
+[assembly: GoImplement<apartGeneric<nint>, go.DynamicInterfaceKeywordMethod.wide_package.Gate>(Pointer = true)]
+[assembly: GoImplement<apartGeneric<nint>, go.DynamicInterfaceKeywordMethod.wide_package.Gate>]
+[assembly: GoImplement<apartMore, go.DynamicInterfaceKeywordMethod.wide_package.Gate>(Pointer = true)]
+[assembly: GoImplement<apartMore, go.DynamicInterfaceKeywordMethod.wide_package.Locker>(Promoted = true)]
+[assembly: GoImplement<apartMore, go.DynamicInterfaceKeywordMethod.wide_package.Titler>(Promoted = true)]
+[assembly: GoImplement<apartMore, onlyGate>(Pointer = true)]
+[assembly: GoImplement<apartMore, onlyGate>]
+[assembly: GoImplement<apartNamed, go.DynamicInterfaceKeywordMethod.wide_package.Gate>(Pointer = true)]
+[assembly: GoImplement<apartNamed, go.DynamicInterfaceKeywordMethod.wide_package.Locker>(Promoted = true)]
+[assembly: GoImplement<apartNamed, go.DynamicInterfaceKeywordMethod.wide_package.Titler>(Promoted = true)]
+[assembly: GoImplement<apartNamed, onlyGate>(Pointer = true)]
+[assembly: GoImplement<apartNamed, onlyGate>]
+[assembly: GoImplement<apartOwn, go.DynamicInterfaceKeywordMethod.wide_package.Gate>(Pointer = true)]
+[assembly: GoImplement<apartOwn, go.DynamicInterfaceKeywordMethod.wide_package.Locker>(Promoted = true)]
+[assembly: GoImplement<apartOwn, onlyGate>(Pointer = true)]
+[assembly: GoImplement<apartOwn, onlyGate>]
+[assembly: GoImplement<apartPointers, go.DynamicInterfaceKeywordMethod.wide_package.Gate>(Pointer = true)]
+[assembly: GoImplement<apartPointers, go.DynamicInterfaceKeywordMethod.wide_package.Locker>(Promoted = true)]
+[assembly: GoImplement<apartPointers, go.DynamicInterfaceKeywordMethod.wide_package.Titler>(Promoted = true)]
+[assembly: GoImplement<apartPointers, onlyGate>(Pointer = true)]
+[assembly: GoImplement<apartPointers, onlyGate>]
+[assembly: GoImplement<belowCloser, closer>(Promoted = true)]
+[assembly: GoImplement<belowCloser, nameSealed>(Pointer = true)]
+[assembly: GoImplement<belowCloser, nameSealed>]
+[assembly: GoImplement<belowGeneric, closer>(Promoted = true)]
+[assembly: GoImplement<belowGeneric, nameSealed>(Pointer = true)]
+[assembly: GoImplement<belowGeneric, nameSealed>]
+[assembly: GoImplement<belowPointer, closer>(Promoted = true)]
+[assembly: GoImplement<belowPointer, nameSealed>(Pointer = true)]
+[assembly: GoImplement<belowPointer, nameSealed>]
+[assembly: GoImplement<door, closer>]
+[assembly: GoImplement<door, onlySealed>]
+[assembly: GoImplement<gateBeside, go.DynamicInterfaceKeywordMethod.wide_package.Gate>(Pointer = true)]
+[assembly: GoImplement<gateBeside, go.DynamicInterfaceKeywordMethod.wide_package.Gate>(Promoted = true)]
+[assembly: GoImplement<gateBeside, onlyGate>(Pointer = true)]
+[assembly: GoImplement<gateBeside, onlyGate>]
+[assembly: GoImplement<genericCloser<@string>, nameSealed>(Pointer = true)]
+[assembly: GoImplement<genericCloser<nint>, nameSealed>(Pointer = true)]
+[assembly: GoImplement<genericCloser<nint>, nameSealed>]
+[assembly: GoImplement<genericGate<nint>, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Pointer = true)]
+[assembly: GoImplement<genericGate<nint>, go.DynamicInterfaceKeywordMethod.lib_package.Gate>]
+[assembly: GoImplement<genericTwo<@string>, nameSealed>(Pointer = true)]
+[assembly: GoImplement<genericTwo<nint>, nameSealed>]
+[assembly: GoImplement<go.DynamicInterfaceKeywordMethod.wide_package.Door, go.DynamicInterfaceKeywordMethod.wide_package.Gate>]
+[assembly: GoImplement<go.DynamicInterfaceKeywordMethod.wide_package.Door, onlyGate>]
 [assembly: GoImplement<harness, TB>]
+[assembly: GoImplement<holdsCloser, closer>(Promoted = true)]
+[assembly: GoImplement<holdsCloser, nameSealed>(Pointer = true)]
+[assembly: GoImplement<holdsCloser, nameSealed>]
+[assembly: GoImplement<holdsOnly, onlySealed>(Promoted = true)]
+[assembly: GoImplement<mine, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Pointer = true)]
+[assembly: GoImplement<mine, go.DynamicInterfaceKeywordMethod.lib_package.Gate>]
+[assembly: GoImplement<mineWide, go.DynamicInterfaceKeywordMethod.wide_package.Gate>(Pointer = true)]
+[assembly: GoImplement<mineWide, go.DynamicInterfaceKeywordMethod.wide_package.Locker>(Pointer = true)]
+[assembly: GoImplement<mineWide, go.DynamicInterfaceKeywordMethod.wide_package.Locker>]
+[assembly: GoImplement<mineWide, go.DynamicInterfaceKeywordMethod.wide_package.Sealer>(Pointer = true)]
+[assembly: GoImplement<mineWide, go.DynamicInterfaceKeywordMethod.wide_package.Sealer>]
+[assembly: GoImplement<mineWide, go.DynamicInterfaceKeywordMethod.wide_package.Wide>(Pointer = true)]
+[assembly: GoImplement<mineWide, go.DynamicInterfaceKeywordMethod.wide_package.Wide>]
+[assembly: GoImplement<mineWide, onlyGate>(Pointer = true)]
+[assembly: GoImplement<mineWide, onlyGate>]
+[assembly: GoImplement<onlyBeside, go.DynamicInterfaceKeywordMethod.wide_package.Gate>(Pointer = true)]
+[assembly: GoImplement<onlyBeside, onlyGate>(Pointer = true)]
+[assembly: GoImplement<onlyBeside, onlyGate>(Promoted = true)]
+[assembly: GoImplement<onlyBeside, onlyGate>]
+[assembly: GoImplement<overApart, go.DynamicInterfaceKeywordMethod.wide_package.Gate>(Pointer = true)]
+[assembly: GoImplement<overApart, go.DynamicInterfaceKeywordMethod.wide_package.Locker>(Promoted = true)]
+[assembly: GoImplement<overApart, go.DynamicInterfaceKeywordMethod.wide_package.Titler>(Promoted = true)]
+[assembly: GoImplement<overApart, onlyGate>(Pointer = true)]
+[assembly: GoImplement<overApart, onlyGate>]
+[assembly: GoImplement<overBelow, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Pointer = true)]
+[assembly: GoImplement<overBelow, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Promoted = true)]
+[assembly: GoImplement<overBelow, go.DynamicInterfaceKeywordMethod.lib_package.Gate>]
+[assembly: GoImplement<overBelowPointer, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Pointer = true)]
+[assembly: GoImplement<overBelowPointer, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Promoted = true)]
+[assembly: GoImplement<overBelowPointer, go.DynamicInterfaceKeywordMethod.lib_package.Gate>]
+[assembly: GoImplement<overBeside, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Pointer = true)]
+[assembly: GoImplement<overBeside, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Promoted = true)]
+[assembly: GoImplement<overBeside, go.DynamicInterfaceKeywordMethod.lib_package.Gate>]
+[assembly: GoImplement<overBeside, go.DynamicInterfaceKeywordMethod.lib_package.Mark>(Pointer = true)]
+[assembly: GoImplement<overBeside, go.DynamicInterfaceKeywordMethod.lib_package.Mark>]
+[assembly: GoImplement<overBoth, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Pointer = true)]
+[assembly: GoImplement<overBoth, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Promoted = true)]
+[assembly: GoImplement<overBoth, go.DynamicInterfaceKeywordMethod.lib_package.Gate>]
+[assembly: GoImplement<overBoth, go.DynamicInterfaceKeywordMethod.lib_package.Mark>(Promoted = true)]
+[assembly: GoImplement<overDoor, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Pointer = true)]
+[assembly: GoImplement<overDoor, go.DynamicInterfaceKeywordMethod.lib_package.Gate>]
+[assembly: GoImplement<overDoorPointer, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Pointer = true)]
+[assembly: GoImplement<overDoorPointer, go.DynamicInterfaceKeywordMethod.lib_package.Gate>]
+[assembly: GoImplement<overFar, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Pointer = true)]
+[assembly: GoImplement<overFar, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Promoted = true)]
+[assembly: GoImplement<overFar, go.DynamicInterfaceKeywordMethod.lib_package.Gate>]
+[assembly: GoImplement<overFarDefined, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Pointer = true)]
+[assembly: GoImplement<overFarDefined, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Promoted = true)]
+[assembly: GoImplement<overFarDefined, go.DynamicInterfaceKeywordMethod.lib_package.Gate>]
+[assembly: GoImplement<overFarGeneric<nint>, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Pointer = true)]
+[assembly: GoImplement<overFarGeneric<nint>, go.DynamicInterfaceKeywordMethod.lib_package.Gate>]
+[assembly: GoImplement<overFarLock, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Pointer = true)]
+[assembly: GoImplement<overFarLock, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Promoted = true)]
+[assembly: GoImplement<overFarLock, go.DynamicInterfaceKeywordMethod.lib_package.Gate>]
+[assembly: GoImplement<overFarNamed, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Pointer = true)]
+[assembly: GoImplement<overFarNamed, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Promoted = true)]
+[assembly: GoImplement<overFarNamed, go.DynamicInterfaceKeywordMethod.lib_package.Gate>]
+[assembly: GoImplement<overFarValue, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Pointer = true)]
+[assembly: GoImplement<overFarValue, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Promoted = true)]
+[assembly: GoImplement<overFarValue, go.DynamicInterfaceKeywordMethod.lib_package.Gate>]
+[assembly: GoImplement<overFarther, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Pointer = true)]
+[assembly: GoImplement<overFarther, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Promoted = true)]
+[assembly: GoImplement<overFarther, go.DynamicInterfaceKeywordMethod.lib_package.Gate>]
+[assembly: GoImplement<overGate, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Pointer = true)]
+[assembly: GoImplement<overGate, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Promoted = true)]
+[assembly: GoImplement<overGate, go.DynamicInterfaceKeywordMethod.lib_package.Gate>]
+[assembly: GoImplement<overKnob, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Pointer = true)]
+[assembly: GoImplement<overKnob, go.DynamicInterfaceKeywordMethod.lib_package.Gate>]
+[assembly: GoImplement<overLibNamed, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Pointer = true)]
+[assembly: GoImplement<overLibNamed, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Promoted = true)]
+[assembly: GoImplement<overLibNamed, go.DynamicInterfaceKeywordMethod.lib_package.Gate>]
+[assembly: GoImplement<overMine, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Pointer = true)]
+[assembly: GoImplement<overMine, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Promoted = true)]
+[assembly: GoImplement<overMine, go.DynamicInterfaceKeywordMethod.lib_package.Gate>]
+[assembly: GoImplement<overMineWide, go.DynamicInterfaceKeywordMethod.wide_package.Wide>(Pointer = true)]
+[assembly: GoImplement<overMineWide, go.DynamicInterfaceKeywordMethod.wide_package.Wide>(Promoted = true)]
+[assembly: GoImplement<overMineWide, go.DynamicInterfaceKeywordMethod.wide_package.Wide>]
+[assembly: GoImplement<overMineWide, onlyGate>(Pointer = true)]
+[assembly: GoImplement<overMineWide, onlyGate>]
+[assembly: GoImplement<overNamed, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Pointer = true)]
+[assembly: GoImplement<overNamed, go.DynamicInterfaceKeywordMethod.lib_package.Gate>]
+[assembly: GoImplement<overOverWide, go.DynamicInterfaceKeywordMethod.wide_package.Wide>(Pointer = true)]
+[assembly: GoImplement<overOverWide, go.DynamicInterfaceKeywordMethod.wide_package.Wide>(Promoted = true)]
+[assembly: GoImplement<overOverWide, go.DynamicInterfaceKeywordMethod.wide_package.Wide>]
+[assembly: GoImplement<overOverWide, onlyGate>(Pointer = true)]
+[assembly: GoImplement<overOverWide, onlyGate>]
+[assembly: GoImplement<overPointer, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Pointer = true)]
+[assembly: GoImplement<overPointer, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Promoted = true)]
+[assembly: GoImplement<overPointer, go.DynamicInterfaceKeywordMethod.lib_package.Gate>]
+[assembly: GoImplement<overPointers, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Pointer = true)]
+[assembly: GoImplement<overPointers, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Promoted = true)]
+[assembly: GoImplement<overPointers, go.DynamicInterfaceKeywordMethod.lib_package.Gate>]
+[assembly: GoImplement<overTwice, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Pointer = true)]
+[assembly: GoImplement<overTwice, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Promoted = true)]
+[assembly: GoImplement<overTwice, go.DynamicInterfaceKeywordMethod.lib_package.Gate>]
+[assembly: GoImplement<overValue, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Pointer = true)]
+[assembly: GoImplement<overValue, go.DynamicInterfaceKeywordMethod.lib_package.Gate>(Promoted = true)]
+[assembly: GoImplement<overValue, go.DynamicInterfaceKeywordMethod.lib_package.Gate>]
+[assembly: GoImplement<overWide, go.DynamicInterfaceKeywordMethod.wide_package.Wide>(Pointer = true)]
+[assembly: GoImplement<overWide, go.DynamicInterfaceKeywordMethod.wide_package.Wide>(Promoted = true)]
+[assembly: GoImplement<overWide, go.DynamicInterfaceKeywordMethod.wide_package.Wide>]
+[assembly: GoImplement<overWide, onlyGate>(Pointer = true)]
+[assembly: GoImplement<overWide, onlyGate>]
+[assembly: GoImplement<overWidePointer, go.DynamicInterfaceKeywordMethod.wide_package.Wide>(Pointer = true)]
+[assembly: GoImplement<overWidePointer, go.DynamicInterfaceKeywordMethod.wide_package.Wide>(Promoted = true)]
+[assembly: GoImplement<overWidePointer, go.DynamicInterfaceKeywordMethod.wide_package.Wide>]
+[assembly: GoImplement<overWidePointer, onlyGate>(Pointer = true)]
+[assembly: GoImplement<overWidePointer, onlyGate>]
+[assembly: GoImplement<ownSealed, closer>(Promoted = true)]
+[assembly: GoImplement<ownSealed, nameSealed>(Pointer = true)]
+[assembly: GoImplement<ownSealed, nameSealed>]
+[assembly: GoImplement<turnstile, closer>(Pointer = true)]
+[assembly: GoImplement<turnstile, onlySealed>(Pointer = true)]
+[assembly: GoImplement<twoBelow, nameSealed>(Pointer = true)]
+[assembly: GoImplement<twoBelow, nameSealed>]
+[assembly: GoImplement<twoBelow, onlySealed>(Promoted = true)]
+[assembly: GoImplement<twoEmbeds, nameSealed>(Pointer = true)]
+[assembly: GoImplement<twoEmbeds, nameSealed>]
+[assembly: GoImplement<twoEmbeds, onlySealed>(Promoted = true)]
+[assembly: GoImplement<wideApart, go.DynamicInterfaceKeywordMethod.wide_package.Locker>(Promoted = true)]
+[assembly: GoImplement<wideApart, go.DynamicInterfaceKeywordMethod.wide_package.Sealer>(Promoted = true)]
+[assembly: GoImplement<wideApart, go.DynamicInterfaceKeywordMethod.wide_package.Titler>(Promoted = true)]
+[assembly: GoImplement<wideApart, go.DynamicInterfaceKeywordMethod.wide_package.Wide>(Pointer = true)]
+[assembly: GoImplement<wideApart, go.DynamicInterfaceKeywordMethod.wide_package.Wide>]
+[assembly: GoImplement<wideApart, onlyGate>(Pointer = true)]
+[assembly: GoImplement<wideApart, onlyGate>]
+[assembly: GoImplement<wideUnsealed, go.DynamicInterfaceKeywordMethod.wide_package.Locker>(Promoted = true)]
+[assembly: GoImplement<wideUnsealed, go.DynamicInterfaceKeywordMethod.wide_package.Sealer>(Pointer = true)]
+[assembly: GoImplement<wideUnsealed, go.DynamicInterfaceKeywordMethod.wide_package.Sealer>]
+[assembly: GoImplement<wideUnsealed, go.DynamicInterfaceKeywordMethod.wide_package.Wide>(Pointer = true)]
+[assembly: GoImplement<wideUnsealed, go.DynamicInterfaceKeywordMethod.wide_package.Wide>]
+[assembly: GoImplement<wideUnsealed, onlyGate>(Pointer = true)]
+[assembly: GoImplement<wideUnsealed, onlyGate>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
 // </ImplicitConversions>
+
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(door))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -52,7 +257,11 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABAogoL8goiClAAHKILkgoiClKaClpY=")]
+[assembly: GoPositionMap("apart.go", "apart.cs", "AAwWAF16goKClJSCooKy0rKy0rKyxIKCgoKCgoKCgoKCgoKCgpSC")]
+[assembly: GoPositionMap("behind.go", "behind.cs", "AEJCgoKC0tLSAAgEgoKCgoKCgoKCgoKClIKm")]
+[assembly: GoPositionMap("far.go", "far.cs", "ADo8lKKygvLSsoKUgoKCgoKCgoKCgpSC")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABAogoL8goiClAAHKILkgoiClKaClpaUlJQ=")]
+[assembly: GoPositionMap("promoted.go", "promoted.cs", "ABgogoLYgICigICigIDYACc8lKKUgpSCpoCCosimgoKClIKCgoKCgoKC")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -68,10 +277,68 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface closer {}
     internal partial interface commandContext_type {}
     internal partial interface direct_type {}
+    internal partial interface nameSealed {}
+    internal partial interface onlyGate {}
+    internal partial interface onlySealed {}
+    internal partial struct apart {}
+    [GoValueClone("v")] internal partial struct apartGeneric<T> {}
+    internal partial struct apartMore {}
+    internal partial struct apartNamed {}
+    internal partial struct apartOwn {}
+    internal partial struct apartPointers {}
+    internal partial struct belowCloser {}
+    internal partial struct belowGeneric {}
+    internal partial struct belowPointer {}
+    internal partial struct beside {}
+    internal partial struct door {}
     internal partial struct gate {}
+    internal partial struct gateBeside {}
+    [GoValueClone("value")] internal partial struct genericCloser<T> {}
+    [GoValueClone("v")] internal partial struct genericGate<T> {}
+    [GoValueClone("value")] internal partial struct genericTwo<T> {}
     internal partial struct harness {}
+    internal partial struct holdsCloser {}
+    internal partial struct holdsOnly {}
+    internal partial struct mine {}
+    internal partial struct mineWide {}
+    internal partial struct named {}
+    internal partial struct onlyBeside {}
+    internal partial struct overApart {}
+    internal partial struct overBelow {}
+    internal partial struct overBelowPointer {}
+    internal partial struct overBeside {}
+    internal partial struct overBoth {}
+    internal partial struct overDoor {}
+    internal partial struct overDoorPointer {}
+    internal partial struct overFar {}
+    internal partial struct overFarDefined {}
+    [GoValueClone("v")] internal partial struct overFarGeneric<T> {}
+    internal partial struct overFarLock {}
+    internal partial struct overFarNamed {}
+    internal partial struct overFarValue {}
+    internal partial struct overFarther {}
+    internal partial struct overGate {}
+    internal partial struct overKnob {}
+    internal partial struct overLibNamed {}
+    internal partial struct overMine {}
+    internal partial struct overMineWide {}
+    internal partial struct overNamed {}
+    internal partial struct overOverWide {}
+    internal partial struct overPointer {}
+    internal partial struct overPointers {}
+    internal partial struct overTwice {}
+    internal partial struct overValue {}
+    internal partial struct overWide {}
+    internal partial struct overWidePointer {}
+    internal partial struct ownSealed {}
+    internal partial struct turnstile {}
+    internal partial struct twoBelow {}
+    internal partial struct twoEmbeds {}
+    internal partial struct wideApart {}
+    internal partial struct wideUnsealed {}
     public partial interface TB {}
     // </TypeAccessibility>
 
@@ -83,6 +350,7 @@ public static partial class main_package
 
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸgo2csꓸDynamicInterfaceKeywordMethodꓸwide() => builtin.initPackage(typeof(DynamicInterfaceKeywordMethod.wide_package));
     // </ImportInitializers>
 }
 

@@ -96,7 +96,7 @@ internal sealed class DeclarationIndex
                 method.ParameterList.Parameters.Count > 0)];
 
     /// <summary>
-    /// One part of a struct's declaration, its symbol, and the name the symbol displays.
+    /// One part of a struct's declaration, its symbol, and the name the symbol displays, without the <c>@</c> of a keyword.
     /// </summary>
     internal readonly struct DeclaredStruct(StructDeclarationSyntax declaration, ISymbol? symbol)
     {
@@ -104,6 +104,6 @@ internal sealed class DeclarationIndex
 
         public ISymbol? Symbol { get; } = symbol;
 
-        public string DisplayName { get; } = symbol?.ToDisplayString() ?? "";
+        public string DisplayName { get; } = symbol?.ToDisplayString().Replace("@", "") ?? "";
     }
 }

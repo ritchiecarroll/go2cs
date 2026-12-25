@@ -68,6 +68,33 @@ internal static partial void main() {
         pipeʗ1.ᐸꟷ(77);
     });
     fmt.Println(ᐸꟷ<nint>(pipe));
+
+    directionalKeys();
+}
+
+[GoType("map[/*<-*/channel<EmptyStruct>, EmptyStruct]")] partial struct watchSet;
+[GoType("map[channel/*<-*/<nint>, Func<nint, nint, (nint, error)>]")] partial struct sendSet;
+
+internal static void add(this watchSet w, /*<-*/channel<EmptyStruct> c) {
+    if (w != nil) {
+        w[c] = new EmptyStruct();
+    }
+}
+
+internal static void directionalKeys() {
+    var w = new watchSet(new map</*<-*/channel<EmptyStruct>, EmptyStruct>{});
+    var c = new channel<EmptyStruct>(0);
+    w.add(c.AsRecvOnly());
+    w.add(c.AsRecvOnly());
+    var (_, ok) = w[c, ꟷ];
+    fmt.Println(len(w), ok);
+
+    var d = new channel<nint>(1);
+    foreach (var (k, f) in (new sendSet(new map<channel/*<-*/<nint>, Func<nint, nint, (nint, error)>>{[d.AsSendOnly()] = [GoFunc("directionalKeys.func1")] (nint a, nint b) => (a * b, default)}))) {
+        var (n, err) = f(3, 4);
+        k.ᐸꟷ(n);
+        fmt.Println(ᐸꟷ(d), err);
+    }
 }
 
 } // end main_package

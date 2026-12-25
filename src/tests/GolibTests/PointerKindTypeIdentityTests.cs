@@ -57,6 +57,31 @@ public class PointerKindTypeIdentityTests
             "an unmarked box of the same pointee still canonicalizes");
     }
 
+    [TestMethod]
+    public void AKindIsRememberedForItsType()
+    {
+        // errors.Is and reflect.TypeOf ask a kind several times a call. Worked out each time, a pointer's allocated (the walk
+        // to ж<T> reads generic arguments) and a struct's met every test KindOf has (PerfIfaceShellChurn, -23% remembered).
+        System.Type[] types = [typeof(ж<Holder>), typeof(StandardBox<Holder>), typeof(MarkedPointer), typeof(Holder), typeof(slice<long>)];
+        int[] kinds = [GoReflect.Pointer, GoReflect.Pointer, GoReflect.UnsafePointer, GoReflect.Struct, GoReflect.Slice];
+
+        for (int i = 0; i < types.Length; i++)
+            Assert.AreEqual(kinds[i], GoReflect.KindOf(types[i]), types[i].ToString());
+
+        long before = System.GC.GetAllocatedBytesForCurrentThread();
+        int sum = 0;
+
+        for (int n = 0; n < 1000; n++)
+        {
+            foreach (System.Type type in types)
+                sum += GoReflect.KindOf(type);
+        }
+
+        long bytes = System.GC.GetAllocatedBytesForCurrentThread() - before;
+
+        Assert.AreEqual(0L, bytes, $"5,000 kinds asked again allocated {bytes} bytes (sum {sum})");
+    }
+
     private sealed class MarkedPointer(uintptr value) : StandardBox<uintptr>(value), IUnsafePointer;
 
     [TestMethod]

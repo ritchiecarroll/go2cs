@@ -1200,33 +1200,26 @@ internal class StructTypeTemplate : TemplateBase
         // name at depth 1 through one embed and depth 2 through another counted two and was promoted from
         // NEITHER, where Go takes the depth-1 method; and a name one embed annihilates two levels down was
         // withheld from a sibling embed that declares it once at depth 1.
+        //
+        // The forwarder that the converter writes on an embed for another package's unexported method (IsPromotedFromInterface)
+        // is no rival of a method of this package's with that name, which Go tells apart by its package:
+        // `struct{ outer; below }`, outer with trace's `span` and below with one of its own, has both. The struct has room for
+        // one extension method of the name, and it is this package's, the one that C# code calls: the converter records the
+        // other's path (GoForeignPromotion).
         List<Dictionary<string, (int depth, int count)>> embedMethodDepths = [];
         Dictionary<string, (int depth, int count)> promotedMethodDepths = new(StringComparer.Ordinal);
+        List<List<(string name, int depth, bool elsewhere)>> methodOccurrences = [];
 
         foreach ((string promotedStructType, _, _, _, _) in promotedStructs)
         {
-            List<(string name, int depth)> embedMethodOccurrences = [];
-            Dictionary<string, (int depth, int count)> embedDepths = new(StringComparer.Ordinal);
+            List<(string name, int depth, bool elsewhere)> embedMethodOccurrences = [];
 
-            embedMethodDepths.Add(embedDepths);
+            methodOccurrences.Add(embedMethodOccurrences);
 
             // A path of plain VALUE embeds also promotes the box-receiver (direct-ж) primaries along it,
             // through a descent shim (see IsValueEmbedBoxRecv). They are counted at their own depth like
             // any other method, so the selector rule reads one method set whatever the receiver kind.
             countPromotedMethods(promotedStructType, [], 1, IsPointerHop(promotedStructType), IsPlainValueHop(promotedStructType));
-
-            foreach (IGrouping<string, (string name, int depth)> occurrences in embedMethodOccurrences.GroupBy(o => o.name, StringComparer.Ordinal))
-            {
-                int minDepth = occurrences.Min(o => o.depth);
-                int atMinDepth = occurrences.Count(o => o.depth == minDepth);
-
-                embedDepths[occurrences.Key] = (minDepth, atMinDepth);
-
-                if (!promotedMethodDepths.TryGetValue(occurrences.Key, out (int depth, int count) shallowest) || minDepth < shallowest.depth)
-                    promotedMethodDepths[occurrences.Key] = (minDepth, atMinDepth);
-                else if (minDepth == shallowest.depth)
-                    promotedMethodDepths[occurrences.Key] = (minDepth, shallowest.count + atMinDepth);
-            }
 
             // seenTypes is the PATH, copied at each recursion -- see collect() in GetPromotedStructMembers for the rule
             // and the measurement (increment E2c). A shared set counts a method reached through two SIBLING
@@ -1251,12 +1244,12 @@ internal class StructTypeTemplate : TemplateBase
                     // minted must not count either, or it would annihilate a same-package promotion
                     // this counter has always answered. The counter reads same-package methods only.
                     foreach (MethodInfo m in metadataValueMethods.Where(m => !m.IsCrossPackage))
-                        embedMethodOccurrences.Add((m.Name, depth + m.EntryDepth));
+                        embedMethodOccurrences.Add((m.Name, depth + m.EntryDepth, m.IsPromotedFromInterface));
 
                     if (pathHasPointer || pathIsPlainValue)
                     {
                         foreach (MethodInfo m in metadataBoxMethods.Where(m => !m.IsCrossPackage))
-                            embedMethodOccurrences.Add((m.Name, depth + m.EntryDepth));
+                            embedMethodOccurrences.Add((m.Name, depth + m.EntryDepth, m.IsPromotedFromInterface));
                     }
 
                     return;
@@ -1267,7 +1260,7 @@ internal class StructTypeTemplate : TemplateBase
                 // type's depth, it tied with a method another embed declares at that depth (CS1929 for `struct{ Y; D }`)
                 // and outranked a shallower one of another package (`struct{ lib.Direct; D }` called D's, silently).
                 foreach (MethodInfo m in decl.GetExtensionMethods(comp!) ?? [])
-                    embedMethodOccurrences.Add((m.Name, depth + m.EntryDepth));
+                    embedMethodOccurrences.Add((m.Name, depth + m.EntryDepth, m.IsPromotedFromInterface));
 
                 // Box-receiver primaries reached through a pointer anywhere on the path promote too (see
                 // below) — count them for the same selector rule. A path of plain VALUE embeds likewise
@@ -1275,7 +1268,7 @@ internal class StructTypeTemplate : TemplateBase
                 if (pathHasPointer || pathIsPlainValue)
                 {
                     foreach (MethodInfo m in decl.GetBoxReceiverExtensionMethods(comp!))
-                        embedMethodOccurrences.Add((m.Name, depth + m.EntryDepth));
+                        embedMethodOccurrences.Add((m.Name, depth + m.EntryDepth, m.IsPromotedFromInterface));
                 }
 
                 foreach ((string memberType, _, _, bool isEmbedded, _) in decl.GetStructMembers(comp!, true))
@@ -1283,6 +1276,28 @@ internal class StructTypeTemplate : TemplateBase
                     if (isEmbedded)
                         countPromotedMethods(memberType, [.. seenTypes], depth + 1, pathHasPointer || IsPointerHop(memberType), pathIsPlainValue && IsPlainValueHop(memberType));
                 }
+            }
+        }
+
+        HashSet<string> ownMethodNames = new(methodOccurrences.SelectMany(static occurrences => occurrences).Where(static o => !o.elsewhere).Select(static o => o.name), StringComparer.Ordinal);
+
+        foreach (List<(string name, int depth, bool elsewhere)> embedMethodOccurrences in methodOccurrences)
+        {
+            Dictionary<string, (int depth, int count)> embedDepths = new(StringComparer.Ordinal);
+
+            embedMethodDepths.Add(embedDepths);
+
+            foreach (IGrouping<string, (string name, int depth, bool elsewhere)> occurrences in embedMethodOccurrences.Where(o => !o.elsewhere || !ownMethodNames.Contains(o.name)).GroupBy(static o => o.name, StringComparer.Ordinal))
+            {
+                int minDepth = occurrences.Min(o => o.depth);
+                int atMinDepth = occurrences.Count(o => o.depth == minDepth);
+
+                embedDepths[occurrences.Key] = (minDepth, atMinDepth);
+
+                if (!promotedMethodDepths.TryGetValue(occurrences.Key, out (int depth, int count) shallowest) || minDepth < shallowest.depth)
+                    promotedMethodDepths[occurrences.Key] = (minDepth, atMinDepth);
+                else if (minDepth == shallowest.depth)
+                    promotedMethodDepths[occurrences.Key] = (minDepth, shallowest.count + atMinDepth);
             }
         }
 
@@ -1322,6 +1337,9 @@ internal class StructTypeTemplate : TemplateBase
             // (Parameters[0]) is never substituted; the forwarder writes its own.
             void offerPromotedMethod(MethodInfo method, int depth, Dictionary<string, string> substitution)
             {
+                if (method.IsPromotedFromInterface && ownMethodNames.Contains(method.Name))
+                    return;
+
                 if (substitution.Count > 0)
                 {
                     method = method with
@@ -1598,8 +1616,9 @@ internal class StructTypeTemplate : TemplateBase
                 // public, while the forwarder is written over the embed's type ARGUMENTS, held here as text.
                 // Each rescue is taken only when each argument's name reads exported, so a forwarder over
                 // `Base<hidden>` is not made public over `hidden` (CS0050). That holds for the value-embed rescue
-                // too, which a generic value embed reaches (IsPlainValueHop).
-                bool typeArgumentsPublic = typeArgMap.Values.All(argument => GetScope(GetSimpleName(argument)) == "public");
+                // too, which a generic value embed reaches (IsPlainValueHop). An argument whose
+                // name does not read exported is asked for its declaration (IsPublicTypeArgument), as a return type is.
+                bool typeArgumentsPublic = typeArgMap.Values.All(argument => GetScope(GetSimpleName(argument)) == "public" || IsPublicTypeArgument(argument));
                 bool exportedMethod = GetStampedScope(method.GoName, GetSimpleName(method.Name)) == "public" && typeArgumentsPublic;
 
                 if (method.ReturnType != "void")
@@ -1773,9 +1792,7 @@ internal class StructTypeTemplate : TemplateBase
                 // write through it changes nothing Go could observe, and Go leaves a zero-size value's address
                 // unspecified. json-iterator's `int32Any struct{ baseAny; val int32 }` with methods on *baseAny; the
                 // noCopy pattern. A deeper method reaches its own embed's forwarder, which applies this same rule.
-                string embedReceiver = method.IsRefRecv && ReadOnlyZeroSizeMembers.Contains(promotedMemberName)
-                    ? $"{QualifiedStructName}.{AddressPrefix}{GetUnsanitizedIdentifier(promotedMemberName)}(ref {receiver})"
-                    : $"{receiver}.{embedAccess}";
+                string embedReceiver = EmbedReceiver(method, QualifiedStructName, receiver, promotedMemberName, embedAccess);
 
                 result.Append($"){structConstraints} => {embedReceiver}.{method.Name}(");
                 result.Append(string.Join(", ", method.Parameters.Skip(1).Select(ArgumentName)));
@@ -1802,6 +1819,15 @@ internal class StructTypeTemplate : TemplateBase
 
         return result.ToString();
     }
+
+    // The receiver a forwarder calls the promoted method on: the embed's field, or, for a pointer-receiver method of a
+    // readonly zero-size embed, the embed's accessor (the rule is stated at PromotedStructReceivers' forwarder). Another
+    // package's embed takes the same rule in the sibling class (EmitCrossPackage): the option adapters of
+    // google.golang.org/api, `struct{ internaloption.EmbeddableAdapter; useJSON bool }`, were CS0192.
+    private string EmbedReceiver(MethodInfo method, string structName, string receiver, string promotedMemberName, string embedAccess) =>
+        method.IsRefRecv && ReadOnlyZeroSizeMembers.Contains(promotedMemberName)
+            ? $"{structName}.{AddressPrefix}{GetUnsanitizedIdentifier(promotedMemberName)}(ref {receiver})"
+            : $"{receiver}.{embedAccess}";
 
     // EmbedHop renders the `target.<embed>` hop every promoted accessor / forwarder descends
     // through. It is the embed's DECLARED member name — NOT the embed TYPE's simple name, which the
@@ -2166,6 +2192,13 @@ internal class StructTypeTemplate : TemplateBase
 
         return bound is INamedTypeSymbol { TypeKind: not TypeKind.Error } named ? named : null;
     }
+
+    // Whether a type argument's DECLARATION is public. A name in lower case is no sign of an unexported type: `@string` and
+    // `nint` are public, and so is the witness of another package's element type (`modelsꓸBranchжHasIDΔshape`). Read by the
+    // name alone, lazygit's BranchesContext promoted GetItems as internal, and the package that calls it did not find it
+    // (CS1929). An argument that does not bind keeps the answer its name gave.
+    private bool IsPublicTypeArgument(string typeArgument) =>
+        BindEmbedSpelling(typeArgument) is { } bound && MethodSyntaxExtensions.IsEffectivelyPublicType(bound, goScope: true);
 
     // Binds a method of a generic type to one instantiation of it: each of the method's type parameters is the
     // receiver type's argument at some position (a Go method declares no type parameters of its own, so the
@@ -3098,10 +3131,11 @@ internal class StructTypeTemplate : TemplateBase
 
         string recvMod = pointerSetOnly ? "ref " : "";
         string goRecv = pointerSetOnly ? "[global::go.GoRecv] " : "";
+        string embedReceiver = EmbedReceiver(method, qualified, receiver, promotedMemberName, embedAccess);
 
-        m_xpkg.Append($"\r\n    {GoNameStamp(method)}{PromotedMark(method.GoDepth)}{goRecv}{scope} static {method.ReturnType} {method.Name}{typeParameters}(this {recvMod}{qualified} {receiver}{sep}{typedParams}){structConstraints} => {receiver}.{embedAccess}.{method.Name}({args});");
+        m_xpkg.Append($"\r\n    {GoNameStamp(method)}{PromotedMark(method.GoDepth)}{goRecv}{scope} static {method.ReturnType} {method.Name}{typeParameters}(this {recvMod}{qualified} {receiver}{sep}{typedParams}){structConstraints} => {embedReceiver}.{method.Name}({args});");
         m_xpkg.Append($"\r\n    {GoNameStamp(method)}{scope} static {method.ReturnType} {method.Name}{typeParameters}(this {PointerPrefix}<{qualified}> {AddressPrefix}{receiver}{sep}{typedParams}){structConstraints}");
-        m_xpkg.Append($"\r\n    {{\r\n        ref var {receiver} = ref {AddressPrefix}{receiver}.Value;\r\n        {ret}{receiver}.{embedAccess}.{method.Name}({args});\r\n    }}");
+        m_xpkg.Append($"\r\n    {{\r\n        ref var {receiver} = ref {AddressPrefix}{receiver}.Value;\r\n        {ret}{embedReceiver}.{method.Name}({args});\r\n    }}");
     }
 
     public override string TemplateFooter

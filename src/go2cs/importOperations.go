@@ -88,9 +88,9 @@ func getProjectName(importPath string, options Options) (string, string) {
 		importPath, _ = pathReplace(filepath.Clean(importPath), filepath.Join(options.goRoot, "src"), "")
 	} else {
 		// Check if current folder has go.mod or a command's main.go (hasMainPackageFile)
-		if goMod, ok := goModFile(importPath); ok {
+		if moduleName, ok := moduleNameAt(importPath); ok {
 			// If we have a go.mod, try to read the module name from it
-			if moduleName := readModuleFromGoMod(goMod); moduleName != "" {
+			if moduleName != "" {
 				// Append remaining path segments if importPath has subdirectories
 				relPath := ""
 				if filepath.Base(importPath) != importPath {
@@ -164,9 +164,9 @@ func getProjectName(importPath string, options Options) (string, string) {
 
 					currentPath = parentDir
 
-					if goMod, ok := goModFile(currentPath); ok {
+					if moduleName, ok := moduleNameAt(currentPath); ok {
 						// Found go.mod, use module name and append relative path
-						if moduleName := readModuleFromGoMod(goMod); moduleName != "" {
+						if moduleName != "" {
 							// Get relative path from module root to import path
 							relPath := getRelativePath(importPath, currentPath)
 							if relPath != "" {
@@ -237,7 +237,7 @@ func getProjectName(importPath string, options Options) (string, string) {
 	if len(parts) > 1 {
 
 		for i := 0; i < len(parts)-1; i++ {
-			namespace += "." + getCoreSanitizedIdentifier(joinDigitLeadingParts(parts[i]))
+			namespace += "." + declaredNamespaceElement(parts[i])
 		}
 	}
 
@@ -1219,6 +1219,10 @@ func applyExportedTypeAliases(results [][2]string, info PackageInfo) {
 			// target is the BCL delegate, already rooted (`System.Func<nint, nint>`, or
 			// `global::System.Func<nint, nint>` from a package with a type System of its own), and
 			// qualifying it named `go.<pkg>_package.System.Func<…>` in every importer (CS0234, CS7000).
+			typeName = target
+		} else if golibName, isRooted := strings.CutPrefix(target, RootNamespace+"."); isRooted && golibNamespaceTypes[golibName] {
+			// golib's own type, as `type None = struct{}` exports "go.EmptyStruct". The name is reserved, so the
+			// sanitizer above wrote `go.ΔEmptyStruct`, the spelling of a Go type with that name (CS0234).
 			typeName = target
 		} else if strings.HasPrefix(typeName, "const:") {
 			typeName = strings.TrimPrefix(typeName, "const:")

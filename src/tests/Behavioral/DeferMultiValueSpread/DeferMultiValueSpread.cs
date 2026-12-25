@@ -1,7 +1,9 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 using ꓸꓸꓸany = variadic<any>;
+using ꓸꓸꓸnint = variadic<nint>;
 
 partial class main_package {
 
@@ -147,6 +149,8 @@ internal static void main() {
     deferFuncLitSpread();
     deferVariadicSpread();
     deferResultReturningSpread();
+    deferCapturedOperands([4, 5, 6]);
+    goCapturedOperands([7, 8]);
     fmt.Println("final counter", counter, "regs", regs);
 }
 
@@ -184,5 +188,60 @@ internal static void deferVariadicSpread() { GoFrame ᒐ = default; try {
     defer(ᴛ1 => showAll(ᴛ1.Item1, ᴛ1.Item2), two(), ref ᒐ);
     fmt.Println("deferVariadicSpread: body");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+partial struct meter {
+    internal nint size;
+}
+
+internal static void add(this meter m, nint total) {
+    fmt.Println("  meter", m.size, "adds", total);
+}
+
+internal static void goAdd(this meter m, nint total) {
+    m.add(total);
+    done.ᐸꟷ(true);
+}
+
+internal static (nint, nint) sizes(nint n) {
+    fmt.Println("  sizes evaluated for", n);
+    return (n, n * 10);
+}
+
+internal static nint sum(params ꓸꓸꓸnint partsʗp) {
+    var parts = partsʗp.sslice();
+
+    nint total = 0;
+
+    foreach (var (_, part) in range(parts)) {
+        total += part;
+    }
+
+    return total;
+}
+
+internal static void deferCapturedOperands(slice<nint> s) {
+    fmt.Println("deferCapturedOperands: enter");
+    var sʗ1 = s;
+    func([GoFunc("deferCapturedOperands.func1")] () => { GoFrame ᒐ = default; try {
+        var sʗ2 = sʗ1;
+        var evalᴛ1 = len(sʗ1);
+        var (ᴛ1, ᴛ2) = sizes(len(sʗ2));
+        defer((ᴛ0, ᴛ1) => ᴛ0.add(ᴛ1), new meter(evalᴛ1), sum(ᴛ1, ᴛ2), ref ᒐ);
+        fmt.Println("deferCapturedOperands: body");
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
+}
+
+internal static void goCapturedOperands(slice<nint> s) {
+    fmt.Println("goCapturedOperands: enter");
+    var sʗ1 = s;
+    func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("goCapturedOperands.func1")] () => {
+        var sʗ2 = sʗ1;
+        var evalᴛ1 = len(sʗ1);
+        var (ᴛ3, ᴛ4) = sizes(len(sʗ2));
+        goǃ((ᴛ0, ᴛ1) => ᴛ0.goAdd(ᴛ1), new meter(evalᴛ1), sum(ᴛ3, ᴛ4));
+    })();
+    ᐸꟷ(done);
+    fmt.Println("goCapturedOperands: done");
+}
 
 } // end main_package

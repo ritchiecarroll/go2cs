@@ -593,9 +593,7 @@ internal static @string boxSwap<T>(tbox<T> a, tbox<T> b) {
     a = a.ΔClone();
     b = b.ΔClone();
 
-    (var aᴛ1, var bᴛ1) = (b.ΔClone(), a.ΔClone());
-    a.AssignFrom(aᴛ1);
-    b.AssignFrom(bᴛ1);
+    (a, b) = (b, a);
     return fmt.Sprint(a, b);
 }
 

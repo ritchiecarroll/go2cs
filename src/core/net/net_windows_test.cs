@@ -711,7 +711,10 @@ public static void TestInterfaceHardwareAddrWithGetmac(ж<testing.T> t) {
         if (i == -1) {
             t.Fatalf("line %q has no : in it", line);
         }
-        Ꮡgroup.ValueSlot[((@string)(line.slice(0, i)))] = (@string)bytes.TrimSpace(line.slice(i + 1));
+        var evalᴛ1 = line.slice(0, i);
+        var evalᴛ2 = line.slice(i + 1);
+        var evalᴛ3 = bytes.TrimSpace(evalᴛ2);
+        Ꮡgroup.ValueSlot[((@string)(evalᴛ1))] = (@string)evalᴛ3;
         return rangeᴛ1.Continue();
     });
     rangeᴛ1.Exit();

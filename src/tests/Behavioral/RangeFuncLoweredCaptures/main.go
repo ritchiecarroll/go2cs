@@ -293,4 +293,5 @@ func main() {
 	fmt.Println(goInBody())
 	fmt.Println(panics())
 	fmt.Println(empty())
+	keptPanics()
 }

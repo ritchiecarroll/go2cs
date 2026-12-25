@@ -239,6 +239,7 @@
        GoShapeWitness.cs; rows WitnessDynCrossAssembly, WitnessDeclIntrinsic, WitnessKeptBody and WitnessCrossFamily; 11.8 census under (b): std
        internal/runtime/gc/internal/gen 4 declarations (binary break suppressed, internal package), client-go 19. -->
 
+
 - SEAT claude/h-adapter-name-roots — **Fixed: a struct that embeds an interface and declares a field named like one
   of its methods now builds** (go.opentelemetry.io's auto span): go2cs-gen implements that method explicitly.
   <!-- Lane H, ADAPTER-NAME-ROOTS (COORD's GO of 2026-12-12; reconciled onto VACG's value-pair mechanism at T35,
@@ -1084,3 +1085,8 @@ No changes yet.
   <!-- converter sealedThroughEmbed.go; go2cs-gen ImplementGenerator (RegisterOpen) and StructTypeTemplate
        (ForeignMethodsBelow); rows SealedInterfaceThroughEmbed and UnexportedNameIdentity. R's proof run at 65e2f23e4c,
        programs p402 and p611. -->
+- SEAT claude/r-paren-pointer — **Fixed: a pointer parameter in parentheses was taken as what it points at.** In
+  `func f(p *T) { x := (p); x.n++ }`, `x` was a copy of the struct, and the write was lost with no error. `g((p))`,
+  `return (p)` and `(p) == q` did not build (`CS1503`, `CS0029`, `CS0019`). hugo's `common/hugio` tests write `qt.New((t))`.
+  <!-- converter parenPointerNames.go; row ParenthesizedPointer; TestAParenthesizedPointerNameEmitsAsThePlainOne. In
+       1.26.11.1 too. -->

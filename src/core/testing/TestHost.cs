@@ -151,8 +151,25 @@ public static class TestHost
         return types.Any(static type => type?.Name == "main_package");
     }
 
+    /// <summary>
+    /// Whether this program is a converted test binary: Go's <c>testBinary</c>, which <c>go test</c> sets at link time.
+    /// </summary>
+    /// <remarks>
+    /// Read from the entry point, the <c>Main</c> of the host class that the converter writes, and not only from
+    /// <see cref="Run"/> having started: Go's package variables are initialized before main, and testing.Testing() is
+    /// already true there. A run that another program drives in-process (a unit test of this host) counts once it starts.
+    /// </remarks>
+    internal static bool IsTestBinary => s_started || s_hostEntry.Value;
+
+    private static bool s_started;
+
+    private static readonly Lazy<bool> s_hostEntry = new(static () =>
+        Assembly.GetEntryAssembly()?.EntryPoint?.DeclaringType?.Name == "Go2CsTestHost");
+
     public static int Run(TestRegistry registry, string[] args)
     {
+        s_started = true;
+
         // Before anything else, so no test -- on any thread, under any token -- is the first to bind an
         // assembly of this binary's closure. See PreloadManagedReferenceClosure.
         PreloadManagedReferenceClosure(Assembly.GetEntryAssembly());

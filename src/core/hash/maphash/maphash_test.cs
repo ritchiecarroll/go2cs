@@ -318,9 +318,7 @@ internal static void testComparable<T, Tᴺ>(ж<testing.T> t, T v, params variad
 
     var v2ʗ1 = v2;
     t.Run(reflect.TypeFor<Tᴺ>().String(), [GoFunc("testComparable[...].func1")] (ж<testing.T> tΔ1) => {
-        ref var a = ref heap(builtin.GoZero<T>(), out var Ꮡa);
-
-        a = v.ΔCopy();
+        ref var a = ref heap<T>(v.ΔCopy(), out var Ꮡa);
         T b = v.ΔCopy();
         if (len(v2ʗ1) != 0) {
             b = v2ʗ1[0].ΔCopy();
@@ -411,9 +409,7 @@ internal static void testWriteComparable<T, Tᴺ>(ж<testing.T> t, T v, params v
 
     var v2ʗ1 = v2;
     t.Run(reflect.TypeFor<Tᴺ>().String(), [GoFunc("testWriteComparable[...].func1")] (ж<testing.T> tΔ1) => {
-        ref var a = ref heap(builtin.GoZero<T>(), out var Ꮡa);
-
-        a = v.ΔCopy();
+        ref var a = ref heap<T>(v.ΔCopy(), out var Ꮡa);
         T b = v.ΔCopy();
         if (len(v2ʗ1) != 0) {
             b = v2ʗ1[0].ΔCopy();

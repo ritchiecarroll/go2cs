@@ -1609,6 +1609,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 
 	if tupleResult || lhsLen == reassignedCount || parallelHazard || lhsLen == declaredCount && !anyTypeIsString && !anyTypeIsInt && !anyTypeIsUnsafePointer && !anyRhsIsFunctionValue {
 		leftExprs := hashset.HashSet[string]{}
+		boxAliases := map[string]string{}
 
 		// The tuple in-place copy (C5, bb687e3e32) appends its Assign calls after this statement and takes its left locations in
 		// the statement's hoist buffer. In statement position the calls follow as statements. A for-loop clause holds no
@@ -1855,10 +1856,14 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 
 			leftExprs.Add(lhsExpr)
 
+			if boxBaseName, isBox := strings.CutPrefix(lhsExpr, AddressPrefix); isBox {
+				boxAliases[lhsExpr] = v.pointerAliasName(lhs, boxBaseName)
+			}
+
 			// A single in-place copy on `*p` for an unnamed array calls the box's own Assign (valueAssignTarget, C6).
 			// A type parameter's array takes golib's static copy, which opens before the location (valueAssignOpen).
 			if lhsLen == 1 && rhsLen == 1 && assignStmt.Tok == token.ASSIGN && v.valueAssignInPlace(assignStmt, lhs) {
-				lhsExpr = valueAssignTarget(lhs, v.info.TypeOf(lhs), lhsExpr)
+				lhsExpr = v.valueAssignTarget(lhs, v.info.TypeOf(lhs), lhsExpr)
 
 				if valueAssignMethod(v.info.TypeOf(lhs)) == typeParamValueAssign {
 					lhsExpr = typeParamValueAssign + "(ref " + lhsExpr
@@ -1874,7 +1879,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 			if lhsLen > 1 && tupleInPlaceOK && v.valueAssignInPlace(assignStmt, lhs) {
 				lhsType := v.info.TypeOf(lhs)
 				root := valueAssignTempRoot(lhs)
-				target := valueAssignTarget(lhs, lhsType, lhsExpr)
+				target := v.valueAssignTarget(lhs, lhsType, lhsExpr)
 
 				if _, isIdent := ast.Unparen(lhs).(*ast.Ident); !isIdent {
 					captured := v.getTempVarName(root)
@@ -2257,6 +2262,10 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 				// The all-reassigned branch: a `+=` whose left side counts as reassigned. A target with no identifier root,
 				// `*f() += c` or `(acc) += c`, takes the mixed branch's no-identifier arm below instead.
 				rhsExpr = v.compoundConcatOperand(assignStmt, rhs, rhsExpr)
+
+				if rhsLen > 1 {
+					rhsExpr = joinedLiteralsAsDefinedString(v.getType(lhs, false), rhs, rhsExpr)
+				}
 			}
 
 			if signedAssignOmitOperand {
@@ -2504,8 +2513,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 				if strings.HasPrefix(leftExpr, AddressPrefix) && !strings.Contains(leftExpr, ".") && !insideLambda && !v.boxNameReadsThroughBox(leftExpr) {
 					// This is a special case for pointer reassignments which should be extended
 					// to also update local deference variable as well, e.g.: `x = ref Ꮡx.Value`
-					boxBaseName := leftExpr[len(AddressPrefix):]
-					derefExpr := getSanitizedIdentifier(boxBaseName)
+					derefExpr := boxAliases[leftExpr]
 
 					// A repointed box re-aliases the way its ENTRY alias binds — nil-DEFERRING, for
 					// every box alike (see NilDeferringDerefAccessor). Repointing a pointer is not a
@@ -2764,7 +2772,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 				} else if nestedMapTarget != "" {
 					target = nestedMapTarget
 				} else if inPlace {
-					target = valueAssignTarget(lhs, v.info.TypeOf(lhs), v.convExpr(lhs, lhsContexts))
+					target = v.valueAssignTarget(lhs, v.info.TypeOf(lhs), v.convExpr(lhs, lhsContexts))
 				} else {
 					target = v.convExpr(lhs, lhsContexts)
 				}

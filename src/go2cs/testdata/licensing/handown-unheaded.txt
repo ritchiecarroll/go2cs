@@ -46,7 +46,6 @@ own internal/syscall/windows/windows/deadline_prepay_windows_impl.cs
 own internal/syscall/windows/windows/net_windows_impl.cs
 own iter/iter_impl.cs
 own math/amd64/hypot_asm_impl.cs
-own math/amd64/log_asm_impl.cs
 own math/arm64/exp2_asm_impl.cs
 own math/math_impl.cs
 own math/rand/rand_impl.cs
@@ -65,6 +64,7 @@ own runtime/darwin/lock_sema_impl.cs
 own runtime/darwin/netpoll_kqueue_impl.cs
 own runtime/debug/stubs_impl.cs
 own runtime/hostofrecord_impl.cs
+own runtime/linkname_impl.cs
 own runtime/linux-arm64/timestub2_impl.cs
 own runtime/linux/lock_futex_impl.cs
 own runtime/linux/mem_linux_impl.cs

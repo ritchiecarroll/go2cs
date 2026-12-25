@@ -95,6 +95,15 @@ global using Headers = go.map<go.@string, go.net.http_package.Header>;
 
 (Guarded by the `UsingAliasMapTarget` behavioral test: ten map aliases in a library, an alias nested in the key, the value, a slice, an array, a channel and a generic argument, three foreign values, a func type nested in a map and a variadic one in a slice, and a root that declares its own map alias over the library's aliases, output-compared vs Go.)
 
+**An alias of another package's alias of an unnamed struct or interface names that package's lift.** The package that declares `type Messager = interface{ Message() string }` lifts the interface to a named C# one and publishes it (`GoTypeAlias`). An importer that declares `type Messager = mid.Messager` has no lift of its own and cannot name the importer-side alias in a `using`, so the published name is written, through however many packages of aliases lie between: cockroachdb/errors declares `type SafeMessager = redact.SafeMessager`, and redact the same over its `interfaces` package.
+
+<!-- source: src/tests/Behavioral/ForeignAnonInterfaceAliasAlias/main.cs:1 -->
+```csharp
+global using Messager = go.ForeignAnonInterfaceAliasAlias.inner_package.Messagerᴛ1;
+```
+
+An alias of the empty interface is `object` wherever it is declared. (Guarded by the `ForeignAnonInterfaceAliasAlias` behavioral test, and for a struct by `ForeignAnonStructAliasAlias`.)
+
 **Rooting is IDEMPOTENT: an already-`global::`-rooted target is not rooted again.** The rooted mode
 above prefixes the root namespace onto every name it renders, and one caller hands it names that are
 already rooted — a **white-box test conversion**, whose test-alias qualifiers build a reference to a
@@ -111,12 +120,18 @@ leave such a name alone.)
 
 **Two imported packages that share a name keep their own aliases, and a reference names its own package's target.** `a/foo` and `b/foo` are both `package foo`, so an alias name both publish (`Alias`, or the rename a method-colliding type is published under, `Kind` for `ΔKind`) has no single `global using`: neither is declared, and each reference resolves through the package go/types says it belongs to. Where a reference can only be written with the file's import qualifier, it spells the TARGET's member, the collision rename included, in every position: a declaration, a func type's parameter and result, a struct field of func type, and a conversion. logrus' `hooks/slog` test imports `log/slog` and logrus' own `hooks/slog`, both `package slog`, whose `Level` types are both renamed `ΔLevel`, so a field `mapper func(logrus.Level) slog.Level` emits `Func<logrus.Level, slog.ΔLevel>`; spelling the Go name, `slog.Level`, names no type (CS0426). The same holds when only ONE of the two publishes the name and the other declares a type of its own under it, provided this package uses that type: grpc's `status` exports `type Status = internal/status.Status`, genproto's `status` declares a struct `Status`, and go-control-plane's discovery service imports both (`markAliasKeysOfUnpublishedTypes`). (Guarded by `TestSameNamedImportsKeepTheirOwnTypeAliases`, `TestTypeKeepsItsPackageBesideASameNamedAlias` and the `SameNameImportAlias` behavioral test.)
 
+**An exported alias of a package named by a C# keyword is found under the escaped name.** `type A = struct{…}` in a package
+`in` is published as `@inꓸA`, and a type position that Go names `in.A` looks it up as that. `@in.A` names nothing (CS0426).
+Guarded by `KeywordPackageTypeAlias`.
+
 **An alias name another package's file cannot use is spelled by what it stands for.** An unexported alias is declared in its own package's assembly only, so where a caller reads one as a result type the TARGET is written: golang/protobuf's `func MessageName(m Message) messageName`, over `type messageName = string`, gives `@string name = proto.MessageName(m);`; `proto.messageName` names nothing (CS0426). An exported alias keeps its `global using` name in a composite literal also when the import's qualifier is renamed in C#: a file that imports `plugin`, beside a sibling package whose namespace is `plugin`, binds `Δplugin`, and the literal is written through the alias's own name.
 
 <!-- source: src/tests/Behavioral/ForeignAliasSpelling/forms/gen/gen.cs:14 -->
 ```csharp
 r.File = append(r.File, Ꮡ(new plugin_goꓸResponse_File(Name: n + ".go"u8, Content: "package "u8 + n)));
 ```
+
+Two imported packages can have one name, and publish one alias name with it. Where the targets differ, a reference is written as the target of its own package. Where they are the same, `type Return interface{}` in two packages `ersatz`, the one alias `ersatzꓸReturn` (`object`) serves both, in a type assertion as in a signature; a mock that mockgen writes imports such a pair as `ersatz` and `ersatz0`. Guarded by `SameNamedImportAlias`.
 
 A method forwarder in `package_info.cs` binds an import qualifier as the file of the method binds it. gin's `Engine` has methods over `*template.Template` and `template.FuncMap` of html/template, whose `FuncMap` is an alias of text/template's: `template` stays html/template's, and the alias is spelled `templateꓸFuncMap`. A file that reaches a package only through such a target is supplied its `using` under the renamed name too when a C# keyword names the package: apimachinery's `managedfieldstest` writes `Δinternal.TypeConverter` and declares `using Δinternal = …`. (Guarded by the `ForeignAliasSpelling` behavioral test.)
 
@@ -128,6 +143,11 @@ global using PodBoxes = go.WitnessForeignCarrierAlias.lib_package.Pair<nint, go.
 ```
 
 An alias of another package's shape-witness carrier names the carrier's witness after its declared arguments, as every other spelling of the type does ([generic constraints](generic-constraints.md#a-conversion-at-a-generic-types-own-type-parameters-is-recorded-by-the-types-definition)). (Guarded by the `WitnessForeignCarrierAlias` behavioral test, red at the seat base, and by `TestRenderNestedForeignGenericArguments` in the converter: five rows that rendered the path unconverted, and six control rows.)
+
+**An exported alias of the empty struct.** `type None = struct{}` publishes `GoTypeAlias("None", "go.EmptyStruct")`, golib's one
+empty struct, and an importing package declares `global using libꓸNone = go.EmptyStruct;`. Until 2026-12-24 the importer passed
+the target through the identifier sanitizer, which renames a Go type called `EmptyStruct`, and wrote `go.ΔEmptyStruct` (CS0234).
+A target that golib itself declares is taken as it stands. (Guarded by the `ExportedEmptyStructAlias` behavioral test.)
 
 ## Generic Type Aliases
 

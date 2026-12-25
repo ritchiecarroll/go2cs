@@ -57,6 +57,10 @@ type Box struct{ hidden }
 type Direct struct{ Pair }
 type Failure struct{ error }
 type Sealed interface{ Name() string; sealed() }
+type SealBox struct{ Sealed }
+type hiddenSeal struct{ Sealed }
+type HiddenSealBox struct{ hiddenSeal }
+type HiddenField struct { hiddenSeal; Sealed int }
 type Mark interface{ mark() }
 type base struct{ error }
 type hiddenDefined base
@@ -64,6 +68,7 @@ type Open = hiddenDefined
 type hiddenStruct struct{ error }
 type OpenStruct = hiddenStruct
 type Defined base
+type Renamed Direct
 `, `package app
 
 import "lib"
@@ -96,6 +101,9 @@ type byForeignField struct{ lib.Failure }
 type sameName struct{ lib.Pair }
 type Sealed struct{ lib.Sealed }
 type byUnexportedMethod struct{ Sealed }
+type throughTheirs struct { *lib.SealBox; Sealed int }
+type throughTheirHidden struct { lib.HiddenSealBox; Sealed int }
+type hiddenByTheirField struct{ lib.HiddenField }
 type ambiguous struct { wrap; sameName }
 type deeperWrap struct{ wrap }
 type nearerAlias struct { deeperWrap; aliasWrap }
@@ -111,18 +119,28 @@ type byHiddenDefined struct{ lib.Open }
 type byHiddenDefinedPointer struct{ *lib.Open }
 type byHiddenStruct struct{ lib.OpenStruct }
 type byDefined struct{ lib.Defined }
+
+type direct struct{ lib.Direct }
+type Other = lib.Direct
+type twoNamesByAlias struct { *Other; direct }
+type twoNamesByDefinition struct { lib.Renamed; direct }
 `)
 
 	for name, want := range map[string]string{
 		"reached": "Pair", "reachedThroughHidden": "Pair", "reachedByPointer": "Pair", "reachedAfterADeeperOne": "Pair",
 		"reachedGeneric": "Getter", "reachedByAlias": "alias",
-		"byField": "wrap wrap", "byFieldBesideAPointer": "Direct", "byMethod": "wrap wrap", "byTwoFields": "wrap wrap other",
+		"byField": "wrap wrap", "byFieldBesideAPointer": "Direct.Value", "byMethod": "wrap wrap", "byTwoFields": "wrap wrap other",
 		"byForeignField": "Failure", "Doc": "Holder Holder",
-		"byUnexportedMethod": "Sealed", "ambiguous": "", "nearerAlias": "alias",
-		// All of lib.Mark's methods are hidden: the record goes by the struct Mark, which embeds it, and there is no other way.
-		"byMember": "Mark", "byMemberBelow": "Mark", "byMemberPointer": "",
+		// lib's sealed is called on the interface, and Name on the struct's own embed, which has it.
+		"byUnexportedMethod": "Sealed Sealed.ΔSealed", "throughTheirs": "SealBox.Value SealBox.Value.Sealed",
+		"throughTheirHidden": "HiddenSealBox HiddenSealBox.Sealed", "hiddenByTheirField": "HiddenField",
+		"ambiguous": "", "nearerAlias": "alias",
+		// All of lib.Mark's methods are hidden: the record goes by the struct Mark, which embeds it, and a pointer to it by the interface.
+		"byMember": "Mark", "byMemberBelow": "Mark", "byMemberPointer": "Mark.Value.ΔMark",
 		// The entries of another package's unexported defined type are internal to it, and no forwarder can call them.
 		"byHiddenDefined": "", "byHiddenDefinedPointer": "", "byHiddenStruct": "OpenStruct", "byDefined": "Defined",
+		// One field, come to by two names of its struct, is one interface.
+		"twoNamesByAlias": "Pair", "twoNamesByDefinition": "Pair",
 	} {
 		var got []string
 
@@ -132,7 +150,7 @@ type byDefined struct{ lib.Defined }
 			}
 
 			for _, hop := range deep.hops {
-				got = append(got, hop.Name())
+				got = append(got, embedPathAccess(hop, app.Scope().Lookup(name).Type(), name))
 			}
 		}
 

@@ -54,7 +54,9 @@ place among the calls, reading their own operands then:
 - the key of a map index, read or stored, by the map's type and the key's form: `m[pt{g, g}]`, `m[g+1]` with an `any` or
   float key or an element over 128 bytes, and any one-word struct or array key are copied; `m[s]` and `m[g]` with a
   string or integer key are not. The map itself is read after the calls. A map index whose key is `string(b)` for a
-  byte slice, alone or in a literal, runs whole at its place;
+  byte slice, alone or in a literal, runs whole at its place. That is for a lookup: the element that `m[string(b)] += f()`
+  updates is read after the calls as any other, and is the statement's target, so it never moves (`walkUpdated`; OperandOrderAssign,
+  `updatebytes.go`);
 - an operand of `==` or `!=` over structs or arrays that is not addressable (`pt{g, g} == p`, `m[k] == p`). gc
   runs both sides first, their calls included, and then copies: `m[k] == f()` reads `m[k]` after `f`, and before a call
   that follows the comparison;
@@ -148,17 +150,29 @@ The walk keeps an `&&` or `||` that holds a call, and a map literal that holds o
 left operand of the first, or anywhere in the second, still runs whenever the unit does, so with no read trigger the
 plan walks again with those units opened (`spreadOrderPlan`): `h() == f(g()) && p` runs h, g, f. The right operand of
 an opened `&&` or `||` stays one conditional unit, and a plan that would move it alone keeps the units closed.
+
+A moved unit can hold a spread of its own: `k(h(), f(g()))` ahead of a second spread, a spread in another's argument,
+`f(g(k(h(), f(g2()))))`, or, where a read moves it, a map literal or an `&&`. Rendered as a temp it writes its spread's
+results just ahead of itself, so what it holds to the left of that spread does not run with it: those events move on
+their own, ahead of the unit (`runsWithUnit`), and everything after the spread still runs with it. An `&&` or `||` with
+another spread after it stays one unit for that, its right operand inside. In a statement that a read orders, the units
+that hold a spread stay units too and show their events (`walkWhole`), without their reads: gc evaluates such a unit in
+its place, so what it reads orders nothing else. A spread after the last call that a read moves keeps ordering what
+stands before it. Where that last call is itself a spread, the call that takes its results moves with it, unless it is
+the statement's own, which stays and writes the spread ahead of itself.
+<!-- 2026-12-24 (C4, January): random statements of nested calls that print their order, beside go1.26.12 on linux/amd64,
+     ten programs. Calls alone: 229 of 1,934 statements wrong at 464c3f097c, 0 after. With calls that write what the
+     statement reads: 217 of 1,953 before, 21 after; no statement was right before and wrong after. The ones left read a
+     variable beside a call inside a case label or an && operand. -->
+
 A callee or receiver already moved this way is not hoisted again (`reusePlannedCallee` keys `(pick())` to its call's
 temp), and a send's channel operand that moved needs no `chanᴛN` or `selᴛN` pin. A statement whose read trigger moves a
 call past a spread (`s[idx()] + f(g())`) takes the spread into its hoists: the spread's own hoist is dropped when its
 holder is hoisted too (`dropHeldSpreads`), and rendering the holder's hoist spills the spread just ahead of it, so idx,
 g, f keep Go's order; any other multi-value call among the hoists keeps C#'s order. A comma-ok form whose operands hold
 a spread (`v, ok := m[idx()+f(g())]`, a receive, an assertion, with `:=` or `=`) orders those operands the same way
-(`commaOkOperands`), with an assignment's left side among its stores; the two-value expression itself renders once. Two limits are named: a statement
-where a later spread follows an opened `&&` or `||` whose right operand calls (`return h() == f(g()) && ok(),
-f(g2())`) keeps C#'s order, since its plan would move that right operand alone; a select receive case whose channel
-operand holds a spread with a call to its left (`case s := <-chs[idx()+f(g())]:`) keeps C#'s order too
-([Known issues](KnownIssues.md#a-spread-call-runs-before-a-call-to-its-left)). A spread in a switch tag has no prelude
+(`commaOkOperands`), with an assignment's left side among its stores; the two-value expression itself renders once.
+A spread in a switch tag has no prelude
 sink live while the tag renders, and the tag renders in more than one place, so the whole tag is evaluated once into a
 temp in a prelude written before the switch, the spread's results just ahead of it (`hoistSpreadTag`). A type switch's
 guard operand (`switch v := wrap(g()).(type)`) takes the same hoist, and its re-binding arms read the temp. A case label
@@ -194,7 +208,14 @@ is evaluated at the statement as well: one the thunk would read when it runs (a 
 field, a dereference) becomes the thunk's `ᴛ0` argument, `defer((ᴛ0, ᴛ1) => ᴛ0.m(ᴛ1.Item1, ᴛ1.Item2), gv, g(), ref ᒐ)`
 (`spreadLateOperand`, `thunkCallArgs`, visitDeferStmt.go; the same in visitGoStmt.go). A local variable is copied by
 the capture hoist already and keeps its form. A spread nested inside an argument (`defer use(h() == f(g()), k())`)
-spills into the same prelude while the call renders, so the eager argument reads its tuple temps.
+spills into the same prelude while the call renders, so the eager argument reads its tuple temps. The calls in the
+receiver run ahead of it, whatever the receiver is (`defer mk().show(f(g()))`): the statement's own callee is no method
+value, whose receiver would be copied apart (`operandOrderPlan`). A receiver or func value that a call can write is read
+after the statement's calls, so the statement's own spread becomes a temp as well, `var evalᴛ1 = g();`: the thunk takes the
+tuple as one value. A pointer method on an element, `defer s[i].inc(g())`, still finds the element before `g` runs.
+<!-- 2026-12-24 (C4, claude/c4-day-defer-receiver-order): at 78dd6a0cd4, 19 of 182 lines of SpreadCalleeOrder (deferreceiver.go) differed
+     from Go; 3,200 random functions with such receivers, spreads and stores equal Go after (before, 308 of 800 functions in two of the
+     programs differed, and a third did not build). In the library, its tests and its tools: 0 such receivers and 4 own spreads, none moved. -->
 <!-- Item 3, 2026-11-30 (C2; P3's pre-existing find on 368e8ef81b, COORD 214251Z): the receiver snapshot split the
      rendered call on `(ᴛ1, …)`, which a spread never renders, and the capture hoist copies locals only, so
      `defer gt.m(g()); gt = T{9}` ran m on T{9}, `defer arr[idx()].m(g())` ran idx at unwind, and `go tgo.gom(tg())`

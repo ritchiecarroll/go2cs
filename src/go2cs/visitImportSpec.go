@@ -114,6 +114,11 @@ var systemCollidingTypeNames = hashset.NewHashSet([]string{
 	"Quaternion", "TotalOrderIeee754Comparer", "Vector", "Vector2", "Vector3", "Vector4",
 })
 
+// frameworkRootNamespaces are the namespaces the framework's assemblies declare at the root. At file scope C# finds
+// the namespace before a type that a `using static` brings in, so the bare name of a Go type called like one is no
+// type there (CS0118): `GoImplement<unix, System>`.
+var frameworkRootNamespaces = hashset.NewHashSet([]string{systemNamespaceName, "Microsoft"})
+
 // rootQualifySubNamespaceTypeRefs prefixes the root namespace ("go.") onto package-qualified type
 // references that live in a sub-namespace (e.g. image.color_package.ΔRGBA -> go.image.color_package.ΔRGBA).
 // Assembly-level GoImplement attributes are emitted before the file's namespace with only `using go;`
@@ -265,8 +270,8 @@ func stripLocalTypeQualifier(name string, localTypePrefix string) string {
 	})
 }
 
-// qualifySystemCollidingLocalTypeRefs roots any BARE (single-segment) type reference whose name is a
-// System type the package declares (packageSystemCollidingTypeNames) at packagePrefix (e.g.
+// qualifySystemCollidingLocalTypeRefs roots any BARE (single-segment) type reference whose name is one that a
+// System type or a framework namespace also has and the package declares (packageSystemCollidingTypeNames) at packagePrefix (e.g.
 // `go.@internal.profile_package`), so it resolves to the LOCAL package type rather than being ambiguous with
 // the `using System;`-imported type (CS0104) at the file scope where GoImplement/GoImplicitConv attributes
 // are emitted. Dotted references (foreign `pkg_package.Type`, already-rooted `go.…`) are left untouched:
@@ -332,17 +337,17 @@ func typeArgumentCount(name string, end int) int {
 	return count
 }
 
-// packageSystemCollidingTypeNames maps each name of systemCollidingTypeNames that the package being converted
-// declares as a package-scope type, with those of the package an external test package tests (its
-// package_info.cs carries a `using static` of both), to the type-parameter counts it is declared with; set by
+// packageSystemCollidingTypeNames maps each name of systemCollidingTypeNames and frameworkRootNamespaces that the
+// package being converted declares as a package-scope type, with those of the package an external test package tests
+// (its package_info.cs carries a `using static` of both), to the type-parameter counts it is declared with; set by
 // resetPackageState. A type declared inside a function is lifted under its function's name
 // (`localType_Int32` for an `Int32` declared in `localType`), so it never reaches the set's spelling.
 var packageSystemCollidingTypeNames map[string][]int
 
-// declaredSystemCollidingTypeNames maps the names in systemCollidingTypeNames that pkg declares as defined
-// types to their type-parameter counts. An alias is left out: the converter writes it as a global using of
-// its target (`type Action = func()` is `global using Action = System.Action;`), which a bare reference
-// already names, and rooting it at the package class named nothing (CS0426).
+// declaredSystemCollidingTypeNames maps the names in systemCollidingTypeNames and frameworkRootNamespaces that pkg
+// declares as defined types to their type-parameter counts. An alias is left out: the converter writes it as a
+// global using of its target (`type Action = func()` is `global using Action = System.Action;`), which a bare
+// reference already names, and rooting it at the package class named nothing (CS0426).
 func declaredSystemCollidingTypeNames(pkg *types.Package) map[string][]int {
 	declared := map[string][]int{}
 
@@ -350,7 +355,7 @@ func declaredSystemCollidingTypeNames(pkg *types.Package) map[string][]int {
 		for _, name := range scope.Names() {
 			typeName, isType := scope.Lookup(name).(*types.TypeName)
 
-			if !isType || typeName.IsAlias() || !systemCollidingTypeNames.Contains(name) {
+			if !isType || typeName.IsAlias() || !systemCollidingTypeNames.Contains(name) && !frameworkRootNamespaces.Contains(name) {
 				continue
 			}
 
@@ -1102,22 +1107,29 @@ func (v *Visitor) qualifyPackageReference(ns string) string {
 }
 
 // qualifyPackageReferences roots every sub-package class reference (`net.url_package.URL`) in a C# type
-// name, at any depth, whose leading segment a using alias of this file captures. etcd's client transport
-// imports net and net/http but not net/url, and boxes a url.URL it copies from req.URL: with
-// `using net = net_package;` in the file, `heap<net.url_package.URL>` names a type inside that class (CS0426).
-// A reference no alias captures is left as it is, and so is a class that the root does not declare under the
+// name, at any depth, whose leading segment a using alias of this file or a nearer namespace captures. etcd's client
+// transport imports net and net/http but not net/url, and boxes a url.URL it copies from req.URL: with
+// `using net = net_package;` in the file, `heap<net.url_package.URL>` names a type inside that class (CS0426). In
+// sigs.k8s.io/gateway-api, `k8s.io.client_go.gentype_package` begins at the `k8s` of its own `go.sigs.k8s.io` (CS0234).
+// A reference nothing captures is left as it is, and so is a class that the root does not declare under the
 // name written: a vendored package names its sibling `golang.org.x.crypto.cryptobyte.asn1_package`.
 func (v *Visitor) qualifyPackageReferences(typeName string) string {
 	return rootQualifyScanRegex.ReplaceAllStringFunc(typeName, func(match string) string {
 		segments := strings.Split(match, ".")
 
-		if !packageImportLeadingSegments[segments[0]] && !v.transitiveAliases.Contains(segments[0]) {
+		nearer := nearerNamespaceDeclares(segments[0])
+
+		if !nearer && !packageImportLeadingSegments[segments[0]] && !v.transitiveAliases.Contains(segments[0]) {
 			return match
 		}
 
 		for i, segment := range segments {
 			if strings.HasSuffix(segment, PackageSuffix) {
 				if i > 0 && packageQualifiedNamespaces[RootNamespace+"."+strings.Join(segments[:i+1], ".")] {
+					if nearer {
+						return rootQualified(match)
+					}
+
 					return v.qualifyPackageReference(match)
 				}
 
@@ -1127,6 +1139,28 @@ func (v *Visitor) qualifyPackageReferences(typeName string) string {
 
 		return match
 	})
+}
+
+// nearerNamespaceDeclares reports whether a namespace around this package's code, below the root, has a namespace or a
+// package class called name, which C# finds before the root's.
+func nearerNamespaceDeclares(name string) bool {
+	for prefix := packageNamespace; prefix != "" && prefix != RootNamespace; {
+		nearer := prefix + "." + name
+
+		if strings.HasPrefix(packageNamespace+".", nearer+".") || packageChildNamespaces[nearer] || packageQualifiedNamespaces[nearer] {
+			return true
+		}
+
+		dot := strings.LastIndex(prefix, ".")
+
+		if dot < 0 {
+			break
+		}
+
+		prefix = prefix[:dot]
+	}
+
+	return false
 }
 
 // resolveUsingNamespace answers the namespace a file-level `using <namespace>;` entry imports, or
@@ -1484,5 +1518,5 @@ func namespaceWithDirectorySegment(namespace, importPath, name string) string {
 		return namespace
 	}
 
-	return namespace + "." + getCoreSanitizedIdentifier(joinDigitLeadingParts(tail))
+	return namespace + "." + declaredNamespaceElement(tail)
 }

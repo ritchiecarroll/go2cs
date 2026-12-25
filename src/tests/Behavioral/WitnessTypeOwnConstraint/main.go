@@ -60,6 +60,8 @@ type own[S lib.Labeler] = lib.Holder[S]
 func viaOwn[S lib.Labeler](x S) any { return &own[S]{} }
 
 func main() {
+	promotedLists()
+
 	// Nothing names the type before the assertion: a second C# type for it was a silent false.
 	var a any = lib.Hold(tag{1}, tag{0}, tag{3})
 	h, same := a.(*lib.Holder[tag])
@@ -88,4 +90,6 @@ func main() {
 
 	inPlace()
 	forwards()
+	twice()
+	twiceForms()
 }

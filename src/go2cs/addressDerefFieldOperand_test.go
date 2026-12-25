@@ -185,7 +185,7 @@ func main() {
 		{"qStarNested", "qStarNested(ж<St> q)", "var p = q.Ꮡin.Ꮡx;"},
 		{"qStarElem", "qStarElem(ж<St> q)", "var p = q.at(St.Ꮡa, 0);"},
 		// Controls: K5's call form keeps the receiver's ref value; a double pointer keeps its dereference.
-		{"direct", "", "((r)).c.Inc();"},
+		{"direct", "", "(r).c.Inc();"},
 		{"ptrptr", "", "var p = (pp).Ꮡc;"},
 	}
 

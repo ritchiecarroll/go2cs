@@ -47,6 +47,8 @@ internal static void main() {
     var evalᴛ4 = setK();
     m[k] = evalᴛ4;
     fmt.Println("left map key:", m);
+
+    updatesByBytes();
 }
 
 } // end main_package

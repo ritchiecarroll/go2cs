@@ -80,7 +80,9 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
   project builds clean, and the first call throws a `NotImplementedException` saying
   `no implementation reached this compilation`. Convert with the library's pure-Go build tag
   ([below](#third-party-modules-where-they-trip-today)), or write the body in C#. `//go:linkname` into
-  the runtime gets the same stub, outside a short list the converter knows.
+  the runtime gets the same stub, outside a short list the converter knows. `github.com/petermattis/goid`,
+  which lazygit and go-deadlock use, has such assembly and a
+  [workaround](KnownIssues.md#a-program-stops-in-goid-get-with-no-implementation-reached-this-compilation).
 * **A few generics forms.** `type Cell[T any] = struct{ Row, Col T }`, a generic alias of an anonymous
   struct or interface, gets a warning, and every use is a C# compile error. Name the struct instead. A generic
   function whose method-set constraint go2cs meets through a shape witness stops the run with `error GO2CS2013` at a
@@ -406,8 +408,11 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
   * A pointer that went through a number **without arithmetic** can name memory that has since moved, if you keep it across a
     garbage collection. Two forms do it: a helper that ends in `x := uintptr(p); return unsafe.Pointer(x ^ 0)`, usually
     called `noescape`, and `unsafe.Pointer(uintptr(unsafe.Pointer(p)))`, also as one expression. It happens when `p` points
-    at an element of a slice of plain numbers, or at a plain field of a struct that also holds a pointer or a string.
-    **It is silent**, and right as long as no collection runs in between, which is how such a helper is mostly used. Go does
+    at an element of a slice or an array of plain numbers, at a field of a slice's element, or at a plain field of a struct
+    that also holds a pointer or a string.
+    **It is silent**, and right as long as no collection runs in between, which is how such a helper is mostly used. A write
+    through it lands in the other memory too, and many such writes can end the program with an internal CLR error at a later
+    collection. A field of a struct that holds numbers alone is not affected. Go does
     not move the value, so there it always works. To keep the pointer, keep the one the helper was given,
     `unsafe.Pointer(&v.w)`. For a slice element, converting the result at once, `(*int)(noescape(unsafe.Pointer(&s[1])))`, is
     enough too.
@@ -957,7 +962,7 @@ The [validated modules](ValidatedModules.md) page lists the modules validated so
   every later result says it ran after the abandoned test.
   <!-- docs/CommandLine.md, the -test-deadline row (default 15m; 0 turns it off). A converted test's argv has the
        shape go test gives a test binary:
-       src/core/testing/TestOptions.cs:252-254 `keeps argv exactly the shape…gives a…test binary`. pflag's suite
+       src/core/testing/TestOptions.cs:255-257 `keeps argv exactly the shape…gives a…test binary`. pflag's suite
        reads identical to its published proof at 9dcf0bafe1 (docs/phase4/DATA-p2-nugetgo-trial-2026-10-24.md §3). -->
 * **Converter bugs that surface as C# compile errors**, usually in corners of the type system. In your
   own code, reshape the Go. In a dependency, point a `replace` at a patched copy, or fix the generated
@@ -1045,8 +1050,10 @@ The [validated modules](ValidatedModules.md) page lists the modules validated so
 A package's own Go `Test` functions were converted, run, and compared with `go test` verdict for
 verdict, by full test name. That's a real bar, and narrower than the word sounds:
 
-* **Tests only.** Examples, benchmarks and fuzz targets never run. No race detector either.
-  <!-- src/go2cs/testConversion.go:4556 `entry.Kind, entry.Status, entry.Reason = "fuzz", "unsupported", "fuzz execution is deferred to Phase 4D"`;
+* **Tests only.** Examples, benchmarks and fuzz targets never run. No race detector either. A program that calls
+  `testing.Main`, runs the result of `testing.MainStart`, gives `testing.RunExamples` a list, or gives
+  `testing.RunBenchmarks` one with `-test.bench` set, panics with a text that says so.
+  <!-- src/go2cs/testConversion.go:4559 `entry.Kind, entry.Status, entry.Reason = "fuzz", "unsupported", "fuzz execution is deferred to Phase 4D"`;
        Example- and Benchmark-only test files are left out of the compile set, :879
        `// Phase-4D file exclusion (option-a ruling): drop Example/Benchmark-only test files from the`. -->
 * **Matched is not passed.** A test that skips on both sides counts as a match and measures nothing.

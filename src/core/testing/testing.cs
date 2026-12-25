@@ -129,6 +129,179 @@ public static partial class testing_package
     }
 
     /// <summary>
+    /// Go's InternalFuzzTarget: a fuzz test and its name, as <see cref="MainStart"/> takes it.
+    /// </summary>
+    public struct InternalFuzzTarget
+    {
+        public @string Name;
+        public Action<ж<F>> Fn;
+
+        public InternalFuzzTarget(NilType _) { Fn = default!; }
+
+        public InternalFuzzTarget(@string Name = default, Action<ж<F>> Fn = default!)
+        {
+            this.Name = Name;
+            this.Fn = Fn;
+        }
+    }
+
+    /// <summary>
+    /// Go's InternalExample: an example function, its name and the output its comment states.
+    /// </summary>
+    public struct InternalExample
+    {
+        public @string Name;
+        public Action F;
+        public @string Output;
+        public bool Unordered;
+
+        public InternalExample(NilType _) { F = default!; }
+
+        public InternalExample(@string Name = default, Action F = default!, @string Output = default, bool Unordered = default)
+        {
+            this.Name = Name;
+            this.F = F;
+            this.Output = Output;
+            this.Unordered = Unordered;
+        }
+    }
+
+    /// <summary>
+    /// Go's CoverBlock: the coverage data of one basic block.
+    /// </summary>
+    public struct CoverBlock
+    {
+        public uint Line0; // Line number for block start.
+        public ushort Col0;  // Column number for block start.
+        public uint Line1; // Line number for block end.
+        public ushort Col1;  // Column number for block end.
+        public ushort Stmts; // Number of statements included in this block.
+
+        public CoverBlock(NilType _) { }
+
+        public CoverBlock(uint Line0 = default, ushort Col0 = default, uint Line1 = default, ushort Col1 = default, ushort Stmts = default)
+        {
+            this.Line0 = Line0;
+            this.Col0 = Col0;
+            this.Line1 = Line1;
+            this.Col1 = Col1;
+            this.Stmts = Stmts;
+        }
+    }
+
+    /// <summary>
+    /// Go's Cover: the coverage counters a test binary handed to <see cref="RegisterCover"/> before Go 1.20.
+    /// </summary>
+    public struct Cover
+    {
+        public @string Mode;
+        public map<@string, slice<uint>> Counters;
+        public map<@string, slice<CoverBlock>> Blocks;
+        public @string CoveredPackages;
+
+        public Cover(NilType _) { }
+
+        public Cover(@string Mode = default, map<@string, slice<uint>> Counters = default!, map<@string, slice<CoverBlock>> Blocks = default!, @string CoveredPackages = default)
+        {
+            this.Mode = Mode;
+            this.Counters = Counters;
+            this.Blocks = Blocks;
+            this.CoveredPackages = CoveredPackages;
+        }
+    }
+
+    /// <summary>
+    /// Go's testDeps: what a test's generated main package passes to <see cref="MainStart"/>.
+    /// </summary>
+    /// <remarks>
+    /// The four methods of the fuzzing engine (CoordinateFuzzing, RunFuzzWorker, ReadCorpus and CheckCorpus) are left
+    /// out: their parameters name internal/fuzz's corpus entry, a package that this one does not reference. A type that
+    /// implements Go's interface implements this one.
+    /// </remarks>
+    public interface testDeps
+    {
+        @string ImportPath();
+        @string ModulePath();
+        (bool, error) MatchString(@string pat, @string str);
+        void SetPanicOnExit0(bool _);
+        error StartCPUProfile(io_package.Writer _);
+        void StopCPUProfile();
+        void StartTestLog(io_package.Writer _);
+        error StopTestLog();
+        error WriteProfileTo(@string _, io_package.Writer __, nint ___);
+        void ResetCoverage();
+        void SnapshotCoverage();
+        (@string mode, Func<@string, @string, (@string, error)> tearDown, Func<double> snapcov) InitRuntimeCoverage();
+    }
+
+    /// <summary>
+    /// Go's <c>testing.Init</c>: defines the <c>-test.*</c> flags on <c>flag.CommandLine</c>. The first call alone has
+    /// an effect. A test binary's run defines them itself, so there it matters only to a package initializer that
+    /// calls it ahead of <c>flag.Parse</c>.
+    /// </summary>
+    public static void Init()
+    {
+        if (s_initRan)
+            return;
+
+        s_initRan = true;
+        TestFlagBridge.Register(TestOptions.GoDefaults());
+    }
+
+    private static bool s_initRan;
+
+    /// <summary>
+    /// Go's <c>testing.RunExamples</c>. An example list that is not empty is refused: examples do not run.
+    /// </summary>
+    public static bool RunExamples(Func<@string, @string, (bool, error)> matchString, slice<InternalExample> examples)
+    {
+        RequireInit();
+
+        return examples.Length == 0 ? true : throw new PanicException("testing: RunExamples is not implemented by go2cs: examples do not run");
+    }
+
+    /// <summary>
+    /// Go's <c>testing.RunBenchmarks</c>: does nothing unless <c>-test.bench</c> selects benchmarks, which is refused.
+    /// </summary>
+    public static void RunBenchmarks(Func<@string, @string, (bool, error)> matchString, slice<InternalBenchmark> benchmarks)
+    {
+        RequireInit();
+
+        if (TestFlagBridge.FlagText("test.bench") is { Length: > 0 })
+            throw new PanicException("testing: RunBenchmarks is not implemented by go2cs: -test.bench does not run a list of benchmarks");
+    }
+
+    // Go reads the flag variables that Init assigns: before Init they are nil pointers.
+    private static void RequireInit()
+    {
+        if (!TestHost.IsTestBinary && !s_initRan)
+            throw golib.RuntimeErrorPanic.NilPointerDereference();
+    }
+
+    /// <summary>
+    /// Go's <c>testing.MainStart</c>, which the main package of a Go test binary calls. The main package of a converted
+    /// one starts its tests through <see cref="TestHost"/>, so the <see cref="M"/> returned here refuses to run.
+    /// </summary>
+    public static ж<M> MainStart(testDeps deps, slice<InternalTest> tests, slice<InternalBenchmark> benchmarks, slice<InternalFuzzTarget> fuzzTargets, slice<InternalExample> examples)
+    {
+        Init();
+
+        return new StandardBox<M>(new M());
+    }
+
+    /// <summary>
+    /// Go's <c>testing.Main</c>, what test binaries called before Go 1.4. Refused, as <see cref="MainStart"/>'s M is.
+    /// </summary>
+    public static void ΔMain(Func<@string, @string, (bool, error)> matchString, slice<InternalTest> tests, slice<InternalBenchmark> benchmarks, slice<InternalExample> examples)
+    {
+        Init();
+
+        throw new PanicException(NoRunner);
+    }
+
+    private const string NoRunner = "testing: go2cs runs tests only in a project that go2cs -tests made, not from testing.Main or testing.MainStart";
+
+    /// <summary>
     /// Go's <c>testing.RunTests</c>: runs <paramref name="tests"/> on a FRESH root, as Go's runTests does,
     /// and reports whether every one that ran passed.
     /// </summary>
@@ -217,6 +390,9 @@ public static partial class testing_package
         @string TempDir();
         context_package.Context Context();
         io_package.Writer Output();
+
+        // Go's unexported method, which keeps other packages from implementing TB but by embedding one.
+        void @private() { }
     }
 
     /// <summary>
@@ -672,7 +848,7 @@ public static partial class testing_package
 
     [GoRecv] public static nint Run(this ref M m)
     {
-        TestRunner runner = m.Runner ?? throw new InvalidOperationException("testing.M is not attached to a test registry");
+        TestRunner runner = m.Runner ?? throw new PanicException(NoRunner);
 
         // Go counts every m.Run first (`m.numRun++`), before the parse.
         m.NumRun++;
@@ -1211,21 +1387,53 @@ public static partial class testing_package
     public static @string CoverMode() => "";
 
     /// <summary>
-    /// Reports whether the -short flag was set — like Go's testing.Short() (default false).
+    /// Reports the current code coverage — like Go's testing.Coverage(), 0 when the binary is built without -cover.
     /// </summary>
-    public static bool Short() => TestHost.ShortMode;
+    public static double Coverage() => 0;
 
     /// <summary>
-    /// Reports whether the program is a test binary — like Go's testing.Testing(). The shim is
-    /// referenced ONLY by converted test projects (the go2cs test host is the program), so every
-    /// reachable caller is a test binary.
+    /// Records coverage accumulators — like Go's testing.RegisterCover(), which has done nothing since Go 1.20.
     /// </summary>
-    public static bool Testing() => true;
+    public static void RegisterCover(Cover c) { }
 
     /// <summary>
-    /// Reports whether the -v flag was set — like Go's testing.Verbose() (default false).
+    /// Reports whether the -short flag was set — like Go's testing.Short() (default false). In a program that is not a
+    /// test binary it panics before <see cref="Init"/> and before flag.Parse, as Go's does.
     /// </summary>
-    public static bool Verbose() => TestHost.VerboseMode;
+    public static bool Short()
+    {
+        if (TestHost.IsTestBinary)
+            return TestHost.ShortMode;
+
+        if (!s_initRan)
+            throw new PanicException("testing: Short called before Init");
+
+        if (!TestFlagBridge.Parsed())
+            throw new PanicException("testing: Short called before Parse");
+
+        return TestFlagBridge.FlagText("test.short") == "true";
+    }
+
+    /// <summary>
+    /// Reports whether the program is a test binary — like Go's testing.Testing(): true in a converted test project's
+    /// program, false in any other program that uses this package.
+    /// </summary>
+    public static bool Testing() => TestHost.IsTestBinary;
+
+    /// <summary>
+    /// Reports whether the -v flag was set — like Go's testing.Verbose() (default false). In a program that is not a
+    /// test binary it panics before flag.Parse, as Go's does.
+    /// </summary>
+    public static bool Verbose()
+    {
+        if (TestHost.IsTestBinary)
+            return TestHost.VerboseMode;
+
+        if (!TestFlagBridge.Parsed())
+            throw new PanicException("testing: Verbose called before Parse");
+
+        return TestFlagBridge.FlagText("test.v") is "true" or "test2json";
+    }
 
     // Formatting IS the fmt package's, exactly as Go's own testing composes it: Log is
     // fmt.Sprintln and Logf is fmt.Sprintf. The earlier fmt-free rule and the measurements

@@ -740,13 +740,13 @@ func (v *Visitor) getAliasQualifiedTypeName(t types.Type, isUnderlying bool) str
 // methodless named func types, lifted anonymous types, array/slice/chan composites); the two must
 // flip together, since a shape one renders and the other does not is a name that exists in only
 // half the emission.
-// foreignAnonStructAliasTarget returns the lift another package published for its alias of an anonymous struct,
+// foreignAnonAliasTarget returns the lift another package published for its alias of an anonymous struct or interface,
 // `<ns>.lib_package.Tindex_constraintᴛ1` below the `go` root for modernc.org/sqlite/lib's `Tindex_constraint`
 // (its GoTypeAlias record), when t is that alias. A `global using` RHS cannot name the importer's own
 // `libꓸTindex_constraint` alias, and unaliasing reaches a bare struct this package never lifted, which rendered as
 // Go text: `type cIndexConstraint = sqlite3.Tsqlite3_index_constraint` emitted
 // `go.main_package/struct{FiColumn int32; Fop uint8}` (sqlite-cs S2). The publisher's lift is the type.
-func foreignAnonStructAliasTarget(t types.Type, current *types.Package) (string, bool) {
+func foreignAnonAliasTarget(t types.Type, current *types.Package) (string, bool) {
 	alias, ok := t.(*types.Alias)
 
 	if !ok {
@@ -759,7 +759,16 @@ func foreignAnonStructAliasTarget(t types.Type, current *types.Package) (string,
 		return "", false
 	}
 
-	if st, isStruct := types.Unalias(alias).(*types.Struct); !isStruct || st.NumFields() == 0 {
+	switch target := types.Unalias(alias).(type) {
+	case *types.Struct:
+		if target.NumFields() == 0 {
+			return "", false
+		}
+	case *types.Interface:
+		if target.Empty() {
+			return "", false
+		}
+	default:
 		return "", false
 	}
 
@@ -860,12 +869,21 @@ func (v *Visitor) getFullyQualifiedTypeName(t types.Type, isUnderlying bool) str
 	// replaced by what it RESOLVES to, at any depth. `type second = first` (with `type first =
 	// []Header`) otherwise renders the alias's own name and resolves to nothing.
 	if v.inUsingAliasTarget {
-		if target, ok := foreignAnonStructAliasTarget(t, v.pkg); ok {
+		if target, ok := foreignAnonAliasTarget(t, v.pkg); ok {
 			return target
 		}
 
 		if unaliased := types.Unalias(t); unaliased != t {
 			return v.getFullyQualifiedTypeName(unaliased, isUnderlying)
+		}
+
+		// A type defined over an interface (`type T any`, `type R io.Reader`) is a using alias as well, not a member of its
+		// package's class: open policy agent's `type HashMap = TypedHashMap[T, T]` named `util_package.T` (CS0426). The
+		// interface stands there, at any depth, as it does where such a type is the target itself (visitTypeSpec).
+		if target := interfaceAliasTarget(t); target != t {
+			return v.getFullyQualifiedTypeName(target, isUnderlying)
+		} else if iface, ok := t.Underlying().(*types.Interface); ok && iface.Empty() && isNamedType(t) {
+			return v.getFullyQualifiedTypeName(types.Universe.Lookup("any").Type(), isUnderlying)
 		}
 
 		// A map is rendered structurally here, its key and value each through this function, as the
@@ -1012,7 +1030,7 @@ func (v *Visitor) getFullyQualifiedTypeName(t types.Type, isUnderlying bool) str
 						continue
 					}
 
-					if proxyName, ok := v.constraintProxyArg(named, i); ok {
+					if proxyName, ok := v.qualifiedConstraintProxyArg(named, i); ok {
 						args = append(args, proxyName)
 					} else {
 						args = append(args, v.getFullyQualifiedTypeName(typeArgs.At(i), isUnderlying))
@@ -1053,7 +1071,7 @@ func (v *Visitor) getFullyQualifiedTypeName(t types.Type, isUnderlying bool) str
 					continue
 				}
 
-				if proxyName, ok := v.constraintProxyArg(named, i); ok {
+				if proxyName, ok := v.qualifiedConstraintProxyArg(named, i); ok {
 					args = append(args, proxyName)
 				} else {
 					args = append(args, v.getFullyQualifiedTypeName(typeArgs.At(i), isUnderlying))
@@ -1289,6 +1307,14 @@ func getAliasedTypeName(typeName string) string {
 		if qualifier, _, _ := strings.Cut(bare, "."); csReservedTypeNames.Contains(qualifier) {
 			if _, published := importedTypeAliases[bare]; published && !constImportedTypeAliases.Contains(bare) {
 				typeName = bare
+			}
+		}
+	} else if qualifier, member, found := strings.Cut(typeName, "."); found {
+		// The other way round, a package named by a C# keyword (netinet/in) is recorded and declared under the escaped
+		// name, `@inꓸA`, and a type position reads it from the Go type, `in.A` (CS0426).
+		if escaped := getSanitizedIdentifier(qualifier); escaped == "@"+qualifier {
+			if _, published := importedTypeAliases[escaped+"."+member]; published {
+				typeName = escaped + "." + member
 			}
 		}
 	}
@@ -1679,11 +1705,15 @@ func (v *Visitor) isForeignAliasOfNamed(t types.Type) bool {
 }
 
 // isPublishedForeignAnonStructAlias reports whether t is another package's alias of a non-empty ANONYMOUS struct
-// whose lift that package published (foreignAnonStructAliasTarget): libc's real `stdio.FILE` is `type FILE =
+// whose lift that package published (foreignAnonAliasTarget): libc's real `stdio.FILE` is `type FILE =
 // X_iobuf` with `type X_iobuf = struct{...}` (ccgo), so isForeignAliasOfNamed's defined-type test misses it
 // (sqlite-cs W5a). Its declarations already spell it `stdioꓸFILE`; an unpublished one keeps its path.
 func (v *Visitor) isPublishedForeignAnonStructAlias(t types.Type) bool {
-	_, ok := foreignAnonStructAliasTarget(t, v.pkg)
+	if _, isStruct := types.Unalias(t).(*types.Struct); !isStruct {
+		return false
+	}
+
+	_, ok := foreignAnonAliasTarget(t, v.pkg)
 
 	return ok
 }

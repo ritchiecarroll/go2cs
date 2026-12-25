@@ -117,7 +117,7 @@ public static partial class main_package
     public partial struct Named {}
     public partial struct Num {}
     [GoTypeArgs("T", "*T")] public partial struct OverBox<T, PTΔSetter> {}
-    [GoTypeArgs("T", "*T")] public partial struct OverTagged<T> {}
+    [GoTypeArgs("T", "*T")] [GoValueClone("Value")] public partial struct OverTagged<T> {}
     [GoTypeArgs("Δrecord", "*Δrecord")] [GoValueClone("v")] public partial struct Rec<Δrecord> {}
     public partial struct Ref {}
     public partial struct Signal {}

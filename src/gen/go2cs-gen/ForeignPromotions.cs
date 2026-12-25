@@ -179,6 +179,18 @@ internal sealed class ForeignPromotions(GeneratorExecutionContext context)
                 continue;
             }
 
+            // Another package's struct that has the method from an interface below an embed this assembly cannot name
+            // implements that interface.
+            if (record.Forwarded && NameableInterfaceMember(declarer, member) is { } implemented &&
+                NameableInterfaceMember(openHops.Length > 0 ? (INamedTypeSymbol)openHops[^1].Type : declarer.OriginalDefinition, member) is { } openImplemented)
+            {
+                return new Call(record with { Forwarded = false }, hops, openHops, implemented, openImplemented);
+            }
+
+            // Where this assembly cannot name the interface either, the struct's own public method implements it.
+            if (record.Forwarded && ImplementsPublicly(declarer, member))
+                return new Call(record with { Forwarded = false }, hops, openHops, (string?)null);
+
             // An interface can hold two unexported methods of one name, each of its own package: a method implements the
             // member its own package declares.
             if (SymbolEqualityComparer.Default.Equals(PackageOf(declarer), PackageOf(member.ContainingType)))
@@ -191,6 +203,130 @@ internal sealed class ForeignPromotions(GeneratorExecutionContext context)
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Gets the call that implements <paramref name="member"/> for <paramref name="type"/>, a struct with no record for it,
+    /// where Go selects the method from an interface embedded in the struct or below it, or null when it does not, or this
+    /// assembly cannot tell.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// <c>type w struct { lib.HoldsLocker; lib.HoldsNamer }</c> is lib's <c>Gate</c> by the <c>lock</c> of one embedded
+    /// interface and the <c>Name</c> of another. The converter records the unexported methods of a struct only: one of an
+    /// interface is public in C#, so the implementation can call it on the field, and has to find the field.
+    /// </para>
+    /// <para>
+    /// The walk is Go's, one depth at a time, and ends at the first depth that has the method. A method of that name another
+    /// package's struct declares is not visible here, but it has a record, or was refused, so it is never passed over. The one
+    /// exception is an empty method of the only embed (<see cref="HoldsOneForeignEmbed"/>): there a method without a result
+    /// is called on the field only where each struct of its package that the walk met implements it publicly, which
+    /// go2cs-gen writes for an embedded interface's method alone. A struct that implements it otherwise is called itself:
+    /// its own assembly knows the method.
+    /// </para>
+    /// </remarks>
+    /// <param name="type">The implementing type.</param>
+    /// <param name="member">The interface member, as the interface the type implements has it.</param>
+    public Call? FindInEmbeddedInterface(ITypeSymbol type, IMethodSymbol member)
+    {
+        if (type is not INamedTypeSymbol { TypeKind: TypeKind.Struct } structType)
+            return null;
+
+        List<(string[] Path, INamedTypeSymbol Type)> level = [([], structType)];
+        bool mayHaveNoRecord = member.ReturnsVoid && HoldsOneForeignEmbed(structType);
+
+        for (int depth = 0; depth < 32 && level.Count > 0; depth++)
+        {
+            List<string[]?> found = [];
+            List<(string[], INamedTypeSymbol)> next = [];
+
+            foreach ((string[] path, INamedTypeSymbol holder) in level)
+            {
+                INamedTypeSymbol fields = holder;
+
+                // A type defined over a struct has the struct's fields, and none of its methods but the promoted ones.
+                for (int i = 0; i < 32 && (UnderlyingStruct(fields) ?? ForeignUnderlyingStruct(fields)) is { } underlying; i++)
+                    fields = underlying;
+
+                if (mayHaveNoRecord && SymbolEqualityComparer.Default.Equals(PackageOf(holder), PackageOf(member.ContainingType)) && !ImplementsPublicly(holder, member))
+                    return level.Count == 1 && NameableInterfaceMember(holder, member) is not null ? CallAt(path) : null;
+
+                foreach ((string spelled, INamedTypeSymbol embed) in ImplementGenerator.WalkEmbeds(fields))
+                {
+                    string name = spelled.EndsWith(".Value", StringComparison.Ordinal) ? spelled[..^".Value".Length] : spelled;
+
+                    // The accessor of a field further down, which the struct promotes: the field itself is met there.
+                    if (!fields.GetMembers(name).OfType<IFieldSymbol>().Any(field => !field.IsStatic))
+                        continue;
+
+                    bool reachable = ImplementGenerator.FieldReachable(fields, name, context.Compilation.Assembly);
+                    string[] below = [.. path, name];
+
+                    if (embed.TypeKind == TypeKind.Interface)
+                    {
+                        if (InterfaceMember(embed, member) is not null)
+                            found.Add(reachable ? below : null);
+                    }
+                    else if (reachable)
+                    {
+                        next.Add((below, embed));
+                    }
+                    else
+                    {
+                        // What lies below a field this assembly cannot name is not known here.
+                        return null;
+                    }
+                }
+            }
+
+            if (found.Count > 0)
+                return found is [{ } selected] ? CallAt(selected) : null;
+
+            level = next;
+        }
+
+        return null;
+
+        // The call of the method on what path leads to: the interface that has it, or a struct that implements it.
+        Call? CallAt(string[] path)
+        {
+            if (Hops(type, path) is not [.., { Type: INamedTypeSymbol closed }] hops || Hops(type.OriginalDefinition, path) is not [.., { Type: INamedTypeSymbol open }] openHops)
+                return null;
+
+            INamedTypeSymbol? held = closed.TypeKind == TypeKind.Interface ? InterfaceMember(closed, member) : NameableInterfaceMember(closed, member);
+            INamedTypeSymbol? openHeld = open.TypeKind == TypeKind.Interface ? InterfaceMember(open, member) : NameableInterfaceMember(open, member);
+
+            return held is null || openHeld is null ? null : new Call(new Record(type.OriginalDefinition, member.Name, path, false, false, null), hops, openHops, held, openHeld);
+        }
+    }
+
+    // Whether the converter writes no record for an empty method that type promotes from another package's struct: type is
+    // that package's, or a struct whose one embed is, and is not generic (the converter's adapterFindsOneEmbed).
+    private bool HoldsOneForeignEmbed(INamedTypeSymbol type)
+    {
+        IAssemblySymbol assembly = context.Compilation.Assembly;
+
+        if (!SymbolEqualityComparer.Default.Equals(type.ContainingAssembly, assembly))
+            return true;
+
+        return UnderlyingStruct(type) is null &&
+               ImplementGenerator.WalkEmbeds(type) is [(_, { IsGenericType: false } embed)] &&
+               !SymbolEqualityComparer.Default.Equals(embed.ContainingAssembly, assembly);
+    }
+
+    // The struct another package's type is defined over, or null: its wrapper converts to it (InheritedType), and its
+    // [GoType] names it.
+    private static INamedTypeSymbol? ForeignUnderlyingStruct(INamedTypeSymbol type)
+    {
+        if (type.DeclaringSyntaxReferences.Length > 0 || !type.GetAttributes().Any(attribute => attribute is { AttributeClass.Name: "GoTypeAttribute", ConstructorArguments: [{ Value: string { Length: > 0 } }] }))
+            return null;
+
+        return type.GetMembers(WellKnownMemberNames.ImplicitConversionName)
+            .OfType<IMethodSymbol>()
+            .Where(conversion => SymbolEqualityComparer.Default.Equals(conversion.Parameters[0].Type, type))
+            .Select(conversion => conversion.ReturnType)
+            .OfType<INamedTypeSymbol>()
+            .FirstOrDefault(target => target.TypeKind == TypeKind.Struct && PackageOf(target) is not null);
     }
 
     /// <summary>
@@ -252,10 +388,11 @@ internal sealed class ForeignPromotions(GeneratorExecutionContext context)
         return false;
     }
 
-    // Whether method is the converter's forwarder of a method of an interface of member's own package.
+    // Whether method is the converter's forwarder of a method that an interface of member's own package declares: the
+    // interface the forwarder names, or one that it embeds.
     private static bool ForwardsFromPackageOf(IMethodSymbol method, IMethodSymbol member) =>
         method.GetAttributes().FirstOrDefault(attribute => attribute.AttributeClass?.Name == "GoPromotedFromAttribute") is { ConstructorArguments: [{ Value: INamedTypeSymbol from }] } &&
-        SymbolEqualityComparer.Default.Equals(PackageOf(from), PackageOf(member.ContainingType));
+        from.AllInterfaces.Prepend(from).Any(iface => SymbolEqualityComparer.Default.Equals(PackageOf(iface), PackageOf(member.ContainingType)) && iface.GetMembers(member.Name).Length > 0);
 
     // The type a pointer points to, and any other type itself.
     private static ITypeSymbol Pointee(ITypeSymbol type) =>
@@ -266,6 +403,19 @@ internal sealed class ForeignPromotions(GeneratorExecutionContext context)
         held.GetAllBaseInterfaces(context.Compilation).Concat([held]).OfType<INamedTypeSymbol>().FirstOrDefault(iface =>
             SymbolEqualityComparer.Default.Equals(PackageOf(iface), PackageOf(member.ContainingType)) &&
             iface.GetMembers(member.Name).OfType<IMethodSymbol>().Any(method => !method.IsStatic));
+
+    // The same of the interfaces this assembly can name.
+    private INamedTypeSymbol? NameableInterfaceMember(INamedTypeSymbol held, IMethodSymbol member) =>
+        held.AllInterfaces.FirstOrDefault(iface =>
+            SymbolEqualityComparer.Default.Equals(PackageOf(iface), PackageOf(member.ContainingType)) &&
+            iface.GetMembers(member.Name).OfType<IMethodSymbol>().Any(method => !method.IsStatic) &&
+            context.Compilation.IsSymbolAccessibleWithin(iface, context.Compilation.Assembly));
+
+    // Whether type has a public method of member's name that implements an interface of member's own package.
+    private static bool ImplementsPublicly(INamedTypeSymbol type, IMethodSymbol member) =>
+        type.AllInterfaces.Where(iface => SymbolEqualityComparer.Default.Equals(PackageOf(iface), PackageOf(member.ContainingType)))
+            .SelectMany(iface => iface.GetMembers(member.Name).OfType<IMethodSymbol>())
+            .Any(method => type.FindImplementationForInterfaceMember(method) is IMethodSymbol { DeclaredAccessibility: Accessibility.Public } own && own.Name == member.Name);
 
     // The embedded fields path names, from type to the type that declares the method; null when one is not found.
     private Hop[]? Hops(ITypeSymbol type, string[] path)

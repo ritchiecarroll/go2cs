@@ -278,6 +278,6 @@ public class ProxyContainerForwardingTests
         foreach (string forwarded in new[] { "Self", "Next", "Each", "Triple", "Take", "All" })
             StringAssert.Contains(proxy, $"ᴛ{forwarded} = static");
 
-        StringAssert.Contains(proxy, "ᴛNext(m_box) is { } ᴛf0 ? new System.Func<жFlow<E>>(() => ᴛf0()) : null");
+        StringAssert.Contains(proxy, "ᴛNext(m_box) is { } ᴛf0 ? new global::System.Func<жFlow<E>>(() => ᴛf0()) : null");
     }
 }
