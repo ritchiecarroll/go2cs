@@ -6193,6 +6193,29 @@ opened, and the host stops rather than run its tests on half a copy. go2cs 1.26.
      both are validated. 1.26.11.1 with go1.26.11: both validated with the socket there. Met first in
      go.etcd.io/etcd/pkg/v3 v3.7.5, whose proxy tests leave sockets when they are stopped at the time limit. -->
 
+## <a id="reflectdeepequal-does-not-see-a-changed-reflectvalue-atomicpointer-or-syncmap"></a>`reflect.DeepEqual` does not see a changed `reflect.Value`, `atomic.Pointer` or `sync.Map` {#reflectdeepequal-does-not-see-a-changed-reflectvalue-atomicpointer-or-syncmap}
+
+**Symptom.** `reflect.DeepEqual` is true where Go answers false, for two values of these types, also inside a struct, a
+slice or a map:
+
+- two `reflect.Value`s of one type, whatever they hold: `reflect.DeepEqual(reflect.ValueOf(1), reflect.ValueOf(2))`;
+- two `atomic.Pointer`s to different variables that hold equal values;
+- two `sync.Map`s or `sync.WaitGroup`s, whatever is in them, and two `sync.Pool`s without a `New`;
+- two weak pointers, `weak.Make(p)` and `weak.Make(q)`.
+
+A test that asserts that two `reflect.Value`s are not equal fails this way. Earlier versions answer the same.
+
+**Cause.** `DeepEqual` compares a struct field by field. The C# versions of these types keep their value in an object that
+is not one of Go's fields, so no field differs.
+
+**Workaround.** Compare two `reflect.Value`s, or two weak pointers, with `==`; two `atomic.Pointer`s with
+`p.Load() == q.Load()`; and two `sync.Map`s by a `Range` over one that looks each key up in the other, and their counts.
+<!-- 2026-12-25 (P1, J303, COORD's yes 20261225T102925Z). Found by traefik v3.7.16's own test TestDeepCopy
+     (pkg/config/dynamic), which asserts NotEqual of two reflect.Values. Run on linux/amd64 beside go1.26.12, with the
+     packages of the final commit 90b6bccf64 (1.26.12.1-ci.51720193366): the same wrong answers as with the published
+     1.26.11.1; every workaround run there equals Go. The cure and its row (DeepEqual, state.go) are on
+     claude/p1-jan-deepequal-state. -->
+
 ## <a id="issues-in-older-versions"></a>Issues in older versions {#issues-in-older-versions}
 
 These issues are fixed and affect only the releases each entry names.
