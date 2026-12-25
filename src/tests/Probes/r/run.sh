@@ -14,7 +14,7 @@ mask() { tr -d '\r' < "$1" | sed 's/0x[0-9a-f]*/PTR/g'; }
 
 one() {
   local src name out mod proj dll rc
-  src=$(cd "$1" && pwd) || return; name=${src#"$here/"}; name=${name//\//.}; out=$PROBE_WORK/$name
+  src=$(cd "$1" && pwd) || return; name=${src#"$here/"}; name=${name//\//.}; name=${name#.}; out=$PROBE_WORK/$name
   rm -rf "$out"; mkdir -p "$out/go"; cp -r "$src/." "$out/go"
   # A module that is not tidied needs its sums; the converter reads the same copy.
   (cd "$out/go" && go mod tidy > ../tidy.log 2>&1; go build -o ../prog.exe . > ../gobuild.log 2>&1) || { echo "$name GO FAILS $(grep -v '^#' "$out/gobuild.log" | head -1)"; return; }
