@@ -63,7 +63,7 @@ anything else, the run is red whatever the others say.
 | `no-go` | Go does not build it, or it does not end in Go. At `--seed` it is left out: a generator can write what Go refuses |
 | `unstable` | two runs of Go print another number of lines |
 
-At `3e930bec1b`, linux/amd64: 1,090 of the 1,144 programs of `gotest` that can be read equal Go, and 88 of the 108 random ones.
+At `094c687c2f`, linux/amd64: 1,090 of the 1,144 programs of `gotest` that can be read equal Go, and 99 of the 119 random ones.
 
 The report also counts the programs that end with an error in Go itself: that C# ends the same way says less there.
 
@@ -99,4 +99,4 @@ Read on 2026-12-25 on a virtual machine with 4 cores of an Intel Xeon at 2.1 GHz
 | | Programs | Minutes |
 |---|---|---|
 | `gotest` | 1,144 | 33 |
-| `random`, the fixed seeds | 108 | 11 |
+| `random`, 108 of the fixed seeds | 108 | 11 |

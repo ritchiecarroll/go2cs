@@ -22,6 +22,7 @@ interfaces	interfaces.py {seed} {name} 16 0	1 2 3		C4: one method set spelled as
 literals	literals.py {seed} 700 {name}	1 2 3		C4: composite literals, keyed and not, untyped constants
 loops	loops.py {seed} 250 {name}	1 2 3		C4: loops in generic functions, over iterators with defer, select, labels
 methodsets	methodsets.py {seed} 9 {name} {name}	1 2 3		C1: method sets, func types and what reflect says of them
+namedfields	namedfields.py {seed} 1 {name} plain	1 2 3 4 5 6 7 8		C4: an ordinary field named as its type beside embeds that give the same method, one to three levels deep (row 545)
 nestedpanics	nestedpanics.py {seed} {name}	1 2 3		C3: random nests of defer, recover and panic, the last one uncaught
 numbers	numbers.py {seed} 50 {name}	1 2 3		P5: typed arithmetic, shifts and conversions over all widths
 order	order.py {seed} 200 {name}	1 2 3		C4: the order of nested calls that print themselves
@@ -33,3 +34,4 @@ slices	slices.py {seed} 200 {name}	1 2 3		C4: slices and arrays that share stora
 storage	storage.py {seed} {name}	1 2 3		C3: value copies, addresses and shared storage, the state printed after every step
 swaps	swaps.py {seed} 500 {name}	1 2 3		C4: assignments of two to four values in generic code, named results, variables not read again
 values	values.py {seed} 14 {name} {name}	1 2 3		C1: values and conversions of random types from two packages, through fmt and reflect
+windows	windows.py {seed} 250 {name}	1 2 3	-gcflags=-l	C4: as frames, and runtime.Callers with other skips and small buffers at each place
