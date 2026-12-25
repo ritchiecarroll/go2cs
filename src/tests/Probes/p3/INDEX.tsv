@@ -1,0 +1,905 @@
+set	program	packages	lines	go build	packages 51654369160	sealed 1e78772c53	first comment
+d1224	P31A	2	103	ok	Go's		Struct conversions through a chain of defined types that another package declares below a generic type.
+d1224	P31B	1	97	ok	Go's		Generic func types with methods, given to interfaces.
+d1224	P31C	1	52	ok	Go's		Generic slice, map, channel, array and struct types held to a constraint with a method, given to an interface.
+d1224	P31D	2	69	ok	Go's		Another package reaches the fields of lib's unexported structs through what lib exports.
+d1224	P31E	2	91	ok	Go's		The same unnamed type moved between lib's two structs, in lib and from another package.
+d1224	P31F	1	127	ok	Go's		Generic func types with methods, given to interfaces.
+d1224	P31G	1	145	ok	Go's		
+d1224	P31H	3	723	ok	Go's		P31H moves struct values between types Go treats as convertible and C# declares apart (sqlite-cs W12).  FOREIGN TO LOCAL: `hertz(p)` where p is another package's struct with the same fields. The co...
+d1224	P31I	1	43	ok	Go's		
+d1224	P31J	1	172	ok	Go's		One unnamed type of an unexported variable, or of a call inside a function, and of an exported declaration that the package reaches later, in this file and in the next one.
+d1224	P32A	1	167	ok	Go's		
+d1224	P32B	2	80	ok	Go's		
+d1224	P32D	1	154	ok	Go's		
+d1224	P32E	2	80	ok	Go's		
+d1224	P32G	2	30	ok	Go's		
+d1224	P32H	2	67	ok	Go's		
+d1224	P34A	2	120	ok	Go's		A func literal with a defined bool or string result, whose return arms are untyped.
+d1224	P34B	1	151	ok	Go's		Deferred and started calls with constant expressions as arguments.
+d1224	P34C	2	150	ok	Go's		
+d1224	P35A	1	119	ok	no build (GO2CS0010)		A func literal with results under defer and go.
+d1224	P35B	4	71	ok	Go's		Interfaces of this package over types of packages named like golib's own names.
+d1224	P35C	3	129	ok	Go's		Pointer parameters, receivers and results called like a package the file imports, given new pointers.
+d1224	P35D	1	133	ok	Go's		Declarations under a label, and names declared again inside.
+d1224	P35E	1	57	ok	Go's		Named maps with a directional channel type as key, value or inside.
+d1224	P35F	1	42	ok	Go's		A defined type over unsafe.Pointer, to and from a uintptr.
+d1224	P35G	2	94	ok	Go's		
+d1224	P35H	1	109	ok	Go's		A declaration under a label, after a block that declares the same name.
+d1224	P35I	1	119	ok	no build (GO2CS0010)		A func literal with results under defer and go.
+d1224	P35J	3	90	ok	Go's		Func literals with a parameter called like a package, inside functions with such parameters.
+d1224	P35K	1	120	ok	no build (GO2CS0010)		A func literal with results under defer and go.
+d1224	P35L	1	121	ok	no build (GO2CS0010)		A func literal with results under defer and go.
+d1224	P36A	2	181	ok	Go's		
+d1224	P36B	2	83	ok	no build (MSB1009)		
+d1224	P37A	1	142	ok	Go's		A defer or go statement inside a function literal whose receiver and whose spread call both read captured variables.
+d1224	P37B	1	60	ok	Go's		Joined string literals, and a literal in parentheses, converted to defined byte and rune slices.
+d1224	P37C	1	73	ok	Go's		A sign before a quotient of float constants where an integer is wanted, and where one is not.
+d1224	P37E	1	209	ok	Go's		A defer or go statement inside a function literal: the receiver reads a captured variable, and an argument is a call over a call whose results spread, which reads it too.
+d1224	P38A	1	78	ok	no build (CS0030)		[]rune(s) and string(s) where s has a type parameter over strings and rune slices.
+d1224	P38B	1	74	ok	differs	differs	[]rune(s) and string(s) where s has a type parameter over strings and rune slices.
+d1224	P38C	1	70	ok	Go's		[]rune(s) and string(s) where s has a type parameter over strings and rune slices.
+d1224	P39A	2	133	ok	no build (CS0029)		
+d1224	P39B	2	30	ok	Go's		
+d1224	P39C	2	109	ok	no build (CS0019 CS0029)		
+d1224	P39D	2	107	ok	Go's		
+d1224	P3AA	3	100	ok	Go's		Controls: main's own named type, lib's own moves, written conversions, unnamed to unnamed.
+d1224	P3AB	3	142	ok	Go's		The new shapes: pos's named type and lib's unnamed type, with no conversion written.
+d1224	P3AC	3	88	ok	no build (CS0029 CS0030)		Places that assign without a slot of their own.
+d1224	P3AD	3	82	ok	Go's		The move of the seat, where lib has moved pos's type into its unnamed type itself.
+d1224	P3BA	3	189	ok	Go's		
+d1224	P3BB	3	154	ok	Go's		
+d1224	P3BC	3	76	ok	Go's		
+d1224	P3CA	2	261	ok	no build (CS0411 CS1061)		
+d1224	P3CB	2	213	ok	no build (CS0411 CS1061)		
+d1224	P3CC	2	207	ok	Go's		
+d1224	P3CD	2	254	ok	Go's		
+d1224	P3DA	6	185	ok	Go's		
+d1224	P3EA	5	428	ok	no build (CS1031)		
+d1224	P3EB	5	428	ok	no build (CS1031)		
+d1224	P3EG	7	636	ok	no build (CS1031)		
+d1224	P3EH	7	636	ok	Go's		
+d1224	P3EI	1	497	ok	no build (CS1031)		
+d1224	P3EJ	1	497	ok	Go's		
+d1224	P3FA	3	487	ok	no build (CS0030)		
+d1224	P3FB	2	194	ok	Go's		
+d1224	P3FC	3	225	ok	Go's		
+d1224	P3FD	3	482	ok	Go's		
+d1224	P3FE	3	170	ok	Go's		
+d1224	P3FF	2	70	ok	Go's		
+d1224	P3GA	2	185	ok	differs	Go's	
+d1224	P3GB	1	89	ok	Go's		GenericCallOfLiteralAddress passes the address of an anonymous struct literal to a generic function whose type arguments the emission writes out, as go-github's addOptions(u, &struct{ … }{…}) does....
+d1224	P3GC	2	136	ok	differs	differs	
+d1224	P3GD	1	45	ok	Go's		
+d1224	P3GE	1	20	ok	Go's		
+d1224	P3GF	1	20	ok	Go's		
+d1224	P3GH	1	22	ok	Go's		
+d1224	P3GI	1	22	ok	Go's		
+d1224	P3GJ	1	22	ok	Go's		
+d1224	P3GK	1	143	ok	Go's		
+d1224	P3GL	2	59	ok	no build (CS0029 CS0305 CS1615 CS1620)		
+d1224	P3HA	2	356	ok	Go's		
+d1224	P3IA	1	149	ok	Go's		
+d1224	P3IB	1	113	ok	no build (CS1503)		
+d1224	P3IC	1	113	ok	Go's		
+d1224	P3JA	2	188	ok	Go's		
+d1224	P3JB	1	120	ok	Go's		
+d1224	P3KA	1	160	ok	Go's		
+d1224	P3KB	2	92	ok	Go's		
+d1224	P3KC	1	83	ok	Go's		
+d1224	P3KD	1	87	ok	Go's		
+d1224	P3KE	1	89	ok	Go's		
+d1224	P3KF	1	18	ok	Go's		
+d1224	P3KG	1	21	ok	Go's		
+d1224	P3LA	1	8785	ok	Go's		
+d1224	P3LB	1	8223	ok	Go's		
+d1224	P3LC	1	99	ok	Go's		
+d1224	P3LK	1	130	ok	Go's		
+d1224	P3LM	2	233	ok	Go's		
+d1224	P3MA	1	213	ok	Go's		
+d1224	P3MB	1	121	ok	Go's		
+d1224	P3NA	2	127	ok	Go's		
+d1224	P3OA	1	135	ok	Go's		Shapes where one function makes and asks: right before the seat.
+d1224	P3OB	1	138	ok	Go's		One function makes, another asks.
+d1224	P3OC	1	57	ok	Go's		Types declared in a function, inside the struct behind the pointer.
+d1224	P3OD	1	40	ok	differs	differs	A type parameter inside the struct behind the pointer.
+d1224	P3OE	2	46	ok	differs	differs	Two packages. Lines 1 to 3 stay inside one package or go through a type that lib exports by name.
+d1224	P3OF	1	62	ok	Go's		Exported declarations and package variables beside an assertion through a pointer.
+d1224	P3OG	1	78	ok	Go's		A struct behind a pointer that embeds a type with methods: the interfaces it satisfies, beside the assertion.
+d1224	P3PA	1	250	ok	Go's		
+d1224	P3PB	1	188	ok	Go's		
+d1224	P3PC	1	188	ok	Go's		
+d1224	P3PD	2	141	ok	Go's		
+d1224	P3PE	1	188	ok	Go's		
+d1224	P3PF	1	121	ok	no build (CS0311 CS1061)		
+d1224	P3PG	1	105	ok	Go's		
+d1224	P3QA	2	155	ok	Go's		
+d1224	P3QBb	7	164	ok	Go's		
+d1224	P3QBs	7	164	ok	Go's		
+d1224	P3RA	16	856	ok	Go's		
+d1224	P3RB	12	624	ok	Go's		
+d1224	P3SA	1	841	ok	Go's		
+d1224	P3SB	1	841	ok	Go's		
+d1224	P3SC	1	843	ok	differs	differs	
+d1224	P3SD	1	840	ok	Go's		
+d1224	P3SE	1	840	ok	differs	differs	
+d1224	P3TA	1	310	ok	no build (CS0266)		
+d1224	P3TB	2	60	ok	differs	differs	
+d1224	P3TC	1	263	ok	Go's		
+d1224	P3TD	1	304	ok	no build (CS0266)		
+d1224	P3TE	1	284	ok	Go's		
+d1224	P3TF	1	292	ok	Go's		
+d1224	P3TG	2	57	ok	differs	differs	
+d1224	P3TH	1	265	ok	Go's		
+d1224	P3TJ	1	258	ok	Go's		
+d1224	P3TK	1	97	ok	no build (CS0266)		
+d1224	P3TL	1	44	ok	differs	differs	
+d1224	P3TM	1	21	ok	differs	differs	
+d1224	P3UA	6	226	ok	Go's		
+d1224	P3UB	5	213	ok	Go's		
+d1224	P3UC	5	237	ok	Go's		
+d1224	P3VA	2	163	ok	Go's		
+d1224	P3VB	1	2840	ok	Go's		
+d1224	P3WA	3	230	ok	no build (CS0029 CS8130 CS8183 CS8917)		
+d1224	P3WB	3	161	ok	no build (CS0029 CS8130 CS8183 CS8917)		
+d1224	P3WC	3	168	ok	Go's		
+d1224	P3WD	3	236	ok	Go's		
+d1224	P3WE	3	124	ok	no build (CS0029)		
+d1224	P3WL	3	168	ok	Go's		
+d1224	P3XA	2	123	ok	Go's		
+d1224	P3XB	2	125	ok	Go's		
+d1224	P3XC	2	122	ok	Go's		
+d1224	P3YA	1	70	ok	no build (CS0030)		
+d1224	P3YB	1	118	ok	no build (CS0030)		
+d1224	P3YC	1	63	ok	Go's		
+d1224	P3YD	1	102	ok	Go's		
+d1224	P3YE	1	27	ok	no build (CS0030)		
+d1224	P3YF	2	55	ok	no build (CS0426)		
+d1224	P3YG	2	71	ok	Go's		
+d1224	P3ZA	3	186	ok	no build (CS0426)		
+d1224	P3ZB	2	76	ok	Go's		
+d1224	P3ZC	3	186	ok	differs	differs	
+d1224	P3ZD	1	121	ok	Go's		
+d1224	P3ZE	1	19	ok	differs	differs	
+d1224	P3ZF	3	186	ok	Go's		
+d1224	P40A	5	178	ok	no build (CS0305 CS0426)		
+d1224	P40B	5	178	ok	no build (CS0305 CS0426)		
+d1224	P40C	5	178	ok	Go's		
+d1224	P41A	2	87	ok	Go's		A type named as a package that the program reaches through another one: locals and parameters of the type's name, a generic type, a package other than main.
+d1224	P41B	1	17	ok	Go's		A function, not a type, named as a package that the program reaches through another one.
+d1224	P42A	1	147	ok	Go's		A map element keyed by a string made of bytes, updated by `op=`, `++` or an assignment, with calls on the right that change the bytes, the map or the element.
+d1224	P43A	1	122	ok	Go's		A deferred or spawned call whose receiver or function value holds a call or is changed by a call of its arguments, beside a call over a spread call; and stores into a map keyed by bytes.
+d1224	P43B	1	107	ok	Go's		Stores into an indexed target beside calls, and deferred calls whose receiver is a place reached through a call.
+d1224	P44A	1	139	ok	Go's		A dereferenced *bool on the right of && or ||, in the places a condition stands, for nil and both values.
+d1224	P45A	2	176	ok	differs	differs	A pointer to an unnamed struct over a type parameter: made, asserted, passed on, compared and printed across generic functions, methods and files of one program that has no array among its type arg...
+d1224	P45B	1	12	ok	Go's		One generic function makes a pointer to an unnamed struct that holds an unnamed struct, and asserts it.
+d1224	P45C	2	181	ok	differs	differs	A pointer to an unnamed struct over a type parameter: made, asserted, passed on, compared and printed across generic functions, methods and files of one program that has no array among its type arg...
+d1224	P45D	1	9	ok	differs	differs	
+d1224	P45E	1	54	ok	differs	differs	The unnamed struct inside the asserted struct, in the other places it can stand, made in another function.
+d1224	P45F	1	106	ok	differs	differs	
+d1224	P46A	1	71	ok	Go's		
+d1224	P46B	1	69	ok	no build (CS8120)		
+d1224	P46C	1	60	ok	Go's		
+d1224	P46D	2	120	ok	Go's		
+d1224	P46E	1	97	ok	no build (CS1061 CS1739)		
+d1224	P46F	1	83	ok	Go's		
+d1224	P46G	1	41	ok	Go's		
+d1224	P46H	1	22	ok	no build (CS1061 CS1739)		
+d1224	P46I	1	33	ok	Go's		
+d1224	P46J	1	39	ok	differs	differs	
+d1224	P47A	2	95	ok	Go's		
+d1224	P47B	3	102	ok	no build (CS0121)		The interface's unexported methods, reached through pointers to another package's structs: the other forms.
+d1224	P47C	3	101	ok	Go's		The interface's unexported methods, reached through pointers to another package's structs: the other forms.
+d1224	P47D	3	40	ok	Go's		
+d1224	P48A	1	121	ok	Go's		A pointer named like a package the file imports, given another pointer: the places the two helpers could differ.
+d1224	P50A	3	149	ok	Go's		A method or a field of main's own beside another package's hidden method of the same name.
+d1224	P50B	3	110	ok	Go's		More forms beside row 500: the hidden method from an unnamed-to-main interface, types of main defined over lib's structs, a field main cannot name, and my own lock beside lib's.
+d1224	P50C	3	103	ok	Go's		More forms beside row 500: the hidden method from an unnamed-to-main interface, types of main defined over lib's structs, a field main cannot name, and my own lock beside lib's.
+d1224	P50D	3	136	ok	no build (CS1929)		Depths and rivals beside another package's hidden method of the same name.
+d1224	P50E	3	158	ok	no build (CS1929)		A wrapper named like the interface it embeds, whose hidden method a third package declares; beside it, methods and fields of main with that method's name, at several depths.
+d1224	P50F	2	31	ok	Go's		
+d1224	P50G	3	136	ok	Go's		Depths and rivals beside another package's hidden method of the same name.
+d1224	P50H	3	158	ok	differs	differs	A wrapper named like the interface it embeds, whose hidden method a third package declares; beside it, methods and fields of main with that method's name, at several depths.
+d1224	P51A	3	155	ok	no build (CS0111)		Wider forms beside the empty answer through a pointer: what else the struct has beside the way to the interface.
+d1224	P51B	3	99	ok	Go's		The hidden method reached a shorter way than through the interface field named like the interface.
+d1224	P51C	3	99	ok	no build (GO2CS0003)		The hidden method reached a shorter way than through the interface field named like the interface.
+d1224	P51D	3	146	ok	Go's		Wider forms beside the empty answer through a pointer: what else the struct has beside the way to the interface.
+d1224	P51E	3	91	ok	Go's		The hidden method reached a shorter way than through the interface field named like the interface.
+d1224	P51F	3	108	ok	differs	Go's	The interface asked for is not the interface the struct embeds below.
+d1224	P51G	3	108	ok	differs	Go's	The interface asked for is not the interface the struct embeds below.
+d1224	P52A	2	70	ok	differs	Go's	The struct below holds a wider interface than the one asked for.
+d1224	P52B	2	93	ok	differs	Go's	The interface asked for is one of main's that embeds lib's.
+d1224	P52C	2	80	ok	differs	Go's	The hidden method comes from one interface field and Name from another.
+d1224	P52D	2	41	ok	differs	Go's	form b: an interface of main's over lib's, asked through a pointer
+d1224	P52E	2	40	ok	differs	Go's	form c: the hidden method from one embed, Name from another
+d1224	P52F	2	38	ok	differs	Go's	form a: a wider interface below a defined type, the narrow one asked through a pointer
+d1224	P52G	2	46	ok	differs	Go's	form a, four embeds: the struct or the type defined over it, by pointer or by value
+d1224	P52R	3	360	ok	Go's		
+d1224	P53A	1	179	ok	no build (CS0019 CS0029 CS0411 CS1061 CS1503 CS1929)		Parentheses around a variable that holds a pointer, or whose type is a type parameter: wider forms.
+d1224	P53B	1	179	ok	no build (CS0019)		Parentheses around a variable that holds a pointer, or whose type is a type parameter: wider forms.
+d1224	P53D	1	159	ok	no build (CS1525)		More holders of a pointer and of a type parameter's value, in parentheses.
+d1224	P53E	1	159	ok	Go's		More holders of a pointer and of a type parameter's value, in parentheses.
+d1224	P53F	1	45	ok	Go's		Parentheses around a pointer that is not a single name: a field, an element, a call's result, a dereference.
+d1224	P53G	1	179	ok	no build (CS0019 CS0029 CS0411 CS1061 CS1503 CS1929)		Parentheses around a variable that holds a pointer, or whose type is a type parameter: wider forms.
+d1224	P53H	1	179	ok	Go's		Parentheses around a variable that holds a pointer, or whose type is a type parameter: wider forms.
+d1224	P53J	1	69	ok	Go's		Parentheses around a variable that is no pointer: the seat leaves these alone.
+d1224	P53K	1	61	ok	no build (CS0019 CS0029)		Targets, nested parentheses, and operators in front of a name in parentheses.
+d1224	P53M	1	61	ok	no build (CS0019)		Targets, nested parentheses, and operators in front of a name in parentheses.
+d1224	P53S	1	33	ok	no build (CS0019)		A switch over a pointer parameter with another pointer parameter as a case.
+d1224	P53U	1	51	ok			
+d1224	P54A	4	195	ok	no build (CS0117 CS1929)		Promoted calls through embeds whose names meet type names in several ways.
+d1224	P54B	3	103	ok	Go's		Promoted fields and an embedded interface through embeds that have their type's name.
+d1224	P54C	4	196	ok	no build (CS0117 CS1929)		Promoted calls through embeds whose names meet type names in several ways.
+d1224	P54D	3	27	ok	no build (CS0117)		
+d1224	P54K	1	69	ok	no build (CS0103)		Type parameters named like C#'s reserved type names, beside fields, locals and functions of those names.
+d1224	P54L	1	29	ok	Go's		Declared types named record and union beside type parameters of those names.
+d1224	P54M	1	24	ok	no build (CS1001 CS1003 CS1031 CS1055 CS1513 CS1514 CS1519)		Generic types that are no struct, with type parameters named like C# keywords.
+d1224	P54N	1	21	ok	no build (CS1001 CS1003 CS1513 CS1514 CS1519)		Generic structs without methods, with type parameters named like C# keywords.
+d1224	P54Q	2	115	ok	no build (CS1001 CS1002 CS1519 CS1525 CS8124)		Type parameters named like C# keywords where a field, an embed or a type of that name stands beside them.
+d1224	P54R	1	20	ok	no build (CS0246 CS0548 CS0720 CS9029 CS9056 CS9062)		Type parameters named like C#'s contextual keywords that go2cs escapes with '@'.
+d1224	P54S	1	35	ok	no build (CS0102 CS0246)		Type parameters named like members of C#'s object and like golib's names.
+d1224	P54T	1	13	ok	no build (CS0019 CS0029)		Type parameters named nint and nuint, the names go2cs writes for int and uint.
+d1224	P54U	1	78	ok	Go's		Type parameters named like C#'s reserved type names, beside fields, locals and functions of those names.
+d1224	P54X	1	71	ok	no build (CS1001 CS1003 CS1031 CS1513 CS1514 CS1519 CS1960)		Inside a method: the receiver's type parameters named like C# keywords beside labels, fields, literal keys, closure parameters, locals and a local type of those names.
+d1224	P54Y	1	71	ok	no build (CS0102)		Inside a method: the receiver's type parameters named like C# keywords beside labels, fields, literal keys, closure parameters, locals and a local type of those names.
+d1224	P55A	2	105	ok	Go's		Structs whose hidden method of another package is empty on purpose, beside ones that hold an interface with it.
+d1224	P55B	2	108	ok	no build (GO2CS0003)		Structs with a method of their own named like another package's hidden method, beside the interface that has it.
+d1224	P55C	3	93	ok	differs	Go's	The interface with the hidden method lies in a third package, below a field main cannot name.
+d1224	P55D	3	147	ok	no build (GO2CS0003)		The interface with the hidden method is reached by other names: an alias, an interface of main's own or of a third package that embeds it, a generic struct, beside a field or a method named like th...
+d1224	P55E	2	101	ok	Go's		Structs with a method of their own named like another package's hidden method, beside the interface that has it.
+d1224	P55F	3	136	ok	differs	Go's	The interface with the hidden method is reached by other names: an alias, an interface of main's own or of a third package that embeds it, a generic struct, beside a field or a method named like th...
+d1224	P55G	2	73	ok			Nil pointers on the way to an empty method and to an embedded interface.
+d1224	P56A	1	16	ok			
+d1224	P56B	1	22	ok			
+d1224	P56C	1	17	ok			
+d1224	P56D	1	19	ok			
+d1224	P56E	1	17	ok			
+d1224	P56F	1	18	ok			
+d1224	P56G	1	18	ok			
+d1224	P56H	1	25	ok			
+d1224	P56J	1	22	ok			
+d1224	P56K	1	23	ok			
+d1224	P56L	1	25	ok			
+d1224	P56M	1	21	ok			
+d1224	P56N	1	24	ok			
+d1224	P56P	1	27	ok			
+d1224	P56Q	1	29	ok			
+d1224	P56R	1	27	ok			
+d1224	P56S	1	27	ok			
+d1224	P56T	1	28	ok			
+d1224	P56U	1	29	ok			
+d1224	P56V	1	30	ok			
+d1224	P56W	1	35	ok			
+d1224	P56X	1	35	ok			
+d1224	P56Y	1	30	ok			
+d1224	P56Z	1	39	ok			
+d1224	P57A	1	31	ok			
+d1224	P57B	1	58	ok			
+d1224	P57C	1	52	ok			
+d1224	P57D	1	32	ok			
+d1224	P57E	1	47	ok			
+d1224	P57F	1	39	ok			
+d1224	P57G	1	35	ok			
+d1224	P57H	1	34	ok			
+d1224	P57J	1	16	ok			
+d1224	P59A	1	269	ok			
+d1224	P59B	1	168	ok			
+d1224	P60A	1	35	ok		differs	%T of an unnamed struct by what it embeds, and a pointer to an unnamed struct written out, asked in a generic function.
+a4probe	P3CD1	4	412	ok			
+a4probe	P3CD2	3	233	ok			
+ae	P3AA1	1	38	ok			
+ae	P3AA2	1	38	ok			
+ae	P3AA3	1	39	ok			
+ae	P3AA4	1	29	ok			
+ae	P3AA5	1	24	ok			
+ae	P3AB1	1	41	ok			
+ae	P3AB2	1	36	ok			
+ae	P3AB3	1	19	ok			
+ae	P3AB4	1	23	ok			
+ae	P3AB5	1	30	ok			
+ae	P3AC1	1	61	ok			
+ae	P3AC2	1	47	ok			
+ae	P3AC3	1	52	ok			
+ae	P3AD1	1	58	ok			
+ae	P3AD2	1	76	ok			
+ae	P3AD3	1	57	ok			
+ae	P3AD4	1	57	ok			
+ae	P3AE1	1	28	ok			
+ae	P3AE2	1	20	ok			
+ae	P3AE3	1	42	ok			
+ae	P3AE4	1	24	ok			
+ae	P3AF1	1	11	ok			
+ae	P3AF2	1	19	ok			
+ae	P3AF3	1	44	ok			
+ae	P3AG1	1	89	ok			
+ae	P3AG2	1	68	ok			
+ae	P3AH1	1	20	ok			
+ae	P3AH2	1	17	ok			
+ae	P3AH3	1	35	ok			
+ae	P3AI1	1	56	ok			
+ae	P3AI2	1	48	ok			
+ae	P3AJ1	1	117	ok			
+ae	P3AJ2	1	77	ok			
+ae	P3AJ3	1	47	ok			
+al2fprobe	PA	2	129	ok			
+al2fprobe	PA2	2	129	ok			
+al2fprobe	PC	1	32	ok			
+al2fprobe	PD	1	32	ok			
+al2fprobe	PF	1	27	ok			
+al2fprobe	PG	1	27	ok			
+al2fprobe	PH	1	17	ok			
+al2fprobe	PI	1	132	ok			
+al2fprobe	PJ	1	23	ok			
+al2fprobe	PK	1	27	ok			
+al2fprobe	PL	1	23	ok			
+al3probe	PM	1	174	ok			
+al3probe	PN	1	174	ok			
+al3probe	PO	1	41	ok			
+al3probe	PP	1	39	ok			
+al3probe	PQ	1	19	ok			
+ar	P3RA	1	185	ok			
+ar	P3RB	1	68	ok			
+ar	P3RC	1	30	ok			
+ar	P3RD	1	812	ok			
+ar	P3RE	1	179	ok			
+ar	P3RF	1	11	ok			
+ar	P3RG	1	16	ok			
+ar	P3RH	1	11	ok			
+ar	P3RI	1	11	ok			
+ar	P3RJ	1	756	ok			
+ar	P3RK	1	26	ok			
+ar	P3RL	1	178	ok			
+ar	P3RM	1	47	ok			
+ar	P3RN	1	806	ok			
+ar	P3RO	1	43	ok			
+c1nprobe	K1	1	115	ok			
+c1nprobe	K2	2	63	ok			
+c1nprobe	K3	1	60	ok			
+c1nprobe	K4	1	27	ok			
+c1nprobe	K5	1	34	ok			
+c1probe	c1probe	9	459	ok			
+c1probe2	G1	1	26	ok			P3 probe G1: the SF1 fixture. A value-receiver method selects through the receiver's P.
+c1probe2	G10	1	26	ok			P3 probe G10: a pointer-receiver method that selects nothing, type not instantiated at home.
+c1probe2	G11	1	24	ok			P3 probe G11: the generic type alone, no method, not instantiated at home.
+c1probe2	G12	1	26	ok			P3 probe G12: a slice-kind generic type, a method that selects nothing, not instantiated at home.
+c1probe2	G2	1	26	ok			P3 probe G2: pointer receiver, receiver type parameters renamed.
+c1probe2	G3	1	38	ok			P3 probe G3: the selection sits in a func literal, a defer and a method value.
+c1probe2	G4	1	26	ok			P3 probe G4: a field of the pointer-method type.
+c1probe2	G5	1	26	ok			P3 probe G5: a method forwards its receiver's P to a witnessed generic function.
+c1probe2	G6	1	37	ok			P3 probe G6: allowed shapes. A method converts P to the interface, the type is instantiated at home.
+c1probe2	G7	1	28	ok			P3 probe G7: the SF1 fixture with the type instantiated at home.
+c1probe2	G8	1	34	ok			P3 probe G8: allowed shapes, the type not instantiated at home.
+c1probe2	G9	1	31	ok			P3 probe G9: the type instantiated at home, no method converts P to the interface.
+c1probe2	M2	2	71	ok			P3 probe M2: an importer instantiates the library's idiom types and runs their methods.
+c1probe2	N1	1	26	ok			P3 probe N1: a selected type whose receivers rename its parameters.
+c1probe2	N2	1	38	ok			P3 probe N2: a selected type beside an unselected type with the same parameter names.
+c1probe2	N6	1	28	ok			P3 probe N6: the pointer parameter first, a selected function beside an unselected type.
+c1probe2	T1	1	33	ok			P3 probe T1: a type selected by a named constraint beside an inline-idiom type with the same parameter.
+c1probe2	T2	1	28	ok			P3 probe T2: a type selected by a named constraint whose receivers rename its parameters.
+c1sr	gosleep	1	36	ok			
+c2probe2	ALL	1	1109	ok			
+c2probe2	FA	1	55	ok			
+c2probe2	FB	1	24	ok			
+c2probe2	LA	1	41	ok			
+c2probe2	LN	1	124	ok			
+c4	P3CA	1	379	ok			
+c4	P3CB	1	72	ok			
+c4	scan	1	80	ok			scan lists the Go files under the given roots that hold a candidate statement: A  append(x, a..., b) without a spread, 3+ arguments, where an argument after the second holds a call L  a return of 2...
+c69probe	A	1	222	ok			
+c69probe	B	2	103	ok			
+c69probe	R2	1	34	ok			
+c69probe	R3	1	41	ok			
+c69probe	R4a	1	32	ok			
+c69probe	R4b	1	42	ok			
+c69probe	R5	1	222	ok			
+c69probe	R6	1	31	ok			
+cpfprobe	CPF1	1	130	ok			
+cpfprobe	CPF10	1	24	ok			
+cpfprobe	CPF11	1	15	ok			
+cpfprobe	CPF12	1	20	ok			
+cpfprobe	CPF1x	1	129	ok			
+cpfprobe	CPF2	1	130	ok			
+cpfprobe	CPF2x	1	129	ok			
+cpfprobe	CPF3	1	107	ok			
+cpfprobe	CPF3x	1	107	ok			
+cpfprobe	CPF4	1	23	ok			
+cpfprobe	CPF5	1	31	ok			
+cpfprobe	CPF6	1	24	ok			
+cpfprobe	CPF7	1	24	ok			
+cpfprobe	CPF8	1	15	ok			
+cpfprobe	CPF9	1	53	ok			
+cpprobe	CP1	1	75	ok			
+cpprobe	CP2	1	92	ok			
+cpprobe	CP3	1	72	ok			
+cpprobe	CP3b	1	72	ok			
+cpprobe	CP4	1	74	ok			
+cpprobe	CP4b	1	80	ok			
+cpprobe	CP5	1	38	ok			
+cpprobe	CP6	1	38	ok			
+cpprobe	CP7	2	39	ok			
+cpprobe	CP8	1	54	ok			
+cpprobe	CP9	1	62	ok			
+cpprobe	CP9b	1	40	ok			
+cprobe	P3C1	3	255	ok			Review probe: types that meet another package's sealed interfaces through an embed and are never converted to one.
+cprobe	P3C2	1	76	ok			Review probe: types that embed a standard library type and so meet one of its sealed interfaces, never converted to it.
+cprobe	P3C3	3	144	ok			Review probe: more declarations that meet another package's sealed interface through an embed.
+cprobe	P3C4	1	25	ok			Review probe: a helper type that embeds *testing.T, declared and never converted to testing.TB.
+cprobe	P3C5	2	162	ok			Review probe 5: a sealed interface met through an embed, in a type switch, errors.As, an interface to interface assertion, a slice and a map of the interface, and a generic constraint.
+cprobe	P3C6	3	78	ok			Review probe 6: the program imports only the package in the middle; its types embed that package's types, which embed the library's.
+cprobe	P3C7	1	43	ok			Review probe 7: the cost of assertions that miss, in a loop, and at program start.
+crprobe	P3CR1	1	256	ok			
+crprobe	P3CR2	1	30	ok			
+crprobe	P3CR3	1	88	ok			
+crprobe	P3CR4	1	34	ok			
+crprobe	P3CR5	1	50	ok			
+cxprobe	P3C1	1	69	ok			
+cxprobe	P3C10	1	46	ok			
+cxprobe	P3C11	1	38	ok			
+cxprobe	P3C2	1	42	ok			
+cxprobe	P3C3	1	137	ok			
+cxprobe	P3C4	1	158	ok			
+cxprobe	P3C5	1	82	ok			
+cxprobe	P3C6	1	40	ok			
+cxprobe	P3C7	1	46	ok			
+cxprobe	P3C8	1	30	ok			
+cxprobe	P3C9	1	69	ok			
+dprobe	P3D1	1	232	ok			Review probe: a closure that reads a named result which a later return sets.
+dprobe	P3D2	1	139	ok			Review probe: a later right-hand side reads the first target through a pointer or a slice.
+dprobe	P3D3	3	164	ok			Review probe: assignments to variables of dot-imported packages, in the forms the row leaves out.
+dprobe	P3D4	2	191	ok			Review probe: variadic methods a type gets from an embedded interface, in the forms the row leaves out.
+dprobe	P3D5	1	64	ok			Review probe: the forms the first probe of the assignment order found, each on its own line.
+dprobe	P3D6	1	239	ok			Review probe: a `:=` or a blank `=` whose later right side reaches the first target by a road other than its name.
+dprobe	P3D7	3	169	ok			
+dprobe	P3F1	1	182	ok			Deferred calls on the receiver of a method: what is read at the defer statement and what at the return.
+dprobe	P3F2	1	129	ok			When a deferred or spawned method call reads its receiver: each receiver is replaced right after the statement.
+dprobe	P3F4	1	157	ok			Order of deferred interface calls, and recover called through an interface method.
+dprobe	P3F5	1	113	ok			An interface that is not nil but holds a nil pointer, map, slice or func: Go calls the method.
+dprobe	P3F6	1	64	ok			Bytes allocated by one call of a function that defers one method call.
+dprobe	P3F7	1	171	ok			Deferred calls on the receiver of a method: what is read at the defer statement and what at the return.
+eprobe	P3E1	4	214	ok			
+eprobe	P3E2	4	207	ok			
+eprobe	P3E4	4	169	ok			
+eprobe	P3E5	2	49	ok			
+eprobe	P3E6	3	136	ok			
+eprobe	P3E7	2	75	ok			
+eprobe	P3X1	2	375	ok			
+eprobe	P3X1c	2	374	ok			
+eprobe	P3X1d	2	341	ok			
+eprobe	P3X2	1	149	ok			
+eprobe	P3X3	2	267	ok			
+eprobe	P3X3c	2	265	ok			
+eprobe	P3X4	1	201	ok			
+eprobe	P3X5	1	214	ok			
+eprobe	P3X5b	1	206	ok			
+eprobe	P3X5c	1	206	ok			
+eprobe	P3X6	1	123	ok			
+eprobe	P3X7	1	63	ok			
+eprobe	P3X8	1	115	ok			
+eprobe	P3X9	1	96	ok			
+f2probe	F1	2	88	ok			
+f2probe	F2	2	44	ok			
+f2probe	F3	2	69	ok			
+f2probe	F4a	2	54	ok			
+f2probe	F4b	2	62	ok			
+f2probe	F4c	2	62	ok			
+f2probe	F4d	2	62	ok			
+f2probe	F4e	2	62	ok			
+f2probe	F6a	2	62	ok			
+f2probe	F6b	2	62	ok			
+f2probe	F6c	2	62	ok			
+f2probe	F6d	2	61	ok			
+f2probe	F6e	2	61	ok			
+f2probe	F6g	2	61	ok			
+f2probe	F6h	2	64	ok			
+f2probe	F6s	2	79	ok			
+f2probe	F6w	2	78	ok			
+f2probe	F7	2	31	ok			
+f2probe	F7b	2	33	ok			
+fprobe	P3F1	8	204	ok			Review probe: other packages' types through names C# cannot spell as Go does.
+fu	P3FL	1	121	ok			
+fu	P3V	1	84	ok			
+g5	P3GA	1	125	ok			
+g5	P3GB	1	64	ok			
+g5	P3GC	4	65	ok			
+g5	P3GD	4	76	ok			
+g5	P3GE	1	118	ok			
+g5	P3GF	1	72	ok			
+g5	P3GH	5	165	ok			
+g5	P3GI	5	180	ok			
+g5	P3GJ	5	187	ok			
+g5	P3GK	5	183	ok			
+g5	P3GL	1	58	ok			
+g5	P3GN	5	179	ok			
+g5	P3GO	5	186	ok			
+g5	P3GP	5	191	ok			
+g5	P3GS	1	38	ok			
+ggprobe	G2	2	66	ok			
+giprobe	P3I1	2	249	ok			
+giprobe	P3I10	1	16	ok			Package lib (P3I10) only DECLARES an exported function that is selected from its own source and names the generic interface in its own type parameter list. Nothing instantiates it.
+giprobe	P3I11	2	44	ok			P3I11 calls lib.Fill at a pointer element with a value holder and with a pointer holder.
+giprobe	P3I1b	2	250	ok			
+giprobe	P3I2	1	129	ok			
+giprobe	P3I3	1	65	ok			P3I3 is crypto/mlkem's test shape in one package: an unexported generic interface over a method constraint, and an unexported generic function whose second parameter is constrained by that interfac...
+giprobe	P3I4	1	56	ok			P3I4 holds neighbours of crypto/mlkem's test shape: a value implementation at a pointer element, a generic struct over the same parameter pair, and a function that takes the generic interface itself.
+giprobe	P3I5	2	38	ok			
+giprobe	P3I6	1	31	ok			P3I6: a function that is selected from its own source (E inside a map parameter, and a method called through E) and also names the generic interface in its own type parameter list. The holder is a ...
+giprobe	P3I7	1	31	ok			P3I7: a function that is selected from its own source (E inside a map parameter, and a method called through E) and also names the generic interface in its own type parameter list. The holder is a ...
+giprobe	P3I8	2	77	ok			P3I8 calls an exported f[E C, D I[E]] of another package at two pointers.
+giprobe	P3I8r	2	64	ok			P3I8r calls an exported f[E C, D I[E]] of another package at two pointers.
+giprobe	P3I8s	2	84	ok			P3I8s calls an exported f[E C, D I[E]] of another package at two pointers.
+giprobe	P3I9	1	63	ok			P3I9 is crypto/mlkem's test shape where the generic interface carries a witness: one of its methods names a generic struct whose own methods call the element's.
+gprobe	P3D1	1	130	ok			Review probe: imports named like .NET types, the runtime's names of renamed functions, and a generic struct that embeds a generic func type.
+gprobe	P3G1	1	197	ok			Review probe: sync's locks promoted into generic structs, at several depths, through values and pointers.
+gprobe	P3G10	1	162	ok			Review probe: unusual generic structs that promote another package's methods.
+gprobe	P3G11	1	160	ok			Review probe: unusual generic structs that promote another package's methods.
+gprobe	P3G2	1	127	ok			Review probe: time.Time, bytes.Buffer, a named slice and an error promoted into generic structs.
+gprobe	P3G3	2	145	ok			Review probe: another package's generic structs, which embed sync and time types, embedded here under other type parameter names and orders.
+gprobe	P3G4	2	74	ok			Review probe: two instantiations of another package's generic struct, each asserted to one interface.
+gprobe	P3G5	1	26	ok			Review probe: a generic function constrained by an interface, called with a pointer to a generic struct.
+gprobe	P3G6	2	66	ok			Review probe (control): two instantiations of another package's generic struct asserted to one interface through the struct's OWN methods, by pointer and by value.
+gprobe	P3G7	2	67	ok			Review probe (control): two instantiations of a generic struct passed to a parameter of an unnamed interface type, through the struct's OWN methods: another package's struct, then this package's.
+gprobe	P3G8	2	71	ok			Review probe: ONE instantiation of another package's generic struct, asserted through the methods it promotes from a third package.
+gprobe	P3G9	2	145	ok			Review probe: another package's generic structs, which embed sync and time types, embedded here under other type parameter names and orders.
+h5probe	CG	1	31	ok			
+h5probe	P3GN-src	2	89	ok			
+h5probe	T	1	29	ok			
+h5probe	TX	1	33	ok			
+hfprobe	P3F1	1	135	ok			
+hfprobe	P3F2	1	126	ok			
+hfprobe	P3F3	1	106	ok			
+hfprobe	P3F4	1	104	ok			
+hfprobe	P3F5	1	83	ok			
+hfprobe	P3F6	1	108	ok			
+hfprobe	P3F7	1	254	ok			
+hfprobe	P3F8	1	80	ok			
+hioprobe	P3HR	1	78	windows only			
+hioprobe	P3HR10	1	65	windows only			
+hioprobe	P3HR11	1	305	windows only			
+hioprobe	P3HR12	1	218	windows only			
+hioprobe	P3HR13	1	107	windows only			
+hioprobe	P3HR2	1	93	windows only			
+hioprobe	P3HR3	1	25	windows only			
+hioprobe	P3HR4	1	289	windows only			
+hioprobe	P3HR5	1	415	windows only			
+hioprobe	P3HR6	1	226	windows only			
+hioprobe	P3HR7	1	469	windows only			
+hioprobe	P3HR8	1	540	windows only			
+hioprobe	P3HR9	1	45	windows only			
+hprobe	P3E1	1	146	ok			Review probe: elements of a type parameter built at their zero, in forms beside the ones the seat names.
+hprobe	P3E10	1	64	ok			Review probe: structs declared in a generic function that carries the companion, in the forms of the must-fix.
+hprobe	P3E2	1	10	ok			Review probe: a local alias of an array of the type parameter.
+hprobe	P3E3	1	56	ok			Review probe: the forms P3E1 found unsized, in functions that carry the companion for another reason.
+hprobe	P3E4	1	19	ok			Review probe: a generic function that carries the companion and declares a local struct with a [2]V field.
+hprobe	P3E5	2	38	ok			Review probe: an exported generic function of an imported package builds elements at their zero.
+hprobe	P3E6	1	26	ok			Review probe: the cost of make([]V, n) for an ordinary type once the function carries the companion.
+hprobe	P3E7	1	59	ok			Review probe: ordinary type arguments through functions that carry the companion for elements.
+hprobe	P3E8	1	101	ok			Review probe: functions that read a map whose value is an array of the type parameter, and how they are reached.
+hprobe	P3E9	1	64	ok			Review probe: structs declared in a generic function that carries the companion, in the forms of the must-fix.
+hprobe	P3H1	1	376	ok			
+hprobe	P3H10	1	220	ok			
+hprobe	P3H10b	1	206	ok			
+hprobe	P3H11	1	64	ok			
+hprobe	P3H12	1	222	ok			
+hprobe	P3H13	1	221	ok			
+hprobe	P3H14	1	219	ok			
+hprobe	P3H15	1	79	ok			
+hprobe	P3H2	1	400	ok			
+hprobe	P3H3	1	67	ok			
+hprobe	P3H4	2	107	ok			
+hprobe	P3H5	1	69	ok			
+hprobe	P3H6	1	431	ok			
+hprobe	P3H8	2	104	ok			
+hprobe	P3H8b	2	98	ok			
+hprobe	P3H9	1	290	ok			
+hvprobe	ha	1	32	ok			
+hvprobe	hac	1	50	ok			
+hvprobe	hb	1	30	ok			
+hvprobe	hc	1	34	ok			
+hvprobe	hd	1	38	ok			
+hvprobe	hdc	1	56	ok			
+hvprobe	he	1	23	ok			
+hvprobe	hf	1	45	ok			
+hvprobe	hfc	1	58	ok			
+hvprobe	hg	1	30	ok			
+hvprobe	hgc	1	43	ok			
+hvprobe	hi	1	28	ok			
+hvprobe	hic	1	41	ok			
+hvprobe	hj	1	16	ok			
+hvprobe	hk	1	27	ok			
+hw2probe	P3Y1	1	189	ok			Review probe: more forms for the lost header store warning (GO2CS2029). W = should warn, N = should not, K = Known issues says no warning.
+kprobe	P3K1	2	160	ok			Review probe: a foreign generic value converted inside generic code, two interfaces of one simple name promoted by one struct, and skip counts handed on.
+kprobe	P3K2	1	100	ok			
+kprobe	P3K3	1	73	ok			
+kprobe	P3K4	1	35	ok			
+kprobe	P3K5	1	17	ok			
+kprobe	P3K6	1	42	ok			
+ms	P3N	1	29	ok			
+n1probe	N1	2	143	ok			
+n1probe	N1b	2	143	ok			
+n1probe	ND2	2	35	ok			
+n1probe	ND3	2	39	ok			
+n1probe	ND4	2	43	ok			
+n2probe	P3N2A	2	201	ok			
+n2probe	P3N2C	2	52	ok			
+n2probe	P3N2D	2	98	ok			
+n2probe	P3N2E	1	152	ok			
+n2probe	P3N2F	2	80	ok			
+n2probe	P3N2G	2	55	ok			
+n2probe	P3N2H	1	17	ok			
+n2probe	P3N2I	2	81	ok			
+n2probe	P3N2J	2	55	ok			
+n2probe	P3N2K	1	12	ok			
+n2probe	P3N2L	2	132	ok			
+n2probe	P3N2M	2	101	ok			
+n2probe	P3N2N	2	78	ok			
+n2probe	P3N2O	2	96	ok			
+n2probe	P3N2P	2	76	ok			
+n2probe	P3N2Q	2	84	ok			
+n2probe	P3N2R	2	73	ok			
+n2probe	P3N2S	2	74	ok			
+nbprobe	NB1	1	103	ok			
+nbprobe	NB2	1	13	ok			
+nbprobe	NB3	2	24	ok			
+nbprobe	NB4	1	43	ok			
+nbprobe	NB5	1	15	ok			
+nbprobe	NB6	1	11	ok			
+nprobe	P3N1	1	133	ok			Review probe: reflect.NewAt with a nil pointer reached several ways, what the nil result answers, and pointers that are not nil and must still name their storage (zero-size values among them).
+nprobe	P3N2	1	90	ok			Review probe: reflect.NewAt given a nil pointer that began as the nil literal or as a typed nil, and what protobuf style code does with the result.
+nrprobe	P3N1	1	328	ok			Review probe: a named result that something reads after the function has returned.
+nrprobe	P3N2	1	425	ok			Review probe 2: harder shapes of a named result that something reads after the function has returned.
+nrprobe	P3N3	1	206	ok			Review probe 3: temporaries, nested literals, defer beside a literal, results that the return itself hands out.
+nrprobe	P3N4	1	104	ok			Review probe 4: the result reached through a local pointer, a local slice, a goroutine argument, a helper.
+oprobe	P3O1	1	259	ok			Review probe: locals named nil in the positions the seat's row does not hold, and guards named after other predeclared names.
+oprobe	P3O2	1	181	ok			Review probe: type parameters named after predeclared names, in the positions the seat's row does not hold.
+oprobe	P3O3	2	154	ok			Review probe: names without letter case reached from another package through exported names, and what reflect and encoding/json say of them.
+oprobe	P3O4	1	32	ok			Review probe: a struct field named nil set by key where a local is named nil too.
+oprobe	P3O5	1	127	ok			Review probe: KnownIssues says a local variable may take a predeclared name. Each function uses the predeclared name first and then declares a local of that name.
+oprobe	P3O6	1	45	ok			Review probe: a local type named nil, as reflect and fmt print it.
+oprobe	P3O7	2	116	ok			Review probe: struct types of another file and of another package, keyed by a field named nil beside a local nil.
+oprobe	P3O8	1	22	ok			Review probe: an elided struct literal inside a literal of a generic type, keyed by a field named nil.
+oprobe	P3O9	1	22	ok			Review probe: an elided struct literal inside a literal of a generic type, keyed by a field named nil.
+p1probe-src	A	1	88	ok			P3 probe A: shapes next to the fold's two arms that are expected to convert.
+p1probe-src	B	1	18	ok			P3 probe B: comparable reached through a named interface that holds only comparable.
+p1probe-src	C	1	18	ok			P3 probe C: an alias of comparable.
+p1probe-src	D	1	16	ok			P3 probe D: any beside the pointer term.
+p1probe-src	E	1	19	ok			P3 probe E: the comparable constraint used for its own purpose beside the nil compare.
+p1probe-src	F	1	28	ok			P3 probe F: a method beside the pointer term and comparable.
+p1probe-src	H	1	11	ok			P3 probe H: the disclosed mixed nilable type set.
+p1probe3	NC	1	132	ok			
+p1probe3	NE	1	65	ok			
+p1probe3	NM	1	41	ok			
+p1probe3	NX	1	43	ok			
+p2h	P3PG	2	111	ok			
+p2h	P3PH	2	111	ok			
+p2h	P3PI	2	128	ok			
+p2h	P3PJ	2	66	ok			
+p2h	P3PL	2	96	ok			
+p2h	P3PM	2	94	ok			
+p2h	P3PN	1	31	ok			
+p2h	P3PQ	2	73	ok			
+p2probe	ALA	3	179	ok			P3 probe A: class A bindings next to the row's one arm, values against Go.
+p2probe	ALB	3	116	ok			P3 probe B: every binding site of the class B shape, expected refused.
+p2probe	ALC	3	114	ok			P3 probe C: the class B shape in the forms the seat lets through: calls and method expressions.
+p2probe	ALC2	3	120	ok			P3 probe C: the class B shape in the forms the seat lets through: calls and method expressions.
+p2probe	ALG	3	115	ok			P3 probe G: the class B shape called through a parenthesized selector.
+p2probe	ALK	3	132	ok			P3 probe K: controls for probe G: the same parenthesized forms over nameable paths.
+p2probe	ALM	3	126	ok			P3 probe M: a skippable hop followed by an unexported pointer embed.
+p2probe	ALN	3	107	ok			P3 probe N: a parenthesized selector called directly, no promotion.
+p5probe	gorun2	1	60	ok			
+p5probe	gorun3	1	42	ok			
+p5probe	gorun4	1	39	ok			
+p6d	P3D1	1	61	ok			
+p6dprobe	C1	1	64	ok			
+p6dprobe	C2	1	25	ok			
+p6dprobe	R1	1	11	ok			
+p6dprobe	R10	1	11	ok			
+p6dprobe	R11	1	13	ok			
+p6dprobe	R2	1	13	ok			
+p6dprobe	R3	1	10	ok			
+p6dprobe	R4	1	10	ok			
+p6dprobe	R5	1	10	ok			
+p6dprobe	R6	1	12	ok			
+p6dprobe	R7	1	10	ok			
+p6dprobe	R8	1	11	ok			
+p6dprobe	R9	1	11	ok			
+p6probe	a	1	119	ok			
+pbprobe	B1	2	108	ok			
+pf	P3PA	2	247	ok			
+pf	P3PB	5	178	ok			
+pf	P3PC	2	128	ok			
+pf	P3PD	2	111	ok			
+pf	P3PE	2	231	ok			
+pf	P3PF	5	174	ok			
+pf	P3PG	2	127	ok			
+pf	P3PH	2	110	ok			
+pf	P3PI	2	120	ok			
+pf	P3PJ	2	119	ok			
+pf	P3PK	2	78	ok			
+pf	P3PL	2	42	ok			
+pf	P3PM	2	42	ok			
+pf	P3PN	2	59	ok			
+pf	P3PO	2	108	ok			
+pf	P3PQ	3	70	ok			
+pf	P3PR	2	67	ok			
+pf	P3PS	2	102	ok			
+pf	P3PT	2	66	ok			
+pf	P3PU	2	64	ok			
+pf	P3PV	2	50	ok			
+pf	P3PW	2	83	ok			
+pf	P3PX	2	81	ok			
+pf	P3PY	2	48	ok			
+pf	P3PZ	2	45	ok			
+pf	P3QA	3	286	ok			
+pf	P3QB	2	184	ok			
+pf	P3QC	2	117	ok			
+pf	P3QD	2	115	ok			
+pf	P3QE	2	105	ok			
+pf	P3RF	2	137	ok			
+pnprobe	PN1	6	62	ok			
+rbprobe	P3R1	1	234	ok			Review probe: results read out of a header, kept across collections while the header and its numbers are gone.
+rbprobe	P3R10	1	150	ok			Review probe: slices and strings in C memory, and pointers to slices and strings in Go memory reached by arithmetic.
+rbprobe	P3R11	1	93	ok			Review probe: a slice or string stored through a pointer converted from a header, where the store is not in sight of the conversion.
+rbprobe	P3R12	1	105	ok			Review probe: the number of an address in C memory, kept across a collection and then given to a header.
+rbprobe	P3R13	1	73	ok			Review probe: the cost of taking the number of an address inside a Go array, one array and two in turn, one goroutine and four.
+rbprobe	P3R14	1	132	ok			Review probe: a fresh array at an address whose number was refused before, and a number computed into a value that is no array.
+rbprobe	P3R15	1	82	ok			Review probe: the number of a C address stored into the header of a slice variable, after the address was printed or reflected.
+rbprobe	P3R16	1	25	ok			Review probe: a func literal that captures a reassigned variable, inside the index of an increment.
+rbprobe	P3R17	1	143	ok			Review probe: a result that outlives the value its number was computed from, and a live array whose range was let go by the hold.
+rbprobe	P3R18	1	70	ok			Review probe: a struct's field by offset, before and after an array's address is taken near it.
+rbprobe	P3R19	1	154	ok			Review probe: more ways a pointer converted from a header leaves the sight of its conversion.
+rbprobe	P3R2	1	261	ok			Review probe: forms of a header read back that are valid Go, one line each, so a form that is not carried shows.
+rbprobe	P3R20	1	82	ok			Review probe: which forms are warned at conversion (GO2CS2029). Every form loses the store.
+rbprobe	P3R3	1	20	ok			Review probe: a number that never was a pointer, read.
+rbprobe	P3R4	1	72	ok			Review probe: the ordinary pointer conversions, timed. The sum goes to stdout, the times to stderr.
+rbprobe	P3R5	1	128	ok			Review probe: the pointer to a header carried through an unsafe.Pointer variable, and results that outlive everything.
+rbprobe	P3R6	1	252	ok			Review probe: ordinary structs whose shape is a header's, reached through their first field.
+rbprobe	P3R7	1	61	ok			Review probe: the ordinary pointer conversions, timed. The sum goes to stdout, the times to stderr.
+rbprobe	P3R8	1	257	ok			Review probe: numbers computed from the address of a Go value, given to a header later, with other arrays and collections between.
+rbprobe	P3R9	1	113	ok			Review probe: headers given computed numbers on several goroutines at once, with collections running.
+rel	mk	1	15	ok			
+rfprobe	P3RF1	1	232	ok			
+rfprobe	P3RF2	1	116	ok			
+rfprobe	P3RF3	1	73	ok			
+rfprobe	row_P3RFROW	1	225	ok			Go's recover works only in the deferred function itself. Here the recover is in a function literal that reaches the deferred call through a func value: deferred itself it recovers, called by the de...
+rprobe	P3R1	1	183	ok			
+rprobe	P3R1b	1	98	ok			
+rprobe	P3R2	2	108	ok			
+rprobe	P3R2n	2	105	ok			
+rprobe	P3R2p	2	49	ok			
+rprobe	P3R2s	2	35	ok			
+rprobe	P3R2u	1	25	ok			
+rprobe	P3R2v	1	23	ok			
+rs	P3RA	4	334	ok			
+rs	P3RB	2	198	ok			
+rs	P3RC	2	283	ok			
+rs	P3RD	2	165	ok			
+rs	P3RG	3	33	ok			
+rs	P3RH	3	42	ok			
+rs	P3RK	2	34	ok			
+rs	P3RN	3	168	ok			
+rs	P3RS	2	209	ok			
+rs	P3RT	2	215	ok			
+rs	P3RU	3	156	ok			
+rs	P3RV	2	152	ok			
+rs	P3RW	2	165	ok			
+rs	P3RX	2	133	ok			
+rs	P3RY	2	108	ok			
+rs	P3RZ	2	36	ok			
+rs	log_emit_P3RPT	2	189	ok			
+rs	log_emit_P3RQB0	2	174	ok			
+s4probe	P3S10	1	56	ok			
+s4probe	P3S11	1	248	ok			
+s4probe	P3S12	1	223	ok			
+s4probe	P3S13	1	158	ok			
+s4probe	P3S14	1	62	ok			
+s4probe	P3S15	1	113	ok			
+s4probe	P3S16	1	60	ok			
+s4probe	P3S17	1	45	ok			
+s4probe	P3S18	1	50	ok			
+s4probe	P3S4	1	168	ok			
+s4probe	P3S5	1	83	ok			
+s4probe	P3S6	1	252	ok			
+s4probe	P3S6b	1	233	ok			
+s4probe	P3S7	1	50	ok			
+s4probe	P3S8	1	45	ok			
+s4probe	P3S9	1	131	ok			
+s5probe	P3G1	2	119	ok			
+s5probe	P3G1b	2	98	ok			
+s5probe	P3G1c	2	59	ok			
+s5probe	P3G1d	2	120	ok			
+s5probe	P3G2	2	121	ok			
+s5probe	P3G2d	2	108	ok			
+s5probe	P3G3a	2	28	ok			
+s5probe	P3G3b	2	29	ok			
+s5probe	P3G3c	2	27	ok			
+scprobe	P3SC1	1	20	ok			
+sprobe	P3S1	1	146	ok			Review probe: loop variables that a func literal of the condition or the post captures.
+sprobe	P3S2	1	137	ok			Review probe: func literals in the operand of x++ and in a switch's tag, with a captured variable that is reassigned.
+sprobe	P3S3	1	153	ok			Review probe: x++ whose operand needs declarations ahead of it, in places where "ahead" is not the statement before.
+sprobe	P3U1	1	122	ok			Review probe: the operand-order shapes of one seat in the places the other seat opened.
+su	P3SU	1	20	ok			
+svprobe	SV1	1	194	ok			
+svprobe	SV10	1	195	ok			
+svprobe	SV10c	1	194	ok			
+svprobe	SV10w	1	195	ok			
+svprobe	SV11	1	37	ok			
+svprobe	SV12	1	32	ok			
+svprobe	SV13	1	51	ok			
+svprobe	SV14	1	101	ok			
+svprobe	SV14w	1	101	ok			
+svprobe	SV1b	1	193	ok			
+svprobe	SV1c	1	193	ok			
+svprobe	SV2	1	56	ok			
+svprobe	SV2c	1	34	ok			
+svprobe	SV2d	1	25	ok			
+svprobe	SV3	1	27	ok			
+svprobe	SV3c	1	29	ok			
+svprobe	SV4	1	43	ok			
+svprobe	SV4b	1	30	ok			
+svprobe	SV5a	1	34	ok			
+svprobe	SV5b	1	28	ok			
+svprobe	SV6	1	31	ok			
+svprobe	SV6b	1	26	ok			
+svprobe	SV6c	1	27	ok			
+svprobe	SV7	1	24	ok			
+svprobe	SV8	1	30	ok			
+svprobe	SV9	2	57	ok			
+svprobe	SV9x	2	59	ok			
+svprobe	SVN	1	44	ok			
+svprobe	SVW	1	48	ok			
+tnprobe	TN1	1	127	ok			
+tnprobe	TN2	2	50	ok			
+tnprobe	TN3	1	47	ok			
+tnprobe	TN4	1	28	ok			
+tnprobe	TN5	1	34	ok			
+tnprobe	TN6	2	41	ok			
+tools	odd	1	100	ok			
+tools	unsf	1	72	ok			
+tprobe	P3T1	1	174	ok			Review probe: assignment targets written in parentheses, in the statement forms that take a target.
+tprobe	P3T2	1	144	ok			Review probe 2: parenthesized targets in the forms the first probe left out.
+treeprobes	cp2_P3CVb	1	285	ok			
+treeprobes	cp2_P3NT2	1	40	ok			
+treeprobes	cp2_P3NT6	1	65	ok			
+treeprobes	cp2_P3NT7	1	32	ok			
+treeprobes	ntt_P3NT1	1	193	ok			
+treeprobes	ntt_P3NT3	1	89	ok			
+treeprobes	ntt_P3NT4	2	73	ok			
+treeprobes	ntt_P3NT5	1	30	ok			
+treeprobes	ntt_P3NTRb	1	215	ok			
+treeprobes	p1t_P3TN9	1	23	ok			
+tyq	tyq	1	50	ok			
+uprobe	P3U1	2	227	ok			Review probe: programs around an embedded sealed interface of another package that worked before the seat.
+uprobe	P3U2	3	243	ok			Review probe: a struct's own seal beside another package's, by value, by pointer, generic and two levels down.
+uprobe	P3U3	2	226	ok			Review probe: programs around an embedded sealed interface of another package that worked before the seat.
+uprobe	P3U4	3	235	ok			Review probe: a struct's own seal beside another package's, by value, by pointer, generic and two levels down.
+uprobe	P3U5	3	226	ok			Review probe: two other packages' unexported seal in one struct, with and without the struct's own.
+uprobe	P3U6	3	157	ok			Review probe: a pointer to a generic struct that has its own seal beside another package's, asserted in that package.
+uprobe	P3U7	3	159	ok			Review probe: pointers to generic structs with a seal of their own beside another package's, and no conversion to the interface in this package.
+vprobe	P3V1	3	241	ok			Review probe: the same instantiation of another package's generic made in two packages, then compared, stored, asserted and used as a map key.
+vprobe	P3V2	4	236	ok			Review probe: bodies of another package's generic that could tell an interface from the value, with value types of several kinds from a third package.
+vprobe	P3V3	4	246	ok			Review probe: equality and map keys through the interface form, a type parameter handed on, bodies that can tell an interface from the value, and another package's generic kept as a value.
+vprobe	P3V4	4	252	ok			Review probe: equality and map keys through the interface form, a type parameter handed on, bodies that can tell an interface from the value, and another package's generic kept as a value.
+vprobe	P3V5	4	106	ok			Review probe: a library generic that hands its type parameter to a third package's generic, which makes a container of it. The program imports the library and not the third package.
+wh	P3WH	2	120	ok			
+wh	P3WI	3	169	ok			
+wh	P3WJ	2	119	ok			
+wh	P3WK	3	145	ok			
+wh	P3WL	2	125	ok			
+wh	P3WM	2	132	ok			
+wh	P3WN	3	42	ok			
+wh	P3WO	2	139	ok			
+wlprobe	WF	2	181	ok			
+wlprobe	WG	2	64	ok			
+wprobe	P3W1	6	336	ok			Review probe: more forms for the lost header store warning (GO2CS2029). W = should warn, N = should not, K = Known issues says no warning.
+wprobe	P3W2	5	184	ok			Guards a constraint shape witness minted in one package for another package's pointer type whose methods are declared in a different C# namespace (client-go tools/cache's Object over *metav1.Object...
+wprobe	P3W3	4	173	ok			Guards a constraint shape witness minted in one package for another package's pointer type whose methods are declared in a different C# namespace (client-go tools/cache's Object over *metav1.Object...
+wprobe	P3W4	5	184	ok			Guards a constraint shape witness minted in one package for another package's pointer type whose methods are declared in a different C# namespace (client-go tools/cache's Object over *metav1.Object...
+xprobe	P3X1	4	177	ok			Review probe: generics of another package whose bodies read the value through package unsafe, or hand it to packages the program does not import.
+xprobe	P3X2	4	123	ok			Review probe: more ways a generic of another package reads its value through package unsafe, two type parameters, and a library between the program and the generic.
+xprobe	P3X3	4	105	ok			Review probe: the program imports hub alone; lib and util are reached through it.
+xprobe	P3X4	3	49	ok			Review probe: one type parameter handed to a generic that reads memory and to one that does not, in another package.
+xprobe	P3X5	2	38	ok			Review probe: a generic of another package that reads an S out of memory through package unsafe.
+xprobe	P3X6	2	41	ok			Review probe: one type parameter handed, in its own package, to a generic that reads memory and to one that does not.
+xprobe	P3Z1	3	151	ok			Review probe: a witnessed type parameter handed to another package's generics, with pointers, nil pointers and interfaces.
+xprobe	P3Z2	3	116	ok			Review probe: a witnessed type parameter standing for each kind of type, handed to another package's generics.
+xprobe	P3Z3	3	52	ok			Review probe: a type parameter whose pointer has the method, handed to another package.

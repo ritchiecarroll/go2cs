@@ -1,0 +1,5 @@
+store/kinds
+store
+depot/parts
+depot
+.

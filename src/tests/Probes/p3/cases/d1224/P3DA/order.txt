@@ -1,0 +1,6 @@
+lib/42wim/sig
+lib/1.2/ver
+lib/007
+3d-kit/7z
+2048
+.

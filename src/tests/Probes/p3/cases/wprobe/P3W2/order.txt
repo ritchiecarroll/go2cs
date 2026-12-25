@@ -1,0 +1,5 @@
+apimachinery/meta/flag
+apimachinery/meta/v1
+api/core/v1
+client/tools/cache
+.

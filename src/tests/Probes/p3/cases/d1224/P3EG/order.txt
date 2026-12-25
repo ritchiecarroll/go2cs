@@ -1,0 +1,7 @@
+store/kinds
+store
+depot/parts
+depot
+cache/kinds
+cache
+.
