@@ -56,6 +56,8 @@ internal static void main() {
             fmt.Println("local-assert:", got.Local());
         }
     }
+
+    aliases();
 }
 
 } // end main_package

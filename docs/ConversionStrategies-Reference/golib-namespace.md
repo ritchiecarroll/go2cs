@@ -362,6 +362,13 @@ literals — value and pointer — and type assertions in comma-ok, single-value
 same-package renamed type as the second control; output-compared vs `go run`. Verified to FAIL as CS0246
 with the alias lookup reverted.)
 
+A dot-imported type **alias** needs the same care in the same two positions. gomega states
+`type OmegaMatcher = types.GomegaMatcher`, and a file that dot-imports gomega writes `case OmegaMatcher:` or
+`x.(OmegaMatcher)`. The alias has no declaration a bare name could bind, because its `global using` belongs to gomega's
+own project (CS0246). Both positions name the type the alias stands for, as a declaration or a parameter already did:
+the interface itself (`_<fmt.Stringer>(ᐧ)` for `type Speaker = fmt.Stringer`), or the recorded alias name
+(`case renamedlibꓸNames v:`) where the importing package has one. (Guarded by `DotImportRenamedType`, `aliases.go`.)
+
 <a id="the-reflection-bridge-answers-a-read-where-the-answer-exists--four-members-that-did-not-2026-08-19"></a>
 ## The reflection bridge answers a read where the answer EXISTS
 
