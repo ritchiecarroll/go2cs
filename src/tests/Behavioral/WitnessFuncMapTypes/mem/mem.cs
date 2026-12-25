@@ -6,9 +6,13 @@ using fs = go.io.fs_package;
 using os = os_package;
 using strings = strings_package;
 using time = time_package;
+using @unsafe = unsafe_package;
+using alt = go.WitnessFuncMapTypes.alt_package;
+using geom = go.WitnessFuncMapTypes.geom_package;
 using store = go.WitnessFuncMapTypes.store_package;
 using go.WitnessFuncMapTypes;
 using go.io;
+using ꓸꓸꓸstring = variadic<@string>;
 
 partial class mem_package {
 
@@ -75,6 +79,12 @@ internal static partial int64 Size⁔(/*this*/ ref Mem m, fs.FileInfo info) {
     return info.Size();
 }
 
+internal static partial int32 Peek⁔(/*this*/ ref Mem m, @unsafe.Pointer p, Funcꓸꓸꓸ<@unsafe.Pointer, map<@string, @unsafe.Pointer>> fn) {
+    ref var n = ref heap<int32>((int32)len(m.Text), out var Ꮡn);
+    var evalᴛ1 = fn(p, @unsafe.Pointer.FromPinnedBox(Ꮡn));
+    return ~@unsafe.Pointer.To<int32>(p) + ~@unsafe.Pointer.To<int32>(evalᴛ1["last"]);
+}
+
 internal static ж<store.Info> Nest⁔(/*this*/ ref Mem m, Func<Func<store.Info, slice<store.Info>>, map<@string, fs.FileMode>, slice<fs.FileMode>, Func<store.Info>> fn) {
     var twice = [GoFunc("(*Mem).Nest.func1")] (store.Info i) => slice<store.Info>([i, new(N: 2 * i.N)]);
     ref var info = ref heap<store.Info>(fn(twice, new map<@string, fs.FileMode>{[m.Text] = 384}, [493, fs.ModeDir])(), out var Ꮡinfo);
@@ -102,6 +112,58 @@ internal static map<@string, Func<slice<nint>, io.Writer, nint>> All⁔(/*this*/
         return n;
     }
     };
+}
+
+partial struct Plane {
+    public geomꓸPoint Point;
+}
+
+internal static nint Area⁔(/*this*/ Plane p) { return p.Point.X * p.Point.Y; }
+
+internal static geomꓸPoint At⁔(/*this*/ Plane p) { return p.Point; }
+
+internal static altꓸSpot Move⁔(/*this*/ Plane p, geomꓸPoint by) {
+    return new geomꓸPoint(X: p.Point.X + by.X, Y: p.Point.Y + by.Y);
+}
+
+internal static altꓸSame Turn⁔(/*this*/ Plane p, altꓸSame q) { return alt.Swap(q); }
+
+internal static void Grow⁔(/*this*/ Plane p, ж<geomꓸPoint> Ꮡq) {
+    ref var q = ref Ꮡq.DerefOrNull();
+
+    (q.X, q.Y) = (q.X + 1, q.Y + 2);
+}
+
+internal static map<@string, slice<geomꓸPoint>> Corners⁔(/*this*/ Plane p) {
+    return new map<@string, slice<geomꓸPoint>>{["all"] = [new(X: 0, Y: 0), p.Point]};
+}
+
+internal static partial nint Each⁔(/*this*/ Plane p, Func<geomꓸPoint, geomꓸShape, bool> fn) {
+    if (fn == nil || fn(p.Point, p)) {
+        return 1;
+    }
+
+    return 0;
+}
+
+internal static geomꓸShape Shape⁔(/*this*/ Plane p) { return p; }
+
+internal static geomꓸPath Path⁔(/*this*/ Plane p) { return [new(Step: p.Point.X), new(Step: 7)]; }
+
+internal static geomꓸMark Mark⁔(/*this*/ Plane p, params ꓸꓸꓸstring namesʗp) {
+    var names = namesʗp.slice();
+
+    return new geomꓸMark(Tag: strings.Join(names, "+"));
+}
+
+partial struct Moving {
+    /*embed*/ public Plane Plane;
+}
+
+internal static altꓸSpot Move⁔(/*this*/ ref Moving m, geomꓸPoint by) {
+    m.Point.X += by.X;
+    m.Point.Y += by.Y;
+    return m.Point;
 }
 
 } // end mem_package

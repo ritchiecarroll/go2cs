@@ -8,12 +8,15 @@ using fs = go.io.fs_package;
 using os = os_package;
 using strings = strings_package;
 using time = time_package;
+using @unsafe = unsafe_package;
+using geom = WitnessFuncMapTypes.geom_package;
 using loc = WitnessFuncMapTypes.loc_package;
 using mem = WitnessFuncMapTypes.mem_package;
 using store = WitnessFuncMapTypes.store_package;
 using WitnessFuncMapTypes;
 using go.io;
 using ꓸꓸꓸioꓸReader = variadic<io_package.Reader>;
+using ꓸꓸꓸunsafeꓸPointer = variadic<unsafe_package.Pointer>;
 
 partial class main_package {
 
@@ -89,13 +92,19 @@ internal static void backend() {
     fmt.Println(b.Stat([GoFunc("backend.func6")] (@string name, fs.FileInfo info) => name == "handled"u8 && info == nil));
 
     fmt.Println(b.Size(default));
-    fmt.Println(b.Nest([GoFunc("backend.func7")] (Func<store.Info, slice<store.Info>> next, map<@string, fs.FileMode> modes, slice<fs.FileMode> all) => {
+
+    ref var n = ref heap<int32>((int32)30, out var Ꮡn);
+    fmt.Println(b.Peek(@unsafe.Pointer.FromPinnedBox(Ꮡn), [GoFunc("backend.func7")] (params ꓸꓸꓸunsafeꓸPointer psʗp) => {
+        var ps = psʗp.sslice();
+        return new map<@string, @unsafe.Pointer>{["last"] = ps[len(ps) - 1]};
+    }));
+    fmt.Println(b.Nest([GoFunc("backend.func8")] (Func<store.Info, slice<store.Info>> next, map<@string, fs.FileMode> modes, slice<fs.FileMode> all) => {
         fmt.Println(modes["handled"], all);
         var allʗ1 = all;
-        return [GoFunc("backend.func7.1")] () => next(new store.Info(N: len(allʗ1)))[1];
+        return [GoFunc("backend.func8.1")] () => next(new store.Info(N: len(allʗ1)))[1];
     }).Value);
 
-    fmt.Println(loc.New<ж<mem.Mem>, loc.storeꓸBackendΔshapeDyn<ж<mem.Mem>>>([GoFunc("backend.func8")] (ж<mem.Mem>, error) () => (default, errors.New("no store"))).Describe());
+    fmt.Println(loc.New<ж<mem.Mem>, loc.storeꓸBackendΔshapeDyn<ж<mem.Mem>>>([GoFunc("backend.func9")] (ж<mem.Mem>, error) () => (default, errors.New("no store"))).Describe());
 }
 
 internal static void codec() {
@@ -109,9 +118,22 @@ internal static void codec() {
     fmt.Println(ᴛ3, ᴛ4);
 }
 
+internal static void surface() {
+    ref var plane = ref heap<mem.Plane>(new mem.Plane(Point: new geomꓸPoint(X: 2, Y: 3)), out var Ꮡplane);
+    var moving = Ꮡ(new mem.Moving(Plane: plane));
+    var (ᴛ5, ᴛ6) = new loc.Held<mem.Plane, loc.storeꓸSurfaceΔshapeDyn<mem.Plane>>(Surface: plane).Walk();
+    fmt.Println(ᴛ5, ᴛ6);
+    var (ᴛ7, ᴛ8) = new loc.Held<ж<mem.Moving>, loc.storeꓸSurfaceΔshapeDyn<ж<mem.Moving>>>(Surface: moving).Walk();
+    fmt.Println(ᴛ7, ᴛ8);
+    var (ᴛ9, ᴛ10) = new loc.Held<store.Surface, loc.storeꓸSurfaceΔshapeOf<store.Surface>>(Surface: new mem_MovingжSurface(moving)).Walk();
+    fmt.Println(ᴛ9, ᴛ10);
+    fmt.Println(plane.Point, moving.Point);
+}
+
 internal static partial void main() {
     backend();
     codec();
+    surface();
 
     var s = Ꮡ(new Service<ж<memory>, memoryжRepositoryΔshape>(repo: Ꮡ(new memory())));
     var (ctx, cancel) = context.WithCancel(context.Background());

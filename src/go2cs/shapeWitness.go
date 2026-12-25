@@ -32,6 +32,7 @@ import (
 	"go/constant"
 	"go/token"
 	"go/types"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"sort"
@@ -3508,10 +3509,14 @@ func (v *Visitor) shapeWitnessSignature(method *types.Func) (string, string, str
 func (v *Visitor) shapeWitnessDeclType(t types.Type) string {
 	saved := v.inShapeWitnessDecl
 	v.inShapeWitnessDecl = true
+	v.shapeWitnessLiftOwners = nil
 	rendered := convertToCSTypeName(v.getFullyQualifiedTypeName(t, false))
 	v.inShapeWitnessDecl = saved
 
-	for _, path := range shapeWitnessForeignPaths(t, v.pkg) {
+	// unsafe.Pointer is a basic type, so no path below names its package, and package_info.cs has no alias for it.
+	rendered = replaceQualifierAtTokenStart(rendered, "@unsafe.", "unsafe_package.")
+
+	for _, path := range append(shapeWitnessForeignPaths(t, v.pkg), v.shapeWitnessLiftOwners...) {
 		namespace := convertImportPathToNamespace(path, PackageSuffix)
 
 		if qualified := rootQualifyIfAmbiguous(namespace); qualified != namespace {
@@ -3520,6 +3525,134 @@ func (v *Visitor) shapeWitnessDeclType(t types.Type) string {
 	}
 
 	return rendered
+}
+
+// shapeWitnessAliasTarget spells the type that another package's alias stands for, where no `global using` here names the
+// alias (isUnpublishedForeignAlias). An unnamed struct or interface in it is named by the lift the alias's package uses
+// (shapeWitnessLift): this package does not import that one, so it has no lift of the type, and written out the type left
+// its marker in package_info.cs (CS1056).
+func (v *Visitor) shapeWitnessAliasTarget(t types.Type, isUnderlying bool) string {
+	saved := v.shapeWitnessAliasPackages
+
+	for next := t; ; {
+		alias, ok := next.(*types.Alias)
+
+		if !ok {
+			break
+		}
+
+		if pkg := alias.Obj().Pkg(); pkg != nil {
+			v.shapeWitnessAliasPackages = append(slices.Clone(v.shapeWitnessAliasPackages), pkg)
+		}
+
+		next = alias.Rhs()
+	}
+
+	defer func() { v.shapeWitnessAliasPackages = saved }()
+
+	return v.getFullyQualifiedTypeName(types.Unalias(t), isUnderlying)
+}
+
+// shapeWitnessLift is the public lift that the innermost package of shapeWitnessAliasPackages uses for the unnamed struct
+// or interface t: one it declares, or one an exported alias of it names in a package it imports. "" for any other type,
+// and where no package publishes a lift.
+func (v *Visitor) shapeWitnessLift(t types.Type) string {
+	switch x := t.(type) {
+	case *types.Struct:
+		if x.NumFields() == 0 {
+			return ""
+		}
+	case *types.Interface:
+		if x.Empty() {
+			return ""
+		}
+	default:
+		return ""
+	}
+
+	for _, pkg := range slices.Backward(v.shapeWitnessAliasPackages) {
+		meta, ok := importPackageDirs[pkg.Path()]
+
+		if !ok {
+			continue
+		}
+
+		owner, name := pkg, ""
+
+		if v.loadImportLiftRecords(pkg, meta) {
+			name = declaredPublicCompositeLift(pkg, filepath.Clean(meta.Dir), t)
+		}
+
+		if name == "" {
+			owner, name = v.liftNamedByAlias(pkg, t)
+		}
+
+		if name != "" {
+			v.shapeWitnessLiftOwners = append(v.shapeWitnessLiftOwners, owner.Path())
+			return importedLiftCodeName(owner, name)
+		}
+	}
+
+	return ""
+}
+
+// declaredPublicCompositeLift is the public lift pkg declares for a struct or interface identical to t, or "".
+func declaredPublicCompositeLift(pkg *types.Package, key string, t types.Type) string {
+	switch x := t.(type) {
+	case *types.Struct:
+		name, _ := declaredPublicLift(pkg, key, x)
+		return name
+	case *types.Interface:
+		for _, identical := range packageIdenticalInterfaces(pkg, x) {
+			packageLock.Lock()
+			name := importedDynamicTypeNames[key][identical.String()]
+			public := name != "" && importedPublicLiftNames[key][name]
+			packageLock.Unlock()
+
+			if public {
+				return name
+			}
+		}
+	}
+
+	return ""
+}
+
+// liftNamedByAlias returns the lift that the record of an exported alias of pkg, identical to t, names in a package pkg
+// imports, and that package: the lift pkg's own code reuses. pkg is no direct import of this package, so its alias
+// records are read here and not kept.
+func (v *Visitor) liftNamedByAlias(pkg *types.Package, t types.Type) (*types.Package, string) {
+	info, ok := getImportPackageInfo([]string{pkg.Path()}, v.options)[pkg.Path()]
+
+	if !ok || info.Err != nil {
+		return nil, ""
+	}
+
+	lines, ok := importPackageInfoLines(info, v.options)
+
+	if !ok {
+		return nil, ""
+	}
+
+	records, err := parseExportedTypeAliasLines(lines)
+
+	if err != nil {
+		return nil, ""
+	}
+
+	for _, record := range records {
+		obj, ok := pkg.Scope().Lookup(record[0]).(*types.TypeName)
+
+		if !ok || !obj.IsAlias() || !types.Identical(types.Unalias(obj.Type()), t) {
+			continue
+		}
+
+		if owner, name := liftDeclaringPackage(pkg, record[1]); owner != nil {
+			return owner, name
+		}
+	}
+
+	return nil, ""
 }
 
 // shapeWitnessForeignPaths are the import paths, in first-met order, of the packages other than pkg that declare a

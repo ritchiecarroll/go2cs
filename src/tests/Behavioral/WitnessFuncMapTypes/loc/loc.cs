@@ -65,4 +65,31 @@ internal static store.Codec<E> Held⁔<E, C, CΔCodec>(/*this*/ ref Reader<E, C,
     where CΔCodec : struct, storeꓸCodecΔshape<C, E>
 { return ((any)(r.Codec.ΔCopy()).OrTypedNilOf())?._<store.Codec<E>>(); }
 
+partial struct Held<S, SΔSurface>
+    where SΔSurface : struct, storeꓸSurfaceΔshape<S>
+{
+    public S Surface;
+}
+
+internal static (nint sum, @string tag) Walk⁔<S, SΔSurface>(/*this*/ Held<S, SΔSurface> h)
+    where SΔSurface : struct, storeꓸSurfaceΔshape<S>
+{
+    nint sum = default;
+    h = h.ΔClone();
+
+    var corners = SΔSurface.Corners(h.Surface)["all"];
+    SΔSurface.Grow(h.Surface, Ꮡ(corners, 1));
+    var next = SΔSurface.Turn(h.Surface, SΔSurface.Move(h.Surface, corners[1]));
+
+    foreach (var (_, corner) in range(append(corners, SΔSurface.At(h.Surface)))) {
+        sum += corner.X * corner.Y;
+    }
+
+    foreach (var (_, part) in range(SΔSurface.Path(h.Surface))) {
+        sum += part.Step;
+    }
+
+    return (sum + next.X + 10 * next.Y + 100 * SΔSurface.Each(h.Surface, default) + 1000 * SΔSurface.Shape(h.Surface).Area(), SΔSurface.Mark(h.Surface, "a", "b").Tag);
+}
+
 } // end loc_package

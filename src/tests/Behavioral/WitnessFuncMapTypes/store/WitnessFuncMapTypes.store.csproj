@@ -190,6 +190,9 @@
     <ProjectReference Include="$(go2csPath)core/io/io.csproj" />
     <ProjectReference Include="$(go2csPath)core/os/os.csproj" />
     <ProjectReference Include="$(go2csPath)core/time/time.csproj" />
+    <ProjectReference Include="$(go2csPath)core/unsafe/unsafe.csproj" />
+    <ProjectReference Include="../alt/WitnessFuncMapTypes.alt.csproj" />
+    <ProjectReference Include="../geom/WitnessFuncMapTypes.geom.csproj" />
   </ItemGroup>
 
 </Project>

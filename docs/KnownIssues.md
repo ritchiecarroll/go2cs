@@ -2383,6 +2383,35 @@ the interface sits behind an unexported embed, see also
      workarounds were built and run beside go run at 1.26.12, windows/amd64, with the packages of 1e78772c53 and with
      1.26.11.1; the workarounds hold for 1.26.12.1 only. -->
 
+## <a id="an-assertion-misses-a-method-through-another-packages-hidden-embedded-interface"></a>An assertion misses a method that comes through another package's unexported embedded interface {#an-assertion-misses-a-method-through-another-packages-hidden-embedded-interface}
+
+**Symptom.** Package `lib` has a struct with an unexported interface in it, and an exported interface with the same method:
+
+```go
+type wer interface{ W() string }
+type Wer interface{ W() string }
+type K struct {
+	wer
+	N int
+}
+```
+
+Your struct embeds it, `type T struct{ lib.K }`. In Go a T has the method `W`. Here `t.W()` is right, but
+`_, ok := any(t).(lib.Wer)` sets `ok` to false, **with no message**, for `t` and for `&t`, and a type switch takes its
+`default`. `fmt` asks in the same way: where the method is `String` or `Error`, `fmt.Println(t)` prints the fields. An
+assertion on the `lib.K` itself is right.
+
+The same happens by value, and not for `&t`, where `lib`'s struct embeds a pointer to a struct that has the method:
+`type J struct{ *Ptr; N int }` and `type T struct{ lib.J }`. go2cs 1.26.11.1 fails in the same ways.
+
+**Workaround.** Declare the method on your struct: `func (t T) W() string { return t.K.W() }`. Or, for the unexported
+interface, name each conversion once in your package, and the assertions find it: `var _ lib.Wer = T{}` for the value and
+`var _ lib.Wer = (*T)(nil)` for the pointer. For the embedded pointer, the method, or put `&t` in the `any`.
+<!-- 2026-12-25 (P6, J317; January). Found by a look at row 545 with random programs. Run on linux/amd64 beside go1.26.12
+     with the converter of 094c687c2f and with 1.26.11.1: the value and the pointer, an assertion, a type switch and
+     fmt.Println with a String method; both workarounds with 1.26.12.1's state only. The method does not build with
+     1.26.11.1 (CS0122). `var _ lib.Mer = T{}` for the embedded pointer does not build (CS1620). -->
+
 ## <a id="a-variadic-parameter-of-your-own-string-type-does-not-take-an-empty-string-after-the-first-value"></a>A variadic parameter of your own string type does not take an empty string or a constant expression after the first value {#a-variadic-parameter-of-your-own-string-type-does-not-take-an-empty-string-after-the-first-value}
 
 **Symptom.** With `type Name string` and `func all(v ...Name)`, `all("x", "")` and `all("x", "a"+"b")` do not build (CS1503, or
@@ -3139,106 +3168,34 @@ only calls the methods. Otherwise, give the function a type of your own package:
      The same day, P3's read of that seat (20261223T043450Z, points 4 and 5): the two interface arguments above, built on
      linux with P2's converter, and both ways round the second one compared with Go. -->
 
-## <a id="a-generic-struct-whose-constraint-has-an-unsafe-pointer-in-a-method-does-not-build"></a>A generic struct whose constraint has an `unsafe.Pointer` in a method does not build {#a-generic-struct-whose-constraint-has-an-unsafe-pointer-in-a-method-does-not-build}
+## <a id="an-interface-method-that-writes-an-unnamed-struct-out-does-not-build-in-every-package"></a>An interface method that writes an unnamed struct out can fail to build in another package {#an-interface-method-that-writes-an-unnamed-struct-out-does-not-build-in-every-package}
 
-**Symptom.** The build stops with CS0246 in `package_info.cs`, "The type or namespace name 'unsafe' could not be found".
-The Go program has a generic struct whose constraint is an interface with a method that takes or returns an
-`unsafe.Pointer`, also inside a slice, map or func type:
+**Symptom.** Package `lib` has an interface with a method that writes an unnamed struct out:
 
 ```go
-type Memory interface { View(p unsafe.Pointer) int32 }
-
-type Holder[T Memory] struct { v T }
+type Face interface{ Get() struct{ A int } }
 ```
 
-It happens in two cases:
+Two uses of it in another package do not build:
 
-- The generic struct is in a package that is not `main`, whatever its type argument is. go2cs 1.26.11.1 builds this one
-  where the type argument is a value type or the interface itself.
-- The type argument is a pointer (`Holder[*mapped]`). go2cs 1.26.11.1 refuses this one with GO2CS2005.
+- A type of that package that has the method is given to the interface: `func (x impl) Get() struct{ A int }` and
+  `var f lib.Face = impl{5}` (CS0029).
+- A generic struct of that package, `type Box[T lib.Face] struct{ V T }`, with a pointer as its type argument,
+  `Box[*lib.P]` (CS1056, "Unexpected character '«'", in `package_info.cs`). go2cs 1.26.11.1 refuses this one with GO2CS2005.
 
-A generic function with such a constraint builds.
+A type of `lib` itself builds in the interface, in a generic function and, by value, in `Box`.
 
-**Cause.** go2cs writes a declaration for the constraint into `package_info.cs`, and names the pointer there by the
-short name `unsafe` that only the converted source files define.
+**Cause.** Each package gives an unnamed struct a C# type of its own, and the two packages do not use the same one here.
 
-**Workaround.** Give the pointer a name of its own in the package of the interface, and use that in the methods:
-
-```go
-type Ptr unsafe.Pointer
-
-type Memory interface { View(p Ptr) int32 }
-```
-
-The types that have the method change with it, and a caller writes `h.v.View(Ptr(p))`. Where the interface is not yours to
-change, take the constraint off the struct, `type Holder[T any] struct { v T }`, and ask for the interface where the method
-is called: `any(h.v).(Memory).View(p)`.
-<!-- 2026-12-25 (P6, claude/p6-ki-witness-unsafe-pointer; COORD 20261225T070608Z; the cure is J289, on
-     claude/p6-witness-unsafe-pointer). Run on linux/amd64 beside go1.26.12 with packages 1.26.11.1 and
-     1.26.12.1-ci.51720193366: the struct in a library with the interface in its own or in another package, and in main;
-     a value type, the interface and a pointer as the type argument; the pointer alone, in a slice, map and func
-     type and as a result; generic functions. Both workarounds run with a pointer and the interface as arguments and equal
-     Go. The declaration is the shape witness (shapeWitnessDeclType,
-     src/go2cs/shapeWitness.go). Found by the look at J283, which had the same fault for func and map types. -->
-
-## <a id="a-generic-struct-whose-constraint-names-an-alias-of-an-unnamed-type-of-a-package-it-does-not-import-does-not-build"></a>A generic struct whose constraint names an alias of an unnamed type, from a package it does not import, does not build {#a-generic-struct-whose-constraint-names-an-alias-of-an-unnamed-type-of-a-package-it-does-not-import-does-not-build}
-
-**Symptom.** The build stops with CS1056 in `package_info.cs`, "Unexpected character '«'". The Go program has three
-packages. One declares an alias of an unnamed struct. The second has an interface with a method that takes or returns
-that alias. The third has a generic struct with that interface as its constraint, and does not import the first:
-
-```go
-// package c
-type Un = struct{ A int }
-
-// package a, which imports c
-type Face interface{ Get() c.Un }
-
-// package b, which imports a and not c
-type Box[T a.Face] struct{ V T }
-
-func (x Box[T]) Run() int { return x.V.Get().A }
-```
-
-It does not matter whether the type argument is a value type (`b.Box[impl]`) or a pointer. go2cs 1.26.11.1 builds this
-program with a value type, and refuses a pointer with GO2CS2005. The same happens where the alias is inside a slice,
-map, pointer or func type (`All() []c.Un`, `Each(f func(c.Un) bool) int`), and where it is an alias of an unnamed
-interface with a method (`type In = interface{ M() int }`). go2cs 1.26.11.1 builds those with a value type too.
-
-These build: the alias declared in the package of the interface, the generic struct in a package that imports the
-package of the alias, and a generic function with such a constraint.
-
-The build stops in the same way where the method writes the unnamed struct out, `Get() struct{ A int }`, and the generic
-struct is in another package than the interface. go2cs 1.26.11.1 does not build that program either (CS0029).
-
-**Cause.** go2cs writes a declaration for the constraint into `package_info.cs` of the package of the generic struct. It
-writes an alias of a package that is not imported there as the type the alias stands for, and that declaration has no C#
-name for an unnamed struct or interface.
-
-**Workaround.** Import the package of the alias in the package of the generic struct. A blank import is enough:
-
-```go
-// package b
-import _ "example.com/app/c"
-```
-
-Or declare the struct as a type of its own in place of the alias, `type Un struct{ A int }`. It is then another type
-than the unnamed struct, and a value of it is converted where the unnamed struct is wanted: `struct{ A int }(u)`. Do the
-same for the method that writes the unnamed struct out. Or take the constraint off the generic struct,
-`type Box[T any] struct{ V T }`, and ask for the interface where the method is called: `any(x.V).(a.Face).Get()`.
-<!-- 2026-12-25 (P3, claude/p3-ki-j291; COORD 20261225T081351Z; the cure is J291, January, with J289 and J290: a
-     witness that cannot be spelled is not declared, and the site goes the way of 1.26.11.1). Run on linux/amd64,
-     Release, three runs each beside go1.26.12, with the converter of ffbaf0ab3b and packages
-     1.26.12.1-ci.51720193366, and with the converter and packages of 1.26.11.1: the alias as a result, inside a func
-     type, a slice and a map to a pointer;
-     an alias of an unnamed interface; a value type and a pointer as the type argument; the alias in the package of the
-     interface; the generic struct in a package that imports the alias's package, and in main; a generic function; the
-     struct written out. The blank import run with a value type, a pointer and the interface as arguments, and for the
-     slice, map and interface forms with a value type; the defined type with all three, also for the struct written
-     out; the constraint taken off with a value type and a pointer. All equal Go. The declaration is the
-     shape witness (shapeWitnessDeclType, src/go2cs/shapeWitness.go); the alias is written out by
-     isUnpublishedForeignAlias (src/go2cs/typeNameResolution.go), new with the cure of J283. Found by the look at
-     J283. -->
+**Workaround.** In the package of the interface, give the struct a name with an alias, and use that in the method and in the
+types that have it: `type Un = struct{ A int }`, `Get() Un`, and `func (x impl) Get() lib.Un` in the other package. It
+stays the same type for Go, so callers do not change.
+<!-- 2026-12-25 (P6, with the cure of J289 and J291, whose two entries this one replaces: an `unsafe.Pointer` and an alias
+     of an unnamed type in a constraint of a generic struct build now, row WitnessFuncMapTypes). What is left of J291's entry
+     is this form, which 1.26.11.1 does not build either. Run on linux/amd64 beside go1.26.12 with the cure and with the
+     converter and packages of 1.26.11.1: the type in main and in lib; the interface, a generic function and a generic struct;
+     a value and a pointer. The workaround run with a value and a pointer in the interface and in the generic struct; with
+     1.26.11.1 with a value, because it refuses the pointer. -->
 
 ## <a id="constraints-that-mix-methods-with-types-can-fail-to-build"></a>Constraints that mix methods with types can fail to build {#constraints-that-mix-methods-with-types-can-fail-to-build}
 

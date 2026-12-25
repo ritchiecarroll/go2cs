@@ -6,6 +6,10 @@ import (
 	"io/fs"
 	"os"
 	"time"
+	"unsafe"
+
+	"WitnessFuncMapTypes/alt"
+	"WitnessFuncMapTypes/geom"
 )
 
 type Info struct{ N int }
@@ -29,6 +33,7 @@ type Backend interface {
 	Files(fn func(f fs.File, rd io.Reader, mode fs.FileMode) string) string
 	Stat(fn func(name string, info os.FileInfo) bool) bool
 	Size(info os.FileInfo) int64
+	Peek(p unsafe.Pointer, fn func(ps ...unsafe.Pointer) map[string]unsafe.Pointer) int32
 	Nest(fn func(next func(Info) []Info, modes map[string]fs.FileMode, all []fs.FileMode) func() Info) *Info
 }
 
@@ -36,4 +41,17 @@ type Backend interface {
 type Codec[E any] interface {
 	Decode(fn func(e E, rd io.Reader) (E, error)) (E, error)
 	All() map[string]func([]E, io.Writer) E
+}
+
+// Surface's methods take and return aliases of unnamed structs and interfaces of packages that loc does not import.
+type Surface interface {
+	At() geom.Point
+	Move(by geom.Point) alt.Spot
+	Turn(p alt.Same) alt.Same
+	Grow(p *geom.Point)
+	Corners() map[string][]geom.Point
+	Each(fn func(geom.Point, geom.Shape) bool) int
+	Shape() geom.Shape
+	Path() geom.Path
+	Mark(names ...string) geom.Mark
 }

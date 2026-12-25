@@ -9,7 +9,9 @@ import (
 	"os"
 	"strings"
 	"time"
+	"unsafe"
 
+	"WitnessFuncMapTypes/geom"
 	"WitnessFuncMapTypes/loc"
 	"WitnessFuncMapTypes/mem"
 	"WitnessFuncMapTypes/store"
@@ -78,6 +80,11 @@ func backend() {
 	fmt.Println(b.Stat(func(name string, info os.FileInfo) bool { return name == "handled" && info == nil }))
 
 	fmt.Println(b.Size(nil))
+
+	n := int32(30)
+	fmt.Println(b.Peek(unsafe.Pointer(&n), func(ps ...unsafe.Pointer) map[string]unsafe.Pointer {
+		return map[string]unsafe.Pointer{"last": ps[len(ps)-1]}
+	}))
 	fmt.Println(*b.Nest(func(next func(store.Info) []store.Info, modes map[string]fs.FileMode, all []fs.FileMode) func() store.Info {
 		fmt.Println(modes["handled"], all)
 		return func() store.Info { return next(store.Info{N: len(all)})[1] }
@@ -96,9 +103,19 @@ func codec() {
 	}))
 }
 
+func surface() {
+	plane := mem.Plane{Point: geom.Point{X: 2, Y: 3}}
+	moving := &mem.Moving{Plane: plane}
+	fmt.Println(loc.Held[mem.Plane]{Surface: plane}.Walk())
+	fmt.Println(loc.Held[*mem.Moving]{Surface: moving}.Walk())
+	fmt.Println(loc.Held[store.Surface]{Surface: moving}.Walk())
+	fmt.Println(plane.Point, moving.Point)
+}
+
 func main() {
 	backend()
 	codec()
+	surface()
 
 	s := &Service[*memory]{repo: &memory{}}
 	ctx, cancel := context.WithCancel(context.Background())

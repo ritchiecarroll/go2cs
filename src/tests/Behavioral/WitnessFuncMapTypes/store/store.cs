@@ -4,7 +4,12 @@ using io = io_package;
 using fs = go.io.fs_package;
 using os = os_package;
 using time = time_package;
+using @unsafe = unsafe_package;
+using alt = go.WitnessFuncMapTypes.alt_package;
+using geom = go.WitnessFuncMapTypes.geom_package;
+using go.WitnessFuncMapTypes;
 using go.io;
+using ꓸꓸꓸstring = variadic<@string>;
 
 partial class store_package {
 
@@ -29,12 +34,25 @@ partial interface Backend {
     @string Files(Func<fs.File, io.Reader, fs.FileMode, @string> fn);
     bool Stat(Func<@string, fs.FileInfo, bool> fn);
     int64 Size(fs.FileInfo info);
+    int32 Peek(@unsafe.Pointer p, Funcꓸꓸꓸ<@unsafe.Pointer, map<@string, @unsafe.Pointer>> fn);
     ж<Info> Nest(Func<Func<Info, slice<Info>>, map<@string, fs.FileMode>, slice<fs.FileMode>, Func<Info>> fn);
 }
 
 partial interface Codec<E> {
     (E, error) Decode(Func<E, io.Reader, (E, error)> fn);
     map<@string, Func<slice<E>, io.Writer, E>> All();
+}
+
+partial interface Surface {
+    geomꓸPoint At();
+    altꓸSpot Move(geomꓸPoint by);
+    altꓸSame Turn(altꓸSame p);
+    void Grow(ж<geomꓸPoint> p);
+    map<@string, slice<geomꓸPoint>> Corners();
+    nint Each(Func<geomꓸPoint, geomꓸShape, bool> fn);
+    geomꓸShape Shape();
+    geomꓸPath Path();
+    geomꓸMark Mark(params ꓸꓸꓸstring namesʗp);
 }
 
 } // end store_package
