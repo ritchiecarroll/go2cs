@@ -2484,6 +2484,10 @@
     <Project Path="tests/Behavioral/WitnessForeignConstraintAppend/WitnessForeignConstraintAppend.csproj" />
     <Project Path="tests/Behavioral/WitnessForeignConstraintAppend/fmt/WitnessForeignConstraintAppend.fmt.csproj" />
     <Project Path="tests/Behavioral/WitnessForeignConstraintAppend/keys/WitnessForeignConstraintAppend.keys.csproj" />
+    <Project Path="tests/Behavioral/WitnessFuncMapTypes/WitnessFuncMapTypes.csproj" />
+    <Project Path="tests/Behavioral/WitnessFuncMapTypes/loc/WitnessFuncMapTypes.loc.csproj" />
+    <Project Path="tests/Behavioral/WitnessFuncMapTypes/mem/WitnessFuncMapTypes.mem.csproj" />
+    <Project Path="tests/Behavioral/WitnessFuncMapTypes/store/WitnessFuncMapTypes.store.csproj" />
     <Project Path="tests/Behavioral/WitnessForeignMethodHost/WitnessForeignMethodHost.csproj" />
     <Project Path="tests/Behavioral/WitnessForeignMethodHost/api/core/v1/WitnessForeignMethodHost.api.core.v1.csproj" />
     <Project Path="tests/Behavioral/WitnessForeignMethodHost/apimachinery/meta/flag/WitnessForeignMethodHost.apimachinery.meta.flag.csproj" />

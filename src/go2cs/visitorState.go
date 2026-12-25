@@ -289,6 +289,10 @@ type Visitor struct {
 	// single render call in visitTypeSpec's alias branch.
 	inUsingAliasTarget bool
 
+	// inShapeWitnessDecl is set only while shapeWitnessDeclType spells a type for package_info.cs, where a converted file's
+	// import aliases are not in scope: getFullyQualifiedTypeName then renders a func or map type element by element.
+	inShapeWitnessDecl bool
+
 	// Lifted ANONYMOUS struct types deduplicated by structural signature within a function:
 	// structurally identical anonymous structs are ONE Go type, so repeated occurrences must
 	// lift to a single C# type or reflect.Type identity splits per occurrence (see
