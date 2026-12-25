@@ -27,6 +27,8 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("7374727563747b63203c2d6368616e20696e747d", "channels_y")]
+[assembly: GoDynamicTypeLift("7374727563747b63206368616e20696e747d", "channels_x")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -56,7 +58,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ADZ0xAAPGoSCgoKCgpaCgoKCmIKCgpaCgoKCmIKCgoKCgoKCgpaCgoKCgoKCgoKWgoKCgoKCgpaCmoKCgoKCgoKCgoKCloKCgoKCgpiCgoKCgoKCgoKCgoKCAAEQgoKSgoKCgoKSgoKCAAIQgoKCgoKCgoKCgoKGgpIAARKCgoKCgoKCgoKYgoKCgoKCmIKCgpqCgoKagpqCgoKCgoKCmIKCgoKCgoKCgoKS", "192-192:1;198-198:2;202-202:3;225-225:4;301-301:5")]
+[assembly: GoPositionMap("channels.go", "channels.cs", "ACNKkqCioICioAAKBIKC4oKCgoKUgoKCgoKCgoKCloKCgoKWgg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "ADZ0xAAPGoSCgoKCgpaCgoKCmIKCgpaCgoKCmIKCgoKCgoKCgpaCgoKCgoKCgoKWgoKCgoKCgpaCmoKCgoKCgoKCgoKCloKCgoKCgpiCgoKCgoKCgoKCgoKCAAEQgoKSgoKCgoKSgoKCAAIQgoKCgoKCgoKCgoKGgpIAARKCgoKCgoKCgoKYgoKCgoKCmIKCgpqCgoKagpqCgoKCgoKCmIKCgoKCgoKCgoKSlA==", "192-192:1;198-198:2;202-202:3;225-225:4;301-301:5")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -72,8 +75,13 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct channels_x {}
+    internal partial struct channels_y {}
     internal partial struct charData {}
+    internal partial struct defined {}
+    internal partial struct done {}
     [GoBoxViews] internal partial struct guarded {}
+    [GoValueClone("v")] internal partial struct holder<T> {}
     internal partial struct hooks {}
     [GoBoxViews] internal partial struct info {}
     internal partial struct infoPtr {}
@@ -85,9 +93,12 @@ public static partial class main_package
     internal partial struct namedAny {}
     internal partial struct namedSlices {}
     internal partial struct names {}
+    [GoValueClone("a")] internal partial struct nested {}
     internal partial struct node {}
     internal partial struct point {}
     internal partial struct recur {}
+    internal partial struct sender {}
+    internal partial struct watcher {}
     internal partial struct wrap {}
     // </TypeAccessibility>
 

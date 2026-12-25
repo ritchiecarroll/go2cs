@@ -1109,7 +1109,7 @@ the bridged `NumField`/`Field(i)`; maps compared key-by-key through the backing 
 short-circuits — Go's "same map object" rule — and a missing key fails exactly like Go's invalid
 `MapIndex`); pointer identity asked by Go's `==` of the two pointers, since `&table[0]` makes a new box each
 time (so the same slice/pointer is deeply equal to itself even holding NaN or a func); IEEE float semantics
-(C# `==` on `double` — NaN ≠ NaN, like Go); funcs never deeply equal unless both nil. Cycle detection
+(C# `==` on `double` — NaN ≠ NaN, like Go); funcs never deeply equal unless both nil; channels by identity alone, not by the direction a value carries. Cycle detection
 mirrors Go's `hard()` step on managed identity: (pointer box | map `Dictionary` | slice backing array
 + `Low`) pairs in a reference-identity set, added before recursing so in-progress checks are assumed
 true — self-referential structures terminate.

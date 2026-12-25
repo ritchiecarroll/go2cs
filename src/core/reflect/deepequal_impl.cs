@@ -352,6 +352,13 @@ private static bool deepValueEqualBoxed(Value v1, Value v2, ref visitSet visited
         // one of its ten levels failed on that.
         return v1.IsNil() && v2.IsNil();
     }
+    if (kind == Chan) {
+        // Two channels of one Go type are equal when one make made them, or when both are nil. The types agreed above, so
+        // only the channel is asked, not the direction that a value carries: a nil <-chan T from a literal or from new(T)
+        // carries one, and the field of a variable that nothing has set does not. An interface comparison takes the two for
+        // values of two types, so `var w W` was not deeply equal to W{}.
+        return Equals(live1, live2);
+    }
     if (kind == Int || kind == Int8 || kind == Int16 || kind == Int32 || kind == Int64) {
         return v1.Int() == v2.Int();
     }
