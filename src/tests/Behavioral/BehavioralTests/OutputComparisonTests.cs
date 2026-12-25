@@ -2099,6 +2099,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckKeywordPackageAliases() => CheckTarget("KeywordPackageAliases");
 
     [TestMethod]
+    public void CheckKeywordPackageFieldPointers() => CheckTarget("KeywordPackageFieldPointers");
+
+    [TestMethod]
     public void CheckKeywordTrueFalseIdent() => CheckTarget("KeywordTrueFalseIdent");
 
     [TestMethod]

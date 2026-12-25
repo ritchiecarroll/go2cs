@@ -807,7 +807,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 		if hasZeroSizeLayout && zeroSizeLayout.inline {
 			if array, ok := fieldType.Underlying().(*types.Array); ok {
 				fieldInitializer = ""
-				v.addRequiredUsing("go.golib")
+				v.addRequiredUsing(globalQualifyRooted("go.golib"))
 
 				if array.Len() == 0 {
 					// The attribute names the Go field's type. For a [0][N]T, the element [N]T is named as the go.arrays
@@ -823,14 +823,14 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 
 					if inner, ok := types.Unalias(array.Elem()).(*types.Array); ok && inner.Len() > 0 {
 						goType = fmt.Sprintf("array<%s>", v.inlineArrayTypeName(inner))
-						v.addRequiredUsing("go.arrays")
+						v.addRequiredUsing(globalQualifyRooted("go.arrays"))
 					}
 
 					carrierAttr = fmt.Sprintf("[GoAlignmentCarrier(typeof(%s))] ", goType)
 					csDisplayTypeName = v.alignmentCarrierType(array.Elem())
 				} else {
 					csDisplayTypeName = v.inlineArrayTypeName(array)
-					v.addRequiredUsing("go.arrays")
+					v.addRequiredUsing(globalQualifyRooted("go.arrays"))
 				}
 
 				displayLenDeviation = token.Pos(len(csDisplayTypeName) - len(goDisplayTypeName))

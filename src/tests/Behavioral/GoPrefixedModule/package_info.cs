@@ -38,10 +38,27 @@ using static go.main_package;
 // <InterfaceImplementations>
 // </InterfaceImplementations>
 
+// The struct types whose arrays this package holds inline (the go.arrays family), as the converter
+// admitted them: a `GoInlineArrayType` record per named type, a `GoInlineArrayKeys` record with the
+// count and a digest of every admitted type (anonymous ones included), a `GoInlineArrayAnonymous`
+// record per admitted anonymous type, a `GoInlineArraySeed` record per -inline-arrays seed, and a
+// `GoInlineArrays` record naming the rule when it is not the default. A -tests conversion applies the
+// same rule and seeds rather than deciding again, and refuses a production set that admits differently.
+// The section exists only while there is a record to hold.
+// <InlineArrays>
+[assembly: global::go.golib.GoInlineArrayKeys(2, "eb4b443020b7e29f")]
+[assembly: global::go.golib.GoInlineArrayType("link")]
+[assembly: global::go.golib.GoInlineArrayType("node")]
+// </InlineArrays>
+
 // <ImplicitConversions>
 [assembly: GoImplicitConv<level, other>(Inverted = true, ValueType = "nint")]
 [assembly: GoImplicitConv<wide, narrow>(Inverted = true, ValueType = "uint64")]
 // </ImplicitConversions>
+
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(node))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -51,7 +68,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAsgkJaigoKUAAgUgoKCgpSCgpSCgg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA8ikJaigoKUABMogqaCgoKClIKClIKClIKCgoKC")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -68,7 +85,9 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct level {}
+    internal partial struct link {}
     internal partial struct narrow {}
+    internal partial struct node {}
     internal partial struct objects<T> {}
     internal partial struct other {}
     internal partial struct wide {}

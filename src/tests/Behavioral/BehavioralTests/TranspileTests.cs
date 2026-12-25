@@ -2143,6 +2143,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckKeywordPackageAliases() => CheckTarget("KeywordPackageAliases");
 
     [TestMethod]
+    public void CheckKeywordPackageFieldPointers() => CheckTarget("KeywordPackageFieldPointers");
+
+    [TestMethod]
     public void CheckKeywordTrueFalseIdent() => CheckTarget("KeywordTrueFalseIdent");
 
     [TestMethod]

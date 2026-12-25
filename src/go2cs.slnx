@@ -1353,6 +1353,8 @@
     <Project Path="tests/Behavioral/KeywordPackageAliases/kwlib/file/go.kwlib.file.csproj" />
     <Project Path="tests/Behavioral/KeywordPackageAliases/kwlib/required/go.kwlib.required.csproj" />
     <Project Path="tests/Behavioral/KeywordPackageAliases/kwlib/scoped/go.kwlib.scoped.csproj" />
+    <Project Path="tests/Behavioral/KeywordPackageFieldPointers/KeywordPackageFieldPointers.csproj" />
+    <Project Path="tests/Behavioral/KeywordPackageFieldPointers/params/KeywordPackageFieldPointers.params.csproj" />
     <Project Path="tests/Behavioral/KeywordPackageTypeAlias/KeywordPackageTypeAlias.csproj" />
     <Project Path="tests/Behavioral/KeywordPackageTypeAlias/in/KeywordPackageTypeAlias.in.csproj" />
     <Project Path="tests/Behavioral/KeywordTrueFalseIdent/KeywordTrueFalseIdent.csproj" />

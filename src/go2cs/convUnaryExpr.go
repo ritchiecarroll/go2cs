@@ -126,8 +126,14 @@ func (v *Visitor) convArrayIndex(index ast.Expr) string {
 // the class that actually DECLARES it (see boxAccessorQualifier); a nil owner keeps the production
 // class, which is what every non-test conversion resolves to anyway.
 func (v *Visitor) boxAccessorType(typeName, receiver string, owner types.Type) string {
-	// An already-qualified cross-package type (contains '.') is left alone.
-	if strings.Contains(typeName, ".") {
+	// An already-qualified cross-package type (contains '.') is left alone, but for its package's name: a package named
+	// by a C# keyword takes the `@` its using has (`using @params = ...;`), where `.of(params.ClientConfig.Ꮡfield)` was a
+	// syntax error (go-ethereum's beacon/blsync).
+	if qualifier, _, qualified := strings.Cut(typeName, "."); qualified {
+		if keywords.Contains(qualifier) {
+			return "@" + typeName
+		}
+
 		return typeName
 	}
 

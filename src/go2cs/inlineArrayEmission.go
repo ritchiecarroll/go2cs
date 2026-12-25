@@ -203,7 +203,7 @@ func (v *Visitor) inlineArrayLiteral(lit *ast.CompositeLit) (string, bool) {
 		return "", false
 	}
 
-	v.addRequiredUsing("go.arrays")
+	v.addRequiredUsing(globalQualifyRooted("go.arrays"))
 
 	// A nested array literal is itself an inline array (every array in an admitted closure is).
 	if inner, isArray := array.Elem().Underlying().(*types.Array); isArray && inner.Len() > 0 {
