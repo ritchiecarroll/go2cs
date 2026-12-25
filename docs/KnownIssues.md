@@ -3825,6 +3825,29 @@ The rule and its guard are in docs/phase4/DESIGN-array-pointer-doors.md, section
      Guards: behavioral ArrayViewParameter (output-compared, red at 2fee9c02ae: panic at permute's call), converter
      TestArrayViewParameterReadsThroughItsBox. -->
 
+## <a id="a-package-that-holds-arrays-inline-and-imports-a-package-whose-path-begins-with-go-does-not-build"></a>A package that holds arrays inline, and imports a package whose path begins with `go.`, does not build {#a-package-that-holds-arrays-inline-and-imports-a-package-whose-path-begins-with-go-does-not-build}
+
+**Symptom.** A package that converts one of its own structs with an array whole through `unsafe.Pointer`
+(`(*node)(unsafe.Pointer(&buf[i]))` for `type node struct{ next [4]uint32 }`) fails to build when a package under a domain such
+as `go.uber.org` or `go.opentelemetry.io` is among its dependencies, or when its own path begins with `go.`:
+
+```
+error CS0234: The type or namespace name 'arrays' does not exist in the namespace 'go.go'
+error CS0246: The type or namespace name 'array4<>' could not be found
+```
+
+pebble v1's `internal/batchskl` in a program that also uses OpenTelemetry is one. go2cs 1.26.11.1 does not build it either.
+
+**Cause.** The file names go2cs's own namespace `go.arrays` from inside `namespace go`. The package `go.uber.org/atomic` becomes
+the namespace `go.go.uber.org`, and C# then looks for `arrays` in `go.go`.
+
+**Workaround.** Turn the rule off for the package: `-inline-arrays=-example.com/m/skl`. The example then builds and runs as in Go. A
+struct that C code or mapped memory fills still needs the rule.
+<!-- 2026-12-25 (P5, January): found in the hosted reading of go-ethereum v1.17.5 (run 51683018948). Program: a package skl with the
+     conversion above and an atomic.Int64 of go.uber.org/atomic; linux/amd64, Release, packages of 1e78772c53 and of 1.26.11.1: both
+     CS0234 or CS0246; without the import both equal go run; with the option it builds and equals go run. The usings are
+     written by visitStructType.go and inlineArrayEmission.go. -->
+
 ## <a id="a-non-literal-array-stored-into-another-packages-inline-array-does-not-compile"></a>A non-literal array stored into another package's inline array does not compile {#a-non-literal-array-stored-into-another-packages-inline-array-does-not-compile}
 
 **Symptom.** A converted package fails to build (CS1929 on `Assign`) when it stores an array value other than a
@@ -4579,6 +4602,21 @@ full and builds.
      either. Pinned by GenTests
      KnownIssueAGenericElementNamedLikeADotNetGenericTypeIsAmbiguous (TestClassSystemNameElementTests.cs), which
      asserts the CS0104 on List<>; a cure turns it red and retires this entry. -->
+
+## <a id="a-promoted-method-or-field-of-a-struct-from-a-package-named-like-a-c-keyword-can-fail-to-build"></a>A promoted method or field of a struct from a package named like a C# keyword can fail to build {#a-promoted-method-or-field-of-a-struct-from-a-package-named-like-a-c-keyword-can-fail-to-build}
+
+**Symptom.** For a package whose name is a C# keyword and not a Go one (`params`, `event`, `base`, `lock`), a call of a pointer
+method promoted through an embedded struct, or the address of a promoted field, can fail with a syntax error (CS1041, CS1002,
+CS1055) when it is reached from a variable and not through a pointer: `config.Add("x")` or `&config.Forks` for
+`var config params.ClientConfig` and `type ClientConfig struct{ ChainConfig }`. go-ethereum's `beacon/blsync` is one. go2cs 1.26.11.1
+does not build it either.
+
+**Cause.** The conversion writes the package's name without the `@` that C# asks for in this one position.
+
+**Workaround.** Give the import another name: `import cfg "example.com/m/params"`.
+<!-- 2026-12-25 (P5, January): same reading. Seventeen shapes over a package params, linux/amd64, packages of 1e78772c53: three
+     lines lack the @ (a package variable and a struct's field calling the promoted method, the address of a promoted field of a
+     parameter); with the import renamed the program of eight shapes builds and equals go run. -->
 
 ## <a id="a-type-named-error-or-string-can-fail-to-build"></a>A type named `error` or `string` can fail to build {#a-type-named-error-or-string-can-fail-to-build}
 
