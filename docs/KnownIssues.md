@@ -2347,7 +2347,8 @@ anywhere under a constraint of basic types (`~int | ~string`). Elsewhere the two
 as one type. They also disagree, in a program too, where the struct holds another unnamed struct or interface:
 `struct{ In struct{ Y T } }`.
 The struct written out with the type argument, `a.(*struct{ X int })` for `T` = `int`, reads false for the generic
-function's value everywhere.
+function's value everywhere. The other way round is the same: a value written out, `&struct{ X int }{1}`, that a
+generic function asks for as `a.(*struct{ X T })`, reads false.
 
 **Workaround.** Give the struct type a name.
 <!-- 2026-12-24 (C3, J173). Measured on linux/amd64 beside go run at 1.26.12, at cc63af27b8 with the row PointerToLiteralAssert; one
@@ -2359,7 +2360,7 @@ function's value everywhere.
 One function declares `type C = int32` in one block and `type C = uint32` in another, and writes `struct{ C }{}` in both. Go
 has two types there. The converted program has one, so the two values in an `any` compare equal and share one map key, with
 no error. `struct{ F C }` is the same, and a value stored in a field of the second one often does not build (CS1503). Both blocks
-have to be in one function. Any unnamed struct that embeds an alias also prints another type name: `%T` of `struct{ Base }{}`
+have to be in one function. Any unnamed struct that embeds an alias or a generic type also prints another type name: `%T` of `struct{ Base }{}`
 with `type Base = lib.Meta` gives `struct { Base lib.Meta }`, where Go gives `struct { lib.Meta }`. Named structs are right. **Workaround:** give the two
 aliases different names, or declare the struct as a named type.
 <!-- 2026-12-23 (C4, truth pass): Go's test/fixedbugs/issue50190.go. Measured on linux/amd64 beside go run at 1.26.12. -->
