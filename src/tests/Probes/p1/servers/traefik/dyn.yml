@@ -1,0 +1,26 @@
+http:
+  routers:
+    path: {rule: "PathPrefix(`/a`)", service: one, entryPoints: [web]}
+    host: {rule: "Host(`x.example`)", service: two, entryPoints: [web]}
+    meth: {rule: "Method(`PUT`) && Path(`/m`)", service: one, entryPoints: [web]}
+    rex: {rule: "PathRegexp(`^/r/[0-9]+$`)", service: two, entryPoints: [web]}
+    auth: {rule: "PathPrefix(`/auth`)", service: one, middlewares: [ba], entryPoints: [web]}
+    redir: {rule: "PathPrefix(`/old`)", service: one, middlewares: [rr], entryPoints: [web]}
+    gz: {rule: "PathPrefix(`/gz`)", service: one, middlewares: [comp], entryPoints: [web]}
+    wrr: {rule: "PathPrefix(`/w`)", service: w, entryPoints: [web]}
+    strip: {rule: "PathPrefix(`/s`)", service: one, middlewares: [st, hd], entryPoints: [web]}
+    q: {rule: "Query(`k`, `v`) || Header(`X-K`, `v`)", service: two, entryPoints: [web]}
+    rate: {rule: "PathPrefix(`/rate`)", service: one, middlewares: [rl], entryPoints: [web]}
+    dead: {rule: "PathPrefix(`/dead`)", service: dead, entryPoints: [web]}
+  middlewares:
+    ba: {basicAuth: {users: ["u:$apr1$H6uskkkW$AlCHoiFsmc3jRBJbWP0Mn."]}}
+    rr: {redirectRegex: {regex: "^(.*)/old/(.*)$", replacement: "${1}/a/${2}", permanent: true}}
+    comp: {compress: {}}
+    st: {stripPrefix: {prefixes: ["/s"]}}
+    hd: {headers: {customRequestHeaders: {X-Q: "1"}, customResponseHeaders: {X-R: "2"}}}
+    rl: {rateLimit: {average: 1, burst: 2, period: 10m}}
+  services:
+    one: {loadBalancer: {servers: [{url: "http://127.0.0.1:18081"}]}}
+    two: {loadBalancer: {servers: [{url: "http://127.0.0.1:18082"}]}}
+    dead: {loadBalancer: {servers: [{url: "http://127.0.0.1:18099"}]}}
+    w: {weighted: {services: [{name: one, weight: 3}, {name: two, weight: 1}]}}

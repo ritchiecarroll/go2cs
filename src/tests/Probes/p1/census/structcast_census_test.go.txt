@@ -1,0 +1,51 @@
+package main
+
+import (
+	"fmt"
+	"go/ast"
+	"go/types"
+	"os"
+	"strings"
+	"testing"
+
+	"golang.org/x/tools/go/packages"
+)
+
+func TestZZCensus(t *testing.T) {
+	for _, goos := range strings.Fields(os.Getenv("ZZ_OS")) {
+		cfg := &packages.Config{Mode: packages.NeedName | packages.NeedFiles | packages.NeedCompiledGoFiles | packages.NeedImports | packages.NeedDeps | packages.NeedTypes | packages.NeedSyntax | packages.NeedTypesInfo | packages.NeedTypesSizes, Dir: os.Getenv("ZZ_DIR"), Tests: os.Getenv("ZZ_TESTS") != "", Env: append(os.Environ(), "GOOS="+goos, "GOARCH=amd64", "CGO_ENABLED=0")}
+		pkgs, err := packages.Load(cfg, strings.Fields(os.Getenv("ZZ_P"))...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		conv, may, sp := 0, 0, 0
+		packages.Visit(pkgs, nil, func(p *packages.Package) {
+			for _, f := range p.Syntax {
+				ast.Inspect(f, func(n ast.Node) bool {
+					c, ok := n.(*ast.CallExpr)
+					if !ok || len(c.Args) != 1 {
+						return true
+					}
+					tv, ok := p.TypesInfo.Types[c.Fun]
+					if !ok || !tv.IsType() {
+						return true
+					}
+					conv++
+					src := p.TypesInfo.TypeOf(c.Args[0])
+					if typeMayNeedValueClone(tv.Type) && !typeNeedsValueClone(tv.Type) {
+						may++
+						fmt.Println(goos, "CLONE", p.Fset.Position(c.Pos()), tv.Type, src)
+					}
+					_, a := types.Unalias(tv.Type).(*types.TypeParam)
+					_, b := types.Unalias(src).(*types.TypeParam)
+					if (a || b) && convertsAsNamedStruct(tv.Type) && convertsAsNamedStruct(src) && !types.Identical(tv.Type, src) {
+						sp++
+						fmt.Println(goos, "CAST", p.Fset.Position(c.Pos()), tv.Type, src)
+					}
+					return true
+				})
+			}
+		})
+		fmt.Println(goos, "packages", len(pkgs), "conversions", conv, "clone", may, "cast", sp)
+	}
+}
