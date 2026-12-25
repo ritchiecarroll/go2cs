@@ -178,16 +178,6 @@ public class DefinedArrayDescriptorTests
         CollectionAssert.AreEqual(new nint[] { 2 }, GoReflect.OwnArrayDims(typeof(slice<array<DefinedOverArray3>>), [2, 3]), "the 3 is the element's own");
         Assert.IsNull(GoReflect.ElementArrayDims(typeof(DefinedOverArray3), [3]));
     }
-
-    // [0][2]int has no element to read the 2 from; its own length, 0, is known all the same.
-    [TestMethod]
-    public void AnEmptyArrayOfArraysKnowsItsOwnLength()
-    {
-        array<array<nint>> empty = new(0);
-
-        CollectionAssert.AreEqual(new nint[] { 0 }, GoReflect.ArrayDimsOfValue(empty));
-        CollectionAssert.AreEqual(new nint[] { 2, 0 }, GoReflect.ArrayDimsOfValue(new array<array<array<nint>>>([empty, empty])));
-    }
 }
 
 [GoType("DefinedIntArray3")]

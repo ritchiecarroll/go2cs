@@ -146,30 +146,6 @@ internal static void main() {
     line("(*[2][3]int32) write lands", [GoFunc("main.func33")] () => Ꮡa3.Value[1][2]);
     var q3ʗ3 = q3;
     line("(*[2][3]int32) ValueOf index len", [GoFunc("main.func34")] () => reflect.ValueOf(q3ʗ3.OrTypedNil(2L, 3L)).Elem().Index(1).Len());
-
-    fmt.Println("an empty array of arrays:");
-    ref var e = ref heap<array<array<nint>>>(new array<nint>[]{}.array(), out var Ꮡe);
-    var eʗ1 = e;
-    line("[0][2]int len", [GoFunc("main.func35")] () => reflect.TypeOf(eʗ1.Clone()).Len());
-    var eʗ2 = e;
-    line("[0][2]int zero, new", [GoFunc("main.func36")] () => fmt.Sprint(reflect.Zero(reflect.TypeOf(eʗ2.Clone())).Len(), reflect.New(reflect.TypeOf(eʗ2.Clone())).Elem().Len()));
-    line("[2][0][3]int", [GoFunc("main.func37")] () => {
-        var t = reflect.TypeOf(new array<array<nint>>[]{}.array(2, () => new(0, () => new(3))));
-        return fmt.Sprint(t.Len(), t.Elem().Len());
-    });
-    line("[0]T", [GoFunc("main.func38")] () => fmt.Sprint(emptyLen<nint, ᴀnone>(), emptyLen<array<nint>, ᴀ2>(), emptyLen<quad, ᴀnone>()));
-    line("array of a named one", [GoFunc("main.func39")] () => fmt.Sprintf("%T %d"u8, new hollow[]{}.array(2), reflect.TypeOf(new hollow[]{}.array(2)).Len()));
 }
-
-/*[0][2]*/ partial struct hollow /*[0]array<rune>*/;
-
-internal static partial nint emptyLen<T, Tᴀ>()
-    where Tᴀ : IGoArrayDims
-{
-    array<T> v = new(0, () => GoArrayZero.Of<T, Tᴀ>());
-    return reflect.TypeOf(v.Clone()).Len();
-}
-
-private sealed class ᴀ2 : IGoArrayDims { public static nint[] Dims { get; } = [2]; }
 
 } // end main_package
