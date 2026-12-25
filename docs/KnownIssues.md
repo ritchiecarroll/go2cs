@@ -2066,7 +2066,8 @@ Go holds the old one. A `return m["k"], f()` of a function literal does the same
 
 **Symptom.** An assignment panics part way, and the program recovers and then reads one of its targets, or returns one as
 a named result. It can find another value there than in Go, and nothing reports it. An assignment that does not panic is
-right. There are three forms, with `x` a slice of three elements:
+right, but for the one that has a whole value and then a part of it as its targets, `s, s.A = t, 9`
+([its own entry](#an-assignment-of-a-whole-array-and-one-of-its-elements)). There are three forms, with `x` a slice of three elements:
 
 - **A target panics.** In `x[1], x[3] = 4, 5` Go stores `x[1]` and then panics, so `x[1]` is 4. In the converted program
   `x[1]` keeps its old value. `v, x[3] = f()`, where `f` returns two results, loses the store to `v` in the same way, and so
