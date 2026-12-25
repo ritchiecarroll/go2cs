@@ -300,4 +300,6 @@ func main() {
 	fmt.Println(reflect.DeepEqual(&nans[0], &nans[1]))
 	hold := &struct{ in info }{info{2, func() {}}}
 	fmt.Println(reflect.DeepEqual(&hold.in, &hold.in), reflect.DeepEqual(&hold.in.step, &hold.in.step))
+
+	unknownLengths()
 }
