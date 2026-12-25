@@ -679,6 +679,8 @@
     <Project Path="tests/Behavioral/ByteSliceStringVerbs/ByteSliceStringVerbs.csproj" />
     <Project Path="tests/Behavioral/ByteTableStringConst/ByteTableStringConst.csproj" />
     <Project Path="tests/Behavioral/ByteTableStringVar/ByteTableStringVar.csproj" />
+    <Project Path="tests/Behavioral/ArrayAliasBox/ArrayAliasBox.csproj" />
+    <Project Path="tests/Behavioral/ArrayAliasBox/lib/ArrayAliasBox.lib.csproj" />
     <Project Path="tests/Behavioral/ArrayAliasScalarField/ArrayAliasScalarField.csproj" />
     <Project Path="tests/Behavioral/ArrayCastDerefClone/ArrayCastDerefClone.csproj" />
     <Project Path="tests/Behavioral/ArrayCopyAliasSites/ArrayCopyAliasSites.csproj" />
