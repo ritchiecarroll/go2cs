@@ -6,6 +6,9 @@
 
 using System;
 using System.IO;
+using System.Net.Sockets;
+using System.Runtime.InteropServices;
+using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using go.testing_runtime;
 
@@ -216,4 +219,65 @@ public class ModuleStagingRefusalTests
         Assert.IsTrue(s_probeRan, "the probe test did not run");
         StringAssert.Contains(stderr, "not staged");
     }
+
+    // (3) What is not a regular file is passed by, and the copy goes on (J284). A test that is stopped before it cleans up
+    // leaves its unix socket or FIFO in the module's folder, and an editor's lock is a link to nothing. `go test` runs
+    // beside them; the copy opened each and stopped the whole run.
+    [TestMethod]
+    [DataRow("socket")]
+    [DataRow("fifo")]
+    [DataRow("link")]
+    public void AModuleCopyPassesByWhatIsNotARegularFile(string kind)
+    {
+        if (OperatingSystem.IsWindows() && kind != "socket")
+            Assert.Inconclusive("windows has no FIFO in a folder, and a link needs a privilege there");
+
+        // Short: a socket's path holds about 100 bytes.
+        string module = Path.Combine(Path.GetTempPath(), "g2cs-" + Guid.NewGuid().ToString("N")[..8]);
+        string runRoot = NewDirectory("run");
+        Socket? listener = null;
+
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(module, "sub"));
+            File.WriteAllText(Path.Combine(module, "go.mod"), $"module {ModulePath}\n\ngo 1.23\n");
+            File.WriteAllText(Path.Combine(module, "sub", "z.txt"), "after it\n");
+            string left = Path.Combine(module, "sub", "left");
+
+            switch (kind)
+            {
+                case "socket":
+                    listener = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
+                    listener.Bind(new UnixDomainSocketEndPoint(left));
+                    break;
+                case "fifo":
+                    Assert.AreEqual(0, mkfifo(left, 0x1B6), "mkfifo");
+                    break;
+                default:
+                    File.CreateSymbolicLink(left, "nowhere");
+                    File.CreateSymbolicLink(Path.Combine(module, "sub", "alias.txt"), "z.txt");
+                    break;
+            }
+
+            string mirror = PackageAncestry.ModuleMirrorRoot(runRoot, ModulePath);
+            Task<bool> staging = Task.Run(() => PackageAncestry.TryStageModule(module, ModulePath, ModulePath, runRoot, mirror));
+
+            Assert.IsTrue(staging.Wait(TimeSpan.FromSeconds(30)), $"the copy waits at the {kind}");
+            Assert.IsTrue(staging.Result);
+            Assert.AreEqual("after it\n", File.ReadAllText(Path.Combine(mirror, "sub", "z.txt")));
+            Assert.IsFalse(File.Exists(Path.Combine(mirror, "sub", "left")), $"the {kind} was copied");
+
+            if (kind == "link")
+                Assert.AreEqual("after it\n", File.ReadAllText(Path.Combine(mirror, "sub", "alias.txt")), "a link to a file is copied as the file");
+        }
+        finally
+        {
+            listener?.Dispose();
+            Discard(runRoot);
+            Discard(module);
+        }
+    }
+
+    [DllImport("libc", SetLastError = true)]
+    private static extern int mkfifo([MarshalAs(UnmanagedType.LPUTF8Str)] string path, uint mode);
 }

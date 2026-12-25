@@ -7353,7 +7353,7 @@ func testFixturePaths(inputPath string) ([]string, error) {
 			if walkErr != nil {
 				return walkErr
 			}
-			if entry.IsDir() {
+			if !isFixtureFile(entry) {
 				return nil
 			}
 			rel, err := filepath.Rel(inputPath, path)
@@ -7382,6 +7382,12 @@ func testFixturePaths(inputPath string) ([]string, error) {
 
 	sort.Strings(paths)
 	return paths, nil
+}
+
+// isFixtureFile reports whether a directory entry has content to stage. A socket or a FIFO that a stopped test left in
+// testdata has none: it cannot be read, or the read waits for a writer. `go test` runs beside it.
+func isFixtureFile(entry fs.DirEntry) bool {
+	return !entry.IsDir() && entry.Type()&(fs.ModeSocket|fs.ModeNamedPipe|fs.ModeDevice) == 0
 }
 
 // nestedFixturePaths enumerates the testdata trees held by the package's NESTED sub-directories —
@@ -7449,7 +7455,7 @@ func nestedFixturePaths(inputPath string) ([]string, error) {
 			if fixtureErr != nil {
 				return fixtureErr
 			}
-			if fixtureEntry.IsDir() {
+			if !isFixtureFile(fixtureEntry) {
 				return nil
 			}
 			fixtureRelative, err := filepath.Rel(inputPath, fixture)
@@ -7729,7 +7735,7 @@ func parentRelativeFixturePaths(inputPath string) ([]string, error) {
 				if walkErr != nil {
 					return walkErr
 				}
-				if entry.IsDir() {
+				if !isFixtureFile(entry) {
 					return nil
 				}
 				rel, err := filepath.Rel(inputPath, path)
