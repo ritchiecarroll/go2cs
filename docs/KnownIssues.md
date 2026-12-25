@@ -460,13 +460,13 @@ two container types equal. Two things follow. A cure is planned for a later rele
 
 A struct field of a directional channel type, and a variable set through a pointer to it, answer as in Go; a field that
 holds one below a pointer or in a func type, `*<-chan int` or `func(<-chan int)`, prints it as `chan int`. A nil
-directional channel has nothing on it to ask: one that `reflect` reads from a slice or a map, or that a generic
-function makes or receives as its `T` and converts to `any`, asserts and prints as `chan int`. Nor is it equal, as an
-interface value, to a nil channel that has its direction: with `T` a `<-chan int` and `v` nil, `var zero T; any(v) ==
-any(zero)` can be false, where Go and go2cs 1.26.11.1 say true. Workarounds: for reading, ask the value again, `e =
-reflect.ValueOf(e.Interface())`, and its type and its answers are Go's. In generic code compare the values themselves,
-`v == zero`, with `T` constrained by `comparable`. For a result of `MakeFunc`, take the type from a declared func, or
-return the plain `chan int`.
+directional channel has nothing on it to ask: one that `reflect` reads from a slice, an array, a map or a field of a
+generic struct whose type is its `T`, or that a generic function makes or receives as its `T` and converts to `any`,
+asserts and prints as `chan int`. Nor is it equal, as an interface value, to a nil channel that has its direction: with
+`T` a `<-chan int` and `v` nil, `var zero T; any(v) == any(zero)` can be false, where Go and go2cs 1.26.11.1 say true.
+Workarounds: for reading, ask the value again, `e = reflect.ValueOf(e.Interface())`, and its type and its answers are
+Go's. In generic code compare the values themselves, `v == zero`, with `T` constrained by `comparable`. For a result of
+`MakeFunc`, take the type from a declared func, or return the plain `chan int`.
 <!-- 2026-12-21 (C2, claude/c2-chan-direction-literals), replacing i9's 2026-12-20 entry "A channel converted to one direction is
      still bidirectional to `reflect`": its sources, a conversion, a literal's field or element and a value sent, now carry
      their direction (rows ChanDirectionLiveConversion and ChanDirectionLiterals), and reflect refuses each to `type C chan int`
