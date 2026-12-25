@@ -2,8 +2,8 @@
 
 ![go2cs](../images/go2cs-small.png)
 
-> Full text of the December 26, 2026 announcement, condensed in the
-> [go2cs News Archive](../NEWS.md#december-26-2026--many-programs-that-gave-wrong-results-with-no-error-now-match-go-and-start-and-stop-as-go-programs-do).
+> Full text of the December 25, 2026 announcement, condensed in the
+> [go2cs News Archive](../NEWS.md#december-25-2026--many-programs-that-gave-wrong-results-with-no-error-now-match-go-and-start-and-stop-as-go-programs-do).
 
 <!-- 2026-12-04 (G), the .5 release docs seat (claude/g-dot5-release-docs on master b84fd81611, COORD dispatch
      20261204T074925Z and its steers): this page carries the release's full text. Its sections from "What changed" to
