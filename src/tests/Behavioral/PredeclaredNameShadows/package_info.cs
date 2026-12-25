@@ -53,8 +53,8 @@ using static go.main_package;
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("caseless.go", "caseless.cs", "AAwagoKU/LgAChKUupSCgoKCgoKCgoKCguqCgoIABxSCgoKCgoKmooKCgoK4goKCpg==", "93-97:1", "", "", "", "98:42,99:9")]
 [assembly: GoPositionMap("guards.go", "guards.cs", "6oKUpLS4gpS0uIK0pJSmgoKCggAKDpSClKS0grSUpoKUxJSmgqSCgpSmgoI=", "84-84:1")]
-[assembly: GoPositionMap("main.go", "main.cs", "AAscgoKCgg==")]
-[assembly: GoPositionMap("nils.go", "nils.cs", "6oKCgqagpKKClKaCgqaCgoKUgIKkgICAkoKUpoKCgoLugoKCgoLogqiCgoKmgpKCkpKCkpKC", "33-33:1")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA0ggoKCgg==")]
+[assembly: GoPositionMap("nils.go", "nils.cs", "AAgKgoKCpqCkooKUpoKCpoKCgpSAgqSAgICSgpSmgoKCgu6CgoKCggAPJoKCgoKCgoKChJbogqiCgoKmgpKCkpKCkpKCgg==", "33-33:1")]
 [assembly: GoPositionMap("typeparams.go", "typeparams.cs", "6rCioKKw+NKClAAHEJTugqaWlKKCgoKmoJSCkoKSgoKCgoKC", "42-42:1")]
 // </GoSourcePositionMaps>
 
@@ -75,9 +75,15 @@ public static partial class main_package
     internal partial interface number<ΔT> {}
     internal partial interface stringer {}
     internal partial struct elsewhere {}
+    internal partial struct elsewhereList<T> {}
     internal partial struct elsewheres {}
+    [GoLocalName("localList")] internal partial struct genericKeys_localList<T> {}
     [GoValueClone("v")] internal partial struct holder<Δstring> {}
     internal partial struct keyed {}
+    internal partial struct keyedList<T> {}
+    internal partial struct keyedMap<K, V> {}
+    [GoValueClone("nil", "b")] internal partial struct keyedPair<A, B> {}
+    internal partial struct keyedPtrs<E> {}
     [GoLocalName("nil")] internal partial struct localType_nil {}
     internal partial struct mixed {}
     internal partial struct name {}
