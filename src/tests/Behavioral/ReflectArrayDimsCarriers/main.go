@@ -3,7 +3,8 @@
 // A map KEY's lengths ride a typed nil pointer to the map (reflect.TypeFor, a conversion, a declared nil,
 // the empty-interface boundary) and a live pointer reads them from the map it points at. The other sections
 // are guards for routes that already answer as Go does: a non-empty interface holding an array, a DEFINED
-// pointer type over an array, and a pointer to an array converted from unsafe.Pointer.
+// pointer type over an array, and a pointer to an array converted from unsafe.Pointer. The last section is an EMPTY
+// array of arrays: it has no element to read the inner length from, and its own length is 0 all the same.
 package main
 
 import (
@@ -123,4 +124,24 @@ func main() {
 	q3[1][2] = 9
 	line("(*[2][3]int32) write lands", func() any { return a3[1][2] })
 	line("(*[2][3]int32) ValueOf index len", func() any { return reflect.ValueOf(q3).Elem().Index(1).Len() })
+
+	fmt.Println("an empty array of arrays:")
+	e := [0][2]int{}
+	line("[0][2]int len", func() any { return reflect.TypeOf(e).Len() })
+	line("[0][2]int zero, new", func() any {
+		return fmt.Sprint(reflect.Zero(reflect.TypeOf(e)).Len(), reflect.New(reflect.TypeOf(e)).Elem().Len())
+	})
+	line("[2][0][3]int", func() any {
+		t := reflect.TypeOf([2][0][3]int{})
+		return fmt.Sprint(t.Len(), t.Elem().Len())
+	})
+	line("[0]T", func() any { return fmt.Sprint(emptyLen[int](), emptyLen[[2]int](), emptyLen[quad]()) })
+	line("array of a named one", func() any { return fmt.Sprintf("%T %d", [2]hollow{}, reflect.TypeOf([2]hollow{}).Len()) })
+}
+
+type hollow [0][2]rune
+
+func emptyLen[T any]() int {
+	var v [0]T
+	return reflect.TypeOf(v).Len()
 }
