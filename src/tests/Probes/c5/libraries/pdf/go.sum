@@ -1,0 +1,4 @@
+github.com/go-pdf/fpdf v0.9.0 h1:PPvSaUuo1iMi9KkaAn90NuKi+P4gwMedWPHhj8YlJQw=
+github.com/go-pdf/fpdf v0.9.0/go.mod h1:oO8N111TkmKb9D7VvWGLvLJlaZUQVPM+6V42pp3iV4Y=
+golang.org/x/image v0.49.0 h1:Qtqdy1fMtVp/Lg1555q6Xv/m6KmImY62ehi5b+qsbxI=
+golang.org/x/image v0.49.0/go.mod h1:Z/n6QWDp5NMaE+pq/cGnoSYXTDNMrrvXbw32qa2azgM=
