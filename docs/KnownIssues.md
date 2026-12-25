@@ -3679,42 +3679,6 @@ and `array<byte>`.
 <!-- 2026-12-24, C1, COORD's order of 12:46Z. Measured at 4fa527aad2 (CS1503, CS0030) and with the published 1.26.11.1
      (CS1955, CS0030), linux-x64; the workaround beside go run on go1.26.12, for a named and an unnamed array. -->
 
-## <a id="a-variable-of-an-array-alias-that-is-addressed-or-used-in-a-function-literal-has-length-0"></a>A variable of an array alias that is addressed, or used in a function literal, has length 0 {#a-variable-of-an-array-alias-that-is-addressed-or-used-in-a-function-literal-has-length-0}
-
-**Symptom.** With an alias of an array type (`type vec = [4]int`, with the `=`), a local `var v vec` has no elements when
-the function takes its address (`&v`, `&v[i]`) or uses it in a function literal. **Nothing reports it**: `v` prints as `[]`,
-compares unequal to `vec{}`, a `range` over it runs no pass, `copy(v[:], b)` copies nothing, and `v = vec{1, 2, 3, 4}` inside
-the literal is lost. Reading or writing an element panics with `index out of range [1] with length 0`.
-
-```go
-type vec = [4]int
-
-func set(p *vec) { p[1] = 5 }
-
-func main() {
-	var v vec
-	set(&v) // panics; in Go, v is [0 5 0 0]
-}
-```
-
-A named result `(v vec)` whose address is taken has it too, and so has an alias of another package or an alias of such an
-alias. go2cs 1.26.11.1 does the same.
-
-These are right: a package variable, a struct's field, an element, `new(vec)`, a parameter, a local that is neither addressed
-nor used in a function literal, and a defined type (`type vec [4]int`, without the `=`).
-
-**Cause.** A variable that is addressed or captured lives in a box. The converter gives the box's array its length only when
-the type is written out as `[4]int`; under the alias's name it makes an empty one.
-
-**Workaround.** Give the variable its value: `v := vec{}`, or write the type out: `var v [4]int`. For a named result, begin the
-function with `v = vec{}`.
-<!-- 2026-12-25 (H, January J277): met in zeebo/blake3 v0.2.4 (`type chainVector = [64]uint32`), which caddy uses. Four programs
-     of 22, 21, 5 and 3 shapes beside go run on go1.26.12, windows/amd64, Release, packages of 1e78772c53 and (all but the second)
-     of 1.26.11.1: the shapes above, equal in both. Place: heapTypeDecl, src/go2cs/escapeAnalysisOperations.go, whose array
-     form asks for a type name that begins with "[". COORD, the same day: of some 15,000 cached packages of public modules blake3
-     alone has such a variable; pebble v2, wazero, gnark-crypto and circl have results of an array alias that they slice or hand on,
-     and those shapes equal go run. -->
-
 ## <a id="slices-grow-on-a-nil-slice-of-an-unnamed-array-type-gives-elements-of-length-0"></a>`slices.Grow` on a nil slice of an unnamed array type gives elements of length 0 {#slices-grow-on-a-nil-slice-of-an-unnamed-array-type-gives-elements-of-length-0}
 
 **Symptom.** After `var s [][2]int`, `s = slices.Grow(s, 4)[:2]` holds two arrays of length 0, and the first index
