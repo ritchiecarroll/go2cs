@@ -63,9 +63,19 @@ public static partial class builtin
     /// </para>
     /// </remarks>
     [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
-    public static void initProgram(Action init)
+    public static void initProgram(Action init) => initProgram(init.Method.DeclaringType!, init);
+
+    /// <summary>
+    /// Registers the initialization of a converted Go program, as <see cref="initProgram(Action)"/> does, from package
+    /// main's class rather than from the delegate's method: under Native AOT the first delegate asked for its method makes
+    /// .NET build a table of every method in the program, which is most of a small program's start.
+    /// </summary>
+    /// <param name="packageType">Package main's <c>&lt;name&gt;_package</c> class.</param>
+    /// <param name="init">Package main's <c>ᴛᴛinit</c>.</param>
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+    public static void initProgram(Type packageType, Action init)
     {
-        if (!isEntryAssembly(init.Method.DeclaringType?.Assembly))
+        if (!isEntryAssembly(packageType.Assembly))
         {
             initLibrary(init);
             return;

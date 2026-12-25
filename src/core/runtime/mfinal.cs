@@ -820,7 +820,7 @@ private static class GoFinalizerQueue
     // reproduces that classification with the fact Go uses. The converted runFinalizers body would
     // die in gopark if it were ever invoked; a method group is a compile-checked way to take its
     // identity without reflection and without invoking it. (Go 1.24 named it runfinq.)
-    private static readonly global::System.Reflection.MethodBase s_runFinalizers = ((global::System.Action)runFinalizers).Method;
+    private static readonly global::System.Reflection.MethodBase s_runFinalizers = typeof(runtime_package).GetMethod(nameof(runFinalizers), global::System.Reflection.BindingFlags.Static | global::System.Reflection.BindingFlags.NonPublic)!;
 
     // Go 1.26's finqueued/finexecuted for the finalizers this queue carries (finReadQueueStats adds
     // them). Cleanups are not counted: Go 1.26 queues those separately (mcleanup.go). Written from the
