@@ -2821,6 +2821,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckNamedStringZeroValue() => CheckTarget("NamedStringZeroValue");
 
     [TestMethod]
+    public void CheckNamedStructField() => CheckTarget("NamedStructField");
+
+    [TestMethod]
     public void CheckNamedTypeBitwiseConst() => CheckTarget("NamedTypeBitwiseConst");
 
     [TestMethod]
