@@ -92,4 +92,5 @@ func main() {
 	fmt.Println(methodValues("mv"))
 	fmt.Println(methodValuesTwoHops("sf"))
 	fmt.Println(asInterface("if"))
+	deferredCalls()
 }
