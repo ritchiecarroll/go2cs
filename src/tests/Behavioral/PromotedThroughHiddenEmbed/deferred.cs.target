@@ -152,6 +152,20 @@ internal static void values() { GoFrame ᒐ = default; try {
     fmt.Println(c.N, s[0].N, h.C.N);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
+internal partial struct unnamed_p /*dyn*/ {
+    public codec.Conn C;
+    internal nint n;
+}
+
+internal static void unnamed() { GoFrame ᒐ = default; try {
+    var p = Ꮡ(new unnamed_p());
+    p.of(unnamed_p.ᏑC).Close();
+    p.of(unnamed_p.ᏑC).Log("unnamed");
+    var pʗ1 = p;
+    defer(ᴛ0 => ᴛ0.Flush(), pʗ1.of(unnamed_p.ᏑC), ref ᒐ);
+    p.Value.C.N = 140;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
 partial struct Record {
     internal array<nint> id = new(2);
     /*embed*/ public PromotedThroughHiddenEmbed.codec_package.Stamp Stamp;
@@ -220,6 +234,7 @@ internal static void deferredCalls() {
     deferredInClosure();
     spawnedCalls();
     values();
+    unnamed();
     deferredStamps(new Record(Stamp: new codec.Stamp(N: 100)));
 }
 

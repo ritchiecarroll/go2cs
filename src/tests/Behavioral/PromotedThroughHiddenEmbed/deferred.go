@@ -138,6 +138,18 @@ func values() {
 	fmt.Println(c.N, s[0].N, h.C.N)
 }
 
+// A pointer to an unnamed struct: the plain call too.
+func unnamed() {
+	p := &struct {
+		C codec.Conn
+		n int
+	}{}
+	p.C.Close()
+	p.C.Log("unnamed")
+	defer p.C.Flush()
+	p.C.N = 140
+}
+
 // The value methods of an embed that is exported, with an array beside it: the statement copies the embed.
 type Record struct {
 	id [2]int
@@ -186,5 +198,6 @@ func deferredCalls() {
 	deferredInClosure()
 	spawnedCalls()
 	values()
+	unnamed()
 	deferredStamps(Record{Stamp: codec.Stamp{N: 100}})
 }
