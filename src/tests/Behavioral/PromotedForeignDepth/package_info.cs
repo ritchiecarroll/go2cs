@@ -95,9 +95,12 @@ using static go.main_package;
 [assembly: GoImplement<go.PromotedForeignDepth.lib2_package.ThirdInterface, go.PromotedForeignDepth.lib_package.Decoder>(Pointer = true)]
 [assembly: GoImplement<go.PromotedForeignDepth.lib2_package.ThirdMethod, go.PromotedForeignDepth.lib_package.Decoder>(Pointer = true)]
 [assembly: GoImplement<go.PromotedForeignDepth.lib2_package.ThirdPointer, go.PromotedForeignDepth.lib_package.Decoder>(Pointer = true)]
+[assembly: GoImplement<go.PromotedForeignDepth.lib_package.Told, go.PromotedForeignDepth.lib_package.Teller>(Pointer = true)]
 [assembly: GoImplement<impl, go.PromotedForeignDepth.lib_package.Decoder>]
 [assembly: GoImplement<main_anon, go.PromotedForeignDepth.lib_package.Decoder>]
 [assembly: GoImplement<main_local, go.PromotedForeignDepth.lib_package.Decoder>]
+[assembly: GoImplement<toldBelow, go.PromotedForeignDepth.lib_package.Teller>(Promoted = true)]
+[assembly: GoImplement<toldBelow, go.PromotedForeignDepth.lib_package.Teller>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -114,7 +117,8 @@ using static go.main_package;
 [assembly: GoPositionMap("definedtie.go", "definedtie.cs", "ADx+gtiCAENmgoKCgoKClIKUAAkGgoKCgoKCgoKCgoKCgoKCgoKCgoKClIKCgoKCgoQ=")]
 [assembly: GoPositionMap("generic.go", "generic.cs", "ADZ2goKSpoKCgoKCgoKCgoKCgoKCgoKCgoI=")]
 [assembly: GoPositionMap("ifacetie.go", "ifacetie.cs", "ABcwgIAAIkYAChCCgoKCgpS0goKC5KaCgoKCgoKCgoKCgoKCgoKCgoKC")]
-[assembly: GoPositionMap("main.go", "main.cs", "AFCwAQAfLACPAYICgpSCgqamggAMBoKCkoKCspSCgpKCgpKCgoKCgoKCgoSKiJSCgoKSlIKCgoKCkoKCgoKCgoKClIKCgoKClIKCgoKCgoKCgoKCgoKUgpKCgoKCgoKCgoKCgoKCgoKCgoKUgoI=", "", "259=PromotedForeignDepth/lib.near0.Decode")]
+[assembly: GoPositionMap("main.go", "main.cs", "AFCwAQAfLACPAYICgpSCgqamggAMBoKCkoKCspSCgpKCgpKCgoKCgoKCgoSKiJSCgoKSlIKCgoKCkoKCgoKCgoKClIKCgoKClIKCgoKCgoKCgoKCgoKUgpKCgoKCgoKCgoKCgoKCgoKCgoKUgoKC", "", "259=PromotedForeignDepth/lib.near0.Decode")]
+[assembly: GoPositionMap("twonames.go", "twonames.cs", "AEVOgoKUgoKClAAIBIKmgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -142,6 +146,10 @@ public static partial class main_package
     internal partial struct besidePointers {}
     internal partial struct besideTie {}
     internal partial struct both {}
+    internal partial struct byAlias {}
+    internal partial struct byAliasBelow {}
+    internal partial struct byAliasPointer {}
+    internal partial struct byDefinition {}
     [GoAmbiguousPromotion("Decode", 1)] [GoAmbiguousPromotion("secret", 1)] internal partial struct definedBoth {}
     [GoAmbiguousPromotion("Decode", 1)] internal partial struct definedLib {}
     internal partial struct definedOwn {}
@@ -164,6 +172,7 @@ public static partial class main_package
     internal partial struct onlyOwn {}
     internal partial struct own {}
     internal partial struct shallower {}
+    internal partial struct toldBelow {}
     internal partial struct under {}
     public partial struct BoxOverGenericBox {}
     public partial struct BoxOverLocal {}
