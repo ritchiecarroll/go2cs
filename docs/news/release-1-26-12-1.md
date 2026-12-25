@@ -3196,7 +3196,6 @@ changes the announcement names.
 | 7546a732ca | A type defined over a named array type has that type's length |
 | 80385dd4c6 | `reflect` refuses to convert or assign the value of a field to a struct with that one field. |
 | dfce1a75fd | A type over a defined slice, map, channel or pointer of arrays keeps their length. |
-| c409e1ad6f | `reflect` answers the length of an empty array of unnamed arrays, `[0][2]int`. |
 | 5f95e81316 | `reflect.DeepEqual` of two pointers to one element is true, also where the element holds a func, as each used protobuf message does. |
 
 ### Go's order of evaluation

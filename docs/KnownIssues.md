@@ -3397,7 +3397,8 @@ rather than answer 0. These types carry no length:
 - an array parameter or result of a method value, `reflect.TypeOf(s.M).In(0)` for a method
   `func (S) M([2]int) [3]int`, and of a method bound by reflection, `reflect.ValueOf(s).Method(0).Type().In(0)`, although
   the method expression `reflect.TypeOf(S.M)` and `reflect.TypeOf(s).Method(0).Type` carry them;
-- the element of an array of length 0 whose elements are unnamed arrays, `reflect.TypeOf([0][2]int{}).Elem()`; the length 0 itself is known;
+- an array of length 0 whose elements are unnamed arrays, `reflect.TypeOf([0][2]int{}).Len()`, where go2cs 1.26.11.1 answered 0 as
+  Go does; the length of the value, `reflect.ValueOf(a).Len()`, is right, and so is a defined type, `type D [0][2]int`;
 - the element of a slice, map or channel parameter or result, `reflect.TypeOf(f).In(0).Elem()` for
   `func f([][2]int)`, and the same position of a func type built by `reflect.FuncOf`;
 - the element of a variadic parameter, `reflect.TypeOf(f).In(0).Elem()` for `func f(...[2]int)`;
