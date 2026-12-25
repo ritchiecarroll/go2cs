@@ -7234,8 +7234,9 @@ of the performance suite but the TLS handshake published this way; that one fail
 ## <a id="with-go2cs-126111-or-earlier-reflectdeepequal-of-two-pointers-to-one-element-can-be-false"></a>With go2cs 1.26.11.1 or earlier, `reflect.DeepEqual` of two pointers to one element can be false {#with-go2cs-126111-or-earlier-reflectdeepequal-of-two-pointers-to-one-element-can-be-false}
 
 **Symptom.** `reflect.DeepEqual(&table[0], &table[0])` is false where the element of the slice or array holds a func that
-is not nil, or a NaN, and so is `DeepEqual` of two values that each hold such a pointer. Go answers true. `==` of the two
-pointers is right, and so is `DeepEqual` of two pointers to one variable or to one struct field. Two protobuf messages of
+is not nil, or a NaN, and so is `DeepEqual` of two values that each hold such a pointer. Go answers true. So it is for a pointer to a field of such an element,
+`&table[0].x`, and for two values of a defined pointer type, `type ptr *inner`. `==` of the two pointers is right, and so is `DeepEqual`
+of two plain pointers to one variable. Two protobuf messages of
 one type are unequal this way once both were used, since each keeps a pointer into a table of its generated file: a
 message and its `proto.Clone`, also through testify's `require.Equal`.
 
