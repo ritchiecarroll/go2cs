@@ -3537,9 +3537,17 @@ public class ImplementGenerator : ISourceGenerator
     /// declares, keyed to that field's name; null when there is none. A name two fields declare is promoted from
     /// neither, as in Go, and stays on the path it took before.
     /// </summary>
+    /// <remarks>
+    /// Only a field that says it is embedded (<see cref="MemberMarkers.IsGoEmbedded"/>) counts. An ordinary field named as
+    /// its type (<c>type Chain struct { Pos; Node Node }</c>, text/template/parse's ChainNode) promotes nothing, and these
+    /// routes win over the value embed, so taking it by its name called the field's <c>Position</c> for the embed's: a
+    /// silent wrong answer.
+    /// </remarks>
     private static Dictionary<string, string>? InterfaceFieldRoutes(ITypeSymbol structType, List<MethodInfo> methods)
     {
-        List<(string FieldName, HashSet<string> Members)> fields = GetEmbeddedInterfaceFieldMembers(structType);
+        List<(string FieldName, HashSet<string> Members)> fields = GetEmbeddedInterfaceFieldMembers(structType)
+            .Where(field => structType.GetMembers(field.FieldName).OfType<IFieldSymbol>().Any(MemberMarkers.IsGoEmbedded))
+            .ToList();
 
         if (fields.Count == 0)
             return null;
