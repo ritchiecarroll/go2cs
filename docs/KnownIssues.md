@@ -4284,6 +4284,29 @@ literal (`type RateLimiter interface{ TypedRateLimiter[any] }`), which is a real
      both in reflect's own tests (myiface, structFieldType); behavioral 3, all in this row; client-go 0.
      The pointer sentence is by reading (P3 NIT 2, 2026-12-14 21:29Z): `ж<X>` over the alias is `ж<I>`; not run. -->
 
+## <a id="reflect-new-of-a-field-whose-type-is-a-defined-empty-interface"></a>`reflect.New(field.Type)` takes no value when the field's type is `type Any interface{}` {#reflect-new-of-a-field-whose-type-is-a-defined-empty-interface}
+
+**Symptom.** For `type Any interface{}` and a struct field `A Any`, `reflect.New(field.Type).Elem().Set(v)`, with `field` the
+field's `reflect.StructField`, panics: `reflect.Set: value of type int is not assignable to type main.Any`. Go stores the
+value. Decoders and copiers that are written with `reflect` fill a field this way. The same type is refused in the same way by
+`Value.Convert`, and as the element, key or parameter of a type made from it, `reflect.MapOf`, `SliceOf`, `ArrayOf`, `ChanOf` or
+`FuncOf`. So is a type parameter's type, `reflect.TypeFor[T]()` in a generic function, with `T` such an interface. The type
+of a field `R Rd2`, for `type Rd2 Rd` with `Rd` an interface with methods, is refused too, and its `NumMethod()` is 0,
+**which is silent**.
+
+`encoding/json` works as in Go, for a field of type `Any`, `map[string]Any`, `[]Any`, `[2]Any` or `*Any`. So does storing in the
+field itself, `reflect.ValueOf(&t).Elem().Field(i).Set(v)`.
+
+**Cause.** go2cs keeps such a variable as a plain C# `object`, and gives the field a type of its own only to remember the name.
+`reflect` takes that type for an interface that nothing implements.
+
+**Workaround.** Declare the type as an alias, `type Any = interface{}`, or set the field itself.
+<!-- 2026-12-25 (G, claude/g-day-known-two; COORD's ruling, J198, the cure is January's). Measured at 1e78772c53 on windows/amd64 and
+     linux/amd64 beside go run (go1.26.12); 1.26.11.1 (nuget-1.26.11.1, ec3e170e4b) panics with the same text. Programs on
+     claude/g-probe-programs b1cf9a3bd7, src/tests/Probes/g/cases/reflect: j198-new-field, and cgscout-em3 for the constructors, the
+     type parameter and `type Rd2 Rd`. The alias, the direct Set and the json forms ran as in Go. The stand-in types are written
+     by visitTypeSpec.go. -->
+
 ## <a id="a-recover-in-a-literal-passed-to-a-deferred-literal-can-stop-the-panic"></a>A `recover` in a function literal passed to a deferred literal can stop the panic {#a-recover-in-a-literal-passed-to-a-deferred-literal-can-stop-the-panic}
 
 **Symptom.** In `defer func(g func()) { g() }(f)`, where `f` is a function literal that calls `recover`, that `recover`
@@ -5333,6 +5356,27 @@ Workaround: write the implicit form, `f := p.Set` or `p.Keep(v)`, or wrap the me
      no field is selected off the dereference, so it is the same receiver-FORM choice as the method value, not a path
      rewrite. Measured at f1e5501526 (runs/dset/km): `p.nilcheck().Keep(v)` in a `this ref plain p` method, while
      `p.Keep(v)` takes the box. Pinned by the same test. -->
+
+## <a id="address-of-a-field-behind-an-embedded-pointer-in-an-array-element"></a>The address of a field behind an embedded pointer, in an element of a local array, does not build {#address-of-a-field-behind-an-embedded-pointer-in-an-array-element}
+
+**Symptom.** For `type Base struct{ n int }`, `type Mid struct{ *Base }`, `type Item struct{ mid Mid }` and a local variable
+`r` of type `[2]Item`, the converted code of `p := &r[1].mid.n` does not compile:
+`error CS0103: The name 'Ꮡr' does not exist in the current context`. It is the same with `&x.arr[1].mid.n`, for `x` a local struct
+that holds the array, with a `range` or `for` variable, a named result and a value receiver, and when `Mid` is embedded in
+`Item` and written out, `&r[1].Mid.n`.
+
+It builds when the program takes the address of `r` itself anywhere, when `r` is a slice, a package variable or an ordinary
+parameter, and when no field is named between the element and the promoted one, `&r[1].n`. So does
+`r[1].mid.n = 7`, and calling a pointer method through the same path.
+
+**Cause.** The address needs only the embedded pointer, so go2cs gives `r` no place on the heap, and then names that place.
+
+**Workaround.** Name the embedded pointer, `&r[1].mid.Base.n`, or take the element first: `it := &r[1]`, then `&it.mid.n`.
+<!-- 2026-12-25 (G, claude/g-day-known-two; COORD's ruling, J259). Found by the address-chain grid at 1e78772c53: 20 of its 9,906 cells,
+     array.field.embedptr and three longer chains, on the roots local, value receiver, named result, range and for. 1.26.11.1
+     (nuget-1.26.11.1, ec3e170e4b) has the same error. Programs on claude/g-probe-programs b1cf9a3bd7: src/tests/Probes/g,
+     grids/address-chains and cases/addresses/ach-k8-embedded-pointer-under-element. The forms that build, and both
+     workarounds, were converted, built and ran as go run does (go1.26.12, windows/amd64). -->
 
 ## <a id="line-comment-names-another-file"></a>After a `//line` comment, `runtime.Caller` reports the real file with the comment's line number {#line-comment-names-another-file}
 
