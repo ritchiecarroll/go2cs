@@ -8,7 +8,7 @@ their full text.
 
 ---
 
-## December 25, 2026 — Many programs that gave wrong results with no error now match Go, and start and stop as Go programs do
+## December 26, 2026 — Many programs that gave wrong results with no error now match Go, and start and stop as Go programs do
 
 <!-- Written ahead and HELD for release day (the .2 and .4 precedent, e665f4ea51 and 3f0edb682a): "December XX" is set
      as the last change before the release tag, here, in the README block's first line and in both links to this
