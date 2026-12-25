@@ -719,12 +719,14 @@ public class ImplementGenerator : ISourceGenerator
             // ...and, for each such name, the embedded interface FIELD that carries the method. An explicit member
             // emitted by a partial for ANOTHER interface (one that embeds the promoting interface) forwards there, not
             // to `this.<name>`, which now binds the struct's own field: the records sort by interface spelling, so the
-            // promoted partial does not reliably come first.
+            // promoted partial does not reliably come first. Only a field that says it is embedded counts
+            // (MemberMarkers.IsGoEmbedded): `struct{ Both Both; M; E }`, M with the method Who and a field Who below E, answered
+            // with the ordinary field's Who, a silent wrong value.
             Dictionary<string, string> shadowedMemberForwards = new(StringComparer.Ordinal);
 
             if (shadowingMemberNames.Count > 0)
             {
-                foreach (IFieldSymbol embedField in structType.GetMembers().OfType<IFieldSymbol>().Where(field => !field.IsStatic && field.Type is INamedTypeSymbol { TypeKind: TypeKind.Interface }))
+                foreach (IFieldSymbol embedField in structType.GetMembers().OfType<IFieldSymbol>().Where(field => !field.IsStatic && field.Type is INamedTypeSymbol { TypeKind: TypeKind.Interface } && MemberMarkers.IsGoEmbedded(field)))
                 {
                     INamedTypeSymbol embedInterface = (INamedTypeSymbol)embedField.Type;
 
@@ -3646,10 +3648,8 @@ public class ImplementGenerator : ISourceGenerator
     /// </summary>
     /// <remarks>
     /// Go's rule, walked over symbols: the shallowest depth holding a member of that name decides, and it selects only
-    /// when exactly one member there carries the name. Embeds are value struct fields named after their type (the
-    /// converter's `/*embed*/` fields, the Δ-escaped spelling included), or marked embedded under another name (an
-    /// embed declared through an alias, MemberMarkers.IsGoEmbedded). A Go NAMED field spelled like its type
-    /// (`inner inner`) still passes the name test, as before. A pointer embed is not walked: no case
+    /// when exactly one member there carries the name. Embeds are value struct fields that say they are embedded
+    /// (MemberMarkers.IsGoEmbedded), under whatever name. A pointer embed is not walked: no case
     /// needs it, and leaving it out can only keep today's derivation, never bind a wrong field. Only a FIELD counts at a
     /// level, as in AliasEmbedFieldName: Go methods are extension methods, and a TypeGenerator promoted accessor on a
     /// struct read from metadata is a property that stands for a DEEPER field, so it must not veto a real one here.
@@ -3723,23 +3723,23 @@ public class ImplementGenerator : ISourceGenerator
             EmbeddedStructsThroughPointers(type).Select(embed => FieldAccessGenerator.FieldHolder(compilation, embed)).ToList();
     }
 
-    // The struct types structType embeds by value or through a pointer box (`ж<T>`), named by the same embed test as
-    // EmbeddedValueStructs.
+    // The struct types structType embeds by value or through a pointer box (`ж<T>`). As for an interface field
+    // (GetEmbeddedInterfaceFieldMembers) the mark alone decides: an ordinary field named as its struct type
+    // (`struct{ Namer; Q Q }`, Q with a field Who) promotes no field, and taken for an embed it made Namer's method Who
+    // an explicit member, which `u.Who` as a method value cannot name (CS1113).
     private static IEnumerable<INamedTypeSymbol> EmbeddedStructsThroughPointers(ITypeSymbol structType) =>
         structType.GetMembers()
             .OfType<IFieldSymbol>()
             .Where(field => !field.IsStatic)
             .Select(field => (field, type: field.Type is INamedTypeSymbol { Name: "ж", TypeArguments: [INamedTypeSymbol boxed] } box &&
                                            box.ContainingNamespace.ToDisplayString() == "go" ? boxed : field.Type as INamedTypeSymbol))
-            .Where(pair => pair.type is { TypeKind: TypeKind.Struct } &&
-                           (pair.field.Name == pair.type.Name || pair.field.Name == ShadowVarMarker + pair.type.Name || MemberMarkers.IsGoEmbedded(pair.field)))
+            .Where(pair => pair.type is { TypeKind: TypeKind.Struct } && MemberMarkers.IsGoEmbedded(pair.field))
             .Select(pair => pair.type!);
 
     private static IEnumerable<INamedTypeSymbol> EmbeddedValueStructs(ITypeSymbol structType) =>
         structType.GetMembers()
             .OfType<IFieldSymbol>()
-            .Where(field => !field.IsStatic && field.Type is INamedTypeSymbol { TypeKind: TypeKind.Struct } &&
-                            (field.Name == field.Type.Name || field.Name == ShadowVarMarker + field.Type.Name || MemberMarkers.IsGoEmbedded(field)))
+            .Where(field => !field.IsStatic && field.Type is INamedTypeSymbol { TypeKind: TypeKind.Struct } && MemberMarkers.IsGoEmbedded(field))
             .Select(field => (INamedTypeSymbol)field.Type);
 
     /// <summary>

@@ -34,6 +34,8 @@ public class ValueEmbedBesideInterfaceFieldTests
                 public bool Promoted { get; set; }
                 public bool Pointer { get; set; }
             }
+
+            public class ж<T> { }
         }
         """;
 
@@ -52,6 +54,10 @@ public class ValueEmbedBesideInterfaceFieldTests
         [assembly: GoImplement<go.main_package.named, go.main_package.Converter>(Pointer = true)]
         [assembly: GoImplement<go.main_package.below, go.main_package.Converter>(Pointer = true)]
         [assembly: GoImplement<go.main_package.two, go.main_package.Converter>(Pointer = true)]
+        [assembly: GoImplement<go.main_package.beside, go.main_package.Writer>(Promoted = true)]
+        [assembly: GoImplement<go.main_package.besidePointer, go.main_package.Writer>(Promoted = true)]
+        [assembly: GoImplement<go.main_package.over, go.main_package.Writer>(Promoted = true)]
+        [assembly: GoImplement<go.main_package.above, go.main_package.Converter>]
 
         namespace go.other
         {
@@ -113,6 +119,37 @@ public class ValueEmbedBesideInterfaceFieldTests
                     /*embed*/ internal convertFailer convertFailer;
                     /*embed*/ internal own own;
                     public Converter Converter;
+                }
+
+                public partial struct holder { public string Write; }
+
+                public partial struct beside
+                {
+                    /*embed*/ public Writer Writer;
+                    internal holder holder;
+                }
+
+                public partial struct besidePointer
+                {
+                    /*embed*/ public Writer Writer;
+                    internal ж<holder> holder;
+                }
+
+                public partial struct converted { public string Convert; }
+
+                public partial struct level { /*embed*/ internal converted converted; }
+
+                public partial struct above
+                {
+                    public Converter held;
+                    /*embed*/ internal convertFailer convertFailer;
+                    /*embed*/ internal level level;
+                }
+
+                public partial struct over
+                {
+                    /*embed*/ public Writer Writer;
+                    /*embed*/ internal holder holder;
                 }
             }
         }
@@ -202,6 +239,35 @@ public class ValueEmbedBesideInterfaceFieldTests
     [DataRow("two", "m_box.Convert();")]
     public void AnOrdinaryFieldNamedAsItsInterfaceTypeSuppliesNothingByPointer(string structName, string call) =>
         StringAssert.Contains(PointerImplementation(RunImplementGenerator(), structName), $"Converter.Convert() => {call}");
+
+    // Go: `type above struct { held Converter; convertFailer; level }`, with a FIELD Convert two levels down through level,
+    // has convertFailer's Convert. The field takes the C# name, and the explicit member went to `held`, whose interface has
+    // the method: a silent wrong answer. With two value embeds the member calls the Convert that TypeGenerator promotes.
+    [TestMethod]
+    public void AnOrdinaryInterfaceFieldSuppliesNoShadowedMethod()
+    {
+        string implementation = ValueImplementation(RunImplementGenerator(), "above");
+
+        StringAssert.Contains(implementation, "Converter.Convert() => this.Convert();");
+        Assert.IsFalse(implementation.Contains("this.held."), "the field is not embedded: " + implementation);
+    }
+
+    // Go: `type beside struct { Writer; holder holder }`, holder with a FIELD Write, has the method Write of its interface
+    // embed, and the method value `b.Write` needs a public member for it. `over` embeds holder. It is no Go program: Go
+    // rejects `o.Write` as an ambiguous selector, method and field at one depth. It stays as a guard of the generator: an
+    // embedded holder does promote its field, which takes the C# name, and the interface member is explicit. Go has that
+    // shape where the names are unexported ones of two packages (behavioral row NamedStructField, Beside).
+    [TestMethod]
+    [DataRow("beside", true)]
+    [DataRow("besidePointer", true)]
+    [DataRow("over", false)]
+    public void AnOrdinaryFieldNamedAsItsStructTypeShadowsNoPromotedMethod(string structName, bool isPublic)
+    {
+        string implementation = ValueImplementation(RunImplementGenerator(), structName);
+
+        Assert.AreEqual(isPublic, implementation.Contains("'Writer.Write()' implicit implementation"), implementation);
+        Assert.AreEqual(!isPublic, implementation.Contains("'Writer.Write()' explicit implementation"), implementation);
+    }
 
     // A forwarding member is a frame Go does not have (Go reaches the method through the itab's wrapper, which its
     // tracebacks and runtime.Callers elide), so it carries StackTraceHidden, the mark golib's frame walk skips: a

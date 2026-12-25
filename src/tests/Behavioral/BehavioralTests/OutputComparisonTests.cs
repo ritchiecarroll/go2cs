@@ -2774,6 +2774,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckNamedStringZeroValue() => CheckTarget("NamedStringZeroValue");
 
     [TestMethod]
+    public void CheckNamedStructField() => CheckTarget("NamedStructField");
+
+    [TestMethod]
     public void CheckNamedTypeBitwiseConst() => CheckTarget("NamedTypeBitwiseConst");
 
     [TestMethod]
