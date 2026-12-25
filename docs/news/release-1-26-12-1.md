@@ -2081,12 +2081,18 @@ does not build or behaves otherwise:
   A program that runs for minutes does not notice it; a command-line tool that is called often can. With one processor,
   as in a small container, setting `GoCallCountingDelayMs` to `runtime` wins back more than was lost; with four it
   changes nothing ([Tuning](../Tuning.md#start-up-or-steady-state-the-call-counting-delay)).
+  The first calls of a library are slower as well: the first few times a program writes or reads a thousand structs with
+  `encoding/json` take up to about a quarter longer. A program that goes on doing so is soon faster than with 1.26.11.1 (measured on
+  windows/amd64, under the JIT).
   <!-- Read at 35cdde844d (2026-12-23) against the published 1.26.11.1, linux/amd64, JIT: C1, 60 pairs, 440 ms against 366
        (+20%, 74 ms, slower in 60 of 60); P1, 520 against 444 (+17%). H, windows/amd64, against 69fd4a1f5f: 27 ms more in 179
        of 190 pairs. C5's, another box, 40 starts each, medians, 1.26.11.1 / dbcca8e098 / the same with the delay at
        runtime: 487 / 582 / 572 ms with four CPUs, 610 / 750 / 549 ms on one (taskset).
        i9 at 1e78772c53 (2026-12-25), an empty program, win-x64, 4 of 24 CPUs, paired rounds, each reading twice, 1.26.11.1 / now: JIT
-       281 / 329 and 291 / 339 ms, ReadyToRun 204 / 236, Native AOT 84.5 / 107.8. The cause is being looked for (J257). -->
+       281 / 329 and 291 / 339 ms, ReadyToRun 204 / 236, Native AOT 84.5 / 107.8. The cause is being looked for (J257).
+       encoding/json, i9 with the packages of 1e78772c53 (J270, 2026-12-25), 1,000 structs, 9 processes each, medians, twice, new over
+       1.26.11.1, the best of 5 calls / of 100: Marshal 1.16 and 1.24 / 0.87; Unmarshal into structs 1.27 and 1.22 / 0.96; into any
+       1.23 and 1.10 / 0.76; Indent 0.89 / 0.86. -->
 - **Converting takes somewhat longer.** go2cs reads more of a program before it writes the C# than 1.26.11.1 did. The modules we timed took
   about a fifth to a third longer to convert, and a program of one page about the same time (measured on linux/amd64).
   <!-- C3, 2026-12-25 02:08Z, converter of 1e78772c53 against 1.26.11.1, a small box, two runs each, the second counted: samber/lo's it
