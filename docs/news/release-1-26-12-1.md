@@ -3373,6 +3373,7 @@ changes the announcement names.
 | 61937c67d5 | A struct without an array converts to and from a type parameter over struct types, as the Azure SDK does. |
 | 1047c9dba0 | A struct that embeds `testing.TB` builds, as a test double or ginkgo has it (broken only between releases). |
 | 9de62e9938 | A struct that embeds one struct of another package by two names, an alias and its own, builds. |
+| 667d55e5e1 | A method of an interface embedded one struct down, called through a pointer, `p.Who()` with `struct{ E; n Namer }` and `type E struct{ Namer }`, builds beside an ordinary field of that interface. |
 
 ### Code that reads closer to Go
 
