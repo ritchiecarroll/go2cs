@@ -2071,13 +2071,17 @@ does not build or behaves otherwise:
        own program takes 0.32 s and 20 MB. -->
 - **A small program starts more slowly.** A program that prints two lines and ends takes about a fifth longer than with
   1.26.11.1, up to a tenth of a second more at each start (measured on linux/amd64 with four processors, under the JIT).
+  On Windows the share is about the same, for a ReadyToRun publish too, and a Native AOT program takes about a quarter longer to start,
+  which is a much shorter time to begin with.
   A program that runs for minutes does not notice it; a command-line tool that is called often can. With one processor,
   as in a small container, setting `GoCallCountingDelayMs` to `runtime` wins back more than was lost; with four it
   changes nothing ([Tuning](../Tuning.md#start-up-or-steady-state-the-call-counting-delay)).
   <!-- Read at 35cdde844d (2026-12-23) against the published 1.26.11.1, linux/amd64, JIT: C1, 60 pairs, 440 ms against 366
        (+20%, 74 ms, slower in 60 of 60); P1, 520 against 444 (+17%). H, windows/amd64, against 69fd4a1f5f: 27 ms more in 179
        of 190 pairs. C5's, another box, 40 starts each, medians, 1.26.11.1 / dbcca8e098 / the same with the delay at
-       runtime: 487 / 582 / 572 ms with four CPUs, 610 / 750 / 549 ms on one (taskset). -->
+       runtime: 487 / 582 / 572 ms with four CPUs, 610 / 750 / 549 ms on one (taskset).
+       i9 at 1e78772c53 (2026-12-25), an empty program, win-x64, 4 of 24 CPUs, paired rounds, each reading twice, 1.26.11.1 / now: JIT
+       281 / 329 and 291 / 339 ms, ReadyToRun 204 / 236, Native AOT 84.5 / 107.8. The cause is being looked for (J257). -->
 - **Taking the address of one slice element many times no longer slows down as it goes.** Each `&b[0]` converted to
   `unsafe.Pointer` was checked against every earlier one at that address, so gorilla/websocket's mask loop, which does
   this once per 8-byte word, slowed down as a message grew. Each one now costs the same (measured on windows/amd64).
