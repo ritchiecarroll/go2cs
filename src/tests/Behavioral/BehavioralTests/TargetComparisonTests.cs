@@ -250,6 +250,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckApproxStringMethodConstraintImport() => CheckTarget("ApproxStringMethodConstraintImport");
 
     [TestMethod]
+    public void CheckArrayAliasBox() => CheckTarget("ArrayAliasBox");
+
+    [TestMethod]
     public void CheckArrayAliasScalarField() => CheckTarget("ArrayAliasScalarField");
 
     [TestMethod]

@@ -117,7 +117,7 @@ when methods moved to their receiver's holder), read at master 4efe149858. src/c
 (`Ꮡelem<Word>(x.slice(0, cap(x)), cap(x) - 1) == Ꮡelem<Word>(y.slice(0, cap(y)), cap(y) - 1)`). src/core/math/big/arith.cs:116 (`if (Ꮡelem(z, 0) != Ꮡelem(x, 0)) {`).
 Both read `Ꮡ(…)` until 1.26.10.2 seat #10 gave the compare `Ꮡelem` (docs/phase4/DESIGN-element-address-compare.md).
 src/core/golib/builtin.cs:2716-2717 (`AllocationCounter.Count();`…`return new ElemRefBox<T>(target, index);`).
-src/go2cs/escapeAnalysisOperations.go:40-41 (`Phase A never lowers a METHOD's pointer`…`parameters (the §10.1
+src/go2cs/escapeAnalysisOperations.go:41-42 (`Phase A never lowers a METHOD's pointer`…`parameters (the §10.1
 boundary in the ref-lowering doc)`). -->
 
 **Named, not sized.** Go also keeps these in the frame. Counts are linux std:

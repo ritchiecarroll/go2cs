@@ -247,6 +247,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckApproxStringMethodConstraintImport() => CheckTarget("ApproxStringMethodConstraintImport");
 
     [TestMethod]
+    public void CheckArrayAliasBox() => CheckTarget("ArrayAliasBox");
+
+    [TestMethod]
     public void CheckArrayAliasScalarField() => CheckTarget("ArrayAliasScalarField");
 
     [TestMethod]
