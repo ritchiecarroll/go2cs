@@ -1,7 +1,7 @@
-# namedfields.py SEED CASES NAME [plain]: structs with an ordinary field that is named as its type (`type H struct { Pos; Node Node }`), beside none, one or
+# namedfields.py SEED CASES NAME: structs with an ordinary field that is named as its type (`type H struct { Pos; Node Node }`), beside none, one or
 # two embeds that give the same or another method; generic or not, one to three levels deep. Every method says who answered.
 import os,random,re,subprocess,sys
-seed,N,name=int(sys.argv[1]),int(sys.argv[2]),sys.argv[3]; plain=len(sys.argv)>4; R=random.Random(seed); pick=R.choice; P=lambda p: R.random()<p
+seed,N,name=int(sys.argv[1]),int(sys.argv[2]),sys.argv[3]; plain=len(sys.argv)>4 and sys.argv[4]!='all'; hide=len(sys.argv)>5; R=random.Random(seed); pick=R.choice; P=lambda p: R.random()<p
 LIB=['''package lib
 
 import "fmt"
@@ -90,7 +90,15 @@ def case(c):
             bn,bg=below; bt=bn+(f'[{T}]' if bg else ''); p=P(.3)
             emb=P(.8); used.add(bn); fields.append((bn,('*' if p else '')+bt,emb)); vals.append((bn,(f'ptr(New{bn}{f"[{T}]" if bg else ""}())' if p else f'New{bn}{f"[{T}]" if bg else ""}()')))
         for _ in range(pick([0,1,1,1,2,2]) if not below else pick([0,0,0,1])): add(pick(cand),True)
-        for _ in range(pick([1,1,1,2,2,3])): add(pick(cand),False)
+        for _ in range(pick([1,1,1,2,2,3]) if not hide else pick([0,1,1,2])): add(pick(cand),False)
+        if hide:
+            for _ in range(pick([0,1,1,2])):                                              # an ordinary field of any name that holds a candidate
+                x=pick(cand); f=pick(['held','other','Held','m']); 
+                if f in used: continue
+                used.add(f); fields.append((f,x[1].replace('{T}',T),False)); vals.append((f,x[2]('f.'+sn,T)))
+            if P(.45):                                                                    # a field named as a method
+                f,t,v=pick([('Who','int',str(n())),('Who','string','"field"'),('Val','int',str(n())),('Get','int',str(n())),('Who','func() string','func() string { return "FUNC" }')])
+                if f not in used: used.add(f); fields.append((f,t,False)); vals.append((f,v))
         o=list(range(len(fields))); R.shuffle(o)
         tp,ta=('[T any]','[T]') if generic else ('','')
         top.append(f'type {sn}{tp} struct {{\n'+''.join(f'\t{fields[i][1]}\n' if fields[i][2] else f'\t{fields[i][0]} {fields[i][1]}\n' for i in o)+'\tz int\n}\n')
