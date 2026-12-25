@@ -137,9 +137,17 @@ func main() {
 	})
 	line("[0]T", func() any { return fmt.Sprint(emptyLen[int](), emptyLen[[2]int](), emptyLen[quad]()) })
 	line("array of a named one", func() any { return fmt.Sprintf("%T %d", [2]hollow{}, reflect.TypeOf([2]hollow{}).Len()) })
+	line("a named one", func() any { return fmt.Sprintf("%T %v %#v", hollow{}, hollow{}, hollow{}) })
+	line("a named one len, elem", func() any {
+		t := reflect.TypeOf(hollow{})
+		return fmt.Sprint(t.Len(), t.Elem(), reflect.ValueOf(hollow{}).Len(), reflect.DeepEqual(hollow{}, hollow{}))
+	})
+	line("a named one, empty inside", func() any { return fmt.Sprintf("%T %v %v", inner{}, inner{}, reflect.TypeOf(inner{}).Elem()) })
+	line("a field of a named one", func() any { return fmt.Sprintf("%+v", struct{ H hollow }{}) })
 }
 
 type hollow [0][2]rune
+type inner [2][0][3]string
 
 func emptyLen[T any]() int {
 	var v [0]T

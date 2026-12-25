@@ -27,6 +27,7 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("7374727563747b4820676f3263732f5265666c656374417272617944696d7343617272696572732e686f6c6c6f777d", "main_a")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -57,7 +58,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABEsoMig6KDoAAcQgoKCpoKUgqaCgoKCgoKCgoKGgoKClIKCkoKCgoKCgoKUgqKCgoKCgoKCgoKkgoKSkoKClIKCgoKCkpKCgpKCgoKCkoKUkoKCpIKCkpaCgpSCyqKC", "43-47:1;57-57:1;58-58:2;59-59:3;60-60:4;61-61:5;62-62:6;63-63:7;64-66:8;67-71:9;72-72:10;74-74:11;76-76:12;78-78:13;80-80:14;82-82:15;86-86:16;88-88:17;90-90:18;92-92:19;93-93:20;95-95:21;99-99:22;100-100:23;101-101:24;102-102:25;103-103:26;110-110:27;111-111:28;114-114:29;116-116:30;119-122:31;123-123:32;125-125:33;126-126:34;130-130:35;131-133:36;134-137:37;138-138:38;139-139:39", "", "", "", "55:40,56:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABEsoMig6KDoAAcQgoKCpoKUguaCgoKCgoKCgoKGgoKClIKCkoKCgoKCgoKUgqKCgoKCgoKCgoKkgoKSkoKClIKCgoKCkpKCgpKCgoKCkoKUkoKCpIKCkpaCgpSCgoKCgpSC3KKC", "43-47:1;57-57:1;58-58:2;59-59:3;60-60:4;61-61:5;62-62:6;63-63:7;64-66:8;67-71:9;72-72:10;74-74:11;76-76:12;78-78:13;80-80:14;82-82:15;86-86:16;88-88:17;90-90:18;92-92:19;93-93:20;95-95:21;99-99:22;100-100:23;101-101:24;102-102:25;103-103:26;110-110:27;111-111:28;114-114:29;116-116:30;119-122:31;123-123:32;125-125:33;126-126:34;130-130:35;131-133:36;134-137:37;138-138:38;139-139:39;140-140:40;141-144:41;145-145:42;146-146:43", "", "", "", "55:40,56:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -75,6 +76,8 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial struct holder {}
     internal partial struct hollow {}
+    internal partial struct inner {}
+    internal partial struct main_a {}
     internal partial struct quad {}
     public partial interface I {}
     public partial struct Arr4 {}

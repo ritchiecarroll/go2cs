@@ -199,7 +199,8 @@ public static ж<Type> synthType(System.Type? st, nint[]? arrayDims, nint[]?[]? 
     // length are fixed by its declaration, so cargo a caller measured must agree with it, and cargo that
     // disagrees is refused by name rather than averaged (COORD's condition at 27c307e3d).
     if (GoReflect.OwnArrayDims(st, GoReflect.TypeStampedDims(st)) is { } stampedDims) {
-        if (arrayDims is not null && !arrayDims.AsSpan().SequenceEqual(stampedDims)) {
+        // A value with an empty level, `D{}` of `type D [0][2]int`, measures the lengths down to that level: [0], not [0, 2].
+        if (arrayDims is not null && !stampedDims.AsSpan().StartsWith(arrayDims)) {
             throw panic("reflect: descriptor cargo for " + GoReflect.GoTypeName(st) + " disagrees with its stamp: dims [" +
                         string.Join(",", arrayDims) + "] vs stamped [" + string.Join(",", stampedDims) + "]");
         }

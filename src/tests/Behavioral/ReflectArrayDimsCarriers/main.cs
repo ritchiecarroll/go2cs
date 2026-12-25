@@ -64,6 +64,10 @@ internal static partial @string keyOf(reflect.Type t) {
     return fmt.Sprint(t.String(), " key len ", t.Key().Len());
 }
 
+internal partial struct main_a /*dyn*/ {
+    public hollow H;
+}
+
 internal static void main() {
     fmt.Println("map key, through a typed nil or a pointer:");
     line("TypeFor[map[[2]quad]int]", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func1")] () => keyOf(reflect.TypeOf(ж<map<array<quad>, nint>>.NilBoxOfKeyDims([2L, 4L])).Elem()));
@@ -159,9 +163,17 @@ internal static void main() {
     });
     line("[0]T", [GoFunc("main.func38")] () => fmt.Sprint(emptyLen<nint, ᴀnone>(), emptyLen<array<nint>, ᴀ2>(), emptyLen<quad, ᴀnone>()));
     line("array of a named one", [GoFunc("main.func39")] () => fmt.Sprintf("%T %d"u8, new hollow[]{}.array(2), reflect.TypeOf(new hollow[]{}.array(2)).Len()));
+    line("a named one", [GoFunc("main.func40")] () => fmt.Sprintf("%T %v %#v"u8, new hollow(new array<rune>[]{}.array()), new hollow(new array<rune>[]{}.array()), new hollow(new array<rune>[]{}.array())));
+    line("a named one len, elem", [GoFunc("main.func41")] () => {
+        var t = reflect.TypeOf(new hollow(new array<rune>[]{}.array()));
+        return fmt.Sprint(t.Len(), t.Elem(), reflect.ValueOf(new hollow(new array<rune>[]{}.array())).Len(), reflect.DeepEqual(new hollow(new array<rune>[]{}.array()), new hollow(new array<rune>[]{}.array())));
+    });
+    line("a named one, empty inside", [GoFunc("main.func42")] () => fmt.Sprintf("%T %v %v"u8, new inner(new array<array<array<@string>>>(2, () => new(0, () => new(3)))), new inner(new array<array<array<@string>>>(2, () => new(0, () => new(3)))), reflect.TypeOf(new inner(new array<array<array<@string>>>(2, () => new(0, () => new(3))))).Elem()));
+    line("a field of a named one", [GoFunc("main.func43")] () => fmt.Sprintf("%+v"u8, new main_a()));
 }
 
 /*[0][2]*/ partial struct hollow /*[0]array<rune>*/;
+/*[2][0][3]*/ partial struct inner /*[2]array<array<@string>>*/;
 
 internal static partial nint emptyLen<T, Tᴀ>()
     where Tᴀ : IGoArrayDims
