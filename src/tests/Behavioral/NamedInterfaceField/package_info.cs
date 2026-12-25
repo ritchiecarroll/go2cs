@@ -37,15 +37,34 @@ using static go.main_package;
 
 // <InterfaceImplementations>
 [assembly: GoImplement(typeof(Generic<>), typeof(Node))]
+[assembly: GoImplement(typeof(GenericList<>), typeof(Node))]
+[assembly: GoImplement(typeof(List<>), typeof(Node))]
+[assembly: GoImplement<Below, Node>(Pointer = true)]
 [assembly: GoImplement<Below, Node>]
 [assembly: GoImplement<Chain, Node>(Pointer = true)]
 [assembly: GoImplement<Chain, Node>]
+[assembly: GoImplement<Deeper, Node>(Pointer = true)]
+[assembly: GoImplement<Embeds, Both>(Pointer = true)]
 [assembly: GoImplement<Embeds, Both>]
 [assembly: GoImplement<Embeds, Node>(Promoted = true)]
 [assembly: GoImplement<Embeds, Node>]
+[assembly: GoImplement<Foreign, Node>(Pointer = true)]
 [assembly: GoImplement<Foreign, Node>]
+[assembly: GoImplement<ForeignBox, Node>(Pointer = true)]
+[assembly: GoImplement<ForeignBox, Node>]
+[assembly: GoImplement<ForeignChain, Node>(Pointer = true)]
+[assembly: GoImplement<ForeignChain, Node>]
+[assembly: GoImplement<ForeignPlace, Node>(Pointer = true)]
+[assembly: GoImplement<ForeignPlace, Node>]
+[assembly: GoImplement<ForeignPointer, Node>(Pointer = true)]
+[assembly: GoImplement<ForeignPointer, Node>]
+[assembly: GoImplement<ForeignStruct, Node>(Pointer = true)]
+[assembly: GoImplement<ForeignStruct, Node>]
 [assembly: GoImplement<Front, Node>]
+[assembly: GoImplement<Generic<nint>, Node>(Pointer = true)]
 [assembly: GoImplement<Generic<nint>, Node>]
+[assembly: GoImplement<GenericList<nint>, Node>(Pointer = true)]
+[assembly: GoImplement<GenericList<nint>, Node>]
 [assembly: GoImplement<Leaf, Both>(Pointer = true)]
 [assembly: GoImplement<Leaf, Both>]
 [assembly: GoImplement<Leaf, Node>(Pointer = true)]
@@ -54,10 +73,17 @@ using static go.main_package;
 [assembly: GoImplement<Other, Node>]
 [assembly: GoImplement<Pos, Node>(Pointer = true)]
 [assembly: GoImplement<Pos, Node>]
+[assembly: GoImplement<Two, Both>(Pointer = true)]
 [assembly: GoImplement<Two, Both>]
 [assembly: GoImplement<Two, Node>]
+[assembly: GoImplement<Under, Node>(Pointer = true)]
 [assembly: GoImplement<Under, Node>]
+[assembly: GoImplement<go.NamedInterfaceField.lib_package.Chain, Node>(Pointer = true)]
 [assembly: GoImplement<go.NamedInterfaceField.lib_package.Chain, Node>]
+[assembly: GoImplement<go.NamedInterfaceField.lib_package.Over, Node>(Pointer = true)]
+[assembly: GoImplement<go.NamedInterfaceField.lib_package.Over, Node>]
+[assembly: GoImplement<go.NamedInterfaceField.lib_package.OverPointer, Node>(Pointer = true)]
+[assembly: GoImplement<go.NamedInterfaceField.lib_package.OverPointer, Node>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -71,7 +97,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAoWuAA+ggGUlIKClIKCgoKCgoKCgoKClII=")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAsYuAA8cgApXJSUgoKUgoKCgoKCgoKCgoKUgpSCgoKCgoKClIKCgoKCgoKCgoKClIKCgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -91,11 +117,19 @@ public static partial class main_package
     public partial interface Node {}
     public partial struct Below {}
     public partial struct Chain {}
+    public partial struct Deeper {}
     public partial struct Embeds {}
     public partial struct Foreign {}
+    public partial struct ForeignBox {}
+    public partial struct ForeignChain {}
+    public partial struct ForeignPlace {}
+    public partial struct ForeignPointer {}
+    public partial struct ForeignStruct {}
     public partial struct Front {}
     [GoValueClone("Value")] public partial struct Generic<T> {}
+    public partial struct GenericList<T> {}
     public partial struct Leaf {}
+    public partial struct List<T> {}
     public partial struct Mark {}
     public partial struct Other {}
     public partial struct Pos {}

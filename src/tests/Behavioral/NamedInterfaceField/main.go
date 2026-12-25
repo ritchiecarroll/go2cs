@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 
+	"NamedInterfaceField/base"
 	"NamedInterfaceField/lib"
 )
 
@@ -53,6 +54,8 @@ type Two struct {
 
 type Below struct{ Chain }
 
+type Deeper struct{ Below }
+
 // Under has the shape at both levels.
 type Under struct {
 	Chain
@@ -65,9 +68,45 @@ type Generic[T any] struct {
 	Value T
 }
 
+type List[T any] struct{ items []T }
+
+func (l List[T]) Position() int { return 22 + len(l.items) }
+
+// GenericList embeds a generic type.
+type GenericList[T any] struct {
+	List[T]
+	Node Node
+}
+
 // Foreign is Chain over another package's types.
 type Foreign struct {
 	lib.Pos
+	Node lib.Node
+}
+
+type ForeignStruct struct {
+	lib.Leaf
+	Node lib.Node
+}
+
+type ForeignPointer struct {
+	*lib.Leaf
+	Node lib.Node
+}
+
+type ForeignBox struct {
+	lib.Box[int]
+	Node lib.Node
+}
+
+type ForeignPlace struct {
+	*base.Place
+	Node lib.Node
+}
+
+// ForeignChain embeds a struct that has the shape itself.
+type ForeignChain struct {
+	lib.Chain
 	Node lib.Node
 }
 
@@ -101,5 +140,31 @@ func main() {
 	var held any = Generic[string]{22, leaf, ""}
 	show("asserted", held.(Node))
 
-	// Not here, because go2cs answers them wrongly (Known issues, "a pointer to a struct"): &Two, &Below and &Under.
+	both("two embeds, pointer", &Two{22, 33, leaf})
+	show("one level more, pointer", &Below{chain})
+	show("two levels more, pointer", &Deeper{Below{chain}})
+	show("at both levels, pointer", &Under{chain, leaf})
+	show("generic, pointer", &Generic[int]{22, leaf, 1})
+	show("generic embed", GenericList[int]{List[int]{}, leaf})
+	show("generic embed, pointer", &GenericList[int]{List[int]{}, leaf})
+	both("embedded, pointer", &Embeds{33, leaf})
+
+	inner := lib.Leaf{Pos: 22}
+	show("another package's type, pointer", &Foreign{22, leaf})
+	show("another package's struct embedded", ForeignStruct{inner, leaf})
+	show("another package's struct embedded, pointer", &ForeignStruct{inner, leaf})
+	show("a pointer embedded", ForeignPointer{&inner, leaf})
+	show("a pointer embedded, pointer", &ForeignPointer{&inner, leaf})
+	show("another package's generic", ForeignBox{lib.Box[int]{}, leaf})
+	show("another package's generic, pointer", &ForeignBox{lib.Box[int]{}, leaf})
+	show("a pointer method", ForeignPlace{&base.Place{At: 22}, leaf})
+	show("a pointer method, pointer", &ForeignPlace{&base.Place{At: 22}, leaf})
+	show("another package's shape embedded", ForeignChain{lib.Chain{Pos: 22, Node: leaf}, leaf})
+	show("another package's shape embedded, pointer", &ForeignChain{lib.Chain{Pos: 22, Node: leaf}, leaf})
+
+	show("another package's struct, pointer", &lib.Chain{Pos: 22, Node: leaf})
+	show("over a third package", lib.Over{Pos: 22, Node: leaf})
+	show("over a third package, pointer", &lib.Over{Pos: 22, Node: leaf})
+	show("over a third package's pointer", lib.OverPointer{Place: &base.Place{At: 22}, Node: leaf})
+	show("over a third package's pointer, pointer", &lib.OverPointer{Place: &base.Place{At: 22}, Node: leaf})
 }

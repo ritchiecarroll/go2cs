@@ -568,6 +568,7 @@
     <Project Path="tests/Behavioral/NamedConstComparedType/NamedConstComparedType.csproj" />
     <Project Path="tests/Behavioral/NamedFuncTupleResult/NamedFuncTupleResult.csproj" />
     <Project Path="tests/Behavioral/NamedInterfaceField/NamedInterfaceField.csproj" />
+    <Project Path="tests/Behavioral/NamedInterfaceField/base/NamedInterfaceField.base.csproj" />
     <Project Path="tests/Behavioral/NamedInterfaceField/lib/NamedInterfaceField.lib.csproj" />
     <Project Path="tests/Behavioral/NamedResultReadAfterReturn/NamedResultReadAfterReturn.csproj" />
     <Project Path="tests/Behavioral/NamedResultReadByDefer/NamedResultReadByDefer.csproj" />
