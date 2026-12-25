@@ -874,6 +874,7 @@ package is still converted.
 |:--|:--|:--|
 | `github.com/modelcontextprotocol/go-sdk` | `mcp`, the package that programs import | `GO2CS2013` |
 | `github.com/goccy/go-json` | `internal/decoder`, so the root package does not build, nor what imports it, such as `yq`'s `pkg/yqlib` | `GO2CS2027` |
+| `github.com/Azure/azure-sdk-for-go/sdk/storage/azblob` from v1.8.1 on | go-json, which it imports through `github.com/apache/arrow-go`, so the Azure Blob client does not build, nor what imports it, such as `restic` | `GO2CS2027` |
 
 **Cause.** `GO2CS2013` is a shape of generic code that go2cs cannot write in C# yet ([diagnostic codes](DiagnosticCodes.md)). In the
 MCP SDK, it is a pointer type argument for a constraint that has a type parameter which none of its methods names:
@@ -882,6 +883,12 @@ reach the variable: go-json's decoder stores a decoded map into its variable tha
 
 **What to do.** There is no switch that turns these refusals into warnings. A program that imports none of these
 packages is not affected.
+For the Azure Blob client, use v1.8.0, which does not import go-json: `go get github.com/Azure/azure-sdk-for-go/sdk/storage/azblob@v1.8.0`.
+It converts and runs as in Go. If another module of yours requires a later one, Go keeps the later one.
+<!-- 2026-12-25 (R): azblob v1.8.4 (the newest) and v1.8.0 converted with the packages of 90b6bccf64, windows/amd64: v1.8.4 97 of 98
+     packages, go-json's internal/decoder refused; v1.8.0 49 of 49, and a program that uploads, lists, downloads and meets a 404
+     over a transport of its own prints what go run prints. go list shows go-json for v1.8.1 and v1.8.4, not for v1.7.0 and v1.8.0.
+     With 1.26.11.1 v1.8.0 does not build (CS1503). -->
 
 **Modules that convert and do not build.** `github.com/deckarep/golang-set/v2` stops the C# build with `GO2CS0003`, at its two methods
 `Iter`, each of which returns a one-way channel. Version 1 of the module, `github.com/deckarep/golang-set`, builds, and a small program over
