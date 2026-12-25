@@ -6209,8 +6209,8 @@ After `a.Add(1)` and `b := a`, a call of `b.Done()` ends `a.Wait()`, with no err
 `a.Wait()` keeps waiting. The same holds when a struct with a `WaitGroup` in it is copied. Go's documentation says that
 a `WaitGroup` must not be copied after its first use, and `go vet` reports such a copy.
 
-Two comparisons also differ. `==` on two used `WaitGroup`s, or on two structs that hold one, is false where Go compares
-the counts, also when both counts are zero. `reflect.DeepEqual` is true for two whose counts differ.
+A comparison also differs. `==` on two used `WaitGroup`s, or on two structs that hold one, is false where Go compares
+the counts, also when both counts are zero.
 
 **Workaround.** Do not copy a `WaitGroup` that has been used: pass a pointer to it. Compare the fields you mean.
 <!-- 2026-12-23 (C5), linux/amd64, 906f4ea721 and the published 1.26.11.1 alike, beside go1.26.12: the struct copy's Done lets
@@ -6270,29 +6270,6 @@ opened, and the host stops rather than run its tests on half a copy. go2cs 1.26.
      `-tests -recurse -test-action all`: at 90b6bccf64 both packages fail so; without the test file, and with t.TempDir(),
      both are validated. 1.26.11.1 with go1.26.11: both validated with the socket there. Met first in
      go.etcd.io/etcd/pkg/v3 v3.7.5, whose proxy tests leave sockets when they are stopped at the time limit. -->
-
-## <a id="reflectdeepequal-does-not-see-a-changed-reflectvalue-atomicpointer-or-syncmap"></a>`reflect.DeepEqual` does not see a changed `reflect.Value`, `atomic.Pointer` or `sync.Map` {#reflectdeepequal-does-not-see-a-changed-reflectvalue-atomicpointer-or-syncmap}
-
-**Symptom.** `reflect.DeepEqual` is true where Go answers false, for two values of these types, also inside a struct, a
-slice or a map:
-
-- two `reflect.Value`s of one type, whatever they hold: `reflect.DeepEqual(reflect.ValueOf(1), reflect.ValueOf(2))`;
-- two `atomic.Pointer`s to different variables that hold equal values;
-- two `sync.Map`s or `sync.WaitGroup`s, whatever is in them, and two `sync.Pool`s without a `New`;
-- two weak pointers, `weak.Make(p)` and `weak.Make(q)`.
-
-A test that asserts that two `reflect.Value`s are not equal fails this way. Earlier versions answer the same.
-
-**Cause.** `DeepEqual` compares a struct field by field. The C# versions of these types keep their value in an object that
-is not one of Go's fields, so no field differs.
-
-**Workaround.** Compare two `reflect.Value`s, or two weak pointers, with `==`; two `atomic.Pointer`s with
-`p.Load() == q.Load()`; and two `sync.Map`s by a `Range` over one that looks each key up in the other, and their counts.
-<!-- 2026-12-25 (P1, J303, COORD's yes 20261225T102925Z). Found by traefik v3.7.16's own test TestDeepCopy
-     (pkg/config/dynamic), which asserts NotEqual of two reflect.Values. Run on linux/amd64 beside go1.26.12, with the
-     packages of the final commit 90b6bccf64 (1.26.12.1-ci.51720193366): the same wrong answers as with the published
-     1.26.11.1; every workaround run there equals Go. The cure and its row (DeepEqual, state.go) are on
-     claude/p1-jan-deepequal-state. -->
 
 ## <a id="issues-in-older-versions"></a>Issues in older versions {#issues-in-older-versions}
 
@@ -8061,6 +8038,34 @@ of the performance suite but the TLS handshake published this way; that one fail
      private and printed 97,161 "will always throw" lines against the 56,190 above. The same program on 1.26.10.1
      writes a 2.67 GB object and links (338.5 MB image). The default recipe stalls on that leg as well, so the
      performance re-baseline's 1.24 TLS AOT cell reads n/a with this reason. -->
+
+## <a id="with-go2cs-126111-or-earlier-reflectdeepequal-does-not-see-a-changed-reflectvalue-atomicpointer-or-syncmap"></a>With go2cs 1.26.11.1 or earlier, `reflect.DeepEqual` does not see a changed `reflect.Value`, `atomic.Pointer` or `sync.Map` {#with-go2cs-126111-or-earlier-reflectdeepequal-does-not-see-a-changed-reflectvalue-atomicpointer-or-syncmap}
+
+**Symptom.** `reflect.DeepEqual` is true where Go answers false, for two values of these types, also inside a struct, a
+slice or a map:
+
+- two `reflect.Value`s of one type, whatever they hold: `reflect.DeepEqual(reflect.ValueOf(1), reflect.ValueOf(2))`;
+- two `atomic.Pointer`s to different variables that hold equal values;
+- two `sync.Map`s or `sync.WaitGroup`s, whatever is in them, and two `sync.Pool`s without a `New`;
+- two weak pointers, `weak.Make(p)` and `weak.Make(q)`.
+
+A test that asserts that two `reflect.Value`s are not equal fails this way.
+
+**Cause.** `DeepEqual` compares a struct field by field. The C# versions of these types keep their value in an object that
+is not one of Go's fields, so no field differed.
+
+**Fixed in go2cs 1.26.12.1**: `DeepEqual` asks these types, and each answers as a comparison of Go's own fields does. One
+difference is left: two `reflect.Value`s of equal content are deeply equal, as in earlier versions, also where each has a
+copy of its own in Go and Go answers false. `reflect.DeepEqual(reflect.ValueOf(n), reflect.ValueOf(n))` for an `n` of 300
+that is no constant is such a pair, and so are two calls of `reflect.ValueOf(s).Field(0)` for a struct `s` of two fields.
+
+**Workaround.** Compare two `reflect.Value`s, or two weak pointers, with `==`; two `atomic.Pointer`s with
+`p.Load() == q.Load()`; and two `sync.Map`s by a `Range` over one that looks each key up in the other, and their counts.
+<!-- 2026-12-25 (P1, J303, COORD's yes 20261225T102925Z). Found by traefik v3.7.16's own test TestDeepCopy
+     (pkg/config/dynamic), which asserts NotEqual of two reflect.Values. Run on linux/amd64 beside go1.26.12, with the
+     packages of the final commit 90b6bccf64 (1.26.12.1-ci.51720193366): the same wrong answers as with the published
+     1.26.11.1; every workaround run there equals Go. Fixed by claude/p1-day-deepequal-state;
+     guard: behavioral row DeepEqual, state.go, nine lines red with those packages. -->
 
 ## <a id="with-go2cs-126111-or-earlier-reflectdeepequal-of-two-pointers-to-one-element-can-be-false"></a>With go2cs 1.26.11.1 or earlier, `reflect.DeepEqual` of two pointers to one element can be false {#with-go2cs-126111-or-earlier-reflectdeepequal-of-two-pointers-to-one-element-can-be-false}
 

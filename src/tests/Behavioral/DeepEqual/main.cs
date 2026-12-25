@@ -258,6 +258,7 @@ internal static void main() {
     fmt.Println(reflect.DeepEqual(hold.of(main_hold.Ꮡin), hold.of(main_hold.Ꮡin)), reflect.DeepEqual(hold.of(main_hold.Ꮡin).Ꮡstep, hold.of(main_hold.Ꮡin).Ꮡstep));
 
     unknownLengths();
+    hiddenState();
 }
 
 } // end main_package

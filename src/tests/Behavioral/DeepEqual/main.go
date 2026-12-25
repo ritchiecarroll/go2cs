@@ -302,4 +302,5 @@ func main() {
 	fmt.Println(reflect.DeepEqual(&hold.in, &hold.in), reflect.DeepEqual(&hold.in.step, &hold.in.step))
 
 	unknownLengths()
+	hiddenState()
 }

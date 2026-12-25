@@ -303,6 +303,11 @@ private static bool deepValueEqualBoxed(Value v1, Value v2, ref visitSet visited
         return deepValueEqualBoxed(v1.Elem(), v2.Elem(), ref visited);
     }
     if (kind == Struct) {
+        // A hand-written type whose state is not in its Go fields answers for itself: the walk below would find
+        // no field that differs. reflect.Value is one of them, sync.Map another.
+        if (live1 is IGoDeepEquatable state && live2 is not null) {
+            return state.GoDeepEquals(live2);
+        }
         for ((nint i, nint n) = (0, v1.NumField()); i < n; i++) {
             if (!deepValueEqualBoxed(v1.Field(i), v2.Field(i), ref visited)) {
                 return false;

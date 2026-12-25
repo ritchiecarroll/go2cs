@@ -66,7 +66,7 @@ partial class sync_package {
 // A Pool is safe for use by multiple goroutines simultaneously.
 //
 // A Pool must not be copied after first use.
-[GoType] public partial struct Pool {
+[GoType] public partial struct Pool : IGoDeepEquatable {
     // state materializes through the Pool's heap box on first Put/Get, so every access through the
     // same boxed Pool shares it (never through a copy — Go forbids copying a Pool after first use).
     // Go keeps this state in the Pool struct itself, as an unsafe.Pointer to the shard block plus its
@@ -78,6 +78,11 @@ partial class sync_package {
     // a value when Get would otherwise return nil.
     // It may not be changed concurrently with calls to Get.
     public Func<any> New;
+
+    // reflect.DeepEqual compares Go's pointer to the shard block as an address, and a New that is set is a func,
+    // which is deeply equal to nothing.
+    bool IGoDeepEquatable.GoDeepEquals(object other) =>
+        other is Pool pool && ReferenceEquals(state, pool.state) && New is null && pool.New is null;
 }
 
 // A Pool's mutable state; see Pool.state.

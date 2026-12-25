@@ -94,7 +94,7 @@ partial class reflect_package {
 // plus, when the Value is ADDRESSABLE (flagAddr), the ж<T> box it ALIASES: every read goes
 // through the box lazily (a write through another alias of the same box — poser.As's direct
 // `x.Value = …` — must be visible to a later Interface() read), and Set writes through it.
-partial struct Value {
+partial struct Value : IGoDeepEquatable {
     [GoReflectCompanion] internal object? boxed;
     [GoReflectCompanion] internal object? addrBox;
 
@@ -117,21 +117,63 @@ partial struct Value {
     // compares their identity the way Go compares the address. The generated memberwise pair saw
     // only typ_, ptr and flag, so every two Values of one type and flag were equal and hashed alike
     // (mapstructure's map[reflect.Value]struct{} of a map's keys held ONE key). It steps aside for
-    // this declaration (TypeGenerator.DeclaresOwnEquality).
+    // this declaration (TypeGenerator.DeclaresOwnEquality). Two slots are compared as pointers are: each
+    // Index(i) of a slice makes a box of its own over the one element.
     //
     // Stated limitation: Go converts an integer below 256 to an interface through its static
     // staticuint64s table, so reflect.ValueOf(5) == reflect.ValueOf(5) is true in Go; two managed
     // boxings are two identities, so it is false here. No measured consumer.
     public bool Equals(Value other) =>
         typ_ == other.typ_ && ptr == other.ptr && flag == other.flag &&
-        ReferenceEquals(addrBox, other.addrBox) &&
+        Equals(addrBox, other.addrBox) &&
         (addrBox is not null || ReferenceEquals(Identity, other.Identity) || (PointerShapedDatum && Equals(boxed, other.boxed)));
+
+    // DeepEqual of two Values compares the same three words: the type and the data are addresses to it. In Go one
+    // address stands for every use of one constant, for each of the small numbers, for the empty string, the nil
+    // slice and the zero value, and two managed boxings of one of these are two identities: values of the same words
+    // are equal here. Stated limitation: they are not in Go when each was computed, as in ValueOf(n) == ValueOf(n)
+    // for an int n of 300.
+    bool IGoDeepEquatable.GoDeepEquals(object other) => other is Value value && (Equals(value) ||
+        typ_ != nil && typ_ == value.typ_ && ptr == value.ptr && flag == value.flag &&
+        addrBox is null && value.addrBox is null && SameWords(this, value));
+
+    // SameWords tells whether two values of one type can be one constant: the same bits, with no pointer followed.
+    // Two slices are so only as nil, and so are two interfaces in a struct.
+    private static bool SameWords(Value x, Value y) {
+        var kind = x.Kind();
+
+        if (kind == String)
+            return x.String() == y.String();
+
+        if (kind == Slice || kind == Interface)
+            return x.IsNil() && y.IsNil();
+
+        if (kind == Struct) {
+            for (nint i = 0; i < x.NumField(); i++) {
+                if (!SameWords(x.Field(i), y.Field(i)))
+                    return false;
+            }
+
+            return true;
+        }
+
+        if (kind == Array) {
+            for (nint i = 0; i < x.Len(); i++) {
+                if (!SameWords(x.Index(i), y.Index(i)))
+                    return false;
+            }
+
+            return true;
+        }
+
+        return Equals(x.live, y.live);
+    }
 
     public override int GetHashCode() => global::go.golib.HashCode.Combine(
         typ_,
         ptr,
         flag,
-        System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(addrBox),
+        addrBox?.GetHashCode() ?? 0,
         addrBox is not null ? 0 : PointerShapedDatum ? boxed?.GetHashCode() ?? 0 : System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(Identity));
 
     // The object whose identity stands for Go's data word: the shell the value arrived in, or else

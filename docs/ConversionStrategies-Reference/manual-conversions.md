@@ -1112,7 +1112,9 @@ time (so the same slice/pointer is deeply equal to itself even holding NaN or a 
 (C# `==` on `double` — NaN ≠ NaN, like Go); funcs never deeply equal unless both nil. Cycle detection
 mirrors Go's `hard()` step on managed identity: (pointer box | map `Dictionary` | slice backing array
 + `Low`) pairs in a reference-identity set, added before recursing so in-progress checks are assumed
-true — self-referential structures terminate.
+true — self-referential structures terminate. A hand-written struct whose state is not in its Go fields
+(`reflect.Value`, `atomic.Pointer`, `sync.Map`, `sync.WaitGroup`, `sync.Pool`, `weak.Pointer`) implements golib's
+`IGoDeepEquatable` and answers for itself, since the walk over its fields would find no difference.
 
 **Two defects the guard could not see, one of them the guard itself.**<!-- history: 2026-07-26 --> The recursion read
 the Value's raw `boxed` field, but an **ADDRESSABLE** Value — a slice element, an array element, a
