@@ -186,6 +186,7 @@
   <ItemGroup>
     <ProjectReference Include="$(go2csPath)core/golib/golib.csproj" />
 
+    <ProjectReference Include="../base/NamedInterfaceField.base.csproj" />
   </ItemGroup>
 
 </Project>

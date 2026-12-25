@@ -39,7 +39,11 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement(typeof(Box<>), typeof(Node))]
 [assembly: GoImplement<Chain, Node>]
+[assembly: GoImplement<Leaf, Node>]
+[assembly: GoImplement<Over, Node>]
+[assembly: GoImplement<OverPointer, Node>]
 [assembly: GoImplement<Pos, Node>(Pointer = true)]
 [assembly: GoImplement<Pos, Node>]
 // </InterfaceImplementations>
@@ -55,7 +59,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "7A==")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AAkQABwy")]
 // </GoSourcePositionMaps>
 
 namespace go.NamedInterfaceField;
@@ -73,7 +77,11 @@ public static partial class lib_package
 
     // <TypeAccessibility>
     public partial interface Node {}
+    [GoValueClone("At")] public partial struct Box<T> {}
     public partial struct Chain {}
+    public partial struct Leaf {}
+    public partial struct Over {}
+    public partial struct OverPointer {}
     public partial struct Pos {}
     // </TypeAccessibility>
 
@@ -94,6 +102,7 @@ public static partial class lib_package
 // in Go's declaration order.
 
 // <MethodHolders>
+[GoMethodHost(typeof(lib_package.Box<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛBox;
 [GoMethodHost(typeof(lib_package.Pos)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛPos;
 // </MethodHolders>
 
@@ -102,6 +111,9 @@ public static partial class lib_package
 // forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
 // the body's frame as the Go method.
 // <MethodForwarders>
+partial class libᴛBox {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Position<T>(this Box<T> b) => lib_package.Position⁔<T>(b);
+}
 partial class libᴛPos {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Position(this Pos p) => lib_package.Position⁔(p);
 }
