@@ -38,7 +38,8 @@ public class ValueEmbedBesideInterfaceFieldTests
         """;
 
     // `local` keeps the value embed in this package; `foreign` takes it from another package, whose methods the
-    // implementation calls as package-class statics. `own` declares Write itself, which wins over both embeds.
+    // implementation calls as package-class statics. `own` declares Write itself, which wins over both embeds. `named` has
+    // an ORDINARY field named as its interface type beside the value embed that supplies the member.
     private const string Source =
         """
         using go;
@@ -46,6 +47,7 @@ public class ValueEmbedBesideInterfaceFieldTests
         [assembly: GoImplement<go.main_package.local, go.main_package.Both>]
         [assembly: GoImplement<go.main_package.foreign, go.main_package.Both>]
         [assembly: GoImplement<go.main_package.own, go.main_package.Both>]
+        [assembly: GoImplement<go.main_package.named, go.main_package.Converter>]
 
         namespace go.other
         {
@@ -90,6 +92,12 @@ public class ValueEmbedBesideInterfaceFieldTests
                 }
 
                 public static string Write(this own _) => "own";
+
+                public partial struct named
+                {
+                    /*embed*/ internal convertFailer convertFailer;
+                    public Converter Converter;
+                }
             }
         }
         """;
@@ -155,6 +163,16 @@ public class ValueEmbedBesideInterfaceFieldTests
 
         StringAssert.Contains(implementation, "Writer.Write() => this.Write();", "the struct's own Write is at depth 0");
         StringAssert.Contains(implementation, "Converter.Convert() => this.convertFailer.Convert();");
+    }
+
+    // Go: `type named struct { convertFailer; Converter Converter }` promotes Convert from convertFailer alone.
+    [TestMethod]
+    public void AnOrdinaryFieldNamedAsItsInterfaceTypeSuppliesNothing()
+    {
+        string implementation = ValueImplementation(RunImplementGenerator(), "named");
+
+        StringAssert.Contains(implementation, "Converter.Convert() => this.convertFailer.Convert();");
+        Assert.IsFalse(implementation.Contains("this.Converter."), "the field is not embedded: " + implementation);
     }
 
     // A forwarding member is a frame Go does not have (Go reaches the method through the itab's wrapper, which its
