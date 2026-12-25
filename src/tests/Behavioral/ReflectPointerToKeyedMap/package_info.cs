@@ -49,7 +49,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AB0uAAsYooKCggAeFoKCgoKCgoKCgoKCgoKCgoKClIKWqIKCgg==", "", "", "30=TypeOf/1/9/1,TypeOf/2/9/2,TypeOf/3/9/3,TypeOf/4/9/4,TypeOf/5/9/5,TypeOf/6/9/6,TypeOf/7/9/7,TypeOf/8/9/8,TypeOf/9/9/9;48=Interface/1/1/1,TypeOf/2/6/1,Type/2/2/1,Elem/1/2/1,TypeOf/3/6/1,Elem/2/2/1,TypeOf/4/6/2,SliceOf/1/2/2,TypeOf/5/6/2,SliceOf/2/2/3,TypeOf/6/6/3,PointerTo/2/2/3;101=TypeOf/3/4/1,New/1/1/1,Type/1/1/1,Elem/4/8/1,Elem/5/8/1,Key/3/4/1,TypeOf/4/4/1,SliceOf/1/1/1,Elem/6/8/1,Elem/7/8/1,Elem/8/8/1,Key/4/4/1")]
+[assembly: GoPositionMap("channels.go", "channels.cs", "ABMmooLKgoKCgoKCgpSC5g==", "", "", "24=SliceOf/1/2/1,TypeOf/2/4/1,SliceOf/2/2/1,TypeOf/3/4/1,ChanOf/1/1/2,Elem/2/2/2,PointerTo/2/3/2,PointerTo/3/3/2,TypeOf/4/4/2;46=TypeOf/3/4/1,SliceOf/1/1/1,Elem/4/5/1,ChanDir/3/3/1,TypeOf/4/4/1,Elem/5/5/1")]
+[assembly: GoPositionMap("main.go", "main.cs", "AB0uAAsYooKCggAeFoKCgoKCgoKCgoKCgoKCgoKClIKWqIKCgtQ=", "", "", "30=TypeOf/1/9/1,TypeOf/2/9/2,TypeOf/3/9/3,TypeOf/4/9/4,TypeOf/5/9/5,TypeOf/6/9/6,TypeOf/7/9/7,TypeOf/8/9/8,TypeOf/9/9/9;48=Interface/1/1/1,TypeOf/2/6/1,Type/2/2/1,Elem/1/2/1,TypeOf/3/6/1,Elem/2/2/1,TypeOf/4/6/2,SliceOf/1/2/2,TypeOf/5/6/2,SliceOf/2/2/3,TypeOf/6/6/3,PointerTo/2/2/3;101=TypeOf/3/4/1,New/1/1/1,Type/1/1/1,Elem/4/8/1,Elem/5/8/1,Key/3/4/1,TypeOf/4/4/1,SliceOf/1/1/1,Elem/6/8/1,Elem/7/8/1,Elem/8/8/1,Key/4/4/1")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -65,7 +66,13 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct behind {}
+    internal partial struct done {}
+    internal partial struct feed {}
     internal partial struct holder {}
+    internal partial struct lists {}
+    internal partial struct of<T> {}
+    internal partial struct relay {}
     public partial struct ByName {}
     public partial struct ByRow {}
     public partial struct Deep {}

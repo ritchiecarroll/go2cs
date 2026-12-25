@@ -109,6 +109,8 @@ internal static partial void main() {
     var evalᴛ3 = reflect.TypeOf((ж<Sum>)nil);
     var evalᴛ4 = evalᴛ2.AssignableTo(evalᴛ3);
     fmt.Println(evalᴛ1._<ж<Sum>>().ValueSlot, evalᴛ4);
+
+    pointers();
 }
 
 } // end main_package

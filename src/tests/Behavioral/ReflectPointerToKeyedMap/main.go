@@ -78,4 +78,6 @@ func main() {
 	made.Elem().Set(reflect.MakeMap(made.Type().Elem()))
 	made.Elem().SetMapIndex(reflect.ValueOf([2]int{3, 4}), reflect.ValueOf("b"))
 	fmt.Println(*made.Interface().(*Sum), made.Type().AssignableTo(reflect.TypeOf((*Sum)(nil))))
+
+	pointers()
 }
