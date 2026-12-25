@@ -1,4 +1,4 @@
-# Programs whose result is not `same` at 1e78772c53 (windows/amd64): case, status, why. `silent` marks a wrong answer without a message.
+# Programs whose result is not `same` at 1e78772c53 (`shape-types`: at e7577748f5), windows/amd64: case, status, why. `silent` marks a wrong answer without a message.
 addresses/ach-k8-embedded-pointer-under-element	no-build	CS0103: the address of a field behind an embedded pointer, in an element of a local array that has no box
 addresses/zapb-inl	refused	GO2CS2013: a shape witness go2cs cannot place
 embedding-and-names/gap-a	refused	an interface method with an unnamed struct or interface among its parameters
@@ -49,3 +49,9 @@ reflect/cgscout-em3	differs	named empty interfaces and `type Rd2 Rd`, read from 
 reflect/cgscout-emp	differs	`type N1 T1` and the unnamed struct of the same fields refuse each other in Set; [2]int is written [?]int in a message
 reflect/i9rev-goprobe	differs	refused with a message: reflect.NewAt over a struct that begins with a string, as a shorter struct
 reflect/j198-new-field	differs	reflect.New of a struct field's type, `type Any interface{}`: the new value refuses every value with a message
+shape-types/anon-iface	no-build	CS1031: an unnamed interface inside a func type of a shape declaration (J290, J291)
+shape-types/unsafe	no-build	CS0246: unsafe.Pointer inside a func or map type of a shape declaration (J289)
+shape-types/x-anon-iface	refused	an unnamed struct or interface inside a func type of a shape declaration, across packages: "Unresolved dynamic struct type" (J290, J291)
+shape-types/x-anon-struct	refused	an unnamed struct or interface inside a func type of a shape declaration, across packages: "Unresolved dynamic struct type" (J290, J291)
+shape-types/x-own-alias	no-build	CS0246: the composite literal of a map alias that a dot import brings (J298)
+shape-types/x-unsafe	no-build	CS0246: unsafe.Pointer inside a func or map type of a shape declaration (J289)

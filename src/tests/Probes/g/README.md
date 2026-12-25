@@ -1,7 +1,7 @@
 # Probe programs of lane G
 
 Programs that looked for places where converted C# behaves differently from Go: two generators that write grids of
-small functions, and 263 hand-written programs. They are no behavioral rows: nothing here has a stored conversion, and
+small functions, and 320 hand-written programs. They are no behavioral rows: nothing here has a stored conversion, and
 `run.py` compares with Go on the spot. A fault that was cured has its row in `src/tests/Behavioral`.
 
 ## Run
@@ -50,15 +50,21 @@ write their numbers to a file and pass it to `address-chains/gen.go` as `-exclud
 | `panics-and-order` | 21 | `panic`, `recover`, `Goexit`, exit codes, and which operand Go reads before a call |
 | `pointers` | 60 | `unsafe.Pointer`, `uintptr`, atomics on pointer fields, pointer identity, memory the collector moves |
 | `reflect` | 42 | Which types a slot takes (`Convert`, `Set`, `MapOf`), method tables, nil functions, names of types; with `fmt` and `encoding` |
+| `shape-types` | 57 | Func and map types in the shape declarations of a generic type's constraint (row 543): over own, renamed, aliased, generic, unnamed, standard-library and dot-imported types, and packages whose names look alike. `x-` names have the interface, the generic struct and the program in three packages |
 
 A name begins with the hunt it comes from, so that the board and the records can be searched for it.
 
 ## What is known to differ
 
-At 1e78772c53 on windows/amd64, 213 of the 263 programs are as in Go. `known.tsv` gives the reason for each of the other 50:
+At 1e78772c53 on windows/amd64, 213 of the first 263 programs are as in Go. `known.tsv` gives the reason for each of the other 50:
 14 are refused by the converter, 5 do not compile, and 31 differ. In 12 of those some line is wrong without a
 message; all are unusual pointer or type shapes. None of the 50 is a step back from 1.26.11.1: two were as in Go there, a
 `cap` that Go leaves open and a struct that .NET cannot load.
+
+The 57 `shape-types` programs came later. At e7577748f5, 51 are as in Go; `known.tsv` lists the other 6. With the converter of 90b6bccf64,
+the commit before row 543, 31 were: the 20 between did not compile.
+
+`pointers/findA-pY` depends on when the collector runs, and is as in Go on some runs.
 
 ## What needs more than this folder
 
