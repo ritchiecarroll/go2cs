@@ -118,6 +118,23 @@ type HeldEmbedded struct {
 	E
 }
 
+// Deep and DeepAlias have the method from an interface embedded in a struct below them, the second through an alias. The
+// ordinary field beside it has the interface's type, and promotes nothing: a call through a pointer needs its own form.
+
+type Deep struct {
+	mid
+	held lib.Namer
+}
+
+type Alias = lib.Namer
+
+type aliased struct{ Alias }
+
+type DeepAlias struct {
+	aliased
+	Namer lib.Namer
+}
+
 func who(n lib.Namer) string { return n.Who() }
 
 func generic[T lib.Namer](v T) string { return v.Who() }
@@ -172,4 +189,9 @@ func main() {
 
 	x := Namer{mid{n}, Holder{lib.Num{S: "wrong"}}}
 	fmt.Println("named as the interface:", x.Who(), who(x), who(&x), x.Namer.Who(), x.Holder.Namer.Who())
+
+	dv, da := Deep{mid{n}, w}, DeepAlias{aliased{n}, w}
+	dp, dap := &dv, &da
+	fmt.Println("an interface field above:", dv.Who(), dp.Who(), who(dv), who(dp), dp.held.Who())
+	fmt.Println("an interface field above, alias:", da.Who(), dap.Who(), who(da), who(dap), dap.Namer.Who())
 }

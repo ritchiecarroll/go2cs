@@ -1,3 +1,5 @@
+global using Alias = go.NamedStructField.lib_package.Namer;
+
 namespace go;
 
 using fmt = fmt_package;
@@ -126,6 +128,20 @@ partial struct HeldEmbedded {
     /*embed*/ public E E;
 }
 
+partial struct Deep {
+    /*embed*/ internal mid mid;
+    internal lib.Namer held;
+}
+
+partial struct aliased {
+    /*embed*/ public Alias Alias;
+}
+
+partial struct DeepAlias {
+    /*embed*/ internal aliased aliased;
+    public lib.Namer Namer;
+}
+
 internal static partial @string who(lib.Namer n) { return n.Who(); }
 
 internal static partial @string generic<T>(T v)
@@ -212,6 +228,14 @@ internal static partial void main() {
 
     ref var x = ref heap<Namer>(new Namer(new mid(n), new Holder(new lib.Num(S: "wrong"))), out var Ꮡx);
     fmt.Println("named as the interface:", x.Who(), who(x), who(new NamerжNamer(Ꮡx)), x.ΔNamer.Who(), x.Holder.Namer.Who());
+
+    ref var dv = ref heap<Deep>(out var Ꮡdv);
+    dv = new Deep(new mid(n), w);
+    ref var da = ref heap<DeepAlias>(out var Ꮡda);
+    da = new DeepAlias(new aliased(n), w);
+    var (dp, dap) = (Ꮡdv, Ꮡda);
+    fmt.Println("an interface field above:", dv.Who(), dp.Who(), who(dv), who(new DeepжNamer(dp)), dp.held.Who());
+    fmt.Println("an interface field above, alias:", da.Who(), dap.Who(), who(da), who(new DeepAliasжNamer(dap)), dap.Namer.Who());
 }
 
 } // end main_package
