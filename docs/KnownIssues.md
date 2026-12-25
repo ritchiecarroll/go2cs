@@ -610,6 +610,59 @@ references is the place where the field is at that moment.
      reference, &a[2] minus &a[0], &x[1] minus &x[0] over a slice of such structs, and Add or uintptr arithmetic with
      Offsetof. A second probe: two reference fields, a string and two pointers, 8 for 32 and a huge number for 16; each kind
      named above, field minus struct, huge for 8. The struct answers an order token (bit 63 set, ManagedPointerTokens). -->
+
+## <a id="reflect-unsafeaddr-is-another-number-than-the-uintptr-of-the-pointer"></a>`reflect.Value.UnsafeAddr` gives another number than `uintptr(unsafe.Pointer(&x))` {#reflect-unsafeaddr-is-another-number-than-the-uintptr-of-the-pointer}
+
+**Symptom.** For `v := reflect.ValueOf(&x).Elem()`, `v.UnsafeAddr() == uintptr(unsafe.Pointer(&x))` is true in Go. Here it is false,
+with no panic and no warning, when `x` holds no pointer: a number, a struct of numbers, a field of a struct, an element of an
+array or a slice. So a `map[uintptr]string` with the one number as its key has no entry for the other. When `x` is a string, or
+a struct with a string or a pointer in it, the two are equal as in Go.
+
+`v.Addr().Pointer()` does equal `uintptr(unsafe.Pointer(&x))`, with one exception: `x` is a field without a pointer in a struct
+that holds one, such as `A` in `struct { A int; B string }`. In 1.26.11.1 it differs wherever `UnsafeAddr` does.
+
+What is made from the number is right. `unsafe.Pointer(v.UnsafeAddr())` equals `unsafe.Pointer(&x)` and reads `x`,
+`reflect.NewAt(t, unsafe.Pointer(v.UnsafeAddr()))` too, and the distance between the `UnsafeAddr` of a struct and of its field,
+or of two elements, is as in Go.
+
+**Cause.** .NET may move `x`. `UnsafeAddr` gives a number that go2cs makes for the variable, so that a pointer made from
+it, also after adding an offset, still finds `x`. `uintptr(unsafe.Pointer(&x))` gives the place where `x` is.
+
+**Workaround.** Compare pointers, `v.Addr().UnsafePointer() == unsafe.Pointer(&x)`, and use `unsafe.Pointer` as the key of such a
+map. Where the numbers are needed, take both sides from `UnsafeAddr`.
+<!-- 2026-12-25 (i9, claude/i9-day-reflect-unsafe; COORD's order, J255, the cure is January's). Converted with the packages of
+     1e78772c53 (ci.51687992725) and with 1.26.11.1, win-x64 JIT, beside go run (go1.26.12): ten kinds of x, each with
+     UnsafeAddr, Addr().Pointer() and the two pointer comparisons, three distances, the map and both workarounds. reflect's value_impl.cs UnsafeAddr
+     answers the order token on purpose, for go-cmp's NewAt over UnsafeAddr plus an offset. -->
+
+## <a id="a-nil-unsafe-pointer-variable-panics-in-a-closure-when-its-address-is-taken"></a>A nil `unsafe.Pointer` variable whose address is taken panics when a closure uses it {#a-nil-unsafe-pointer-variable-panics-in-a-closure-when-its-address-is-taken}
+
+**Symptom.** This prints `true` in Go. Here the call of `isNil` panics with
+`runtime error: invalid memory address or nil pointer dereference`:
+
+```go
+var up unsafe.Pointer
+p := &up
+isNil := func() bool { return up == nil }
+fmt.Println(isNil(), p != nil)
+```
+
+It needs all three: a local variable of type `unsafe.Pointer`, `&up` somewhere in the function, and a func literal that names `up`
+while it is nil. Assigning there panics as well, `func() { up = q }`, and so does a goroutine's func literal, where the
+panic ends the program. A variable that is not nil at that moment works, and so do a `*T`, a map or a slice in its place, a named
+result, and a variable of a defined type, `type ptr unsafe.Pointer`.
+
+**Cause.** The closure reaches the variable through go2cs's own pointer to it. For `unsafe.Pointer` that read is written as Go's
+`*p`, with its check for nil, and the check takes the nil in the variable for a nil pointer.
+
+**Workaround.** Use the pointer in the func literal: `p := &up`, then `*p == nil` and `*p = q`. Or make the variable a field,
+`var s struct{ up unsafe.Pointer }`, and use `s.up` there. In 1.26.11.1 only the field works.
+<!-- 2026-12-25 (i9, claude/i9-day-reflect-unsafe; for January with J255). First reported as reflect's SetPointer(nil), SetZero and
+     Set(reflect.Zero(t)) on an unsafe.Pointer; those store nil as Go does, and the panic was the func literal that read the
+     variable afterwards. Measured with no reflect at 1e78772c53 (ci.51687992725) and with 1.26.11.1, the same text in both, beside
+     go run (go1.26.12), win-x64 JIT: read, copy, store a pointer, store nil, convert to uintptr, take the address, a goroutine. The
+     emission is `Ꮡup.Value`; for a *T it is `Ꮡup.ValueSlot`, by isBoxedPointerLocal, whose isInherentlyHeapAllocatedType
+     (escapeAnalysisOperations.go) does not list unsafe.Pointer. -->
 <!-- 2026-12-22, P1 (COORD 20261222T224526Z, the account-A reviewer's find): the first field, the nested field and the map.
      Run beside go run at d6674f77b3 over the library of 3103e696db, linux: a struct with a pointer, one with a string and
      one with a [3]int32, each as new(T), a local, a package variable or a slice element: every number form false, every
