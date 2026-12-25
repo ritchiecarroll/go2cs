@@ -2491,6 +2491,42 @@ with `type Base = lib.Meta` gives `struct { Base lib.Meta }`, where Go gives `st
 aliases different names, or declare the struct as a named type.
 <!-- 2026-12-23 (C4, truth pass): Go's test/fixedbugs/issue50190.go. Measured on linux/amd64 beside go run at 1.26.12. -->
 
+## <a id="a-pointer-to-a-struct-that-embeds-an-alias-of-a-struct-can-skip-that-structs-own-method"></a>A pointer to a struct that embeds an alias of a struct can skip that struct's own method {#a-pointer-to-a-struct-that-embeds-an-alias-of-a-struct-can-skip-that-structs-own-method}
+
+**Symptom.** A struct embeds an alias of a struct of its own package. That struct embeds an interface and declares one
+of the interface's methods itself. A pointer to the outer struct, held as the interface, calls the embedded
+interface's method, where Go calls the struct's own. Nothing reports it, and go2cs 1.26.11.1 does the same:
+
+```go
+type namer interface{ Name() string }
+
+type over struct{ namer }
+
+func (over) Name() string { return "over" }
+
+type alias = over
+
+type viaAlias struct{ alias }
+
+a := viaAlias{over{inner{}}} // inner's Name returns "inner"
+var p namer = &a
+fmt.Println(p.Name()) // Go: over, go2cs: inner
+```
+
+It is the same where `Name` has a pointer receiver. The value `a` held as the interface and the direct call
+`(&a).Name()` answer as Go does. So do an alias of another package's struct, and an alias of a struct that embeds a
+struct, or nothing, in place of the interface.
+
+**Workaround.** Embed the type by its own name: `type viaName struct{ over }`.
+<!-- 2026-12-25 (P3, claude/p3-ki-j304; COORD 20261225T105847Z; the cure is J305, January). Found by the short look at
+     the final packages; first seen in a two-package form on 12-22. Run on linux/amd64, Release, three runs each beside
+     go1.26.12, with the converters of 90b6bccf64 and of 79df89493f and packages 1.26.12.1-ci.51720193366, and with the
+     converter and packages of 1.26.11.1: the program above (`over inner` for the value and the pointer, Go
+     `over over`, the same on all three); the pointer passed to another package's function and through
+     `any(&a).(namer)`, which are wrong too; the forms named as right, and the workaround, which print Go's. The
+     alias of another package's struct prints Go's on the final packages and does not build with 1.26.11.1 (CS1929).
+     The emission of the wrong line is `new viaAliasжnamer(Ꮡa)`; the cause was not read. -->
+
 ## <a id="t-of-a-generic-type-over-a-function-local-type-leaves-out-gos-number"></a>`%T` of a generic type over a function-local type leaves out Go's number {#t-of-a-generic-type-over-a-function-local-type-leaves-out-gos-number}
 
 With `type loc struct{ n int }` declared inside `main`, `%T` of `G[loc]{}` prints `main.G[main.loc]`, where Go prints
@@ -3023,13 +3059,36 @@ func list[T namer](v T) any { fmt.Println(v.Name()); return []T{v} }
 ps, ok := list(&plain{"a"}).([]*plain) // Go: true, go2cs: false
 ```
 
+An assertion to a generic interface over `T` misses in the same way, in a generic function of another package, and
+there the function need not call a method. With `type Outer[T Object] interface{ Out() T }` beside it in package
+`lib`, and `holdsPod` a type of the program whose `Out` returns a `*pod`:
+
+```go
+func Is[T Object](v any) bool { _, ok := v.(Outer[T]); return ok }
+
+lib.Is[*pod](holdsPod{}) // Go: true, go2cs: false
+```
+
+A type switch with `case Outer[T]` misses too. A value type argument, the same function declared in the package that
+calls it, and an interface whose parameter is `any` answer as Go does. go2cs 1.26.11.1 does not build this program
+(CS0311).
+
 **Cause.** A pointer is passed to such a function in a generated C# class that implements the constraint, so `[]T` holds
 that class there. An assertion to `T` itself, `x.(T)`, finds the pointer.
 
-**Workaround.** Return the slice as `[]T` rather than `any`, or write the function for the pointer's own type.
+**Workaround.** Return the slice as `[]T` rather than `any`, or write the function for the pointer's own type. For the
+generic interface, take the value as `Outer[T]` rather than `any`, or declare the function in the package that calls
+it.
 <!-- 2026-12-24 (P2, claude/p2-day-assert-to-type-param): found and the first workaround run beside Go with small programs
      of the seat; 1.26.11.1 answers the same. json.Unmarshal(data, &v) and errors.As(err, &v) in such a function work, in
-     1.26.11.1 and here. -->
+     1.26.11.1 and here.
+     2026-12-25 (P3, claude/p3-ki-j304; COORD 20261225T105847Z; the cure is J304, January): the generic interface.
+     Found by the short look at the final packages. Run on linux/amd64, Release, three runs each beside go1.26.12, with
+     the converters of 90b6bccf64 and of 79df89493f and packages 1.26.12.1-ci.51720193366: the assertion and the type
+     switch (Go `true`, `outer`; go2cs `false`, `other`), also with a body that calls a method of T, a holder with
+     pointer methods, a pointer type of lib's own and a value held as `lib.Outer[*pod]`; the forms named as right;
+     both workarounds, which print Go's. 1.26.11.1: CS0311. The call is emitted as `lib.Is<podжObjectᴾ>(...)` and
+     the assertion as `v._<Outer<T>>(ᐧ)`. -->
 
 ## <a id="a-few-calls-that-give-another-packages-generic-a-value-type-do-not-build"></a>A few calls that give another package's generic a value type do not build {#a-few-calls-that-give-another-packages-generic-a-value-type-do-not-build}
 
