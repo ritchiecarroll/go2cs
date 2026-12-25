@@ -30,8 +30,9 @@ namespace go;
 /// null-coalesce to the canonical typed nil.
 /// </para>
 /// <para>
-/// Cost: the non-null path is one null test on the value (folded away by the JIT for a value-type <c>T</c>, where the
-/// box is the one the conversion always made); the null path reads one static, decided once per <c>T</c>.
+/// Cost: the non-null path is one null test and one static, whether <c>T</c> is a channel (both folded away by the JIT for
+/// a value-type <c>T</c>, where the box is the one the conversion always made); the null path reads one static more. Both
+/// statics are decided once per <c>T</c>.
 /// </para>
 /// </remarks>
 [EditorBrowsable(EditorBrowsableState.Never)] public static class TypedNilOfExtensions
@@ -41,7 +42,27 @@ namespace go;
     /// <see cref="ж{T}.NilBox"/>, the func type's carrier, or <c>unsafe.Pointer</c>'s nil. An interface type argument (or
     /// any type with no typed nil) keeps the null, which is Go's nil interface.
     /// </summary>
-    public static object? OrTypedNilOf<T>(this T value) => value is not null ? value : CanonicalNil<T>.Value;
+    /// <remarks>
+    /// A nil CHANNEL is a struct and never null, and what it lacks here is its direction: <c>chan int</c>, <c>&lt;-chan int</c> and
+    /// <c>chan&lt;- int</c> are one <typeparamref name="T"/>. It crosses as a nil channel of an unknown direction, which equals and
+    /// asserts to each of the three. Whether <typeparamref name="T"/> is a channel is decided once per type argument.
+    /// </remarks>
+    public static object? OrTypedNilOf<T>(this T value)
+    {
+        // Boxed once and tested as an object: a null test on the T boxes it a second time in unoptimized code.
+        object? boxed = value;
+
+        if (boxed is null)
+            return CanonicalNil<T>.Value;
+
+        return ChannelArgument<T>.IsChannel && boxed is IGoReflectChannel { IsNilWithoutDirection: true } channel ?
+            channel.ReflectWithCargo(ChanCargo.Unknown((boxed as IChannel)?.Cargo)) : boxed;
+    }
+
+    private static class ChannelArgument<T>
+    {
+        internal static readonly bool IsChannel = typeof(IGoReflectChannel).IsAssignableFrom(typeof(T));
+    }
 
     /// <summary>
     /// Installed by the hand-owned unsafe package: its canonical nil <c>unsafe.Pointer</c>, which golib cannot name.

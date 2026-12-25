@@ -460,13 +460,16 @@ two container types equal. Two things follow. A cure is planned for a later rele
 
 A struct field of a directional channel type, and a variable set through a pointer to it, answer as in Go; a field that
 holds one below a pointer or in a func type, `*<-chan int` or `func(<-chan int)`, prints it as `chan int`. A nil
-directional channel has nothing on it to ask: one that `reflect` reads from a slice, an array, a map or a field of a
-generic struct whose type is its `T`, or that a generic function makes or receives as its `T` and converts to `any`,
-asserts and prints as `chan int`. Nor is it equal, as an interface value, to a nil channel that has its direction: with
-`T` a `<-chan int` and `v` nil, `var zero T; any(v) == any(zero)` can be false, where Go and go2cs 1.26.11.1 say true.
-Workarounds: for reading, ask the value again, `e = reflect.ValueOf(e.Interface())`, and its type and its answers are
-Go's. In generic code compare the values themselves, `v == zero`, with `T` constrained by `comparable`. For a result of
-`MakeFunc`, take the type from a declared func, or return the plain `chan int`.
+directional channel has nothing on it to ask: one that `reflect` reads from a slice, an array or a map, through a pointer
+or as a func's result, or that a generic function makes or receives as its `T` and converts to `any`, prints as `chan int`.
+As an interface value it equals a nil channel of each of the three directions, is found under each as a `map[any]` key, and
+asserts to each. So the answer is Go's where Go says yes, and wrong, with no error, where Go tells two nil channels apart: a
+type switch takes the first `case` of a channel type with that element, and a nil element of a `[]chan int` equals
+`any((<-chan int)(nil))`, as in go2cs 1.26.11.1. One place says no where Go says yes: a nil `<-chan int` that `reflect`
+reads from a field of a generic struct whose type is its `T` counts as a `chan int`. Workarounds: for reading, ask a
+channel that is not nil again, `e = reflect.ValueOf(e.Interface())`, and its type and its answers are Go's. In generic code
+compare the values themselves, `v == zero`, with `T` constrained by `comparable`. For a result of `MakeFunc`, take the type
+from a declared func, or return the plain `chan int`.
 <!-- 2026-12-21 (C2, claude/c2-chan-direction-literals), replacing i9's 2026-12-20 entry "A channel converted to one direction is
      still bidirectional to `reflect`": its sources, a conversion, a literal's field or element and a value sent, now carry
      their direction (rows ChanDirectionLiveConversion and ChanDirectionLiterals), and reflect refuses each to `type C chan int`
@@ -481,7 +484,10 @@ Go's. In generic code compare the values themselves, `v == zero`, with `T` const
      TypeFor[chan<- int]() has its direction (ж<T>.NilBoxOfChan), MakeFunc's body gets its arguments in the parameters'
      directions, and a deep copy through New(v.Type()).Elem().Set(v) runs. MakeFunc's result stays strict for reflect's TestMakeFuncInvalidReturnAssignments.
      2026-12-25, COORD (J326): the equality of a nil one in generic code, from the A reviewer's 38 units beside 1.26.11.1,
-     which counted no direction in interface equality; reflect's DeepEqual and a struct field are Go's since row 549. -->
+     which counted no direction in interface equality; reflect's DeepEqual and a struct field are Go's since row 549.
+     The same day, C2 and P5 (J333): such a nil channel carries a mark that its direction is not known (ChanCargo.Unknown, set
+     by reflect's withoutChanDir and golib's OrTypedNilOf), so what 1.26.11.1 answered right is right again; an assertion of
+     one to its own type panicked in between. Rows ChanDirectionAssert (generic.go) and ReflectChanDirection (elements.go). -->
 
 ## <a id="two-array-pointers-of-different-lengths-can-be-equal-in-an-interface"></a>Two array pointers of different lengths can be equal in an interface {#two-array-pointers-of-different-lengths-can-be-equal-in-an-interface}
 

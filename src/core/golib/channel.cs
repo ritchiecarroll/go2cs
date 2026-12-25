@@ -130,6 +130,9 @@ internal interface IGoReflectChannel
 {
     /// <summary>The same channel (same core) carrying <paramref name="cargo"/>.</summary>
     object ReflectWithCargo(ChanCargo? cargo);
+
+    /// <summary>Whether this is a nil channel that names no direction.</summary>
+    bool IsNilWithoutDirection { get; }
 }
 
 [EditorBrowsable(EditorBrowsableState.Never)] public interface IChannel<T> : IChannel
@@ -1864,7 +1867,7 @@ public struct channel<T> : IChannel<T>, IEnumerable<T>, ISupportMake<channel<T>>
     /// target whose element is a channel, <c>chan (&lt;-chan int)</c> against <c>chan chan int</c>.
     /// </summary>
     [EditorBrowsable(EditorBrowsableState.Never)]
-    public bool HasDirections(params GoChanDir[] want) => ChanCargo.SameDirections(m_cargo?.DirChain, want);
+    public bool HasDirections(params GoChanDir[] want) => ChanCargo.HasChain(m_cargo, want);
 
     /// <summary>
     /// Whether this value's Go type has the direction chain <paramref name="want"/> and its element the array lengths
@@ -1872,7 +1875,7 @@ public struct channel<T> : IChannel<T>, IEnumerable<T>, ISupportMake<channel<T>>
     /// </summary>
     [EditorBrowsable(EditorBrowsableState.Never)]
     public bool HasDirections(ReadOnlySpan<GoChanDir> want, ReadOnlySpan<nint> dims = default, ReadOnlySpan<nint> keyDims = default) =>
-        ChanCargo.SameDirections(m_cargo?.DirChain, want) && GoReflect.AssertedDimsAgree(this, dims, keyDims);
+        ChanCargo.HasChain(m_cargo, want) && GoReflect.AssertedDimsAgree(this, dims, keyDims);
 
     /// <summary>The unified channel-value cargo (increment D), or <c>null</c> when unstamped.</summary>
     public ChanCargo? Cargo => m_cargo;
@@ -1913,6 +1916,8 @@ public struct channel<T> : IChannel<T>, IEnumerable<T>, ISupportMake<channel<T>>
     // reflect.Value.Convert's re-stamp between channel types (GoReflect.WithChanCargo; trim stage 3c-1), compiled for every
     // channel type the program has.
     object IGoReflectChannel.ReflectWithCargo(ChanCargo? cargo) => WithCargo(cargo);
+
+    bool IGoReflectChannel.IsNilWithoutDirection => m_core is null && m_cargo?.DirChain is null;
 
     /// <summary>
     /// Gets the capacity of the channel (0 for an unbuffered or nil channel) — Go's <c>cap()</c>.
@@ -2579,7 +2584,8 @@ public struct channel<T> : IChannel<T>, IEnumerable<T>, ISupportMake<channel<T>>
     // typed operator below stays identity alone, as Go's `r == c` over a <-chan int and a chan int is. The hash is left
     // to the core: values this calls unequal may share one, which a map tolerates.
     bool IGoEquatable.GoEquals(object? other) =>
-        other is channel<T> value && this == value && ChanCargo.SameDirections(m_cargo?.DirChain, value.m_cargo?.DirChain);
+        other is channel<T> value && this == value &&
+        (ChanCargo.SameDirections(m_cargo?.DirChain, value.m_cargo?.DirChain) || m_cargo is { DirectionUnknown: true } || value.m_cargo is { DirectionUnknown: true });
 
     public static bool operator ==(channel<T> left, channel<T> right)
     {
