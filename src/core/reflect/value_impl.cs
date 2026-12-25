@@ -350,6 +350,13 @@ internal static any /*i*/ packInterfaceValue(Value v) {
             cur is ISlice { IsNil: true } or IMap { IsNil: true }) {
             return GoReflect.NilContainerBoxOfDims(cur, v.typ_.Value.arrayDims, v.typ_.Value.keyDims);
         }
+        // A channel read out of a `<-chan T` slot that nothing was stored in (var w struct{ Done <-chan T }) names its
+        // direction in v's type only. Go's eface holds the type, and interface equality compares it (channel<T>.GoEquals), so
+        // the value takes the direction along: without it v.Interface() == any((<-chan T)(nil)) read false.
+        if (cur is IChannel { Direction: GoChanDir.Unstamped } channel && v.typ_ != nil && v.typ_.Value.chanDirChain is { Length: > 0 } chain &&
+            !ChanCargo.SameDirections(channel.Cargo?.DirChain, chain)) {
+            return GoReflect.WithChanCargo(cur, ChanCargo.Of(chain, channel.Cargo?.ElemDims));
+        }
         return cur;
     }
     Kind k = v.kind();

@@ -147,6 +147,8 @@ internal static partial void main() {
     fmt.Println("send on recv-only:", recovered([GoFunc("main.func3")] () => {
         reflect.ValueOf(recvʗ1.AsRecvOnly()).Send(reflect.ValueOf((nint)1));
     }));
+
+    equalChannels();
 }
 
 } // end main_package
