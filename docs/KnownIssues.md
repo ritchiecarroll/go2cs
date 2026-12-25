@@ -4373,6 +4373,44 @@ stands between the two.
      literal and its caller. A method expression kept in a variable, also one of an interface, and a func value taken from
      a slice or a map were cured on 2026-12-23 (COORD, coord/masked-shift-width): row RecoverThroughFuncValue. -->
 
+## <a id="the-stack-trace-of-a-panic-that-ends-the-program-can-stop-early"></a>The stack trace of a panic that ends the program can stop early {#the-stack-trace-of-a-panic-that-ends-the-program-can-stop-early}
+
+**Symptom.** A panic that nothing recovers ends the program, and its stack trace lists fewer functions than Go's. It is so when
+two or more of the functions that were running have a `defer` statement: the trace ends at the first of them, counted from the
+panic, and the callers of that function are missing.
+
+```go
+func low()  { mu.Lock(); defer mu.Unlock(); panic("end") }
+func mid()  { low() }
+func main() { defer fmt.Println("bye"); mid() } // Go: main.low, main.mid, main.main; converted: main.low
+```
+
+With one such function, or none, the trace is Go's. The message, the exit code, the order of the deferred calls and the lines
+that are there are Go's in every case. A handler that recovers sees all the functions, in `runtime.Callers` and in
+`debug.Stack`.
+
+**Cause.** A function with a `defer` catches the panic, runs its deferred calls and throws the panic on, and C# keeps the
+functions of a panic only from one catch to the next. The report of a panic that ends the program does not put these pieces
+together when there are several.
+
+**Workaround.** Recover in `main` and print the stack there; do the same in a function that `go` starts:
+
+```go
+defer func() {
+	if r := recover(); r != nil {
+		fmt.Fprintln(os.Stderr, "panic:", r)
+		debug.PrintStack()
+		os.Exit(2)
+	}
+}()
+```
+<!-- 2026-12-25 (C3, COORD's J274). Measured on linux/amd64 at 209f10ca70 beside go run (go1.26.12), scheduler off and on, and with
+     1.26.11.1, which answers the same: 20 small programs. Cut with two deferring functions, next to each other or not, a
+     recursion that defers, a runtime error, a goroutine, and a panic recovered and raised again; whole with one, wherever it
+     stands, and with two defers in one function. Found by 80 random programs (src/tests/Probes/c3/generators/pafuzz.py on
+     claude/c3-probe-programs). The workaround was run: every function with Go's lines. In the same programs, 2 of 77: a panic
+     raised while another runs, then recovered and raised again, prints its own line without the first panic's above it. -->
+
 ## <a id="method-value-code-pointers-differ"></a>Two method values of one method can report different code pointers {#method-value-code-pointers-differ}
 
 <!-- 2026-12-20: A's read of claude/g-func-pointer-token 157db31efa (COORD 2026-12-20, NOTE A, older than that
