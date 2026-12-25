@@ -3058,6 +3058,48 @@ only calls the methods. Otherwise, give the function a type of your own package:
      The same day, P3's read of that seat (20261223T043450Z, points 4 and 5): the two interface arguments above, built on
      linux with P2's converter, and both ways round the second one compared with Go. -->
 
+## <a id="a-generic-struct-whose-constraint-has-an-unsafe-pointer-in-a-method-does-not-build"></a>A generic struct whose constraint has an `unsafe.Pointer` in a method does not build {#a-generic-struct-whose-constraint-has-an-unsafe-pointer-in-a-method-does-not-build}
+
+**Symptom.** The build stops with CS0246 in `package_info.cs`, "The type or namespace name 'unsafe' could not be found".
+The Go program has a generic struct whose constraint is an interface with a method that takes or returns an
+`unsafe.Pointer`, also inside a slice, map or func type:
+
+```go
+type Memory interface { View(p unsafe.Pointer) int32 }
+
+type Holder[T Memory] struct { v T }
+```
+
+It happens in two cases:
+
+- The generic struct is in a package that is not `main`, whatever its type argument is. go2cs 1.26.11.1 builds this one
+  where the type argument is a value type or the interface itself.
+- The type argument is a pointer (`Holder[*mapped]`). go2cs 1.26.11.1 refuses this one with GO2CS2005.
+
+A generic function with such a constraint builds.
+
+**Cause.** go2cs writes a declaration for the constraint into `package_info.cs`, and names the pointer there by the
+short name `unsafe` that only the converted source files define.
+
+**Workaround.** Give the pointer a name of its own in the package of the interface, and use that in the methods:
+
+```go
+type Ptr unsafe.Pointer
+
+type Memory interface { View(p Ptr) int32 }
+```
+
+The types that have the method change with it, and a caller writes `h.v.View(Ptr(p))`. Where the interface is not yours to
+change, take the constraint off the struct, `type Holder[T any] struct { v T }`, and ask for the interface where the method
+is called: `any(h.v).(Memory).View(p)`.
+<!-- 2026-12-25 (P6, claude/p6-ki-witness-unsafe-pointer; COORD 20261225T070608Z; the cure is J289, on
+     claude/p6-witness-unsafe-pointer). Run on linux/amd64 beside go1.26.12 with packages 1.26.11.1 and
+     1.26.12.1-ci.51720193366: the struct in a library with the interface in its own or in another package, and in main;
+     a value type, the interface and a pointer as the type argument; the pointer alone, in a slice, map and func
+     type and as a result; generic functions. Both workarounds run with a pointer and the interface as arguments and equal
+     Go. The declaration is the shape witness (shapeWitnessDeclType,
+     src/go2cs/shapeWitness.go). Found by the look at J283, which had the same fault for func and map types. -->
+
 ## <a id="constraints-that-mix-methods-with-types-can-fail-to-build"></a>Constraints that mix methods with types can fail to build {#constraints-that-mix-methods-with-types-can-fail-to-build}
 
 **Symptom.** The converted package fails to build at one of these Go shapes:
