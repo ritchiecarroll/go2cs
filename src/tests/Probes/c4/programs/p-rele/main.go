@@ -1,0 +1,17 @@
+package main
+
+import (
+	"fmt"
+	"rele/api"
+)
+
+type item struct{}
+
+func (*item) Kind() string { return "item" }
+
+type listFunc[T api.Object] func() (T, error)
+
+func checkNamed[T api.Object](list listFunc[T]) string { v, _ := list(); return v.Kind() }
+func main() {
+	fmt.Println(checkNamed(func() (*item, error) { return &item{}, nil }))
+}

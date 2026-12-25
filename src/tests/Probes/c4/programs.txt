@@ -1,0 +1,908 @@
+# program, result at 1e78772c53 (differing lines/lines), the same with 1.26.11.1 where the first is not ok, lines of Go, packages it uses beside fmt
+a1                             ok                                   26  errors
+a2                             ok                                   15
+a3                             ok                                   20
+aa                             ok                                   22  net
+ab                             ok                                   21  io strings
+ac                             ok                                   21  io strings
+ad1                            ok                                    9
+ad2                            ok                                   15
+ad3                            ok                                   15
+ad4                            ok                                   15
+ad5                            ok                                   15
+ad6                            ok                                   15
+ad7                            ok                                   15
+ad8                            ok                                   15
+ad9                            ok                                   15
+ae1                            ok                                    8
+ae2                            ok                                   10
+ae3                            ok                                   10
+ae4                            ok                                   10
+ae5                            ok                                   10
+ae6                            ok                                   10
+ae7                            ok                                   10
+ae8                            ok                                   10
+ae9                            ok                                   10
+af1                            build            build               14
+af2                            build            build               14
+af3                            build            build               14
+af4                            ok                                   14
+af5                            ok                                   14
+af6                            ok                                   14
+af7                            build            build               14
+ag1                            differs 1/1      differs 1/1         11
+ag2                            ok                                   21
+ah1                            ok                                   19
+ah2                            ok                                   19
+ah3                            ok                                   19
+ah4                            ok                                   19
+ah5                            differs 1/1      build               19
+am1                            ok                                   10
+am2                            ok                                   11
+am3                            ok                                   12
+am4                            build            build               12
+am5                            ok                                   14
+ar1                            differs 2/2      differs 2/2         10
+b1                             ok                                   26
+b2                             ok                                   26
+b3                             ok                                   26
+big1                           ok                                   51  bytes crypto/sha256 os strings
+c1                             ok                                   18
+c2                             ok                                   24
+ch2                            differs 7/10     stops 10/10         91  runtime runtime/debug strings
+ch3                            differs 3/5      stops 5/5           69  runtime runtime/debug strings
+chi1                           differs 93/102   build               86  bytes net/http net/http/httptest os os/exec regexp runtime runtime/deb
+chi2                           unstable                             68  net/http net/http/httptest os runtime/debug strings
+d1                             ok                                   27
+d2                             ok                                   27
+d3                             ok                                   34
+d4                             ok                                   34
+d5                             ok                                   31  no
+dk1                            ok                                  184  sync time
+dr1                            ok                                  142  strings sync
+dr2                            ok                                   82  strings
+dr3                            ok                                   15
+dt1                            differs 1/21     differs 1/21        79
+e1                             ok                                   33
+e2                             ok                                   33
+e3                             build            build               33
+e4                             ok                                   34
+e5                             ok                                   34
+e6                             ok                                   23  flag
+e7                             build            build               23  io net
+e8                             ok                                   23
+ew1                            differs 5/10     differs 9/10        43
+ez1                            differs 15/20    differs 16/20       61
+f1                             ok                                  144  io
+fa                             ok                                   24  io io/fs
+fb                             ok                                   24  io io/fs
+fc                             ok                                   15  net/http net/url
+fd                             ok                                   15  io/fs os/exec
+fe                             ok                                   18  bytes io/fs
+ff                             ok                                   18  net/http net/url
+fr1                            differs 8/180    differs 133/180    146  errors io runtime runtime/debug strings
+fr2                            differs 4/55     differs 33/55      242  errors iter runtime runtime/debug slices sort strings sync
+frruntimecallerframes          differs 2/28     differs 2/28       267  runtime
+g1                             ok                                   28
+g2                             ok                                   28
+g3                             ok                                   26
+g4                             build            build               31
+g5                             build            build               31
+ga                             ok                                   20  net net/http net/url
+gb                             ok                                   20  os os/exec os/user
+gc                             ok                                   18  encoding/json encoding/xml
+gd                             ok                                   35
+gen                            ok                                  640  go/ast go/importer go/parser go/token go/types math/rand os path/filep
+gf                             ok                                   81  cmp maps slices sync/atomic
+gh                             ok                                  127  math slices sync time unicode/utf8
+gi                             build            build                7
+gj                             ok                                   43
+h1                             ok                                   10
+h2                             ok                                   12
+h3                             ok                                   11
+h4                             ok                                    6
+ha                             ok                                   21
+hb                             ok                                   21
+hc                             ok                                   21
+hd                             ok                                   26  errors
+hk1                            differs 81/878   build              113  sync
+hk2                            ok                                   45
+i1                             ok                                   33
+ia                             ok                                   26
+ib                             ok                                   26
+ic                             ok                                   28
+ip                             ok                                  130  os time
+iq                             ok                                  118  iter runtime sync
+iw                             ok                                   79  os
+ja                             ok                                   25
+jb                             ok                                   24
+jc                             ok                                   20
+jd                             ok                                   24
+je                             ok                                   24
+k1                             ok                                   24  reflect unsafe
+k2                             ok                                   49  runtime strings
+k3                             ok                                   30  runtime runtime/debug
+k4                             differs 6/7      differs 7/7         31  runtime
+ka                             ok                                    9
+kb                             ok                                   10
+kc                             ok                                   18
+kd                             ok                                   16
+ky2                            ok                                   61  none
+ky3                            ok                                   32
+kz                             ok                                   69  none
+l1                             ok                                   27
+l2                             ok                                   29
+l3                             ok                                   26
+l4                             ok                                   27
+l5                             ok                                   27
+l6                             ok                                   28
+l7                             ok                                   26
+la                             ok                                   38  none
+lb                             ok                                   36  none
+ln1                            differs 3/3      differs 3/3         58  runtime
+ln2                            ok                                   82  runtime
+ln3                            differs 7/26     differs 10/26      100  runtime sort sync
+lp1                            ok                                  368  end errors os runtime sync
+lp2                            differs 2/10     build              137  iter maps slices time
+lrrangefuncassignvars          ok                                   96
+ma                             ok                                   26  io
+mb                             ok                                   25
+mc                             ok                                   26
+mdns                           ok                                   14
+mk1                            differs 5/10     differs 5/10        24
+n1                             ok                                   14
+n2                             ok                                   14
+n3                             ok                                   16
+n4                             ok                                   14
+n5                             ok                                   11
+n6                             ok                                   12
+n7                             ok                                   13
+nc1                            differs 1/30     differs 11/30       77
+nc2                            differs 6/35     differs 12/35       84
+nr1                            ok                                   97
+o1                             ok                                   12
+o2                             ok                                   13
+p-OperandOrderRegisters        differs 18/34    differs 17/34      182
+p-PromotedForeignDepth         ok                                  339
+p-SealedInterfaceThroughEmbed  ok                                  194  errors neither reflect strconv
+p-a1a                          ok                                  212
+p-a1b                          ok                                  212
+p-a1c                          ok                                   40  no
+p-a1d                          ok                                   67
+p-a1e                          ok                                   13
+p-a1p                          ok                                   25  a1p/lib
+p-a1x                          ok                                   57
+p-ali                          differs 4/30     build               91  ali/lib encoding/json reflect
+p-anc                          ok                                   26
+p-anfn                         differs 4/10     differs 10/10       53  anfn/lib reflect
+p-ani                          differs 1/11     differs 9/11        46  reflect
+p-ans                          ok                                   87  errors io strings time unsafe
+p-as1                          differs 11/36    differs 31/36      170  strings
+p-asn                          differs 16/29    convert             84
+p-asobase                      differs 7/35     differs 30/35      193  strings
+p-asx                          differs 1/44     build              232  errors os unsafe
+p-bbi                          build            build               83  bbi/lib no none reflect
+p-blk                          build            build               35
+p-c1                           ok                                   89  math time
+p-c15                          ok                                   51  c15/lib
+p-c16                          build            build               45  c16/lib
+p-c17                          ok                                   48  c17/lib
+p-c2                           ok                                   51
+p-c3                           ok                                   30
+p-c4                           ok                                   18
+p-c5a                          ok                                  261  errors io strings unsafe
+p-c5b                          ok                                  106  sync
+p-c5c                          ok                                   26
+p-ch1                          ok                                  271  bytes context errors sync sync/atomic time
+p-ci1                          ok                                    8
+p-cj1                          ok                                   12
+p-cj2                          ok                                   11
+p-cj3                          ok                                   24
+p-cj4                          ok                                   11
+p-cj5                          ok                                   26
+p-cnv                          build            build               13
+p-co1                          ok                                   62  none
+p-co2                          ok                                   26
+p-co3                          ok                                   24  none
+p-conv1                        ok                                  137  cmp errors math os slices sort strconv strings text/tabwriter text/tem
+p-ctl1                         ok                                  533  end errors iter runtime slices sync
+p-ctl2                         differs 1/77     build              566  errors iter maps os slices strings
+p-d1                           ok                                    8
+p-d2                           ok                                    9
+p-d3                           ok                                   12
+p-d4                           ok                                   10
+p-d5                           ok                                   10
+p-d6                           ok                                    8
+p-d7                           ok                                    9
+p-d8                           ok                                   10
+p-da                           ok                                   11
+p-db                           ok                                   13
+p-dc                           ok                                   13
+p-dee                          ok                                   55  dee/lib
+p-dem                          ok                                   31  dem/lib
+p-dov                          ok                                   20  dov/lib
+p-e1                           ok                                   19
+p-e2                           ok                                   18
+p-e4                           ok                                   19
+p-e5                           ok                                   20
+p-e6                           ok                                   19
+p-e7                           ok                                   18
+p-e9                           ok                                   38
+p-eg1                          ok                                  592  eg1/lib eg1/mid
+p-eg2                          ok                                  607  eg2/lib eg2/mid
+p-em                           ok                                  163  em/lib em/mid
+p-em2                          ok                                  193  em2/lib em2/mid
+p-em3                          ok                                  248  em3/lib em3/mid
+p-em4                          ok                                   48  em4/lib no
+p-em5                          ok                                   49  em5/lib no
+p-em6                          ok                                  751  em6/lib
+p-enc1                         ok                                  267  bytes encoding/json errors io math strings time
+p-ex                           differs 2/2      differs 2/2         13  os runtime
+p-exit1                        ok                                  222  errors log os runtime sync
+p-f15                          ok                                   11
+p-f16                          ok                                    9
+p-f17                          ok                                    9
+p-f1a                          ok                                  103
+p-f1b                          ok                                   35
+p-f1c                          ok                                   26
+p-f1d                          ok                                  153
+p-f23                          ok                                   15
+p-f26                          ok                                   15
+p-f28                          ok                                    9
+p-f30                          ok                                   15  reflect
+p-f31                          ok                                   16
+p-f32                          convert          convert             13
+p-f33                          ok                                   12
+p-f34                          ok                                   12
+p-f35                          ok                                   13
+p-f37                          ok                                   17  reflect
+p-f38                          build            build               12
+p-f7                           ok                                  200  errors other time
+p-f7b                          differs 1/12     differs 4/12        77
+p-fa                           ok                                   18
+p-fb                           ok                                   18
+p-fd                           ok                                   18
+p-fi                           differs 20/23    differs 20/23       26  math
+p-fieldreg                     ok                                   18
+p-fj                           differs 1/1      differs 1/1         10
+p-fmt1                         unstable                            173  errors math math/big os strings time
+p-g1                           ok                                  152  os sort strings
+p-g2                           ok                                  217  bytes encoding/binary strings
+p-g3                           ok                                  428  errors sync
+p-g4                           ok                                  113  sync
+p-ga                           ok                                   15
+p-gen1                         ok                                  329  cmp errors slices sort strconv strings
+p-gen2                         differs 3/27     build              321  cmp encoding/json errors iter maps math none slices sort strings sync
+p-gmx                          ok                                  131  gmx/hub gmx/lib no reflect
+p-gops                         ok                                   18
+p-gpt                          ok                                  183  gpt/hub gpt/lib no reflect
+p-gya                          ok                                  121  gya/hub gya/lib no reflect
+p-gyb                          ok                                  117  gyb/hub gyb/lib no
+p-gyc                          ok                                   96  gyc/hub gyc/lib no reflect
+p-gyd                          ok                                   36  gyd/hub gyd/lib
+p-gye                          ok                                   41  gye/hub gye/lib
+p-gyf                          ok                                   41  gyf/hub gyf/lib
+p-gyg                          ok                                   40  gyg/hub gyg/lib
+p-gyh                          ok                                   41  gyh/hub gyh/lib
+p-gyi                          ok                                   38  gyi/hub gyi/lib
+p-gyj                          ok                                   44  gyj/hub gyj/lib
+p-gyk                          ok                                   41  gyk/hub gyk/lib
+p-gyl                          ok                                   43  gyl/hub gyl/lib
+p-h1                           ok                                  259  errors maps os slices strings time
+p-h2                           ok                                  340  cmp container/heap container/list errors iter reflect slices strconv s
+p-h3                           ok                                  301  errors strings
+p-h4                           ok                                   62
+p-hid                          ok                                   66  hid/lib no
+p-hih                          ok                                   54  hih/lib no
+p-hii                          build            differs 1/1         54  hii/lib no
+p-hlf                          ok                                  115  hlf/lib no none reflect
+p-huge                         stops 1/2        build               13
+p-i36                          ok                                   11  errors
+p-if1                          ok                                  194  errors io io/fs os
+p-if2                          ok                                  261  io strings
+p-if3                          differs 2/54     differs 21/54      255  errors math strings
+p-if4                          ok                                  274  bytes errors io os sort strings time
+p-ina1                         build            build               25  ina1/lib unsafe
+p-ina2                         ok                                   34  ina2/lib unsafe
+p-ina3                         ok                                   37  ina3/lib unsafe
+p-ina4                         ok                                   37  ina4/lib unsafe
+p-ina5                         build            build               35  ina5/lib unsafe
+p-ina6                         differs 2/2      build               33  ina6/lib unsafe
+p-inl1                         differs 17/31    differs 14/31       61
+p-iot                          ok                                   10
+p-ix                           ok                                   50  runtime
+p-j1                           ok                                  106
+p-j2                           ok                                  221  errors io strings
+p-j3                           ok                                  138  archive/zip bytes compress/gzip crypto/hmac crypto/md5 crypto/sha256 e
+p-k1                           ok                                   66
+p-k1multi                      differs 3/27     build              126  k1multi/lib
+p-k2                           differs 2/49     build              126  bytes encoding/binary io math none strings
+p-k2debug                      differs 12/12    differs 12/12       17  runtime/debug time
+p-k3                           ok                                  174  errors io os strings
+p-k3trace                      ok                                   13
+p-k4                           differs 3/49     differs 4/49       173  strings
+p-k4gen                        differs 3/3      differs 3/3         35  os strings
+p-k5                           ok                                  127  errors io sync
+p-k5walk                       differs 1/10     differs 1/10        47  go/ast
+p-k6                           ok                                  129  math time
+p-k7                           differs 3/48     build              274  end errors iter maps slices strings
+p-k8                           ok                                  238  cmp encoding/json errors slices sort strings time
+p-ka                           ok                                   17
+p-ka2                          ok                                   16
+p-kb                           build            build               15
+p-kb2                          ok                                   13
+p-ki13                         differs 3/10     differs 3/10        29
+p-lal                          differs 1/3      differs 1/3         46
+p-ld                           build            build               64  ld/lib
+p-lib67                        ok                                   35  bytes context errors io io/fs net net/http net/http/httptest net/url o
+p-lim                          differs 9/19     differs 6/19        78
+p-ln1                          differs 3/7      differs 5/7         63  runtime
+p-m1                           ok                                   39
+p-m1hold                       build            build               17
+p-m1hold2                      build            build               17
+p-m2                           ok                                  114
+p-m2arr                        differs 15/17    differs 15/17       35  unsafe
+p-m3                           ok                                  136  errors io math os strings sync time unique
+p-m3view                       differs 2/13     differs 13/13       48  unsafe
+p-m4                           ok                                  107  errors io none os strings
+p-m4deep                       ok                                   80  m4deep/lib m4deep/lib2
+p-m5                           differs 1/6      differs 6/6         46
+p-m6                           ok                                   80  io net sync sync/atomic
+p-m7                           ok                                   27
+p-m8                           ok                                   43
+p-map1                         unstable                            245  maps math slices sort
+p-md1                          ok                                   18
+p-md2                          build            build               15
+p-md3                          convert          convert             15
+p-md4                          build            build               17
+p-misc1                        ok                                  261  errors os sort strings
+p-mkl                          ok                                   26
+p-mth                          build            convert             16
+p-n1                           ok                                   16
+p-n10                          ok                                  168  math math/bits
+p-n11                          ok                                  251  context errors runtime sync sync/atomic time
+p-n12                          unstable                            160  bufio bytes encoding/base64 encoding/csv encoding/hex encoding/xml fla
+p-n13                          ok                                  176  math os strings time
+p-n14                          ok                                  315  bytes errors io os sort strings text/scanner
+p-n18                          ok                                  105
+p-n18g                         differs 1/23     differs 15/23       61
+p-n18h                         ok                                   38
+p-n18t                         ok                                   60
+p-n1arr                        differs 10/13    differs 11/13       32  unsafe
+p-n1b                          ok                                   26  net/netip time
+p-n1c                          build            build               15  time
+p-n1dur                        build            build               31  net/netip time
+p-n2                           ok                                   15
+p-n2sl                         ok                                   34  unsafe
+p-n3                           ok                                   11
+p-n35                          ok                                   36
+p-n4                           ok                                   20
+p-n5                           ok                                   61
+p-nan                          unstable                             31  math time
+p-nilf                         differs 4/7      build               38  reflect
+p-nob                          ok                                   70  nob/lib2 strconv
+p-nu1                          differs 12/19    build               92  reflect unsafe
+p-nu2                          differs 24/41    build              117  reflect unsafe
+p-nu3                          differs 7/14     build              101  errors reflect slices stopped
+p-nu4                          build            build                7
+p-nu5                          build            build               10
+p-nu6                          ok                                   12
+p-nu7                          build            ok                  11
+p-num1                         ok                                  203  math math/bits math/cmplx
+p-num2                         ok                                  187  math
+p-nv1                          differs 14/17    differs 12/17       59  unsafe
+p-nv2                          ok                                   21
+p-nv3                          ok                                   24
+p-nv4                          build            ok                  14
+p-nv5                          differs 2/7      differs 2/7         50  unsafe
+p-nw1                          differs 6/9      differs 6/9         51  nw1/lib unsafe
+p-nw2                          ok                                   57  math time
+p-o1short                      differs 1/16     differs 11/16       41  unsafe
+p-okey                         differs 7/11     differs 2/11        55
+p-ord                          differs 2/7      differs 5/7         47
+p-ordr                         differs 4/8      ok                  50
+p-ordst                        differs 6/13     differs 6/13        55
+p-ordw                         ok                                   12
+p-p1                           ok                                   12  unsafe
+p-p1prom                       differs 4/13     differs 4/13        36  unsafe
+p-par                          differs 3/3      differs 3/3         23
+p-pfd                          differs 1/45     build              293  reflect
+p-pinm                         ok                                   30  pinm/lib pinm/mid
+p-pinv                         ok                                   75  pinv/lib pinv/mid
+p-piw                          ok                                   57  piw/lib piw/mid
+p-plainreg                     ok                                   29
+p-pws                          ok                                   20
+p-q1                           differs 1/25     build              157  container/list container/ring context errors io maps math reflect slic
+p-q1view                       differs 9/9      differs 9/9         48  q1view/lib unsafe
+p-q2cmp                        ok                                   25  q2cmp/lib unsafe
+p-q2inl                        build            build               25  q2inl/lib unsafe
+p-q3b                          differs 5/7      build               42  q3b/lib reflect unsafe
+p-q3refl                       stops 5/5        stops 5/5           32  unsafe
+p-q4a                          ok                                   34  q4a/lib reflect unsafe
+p-q4b                          ok                                   34  q4b/lib reflect unsafe
+p-q4c                          stops 1/1        stops 1/1           34  q4c/lib reflect unsafe
+p-q4d                          stops 1/1        build               34  q4d/lib reflect unsafe
+p-q4e                          stops 1/2        stops 1/2           34  q4e/lib reflect unsafe
+p-q4f                          ok                                   34  q4f/lib reflect unsafe
+p-q4g                          ok                                   34  q4g/lib reflect unsafe
+p-q4h                          ok                                   36  q4h/lib reflect unsafe
+p-q4self                       stops 1/2        stops 1/2           30  unsafe
+p-q5rd                         ok                                  147  q5rd/lib unsafe
+p-q6key                        ok                                   59  reflect unsafe
+p-q7sys                        convert          build               15  syscall unsafe
+p-q8wit                        ok                                   18  q8wit/lib
+p-q9fin                        differs 1/1      differs 1/1         26  runtime time
+p-r1                           ok                                   94  no r1/lib r1/lib2 strconv
+p-r1a                          ok                                  111
+p-r1b                          ok                                  190
+p-r1c                          ok                                   45
+p-r1cmp                        ok                                   24  slices time
+p-r1d                          stops 4/16       build               31
+p-r1dur                        ok                                   10  time
+p-r1f                          stops 1/1        stops 1/1           10
+p-r1g                          ok                                  117  errors maps slices strings sync
+p-r1h                          ok                                   83  none
+p-r1i                          build            build               14
+p-r1j                          ok                                   12
+p-r1k                          build            build               12
+p-r1l                          ok                                   19
+p-r1len                        ok                                  102  unsafe
+p-r1own                        ok                                   12  time
+p-r1time                       ok                                   15  strings time
+p-r2                           ok                                   95  no r2/lib r2/lib2 strconv
+p-r2a                          ok                                  131  net sort
+p-r2b                          ok                                  201  sync time
+p-r2c                          differs 23/149   differs 146/149    162  reflect
+p-r2d                          ok                                  114
+p-r2e                          ok                                   17  reflect
+p-r2f                          stops 2/2        stops 2/2           14
+p-r2g                          ok                                   16  reflect
+p-r2h                          ok                                   20
+p-r2in                         differs 17/33    differs 25/33       64  unsafe
+p-r2sv                         differs 3/6      differs 3/6         30  unsafe
+p-r2w                          ok                                   10  reflect sync time
+p-r3                           ok                                   99  no r3/lib r3/lib2 strconv
+p-r3flat                       differs 6/13     differs 10/13       34  unsafe
+p-r4                           ok                                  103  no r4/lib2 strconv
+p-r5                           ok                                   71  r5/lib2 r5/lib3 strconv
+p-r6                           build            build               79  r6/lib2 r6/lib3 strconv
+p-r7                           build            build               78  r7/lib2 r7/lib3 strconv
+p-r8                           ok                                   73  r8/lib2 r8/lib3 strconv
+p-rc2                          ok                                   43  reflect
+p-rc3                          differs 1/6      differs 6/6         47  reflect
+p-rcv                          differs 4/67     build               47  reflect
+p-real1                        ok                                  383  bufio bytes container/heap container/list container/ring crypto/md5 cr
+p-relap                        ok                                   22  unsafe
+p-relb                         ok                                   30  unsafe
+p-relc                         ok                                   11
+p-reld                         ok                                   29  reld/lib
+p-rele                         ok                                   20  rele/api
+p-relf                         ok                                   38  unsafe
+p-relg                         ok                                   31  relg/lib unsafe
+p-relh                         ok                                   30  relh/lib
+p-rf1                          differs 47/61    differs 58/61      144  bytes encoding/gob encoding/json reflect sync/atomic unsafe
+p-riv                          ok                                   39  no riv/lib
+p-rp                           differs 1/5      differs 1/5         41
+p-s1                           build            build                7
+p-s1a                          ok                                   17  net/netip time
+p-s1b                          ok                                   10  time
+p-s1c                          ok                                   11  bytes math/big
+p-s1d                          build            build               12  time
+p-s1e                          ok                                   12  sort time
+p-s1f                          stops 2/2        stops 2/2           21  syscall unsafe
+p-s1id                         ok                                   39  unsafe
+p-s2                           ok                                    7
+p-s3                           ok                                   10
+p-s3w                          ok                                   23
+p-s4                           ok                                    7
+p-s5                           build            build                7
+p-s6                           ok                                    7
+p-s7                           ok                                    7
+p-s8                           ok                                    7
+p-s9                           ok                                    7
+p-sa                           ok                                    7
+p-sb                           build            build                7
+p-sb22                         ok                                  362  sb22/lib2 sb22/lib3 strconv
+p-sb34                         differs 3/230    build              399  sb34/lib2 sb34/lib3 strconv
+p-sb35                         ok                                  400  sb35/lib2 sb35/lib3 strconv
+p-sb4                          ok                                  359  sb4/lib2 sb4/lib3 strconv
+p-sb41                         ok                                  404  sb41/lib2 sb41/lib3 strconv
+p-sc                           build            build               44
+p-se1                          differs 24/55    differs 48/55      143  no none se1/lib2 se1/lib3
+p-se2                          ok                                   93  no none se2/lib2
+p-sealcall                     ok                                   41  no sealcall/lib
+p-sealreg                      ok                                   40  no sealreg/lib
+p-sf1                          build            convert            199  sf1/lib sf1/util sf1/xa/api sf1/xb/api slices time
+p-sf2                          ok                                   75  sf2/lib sf2/util slices
+p-shapes                       ok                                   89  bytes io net
+p-shc                          ok                                    8
+p-sil                          differs 6/14     differs 6/14        82
+p-sp1                          differs 1/65     differs 65/65      234  reflect slices sort
+p-sp2                          differs 3/23     differs 14/23      196  testing unsafe
+p-sp3                          unstable                             64  os testing time
+p-spq                          ok                                  172
+p-spr                          ok                                   40
+p-sr1                          differs 32/43    convert            181  reflect slices sr1/lib sync/atomic unsafe
+p-sr2                          differs 7/16     stops 15/16         62  sync/atomic
+p-sr3                          differs 19/14    build               80  sync/atomic
+p-sr5                          differs 9/21     convert             78  sr5/lib unsafe
+p-t1                           differs 2/36     differs 16/36      339  t1/lib t1/lib2
+p-t10conv                      ok                                    9
+p-t10func                      ok                                    7
+p-t11conv                      ok                                    9
+p-t11lit                       build            build                7
+p-t12nil                       build            build                7
+p-t13conv                      build            build                7
+p-t13sel                       build            build               12
+p-t14arith                     build            build                9
+p-t14cmp                       convert          differs 1/1          9
+p-t15bool                      ok                                    7
+p-t16two                       build            build               13
+p-t17loop                      ok                                   13
+p-t1run                        differs 18/48    build              249  errors reflect runtime
+p-t2                           ok                                  166  t2/lib t2/lib2
+p-t22                          ok                                  121  strconv t22/lib2 t22/lib3
+p-t25                          differs 1/57     build               97  reflect
+p-t25b                         ok                                   52  reflect
+p-t26                          ok                                  119  no strconv t26/lib2 t26/lib3
+p-t2varok                      ok                                   12
+p-t3once                       ok                                    9
+p-t4c3                         ok                                   12
+p-t4d                          ok                                   13
+p-t5both                       build            build               10
+p-t5dir                        build            build               10
+p-t6blank                      convert          stops 1/1           11
+p-t6cycle                      convert          stops 1/1           14
+p-t6list                       convert          stops 1/1           13
+p-t6ok                         ok                                   43
+p-t7a                          ok                                    7
+p-t7b                          build            build               11
+p-t7c                          ok                                    8
+p-t7d                          build            build                8
+p-t8lit                        build            build                7
+p-t9open1                      build            build               11
+p-t9open1b                     build            build               11
+p-t9open2                      ok                                   11
+p-t9open3                      ok                                   11
+p-t9open4                      ok                                   11
+p-tconv                        build            build               12
+p-tlit                         build            build                9
+p-tpa1                         ok                                   19
+p-tpa2                         ok                                   13
+p-tpa3                         differs 6/6      differs 6/6         28  reflect
+p-tpa4                         differs 1/5      differs 4/5         50  unsafe
+p-tpa5                         differs 4/6      differs 5/6         17
+p-tpa6                         build            build               17
+p-tpa7                         build            build               12  time
+p-tpa8                         build            build               12  time
+p-tpa9                         ok                                   14  time
+p-tpb1                         differs 1/1      differs 1/1         12
+p-tpb2                         ok                                   23  reflect unsafe
+p-tpb3                         ok                                   26
+p-tpb4                         differs 1/2      differs 1/2         19
+p-tsm                          ok                                   47
+p-u10con                       ok                                   27  u10con/lib
+p-u10conv                      ok                                   18  u10conv/lib
+p-u10prom                      ok                                   20  u10prom/lib
+p-u10tag                       ok                                   18  u10tag/lib
+p-u10two                       ok                                   18  u10two/lib
+p-u11pick                      differs 1/1      differs 1/1         20  reflect u11pick/lib
+p-u12addr                      differs 2/4      differs 2/4         33  errors u12addr/lib
+p-u1b                          stops 1/1        stops 1/1           17  u1b/runner
+p-u1c                          stops 1/1        stops 1/1           19  u1c/runner
+p-u1d                          stops 1/1        stops 1/1           17  u1d/runner
+p-u1iface                      stops 1/1        stops 1/1           16
+p-u1init                       stops 1/1        stops 1/1           26  u1init/a u1init/runner
+p-u1ok                         ok                                   41  sync u1ok/a u1ok/runner
+p-u2unexp                      ok                                   19  u2unexp/lib
+p-u2wk                         ok                                   35  u2wk/lib
+p-u3def                        convert          build               18  u3def/lib
+p-u3mv                         convert          build               19  u3mv/lib
+p-u3wk                         ok                                   39  u3wk/lib
+p-u4c                          ok                                   31  u4c/api
+p-u4exp                        ok                                   19  u4exp/api
+p-u4gen                        ok                                   19  u4gen/api
+p-u4wk                         ok                                   17  u4wk/api
+p-u5hid                        build            build               24  u5hid/lib u5hid/lib2
+p-u5wk                         ok                                   28  u5wk/lib u5wk/lib2
+p-u6alias                      convert          build               16  u6alias/lib
+p-u6wk                         ok                                   27  u6wk/lib
+p-u7named                      build            build               16  u7named/lib
+p-u8b                          ok                                   80  u8b/lib
+p-u8deep                       ok                                   30  u8deep/lib
+p-u8wk                         ok                                   32  u8wk/lib
+p-u9get                        ok                                   26  u9get/ifc
+p-u9two                        ok                                   19  u9two/clock
+p-unb                          stops 8/19       stops 8/19          46  math unsafe
+p-uni                          ok                                  257  no none reflect uni/lib uni/mid
+p-unr                          ok                                  355  no none reflect unr/lib unr/mid
+p-v1                           ok                                  115  v1/lib v1/lib2
+p-v10a                         convert          convert              7
+p-v10b                         convert          convert             10
+p-v10c                         convert          convert              7
+p-v10d                         ok                                    7
+p-v10d2                        ok                                   18
+p-v10e                         ok                                   10
+p-v10wk                        ok                                   20
+p-v11a                         ok                                   12
+p-v11b                         build            build               11
+p-v11c                         build            build               10
+p-v11d                         build            build               12
+p-v11wk                        ok                                   39
+p-v12c2                        ok                                   45
+p-v12clone                     ok                                    7
+p-v12cloneA                    ok                                    8
+p-v12zero                      differs 3/11     differs 2/11        37  iter
+p-v13walk                      ok                                   38  go/ast go/parser go/token
+p-v14reftype                   differs 1/1      differs 1/1         15  reflect
+p-v1div                        differs 9/12     differs 11/12       36
+p-v1div2                       differs 10/15    differs 13/15       48
+p-v2a                          ok                                   92  v2a/lib
+p-v2b                          build            build               92  v2b/lib
+p-v2c                          stops 1/2        build               92  v2c/lib
+p-v2d                          ok                                   92  v2d/lib
+p-v2e                          ok                                   92  v2e/lib
+p-v2f                          build            build               92  v2f/lib
+p-v2wk                         ok                                  129
+p-v3a                          ok                                   10
+p-v3b                          ok                                   14
+p-v3c                          convert          convert             10
+p-v3d                          ok                                   13
+p-v3e                          ok                                   14
+p-v3pt                         ok                                   34
+p-v4fill                       convert          build               17
+p-v4hold                       build            build               17
+p-v4p                          build            build               20
+p-v4q                          ok                                   24
+p-v4r                          build            build               21
+p-v4wk                         build            build               27
+p-v5a                          ok                                   12
+p-v5b                          ok                                   12
+p-v5c                          ok                                   12
+p-v5d                          ok                                   12
+p-v5wk                         ok                                   22
+p-v6zero                       ok                                   12
+p-v7loc                        convert          build                7
+p-v7ptr                        convert          build                8
+p-v8if                         convert          build               10
+p-v8loc                        convert          build               11
+p-v8wk                         differs 2/3      build               31  reflect
+p-v9alias                      convert          convert              8
+p-va1                          build            build               13
+p-va2                          ok                                   12
+p-va3                          build            build               10
+p-vb1                          ok                                   16
+p-vb2                          ok                                   13
+p-vb3                          ok                                   16
+p-vb4                          ok                                   15
+p-vc1                          ok                                   11
+p-vc2                          ok                                   13
+p-vc3                          ok                                   19
+p-vc4                          ok                                   18
+p-ver                          unstable                             47  math time
+p-vm1                          ok                                   28
+p-vm2                          ok                                   28
+p-vm3                          ok                                   28
+p-vm4                          ok                                   28
+p-vm5                          ok                                   28
+p-vm6                          ok                                   28
+p-vm7                          ok                                   32
+p-vs1                          ok                                   13
+p-vs2                          ok                                   21
+p-vs3                          ok                                    9
+p-vs4                          ok                                   12
+p-vt1                          ok                                   17
+p-vt2                          ok                                   11
+p-vt3                          ok                                   11
+p-vt4                          ok                                   20
+p-vt5                          ok                                   14
+p-w1                           ok                                  129  w1/lib w1/lib2
+p-w1order                      differs 1/21     differs 6/21       114
+p-w2                           ok                                   77  w2/lib
+p-w2alias                      convert          convert              7
+p-w2glyph                      convert          ok                   5
+p-w2spread                     ok                                    9
+p-w2tree                       ok                                   11
+p-w3                           ok                                   72  w3/lib
+p-w3dead                       ok                                    3
+p-w3gomax                      ok                                   16  runtime
+p-w3mutex                      stops 1/1        stops 1/1            5  sync
+p-w3stack                      unstable                              7
+p-w4                           ok                                   68  w4/lib
+p-w4lang                       ok                                  124  cmp context encoding/json errors io iter maps net/http net/http/httpte
+p-w5                           ok                                   89  w5/lib
+p-w5misc                       differs 1/6      differs 1/6         31  math runtime/debug strings time
+p-w6                           ok                                  107  w6/lib
+p-w7a                          ok                                   71  w7a/lib
+p-w7b                          ok                                   71  w7b/lib
+p-w7c                          ok                                   71  w7c/lib
+p-w7d                          ok                                   71  w7d/lib
+p-w7e                          ok                                   72  w7e/lib
+p-w7f                          ok                                   71  w7f/lib
+p-w8                           ok                                  120  w8/lib
+p-wa                           ok                                   12
+p-warm                         ok                                   21  errors os reflect runtime strings sync time unsafe
+p-wk                           differs 1/6      differs 1/6         16  math
+p-wo                           ok                                   14
+p-ws                           differs 8/8      build               85  ws/lib ws/third
+p-x1                           ok                                  288  encoding/json errors x1/a x1/b x1/internal/deep x1/shapes
+p-x1once                       ok                                   25
+p-x2                           ok                                  282  cmp encoding/json errors iter os slices sync x2/event x2/store
+p-x2dead                       ok                                   14  sync
+p-x3                           ok                                  101  errors x3/a/util x3/b/util x3/errors x3/object x3/system x3/types x3/u
+p-x3reflinline                 ok                                    9
+p-x4lift                       differs 1/3      convert             29
+p-x5a                          ok                                   12
+p-x5b                          ok                                   10
+p-x5c                          differs 1/3      stops 3/3           28
+p-x6cap                        differs 2/2      ok                   5
+p-x7res                        ok                                   20
+p-x_as_direct                  ok                                   13
+p-x_as_func                    ok                                   13
+p-x_as_gen2                    ok                                   13
+p-x_as_genif                   ok                                   13
+p-x_as_iface                   ok                                   13
+p-x_as_mapkey                  ok                                   13
+p-x_as_ptr                     ok                                   13
+p-x_as_ptrslice                ok                                   13
+p-x_as_slice                   ok                                   13
+p-x_as_sliceptr                ok                                   13
+p-x_as_two                     ok                                   13
+p-x_sp                         ok                                   81  slices
+p-x_sw_iface                   ok                                   13
+p-x_sw_multi                   ok                                   13
+p-x_ta_litif                   ok                                   13
+p-x_ta_mapkey                  ok                                   13
+p-x_ta_typif                   ok                                   13
+p-xs                           build            build               11
+p-xy                           ok                                    9
+p-xz                           ok                                    7
+p-y1caller                     differs 4/7      differs 6/7         41  iter runtime strings
+p-y2race                       ok                                   14  sync
+p-y3ceil                       differs 2/4      differs 2/4         12
+p-y4caller22                   ok                                   12  time
+p-z1                           ok                                   66
+p-z1a                          ok                                   62  z1a/lib
+p-z1b                          ok                                   62  z1b/lib
+p-z1c                          ok                                   62  z1c/lib
+p-z1d                          ok                                   62  z1d/lib
+p-z1e                          ok                                   62  z1e/lib
+p-z1unsafe                     differs 55/63    stops 63/63        259  reflect sync/atomic unsafe
+p-z2                           ok                                  304  errors strings sync time
+p-z2refl                       differs 65/101   differs 101/101    132  bytes encoding/gob reflect
+p-z3                           unstable                             92  errors math strconv strings time
+p-z3views                      ok                                   34  unsafe
+p-z4slot                       convert          differs 1/1         13  unsafe
+p1                             ok                                   11
+p2                             ok                                   13  errors
+p3                             ok                                   14
+p4                             differs 26/28    differs 28/28       89  log os runtime runtime/debug slices sort strings sync text/template
+pa                             ok                                  161
+pb                             ok                                  157
+pc                             ok                                   56
+pc1                            unstable                             50  os time
+pk                             ok                                   31
+q1                             ok                                   13
+q2                             ok                                   18
+qa                             ok                                   28
+qb                             ok                                   28
+qc                             ok                                   28
+qd                             ok                                   28
+qe                             ok                                   28
+qf                             ok                                   28
+qg                             ok                                   28
+qh                             ok                                   28
+qi                             ok                                   28
+qj                             ok                                   28
+qk                             ok                                   28
+ra                             ok                                   28
+rb                             ok                                   28
+rc                             ok                                   28
+rcv                            ok                                   70
+rd                             ok                                   28
+re                             ok                                   28
+rec1                           ok                                   33  runtime
+rf                             ok                                   28
+rf1                            differs 1/36     build              171  iter
+rf2                            differs 1/4      build               25
+rg                             ok                                   28
+rh                             ok                                   28
+ri                             ok                                   28
+rj                             ok                                   28
+rk                             ok                                   28
+rl                             ok                                   28
+rm                             ok                                   28
+sp                             ok                                   68
+st1                            differs 14/50    differs 39/50      147  errors os runtime runtime/debug strings
+sw1                            ok                                  141
+sw2                            ok                                  146
+sw3                            ok                                  143
+ta                             ok                                   30  net time
+tb                             ok                                   22  time
+tc                             ok                                   28
+tp1                            build            build              371  io/fs
+tp2                            build            build              379  io/fs
+tp3                            build            build              368  io/fs
+tp4                            build            build              379  io/fs
+tq1                            build            ok                 372  io/fs
+tq2                            build            ok                 381  io/fs
+tq3                            build            ok                 369  io/fs
+tq4                            build            ok                 380  io/fs
+ts1                            ok                                   71
+ts2                            ok                                   94
+ts3                            ok                                   18
+ua                             ok                                   66  errors
+ub                             differs 1/5      differs 3/5         24
+udefdcall                      build            build               35
+udefdconv                      build            build               36
+udefdnone                      build            build               35
+uifacecall                     ok                                   37
+uifaceconv                     ok                                   38
+uifacenone                     ok                                   37
+uowncall                       ok                                   32  errors
+uownconv                       ok                                   33  errors
+uownnone                       ok                                   32  errors
+up1                            ok                                   39  runtime time
+up2                            ok                                   40  runtime time
+up3                            ok                                   43  runtime time
+up4                            ok                                   45  runtime time
+uplaincall                     ok                                   27  errors
+uplainconv                     ok                                   28  errors
+uplainnone                     ok                                   27  errors
+urgenericcallofliteraladdress  ok                                   89  reflect strings
+va                             build            build               27  io/fs
+vb                             ok                                   17  io/fs
+vc                             ok                                   21  io/fs
+vd                             ok                                   24  bytes net/http
+w1                             ok                                   19  os
+w2                             ok                                    9
+w3                             ok                                   41
+wa                             ok                                   19  io/fs
+wa1                            ok                                   58  cmp slices
+wb                             build            ok                  21  io/fs
+wb1                            build            build               19  cmp
+wb2                            ok                                   16
+wc                             ok                                   20  io/fs
+wd                             ok                                   20  io/fs
+we                             ok                                   20  io/fs
+wf                             ok                                   15  io
+wg                             ok                                   16  io
+wh                             build            ok                  21  io/fs
+wi                             ok                                   34  io strings
+wj                             ok                                   19  io strings
+x1                             ok                                   14  io io/fs
+x2                             ok                                   15  io io/fs
+x3                             ok                                   15  io io/fs
+x4                             ok                                   15  io io/fs
+x5                             ok                                   15  io io/fs net/http
+x78b                           ok                                  235  errors none
+x78c                           ok                                  186  iter time
+xa                             ok                                   18
+xb                             ok                                   15
+xc                             ok                                   14
+y1                             build            build               38  cmp io/fs sort
+y2                             ok                                   37  bytes io/fs
+y3                             ok                                   33  io/fs net/http
+y4                             build            build               43  bytes io/fs net/http sync
+y5                             ok                                   43  bytes io/fs
+y6                             ok                                   17  io/fs
+ya1                            ok                                   35  no
+ya2                            ok                                   35  no
+ya3                            ok                                   35  no
+ya4                            ok                                   35  no
+z1                             convert          build              258  bytes errors io io/fs net/http sort strings sync
+z2                             build            build               23
+z3                             ok                                   18
+z4                             ok                                   19  bytes io/fs
+z5                             ok                                   21  bytes io/fs net/http sync
+z6                             ok                                   18  bytes io/fs
+z7                             ok                                   16  bytes io/fs
+zz1                            ok                                   34  no
+zz2                            ok                                   34  no
+zz3                            ok                                   27  no
+zz4                            build            build               29  no
+zz5                            ok                                   16
+zz6                            ok                                   28  no
+zz7                            ok                                   28  no
+zz8                            ok                                   28  no
+zz9                            build            build               28  no

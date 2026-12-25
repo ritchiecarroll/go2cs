@@ -1,0 +1,24 @@
+package main
+
+import (
+	"fmt"
+	"v2e/lib"
+)
+
+type X struct{ s string }
+
+func (X) Decode() string { return "x" }
+
+type L2 struct{ X }
+type L3 struct{ L2 }
+type L4 struct{ L3 }
+type L5 struct{ L4 }
+type WN struct{ lib.Near }
+type WWN struct{ WN }
+type S struct { lib.HFar; L3 }
+
+func p(n string, d lib.Decoder, s string) { fmt.Println(n, d.Decode(), s) }
+
+func main() {
+s := S{HFar: lib.NewHFar()}; fmt.Println(s.Decode()); fmt.Println(any(s).(lib.Decoder).Decode())
+}
