@@ -5084,19 +5084,21 @@ build (`GO2CS1003`, `unknown field Δnil`). Write the element's type: `list[rec]
 <!-- 2026-12-23 (C4, truth pass): a local `iota`, variable or constant, builds and is right in the seven forms tried, Go's
      test/const8.go among them. Measured on linux/amd64 beside go run at 1.26.12. -->
 
-## <a id="a-field-named-nil-in-a-literal-with-its-type-left-out-inside-a-generic-slice-or-map-does-not-build"></a>A field named `nil`, in a literal with its type left out inside a generic slice or map type, does not build {#a-field-named-nil-in-a-literal-with-its-type-left-out-inside-a-generic-slice-or-map-does-not-build}
+## <a id="a-field-named-nil-in-a-literal-with-its-type-left-out-inside-a-generic-slice-or-map-does-not-build"></a>A field named `nil`, in a literal with its type left out inside another package's generic slice or map type, does not build {#a-field-named-nil-in-a-literal-with-its-type-left-out-inside-a-generic-slice-or-map-does-not-build}
 
 **Symptom.** The build stops with CS1739, "The best overload for 'rec' does not have a parameter named 'Δnil'". Go
 builds the program, and so does go2cs 1.26.11.1:
 
 ```go
-type rec struct{ nil int }
+// package lib
+type List[T any] []T
 
-type list[T any] []T
+// package main
+type rec struct{ nil int }
 
 func main() {
 	nil := 3
-	a := list[rec]{
+	a := lib.List[rec]{
 		{nil: nil},
 	}
 	fmt.Println(a[0].nil)
@@ -5104,16 +5106,18 @@ func main() {
 ```
 
 It takes all of these: a struct field named `nil`, a variable named `nil` where the literal stands, a slice or map
-type with a type parameter (`list[rec]`, `list[*rec]`, `dict[string, rec]` over
-`type dict[K comparable, V any] map[K]V`), and an element whose type is left out. These build: the same element in
-a `[]rec` or a `map[string]rec`, the element `{nil: 3}` with no variable of that name, and fields named `len`, `size`
-or `new` beside variables of those names.
+type with a type parameter that another package declares (`lib.List[rec]`, `lib.Dict[string, rec]` over
+`type Dict[K comparable, V any] map[K]V`), and an element whose type is left out. These build: the same element in
+a generic type that the package itself declares (`list[rec]`, `list[*rec]`, `dict[string, rec]`), in a `[]rec` or a
+`map[string]rec`, the element `{nil: 3}` with no variable of that name, and fields named `len`, `size` or `new`
+beside variables of those names.
 
-**Cause.** A variable named `nil` has another name in C#, `Δnil`. In such an element go2cs writes the field's name
-as it writes the variable's: `new(Δnil: Δnil)`.
+**Cause.** A variable named `nil` has another name in C#, `Δnil`. go2cs gives it that name before it has read the
+other package, so it cannot see that the element is a struct, and writes the field's name as it writes the
+variable's: `new(Δnil: Δnil)`.
 
-**Workaround.** Write the element's type: `list[rec]{rec{nil: nil}}`, `list[*rec]{&rec{nil: nil}}`,
-`dict[string, rec]{"k": rec{nil: nil}}`. Or give the variable another name.
+**Workaround.** Write the element's type: `lib.List[rec]{rec{nil: nil}}`,
+`lib.Dict[string, rec]{"k": rec{nil: nil}}`. Or give the variable another name.
 <!-- 2026-12-25 (P3, claude/p3-ki-j300; COORD 20261225T102905Z; the cure is J301, January). Found by the short look at
      the final packages, cut from a larger program of mine. Run on linux/amd64, Release, three runs each beside
      go1.26.12, with the converters of 90b6bccf64 and of 79df89493f and packages 1.26.12.1-ci.51720193366, and with the
@@ -5121,6 +5125,15 @@ as it writes the variable's: `new(Δnil: Δnil)`.
      (CS1739; 1.26.11.1 prints Go's); the map and the pointer element (CS1739 x2; 1.26.11.1 prints Go's); the plain
      slice, map and slice of pointers, the literal with no variable named nil, and the fields named len, size and
      new, which print Go's; both workarounds for the three generic forms, which print Go's on the final packages. -->
+<!-- 2026-12-25 (P3, claude/p3-j301, COORD 20261225T173023Z: the cure of J301 for the package's own generic types). Until
+     this commit the entry named every generic slice or map type; the same element in `list[rec]`, `list[*rec]` and
+     `dict[string, rec]` of the package failed the same way at 094c687c2f and builds now (PredeclaredNameShadows,
+     genericKeys). Left is another package's generic type. Run on linux/amd64, Release, three runs each beside
+     go1.26.12, packages 1.26.12.1-ci.51720193366: the program above with the map form beside it, CS1739 x2 with the
+     converter of 094c687c2f and with this commit's, and the conversion says GO2CS1003, "unknown field Δnil in struct
+     literal of type rec", and goes on; converter and packages of 1.26.11.1 print Go's. Both workarounds, and the
+     element in a function whose variable has another name, print Go's on the three. Pinned by
+     TestKnownIssueForeignGenericElidedNilKeyIsRenamedPinned, which a cure turns red. -->
 
 ## <a id="alias-anonymous-struct-type-argument"></a>An alias of a generic type instantiated with an anonymous struct is refused {#alias-anonymous-struct-type-argument}
 

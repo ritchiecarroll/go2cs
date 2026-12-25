@@ -5059,6 +5059,37 @@ declaration included. The rename happens where the file is parsed, beside the on
 follows the parser's own scopes, so a field, a method or a use outside the declaration keeps its name. (Guarded by
 `PredeclaredNameShadows`, output-compared against `go run`, and `TestPredeclaredShadowsAreRenamedWithTheirUses`.)
 
+The key of a struct literal names a field, so it keeps its name beside a variable named `nil`. The pass runs before the
+types are known, so it reads a literal's type from the syntax: written out, a name the package declares, or, for an element
+whose type is left out, the element type of the literal around it. Where the literal around it has a generic type that the
+package declares, the type arguments stand for that type's parameters: over `type keyedMap[K comparable, V any] map[K]V`,
+the values of `keyedMap[string, keyed]` are read as `keyed`. A key of a map whose key type is not a struct stays the
+variable: `keyedMap[int, string]{nil: "x"}` in the same function is emitted with `{[Δnil] = "x"}`.
+
+```go
+func genericKeys(nil int) string {
+	…
+	byName := keyedMap[string, keyed]{"k": {nil: nil + 2}}
+	…
+}
+```
+
+<!-- source: src/tests/Behavioral/PredeclaredNameShadows/nils.cs.target:88-100 -->
+```csharp
+internal static @string genericKeys(nint Δnil) {
+    …
+    var byName = new keyedMap<@string, keyed>(new map<@string, keyed>{["k"] = new(nil: Δnil + 2)});
+    …
+}
+```
+
+A generic slice or map type that another package declares is not read, and an element there with its type left out
+does not build: see
+[Known issues](../KnownIssues.md#a-field-named-nil-in-a-literal-with-its-type-left-out-inside-a-generic-slice-or-map-does-not-build).
+(Guarded by `PredeclaredNameShadows`'s `genericKeys` and the same unit test.)
+<!-- 2026-12-25 (P3, J301, COORD 20261225T173023Z): at 094c687c2f the element of `list[rec]{ {nil: nil} }` was written
+     `new(Δnil: Δnil)` (CS1739), which 1.26.11.1 had right. -->
+
 ---
 
 [← Maps and Channels](maps-and-channels.md) · [Index](README.md) · [Type Aliasing →](type-aliasing.md)
