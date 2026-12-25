@@ -1,0 +1,182 @@
+package main
+
+import (
+	"fmt"
+	"reflect"
+	"unsafe"
+)
+
+type pointer struct{ p unsafe.Pointer }
+
+func (p pointer) IsNil() bool { return p.p == nil }
+func (p pointer) Apply(f uintptr) pointer {
+	return pointer{p: unsafe.Pointer(uintptr(p.p) + f)}
+}
+func (p pointer) Elem() pointer            { return pointer{p: *(*unsafe.Pointer)(p.p)} }
+func (p pointer) SetPointer(v pointer)     { *(*unsafe.Pointer)(p.p) = v.p }
+func (p pointer) Int32Ptr() **int32        { return (**int32)(p.p) }
+func (p pointer) Uint8Ptr() **uint8        { return (**uint8)(p.p) }
+func (p pointer) StringPtr() **string      { return (**string)(p.p) }
+func (p pointer) Int32Slice() *[]int32     { return (*[]int32)(p.p) }
+func (p pointer) Bytes() *[]byte           { return (*[]byte)(p.p) }
+func (p pointer) PointerSlice() []pointer  { return *(*[]pointer)(p.p) }
+func (p pointer) AppendPointerSlice(v pointer) {
+	*(*[]pointer)(p.p) = append(*(*[]pointer)(p.p), v)
+}
+
+type Enum int32
+type Small uint8
+type Name string
+type Blob []byte
+
+type inner struct {
+	s []int64
+	e *Enum
+}
+
+type msg struct {
+	n    int64
+	ints []int32
+	b    []byte
+	blob Blob
+	str  string
+	name Name
+	msgs []*msg
+	e    *Enum
+	pi   *int32
+	sm   *Small
+	pn   *Name
+	es   []Enum
+	in   inner
+	arr  [2][]int32
+	ae   [2]*Enum
+	m    map[string]int
+	i    any
+}
+
+func try(name string, f func()) {
+	defer func() {
+		if r := recover(); r != nil {
+			fmt.Println(name, "PANIC", r)
+		}
+	}()
+	f()
+}
+
+func off(name string) uintptr {
+	f, _ := reflect.TypeOf(msg{}).FieldByName(name)
+	return f.Offset
+}
+
+func main() {
+	x := &msg{}
+	p := pointer{unsafe.Pointer(x)}
+	y := &msg{ints: []int32{7, 8}, b: []byte{}, blob: Blob{5}, str: "hey", name: "nm", msgs: []*msg{{n: 3}}}
+	y.arr[1] = []int32{4}
+	y.in.s = []int64{6}
+	q := pointer{unsafe.Pointer(y)}
+	for _, n := range []string{"ints", "b", "blob", "str", "name", "msgs", "es", "in", "arr", "m", "e"} {
+		try("nil? "+n, func() { fmt.Println("nil?", n, p.Apply(off(n)).Elem().IsNil(), q.Apply(off(n)).Elem().IsNil()) })
+	}
+	try("arr1", func() {
+		o := off("arr") + unsafe.Sizeof([]int32{})
+		fmt.Println("arr1", p.Apply(o).Elem().IsNil(), *(*int32)(q.Apply(o).Elem().p))
+	})
+	try("data", func() {
+		d := q.Apply(off("ints")).Elem()
+		fmt.Println("data", *(*int32)(d.p), d.p == unsafe.Pointer(&y.ints[0]), *(*int32)(unsafe.Add(d.p, 4)))
+		*(*int32)(d.p) = 70
+		fmt.Println("data", y.ints, *(*byte)(q.Apply(off("str")).Elem().p))
+	})
+	try("slice var", func() {
+		s := []int{1, 2}
+		var z []int
+		fmt.Println("slice var", *(*int)(*(*unsafe.Pointer)(unsafe.Pointer(&s))), *(*unsafe.Pointer)(unsafe.Pointer(&z)) == nil)
+		h := pointer{unsafe.Pointer(&s)}
+		hz := pointer{unsafe.Pointer(&z)}
+		fmt.Println("slice var", *(*int)(h.Elem().p), hz.Elem().IsNil())
+		e := s[:0]
+		he := pointer{unsafe.Pointer(&e)}
+		fmt.Println("slice var", he.Elem().p == unsafe.Pointer(&s[0]))
+	})
+
+	try("enum", func() {
+		vp := p.Apply(off("e")).Int32Ptr()
+		fmt.Println("enum", *vp == nil)
+		*vp = new(int32)
+		**vp = 5
+		fmt.Println("enum", *x.e)
+		*x.e = 6
+		fmt.Println("enum", **vp, *vp == (*int32)(x.e))
+		e := Enum(9)
+		x.e = &e
+		fmt.Println("enum", **p.Apply(off("e")).Int32Ptr())
+		**vp = 10
+		fmt.Println("enum", e)
+		*vp = nil
+		fmt.Println("enum", x.e == nil)
+	})
+	try("int32", func() {
+		vp := p.Apply(off("pi")).Int32Ptr()
+		*vp = new(int32)
+		**vp = 5
+		fmt.Println("int32", *x.pi)
+	})
+	try("small", func() {
+		vp := p.Apply(off("sm")).Uint8Ptr()
+		*vp = new(uint8)
+		**vp = 200
+		fmt.Println("small", *x.sm)
+	})
+	try("name", func() {
+		vp := p.Apply(off("pn")).StringPtr()
+		*vp = new(string)
+		**vp = "abc"
+		fmt.Println("name", *x.pn)
+	})
+	try("nested enum", func() {
+		vp := p.Apply(off("in") + unsafe.Offsetof(x.in.e)).Int32Ptr()
+		*vp = new(int32)
+		**vp = 3
+		fmt.Println("nested enum", *x.in.e)
+	})
+	try("array enum", func() {
+		vp := p.Apply(off("ae") + 8).Int32Ptr()
+		*vp = new(int32)
+		**vp = 4
+		fmt.Println("array enum", *x.ae[1], x.ae[0] == nil)
+	})
+	try("enum var", func() {
+		var e *Enum
+		vp := pointer{unsafe.Pointer(&e)}.Int32Ptr()
+		*vp = new(int32)
+		**vp = 11
+		fmt.Println("enum var", *e)
+		dp := (**int32)(unsafe.Pointer(&e))
+		**dp = 12
+		fmt.Println("enum var", *e)
+	})
+	try("enum slice", func() {
+		sp := p.Apply(off("es")).Int32Slice()
+		*sp = append(*sp, 1, 2)
+		fmt.Println("enum slice", x.es)
+	})
+	try("blob", func() {
+		bp := p.Apply(off("blob")).Bytes()
+		*bp = append(*bp, 1, 2)
+		fmt.Println("blob", x.blob)
+	})
+	try("messages", func() {
+		s := q.Apply(off("msgs")).PointerSlice()
+		fmt.Println("messages", len(s), (*msg)(s[0].p).n)
+		p.Apply(off("msgs")).AppendPointerSlice(pointer{unsafe.Pointer(&msg{n: 21})})
+		fmt.Println("messages", len(x.msgs), x.msgs[0].n)
+	})
+	try("set pointer", func() {
+		e := Enum(33)
+		p.Apply(off("e")).SetPointer(pointer{unsafe.Pointer(&e)})
+		fmt.Println("set pointer", *x.e)
+		p.Apply(off("e")).SetPointer(pointer{})
+		fmt.Println("set pointer", x.e == nil)
+	})
+}

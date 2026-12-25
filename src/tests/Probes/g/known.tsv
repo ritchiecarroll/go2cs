@@ -1,0 +1,51 @@
+# Programs whose result is not `same` at 1e78772c53 (windows/amd64): case, status, why. `silent` marks a wrong answer without a message.
+addresses/ach-k8-embedded-pointer-under-element	no-build	CS0103: the address of a field behind an embedded pointer, in an element of a local array that has no box
+addresses/zapb-inl	refused	GO2CS2013: a shape witness go2cs cannot place
+embedding-and-names/gap-a	refused	an interface method with an unnamed struct or interface among its parameters
+embedding-and-names/gap-b	refused	an interface method with an unnamed struct or interface among its parameters
+embedding-and-names/gap-c	refused	an interface method with an unnamed struct or interface among its parameters
+embedding-and-names/gap-f	refused	an interface method with an unnamed struct or interface among its parameters
+embedding-and-names/note4-chain-pin	no-build	a method promoted through two levels of another package's fields
+embedding-and-names/note4-chain-probe	no-build	a method promoted through two levels of another package's fields
+embedding-and-names/note4-n1k-pairprobe	no-build	GO2CS0003: a method promoted through fields of another package that this one cannot see
+embedding-and-names/note4-n1k-probe	no-build	GO2CS0003: a method promoted through fields of another package that this one cannot see
+embedding-and-names/noteac	differs	silent: reflect.Value.Pointer of a method value; Go gives one address to all of them, go2cs one to each
+embedding-and-names/poscmp-cyc	refused	GO2CS2021: a struct that .NET cannot load
+panics-and-order/fcsem2	differs	debug.Stack: no argument words and no addresses in a frame, and shorter paths
+panics-and-order/review-m2h-probe	differs	cap after append: Go 1.26 begins a slice on the stack, go2cs does so only with -stack-append=on
+pointers/aw-p2	refused	GO2CS2027: a write through (*unsafe.Pointer)(unsafe.Pointer(p)) over a slot it cannot reach is refused
+pointers/aw-p3	refused	GO2CS2027: a write through (*unsafe.Pointer)(unsafe.Pointer(p)) over a slot it cannot reach is refused
+pointers/aw-p4	refused	GO2CS2027: a write through (*unsafe.Pointer)(unsafe.Pointer(p)) over a slot it cannot reach is refused
+pointers/findA-pB	refused	GO2CS2027: a write through (*unsafe.Pointer)(unsafe.Pointer(p)) over a slot it cannot reach is refused
+pointers/findA-pD	differs	refused with a message: native memory read as a Go struct that holds an array
+pointers/findA-pF	differs	refused with a message: go2cs keeps every array in storage of its own, so a [4]byte cannot be laid over part of a longer slice
+pointers/findA-pHd	differs	a pointer rounded down out of an inner field to the struct that holds it: silent in the first line, then refused
+pointers/findA-pI	differs	silent: unsafe.Pointer of an array inside a struct or an array, compared with unsafe.Pointer of its first element
+pointers/findA-pK	differs	refused with a message: go2cs keeps every array in storage of its own, so a struct that holds one has no flat bytes to share
+pointers/findA-pK2	differs	refused with a message: go2cs keeps every array in storage of its own, so a struct that holds one has no flat bytes to share
+pointers/findA-pK3	differs	refused with a message: go2cs keeps every array in storage of its own, so a struct that holds one has no flat bytes to share
+pointers/findA-pL	differs	silent: whether two array pointers of very different length are equal
+pointers/findA-pLost	differs	silent: a store through a *unsafe.Pointer kept in generic code or in reflect into a variable of another pointer type is lost
+pointers/findA-pOA	differs	refused with a message: go2cs keeps every array in storage of its own, so arithmetic from one field to another across an array is refused
+pointers/findA-pP	differs	silent, 4 of 158 lines: equality of array pointers made by unsafe.Add
+pointers/findA-pQ	differs	silent: unsafe.Pointer of an array inside a struct or an array, compared with unsafe.Pointer of its first element
+pointers/findA-pV2	differs	refused with a message: byte offsets into a struct that holds references
+pointers/findA-pW	differs	refused with a message: go2cs keeps every array in storage of its own, so a [4]byte cannot be laid over part of a longer slice
+pointers/findA-pX	differs	refused with a message: the uintptr of a value that holds pointers, converted back
+pointers/findA-pY	differs	a buffer aligned to 64 bytes can move to another alignment when the collector runs
+pointers/findA-pw11	differs	a **int32 over a **Enum in generic code: stores are lost or refused
+pointers/findA-pw12	differs	silent: sync/atomic through a pointer to a pointer of another type, kept in generic code
+pointers/mapnil-IfaceWord	differs	silent: an interface's type word against the word read through a header
+pointers/mapnil-SliceWordStore	refused	GO2CS2027: a write through (*unsafe.Pointer)(unsafe.Pointer(p)) over a slot it cannot reach is refused
+pointers/mapnil-probe	refused	GO2CS2027: a write through (*unsafe.Pointer)(unsafe.Pointer(p)) over a slot it cannot reach is refused
+pointers/mapnil-probe2	differs	refused with a message: a store to a slice's data word alone
+pointers/mapnil-probe3	refused	GO2CS2027: a write through (*unsafe.Pointer)(unsafe.Pointer(p)) over a slot it cannot reach is refused
+pointers/nit-PtrNits	differs	silent: atomics on a struct's first word, and through a function value
+pointers/nit4-PtrNits	refused	GO2CS2027: a write through (*unsafe.Pointer)(unsafe.Pointer(p)) over a slot it cannot reach is refused
+pointers/ptrshapes-wk	differs	silent: a store through the converted pointer when it is held in a variable or handed to a function
+pointers/w12-reach	differs	refused with a message: a slice over a named array behind an unsafe.Pointer
+reflect/cgscout-em2	differs	the name of `type Any interface{}` read from a struct field is `interface {}`
+reflect/cgscout-em3	differs	named empty interfaces and `type Rd2 Rd`, read from a struct field or a type argument, refuse their values; NumMethod of Rd2 is silently 0
+reflect/cgscout-emp	differs	`type N1 T1` and the unnamed struct of the same fields refuse each other in Set; [2]int is written [?]int in a message
+reflect/i9rev-goprobe	differs	refused with a message: reflect.NewAt over a struct that begins with a string, as a shorter struct
+reflect/j198-new-field	differs	reflect.New of a struct field's type, `type Any interface{}`: the new value refuses every value with a message
