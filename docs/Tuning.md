@@ -289,7 +289,9 @@ AOT has no tiers and no dynamic PGO.
 **Leave tiered compilation and dynamic PGO on.** On `win-x64`, a converted benchmark that takes field addresses in a
 hot loop took roughly 40% less time with the defaults than with tiered compilation off, and about as much less than
 with dynamic PGO off. Turning tiering off compiles every method once at full optimization, but without the profile
-that the tiers collect, and the profile is worth more.
+that the tiers collect, and the profile is worth more. A program can also stop at its start then, when a package's `init`
+starts a goroutine and waits for it, as prometheus's does
+([Known issues](KnownIssues.md#package-initialization-outside-the-standard-library)).
 
 <!-- Source: the parity seat #32 amendment's FieldView-jit arms (BOARD, 2026-10-30): win-x64 (G-LAPTOP), 15
      interleaved rounds per arm, inner time medians: default tiering 2,015 ms (D) / 2,109 ms (T);
