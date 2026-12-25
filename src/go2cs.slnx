@@ -2051,6 +2051,8 @@
     <Project Path="tests/Behavioral/SameNamedPackageAliases/b/util/SameNamedPackageAliases.b.util.csproj" />
     <Project Path="tests/Behavioral/SameNamedPackageAliases/c/util/SameNamedPackageAliases.c.util.csproj" />
     <Project Path="tests/Behavioral/SameNamedPackageAliases/flags/SameNamedPackageAliases.flags.csproj" />
+    <Project Path="tests/Behavioral/SameNamedPackageAliases/mk/SameNamedPackageAliases.mk.csproj" />
+    <Project Path="tests/Behavioral/SameNamedPackageAliases/tags/SameNamedPackageAliases.tags.csproj" />
     <Project Path="tests/Behavioral/SameNameWrapperHiddenMethod/SameNameWrapperHiddenMethod.csproj" />
     <Project Path="tests/Behavioral/SameNameWrapperHiddenMethod/embedded/SameNameWrapperHiddenMethod.embedded.csproj" />
     <Project Path="tests/Behavioral/SameNameWrapperHiddenMethod/noop/SameNameWrapperHiddenMethod.noop.csproj" />
