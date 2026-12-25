@@ -459,8 +459,9 @@ two container types equal. Two things follow. A cure is planned for a later rele
   right.
 
 A struct field, and a variable set through a pointer to it, answer as in Go. A nil directional channel has nothing on it
-to ask: one that `reflect` reads from a slice or a map, or that a generic function receives as its `T` and converts to
-`any`, asserts and prints as `chan int`. Workarounds: for reading, ask the value again,
+to ask. One that a generic function receives as its `T` and converts to `any` asserts and prints as `chan int`. One that
+`reflect` reads from a slice, an array or a map, or gets as a func's result, prints as `chan int` too; its interface value
+is equal to a nil channel of any of the three directions, and asserts to each, where Go accepts one. Workarounds: for reading, ask the value again,
 `e = reflect.ValueOf(e.Interface())`, and its type and its answers are Go's. For a result of `MakeFunc`, take the type
 from a declared func, or return the plain `chan int`.
 <!-- 2026-12-21 (C2, claude/c2-chan-direction-literals), replacing i9's 2026-12-20 entry "A channel converted to one direction is
@@ -475,7 +476,10 @@ from a declared func, or return the plain `chan int`.
      44 calls of a matrix of 296 ran in 1.26.11.1 and in Go and panicked in 1.26.12.1-ci.51582481836; all 44 run again.
      Row ReflectCallChanDir. The same day, after COORD's reviewer ran 2,652 units: the type given as (*chan<- int)(nil) or
      TypeFor[chan<- int]() has its direction (ж<T>.NilBoxOfChan), MakeFunc's body gets its arguments in the parameters'
-     directions, and a deep copy through New(v.Type()).Elem().Set(v) runs. MakeFunc's result stays strict for reflect's TestMakeFuncInvalidReturnAssignments. -->
+     directions, and a deep copy through New(v.Type()).Elem().Set(v) runs. MakeFunc's result stays strict for reflect's TestMakeFuncInvalidReturnAssignments.
+     2026-12-25 (P5, J326): since 3e63312cac an interface value compares its channel's direction, so a nil <-chan T that reflect
+     read from an element was unequal to any((<-chan T)(nil)) and did not assert to <-chan T, both right in go2cs 1.26.11.1. It is
+     now a nil channel of a direction that is not known (ChanCargo.Unknown). Row ReflectChanDirection, elements.go. -->
 
 ## <a id="two-array-pointers-of-different-lengths-can-be-equal-in-an-interface"></a>Two array pointers of different lengths can be equal in an interface {#two-array-pointers-of-different-lengths-can-be-equal-in-an-interface}
 

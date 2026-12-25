@@ -149,6 +149,8 @@ internal static partial void main() {
     }));
 
     equalChannels();
+
+    nilElements();
 }
 
 } // end main_package
