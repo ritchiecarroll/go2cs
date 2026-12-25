@@ -31,6 +31,7 @@ commit. With `--known` it prints only what differs from `known.txt`. The program
 | `gafuzz.py <seed> <name> [functions]` | Random generic functions over arrays, 12 for each program, each with four type arguments | seeds 1 to 440 |
 | `memgen.py <seed> <folder>` | Random programs over value copies, addresses and shared storage, without generics; the state is printed after every step | seeds 1 to 260 |
 | `pafuzz.py <seed> <name>` | Random nests of `defer`, `recover` and `panic`; the last panic is uncaught, so its trace is compared too | seeds 1 to 80 |
+| `fsone.py <from> <to>` | An ordinary field named as its STRUCT type, with fields named as the methods that an embed beside it promotes (J311): calls, method values and expressions, by value and pointer, through another package. `REF` set: Go's output too | 1 to 320 |
 | `fnbuild.py <generator> <from> <to>` | An ordinary field named as its type beside embedded types, most of them pointers and some nil; each method says who answers. `fnone.py`: one struct for each program; `fngen.py`: most of them generic; `fnfuzz.py`: eight structs with every kind of call | `fnone.py` 1 to 300, `fngen.py` 1001 to 1160, `fnfuzz.py` 1 to 120 |
 | `embi.py` | Every interface of Go's library embedded in a struct, by value, through a pointer, one struct further up and under a defined type | 182 interfaces |
 | `embs.py` | Every other type of the library with methods, by value and by pointer, with the number of its methods | 652 types |
