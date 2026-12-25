@@ -137,16 +137,20 @@ partial struct Value : IGoDeepEquatable {
         typ_ != nil && typ_ == value.typ_ && ptr == value.ptr && flag == value.flag &&
         addrBox is null && value.addrBox is null && SameWords(this, value));
 
-    // SameWords tells whether two values of one type can be one constant: the same bits, with no pointer followed.
-    // Two slices are so only as nil, and so are two interfaces in a struct.
+    // SameWords tells whether two values of one type can be one constant, or one place read twice: the same bits, with no
+    // pointer followed. v.Field(0) of a struct that is not addressable boxes its slice anew for each call, so two slices are
+    // so as nil or as one window of one array, and two interfaces as nil or as one box.
     private static bool SameWords(Value x, Value y) {
         var kind = x.Kind();
 
         if (kind == String)
             return x.String() == y.String();
 
-        if (kind == Slice || kind == Interface)
-            return x.IsNil() && y.IsNil();
+        if (kind == Slice)
+            return x.IsNil() ? y.IsNil() : !y.IsNil() && x.Pointer() == y.Pointer() && x.Len() == y.Len() && x.Cap() == y.Cap();
+
+        if (kind == Interface)
+            return x.IsNil() ? y.IsNil() : ReferenceEquals(x.live, y.live);
 
         if (kind == Struct) {
             for (nint i = 0; i < x.NumField(); i++) {

@@ -101,4 +101,20 @@ func constants() {
 	fmt.Println("nil slice:", equal(of([]int(nil)), of([]int(nil))), equal(of([]int{1}), of([]int{1})), equal(of([]int(nil)), of([]int{1})))
 	t := reflect.TypeOf(record{})
 	fmt.Println("zero:", equal(reflect.Zero(t), reflect.Zero(t)), equal(reflect.Zero(t), of(record{Tags: []string{"a"}})), equal(of(struct{}{}), of(struct{}{})))
+	places()
+}
+
+// places reads a field twice from one struct, in an interface and behind a pointer: it is one place.
+func places() {
+	of, equal := reflect.ValueOf, reflect.DeepEqual
+	r := record{X: 1, Name: "a", Tags: []string{"a", "b"}, Any: []int{1}}
+	other := record{X: 1, Name: "a", Tags: []string{"a", "b"}, Any: []int{1}}
+	v, w, slot := of(r), of(other), of(&r).Elem()
+	for i := range v.NumField() {
+		fmt.Print(equal(v.Field(i), v.Field(i)), equal(slot.Field(i), slot.Field(i)), equal(v.Field(i), slot.Field(i)), " ")
+	}
+	fmt.Println()
+	fmt.Println("one place:", equal([]reflect.Value{v.Field(2), v.Field(3)}, []reflect.Value{v.Field(2), v.Field(3)}), equal(v.Field(2), w.Field(2)), equal(v.Field(3), w.Field(3)), equal(v.Field(2), v.Field(2).Slice(0, 1)))
+	rows := of([][]int{{1}, {1}})
+	fmt.Println("rows:", equal(rows.Index(0), rows.Index(0)), equal(rows.Index(0), rows.Index(1)))
 }

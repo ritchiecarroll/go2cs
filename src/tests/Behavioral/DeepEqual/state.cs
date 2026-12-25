@@ -110,6 +110,22 @@ internal static partial void constants() {
     fmt.Println("nil slice:", equal(of(slice<nint>(default)), of(slice<nint>(default))), equal(of(slice<nint>([1])), of(slice<nint>([1]))), equal(of(slice<nint>(default)), of(slice<nint>([1]))));
     var t = reflect.TypeOf(new Δrecord());
     fmt.Println("zero:", equal(reflect.Zero(t), reflect.Zero(t)), equal(reflect.Zero(t), of(new Δrecord(Tags: ["a"]))), equal(of(new EmptyStruct()), of(new EmptyStruct())));
+    places();
+}
+
+internal static void places() {
+    var of = reflect.ValueOf;
+    var equal = reflect.DeepEqual;
+    ref var r = ref heap<Δrecord>(new Δrecord(X: 1, Name: "a", Tags: ["a", "b"], Any: slice<nint>([1])), out var Ꮡr);
+    var other = new Δrecord(X: 1, Name: "a", Tags: ["a", "b"], Any: slice<nint>([1]));
+    var (v, w, slot) = (of(r), of(other), of(Ꮡr).Elem());
+    foreach (var i in range(v.NumField())) {
+        fmt.Print(equal(v.Field(i), v.Field(i)), equal(slot.Field(i), slot.Field(i)), equal(v.Field(i), slot.Field(i)), " ");
+    }
+    fmt.Println();
+    fmt.Println("one place:", equal(slice<reflect.Value>([v.Field(2), v.Field(3)]), slice<reflect.Value>([v.Field(2), v.Field(3)])), equal(v.Field(2), w.Field(2)), equal(v.Field(3), w.Field(3)), equal(v.Field(2), v.Field(2).Slice(0, 1)));
+    var rows = of(slice<slice<nint>>([[1], [1]]));
+    fmt.Println("rows:", equal(rows.Index(0), rows.Index(0)), equal(rows.Index(0), rows.Index(1)));
 }
 
 } // end main_package
