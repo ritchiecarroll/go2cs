@@ -371,6 +371,10 @@ private static bool deepValueEqualBoxed(Value v1, Value v2, ref visitSet visited
     if (kind == Complex64 || kind == Complex128) {
         return v1.Complex() == v2.Complex();
     }
+    if (kind == Chan) {
+        // Go compares the two as interface values here. Their types are equal already, so what is left is the identity.
+        return v1.Pointer() == v2.Pointer();
+    }
     { /* default: */
         // Can't do better than this: normal equality suffices.
         return AreEqual(valueInterface(v1, false), valueInterface(v2, false));
