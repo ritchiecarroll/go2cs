@@ -27,7 +27,7 @@ newer one has wrong. Pointers and paths are masked before a comparison.
 | `matrix/gen2.py` | what shares a name (types, parameters, fields, packages, letter case) x what it declares x its use | `n1` = `loc2,locpkg,loc3,locrec,tptype,tpfield,tpmeth,tppkg,fldtype,fldpkg,fldmeth,case,casefld,casem,case2,pkg3,pkgty,gentwo,locgen,shadow,closure,ifacem` |
 | `matrix/gen3.py` | container x element x how the type is declared x how the value is reached x every built-in form | `t1` = `sl`, `t2` = `ar`, `t3` = `mp,ch`, `t4` = `st,nm,pt,pa,ps` |
 | `calls/` | `defer` and `go` with 15 to 20 arguments for every kind of callee; a func type in every place of a method set | print or write one program |
-| `programs/` | the hand-written cases, below | 143 programs |
+| `programs/` | the hand-written cases, below | 141 programs |
 
 The first seeds of a generator were run on earlier texts of it, so a seed names the same program only with the text here.
 
@@ -43,7 +43,22 @@ The first seeds of a generator were run on earlier texts of it, so a seed names 
 
 ## What is known to differ, and why
 
-The list of programs that differ at the release commit follows with the run of all of them.
+All 141 programs at the release commit 1e78772c53, linux x64, 25 December: 86 print what Go prints (`functypes/mfn` has one line whose place is free). The others:
+
+| Why | Programs |
+|--|--|
+| A func type loses lengths and directions (J176, J154, J207) | `dcl fch ft functypes functypes2 hashfn2 jg1 ki reg rfi rfi2 rg2 rg3 rg4 rg5 rg6 rg7 sof vm`, `cht jl mvchan`, `gp4 grk grp`, `jk jv jw jx jy jz`, `dg dg3` |
+| `reflect` accepts a one-way channel where Go stops, or a channel's direction is not carried | `cdr cf mfr jr1 nz` |
+| An array length is not carried through a type parameter | `h0 jj ju st3` |
+| An empty array of arrays has no length (J252; cured on `claude/c1-jan-empty-array-length`) | `zl zlen` |
+| A nil value of a defined variadic func type cannot be taken out of an interface: `any(m).(M)` stops with an InvalidCastException | `jb variadicnil` |
+| `reflect` cannot slice an array of a type over a named array | `ji` |
+| Bytes seen through `*(*[]byte)(unsafe.Pointer(&runes))` | `runes` |
+| Does not build: type arguments that C# cannot infer from a defined channel or slice | `jf jd` |
+| Does not build: conversions of type parameters and of unnamed structs between packages | `fa8 anonpk nl3 pm` |
+| Assembly without Go text in a module (`cpuid`) | `okm` |
+
+Every program that 1.26.11.1 has more lines right in is in the first two rows or `zlen`; COORD ruled on them on 24 and 25 December.
 
 Open cases for January, old in 1.26.11.1 too unless said otherwise:
 
@@ -51,7 +66,6 @@ Open cases for January, old in 1.26.11.1 too unless said otherwise:
   J207). The signature must belong to the interface value, the slot or the type, not to the delegate: a literal that
   captures nothing is one object for `mk[[2]int]()` and `mk[[3]int]()`. A value made from such a parameter stops with "the
   length of [?]int is not known"; 1.26.11.1 answered some of these.
-- `[2]Z` with `type Z [0][2]rune` has no length (`arrays/zl`).
 - `reflect.TypeFor[[][2]E]()` with a named array `E` prints `[][?]main.E` (`arrays/st3`).
 - `reflect` accepts a one-way channel where Go stops (`channels/cdr`, `channels/cf`); Known issues names it.
 - A variadic method of a value type as a func variable, `var f func(byte, ...any) int = v.M`, does not build (CS1113).
