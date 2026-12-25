@@ -1,0 +1,6 @@
+github.com/aws/aws-sdk-go-v2 v1.51.1 h1:o3MZY/n+xd3EEGbe2gWho624rrtmNHIVAvWd6Mw0tvU=
+github.com/aws/aws-sdk-go-v2 v1.51.1/go.mod h1:ILWYzcI7WQOf7NlSivEDCPFAwKC/hQe0p/OxP0rNDvM=
+github.com/aws/aws-sdk-go-v2/feature/ec2/imds v1.20.16 h1:M1gO03xPm7Z4wgpFEO9gPcAuCLrCtWFQtJw+92y9AO4=
+github.com/aws/aws-sdk-go-v2/feature/ec2/imds v1.20.16/go.mod h1:eNmWP5ICifC4D3pKjTETGuBLnC30+8dNbvGUvTDihus=
+github.com/aws/smithy-go v1.31.2 h1:jJrhCt04FIToGIgaGlXMXSyT1i0UZ5jYTrQ561hCm9Y=
+github.com/aws/smithy-go v1.31.2/go.mod h1:ETKfyR6YQKD5kMM7NCLBFaL1TuQ+X9hLTHdy8IM7JTg=

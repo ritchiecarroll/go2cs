@@ -1,0 +1,23 @@
+package main
+
+import "fmt"
+
+var c = make(chan string, 4)
+
+type a[V any] struct{ v V }
+
+func (r *a[V]) get() V {
+	c <- "a"
+	return r.v
+}
+
+type o struct {
+	n int
+	a[int]
+}
+
+func main() {
+	x := o{9, a[int]{1}}
+	go x.get()
+	fmt.Println(<-c)
+}
