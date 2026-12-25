@@ -1,0 +1,13 @@
+held ptr
+held ptr, offset
+held value
+held value arg
+held defined
+held range ptr
+array window ptr
+held int8 of array ptr
+my window ptr
+held compare
+held to struct bytes
+zero length ptr
+one element ptr

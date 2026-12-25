@@ -1,0 +1,8 @@
+typefor
+value
+arrayof
+slicevalue
+typefor	zero
+value	zero
+arrayof	zero
+slicevalue	zero
