@@ -38,7 +38,9 @@ public class ValueEmbedBesideInterfaceFieldTests
         """;
 
     // `local` keeps the value embed in this package; `foreign` takes it from another package, whose methods the
-    // implementation calls as package-class statics. `own` declares Write itself, which wins over both embeds.
+    // implementation calls as package-class statics. `own` declares Write itself, which wins over both embeds. `named` has
+    // an ORDINARY field named as its interface type beside the value embed that supplies the member; `below` embeds it, and
+    // `two` has a second value embed.
     private const string Source =
         """
         using go;
@@ -46,6 +48,10 @@ public class ValueEmbedBesideInterfaceFieldTests
         [assembly: GoImplement<go.main_package.local, go.main_package.Both>]
         [assembly: GoImplement<go.main_package.foreign, go.main_package.Both>]
         [assembly: GoImplement<go.main_package.own, go.main_package.Both>]
+        [assembly: GoImplement<go.main_package.named, go.main_package.Converter>]
+        [assembly: GoImplement<go.main_package.named, go.main_package.Converter>(Pointer = true)]
+        [assembly: GoImplement<go.main_package.below, go.main_package.Converter>(Pointer = true)]
+        [assembly: GoImplement<go.main_package.two, go.main_package.Converter>(Pointer = true)]
 
         namespace go.other
         {
@@ -90,6 +96,24 @@ public class ValueEmbedBesideInterfaceFieldTests
                 }
 
                 public static string Write(this own _) => "own";
+
+                public partial struct named
+                {
+                    /*embed*/ internal convertFailer convertFailer;
+                    public Converter Converter;
+                }
+
+                public partial struct below
+                {
+                    /*embed*/ internal named named;
+                }
+
+                public partial struct two
+                {
+                    /*embed*/ internal convertFailer convertFailer;
+                    /*embed*/ internal own own;
+                    public Converter Converter;
+                }
             }
         }
         """;
@@ -114,6 +138,9 @@ public class ValueEmbedBesideInterfaceFieldTests
             .SelectMany(generator => generator.GeneratedSources)
             .ToDictionary(source => source.HintName, source => source.SourceText.ToString());
     }
+
+    private static string PointerImplementation(Dictionary<string, string> sources, string structName) =>
+        sources.Single(entry => entry.Key.Contains($"_package.{structName}-") && entry.Key.EndsWith("-ptr.g.cs")).Value;
 
     private static string ValueImplementation(Dictionary<string, string> sources, string structName)
     {
@@ -156,6 +183,25 @@ public class ValueEmbedBesideInterfaceFieldTests
         StringAssert.Contains(implementation, "Writer.Write() => this.Write();", "the struct's own Write is at depth 0");
         StringAssert.Contains(implementation, "Converter.Convert() => this.convertFailer.Convert();");
     }
+
+    // Go: `type named struct { convertFailer; Converter Converter }` promotes Convert from convertFailer alone.
+    [TestMethod]
+    public void AnOrdinaryFieldNamedAsItsInterfaceTypeSuppliesNothing()
+    {
+        string implementation = ValueImplementation(RunImplementGenerator(), "named");
+
+        StringAssert.Contains(implementation, "Converter.Convert() => this.convertFailer.Convert();");
+        Assert.IsFalse(implementation.Contains("this.Converter."), "the field is not embedded: " + implementation);
+    }
+
+    // By pointer the adapter asks for the interface fields after its first pass over the value embeds, and once more at
+    // each level below: neither may take the ordinary field. `two` calls the Convert that TypeGenerator promotes.
+    [TestMethod]
+    [DataRow("named", "m_box.of(named.ᏑconvertFailer).Value.Convert();")]
+    [DataRow("below", "m_box.of(below.Ꮡnamed).of(named.ᏑconvertFailer).Value.Convert();")]
+    [DataRow("two", "m_box.Convert();")]
+    public void AnOrdinaryFieldNamedAsItsInterfaceTypeSuppliesNothingByPointer(string structName, string call) =>
+        StringAssert.Contains(PointerImplementation(RunImplementGenerator(), structName), $"Converter.Convert() => {call}");
 
     // A forwarding member is a frame Go does not have (Go reaches the method through the itab's wrapper, which its
     // tracebacks and runtime.Callers elide), so it carries StackTraceHidden, the mark golib's frame walk skips: a
