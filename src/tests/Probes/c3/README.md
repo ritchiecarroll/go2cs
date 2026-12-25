@@ -30,6 +30,7 @@ commit. With `--known` it prints only what differs from `known.txt`. The program
 | `copymp.py` | `[P ~[2]int]`, a type parameter that is an array: one statement that reads and writes, named results, recovered panics | 826 cases |
 | `gafuzz.py <seed> <name> [functions]` | Random generic functions over arrays, 12 for each program, each with four type arguments | seeds 1 to 440 |
 | `memgen.py <seed> <folder>` | Random programs over value copies, addresses and shared storage, without generics; the state is printed after every step | seeds 1 to 260 |
+| `pafuzz.py <seed> <name>` | Random nests of `defer`, `recover` and `panic`; the last panic is uncaught, so its trace is compared too | seeds 1 to 80 |
 | `embi.py` | Every interface of Go's library embedded in a struct, by value, through a pointer, one struct further up and under a defined type | 182 interfaces |
 | `embs.py` | Every other type of the library with methods, by value and by pointer, with the number of its methods | 652 types |
 
@@ -55,6 +56,9 @@ issues). `embs1`, `embs5` and `embs10` do not build: a type of `runtime/cgo` as 
 One program of five of `memgen.py` differs, always for one reason: it calls `swap[T any]` or a generic `Set` on an array of which an
 element's address was taken before (Known issues, "A generic function that stores an array leaves an earlier slice of it on the old
 values"). With the two written out as plain statements, 40 of 40 such programs were Go's.
+
+Every program of `pafuzz.py` is `ERRTEXT` in `run.py`: the output is Go's, and the trace of the uncaught panic has no argument values
+and ends at the first function that has a `defer`, as in 1.26.11.1.
 
 ## Hand-written programs
 
