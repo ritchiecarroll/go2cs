@@ -4031,8 +4031,10 @@ fmt.Println(reflect.TypeOf(a) == reflect.TypeOf(b)) // Go: true    go2cs: false
 go2cs 1.26.11.1 answered true here: it knew the length in neither type, and so it also answered true for `*[3]string` and
 `*[4]string`.
 
-**`reflect.DeepEqual` is right for these values**: a length that one side does not know is no difference. So it is also true for
-two values of different types, such as a nil `chan [3]int` and a nil `chan [4]int`, where the length of one is not known.
+**`reflect.DeepEqual` is right for two of these values of one type**: a length that one side does not know is no difference. So
+it is also true where the two types differ in that length only, `*[3]string` and `*[4]string`, and both values are nil or
+empty: a pointer, a slice, a map, a channel, or a slice of nil pointers. Go says false, and so did go2cs 1.26.11.1 for part of
+them. Where the lengths are known, and for arrays with elements, it compares them as Go does.
 
 **Cause.** As in the entry above, a C# type does not say an array's length. A type takes it from a live array or from the
 place in the program that made it, and these values have neither. The type prints with a `?` for the length.
@@ -4043,7 +4045,9 @@ accepts the value too, but it also accepts it as a `*[4]string`. A slice that is
 <!-- 2026-12-25, P6 (J335). Found with random programs: 40 and 60 ways to make a value of a random type, compared with ==, as
      map[any] keys, by DeepEqual, type switch, assertion and TypeOf, beside go run on go1.26.12 and the published 1.26.11.1,
      linux-x64. DeepEqual was false too until the same change (sameType in src/core/reflect/deepequal_impl.cs); guard: the
-     behavioral row DeepEqual, lengths.go. The symptoms and each workaround were run there and with 1.26.11.1. For the array,
+     behavioral row DeepEqual, lengths.go. Its price, from the A reviewer's 50 lines: 22 pairs of one type repaired, and the
+     same 22 with another length true as well; 1.26.11.1 answered false for both in 13 of them and true for both in 7.
+     The symptoms and each workaround were run there and with 1.26.11.1. For the array,
      the length comes from the first element alone: ArrayDimsOfValue, src/core/golib/GoReflect.TypeLayout.cs. -->
 
 ## <a id="a-same-type-array-view-of-a-struct-field-has-three-limits"></a>A same-type array view of a struct field has two limits {#a-same-type-array-view-of-a-struct-field-has-three-limits}
