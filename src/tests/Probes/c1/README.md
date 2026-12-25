@@ -27,7 +27,7 @@ newer one has wrong. Pointers and paths are masked before a comparison.
 | `matrix/gen2.py` | what shares a name (types, parameters, fields, packages, letter case) x what it declares x its use | `n1` = `loc2,locpkg,loc3,locrec,tptype,tpfield,tpmeth,tppkg,fldtype,fldpkg,fldmeth,case,casefld,casem,case2,pkg3,pkgty,gentwo,locgen,shadow,closure,ifacem` |
 | `matrix/gen3.py` | container x element x how the type is declared x how the value is reached x every built-in form | `t1` = `sl`, `t2` = `ar`, `t3` = `mp,ch`, `t4` = `st,nm,pt,pa,ps` |
 | `calls/` | `defer` and `go` with 15 to 20 arguments for every kind of callee; a func type in every place of a method set | print or write one program |
-| `programs/` | the hand-written cases, below | 141 programs |
+| `programs/` | the hand-written cases, below | 143 programs |
 
 The first seeds of a generator were run on earlier texts of it, so a seed names the same program only with the text here.
 
@@ -43,14 +43,14 @@ The first seeds of a generator were run on earlier texts of it, so a seed names 
 
 ## What is known to differ, and why
 
-All 141 programs at the release commit 1e78772c53, linux x64, 25 December: 86 print what Go prints (`functypes/mfn` has one line whose place is free). The others:
+All 143 programs at the release commit 1e78772c53, linux x64, 25 December: 87 print what Go prints (`functypes/mfn` has one line whose place is free). The others:
 
 | Why | Programs |
 |--|--|
 | A func type loses lengths and directions (J176, J154, J207) | `dcl fch ft functypes functypes2 hashfn2 jg1 ki reg rfi rfi2 rg2 rg3 rg4 rg5 rg6 rg7 sof vm`, `cht jl mvchan`, `gp4 grk grp`, `jk jv jw jx jy jz`, `dg dg3` |
 | `reflect` accepts a one-way channel where Go stops, or a channel's direction is not carried | `cdr cf mfr jr1 nz` |
 | An array length is not carried through a type parameter | `h0 jj ju st3` |
-| An empty array of arrays has no length (J252; cured on `claude/c1-jan-empty-array-length`) | `zl zlen` |
+| An empty array of arrays has no length (J252; the cure on `claude/c1-jan-empty-array-length` needs `claude/p5-empty-level-stamp` with it: alone it stops every VALUE of `type D [0][2]int`, which `zd` shows) | `zl zlen z2` |
 | A nil value of a defined variadic func type cannot be taken out of an interface: `any(m).(M)` stops with an InvalidCastException | `jb variadicnil` |
 | `reflect` cannot slice an array of a type over a named array | `ji` |
 | Bytes seen through `*(*[]byte)(unsafe.Pointer(&runes))` | `runes` |
