@@ -4050,6 +4050,45 @@ to `any` itself rather than through a type parameter. To send a nil slice of arr
      declares a defined type over a named pointer-to-array, so it is disclosed rather than cured. Pin:
      TestDefinedTypeOverNamedPointerToArrayCarriesNoDims (a planted stamp in visitIdent turns it red). -->
 
+## <a id="two-reflecttype-values-of-one-go-type-differ-where-one-does-not-know-an-arrays-length"></a>Two `reflect.Type` values of one Go type differ where one does not know an array's length {#two-reflecttype-values-of-one-go-type-differ-where-one-does-not-know-an-arrays-length}
+
+**Symptom.** `reflect.TypeOf(v) == want` is false, `AssignableTo` is false, and a `map[reflect.Type]…` has no entry, with no
+error, where `v` is one of these:
+
+- a nil pointer, map or channel with an unnamed array in its type (`*[3]string`) that `reflect` read out of a slice or a map;
+  a pointer or a channel also out of a struct field;
+- any nil value with such a type, a slice `[][3]int` too, that a generic function of your own turned into an `any`;
+- an array of pointers to unnamed arrays whose first element is nil.
+
+```go
+type Row struct{ Name *[3]string }
+
+v := reflect.ValueOf(Row{}).Field(0).Interface()
+fmt.Println(reflect.TypeOf(v), reflect.TypeOf(v) == reflect.TypeFor[*[3]string]())
+// Go: *[3]string true    go2cs: *[?]string false
+
+a, b := [2]*[3]string{}, [2]*[3]string{new([3]string)}
+fmt.Println(reflect.TypeOf(a) == reflect.TypeOf(b)) // Go: true    go2cs: false
+```
+
+go2cs 1.26.11.1 answered true here: it knew the length in neither type, and so it also answered true for `*[3]string` and
+`*[4]string`.
+
+**`reflect.DeepEqual` is right for these values**: a length that one side does not know is no difference. So it is also true for
+two values of different types, such as a nil `chan [3]int` and a nil `chan [4]int`, where the length of one is not known.
+
+**Cause.** As in the entry above, a C# type does not say an array's length. A type takes it from a live array or from the
+place in the program that made it, and these values have neither. The type prints with a `?` for the length.
+
+**Workaround.** Ask for the declared type and not for the type of the value: `reflect.ValueOf(r).Field(0).Type()` in place of
+`reflect.TypeOf(v)`, and `reflect.TypeFor[[2]*[3]string]()` for the array. A type assertion or a type switch, `v.(*[3]string)`,
+accepts the value too, but it also accepts it as a `*[4]string`. A slice that is not nil, `[][3]int{}`, has its type everywhere.
+<!-- 2026-12-25, P6 (J335). Found with random programs: 40 and 60 ways to make a value of a random type, compared with ==, as
+     map[any] keys, by DeepEqual, type switch, assertion and TypeOf, beside go run on go1.26.12 and the published 1.26.11.1,
+     linux-x64. DeepEqual was false too until the same change (sameType in src/core/reflect/deepequal_impl.cs); guard: the
+     behavioral row DeepEqual, lengths.go. The symptoms and each workaround were run there and with 1.26.11.1. For the array,
+     the length comes from the first element alone: ArrayDimsOfValue, src/core/golib/GoReflect.TypeLayout.cs. -->
+
 ## <a id="a-same-type-array-view-of-a-struct-field-has-three-limits"></a>A same-type array view of a struct field has two limits {#a-same-type-array-view-of-a-struct-field-has-three-limits}
 
 Reading struct fields as an array of their own type, `(*[2]int)(unsafe.Pointer(&p.A))` for a
