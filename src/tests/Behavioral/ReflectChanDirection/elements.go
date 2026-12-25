@@ -70,4 +70,29 @@ func nilElements() {
 	fmt.Println("set:", x == any((<-chan int)(c)), x == any(c), one, two)
 	plain := reflect.ValueOf([]chan int{nil, c})
 	fmt.Println("two-way:", plain.Index(0).Interface() == any((chan int)(nil)), plain.Index(1).Interface() == any(c), plain.Index(1).Interface() == any((<-chan int)(c)))
+	oneChannelTwoWays(c)
+}
+
+// oneChannelTwoWays reads one channel in different ways: the reflect.Values are equal, as Go's are.
+func oneChannelTwoWays(c chan int) {
+	direct := reflect.ValueOf(c)
+	named := map[string]chan int{"c": c, "nil": nil}
+	cs := make(chan chan int, 1)
+	cs <- c
+	received, _ := reflect.ValueOf(cs).Recv()
+	slot := struct{ C chan int }{c}
+	ways := []reflect.Value{
+		reflect.ValueOf(named).MapIndex(reflect.ValueOf("c")),
+		reflect.ValueOf(map[chan int]int{c: 1}).MapKeys()[0],
+		reflect.ValueOf(func() chan int { return c }).Call(nil)[0],
+		received,
+	}
+	set := map[reflect.Value]bool{direct: true}
+	for _, v := range ways {
+		fmt.Print(v == direct, " ", any(v) == any(direct), " ", reflect.DeepEqual(v, direct), " ", set[v], "; ")
+	}
+	fmt.Println()
+	field := reflect.ValueOf(&slot).Elem().Field(0)
+	fmt.Println("one slot:", field == reflect.ValueOf(&slot.C).Elem(), reflect.DeepEqual(field, reflect.ValueOf(&slot.C).Elem()))
+	fmt.Println("nil:", reflect.ValueOf(named).MapIndex(reflect.ValueOf("nil")) == reflect.ValueOf((chan int)(nil)), direct == reflect.ValueOf(make(chan int)))
 }

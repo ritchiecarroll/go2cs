@@ -124,7 +124,7 @@ partial struct Value : IGoDeepEquatable {
     // staticuint64s table, so reflect.ValueOf(5) == reflect.ValueOf(5) is true in Go; two managed
     // boxings are two identities, so it is false here. No measured consumer.
     public bool Equals(Value other) =>
-        typ_ == other.typ_ && ptr == other.ptr && flag == other.flag &&
+        typ_ == other.typ_ && ptr == other.ptr && GoFlag == other.GoFlag &&
         Equals(addrBox, other.addrBox) &&
         (addrBox is not null || ReferenceEquals(Identity, other.Identity) || (PointerShapedDatum && Equals(boxed, other.boxed)));
 
@@ -134,7 +134,7 @@ partial struct Value : IGoDeepEquatable {
     // are equal here. Stated limitation: they are not in Go when each was computed, as in ValueOf(n) == ValueOf(n)
     // for an int n of 300.
     bool IGoDeepEquatable.GoDeepEquals(object other) => other is Value value && (Equals(value) ||
-        typ_ != nil && typ_ == value.typ_ && ptr == value.ptr && flag == value.flag &&
+        typ_ != nil && typ_ == value.typ_ && ptr == value.ptr && GoFlag == value.GoFlag &&
         addrBox is null && value.addrBox is null && SameWords(this, value));
 
     // SameWords tells whether two values of one type can be one constant, or one place read twice: the same bits, with no
@@ -173,10 +173,14 @@ partial struct Value : IGoDeepEquatable {
         return Equals(x.live, y.live);
     }
 
+    // The flag as Go has it. flagChanDirUnknown is the bridge's own note, and the way a Value was read decides on it: without
+    // the mask reflect.ValueOf(m).MapIndex(k) == reflect.ValueOf(m[k]) was false for a map of channels.
+    private uintptr GoFlag => (uintptr)flag & ~(uintptr)flagChanDirUnknown;
+
     public override int GetHashCode() => global::go.golib.HashCode.Combine(
         typ_,
         ptr,
-        flag,
+        GoFlag,
         addrBox?.GetHashCode() ?? 0,
         addrBox is not null ? 0 : PointerShapedDatum ? boxed?.GetHashCode() ?? 0 : System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(Identity));
 

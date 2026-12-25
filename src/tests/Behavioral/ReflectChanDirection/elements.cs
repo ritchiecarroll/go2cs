@@ -71,6 +71,42 @@ internal static void nilElements() {
     fmt.Println("set:", AreEqual(x, ((any)c.AsRecvOnly())), AreEqual(x, ((any)c)), one, two);
     var plain = reflect.ValueOf(slice<channel<nint>>([default, c]));
     fmt.Println("two-way:", AreEqual(plain.Index(0).Interface(), ((any)(channel<nint>)(default))), AreEqual(plain.Index(1).Interface(), ((any)c)), AreEqual(plain.Index(1).Interface(), ((any)c.AsRecvOnly())));
+    oneChannelTwoWays(c);
+}
+
+internal partial struct oneChannelTwoWays_slot /*dyn*/ {
+    public channel<nint> C;
+}
+
+internal static void oneChannelTwoWays(channel<nint> c) {
+    var direct = reflect.ValueOf(c);
+    var named = new map<@string, channel<nint>>{["c"] = c, ["nil"] = default};
+    var cs = new channel<channel<nint>>(1);
+    cs.ᐸꟷ(c);
+    var (received, _) = reflect.ValueOf(cs).Recv();
+    ref var slot = ref heap<oneChannelTwoWays_slot>(new oneChannelTwoWays_slot(c), out var Ꮡslot);
+    var evalᴛ1 = reflect.ValueOf(named);
+    var evalᴛ2 = reflect.ValueOf("c");
+    var evalᴛ3 = evalᴛ1.MapIndex(evalᴛ2);
+    var evalᴛ4 = reflect.ValueOf(new map<channel<nint>, nint>{[c] = 1});
+    var evalᴛ5 = evalᴛ4.MapKeys();
+    var cʗ1 = c;
+    var evalᴛ6 = reflect.ValueOf([GoFunc("oneChannelTwoWays.func1")] channel<nint> () => cʗ1);
+    var evalᴛ7 = evalᴛ6.Call(default);
+    var ways = slice<reflect.Value>([
+        evalᴛ3,
+        evalᴛ5[0],
+        evalᴛ7[0],
+        received
+    ]);
+    var set = new map<reflect.Value, bool>{[direct] = true};
+    foreach (var (_, v) in range(ways)) {
+        fmt.Print(v == direct, " ", AreEqual(((any)v), ((any)direct)), " ", reflect.DeepEqual(v, direct), " ", set[v], "; ");
+    }
+    fmt.Println();
+    var field = reflect.ValueOf(Ꮡslot).Elem().Field(0);
+    fmt.Println("one slot:", field == reflect.ValueOf(Ꮡslot.of(oneChannelTwoWays_slot.ᏑC)).Elem(), reflect.DeepEqual(field, reflect.ValueOf(Ꮡslot.of(oneChannelTwoWays_slot.ᏑC)).Elem()));
+    fmt.Println("nil:", reflect.ValueOf(named).MapIndex(reflect.ValueOf("nil")) == reflect.ValueOf((channel<nint>)(default)), direct == reflect.ValueOf(new channel<nint>(0)));
 }
 
 } // end main_package
