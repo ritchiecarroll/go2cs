@@ -746,6 +746,31 @@ array outside the struct, and the struct no longer has the layout of the bytes.
 `unsafe.Slice((*windows.LUIDAndAttributes)(unsafe.Pointer(&b[4])), n)` for the elements.
 <!-- 2026-12-22, P4's census; measured with a copy of the x/sys types at cb4422509e and 4b93b6807c, the same at both. -->
 
+## <a id="a-pointer-variable-that-a-windows-call-fills-with-an-address-cannot-be-read"></a>A pointer variable that a Windows call fills with an address cannot be read {#a-pointer-variable-that-a-windows-call-fills-with-an-address-cannot-be-read}
+
+**Symptom.** Some Windows functions return a structure by storing its address in a variable of yours. With that variable a Go
+pointer, `var p *T` and `uintptr(unsafe.Pointer(&p))` as the argument, the call succeeds, but afterwards `p != nil` can be false,
+and reading `p.Field` ends the program: a nil dereference, or **the .NET runtime's `Fatal error. System.AccessViolationException`,
+which `recover` does not catch**. `github.com/danieljoos/wincred`, which `zalando/go-keyring` and the GitHub command line use to
+read a stored sign-in, does this. go2cs 1.26.11.1 does the same.
+
+**Cause.** A Go pointer is a .NET object in converted code, and Windows stores a plain address over the reference to it.
+
+**Workaround.** Receive the address in a `uintptr` and convert it after the call:
+
+```go
+var addr uintptr
+r, _, _ := syscall.SyscallN(proc.Addr(), uintptr(unsafe.Pointer(name)), uintptr(unsafe.Pointer(&addr)))
+p := (*T)(unsafe.Pointer(addr))
+```
+
+`T` must hold no Go pointers, or the first read panics with `cannot read native memory as`. Declare those fields as `uintptr`
+too, and convert each where you read it: `(*uint16)(unsafe.Pointer(p.Name))`.
+<!-- 2026-12-25 (H, January): gh 2.100.0's `auth token` (wincred v1.2.3, sysCredRead) and three programs over
+     ConvertStringSidToSidW (plain fields) and NetWkstaGetInfo level 100 (two pointer fields), windows/amd64, packages of
+     1e78772c53 and of 1.26.11.1, equal in both: the pointer variable fails in both forms, the uintptr with a plain T and the
+     uintptr with uintptr fields equal go run, the uintptr with a pointer-holding T is refused by name. -->
+
 ## <a id="unsafe-slice-outside-a-slice-or-array-of-its-element-type-is-refused-for-some-elements"></a>`unsafe.Slice` outside a slice or array of its element type is refused for some elements {#unsafe-slice-outside-a-slice-or-array-of-its-element-type-is-refused-for-some-elements}
 
 `unsafe.Slice(p, n)` with `n` above zero panics by name in six cases. Go returns a slice that shares the memory.
@@ -3417,6 +3442,42 @@ and `array<byte>`.
 <!-- 2026-12-24, C1, COORD's order of 12:46Z. Measured at 4fa527aad2 (CS1503, CS0030) and with the published 1.26.11.1
      (CS1955, CS0030), linux-x64; the workaround beside go run on go1.26.12, for a named and an unnamed array. -->
 
+## <a id="a-variable-of-an-array-alias-that-is-addressed-or-used-in-a-function-literal-has-length-0"></a>A variable of an array alias that is addressed, or used in a function literal, has length 0 {#a-variable-of-an-array-alias-that-is-addressed-or-used-in-a-function-literal-has-length-0}
+
+**Symptom.** With an alias of an array type (`type vec = [4]int`, with the `=`), a local `var v vec` has no elements when
+the function takes its address (`&v`, `&v[i]`) or uses it in a function literal. **Nothing reports it**: `v` prints as `[]`,
+compares unequal to `vec{}`, a `range` over it runs no pass, `copy(v[:], b)` copies nothing, and `v = vec{1, 2, 3, 4}` inside
+the literal is lost. Reading or writing an element panics with `index out of range [1] with length 0`.
+
+```go
+type vec = [4]int
+
+func set(p *vec) { p[1] = 5 }
+
+func main() {
+	var v vec
+	set(&v) // panics; in Go, v is [0 5 0 0]
+}
+```
+
+A named result `(v vec)` whose address is taken has it too, and so has an alias of another package or an alias of such an
+alias. go2cs 1.26.11.1 does the same.
+
+These are right: a package variable, a struct's field, an element, `new(vec)`, a parameter, a local that is neither addressed
+nor used in a function literal, and a defined type (`type vec [4]int`, without the `=`).
+
+**Cause.** A variable that is addressed or captured lives in a box. The converter gives the box's array its length only when
+the type is written out as `[4]int`; under the alias's name it makes an empty one.
+
+**Workaround.** Give the variable its value: `v := vec{}`, or write the type out: `var v [4]int`. For a named result, begin the
+function with `v = vec{}`.
+<!-- 2026-12-25 (H, January J277): met in zeebo/blake3 v0.2.4 (`type chainVector = [64]uint32`), which caddy uses. Four programs
+     of 22, 21, 5 and 3 shapes beside go run on go1.26.12, windows/amd64, Release, packages of 1e78772c53 and (all but the second)
+     of 1.26.11.1: the shapes above, equal in both. Place: heapTypeDecl, src/go2cs/escapeAnalysisOperations.go, whose array
+     form asks for a type name that begins with "[". COORD, the same day: of some 15,000 cached packages of public modules blake3
+     alone has such a variable; pebble v2, wazero, gnark-crypto and circl have results of an array alias that they slice or hand on,
+     and those shapes equal go run. -->
+
 ## <a id="slices-grow-on-a-nil-slice-of-an-unnamed-array-type-gives-elements-of-length-0"></a>`slices.Grow` on a nil slice of an unnamed array type gives elements of length 0 {#slices-grow-on-a-nil-slice-of-an-unnamed-array-type-gives-elements-of-length-0}
 
 **Symptom.** After `var s [][2]int`, `s = slices.Grow(s, 4)[:2]` holds two arrays of length 0, and the first index
@@ -4664,6 +4725,29 @@ dynamic-type gate catches the raw text and refuses the package by name, so nothi
      toolchain copies skipped; 13 outside alias targets). Pinned by
      TestKnownIssueAliasAnonStructTypeArgumentRefusedPinned (aliasAnonStructArgPin_test.go), which asserts the refusal
      and its control; a cure turns it red and retires this entry. -->
+
+## <a id="two-local-structs-with-equal-unnamed-structs-inside-can-stop-the-conversion"></a>Two local structs with equal unnamed structs inside can stop the conversion {#two-local-structs-with-equal-unnamed-structs-inside-can-stop-the-conversion}
+
+**Symptom.** Converting a package fails when one function declares two variables of unnamed struct types that differ outside
+and hold equal unnamed structs two levels down, and takes the address of a field in there through the second one. The converter
+reports that an unresolved dynamic type was emitted as raw Go source, names the file and line, and the project does not build:
+
+```go
+var a struct{ Removed struct{ Item struct{ node } } }
+var b struct{ Added struct{ Item struct{ node } } }
+return &b.Added.Item.node
+```
+
+The GitHub command line `gh` 2.100.0 has one such place, in `pkg/cmd/discussion/client`. go2cs 1.26.11.1 stops there too.
+
+**Cause.** go2cs gives each unnamed struct a C# name. The second variable shares the name of the first one's inner struct, and
+the structs inside that one are not found under it.
+
+**Workaround.** Name the inner structs: `type item struct{ node }`, `type holder struct{ Item item }`, and then
+`var a struct{ Removed holder }` and `var b struct{ Added holder }`.
+<!-- 2026-12-25 (H, January): gh's editDiscussionLabels, and a program of the shape above, windows/amd64, packages of 1e78772c53 and of
+     1.26.11.1: both refuse; with the inner structs named both equal go run. With that one line of gh's C# corrected by hand
+     all 894 projects build, and 37 commands against a local server equal Go's. -->
 
 ## <a id="an-anonymous-struct-or-interface-over-a-type-parameter-is-refused"></a>An anonymous struct or interface over a type parameter, or inside a func type in a defined map, is refused or does not build {#an-anonymous-struct-or-interface-over-a-type-parameter-is-refused}
 
