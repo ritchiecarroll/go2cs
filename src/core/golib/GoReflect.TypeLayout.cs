@@ -1813,6 +1813,82 @@ public static partial class GoReflect
         return int.MaxValue;
     }
 
+    private static readonly ConcurrentDictionary<Type, bool> s_keyDimsBehindName = new();
+
+    /// <summary>
+    /// The key-dims cargo <paramref name="keyDims"/> of the type <paramref name="t"/>, or null when the map it describes
+    /// lies behind an element that declares those key dims itself (<see cref="TypeStampedKeyDims"/>).
+    /// </summary>
+    /// <remarks>
+    /// The key twin of <see cref="OwnArrayDims"/>, for the same reason: <c>*Sums</c> with
+    /// <c>type Sums []map[[2]int]string</c> is one Go type, but <c>PointerTo</c>, <c>New</c> and <c>SliceOf</c> hand the
+    /// key's length of Sums down ([2]) while a typed nil carries none, and the two interned to two descriptors. Sums
+    /// answers the length from its own stamp when <c>Elem()</c> builds it. A named element WITHOUT a stamp (a generic
+    /// <c>type G[K comparable] map[K]string</c>, <c>type PM *map[[2]int]string</c>) cannot, so the cargo stays.
+    /// </remarks>
+    public static nint[]? OwnKeyDims(Type t, nint[]? keyDims)
+    {
+        return keyDims is null || !s_keyDimsBehindName.GetOrAdd(t, static type => keyDimsBehindName(type)) ? keyDims : null;
+    }
+
+    private static bool keyDimsBehindName(Type t)
+    {
+        for (int level = 0; level <= MaxLayoutDepth; level++)
+        {
+            if (level > 0 && TypeStampedKeyDims(t) is not null)
+                return true;
+
+            if (KindOf(t) is not (Array or Slice or Pointer or Chan) || ElementType(t) is not { } elem)
+                return false;
+
+            t = elem;
+        }
+
+        return false;
+    }
+
+    private static readonly ConcurrentDictionary<Type, int> s_ownedChanDepths = new();
+
+    /// <summary>
+    /// The direction chain <paramref name="chain"/> of the type <paramref name="t"/>, cut to the channel levels before the
+    /// first element that declares its own directions (<see cref="TypeStampedChanDirChain"/>). Null when none is left.
+    /// </summary>
+    /// <remarks>
+    /// The channel twin of <see cref="OwnArrayDims"/>: <c>*R</c> with <c>type R &lt;-chan int</c> is one Go type, but
+    /// <c>PointerTo</c>, <c>New</c>, <c>SliceOf</c> and <c>ChanOf</c> hand R's direction down while a typed nil carries none.
+    /// </remarks>
+    public static GoChanDir[]? OwnChanDirs(Type t, GoChanDir[]? chain)
+    {
+        if (chain is not { Length: > 0 })
+            return chain;
+
+        int depth = s_ownedChanDepths.GetOrAdd(t, static type => unnamedChanDepth(type));
+        return chain.Length <= depth ? chain : depth == 0 ? null : chain[..depth];
+    }
+
+    private static int unnamedChanDepth(Type t)
+    {
+        int depth = 0;
+
+        for (int level = 0; level <= MaxLayoutDepth; level++)
+        {
+            if (level > 0 && TypeStampedChanDirChain(t) is not null)
+                return depth;
+
+            int kind = KindOf(t);
+
+            if (kind == Chan)
+                depth++;
+
+            if (kind is not (Array or Slice or Pointer or Chan or Map) || ElementType(t) is not { } elem)
+                return int.MaxValue;
+
+            t = elem;
+        }
+
+        return int.MaxValue;
+    }
+
     private static readonly ConcurrentDictionary<Type, GoChanDir[]?> s_typeStampedChanDirChains = new();
 
     /// <summary>

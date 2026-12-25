@@ -5315,44 +5315,39 @@ slice (`[]map[[2]int]bool{}`), which carry the lengths, or name the type (`type 
 
 ## <a id="reflect-pointerto-of-a-type-that-holds-a-map-with-an-array-key-is-not-the-type-of-its-pointer"></a>`reflect.PointerTo` of a type that holds a map with an array key is not the type of its pointer {#reflect-pointerto-of-a-type-that-holds-a-map-with-an-array-key-is-not-the-type-of-its-pointer}
 
-**Symptom.** For a defined type that is, or whose elements reach, a map with an unnamed array key
-(`type Sum map[[2]int]string`, `type Sums []map[[2]int]string`), a pointer, slice or channel type that `reflect` builds
-is not equal to the same type taken from a value, with no error:
+**Symptom.** For an unnamed map type with an array key, a slice of one, or a generic defined type that gets its array from a type
+argument (`type Table[K comparable] map[K]string` as `Table[[2]int]`), a pointer, slice or channel type that `reflect` builds is
+often not equal to the same type taken from a value, with no error:
 
 ```go
-t := reflect.TypeOf(Sums{})
-reflect.PointerTo(t) == reflect.TypeOf((*Sums)(nil))  // false, true in Go
-reflect.New(t).Type() == reflect.TypeOf(&Sums{})      // false, true in Go
-reflect.SliceOf(t) == reflect.TypeOf([]Sums{})        // false, true in Go
+t := reflect.TypeOf([]map[[2]int]string{})
+reflect.PointerTo(t) == reflect.TypeOf((*[]map[[2]int]string)(nil))  // false, true in Go
 ```
 
-`reflect.ChanOf` answers in the same way. So a `map[reflect.Type]` registry filled with `reflect.TypeOf((*Sums)(nil))` finds
-nothing when it is asked for `reflect.PointerTo(t)` or `reflect.New(t).Type()`. The values are right: assigning them, a type
-assertion to `*Sums`, `Elem()`, `AssignableTo` and `encoding/gob`'s own registry work as in Go. A struct with such a field is not
-concerned, and neither is a map whose key is a named array. go2cs 1.26.11.1 answered as Go does for `Sums` and for a nil or empty
-`Sum`; for a `Sum` with an entry it missed most of these comparisons and some that are right now, such as
-`reflect.TypeOf((*Sum)(nil)).Elem() == reflect.TypeOf(m)`.
+So a `map[reflect.Type]` registry filled with the type of a typed nil pointer can find nothing when it is asked for
+`reflect.PointerTo(t)` or `reflect.New(t).Type()`, most often when the value reached `reflect` through a type parameter. The values
+are right: assigning them and `encoding/gob`'s own registry work as in Go. A struct with such a field is not concerned, and neither
+is a map whose key is a named array.
 
-The unnamed types `map[[2]int]string` and `[]map[[2]int]string` miss some of these comparisons too, most of them when the value
-reached `reflect` through a type parameter.
-
-A defined channel type with a direction misses the same four comparisons, in go2cs 1.26.11.1 too: with `type Done <-chan struct{}`,
-`reflect.PointerTo(reflect.TypeOf(Done(nil))) == reflect.TypeOf((*Done)(nil))` is false.
+A defined type that is not generic answers as in Go (`type Sum map[[2]int]string`, `type Sums []map[[2]int]string`), and so does a
+defined channel type with a direction (`type Done <-chan struct{}`). go2cs 1.26.11.1 missed these comparisons for `Done`, and most of
+them for a `Sum` with an entry.
 
 **Cause.** C# spells every Go `[N]T` as one `array<T>`, so the key's length travels beside the type. The types `reflect` builds
-bring the key's length of `Sums` along, a typed nil or an address does not, and `reflect` takes the two for different types,
-although `Sums` itself states the length.
+bring it along, a typed nil or an address does not, and `reflect` takes the two for different types. A defined type that is not
+generic states the length itself, and `reflect` uses that one.
 
 **Workaround.** Name the key type: with `type Pair [2]int`, `map[Pair]string` answers as in Go everywhere. Or compare and
-register the element types: `reflect.New(t).Type().Elem() == reflect.TypeOf(&v).Elem()` is right.
+register the element types: `reflect.New(t).Type().Elem() == reflect.TypeOf(&v).Elem()` is right for a defined type that is not generic.
 <!-- 2026-12-25 (P5), COORD 20261225T040925Z: page now, cure in January (J275, branch claude/p5-key-lengths-past-name: synthType
      cuts key lengths past a named element that states them, as GoReflect.OwnArrayDims cuts array lengths). Measured on
      linux/amd64 beside go run at 1.26.12, Release, with the packages of release-smoke run 51687992725 (1e78772c53) and with
      1.26.11.1: Sum, Sums and a defined channel miss PointerTo, New, SliceOf and ChanOf now; ArrayOf, MapOf, the struct, the named key,
      gob and the element comparison are right. COORD's program of 135 lines: 23 went from right to wrong, 16 from wrong to right.
-     The channel types: 2026-12-25 (P5), a program of 24 channel types, packages of run 51720193366 (90b6bccf64) and of 1.26.11.1:
-     PointerTo, New, SliceOf and ChanOf false in both for every defined type with a direction, Elem() and ArrayOf right. Cured on
-     the same January branch. -->
+     2026-12-25 (P5, J275): narrowed with the cure, GoReflect.OwnKeyDims in abi.synthType, row ReflectPointerToKeyedMap.
+     Measured at the cure beside go run at 1.26.12, linux/amd64, Release: Sum, Sums, a defined channel of one right in all
+     comparisons; Gen[T], Table[K] and the unnamed map and slice still miss them. The channel types: GoReflect.OwnChanDirs, row
+     ReflectPointerToKeyedMap (channels.go); a program of 24 types missed 18 of them with the packages of 1.26.12.1, none at the cure. -->
 
 ## <a id="reflection-refuses-the-length-of-a-func-types-array-result-without-a-func-value"></a>Reflection refuses the length of a func type's array result without a func value {#reflection-refuses-the-length-of-a-func-types-array-result-without-a-func-value}
 
