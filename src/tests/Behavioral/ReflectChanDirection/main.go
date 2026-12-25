@@ -169,4 +169,6 @@ func main() {
 	// ---- both guards, by their Go messages ----
 	fmt.Println("recv on send-only:", recovered(func() { reflect.ValueOf(send).Recv() }))
 	fmt.Println("send on recv-only:", recovered(func() { reflect.ValueOf(recv).Send(reflect.ValueOf(1)) }))
+
+	pointers()
 }

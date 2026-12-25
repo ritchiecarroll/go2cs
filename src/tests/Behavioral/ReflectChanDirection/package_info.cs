@@ -49,7 +49,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABJGgqqCgqaCppSCgoKUpqyCgpKClJSmgoKCpoKmhIKClIKCloKUgoSWgoKCroKCgpaCgoKCloKWloKQkrS0uIKCgoKCloKCgpaCgoKCgoKWkJKQ", "68-73:1;78-82:1;138-138:1;170-170:2;171-171:3", "", "", "", "58:45,59:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABJGgqqCgqaCppSCgoKUpqyCgpKClJSmgoKCpoKmhIKClIKCloKUgoSWgoKCroKCgpaCgoKCloKWloKQkrS0uIKCgoKCloKCgpaCgoKCgoKWkJKQpA==", "68-73:1;78-82:1;138-138:1;170-170:2;171-171:3", "", "", "", "58:45,59:9")]
+[assembly: GoPositionMap("pointers.go", "pointers.cs", "ABMmooLKgoKCgoKCgpSC5g==", "", "", "24=SliceOf/1/2/1,TypeOf/2/4/1,SliceOf/2/2/1,TypeOf/3/4/1,ChanOf/1/1/2,Elem/2/2/2,PointerTo/2/3/2,PointerTo/3/3/2,TypeOf/4/4/2;46=TypeOf/3/4/1,SliceOf/1/1/1,Elem/4/5/1,ChanDir/3/3/1,TypeOf/4/4/1,Elem/5/5/1")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -65,7 +66,13 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct behind {}
+    internal partial struct done {}
+    internal partial struct feed {}
     internal partial struct holder {}
+    internal partial struct lists {}
+    internal partial struct of<T> {}
+    internal partial struct relay {}
     internal partial struct sink {}
     // </TypeAccessibility>
 

@@ -222,6 +222,8 @@ public static ж<Type> synthType(System.Type? st, nint[]? arrayDims, nint[]?[]? 
         }
         arrayDims = declaredDims;
     }
+    // A direction past a named channel is dropped in the same way (GoReflect.OwnChanDirs): `*R` (type R <-chan int).
+    chanDirChain = GoReflect.OwnChanDirs(st, chanDirChain);
     if (GoReflect.TypeStampedChanDirChain(st) is { } stampedChain) {
         GoChanDir[]? carried = normalizeChanDirChain(chanDirChain);
         if (carried is not null && !carried.AsSpan().SequenceEqual(normalizeChanDirChain(stampedChain)!)) {
