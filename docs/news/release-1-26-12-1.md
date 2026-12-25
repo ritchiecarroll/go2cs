@@ -1133,6 +1133,11 @@ These are for code that uses `reflect` or `unsafe`. Most of them gave another an
   `SetMapIndex` stored an `int` as a `struct{ N int }`, where Go panics.
   <!-- Train 39, 80385dd4c6 (row 515, claude/g-one-field-struct-convert c4b12b65aa, G, J199); row ReflectConvertAssignable (onefield.go).
        The same in 1.26.11.1. -->
+- **`reflect.DeepEqual` of two pointers to one element is true.** `DeepEqual(&table[i], &table[i])` was false where the element of the slice or
+  array holds a func or a NaN, and so was `DeepEqual` of two values that each hold such a pointer. A protobuf message that has been used
+  keeps one, so a message and its `proto.Clone` were unequal, through testify's `require.Equal` too.
+  <!-- Train 39, 5f95e81316 (row 542, claude/p1-jan-deepequal-pointers 1a437af5cb, P1, J262, found by the own tests of go.etcd.io/raft v3.7.0); row
+       DeepEqual. The published 1.26.11.1 answers false (P1, linux, 2026-12-25). -->
 - **`reflect` keeps the direction of a channel type that is given by itself.** `reflect.TypeOf((*chan<- int)(nil)).Elem()` and
   `reflect.TypeFor[<-chan T]()` are one-way types, where they were two-way ones.
   <!-- Train 39, claude/c1-day-reflect-call-chan-dir d36201f135 (row 483, C1); row ReflectCallChanDir. Call and Set with a one-way channel
@@ -3019,6 +3024,7 @@ changes the announcement names.
 | 343c922b00 | When every goroutine is blocked on a channel, `select`, `sync.WaitGroup`, `sync.Cond` or `sync.RWMutex`, the program prints `fatal error: all goroutines are asleep - deadlock!` with its goroutines and exits 2, where it hung. `GO2CS_DEADLOCK=0` turns the check off. |
 | 7bc52c8373 | Concurrent map writes end with Go's `fatal error: concurrent map writes`; an unrecovered panic of a struct, pointer, slice, map, array or channel prints Go's `(T) 0x…`; a panic value whose `Error` or `String` panics prints Go's fatal error; array `==` follows Go (a NaN element is unequal; an uncomparable interface element panics); a map key holding an unhashable value panics with Go's message. |
 | 0a7d4ed97e | A `sync.WaitGroup` reused before the previous `Wait` returned panics with Go's message, where it slept through. |
+| 93f87fce0a | A panic that leaves a deep recursion no longer copies all the frames it has passed at every level. |
 
 ### Silent wrong results, now Go's
 
@@ -3190,6 +3196,8 @@ changes the announcement names.
 | 7546a732ca | A type defined over a named array type has that type's length |
 | 80385dd4c6 | `reflect` refuses to convert or assign the value of a field to a struct with that one field. |
 | dfce1a75fd | A type over a defined slice, map, channel or pointer of arrays keeps their length. |
+| c409e1ad6f | `reflect` answers the length of an empty array of unnamed arrays, `[0][2]int`. |
+| 5f95e81316 | `reflect.DeepEqual` of two pointers to one element is true, also where the element holds a func, as each used protobuf message does. |
 
 ### Go's order of evaluation
 
@@ -3353,6 +3361,7 @@ changes the announcement names.
 | 25fb8ab4f2 | A type over another package's struct with arrays and no exported field builds; the Caddy web server serves as in Go. |
 | 61937c67d5 | A struct without an array converts to and from a type parameter over struct types, as the Azure SDK does. |
 | 1047c9dba0 | A struct that embeds `testing.TB` builds, as a test double or ginkgo has it (broken only between releases). |
+| 9de62e9938 | A struct that embeds one struct of another package by two names, an alias and its own, builds. |
 
 ### Code that reads closer to Go
 

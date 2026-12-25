@@ -2386,23 +2386,16 @@ before you store it, or key the map by `float64`.
 <!-- 2026-12-23 (C4, truth pass): Go's test/maplinear.go. The cause is the hash GoEqualityComparer gives a double in an
      interface, which is .NET's and the same for every NaN. Measured on linux/amd64 beside go run at 1.26.12. -->
 
-## <a id="a-struct-that-embeds-one-struct-by-two-names-does-not-build"></a>A struct that embeds one struct by two names, or embeds `*ast.LabeledStmt`, does not build {#a-struct-that-embeds-one-struct-by-two-names-does-not-build}
+## <a id="a-struct-that-embeds-astlabeledstmt-does-not-build"></a>A struct that embeds `*ast.LabeledStmt` does not build {#a-struct-that-embeds-astlabeledstmt-does-not-build}
 
-Both forms are rare. Both built with go2cs 1.26.11.1 and stop the C# build now.
+**Symptom.** `type marked struct{ *ast.LabeledStmt; n int }` stops the C# build with `CS1061` for `stmtNode`; go2cs 1.26.11.1 built it.
+`LabeledStmt` is the one type of Go's library with this shape: a field named like its own interface type, `Stmt Stmt`, where that
+interface has an unexported method. A struct of another package with such a field, embedded by pointer, stops in the same way.
 
-**One struct by two names.** Package `lib` has `type X struct{ fs.FileInfo; K int }`. Your package embeds it under an alias, `type Al = lib.X`,
-or as a type defined over it, and has it again further down under its own name:
-`type A struct{ lib.X }`, `type B struct{ Al; A; K int }`. The build stops with `CS0111`: the methods of the interface that `X` embeds are
-written twice. By one name in both places it builds. **Workaround:** embed it as `lib.X` in both.
-
-**`*ast.LabeledStmt`.** `type marked struct{ *ast.LabeledStmt; n int }` stops with `CS1061` for `stmtNode`. `LabeledStmt` is the one type of Go's
-library with this shape: a field named like its own interface type, `Stmt Stmt`, where that interface has an unexported method. A struct of
-another package with such a field, embedded by pointer, stops in the same way. **Workaround:** give the field a name,
-`stmt *ast.LabeledStmt`.
-<!-- 2026-12-25. Two names: C4 (reports, 02:24Z), cure ready on claude/c4-day-embed-two-names 9a33b3f4f6, J265. LabeledStmt: C3 (reports, 12-24
-     22:44Z), found by embedding every exported type of the library, 652 with methods, J236. COORD ran both forms and both workarounds on
-     windows/amd64 with the packages 1.26.12.1-ci.51687992725: 12 times CS0111, twice CS1061, both workarounds as Go. No program known to
-     us has either form. -->
+**Workaround.** Give the field a name, `stmt *ast.LabeledStmt`.
+<!-- 2026-12-25. C3 (reports, 12-24 22:44Z), found by embedding every exported type of the library, 652 with methods, J236. COORD ran the form
+     and the workaround on windows/amd64 with the packages 1.26.12.1-ci.51687992725: twice CS1061, the workaround as Go. No program known
+     to us has it. -->
 
 ## <a id="a-struct-that-embeds-two-pointers-and-another-packages-type-may-not-convert-to-an-interface"></a>A struct that embeds two pointers and another package's type may not convert to an interface {#a-struct-that-embeds-two-pointers-and-another-packages-type-may-not-convert-to-an-interface}
 
@@ -3399,8 +3392,7 @@ rather than answer 0. These types carry no length:
 - an array parameter or result of a method value, `reflect.TypeOf(s.M).In(0)` for a method
   `func (S) M([2]int) [3]int`, and of a method bound by reflection, `reflect.ValueOf(s).Method(0).Type().In(0)`, although
   the method expression `reflect.TypeOf(S.M)` and `reflect.TypeOf(s).Method(0).Type` carry them;
-- an array of length 0 whose elements are unnamed arrays, `reflect.TypeOf([0][2]int{}).Len()`, where go2cs 1.26.11.1 answered 0 as
-  Go does; the length of the value, `reflect.ValueOf(a).Len()`, is right;
+- the element of an array of length 0 whose elements are unnamed arrays, `reflect.TypeOf([0][2]int{}).Elem()`; the length 0 itself is known;
 - the element of a slice, map or channel parameter or result, `reflect.TypeOf(f).In(0).Elem()` for
   `func f([][2]int)`, and the same position of a func type built by `reflect.FuncOf`;
 - the element of a variadic parameter, `reflect.TypeOf(f).In(0).Elem()` for `func f(...[2]int)`;
@@ -5275,26 +5267,6 @@ another package takes it; a call is not warned.
      union, not run: both functions render one type for the written form and for a literal argument, one type each for
      a struct inferred from a local variable, and the second package renders its own. The written form is pinned by
      TestFuncValueWarnsAnAnonymousStructTypeArgument. -->
-
-## <a id="reflect-deepequal-of-two-protobuf-messages-or-of-two-pointers-to-one-element-can-be-false"></a>`reflect.DeepEqual` of two protobuf messages, or of two pointers to one element, can be false {#reflect-deepequal-of-two-protobuf-messages-or-of-two-pointers-to-one-element-can-be-false}
-
-**Symptom.** A test that compares two equal protobuf messages with `reflect.DeepEqual`, or with testify's
-`require.Equal`, fails where it passes in Go: a message and its `proto.Clone` are unequal once both were used. The
-plain form is `reflect.DeepEqual(&table[i], &table[i])`. It is false where that element of a slice or array holds a
-func that is not nil, or a NaN, and so is `DeepEqual` of two values that each hold such a pointer; Go answers true.
-`==` of the two pointers is right, and so is `DeepEqual` of two pointers to one variable or to one struct field.
-
-**Cause.** `DeepEqual` takes two pointers for the same one only where they are one C# object, and each `&table[i]`
-makes a new one. It then compares the element with itself, and a func that is not nil is not deeply equal to itself.
-Each protobuf message keeps such a pointer, into a table of its generated file.
-
-**Workaround.** Compare protobuf messages with `proto.Equal`. Elsewhere, compare the two pointers with `==` first.
-<!-- 2026-12-25 (P1, COORD 20261225T021602Z; the cure is J262, claude/p1-jan-deepequal-pointers). Found by the own tests
-     of go.etcd.io/raft/v3 v3.7.0: TestUnstableRestore and TestUnstableNextSnapshot/1 compare a raftpb.Snapshot with its
-     proto.Clone through require.Equal. Run on linux with packages 1.26.12.1-ci.51687992725: DeepEqual false and
-     proto.Equal true. The plain form is false with 1.26.11.1 and with 1.26.12.1-ci.51687992725; protobuf v1.36.11 does
-     not build with 1.26.11.1. The two pointers are compared in the Pointer arm of deepValueEqualBoxed
-     (src/core/reflect/deepequal_impl.cs). -->
 
 ## <a id="the-same-anonymous-struct-written-in-two-functions-compares-unequal-in-an-interface"></a>The same anonymous struct written in two packages is two types to `reflect`, and behind a pointer, slice, map, channel or func {#the-same-anonymous-struct-written-in-two-functions-compares-unequal-in-an-interface}
 
@@ -7254,7 +7226,7 @@ of the performance suite but the TLS handshake published this way; that one fail
      writes a 2.67 GB object and links (338.5 MB image). The default recipe stalls on that leg as well, so the
      performance re-baseline's 1.24 TLS AOT cell reads n/a with this reason. -->
 
-## <a id="with-the-go-126121-packages-or-earlier-reflectdeepequal-of-two-pointers-to-one-element-can-be-false"></a>With the go.* 1.26.12.1 packages or earlier, `reflect.DeepEqual` of two pointers to one element can be false {#with-the-go-126121-packages-or-earlier-reflectdeepequal-of-two-pointers-to-one-element-can-be-false}
+## <a id="with-go2cs-126111-or-earlier-reflectdeepequal-of-two-pointers-to-one-element-can-be-false"></a>With go2cs 1.26.11.1 or earlier, `reflect.DeepEqual` of two pointers to one element can be false {#with-go2cs-126111-or-earlier-reflectdeepequal-of-two-pointers-to-one-element-can-be-false}
 
 **Symptom.** `reflect.DeepEqual(&table[0], &table[0])` is false where the element of the slice or array holds a func that
 is not nil, or a NaN, and so is `DeepEqual` of two values that each hold such a pointer. Go answers true. `==` of the two
@@ -7265,7 +7237,7 @@ message and its `proto.Clone`, also through testify's `require.Equal`.
 **Cause.** `DeepEqual` took two pointers for the same one only where they were one C# object, and each `&table[0]` makes a
 new one. It then compared the element with itself, and a func that is not nil is not deeply equal to itself.
 
-**Fixed in the packages after 1.26.12.1**: `DeepEqual` asks the pointers' own `==`.
+**Fixed in go2cs 1.26.12.1**: `DeepEqual` asks the pointers' own `==`.
 
 **Workaround.** Compare protobuf messages with `proto.Equal`. Elsewhere, compare the pointers with `==` first.
 <!-- 2026-12-25 (P1, claude/p1-jan-deepequal-pointers). Found by the own tests of go.etcd.io/raft/v3 v3.7.0:
