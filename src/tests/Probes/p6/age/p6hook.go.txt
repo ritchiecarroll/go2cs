@@ -1,0 +1,14 @@
+package main
+
+import (
+	"os"
+
+	"filippo.io/age"
+)
+
+func init() {
+	if os.Getenv("P6_AGE_HOOK") == "1" {
+		testOnlyConfigureScryptIdentity = func(r *age.ScryptRecipient) { r.SetWorkFactor(10) }
+		testOnlyFixedRandomWord = "four"
+	}
+}

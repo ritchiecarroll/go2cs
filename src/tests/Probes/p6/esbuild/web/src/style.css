@@ -1,0 +1,3 @@
+.a { color: #ff0000; margin: 0px 0px 0px 0px; & .b:hover { inset: 0; background: url("logo.svg") rgb(10 20 30 / 50%) } }
+@media (min-width: 100px) { .c { width: calc(10px + 2 * 5px); color: oklch(60% 0.2 30) } }
+@supports (display: grid) { .d::before { content: "\2014 x" } }
