@@ -28,8 +28,8 @@ commit. With `--known` it prints only what differs from `known.txt`. The program
 | `copymf.py` | The same with fresh inputs for each case, in the forms that 1.26.11.1 builds too | 5,880 cases |
 | `copymy.py` | Copies through channels, closures, `defer`, loops, maps, methods, embedded and nested structs, goroutines | 6,528 cases |
 | `copymp.py` | `[P ~[2]int]`, a type parameter that is an array: one statement that reads and writes, named results, recovered panics | 826 cases |
-| `gafuzz.py <seed> <name> [functions]` | Random generic functions over arrays, 12 for each program, each with four type arguments | seeds 1 to 160 |
-| `memgen.py <seed> <folder>` | Random programs over value copies, addresses and shared storage, without generics; the state is printed after every step | seeds 1 to 60 |
+| `gafuzz.py <seed> <name> [functions]` | Random generic functions over arrays, 12 for each program, each with four type arguments | seeds 1 to 440 |
+| `memgen.py <seed> <folder>` | Random programs over value copies, addresses and shared storage, without generics; the state is printed after every step | seeds 1 to 260 |
 | `embi.py` | Every interface of Go's library embedded in a struct, by value, through a pointer, one struct further up and under a defined type | 182 interfaces |
 | `embs.py` | Every other type of the library with methods, by value and by pointer, with the number of its methods | 652 types |
 
@@ -50,7 +50,11 @@ A generated function that stops prints `stopped`, so one stop does not hide the 
 issues). `embs1`, `embs5` and `embs10` do not build: a type of `runtime/cgo` as an embed, the `testing` types by value, and
 `*ast.LabeledStmt` (a regression against 1.26.11.1, and the one of its kind). `embs7` and `embs11` differ in one number each of
 `reflect.Type.NumMethod`. `gafuzz.py` leaves out one form, a value and a part of it as targets of one assignment
-(`s, s.A = t, 9`), which loses the store to the part, in 1.26.11.1 too: program `ovl`.
+(`s, s.A = t, 9`), which loses the store to the part, in 1.26.11.1 too: program `ovl`. Without it every seed is Go's.
+
+One program of five of `memgen.py` differs, always for one reason: it calls `swap[T any]` or a generic `Set` on an array of which an
+element's address was taken before (Known issues, "A generic function that stores an array leaves an earlier slice of it on the old
+values"). With the two written out as plain statements, 40 of 40 such programs were Go's.
 
 ## Hand-written programs
 
