@@ -907,6 +907,8 @@
     <Project Path="tests/Behavioral/DefinedTypeEntryAliasedImport/DefinedTypeEntryAliasedImport.csproj" />
     <Project Path="tests/Behavioral/DefinedTypeEntryAliasedImport/inner/DefinedTypeEntryAliasedImport.inner.csproj" />
     <Project Path="tests/Behavioral/DefinedTypeEntryAliasedImport/meta/DefinedTypeEntryAliasedImport.meta.csproj" />
+    <Project Path="tests/Behavioral/DefinedTypeHiddenMethodValue/DefinedTypeHiddenMethodValue.csproj" />
+    <Project Path="tests/Behavioral/DefinedTypeHiddenMethodValue/lib/DefinedTypeHiddenMethodValue.lib.csproj" />
     <Project Path="tests/Behavioral/DefinedTypeOverEmbed/DefinedTypeOverEmbed.csproj" />
     <Project Path="tests/Behavioral/DefinedTypeOverEmbed/doelib/DefinedTypeOverEmbed.doelib.csproj" />
     <Project Path="tests/Behavioral/DefinedTypeOverLiteralAlias/DefinedTypeOverLiteralAlias.csproj" />

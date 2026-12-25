@@ -2422,6 +2422,17 @@ struct or its box did not compile. Each now names the embedded field Go selects 
 
   Over the struct it was CS1113 where the struct declares a method of that interface itself, as `body struct{ io.ReadCloser }` with a
   `Close` of its own does. A nil interface panics where the method value is taken, as in Go.
+
+  Where the walk stops before a field this package cannot name, at a type defined over another struct (`f := dh.Decode` with
+  `type DH lib.Handle`, lib's `Handle{ holder }`, `holder{ decoderI }`), the method is DH's method set entry, an extension, which makes no
+  method group either. The receiver goes to a lambda that returns the forwarding one, so it is evaluated and copied once
+  (guarded by `DefinedTypeHiddenMethodValue`):
+
+<!-- source: src/tests/Behavioral/DefinedTypeHiddenMethodValue/main.cs.target:68 -->
+```csharp
+        var f = ((Func<DH, Func<@string>>)(recvᴛ => () => recvᴛ.Decode()))(dh);
+```
+
 - **A pointer to the struct as a type argument** (`say(w)` with `func say[T Speaker](t T)`, w a `*wrap`): the constraint proxy
   (`m_box.Value.Speaker.Speak(…)`) and the shape witness in `package_info.cs` (`self.Value.Speaker.Speak(x)`), both CS1929 over the box.
 - **A pointer to a generic struct**: its method entry in the `ж<S<V>>` form takes the struct's own type parameters.

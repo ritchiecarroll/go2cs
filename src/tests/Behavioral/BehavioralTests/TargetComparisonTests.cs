@@ -970,6 +970,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckDefinedTypeEntryAliasedImport() => CheckTarget("DefinedTypeEntryAliasedImport");
 
     [TestMethod]
+    public void CheckDefinedTypeHiddenMethodValue() => CheckTarget("DefinedTypeHiddenMethodValue");
+
+    [TestMethod]
     public void CheckDefinedTypeOverEmbed() => CheckTarget("DefinedTypeOverEmbed");
 
     [TestMethod]

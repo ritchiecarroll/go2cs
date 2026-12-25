@@ -337,7 +337,7 @@ internal static partial void main() {
     fmt.Println(nb.Addr.String(), nbs.String(), nbp.String(), nb.Decode());
     ref var bg = ref heap<BG>(new BG(lib.NewHandle("bg"), (DG)lib.NewGen<nint>("dg")), out var Ꮡbg);
     lib.Decoder bgd = bg, bgpd = new BGжDecoder(Ꮡbg);
-    var bgf = bg.DG.Decode;
+    var bgf = ((Func<DG, Func<@string>>)(recvᴛ => () => recvᴛ.Decode()))(bg.DG);
     fmt.Println(bg.DG.Decode(), bgd.Decode(), bgpd.Decode(), bgf(), bg.DG.Decode());
 
     ref var dirD = ref heap<DirD>(new DirD(new lib.Direct(), new D(new Gn<nint>())), out var ᏑdirD);

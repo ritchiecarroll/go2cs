@@ -2286,10 +2286,19 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 		if path := promotedInterfacePath(v.info.Selections[selectorExpr]); path != nil {
 			// The walk stops short of the first unexported embedded field of another package, and the method group
 			// binds the promoted member of the struct it stops at, over that struct's value (hiddenEmbedPromotion.go).
-			path = v.pathBeforeHiddenEmbed(path)
+			bindable := v.pathBeforeHiddenEmbed(path)
 
 			if base := v.convExpr(selectorExpr.X, nil); base != "" {
-				return fmt.Sprintf("%s.%s", v.pointerPromotedWalk(selectorExpr, base, path), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
+				walk := v.pointerPromotedWalk(selectorExpr, base, bindable)
+				member := v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))
+
+				if len(bindable) < len(path) {
+					if bound := v.definedTypeEntryValue(v.info.Selections[selectorExpr], bindable, walk, member); bound != "" {
+						return bound
+					}
+				}
+
+				return fmt.Sprintf("%s.%s", walk, member)
 			}
 		}
 	}
@@ -2307,15 +2316,6 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 	if selectorExpr == v.deferGoCallSelector {
 		if receiver := v.deferGoInterfaceReceiver(selectorExpr); receiver != "" {
 			return fmt.Sprintf("%s.%s", receiver, v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
-		}
-	}
-
-	// The same interface-promoted method as a METHOD VALUE, reached past an exported embed of another package that
-	// hides a field below it (`fv := ov.Decode` over lib's `Handle{ holder }`): the method group binds the member
-	// go2cs-gen gives the struct the walk stops at, over that struct's value, once (hiddenInterfaceCutMember).
-	if v.isMethodValue(selectorExpr, context.isCallExpr) {
-		if member, ok := v.hiddenInterfaceCutMember(selectorExpr, false); ok {
-			return member
 		}
 	}
 
@@ -2997,7 +2997,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 	// member go2cs-gen gives it there, `o.Value.Handle.Decode()` (hiddenEmbedPromotion.go). The arm below takes the
 	// path whose FIRST hop is hidden.
 	if context.isCallExpr {
-		if member, ok := v.hiddenInterfaceCutMember(selectorExpr, true); ok {
+		if member, ok := v.hiddenInterfaceCutMember(selectorExpr); ok {
 			return member
 		}
 	}
