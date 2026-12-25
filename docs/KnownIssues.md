@@ -4059,6 +4059,53 @@ accepts the value too, but it also accepts it as a `*[4]string`. A slice that is
      The symptoms and each workaround were run there and with 1.26.11.1. For the array,
      the length comes from the first element alone: ArrayDimsOfValue, src/core/golib/GoReflect.TypeLayout.cs. -->
 
+## <a id="an-empty-map-made-under-an-alias-or-a-longer-type-written-in-typefor-is-not-the-type-the-other-side-answers"></a>An empty map made under an alias, or a longer type written in `TypeFor`, is not the type the other side answers {#an-empty-map-made-under-an-alias-or-a-longer-type-written-in-typefor-is-not-the-type-the-other-side-answers}
+
+**Symptom.** `reflect.TypeOf(v) == reflect.TypeFor[T]()` is false for a `v` of type `T`, `AssignableTo` is false, and a
+`map[reflect.Type]…` has no entry, with no error, where one of the two does not know an array's length:
+
+- `v` is an empty map that a literal or a `make` made under the name of an alias, with an unnamed array as its key or its element:
+  `Set{}` and `make(Set)` for `type Set = map[[16]byte]bool`, and `Sizes{}` for `type Sizes = map[string][2]int`;
+- `T` is a map written out with one more length inside than its first key or its first element: another map with an array key
+  (`map[[3]int]map[[2]byte]string`, `map[string][5]map[[8]byte]int`) or a defined array type (`map[[3]int]quad` and
+  `map[string][2]quad` for `type quad [4]int32`);
+- `T` is a slice or a channel of a map with an array key: `[]map[[2]int]string`, `chan map[[2]int]string`;
+- `T` is an array of a defined array type, or of a map with an array key: `[2]quad`, `[2]map[[2]int]string`, and a pointer to one.
+
+```go
+type Set = map[[16]byte]bool
+
+names := map[reflect.Type]string{reflect.TypeFor[Set](): "a set"}
+fmt.Println(reflect.TypeOf(Set{}) == reflect.TypeFor[Set](), names[reflect.TypeOf(Set{})])
+// Go: true a set    go2cs: false
+
+t := reflect.TypeFor[[]map[[2]int]string]()
+fmt.Println(t, t == reflect.TypeOf([]map[[2]int]string{}))
+// Go: []map[[2]int]string true    go2cs: []map[[?]int]string false
+```
+
+The side that does not know the length prints a `?` for it, and panics where the length is read: `reflect.TypeOf(Set{}).Key().Len()`,
+`t.Elem().Key().Len()`, and `AssignableTo` with `reflect.TypeFor[[2]quad]()`. A map that has an entry is right, and so is a nil one
+of an alias. `reflect.DeepEqual` is not affected.
+
+go2cs 1.26.11.1 answered true for all but the arrays: it knew the length on neither side, printed `map[[]uint8]bool`, and gave 0 for
+it. For the arrays it answered as go2cs does now.
+
+**Cause.** As in the two entries above, a C# type does not say an array's length, so the place in the program that names the type
+records it. An alias's name at a literal or a `make` records none. `TypeFor` leaves a type out where it has no place for one
+of the lengths, and a value of the type records those it can.
+
+**Workaround.** Give the map a type of its own in place of the alias, or in place of the map inside: `type Set map[[16]byte]bool`,
+`type M map[[2]int]string` with `[]M`, `chan M`, `[2]M` and `map[[3]int]M`. Where the alias has to stay, write the type out where the
+empty map is made, `map[[16]byte]bool{}`. In place of `TypeFor`, ask an empty value for its type, `reflect.TypeOf([2]quad{})` or
+`reflect.TypeOf(map[[3]int]quad{})`: it is the type of every other value made so.
+<!-- 2026-12-25, P5 (J343, J344 and two notes of J348), COORD 20261225T224655Z: page now, cure in January (branch
+     claude/p5-day-alias-map-lengths). J343: withMapDims in src/go2cs/convSliceExpr.go took the record from `new map<` alone, and an
+     alias writes `new Set(`. The other three: typeForCarriesArrayDims in src/go2cs/typeForArrayDims.go. The cure was held back
+     because it makes `reflect.TypeOf(v) == reflect.TypeFor[T]()` false inside a generic function that gets an alias's empty map,
+     true today since neither side knows the length. Each line here, with the workarounds, was run beside go run on go1.26.12 and
+     beside the published 1.26.11.1, linux-x64: 41 pairs of a value and a TypeFor, 199 lines. -->
+
 ## <a id="a-same-type-array-view-of-a-struct-field-has-three-limits"></a>A same-type array view of a struct field has two limits {#a-same-type-array-view-of-a-struct-field-has-three-limits}
 
 Reading struct fields as an array of their own type, `(*[2]int)(unsafe.Pointer(&p.A))` for a
