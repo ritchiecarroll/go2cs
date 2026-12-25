@@ -7,7 +7,7 @@ to C#, print what Go prints? They are kept so that every later change can be run
 Text only: Go sources, `go.mod` files, generators (Go, perl, shell), their input files, and notes. No Go
 output, no converter output and no build output is stored; `go run` makes Go's side again.
 
-- 396 Go modules, 615 `.go` files, 37 perl and 8 shell scripts, about 6 MB.
+- 401 Go modules, 620 `.go` files, 37 perl and 8 shell scripts, about 6 MB.
 - No module has a dependency outside the standard library; all of it builds with `GOPROXY=off`.
 - `$GO2CS_TREE`, `$GO2CS_EXE` and `<dir>` stand for machine paths everywhere; no file holds one.
 
@@ -20,6 +20,7 @@ output, no converter output and no build output is stored; `go run` makes Go's s
 | `min/` | 148 small hand-written programs, the smallest program for each finding |
 | folders ending in a date | hand-written programs (and a few generated ones with their generator) for one read |
 | `day-seats-2026-12-24/` | the largest of those: 127 modules for the seats of the last day |
+| `day-seats-2026-12-25/` | five programs for the two reads of the night before the seal (rows 539, J252) |
 | `README.txt` in a folder | that folder's notes: which program holds which shape, unit by unit |
 
 The per-folder notes were written beside the measurements. Where they name a file of captured output
@@ -131,6 +132,8 @@ Every program's first comment says what it asks. By area:
 | `.../panic-*`, `.../goexit-*`, `.../range-func-*`, `.../callers-*`, `.../init-frames-*` | what a deferred call, `runtime.Callers` and `Goexit` see | 7 to 134 units |
 | `.../keyword-type-names-92-units`, `.../package-named-type-*`, `.../foreign-array-*`, `.../empty-array-*`, `.../constant-results-*`, others | names, foreign array types, empty arrays, untyped constants at results | in that folder's notes |
 | `min/` | generics (`gf`, `gk`, `gz`, `oz`, `mc`, `zg`), bare returns (`br`), unsafe and pointer words (`pw`, `rp`, `av`, `nr`, `tk`, `if`, `fx`, `ptr2d`), names and syntax (`sx`, `sh`, `nk`, `sc`), embedding (`pd`, `pm`, `xp`, `bf`, `rf`), maps and slices of arrays (`ns`, `ua`, `me`, `mm`), ways a program ends (`ex1`, `ex2`), parallel assignment (`sw1`) | 148 programs, 10 to 350 lines of output |
+| `day-seats-2026-12-25/deep-panic-frames-20-units`, `.../deep-panic-cost-13-shapes-by-depth` | the frames a recovery handler reads after a panic passed deferring functions, and what the way up costs at two depths (arguments: a shape such as `t07`, then the depths; times go to stderr and are not compared) | 20 units; 13 shapes |
+| `day-seats-2026-12-25/empty-array-of-arrays-*` | `[0][2]int` beside `[0][3]int`, `[2][0][2]int` beside `[2][0][3]int`: lengths, names, identity, map keys, assertions in `reflect` and in `any` | 36 units; 44 questions, one a line |
 | other dated folders | one read each: embedding (`deep-field-reach`, `embed-iface-twice`, `embed-names`, `defined-over-hidden-promotion`, `declarations-red`), receivers (`func-type-receivers`, `generic-receivers-array-parameter`), constants (`constant-operand-types`, `identity-conversion`), generic witnesses (`generic-type-witness`), the rows of each night (`rows-350-to-358`, `union-rows-370-to-376`, `last-commit-rows-377-to-383`, `two-late-cures`, `seats-*`), golib (`p1-golib`, `word-through-a-bare-number`), `paren-tuple-store` | 1 to 10 modules each |
 
 `for-published-tool-2026-12-23` and the `for-1.26.11.1` folders hold variants of programs changed only as far as
@@ -183,6 +186,16 @@ named so, and the keyword names `partial`, `value`, `not`, `float`.
   directives against `runtime.Caller` (`min/sx6`); the three channel directions as one `reflect.Type`
   (`distinct-types-one-reflect-type`, `type-number-8-units` lines 1 and 2); `[?]int` for an unnamed array in a
   panic's text; gob over a type on a named array (`named-array-over-named/json-gob-7-units`, 3 units).
+
+- `day-seats-2026-12-25/empty-array-of-arrays-*`: an empty array of unnamed arrays carries no inner length. The
+  two types are one type to `reflect`, to `any ==`, to an assertion and to a type switch (the first case listed
+  wins), silently; inner lengths and sizes stop by name; names print `[0][?]int`. 30 of 36 and 15 of 44 lines
+  differ after J252, which answers the outer length. The last release does not build the 36-unit program (its
+  type switch); `empty-array-of-arrays-35-units-for-1.26.11.1` is that program without the switch and unit 36, for that arm.
+- `day-seats-2026-12-25/deep-panic-cost-13-shapes-by-depth` shape `t07`, `runtime.Callers` from a deferred call at
+  every level while a panic passes: right, and slow beyond the square (4,000 levels 14 s, Go 8 ms at 16,000).
+  Do not run it at 16,000. `deep-panic-frames-20-units`: one line of 32, the name of an iterator closure, and
+  the line number of `runtime.Callers` itself on every line.
 
 **Old and small, in the folder notes**: a method value's extra frame and the line of a one-return closure
 (`callers-control-no-panic-7-lines`), the receiver of a deferred call with more than 15 arguments
