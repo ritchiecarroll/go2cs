@@ -49,7 +49,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABtE3JSCgpaCgpaCgoKWgoKGooKSloI=", "", "63=time.Time.Truncate")]
+[assembly: GoPositionMap("deferred.go", "deferred.cs", "ABo+oP6WlIKCkJKCgpKSgpaygpCSkoKClqKCkJKSgpaCgpCSgoKCgpKSkoKCloKCgpKCgqaCgrKCpoKCkoKUgoKCgoKCgoI=", "45-45:1;56-56:1;65-65:1;73-73:1", "97=time.Time.Year", "", "51:27,53:27,67:27,68:27,81:27,96:27,98:27,100:27,109:25,128:23", "45:49,46:9,63:53,64:9,77:59,78:9,88:51,89:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABtE7JSCgpaCgpaCgoKWgoKGooKSloKU", "", "63=time.Time.Truncate")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -65,10 +66,15 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    [GoValueClone("id", "sums")] internal partial struct holder {}
     internal partial struct inner {}
     internal partial struct localBase {}
+    [GoValueClone("id")] internal partial struct stampPtr {}
+    [GoValueClone("n")] internal partial struct sums {}
+    [GoValueClone("Record")] public partial struct Entry {}
     public partial struct Outer {}
     public partial struct PtrStamp {}
+    [GoValueClone("id")] public partial struct Record {}
     public partial struct Stamp {}
     public partial struct Wrap {}
     // </TypeAccessibility>
