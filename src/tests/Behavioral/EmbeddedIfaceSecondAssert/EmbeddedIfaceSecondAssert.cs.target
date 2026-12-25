@@ -67,14 +67,14 @@ partial struct ownOther {
 
 internal static @string Other(this ownOther _) { return "own other"; }
 
-partial struct partial {
+partial struct Δpartial {
     /*embed*/ internal ownOther ownOther;
     /*embed*/ internal wrap wrap;
 }
 
 // Go method set entry for the promoted 'Hidden.tag()' - selected through an interface embedded
-// below a struct embed of partial; the struct or a shallower embed supplies its other methods.
-[global::go.GoPromoted(Depth = 2)] [global::go.golib.GoPromotedFrom(typeof(global::go.EmbeddedIfaceSecondAssert.ifacelib_package.Hidden))] internal static @string tag(this partial recvᴛ) => recvᴛ.Hidden.tag();
+// below a struct embed of Δpartial; the struct or a shallower embed supplies its other methods.
+[global::go.GoPromoted(Depth = 2)] [global::go.golib.GoPromotedFrom(typeof(global::go.EmbeddedIfaceSecondAssert.ifacelib_package.Hidden))] internal static @string tag(this Δpartial recvᴛ) => recvᴛ.Hidden.tag();
 
 partial interface pair {
     @string First();
@@ -473,10 +473,10 @@ internal static void main() {
     (_, ok) = ((any)new outer(new wrap(Hidden: new ifacelib.Impl(ID: "t"))))._<ifacelib.Hidden>(ᐧ);
     fmt.Println("outer ifacelib.Hidden", ok);
 
-    fmt.Println("partial ifacelib.tagger", ifacelib.Tagged(new partial(wrap: new wrap(Hidden: new ifacelib.Impl(ID: "u")))));
-    (_, ok) = ((any)new partial(wrap: new wrap(Hidden: new ifacelib.Impl(ID: "v"))))._<localTagger>(ᐧ);
+    fmt.Println("partial ifacelib.tagger", ifacelib.Tagged(new Δpartial(wrap: new wrap(Hidden: new ifacelib.Impl(ID: "u")))));
+    (_, ok) = ((any)new Δpartial(wrap: new wrap(Hidden: new ifacelib.Impl(ID: "v"))))._<localTagger>(ᐧ);
     fmt.Println("partial localTagger", ok);
-    var (h, okΔ1) = ((any)(Ꮡ(new partial(wrap: new wrap(Hidden: new ifacelib.Impl(ID: "w"))))))._<ifacelib.Hidden>(ᐧ); if (okΔ1) {
+    var (h, okΔ1) = ((any)(Ꮡ(new Δpartial(wrap: new wrap(Hidden: new ifacelib.Impl(ID: "w"))))))._<ifacelib.Hidden>(ᐧ); if (okΔ1) {
         fmt.Println("*partial ifacelib.Hidden true ", h.Other());
     } else {
         fmt.Println("*partial ifacelib.Hidden false");

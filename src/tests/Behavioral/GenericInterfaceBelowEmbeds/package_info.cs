@@ -44,9 +44,9 @@ using static go.main_package;
 [assembly: GoImplement(typeof(outer<>), typeof(Getter<>))]
 [assembly: GoImplement(typeof(outer<>), typeof(Namer), Pointer = true)]
 [assembly: GoImplement(typeof(outer<>), typeof(Namer), Promoted = true)]
-[assembly: GoImplement(typeof(partial<>), typeof(Namer), Promoted = true)]
 [assembly: GoImplement(typeof(pointers<>), typeof(Namer), Promoted = true)]
 [assembly: GoImplement(typeof(swapped<,>), typeof(Namer), Promoted = true)]
+[assembly: GoImplement(typeof(Δpartial<>), typeof(Namer), Promoted = true)]
 [assembly: GoImplement<@fixed, Getter<@string>>(Promoted = true)]
 [assembly: GoImplement<@fixed, Getter<@string>>]
 [assembly: GoImplement<@fixed, Namer>(Promoted = true)]
@@ -54,10 +54,10 @@ using static go.main_package;
 [assembly: GoImplement<cell<nint>, Getter<nint>>(Pointer = true)]
 [assembly: GoImplement<outer<nint>, Getter<nint>>(Pointer = true)]
 [assembly: GoImplement<outer<nint>, Getter<nint>>]
-[assembly: GoImplement<partial<nint>, Getter<nint>>]
 [assembly: GoImplement<pointers<nint>, Getter<nint>>]
 [assembly: GoImplement<swapped<@string, nint>, Getter<nint>>]
 [assembly: GoImplement<tag, Namer>]
+[assembly: GoImplement<Δpartial<nint>, Getter<nint>>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -92,10 +92,10 @@ public static partial class main_package
     [GoValueClone("v")] internal partial struct cell<T> {}
     internal partial struct middle<T> {}
     internal partial struct outer<T> {}
-    internal partial struct partial<T> {}
     internal partial struct pointers<T> {}
     internal partial struct swapped<K, V> {}
     internal partial struct tag {}
+    internal partial struct Δpartial<T> {}
     public partial interface Getter<T> {}
     public partial interface Namer {}
     // </TypeAccessibility>

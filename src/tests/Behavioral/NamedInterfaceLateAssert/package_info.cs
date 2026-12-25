@@ -66,7 +66,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct dirLike {}
-    internal partial struct partial {}
+    internal partial struct Δpartial {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
