@@ -3689,6 +3689,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckReflectFieldByNameFunc() => CheckTarget("ReflectFieldByNameFunc");
 
     [TestMethod]
+    public void CheckReflectPointerToKeyedMap() => CheckTarget("ReflectPointerToKeyedMap");
+
+    [TestMethod]
     public void CheckReflectStructOfUnexported() => CheckTarget("ReflectStructOfUnexported");
 
     [TestMethod]

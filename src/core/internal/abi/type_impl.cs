@@ -183,6 +183,9 @@ public static ж<Type> synthType(System.Type? st, nint[]? arrayDims, nint[]?[]? 
     // [GoMapKeyDims], read when no cargo arrived, and the delegate's own Invoke, so a nil or TypeFor route and a value
     // route intern to one descriptor. A func's are what the declaration and the value's method state together, since
     // either can state less: a generic function's method has no length for its type parameter.
+    // Key lengths past a named element that states them itself are dropped, as the array lengths are above
+    // (GoReflect.OwnKeyDims): `*Sums` (type Sums []map[[2]int]string) arrives with [2] from PointerTo and without from a nil.
+    keyDims = GoReflect.OwnKeyDims(st, keyDims);
     keyDims ??= GoReflect.TypeStampedKeyDims(st);
     (nint[]?[]? declaredParamDims, GoSigDims? declaredSig) = GoReflect.DelegateTypeDims(st);
     funcParamDims = GoSigDims.UnionDims(funcParamDims, declaredParamDims);
