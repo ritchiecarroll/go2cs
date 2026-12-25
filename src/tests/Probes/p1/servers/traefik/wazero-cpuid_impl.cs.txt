@@ -1,0 +1,11 @@
+namespace go.github.com.tetratelabs.wazero.@internal;
+
+partial class platform_package {
+
+// By hand: cpuid_amd64.s. The CPUID instruction through .NET's intrinsic.
+internal static partial (uint32 eax, uint32 ebx, uint32 ecx, uint32 edx) cpuid(uint32 arg1, uint32 arg2) {
+    var (a, b, c, d) = global::System.Runtime.Intrinsics.X86.X86Base.CpuId(unchecked((int)arg1), unchecked((int)arg2));
+    return (unchecked((uint32)a), unchecked((uint32)b), unchecked((uint32)c), unchecked((uint32)d));
+}
+
+} // end platform_package

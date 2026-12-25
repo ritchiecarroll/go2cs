@@ -12,8 +12,8 @@ found have their rows in the behavioral suite.
 
     GO2CS=/path/to/go2cs GO2CS_SRC=/path/to/checkout/src ./run.sh rgx tee
 
-Without `GO2CS_SRC` it takes the packages: set `GO2CS_VERSION` and `NUGET_CONFIG`. The table holds readings of the last day,
-at e4bcd6b25e or earlier commits of coord/t39-day.
+Without `GO2CS_SRC` it takes the packages: set `GO2CS_VERSION` and `NUGET_CONFIG`. The table is the reading at
+1e78772c53 on 2026-12-25 (`w2`: an earlier commit of the day before).
 
 | Program | Shape | Beside Go |
 |---|---|---|
@@ -39,17 +39,21 @@ at e4bcd6b25e or earlier commits of coord/t39-day.
   with `sed -E 's/([,:]) (["{])/\1\2/g'`.
 - `traefik`: `python3 cmp.py OUT -- COMMAND` starts traefik v3.7.16 with dyn.yml between two small backends, sends its requests
   (routers, middlewares, load balancing, the API, the metric names) and writes the answers to OUT. Convert `cmd/traefik` of
-  traefik's own repository at that tag. Known to differ: the start date, which the script replaces.
+  traefik's own repository at that tag. Read on 2026-12-25 with the converter of 4adb592cc8: 36 requests, 1,613 lines, equal to Go.
+  wazero's `cpuid` is in assembly, so the program needs `wazero-cpuid_impl.cs.txt` as `cpuid_impl.cs` in the output's folder of
+  wazero/internal/platform; lego's DNS provider rage4 is the shape of `rgx` and needs a hand too. Known to differ: the start date,
+  which the script replaces, and the order of the log's last lines.
 
 ## large: building a program of 2,000 packages on 16 GB
 
 traefik has 2,384 packages, and `dotnet build` of all of them at once is killed for memory there. Convert it with nothing beside it
 (it holds 9.4 GB near its end), restore the generated solution, then:
 
-    python3 large/order.py ROOT
-    DOTNET_gcServer=0 DOTNET_GCConserveMemory=6 MSBUILDDISABLENODEREUSE=1 python3 large/build.py ROOT 4
+    python3 large/order.py ROOT && python3 large/build.py ROOT
+    cd ROOT; DOTNET_gcServer=0 DOTNET_GCConserveMemory=6 MSBUILDDISABLENODEREUSE=1 dotnet msbuild build.proj -m:2 -p:Configuration=Debug
 
-Arguments after the count go to `dotnet build`. Build aws-sdk-go-v2's `service/ec2` (20 MB of C#) first and alone, with
+A stopped build goes on from there: run order.py again. The last 164 projects of traefik took ten minutes and 9 GB this way. The
+whole of it was not built from nothing with this script. Build aws-sdk-go-v2's `service/ec2` (20 MB of C#) first and alone, with
 `-p:UseSharedCompilation=false`; it takes about 20 minutes. `nocopy.targets`, imported at the end of ROOT's Directory.Build.targets
 for every project that is not an Exe, keeps each library from copying all its references; without it the disk fills.
 
