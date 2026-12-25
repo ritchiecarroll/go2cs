@@ -179,6 +179,29 @@ against the default:
      package's loop 5.421 -> 0.848 (0.156); PerfStringMatch hot phase 1,142 -> 725 ms (0.643); PerfStartup and
      PerfTlsHandshake wall inside the band (-0.0%, +0.3%); sizes -18 KB, -23 KB, -29 KB. -->
 
+<a id="start-time-with-hundreds-of-packages"></a>
+
+**A tool with hundreds of dependencies takes seconds to start.** Every package a program imports sets itself up before
+`main` runs, and a converted program pays far more for that than Go does. The converted dependencies count as your own
+code here, so the default publish leaves them to the JIT too. For a large tool that runs briefly, `GoReadyToRunUserCode`
+takes about a quarter off the start. The restic backup program, about 600 packages, running `restic version` on
+`win-x64` (AMD Ryzen 7 PRO 6850U), medians of five runs:
+
+| restic | Start | Published folder |
+|:--|--:|--:|
+| Go | 0.2 s | |
+| converted, the default publish | 13.9 s | 593 MB |
+| converted, `GoReadyToRunUserCode=true` | 10.4 s | 721 MB |
+
+What the switch costs restic in a long run, Native AOT, and other systems were not measured. A shorter start is being worked
+on for a later release.
+
+<!-- Source: R, 2026-12-25 (COORD 20261225T105904Z; the cures are J257 and J297, January). restic 0.20.0 without its Azure client
+     and with the workaround of J299 in two files, 603 packages converted, packages 1.26.12.1-ci.51720193366, runtime 10.0.16,
+     two self-contained publishes run in turn, five times each: 14104 13889 13864 13905 13911 ms and 10778 10303 10250 10449
+     10380 ms. Go: 214 and 196 ms. A Debug build under the JIT: 17162 and 16804 ms. A sampled profile of the second publish
+     puts 9.5 of 10.5 s before main, spread over the packages, the largest single one seen is 0.4 s. -->
+
 <a id="native-aot-method-body-folding"></a>
 
 **Folding identical method bodies takes most of a Native AOT build's time, so go2cs turns it off.** After it
