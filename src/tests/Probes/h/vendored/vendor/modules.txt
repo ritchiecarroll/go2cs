@@ -1,0 +1,6 @@
+# example.com/dep v0.0.0 => ../dep
+## explicit; go 1.26
+example.com/dep
+example.com/dep/internal/in
+example.com/dep/sub
+# example.com/dep => ../dep
