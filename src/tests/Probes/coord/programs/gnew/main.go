@@ -1,0 +1,71 @@
+package main
+
+import "fmt"
+
+func oneLine[T any](v T) T { p := new(T); *p = v; return *p }
+
+func ptr[T any](v T) *T {
+	p := new(T)
+	*p = v
+	return p
+}
+
+func lines[T any](v T) T {
+	p := new(T)
+	*p = v
+	return *p
+}
+
+func cmp[T comparable](v T) bool {
+	p := new(T)
+	*p = v
+	return *p == v
+}
+
+func plain(v int) int {
+	p := new(int)
+	*p = v
+	return *p
+}
+
+func ret[T any](v T) (T, *T) {
+	p := new(T)
+	*p = v
+	q := *p
+	return q, p
+}
+
+type box[T any] struct{ v T }
+
+func (b *box[T]) set(v T) T {
+	p := &b.v
+	*p = v
+	n := new(box[T])
+	n.v = v
+	*b = *n
+	return n.v
+}
+
+func fill[T any](ps []*T, v T) {
+	for i := range ps {
+		ps[i] = new(T)
+		*ps[i] = v
+	}
+}
+
+func swap[T any](a, b *T) { *a, *b = *b, *a }
+
+func main() {
+	fmt.Println(oneLine(5), *ptr(6), lines(7), cmp(8), plain(9))
+	fmt.Println(oneLine("a"), *ptr("b"), lines("c"), cmp("d"))
+	q, p := ret(3.5)
+	fmt.Println(q, *p)
+	var b box[string]
+	fmt.Println(b.set("x"), b.v)
+	ps := make([]*int, 2)
+	fill(ps, 4)
+	fmt.Println(*ps[0], *ps[1])
+	x, y := 1, 2
+	swap(&x, &y)
+	fmt.Println(x, y)
+}
