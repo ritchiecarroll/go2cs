@@ -2572,6 +2572,21 @@ inside the type initializer, and a second thread that reads a static field of th
 initializer finishes. A goroutine that reads only its own arguments is not affected. *Workaround.* Do the work in an
 `init` function (`var ready bool` and `func init() { ready = start() }`): `init` functions run outside the type
 initializer. Or pass the goroutine the values it needs as arguments.
+**With tiered compilation off, a package whose `init` starts a goroutine and waits for it hangs.**
+*Symptom.* A program published or run with `DOTNET_TieredCompilation=0`, `DOTNET_TC_QuickJit=0`, or the same setting in its
+project file or `runtimeconfig.json`, prints nothing and never ends. It needs a package outside the standard library whose
+`init` function starts a goroutine and waits for it. `github.com/prometheus/client_golang` is one: its
+`init` registers collectors that way. With .NET's defaults the program runs, in a Debug build and published with ReadyToRun
+too. *Cause.* The optimizing compiler, when it compiles the program's own initializer, already loads the packages that
+initializer names. So they initialize before the program has taken their initialization over, each inside its module
+initializer, whose lock the goroutine waits on. *Workaround.* Leave tiered compilation and quick JIT on, as
+[Tuning converted code](Tuning.md#net-runtime-settings) advises.
+<!-- 2026-12-25 (H, for January), win-x64, packages of 90b6bccf64. caddy v2 stops at its start with TieredCompilation=0, 4 of 4
+     runs, with and without ReadyToRun: dotnet-stack shows prometheus's init in Registry.Register's receive, under
+     the module's static constructor and initPackageOnce, and the goroutine's worker thread in native frames. A 40-line module of the same shape
+     hangs with TieredCompilation=0 (3 of 3) and TC_QuickJit=0; runs with the defaults, TC_QuickJitForLoops=0, TieredPGO=0,
+     Debug and ReadyToRun. 1.26.11.1 hangs with the defaults and with TieredCompilation=0. Tried by hand in the emission: NoInlining on
+     the [GoInit] import initializers of package_info.cs makes the module run with tiering off. -->
 **Without a converted Go program, packages initialize in .NET's order.**
 *Symptom.* In a library used from C#, in a converted program run from a host other than its own entry point (a C#
 host, or the test host of a package `main`), and in the host that runs a package's converted tests (`-tests`), an imported
