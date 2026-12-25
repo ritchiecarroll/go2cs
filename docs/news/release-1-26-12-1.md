@@ -1196,6 +1196,8 @@ group, which go2cs refuses by name.
        220303Z), stages A and B plus the kept bodies: shapeWitness.go, interfaceConversion.go, golib
        GoShapeWitness.cs; rows WitnessDynCrossAssembly, WitnessDeclIntrinsic, WitnessKeptBody and WitnessCrossFamily; 11.8 census under (b): std
        internal/runtime/gc/internal/gen 4 declarations (binary break suppressed, internal package), client-go 19. -->
+  <!-- Train 39, 5a7b89aa3f (row 543, claude/r-day-witness-func-types 62e217c7dc, R, J283, found by restic): the func and map types of a constraint's
+       methods; row WitnessFuncMapTypes. 1.26.11.1 built the form over another package's interface and refused the own one with a pointer. -->
   <!-- Train 39, R's 95ff4b8e9b and 12c1849834 (row 397): a generic type is named by the witness of its own constraint.
        Probe wit2: 1.26.11.1 refuses the pointer argument with GO2CS2005, and is right with a value. -->
   <!-- src/go2cs/shapeWitnessValuePair.go and foreignGenericValueCall.go; behavioral rows ValueTypeMethodConstraint and
@@ -1668,17 +1670,19 @@ group, which go2cs refuses by name.
        tests alone: a path in pkg/integration/components/test.go:244, which Go needs on Windows too, and deadlock.Opts.Disable in
        pkg/gui/gui.go:1051, since their debug mode turns go-deadlock's checks on. The three that pass alone had met lazygit's own limit of
        40 seconds; the one left is ui/range_select_with_autoscroll, right with a limit of 30 seconds in both. -->
-- **traefik runs whole, after changes by hand to four of its packages.** `github.com/traefik/traefik/v3`, 2,384 packages with what it
+- **traefik runs whole, after changes by hand to two of its packages.** `github.com/traefik/traefik/v3`, 2,384 packages with what it
   imports, converts and builds. As a proxy in front of a small web server, over plain HTTP and on Linux, it answered the requests we
-  sent it, its own API and its help as Go's traefik does. It starts slowly: a debug build answers after about a minute, Go's after one or two
-  seconds. The changes are in an Azure client, a UCloud client, one DNS provider
-  ([Known issues](../KnownIssues.md#a-generic-function-with-the-constraint-error-does-not-take-a-pointer)) and wazero, which asks the
+  sent it, its own API and its help as Go's traefik does. It starts slowly: a debug build answers after about 25 seconds, Go's after two.
+  The changes are in one DNS provider
+  ([Known issues](../KnownIssues.md#a-generic-function-with-the-constraint-error-does-not-take-a-pointer)) and in wazero, which asks the
   processor for its features in assembly.
   <!-- 2026-12-25 (P1, 20261225T004141Z): v3.7.16 whole, linux/amd64, Debug, converter 4adb592cc8: 36 requests through the proxy (path, host, method,
        regexp, query and header rules, basic auth, redirect, gzip, strip, headers, weighted balancing, rate limit, a dead backend, a body of 3 MB,
        the dashboard), 9 API answers, the metric names, the exit code after SIGTERM: 1,613 lines equal; the log's 60 lines but for the order
        at the stop. The four: Azure armresourcegraph (two struct conversions of a type parameter, cured since by rows 519 and 528), ucloud/error
-       (a namespace, cured at the tip), lego's rage4 (J239), wazero's cpuid. So two should be left at 1e78772c53; P1 reads it there on Friday.
+       (a namespace, cured at the tip), lego's rage4 (J239), wazero's cpuid. Read again whole (P1, 20261225T051752Z) with the packages and the
+       converter of 1e78772c53: the same 1,613 lines, twice; two left, each tried without its change: rage4 (two CS0311) and wazero's
+       cpuid (it builds, and traefik stops at its start). Start, alone on the box: 23.5 and 24.7 s, Go's 1.8.
        Not read: other providers, ACME, TLS, HTTP/3, WASM plugins. The older reading: -->
   <!-- github.com/traefik/traefik/v3 v3.7.16, linux/amd64, Debug (P1, 20261224T045141Z; corrected 20261224T183905Z: the whole program is 2,384
        packages, all convert at 4fd8b1ce93, its build was running then). Converted at pass 70 of train 39,
@@ -2081,12 +2085,18 @@ does not build or behaves otherwise:
   A program that runs for minutes does not notice it; a command-line tool that is called often can. With one processor,
   as in a small container, setting `GoCallCountingDelayMs` to `runtime` wins back more than was lost; with four it
   changes nothing ([Tuning](../Tuning.md#start-up-or-steady-state-the-call-counting-delay)).
+  The first calls of a library are slower as well: the first few times a program writes or reads a thousand structs with
+  `encoding/json` take up to about a quarter longer. A program that goes on doing so is soon faster than with 1.26.11.1 (measured on
+  windows/amd64, under the JIT).
   <!-- Read at 35cdde844d (2026-12-23) against the published 1.26.11.1, linux/amd64, JIT: C1, 60 pairs, 440 ms against 366
        (+20%, 74 ms, slower in 60 of 60); P1, 520 against 444 (+17%). H, windows/amd64, against 69fd4a1f5f: 27 ms more in 179
        of 190 pairs. C5's, another box, 40 starts each, medians, 1.26.11.1 / dbcca8e098 / the same with the delay at
        runtime: 487 / 582 / 572 ms with four CPUs, 610 / 750 / 549 ms on one (taskset).
        i9 at 1e78772c53 (2026-12-25), an empty program, win-x64, 4 of 24 CPUs, paired rounds, each reading twice, 1.26.11.1 / now: JIT
-       281 / 329 and 291 / 339 ms, ReadyToRun 204 / 236, Native AOT 84.5 / 107.8. The cause is being looked for (J257). -->
+       281 / 329 and 291 / 339 ms, ReadyToRun 204 / 236, Native AOT 84.5 / 107.8. The cause is being looked for (J257).
+       encoding/json, i9 with the packages of 1e78772c53 (J270, 2026-12-25), 1,000 structs, 9 processes each, medians, twice, new over
+       1.26.11.1, the best of 5 calls / of 100: Marshal 1.16 and 1.24 / 0.87; Unmarshal into structs 1.27 and 1.22 / 0.96; into any
+       1.23 and 1.10 / 0.76; Indent 0.89 / 0.86. -->
 - **Converting takes somewhat longer.** go2cs reads more of a program before it writes the C# than 1.26.11.1 did. The modules we timed took
   about a fifth to a third longer to convert, and a program of one page about the same time (measured on linux/amd64).
   <!-- C3, 2026-12-25 02:08Z, converter of 1e78772c53 against 1.26.11.1, a small box, two runs each, the second counted: samber/lo's it
@@ -3258,6 +3268,7 @@ changes the announcement names.
 | c366e4674e | An `unsafe.Pointer` given to a type parameter passes as itself. |
 | d62f7e9f12 | More generic code from Go's own test programs builds: type literals as constraints, constraints over two parameters, an interface as a type argument, defined pointers to arrays. |
 | a6a3e1af1e | `var v E = a` in generic code takes the value at once, also for a variable whose address is taken. |
+| 5a7b89aa3f | A constraint's method may take or give a func or a map over another package's types, such as `WithTx(ctx, func(context.Context) error)`; the package did not build. |
 
 ### Code that failed to compile
 
@@ -3401,7 +3412,7 @@ changes the announcement names.
 | 9a70570f70 | Under Native AOT, `reflect.ValueOf(f).Pointer()` is one number for one function. |
 | fb8b477924 | A Native AOT publish turns concurrent garbage collection off by default; `ConcurrentGarbageCollection=true` restores it. |
 | 826f66143c | A Native AOT publish in the folder of a `-recurse=nuget` program no longer stops on its libraries. |
-| 47a0ac9e6d, 9efef28fd1 | On Windows, a program that uses its own I/O completion port, as fsnotify does, runs. |
+| 47a0ac9e6d, 9efef28fd1 | On Windows, a program that uses its own I/O completion port, as fsnotify v1.10 does, runs. With fsnotify v1.9 or older, update it first ([why](../KnownIssues.md#on-windows-fsnotify-v19-or-older-stops-at-its-first-event)). |
 | d0591b0e3f | Under Native AOT, `reflect.NewAt` and `Value.Convert` work for a pair of pointer types known only at run time. |
 | 116a18f704 | A Native AOT program starts sooner: its start no longer searches a large package of go2cs' own for methods. |
 | 0390b0fd59 | `errors.Is` and `reflect` work a type's kind out once. |

@@ -5083,6 +5083,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckWitnessForeignConstraintAppend() => CheckTarget("WitnessForeignConstraintAppend");
 
     [TestMethod]
+    public void CheckWitnessFuncMapTypes() => CheckTarget("WitnessFuncMapTypes");
+
+    [TestMethod]
     public void CheckWitnessForeignMethodHost() => CheckTarget("WitnessForeignMethodHost");
 
     [TestMethod]

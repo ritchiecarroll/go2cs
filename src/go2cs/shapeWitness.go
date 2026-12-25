@@ -3501,8 +3501,15 @@ func (v *Visitor) shapeWitnessSignature(method *types.Func) (string, string, str
 // segment a nearer namespace also declares is rooted, as `using meta = go.WitnessForeignPointerHome.meta_package;` is
 // in the same package. Unrooted, the namespace go.WitnessForeignPointerHome.nest.WitnessForeignPointerHome bound
 // `WitnessForeignPointerHome.meta_package` inside itself (CS0234, P3's read of the foreign-pointer pair).
+//
+// A func or map type is rendered element by element here, at any depth (inShapeWitnessDecl): its Go text spells another
+// package by its import name or path, and restic's `Load(fn func(rd io.Reader) error) error` was declared over
+// `Func<io.Reader, error>` (CS0246).
 func (v *Visitor) shapeWitnessDeclType(t types.Type) string {
+	saved := v.inShapeWitnessDecl
+	v.inShapeWitnessDecl = true
 	rendered := convertToCSTypeName(v.getFullyQualifiedTypeName(t, false))
+	v.inShapeWitnessDecl = saved
 
 	for _, path := range shapeWitnessForeignPaths(t, v.pkg) {
 		namespace := convertImportPathToNamespace(path, PackageSuffix)
