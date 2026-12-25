@@ -53,6 +53,7 @@ A generated program that Go refuses is left out by `generate.sh`. Compare `frame
 | `recvgen` | `recv*` | receivers of deferred and plain calls that are calls themselves |
 | `pangen` | `panics*` | panics, recovery, what is left afterwards |
 | `crossgen` | `frames*` | the frames `runtime.Callers` sees in a deferred function after a panic |
+| `windows` | not in a set | as `crossgen`, and at each place `runtime.Callers` with three other skips and small buffers, and `runtime.Caller`; compare with Go built `-noinline` |
 | `setgen` | `sets*` | one method set spelled as several interfaces, in two packages |
 | `namedfields` | not in a set | an ordinary field named as its type, `struct { Pos; Node Node }`, beside embeds that give the same method, one to three levels deep, generic or not; every method says who answered. `namedfields.py SEED CASES NAME`, and `plain` behind it for uses that 1.26.11.1 builds too. The small forms are `np1` to `np6` and `nq1` to `nq8` in `programs/` |
 | `embgen`, `embedpathgen`, `embedpathgen2` | `embeds*`, `paths*`, `pathsb*` | embedded structs and interfaces of other packages, reached by two paths |
