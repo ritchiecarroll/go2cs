@@ -1756,6 +1756,10 @@ func deepPromotedInterfaces(structType types.Type, from *types.Package) []deepPr
 	var found []deepPromoted
 	seen := map[types.Type]bool{}
 
+	// An alias of a struct and a type defined over it (`type D X`) are other types with the struct's own fields, so the walk
+	// can come to one field through each. The field is what the interface is reached by, and it counts once.
+	seenField := map[*types.Var]bool{}
+
 	var walk func(st *types.Struct, depth int)
 
 	walk = func(st *types.Struct, depth int) {
@@ -1788,6 +1792,12 @@ func deepPromotedInterfaces(structType types.Type, from *types.Package) []deepPr
 
 				// Another field of the same type can come later in the walk.
 				seen[fieldType] = false
+
+				if seenField[field] {
+					continue
+				}
+
+				seenField[field] = true
 
 				selected, _, _ := types.LookupFieldOrMethod(structType, true, from, field.Name())
 				reached := selected == field
