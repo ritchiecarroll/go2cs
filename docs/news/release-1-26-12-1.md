@@ -3407,7 +3407,7 @@ changes the announcement names.
 | 9a70570f70 | Under Native AOT, `reflect.ValueOf(f).Pointer()` is one number for one function. |
 | fb8b477924 | A Native AOT publish turns concurrent garbage collection off by default; `ConcurrentGarbageCollection=true` restores it. |
 | 826f66143c | A Native AOT publish in the folder of a `-recurse=nuget` program no longer stops on its libraries. |
-| 47a0ac9e6d, 9efef28fd1 | On Windows, a program that uses its own I/O completion port, as fsnotify does, runs. |
+| 47a0ac9e6d, 9efef28fd1 | On Windows, a program that uses its own I/O completion port, as fsnotify v1.10 does, runs. With fsnotify v1.9 or older, update it first ([why](../KnownIssues.md#on-windows-fsnotify-v19-or-older-stops-at-its-first-event)). |
 | d0591b0e3f | Under Native AOT, `reflect.NewAt` and `Value.Convert` work for a pair of pointer types known only at run time. |
 | 116a18f704 | A Native AOT program starts sooner: its start no longer searches a large package of go2cs' own for methods. |
 | 0390b0fd59 | `errors.Is` and `reflect` work a type's kind out once. |
