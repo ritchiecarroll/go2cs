@@ -136,6 +136,7 @@ internal static void main() {
     fmt.Println(reflect.TypeOf(r.AsRecvOnly()), reflect.TypeOf(s.AsSendOnly()));
 
     values();
+    generic();
 }
 
 } // end main_package

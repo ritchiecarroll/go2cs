@@ -72,6 +72,34 @@ public class ChanAssertionTests
     }
 
     [TestMethod]
+    public void ANilChannelFromATypeParameterAnswersToEveryDirection()
+    {
+        // Inside a generic function the managed type is all there is: a nil channel<nint> may be any of the three Go types.
+        object fromT = default(channel<nint>).OrTypedNilOf()!;
+        object both = default(channel<nint>);
+        object recv = default(channel<nint>).AsRecvOnly();
+        object send = default(channel<nint>).AsSendOnly();
+
+        foreach (GoChanDir direction in new[] { GoChanDir.Both, GoChanDir.Recv, GoChanDir.Send })
+        {
+            Assert.IsTrue(fromT._ᶜʰ<channel<nint>>(true, direction).Item2, $"a T's nil: {direction}");
+            Assert.AreEqual(direction == GoChanDir.Both, both._ᶜʰ<channel<nint>>(true, direction).Item2, $"nil chan: {direction}");
+            Assert.AreEqual(direction == GoChanDir.Recv, recv.OrTypedNilOf()!._ᶜʰ<channel<nint>>(true, direction).Item2, $"nil <-chan: {direction}");
+        }
+
+        foreach (object known in new[] { both, recv, send })
+            Assert.IsTrue(AreEqual(fromT, known) && AreEqual(known, fromT));
+
+        Assert.IsFalse(AreEqual(both, recv) || AreEqual(recv, send), "a nil channel that names its direction, or is known to be two-way");
+
+        // One that says what it is, and a live one, cross as they are.
+        channel<nint> live = new(1);
+        Assert.IsFalse(AreEqual(default(channel<nint>).AsRecvOnly().OrTypedNilOf(), send));
+        Assert.IsFalse(AreEqual(live.OrTypedNilOf(), live.AsRecvOnly()));
+        Assert.IsTrue(AreEqual(live.OrTypedNilOf(), live));
+    }
+
+    [TestMethod]
     public void AnArrayElementsLengthAndTheDirectionBothDecide()
     {
         channel<array<nint>> c = new(0, ChanCargo.Of(null, [2]));

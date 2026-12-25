@@ -172,4 +172,7 @@ func main() {
 
 	// ---- a nil field with a direction, as an interface value ----
 	equalChannels()
+
+	// ---- a nil channel read out of an element ----
+	nilElements()
 }

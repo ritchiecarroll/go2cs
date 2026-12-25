@@ -49,8 +49,9 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
+[assembly: GoPositionMap("elements.go", "elements.cs", "ABAglJiCgoKCgpSCgoKCgoKCgoKmgoKCgoKCgoKCgoKCgoKUlLS4goKCgoKCgg==", "29-39:1", "53=main.source.Done")]
 [assembly: GoPositionMap("equal.go", "equal.cs", "ACNAgoKmgoKCgoKClIKCgoKUgpSWgoKClIKUgoKClIKCgg==", "", "", "56=DeepEqual/3/3/1;66=Field/3/4/1,Interface/3/4/1,Field/4/4/1,Interface/4/4/1")]
-[assembly: GoPositionMap("main.go", "main.cs", "ABJGgqqCgqaCppSCgoKUpqyCgpKClJSmgoKCpoKmhIKClIKCloKUgoSWgoKCroKCgpaCgoKCloKWloKQkrS0uIKCgoKCloKCgpaCgoKCgoKWkJKQpg==", "68-73:1;78-82:1;138-138:1;170-170:2;171-171:3", "", "", "", "58:45,59:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABJGgqqCgqaCppSCgoKUpqyCgpKClJSmgoKCpoKmhIKClIKCloKUgoSWgoKCroKCgpaCgoKCloKWloKQkrS0uIKCgoKCloKCgpaCgoKCgoKWkJKQppY=", "68-73:1;78-82:1;138-138:1;170-170:2;171-171:3", "", "", "", "58:45,59:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -73,6 +74,8 @@ public static partial class main_package
     internal partial struct ofNamed {}
     internal partial struct sender {}
     internal partial struct sink {}
+    internal partial struct source {}
+    [GoValueClone("Pair")] internal partial struct tables {}
     public partial struct closer {}
     public partial struct watcher {}
     // </TypeAccessibility>
@@ -87,6 +90,7 @@ public static partial class main_package
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     [GoInit] internal static void initᴛᴛimportꓸreflect() => builtin.initPackage(typeof(reflect_package));
     [GoInit] internal static void initᴛᴛimportꓸstrings() => builtin.initPackage(typeof(strings_package));
+    [GoInit] internal static void initᴛᴛimportꓸsync() => builtin.initPackage(typeof(sync_package));
     [GoInit] internal static void initᴛᴛimportꓸtime() => builtin.initPackage(typeof(time_package));
     // </ImportInitializers>
 }
