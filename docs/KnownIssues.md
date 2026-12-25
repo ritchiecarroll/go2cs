@@ -5258,6 +5258,26 @@ another package takes it; a call is not warned.
      a struct inferred from a local variable, and the second package renders its own. The written form is pinned by
      TestFuncValueWarnsAnAnonymousStructTypeArgument. -->
 
+## <a id="reflect-deepequal-of-two-protobuf-messages-or-of-two-pointers-to-one-element-can-be-false"></a>`reflect.DeepEqual` of two protobuf messages, or of two pointers to one element, can be false {#reflect-deepequal-of-two-protobuf-messages-or-of-two-pointers-to-one-element-can-be-false}
+
+**Symptom.** A test that compares two equal protobuf messages with `reflect.DeepEqual`, or with testify's
+`require.Equal`, fails where it passes in Go: a message and its `proto.Clone` are unequal once both were used. The
+plain form is `reflect.DeepEqual(&table[i], &table[i])`. It is false where that element of a slice or array holds a
+func that is not nil, or a NaN, and so is `DeepEqual` of two values that each hold such a pointer; Go answers true.
+`==` of the two pointers is right, and so is `DeepEqual` of two pointers to one variable or to one struct field.
+
+**Cause.** `DeepEqual` takes two pointers for the same one only where they are one C# object, and each `&table[i]`
+makes a new one. It then compares the element with itself, and a func that is not nil is not deeply equal to itself.
+Each protobuf message keeps such a pointer, into a table of its generated file.
+
+**Workaround.** Compare protobuf messages with `proto.Equal`. Elsewhere, compare the two pointers with `==` first.
+<!-- 2026-12-25 (P1, COORD 20261225T021602Z; the cure is J262, claude/p1-jan-deepequal-pointers). Found by the own tests
+     of go.etcd.io/raft/v3 v3.7.0: TestUnstableRestore and TestUnstableNextSnapshot/1 compare a raftpb.Snapshot with its
+     proto.Clone through require.Equal. Run on linux with packages 1.26.12.1-ci.51687992725: DeepEqual false and
+     proto.Equal true. The plain form is false with 1.26.11.1 and with 1.26.12.1-ci.51687992725; protobuf v1.36.11 does
+     not build with 1.26.11.1. The two pointers are compared in the Pointer arm of deepValueEqualBoxed
+     (src/core/reflect/deepequal_impl.cs). -->
+
 ## <a id="the-same-anonymous-struct-written-in-two-functions-compares-unequal-in-an-interface"></a>The same anonymous struct written in two packages is two types to `reflect`, and behind a pointer, slice, map, channel or func {#the-same-anonymous-struct-written-in-two-functions-compares-unequal-in-an-interface}
 
 **Symptom.** Functions of two packages each write the anonymous struct type `struct{ X, Y int }`, and values of it are kept
