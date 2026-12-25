@@ -44,6 +44,12 @@ using static go.main_package;
 // <ImplicitConversions>
 // </ImplicitConversions>
 
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(Book))]
+[assembly: GoFieldAccess(typeof(Holder))]
+[assembly: GoFieldAccess(typeof(Server))]
+
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
 // can name the GO file and line a frame was converted from rather than the emitted C# one.
@@ -52,7 +58,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAgcgoKUqIKogoKCgoKiqIKCgoKClLaYgoKCkoCCpIKigIKkgoKAgqQACAyCgoKCkoKCpoKCgoKCgoKCkpI=")]
+[assembly: GoPositionMap("deferred.go", "deferred.cs", "AB4+goKCgoKCgoKClIKCgoKCgoKUsoKCgoKClKKCgoKUgoKCgpKSgpaCgoKCkpKCgoKClIKCgoKCgpSCgoKClIKCgoKCgoKmgoKCgoKCgoKCkoKSgqaCgoKCsoKCgoKCkoIAChSigoKCkpKSkpKSkpKSkoKCgpKCkoLSgoKClIKCgoKCgoKCgoKCgoI=", "103-107:1;160-164:1", "170=PromotedThroughHiddenEmbed/codec.Stamp.Next;170=PromotedThroughHiddenEmbed/codec.Stamp.Show", "111=Invoke/1/1/4;184=Invoke/1/1/4", "35:17,37:17,38:17,47:17,58:17,77:17,88:17,90:17,99:17,113:21,126:15,132:25,171:17,173:17,175:27,177:23,179:17,181:23,183:23,187:21,189:21,194:21,197:21")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAgcgoKUqIKogoKCgoKiqIKCgoKClLaYgoKCkoCCpIKigIKkgoKAgqQACAyCgoKCkoKCpoKCgoKCgoKCkpKS")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -69,6 +76,12 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial interface decoder {}
+    [GoValueClone("R")] public partial struct Book {}
+    [GoValueClone("id")] public partial struct Entry {}
+    [GoBoxViews] public partial struct Holder {}
+    [GoValueClone("key", "Pool")] public partial struct Keyed<K> {}
+    [GoValueClone("id")] public partial struct Record {}
+    [GoBoxViews] public partial struct Server {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
