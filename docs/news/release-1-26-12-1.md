@@ -1668,17 +1668,19 @@ group, which go2cs refuses by name.
        tests alone: a path in pkg/integration/components/test.go:244, which Go needs on Windows too, and deadlock.Opts.Disable in
        pkg/gui/gui.go:1051, since their debug mode turns go-deadlock's checks on. The three that pass alone had met lazygit's own limit of
        40 seconds; the one left is ui/range_select_with_autoscroll, right with a limit of 30 seconds in both. -->
-- **traefik runs whole, after changes by hand to four of its packages.** `github.com/traefik/traefik/v3`, 2,384 packages with what it
+- **traefik runs whole, after changes by hand to two of its packages.** `github.com/traefik/traefik/v3`, 2,384 packages with what it
   imports, converts and builds. As a proxy in front of a small web server, over plain HTTP and on Linux, it answered the requests we
-  sent it, its own API and its help as Go's traefik does. It starts slowly: a debug build answers after about a minute, Go's after one or two
-  seconds. The changes are in an Azure client, a UCloud client, one DNS provider
-  ([Known issues](../KnownIssues.md#a-generic-function-with-the-constraint-error-does-not-take-a-pointer)) and wazero, which asks the
+  sent it, its own API and its help as Go's traefik does. It starts slowly: a debug build answers after about 25 seconds, Go's after two.
+  The changes are in one DNS provider
+  ([Known issues](../KnownIssues.md#a-generic-function-with-the-constraint-error-does-not-take-a-pointer)) and in wazero, which asks the
   processor for its features in assembly.
   <!-- 2026-12-25 (P1, 20261225T004141Z): v3.7.16 whole, linux/amd64, Debug, converter 4adb592cc8: 36 requests through the proxy (path, host, method,
        regexp, query and header rules, basic auth, redirect, gzip, strip, headers, weighted balancing, rate limit, a dead backend, a body of 3 MB,
        the dashboard), 9 API answers, the metric names, the exit code after SIGTERM: 1,613 lines equal; the log's 60 lines but for the order
        at the stop. The four: Azure armresourcegraph (two struct conversions of a type parameter, cured since by rows 519 and 528), ucloud/error
-       (a namespace, cured at the tip), lego's rage4 (J239), wazero's cpuid. So two should be left at 1e78772c53; P1 reads it there on Friday.
+       (a namespace, cured at the tip), lego's rage4 (J239), wazero's cpuid. Read again whole (P1, 20261225T051752Z) with the packages and the
+       converter of 1e78772c53: the same 1,613 lines, twice; two left, each tried without its change: rage4 (two CS0311) and wazero's
+       cpuid (it builds, and traefik stops at its start). Start, alone on the box: 23.5 and 24.7 s, Go's 1.8.
        Not read: other providers, ACME, TLS, HTTP/3, WASM plugins. The older reading: -->
   <!-- github.com/traefik/traefik/v3 v3.7.16, linux/amd64, Debug (P1, 20261224T045141Z; corrected 20261224T183905Z: the whole program is 2,384
        packages, all convert at 4fd8b1ce93, its build was running then). Converted at pass 70 of train 39,
