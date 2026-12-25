@@ -56,7 +56,8 @@ A generated program that Go refuses is left out by `generate.sh`. Compare `frame
 | `setgen` | `sets*` | one method set spelled as several interfaces, in two packages |
 | `embgen`, `embedpathgen`, `embedpathgen2` | `embeds*`, `paths*`, `pathsb*` | embedded structs and interfaces of other packages, reached by two paths |
 
-Set 260000 at `1e78772c53`: 60 programs, one left out by Go (`funcs260002`), 43 equal, 10 differ, 6 do not build.
+Set 260000 at `1e78772c53`: 60 programs, one left out by Go (`funcs260002`), 43 equal, 10 differ (two of them
+`frames*`, equal with `-noinline`), 6 do not build. The packages of run 51687992725 give the same.
 
 ## What is known to differ, and why
 
@@ -65,8 +66,8 @@ Set 260000 at `1e78772c53`: 60 programs, one left out by Go (`funcs260002`), 43 
 - `swaps*`: an element stored in the same assignment as its whole variable, `x, x[1] = y, 5`. Wrong in 1.26.11.1 too.
 - `bits*`: a constant that is a rune with a bit operation keeps the converter's own type; a constant past 32 bits masked into a small type
   does not build (CS0221).
-- `frames*`: a deferred panic during a normal return, and one out of a loop over an iterator.
-- `paths*`, `pathsb*`, `embeds*`: a struct reached by two paths. `pathsb*` builds with `claude/c4-day-embed-two-names`.
+- `frames*`: equal with `-noinline`. Without it Go names a function literal after the function it is inlined into.
+- `paths*`, `pathsb*`, `embeds*`: a struct reached by two paths. `pathsb*` builds from `209f10ca70` on (row 541).
 - **In `programs/`,** 641 are equal, 256 are not, and 10 have an output of their own at each run (`unstable`). A program that is not equal is
   there because it showed a fault: some are cured only in part, some are documented limits or refusals, some ask what the language leaves
   open (`cap` after `append`, addresses, finalizers). `programs.txt` has 1.26.11.1 beside each of them. A program that turns from `ok` to
