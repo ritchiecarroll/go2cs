@@ -54,6 +54,7 @@ A generated program that Go refuses is left out by `generate.sh`. Compare `frame
 | `pangen` | `panics*` | panics, recovery, what is left afterwards |
 | `crossgen` | `frames*` | the frames `runtime.Callers` sees in a deferred function after a panic |
 | `setgen` | `sets*` | one method set spelled as several interfaces, in two packages |
+| `namedfields` | not in a set | an ordinary field named as its type, `struct { Pos; Node Node }`, beside embeds that give the same method, one to three levels deep, generic or not; every method says who answered. `namedfields.py SEED CASES NAME`, and `plain` behind it for uses that 1.26.11.1 builds too. The small forms are `np1` to `np6` and `nq1` to `nq8` in `programs/` |
 | `embgen`, `embedpathgen`, `embedpathgen2` | `embeds*`, `paths*`, `pathsb*` | embedded structs and interfaces of other packages, reached by two paths |
 
 Set 260000 at `1e78772c53`: 60 programs, one left out by Go (`funcs260002`), 43 equal, 10 differ (two of them
