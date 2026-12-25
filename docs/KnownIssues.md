@@ -3483,42 +3483,65 @@ constrain the function with it, or move one of the two functions to a package of
      CS0535 x4 with both carriers in one test package. The recursive conversion reproduces it with the carriers in a
      main package: package_info.cs declares apiꓸObjectΔshape once, with a/api's method alone. -->
 
-## <a id="two-packages-of-one-name-one-under-another-name-can-fail-to-build"></a>Two packages of one name used by one package, one of them under another name, can fail to build {#two-packages-of-one-name-one-under-another-name-can-fail-to-build}
+## <a id="two-packages-of-one-name-one-under-another-name-can-fail-to-build"></a>Two packages of one name used by one package, one of them under another name or by a dot import, can fail to build {#two-packages-of-one-name-one-under-another-name-can-fail-to-build}
 
-**Symptom.** The build stops with CS0426, "The type name 'Handler' does not exist in the type 'stats_package'", in
-`package_info.cs` and in a generated file. Go builds the program, and so does go2cs 1.26.11.1. One package of the
-program uses two packages of one name, `one/stats` and `two/stats`, in three files:
+**Symptom.** The build stops with CS0030, "Cannot convert type 'go.app.one.stats_package.Rec' to
+'go.app.lib_package.LR'", or with CS1503 in `package_info.cs`. Go builds the program, and so does go2cs 1.26.11.1.
+One package of the program uses two packages of one name, `one/stats` and `two/stats`. Two forms are known. The
+first has three files:
 
 ```go
 // a.go
-import "example.com/app/one/stats"
+import two "example.com/app/two/stats"
 
-type Tagger struct{ h stats.Handler }
+type A2 = two.Fixed
 
-func (t Tagger) With(h stats.Handler) (stats.Handler, bool) { return h, t.h == nil }
+// b.go, which imports neither; mk.NewRec returns a Rec of one/stats
+type LR struct{ N int }
 
-// b.go, which imports neither; mk.NewFixed returns a Fixed of two/stats
-type local int
+func B() int { return LR(mk.NewRec()).N }
 
-func C() int { return int(local(mk.NewFixed())) }
+// c.go, which imports neither
+type TT struct{}
 
-// c.go
-import st2 "example.com/app/two/stats"
-
-func D() int { return st2.Fixed(3).Count() }
+func (TT) Use(x A2) (A2, error) { return x + 1, nil }
 ```
 
-It takes all three: a method whose signature names a type of the first package, a file that converts a value of the
-second package's type and does not import that package, and a file that imports the second package under another
-name. Without `b.go`, or without `c.go`, the program builds.
+It takes all three: an alias of a type of the second package, which is imported under another name; a method whose
+signature names that alias, in a file that does not import the second package; and a file that converts a struct of
+the first package and does not import that package. Without `c.go`, or with `Use` as a plain function, the program
+builds. The second form has two files, and a dot import:
 
-**Cause.** go2cs writes one `package_info.cs` for a package. It holds a line for the conversion in `b.go` and, from
-go2cs 1.26.12.1, a line with the signature of `With`. Each names its type through the package's name, `stats`, and the
-file gives that name to one package only, here the second. Where two files import the two packages under one name,
-go2cs writes both types with their full names.
+```go
+// a.go
+import . "example.com/app/two/stats"
 
-**Workaround.** Import the second package under its own name in `c.go`, `import "example.com/app/two/stats"`. Or
-import the first package under another name in `a.go`, `import one "example.com/app/one/stats"`.
+type S struct{ n int }
+
+func (s *S) Take(r Rec) Rec { r.N += s.n; return r }
+
+// b.go
+import "example.com/app/one/stats"
+
+type P struct{}
+
+func (P) Pick(r stats.Rec) stats.Fixed { return stats.Fixed(r.N) }
+```
+
+It takes both methods: with `Take` or with `Pick` as a plain function the program builds.
+
+**Cause.** go2cs writes one `package_info.cs` for a package. It holds a line for the conversion in `b.go` of the
+first form and, from go2cs 1.26.12.1, a line with the signature of each method. Each names its types through the
+package's name, `stats`, and the file gives that name to one package only. Where two files import the two packages
+under one name, or one file imports one of them under another name while a second file imports the other by its
+name, go2cs writes both types with their full names. In the first form here no file gives the name `stats` to either
+package, and in the second the dot import gives the second package no name at all, so go2cs does not see that
+`stats` stands for two packages.
+
+**Workaround.** For the first form, import the first package in `b.go`, `import "example.com/app/one/stats"`, and
+name its type there, `var r stats.Rec = mk.NewRec()`; or write the conversion field by field, `LR{N: mk.NewRec().N}`.
+For the second form, import the first package under another name in `b.go`, `import one "example.com/app/one/stats"`;
+or import the second package by its name in `a.go` in place of the dot import.
 <!-- 2026-12-25 (P3, claude/p3-ki-j300; COORD 20261225T102905Z; the cure is J300, January). Found by the short look at
      the final packages, cut from a larger program of mine. Run on linux/amd64, Release, three runs each beside
      go1.26.12, with the converters of 90b6bccf64 and of 79df89493f and packages 1.26.12.1-ci.51720193366, and with the
@@ -3529,6 +3552,21 @@ import the first package under another name in `a.go`, `import one "example.com/
      has `using stats = go.<module>.two.stats_package;` twice and writes `stats.Handler` in the forwarder; with the
      first workaround it writes `global::go.<module>.one.stats_package.Handler`. The three files were in a package
      other than main; main was not run. -->
+<!-- 2026-12-25 (P3, claude/p3-j300; COORD 20261225T173023Z, the January round; base 094c687c2f). The three-file
+     program this entry first described (the comment above) builds with this commit and is in the row
+     SameNamedPackageAliases, package tags. The entry now describes the two forms the cure does not reach. Run on
+     linux/amd64, Release, three runs each beside go1.26.12, with the converter of 094c687c2f and of this commit and
+     packages 1.26.12.1-ci.51720193366 (go2cs-gen of 3338b2b12b), and with the converter and packages of 1.26.11.1.
+     First form: CS0030 x1 in b.cs at 094c687c2f and with this commit, the emission identical; 1.26.11.1 prints Go's.
+     package_info.cs has `using stats = go.<module>.two.stats_package;`, the alias record of A2, the record
+     `GoImplicitConv<stats.Rec, LR>` and the forwarder of Use; 1.26.11.1 wrote `using stats = ...one.stats_package`.
+     The same without c.go, and with Use as a plain function: Go's on all three arms. Second form: CS1503 in
+     lib/package_info.cs (the forwarder of Take says `stats.Rec`; the file gives stats to one/stats) and CS1929 in
+     a.cs, the same at both; 1.26.11.1 prints Go's. With Take as a plain function, and with Pick as one: Go's on all
+     three arms. Two more shapes of this family fail in 1.26.11.1 too and are not this entry: two same-named packages
+     that no file of the package imports, reached from two files; a dot import of one where the name is given to the
+     two by other files. The four workarounds print Go's with this commit. The files were in a package other than
+     main; main was not run. Pinned by TestKnownIssueSameNamedPackagesNamedByNoImportStayUnrootedPinned. -->
 
 ## <a id="a-package-whose-folder-name-ends-in-test-is-left-out-of-a-modules-conversion"></a>A package whose folder name ends in `_test` is left out of a module's conversion {#a-package-whose-folder-name-ends-in-test-is-left-out-of-a-modules-conversion}
 
