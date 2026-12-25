@@ -973,7 +973,7 @@ The same holds in three other places that named the field:
 - A method value through a pointer, `decode := d.Decode`, binds over the struct value, whose copy carries the interface
   value Go saves when it makes the method value:
 
-<!-- source: src/tests/Behavioral/PromotedThroughHiddenEmbed/main.cs.target:33 -->
+<!-- source: src/tests/Behavioral/PromotedThroughHiddenEmbed/main.cs.target:31 -->
 ```csharp
     var decode = d.Value.Decode;
 ```
@@ -988,7 +988,7 @@ go2cs-gen gives `Handle` a member for each method promoted through `decHolder`, 
 hidden field and names the method on the struct it stops at. A call and a method value through a pointer both
 name `Handle`'s own member:
 
-<!-- source: src/tests/Behavioral/PromotedThroughHiddenEmbed/main.cs.target:59 -->
+<!-- source: src/tests/Behavioral/PromotedThroughHiddenEmbed/main.cs.target:55 -->
 ```csharp
         var err = (~h).Decode(Ꮡy); if (err != nil) {
 ```

@@ -4043,7 +4043,7 @@ func (v *Visitor) shapeWitnessForwardReceiver(receiver types.Type, method *types
 		return self
 	}
 
-	_, isPointer := receiver.(*types.Pointer)
+	_, isPointer := types.Unalias(receiver).(*types.Pointer)
 
 	return crossPackagePromotionHop(self, isPointer, receiver, path)
 }
