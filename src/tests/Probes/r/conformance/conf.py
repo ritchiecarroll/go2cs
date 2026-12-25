@@ -21,9 +21,9 @@ def go(x):
     D=d(x); os.makedirs(D,exist_ok=True); open(os.path.join(D,x['name']+'.go'),'w',encoding='utf-8',newline='').write(x['src'])
     open(os.path.join(D,'go.mod'),'w',newline='').write(f"module {x['name'].replace('_','')}\n\ngo 1.26\n")
     g=[f for f in x['args'] if f.startswith('-gcflags')]
-    os.makedirs(D+'\\gobin',exist_ok=True); r=sh([GO,'build','-o',D+'\\gobin\\prog.exe','.'],D,300)
+    os.makedirs(os.path.join(D,'gobin'),exist_ok=True); r=sh([GO,'build','-o',os.path.join(D,'gobin','prog.exe'),'.'],D,300)
     if r['rc']!=0: return dict(stage='build',**r)
-    return dict(stage='run',**sh([D+'\\gobin\\prog.exe'],D,60))
+    return dict(stage='run',**sh([os.path.join(D,'gobin','prog.exe')],D,60))
 def conv(x):
     D=d(x)
     return sh([CONV,'-go2cspath',SRC,D],R,180)
