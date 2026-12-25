@@ -805,6 +805,12 @@ reach the variable: go-json's decoder stores a decoded map into its variable tha
 **What to do.** There is no switch that turns these refusals into warnings. A program that imports none of these
 packages is not affected.
 
+**Modules that convert and do not build.** `github.com/deckarep/golang-set/v2` stops the C# build with `GO2CS0003`, at its two methods
+`Iter`, each of which returns a one-way channel. Version 1 of the module, `github.com/deckarep/golang-set`, builds, and a small program over
+it prints what it prints in Go. `github.com/uptrace/bun` stops with `CS0311` in its package `migrate`.
+<!-- 2026-12-25: golang-set/v2 v2.9.0 and bun by P4 (20261224T225704Z, linux/amd64, packages of 2321e1c467), golang-set/v2 v2.9.0 again and
+     golang-set v1.8.0 by COORD on windows/amd64 with the converter of 1e78772c53. Neither built with 1.26.11.1. The cures are J241 and J242. -->
+
 **`ginkgo`.** A small program of three specs over `github.com/onsi/ginkgo/v2` v2.40.1, one of them failing, reports what it reports in
 Go.
 
