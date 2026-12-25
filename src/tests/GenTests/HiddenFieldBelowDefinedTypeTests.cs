@@ -128,7 +128,7 @@ public class HiddenFieldBelowDefinedTypeTests
                 .Concat(references),
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, allowUnsafe: true));
 
-        CSharpGeneratorDriver.Create(new TypeGenerator(), new RecvGenerator(), new ImplementGenerator())
+        CSharpGeneratorDriver.Create(new TypeGenerator(), new RecvGenerator(), new ImplementGenerator(), new MemberRecordGenerator())
             .WithUpdatedParseOptions(s_options)
             .RunGeneratorsAndUpdateCompilation(compilation, out Compilation output, out _);
 
