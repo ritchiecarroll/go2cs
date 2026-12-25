@@ -1,0 +1,73 @@
+# Probe programs of lane C3
+
+Programs that looked for places where converted C# silently behaves differently from Go, and the scripts that generate more
+of them. They are no behavioral rows: nothing here has a stored conversion, and `run.py` compares with Go on the spot. A
+fault that was cured has its row in `src/tests/Behavioral`.
+
+## Run
+
+`run.py` converts, builds and runs each program with the scheduler off and on (`GO2CS_MN=1`), and compares the output, the
+error output and the exit code with those of `go build` on the same box.
+
+```
+cd src/go2cs && go build -o go2cs-probe . && cd ../..
+python3 src/tests/Probes/c3/run.py --converter src/go2cs/go2cs-probe --tree . \
+    --known src/tests/Probes/c3/known.txt src/tests/Probes/c3/programs/*
+```
+
+With `--packages <version>` in place of `--tree` it takes the library from NuGet, so a published release can be run beside a
+commit. With `--known` it prints only what differs from `known.txt`. The programs need about 25 minutes on four cores.
+
+## Generated programs
+
+`OUT` names the folder they are written to. The same call writes the same program.
+
+| Script | What it writes | Run on 2026-12-24 |
+|---|---|---|
+| `copymx.py` | Copies in generic code over `[E any]`: 14 sources of a value x 7 ways to bind it x every way to change the source x 6 uses, and the copy changed with the source read | 6,660 cases |
+| `copymf.py` | The same with fresh inputs for each case, in the forms that 1.26.11.1 builds too | 5,880 cases |
+| `copymy.py` | Copies through channels, closures, `defer`, loops, maps, methods, embedded and nested structs, goroutines | 6,528 cases |
+| `copymp.py` | `[P ~[2]int]`, a type parameter that is an array: one statement that reads and writes, named results, recovered panics | 826 cases |
+| `gafuzz.py <seed> <name> [functions]` | Random generic functions over arrays, 12 for each program, each with four type arguments | seeds 1 to 160 |
+| `memgen.py <seed> <folder>` | Random programs over value copies, addresses and shared storage, without generics; the state is printed after every step | seeds 1 to 60 |
+| `embi.py` | Every interface of Go's library embedded in a struct, by value, through a pointer, one struct further up and under a defined type | 182 interfaces |
+| `embs.py` | Every other type of the library with methods, by value and by pointer, with the number of its methods | 652 types |
+
+`embi.py` and `embs.py` read their types from `LIST`, which `generators/listtypes` writes:
+
+```
+export OUT=probes
+(cd generators/listtypes && go run . -interfaces) > interfaces.txt && LIST=interfaces.txt python3 generators/embi.py
+(cd generators/listtypes && go run .) > types.txt && LIST=types.txt python3 generators/embs.py
+for seed in $(seq 1 160); do python3 generators/gafuzz.py $seed ga$seed; done
+python3 run.py --converter ... --tree ... $OUT/*
+```
+
+A generated function that stops prints `stopped`, so one stop does not hide the cases after it. Compare those by line.
+
+**What differs there at 1e78772c53, and why.** `copymx`, `copymf`, `copymy` and `copymp` differ only in lines that say `stopped`
+(236, 184, 22 and 104): the zero of a generic struct over an unnamed array has no length, and the program panics by name (Known
+issues). `embs1`, `embs5` and `embs10` do not build: a type of `runtime/cgo` as an embed, the `testing` types by value, and
+`*ast.LabeledStmt` (a regression against 1.26.11.1, and the one of its kind). `embs7` and `embs11` differ in one number each of
+`reflect.Type.NumMethod`. `gafuzz.py` leaves out one form, a value and a part of it as targets of one assignment
+(`s, s.A = t, 9`), which loses the store to the part, in 1.26.11.1 too: program `ovl`.
+
+## Hand-written programs
+
+`programs` holds 316 modules, most of a single file, written for one question each, in December 2026. The names say little.
+What they ask about:
+
+- arrays: copies, addresses of elements and fields, slices of arrays, arrays in structs, maps, channels and interfaces;
+- generics: constraints, type sets, shape witnesses, zero values, conversions, local types in generic functions;
+- the order in which operands, calls and targets are evaluated; `defer`, `recover` and named results;
+- `reflect`, `unsafe`, `%T` and `%v`; method values and expressions; embedding and promoted methods; line numbers in stacks;
+- small programs over modules: antlr, ariga atlas, ent, ginkgo, samber/lo, httprc, x/tools.
+
+`jan-*` are the rows of commits that were taken out of the release on 2026-12-24 (a struct type as a type parameter's core type,
+and the length a constraint names). They are for January, with `reada`, `readb`, `lenzero` and `wide12`.
+
+`known.txt` lists the programs that differ from Go at 1e78772c53, with the first difference. Most are described in
+`docs/KnownIssues.md`. A program that is listed and becomes `SAME` is good news: take its line out.
+
+Not here: Go's own test programs, which this lane ran as well (`test/` and `test/typeparam` of the Go repository), and programs
+whose output changes from run to run.
