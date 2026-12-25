@@ -5799,6 +5799,60 @@ the counts, also when both counts are zero. `reflect.DeepEqual` is true for two 
      a.wg.Wait return within 300 ms, Go still waits. A WaitGroup here holds a reference to its state, made at its
      first use (src/core/sync/waitgroup.cs, WaitGroupState). A copied Mutex and RWMutex are locks of their own, as in Go. -->
 
+## <a id="a-command-started-on-a-terminal-of-its-own-is-refused"></a>On Linux and macOS, a command started on a pseudo-terminal or as another user is refused {#a-command-started-on-a-terminal-of-its-own-is-refused}
+
+**Symptom.** `cmd.Start` returns `fork/exec /usr/bin/sh: posix_spawn seam: SysProcAttr.Setctty is not supported`, and
+nothing is started; `errors.Is(err, errors.ErrUnsupported)` is true. You meet it with `pty.Start` of
+`github.com/creack/pty`, and with what is built on it: terminal programs, and tests that drive a command through etcd's
+`expect` package or one like it.
+
+These fields of `syscall.SysProcAttr` are refused the same way, each by its name: `Credential` (a command run as another user),
+`Chroot`, `Ptrace`, `Setctty` and `Noctty`, and on Linux also `Pdeathsig`, `Cloneflags`, `Unshareflags`, the user
+and group ID mappings, `AmbientCaps` and `UseCgroupFD`. `Setpgid` and `Setsid` work.
+
+**Cause.** .NET cannot continue in a process made by `fork`, so go2cs starts commands with `posix_spawn`, which has no
+form of these requests. It refuses them rather than start the command without them.
+
+**Workaround.** Start the command on the pseudo-terminal without making it the command's controlling terminal:
+
+```go
+f, err := pty.StartWithAttrs(cmd, size, &syscall.SysProcAttr{Setsid: true}) // not pty.StartWithSize(cmd, size)
+```
+
+The command then sees a terminal of that size, and reads and writes it as in Go. It has no controlling terminal, though: it cannot
+open `/dev/tty`, and a Ctrl-C written to `f` does not interrupt it. For the other fields on Linux, let a system
+program make the change: `setpriv --reuid=65534 --regid=65534 --clear-groups cmd` for `Credential`, `setpriv --pdeathsig TERM cmd` for
+`Pdeathsig`, `unshare` for the namespaces. A module that calls `pty.Start` itself, as etcd's `expect` does, has no
+workaround but a change in its code.
+<!-- 2026-12-25 (P1, claude/p1-fri-two-entries; COORD 20261225T061044Z). The refusals: unsupportedSysProcAttrField in
+     src/core/syscall/linux/exec_unix.cs and src/core/syscall/darwin/exec_libc2_impl.cs, the same in 1.26.11.1.
+     Run on linux/amd64 against go run: creack/pty v1.1.18 with packages 1.26.11.1 and 1.26.12.1-ci.51720193366,
+     pty.StartWithSize refused, StartWithAttrs with no attributes and with Setsid equal to Go (size, input, end of
+     file), /dev/tty and Ctrl-C as said here; Credential, Chroot, Noctty, Pdeathsig, Cloneflags and Unshareflags refused,
+     Setpgid and Setsid right. macOS, Ptrace, the ID mappings, AmbientCaps and UseCgroupFD are read in the source, not
+     run. Found by the own tests of go.etcd.io/etcd/pkg/v3 v3.7.5: every test of expect that starts a command fails. -->
+
+## <a id="a-unix-socket-in-the-module-stops-its-converted-tests"></a>A unix socket in the module's folder stops its converted tests {#a-unix-socket-in-the-module-stops-its-converted-tests}
+
+**Symptom.** `go2cs -tests` reports `Go="pass" C#=""` for every test of a package, and the test host's output is
+`System.IO.IOException: staging module example.com/m failed: ... did not complete (No such device or address : '.../left.sock')`.
+The file it names is a unix socket in the module's folder. Every package that runs while the socket is there fails this way.
+
+A Go test left it there. go2cs runs the module's Go tests too, in the module's own folder, and a test that listens on a
+socket in its package's folder leaves the file behind when it is stopped before it cleans up.
+
+**Cause.** Each converted test host works on a copy of the module, and the copy opens every file. A socket cannot be
+opened, and the host stops rather than run its tests on half a copy. go2cs 1.26.11.1 ran them on the half it had.
+
+**Workaround.** Delete the socket and run again. If a Go test leaves it on every run, have that test make its socket in
+`t.TempDir()`, or convert a copy of the module without that test file.
+<!-- 2026-12-25 (P1, claude/p1-fri-two-entries; COORD 20261225T061044Z; the cure is J284). CopyModuleTree and
+     TryStageModule in src/core/testing/PackageAncestry.cs. Run on linux/amd64 with a module of two packages, one of whose
+     Go tests leaves a socket (src/tests/Probes/p1/programs/sock on claude/p1-probe-programs), and
+     `-tests -recurse -test-action all`: at 90b6bccf64 both packages fail so; without the test file, and with t.TempDir(),
+     both are validated. 1.26.11.1 with go1.26.11: both validated with the socket there. Met first in
+     go.etcd.io/etcd/pkg/v3 v3.7.5, whose proxy tests leave sockets when they are stopped at the time limit. -->
+
 ## <a id="issues-in-older-versions"></a>Issues in older versions {#issues-in-older-versions}
 
 These issues are fixed and affect only the releases each entry names.
