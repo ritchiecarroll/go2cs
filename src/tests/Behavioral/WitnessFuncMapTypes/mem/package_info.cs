@@ -57,7 +57,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("mem.go", "mem.cs", "ABIglJSCgoKmgqaUlIKmgqaClILKlIKmgqaCppSCgqamgoKC6oK2goKUgqaC", "35-35:1;44-47:1;76-76:1;88-97:1")]
+[assembly: GoPositionMap("mem.go", "mem.cs", "ABMilJSCgoKmgqaUlIKmgqaClILKlIKmgqaCppSCgqamgoK2goKC6oK2goKUgqaC", "36-36:1;45-48:1;82-82:1;94-103:1")]
 // </GoSourcePositionMaps>
 
 namespace go.WitnessFuncMapTypes;
@@ -135,6 +135,7 @@ partial class memᴛMem {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Files(this ref Mem m, Func<fs.File, io.Reader, fs.FileMode, @string> fn) => mem_package.Files⁔(ref m, fn);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Stat(this ref Mem m, Func<@string, fs.FileInfo, bool> fn) => mem_package.Stat⁔(ref m, fn);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static int64 Size(this ref Mem m, fs.FileInfo info) => mem_package.Size⁔(ref m, info);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static int32 Peek(this ref Mem m, unsafe_package.Pointer p, Funcꓸꓸꓸ<unsafe_package.Pointer, map<@string, unsafe_package.Pointer>> fn) => mem_package.Peek⁔(ref m, p, fn);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<store.Info> Nest(this ref Mem m, Func<Func<store.Info, slice<store.Info>>, map<@string, fs.FileMode>, slice<fs.FileMode>, Func<store.Info>> fn) => mem_package.Nest⁔(ref m, fn);
 }
 // </MethodForwarders>

@@ -9,6 +9,7 @@ import (
 	"os"
 	"strings"
 	"time"
+	"unsafe"
 
 	"WitnessFuncMapTypes/loc"
 	"WitnessFuncMapTypes/mem"
@@ -78,6 +79,11 @@ func backend() {
 	fmt.Println(b.Stat(func(name string, info os.FileInfo) bool { return name == "handled" && info == nil }))
 
 	fmt.Println(b.Size(nil))
+
+	n := int32(30)
+	fmt.Println(b.Peek(unsafe.Pointer(&n), func(ps ...unsafe.Pointer) map[string]unsafe.Pointer {
+		return map[string]unsafe.Pointer{"last": ps[len(ps)-1]}
+	}))
 	fmt.Println(*b.Nest(func(next func(store.Info) []store.Info, modes map[string]fs.FileMode, all []fs.FileMode) func() store.Info {
 		fmt.Println(modes["handled"], all)
 		return func() store.Info { return next(store.Info{N: len(all)})[1] }

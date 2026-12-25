@@ -4,6 +4,7 @@ using io = io_package;
 using fs = go.io.fs_package;
 using os = os_package;
 using time = time_package;
+using @unsafe = unsafe_package;
 using go.io;
 
 partial class store_package {
@@ -29,6 +30,7 @@ partial interface Backend {
     @string Files(Func<fs.File, io.Reader, fs.FileMode, @string> fn);
     bool Stat(Func<@string, fs.FileInfo, bool> fn);
     int64 Size(fs.FileInfo info);
+    int32 Peek(@unsafe.Pointer p, Funcꓸꓸꓸ<@unsafe.Pointer, map<@string, @unsafe.Pointer>> fn);
     ж<Info> Nest(Func<Func<Info, slice<Info>>, map<@string, fs.FileMode>, slice<fs.FileMode>, Func<Info>> fn);
 }
 

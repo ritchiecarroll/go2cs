@@ -3511,6 +3511,9 @@ func (v *Visitor) shapeWitnessDeclType(t types.Type) string {
 	rendered := convertToCSTypeName(v.getFullyQualifiedTypeName(t, false))
 	v.inShapeWitnessDecl = saved
 
+	// unsafe.Pointer is a basic type, so no path below names its package, and package_info.cs has no alias for it.
+	rendered = replaceQualifierAtTokenStart(rendered, "@unsafe.", "unsafe_package.")
+
 	for _, path := range shapeWitnessForeignPaths(t, v.pkg) {
 		namespace := convertImportPathToNamespace(path, PackageSuffix)
 

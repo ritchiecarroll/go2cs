@@ -7,6 +7,7 @@ import (
 	"os"
 	"strings"
 	"time"
+	"unsafe"
 
 	"WitnessFuncMapTypes/store"
 )
@@ -70,6 +71,11 @@ func (m *Mem) Size(info os.FileInfo) int64 {
 	}
 
 	return info.Size()
+}
+
+func (m *Mem) Peek(p unsafe.Pointer, fn func(ps ...unsafe.Pointer) map[string]unsafe.Pointer) int32 {
+	n := int32(len(m.Text))
+	return *(*int32)(p) + *(*int32)(fn(p, unsafe.Pointer(&n))["last"])
 }
 
 func (m *Mem) Nest(fn func(next func(store.Info) []store.Info, modes map[string]fs.FileMode, all []fs.FileMode) func() store.Info) *store.Info {

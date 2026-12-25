@@ -6,6 +6,7 @@ using fs = go.io.fs_package;
 using os = os_package;
 using strings = strings_package;
 using time = time_package;
+using @unsafe = unsafe_package;
 using store = go.WitnessFuncMapTypes.store_package;
 using go.WitnessFuncMapTypes;
 using go.io;
@@ -73,6 +74,12 @@ internal static partial int64 Size⁔(/*this*/ ref Mem m, fs.FileInfo info) {
     }
 
     return info.Size();
+}
+
+internal static partial int32 Peek⁔(/*this*/ ref Mem m, @unsafe.Pointer p, Funcꓸꓸꓸ<@unsafe.Pointer, map<@string, @unsafe.Pointer>> fn) {
+    ref var n = ref heap<int32>((int32)len(m.Text), out var Ꮡn);
+    var evalᴛ1 = fn(p, @unsafe.Pointer.FromPinnedBox(Ꮡn));
+    return ~@unsafe.Pointer.To<int32>(p) + ~@unsafe.Pointer.To<int32>(evalᴛ1["last"]);
 }
 
 internal static ж<store.Info> Nest⁔(/*this*/ ref Mem m, Func<Func<store.Info, slice<store.Info>>, map<@string, fs.FileMode>, slice<fs.FileMode>, Func<store.Info>> fn) {
