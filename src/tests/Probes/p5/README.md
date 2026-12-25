@@ -32,6 +32,8 @@ arguments; `gen2.py` to `gen6.py` write main.go to the standard output instead.
 | `gen4.py` | A mix of language features | 1 with 200 and 300 |
 | `gen5.py` | Value copies, aliasing, order of evaluation, labels, range over functions, channels | 1 and 2 with 100 |
 | `gen6.py` | Types and values through fmt, encoding/json, encoding/gob, encoding/xml and reflect | 1 with 60, 2 and 3 with 300 |
+| `exo.py` | Random type shapes (arrays of any length, slices, maps, channels, funcs, structs, generic types) through reflect and fmt, one answer on a line, a panic is a line too | 11 to 18 with 14 |
+| `exb.py` | Random types built by reflect (PointerTo, SliceOf, MapOf, ArrayOf, ChanOf, FuncOf, StructOf) beside the same types written out | 50 to 57 with 12 |
 
 `ggen.py` was extended after its seeds 1 to 4 had run, so these four now write other functions than they did then; the others are the ones that ran.
 Helpers: `cmp.py GO CS` compares the `ggen` programs call by call and counts silent and loud differences apart; `unov.py DIR` splits the
@@ -43,6 +45,9 @@ overlapping assignments of a generated program into two statements; `errf.py` li
 - `a, a.X = b, c` loses the store to the part (Known issues, the same in 1.26.11.1): seeds 921 and 922.
 - A nested array type's name prints `[?]` for its length (documented): `refl.py`, `typgen`.
 - `typgen` seeds find three compile errors that 1.26.11.1 has too; the small programs are `ei1`, `ei5`, `ei6`, `am1`, `am2`.
+- `exo.py` and `exb.py`, at 90b6bccf64: `reflect.PointerTo`, `New`, `SliceOf` and `ChanOf` of a defined type that holds a map with an array key, or that is
+  a channel with a direction, are not the type taken from a value (Known issues). The same comparisons miss for an
+  array without a name as a type argument and for `reflect.ArrayOf` over an empty array of arrays.
 
 ## Hand-written programs
 
