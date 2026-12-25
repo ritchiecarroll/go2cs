@@ -3461,6 +3461,53 @@ constrain the function with it, or move one of the two functions to a package of
      CS0535 x4 with both carriers in one test package. The recursive conversion reproduces it with the carriers in a
      main package: package_info.cs declares apiꓸObjectΔshape once, with a/api's method alone. -->
 
+## <a id="two-packages-of-one-name-one-under-another-name-can-fail-to-build"></a>Two packages of one name used by one package, one of them under another name, can fail to build {#two-packages-of-one-name-one-under-another-name-can-fail-to-build}
+
+**Symptom.** The build stops with CS0426, "The type name 'Handler' does not exist in the type 'stats_package'", in
+`package_info.cs` and in a generated file. Go builds the program, and so does go2cs 1.26.11.1. One package of the
+program uses two packages of one name, `one/stats` and `two/stats`, in three files:
+
+```go
+// a.go
+import "example.com/app/one/stats"
+
+type Tagger struct{ h stats.Handler }
+
+func (t Tagger) With(h stats.Handler) (stats.Handler, bool) { return h, t.h == nil }
+
+// b.go, which imports neither; mk.NewFixed returns a Fixed of two/stats
+type local int
+
+func C() int { return int(local(mk.NewFixed())) }
+
+// c.go
+import st2 "example.com/app/two/stats"
+
+func D() int { return st2.Fixed(3).Count() }
+```
+
+It takes all three: a method whose signature names a type of the first package, a file that converts a value of the
+second package's type and does not import that package, and a file that imports the second package under another
+name. Without `b.go`, or without `c.go`, the program builds.
+
+**Cause.** go2cs writes one `package_info.cs` for a package. It holds a line for the conversion in `b.go` and, from
+go2cs 1.26.12.1, a line with the signature of `With`. Each names its type through the package's name, `stats`, and the
+file gives that name to one package only, here the second. Where two files import the two packages under one name,
+go2cs writes both types with their full names.
+
+**Workaround.** Import the second package under its own name in `c.go`, `import "example.com/app/two/stats"`. Or
+import the first package under another name in `a.go`, `import one "example.com/app/one/stats"`.
+<!-- 2026-12-25 (P3, claude/p3-ki-j300; COORD 20261225T102905Z; the cure is J300, January). Found by the short look at
+     the final packages, cut from a larger program of mine. Run on linux/amd64, Release, three runs each beside
+     go1.26.12, with the converters of 90b6bccf64 and of 79df89493f and packages 1.26.12.1-ci.51720193366, and with the
+     converter and packages of 1.26.11.1: the three files (CS0426 x4, at the MethodForwarders line of With in
+     lib/package_info.cs and in the generated receiver file for Tagger.With; 1.26.11.1 prints Go's); the same without
+     b.go and without c.go, which build; both workarounds, which print Go's on the final packages. package_info.cs
+     of the failing program
+     has `using stats = go.<module>.two.stats_package;` twice and writes `stats.Handler` in the forwarder; with the
+     first workaround it writes `global::go.<module>.one.stats_package.Handler`. The three files were in a package
+     other than main; main was not run. -->
+
 ## <a id="a-package-whose-folder-name-ends-in-test-is-left-out-of-a-modules-conversion"></a>A package whose folder name ends in `_test` is left out of a module's conversion {#a-package-whose-folder-name-ends-in-test-is-left-out-of-a-modules-conversion}
 
 **Symptom.** A package whose import path ends in `_test`, such as `k8s.io/client-go/kubernetes_test`, is not converted when
@@ -4954,6 +5001,44 @@ build (`GO2CS1003`, `unknown field Δnil`). Write the element's type: `list[rec]
 <!-- 2026-12-23 (C4, truth pass): a local `iota`, variable or constant, builds and is right in the seven forms tried, Go's
      test/const8.go among them. Measured on linux/amd64 beside go run at 1.26.12. -->
 
+## <a id="a-field-named-nil-in-a-literal-with-its-type-left-out-inside-a-generic-slice-or-map-does-not-build"></a>A field named `nil`, in a literal with its type left out inside a generic slice or map type, does not build {#a-field-named-nil-in-a-literal-with-its-type-left-out-inside-a-generic-slice-or-map-does-not-build}
+
+**Symptom.** The build stops with CS1739, "The best overload for 'rec' does not have a parameter named 'Δnil'". Go
+builds the program, and so does go2cs 1.26.11.1:
+
+```go
+type rec struct{ nil int }
+
+type list[T any] []T
+
+func main() {
+	nil := 3
+	a := list[rec]{
+		{nil: nil},
+	}
+	fmt.Println(a[0].nil)
+}
+```
+
+It takes all of these: a struct field named `nil`, a variable named `nil` where the literal stands, a slice or map
+type with a type parameter (`list[rec]`, `list[*rec]`, `dict[string, rec]` over
+`type dict[K comparable, V any] map[K]V`), and an element whose type is left out. These build: the same element in
+a `[]rec` or a `map[string]rec`, the element `{nil: 3}` with no variable of that name, and fields named `len`, `size`
+or `new` beside variables of those names.
+
+**Cause.** A variable named `nil` has another name in C#, `Δnil`. In such an element go2cs writes the field's name
+as it writes the variable's: `new(Δnil: Δnil)`.
+
+**Workaround.** Write the element's type: `list[rec]{rec{nil: nil}}`, `list[*rec]{&rec{nil: nil}}`,
+`dict[string, rec]{"k": rec{nil: nil}}`. Or give the variable another name.
+<!-- 2026-12-25 (P3, claude/p3-ki-j300; COORD 20261225T102905Z; the cure is J301, January). Found by the short look at
+     the final packages, cut from a larger program of mine. Run on linux/amd64, Release, three runs each beside
+     go1.26.12, with the converters of 90b6bccf64 and of 79df89493f and packages 1.26.12.1-ci.51720193366, and with the
+     converter and packages of 1.26.11.1: the program above, with the element on one line and on a line of its own
+     (CS1739; 1.26.11.1 prints Go's); the map and the pointer element (CS1739 x2; 1.26.11.1 prints Go's); the plain
+     slice, map and slice of pointers, the literal with no variable named nil, and the fields named len, size and
+     new, which print Go's; both workarounds for the three generic forms, which print Go's on the final packages. -->
+
 ## <a id="alias-anonymous-struct-type-argument"></a>An alias of a generic type instantiated with an anonymous struct is refused {#alias-anonymous-struct-type-argument}
 
 **Symptom.** Converting a package that declares an alias whose target instantiates a generic type with an anonymous
@@ -5947,6 +6032,61 @@ happens. A pointer, `h := &handler{}`, does the same. Check the embedded pointer
 taking the address.
 <!-- 2026-12-22 (lane R, from the account A reviewer's read of claude/r-promoted-field-address, COORD 20261222T072516Z):
      older than that seat. A variable's box binds the accessor lazily, `Ꮡ(h).of(handler.Ꮡn)`. -->
+
+## <a id="a-nil-pointer-dereference-whose-value-is-not-used-does-not-panic"></a>A nil pointer dereference whose value is not used does not panic {#a-nil-pointer-dereference-whose-value-is-not-used-does-not-panic}
+
+**Symptom.** Go panics wherever a nil pointer is dereferenced, also where the program does nothing with the value. The
+converted program does not panic in the two cases below, and nothing reports it. Every dereference whose value the
+program uses still panics as in Go, with Go's text.
+
+A read that is thrown away: `_ = *p`, `_ = p.v`, or `x := p.v` with `_ = x`, where `p` is a parameter or a method's
+receiver. Go programs write this as a nil check ahead of a side effect, and `net/http` does so in `Client.do`:
+
+```go
+func (n *node) set(v int) {
+	_ = *n // panic early if n is nil
+	steps++
+	n.v = v
+}
+```
+
+With a nil `n`, Go panics before `steps++`. The converted program adds one to `steps` and panics at `n.v = v`. A
+function that holds only the check does not panic at all. The same lines panic as in Go where `p` is a local variable,
+and so does `_ = p.a[1]` for an array field.
+
+The address of a field that is never used: `x := &p.w` with `_ = x`, where `p` is nil and reached the function as the
+word `nil`: `f(nil)`, `f((*node)(nil))`, a field set in a struct literal (`holder{p: nil}`), or a variable set from a
+conversion (`r := PT(nil)`). It is the same for `&p.in.v`, `&p.a` and a method value of a field, `p.in.bump`. Where the
+address is used, the program panics at its first load or store, after the statements in between have run, as it does
+for [an address through a nil embedded pointer](#address-through-a-nil-embedded-pointer). A pointer that is nil as the
+zero value of a variable, by `var p *node = nil` or `p = nil`, from a map, from a slice element or as a function's
+result panics as in Go, and so does `&p.a[1]`.
+
+go2cs 1.26.11.1 does the same, with one difference. In a generic function over a pointer type,
+`func g[P *node](p P)`, `x := &(*p).w` with a nil argument panicked there as in Go. From go2cs 1.26.12.1 it does not.
+
+**Cause.** go2cs passes a pointer that a function only reads through as a C# reference to the struct. It writes
+`_ = *n` as `_ = n;`, which reads nothing, and a field read through such a reference is not carried out where nothing
+takes its value. The address of a field is an object that finds the field when it is first used, and the word `nil`
+given where a pointer is wanted is an object too, so making the address dereferences nothing.
+
+**Workaround.** Write the check out, `if n == nil { panic("nil node") }`, ahead of the side effect or of the address.
+Or use the value that is read, `sink = n.v` for a package variable `sink`, which panics with Go's text.
+<!-- 2026-12-25 (P3, claude/p3-ki-j300; COORD 20261225T102905Z; the cure is J302, January). Found by the short look at
+     the final packages, from one line of a program of mine that 1.26.11.1 had right (the generic form). Run on
+     linux/amd64, Release, three runs each beside go1.26.12, with the converters of 90b6bccf64 and of 79df89493f and
+     packages 1.26.12.1-ci.51720193366, and with the converter and packages of 1.26.11.1; the method, the function,
+     the two checks and the two addresses also in a Debug build. The reads: a receiver and a parameter, `_ = *p`,
+     `_ = p.v`, a local that is blanked, a nested field, a slice field and a pointer field, which do not panic; an
+     array element, a read that is returned, compared or stored, and the same lines on a local variable, which panic
+     as in Go. The addresses: the forms named above, a nested field, an inner struct, an array field and a method
+     value of a field, which do not panic; the others named above, which do. A load, and a store, through such an
+     address panic with Go's text after the statements in between; `x != nil` is true. Both workarounds for the
+     method, the written check for the address and for the generic form, and a load through the address equal Go on
+     all three. The emission is `_ = n;` with `this ref node n`, and `var x = p.Ꮡw;`; 1.26.11.1 wrote the generic
+     body as `Ꮡ((p)).Ꮡw`. The word nil is the NilBox instance (src/core/golib/ж.cs, the implicit operator from
+     NilType). Go's line: net/http client.go, "panic early if c is nil"; the converted client.cs has `_ = c;`
+     there. -->
 
 ## <a id="blank-array-field-prints-empty"></a>A blank field that holds an array prints empty in a `var` declaration {#blank-array-field-prints-empty}
 
