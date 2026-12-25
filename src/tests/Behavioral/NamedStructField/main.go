@@ -82,6 +82,42 @@ type Namer struct {
 	Holder Holder
 }
 
+// Below, a method of an embedded struct wins, and a FIELD Who lies somewhere beside it. No ordinary interface field may
+// answer, whatever its name: held is one, and so is Both.
+
+type M struct{ lib.Namer }
+
+func (M) Who() string { return "M" }
+
+type D struct{ Who string }
+
+type E struct{ D }
+
+type Held struct {
+	held lib.Both
+	M
+	E
+}
+
+type HeldPointer struct {
+	Both lib.Both
+	M
+	*E
+}
+
+type HeldBeside struct {
+	Both lib.Both
+	M
+	D *D
+}
+
+// HeldEmbedded has the method from its embedded interface.
+type HeldEmbedded struct {
+	held lib.Both
+	lib.Namer
+	E
+}
+
 func who(n lib.Namer) string { return n.Who() }
 
 func generic[T lib.Namer](v T) string { return v.Who() }
@@ -125,6 +161,14 @@ func main() {
 	sp := BesidePointer{i, &In{"in"}, &P{"p"}}
 	fmt.Println("beside an embedded struct:", lib.Call(s), lib.Call(&s), s.who, s.P.who)
 	fmt.Println("beside an embedded pointer:", lib.Call(sp), lib.Call(&sp), sp.who, sp.P.who)
+
+	w, e := lib.Num{S: "wrong"}, E{D{"field"}}
+	h, hp, hb, he := Held{w, M{}, e}, HeldPointer{w, M{}, &e}, HeldBeside{w, M{}, &D{"field"}}, HeldEmbedded{w, n, e}
+	fmt.Println("an interface field beside:", who(h), who(hp), who(hb), who(he))
+	fmt.Println("an interface field beside, pointer:", who(&h), who(&hp), who(&hb), who(&he))
+	fmt.Println("its own:", h.held.Who(), hp.Both.Who(), hb.Both.Who(), he.held.Who(), h.held.Tag())
+	var boxed any = h
+	fmt.Println("asserted:", boxed.(lib.Namer).Who())
 
 	x := Namer{mid{n}, Holder{lib.Num{S: "wrong"}}}
 	fmt.Println("named as the interface:", x.Who(), who(x), who(&x), x.Namer.Who(), x.Holder.Namer.Who())

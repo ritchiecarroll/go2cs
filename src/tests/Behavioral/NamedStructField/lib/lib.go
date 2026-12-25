@@ -3,9 +3,16 @@ package lib
 
 type Namer interface{ Who() string }
 
+type Both interface {
+	Who() string
+	Tag() string
+}
+
 type Num struct{ S string }
 
 func (n Num) Who() string { return "Num " + n.S }
+
+func (n Num) Tag() string { return "Tag " + n.S }
 
 // Sealed has a method that no other package can name.
 type Sealed interface{ who() string }

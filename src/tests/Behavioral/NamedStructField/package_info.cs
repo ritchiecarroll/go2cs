@@ -57,6 +57,16 @@ using static go.main_package;
 [assembly: GoImplement<ForeignPointer, go.NamedStructField.lib_package.Namer>]
 [assembly: GoImplement<Generic<nint>, go.NamedStructField.lib_package.Namer>(Pointer = true)]
 [assembly: GoImplement<Generic<nint>, go.NamedStructField.lib_package.Namer>]
+[assembly: GoImplement<Held, go.NamedStructField.lib_package.Namer>(Pointer = true)]
+[assembly: GoImplement<Held, go.NamedStructField.lib_package.Namer>]
+[assembly: GoImplement<HeldBeside, go.NamedStructField.lib_package.Namer>(Pointer = true)]
+[assembly: GoImplement<HeldBeside, go.NamedStructField.lib_package.Namer>]
+[assembly: GoImplement<HeldEmbedded, go.NamedStructField.lib_package.Namer>(Pointer = true)]
+[assembly: GoImplement<HeldEmbedded, go.NamedStructField.lib_package.Namer>(Promoted = true)]
+[assembly: GoImplement<HeldEmbedded, go.NamedStructField.lib_package.Namer>]
+[assembly: GoImplement<HeldPointer, go.NamedStructField.lib_package.Namer>(Pointer = true)]
+[assembly: GoImplement<HeldPointer, go.NamedStructField.lib_package.Namer>]
+[assembly: GoImplement<M, go.NamedStructField.lib_package.Namer>(Promoted = true)]
 [assembly: GoImplement<Namer, go.NamedStructField.lib_package.Namer>(Pointer = true)]
 [assembly: GoImplement<Namer, go.NamedStructField.lib_package.Namer>]
 [assembly: GoImplement<Other, go.NamedStructField.lib_package.Namer>(Pointer = true)]
@@ -90,7 +100,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AFqqAZSQlIK0goKClIKCgoKClKKCkpSyooKUstKClLKClIKCgoKUgg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "AF60AQAhPpSQlIK0goKClIKCgoKClKKCkpSyooKUstKClLKClIKCgoKUovKCgoKClII=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -111,11 +121,18 @@ public static partial class main_package
     public partial struct Below {}
     public partial struct Beside {}
     public partial struct BesidePointer {}
+    public partial struct D {}
+    public partial struct E {}
     public partial struct Foreign {}
     public partial struct ForeignPointer {}
     [GoValueClone("V")] public partial struct Generic<T> {}
+    public partial struct Held {}
+    public partial struct HeldBeside {}
+    public partial struct HeldEmbedded {}
+    public partial struct HeldPointer {}
     public partial struct Holder {}
     public partial struct In {}
+    public partial struct M {}
     public partial struct Namer {}
     public partial struct Other {}
     public partial struct P {}

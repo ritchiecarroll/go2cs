@@ -88,6 +88,44 @@ partial struct Namer {
 // below a struct embed of Namer; the struct or a shallower embed supplies its other methods.
 [global::go.GoPromoted(Depth = 2)] public static @string Who(this Namer recvᴛ) => recvᴛ.ΔNamer.Who();
 
+partial struct M {
+    /*embed*/ public NamedStructField.lib_package.Namer Namer;
+}
+
+public static @string Who(this M _) { return "M"; }
+
+partial struct D {
+    public @string Who;
+}
+
+partial struct E {
+    /*embed*/ public D D;
+}
+
+partial struct Held {
+    internal lib.Both held;
+    /*embed*/ public M M;
+    /*embed*/ public E E;
+}
+
+partial struct HeldPointer {
+    public lib.Both Both;
+    /*embed*/ public M M;
+    /*embed*/ public ж<E> E;
+}
+
+partial struct HeldBeside {
+    public lib.Both Both;
+    /*embed*/ public M M;
+    public ж<D> D;
+}
+
+partial struct HeldEmbedded {
+    internal lib.Both held;
+    /*embed*/ public NamedStructField.lib_package.Namer Namer;
+    /*embed*/ public E E;
+}
+
 internal static partial @string who(lib.Namer n) { return n.Who(); }
 
 internal static partial @string generic<T>(T v)
@@ -154,6 +192,23 @@ internal static partial void main() {
     ref var sp = ref heap<BesidePointer>(new BesidePointer(i, Ꮡ(new In("in")), Ꮡ(new P("p"))), out var Ꮡsp);
     fmt.Println("beside an embedded struct:", lib.Call(s), lib.Call(new BesideжSealed(Ꮡs)), s.who, s.P.who);
     fmt.Println("beside an embedded pointer:", lib.Call(sp), lib.Call(new BesidePointerжSealed(Ꮡsp)), sp.who, sp.P.who);
+
+    var w = new lib.Num(S: "wrong");
+    ref var e = ref heap<E>(out var Ꮡe);
+    e = new E(new D("field"));
+    ref var h = ref heap<Held>(out var Ꮡh);
+    h = new Held(w, new M(), e);
+    ref var hp = ref heap<HeldPointer>(out var Ꮡhp);
+    hp = new HeldPointer(w, new M(), Ꮡe);
+    ref var hb = ref heap<HeldBeside>(out var Ꮡhb);
+    hb = new HeldBeside(w, new M(), Ꮡ(new D("field")));
+    ref var he = ref heap<HeldEmbedded>(out var Ꮡhe);
+    he = new HeldEmbedded(w, n, e);
+    fmt.Println("an interface field beside:", who(h), who(hp), who(hb), who(he));
+    fmt.Println("an interface field beside, pointer:", who(new HeldжNamer(Ꮡh)), who(new HeldPointerжNamer(Ꮡhp)), who(new HeldBesideжNamer(Ꮡhb)), who(new HeldEmbeddedжNamer(Ꮡhe)));
+    fmt.Println("its own:", h.held.Who(), hp.Both.Who(), hb.Both.Who(), he.held.Who(), h.held.Tag());
+    any boxed = h;
+    fmt.Println("asserted:", boxed._<lib.Namer>().Who());
 
     ref var x = ref heap<Namer>(new Namer(new mid(n), new Holder(new lib.Num(S: "wrong"))), out var Ꮡx);
     fmt.Println("named as the interface:", x.Who(), who(x), who(new NamerжNamer(Ꮡx)), x.ΔNamer.Who(), x.Holder.Namer.Who());

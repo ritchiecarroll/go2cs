@@ -719,12 +719,14 @@ public class ImplementGenerator : ISourceGenerator
             // ...and, for each such name, the embedded interface FIELD that carries the method. An explicit member
             // emitted by a partial for ANOTHER interface (one that embeds the promoting interface) forwards there, not
             // to `this.<name>`, which now binds the struct's own field: the records sort by interface spelling, so the
-            // promoted partial does not reliably come first.
+            // promoted partial does not reliably come first. Only a field that says it is embedded counts
+            // (MemberMarkers.IsGoEmbedded): `struct{ Both Both; M; E }`, M with the method Who and a field Who below E, answered
+            // with the ordinary field's Who, a silent wrong value.
             Dictionary<string, string> shadowedMemberForwards = new(StringComparer.Ordinal);
 
             if (shadowingMemberNames.Count > 0)
             {
-                foreach (IFieldSymbol embedField in structType.GetMembers().OfType<IFieldSymbol>().Where(field => !field.IsStatic && field.Type is INamedTypeSymbol { TypeKind: TypeKind.Interface }))
+                foreach (IFieldSymbol embedField in structType.GetMembers().OfType<IFieldSymbol>().Where(field => !field.IsStatic && field.Type is INamedTypeSymbol { TypeKind: TypeKind.Interface } && MemberMarkers.IsGoEmbedded(field)))
                 {
                     INamedTypeSymbol embedInterface = (INamedTypeSymbol)embedField.Type;
 

@@ -6,11 +6,18 @@ partial interface Namer {
     @string Who();
 }
 
+partial interface Both {
+    @string Who();
+    @string Tag();
+}
+
 partial struct Num {
     public @string S;
 }
 
 internal static @string Who⁔(/*this*/ Num n) { return "Num "u8 + n.S; }
+
+internal static @string Tag⁔(/*this*/ Num n) { return "Tag "u8 + n.S; }
 
 partial interface Sealed {
     @string who();

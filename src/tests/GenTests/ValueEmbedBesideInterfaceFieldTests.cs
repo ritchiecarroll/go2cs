@@ -57,6 +57,7 @@ public class ValueEmbedBesideInterfaceFieldTests
         [assembly: GoImplement<go.main_package.beside, go.main_package.Writer>(Promoted = true)]
         [assembly: GoImplement<go.main_package.besidePointer, go.main_package.Writer>(Promoted = true)]
         [assembly: GoImplement<go.main_package.over, go.main_package.Writer>(Promoted = true)]
+        [assembly: GoImplement<go.main_package.above, go.main_package.Converter>]
 
         namespace go.other
         {
@@ -132,6 +133,17 @@ public class ValueEmbedBesideInterfaceFieldTests
                 {
                     /*embed*/ public Writer Writer;
                     internal ж<holder> holder;
+                }
+
+                public partial struct converted { public string Convert; }
+
+                public partial struct level { /*embed*/ internal converted converted; }
+
+                public partial struct above
+                {
+                    public Converter held;
+                    /*embed*/ internal convertFailer convertFailer;
+                    /*embed*/ internal level level;
                 }
 
                 public partial struct over
@@ -227,6 +239,18 @@ public class ValueEmbedBesideInterfaceFieldTests
     [DataRow("two", "m_box.Convert();")]
     public void AnOrdinaryFieldNamedAsItsInterfaceTypeSuppliesNothingByPointer(string structName, string call) =>
         StringAssert.Contains(PointerImplementation(RunImplementGenerator(), structName), $"Converter.Convert() => {call}");
+
+    // Go: `type above struct { held Converter; convertFailer; level }`, with a FIELD Convert two levels down through level,
+    // has convertFailer's Convert. The field takes the C# name, and the explicit member went to `held`, whose interface has
+    // the method: a silent wrong answer. With two value embeds the member calls the Convert that TypeGenerator promotes.
+    [TestMethod]
+    public void AnOrdinaryInterfaceFieldSuppliesNoShadowedMethod()
+    {
+        string implementation = ValueImplementation(RunImplementGenerator(), "above");
+
+        StringAssert.Contains(implementation, "Converter.Convert() => this.Convert();");
+        Assert.IsFalse(implementation.Contains("this.held."), "the field is not embedded: " + implementation);
+    }
 
     // Go: `type beside struct { Writer; holder holder }`, holder with a FIELD Write, has the method Write of its interface
     // embed, and the method value `b.Write` needs a public member for it. `over` embeds holder. It is no Go program: Go

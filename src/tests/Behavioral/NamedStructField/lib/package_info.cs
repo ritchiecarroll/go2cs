@@ -41,6 +41,8 @@ using System.Runtime.CompilerServices;
 // <InterfaceImplementations>
 [assembly: GoImplement<Impl, Sealed>(Pointer = true)]
 [assembly: GoImplement<Impl, Sealed>]
+[assembly: GoImplement<Num, Both>(Pointer = true)]
+[assembly: GoImplement<Num, Both>]
 [assembly: GoImplement<Num, Namer>(Pointer = true)]
 [assembly: GoImplement<Num, Namer>]
 [assembly: GoImplement<Pointer, Namer>(Promoted = true)]
@@ -60,7 +62,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AAwQAAkOlA==")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "ABEalAAJDpQ=")]
 // </GoSourcePositionMaps>
 
 namespace go.NamedStructField;
@@ -77,6 +79,7 @@ public static partial class lib_package
     // via declarations below.
 
     // <TypeAccessibility>
+    public partial interface Both {}
     public partial interface Namer {}
     public partial interface Sealed {}
     public partial struct Impl {}
@@ -117,5 +120,6 @@ partial class libᴛImpl {
 }
 partial class libᴛNum {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Who(this Num n) => lib_package.Who⁔(n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Tag(this Num n) => lib_package.Tag⁔(n);
 }
 // </MethodForwarders>
