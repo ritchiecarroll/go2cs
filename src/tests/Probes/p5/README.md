@@ -1,6 +1,6 @@
 # P5's probe programs
 
-Generators of random programs, and 151 programs written by hand to find faults or to compare a cure with Go. They are no behavioral rows:
+Generators of random programs, and 154 programs written by hand to find faults or to compare a cure with Go. They are no behavioral rows:
 no conversion is stored, and each is compared with Go on the spot. All readings are from linux/amd64, Release builds, December 2026. A fault
 that was cured has its row in `src/tests/Behavioral`. The programs without other modules ran once more on 2026-12-25 with this commit's base.
 
@@ -34,6 +34,9 @@ arguments; `gen2.py` to `gen6.py` write main.go to the standard output instead.
 | `gen6.py` | Types and values through fmt, encoding/json, encoding/gob, encoding/xml and reflect | 1 with 60, 2 and 3 with 300 |
 | `exo.py` | Random type shapes (arrays of any length, slices, maps, channels, funcs, structs, generic types) through reflect and fmt, one answer on a line, a panic is a line too | 11 to 18 with 14 |
 | `exb.py` | Random types built by reflect (PointerTo, SliceOf, MapOf, ArrayOf, ChanOf, FuncOf, StructOf) beside the same types written out | 50 to 57 with 12 |
+| `exk.py` | Random defined types that hold maps with array keys and channels with a direction, at any depth: PointerTo, New, SliceOf, ChanOf, MapOf and a registry keyed by reflect.Type | 1 to 16 with 12 |
+| `exn.py` | Structs with an ordinary field named as a type, an alias or a type of another package, beside embedded types; the methods say who answered. `exn.py SEED DIR N`; `PLAIN=1` leaves out func types and generics | 20 seeds with 40 |
+| `exd.py` | `reflect.DeepEqual` and `==` over random types with channels, each value made in twelve ways (var, literal, new, reflect, named result, map miss) | 1 to 12 with 14 |
 
 `ggen.py` was extended after its seeds 1 to 4 had run, so these four now write other functions than they did then; the others are the ones that ran.
 Helpers: `cmp.py GO CS` compares the `ggen` programs call by call and counts silent and loud differences apart; `unov.py DIR` splits the
@@ -57,6 +60,9 @@ overlapping assignments of a generated program into two statements; `errf.py` li
 | `alc`, `alc2` to `alc5` | An alias of an interface as a constraint | `alc2`, `alc5` equal; `alc`, `alc3` do not build (CS0311) and `alc4` is refused (GO2CS2005), nor in 1.26.11.1 |
 | `ak`, `ak2`, `ak4`, `ba` | Constants as array and map keys, constants in expressions | equal |
 | `ei1` to `ei6`, `am1` to `am3` | A struct that embeds an interface: through type parameters, as a method value, under a defined type, embedded again | `ei1` CS1929, `ei5`, `ei6` CS1113, `am1` to `am3` CS0121; 1.26.11.1 does not build them either |
+| `ea1` | A struct that embeds a pointer to an alias of a generic type beside a pointer to another struct (J323) | 3 of 10 lines differ, the same in 1.26.11.1 |
+| `ea2` | Two embedded types with one method, one of them a func type of another package (J324) | 1 of 4 lines differs; 1.26.11.1 does not build it |
+| `nc1` | A nil channel with a direction, made in 17 ways, through `==`, interfaces, maps and `reflect.DeepEqual` (J326) | 3 of 17 lines differ at 094c687c2f |
 | `tb1`, `tb2`, `tb3` | A struct that embeds `testing.TB`; `tb2` is a package test: `go2cs -tests -test-action all`, not `run.sh` | equal |
 | `ia1` | A struct laid out inline in a package that imports go/ast | does not build (CS0246), nor in 1.26.11.1 |
 | `az1`, `nz1`, `nz2`, `ov1` | Arrays inside generic structs; overlapping assignment | as above: the array without a name (`az1` prints `[]` for it, `nz1` and `nz2` panic by name), and `ov1` |
