@@ -27,6 +27,7 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoTypeAlias("Alias", "go.NamedStructField.lib_package.Namer")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -49,6 +50,12 @@ using static go.main_package;
 [assembly: GoImplement<BesidePointer, go.NamedStructField.lib_package.Sealed>(Pointer = true)]
 [assembly: GoImplement<BesidePointer, go.NamedStructField.lib_package.Sealed>(Promoted = true)]
 [assembly: GoImplement<BesidePointer, go.NamedStructField.lib_package.Sealed>]
+[assembly: GoImplement<Deep, go.NamedStructField.lib_package.Namer>(Pointer = true)]
+[assembly: GoImplement<Deep, go.NamedStructField.lib_package.Namer>(Promoted = true)]
+[assembly: GoImplement<Deep, go.NamedStructField.lib_package.Namer>]
+[assembly: GoImplement<DeepAlias, Alias>(Promoted = true)]
+[assembly: GoImplement<DeepAlias, go.NamedStructField.lib_package.Namer>(Pointer = true)]
+[assembly: GoImplement<DeepAlias, go.NamedStructField.lib_package.Namer>]
 [assembly: GoImplement<Foreign, go.NamedStructField.lib_package.Namer>(Pointer = true)]
 [assembly: GoImplement<Foreign, go.NamedStructField.lib_package.Namer>(Promoted = true)]
 [assembly: GoImplement<Foreign, go.NamedStructField.lib_package.Namer>]
@@ -78,6 +85,7 @@ using static go.main_package;
 [assembly: GoImplement<Value, go.NamedStructField.lib_package.Namer>(Pointer = true)]
 [assembly: GoImplement<Value, go.NamedStructField.lib_package.Namer>(Promoted = true)]
 [assembly: GoImplement<Value, go.NamedStructField.lib_package.Namer>]
+[assembly: GoImplement<aliased, Alias>(Promoted = true)]
 [assembly: GoImplement<go.NamedStructField.lib_package.Pointer, go.NamedStructField.lib_package.Namer>(Pointer = true)]
 [assembly: GoImplement<go.NamedStructField.lib_package.Value, go.NamedStructField.lib_package.Namer>(Pointer = true)]
 [assembly: GoImplement<mid, go.NamedStructField.lib_package.Namer>(Promoted = true)]
@@ -88,6 +96,8 @@ using static go.main_package;
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(Deep))]
+[assembly: GoFieldAccess(typeof(DeepAlias))]
 [assembly: GoFieldAccess(typeof(P))]
 [assembly: GoFieldAccess(typeof(Q))]
 [assembly: GoFieldAccess(typeof(go.NamedStructField.lib_package.Q))]
@@ -100,7 +110,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AF60AQAhPpSQlIK0goKClIKCgoKClKKCkpSyooKUstKClLKClIKCgoKUovKCgoKClII=")]
+[assembly: GoPositionMap("main.go", "main.cs", "AGC0AQAvYJSQlIK0goKClIKCgoKClKKCkpSyooKUstKClLKClIKCgoKUovKCgoKClIKUsoKC")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -116,12 +126,15 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct aliased {}
     internal partial struct mid {}
     public partial struct Above {}
     public partial struct Below {}
     public partial struct Beside {}
     public partial struct BesidePointer {}
     public partial struct D {}
+    public partial struct Deep {}
+    public partial struct DeepAlias {}
     public partial struct E {}
     public partial struct Foreign {}
     public partial struct ForeignPointer {}

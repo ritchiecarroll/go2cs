@@ -2401,10 +2401,10 @@ public class ImplementGenerator : ISourceGenerator
                 Promoted = promotedInterface,
                 PromotedNameQualifier = promotedSimpleNames.TryGetValue($"{structType.ToDisplayString()}|{interfaceType.Name}", out HashSet<string>? sameSimpleName) && sameSimpleName.Count > 1 ?
                     interfaceType.ToDisplayString() : "",
-                // No field of the struct's own holds the interface: Go promotes it from below a struct embed, and a
-                // call through a pointer to the struct needs the twins' `ж<S>` forms (see PointerFormMethods).
+                // No EMBEDDED field of the struct's own holds the interface (an ordinary one promotes nothing): Go promotes it
+                // from below a struct embed, and a call through a pointer needs the twins' `ж<S>` forms (PointerFormMethods).
                 PromotedThroughStructEmbed = !structType.GetMembers().OfType<IFieldSymbol>()
-                    .Any(field => !field.IsStatic && SymbolEqualityComparer.Default.Equals(field.Type, interfaceType)),
+                    .Any(field => !field.IsStatic && SymbolEqualityComparer.Default.Equals(field.Type, interfaceType) && MemberMarkers.IsGoEmbedded(field)),
                 HolderDeclaredMethods = structType is INamedTypeSymbol holderStruct ?
                     new HashSet<string>(GoMethodHosts.MethodHolders(holderStruct).SelectMany(holder => holder.MemberNames), StringComparer.Ordinal) : [],
                 StructTypeParameters = implTypeParameters,
