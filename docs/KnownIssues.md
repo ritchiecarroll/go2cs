@@ -3909,6 +3909,31 @@ struct that C code or mapped memory fills still needs the rule.
      CS0234 or CS0246; without the import both equal go run; with the option it builds and equals go run. The usings are
      written by visitStructType.go and inlineArrayEmission.go. -->
 
+## <a id="three-shapes-that-controller-runtime-uses-do-not-build"></a>Three shapes that `sigs.k8s.io/controller-runtime` uses do not build {#three-shapes-that-controller-runtime-uses-do-not-build}
+
+**Symptom.** Of the 72 packages of controller-runtime v0.24.1 that go2cs converts, 55 build. The others have one of these three shapes, or need a
+package that has one. go2cs 1.26.11.1 does not build them either.
+
+- **A type named `not`, `from`, `partial` or `where`.** C# reads the name as a keyword where the type is used:
+  `type not[T any] struct{ … }` in a type assertion fails with CS0103 or CS8781.
+- **A struct that embeds a pointer to another package's struct, for a method that comes from a third package.** With
+  `type review struct{ *v1.Review }`, where `Review` embeds `meta.TypeMeta` and the pointer method `GetObjectKind` of `TypeMeta` returns
+  its receiver, the conversion of `&review{}` to an interface with that method fails with CS1929.
+- **A pointer to a generic type over another package's type, converted to a plain interface, in a module whose domain ends in the other package's
+  domain.** In `sigs.k8s.io/app`, `var h Handler = &forType[runtime.Object]{}` with `runtime` from `k8s.io/apimachinery` fails with CS0234.
+
+**Cause.** In the first, go2cs does not rename these four contextual keywords, as it does the others. In the second, the generated code calls
+the method on the struct instead of on its pointer. In the third, the type argument is written as `k8s.io…`, and inside the namespace
+`go.sigs.k8s.io` C# takes `k8s` for `go.sigs.k8s`.
+
+**Workaround.** In your own code: give the type another name. Declare the method on the outer struct,
+`func (r *review) GetObjectKind() schema.ObjectKind { return r.Review.GetObjectKind() }`. Convert in a generic function,
+`func wrap[T runtime.Object](f *forType[T]) Handler { return f }`, and call `wrap(&forType[runtime.Object]{})`. For controller-runtime itself there is none.
+<!-- 2026-12-25 (P5, January): hosted reading of controller-runtime v0.24.1, run 51683018948 (1e78772c53): 55 of 72 packages build, 14
+     errors, these three causes. One program for each shape, linux/amd64, Release, with the packages of 1e78772c53 and of
+     1.26.11.1: neither builds; with the workaround (the second and the third run at 90b6bccf64) equal to go run. All three are cured
+     on P5's January branch, rows ContextualKeywordTypeNames, ForeignEmbedPromotedPointer and NearerNamespaceRoot. -->
+
 ## <a id="a-non-literal-array-stored-into-another-packages-inline-array-does-not-compile"></a>A non-literal array stored into another package's inline array does not compile {#a-non-literal-array-stored-into-another-packages-inline-array-does-not-compile}
 
 **Symptom.** A converted package fails to build (CS1929 on `Assign`) when it stores an array value other than a
@@ -4943,6 +4968,9 @@ concerned, and neither is a map whose key is a named array. go2cs 1.26.11.1 answ
 The unnamed types `map[[2]int]string` and `[]map[[2]int]string` miss some of these comparisons too, most of them when the value
 reached `reflect` through a type parameter.
 
+A defined channel type with a direction misses the same four comparisons, in go2cs 1.26.11.1 too: with `type Done <-chan struct{}`,
+`reflect.PointerTo(reflect.TypeOf(Done(nil))) == reflect.TypeOf((*Done)(nil))` is false.
+
 **Cause.** C# spells every Go `[N]T` as one `array<T>`, so the key's length travels beside the type. The types `reflect` builds
 bring the key's length of `Sums` along, a typed nil or an address does not, and `reflect` takes the two for different types,
 although `Sums` itself states the length.
@@ -4953,7 +4981,10 @@ register the element types: `reflect.New(t).Type().Elem() == reflect.TypeOf(&v).
      cuts key lengths past a named element that states them, as GoReflect.OwnArrayDims cuts array lengths). Measured on
      linux/amd64 beside go run at 1.26.12, Release, with the packages of release-smoke run 51687992725 (1e78772c53) and with
      1.26.11.1: Sum, Sums and a defined channel miss PointerTo, New, SliceOf and ChanOf now; ArrayOf, MapOf, the struct, the named key,
-     gob and the element comparison are right. COORD's program of 135 lines: 23 went from right to wrong, 16 from wrong to right. -->
+     gob and the element comparison are right. COORD's program of 135 lines: 23 went from right to wrong, 16 from wrong to right.
+     The channel types: 2026-12-25 (P5), a program of 24 channel types, packages of run 51720193366 (90b6bccf64) and of 1.26.11.1:
+     PointerTo, New, SliceOf and ChanOf false in both for every defined type with a direction, Elem() and ArrayOf right. Cured on
+     the same January branch. -->
 
 ## <a id="reflection-refuses-the-length-of-a-func-types-array-result-without-a-func-value"></a>Reflection refuses the length of a func type's array result without a func value {#reflection-refuses-the-length-of-a-func-types-array-result-without-a-func-value}
 
