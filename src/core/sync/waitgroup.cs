@@ -442,4 +442,19 @@ private static void waitRefused(WaitGroupState s, GoParkSlot slot, Goroutine.Par
 
 } partial class sync_package {
 
+public partial struct WaitGroup : IGoDeepEquatable {
+    // reflect.DeepEqual compares Go's one word of state: the count, the number of waiters and the bubble flag.
+    bool IGoDeepEquatable.GoDeepEquals(object other) => other is WaitGroup wg && stateOf(st) == stateOf(wg.st);
+
+    private static (int count, int waiters, bool bubbled) stateOf(WaitGroupState? s) {
+        if (s is null) {
+            return default;
+        }
+
+        lock (s.Gate) {
+            return (s.Counter, s.Parked.Count, s.Bubbled);
+        }
+    }
+}
+
 } // end sync_package

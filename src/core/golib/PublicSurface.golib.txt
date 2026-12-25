@@ -216,6 +216,7 @@ go.IChannel`1
 go.ICorePointer`2
 go.IGoAdapter
 go.IGoArrayDims
+go.IGoDeepEquatable
 go.IGoEquatable
 go.IGoFieldBoxSource
 go.IGoMethodSet

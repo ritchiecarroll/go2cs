@@ -118,6 +118,7 @@ var golibNamespaceTypes = nameSet(
 	"IChannelTimer",
 	"IGoAdapter",
 	"IGoArrayDims",
+	"IGoDeepEquatable",
 	"IGoEquatable",
 	"IGoFieldBoxSource",
 	"IGoMethodSet",

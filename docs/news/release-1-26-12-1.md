@@ -540,6 +540,11 @@ well-known modules.
   <!-- embeddedInterfaceMethodNeedsRecord (foreignUnexportedPromotionRefusal.go); go2cs-gen ForeignPromotions.Find and
        StructTypeTemplate.UnexportedElsewhere. Behavioral row UnexportedNameIdentity. COORD, 2026-12-22. -->
   <!-- go2cs-gen ImplementGenerator.GoSelectedEmbed. Behavioral row CrossPackageInterfaceDepth. COORD, 2026-12-22. -->
+- **The template node of `(index . 0).Name` answers for itself.** Through the `Node` interface, `Type` and `Position` of a
+  `*parse.ChainNode` of `text/template/parse` were those of the pipeline in the parentheses, or a nil dereference without
+  one, and `text/template` named the wrong column when a method called there failed.
+  <!-- Row 545 (3338b2b12b, R): ChainNode embeds NodeType and Pos and has an ordinary field Node of type Node. Run by P1 on linux/amd64,
+       2026-12-25, beside go1.26.12: wrong with the published 1.26.11.1, equal with 3338b2b12b. -->
 - **A method that two embedded types both have is promoted from neither, as in Go.** With
   `type T struct{ C; Decoder }`, where `Decoder` is an interface and `C` has its `Decode` too, `any(T{}).(Decoder)`
   succeeded where Go's fails, and `fmt` could print through a `String` that Go does not find. Calls written in the
@@ -1138,6 +1143,11 @@ These are for code that uses `reflect` or `unsafe`. Most of them gave another an
   keeps one, so a message and its `proto.Clone` were unequal, through testify's `require.Equal` too.
   <!-- Train 39, 5f95e81316 (row 542, claude/p1-jan-deepequal-pointers 1a437af5cb, P1, J262, found by the own tests of go.etcd.io/raft v3.7.0); row
        DeepEqual. The published 1.26.11.1 answers false (P1, linux, 2026-12-25). -->
+- **`reflect.DeepEqual` sees a changed `reflect.Value`, `atomic.Pointer` or `sync.Map`.** Two unlike ones were deeply equal, also inside a
+  struct, a slice or a map, and so were two `sync.WaitGroup`s, `sync.Pool`s and `weak.Pointer`s. A test that asserts with `DeepEqual` or
+  testify's `NotEqual` that a copy differs can pass now, and one that asserts that two `reflect.Value`s are equal can fail, as in Go.
+  <!-- claude/p1-day-deepequal-state (P1, J303, found by the own tests of traefik v3.7.16); row DeepEqual (state.go). The same in the
+       published 1.26.11.1. -->
 - **`reflect` keeps the direction of a channel type that is given by itself.** `reflect.TypeOf((*chan<- int)(nil)).Elem()` and
   `reflect.TypeFor[<-chan T]()` are one-way types, where they were two-way ones.
   <!-- Train 39, claude/c1-day-reflect-call-chan-dir d36201f135 (row 483, C1); row ReflectCallChanDir. Call and Set with a one-way channel
