@@ -58,7 +58,7 @@ element's address was taken before (Known issues, "A generic function that store
 values"). With the two written out as plain statements, 40 of 40 such programs were Go's.
 
 Every program of `pafuzz.py` is `ERRTEXT` in `run.py`: the output is Go's, and the trace of the uncaught panic has no argument values
-and ends at the first function that has a `defer`, as in 1.26.11.1.
+and ends at the first function that has a `defer` where another one further up has one too, as in 1.26.11.1 (Known issues).
 
 ## Hand-written programs
 
