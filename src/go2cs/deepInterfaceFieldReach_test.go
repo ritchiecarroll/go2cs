@@ -68,6 +68,7 @@ type Open = hiddenDefined
 type hiddenStruct struct{ error }
 type OpenStruct = hiddenStruct
 type Defined base
+type Renamed Direct
 `, `package app
 
 import "lib"
@@ -118,6 +119,11 @@ type byHiddenDefined struct{ lib.Open }
 type byHiddenDefinedPointer struct{ *lib.Open }
 type byHiddenStruct struct{ lib.OpenStruct }
 type byDefined struct{ lib.Defined }
+
+type direct struct{ lib.Direct }
+type Other = lib.Direct
+type twoNamesByAlias struct { *Other; direct }
+type twoNamesByDefinition struct { lib.Renamed; direct }
 `)
 
 	for name, want := range map[string]string{
@@ -133,6 +139,8 @@ type byDefined struct{ lib.Defined }
 		"byMember": "Mark", "byMemberBelow": "Mark", "byMemberPointer": "Mark.Value.ΔMark",
 		// The entries of another package's unexported defined type are internal to it, and no forwarder can call them.
 		"byHiddenDefined": "", "byHiddenDefinedPointer": "", "byHiddenStruct": "OpenStruct", "byDefined": "Defined",
+		// One field, come to by two names of its struct, is one interface.
+		"twoNamesByAlias": "Pair", "twoNamesByDefinition": "Pair",
 	} {
 		var got []string
 
