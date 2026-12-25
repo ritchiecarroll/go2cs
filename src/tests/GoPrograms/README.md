@@ -98,5 +98,5 @@ Read on 2026-12-25 on a virtual machine with 4 cores of an Intel Xeon at 2.1 GHz
 
 | | Programs | Minutes |
 |---|---|---|
-| `gotest` | 1,144 | 29 |
-| `random`, the fixed seeds | 108 | 13 |
+| `gotest` | 1,144 | 33 |
+| `random`, the fixed seeds | 108 | 11 |
