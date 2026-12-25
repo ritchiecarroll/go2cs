@@ -2407,6 +2407,29 @@ the promoting one whose record sorts first, a `span` field promoted from depth 1
 (`deepSpan`), through a pointer embed (`ptrSpan`) and through mutual pointer embeds, where the walk must
 terminate (`ringSpan`), and a control with no member of that name, which generates byte-identical — output-compared vs Go.)
 
+### A method an embedded interface promotes is called on the interface, wherever the struct is the receiver
+
+C# has a method that a struct promotes from an embedded interface on the struct's VALUE at most, so three forms that named it on the
+struct or its box did not compile. Each now names the embedded field Go selects the method from:
+
+- **The method value**, from a struct value as from a pointer. Go saves the interface value, and so does a method group over the field:
+
+<!-- source: src/tests/Behavioral/PromotedInterfaceReceiver/main.cs.target:125-126 -->
+```csharp
+    var fromValue = d.Speaker.Speak;
+    var fromPointer = (Ꮡd).Value.Speaker.Speak;
+```
+
+  Over the struct it was CS1113 where the struct declares a method of that interface itself, as `body struct{ io.ReadCloser }` with a
+  `Close` of its own does. A nil interface panics where the method value is taken, as in Go.
+- **A pointer to the struct as a type argument** (`say(w)` with `func say[T Speaker](t T)`, w a `*wrap`): the constraint proxy
+  (`m_box.Value.Speaker.Speak(…)`) and the shape witness in `package_info.cs` (`self.Value.Speaker.Speak(x)`), both CS1929 over the box.
+- **A pointer to a generic struct**: its method entry in the `ж<S<V>>` form takes the struct's own type parameters.
+
+A defined type over such a struct (`type defined wrap`) has a method set entry of its own, which go2cs-gen promotes to a struct that embeds
+it, in both receiver forms. The interface adapter does not write a second `ж<S>` form beside those, which made every call through a
+pointer ambiguous (CS0121). (Guarded by `PromotedInterfaceReceiver`, output-compared vs Go.)
+
 ## Anonymous interfaces used as an adapter target are lifted package-wide
 
 An inline anonymous interface used as a `GoImplement` target — internal/trace's `readBatch(r

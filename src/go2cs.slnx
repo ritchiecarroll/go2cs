@@ -612,6 +612,7 @@
     <Project Path="tests/Behavioral/PromotedImplFieldShadow/emb/PromotedImplFieldShadow.emb.csproj" />
     <Project Path="tests/Behavioral/PromotedInterfacePointerRecord/PromotedInterfacePointerRecord.csproj" />
     <Project Path="tests/Behavioral/PromotedInterfacePointerRecord/infoalias/PromotedInterfacePointerRecord.infoalias.csproj" />
+    <Project Path="tests/Behavioral/PromotedInterfaceReceiver/PromotedInterfaceReceiver.csproj" />
     <Project Path="tests/Behavioral/PackageVarBlankImportInit/PackageVarBlankImportInit.csproj" />
     <Project Path="tests/Behavioral/PackageVarBlankImportInit/plugin/PackageVarBlankImportInit.plugin.csproj" />
     <Project Path="tests/Behavioral/PackageVarBlankImportInit/registry/PackageVarBlankImportInit.registry.csproj" />

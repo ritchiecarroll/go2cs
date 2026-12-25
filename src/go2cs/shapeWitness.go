@@ -3999,7 +3999,7 @@ func (v *Visitor) shapeWitnessPairDecl(pair shapeWitnessPair) string {
 			}
 		}
 
-		members = append(members, fmt.Sprintf("public static %s %s(%s) => self.%s(%s);", resultType, getSanitizedFunctionName(method.Name()), shapeWitnessParams(self, params), forwardName, args))
+		members = append(members, fmt.Sprintf("public static %s %s(%s) => %s.%s(%s);", resultType, getSanitizedFunctionName(method.Name()), shapeWitnessParams(self, params), v.shapeWitnessForwardReceiver(receiver, method), forwardName, args))
 	}
 
 	params, clauses := v.shapeWitnessPairParams(pair.elem.(*types.Named))
@@ -4023,6 +4023,29 @@ func (v *Visitor) shapeWitnessPairDecl(pair shapeWitnessPair) string {
 	}
 
 	return decl
+}
+
+// shapeWitnessForwardReceiver is what a pair witness calls method on: its self, or the embedded interface Go selects the
+// method from (`type wrap struct{ Speaker; id int }`, a *wrap as T), whose method C# has on the struct's value alone, so a
+// call over the box bound nothing (CS1929). A path this package cannot name leaves the call to the struct's own package.
+func (v *Visitor) shapeWitnessForwardReceiver(receiver types.Type, method *types.Func) string {
+	const self = "self"
+
+	path := promotedInterfacePath(types.NewMethodSet(receiver).Lookup(method.Pkg(), method.Name()))
+
+	for _, field := range path {
+		if !field.Exported() && field.Pkg() != v.pkg {
+			return self
+		}
+	}
+
+	if path == nil {
+		return self
+	}
+
+	_, isPointer := receiver.(*types.Pointer)
+
+	return crossPackagePromotionHop(self, isPointer, receiver, path)
 }
 
 // shapeWitnessPairArgs are the type arguments a use of a generic element's pair witness takes, the element's own at that

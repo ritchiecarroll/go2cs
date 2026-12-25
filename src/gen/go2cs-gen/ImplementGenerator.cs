@@ -2421,7 +2421,9 @@ public class ImplementGenerator : ISourceGenerator
                 PromotedThroughStructEmbed = !structType.GetMembers().OfType<IFieldSymbol>()
                     .Any(field => !field.IsStatic && SymbolEqualityComparer.Default.Equals(field.Type, interfaceType)),
                 HolderDeclaredMethods = structType is INamedTypeSymbol holderStruct ?
-                    new HashSet<string>(GoMethodHosts.MethodHolders(holderStruct).SelectMany(holder => holder.MemberNames), StringComparer.Ordinal) : [],
+                    new HashSet<string>(GoMethodHosts.MethodHolders(holderStruct).SelectMany(holder => holder.MemberNames)
+                        .Concat(interfaceType.AllInterfaces.Prepend(interfaceType).SelectMany(each => each.GetMembers().OfType<IMethodSymbol>())
+                            .Select(method => method.Name).Where(name => PromotesMethodEntry(holderStruct, name, context.Compilation.Assembly))), StringComparer.Ordinal) : [],
                 StructTypeParameters = implTypeParameters,
                 StructConstraintClause = implConstraintClause,
                 Overrides = overrides,
@@ -3161,7 +3163,7 @@ public class ImplementGenerator : ISourceGenerator
                 string arguments = string.Join(", ", method.Parameters.Select((parameter, index) => MarshalAcrossProxy(SafeParameterName(parameter.Name, index), parameter.Type, forms, false, true, 0)));
 
                 string call = foreignPromotions.Find(elementType, MemberOverBox(context.Compilation, elementType, interfaceDef, method), packageNamespace, packageClassName)
-                    ?.Text("m_box", isBox: true, open: false, arguments) ?? $"m_box.{methodName}({arguments})";
+                    ?.Text("m_box", isBox: true, open: false, arguments) ?? $"{ProxyReceiver("m_box", elementType, method.Name, context.Compilation.Assembly)}.{methodName}({arguments})";
 
                 methods.Append($"{returnType} {declaringRef}.{methodName}({parameters}) => {(method.ReturnsVoid ? call : MarshalAcrossProxy(call, method.ReturnType, forms, true, true, 0))};");
             }
@@ -3307,6 +3309,12 @@ public class ImplementGenerator : ISourceGenerator
     // it: the implementer's own twin may not exist (refused, a by-ref receiver), and `m_box.Readꞏtwin(p)` then binds
     // nothing (CS1929). The twin generator adds a twin forwarder where the implementer has one (its forwarders pass).
     private static bool IsTwinMember(IMethodSymbol method) => method.Name.EndsWith(TwinGenerator.Suffix, StringComparison.Ordinal);
+
+    // What a constraint proxy calls member on: the box, whose extension the method is, or the embedded interface Go selects
+    // the member from (`type wrap struct{ Speaker; id int }`, a *wrap passed as a `T Speaker`). The struct has such a member as
+    // an extension of its value alone, so the call over the box bound nothing (CS1929).
+    private static string ProxyReceiver(string box, ITypeSymbol elementType, string member, IAssemblySymbol current) =>
+        elementType is INamedTypeSymbol { TypeKind: TypeKind.Struct } structType && EmbeddedInterfacePath(structType, member, current) is { } path ? $"{box}.Value.{path}" : box;
 
     // A constraint interface's member as the element's own method declares it: a self-referential constraint names the
     // element's box where the interface names its type parameter (`less(T)` over `*Node` is `less(ж<Node>)`).
@@ -3503,7 +3511,7 @@ public class ImplementGenerator : ISourceGenerator
             string? call = member is null ? null : foreignPromotions.Find(elementType, MemberOverBox(context.Compilation, elementType, interfaceDef, member), packageNamespace, packageClassName)
                 ?.Text("recv", isBox: true, open: false, arguments);
 
-            bindings.Append($"{proxyRef}.{slot.Name} = static ({parameters}) => {call ?? $"recv.{EscapeCsKeyword(memberName)}({arguments})"};");
+            bindings.Append($"{proxyRef}.{slot.Name} = static ({parameters}) => {call ?? $"{ProxyReceiver("recv", elementType, memberName, context.Compilation.Assembly)}.{EscapeCsKeyword(memberName)}({arguments})"};");
         }
 
         // Each lambda calls the element's box extension methods, declared in the element's package class: bring that
@@ -4166,6 +4174,30 @@ public class ImplementGenerator : ISourceGenerator
                 return false;
 
             type = WalkEmbeds(type).FirstOrDefault(each => each.Path == selected || each.Path == $"{selected}.Value").Type;
+        }
+
+        return false;
+    }
+
+    // Whether Go selects structType's member through an embed of this assembly's that has it as a method of its own: a
+    // defined type over a struct that embeds the interface (`type E A`) takes a Go method set entry for it, which
+    // TypeGenerator promotes to structType in both receiver forms.
+    private static bool PromotesMethodEntry(INamedTypeSymbol structType, string member, IAssemblySymbol current)
+    {
+        INamedTypeSymbol? type = structType;
+
+        for (int depth = 0; type is not null && depth < 32; depth++)
+        {
+            if (GoSelectedEmbed(type, member, current) is not (true, string selected))
+                return false;
+
+            type = WalkEmbeds(type).FirstOrDefault(each => each.Path == selected || each.Path == $"{selected}.Value").Type;
+
+            if (type is null || !SymbolEqualityComparer.Default.Equals(type.ContainingAssembly, current))
+                return false;
+
+            if (GoMethodEntryDepth(type, member) is not null)
+                return true;
         }
 
         return false;

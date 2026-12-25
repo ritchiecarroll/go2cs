@@ -222,9 +222,7 @@ internal static partial void main() {
     
     var ovʗ1 = ov;
     var g = () => ovʗ1.Handle.N();
-    
-    var ovʗ2 = ov;
-    var fv = ovʗ2.Handle.Decode;
+    var fv = ov.Handle.Decode;
     o.Handle = lib.NewHandle("later");
     fmt.Println(f(), g(), fv(), o.Value.Handle.Decode());
 
@@ -251,9 +249,7 @@ internal static partial void main() {
 
     var hv = new H(lib.NewHidden("hidden"));
     var hp = Ꮡ(new H(lib.NewHidden("hptr")));
-    
-    var hvʗ1 = hv;
-    var name = hvʗ1.Hidden.Name;
+    var name = hv.Hidden.Name;
     lib.Namer hn = hv;
     lib.Namer hpn = new HжNamer(hp);
     fmt.Println(hv.Hidden.Name(), hp.Value.Hidden.Name(), name(), ((Func<H, @string>)((p0) => p0.Hidden.Name()))(hv), ((Func<ж<H>, @string>)([GoWrapper("(*H).Name")] (p0) => builtin.wrapperRecv(p0).Value.Hidden.Name()))(hp), hn.Name(), hpn.Name());
@@ -271,9 +267,7 @@ internal static partial void main() {
     ref var w = ref heap<Wrap>(new Wrap(new Outer(lib.NewHandle("w"))), out var Ꮡw);
     lib.Decoder wd = w;
     lib.Decoder wpd = new WrapжDecoder(Ꮡw);
-    
-    var wʗ1 = w;
-    var wf = wʗ1.Outer.Handle.Decode;
+    var wf = w.Outer.Handle.Decode;
     fmt.Println(w.Outer.Handle.Decode(), w.Outer.Handle.N(), wd.Decode(), wpd.Decode(), wf());
 
     ref var bo = ref heap<Both>(new Both(lib.NewHandle("both"), lib.NewHidden("both")), out var Ꮡbo);
@@ -343,9 +337,7 @@ internal static partial void main() {
     fmt.Println(nb.Addr.String(), nbs.String(), nbp.String(), nb.Decode());
     ref var bg = ref heap<BG>(new BG(lib.NewHandle("bg"), (DG)lib.NewGen<nint>("dg")), out var Ꮡbg);
     lib.Decoder bgd = bg, bgpd = new BGжDecoder(Ꮡbg);
-    
-    var bgʗ1 = bg;
-    var bgf = () => bgʗ1.DG.Decode();
+    var bgf = bg.DG.Decode;
     fmt.Println(bg.DG.Decode(), bgd.Decode(), bgpd.Decode(), bgf(), bg.DG.Decode());
 
     ref var dirD = ref heap<DirD>(new DirD(new lib.Direct(), new D(new Gn<nint>())), out var ᏑdirD);

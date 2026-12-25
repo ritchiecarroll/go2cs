@@ -413,6 +413,7 @@ receiver when the func value ran, each for its own reason, and each now takes th
   `w := W{&C{1}}; f := w.Get; w.n = 9` printed 9. The temp walks the path explicitly. A method of an interface
   embedded behind a pointer (`psi.Get`, where `SI` embeds `G`) binds over that interface, read through the pointer
   at binding: `psi.Value.G.Get`. It did not compile before (**CS1061**).
+  From a struct value it takes the same path, `si.G.Get`, and no copy.
 - **Any receiver that is not an identifier.** The argument arm hoisted a receiver chain only when its root was a
   ref-lowered identifier, the shape that did not compile. A chain over a pointer local compiled and read late,
   and so did a call, an index, a map read, an assertion and a receive: `twice(mk().Val)` called `mk` twice and

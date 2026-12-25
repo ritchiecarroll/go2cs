@@ -51,10 +51,9 @@ internal class InterfaceImplTemplate : TemplateBase
     // method also gets its `ж<S>` form below (PointerFormMethods).
     public bool PromotedThroughStructEmbed;
 
-    // The methods the struct's method holders already declare (the converter's own Go method set entries): a method
-    // there has its forms already, and a second `ж<S>` form beside the holder's would make every box call ambiguous
-    // (CS0121). The converter writes its deep forwarders only for an interface Go does NOT select whole through the
-    // field, which is never a Promoted pair, so this is a guard, not a filter any case is known to need.
+    // The methods the struct has in both receiver forms already: its method holders declare them (the converter's own Go
+    // method set entries), or TypeGenerator promotes them from an embedded defined type's entries (`G struct{ E }` over
+    // `type E A`, A a struct that embeds the interface). A second `ж<S>` form made every box call ambiguous (CS0121).
     public HashSet<string> HolderDeclaredMethods = [];
 
     // A GENERIC struct's type-parameter names (`T, U`, no brackets) and its constraint clause. The
@@ -310,9 +309,7 @@ internal class InterfaceImplTemplate : TemplateBase
 
                 result.Append($"\r\n\r\n    // Go method set entry for the promoted '{GetSimpleName(OpenInterfaceName)}.{simpleMethodName}()':\r\n");
                 string goNameStamp = method.GoName is { } goName ? $"[global::go.GoName(\"{goName}\")] " : "";
-                string methodGenerics = method.GetGenericSignature();
-                string twinGenerics = StructTypeParameters.Length == 0 ? methodGenerics :
-                    methodGenerics.Length == 0 ? $"<{StructTypeParameters}>" : $"<{StructTypeParameters}, {methodGenerics.Substring(1)}";
+                string twinGenerics = StructAndMethodGenerics(method);
                 result.Append($"    {goNameStamp}internal static {method.ReturnType} {EscapeCsKeyword(simpleMethodName)}{twinGenerics}({parameterList}){StructConstraintClause}{method.GetWhereConstraints()} => ");
                 result.Append($"{receiver}.{embedField}.{simpleMethodName}{method.GetGenericSignature()}({callParameters});");
             }
@@ -321,17 +318,26 @@ internal class InterfaceImplTemplate : TemplateBase
         }
     }
 
+    // The type parameters of a method entry: the struct's own, then the method's.
+    private string StructAndMethodGenerics(MethodInfo method)
+    {
+        string methodGenerics = method.GetGenericSignature();
+
+        return StructTypeParameters.Length == 0 ? methodGenerics :
+            methodGenerics.Length == 0 ? $"<{StructTypeParameters}>" : $"<{StructTypeParameters}, {methodGenerics.Substring(1)}";
+    }
+
     // A deep-promoted method called through a POINTER: the converter writes `w.LocalAddr()` on the box `ж<Wrapper>`, and
     // nothing bound it (CS1929 from the struct's own package, CS1061 from any other, where the internal twin above is
     // out of sight too). The form calls the member the partial struct declares through the box's value, as golib's
     // value-method `ж<X>` forms do, and it sits in the SAME class as the twin it mirrors because that is how golib's
     // method-set scan knows it for the same Go method (IsValueMethodTwin keys on the declaring type), so *S's method set
-    // still holds the method once. Generic structs are left out: no case needs them.
+    // still holds the method once. A generic struct's form takes the struct's own type parameters, as the twin does.
     private string PointerFormMethods
     {
         get
         {
-            if (!Promoted || !PromotedThroughStructEmbed || StructTypeParameters.Length > 0)
+            if (!Promoted || !PromotedThroughStructEmbed)
                 return "";
 
             StringBuilder result = new();
@@ -356,7 +362,7 @@ internal class InterfaceImplTemplate : TemplateBase
                 string goNameStamp = method.GoName is { } goName ? $"[global::go.GoName(\"{goName}\")] " : "";
 
                 result.Append($"\r\n\r\n    // Go method set entry for the promoted '{GetSimpleName(OpenInterfaceName)}.{simpleMethodName}()', called through a pointer:\r\n");
-                result.Append($"    {goNameStamp}{access} static {method.ReturnType} {EscapeCsKeyword(simpleMethodName)}{method.GetGenericSignature()}({parameterList}){method.GetWhereConstraints()} => ");
+                result.Append($"    {goNameStamp}{access} static {method.ReturnType} {EscapeCsKeyword(simpleMethodName)}{StructAndMethodGenerics(method)}({parameterList}){StructConstraintClause}{method.GetWhereConstraints()} => ");
                 result.Append($"{receiver}.Value.{simpleMethodName}{method.GetGenericSignature()}({method.GetCallParameters(false)});");
             }
 

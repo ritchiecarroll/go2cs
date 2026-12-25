@@ -3503,6 +3503,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckPromotedInterfacePointerRecord() => CheckTarget("PromotedInterfacePointerRecord");
 
     [TestMethod]
+    public void CheckPromotedInterfaceReceiver() => CheckTarget("PromotedInterfaceReceiver");
+
+    [TestMethod]
     public void CheckPromotedMethodExpr() => CheckTarget("PromotedMethodExpr");
 
     [TestMethod]

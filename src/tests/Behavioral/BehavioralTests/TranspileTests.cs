@@ -3556,6 +3556,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckPromotedInterfacePointerRecord() => CheckTarget("PromotedInterfacePointerRecord");
 
     [TestMethod]
+    public void CheckPromotedInterfaceReceiver() => CheckTarget("PromotedInterfaceReceiver");
+
+    [TestMethod]
     public void CheckPromotedMethodExpr() => CheckTarget("PromotedMethodExpr");
 
     [TestMethod]
