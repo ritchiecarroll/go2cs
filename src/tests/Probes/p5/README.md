@@ -1,6 +1,6 @@
 # P5's probe programs
 
-Generators of random programs, and 154 programs written by hand to find faults or to compare a cure with Go. They are no behavioral rows:
+Generators of random programs, and 158 programs written by hand to find faults or to compare a cure with Go. They are no behavioral rows:
 no conversion is stored, and each is compared with Go on the spot. All readings are from linux/amd64, Release builds, December 2026. A fault
 that was cured has its row in `src/tests/Behavioral`. The programs without other modules ran once more on 2026-12-25 with this commit's base.
 
@@ -63,6 +63,7 @@ overlapping assignments of a generated program into two statements; `errf.py` li
 | `ea1` | A struct that embeds a pointer to an alias of a generic type beside a pointer to another struct (J323) | 3 of 10 lines differ, the same in 1.26.11.1 |
 | `ea2` | Two embedded types with one method, one of them a func type of another package (J324) | 1 of 4 lines differs; 1.26.11.1 does not build it |
 | `nc1` | A nil channel with a direction, made in 17 ways, through `==`, interfaces, maps and `reflect.DeepEqual` (J326) | 3 of 17 lines differ at 094c687c2f |
+| `nc2` to `nc5` | Nil channels with a direction, read by reflect out of slices, arrays, maps, pointees and func results (`nc2` to `nc4`), and passed through a type parameter (`nc5`) (J333) | at 33db79cf7c with J326 cured: 5 of 48, 13 of 21, 9 of 16 and 3 of 8 lines differ; 1.26.11.1 does not build `nc2`, and has 10, 2 and 0 |
 | `tb1`, `tb2`, `tb3` | A struct that embeds `testing.TB`; `tb2` is a package test: `go2cs -tests -test-action all`, not `run.sh` | equal |
 | `ia1` | A struct laid out inline in a package that imports go/ast | does not build (CS0246), nor in 1.26.11.1 |
 | `az1`, `nz1`, `nz2`, `ov1` | Arrays inside generic structs; overlapping assignment | as above: the array without a name (`az1` prints `[]` for it, `nz1` and `nz2` panic by name), and `ov1` |
