@@ -918,18 +918,25 @@ func (v *Visitor) getFullyQualifiedTypeName(t types.Type, isUnderlying bool) str
 		}
 	}
 
+	// An alias of a package this one does not import has no `global using`, and a shape witness can be the first to name
+	// it: the interface takes an os.FileInfo, and the package that holds it by a type parameter imports only the
+	// interface's. An unnamed struct or interface it stands for takes the lift of the alias's package.
+	if v.inShapeWitnessDecl {
+		if isUnpublishedForeignAlias(t, v.pkg) {
+			return v.shapeWitnessAliasTarget(t, isUnderlying)
+		}
+
+		if lift := v.shapeWitnessLift(t); lift != "" {
+			return lift
+		}
+	}
+
 	// getAliasQualifiedTypeName's ambiguous-alias arm, kept in lockstep: an alias name two
 	// same-named imports both publish, and an unexported one, has no `global using`, so render its target.
 	if alias, ok := t.(*types.Alias); ok {
 		if aliasObj := alias.Obj(); aliasObj != nil && aliasObj.Pkg() != nil && aliasObj.Pkg() != v.pkg && (importedTypeAliasIsAmbiguous(aliasObj) || isForeignUnexportedAlias(aliasObj, v.pkg)) {
 			return v.getFullyQualifiedTypeName(types.Unalias(t), isUnderlying)
 		}
-	}
-
-	// So has an alias of a package this one does not import, which a shape witness can be the first to name: the interface
-	// takes an os.FileInfo, and the package that holds it by a type parameter imports only the interface's.
-	if v.inShapeWitnessDecl && isUnpublishedForeignAlias(t, v.pkg) {
-		return v.getFullyQualifiedTypeName(types.Unalias(t), isUnderlying)
 	}
 
 	// The SPELLED type, as in getAliasQualifiedTypeName: an alias of a pointer type keeps its name.

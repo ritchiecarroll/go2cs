@@ -194,6 +194,8 @@
     <ProjectReference Include="$(go2csPath)core/os/os.csproj" />
     <ProjectReference Include="$(go2csPath)core/strings/strings.csproj" />
     <ProjectReference Include="$(go2csPath)core/time/time.csproj" />
+    <ProjectReference Include="$(go2csPath)core/unsafe/unsafe.csproj" />
+    <ProjectReference Include="geom/WitnessFuncMapTypes.geom.csproj" />
     <ProjectReference Include="loc/WitnessFuncMapTypes.loc.csproj" />
     <ProjectReference Include="mem/WitnessFuncMapTypes.mem.csproj" />
     <ProjectReference Include="store/WitnessFuncMapTypes.store.csproj" />

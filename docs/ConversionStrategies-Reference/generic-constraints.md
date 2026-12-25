@@ -1070,6 +1070,35 @@ the extension lookup reads the usings. Guarded by the `WitnessForeignMethodHost`
 `ObjectMeta`, output-compared against `go run`; red at master with CS1929 and CS1061), whose `events` package has
 the two shadowing imports.
 
+### A shape witness names another package's unnamed type by the lift that package publishes
+
+A witness spells the constraint's method signatures in `package_info.cs`, for a constraint of any package. A signature can
+name an alias of an unnamed struct or interface (`type Point = struct{ X, Y int }`) from a package that the witness's own
+package does not import. The converted source files of that package name such a type by its alias, a `using` that
+`package_info.cs` does not have, and the type written out has no C# name. So the witness names the C# type that the
+alias's package declares for it, `Pointᴛ1`, from the global root:
+
+<!-- source: src/tests/Behavioral/WitnessFuncMapTypes/store/store.go:47-50 -->
+```go
+type Surface interface {
+	At() geom.Point
+	Move(by geom.Point) alt.Spot
+	Turn(p alt.Same) alt.Same
+```
+
+The generic struct `type Held[S store.Surface] struct{ Surface S }` is in package `loc`, which imports `store` only. Its
+witness declares `static abstract go.WitnessFuncMapTypes.geom_package.Pointᴛ1 At(T self);`. An alias of an alias, and a second
+package's alias of the same struct (`alt.Same`), name the one lift that the first package published, which go2cs reads from
+the lift and alias records in the `package_info.cs` of the packages the program imports. An `unsafe.Pointer` in a signature is
+`unsafe_package.Pointer` in the witness, for the same reason. An unnamed struct that the interface writes out itself has no
+such alias, and is a [known issue](../KnownIssues.md#an-interface-method-that-writes-an-unnamed-struct-out-does-not-build-in-every-package).
+
+Guarded by the `WitnessFuncMapTypes` behavioral test (packages `geom`, `alt`, `store` and `loc`; a value, a pointer and the
+interface as the type argument, values against Go).
+<!-- 2026-12-25, P6 (J289 and J291; COORD 20261225T173005Z). Before it the first form stopped with CS1056 and the second with
+     CS0246; 1.26.11.1 built both with a value type and refused a pointer (GO2CS2005). shapeWitnessAliasTarget and
+     shapeWitnessLift, src/go2cs/shapeWitness.go. -->
+
 ### A pointer as the type argument of a constraint at that pointer, `f[T I[T]]`
 
 A pair witness has one name for each pointer and interface, so it needs one set of type arguments for the interface. The

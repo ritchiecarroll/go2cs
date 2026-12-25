@@ -7,7 +7,10 @@ import (
 	"os"
 	"strings"
 	"time"
+	"unsafe"
 
+	"WitnessFuncMapTypes/alt"
+	"WitnessFuncMapTypes/geom"
 	"WitnessFuncMapTypes/store"
 )
 
@@ -72,6 +75,11 @@ func (m *Mem) Size(info os.FileInfo) int64 {
 	return info.Size()
 }
 
+func (m *Mem) Peek(p unsafe.Pointer, fn func(ps ...unsafe.Pointer) map[string]unsafe.Pointer) int32 {
+	n := int32(len(m.Text))
+	return *(*int32)(p) + *(*int32)(fn(p, unsafe.Pointer(&n))["last"])
+}
+
 func (m *Mem) Nest(fn func(next func(store.Info) []store.Info, modes map[string]fs.FileMode, all []fs.FileMode) func() store.Info) *store.Info {
 	twice := func(i store.Info) []store.Info { return []store.Info{i, {N: 2 * i.N}} }
 	info := fn(twice, map[string]fs.FileMode{m.Text: 0o600}, []fs.FileMode{0o755, fs.ModeDir})()
@@ -95,4 +103,45 @@ func (c *Ints) All() map[string]func([]int, io.Writer) int {
 		fmt.Fprintln(w, "sum", n)
 		return n
 	}}
+}
+
+// Plane has the methods of a store.Surface by value, and Moving by pointer.
+type Plane struct{ Point geom.Point }
+
+func (p Plane) Area() int { return p.Point.X * p.Point.Y }
+
+func (p Plane) At() geom.Point { return p.Point }
+
+func (p Plane) Move(by geom.Point) alt.Spot {
+	return geom.Point{X: p.Point.X + by.X, Y: p.Point.Y + by.Y}
+}
+
+func (p Plane) Turn(q alt.Same) alt.Same { return alt.Swap(q) }
+
+func (p Plane) Grow(q *geom.Point) { q.X, q.Y = q.X+1, q.Y+2 }
+
+func (p Plane) Corners() map[string][]geom.Point {
+	return map[string][]geom.Point{"all": {{X: 0, Y: 0}, p.Point}}
+}
+
+func (p Plane) Each(fn func(geom.Point, geom.Shape) bool) int {
+	if fn == nil || fn(p.Point, p) {
+		return 1
+	}
+
+	return 0
+}
+
+func (p Plane) Shape() geom.Shape { return p }
+
+func (p Plane) Path() geom.Path { return geom.Path{{Step: p.Point.X}, {Step: 7}} }
+
+func (p Plane) Mark(names ...string) geom.Mark { return geom.Mark{Tag: strings.Join(names, "+")} }
+
+type Moving struct{ Plane }
+
+func (m *Moving) Move(by geom.Point) alt.Spot {
+	m.Point.X += by.X
+	m.Point.Y += by.Y
+	return m.Point
 }
