@@ -12,6 +12,7 @@ using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
+using go.io;
 
 // go2cs HAND-OWNED (whole file) — part of the Phase-4 test host, a structural replacement for Go's
 // testing package rather than a conversion of it (the rationale and the measured clobber are in
@@ -254,8 +255,8 @@ internal static class PackageAncestry
     /// root, so <see cref="StageFixtureLinks"/> has nothing to add for a module-staged package.
     /// </para>
     /// <para>
-    /// The copy skips <c>.git</c>, a previous conversion's build output (<c>bin</c>/<c>obj</c>/<c>Generated</c>
-    /// holding no Go file), and the sandbox itself: a module whose tree CONTAINS this run's sandbox (its
+    /// The copy skips <c>.git</c>, what is not a regular file (<see cref="IsRegularFile"/>), a previous
+    /// conversion's build output (<c>bin</c>/<c>obj</c>/<c>Generated</c> holding no Go file), and the sandbox itself: a module whose tree CONTAINS this run's sandbox (its
     /// output root inside the module) is copied whole except for that one directory, so the copy can
     /// never recurse into its own destination. <c>vendor/</c> is copied.
     /// </para>
@@ -340,11 +341,24 @@ internal static class PackageAncestry
 
                 CopyModuleTree(directory, target, sandbox);
             }
-            else if (!File.Exists(target))
+            else if (!File.Exists(target) && IsRegularFile(entry))
             {
                 CopyWritable((FileInfo)entry, target);
             }
         }
+    }
+
+    // Whether an entry has content to copy. A socket or a FIFO that a stopped test left in the module has none: the open
+    // of a socket fails, and the open of a FIFO waits for a writer. A link whose target is gone has none either. Go's own
+    // run passes them by, and neither git nor a module archive holds the first two.
+    private static bool IsRegularFile(FileSystemInfo entry)
+    {
+        var (info, err) = os_package.Stat(entry.FullName);
+
+        if (err is not null)
+            return entry.LinkTarget is null && !os_package.IsNotExist(err);
+
+        return info.Mode().IsRegular();
     }
 
     // A sandbox copy the run may write. Go makes every file under GOMODCACHE read-only (0444, ReadOnly

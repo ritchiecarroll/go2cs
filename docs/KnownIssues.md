@@ -6231,27 +6231,6 @@ workaround but a change in its code.
      Setpgid and Setsid right. macOS, Ptrace, the ID mappings, AmbientCaps and UseCgroupFD are read in the source, not
      run. Found by the own tests of go.etcd.io/etcd/pkg/v3 v3.7.5: every test of expect that starts a command fails. -->
 
-## <a id="a-unix-socket-in-the-module-stops-its-converted-tests"></a>A unix socket in the module's folder stops its converted tests {#a-unix-socket-in-the-module-stops-its-converted-tests}
-
-**Symptom.** `go2cs -tests` reports `Go="pass" C#=""` for every test of a package, and the test host's output is
-`System.IO.IOException: staging module example.com/m failed: ... did not complete (No such device or address : '.../left.sock')`.
-The file it names is a unix socket in the module's folder. Every package that runs while the socket is there fails this way.
-
-A Go test left it there. go2cs runs the module's Go tests too, in the module's own folder, and a test that listens on a
-socket in its package's folder leaves the file behind when it is stopped before it cleans up.
-
-**Cause.** Each converted test host works on a copy of the module, and the copy opens every file. A socket cannot be
-opened, and the host stops rather than run its tests on half a copy. go2cs 1.26.11.1 ran them on the half it had.
-
-**Workaround.** Delete the socket and run again. If a Go test leaves it on every run, have that test make its socket in
-`t.TempDir()`, or convert a copy of the module without that test file.
-<!-- 2026-12-25 (P1, claude/p1-fri-two-entries; COORD 20261225T061044Z; the cure is J284). CopyModuleTree and
-     TryStageModule in src/core/testing/PackageAncestry.cs. Run on linux/amd64 with a module of two packages, one of whose
-     Go tests leaves a socket (src/tests/Probes/p1/programs/sock on claude/p1-probe-programs), and
-     `-tests -recurse -test-action all`: at 90b6bccf64 both packages fail so; without the test file, and with t.TempDir(),
-     both are validated. 1.26.11.1 with go1.26.11: both validated with the socket there. Met first in
-     go.etcd.io/etcd/pkg/v3 v3.7.5, whose proxy tests leave sockets when they are stopped at the time limit. -->
-
 ## <a id="reflectdeepequal-does-not-see-a-changed-reflectvalue-atomicpointer-or-syncmap"></a>`reflect.DeepEqual` does not see a changed `reflect.Value`, `atomic.Pointer` or `sync.Map` {#reflectdeepequal-does-not-see-a-changed-reflectvalue-atomicpointer-or-syncmap}
 
 **Symptom.** `reflect.DeepEqual` is true where Go answers false, for two values of these types, also inside a struct, a
