@@ -446,9 +446,10 @@ func (v *Visitor) withSliceElemDims(exprResult string, t types.Type) string {
 // nil pointer's pointee takes (nilPointeeDims): a slice, pointer, map or channel hands the lengths down and
 // each array takes one, which is the list golib's Elem rule consumes.
 //
-// Only an UNNAMED map is wrapped, and only an expression that names its own type (`new map<K, V>…`): a
-// defined map is a go2cs-gen wrapper, not `map<K, V>`, and a target-typed `new(…)` would leave the wrapper
-// nothing to infer K and V from (CS0411). Both keep the observation answer they had.
+// Only an UNNAMED map is wrapped, and only an expression that names its own type, as `new map<K, V>…` or
+// under the name of an alias, `new Set{}` for `type Set = map[[16]byte]bool`, which is a C# alias of the same
+// `map<K, V>`: a defined map is a go2cs-gen wrapper, not `map<K, V>`, and a target-typed `new(…)` would leave
+// the wrapper nothing to infer K and V from (CS0411). Both keep the observation answer they had.
 func (v *Visitor) withMapDims(exprResult string, t types.Type) string {
 	if t == nil {
 		return exprResult
@@ -460,7 +461,7 @@ func (v *Visitor) withMapDims(exprResult string, t types.Type) string {
 
 	mapType, isMap := types.Unalias(t).Underlying().(*types.Map)
 
-	if !isMap || !strings.HasPrefix(exprResult, "new map<") {
+	if !isMap || !strings.HasPrefix(exprResult, "new ") {
 		return exprResult
 	}
 

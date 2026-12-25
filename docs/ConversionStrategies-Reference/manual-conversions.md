@@ -3220,7 +3220,8 @@ internal static ж<grid> pkgNamed = ж<grid>.NilBoxOfDims(3L, 2L);
 A map whose key or value reaches an array has the same problem when it is empty: there is no entry to
 measure. Its creation, a literal or `make`, records the lengths on the map's store, which every copy of the
 map shares, so the record follows assignment and passing. `WithMapElemDims` records the value side and
-`WithMapKeyDims` the key side; the walk is the one a typed nil uses.
+`WithMapKeyDims` the key side; the walk is the one a typed nil uses. A map made under an alias's name records
+them too (`type Set = map[[16]byte]bool`, `Set{}`), since the alias is a C# alias of the same `map<K, V>`.
 
 ```go
 	values := map[string][4]int{}
@@ -3236,6 +3237,15 @@ map shares, so the record follows assignment and passing. `WithMapElemDims` reco
 <!-- source: src/tests/Behavioral/NilPtrArrayDimsProducers/main.cs.target:64 -->
 ```csharp
     var keys = GoReflect.WithMapKeyDims(new map<array<byte>, bool>(), 8);
+```
+
+```go
+	s := Set{}
+```
+
+<!-- source: src/tests/Behavioral/ReflectEmptyAliasMap/main.cs.target:69 -->
+```csharp
+    var s = GoReflect.WithMapKeyDims(new Set{}, 16);
 ```
 
 A slice or channel whose element reaches such a map, at any depth (`[]map[[2]int]bool`, `chan map[[7]int]bool`),

@@ -147,6 +147,13 @@ func assignedNil() { var p *[4]int32 = nil; sink(p) }
 func fieldNil()    { var h holder; sink(h.p) }
 func mapLiteral()  { sink(map[string][4]int32{}) }
 func mapMake()     { sink(make(map[[8]byte]bool)) }
+
+// Under an ALIAS of a map type the expression names the alias, a C# alias of the same map<K, V>, and records as well.
+type aliasSet = map[[8]byte]bool
+type aliasRows = map[string][4]int32
+func aliasLiteral() { sink(aliasRows{}) }
+func aliasMake()    { sink(make(aliasSet)) }
+
 func plainField()  { var h holder; sink(h.q) }
 func plainMap()    { sink(map[string]int32{}) }
 
@@ -176,7 +183,7 @@ func plainPtr()    { var p *int32; sink(p) }
 func main() {
 	heapSlice(); heapMap(); heapNamed(); heapNested(); newSlice(); nilArrayPtr()
 	heapPlain(); heapCycle(); heapValued(); newPlain(); plainPtr(); namedArrayPtr()
-	assignedNil(); fieldNil(); mapLiteral(); mapMake(); plainField(); plainMap(); sink(pkgNil, pkgZero)
+	assignedNil(); fieldNil(); mapLiteral(); mapMake(); aliasLiteral(); aliasMake(); plainField(); plainMap(); sink(pkgNil, pkgZero)
 }
 `)
 
@@ -234,6 +241,8 @@ func TestZeroValueBoxesCarryTheirArrayDims(t *testing.T) {
 		{"fieldNil", "h.p.OrTypedNil(2L)"},
 		{"mapLiteral", "GoReflect.WithMapElemDims(new map<@string, array<int32>>{}, 4)"},
 		{"mapMake", "GoReflect.WithMapKeyDims(new map<array<byte>, bool>(), 8)"},
+		{"aliasLiteral", "GoReflect.WithMapElemDims(new aliasRows{}, 4)"},
+		{"aliasMake", "GoReflect.WithMapKeyDims(new aliasSet(), 8)"},
 		{"plainField", "h.q.OrTypedNil()"},
 	} {
 		if body := emittedFunction(t, mainCs, arm.function); !strings.Contains(body, arm.want) {
