@@ -4,12 +4,14 @@ appends	appends.py {seed} 200 {name}	1 2 3		C4: append and literals of defined s
 arithmetic	arithmetic.py {seed} 2400 {name}	1 2 3		C4: integer and duration arithmetic full of conversions and shifts
 bits	bits.py {seed} 700 {name}	1 2 3		C4: bit operations and shifts of mixed constants
 boxes	boxes.py {seed} 400 {name}	1 2 3		C4: values boxed beside calls that change them
+constraintinterfaces	constraintinterfaces.py {name} {seed}	1 2 3		COORD: random interfaces as constraints of generic structs, methods over funcs, maps, slices and types of other packages
 control	control.py {seed} 60 {name}	1 3 4		P5: loops, labels, goto, switch, defer, recover
 copies	copies.py {seed} 420 {name}	1 2 3		C4: copies in generic code of arrays and of structs that hold them, and later writes to the source
 defers	defers.py {seed} 300 {name}	1 2 3		C4: defer, go and plain calls with constants for every parameter type, fallthrough
 definedtypes	definedtypes.py {seed} 11 {name} {name}	1 2 3		C1: defined types over defined types, as elements, keys and fields, under fmt, reflect and json
-embeddedtypes	embeddedtypes {seed} 40 {name}	1 2 3		P5: random types that embed each other, and every legal use of each method and promoted field
-embedpaths	embedpaths.py {seed} 60 {name}	1 2 3		C4: one struct of another package embedded by two paths
+embeddedplain	embeddedtypes {seed} 6 {name} nogen	1 2 3 4 5		P5: as embeddedtypes, without generic types
+embeddedtypes	embeddedtypes {seed} 6 {name}	1 2 3 4 5 6		P5: random types that embed each other, and every legal use of each method and promoted field
+embedpaths	embedpaths.py {seed} 60 {name}	1 2 4 5		C4: one struct of another package embedded by two paths
 embeds	embeds.py {seed} 60 {name}	1 2 3		C4: embedded interfaces of two other packages
 frames	frames.py {seed} 250 {name}	1 2 3	-gcflags=-l	C4: the frames runtime.Callers sees in a deferred function after a panic; Go without inlining, which renames function literals
 funcs	funcs.py {seed} 500 {name}	1 2 3		C4: function literals of every kind of result, appended, called, printed with their types

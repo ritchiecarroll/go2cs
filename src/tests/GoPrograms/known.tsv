@@ -59,12 +59,10 @@ random/bits/3	*	differs	1	144 UntypedInt {-39 false}|	A constant that is a rune 
 random/boxes/1	*	differs	93	5 [false] 1	A value read beside a call that changes it: Known issues, #operand-order-limits, and docs/DESIGN-operand-order.md. Go itself changes with its inliner.
 random/boxes/2	*	differs	101	0 {8 1 <nil> <nil> <nil> <nil> <nil>}	A value read beside a call that changes it: Known issues, #operand-order-limits, and docs/DESIGN-operand-order.md. Go itself changes with its inliner.
 random/boxes/3	*	differs	97	0 {{8 9} 7} {8 9} {{8 9} 7} 1	A value read beside a call that changes it: Known issues, #operand-order-limits, and docs/DESIGN-operand-order.md. Go itself changes with its inliner.
+random/constraintinterfaces/1	*	no-build	0	CS1003	A method of a constraint has a func with several results, one of them a generic type with two type arguments, func() (int, iter.Seq2[*Rec, int]); 1.26.11.1 refuses every such constraint (GO2CS2005).
 random/definedtypes/2	*	refused	0	2 unresolved dynamic type(s) were emitted as raw Go source, which cannot compile:	A struct type without a name that the converter leaves unresolved in a library package, and refuses.
-random/embeddedtypes/1	*	no-build	0	CS1113 CS1503 CS1593 CS1615 CS1929	A struct that embeds an interface, used through a type parameter or as a method value; the same in 1.26.11.1 (P5 has the small programs).
-random/embeddedtypes/2	*	no-build	0	CS1929	A struct that embeds an interface, used through a type parameter or as a method value; the same in 1.26.11.1 (P5 has the small programs).
-random/embeddedtypes/3	*	no-build	0	CS1113 CS1503 CS1593 CS1615 CS1929	A struct that embeds an interface, used through a type parameter or as a method value; the same in 1.26.11.1 (P5 has the small programs).
+random/embeddedtypes/3	*	no-build	0	CS1929	A struct that embeds an interface, used through a type parameter or as a method value; the same in 1.26.11.1 (P5 has the small programs).
 random/embedpaths/2	*	no-build	0	CS1061	An interface that a struct of another package reaches by two paths: the member that forwards to it is not there; the same in 1.26.11.1.
-random/embedpaths/3	*	no-build	0	CS1061	An interface that a struct of another package reaches by two paths: the member that forwards to it is not there; the same in 1.26.11.1.
 random/methodsets/1	*	refused	0	1 unresolved dynamic type(s) were emitted as raw Go source, which cannot compile:	A struct type without a name, as the parameter of an interface method in a library package, that the converter leaves unresolved and refuses.
 random/methodsets/2	*	differs	11	u1: r chan int chan true	The direction of a channel inside a func type: Known issues, #reflect-loses-the-direction-of-a-channel-inside-a-container.
 random/methodsets/3	*	differs	22	u0: bound func(*int, chan string) int	The direction of a channel inside a func type: Known issues, #reflect-loses-the-direction-of-a-channel-inside-a-container.

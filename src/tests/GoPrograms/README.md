@@ -7,7 +7,7 @@ output, and the standard error up to the first goroutine trace. No conversion an
 - **`gotest`**: the programs of Go's own `test` folder that Go's runner builds and runs, 1,168 of them. They start in that folder and with the
   settings that Go's runner gives them. Go's sources are not kept here: the runner fetches them from the release's archive, or takes them
   from `--tests FOLDER`.
-- **`random`**: what the generators in `generators/` write. Each has three fixed seeds, and `--seed N` runs all of them at another one.
+- **`random`**: what the generators in `generators/` write. Each has fixed seeds, three or a few more, and `--seed N` runs all of them at another one.
   The same seed always writes the same program.
 
 ## Run
@@ -44,6 +44,7 @@ A program is green when it equals Go, or when it differs in the way its line in 
 - a program that is **worse** than its line: another state, more lines, another first line;
 - a program that is **better** than its line, so that the list never says something that is no longer so. Take the line out;
 - a mask that explains another number of lines than `masked.tsv` says;
+- a line in a list for a program that there is not (only in a run without names);
 - a program that did not end in its time: it is `not-measured`, and no difference;
 - a `gotest` folder with another number of programs than the runner knows for the release.
 
@@ -62,7 +63,7 @@ anything else, the run is red whatever the others say.
 | `no-go` | Go does not build it, or it does not end in Go. At `--seed` it is left out: a generator can write what Go refuses |
 | `unstable` | two runs of Go print another number of lines |
 
-At `90b6bccf64`, linux/amd64: 1,090 of the 1,144 programs of `gotest` that can be read equal Go, and 74 of the 96 random ones.
+At `3e930bec1b`, linux/amd64: 1,090 of the 1,144 programs of `gotest` that can be read equal Go, and 88 of the 108 random ones.
 
 The report also counts the programs that end with an error in Go itself: that C# ends the same way says less there.
 
@@ -98,4 +99,4 @@ Read on 2026-12-25 on a virtual machine with 4 cores of an Intel Xeon at 2.1 GHz
 | | Programs | Minutes |
 |---|---|---|
 | `gotest` | 1,144 | 29 |
-| `random`, the fixed seeds | 96 | 12 |
+| `random`, the fixed seeds | 108 | 13 |

@@ -441,11 +441,13 @@ def verdict(name, row):
 os.makedirs(work, exist_ok=True)
 results = os.path.join(work, 'results.jsonl')
 wanted = lambda name: not opt.names or any(name == n or name.startswith(n.rstrip('/') + '/') for n in opt.names)
-programs = [p for p in (gotest_programs() if wanted('gotest') or any(n.startswith('gotest') for n in opt.names) else []) + random_programs()
-            if wanted(p.name) and zlib.crc32(p.name.encode()) % parts == part - 1]
-everything = {p.name for p in programs}
+programs = (gotest_programs() if wanted('gotest') or any(n.startswith('gotest') for n in opt.names) else []) + random_programs()
+names = {p.name for p in programs}
+stale = [] if opt.names or opt.seed else sorted({f'{name} in {file}' for file, listed in (('known.tsv', known), ('masked.tsv', masked), ('skipped.tsv', skipped))
+                                                 for name in (key if isinstance(key, str) else key[0] for key in listed) if name not in names})
+programs = [p for p in programs if wanted(p.name) and zlib.crc32(p.name.encode()) % parts == part - 1]
 for name in skipped:
-    if name in known:
+    if any(name == program for program, _ in known):
         stop(f'{name} is in known.tsv and in skipped.tsv')
 left_out = [p for p in programs if p.name in skipped]
 programs = [p for p in programs if p.name not in skipped]
@@ -541,12 +543,14 @@ if fails:
     print(f'{len(fails)} programs end with an error in Go too, and equal it in that: {" ".join(fails[:12])}{" ..." if len(fails) > 12 else ""}')
 if broken:
     print('\nRED: the runner does not see what it has to see\n' + '\n'.join(broken))
+if stale:
+    print('\nRED: a line for a program that there is not\n' + '\n'.join(stale))
 if reds:
     print(f'\nRED: {len(reds)}')
     for name, why in reds.items():
         print(f'\n{name}: {why}')
         if rows[name].get('whole'):
             print('  ' + rows[name]['whole'].replace('\n', '\n  '))
-elif not broken:
+elif not broken and not stale:
     print('\nGREEN')
-sys.exit(1 if reds or broken else 0)
+sys.exit(1 if reds or broken or stale else 0)
