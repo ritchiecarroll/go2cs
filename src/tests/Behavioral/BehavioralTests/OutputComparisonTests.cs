@@ -1130,6 +1130,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckErasedConversionOperand() => CheckTarget("ErasedConversionOperand");
 
     [TestMethod]
+    public void CheckErrorConstraint() => CheckTarget("ErrorConstraint");
+
+    [TestMethod]
     public void CheckErrorMethodPanicFormat() => CheckTarget("ErrorMethodPanicFormat");
 
     [TestMethod]

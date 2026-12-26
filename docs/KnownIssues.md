@@ -4828,28 +4828,6 @@ and `Anonymous`, the JSON of the value, type assertions and comparisons are as i
      1.26.11.1: the same six texts are wrong in both; Name, Anonymous, Type, json.Marshal, json.Unmarshal and %+v are as in Go.
      1.26.11.1 also took struct{ Inner Inner } for struct{ Inner } in a type assertion; that is right now. -->
 
-## <a id="a-generic-function-with-the-constraint-error-does-not-take-a-pointer"></a>A generic function with the constraint `error` does not take a pointer {#a-generic-function-with-the-constraint-error-does-not-take-a-pointer}
-
-**Symptom.** A generic function whose constraint is the built-in `error`, `func show[T error](e T) string`, fails to
-build with CS0311 where it is given a pointer, such as `show(&APIError{})` or `parse[*APIError](raw)`, and its body
-uses the value as an error: it calls its `Error` method, or returns or passes it as an `error`. The function's own
-package and another package's call are alike. A type that is not a pointer builds, and so do the usual lookup helpers,
-`errors.AsType[*APIError](err)` and an `As[T error](err error) (T, bool)` over `errors.As` or a type assertion.
-
-**Cause.** In C# a pointer meets a method constraint through a type that the converter writes beside the constraint's
-interface, and it writes none for `error`, which no package declares.
-
-**Workaround.** Where the value is an argument, name `error` as the type argument: `show[error](&APIError{})`. Where the
-type itself matters, as in `parse[*APIError](raw)`, give the constraint a name in the function's package,
-`type failure interface{ error }`, and declare the function with `[T failure]`.
-<!-- 2026-12-24 (P1, COORD 20261224T230821Z; the cure is J239). Found in traefik v3.7.16: lego v5.5.2's DNS provider rage4,
-     parseErrorNEW[T error]. Built on linux at e4bcd6b25e with small programs: show, parse and a library's Show and Wrap
-     are CS0311; a value type at show and the library's Show, errors.AsType, As, Find and Is in the program, As and Find in
-     a library, and both workarounds in the program and through a library equal Go. 1.26.11.1's converter and packages
-     fail the same way on show and parse. shapeWitnessConstraint (src/go2cs/shapeWitness.go) admits a named interface of a
-     package only. Of the 471 modules in the module cache of traefik and etcd, three declare such a function outside
-     tests: lo's ErrorsAs and sacloud's asType, which build, and rage4. -->
-
 ## <a id="generic-named-pointer-refused"></a>A generic named pointer type is refused {#generic-named-pointer-refused}
 
 **Symptom.** Converting a package stops with error `GO2CS2022` where it declares a generic named pointer type,
@@ -6470,6 +6448,30 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## <a id="a-generic-function-with-the-constraint-error-does-not-take-a-pointer"></a>With go2cs 1.26.12.1 or earlier, a generic function with the constraint `error` does not take a pointer {#a-generic-function-with-the-constraint-error-does-not-take-a-pointer}
+
+**Symptom.** A generic function whose constraint is the built-in `error`, `func show[T error](e T) string`, fails to
+build with CS0311 where it is given a pointer, such as `show(&APIError{})` or `parse[*APIError](raw)`, and its body
+uses the value as an error: it calls its `Error` method, or returns or passes it as an `error`. The function's own
+package and another package's call are alike. A type that is not a pointer builds, and so do the usual lookup helpers,
+`errors.AsType[*APIError](err)` and an `As[T error](err error) (T, bool)` over `errors.As` or a type assertion.
+
+**Fix.** Re-convert with a later go2cs: a pointer works there as a type argument under `error`, as under any other interface.
+
+**Workaround on 1.26.12.1.** Where the value is an argument, name `error` as the type argument: `show[error](&APIError{})`. Where the
+type itself matters, as in `parse[*APIError](raw)`, give the constraint a name in the function's package,
+`type failure interface{ error }`, and declare the function with `[T failure]`.
+<!-- 2026-12-24 (P1, COORD 20261224T230821Z; the cure is J239). Found in traefik v3.7.16: lego v5.5.2's DNS provider rage4,
+     parseErrorNEW[T error]. Built on linux at e4bcd6b25e with small programs: show, parse and a library's Show and Wrap
+     are CS0311; a value type at show and the library's Show, errors.AsType, As, Find and Is in the program, As and Find in
+     a library, and both workarounds in the program and through a library equal Go. 1.26.11.1's converter and packages
+     fail the same way on show and parse. shapeWitnessConstraint (src/go2cs/shapeWitness.go) admits a named interface of a
+     package only. Of the 471 modules in the module cache of traefik and etcd, three declare such a function outside
+     tests: lo's ErrorsAs and sacloud's asType, which build, and rage4.
+     2026-12-26 (P1, claude/p1-jan-error-constraint; J239): cured. A package declares error's witnesses for its own
+     generics, since no package declares error (shapeWitness.go, nonSelfConstraintProxy.go). Row ErrorConstraint, red with the
+     converter of a6dc9887b8. The entry moved here from the open ones, its cause left out. -->
 
 ## <a id="a-type-with-thousands-of-methods-takes-the-c-compiler-very-long"></a>With go2cs 1.26.11.1 or earlier, a type with thousands of methods takes the C# compiler very long {#a-type-with-thousands-of-methods-takes-the-c-compiler-very-long}
 

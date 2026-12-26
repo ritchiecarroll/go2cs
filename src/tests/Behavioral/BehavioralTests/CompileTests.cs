@@ -1156,6 +1156,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckErasedConversionOperand() => CheckTarget("ErasedConversionOperand");
 
     [TestMethod]
+    public void CheckErrorConstraint() => CheckTarget("ErrorConstraint");
+
+    [TestMethod]
     public void CheckErrorMethodPanicFormat() => CheckTarget("ErrorMethodPanicFormat");
 
     [TestMethod]

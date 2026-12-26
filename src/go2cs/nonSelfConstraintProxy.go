@@ -83,7 +83,7 @@ func (v *Visitor) nonSelfConstraintShape(typeParams *types.TypeParamList, typeAr
 	typeParam := typeParams.At(i)
 	constraintNamed, resolved, ok := v.namedMethodConstraint(typeParam)
 
-	if !ok || constraintNamed.Obj().Pkg() == nil {
+	if !ok || constraintNamed.Obj().Pkg() == nil && !isPredeclaredError(constraintNamed) {
 		return nil, none, false
 	}
 

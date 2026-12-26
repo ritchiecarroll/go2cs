@@ -3538,6 +3538,14 @@ func isPredeclaredComparable(t types.Type) bool {
 	return obj != nil && obj.Pkg() == nil && obj.Name() == "comparable"
 }
 
+// isPredeclaredError reports whether a type is Go's predeclared error, the one interface with methods that no package
+// declares.
+func isPredeclaredError(t types.Type) bool {
+	named, ok := types.Unalias(t).(*types.Named)
+
+	return ok && named.Obj().Pkg() == nil && named.Obj().Name() == "error"
+}
+
 // isGenericConstraintInstance reports whether a constraint names an instantiated generic
 // interface (`valuePoint[P]`). The method arm spells a constraint as `Name<T>`, which has no
 // form for such an instance, so the composite-union arm keeps it.

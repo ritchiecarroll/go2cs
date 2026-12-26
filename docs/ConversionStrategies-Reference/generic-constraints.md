@@ -1242,6 +1242,11 @@ func New[T api.Object](items ...T) *Lister[T] { return &Lister[T]{items: items} 
     var l = lib.New<ж<api.Node>, lib.apiꓸObjectΔshapeDyn<ж<api.Node>>>(Ꮡ(new api.Node(ID: "n")), Ꮡ(new api.Node(ID: "m")));
 ```
 
+Go's own `error` is such an interface for every package, since no package declares it: the package of the generic declares its
+witnesses, under the plain name. `func Zero[T error]() string` in `lib` is called from another package as
+`lib.Zero<ж<APIError>, lib.errorΔshapeDyn<ж<APIError>>>()`. (Guarded by `ErrorConstraint`, compared with Go, and the
+converter's `TestShapeWitnessPredeclaredError`.)
+
 A generic that is not exported, or lives in `main`, is witnessed under another package's constraint by the same
 rule as under its own: when its body needs the constraint's methods and a parameter or result reaches the type
 parameter by aliasing. The shape that needs it appends to a `[]T` it is handed and returns it; the caller assigns

@@ -195,7 +195,7 @@ func (v *Visitor) shapeWitnessValuePairArg(x, iface *types.Named, ifaceType *typ
 
 	ifaceName := strings.TrimPrefix(v.shapeWitnessBaseName(iface), "Δ")
 
-	if iface.Obj().Pkg().Path() != v.pkg.Path() && !v.shapeWitnessMintsInterface(iface) || home != nil {
+	if (iface.Obj().Pkg() == nil || iface.Obj().Pkg().Path() != v.pkg.Path()) && !v.shapeWitnessMintsInterface(iface) || home != nil {
 		ifaceName = shapeWitnessElemName(iface.Origin().Obj(), v.pkg)
 	}
 
