@@ -751,6 +751,17 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 					cond.WriteRune(')')
 				}
 
+				// `case nil:` over a type parameter asks what `p == nil` asks: AreEqual takes an empty slice or map for a nil one.
+				if tag != nil && !usePattenMatch && v.exprIsUniverseNil(expr) {
+					if tp, ok := types.Unalias(v.info.TypeOf(tag)).(*types.TypeParam); ok {
+						if nilCheck, ok := v.typeParamNilCheck(tp, func() string { return exprVarName }); ok {
+							rest := cond.String()[:labelStart]
+							cond.Reset()
+							cond.WriteString(rest + nilCheck)
+						}
+					}
+				}
+
 				if labelPrefix != nil && labelPrefix.Len() > 0 {
 					label := cond.String()[labelStart:]
 					rest := cond.String()[:labelStart]

@@ -4538,6 +4538,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckTypeParamMethodExpression() => CheckTarget("TypeParamMethodExpression");
 
     [TestMethod]
+    public void CheckTypeParamNilKinds() => CheckTarget("TypeParamNilKinds");
+
+    [TestMethod]
     public void CheckTypeParamNumericConversion() => CheckTarget("TypeParamNumericConversion");
 
     [TestMethod]

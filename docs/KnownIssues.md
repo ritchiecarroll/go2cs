@@ -4642,27 +4642,6 @@ generic type holds a value of the parameter.
 <!-- 2026-12-24 (COORD, row 519, on C3's 2025c3bcd4): exprIsTypeConstraint; TestAnArrayAloneInAConstraintIsNoTerm. The second
      reader's ZzN15: `s := set[K]{n: 1}; return s.last` printed [] for Go's [0 0 0 0], where the program did not build before. -->
 
-## <a id="a-nil-compare-on-a-type-parameter-of-mixed-nilable-kinds-does-not-compile"></a>A nil compare on a type parameter of mixed nilable kinds does not compile {#a-nil-compare-on-a-type-parameter-of-mixed-nilable-kinds-does-not-compile}
-
-**Symptom.** A converted package fails to build with CS8761 (`Operator '==' cannot be applied to 'default' and
-operand of type 'T'`) where a generic function compares a type parameter with `nil` and the type parameter's type set
-mixes nilable kinds: `func isNil[T ~*int | ~[]int](p T) bool { return p == nil }`.
-
-**Cause.** go2cs converts `p == nil` on a type parameter through the nil check of the type set's one kind: a pointer
-set, a slice, map or channel core each has one. A set that mixes kinds has none of them, so the comparison is emitted
-as `p == default`, which C# does not bind on a type parameter with no constraint.
-
-**Workaround.** Split the function by kind, one whose type set holds the pointer types (`[T ~*int]`) and one whose
-type set holds the slice types (`[T ~[]int]`). Each compares with `nil` and converts.
-<!-- 2026-12-16 (P1, COORD 20261216T002727Z, from P3's NIT1 item c on claude/p1-typeparam-pointer-nil 246f87f62a):
-     disclosed, with the fix left to the ICorePointer family. Measured on a probe at 07ab276ca0, converted on linux:
-     `internal static bool mixed<T>(T p) { return p == default; }`; go run prints `false true false true` for
-     `mixed(&x), mixed[*int](nil), mixed([]int{1}), mixed[[]int](nil)`. Census by go/packages with tests (a
-     measurement harness, never committed; positive control a probe, mixed found, an all-slice set not): 0 nil
-     comparisons on a type parameter of mixed nilable kinds in std on windows (969 packages), linux (972) and darwin
-     (970), and 0 in atlas ranks 1-25 on linux and windows (50 loads). Pin:
-     TestMixedNilableTypeSetNilCompareKnownIssuePinned (src/go2cs/mixedNilableTypeSetPin_test.go). -->
-
 ## <a id="a-map-or-a-channel-assigned-to-a-type-parameter-over-it-does-not-compile"></a>A map or a channel assigned to a type parameter over it does not compile {#a-map-or-a-channel-assigned-to-a-type-parameter-over-it-does-not-compile}
 
 **Symptom.** A converted package fails to build (CS0029, or CS0030 for a conversion) when a generic function assigns
@@ -8422,3 +8401,52 @@ new one. It then compared the element with itself, and a func that is not nil is
      TestUnstableRestore and TestUnstableNextSnapshot/1 compare a raftpb.Snapshot with its proto.Clone through
      require.Equal. Run on linux with packages 1.26.11.1 and 1.26.12.1-ci.51687992725: false in both, and proto.Equal
      true. Guard: behavioral row DeepEqual, the lines over infoAt and nans, red at 1e78772c53. -->
+
+## <a id="a-nil-compare-on-a-type-parameter-of-mixed-nilable-kinds-does-not-compile"></a>With go2cs 1.26.12.1 or earlier, a nil compare on a type parameter of mixed nilable kinds does not compile {#a-nil-compare-on-a-type-parameter-of-mixed-nilable-kinds-does-not-compile}
+
+**Symptom.** A converted package fails to build with CS8761 (`Operator '==' cannot be applied to 'default' and
+operand of type 'T'`) where a generic function compares a type parameter with `nil` and the type parameter's type set
+mixes nilable kinds: `func isNil[T ~*int | ~[]int](p T) bool { return p == nil }`.
+
+**Fixed in the release after 1.26.12.1.** A set that has a func type beside another kind is still refused
+([GO2CS2025](#func-type-parameter-refused)).
+
+**Workaround on 1.26.12.1 or earlier.** Split the function by kind, one whose type set holds the pointer types (`[T ~*int]`)
+and one whose type set holds the slice types (`[T ~[]int]`). Each compares with `nil` and converts.
+<!-- 2026-12-16 (P1, COORD 20261216T002727Z, from P3's NIT1 item c on claude/p1-typeparam-pointer-nil 246f87f62a):
+     disclosed, with the fix left to the ICorePointer family. Measured on a probe at 07ab276ca0, converted on linux:
+     `internal static bool mixed<T>(T p) { return p == default; }`; go run prints `false true false true` for
+     `mixed(&x), mixed[*int](nil), mixed([]int{1}), mixed[[]int](nil)`. Census by go/packages with tests (a
+     measurement harness, never committed; positive control a probe, mixed found, an all-slice set not): 0 nil
+     comparisons on a type parameter of mixed nilable kinds in std on windows (969 packages), linux (972) and darwin
+     (970), and 0 in atlas ranks 1-25 on linux and windows (50 loads). Pin:
+     TestMixedNilableTypeSetNilCompareKnownIssuePinned (src/go2cs/mixedNilableTypeSetPin_test.go). -->
+<!-- 2026-12-26 (C1, claude/c1-i78-mixed-nil-compare): cured, and moved here from the open entries. The pin named above is
+     gone with it. Guard: behavioral row TypeParamNilKinds, red with 1.26.12.1. -->
+
+## <a id="case-nil-over-a-slice-type-parameter-takes-an-empty-slice"></a>With go2cs 1.26.12.1 or earlier, `case nil:` over a slice type parameter takes an empty slice {#case-nil-over-a-slice-type-parameter-takes-an-empty-slice}
+
+**Symptom.** In a generic function over a slice type, a `switch` on the value with a `case nil:` takes that case for an empty
+slice that is not nil, and nothing reports it:
+
+```go
+func kind[S ~[]int](s S) string {
+	switch s {
+	case nil:
+		return "nil"
+	}
+	return "value"
+}
+
+fmt.Println(kind([]int{})) // Go: value; the converted program: nil
+```
+
+A map, a channel and a pointer are right, and so is a `switch` outside generic code.
+
+**Cause.** The label was compared through the function that compares values, for which two slices without elements are equal.
+
+**Fixed in the release after 1.26.12.1.**
+
+**Workaround on 1.26.12.1 or earlier.** Write `if s == nil`.
+<!-- 2026-12-26 (C1, claude/c1-i78-mixed-nil-compare): found while the entry above was cured. Run beside go run at 1.26.12 on
+     linux/amd64 with 1.26.12.1-ci.51875726870 and with the published 1.26.11.1: wrong in both. Guard: the same row. -->
