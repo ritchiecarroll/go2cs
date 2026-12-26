@@ -1939,9 +1939,32 @@ through the untyped `ChanRecv`, and they are defaults rather than abstract membe
 The channel core is found by `typeParamChanCore`, the twin of `typeParamSliceCore` and `typeParamMapCore`, reading the
 type set through its named terms. (Guarded by `ApproxChanConstraint`: send, receive, comma-ok, `len`/`cap`, `close`
 A comparison with `nil` takes golib's one nilness rule, `GoReflect.IsNilGoValue(c)`, as a pointer-term type parameter's
-does. A `select` over such a parameter and a conversion to the plain channel type do not convert ([Known issues](../KnownIssues.md#a-select-or-a-conversion-to-a-plain-channel-on-a-channel-type-parameter-does-not-compile)). through a named constraint and deferred and spawned, `range`, `make(C, n)` a fan-in and `nil` comparisons, over a defined channel type and `chan string`, values
+does. A `select` and a conversion take the channel itself ([next section](#a-map-or-a-channel-goes-into-a-type-parameter-over-it-and-out-again)). through a named constraint and deferred and spawned, `range`, `make(C, n)` a fan-in and `nil` comparisons, over a defined channel type and `chan string`, values
 vs Go.)<!-- 2026-12-01 (R, P6's C2, COORD 07:46:56Z): census 0 sites in the standard library on five targets with tests
 and in the nine nugetgo modules, otel, logrus and testify; the two IChannel<T> defaults were accepted as additive. -->
+
+### A map or a channel goes into a type parameter over it, and out again
+`M(in)`, `return in` and `var m M = in` with `M ~map[K]V` make an `M` that shares the map, as Go's do. C# has no conversion to a type parameter. golib's `MapToType` and `ChanToType` give the plain value the parameter's type, and a defined type's wrapper is a struct over that one value, so nothing is copied. They need no clause beyond the parameter's own. The way out is `AsMap` and `AsChannel`, members of `IMap` and `IChannel`. A directional target is stamped after it, and a `select` case takes the channel as its operand:
+
+<!-- source: src/tests/Behavioral/TypeParamMapChanConversion/main.cs.target:15-17, 32, 156, 147, 182-183 -->
+```csharp
+internal static M conv<M, K, V>(map<K, V> @in)
+    where M : /* ~map[K]V */ IMap<K, V>, ISupportMake<M>, new()
+{ return builtin.MapToType<M, K, V>(@in); }
+…
+{ return m.AsMap(); }
+…
+{ return builtin.ChanToType<C, E>(c); }
+…
+{ return c.AsChannel().AsRecvOnly(); }
+…
+    var cᴛ1 = c.AsChannel();
+    switch (builtin.trySelect(ᐸꟷ(cᴛ1, ꓸꓸꓸ))) {
+```
+
+Under the experimental M:N scheduler (`GO2CS_MN=1`), a send or a receive through such a type parameter outside a `select` does not park: it is a plain call, and the goroutine keeps its thread until it returns ([Async twins](../AsyncTwins.md)).
+
+(Guarded by `TypeParamMapChanConversion`, output-compared against `go run`, and by `TestMapAndChannelIntoTypeParameter` and `TestChanTypeParamSelectAndConversion`.)
 
 ## A type parameter constrained to a func type is a delegate, and its conversions are written out
 

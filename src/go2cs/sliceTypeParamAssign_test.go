@@ -112,10 +112,10 @@ func main() {
 	}
 }
 
-// Known issue "A map or a channel assigned to a type parameter over it does not compile": golib has the static factory
-// a type parameter needs for slices (ISliceWrap) and none for maps and channels, so the value is written as it is
-// (CS0029) and a conversion as a cast (CS0030). A map read back by assignment converts (AsMap) and is not part of it.
-func TestMapAndChannelIntoTypeParameterKnownIssue(t *testing.T) {
+// TestMapAndChannelIntoTypeParameter pins a map or a channel that is assigned or converted to a type parameter over it, and
+// back: golib's MapToType and ChanToType one way, AsMap and AsChannel the other. Before, the value was written as it is (CS0029)
+// and a conversion as a cast (CS0030). The row TypeParamMapChanConversion runs the forms.
+func TestMapAndChannelIntoTypeParameter(t *testing.T) {
 	dir := convertKnownIssueFixture(t, "example.com/mapinto", map[string]string{"main.go": `package main
 
 func give[M ~map[K]V, K comparable, V any](in map[K]V) M { return in }
@@ -142,16 +142,13 @@ func main() {
 	main := readGenerated(t, filepath.Join(dir, "main.cs"))
 
 	for _, arm := range []struct{ name, want string }{
-		{"a map or a channel returned as the parameter", "{ return @in; }"},
-		{"a map converted to the parameter", "{ return (M)@in; }"},
-		{"a channel converted to the parameter", "{ return (C)@in; }"},
-		{"the parameter returned as the plain channel", "{ return c; }"},
-		{"the parameter converted to the plain map", "{ return (map<K, V>)(m); }"},
-		{"the parameter returned as the plain map, which builds", "{ return m.AsMap(); }"},
+		{"a map returned as the parameter, or converted to it", "{ return builtin.MapToType<M, K, V>(@in); }"},
+		{"a channel returned as the parameter", "{ return builtin.ChanToType<C, E>(@in); }"},
+		{"the parameter returned as the plain channel", "{ return c.AsChannel(); }"},
+		{"the parameter returned as the plain map, or converted to it", "{ return m.AsMap(); }"},
 	} {
 		if !strings.Contains(main, arm.want) {
-			t.Errorf("%s: missing %q. If the shape converts now, retire this pin and docs/KnownIssues.md "+
-				"#a-map-or-a-channel-assigned-to-a-type-parameter-over-it-does-not-compile together\n%s", arm.name, arm.want, main)
+			t.Errorf("%s: missing %q\n%s", arm.name, arm.want, main)
 		}
 	}
 }

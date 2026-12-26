@@ -626,6 +626,11 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		if v.chanDirNarrowedValue(tv.Type, v.info.TypeOf(arg), "ᴛ") != "" {
 			return v.chanDirNarrowedValue(tv.Type, v.info.TypeOf(arg), memberOperand(arg, v.convExpr(arg, nil)))
 		}
+
+		// A map or channel type parameter on either end, `M(in)` or `(chan E)(c)` (coreTypeParamAssign.go).
+		if converted, ok := v.mapOrChanTypeParamConversion(callExpr, arg); ok {
+			return converted
+		}
 	}
 
 	// Check if the call is a type conversion
