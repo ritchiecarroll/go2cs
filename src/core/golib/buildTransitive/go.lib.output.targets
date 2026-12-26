@@ -10,10 +10,9 @@
   <!--
     A LIBRARY'S OUTPUT HOLDS THE LIBRARY ALONE. By default .NET copies every project that a library references, and what
     those reference, into the library's own output. A Go module has many packages and each of them reaches most of the
-    standard library, so each package's output held a copy of nearly all of it: a build of the 105 packages of Go's
-    documentation examples filled more than 8 GB with copies, and a build of the standard library itself 9 GB beside
-    175 MB of its own assemblies. The copies are written, compared and never read: a program, a test host and a publish
-    take each assembly from the project that builds it.
+    standard library, so each package's output held a copy of nearly all of it: a build of net/http and what it
+    references filled 5.6 GB, and 121 MB without the copies. The copies are written, compared and never read: a program,
+    a test host and a publish take each assembly from the project that builds it.
 
     Libraries only. An executable's output is complete, as before, and so is every publish. A library that another build
     takes FROM ITS OUTPUT FOLDER, not by a project or package reference, needs its dependencies beside it: set
