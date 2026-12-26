@@ -365,16 +365,6 @@ handed to a function that writes `*a`, and `atomic.StorePointer` called through 
      saved-variable gap is runtime/stack.go's ppu, dormant raw-metal: a cure would carry the slot through the saved
      variable's lifetime, sized out of the seat. -->
 
-## <a id="a-pointer-to-an-arrays-first-element-compares-unequal-to-the-arrays-pointer"></a>A pointer to an array's first element compares unequal to the array's pointer converted to it {#a-pointer-to-an-arrays-first-element-compares-unequal-to-the-arrays-pointer}
-
-`&arr[0] == (*E)(unsafe.Pointer(&arr))` is false, where Go says true, and so is the same comparison made as
-`unsafe.Pointer`, for an array variable, an array on the heap or a slice's backing array. The same holds inside
-`atomic.CompareAndSwapPointer`: with the slot holding `&arr[0]`, an old of
-`unsafe.Pointer((*E)(unsafe.Pointer(&arr)))` does not swap, where Go swaps. Only element 0 against the whole array
-differs: a read or a write through the converted pointer reaches `arr[0]`, a struct's first field compares equal to
-the struct's pointer converted, and pointers at other offsets compare as in Go. Workaround: compare element pointers
-with element pointers, `&arr[0] == &pa[0]` for `pa := &arr`.
-
 ## <a id="a-typed-pointer-stored-through-an-unsafe-pointer-variables-address-panics"></a>A typed pointer stored through an `unsafe.Pointer` variable's address panics {#a-typed-pointer-stored-through-an-unsafe-pointer-variables-address-panics}
 
 `*(**T)(unsafe.Pointer(&up)) = &x`, where `up` is an `unsafe.Pointer` variable, panics with `runtime error:
@@ -555,38 +545,17 @@ as in `q := p[:]; q[0] = 1`. The value form
      .KnownIssueAnArrayPointerOverAViewIsRefusedByNamePinned; a cure turns it red and retires this entry. The reads:
      claude/c1-array-copy-spelling, the row SliceToArrayPointerAlias ("view" lines). -->
 
-## <a id="an-array-inside-a-struct-or-an-array-and-its-own-first-element-are-unequal-as-unsafe-pointer"></a>An array inside a struct or an array, and its own first element, are unequal as `unsafe.Pointer` {#an-array-inside-a-struct-or-an-array-and-its-own-first-element-are-unequal-as-unsafe-pointer}
-
-**Symptom.** For `x` a struct with a `[4]int` field `arr`, `unsafe.Pointer(&x.arr) == unsafe.Pointer(&x.arr[0])` is
-false where Go says true. **It is silent**, and a map or a visited set keyed by `unsafe.Pointer(&x.arr)` misses a pointer
-made from `x.arr[:]`. The same holds for:
-- every element, not only the first: `unsafe.Add(unsafe.Pointer(&x.arr), 8)` against `unsafe.Pointer(&x.arr[1])`;
-- an array that is an element of an array or of a slice: `unsafe.Pointer(&xs[0])` against `unsafe.Pointer(&xs[0][0])`, for
-  `xs` a `[][3]int`;
-- the struct itself, when the array is its first field: `unsafe.Pointer(&x)` against `unsafe.Pointer(&x.arr[0])`;
-- `unsafe.Pointer((*[4]int)(x.arr[:]))` against `unsafe.Pointer(&x.arr)`.
-
-Both pointers reach the right memory. Typed pointers are equal as in Go: `(*[4]int)(x.arr[:]) == &x.arr`, and
-`(*int)(unsafe.Add(unsafe.Pointer(&x.arr), 8)) == &x.arr[1]`. So are `unsafe.Pointer(&a)` and `unsafe.Pointer(&a[0])` for an
-array variable.
-
-**Cause.** go2cs keeps such an array's elements in storage of their own, outside the struct. As an `unsafe.Pointer` the
-field is a place in the struct, so that a first field equals its struct, and the element is a place in the elements.
-
-**Workaround.** Compare the typed pointers, or key the map by them.
-<!-- 2026-12-21, G seat claude/g-array-pointer-identity (COORD ruling 23:06Z: cure the array pointers that compare
-     unequal). The seat keys typed equality and hash on where the array starts, for every box kind, and gives an array
-     variable's or a window's box its element 0's order token. A field's box keeps the struct's token plus the field's
-     offset: giving it the element's would break `unsafe.Pointer(&x) == unsafe.Pointer(&x.arr)`, arr the first field,
-     which is right. Census (P4): 0 sites in the standard library, the atlas top 25 and client-go. -->
-
 ## <a id="a-pointer-moved-from-an-array-to-the-field-beside-it-cannot-be-read-or-written"></a>A pointer moved from an array to the field beside it cannot be read or written {#a-pointer-moved-from-an-array-to-the-field-beside-it-cannot-be-read-or-written}
 
 **Symptom.** For `type T struct { tag byte; arr [4]int; n int }` and `t` a `*T`, Go's
 `(*int)(unsafe.Add(unsafe.Pointer(&t.arr[3]), 8))` is `&t.n`. Here a read or a write through it panics with
 `a *int that pointer arithmetic moved outside the Go array or variable it was made from cannot be read or written`. So does a
 pointer moved the other way, from `&t.n` down into `t.arr`, and one moved from field to field in a struct that holds an array,
-a string, a slice, a map or a pointer. The pointer itself works as in Go: it is compared, moved on and moved back in.
+a string, a slice, a map or a pointer. The pointer itself can be moved on and moved back in, as in Go.
+
+One comparison is wrong, and **it is silent**: a pointer moved out of the array from a pointer to an element,
+`unsafe.Add(unsafe.Pointer(&t.arr[3]), 8)`, is not equal to `unsafe.Pointer(&t.n)`. Moved from the array's own pointer,
+`unsafe.Add(unsafe.Pointer(&t.arr), 32)`, it is equal, as in Go.
 
 The commonest case is a matrix walked flat. For `var m [3][4]int`, `*(*int)(unsafe.Add(unsafe.Pointer(&m[0][0]), i*8))` is
 refused from `i` 4 on, since each row is an array with storage of its own.
@@ -605,7 +574,9 @@ one array, `[3 * 4]int`. Keep the pointer to the struct rather than finding it f
 <!-- 2026-12-22, claude/g-outside-its-array (the account-A reviewer's find at the close of claude/g-rounded-pointer, COORD's
      ruling: by name, and never the memory). Before, the read answered whatever lay there and the write damaged another object,
      in silence; GO2CS2009 warned at the conversion. golib NativeExtent; GolibTests OutsideItsArrayTests. Measured with a
-     converted probe of 13 shapes against go run. -->
+     converted probe of 13 shapes against go run.
+     2026-12-26 (P6): the entry said that every such pointer compares as in Go. A probe over T: from &t.arr[3] false with
+     1.26.12.1 and with issue 71 cured; from &t.arr true in both. The element knows its array's storage, not the struct. -->
 
 ## <a id="the-distance-between-two-addresses-in-a-struct-that-holds-a-pointer-can-be-wrong"></a>In a struct that holds a pointer, the number of a field's address is not the struct's plus the offset {#the-distance-between-two-addresses-in-a-struct-that-holds-a-pointer-can-be-wrong}
 
@@ -6598,6 +6569,50 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## <a id="an-array-inside-a-struct-or-an-array-and-its-own-first-element-are-unequal-as-unsafe-pointer"></a>With go2cs 1.26.12.1 or earlier, an array inside a struct or an array, and its own first element, are unequal as `unsafe.Pointer` {#an-array-inside-a-struct-or-an-array-and-its-own-first-element-are-unequal-as-unsafe-pointer}
+
+**Symptom.** For `x` a struct with a `[4]int` field `arr`, `unsafe.Pointer(&x.arr) == unsafe.Pointer(&x.arr[0])` is
+false where Go says true. **It is silent**, and a map or a visited set keyed by `unsafe.Pointer(&x.arr)` misses a pointer
+made from `x.arr[:]`. The same holds for:
+- every element, not only the first: `unsafe.Add(unsafe.Pointer(&x.arr), 8)` against `unsafe.Pointer(&x.arr[1])`;
+- an array that is an element of an array or of a slice: `unsafe.Pointer(&xs[0])` against `unsafe.Pointer(&xs[0][0])`, for
+  `xs` a `[][3]int`;
+- the struct itself, when the array is its first field: `unsafe.Pointer(&x)` against `unsafe.Pointer(&x.arr[0])`;
+- `unsafe.Pointer((*[4]int)(x.arr[:]))` against `unsafe.Pointer(&x.arr)`.
+
+Both pointers reach the right memory, and typed pointers are equal as in Go.
+
+**Cause.** go2cs keeps such an array's elements in storage of their own, outside the struct, and the field and the element
+each counted from their own.
+
+**Fix.** Fixed in the release after 1.26.12.1.
+
+**Workaround on 1.26.12.1.** Compare the typed pointers, `(*[4]int)(x.arr[:]) == &x.arr`, or key the map by them.
+<!-- 2026-12-21, G seat claude/g-array-pointer-identity (COORD ruling 23:06Z: cure the array pointers that compare
+     unequal). The seat keys typed equality and hash on where the array starts, for every box kind, and gives an array
+     variable's or a window's box its element 0's order token. A field's box keeps the struct's token plus the field's
+     offset: giving it the element's would break `unsafe.Pointer(&x) == unsafe.Pointer(&x.arr)`, arr the first field,
+     which is right. Census (P4): 0 sites in the standard library, the atlas top 25 and client-go.
+     2026-12-26 (P6, issue 71): cured in unsafe.Pointer's own identity (GoReflect.ArrayPlaces.cs): the place is found by
+     walking Go's layout from what the pointer names into the array's elements, so a struct, its first array field and the
+     array's first element are one place. Typed pointers keep their tokens. Guards: row ArrayPlaceIdentity, GolibTests
+     ArrayPlaceTests. -->
+
+## <a id="a-pointer-to-an-arrays-first-element-compares-unequal-to-the-arrays-pointer"></a>With go2cs 1.26.11.1 or earlier, a pointer to an array's first element compares unequal to the array's pointer converted to it {#a-pointer-to-an-arrays-first-element-compares-unequal-to-the-arrays-pointer}
+
+`&arr[0] == (*E)(unsafe.Pointer(&arr))` is false, where Go says true, and so is the same comparison made as
+`unsafe.Pointer`, for an array variable, an array on the heap or a slice's backing array. The same holds inside
+`atomic.CompareAndSwapPointer`: with the slot holding `&arr[0]`, an old of
+`unsafe.Pointer((*E)(unsafe.Pointer(&arr)))` does not swap, where Go swaps. Only element 0 against the whole array
+differs: a read or a write through the converted pointer reaches `arr[0]`.
+
+**Fix.** Fixed in 1.26.12.1.
+
+**Workaround on 1.26.11.1.** Compare element pointers with element pointers, `&arr[0] == &pa[0]` for `pa := &arr`.
+<!-- 2026-12-26 (P6, issue 71): the entry stood under the current issues after its cure. One program, each of the four
+     shapes: false with the packages of 1.26.11.1, equal to go run with those of 1.26.12.1. Guard: row ArrayPlaceIdentity,
+     variables(). -->
 
 ## <a id="a-type-with-thousands-of-methods-takes-the-c-compiler-very-long"></a>With go2cs 1.26.11.1 or earlier, a type with thousands of methods takes the C# compiler very long {#a-type-with-thousands-of-methods-takes-the-c-compiler-very-long}
 

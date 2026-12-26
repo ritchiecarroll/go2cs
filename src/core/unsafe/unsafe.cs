@@ -443,7 +443,10 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         nuint number = Value.Value;
 
         // A func's word is its cookie, whichever box carries it: one func read from two interfaces is one pointer.
-        return ManagedPointerTokens.IsTaggedToken(number) || GoFuncCookie.IsCookie(number) ? number : ReferentToken(referent);
+        if (GoFuncCookie.IsCookie(number))
+            return number;
+
+        return ManagedPointerTokens.IsTaggedToken(number) ? GoReflect.ArrayPlaceOfNumber(referent, number) : ReferentToken(referent);
     }
 
     public override int GetHashCode()
@@ -469,7 +472,7 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         {
             INativeRooted { NativeRootAddress: not 0 } derived => NativeDerivation.Token(derived),
             INativeIdentity { NativeIdentityOrZero: var at and not 0 } when DerivedPlaces.TryToken(referent, at, out nuint place) => place,
-            INilPointer box => box.PointerOrderToken,
+            INilPointer box => GoReflect.ArrayPlaceToken(box, 0),
             IChannel channel => channel.PointerOrderToken,
             _ => ManagedPointerTokens.IdentityToken(referent)
         };

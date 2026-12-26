@@ -13,6 +13,15 @@ namespace go.golib;
 internal interface IArrayPointer
 {
     nuint ArrayToken { get; }
+
+    // Whether what the pointer names is an array, or a struct that holds one by value (GoReflect.ArrayPlaces.cs).
+    bool HoldsArrays { get; }
+
+    // Whether the way into what the pointer names, at its first byte, enters such an array.
+    bool StartsWithArray { get; }
+
+    // The order token of the place `offset` bytes into an array whose elements hold no array: the common case, with no walk.
+    bool TryElementPlace(nuint offset, out nuint place);
 }
 
 // The Go pointer type a box holds a pointer of, whichever class the box is: `*[4]int` for a variable's, a field's and an

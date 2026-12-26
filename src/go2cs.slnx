@@ -408,6 +408,7 @@
     <Project Path="tests/Behavioral/ApproxStringMethodConstraint/ApproxStringMethodConstraint.csproj" />
     <Project Path="tests/Behavioral/ApproxStringMethodConstraintImport/ApproxStringMethodConstraintImport.csproj" />
     <Project Path="tests/Behavioral/ApproxStringMethodConstraintImport/lib/ApproxStringMethodConstraintImport.lib.csproj" />
+    <Project Path="tests/Behavioral/ArrayPlaceIdentity/ArrayPlaceIdentity.csproj" />
     <Project Path="tests/Behavioral/AssignThroughTypeAssert/AssignThroughTypeAssert.csproj" />
     <Project Path="tests/Behavioral/AtomicValue/AtomicValue.csproj" />
     <Project Path="tests/Behavioral/AwaitName/AwaitName.csproj" />

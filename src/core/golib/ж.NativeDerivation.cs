@@ -183,14 +183,14 @@ internal static class NativeDerivation
         }
 
         if (from is FieldHold { Pointer: INilPointer field } hold)
-            return unchecked(field.PointerOrderToken + (address - hold.Address) + moved);
+            return GoReflect.ArrayPlaceToken(field, unchecked(address - hold.Address + moved));
 
         if (from is IGoReflectBox { NativeAddress: 0, IsNilPointer: false, NamesZeroBase: false } source && source is INilPointer tokened)
         {
             nuint held = source.NativeArgumentAddress();
 
             if (held != 0 && !ManagedPointerTokens.IsTaggedToken(held))
-                return unchecked(tokened.PointerOrderToken + (address - held) + moved);
+                return GoReflect.ArrayPlaceToken(tokened, unchecked(address - held + moved));
         }
 
         return unchecked(address + moved);

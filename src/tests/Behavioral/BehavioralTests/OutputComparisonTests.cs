@@ -272,6 +272,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckArrayNaNEquality() => CheckTarget("ArrayNaNEquality");
 
     [TestMethod]
+    public void CheckArrayPlaceIdentity() => CheckTarget("ArrayPlaceIdentity");
+
+    [TestMethod]
     public void CheckArrayPointerShorterView() => CheckTarget("ArrayPointerShorterView");
 
     [TestMethod]

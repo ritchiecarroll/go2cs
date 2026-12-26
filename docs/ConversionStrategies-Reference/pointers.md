@@ -942,7 +942,7 @@ So the run-time form answers through **`GoReflect.TryGoSizeOf`** — the same Go
 reflection bridge already stamps into a descriptor's `Size_`, and the same one `reflect.Type.Size()`
 reads:
 
-<!-- source: src/core/unsafe/unsafe.cs:2305-2313 -->
+<!-- source: src/core/unsafe/unsafe.cs:2308-2316 -->
 ```csharp
 public static uintptr Sizeof<T>(T x) {
     // TryGoSizeOf answers derivability separately from the size, which matters here: the old
@@ -2018,7 +2018,7 @@ internal static ж<bool> boolFieldAddr(ж<types.Config> conf, @string name) {
 }
 ```
 
-The conversion back, `@unsafe.Pointer.To<T>`, is the number conversion: it and `ж<T>`'s `explicit operator ж<T>(uintptr)` share one body, `ж<T>.FromNumber`. <!-- src/core/unsafe/unsafe.cs:776 `return ж<T>.FromNumber(number, p.m_retainedSource);` (To<T>(Pointer? p), after the pointer-variable view, which answers only for T = unsafe.Pointer); src/core/golib/ж.cs:1227 `return FromNumber(value, carried: null);` (the uintptr operator). The sample spelled the cast (ж<bool>)(uintptr)(…) until the interior-pointer cut (837a413fdc); the .4 -tests regen moved the cited test file to the new spelling. --> That body builds a **native-address** box over whatever number it is handed (`m_nativeAddr`), so the `.Value` store writes a `bool` at the numeric value of an order token — an access violation when that page is not mapped, and silent heap corruption when it is. Without the table below it kills `go/types`' converted test host outright at the first test that reaches the idiom, `TestCheck/blank.go`; the fault arrives as a bare `System.AccessViolationException` in `testFilesImpl` with no frame below it, because the faulting store is inlined at the call site. <!-- with 542 verdicts behind it, when measured -->
+The conversion back, `@unsafe.Pointer.To<T>`, is the number conversion: it and `ж<T>`'s `explicit operator ж<T>(uintptr)` share one body, `ж<T>.FromNumber`. <!-- src/core/unsafe/unsafe.cs:779 `return ж<T>.FromNumber(number, p.m_retainedSource);` (To<T>(Pointer? p), after the pointer-variable view, which answers only for T = unsafe.Pointer); src/core/golib/ж.cs:1227 `return FromNumber(value, carried: null);` (the uintptr operator). The sample spelled the cast (ж<bool>)(uintptr)(…) until the interior-pointer cut (837a413fdc); the .4 -tests regen moved the cited test file to the new spelling. --> That body builds a **native-address** box over whatever number it is handed (`m_nativeAddr`), so the `.Value` store writes a `bool` at the numeric value of an order token — an access violation when that page is not mapped, and silent heap corruption when it is. Without the table below it kills `go/types`' converted test host outright at the first test that reaches the idiom, `TestCheck/blank.go`; the fault arrives as a bare `System.AccessViolationException` in `testFilesImpl` with no frame below it, because the faulting store is inlined at the call site. <!-- with 542 verdicts behind it, when measured -->
 
 The information needed to do better is never actually lost. `reflect.Value.Addr` surfaces the **real aliasing box** — an addressable Value already carries `addrBox`, minted by `GoReflect.FieldAliasBox` — and only the projection to a scalar discards it. So golib's `ManagedPointerTokens` (`golib/ж.PointerTokens.cs`) remembers the association the projection drops: the token that was handed out, and the box it named. `reflectPointerToken` registers on the way out, and the `uintptr → ж<T>` operator consults the table **first**, so a token that came from there recovers its own box and aliases the original storage exactly as Go's pointer would. Everything else keeps the native-address route.
 
@@ -4059,9 +4059,19 @@ a `T[]`, and each conversion makes a box of its own around one, so two pointers 
 map keys, by the backing and the index of element 0 in it (`ж.ArrayIdentity.cs`), whichever kind of box holds the
 header. The backing does not change under a key: a whole assignment copies into it, and a defined array that nothing has
 used yet publishes its backing at the first question. As an `unsafe.Pointer`, an array variable and a window answer the
-order token of their element 0, so `unsafe.Pointer(&a) == unsafe.Pointer(&a[0])`; an array inside a struct keeps the
-struct's (see [Known issues](../KnownIssues.md)). A pointer moved with `unsafe.Add` keeps the value it was moved in, and is
-compared and hashed as the managed pointer to that place (`DerivedPlaces.cs`). Guarded by `ArrayPointerIdentity`.
+order token of their element 0, so `unsafe.Pointer(&a) == unsafe.Pointer(&a[0])`. A pointer moved with `unsafe.Add` keeps
+the value it was moved in, and is compared and hashed as the managed pointer to that place (`DerivedPlaces.cs`). Guarded by
+`ArrayPointerIdentity`.
+
+An array inside a struct or another array has two order tokens: the field's counts from the struct, and an element's from
+the array's own storage. Go has one address, so `unsafe.Pointer(&x.arr) == unsafe.Pointer(&x.arr[0])`, and both equal
+`unsafe.Pointer(&x)` when `arr` is the first field. `unsafe.Pointer`'s equality and hash therefore ask for the place
+(`GoReflect.ArrayPlaces.cs`): from what the pointer names, Go's layout is walked down by the pointer's offset, and where the
+walk enters an array the place counts from that array's element 0. A pointer that reaches no array keeps its token, and a
+pointee that holds none is not walked, which is decided once for each type. The place is a stable map key because the
+elements do not move: every whole store copies into the array's own storage. Typed pointers need no walk, since a `*T` and a
+`*U` are never compared. Guarded by `ArrayPlaceIdentity` and GolibTests `ArrayPlaceTests`.
+<!-- 2026-12-26 (P6, issue 71). An array held inline in its struct (go.arrays) is the struct's own memory and is not entered. -->
 
 ## `unsafe.Slice` over MANAGED element storage ALIASES it
 
