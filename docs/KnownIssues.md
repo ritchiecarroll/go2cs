@@ -8426,7 +8426,7 @@ embedded field (`f := l.inner.Set`), or wrap the call in a function literal (`f 
      arm is cured, row ForeignGenericInstantiations (defined.go), and left the entry. -->
 <!-- 2026-12-19 (H, claude/h-defined-embed-addr; the A review of item 4, SHOULD-FIX 3, via COORD 20261219T165727Z): the
      entry said every type defined over a non-generic struct was unaffected; a FUNCTION-LOCAL one is not, as
-     definedTypePromotedForwarders.go:41#95b69c states ("Not covered: a type declared in a function body (no method holder)"). Measured at 1f0dc3eb2d's converter (runs/dset/e2e6): `f := l.Set` CS1061 and `g := (&l).Set` CS1929 at
+     definedTypePromotedForwarders.go stated then ("Not covered: a type declared in a function body (no method holder)"). Measured at 1f0dc3eb2d's converter (runs/dset/e2e6): `f := l.Set` CS1061 and `g := (&l).Set` CS1929 at
      build; `l.Set(1)` and both workarounds build and print as go run does. The pin carries the function-local arms. -->
 <!-- 2026-12-26 (C1, claude/c1-i83-local-method-value): cured, and moved here from the open entries. The entry named method values
      alone; the silent forms were measured with the cure, beside go run at 1.26.12 on linux/amd64, wrong with

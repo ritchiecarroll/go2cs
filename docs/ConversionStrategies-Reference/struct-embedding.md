@@ -1445,10 +1445,27 @@ calling the method through the embed path Go's promotion walks:
 
   The type parameters and their clauses are the ones the type itself is declared with. Without the entries a call
   still went through the embed, but a method value named nothing (CS1061), and the adapter of an interface the type
-  satisfies bound no method (CS1929). A type declared in a function body still has no entries.
+  satisfies bound no method (CS1929).
   Guarded by `ForeignGenericInstantiations` (defined.go): value, pointer and pointer-embed methods, a third package's
   methods, a chain of defined types, a constraint with a method, a type of another package, and method values,
   method expressions, defers and run-time assertions through them.
+
+- **A type declared in a function body takes the entries too.** `type local base` in a function has only promoted methods,
+  since Go lets none be declared on it. The type is lifted ahead of the function, and its entries stand beside it:
+  <!-- source: src/tests/Behavioral/LocalDefinedPromotedMethods/main.cs.target:44-50 -->
+  ```csharp
+  internal partial struct values_local /*@base*/;
+
+  // Go method set entry for 'local.Get()', which base promotes from an embedded field; local is defined over it.
+  [global::go.GoPromoted(Depth = 1)] internal static nint Get(this values_local recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<values_local, @base>(ref recvᴛ).inner.Get();
+
+  // Go method set entry for 'local.Set()', which base promotes from an embedded field; local is defined over it.
+  [global::go.GoPromoted(Depth = 1)] internal static void Set(this ref values_local recvᴛ, nint v) => global::System.Runtime.CompilerServices.Unsafe.As<values_local, @base>(ref recvᴛ).inner.Set(v);
+  ```
+  A method value, a method expression, an interface over the type and a run-time assertion on its values all bind them. In
+  a generic function they are generic over the function's parameters that the lifted type binds, and in a library they
+  stand in the type's holder, as a package-level type's do. Guarded by `LocalDefinedPromotedMethods`, with a library
+  package, output-compared against `go run`, and by `TestDefinedTypeMethodValueEntries`.
 
 - **The entry brings the method's package namespace into scope.** `GetKind` is an extension method
   of the package that declares it, and a file can reach that package only through an aliased import
