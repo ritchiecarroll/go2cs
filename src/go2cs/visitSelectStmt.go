@@ -382,7 +382,7 @@ func (v *Visitor) visitSelectStmtCore(selectStmt *ast.SelectStmt, label string) 
 									temp := v.getTempVarName(valueAssignTempRoot(lhs))
 									starContext := DefaultStarExprContext()
 									starContext.inLhsAssign = true
-									target := v.valueAssignTarget(lhs, lhsType, v.convExpr(lhs, []ExprContext{starContext}))
+									target := v.valueAssignTarget(lhs, lhsType, v.convExpr(lhs, append(writtenTargetContexts(lhs), starContext)))
 
 									v.outputBuilder.WriteString("var " + temp)
 									commBoxDecls = append(commBoxDecls, valueAssignCall(valueAssignMethod(lhsType), target, temp)+";")
@@ -570,7 +570,7 @@ func (v *Visitor) selectCommBinding(lhs ast.Expr, isDefine bool, received types.
 				value = v.selectReceivedValue(lhs, received, tempName)
 			}
 
-			return "var " + tempName, v.selectReceiveStore(lhs, isMap, value)
+			return "var " + tempName, v.selectReceiveStore(lhs, value)
 		}
 	}
 
@@ -584,7 +584,7 @@ func (v *Visitor) selectCommBinding(lhs ast.Expr, isDefine bool, received types.
 		}
 	}
 
-	return v.convExpr(lhs, nil), ""
+	return v.convExpr(lhs, writtenTargetContexts(lhs)), ""
 }
 
 // selectReceivedType returns the type a receive from a value of channel type t yields: its element type, read through
@@ -655,14 +655,7 @@ func (v *Visitor) selectReceivedValue(lhs ast.Expr, received types.Type, tempNam
 // store of value into the target, written as an assignment writes it. A map element renders as an assignment's
 // target (a READ of a map of arrays takes the zero-factory indexer, which has no setter), and a deref-aliased pointer
 // repoints its box and re-aliases (see selectRepointedPointerBinding).
-func (v *Visitor) selectReceiveStore(lhs ast.Expr, isMap bool, value string) string {
-	if isMap {
-		indexContext := DefaultIndexExprContext()
-		indexContext.isAssignmentTarget = true
-
-		return fmt.Sprintf("%s = %s;", v.convExpr(lhs, []ExprContext{indexContext}), value)
-	}
-
+func (v *Visitor) selectReceiveStore(lhs ast.Expr, value string) string {
 	if boxName, reAlias := v.selectRepointedPointerBinding(lhs); boxName != "" {
 		if reAlias == "" {
 			return fmt.Sprintf("%s = %s;", boxName, value)
@@ -671,7 +664,7 @@ func (v *Visitor) selectReceiveStore(lhs ast.Expr, isMap bool, value string) str
 		return fmt.Sprintf("%s = %s; %s", boxName, value, reAlias)
 	}
 
-	return fmt.Sprintf("%s = %s;", v.convExpr(lhs, nil), value)
+	return fmt.Sprintf("%s = %s;", v.convExpr(lhs, writtenTargetContexts(lhs)), value)
 }
 
 // selectRepointedPointerBinding returns the box a comm clause receives into when its ASSIGN-mode target is a
