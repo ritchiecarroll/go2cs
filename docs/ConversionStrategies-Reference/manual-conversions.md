@@ -2153,6 +2153,18 @@ The .NET runtime breaks the invariant before user code runs: at startup on Linux
 
 Guarded by the `StdoutCloseEofBarrier` behavioral test, deliberately deadlock-shaped rather than timed: the child closes stdout and then blocks on stdin until the parent — who must first see the EOF — writes the release byte. A regression deadlocks both sides into the harness run-timeout instead of flaking on a threshold. The residual is documented in the golib file: `println` routes through `Console.Error`, whose on-demand duplicate of fd 2 would hold a *stderr* pipe the same way; no measured row needs stderr-close EOF propagation yet.
 
+## On Linux, a child with its own terminal, user or namespaces runs a list of system calls
+
+`syscall`'s Linux `forkExec` starts a child with `posix_spawn` (`syscall/linux/exec_unix.cs`), and `posix_spawn` has no form of most `SysProcAttr` fields: a controlling terminal, a credential, a root folder, namespaces with their ID maps, a cgroup, ptrace, a parent death signal. Go's child sets them itself, in Go code between `clone` and `execve`. No managed code can run there: the child has one thread of the CLR, whose locks and collector belong to the parent.
+
+Everything Go's child does in that window is a system call. So for a command that sets one of these fields, `syscall/linux/exec_child_linux_impl.cs` has the *parent* write the calls down before the child exists, in native memory, following Go's `forkAndExecInChild1` line for line; a routine of about fifty machine instructions then makes them one after the other. The first is `clone`, the last is `execve`. The routine touches nothing but the list: no stack, no libc, no managed memory. So it runs in a child that shares its parent's memory (`CLONE_VFORK|CLONE_VM`), as Go's does, and Go's own errno comes back through the same pipe. The bytes are there for amd64 and arm64, each beside the assembler text it was made from. On a system that grants a program no executable memory, `Start` answers an error that says so and that is `errors.ErrUnsupported`.
+
+A command that sets none of these fields still starts through `posix_spawn`.
+
+The kernel sends the parent death signal when the *thread* that started the child ends. Go never ends an idle thread; golib does, after ten seconds, and then such a child would die while its parent is well. `GoroutineThreadState.KeepThread` keeps the thread of such a start. A goroutine that ends locked to its thread still ends it, and the child, as in Go.
+
+Guarded by the `ChildProcessAttributes` behavioral test (about thirty settings, each read back from inside the child, and the errors of those that must fail), `GoroutinePoolTests.KeptThread_OutlivesTheIdleTimeout`, and the suites of `syscall`, `os/exec` and `crypto/x509`. macOS has no such list: there the fields `posix_spawn` cannot express are refused by name.
+
 <a id="internalweakpointer--the-clr-already-has-weak-references-so-the-runtime-handle-becomes-one"></a>
 
 ## `weak.Pointer` — the CLR already has weak references, so the runtime handle becomes one
@@ -5378,7 +5390,7 @@ package). The `-tests` host publishes that way, so the copy runs, the 27
 change. They are in `crypto/tls` (`TestBogoSuite`: BoringSSL's runner spawns the host once per case
 inside Go's own 10-minute test-binary wall, and the run is bound by throughput rather than
 start-up), `os` (`TestRemoveAllNoFcntl`, linux: a CLR-hosted child's own start-up `fcntl` calls
-exceed the test's budget), `os/exec` (`TestCredentialNoSetGroups`) and `syscall` (`TestExecPtrace`),
+exceed the test's budget), `os/exec` (`TestCredentialNoSetGroups`) and `syscall` (`TestExecPtrace`), both darwin,
 where `posix_spawn` cannot express the credential or ptrace step, and `syscall` again
 (`TestPrlimitFileLimit`, linux: the managed runtime's open-descriptor floor, which no named change
 lowers). The roster's `host-limit` class lists each with its measurement and what retires it.

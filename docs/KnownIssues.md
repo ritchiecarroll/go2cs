@@ -6450,7 +6450,10 @@ workaround but a change in its code.
      pty.StartWithSize refused, StartWithAttrs with no attributes and with Setsid equal to Go (size, input, end of
      file), /dev/tty and Ctrl-C as said here; Credential, Chroot, Noctty, Pdeathsig, Cloneflags and Unshareflags refused,
      Setpgid and Setsid right. macOS, Ptrace, the ID mappings, AmbientCaps and UseCgroupFD are read in the source, not
-     run. Found by the own tests of go.etcd.io/etcd/pkg/v3 v3.7.5: every test of expect that starts a command fails. -->
+     run. Found by the own tests of go.etcd.io/etcd/pkg/v3 v3.7.5: every test of expect that starts a command fails.
+     Linux: 2026-12-26 (P1, claude/p1-jan-child-attrs), the child makes its own system calls
+     (src/core/syscall/linux/exec_child_linux_impl.cs; DESIGN-linux-clone-stepper.md). Run on linux/amd64: the row
+     ChildProcessAttributes, and Go's own suites of syscall, os/exec and crypto/x509. arm64 has not run. -->
 
 ## <a id="issues-in-older-versions"></a>Issues in older versions {#issues-in-older-versions}
 
