@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"os/signal"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 )
@@ -30,7 +31,7 @@ func startedIgnoring(s syscall.Signal) {
 	child("child")
 
 	syscall.Kill(os.Getpid(), s)
-	time.Sleep(300 * time.Millisecond)
+	time.Sleep(time.Second)
 	fmt.Println("alive")
 
 	ch := make(chan os.Signal, 1)
@@ -61,10 +62,21 @@ func main() {
 
 	me, _ := os.Executable()
 
-	for _, s := range []syscall.Signal{syscall.SIGHUP, syscall.SIGINT, syscall.SIGQUIT, syscall.SIGTERM, syscall.SIGUSR1, syscall.SIGCHLD, syscall.SIGTSTP, syscall.SIGWINCH} {
-		out, err := exec.Command("/bin/sh", "-c", fmt.Sprintf("trap '' %d; exec '%s' %d 2>/dev/null", s, me, s)).Output()
-		fmt.Printf("== started with %v ignored: %v\n%s", s, err, out)
+	started := []syscall.Signal{syscall.SIGHUP, syscall.SIGINT, syscall.SIGQUIT, syscall.SIGTERM, syscall.SIGUSR1, syscall.SIGCHLD, syscall.SIGTSTP, syscall.SIGWINCH}
+	outputs := make([]string, len(started))
+	var all sync.WaitGroup
+
+	for i, s := range started {
+		all.Add(1)
+		go func() {
+			defer all.Done()
+			out, err := exec.Command("/bin/sh", "-c", fmt.Sprintf("trap '' %d; exec '%s' %d 2>/dev/null", s, me, s)).Output()
+			outputs[i] = fmt.Sprintf("== started with %v ignored: %v\n%s", s, err, out)
+		}()
 	}
+
+	all.Wait()
+	fmt.Print(strings.Join(outputs, ""))
 
 	for _, s := range []syscall.Signal{syscall.SIGHUP, syscall.SIGINT, syscall.SIGTERM, syscall.SIGPIPE, syscall.SIGWINCH, syscall.SIGURG, syscall.SIGCHLD} {
 		signal.Ignore(s)
@@ -72,4 +84,7 @@ func main() {
 		signal.Reset(s)
 		child("Reset " + s.String())
 	}
+
+	signal.Ignore()
+	child("Ignore all")
 }

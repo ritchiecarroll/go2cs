@@ -7,16 +7,17 @@ using signal = go.os.signal_package;
 using syscall = syscall_package;
 using time = time_package;
 using go.os;
+using ꓸꓸꓸsyscallꓸSignal = variadic<syscall_package.Signal>;
 
 partial class main_package {
 
 internal static channel<Δos.Signal> got = new channel<Δos.Signal>(1);
 
-internal static void send(@string what, syscall.Signal s, time.Duration wait) {
+internal static void want(@string what, syscall.Signal s) {
     syscall.Kill(Δos.Getpid(), s);
 
     var gotᴛ1 = got;
-    var selᴛ2 = time.After(wait);
+    var selᴛ2 = time.After((time.Duration)(10000000000L));
     switch (select(ᐸꟷ(gotᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ2, ꓸꓸꓸ))) {
     case 0 when gotᴛ1.ꟷᐳ(out var g): {
         fmt.Printf("%d %v, %s: %v\n"u8, s, s, what, g);
@@ -24,6 +25,26 @@ internal static void send(@string what, syscall.Signal s, time.Duration wait) {
     }
     case 1 when selᴛ2.ꟷᐳ(out _): {
         fmt.Printf("%d %v, %s: nothing\n"u8, s, s, what);
+        break;
+    }}
+}
+
+internal static void drop(@string what, params ꓸꓸꓸsyscallꓸSignal signalsʗp) {
+    var signals = signalsʗp.sslice();
+
+    foreach (var (_, s) in range(signals)) {
+        syscall.Kill(Δos.Getpid(), s);
+    }
+
+    var gotᴛ1 = got;
+    var selᴛ4 = time.After(time.Second);
+    switch (select(ᐸꟷ(gotᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ4, ꓸꓸꓸ))) {
+    case 0 when gotᴛ1.ꟷᐳ(out var g): {
+        fmt.Printf("%s: %v\n"u8, what, g);
+        break;
+    }
+    case 1 when selᴛ4.ꟷᐳ(out _): {
+        fmt.Printf("%s: nothing\n"u8, what);
         break;
     }}
 }
@@ -46,29 +67,38 @@ internal static void main() {
     fmt.Println(err, ᐸꟷ(got));
     signal.Stop(got.AsSendOnly());
 
-    time.Duration @short = /* 100 * time.Millisecond */ 100000000;
-    time.Duration @long = /* 10 * time.Second */ 10000000000;
+    var signals = slice<syscall.Signal>([syscall.SIGPIPE, syscall.SIGALRM, syscall.SIGXCPU, syscall.SIGXFSZ, syscall.SIGVTALRM, syscall.SIGIO, syscall.SIGPWR, 35, 50, 64]);
 
-    foreach (var (_, s) in range(slice<syscall.Signal>([syscall.SIGPIPE, syscall.SIGALRM, syscall.SIGXCPU, syscall.SIGXFSZ, syscall.SIGVTALRM, syscall.SIGIO, syscall.SIGPWR, 35, 50, 64]))) {
-        send("no Notify", s, @short);
+    drop("no Notify"u8, append(signals, syscall.SIGPROF).ꓸꓸꓸ);
+
+    foreach (var (_, s) in range(signals)) {
         signal.Notify(got.AsSendOnly(), new syscall_SignalᴠSignal(s));
-        send("Notify", s, @long);
-        signal.Stop(got.AsSendOnly());
-        send("Stop", s, @short);
-        signal.Ignore(new syscall_SignalᴠSignal(s));
-        send("Ignore", s, @short);
+        want("Notify", s);
     }
+
+    signal.Notify(got.AsSendOnly(), new syscall_SignalᴠSignal(syscall.SIGPROF));
+    drop("Notify(SIGPROF), which is the profiler's", syscall.SIGPROF);
+
+    signal.Stop(got.AsSendOnly());
+    drop("Stop"u8, signals.ꓸꓸꓸ);
+
+    foreach (var (_, s) in range(signals)) {
+        signal.Ignore(new syscall_SignalᴠSignal(s));
+    }
+
+    drop("Ignore"u8, signals.ꓸꓸꓸ);
 
     foreach (var (_, s) in range(slice<syscall.Signal>([syscall.SIGABRT, syscall.SIGSTKFLT, syscall.SIGSYS]))) {
         signal.Notify(got.AsSendOnly(), new syscall_SignalᴠSignal(s));
-        send("Notify", s, @long);
-        send("again", s, @long);
-        signal.Ignore(new syscall_SignalᴠSignal(s));
-        send("Ignore", s, @short);
+        want("Notify", s);
+        want("again", s);
 
         var (me, _) = Δos.Executable();
         var errΔ1 = exec.Command(me, fmt.Sprint((nint)s)).Run();
         fmt.Printf("%d %v, no Notify: %v\n"u8, s, s, errΔ1);
+
+        signal.Ignore(new syscall_SignalᴠSignal(s));
+        drop("Ignore", s);
     }
 }
 

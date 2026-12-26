@@ -15,15 +15,29 @@ import (
 
 var got = make(chan os.Signal, 1)
 
-// send sends s to this process; wait is how long to wait for its delivery.
-func send(what string, s syscall.Signal, wait time.Duration) {
+// want sends s, for which the program has asked, and prints what arrives.
+func want(what string, s syscall.Signal) {
 	syscall.Kill(os.Getpid(), s)
 
 	select {
 	case g := <-got:
 		fmt.Printf("%d %v, %s: %v\n", s, s, what, g)
-	case <-time.After(wait):
+	case <-time.After(10 * time.Second):
 		fmt.Printf("%d %v, %s: nothing\n", s, s, what)
+	}
+}
+
+// drop sends signals that nobody asked for: the program goes on, and none arrives.
+func drop(what string, signals ...syscall.Signal) {
+	for _, s := range signals {
+		syscall.Kill(os.Getpid(), s)
+	}
+
+	select {
+	case g := <-got:
+		fmt.Printf("%s: %v\n", what, g)
+	case <-time.After(time.Second):
+		fmt.Printf("%s: nothing\n", what)
 	}
 }
 
@@ -46,27 +60,37 @@ func main() {
 	fmt.Println(err, <-got)
 	signal.Stop(got)
 
-	const short, long = 100 * time.Millisecond, 10 * time.Second
+	signals := []syscall.Signal{syscall.SIGPIPE, syscall.SIGALRM, syscall.SIGXCPU, syscall.SIGXFSZ, syscall.SIGVTALRM, syscall.SIGIO, syscall.SIGPWR, 35, 50, 64}
 
-	for _, s := range []syscall.Signal{syscall.SIGPIPE, syscall.SIGALRM, syscall.SIGXCPU, syscall.SIGXFSZ, syscall.SIGVTALRM, syscall.SIGIO, syscall.SIGPWR, 35, 50, 64} {
-		send("no Notify", s, short)
+	drop("no Notify", append(signals, syscall.SIGPROF)...)
+
+	for _, s := range signals {
 		signal.Notify(got, s)
-		send("Notify", s, long)
-		signal.Stop(got)
-		send("Stop", s, short)
-		signal.Ignore(s)
-		send("Ignore", s, short)
+		want("Notify", s)
 	}
+
+	signal.Notify(got, syscall.SIGPROF)
+	drop("Notify(SIGPROF), which is the profiler's", syscall.SIGPROF)
+
+	signal.Stop(got)
+	drop("Stop", signals...)
+
+	for _, s := range signals {
+		signal.Ignore(s)
+	}
+
+	drop("Ignore", signals...)
 
 	for _, s := range []syscall.Signal{syscall.SIGABRT, syscall.SIGSTKFLT, syscall.SIGSYS} {
 		signal.Notify(got, s)
-		send("Notify", s, long)
-		send("again", s, long)
-		signal.Ignore(s)
-		send("Ignore", s, short)
+		want("Notify", s)
+		want("again", s)
 
 		me, _ := os.Executable()
 		err := exec.Command(me, fmt.Sprint(int(s))).Run()
 		fmt.Printf("%d %v, no Notify: %v\n", s, s, err)
+
+		signal.Ignore(s)
+		drop("Ignore", s)
 	}
 }

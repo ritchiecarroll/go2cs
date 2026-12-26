@@ -140,9 +140,10 @@ partial class runtime_package
 
     // signal_heldIgnored reports whether a Go process in this state holds sig at SIG_IGN: exec keeps that disposition and
     // resets every other one, so syscall gives a child exactly these. The bridge's own kernel disposition does not answer
-    // it: it swallows an ignored SIGHUP in a handler, and .NET ignores SIGPIPE.
+    // it: it swallows an ignored SIGHUP in a handler, and .NET ignores SIGPIPE. Nor does sig.ignored alone: signal.Ignore() marks
+    // every number, SIGKILL too, and sigignore leaves the ones without _SigNotify, and SIGPROF, as they are.
     public static bool signal_heldIgnored(uint32 sig) =>
-        signal_ignored(sig) ||
+        signal_ignored(sig) && sig != _SIGPROF && (sigtable[(nint)sig].flags & (int32)_SigNotify) != 0 ||
         ((s_notifiedMask >> (int)sig) & 1) == 0 && ((s_inheritedIgnoredMask >> (int)sig) & 1) != 0 && (sigKeepsInheritedIgnore(sig) || sigUntouchedAtStartup(sig));
 
     // The signals this bridge itself set to the kernel SIG_IGN in sigignore (the CLR-FREE class
@@ -352,9 +353,9 @@ partial class runtime_package
             case 22: return (PosixSignal)22;  // SIGTTOU, raw platform number
             case 28: return PosixSignal.SIGWINCH;
 
-            // By number: SIGABRT, SIGPIPE, SIGALRM, SIGSTKFLT, SIGURG, SIGXCPU, SIGXFSZ, SIGVTALRM, SIGIO, SIGPWR, SIGSYS, and the
+            // By number: SIGABRT, SIGPIPE, SIGALRM, SIGSTKFLT, SIGURG, SIGXCPU, SIGXFSZ, SIGVTALRM, SIGPROF, SIGIO, SIGPWR, SIGSYS, and the
             // real-time signals after 34, which is .NET's own.
-            case 6 or 13 or 14 or 16 or (>= 23 and <= 26) or (>= 29 and <= 31) or (>= 35 and <= 64): return (PosixSignal)(int)sig;
+            case 6 or 13 or 14 or 16 or (>= 23 and <= 27) or (>= 29 and <= 31) or (>= 35 and <= 64): return (PosixSignal)(int)sig;
             default: return null;
         }
     }
@@ -488,7 +489,11 @@ partial class runtime_package
             {
                 rearmAbort();
             }
-            if (sigsend(s))
+            if (s == _SIGPROF)
+            {
+                ctx.Cancel = true;      // Go's handler takes a profile sample; a Notify never sees it
+            }
+            else if (sigsend(s))
             {
                 ctx.Cancel = true;      // wanted: delivered to the os/signal queue
             }
@@ -523,7 +528,8 @@ partial class runtime_package
 
     // SIGABRT sent from outside, as systemd's watchdog sends it. .NET's handler calls the CLR's own after noting the signal, and
     // that one sets SIG_DFL and returns, taking the signal for its own abort: without this the next would end the process.
-    // An abort of the CLR's never gets here: it sets SIG_DFL first.
+    // An abort of the CLR's never gets here: it sets SIG_DFL first. Residual: in a process STARTED with SIGABRT ignored the CLR's
+    // handler aborts it, where Go prints the goroutines and exits with status 2.
     private static void rearmAbort()
     {
         lock (s_sigPosixLock)
@@ -608,7 +614,7 @@ partial class runtime_package
             // SIGURG (23) is absent for the same reason, SIGPIPE (13) because the CLR's own SIG_IGN swallows it, and
             // the job-control three (20 to 22) because Go too leaves them alone until a Notify (sigUntouchedAtStartup).
             // The kernel's default for the others is to end the process, which Go's handler does not.
-            foreach (uint32 sig in new uint32[] { 1, 2, 3, 6, 10, 12, 14, 15, 16, 18, 24, 25, 26, 28, 29, 30, 31 })
+            foreach (uint32 sig in new uint32[] { 1, 2, 3, 6, 10, 12, 14, 15, 16, 18, 24, 25, 26, 27, 28, 29, 30, 31 })
             {
                 installPosixSignal(sig, MapPosixSignal(sig)!.Value);
             }
