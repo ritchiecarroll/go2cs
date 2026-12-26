@@ -2322,6 +2322,8 @@
     <Project Path="tests/Behavioral/UnionBoolConstraint/UnionBoolConstraint.csproj" />
     <Project Path="tests/Behavioral/UnionElementArrayDoor/UnionElementArrayDoor.csproj" />
     <Project Path="tests/Behavioral/UnionMethodConstraint/UnionMethodConstraint.csproj" />
+    <Project Path="tests/Behavioral/UnixChildAttributes/UnixChildAttributes.csproj" />
+    <Project Path="tests/Behavioral/UnixSignalState/UnixSignalState.csproj" />
     <Project Path="tests/Behavioral/UnsafePointerSlotWrite/UnsafePointerSlotWrite.csproj" />
     <Project Path="tests/Behavioral/UnsafePointerWordRead/UnsafePointerWordRead.csproj" />
     <Project Path="tests/Behavioral/UntypedConstNamedFloat/UntypedConstNamedFloat.csproj" />

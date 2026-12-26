@@ -1,4 +1,4 @@
-//go:build unix
+//go:build linux || darwin
 
 // What a Unix program does with a signal, and what the programs it starts inherit: Linux and macOS alike. Go catches every
 // signal at its start but SIGHUP and SIGINT that it was started with ignored; a child, and a program that syscall.Exec puts in

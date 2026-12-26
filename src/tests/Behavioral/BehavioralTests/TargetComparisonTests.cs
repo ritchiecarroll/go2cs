@@ -4762,6 +4762,12 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckUnixAbstractAddrName() => CheckTarget("UnixAbstractAddrName");
 
     [TestMethod]
+    public void CheckUnixChildAttributes() => CheckTarget("UnixChildAttributes");
+
+    [TestMethod]
+    public void CheckUnixSignalState() => CheckTarget("UnixSignalState");
+
+    [TestMethod]
     public void CheckUnnamedArrayTypeArgDescriptor() => CheckTarget("UnnamedArrayTypeArgDescriptor");
 
     [TestMethod]

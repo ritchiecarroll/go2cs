@@ -6569,6 +6569,7 @@ workaround but a change in its code.
      (src/core/syscall/linux/exec_child_linux_impl.cs; DESIGN-linux-clone-stepper.md). Run on linux/amd64: the row
      ChildProcessAttributes, and Go's own suites of syscall, os/exec and crypto/x509. arm64 has not run. macOS: 2026-12-26 (P1,
      claude/p1-i14-macos-signals), src/core/syscall/darwin/exec_child_darwin_impl.cs and the row UnixChildAttributes. -->
+
 ## <a id="with-go2cs-126121-or-earlier-a-program-that-syscall-exec-starts-ignores-other-signals-than-in-go"></a>With go2cs 1.26.12.1 or earlier, a program that `syscall.Exec` starts ignores other signals than in Go {#with-go2cs-126121-or-earlier-a-program-that-syscall-exec-starts-ignores-other-signals-than-in-go}
 
 The program that `syscall.Exec` puts in the place of the converted one starts with SIGPIPE ignored: `yes | head -1` run that way
