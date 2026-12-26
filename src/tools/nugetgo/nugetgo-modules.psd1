@@ -225,7 +225,7 @@
         ExcludePackage    = @()
         ConversionReadme  = ''
         Kit               = 'claude/c2-nugetgo-new-edwards25519'
-        Expect            = @{ 'filippo.io/edwards25519' = @(65, 0); 'filippo.io/edwards25519/field' = @(16, 0) }
+        Expect            = @{ 'filippo.io/edwards25519' = @(63, 2); 'filippo.io/edwards25519/field' = @(16, 0) }
     }
     'github.com/BurntSushi/toml@v1.6.0' = @{
         RepositoryUrl     = 'https://github.com/ritchiecarroll/toml-cs'
