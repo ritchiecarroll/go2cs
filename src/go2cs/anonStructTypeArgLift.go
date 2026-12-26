@@ -691,8 +691,21 @@ func erasedTypeParamsIn(t types.Type) []*types.TypeParam {
 	return found
 }
 
-// visitTypesIn calls found with every type written in t, t itself included, once each and without its alias. A named
-// type is visited with its type arguments and not entered.
+// localAliasesIn returns the aliases declared in a function that t is written with, in the order it is written with them.
+func localAliasesIn(t types.Type) []*types.Alias {
+	var found []*types.Alias
+
+	visitTypesIn(t, func(t types.Type) {
+		if alias, ok := t.(*types.Alias); ok && alias.Obj().Pkg() != nil && alias.Obj().Parent() != alias.Obj().Pkg().Scope() {
+			found = append(found, alias)
+		}
+	})
+
+	return found
+}
+
+// visitTypesIn calls found with every type written in t, t itself included, once each: an alias, then the type it stands
+// for. A named type is visited with its type arguments and not entered.
 func visitTypesIn(t types.Type, found func(t types.Type)) {
 	seen := map[types.Type]bool{}
 
@@ -704,6 +717,10 @@ func visitTypesIn(t types.Type, found func(t types.Type)) {
 		}
 
 		seen[t] = true
+
+		if alias, ok := t.(*types.Alias); ok {
+			found(alias)
+		}
 
 		found(types.Unalias(t))
 

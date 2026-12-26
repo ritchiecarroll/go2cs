@@ -2128,8 +2128,30 @@ harness expresses; the `core/path/filepath` and io/ioutil builds exercise it.)
 **A lift is found by type identity, not by spelling.** A lifted literal is registered under the text of its Go type, and Go writes one
 type in several ways: `struct{ V any }` and `struct{ V interface{} }`, `byte` and `uint8`, an alias and its type. `liftSignature`
 (`dynamicTypeOperations.go`) gives every spelling the text the package asked about first, by `types.Identical`, so all of them reach
-one lift; `package_info.cs` publishes the lift under each text. An interface literal that embeds an interface and one that writes
-its methods out are one Go type too, but keep a lift each, since the first has the interface as its C# base. (Guarded by `LiteralTypeSpellings`, values vs Go.)
+one lift; `package_info.cs` publishes the lift under each text. A type written with an alias that a function declares is keyed by
+that declaration too: `type C = int32` in one block and `type C = uint32` in the next write `struct{ C }` for two types.
+
+An interface literal that embeds an interface and one that writes its methods out are one Go type too. The lift has an embedded
+interface as its C# base, so a package that writes both declares one lift with the bases of both (`collectUnitedInterfaces`,
+`unitedInterfaceLifts.go`), before it converts the first file:
+
+```go
+type mover interface{ M(any) }
+
+func take(ms []interface{ M(any) }) []interface{ mover } { return ms }
+```
+```csharp
+internal partial interface take_R0 /*dyn*/ :
+    mover
+{
+}
+
+internal static slice<take_R0> take(slice<take_R0> ms) { return ms; }
+```
+
+A method that the spelling writes out and a base has too is declared `new`. An embedded interface that a function declares can't be a
+base of a lift at package level, so that spelling keeps a lift of its own. (Guarded by `LiteralTypeSpellings`, values vs Go, and
+`TestAnInterfaceSpelledWithDifferentEmbedsHasOneLift`.)
 
 **A func type renders structurally in EVERY type-name path — the signature never stringifies.**
 `getAliasQualifiedTypeName` now carries a `*types.Signature` arm (`signatureTypeName`, beside `iifeDelegateType`)

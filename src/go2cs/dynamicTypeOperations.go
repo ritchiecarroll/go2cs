@@ -211,7 +211,7 @@ func unresolvedDynamicTypeError() error {
 const localTypeMark = "\x00local"
 
 // liftText is the text one spelling of an anonymous struct or interface is keyed by: Go's own text of the type, and for a type that
-// mentions function-local types, where each of those is declared. Go's text of a local type is its package and its name,
+// mentions function-local types or aliases, where each of those is declared. Go's text of a local type is its package and its name,
 // `pkg.tmp`, the same for every function that declares a `tmp`. Two UnmarshalJSON methods that each declare a `type tmp`
 // and a `var s struct { tmp; ID any }` wrote one key, so the second method took the first one's struct and decoded
 // through the first one's fields: no error, a wrong value, or no conversion back (CS0030, CS1503).
@@ -223,6 +223,12 @@ func liftText(t types.Type) string {
 
 	for _, named := range localTypesIn(t) {
 		text += fmt.Sprintf("%s %d", localTypeMark, named.Obj().Pos())
+	}
+
+	// `type C = int32` in one block and `type C = uint32` in another write `struct{ C }` for two types. Two spellings of
+	// one type share a key by the type (liftSignature), so an alias two functions both declare changes nothing.
+	for _, alias := range localAliasesIn(t) {
+		text += fmt.Sprintf("%s %d", localTypeMark, alias.Obj().Pos())
 	}
 
 	// A type parameter that is erased to its pointer (`[P *T, T any]`) renders as that pointer in the lift, so its lift
@@ -272,12 +278,17 @@ func liftSignature(t types.Type) string {
 	return text
 }
 
-// sameEmbeds reports whether every interface literal in two identical types embeds the same types. One that embeds an
-// interface and one that writes its methods out are one Go type, but the lift of the first has the interface as its C# base.
+// sameEmbeds reports whether two identical types take one lift: every interface literal in them embeds the same types, or is one
+// whose lift has the embeds of all its spellings (unitedInterfaceLifts.go). One that embeds an interface and one that writes
+// its methods out are one Go type, but the lift of the first has the interface as its C# base.
 func sameEmbeds(a, b types.Type) bool {
 	switch a := types.Unalias(a).(type) {
 	case *types.Interface:
 		b := types.Unalias(b).(*types.Interface)
+
+		if unitedInterfaceOf(a) != nil && spellsNamedEmbeds(a) && spellsNamedEmbeds(b) {
+			return true
+		}
 
 		if a.NumEmbeddeds() != b.NumEmbeddeds() || a.NumExplicitMethods() != b.NumExplicitMethods() {
 			return false

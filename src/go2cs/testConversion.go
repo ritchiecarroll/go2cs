@@ -3557,6 +3557,7 @@ func convertTestVariant(pkg *packages.Package, testEntries []FileEntry, outputPa
 	// seeded production registry, so only those files' declarations are pending.
 	collectPendingPackageAnonStructLifts(selected, pkg.TypesInfo)
 	collectConversionOnlyInterfaceLiterals(selected, pkg.TypesInfo)
+	collectUnitedInterfaces(selected, pkg.TypesInfo, pkg.Types)
 	collectPublicizedTypes(pkg.Types, pkg.Fset)
 	collectSharedAnonTypes(selected, pkg.TypesInfo, pkg.Types)
 

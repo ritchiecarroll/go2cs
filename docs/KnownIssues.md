@@ -2555,18 +2555,6 @@ with `s`, as in Go.
      published 1.26.11.1: the same failures. Both workarounds, over six index types and seven places, build and print Go's
      text in both. An `int(i)` of a value past the length panics as an index does. The cure is J240, January. -->
 
-## <a id="an-unnamed-interface-that-embeds-another-and-one-that-writes-its-methods-out-are-two-types"></a>An unnamed interface that embeds another, and one that writes its methods out, are two types {#an-unnamed-interface-that-embeds-another-and-one-that-writes-its-methods-out-are-two-types}
-
-**Symptom.** With `type mover interface{ M(any) }`, the types `[]interface{ mover }` and `[]interface{ M(any) }` are one type in
-Go. In the converted program they are two: an assertion or a type switch from one to the other reads false, with no message,
-and an assignment between them does not build (CS0266). The same for a map's element, a func's parameter, and
-`[]interface{ io.Reader }` beside the slice of the interface that spells `Read` out. The two interfaces themselves, not inside a
-slice, a map or a func, are right.
-
-**Workaround.** Give the interface type a name, or write it one way.
-<!-- 2026-12-24 (P3, reading row 414; the same answer at 84bc0bf84d and with the row). What row 414 cured is in "With go2cs
-     1.26.11.1 or earlier, an unnamed struct or interface type spelled in two ways is two types". -->
-
 ## <a id="an-unnamed-struct-behind-a-pointer-that-another-packages-function-makes-is-another-type"></a>An unnamed struct behind a pointer that another package's function makes is another type {#an-unnamed-struct-behind-a-pointer-that-another-packages-function-makes-is-another-type}
 
 **Symptom.** Package `lib` has `func Ptr() any { return &struct{ X int }{1} }`, and package `main` asks
@@ -2589,16 +2577,6 @@ generic function asks for as `a.(*struct{ X T })`, reads false.
 <!-- 2026-12-24 (C3, J173). Measured on linux/amd64 beside go run at 1.26.12, at cc63af27b8 with the row PointerToLiteralAssert; one
      package with the published 1.26.11.1 too. The type parameter: found by P3, 2026-12-24 13:40Z (program D), J184, row
      GenericPointerToLiteralAssert and TestAssertedPointerLiftIsSharedWithoutArrays. -->
-
-## <a id="two-unnamed-structs-that-embed-local-aliases-of-one-name-are-one-type"></a>Two unnamed structs that embed local aliases of one name are one type {#two-unnamed-structs-that-embed-local-aliases-of-one-name-are-one-type}
-
-One function declares `type C = int32` in one block and `type C = uint32` in another, and writes `struct{ C }{}` in both. Go
-has two types there. The converted program has one, so the two values in an `any` compare equal and share one map key, with
-no error. `struct{ F C }` is the same, and a value stored in a field of the second one often does not build (CS1503). Both blocks
-have to be in one function. Any unnamed struct that embeds an alias or a generic type also prints another type name: `%T` of `struct{ Base }{}`
-with `type Base = lib.Meta` gives `struct { Base lib.Meta }`, where Go gives `struct { lib.Meta }`. Named structs are right. **Workaround:** give the two
-aliases different names, or declare the struct as a named type.
-<!-- 2026-12-23 (C4, truth pass): Go's test/fixedbugs/issue50190.go. Measured on linux/amd64 beside go run at 1.26.12. -->
 
 ## <a id="a-pointer-to-a-struct-that-embeds-an-alias-of-a-struct-can-skip-that-structs-own-method"></a>A pointer to a struct that embeds an alias of a struct can skip that struct's own method {#a-pointer-to-a-struct-that-embeds-an-alias-of-a-struct-can-skip-that-structs-own-method}
 
@@ -7711,6 +7689,40 @@ for a tuple type the program only names as a func type's result, so the call fou
      Native AOT both print go run's 7 lines (rc 0, executable 143,834,704 bytes, IlcCompile 1,161 s). MakeFunc's
      one-result return (`outs.Length == 1 ? marshalled[0]`, which never reaches packResultTuple) is byte-identical at
      e0a8cebaf5d, so the workaround holds on the older packages by that code identity, not by a run on them. -->
+
+## <a id="two-unnamed-structs-that-embed-local-aliases-of-one-name-are-one-type"></a>With go2cs 1.26.12.1 or earlier, two unnamed structs that embed local aliases of one name are one type {#two-unnamed-structs-that-embed-local-aliases-of-one-name-are-one-type}
+
+One function declares `type C = int32` in one block and `type C = uint32` in another, and writes `struct{ C }{}` in both. Go
+has two types there. The converted program had one, so the two values in an `any` compare equal and share one map key, with
+no error. `struct{ F C }` is the same, and a value stored in a field of the second one often does not build (CS1503). Both blocks
+have to be in one function. Any unnamed struct that embeds an alias or a generic type also prints another type name: `%T` of `struct{ Base }{}`
+with `type Base = lib.Meta` gives `struct { Base lib.Meta }`, where Go gives `struct { lib.Meta }`. Named structs are right.
+
+**Fix.** Convert again with a later release.
+
+**Workaround.** Give the two aliases different names, or declare the struct as a named type.
+<!-- 2026-12-23 (C4, truth pass): Go's test/fixedbugs/issue50190.go. Measured on linux/amd64 beside go run at 1.26.12.
+     2026-12-26 (P1, claude/p1-i5-unnamed-type-identity): the lift is keyed by where the function declares the alias too
+     (liftText). Guard: row LiteralTypeSpellings, aliases.go. The printed name of the type is the cure of J310 (row
+     AnonStructTypeText). -->
+
+## <a id="an-unnamed-interface-that-embeds-another-and-one-that-writes-its-methods-out-are-two-types"></a>With go2cs 1.26.12.1 or earlier, an unnamed interface that embeds another, and one that writes its methods out, are two types {#an-unnamed-interface-that-embeds-another-and-one-that-writes-its-methods-out-are-two-types}
+
+**Symptom.** With `type mover interface{ M(any) }`, the types `[]interface{ mover }` and `[]interface{ M(any) }` are one type in
+Go. In the converted program they are two: an assertion or a type switch from one to the other reads false, with no message,
+and an assignment between them does not build (CS0266). The same for a map's element, a func's parameter, and
+`[]interface{ io.Reader }` beside the slice of the interface that spells `Read` out. The two interfaces themselves, not inside a
+slice, a map or a func, are right.
+
+**Fix.** Convert again with a later release. Where one package writes the interface one way and another package the other, they are
+still two types: see [the same anonymous struct written in two packages](#the-same-anonymous-struct-written-in-two-functions-compares-unequal-in-an-interface).
+
+**Workaround.** Give the interface type a name, or write it one way.
+<!-- 2026-12-24 (P3, reading row 414; the same answer at 84bc0bf84d and with the row). What row 414 cured is in "With go2cs
+     1.26.11.1 or earlier, an unnamed struct or interface type spelled in two ways is two types".
+     2026-12-26 (P1, claude/p1-i5-unnamed-type-identity): one lift with the embeds of every spelling in the package
+     (unitedInterfaceLifts.go). A spelling that embeds an interface declared in a function keeps a lift of its own. Guard: row
+     LiteralTypeSpellings, embeds.go. -->
 
 ## <a id="with-the-go-126111-packages-or-earlier-under-native-aot-decoding-a-map-whose-values-are-structs-can-exit-2"></a>With the go.* 1.26.11.1 packages or earlier, under Native AOT, decoding a map whose values are structs can exit 2 {#with-the-go-126111-packages-or-earlier-under-native-aot-decoding-a-map-whose-values-are-structs-can-exit-2}
 

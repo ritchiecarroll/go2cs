@@ -429,6 +429,15 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 		baseSupplied[name] = true
 	}
 
+	// An unnamed interface the package spells with other embeds too has those as its bases (unitedInterfaceLifts.go).
+	var united *unitedInterface
+
+	if lifted && len(capturedTypeParams) == 0 {
+		if iface, ok := v.getType(interfaceType, false).(*types.Interface); ok && spellsNamedEmbeds(iface) {
+			united = unitedInterfaceOf(iface)
+		}
+	}
+
 	for _, method := range interfaceType.Methods.List {
 		if len(method.Names) == 1 {
 			// A declared member covered by a structural base is inherited, not re-declared —
@@ -471,7 +480,9 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 			// the marker resolves to `new ` exactly then, and to nothing everywhere else.
 			memberModifier := ""
 
-			if lifted && len(capturedTypeParams) == 0 {
+			if united != nil && united.supplies(goMethodName) {
+				memberModifier = "new "
+			} else if lifted && len(capturedTypeParams) == 0 {
 				memberModifier = dynamicNewMarker(interfaceTypeName)
 			} else if !lifted && baseSupplied[goMethodName] {
 				memberModifier = "new "
@@ -588,6 +599,20 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 	// A member a declared embed and a structural base supply through different C# declarations is the same ambiguity
 	// (getStructuralInterfaceBases), re-declared the same way unless the interface already declares it.
 	v.writeStructuralSplitMethods(result, interfaceType, structuralSplit, innerIndent)
+
+	if united != nil {
+		iface := v.getType(interfaceType, false).(*types.Interface)
+		own, _ := namedEmbedsOf(iface)
+
+		for _, embed := range united.embeds {
+			if !holdsType(own, embed) {
+				inheritedInterfaces = append(inheritedInterfaces, v.getCSharpTypeName(embed))
+				canonicalInheritedInterfaces = append(canonicalInheritedInterfaces, convertToCSTypeName(v.getFullyQualifiedTypeName(embed, false)))
+			}
+		}
+
+		v.writeUnitedMethods(result, iface, united, innerIndent)
+	}
 
 	v.indentLevel--
 	result.WriteString(v.indent(v.indentLevel))

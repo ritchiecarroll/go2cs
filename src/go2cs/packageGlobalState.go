@@ -538,6 +538,10 @@ var packageDynamicTypeNames map[string]string
 // packageLock.
 var packageLiftSpellings typeutil.Map
 
+// packageInterfaceSpellings is the *unitedInterface of every unnamed interface type a package spells, by type identity, and
+// packageUnitedInterfaces those it spells with different embeds (collectUnitedInterfaces). Written before the visits.
+var packageInterfaceSpellings, packageUnitedInterfaces typeutil.Map
+
 // packagePendingAnonStructLifts maps the signature (`types.Type.String()`) of an anonymous struct
 // nested in a package-level TYPE declaration of this conversion's visited files to the first such
 // struct expression in visit order (collectPendingPackageAnonStructLifts). A function-local lift of

@@ -560,16 +560,24 @@ public static partial class GoReflect
         methods.Sort(static (a, b) => string.CompareOrdinal(a.Name, b.Name));
 
         StringBuilder builder = new("interface { ");
+        HashSet<string> written = [];
 
-        for (int i = 0; i < methods.Count; i++)
+        foreach (System.Reflection.MethodInfo method in methods)
         {
-            if (i > 0)
+            // A Go method set holds a method once, whichever of the embedded interfaces declare it. The C# interface
+            // has it once for each base that declares it, and once more where the converter declares it again with
+            // `new` so that a call is not ambiguous.
+            string methodName = goInterfaceMethodName(method, t);
+
+            if (!written.Add(methodName))
+                continue;
+
+            if (written.Count > 1)
                 builder.Append("; ");
 
-            System.Reflection.MethodInfo method = methods[i];
             System.Reflection.ParameterInfo[] parameters = method.GetParameters();
 
-            builder.Append(goInterfaceMethodName(method, t)).Append('(');
+            builder.Append(methodName).Append('(');
 
             for (int j = 0; j < parameters.Length; j++)
             {
