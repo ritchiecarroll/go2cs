@@ -162,4 +162,4 @@ settled that this note left open:
 > a row with no Go tests on the runbook's no-tests route. `Test-NugetgoIdentity.ps1` checks the line below against the
 > rows whose `LicenseSpdx` asks for the notice, and that every module with a sample program has a row.
 
-- **The Apache-2.0 census** (read from `nugetgo-modules.psd1`'s `LicenseSpdx`, 2026-11-10): `github.com/inconshreveable/mousetrap@v1.1.0`, `github.com/spf13/cobra@v1.10.2`
+- **The Apache-2.0 census** (read from `nugetgo-modules.psd1`'s `LicenseSpdx`, 2026-11-10; 2026-12-26): `github.com/inconshreveable/mousetrap@v1.1.0`, `github.com/spf13/cobra@v1.10.2`, `go.yaml.in/yaml/v3@v3.0.5`

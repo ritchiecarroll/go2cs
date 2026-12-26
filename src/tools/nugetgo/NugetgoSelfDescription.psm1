@@ -120,6 +120,17 @@ function Get-NugetgoThirdPartyRequires {
         if (-not $modules.Contains($module) -and -not $AllowUnreferenced) { throw "REFUSED: -ThirdPartyPackage names $module, which no packed package references" }
     }
 
+    # The package named for a module must be of the version this root compiled (COORD ruling 2026-12-26, zap: it asked for
+    # multierr v1.10.0 where v1.11.0 was the published one). The fourth number is the package's revision, and a rehearsal
+    # adds its label.
+    foreach ($module in $modules) {
+        $goVersion = ([string]$locked[$module]) -replace '^v', '' -replace '\+incompatible$', ''
+        if ($named[$module].PackageVersion -notmatch ('^' + [regex]::Escape($goVersion) + $(if ($goVersion -match '-') { '(\.0\.\d+)?' } else { '(\.\d+)?' }) + '(-int\.\d+)?$')) {
+            throw ("REFUSED: the packed packages were compiled against $module $($locked[$module]), and -ThirdPartyPackage names " +
+                "$($named[$module].NuGetId) $($named[$module].PackageVersion): convert with the module's requirement at that version, or name a package of this one")
+        }
+    }
+
     foreach ($module in $modules) {
         [pscustomobject]@{ Module = $module; Version = $locked[$module]; NuGetId = $named[$module].NuGetId; PackageVersion = $named[$module].PackageVersion }
     }

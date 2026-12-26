@@ -124,4 +124,15 @@
         Kit               = ''
         Expect            = @{ 'github.com/itchyny/gojq' = @(164, 0); 'github.com/itchyny/gojq/cli' = @(914, 0) }
     }
+    # The first round of new packages (docs/PLAN-nugetgo-new-modules.md, 2026-12-26). Its NOTICE is carried with the license.
+    'go.yaml.in/yaml/v3@v3.0.5' = @{
+        RepositoryUrl     = 'https://github.com/ritchiecarroll/go-yaml-v3-cs'
+        Upstream          = 'the go-yaml maintainers'
+        UpstreamPublishes = $false
+        LicenseSpdx       = 'MIT AND Apache-2.0'
+        ExcludePackage    = @()
+        ConversionReadme  = ''
+        Kit               = 'claude/c2-nugetgo-new-go-yaml-v3'
+        Expect            = @{ 'go.yaml.in/yaml/v3' = @(704, 0) }
+    }
 }
