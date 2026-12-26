@@ -6577,6 +6577,34 @@ workaround but a change in its code.
      Setpgid and Setsid right. macOS, Ptrace, the ID mappings, AmbientCaps and UseCgroupFD are read in the source, not
      run. Found by the own tests of go.etcd.io/etcd/pkg/v3 v3.7.5: every test of expect that starts a command fails. -->
 
+## <a id="a-testing-t-asked-for-testing-tb-at-run-time-answers-no"></a>A `*testing.T` in an `any`, asked for a `testing.TB`, answers no {#a-testing-t-asked-for-testing-tb-at-run-time-answers-no}
+
+**Symptom.** An assertion from an `any` that holds a `*testing.T`, `*testing.B` or `*testing.F` to `testing.TB` gives `ok` false, and a
+type switch does not take its `testing.TB` case. Go answers true. An interface of your own that embeds `testing.TB` answers no too.
+
+```go
+type myTB interface{ testing.TB }
+
+func main() {
+	var v any = &testing.T{}
+	_, isTB := v.(testing.TB)
+	_, isMine := v.(myTB)
+	fmt.Println(isTB, isMine) // Go: true true; converted: false false
+}
+```
+
+The first answer is right where the program also passes a `*testing.T` to a `testing.TB` parameter or variable, as a call of `helper(t)`
+does. The second is no in every case. go2cs 1.26.11.1 gave the right answer in the second case.
+
+**Cause.** `testing` is written by hand in go2cs, and its `TB` has no code for a type that the converter did not see converted to it. In
+1.26.12.1, `TB` also has Go's unexported method `private`, which the hand-written `T`, `B` and `F` lack.
+
+**Workaround.** Name the type, `v.(*testing.T)`, or ask for the methods you use, `v.(interface{ Helper(); Errorf(string, ...any) })`.
+<!-- 2026-12-26 (P2, J389; COORD 20261226T200357Z). Run on linux/amd64 beside go1.26.12 with the published tools and packages: the program
+     prints false false with 1.26.12.1 and false true with 1.26.11.1, and both forms of the workaround answer true with each. *T, *B and
+     *F, each with and without a conversion to TB in the program, were run with 1.26.12.1. The change of 1.26.12.1 is b0cf25273a, which
+     gave TB its private(). The cure is on claude/p2-j389-testing-tb, with the behavioral row TestingTBAssert. -->
+
 ## <a id="issues-in-older-versions"></a>Issues in older versions {#issues-in-older-versions}
 
 These issues are fixed and affect only the releases each entry names.
