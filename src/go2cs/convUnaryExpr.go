@@ -1537,6 +1537,11 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 				}
 			}
 
+			// PROTOTYPE
+			if selectorExpr, ok := unaryExpr.X.(*ast.SelectorExpr); ok && v.selectorBasePackageObj(selectorExpr) != nil {
+				identityBoxed = true
+			}
+
 			if !identityBoxed {
 				return fmt.Sprintf("%s(%s)", AddressPrefix, v.convExpr(unaryExpr.X, nil))
 			}
@@ -1555,7 +1560,7 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 		// a `ref T` primary, for which the box-free call is the in-place one.
 		if selectorExpr, ok := unaryExpr.X.(*ast.SelectorExpr); ok && v.selectorBasePackageObj(selectorExpr) != nil {
 			if varObj, ok := v.info.ObjectOf(selectorExpr.Sel).(*types.Var); ok && varObj.Pkg() != nil && varObj.Parent() == varObj.Pkg().Scope() {
-				if _, isPtr := types.Unalias(varObj.Type()).(*types.Pointer); !isPtr && importedGlobalIsBoxed(varObj) {
+				if importedGlobalIsBoxed(varObj) {
 					// The owner declares the box beside the var under the var's DECLARED name, so a var the owner
 					// collision-renamed (`var Tid` beside `func (*T) Tid()`, declared `ΔTid`) is boxed `ᏑΔTid`: take the
 					// renamed member from the owner's published `const:` record, as a value reference does (W13's
@@ -1568,6 +1573,9 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 
 					return fmt.Sprintf("%s.%s%s", v.convExpr(selectorExpr.X, nil), AddressPrefix, member)
 				}
+
+				// PROTOTYPE
+				return fmt.Sprintf("%s(static () => ref %s)", AddressPrefix, v.convExpr(unaryExpr.X, nil))
 			}
 		}
 
