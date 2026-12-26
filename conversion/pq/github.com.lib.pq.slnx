@@ -1,0 +1,19 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Folder Name="/src/">
+    <Project Path="github.com.lib.pq.csproj" DefaultStartup="true" />
+    <Project Path="internal/pgpass/github.com.lib.pq.internal.pgpass.csproj" />
+    <Project Path="internal/pgservice/github.com.lib.pq.internal.pgservice.csproj" />
+    <Project Path="internal/pqsql/github.com.lib.pq.internal.pqsql.csproj" />
+    <Project Path="internal/pqtime/github.com.lib.pq.internal.pqtime.csproj" />
+    <Project Path="internal/pqutil/github.com.lib.pq.internal.pqutil.csproj" />
+    <Project Path="internal/proto/github.com.lib.pq.internal.proto.csproj" />
+    <Project Path="oid/github.com.lib.pq.oid.csproj" />
+    <Project Path="pqerror/github.com.lib.pq.pqerror.csproj" />
+    <Project Path="scram/github.com.lib.pq.scram.csproj" />
+  </Folder>
+</Solution>
