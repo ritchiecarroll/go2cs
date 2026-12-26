@@ -241,4 +241,35 @@ function Get-NugetgoTestOnlyPackages {
     }
 }
 
-Export-ModuleMember -Function Split-NugetgoListArgument, Get-NugetgoPackedPackages, Get-NugetgoThirdPartyRequires, Select-NugetgoPackedLibraries, Get-NugetgoTestOnlyPackages
+# A module whose own go.mod asks for a lower version of a dependency than the one that is published as a package is
+# converted, and its tests run, with the requirement raised (COORD ruling 2026-12-26, zap and multierr v1.11.0). This
+# raises ONE requirement in a copy of the module, never in the module cache: go.mod's one require line, and the two
+# go.sum lines of the version. It refuses a dependency the module does not require, a version that is not higher, and a
+# go.mod that differs in anything else.
+function Set-NugetgoRaisedRequirement {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$ModuleDir, [Parameter(Mandatory)][string]$Dependency, [Parameter(Mandatory)][string]$Version,
+        [Parameter(Mandatory)][string]$Sum, [Parameter(Mandatory)][string]$GoModSum)
+    $goMod = Join-Path $ModuleDir 'go.mod'
+    $before = [System.IO.File]::ReadAllText($goMod)
+    $line = [regex]::Match($before, '(?m)^((?:require)?\s*' + [regex]::Escape($Dependency) + '\s+)(v\S+)')
+    if (-not $line.Success) { throw "REFUSED: $goMod does not require ${Dependency}: there is nothing to raise" }
+    $old = $line.Groups[2].Value
+    if ($old -notmatch '^v\d+\.\d+\.\d+$' -or $Version -notmatch '^v\d+\.\d+\.\d+$' -or [version]$Version.Substring(1) -le [version]$old.Substring(1)) {
+        throw "REFUSED: $Dependency $Version does not raise the module's requirement, which is $old"
+    }
+    & go mod edit "-require=$Dependency@$Version" $goMod
+    if ($LASTEXITCODE -ne 0) { throw "REFUSED: go mod edit exited $LASTEXITCODE on $goMod" }
+    $after = [System.IO.File]::ReadAllText($goMod)
+    $want = $before.Substring(0, $line.Groups[2].Index) + $Version + $before.Substring($line.Groups[2].Index + $old.Length)
+    if (($after -replace "`r`n", "`n") -cne ($want -replace "`r`n", "`n")) { throw "REFUSED: raising $Dependency changed more of $goMod than its one line" }
+    $goSum = Join-Path $ModuleDir 'go.sum'
+    $sums = if (Test-Path -LiteralPath $goSum) { [System.IO.File]::ReadAllText($goSum) } else { '' }
+    foreach ($entry in "$Dependency $Version $Sum", "$Dependency $Version/go.mod $GoModSum") {
+        if ($sums -notmatch ('(?m)^' + [regex]::Escape($entry) + '\s*$')) { $sums = $sums.TrimEnd("`r", "`n") + "`n$entry`n" }
+    }
+    [System.IO.File]::WriteAllText($goSum, $sums.TrimStart("`n"))
+    return $old
+}
+
+Export-ModuleMember -Function Split-NugetgoListArgument, Get-NugetgoPackedPackages, Get-NugetgoThirdPartyRequires, Select-NugetgoPackedLibraries, Get-NugetgoTestOnlyPackages, Set-NugetgoRaisedRequirement

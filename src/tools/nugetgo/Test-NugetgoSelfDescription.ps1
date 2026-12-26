@@ -146,5 +146,26 @@ Check 'nugetgo-pack.ps1 takes -ExcludePackage and selects its libraries through 
 Check 'the pack project resolves its libraries only, not their references' (
     $pack.Contains('<DisableTransitiveProjectReferences>true</DisableTransitiveProjectReferences>')) 'the pack project resolves transitive references into lib/'
 
+# RaisedRequirement (COORD ruling 2026-12-26): one require line and the version's two sums, in a copy; anything else is refused.
+$raise = Join-Path ([System.IO.Path]::GetTempPath()) ('nugetgo-raise-' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $raise | Out-Null
+try {
+    $modText = "module example.com/m`n`ngo 1.19`n`nrequire (`n`texample.com/a v1.2.0`n`texample.com/ab v1.10.0 // indirect`n)`n"
+    function Reset-Raise { [System.IO.File]::WriteAllText("$raise/go.mod", $modText); [System.IO.File]::WriteAllText("$raise/go.sum", "example.com/a v1.2.0 h1:old=`n") }
+    function Raise-Refused([string]$dependency, [string]$version) {
+        Reset-Raise
+        try { Set-NugetgoRaisedRequirement -ModuleDir $raise -Dependency $dependency -Version $version -Sum 'h1:s=' -GoModSum 'h1:m=' | Out-Null; '' } catch { "$_" }
+    }
+    Reset-Raise
+    $was = Set-NugetgoRaisedRequirement -ModuleDir $raise -Dependency 'example.com/a' -Version 'v1.10.0' -Sum 'h1:s=' -GoModSum 'h1:m='
+    Check 'a raised requirement moves its one line and adds its two sums' (
+        $was -ceq 'v1.2.0' -and [System.IO.File]::ReadAllText("$raise/go.mod") -ceq $modText.Replace('example.com/a v1.2.0', 'example.com/a v1.10.0') -and
+        [System.IO.File]::ReadAllText("$raise/go.sum") -ceq "example.com/a v1.2.0 h1:old=`nexample.com/a v1.10.0 h1:s=`nexample.com/a v1.10.0/go.mod h1:m=`n") "was $was"
+    Check 'a dependency the module does not require is refused' ((Raise-Refused 'example.com/c' 'v1.0.0') -match 'nothing to raise') 'not refused'
+    Check 'the same version is refused' ((Raise-Refused 'example.com/a' 'v1.2.0') -match 'does not raise') 'not refused'
+    Check 'a lower version is refused, read as a number' ((Raise-Refused 'example.com/ab' 'v1.9.0') -match 'does not raise') 'not refused'
+}
+finally { Remove-Item -LiteralPath $raise -Recurse -Force }
+
 Write-Host "ran $ran, failed $failed"
 exit $failed

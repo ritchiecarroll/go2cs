@@ -99,6 +99,7 @@ $ErrorActionPreference = 'Stop'
 function Refuse([string]$why) { throw "REFUSED: $why" }
 Import-Module (Join-Path $PSScriptRoot 'NugetgoValidationBinding.psm1') -Force
 Import-Module (Join-Path $PSScriptRoot 'NugetgoLicense.psm1') -Force
+Import-Module (Join-Path $PSScriptRoot 'NugetgoSelfDescription.psm1') -Force
 # Under pwsh -File a list arrives as one comma-joined string (Split-NugetgoListArgument in the pack does the same).
 $ThirdPartyPackage = @($ThirdPartyPackage | ForEach-Object { "$_" -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 function Say([string]$line) { Write-Host $line }
@@ -176,6 +177,22 @@ Say "tools    go $goVer, dotnet $dotnetVer, pwsh $($PSVersionTable.PSVersion)"
 $SRC = (go mod download -json $Module | ConvertFrom-Json).Dir
 if (-not $SRC -or -not (Test-Path -LiteralPath $SRC)) { Refuse "go mod download $Module gave no module directory" }
 Say "SRC      the module cache directory of $Module"
+# RaisedRequirement: the module is converted, tested and packed from a copy with these requirements raised. The copy keeps
+# the module cache's layout, which is where the converter reads the module's version for its disclosures.
+if ($row.RaisedRequirement) {
+    $copy = Join-Path $Work "source/$modPath@$goVersion"
+    New-Item -ItemType Directory -Force -Path (Split-Path $copy) | Out-Null
+    Copy-Item -LiteralPath $SRC -Destination $copy -Recurse
+    if (-not $IsWindows) { chmod -R u+w $copy } else { Get-ChildItem -LiteralPath $copy -Recurse -File | ForEach-Object { $_.IsReadOnly = $false } }
+    foreach ($dependency in $row.RaisedRequirement.Keys | Sort-Object) {
+        $version = $row.RaisedRequirement[$dependency]
+        $got = go mod download -json "$dependency@$version" | ConvertFrom-Json
+        if (-not $got.Sum) { Refuse "go mod download $dependency@$version gave no sum" }
+        $old = Set-NugetgoRaisedRequirement -ModuleDir $copy -Dependency $dependency -Version $version -Sum $got.Sum -GoModSum $got.GoModSum
+        Say "SRC      a copy: its requirement of $dependency raised from $old to $version"
+    }
+    $SRC = $copy
+}
 
 # Start-Process does not quote the elements of an -ArgumentList array, so an argument holding a space (an upstream
 # holder, a Windows profile path) would split. Every argument is passed double-quoted in one string instead, which

@@ -12,6 +12,8 @@
 # reason its rehearsal states (-UnvalidatedReason), and its release carries the hosted behavior rows (-BehaviorProofDir).
 # Copyright states the holder for a license that carries no Copyright line (cobra's LICENSE.txt): one of the module's own
 # source-header lines, which the pack checks (COORD ruling 2026-10-26).
+# RaisedRequirement names a dependency whose published package is of a higher version than the module asks for: the module
+# is converted, tested and packed with that version, and its page says so (COORD ruling 2026-12-26).
 @{
     'github.com/ritchiecarroll/hashset@v1.0.0' = @{
         RepositoryUrl     = 'https://github.com/ritchiecarroll/hashset-cs'
@@ -244,5 +246,29 @@
         ConversionReadme  = ''
         Kit               = 'claude/c2-nugetgo-new-gopkg-yaml-v3'
         Expect            = @{ 'gopkg.in/yaml.v3' = @(1, 0) }
+    }
+    'go.uber.org/zap@v1.28.0' = @{
+        RepositoryUrl     = 'https://github.com/ritchiecarroll/zap-cs'
+        Upstream          = 'Uber Technologies, Inc.'
+        UpstreamPublishes = $false
+        LicenseSpdx       = 'MIT'
+        ExcludePackage    = @()
+        ConversionReadme  = ''
+        Kit               = 'claude/c2-nugetgo-new-zap'
+        RaisedRequirement = @{ 'go.uber.org/multierr' = 'v1.11.0' }
+        Expect            = @{
+            'go.uber.org/zap' = @(369, 0)
+            'go.uber.org/zap/buffer' = @(14, 0)
+            'go.uber.org/zap/internal/color' = @(1, 0)
+            'go.uber.org/zap/internal/exit' = @(1, 0)
+            'go.uber.org/zap/internal/pool' = @(2, 0)
+            'go.uber.org/zap/internal/stacktrace' = @(4, 0)
+            'go.uber.org/zap/internal/ztest' = @(3, 0)
+            'go.uber.org/zap/zapgrpc' = @(35, 0)
+            'go.uber.org/zap/zapio' = @(12, 0)
+            'go.uber.org/zap/zapcore' = @(324, 0)
+            'go.uber.org/zap/zaptest/observer' = @(9, 0)
+            'go.uber.org/zap/zaptest' = @(12, 0)
+        }
     }
 }
