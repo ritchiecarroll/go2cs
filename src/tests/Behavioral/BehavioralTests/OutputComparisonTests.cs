@@ -3497,6 +3497,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckPromotedFieldProperties() => CheckTarget("PromotedFieldProperties");
 
     [TestMethod]
+    public void CheckPromotedFieldTypeParameter() => CheckTarget("PromotedFieldTypeParameter");
+
+    [TestMethod]
     public void CheckPromotedForeignDepth() => CheckTarget("PromotedForeignDepth");
 
     [TestMethod]
