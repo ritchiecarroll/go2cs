@@ -439,6 +439,7 @@ func runModuleTests(moduleDir string, outRoot string, options Options, corpusRel
 		pkgOptions.mainModulePath = converter.options.mainModulePath
 		pkgOptions.mainModuleDir = converter.options.mainModuleDir
 		pkgOptions.programDependencies = converter.sortedThirdPartyModules()
+		pkgOptions.portableFiles = converter.options.portableFiles
 
 		// A failure that belongs to this package alone is returned, recorded and passed, as `go test ./...` goes on past
 		// a package it cannot build; one that would fail every package after it stays fatal (packageFailuref). Phase B

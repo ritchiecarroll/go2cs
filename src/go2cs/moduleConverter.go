@@ -153,6 +153,11 @@ func (m *ModuleConverter) ConvertModule(moduleDir string) (result error) {
 		return err
 	}
 
+	// 1b. A module whose assembly no tag deselects converts from its own portable Go files (portableFiles.go).
+	if err := m.selectPortableFiles(closure); err != nil {
+		return err
+	}
+
 	// 2. Partition the closure and populate the convert-set (app + third-party). Stdlib packages
 	//    are deliberately left OUT of the graph, so edges to them never constrain the conversion
 	//    order — they are pre-converted and only referenced.

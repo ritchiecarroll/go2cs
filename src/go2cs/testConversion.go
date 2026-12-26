@@ -813,6 +813,10 @@ func processTestConversion(inputPath, outputPath string, options Options) (err e
 		ParseFile: parseFileUnparenAddressOperands,
 	}
 
+	if cfg.Overlay, err = portableLoaderOverlay(options); err != nil {
+		return fmt.Errorf("the module's portable files: %w", err)
+	}
+
 	loaded, err := packages.Load(cfg, ".")
 	if err != nil {
 		return fmt.Errorf("load test package variants: %w", err)
@@ -2157,7 +2161,14 @@ func collectSiblingTestClosure(inputPath string, options Options) {
 		return
 	}
 
+	overlay, err := portableLoaderOverlay(options)
+
+	if err != nil {
+		return
+	}
+
 	loaded, err := packages.Load(&packages.Config{
+		Overlay:    overlay,
 		Mode:       packages.NeedName | packages.NeedImports | packages.NeedDeps | packages.NeedCompiledGoFiles,
 		Dir:        absolute,
 		Tests:      true,
@@ -11931,6 +11942,20 @@ func compareGoAndConvertedTests(inputPath, outputPath, testProject, packagePath 
 	}
 
 	goArgs := oracleTestArgs(options, packagePath, hostFatalSkip)
+
+	// A module converted from its portable files is compared with Go built from the same ones (portableFiles.go).
+	portableOverlayFile, removePortableOverlay, err := portableOracleOverlay(options)
+
+	if err != nil {
+		return err
+	}
+
+	defer removePortableOverlay()
+
+	if portableOverlayFile != "" {
+		goArgs = slices.Insert(goArgs, 1, "-overlay", portableOverlayFile)
+	}
+
 	goOutput, goErr := runCommandWithTimeoutEnv(testChildTimeout(options), inputPath, oracleOptions(options), cgoOracleEnv(options), "go", goArgs...)
 
 	// Captured immediately after the real oracle run, same directory, same options — see

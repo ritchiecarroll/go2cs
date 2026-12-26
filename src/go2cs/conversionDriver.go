@@ -238,10 +238,17 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		}
 	}
 
+	loadPatterns := []string{loadPattern}
+	portable := options.portableSelectionAt(inputFilePath)
+
+	if portable != nil {
+		loadPatterns = append(loadPatterns, portable.imports...)
+	}
+
 	if loadsPackageSubtree(inputFilePath, options) {
 		pkgs, err = packages.Load(cfg, "./...")
 	} else {
-		pkgs, err = packages.Load(cfg, loadPattern)
+		pkgs, err = packages.Load(cfg, loadPatterns...)
 	}
 
 	// An import path resolves through the main module's version selection, so it MUST land on the
@@ -254,6 +261,23 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		cfg.Dir = inputFilePath
 		cfg.Env = append(cfg.Env, "GOWORK=off")
 		pkgs, err = packages.Load(cfg, inputFilePath)
+	}
+
+	// The package's own files give way to its portable ones, in this load's types (portableFiles.go). The closure's
+	// load has checked that they do, so an error here is this load's own.
+	if portable != nil && err == nil {
+		loaded := packagesByPath(pkgs)
+		pkg := loaded[portable.pkgPath]
+
+		if pkg == nil {
+			return fmt.Errorf("%s: its load did not return it", portable.pkgPath)
+		}
+
+		if refusal := portableRefusal(pkg, portable, loaded, options); refusal != "" {
+			return fmt.Errorf("%s: its portable files no longer convert: %s", portable.pkgPath, refusal)
+		}
+
+		pkgs = []*packages.Package{pkg}
 	}
 
 	resetStructTwinFields()
@@ -560,8 +584,9 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 				// constraint re-check must agree with. A tree cmd/cgo wrote (the cgo route's) is not
 				// re-checked: go list selected its import "C" source under these constraints already,
 				// and on a real host its file is a build-cache name with no .go suffix, which the
-				// file-name check refuses, so the re-check would drop every one of them silently.
-				if pair.output == "" && !pair.bindings {
+				// file-name check refuses, so the re-check would drop every one of them silently. Nor is a
+				// portable file (portableFiles.go): the target's constraints are what it does not meet.
+				if pair.output == "" && !pair.bindings && portable == nil {
 					// A plain file a cgo-on load selected was selected under the cgo tag, so the re-check carries it:
 					// without it a file under //go:build cgo is dropped here with exit 0, and what it declares dangles.
 					// The key is the LOAD (cgoOnLoad), not the route: a package with no import "C" has such files too.
