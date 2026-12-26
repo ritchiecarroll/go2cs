@@ -70,7 +70,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     [GoValueClone("key", "val")] internal partial struct entry<K, V> {}
-    [GoLocalName("AnyOrString")] public partial interface AnyOrStringᴅ {}
+    [GoLocalName("AnyOrString", Underlying = typeof(object))] public partial interface AnyOrStringᴅ {}
     public partial interface AnyOrStringᴛ1<ΔT> {}
     public partial interface Bytes<ΔT> {}
     public partial interface Cplx<ΔT> {}
@@ -80,7 +80,7 @@ public static partial class main_package
     public partial interface Ints<ΔT> {}
     public partial interface Maps2<ΔT> {}
     public partial interface Maps<ΔT> {}
-    [GoLocalName("NamedAny")] public partial interface NamedAnyᴅ {}
+    [GoLocalName("NamedAny", Underlying = typeof(object))] public partial interface NamedAnyᴅ {}
     public partial interface NamedAnyᴛ1 {}
     public partial interface Number<ΔT> {}
     public partial interface Ordered<ΔT> {}

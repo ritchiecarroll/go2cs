@@ -3754,6 +3754,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckReexecArgv0Token() => CheckTarget("ReexecArgv0Token");
 
     [TestMethod]
+    public void CheckReflectDefinedInterfaceType() => CheckTarget("ReflectDefinedInterfaceType");
+
+    [TestMethod]
     public void CheckReflectFieldByNameFunc() => CheckTarget("ReflectFieldByNameFunc");
 
     [TestMethod]

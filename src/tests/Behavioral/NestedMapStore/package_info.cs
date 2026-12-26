@@ -72,7 +72,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoLocalName("anyKey")] internal partial interface anyKeyᴅ {}
+    [GoLocalName("anyKey", Underlying = typeof(object))] internal partial interface anyKeyᴅ {}
     internal partial struct counts {}
     internal partial struct failure {}
     internal partial struct index {}

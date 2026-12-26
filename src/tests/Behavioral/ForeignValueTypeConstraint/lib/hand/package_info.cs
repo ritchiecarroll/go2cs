@@ -76,7 +76,7 @@ public static partial class hand_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoLocalName("renamed")] internal partial interface renamedᴅ {}
+    [GoLocalName("renamed", Underlying = typeof(go.fmt_package.Stringer))] internal partial interface renamedᴅ {}
     public partial interface Nil_PT<T> {}
     public partial interface Number_S<ΔT> {}
     public partial interface Pointer_PT<T> {}

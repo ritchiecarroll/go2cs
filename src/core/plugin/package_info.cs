@@ -77,7 +77,7 @@ public static partial class plugin_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoLocalName("Symbol")] public partial interface Symbolᴅ {}
+    [GoLocalName("Symbol", Underlying = typeof(object))] public partial interface Symbolᴅ {}
     public partial struct Plugin {}
     // </TypeAccessibility>
 

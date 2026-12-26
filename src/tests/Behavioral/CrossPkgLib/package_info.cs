@@ -88,7 +88,7 @@ public static partial class CrossPkgLib_package
     public partial interface Sampler {}
     public partial interface Scored {}
     public partial interface Sealed {}
-    [GoLocalName("Token")] public partial interface Tokenᴅ {}
+    [GoLocalName("Token", Underlying = typeof(object))] public partial interface Tokenᴅ {}
     public partial struct Alarm {}
     public partial struct Branch {}
     public partial struct Cache<T> {}

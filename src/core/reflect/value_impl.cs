@@ -271,6 +271,16 @@ internal static Value withoutChanDir(Value v) {
     return v;
 }
 
+// describedPointee is the pointee type that v's descriptor names, where the box stores it as another C# type: `type Any
+// interface{}` is described by a carrier and stored as object (GoReflect.StorageType). Any other pointee is the box's own.
+internal static System.Type describedPointee(Value v, System.Type pointee) {
+    if ((pointee == typeof(object) || pointee.IsInterface || pointee.IsGenericType) && v.typ_ != nil && v.typ_.Value.sysType is { } described &&
+        GoReflect.TryPointerBoxElement(described, out System.Type? named) && named != pointee && GoReflect.StorageType(named) == pointee) {
+        return named;
+    }
+    return pointee;
+}
+
 // isNilGoValue answers Go nilness for a boxed container/pointer/func value — since 2026-08-18 a
 // direct delegation to golib's GoReflect.IsNilGoValue, where the rule moved so
 // internal/reflectlite's mirror IsNil reads the SAME nilness (its own switch lacked the
@@ -1309,6 +1319,7 @@ public static Value Elem(this Value v) {
             // its zero state — crypto/tls's TestCloneNonFuncFields is the measured case).
             return new Value(nil);
         }
+        pointee = describedPointee(v, pointee);
         // An array pointee reveals its real dims through the live value behind the box (the
         // TestSliceRoundTrip path: ValueOf(&[100]T{}).Elem().Type() must carry 100) — but the
         // DESCRIPTOR wins wherever it carries them, because a pointer's cargo IS its pointee's, and
@@ -1553,7 +1564,7 @@ public static Value Field(this Value v, nint i) {
     // indistinguishable through this projection.
     flag ro = (flag)((flag)(v.flag & flagStickyRO) | (f.Exported ? default : f.Embedded ? flagEmbedRO : flagStickyRO));
     if (v.addrBox is not null) {
-        var elem = makeTypedValue(null, f.Type, f.ArrayDims ?? f.ChanCargo?.ElemDims, ro, f.ChanCargo?.DirChain, f.KeyDims);
+        var elem = makeTypedValue(null, f.DescriptorSelf ?? f.Type, f.ArrayDims ?? f.ChanCargo?.ElemDims, ro, f.ChanCargo?.DirChain, f.KeyDims);
         elem.flag |= flagAddr | flagIndir;
         elem.addrBox = GoReflect.FieldAliasBox(v.addrBox, f);
         return elem;
@@ -1573,7 +1584,7 @@ public static Value Field(this Value v, nint i) {
     if (cur is null) {
         throw panic(Ꮡ(new ValueError("reflect.Value.Field", v.kind())));
     }
-    return makeTypedValue(f.Read(cur), f.Type, f.ArrayDims ?? f.ChanCargo?.ElemDims, ro, f.ChanCargo?.DirChain, f.KeyDims);
+    return makeTypedValue(f.Read(cur), f.DescriptorSelf ?? f.Type, f.ArrayDims ?? f.ChanCargo?.ElemDims, ro, f.ChanCargo?.DirChain, f.KeyDims);
 }
 
 // UnsafePointer returns v's value as an unsafe.Pointer (v must be a Chan, Func, Map, Pointer, or
@@ -4211,15 +4222,15 @@ internal static bool haveIdenticalUnderlyingType(ж<abi.Type> ᏑT, ж<abi.Type>
 }
 
 // isEmptyGoInterface answers Go's `len(interfaceType.Methods) == 0` for a managed interface type.
-// Go's `any`/`interface{}` is emitted as `object`, which is the only interface type this bridge
-// can prove methodless: a DEFINED empty interface with a managed type of its own is answered
-// false, i.e. NOT identical. That is the conservative direction on purpose — a false negative in
+// Go's `any`/`interface{}` is emitted as `object`, and so is a value of a DEFINED empty interface
+// (`type Any interface{}`), whose descriptor carrier says so (GoReflect.StorageType). An empty
+// interface with a managed type of its own is answered false, i.e. NOT identical. That is the conservative direction on purpose — a false negative in
 // an identity relation degrades a caller to "this needs a conversion", while a false positive
 // hands it a silent wrong assignment. (No measured consumer compares two distinct empty interface
 // types; the assignability of a concrete value TO `any` does not come through here at all, it
 // comes through implements().)
 private static bool isEmptyGoInterface(System.Type? st) {
-    return st == typeof(object);
+    return st is not null && GoReflect.StorageType(st) == typeof(object);
 }
 
 // haveIdenticalFuncShape compares two func types by the parameter and result types the delegate's

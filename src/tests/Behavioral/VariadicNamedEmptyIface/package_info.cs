@@ -66,7 +66,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoLocalName("Hook")] public partial interface Hookᴅ {}
+    [GoLocalName("Hook", Underlying = typeof(object))] public partial interface Hookᴅ {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
