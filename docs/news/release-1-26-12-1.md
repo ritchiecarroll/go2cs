@@ -3386,6 +3386,7 @@ changes the announcement names.
 | 1047c9dba0 | A struct that embeds `testing.TB` builds, as a test double or ginkgo has it (broken only between releases). |
 | 9de62e9938 | A struct that embeds one struct of another package by two names, an alias and its own, builds. |
 | 667d55e5e1 | A method of an interface embedded one struct down, called through a pointer, `p.Who()` with `struct{ E; n Namer }` and `type E struct{ Namer }`, builds beside an ordinary field of that interface. |
+| dd456d534a | A deferred or spawned pointer method on a variable whose type is an alias, `type Mutex = sync.Mutex` with `defer mu.Unlock()`, builds. |
 
 ### Code that reads closer to Go
 
