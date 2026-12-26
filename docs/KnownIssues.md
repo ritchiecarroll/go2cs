@@ -8422,3 +8422,20 @@ new one. It then compared the element with itself, and a func that is not nil is
      TestUnstableRestore and TestUnstableNextSnapshot/1 compare a raftpb.Snapshot with its proto.Clone through
      require.Equal. Run on linux with packages 1.26.11.1 and 1.26.12.1-ci.51687992725: false in both, and proto.Equal
      true. Guard: behavioral row DeepEqual, the lines over infoAt and nans, red at 1e78772c53. -->
+
+## <a id="with-go2cs-126121-or-earlier-a-test-that-starts-a-copy-of-its-own-program-can-fail"></a>With go2cs 1.26.12.1 or earlier, a test that starts a copy of its own program can fail {#with-go2cs-126121-or-earlier-a-test-that-starts-a-copy-of-its-own-program-can-fail}
+
+**Symptom.** Tests written with `testscript` (`github.com/rogpeppe/go-internal/testscript`) fail when they are run in C#
+with `-tests`, and the command under test prints `GO2CS_MODULE_ROOT is not set`, or `fixture staging found none of the`
+and a number of fixtures. The same goes for any test that copies its own program to another folder and starts the copy
+there with an environment of its own. Programs that are not tests are not affected.
+
+**Cause.** The test host runs a package's tests in a folder it prepares, and a copy started by a test has to know that
+it must not prepare another one. It learned that from an environment variable, or from a file beside the program, and
+such a copy has neither.
+
+**Fix.** Fixed in the release after 1.26.12.1: the copy also looks at the process that started it. Convert the tests
+again with it.
+
+**Workaround on 1.26.12.1.** Add the variable `GO2CS_TEST_SANDBOX` of the test's own environment to the one the copy is
+started with; with `testscript`, in `Params.Setup`: `env.Setenv("GO2CS_TEST_SANDBOX", os.Getenv("GO2CS_TEST_SANDBOX"))`.
