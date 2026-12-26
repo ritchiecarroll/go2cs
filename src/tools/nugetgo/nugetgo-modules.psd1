@@ -135,4 +135,74 @@
         Kit               = 'claude/c2-nugetgo-new-go-yaml-v3'
         Expect            = @{ 'go.yaml.in/yaml/v3' = @(704, 0) }
     }
+    'github.com/stretchr/objx@v0.5.3' = @{
+        RepositoryUrl     = 'https://github.com/ritchiecarroll/objx-cs'
+        Upstream          = 'Stretchr, Inc.'
+        UpstreamPublishes = $false
+        LicenseSpdx       = 'MIT'
+        ExcludePackage    = @()
+        ConversionReadme  = ''
+        Kit               = 'claude/c2-nugetgo-new-objx'
+        Expect            = @{ 'github.com/stretchr/objx' = @(255, 0) }
+    }
+    'github.com/pkg/errors@v0.9.1' = @{
+        RepositoryUrl     = 'https://github.com/ritchiecarroll/pkg-errors-cs'
+        Upstream          = 'Dave Cheney'
+        UpstreamPublishes = $false
+        LicenseSpdx       = 'BSD-2-Clause'
+        ExcludePackage    = @()
+        ConversionReadme  = ''
+        Kit               = 'claude/c2-nugetgo-new-pkg-errors'
+        Expect            = @{ 'github.com/pkg/errors' = @(31, 0) }
+    }
+    'golang.org/x/time@v0.15.0' = @{
+        RepositoryUrl     = 'https://github.com/ritchiecarroll/time-cs'
+        Upstream          = 'The Go Authors'
+        UpstreamPublishes = $false
+        LicenseSpdx       = 'BSD-3-Clause'
+        ExcludePackage    = @()
+        ConversionReadme  = ''
+        Kit               = 'claude/c2-nugetgo-new-time'
+        Expect            = @{ 'golang.org/x/time/rate' = @(32, 0) }
+    }
+    'github.com/joho/godotenv@v1.5.1' = @{
+        RepositoryUrl     = 'https://github.com/ritchiecarroll/godotenv-cs'
+        Upstream          = 'John Barton'
+        UpstreamPublishes = $false
+        LicenseSpdx       = 'MIT'
+        ExcludePackage    = @()
+        ConversionReadme  = ''
+        Kit               = 'claude/c2-nugetgo-new-godotenv'
+        Expect            = @{ 'github.com/joho/godotenv' = @(43, 0) }
+    }
+    'github.com/gorilla/mux@v1.8.1' = @{
+        RepositoryUrl     = 'https://github.com/ritchiecarroll/gorilla-mux-cs'
+        Upstream          = 'The Gorilla Authors'
+        UpstreamPublishes = $false
+        LicenseSpdx       = 'BSD-3-Clause'
+        ExcludePackage    = @()
+        ConversionReadme  = ''
+        Kit               = 'claude/c2-nugetgo-new-gorilla-mux'
+        Expect            = @{ 'github.com/gorilla/mux' = @(320, 0) }
+    }
+    'github.com/rs/cors@v1.11.1' = @{
+        RepositoryUrl     = 'https://github.com/ritchiecarroll/cors-cs'
+        Upstream          = 'Olivier Poitrey'
+        UpstreamPublishes = $false
+        LicenseSpdx       = 'MIT'
+        ExcludePackage    = @()
+        ConversionReadme  = ''
+        Kit               = 'claude/c2-nugetgo-new-cors'
+        Expect            = @{ 'github.com/rs/cors' = @(169, 0); 'github.com/rs/cors/internal' = @(5, 0) }
+    }
+    'github.com/gorilla/websocket@v1.5.3' = @{
+        RepositoryUrl     = 'https://github.com/ritchiecarroll/gorilla-websocket-cs'
+        Upstream          = 'The Gorilla WebSocket Authors'
+        UpstreamPublishes = $false
+        LicenseSpdx       = 'BSD-2-Clause'
+        ExcludePackage    = @()
+        ConversionReadme  = ''
+        Kit               = 'claude/c2-nugetgo-new-gorilla-websocket'
+        Expect            = @{ 'github.com/gorilla/websocket' = @(57, 0) }
+    }
 }
