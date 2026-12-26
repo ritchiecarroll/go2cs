@@ -1,11 +1,10 @@
 # PIN session S1: sign and push the nine nugetgo packages built on go.* 1.26.12.1 (runbook section 4)
 
-> **TEMPLATE (C2, 2026-12-23), for the nugetgo wave against go.* 1.26.12.1 (COORD, 2026-12-23; it follows `docs/PLAN-nugetgo-wave-1-26-10-4.md`).** It is not pasted as
-> it stands. On release day C2 fills its placeholders, all in block 1: `<<SIGNER_SHA>>`, the full SHA of the master
-> commit whose `src/sign-nupkgs.ps1` signs and whose `src/_nugetpush.ps1` pushes; and each kit's full commit on its
-> `claude/c2-nugetgo-1261201-<name>` ref, the one COORD ruled green: hashset `<<KIT_SHA_HASHSET>>`, uuid `<<KIT_SHA_UUID>>`, jwt `<<KIT_SHA_JWT>>`, xsync `<<KIT_SHA_XSYNC>>`, pflag `<<KIT_SHA_PFLAG>>`, mousetrap `<<KIT_SHA_MOUSETRAP>>`, timefmt `<<KIT_SHA_TIMEFMT>>`, cobra `<<KIT_SHA_COBRA>>`, gojq `<<KIT_SHA_GOJQ>>`. C2 then re-runs
-> `Test-SheetPaste.ps1` on the filled copy and posts it to COORD. Block 1 refuses while any placeholder is left, and
-> refuses a kit ref that has moved since the ruling.
+> **FILLED (C2, 2026-12-26), for the nugetgo wave against go.* 1.26.12.1 (COORD, 2026-12-23; it follows `docs/PLAN-nugetgo-wave-1-26-10-4.md`).**
+> The signer is the record commit of the release, `a2444c05cebf5dae77ee75b2a5904d65fea2784f`, whose `src/sign-nupkgs.ps1` signs and whose
+> `src/_nugetpush.ps1` pushes. Each kit is pinned to its full commit on its `claude/c2-nugetgo-1261201-<name>` ref.
+> `Test-SheetPaste.ps1` has read this copy. Block 1 refuses a kit ref that has moved since. **It waits for COORD's ruling
+> on the kits and COORD's word to start.**
 
 It is one owner sheet for one `dotnet nuget sign` process (one PIN) over the whole wave of nine packages, pushed in the order below.
 Nothing is edited at the table. It follows the 1.26.11.1 wave's S1 sheet block for block. What changes: cobra,
@@ -103,21 +102,21 @@ This block uses only Windows PowerShell 5.1 syntax, so it runs (and refuses) in 
     if ((dotnet --version) -notlike '10.*') { throw 'dotnet is not .NET 10: check DOTNET_ROOT' }
 
     $Release = '1.26.12.1'
-    $Signer  = '<<SIGNER_SHA>>'
+    $Signer  = 'a2444c05cebf5dae77ee75b2a5904d65fea2784f'
     if ($Signer -like '*<<*' -or $Signer -notmatch '^[0-9a-f]{40}$') { throw 'this sheet is the TEMPLATE: the signer SHA is not filled in. Ask COORD for the filled copy.' }
     $Org     = 'https://api.nuget.org/v3/index.json'
     $Pub     = Join-Path ([IO.Path]::GetTempPath()) 'nugetgo-1261201-s1'
     # In push order. PV is Base, plus ".Rev" when Rev is not 0 (B3). Requires: the kits this one depends on.
     $Kits = @(
-        [ordered]@{ Name = 'hashset';   Base = '1.0.0';   Rev = '7'; Id = 'nugetgo.github.com.ritchiecarroll.hashset';    CsRepo = 'ritchiecarroll/hashset-cs';     Sha = '<<KIT_SHA_HASHSET>>';     Requires = @() }
-        [ordered]@{ Name = 'jwt';       Base = '5.3.1';   Rev = '5'; Id = 'nugetgo.github.com.golang-jwt.jwt.v5';         CsRepo = 'ritchiecarroll/jwt-cs';         Sha = '<<KIT_SHA_JWT>>';         Requires = @() }
-        [ordered]@{ Name = 'xsync';     Base = '0.19.0';  Rev = '5'; Id = 'nugetgo.golang.org.x.sync';                    CsRepo = 'ritchiecarroll/sync-cs';        Sha = '<<KIT_SHA_XSYNC>>';       Requires = @() }
-        [ordered]@{ Name = 'pflag';     Base = '1.0.9';   Rev = '5'; Id = 'nugetgo.github.com.spf13.pflag';               CsRepo = 'ritchiecarroll/pflag-cs';       Sha = '<<KIT_SHA_PFLAG>>';       Requires = @() }
-        [ordered]@{ Name = 'uuid';      Base = '1.6.0';   Rev = '5'; Id = 'nugetgo.github.com.google.uuid';               CsRepo = 'ritchiecarroll/uuid-cs';        Sha = '<<KIT_SHA_UUID>>';        Requires = @() }
-        [ordered]@{ Name = 'mousetrap'; Base = '1.1.0';   Rev = '4'; Id = 'nugetgo.github.com.inconshreveable.mousetrap'; CsRepo = 'ritchiecarroll/mousetrap-cs';   Sha = '<<KIT_SHA_MOUSETRAP>>';   Requires = @() }
-        [ordered]@{ Name = 'timefmt';   Base = '0.1.8';   Rev = '2'; Id = 'nugetgo.github.com.itchyny.timefmt-go';        CsRepo = 'ritchiecarroll/timefmt-go-cs';  Sha = '<<KIT_SHA_TIMEFMT>>';     Requires = @() }
-        [ordered]@{ Name = 'cobra';     Base = '1.10.2';  Rev = '4'; Id = 'nugetgo.github.com.spf13.cobra';               CsRepo = 'ritchiecarroll/cobra-cs';       Sha = '<<KIT_SHA_COBRA>>';       Requires = @('pflag', 'mousetrap') }
-        [ordered]@{ Name = 'gojq';      Base = '0.12.19'; Rev = '2'; Id = 'nugetgo.github.com.itchyny.gojq';              CsRepo = 'ritchiecarroll/gojq-cs';        Sha = '<<KIT_SHA_GOJQ>>';        Requires = @('timefmt') }
+        [ordered]@{ Name = 'hashset';   Base = '1.0.0';   Rev = '7'; Id = 'nugetgo.github.com.ritchiecarroll.hashset';    CsRepo = 'ritchiecarroll/hashset-cs';     Sha = 'c6d21b3b7033030ebc48c396bb59c508fa150e1a';     Requires = @() }
+        [ordered]@{ Name = 'jwt';       Base = '5.3.1';   Rev = '5'; Id = 'nugetgo.github.com.golang-jwt.jwt.v5';         CsRepo = 'ritchiecarroll/jwt-cs';         Sha = 'a3e874f1bfd562f9578485ea983bf44c65047b3f';         Requires = @() }
+        [ordered]@{ Name = 'xsync';     Base = '0.19.0';  Rev = '5'; Id = 'nugetgo.golang.org.x.sync';                    CsRepo = 'ritchiecarroll/sync-cs';        Sha = 'f1b86016b5b60cfbd5bddaac9c4e23bc1cfb0537';       Requires = @() }
+        [ordered]@{ Name = 'pflag';     Base = '1.0.9';   Rev = '5'; Id = 'nugetgo.github.com.spf13.pflag';               CsRepo = 'ritchiecarroll/pflag-cs';       Sha = '6e8fdd07eb077eac643db9ba0b4514b699aaf755';       Requires = @() }
+        [ordered]@{ Name = 'uuid';      Base = '1.6.0';   Rev = '5'; Id = 'nugetgo.github.com.google.uuid';               CsRepo = 'ritchiecarroll/uuid-cs';        Sha = '239e24d814dfda2ded1bfc031419dbdadc38a179';        Requires = @() }
+        [ordered]@{ Name = 'mousetrap'; Base = '1.1.0';   Rev = '4'; Id = 'nugetgo.github.com.inconshreveable.mousetrap'; CsRepo = 'ritchiecarroll/mousetrap-cs';   Sha = 'af4aedb07ed3954b153fb8b4a1ed1cf3cc5a3145';   Requires = @() }
+        [ordered]@{ Name = 'timefmt';   Base = '0.1.8';   Rev = '2'; Id = 'nugetgo.github.com.itchyny.timefmt-go';        CsRepo = 'ritchiecarroll/timefmt-go-cs';  Sha = '0d8d2c77996dd22c52ae9d653c8310ff856be93a';     Requires = @() }
+        [ordered]@{ Name = 'cobra';     Base = '1.10.2';  Rev = '4'; Id = 'nugetgo.github.com.spf13.cobra';               CsRepo = 'ritchiecarroll/cobra-cs';       Sha = '9b4907efc4b1c15511f2d3545a92cd24145e0343';       Requires = @('pflag', 'mousetrap') }
+        [ordered]@{ Name = 'gojq';      Base = '0.12.19'; Rev = '2'; Id = 'nugetgo.github.com.itchyny.gojq';              CsRepo = 'ritchiecarroll/gojq-cs';        Sha = '21b41385a430b9a9150fc34d88ed5169d3a4bda5';        Requires = @('timefmt') }
     )
     foreach ($k in $Kits) {
         $k.PV  = if ([int]$k.Rev) { "$($k.Base).$($k.Rev)" } else { $k.Base }
