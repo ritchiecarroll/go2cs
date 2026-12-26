@@ -14,6 +14,10 @@ partial struct Row {
     public nint N;
 }
 
+partial struct Two<T> {
+    public T A, B;
+}
+
 partial struct Pair /*[2]nint*/;
 
 internal static void set<T>(ref T p, T v) { assign(ref p, v); }
@@ -171,6 +175,59 @@ internal static (map<nint, T>, any, T) kept<T>(ref T p, T v) {
     return (m, i, l);
 }
 
+internal static (ж<Two<T>>, ж<Two<T>>) afterCall<T>(T x, T y) {
+    x = x.ΔCopy();
+    y = y.ΔCopy();
+
+    var (first, second) = (Ꮡ(new Two<T>(y.ΔCopy(), y.ΔCopy())), Ꮡ(new Two<T>(y.ΔCopy(), y.ΔCopy())));
+    ref var p = ref heap<ж<Two<T>>>(first, out var Ꮡp);
+    var secondʗ1 = second;
+    [GoFunc("afterCall[...].func1")] (T, T) f() {
+        Ꮡp.ValueSlot = secondʗ1;
+        return (x.ΔCopy(), y.ΔCopy());
+    }
+    var (ᴛ1, ᴛ2) = f();
+    ref var pᴛ1 = ref p.A;
+    ref var pᴛ3 = ref p.B;
+    (var pᴛ2, var pᴛ4) = (ᴛ1, ᴛ2);
+    assign(ref pᴛ1, pᴛ2);
+    assign(ref pᴛ3, pᴛ4);
+    return (first, second);
+}
+
+internal static nint elementAfterCall<T>(slice<T> s, T x) {
+    x = x.ΔCopy();
+
+    nint i = 0;
+    [GoFunc("elementAfterCall[...].func1")] (T, nint) f() {
+        i++;
+        return (x.ΔCopy(), i);
+    }
+    var (ᴛ3, ᴛ4) = f();
+    ref var sᴛ1 = ref s[i];
+    (var sᴛ2, i) = (ᴛ3, ᴛ4);
+    assign(ref sᴛ1, sᴛ2);
+    return i;
+}
+
+internal static (Row first, Row second) fieldAfterCall(/*[2]*/ array<nint> v) {
+    ref var first = ref heap(new Row(), out var Ꮡfirst);
+    ref var second = ref heap(new Row(), out var Ꮡsecond);
+    v = v.Clone();
+
+    ref var p = ref heap<ж<Row>>(Ꮡfirst, out var Ꮡp);
+    var vʗ1 = v;
+    [GoFunc("fieldAfterCall.func1")] [return: GoSigDims("func()([2],)")] (array<nint>, nint) f() {
+        Ꮡp.ValueSlot = Ꮡsecond;
+        return (vʗ1.Clone(), 3);
+    }
+    var (ᴛ5, ᴛ6) = f();
+    ref var pᴛ1 = ref p.K;
+    (var pᴛ2, p.N) = (ᴛ5, ᴛ6);
+    pᴛ1.Assign(pᴛ2);
+    return (first.ΔClone(), second.ΔClone());
+}
+
 internal static void main() {
     ref var a = ref heap<array<nint>>(out var Ꮡa);
     a = array<nint>([1, 2]);
@@ -280,6 +337,13 @@ internal static void main() {
     sortBy(words, [GoFunc("main.func4")] (@string xΔ2, @string y) => xΔ2 < y);
     exchange(ref one, ref two);
     fmt.Println("no array:", words, one, two);
+
+    var (t1, t2) = afterCall(array<nint>([1, 2]), array<nint>([3, 4]));
+    var rows = GoReflect.WithElemDims(new slice<array<nint>>(2, () => new(2)), 2);
+    var rowsv = rows[1][..];
+    nint at = elementAfterCall(rows, array<nint>([5, 6]));
+    var (f1, f2) = fieldAfterCall(array<nint>([7, 8]));
+    fmt.Println("after the call:", t1.Value, t2.Value, rows.OrTypedNil(2L), rowsv, at, f1, f2);
 }
 
 } // end main_package

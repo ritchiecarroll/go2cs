@@ -1756,6 +1756,31 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 		// the right side, so the targets' operands are read after the call and ahead of every store (see tupleConverted
 		// below).
 		tupleElementConversions := map[int]func(string) string{}
+
+		// The locations of the targets an in-place store names, each taken as a `ref` local or a box. They are written
+		// ahead of the right side, except where the results are taken first (resultsComeFirst): Go reads `p` in `p.a, p.b =
+		// f()` after the call, so they follow it there. A target that still holds a call of its own keeps its place.
+		var lateTargets *strings.Builder
+
+		if resultsComeFirst && !slices.ContainsFunc(lhsExprs, v.exprHasCallOrReceive) {
+			lateTargets = &strings.Builder{}
+		}
+
+		writeTargetLocation := func(declaration string) {
+			if lateTargets != nil {
+				lateTargets.WriteString(v.indent(v.indentLevel) + declaration + v.newline)
+				return
+			}
+
+			// The hoist buffer replaces the statement's own leading newline (see its flush below), so the first entry opens
+			// with one and every entry ends with one: consecutive locations stay adjacent.
+			if v.hoistedDecls.Len() == 0 {
+				v.hoistedDecls.WriteString(v.newline)
+			}
+
+			v.hoistedDecls.WriteString(v.indent(v.indentLevel) + declaration + v.newline)
+		}
+
 		tupleOfVariables := v.onlyVariables(lhsExprs)
 
 		// Go's partial redeclaration `a, b := f()` reuses any already-declared LHS variable and
@@ -2000,7 +2025,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 			// A tuple operand that takes the in-place copy (P5's C5) becomes a temporary in the deconstruction, and its
 			// Assign follows the statement, left to right. Go evaluates the left side's index and pointer operands before
 			// any assignment, so a location that is not a plain identifier is taken first, as a `ref` local (or, for a
-			// box's own Assign, the box), ahead of the right side.
+			// box's own Assign, the box): see writeTargetLocation.
 			tupleTemp, tupleTempType := "", "var"
 
 			if lhsLen > 1 && tupleInPlaceOK && v.valueAssignInPlace(assignStmt, lhs) {
@@ -2011,16 +2036,10 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 				if _, isIdent := ast.Unparen(lhs).(*ast.Ident); !isIdent {
 					captured := v.getTempVarName(root)
 
-					// The hoist buffer replaces the statement's own leading newline (see its flush below), so the
-					// first entry opens with one and every entry ends with one: consecutive captures stay adjacent.
-					if v.hoistedDecls.Len() == 0 {
-						v.hoistedDecls.WriteString(v.newline)
-					}
-
 					if target != lhsExpr {
-						v.hoistedDecls.WriteString(fmt.Sprintf("%svar %s = %s;%s", v.indent(v.indentLevel), captured, target, v.newline))
+						writeTargetLocation(fmt.Sprintf("var %s = %s;", captured, target))
 					} else {
-						v.hoistedDecls.WriteString(fmt.Sprintf("%sref var %s = ref %s;%s", v.indent(v.indentLevel), captured, target, v.newline))
+						writeTargetLocation(fmt.Sprintf("ref var %s = ref %s;", captured, target))
 					}
 
 					target = captured
@@ -2051,11 +2070,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 						typeArg = v.headerStoreTypeArg(v.info.TypeOf(lhs), tuple.At(i).Type())
 					}
 
-					if v.hoistedDecls.Len() == 0 {
-						v.hoistedDecls.WriteString(v.newline)
-					}
-
-					v.hoistedDecls.WriteString(fmt.Sprintf("%svar %s = %s;%s", v.indent(v.indentLevel), captured, box, v.newline))
+					writeTargetLocation(fmt.Sprintf("var %s = %s;", captured, box))
 
 					tupleTemp = v.getTempVarName(valueAssignTempRoot(lhs))
 					tupleInPlaceAssigns = append(tupleInPlaceAssigns, fmt.Sprintf("%s.%s%s(%s, %s)", headerStoreClass, headerStoreMethod(v.info.TypeOf(lhs)), typeArg, captured, tupleTemp))
@@ -2213,6 +2228,10 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 						v.hoistedDecls.WriteString(v.indent(v.indentLevel))
 						v.hoistedDecls.WriteString(fmt.Sprintf("var (%s) = %s;", strings.Join(tempNames, ", "), callExpr))
 						v.hoistedDecls.WriteString(v.newline)
+
+						if lateTargets != nil {
+							v.hoistedDecls.WriteString(lateTargets.String())
+						}
 					}
 
 					result.WriteRune('(')

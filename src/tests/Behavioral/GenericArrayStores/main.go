@@ -15,6 +15,8 @@ type Row struct {
 	N int
 }
 
+type Two[T any] struct{ A, B T }
+
 type Pair [2]int
 
 func set[T any](p *T, v T)           { *p = v }
@@ -135,6 +137,29 @@ func kept[T any](p *T, v T) (map[int]T, any, T) {
 	return m, i, l
 }
 
+// The call replaces what the left side reads: Go finds the targets after it.
+func afterCall[T any](x, y T) (*Two[T], *Two[T]) {
+	first, second := &Two[T]{y, y}, &Two[T]{y, y}
+	p := first
+	f := func() (T, T) { p = second; return x, y }
+	p.A, p.B = f()
+	return first, second
+}
+
+func elementAfterCall[T any](s []T, x T) int {
+	i := 0
+	f := func() (T, int) { i++; return x, i }
+	s[i], i = f()
+	return i
+}
+
+func fieldAfterCall(v [2]int) (first, second Row) {
+	p := &first
+	f := func() ([2]int, int) { p = &second; return v, 3 }
+	p.K, p.N = f()
+	return
+}
+
 func main() {
 	a, b, c := [2]int{1, 2}, [2]int{3, 4}, [2]int{5, 6}
 	av, bv, cv, ae := a[:], b[:], c[:], &a[1]
@@ -231,4 +256,11 @@ func main() {
 	sortBy(words, func(x, y string) bool { return x < y })
 	exchange(&one, &two)
 	fmt.Println("no array:", words, one, two)
+
+	t1, t2 := afterCall([2]int{1, 2}, [2]int{3, 4})
+	rows := make([][2]int, 2)
+	rowsv := rows[1][:]
+	at := elementAfterCall(rows, [2]int{5, 6})
+	f1, f2 := fieldAfterCall([2]int{7, 8})
+	fmt.Println("after the call:", *t1, *t2, rows, rowsv, at, f1, f2)
 }

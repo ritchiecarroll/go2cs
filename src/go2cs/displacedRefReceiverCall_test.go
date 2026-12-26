@@ -51,7 +51,7 @@ import (
 
 // refReceiverCallSource is the fixture for all three arms — one conversion, three receiver KINDS.
 //
-//   - `assign` is the displaced callee. Its body takes no field address, does not return, reassign,
+//   - `place` is the displaced callee. Its body takes no field address, does not return, reassign,
 //     close over or pass on its receiver, and defers nothing, so the capture-mode pass leaves it a
 //     plain `[GoRecv] this ref seq` primary — the shape reflect's regAssign has.
 //   - `add` calls it on ITS OWN `ref` receiver: the defect's shape, no box in scope.
@@ -67,7 +67,7 @@ type seq struct {
 	total int
 }
 
-func (s *seq) assign(n int) bool {
+func (s *seq) place(n int) bool {
 	if n <= 0 {
 		return false
 	}
@@ -77,7 +77,7 @@ func (s *seq) assign(n int) bool {
 
 func (s *seq) add(n int) bool {
 	s.steps = append(s.steps, n)
-	if !s.assign(n) {
+	if !s.place(n) {
 		s.total = 0
 		return false
 	}
@@ -87,11 +87,11 @@ func (s *seq) add(n int) bool {
 func (s *seq) addBoxed(n int) bool {
 	p := &s.total
 	*p += n
-	return s.assign(n)
+	return s.place(n)
 }
 
 func addViaParam(p *seq, n int) bool {
-	return p.assign(n)
+	return p.place(n)
 }
 
 func main() {
@@ -103,14 +103,14 @@ func main() {
 }
 `
 
-// callReceiverToken returns the WHOLE receiver token of the line's `.assign(` call. It reads
+// callReceiverToken returns the WHOLE receiver token of the line's `.place(` call. It reads
 // backwards in RUNES over the identifier characters — `Ꮡ` is a Cherokee letter, three bytes in
 // UTF-8, so a byte-wise scan would split it — and the comparison is against the whole token rather
-// than a `strings.Contains`: `Ꮡs.assign(` CONTAINS `s.assign(`, so a substring reject over these
+// than a `strings.Contains`: `Ꮡs.place(` CONTAINS `s.place(`, so a substring reject over these
 // glyph-prefixed names over-matches by construction and would pass on the very emission it exists
 // to refuse.
 func callReceiverToken(line string) (string, bool) {
-	index := strings.Index(line, ".assign(")
+	index := strings.Index(line, ".place(")
 
 	if index < 0 {
 		return "", false
@@ -132,7 +132,7 @@ func callReceiverToken(line string) (string, bool) {
 	return string(prefix[start:]), true
 }
 
-// requireCallForm asserts the first `assign` call emitted at or after `enclosing`'s declaration
+// requireCallForm asserts the first `place` call emitted at or after `enclosing`'s declaration
 // spells its receiver exactly `wantRecv`. Each of the fixture's three callers holds exactly one
 // such call and they are emitted in source order, so the first hit after a declaration is that
 // declaration's own.
@@ -158,7 +158,7 @@ func requireCallForm(t *testing.T, lines []string, enclosing string, wantRecv st
 	t.Fatalf("%s emitted no call to the displaced callee:\n%s", enclosing, strings.Join(lines, "\n"))
 }
 
-// TestDisplacedRefReceiverCallKeepsRefForm is the witness: with `seq.assign` displaced, the caller
+// TestDisplacedRefReceiverCallKeepsRefForm is the witness: with `seq.place` displaced, the caller
 // whose own receiver is a `[GoRecv] ref` primary must keep the bare receiver, and the two callers
 // that DO hold a box must keep the box form.
 func TestDisplacedRefReceiverCallKeepsRefForm(t *testing.T) {
@@ -167,13 +167,13 @@ func TestDisplacedRefReceiverCallKeepsRefForm(t *testing.T) {
 		t.Skip("integration test: loads the fixture package via go/packages")
 	}
 
-	displacedFixture(t, "example.com/app", "seq.assign")
+	displacedFixture(t, "example.com/app", "seq.place")
 
 	lines := convertWithComments(t, refReceiverCallSource)
 
 	// The registration displaced the body — without this the test would be asserting against the
 	// ordinary converted path and could not fail for the reason it exists.
-	findCommentLine(t, lines, "func assign is hand-converted")
+	findCommentLine(t, lines, "func place is hand-converted")
 
 	// The defect: no `Ꮡs` is declared in a `[GoRecv] this ref seq` body.
 	requireCallForm(t, lines, "add(", "s")
@@ -200,6 +200,6 @@ func TestRefReceiverCallKeepsRefFormWithoutDisplacement(t *testing.T) {
 
 	lines := convertWithComments(t, refReceiverCallSource)
 
-	requireAbsent(t, lines, "func assign is hand-converted")
+	requireAbsent(t, lines, "func place is hand-converted")
 	requireCallForm(t, lines, "add(", "s")
 }

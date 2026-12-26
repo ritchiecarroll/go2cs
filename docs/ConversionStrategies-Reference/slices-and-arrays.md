@@ -810,7 +810,7 @@ generic struct. A store of such a value copies in place wherever code outside th
 pointer, a slice element, a field behind either, or a local whose address was taken (`valueAssignMethodAt`,
 `storeReachesOutside`). The caller may hold a slice of that array from before the call:
 
-<!-- source: src/tests/Behavioral/GenericArrayStores/main.cs.target:19-21 -->
+<!-- source: src/tests/Behavioral/GenericArrayStores/main.cs.target:23-25 -->
 ```csharp
 internal static void set<T>(ref T p, T v) { assign(ref p, v); }
 internal static void exchange<T>(ref T p, ref T q) { swap(ref p, ref q); }
