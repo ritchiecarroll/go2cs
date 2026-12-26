@@ -29,21 +29,40 @@ This is not the commit of 1.26.12.1 (`41428c7ddc`). The programs were not run ag
 12 more of the 458 `// run` programs are for other platforms. `issue19658` ran alone: Go took 34 s, over the runner's
 limit of that day, and go2cs 43 s.
 
-## The 31 that are not Go's
+## The 31 that are not Go's, by cause
 
-[`results.tsv`](data/fixedbugs-conformance/results.tsv) has the reason for each, in one of three classes:
+**What .NET decides, 13 programs.** go2cs does not promise these, and no cure is planned.
 
-- **`out`, 13 programs.** They watch what .NET decides and go2cs does not promise: when an object is collected, how many
-  allocations a call makes, or the address of code. No cure is planned.
-- **`known`, 7 programs.** A [Known issue](../KnownIssues.md) covers it, and the file gives the
-  number of its GitHub issue.
-- **`open`, 11 programs.** The Known issues page has no entry for it by its headings. The four lines are near *In optimized
-  code, `runtime.Caller` can report an earlier line of the calling function*; that they have its cause is not measured:
-  - the line a trace reports (`issue4562`, `issue22083`, `issue29504`, `issue34123`) and the `+0x` offset that
-    `runtime.Stack` leaves out (`issue27201`);
-  - the text of a panic that comes as in Go (`issue29190`, `issue30116u`);
-  - constants with an exponent of hundreds of millions (`issue11326b`), 100 nested slices (`issue29264`,
-    `issue29312`) and a call of `testing.Main` (`issue56990`).
+| Cause | Programs |
+|:--|--:|
+| Waits for a finalizer, or watches when it runs | 6 |
+| Counts allocations or measures the heap | 4 |
+| Keeps an object alive through a `uintptr` | 2 |
+| Reads a function's code address through `unsafe` | 1 |
+
+**A [Known issue](../KnownIssues.md), 7 programs.**
+
+| Cause | Programs |
+|:--|--:|
+| An assignment that panics part way leaves other values than Go (issue 76) | 3 |
+| `runtime.Caller` does not follow a `//line` comment that names another file (issue 54) | 2 |
+| Two unnamed structs that embed local aliases of one name are one type (issue 48) | 1 |
+| A func type in a constraint is refused (issue 141) | 1 |
+
+**Open, 11 programs.** The Known issues page has no entry for them by its headings.
+
+| Cause | Programs |
+|:--|--:|
+| A trace reports another line than Go | 4 |
+| 100 nested slices: the C# compiler does not come back | 2 |
+| The text of a panic that comes as in Go: an `append` past the largest length, a `uint64` bound past 2^63 | 2 |
+| `runtime.Stack` leaves out the `+0x` offset after the line | 1 |
+| Constants with an exponent of hundreds of millions do not convert | 1 |
+| A call of `testing.Main` does not build | 1 |
+
+The four lines are near the entry *In optimized code, `runtime.Caller` can report an earlier line of the calling function*;
+that they have its cause is not measured. [`results.tsv`](data/fixedbugs-conformance/results.tsv) names the program behind
+each number.
 
 ## What the first run found
 
