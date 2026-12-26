@@ -110,11 +110,21 @@ internal static void main() {
     var evalᴛ2 = val((p.f is {} fnᴛ11 ? new Func<nint>(fnᴛ11) : null));
     fmt.Println(s.next.n, evalᴛ1, evalᴛ2);
 
-    (f[at("a", 2)], i) = fn(9) is var (ᴛ11, ᴛ12) ? ((ᴛ11 is {} fnᴛ12 ? new F(fnᴛ12) : null), ᴛ12) : default;
+    var evalᴛ3 = at("a", 2);
+
+    var (ᴛ11, ᴛ12) = fn(9);
+    (f[evalᴛ3], i) = ((ᴛ11 is {} fnᴛ12 ? new F(fnᴛ12) : null), ᴛ12);
     fmt.Println(vals(f), i);
-    (get(s).f, i) = fn(10) is var (ᴛ13, ᴛ14) ? ((ᴛ13 is {} fnᴛ13 ? new F(fnᴛ13) : null), ᴛ14) : default;
+    var evalᴛ4 = get(s);
+
+    var (ᴛ13, ᴛ14) = fn(10);
+    (evalᴛ4.f, i) = ((ᴛ13 is {} fnᴛ13 ? new F(fnᴛ13) : null), ᴛ14);
     fmt.Println(val((s.f is {} fnᴛ14 ? new Func<nint>(fnᴛ14) : null)));
-    (m[at("b", 2)], m[at("c", 3)]) = pair() is var (ᴛ15, ᴛ16) ? ((ᴛ15 is {} fnᴛ15 ? new F(fnᴛ15) : null), (ᴛ16 is {} fnᴛ16 ? new F(fnᴛ16) : null)) : default;
+    var evalᴛ5 = at("b", 2);
+    var evalᴛ6 = at("c", 3);
+
+    var (ᴛ15, ᴛ16) = pair();
+    (m[evalᴛ5], m[evalᴛ6]) = ((ᴛ15 is {} fnᴛ15 ? new F(fnᴛ15) : null), (ᴛ16 is {} fnᴛ16 ? new F(fnᴛ16) : null));
     fmt.Println(val(((m[2]) is {} fnᴛ17 ? new Func<nint>(fnᴛ17) : null)), val(((m[3]) is {} fnᴛ18 ? new Func<nint>(fnᴛ18) : null)));
 
     var (ᴛ17, ᴛ18) = fn(11);
@@ -124,9 +134,9 @@ internal static void main() {
     var old = held;
     var (ᴛ19, ᴛ20) = replace(12);
     (held.f, held.n) = ((ᴛ19 is {} fnᴛ21 ? new F(fnᴛ21) : null), ᴛ20);
-    var evalᴛ3 = val((held.f is {} fnᴛ22 ? new Func<nint>(fnᴛ22) : null));
-    var evalᴛ4 = val((old.f is {} fnᴛ23 ? new Func<nint>(fnᴛ23) : null));
-    fmt.Println(evalᴛ3, held.n, evalᴛ4, old.n);
+    var evalᴛ7 = val((held.f is {} fnᴛ22 ? new Func<nint>(fnᴛ22) : null));
+    var evalᴛ8 = val((old.f is {} fnᴛ23 ? new Func<nint>(fnᴛ23) : null));
+    fmt.Println(evalᴛ7, held.n, evalᴛ8, old.n);
     var (ᴛ21, ᴛ22) = replaceBoth();
     (held.f, held.next.f) = ((ᴛ21 is {} fnᴛ24 ? new F(fnᴛ24) : null), (ᴛ22 is {} fnᴛ25 ? new F(fnᴛ25) : null));
     fmt.Println(val((held.f is {} fnᴛ26 ? new Func<nint>(fnᴛ26) : null)), val((held.next.f is {} fnᴛ27 ? new Func<nint>(fnᴛ27) : null)), val((old.f is {} fnᴛ28 ? new Func<nint>(fnᴛ28) : null)));
@@ -225,7 +235,11 @@ internal static void main() {
         break;
     }}
 
-    (strs[fmt.Sprint(at("d", 1))], i) = named(27) is var (ᴛ64, ᴛ65) ? (new stringerжStringer(ᴛ64), ᴛ65) : default;
+    var evalᴛ9 = at("d", 1);
+    var evalᴛ10 = fmt.Sprint(evalᴛ9);
+
+    var (ᴛ64, ᴛ65) = named(27);
+    (strs[evalᴛ10], i) = (new stringerжStringer(ᴛ64), ᴛ65);
     fmt.Println(strs["1"], i);
     var fʗ2 = f;
     func([GoFunc("main.func11")] () => { GoFrame ᒐ = default; try {
@@ -237,6 +251,7 @@ internal static void main() {
             fmt.Println(vals(fʗ3));
         }, ref ᒐ);
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
+    targetCalls();
 }
 
 internal static (Func<nint>, nint) def3(nint i) { return ([GoFunc("def3.func1")] () => 30 + i, i + 1); }

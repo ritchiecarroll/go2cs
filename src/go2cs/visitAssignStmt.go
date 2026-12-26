@@ -91,6 +91,79 @@ func (v *Visitor) appendNilArrayDimsContext(base []ExprContext, rhs ast.Expr, lh
 	return v.appendNilArrayDimsTypeContext(base, rhs, v.getExprType(lhs))
 }
 
+// onlyVariables reports whether every target of an assignment is a plain variable, which holds no operand to read.
+func (v *Visitor) onlyVariables(targets []ast.Expr) bool {
+	return !slices.ContainsFunc(targets, func(target ast.Expr) bool {
+		_, isIdent := ast.Unparen(target).(*ast.Ident)
+		return !isIdent
+	})
+}
+
+// tupleResultsComeFirst reports whether the results of a multi-value expression are taken into temporaries ahead of an
+// assignment to more than plain variables. A target that reads an operand the right side can write asks for it, `p.a,
+// p.b = f()` with a p that f replaces: Go reads it after the call. So does an element that converts: an interface target
+// that takes an adapter, or one that takes a func of another type, a type parameter's core type or a channel that gains
+// a direction.
+func (v *Visitor) tupleResultsComeFirst(targets, values []ast.Expr) bool {
+	if len(targets) < 2 || len(values) != 1 {
+		return false
+	}
+
+	tuple, ok := v.info.TypeOf(values[0]).(*types.Tuple)
+
+	if !ok || tuple.Len() != len(targets) {
+		return false
+	}
+
+	right := ast.Unparen(values[0])
+	_, runs := right.(*ast.CallExpr)
+
+	if receive, isUnary := right.(*ast.UnaryExpr); isUnary && receive.Op == token.ARROW {
+		runs = true
+	}
+
+	if runs {
+		walk := &operandOrderWalk{v: v}
+
+		for _, target := range targets {
+			walk.walkStore(target)
+		}
+
+		// A read inside a target's own call runs with that call.
+		if slices.ContainsFunc(walk.events, func(event operandOrderEvent) bool {
+			return event.kind == operandOrderRead && len(event.ancestors) == 0
+		}) {
+			return true
+		}
+	}
+
+	if v.onlyVariables(targets) {
+		return false
+	}
+
+	for i, target := range targets {
+		declared, actual := v.info.TypeOf(target), tuple.At(i).Type()
+
+		if declared == nil || types.Identical(declared, actual) {
+			continue
+		}
+
+		if isIface, isEmpty := isInterface(declared); isIface {
+			if !isEmpty && v.tupleElementNeedsInterfaceConversion(declared, actual) {
+				return true
+			}
+
+			continue
+		}
+
+		if _, isFunc := v.funcConversion(target, declared, nil, actual); isFunc || v.convertedTupleElement(declared, actual, "x") != "" {
+			return true
+		}
+	}
+
+	return false
+}
+
 func (v *Visitor) cloneValueCopy(lhs ast.Expr, rhs ast.Expr, rhsExpr string) string {
 	if lhs != nil {
 		if ident := getIdentifier(lhs); ident != nil && ident.Name == "_" {
@@ -848,6 +921,8 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 		}
 	}
 
+	resultsComeFirst := false
+
 	// Go reads the statement's operands, its left side's included, after its calls (operandOrder.go).
 	if lhsLen == rhsLen {
 		var stores []ast.Expr
@@ -864,12 +939,17 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 	} else {
 		// A comma-ok form orders the calls of its operands as a single-value read does, and a multi-value call
 		// (`a, b = f(x, g())`) its arguments. An assignment's left side is ordered with them, as the arm above orders it
-		// (`arr[li()], ok = m[f(g())]` runs li first), but it is still evaluated before the multi-value call itself (a
-		// named limit).
+		// (`arr[li()], ok = m[f(g())]` runs li first).
 		var stores []ast.Expr
 
 		if assignStmt.Tok != token.DEFINE {
 			stores = lhsExprs
+		}
+
+		// Where the results are taken ahead of the assignment, every call of the targets moves ahead of the right side too
+		// (tupleConverted, below).
+		if resultsComeFirst = v.tupleResultsComeFirst(stores, rhsExprs); resultsComeFirst {
+			v.operandOrderAhead = stores[lhsLen-1].End()
 		}
 
 		endOperandOrder := v.beginOperandOrder(stores, false, v.tupleOperands(lhsLen, rhsExprs)...)
@@ -1631,9 +1711,11 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 		tupleInPlaceOK := v.hoistedDecls != nil && (tupleStatementPos || format.forInit || v.inForPost)
 		var tupleInPlaceAssigns []string
 
-		// The conversions of tuple elements whose target is not a plain variable, by element: they are applied within the
-		// right side, so the target's operands are evaluated ahead of every store (see tupleConverted below).
+		// The conversions of tuple elements, by element, where a target is not a plain variable: they are applied within
+		// the right side, so the targets' operands are read after the call and ahead of every store (see tupleConverted
+		// below).
 		tupleElementConversions := map[int]func(string) string{}
+		tupleOfVariables := v.onlyVariables(lhsExprs)
 
 		// Go's partial redeclaration `a, b := f()` reuses any already-declared LHS variable and
 		// declares only the new ones. A single blanket `var` prefix would re-declare the reused
@@ -1951,9 +2033,9 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 			// A tuple element a call delivers as one func type, assigned to an existing variable of another
 			// (`ctx, cancel = context.WithTimeout(…)` with `var cancel func()`): C# tuple deconstruction converts
 			// no delegate, so the element deconstructs into a temporary and is assigned, converted, after the
-			// statement, as an in-place element is (funcConversion). Go evaluates the operands of an index, a selector or
-			// an indirection on the left before it stores anything (`fs[i], i = next()`), so such a target stays in the
-			// tuple, and its element converts on the right (tupleElementConversions, below).
+			// statement, as an in-place element is (funcConversion). Go reads the operands of an index, a selector or an
+			// indirection on the left after the call and before it stores anything (`fs[i], i = next()`), so a statement
+			// with such a target keeps its targets, and its elements convert on the right (tupleElementConversions).
 			if tupleTemp == "" && lhsLen > 1 && rhsLen == 1 && tupleInPlaceOK {
 				if tuple, ok := v.info.TypeOf(assignStmt.Rhs[0]).(*types.Tuple); ok && i < tuple.Len() {
 					if lhsType := v.info.TypeOf(lhs); lhsType != nil {
@@ -1962,7 +2044,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 						// A type parameter and its core type, and a channel that takes a direction, go the same way (convertedTupleElement).
 						converts := isFunc || v.convertedTupleElement(lhsType, tuple.At(i).Type(), "x") != ""
 
-						if _, isIdent := ast.Unparen(lhs).(*ast.Ident); converts && !isIdent {
+						if converts && !tupleOfVariables {
 							tupleElementConversions[i] = func(element string) string {
 								if isFunc {
 									return v.nilSafeDelegateCopy(targetName, element)
@@ -2049,7 +2131,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 
 		if rhsLen == 1 && lhsLen > 1 && v.hoistedDecls != nil {
 			if tuple, ok := v.getType(rhsExprs[0], false).(*types.Tuple); ok && tuple.Len() == lhsLen {
-				needsConversion := len(tupleElementConversions) > 0
+				needsConversion := resultsComeFirst || len(tupleElementConversions) > 0
 
 				for i := range tuple.Len() {
 					if !lhsTypeIsInterface[i] {
@@ -2088,9 +2170,9 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 					// function's switch temps, which share the spelling (tempNumbering.go).
 					tempNames := v.reserveStatementTemps(lhsLen)
 
-					// The call runs first, then the targets' plain operands are read, then the stores happen, as in Go. A
-					// target that calls something itself (`names[at(i)], n = next()`) runs that call before the right
-					// side's, so there the call stays on the right, after the left side's operands:
+					// The targets' calls run first (they moved ahead, tupleResultsComeFirst), then the right side, then the
+					// targets' plain operands are read, then the stores happen, as in Go. A target whose call could not
+					// move (operandOrderCovers) keeps the right side in the assignment, after the left side's operands:
 					// `(names[at(i)], n) = next() is var (ᴛ1, ᴛ2) ? (…, ᴛ2) : default`. The pattern always matches.
 					inPlace := slices.ContainsFunc(lhsExprs, v.exprHasCallOrReceive)
 

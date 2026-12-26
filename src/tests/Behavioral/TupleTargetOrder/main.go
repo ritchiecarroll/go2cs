@@ -162,6 +162,7 @@ func main() {
 		f[0], f[1] = pair()
 		defer func() { f[0], f[1] = f[1], f[0]; fmt.Println(vals(f)) }()
 	}()
+	targetCalls()
 }
 
 func def3(i int) (func() int, int) { return func() int { return 30 + i }, i + 1 }

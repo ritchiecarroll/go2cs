@@ -201,7 +201,8 @@ internal static void main() { GoFrame ᒐ = default; try {
     (builtin.MapRef(m["x"])["a"], builtin.MapRef(m["x"])["b"]) = (1, 2);
     (builtin.MapRef(m["x"])["a"], builtin.MapRef(m["x"])["b"]) = (m["x"]["b"], m["x"]["a"]);
     error err = default;
-    (builtin.MapRef(m["x"])["t"], err) = two();
+    var (ᴛ1, ᴛ2) = two();
+    (builtin.MapRef(m["x"])["t"], err) = (ᴛ1, ᴛ2);
     fmt.Println(m, err);
     var seen = new map<@string, map<nint, bool>>{["s"] = new map<nint, bool>{}};
     (_, builtin.MapRef(seen["s"])[1]) = m["x"]["a", ꟷ];

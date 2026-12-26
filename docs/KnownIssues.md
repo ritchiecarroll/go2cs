@@ -2159,9 +2159,6 @@ something an earlier operand reads, so most statements match Go
 These forms keep C#'s left-to-right order:
 - a `case` expression of a `switch` (the switch's own tag is covered);
 - a package-level variable's initializer;
-- the left side of an assignment from a call with several results: `p.a, p.b = f()` finds `p` before `f` runs, so where
-  `f` replaces `p` the values go to the old one. Take the results into variables first: `a, b := f()`, then
-  `p.a, p.b = a, b`;
 <!-- 2026-12-02 (P5, the pin census, COORD 20261201T235612Z MUST-FIX 1): retired the bullet "a statement in which a
      call whose several results pass straight into another call, such as `sum(two())`, would have to move, as in
      `x := g + sum(two())`." C2's spread chain (769bb7ecd3, which this branch carries through its merge of H 244f35da59) moves
@@ -8369,3 +8366,19 @@ new one. It then compared the element with itself, and a func that is not nil is
      TestUnstableRestore and TestUnstableNextSnapshot/1 compare a raftpb.Snapshot with its proto.Clone through
      require.Equal. Run on linux with packages 1.26.11.1 and 1.26.12.1-ci.51687992725: false in both, and proto.Equal
      true. Guard: behavioral row DeepEqual, the lines over infoAt and nans, red at 1e78772c53. -->
+
+## <a id="with-go2cs-126121-or-earlier-the-left-side-of-an-assignment-from-a-call-is-read-before-the-call"></a>With go2cs 1.26.12.1 or earlier, the left side of an assignment from a call is read before the call {#with-go2cs-126121-or-earlier-the-left-side-of-an-assignment-from-a-call-is-read-before-the-call}
+
+**Symptom.** An assignment takes several results of one call, and the call changes a variable that the left side reads.
+`p.a, p.b = f()` finds `p` before `f` runs, so where `f` replaces `p` the values go to the old one, and nothing reports it.
+Go stores into the new one. It is the same for an index, a key or a slice that `f` replaces, as in `rows[i], ok = f()`.
+
+**Cause.** Go's compiler runs the call first and reads the other operands after it. A C# tuple assignment reads the operands
+of its left side first.
+
+**Fixed in the release after 1.26.12.1**: where the call can change something the left side reads, its results go into
+variables first.
+
+**Workaround.** Take the results into variables yourself: `a, b := f()`, then `p.a, p.b = a, b`.
+<!-- 2026-12-26 (P5, claude/p5-jan-tuple-call-order): moved here from the list of "In a few statement forms, a variable read
+     beside a call can see its value from before the call". Guard: behavioral row TupleTargetOrder, calls.go. -->

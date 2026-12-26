@@ -46,6 +46,7 @@ using static go.main_package;
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(S))]
 [assembly: GoFieldAccess(typeof(box<>))]
+[assembly: GoFieldAccess(typeof(cell))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -55,7 +56,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABMq2JSAgKKCgoKClIKClIKCpICAooCAooCApIKClKaigpSmgoKCkpSCgpKUgoKSlIKCkpSCgKK0goKCgoKUkoKCgpKikoKCkpSCkoKCoKKUgoKCkoKCkpSCgoKSgoKCkoKSkoKSlIKAgpGWlIKAkoKSgqKioqKSgoCSpLS0goKSkpCAkqYACBSigoKSpqKCgpKmooKCkqaigoKS", "27-27:1;28-28:1;29-29:1;30-30:1;30-30:2;32-32:1;36-36:1;82-82:1;82-82:1.1;108-108:2;108-108:2.1;120-120:3;126-126:4;129-129:5;141-145:6;142-142:6.1;146-146:7;147-147:8;148-148:9;149-149:10;161-164:11;163-163:11.1;167-167:1", "", "191=Invoke/1/1/4;230=Invoke/1/1/3", "", "192:46,193:13,235:47,236:13")]
+[assembly: GoPositionMap("calls.go", "calls.cs", "ABMugICioJCigoKClIKCgpSCkraCgqKSlIKAgKKUgoKCgpKUgoKCwoKk1IKCgpKUgoKylIKCgICSgpKAkJSUgoKAgJKUgoKAkrKCgoCSgoKCgoKAkpI=", "37-37:1;47-47:1;60-63:2;79-79:3;88-88:4;92-95:5;93-93:5.1;96-101:6;97-97:6.1;102-105:7;103-103:7.1", "", "78=Invoke/1/1/3;133=Invoke/1/1/3;142=Invoke/1/1/5;150=Invoke/1/1/3", "", "134:53,135:13,143:53,144:13,151:53,152:13")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABMq2JSAgKKCgoKClIKClIKCpICAooCAooCApIKClKaigpSmgoKCkpSCgpKUgoKSlIKCkpSCgKK0soKygsKUkoKCgpKikoKCkpSCkoKCoKKUgoKCkoKCkpSCgoKSgoKCkoKSkoKSlIKAgpGWlIKAkoKSgqKioqKSgoCSpLS0woKSkpCAkoKmAAgUooKCkqaigoKSpqKCgpKmooKCkg==", "27-27:1;28-28:1;29-29:1;30-30:1;30-30:2;32-32:1;36-36:1;82-82:1;82-82:1.1;108-108:2;108-108:2.1;120-120:3;126-126:4;129-129:5;141-145:6;142-142:6.1;146-146:7;147-147:8;148-148:9;149-149:10;161-164:11;163-163:11.1;168-168:1", "", "201=Invoke/1/1/4;244=Invoke/1/1/3", "", "202:46,203:13,249:47,250:13")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -73,6 +75,7 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial struct ages {}
     internal partial struct box<E> {}
+    internal partial struct cell {}
     internal partial struct names {}
     internal partial struct stringer {}
     public partial struct E {}

@@ -448,13 +448,27 @@ again:
 }
 ```
 
+**The left side of an assignment from a multi-value call is read after the call too.** In `cells[row], cells[2] = moves(1)` the call replaces both `cells` and `row`, and Go stores into the new slice at the new index. A C# tuple assignment reads its targets' operands first, so where the call can write one of them, its results go into temporaries and the assignment follows:
+
+<!-- source: src/tests/Behavioral/TupleTargetOrder/calls.go:43 -->
+```go
+cells[row], cells[2] = moves(1)
+```
+<!-- source: src/tests/Behavioral/TupleTargetOrder/calls.cs.target:55-56 -->
+```csharp
+var (ᴛ1, ᴛ2) = moves(1);
+(cells[row], cells[2]) = (ᴛ1, ᴛ2);
+```
+
+A target that calls something itself runs that call before the right side, as in Go, so it moves ahead as an `evalᴛN` temp: `n, cells[mark("at", row)] = moves(40)` runs `mark`, then `moves`, then reads `cells`. A statement whose targets read nothing the call can write, such as `x, a[i] = f()` over plain locals, stays a C# tuple assignment. (Guarded by `TupleTargetOrder`.)
+
 The temps are numbered per function, never from the file's tuple counter, so a hoist renumbers no other temp; a func literal shares its enclosing function's counter. The multi-value return spill above is the narrower case of this rule and composes with it: a call this rule moved renders as its temp, so the return spill sees an operand with no call in it.
 
 <!-- Corpus footprint, an A/B of two seeded whole-stdlib reconverts per target, measured 2026-11-24, master converter against the cut: windows/amd64 1,515 hoist lines, 131 packages, 330 .cs; linux/amd64 1,500, 130, 328; darwin/amd64 1,495, 129, 326; linux/arm64 1,496, 129, 327. Predicted 700-1,800 hoists in 90-150 packages. Outside the predicted kinds: a lambda or expression-bodied method that gains a prelude becomes a block body. -->
 
-**Limits**, which keep C#'s left-to-right order: a `case` expression (Go evaluates cases lazily, so none can move ahead of the switch; the tag is covered); a package-level initializer, which has no statement to put a prelude before; a statement with a multi-value call among its moves (`x := g + sum(two())`); the left side of an assignment from a multi-value call (`p.a, p.b = f()` finds `p` before `f` runs; the calls in `f`'s arguments, and in a comma-ok form's operands, do move); and an operation that can panic, such as `x/y`, which C# runs at its place where gc runs the statement's calls first. [Known issues](../KnownIssues.md#operand-order-limits) lists them for users; `docs/DESIGN-operand-order.md` has the design.
+**Limits**, which keep C#'s left-to-right order: a `case` expression (Go evaluates cases lazily, so none can move ahead of the switch; the tag is covered); a package-level initializer, which has no statement to put a prelude before; a statement with a multi-value call among its moves (`x := g + sum(two())`); and an operation that can panic, such as `x/y`, which C# runs at its place where gc runs the statement's calls first. [Known issues](../KnownIssues.md#operand-order-limits) lists them for users; `docs/DESIGN-operand-order.md` has the design.
 
-(Guarded by the behavioral tests `OperandOrderCallArgs`, `OperandOrderAssign`, `OperandOrderReturn`, `OperandOrderIf`, `OperandOrderSend`, `OperandOrderCompositeLit`, `OperandOrderMultiAssign`, `OperandOrderBinary`, `OperandOrderStmtForms`, `OperandOrderEarly`, `OperandOrderSliceBound`, `OperandOrderCopies`, `OperandOrderEntries`, `OperandOrderAppendLiteral`, `OperandOrderMultiValue` and `OperandOrderLabels`, each output-compared against `go run`, and the control `OperandOrderInPlace`, which must keep matching. `operandOrder.go` owns the rule.)
+(Guarded by the behavioral tests `OperandOrderCallArgs`, `OperandOrderAssign`, `OperandOrderReturn`, `OperandOrderIf`, `OperandOrderSend`, `OperandOrderCompositeLit`, `OperandOrderMultiAssign`, `OperandOrderBinary`, `OperandOrderStmtForms`, `OperandOrderEarly`, `OperandOrderSliceBound`, `OperandOrderCopies`, `OperandOrderEntries`, `OperandOrderAppendLiteral`, `OperandOrderMultiValue`, `OperandOrderLabels` and `TupleTargetOrder`, each output-compared against `go run`, and the control `OperandOrderInPlace`, which must keep matching. `operandOrder.go` owns the rule.)
 
 ## A spread call's callee or receiver runs before the spread
 

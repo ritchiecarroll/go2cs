@@ -1806,12 +1806,15 @@ results go into temporaries first, and the whole assignment follows, with the el
     (f[i], i) = ((ᴛ1 is {} fnᴛ1 ? new F(fnᴛ1) : null), ᴛ2);
 ```
 
-A target that calls something itself is the exception, since Go makes the calls of a statement from left to right, and the
-target's comes first. There the call stays in the assignment. The pattern always matches; it only names the results:
+A target that calls something itself runs that call before the right side's, since Go makes the calls of a statement from
+left to right. So the target's call moves ahead of the statement first:
 
-<!-- source: src/tests/Behavioral/TupleTargetOrder/main.cs.target:113-113 -->
+<!-- source: src/tests/Behavioral/TupleTargetOrder/main.cs.target:113-116 -->
 ```csharp
-    (f[at("a", 2)], i) = fn(9) is var (ᴛ11, ᴛ12) ? ((ᴛ11 is {} fnᴛ12 ? new F(fnᴛ12) : null), ᴛ12) : default;
+    var evalᴛ3 = at("a", 2);
+
+    var (ᴛ11, ᴛ12) = fn(9);
+    (f[evalᴛ3], i) = ((ᴛ11 is {} fnᴛ12 ? new F(fnᴛ12) : null), ᴛ12);
 ```
 
 A type parameter's element and its core type, in either direction, take the same two forms.

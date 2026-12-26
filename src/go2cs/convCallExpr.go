@@ -9384,6 +9384,11 @@ func (v *Visitor) exprHasCallOrReceive(expr ast.Expr) bool {
 			return false
 		}
 
+		// A call that moved into a temporary ahead of the statement does not run here (hoistOperand).
+		if expr, isExpr := n.(ast.Expr); isExpr && v.operandTemps[expr] != "" {
+			return false
+		}
+
 		switch node := n.(type) {
 		case *ast.FuncLit:
 			// The body does not run here.

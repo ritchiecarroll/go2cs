@@ -271,16 +271,15 @@ internal static partial void main() {
     }
     var pr = Ꮡr;
     var (ᴛ21, ᴛ22) = two();
-    (pr.ValueSlot, var wᴛ6) = (ᴛ21.AsRecvOnly(), ᴛ22);
-    w = wᴛ6.AsSendOnly();
+    (pr.ValueSlot, w) = (ᴛ21.AsRecvOnly(), ᴛ22.AsSendOnly());
     show(pr.ValueSlot, w);
     fmt.Println(gen(pr));
     var c = new channel<nint>(1);
     var cʗ1 = c;
     [GoFunc("main.func3")] (channel<nint>, channel<nint>) d() => (cʗ1, cʗ1);
-    (var rᴛ13, var wᴛ7) = d();
+    (var rᴛ13, var wᴛ6) = d();
     r = rᴛ13.AsRecvOnly();
-    w = wᴛ7.AsSendOnly();
+    w = wᴛ6.AsSendOnly();
     w.ᐸꟷ(5);
     fmt.Println(ᐸꟷ(r), r == c, w == c);
     goǃ(ᴛ1 => ((Action</*<-*/channel<nint>, channel/*<-*/<nint>>)([GoFunc("main.func4")] (/*<-*/channel<nint> rΔ1, channel/*<-*/<nint> wΔ1) => {
