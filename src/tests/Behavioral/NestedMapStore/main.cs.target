@@ -57,8 +57,8 @@ internal static void setCore<K, V, M>(map<@string, M> m, K k, V v)
     k = k.ΔCopy();
     v = v.ΔCopy();
 
-    global::go.golib.GoValueAssign.CopyInto(ref m["x"][k], v);
-    global::go.golib.GoValueAssign.CopyInto(ref m["x"][k], m["x"][k, builtin.GoZero<V>]);
+    m["x"][k] = v.ΔCopy();
+    m["x"][k] = m["x"][k, builtin.GoZero<V>].ΔCopy();
     _ = v;
 }
 

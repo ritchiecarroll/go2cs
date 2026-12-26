@@ -108,6 +108,35 @@ internal static void insert<T>(slice<T> s, Func<T, T, bool> less) {
     }
 }
 
+internal static void entry<M, K, V>(M m, map<@string, M> n, K k, V v, channel<V> c)
+    where M : /* ~map[K]V */ IMap<K, V>, ISupportMake<M>, new()
+{
+    k = k.ΔCopy();
+    v = v.ΔCopy();
+
+    m[k] = v.ΔCopy();
+    n["n"][k] = v.ΔCopy();
+    n["n"][k] = n["n"][k, builtin.GoZero<V>].ΔCopy();
+    (m[k], n["n"][k]) = (n["n"][k, builtin.GoZero<V>], m[k, builtin.GoZero<V>]);
+
+    var cᴛ1 = c;
+    switch (select(ᐸꟷ(cᴛ1, ꓸꓸꓸ))) {
+    case 0 when cᴛ1.ꟷᐳ(out var nᴛ1): {
+        n["n"][k] = nᴛ1;
+        break;
+    }}
+}
+
+internal static void entryOfArrays<M>(M m, /*[2]*/ array<nint> v)
+    where M : /* ~map[string][2]int */ IMap<@string, array<nint>>, ISupportMake<M>, new()
+{
+    v = v.Clone();
+
+    m["a"u8] = v.Clone();
+    (m["a"u8], m["b"u8]) = (m["b"u8, () => new array<nint>(2)].Clone(), m["a"u8, () => new array<nint>(2)].Clone());
+    v[0] = 0;
+}
+
 internal static T old<T>(ref T p, T v) {
     var was = p.ΔCopy();
     global::go.golib.GoValueAssign.CopyInto(ref p, v);
@@ -236,6 +265,14 @@ internal static void main() {
 
     var (m, i, l) = kept(ref a, array<nint>([18, 19]));
     fmt.Println("kept:", m.OrTypedNil(2L), i, l.Clone(), a.Clone(), av);
+
+    var (em, en, ev) = (GoReflect.WithMapElemDims(new map<nint, array<nint>>{}, 2), GoReflect.WithMapElemDims(new map<@string, map<nint, array<nint>>>{["n"] = GoReflect.WithMapElemDims(new map<nint, array<nint>>{}, 2)}, 2), array<nint>([1, 2]));
+    ch.ᐸꟷ(array<nint>([3, 4]));
+    entry<map<nint, array<nint>>, nint, array<nint>>(em, en, 5, ev, ch);
+    ev[0] = 9;
+    var ea = GoReflect.WithMapElemDims(new map<@string, array<nint>>{["b"] = array<nint>([5, 6])}, 2);
+    entryOfArrays(ea, ev);
+    fmt.Println("entries:", em.OrTypedNil(2L), en.OrTypedNil(2L), ea.OrTypedNil(2L), ev);
 
     var words = slice<@string>(["b", "c", "a"]);
     nint one = 1;

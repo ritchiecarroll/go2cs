@@ -246,13 +246,10 @@ func (v *Visitor) valueAssignInPlace(assignStmt *ast.AssignStmt, lhs ast.Expr) b
 	}
 
 	// A map element is a VALUE, not a location: `m[k] = b` stores a new value, which is new storage in Go too, and a C#
-	// map indexer is not ref-returning (`m[k].Assign(b)` is CS0206). It keeps the clone, as the design's rule says.
-	if index, isIndex := ast.Unparen(lhs).(*ast.IndexExpr); isIndex {
-		if base := v.info.TypeOf(index.X); base != nil {
-			if _, isMap := base.Underlying().(*types.Map); isMap {
-				return false
-			}
-		}
+	// map indexer is not ref-returning (`m[k].Assign(b)` is CS0206). It keeps the clone, as the design's rule says. The
+	// map's type may be a type parameter's (`M ~map[K]V`).
+	if v.selectMapElementTarget(lhs) {
+		return false
 	}
 
 	switch assignStmt.Tok {
@@ -278,7 +275,7 @@ func (v *Visitor) valueAssignInPlace(assignStmt *ast.AssignStmt, lhs ast.Expr) b
 func (v *Visitor) valueAssignMethodAt(lhs ast.Expr) string {
 	t := v.info.TypeOf(lhs)
 
-	if method := valueAssignMethod(t); method != "" || t == nil || !v.storeReachesOutside(lhs) {
+	if method := valueAssignMethod(t); method != "" || t == nil || v.selectMapElementTarget(lhs) || !v.storeReachesOutside(lhs) {
 		return method
 	}
 

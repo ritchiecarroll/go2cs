@@ -81,6 +81,24 @@ func insert[T any](s []T, less func(a, b T) bool) {
 	}
 }
 
+// entry stores into maps: an entry is a value, no location, also where the map's type is a type parameter's.
+func entry[M ~map[K]V, K comparable, V any](m M, n map[string]M, k K, v V, c chan V) {
+	m[k] = v
+	n["n"][k] = v
+	n["n"][k] = n["n"][k]
+	m[k], n["n"][k] = n["n"][k], m[k]
+
+	select {
+	case n["n"][k] = <-c:
+	}
+}
+
+func entryOfArrays[M ~map[string][2]int](m M, v [2]int) {
+	m["a"] = v
+	m["a"], m["b"] = m["b"], m["a"]
+	v[0] = 0
+}
+
 // old returns what p held: the value is read before the store, and stays.
 func old[T any](p *T, v T) T {
 	was := *p
@@ -200,6 +218,14 @@ func main() {
 
 	m, i, l := kept(&a, [2]int{18, 19})
 	fmt.Println("kept:", m, i, l, a, av)
+
+	em, en, ev := map[int][2]int{}, map[string]map[int][2]int{"n": {}}, [2]int{1, 2}
+	ch <- [2]int{3, 4}
+	entry(em, en, 5, ev, ch)
+	ev[0] = 9
+	ea := map[string][2]int{"b": {5, 6}}
+	entryOfArrays(ea, ev)
+	fmt.Println("entries:", em, en, ea, ev)
 
 	words, one, two := []string{"b", "c", "a"}, 1, 2
 	sortBy(words, func(x, y string) bool { return x < y })

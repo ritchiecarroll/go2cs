@@ -22,7 +22,7 @@ internal static void recvInto<K, V, MM>(MM m, K k, channel<V> c)
     var cᴛ1 = c;
     switch (select(ᐸꟷ(cᴛ1, ꓸꓸꓸ))) {
     case 0 when cᴛ1.ꟷᐳ(out var mᴛ1): {
-        global::go.golib.GoValueAssign.CopyInto(ref m[k, builtin.GoZero<V>], mᴛ1);
+        m[k] = mᴛ1;
         break;
     }}
 }
