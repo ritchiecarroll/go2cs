@@ -278,23 +278,6 @@ Tracked in [#70](https://github.com/ritchiecarroll/go2cs/issues/70).
      which the interface header's store takes too, and it reaches every pair go2cs's own cast aliases (a struct read as
      its first field's defined type, a narrow view read at its root's type, a first-field view read as its container). -->
 
-## <a id="a-maps-type-descriptor-read-from-its-first-fields-address-panics"></a>A map's type descriptor, read from its first field's address, panics {#a-maps-type-descriptor-read-from-its-first-fields-address-panics}
-
-For `t` an `internal/abi` type descriptor of a map, `(*abi.MapType)(unsafe.Pointer(&t.Size_))` panics with `invalid prefix
-downcast`, where Go and `reflect.NewAt` over `&t.Size_` give `t`'s map descriptor. No Go source takes this address.
-Workaround: convert `t` itself, `(*abi.MapType)(unsafe.Pointer(t))`.
-
-Tracked in [#95](https://github.com/ritchiecarroll/go2cs/issues/95).
-<!-- G's review of a465e253b9 (NIT 1, COORD ruling 2026-12-09): the projection arm is reachable from a descriptor's
-     first-field address; the cast's walk takes only the chain-root re-view and the storage alias, and the package's
-     projection is keyed on abi.Type, which NewAt reaches by stepping out first. Predicted and measured at a465e253b9
-     (GolibTests filtered, Release and Debug 8/8): the cast panics, NewAt answers t.MapType(). Pinned by
-     CastOutwardContainerTests.ADescriptorsFirstFieldReadAsItsMapTypePanicsWhereNewAtAnswers, whose panic assertion reds
-     at a cure.
-     2026-12-22, claude/g-array-pointer-identity: this entry also said that `(*FPair)(unsafe.Pointer(&p.A))`, FPair not
-     starting with A's type, compares unequal to `(*FPair)(unsafe.Pointer(p))` and to NewAt's pointer. All three compare
-     equal now (golib DerivedPlaces.cs); its test asserts that. -->
-
 ## <a id="a-struct-viewed-as-another-struct-of-another-field-order-reads-only-its-scalars"></a>A struct viewed as another struct of another field order is read field by field only {#a-struct-viewed-as-another-struct-of-another-field-order-reads-only-its-scalars}
 
 `v := (*T)(unsafe.Pointer(&s))`, where `s` and `T` have the same fields in the same order but one of them wraps a
@@ -8870,3 +8853,23 @@ new one. It then compared the element with itself, and a func that is not nil is
      TestUnstableRestore and TestUnstableNextSnapshot/1 compare a raftpb.Snapshot with its proto.Clone through
      require.Equal. Run on linux with packages 1.26.11.1 and 1.26.12.1-ci.51687992725: false in both, and proto.Equal
      true. Guard: behavioral row DeepEqual, the lines over infoAt and nans, red at 1e78772c53. -->
+
+## <a id="a-maps-type-descriptor-read-from-its-first-fields-address-panics"></a>With the go.* 1.26.12.1 packages or earlier, a map's type descriptor, read from its first field's address, panics {#a-maps-type-descriptor-read-from-its-first-fields-address-panics}
+
+For `t` an `internal/abi` type descriptor of a map, `(*abi.MapType)(unsafe.Pointer(&t.Size_))` panics with `invalid prefix
+downcast`, where Go and `reflect.NewAt` over `&t.Size_` give `t`'s map descriptor. No Go source is known to take this address.
+
+**Fixed in the release after 1.26.12.1.** Take its `go.*` packages.
+
+**Workaround on 1.26.12.1.** Convert `t` itself, `(*abi.MapType)(unsafe.Pointer(t))`.
+
+Tracked in [#95](https://github.com/ritchiecarroll/go2cs/issues/95).
+<!-- G's review of a465e253b9 (NIT 1, COORD ruling 2026-12-09): the projection arm is reachable from a descriptor's
+     first-field address; the cast's walk takes only the chain-root re-view and the storage alias, and the package's
+     projection is keyed on abi.Type, which NewAt reaches by stepping out first. Predicted and measured at a465e253b9
+     (GolibTests filtered, Release and Debug 8/8): the cast panics, NewAt answers t.MapType(). Pinned by
+     CastOutwardContainerTests until the cure (C3, issue 95, 2026-12-26), whose test is now
+     ADescriptorsFirstFieldReadAsItsMapTypeIsTheDescriptorsMapType.
+     2026-12-22, claude/g-array-pointer-identity: this entry also said that `(*FPair)(unsafe.Pointer(&p.A))`, FPair not
+     starting with A's type, compares unequal to `(*FPair)(unsafe.Pointer(p))` and to NewAt's pointer. All three compare
+     equal now (golib DerivedPlaces.cs); its test asserts that. -->

@@ -257,6 +257,7 @@ go.NilFuncValue
 go.PackageLevelStorage
 go.PointerExtensions
 go.PointerStorage
+go.PrefixProjection`1
 go.PrefixProjection`2
 go.RangeOverInt`1
 go.RawStringLiteral
