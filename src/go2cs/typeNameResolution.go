@@ -571,6 +571,8 @@ func (v *Visitor) getAliasQualifiedTypeName(t types.Type, isUnderlying bool) str
 			// short, slash-free package-qualified names, so the header survives. getSanitizedIdentifier,
 			// not the raw name, for the same reason the non-generic arm above takes it — a same-
 			// package generic type can collision-rename too (PARKED, see that arm's note).
+			args = append(v.localGenericOuterParams(named), args...)
+
 			return fmt.Sprintf("%s[%s]", v.genericDeclarationName(named), strings.Join(args, ", "))
 		}
 	}
@@ -1107,6 +1109,8 @@ func (v *Visitor) getFullyQualifiedTypeName(t types.Type, isUnderlying bool) str
 
 			// A shape-witness CARRIER names its witnesses here too (shapeWitness.go), spelled as this function qualifies.
 			args = append(args, v.shapeWitnessInstanceArgs(named.Origin().Obj(), typeArgs, shapeWitnessGoQualified)...)
+
+			args = append(v.localGenericOuterParams(named), args...)
 
 			return qualifier + v.genericDeclarationName(named) + "[" + strings.Join(args, ", ") + "]"
 		}

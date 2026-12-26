@@ -2218,6 +2218,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckLocalFunctionEmission() => CheckTarget("LocalFunctionEmission");
 
     [TestMethod]
+    public void CheckLocalGenericTypeIdentity() => CheckTarget("LocalGenericTypeIdentity");
+
+    [TestMethod]
     public void CheckLocalGenericTypes() => CheckTarget("LocalGenericTypes");
 
     [TestMethod]

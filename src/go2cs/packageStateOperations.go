@@ -154,6 +154,7 @@ func resetPackageState(pkg *packages.Package) {
 	packageInlineArrayRecords = nil
 	packageValueDecodeSites = nil
 	packageCgoStructIndexSites = nil
+	packageLocalTypeNumbers = nil
 	productionHoistedConstOrdinals = nil
 	metadataAnchorClassPrefix = ""
 	metadataAnchorLocalTypes = false
