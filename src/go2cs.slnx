@@ -796,6 +796,8 @@
     <Project Path="tests/Behavioral/ConstraintOfTwoParameters/ConstraintOfTwoParameters.csproj" />
     <Project Path="tests/Behavioral/ConstraintOfTwoParameters/lib/ConstraintOfTwoParameters.lib.csproj" />
     <Project Path="tests/Behavioral/ConstraintProxyEmbeddedInterface/ConstraintProxyEmbeddedInterface.csproj" />
+    <Project Path="tests/Behavioral/ConstraintStructEmbeddedInterface/ConstraintStructEmbeddedInterface.csproj" />
+    <Project Path="tests/Behavioral/ConstraintStructEmbeddedInterface/lib/ConstraintStructEmbeddedInterface.lib.csproj" />
     <Project Path="tests/Behavioral/Constraints/Constraints.csproj" />
     <Project Path="tests/Behavioral/ConversionOnlyInterfaceLiteral/ConversionOnlyInterfaceLiteral.csproj" />
     <Project Path="tests/Behavioral/ContextualKeywordTypeNames/ContextualKeywordTypeNames.csproj" />

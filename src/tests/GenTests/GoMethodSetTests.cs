@@ -52,6 +52,51 @@ public class GoMethodSetTests
                 public nint o;
             }
 
+            // Holder embeds an interface: its methods are Holder's and *Holder's, and nothing forwards them. Holder
+            // declares one of them itself. Around holds it one struct further down.
+            [GoType] public partial interface Counter
+            {
+                nint Count(nint add);
+                nint Own();
+                nint Sum(params variadic<nint> more);
+                nint hide();
+            }
+            [GoType] public partial struct Holder
+            {
+                /*embed*/ public Counter Counter;
+            }
+            [GoType] public partial struct Around
+            {
+                /*embed*/ public Holder Holder;
+            }
+
+            public static nint Own(this Holder h) => 100;
+
+            public sealed class Five : Counter
+            {
+                public nint Count(nint add) => 5 + add;
+                public nint Own() => 5;
+                public nint Sum(params variadic<nint> more) => 5 + more.Length;
+                public nint hide() => 5;
+            }
+
+            // Executed by the embedded-interface pin.
+            public static string HolderProbe()
+            {
+                IGoMethodSet holder = default(Holder);
+                IGoMethodSet around = default(Around);
+                ж<Holder> box = Ꮡ(new Holder { Counter = new Five() });
+
+                return string.Join(" ",
+                    ((Func<Holder, nint, nint>)holder.ᴛMethod("Count", false, false, null)!)(box.Value, 1),
+                    ((Func<ж<Holder>, nint, nint>)holder.ᴛMethod("Count", true, false, null)!)(box, 2),
+                    ((Func<nint, nint>)holder.ᴛMethod("Count", true, true, box)!)(3),
+                    ((Funcꓸꓸꓸ<ж<Holder>, nint, nint>)holder.ᴛMethod("Sum", true, false, null)!)(box, 7, 7),
+                    ((Func<ж<Holder>, nint>)holder.ᴛMethod("Own", true, false, null)!)(box),
+                    ((Func<Around, nint, nint>)around.ᴛMethod("Count", false, false, null)!)(new Around { Holder = box.Value }, 4),
+                    holder.ᴛMethod("hide", true, false, null) is null);
+            }
+
             public static nint Get(this Plain p) => p.n;
 
             public static void Set(this ref Plain p, nint v) => p.n = v;
@@ -239,7 +284,7 @@ public class GoMethodSetTests
         (Dictionary<string, string> sources, Diagnostic[] errors, Compilation output) = Run();
 
         Assert.AreEqual(0, errors.Length, "the package, its method sets and the ж twins compile: " + string.Join("; ", errors.Take(3)));
-        Assert.AreEqual(5, sources.Count, "Plain, Pair, file, Inner and Outer each carry a method set");
+        Assert.AreEqual(7, sources.Count, "Plain, Pair, file, Inner, Outer, Holder and Around each carry a method set");
         StringAssert.Contains(sources.Single(source => source.Key.Contains("Outer")).Value, "case \"Bump\" when pointer:", "Outer's set holds its promoted pointer method");
         StringAssert.Contains(sources.Single(source => source.Key.Contains("Plain")).Value, "partial struct Plain : global::go.IGoMethodSet");
 
@@ -253,6 +298,25 @@ public class GoMethodSetTests
         // tail unbound (1+2) and bound to the box (5+0); 16 parameters unbound (200+1+16) and bound (300+1+16); Outer's
         // promoted Twice through T (10), Bump through *T then Twice through *T (5*2), Inner.i now 5, and no Bump through T.
         Assert.AreEqual("1 3 5 5 z=26 26 7 True True True 3 5 217 317 10 10 5 True", probe.Invoke(null, null));
+    }
+
+    // A method promoted from an embedded interface has an arm through T and through *T that calls the interface value, at any
+    // depth, a variadic one too: the dynamic shape witness (golib's GoShapeWitness) binds a constraint's methods from this
+    // set, and `*Holder` under another package's constraint panicked "has no method Count in its generated method set". The
+    // method the struct declares hides the interface's, and an unexported one has no arm.
+    [TestMethod]
+    public void AnEmbeddedInterfacesMethodsHaveArms()
+    {
+        (_, Diagnostic[] errors, Compilation output) = Run();
+
+        Assert.AreEqual(0, errors.Length, "the package compiles: " + string.Join("; ", errors.Take(3)));
+
+        using MemoryStream image = new();
+        Assert.IsTrue(output.Emit(image).Success, "the package emits an assembly");
+
+        System.Reflection.MethodInfo probe = Assembly.Load(image.ToArray()).GetType("go.mtest_package", throwOnError: true)!.GetMethod("HolderProbe")!;
+
+        Assert.AreEqual("6 7 8 7 100 9 True", probe.Invoke(null, null));
     }
 
     // An M:N twin is never a Go method (COORD's ruling, 2026-11-22; golib's TypeExtensions.IsTwinMember leaves it out of

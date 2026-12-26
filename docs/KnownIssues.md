@@ -6496,6 +6496,27 @@ only when it changes.
      Cured by train 39, merges 9ebf56a538 (row 345) and 050431475d (row 344): ec2 in 211 s on that box
      (20261223T221836Z-P2). Moved here from the open issues with its id, 2026-12-23 (C2). -->
 
+## <a id="a-pointer-to-a-struct-that-embeds-an-interface-does-not-meet-a-constraint"></a>With go2cs 1.26.12.1 or earlier, a pointer to a struct that embeds an interface does not build as a type argument {#a-pointer-to-a-struct-that-embeds-an-interface-does-not-meet-a-constraint}
+
+**Symptom.** A generic function or type with a method constraint, `func show[T Namer](x T) string`, fails to build with
+CS1929 where its type argument is a pointer to a struct that has the constraint's method only from an interface it
+embeds: `show(&item{n, 1})` with `type item struct { Namer; id int }`. Depending on the shape, the error is in the
+project's `package_info.cs` or in a generated file, and a struct that is generic itself may be refused with
+[`GO2CS2013`](DiagnosticCodes.md) instead. The struct's value as the argument builds, and so does a pointer to a struct that
+gets the method from an embedded struct.
+
+**Fix.** Re-convert with a later go2cs: the pointer calls the method on the embedded interface, as Go does.
+
+**Workaround on 1.26.12.1.** Declare the method on the struct, `func (i *item) Name() string { return i.Namer.Name() }`. Where
+the type argument need not be the pointer type, pass the value, `show(item{n, 1})`, or name the interface,
+`show[Namer](&item{n, 1})`.
+<!-- 2026-12-26 (P1, claude/p1-jan-proxy-embedded-iface). Found while the converter's own witness probes were widened; no
+     module is known to have it. Built on linux at a6dc9887b8: the proxy, the pair witness and the dynamic witness each called
+     the method on the box (CS1929), and the three workarounds equal Go for a plain argument, a slice, a function that
+     returns its slice, and a generic type over a slice. 1.26.11.1's converter and runtime stop with CS1929 too. Cured in
+     go2cs-gen (ImplementGenerator.cs ProxyReceiver, MethodSet.cs) and in shapeWitness.go. Row
+     ConstraintStructEmbeddedInterface. -->
+
 ## <a id="a-func-literal-in-a-type-switch-guard-loses-its-writes"></a>With go2cs 1.26.11.1 or earlier, a func literal called in a type switch guard loses its writes to a captured variable {#a-func-literal-in-a-type-switch-guard-loses-its-writes}
 
 **Symptom.** A type switch's guard calls a func literal that assigns a variable of the enclosing function, as in

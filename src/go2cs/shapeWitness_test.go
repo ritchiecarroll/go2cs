@@ -1916,6 +1916,53 @@ func TestShapeWitnessDeclarationsArePartial(t *testing.T) {
 	}
 }
 
+const shapeWitnessEmbeddedInterfaceFixture = `package lib
+
+type Namer interface{ Name() string }
+
+type Item struct{}
+
+func (*Item) Name() string { return "item" }
+
+type direct struct{ Namer }
+
+type below struct{ *direct }
+
+type over struct{ Namer }
+
+func (o *over) Name() string { return "over " + o.Namer.Name() }
+
+func grow[T Namer](xs []T, x T) []T {
+	x.Name()
+	return append(xs, x)
+}
+
+func Run() int {
+	n := &Item{}
+	return len(grow(nil, &direct{n})) + len(grow(nil, &below{&direct{n}})) + len(grow(nil, &over{n}))
+}
+`
+
+// TestShapeWitnessCallsAnEmbeddedInterface: a pointer's pair witness calls a method Go promotes from an embedded interface
+// on the field that holds it, since the pointer has no such method in C# (CS1929), and a method the struct declares itself
+// on the pointer.
+func TestShapeWitnessCallsAnEmbeddedInterface(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	t.Cleanup(resetShapeWitnessState)
+
+	info := convertRootAttributeFixture(t, t.TempDir(), shapeWitnessEmbeddedInterfaceFixture)
+
+	for _, want := range []string{
+		"Name(ж<direct> self) => self.Value.Namer.Name();",
+		"Name(ж<below> self) => self.Value.direct.Value.Namer.Name();",
+		"Name(ж<over> self) => self.Name();",
+	} {
+		if !strings.Contains(info, want) {
+			t.Errorf("package_info.cs lacks %q:\n%s", want, info)
+		}
+	}
+}
+
 // TestShapeWitnessMergeTakesThePartialSpelling: a merging write (a single-file conversion, the -tests path) over a
 // package_info.cs an earlier converter wrote keeps that file's witness lines. Kept as written, the old line beside the
 // new one declared the witness twice (CS0101); the old line takes the current spelling, so the union holds it once.

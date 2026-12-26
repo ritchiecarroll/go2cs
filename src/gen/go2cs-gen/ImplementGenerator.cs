@@ -3146,7 +3146,7 @@ public class ImplementGenerator : ISourceGenerator
                 string arguments = string.Join(", ", method.Parameters.Select((parameter, index) => MarshalAcrossProxy(SafeParameterName(parameter.Name, index), parameter.Type, forms, false, true, 0)));
 
                 string call = foreignPromotions.Find(elementType, MemberOverBox(context.Compilation, elementType, interfaceDef, method), packageNamespace, packageClassName)
-                    ?.Text("m_box", isBox: true, open: false, arguments) ?? $"m_box.{methodName}({arguments})";
+                    ?.Text("m_box", isBox: true, open: false, arguments) ?? $"{ProxyReceiver(context.Compilation, elementType, method, "m_box")}.{methodName}({arguments})";
 
                 methods.Append($"{returnType} {declaringRef}.{methodName}({parameters}) => {(method.ReturnsVoid ? call : MarshalAcrossProxy(call, method.ReturnType, forms, true, true, 0))};");
             }
@@ -3183,6 +3183,29 @@ public class ImplementGenerator : ISourceGenerator
         .Generate();
 
         context.AddGeneratedSource(GetUniqueHintName(emittedHintNames, GetValidFileName($"{packageNamespace}.{packageClassName}.{proxyName}-proxy.g.cs")), proxySource);
+    }
+
+    // What a constraint proxy's forwarder calls member on: the box, whose extension methods are the element's Go methods,
+    // or the interface value the element embeds where Go promotes member from there (`type embI struct{ namer }`), which
+    // the box has no method for. The pointer adapter goes to the same field.
+    private static string ProxyReceiver(Compilation compilation, ITypeSymbol elementType, IMethodSymbol member, string box)
+    {
+        if (elementType is not INamedTypeSymbol element)
+            return box;
+
+        string? path = EmbeddedInterfacePath(element, member.Name, compilation.Assembly);
+
+        // Behind another assembly's struct the field may be out of reach; the member go2cs-gen wrote there is called.
+        if (path is null)
+        {
+            path = ForeignInstanceMemberPath(element, member.Name, compilation.Assembly, out string? rival);
+
+            // Two members that cannot be ranked: the box's own call stays, which does not build.
+            if (rival is not null)
+                path = null;
+        }
+
+        return path is null ? box : $"{box}.Value.{path}";
     }
 
     // The interface of a constraint-proxy record with each of golib's placeholder types (`GoTypeParameter0`, which a typeof
@@ -3485,10 +3508,11 @@ public class ImplementGenerator : ISourceGenerator
                 .OfType<IMethodSymbol>()
                 .FirstOrDefault();
 
+            string receiver = member is null ? "recv" : ProxyReceiver(context.Compilation, elementType, member, "recv");
             string? call = member is null ? null : foreignPromotions.Find(elementType, MemberOverBox(context.Compilation, elementType, interfaceDef, member), packageNamespace, packageClassName)
                 ?.Text("recv", isBox: true, open: false, arguments);
 
-            bindings.Append($"{proxyRef}.{slot.Name} = static ({parameters}) => {call ?? $"recv.{EscapeCsKeyword(memberName)}({arguments})"};");
+            bindings.Append($"{proxyRef}.{slot.Name} = static ({parameters}) => {call ?? $"{receiver}.{EscapeCsKeyword(memberName)}({arguments})"};");
         }
 
         // Each lambda calls the element's box extension methods, declared in the element's package class: bring that
@@ -4157,10 +4181,16 @@ public class ImplementGenerator : ISourceGenerator
     // null where Go selects a struct's method, or a field on the way is another assembly's own. A generic struct's box has no
     // forwarder of such a member where the struct has several value embeds (`struct{ lib.T; holder; e E }` over
     // `holder struct{ lib.Decoder }`), so its pointer adapter goes to the field.
-    private static string? EmbeddedInterfacePath(INamedTypeSymbol structType, string member, IAssemblySymbol current)
+    private static string? EmbeddedInterfacePath(INamedTypeSymbol structType, string member, IAssemblySymbol current) =>
+        EmbeddedInterfacePath(structType, member, current, out _);
+
+    // The same, with the interface the field at the end of the path holds.
+    private static string? EmbeddedInterfacePath(INamedTypeSymbol structType, string member, IAssemblySymbol current, out INamedTypeSymbol? held)
     {
         string path = "";
         INamedTypeSymbol type = structType;
+
+        held = null;
 
         for (int depth = 0; depth < 32; depth++)
         {
@@ -4168,7 +4198,11 @@ public class ImplementGenerator : ISourceGenerator
                 return null;
 
             if (GetEmbeddedInterfaceFieldMembers(type).Any(field => field.FieldName == selected && field.Members.Contains(member)))
+            {
+                held = type.GetMembers(selected).OfType<IFieldSymbol>().First(field => !field.IsStatic).Type as INamedTypeSymbol;
+
                 return FieldReachable(type, selected, current) ? $"{path}{EscapeCsKeyword(selected)}" : null;
+            }
 
             (string hop, INamedTypeSymbol embed) = WalkEmbeds(type).FirstOrDefault(each => each.Path == selected || each.Path == $"{selected}.Value");
 
@@ -4180,6 +4214,68 @@ public class ImplementGenerator : ISourceGenerator
         }
 
         return null;
+    }
+
+    // The methods Go promotes to structType from the interfaces it embeds, at any depth, each with the path of the field
+    // that holds the interface, or of the other assembly's struct that has the method as a member, behind a field that may be
+    // that assembly's own. The type may have no forwarder for one, so its generated method set calls it here (MethodSet).
+    internal static IEnumerable<(string Path, IMethodSymbol Method)> EmbeddedInterfaceMethods(INamedTypeSymbol structType, IAssemblySymbol current)
+    {
+        HashSet<string> names = new(StringComparer.Ordinal);
+        HashSet<ITypeSymbol> visited = new(SymbolEqualityComparer.Default);
+        Queue<INamedTypeSymbol> types = new([structType]);
+
+        while (types.Count > 0)
+        {
+            INamedTypeSymbol type = types.Dequeue();
+
+            if (!visited.Add(type))
+                continue;
+
+            IEnumerable<string> members = GetEmbeddedInterfaceFieldMembers(type).SelectMany(field => field.Members);
+
+            if (!SymbolEqualityComparer.Default.Equals(type.ContainingAssembly, current) && PublicInstanceMethodNames(type) is { } own)
+                members = members.Concat(type.AllInterfaces.SelectMany(each => each.GetMembers().OfType<IMethodSymbol>()).Select(method => method.Name).Where(own.Contains));
+
+            foreach (string member in members)
+            {
+                if (names.Add(member) && EmbeddedInterfaceMethod(structType, member, current) is { } method)
+                    yield return method;
+            }
+
+            foreach ((_, INamedTypeSymbol embed) in WalkEmbeds(type))
+            {
+                if (embed.TypeKind == TypeKind.Struct)
+                    types.Enqueue(embed);
+            }
+        }
+    }
+
+    private static (string Path, IMethodSymbol Method)? EmbeddedInterfaceMethod(INamedTypeSymbol structType, string member, IAssemblySymbol current)
+    {
+        string? path = EmbeddedInterfacePath(structType, member, current, out INamedTypeSymbol? holder);
+
+        if (path is null)
+        {
+            path = ForeignInstanceMemberPath(structType, member, current, out string? rival);
+            holder = structType;
+
+            if (path is null || rival is not null)
+                return null;
+
+            for (string rest = path; rest.Length > 0 && holder is not null;)
+            {
+                (string hop, INamedTypeSymbol embed) = WalkEmbeds(holder).FirstOrDefault(each => rest == each.Path || rest.StartsWith($"{each.Path}.", StringComparison.Ordinal));
+
+                holder = embed;
+                rest = hop is null || rest.Length == hop.Length ? "" : rest[(hop.Length + 1)..];
+            }
+        }
+
+        return holder?.AllInterfaces.Where(_ => holder.TypeKind == TypeKind.Interface).Prepend(holder)
+            .SelectMany(declaring => declaring.GetMembers(member))
+            .OfType<IMethodSymbol>()
+            .FirstOrDefault(each => each is { MethodKind: MethodKind.Ordinary, IsStatic: false, DeclaredAccessibility: Accessibility.Public }) is { } method ? (path, method) : null;
     }
 
     // Whether Go's selection of member on another assembly's struct can go through its embed embedName. The struct's

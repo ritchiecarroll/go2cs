@@ -2942,7 +2942,7 @@ func (v *Visitor) shapeWitnessForeignArg(arg types.Type, iface *types.Named, ifa
 }
 
 // shapeWitnessUnheldPromotion says which method of ifaceType the dynamic witness cannot bind for arg, or "": a generic
-// type's generated method set does not hold a method the type promotes from another package's embed. A constraint with an
+// type's generated method set does not hold a method the type promotes from another package's struct. A constraint with an
 // unexported method needs no set, since its witness calls every method through the constraint (shapeWitnessDynDecl).
 func shapeWitnessUnheldPromotion(arg types.Type, elem *types.Named, ifaceType *types.Interface) string {
 	if elem.TypeArgs().Len() == 0 || shapeWitnessUnboundMethod(ifaceType) {
@@ -2952,13 +2952,44 @@ func shapeWitnessUnheldPromotion(arg types.Type, elem *types.Named, ifaceType *t
 	for method := range ifaceType.Methods() {
 		object, index, _ := types.LookupFieldOrMethod(arg, true, method.Pkg(), method.Name())
 
-		if object != nil && len(index) > 1 && object.Pkg() != elem.Obj().Pkg() {
+		if object != nil && len(index) > 1 && object.Pkg() != elem.Obj().Pkg() && !shapeWitnessHeldInterfaceMethod(elem, object, index) {
 			return fmt.Sprintf("the generic type %s has the method %s only from an embed of package %s, which its generated method set does not hold, so no witness of another package binds it; declare the method on %s itself",
 				elem.Obj().Name(), method.Name(), object.Pkg().Path(), elem.Obj().Name())
 		}
 	}
 
 	return ""
+}
+
+// shapeWitnessHeldInterfaceMethod reports whether elem's generated method set holds a method Go promotes from an interface
+// below elem's embeds: go2cs-gen calls it on the field that holds the interface (MethodSet's interface members), where elem's
+// own package can name every field on the way. index is go/types' path to the method.
+func shapeWitnessHeldInterfaceMethod(elem *types.Named, method types.Object, index []int) bool {
+	if fn, ok := method.(*types.Func); !ok || !types.IsInterface(fn.Signature().Recv().Type()) {
+		return false
+	}
+
+	path := embedPathFields(elem, index[:len(index)-1])
+
+	return len(path) == len(index)-1 && !slices.ContainsFunc(path, func(embed *types.Var) bool { return embedHiddenFrom(embed, elem.Obj().Pkg()) })
+}
+
+// embedPathFields are the embedded fields path crosses from owner, as go/types numbers them.
+func embedPathFields(owner types.Type, path []int) []*types.Var {
+	fields := make([]*types.Var, 0, len(path))
+
+	for _, hop := range path {
+		structType, ok := derefStructUnderlying(owner)
+
+		if !ok {
+			break
+		}
+
+		fields = append(fields, structType.Field(hop))
+		owner = structType.Field(hop).Type()
+	}
+
+	return fields
 }
 
 // shapeWitnessConversion is a type argument's conversion to a constraint interface, which the constraint's dynamic
@@ -4124,15 +4155,18 @@ func (v *Visitor) shapeWitnessPairDecl(pair shapeWitnessPair) string {
 			continue
 		}
 
-		if found, _, _ := types.LookupFieldOrMethod(receiver, true, elemObj.Pkg(), method.Name()); found != nil {
+		target := "self"
+
+		if found, index, _ := types.LookupFieldOrMethod(receiver, true, elemObj.Pkg(), method.Name()); found != nil {
 			recordShapeWitnessMethodNamespace(found.Pkg())
 
 			if implementation, isMethod := found.(*types.Func); isMethod {
 				forwardName = getMethodName(implementation, method.Name())
+				target = v.shapeWitnessPromotionTarget(pair, implementation, index)
 			}
 		}
 
-		members = append(members, fmt.Sprintf("public static %s %s(%s) => self.%s(%s);", resultType, getSanitizedFunctionName(method.Name()), shapeWitnessParams(self, params), forwardName, args))
+		members = append(members, fmt.Sprintf("public static %s %s(%s) => %s.%s(%s);", resultType, getSanitizedFunctionName(method.Name()), shapeWitnessParams(self, params), target, forwardName, args))
 	}
 
 	params, clauses := v.shapeWitnessPairParams(pair.elem.(*types.Named))
@@ -4156,6 +4190,30 @@ func (v *Visitor) shapeWitnessPairDecl(pair shapeWitnessPair) string {
 	}
 
 	return decl
+}
+
+// shapeWitnessPromotionTarget is what a pair witness calls an element's method on: the element, `self`, or for a method
+// Go promotes from an INTERFACE that the element embeds, at any depth, the field that holds the interface, since neither the
+// element nor its pointer has such a method in C# (`self.Value.Namer` for `type item struct{ Namer }`). index is go/types'
+// path to the method. The walk stops above a field this package cannot name: the struct there has the method as a member.
+func (v *Visitor) shapeWitnessPromotionTarget(pair shapeWitnessPair, method *types.Func, index []int) string {
+	if len(index) < 2 || !types.IsInterface(method.Signature().Recv().Type()) {
+		return "self"
+	}
+
+	path := embedPathFields(pair.elem, index[:len(index)-1])
+
+	target := "self"
+
+	if pair.pointer {
+		target += ".Value"
+	}
+
+	if access := embedPathAccess(v.pathBeforeHiddenEmbed(path), pair.elem, v.shapeWitnessDeclType(pair.elem)); access != "" {
+		target += "." + access
+	}
+
+	return target
 }
 
 // shapeWitnessPairArgs are the type arguments a use of a generic element's pair witness takes, the element's own at that

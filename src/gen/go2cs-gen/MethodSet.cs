@@ -46,7 +46,8 @@ namespace go2cs;
 /// The type's own methods are read from the compilation. Its PROMOTED methods are the forwarders this generator itself
 /// writes into the type's generated part (the struct template's promoted receivers, and the sibling class of
 /// cross-package ones), which the compilation does not hold yet, so they are read from that part's syntax: the same
-/// methods golib's method table finds at run time.
+/// methods golib's method table finds at run time. A method promoted from an embedded INTERFACE has no forwarder: its arms
+/// call the interface value in the field, for the dynamic shape witness (golib's GoShapeWitness), which has no other route.
 /// </para>
 /// <para>
 /// A variadic tail takes golib's <c>Funcꓸꓸꓸ</c>/<c>Actionꓸꓸꓸ</c> family and more than 16 parameters golib's
@@ -70,8 +71,9 @@ internal static class MethodSet
     // spelled so it binds inside the type's own part.
     // SpanTail marks a hand-written `params Span<T>` tail: the family delegates take golib's variadic<T>, so such a method
     // has no method-group conversion to one and its arms call it through a lambda.
+    // Target is `.field.Method` after the receiver where Member is set: a method of an interface the type embeds.
     private readonly record struct Shape(string Name, Receiver Receiver, string Target, IReadOnlyList<string> Parameters, string? Variadic, string Returns,
-        bool Promoted = false, bool SpanTail = false);
+        bool Promoted = false, bool SpanTail = false, bool Member = false);
 
     /// <summary>
     /// The source of a generated part of <paramref name="type"/> implementing <c>IGoMethodSet</c>, or <c>null</c> when it
@@ -103,7 +105,8 @@ internal static class MethodSet
         IEnumerable<Shape> shapes = GoMethodHosts.DeclaredMethods(package, type)
             .Select(method => Declared(method, type))
             .OfType<Shape>()
-            .Concat(Promoted(type, generatedPart));
+            .Concat(Promoted(type, generatedPart))
+            .Concat(ImplementGenerator.EmbeddedInterfaceMethods(type, compilation.Assembly).Select(each => InterfaceMember(each.Path, each.Method)).OfType<Shape>());
 
         foreach (Shape shape in shapes)
         {
@@ -211,34 +214,8 @@ internal static class MethodSet
             return null;
         }
 
-        List<string> parameters = [];
-        string? variadic = null;
-        bool spanTail = false;
-
-        for (int i = 1; i < closed.Parameters.Length; i++)
-        {
-            IParameterSymbol parameter = closed.Parameters[i];
-
-            // A by-ref parameter has no Func/Action form. A variadic<T> (or hand-written Span<T>) is Go's variadic tail, only
-            // as the last parameter.
-            if (parameter.RefKind != RefKind.None || parameter.HasExplicitDefaultValue)
-                return null;
-
-            if (SpanElement(parameter.Type) is { } tail)
-            {
-                if (i != closed.Parameters.Length - 1)
-                    return null;
-
-                variadic = tail.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-                spanTail = parameter.Type.Name == "Span";
-                continue;
-            }
-
-            if (parameter.Type.IsRefLikeType)
-                return null;
-
-            parameters.Add(parameter.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat));
-        }
+        if (!Signature(closed, 1, out List<string> parameters, out string? variadic, out bool spanTail))
+            return null;
 
         string name = SyntaxFacts.GetKeywordKind(method.Name) != SyntaxKind.None ? "@" + method.Name : method.Name;
 
@@ -250,6 +227,59 @@ internal static class MethodSet
         // The call names the class that declares the method: the type's method holder, or its package class.
         return new Shape(method.Name, kind, $"{method.ContainingType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}.{name}{typeArguments}",
             parameters, variadic, closed.ReturnsVoid ? "" : closed.ReturnType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), SpanTail: spanTail);
+    }
+
+    // The parameters of method from index first on: the fixed ones, and the element of a variadic tail. False when one has
+    // no Func/Action form.
+    private static bool Signature(IMethodSymbol method, int first, out List<string> parameters, out string? variadic, out bool spanTail)
+    {
+        parameters = [];
+        variadic = null;
+        spanTail = false;
+
+        for (int i = first; i < method.Parameters.Length; i++)
+        {
+            IParameterSymbol parameter = method.Parameters[i];
+
+            // A by-ref parameter has no Func/Action form. A variadic<T> (or hand-written Span<T>) is Go's variadic tail, only
+            // as the last parameter.
+            if (parameter.RefKind != RefKind.None || parameter.HasExplicitDefaultValue)
+                return false;
+
+            if (SpanElement(parameter.Type) is { } tail)
+            {
+                if (i != method.Parameters.Length - 1)
+                    return false;
+
+                variadic = tail.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+                spanTail = parameter.Type.Name == "Span";
+                continue;
+            }
+
+            if (parameter.Type.IsRefLikeType)
+                return false;
+
+            parameters.Add(parameter.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat));
+        }
+
+        return true;
+    }
+
+    // A method of an interface the type embeds, held in the field at path, or null when it is unexported with no variadic
+    // tail (as Declared reads it), an M:N twin, or has no delegate form.
+    private static Shape? InterfaceMember(string path, IMethodSymbol method)
+    {
+        if (method.IsGenericMethod || method.ReturnsByRef || method.ReturnsByRefReadonly || method.Name.EndsWith(TwinGenerator.Suffix, System.StringComparison.Ordinal) ||
+            !Signature(method, 0, out List<string> parameters, out string? variadic, out bool spanTail) ||
+            variadic is null && !IsExported(method.Name, Common.GetGoNameStamp(method)))
+        {
+            return null;
+        }
+
+        string name = SyntaxFacts.GetKeywordKind(method.Name) != SyntaxKind.None ? "@" + method.Name : method.Name;
+
+        return new Shape(method.Name, Receiver.Value, $".{path}.{name}", parameters, variadic,
+            method.ReturnsVoid ? "" : method.ReturnType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), Promoted: true, SpanTail: spanTail, Member: true);
     }
 
     // The type's promoted methods: the forwarders in its generated part whose receiver is the type (`this T`,
@@ -420,7 +450,7 @@ internal static class MethodSet
 
         // A value method: called on a copy. A copy-bound one takes its receiver by reference, so each call gets a fresh
         // copy of its own, never the bound value or the pointee itself.
-        string valueCall(string receiverValue) => shape.Receiver == Receiver.CopyBound
+        string valueCall(string receiverValue) => shape.Member ? $"{receiverValue}{shape.Target}({string.Join(", ", names)})" : shape.Receiver == Receiver.CopyBound
             ? $"{{ {self} {TempVarMarker}c = {receiverValue}; {(shape.Returns.Length == 0 ? "" : "return ")}{shape.Target}(ref {TempVarMarker}c{arguments}); }}"
             : $"{shape.Target}({receiverValue}{arguments})";
 
@@ -432,7 +462,7 @@ internal static class MethodSet
             : $"global::go.GoReflect.ValueMethodRecv({pointer}, \"{shape.Name}\").Value";
 
         yield return (shape.Name, false,
-            shape.Receiver == Receiver.Value ? Method(self) : Unbound(self, valueCall($"{TempVarMarker}recv")),
+            shape.Receiver == Receiver.Value && !shape.Member ? Method(self) : Unbound(self, valueCall($"{TempVarMarker}recv")),
             Bound($"{self} {TempVarMarker}r = ({self})receiver!;", valueCall($"{TempVarMarker}r")),
             Register(self));
 

@@ -2730,6 +2730,14 @@ named for the element and the constraint, as `itemжNamerᴾ` is:
   function's lift is published by its declaration (`GoInlineConstraintLift`), and an importer names it from there.
 - **Another package's constraint** is recorded by the package that writes the call, which declares the proxy.
 
+A pointer to a struct that has the constraint's method only from an **embedded interface** (`type embI struct{ lib.Namer }`,
+at any depth) has no such method in C#, because the converted struct exposes the field and declares nothing for the promotion. Each
+way to carry the pointer calls the field's value instead: the proxy (`m_box.Value.Namer.Name()`), a pair witness
+(`self.Value.Namer.Name()`), and the dynamic witness through the method set that go2cs-gen generates for the struct. The
+field is read at each call, so a new value put there is seen, and a nil one panics as in Go. (Guarded by
+`ConstraintStructEmbeddedInterface`, compared with Go, the converter's `TestShapeWitnessCallsAnEmbeddedInterface`, and
+GenTests `GoMethodSetTests`.)
+
 A pointer to a **generic** element takes one proxy class for every instantiation, declared over the element's type
 parameters (`class boxжlenerᴾ<T> : lener`), so generic code can name it at its own parameters:
 
