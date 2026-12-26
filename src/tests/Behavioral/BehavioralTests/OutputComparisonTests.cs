@@ -5000,6 +5000,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckWindowsSyscallKeepAliveOrder() => CheckTarget("WindowsSyscallKeepAliveOrder");
 
     [TestMethod]
+    public void CheckWitnessAnyLiteral() => CheckTarget("WitnessAnyLiteral");
+
+    [TestMethod]
     public void CheckWitnessConstraintForms() => CheckTarget("WitnessConstraintForms");
 
     [TestMethod]

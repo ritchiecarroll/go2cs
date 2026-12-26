@@ -5077,6 +5077,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckWindowsSyscallKeepAliveOrder() => CheckTarget("WindowsSyscallKeepAliveOrder");
 
     [TestMethod]
+    public void CheckWitnessAnyLiteral() => CheckTarget("WitnessAnyLiteral");
+
+    [TestMethod]
     public void CheckWitnessConstraintForms() => CheckTarget("WitnessConstraintForms");
 
     [TestMethod]

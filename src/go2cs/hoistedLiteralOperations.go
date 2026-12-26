@@ -1218,7 +1218,9 @@ func hasBareCSharpForm(lit *ast.BasicLit) bool {
 //     forwarders here, so `p.Info("x")` binds to a ж<T> overload the interceptor generator cannot see), a
 //     promoted method (the forwarder is generated on the embedding type), and a method whose receiver is not a
 //     plain identifier (a field reached through a pointer is a generated ref property), or is one whose C# type is
-//     inferred from such a member (`logger := a.Log`, see readsGeneratedMember).
+//     inferred from such a member (`logger := a.Log`, see readsGeneratedMember);
+//   - a method of a type parameter that has a shape witness, whose C# call is a static member of the witness type
+//     (`TΔlogger.Logf(x, …)`), a type parameter itself.
 //
 // Each keeps the pre-boxed field. A method expression (`T.M(x, "s")`) is excluded with them. A function call
 // whose OTHER arguments use generated members still binds once all generators have run, and the generator
@@ -1271,7 +1273,7 @@ func (c *hoistCollector) interceptableAnyArgAs(lit *ast.BasicLit, stack []ast.No
 		return false
 	}
 
-	if _, isIdent := ast.Unparen(sel.X).(*ast.Ident); !isIdent || c.readsGeneratedMember(sel.X) {
+	if _, isIdent := ast.Unparen(sel.X).(*ast.Ident); !isIdent || c.readsGeneratedMember(sel.X) || c.calledThroughWitness(sel.X) {
 		return false
 	}
 
@@ -1293,6 +1295,36 @@ func (c *hoistCollector) interceptableAnyArgAs(lit *ast.BasicLit, stack []ast.No
 	}
 
 	return fn.Pkg() != nil && fn.Pkg().Path() != c.pkgPath
+}
+
+// calledThroughWitness reports whether a method call on expr goes through a shape witness: expr is of a type parameter
+// that the current function, or its receiver's type, has a witness for (shapeWitness.go).
+func (c *hoistCollector) calledThroughWitness(expr ast.Expr) bool {
+	tp, ok := types.Unalias(c.info.TypeOf(expr)).(*types.TypeParam)
+
+	if !ok || c.funcDecl == nil {
+		return false
+	}
+
+	fn, ok := c.info.Defs[c.funcDecl.Name].(*types.Func)
+
+	if !ok {
+		return false
+	}
+
+	var owner types.Object = fn
+
+	if sig := fn.Type().(*types.Signature); sig.RecvTypeParams().Len() > 0 {
+		named := shapeWitnessReceiverNamed(sig.Recv().Type())
+
+		if named == nil {
+			return false
+		}
+
+		owner = named
+	}
+
+	return shapeWitnessed(owner, tp.Index())
 }
 
 // readsGeneratedMember reports whether the C# type of expr is known only once go2cs-gen has run: it is, or is inferred
