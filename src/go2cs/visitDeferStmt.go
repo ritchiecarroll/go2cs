@@ -804,7 +804,8 @@ func (v *Visitor) pointerReceiverBoxMethodGroup(fun ast.Expr, allowResults bool)
 		return ""
 	}
 
-	if _, ok := recvType.(*types.Named); !ok {
+	// An alias is the type it names: `type Mutex = sync.Mutex`, `defer mu.Unlock()`.
+	if _, ok := types.Unalias(recvType).(*types.Named); !ok {
 		return ""
 	}
 
@@ -1206,7 +1207,7 @@ func (v *Visitor) deferGoLateReceiver(call *ast.CallExpr) *lateReceiver {
 		return &lateReceiver{sig: sig, x: selectorExpr.X}
 	}
 
-	if _, named := xType.(*types.Named); !named || !types.Identical(recvPtr.Elem(), xType) && !v.boxForwardsPastHiddenEmbed(selectorExpr) || v.rootedInOtherPackage(selectorExpr.X) {
+	if _, named := types.Unalias(xType).(*types.Named); !named || !types.Identical(recvPtr.Elem(), xType) && !v.boxForwardsPastHiddenEmbed(selectorExpr) || v.rootedInOtherPackage(selectorExpr.X) {
 		return nil
 	}
 

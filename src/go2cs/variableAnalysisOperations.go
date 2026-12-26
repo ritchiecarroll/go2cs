@@ -2469,7 +2469,7 @@ func (v *Visitor) selectorImpliesReceiverAddr(sel *ast.SelectorExpr, varObj type
 
 	// A NAMED value whose type is exactly the pointer-receiver's pointee (arm 2).
 	if types.Identical(recvPtr.Elem(), recvType) {
-		_, isNamed := recvType.(*types.Named)
+		_, isNamed := types.Unalias(recvType).(*types.Named)
 		return isNamed
 	}
 
