@@ -1115,6 +1115,20 @@ func typeParamChanCore(tp *types.TypeParam) *types.Chan {
 	return core
 }
 
+// typeParamMixesNilableKinds reports whether a type parameter's set holds two terms with different underlying types. Where
+// Go lets such a parameter be compared with nil every term has a nil, but no family interface covers them all.
+func typeParamMixesNilableKinds(tp *types.TypeParam) bool {
+	terms := typeParamTermTypes(tp)
+
+	for _, term := range terms {
+		if !types.Identical(term.Underlying(), terms[0].Underlying()) {
+			return true
+		}
+	}
+
+	return false
+}
+
 // typeChanCore returns t's channel core: its underlying channel, or a type parameter's channel core
 // (typeParamChanCore); nil for any other type.
 func typeChanCore(t types.Type) *types.Chan {

@@ -4621,6 +4621,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckTypeParamMethodExpression() => CheckTarget("TypeParamMethodExpression");
 
     [TestMethod]
+    public void CheckTypeParamNilKinds() => CheckTarget("TypeParamNilKinds");
+
+    [TestMethod]
     public void CheckTypeParamNumericConversion() => CheckTarget("TypeParamNumericConversion");
 
     [TestMethod]

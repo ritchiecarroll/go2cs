@@ -470,15 +470,35 @@ internal static bool notNil<T>(T p)
 
 `return nil` and `var z T = nil` are `default`, which is nil for every such type argument: a null `ж<T>` box, or a
 defined pointer type's struct holding no box, and a `case nil:` in
-a switch on the parameter compares through `AreEqual`. A `comparable` embedded beside the pointer terms
+a switch on the parameter takes the same check. A `comparable` embedded beside the pointer terms
 (`interface{ ~*int; comparable }`), directly or through a named interface, leaves the type set as it is and takes the
 same check, as does `any` beside them, and so does a parenthesized `(nil)`. (Guarded by `TypeParamPointerCoreNil`: both operand orders,
 nil assigned and compared, an approximate union, a `case nil` switch, a generic type's field, `*int` and `IntPtr`
 type arguments, a nil read out of a slice, an embedded `comparable`, one through a named interface, `any` and a parenthesized nil, values vs Go.)
 
-A type set that mixes nilable kinds, such as `[T ~*int | ~[]int]`, has no core type and takes none of these checks:
-its nil comparison still emits `p == default` and does not compile (see
-[Known issues](../KnownIssues.md#a-nil-compare-on-a-type-parameter-of-mixed-nilable-kinds-does-not-compile)).<!-- 2026-12-15 (P1, COORD 213214Z): the exact pointer
+A type set that mixes the kinds that have a nil, such as `[T ~*int | ~[]int]`, has no core type and takes the same check
+(`typeParamMixesNilableKinds`). A `case nil:` asks what `p == nil` asks (`typeParamNilCheck`), for a slice, a map and a
+channel set too: `AreEqual`, which compares every other label, takes an empty slice for a nil one.
+
+<!-- source: src/tests/Behavioral/TypeParamNilKinds/main.cs.target:22 -->
+```csharp
+internal static bool isNil<T>(T p) { return GoReflect.IsNilGoValue(p); }
+```
+
+<!-- source: src/tests/Behavioral/TypeParamNilKinds/main.cs.target:105-113 -->
+```csharp
+internal static @string sl<S>(S p)
+    where S : /* ~[]int */ ISlice<nint>, ISupportMake<S>, ISliceWrap<S, nint>, new()
+{
+    switch (p) {
+    case var ᴛ when ᴛ.IsNil: {
+        return "nil";
+    }}
+
+    return "value";
+```
+
+(Guarded by `TypeParamNilKinds`, output-compared against `go run`.)<!-- 2026-12-15 (P1, COORD 213214Z): the exact pointer
 union came first (typeParamPointerTerms, PointerUnionNilCompare); the approximate set fell through to
 `p == default`, CS8761 x6 on the row at 2fee9c02ae. Census with tests: 0 such comparisons in std on windows, linux
 and darwin, and 0 in atlas ranks 1-25 on linux and windows. 2026-12-16 (P1, COORD 002727Z, from P3's NIT1 on

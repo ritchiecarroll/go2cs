@@ -4618,6 +4618,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckTypeParamMethodExpression() => CheckTarget("TypeParamMethodExpression");
 
     [TestMethod]
+    public void CheckTypeParamNilKinds() => CheckTarget("TypeParamNilKinds");
+
+    [TestMethod]
     public void CheckTypeParamNumericConversion() => CheckTarget("TypeParamNumericConversion");
 
     [TestMethod]

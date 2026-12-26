@@ -2279,6 +2279,7 @@
     <Project Path="tests/Behavioral/TypeParamNumericConversion/TypeParamNumericConversion.csproj" />
     <Project Path="tests/Behavioral/TypeParamLocalShadow/TypeParamLocalShadow.csproj" />
     <Project Path="tests/Behavioral/TypeParamInterfaceConversion/TypeParamInterfaceConversion.csproj" />
+    <Project Path="tests/Behavioral/TypeParamNilKinds/TypeParamNilKinds.csproj" />
     <Project Path="tests/Behavioral/TypeParamSliceAppend/TypeParamSliceAppend.csproj" />
     <Project Path="tests/Behavioral/TypeParamSliceElementAddress/TypeParamSliceElementAddress.csproj" />
     <Project Path="tests/Behavioral/TypeParamUntypedConst/TypeParamUntypedConst.csproj" />
