@@ -17,14 +17,12 @@ import (
 	"testing"
 )
 
-// TestLocalDefinedMethodValueKnownIssuePinned pins what the converter writes today for a METHOD VALUE of a method a type
-// defined in a function body promotes (`type local base` in main, base embedding a struct whose Set has a pointer
-// receiver): `l.Set` names `Ꮡl.Set`, a member the box does not have (CS1061), and `(&l).Set` binds no extension
-// (CS1929), because no promoted method-set entries are emitted for such a type (definedTypePromotedForwarders.go, "Not
-// covered"). docs/KnownIssues.md discloses it. The call beside them converts and runs. A generic defined type had the
-// same gap; it has its entries now, and its arms hold that. The pin exists so a change to this emission, the fix
-// included, fails here and points at the entry, which must then be updated or retired.
-func TestLocalDefinedMethodValueKnownIssuePinned(t *testing.T) {
+// TestDefinedTypeMethodValueEntries pins the METHOD VALUE of a method that a type defined over a struct promotes: a generic
+// one (`type gdefined[T any] gbase[T]`), and one declared in a function body (`type local base` in main, base embedding a
+// struct whose Set has a pointer receiver). Both take method set entries (definedTypePromotedForwarders.go), and the value
+// binds the entry's box form. Before, the function-local type had none: `l.Set` named a member the box does not have
+// (CS1061) and `(&l).Set` bound no extension (CS1929). The row LocalDefinedPromotedMethods runs the forms.
+func TestDefinedTypeMethodValueEntries(t *testing.T) {
 	isolateConverterPathGlobals(t)
 
 	root := t.TempDir()
@@ -92,40 +90,22 @@ func main() {
 
 	main := readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "genmethodvalue", "main.cs"))
 
-	const entry = "docs/KnownIssues.md#a-method-value-of-a-method-a-generic-or-function-local-defined-type-promotes-does-not-build"
-
 	for _, arm := range []struct {
 		name, want string
 	}{
 		{"the generic type's entry", "Set<T>(this ref gdefined<T> recvᴛ, nint v) =>"},
 		{"the generic type's method value binds the entry's box form", "var gf = Ꮡg.Set;"},
-		{"the function-local call binds through the embed", "Ꮡl.of(main_local.Ꮡinner).Set(3);"},
-		{"the function-local method value names a member the box does not have", "var lf = Ꮡl.Set;"},
-		{"the function-local method value off the address binds no extension", "var la = (nint p1) => recvʗ1.Set(p1);"},
+		{"the function-local type's entry", "Set(this ref main_local recvᴛ, nint v) =>"},
+		{"the function-local method value binds the entry's box form", "var lf = Ꮡl.Set;"},
+		{"the function-local method value off the address binds it too", "var la = (nint p1) => recvʗ1.Set(p1);"},
 	} {
 		if !strings.Contains(main, arm.want) {
 			t.Errorf("%s: missing %s", arm.name, arm.want)
 		}
 	}
 
-	if strings.Count(main, "// Go method set entry for ") != 1 {
-		t.Errorf("a promoted method-set entry is emitted for the function-local defined type")
-	}
-
-	// The entry the pin points at exists under that anchor.
-	docs, err := os.ReadFile(filepath.Join("..", "..", "docs", "KnownIssues.md"))
-
-	if err != nil {
-		t.Fatalf("read docs/KnownIssues.md: %v", err)
-	}
-
-	if anchor := entry[strings.Index(entry, "#")+1:]; !strings.Contains(string(docs), "{#"+anchor+"}") {
-		t.Errorf("docs/KnownIssues.md has no {#%s} anchor", anchor)
-	}
-
 	if t.Failed() {
-		t.Logf("this emission is disclosed at %s; if it changed, update or retire that entry with this test\nmain.cs:\n%s",
-			entry, main)
+		t.Logf("main.cs:\n%s", main)
 	}
 }
 

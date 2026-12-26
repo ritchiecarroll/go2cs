@@ -270,6 +270,10 @@ type Visitor struct {
 	liftedTypeNames hashset.HashSet[string]
 	liftedTypeMap   map[types.Type]string
 
+	// localDefinedTypeBases holds the struct each type declared in a function body of this file is defined over
+	// (localDefinedTypeBase).
+	localDefinedTypeBases map[types.Object]*types.Named
+
 	// structLiftCasts holds the casts the visit wrote between two lifts of one unnamed struct type, as
 	// (operand type, cast type) pairs, until the file's lifts all have their names and the pairs can be
 	// recorded (recordNamedUnnamedStructMoves).

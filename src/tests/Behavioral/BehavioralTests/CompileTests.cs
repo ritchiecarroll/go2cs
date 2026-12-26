@@ -2212,6 +2212,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckLiteralTypeSpellings() => CheckTarget("LiteralTypeSpellings");
 
     [TestMethod]
+    public void CheckLocalDefinedPromotedMethods() => CheckTarget("LocalDefinedPromotedMethods");
+
+    [TestMethod]
     public void CheckLocalFuncTypeDeclarations() => CheckTarget("LocalFuncTypeDeclarations");
 
     [TestMethod]

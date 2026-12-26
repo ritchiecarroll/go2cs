@@ -6302,30 +6302,6 @@ to keep it anonymous) in one package, and use that name in both.
      each still differs. The four matches Go refuses are so in one package too. Measured on linux/amd64 beside go run
      at 1.26.12. -->
 
-## <a id="a-method-value-of-a-method-a-generic-or-function-local-defined-type-promotes-does-not-build"></a>A method value of a method a function-local defined type promotes does not build {#a-method-value-of-a-method-a-generic-or-function-local-defined-type-promotes-does-not-build}
-
-A type defined over a struct promotes the methods of the struct's embedded fields, as Go says, and calling one works:
-`l.Set(1)`. For a type defined in a function body (`type local base` inside `main`) a method VALUE of one does not
-build, because go2cs emits no promoted method-set entries for it: `f := l.Set` names `Ꮡl.Set`, which the pointer box
-does not have (CS1061), and `f := (&l).Set` binds no `Set` for the box (CS1929).
-
-A type defined at package level is not affected, with go2cs releases after 1.26.11.1 also a generic one
-(`type G[T any] base[T]`).
-
-Workaround: declare the type at package level, bind the method through the embedded field (`f := l.inner.Set`), or
-wrap the call in a function literal (`f := func(v int) { l.Set(v) }`). They convert, and run as Go does.
-<!-- 2026-12-19 (H, claude/h-defined-embed-addr off e1e1c70955; COORD ruling 20261219T104513Z item 4, "LIST it in
-     KnownIssues, not folded"): measured at e1e1c70955 while rooting `(&d).Set(8)`. `gf := (&g).Set` and `gf := g.Set`
-     on `gdefined[string]` both emit `var gf = Ꮡg.Set;`, CS1061 at build. definedTypePromotedForwarders.go states the
-     gap ("Not covered: a generic defined type"). Both workarounds verified end to end at 518e07c40e's converter: they
-     build and print 42 and 43 as go run does (runs/dset/e2e). Pin: TestLocalDefinedMethodValueKnownIssuePinned
-     (src/go2cs/genericDefinedMethodValuePin_test.go). 2026-12-22 (P2, claude/p2-generic-defined-entries): the generic
-     arm is cured, row ForeignGenericInstantiations (defined.go), and left the entry. -->
-<!-- 2026-12-19 (H, claude/h-defined-embed-addr; the A review of item 4, SHOULD-FIX 3, via COORD 20261219T165727Z): the
-     entry said every type defined over a non-generic struct was unaffected; a FUNCTION-LOCAL one is not, as
-     definedTypePromotedForwarders.go:41#95b69c states ("Not covered: a type declared in a function body (no method holder)"). Measured at 1f0dc3eb2d's converter (runs/dset/e2e6): `f := l.Set` CS1061 and `g := (&l).Set` CS1929 at
-     build; `l.Set(1)` and both workarounds build and print as go run does. The pin carries the function-local arms. -->
-
 ## <a id="a-method-value-off-a-dereferenced-pointer-receiver-does-not-build"></a>A method value off a dereferenced pointer receiver does not build {#a-method-value-off-a-dereferenced-pointer-receiver-does-not-build}
 
 Inside a method with a pointer receiver, a method value taken off the explicitly dereferenced receiver,
@@ -8422,3 +8398,37 @@ new one. It then compared the element with itself, and a func that is not nil is
      TestUnstableRestore and TestUnstableNextSnapshot/1 compare a raftpb.Snapshot with its proto.Clone through
      require.Equal. Run on linux with packages 1.26.11.1 and 1.26.12.1-ci.51687992725: false in both, and proto.Equal
      true. Guard: behavioral row DeepEqual, the lines over infoAt and nans, red at 1e78772c53. -->
+
+## <a id="a-method-value-of-a-method-a-generic-or-function-local-defined-type-promotes-does-not-build"></a>With go2cs 1.26.12.1 or earlier, a type declared in a function body over a struct has none of the methods it promotes {#a-method-value-of-a-method-a-generic-or-function-local-defined-type-promotes-does-not-build}
+
+**Symptom.** A type defined over a struct has the methods of the struct's embedded fields, as Go says. For a type declared in a
+function body (`type local base` inside `main`) go2cs gave it none of them. The direct call works, `l.Set(1)`, and the rest does
+not:
+
+- **Silent:** an assertion on a value of it fails, `any(l).(fmt.Stringer)`, and so `fmt.Println(l)` prints the fields and not the
+  text of its `String` method.
+- A method value, `f := l.Set` or `f := (&l).Set`, a method expression, `(*local).Set`, and a conversion to an interface,
+  `var s setter = &l`, do not build (CS1061, CS1929, CS0103).
+
+A method value from an embedded interface, `f := w.String` with `type W struct{ fmt.Stringer }` and `type D W`, did not build for
+a type at package level either (CS1113).
+
+**Fixed in the release after 1.26.12.1.**
+
+**Workaround on 1.26.12.1 or earlier.** Declare the type at package level. For a method value alone, bind the method through the
+embedded field (`f := l.inner.Set`), or wrap the call in a function literal (`f := func(v int) { l.Set(v) }`).
+<!-- 2026-12-19 (H, claude/h-defined-embed-addr off e1e1c70955; COORD ruling 20261219T104513Z item 4, "LIST it in
+     KnownIssues, not folded"): measured at e1e1c70955 while rooting `(&d).Set(8)`. `gf := (&g).Set` and `gf := g.Set`
+     on `gdefined[string]` both emit `var gf = Ꮡg.Set;`, CS1061 at build. definedTypePromotedForwarders.go states the
+     gap ("Not covered: a generic defined type"). Both workarounds verified end to end at 518e07c40e's converter: they
+     build and print 42 and 43 as go run does (runs/dset/e2e). Pin: TestLocalDefinedMethodValueKnownIssuePinned
+     (src/go2cs/genericDefinedMethodValuePin_test.go). 2026-12-22 (P2, claude/p2-generic-defined-entries): the generic
+     arm is cured, row ForeignGenericInstantiations (defined.go), and left the entry. -->
+<!-- 2026-12-19 (H, claude/h-defined-embed-addr; the A review of item 4, SHOULD-FIX 3, via COORD 20261219T165727Z): the
+     entry said every type defined over a non-generic struct was unaffected; a FUNCTION-LOCAL one is not, as
+     definedTypePromotedForwarders.go:41#95b69c states ("Not covered: a type declared in a function body (no method holder)"). Measured at 1f0dc3eb2d's converter (runs/dset/e2e6): `f := l.Set` CS1061 and `g := (&l).Set` CS1929 at
+     build; `l.Set(1)` and both workarounds build and print as go run does. The pin carries the function-local arms. -->
+<!-- 2026-12-26 (C1, claude/c1-i83-local-method-value): cured, and moved here from the open entries. The entry named method values
+     alone; the silent forms were measured with the cure, beside go run at 1.26.12 on linux/amd64, wrong with
+     1.26.12.1-ci.51875726870 and with the published 1.26.11.1. The pin named above is TestDefinedTypeMethodValueEntries now.
+     Guard: behavioral row LocalDefinedPromotedMethods. -->
