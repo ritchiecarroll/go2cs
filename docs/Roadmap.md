@@ -661,7 +661,7 @@ comparison says by how much. This section lists the work planned to narrow the g
 up anything else on this page.
 
 The [performance comparison](Performance.md) measures converted C# against Go on the JIT and under Native
-AOT, on the published 1.26.10.2 packages, and [Tuning converted code](Tuning.md) says which deployment and
+AOT, on the published 1.26.12.1 packages, and [Tuning converted code](Tuning.md) says which deployment and
 runtime settings to choose. It is the before picture for the .NET 11 measurement stage.
 
 - **Start-up cost of a converted process** (in progress). A converted process pays .NET's process start
