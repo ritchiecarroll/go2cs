@@ -641,7 +641,7 @@ func publicMemberGenericLiftAccess(lift *genericStructLift, liftName string, acc
 	return access
 }
 
-// isSharedAnonType reports whether t is an anonymous struct or interface collectSharedAnonTypes recorded. A type that
+// isSharedAnonType reports whether t is an anonymous struct or interface collectSharedAnonTypes or collectHomedAnonTypes recorded. A type that
 // names a function's own type is none, though the record can hold its text from the package type of the same name.
 func isSharedAnonType(t types.Type) bool {
 	if t == nil {
@@ -654,7 +654,8 @@ func isSharedAnonType(t types.Type) bool {
 	defer packageLock.Unlock()
 
 	_, shared := packageSharedAnonTypes[signature]
-	return shared && !mentionsLocalType(t)
+	_, homed := packageHomedAnonTypes[signature]
+	return (shared || homed) && !mentionsLocalType(t)
 }
 
 // mentionsLocalType reports whether t names a type declared inside a function.
@@ -771,7 +772,8 @@ func sharedAnonTypeIsPublic(t types.Type) bool {
 	packageLock.Lock()
 	defer packageLock.Unlock()
 
-	return packageSharedAnonTypes[signature]
+	_, homed := packageHomedAnonTypes[signature]
+	return homed || packageSharedAnonTypes[signature]
 }
 
 // liftUncalledInstantiationAnonStructs lifts the written type arguments of a generic FUNCTION instantiation

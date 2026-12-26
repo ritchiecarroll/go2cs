@@ -305,7 +305,9 @@ func (v *Visitor) visitTypeSwitchStmtCore(typeSwitchStmt *ast.TypeSwitchStmt) {
 				// patterns, so the build still stops at CS8120.
 				//
 				// An ANONYMOUS STRUCT label takes it as well: a value made in another function has that function's
-				// C# struct for the one Go type, which `_<T>` admits and a type pattern does not.
+				// C# struct for the one Go type, which `_<T>` admits and a type pattern does not. A label that holds
+				// an unnamed type, `case *struct{ N int }:`, takes it so that a value of another package's C# type for
+				// the same Go type stops with golib's message (PanicOnOtherLift) and does not fall to the next arm.
 				patternExpr := fmt.Sprintf("%s %s", caseExpr, bindIdent)
 				funcKey, isFuncCase := v.funcCaseLabelKey(expr)
 				mergeKey := ""
@@ -320,9 +322,11 @@ func (v *Visitor) visitTypeSwitchStmtCore(typeSwitchStmt *ast.TypeSwitchStmt) {
 				// every length, so [][2]int took the arm of [][3]int, and both in one switch were CS8120.
 				labelArgs := ""
 
+				holdsUnnamed := !isFuncCase && holdsWritableUnnamedType(v.info.TypeOf(expr))
+
 				if isFuncCase {
 					labelArgs = assertedSigArg(v.info.TypeOf(expr))
-				} else if !isPlainArrayLabel(v.info.TypeOf(expr)) && chanAssertArgs(v.info.TypeOf(expr)) == "" {
+				} else if (holdsUnnamed || !isPlainArrayLabel(v.info.TypeOf(expr))) && chanAssertArgs(v.info.TypeOf(expr)) == "" {
 					if labelArgs = v.assertedDimsArgs(v.info.TypeOf(expr)); labelArgs != "" {
 						mergeKey = resolveCaseType(caseExpr+" ") + "[" + labelArgs + "]"
 					}
@@ -330,11 +334,20 @@ func (v *Visitor) visitTypeSwitchStmtCore(typeSwitchStmt *ast.TypeSwitchStmt) {
 
 				assertsLengths := labelArgs != "" && !isFuncCase
 
+				// The direction of a channel label that asserts, tested on what it binds.
+				assertedChanGuard := func(binding string) string {
+					if guard := chanCaseGuard(binding, v.info.TypeOf(expr)); holdsUnnamed && guard != "" {
+						return " && " + guard
+					}
+
+					return ""
+				}
+
 				if labelArgs != "" {
 					labelArgs = ", " + labelArgs
 				}
 
-				if v.isInterfaceCaseLabel(expr) || v.isTypeParamCaseLabel(expr) || assertsLengths || v.isAnonymousStructCaseLabel(expr) || (isFuncCase && !collidingFuncCases[funcKey]) {
+				if v.isInterfaceCaseLabel(expr) || v.isTypeParamCaseLabel(expr) || assertsLengths || v.isAnonymousStructCaseLabel(expr) || holdsUnnamed || (isFuncCase && !collidingFuncCases[funcKey]) {
 					// A func label asserts through golib's `_ᶠ`, whose delegate type argument carries no trim
 					// annotation (see funcAssertExpr).
 					assertName := "_"
@@ -346,11 +359,17 @@ func (v *Visitor) visitTypeSwitchStmtCore(typeSwitchStmt *ast.TypeSwitchStmt) {
 					if len(bindIdent) > 0 && bindIdent != "_" {
 						// case {} Δx when Δx._<caseType>(out var x):
 						tempTarget := ShadowVarMarker + removeLeadingSanitizationMarker(bindIdent)
-						caseExpr = fmt.Sprintf("{} %s when %s.%s<%s>(out var %s%s)", tempTarget, tempTarget, assertName, caseExpr, bindIdent, labelArgs)
+						caseExpr = fmt.Sprintf("{} %s when %s.%s<%s>(out var %s%s)%s", tempTarget, tempTarget, assertName, caseExpr, bindIdent, labelArgs, assertedChanGuard(bindIdent))
 					} else {
 						// case {} t1 when t1._<caseType>(out _):
 						tempTarget := fmt.Sprintf("%s%d", TempVarMarker, v.typeSwitchTempBase+i)
-						caseExpr = fmt.Sprintf("{} %s when %s.%s<%s>(out var _%s)", tempTarget, tempTarget, assertName, caseExpr, labelArgs)
+						binding := "_"
+
+						if assertedChanGuard(tempTarget) != "" {
+							binding = tempTarget + TempVarMarker
+						}
+
+						caseExpr = fmt.Sprintf("{} %s when %s.%s<%s>(out var %s%s)%s", tempTarget, tempTarget, assertName, caseExpr, binding, labelArgs, assertedChanGuard(binding))
 					}
 				} else if chanArgs := chanAssertArgs(v.info.TypeOf(expr)); chanArgs != "" {
 					// An UNNAMED CHANNEL label: chan T, <-chan T and chan<- T are three Go types and one channel<T>, so
@@ -630,6 +649,28 @@ func (v *Visitor) isAnonymousStructCaseLabel(expr ast.Expr) bool {
 	structType, isStruct := types.Unalias(labelType).(*types.Struct)
 
 	return isStruct && structType.NumFields() > 0
+}
+
+// holdsWritableUnnamedType reports whether t is a type over an unnamed struct or interface that another package can write
+// too (unnamedTypeKey): a pointer to one, a slice, map, channel or array of them, a generic type over one.
+func holdsWritableUnnamedType(t types.Type) bool {
+	if t == nil {
+		return false
+	}
+
+	t = types.Unalias(t)
+	holds := false
+
+	visitTypesIn(t, func(held types.Type) {
+		switch heldType := held.(type) {
+		case *types.Struct:
+			holds = holds || held != t && heldType.NumFields() > 0 && hasUnnamedTypeKey(held)
+		case *types.Interface:
+			holds = holds || held != t && !heldType.Empty() && hasUnnamedTypeKey(held)
+		}
+	})
+
+	return holds
 }
 
 // funcCaseLabelKey reports whether a type-switch case label denotes a FUNC type - unnamed, or named

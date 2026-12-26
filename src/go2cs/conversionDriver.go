@@ -649,6 +649,7 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 				collectUnitedInterfaces(files, info, packageTypes)
 				collectPublicizedTypes(packageTypes, fset)
 				collectSharedAnonTypes(files, info, packageTypes)
+				collectHomedAnonTypes(files, info, packageTypes)
 				collectPublicMemberAnonTypes(packageTypes, fset)
 
 				// ж-box A1: the ref-lowering classification runs in the hand-owned-sibling driver
@@ -807,6 +808,7 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		collectUnitedInterfaces(files, info, packageTypes)
 		collectPublicizedTypes(packageTypes, fset)
 		collectSharedAnonTypes(files, info, packageTypes)
+		collectHomedAnonTypes(files, info, packageTypes)
 		collectPublicMemberAnonTypes(packageTypes, fset)
 
 		// Find this package's definition-side one-arg //go:linkname handles (Go 1.23's opt-in that

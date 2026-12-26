@@ -87,6 +87,64 @@ public static partial class GoReflect
         return true;
     }
 
+    /// <summary>
+    /// Whether a C# type is generic over the lift of an unnamed struct or interface, at any depth: <c>ж&lt;lift&gt;</c> for
+    /// <c>*struct{ N int }</c>. An unnamed type that another package can write has one lift in all the packages that import
+    /// the first one to write it; two packages that do not import each other each have their own.
+    /// </summary>
+    internal static bool HoldsAnonymousType(Type type)
+    {
+        if (!type.IsGenericType)
+            return false;
+
+        foreach (Type argument in type.GetGenericArguments())
+        {
+            if (argument.IsDynamicType() && goLocalNameOf(argument) is null || HoldsAnonymousType(argument))
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Panics where a missed assertion is one Go answers with a hit: the value is of the asserted Go type, over the lift that
+    /// another package has for an unnamed type inside it. The value cannot become one of the asserted C# type, since a
+    /// pointer, slice, map, channel or func is shared; and to answer "no" would be a wrong answer without a message.
+    /// </summary>
+    [UnconditionalSuppressMessage("Trimming", "IL2072", Justification = GoTypeRegistry.RegisteredTypeJustification)]
+    internal static void PanicOnOtherLift(Type dynamicType, Type asserted)
+    {
+        Type definition = asserted.GetGenericTypeDefinition();
+
+        // A pointer box can be of a class derived from ж<T>.
+        for (Type? held = dynamicType; held is not null; held = held.BaseType)
+        {
+            if (!held.IsGenericType || held.GetGenericTypeDefinition() != definition)
+                continue;
+
+            if (held == asserted || !isSameGoType(held, asserted))
+                return;
+
+            (Type ofValue, Type ofAsserted) = (held, asserted);
+
+            while (ofValue.IsGenericType && ofAsserted.IsGenericType && ofValue.GetGenericTypeDefinition() == ofAsserted.GetGenericTypeDefinition())
+            {
+                Type[] argumentsOfValue = ofValue.GetGenericArguments(), argumentsOfAsserted = ofAsserted.GetGenericArguments();
+                int differing = 0;
+
+                while (argumentsOfValue[differing] == argumentsOfAsserted[differing])
+                    differing++;
+
+                (ofValue, ofAsserted) = (argumentsOfValue[differing], argumentsOfAsserted[differing]);
+            }
+
+            throw builtin.panic($"go2cs: cannot assert to {GoTypeName(asserted)}: the value was made with the C# type that package " +
+                $"{GoPackagePath(ofValue)} has for the unnamed type {GoTypeName(ofValue)}, and package {GoPackagePath(ofAsserted)} has " +
+                "another one for it, since neither of the two imports the other. Name that type once, in a package that both import " +
+                "(see Known issues)");
+        }
+    }
+
     // Two packages that do not import each other each lift the interface{ Foo() } they write. The two are one Go type when
     // they have the same methods: names and signatures, and the package of an unexported one.
     private static bool areIdenticalAnonymousInterfaces(Type a, Type b)

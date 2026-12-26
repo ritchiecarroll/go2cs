@@ -134,6 +134,8 @@ func resetPackageState(pkg *packages.Package) {
 	packageGenericStructLiftFields = make(map[*types.Var]*genericStructLift)
 	packageConversionOnlyInterfaceLiterals = make(map[string]bool)
 	packageSharedAnonTypes = make(map[string]bool)
+	packageHomedAnonTypes = make(map[string]string)
+	packageImportedHomes = nil
 	packagePublicMemberAnonTypes, packagePublicMemberGenericStructs = nil, nil
 	packagePublicLiftNames = make(map[string]bool)
 	importedDynamicTypeNames = make(map[string]map[string]string)

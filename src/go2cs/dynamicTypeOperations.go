@@ -377,6 +377,13 @@ func publishedDynamicTypeNames() map[string]string {
 		}
 	}
 
+	// Another package finds the home of an unnamed type by its key, which Go's text of the type usually is.
+	for signature, key := range packageHomedAnonTypes {
+		if name := packageDynamicTypeNames[signature]; name != "" {
+			published[key] = name
+		}
+	}
+
 	return published
 }
 
@@ -861,7 +868,11 @@ func (v *Visitor) forwardImportedStructLift(t types.Type) string {
 	case *types.Struct:
 		return v.importedStructLift(typ)
 	case *types.Interface:
-		return v.importedInterfaceLift(typ)
+		if imported := v.importedInterfaceLift(typ); imported != "" {
+			return imported
+		}
+
+		return v.importedIdenticalInterfaceLift(typ)
 	}
 
 	return ""
@@ -925,6 +936,10 @@ func (v *Visitor) importedInterfaceLift(iface *types.Interface) string {
 func (v *Visitor) importedIdenticalInterfaceLift(iface *types.Interface) string {
 	if iface == nil || iface.Empty() || v.pkg == nil || !iface.IsMethodSet() || interfaceMethodsNameAnonymousTypes(iface) {
 		return ""
+	}
+
+	if home, name := v.unnamedTypeHome(iface); home != nil {
+		return importedLiftCodeName(home, name)
 	}
 
 	imports := slices.Clone(v.pkg.Imports())
@@ -1180,6 +1195,13 @@ func importedLiftCodeName(pkg *types.Package, name string) string {
 func (v *Visitor) importedStructLiftSource(st *types.Struct) (*types.Package, string) {
 	if st == nil || isEmptyStructType(st) || v.pkg == nil {
 		return nil, ""
+	}
+
+	// The first package that wrote the struct declares its C# type for every other one (unnamedTypeHomes.go).
+	if home, name := v.unnamedTypeHome(st); home != nil {
+		if dir := importPackageDirs[home.Path()].Dir; v.liftAdmissionMatches(home, dir, filepath.Clean(dir), name, st, st) {
+			return home, name
+		}
 	}
 
 	imports := slices.Clone(v.pkg.Imports())

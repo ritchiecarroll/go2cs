@@ -180,7 +180,14 @@ public static partial class builtin
         if (target is NilFuncValue nilFunc)
         {
             value = null;
-            return nilFunc.Type == typeof(T);
+
+            if (nilFunc.Type == typeof(T))
+                return true;
+
+            if (AssertFacts<T>.HoldsAnonymous)
+                GoReflect.PanicOnOtherLift(nilFunc.Type, typeof(T));
+
+            return false;
         }
 
         // An interface value made from a pointer or from a value this assembly cannot partial unwraps to its dynamic value.
@@ -195,6 +202,9 @@ public static partial class builtin
             value = wrapped;
             return true;
         }
+
+        if (AssertFacts<T>.HoldsAnonymous)
+            GoReflect.PanicOnOtherLift((isAdapter ? UnwrapAdapter(target) : target).GetType(), typeof(T));
 
         value = null;
         return false;

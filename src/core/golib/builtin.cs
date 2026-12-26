@@ -3948,6 +3948,10 @@ public static partial class builtin
             }
         }
 
+        // Behind the per-T fact as well: a miss of `x.(*T)` over named types pays one field read.
+        if (AssertFacts<T>.HoldsAnonymous)
+            GoReflect.PanicOnOtherLift((isAdapter ? UnwrapAdapter(target) : target).GetType(), typeOfT);
+
         value = default!;
         return false;
     }
@@ -3989,6 +3993,7 @@ public static partial class builtin
         internal static readonly bool IsInterface = typeof(T).IsInterface;
         internal static readonly bool IsValueType = typeof(T).IsValueType;
         internal static readonly bool IsDynamic = typeof(T).IsDynamicType();
+        internal static readonly bool HoldsAnonymous = GoReflect.HoldsAnonymousType(typeof(T));
     }
 
     // Wraps the box a constraint proxy T is over (`plainжnamerᴾ`, go2cs-gen's ConstraintProxyImplTemplate) in a T; null where

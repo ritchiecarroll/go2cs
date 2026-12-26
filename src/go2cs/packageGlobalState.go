@@ -577,6 +577,11 @@ var packageConversionOnlyInterfaceLiterals map[string]bool
 // public. Guarded by packageLock.
 var packageSharedAnonTypes map[string]bool
 
+// packageHomedAnonTypes holds, by signature, the key of every unnamed struct and interface that another package can write
+// as well (collectHomedAnonTypes): this package declares one public lift of each and publishes it under the key, unless a
+// package it imports has done so. Guarded by packageLock.
+var packageHomedAnonTypes map[string]string
+
 // packagePublicMemberAnonTypes holds every anonymous struct and interface that a public member of this package names
 // (collectPublicMemberAnonTypes), under its identity: a []types.Type, since an interface that embeds another and one that writes its
 // methods out are one Go type with two lifts (sameEmbeds). Guarded by packageLock.

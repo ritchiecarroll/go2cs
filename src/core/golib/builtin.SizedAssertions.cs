@@ -208,6 +208,9 @@ public static partial class builtin
             return true;
         }
 
+        if (target is not null && AssertFacts<T>.HoldsAnonymous && GoReflect.AssertedDimsAgree(target, dims, keyDims))
+            GoReflect.PanicOnOtherLift(target.GetType(), typeof(T));
+
         value = default!;
         return false;
     }
