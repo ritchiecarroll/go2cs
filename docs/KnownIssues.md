@@ -3535,37 +3535,6 @@ same way. Every other type declared in a generic function is a type of its own f
 <!-- 2026-12-22 (C3, claude/c3-conformance-4): src/go2cs/liftedTypeParams.go localBoundTypeParams. Go's
      test/typeparam/nested.go. -->
 
-## <a id="a-generic-function-that-stores-an-array-leaves-an-earlier-slice-of-it-on-the-old-values"></a>A generic function that stores an array leaves an earlier slice of it on the old values {#a-generic-function-that-stores-an-array-leaves-an-earlier-slice-of-it-on-the-old-values}
-
-**Symptom.** `func set[T any](p *T, v T) { *p = v }` is called for an array, `T` being `[2]int`. A slice of that array, or
-a pointer to one of its elements, taken before the call keeps the old values, with no error:
-
-```go
-a := [2]int{1, 2}
-s := a[:]
-set(&a, [2]int{8, 9})
-fmt.Println(a, s) // Go: [8 9] [8 9]; converted: [8 9] [1 2]
-```
-
-It is so for every store through a type parameter that is not constrained to an array: `*p = v`, `s[i] = v`,
-`box.V = v`, a swap, and a struct that holds an array as the type argument. The functions of `slices` that store into a
-slice are among them: after `slices.Reverse(rows)` or `slices.SortFunc(rows, …)` on a `[][2]int`, a slice taken of
-`rows[0]` before the call keeps that row's old values.
-
-The array itself, and a pointer to the whole array, to the struct or to the variable, have the new values.
-
-**Cause.** An array value is a C# struct over its storage. Code that knows the type is an array copies the new elements
-into the storage that is there. A store through a type parameter puts the new value's storage in its place, and the
-earlier slice names the old one.
-
-**Workaround.** Take the slice or the element pointer after the store. For a generic function of your own, constrain the
-type parameter to the array, `func set[T ~[2]int](p *T, v T)`: that store copies into the array, as in Go.
-<!-- 2026-12-22 (C5, claude/c5-hidden-writes). Measured on linux/amd64 with two converted probes against go run: wrong for
-     T any and T comparable, by *p = v, p and q swapped, `var z T; *p = z`, *p = f(), `for _, *p = range`, s[0] = v, b.V = v
-     in a function and in a method, a local x := v whose address went out, S{K [2]int} and a defined array type; right for
-     T ~[2]int. slices.Reverse and slices.SortFunc wrong, slices.Insert within the capacity right. A pointer to the array, to a struct field that is the array and to the variable: right.
-     Pin: TestGenericArrayStoreReplacesTheStorage. -->
-
 ## <a id="the-zero-value-of-a-type-parameter-whose-type-argument-is-an-array"></a>The zero value of a type parameter whose type argument is an array {#the-zero-value-of-a-type-parameter-whose-type-argument-is-an-array}
 
 **Symptom.** A program panics with `go2cs: the zero value of a type parameter whose type argument is an array has no
@@ -6199,34 +6168,6 @@ explicitly before the call, so that in Go too the write does not reach what the 
      tools/cache has none. The cure, a view in golib in place of the copy, is queued after T38 as a design-first
      seat. -->
 
-## <a id="a-pointer-into-an-array-element-follows-it-through-a-generic-sort"></a>After a generic function moves the elements of a slice of arrays, a pointer into one follows the array, not the slot {#a-pointer-into-an-array-element-follows-it-through-a-generic-sort}
-
-`slices.SortFunc`, `slices.SortStableFunc`, `slices.Reverse` and any other generic function that swaps or stores
-elements of a type parameter leave the right values in the slice. But a pointer or a slice taken INTO one element
-before the call, when the element is an array or a struct holding one, follows the array that was moved. In Go it stays
-with the slot:
-
-```go
-rows := [][2]int{0: {3, 1}, 1: {1, 2}}
-first := rows[0][:]
-slices.SortFunc(rows, func(a, b [2]int) int { return a[0] - b[0] })
-fmt.Println(rows, first) // Go: [[1 2] [3 1]] [1 2]; here: [[1 2] [3 1]] [3 1]
-```
-
-**Workaround.** Take the pointer or the slice after the call, or sort with `sort.Slice` or `sort.SliceStable`, which keep
-it on the slot, as in Go. In 1.26.11.1 and earlier these two do the same as the functions above.
-
-<!-- 2026-12-23 (C2, COORD's order of that day, item 4): the sentence said "except in 1.26.12.1 and earlier". Run on
-     linux-x64, JIT, against go run, with 2 and with 20 elements: at the T39 tree sort.Slice, sort.SliceStable and
-     reflect.Swapper keep the slot for a [][2]int and for a slice of structs that hold an array, and a write through the
-     old slice or pointer reaches the slot; slices.SortFunc, SortStableFunc and Reverse do not. With the published
-     1.26.11.1 packages, converted by that release, the first three move the array for a [][2]int. -->
-
-<!-- 2026-12-21 (H, claude/h-array-storage-swap; COORD ruling 20261221T230940Z item 3(b)): the emission keeps Go's own
-     tuple swap, `(data[a], data[b]) = (data[b], data[a])`, which exchanges the two arrays' storages. An in-place swap
-     behind golib is what sort.Slice and reflect.Swapper take (IGoReflectSlice.ReflectSwap); in slices it would change
-     about 25 emitted lines and cost one malloc per swap of an array element. -->
-
 ## <a id="a-generic-function-value-over-an-anonymous-struct-is-two-functions-across-packages"></a>A generic function value over an anonymous struct is two functions across packages {#a-generic-function-value-over-an-anonymous-struct-is-two-functions-across-packages}
 
 **Symptom.** A function value of a generic function instantiated with a type argument that mentions an anonymous
@@ -8422,3 +8363,68 @@ new one. It then compared the element with itself, and a func that is not nil is
      TestUnstableRestore and TestUnstableNextSnapshot/1 compare a raftpb.Snapshot with its proto.Clone through
      require.Equal. Run on linux with packages 1.26.11.1 and 1.26.12.1-ci.51687992725: false in both, and proto.Equal
      true. Guard: behavioral row DeepEqual, the lines over infoAt and nans, red at 1e78772c53. -->
+
+## <a id="a-generic-function-that-stores-an-array-leaves-an-earlier-slice-of-it-on-the-old-values"></a>With go2cs 1.26.12.1 or earlier, a generic function that stores an array leaves an earlier slice of it on the old values {#a-generic-function-that-stores-an-array-leaves-an-earlier-slice-of-it-on-the-old-values}
+
+**Symptom.** `func set[T any](p *T, v T) { *p = v }` is called for an array, `T` being `[2]int`. A slice of that array, or
+a pointer to one of its elements, taken before the call keeps the old values, with no error:
+
+```go
+a := [2]int{1, 2}
+s := a[:]
+set(&a, [2]int{8, 9})
+fmt.Println(a, s) // Go: [8 9] [8 9]; 1.26.12.1: [8 9] [1 2]
+```
+
+It is so for every store through a type parameter that is not constrained to an array: `*p = v`, `s[i] = v`,
+`box.V = v`, a swap, and a struct that holds an array as the type argument. The functions of `slices` that store into a
+slice are among them: after `slices.Reverse(rows)` or `slices.SortFunc(rows, …)` on a `[][2]int`, a slice taken of
+`rows[0]` before the call keeps that row's old values.
+
+The array itself, and a pointer to the whole array, to the struct or to the variable, have the new values.
+
+**Cause.** An array value is a C# struct over its storage. Code that knows the type is an array copies the new elements
+into the storage that is there. A store through a type parameter puts the new value's storage in its place, and the
+earlier slice names the old one.
+
+**Fixed in the release after 1.26.12.1.** Re-convert your own code with it, and take its `go.*` packages for `slices`.
+
+**Workaround on 1.26.12.1.** Take the slice or the element pointer after the store. For a generic function of your own, constrain the
+type parameter to the array, `func set[T ~[2]int](p *T, v T)`: that store copies into the array, as in Go.
+<!-- 2026-12-22 (C5, claude/c5-hidden-writes). Measured on linux/amd64 with two converted probes against go run: wrong for
+     T any and T comparable, by *p = v, p and q swapped, `var z T; *p = z`, *p = f(), `for _, *p = range`, s[0] = v, b.V = v
+     in a function and in a method, a local x := v whose address went out, S{K [2]int} and a defined array type; right for
+     T ~[2]int. slices.Reverse and slices.SortFunc wrong, slices.Insert within the capacity right. A pointer to the array, to a struct field that is the array and to the variable: right.
+     The pin of that day, TestGenericArrayStoreReplacesTheStorage, is TestGenericArrayStoreWritesInPlace since the cure.
+     2026-12-26 (C3, issue 74): the store and the analysis that leaves copies out ask one question, valueAssignMethodAt.
+     Guard: behavioral row GenericArrayStores, and 60 random programs (gvfuzz.py on claude/c3-probe-programs). -->
+
+## <a id="a-pointer-into-an-array-element-follows-it-through-a-generic-sort"></a>With go2cs 1.26.12.1 or earlier, after a generic function moves the elements of a slice of arrays, a pointer into one follows the array, not the slot {#a-pointer-into-an-array-element-follows-it-through-a-generic-sort}
+
+`slices.SortFunc`, `slices.SortStableFunc`, `slices.Reverse` and any other generic function that swaps or stores
+elements of a type parameter leave the right values in the slice. But a pointer or a slice taken INTO one element
+before the call, when the element is an array or a struct holding one, follows the array that was moved. In Go it stays
+with the slot:
+
+```go
+rows := [][2]int{0: {3, 1}, 1: {1, 2}}
+first := rows[0][:]
+slices.SortFunc(rows, func(a, b [2]int) int { return a[0] - b[0] })
+fmt.Println(rows, first) // Go: [[1 2] [3 1]] [1 2]; 1.26.12.1: [[1 2] [3 1]] [3 1]
+```
+
+**Fixed in the release after 1.26.12.1**, with the entry above.
+
+**Workaround on 1.26.12.1.** Take the pointer or the slice after the call, or sort with `sort.Slice` or `sort.SliceStable`, which keep
+it on the slot, as in Go. In 1.26.11.1 and earlier these two do the same as the functions above.
+
+<!-- 2026-12-23 (C2, COORD's order of that day, item 4): the sentence said "except in 1.26.12.1 and earlier". Run on
+     linux-x64, JIT, against go run, with 2 and with 20 elements: at the T39 tree sort.Slice, sort.SliceStable and
+     reflect.Swapper keep the slot for a [][2]int and for a slice of structs that hold an array, and a write through the
+     old slice or pointer reaches the slot; slices.SortFunc, SortStableFunc and Reverse do not. With the published
+     1.26.11.1 packages, converted by that release, the first three move the array for a [][2]int. -->
+
+<!-- 2026-12-21 (H, claude/h-array-storage-swap; COORD ruling 20261221T230940Z item 3(b)): the emission keeps Go's own
+     tuple swap, `(data[a], data[b]) = (data[b], data[a])`, which exchanges the two arrays' storages. An in-place swap
+     behind golib is what sort.Slice and reflect.Swapper take (IGoReflectSlice.ReflectSwap); in slices it would change
+     about 25 emitted lines and cost one malloc per swap of an array element. -->
