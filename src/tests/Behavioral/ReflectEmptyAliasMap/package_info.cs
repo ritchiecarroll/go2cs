@@ -30,11 +30,13 @@ using static go.main_package;
 
 // <ExportedTypeAliases>
 [assembly: GoTypeAlias("Again", "go.map<go.array<byte>, bool>")]
+[assembly: GoTypeAlias("ByGrid", "go.map<go.array<byte>, go.main_package.Grid>")]
 [assembly: GoTypeAlias("ID", "go.array<byte>")]
 [assembly: GoTypeAlias("Points", "go.map<go.@string, go.array<nint>>")]
 [assembly: GoTypeAlias("Set", "go.map<go.array<byte>, bool>")]
 [assembly: GoTypeAlias("SetOfID", "go.map<go.array<byte>, bool>")]
 [assembly: GoTypeAlias("Table", "go.map<go.array<byte>, go.array<nint>>")]
+[assembly: GoTypeAlias("Two", "go.map<go.array<nint>, go.map<go.array<byte>, go.@string>>")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -57,7 +59,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABg+goKmgoKCgoKCgoKCgoKCgqaCgoKCgoKCpoKEpoKC1IKCgoKClIKCgpSCgoKUgoKCpoKCgoI=")]
+[assembly: GoPositionMap("inner.go", "inner.cs", "ABAkgoKClIKUgpSCgpSClII=", "", "", "20=TypeOf/3/4/1,TypeOf/4/4/1,Elem/1/1/1;26=TypeOf/4/4/1")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABg+goKmgoKCgoKCgoKCgoKCgqaCgoKCgoKCpoKEpoKC1IKCgoKClIKCgpSCgoKUgoKCpoKCgoKC")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -74,6 +77,8 @@ public static partial class main_package
 
     // <TypeAccessibility>
     public partial struct Box {}
+    [GoValueClone("At")] public partial struct Cell {}
+    public partial struct Grid {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

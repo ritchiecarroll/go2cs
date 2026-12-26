@@ -56,6 +56,40 @@ public static partial class GoReflect
         return value.m_array is { Length: > 0 } backing && s_sliceElemDims.TryGetValue(backing, out _) ? value : WithElemDims(value, nilContainerLengths(dims)!);
     }
 
+    /// <summary>
+    /// Records the key lengths of the first map a live slice's element chain reaches on its backing, for a slice made
+    /// with no record: append to a nil slice makes a new backing, and nil maps in it show no key.
+    /// </summary>
+    /// <param name="value">The slice, not nil.</param>
+    /// <param name="keyDims">The map key's array lengths, outermost first.</param>
+    /// <returns>The slice with the record: <paramref name="value"/>, unless its backing is the shared empty one.</returns>
+    internal static slice<T> RecordNestedKeyDims<T>(slice<T> value, ReadOnlySpan<long> keyDims)
+    {
+        return value.m_array is { Length: > 0 } backing && s_sliceKeyDims.TryGetValue(backing, out _) ? value : WithElemKeyDims(value, nilContainerLengths(keyDims)!);
+    }
+
+    /// <summary>
+    /// Records the array lengths of a live map's static type against its store, for a map a generic function made
+    /// (<c>map[string]T{}</c>): its creation could not name them. A length recorded before stays.
+    /// </summary>
+    /// <param name="value">The map, not nil.</param>
+    /// <param name="keyDims">The key's array lengths, outermost first; empty for none.</param>
+    /// <param name="dims">The array lengths along the element chain, outermost first; empty for none.</param>
+    /// <returns><paramref name="value"/>.</returns>
+    internal static map<K, V> RecordMapDims<K, V>(map<K, V> value, long[] keyDims, long[] dims) where K : notnull
+    {
+        if (value.Store is not { } store)
+            return value;
+
+        if (keyDims.Length > 0 && !s_mapKeyDims.TryGetValue(store, out _))
+            WithMapKeyDims(value, nilContainerLengths(keyDims)!);
+
+        if (dims.Length > 0 && !s_mapElemDims.TryGetValue(store, out _))
+            WithMapElemDims(value, nilContainerLengths(dims)!);
+
+        return value;
+    }
+
     // The lengths recorded against a pointer box, or null.
     private static NilContainerDims? pointeeDims(object? box)
     {
@@ -64,7 +98,7 @@ public static partial class GoReflect
 
     /// <summary>
     /// Whether a value of <paramref name="type"/> can hold an array whose length the value does not show: an unnamed
-    /// slice or map that reaches an array, or a pointer to one.
+    /// slice, map or channel that reaches an array, or a pointer to one.
     /// </summary>
     internal static bool HidesArrayDims(Type type)
     {
@@ -76,7 +110,7 @@ public static partial class GoReflect
 
         Type definition = type.GetGenericTypeDefinition();
 
-        return (definition == typeof(slice<>) || definition == typeof(map<,>)) && reachesArray(type, 0);
+        return (definition == typeof(slice<>) || definition == typeof(map<,>) || definition == typeof(channel<>)) && reachesArray(type, 0);
     }
 
     private static bool reachesArray(Type type, int depth)

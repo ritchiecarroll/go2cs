@@ -51,7 +51,7 @@ internal static partial void main() {
     show("array element:", reflect.TypeOf(arr[1].OrTypedNil(4L)).Elem());
     var byName = GoReflect.WithMapElemDims(new map<@string, ж<array<nint>>>{}, 4);
     show("map miss:", reflect.TypeOf(byName["x"].OrTypedNil(4L)).Elem());
-    var ch = new channel<ж<array<nint>>>(1);
+    var ch = new channel<ж<array<nint>>>(1, ChanCargo.Of(null, new nint[] { 7 }));
     ch.ᐸꟷ(default);
     show("receive:", reflect.TypeOf(ᐸꟷ(ch).OrTypedNil(7L)).Elem());
     any boxed = h.p.OrTypedNil(2L);

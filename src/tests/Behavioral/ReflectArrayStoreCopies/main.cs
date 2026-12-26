@@ -83,7 +83,7 @@ internal static void sendThenSetZero() {
     var ch = new channel<array<nint>>(1, ChanCargo.Of(null, new nint[] { 2 }));
     var src = reflect.New(reflect.TypeOf(new nint[]{}.array(2)));
     src.Elem().Index(0).SetInt(4);
-    reflect.ValueOf(ch).Send(src.Elem());
+    reflect.ValueOf(ch.WithCargo(ChanCargo.Of(null, new nint[] { 2 }))).Send(src.Elem());
     src.Elem().SetZero();
     fmt.Println("Send then SetZero:", ᐸꟷ(ch));
 }

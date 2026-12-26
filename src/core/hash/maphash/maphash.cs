@@ -292,15 +292,21 @@ internal static (hash.Cloner, error) Clone⁔(/*this*/ ref Hash h) {
 // Comparable returns the hash of comparable value v with the given seed
 // such that Comparable(s, v1) == Comparable(s, v2) if v1 == v2.
 // If v != v, then the resulting hash is randomly distributed.
-public static uint64 Comparable<T>(Seed seed, T v) {
+public static uint64 Comparable<T>(Seed seed, T v) => Comparable<T, ᴀnone>(seed, v);
+[global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static uint64 Comparable<T, Tᴀ>(Seed seed, T v)
+    where Tᴀ : IGoArrayDims
+{
     v = v.ΔCopy();
 
     abi.EscapeNonString(v);
-    return comparableHash(v, seed);
+    return comparableHash<T, Tᴀ>(v, seed);
 }
 
 // WriteComparable adds x to the data hashed by h.
-public static void WriteComparable<T>(ж<Hash> Ꮡh, T x) {
+public static void WriteComparable<T>(ж<Hash> Ꮡh, T x) => WriteComparable<T, ᴀnone>(Ꮡh, x);
+[global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static void WriteComparable<T, Tᴀ>(ж<Hash> Ꮡh, T x)
+    where Tᴀ : IGoArrayDims
+{
     x = x.ΔCopy();
     ref var h = ref Ꮡh.DerefOrNull();
 
@@ -310,9 +316,9 @@ public static void WriteComparable<T>(ж<Hash> Ꮡh, T x) {
     // commute with a buffered write, which either changes h.n or changes
     // h.state.
     if (h.n != 0) {
-        writeComparable(Ꮡh, h.n);
+        writeComparable<nint, ᴀnone>(Ꮡh, h.n);
     }
-    writeComparable(Ꮡh, x);
+    writeComparable<T, Tᴀ>(Ꮡh, x);
 }
 
 } // end maphash_package

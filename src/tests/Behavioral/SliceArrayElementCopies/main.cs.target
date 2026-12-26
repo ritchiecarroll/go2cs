@@ -230,7 +230,7 @@ internal static void clearArms() {
 
 internal static void nestedMapArms() {
     var row = array<nint>([1, 2]);
-    var ms = slice<map<nint, array<nint>>>([GoReflect.WithMapElemDims(new map<nint, array<nint>>{}, 2), GoReflect.WithMapElemDims(new map<nint, array<nint>>{}, 2)]);
+    var ms = GoReflect.WithElemDims(slice<map<nint, array<nint>>>([GoReflect.WithMapElemDims(new map<nint, array<nint>>{}, 2), GoReflect.WithMapElemDims(new map<nint, array<nint>>{}, 2)]), 2);
     ms[1].Set(0, row.Clone());
     var mm = GoReflect.WithMapElemDims(new map<@string, map<nint, array<nint>>>{["a"] = GoReflect.WithMapElemDims(new map<nint, array<nint>>{}, 2)}, 2);
     mm["a"].Set(0, row.Clone());
@@ -254,11 +254,15 @@ internal static (T, T) twice<T>(T t) {
     return (t.ΔCopy(), t);
 }
 
-internal static (T, any) boxed<T>(T t) {
+internal static (T, any) boxed<T, Tᴀ>(T t)
+    where Tᴀ : IGoArrayDims
+{
     t = t.ΔCopy();
 
-    return (t.ΔCopy(), (any)(t).OrTypedNilOf());
+    return (t.ΔCopy(), ((any)(t).OrTypedNilOf<T, Tᴀ>()));
 }
+
+private sealed class ᴀ2 : IGoArrayDims { public static nint[] Dims { get; } = [2]; }
 
 internal static void handedOutArms() {
     ref var arr = ref heap<array<nint>>(array<nint>([1, 2]), out var Ꮡarr);
@@ -278,7 +282,7 @@ internal static void handedOutArms() {
     q.a[1] = 9;
     fmt.Println("one struct returned twice:", p, q);
 
-    var (c, d) = boxed(array<nint>([1, 2]));
+    var (c, d) = boxed<array<nint>, ᴀ2>(array<nint>([1, 2]));
     c[1] = 9;
     fmt.Println("returned and boxed:", c.Clone(), d);
 }

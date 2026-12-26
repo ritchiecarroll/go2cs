@@ -4784,8 +4784,51 @@ records. Identity is the property: two equal `[2]string` values from two assembl
 handle. A pointer to an array, a struct holding an array and a DEFINED array type need no companion —
 their own C# types carry the length (`pair` above is `partial struct pair /*[2]@string*/`).
 
-**Limits.** Scope is `abi.TypeFor` and its consumers (`unique.Make`); `reflect.TypeFor` is not a sink
-yet. An exported function whose body the converter does not emit (a hand-owned or manually converted
+**`reflect` reads the same companion.** `reflect.TypeFor[T]()` and its older spelling `reflect.TypeOf((*T)(nil))` are
+sinks, and so is a value of `T` that may be a nil slice, map, pointer or channel, which says no length of its own: `v` or
+`&v` handed to `reflect.TypeOf` or `reflect.ValueOf`, `&v` handed to any parameter of type `any`
+(`json.Unmarshal(doc, &v)` fills `v` by its type), and in an unexported function every `v` put into an `any`. These read
+the TYPE, so the lengths of a slice, pointer, map or channel type argument count too, and its phantom names them all:
+`ᴀe3` for `[][3]int`, `ᴀk16` for `map[[16]byte]bool`, `ᴀe3k2` for `map[[2]int][][3]string`.
+
+```go
+func typeNil[T any]() reflect.Type { return reflect.TypeOf((*T)(nil)).Elem() }
+…
+func same[T any](v T) bool { return reflect.TypeOf(v) == reflect.TypeFor[T]() }
+```
+<!-- source: src/tests/Behavioral/ReflectGenericTypeFor/main.cs.target:43-45 -->
+```csharp
+internal static partial reflect.Type typeNil<T, Tᴀ>()
+    where Tᴀ : IGoArrayDims
+{ return reflect.TypeOf(ж<T>.NilBoxOfArg<Tᴀ>()).Elem(); }
+```
+<!-- source: src/tests/Behavioral/ReflectGenericTypeFor/main.cs.target:84-90 -->
+```csharp
+internal static bool same<T, Tᴺ, Tᴀ>(T v)
+    where Tᴀ : IGoArrayDims
+{
+    v = v.ΔCopy();
+
+    return AreEqual(reflect.TypeOf((v).OrTypedNilOf<T, Tᴀ>()), reflect.TypeFor<Tᴺ, Tᴀ>());
+}
+```
+<!-- source: src/tests/Behavioral/ReflectGenericTypeFor/main.cs.target:159-159 -->
+```csharp
+    check<slice<array<nint>>, ᴀe3>("slice", GoReflect.WithElemDims(new array<nint>[]{}.slice(), 3));
+```
+<!-- source: src/tests/Behavioral/ReflectGenericTypeFor/main.cs.target:115-115 -->
+```csharp
+private sealed class ᴀe3 : IGoArrayDims { public static nint[] Dims { get; } = []; public static nint[] ChainDims { get; } = [3]; }
+```
+A type built over the parameter hands the companion on through a golib phantom: `golib.ᴀelem<Tᴀ>` for `[]T`, `*T` and
+`chan T`, `golib.ᴀvalue<Tᴀ>` for `map[K]T`. `reflect.TypeFor[[]T]()` reads `reflect.TypeFor<slice<T>, golib.ᴀelem<Tᴀ>>()`.
+The property is again identity: one Go type is one `reflect.Type` by whichever route a program obtains it, so a
+`map[reflect.Type]…` filled through one is read through any other.
+
+**Limits.** A method of a generic type gets no companion: `reflect.TypeFor[T]()` in a method of `Box[T]` knows no
+length. Neither does a nil `v` an exported function puts into an `any` other than `reflect`'s own, `fmt.Println(v)`, since an
+overload for each such function would say nothing the caller can see but the name `%T` prints. A type argument
+`[4]T` states its own length and not `T`'s, and `map[T]int` none. An exported function whose body the converter does not emit (a hand-owned or manually converted
 function) never gets an overload, and a function value of an exported generic with no unnamed array
 argument binds the arity-1 method. A `-tests` conversion takes production's records for production's
 exported functions, so a test file cannot change which production functions are overloaded. Dims for a
@@ -4796,7 +4839,9 @@ overload over a zero-value shape; scope abi.TypeFor + unique.Make; arity-2 metho
 EditorBrowsable(Never), in the ApiCompat baseline; the abi overload tier 3). Cures unique's
 TestMakeAllocs half 2 (the zero-size handle). -->
 
-Guarded by: `UnnamedArrayTypeArgDescriptor` (direct, method value, local forwarder, foreign
+Guarded by: `ReflectGenericTypeFor` (`reflect.TypeFor[T]()` and every value sink named above, for 33 type arguments,
+output-compared), `GolibTests.MapKeyDimsCarrierTests`, the converter tests `TestArrayDimsTypeForSinksTakeEveryLength` and
+`TestArrayDimsValueSinks`, and `UnnamedArrayTypeArgDescriptor` (direct, method value, local forwarder, foreign
 `Wrap`/`Same`, pointer, struct and defined-array controls, output-compared against `go run`);
 `GolibTests.AbiArrayDimsCompanionTests` (descriptor identity against a live value, a different length
 is a different box, equal dims from two phantoms reach one box, `ᴀnone` moves nothing, the non-array

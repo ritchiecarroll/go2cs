@@ -73,7 +73,7 @@ internal static void main() {
     row("SA", reflect.TypeOf(new SA(GoReflect.WithElemDims(new array<map<array<nint>, bool>>[]{new map<array<nint>, bool>[]{}.array(2)}.slice(), 2))), reflect.TypeFor<SA>(), [GoFunc("main.func10")] (reflect.Type t) => t.Elem().Elem().Key());
     row("AM", reflect.TypeOf(new AM(new map<array<nint>, bool>[2].array())), reflect.TypeFor<AM>(), elemKey);
     row("CK", reflect.TypeOf(new CK(0)), reflect.TypeFor<CK>(), [GoFunc("main.func11")] (reflect.Type t) => t.Elem().Elem().Elem().Key());
-    row("AM2", reflect.TypeOf(new AM2(new array<array<map<array<nint>, bool>>>(2, () => new(3)))), reflect.TypeFor<AM2>(), [GoFunc("main.func12")] (reflect.Type t) => t.Elem().Elem().Key());
+    row("AM2", reflect.TypeOf(new AM2(new array<array<map<array<nint>, bool>>>(2, () => new(3)))), reflect.TypeOf(ж<AM2>.NilBoxOfDims(2L, 3L)).Elem(), [GoFunc("main.func12")] (reflect.Type t) => t.Elem().Elem().Key());
     row("CR", reflect.TypeOf((CR)default), reflect.TypeFor<CR>(), elemKey);
     row("PFM.F", reflect.TypeFor<PFM>().Field(0).Type, reflect.TypeFor<FM>(), elemKey);
 

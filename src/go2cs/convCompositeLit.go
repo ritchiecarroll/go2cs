@@ -2011,7 +2011,7 @@ func (v *Visitor) markAnyFieldLits(structType *types.Struct, elts []ast.Expr, co
 			}
 
 			// The container sibling: `[]struct{ v any }{{s}}` with `var s [][2]byte`.
-			if typedNilContainerAccessorFor(eltType) != "" {
+			if v.containerBoxAccessor(eltType) != "" {
 				context.markAnyBoxedContainerArg(i)
 			}
 
@@ -2115,7 +2115,7 @@ func (v *Visitor) markEmptyInterfaceElems(elts []ast.Expr, context *CallExprCont
 			}
 
 			// And the container sibling: `[]any{s}` with `var s [][2]byte`.
-			if typedNilContainerAccessorFor(eltType) != "" {
+			if v.containerBoxAccessor(eltType) != "" {
 				context.markAnyBoxedContainerArg(i)
 				marked = true
 			}

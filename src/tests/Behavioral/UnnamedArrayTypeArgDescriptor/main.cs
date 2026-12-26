@@ -36,8 +36,8 @@ internal static partial void main() {
 
     var p = Ꮡ(array<@string>(["x", "y"]));
     var q = Ꮡ(array<@string>(["x", "y"]));
-    fmt.Println("pointer p == p:", unique.Make<ж<array<@string>>>(p) == unique.Make<ж<array<@string>>>(p));
-    fmt.Println("pointer p == q:", unique.Make<ж<array<@string>>>(p) == unique.Make<ж<array<@string>>>(q));
+    fmt.Println("pointer p == p:", unique.Make<ж<array<@string>>, ᴀe2>(p) == unique.Make<ж<array<@string>>, ᴀe2>(p));
+    fmt.Println("pointer p == q:", unique.Make<ж<array<@string>>, ᴀe2>(p) == unique.Make<ж<array<@string>>, ᴀe2>(q));
 
     var s1 = unique.Make<main_value>(new main_value(array<@string>(["s", "t"])));
     var s2 = unique.Make<main_value>(new main_value(array<@string>(["s", "t"])));
@@ -68,5 +68,6 @@ internal static partial void main() {
 }
 
 private sealed class ᴀ3 : IGoArrayDims { public static nint[] Dims { get; } = [3]; }
+private sealed class ᴀe2 : IGoArrayDims { public static nint[] Dims { get; } = []; public static nint[] ChainDims { get; } = [2]; }
 
 } // end main_package

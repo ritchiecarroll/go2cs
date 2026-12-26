@@ -29,6 +29,15 @@ namespace go;
 {
     /// <summary>The array dimensions, outermost first; empty when the type argument is not an array.</summary>
     static abstract nint[] Dims { get; }
+
+    /// <summary>
+    /// Every array length on the type argument's element chain, through the slices, maps, channels and pointers between
+    /// them, where <see cref="Dims"/> does not say them all: <c>ᴀe3</c> for <c>[][3]E</c>. Read only by a type-only sink.
+    /// </summary>
+    static virtual nint[] ChainDims => [];
+
+    /// <summary>The array lengths of the key of the first map on that chain: <c>ᴀk16</c> for <c>map[[16]byte]E</c>.</summary>
+    static virtual nint[] KeyDims => [];
 }
 
 /// <summary>The array-dims companion for a type argument that is not an array.</summary>

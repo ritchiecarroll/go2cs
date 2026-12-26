@@ -71,12 +71,12 @@ internal static partial (bool, bool) zeroAgrees<T, Tᴀ>()
     where Tᴀ : IGoArrayDims
 {
     var p = GoArrayZero.New<T, Tᴀ>();
-    var v = reflect.New(reflect.TypeOf(p.OrTypedNil()).Elem());
+    var v = reflect.New(reflect.TypeOf(p.OrTypedNilOfArg<T, Tᴀ>()).Elem());
     var evalᴛ1 = v.Interface();
-    var evalᴛ2 = reflect.DeepEqual(p.OrTypedNil(), evalᴛ1);
+    var evalᴛ2 = reflect.DeepEqual(p.OrTypedNilOfArg<T, Tᴀ>(), evalᴛ1);
     var evalᴛ3 = v.Elem();
     var evalᴛ4 = evalᴛ3.Interface();
-    return (evalᴛ2, reflect.DeepEqual((p.ValueSlot.ΔCopy()).OrTypedNilOf(), evalᴛ4));
+    return (evalᴛ2, reflect.DeepEqual((p.ValueSlot.ΔCopy()).OrTypedNilOf<T, Tᴀ>(), evalᴛ4));
 }
 
 private sealed class ᴀ3 : IGoArrayDims { public static nint[] Dims { get; } = [3]; }

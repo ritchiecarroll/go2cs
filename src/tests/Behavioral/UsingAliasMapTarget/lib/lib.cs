@@ -58,7 +58,7 @@ internal static @string String⁔(/*this*/ name n) { return "name:"u8 + ((@strin
 public static @string Describe() {
     var h = new Hdrs{["a"] = [new(N: 1), new(N: 2)]};
     var p = new Ptrs{["b"] = Ꮡ(new Header(N: 3))};
-    var q = new Pairs{["c"] = array<Symbol>(["x", "y"])};
+    var q = GoReflect.WithMapElemDims(new Pairs{["c"] = array<Symbol>(["x", "y"])}, 2);
     var c = new Chans{["d"] = new channel<PackageName>(1)};
     c["d"].ᐸꟷ("e");
     var b = new Boxes{["f"] = new(V: "g")};

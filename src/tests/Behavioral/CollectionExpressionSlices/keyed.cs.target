@@ -38,26 +38,26 @@ internal static partial void keyedLiterals() {
         deep: GoReflect.WithElemKeyDims(slice<slice<map<array<byte>, @string>>>([GoReflect.WithElemKeyDims(slice<map<array<byte>, @string>>([]), 3), default, GoReflect.WithElemKeyDims(slice<map<array<byte>, @string>>([GoReflect.WithMapKeyDims(new map<array<byte>, @string>{[array<byte>(3, [1])] = "a"}, 3)]), 3)]), 3),
         ptrs: GoReflect.WithElemKeyDims(slice<ж<map<array<nint>, nint>>>([default]), 4),
         chans: GoReflect.WithElemKeyDims(slice<channel<map<array<nint>, nint>>>([]), 5),
-        arrs: GoReflect.WithElemKeyDims(slice<slice<array<map<array<nint>, nint>>>>([]), 6)
+        arrs: GoReflect.WithElemKeyDims(GoReflect.WithElemDims(slice<slice<array<map<array<nint>, nint>>>>([]), 2), 6)
     );
     fmt.Println("keyed:", len(k.flags), k.flags != nil, len(k.deep), k.deep[1] == nil, k.deep[2][0][array<byte>(3, [1])], len(k.ptrs), len(k.chans), len(k.arrs));
-    fmt.Println(keyLen(k.flags), keyLen(k.deep), keyLen(k.ptrs), keyLen(k.chans), keyLen(k.arrs.OrTypedNil(2L)));
+    fmt.Println(keyLen(k.flags.OrTypedNilKeyDims([2L])), keyLen(k.deep.OrTypedNilKeyDims([3L])), keyLen(k.ptrs.OrTypedNilKeyDims([4L])), keyLen(k.chans.OrTypedNilKeyDims([5L])), keyLen(k.arrs.OrTypedNilKeyDims([6L], 2L)));
 
     var u = new keyed(GoReflect.WithElemKeyDims(slice<map<array<nint>, bool>>([GoReflect.WithMapKeyDims(new map<array<nint>, bool>{}, 2)]), 2), default, default, default, default);
     fmt.Println("unkeyed:", len(u.flags), len(u.flags[0]));
 
     k.flags = GoReflect.WithElemKeyDims(slice<map<array<nint>, bool>>([GoReflect.WithMapKeyDims(new map<array<nint>, bool>{[array<nint>([3, 4])] = true}, 2)]), 2);
-    fmt.Println("assigned:", k.flags, number(GoReflect.WithElemKeyDims(slice<map<array<nint>, bool>>([]), 2)), number(GoReflect.WithElemKeyDims(slice<map<array<nint>, bool>>([default, default]), 2)));
+    fmt.Println("assigned:", k.flags.OrTypedNilKeyDims([2L]), number(GoReflect.WithElemKeyDims(slice<map<array<nint>, bool>>([]), 2)), number(GoReflect.WithElemKeyDims(slice<map<array<nint>, bool>>([default, default]), 2)));
 
-    fmt.Println("results:", none() != nil, len(none()), some(), keyLen(none()), keyLen(some()));
-    fmt.Println("package:", pkgKeyed != nil, pkgAlias != nil, keyLen(pkgKeyed), keyLen(pkgAlias));
+    fmt.Println("results:", none() != nil, len(none()), (some()).OrTypedNilKeyDims([2L]), keyLen((none()).OrTypedNilKeyDims([2L])), keyLen((some()).OrTypedNilKeyDims([2L])));
+    fmt.Println("package:", pkgKeyed != nil, pkgAlias != nil, keyLen(pkgKeyed.OrTypedNilKeyDims([2L])), keyLen(pkgAlias.OrTypedNilKeyDims([2L])));
 
     var m = new map<@string, slice<map<array<nint>, bool>>>{["a"] = GoReflect.WithElemKeyDims(slice<map<array<nint>, bool>>([]), 2), ["b"] = GoReflect.WithElemKeyDims(slice<map<array<nint>, bool>>([GoReflect.WithMapKeyDims(new map<array<nint>, bool>{[array<nint>([5, 6])] = true}, 2)]), 2)};
     var l = GoReflect.WithElemKeyDims(slice<slice<map<array<nint>, bool>>>([GoReflect.WithElemKeyDims(slice<map<array<nint>, bool>>([]), 2), GoReflect.WithElemKeyDims(slice<map<array<nint>, bool>>([]), 2), GoReflect.WithElemKeyDims(slice<map<array<nint>, bool>>([default]), 2)]), 2);
     var a = array<slice<map<array<nint>, bool>>>([GoReflect.WithElemKeyDims(slice<map<array<nint>, bool>>([]), 2), GoReflect.WithElemKeyDims(slice<map<array<nint>, bool>>([GoReflect.WithMapKeyDims(new map<array<nint>, bool>{}, 2)]), 2)]);
     fmt.Println("elements:", m, len(l), l[0] != nil, l[1] != nil, len(l[2]), a[0] != nil, len(a[1]));
 
-    fmt.Println("types:", AreEqual(reflect.TypeOf(k).Field(0).Type, reflect.TypeOf(GoReflect.WithElemKeyDims(slice<map<array<nint>, bool>>([]), 2))), AreEqual(reflect.TypeOf(k.flags), reflect.TypeOf(k).Field(0).Type));
+    fmt.Println("types:", AreEqual(reflect.TypeOf(k).Field(0).Type, reflect.TypeOf(GoReflect.WithElemKeyDims(slice<map<array<nint>, bool>>([]), 2))), AreEqual(reflect.TypeOf(k.flags.OrTypedNilKeyDims([2L])), reflect.TypeOf(k).Field(0).Type));
 }
 
 } // end main_package

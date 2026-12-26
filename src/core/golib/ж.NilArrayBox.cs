@@ -185,7 +185,7 @@ internal readonly struct GoArrayDimsKey : IEquatable<GoArrayDimsKey>
     }
 }
 
-public abstract partial class ж<T>
+public abstract partial class ж<T> : IGoArgLengthsCarrier
 {
     /// <summary>
     /// The canonical typed nil instance for a pointer to a Go ARRAY, carrying the array's
@@ -240,4 +240,23 @@ public abstract partial class ж<T>
         return (ж<T>)GoBoxTables.NilKeyDimsBoxes.GetOrAdd((typeof(T), new GoArrayDimsKey(keyDims), new GoArrayDimsKey(dims ?? [])),
             static key => new NilArrayBox<T>(key.Item3.Dims, key.Item2.Dims));
     }
+
+    /// <summary>
+    /// The typed nil a generic body writes as <c>(*T)(nil)</c> for a type parameter whose argument's array lengths travel
+    /// in a companion: the instance <c>(*X)(nil)</c> is at a concrete X, so <c>reflect.TypeFor[T]()</c> and
+    /// <c>reflect.TypeOf((*T)(nil)).Elem()</c> name one type, and the type a value of X names.
+    /// </summary>
+    /// <typeparam name="TDims">The array-dims companion of <typeparamref name="T"/>.</typeparam>
+    [EditorBrowsable(EditorBrowsableState.Never)] public static ж<T> NilBoxOfArg<TDims>() where TDims : IGoArrayDims
+    {
+        return NilArgBox<TDims>.Value;
+    }
+
+    // One field per (T, companion), so a call costs a static read; the box itself is the interned one.
+    private static class NilArgBox<TDims> where TDims : IGoArrayDims
+    {
+        internal static readonly ж<T> Value = NilBoxOfKeyDims(TypedNilOfExtensions.ArgLengths<TDims>.Key, TypedNilOfExtensions.ArgLengths<TDims>.Chain);
+    }
+
+    object IGoArgLengthsCarrier.WithArgLengths(long[] keyDims, long[] dims) => TypedNilOfExtensions.PointerWithArgLengths(this, keyDims, dims);
 }

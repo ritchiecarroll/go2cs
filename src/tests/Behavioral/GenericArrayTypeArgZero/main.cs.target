@@ -26,7 +26,7 @@ internal static nint zeroLen<T, Tᴀ>()
     where Tᴀ : IGoArrayDims
 {
     T x = GoArrayZero.Of<T, Tᴀ>();
-    return len(fmt.Sprint((x).OrTypedNilOf()));
+    return len(fmt.Sprint((x).OrTypedNilOf<T, Tᴀ>()));
 }
 
 internal static T /*r*/ named<T, Tᴀ>()

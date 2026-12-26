@@ -221,8 +221,11 @@ internal interface IGoReflectMapFirstEntry
 
 [System.Diagnostics.DebuggerDisplay("len = {Count}")]
 [System.Diagnostics.DebuggerTypeProxy(typeof(map<,>.DebugView))]
-public readonly struct map<TKey, TValue> : IMap<TKey, TValue>, ISupportMake<map<TKey, TValue>>, IGoReflectMapFirstEntry where TKey : notnull
+public readonly struct map<TKey, TValue> : IMap<TKey, TValue>, ISupportMake<map<TKey, TValue>>, IGoReflectMapFirstEntry, IGoArgLengthsCarrier where TKey : notnull
 {
+    object IGoArgLengthsCarrier.WithArgLengths(long[] keyDims, long[] dims) =>
+        (IsNil ? this : GoReflect.RecordMapDims(this, keyDims, dims)).OrTypedNilKeyDims(keyDims, dims);
+
     // The debugger's view (DebuggerTypeProxy): the map's key/value pairs, the nil-key entry first. It
     // reads the store DIRECTLY rather than through Go's range contract (enumerateStore), so expanding a
     // huge map costs SHOWN entries, not the whole map; More counts the rest. A Go map takes no lock, so

@@ -10,6 +10,18 @@ using System.Runtime.CompilerServices;
 namespace go;
 
 /// <summary>
+/// A value that can cross into an empty interface with the array lengths of its static type: a slice, a map, a pointer or
+/// a channel. The generic form of what the converter writes at a concrete type, <c>v.OrTypedNil(2L)</c>.
+/// </summary>
+internal interface IGoArgLengthsCarrier
+{
+    /// <summary>The value as an interface holds it, with the lengths where it says none of its own.</summary>
+    /// <param name="keyDims">The array lengths of the key of the first map on the element chain; empty for none.</param>
+    /// <param name="dims">The array lengths along the element chain, outermost first; empty for none.</param>
+    object WithArgLengths(long[] keyDims, long[] dims);
+}
+
+/// <summary>
 /// The typed-nil boundary for a value of TYPE-PARAMETER type on its way into an empty interface (<c>any</c>): the
 /// generic sibling of <see cref="PointerExtensions.OrTypedNil{T}"/> and <see cref="NilFuncExtensions.OrTypedNilFunc{TDelegate}"/>.
 /// </summary>
@@ -57,6 +69,56 @@ namespace go;
 
         return ChannelArgument<T>.IsChannel && boxed is IGoReflectChannel { IsNilWithoutDirection: true } channel ?
             channel.ReflectWithCargo(ChanCargo.Unknown((boxed as IChannel)?.Cargo)) : boxed;
+    }
+
+    /// <summary>
+    /// <see cref="OrTypedNilOf{T}"/> in a generic body whose type parameter has an array-dims companion: a value that says no
+    /// array length of its own, a nil slice, map, pointer or channel, takes the type argument's from it, so that
+    /// <c>reflect.TypeOf(v)</c> names the type <c>reflect.TypeFor[T]()</c> does.
+    /// </summary>
+    /// <typeparam name="T">The type parameter.</typeparam>
+    /// <typeparam name="TDims">Its array-dims companion.</typeparam>
+    public static object? OrTypedNilOf<T, TDims>(this T value) where TDims : IGoArrayDims
+    {
+        object? boxed = value.OrTypedNilOf();
+
+        return ArgLengths<TDims>.Any && boxed is IGoArgLengthsCarrier carrier ? carrier.WithArgLengths(ArgLengths<TDims>.Key, ArgLengths<TDims>.Chain) : boxed;
+    }
+
+    /// <summary><see cref="OrTypedNilOf{T, TDims}"/> for a pointer to a value of the type parameter, <c>reflect.TypeOf(&amp;v)</c>.</summary>
+    /// <typeparam name="T">The type parameter the pointer points to.</typeparam>
+    /// <typeparam name="TDims">Its array-dims companion.</typeparam>
+    public static object OrTypedNilOfArg<T, TDims>(this ж<T>? box) where TDims : IGoArrayDims
+    {
+        return ArgLengths<TDims>.Any ? PointerWithArgLengths(box, ArgLengths<TDims>.Key, ArgLengths<TDims>.Chain) : box.OrTypedNil();
+    }
+
+    internal static object PointerWithArgLengths<T>(ж<T>? box, long[] keyDims, long[] dims)
+    {
+        if (box is null || ReferenceEquals(box, ж<T>.NilBox))
+            return ж<T>.NilBoxOfKeyDims(keyDims, dims);
+
+        // Any other nil says its lengths, or a channel's direction, and every nil of its type shares it. An array behind
+        // the pointer measures itself; a pointer behind it may be a nil no conversion wrote.
+        if (box is INilPointer { IsNilPointer: false } && PointeeSaysNoLengths<T>.Value)
+            GoReflect.RecordPointeeArrayDims(box, dims, keyDims);
+
+        return box;
+    }
+
+    private static class PointeeSaysNoLengths<T>
+    {
+        internal static readonly bool Value = GoReflect.HidesArrayDims(typeof(T)) || GoReflect.TryPointerBoxElement(typeof(T), out _);
+    }
+
+    // A companion's lengths in the form the typed nils take, read once per companion.
+    internal static class ArgLengths<TDims> where TDims : IGoArrayDims
+    {
+        internal static readonly long[] Key = widen(TDims.KeyDims);
+        internal static readonly long[] Chain = widen(TDims.ChainDims is { Length: > 0 } chain ? chain : TDims.Dims);
+        internal static readonly bool Any = Key.Length + Chain.Length > 0;
+
+        private static long[] widen(nint[] dims) => Array.ConvertAll(dims, static dim => (long)dim);
     }
 
     private static class ChannelArgument<T>

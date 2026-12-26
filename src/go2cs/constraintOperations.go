@@ -1168,7 +1168,8 @@ func (v *Visitor) renderedTypeArgs(funIdent *ast.Ident, typeArgs *types.TypeList
 	if len(v.currentFuncCompanionNames) > 0 && typeArgs.Len() == 1 && isReflectTypeForSelector(v.info, funIdent) {
 		if typeParam, isTypeParam := typeArgs.At(0).(*types.TypeParam); isTypeParam {
 			if companion, hasCompanion := v.currentFuncCompanionNames[typeParam]; hasCompanion {
-				return []string{companion}
+				typeFor, _ := v.info.Uses[funIdent].(*types.Func)
+				return append([]string{companion}, v.arrayDimsCompanionSupply(typeFor, typeArgs)...)
 			}
 		}
 	}

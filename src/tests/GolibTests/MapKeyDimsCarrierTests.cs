@@ -184,4 +184,72 @@ public class MapKeyDimsCarrierTests
         Assert.IsNotNull(refusal, "the pointer alone names no length");
         Assert.AreEqual((nint)2, reflect.TypeOf(q.OrTypedNilKeyDims([2L])).Elem().Key().Len());
     }
+
+    private sealed class KeyAndChain : IGoArrayDims
+    {
+        public static nint[] Dims { get; } = [];
+        public static nint[] ChainDims { get; } = [3];
+        public static nint[] KeyDims { get; } = [2];
+    }
+
+    /// <summary>
+    /// <c>(*T)(nil)</c> and <c>reflect.TypeFor[T]()</c> in a generic function take T's lengths from its array-dims
+    /// companion: the typed nil is the instance the concrete spelling gives, and <c>ᴀnone</c> gives the plain one.
+    /// </summary>
+    [TestMethod]
+    public void ACompanionNamesTheLengthsOfATypedNil()
+    {
+        Assert.AreSame(go.ж<map<array<int32>, slice<array<byte>>>>.NilBoxOfKeyDims([2L], 3L), go.ж<map<array<int32>, slice<array<byte>>>>.NilBoxOfArg<KeyAndChain>());
+        Assert.AreSame(go.ж<map<array<int32>, bool>>.NilBox, go.ж<map<array<int32>, bool>>.NilBoxOfArg<ᴀnone>());
+
+        reflect.Type type = reflect.TypeFor<map<array<int32>, slice<array<byte>>>, KeyAndChain>();
+
+        Assert.AreEqual("map[[2]int32][][3]uint8", (string)type.String());
+        Assert.AreEqual(reflect.TypeOf(go.ж<map<array<int32>, slice<array<byte>>>>.NilBoxOfKeyDims([2L], 3L)).Elem(), type, "one Go type, one descriptor");
+        Assert.AreEqual(reflect.TypeFor<@string>(), reflect.TypeFor<@string, ᴀnone>());
+    }
+
+    /// <summary>
+    /// A value of T that says no length of its own takes T's from the companion on its way into <c>any</c>, so that
+    /// <c>reflect.TypeOf(v)</c> in a generic function is <c>reflect.TypeFor[T]()</c>: a nil slice, map, pointer and channel,
+    /// and a pointer to one, and so does an empty one the generic function made.
+    /// </summary>
+    [TestMethod]
+    public void ACompanionNamesTheLengthsOfANilValue()
+    {
+        assertNames<slice<array<byte>>, Three>(default, "[][3]uint8");
+        assertNames<map<@string, array<byte>>, Three>(default, "map[string][3]uint8");
+        assertNames<map<array<int32>, slice<array<byte>>>, KeyAndChain>(default, "map[[2]int32][][3]uint8");
+        assertNames<channel<array<byte>>, Three>(default, "chan [3]uint8");
+        assertNames<ж<array<byte>>, Three>(null!, "*[3]uint8");
+        assertNames<ж<ж<array<byte>>>, Three>(new StandardBox<ж<array<byte>>>(default(ж<array<byte>>)!), "**[3]uint8");
+        assertNames<slice<slice<array<byte>>>, go.golib.ᴀelem<Three>>(new slice<slice<array<byte>>>(2), "[][][3]uint8");
+        assertNames<map<@string, map<array<int32>, slice<array<byte>>>>, go.golib.ᴀvalue<KeyAndChain>>(default, "map[string]map[[?]int32][][3]uint8");
+        Assert.AreEqual("[]string", (string)reflect.TypeOf(default(slice<@string>).OrTypedNilOf<slice<@string>, ᴀnone>()).String());
+
+        // Made in the generic function and empty: no element shows a length, and the creation could not name one.
+        assertNames<slice<array<byte>>, Three>(new slice<array<byte>>(0), "[][3]uint8");
+        assertNames<map<@string, array<byte>>, Three>(new map<@string, array<byte>>(), "map[string][3]uint8");
+        assertNames<map<array<int32>, slice<array<byte>>>, KeyAndChain>(new map<array<int32>, slice<array<byte>>>(), "map[[2]int32][][3]uint8");
+        assertNames<channel<array<byte>>, Three>(new channel<array<byte>>(1), "chan [3]uint8");
+
+        // A length recorded where the value was made stays.
+        map<@string, array<byte>> five = GoReflect.WithMapElemDims(new map<@string, array<byte>>(), 5);
+        Assert.AreEqual("map[string][5]uint8", (string)reflect.TypeOf(five.OrTypedNilOf<map<@string, array<byte>>, Three>()).String());
+
+        static void assertNames<T, TDims>(T value, string name) where TDims : IGoArrayDims
+        {
+            reflect.Type type = reflect.TypeFor<T, TDims>();
+
+            Assert.AreEqual(name, (string)type.String());
+            Assert.AreEqual(type, reflect.TypeOf(value.OrTypedNilOf<T, TDims>()), name);
+            Assert.AreEqual(type, reflect.TypeOf(new StandardBox<T>(value).OrTypedNilOfArg<T, TDims>()).Elem(), "*" + name);
+            Assert.AreEqual(type, reflect.TypeOf(((ж<T>?)null).OrTypedNilOfArg<T, TDims>()).Elem(), "nil *" + name);
+        }
+    }
+
+    private sealed class Three : IGoArrayDims
+    {
+        public static nint[] Dims { get; } = [3];
+    }
 }

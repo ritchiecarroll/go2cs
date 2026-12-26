@@ -1389,6 +1389,8 @@
 
 ##hash.maphash
 // <ExportedTypeAliases>
+[assembly: GoArrayDimsCompanion("Comparable", 0)]
+[assembly: GoArrayDimsCompanion("WriteComparable", 0)]
 // </ExportedTypeAliases>
 [assembly: GoImplement<Hash, hash_package.Cloner>(Pointer = true)]
 

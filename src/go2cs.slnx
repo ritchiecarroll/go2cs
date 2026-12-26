@@ -2419,6 +2419,9 @@
     <Project Path="tests/Behavioral/GenericTypeArgumentConstraint/GenericTypeArgumentConstraint.csproj" />
     <Project Path="tests/Behavioral/JoinedLiteralNamedString/JoinedLiteralNamedString.csproj" />
     <Project Path="tests/Behavioral/ReAddressedPointer/ReAddressedPointer.csproj" />
+    <Project Path="tests/Behavioral/ReflectArrayLengthRoutes/ReflectArrayLengthRoutes.csproj" />
+    <Project Path="tests/Behavioral/ReflectGenericTypeFor/ReflectGenericTypeFor.csproj" />
+    <Project Path="tests/Behavioral/ReflectGenericTypeFor/lib/ReflectGenericTypeFor.lib.csproj" />
     <Project Path="tests/Behavioral/SelfArgumentConstraint/SelfArgumentConstraint.csproj" />
     <Project Path="tests/Behavioral/SelfArgumentConstraint/lib/SelfArgumentConstraint.lib.csproj" />
     <Project Path="tests/Behavioral/SelfConstrainedInterfaceValue/SelfConstrainedInterfaceValue.csproj" />

@@ -117,8 +117,8 @@ func TestArrayDimsCompanionSelectsOnlyCarryingGenerics(t *testing.T) {
 	facts := arrayDimsFactsFor(production, visitor.arrayDimsInputs())
 
 	for fn, dimsList := range facts.ownedTypes {
-		for _, dims := range dimsList {
-			name := arrayDimsTypeName(dims)
+		for _, cargo := range dimsList {
+			name := cargo.typeName()
 
 			if previous, seen := owned[name]; seen {
 				t.Errorf("%s declared by both %s and %s", name, previous, fn.Name())
@@ -253,22 +253,22 @@ func TestArrayDimsCompanionArgSpellsDimsAndForwards(t *testing.T) {
 
 	byteType := types.Typ[types.Byte]
 
-	if got := visitor.arrayDimsCompanionArg(types.NewArray(byteType, 16)); got != "ᴀ16" {
+	if got := visitor.arrayDimsCompanionArg(types.NewArray(byteType, 16), false); got != "ᴀ16" {
 		t.Errorf("[16]byte: %q, want ᴀ16", got)
 	}
 
-	if got := visitor.arrayDimsCompanionArg(types.NewArray(types.NewArray(byteType, 3), 2)); got != "ᴀ2_3" {
+	if got := visitor.arrayDimsCompanionArg(types.NewArray(types.NewArray(byteType, 3), 2), false); got != "ᴀ2_3" {
 		t.Errorf("[2][3]byte: %q, want ᴀ2_3", got)
 	}
 
-	if got := visitor.arrayDimsCompanionArg(byteType); got != arrayDimsNoneType {
+	if got := visitor.arrayDimsCompanionArg(byteType, true); got != arrayDimsNoneType {
 		t.Errorf("byte: %q, want %s", got, arrayDimsNoneType)
 	}
 
 	typeParam := types.NewTypeParam(types.NewTypeName(0, nil, "T", nil), types.NewInterfaceType(nil, nil))
 	visitor.currentFuncArrayDimsNames = map[*types.TypeParam]string{typeParam: "Tᴀ"}
 
-	if got := visitor.arrayDimsCompanionArg(typeParam); got != "Tᴀ" {
+	if got := visitor.arrayDimsCompanionArg(typeParam, true); got != "Tᴀ" {
 		t.Errorf("forwarded T: %q, want Tᴀ", got)
 	}
 }
@@ -432,13 +432,76 @@ func TestArrayDimsOverloadForAnExportedSinkReachingGeneric(t *testing.T) {
 	owners := map[string]string{}
 
 	for fn, dimsList := range facts.ownedTypes {
-		for _, dims := range dimsList {
-			owners[arrayDimsTypeName(dims)] = fn.Name()
+		for _, cargo := range dimsList {
+			owners[cargo.typeName()] = fn.Name()
 		}
 	}
 
 	if !maps.Equal(owners, map[string]string{"ᴀ2": "use", "ᴀ3": "use", "ᴀ4": "reach"}) {
 		t.Errorf("phantom owners = %v", owners)
+	}
+}
+
+// A sink that reads the TYPE of its argument, reflect.TypeFor[T]() or the typed nil `(*T)(nil)`, needs every length the
+// type holds, not an array's own alone: the phantom states the element chain's and the first map key's as well. `kept`
+// builds a zero value and no more, so a slice of arrays gives it nothing; `plain` is never given a length.
+const arrayDimsTypeForFixture = `package dims
+
+import "reflect"
+
+func local[T any]() reflect.Type { return reflect.TypeFor[T]() }
+
+func older[T any]() reflect.Type { return reflect.TypeOf((*T)(nil)).Elem() }
+
+func forward[T any]() reflect.Type { return older[T]() }
+
+func plain[T any]() reflect.Type { return reflect.TypeFor[T]() }
+
+func kept[T any]() T { var v T; return v }
+
+func use() {
+	_ = local[[3]int]()
+	_ = local[[][3]int]()
+	_ = local[map[[16]byte]bool]()
+	_ = forward[map[[2]int][][3]string]()
+	_ = forward[[2][][3]int]()
+	_ = plain[[]int]()
+	_ = kept[[][5]int]()
+	_ = reflect.TypeFor[[6]int]()
+	defer reflect.TypeFor[[7]int]()
+}
+`
+
+func TestArrayDimsTypeForSinksTakeEveryLength(t *testing.T) {
+	visitor, production := loadArrayDimsFixtureSource(t, arrayDimsTypeForFixture)
+	scope := production.Types.Scope()
+
+	for name, want := range map[string][]int{"local": {0}, "older": {0}, "forward": {0}, "plain": nil, "kept": nil} {
+		if got := visitor.arrayDimsCompanionParams(scope.Lookup(name).(*types.Func)); !slices.Equal(got, want) {
+			t.Errorf("%s: companion indices = %v, want %v", name, got, want)
+		}
+	}
+
+	declarations := map[string]string{}
+
+	for _, owned := range arrayDimsFactsFor(production, visitor.arrayDimsInputs()).ownedTypes {
+		for _, cargo := range owned {
+			declarations[cargo.typeName()] = cargo.declaration()
+		}
+	}
+
+	// ᴀ7 is there for the deferred call; the direct call at [6]int is written as Go's own body and needs none.
+	want := map[string]string{
+		"ᴀ3":     "private sealed class ᴀ3 : IGoArrayDims { public static nint[] Dims { get; } = [3]; }",
+		"ᴀe3":    "private sealed class ᴀe3 : IGoArrayDims { public static nint[] Dims { get; } = []; public static nint[] ChainDims { get; } = [3]; }",
+		"ᴀk16":   "private sealed class ᴀk16 : IGoArrayDims { public static nint[] Dims { get; } = []; public static nint[] KeyDims { get; } = [16]; }",
+		"ᴀe3k2":  "private sealed class ᴀe3k2 : IGoArrayDims { public static nint[] Dims { get; } = []; public static nint[] ChainDims { get; } = [3]; public static nint[] KeyDims { get; } = [2]; }",
+		"ᴀ2e2_3": "private sealed class ᴀ2e2_3 : IGoArrayDims { public static nint[] Dims { get; } = [2]; public static nint[] ChainDims { get; } = [2, 3]; }",
+		"ᴀ7":     "private sealed class ᴀ7 : IGoArrayDims { public static nint[] Dims { get; } = [7]; }",
+	}
+
+	if !maps.Equal(declarations, want) {
+		t.Errorf("phantoms = %v\nwant %v", declarations, want)
 	}
 }
 
@@ -713,5 +776,89 @@ func main() {
 
 	if t.Failed() {
 		t.Log(mainCs)
+	}
+}
+
+const arrayDimsReadValueFixture = `package dims
+
+import (
+	"encoding/json"
+	"fmt"
+	"reflect"
+)
+
+func value[T any](v T) reflect.Type { return reflect.TypeOf(v) }
+
+func address[T any](v T) reflect.Type { return reflect.ValueOf(&v).Type() }
+
+func over[T any](v T) bool { return reflect.TypeOf([]T{v}) == reflect.TypeFor[map[string]*T]() }
+
+func through[T any]() reflect.Type { return value[[]T](nil) }
+
+func boxed[T any](v T) any { return v }
+
+func printed[T any](v T) { fmt.Println(v) }
+
+func Failed[E error](err E) reflect.Type { return reflect.TypeOf(&err) }
+
+func Printed[T any](v T) { fmt.Println(v) }
+
+func Decoded[T any](doc []byte) (v T) { json.Unmarshal(doc, &v); return v }
+
+func keyed[T comparable]() reflect.Type { return reflect.TypeFor[map[T]int]() }
+
+func arrayOf[T any]() reflect.Type { return reflect.TypeFor[[4]T]() }
+
+func use() {
+	value[[][3]int](nil)
+	address[[][3]int](nil)
+	over[[][3]int](nil)
+	through[[3]int]()
+	boxed[[][3]int](nil)
+	printed[[][3]int](nil)
+	keyed[[3]int]()
+	arrayOf[[3]int]()
+}
+`
+
+// TestArrayDimsValueSinks: a function that reads the type of a value of T, of its address or of a type built over T takes
+// T's companion. An exported one that only prints a value does not, and neither does one that asks for map[T]int or [4]T,
+// whose lengths a companion of T cannot state in full.
+func TestArrayDimsValueSinks(t *testing.T) {
+	visitor, production := loadArrayDimsFixtureSource(t, arrayDimsReadValueFixture)
+	scope := production.Types.Scope()
+
+	for name, want := range map[string][]int{
+		"value": {0}, "address": {0}, "over": {0}, "through": {0}, "boxed": {0}, "printed": {0}, "Decoded": {0},
+		"Printed": nil, "keyed": nil, "arrayOf": nil, "Failed": nil,
+	} {
+		if got := visitor.arrayDimsCompanionParams(scope.Lookup(name).(*types.Func)); !slices.Equal(got, want) {
+			t.Errorf("%s: companion indices = %v, want %v", name, got, want)
+		}
+	}
+
+	over := scope.Lookup("over").(*types.Func)
+	typeParam := over.Type().(*types.Signature).TypeParams().At(0)
+	visitor.currentFuncArrayDimsNames, visitor.currentFuncTypeReadNames = visitor.collectArrayDimsCompanions(over)
+
+	str, slice := types.Typ[types.String], types.NewSlice(typeParam)
+
+	for _, c := range []struct {
+		t    types.Type
+		want string
+	}{
+		{typeParam, "Tᴀ"},
+		{slice, "golib.ᴀelem<Tᴀ>"},
+		{types.NewPointer(slice), "golib.ᴀelem<Tᴀ>"},
+		{types.NewChan(types.SendRecv, typeParam), "golib.ᴀelem<Tᴀ>"},
+		{types.NewMap(str, typeParam), "golib.ᴀvalue<Tᴀ>"},
+		{types.NewSlice(types.NewMap(str, slice)), "golib.ᴀvalue<Tᴀ>"},
+		{types.NewMap(typeParam, str), arrayDimsNoneType},
+		{types.NewArray(typeParam, 4), "ᴀ4"},
+		{str, arrayDimsNoneType},
+	} {
+		if got := visitor.arrayDimsCompanionArg(c.t, true); got != c.want {
+			t.Errorf("companion of %s = %s, want %s", c.t, got, c.want)
+		}
 	}
 }

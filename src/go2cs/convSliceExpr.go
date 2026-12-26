@@ -363,18 +363,25 @@ func sliceElemArrayDims(t types.Type) []int64 {
 		return nil
 	}
 
-	// A POINTER element records the flat list a typed nil pointer carries (nilPointeeDims), the list golib's Elem rule
-	// hands down and observation answers for a live element: `[]*[4]int{nil}` cannot be observed. Only where the walk
-	// reaches an UNNAMED array, since a named one says its own length and needs no record (`[]*quad{nil}` answers 4).
-	if _, isPointer := types.Unalias(slice.Elem()).(*types.Pointer); isPointer {
-		if !reachesUnnamedArray(slice.Elem()) {
-			return nil
-		}
+	return containerElemDims(slice.Elem())
+}
 
-		return nilPointeeDims(slice.Elem())
+// containerElemDims is the flat list of array lengths a slice or channel CREATION records for its element type elem: the
+// list a typed nil pointer to that type carries (nilPointeeDims), which golib's Elem rule hands down and observation answers
+// for a live element. An empty `[][5][][3]uint8{}` and `make(chan map[string][2]int)` have no element to observe, and
+// reflect.TypeFor of the same type carries every length, so a shorter list here made them two reflect.Types. The walk goes
+// past a pointer, slice, map value or channel only where it reaches an UNNAMED array, since a named one says its own length
+// and needs no record (`[]*quad{nil}` answers 4); an array element that reaches none keeps its own lengths alone.
+func containerElemDims(elem types.Type) []int64 {
+	if reachesUnnamedArray(elem) {
+		return nilPointeeDims(elem)
 	}
 
-	return arrayOfDims(slice.Elem(), underlyingOf)
+	if _, isPointer := types.Unalias(elem).(*types.Pointer); isPointer {
+		return nil
+	}
+
+	return arrayOfDims(elem, underlyingOf)
 }
 
 // reachesUnnamedArray reports whether nilPointeeDims's walk of t meets an unnamed array before it stops: through

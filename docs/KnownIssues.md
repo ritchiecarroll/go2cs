@@ -1330,10 +1330,10 @@ it**, work in chunks, or stream through an `io.Reader` and `io.Writer`.
 <!-- 2026-11-30 (P6, COORD 164349Z; the owner asked for a Known issues entry). Found by H's zstd first reading: the
      package's own tests matched 51 of 52, the other one meeting this limit (mailbox 20261130, H -> COORD, zstd FIRST
      READING). Read at master 4e3850f0b8. make:
-     src/core/golib/slice.cs:785 `if (length < 0 || length > Array.MaxLength)`
-     and :788 `if (capacity > Array.MaxLength)`, after the zero-size exemption at
-     :762 `if (GoZeroSizeFacts<T>.IsZeroSize)`. append: :2148 `if (neededLength > Array.MaxLength)`.
-     A zero-size slice read as a span: :1221 `if (m_length > Array.MaxLength)`. String concatenation:
+     src/core/golib/slice.cs:793 `if (length < 0 || length > Array.MaxLength)`
+     and :796 `if (capacity > Array.MaxLength)`, after the zero-size exemption at
+     :770 `if (GoZeroSizeFacts<T>.IsZeroSize)`. append: :2156 `if (neededLength > Array.MaxLength)`.
+     A zero-size slice read as a span: :1229 `if (m_length > Array.MaxLength)`. String concatenation:
      src/core/golib/string.cs:857 `byte[] bytes = AllocationCounter.NewArray<byte>(sa.Length + sb.Length);`
      with no length check, and RuntimeErrorPanic.TryAsPanic adopts neither OutOfMemoryException nor
      OverflowException. A string is one byte[], so a []byte/string conversion cannot pass the limit.
@@ -3871,24 +3871,26 @@ runtime error: the length of [?]int is not known (the length of [?]int is not ca
 with what the conversion records beside it, never with the C# type. Reflection refuses a length it cannot see,
 rather than answer 0. These types carry no length:
 
-- an array type that reaches `reflect.TypeFor` through a type parameter, `reflect.TypeFor[T]()` inside
-  `func f[T any]()` called as `f[[4]int]()`, and an array of a named array type, `reflect.TypeFor[[2]quad]()` with
-  `type quad [4]int32` (`reflect.TypeFor[[4]int]()` written out carries its length);
-- the element of a nil slice of arrays taken from its value when the slice reaches `any` through a type
-  parameter, `reflect.TypeOf(v).Elem()` inside `func f[T any](v T)` called with a nil `[][4]int32`, or by a
+- the type parameter of a generic type, asked in one of its methods: `reflect.TypeFor[T]()` in a method of `Box[T]`, for a
+  `Box[[4]int]` or a `Box[[][4]int]`, and in a generic function a type built over the parameter that has a length of its
+  own or a map's key, `reflect.TypeFor[[2]T]()` and `reflect.TypeFor[map[T]int]()` (`reflect.TypeFor[T]()`, `[]T`, `*T`,
+  `chan T` and `map[string]T` in a generic function carry them);
+- the element of a nil slice of arrays taken from its value when the slice reaches `any` through the type parameter of a
+  generic type, `reflect.TypeOf(b.v).Elem()` in a method of `Box[T]`, or through one of an exported generic function of a
+  package other than `main` that does not hand it to `reflect.TypeOf` or `reflect.ValueOf` itself
+  (`func Any[T any](v T) any { return v }`), or by a
   route with no conversion to an interface written in the program, and the pointee of a nil slice of array
   pointers (`[]*[4]int`) reached the same ways;
 - the pointee of a slice of array pointers whose backing a growing `append` replaced, with no live element,
   `reflect.TypeOf(append([]*[4]int{}, nil)).Elem().Elem()`, and of an array of array pointers with no live
   element, `reflect.TypeOf([2]*[4]int{}).Elem().Elem()`;
 - the key or element of a nil map of arrays taken from its value by the same routes, `reflect.TypeOf(v).Elem()`
-  for a nil `map[string][4]int` passed as `v T`;
-- the key of a map with an array key reached through a slice, an array, a channel or another map's value,
-  `reflect.TypeFor[[]map[[2]int]bool]().Elem().Key()`, and the key of
-  the nil map `new(map[[2]int]bool)` makes, read in the same expression, `reflect.TypeOf(new(map[[2]int]bool))`
-  (through a variable, `q := new(map[[2]int]bool)`, `reflect.TypeOf(q)` answers);
-- the inner array of an array whose elements are slices or maps, taken from a value or an address,
-  `reflect.TypeOf(&a).Elem().Elem().Elem()` for `var a [2][][3]int`;
+  for a nil `map[string][4]int` that is the `v T`;
+- the key of a map with an array key that is another map's value,
+  `reflect.TypeFor[map[string]map[[2]int]bool]().Elem().Key()`;
+- the inner array of an array whose elements are slices, maps, pointers or channels, taken from a value or an address,
+  `reflect.TypeOf(&a).Elem().Elem().Elem()` for `var a [2][][3]int`. `reflect.TypeFor[[2][][3]int]()` knows it, so
+  `reflect.TypeOf(a) == reflect.TypeFor[[2][][3]int]()` is false;
 - the key under a nil defined pointer to a map with an array key, `reflect.TypeOf(pm).Elem().Key()` for `var pm PM`
   and `type PM *map[[2]int32]bool`;
 - a struct field whose type is a type parameter with an unnamed array type argument,
@@ -3939,13 +3941,13 @@ these and one of the types above answer false where Go answers true.
 `Type.Len`, `Type.Size`, `reflect.New`, `reflect.Zero`, and `Value.CanConvert` or `Value.Convert` from a slice to
 such an array type then panic, and so does package code that reads the length. `reflect.Value.SetLen` and
 `reflect.MakeSlice` panic where they would expose an element of such a type, so `encoding/json` panics when it
-decodes into a nil `[][2]int` that reaches it through a type parameter (`func f[T any](v T)` passing `&v`), or into
+decodes into a nil `[][2]int` that is a `T` in a method of a generic type (`&b.v` for a `b Box[T]`), or into
 a `[2][][2]int` as a whole (`&a`; `&a[0]` decodes). In `encoding/gob`, encoding a
-nil slice of arrays that reaches `Encode` through a type parameter panics where Go encodes it; passed directly
-(`enc.Encode(s)` for `var s [][4]int32`) it encodes as in Go.
+nil slice of arrays that reaches `Encode` through such a `T` panics where Go encodes it; passed directly
+(`enc.Encode(s)` for `var s [][4]int32`) or from an unexported generic function it encodes as in Go.
 
-The name of such a type prints `?` for each length it lacks, where Go prints the length: `reflect.TypeFor[[2]quad]()`
-prints `[?]main.quad`, and `%T` of a nil `[][4]byte` that reaches `any` through a type parameter prints `[][?]uint8`
+The name of such a type prints `?` for each length it lacks, where Go prints the length: `reflect.TypeOf([2][][3]int{})`
+prints `[2][][?]int`, and `%T` of a nil `[][4]byte` that is the `b.v` of a `Box[T]` prints `[][?]uint8`
 where Go prints `[][4]uint8`. Every shape listed above prints that way. Printing the name never panics.
 In go2cs 1.26.11.1 the name dropped the length and printed `[]int` and `[][]uint8`, the names of slice types.
 
@@ -4221,8 +4223,13 @@ accepts the value too, but it also accepts it as a `*[4]string`. A slice that is
 
 ## <a id="an-empty-map-made-under-an-alias-or-a-longer-type-written-in-typefor-is-not-the-type-the-other-side-answers"></a>An empty map made under an alias, or a longer type written in `TypeFor`, is not the type the other side answers {#an-empty-map-made-under-an-alias-or-a-longer-type-written-in-typefor-is-not-the-type-the-other-side-answers}
 
-**Symptom.** `reflect.TypeOf(v) == reflect.TypeFor[T]()` is false for a `v` of type `T`, `AssignableTo` is false, and a
-`map[reflect.Type]…` has no entry, with no error, where one of the two does not know an array's length:
+**Symptom.** In a method of a generic type, `reflect.TypeOf(b.v) == reflect.TypeFor[T]()` is false for a `b` of type `Box[T]` with a
+field `v T` whose value knows an array's length and whose type argument does not, `Box[[][4]int]` with a slice that is not nil or
+`Box[map[[16]byte]bool]` with a map: Go answers true. A `map[reflect.Type]…` filled through one has no entry for the other, with no error.
+
+With go2cs 1.26.12.1 the same holds outside generic types: `reflect.TypeOf(v) == reflect.TypeFor[T]()` is false for a `v` of type
+`T`, and `AssignableTo` too, in the cases below. From the next release on, those answer as in Go, except an array of maps or
+slices, `[2]map[[2]int]string`.
 
 - `v` is an empty map that a literal or a `make` made under the name of an alias, with an unnamed array as its key or its element:
   `Set{}` and `make(Set)` for `type Set = map[[16]byte]bool`, and `Sizes{}` for `type Sizes = map[string][2]int`;
@@ -4237,11 +4244,11 @@ type Set = map[[16]byte]bool
 
 names := map[reflect.Type]string{reflect.TypeFor[Set](): "a set"}
 fmt.Println(reflect.TypeOf(Set{}) == reflect.TypeFor[Set](), names[reflect.TypeOf(Set{})])
-// Go: true a set    go2cs: false
+// Go: true a set    go2cs 1.26.12.1: false
 
 t := reflect.TypeFor[[]map[[2]int]string]()
 fmt.Println(t, t == reflect.TypeOf([]map[[2]int]string{}))
-// Go: []map[[2]int]string true    go2cs: []map[[?]int]string false
+// Go: []map[[2]int]string true    go2cs 1.26.12.1: []map[[?]int]string false
 ```
 
 The side that does not know the length prints a `?` for it, and panics where the length is read: `reflect.TypeOf(Set{}).Key().Len()`,
@@ -4249,13 +4256,15 @@ The side that does not know the length prints a `?` for it, and panics where the
 of an alias. `reflect.DeepEqual` is not affected.
 
 go2cs 1.26.11.1 answered true for all but the arrays: it knew the length on neither side, printed `map[[]uint8]bool`, and gave 0 for
-it. For the arrays it answered as go2cs does now.
+it. For the arrays it answered as go2cs 1.26.12.1 does.
 
 **Cause.** As in the two entries above, a C# type does not say an array's length, so the place in the program that names the type
-records it. An alias's name at a literal or a `make` records none. `TypeFor` leaves a type out where it has no place for one
-of the lengths, and a value of the type records those it can.
+records it. A method of a generic type is not such a place: its type argument is named where the value was made. In 1.26.12.1 an
+alias's name at a literal or a `make` records none, and `TypeFor` leaves a type out where it has no place for one of the lengths,
+while a value of the type records those it can.
 
-**Workaround.** Give the map a type of its own in place of the alias, or in place of the map inside: `type Set map[[16]byte]bool`,
+**Workaround.** In a method of a generic type, ask a generic function: `func typeOf[T any](T) reflect.Type { return reflect.TypeFor[T]() }`
+called where the type is written out. Otherwise give the map a type of its own in place of the alias, or in place of the map inside: `type Set map[[16]byte]bool`,
 `type M map[[2]int]string` with `[]M`, `chan M`, `[2]M` and `map[[3]int]M`. Where the alias has to stay, write the type out where the
 empty map is made, `map[[16]byte]bool{}`. In place of `TypeFor`, ask an empty value for its type, `reflect.TypeOf([2]quad{})` or
 `reflect.TypeOf(map[[3]int]quad{})`: it is the type of every other value made so.
@@ -4264,7 +4273,10 @@ empty map is made, `map[[16]byte]bool{}`. In place of `TypeFor`, ask an empty va
      alias writes `new Set(`. The other three: typeForCarriesArrayDims in src/go2cs/typeForArrayDims.go. The cure was held back
      because it makes `reflect.TypeOf(v) == reflect.TypeFor[T]()` false inside a generic function that gets an alias's empty map,
      true today since neither side knows the length. Each line here, with the workarounds, was run beside go run on go1.26.12 and
-     beside the published 1.26.11.1, linux-x64: 41 pairs of a value and a TypeFor, 199 lines. -->
+     beside the published 1.26.11.1, linux-x64: 41 pairs of a value and a TypeFor, 199 lines.
+     2026-12-26, P5 (branches claude/p5-jan-alias-map-lengths and claude/p5-jan-generic-typefor): narrowed with the cure. Both sides read one
+     walk of the type, and a generic function takes the lengths of its type arguments with it (rows ReflectArrayLengthRoutes and
+     ReflectGenericTypeFor). A generic type's method has no call site that names them. -->
 
 ## <a id="a-same-type-array-view-of-a-struct-field-has-three-limits"></a>A same-type array view of a struct field has two limits {#a-same-type-array-view-of-a-struct-field-has-three-limits}
 

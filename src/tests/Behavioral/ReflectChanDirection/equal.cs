@@ -63,7 +63,7 @@ internal static void equalChannels() {
         fmt.Printf("field: %T %v %v %v %v\n"u8, v.Interface(), AreEqual(v.Interface(), ((any)/*<-*/channel<EmptyStruct>.RecvOnly)), AreEqual(v.Interface(), ((any)(channel<EmptyStruct>)(default))), one, two);
     }
     var nv = reflect.ValueOf(n);
-    fmt.Printf("nested: %T %v | %T %v\n"u8, nv.Field(0).Interface(), AreEqual(nv.Field(0).Interface(), ((any)(channel</*<-*/channel<nint>>.Nil(ChanCargo.Of(new GoChanDir[] { GoChanDir.Both, GoChanDir.Recv }, null))).WithCargo(ChanCargo.Of(new GoChanDir[] { GoChanDir.Both, GoChanDir.Recv }, null)))),
+    fmt.Printf("nested: %T %v | %T %v\n"u8, nv.Field(0).Interface(), AreEqual(nv.Field(0).Interface(), ((any)channel</*<-*/channel<nint>>.Nil(ChanCargo.Of(new GoChanDir[] { GoChanDir.Both, GoChanDir.Recv }, null)))),
         nv.Field(1).Interface(), AreEqual(nv.Field(1).Interface(), ((any)/*<-*/channel<channel/*<-*/<@string>>.Nil(ChanCargo.Of(new GoChanDir[] { GoChanDir.Recv, GoChanDir.Send }, null)))));
     var named = reflect.ValueOf(o).Field(0).Interface();
     fmt.Printf("named: %T %v %v\n"u8, named, AreEqual(named, ((any)((closer)default))), AreEqual(named, ((any)/*<-*/channel<EmptyStruct>.RecvOnly)));

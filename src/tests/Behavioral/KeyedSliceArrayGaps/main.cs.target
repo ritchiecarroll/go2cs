@@ -83,7 +83,7 @@ internal static void main() {
     u[second].at[1] = 6;
     fmt.Println(u);
 
-    var e = slice<slice<array<nint>>>([GoReflect.WithElemDims(new golib.SparseArray<array<nint>>{[1] = array<nint>([1, 2])}.slice(() => new(2)), 2), GoReflect.WithElemDims(new golib.SparseArray<array<nint>>{[second] = array<nint>([3, 4])}.slice(() => new(2)), 2)]);
+    var e = GoReflect.WithElemDims(slice<slice<array<nint>>>([GoReflect.WithElemDims(new golib.SparseArray<array<nint>>{[1] = array<nint>([1, 2])}.slice(() => new(2)), 2), GoReflect.WithElemDims(new golib.SparseArray<array<nint>>{[second] = array<nint>([3, 4])}.slice(() => new(2)), 2)]), 2);
     e[0][0][0] = 7;
     e[1][0][1] = 8;
     fmt.Println(e.OrTypedNil(2L));

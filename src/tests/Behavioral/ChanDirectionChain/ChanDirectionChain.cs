@@ -50,11 +50,11 @@ internal static partial void main() {
     fmt.Println("value new(chan (<-chan int)).Elem:", reflect.TypeOf(p.OrTypedNil()).Elem().String());
 
     var ca = new channel<array<nint>>(0, ChanCargo.Of(null, new nint[] { 3 }));
-    fmt.Println("value make chan [3]int           :", reflect.TypeOf(ca).String(), reflect.TypeOf(ca).Elem().Len());
+    fmt.Println("value make chan [3]int           :", reflect.TypeOf(ca.WithCargo(ChanCargo.Of(null, new nint[] { 3 }))).String(), reflect.TypeOf(ca.WithCargo(ChanCargo.Of(null, new nint[] { 3 }))).Elem().Len());
     channel/*<-*/<array<array<byte>>> cb = channel/*<-*/<array<array<byte>>>.Nil(ChanCargo.Of(new GoChanDir[] { GoChanDir.Send }, new nint[] { 2, 4 }));
     fmt.Println("value zero-var chan<- [2][4]byte :", reflect.TypeOf(cb.WithCargo(ChanCargo.Of(new GoChanDir[] { GoChanDir.Send }, new nint[] { 2, 4 }))).String(), reflect.TypeOf(cb.WithCargo(ChanCargo.Of(new GoChanDir[] { GoChanDir.Send }, new nint[] { 2, 4 }))).Elem().Len(), reflect.TypeOf(cb.WithCargo(ChanCargo.Of(new GoChanDir[] { GoChanDir.Send }, new nint[] { 2, 4 }))).Elem().Elem().Len());
     var na = channel<array<nint>>.Nil(ChanCargo.Of(null, new nint[] { 5 }));
-    fmt.Println("value nil-conv chan [5]int       :", reflect.TypeOf(na).String(), reflect.TypeOf(na).Elem().Len());
+    fmt.Println("value nil-conv chan [5]int       :", reflect.TypeOf(na.WithCargo(ChanCargo.Of(null, new nint[] { 5 }))).String(), reflect.TypeOf(na.WithCargo(ChanCargo.Of(null, new nint[] { 5 }))).Elem().Len());
 
     var c3 = reflect.TypeOf(new channel<array<nint>>(0, ChanCargo.Of(null, new nint[] { 3 })));
     fmt.Println("assignable chan [3]int -> chan [4]int:", c3.AssignableTo(reflect.ChanOf(reflect.BothDir, reflect.ArrayOf(4, intT))));

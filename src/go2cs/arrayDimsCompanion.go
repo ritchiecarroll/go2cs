@@ -13,6 +13,7 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
+	"maps"
 	"regexp"
 	"slices"
 	"sort"
@@ -60,21 +61,120 @@ const arrayDimsTypePrefix = "ᴀ"
 
 const arrayDimsNoneType = "ᴀnone"
 
+// The phantoms a generic function forwards its type parameter's companion through where the type argument is built over
+// the parameter: `golib.ᴀelem<Tᴀ>` for `[]T`, `*T` and `chan T`, `golib.ᴀvalue<Tᴀ>` for `map[K]T` (typeParamBehind).
+const (
+	arrayDimsElementType  = "golib.ᴀelem"
+	arrayDimsMapValueType = "golib.ᴀvalue"
+)
+
 // arrayDimsCompanionName is the companion type parameter's C# identifier for a type parameter named
 // goName: the ONE spelling the declaration, the body's uses and every call site share.
 func arrayDimsCompanionName(goName string) string {
 	return goName + ArrayDimsCompanionSuffix
 }
 
-// arrayDimsTypeName is the phantom type naming dims: `ᴀ16`, `ᴀ2_3`.
-func arrayDimsTypeName(dims []int64) string {
+// arrayDimsCargo is what a phantom type states of one type argument. dims sizes a zero value; the other two exist for a
+// type-only sink, which answers for every type an array's length is part of, `[][3]int` and `map[[16]byte]bool` as much as
+// `[3]int`.
+type arrayDimsCargo struct {
+	dims  []int64 // an unnamed array argument's own lengths, outermost first
+	chain []int64 // every length on the argument's element chain, where dims does not say them all
+	key   []int64 // the lengths of the key of the first map on that chain
+}
+
+// arrayDimsCargoOf returns the cargo of type argument t: at a sink that reads the TYPE all of it, else dims alone.
+func arrayDimsCargoOf(t types.Type, readsType bool) arrayDimsCargo {
+	cargo := arrayDimsCargo{dims: arrayDimsOf(t)}
+
+	if !readsType || !typeForCarriesArrayDims(t) {
+		return cargo
+	}
+
+	if chain := elementChainArrayDims(t); !slices.Equal(chain, cargo.dims) {
+		cargo.chain = chain
+	}
+
+	cargo.key = chainMapKeyDims(t)
+
+	return cargo
+}
+
+// typeParamBehind returns the type parameter whose argument's array lengths are all the lengths of t: t is that parameter,
+// or a slice, pointer, channel or map of one, at any depth. through is golib's phantom that hands them up: a map ends the
+// argument's own key lengths, since a descriptor's key slot is the first map's. nil for a type with a length of its own,
+// `[4]T` or a map whose key holds an array or a type parameter.
+func typeParamBehind(t types.Type) (typeParam *types.TypeParam, through string) {
+	switch e := types.Unalias(t).(type) {
+	case *types.TypeParam:
+		return e, ""
+	case *types.Pointer:
+		typeParam, through = typeParamBehind(e.Elem())
+	case *types.Slice:
+		typeParam, through = typeParamBehind(e.Elem())
+	case *types.Chan:
+		typeParam, through = typeParamBehind(e.Elem())
+	case *types.Map:
+		if reachesUnnamedArray(e.Key()) || typeContainsTypeParams(e.Key()) {
+			return nil, ""
+		}
+
+		typeParam, _ = typeParamBehind(e.Elem())
+
+		return typeParam, arrayDimsMapValueType
+	}
+
+	if through == "" {
+		through = arrayDimsElementType
+	}
+
+	return typeParam, through
+}
+
+func (cargo arrayDimsCargo) isEmpty() bool {
+	return len(cargo.dims) == 0 && len(cargo.chain) == 0 && len(cargo.key) == 0
+}
+
+// typeName is the phantom type naming the cargo: `ᴀ16`, `ᴀ2_3`, and for a type argument that is not an array or says more
+// than one does, `ᴀe3` (`[][3]int`), `ᴀk16` (`map[[16]byte]bool`), `ᴀ2e2_3` (`[2][][3]int`).
+func (cargo arrayDimsCargo) typeName() string {
+	name := arrayDimsTypePrefix + joinDims(cargo.dims, "_")
+
+	if len(cargo.chain) > 0 {
+		name += "e" + joinDims(cargo.chain, "_")
+	}
+
+	if len(cargo.key) > 0 {
+		name += "k" + joinDims(cargo.key, "_")
+	}
+
+	return name
+}
+
+// declaration renders the phantom type. ChainDims and KeyDims have empty defaults in golib, so a phantom that sizes an
+// array and nothing else spells Dims alone.
+func (cargo arrayDimsCargo) declaration() string {
+	members := fmt.Sprintf("public static nint[] Dims { get; } = [%s];", joinDims(cargo.dims, ", "))
+
+	if len(cargo.chain) > 0 {
+		members += fmt.Sprintf(" public static nint[] ChainDims { get; } = [%s];", joinDims(cargo.chain, ", "))
+	}
+
+	if len(cargo.key) > 0 {
+		members += fmt.Sprintf(" public static nint[] KeyDims { get; } = [%s];", joinDims(cargo.key, ", "))
+	}
+
+	return fmt.Sprintf("private sealed class %s : IGoArrayDims { %s }", cargo.typeName(), members)
+}
+
+func joinDims(dims []int64, separator string) string {
 	parts := make([]string, len(dims))
 
 	for i, dim := range dims {
 		parts[i] = strconv.FormatInt(dim, 10)
 	}
 
-	return arrayDimsTypePrefix + strings.Join(parts, "_")
+	return strings.Join(parts, separator)
 }
 
 // arrayDimsOf returns the dims of an UNNAMED array type argument, outermost first, or nil for anything
@@ -91,7 +191,10 @@ func arrayDimsOf(t types.Type) []int64 {
 type arrayDimsPackageFacts struct {
 	companions map[*types.Func][]int
 	overloaded map[*types.Func]bool
-	ownedTypes map[*types.Func][][]int64
+	ownedTypes map[*types.Func][]arrayDimsCargo
+
+	// readsType holds the parameters a TYPE-only sink reads: their phantoms state the whole cargo (arrayDimsCargoOf).
+	readsType map[typeParamSlot]bool
 }
 
 // arrayDimsInputs is what the facts read from outside the package's own syntax.
@@ -143,14 +246,15 @@ type typeParamSlot struct {
 // computeArrayDimsFacts runs two fixpoints over the package's generic functions.
 //   - NEEDED, in two kinds. ZERO: a type parameter whose zero value the body builds (`var x T`,
 //     `new(T)`). TYPE: a type parameter the body passes as the type argument of a TYPE-ONLY sink, a
-//     callee outside the package that carries a companion (abi.TypeFor, or a function another package
-//     published a record for). Either kind is forwarded backwards through own instantiations; ZERO
+//     callee outside the package that carries a companion (abi.TypeFor, reflect.TypeFor, or a function another
+//     package published a record for), or writes as a typed nil, `(*T)(nil)`, the older spelling of reflect.TypeFor.
+//     Either kind is forwarded backwards through own instantiations; ZERO
 //     reaches only unexported owners, because an exported zero-value generic is refused at the call
 //     site instead (arrayDimsRefusal, COORD ruling 2026-11-25).
 //   - CARRYING: an EXPORTED function's TYPE-needed parameter always carries (its overload has to exist
 //     whether or not a caller in this assembly needs it: the caller is usually in another one). An
-//     unexported function's needed parameter carries when an instantiation passes it an array, or
-//     passes it a carrying parameter of the enclosing function.
+//     unexported function's needed parameter carries when an instantiation passes it an array (for a TYPE
+//     need, any type an array's length is part of), or passes it a carrying parameter of the enclosing function.
 //
 // Only carrying parameters gain a companion, so a generic no array reaches keeps its signature.
 func computeArrayDimsFacts(handle *packages.Package, inputs arrayDimsInputs) *arrayDimsPackageFacts {
@@ -239,6 +343,10 @@ func computeArrayDimsFacts(handle *packages.Package, inputs arrayDimsInputs) *ar
 			continue
 		}
 
+		for _, index := range typedNilSinkTypeParams(info, decl, fn) {
+			typeNeeded[typeParamSlot{fn, index}] = true
+		}
+
 		if arityIsPublic(fn) {
 			continue
 		}
@@ -253,6 +361,10 @@ func computeArrayDimsFacts(handle *packages.Package, inputs arrayDimsInputs) *ar
 
 		for _, index := range assertSinkTypeParams(info, decl, fn) {
 			zeroNeeded[typeParamSlot{fn, index}] = true
+		}
+
+		for _, index := range boxedSinkTypeParams(info, decl, fn) {
+			typeNeeded[typeParamSlot{fn, index}] = true
 		}
 	}
 
@@ -292,9 +404,9 @@ func computeArrayDimsFacts(handle *packages.Package, inputs arrayDimsInputs) *ar
 
 	// A type-only sink's companion position seeds TYPE need on the type parameter forwarded to it.
 	ownedSlot := func(t types.Type) (typeParamSlot, bool) {
-		forwarded, isTypeParam := types.Unalias(t).(*types.TypeParam)
+		forwarded, _ := typeParamBehind(t)
 
-		if !isTypeParam {
+		if forwarded == nil {
 			return typeParamSlot{}, false
 		}
 
@@ -341,7 +453,7 @@ func computeArrayDimsFacts(handle *packages.Package, inputs arrayDimsInputs) *ar
 					changed = true
 				}
 
-				if zeroNeeded[calleeSlot] && !arityIsPublic(slot.fn) && !zeroNeeded[slot] {
+				if _, isTypeParam := types.Unalias(inst.typeArgs.At(i)).(*types.TypeParam); isTypeParam && zeroNeeded[calleeSlot] && !arityIsPublic(slot.fn) && !zeroNeeded[slot] {
 					zeroNeeded[slot] = true
 					changed = true
 				}
@@ -376,10 +488,10 @@ func computeArrayDimsFacts(handle *packages.Package, inputs arrayDimsInputs) *ar
 
 				typeArg := inst.typeArgs.At(i)
 
-				if len(arrayDimsOf(typeArg)) > 0 {
+				if !arrayDimsCargoOf(typeArg, typeNeeded[slot]).isEmpty() {
 					carrying[slot] = true
 					changed = true
-				} else if forwarded, isTypeParam := typeArg.(*types.TypeParam); isTypeParam && carrying[owner[forwarded]] {
+				} else if forwarded, through := typeParamBehind(typeArg); forwarded != nil && (through == "" || typeNeeded[slot]) && carrying[owner[forwarded]] {
 					carrying[slot] = true
 					changed = true
 				}
@@ -387,7 +499,7 @@ func computeArrayDimsFacts(handle *packages.Package, inputs arrayDimsInputs) *ar
 		}
 	}
 
-	facts := &arrayDimsPackageFacts{companions: map[*types.Func][]int{}, overloaded: overloaded, ownedTypes: map[*types.Func][][]int64{}}
+	facts := &arrayDimsPackageFacts{companions: map[*types.Func][]int{}, overloaded: overloaded, ownedTypes: map[*types.Func][]arrayDimsCargo{}, readsType: typeNeeded}
 
 	for slot := range carrying {
 		facts.companions[slot.fn] = append(facts.companions[slot.fn], slot.index)
@@ -401,22 +513,22 @@ func computeArrayDimsFacts(handle *packages.Package, inputs arrayDimsInputs) *ar
 	// compile into another assembly), beside the first (by source position) function that needs it, so
 	// two generics in two files never declare the same name twice.
 	declared := map[bool]map[string]bool{false: {}, true: {}}
-	pending := map[*types.Func]map[string][]int64{}
+	pending := map[*types.Func]map[string]arrayDimsCargo{}
 
-	own := func(fn *types.Func, side bool, dims []int64) {
-		name := arrayDimsTypeName(dims)
+	own := func(fn *types.Func, side bool, cargo arrayDimsCargo) {
+		name := cargo.typeName()
 
-		if declared[side][name] {
+		if cargo.isEmpty() || declared[side][name] {
 			return
 		}
 
 		declared[side][name] = true
 
 		if pending[fn] == nil {
-			pending[fn] = map[string][]int64{}
+			pending[fn] = map[string]arrayDimsCargo{}
 		}
 
-		pending[fn][name] = dims
+		pending[fn][name] = cargo
 	}
 
 	// An unexported carrier owns the dims its own-package call sites pass, beside its declaration.
@@ -442,9 +554,7 @@ func computeArrayDimsFacts(handle *packages.Package, inputs arrayDimsInputs) *ar
 
 			for _, index := range facts.companions[fn] {
 				if index < inst.typeArgs.Len() {
-					if dims := arrayDimsOf(inst.typeArgs.At(index)); len(dims) > 0 {
-						own(fn, side, dims)
-					}
+					own(fn, side, arrayDimsCargoOf(inst.typeArgs.At(index), typeNeeded[typeParamSlot{fn, index}]))
 				}
 			}
 		}
@@ -467,7 +577,13 @@ func computeArrayDimsFacts(handle *packages.Package, inputs arrayDimsInputs) *ar
 		return positionLess(handle.Fset.Position(overloadCalls[a].ident.Pos()), handle.Fset.Position(overloadCalls[b].ident.Pos()))
 	})
 
+	reflected := concreteTypeForCalls(handle)
+
 	for _, call := range overloadCalls {
+		if reflected[call.ident] {
+			continue
+		}
+
 		indices := facts.companions[call.callee]
 
 		if !overloaded[call.callee] {
@@ -499,9 +615,7 @@ func computeArrayDimsFacts(handle *packages.Package, inputs arrayDimsInputs) *ar
 
 		for _, index := range indices {
 			if index < call.typeArgs.Len() {
-				if dims := arrayDimsOf(call.typeArgs.At(index)); len(dims) > 0 {
-					own(enclosing, side, dims)
-				}
+				own(enclosing, side, arrayDimsCargoOf(call.typeArgs.At(index), true))
 			}
 		}
 	}
@@ -596,6 +710,153 @@ func zeroSinkTypeParams(info *types.Info, decl *ast.FuncDecl, fn *types.Func) []
 	sort.Ints(indices)
 
 	return indices
+}
+
+// typedNilSinkTypeParams returns the indices of fn's own type parameters whose type decl reads through a value that says no
+// array length: a typed nil pointer, `(*T)(nil)`, whose `reflect.TypeOf((*T)(nil)).Elem()` is what reflect.TypeFor[T]()
+// was before Go 1.22; `v` or `&v` for a `v T` handed to reflect.TypeOf or reflect.ValueOf, where v may be a nil slice, map,
+// pointer or channel; and `&v` handed to any parameter of type `any`, since what it is handed to may fill v by its type
+// (`json.Unmarshal(doc, &v)`). A value of a type built over T, `[]T{v}`, is one too (typeParamBehind).
+func typedNilSinkTypeParams(info *types.Info, decl *ast.FuncDecl, fn *types.Func) []int {
+	return readTypeParams(fn, func(reads func(types.Type)) {
+		ast.Inspect(decl.Body, func(node ast.Node) bool {
+			call, isCall := node.(*ast.CallExpr)
+
+			if !isCall || len(call.Args) == 0 {
+				return true
+			}
+
+			if info.Types[call.Fun].IsType() {
+				if _, isPointer := types.Unalias(info.TypeOf(call.Fun)).(*types.Pointer); isPointer && info.Types[call.Args[0]].IsNil() {
+					reads(info.TypeOf(call.Fun))
+				}
+			} else if isReflectFuncSelector(info, call.Fun, "TypeOf") || isReflectFuncSelector(info, call.Fun, "ValueOf") {
+				reads(info.TypeOf(call.Args[0]))
+			} else if signature, isSignature := types.Unalias(info.TypeOf(call.Fun)).(*types.Signature); isSignature {
+				for i, arg := range call.Args {
+					if address, isUnary := ast.Unparen(arg).(*ast.UnaryExpr); isUnary && address.Op == token.AND && isEmptyInterfaceTarget(argumentParameterType(signature, i, call.Ellipsis.IsValid())) {
+						reads(info.TypeOf(arg))
+					}
+				}
+			}
+
+			return true
+		})
+	})
+}
+
+// boxedSinkTypeParams returns the indices of fn's own type parameters a value of whose type decl puts into an empty
+// interface: `func box[T any](v T) any { return v }`, whose caller compares what a nil v is with reflect.TypeFor[T]().
+// Asked of an unexported function alone. An exported one would gain an overload for each fmt.Println(v), and keeps the
+// [?] floor for a nil v (KnownIssues).
+func boxedSinkTypeParams(info *types.Info, decl *ast.FuncDecl, fn *types.Func) []int {
+	return readTypeParams(fn, func(reads func(types.Type)) {
+		boxes := func(slot types.Type, value ast.Expr) {
+			if slot != nil && isEmptyInterfaceTarget(slot) {
+				reads(info.TypeOf(value))
+			}
+		}
+
+		var results []*types.Tuple
+
+		var visit func(node ast.Node) bool
+		visit = func(node ast.Node) bool {
+			switch n := node.(type) {
+			case *ast.FuncLit:
+				results = append(results, info.TypeOf(n).(*types.Signature).Results())
+				ast.Inspect(n.Body, visit)
+				results = results[:len(results)-1]
+
+				return false
+			case *ast.ReturnStmt:
+				if tuple := results[len(results)-1]; tuple.Len() == len(n.Results) {
+					for i, result := range n.Results {
+						boxes(tuple.At(i).Type(), result)
+					}
+				}
+			case *ast.AssignStmt:
+				if len(n.Lhs) == len(n.Rhs) {
+					for i, value := range n.Rhs {
+						boxes(info.TypeOf(n.Lhs[i]), value)
+					}
+				}
+			case *ast.ValueSpec:
+				if n.Type != nil {
+					for _, value := range n.Values {
+						boxes(info.TypeOf(n.Type), value)
+					}
+				}
+			case *ast.CallExpr:
+				if info.Types[n.Fun].IsType() {
+					if len(n.Args) == 1 {
+						boxes(info.TypeOf(n.Fun), n.Args[0])
+					}
+				} else if signature, isSignature := types.Unalias(info.TypeOf(n.Fun)).(*types.Signature); isSignature {
+					for i, arg := range n.Args {
+						boxes(argumentParameterType(signature, i, n.Ellipsis.IsValid()), arg)
+					}
+				}
+			}
+
+			return true
+		}
+
+		results = append(results, fn.Type().(*types.Signature).Results())
+		ast.Inspect(decl.Body, visit)
+	})
+}
+
+// readTypeParams returns the indices of fn's own type parameters scan reports a read of, through typeParamBehind. One whose
+// constraint has a method is left out (`E error`): its type argument is a defined type, a pointer to one or a struct, and
+// each of those says its own lengths.
+func readTypeParams(fn *types.Func, scan func(reads func(types.Type))) []int {
+	typeParams := fn.Type().(*types.Signature).TypeParams()
+	seen := map[int]bool{}
+
+	scan(func(t types.Type) {
+		if t == nil {
+			return
+		}
+
+		if behind, _ := typeParamBehind(t); behind != nil {
+			for i := range typeParams.Len() {
+				if behind == typeParams.At(i) && behind.Constraint().Underlying().(*types.Interface).NumMethods() == 0 {
+					seen[i] = true
+				}
+			}
+		}
+	})
+
+	return slices.Sorted(maps.Keys(seen))
+}
+
+// concreteTypeForCalls returns the callee of every direct call reflect.TypeFor[X]() the converter writes as Go's own body
+// (typeForArrayDims), which needs no phantom. A deferred or spawned call keeps the general path.
+func concreteTypeForCalls(handle *packages.Package) map[*ast.Ident]bool {
+	calls := map[*ast.Ident]bool{}
+
+	for _, file := range handle.Syntax {
+		ast.Inspect(file, func(node ast.Node) bool {
+			switch n := node.(type) {
+			case *ast.CallExpr:
+				if ident := getCallFunIdent(n.Fun); ident != nil && isReflectTypeForSelector(handle.TypesInfo, ident) {
+					if instance, ok := handle.TypesInfo.Instances[ident]; ok && instance.TypeArgs.Len() == 1 && typeForCarriesArrayDims(instance.TypeArgs.At(0)) {
+						if _, seen := calls[ident]; !seen {
+							calls[ident] = true
+						}
+					}
+				}
+			case *ast.DeferStmt:
+				calls[getCallFunIdent(n.Call.Fun)] = false
+			case *ast.GoStmt:
+				calls[getCallFunIdent(n.Call.Fun)] = false
+			}
+
+			return true
+		})
+	}
+
+	return calls
 }
 
 // storeTargets returns the expressions body assigns to, whose old value is not read: `m[k] = v` builds no map-miss zero.
@@ -786,9 +1047,10 @@ func assertSinkTypeParams(info *types.Info, decl *ast.FuncDecl, fn *types.Func) 
 // published for them; every package that calls one reads this table. internal/abi's TypeFor[T]() is a
 // TYPE-ONLY sink: it builds no value, but C# spells every `[N]E` as one array<E>, so a descriptor
 // synthesized from the type alone has no length (DESIGN-array-type-argument-length.md).
-// `abi.TypeFor<T, Tᴀ>()` is in internal/abi/type_impl.cs.
+// `abi.TypeFor<T, Tᴀ>()` is in internal/abi/type_impl.cs and `reflect.TypeFor<T, Tᴀ>()` in reflect/value_impl.cs.
 var handOwnedArrayDimsSinks = map[string]map[string][]int{
 	"internal/abi": {"TypeFor": {0}},
+	"reflect":      {"TypeFor": {0}},
 }
 
 // handOwnedArrayDimsSink answers fn's companion indices when fn is a hand-owned sink, else nil.
@@ -1010,7 +1272,7 @@ func (v *Visitor) arrayDimsCompanionSupply(fn *types.Func, typeArgs *types.TypeL
 		supplies := false
 
 		for _, index := range indices {
-			if index < typeArgs.Len() && (len(arrayDimsOf(typeArgs.At(index))) > 0 || v.arrayDimsCompanionFor(typeArgs.At(index)) != "") {
+			if index < typeArgs.Len() && v.arrayDimsCompanionArg(typeArgs.At(index), true) != arrayDimsNoneType {
 				supplies = true
 			}
 		}
@@ -1024,7 +1286,7 @@ func (v *Visitor) arrayDimsCompanionSupply(fn *types.Func, typeArgs *types.TypeL
 
 	for _, index := range indices {
 		if index < typeArgs.Len() {
-			names = append(names, v.arrayDimsCompanionArg(typeArgs.At(index)))
+			names = append(names, v.arrayDimsCompanionArg(typeArgs.At(index), v.arrayDimsParamReadsType(fn, index)))
 		}
 	}
 
@@ -1032,23 +1294,29 @@ func (v *Visitor) arrayDimsCompanionSupply(fn *types.Func, typeArgs *types.TypeL
 }
 
 // collectArrayDimsCompanions maps fn's carrying type parameters to their companion identifiers: the
-// per-declaration set visitFuncDecl installs (currentFuncArrayDimsNames).
-func (v *Visitor) collectArrayDimsCompanions(fn *types.Func) map[*types.TypeParam]string {
+// per-declaration set visitFuncDecl installs (currentFuncArrayDimsNames), and those a type-only sink reads
+// (currentFuncTypeReadNames).
+func (v *Visitor) collectArrayDimsCompanions(fn *types.Func) (companions, typeRead map[*types.TypeParam]string) {
 	indices := v.arrayDimsCompanionParams(fn)
 
 	if len(indices) == 0 {
-		return nil
+		return nil, nil
 	}
 
 	typeParams := fn.Type().(*types.Signature).TypeParams()
-	companions := make(map[*types.TypeParam]string, len(indices))
+	companions = make(map[*types.TypeParam]string, len(indices))
+	typeRead = map[*types.TypeParam]string{}
 
 	for _, index := range indices {
 		typeParam := typeParams.At(index)
 		companions[typeParam] = arrayDimsCompanionName(typeParam.Obj().Name())
+
+		if v.arrayDimsParamReadsType(fn, index) {
+			typeRead[typeParam] = companions[typeParam]
+		}
 	}
 
-	return companions
+	return companions, typeRead
 }
 
 // calleeCarriesArrayDims reports whether a call supplies array-dims companions, which C# can never
@@ -1065,20 +1333,38 @@ func (v *Visitor) calleeCarriesArrayDims(funIdent *ast.Ident) bool {
 	return ok && len(v.arrayDimsCompanionSupply(funcObj, instance.TypeArgs)) > 0
 }
 
-// arrayDimsCompanionArg renders the companion argument a call site supplies for one type argument:
-// the dims type of an array, the enclosing declaration's own companion for a forwarded type parameter
-// that carries one, and `ᴀnone` otherwise.
-func (v *Visitor) arrayDimsCompanionArg(typeArg types.Type) string {
-	if typeParam, isTypeParam := types.Unalias(typeArg).(*types.TypeParam); isTypeParam {
-		if companion, has := v.currentFuncArrayDimsNames[typeParam]; has {
-			return companion
-		}
-
-		return arrayDimsNoneType
+// arrayDimsParamReadsType reports whether a type-only sink reads fn's type parameter at index, so that a call site states
+// the whole cargo of its type argument. An overload exists for no other reason.
+func (v *Visitor) arrayDimsParamReadsType(fn *types.Func, index int) bool {
+	if v.arrayDimsCompanionOverloaded(fn) {
+		return true
 	}
 
-	if dims := arrayDimsOf(typeArg); len(dims) > 0 {
-		return arrayDimsTypeName(dims)
+	if origin := fn.Origin(); origin != nil {
+		fn = origin
+	}
+
+	facts := arrayDimsFactsFor(descriptorCarrierPackage(fn.Pkg()), v.arrayDimsInputs())
+
+	return facts != nil && facts.readsType[typeParamSlot{fn, index}]
+}
+
+// arrayDimsCompanionArg renders the companion argument a call site supplies for one type argument:
+// the dims type of an array (at a sink that reads the type, of any type an array's length is part of), the enclosing
+// declaration's own companion for a forwarded type parameter that carries one, and `ᴀnone` otherwise.
+func (v *Visitor) arrayDimsCompanionArg(typeArg types.Type, readsType bool) string {
+	if companion := v.arrayDimsCompanionFor(typeArg); companion != "" {
+		return companion
+	}
+
+	if readsType {
+		if companion := v.arrayDimsCompanionThrough(typeArg); companion != "" {
+			return companion
+		}
+	}
+
+	if cargo := arrayDimsCargoOf(typeArg, readsType); !cargo.isEmpty() {
+		return cargo.typeName()
 	}
 
 	return arrayDimsNoneType
@@ -1091,6 +1377,28 @@ func (v *Visitor) arrayDimsCompanionFor(t types.Type) string {
 	}
 
 	return ""
+}
+
+// arrayDimsCompanionThrough is arrayDimsCompanionFor for a place that reads the TYPE: it answers for a type built over such
+// a type parameter too, `golib.ᴀelem<Tᴀ>` for `[]T` (typeParamBehind).
+func (v *Visitor) arrayDimsCompanionThrough(t types.Type) string {
+	if len(v.currentFuncTypeReadNames) == 0 || t == nil {
+		return ""
+	}
+
+	typeParam, through := typeParamBehind(t)
+
+	if typeParam == nil {
+		return ""
+	}
+
+	companion := v.currentFuncTypeReadNames[typeParam]
+
+	if companion == "" || through == "" {
+		return companion
+	}
+
+	return through + "<" + companion + ">"
 }
 
 // arrayDimsTypeDeclarations renders the dims types fn's declaration owns, one per line, at the class
@@ -1115,15 +1423,8 @@ func (v *Visitor) arrayDimsTypeDeclarations(fn *types.Func) string {
 
 	var result strings.Builder
 
-	for _, dims := range facts.ownedTypes[fn] {
-		values := make([]string, len(dims))
-
-		for i, dim := range dims {
-			values[i] = strconv.FormatInt(dim, 10)
-		}
-
-		fmt.Fprintf(&result, "%s%sprivate sealed class %s : IGoArrayDims { public static nint[] Dims { get; } = [%s]; }",
-			v.newline, v.indent(v.indentLevel), arrayDimsTypeName(dims), strings.Join(values, ", "))
+	for _, cargo := range facts.ownedTypes[fn] {
+		fmt.Fprintf(&result, "%s%s%s", v.newline, v.indent(v.indentLevel), cargo.declaration())
 	}
 
 	return result.String()

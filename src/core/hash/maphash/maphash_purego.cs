@@ -118,19 +118,23 @@ internal static uint64 mix(uint64 a, uint64 b) {
     return hi ^ lo;
 }
 
-internal static uint64 comparableHash<T>(T v, Seed seed) {
+internal static uint64 comparableHash<T, Tᴀ>(T v, Seed seed)
+    where Tᴀ : IGoArrayDims
+{
     v = v.ΔCopy();
 
     ref var h = ref heap(new Hash(), out var Ꮡh);
     h.SetSeed(seed);
-    writeComparable(Ꮡh, v);
+    writeComparable<T, Tᴀ>(Ꮡh, v);
     return h.Sum64();
 }
 
-internal static void writeComparable<T>(ж<Hash> h, T v) {
+internal static void writeComparable<T, Tᴀ>(ж<Hash> h, T v)
+    where Tᴀ : IGoArrayDims
+{
     v = v.ΔCopy();
 
-    var vv = reflect.ValueOf((v).OrTypedNilOf());
+    var vv = reflect.ValueOf((v).OrTypedNilOf<T, Tᴀ>());
     appendT(h, vv);
 }
 

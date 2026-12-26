@@ -168,7 +168,7 @@ internal static void others() {
     var c = append(slice<ж<array<nint>>>(default), (ж<array<nint>>)(nil), (ж<array<nint>>)(nil), (ж<array<nint>>)(nil));
     c = append(c, Ꮡ(array<nint>([1, 2])));
     var d = append(slice<slice<array<nint>>>(default), (slice<array<nint>>)(default), GoReflect.WithElemDims(new array<nint>[]{array<nint>(2, [1])}.slice(), 2), (slice<array<nint>>)(default));
-    fmt.Println("others", a.slice(0, cap(a)), len(b.slice(0, cap(b))), (GoReflect.WithElemDims(GoReflect.WithElemDims(c.slice(0, cap(c)), 2)[4..], 2)).OrTypedNil(2L), (d.slice(0, cap(d))).OrTypedNil(2L));
+    fmt.Println("others", a.slice(0, cap(a)), len(b.slice(0, cap(b))), (GoReflect.WithElemDims(GoReflect.WithElemDims(c.slice(0, cap(c)), 2)[4..], 2)).OrTypedNil(2L), (GoReflect.WithElemDims(d.slice(0, cap(d)), 2)).OrTypedNil(2L));
 }
 
 internal static void main() {

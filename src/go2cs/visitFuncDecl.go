@@ -734,7 +734,7 @@ func (v *Visitor) emitFuncDecl(funcDecl *ast.FuncDecl) {
 	// instantiation passes an ARRAY, gains an ARRAY-DIMS COMPANION carrying the length C# cannot
 	// keep in the type. One source for the declaration, the body and the call sites, as above. See
 	// arrayDimsCompanion.go.
-	v.currentFuncArrayDimsNames = v.collectArrayDimsCompanions(currentFuncType)
+	v.currentFuncArrayDimsNames, v.currentFuncTypeReadNames = v.collectArrayDimsCompanions(currentFuncType)
 
 	// A generic capture-mode method (e.g. atomic.Pointer[T]) is emitted with its heap box
 	// AS the receiver (`this ж<T> Ꮡx`) so the receiver's type parameter stays in scope for

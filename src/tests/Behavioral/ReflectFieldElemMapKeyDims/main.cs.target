@@ -80,12 +80,12 @@ internal static void identity() {
         new("F empty", 1, GoReflect.WithElemKeyDims(slice<map<array<nint>, bool>>([]), 2)),
         new("F lit", 1, GoReflect.WithElemKeyDims(slice<map<array<nint>, bool>>([GoReflect.WithMapKeyDims(new map<array<nint>, bool>{[array<nint>([1, 2])] = true}, 2)]), 2)),
         new("F make", 1, GoReflect.WithElemKeyDims(new slice<map<array<nint>, bool>>(2), 2)),
-        new("F grown", 1, grown()),
+        new("F grown", 1, (grown()).OrTypedNilKeyDims([2L])),
         new("A lit", 2, array<map<array<nint>, bool>>(2, [GoReflect.WithMapKeyDims(new map<array<nint>, bool>{[array<nint>([1, 2, 3, 4])] = true}, 4)])),
         new("A second", 2, array<map<array<nint>, bool>>([default, GoReflect.WithMapKeyDims(new map<array<nint>, bool>{[array<nint>([1, 2, 3, 4])] = true}, 4)])),
         new("N lit", 3, GoReflect.WithElemKeyDims(slice<slice<map<array<nint>, bool>>>([GoReflect.WithElemKeyDims(slice<map<array<nint>, bool>>([GoReflect.WithMapKeyDims(new map<array<nint>, bool>{[array<nint>(5, [5])] = true}, 5)]), 5)]), 5)),
-        new("P empty", 4, Ꮡ(GoReflect.WithElemKeyDims(slice<map<array<nint>, bool>>([]), 6))),
-        new("P lit", 4, Ꮡ(GoReflect.WithElemKeyDims(slice<map<array<nint>, bool>>([GoReflect.WithMapKeyDims(new map<array<nint>, bool>{[array<nint>(6, [6])] = true}, 6)]), 6))),
+        new("P empty", 4, Ꮡ(GoReflect.WithElemKeyDims(slice<map<array<nint>, bool>>([]), 6)).OrTypedNilKeyDims([6L])),
+        new("P lit", 4, Ꮡ(GoReflect.WithElemKeyDims(slice<map<array<nint>, bool>>([GoReflect.WithMapKeyDims(new map<array<nint>, bool>{[array<nint>(6, [6])] = true}, 6)]), 6)).OrTypedNilKeyDims([6L])),
         new("C make", 5, new channel<map<array<nint>, bool>>(0, ChanCargo.Of(null, null, new nint[] { 7 }))),
         new("Q empty", 6, GoReflect.WithElemKeyDims(GoReflect.WithElemDims(new array<array<map<array<array<nint>>, @string>>>[]{}.slice(), 2, 3), 2, 5))
     ]);

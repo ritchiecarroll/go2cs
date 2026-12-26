@@ -477,7 +477,7 @@ func (v *Visitor) convExprList(exprs []ast.Expr, prevEndPos token.Pos, callConte
 		// pointer or func at run time (errors_test's testAsType named its subtests by `%T` of a nil *fs.PathError).
 		if callContext != nil && callContext.anyBoxedTypeParamArgs[i] && !spreadArg && !totalReplacement {
 			if typeParam, isTypeParam := v.getType(expr, false).(*types.TypeParam); isTypeParam {
-				resultExpr = applyTypedNilTypeParamBox(typeParam, resultExpr)
+				resultExpr = v.applyTypedNilTypeParamBox(typeParam, resultExpr)
 			}
 		}
 

@@ -286,22 +286,26 @@ public static void TestComparable(ж<testing.T> t) {
     testComparable<channel<EmptyStruct>, channel<EmptyStruct>>(t, (channel<EmptyStruct>)default);
     testComparable<float32, float32>(t, (float32)0F, negativeZero<float32>());
     testComparable<float64, float64>(t, (float64)0D, negativeZero<float64>());
-    testComparableNoEqual(t, math.NaN(), math.NaN());
-    testComparableNoEqual(t, array<@string>(["a", ""]), array<@string>(["", "a"]));
-    testComparableNoEqual(t, new TestComparable_v1("foo", ""), new TestComparable_v1("", "foo"));
-    testComparableNoEqual(t, new TestComparable_v1ᴛ1((nint)0, new EmptyStruct()), new TestComparable_v1ᴛ1(new EmptyStruct(), (nint)0));
-    testComparableNoEqual(t, c1, c2);
+    testComparableNoEqual<float64, ᴀnone>(t, math.NaN(), math.NaN());
+    testComparableNoEqual<array<@string>, ᴀ2>(t, array<@string>(["a", ""]), array<@string>(["", "a"]));
+    testComparableNoEqual<TestComparable_v1, ᴀnone>(t, new TestComparable_v1("foo", ""), new TestComparable_v1("", "foo"));
+    testComparableNoEqual<TestComparable_v1ᴛ1, ᴀnone>(t, new TestComparable_v1ᴛ1((nint)0, new EmptyStruct()), new TestComparable_v1ᴛ1(new EmptyStruct(), (nint)0));
+    testComparableNoEqual<channel<EmptyStruct>, ᴀnone>(t, c1, c2);
 }
 
-internal static partial void testComparableNoEqual<T>(ж<testing.T> t, T v1, T v2) {
+internal static partial void testComparableNoEqual<T, Tᴀ>(ж<testing.T> t, T v1, T v2)
+    where Tᴀ : IGoArrayDims
+{
     v1 = v1.ΔCopy();
     v2 = v2.ΔCopy();
 
     var seed = MakeSeed();
-    if (Comparable(seed, v1) == Comparable(seed, v2)) {
-        t.Fatalf("Comparable(seed, %v) == Comparable(seed, %v)", (v1).OrTypedNilOf(), (v2).OrTypedNilOf());
+    if (Comparable<T, Tᴀ>(seed, v1) == Comparable<T, Tᴀ>(seed, v2)) {
+        t.Fatalf("Comparable(seed, %v) == Comparable(seed, %v)", (v1).OrTypedNilOf<T, Tᴀ>(), (v2).OrTypedNilOf<T, Tᴀ>());
     }
 }
+
+private sealed class ᴀ2 : IGoArrayDims { public static nint[] Dims { get; } = [2]; }
 
 internal static slice<byte> heapStrValue = slice<byte>("aTestString"u8);
 
@@ -379,13 +383,15 @@ public static void TestWriteComparable(ж<testing.T> t) {
     testWriteComparable<@string, @string>(t, s1.s, s2.s);
     testWriteComparable<float32, float32>(t, (float32)0F, negativeZero<float32>());
     testWriteComparable<float64, float64>(t, (float64)0D, negativeZero<float64>());
-    testWriteComparableNoEqual(t, math.NaN(), math.NaN());
-    testWriteComparableNoEqual(t, array<@string>(["a", ""]), array<@string>(["", "a"]));
-    testWriteComparableNoEqual(t, new TestComparable_v1("foo", ""), new TestComparable_v1("", "foo"));
-    testWriteComparableNoEqual(t, new TestComparable_v1ᴛ1((nint)0, new EmptyStruct()), new TestComparable_v1ᴛ1(new EmptyStruct(), (nint)0));
+    testWriteComparableNoEqual<float64, ᴀnone>(t, math.NaN(), math.NaN());
+    testWriteComparableNoEqual<array<@string>, ᴀ2>(t, array<@string>(["a", ""]), array<@string>(["", "a"]));
+    testWriteComparableNoEqual<TestComparable_v1, ᴀnone>(t, new TestComparable_v1("foo", ""), new TestComparable_v1("", "foo"));
+    testWriteComparableNoEqual<TestComparable_v1ᴛ1, ᴀnone>(t, new TestComparable_v1ᴛ1((nint)0, new EmptyStruct()), new TestComparable_v1ᴛ1(new EmptyStruct(), (nint)0));
 }
 
-internal static void testWriteComparableNoEqual<T>(ж<testing.T> t, T v1, T v2) {
+internal static void testWriteComparableNoEqual<T, Tᴀ>(ж<testing.T> t, T v1, T v2)
+    where Tᴀ : IGoArrayDims
+{
     v1 = v1.ΔCopy();
     v2 = v2.ΔCopy();
 
@@ -393,10 +399,10 @@ internal static void testWriteComparableNoEqual<T>(ж<testing.T> t, T v1, T v2) 
     ref var h1 = ref heap<global::go.hash.maphash_package.Hash>(new Hash(), out var Ꮡh1);
     ref var h2 = ref heap<global::go.hash.maphash_package.Hash>(new Hash(), out var Ꮡh2);
     (h1.seed, h2.seed) = (seed, seed);
-    WriteComparable(Ꮡh1, v1);
-    WriteComparable(Ꮡh2, v2);
+    WriteComparable<T, Tᴀ>(Ꮡh1, v1);
+    WriteComparable<T, Tᴀ>(Ꮡh2, v2);
     if (h1.Sum64() == h2.Sum64()) {
-        t.Fatalf("WriteComparable(seed, %v) == WriteComparable(seed, %v)", (v1).OrTypedNilOf(), (v2).OrTypedNilOf());
+        t.Fatalf("WriteComparable(seed, %v) == WriteComparable(seed, %v)", (v1).OrTypedNilOf<T, Tᴀ>(), (v2).OrTypedNilOf<T, Tᴀ>());
     }
 }
 

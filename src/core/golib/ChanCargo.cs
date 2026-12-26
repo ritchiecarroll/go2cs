@@ -70,6 +70,17 @@ namespace go;
     public static ChanCargo Unknown(ChanCargo? cargo) =>
         cargo is null ? s_unknown : new ChanCargo(cargo.DirChain, cargo.ElemDims, cargo.KeyDims, true);
 
+    /// <summary><paramref name="cargo"/> with the given array lengths, unless it has lengths already; its directions stay as they are.</summary>
+    internal static ChanCargo WithLengths(ChanCargo? cargo, long[] elemDims, long[] keyDims)
+    {
+        if (cargo is { ElemDims: not null } or { KeyDims: not null })
+            return cargo;
+
+        return new ChanCargo(cargo?.DirChain, narrow(elemDims), narrow(keyDims), cargo?.DirectionUnknown ?? false);
+
+        static nint[]? narrow(long[] dims) => dims.Length == 0 ? null : Array.ConvertAll(dims, static dim => (nint)dim);
+    }
+
     /// <summary>Whether a value carrying <paramref name="cargo"/> has the directions <paramref name="want"/>, or does not know its own.</summary>
     internal static bool HasChain(ChanCargo? cargo, ReadOnlySpan<GoChanDir> want) =>
         cargo is { DirectionUnknown: true } || SameDirections(cargo?.DirChain, want);

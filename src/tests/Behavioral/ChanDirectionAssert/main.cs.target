@@ -97,7 +97,7 @@ internal static void main() {
     var ac = new channel<array<nint>>(1, ChanCargo.Of(null, new nint[] { 2 }));
     any ari = (ac.AsRecvOnly()).WithCargo(ChanCargo.Of(new GoChanDir[] { GoChanDir.Recv }, new nint[] { 2 }));
     var (_, isArr) = ari._ᶜʰ<channel<array<nint>>>(ᐧ, [GoChanDir.Both], dims: [2]);
-    fmt.Println("array element:", arrays(ac), arrays(ari), arrays((ac.AsSendOnly()).WithCargo(ChanCargo.Of(new GoChanDir[] { GoChanDir.Send }, new nint[] { 2 }))), isArr);
+    fmt.Println("array element:", arrays(ac.WithCargo(ChanCargo.Of(null, new nint[] { 2 }))), arrays(ari), arrays((ac.AsSendOnly()).WithCargo(ChanCargo.Of(new GoChanDir[] { GoChanDir.Send }, new nint[] { 2 }))), isArr);
 
     var (_, sameBoth) = ari._ᶜʰ</*<-*/channel<array<nint>>>(ᐧ, [GoChanDir.Recv], dims: [2]);
     var (_, otherLen) = ari._ᶜʰ</*<-*/channel<array<nint>>>(ᐧ, [GoChanDir.Recv], dims: [3]);
@@ -115,7 +115,7 @@ internal static void main() {
     var (_, keyBoth) = mk._ᶜʰ</*<-*/channel<map<array<nint>, @string>>>(ᐧ, [GoChanDir.Recv], keyDims: [2]);
     var (_, keyDir) = mk._ᶜʰ<channel<map<array<nint>, @string>>>(ᐧ, [GoChanDir.Both], keyDims: [2]);
     var (_, keyLen) = mk._ᶜʰ</*<-*/channel<map<array<nint>, @string>>>(ᐧ, [GoChanDir.Recv], keyDims: [3]);
-    any nest = new channel</*<-*/channel<array<nint>>>(0, ChanCargo.Of(new GoChanDir[] { GoChanDir.Both, GoChanDir.Recv }, null));
+    any nest = new channel</*<-*/channel<array<nint>>>(0, ChanCargo.Of(new GoChanDir[] { GoChanDir.Both, GoChanDir.Recv }, new nint[] { 2 }));
     var (_, nestBoth) = nest._ᶜʰ<channel</*<-*/channel<array<nint>>>>(ᐧ, [GoChanDir.Both, GoChanDir.Recv], dims: [2]);
     var (_, nestDir) = nest._ᶜʰ<channel<channel<array<nint>>>>(ᐧ, [GoChanDir.Both, GoChanDir.Both], dims: [2]);
     fmt.Println("key and chain:", keyBoth, keyDir, keyLen, nestBoth, nestDir);

@@ -700,14 +700,19 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				if starExpr := typeLiteralPointerTarget(callExpr.Fun); starExpr != nil {
 					pointerCS := v.convStarExpr(starExpr, DefaultStarExprContext())
 
+					// A channel's direction first: its cargo carries the lengths below it as well.
+					if nilChan := nilChanPtrValue(v.info.TypeOf(callExpr), pointerCS); nilChan != "" {
+						return nilChan
+					}
+
 					// `(*[N]E)(nil)` — the array LENGTH is part of the Go type and `array<E>`
 					// cannot hold it, so it rides the value (arrayDimsNilCargo.go).
 					if nilArray := v.nilArrayPtrValue(v.info.TypeOf(callExpr), pointerCS); nilArray != "" {
 						return nilArray
 					}
 
-					if nilChan := nilChanPtrValue(v.info.TypeOf(callExpr), pointerCS); nilChan != "" {
-						return nilChan
+					if companion := v.arrayDimsCompanionThrough(v.info.TypeOf(starExpr.X)); companion != "" {
+						return pointerCS + ".NilBoxOfArg<" + companion + ">()"
 					}
 
 					return fmt.Sprintf("((%s)nil)", pointerCS)
@@ -719,14 +724,22 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 					targetCS = aliased
 				}
 
-				// The same cargo through the named-target path — an ALIAS for `*[N]E` resolves to
-				// a name here rather than to a StarExpr, and carries the dimension identically.
-				if nilArray := v.nilArrayPtrValue(v.info.TypeOf(callExpr), targetCS); nilArray != "" {
-					return nilArray
+				// `(*T)(nil)` in a generic function whose T has an array-dims companion: the lengths of T's
+				// argument ride the nil, as they do at a concrete type (arrayDimsCompanion.go).
+				if pointer, isPointer := types.Unalias(v.info.TypeOf(callExpr)).(*types.Pointer); isPointer {
+					if companion := v.arrayDimsCompanionThrough(pointer.Elem()); companion != "" {
+						return targetCS + ".NilBoxOfArg<" + companion + ">()"
+					}
 				}
 
+				// The same cargo through the named-target path — an ALIAS for `*[N]E` resolves to
+				// a name here rather than to a StarExpr, and carries the dimension identically.
 				if nilChan := nilChanPtrValue(v.info.TypeOf(callExpr), targetCS); nilChan != "" {
 					return nilChan
+				}
+
+				if nilArray := v.nilArrayPtrValue(v.info.TypeOf(callExpr), targetCS); nilArray != "" {
+					return nilArray
 				}
 
 				return fmt.Sprintf("((%s)nil)", targetCS)
@@ -3900,7 +3913,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 									callExprContext.markAnyBoxedUnsafePointerArg(i)
 								}
 
-								if typedNilContainerAccessorFor(argType) != "" {
+								if v.containerBoxAccessor(argType) != "" {
 									callExprContext.markAnyBoxedContainerArg(i)
 								}
 
@@ -9704,7 +9717,7 @@ func (v *Visitor) markInterfaceParamArg(callExprContext *CallExprContext, callEx
 			}
 
 			// The container sibling: a nil slice or map of arrays has nothing to carry its lengths.
-			if typedNilContainerAccessorFor(argType) != "" && isEmptyInterfaceTarget(paramType) {
+			if v.containerBoxAccessor(argType) != "" && isEmptyInterfaceTarget(paramType) {
 				callExprContext.markAnyBoxedContainerArg(j)
 			}
 

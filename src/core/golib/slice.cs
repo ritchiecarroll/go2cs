@@ -279,8 +279,16 @@ public partial interface IGoReflectSlice
 [System.Diagnostics.DebuggerDisplay("len = {Length}, cap = {Capacity}")]
 [System.Diagnostics.DebuggerTypeProxy(typeof(slice<>.DebugView))]
 [CollectionBuilder(typeof(SliceBuilder), nameof(SliceBuilder.Create))]
-public readonly partial struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>, IEquatable<ISlice>, IEquatable<IArray>, ISupportMake<slice<T>>, ISliceWrap<slice<T>, T>, IByteSeq<slice<T>, T>, ISliceBacking
+public readonly partial struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>, IEquatable<ISlice>, IEquatable<IArray>, ISupportMake<slice<T>>, ISliceWrap<slice<T>, T>, IByteSeq<slice<T>, T>, ISliceBacking, IGoArgLengthsCarrier
 {
+    // An empty slice made in the generic function, []T{}, has no element to show its lengths and no record of them.
+    object IGoArgLengthsCarrier.WithArgLengths(long[] keyDims, long[] dims)
+    {
+        slice<T> value = dims.Length > 0 && Length == 0 && !IsNil ? GoReflect.RecordNestedElemDims(this, dims) : this;
+
+        return keyDims.Length == 0 ? value.OrTypedNil(dims) : value.OrTypedNilKeyDims(keyDims, dims);
+    }
+
     // The debugger's view (DebuggerTypeProxy): Go's len and cap, and the elements of the len window --
     // never the backing array around it. Built only when a debugger expands a slice.
     internal sealed class DebugView(slice<T> value)

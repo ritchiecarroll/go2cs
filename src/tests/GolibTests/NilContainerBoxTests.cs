@@ -223,4 +223,27 @@ public class NilContainerBoxTests
         Assert.AreEqual((nint)2, (nint)reflect.TypeOf(zero).Key().Len());
         Assert.IsTrue(reflect.DeepEqual(zero, fresh));
     }
+
+    /// <summary>
+    /// <c>var s []map[[2]byte]bool; any(s)</c>: a slice has no key of its own, so it carries the key length of the first
+    /// map its element chain reaches, as a creation records it. Appending nil maps to a nil slice makes a backing with
+    /// no record and no key to read, and the boundary records the length there.
+    /// </summary>
+    [TestMethod]
+    public void ANilSliceOfMapsCrossesCarryingItsMapsKeyLength()
+    {
+        slice<map<array<byte>, bool>> s = default;
+        slice<map<array<byte>, bool>> made = GoReflect.WithElemKeyDims(new map<array<byte>, bool>[]{}.slice(), 2);
+        object x = s.OrTypedNilKeyDims([2L]);
+
+        Assert.AreEqual("[]map[[2]uint8]bool", (string)reflect.TypeOf(x).String());
+        Assert.AreEqual(reflect.TypeOf(made), reflect.TypeOf(x), "one Go type, one descriptor");
+        Assert.AreSame(x, s.OrTypedNilKeyDims([2L]), "one box per (type, lengths)");
+        Assert.AreNotEqual(reflect.TypeOf(x), reflect.TypeOf(s.OrTypedNilKeyDims([3L])), "another length is another type");
+
+        slice<map<array<byte>, bool>> grown = append(s, default(map<array<byte>, bool>));
+
+        Assert.AreEqual(reflect.TypeOf(made), reflect.TypeOf(grown.OrTypedNilKeyDims([2L])), "a live slice made with no record");
+        Assert.AreEqual((nint)1, ((slice<map<array<byte>, bool>>)grown.OrTypedNilKeyDims([2L])).Length);
+    }
 }

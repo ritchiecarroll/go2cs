@@ -462,7 +462,7 @@ func (v *Visitor) visitReturnStmt(returnStmt *ast.ReturnStmt) {
 							// pointer-DEREF prefix — boxing a COPY of the pointee where Go's
 							// interface holds the pointer. See typedNilInterfaceBoxing.go.
 							if typeParam, ok := actual.(*types.TypeParam); ok && isEmptyInterfaceTarget(declared) {
-								result.WriteString(applyTypedNilTypeParamBox(typeParam, tempNames[i]))
+								result.WriteString(v.applyTypedNilTypeParamBox(typeParam, tempNames[i]))
 							} else {
 								result.WriteString(v.applyTypedNilPointerBoxToType(actual, tempNames[i]))
 							}

@@ -3490,6 +3490,15 @@ public static Type TypeFor<T>() {
     return toType(abi.TypeFor<T>());
 }
 
+// TypeFor with an ARRAY-DIMS companion, for a call inside a generic function whose type argument an array length is part
+// of (arrayDimsCompanion.go in the converter). The body is Go's older spelling, reflect.TypeOf((*T)(nil)).Elem(), over
+// the typed nil that carries the lengths, so it answers the type a call at the concrete type answers. abi.TypeFor<T, Tᴀ>
+// reads Dims alone and stays as it is: unique keys its maps on that answer.
+[System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+public static Type TypeFor<T, Tᴀ>() where Tᴀ : IGoArrayDims {
+    return toType(abi.TypeOf(ж<T>.NilBoxOfArg<Tᴀ>()).Elem());
+}
+
 } partial class reflectᴛrtype {
 
 // ==== Type side: reflect.rtype's ΔType methods over the abi.Type's carried System.Type ====

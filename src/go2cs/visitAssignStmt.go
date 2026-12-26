@@ -123,8 +123,10 @@ func (v *Visitor) cloneValueCopy(lhs ast.Expr, rhs ast.Expr, rhsExpr string) str
 	}
 
 	// A type parameter boxed into an interface reads `(x).OrTypedNilOf()`; the copy belongs to the value being boxed.
-	if boxed, isBoxed := strings.CutSuffix(rhsExpr, "."+TypedNilTypeParamAccessor); isBoxed && strings.HasPrefix(boxed, "(") && strings.HasSuffix(boxed, ")") {
-		return "(" + appendValueClone(boxed[1:len(boxed)-1], v.getExprType(rhs)) + ")." + TypedNilTypeParamAccessor
+	if typeParam, ok := v.getExprType(rhs).(*types.TypeParam); ok {
+		if start, end, isBoxed := strings.Cut(v.applyTypedNilTypeParamBox(typeParam, "\x00"), "\x00"); isBoxed && start != "" && strings.HasPrefix(rhsExpr, start) && strings.HasSuffix(rhsExpr, end) {
+			return start + appendValueClone(rhsExpr[len(start):len(rhsExpr)-len(end)], typeParam) + end
+		}
 	}
 
 	return appendValueClone(rhsExpr, v.getExprType(rhs))
@@ -2315,7 +2317,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 				// an LHS of type-parameter type, where wrapping would turn E into object).
 				// An ERASED pointer-core type parameter is its pointer's ж<T>: the pointer arm above boxes it.
 				if typeParam, ok := v.getType(rhs, false).(*types.TypeParam); ok && isEmptyInterfaceTarget(v.getType(lhs, false)) && !v.typeIsErasedPointerCore(typeParam) {
-					rhsExpr = applyTypedNilTypeParamBox(typeParam, rhsExpr)
+					rhsExpr = v.applyTypedNilTypeParamBox(typeParam, rhsExpr)
 				}
 			} else if _, isPointer := types.Unalias(v.getType(lhs, false)).(*types.Pointer); isPointer {
 				// A value of a parameter with one core pointer type assigned to an LHS of the unnamed `*T` (`r = p`) is

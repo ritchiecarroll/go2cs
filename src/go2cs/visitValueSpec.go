@@ -2007,7 +2007,7 @@ func (v *Visitor) typedTupleElementConversion(declared, actual types.Type, name 
 		}
 
 		if typeParam, ok := actual.(*types.TypeParam); ok && isEmptyInterfaceTarget(declared) {
-			return applyTypedNilTypeParamBox(typeParam, name)
+			return v.applyTypedNilTypeParamBox(typeParam, name)
 		}
 
 		return v.applyTypedNilPointerBoxToType(actual, name)

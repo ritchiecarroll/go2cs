@@ -206,6 +206,7 @@ var golibFriendNamespaceTypes = nameSet(
 	"IErrorTarget",
 	"IExactOrderToken",
 	"IFirstFieldView",
+	"IGoArgLengthsCarrier",
 	"IGoArrayDimsPointer",
 	"IGoChanPointer",
 	"IGoReflectBox",

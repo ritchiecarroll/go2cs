@@ -25,17 +25,17 @@ import (
 // TypeFor keeps its arity.
 //
 // SCOPE (COORD ruling 2026-12-07, queue item D): reflect.TypeFor only. internal/abi.TypeFor has no such
-// call site in std, which is the only code that can import it. X must be concrete: a type parameter's
-// dims are E's (generic forwarding), not the call site's. And X must hold an UNNAMED array the nil's
-// walk reaches: a named array (`type quad [4]int32`) brings its own length, so `TypeFor[quad]` and
-// every array-free X keep today's emission byte for byte. A map KEY's arrays ride the nil too, when the
-// map is reached through pointers alone (`map[[2]int32]bool`, `*map[[3]byte]string`): emitted as
-// `NilBoxOfKeyDims([2L])`. An unnamed array the walk cannot reach -- the key of a map under a slice,
-// array, channel or another map, a struct field, a func signature -- keeps today's emission, which
-// refuses by name.
-// So does an unnamed array OF a named array (`[2]quad`): its typed nil would carry quad's length as
-// well, and golib's reflect.New and Zero walk that cargo into quad and throw an exception recover()
-// cannot see. A refusal by name is a correct answer; that is not.
+// call site in std, which is the only code that can import it. X must be concrete: a type parameter's lengths
+// arrive in its array-dims companion (arrayDimsCompanion.go), not at the call site. And X must reach an UNNAMED array: a
+// named array (`type quad [4]int32`) brings its own length, so `TypeFor[quad]` and every array-free X keep today's
+// emission byte for byte. The first map KEY on the way rides the nil too (`map[[2]int32]bool`, `[]map[[3]byte]string`):
+// `NilBoxOfKeyDims([2L])`.
+//
+// X follows the VALUES of the type. A literal and a make record the lengths on the element chain and on the first map's
+// key (withMapDims, withSliceElemDims, chanCargoExpr), so TypeFor does wherever they do, also where a further length in X
+// is on neither (`map[[3]int]map[[2]byte]string`, `[2]quad`): TypeFor and TypeOf know the same lengths and are one
+// reflect.Type (J344, J348), and the further one refuses by name from both. An array on neither (a struct field, a func
+// signature, the key of a second map) keeps today's emission, which refuses by name.
 //
 // Census (go/types over Go 1.26.11 std with tests, all five flavours): 167 TypeFor instantiations,
 // 0 of them in scope, so the std emission does not move. The behavioral tree holds three.
@@ -70,11 +70,14 @@ func (v *Visitor) typeForArrayDims(callExpr *ast.CallExpr) string {
 	pointer := types.NewPointer(typeArg)
 	nilBox := ""
 
-	if typeForCarriesArrayDims(typeArg) {
-		nilBox = v.nilArrayPtrValue(pointer, v.getCSharpTypeName(pointer))
-	} else if !typeContainsTypeParams(typeArg) {
-		// A channel with a direction, `reflect.TypeFor[chan<- int]()`, which `channel<T>` does not have either.
+	if !typeContainsTypeParams(typeArg) {
+		// A channel with a direction, `reflect.TypeFor[chan<- int]()`, which `channel<T>` does not have either. Its cargo
+		// carries the lengths below it as well.
 		nilBox = nilChanPtrValue(pointer, v.getCSharpTypeName(pointer))
+	}
+
+	if nilBox == "" && typeForCarriesArrayDims(typeArg) {
+		nilBox = v.nilArrayPtrValue(pointer, v.getCSharpTypeName(pointer))
 	}
 
 	if nilBox == "" {
@@ -105,112 +108,9 @@ func indexedCallee(fun ast.Expr) ast.Expr {
 	return fun
 }
 
-// typeForCarriesArrayDims reports whether a TypeFor type argument is in scope: concrete, holding at
-// least one UNNAMED array, every unnamed array in it on the element chain the nil's walk follows
-// (array, slice, pointer, map value, channel element; nilPointeeDims) or on the key of a map reached
-// through pointers alone (nilArrayPtrKeyDims), and no named array at the end of that chain.
+// typeForCarriesArrayDims reports whether a TypeFor type argument is in scope: concrete, and with an UNNAMED array on
+// its element chain (array, slice, pointer, map value, channel element; nilPointeeDims) or on the key of the first map
+// that chain reaches (nilArrayPtrKeyDims). Those are the lengths a value of the type records where it is made.
 func typeForCarriesArrayDims(t types.Type) bool {
-	if typeContainsTypeParams(t) {
-		return false
-	}
-
-	unnamed := false
-
-	// A map KEY's arrays ride the nil's key cargo (nilArrayPtrKeyDims), which reaches only the first map, and
-	// only through pointers: the emitted nil is a pointer to X, so X itself counts as reached.
-	throughPointers := true
-
-	for range 64 {
-		t = types.Unalias(t)
-
-		switch e := t.(type) {
-		case *types.Array:
-			unnamed = true
-			throughPointers = false
-			t = e.Elem()
-		case *types.Slice:
-			throughPointers = false
-			t = e.Elem()
-		case *types.Pointer:
-			t = e.Elem()
-		case *types.Chan:
-			throughPointers = false
-			t = e.Elem()
-		case *types.Map:
-			if typeHoldsUnnamedArray(e.Key(), 0) {
-				if !throughPointers || !arrayChainFullyCarried(e.Key()) {
-					return false
-				}
-
-				unnamed = true
-			}
-
-			throughPointers = false
-			t = e.Elem()
-		default:
-			// An unnamed array whose chain reaches a NAMED array ([2]quad, [2]*quad) stays out: its
-			// typed nil would carry the named element's length too, and golib's reflect.New and Zero
-			// follow that cargo into the named element and die uncatchably (MakeSizedArray), where
-			// today's TypeFor refuses by name (COORD ruling (a), 2026-12-07).
-			if isNamedArrayType(t) {
-				return false
-			}
-
-			// The chain ends at a named type (whose own declaration answers for it) or at anything
-			// else; an unnamed array beyond that point is one the nil cannot carry.
-			return unnamed && !typeHoldsUnnamedArray(t, 0)
-		}
-	}
-
-	return false
-}
-
-// isNamedArrayType reports whether t is a defined type whose underlying type is an array.
-func isNamedArrayType(t types.Type) bool {
-	named, isNamed := types.Unalias(t).(*types.Named)
-
-	if !isNamed {
-		return false
-	}
-
-	_, isArray := named.Underlying().(*types.Array)
-
-	return isArray
-}
-
-// typeHoldsUnnamedArray reports whether an unnamed array appears anywhere in t outside a named type:
-// along its element chain, a map key, a struct field or a func signature.
-func typeHoldsUnnamedArray(t types.Type, depth int) bool {
-	if depth > 32 {
-		return false
-	}
-
-	switch e := types.Unalias(t).(type) {
-	case *types.Array:
-		return true
-	case *types.Slice:
-		return typeHoldsUnnamedArray(e.Elem(), depth+1)
-	case *types.Pointer:
-		return typeHoldsUnnamedArray(e.Elem(), depth+1)
-	case *types.Chan:
-		return typeHoldsUnnamedArray(e.Elem(), depth+1)
-	case *types.Map:
-		return typeHoldsUnnamedArray(e.Key(), depth+1) || typeHoldsUnnamedArray(e.Elem(), depth+1)
-	case *types.Struct:
-		for i := range e.NumFields() {
-			if typeHoldsUnnamedArray(e.Field(i).Type(), depth+1) {
-				return true
-			}
-		}
-	case *types.Signature:
-		for _, tuple := range []*types.Tuple{e.Params(), e.Results()} {
-			for i := range tuple.Len() {
-				if typeHoldsUnnamedArray(tuple.At(i).Type(), depth+1) {
-					return true
-				}
-			}
-		}
-	}
-
-	return false
+	return !typeContainsTypeParams(t) && (reachesUnnamedArray(t) || len(chainMapKeyDims(t)) > 0)
 }

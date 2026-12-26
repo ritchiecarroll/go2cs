@@ -154,22 +154,22 @@ internal static void rows<V, Vᴀ>(@string name, V one)
 {
     one = one.ΔCopy();
 
-    fmt.Println(name, made<V, Vᴀ>(), madeCap<V, Vᴀ>(), (madeOfArrays<V, Vᴀ>()).OrTypedNil(2L), madeNested<V, Vᴀ>());
+    fmt.Println(name, (made<V, Vᴀ>()).OrTypedNilOf<slice<V>, golib.ᴀelem<Vᴀ>>(), (madeCap<V, Vᴀ>()).OrTypedNilOf<slice<V>, golib.ᴀelem<Vᴀ>>(), (madeOfArrays<V, Vᴀ>()).OrTypedNil(2L), (madeNested<V, Vᴀ>()).OrTypedNilOf<slice<slice<V>>, golib.ᴀelem<Vᴀ>>());
     var evalᴛ1 = varArray<V, Vᴀ>();
     var evalᴛ2 = varNested<V, Vᴀ>();
     var evalᴛ3 = emptyLit<V, Vᴀ>();
     var evalᴛ4 = newArray<V, Vᴀ>();
     var evalᴛ5 = resultArray<V, Vᴀ>();
     fmt.Println(name, evalᴛ1, evalᴛ2, evalᴛ3, evalᴛ4.Value.Clone(), evalᴛ5);
-    fmt.Println(name, shortLit<V, Vᴀ>(one), keyedLit<V, Vᴀ>(one), keyedSlice<V, Vᴀ>(one), fullLit(one));
+    fmt.Println(name, shortLit<V, Vᴀ>(one), keyedLit<V, Vᴀ>(one), (keyedSlice<V, Vᴀ>(one)).OrTypedNilOf<slice<V>, golib.ᴀelem<Vᴀ>>(), fullLit(one));
     var (n, last) = ranged<V, Vᴀ>();
     var evalᴛ6 = address<V, Vᴀ>();
     var evalᴛ7 = appended<V, Vᴀ>(one);
     var evalᴛ8 = inLiteral<V, Vᴀ>();
     var evalᴛ9 = forwarded<V, Vᴀ>();
-    fmt.Println(name, (evalᴛ6.ValueSlot.ΔCopy()).OrTypedNilOf(), n, (last).OrTypedNilOf(), evalᴛ7, (evalᴛ8).OrTypedNilOf(), evalᴛ9);
+    fmt.Println(name, (evalᴛ6.ValueSlot.ΔCopy()).OrTypedNilOf<V, Vᴀ>(), n, (last).OrTypedNilOf<V, Vᴀ>(), evalᴛ7.OrTypedNilOf<slice<V>, golib.ᴀelem<Vᴀ>>(), (evalᴛ8).OrTypedNilOf<V, Vᴀ>(), evalᴛ9.OrTypedNilOf<slice<V>, golib.ᴀelem<Vᴀ>>());
     var (z, count) = localStruct<V, Vᴀ>();
-    fmt.Println(name, missed<V, Vᴀ>(), missedVia<map<@string, array<V>>, V, Vᴀ>(GoReflect.WithMapElemDims(new map<@string, array<V>>{}, 2)), (z).OrTypedNilOf(), count);
+    fmt.Println(name, missed<V, Vᴀ>(), missedVia<map<@string, array<V>>, V, Vᴀ>(GoReflect.WithMapElemDims(new map<@string, array<V>>{}, 2)), (z).OrTypedNilOf<V, Vᴀ>(), count);
 }
 
 private sealed class ᴀ2 : IGoArrayDims { public static nint[] Dims { get; } = [2]; }

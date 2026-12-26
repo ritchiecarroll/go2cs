@@ -199,26 +199,28 @@ internal static partial (P, P) sameDefineBoth<P>(P q, Func<P> mk)
     return (a, w);
 }
 
-internal static partial (any, P) sameBoxed<P>(P q, Func<P> mk)
+internal static partial (any, P) sameBoxed<P, Pᴀ>(P q, Func<P> mk)
     where P : /* triple */ IArray<nint>, new()
+    where Pᴀ : IGoArrayDims
 {
     q = q.ΔCopy();
 
     any i = default;
     var o = mk();
-    (var oᴛ1, i) = (q, o.ΔCopy());
+    (var oᴛ1, i) = (q, (o.ΔCopy()).OrTypedNilOf<P, Pᴀ>());
     global::go.golib.GoValueAssign.CopyInto(ref o, oᴛ1);
     return (i, o);
 }
 
-internal static partial any sameBoxedLast<P>(P q, Func<P> mk)
+internal static partial any sameBoxedLast<P, Pᴀ>(P q, Func<P> mk)
     where P : /* triple */ IArray<nint>, new()
+    where Pᴀ : IGoArrayDims
 {
     q = q.ΔCopy();
 
     any i = default;
     var o = mk();
-    (var oᴛ1, i) = (q, o.ΔCopy());
+    (var oᴛ1, i) = (q, (o.ΔCopy()).OrTypedNilOf<P, Pᴀ>());
     global::go.golib.GoValueAssign.CopyInto(ref o, oᴛ1);
     return i;
 }
@@ -346,23 +348,23 @@ internal static void sameAll<P, Pᴀ>(P x, P y, P z)
     fmt.Println("in a line:", sameLine<P, Pᴀ>(x, y));
     fmt.Println("returned:", sameRet(x, mk), sameRetOther(x, mk));
     var (ᴛ1, ᴛ2) = sameThree(x, mk);
-    fmt.Println(ᴛ1, ᴛ2);
+    fmt.Println((ᴛ1).OrTypedNilOf<P, Pᴀ>(), (ᴛ2).OrTypedNilOf<P, Pᴀ>());
     fmt.Println("from a variable:", sameFromVar(x, y));
-    fmt.Println("an element:", sameElem(slice<P>([x.ΔCopy(), z.ΔCopy()]), mk), sameRotate(slice<P>([x.ΔCopy(), y.ΔCopy(), z.ΔCopy()])));
+    fmt.Println("an element:", (sameElem(slice<P>([x.ΔCopy(), z.ΔCopy()]), mk)).OrTypedNilOf<slice<P>, golib.ᴀelem<Pᴀ>>(), sameRotate(slice<P>([x.ΔCopy(), y.ΔCopy(), z.ΔCopy()])));
     fmt.Println("any type:", samePlainT(x, mk));
     var (ᴛ3, ᴛ4) = sameRedeclare(x, mk);
-    fmt.Println(ᴛ3, ᴛ4);
-    fmt.Println("one variable declared:", sameRedeclareIn(x, mk));
+    fmt.Println((ᴛ3).OrTypedNilOf<P, Pᴀ>(), (ᴛ4).OrTypedNilOf<P, Pᴀ>());
+    fmt.Println("one variable declared:", (sameRedeclareIn(x, mk)).OrTypedNilOf<slice<P>, golib.ᴀelem<Pᴀ>>());
     var (ᴛ5, ᴛ6) = sameDefineBoth(x, mk);
-    fmt.Println(ᴛ5, ᴛ6);
-    var (ᴛ7, ᴛ8) = sameBoxed(x, mk);
-    fmt.Println(ᴛ7, ᴛ8);
-    fmt.Println("boxed:", sameBoxedLast(x, mk));
+    fmt.Println((ᴛ5).OrTypedNilOf<P, Pᴀ>(), (ᴛ6).OrTypedNilOf<P, Pᴀ>());
+    var (ᴛ7, ᴛ8) = sameBoxed<P, Pᴀ>(x, mk);
+    fmt.Println(ᴛ7, (ᴛ8).OrTypedNilOf<P, Pᴀ>());
+    fmt.Println("boxed:", sameBoxedLast<P, Pᴀ>(x, mk));
     fmt.Println("an element first:", sameElemFirst(x, mk));
     fmt.Println("in a struct:", sameHolder<P>(new tray<P>(v: x.ΔCopy(), n: 1), mk), sameHolderField(new tray<P>(v: x.ΔCopy(), n: 1), mk));
     fmt.Println("in parentheses:", sameParen(x, mk));
     fmt.Println("itself:", sameSelf(x));
-    fmt.Println("a loop's variable:", sameLoopVar<P, Pᴀ>(slice<P>([x.ΔCopy(), y.ΔCopy()])));
+    fmt.Println("a loop's variable:", (sameLoopVar<P, Pᴀ>(slice<P>([x.ΔCopy(), y.ΔCopy()]))).OrTypedNilOf<slice<P>, golib.ᴀelem<Pᴀ>>());
     fmt.Println("in a function literal:", sameInLiteral(x, mk));
     fmt.Println("in a type switch:", sameInSwitch<P, Pᴀ>(y.ΔCopy(), x));
     fmt.Println("the arguments:", x, y.ΔCopy(), z);

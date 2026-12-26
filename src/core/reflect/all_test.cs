@@ -10694,65 +10694,66 @@ internal partial interface TestTypeAssert_type /*dyn*/ {
 }
 
 public static void TestTypeAssert(ж<Δtesting.T> t) {
-    testTypeAssert<nint, nint, nint, ᴀnone>(t, (nint)123456789, (nint)123456789, true);
-    testTypeAssert<nint, nint, nint, ᴀnone>(t, (nint)(-123456789), (nint)(-123456789), true);
-    testTypeAssert<int32, int32, int32, ᴀnone>(t, (int32)123456789, (int32)123456789, true);
-    testTypeAssert<int8, int8, int8, ᴀnone>(t, (int8)(-123), (int8)(-123), true);
-    testTypeAssert<array<nint>, array<nint>, array<nint>, ᴀ2>(t, array<nint>([1234, -5678]), array<nint>([1234, -5678]), true);
-    testTypeAssert<@string, @string, @string, ᴀnone>(t, testValueˢ, testValueˢ, true);
-    testTypeAssert<any, any, any, ᴀnone>(t, (any)(@string)("test value"u8), (any)(@string)("test value"u8), true);
+    testTypeAssert<nint, nint, nint, ᴀnone, ᴀnone>(t, (nint)123456789, (nint)123456789, true);
+    testTypeAssert<nint, nint, nint, ᴀnone, ᴀnone>(t, (nint)(-123456789), (nint)(-123456789), true);
+    testTypeAssert<int32, int32, int32, ᴀnone, ᴀnone>(t, (int32)123456789, (int32)123456789, true);
+    testTypeAssert<int8, int8, int8, ᴀnone, ᴀnone>(t, (int8)(-123), (int8)(-123), true);
+    testTypeAssert<array<nint>, array<nint>, array<nint>, ᴀ2, ᴀ2>(t, array<nint>([1234, -5678]), array<nint>([1234, -5678]), true);
+    testTypeAssert<@string, @string, @string, ᴀnone, ᴀnone>(t, testValueˢ, testValueˢ, true);
+    testTypeAssert<any, any, any, ᴀnone, ᴀnone>(t, (any)(@string)("test value"u8), (any)(@string)("test value"u8), true);
 
     ref var v = ref heap<nint>(123456789, out var Ꮡv);
-    testTypeAssert<ж<nint>, ж<nint>, ж<nint>, ᴀnone>(t, Ꮡv, Ꮡv, true);
+    testTypeAssert<ж<nint>, ж<nint>, ж<nint>, ᴀnone, ᴀnone>(t, Ꮡv, Ꮡv, true);
 
-    testTypeAssert<nuint, nint, nuint, ᴀnone>(t, (nint)123, (nuint)0, false);
+    testTypeAssert<nuint, nint, nuint, ᴀnone, ᴀnone>(t, (nint)123, (nuint)0, false);
 
-    testTypeAssert<any, nint, any, ᴀnone>(t, 1, (nint)1, true);
-    testTypeAssert<fmt.Stringer, nint, fmt.Stringer, ᴀnone>(t, 1, default, false);
+    testTypeAssert<any, nint, any, ᴀnone, ᴀnone>(t, 1, (nint)1, true);
+    testTypeAssert<fmt.Stringer, nint, fmt.Stringer, ᴀnone, ᴀnone>(t, 1, default, false);
 
     ref var vv = ref heap<testTypeWithMethod>(new testTypeWithMethod("test"), out var Ꮡvv);
-    testTypeAssert<any, testTypeWithMethod, any, ᴀnone>(t, vv, vv, true);
-    testTypeAssert<any, ж<testTypeWithMethod>, any, ᴀnone>(t, Ꮡvv, Ꮡvv, true);
-    testTypeAssert<fmt.Stringer, testTypeWithMethod, fmt.Stringer, ᴀnone>(t, vv, vv, true);
-    testTypeAssert<fmt.Stringer, ж<testTypeWithMethod>, fmt.Stringer, ᴀnone>(t, Ꮡvv, new reflect_test_package.testTypeWithMethodжStringer(Ꮡvv), true);
-    testTypeAssert<TestTypeAssert_type, testTypeWithMethod, TestTypeAssert_type, ᴀnone>(t, vv, default, false);
-    testTypeAssert<TestTypeAssert_type, ж<testTypeWithMethod>, TestTypeAssert_type, ᴀnone>(t, Ꮡvv, default, false);
-    testTypeAssert<any, any, any, ᴀnone>(t, (any)vv, (any)vv, true);
-    testTypeAssert<fmt.Stringer, fmt.Stringer, fmt.Stringer, ᴀnone>(t, (fmt.Stringer)vv, (fmt.Stringer)vv, true);
+    testTypeAssert<any, testTypeWithMethod, any, ᴀnone, ᴀnone>(t, vv, vv, true);
+    testTypeAssert<any, ж<testTypeWithMethod>, any, ᴀnone, ᴀnone>(t, Ꮡvv, Ꮡvv, true);
+    testTypeAssert<fmt.Stringer, testTypeWithMethod, fmt.Stringer, ᴀnone, ᴀnone>(t, vv, vv, true);
+    testTypeAssert<fmt.Stringer, ж<testTypeWithMethod>, fmt.Stringer, ᴀnone, ᴀnone>(t, Ꮡvv, new reflect_test_package.testTypeWithMethodжStringer(Ꮡvv), true);
+    testTypeAssert<TestTypeAssert_type, testTypeWithMethod, TestTypeAssert_type, ᴀnone, ᴀnone>(t, vv, default, false);
+    testTypeAssert<TestTypeAssert_type, ж<testTypeWithMethod>, TestTypeAssert_type, ᴀnone, ᴀnone>(t, Ꮡvv, default, false);
+    testTypeAssert<any, any, any, ᴀnone, ᴀnone>(t, (any)vv, (any)vv, true);
+    testTypeAssert<fmt.Stringer, fmt.Stringer, fmt.Stringer, ᴀnone, ᴀnone>(t, (fmt.Stringer)vv, (fmt.Stringer)vv, true);
 
-    testTypeAssert<any, fmt.Stringer, any, ᴀnone>(t, (fmt.Stringer)vv, (any)vv, true);
-    testTypeAssert<fmt.Stringer, any, fmt.Stringer, ᴀnone>(t, (any)vv, (fmt.Stringer)vv, true);
-    testTypeAssert<packIfaceValueIntoEmptyIface_type, fmt.Stringer, packIfaceValueIntoEmptyIface_type, ᴀnone>(t, (fmt.Stringer)vv, (packIfaceValueIntoEmptyIface_type)(vv), true);
-    testTypeAssert<fmt.Stringer, packIfaceValueIntoEmptyIface_type, fmt.Stringer, ᴀnone>(t, (packIfaceValueIntoEmptyIface_type)(vv), (fmt.Stringer)vv, true);
+    testTypeAssert<any, fmt.Stringer, any, ᴀnone, ᴀnone>(t, (fmt.Stringer)vv, (any)vv, true);
+    testTypeAssert<fmt.Stringer, any, fmt.Stringer, ᴀnone, ᴀnone>(t, (any)vv, (fmt.Stringer)vv, true);
+    testTypeAssert<packIfaceValueIntoEmptyIface_type, fmt.Stringer, packIfaceValueIntoEmptyIface_type, ᴀnone, ᴀnone>(t, (fmt.Stringer)vv, (packIfaceValueIntoEmptyIface_type)(vv), true);
+    testTypeAssert<fmt.Stringer, packIfaceValueIntoEmptyIface_type, fmt.Stringer, ᴀnone, ᴀnone>(t, (packIfaceValueIntoEmptyIface_type)(vv), (fmt.Stringer)vv, true);
 
-    testTypeAssert<nint, any, nint, ᴀnone>(t, (any)(nint)1, (nint)1, true);
-    testTypeAssert<byte, any, byte, ᴀnone>(t, (any)(nint)1, (byte)0, false);
-    testTypeAssert<testTypeWithMethod, fmt.Stringer, testTypeWithMethod, ᴀnone>(t, (fmt.Stringer)vv, vv, true);
+    testTypeAssert<nint, any, nint, ᴀnone, ᴀnone>(t, (any)(nint)1, (nint)1, true);
+    testTypeAssert<byte, any, byte, ᴀnone, ᴀnone>(t, (any)(nint)1, (byte)0, false);
+    testTypeAssert<testTypeWithMethod, fmt.Stringer, testTypeWithMethod, ᴀnone, ᴀnone>(t, (fmt.Stringer)vv, vv, true);
 
-    testTypeAssert<any, any, any, ᴀnone>(t, (any)default, (any)default, false);
-    testTypeAssert<error, any, error, ᴀnone>(t, (any)default, (error)default, false);
-    testTypeAssert<any, error, any, ᴀnone>(t, (error)default, (any)default, false);
-    testTypeAssert<error, error, error, ᴀnone>(t, (error)default, (error)default, false);
+    testTypeAssert<any, any, any, ᴀnone, ᴀnone>(t, (any)default, (any)default, false);
+    testTypeAssert<error, any, error, ᴀnone, ᴀnone>(t, (any)default, (error)default, false);
+    testTypeAssert<any, error, any, ᴀnone, ᴀnone>(t, (error)default, (any)default, false);
+    testTypeAssert<error, error, error, ᴀnone, ᴀnone>(t, (error)default, (error)default, false);
 }
 
-internal static void testTypeAssert<T, V, Tᴺ, Tᴀ>(ж<Δtesting.T> t, V valʗp, T wantVal, bool wantOk)
+internal static void testTypeAssert<T, V, Tᴺ, Tᴀ, Vᴀ>(ж<Δtesting.T> t, V valʗp, T wantVal, bool wantOk)
     where Tᴀ : IGoArrayDims
+    where Vᴀ : IGoArrayDims
 {
     wantVal = wantVal.ΔCopy();
     ref var val = ref heap(valʗp.ΔCopy(), out var Ꮡval);
 
     t.Helper();
 
-    var (v, ok) = TypeAssert<T>(ValueOf(Ꮡval).Elem());
+    var (v, ok) = TypeAssert<T>(ValueOf(Ꮡval.OrTypedNilOfArg<V, Vᴀ>()).Elem());
     if (!AreEqual(v, wantVal) || ok != wantOk) {
-        t.Errorf("TypeAssert[%v](%#v) = (%#v, %v); want = (%#v, %v)", TypeFor<Tᴺ>(), (val.ΔCopy()).OrTypedNilOf(), (v.ΔCopy()).OrTypedNilOf(), ok, (wantVal).OrTypedNilOf(), wantOk);
+        t.Errorf("TypeAssert[%v](%#v) = (%#v, %v); want = (%#v, %v)", TypeFor<Tᴺ, Tᴀ>(), (val.ΔCopy()).OrTypedNilOf<V, Vᴀ>(), (v.ΔCopy()).OrTypedNilOf<T, Tᴀ>(), ok, (wantVal).OrTypedNilOf<T, Tᴀ>(), wantOk);
     }
 
     // Additionally make sure that TypeAssert[T](v) behaves in the same way as v.Interface().(T).
-    var (v2, ok2) = ValueOf(Ꮡval).Elem().Interface()._<T>(ᐧ, Tᴀ.Dims);
+    var (v2, ok2) = ValueOf(Ꮡval.OrTypedNilOfArg<V, Vᴀ>()).Elem().Interface()._<T>(ᐧ, Tᴀ.Dims);
     if (!AreEqual(v, v2) || ok != ok2) {
-        var evalᴛ1 = TypeFor<Tᴺ>();
-        t.Errorf("reflect.ValueOf(%#v).Interface().(%v) = (%#v, %v); want = (%#v, %v)", (val.ΔCopy()).OrTypedNilOf(), evalᴛ1, (v2.ΔCopy()).OrTypedNilOf(), ok2, (v).OrTypedNilOf(), ok);
+        var evalᴛ1 = TypeFor<Tᴺ, Tᴀ>();
+        t.Errorf("reflect.ValueOf(%#v).Interface().(%v) = (%#v, %v); want = (%#v, %v)", (val.ΔCopy()).OrTypedNilOf<V, Vᴀ>(), evalᴛ1, (v2.ΔCopy()).OrTypedNilOf<T, Tᴀ>(), ok2, (v).OrTypedNilOf<T, Tᴀ>(), ok);
     }
 }
 
@@ -10818,30 +10819,34 @@ public static void TestTypeAssertAllocs(ж<Δtesting.T> t) {
     if (race.Enabled || asan.Enabled || msan.Enabled) {
         t.Skip(instrumentationBreaksˢ);
     }
-    typeAssertAllocs<array<nint>, array<nint>>(t, ValueOf(new nint[]{}.array(128)), 0);
-    typeAssertAllocs<any, any>(t, ValueOf(new nint[]{}.array(128)), 0);
+    typeAssertAllocs<array<nint>, array<nint>, ᴀ128>(t, ValueOf(new nint[]{}.array(128)), 0);
+    typeAssertAllocs<any, any, ᴀnone>(t, ValueOf(new nint[]{}.array(128)), 0);
 
     ref var val = ref heap<nint>(123, out var Ꮡval);
-    typeAssertAllocs<any, any>(t, ValueOf(val), 0);
-    typeAssertAllocs<any, any>(t, ValueOf(Ꮡval).Elem(), 1); // must allocate, so that Set() does not modify the returned inner iface value.
-    typeAssertAllocs<nint, nint>(t, ValueOf(val), 0);
-    typeAssertAllocs<nint, nint>(t, ValueOf(Ꮡval).Elem(), 0);
+    typeAssertAllocs<any, any, ᴀnone>(t, ValueOf(val), 0);
+    typeAssertAllocs<any, any, ᴀnone>(t, ValueOf(Ꮡval).Elem(), 1); // must allocate, so that Set() does not modify the returned inner iface value.
+    typeAssertAllocs<nint, nint, ᴀnone>(t, ValueOf(val), 0);
+    typeAssertAllocs<nint, nint, ᴀnone>(t, ValueOf(Ꮡval).Elem(), 0);
 
-    typeAssertAllocs<time.Time, time.Time>(t, ValueOf(@new<time.Time>()).Elem(), 0);
-    typeAssertAllocs<time.Time, time.Time>(t, ValueOf(@new<time.Time>().Value), 0);
-    typeAssertAllocs<TestTypeAssertAllocs_I, TestTypeAssertAllocs_I>(t, ValueOf(@new<@string>()).Elem(), 0); // assert fail doesn't alloc
+    typeAssertAllocs<time.Time, time.Time, ᴀnone>(t, ValueOf(@new<time.Time>()).Elem(), 0);
+    typeAssertAllocs<time.Time, time.Time, ᴀnone>(t, ValueOf(@new<time.Time>().Value), 0);
+    typeAssertAllocs<TestTypeAssertAllocs_I, TestTypeAssertAllocs_I, ᴀnone>(t, ValueOf(@new<@string>()).Elem(), 0); // assert fail doesn't alloc
 }
 
-internal static void typeAssertAllocs<T, Tᴺ>(ж<Δtesting.T> t, Δreflect.Value val, nint wantAllocs) {
+internal static void typeAssertAllocs<T, Tᴺ, Tᴀ>(ж<Δtesting.T> t, Δreflect.Value val, nint wantAllocs)
+    where Tᴀ : IGoArrayDims
+{
     t.Helper();
     var valʗ1 = val;
     var allocs = Δtesting.AllocsPerRun(10, [GoFunc("typeAssertAllocs[...].func1")] () => {
         TypeAssert<T>(valʗ1);
     });
     if (allocs != (float64)wantAllocs) {
-        t.Errorf("TypeAssert[%v](%v) unexpected amount of allocations = %v; want = %v", TypeFor<Tᴺ>(), val.Type(), allocs, wantAllocs);
+        t.Errorf("TypeAssert[%v](%v) unexpected amount of allocations = %v; want = %v", TypeFor<Tᴺ, Tᴀ>(), val.Type(), allocs, wantAllocs);
     }
 }
+
+private sealed class ᴀ128 : IGoArrayDims { public static nint[] Dims { get; } = [128]; }
 
 public static void BenchmarkTypeAssert(ж<Δtesting.B> b) {
     benchmarkTypeAssert<nint, nint>(b, ValueOf((nint)1));

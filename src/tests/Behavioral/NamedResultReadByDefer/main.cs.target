@@ -160,7 +160,7 @@ internal static (T r, slice<T> rs) generic<T, Tᴀ>(T v)
     v = v.ΔCopy();
 
     defer([GoFunc("generic[...].func1")] () => {
-        fmt.Println("generic", (r.ΔCopy()).OrTypedNilOf(), rs);
+        fmt.Println("generic", (r.ΔCopy()).OrTypedNilOf<T, Tᴀ>(), rs.OrTypedNilOf<slice<T>, golib.ᴀelem<Tᴀ>>());
     }, ref ᒐ);
     (r, rs) = (v.ΔCopy(), slice<T>([v.ΔCopy()]));
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (r, rs); }

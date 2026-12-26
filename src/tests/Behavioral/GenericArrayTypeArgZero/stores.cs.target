@@ -140,33 +140,33 @@ internal static partial (kept<T>, kept<T>) storeBoxed<T>(T v, Action<ж<kept<T>>
 internal static void storeAll<T, Tᴀ>(@string name, Func<T> v, Action<ж<T>> change)
     where Tᴀ : IGoArrayDims
 {
-    fmt.Println(name, "field", (storeField<T, Tᴀ>(v(), change)).OrTypedNilOf());
+    fmt.Println(name, "field", (storeField<T, Tᴀ>(v(), change)).OrTypedNilOf<T, Tᴀ>());
     fmt.Print(name, " param ");
     var (ᴛ1, ᴛ2) = storeParam<T, Tᴀ>(v(), change);
-    fmt.Println((ᴛ1).OrTypedNilOf(), (ᴛ2).OrTypedNilOf());
+    fmt.Println((ᴛ1).OrTypedNilOf<T, Tᴀ>(), (ᴛ2).OrTypedNilOf<T, Tᴀ>());
     fmt.Print(name, " paramThenAddr ");
     var (ᴛ3, ᴛ4) = storeParamThenAddr<T, Tᴀ>(v(), change);
-    fmt.Println((ᴛ3).OrTypedNilOf(), (ᴛ4).OrTypedNilOf());
-    fmt.Println(name, "onlyParam", (storeOnlyParam<T, Tᴀ>(v()).ValueSlot.ΔCopy()).OrTypedNilOf());
+    fmt.Println((ᴛ3).OrTypedNilOf<T, Tᴀ>(), (ᴛ4).OrTypedNilOf<T, Tᴀ>());
+    fmt.Println(name, "onlyParam", (storeOnlyParam<T, Tᴀ>(v()).ValueSlot.ΔCopy()).OrTypedNilOf<T, Tᴀ>());
     fmt.Print(name, " twice ");
     var (ᴛ5, ᴛ6) = storeTwice<T, Tᴀ>(v(), change);
-    fmt.Println((ᴛ5).OrTypedNilOf(), (ᴛ6).OrTypedNilOf());
-    fmt.Println(name, "method", (storeMethod<T, Tᴀ>(v(), change)).OrTypedNilOf());
-    fmt.Println(name, "elem", (storeElem<T, Tᴀ>(slice<T>([v()]), change)).OrTypedNilOf());
+    fmt.Println((ᴛ5).OrTypedNilOf<T, Tᴀ>(), (ᴛ6).OrTypedNilOf<T, Tᴀ>());
+    fmt.Println(name, "method", (storeMethod<T, Tᴀ>(v(), change)).OrTypedNilOf<T, Tᴀ>());
+    fmt.Println(name, "elem", (storeElem<T, Tᴀ>(slice<T>([v()]), change)).OrTypedNilOf<T, Tᴀ>());
     ref var x = ref heap<T>(v(), out var Ꮡx);
     fmt.Print(name, " deref ");
     var (ᴛ7, ᴛ8) = storeDeref<T, Tᴀ>(Ꮡx, change);
-    fmt.Println((ᴛ7).OrTypedNilOf(), (ᴛ8).OrTypedNilOf());
+    fmt.Println((ᴛ7).OrTypedNilOf<T, Tᴀ>(), (ᴛ8).OrTypedNilOf<T, Tᴀ>());
     fmt.Print(name, " mapped ");
     var (ᴛ9, ᴛ10) = storeMapped<T, Tᴀ>(new map<@string, T>{["k"] = v()}, change);
-    fmt.Println((ᴛ9).OrTypedNilOf(), (ᴛ10).OrTypedNilOf());
-    fmt.Println(name, "called", (storeCalled<T, Tᴀ>(v, change)).OrTypedNilOf());
+    fmt.Println((ᴛ9).OrTypedNilOf<T, Tᴀ>(), (ᴛ10).OrTypedNilOf<T, Tᴀ>());
+    fmt.Println(name, "called", (storeCalled<T, Tᴀ>(v, change)).OrTypedNilOf<T, Tᴀ>());
     fmt.Print(name, " apart ");
     var (ᴛ11, ᴛ12) = storeApart<T, Tᴀ>(v(), change);
-    fmt.Println((ᴛ11).OrTypedNilOf(), (ᴛ12).OrTypedNilOf());
+    fmt.Println((ᴛ11).OrTypedNilOf<T, Tᴀ>(), (ᴛ12).OrTypedNilOf<T, Tᴀ>());
     fmt.Print(name, " local ");
     var (ᴛ13, ᴛ14) = storeLocal<T, Tᴀ>(v(), change);
-    fmt.Println((ᴛ13).OrTypedNilOf(), (ᴛ14).OrTypedNilOf());
+    fmt.Println((ᴛ13).OrTypedNilOf<T, Tᴀ>(), (ᴛ14).OrTypedNilOf<T, Tᴀ>());
     fmt.Print(name, " boxed ");
     var (ᴛ15, ᴛ16) = storeBoxed(v(), [GoFunc("storeAll[...].func1")] (ж<kept<T>> b) => {
         change(b.ᏑV);

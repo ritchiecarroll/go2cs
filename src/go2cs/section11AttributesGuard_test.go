@@ -26,7 +26,7 @@ var section11Attributes = []struct {
 }{
 	{"[GoDescriptorType(", "row 5: the descriptor carrier is recorded on the type's accessibility declaration"},
 	{"[GoLocalName(", "row 1: a lifted type's Go name, and a descriptor carrier whole, ride the accessibility record"},
-	{"[GoMapKeyDims(", "row 4: a map key's dims are a comment before the key type argument"},
+	{"[GoMapKeyDims(", "row 4: a map key's dims are a comment before the key type argument, where the field's type spells one"},
 	{"StackTraceHidden]", "row 6: a forwarder is marked /*linkname*/ and its generated declaring part carries the attribute"},
 }
 
@@ -86,10 +86,16 @@ func TestSection11AttributesLeftConvertedCode(t *testing.T) {
 
 			scanned++
 
-			for index, line := range strings.Split(string(data), "\n") {
+			lines := strings.Split(string(data), "\n")
+
+			for index, line := range lines {
 				code, _, _ := strings.Cut(line, "//")
 
 				for _, moved := range section11Attributes {
+					if moved.attribute == "[GoMapKeyDims(" && index+1 < len(lines) && !strings.Contains(lines[index+1], "map<") {
+						continue // a field whose type is an alias's name has no key type argument to write the comment before
+					}
+
 					if strings.Contains(code, moved.attribute) && !(moved.attribute == "[GoLocalName(" && isLocalNameDelegateLine(code)) {
 						sites = append(sites, rel+":"+strconv.Itoa(index+1)+": "+moved.attribute+" ("+moved.row+")")
 					}

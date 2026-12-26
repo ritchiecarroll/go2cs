@@ -98,17 +98,14 @@ func fieldCargoDims(t types.Type) (elemDims []int64, keyDims []int64) {
 		// the chain is the same case one level over: `[4]*[4]int` builds four nil pointers, so the
 		// zero instance measures [4] and the length behind the pointer is lost. The initializer
 		// builds exactly goArrayDims's nested arrays, so a chain longer than that is stamped.
-		if dims := arrayOfDims(core, types.Unalias); behindPointer || zeroLengthAboveAnArray(dims) || len(dims) > len(goArrayDims(core)) {
+		if dims := fieldElemDims(core); behindPointer || zeroLengthAboveAnArray(dims) || len(dims) > len(goArrayDims(core)) {
 			elemDims = dims
 		}
 
 		keyDims = elementChainMapKeyDims(core.Elem())
 	case *types.Map:
-		if elemDims = arrayOfDims(core.Elem(), types.Unalias); len(elemDims) == 0 {
-			elemDims = elementChainArrayDims(core.Elem())
-		}
-
-		keyDims = arrayOfDims(core.Key(), types.Unalias)
+		elemDims = fieldElemDims(core.Elem())
+		keyDims = fieldElemDims(core.Key())
 	case *types.Slice:
 		// The map ELEMENT's case again, for the same reason and with the same remedy: a slice's
 		// element is a TYPE-only position. An empty or nil `[][6]uint8` has no element to measure,
@@ -122,15 +119,13 @@ func fieldCargoDims(t types.Type) (elemDims []int64, keyDims []int64) {
 		//
 		// An array under a second container (`[][][2]float64`, a GeoJSON polygon) is on the same flat list: each
 		// Elem() hands it down unshifted until the array consumes it.
-		if elemDims = elementArrayDims(core.Elem()); len(elemDims) == 0 {
-			elemDims = elementChainArrayDims(core.Elem())
-		}
+		elemDims = fieldElemDims(core.Elem())
 
 		keyDims = elementChainMapKeyDims(core.Elem())
 	case *types.Chan:
 		// And once more, one accessor over: a channel's element is a type-only position too, so
 		// `chan [3]int` loses its element's length exactly as the slice field did.
-		elemDims = elementArrayDims(core.Elem())
+		elemDims = fieldElemDims(core.Elem())
 		keyDims = elementChainMapKeyDims(core.Elem())
 	}
 
@@ -146,7 +141,7 @@ func fieldCargoDims(t types.Type) (elemDims []int64, keyDims []int64) {
 // map in that map's VALUE is the second level the slot cannot hold.
 func elementChainMapKeyDims(elem types.Type) []int64 {
 	if key := elementChainMapKey(elem); key != nil {
-		return arrayOfDims(key, types.Unalias)
+		return fieldElemDims(key)
 	}
 
 	return nil
@@ -189,12 +184,24 @@ func zeroLengthAboveAnArray(dims []int64) bool {
 	return false
 }
 
+// fieldElemDims returns the array lengths a container field hands down through Elem(): every length its element chain
+// holds, in order, through the slices, maps, channels and pointers between two arrays (`[][5][]map[K][5]V` is [5, 5]),
+// which is the list a creation site records (containerElemDims), so a field and a value name one type. A chain that
+// ends in a type parameter answers the lengths of its first run of arrays.
+func fieldElemDims(elem types.Type) []int64 {
+	if dims := elementChainArrayDims(elem); len(dims) > 0 {
+		return dims
+	}
+
+	return elementArrayDims(elem)
+}
+
 // elementArrayDims returns the dims a CONTAINER's element position must carry -- the array the
 // element is, or the array a pointer chain from it reaches. A pointer hands its cargo down
 // unshifted at every hop, so `[]*[3]int` and `[][3]int` carry the identical stamp and each accessor
 // takes back its own share on the way out.
 //
-// It stops at one container; fieldCargoDims walks a slice's or map's further ones (elementChainArrayDims).
+// It stops at one container; fieldElemDims walks the further ones (elementChainArrayDims).
 func elementArrayDims(elem types.Type) []int64 {
 	resolved := types.Unalias(elem)
 
@@ -281,7 +288,7 @@ func withSliceKeyDims(exprResult string, t types.Type) string {
 		return exprResult
 	}
 
-	if keyDims := elementChainMapKeyDims(sliceType.Elem()); len(keyDims) > 0 {
+	if keyDims := chainMapKeyDims(sliceType.Elem()); len(keyDims) > 0 {
 		return "GoReflect.WithElemKeyDims(" + exprResult + ", " + nintLiteralArgs(keyDims) + ")"
 	}
 

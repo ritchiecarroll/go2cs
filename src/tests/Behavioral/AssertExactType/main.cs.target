@@ -123,7 +123,7 @@ internal static void nested() {
     (_, b) = s._<slice<array<nint>>>(ᐧ, 2);
     report("nil [][3]int", a, b);
 
-    s = (slice<slice<array<nint>>>([GoReflect.WithElemDims(new array<nint>[]{array<nint>(3, [1])}.slice(), 3)])).OrTypedNil(3L);
+    s = GoReflect.WithElemDims(slice<slice<array<nint>>>([GoReflect.WithElemDims(new array<nint>[]{array<nint>(3, [1])}.slice(), 3)]), 3);
     (_, a) = s._<slice<slice<array<nint>>>>(ᐧ, 3);
     (_, b) = s._<slice<slice<array<nint>>>>(ᐧ, 2);
     report("[][][3]int", a, b);
@@ -319,7 +319,7 @@ internal static bool kind<T, Tᴀ>(any v)
 private sealed class ᴀ2_2 : IGoArrayDims { public static nint[] Dims { get; } = [2, 2]; }
 
 internal static void deep() {
-    box b = (GoReflect.WithElemKeyDims(slice<slice<map<array<nint>, ж<array<nint>>>>>([default, GoReflect.WithElemKeyDims(slice<map<array<nint>, ж<array<nint>>>>([default, GoReflect.WithMapKeyDims(GoReflect.WithMapElemDims(new map<array<nint>, ж<array<nint>>>{[array<nint>(2, [1])] = Ꮡ(array<nint>([4, 5, 6]))}, 3), 2)]), 2)]), 2)).OrTypedNil(3L);
+    box b = GoReflect.WithElemKeyDims(GoReflect.WithElemDims(slice<slice<map<array<nint>, ж<array<nint>>>>>([default, GoReflect.WithElemKeyDims(GoReflect.WithElemDims(slice<map<array<nint>, ж<array<nint>>>>([default, GoReflect.WithMapKeyDims(GoReflect.WithMapElemDims(new map<array<nint>, ж<array<nint>>>{[array<nint>(2, [1])] = Ꮡ(array<nint>([4, 5, 6]))}, 3), 2)]), 3), 2)]), 3), 2);
     var (_, a) = b._<slice<slice<map<array<nint>, ж<array<nint>>>>>>(ᐧ, keyDims: [2], 3);
     var (_, c) = b._<slice<slice<map<array<nint>, ж<array<nint>>>>>>(ᐧ, keyDims: [2], 4);
     var (_, d) = b._<slice<slice<map<array<nint>, ж<array<nint>>>>>>(ᐧ, keyDims: [1], 3);
@@ -363,11 +363,11 @@ internal static T get<T>(this holder<T> h) { return h.v.ΔCopy(); }
 
 internal static any first<T, Tᴀ>()
     where Tᴀ : IGoArrayDims
-{ return (new slice<T>(2, () => GoArrayZero.Of<T, Tᴀ>())[0].ΔCopy()).OrTypedNilOf(); }
+{ return (new slice<T>(2, () => GoArrayZero.Of<T, Tᴀ>())[0].ΔCopy()).OrTypedNilOf<T, Tᴀ>(); }
 
 internal static any twoOf<T, Tᴀ>()
     where Tᴀ : IGoArrayDims
-{ return new slice<T>(2, () => GoArrayZero.Of<T, Tᴀ>()); }
+{ return (new slice<T>(2, () => GoArrayZero.Of<T, Tᴀ>())).OrTypedNilOf<slice<T>, golib.ᴀelem<Tᴀ>>(); }
 
 internal static void zeros() {
     [GoFunc("zeros.func1")] void report(@string name, any vΔ1) {

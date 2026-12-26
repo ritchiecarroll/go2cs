@@ -155,24 +155,28 @@ internal partial struct keyFirst_type<K, V> /*dyn*/ {
     public V Value;
 }
 
-internal static partial @string keyFirst<K, V>(K k, V v, Action<ж<V>> mutate)
+internal static partial @string keyFirst<K, V, Vᴀ>(K k, V v, Action<ж<V>> mutate)
     where K : /* number */ IAdditionOperators<K, K, K>, IEqualityOperators<K, K, bool>, IComparisonOperators<K, K, bool>, new()
+    where Vᴀ : IGoArrayDims
 {
     var p = id(Ꮡ(new keyFirst_type<K, V>(k, v.ΔCopy())));
     ref var d = ref heap<keyFirst_type<K, V>>(p.Value.ΔClone(), out var Ꮡd);
     mutate(Ꮡd.of(keyFirst_type<K, V>.ᏑValue));
 
-    return fmt.Sprint((~p).Key, ((~p).Value.ΔCopy()).OrTypedNilOf(), (d.Value.ΔCopy()).OrTypedNilOf());
+    return fmt.Sprint((~p).Key, ((~p).Value.ΔCopy()).OrTypedNilOf<V, Vᴀ>(), (d.Value.ΔCopy()).OrTypedNilOf<V, Vᴀ>());
 }
 
-internal static partial @string valueFirst<V, K>(K k, V v, Action<ж<V>> mutate)
+private sealed class ᴀ2 : IGoArrayDims { public static nint[] Dims { get; } = [2]; }
+
+internal static partial @string valueFirst<V, K, Vᴀ>(K k, V v, Action<ж<V>> mutate)
     where K : /* number */ IAdditionOperators<K, K, K>, IEqualityOperators<K, K, bool>, IComparisonOperators<K, K, bool>, new()
+    where Vᴀ : IGoArrayDims
 {
     var p = id(new keyFirst_type<K, V>(k, v.ΔCopy()));
     ref var d = ref heap<keyFirst_type<K, V>>(id(p), out var Ꮡd);
     mutate(Ꮡd.of(keyFirst_type<K, V>.ᏑValue));
 
-    return fmt.Sprint(p.Key, (p.Value.ΔCopy()).OrTypedNilOf(), (d.Value.ΔCopy()).OrTypedNilOf());
+    return fmt.Sprint(p.Key, (p.Value.ΔCopy()).OrTypedNilOf<V, Vᴀ>(), (d.Value.ΔCopy()).OrTypedNilOf<V, Vᴀ>());
 }
 
 internal static slice<keyFirst_type<K, V>> entries<K, V>(K k, V v)
@@ -259,7 +263,7 @@ internal static void shared() {
     fmt.Println(ᴛ4, ᴛ5);
     var (ᴛ6, ᴛ7) = wideFirst(array<nint>([1, 2]), Δarray);
     fmt.Println(ᴛ6, ᴛ7);
-    fmt.Println(keyFirst((@string)"k", array<nint>([1, 2]), Δarray), valueFirst((@string)"k", array<nint>([1, 2]), Δarray), valueFirst<nint, nint>(1, 2, [GoFunc("shared.func3")] (ж<nint> nΔ1) => {
+    fmt.Println(keyFirst<@string, array<nint>, ᴀ2>((@string)"k", array<nint>([1, 2]), Δarray), valueFirst<array<nint>, @string, ᴀ2>((@string)"k", array<nint>([1, 2]), Δarray), valueFirst<nint, nint, ᴀnone>(1, 2, [GoFunc("shared.func3")] (ж<nint> nΔ1) => {
         nΔ1.Value++;
     }));
 

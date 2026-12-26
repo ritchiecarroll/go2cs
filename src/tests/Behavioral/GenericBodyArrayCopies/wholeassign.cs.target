@@ -262,11 +262,13 @@ internal static slice<@string> /*out*/ wholeDeferred<E>(bay<E> x, bay<E> y) {
     return @out;
 }
 
-internal static void wholeAssigns<E>(@string name, Func<E> a, Func<E> b) {
+internal static void wholeAssigns<E, Eᴀ>(@string name, Func<E> a, Func<E> b)
+    where Eᴀ : IGoArrayDims
+{
     [GoFunc("wholeAssigns[...].func1")] bay<E> s(Func<E> f) => new bay<E>(V: f(), n: 1);
     fmt.Println(name, "kept", wholeKept(s(a), s(b)), wholeSwapped(s(a), s(b)), wholeMapped(s(a), s(b)));
-    fmt.Println(name, "part", wholeField(s(a), s(b)), wholeInner(new rack<E>(s(a)), s(b)), wholeOuter(new rack<E>(s(a)), new rack<E>(s(b))));
-    fmt.Println(name, "element", wholeElement(a(), b()), wholeElements(s(a), s(b)));
+    fmt.Println(name, "part", (wholeField(s(a), s(b))).OrTypedNilOf<slice<E>, golib.ᴀelem<Eᴀ>>(), wholeInner(new rack<E>(s(a)), s(b)), wholeOuter(new rack<E>(s(a)), new rack<E>(s(b))));
+    fmt.Println(name, "element", (wholeElement(a(), b())).OrTypedNilOf<slice<E>, golib.ᴀelem<Eᴀ>>(), wholeElements(s(a), s(b)));
     fmt.Println(name, "declared", wholeVar(s(a), s(b)), wholeTwo(s(a), s(b)), wholeIf(s(a), s(b)), wholeLiteral(s(a), s(b)));
     fmt.Println(name, "written", wholeRange(s(a), slice<bay<E>>([s(b)])), wholeLookup(s(a), new map<@string, bay<E>>{["k"] = s(b)}), s(a).wholeReceiver(s(b)));
     fmt.Println(name, "converted", wholeConverted(s(a), s(b)), wholeTwice(s(a), s(b)));
@@ -439,9 +441,9 @@ internal static partial (@string, @string) coreMethodValue<E>(gate<E> x, gate<E>
 }
 
 internal static void laterWrites() {
-    wholeAssigns("array", [GoFunc("laterWrites.func1")] [return: GoSigDims("func()([2])")] array<nint> () => array<nint>([1, 2]), [GoFunc("laterWrites.func2")] [return: GoSigDims("func()([2])")] array<nint> () => array<nint>([8, 9]));
-    wholeAssigns("struct", [GoFunc("laterWrites.func3")] mark () => new mark(array<nint>([1, 2]), "a"), [GoFunc("laterWrites.func4")] mark () => new mark(array<nint>([8, 9]), "b"));
-    wholeAssigns("int", [GoFunc("laterWrites.func5")] nint () => 1, [GoFunc("laterWrites.func6")] nint () => 8);
+    wholeAssigns<array<nint>, ᴀ2>("array", [GoFunc("laterWrites.func1")] [return: GoSigDims("func()([2])")] array<nint> () => array<nint>([1, 2]), [GoFunc("laterWrites.func2")] [return: GoSigDims("func()([2])")] array<nint> () => array<nint>([8, 9]));
+    wholeAssigns<mark, ᴀnone>("struct", [GoFunc("laterWrites.func3")] mark () => new mark(array<nint>([1, 2]), "a"), [GoFunc("laterWrites.func4")] mark () => new mark(array<nint>([8, 9]), "b"));
+    wholeAssigns<nint, ᴀnone>("int", [GoFunc("laterWrites.func5")] nint () => 1, [GoFunc("laterWrites.func6")] nint () => 8);
     fmt.Println("core", (wholeCore(array<nint>([1, 2]), array<nint>([8, 9]))).OrTypedNil(2L));
     var (x, y) = (new gate<array<nint>>(array<nint>([1, 2]), 1), new gate<array<nint>>(array<nint>([8, 9]), 2));
     fmt.Println("core", coreKept(x, y), (coreField(x, y)).OrTypedNil(2L), coreElement(x), coreForInit(x, y), coreLiteralParam(x, y));

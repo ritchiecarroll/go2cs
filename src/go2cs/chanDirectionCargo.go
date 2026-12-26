@@ -151,7 +151,7 @@ func chanElemArrayDims(t types.Type) []int64 {
 		return nil
 	}
 
-	return arrayOfDims(chanType.Elem(), underlyingOf)
+	return containerElemDims(chanType.Elem())
 }
 
 func goChanDirMember(dir types.ChanDir) string {
@@ -211,7 +211,7 @@ func chanCargoExpr(t types.Type) string {
 }
 
 // chanElemMapKeyDims answers the key lengths of the first map an undefined channel type's element chain
-// reaches (elementChainMapKeyDims), or nil.
+// reaches (chainMapKeyDims), or nil.
 func chanElemMapKeyDims(t types.Type) []int64 {
 	if t == nil {
 		return nil
@@ -223,7 +223,7 @@ func chanElemMapKeyDims(t types.Type) []int64 {
 		return nil
 	}
 
-	return elementChainMapKeyDims(chanType.Elem())
+	return chainMapKeyDims(chanType.Elem())
 }
 
 // chanDirNilValue renders the NIL channel of a directional type — the zero VALUE of `chan<- T` /

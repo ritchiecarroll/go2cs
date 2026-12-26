@@ -162,10 +162,10 @@ internal static partial void main() {
     var f = new feed(0);
     close<array<nint>>(f);
     fmt.Println(ᐸꟷ<array<nint>>(f));
-    var r = reflect.ValueOf(c);
+    var r = reflect.ValueOf(c.WithCargo(ChanCargo.Of(null, new nint[] { 2 })));
     (var z, ok) = r.Recv();
     fmt.Println(z.Len(), z.Interface(), ok);
-    var m = reflect.MakeChan(reflect.TypeOf(c), 0);
+    var m = reflect.MakeChan(reflect.TypeOf(c.WithCargo(ChanCargo.Of(null, new nint[] { 2 }))), 0);
     m.Close();
     (z, ok) = m.Recv();
     fmt.Println(z.Len(), z.Interface(), ok);
@@ -175,7 +175,7 @@ internal static partial void main() {
     fmt.Println(chosen, z.Len(), z.Interface(), ok, z.Type(), z.Type().Len(), m.Type());
     var sent = new channel<array<nint>>(1, ChanCargo.Of(null, new nint[] { 2 }));
     sent.ᐸꟷ(array<nint>([1, 2]));
-    (z, ok) = reflect.ValueOf(sent).Recv();
+    (z, ok) = reflect.ValueOf(sent.WithCargo(ChanCargo.Of(null, new nint[] { 2 }))).Recv();
     fmt.Println(z.Interface(), ok, z.Type(), z.Type().Len());
     var mc = m.Interface()._ᶜʰ<channel<array<nint>>>([GoChanDir.Both], dims: [2]);
     fmt.Println(ᐸꟷ(mc));
@@ -190,7 +190,7 @@ internal static partial void main() {
     var hs = ᐸꟷ(h);
     hs[1].at[0] = 1;
     fmt.Println(hs);
-    var (p, s, ptr) = (new channel<pair>(0, ChanCargo.Of(null, new nint[] { 2 })), new channel<holder>(0), new channel<ж<array<nint>>>(0));
+    var (p, s, ptr) = (new channel<pair>(0, ChanCargo.Of(null, new nint[] { 2 })), new channel<holder>(0), new channel<ж<array<nint>>>(0, ChanCargo.Of(null, new nint[] { 2 })));
     close(p);
     close(s);
     close(ptr);

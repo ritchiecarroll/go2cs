@@ -58,6 +58,24 @@ public static partial class PointerExtensions
         return PointeeHidesArrayDims<T>.Value ? GoReflect.RecordNestedElemDims(value, dims) : value;
     }
 
+    /// <summary>
+    /// Boxes a slice for an EMPTY-interface slot, carrying the array lengths of the key of the first map its element
+    /// chain reaches (<c>[]map[[2]int]bool</c>) when it is nil. A slice has no key of its own, so its key slot holds that
+    /// map's, as a creation records it (<see cref="GoReflect.WithElemKeyDims"/>).
+    /// </summary>
+    /// <param name="value">The slice, which may be nil.</param>
+    /// <param name="keyDims">The map key's array lengths, outermost first.</param>
+    /// <param name="dims">The element chain's array lengths, outermost first; none when it holds no array.</param>
+    public static object OrTypedNilKeyDims<T>(this slice<T> value, ReadOnlySpan<long> keyDims, params ReadOnlySpan<long> dims)
+    {
+        if (value.IsNil)
+            return GoReflect.NilContainerBoxOfDims<slice<T>>(dims, keyDims);
+
+        value = GoReflect.RecordNestedKeyDims(value, keyDims);
+
+        return dims.IsEmpty ? value : boxLiveSlice(value, dims);
+    }
+
     /// <summary>Boxes a map for an EMPTY-interface slot, carrying its value's array length when it is nil.</summary>
     /// <param name="value">The map, which may be nil.</param>
     /// <param name="dim0">The value's outermost array length.</param>

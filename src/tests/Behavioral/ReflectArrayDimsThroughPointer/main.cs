@@ -62,11 +62,15 @@ partial struct holder {
 
 internal static void take(/*[4][4]*/ ж<array<ж<array<uint32>>>> p, /*[2][3]*/ array<ж<array<byte>>> q) { q = q.Clone(); }
 
-internal static reflect.Type typeOfValue<T>(T x) {
+internal static reflect.Type typeOfValue<T, Tᴀ>(T x)
+    where Tᴀ : IGoArrayDims
+{
     x = x.ΔCopy();
 
-    return reflect.TypeOf((x).OrTypedNilOf());
+    return reflect.TypeOf((x).OrTypedNilOf<T, Tᴀ>());
 }
+
+private sealed class ᴀ4_4 : IGoArrayDims { public static nint[] Dims { get; } = [4, 4]; }
 
 internal static void main() {
     fmt.Println("(a) nil pointer conversions -- json-iterator's seven:");
@@ -110,12 +114,12 @@ internal static void main() {
     var arr = new array<ж<array<int64>>>[]{}.array(3, () => new(2));
     report("arr[:].Elem", reflect.TypeOf(GoReflect.WithElemDims(arr[..], 2, 3)).Elem());
     var ch = new channel<array<ж<array<int64>>>>(0, ChanCargo.Of(null, new nint[] { 2, 3 }));
-    report("chan.Elem", reflect.TypeOf(ch).Elem());
-    fmt.Println("slice.Elem==chan.Elem:", AreEqual(reflect.TypeOf(s.OrTypedNil(2L, 3L)).Elem(), reflect.TypeOf(ch).Elem()));
+    report("chan.Elem", reflect.TypeOf(ch.WithCargo(ChanCargo.Of(null, new nint[] { 2, 3 }))).Elem());
+    fmt.Println("slice.Elem==chan.Elem:", AreEqual(reflect.TypeOf(s.OrTypedNil(2L, 3L)).Elem(), reflect.TypeOf(ch.WithCargo(ChanCargo.Of(null, new nint[] { 2, 3 }))).Elem()));
 
     fmt.Println("(f) a generic receiving the value:");
-    report("typeOfValue(v)", typeOfValue(v));
-    fmt.Println("generic==value:", AreEqual(typeOfValue(v), reflect.TypeOf(v.Clone())));
+    report("typeOfValue(v)", typeOfValue<array<ж<array<nint>>>, ᴀ4_4>(v));
+    fmt.Println("generic==value:", AreEqual(typeOfValue<array<ж<array<nint>>>, ᴀ4_4>(v), reflect.TypeOf(v.Clone())));
 }
 
 } // end main_package

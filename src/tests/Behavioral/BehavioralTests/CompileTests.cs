@@ -3751,10 +3751,16 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckReexecArgv0Token() => CheckTarget("ReexecArgv0Token");
 
     [TestMethod]
+    public void CheckReflectArrayLengthRoutes() => CheckTarget("ReflectArrayLengthRoutes");
+
+    [TestMethod]
     public void CheckReflectEmptyAliasMap() => CheckTarget("ReflectEmptyAliasMap");
 
     [TestMethod]
     public void CheckReflectFieldByNameFunc() => CheckTarget("ReflectFieldByNameFunc");
+
+    [TestMethod]
+    public void CheckReflectGenericTypeFor() => CheckTarget("ReflectGenericTypeFor");
 
     [TestMethod]
     public void CheckReflectPointerToKeyedMap() => CheckTarget("ReflectPointerToKeyedMap");

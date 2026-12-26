@@ -262,6 +262,11 @@ func (v *Visitor) calleeReadsDescriptorName(funIdent *ast.Ident) bool {
 // out of. Resolved through the object rather than the written qualifier so an import rename
 // (`Δreflect`) or a same-package reference inside `reflect` itself answers identically.
 func isReflectTypeForSelector(info *types.Info, expr ast.Expr) bool {
+	return isReflectFuncSelector(info, expr, "TypeFor")
+}
+
+// isReflectFuncSelector reports whether expr names the function name of package reflect.
+func isReflectFuncSelector(info *types.Info, expr ast.Expr, name string) bool {
 	var ident *ast.Ident
 
 	switch e := expr.(type) {
@@ -275,7 +280,7 @@ func isReflectTypeForSelector(info *types.Info, expr ast.Expr) bool {
 
 	funcObj, isFunc := info.Uses[ident].(*types.Func)
 
-	if !isFunc || funcObj.Name() != "TypeFor" || funcObj.Pkg() == nil {
+	if !isFunc || funcObj.Name() != name || funcObj.Pkg() == nil {
 		return false
 	}
 

@@ -104,18 +104,21 @@ internal static ж<Wrap<E>> hold<E>(Wrap<E> pʗp) {
     return Ꮡp;
 }
 
-internal static any toAny<T>(T x) {
+internal static any toAny<T, Tᴀ>(T x)
+    where Tᴀ : IGoArrayDims
+{
     x = x.ΔCopy();
 
-    return (any)(x).OrTypedNilOf();
+    return ((any)(x).OrTypedNilOf<T, Tᴀ>());
 }
 
-internal static any boxThenWrite<T>(T t)
+internal static any boxThenWrite<T, Tᴀ>(T t)
     where T : /* ~[2]int */ IArray<nint>, new()
+    where Tᴀ : IGoArrayDims
 {
     t = t.ΔCopy();
 
-    var x = (any)t.ΔCopy();
+    var x = ((any)(t.ΔCopy()).OrTypedNilOf<T, Tᴀ>());
     t[0] = 9;
     return x;
 }
@@ -265,11 +268,13 @@ internal static bool bindSlice<T>(slice<T> s, slice<nint> raw, T want) {
     return AreEqual(v, want);
 }
 
-internal static bool bindAssert<T>(slice<T> s, T want) {
+internal static bool bindAssert<T, Tᴀ>(slice<T> s, T want)
+    where Tᴀ : IGoArrayDims
+{
     want = want.ΔCopy();
 
     var v = s[0].ΔCopy();
-    var (p, ok) = ((any)(Ꮡ(s, 0)))._<ж<array<nint>>>(ᐧ, 2); if (ok) {
+    var (p, ok) = ((any)(Ꮡ(s, 0).OrTypedNilOfArg<T, Tᴀ>()))._<ж<array<nint>>>(ᐧ, 2); if (ok) {
         p.Value[0] = 9;
     }
     return AreEqual(v, want);
@@ -464,8 +469,9 @@ internal static T clausePrev<T, Tᴀ>(T start)
 
 internal static slice<any> keep(slice<any> kept, any x) { return append(kept, x); }
 
-internal static slice<any> clauseKeepAny<T>(T start)
+internal static slice<any> clauseKeepAny<T, Tᴀ>(T start)
     where T : /* ~[2]int */ IArray<nint>, new()
+    where Tᴀ : IGoArrayDims
 {
     start = start.ΔCopy();
 
@@ -612,10 +618,10 @@ internal static void main() {
     fmt.Println("parameter type containing T:", wv.V, h.V);
 
     var ca = array<nint>([1, 2]);
-    var xa = toAny(ca);
+    var xa = toAny<array<nint>, ᴀ2>(ca);
     ca[0] = 4;
     fmt.Println("explicit any in a generic body:", ca.Clone(), xa);
-    fmt.Println("explicit any, then a write to the parameter:", boxThenWrite(array<nint>([1, 2])));
+    fmt.Println("explicit any, then a write to the parameter:", boxThenWrite<array<nint>, ᴀ2>(array<nint>([1, 2])));
     var ta = new Tally<array<nint>>(array<nint>([1, 2]));
     bumpParam(ta);
     var ff = firstField(ta);
@@ -759,7 +765,7 @@ internal static void main() {
     var bs2 = GoReflect.WithElemDims(new array<nint>[]{array<nint>([1, 2])}.slice(), 2);
     fmt.Println("bound local, write through a slice:", bindSlice(bs2, bs2[0][..], array<nint>([1, 2])), bs2[0].Clone());
     var bs3 = GoReflect.WithElemDims(new array<nint>[]{array<nint>([1, 2])}.slice(), 2);
-    fmt.Println("bound local, write after a type assertion:", bindAssert(bs3, array<nint>([1, 2])), bs3[0].Clone());
+    fmt.Println("bound local, write after a type assertion:", bindAssert<array<nint>, ᴀ2>(bs3, array<nint>([1, 2])), bs3[0].Clone());
 
     var vm = GoReflect.WithMapElemDims(new map<@string, array<nint>>{["a"] = array<nint>([1, 2])}, 2);
     var r1 = viaCommaOk<array<nint>, ᴀ2>(vm, "a");
@@ -793,7 +799,7 @@ internal static void main() {
         dsʗ1[0][0] = 99;
     }, Ꮡbout);
     fmt.Println("deferred receiver, bound deferred receiver:", dout, bout);
-    fmt.Println("for clause handed on, kept as any:", clausePrev<array<nint>, ᴀ2>(array<nint>([0, 1])), clauseKeepAny(array<nint>([0, 1])));
+    fmt.Println("for clause handed on, kept as any:", clausePrev<array<nint>, ᴀ2>(array<nint>([0, 1])), clauseKeepAny<array<nint>, ᴀ2>(array<nint>([0, 1])));
 
     var zm = GoReflect.WithMapKeyDims(GoReflect.WithMapElemDims(new map<array<nint>, array<nint>>{[array<nint>([1, 2])] = array<nint>([3, 4])}, 2), 2);
     var (zk, zv) = mapPtrs(zm);

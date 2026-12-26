@@ -91,7 +91,7 @@ internal static void sites() {
     err = pr.load();
     fmt.Println("field through a pointer", pr.F.OrTypedNil(2L), err);
 
-    var elems = new slice<slice<array<nint>>>(1);
+    var elems = GoReflect.WithElemDims(new slice<slice<array<nint>>>(1), 2);
     err = json.Unmarshal(doc, Ꮡ(elems, 0).OrTypedNil(2L));
     fmt.Println("element", elems.OrTypedNil(2L), err);
 
@@ -124,7 +124,7 @@ internal static void sites() {
         fmt.Println("closure parameter", x.OrTypedNil(2L), errΔ2);
     })(default);
 
-    var ch = new channel<slice<array<nint>>>(1);
+    var ch = new channel<slice<array<nint>>>(1, ChanCargo.Of(null, new nint[] { 2 }));
     ch.ᐸꟷ(default);
     ref var received = ref heap<slice<array<nint>>>(ᐸꟷ(ch), out var Ꮡreceived);
     err = json.Unmarshal(doc, Ꮡreceived.OrTypedNil(2L));
@@ -182,7 +182,7 @@ internal static void kinds() {
     err = json.Unmarshal(nested, Ꮡdeep.OrTypedNil(2L));
     fmt.Println("nested nil", deep.OrTypedNil(2L), err);
 
-    ref var live = ref heap<slice<slice<array<nint>>>>(slice<slice<array<nint>>>([GoReflect.WithElemDims(new array<nint>[]{array<nint>([7, 7])}.slice(), 2)]), out var Ꮡlive);
+    ref var live = ref heap<slice<slice<array<nint>>>>(GoReflect.WithElemDims(slice<slice<array<nint>>>([GoReflect.WithElemDims(new array<nint>[]{array<nint>([7, 7])}.slice(), 2)]), 2), out var Ꮡlive);
     err = json.Unmarshal(nested, Ꮡlive.OrTypedNil(2L));
     fmt.Println("nested live", live.OrTypedNil(2L), err);
 
@@ -207,10 +207,10 @@ internal static void types() { GoFrame ᒐ = default; try {
     fmt.Println(AreEqual(reflect.TypeOf(Ꮡx.OrTypedNil(2L)).Elem(), reflect.TypeOf(x.OrTypedNil(2L))), AreEqual(reflect.TypeOf(Ꮡx.OrTypedNil(2L)), reflect.TypeOf(Ꮡy.OrTypedNil(2L))), reflect.TypeOf(Ꮡx.OrTypedNil(2L)));
     fmt.Println(reflect.TypeOf(Ꮡx.OrTypedNil(2L)).Elem().Elem().Len(), reflect.MakeSlice(reflect.TypeOf(x.OrTypedNil(2L)), 2, 2));
 
-    ref var n = ref heap<slice<slice<array<float64>>>>(slice<slice<array<float64>>>([GoReflect.WithElemDims(new array<float64>[]{array<float64>([1D, 2D])}.slice(), 2)]), out var Ꮡn);
+    ref var n = ref heap<slice<slice<array<float64>>>>(GoReflect.WithElemDims(slice<slice<array<float64>>>([GoReflect.WithElemDims(new array<float64>[]{array<float64>([1D, 2D])}.slice(), 2)]), 2), out var Ꮡn);
     var (field, _) = reflect.TypeOf(new rec()).FieldByName("N");
     fmt.Println(AreEqual(reflect.TypeOf(Ꮡn.OrTypedNil(2L)).Elem(), reflect.TypeOf(n.OrTypedNil(2L))), AreEqual(field.Type, reflect.TypeOf(n.OrTypedNil(2L))), AreEqual(field.Type, reflect.TypeOf(ж<slice<slice<array<float64>>>>.NilBoxOfDims(2L)).Elem()));
-    fmt.Println(reflect.TypeOf((slice<slice<array<float64>>>([])).OrTypedNil(2L)).AssignableTo(field.Type), reflect.TypeOf(n.OrTypedNil(2L)).AssignableTo(reflect.TypeOf(Ꮡn.OrTypedNil(2L)).Elem()), field.Type);
+    fmt.Println(reflect.TypeOf(GoReflect.WithElemDims(slice<slice<array<float64>>>([]), 2)).AssignableTo(field.Type), reflect.TypeOf(n.OrTypedNil(2L)).AssignableTo(reflect.TypeOf(Ꮡn.OrTypedNil(2L)).Elem()), field.Type);
 
     var m = GoReflect.WithMapElemDims(new map<@string, slice<array<nint>>>{}, 3);
     var (entry, _) = reflect.TypeOf(new rec()).FieldByName("M");

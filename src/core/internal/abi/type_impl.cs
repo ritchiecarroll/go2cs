@@ -566,6 +566,7 @@ public static ж<Type> TypeOf(any a) {
                          : kind == GoReflect.Pointer ? GoReflect.PointeeChanCargo(a)
                          : null;
     dims ??= chanCargo?.ElemDims;
+    keyDims ??= chanCargo?.KeyDims;
     // A FUNC value's per-position channel directions, read off its target method's [GoSigChanDir].
     (GoChanDir[]? inDirs, GoChanDir[]? outDirs) = kind == GoReflect.Func ? GoReflect.FuncChanDirs(a) : (null, null);
     // A FUNC value's func-typed parameters' signatures, read off its target method's [GoParamSigDims] or [GoSigDims].

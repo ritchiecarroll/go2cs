@@ -128,7 +128,7 @@ var (
 )
 `
 
-func TestNilArrayPtrKeyDimsReachesTheFirstMapThroughPointers(t *testing.T) {
+func TestNilArrayPtrKeyDimsReachesTheFirstMap(t *testing.T) {
 	fset := token.NewFileSet()
 	file, err := parser.ParseFile(fset, "dims.go", nilArrayPtrKeyDimsFixture, 0)
 
@@ -155,8 +155,8 @@ func TestNilArrayPtrKeyDimsReachesTheFirstMapThroughPointers(t *testing.T) {
 		{"ptrMapKeyNested", []int64{2, 3}},
 		// No array in the key: nothing for the slot (the value's lengths ride the flat list).
 		{"ptrMapValueOnly", nil},
-		// A slice descriptor carries no key slot, so a map under it is out of reach.
-		{"ptrSliceMapKey", nil},
+		// A slice, array or channel hands the slot down to the map below it.
+		{"ptrSliceMapKey", []int64{2}},
 		// A key whose array is a struct field is off the key's own walk.
 		{"ptrMapKeyField", nil},
 		// A defined map is a go2cs-gen wrapper, not map<K, V>: not walked.

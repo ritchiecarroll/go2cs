@@ -133,14 +133,14 @@ func nilPointeeDims(t types.Type) []int64 {
 	}
 }
 
-// nilArrayPtrKeyDims is the KEY twin of nilArrayPtrDims: the Go array dimensions of the key of the map an
-// UNDEFINED pointer reaches through pointers alone, outermost first, or nil. golib's flat dims list follows a
-// map's VALUE (nilPointeeDims does not walk a key), so `(*map[[2]int32]bool)(nil)` and `(*map[[3]int32]bool)(nil)`
-// emitted the identical nil and reflect.TypeFor[map[[2]int32]bool]().Key().Len() refused. A pointer descriptor's
-// key cargo is the slot that reaches the map: abi.TypeOf fills it from the nil (ж<T>.NilBoxOfKeyDims) and Elem()
-// hands it down through pointers, and through nothing else. So a map reached through a slice, array, channel or
-// another map's value carries no key dims, and neither does a key whose arrays are not all on its own element
-// chain (a struct field, a func signature): both keep today's emission.
+// nilArrayPtrKeyDims is the KEY twin of nilArrayPtrDims: the Go array dimensions of the key of the first map an
+// UNDEFINED pointer's pointee reaches, outermost first, or nil. golib's flat dims list follows a map's VALUE
+// (nilPointeeDims does not walk a key), so `(*map[[2]int32]bool)(nil)` and `(*map[[3]int32]bool)(nil)`
+// emitted the identical nil and reflect.TypeFor[map[[2]int32]bool]().Key().Len() refused. A pointer, slice, array or
+// channel has no key of its own, so its descriptor's key slot holds that map's: abi.TypeOf fills it from the nil
+// (ж<T>.NilBoxOfKeyDims) and Elem() hands it down until the map consumes it, as it does for a slice or channel made
+// (chainMapKeyDims). A map in that map's VALUE is the second level the slot cannot hold, and a key's arrays off its own
+// element chain (a struct field, a func signature) have no place in it: both keep today's emission.
 func nilArrayPtrKeyDims(t types.Type) []int64 {
 	ptr, isPtr := types.Unalias(t).(*types.Pointer)
 
@@ -154,67 +154,29 @@ func nilArrayPtrKeyDims(t types.Type) []int64 {
 			ptr = e
 			continue
 		case *types.Map:
-			if !arrayChainFullyCarried(e.Key()) {
-				return nil
-			}
-
 			return nilPointeeDims(e.Key())
 		}
 
-		return nil
+		return chainMapKeyDims(ptr.Elem())
 	}
 
 	return nil
 }
 
-// arrayChainFullyCarried reports whether every unnamed array t holds lies on the element chain nilPointeeDims
-// walks, so its flat dims list describes all of them. The walk stops where nilPointeeDims stops; an unnamed
-// array beyond that point (a struct field, a func signature) is one the list cannot carry.
-func arrayChainFullyCarried(t types.Type) bool {
-	var seen map[*types.Named]bool
-
-	for {
-		t = types.Unalias(t)
-
-		if named, isNamed := t.(*types.Named); isNamed {
-			array, isArray := named.Underlying().(*types.Array)
-
-			if !isArray || seen[named] {
-				return true
-			}
-
-			if seen == nil {
-				seen = make(map[*types.Named]bool)
-			}
-
-			seen[named] = true
-			t = array.Elem()
-			continue
-		}
-
-		switch elem := t.(type) {
-		case *types.Array:
-			t = elem.Elem()
-		case *types.Slice:
-			t = elem.Elem()
-		case *types.Pointer:
-			t = elem.Elem()
-		case *types.Map:
-			if typeHoldsUnnamedArray(elem.Key(), 0) {
-				return false
-			}
-
-			t = elem.Elem()
-		case *types.Chan:
-			t = elem.Elem()
-		default:
-			return !typeHoldsUnnamedArray(t, 0)
-		}
+// chainMapKeyDims answers the array lengths of the key of the first map elem's chain of slices, arrays, channels and
+// pointers reaches, where that key reaches an UNNAMED array, else nil: the record a slice or channel made of such
+// elements carries (withSliceKeyDims, chanElemMapKeyDims).
+func chainMapKeyDims(elem types.Type) []int64 {
+	if key := elementChainMapKey(elem); key != nil && reachesUnnamedArray(key) {
+		return nilPointeeDims(key)
 	}
+
+	return nil
 }
 
-// pointeeHidesArrayDims reports whether a pointer of type t reaches, through pointers alone, a slice or map that holds
-// an unnamed array whose length no value shows: the slice or map may be nil or empty. An array behind the pointer
+// pointeeHidesArrayDims reports whether a pointer of type t reaches, through pointers alone, a slice, map or channel that
+// holds an unnamed array whose length no value shows, in an element or in the key of the first map on its element chain:
+// the container may be nil or empty. An array behind the pointer
 // (`*[4]int`) measures itself, and a named container or a named array carries its lengths on its own type.
 func pointeeHidesArrayDims(t types.Type) bool {
 	pointer, isPointer := types.Unalias(t).(*types.Pointer)
@@ -224,11 +186,9 @@ func pointeeHidesArrayDims(t types.Type) bool {
 		pointer, isPointer = t.(*types.Pointer)
 	}
 
-	switch container := t.(type) {
-	case *types.Slice:
-		return reachesUnnamedArray(container)
-	case *types.Map:
-		return reachesUnnamedArray(container) || reachesUnnamedArray(container.Key())
+	switch t.(type) {
+	case *types.Slice, *types.Map, *types.Chan:
+		return reachesUnnamedArray(t) || len(chainMapKeyDims(t)) > 0
 	}
 
 	return false

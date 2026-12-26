@@ -58,7 +58,7 @@ public static partial class GoReflect
 
     /// <summary>
     /// Whether <paramref name="type"/>, an unnamed slice, array, channel or pointer, reaches through its element chain
-    /// of unnamed slices, arrays, channels and pointers a map whose key is an unnamed array: the types whose
+    /// of unnamed slices, arrays, channels and pointers a map whose key is an unnamed array, or a pointer or channel that reaches one: the types whose
     /// descriptor carries key dims a field records (the converter's elementChainMapKey). A named type stops the
     /// walk, as it does there, since a named element answers its own key.
     /// </summary>
@@ -77,7 +77,7 @@ public static partial class GoReflect
                 Type[] arguments = current.GetGenericArguments();
 
                 if (definition == typeof(map<,>))
-                    return depth > 0 && arguments[0].IsGenericType && arguments[0].GetGenericTypeDefinition() == typeof(array<>);
+                    return depth > 0 && reachesArray(arguments[0], 0);
 
                 if (definition != typeof(slice<>) && definition != typeof(array<>) && definition != typeof(channel<>) && definition != typeof(ж<>))
                     return false;
@@ -113,6 +113,10 @@ public static partial class GoReflect
 
         if (!ElemChainReachesArrayKeyedMap(type))
             return null;
+
+        // A nil slice crossing into an interface carries its lengths on its interned box (NilContainerBoxOfDims).
+        if (nilContainerDims(box)?.Key is { } nilRecorded)
+            return nilRecorded;
 
         if (box is ISliceBacking { Backing: { } backing } && s_sliceKeyDims.TryGetValue(backing, out nint[]? recorded))
             return recorded;

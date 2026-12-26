@@ -216,7 +216,7 @@ is a golib slice-model capability rather than a per-GOOS hand-own (`src/core/gol
      landed
      in the copy. The native-backed arm that retires it: src/core/unsafe/unsafe.cs:2511
      (`A pointer that ALIASES a GENUINELY NATIVE address yields a NATIVE-BACKED slice over that`); the door:
-     src/core/golib/slice.cs:411 (`The single creation door for a native-backed slice`). -->
+     src/core/golib/slice.cs:419 (`The single creation door for a native-backed slice`). -->
 
 ## The CryptoAPI chain seam — when a native record must be READ as a struct and HANDED BACK as a pointer
 
@@ -3337,8 +3337,10 @@ Go reads `[2]uint8`, `Len` refused, and `%T` printed `[][?]uint8`.
 
 Limits:
 
-- **A nil container that reaches `any` through a type parameter** (`func f[T any](v T) any { return v }` with
-  `T` a `[][4]int32`) crosses through the type parameter's arm, which knows no lengths, and keeps the refusal.
+- **A nil container that reaches `any` through a type parameter** crosses through the type parameter's arm, which takes
+  the lengths from the function's array-dims companion where it has one (`(v).OrTypedNilOf<T, Tᴀ>()`;
+  [the section on the companion](generic-constraints.md#an-unnamed-array-type-argument-carries-its-length-through-an-array-dims-companion) lists which
+  functions do). In a method of a generic type, and for `fmt.Println(v)` in an exported function, it keeps the refusal.
 - **A nil container boxed with no conversion written in the program**, such as one built and boxed in C#, has no
   boundary to name it.
 
@@ -3393,17 +3395,17 @@ keeps its length. An array pointee keeps the plain box, because its own value sa
 
 Limits:
 
-- **A map under a slice, an array, a channel or another map's value** keeps the old answer
-  (`reflect.TypeFor[[]map[[2]int]bool]().Elem().Key()` refuses by name): those descriptors carry no key cargo,
-  and giving them one would make `TypeFor` and `TypeOf` of the same slice type two descriptors.
+- **A map under another map's value** keeps the old answer
+  (`reflect.TypeFor[map[string]map[[2]int]bool]().Elem().Key()` refuses by name): a descriptor has one slot for a key's
+  lengths, which the first map on the chain fills. A map under a slice, an array or a channel has it
+  (`reflect.TypeFor[[]map[[2]int]bool]()`), and a value of the slice type records it too, so the two are one type.
 - **A nil map behind a pointer the program made** has no store to record on, so the pointer carries the lengths
   where it enters `any`: `Ꮡm.OrTypedNilKeyDims([2L])` for the address of a nil map and `q.OrTypedNilKeyDims([2L])`
-  for a variable `q := new(map[[2]int]bool)`. The call written in place, `reflect.TypeOf(new(map[[2]int]bool))`,
-  is passed bare and refuses by name. A box `reflect.New` made carries the key's lengths itself, as above.
-- **A defined map type** (`type M map[[2]int32]bool`) carries no key lengths on its declaration, so
-  `reflect.TypeFor[*M]().Elem().Key()`, and even `reflect.TypeOf(M{}).Key()`, refuse by name.
+  for a variable `q := new(map[[2]int]bool)`, and the same for the call written in place,
+  `reflect.TypeOf(new(map[[2]int]bool))`. A box `reflect.New` made carries the key's lengths itself, as above.
 
-Guarded by: `ReflectArrayDimsCarriers` (output-compared with `go run`: TypeFor, a conversion, a declared nil, a
+Guarded by: `ReflectArrayLengthRoutes` (output-compared with `go run`: one type by every route to it, for maps under
+aliases, slices, arrays and channels), `ReflectArrayDimsCarriers` (output-compared with `go run`: TypeFor, a conversion, a declared nil, a
 nil and a live field, `TypeOf(&m)`, identity against `TypeOf(make(…))` and `MapOf`, and guard sections for a
 non-empty interface over an array, a defined pointer type `type P *[4]int` and pointers to arrays converted from
 `unsafe.Pointer`), the GolibTests `MapKeyDimsCarrierTests` (with the nil map behind an address and behind `new`), and the unit
@@ -3489,8 +3491,7 @@ runtime error: the length of [?]int is not known (the length of [?]int is not ca
 ```
 
 The array types reflection cannot measure are the ones nothing carries a length for:
-an array of a named array type named as a type argument (`reflect.TypeFor[[2]quad]()` for `type quad [4]int32`),
-a nil pointer no position stamps (above), a nil `*[N]E` converted
+a type parameter's type argument in a method of a generic type (`reflect.TypeFor[T]()` in a method of `Box[T]`), a nil pointer no position stamps (above), a nil `*[N]E` converted
 from an `unsafe.Pointer` or a number when `E` is an array or holds a reference (`(*[2]string)(p)`), the element
 of a nil slice of arrays taken from its value (`reflect.TypeOf(s).Elem()` for `var s [][4]int32`), and the pointee
 of a nil slice of array pointers (`var sp []*[4]int`) and the other shapes the section above lists. A type taken
@@ -5595,7 +5596,7 @@ exactly what the descriptor's **dims cargo** already carries for every declared 
 construction is the `(managed type, dims)` pair `abi.TypeOf` reaches from a live `[n]T` value. The hand-own
 `reflect/value_impl.cs` builds it, beside its sibling constructor `PointerTo`:
 
-<!-- source: src/core/reflect/value_impl.cs:4418-4440 -->
+<!-- source: src/core/reflect/value_impl.cs:4427-4449 -->
 ```csharp
 public static Type ArrayOf(nint length, Type elem) {
     if (length < 0) {
@@ -5736,7 +5737,7 @@ twice, in two contexts, the lift with the ordinal-least assembly-qualified name 
 result does not depend on load order; `==` between those two lifts already splits (the cross-context
 anonymous-lift identity split). Under trimming the index roots nothing: a lift the trimmer removed has no
 values and is not a candidate, so minting is the right answer for it.
-<!-- 2026-12-09, R-STRUCTOF-EQ (P4). src/core/reflect/value_impl.cs:4876 `SynthesizeStructType(synth, pkgpath, programStructOfShape)`;
+<!-- 2026-12-09, R-STRUCTOF-EQ (P4). src/core/reflect/value_impl.cs:4885 `SynthesizeStructType(synth, pkgpath, programStructOfShape)`;
      the resolver overload in src/core/golib/GoStructSynthesis.cs. Until this seat the list below opened with
      "1. Interning is StructOf-local": the lift and the minted type were different CLR types, so == was false
      where Go answers true, while AssignableTo, ConvertibleTo, Convert and assignment already behaved. -->

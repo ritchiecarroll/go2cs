@@ -128,7 +128,7 @@ func (v *Visitor) boxPointerIntoEmptyInterface(target types.Type, value ast.Expr
 	// into object (applyTypedNilTypeParamBox). An ERASED pointer-core type parameter is not one: it renders as its
 	// pointer's ж<T>, so it takes the pointer arm (applyTypedNilPointerBox, through paramPointerType).
 	if typeParam, ok := v.getType(value, false).(*types.TypeParam); ok && !v.typeIsErasedPointerCore(typeParam) {
-		return applyTypedNilTypeParamBox(typeParam, rendered)
+		return v.applyTypedNilTypeParamBox(typeParam, rendered)
 	}
 
 	return v.applyTypedNilPointerBox(value, rendered)
@@ -236,7 +236,7 @@ func (v *Visitor) applyTypedNilPointerBox(value ast.Expr, rendered string) strin
 		return v.applyTypedNilUnsafePointerBox(valueType, v.unsafePointerExprNeverRendersNull(value), rendered)
 	}
 
-	if typedNilContainerAccessorFor(valueType) != "" {
+	if v.containerBoxAccessor(valueType) != "" {
 		return v.applyTypedNilContainerBox(value, rendered)
 	}
 
@@ -274,19 +274,49 @@ func (v *Visitor) withPointerBoundaryAccessor(value ast.Expr, rendered string) s
 // accessor when its pointee is a slice or map that reaches an unnamed array, `Ꮡx.OrTypedNil(2L)`: x may hold
 // a nil, which names no length, and the static type written here is the last place that does
 // (`x := [][2]int(nil); json.Unmarshal(doc, &x)` decoded empty arrays). It covers whatever put the nil there, a
-// conversion, a parameter, a result, a field, an element. new(T) carries its lengths already (@newOfDims).
+// conversion, a parameter, a result, a field, an element. new(T) carries its element lengths already (@newOfDims) and
+// takes the accessor for a map key's.
+//
+// A pointer to a type parameter whose argument's array lengths travel in a companion takes them from it, whether the
+// pointer may be null or not: `reflect.TypeOf(&v).Elem()` for a `v T`. `(*T)(nil)` has taken them already.
 func (v *Visitor) pointerBoundaryAccessor(value ast.Expr) string {
 	valueType := v.getType(value, false)
+
+	if accessor := v.typeParamPointerAccessor(valueType); accessor != "" && !v.isTypedNilConversion(value) {
+		return accessor
+	}
 
 	if !v.pointerExprNeverRendersNull(value) {
 		return typedNilBoxAccessorFor(valueType)
 	}
 
-	if v.isAddressOf(value) && pointeeHidesArrayDims(valueType) {
+	if !pointeeHidesArrayDims(valueType) {
+		return ""
+	}
+
+	if v.isAddressOf(value) || len(nilArrayPtrKeyDims(valueType)) > 0 && !v.isTypedNilConversion(value) {
 		return typedNilBoxAccessorFor(valueType)
 	}
 
 	return ""
+}
+
+// typeParamPointerAccessor is the accessor of a pointer to a type parameter that has an array-dims companion, or to a type
+// built over one, or "".
+func (v *Visitor) typeParamPointerAccessor(t types.Type) string {
+	pointer, isPointer := types.Unalias(t).(*types.Pointer)
+
+	if !isPointer {
+		return ""
+	}
+
+	companion := v.arrayDimsCompanionThrough(pointer.Elem())
+
+	if companion == "" {
+		return ""
+	}
+
+	return fmt.Sprintf("OrTypedNilOfArg<%s, %s>()", v.getCSharpTypeName(pointer.Elem()), companion)
 }
 
 // isAddressOf reports whether a pointer expression is `&x`, or a conversion of one.
@@ -310,7 +340,14 @@ func (v *Visitor) isAddressOf(expr ast.Expr) bool {
 // value takes golib's OrTypedNilOf, which decides once per type argument (errors_test's testAsType[E compError]
 // boxed a nil *fs.PathError as Go's nil interface: `%T` read <nil> and `any(e) == nil` answered true). A type
 // parameter whose type set holds none of them (`[T ~int | ~string]`) passes through unchanged.
-func applyTypedNilTypeParamBox(typeParam *types.TypeParam, rendered string) string {
+//
+// A type parameter whose argument's array lengths travel in a companion names it, `(v).OrTypedNilOf<T, Tᴀ>()`: a nil
+// slice, map, pointer or channel says none of its own, and reflect.TypeOf(v) names what reflect.TypeFor[T]() does.
+func (v *Visitor) applyTypedNilTypeParamBox(typeParam *types.TypeParam, rendered string) string {
+	if companion := v.arrayDimsCompanionThrough(typeParam); companion != "" {
+		return fmt.Sprintf("(%s).%s", rendered, v.typedNilAccessorThrough(typeParam, companion))
+	}
+
 	if !typeParamCanHoldNilReference(typeParam) {
 		return rendered
 	}
@@ -385,7 +422,7 @@ func (v *Visitor) applyTypedNilPointerBoxToType(valueType types.Type, rendered s
 		return v.applyTypedNilUnsafePointerBox(valueType, false, rendered)
 	}
 
-	if accessor := typedNilContainerAccessorFor(valueType); accessor != "" {
+	if accessor := v.containerBoxAccessor(valueType); accessor != "" {
 		return parenthesizedOperand(rendered) + "." + accessor
 	}
 
@@ -394,6 +431,10 @@ func (v *Visitor) applyTypedNilPointerBoxToType(valueType types.Type, rendered s
 		// element deconstructed from a call result is exactly the shape that can be nil, and it is
 		// neither a literal nor a method group.
 		return v.applyTypedNilFuncBox(valueType, false, v.applyVariadicFuncBoxCast(valueType, rendered))
+	}
+
+	if accessor := v.typeParamPointerAccessor(valueType); accessor != "" {
+		return rendered + "." + accessor
 	}
 
 	return rendered + "." + typedNilBoxAccessorFor(valueType)
@@ -423,7 +464,7 @@ func (v *Visitor) spreadResultForParam(target types.Type, source types.Type, ren
 			}
 
 			if typeParam, ok := types.Unalias(source).(*types.TypeParam); ok {
-				return applyTypedNilTypeParamBox(typeParam, rendered)
+				return v.applyTypedNilTypeParamBox(typeParam, rendered)
 			}
 
 			return v.applyTypedNilPointerBoxToType(source, rendered)
@@ -566,7 +607,7 @@ func (v *Visitor) pointerExprNeverRendersNull(expr ast.Expr) bool {
 		// unsafe.Pointer, of a call result — stays conservative and takes the accessor.
 		if len(expr.Args) == 1 {
 			if isConversion, _ := v.isTypeConversion(expr); isConversion {
-				if tv, ok := v.info.Types[expr.Args[0]]; ok && tv.IsNil() && v.isPointerConversionTarget(expr.Fun) {
+				if v.isTypedNilConversion(expr) {
 					return true
 				}
 
@@ -576,6 +617,13 @@ func (v *Visitor) pointerExprNeverRendersNull(expr ast.Expr) bool {
 	}
 
 	return false
+}
+
+// isTypedNilConversion reports whether expr is `(*T)(nil)`.
+func (v *Visitor) isTypedNilConversion(expr ast.Expr) bool {
+	call, isCall := ast.Unparen(expr).(*ast.CallExpr)
+
+	return isCall && len(call.Args) == 1 && v.info.Types[call.Args[0]].IsNil() && v.isPointerConversionTarget(call.Fun)
 }
 
 // isPointerConversionTarget reports whether a conversion's Fun names a pointer type, unnamed (`*T`) or named
@@ -805,10 +853,9 @@ func (v *Visitor) funcExprNeverRendersNull(expr ast.Expr) bool {
 //
 // A NAMED slice or map type is left alone: it is a go2cs-gen wrapper, not slice<T> or map<K, V>, and its creation sites
 // record against the inner value it wraps. A side that reaches only a NAMED array needs nothing, since a named array
-// says its own length. A value of type-parameter type is not one of these, so a nil slice reaching `any` through a
-// type parameter keeps the [?] floor (KnownIssues).
+// says its own length. A value of type-parameter type is not one of these: applyTypedNilTypeParamBox boxes it.
 //
-// An unnamed CHANNEL type with a direction is the third container. chan T, <-chan T and chan<- T emit as one channel<T>
+// An unnamed CHANNEL type with a direction, or with an array on its element chain, is the third container. chan T, <-chan T and chan<- T emit as one channel<T>
 // whose value carries the direction, and a value nothing stored into carries none: an element of `make([]<-chan int, 2)`,
 // a map miss, a receive from a closed channel. A type assertion reads the direction (chanAssertDirections), so the box
 // takes it from the static type here, whatever produced the value: `AsRecvOnly()`, or the whole cargo when the element
@@ -820,12 +867,12 @@ func typedNilContainerAccessorFor(t types.Type) string {
 
 	switch container := types.Unalias(t).(type) {
 	case *types.Chan:
-		if len(chanDirChain(container)) == 0 {
-			return ""
-		}
-
 		if cargo := chanCargoExpr(container); cargo != "" {
 			return "WithCargo(" + cargo + ")"
+		}
+
+		if len(chanDirChain(container)) == 0 {
+			return ""
 		}
 
 		if container.Dir() == types.RecvOnly {
@@ -834,17 +881,13 @@ func typedNilContainerAccessorFor(t types.Type) string {
 
 		return "AsSendOnly()"
 	case *types.Slice:
-		if !reachesUnnamedArray(container.Elem()) {
-			return ""
+		var dims []int64
+
+		if reachesUnnamedArray(container.Elem()) {
+			dims = nilPointeeDims(container.Elem())
 		}
 
-		if dims := sliceElemArrayDims(container); len(dims) > 0 {
-			return "OrTypedNil(" + dimsLiteralArgs(dims) + ")"
-		}
-
-		// The array lies under a second container, `[][][2]int`. No creation site records its length and no element
-		// shows it, so a live value takes the accessor too, and golib records the length on its backing.
-		return "OrTypedNil(" + dimsLiteralArgs(nilPointeeDims(container.Elem())) + ")"
+		return typedNilAccessor(chainMapKeyDims(container.Elem()), dims)
 	case *types.Map:
 		var keyDims, dims []int64
 
@@ -856,19 +899,48 @@ func typedNilContainerAccessorFor(t types.Type) string {
 			dims = nilPointeeDims(container.Elem())
 		}
 
-		if len(keyDims) > 0 {
-			args := "[" + dimsLiteralArgs(keyDims) + "]"
+		return typedNilAccessor(keyDims, dims)
+	}
 
-			if len(dims) > 0 {
-				args += ", " + dimsLiteralArgs(dims)
-			}
+	return ""
+}
 
-			return "OrTypedNilKeyDims(" + args + ")"
+// containerBoxAccessor is typedNilContainerAccessorFor inside the function being emitted, where a slice, map or channel built
+// over a type parameter that has an array-dims companion takes its lengths from it, `s.OrTypedNilOf<slice<T>, golib.ᴀelem<Tᴀ>>()`.
+func (v *Visitor) containerBoxAccessor(t types.Type) string {
+	if accessor := typedNilContainerAccessorFor(t); accessor != "" {
+		return accessor
+	}
+
+	switch types.Unalias(t).(type) {
+	case *types.Slice, *types.Map, *types.Chan:
+		if companion := v.arrayDimsCompanionThrough(t); companion != "" {
+			return v.typedNilAccessorThrough(t, companion)
 		}
+	}
+
+	return ""
+}
+
+// typedNilAccessorThrough spells TypedNilTypeParamAccessor for t with the companion that names its array lengths.
+func (v *Visitor) typedNilAccessorThrough(t types.Type, companion string) string {
+	return fmt.Sprintf("%s<%s, %s>()", strings.TrimSuffix(TypedNilTypeParamAccessor, "()"), v.getCSharpTypeName(t), companion)
+}
+
+// typedNilAccessor spells the accessor of a nil slice or map with these key and element lengths, or "" for none.
+func typedNilAccessor(keyDims, dims []int64) string {
+	if len(keyDims) > 0 {
+		args := "[" + dimsLiteralArgs(keyDims) + "]"
 
 		if len(dims) > 0 {
-			return "OrTypedNil(" + dimsLiteralArgs(dims) + ")"
+			args += ", " + dimsLiteralArgs(dims)
 		}
+
+		return "OrTypedNilKeyDims(" + args + ")"
+	}
+
+	if len(dims) > 0 {
+		return "OrTypedNil(" + dimsLiteralArgs(dims) + ")"
 	}
 
 	return ""
@@ -882,30 +954,23 @@ func (v *Visitor) applyTypedNilContainerBox(value ast.Expr, rendered string) str
 		return rendered
 	}
 
-	accessor := typedNilContainerAccessorFor(v.getType(value, false))
+	accessor := v.containerBoxAccessor(v.getType(value, false))
 
 	// Applied once: a slot reached by two of the boundary's routes keeps the first application.
 	if accessor == "" || strings.HasSuffix(rendered, "."+accessor) {
 		return rendered
 	}
 
-	if v.containerExprNeverRendersNil(value) && !nestedSliceOfArrays(v.getType(value, false)) {
+	// A literal or a make of a type built over a type parameter records no length: the converter cannot write it there.
+	if v.containerExprNeverRendersNil(value) && typedNilContainerAccessorFor(v.getType(value, false)) != "" {
 		return rendered
 	}
 
 	return parenthesizedOperand(rendered) + "." + accessor
 }
 
-// nestedSliceOfArrays reports whether t is an unnamed slice whose array lies under a second container (`[][][2]int`):
-// the slices whose creation records no length.
-func nestedSliceOfArrays(t types.Type) bool {
-	slice, isSlice := types.Unalias(t).(*types.Slice)
-
-	return isSlice && reachesUnnamedArray(slice.Elem()) && len(sliceElemArrayDims(slice)) == 0
-}
-
 // containerExprNeverRendersNil reports whether a slice-, map- or channel-typed expression already carries its type: a
-// composite literal (even an empty one), a call of the built-in make, a directional channel type's nil conversion, or a
+// composite literal (even an empty one), a call of the built-in make, a nil conversion to a channel type with cargo, or a
 // slice expression over an array or a pointer to one (slicing a nil *[N]T panics before it can yield a nil slice).
 func (v *Visitor) containerExprNeverRendersNil(value ast.Expr) bool {
 	switch expr := ast.Unparen(value).(type) {
@@ -917,9 +982,11 @@ func (v *Visitor) containerExprNeverRendersNil(value ast.Expr) bool {
 			return isBuiltin
 		}
 
-		// A conversion of nil to a directional channel type renders golib's directional nil channel.
-		if isConversion, _ := v.isTypeConversion(expr); isConversion && len(expr.Args) == 1 && chanDirCargoName(v.getType(expr, false)) != "" {
-			return v.identIsUniverseNilExpr(ast.Unparen(expr.Args[0]))
+		// A conversion of nil to a channel type with a direction or an array length renders a nil channel that has it.
+		if isConversion, _ := v.isTypeConversion(expr); isConversion && len(expr.Args) == 1 {
+			channel, isChan := types.Unalias(v.getType(expr, false)).(*types.Chan)
+
+			return isChan && (chanDirCargoName(channel) != "" || chanCargoExpr(channel) != "") && v.identIsUniverseNilExpr(ast.Unparen(expr.Args[0]))
 		}
 	case *ast.SliceExpr:
 		operandType := v.getType(expr.X, false)

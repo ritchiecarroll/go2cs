@@ -555,12 +555,13 @@ internal static void addrFieldPtr<B>(ж<tholder<B>> h, nint v)
     q.Value = v;
 }
 
-internal static @string addrSliceElem<B>(slice<B> ss, nint v)
+internal static @string addrSliceElem<B, Bᴀ>(slice<B> ss, nint v)
     where B : /* ~[3]int */ IArray<nint>, new()
+    where Bᴀ : IGoArrayDims
 {
     var q = Ꮡ(ss, 1).at<nint>(2);
     q.Value = v;
-    return fmt.Sprint(ss);
+    return fmt.Sprint(ss.OrTypedNilOf<slice<B>, golib.ᴀelem<Bᴀ>>());
 }
 
 internal static @string addrFieldOfElem<B>(slice<tholder<B>> hs, nint v)
@@ -745,7 +746,7 @@ internal static partial void main() {
     fmt.Println("holder swap:", holderSwap(new tholder<array<nint>>(n: 1, row: array<nint>([1, 1, 1])), new tholder<array<nint>>(n: 2, row: array<nint>([2, 2, 2])), 24));
     fmt.Println("holder swap named:", holderSwap(new tholder<row3>(n: 1, row: new row3(new nint[]{1, 1, 1}.array())), new tholder<row3>(n: 2, row: new row3(new nint[]{2, 2, 2}.array())), 25));
     fmt.Println("box swap:", boxSwap(new tbox<array<nint>>(array<nint>([1, 2])), new tbox<array<nint>>(array<nint>([3, 4]))), boxSwap(new tbox<@string>("a"), new tbox<@string>("b")));
-    fmt.Println("addr slice elem:", addrSliceElem(GoReflect.WithElemDims(new array<nint>[]{new nint[]{}.array(3), new nint[]{}.array(3)}.slice(), 3), 19));
+    fmt.Println("addr slice elem:", addrSliceElem<array<nint>, ᴀ3>(GoReflect.WithElemDims(new array<nint>[]{new nint[]{}.array(3), new nint[]{}.array(3)}.slice(), 3), 19));
     fmt.Println("addr field of elem:", addrFieldOfElem(slice<tholder<array<nint>>>([new(row: array<nint>([0, 0, 0])), new(row: array<nint>([0, 0, 0]))]), 20));
 
     ah.at(arrs.Ꮡsh, 1).Ꮡmu.Lock();
