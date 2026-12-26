@@ -4806,28 +4806,6 @@ f := Wrap(func(n string) (Backend, error) {
      has a form for func() (B, error) and for func(A) (B, error), and writes A as declared; every other func gets the
      two-argument builtin.widen, which fits func() B. The programs: branch claude/r-probe-programs. -->
 
-## <a id="the-printed-type-of-an-anonymous-struct-can-leave-out-a-field-name"></a>The printed type of an anonymous struct can leave out a field name {#the-printed-type-of-an-anonymous-struct-can-leave-out-a-field-name}
-
-An anonymous struct has an ordinary field whose name is the name of its type. The struct's type prints without the field's
-name, as if the field were embedded:
-
-```go
-type Inner struct{ B int }
-
-v := struct{ Inner Inner }{Inner{2}}
-fmt.Printf("%T\n", v) // Go: struct { Inner main.Inner }; go2cs: struct { main.Inner }
-```
-
-The same happens with a pointer, `Inner *Inner`, and with a field of any named type, an interface among them. It is the text
-only: `%T`, `%#v`, the `String` method of the `reflect.Type`, and a panic's message that names the type. The field's `Name`
-and `Anonymous`, the JSON of the value, type assertions and comparisons are as in Go, and so is a struct type with a name.
-
-**Workaround.** Declare the struct type under a name of its own, or give the field another name.
-<!-- 2026-12-25 (R, COORD 20261225T160101Z and 161341Z; the cure is row J310, January). P1's find (154858Z). Six forms of an
-     anonymous struct compared with go run on windows/amd64, the packages of run 51720193366 with the generator of row 545, and
-     1.26.11.1: the same six texts are wrong in both; Name, Anonymous, Type, json.Marshal, json.Unmarshal and %+v are as in Go.
-     1.26.11.1 also took struct{ Inner Inner } for struct{ Inner } in a type assertion; that is right now. -->
-
 ## <a id="a-generic-function-with-the-constraint-error-does-not-take-a-pointer"></a>A generic function with the constraint `error` does not take a pointer {#a-generic-function-with-the-constraint-error-does-not-take-a-pointer}
 
 **Symptom.** A generic function whose constraint is the built-in `error`, `func show[T error](e T) string`, fails to
@@ -7583,6 +7561,35 @@ for a tuple type the program only names as a func type's result, so the call fou
      Native AOT both print go run's 7 lines (rc 0, executable 143,834,704 bytes, IlcCompile 1,161 s). MakeFunc's
      one-result return (`outs.Length == 1 ? marshalled[0]`, which never reaches packResultTuple) is byte-identical at
      e0a8cebaf5d, so the workaround holds on the older packages by that code identity, not by a run on them. -->
+
+## <a id="the-printed-type-of-an-anonymous-struct-can-leave-out-a-field-name"></a>With go2cs 1.26.12.1 or earlier, the printed type of an anonymous struct can leave out a field name {#the-printed-type-of-an-anonymous-struct-can-leave-out-a-field-name}
+
+An anonymous struct has an ordinary field whose name is the name of its type. The struct's type prints without the field's
+name, as if the field were embedded:
+
+```go
+type Inner struct{ B int }
+
+v := struct{ Inner Inner }{Inner{2}}
+fmt.Printf("%T\n", v) // Go: struct { Inner main.Inner }; go2cs 1.26.12.1: struct { main.Inner }
+```
+
+The same happens with a pointer, `Inner *Inner`, and with a field of any named type, an interface among them. It is the text
+only: `%T`, `%#v`, the `String` method of the `reflect.Type`, and a panic's message that names the type. The field's `Name`
+and `Anonymous`, the JSON of the value, type assertions and comparisons are as in Go, and so is a struct type with a name.
+
+The other way round, an embedded field prints a name that Go leaves out where the type is an instance of a generic type or
+an alias: `struct{ *Box[int] }` prints `struct { Box *main.Box[int] }`, and `struct{ byte }` prints `struct { byte uint8 }`.
+
+**Fix.** Build with the packages of a later release.
+
+**Workaround.** Declare the struct type under a name of its own, or give the field another name.
+<!-- 2026-12-25 (R, COORD 20261225T160101Z and 161341Z; the cure is row J310, January). P1's find (154858Z). Six forms of an
+     anonymous struct compared with go run on windows/amd64, the packages of run 51720193366 with the generator of row 545, and
+     1.26.11.1: the same six texts are wrong in both; Name, Anonymous, Type, json.Marshal, json.Unmarshal and %+v are as in Go.
+     1.26.11.1 also took struct{ Inner Inner } for struct{ Inner } in a type assertion; that is right now.
+     2026-12-26 (P1, claude/p1-jan-anon-struct-text, J310): 37 forms run beside go1.26.12 on linux/amd64, Debug: wrong in the
+     same places at a6dc9887b8 and with 1.26.11.1, all equal to Go with the cure. Guard: behavioral row AnonStructTypeText. -->
 
 ## <a id="with-the-go-126111-packages-or-earlier-under-native-aot-decoding-a-map-whose-values-are-structs-can-exit-2"></a>With the go.* 1.26.11.1 packages or earlier, under Native AOT, decoding a map whose values are structs can exit 2 {#with-the-go-126111-packages-or-earlier-under-native-aot-decoding-a-map-whose-values-are-structs-can-exit-2}
 

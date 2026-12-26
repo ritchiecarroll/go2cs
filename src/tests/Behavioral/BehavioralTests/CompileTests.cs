@@ -184,6 +184,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckAnonStructTypeArgVarDecl() => CheckTarget("AnonStructTypeArgVarDecl");
 
     [TestMethod]
+    public void CheckAnonStructTypeText() => CheckTarget("AnonStructTypeText");
+
+    [TestMethod]
     public void CheckAnonTypeInsideAssertion() => CheckTarget("AnonTypeInsideAssertion");
 
     [TestMethod]

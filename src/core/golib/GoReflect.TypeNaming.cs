@@ -497,12 +497,9 @@ public static partial class GoReflect
 
             string fieldType = GoTypeName(fields[i].Type, fields[i].ArrayDims);
 
-            // Go names an EMBEDDED field after its type's unqualified name, and prints only the
-            // type — so that coincidence is exactly how the embed is recognized here.
-            bool embedded = fields[i].Name.Length > 0 &&
-                            (fieldType == fields[i].Name || fieldType.EndsWith("." + fields[i].Name, StringComparison.Ordinal));
-
-            if (!embedded)
+            // An ordinary field may have the name of its type (`struct{ Inner Inner }`), and an embed's name may differ from
+            // the type's text (`struct{ byte }` prints uint8), so only the field's own mark tells the two apart.
+            if (!fields[i].Embedded)
                 builder.Append(fields[i].Name).Append(' ');
 
             builder.Append(fieldType);
