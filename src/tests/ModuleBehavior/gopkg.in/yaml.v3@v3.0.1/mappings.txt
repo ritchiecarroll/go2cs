@@ -1,0 +1,2 @@
+# module-path	nuget-id	status	source-repo	registered	contact
+gopkg.in/yaml.v3	nugetgo.gopkg.in.yaml.v3	community	https://github.com/ritchiecarroll/gopkg-yaml-v3-cs	2026-12-26	ritchiecarroll
