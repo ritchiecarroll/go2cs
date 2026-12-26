@@ -4632,6 +4632,31 @@ generic type holds a value of the parameter.
 <!-- 2026-12-24 (COORD, row 519, on C3's 2025c3bcd4): exprIsTypeConstraint; TestAnArrayAloneInAConstraintIsNoTerm. The second
      reader's ZzN15: `s := set[K]{n: 1}; return s.last` printed [] for Go's [0 0 0 0], where the program did not build before. -->
 
+## <a id="case-nil-over-a-slice-type-parameter-takes-an-empty-slice"></a>`case nil:` over a slice type parameter takes an empty slice {#case-nil-over-a-slice-type-parameter-takes-an-empty-slice}
+
+**Symptom.** In a generic function over a slice type, a `switch` on the value with a `case nil:` takes that case for an empty
+slice that is not nil, and nothing reports it:
+
+```go
+func kind[S ~[]int](s S) string {
+	switch s {
+	case nil:
+		return "nil"
+	}
+	return "value"
+}
+
+fmt.Println(kind([]int{})) // Go: value; the converted program: nil
+```
+
+A map, a channel and a pointer are right, and so is a `switch` outside generic code. 1.26.11.1 is wrong in the same way.
+
+**Cause.** The label is compared through the function that compares values, for which two slices without elements are equal.
+
+**Workaround.** Write `if s == nil`.
+<!-- 2026-12-26 (C1): run beside go run at 1.26.12 on linux/amd64 with 1.26.12.1-ci.51875726870 and with the published 1.26.11.1.
+     The cure is on claude/c1-i78-mixed-nil-compare. -->
+
 ## <a id="a-nil-compare-on-a-type-parameter-of-mixed-nilable-kinds-does-not-compile"></a>A nil compare on a type parameter of mixed nilable kinds does not compile {#a-nil-compare-on-a-type-parameter-of-mixed-nilable-kinds-does-not-compile}
 
 **Symptom.** A converted package fails to build with CS8761 (`Operator '==' cannot be applied to 'default' and
