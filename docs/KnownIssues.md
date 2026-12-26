@@ -2517,6 +2517,20 @@ receiver, such as `f := m.Tag`, does not build either (CS1061).
      nuget-1.26.11.1 beside go1.26.12, the workarounds and the forms that build too. Found by the generator of embeds over
      three packages: 43 of its 48 selectors that do not build are of this kind. For the release after 1.26.12.1. -->
 
+## <a id="the-address-of-a-field-named-like-its-structs-type-parameter-has-no-place"></a>The address of a field named like its struct's type parameter has no place in the struct {#the-address-of-a-field-named-like-its-structs-type-parameter-has-no-place}
+
+**Symptom.** With `type Own[T any] struct { n int; T T }` and `type Out struct{ Own[string] }`, `&u.T == &u.Own.T` is false where
+Go answers true, a map keyed by one of the pointers does not find the other, and
+`uintptr(unsafe.Pointer(&o.T)) - uintptr(unsafe.Pointer(&o))` is a large number where Go has 8. Nothing reports it. Reading and
+writing through the pointer is right. go2cs 1.26.11.1 does not build such a struct.
+
+**Cause.** The field is `ΔT` in C#, because a C# type cannot have a member with the name of its type parameter. go2cs looks
+for the field's place under that name and not under Go's.
+
+**Workaround.** Give the field or the type parameter another name.
+<!-- 2026-12-26 (C1, J393): run beside go run at 1.26.12 on linux/amd64 with 1.26.12.1-ci.51875726870; CS0102 with the published
+     1.26.11.1. The cure is on claude/c1-i82-promoted-field-type-parameter. -->
+
 ## <a id="a-generic-struct-that-promotes-a-field-named-like-its-type-parameter"></a>A generic struct that promotes a field named like its type parameter does not build {#a-generic-struct-that-promotes-a-field-named-like-its-type-parameter}
 
 **Symptom.** `type Text struct{ T string }` and `type Pair[T any] struct { Held T; Text }`: the converted project does not
