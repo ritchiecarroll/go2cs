@@ -1546,6 +1546,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckGeneratedSuffixGoFile() => CheckTarget("GeneratedSuffixGoFile");
 
     [TestMethod]
+    public void CheckGenericAliasConversion() => CheckTarget("GenericAliasConversion");
+
+    [TestMethod]
     public void CheckGenericArrayConstraint() => CheckTarget("GenericArrayConstraint");
 
     [TestMethod]

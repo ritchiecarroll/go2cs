@@ -1654,6 +1654,17 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 					}
 				}
 			}
+
+			// An ALIAS of []rune (`type R = []rune`, `R("héj")`) has no wrapper, but a literal's `u8` span converts to
+			// slice<byte> and not to slice<rune>, and no string converts to a slice of a DEFINED element type.
+			if sliceType, ok := types.Unalias(v.info.TypeOf(callExpr)).(*types.Slice); ok && isByteOrRuneSlice(sliceType) {
+				_, elemDefined := sliceElemIsDefined(sliceType)
+				runeLiteral := types.Identical(sliceType.Elem(), types.Typ[types.Rune]) && strings.HasSuffix(strings.TrimRight(expr, ")"), "u8")
+
+				if argType := v.info.TypeOf(arg); argType != nil && isStringTyped(argType) && (elemDefined || runeLiteral) {
+					return v.stringToByteSliceConversion(sliceType, arg, expr)
+				}
+			}
 		}
 
 		// A conversion to a MANUALLY-converted type (see manualTypeOperations.go) from an
@@ -7178,6 +7189,16 @@ func (v *Visitor) isNoEscapeIdentityCall(call *ast.CallExpr) bool {
 	return ok1 && ok2 && pIn.Kind() == types.UnsafePointer && pOut.Kind() == types.UnsafePointer
 }
 
+// isUninstantiatedGeneric reports whether t is a generic defined type or a generic alias as it is declared, without type arguments.
+func isUninstantiatedGeneric(t types.Type) bool {
+	generic, ok := t.(interface {
+		TypeParams() *types.TypeParamList
+		TypeArgs() *types.TypeList
+	})
+
+	return ok && generic.TypeParams().Len() > 0 && generic.TypeArgs().Len() == 0
+}
+
 func (v *Visitor) isTypeConversion(callExpr *ast.CallExpr) (bool, string) {
 	// Get the object associated with the function being called
 	var obj types.Object
@@ -7421,8 +7442,9 @@ func (v *Visitor) isTypeConversion(callExpr *ast.CallExpr) (bool, string) {
 	// instantiated target is the type of the Fun expression itself. Gated to exactly the
 	// uninstantiated-generic case: for a POINTER conversion the Fun type is the full `*T`
 	// (the `*` is re-applied via isPointer below — overriding would double it, ж<ж<T>>),
-	// and a non-generic target needs no override.
-	if named, ok := targetType.(*types.Named); ok && !isPointer && named.TypeParams().Len() > 0 && named.TypeArgs() == nil {
+	// and a non-generic target needs no override. A generic ALIAS (`type Keyed[K comparable] = map[K]string`,
+	// `Keyed[int](nil)`) resolves to its declaration in the same way.
+	if !isPointer && isUninstantiatedGeneric(targetType) {
 		if tv, ok := v.info.Types[callExpr.Fun]; ok && tv.IsType() && tv.Type != nil {
 			targetType = tv.Type
 		}

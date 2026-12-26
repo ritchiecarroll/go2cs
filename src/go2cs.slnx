@@ -1139,6 +1139,8 @@
     <Project Path="tests/Behavioral/FuncValueMethodClash/FuncValueMethodClash.csproj" />
     <Project Path="tests/Behavioral/FuncVsMethodOverload/FuncVsMethodOverload.csproj" />
     <Project Path="tests/Behavioral/FuncWordShapes/FuncWordShapes.csproj" />
+    <Project Path="tests/Behavioral/GenericAliasConversion/GenericAliasConversion.csproj" />
+    <Project Path="tests/Behavioral/GenericAliasConversion/lib/GenericAliasConversion.lib.csproj" />
     <Project Path="tests/Behavioral/GenericArrayConstraint/GenericArrayConstraint.csproj" />
     <Project Path="tests/Behavioral/GenericAtomicPointerField/GenericAtomicPointerField.csproj" />
     <Project Path="tests/Behavioral/GenericBodyArrayCopies/GenericBodyArrayCopies.csproj" />
