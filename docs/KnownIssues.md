@@ -6140,18 +6140,23 @@ it on the slot, as in Go. In 1.26.11.1 and earlier these two do the same as the 
 
 **Symptom.** A function value of a generic function instantiated with a type argument that mentions an anonymous
 struct, such as `lib.Pick[*item, struct{ A int }]`, is two functions in the converted program, where Go has one, when
-it is taken in two packages, or in two functions that each infer the struct from a variable of their own:
-`reflect.ValueOf(f).Pointer()` differs between the two, and a map keyed by that pointer holds two entries. Within one
-function every value of it is one function, as in Go. So are the values taken in two functions of one package that
-write the struct in the type argument (`id[struct{ C int }]`) or pass a literal of it (`apply(id, struct{ D int }{})`).
-Calling it gives Go's result everywhere.
+it is taken in two packages that do not import each other, or in two functions that each infer the struct from a variable of
+their own: `reflect.ValueOf(f).Pointer()` differs between the two, and a map keyed by that pointer holds two entries. Within one
+function every value of it is one function, as in Go. So are the values taken in two functions of one package, or in a package
+and one that it imports, that write the struct in the type argument (`id[struct{ C int }]`). In one package, passing a literal
+(`apply(id, struct{ D int }{})`) counts as writing it. Calling the function gives Go's result everywhere.
 
-**Cause.** go2cs declares an anonymous struct as a C# type in each package that spells it, and in each function that
-declares a variable of it, so the two values instantiate the function with two different C# types. The conversion warns
+**Cause.** go2cs declares an anonymous struct as a C# type in the first package that spells it, for that package and those that
+import it, and once more in each function that declares a variable of it, so the two values instantiate the function with two
+different C# types. The conversion warns
 at each such function value (`GO2CS2028`, new in go2cs 1.26.12.1), written or inferred, because it cannot see how
 another package takes it; a call is not warned.
 
 **Workaround.** Give the struct a name (`type pair struct{ A int }`) and use the name in both packages.
+<!-- 2026-12-26 (P1, claude/p1-i41-shared-unnamed-types): two packages of which one imports the other share the struct's C# type
+     (unnamedTypeHomes.go). Run on linux/amd64 beside go run: written type arguments in a package and its importer are one function,
+     in two packages without an import two; three functions of one package, two that infer it from a variable and one that writes it,
+     are three. -->
 <!-- 2026-12-18 (C1, NOTE 2 identity fold, COORD 20261218T045300Z): Go 1.26.12 reads lib.One[T] taken in two
      packages as one PC, measured in row ConstraintFuncValue for a named argument. The warning is
      warnFuncValueIdentityAcrossPackages (nonSelfConstraintProxyFuncValue.go), pinned by

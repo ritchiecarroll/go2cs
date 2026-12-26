@@ -53,19 +53,12 @@ func main() {
 	}
 }
 
-// Two structs with the same text are different Go types when a field is unexported, and an internal lift cannot be
-// named from another assembly: in both cases the importer keeps its own lift.
-func TestImportedAnonStructLiftIsNotReusedWhenNotIdenticalOrNotPublic(t *testing.T) {
-	cases := map[string]string{
-		"unexported field": `package lib
+// A struct that lib writes only for itself is shared too: its lift is public, and an importer that writes the same struct
+// names it.
+func TestImportedAnonStructLiftOfUnexportedUseIsReused(t *testing.T) {
+	isolateConverterPathGlobals(t)
 
-type pair = struct {
-	n int64
-}
-
-func Seek(p pair) int64 { return p.n }
-`,
-		"internal lift": `package lib
+	lib := `package lib
 
 type pair = struct {
 	N int64
@@ -74,17 +67,44 @@ type pair = struct {
 func seek(p pair) int64 { return p.N }
 
 var Seek = func(n int64) int64 { return seek(pair{N: n}) }
-`,
+`
+	emitted := convertModuleMainWithLib(t, "lib", lib, pairAliasMain("N"))
+
+	if !strings.Contains(emitted, "global using pair = go.example.com.app.lib_package.pairᴛ1;") {
+		t.Errorf("the alias does not name lib's lift:\n%s", emitted)
 	}
 
-	appField := map[string]string{"unexported field": "n", "internal lift": "N"}
+	if strings.Contains(emitted, "struct pairᴛ1") {
+		t.Errorf("main declares a second struct:\n%s", emitted)
+	}
+}
 
-	for name, lib := range cases {
-		t.Run(name, func(t *testing.T) {
-			isolateConverterPathGlobals(t)
+// Two structs with the same text are different Go types when a field is unexported, so the importer keeps its own lift.
+func TestImportedAnonStructLiftIsNotReusedWhenNotIdentical(t *testing.T) {
+	isolateConverterPathGlobals(t)
 
-			field := appField[name]
-			app := `package main
+	lib := `package lib
+
+type pair = struct {
+	n int64
+}
+
+func Seek(p pair) int64 { return p.n }
+`
+	emitted := convertModuleMainWithLib(t, "lib", lib, pairAliasMain("n"))
+
+	if strings.Contains(emitted, "lib_package.pairᴛ1") {
+		t.Errorf("main names lib's lift:\n%s", emitted)
+	}
+
+	if !strings.Contains(emitted, "struct pairᴛ1") {
+		t.Errorf("main does not declare its own lift:\n%s", emitted)
+	}
+}
+
+// pairAliasMain is a program that imports lib and declares an alias of a struct with the one field.
+func pairAliasMain(field string) string {
+	return `package main
 
 import (
 	"fmt"
@@ -101,15 +121,4 @@ func main() {
 	fmt.Println(p, lib.Seek)
 }
 `
-			emitted := convertModuleMainWithLib(t, "lib", lib, app)
-
-			if strings.Contains(emitted, "lib_package.pairᴛ1") {
-				t.Errorf("main names lib's lift:\n%s", emitted)
-			}
-
-			if !strings.Contains(emitted, "struct pairᴛ1") {
-				t.Errorf("main does not declare its own lift:\n%s", emitted)
-			}
-		})
-	}
 }

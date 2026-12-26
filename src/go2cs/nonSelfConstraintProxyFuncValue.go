@@ -367,9 +367,9 @@ func calleeFuncIdent(fun ast.Expr) *ast.Ident {
 var funcValueIdentityWarned sync.Map
 
 // warnFuncValueIdentityAcrossPackages warns (GO2CS2028) at a func value whose type argument mentions an anonymous
-// struct, key naming the instantiation. Each function lifts such a struct to a C# type of its own, so the value taken in
-// two functions, in one package or two, is two functions, where Go reads one. Within one function the identity holds. The cure, one lifted type
-// shared across packages, is queued (KnownIssues).
+// struct, key naming the instantiation. Each function that holds such a struct in a variable lifts it to a C# type of its
+// own, and two packages share a lift only where one imports the other (unnamedTypeHomes.go), so the value taken in two
+// functions can be two functions, where Go reads one. Within one function the identity holds (KnownIssues).
 func (v *Visitor) warnFuncValueIdentityAcrossPackages(funIdent *ast.Ident, key string) {
 	position := v.fset.Position(funIdent.Pos()).String()
 
@@ -377,7 +377,7 @@ func (v *Visitor) warnFuncValueIdentityAcrossPackages(funIdent *ast.Ident, key s
 		reportWarningDiagnostic(position, diagnosticFuncValueIdentityAnonymousStruct, fmt.Sprintf(
 			"the func value %s has a type argument that mentions an anonymous struct: within one function every value "+
 				"of it is one function, as in Go, but func-value identity across functions is not preserved for this type "+
-				"argument (each function declares its own C# type for the struct, so the values' reflect Pointer "+
+				"argument (a function can declare its own C# type for the struct, so the values' reflect Pointer "+
 				"and a map keyed by it see two functions); give the struct a name to keep one identity", key))
 	}
 }
