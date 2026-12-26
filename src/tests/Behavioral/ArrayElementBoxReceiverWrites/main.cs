@@ -357,7 +357,7 @@ internal static nint assignLit<A, B, Aᴀ>(nint v)
 {
     ref var a = ref heap(GoArrayZero.Of<A, Aᴀ>(), out var Ꮡa);
     var p = Ꮡa.at<B>(1).at<nint>(2);
-    global::go.golib.GoValueAssign.CopyInto(ref a[1], new B{});
+    global::go.golib.GoValueAssign.CopyInto(ref a[1], builtin.ArrayToType<B, nint>(new nint[]{}.array(3)));
     p.Value = v;
     return a[1][2];
 }
