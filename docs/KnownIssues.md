@@ -5004,6 +5004,40 @@ Tracked in [#115](https://github.com/ritchiecarroll/go2cs/issues/115).
      standard library on five targets with tests, nor in the nine nugetgo modules, otel, logrus or testify. Pin:
      TestChanTypeParamSelectAndConversionPinned. M:N: IChannel<T> has no Receiveꞏtwin or Sendꞏtwin. -->
 
+## <a id="a-constant-expression-inside-complex-can-differ-from-go"></a>A constant expression inside `complex(...)` can have a slightly different value from Go {#a-constant-expression-inside-complex-can-differ-from-go}
+
+**Symptom.** Where the parts of a call of `complex` are written as constant expressions, a part can come out other than in Go.
+The program builds and says nothing:
+
+```go
+var z complex128 = complex(0.1+0.2, 1-.999)
+fmt.Println(z) // Go (0.3+0.001i), C# (0.30000000000000004+0.0010000000000000009i)
+var s complex64 = complex(0.1*8*0.3, 0)
+fmt.Printf("%x\n", math.Float32bits(real(s))) // Go 3e75c28f, C# 3e75c290
+
+var b complex128 = complex(0.1*(6&^2), 0.1*(6|1))
+fmt.Println(b) // Go (0.4+0.7i), C# (0.4000000059604645+0.699999988079071i)
+var w complex128 = complex((1<<24+1)<<0, (1<<24+1)<<0)
+fmt.Println(real(w) == 16777217) // Go true, C# false
+
+var n complex128 = complex(0.0*-(1<<3), 0.0*-8)
+fmt.Println(n) // Go (0+0i), C# (-0-0i)
+```
+
+A part that is one number, a named constant or a variable is right, and so is a call of `complex` in a `const` declaration.
+
+**Cause.** Go evaluates a constant expression exactly and rounds the result once. go2cs writes each part as it stands, so C#
+computes it step by step and rounds at every step. With a bit operation in a part, or a shifted whole number in both, C# also takes
+the `complex64` form of `complex`, and a `complex128` then holds `float32` values. Go's constants have no negative zero.
+
+**Workaround.** Give the parts names, `const re, im = 0.1 + 0.2, 1 - .999`, and write `complex(re, im)`, or declare the whole
+value as a constant.
+
+<!-- 2026-12-26 (R, J409, COORD 20261226T233512Z; found by the A reviewer of issue 52). Run on windows/amd64 with the converter and
+     library of 41428c7ddc (1.26.12.1) beside go1.26.12: the values above, and the workaround for each of the five equals
+     Go. Old: not a change of 1.26.12.1. literalFloatConstFold.go folds a scalar constant expression whose C# steps miss
+     Go's value; the arguments of complex do not reach it. -->
+
 ## <a id="a-constant-meeting-a-complex-type-parameter-is-not-converted"></a>A constant meeting a complex type parameter that also lists another type is refused {#a-constant-meeting-a-complex-type-parameter-is-not-converted}
 
 **Symptom.** A generic function's constraint admits a complex type and also lists a type that is not numeric, which
