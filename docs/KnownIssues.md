@@ -7706,9 +7706,9 @@ for a tuple type the program only names as a func type's result, so the call fou
 ## <a id="blank-array-field-prints-empty"></a>With go2cs 1.26.12.1 or earlier, a blank field that holds an array prints empty in a `var` declaration {#blank-array-field-prints-empty}
 
 **Symptom.** `var x T` for `type T struct{ a int; _ [2]int }` prints `{0 []}` where Go prints `{0 [0 0]}`, when every
-field of `T` that holds an array is blank. An element of a `[]T` that `make` made, a value read from a map that has no such
-key and a named result print the same. `reflect.DeepEqual(x, T{})` is false, where Go's is true. `T{}`, `new(T)` and a
-literal with fields print as in Go, and `==` leaves the field out.
+field of `T` that holds an array is blank. A named result of type `T` prints the same, and so does a field of type `T` in
+another struct, `struct{ p T }{}`; `reflect` gives that array the length 0. `T{}`, `new(T)`, an element of a slice, an array or a
+map and a literal with fields print as in Go, and `==` and `reflect.DeepEqual` answer as in Go.
 
 **Fix.** Build with the packages of a later release.
 
