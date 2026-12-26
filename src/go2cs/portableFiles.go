@@ -56,12 +56,11 @@ const portableGoarch = "go2cs_portable"
 
 // portableSelection is one package's portable file set.
 type portableSelection struct {
-	pkgPath   string
-	dir       string
-	goVersion string   // the module's go line, which decides loop variables, ranges and generics
-	files     []string // every selected file, absolute, in name order
-	imports   []string // what those files import beyond the target's own files, for the load
-	stubs     []string // the functions that would have been stubs
+	pkgPath string
+	dir     string
+	files   []string // every selected file, absolute, in name order
+	imports []string // what those files import beyond the target's own files, for the load
+	stubs   []string // the functions that would have been stubs
 }
 
 // portableBuildContext is the go/build context portable files are selected with: asmBuildContext's, for no processor.
@@ -469,115 +468,44 @@ func (m *ModuleConverter) selectModulePortableFiles(modulePath string, members [
 		return nil
 	}
 
-	changed := map[string]*portableSelection{}
-	checked := map[string]*packages.Package{}
 	refusals := map[string]string{}
+	changed, checked, err := m.checkPortableFiles(modulePath, members, stubs, closure, refusals)
 
-	// The packages with no portable file at all: they may only go, so nothing that converts may import them.
-	var gone []string
+	// One package that does not pass leaves the rest of the module as it is, but for the packages that keep stubs.
+	for err == nil && len(refusals) > 0 {
+		var withStubs []*packages.Package
 
-	// A package only the portable files import is a member too, and may have portable files of its own.
-	for queue := members; len(queue) > 0; {
-		candidates := map[string]*portableSelection{}
-		patterns := []string{}
-
-		for _, pkg := range queue {
-			selection := portableSelectionOf(pkg, m.options)
-
-			if selection == nil {
-				if stubs[pkg.PkgPath] != nil {
-					refusals[pkg.PkgPath] = "the package has no other files"
-				}
-
-				continue
+		for _, pkg := range members {
+			if stubs[pkg.PkgPath] != nil && refusals[pkg.PkgPath] == "" {
+				withStubs = append(withStubs, pkg)
 			}
-
-			if len(selection.files) == 0 {
-				gone = append(gone, pkg.PkgPath)
-				continue
-			}
-
-			selection.stubs = stubs[pkg.PkgPath]
-			candidates[pkg.PkgPath] = selection
-			patterns = append(append(patterns, pkg.PkgPath), selection.imports...)
 		}
 
-		queue = nil
+		again := map[string]string{}
 
-		if len(candidates) == 0 {
+		if changed, checked, err = m.checkPortableFiles(modulePath, withStubs, stubs, closure, again); len(again) == 0 {
 			break
 		}
 
-		loaded, err := m.loadPortablePackages(patterns)
-
-		if err != nil {
-			return err
-		}
-
-		for _, pkgPath := range slices.Sorted(maps.Keys(candidates)) {
-			if pkg := loaded[pkgPath]; pkg == nil {
-				refusals[pkgPath] = "it does not load"
-			} else if refusal := portableRefusal(pkg, candidates[pkgPath], loaded, m.options); refusal != "" {
-				refusals[pkgPath] = refusal
-			} else {
-				changed[pkgPath], checked[pkgPath] = candidates[pkgPath], pkg
-			}
-		}
-
-		// Only the packages an accepted selection imports join.
-		for _, pkgPath := range slices.Sorted(maps.Keys(candidates)) {
-			if changed[pkgPath] == nil {
-				continue
-			}
-
-			for _, imported := range candidates[pkgPath].imports {
-				var join func(pkg *packages.Package)
-
-				join = func(pkg *packages.Package) {
-					if pkg == nil || closure[pkg.PkgPath] != nil {
-						return
-					}
-
-					closure[pkg.PkgPath] = pkg
-
-					if pkg.Module != nil && pkg.Module.Path == modulePath && len(pkg.GoFiles) > 0 {
-						queue = append(queue, pkg)
-					}
-
-					for _, next := range pkg.Imports {
-						join(next)
-					}
-				}
-
-				join(loaded[imported])
-			}
-		}
+		maps.Copy(refusals, again)
 	}
 
-	if len(gone) > 0 {
-		reached := m.reachedPackages(closure, changed)
-
-		for _, pkgPath := range gone {
-			if reached[pkgPath] {
-				refusals[pkgPath] = "the package has no file for a processor without assembly"
-			}
-		}
+	if err != nil {
+		return err
 	}
 
 	for _, pkgPath := range slices.Sorted(maps.Keys(refusals)) {
 		fmt.Printf("Module %s: %s keeps the target's own files: %s\n", modulePath, pkgPath, refusals[pkgPath])
 	}
 
-	if len(refusals) > 0 {
-		for pkgPath := range changed {
-			if len(stubs[pkgPath]) == 0 {
-				delete(changed, pkgPath)
-			}
-		}
-	}
-
 	if len(changed) == 0 {
 		return nil
+	}
+
+	for pkgPath, pkg := range checked {
+		if closure[pkgPath] == nil {
+			closure[pkgPath] = pkg
+		}
 	}
 
 	if m.options.portableFiles == nil {
@@ -604,6 +532,124 @@ func (m *ModuleConverter) selectModulePortableFiles(modulePath string, members [
 
 	fmt.Printf("Module %s: its portable Go files convert in place of its assembly: %s\n", modulePath, strings.Join(replaced, "; "))
 	return nil
+}
+
+// checkPortableFiles loads the candidates of one module from their portable files, together, and says in refusals which do
+// not pass and why. Without a refusal it answers the selections, and the loaded packages the closure needs for them.
+func (m *ModuleConverter) checkPortableFiles(modulePath string, candidates []*packages.Package, stubs map[string][]string, closure map[string]*packages.Package, refusals map[string]string) (map[string]*portableSelection, map[string]*packages.Package, error) {
+	selections := map[string]*portableSelection{}
+
+	// The packages with no portable file at all: they may only go, so nothing that converts may import them.
+	var gone []string
+	var roots []*packages.Package
+	var loaded map[string]*packages.Package
+	examined := map[string]bool{}
+
+	// A package only the portable files import is a member too, and may have portable files of its own.
+	for queue := candidates; len(queue) > 0; {
+		for _, pkg := range queue {
+			examined[pkg.PkgPath] = true
+
+			if selection := portableSelectionOf(pkg, m.options); selection == nil {
+				if stubs[pkg.PkgPath] != nil {
+					refusals[pkg.PkgPath] = "the package has no other files"
+				}
+			} else if len(selection.files) == 0 {
+				gone = append(gone, pkg.PkgPath)
+			} else {
+				selection.stubs = stubs[pkg.PkgPath]
+				selections[pkg.PkgPath] = selection
+			}
+		}
+
+		queue = nil
+
+		if len(selections) == 0 {
+			break
+		}
+
+		patterns := map[string]bool{}
+
+		for pkgPath, selection := range selections {
+			patterns[pkgPath] = true
+
+			for _, imported := range selection.imports {
+				patterns[imported] = true
+			}
+		}
+
+		var err error
+
+		if roots, err = m.loadPortablePackages(slices.Sorted(maps.Keys(patterns))); err != nil {
+			return nil, nil, err
+		}
+
+		loaded = packagesByPath(roots)
+
+		for _, pkgPath := range slices.Sorted(maps.Keys(loaded)) {
+			pkg := loaded[pkgPath]
+
+			if !examined[pkgPath] && closure[pkgPath] == nil && pkg.Module != nil && pkg.Module.Path == modulePath && len(pkg.GoFiles) > 0 {
+				queue = append(queue, pkg)
+			}
+		}
+	}
+
+	targets := map[string]*types.Package{}
+
+	for pkgPath, selection := range selections {
+		pkg := loaded[pkgPath]
+
+		if pkg == nil || len(pkg.Errors) > 0 || pkg.Types == nil {
+			refusals[pkgPath] = "the target's own files do not type-check"
+			continue
+		}
+
+		targets[pkgPath] = pkg.Types
+
+		for _, imported := range selection.imports {
+			if found := loaded[imported]; found == nil || found.Types == nil || len(found.Errors) > 0 {
+				refusals[pkgPath] = fmt.Sprintf("%s does not load", imported)
+			}
+		}
+	}
+
+	failures := applyPortableFiles(roots, selections)
+
+	for _, pkgPath := range slices.Sorted(maps.Keys(selections)) {
+		if refusals[pkgPath] != "" {
+			continue
+		}
+
+		if err := failures[pkgPath]; err != nil {
+			refusals[pkgPath] = err.Error()
+		} else if refusal := portableRefusal(targets[pkgPath], loaded[pkgPath], m.options); refusal != "" {
+			refusals[pkgPath] = refusal
+		}
+	}
+
+	joined := map[string]*packages.Package{}
+	maps.Copy(joined, loaded)
+	maps.Copy(joined, closure)
+	reached := m.reachedPackages(joined, selections)
+
+	for _, pkgPath := range gone {
+		if reached[pkgPath] {
+			refusals[pkgPath] = "the package has no file for a processor without assembly"
+		}
+	}
+
+	if len(refusals) > 0 {
+		return nil, nil, nil
+	}
+
+	needed := map[string]*packages.Package{}
+
+	for pkgPath := range selections {
+		packages.Visit([]*packages.Package{loaded[pkgPath]}, nil, func(pkg *packages.Package) { needed[pkg.PkgPath] = pkg })
+	}
+
+	return selections, needed, nil
 }
 
 // portableSelectionOf is the package's portable file set, empty when the package has none, or nil when it is the
@@ -654,94 +700,182 @@ func portableSelectionOf(pkg *packages.Package, options Options) *portableSelect
 		return nil
 	}
 
-	return &portableSelection{pkgPath: pkg.PkgPath, dir: pkg.Dir, goVersion: pkg.Module.GoVersion, files: files, imports: slices.Sorted(maps.Keys(imports))}
+	return &portableSelection{pkgPath: pkg.PkgPath, dir: pkg.Dir, files: files, imports: slices.Sorted(maps.Keys(imports))}
 }
 
-// loadPortablePackages loads the patterns with syntax and types from the main module, as processConversion does, and
-// answers every package reached by import path.
-func (m *ModuleConverter) loadPortablePackages(patterns []string) (map[string]*packages.Package, error) {
-	cfg := &packages.Config{
+// loadPortablePackages loads the patterns with syntax and types from the main module, as processConversion does.
+func (m *ModuleConverter) loadPortablePackages(patterns []string) ([]*packages.Package, error) {
+	pkgs, err := packages.Load(&packages.Config{
 		Mode:       packages.LoadAllSyntax | packages.NeedModule,
 		Dir:        m.options.mainModuleDir,
 		BuildFlags: m.options.loaderBuildFlags(),
 		Env:        m.closureLoaderEnv(),
 		ParseFile:  parseFileUnparenAddressOperands,
-	}
-
-	pkgs, err := packages.Load(cfg, patterns...)
+	}, patterns...)
 
 	if err != nil {
 		return nil, fmt.Errorf("loading a module's portable files: %w", err)
 	}
 
-	return packagesByPath(pkgs), nil
+	return pkgs, nil
 }
 
 func packagesByPath(roots []*packages.Package) map[string]*packages.Package {
 	byPath := map[string]*packages.Package{}
 
-	packages.Visit(roots, nil, func(pkg *packages.Package) { byPath[pkg.PkgPath] = pkg })
+	packages.Visit(roots, nil, func(pkg *packages.Package) {
+		if byPath[pkg.PkgPath] == nil || pkg.ID == pkg.PkgPath {
+			byPath[pkg.PkgPath] = pkg
+		}
+	})
+
 	return byPath
 }
 
-// portableRefusal says why pkg cannot convert from its portable files, or "" when it can. It leaves pkg re-checked
-// from them; the packages that import it in this load keep the types they were checked against.
-func portableRefusal(pkg *packages.Package, selection *portableSelection, loaded map[string]*packages.Package, options Options) string {
-	if len(pkg.Errors) > 0 || pkg.Types == nil {
-		return "the target's own files do not type-check"
+// loadWithPortableFiles is packages.Load in which every package that converts from its portable files is read from them,
+// wherever the load reaches it, so what a conversion learns from a dependency (its imports, a function's body, its
+// types) is what that dependency's own conversion emits. What only the portable files import loads beside the patterns
+// and is no root of the answer.
+func loadWithPortableFiles(cfg *packages.Config, options Options, patterns ...string) ([]*packages.Package, error) {
+	pkgs, err := packages.Load(cfg, patterns...)
+
+	if err != nil || len(options.portableFiles) == 0 {
+		return pkgs, err
 	}
 
-	for _, imported := range selection.imports {
-		if found := loaded[imported]; found == nil || found.Types == nil || len(found.Errors) > 0 {
-			return fmt.Sprintf("%s does not load", imported)
+	roots := map[string]bool{}
+
+	for _, pkg := range pkgs {
+		roots[pkg.ID] = true
+	}
+
+	for asked := map[string]bool{}; ; {
+		loaded := packagesByPath(pkgs)
+		more := len(asked)
+
+		for pkgPath, selection := range options.portableFiles {
+			if loaded[pkgPath] == nil {
+				continue
+			}
+
+			for _, imported := range selection.imports {
+				if loaded[imported] == nil {
+					asked[imported] = true
+				}
+			}
+		}
+
+		if len(asked) == more {
+			break
+		}
+
+		if pkgs, err = packages.Load(cfg, append(slices.Clone(patterns), slices.Sorted(maps.Keys(asked))...)...); err != nil {
+			return nil, err
 		}
 	}
 
-	target := pkg.Types
+	failures := applyPortableFiles(pkgs, options.portableFiles)
 
-	if err := selectPortableSyntax(pkg, selection, loaded); err != nil {
-		return err.Error()
+	// The closure's load has checked every one of them.
+	for _, pkgPath := range slices.Sorted(maps.Keys(failures)) {
+		return nil, fmt.Errorf("%s no longer type-checks from its module's portable files: %w", pkgPath, failures[pkgPath])
 	}
 
-	if stubs, err := asmStubsOf(pkg.PkgPath, pkg.Dir, pkg.GoFiles, options); err != nil {
-		return err.Error()
-	} else if len(stubs) > 0 {
-		return fmt.Sprintf("its portable files have no Go body for %s either", strings.Join(stubs, ", "))
-	}
-
-	return exportedDifference(target, pkg.Types)
+	return slices.DeleteFunc(pkgs, func(pkg *packages.Package) bool { return !roots[pkg.ID] }), nil
 }
 
-// selectPortableSyntax puts the portable files in place of the target's in a loaded package: its file lists, syntax,
-// imports and types. A file both sets hold keeps its parsed tree.
-func selectPortableSyntax(pkg *packages.Package, selection *portableSelection, loaded map[string]*packages.Package) error {
-	parsed := map[string]*ast.File{}
+// applyPortableFiles puts the selections in place of the target's files in a load, and type-checks those packages and
+// every package above them again, dependencies first, so the whole load holds one set of types. It answers why a
+// package that checked before does not check now. A load without types keeps to the file lists and the imports.
+func applyPortableFiles(roots []*packages.Package, selections map[string]*portableSelection) map[string]error {
+	loaded := packagesByPath(roots)
+	failures := map[string]error{}
+	changed := map[*packages.Package]bool{}
+	seen := map[*packages.Package]bool{}
+	var visit func(pkg *packages.Package) bool
 
-	for _, file := range pkg.Syntax {
-		parsed[filepath.Clean(pkg.Fset.Position(file.FileStart).Filename)] = file
-	}
+	visit = func(pkg *packages.Package) bool {
+		if seen[pkg] {
+			return changed[pkg]
+		}
 
-	syntax := make([]*ast.File, 0, len(selection.files))
+		seen[pkg] = true
+		selection := selections[pkg.PkgPath]
 
-	for _, path := range selection.files {
-		file := parsed[filepath.Clean(path)]
-
-		if file == nil {
-			source, err := os.ReadFile(path)
-
-			if err != nil {
-				return err
+		// An overlay gave a main module's package its portable files already (portableOverlay).
+		if selection != nil && pkg.ID == pkg.PkgPath && !slices.Equal(slices.Sorted(slices.Values(pkg.GoFiles)), slices.Sorted(slices.Values(selection.files))) {
+			if err := usePortableFiles(pkg, selection, loaded); err != nil {
+				failures[pkg.PkgPath] = err
+				return false
 			}
 
-			if file, err = parseFileUnparenAddressOperands(pkg.Fset, path, source); err != nil {
-				return err
+			changed[pkg] = true
+		}
+
+		for _, path := range slices.Sorted(maps.Keys(pkg.Imports)) {
+			if visit(pkg.Imports[path]) {
+				changed[pkg] = true
 			}
 		}
 
-		syntax = append(syntax, file)
+		if changed[pkg] && pkg.Types != nil {
+			if err := checkLoadedPackage(pkg); err != nil && len(pkg.Errors) == 0 {
+				failures[pkg.PkgPath] = err
+			}
+		}
+
+		return changed[pkg]
 	}
 
-	imports := portableImports(pkg, selection, loaded)
+	for _, root := range roots {
+		visit(root)
+	}
+
+	return failures
+}
+
+// usePortableFiles gives a loaded package the selection's files: its file lists, its imports and its syntax, where the
+// load has syntax. A file both sets hold keeps its parsed tree.
+func usePortableFiles(pkg *packages.Package, selection *portableSelection, loaded map[string]*packages.Package) error {
+	if len(pkg.Syntax) > 0 {
+		parsed := map[string]*ast.File{}
+
+		for _, file := range pkg.Syntax {
+			parsed[filepath.Clean(pkg.Fset.Position(file.FileStart).Filename)] = file
+		}
+
+		pkg.Syntax = make([]*ast.File, 0, len(selection.files))
+
+		for _, path := range selection.files {
+			file := parsed[filepath.Clean(path)]
+
+			if file == nil {
+				source, err := os.ReadFile(path)
+
+				if err != nil {
+					return err
+				}
+
+				if file, err = parseFileUnparenAddressOperands(pkg.Fset, path, source); err != nil {
+					return err
+				}
+			}
+
+			pkg.Syntax = append(pkg.Syntax, file)
+		}
+	}
+
+	if len(pkg.CompiledGoFiles) > 0 {
+		pkg.CompiledGoFiles = slices.Clone(selection.files)
+	}
+
+	pkg.GoFiles, pkg.Imports = slices.Clone(selection.files), portableImports(pkg, selection, loaded)
+	return nil
+}
+
+// checkLoadedPackage type-checks a loaded package's syntax against its imports' present types and answers the first
+// error. The package takes the result either way, as a load does.
+func checkLoadedPackage(pkg *packages.Package) error {
 	info := &types.Info{
 		Types:        make(map[ast.Expr]types.TypeAndValue),
 		Defs:         make(map[*ast.Ident]types.Object),
@@ -753,35 +887,32 @@ func selectPortableSyntax(pkg *packages.Package, selection *portableSelection, l
 		FileVersions: make(map[*ast.File]string),
 	}
 
+	var first error
+
 	config := &types.Config{
 		Importer: portableImporter(func(path string) (*types.Package, error) {
 			if path == "unsafe" {
 				return types.Unsafe, nil
 			}
 
-			if imported := imports[path]; imported != nil && imported.Types != nil {
+			if imported := pkg.Imports[path]; imported != nil && imported.Types != nil {
 				return imported.Types, nil
 			}
 
 			return nil, fmt.Errorf("%s is not loaded", path)
 		}),
-		Sizes: pkg.TypesSizes,
+		Sizes:     pkg.TypesSizes,
+		GoVersion: pkg.Types.GoVersion(),
+		Error: func(err error) {
+			if first == nil {
+				first = err
+			}
+		},
 	}
 
-	if selection.goVersion != "" {
-		config.GoVersion = "go" + selection.goVersion
-	}
-
-	checked, err := config.Check(pkg.PkgPath, pkg.Fset, syntax, info)
-
-	if err != nil {
-		return err
-	}
-
-	pkg.GoFiles = append([]string(nil), selection.files...)
-	pkg.CompiledGoFiles = append([]string(nil), selection.files...)
-	pkg.Syntax, pkg.Types, pkg.TypesInfo, pkg.Imports = syntax, checked, info, imports
-	return nil
+	pkg.Types, _ = config.Check(pkg.PkgPath, pkg.Fset, pkg.Syntax, info)
+	pkg.TypesInfo = info
+	return first
 }
 
 type portableImporter func(path string) (*types.Package, error)
@@ -812,6 +943,27 @@ func portableImports(pkg *packages.Package, selection *portableSelection, loaded
 	}
 
 	return imports
+}
+
+// portableRefusal says why a package checked from its portable files cannot convert from them, or "" when it can.
+func portableRefusal(target *types.Package, pkg *packages.Package, options Options) string {
+	if stubs, err := asmStubsOf(pkg.PkgPath, pkg.Dir, pkg.GoFiles, options); err != nil {
+		return err.Error()
+	} else if len(stubs) > 0 {
+		return fmt.Sprintf("its portable files have no Go body for %s either", strings.Join(stubs, ", "))
+	}
+
+	for _, name := range target.Scope().Names() {
+		if ast.IsExported(name) && pkg.Types.Scope().Lookup(name) == nil {
+			return "its portable files do not declare " + name
+		}
+	}
+
+	if difference := exportedDifference(target, pkg.Types); difference != "" {
+		return "its portable files change " + difference
+	}
+
+	return ""
 }
 
 // exportedDifference names the first thing an importer of the package could tell apart between its two forms, or "".

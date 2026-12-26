@@ -817,7 +817,7 @@ func processTestConversion(inputPath, outputPath string, options Options) (err e
 		return fmt.Errorf("the module's portable files: %w", err)
 	}
 
-	loaded, err := packages.Load(cfg, ".")
+	loaded, err := loadWithPortableFiles(cfg, options, ".")
 	if err != nil {
 		return fmt.Errorf("load test package variants: %w", err)
 	}
@@ -2167,7 +2167,7 @@ func collectSiblingTestClosure(inputPath string, options Options) {
 		return
 	}
 
-	loaded, err := packages.Load(&packages.Config{
+	loaded, err := loadWithPortableFiles(&packages.Config{
 		Overlay:    overlay,
 		Mode:       packages.NeedName | packages.NeedImports | packages.NeedDeps | packages.NeedCompiledGoFiles,
 		Dir:        absolute,
@@ -2176,7 +2176,7 @@ func collectSiblingTestClosure(inputPath string, options Options) {
 		Env: packageTestLoaderEnv(options,
 			fmt.Sprintf("GOOS=%s", targetParts[0]),
 			fmt.Sprintf("GOARCH=%s", targetParts[1])),
-	}, ".")
+	}, options, ".")
 
 	if err != nil {
 		return

@@ -34,15 +34,16 @@ func portableFixture() map[string]string {
 		"app/main.go": "package main\n\nimport \"example.com/asmlib\"\n\nfunc main() { println(asmlib.Engine(), asmlib.Count(7)) }\n",
 
 		"asmlib/go.mod":           "module example.com/asmlib\n\ngo 1.23\n",
-		"asmlib/lib.go":           "package asmlib\n\nimport \"example.com/asmlib/internal/bits\"\n\nfunc Count(x uint64) int { return bits.Count([]uint64{x}) }\n",
+		"asmlib/lib.go":           "package asmlib\n\nimport \"example.com/asmlib/internal/bits\"\n\nfunc Count(x uint64) int {\n\tvar w [2]uint64\n\tbits.Fill(&w, x)\n\treturn bits.Count(w[:1])\n}\n",
 		"asmlib/engine_amd64.go":  "package asmlib\n\nfunc Engine() string { return \"machine code\" }\n",
 		"asmlib/engine_others.go": "//go:build !amd64\n\npackage asmlib\n\nfunc Engine() string { return \"interpreter\" }\n",
 
 		"asmlib/internal/bits/bits.go":         "package bits\n\n// Count counts.\nfunc Count(words []uint64) (n int) { return count(words) }\n",
-		"asmlib/internal/bits/count_amd64.go":  "package bits\n\nfunc count(words []uint64) (n int)\n",
+		"asmlib/internal/bits/count_amd64.go":  "package bits\n\nimport \"example.com/asmlib/internal/cpu\"\n\nvar fast = cpu.Fast\n\nfunc count(words []uint64) (n int)\n\n// Fill fills.\nfunc Fill(dst *[2]uint64, x uint64)\n",
 		"asmlib/internal/bits/count_amd64.s":   portableAsm,
-		"asmlib/internal/bits/count_others.go": "//go:build !amd64\n\npackage bits\n\nimport \"example.com/asmlib/internal/slow\"\n\nfunc count(w []uint64) (n int) {\n\tfor _, x := range w {\n\t\tn += slow.One(x)\n\t}\n\treturn\n}\n",
-		"asmlib/internal/slow/slow.go":         "package slow\n\nimport \"math/bits\"\n\nfunc One(x uint64) int { return bits.OnesCount64(x) }\n",
+		"asmlib/internal/bits/count_others.go": "//go:build !amd64\n\npackage bits\n\nimport \"example.com/asmlib/internal/slow\"\n\nfunc count(w []uint64) (n int) {\n\tfor _, x := range w {\n\t\tn += slow.One(x)\n\t}\n\treturn\n}\n\n// Fill fills.\nfunc Fill(dst *[2]uint64, x uint64) { dst[0], dst[1] = x, x }\n",
+		"asmlib/internal/cpu/cpu.go":           "package cpu\n\nvar Fast = detect()\n\nfunc detect() bool { return true }\n",
+		"asmlib/internal/slow/slow.go":         "package slow\n\nimport \"math/bits\"\n\nvar ones = bits.OnesCount64\n\nfunc init() { ones(1) }\n\nfunc One(x uint64) int { return ones(x) }\n",
 	}
 }
 
@@ -123,11 +124,20 @@ func TestModuleAssemblyGivesWayToPortableFiles(t *testing.T) {
 		t.Errorf("a package only the portable files import must convert")
 	}
 
+	// Only the target's file imports cpu, so no package above may start it either.
+	if converted(lib, "internal", "cpu", "cpu.cs") {
+		t.Errorf("a package only the replaced files import must not convert")
+	}
+
+	if start := readGenerated(t, filepath.Join(out, "src", "example.com", "app", "package_init.cs")); !strings.Contains(start, "slow_package") || strings.Contains(start, "cpu_package") {
+		t.Errorf("the app must start the packages its closure holds and no other:\n%s", start)
+	}
+
 	if strings.Contains(stderr, diagnosticAsmStubUnforwarded) {
 		t.Errorf("no stub may stay:\n%s", stderr)
 	}
 
-	if want := "Module example.com/asmlib: its portable Go files convert in place of its assembly: example.com/asmlib/internal/bits (count)"; !strings.Contains(stdout, want) {
+	if want := "Module example.com/asmlib: its portable Go files convert in place of its assembly: example.com/asmlib/internal/bits (Fill, count)"; !strings.Contains(stdout, want) {
 		t.Errorf("the run must say %q:\n%s", want, stdout)
 	}
 }
@@ -201,7 +211,8 @@ func TestModuleAssemblyStaysWherePortableFilesDiffer(t *testing.T) {
 	for _, test := range []struct {
 		name, path, content, says string
 	}{
-		{"an exported constant", "asmlib/internal/bits/width_others.go", "//go:build !amd64\n\npackage bits\n\nconst Width = 1\n", "constant Width"},
+		{"an exported constant", "asmlib/internal/bits/width_others.go", "//go:build !amd64\n\npackage bits\n\nconst Width = 1\n", "its portable files change constant Width"},
+		{"an exported name missing", "asmlib/internal/bits/width_others.go", "//go:build !amd64\n\npackage bits\n", "its portable files do not declare Width"},
 		{"a function missing", "asmlib/internal/bits/count_others.go", "//go:build !amd64\n\npackage bits\n", "undefined: count"},
 		{"a stub that stays", "asmlib/internal/bits/count_others.go", "//go:build !amd64\n\npackage bits\n\nfunc count(words []uint64) (n int)\n", "its portable files have no Go body for count either"},
 	} {
@@ -235,7 +246,7 @@ func TestModuleAssemblyStaysWherePortableFilesDiffer(t *testing.T) {
 // A module whose processor-specific files leave no stub converts from the target's files, as before.
 func TestModuleWithoutStubsKeepsItsFiles(t *testing.T) {
 	files := portableFixture()
-	files["asmlib/internal/bits/count_amd64.go"] = "package bits\n\nfunc count(words []uint64) (n int) { return len(words) }\n"
+	files["asmlib/internal/bits/count_amd64.go"] = "package bits\n\nfunc count(words []uint64) (n int) { return len(words) }\n\nfunc Fill(dst *[2]uint64, x uint64) { dst[0] = x }\n"
 	files["asmlib/internal/bits/count_amd64.s"] = strings.ReplaceAll(portableAsm, "count", "unused")
 	out, stdout, _ := convertPortableFixture(t, files)
 	lib := filepath.Join(out, "pkg", "example.com", "asmlib")

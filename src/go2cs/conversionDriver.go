@@ -238,17 +238,13 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		}
 	}
 
-	loadPatterns := []string{loadPattern}
+	// A package that converts from its portable files is read from them, here and as a dependency (portableFiles.go).
 	portable := options.portableSelectionAt(inputFilePath)
-
-	if portable != nil {
-		loadPatterns = append(loadPatterns, portable.imports...)
-	}
 
 	if loadsPackageSubtree(inputFilePath, options) {
 		pkgs, err = packages.Load(cfg, "./...")
 	} else {
-		pkgs, err = packages.Load(cfg, loadPatterns...)
+		pkgs, err = loadWithPortableFiles(cfg, options, loadPattern)
 	}
 
 	// An import path resolves through the main module's version selection, so it MUST land on the
@@ -260,24 +256,7 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 
 		cfg.Dir = inputFilePath
 		cfg.Env = append(cfg.Env, "GOWORK=off")
-		pkgs, err = packages.Load(cfg, inputFilePath)
-	}
-
-	// The package's own files give way to its portable ones, in this load's types (portableFiles.go). The closure's
-	// load has checked that they do, so an error here is this load's own.
-	if portable != nil && err == nil {
-		loaded := packagesByPath(pkgs)
-		pkg := loaded[portable.pkgPath]
-
-		if pkg == nil {
-			return fmt.Errorf("%s: its load did not return it", portable.pkgPath)
-		}
-
-		if refusal := portableRefusal(pkg, portable, loaded, options); refusal != "" {
-			return fmt.Errorf("%s: its portable files no longer convert: %s", portable.pkgPath, refusal)
-		}
-
-		pkgs = []*packages.Package{pkg}
+		pkgs, err = loadWithPortableFiles(cfg, options, inputFilePath)
 	}
 
 	resetStructTwinFields()

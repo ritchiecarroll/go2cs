@@ -156,14 +156,14 @@ func loadLinknameTargetImportClosure(targetPath string, options Options) linknam
 		return linknameCycleAnswer{}
 	}
 
-	loaded, err := packages.Load(&packages.Config{
+	loaded, err := loadWithPortableFiles(&packages.Config{
 		Mode:       packages.NeedName | packages.NeedImports | packages.NeedDeps,
 		Dir:        packageSourceDir,
 		BuildFlags: options.loaderBuildFlags(),
 		Env: converterLoaderEnv(
 			fmt.Sprintf("GOOS=%s", targetParts[0]),
 			fmt.Sprintf("GOARCH=%s", targetParts[1])),
-	}, targetPath)
+	}, options, targetPath)
 
 	if err != nil {
 		return linknameCycleAnswer{}
