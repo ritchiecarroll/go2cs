@@ -6491,9 +6491,9 @@ an array type without its length).
 
 **Fix.** Re-convert with a later go2cs. The slice then shares the storage as in Go: a store of one number or of a whole element
 reaches `words` or `a`, and theirs reach the slice. These still panic by name: an array of no elements; an `n` that passes the end
-of the storage the pointer is in, where the rows of an array of arrays are each a storage of their own; a defined array type over
-elements, `(*pair)(unsafe.Pointer(&words[0]))` with `type pair [2]uintptr`; and arrays over C memory, a number, or a struct that
-go2cs holds inline.
+of the storage the pointer is in, which for `(*[2]int32)(unsafe.Pointer(&m[0][0]))`, with `m` a `[3][2]int32`, is one row (the slice
+`unsafe.Slice(&m[0], 3)` works); a defined array type over elements, `(*pair)(unsafe.Pointer(&words[0]))` with `type pair [2]uintptr`;
+and arrays over C memory, a number, or a struct that go2cs holds inline.
 
 **Workaround.** Make the slice of arrays and copy into it: `rows := make([][2]uintptr, n)` and
 `for i := range rows { copy(rows[i][:], words[2*i:]) }`. A store in `rows` does not reach `words`.
