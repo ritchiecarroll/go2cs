@@ -99,6 +99,47 @@ the promotion, plus the function-local form — output-compared vs Go.)
 An unnamed interface in such an operand takes the generic name too: `var events = make(chan interface{ Close() error })`
 declares `Δtype`. Without it the lift had an empty name. Guarded by `UnnamedInterfaceOperand`.
 
+## An unnamed type has one C# type in every package that imports the first one to write it
+Go takes `struct{ X int }` written in two packages for one type. The first package that writes it is its **home**: it declares the
+C# type `public` and publishes it in `package_info.cs`, and a package that imports it, directly or not, names that type at every use
+and declares none. So a pointer that the home made is found by an assertion in the importer:
+
+```go
+package lib                                          // the home
+
+func Pointer() any { return &struct{ X int }{10} }
+
+package main
+
+_, ok := lib.Pointer().(*struct{ X int })            // true
+```
+
+```csharp
+public partial struct Pointer_type /*dyn*/ {
+    public nint X;
+}
+
+public static any Pointer() { return Ꮡ(new Pointer_type(10)); }
+
+var (_, ok) = lib.Pointer()._<ж<lib_package.Pointer_type>>(ᐧ);
+```
+
+- **What has a home:** a struct or an interface with methods that another package can write too. Every field and method name is
+  exported, and so is every named type in it. `unnamedTypeKey` (`unnamedTypeHomes.go`) gives such a type one text, whatever its
+  spelling: aliases resolved, `[]byte` and `[]uint8` alike, parameter names left out, an interface as its method set. A type over a
+  type parameter has none.
+- **Which package:** of the packages imported, directly or not, the one whose import path sorts first. A program (`package main`) is
+  nobody's home, since no package imports it.
+- **What publishes none:** an interface that a package writes only to ask for it, `x.(interface{ Flush() error })`, a `case` or a
+  conversion. No value has that type.
+- **What stays apart:** two packages that do not import each other. An assertion there to a pointer, slice, map, channel or func over the
+  type is a panic by name (`GoReflect.PanicOnOtherLift`), in the comma-ok form as well: Go answers true, and the value cannot become one
+  of the other C# type. A type-switch label that holds an unnamed type asks through golib, `case {} Δx when Δx._<…>(out var x):`, for
+  that reason.
+
+The name is go2cs's own and not offered by an editor: see [the public surface](../PublicSurface.md). Guarded by the
+`UnnamedTypeHomes` behavioral row, `TestUnnamedTypeKey` and golib's `AnonymousStructAssertTests`.
+
 ## An anonymous struct lifts from ANY depth of its declared type
 The lift only happens if the converter can *find* the `struct{…}` literal in the declaration it is
 converting, and the probe that found it used to look exactly one level down: through a pointer, or

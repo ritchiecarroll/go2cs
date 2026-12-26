@@ -56,6 +56,43 @@ public class AnonymousStructAssertTests
         Assert.IsFalse(held._<FieldOfB<ж<NOfB>>>(out _), "[]struct{ N int } as *struct{ N int }");
     }
 
+    // x.(*struct{ N int }) where a package that does not import this one wrote the struct: the value is the pointer, slice,
+    // map, channel or func itself, and Go answers true.
+    [TestMethod]
+    public void AReferenceOverAnotherLiftIsRefusedByName()
+    {
+        AssertOtherLift<ж<NOfB>>(builtin.@new<NOfA>(), "*struct { N int }");
+        AssertOtherLift<ж<ж<NOfB>>>(builtin.@new<ж<NOfA>>(), "**struct { N int }");
+        AssertOtherLift<slice<NOfB>>(new slice<NOfA>([new NOfA { N = 1 }]), "[]struct { N int }");
+        AssertOtherLift<map<@string, NOfB>>(new map<@string, NOfA> { ["k"] = new NOfA { N = 1 } }, "map[string]struct { N int }");
+        AssertOtherLift<map<NOfB, nint>>(new map<NOfA, nint> { [new NOfA { N = 1 }] = 2 }, "map[struct { N int }]int");
+        AssertOtherLift<channel<NOfB>>(new channel<NOfA>(1), "chan struct { N int }");
+
+        PanicException panic = Assert.ThrowsException<PanicException>(() => ((object)(Func<NOfA>)(() => new NOfA()))._ᶠ<Func<NOfB>>(out _), "a func");
+        StringAssert.StartsWith(panic.Message, "go2cs: cannot assert to func() struct { N int }: ", "a func");
+    }
+
+    [TestMethod]
+    public void AReferenceOverAnotherTypeIsAMissAndNotARefusal()
+    {
+        object pointer = builtin.@new<NOfA>();
+
+        Assert.IsFalse(pointer._<ж<FieldOfB<nint>>>(out _), "*struct{ N int } as *struct{ F int }");
+        Assert.IsFalse(pointer._<slice<NOfB>>(out _), "*struct{ N int } as []struct{ N int }");
+        Assert.IsFalse(pointer._<ж<nint>>(out _), "*struct{ N int } as *int");
+        Assert.IsFalse(((object)new slice<nint>([1]))._<slice<NOfB>>(out _), "[]int as []struct{ N int }");
+        Assert.IsTrue(pointer._<ж<NOfA>>(out _), "*struct{ N int } as itself");
+    }
+
+    private static void AssertOtherLift<T>(object held, string goType)
+    {
+        foreach (Action assertion in new Action[] { () => held._<T>(out _), () => held._<T>() })
+        {
+            PanicException panic = Assert.ThrowsException<PanicException>(assertion, $"{goType}: the assertion must not answer");
+            StringAssert.StartsWith(panic.Message, $"go2cs: cannot assert to {goType}: ", "the refusal's text");
+        }
+    }
+
     // The struct nested one level down: struct{ F struct{ F T } }.
     private static void AssertRefusedNested<TOfA, TOfB>(TOfA value, string form)
     {

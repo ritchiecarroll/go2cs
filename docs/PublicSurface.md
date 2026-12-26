@@ -111,8 +111,9 @@ These can change in any release. Only the first item is marked in the packages.
   at a release whose notes say so.
 - **Glyph-named temporaries** in converted code, and everything a build writes under `obj/`.
 - **Generated names for anonymous types.** A Go struct or interface type written without a name becomes a C# type
-  whose name the converter makes up, such as `With_R0`. Each such Go type is one C# type per package, and the name
-  can change between releases. Name the declared Go type instead.
+  whose name the converter makes up, such as `With_R0`. The first package that writes the type declares the C# type, and
+  the packages that import it use that one. The type is public so that they can; its name is hidden from member
+  completion, and it can change between releases. Name the declared Go type instead.
   <!-- COORD ruling 2026-11-20 (20261120T174811Z, on board (jj)): a generated lift name (Box_T, pair_T, With_R0) is not a
        stable public surface; it names an anonymous Go type the Go source never names. The (jj) cut removed
        InlineConstraintLift's Box_T and pair_T, which now reuse Show_T. -->

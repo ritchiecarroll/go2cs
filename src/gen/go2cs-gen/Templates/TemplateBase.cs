@@ -49,9 +49,13 @@ internal abstract class TemplateBase
     // reflection's ChanDir() reads the type as it did when the converter wrote both. Empty otherwise.
     public string GoChanDir = "";
 
-    protected string GoTypeAttributePrefix => !EmitGoTypeAttribute ? "" :
+    protected string GoTypeAttributePrefix => (!EmitGoTypeAttribute ? "" :
         (string.IsNullOrEmpty(GoTypeDefinition) ? "[GoType] " : $"[GoType(\"{GoTypeDefinition}\")] ") +
-        (string.IsNullOrEmpty(GoChanDir) ? "" : $"[GoChanDir({GoChanDir})] ");
+        (string.IsNullOrEmpty(GoChanDir) ? "" : $"[GoChanDir({GoChanDir})] ")) + LiftHiddenAttribute;
+
+    // The C# type of an unnamed Go type is public so that a package that imports this one can use it, and its name is
+    // go2cs's own (docs/PublicSurface.md): an editor does not offer it.
+    private string LiftHiddenAttribute => GoTypeDefinition == "dyn" && Scope == "public" ? $"[{HiddenAttribute}] " : "";
 
     private readonly HashSet<string> m_usings = new(
     [

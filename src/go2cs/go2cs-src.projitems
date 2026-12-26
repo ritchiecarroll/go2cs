@@ -296,6 +296,8 @@
     <None Include="$(MSBuildThisFileDirectory)unionWithAny_test.go" />
     <None Include="$(MSBuildThisFileDirectory)unitedInterfaceLifts.go" />
     <None Include="$(MSBuildThisFileDirectory)unitedInterfaceLifts_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)unnamedTypeHomes.go" />
+    <None Include="$(MSBuildThisFileDirectory)unnamedTypeHomes_test.go" />
     <None Include="$(MSBuildThisFileDirectory)unsafePointerWordDoor.go" />
     <None Include="$(MSBuildThisFileDirectory)unsafePointerWordDoor_test.go" />
     <None Include="$(MSBuildThisFileDirectory)unsafeSlotWrite.go" />

@@ -2555,29 +2555,6 @@ with `s`, as in Go.
      published 1.26.11.1: the same failures. Both workarounds, over six index types and seven places, build and print Go's
      text in both. An `int(i)` of a value past the length panics as an index does. The cure is J240, January. -->
 
-## <a id="an-unnamed-struct-behind-a-pointer-that-another-packages-function-makes-is-another-type"></a>An unnamed struct behind a pointer that another package's function makes is another type {#an-unnamed-struct-behind-a-pointer-that-another-packages-function-makes-is-another-type}
-
-**Symptom.** Package `lib` has `func Ptr() any { return &struct{ X int }{1} }`, and package `main` asks
-`lib.Ptr().(*struct{ X int })`. Go answers true. The converted program answers false, or panics where the assertion has no second
-result. A slice or a map of such a struct, `[]struct{ X int }`, reads false in the same way, and so does a `case` of a type switch.
-The struct itself, `lib.Val().(struct{ X int })`, is right, and so is a type that an exported function, variable or field of `lib`
-names (`func Rows() []struct{ X int }`).
-
-With go2cs 1.26.11.1 or earlier the pointer reads false inside one package too, where one function makes it and another asks. That
-is fixed in go2cs 1.26.12.1. Where the struct names a type parameter, a generic function that returns `&struct{ X T }{v}` and another
-that asks for `a.(*struct{ X E })`, it is fixed in a program (`package main`) that has no array among its type arguments, and
-anywhere under a constraint of basic types (`~int | ~string`). Elsewhere the two still disagree, because C# writes `[2]int` and `[3]int`
-as one type. They also disagree, in a program too, where the struct holds another unnamed struct or interface:
-`struct{ In struct{ Y T } }`.
-The struct written out with the type argument, `a.(*struct{ X int })` for `T` = `int`, reads false for the generic
-function's value everywhere. The other way round is the same: a value written out, `&struct{ X int }{1}`, that a
-generic function asks for as `a.(*struct{ X T })`, reads false.
-
-**Workaround.** Give the struct type a name.
-<!-- 2026-12-24 (C3, J173). Measured on linux/amd64 beside go run at 1.26.12, at cc63af27b8 with the row PointerToLiteralAssert; one
-     package with the published 1.26.11.1 too. The type parameter: found by P3, 2026-12-24 13:40Z (program D), J184, row
-     GenericPointerToLiteralAssert and TestAssertedPointerLiftIsSharedWithoutArrays. -->
-
 ## <a id="a-pointer-to-a-struct-that-embeds-an-alias-of-a-struct-can-skip-that-structs-own-method"></a>A pointer to a struct that embeds an alias of a struct can skip that struct's own method {#a-pointer-to-a-struct-that-embeds-an-alias-of-a-struct-can-skip-that-structs-own-method}
 
 **Symptom.** A struct embeds an alias of a struct of its own package. That struct embeds an interface and declares one
@@ -3371,35 +3348,6 @@ only calls the methods. Otherwise, give the function a type of your own package:
      A Text given a pointer stays refused by name, GO2CS2005 (P1, 6c4e43450c, beside go run).
      The same day, P3's read of that seat (20261223T043450Z, points 4 and 5): the two interface arguments above, built on
      linux with P2's converter, and both ways round the second one compared with Go. -->
-
-## <a id="an-interface-method-that-writes-an-unnamed-struct-out-does-not-build-in-every-package"></a>An interface method that writes an unnamed struct out can fail to build in another package {#an-interface-method-that-writes-an-unnamed-struct-out-does-not-build-in-every-package}
-
-**Symptom.** Package `lib` has an interface with a method that writes an unnamed struct out:
-
-```go
-type Face interface{ Get() struct{ A int } }
-```
-
-Two uses of it in another package do not build:
-
-- A type of that package that has the method is given to the interface: `func (x impl) Get() struct{ A int }` and
-  `var f lib.Face = impl{5}` (CS0029).
-- A generic struct of that package, `type Box[T lib.Face] struct{ V T }`, with a pointer as its type argument,
-  `Box[*lib.P]` (CS1056, "Unexpected character '«'", in `package_info.cs`). go2cs 1.26.11.1 refuses this one with GO2CS2005.
-
-A type of `lib` itself builds in the interface, in a generic function and, by value, in `Box`.
-
-**Cause.** Each package gives an unnamed struct a C# type of its own, and the two packages do not use the same one here.
-
-**Workaround.** In the package of the interface, give the struct a name with an alias, and use that in the method and in the
-types that have it: `type Un = struct{ A int }`, `Get() Un`, and `func (x impl) Get() lib.Un` in the other package. It
-stays the same type for Go, so callers do not change.
-<!-- 2026-12-25 (P6, with the cure of J289 and J291, whose two entries this one replaces: an `unsafe.Pointer` and an alias
-     of an unnamed type in a constraint of a generic struct build now, row WitnessFuncMapTypes). What is left of J291's entry
-     is this form, which 1.26.11.1 does not build either. Run on linux/amd64 beside go1.26.12 with the cure and with the
-     converter and packages of 1.26.11.1: the type in main and in lib; the interface, a generic function and a generic struct;
-     a value and a pointer. The workaround run with a value and a pointer in the interface and in the generic struct; with
-     1.26.11.1 with a value, because it refuses the pointer. -->
 
 ## <a id="constraints-that-mix-methods-with-types-can-fail-to-build"></a>Constraints that mix methods with types can fail to build {#constraints-that-mix-methods-with-types-can-fail-to-build}
 
@@ -5494,23 +5442,6 @@ of its own.
      TestGenericStructConversionTakesNoOperator (src/go2cs/genericStructConversion_test.go), the U2 line; a cure turns
      it red and retires that line here. -->
 
-## <a id="an-assertion-to-a-slice-or-map-of-an-anonymous-type-is-false-for-another-packages-value"></a>An assertion to a slice or map of an anonymous type is false for another package's value {#an-assertion-to-a-slice-or-map-of-an-anonymous-type-is-false-for-another-packages-value}
-
-**Symptom.** One package returns a `[]struct{ N int }` in an `any`, and another asserts it: `lib.Load().([]struct{ N int
-})` answers false, or panics in the one-value form, where Go answers true. A type-switch case does the same. So does
-any type that holds an anonymous struct or an anonymous interface with methods, such as `map[string]struct{ N int }` or
-`[]interface{ Name() string }`. Inside one package the assertion is right.
-
-**Cause.** go2cs gives an anonymous type a C# name in each package that writes it, and a C# `slice<A>` is not a
-`slice<B>`. A package takes over the name another one published only where that name is public, as when an exported
-function's result type spells the struct (`func Rows() []struct{ N int }`).
-
-**Workaround.** Name the type in the package that makes the value and use that name in both. An alias is enough:
-`type Row = struct{ N int }`, then `lib.Load().([]lib.Row)`.
-<!-- 2026-12-22 (C4 finding 1, seat claude/c4-anon-slice-assert): measured on linux/amd64 with a two-package module, the
-     slice of a struct, the slice of an interface, the exported result type, the alias and a defined type. Before the
-     seat the converter refused every such assertion by name. -->
-
 ## <a id="a-defined-containers-inner-array-reports-length-0-through-reflect-when-a-type-parameter-a-func-or-another-map-holds-it"></a>A defined container's inner array has no length through `reflect` when a type parameter, a func or another map holds it {#a-defined-containers-inner-array-reports-length-0-through-reflect-when-a-type-parameter-a-func-or-another-map-holds-it}
 
 **Symptom.** Through `reflect`, a defined slice, map or channel type does not know the length of an array inside it in
@@ -6236,25 +6167,29 @@ another package takes it; a call is not warned.
      a struct inferred from a local variable, and the second package renders its own. The written form is pinned by
      TestFuncValueWarnsAnAnonymousStructTypeArgument. -->
 
-## <a id="the-same-anonymous-struct-written-in-two-functions-compares-unequal-in-an-interface"></a>The same anonymous struct written in two packages is two types to `reflect`, and behind a pointer, slice, map, channel or func {#the-same-anonymous-struct-written-in-two-functions-compares-unequal-in-an-interface}
+## <a id="the-same-anonymous-struct-written-in-two-functions-compares-unequal-in-an-interface"></a>The same unnamed type written in two packages that do not import each other is two types {#the-same-anonymous-struct-written-in-two-functions-compares-unequal-in-an-interface}
 
-**Symptom.** Functions of two packages each write the anonymous struct type `struct{ X, Y int }`, and values of it are kept
-in `any` (or in another interface). Go has one type there. The converted program treats the values as two types here, with
-no error (two functions of one package are right):
+**Symptom.** Go has one type for `struct{ X int }`, whichever package writes it. go2cs has one C# type for it in the first package
+that writes it and in every package that imports that one, directly or not. Packages `a` and `b` that do not import each other
+each have their own. For a value that `a` made and `b` reads:
 
-- `reflect.TypeOf` gives two types, and `reflect.DeepEqual` is false;
-- a type assertion or a type-switch case for a pointer, slice, map, channel or func over the struct, such as
-  `*struct{ X int }`, `[]struct{ X int }` or `map[string]struct{ X int }`, does not match.
+- A type assertion or a type-switch case for a pointer, slice, map, channel or func over the struct, `v.(*struct{ X int })` or
+  `case []struct{ X int }:`, stops with a panic, in the comma-ok form as well: `go2cs: cannot assert to *struct { X int }: the
+  value was made with the C# type that package a has for the unnamed type struct { X int }, and package b has another one for it`.
+  Go answers true. The same for an unnamed interface with methods, `[]interface{ Name() string }`.
+- `reflect.TypeOf` gives two types and `reflect.DeepEqual` is false, with no error.
+- A type of `a` with the method `Get() struct{ X int }` does not build as an interface of `b` that has this method (CS0029).
+- A generic function's value, `lib.Pick[struct{ X int }]`, is two functions: see
+  [the entry](#a-generic-function-value-over-an-anonymous-struct-is-two-functions-across-packages).
 
-A type assertion or a type-switch case for the struct itself, `v, ok := a().(struct{ X, Y int })`, compares the fields'
-names, order, types, tags and embedding, and matches a value from either package. So do `a() == b()` and a map with
-interface keys, which compare the fields of the two values. Two cases of the assertion differ from Go:
+A type assertion or a type-switch case for the struct itself, `v.(struct{ X int })`, compares the fields' names, order, types,
+tags and embedding, and matches a value from any package. So do `a() == b()` and a map with interface keys, which compare the
+fields of the two values. Two cases of the assertion differ from Go:
 
-- **It stops where a field refers to another anonymous struct and the value comes from another package.** `[]struct{ N int }`,
-  `*struct{ N int }` or `[]interface{ M() }` has a C# type in each package. A nil field is carried across, and so is an array, element
-  by element. A slice, map, pointer, channel or func that is not nil cannot be: a copy would no longer share what the
-  original refers to. The assertion panics there, in the comma-ok form as well, with `go2cs: cannot assert to an
-  anonymous struct that another function wrote: its field ...`. Name the struct type in the package that makes the value.
+- **It stops where a field refers to another unnamed struct and the value comes from such a package.** A nil field is carried
+  across, and so is an array, element by element. A slice, map, pointer, channel or func that is not nil cannot be: a copy would no
+  longer share what the original refers to. The assertion panics there, in the comma-ok form as well, with `go2cs: cannot assert to
+  an anonymous struct that another function wrote: its field ...`.
 - **It matches where C# does not record the difference.** The assertion succeeds, with no error, where Go's fails
   because the two structs differ only in
   - an array length in a func's signature: `func([2]int)` and `func([3]int)`;
@@ -6263,12 +6198,19 @@ interface keys, which compare the fields of the two values. Two cases of the ass
     `chan chan int`;
   - a defined type over `any` inside another type: `[]T` with `type T any`, and `[]any`.
 
-**Cause.** go2cs writes a C# struct for an anonymous struct in each package that spells it. An assertion to the struct
-and an interface comparison compare the two types field by field; `reflect` and an assertion to a type built from the
-struct do not.
+**A struct over a type parameter** has no shared C# type. A generic function that returns `&struct{ X T }{v}` and another that asks
+for `a.(*struct{ X E })` agree in a program (`package main`) that has no array among its type arguments, and anywhere under a
+constraint of basic types (`~int | ~string`). Elsewhere the assertion does not match, because C# writes `[2]int` and `[3]int` as one
+type; nor does it, in a program too, where the struct holds another unnamed struct or interface: `struct{ In struct{ Y T } }`. The
+struct written out with the type argument, `a.(*struct{ X int })` for `T` = `int`, does not match the generic function's value, and
+the other way round is the same.
 
-**Workaround.** Name the struct type once (`type point struct{ X, Y int }`, or the alias `type point = struct{ X, Y int }`
-to keep it anonymous) in one package, and use that name in both.
+**Workaround.** Name the type once (`type point struct{ X int }`, or the alias `type point = struct{ X int }` to keep it
+unnamed), in a package that both import, and use that name in both.
+<!-- 2026-12-26 (P1, claude/p1-i41-shared-unnamed-types; COORD 20261226T200411Z): the home of an unnamed type
+     (unnamedTypeHomes.go), row UnnamedTypeHomes; the panic by name, GolibTests AnonymousStructAssertTests. The paragraph on type
+     parameters is from C3's entry on a pointer that another package's function makes (J173, J184: row GenericPointerToLiteralAssert
+     and TestAssertedPointerLiftIsSharedWithoutArrays). -->
 <!-- 2026-12-22 (C4, seat claude/c4-anon-struct-assert): measured on linux/amd64 with a probe of 11 such uses in two
      functions; every line above is a line of it. The alias form is in the probe too and compares equal. The assertion
      and the case label are row AnonStructAssertIdentity. Fields that refer to another anonymous struct (C3, seat
@@ -7689,6 +7631,90 @@ for a tuple type the program only names as a func type's result, so the call fou
      Native AOT both print go run's 7 lines (rc 0, executable 143,834,704 bytes, IlcCompile 1,161 s). MakeFunc's
      one-result return (`outs.Length == 1 ? marshalled[0]`, which never reaches packResultTuple) is byte-identical at
      e0a8cebaf5d, so the workaround holds on the older packages by that code identity, not by a run on them. -->
+
+## <a id="an-assertion-to-a-slice-or-map-of-an-anonymous-type-is-false-for-another-packages-value"></a>With go2cs 1.26.12.1 or earlier, an assertion to a slice or map of an anonymous type is false for another package's value {#an-assertion-to-a-slice-or-map-of-an-anonymous-type-is-false-for-another-packages-value}
+
+**Symptom.** One package returns a `[]struct{ N int }` in an `any`, and another asserts it: `lib.Load().([]struct{ N int
+})` answers false, or panics in the one-value form, where Go answers true. A type-switch case does the same. So does
+any type that holds an anonymous struct or an anonymous interface with methods, such as `map[string]struct{ N int }` or
+`[]interface{ Name() string }`. Inside one package the assertion is right.
+
+**Cause.** go2cs gives an anonymous type a C# name in each package that writes it, and a C# `slice<A>` is not a
+`slice<B>`. A package takes over the name another one published only where that name is public, as when an exported
+function's result type spells the struct (`func Rows() []struct{ N int }`).
+
+**Fix.** Convert again with a later release, the packages and the program. What is left is in [the same unnamed type written in two
+packages that do not import each other](#the-same-anonymous-struct-written-in-two-functions-compares-unequal-in-an-interface).
+
+**Workaround.** Name the type in the package that makes the value and use that name in both. An alias is enough:
+`type Row = struct{ N int }`, then `lib.Load().([]lib.Row)`.
+<!-- 2026-12-22 (C4 finding 1, seat claude/c4-anon-slice-assert): measured on linux/amd64 with a two-package module, the
+     slice of a struct, the slice of an interface, the exported result type, the alias and a defined type. Before the
+     seat the converter refused every such assertion by name.
+     2026-12-26 (P1, claude/p1-i41-shared-unnamed-types): the first package that writes the type declares it, and the packages
+     that import it use that one (unnamedTypeHomes.go). Row UnnamedTypeHomes. -->
+
+## <a id="an-unnamed-struct-behind-a-pointer-that-another-packages-function-makes-is-another-type"></a>With go2cs 1.26.12.1 or earlier, an unnamed struct behind a pointer that another package's function makes is another type {#an-unnamed-struct-behind-a-pointer-that-another-packages-function-makes-is-another-type}
+
+**Symptom.** Package `lib` has `func Ptr() any { return &struct{ X int }{1} }`, and package `main` asks
+`lib.Ptr().(*struct{ X int })`. Go answers true. The converted program answers false, or panics where the assertion has no second
+result. A slice or a map of such a struct, `[]struct{ X int }`, reads false in the same way, and so does a `case` of a type switch.
+The struct itself, `lib.Val().(struct{ X int })`, is right, and so is a type that an exported function, variable or field of `lib`
+names (`func Rows() []struct{ X int }`).
+
+With go2cs 1.26.11.1 or earlier the pointer reads false inside one package too, where one function makes it and another asks. That
+is fixed in go2cs 1.26.12.1. Where the struct names a type parameter, a generic function that returns `&struct{ X T }{v}` and another
+that asks for `a.(*struct{ X E })`, it is fixed in a program (`package main`) that has no array among its type arguments, and
+anywhere under a constraint of basic types (`~int | ~string`). Elsewhere the two still disagree, because C# writes `[2]int` and `[3]int`
+as one type. They also disagree, in a program too, where the struct holds another unnamed struct or interface:
+`struct{ In struct{ Y T } }`.
+The struct written out with the type argument, `a.(*struct{ X int })` for `T` = `int`, reads false for the generic
+function's value everywhere. The other way round is the same: a value written out, `&struct{ X int }{1}`, that a
+generic function asks for as `a.(*struct{ X T })`, reads false.
+
+**Fix.** Convert again with a later release, the packages and the program. What is left is in [the same unnamed type written in two
+packages that do not import each other](#the-same-anonymous-struct-written-in-two-functions-compares-unequal-in-an-interface).
+
+**Workaround.** Give the struct type a name.
+<!-- 2026-12-24 (C3, J173). Measured on linux/amd64 beside go run at 1.26.12, at cc63af27b8 with the row PointerToLiteralAssert; one
+     package with the published 1.26.11.1 too. The type parameter: found by P3, 2026-12-24 13:40Z (program D), J184, row
+     GenericPointerToLiteralAssert and TestAssertedPointerLiftIsSharedWithoutArrays.
+     2026-12-26 (P1, claude/p1-i41-shared-unnamed-types): the first package that writes the type declares it, and the packages
+     that import it use that one (unnamedTypeHomes.go). Row UnnamedTypeHomes. -->
+
+## <a id="an-interface-method-that-writes-an-unnamed-struct-out-does-not-build-in-every-package"></a>With go2cs 1.26.12.1 or earlier, an interface method that writes an unnamed struct out can fail to build in another package {#an-interface-method-that-writes-an-unnamed-struct-out-does-not-build-in-every-package}
+
+**Symptom.** Package `lib` has an interface with a method that writes an unnamed struct out:
+
+```go
+type Face interface{ Get() struct{ A int } }
+```
+
+Two uses of it in another package do not build:
+
+- A type of that package that has the method is given to the interface: `func (x impl) Get() struct{ A int }` and
+  `var f lib.Face = impl{5}` (CS0029).
+- A generic struct of that package, `type Box[T lib.Face] struct{ V T }`, with a pointer as its type argument,
+  `Box[*lib.P]` (CS1056, "Unexpected character '«'", in `package_info.cs`). go2cs 1.26.11.1 refuses this one with GO2CS2005.
+
+A type of `lib` itself builds in the interface, in a generic function and, by value, in `Box`.
+
+**Cause.** Each package gives an unnamed struct a C# type of its own, and the two packages do not use the same one here.
+
+**Fix.** Convert again with a later release, the packages and the program. What is left is in [the same unnamed type written in two
+packages that do not import each other](#the-same-anonymous-struct-written-in-two-functions-compares-unequal-in-an-interface).
+
+**Workaround.** In the package of the interface, give the struct a name with an alias, and use that in the method and in the
+types that have it: `type Un = struct{ A int }`, `Get() Un`, and `func (x impl) Get() lib.Un` in the other package. It
+stays the same type for Go, so callers do not change.
+<!-- 2026-12-25 (P6, with the cure of J289 and J291, whose two entries this one replaces: an `unsafe.Pointer` and an alias
+     of an unnamed type in a constraint of a generic struct build now, row WitnessFuncMapTypes). What is left of J291's entry
+     is this form, which 1.26.11.1 does not build either. Run on linux/amd64 beside go1.26.12 with the cure and with the
+     converter and packages of 1.26.11.1: the type in main and in lib; the interface, a generic function and a generic struct;
+     a value and a pointer. The workaround run with a value and a pointer in the interface and in the generic struct; with
+     1.26.11.1 with a value, because it refuses the pointer.
+     2026-12-26 (P1, claude/p1-i41-shared-unnamed-types): the first package that writes the type declares it, and the packages
+     that import it use that one (unnamedTypeHomes.go). Row UnnamedTypeHomes. -->
 
 ## <a id="two-unnamed-structs-that-embed-local-aliases-of-one-name-are-one-type"></a>With go2cs 1.26.12.1 or earlier, two unnamed structs that embed local aliases of one name are one type {#two-unnamed-structs-that-embed-local-aliases-of-one-name-are-one-type}
 

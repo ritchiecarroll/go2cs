@@ -2319,6 +2319,10 @@
     <Project Path="tests/Behavioral/UnionBoolConstraint/UnionBoolConstraint.csproj" />
     <Project Path="tests/Behavioral/UnionElementArrayDoor/UnionElementArrayDoor.csproj" />
     <Project Path="tests/Behavioral/UnionMethodConstraint/UnionMethodConstraint.csproj" />
+    <Project Path="tests/Behavioral/UnnamedTypeHomes/UnnamedTypeHomes.csproj" />
+    <Project Path="tests/Behavioral/UnnamedTypeHomes/far/UnnamedTypeHomes.far.csproj" />
+    <Project Path="tests/Behavioral/UnnamedTypeHomes/lib/UnnamedTypeHomes.lib.csproj" />
+    <Project Path="tests/Behavioral/UnnamedTypeHomes/next/UnnamedTypeHomes.next.csproj" />
     <Project Path="tests/Behavioral/UnsafePointerSlotWrite/UnsafePointerSlotWrite.csproj" />
     <Project Path="tests/Behavioral/UnsafePointerWordRead/UnsafePointerWordRead.csproj" />
     <Project Path="tests/Behavioral/UntypedConstNamedFloat/UntypedConstNamedFloat.csproj" />

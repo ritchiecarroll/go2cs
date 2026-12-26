@@ -52,6 +52,13 @@ public class HiddenPlumbingTests
 
             [GoType("ж<Buffer>")] partial struct BufferPtr;
 
+            // The C# types of a struct and an interface that Go code writes without a name.
+            public partial struct Rows_R0 /*dyn*/ { public nint X; }
+
+            public partial interface Rows_R1 /*dyn*/ { nint Get(); }
+
+            internal partial struct count_rows /*dyn*/ { public nint X; }
+
             internal static nint Val(this inner i) => i.n;
 
             public static (nint, error) Read(this ref Buffer b, slice<byte> p) => (0, default!);
@@ -78,6 +85,9 @@ public class HiddenPlumbingTests
             public partial interface Adder<T> {}
             internal partial struct inner {}
             public partial struct Buffer {}
+            public partial struct Rows_R0 {}
+            public partial interface Rows_R1 {}
+            internal partial struct count_rows {}
             public partial class BufferPtr {}
         }
         """;
@@ -203,8 +213,18 @@ public class HiddenPlumbingTests
                 continue;
             }
 
-            if (IsHidden(type))
+            // The type of an unnamed Go type: public for the packages that import this one, under a name go2cs made up.
+            if (type.Name.StartsWith("Rows_") && IsConsumerVisible(type))
+            {
+                if (IsHidden(type))
+                    listing.Add($"lift {name}");
+                else
+                    violations.Add($"{name}: the public type of an unnamed Go type is not hidden");
+            }
+            else if (IsHidden(type))
+            {
                 violations.Add($"{name}: a Go-declared type is hidden");
+            }
 
             // A Go-declared type's members: a hidden one must be a generated one (the canonical delegate field, a named
             // pointer's DerefOrNull), never one a Go declaration names.
@@ -254,6 +274,8 @@ public class HiddenPlumbingTests
             "type go.hide_package_asserts",                                      // the asserts class
             "type go.hideᴛBufferᴛpkg",                                           // promoted-method host
             "type go.hide_package.Buffer.Field‿Tokens",                          // field-token holder
+            "lift go.hide_package.Rows_R0",                                      // an unnamed struct
+            "lift go.hide_package.Rows_R1",                                      // an unnamed interface
             "member go.hide_package.Countᶠ",                                     // canonical delegate field
             "member go.hide_package.DerefOrNull(go.hide_package.BufferPtr)"     // named pointer's DerefOrNull
         ];

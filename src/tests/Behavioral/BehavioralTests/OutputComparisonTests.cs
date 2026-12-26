@@ -4685,6 +4685,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckUnnamedParams() => CheckTarget("UnnamedParams");
 
     [TestMethod]
+    public void CheckUnnamedTypeHomes() => CheckTarget("UnnamedTypeHomes");
+
+    [TestMethod]
     public void CheckUnrelatedInstantiationsLoad() => CheckTarget("UnrelatedInstantiationsLoad");
 
     [TestMethod]
