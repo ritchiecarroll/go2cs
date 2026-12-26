@@ -117,6 +117,31 @@ func nanKeys() {
 	mf[F64(nan)] = 1
 	mf[F64(nan)] = 2
 	fmt.Println("defined float64 NaN twice:", len(mf))
+
+	// Many of them, wherever the NaN sits. With one hash for every NaN, 60,000 of a kind took minutes.
+	fmt.Println("many NaNs:", manyNaNs(any(nan)), manyNaNs(any(float32(nan))), manyNaNs(any(complex(1, nan))), manyNaNs(F64(nan)),
+		manyNaNs(any(F64(nan))), manyNaNs(nanField{1, nan}), manyNaNs(any(nanField{1, nan})), manyNaNs([2]F64{1, F64(nan)}), manyNaNs([1]any{nan}))
+}
+
+type nanField struct {
+	n int
+	f float64
+}
+
+func manyNaNs[K comparable](key K) int {
+	m := map[K]int{}
+
+	for i := 0; i < 60000; i++ {
+		m[key] = i
+	}
+
+	if _, found := m[key]; found {
+		return -1
+	}
+
+	delete(m, key)
+
+	return len(m)
 }
 
 // rangeUnderOverwrite: two entries; the body overwrites the zero entry with -0 on the first visit.
