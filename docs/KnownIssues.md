@@ -6570,6 +6570,20 @@ should.
      (claude/p1-statement-known-issues), the walk (visitInit) came with claude/c2-shadow-literal-assign. Held by
      TestClosureInATypeSwitchGuardAssignsTheCapturedVariable and the ShadowInitializerAssign and ClauseFuncLiterals rows. -->
 
+## <a id="with-go2cs-126121-or-earlier-a-program-that-syscall-exec-starts-ignores-other-signals-than-in-go"></a>With go2cs 1.26.12.1 or earlier, a program that `syscall.Exec` starts ignores other signals than in Go {#with-go2cs-126121-or-earlier-a-program-that-syscall-exec-starts-ignores-other-signals-than-in-go}
+
+The program that `syscall.Exec` puts in the place of the converted one starts with SIGPIPE ignored: `yes | head -1` run that way
+prints an error where it should end silently. And it does not ignore the signals that the caller ignored with `signal.Ignore`, or was
+started with ignored, as in Go it does. The same held for a program started through `os/exec`. Re-convert with a later go2cs
+and build with its packages.
+
+**To avoid it**, let a shell start the program: `syscall.Exec("/bin/sh", []string{"sh", "-c", `trap '' TERM; exec "$0" "$@"`, "prog"}, env)` for
+the signals to ignore. A shell cannot undo the ignored SIGPIPE; `env --default-signal=PIPE prog` of GNU coreutils can.
+<!-- 2026-12-26 (P1, claude/p1-jan-inherited-signals), linux/amd64 beside go1.26.12: after signal.Ignore(SIGTERM, SIGPIPE, SIGALRM) the new
+     program's SigIgn was 3000 for 7000, after nothing 1000 for 0, and with SIGHUP inherited as ignored 1000 for 1. The CLR ignores SIGPIPE, and an
+     ignored signal has a handler here that drops it, which execve resets. exec_child_linux_impl.cs, execWithSignals. macOS is read in the source of 1.26.12.1, not run.
+     Guard: the row InheritedSignalDispositions. -->
+
 ## <a id="with-go2cs-126111-or-earlier-an-assignment-inside-a-new-variables-initializer-is-lost"></a>With go2cs 1.26.11.1 or earlier, an assignment inside a new variable's initializer is lost {#with-go2cs-126111-or-earlier-an-assignment-inside-a-new-variables-initializer-is-lost}
 
 **Symptom.** A function literal in the statement that declares a new variable assigns an outer variable of the same

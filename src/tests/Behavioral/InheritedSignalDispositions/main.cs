@@ -50,7 +50,24 @@ internal static void startedIgnoring(syscall.Signal s) {
     child("after Reset");
 }
 
+internal static void replaced(bool ignore) {
+    if (ignore) {
+        signal.Ignore(new syscall_SignalᴠSignal(syscall.SIGTERM), new syscall_SignalᴠSignal(syscall.SIGALRM), new syscall_SignalᴠSignal(syscall.SIGPIPE));
+        signal.Notify(new channel<Δos.Signal>(1).AsSendOnly(), new syscall_SignalᴠSignal(syscall.SIGQUIT), new syscall_SignalᴠSignal(syscall.SIGUSR2));
+    }
+
+    fmt.Println(syscall.Exec("/no/such/program", ["program"], Δos.Environ()));
+    child("child");
+    var (grep, _) = exec.LookPath("grep");
+    fmt.Println(syscall.Exec(grep, ["grep", "Sig[BI]", "/proc/self/status"], Δos.Environ()));
+}
+
 internal static partial void main() {
+    if (len(Δos.Args) > 2) {
+        replaced(Δos.Args[2] == "ignore");
+        return;
+    }
+
     if (len(Δos.Args) > 1) {
         ref var s = ref heap(new nint(), out var Ꮡs);
         fmt.Sscan(Δos.Args[1], Ꮡs);
@@ -78,6 +95,13 @@ internal static partial void main() {
 
     Ꮡall.Wait();
     fmt.Print(strings.Join(outputs, ""));
+
+    foreach (var (_, how) in range(slice<@string>(["plain", "ignore"]))) {
+        foreach (var (_, inherited) in range(slice<@string>(["", "trap '' 1 3 15; "]))) {
+            var (@out, err) = exec.Command("/bin/sh", "-c", fmt.Sprintf("%sexec '%s' exec %s"u8, inherited, me, how)).Output();
+            fmt.Printf("== Exec, %s, after %q: %v\n%s"u8, how, inherited, err, @out);
+        }
+    }
 
     foreach (var (_, s) in range(slice<syscall.Signal>([syscall.SIGHUP, syscall.SIGINT, syscall.SIGTERM, syscall.SIGPIPE, syscall.SIGWINCH, syscall.SIGURG, syscall.SIGCHLD]))) {
         signal.Ignore(new syscall_SignalᴠSignal(s));
