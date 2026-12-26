@@ -86,7 +86,8 @@ internal static error readFileHeader⁔(/*this*/ ж<CoverageMetaFileReader> Ꮡr
     // Read package offsets for good measure
     r.pkgOffsets = new slice<uint64>((nint)(r.hdr.Entries));
     for (var i = (uint64)0; i < r.hdr.Entries; i++) {
-        (r.pkgOffsets[i], err) = r.rdUint64(); if (err != nil) {
+        var (ᴛ1, ᴛ2) = r.rdUint64();
+        (r.pkgOffsets[i], err) = (ᴛ1, ᴛ2); if (err != nil) {
             return err;
         }
         if (r.pkgOffsets[i] > r.hdr.TotalLength) {
@@ -96,7 +97,8 @@ internal static error readFileHeader⁔(/*this*/ ж<CoverageMetaFileReader> Ꮡr
     }
     r.pkgLengths = new slice<uint64>((nint)(r.hdr.Entries));
     for (var i = (uint64)0; i < r.hdr.Entries; i++) {
-        (r.pkgLengths[i], err) = r.rdUint64(); if (err != nil) {
+        var (ᴛ3, ᴛ4) = r.rdUint64();
+        (r.pkgLengths[i], err) = (ᴛ3, ᴛ4); if (err != nil) {
             return err;
         }
         if (r.pkgLengths[i] > r.hdr.TotalLength) {

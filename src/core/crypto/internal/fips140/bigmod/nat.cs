@@ -1336,7 +1336,8 @@ internal static nuint DivShortVarTime⁔(/*this*/ ref Nat x, nuint y) {
 
     nuint r = default;
     for (nint i = len(x.limbs) - 1; i >= 0; i--) {
-        (x.limbs[i], r) = bits.Div(r, x.limbs[i], y);
+        var (ᴛ1, ᴛ2) = bits.Div(r, x.limbs[i], y);
+        (x.limbs[i], r) = (ᴛ1, ᴛ2);
     }
     return r;
 }

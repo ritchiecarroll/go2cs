@@ -356,7 +356,8 @@ internal static void rewriteRequestURL(ref http.Request req, ж<url.URL> Ꮡtarg
     @string targetQuery = target.RawQuery;
     req.URL.Scheme = target.Scheme;
     req.URL.Host = target.Host;
-    (req.URL.Path, req.URL.RawPath) = joinURLPath(Ꮡtarget, req.URL);
+    var (ᴛ1, ᴛ2) = joinURLPath(Ꮡtarget, req.URL);
+    (req.URL.Path, req.URL.RawPath) = (ᴛ1, ᴛ2);
     if (targetQuery == ""u8 || req.URL.RawQuery == ""u8) {
         req.URL.RawQuery = targetQuery + req.URL.RawQuery;
     } else {

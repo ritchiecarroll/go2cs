@@ -63,7 +63,8 @@ public static (any key, error err) ParsePKCS8PrivateKey(slice<byte> der) {
     }
     switch (ᐧ) {
     case {} when privKey.Algo.Algorithm.Equal(oidPublicKeyRSA): {
-        (key, err) = ParsePKCS1PrivateKey(privKey.PrivateKey);
+        (var keyᴛ1, err) = ParsePKCS1PrivateKey(privKey.PrivateKey);
+        key = keyᴛ1.OrTypedNil();
         if (err != nil) {
             return (default, errors.New("x509: failed to parse RSA private key embedded in PKCS#8: "u8 + err.Error()));
         }
@@ -75,7 +76,8 @@ public static (any key, error err) ParsePKCS8PrivateKey(slice<byte> der) {
         var (_, errΔ7) = asn1.Unmarshal(bytes, namedCurveOID.OrTypedNil()); if (errΔ7 != nil) {
             namedCurveOID = default;
         }
-        (key, err) = parseECPrivateKey(namedCurveOID, privKey.PrivateKey);
+        (var keyᴛ2, err) = parseECPrivateKey(namedCurveOID, privKey.PrivateKey);
+        key = keyᴛ2.OrTypedNil();
         if (err != nil) {
             return (default, errors.New("x509: failed to parse EC private key embedded in PKCS#8: "u8 + err.Error()));
         }
