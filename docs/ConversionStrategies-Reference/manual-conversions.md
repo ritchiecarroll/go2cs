@@ -1433,7 +1433,8 @@ The rule is deliberately narrow. The block is selected with the conversion's own
 platform, `-tags`, the loader toolchain's release tags, and `cgo` only when `-tags` names it, as for Go
 files); a block containing a preprocessor conditional, or a block with any other instruction, keeps its
 stub. The one other shape that forwards is x/sys/unix's raw-`SYSCALL` NoError pair: a `SyscallNoError` or
-`RawSyscallNoError` block that matches the known instruction sequence EXACTLY (`asmRawSyscallNoErrorBlocks`)
+`RawSyscallNoError` block that matches the known instruction sequence of its processor, amd64 or arm64, EXACTLY
+(`asmRawSyscallNoErrorBlocks`)
 forwards to `syscall.Syscall` or `syscall.RawSyscall` with the target's trailing errno dropped, which is
 faithful because those calls (`Getpid`, `Getuid`, `Umask`, …) cannot fail. A jump
 proves an identical FRAME and nothing more, so the local and target signatures must be

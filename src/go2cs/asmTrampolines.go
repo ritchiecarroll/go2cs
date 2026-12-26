@@ -60,7 +60,7 @@ import (
 // function there is a throwing stub today, so a forwarder can only replace a certain failure.
 //
 // RAW-SYSCALL NoError BLOCKS. x/sys/unix's SyscallNoError and RawSyscallNoError are not jumps: they issue
-// the SYSCALL instruction themselves and return AX and DX without an errno, for the calls that cannot fail
+// the system call themselves and return its two result registers without an errno, for the calls that cannot fail
 // (Getpid, Getuid, Umask, ...). Their stub threw NotImplementedException past Go's recover, so unix.Getpid()
 // killed the process. A block matching one of asmRawSyscallNoErrorBlocks EXACTLY forwards to the syscall
 // package's Syscall (the form bracketed by entersyscall/exitsyscall) or RawSyscall (the form without),
@@ -98,27 +98,31 @@ var asmJumpForwardTargets = map[string]string{
 }
 
 // asmRawSyscallNoErrorBlocks are the exact instruction sequences of x/sys/unix's raw-SYSCALL NoError
-// blocks (golang.org/x/sys v0.25.0, unix/asm_linux_amd64.s:22 and :43), whitespace-normalized, each
-// mapped to the syscall-package function with the same effect. The sequence must match in full: a
+// blocks (golang.org/x/sys v0.25.0, unix/asm_linux_amd64.s:22 and :43, and unix/asm_linux_arm64.s), whitespace-normalized,
+// each mapped to the syscall-package function with the same effect. An instruction names its processor, so a block of one
+// cannot match in the other's build. The sequence must match in full: a
 // block that loads its arguments differently, or does anything else, is not this shape.
 var asmRawSyscallNoErrorBlocks = map[string]string{
-	asmRawSyscallNoErrorBlock(true):  "syscall.Syscall",
-	asmRawSyscallNoErrorBlock(false): "syscall.RawSyscall",
+	asmRawSyscallNoErrorBlock("CALL", asmRawSyscallNoErrorCore):    "syscall.Syscall",
+	asmRawSyscallNoErrorBlock("", asmRawSyscallNoErrorCore):        "syscall.RawSyscall",
+	asmRawSyscallNoErrorBlock("BL", asmRawSyscallNoErrorCoreArm64): "syscall.Syscall",
+	asmRawSyscallNoErrorBlock("", asmRawSyscallNoErrorCoreArm64):   "syscall.RawSyscall",
 }
 
 // asmRawSyscallNoErrorBlock builds one NoError block's instruction sequence, joined by newlines: the
-// shared core, bracketed by entersyscall/exitsyscall for the blocking form, then RET.
-func asmRawSyscallNoErrorBlock(bracketed bool) string {
+// processor's core, bracketed by entersyscall/exitsyscall for the blocking form, which names the instruction that calls
+// them, then RET.
+func asmRawSyscallNoErrorBlock(call string, core []string) string {
 	var instructions []string
 
-	if bracketed {
-		instructions = append(instructions, "CALL runtime·entersyscall(SB)")
+	if call != "" {
+		instructions = append(instructions, call+" runtime·entersyscall(SB)")
 	}
 
-	instructions = append(instructions, asmRawSyscallNoErrorCore...)
+	instructions = append(instructions, core...)
 
-	if bracketed {
-		instructions = append(instructions, "CALL runtime·exitsyscall(SB)")
+	if call != "" {
+		instructions = append(instructions, call+" runtime·exitsyscall(SB)")
 	}
 
 	return strings.Join(append(instructions, "RET"), "\n")
@@ -137,6 +141,21 @@ var asmRawSyscallNoErrorCore = []string{
 	"SYSCALL",
 	"MOVQ AX, r1+32(FP)",
 	"MOVQ DX, r2+40(FP)",
+}
+
+// asmRawSyscallNoErrorCoreArm64 is asmRawSyscallNoErrorCore for arm64: the arguments in R0 to R5, the trap number in R8,
+// SVC, and R0/R1 stored as r1/r2.
+var asmRawSyscallNoErrorCoreArm64 = []string{
+	"MOVD a1+8(FP), R0",
+	"MOVD a2+16(FP), R1",
+	"MOVD a3+24(FP), R2",
+	"MOVD $0, R3",
+	"MOVD $0, R4",
+	"MOVD $0, R5",
+	"MOVD trap+0(FP), R8",
+	"SVC",
+	"MOVD R0, r1+32(FP)",
+	"MOVD R1, r2+40(FP)",
 }
 
 // asmForward is what writeLinknameForwarder needs beyond the target's name to call a trampoline's target:

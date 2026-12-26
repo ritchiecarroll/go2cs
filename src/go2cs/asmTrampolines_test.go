@@ -233,6 +233,55 @@ TEXT ·derefAlias(SB),NOSPLIT,$0-16
 	JMP	·deref(SB)
 `
 
+// asmTrampolineFixtureArm64 holds the REAL arm64 blocks (golang.org/x/sys v0.36.0, unix/asm_linux_arm64.s:20 and :42),
+// and one that sets R3 to its third argument, which is no such block.
+const asmTrampolineFixtureArm64 = `#include "textflag.h"
+
+TEXT ·Syscall(SB),NOSPLIT,$0-56
+	B	syscall·Syscall(SB)
+
+TEXT ·SyscallNoError(SB),NOSPLIT,$0-48
+	BL	runtime·entersyscall(SB)
+	MOVD	a1+8(FP), R0
+	MOVD	a2+16(FP), R1
+	MOVD	a3+24(FP), R2
+	MOVD	$0, R3
+	MOVD	$0, R4
+	MOVD	$0, R5
+	MOVD	trap+0(FP), R8	// syscall entry
+	SVC
+	MOVD	R0, r1+32(FP)	// r1
+	MOVD	R1, r2+40(FP)	// r2
+	BL	runtime·exitsyscall(SB)
+	RET
+
+TEXT ·RawSyscallNoError(SB),NOSPLIT,$0-48
+	MOVD	a1+8(FP), R0
+	MOVD	a2+16(FP), R1
+	MOVD	a3+24(FP), R2
+	MOVD	$0, R3
+	MOVD	$0, R4
+	MOVD	$0, R5
+	MOVD	trap+0(FP), R8	// syscall entry
+	SVC
+	MOVD	R0, r1+32(FP)
+	MOVD	R1, r2+40(FP)
+	RET
+
+TEXT ·SyscallNoErrorShort(SB),NOSPLIT,$0-48
+	MOVD	a1+8(FP), R0
+	MOVD	a2+16(FP), R1
+	MOVD	a3+24(FP), R2
+	MOVD	a3+24(FP), R3
+	MOVD	$0, R4
+	MOVD	$0, R5
+	MOVD	trap+0(FP), R8	// syscall entry
+	SVC
+	MOVD	R0, r1+32(FP)
+	MOVD	R1, r2+40(FP)
+	RET
+`
+
 // convertAsmTrampolineFixture converts the fixture for target and returns its emitted main.cs.
 func convertAsmTrampolineFixture(t *testing.T, target string) string {
 	t.Helper()
@@ -243,6 +292,7 @@ func convertAsmTrampolineFixture(t *testing.T, target string) string {
 	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/tramp\n\ngo 1.23\n")
 	writeModuleFile(t, filepath.Join(appDir, "main.go"), asmTrampolineFixtureGo)
 	writeModuleFile(t, filepath.Join(appDir, "asm_linux_amd64.s"), asmTrampolineFixtureAsm)
+	writeModuleFile(t, filepath.Join(appDir, "asm_linux_arm64.s"), asmTrampolineFixtureArm64)
 
 	goRoot := build.Default.GOROOT
 
@@ -404,6 +454,30 @@ func TestAsmTrampolinesForwardByShape(t *testing.T) {
 		if body := emittedFunction(t, windows, name); !isBodylessStub(body) {
 			t.Errorf("windows control: %s forwarded although its assembly is not in the windows build:\n%s", name, body)
 		}
+	}
+}
+
+// TestAsmNoErrorBlocksForwardOnArm64: x/sys/unix's Getpid, Getuid and Umask go through these two on arm64 as on amd64.
+func TestAsmNoErrorBlocksForwardOnArm64(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	if testing.Short() {
+		t.Skip("integration test: loads the module's closure via go/packages")
+	}
+
+	arm64 := convertAsmTrampolineFixture(t, "linux/arm64")
+
+	for name, call := range map[string]string{
+		"SyscallNoError":    "= syscall.Syscall((uintptr)trap, (uintptr)a1, (uintptr)a2, (uintptr)a3);",
+		"RawSyscallNoError": "= syscall.RawSyscall((uintptr)trap, (uintptr)a1, (uintptr)a2, (uintptr)a3);",
+	} {
+		if body := emittedFunction(t, arm64, name); !strings.Contains(body, call) || !strings.Contains(body, "return ((uintptr)(uintptr)ᴛ1, (uintptr)(uintptr)ᴛ2);") {
+			t.Errorf("%s must forward with the errno dropped:\n%s", name, body)
+		}
+	}
+
+	if body := emittedFunction(t, arm64, "SyscallNoErrorShort"); !isBodylessStub(body) {
+		t.Errorf("a block that is not the exact one must stay a stub:\n%s", body)
 	}
 }
 
