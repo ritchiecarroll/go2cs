@@ -34,6 +34,8 @@ keyword-names/p3m/c4	CS0121: a generic interface that is wider than the one embe
 libraries/tm/c4	CS1503, CS0029: KnownIssues.md, an index of a wide type or the slice in a literal, over S ~[]E
 libraries/tr/c4	CS1503, CS0029: KnownIssues.md, an index of a wide type or the slice in a literal, over S ~[]E
 library-shapes/h10	CS0426: a type of the program with the name of the first segment of an import path
+new/chd	reflect loses the direction of a channel inside a map, slice, array, pointer or func type: KnownIssues.md; 1.26.11.1 too
+new/dfr	reflect loses the direction of a channel inside a map, slice, array, pointer or func type: KnownIssues.md; 1.26.11.1 too
 pointer-through-value/qb/c1	a pointer type argument whose method set the C# wrapper does not carry: CS0311 or CS1929, or errors.As and an assertion are false
 pointer-through-value/qb/c2	a pointer type argument whose method set the C# wrapper does not carry: CS0311 or CS1929, or errors.As and an assertion are false
 pointer-through-value/qc/c1	a pointer type argument: []T, map[K]T and func(T) are not []*S, map[K]*S and func(*S) to a type assertion

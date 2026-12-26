@@ -19,7 +19,9 @@ explain. `FEED` names a folder of packages that are not on nuget.org yet, and `O
 same `OUT` does not convert again. The head of the script has the rest.
 
 To ask whether something is a regression, run the same modules with the converter and the version of the last release.
-Needed: Go, the .NET 10 SDK, Python 3, and the network for `libraries`. On four cores everything takes about 45 minutes and
+Needed: Go of the release go2cs is on (1.26 now), first on PATH and with `GOTOOLCHAIN=local`, the .NET 10 SDK, Python 3,
+and the network for `libraries`. With a newer Go on PATH and `GOTOOLCHAIN=go1.26.12`, the converter chooses files by the newer
+Go's build tags, and `earlier/f45` does not build. On four cores everything takes about 45 minutes and
 8 GB of disk, 5 GB of them for `libraries`, whose `mvall` and `mvmod` import much of Kubernetes. On 2026-12-25 it printed
 346 lines of `EQUAL` and 87 of `KNOWN`, of 433 programs (379 kept here, 54 generated).
 
@@ -35,6 +37,7 @@ Needed: Go, the .NET 10 SDK, Python 3, and the network for `libraries`. On four 
 | `cases/library-shapes` | 22 | 23 | The smallest form of what helm, sqlc, flock, squirrel, cel-go, traefik and others did not build with |
 | `cases/libraries` | 10 | 15 | A few calls into real modules: miekg/dns, protobuf, client-go, the AWS endpoints, antlr4, and the test libraries testify, quicktest, gotest.tools, ginkgo and rapid. |
 | `cases/earlier` | 85 | 85 | October to December 17: array lengths in reflect, copies of arrays, deferred and spawned method values, select with converted targets, type parameters in tuples, generic interfaces, method sets across packages |
+| `cases/new` | 2 | 2 | After December 25: deferred promoted methods and what each saves at the statement, aliases, and the direction of a channel inside other types |
 
 `gen/` has the generators. Each program they write is a function of its seed, so none of them is kept here.
 
