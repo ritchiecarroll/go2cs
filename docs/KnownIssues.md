@@ -6493,15 +6493,6 @@ Or use the value that is read, `sink = n.v` for a package variable `sink`, which
      NilType). Go's line: net/http client.go, "panic early if c is nil"; the converted client.cs has `_ = c;`
      there. -->
 
-## <a id="blank-array-field-prints-empty"></a>A blank field that holds an array prints empty in a `var` declaration {#blank-array-field-prints-empty}
-
-`var x T` for `type T struct{ a int; _ [2]int }` prints `{0 []}` where Go prints `{0 [0 0]}`, when every field of `T`
-that holds an array is blank. `T{}`, `new(T)` and a literal with fields print as in Go. Only printing and `reflect` show it: a
-program cannot read a blank field, and `==` leaves it out.
-<!-- 2026-12-22 (lane R, claude/r-promoted-field-address; COORD 20261222T070525Z ruled it a line here): the converter
-     declares such a variable as `default`, which runs no field initializer; the generator's constructors build the
-     field. Behavioral row GenericStructEquality (blank.go) holds the constructed forms. -->
-
 ## <a id="printing-a-sync-type-shows-other-fields-than-go"></a>Printing a `sync` type, or a struct that holds one, shows other fields than Go {#printing-a-sync-type-shows-other-fields-than-go}
 
 `fmt.Println` of a struct that holds a `sync.Mutex` prints another text than Go, with no error, and so do `%v`, `%+v` and
@@ -7711,6 +7702,22 @@ for a tuple type the program only names as a func type's result, so the call fou
      Native AOT both print go run's 7 lines (rc 0, executable 143,834,704 bytes, IlcCompile 1,161 s). MakeFunc's
      one-result return (`outs.Length == 1 ? marshalled[0]`, which never reaches packResultTuple) is byte-identical at
      e0a8cebaf5d, so the workaround holds on the older packages by that code identity, not by a run on them. -->
+
+## <a id="blank-array-field-prints-empty"></a>With go2cs 1.26.12.1 or earlier, a blank field that holds an array prints empty in a `var` declaration {#blank-array-field-prints-empty}
+
+**Symptom.** `var x T` for `type T struct{ a int; _ [2]int }` prints `{0 []}` where Go prints `{0 [0 0]}`, when every
+field of `T` that holds an array is blank. An element of a `[]T` that `make` made, a value read from a map that has no such
+key and a named result print the same. `reflect.DeepEqual(x, T{})` is false, where Go's is true. `T{}`, `new(T)` and a
+literal with fields print as in Go, and `==` leaves the field out.
+
+**Fix.** Build with the packages of a later release.
+
+**Workaround.** Write `x := T{}` for `var x T`.
+<!-- 2026-12-22 (lane R, claude/r-promoted-field-address; COORD 20261222T070525Z ruled it a line here): the converter
+     declares such a variable as `default`, which runs no field initializer; the generator's constructors build the
+     field. Behavioral row GenericStructEquality (blank.go) holds the constructed forms.
+     2026-12-26 (P1, claude/p1-i13-blank-array-field): golib's projection of the field builds the zero when reflect reads it
+     (GoReflect.FieldAccess.cs, IsBlankOverArray); the emitted code is the same. Guard: the row's blankzero.go. -->
 
 ## <a id="with-the-go-126111-packages-or-earlier-under-native-aot-decoding-a-map-whose-values-are-structs-can-exit-2"></a>With the go.* 1.26.11.1 packages or earlier, under Native AOT, decoding a map whose values are structs can exit 2 {#with-the-go-126111-packages-or-earlier-under-native-aot-decoding-a-map-whose-values-are-structs-can-exit-2}
 
