@@ -1216,7 +1216,7 @@ affected: it panics as in Go.
 
 **On Linux** all of those, and the real-time signals other than 34, work as in Go; .NET uses 34 itself. One case is left: a program that was
 started with SIGABRT ignored, as after `trap '' ABRT` in a shell, is ended by that signal, where Go prints its goroutines and ends with status 2.
-With go2cs 1.26.12.1 or earlier they do not, as on macOS: re-convert with a later
+With go2cs 1.26.12.1 or earlier Linux is as macOS is: re-convert with a later
 go2cs and build with its packages.
 
 **To avoid it**, send the program a signal it can receive, such as SIGTERM, SIGQUIT or SIGUSR1.
