@@ -1876,6 +1876,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckGolibIntrinsicShadow() => CheckTarget("GolibIntrinsicShadow");
 
     [TestMethod]
+    public void CheckGoroutineDumpParses() => CheckTarget("GoroutineDumpParses");
+
+    [TestMethod]
     public void CheckGoroutinePanicAfterDeferredDone() => CheckTarget("GoroutinePanicAfterDeferredDone");
 
     [TestMethod]

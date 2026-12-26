@@ -161,13 +161,13 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
          goroutines;
        - osx-x64, macOS 15.7.9: kern.num_taskthreads 3072; the first failure at 3,051.
        Each is the cap less about 21 runtime and host threads, exact to the thread. The go statement itself throws
-       System.OutOfMemoryException, synchronously, from the thread start at src/core/golib/runtime/Goroutine.cs:1377
+       System.OutOfMemoryException, synchronously, from the thread start at src/core/golib/runtime/Goroutine.cs:1426
        (`GoroutineThreadPool.Run(() => Run(body, goroutine, bubble), stack);`); a smaller stack reserve does not raise
        the cap. Found when internal/synctest's TestWaitGroupManyBubbles (about 10,100 live goroutines) died on both mac
        runners at the 1.26.10.3 re-bank. A developer Mac's cap may differ. -->
   <!-- [Sizing M:N scheduling](DESIGN-mn-scheduler-sizing.md) has the measurements and what removing
        the limit would take (internal record, unlinked 2026-10-26, OQ-1). -->
-  <!-- Thread reuse: src/core/golib/runtime/Goroutine.cs:1377 `GoroutineThreadPool.Run(() => Run(body, goroutine, bubble), stack);`.
+  <!-- Thread reuse: src/core/golib/runtime/Goroutine.cs:1426 `GoroutineThreadPool.Run(() => Run(body, goroutine, bubble), stack);`.
        The figures are lane R's ParkStorm reading in docs/DESIGN-mn-scheduler-sizing.md §1 (Windows x64, 16 hardware
        threads, 31 GB RAM, Go 1.26.10, Release, today's 256 MiB stack reserve): 10,000 parked at 622 MB and 4.4 s against
        Go's 99 MB and 0.07 s; 100,000 at 5,904 MB and 302 s; 1,000,000 never parked within 600 s. -->
@@ -176,7 +176,7 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
   `sync.Cond` or a `sync.RWMutex`, and no timer is pending. The report comes about a second after the last goroutine
   blocks, where Go's is immediate. It differs from Go's in these ways:
   * Only a goroutine waiting on a nil channel or an empty `select {}` prints its frames. Every other goroutine prints
-    `[stack unavailable: ...]` under its header.
+    one function under its header, the one it started in, and the report ends with a line that says so.
   * A deadlock that involves a `sync.Mutex`, or a `sync.RWMutex` writer waiting behind another writer, hangs: golib
     cannot tell when a goroutine waiting for a mutex has been woken.
   * Detection is off under `GO2CS_DEADLOCK=0`, in a program that uses cgo, under the M:N scheduler (`GO2CS_MN=1`), in
@@ -189,8 +189,8 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
   <!-- The waits checked: src/core/golib/runtime/Goroutine.Deadlock.cs:60 `internal static bool IsAsleepWait(WaitReason reason) =>`;
        where it runs: :144 `internal static bool DeadlockDetectionEnabled(string? setting, bool multiplexed, bool goProgram) =>`
        and src/core/golib/runtime/GoCgoLibraries.cs:65 `System.Threading.Volatile.Write(ref s_anyRegistered, true);`;
-       the frames: src/core/runtime/managed_impl.cs:1985 `private const string ForeignStackPlaceholder =`. The forever
-       rule, which also runs in a test host: src/core/golib/runtime/Goroutine.cs:1121
+       the frames: src/core/runtime/managed_impl.cs:1998 `private static bool appendForeignFrames(StringBuilder trace, Goroutine goroutine)`. The forever
+       rule, which also runs in a test host: src/core/golib/runtime/Goroutine.cs:1170
        `internal static bool IsForeverWait(WaitReason reason) =>`. Rows: Behavioral DeadlockAsleepShapes and
        DeadlockNearMisses, GolibTests AsleepDeadlockDecisionTests (G, 2026-12-01). -->
 * **Stacks don't grow.** By default, `main` runs on a thread that reserves 1 GiB, which covers Go's 1 GB limit for it, and
@@ -308,17 +308,17 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
   until the function returns, so "drop the reference, call `runtime.GC()`, expect the finalizer" can
   wait forever. `GOGC` and `GOMEMLIMIT` are read and reported, by `debug.SetGCPercent` for example, but
   .NET's collector does not follow them.
-  <!-- src/core/runtime/managed_impl.cs:1717 `internal static void gcinitController() => ᏑgcController.init(readGOGC(), readGOMEMLIMIT());`;
+  <!-- src/core/runtime/managed_impl.cs:1721 `internal static void gcinitController() => ᏑgcController.init(readGOGC(), readGOMEMLIMIT());`;
        nothing in src/core/runtime or src/core/golib sets a GCSettings value or a GC heap limit from them. -->
 * **Runtime introspection is thinner than Go's.** A dump of all goroutines lists each one and what it waits on,
-  with frames for the calling goroutine only. `pprof.StartCPUProfile` gives a profile with no samples (profile with
+  with all frames for the calling goroutine and one, the function it started in, for each other. `pprof.StartCPUProfile` gives a profile with no samples (profile with
   .NET's tools). `debug.ReadBuildInfo()` reports the module, its dependencies, `GOOS`, `GOARCH`, `CGO_ENABLED` and
   `DefaultGODEBUG`, but no `-compiler`, `-buildmode`, `GOAMD64` or `vcs.*` settings and no replacements, and nothing
   for a program converted outside a module ([how](ConversionStrategies.md#package-conversion)). On Windows,
   `time.LoadLocation("Europe/Berlin")` fails until you import `time/tzdata`, or set `ZONEINFO` or `GOROOT`
   ([why](KnownIssues.md#on-windows-timeloadlocation-finds-no-time-zone-unless-the-program-brings-the-zone-data)).
   <!-- Goroutine dump: docs/ConversionStrategies-Reference/manual-conversions.md, "runtime.Stack(all: true) enumerates
-       every goroutine" (another goroutine prints `[stack unavailable: ...]`). CPU samples need the opt-in companion
+       every goroutine" (what another goroutine prints). CPU samples need the opt-in companion
        src/core/go2cs.CpuProfiler, which only generated test projects set and which is not packaged
        (src/core/go2cs.CpuProfiler/go2cs.CpuProfiler.csproj:31 `<IsPackable>false</IsPackable>`). Build info:
        docs/ConversionStrategies.md, "A main package's project also carries the program's build info"; the missing => lines

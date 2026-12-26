@@ -2131,19 +2131,6 @@ Two cases need no copy:
      its go-deadlock is switched off outside debug mode. 1.26.11.1 gives the same GO2CS2012 warning for goid.getg; the probe was not
      run there, for go-deadlock does not build with it (CS0120). -->
 
-## <a id="leak-checkers-that-read-goroutine-dumps"></a>A leak checker that reads goroutine dumps, such as goleak, fails {#leak-checkers-that-read-goroutine-dumps}
-
-<!-- 2026-12-20 lane G: client-go v0.37.0 tools/record, TestBroadcasterShutdown and
-     TestStartEventWatcherExitsOnDirectShutdown, linux-x64 at 16358a5f47: goleak v1.3.0 VerifyNone panics "Failed to
-     parse stack trace: parse function: no function found" on the placeholder line (runtime ForeignStackPlaceholder,
-     managed_impl.cs). Go passes both. -->
-A dump of all goroutines, from `runtime.Stack(buf, true)` or the goroutine profile, lists every goroutine and what it
-waits on, but shows frames for the calling goroutine only. For every other goroutine it prints one line,
-`[stack unavailable: go2cs does not capture another goroutine's frames]`. A library that parses the dump to find the
-goroutines a test left running, such as `go.uber.org/goleak`, cannot parse that line: `goleak.VerifyNone` panics with
-`Failed to parse stack trace`, so a converted test that calls it fails even when it leaks nothing. There is no
-workaround short of not calling goleak's checks, such as `goleak.VerifyNone`, in the converted tests.
-
 ## <a id="operand-order-limits"></a>In a few statement forms, a variable read beside a call can see its value from before the call {#operand-order-limits}
 
 **Symptom.** A statement reads a variable and also calls a function that changes that variable, and the converted
@@ -6598,6 +6585,29 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## <a id="leak-checkers-that-read-goroutine-dumps"></a>With go2cs 1.26.12.1 or earlier, a leak checker that reads goroutine dumps, such as goleak, fails {#leak-checkers-that-read-goroutine-dumps}
+
+**Symptom.** A converted test that calls `goleak.VerifyNone` or `goleak.VerifyTestMain` (`go.uber.org/goleak`) panics with
+`Failed to parse stack trace`, even when it leaks nothing.
+
+**Cause.** A dump of all goroutines, from `runtime.Stack(buf, true)` or the goroutine profile, shows all frames for the calling
+goroutine only. For every other one it printed the line `[stack unavailable: go2cs does not capture another goroutine's
+frames]`, which a program that takes the dump apart cannot read.
+
+**Fix.** Fixed in the release after go2cs 1.26.12.1: under each header stands the function that the goroutine started in, in
+Go's form, and goleak's checks answer as in Go. The calls in progress are still missing, so a filter on a function in the
+middle of another goroutine's stack, such as `goleak.IgnoreAnyFunction` with one, does not find it
+([Limitations](Limitations.md)).
+
+**Workaround on 1.26.12.1.** Do not call goleak's checks in the converted tests.
+<!-- 2026-12-20 lane G: client-go v0.37.0 tools/record, TestBroadcasterShutdown and
+     TestStartEventWatcherExitsOnDirectShutdown, linux-x64 at 16358a5f47: goleak v1.3.0 VerifyNone panics "Failed to
+     parse stack trace: parse function: no function found" on the placeholder line (runtime ForeignStackPlaceholder,
+     managed_impl.cs). Go passes both.
+     Cured 2026-12-26 (P2, issue 92; draft 49): runtime appendForeignFrames. goleak v1.3.0's VerifyNone, VerifyTestMain, a leak,
+     IgnoreTopFunction, IgnoreAnyFunction and IgnoreCurrent end as in go test, linux/amd64. Guard: behavioral row
+     GoroutineDumpParses, which has goleak's parser. -->
 
 ## <a id="a-type-with-thousands-of-methods-takes-the-c-compiler-very-long"></a>With go2cs 1.26.11.1 or earlier, a type with thousands of methods takes the C# compiler very long {#a-type-with-thousands-of-methods-takes-the-c-compiler-very-long}
 
