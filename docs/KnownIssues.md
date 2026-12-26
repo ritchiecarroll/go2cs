@@ -6599,6 +6599,19 @@ These issues are fixed and affect only the releases each entry names.
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
 
+## <a id="reflect-gives-a-nil-unsafe-pointer-as-a-nil-interface"></a>With go2cs 1.26.12.1 or earlier, `reflect` gives a nil `unsafe.Pointer` as a nil interface {#reflect-gives-a-nil-unsafe-pointer-as-a-nil-interface}
+
+**Symptom.** `reflect.ValueOf([]unsafe.Pointer{nil}).Index(0).Interface() == nil` is true, and `%T` of the result prints
+`<nil>`. In Go the interface holds an `unsafe.Pointer` that is nil: the comparison is false, and `x.(unsafe.Pointer)`
+succeeds. It is silent. The same holds for a field, a map's value, `reflect.Zero`, the result of `Call`, and for a store
+by `reflect` of such a value into an interface. A defined type, `type handle unsafe.Pointer`, is right.
+
+**Fix.** Fixed in the release after 1.26.12.1.
+
+**Workaround on 1.26.12.1.** Test `v.IsNil()` before `v.Interface()`, and use `any(unsafe.Pointer(nil))` where it is true.
+<!-- 2026-12-26 (P6, J377): GoReflect.CanonicalNilPointer looked for a NilInstance on the unsafe.Pointer class, which has none.
+     Pinned by section 11 of the row ReflectTypedNilInterface, red at 41428c7ddc. -->
+
 ## <a id="a-type-with-thousands-of-methods-takes-the-c-compiler-very-long"></a>With go2cs 1.26.11.1 or earlier, a type with thousands of methods takes the C# compiler very long {#a-type-with-thousands-of-methods-takes-the-c-compiler-very-long}
 
 **Symptom.** The build of a converted module seems to hang on one project, with the C# compiler busy on one processor core

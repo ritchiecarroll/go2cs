@@ -98,13 +98,15 @@ public static partial class GoReflect
     {
         return s_canonicalNils.GetOrAdd(pointerType, static t =>
         {
-            // Fix W with the M exemption: a ж box at any base-chain depth answers the base's
-            // static NilBox (read off the WALKED ж<T> type, where the static lives — identical to
-            // reading off t itself today, when every box type sits at depth 0). @unsafe.Pointer is
-            // exempt and keeps its NilInstance-probe fall-through: its canonical nil is its own,
-            // never the raw ж<uintptr> box's.
+            // @unsafe.Pointer's canonical nil is its own, never the raw ж<uintptr> box's. It has no NilInstance, so the
+            // probe below answered null for it, and the nil unsafe.Pointer of a slot left reflect as the nil interface.
+            if (typeof(IUnsafePointer).IsAssignableFrom(t))
+                return TypedNilOfExtensions.UnsafePointerNilOf(t);
+
+            // Fix W: a ж box at any base-chain depth answers the base's static NilBox (read off the WALKED ж<T> type,
+            // where the static lives — identical to reading off t itself today, when every box type sits at depth 0).
             // The pointee's operations (trim stage 3c-2b: GoTypeOps, named by compiled code) answer ж<pointee>.NilBox.
-            if (!typeof(IUnsafePointer).IsAssignableFrom(t) && TryBoxPointee(t, out Type? pointee))
+            if (TryBoxPointee(t, out Type? pointee))
                 return GoTypeOps.Of(pointee).NilBox();
 
             // A generated NAMED pointer wrapper exposes its canonical typed nil as NilInstance

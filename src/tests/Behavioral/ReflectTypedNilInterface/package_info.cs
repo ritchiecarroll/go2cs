@@ -51,7 +51,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABA+ooKU7qKClAALIKKClKqigpS+goKCgoKCggAPCISCgoKCqIKCgoKogoKCqoKCgqiCmIKYnoKCgqiCgp6CgoKYgp6CgoKCgpQ=", "166-166:1", "", "63=ValueOf/1/1/1,IsValid/1/1/1,TypeOf/1/1/1,Sprint/1/1/1;128=Kind/1/2/1,IsNil/1/2/1,IsZero/1/1/1,Elem/1/2/1,Kind/2/2/1,Elem/2/2/1,IsNil/2/2/1")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABFAooKU7qKClAALIKKClKqigpS+goKCgoKCggAKGJaCgoIADwiEgoKCgqiCgoKCqIKCgqqCgoKogpiCmJ6CgoKogoKegoKCmIKegoKCgoKUqIKCgoKCgoKCgoKCgoKCkoKCgoKCgoKCgg==", "185-185:1", "", "64=ValueOf/1/1/1,IsValid/1/1/1,TypeOf/1/1/1,Sprint/1/1/1;91=ValueOf/1/1/1,IsValid/1/1/1;145=Kind/1/2/1,IsNil/1/2/1,IsZero/1/1/1,Elem/1/2/1,Kind/2/2/1,Elem/2/2/1,IsNil/2/2/1")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -71,10 +71,12 @@ public static partial class main_package
     internal partial struct main_sh {}
     internal partial struct main_si {}
     internal partial struct main_sp {}
+    internal partial struct words {}
     public partial interface Encoder {}
     public partial struct Blob {}
     public partial struct Stamp {}
     public partial struct Tag {}
+    public partial struct handle {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
