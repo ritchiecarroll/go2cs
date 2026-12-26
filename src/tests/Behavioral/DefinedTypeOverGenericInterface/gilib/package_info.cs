@@ -71,7 +71,7 @@ public static partial class gilib_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoLocalName("Limiter")] public partial interface Limiterᴅ {}
+    [GoLocalName("Limiter", Underlying = typeof(global::go.go.gilib_package.TypedLimiter<object>))] public partial interface Limiterᴅ {}
     public partial interface TypedLimiter<T> {}
     public partial struct Counter<T> {}
     // </TypeAccessibility>

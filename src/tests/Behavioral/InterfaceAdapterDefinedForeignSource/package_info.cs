@@ -70,7 +70,7 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial struct holder {}
     public partial interface ListAccessor {}
-    [GoLocalName("List")] public partial interface Listᴅ {}
+    [GoLocalName("List", Underlying = typeof(go.InterfaceAdapterDefinedForeignSource.lib_package.ListInterface))] public partial interface Listᴅ {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

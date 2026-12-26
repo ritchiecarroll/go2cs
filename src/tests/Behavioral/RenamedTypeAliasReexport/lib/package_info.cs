@@ -71,7 +71,7 @@ public static partial class lib_package
 
     // <TypeAccessibility>
     internal partial struct export {}
-    [GoLocalName("Token")] public partial interface Tokenᴅ {}
+    [GoLocalName("Token", Underlying = typeof(object))] public partial interface Tokenᴅ {}
     public partial struct Encoder {}
     public partial struct Kind {}
     public partial struct Reader {}

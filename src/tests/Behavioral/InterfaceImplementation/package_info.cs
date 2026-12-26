@@ -71,7 +71,7 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial struct errno {}
     public partial interface Animal {}
-    [GoLocalName("Test")] public partial interface Testᴅ {}
+    [GoLocalName("Test", Underlying = typeof(object))] public partial interface Testᴅ {}
     public partial struct Dog {}
     public partial struct Frog {}
     // </TypeAccessibility>

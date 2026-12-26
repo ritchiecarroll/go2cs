@@ -73,7 +73,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial interface accum<T> {}
-    [GoLocalName("anyWide")] internal partial interface anyWideᴅ {}
+    [GoLocalName("anyWide", Underlying = typeof(object))] internal partial interface anyWideᴅ {}
     internal partial struct anyFlag {}
     internal partial struct anyInt {}
     internal partial struct bitset<T> {}

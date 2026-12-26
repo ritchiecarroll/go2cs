@@ -92,12 +92,12 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct dirent {}
-    [GoLocalName("DE")] public partial interface DEᴅ {}
+    [GoLocalName("DE", Underlying = typeof(object))] public partial interface DEᴅ {}
     public partial interface DI {}
     public partial interface EIAᴛ1 {}
-    [GoLocalName("LI")] public partial interface LIᴅ {}
+    [GoLocalName("LI", Underlying = typeof(go.DefinedTypeOverLiteralAlias.lib_package.IAᴛ1))] public partial interface LIᴅ {}
     public partial interface REI {}
-    [GoLocalName("XE")] public partial interface XEᴅ {}
+    [GoLocalName("XE", Underlying = typeof(object))] public partial interface XEᴅ {}
     public partial interface XI {}
     public partial struct DAA {}
     public partial struct DAR {}

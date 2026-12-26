@@ -75,7 +75,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoLocalName("dynamic")] internal partial interface dynamicᴅ {}
+    [GoLocalName("dynamic", Underlying = typeof(object))] internal partial interface dynamicᴅ {}
     internal partial interface main_x_V {}
     [GoValueClone("A")] internal partial struct arrayOfSlices_type {}
     [GoMemberRecord("V", GoMemberFact.Descriptor, typeof(dynamicᴅ))] internal partial struct definedAny_type {}

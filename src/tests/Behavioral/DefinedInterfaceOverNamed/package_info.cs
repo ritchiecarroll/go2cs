@@ -73,16 +73,16 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoLocalName("breakoutError")] internal partial interface breakoutErrorᴅ {}
+    [GoLocalName("breakoutError", Underlying = typeof(go.error))] internal partial interface breakoutErrorᴅ {}
     internal partial interface codedError {}
-    [GoLocalName("escapeError")] internal partial interface escapeErrorᴅ {}
-    [GoLocalName("source")] internal partial interface sourceᴅ {}
+    [GoLocalName("escapeError", Underlying = typeof(go.error))] internal partial interface escapeErrorᴅ {}
+    [GoLocalName("source", Underlying = typeof(go.io_package.Reader))] internal partial interface sourceᴅ {}
     internal partial struct codeErr {}
-    [GoLocalName("Block")] public partial interface Blockᴅ {}
-    [GoLocalName("Brick")] public partial interface Brickᴅ {}
-    [GoLocalName("OverAlias")] public partial interface OverAliasᴅ {}
+    [GoLocalName("Block", Underlying = typeof(go.main_package.Shape))] public partial interface Blockᴅ {}
+    [GoLocalName("Brick", Underlying = typeof(go.main_package.Shape))] public partial interface Brickᴅ {}
+    [GoLocalName("OverAlias", Underlying = typeof(go.main_package.Shape))] public partial interface OverAliasᴅ {}
     public partial interface Shape {}
-    [GoLocalName("Solid")] public partial interface Solidᴅ {}
+    [GoLocalName("Solid", Underlying = typeof(go.main_package.Shape))] public partial interface Solidᴅ {}
     public partial struct Sq {}
     // </TypeAccessibility>
 

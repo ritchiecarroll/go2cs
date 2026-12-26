@@ -67,7 +67,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct holder {}
-    [GoLocalName("I")] public partial interface Iᴅ {}
+    [GoLocalName("I", Underlying = typeof(object))] public partial interface Iᴅ {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

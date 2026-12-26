@@ -72,7 +72,7 @@ public static partial class inf_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoLocalName("Rounder")] public partial interface Rounderᴅ {}
+    [GoLocalName("Rounder", Underlying = typeof(go.ForeignCarrierVersionedPath.inf.v0.inf_package.rounder))] public partial interface Rounderᴅ {}
     public partial interface rounder {}
     public partial struct Half {}
     // </TypeAccessibility>

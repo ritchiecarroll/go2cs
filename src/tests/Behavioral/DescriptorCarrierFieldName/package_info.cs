@@ -65,8 +65,8 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoLocalName("eface")] internal partial interface efaceᴅ {}
-    [GoLocalName("namedIface")] internal partial interface namedIfaceᴅ {}
+    [GoLocalName("eface", Underlying = typeof(object))] internal partial interface efaceᴅ {}
+    [GoLocalName("namedIface", Underlying = typeof(go.fmt_package.Stringer))] internal partial interface namedIfaceᴅ {}
     [GoMemberRecord("E", GoMemberFact.Descriptor, typeof(efaceᴅ))] [GoMemberRecord("N", GoMemberFact.Descriptor, typeof(namedIfaceᴅ))] internal partial struct holder {}
     public partial interface realIface {}
     // </TypeAccessibility>
