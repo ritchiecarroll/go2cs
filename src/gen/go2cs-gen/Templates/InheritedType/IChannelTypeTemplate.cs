@@ -87,6 +87,10 @@ internal static class IChannelTypeTemplate
 
                 public bool {{ChannelRightOp}}(out {{targetTypeName}} value, out bool ok) => m_value.Received(out value, out ok);
 
+                // Go's conversion of a `C ~chan E` to its core channel, and a select's operand (IChannel's AsChannel). Explicit, so
+                // a Go method named AsChannel is not hidden.
+                channel<{{targetTypeName}}> IChannel<{{targetTypeName}}>.AsChannel() => m_value;
+
                 void IChannel.Send(object value) => ((IChannel)m_value).Send(value);
 
                 object IChannel.Receive() => ((IChannel)m_value).Receive();

@@ -3045,23 +3045,6 @@ call, embed and interface conversion build and run as in Go.
      TestPromotionChainThroughThreePackagesPinned (src/go2cs/promotionChainThreePackagesPin_test.go), which holds
      on either side of SF1-NOTE1 and turns red when lib records the chain through something it can name. -->
 
-## <a id="chan-type-parameter-to-directional-channel"></a>Converting a channel type parameter to a directional channel does not build {#chan-type-parameter-to-directional-channel}
-
-**Symptom.** In a generic function over a channel type, `func f[X ~chan int](c X) any`, a conversion of `c` to a
-channel type, `(<-chan int)(c)` or `(chan int)(c)`, fails the C# build with CS0030 (cannot convert type `X` to
-`channel<nint>`).
-
-**Cause.** A type parameter converts to a C# type parameter constrained to the channel interface, and C# has no
-conversion from a type parameter to the `channel<T>` struct.
-
-**Workaround.** Convert through the interface: `(<-chan int)(any(c).(chan int))`. It builds and the result is a
-`<-chan int`, as in Go. The assertion needs the type argument to be `chan int` itself: a defined channel type passed
-as `X` makes it panic.
-<!-- 2026-12-20 (C2, literals follow-up on claude/c2-chan-direction-literals, COORD 20261220T175215Z NOTE 3: loud,
-     older, a KnownIssues line now and the cure post-.5). Measured on that branch on linux: f and the
-     (chan int)(c) form both CS0030 on `(/*<-*/channel<nint>)(c)` / `(channel<nint>)(c)`; the workaround emits
-     `(((any)c)._<channel<nint>>()).AsRecvOnly()` and prints go run's "<-chan int". -->
-
 ## <a id="struct-load-cycle-refused"></a>A struct that reaches itself through a generic type of its own package is refused {#struct-load-cycle-refused}
 
 **Symptom.** Converting a package stops with error `GO2CS2021`, naming the types in a cycle and the field that closes
@@ -4590,52 +4573,6 @@ that is a type argument, and a few zero values of such a type parameter would be
 generic type holds a value of the parameter.
 <!-- 2026-12-24 (COORD, row 519, on C3's 2025c3bcd4): exprIsTypeConstraint; TestAnArrayAloneInAConstraintIsNoTerm. The second
      reader's ZzN15: `s := set[K]{n: 1}; return s.last` printed [] for Go's [0 0 0 0], where the program did not build before. -->
-
-## <a id="a-map-or-a-channel-assigned-to-a-type-parameter-over-it-does-not-compile"></a>A map or a channel assigned to a type parameter over it does not compile {#a-map-or-a-channel-assigned-to-a-type-parameter-over-it-does-not-compile}
-
-**Symptom.** A converted package fails to build (CS0029, or CS0030 for a conversion) when a generic function assigns
-or returns a plain map or channel as its type parameter, or converts one to it: with `in` a `map[K]V` and
-`[M ~map[K]V]`, `var m M = in`, `return in` and `return M(in)`, and the same with `[C ~chan E]` and a `chan E`. The
-conversion back to the plain map, `(map[K]V)(m)`, fails too, and so does a `C` assigned or returned as a `chan E`.
-
-**Cause.** C# has no conversion from a class or struct to a type parameter. For a slice, go2cs calls a factory that
-every slice type carries. Map and channel types have no such factory yet.
-
-**Workaround.** Convert where the type is concrete (`names(in)` at the call), or build the value as the parameter's
-own type, with `make(M, len(in))` and a copy, or `make(C, n)`. To read a parameter as the plain map, assign or return
-it without a conversion (`return m` as a `map[K]V`), which builds. For a channel, convert at the call.
-
-<!-- 2026-12-22 (P1, claude/p1-generic-constraint-forms, beside the slice cure). Built (scratch probe): CS0029 x5 and
-     CS0030 x3 at the converter of that seat; the workaround forms build and run as in Go. The converted standard
-     library builds, so it holds no site; no module census was taken. A cure needs the counterpart of golib's ISliceWrap
-     for IMap and IChannel, the two generated wrapper templates and the where clauses. Pin:
-     TestMapAndChannelIntoTypeParameterKnownIssue (src/go2cs/sliceTypeParamAssign_test.go). -->
-
-## <a id="a-select-or-a-conversion-to-a-plain-channel-on-a-channel-type-parameter-does-not-compile"></a>A select or a conversion to a plain channel on a channel type parameter does not compile {#a-select-or-a-conversion-to-a-plain-channel-on-a-channel-type-parameter-does-not-compile}
-
-**Symptom.** A converted package fails to build (CS1061, CS0411, CS0030) when a generic function whose type parameter
-has a channel core (`[C ~chan E]`, or a named constraint over one) uses a value of it in a `select` case, or converts
-it to the plain channel type (`(chan E)(c)`).
-
-**Cause.** go2cs constrains such a parameter to `IChannel<E>`, which declares the typed send and receive, `close` and
-ranging, and these convert and run as in Go, as does comparing the value with `nil`. A `select` case needs the
-channel's select forms, which `IChannel<E>` does not declare, and C# has no conversion from a type parameter to the
-plain channel type. Converting to the parameter's own type (`C(c)`) converts.
-
-**Workaround.** Convert to the plain channel type at the call site, where the type is concrete, and pass the plain
-channel (`chan E`) to the code that selects on it.
-
-Under the experimental M:N scheduler (`GO2CS_MN=1`), a send or receive through such a type parameter does not park:
-it is a plain call, and the goroutine keeps its thread until it returns, as a plain standard-library call does
-([Async twins](AsyncTwins.md)).
-
-<!-- 2026-12-01 (R, r-approx-chan seat, P3's early read inbox/R/20261201T114134Z-P3.md items 4a and 4c; R proposed
-     disclosure in 20261201T114424Z because a select needs more golib surface than the two IChannel<T> defaults COORD
-     accepted). Built (scratch probe, converter at 81ac51e601, go.lib of the seat): select CS1061 at `@out.ᐸꟷ(v, ꓸꓸꓸ)`
-     and at `inᴛ1.ꟷᐳ(out var x, out var ok)`, CS0411 at `ᐸꟷ(inᴛ1, ꓸꓸꓸ)`; `(chan E)(c)` CS0030 at
-     `(channel<E>)(c)`; `C(c)` compiles. Census (go/types, controlled): no type parameter with a channel core in the
-     standard library on five targets with tests, nor in the nine nugetgo modules, otel, logrus or testify. Pin:
-     TestChanTypeParamSelectAndConversionPinned. M:N: IChannel<T> has no Receiveꞏtwin or Sendꞏtwin. -->
 
 ## <a id="in-generic-code-x--b-on-a-target-whose-index-is-a-call-can-divide-complex-values-by-nets-rule"></a>In generic code, `x /= b` on a target whose index is a call can divide complex values by .NET's rule {#in-generic-code-x--b-on-a-target-whose-index-is-a-call-can-divide-complex-values-by-nets-rule}
 **Symptom.** In a generic function whose type parameter allows `complex128`, `xs[next()] /= b` divides by .NET's
@@ -8523,3 +8460,63 @@ and gives Go's values for a named or an unnamed array type argument.
 <!-- 2026-12-26 (C1, claude/c1-i76-type-parameter-array-literal): cured, and moved here from the open entries, with A{} from the list
      of silent length-0 forms. The literal is written as the core type's, which has the constraint's length. Guard: behavioral
      row TypeParamArrayLit, red with 1.26.12.1. -->
+
+## <a id="a-map-or-a-channel-assigned-to-a-type-parameter-over-it-does-not-compile"></a>With go2cs 1.26.12.1 or earlier, a map or a channel assigned to a type parameter over it does not compile {#a-map-or-a-channel-assigned-to-a-type-parameter-over-it-does-not-compile}
+
+**Symptom.** A converted package fails to build (CS0029, or CS0030 for a conversion) when a generic function assigns
+or returns a plain map or channel as its type parameter, or converts one to it: with `in` a `map[K]V` and
+`[M ~map[K]V]`, `var m M = in`, `return in` and `return M(in)`, and the same with `[C ~chan E]` and a `chan E`. The
+conversion back to the plain map, `(map[K]V)(m)`, fails too, and so does a `C` assigned or returned as a `chan E`.
+
+**Fixed in the release after 1.26.12.1.**
+
+**Workaround on 1.26.12.1 or earlier.** Convert where the type is concrete (`names(in)` at the call), or build the value as the
+parameter's own type, with `make(M, len(in))` and a copy, or `make(C, n)`. To read a parameter as the plain map, assign or return
+it without a conversion (`return m` as a `map[K]V`), which builds. For a channel, convert at the call.
+<!-- 2026-12-22 (P1, claude/p1-generic-constraint-forms, beside the slice cure). Built (scratch probe): CS0029 x5 and
+     CS0030 x3 at the converter of that seat; the workaround forms build and run as in Go. The converted standard
+     library builds, so it holds no site; no module census was taken. A cure needs the counterpart of golib's ISliceWrap
+     for IMap and IChannel, the two generated wrapper templates and the where clauses. Pin:
+     TestMapAndChannelIntoTypeParameterKnownIssue (src/go2cs/sliceTypeParamAssign_test.go). -->
+<!-- 2026-12-26 (C1, claude/c1-i72-map-chan-type-parameter): cured with the two entries below, and moved here from the open entries.
+     No clause changed: the value is viewed as the wrapper, whose one field it is. Guard: behavioral row
+     TypeParamMapChanConversion, red with 1.26.12.1. -->
+
+## <a id="a-select-or-a-conversion-to-a-plain-channel-on-a-channel-type-parameter-does-not-compile"></a>With go2cs 1.26.12.1 or earlier, a select or a conversion to a plain channel on a channel type parameter does not compile {#a-select-or-a-conversion-to-a-plain-channel-on-a-channel-type-parameter-does-not-compile}
+
+**Symptom.** A converted package fails to build (CS1061, CS0411, CS0030) when a generic function whose type parameter
+has a channel core (`[C ~chan E]`, or a named constraint over one) uses a value of it in a `select` case, or converts
+it to the plain channel type (`(chan E)(c)`).
+
+**Fixed in the release after 1.26.12.1.**
+
+**Workaround on 1.26.12.1 or earlier.** Convert to the plain channel type at the call site, where the type is concrete, and pass
+the plain channel (`chan E`) to the code that selects on it.
+<!-- 2026-12-01 (R, r-approx-chan seat, P3's early read inbox/R/20261201T114134Z-P3.md items 4a and 4c; R proposed
+     disclosure in 20261201T114424Z because a select needs more golib surface than the two IChannel<T> defaults COORD
+     accepted). Built (scratch probe, converter at 81ac51e601, go.lib of the seat): select CS1061 at `@out.ᐸꟷ(v, ꓸꓸꓸ)`
+     and at `inᴛ1.ꟷᐳ(out var x, out var ok)`, CS0411 at `ᐸꟷ(inᴛ1, ꓸꓸꓸ)`; `(chan E)(c)` CS0030 at
+     `(channel<E>)(c)`; `C(c)` compiles. Census (go/types, controlled): no type parameter with a channel core in the
+     standard library on five targets with tests, nor in the nine nugetgo modules, otel, logrus or testify. Pin:
+     TestChanTypeParamSelectAndConversionPinned. M:N: IChannel<T> has no Receiveꞏtwin or Sendꞏtwin. -->
+<!-- 2026-12-26 (C1, claude/c1-i72-map-chan-type-parameter): cured, and moved here from the open entries. That a send or a receive
+     outside a select does not park under the experimental M:N scheduler still holds; the reference says so
+     (generic-constraints.md). Guard: behavioral row TypeParamMapChanConversion. -->
+
+## <a id="chan-type-parameter-to-directional-channel"></a>With go2cs 1.26.12.1 or earlier, converting a channel type parameter to a directional channel does not build {#chan-type-parameter-to-directional-channel}
+
+**Symptom.** In a generic function over a channel type, `func f[X ~chan int](c X) any`, a conversion of `c` to a
+channel type, `(<-chan int)(c)` or `(chan int)(c)`, fails the C# build with CS0030 (cannot convert type `X` to
+`channel<nint>`).
+
+**Fixed in the release after 1.26.12.1.**
+
+**Workaround on 1.26.12.1 or earlier.** Convert through the interface: `(<-chan int)(any(c).(chan int))`. It builds and the result
+is a `<-chan int`, as in Go. The assertion needs the type argument to be `chan int` itself: a defined channel type passed
+as `X` makes it panic.
+<!-- 2026-12-20 (C2, literals follow-up on claude/c2-chan-direction-literals, COORD 20261220T175215Z NOTE 3: loud,
+     older, a KnownIssues line now and the cure post-.5). Measured on that branch on linux: f and the
+     (chan int)(c) form both CS0030 on `(/*<-*/channel<nint>)(c)` / `(channel<nint>)(c)`; the workaround emits
+     `(((any)c)._<channel<nint>>()).AsRecvOnly()` and prints go run's "<-chan int". -->
+<!-- 2026-12-26 (C1, claude/c1-i72-map-chan-type-parameter): cured, and moved here from the open entries. Guard: behavioral row
+     TypeParamMapChanConversion. -->

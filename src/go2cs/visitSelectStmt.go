@@ -145,7 +145,7 @@ func (v *Visitor) visitSelectStmtCore(selectStmt *ast.SelectStmt, label string) 
 			v.operandOrderTargets = v.operandSendTargets(sendStmt)
 			endOperandOrder := v.beginOperandOrder(nil, false, sendStmt.Chan, sendStmt.Value)
 
-			chanOperand := v.convExpr(sendStmt.Chan, nil)
+			chanOperand := v.selectChanOperand(sendStmt.Chan, v.convExpr(sendStmt.Chan, nil))
 			_, chanPlanned := v.operandTemps[ast.Unparen(sendStmt.Chan)]
 			flushHoist(hoistBuf)
 
@@ -189,7 +189,7 @@ func (v *Visitor) visitSelectStmtCore(selectStmt *ast.SelectStmt, label string) 
 			// Go reads the case's channel after the calls in it (operandOrder.go), a copied method value's receiver
 			// included.
 			endOperandOrder := v.beginOperandOrder(nil, false, chanExpr)
-			hoisted = v.convExpr(chanExpr, nil)
+			hoisted = v.selectChanOperand(chanExpr, v.convExpr(chanExpr, nil))
 			endOperandOrder()
 			flushHoist(hoistBuf)
 		}

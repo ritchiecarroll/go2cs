@@ -4624,6 +4624,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckTypeParamLocalShadow() => CheckTarget("TypeParamLocalShadow");
 
     [TestMethod]
+    public void CheckTypeParamMapChanConversion() => CheckTarget("TypeParamMapChanConversion");
+
+    [TestMethod]
     public void CheckTypeParamMethodExpression() => CheckTarget("TypeParamMethodExpression");
 
     [TestMethod]
