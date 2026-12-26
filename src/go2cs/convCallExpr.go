@@ -2431,7 +2431,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 							if callExprContext.castArgToType == nil {
 								callExprContext.castArgToType = make(map[int]string)
 							}
-							callExprContext.castArgToType[i] = v.getCSharpTypeName(deferParamType)
+							callExprContext.castArgToType[i] = v.getCSharpTypeName(v.nilArgumentType(callExpr, i, deferParamType))
 						}
 					}
 
@@ -2688,7 +2688,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 							callExprContext.castArgToType = make(map[int]string)
 						}
 
-						callExprContext.castArgToType[j] = convertToCSTypeName(v.getAliasQualifiedTypeName(paramType, false))
+						callExprContext.castArgToType[j] = convertToCSTypeName(v.getAliasQualifiedTypeName(v.nilArgumentType(callExpr, j, paramType), false))
 					}
 				}
 			}
@@ -3269,7 +3269,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 					replacementArgs = make([]string, params.Len())
 				}
 
-				replacementArgs[i] = v.refLoweredArgReplacement(callExpr.Args[i], paramType, callExprContext.deferredDecls)
+				replacementArgs[i] = v.refLoweredArgReplacement(callExpr.Args[i], v.nilArgumentType(callExpr, i, paramType), callExprContext.deferredDecls)
 			} else if paramHasArg && (isPointer(paramType) || signatureErasedParamPointerOk(funcSignature, paramType) || v.instantiatedParamIsPointer(callExpr, paramType, i)) && !(callExprContext.hasSpreadOperator && i == params.Len()-1) {
 				// paramHasArg guards Args[i]: a variadic pointer parameter called with no
 				// trailing arguments (e.g. `In(r)` for `In(r rune, ...*RangeTable)`) has no
@@ -8353,7 +8353,7 @@ func (v *Visitor) calleeTypeParamMixesUntypedAndTypedArgs(callExpr *ast.CallExpr
 // whose type IS the parameter (a variadic element included) and at least one of them mis-infers. Left
 // alone:
 //   - a parameter some TYPED argument reaches, at any position, through an alias (`Mapper[T]`) or an
-//     erased pointer-core parameter's `ж<T>` included: C# infers from that argument;
+//     erased pointer-core parameter's `ж<T>` included: C# infers from that argument. A bare nil is no such argument;
 //   - a constant whose emission already carries the Go type: a float (`2.5D`), a rune (`(rune)'a'`), a
 //     string, a bool, a complex, an integer resolved to int32, or an integer outside int32, which
 //     emits with a cast;
@@ -8403,6 +8403,11 @@ func (v *Visitor) calleeTypeParamFixedByUntypedConst(callExpr *ast.CallExpr, fun
 			}
 
 			if types.Unalias(paramType) != types.Type(tp) {
+				// In `sum(1, 2, nil)` with a `map[int]T` last, C# has T from the constants alone.
+				if v.info.Types[arg].IsNil() {
+					continue
+				}
+
 				if typeMentionsTypeParam(paramType, tp, map[types.Type]bool{}) || erasedPointerCoreUsesTypeParam(paramType, tp) {
 					sawTyped = true
 				}
@@ -8791,6 +8796,18 @@ func (v *Visitor) instantiatedParamType(callExpr *ast.CallExpr, i int) types.Typ
 	}
 
 	return nil
+}
+
+// nilArgumentType is the type a bare nil passed as argument i is written at. paramType is the one the callee declares, and names
+// the callee's own type parameter in `func keep[T any](v T, p *T) T`; the call writes its type argument.
+func (v *Visitor) nilArgumentType(callExpr *ast.CallExpr, i int, paramType types.Type) types.Type {
+	if mentionsAnyTypeParam(paramType, map[types.Type]bool{}) {
+		if instantiated := v.instantiatedParamType(callExpr, i); instantiated != nil {
+			return instantiated
+		}
+	}
+
+	return paramType
 }
 
 // unsafeBuiltin is the function of package unsafe a call names, `unsafe.Sizeof(x)`, or `Sizeof(x)` after `import . "unsafe"`;

@@ -2365,6 +2365,7 @@
     <Project Path="tests/Behavioral/UnsignedNamedNumeric/UnsignedNamedNumeric.csproj" />
     <Project Path="tests/Behavioral/UntypedConstAppendAny/UntypedConstAppendAny.csproj" />
     <Project Path="tests/Behavioral/UntypedConstArithmetic/UntypedConstArithmetic.csproj" />
+    <Project Path="tests/Behavioral/UntypedConstBesideNil/UntypedConstBesideNil.csproj" />
     <Project Path="tests/Behavioral/UntypedConstDefine/UntypedConstDefine.csproj" />
     <Project Path="tests/Behavioral/UntypedConstFloatContext/UntypedConstFloatContext.csproj" />
     <Project Path="tests/Behavioral/UntypedConstUnsignedContext/UntypedConstUnsignedContext.csproj" />

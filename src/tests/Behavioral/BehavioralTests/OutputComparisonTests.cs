@@ -4799,6 +4799,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckUntypedConstArithmetic() => CheckTarget("UntypedConstArithmetic");
 
     [TestMethod]
+    public void CheckUntypedConstBesideNil() => CheckTarget("UntypedConstBesideNil");
+
+    [TestMethod]
     public void CheckUntypedConstDefine() => CheckTarget("UntypedConstDefine");
 
     [TestMethod]

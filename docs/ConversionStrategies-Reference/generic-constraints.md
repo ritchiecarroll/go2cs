@@ -4535,6 +4535,24 @@ Calls stay bare where C# already infers Go's type: a float (`2.5D`), rune, strin
 
 Guarded by `UntypedConstTypeArg` (`%T` of int, float, rune, complex, string, bool, named and shifted constants through generics, a variadic and a two-parameter callee, and typed-argument controls), output-compared vs `go run`.
 
+**A bare `nil` fixes no type parameter.** In `sum(k, k, nil)` with `func sum[T num](a, b T, m map[int]T) T`, the third
+parameter names `T`, but `nil` has no type for C# to infer from. The call counts as one that leaves `T` to its constants:
+
+<!-- source: src/tests/Behavioral/UntypedConstBesideNil/main.cs.target:113 -->
+```csharp
+fmt.Println(sq<nint>(1 << 20, default), sq<nint>(3000000, default), sum<nint>(k, k, default), sum<nint>(k + 1, 2000000000, default), sum<nint>(-5, 1 << 30, default));
+```
+
+A `nil` that is written with a type takes the instantiated one (`nilArgumentType`), for the callee's own `T` has no meaning
+at the call: a pointer parameter passed by reference, a pointer in a variadic list, and an argument of `go` or `defer`.
+
+<!-- source: src/tests/Behavioral/UntypedConstBesideNil/main.cs.target:119 -->
+```csharp
+fmt.Println(keep((@string)"a", ref ((ж<@string>)default).DerefOrNull()), keep(n, ref ((ж<nint>)default).DerefOrNull()), keep<nint>(5, ref ((ж<nint>)default).DerefOrNull()), inGeneric((int32)3));
+```
+
+Guarded by `UntypedConstBesideNil`, output-compared vs `go run`.
+
 ## A sign over a parenthesized sign is still an untyped integer constant
 The explicit type arguments above depend on recognising the argument as an untyped integer constant that C# would infer as `int`. That test (`genericInferenceArgCastType`) looked through one sign and through parentheses, but not through a sign whose operand is a parenthesized sign, so `viaGen(-(-5))` was emitted bare, C# instantiated `viaGen<int>`, and `%T` inside the callee printed `int32` where Go prints `int`. `any(-(-5))` was already right, because the conversion to `any` takes the `(nint)` cast by another route. The test now looks through any nesting of signs and parentheses, so the forms agree:
 

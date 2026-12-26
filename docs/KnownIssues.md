@@ -8422,3 +8422,29 @@ new one. It then compared the element with itself, and a func that is not nil is
      TestUnstableRestore and TestUnstableNextSnapshot/1 compare a raftpb.Snapshot with its proto.Clone through
      require.Equal. Run on linux with packages 1.26.11.1 and 1.26.12.1-ci.51687992725: false in both, and proto.Equal
      true. Guard: behavioral row DeepEqual, the lines over infoAt and nans, red at 1e78772c53. -->
+
+## <a id="an-integer-constant-beside-a-nil-argument-makes-a-type-parameter-int32"></a>With go2cs 1.26.12.1 or earlier, an integer constant beside a `nil` argument makes a type parameter `int32` {#an-integer-constant-beside-a-nil-argument-makes-a-type-parameter-int32}
+
+**Symptom.** A call of a generic function gives integer constants for a parameter of type `T` and a bare `nil` for one whose
+type names `T`, and nothing else fixes `T`. The converted call takes `T` as `int32`, where Go takes `int`, and nothing reports it:
+
+```go
+func sum[T ~int | ~int32](a, b T, m map[int]T) T { return a + b }
+
+fmt.Println(sum(2000000000, 2000000000, nil)) // Go: 4000000000; the converted program: -294967296
+```
+
+Inside the function, `%T`, a type switch and `any(v).(int)` see `int32` too. It is the same for `*T`, `[]T`, `chan T` and
+`func(T)`. A constant with a fraction, a rune, a string or a bool is right, and so is a call without the `nil`.
+
+Related forms do not build (CS0246): a `nil` for a `*T` that the function only reads through or does not use, where another
+argument fixes `T` (`keep(n, nil)`), a `nil` among variadic values of type `*T`, and one in a `go` or `defer` statement.
+
+**Fixed in the release after 1.26.12.1.**
+
+**Workaround on 1.26.12.1 or earlier.** Write the type argument: `sum[int](2000000000, 2000000000, nil)`. For the related
+forms, give the `nil` its type: `keep(n, (*int)(nil))`.
+<!-- 2026-12-26 (C1, J390, claude/c1-jan-const-beside-nil): found while the forms of an append in generic code were tried. Run
+     beside go run at 1.26.12 on linux/amd64 with the published 1.26.11.1 and with 1.26.12.1-ci.51875726870, the same in both.
+     calleeTypeParamFixedByUntypedConst counted a nil as an argument that fixes T. Guard: behavioral row
+     UntypedConstBesideNil. -->
