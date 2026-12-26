@@ -2282,6 +2282,8 @@
     <Project Path="tests/Behavioral/TypeParamInterfaceConversion/TypeParamInterfaceConversion.csproj" />
     <Project Path="tests/Behavioral/TypeParamSliceElementAddress/TypeParamSliceElementAddress.csproj" />
     <Project Path="tests/Behavioral/TypeParamUntypedConst/TypeParamUntypedConst.csproj" />
+    <Project Path="tests/Behavioral/TypeParamValueTests/TypeParamValueTests.csproj" />
+    <Project Path="tests/Behavioral/TypeParamValueTests/lib/TypeParamValueTests.lib.csproj" />
     <Project Path="tests/Behavioral/TypeSwitch/TypeSwitch.csproj" />
     <Project Path="tests/Behavioral/TypeSwitchArrayLength/TypeSwitchArrayLength.csproj" />
     <Project Path="tests/Behavioral/TypeSwitchBindingAddress/TypeSwitchBindingAddress.csproj" />

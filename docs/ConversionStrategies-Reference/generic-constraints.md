@@ -2269,6 +2269,14 @@ passed as it is too, and the pointer is the type argument (`lib.Zero(mk)` for `f
 `reflect.TypeFor[E]`, `x.(E)` and `errors.As` see the pointer's type, not the constraint. (Guarded by
 `UnneededConstraintFuncResult`, compared with Go.)
 
+Where the body does call a method, a func that returns the type parameter reaches it projected to the constraint's
+interface (`builtin.widen`), and the type parameter is that interface. A body that also tests a value against the type
+parameter would then accept every type that has the methods, so it takes the shape witness
+(`shapeWitnessTestsType`): a type switch case or an assertion whose type names the type parameter, and
+the address of a variable of the type parameter passed to an interface parameter, as in `errors.As(err, &e)`. The last holds
+for every such function, since `errors.As` can store no pointer in the constraint proxy a value argument is passed in.
+(Guarded by `TypeParamValueTests`, compared with Go.)
+
 A callee that may write the slice or keep it takes the shape witness instead, when it needs its constraint (it calls
 a method through the type parameter, or names a generic type over it) and a witness can carry that constraint: a
 named interface of the callee's own package, or of any package for an exported generic of a package other than

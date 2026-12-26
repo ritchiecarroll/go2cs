@@ -3217,73 +3217,6 @@ it.
      both workarounds, which print Go's. 1.26.11.1: CS0311. The call is emitted as `lib.Is<podжObjectᴾ>(...)` and
      the assertion as `v._<Outer<T>>(ᐧ)`. -->
 
-## <a id="a-type-switch-on-a-type-parameter-given-through-a-func-result-takes-another-type"></a>A type switch on a type parameter that is given through a func's result takes another type {#a-type-switch-on-a-type-parameter-given-through-a-func-result-takes-another-type}
-
-**Symptom.** A generic function whose type parameter `E` has a method constraint, or `error`, gets `E` only from a func that
-returns it, `func() E` or `func() (E, error)`, and the func returns a pointer. `case E:` takes every value that has the
-constraint's methods, with no message:
-
-```go
-type failure interface{ Error() string } // *APIError and *other have the method
-
-func kind[E failure](f func() E, x any) string {
-	switch x.(type) {
-	case E:
-		return "E"
-	}
-	return "no"
-}
-
-newAPI := func() *APIError { return &APIError{} }
-kind(newAPI, &APIError{}) // Go: E, go2cs: E
-kind(newAPI, &other{})    // Go: no, go2cs: E
-```
-
-In such a function `_, ok := x.(E)` is true for `&other{}` too, where the function calls no method of `E`. `errors.As(err, &e)`
-with an `e` of type `E` finds another error type, and `%T` of a zero `E` prints `<nil>`. go2cs 1.26.11.1 differs in the type
-switch alone: there `case E:` takes no value at all, not even the `*APIError`.
-
-**Cause.** C# does not convert a func that returns `*APIError` to one that returns the constraint's interface, so the call
-hands the function a func that does, and `E` is the interface inside the function.
-
-**Workaround.** One of these:
-
-- Where the function calls no method of `E`, make the constraint `any`: `func kind[E any](f func() E, x any) string`.
-- Give the function a value of the type too: `func kind[E failure](_ E, f func() E, x any) string`, called as
-  `kind(newAPI(), newAPI, x)`. In place of `error`, declare the interface yourself, `interface{ Error() string }`.
-- Take the test from the caller: a parameter `is func(any) bool`, given
-  `func(x any) bool { _, ok := x.(*APIError); return ok }`.
-<!-- 2026-12-26 (P1, claude/p1-day-func-result-switch-note; the cure for functions that call no method of E is
-     claude/p1-jan-func-result-type, January). Small programs run beside go1.26.12 on linux/amd64, Debug, with the
-     converter and tree of a6dc9887b8 and of 1.26.11.1. kind above: Go E and no, a6dc9887b8 E and E, 1.26.11.1 no and no.
-     The same with `error`, with func() (E, error) and with a case that calls the method. x.(E): true for *other in both
-     releases, where the body calls no method; where it calls one, 1.26.11.1 is wrong and a6dc9887b8 right. The three
-     workarounds print Go's output at a6dc9887b8. By read: the call emits builtin.widen / widenResult
-     (constraintOperations.go, funcResultProjectionLocal). -->
-
-## <a id="errors-as-panics-on-a-copy-of-a-type-parameters-value"></a>`errors.As` panics on a variable that starts as a copy of a type parameter's value {#errors-as-panics-on-a-copy-of-a-type-parameters-value}
-
-In a generic function with a method constraint, given a pointer, `errors.As` panics where its target is a variable declared
-from a value of the type parameter:
-
-```go
-func find[E failure](like E, err error) string {
-	e := like
-	if errors.As(err, &e) { // go2cs: panic
-		return e.Error()
-	}
-	return like.Error()
-}
-```
-
-The message is `errors: *target must be interface or implement error`, or, where the constraint embeds `error`,
-`reflectlite.Set: value of type *main.APIError is not assignable to type *main.APIError`. go2cs 1.26.11.1 panics on this
-program in the same way.
-
-**Workaround.** Declare the variable without the value: `var e E`.
-<!-- 2026-12-26 (P1): found beside the entry above. Run on linux/amd64, Debug, beside go1.26.12, at a6dc9887b8: both
-     constraints with `e := like` and with `var e E`; the first constraint also with 1.26.11.1. -->
-
 ## <a id="a-few-calls-that-give-another-packages-generic-a-value-type-do-not-build"></a>A few calls that give another package's generic a value type do not build {#a-few-calls-that-give-another-packages-generic-a-value-type-do-not-build}
 
 A generic function with a method constraint takes a func type, or a value type of another package, as its type
@@ -4842,7 +4775,7 @@ It depends on the func's parameters and results:
 
 | The func | Result |
 |:--|:--|
-| `func() B`, `func() (B, error)`, `func(n string) (B, error)` | builds; a type switch on `B` in it [can take another type](#a-type-switch-on-a-type-parameter-given-through-a-func-result-takes-another-type) |
+| `func() B`, `func() (B, error)`, `func(n string) (B, error)` | builds |
 | `func(n string) B`, or several parameters with `(B, error)` | CS1503 |
 | `func(c C) (B, error)`, where `C` is a type parameter too | CS0246 on `C`; it builds when the call names its type arguments, `Wrap[*Local, string](Create)` |
 
@@ -6899,6 +6832,81 @@ dereference, where Go stores `p` in the field, and so did `SetPointer` on
 `v.Field(i).Set(reflect.ValueOf(p))`, or assign the field.
 <!-- 2026-12-22, claude/c1-unsafe-pointer-kind (P3's NOTE 4): the converted body stored through v.ptr, which names no
      storage; the hand-owned one writes the Value's slot. Held by the row NamedUnsafePointerReflect. -->
+
+## <a id="a-type-switch-on-a-type-parameter-given-through-a-func-result-takes-another-type"></a>With go2cs 1.26.12.1 or earlier, a type switch on a type parameter that is given through a func's result takes another type {#a-type-switch-on-a-type-parameter-given-through-a-func-result-takes-another-type}
+
+**Symptom.** A generic function whose type parameter `E` has a method constraint, or `error`, gets `E` only from a func that
+returns it, `func() E` or `func() (E, error)`, and the func returns a pointer. `case E:` takes every value that has the
+constraint's methods, with no message:
+
+```go
+type failure interface{ Error() string } // *APIError and *other have the method
+
+func kind[E failure](f func() E, x any) string {
+	switch x.(type) {
+	case E:
+		return "E"
+	}
+	return "no"
+}
+
+newAPI := func() *APIError { return &APIError{} }
+kind(newAPI, &APIError{}) // Go: E, go2cs 1.26.12.1: E
+kind(newAPI, &other{})    // Go: no, go2cs 1.26.12.1: E
+```
+
+In such a function `_, ok := x.(E)` is true for `&other{}` too, where the function calls no method of `E`. `errors.As(err, &e)`
+with an `e` of type `E` finds another error type, and `%T` of a zero `E` prints `<nil>`. go2cs 1.26.11.1 differs in the type
+switch alone: there `case E:` takes no value at all, not even the `*APIError`.
+
+**Cause.** C# does not convert a func that returns `*APIError` to one that returns the constraint's interface, so the call
+hands the function a func that does, and `E` is the interface inside the function.
+
+**Fix.** Re-convert with a later release.
+
+**Workaround.** One of these:
+
+- Where the function calls no method of `E`, make the constraint `any`: `func kind[E any](f func() E, x any) string`.
+- Give the function a value of the type too: `func kind[E failure](_ E, f func() E, x any) string`, called as
+  `kind(newAPI(), newAPI, x)`. In place of `error`, declare the interface yourself, `interface{ Error() string }`.
+- Take the test from the caller: a parameter `is func(any) bool`, given
+  `func(x any) bool { _, ok := x.(*APIError); return ok }`.
+<!-- 2026-12-26 (P1, claude/p1-jan-func-result-type; guards: behavioral rows
+     UnneededConstraintFuncResult and TypeParamValueTests). Small programs run beside go1.26.12 on linux/amd64, Debug, with the
+     converter and tree of a6dc9887b8 and of 1.26.11.1. kind above: Go E and no, a6dc9887b8 E and E, 1.26.11.1 no and no.
+     The same with `error`, with func() (E, error) and with a case that calls the method. x.(E): true for *other in both
+     releases, where the body calls no method; where it calls one, 1.26.11.1 is wrong and a6dc9887b8 right. The three
+     workarounds print Go's output at a6dc9887b8. By read: the call emits builtin.widen / widenResult
+     (constraintOperations.go, funcResultProjectionLocal). -->
+
+## <a id="errors-as-panics-on-a-copy-of-a-type-parameters-value"></a>With go2cs 1.26.12.1 or earlier, `errors.As` panics on a variable that starts as a copy of a type parameter's value {#errors-as-panics-on-a-copy-of-a-type-parameters-value}
+
+In a generic function with a method constraint, given a pointer, `errors.As` panics where its target is a variable declared
+from a value of the type parameter:
+
+```go
+func find[E failure](like E, err error) string {
+	e := like
+	if errors.As(err, &e) { // go2cs 1.26.12.1: panic
+		return e.Error()
+	}
+	return like.Error()
+}
+```
+
+The message is `errors: *target must be interface or implement error`, or, where the constraint embeds `error`,
+`reflectlite.Set: value of type *main.APIError is not assignable to type *main.APIError`. go2cs 1.26.11.1 panics on this
+program in the same way.
+
+**Cause.** The pointer is passed to such a function in a generated C# class that implements the constraint, and `errors.As`
+cannot store a pointer in a variable of that class.
+
+**Fix.** Re-convert with a later release.
+
+**Workaround.** Declare the variable without the value: `var e E`.
+<!-- 2026-12-26 (P1): found beside the entry above. Run on linux/amd64, Debug, beside go1.26.12, at a6dc9887b8: both
+     constraints with `e := like` and with `var e E`; the first constraint also with 1.26.11.1. Guard: behavioral
+     row TypeParamValueTests. -->
 
 ## <a id="a-nil-slice-of-unsafe-pointers-does-not-build"></a>With go2cs 1.26.11.1 or earlier, `[]unsafe.Pointer(nil)` does not build {#a-nil-slice-of-unsafe-pointers-does-not-build}
 
