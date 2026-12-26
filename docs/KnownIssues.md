@@ -3349,7 +3349,8 @@ program in the same way.
 
 A generic function with a method constraint takes a func type, or a value type of another package, as its type
 argument (`lib.Describe(time.Second)` against `func Describe[S fmt.Stringer](s S) string`). Some calls still fail to
-build with CS0315 or CS0311, where the generic function is in another package. These are the known forms:
+build with CS0315 or CS0311, where the generic function is in another package. These are the known forms, each where the body
+also calls a method of the constraint:
 
 - Its signature puts the type parameter inside a func type: `func each[S fmt.Stringer](f func(S), s S)`.
 - Its body gives another generic a type built from the type parameter: `slices.Contains(ks, k)` or `slices.Index(ks, k)`
@@ -3392,7 +3393,10 @@ only calls the methods. Otherwise, give the function a type of your own package:
      C# type does not name the constraint; the paragraph is out. Row ForeignValueTypeConstraint (lib/hand, middle.go).
      A Text given a pointer stays refused by name, GO2CS2005 (P1, 6c4e43450c, beside go run).
      The same day, P3's read of that seat (20261223T043450Z, points 4 and 5): the two interface arguments above, built on
-     linux with P2's converter, and both ways round the second one compared with Go. -->
+     linux with P2's converter, and both ways round the second one compared with Go.
+     2026-12-26 (G, 20261226T195738Z; beside go run at the converter of a6dc9887b8, windows/amd64, go1.26.12): without a call of
+     a method of the constraint the first two forms build; the other forms call one by themselves (`util.Zero` was not run).
+     With the call: CS0315; `lib.C(st, st)`: CS0311. -->
 
 ## <a id="an-interface-method-that-writes-an-unnamed-struct-out-does-not-build-in-every-package"></a>An interface method that writes an unnamed struct out can fail to build in another package {#an-interface-method-that-writes-an-unnamed-struct-out-does-not-build-in-every-package}
 
@@ -3497,31 +3501,33 @@ Each shape fails at build time; none builds and then runs differently.
 ## <a id="a-few-values-returned-as-a-generic-interface-in-a-generic-function-do-not-build"></a>A few values returned as a generic interface in a generic function do not build {#a-few-values-returned-as-a-generic-interface-in-a-generic-function-do-not-build}
 
 **Symptom.** With `type Option[T any] interface{ Name() string }`, a function generic over `T` can return a value whose
-type does not mention `T` as an `Option[T]`. The converted package fails to build (CS0246 or CS0266) when that value is:
+type does not mention `T` as an `Option[T]`. The converted package fails to build (CS0246) when that value is:
 
 - one instantiation of a generic type: `func f[T any]() Option[T] { return Some[int]{3} }`;
-- an interface value: `func f[T any](n Namer) Option[T] { return n }`;
 - a value of a type that implements the interface for some type arguments only: `return One{}` as a `Getter[K, int]`,
   where `Getter[K, V]` has `Get() V` and `One` has `Get() int`.
 
-It also fails for an interface whose type parameter is constrained by the interface itself, `type I[T I[T]] interface`,
-from another package: `var _ a.I[*S] = &S{}`.
+A call that gives a literal `nil` to a method of an interface constrained by itself does not build either (CS1503):
+`w.Same(nil)`, with `w` an `I[*S]` and `type I[T I[T]] interface{ Same(T) bool }`, in your own package or another. Write
+`w.Same((*S)(nil))`.
 
 A type with no type parameters that implements the interface for every `T`, such as `None{}`, converts and runs as in Go.
 
 **Cause.** The C# class that carries the value behind the interface is generic over the interface's type parameters. In
 these shapes it would need the parameters of the value's own type, or a fixed argument, as well.
 
-**Workaround.** For the first two, embed the value in a struct type of your own and return that:
-`type someInt struct{ Some[int] }` and `return someInt{Some[int]{3}}`; `type named struct{ Namer }` and
-`return named{n}`. For the third, make the type generic over the argument it fixes, `type One[V any] struct{ v V }`, and
-return `One[V]{v}` as a `Getter[K, V]`.
+**Workaround.** For the first, embed the value in a struct type of your own and return that:
+`type someInt struct{ Some[int] }` and `return someInt{Some[int]{3}}`. For the second, make the type generic over the
+argument it fixes, `type One[V any] struct{ v V }`, and return `One[V]{v}` as a `Getter[K, V]`.
 
 Each shape fails at build time; none builds and then runs differently.
 <!-- 2026-12-22 (C3, claude/c3-generic-interface-return). Measured on linux/amd64, Release: CS0246 on the record
      `GoImplement<Some<nint>, Option<T>>`, CS0266 at the interface source, CS0246 on `Getter<K, nint>`; the self-constrained
      shape is Go's test/typeparam/issue48306 (CS0246 on the unqualified package name in the record). The workarounds were
-     converted and run against go run. -->
+     converted and run against go run.
+     2026-12-26 (G, 20261226T195738Z; run beside go run at the converter of a6dc9887b8, windows/amd64, go1.26.12): `return n`
+     for a Namer of the package, of another package and with more methods than Option, by value and by pointer, is as Go
+     now, and so are `var _ a.I[*S] = &S{}`, `w.Same(s)`, `use(s, s)` and `w.(*S) == s`. `w.Same(nil)`: CS1503. -->
 
 ## <a id="a-local-pointer-or-generic-type-in-a-generic-function-is-one-type"></a>A pointer type, or a type with parameters of its own, declared in a generic function is one type for every instantiation {#a-local-pointer-or-generic-type-in-a-generic-function-is-one-type}
 
@@ -4847,14 +4853,15 @@ no method through `PT` keeps the erased form. A method called through a `PT` who
 (`interface{ *T; Next() PT }`) is still refused ([`GO2CS2013`](DiagnosticCodes.md)), since that constraint takes no
 witness; converting `PT` to the interface and calling the method on the interface value converts there:
 `var q Positioner = p; q.Pos()`. A method of a generic type that calls a method through its receiver's `PT`
-(`func (b Box[S, P]) Do() string { return P(&b.s).Name() }`) is refused the same way: the type's methods are not
-witnessed, so write the operation as a generic function under the same constraint. Its other methods convert.
+(`func (b Box[S, P]) Do() string { return P(&b.s).Name() }`) is refused the same way where the type's own package never
+instantiates the type with a pointer: the type's methods are not witnessed there, so write the operation as a generic
+function under the same constraint. Where the package does, the method converts, for the package's importers too. The
+type's other methods convert.
 **Workaround**: instantiate over a named type of the package that declares the method itself.
-A package that instantiates another package's generic at its own pointer type through a generic named pointer-method
-constraint, as a caller of zap's `ObjectValues[T any, P ObjectMarshalerPtr[T]]` does, is refused with
-[`GO2CS2005`](DiagnosticCodes.md); spelling the constraint inline in the declaring package
-(`P interface{ *T; ObjectMarshaler }`) converts where the generic only hands `P` on to a generic type, as
-`ObjectValues` does.
+<!-- 2026-12-26 (G, 20261226T195738Z; beside go run at the converter of a6dc9887b8, windows/amd64, go1.26.12): zap's shape in
+     three packages (the constraint in zap, ObjectMarshaler in zapcore, the pointer in main), a method called through P in its
+     place, and the inline spelling are as in Go now, so the paragraph about a caller of `ObjectValues` is out. Box in a
+     library: refused where the library never instantiates it, as in Go where it does. The note below is older. -->
 <!-- 2026-12-05 (G, COORD on the zap layer B READY; claude/g-zap-ptcore-dynamic 049160dbff, seated train 29).
      refusesPointerCorePlusMethods (src/go2cs/nonSelfConstraintProxyRefusals.go) refuses a pointer type argument
      against a GENERIC named constraint whose type set holds a pointer to a type parameter beside methods, unless the
@@ -5455,27 +5462,23 @@ the structs inside that one are not found under it.
 
 ## <a id="an-anonymous-struct-or-interface-over-a-type-parameter-is-refused"></a>An anonymous struct or interface over a type parameter, or inside a func type in a defined map, is refused or does not build {#an-anonymous-struct-or-interface-over-a-type-parameter-is-refused}
 
-**Symptom.** Converting a package with one of these shapes fails, or the package converts and does not build:
+**Symptom.** Converting a package with one of these shapes is refused by name (the converter reports that an unresolved
+dynamic type was emitted as raw Go source, names the file and line, and stops before the build):
 
-- refused by name (the converter reports that an unresolved dynamic type was emitted as raw Go source, names the
-  file and line, and stops before the build):
-  - a defined map, or a defined slice or array of maps, whose component is an anonymous struct that names a type
-    parameter, at package level (`type G[T any] map[string]struct{ V T }`, `type GS[T any] []map[string]struct{ V T }`)
-    or inside a generic function or a method of a generic type (`type L map[string]struct{ V T }`);
-  - an anonymous interface that names a type parameter, written only as a conversion's target inside a generic
-    function or a method of a generic type: `interface{ Get() T }(b).Get()`;
-  - a type assertion or a type-switch case whose type holds, inside a slice, map, pointer or another type, an
-    anonymous struct or interface that names a type parameter: `v.([]struct{ V T })`;
-  - a defined map whose value is a func type returning an anonymous struct:
-    `type FN map[string]func(int) struct{ Y int }`;
-- converted, and the build fails, because the variable's assignment does not compile:
-  - a local variable of an anonymous interface over a type parameter: `var d interface{ Get() T } = b`.
+- a defined map, or a defined slice or array of maps, whose component is an anonymous struct that names a type
+  parameter, at package level (`type G[T any] map[string]struct{ V T }`, `type GS[T any] []map[string]struct{ V T }`)
+  or inside a generic function or a method of a generic type (`type L map[string]struct{ V T }`);
+- an anonymous interface that names a type parameter, written only as a conversion's target inside a generic
+  function or a method of a generic type: `interface{ Get() T }(b).Get()`;
+- a type assertion or a type-switch case whose type holds, inside a slice, map, pointer or another type, an
+  anonymous struct or interface that names a type parameter: `v.([]struct{ V T })`;
+- a defined map whose value is a func type returning an anonymous struct:
+  `type FN map[string]func(int) struct{ Y int }`.
 
 **Cause.** go2cs gives an anonymous struct or interface a C# name of its own (a lift). A defined map's or a
 conversion's lift is a non-generic type, so a literal that names a type parameter is left as Go text, and the
 converter's dynamic-type gate refuses the package by name rather than emit a type over an unbound `T`. No lift is
-made for an anonymous struct inside a func type. The variable's interface
-is lifted, but the generic struct does not implement the lifted interface in C#.
+made for an anonymous struct inside a func type.
 
 **Workaround.** Declare the struct or interface at package level as a named generic type (`type entry[T any]
 struct{ V T }`, `type getter[T any] interface{ Get() T }`) and use the name in place of the literal; for the func
@@ -5489,7 +5492,11 @@ type, name its result (`type result struct{ Y int }`).
      C# build (CS0246 'T'), and at 6d105ec583 they were refused as now. The two older sites emit `gen_Lᴛ1
      /*[2]gen_L<T>*/` and `gv_d<T> d = b;` at both refs. Pinned by TestKnownIssueDefinedComponentLiftRefusalsPinned and
      TestKnownIssueGenericLocalComponentEmissionPinned (src/go2cs/definedComponentLiftPins_test.go); a cure turns its
-     shape red and retires the line here. -->
+     shape red and retires the line here.
+     2026-12-26 (G, 20261226T195738Z; beside go run at the converter of a6dc9887b8, windows/amd64, go1.26.12): the last
+     shape of the list, a local `var d interface{ Get() T } = b`, builds and runs as in Go, from a generic struct by value and
+     by pointer, assigned later, in a method of a generic type and from a parameter of the same interface; it is out. The
+     emission `gv_d<T> d = b;` did not move, so the second test stays green. -->
 
 ## <a id="a-struct-conversion-to-or-from-an-unnamed-struct-inside-a-generic-function-does-not-build"></a>A struct conversion to or from an unnamed struct inside a generic function does not build {#a-struct-conversion-to-or-from-an-unnamed-struct-inside-a-generic-function-does-not-build}
 
@@ -5498,9 +5505,10 @@ type, name its result (`type result struct{ Y int }`).
 - inside a generic function, a value of an unnamed struct converted or assigned to a generic struct, or the reverse,
   when the unnamed struct names the function's type parameter (CS0030, CS0029):
   `func back[T any](v T) A[T] { return A[T](struct{ V T }{v}) }` with `type A[T any] struct{ V T }`;
-- a conversion between two struct types, at least one generic, that have a field of an unnamed struct type
-  (CS0246 in `package_info.cs`): `W2[int](w1)` with `type W1 struct{ S struct{ X int } }` and
-  `type W2[T any] struct{ S struct{ X int } }`;
+- a conversion between two struct types, at least one generic, that have a field of an unnamed struct type (CS0030),
+  where that unnamed struct names the type parameter, `U2[int](u)` with `type U1[T any] struct{ F struct{ X T } }` and
+  `U2` the same, or where the conversion is to the function's own type parameter, `W2[T](w)` in a generic function.
+  `W2[int](w)`, with `struct{ X int }` as the field, builds;
 - in any function, a value of an unnamed struct converted to a type you define over another package's struct (CS0030):
   `own(v)` with `type own dom.PostUser`. Convert through the package's type: `own(dom.PostUser(v))`.
 
@@ -5509,12 +5517,15 @@ operand types, and no record can declare one at a function's type parameter. A c
 none, but the call that replaces it is not used for an unnamed struct, because each declaration can give one a C# type
 of its own.
 
-**Workaround.** Name the struct (`type pair[T any] struct{ V T }`), or convert field by field: `A[T]{V: v}`.
+**Workaround.** Name the struct (`type pair[T any] struct{ V T }`), or convert field by field: `A[T]{V: v}`. Between two
+generic types, name the field's struct: `type in[T any] struct{ X T }`.
 <!-- 2026-12-22, P5 (claude/p5-generic-struct-conv, the seat that made the named pairs build; COORD 000717Z). Measured on
      linux at the seat's converter: `struct{ V T }(a).V` CS0030, `A[T](struct{ V T }{v})` CS0030, `var a A[T] = x` CS0029;
      W2[int](W1{}) CS0246 'nint_S', from the record written for the field's pair. The second shape's cast is pinned by
      TestGenericStructConversionTakesNoOperator (src/go2cs/genericStructConversion_test.go), the U2 line; a cure turns
-     it red and retires that line here. -->
+     it red and retires that line here.
+     2026-12-26 (G, 20261226T195738Z; beside go run at the converter of a6dc9887b8, windows/amd64, go1.26.12): `W2[int](w1)`,
+     `W1(w2)` and their %T are as in Go now; `U2[int](u)` and `W2[T](w)`: CS0030; the workaround for the two: as in Go. -->
 
 ## <a id="an-assertion-to-a-slice-or-map-of-an-anonymous-type-is-false-for-another-packages-value"></a>An assertion to a slice or map of an anonymous type is false for another package's value {#an-assertion-to-a-slice-or-map-of-an-anonymous-type-is-false-for-another-packages-value}
 
