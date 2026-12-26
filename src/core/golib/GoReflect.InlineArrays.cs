@@ -21,9 +21,9 @@ namespace go;
 // come from the type, so GoSizeOf, GoAlignOf and GoFieldOffsets derive a holder's Go layout. A [0]T field of a holder
 // is a readonly alignment CARRIER ([GoAlignmentCarrier]); GoFields projects it as the Go field it stands for.
 //
-// VALUE-LEVEL reflection does not reach an inline field yet: reflect's array operations go through IArray, which a
-// member does not implement, so Len would read 0 and Index would refuse with the wrong text. A read or an address of
-// an inline field therefore panics, naming the field (7.7.4, item 2).
+// VALUE-LEVEL reflection has one form for a Go array, golib's array<T>. A read of an inline field copies the member into
+// one, as Go copies an array value; its address is a *[N]T over the member's own bytes (GoInlineArrayDoor). The address of
+// an array of arrays is refused by name: no array<array<T>> lies there.
 //
 // THE GATE, InlineLayoutMismatch, proves a holder's CLR layout IS its Go layout, at every level, from four checks:
 // Go's offsets are known; every CLR field offset equals Go's; the CLR size equals Go's; the CLR alignment equals Go's.
@@ -71,9 +71,16 @@ public static partial class GoReflect
         return false;
     }
 
-    // The panic for a value-level reflective access to an inline field (7.7.4, item 2).
-    private static PanicException inlineFieldPanic(GoFieldInfo field) =>
-        new((@string)$"reflect: field {field.DeclaringType?.Name}.{field.Name} is a Go array held inline (go.arrays); reflection does not read or address it");
+    private static readonly ConcurrentDictionary<Type, GoInlineArrayDoor?> s_inlineArrayDoors = new();
+
+    // The door of an inline field's member type, read off the member's zero value.
+    private static GoInlineArrayDoor InlineArrayDoorOf(GoFieldInfo field) =>
+        s_inlineArrayDoors.GetOrAdd(field.Type, static type => (DefaultValueOf(type) as IGoInlineArray)?.Door) ??
+        throw new PanicException($"reflect: field {field.DeclaringType?.Name}.{field.Name} is a Go array held inline by a go.arrays older than golib; reflection does not read or address it");
+
+    // The panic for the address of a Go [0]T field held as an alignment carrier (7.7.4, item 2).
+    private static PanicException alignmentCarrierPanic(GoFieldInfo field) =>
+        new((@string)$"reflect: field {field.DeclaringType?.Name}.{field.Name} is a Go array of length 0 in a struct that holds its arrays inline (go.arrays); reflection does not address it");
 
     private static readonly ConcurrentDictionary<Type, string> s_inlineLayoutMismatch = new();
 

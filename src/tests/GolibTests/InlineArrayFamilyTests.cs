@@ -185,6 +185,7 @@ public class InlineArrayFamilyTests
 
     // 7.6.1: the member exposes an element and its length, and nothing that reaches its storage as a whole. Part D3 adds
     // members that COPY rather than reach: the element-list constructor a Go array literal converts to (elements in),
+    // op_Implicit, which copies golib's array of N elements in,
     // ΔRangeSnapshot, the copy a Go range iterates, and ΔCopy and ΔSelect, the copy an interface holds (elements out; C1's
     // review, M1). The reflection face (IGoInlineArray) is explicit.
     [TestMethod]
@@ -193,7 +194,7 @@ public class InlineArrayFamilyTests
         string[] members = typeof(array201<>).GetMembers(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly)
             .Select(member => member.Name).Distinct().OrderBy(name => name, StringComparer.Ordinal).ToArray();
 
-        CollectionAssert.AreEqual(new[] { ".ctor", "Equals", "GetHashCode", "Item", "Length", "get_Item", "op_Equality", "op_Inequality", "ΔCopy", "ΔRangeSnapshot", "ΔSelect" }, members, string.Join(", ", members));
+        CollectionAssert.AreEqual(new[] { ".ctor", "Equals", "GetHashCode", "Item", "Length", "get_Item", "op_Equality", "op_Implicit", "op_Inequality", "ΔCopy", "ΔRangeSnapshot", "ΔSelect" }, members, string.Join(", ", members));
     }
 
     // A Go array literal [5]int32{1, 2} is its elements from index 0 and Go's zero after them.
@@ -261,8 +262,8 @@ public class InlineArrayFamilyTests
     // M1 the automatic rule boxes a member only as an interface argument, which crosses as array<T>; every other boxing
     // (an assignment to an interface, a composite element, a return, a send) keeps the type out. Forced mode does not
     // consult the faces, and there a member boxed those ways reaches interface space as itself: IGoInlineArray and its
-    // two reflect arms are kept for that path. (A whole holding struct is not one: reflection over its inline field
-    // panics by name, GoReflect.InlineArrays.)
+    // two reflect arms are kept for that path. (A whole holding struct is not one: reflection reads its inline field
+    // as golib's array, InlineArrayReflectionTests.)
     [TestMethod]
     public void ABoxedMemberIsReadByReflectionThroughItsInlineArrayFace()
     {

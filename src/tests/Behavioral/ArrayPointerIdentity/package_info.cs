@@ -48,7 +48,8 @@ using static go.main_package;
 // same rule and seeds rather than deciding again, and refuses a production set that admits differently.
 // The section exists only while there is a record to hold.
 // <InlineArrays>
-[assembly: go.golib.GoInlineArrayKeys(1, "2f8d4fb3e75fb68b")]
+[assembly: go.golib.GoInlineArrayAnonymous("be2af23e91c47aff")]
+[assembly: go.golib.GoInlineArrayKeys(2, "e4e568710f966de5")]
 [assembly: go.golib.GoInlineArrayType("tagged")]
 // </InlineArrays>
 
@@ -93,7 +94,7 @@ public static partial class main_package
     [GoBoxViews] [GoValueClone("inner")] internal partial struct outer {}
     [GoBoxViews] internal partial struct scalars {}
     internal partial struct tagged {}
-    [GoBoxViews] [GoValueClone("arr")] internal partial struct unsafePointers_head {}
+    [GoBoxViews] internal partial struct unsafePointers_head {}
     public partial struct Buf {}
     // </TypeAccessibility>
 

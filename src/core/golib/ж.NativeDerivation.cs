@@ -175,11 +175,19 @@ internal static class NativeDerivation
         nuint moved = 0;
         object? from = box.NativeDerivedFrom;
 
-        while (from is INativeRooted { NativeRootAddress: var at and not 0 } inner)
+        while (true)
         {
+            nuint at;
+
+            if (from is INativeRooted { NativeRootAddress: var link and not 0 } inner)
+                (at, from) = (link, inner.NativeDerivedFrom);
+            else if (from is INativeViewAnchor { AnchoredRoot: { } root } and INativeIdentity { NativeIdentityOrZero: var view and not 0 })
+                (at, from) = (view, root); // an array held inline, or an element of a slice over one, was cut over the root it keeps
+            else
+                break;
+
             moved = unchecked(moved + (address - at));
             address = at;
-            from = inner.NativeDerivedFrom;
         }
 
         if (from is FieldHold { Pointer: INilPointer field } hold)

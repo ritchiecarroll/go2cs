@@ -120,30 +120,16 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
        from C4's generator, claude/c4-struct-into-interface-order, unmerged. Left as it is: a rule that follows gc's inliner
        would change with its budget (COORD, 2026-12-23). `m[key{s.g, "a"}] + s.poke()`, named here before, prints Go's one
        answer now. docs/DESIGN-operand-order.md, "What is never moved", carries the rule. -->
-* **Reflection cannot read a struct whose arrays are held inline.** When a package reads native memory as a
+* **`reflect` cannot take the address of an array of arrays that is held inline.** When a package reads native memory as a
   struct, through `(*T)(unsafe.Pointer(p))`, go2cs lays that struct out as Go does and holds its array fields inside
-  it. Indexing, `len`, `range` and printing one of those arrays work as in Go. Reflection over the struct that holds
-  them does not: `fmt.Printf("%v", s)`, `reflect.ValueOf(s).Field(i)` and anything else that walks the struct's
-  fields panics with `reflect: field T.F is a Go array held inline (go.arrays); reflection does not read or address
-  it`. Print the fields one at a time instead.
-  <!-- docs/phase4/DESIGN-array-value-storage.md 7.7 and its part-D block (I0, D3). Measured 2026-11-13 (C2) on the
-       InlineArrayFields behavioral fixture with two lines added: fmt.Printf("%v\n", x) over an admitted Named panicked
-       "reflect: field Named.FzName is a Go array held inline (go.arrays); reflection does not read or address it"
-       where Go printed {6 [115 101 99 111 110 100 0] 4.5}; fmt of the field alone (h.Buf) matched Go. The census at
-       part D's P1 counted 0 fmt %v and reflect uses reaching an admitted type in modernc.org/sqlite's lib and libc. -->
-* **A slice of an array held inline panics when the struct around it also holds a string, a slice, a map, an interface
-  or a pointer.** A slice of such an array (`p.ID.Data4[:2]`) uses the array's own bytes, as in Go, so go2cs holds
-  the storage still for as long as the slice lives. It cannot hold still a struct that holds a Go reference, so the
-  slice panics with `inline array slice: an array held inline in a struct that also holds a Go reference cannot be
-  held still, so it cannot be sliced`. This is ordinary Go, and programs that use go-winio will hit it when they keep
-  a GUID beside a string: `type P struct { ID guid.GUID; name string }`, then `p.ID.Data4[:2]`. go-winio's own GUID
-  methods are not affected, because each slices its own copy of the GUID. Two forms work today: a `copy` into or out of
-  the array with constant bounds (`copy(buf, p.ID.Data4[:])`), and slicing a local copy of the array
-  (`d := p.ID.Data4; s := d[:2]`) when writes need not reach `p`.
-  <!-- P3's review of go-winio Part 2, item 3b, and COORD's ruling 3b (2026-11-15): disclosed for .4, the cure is a .5
-       BOARD row (a slice backing that is an object plus a field offset, with no pin). The arms that assert the named
-       panic are GolibTests' InlineSliceStorageTests.AFieldOfAReferenceBearingRootIsRefusedByName and the refroot mode
-       of TestInlineArrayForeignSliceReviewShapes (src/go2cs/inlineArrayForeignSlice_test.go). -->
+  it. `fmt`, `encoding/binary` and `reflect` read and write such a struct as in Go, but for one shape: a field that is an
+  array of arrays (`Grid [2][3]int32`), reached through a pointer to the struct. `reflect.ValueOf(&s).Elem().Field(i).Index(0)`
+  and `fmt.Println(&s)` panic there with a message that ends in `its elements are arrays held there too`. Pass the struct
+  by value instead, `fmt.Println(s)`.
+  <!-- docs/phase4/DESIGN-array-value-storage.md, 7.7 and its block of 2026-12-26. Until 1.26.12.1 every reflective use of
+       such a struct panicked ("reflection does not read or address it"), and a slice of an array held inline panicked
+       when the struct around it held a reference too; both are cured with issue 100. Guards: GolibTests
+       InlineArrayReflectionTests and InlineSliceStorageTests, row InlineArrayWholeUses (reflected, nested). -->
 * **By default, goroutines are operating-system threads** ([why](ConversionStrategies.md#goroutines)). A goroutine
   holds its thread for as long as it lives; when it ends, the thread runs the next `go` statement, so starting
   goroutines one after another is cheap and holding many alive at once is not. On Windows x64, ten thousand parked

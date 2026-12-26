@@ -401,6 +401,12 @@ internal interface IGoReflectBox
     /// (<c>GoReflect.ElementAliasBoxOfBox</c>; trim stage 3c-1): an element alias over the array or slice this box names.
     /// </summary>
     object ReflectElementAt(nint index, Type elementType);
+
+    /// <summary>
+    /// The elements of the array this box points to, as a window that shares their memory, where they are not golib's array
+    /// (<see cref="ж{T}.TryGetNativeArrayView(Type)"/>); null where the pointee is one, whose value shares its elements.
+    /// </summary>
+    IArray? ArrayWindow(Type elementType);
 }
 
 /// <summary>
