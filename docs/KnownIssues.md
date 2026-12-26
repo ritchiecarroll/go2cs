@@ -6416,7 +6416,7 @@ the counts, also when both counts are zero.
      a.wg.Wait return within 300 ms, Go still waits. A WaitGroup here holds a reference to its state, made at its
      first use (src/core/sync/waitgroup.cs, WaitGroupState). A copied Mutex and RWMutex are locks of their own, as in Go. -->
 
-## <a id="a-command-started-on-a-terminal-of-its-own-is-refused"></a>On Linux and macOS, a command started on a pseudo-terminal or as another user is refused {#a-command-started-on-a-terminal-of-its-own-is-refused}
+## <a id="a-command-started-on-a-terminal-of-its-own-is-refused"></a>On macOS, a command started on a pseudo-terminal or as another user is refused {#a-command-started-on-a-terminal-of-its-own-is-refused}
 
 **Symptom.** `cmd.Start` returns `fork/exec /usr/bin/sh: posix_spawn seam: SysProcAttr.Setctty is not supported`, and
 nothing is started; `errors.Is(err, errors.ErrUnsupported)` is true. You meet it with `pty.Start` of
@@ -6424,11 +6424,14 @@ nothing is started; `errors.Is(err, errors.ErrUnsupported)` is true. You meet it
 `expect` package or one like it.
 
 These fields of `syscall.SysProcAttr` are refused the same way, each by its name: `Credential` (a command run as another user),
-`Chroot`, `Ptrace`, `Setctty` and `Noctty`, and on Linux also `Pdeathsig`, `Cloneflags`, `Unshareflags`, the user
-and group ID mappings, `AmbientCaps` and `UseCgroupFD`. `Setpgid` and `Setsid` work.
+`Chroot`, `Ptrace`, `Setctty` and `Noctty`. `Setpgid` and `Setsid` work.
+
+**On Linux** they work. With go2cs 1.26.12.1 or earlier they are refused there too, as are `Pdeathsig`, `Cloneflags`, `Unshareflags`,
+the user and group ID mappings, `AmbientCaps` and `UseCgroupFD`: re-convert with a later go2cs and build with its packages.
 
 **Cause.** .NET cannot continue in a process made by `fork`, so go2cs starts commands with `posix_spawn`, which has no
-form of these requests. It refuses them rather than start the command without them.
+form of these requests. It refuses them rather than start the command without them. On Linux a later go2cs has the
+new process make Go's own system calls without any .NET code.
 
 **Workaround.** Start the command on the pseudo-terminal without making it the command's controlling terminal:
 
@@ -6437,7 +6440,7 @@ f, err := pty.StartWithAttrs(cmd, size, &syscall.SysProcAttr{Setsid: true}) // n
 ```
 
 The command then sees a terminal of that size, and reads and writes it as in Go. It has no controlling terminal, though: it cannot
-open `/dev/tty`, and a Ctrl-C written to `f` does not interrupt it. For the other fields on Linux, let a system
+open `/dev/tty`, and a Ctrl-C written to `f` does not interrupt it. For the other fields on Linux with 1.26.12.1, let a system
 program make the change: `setpriv --reuid=65534 --regid=65534 --clear-groups cmd` for `Credential`, `setpriv --pdeathsig TERM cmd` for
 `Pdeathsig`, `unshare` for the namespaces. A module that calls `pty.Start` itself, as etcd's `expect` does, has no
 workaround but a change in its code.

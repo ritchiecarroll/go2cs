@@ -37,8 +37,9 @@
 // takes SETSIGDEF unless Go's model ignores it too), and
 // glibc's synchronous error reporting subsumes Go's status-pipe protocol — spawn and exec
 // failures return as errno from the call, so forkExecPipe/readlen and the child-status dance are
-// simply gone. SysProcAttr fields outside the mapped set fail with a NAMED error (§3's honest
-// wall), never a silent drop. SysProcAttr.PidFD is filled post-spawn via pidfd_open(pid) — sound
+// simply gone. A child that asks for a SysProcAttr field posix_spawn has no form of is started by
+// forkExecInChild instead, which runs Go's own list of system calls between clone and exec
+// (exec_child_linux_impl.cs). SysProcAttr.PidFD is filled post-spawn via pidfd_open(pid) — sound
 // here because the child cannot be reaped before this process's own first wait, which is the only
 // reaper (OQ-4's v2 door, opened early because the r53a keystone made the syscall one line).
 // Every buffer handed to the native call (argv, envp, the file_actions and attr blocks, the
@@ -216,31 +217,10 @@ internal static (nint pid, error err) forkExec(@string argv0, slice<@string> arg
         return (0, errorspkg.New(setcttySetButCttyNotˢ));
     }
 
-    // The honest wall (design §3): every SysProcAttr field posix_spawn cannot express fails by
-    // NAME before anything is spawned — never a silent drop of a requested semantic. §3.3 also
-    // fixes the error's KIND: "returns ENOTSUP naming the field ... in Go's own error currency
-    // (reach Go's own gate, fail Go's own way)". Both halves are load-bearing, and the kind is
-    // the half that is easy to lose — a named-but-kindless error reads correct to a human and is
-    // invisible to Go's own predicates.
-    //
-    // Joining ENOTSUP is what supplies the currency: errors.Is walks the joined chain and Errno.Is
-    // maps ENOTSUP/ENOSYS/EOPNOTSUPP onto errors.ErrUnsupported, which is one of the three things
-    // testenv.SyscallIsNotSupported accepts (the others being an Errno of EPERM/EROFS/EINVAL and
-    // fs.ErrPermission). Eight tests in Go's own syscall suite ride on that predicate: on an
-    // unprivileged host Go attempts the operation, the kernel answers EPERM, the guard fires and
-    // Go SKIPS. Without the kind those eight FAIL here instead — the same regression the sibling
-    // hand-own already fixed for runtime_doAllThreadsSyscall, where a throwing stub "turned that
-    // skip into an infrastructure-error" until ENOTSUP restored it (syscall_linux_impl.cs).
-    //
-    // errors.Join rather than a wrapping type because syscall cannot import fmt (Go's own rule —
-    // only its _test.go files do), so fmt.Errorf("%w") is unavailable here, and a new error type
-    // would owe GoType/witness machinery for a two-line refusal. Join needs nothing this file does
-    // not already import, and keeps the field name first in the rendered message.
-    {
-        @string unsupported = unsupportedSysProcAttrField(ref (sys).DerefOrNull());
-        if (unsupported != ""u8) {
-            return (0, errorspkg.Join(errorspkg.New(unsupported), ENOTSUP));
-        }
+    // Most of SysProcAttr has no form in posix_spawn. A child that asks for such a field runs Go's own list of system
+    // calls between clone and exec instead (exec_child_linux_impl.cs).
+    if (needsChildPlan(ref (sys).DerefOrNull())) {
+        return forkExecInChild(argv0, argv, ref attr, ref (sys).DerefOrNull());
     }
 
     return posixSpawnForkExec(argv0, argv, ref attr, ref (sys).DerefOrNull());
@@ -410,48 +390,8 @@ public static error /*err*/ Exec(@string argv0, slice<@string> argv, slice<@stri
 }
 
 // ============================== the posix_spawn seam ==============================
-// Everything below is the hand-own's native half: the spawn body, its named-wall triage, and the
+// Everything below is the hand-own's native half: the spawn body and the
 // libc surface it stands on. See the file header for the design pointer and the soundness rules.
-
-// unsupportedSysProcAttrField names the first SysProcAttr request posix_spawn cannot express, or
-// returns "" when the whole request is expressible. Each branch is a REQUESTED semantic — failing
-// it loudly is the design's honest wall; dropping it silently would be a wrong program.
-internal static @string unsupportedSysProcAttrField(ref SysProcAttr sys) {
-    if (sys.Chroot != ""u8) {
-        return "posix_spawn seam: SysProcAttr.Chroot is not supported"u8;
-    }
-    if (sys.Credential != nil) {
-        return "posix_spawn seam: SysProcAttr.Credential is not supported"u8;
-    }
-    if (sys.Ptrace) {
-        return "posix_spawn seam: SysProcAttr.Ptrace is not supported"u8;
-    }
-    if (sys.Setctty) {
-        return "posix_spawn seam: SysProcAttr.Setctty is not supported"u8;
-    }
-    if (sys.Noctty) {
-        return "posix_spawn seam: SysProcAttr.Noctty is not supported"u8;
-    }
-    if (sys.Pdeathsig != 0) {
-        return "posix_spawn seam: SysProcAttr.Pdeathsig is not supported"u8;
-    }
-    if (sys.Cloneflags != 0) {
-        return "posix_spawn seam: SysProcAttr.Cloneflags is not supported"u8;
-    }
-    if (sys.Unshareflags != 0) {
-        return "posix_spawn seam: SysProcAttr.Unshareflags is not supported"u8;
-    }
-    if (len(sys.UidMappings) > 0 || len(sys.GidMappings) > 0 || sys.GidMappingsEnableSetgroups) {
-        return "posix_spawn seam: SysProcAttr user-namespace ID mappings are not supported"u8;
-    }
-    if (len(sys.AmbientCaps) > 0) {
-        return "posix_spawn seam: SysProcAttr.AmbientCaps is not supported"u8;
-    }
-    if (sys.UseCgroupFD) {
-        return "posix_spawn seam: SysProcAttr.UseCgroupFD is not supported"u8;
-    }
-    return ""u8;
-}
 
 // go2cs HOST SEAM (not in Go): the directory a child starts in, as the converted-test host would have
 // it -- the same seam under the same name as syscall/windows/exec_windows.cs (see there). Consulted
@@ -624,6 +564,11 @@ internal static (nint pid, error err) posixSpawnForkExec(@string argv0, slice<@s
         }
         for (nint i = 0; i < childCount; i++) {
             if (sources[i] < 0) {
+                // A nil entry of os.ProcAttr.Files: the child starts with that descriptor closed.
+                rc = posix_spawn_file_actions_addclose(fileActions, (int)i);
+                if (rc != 0) {
+                    return (0, (Errno)(uintptr)rc);
+                }
                 continue;
             }
             rc = posix_spawn_file_actions_adddup2(fileActions, (int)sources[i], (int)i);
