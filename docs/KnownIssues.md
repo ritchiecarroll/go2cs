@@ -4709,28 +4709,6 @@ it is a plain call, and the goroutine keeps its thread until it returns, as a pl
      standard library on five targets with tests, nor in the nine nugetgo modules, otel, logrus or testify. Pin:
      TestChanTypeParamSelectAndConversionPinned. M:N: IChannel<T> has no Receiveꞏtwin or Sendꞏtwin. -->
 
-## <a id="a-constant-meeting-a-complex-type-parameter-is-not-converted"></a>A constant meeting a complex type parameter that also lists another type is refused {#a-constant-meeting-a-complex-type-parameter-is-not-converted}
-
-**Symptom.** A generic function's constraint admits a complex type and also lists a type that is not numeric, which
-another line of the constraint rules out: `interface{ ~complex128 | ~string; Cplx }`, where `Cplx` is
-`interface{ ~complex64 | ~complex128 }`. Comparing a value of that type parameter with a constant (`v == 1`, or a
-`switch v` with a constant case), or declaring a variable of it with a constant (`var o T = 1`), stops the conversion
-with error `GO2CS2018`, naming each site. Arithmetic with a constant (`v*2 + 1`), a conversion of a constant (`T(1)`),
-and a constant returned or assigned (`return 1`, `v = 3`) convert and then do not compile.
-
-**Cause.** Go types an untyped constant that meets `T` as `T`, and go2cs builds that value where every type the
-constraint lists is numeric. Go takes only the types that all lines of a constraint have in common. go2cs reads the
-types of every line as one list, sees the string there, and leaves the constant a plain number. A comparison, or a
-variable holding that number, would answer false where Go answers true, so go2cs refuses those.
-
-**Workaround.** List only the numeric types in the constraint (`Cplx` in the example, which has the same meaning).
-
-<!-- 2026-12-01 (C1, nested-constraint seat, COORD ruling 00:59:00Z FOUND B) recorded this for every constraint that
-     admits a complex type. 2026-12-22 (C5, complex-constant seat): golib's ConvertToType<T> has complex overloads and a
-     defined complex type a generated IGoComplexWrapper<T>, so the constant converts wherever every listed term is
-     numeric (row ComplexTypeParamConst); the entry keeps what constraintTermTypes over-reads. Pin:
-     TestComplexConstantComparisonRefused. -->
-
 ## <a id="in-generic-code-x--b-on-a-target-whose-index-is-a-call-can-divide-complex-values-by-nets-rule"></a>In generic code, `x /= b` on a target whose index is a call can divide complex values by .NET's rule {#in-generic-code-x--b-on-a-target-whose-index-is-a-call-can-divide-complex-values-by-nets-rule}
 **Symptom.** In a generic function whose type parameter allows `complex128`, `xs[next()] /= b` divides by .NET's
 rule for complex numbers, so a zero divisor gives `(NaN+NaNi)` where Go gives `(+Inf+NaNi)` for `(1+0i)/0`. A finite,
@@ -8422,3 +8400,28 @@ new one. It then compared the element with itself, and a func that is not nil is
      TestUnstableRestore and TestUnstableNextSnapshot/1 compare a raftpb.Snapshot with its proto.Clone through
      require.Equal. Run on linux with packages 1.26.11.1 and 1.26.12.1-ci.51687992725: false in both, and proto.Equal
      true. Guard: behavioral row DeepEqual, the lines over infoAt and nans, red at 1e78772c53. -->
+
+## <a id="a-constant-meeting-a-complex-type-parameter-is-not-converted"></a>With go2cs 1.26.12.1 or earlier, a constant meeting a complex type parameter that also lists another type is refused {#a-constant-meeting-a-complex-type-parameter-is-not-converted}
+
+**Symptom.** A generic function's constraint admits a complex type and also lists a type that is not numeric, which
+another line of the constraint rules out: `interface{ ~complex128 | ~string; Cplx }`, where `Cplx` is
+`interface{ ~complex64 | ~complex128 }`. Comparing a value of that type parameter with a constant (`v == 1`, or a
+`switch v` with a constant case), or declaring a variable of it with a constant (`var o T = 1`), stops the conversion
+with error `GO2CS2018`, naming each site. Arithmetic (`v*2 + 1`), a conversion of a constant (`T(1)`), and a constant
+returned or assigned (`return 1`, `v = 3`) convert and then do not compile. Other constraints whose lines restrict one
+another, such as `interface{ ~int | ~string; ~int | ~[]byte }`, do not compile in the same places.
+
+**Cause.** Go takes only the types that all lines of a constraint have in common. go2cs read the types of every line as
+one list.
+
+**Fixed in the release after 1.26.12.1.**
+
+**Workaround on 1.26.12.1 or earlier.** List only the types that are left (`Cplx` in the example, which has the same meaning).
+<!-- 2026-12-01 (C1, nested-constraint seat, COORD ruling 00:59:00Z FOUND B) recorded this for every constraint that
+     admits a complex type. 2026-12-22 (C5, complex-constant seat): golib's ConvertToType<T> has complex overloads and a
+     defined complex type a generated IGoComplexWrapper<T>, so the constant converts wherever every listed term is
+     numeric (row ComplexTypeParamConst); the entry keeps what constraintTermTypes over-reads. Pin:
+     TestComplexConstantComparisonRefused. -->
+<!-- 2026-12-26 (C1, claude/c1-i79-complex-constraint-intersection): cured, and moved here from the open entries.
+     constraintTermTypes intersects the lines, GO2CS2018 is retired. Guards: behavioral row ConstraintIntersection (red with
+     1.26.12.1: refused) and TestConstraintTermsIntersect, which replaces the pin named above. -->

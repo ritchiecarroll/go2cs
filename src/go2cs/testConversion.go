@@ -3280,11 +3280,6 @@ func convertTestVariant(pkg *packages.Package, testEntries []FileEntry, outputPa
 		return nil, nil, refusal
 	}
 
-	if refusal := refuseComplexConstantComparisons(pkg); refusal != nil {
-		refusal.report()
-		return nil, nil, refusal
-	}
-
 	if refusal := refuseStructLoadCycles(pkg); refusal != nil {
 		refusal.report()
 		return nil, nil, refusal

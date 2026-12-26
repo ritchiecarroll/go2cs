@@ -2018,6 +2018,30 @@ Guarded by `NestedConstraint` (x/exp's Integer, Ordered and Float and a user Num
      with no `[]`/`map[` in its text. Census (go/types): std 0 on windows, linux and darwin amd64; in the behavioral tree
      GenericTypeInference, GenericFuncCall and PointerCoreConstraints reach a nested set and transpile byte-identical. -->
 
+### Several lines of a constraint are intersected
+`interface{ ~complex128 | ~string; Cplx }` holds the types that both lines admit, `~complex128` alone. `constraintTermTypes` forms that intersection with Go's rule for `~T` and `T`, and the lifted operators are those of the types that are left:
+
+<!-- source: src/tests/Behavioral/ConstraintIntersection/main.cs.target:18-23 -->
+```csharp
+partial interface Narrowed<ΔT> /*operators = Sum, Arithmetic, Comparable*/ {
+    //  Type constraints: ~complex128 | ~string
+    // Derived operators: +, ==, !=
+    //  Type constraints: Cplx
+    // Derived operators: +, -, *, /, ==, !=
+}
+```
+
+<!-- source: src/tests/Behavioral/ConstraintIntersection/main.cs.target:96-98 -->
+```csharp
+internal static T arith<T>(T v)
+    where T : /* Narrowed */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, new()
+{ return v * builtin.ConvertToType<T>(2) + builtin.ConvertToType<T>(1) - quo(v, builtin.ConvertToType<T>(k)); }
+```
+
+Read as one list, the string took the arithmetic operators away and left the constant a plain number, which compared as false. Lines with nothing in common keep their list: no type argument meets such a constraint, and no terms at all would read as a constraint that admits every type.
+
+Guarded by `ConstraintIntersection`, output-compared against `go run`, and by `TestConstraintTermsIntersect`.
+
 ## Integer type-parameter conversions route through golib (the `E(100)` family)
 
 C# has no cast to or from a type parameter, so the Go conversions in `rand.N[Int intType]` — `Int(x)`, `uint64(n)` — and an untyped constant compared against the parameter (`n <= 0`, which Go types AS `Int` but C# leaves as `int`, unacceptable to the lifted `IComparisonOperators<Int, Int, bool>`) have no direct C# form (CS0030/CS0019). Three coordinated pieces, gated on a constraint whose every type-set term has an **integer underlying** (`typeParamIsInteger`): a conversion **to** the parameter emits golib's runtime-typed `ConvertToType<Int>(…)` (typeof-dispatch that JIT-folds to a single branch per instantiation; signed kinds sign-extend, unsigned zero-extend — Go's exact conversion semantics; a `/*num:**/` wrapper instantiation goes through the `IGoNumericWrapper<T>` members go2cs-gen gives it, below); a conversion **from** the parameter to a basic integer emits `ConvertToUInt64<Int>(n)` (plus a plain numeric cast when the target is not `uint64`); and a **constant operand** of a binary op against the parameter materializes via `ConvertToType<Int>(0)` — except a SHIFT count, which Go types independently and the emission already coerces to `int`. Result: `if (n <= ConvertToType<Int>(0)) … return ConvertToType<Int>(ConvertToUInt64<Int>(n) / 2);`. (Guarded by the `GenericTypeInference` extension `halveN` — `~int32 | ~int64` with the compare, both conversions, and a negative value proving sign-extension, values vs Go; math/rand/v2's `N` takes this path.)

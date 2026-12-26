@@ -703,6 +703,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckConstraintFuncValue() => CheckTarget("ConstraintFuncValue");
 
     [TestMethod]
+    public void CheckConstraintIntersection() => CheckTarget("ConstraintIntersection");
+
+    [TestMethod]
     public void CheckConstraintOfTwoParameters() => CheckTarget("ConstraintOfTwoParameters");
 
     [TestMethod]
