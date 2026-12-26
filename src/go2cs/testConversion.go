@@ -11289,7 +11289,11 @@ func matchTerminalStatusesWithRecords(names []string, goResults, csResults map[s
 				continue
 			}
 
-			if goStatus == "pass" && csStatus == "fail" && strings.TrimSpace(csOutputs[name]) == "" {
+			// A parent that SKIPS in Go rolls up the same way (testify's TestRunSuite, COORD ruling 2026-12-26): in Go too a
+			// failed subtest makes a skipping parent fail, so the pair skip/fail follows from the disclosed child. Its own
+			// skip message is text, so there the parent may print what go test printed for it, and nothing else.
+			if csStatus == "fail" && (goStatus == "pass" && strings.TrimSpace(csOutputs[name]) == "" ||
+				goStatus == "skip" && printsOnlyGoLines(csOutputs[name], goOutputs[name])) {
 				prefix := name + "/"
 				hasDisclosedDescendant := false
 				hasMismatchedDescendant := false
@@ -11328,6 +11332,24 @@ func matchTerminalStatusesWithRecords(names []string, goResults, csResults map[s
 	sort.Strings(withdrawn)
 
 	return mismatches, skipped, disclosed, withdrawn
+}
+
+// printsOnlyGoLines reports whether every line a converted test printed is a line that go test printed for it, blank lines
+// and indentation aside.
+func printsOnlyGoLines(csOutput, goOutput string) bool {
+	goLines := hashset.HashSet[string]{}
+
+	for line := range strings.Lines(goOutput) {
+		goLines.Add(strings.TrimSpace(line))
+	}
+
+	for line := range strings.Lines(csOutput) {
+		if line = strings.TrimSpace(line); line != "" && !goLines.Contains(line) {
+			return false
+		}
+	}
+
+	return true
 }
 
 // underDisclosureRoot reports whether name is a strict descendant of a signature-matched

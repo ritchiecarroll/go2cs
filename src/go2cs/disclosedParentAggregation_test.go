@@ -480,3 +480,39 @@ func TestHostConditionalMarkerMustNameItsDependency(t *testing.T) {
 		}
 	}
 }
+
+// testify's TestRunSuite skips in Go, after its subtests. With a disclosed subtest failing, the converted parent fails, as
+// Go's would, and prints the skip message alone. Anything else it prints, or a child that is not disclosed, is a mismatch.
+func TestDisclosedChildUnderAParentThatSkips(t *testing.T) {
+	const parent, child, signature = "TestRunSuite", "TestRunSuite/TestSubtest", "Should not be"
+	entries := map[string]testDisclosure{child: {Name: child, Class: runtimeCapabilityClass, Signature: signature, Reason: "r"}}
+	goOutput := "=== RUN   TestRunSuite\n    suite_test.go:289: \n--- SKIP: TestRunSuite (0.00s)\n"
+
+	for _, arm := range []struct {
+		name, goParent, csParent, csOutput, childOutput string
+		reds                                            int
+	}{
+		{"the skip message alone", "skip", "fail", "suite_test.go:289: ", signature, 0},
+		{"no text at all", "skip", "fail", "", signature, 0},
+		{"a line go test did not print", "skip", "fail", "suite_test.go:289: \nsuite_test.go:300: Not equal", signature, 1},
+		{"an undisclosed child failure", "skip", "fail", "suite_test.go:289: ", "another failure", 2},
+		{"a parent that passes", "skip", "pass", "", signature, 1},
+		{"a parent that Go fails", "fail", "skip", "suite_test.go:289: ", signature, 1},
+	} {
+		t.Run(arm.name, func(t *testing.T) {
+			mismatches, _, disclosed, _ := matchTerminalStatusesWithRecords([]string{parent, child},
+				map[string]string{parent: arm.goParent, child: "pass"}, map[string]string{parent: arm.csParent, child: "fail"},
+				entries, map[string]string{parent: arm.csOutput, child: arm.childOutput}, nil, map[string]string{parent: goOutput})
+
+			if len(mismatches) != arm.reds || len(disclosed)+len(mismatches) != 2 {
+				t.Errorf("mismatches %v, disclosed %v; want %d mismatch(es)", mismatches, disclosed, arm.reds)
+			}
+		})
+	}
+
+	// With no disclosed child there is nothing to roll up.
+	if mismatches, _, _, _ := matchTerminalStatusesWithRecords([]string{parent}, map[string]string{parent: "skip"}, map[string]string{parent: "fail"},
+		entries, map[string]string{parent: "suite_test.go:289: "}, nil, map[string]string{parent: goOutput}); len(mismatches) != 1 {
+		t.Errorf("a parent with no failing child is absorbed: %v", mismatches)
+	}
+}
