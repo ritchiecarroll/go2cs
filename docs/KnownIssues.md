@@ -5546,23 +5546,18 @@ Tracked in [#109](https://github.com/ritchiecarroll/go2cs/issues/109).
 
 ## <a id="on-windows-timeloadlocation-finds-no-time-zone-unless-the-program-brings-the-zone-data"></a>On Windows, `time.LoadLocation` finds no time zone unless the program brings the zone data {#on-windows-timeloadlocation-finds-no-time-zone-unless-the-program-brings-the-zone-data}
 
-**Symptom.** On Windows, `time.LoadLocation("Europe/Berlin")` returns the error
-`unknown time zone Europe/Berlin`, where the same Go program, built on a machine with Go installed, finds the zone.
+**Symptom.** On Windows, `time.LoadLocation("Europe/Berlin")` returns the error `unknown time zone Europe/Berlin`.
 
-**Cause.** Windows has no system time-zone database. Go looks for the zone in the file `ZONEINFO` names, then in
-`lib/time/zoneinfo.zip` under `runtime.GOROOT()`, then in the data `time/tzdata` embeds. In a Go binary,
-`runtime.GOROOT()` falls back to the Go installation the binary was built with, which Go's linker records. In a
-converted program it falls back to nothing, so the zone file is found only when `GOROOT` is set in the environment.
-On a machine without Go, a Go program fails the same way.
+**Workaround.** Import `time/tzdata` (`import _ "time/tzdata"`), which embeds the zone data in the program. This is Go's
+own answer for a machine without Go, and it works on every machine. Without a change to the code, set `ZONEINFO` to a
+`zoneinfo.zip`, such as the one in `lib/time` of a Go installation, or set `GOROOT` to a Go installation.
 
-**Workaround.** Do one of these:
+**Cause.** Windows has no time-zone database of its own, so Go also looks in the Go installation that built the program.
+`go build` records its place in the program; `go build -trimpath` doesn't, and that program fails the same way. go2cs
+converts as `-trimpath` does unless told otherwise. From the release after go2cs 1.26.12.1, a program converted with
+[`-trimpath=false`](CommandLine.md#option-trimpath) records it too, and finds the zone where that installation exists.
 
-- Import `time/tzdata` (`import _ "time/tzdata"`), which embeds the zone data in the program. This is Go's own
-  answer for a machine without Go.
-- Set `ZONEINFO` to a `zoneinfo.zip`, such as the one in `lib/time` of a Go installation.
-- Set `GOROOT` to a Go installation.
-
-Linux and macOS read the system's zone files, as Go does, and are not affected.
+Linux and macOS have zone files of their own and are not affected.
 
 Tracked in [#93](https://github.com/ritchiecarroll/go2cs/issues/93).
 
@@ -5575,7 +5570,12 @@ Tracked in [#93](https://github.com/ritchiecarroll/go2cs/issues/93).
      - converted, with `import _ "time/tzdata"`: `Europe/Berlin <nil>`.
      Go controls, same machine and environment: `go build` finds the zone (the linker records the build-time GOROOT,
      which runtime.GOROOT() falls back to); `go build -trimpath` records none and prints the converted program's
-     error, `UTC unknown time zone Europe/Berlin`. That control is the cause: the fallback, not the zone lookup. -->
+     error, `UTC unknown time zone Europe/Berlin`. That control is the cause: the fallback, not the zone lookup.
+     2026-12-26 (H, claude/h-i50-default-goroot; COORD 20261226T195620Z, choice A): -trimpath=false records the GOROOT of
+     the conversion (src/go2cs/defaultGorootStamp.go, golib's GoDefaultGorootAttribute, runtime's GoLinkTimeRoot); the
+     default stays as go build -trimpath. The entry is shorter and leads with time/tzdata.
+     Measured on windows/amd64 with go1.26.12, GOROOT and ZONEINFO unset: with -trimpath=false the program, and a child
+     process of it, print the zone and the GOROOT that go build's print; by default both print what go build -trimpath's do. -->
 
 ## <a id="generic-element-named-like-a-net-generic-type"></a>A generic element named like a .NET generic type is ambiguous {#generic-element-named-like-a-net-generic-type}
 

@@ -1090,3 +1090,9 @@ No changes yet.
   `return (p)` and `(p) == q` did not build (`CS1503`, `CS0029`, `CS0019`). hugo's `common/hugio` tests write `qt.New((t))`.
   <!-- converter parenPointerNames.go; row ParenthesizedPointer; TestAParenthesizedPointerNameEmitsAsThePlainOne. In
        1.26.11.1 too. -->
+- SEAT claude/h-i50-default-goroot — **`-trimpath=false` also records the Go installation, as an untrimmed `go build`
+  does.** `runtime.GOROOT()` in such a program returned an empty string without a `GOROOT` variable, and on Windows
+  `time.LoadLocation` found no zone. It now returns the installation the program was converted with, and the zone file is
+  found there. The default is unchanged: it records no directory of your machine, as `go build -trimpath` does.
+  <!-- src/go2cs/defaultGorootStamp.go, src/core/golib/GoDefaultGorootAttribute.cs, runtime/goenvs_impl.cs GoLinkTimeRoot;
+       TestOnlyAnUntrimmedConversionRecordsItsGoroot. COORD 20261226T195620Z (issue 93, choice A). -->

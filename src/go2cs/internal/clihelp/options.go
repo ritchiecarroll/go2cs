@@ -692,7 +692,9 @@ var options = []Option{
 			"it, as `<module path>/<path in module>`, so a converted stack trace names the file in that form and the " +
 			"output names no directory of this machine. `-trimpath=false` records the absolute source path, as an " +
 			"untrimmed `go build` does. A standard-library or module-cache source is recorded the same way either " +
-			"way.",
+			"way. `-trimpath=false` also records the Go installation of the conversion in the program, as an untrimmed " +
+			"`go build` does: `runtime.GOROOT()` returns it when `GOROOT` is not set, and on Windows " +
+			"`time.LoadLocation` finds its zone file.",
 	},
 	{
 		// The flag's usage text before this table (main.go, master cb6def82a2), kept as history:

@@ -1048,6 +1048,11 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 			if err := stampModInfoProject(projectFileName, modInfo); err != nil {
 				return err
 			}
+
+			// Under -trimpath=false, the GOROOT an untrimmed `go build` records too (defaultGorootStamp.go).
+			if err := stampDefaultGorootProject(projectFileName, recordedDefaultGoroot(options)); err != nil {
+				return err
+			}
 		}
 
 		// The cross-package lowering contract: compute the `ref`-primary records this package

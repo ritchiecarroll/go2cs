@@ -111,6 +111,7 @@ go.GoChanDir
 go.GoChanDirAttribute
 go.GoCopyBoundAttribute
 go.GoDefaultGodebugAttribute
+go.GoDefaultGorootAttribute
 go.GoDeferredRegistrations
 go.GoDescriptorTypeAttribute
 go.GoDynamicTypeLiftAttribute
