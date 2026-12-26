@@ -637,6 +637,10 @@ references is the place where the field is at that moment.
      reference, &a[2] minus &a[0], &x[1] minus &x[0] over a slice of such structs, and Add or uintptr arithmetic with
      Offsetof. A second probe: two reference fields, a string and two pointers, 8 for 32 and a huge number for 16; each kind
      named above, field minus struct, huge for 8. The struct answers an order token (bit 63 set, ManagedPointerTokens). -->
+<!-- 2026-12-22, P1 (COORD 20261222T224526Z, the account-A reviewer's find): the first field, the nested field and the map.
+     Run beside go run at d6674f77b3 over the library of 3103e696db, linux: a struct with a pointer, one with a string and
+     one with a [3]int32, each as new(T), a local, a package variable or a slice element: every number form false, every
+     pointer form true. A struct of numbers with a nested struct, in the same places: all as Go. -->
 
 ## <a id="reflect-unsafeaddr-is-another-number-than-the-uintptr-of-the-pointer"></a>`reflect.Value.UnsafeAddr` gives another number than `uintptr(unsafe.Pointer(&x))` {#reflect-unsafeaddr-is-another-number-than-the-uintptr-of-the-pointer}
 
@@ -661,39 +665,6 @@ map. Where the numbers are needed, take both sides from `UnsafeAddr`.
      1e78772c53 (ci.51687992725) and with 1.26.11.1, win-x64 JIT, beside go run (go1.26.12): ten kinds of x, each with
      UnsafeAddr, Addr().Pointer() and the two pointer comparisons, three distances, the map and both workarounds. reflect's value_impl.cs UnsafeAddr
      answers the order token on purpose, for go-cmp's NewAt over UnsafeAddr plus an offset. -->
-
-## <a id="a-nil-unsafe-pointer-variable-panics-in-a-closure-when-its-address-is-taken"></a>A nil `unsafe.Pointer` variable whose address is taken panics when a closure uses it {#a-nil-unsafe-pointer-variable-panics-in-a-closure-when-its-address-is-taken}
-
-**Symptom.** This prints `true` in Go. Here the call of `isNil` panics with
-`runtime error: invalid memory address or nil pointer dereference`:
-
-```go
-var up unsafe.Pointer
-p := &up
-isNil := func() bool { return up == nil }
-fmt.Println(isNil(), p != nil)
-```
-
-It needs all three: a local variable of type `unsafe.Pointer`, `&up` somewhere in the function, and a func literal that names `up`
-while it is nil. Assigning there panics as well, `func() { up = q }`, and so does a goroutine's func literal, where the
-panic ends the program. A variable that is not nil at that moment works, and so do a `*T`, a map or a slice in its place, a named
-result, and a variable of a defined type, `type ptr unsafe.Pointer`.
-
-**Cause.** The closure reaches the variable through go2cs's own pointer to it. For `unsafe.Pointer` that read is written as Go's
-`*p`, with its check for nil, and the check takes the nil in the variable for a nil pointer.
-
-**Workaround.** Use the pointer in the func literal: `p := &up`, then `*p == nil` and `*p = q`. Or make the variable a field,
-`var s struct{ up unsafe.Pointer }`, and use `s.up` there. In 1.26.11.1 only the field works.
-<!-- 2026-12-25 (i9, claude/i9-day-reflect-unsafe; for January with J255). First reported as reflect's SetPointer(nil), SetZero and
-     Set(reflect.Zero(t)) on an unsafe.Pointer; those store nil as Go does, and the panic was the func literal that read the
-     variable afterwards. Measured with no reflect at 1e78772c53 (ci.51687992725) and with 1.26.11.1, the same text in both, beside
-     go run (go1.26.12), win-x64 JIT: read, copy, store a pointer, store nil, convert to uintptr, take the address, a goroutine. The
-     emission is `Ꮡup.Value`; for a *T it is `Ꮡup.ValueSlot`, by isBoxedPointerLocal, whose isInherentlyHeapAllocatedType
-     (escapeAnalysisOperations.go) does not list unsafe.Pointer. -->
-<!-- 2026-12-22, P1 (COORD 20261222T224526Z, the account-A reviewer's find): the first field, the nested field and the map.
-     Run beside go run at d6674f77b3 over the library of 3103e696db, linux: a struct with a pointer, one with a string and
-     one with a [3]int32, each as new(T), a local, a package variable or a slice element: every number form false, every
-     pointer form true. A struct of numbers with a nested struct, in the same places: all as Go. -->
 
 ## <a id="a-pointer-made-from-a-number-kept-in-a-variable-is-not-equal-to-the-variables-own-pointer"></a>A pointer made from a number kept in a variable is not equal to the variable's own pointer {#a-pointer-made-from-a-number-kept-in-a-variable-is-not-equal-to-the-variables-own-pointer}
 
@@ -8422,3 +8393,40 @@ new one. It then compared the element with itself, and a func that is not nil is
      TestUnstableRestore and TestUnstableNextSnapshot/1 compare a raftpb.Snapshot with its proto.Clone through
      require.Equal. Run on linux with packages 1.26.11.1 and 1.26.12.1-ci.51687992725: false in both, and proto.Equal
      true. Guard: behavioral row DeepEqual, the lines over infoAt and nans, red at 1e78772c53. -->
+
+## <a id="a-nil-unsafe-pointer-variable-panics-in-a-closure-when-its-address-is-taken"></a>With go2cs 1.26.12.1 or earlier, a nil `unsafe.Pointer` variable whose address is taken panics when a closure uses it {#a-nil-unsafe-pointer-variable-panics-in-a-closure-when-its-address-is-taken}
+
+**Symptom.** This prints `true` in Go. Here the call of `isNil` panics with
+`runtime error: invalid memory address or nil pointer dereference`:
+
+```go
+var up unsafe.Pointer
+p := &up
+isNil := func() bool { return up == nil }
+fmt.Println(isNil(), p != nil)
+```
+
+It needs all three: a local variable of type `unsafe.Pointer`, `&up` somewhere in the function, and a func literal that names `up`
+while it is nil. Storing the first pointer in such a variable panics as well, `up = q`, in the func literal or outside it, and so
+does its declaration beside another variable, `up, n := q, 2`. In a goroutine's func literal the panic ends the program. A named
+result that is nil does the same in a function with a `defer`, also without a func literal. A variable that is not nil at that
+moment works, and so do a `*T`, a map or a slice in its place, and a variable of a defined type, `type ptr unsafe.Pointer`.
+
+**Cause.** The closure reaches the variable through go2cs's own pointer to it. For `unsafe.Pointer` that read was written as Go's
+`*p`, with its check for nil, and the check took the nil in the variable for a nil pointer.
+
+**Fixed in the release after 1.26.12.1.**
+
+**Workaround on 1.26.12.1.** Use the pointer in the func literal: `p := &up`, then `*p == nil` and `*p = q`. Or make the variable a field,
+`var s struct{ up unsafe.Pointer }`, and use `s.up` there. In 1.26.11.1 only the field works.
+<!-- 2026-12-25 (i9, claude/i9-day-reflect-unsafe; for January with J255). First reported as reflect's SetPointer(nil), SetZero and
+     Set(reflect.Zero(t)) on an unsafe.Pointer; those store nil as Go does, and the panic was the func literal that read the
+     variable afterwards. Measured with no reflect at 1e78772c53 (ci.51687992725) and with 1.26.11.1, the same text in both, beside
+     go run (go1.26.12), win-x64 JIT: read, copy, store a pointer, store nil, convert to uintptr, take the address, a goroutine. The
+     emission is `Ꮡup.Value`; for a *T it is `Ꮡup.ValueSlot`, by isBoxedPointerLocal, whose isInherentlyHeapAllocatedType
+     (escapeAnalysisOperations.go) does not list unsafe.Pointer.
+     Cured by claude/p5-i53-unsafe-pointer-closure (2026-12-26); guard: behavioral row NilUnsafePointerInClosures. The
+     declaration `up, n := q, 2` is a box and a store, `Ꮡup.Value = q`: seven of nine lines of a program of declarations and
+     stores panic with the converter of 41428c7ddc, none with the cure. The store
+     `w := *p` of a boxed unsafe.Pointer was the same read: the two map words of AtlasNamedRefusals stopped with this nil
+     dereference, and stop now with reflect.NewAt's own refusal, a pointer to unsafe.Pointer read as *map[string]int. -->

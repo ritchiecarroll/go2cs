@@ -579,6 +579,7 @@
     <Project Path="tests/Behavioral/NestedMapStore/NestedMapStore.csproj" />
     <Project Path="tests/Behavioral/NestedUnhashableKey/NestedUnhashableKey.csproj" />
     <Project Path="tests/Behavioral/NilSliceArrayLength/NilSliceArrayLength.csproj" />
+    <Project Path="tests/Behavioral/NilUnsafePointerInClosures/NilUnsafePointerInClosures.csproj" />
     <Project Path="tests/Behavioral/OpenSliceUnnamedArray/OpenSliceUnnamedArray.csproj" />
     <Project Path="tests/Behavioral/OwnTypeNamedAsPath/OwnTypeNamedAsPath.csproj" />
     <Project Path="tests/Behavioral/OwnTypeNamedAsPath/crypto/compress/box/OwnTypeNamedAsPath.crypto.compress.box.csproj" />

@@ -80,7 +80,7 @@ internal static void fromNil() { GoFrame ᒐ = default; try {
     fmt.Println(q.addr, globalProc.addr);
 
     defer([GoFunc("fromNil.func1")] () => {
-        fmt.Println("nil address:", recover() != nil, Ꮡlocal.Value == nil);
+        fmt.Println("nil address:", recover() != nil, Ꮡlocal.ValueSlot == nil);
     }, ref ᒐ);
     ж<@unsafe.Pointer> none = default;
     atomic.StorePointer(none, @unsafe.Pointer.FromPinnedBox(Ꮡ(new proc(addr: 5))));

@@ -3002,6 +3002,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckNilSliceConversion() => CheckTarget("NilSliceConversion");
 
     [TestMethod]
+    public void CheckNilUnsafePointerInClosures() => CheckTarget("NilUnsafePointerInClosures");
+
+    [TestMethod]
     public void CheckNilValueMethodDynamicShell() => CheckTarget("NilValueMethodDynamicShell");
 
     [TestMethod]

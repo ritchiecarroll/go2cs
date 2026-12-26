@@ -3052,6 +3052,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckNilSliceConversion() => CheckTarget("NilSliceConversion");
 
     [TestMethod]
+    public void CheckNilUnsafePointerInClosures() => CheckTarget("NilUnsafePointerInClosures");
+
+    [TestMethod]
     public void CheckNilValueMethodDynamicShell() => CheckTarget("NilValueMethodDynamicShell");
 
     [TestMethod]
