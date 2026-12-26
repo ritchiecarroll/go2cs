@@ -8462,5 +8462,5 @@ A map, a channel and a pointer are right, and so is a `switch` outside generic c
 **Fixed in the release after 1.26.12.1.**
 
 **Workaround on 1.26.12.1 or earlier.** Write `if s == nil`.
-<!-- 2026-12-26 (C1, claude/c1-i78-mixed-nil-compare): found while the entry above was cured. Run beside go run at 1.26.12 on
+<!-- 2026-12-26 (C1, J396, claude/c1-i78-mixed-nil-compare): found while the entry above was cured. Run beside go run at 1.26.12 on
      linux/amd64 with 1.26.12.1-ci.51875726870 and with the published 1.26.11.1: wrong in both. Guard: the same row. -->
