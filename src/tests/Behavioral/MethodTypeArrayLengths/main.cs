@@ -80,8 +80,8 @@ public static error Keep<T>(this ref Box<T> b, /*[2]*/ array<T> args, ж<T> Ꮡr
     args = args.Clone();
     ref var reply = ref Ꮡreply.DerefOrNull();
 
-    b.last = args[1].ΔCopy();
-    reply = b.last.ΔCopy();
+    global::go.golib.GoValueAssign.CopyInto(ref b.last, args[1]);
+    global::go.golib.GoValueAssign.CopyInto(ref reply, b.last);
     return default;
 }
 

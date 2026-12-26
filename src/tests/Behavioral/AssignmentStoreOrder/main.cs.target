@@ -206,7 +206,8 @@ internal static (T, bool) first<T>(slice<T> xs, T want, Func<T> next) {
 
     ref var cur = ref heap<T>(xs[0].ΔCopy(), out var Ꮡcur);
     [GoFunc("first[...].func1")] bool matches() => AreEqual(Ꮡcur.ValueSlot, want);
-    (cur, var matched) = (next(), matches());
+    (var curᴛ1, var matched) = (next(), matches());
+    global::go.golib.GoValueAssign.CopyInto(ref cur, curᴛ1);
     return (cur.ΔCopy(), matched);
 }
 

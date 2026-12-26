@@ -233,10 +233,8 @@ func main() {
 	}{
 		{"faRow", []string{copyInto + "ref a[1], z);"}, []string{"a[1] = z"}},
 		{"faLit", []string{copyInto + "ref a[1], new B{});"}, []string{"a[1] = new B{}"}},
-		// The swap takes each location by ref first and copies each operand, as a concrete array's swap does: an
-		// operand read as it stands would share the row the first copy overwrites.
-		{"faSwap", []string{"ref var aᴛ1 = ref a[1];", "ref var aᴛ3 = ref a[0];", "(var aᴛ2, var aᴛ4) = (a[0].ΔCopy(), a[1].ΔCopy());",
-			copyInto + "ref aᴛ1, aᴛ2);", copyInto + "ref aᴛ3, aᴛ4);"}, []string{"(a[1], a[0]) = (a[0], a[1]);"}},
+		// The swap is one call, which exchanges the elements and leaves both rows where they are (typeParamSwap).
+		{"faSwap", []string{"global::go.golib.GoValueAssign.Swap(ref a[1], ref a[0]);"}, []string{"(a[1], a[0]) = (a[0], a[1]);", "ΔCopy()"}},
 		{"faSlice", []string{copyInto + "ref a[1], z);"}, []string{"a[1] = z"}},
 		{"faAdd", []string{copyInto + "ref a[1], z);"}, []string{"a[1] = z"}},
 		{"faWhole", []string{copyInto + "ref a, z);"}, []string{"a = z"}},
@@ -255,7 +253,7 @@ func main() {
 		// AssignFrom (which copies the array field in place) as an instantiated one already does.
 		{"faHolder", []string{"h.AssignFrom(k);"}, []string{"h = k"}},
 		{"faHolderInst", []string{"h.AssignFrom(k);"}, []string{"h = k"}},
-		// A swap of such structs copies its operands, as faSwap's does: the first in-place copy would otherwise overwrite
+		// A swap of such structs copies its operands: the first in-place copy would otherwise overwrite
 		// the storage the second one reads.
 		{"faHolderSwap", []string{"= (k.ΔClone(), h.ΔClone());"}, []string{"= (k, h);"}},
 		// A field of an unconstrained type parameter may hold an array too, and such a struct is replaced, not written in

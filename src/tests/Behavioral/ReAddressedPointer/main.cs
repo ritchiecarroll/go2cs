@@ -86,7 +86,7 @@ internal static Action capture(ж<node> p) {
 }
 
 internal static ж<T> gen<T>(ж<T> p, T v) {
-    (p.nilcheck()).ValueSlot = v.ΔCopy();
+    global::go.golib.GoValueAssign.CopyInto(ref (p.nilcheck()).ValueSlot, v);
     return p.nilcheck();
 }
 

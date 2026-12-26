@@ -43,7 +43,7 @@ internal static bool insert<T>(this ref tree<T> t, T v) {
 
     t.items = append(t.items, v.ΔCopy());
     copy(t.items.slice(i + 1), t.items.slice(i));
-    t.items[i] = v.ΔCopy();
+    global::go.golib.GoValueAssign.CopyInto(ref t.items[i], v);
 
     return true;
 }

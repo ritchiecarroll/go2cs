@@ -31,7 +31,7 @@ internal static slice<E> /*out*/ declaredCaptured<E>(E a, E b) {
 
     ref var v = ref heap<E>(a, out var Ꮡv);
     func([GoFunc("declaredCaptured[...].func1")] () => {
-        Ꮡv.ValueSlot = b.ΔCopy();
+        global::go.golib.GoValueAssign.CopyInto(ref Ꮡv.ValueSlot, b);
     })();
     return append(@out, v.ΔCopy());
 }
@@ -51,7 +51,7 @@ internal static slice<E> declaredTwo<E>(E a, E b) {
     ref var v = ref heap<E>(a, out var Ꮡv);
     ref var w = ref heap<E>(b, out var Ꮡw);
     var (p, q) = (Ꮡv, Ꮡw);
-    (p.ValueSlot, q.ValueSlot) = (q.ValueSlot, p.ValueSlot);
+    global::go.golib.GoValueAssign.Swap(ref p.ValueSlot, ref q.ValueSlot);
     return [v.ΔCopy(), w.ΔCopy()];
 }
 

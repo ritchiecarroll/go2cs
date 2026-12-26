@@ -48,7 +48,7 @@ partial struct holder<Δstring> {
 
 internal static Δstring get<Δstring>(this holder<Δstring> h) { return h.v.ΔCopy(); }
 
-internal static void set<Δstring>(this ref holder<Δstring> h, Δstring v) { h.v = v.ΔCopy(); }
+internal static void set<Δstring>(this ref holder<Δstring> h, Δstring v) { global::go.golib.GoValueAssign.CopyInto(ref h.v, v); }
 
 partial struct pair<Δerror, Δnil> {
     internal Δerror error;

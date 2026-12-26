@@ -57,7 +57,7 @@ internal static E Once<E>(this cell<E> c, E v) { return c.v.ΔCopy(); }
 internal static ж<E> Put<E>(this ж<cell<E>> Ꮡc, E v) {
     ref var c = ref Ꮡc.DerefOrNull();
 
-    c.v = v.ΔCopy();
+    global::go.golib.GoValueAssign.CopyInto(ref c.v, v);
     return Ꮡc.Ꮡv;
 }
 

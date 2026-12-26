@@ -43,6 +43,13 @@ public interface IGoValueAssign<TSelf>
     /// the caller to store back into the location it came from.
     /// </summary>
     TSelf AssignedFrom(in TSelf source);
+
+    /// <summary>
+    /// Exchanges this value's elements with <paramref name="other"/>'s, each in its own storage and with no storage
+    /// allocated; false where this type, or this pair, cannot, and the caller copies one value aside.
+    /// </summary>
+    // A default body, so an implementer compiled before it existed keeps the copy.
+    bool TryExchange(in TSelf other) => false;
 }
 
 /// <summary>
@@ -78,7 +85,7 @@ public static class GoValueAssign
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void CopyInto<T>(ref T dest, in T source)
     {
-        if (!OwnsArrayStorage<T>())
+        if (!GoElementCopy.ElementOwnsStorage<T>())
             dest = source;
         else
             CopyArraysInto(ref dest, source);
@@ -87,26 +94,16 @@ public static class GoValueAssign
     /// <summary>
     /// Go's <c>a, b = b, a</c> for two locations known only as a type argument: the values trade places, and where
     /// <typeparamref name="T"/> owns array storage each location keeps its own, so that a slice or a pointer taken from
-    /// one before the swap still names that one after it.
+    /// one before the swap still names that one after it (<see cref="GoElementCopy.Swap{T}"/>).
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void Swap<T>(ref T a, ref T b)
     {
-        if (!OwnsArrayStorage<T>())
-        {
+        if (!GoElementCopy.ElementOwnsStorage<T>())
             (a, b) = (b, a);
-            return;
-        }
-
-        T held = Copy(a);
-        CopyArraysInto(ref a, b);
-        CopyArraysInto(ref b, held);
+        else
+            GoElementCopy.Swap(ref a, ref b);
     }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static bool OwnsArrayStorage<T>() =>
-        RuntimeHelpers.IsReferenceOrContainsReferences<T>() && typeof(T).IsValueType && typeof(T) != typeof(@string) &&
-        global::go.array<T>.ElementNeedsDeepCopy;
 
     private static void CopyArraysInto<T>(ref T dest, in T source) =>
         dest = global::go.array<T>.ElementAssignsInPlace ? ((IGoValueAssign<T>)dest!).AssignedFrom(source) : Copy(source);

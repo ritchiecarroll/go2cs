@@ -6,7 +6,7 @@ partial class main_package {
 
 internal static void reverse<E>(slice<E> s) {
     for ((nint i, nint j) = (0, len(s) - 1); i < j; (i, j) = (i + 1, j - 1)) {
-        (s[i], s[j]) = (s[j], s[i]);
+        global::go.golib.GoValueAssign.Swap(ref s[i], ref s[j]);
     }
 }
 
@@ -25,7 +25,7 @@ internal static void explicitReverseSeq<S, E>(S x)
 internal static void insertionSort<E>(slice<E> data, Func<E, E, bool> less) {
     for (nint i = 1; i < len(data); i++) {
         for (nint j = i; j > 0 && less(data[j], data[j - 1]); j--) {
-            (data[j], data[j - 1]) = (data[j - 1], data[j]);
+            global::go.golib.GoValueAssign.Swap(ref data[j], ref data[j - 1]);
         }
     }
 }

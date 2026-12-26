@@ -9,7 +9,7 @@ partial struct gval<T> {
 }
 
 internal static T Get<T>(this ref gval<T> g) { return g.v.ΔCopy(); }
-internal static void Set<T>(this ref gval<T> g, T t) { g.v = t.ΔCopy(); }
+internal static void Set<T>(this ref gval<T> g, T t) { global::go.golib.GoValueAssign.CopyInto(ref g.v, t); }
 
 internal partial interface embeds_accessor<T> /*dyn*/ {
     T Get();
@@ -77,9 +77,9 @@ internal static (K, bool) fields<K>(K k, K other) {
 
     ref var o = ref heap<fields_pair<K>>(new fields_pair<K>(L: k.ΔCopy(), R: golib.GoTypeArgZero.Of<K>()), out var Ꮡo);
     var p = Ꮡo;
-    p.R = other.ΔCopy();
+    global::go.golib.GoValueAssign.CopyInto(ref p.R, other);
     var q = p.ᏑL;
-    q.ValueSlot = other.ΔCopy();
+    global::go.golib.GoValueAssign.CopyInto(ref q.ValueSlot, other);
     return (o.L.ΔCopy(), AreEqual(o.L, o.R));
 }
 

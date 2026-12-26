@@ -59,7 +59,7 @@ partial struct Gen<T> {
     internal array<T> a = new(2);
 }
 
-internal static void Set⁔<T>(/*this*/ ref Gen<T> g, T v) { g.a[1] = v.ΔCopy(); }
+internal static void Set⁔<T>(/*this*/ ref Gen<T> g, T v) { global::go.golib.GoValueAssign.CopyInto(ref g.a[1], v); }
 
 internal static (T, nint) Get⁔<T>(/*this*/ Gen<T> g) {
     g = g.ΔClone();

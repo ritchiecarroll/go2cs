@@ -140,7 +140,7 @@ public static M CloneOrNil<M, K, V>(M m)
     foreach (var (kᴛ1, v) in m) {
         var k = kᴛ1.ΔCopy();
 
-        @out[k] = v.ΔCopy();
+        global::go.golib.GoValueAssign.CopyInto(ref @out[k], v);
     }
     return @out;
 }

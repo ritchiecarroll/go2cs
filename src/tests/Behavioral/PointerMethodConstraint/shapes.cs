@@ -36,7 +36,7 @@ public static partial (T, T) Swap<T, PTΔSetter>(T vʗp, @string s)
     var before = p.ValueSlot.ΔCopy();
     ref var w = ref heap(builtin.GoZero<T>(), out var Ꮡw);
     PTΔSetter.Set(Ꮡw, s);
-    p.ValueSlot = w.ΔCopy();
+    global::go.golib.GoValueAssign.CopyInto(ref p.ValueSlot, w);
     var q = p;
     return (before, q.ValueSlot.ΔCopy());
 }

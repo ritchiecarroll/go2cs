@@ -30,7 +30,9 @@ partial struct once<T> {
 internal static partial (T, @string, error) Get<T>(this ref once<T> c) {
     if (!c.done) {
         c.done = true;
-        (c.result.Value, c.result.Etag, c.result.Err) = c.data.Get();
+        ref var cᴛ1 = ref c.result.Value;
+        (var cᴛ2, c.result.Etag, c.result.Err) = c.data.Get();
+        global::go.golib.GoValueAssign.CopyInto(ref cᴛ1, cᴛ2);
     }
     return (c.result.Value.ΔCopy(), c.result.Etag, c.result.Err);
 }
@@ -47,7 +49,9 @@ partial struct listMerger<T, V> {
 internal static (V, @string, error) Get<T, V>(this ref listMerger<T, V> c) {
     var results = new slice<Result<T>>(len(c.delegates));
     foreach (var (i, d) in range(c.delegates)) {
-        (results[i].Value, results[i].Etag, results[i].Err) = d.Get();
+        ref var resultsᴛ1 = ref results[i].Value;
+        (var resultsᴛ2, results[i].Etag, results[i].Err) = d.Get();
+        global::go.golib.GoValueAssign.CopyInto(ref resultsᴛ1, resultsᴛ2);
     }
     return c.mergeFn(results);
 }

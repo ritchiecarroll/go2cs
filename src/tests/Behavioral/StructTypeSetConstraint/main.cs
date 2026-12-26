@@ -28,7 +28,7 @@ internal static void add<T>(this ref box<T> b, T v)
     v = v.ΔCopy();
 
     b.list = append(b.list, v.ΔCopy());
-    b.v = v.ΔCopy();
+    global::go.golib.GoValueAssign.CopyInto(ref b.v, v);
 }
 
 internal static T last<T>(this box<T> b)
@@ -83,7 +83,7 @@ internal static T use<T>(T v, params variadic<T> moreʗp)
     fmt.Println(AreEqual(w, v), !AreEqual(v, zero), len(more));
     var p = Ꮡw;
     var q = @new<T>();
-    q.ValueSlot = w.ΔCopy();
+    global::go.golib.GoValueAssign.CopyInto(ref q.ValueSlot, w);
     fmt.Println(AreEqual(p.ValueSlot, q.ValueSlot), p == q);
     var s = slice<T>([v.ΔCopy(), zero.ΔCopy()]);
     s = appendꓸꓸꓸ(s, more);
@@ -120,7 +120,8 @@ internal static T use<T>(T v, params variadic<T> moreʗp)
         x = x.ΔCopy();
         fmt.Println("deferred", x);
     }, zero.ΔCopy(), ref ᒐ);
-    (v, w) = (w.ΔCopy(), zero.ΔCopy());
+    (v, var wᴛ1) = (w.ΔCopy(), zero.ΔCopy());
+    global::go.golib.GoValueAssign.CopyInto(ref w, wᴛ1);
     fmt.Println(same(v, w), same<T>(v, v));
     fmt.Printf("%v %+v\n"u8, v.ΔCopy(), w.ΔCopy());
     return id(v);

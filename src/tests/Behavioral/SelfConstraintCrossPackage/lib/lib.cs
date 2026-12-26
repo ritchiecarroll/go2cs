@@ -22,7 +22,7 @@ internal static void Push⁔<T, TΔLesser>(/*this*/ ref Heap<T, TΔLesser> h, T 
 {
     h.Items = append(h.Items, v.ΔCopy());
     for (nint i = len(h.Items) - 1; i > 0 && TΔLesser.Less(h.Items[i], h.Items[(i - 1) / 2]); i = (i - 1) / 2) {
-        (h.Items[i], h.Items[(i - 1) / 2]) = (h.Items[(i - 1) / 2], h.Items[i]);
+        global::go.golib.GoValueAssign.Swap(ref h.Items[i], ref h.Items[(i - 1) / 2]);
     }
 }
 

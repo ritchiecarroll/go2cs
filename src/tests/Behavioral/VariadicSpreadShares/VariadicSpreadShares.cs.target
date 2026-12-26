@@ -73,7 +73,7 @@ internal static void mwrite(this T _, params ꓸꓸꓸnint xsʗp) {
 internal static void gwrite<E>(E v, params variadic<E> xsʗp) {
     var xs = xsʗp.slice();
 
-    xs[0] = v.ΔCopy();
+    global::go.golib.GoValueAssign.CopyInto(ref xs[0], v);
 }
 
 partial interface W {

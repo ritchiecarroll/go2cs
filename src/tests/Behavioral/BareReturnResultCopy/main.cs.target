@@ -224,7 +224,7 @@ internal static (T r, ж<T> p) genericDeferred<T, Tᴀ>(T t)
 
     defer([GoFunc("genericDeferred[...].func1")] () => {
     }, ref ᒐ);
-    r = t.ΔCopy();
+    global::go.golib.GoValueAssign.CopyInto(ref r, t);
     p = Ꮡr;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (Ꮡr.ValueSlot.ΔCopy(), p); }
 

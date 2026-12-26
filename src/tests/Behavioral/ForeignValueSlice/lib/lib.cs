@@ -39,7 +39,7 @@ public static any Zeros<S>(S x, nint n) {
     x = x.ΔCopy();
 
     var ss = new slice<S>(n);
-    ss[n - 1] = x.ΔCopy();
+    global::go.golib.GoValueAssign.CopyInto(ref ss[n - 1], x);
     return ss;
 }
 
@@ -268,6 +268,6 @@ internal static partial @string Label⁔<T, TΔStringer>(/*this*/ Named<T, TΔSt
 
 internal static void Put⁔<T, TΔStringer>(/*this*/ ref Named<T, TΔStringer> n, T v)
     where TΔStringer : struct, fmtꓸStringerΔshape<T>
-{ n.V = v.ΔCopy(); }
+{ global::go.golib.GoValueAssign.CopyInto(ref n.V, v); }
 
 } // end lib_package

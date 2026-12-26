@@ -18,7 +18,7 @@ partial struct G<T> {
     internal T v;
 }
 
-public static void Set<T>(this ref G<T> g, T v) { g.v = v.ΔCopy(); }
+public static void Set<T>(this ref G<T> g, T v) { global::go.golib.GoValueAssign.CopyInto(ref g.v, v); }
 
 partial struct Inner {
     internal S f;

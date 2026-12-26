@@ -7,6 +7,7 @@
 using System;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using go;
+using go.golib;
 using static go.builtin;
 
 namespace GolibTests;
@@ -291,6 +292,36 @@ public class SliceArrayElementCopyTests
 
         slice<nint> ints = new nint[] { 1, 2 }.slice();
         Assert.AreEqual(1L, Charge(() => append(ints, 3)), "growth of []int: the new backing alone");
+
+        Assert.AreEqual(0L, Charge(() => GoValueAssign.Swap(ref src[0], ref src[1])), "a swap of two [2]int elements exchanges them");
+    }
+
+    // A generic body's `s[i], s[j] = s[j], s[i]` and `*p = v`: what was taken from a location beforehand names what lands there.
+    [TestMethod]
+    public void AGenericStoreAndSwapKeepEachLocationsStorage()
+    {
+        slice<array<nint>> rows = Pairs();
+        slice<nint> first = rows[0][..], second = rows[1][..];
+        nint a = rows[0][0], b = rows[1][0];
+
+        GoValueAssign.Swap(ref rows[0], ref rows[1]);
+        Assert.AreEqual((b, a), (rows[0][0], rows[1][0]), "the rows change places");
+        Assert.AreEqual((b, a), (first[0], second[0]), "and each slice names the row that is there now");
+
+        GoValueAssign.Swap(ref rows[0], ref rows[0]);
+        Assert.AreEqual(b, first[0], "a swap with itself changes nothing");
+
+        GoValueAssign.CopyInto(ref rows[0], new nint[] { 7, 8 }.array());
+        Assert.AreEqual((nint)7, first[0], "a store writes into the storage that is there");
+
+        // One side has no storage yet, as spare capacity has none: the values change places all the same.
+        array<nint> held = new nint[] { 1, 2 }.array(), empty = default;
+        GoValueAssign.Swap(ref held, ref empty);
+        Assert.AreEqual((nint)1, empty[0]);
+
+        string s = "x", t = "y";
+        GoValueAssign.Swap(ref s, ref t);
+        Assert.AreEqual(("y", "x"), (s, t), "a type that owns no array storage is exchanged");
     }
 
     private static long Charge(Action action)

@@ -31,7 +31,7 @@ internal static partial T Add⁔<T, K, TΔPairing>(/*this*/ ref Log<T, K, TΔPai
     if (l.Seen == nil) {
         l.Seen = new map<K, T>{};
     }
-    l.Last = TΔPairing.With(x, k);
+    global::go.golib.GoValueAssign.CopyInto(ref l.Last, TΔPairing.With(x, k));
     var evalᴛ1 = TΔPairing.Get(l.Last);
     l.Seen[evalᴛ1] = l.Last.ΔCopy();
     return l.Last.ΔCopy();
