@@ -814,6 +814,9 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		// global — so this ordering is a display concern only; see performRefLoweringAnalysis.)
 		collectLinknameHandles(pkg.Syntax)
 
+		// Go's numbers of the function-local types this package uses as type arguments (localTypeNumbers.go).
+		collectLocalTypeNumbers(pkg)
+
 		// Bind this package's //go:cgo_import_dynamic pragmas to the trampoline declarations they
 		// stand for, so package_info.cs can publish the records golib's GoCgoDynamicImports resolves
 		// abi.FuncPCABI0 of a darwin trampoline through (see cgoDynamicImports.go). Package-wide for

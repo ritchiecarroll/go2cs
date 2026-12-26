@@ -737,7 +737,7 @@ public static partial class GoReflect
         string name = goBareTypeName(t);
 
         if (goPackageNameOf(t.DeclaringType) is { Length: > 0 } packageName)
-            return (t_typeArgumentDepth > 0 ? GoPackagePath(t) : packageName) + "." + name;
+            return t_typeArgumentDepth > 0 ? GoPackagePath(t) + "." + name + localTypeNumber(t) : packageName + "." + name;
 
         return name;
     }
@@ -793,10 +793,12 @@ public static partial class GoReflect
                 }
                 else
                 {
+                    int enclosing = goLocalNameOf(t)?.Enclosing ?? 0;
+
                     for (int i = 0; i < args.Length; i++)
                     {
                         if (i > 0)
-                            builder.Append(',');
+                            builder.Append(i == enclosing ? ';' : ',');
 
                         builder.Append(goTypeArgumentName(args[i]));
                     }
@@ -882,8 +884,11 @@ public static partial class GoReflect
             }
         }
 
-        return path + "." + goBareTypeName(t);
+        return path + "." + goBareTypeName(t) + localTypeNumber(t);
     }
+
+    // Go tells a function-local type inside a type argument from another of its name by a number, `main.G[main.loc·1]`.
+    private static string localTypeNumber(Type t) => goLocalNameOf(t) is { Number: > 0 } local ? $"·{local.Number}" : "";
 
     /// <summary>
     /// The Go IMPORT PATH of the package that DEFINES a converted named type

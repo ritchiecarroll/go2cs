@@ -1122,9 +1122,17 @@ package scope under a function-prefixed name. Two Go type-identity rules ride th
 - **A named type written in a generic function prints with its type arguments.** Go makes a type for each
   instantiation, and `%T` of `type item struct{ V T }` in `one[T any]` is `main.item[int]`. The lift is
   `one_item<T>`, stamped `[GoLocalName("item")]`, and golib writes the name from the stamp and the arguments from the
-  C# type. The lift binds every parameter of the function, mentioned or not, except for a pointer type and a type with
-  type parameters of its own ([KnownIssues.md](../KnownIssues.md#a-local-pointer-or-generic-type-in-a-generic-function-is-one-type)).
+  C# type. The lift binds every parameter of the function, mentioned or not, except for a pointer type
+  ([KnownIssues.md](../KnownIssues.md#a-local-pointer-or-generic-type-in-a-generic-function-is-one-type)).
   (Guarded by `GenericLocalTypeNames` and `GenericFuncLocalIdentity`.)
+- **A local type with parameters of its own lists the function's first.** `type box[K any] struct{ k K }` in `boxOf[T any]`
+  is `boxOf_box<T, K>`, and `box[int]{1}` is `new boxOf_box<T, nint>(1)`. Go writes the two groups with a semicolon between
+  them, `main.box[string;int]`, so the stamp says how many come from the function: `[GoLocalName("box", Enclosing = 1)]`.
+  (Guarded by `LocalGenericTypeIdentity`.)
+- **A local type in a type argument prints with Go's number.** `%T` of `G[loc]{}` is `main.G[main.loc·1]`: Go numbers the
+  defined types of the package's function bodies in file order, and writes the number only inside a type argument. The
+  converter stamps it, `[GoLocalName("loc", Number = 1)]`, on the types the package uses as a type argument.
+  (Guarded by `LocalGenericTypeIdentity`.)
 - **A lifted local NAMED type carries its original Go name** via the golib `[GoLocalName]`
   attribute — a SEPARATE attribute, never a definition-comment token (the TypeGenerator
   matches that slot by exact string and throws on unknown forms). The reflection bridge's

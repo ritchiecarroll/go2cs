@@ -3606,6 +3606,7 @@ func convertTestVariant(pkg *packages.Package, testEntries []FileEntry, outputPa
 	// internal/fmtsort's sort_test.go (compareTests reads chans/ints declared later in the file
 	// — every test died in the class cctor on the default slice).
 	collectMovedInitVars(pkg.Fset, pkg.Types, pkg.TypesInfo, pkg.Syntax)
+	collectLocalTypeNumbers(pkg)
 
 	var compileNames []string // emitted test .cs basenames — the csproj's compile items
 	var resolveNames []string // every emission (incl. .cs.auto review siblings) for marker resolution

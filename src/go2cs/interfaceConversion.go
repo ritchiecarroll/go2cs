@@ -2072,7 +2072,7 @@ func (v *Visitor) openGenericImplementRecordName(targetType types.Type, targetTy
 	// A shape-witness carrier's C# arity counts its witness parameters too, less the erased pointer-method positions
 	// they replace (shapeWitnessArityDelta), and a function-local type's is the parameters its lift declares
 	// (localTypeArgs).
-	typeParams := named.Origin().TypeParams().Len() + shapeWitnessArityDelta(named.Origin().Obj()) + len(v.localTypeArgs(named))
+	typeParams := named.Origin().TypeParams().Len() + shapeWitnessArityDelta(named.Origin().Obj()) + len(v.localTypeArgs(named)) + len(v.localGenericOuterParams(named))
 	base, _, hasArgs := strings.Cut(targetTypeName, "<")
 
 	if typeParams == 0 || !hasArgs || base == "" {

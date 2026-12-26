@@ -86,6 +86,14 @@ func liftCapturedTypeParams(t types.Type) []*types.TypeParam {
 				for i := 0; i < args.Len(); i++ {
 					walk(args.At(i))
 				}
+
+				// `box[int]`, with box declared in the generic function, is a type of its own for each instantiation of
+				// the function as well (localGenericOuterParams).
+				if functionLocalNamed(typ) {
+					for _, typeParam := range localTypeEnclosingParams(typ.Origin()) {
+						walk(typeParam)
+					}
+				}
 			} else if functionLocalNamed(typ) {
 				// A FUNCTION-LOCAL named type of a generic function closes over ALL of that function's parameters,
 				// which Go spells nowhere: Go names it with every type argument (`main.getter[int,string]` for
@@ -135,11 +143,12 @@ func liftCapturedTypeParams(t types.Type) []*types.TypeParam {
 
 // localTypeEnclosingParams returns the type parameters of the function a function-local named type is declared in,
 // in declaration order: a generic function's own, or a method's receiver parameters. A type declared in a function
-// without type parameters, or a generic local type (which declares its own), gets none. Nor does a pointer type
-// (`type ptr *int`), whose declaration has no generic form (genericNamedPointerRefusal.go): the uses alone took the
-// arguments (CS0308).
+// without type parameters gets none. Nor does a pointer type (`type ptr *int`), whose declaration has no generic form
+// (genericNamedPointerRefusal.go): the uses alone took the arguments (CS0308). A local type with parameters of its own
+// gets them too (localGenericOuterParams), unless one of its own has the name of an enclosing one, which its C#
+// declaration could not list twice.
 func localTypeEnclosingParams(named *types.Named) []*types.TypeParam {
-	if _, isPointer := named.Underlying().(*types.Pointer); isPointer || named.TypeParams().Len() > 0 {
+	if _, isPointer := named.Underlying().(*types.Pointer); isPointer {
 		return nil
 	}
 
@@ -161,7 +170,29 @@ func localTypeEnclosingParams(named *types.Named) []*types.TypeParam {
 
 	sort.Slice(params, func(i, j int) bool { return params[i].Index() < params[j].Index() })
 
+	for i := range named.TypeParams().Len() {
+		for _, param := range params {
+			if param.Obj().Name() == named.TypeParams().At(i).Obj().Name() {
+				return nil
+			}
+		}
+	}
+
 	return params
+}
+
+// localGenericOuterParams returns the names of the enclosing function's type parameters that a function-local type with
+// parameters of its own declares ahead of them, or nil for any other type. `type box[K any] struct{ k K }` in
+// `func f[T any]()` is `f_box<T, K>`, and `box[int]` is `f_box<T, nint>`: Go names it `main.box[string;int]`, with f's
+// argument before the semicolon, and `box[int]` of f[int] and of f[string] are two types.
+func (v *Visitor) localGenericOuterParams(t types.Type) []string {
+	named, ok := types.Unalias(t).(*types.Named)
+
+	if !ok || named.TypeParams().Len() == 0 || !functionLocalNamed(named) {
+		return nil
+	}
+
+	return v.localTypeUsedTypeParams(named.Origin())
 }
 
 // localTypeFuncScope is the FUNCTION scope (the child of a file scope) a function-local named type is declared under.

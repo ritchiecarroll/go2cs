@@ -2715,12 +2715,6 @@ go2cs 1.26.11.1 does not build such a struct.
      a map type of the same package are wrong; a map, slice, array, chan, string, int, a pointer to a struct, time.Duration beside a
      String method, and the workaround are right. Cause not read. -->
 
-## <a id="t-of-a-generic-type-over-a-function-local-type-leaves-out-gos-number"></a>`%T` of a generic type over a function-local type leaves out Go's number {#t-of-a-generic-type-over-a-function-local-type-leaves-out-gos-number}
-
-With `type loc struct{ n int }` declared inside `main`, `%T` of `G[loc]{}` prints `main.G[main.loc]`, where Go prints
-`main.G[main.loc·1]`. The same holds for `reflect.Type.String`. Only a program that compares the text can tell.
-<!-- 2026-12-23 (C4, truth pass): truth pass finding N3. Measured on linux/amd64 beside go run at 1.26.12. -->
-
 ## <a id="a-map-with-interface-keys-that-holds-many-nan-keys-is-slow"></a>A map with interface keys that holds many NaN keys is slow {#a-map-with-interface-keys-that-holds-many-nan-keys-is-slow}
 
 A NaN key is equal to no other, so each `m[any(math.NaN())] = v` adds an entry, as in Go. In a map with interface keys all of
@@ -3523,17 +3517,24 @@ Each shape fails at build time; none builds and then runs differently.
      shape is Go's test/typeparam/issue48306 (CS0246 on the unqualified package name in the record). The workarounds were
      converted and run against go run. -->
 
-## <a id="a-local-pointer-or-generic-type-in-a-generic-function-is-one-type"></a>A pointer type, or a type with parameters of its own, declared in a generic function is one type for every instantiation {#a-local-pointer-or-generic-type-in-a-generic-function-is-one-type}
+## <a id="a-local-pointer-or-generic-type-in-a-generic-function-is-one-type"></a>A pointer type declared in a generic function is one type for every instantiation {#a-local-pointer-or-generic-type-in-a-generic-function-is-one-type}
 
-**Symptom.** `func f[T any]() any { type box[K any] struct{ k K }; return box[int]{1} }`: Go says that `f[int]()` and
-`f[string]()` hold values of two types, so they are not equal; the converted program says they are equal, and `%T` prints
-`main.box[int]` where Go prints `main.box[int;int]`. A defined pointer type, `type ptr *int` in `f`, is one type in the
-same way. Every other type declared in a generic function is a type of its own for each instantiation.
+**Symptom.** `func f[T any]() any { type ptr *int; return ptr(nil) }`: Go says that `f[int]()` and `f[string]()` hold values
+of two types, so they are not equal; the converted program says they are equal, and `%T` prints `main.ptr` where Go prints
+`main.ptr[int]`. Every other type declared in a generic function is a type of its own for each instantiation.
+
+With go2cs 1.26.12.1 or earlier it is so for a type with parameters of its own too: `type box[K any] struct{ k K }` in `f`,
+with `%T` printing `main.box[int]` for Go's `main.box[int;int]`. Where such a type names a type parameter of `f`, the C# build
+stops with `CS0246`.
 
 **Workaround.** Declare the type at package level with the function's type parameter as one of its own:
 `type box[T, K any] struct{ k K }`.
 <!-- 2026-12-22 (C3, claude/c3-conformance-4): src/go2cs/liftedTypeParams.go localBoundTypeParams. Go's
-     test/typeparam/nested.go. -->
+     test/typeparam/nested.go.
+     2026-12-26 (P1, claude/p1-i7-local-generic-type): the lift of a type with parameters of its own binds the enclosing
+     function's ahead of them (liftedTypeParams.go, localGenericOuterParams). Guard: the behavioral row
+     LocalGenericTypeIdentity. The pointer type is left: C# has no generic form for a named pointer here
+     (genericNamedPointerRefusal.go). -->
 
 ## <a id="a-generic-function-that-stores-an-array-leaves-an-earlier-slice-of-it-on-the-old-values"></a>A generic function that stores an array leaves an earlier slice of it on the old values {#a-generic-function-that-stores-an-array-leaves-an-earlier-slice-of-it-on-the-old-values}
 
@@ -7711,6 +7712,14 @@ for a tuple type the program only names as a func type's result, so the call fou
      Native AOT both print go run's 7 lines (rc 0, executable 143,834,704 bytes, IlcCompile 1,161 s). MakeFunc's
      one-result return (`outs.Length == 1 ? marshalled[0]`, which never reaches packResultTuple) is byte-identical at
      e0a8cebaf5d, so the workaround holds on the older packages by that code identity, not by a run on them. -->
+
+## <a id="t-of-a-generic-type-over-a-function-local-type-leaves-out-gos-number"></a>With go2cs 1.26.12.1 or earlier, `%T` of a generic type over a function-local type leaves out Go's number {#t-of-a-generic-type-over-a-function-local-type-leaves-out-gos-number}
+
+With `type loc struct{ n int }` declared inside `main`, `%T` of `G[loc]{}` prints `main.G[main.loc]`, where Go prints
+`main.G[main.loc·1]`. The same holds for `reflect.Type.String`. Only a program that compares the text can tell.
+<!-- 2026-12-23 (C4, truth pass): truth pass finding N3. Measured on linux/amd64 beside go run at 1.26.12.
+     2026-12-26 (P1, claude/p1-i7-local-generic-type): the converter stamps the number on the type
+     (localTypeNumbers.go, GoLocalNameAttribute.Number). Guard: the behavioral row LocalGenericTypeIdentity. -->
 
 ## <a id="with-the-go-126111-packages-or-earlier-under-native-aot-decoding-a-map-whose-values-are-structs-can-exit-2"></a>With the go.* 1.26.11.1 packages or earlier, under Native AOT, decoding a map whose values are structs can exit 2 {#with-the-go-126111-packages-or-earlier-under-native-aot-decoding-a-map-whose-values-are-structs-can-exit-2}
 

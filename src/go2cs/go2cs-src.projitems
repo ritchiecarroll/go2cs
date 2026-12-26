@@ -776,6 +776,7 @@
     <None Include="$(MSBuildThisFileDirectory)localStringConstHoist_test.go" />
     <None Include="$(MSBuildThisFileDirectory)localTypeAnonStructKey_test.go" />
     <None Include="$(MSBuildThisFileDirectory)localTypeLift_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)localTypeNumbers.go" />
     <None Include="$(MSBuildThisFileDirectory)localValueIfaceCallConversion_test.go" />
     <None Include="$(MSBuildThisFileDirectory)loopVarVersion.go" />
     <None Include="$(MSBuildThisFileDirectory)main.go" />

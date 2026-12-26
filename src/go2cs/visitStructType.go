@@ -308,7 +308,13 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 		// while the DECLARATION below keeps the bare identifier and carries the parameter list
 		// separately. The two spellings are the same type; only the declaration may write the
 		// parameters as a binding. See localTypeUsedTypeParams for the used-only scoping.
-		liftedUseName := structTypeName + liftedTypeParamList(v.localTypeUsedTypeParams(identType))
+		//
+		// A generic one registers its bare name: each use writes the arguments (localGenericOuterParams).
+		liftedUseName := structTypeName
+
+		if !declaresTypeParams(identType) {
+			liftedUseName += liftedTypeParamList(v.localTypeUsedTypeParams(identType))
+		}
 
 		if genericLift != nil {
 			recordGenericStructLift(genericLift, getSanitizedIdentifier(structTypeName))
@@ -417,7 +423,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 
 	if lifted && v.inFunction {
 		if named, ok := identType.(*types.Named); ok {
-			localNameAttr = fmt.Sprintf("[GoLocalName(\"%s\")] ", named.Obj().Name())
+			localNameAttr = v.goLocalNameStamp(named)
 		}
 	} else if cgoEmittingPseudoPackage || !v.inFunction {
 		// A C struct, declared under its C name in the pseudo-package, keeps its Go name the same way
