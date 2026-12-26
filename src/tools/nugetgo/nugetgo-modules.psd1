@@ -256,6 +256,7 @@
         ConversionReadme  = ''
         Kit               = 'claude/c2-nugetgo-new-zap'
         RaisedRequirement = @{ 'go.uber.org/multierr' = 'v1.11.0' }
+        ThirdPartyPackage = @('go.uber.org/multierr=nugetgo.go.uber.org.multierr@1.11.0')
         Expect            = @{
             'go.uber.org/zap' = @(369, 0)
             'go.uber.org/zap/buffer' = @(14, 0)
@@ -270,5 +271,29 @@
             'go.uber.org/zap/zaptest/observer' = @(9, 0)
             'go.uber.org/zap/zaptest' = @(12, 0)
         }
+    }
+    'github.com/lib/pq@v1.12.3' = @{
+        RepositoryUrl     = 'https://github.com/ritchiecarroll/pq-cs'
+        Upstream          = 'the pq contributors'
+        UpstreamPublishes = $false
+        LicenseSpdx       = 'MIT'
+        ExcludePackage    = @()
+        ConversionReadme  = ''
+        Kit               = 'claude/c2-nugetgo-new-pq'
+        # Read beside a PostgreSQL server (os-matrix stage nugetgo-repack). Empty until the first reading, which it fails.
+        Expect            = @{}
+    }
+    'github.com/go-sql-driver/mysql@v1.10.0' = @{
+        RepositoryUrl     = 'https://github.com/ritchiecarroll/mysql-cs'
+        Upstream          = 'The Go-MySQL-Driver Authors'
+        Copyright         = 'Copyright 2012 The Go-MySQL-Driver Authors. All rights reserved.'
+        UpstreamPublishes = $false
+        LicenseSpdx       = 'MPL-2.0'
+        ExcludePackage    = @()
+        ConversionReadme  = ''
+        Kit               = 'claude/c2-nugetgo-new-mysql'
+        ThirdPartyPackage = @('filippo.io/edwards25519=nugetgo.filippo.io.edwards25519@1.2.0')
+        # Read beside a MySQL server (os-matrix stage nugetgo-repack). Empty until the first reading, which it fails.
+        Expect            = @{}
     }
 }

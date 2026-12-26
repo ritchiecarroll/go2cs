@@ -118,6 +118,8 @@ $row = $table[$Module]
 $modPath, $goVersion = $Module -split '@', 2
 # A module with no Go tests: NoGoTests is the reason its rehearsal states, and its release needs the hosted rows.
 $noGoTests = [string]$row.NoGoTests
+# The nugetgo packages this module's package depends on: -ThirdPartyPackage, or the row's own list.
+if (-not $ThirdPartyPackage.Count -and $row.ThirdPartyPackage) { $ThirdPartyPackage = @($row.ThirdPartyPackage) }
 if ($BehaviorProofDir -and -not $noGoTests) { Refuse "-BehaviorProofDir: $Module has Go tests, and its proof is the test comparison" }
 if ($noGoTests -and $Packs -contains 'release') {
     if (-not $BehaviorProofDir) { Refuse "$Module has no Go tests: its release pack needs -BehaviorProofDir, the hosted rows run against its rehearsal package (pack -Packs int1 first)" }
