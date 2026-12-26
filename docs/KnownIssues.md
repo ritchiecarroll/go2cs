@@ -1214,13 +1214,33 @@ affected: it panics as in Go.
 **On macOS** the same holds for SIGABRT, and SIGALRM, SIGIO, SIGURG, SIGXCPU, SIGXFSZ, SIGVTALRM, SIGEMT, SIGSYS and SIGPIPE are not delivered to
 `signal.Notify`, and those that end a program by default end this one, where Go ignores them.
 
-**On Linux** all of those, and the real-time signals, work as in Go. With go2cs 1.26.12.1 or earlier they do not, as on macOS: re-convert with a later
+**On Linux** all of those, and the real-time signals other than 34, work as in Go; .NET uses 34 itself. With go2cs 1.26.12.1 or earlier they do not, as on macOS: re-convert with a later
 go2cs and build with its packages.
 
 **To avoid it**, send the program a signal it can receive, such as SIGTERM, SIGQUIT or SIGUSR1.
 <!-- 2026-12-26 (P1, claude/p1-jan-inherited-signals): one program sends itself each signal from 1 to 64 in six states
      (nothing, Notify, Notify of all, Notify and Stop, Ignore, Ignore and Notify), linux/amd64, beside go1.26.12.
      macOS is read in runtime/darwin/signal_posix_darwin_impl.cs, not run. -->
+
+## <a id="a-program-that-a-converted-one-starts-may-have-more-files-open-than-in-go"></a>A program that a converted one starts may have more files open than in Go {#a-program-that-a-converted-one-starts-may-have-more-files-open-than-in-go}
+
+**Symptom.** On Linux, Go raises its own soft limit on open files (`RLIMIT_NOFILE`) at the start and gives each program it starts the limit
+it found, often 1024. A program that a converted one starts gets the hard limit instead. It matters to an old program that
+waits with `select`, which cannot take a descriptor above 1023, and to one that closes every possible descriptor when it starts,
+which takes long where the limit is a million.
+
+**Cause.** .NET raises the soft limit to the hard one before any converted code runs, and keeps no record of the value it found.
+
+**To avoid it**, set the limit in front of the program that needs it:
+
+```go
+cmd := exec.Command("sh", "-c", `ulimit -S -n 1024; exec "$0" "$@"`, "prog", "arg")
+```
+
+or call `syscall.Setrlimit(syscall.RLIMIT_NOFILE, …)` in the converted program: every program it starts then gets that value, as in Go.
+<!-- 2026-12-26 (P1, claude/p1-jan-inherited-signals): a bash started by a program under `ulimit -S -n 1000` (hard 20000), linux/amd64:
+     go1.26.12 1000, converted 20000 (Debug, CoreCLR 10.0.16); after Setrlimit both print the value set. The other limits, umask, open descriptors,
+     /proc/self/status, cgroups, priority and affinity of the child are the same. macOS and Native AOT were not looked at. -->
 
 ## <a id="goroutines-on-a-shared-pool-of-threads-mn-are-experimental-and-off-unless-you-build-and-run-for-them"></a>Goroutines on a shared pool of threads (M:N) are experimental, and off unless you build and run for them {#goroutines-on-a-shared-pool-of-threads-mn-are-experimental-and-off-unless-you-build-and-run-for-them}
 
