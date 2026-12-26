@@ -53,8 +53,9 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("GenericStructEquality.go", "GenericStructEquality.cs", "ABxEgrKClIKClIKUgpSClIKCgoKU")]
+[assembly: GoPositionMap("GenericStructEquality.go", "GenericStructEquality.cs", "ABxEgrKClIKClIKUgpSClIKCgoKUgg==")]
 [assembly: GoPositionMap("blank.go", "blank.cs", "AEOAAYKC9oKCgoKClIKUgoKCgpSCgoKUgpSCgpSCgpSCgoKCgpSigoKCgoKCgoKWooKUgJKCgg==", "124-124:1", "", "", "", "136:47,137:9")]
+[assembly: GoPositionMap("blankzero.go", "blankzero.cs", "ACxcoKSg9oKCspSClIKUgoKClIKClIKUiIiUgpSSgoKUgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -73,8 +74,10 @@ public static partial class main_package
     internal partial struct bits {}
     [GoValueClone("v")] internal partial struct blankBox<T> {}
     internal partial struct blankFields_anon1 {}
+    internal partial struct blankZeros_anon {}
     internal partial struct blanks {}
     [GoValueClone("v")] internal partial struct box<T> {}
+    internal partial struct grid {}
     internal partial struct handle<T> {}
     internal partial struct meta<T> {}
     [GoValueClone("arr")] internal partial struct nested {}
@@ -82,11 +85,17 @@ public static partial class main_package
     internal partial struct onlyBlank {}
     [GoValueClone("v")] internal partial struct optval<T> {}
     [GoValueClone("inner")] internal partial struct outer<T> {}
+    internal partial struct overStruct {}
+    internal partial struct pad {}
+    internal partial struct padEmbed {}
+    internal partial struct padHolder {}
+    [GoValueClone("v")] internal partial struct padOf<T> {}
     internal partial struct padded {}
     [GoValueClone("v")] internal partial struct paddedBox<T> {}
     [GoValueClone("a")] internal partial struct sized {}
     [GoBoxViews] internal partial struct underscored {}
     [GoBoxViews] internal partial struct underscoredEmbed {}
+    internal partial struct words {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -97,5 +106,6 @@ public static partial class main_package
 
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸreflect() => builtin.initPackage(typeof(reflect_package));
     // </ImportInitializers>
 }
