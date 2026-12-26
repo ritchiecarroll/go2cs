@@ -626,6 +626,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckComplexTypeParamConst() => CheckTarget("ComplexTypeParamConst");
 
     [TestMethod]
+    public void CheckComplexTypeParamConversion() => CheckTarget("ComplexTypeParamConversion");
+
+    [TestMethod]
     public void CheckCompositeElementStringConcat() => CheckTarget("CompositeElementStringConcat");
 
     [TestMethod]

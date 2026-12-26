@@ -1485,6 +1485,33 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			}
 		}
 
+		// A conversion OUT of a complex type parameter, `complex128(v)`, `C64(v)` or `U(v)` with T ~complex64 | ~complex128: a cast
+		// is CS0030, so the value is read at complex128, which holds either exactly, and converts on from there.
+		if argTP, ok := types.Unalias(v.info.TypeOf(arg)).(*types.TypeParam); ok && typeParamIsComplex(argTP) && !types.Identical(v.info.TypeOf(callExpr), argTP) {
+			value := fmt.Sprintf("builtin.ConvertToComplex128(%s)", expr)
+			target := types.Unalias(v.info.TypeOf(callExpr))
+
+			if targetTP, ok := target.(*types.TypeParam); ok && typeParamIsNumeric(targetTP) {
+				return fmt.Sprintf("builtin.ConvertToType<%s>(%s)", targetTypeName, value)
+			}
+
+			if basic, ok := target.Underlying().(*types.Basic); ok && basic.Info()&types.IsComplex != 0 {
+				if basic.Kind() == types.Complex64 {
+					value = "(complex64)" + value
+				}
+
+				if _, isNamed := target.(*types.Named); isNamed {
+					value = fmt.Sprintf("(%s)%s", targetTypeName, value)
+				}
+
+				if strings.HasPrefix(value, "(") {
+					return "(" + value + ")"
+				}
+
+				return value
+			}
+		}
+
 		// A complex VALUE converted to a complex type parameter, `T(complex(d, 0))` with T ~complex64 | ~complex128. The
 		// cast picks the overload: a complex64 operand widens to complex128 exactly.
 		if targetTP, ok := types.Unalias(v.info.TypeOf(callExpr)).(*types.TypeParam); ok && typeParamIsNumeric(targetTP) {

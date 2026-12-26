@@ -346,6 +346,7 @@ var golibBuiltinMembers = nameSet(
 	"ByteSeqToType",
 	"ChanToType",
 	"ConvertNumeric",
+	"ConvertToComplex128",
 	"ConvertToFloat32",
 	"ConvertToFloat64",
 	"ConvertToRunes",
