@@ -1446,6 +1446,28 @@ Tracked in [#99](https://github.com/ritchiecarroll/go2cs/issues/99).
      length). GolibTests AnElementOfAnArrayLongerThanASpanIsTakenAtItsAddress. -->
 
 
+## <a id="a-project-converted-with-an-earlier-release-takes-newer-go-packages"></a>A project converted with an earlier release takes newer go.* packages and does not build {#a-project-converted-with-an-earlier-release-takes-newer-go-packages}
+
+**Symptom.** A program that was converted with `-recurse=nuget` by go2cs 1.26.11.1, and built then, stops now with an error in C# that
+nobody changed. One such error, in `golang.org/x/sys/windows`:
+
+<!-- attribute-shown: the compiler's own error text -->
+```
+error GO2CS0003: [GoType] on ClassDeclarationSyntax "Pointer" cannot be generated: the TypeGenerator generates for structs and
+interfaces only; a defined pointer type is a struct
+```
+
+**Cause.** The project asks for the newest `go.*` packages of its Go minor, `1.26.*`, so a restore takes 1.26.12.1. The C# in the
+project was written for the packages of 1.26.11.1, and 1.26.12.1 changes the form of several Go types in C#. The break-floor check
+(`GO2CS3002`) looks at packages, not at the source of a converted project, so it does not name the cause.
+
+**Workaround.** Convert the program again with the newer go2cs. To stay on the old release, name it in the build:
+`dotnet build -p:GoStdLibVersion=1.26.11.1`.
+<!-- 2026-12-26 (i9), win-x64, SDK 10.0.405, the README's program (fatih/color, which needs golang.org/x/sys v0.25.0), converted with the
+     published 1.26.11.1: as written it restores 1.26.12.1 and stops with this one error; with -p:GoStdLibVersion=1.26.11.1 it builds with
+     0 warnings; converted again with 1.26.12.1 it builds and prints what Go prints. The form that changed: d624f78229 (2026-12-16),
+     a defined pointer type is a struct. January: J399, a build that says "convert again" by name. -->
+
 ## <a id="a-nugetgo-package-built-on-126103-beside-the-go-126111-packages-fails-at-restore"></a>A nugetgo package built on an earlier release fails at restore beside newer go.* packages {#a-nugetgo-package-built-on-126103-beside-the-go-126111-packages-fails-at-restore}
 
 **Symptom.** `dotnet restore`, or the restore a `dotnet build` starts with, stops with `NU1107`, a version conflict
