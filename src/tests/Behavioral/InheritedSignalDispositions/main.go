@@ -50,7 +50,26 @@ func startedIgnoring(s syscall.Signal) {
 	child("after Reset")
 }
 
+// replaced is the program again, which puts grep in its place: grep starts with the signals ignored that the program ignores. An
+// Exec that fails leaves the program as it was.
+func replaced(ignore bool) {
+	if ignore {
+		signal.Ignore(syscall.SIGTERM, syscall.SIGALRM, syscall.SIGPIPE)
+		signal.Notify(make(chan os.Signal, 1), syscall.SIGQUIT, syscall.SIGUSR2)
+	}
+
+	fmt.Println(syscall.Exec("/no/such/program", []string{"program"}, os.Environ()))
+	child("child")
+	grep, _ := exec.LookPath("grep")
+	fmt.Println(syscall.Exec(grep, []string{"grep", "Sig[BI]", "/proc/self/status"}, os.Environ()))
+}
+
 func main() {
+	if len(os.Args) > 2 {
+		replaced(os.Args[2] == "ignore")
+		return
+	}
+
 	if len(os.Args) > 1 {
 		var s int
 		fmt.Sscan(os.Args[1], &s)
@@ -77,6 +96,13 @@ func main() {
 
 	all.Wait()
 	fmt.Print(strings.Join(outputs, ""))
+
+	for _, how := range []string{"plain", "ignore"} {
+		for _, inherited := range []string{"", "trap '' 1 3 15; "} {
+			out, err := exec.Command("/bin/sh", "-c", fmt.Sprintf("%sexec '%s' exec %s", inherited, me, how)).Output()
+			fmt.Printf("== Exec, %s, after %q: %v\n%s", how, inherited, err, out)
+		}
+	}
 
 	for _, s := range []syscall.Signal{syscall.SIGHUP, syscall.SIGINT, syscall.SIGTERM, syscall.SIGPIPE, syscall.SIGWINCH, syscall.SIGURG, syscall.SIGCHLD} {
 		signal.Ignore(s)

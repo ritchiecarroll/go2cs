@@ -785,6 +785,34 @@ internal static unsafe (uint64 caught, uint64 onlyIgnoredHere, uint64 ignoredByG
     return (caught, onlyIgnoredHere, ignoredByGo);
 }
 
+// execWithSignals replaces this process with a new program, which starts with the signals ignored that a Go program in this state
+// ignores, and no others: execve resets a caught signal and keeps an ignored one, as in childSignals. It returns only when execve
+// fails, with every handler back.
+private static unsafe Errno execWithSignals(uintptr argv0, uintptr argv, uintptr envv) {
+    var (_, onlyIgnoredHere, ignoredByGo) = childSignals();
+    uint64 changed = onlyIgnoredHere | ignoredByGo;
+    // Room for the kernel's sigaction of each signal; the handler is its first word.
+    long* before = stackalloc long[64 * 8];
+    long* action = stackalloc long[8];
+
+    for (int sig = 1; sig <= 64; sig++) {
+        if ((changed >> (sig - 1) & 1) != 0) {
+            *action = (int)(ignoredByGo >> (sig - 1) & 1); // SIG_IGN is 1, SIG_DFL 0
+            RawSyscall6(SYS_RT_SIGACTION, (uintptr)sig, (uintptr)action, (uintptr)(before + (sig - 1) * 8), sizeof(long), 0, 0);
+        }
+    }
+
+    var (_, _, err) = RawSyscall(SYS_EXECVE, argv0, argv, envv);
+
+    for (int sig = 1; sig <= 64; sig++) {
+        if ((changed >> (sig - 1) & 1) != 0) {
+            RawSyscall6(SYS_RT_SIGACTION, (uintptr)sig, (uintptr)(before + (sig - 1) * 8), 0, sizeof(long), 0, 0);
+        }
+    }
+
+    return err;
+}
+
 // resetChildSignals is runtime_AfterForkInChild: the handlers of the parent go back to their default before any signal can
 // arrive, and the mask is empty, as posixSpawnForkExec leaves it.
 private static unsafe void resetChildSignals(childPlan child) {

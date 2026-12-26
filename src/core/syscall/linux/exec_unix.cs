@@ -376,7 +376,7 @@ public static error /*err*/ Exec(@string argv0, slice<@string> argv, slice<@stri
         if (rlim != nil) {
             Setrlimit(RLIMIT_NOFILE, rlim);
         }
-        var (_, _, err1) = RawSyscall(SYS_EXECVE, (uintptr)argv0ʋ, (uintptr)argvʋ, (uintptr)envvʋ);
+        var err1 = execWithSignals((uintptr)argv0ʋ, (uintptr)argvʋ, (uintptr)envvʋ);
         // Reached only when execve FAILED -- on success this process is already gone, and the
         // finally below never runs, which is correct: the image that owned the memory is gone too.
         runtime_AfterExec();
