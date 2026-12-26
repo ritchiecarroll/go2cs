@@ -1503,7 +1503,7 @@ func (v *Visitor) witnessFamilyConstraints(signature *types.Signature, list *typ
 			constraints = append(constraints, extra.constraint)
 
 			// Where the constraint's package declares no witness, the carrier's does (`tree.loserꓸRankedΔshape<T>`).
-			if pkg := extra.constraint.Obj().Pkg(); pkg != nil && extra.home != nil && extra.home.Path() != pkg.Path() {
+			if pkg := extra.constraint.Obj().Pkg(); extra.home != nil && (pkg == nil || extra.home.Path() != pkg.Path()) {
 				constraints = append(constraints, types.NewNamed(types.NewTypeName(token.NoPos, extra.home, "ᴛhome", nil), types.NewStruct(nil, nil), nil))
 			}
 		}

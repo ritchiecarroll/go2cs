@@ -79,7 +79,7 @@ func (v *Visitor) foreignValuePositionsIn(fn *types.Func, instance types.Instanc
 
 		constraint, ok := types.Unalias(instantiated).(*types.Named)
 
-		if !ok || constraint.Obj().Pkg() == nil || shapeWitnessSelfReferential(typeParam) {
+		if !ok || constraint.Obj().Pkg() == nil && !isPredeclaredError(constraint) || shapeWitnessSelfReferential(typeParam) {
 			continue
 		}
 

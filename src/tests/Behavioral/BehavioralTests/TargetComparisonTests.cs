@@ -1159,6 +1159,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckErasedConversionOperand() => CheckTarget("ErasedConversionOperand");
 
     [TestMethod]
+    public void CheckErrorConstraint() => CheckTarget("ErrorConstraint");
+
+    [TestMethod]
     public void CheckErrorMethodPanicFormat() => CheckTarget("ErrorMethodPanicFormat");
 
     [TestMethod]

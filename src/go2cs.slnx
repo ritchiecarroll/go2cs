@@ -991,6 +991,9 @@
     <Project Path="tests/Behavioral/EmptyStructMapSet/EmptyStructMapSet.csproj" />
     <Project Path="tests/Behavioral/EnvironBlockWalk/EnvironBlockWalk.csproj" />
     <Project Path="tests/Behavioral/ErasedConversionOperand/ErasedConversionOperand.csproj" />
+    <Project Path="tests/Behavioral/ErrorConstraint/ErrorConstraint.csproj" />
+    <Project Path="tests/Behavioral/ErrorConstraint/lib/ErrorConstraint.lib.csproj" />
+    <Project Path="tests/Behavioral/ErrorConstraint/lib/mid/ErrorConstraint.lib.mid.csproj" />
     <Project Path="tests/Behavioral/ErrorMethodPanicFormat/ErrorMethodPanicFormat.csproj" />
     <Project Path="tests/Behavioral/ErrorfFormatting/ErrorfFormatting.csproj" />
     <Project Path="tests/Behavioral/EscapedLoopVarSiblingIndex/EscapedLoopVarSiblingIndex.csproj" />
