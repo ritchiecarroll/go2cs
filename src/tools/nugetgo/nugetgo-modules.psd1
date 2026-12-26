@@ -153,7 +153,7 @@
         ExcludePackage    = @()
         ConversionReadme  = ''
         Kit               = 'claude/c2-nugetgo-new-pkg-errors'
-        Expect            = @{ 'github.com/pkg/errors' = @(31, 0) }
+        Expect            = @{ 'github.com/pkg/errors' = @(44, 0) }
     }
     'golang.org/x/time@v0.15.0' = @{
         RepositoryUrl     = 'https://github.com/ritchiecarroll/time-cs'
@@ -203,6 +203,46 @@
         ExcludePackage    = @()
         ConversionReadme  = ''
         Kit               = 'claude/c2-nugetgo-new-gorilla-websocket'
-        Expect            = @{ 'github.com/gorilla/websocket' = @(57, 0) }
+        Expect            = @{ 'github.com/gorilla/websocket' = @(60, 0) }
+    }
+    'go.uber.org/multierr@v1.11.0' = @{
+        RepositoryUrl     = 'https://github.com/ritchiecarroll/multierr-cs'
+        Upstream          = 'Uber Technologies, Inc.'
+        UpstreamPublishes = $false
+        LicenseSpdx       = 'MIT'
+        ExcludePackage    = @()
+        ConversionReadme  = ''
+        Kit               = 'claude/c2-nugetgo-new-multierr'
+        Expect            = @{ 'go.uber.org/multierr' = @(123, 0) }
+    }
+    'filippo.io/edwards25519@v1.2.0' = @{
+        RepositoryUrl     = 'https://github.com/ritchiecarroll/edwards25519-cs'
+        Upstream          = 'The Go Authors'
+        UpstreamPublishes = $false
+        LicenseSpdx       = 'BSD-3-Clause'
+        ExcludePackage    = @()
+        ConversionReadme  = ''
+        Kit               = 'claude/c2-nugetgo-new-edwards25519'
+        Expect            = @{ 'filippo.io/edwards25519' = @(65, 0); 'filippo.io/edwards25519/field' = @(16, 0) }
+    }
+    'github.com/BurntSushi/toml@v1.6.0' = @{
+        RepositoryUrl     = 'https://github.com/ritchiecarroll/toml-cs'
+        Upstream          = 'TOML authors'
+        UpstreamPublishes = $false
+        LicenseSpdx       = 'MIT'
+        ExcludePackage    = @('github.com/BurntSushi/toml/ossfuzz', 'github.com/BurntSushi/toml/internal/toml-test')
+        ConversionReadme  = ''
+        Kit               = 'claude/c2-nugetgo-new-toml'
+        Expect            = @{ 'github.com/BurntSushi/toml' = @(1175, 0) }
+    }
+    'gopkg.in/yaml.v3@v3.0.1' = @{
+        RepositoryUrl     = 'https://github.com/ritchiecarroll/gopkg-yaml-v3-cs'
+        Upstream          = 'the go-yaml maintainers'
+        UpstreamPublishes = $false
+        LicenseSpdx       = 'MIT AND Apache-2.0'
+        ExcludePackage    = @()
+        ConversionReadme  = ''
+        Kit               = 'claude/c2-nugetgo-new-gopkg-yaml-v3'
+        Expect            = @{ 'gopkg.in/yaml.v3' = @(1, 0) }
     }
 }
