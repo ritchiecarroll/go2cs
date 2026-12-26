@@ -4765,22 +4765,6 @@ expression as written, and C# computes it in float32, rounding at each step. The
      TestKnownIssueShiftInFloat32LiteralArithmeticPinned (knownIssuePins_test.go), which asserts today's emitted
      `float32 s1 = 0.1F * (1 << 3) * 0.3F;`; a cure turns it red and retires this entry. -->
 
-## <a id="a-float-that-does-not-fit-the-integer-type-converts-to-another-value-than-in-go"></a>A float that does not fit the integer type converts to another value than in Go {#a-float-that-does-not-fit-the-integer-type-converts-to-another-value-than-in-go}
-
-**Symptom.** `uint32(f)` with a negative `f`, or a conversion of a float that is too large, infinite or NaN, can give another
-value than Go, **with no message**: the nearest value of a type of 32 or 64 bits, the low bits of the nearest `int32` for a
-type of 8 or 16 bits, and 0 for NaN. For `f := -1.0`, `uint32(f)` is 0; Go on amd64 gives 4294967295.
-A value inside the type's range converts as in Go, and so does a conversion to a type parameter. Go's specification leaves
-the result to the compiler when the value does not fit, and Go on arm64 gives other values than on amd64, so a program that
-depends on it is not portable in Go either. 1.26.11.1 does the same.
-
-**Workaround.** Convert a value that fits `int64` through it, `uint32(int64(f))`, which gives what Go gives on amd64. Test for
-NaN, infinity and larger values before you convert. Leave `uint64(f)` as it is where `f` can be 2^63 or more: it is right.
-<!-- 2026-12-23 (C4): Go's test/convert5.go, linux/amd64 at 35cdde844d and with the published 1.26.11.1 beside go1.26.12: -1.0 to
-     uint32, uint64, uint and uintptr; 5e9 to the types of 32 bits and fewer; 1e300, infinity and NaN to int, int32 and int64.
-     The converter writes a C# cast, which .NET saturates; a type parameter goes through golib's ConvertToType, which gives
-     gc's answer for the machine. The cure is the same helper for the plain cast, after 1.26.12.1. -->
-
 ## <a id="a-generic-type-converted-to-one-generic-interface-by-two-choices-of-its-type-parameters-does-not-build"></a>A generic type converted to one generic interface by two choices of its type parameters does not build {#a-generic-type-converted-to-one-generic-interface-by-two-choices-of-its-type-parameters-does-not-build}
 
 **Symptom.** A package converts a generic type to a generic interface over the type's own parameters, choosing a
@@ -6623,6 +6607,22 @@ only when it changes.
      Go's sources: sagemaker 1,183 (built), connect 891, iot 883; the library's largest set has 158 cases.
      Cured by train 39, merges 9ebf56a538 (row 345) and 050431475d (row 344): ec2 in 211 s on that box
      (20261223T221836Z-P2). Moved here from the open issues with its id, 2026-12-23 (C2). -->
+
+## <a id="a-float-that-does-not-fit-the-integer-type-converts-to-another-value-than-in-go"></a>With go2cs 1.26.12.1 or earlier, a float that does not fit the integer type converts to another value than in Go {#a-float-that-does-not-fit-the-integer-type-converts-to-another-value-than-in-go}
+
+**Symptom.** `uint32(f)` with a negative `f`, or a conversion of a float that is too large, infinite or NaN, can give another
+value than Go, **with no message**: the nearest value of a type of 32 or 64 bits, the low bits of the nearest `int32` for a
+type of 8 or 16 bits, and 0 for NaN. For `f := -1.0`, `uint32(f)` is 0; Go on amd64 gives 4294967295.
+
+**Fix.** Fixed in the release after 1.26.12.1; convert again with it. The value is then the one Go gives on the machine the
+program runs on. Go's specification leaves it to the compiler, and Go on arm64 gives other values than on amd64, so a program
+that depends on it is not portable in Go either.
+
+**Workaround on 1.26.12.1.** Convert a value that fits `int64` through it, `uint32(int64(f))`, which gives what Go gives on
+amd64. Test for NaN, infinity and larger values before you convert. Leave `uint64(f)` as it is where `f` can be 2^63 or more.
+<!-- 2026-12-23 (C4): Go's test/convert5.go, linux/amd64 at 35cdde844d and with the published 1.26.11.1 beside go1.26.12: -1.0 to
+     uint32, uint64, uint and uintptr; 5e9 to types of 32 bits and fewer; 1e300, infinity, NaN to int, int32, int64. Cured
+     2026-12-26 (R, issue 47): golib's trunc for the cast, which .NET saturates, and in reflect's Convert. -->
 
 ## <a id="a-func-literal-in-a-type-switch-guard-loses-its-writes"></a>With go2cs 1.26.11.1 or earlier, a func literal called in a type switch guard loses its writes to a captured variable {#a-func-literal-in-a-type-switch-guard-loses-its-writes}
 

@@ -1255,6 +1255,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckFloatKindConstArrayLength() => CheckTarget("FloatKindConstArrayLength");
 
     [TestMethod]
+    public void CheckFloatToIntegerConversion() => CheckTarget("FloatToIntegerConversion");
+
+    [TestMethod]
     public void CheckForClauseSpill() => CheckTarget("ForClauseSpill");
 
     [TestMethod]

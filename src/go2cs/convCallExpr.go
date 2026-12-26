@@ -1544,6 +1544,11 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			}
 		}
 
+		// A float converted to an integer type: golib's trunc, `trunc<int64>(f)`, since a C# cast saturates.
+		if emission, ok := v.floatToIntegerConversion(callExpr, arg, targetTypeName, expr); ok {
+			return emission
+		}
+
 		// The FLOAT sibling: a conversion from a type parameter whose type set holds a FLOAT member TO a basic
 		// float, `float64(v)` with `T int | float64` (Go 1.26 math/big's calibrate_test csv[T], CS0030 as a cast).
 		// golib's ConvertToFloat64/ConvertToFloat32 decide per instantiation: a float is the identity or a
