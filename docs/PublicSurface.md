@@ -138,7 +138,7 @@ For a project that references `go.*` or `nugetgo.*` packages:
 |:--|:--|:--|
 | `GoConsumerUsings` | on | The global `using go;` and `using static go.builtin;`, and each directly referenced package's namespace. `false` turns them off. |
 | `GoGlobalPackageAliases` | off | Also a global alias per referenced package, named for the Go package (`hex` for `go.encoding.hex_package`). |
-| `GoAllowBelowBreakFloor` | off | Builds against a package below the break floor, with a warning instead of [`GO2CS3002`](DiagnosticCodes.md). |
+| `GoAllowBelowBreakFloor` | off | Builds against a package below the break floor, or a project converted below it, with a warning instead of [`GO2CS3002`](DiagnosticCodes.md) or [`GO2CS3005`](DiagnosticCodes.md). |
 | `GoBreakFloor` | the release's floor | The break floor itself. A `Directory.Build.targets` can lower it; the project file cannot. |
 | `GoCompileRuntimeIdentifier` | the build's RID, else the host's | The platform whose build of a platform-split package the project compiles against. |
 | `GoRidCompileAssets` | on | Compiles against that platform's build. `false` compiles against `lib/` (Windows). |

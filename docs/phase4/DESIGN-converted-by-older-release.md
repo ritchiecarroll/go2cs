@@ -1,6 +1,8 @@
 # DESIGN: name a project that an older go2cs converted (J399)
 
-Lane i9, 2026-12-26. PROPOSED, for COORD to read. No code is written.
+Lane i9, 2026-12-26. RULED as written by COORD the same day, with three points: a project go2cs did not convert is never
+stopped, the floor decides and not the release, and a version offered as a pin is one that is on nuget.org. Built in the
+seat that carries this file.
 
 **The problem.** `-recurse=nuget` writes `GoStdLibVersion` as `1.26.*`, so a project converted with 1.26.11.1 now builds
 against the 1.26.12.1 packages. The README program then stops with `GO2CS0003` inside `golang.org/x/sys/windows`,
@@ -29,10 +31,12 @@ separates the two: 1.26.12.1 writes `TreatAsLocalProperty="PublishAot"` in the g
 newest go.lib, so the check reaches it with nothing to change in the project. It compares with the same
 `$(GoBreakFloor)`, runs before the C# compiler, and becomes a warning under the same `GoAllowBelowBreakFloor=true`. Text:
 
-> `example.com.colordemo` was converted with go2cs 1.26.11.1, older than go.* 1.26.12.1, whose packages it now builds
-> against. Convert it again with the current go2cs, or build with `-p:GoStdLibVersion=1.26.11.1`.
+> `example.com.mix` was converted with go2cs 1.26.12.1, below 1.26.12.2, the newest release that changed what converted
+> code builds against (see "Upgrading" in the go2cs release notes). Convert it again with the current go2cs, or build
+> with `-p:GoStdLibVersion=1.26.12.1`. Set `GoAllowBelowBreakFloor=true` to build anyway at your own risk: [...]
 
-With no record it says "1.26.11.1 or older", and "the release that converted it" in place of the version to pin.
+For the oldest projects it says "1.26.11.1 or older", and to set `GoStdLibVersion` to "that release's version" in place
+of a version to pin.
 
 **Tried from outside, win-x64, against the published 1.26.12.1 packages.** A scratch targets file with the no-record
 rule, passed on the command line:
@@ -40,6 +44,15 @@ rule, passed on the command line:
 - the README program converted with 1.26.11.1: stopped by the new error, and `GO2CS0003` no longer appears;
 - the same tree converted again with 1.26.12.1: builds, no error;
 - a small two-package program converted with 1.26.11.1: stopped as well.
+
+**Tried as built, win-x64, the published 1.26.12.1 packages with only `go.lib.targets` replaced:**
+
+- the README program and the small one, converted with 1.26.11.1: stopped by `GO2CS3005`. The small one builds with
+  `-p:GoStdLibVersion=1.26.11.1`, and with the opt-out it builds with the warning;
+- both converted with 1.26.12.1, the small one converted by this branch, and a project written by hand against
+  `go.strings`: no `GO2CS3005`, and they build. This branch's prints what Go prints;
+- the floor set to 1.26.12.2 in that file: the project converted with 1.26.12.1 is named, as quoted above; this branch's
+  (`1.26.12.2-dev`) and the one written by hand are not.
 
 **Three things to know before deciding.**
 
@@ -49,8 +62,10 @@ rule, passed on the command line:
 2. A build stops at the first projects it reaches, so one old tree can give the error twice, as the README's does.
 3. The check can only ship with the next `go.*` release. Until then, the Known issues entry is the answer.
 
-**Work.** The property and its test in the converter, the target and code in `go.lib.targets`, the row in
-`DiagnosticCodes.md`, and a guard that builds the four rows of the table.
+**Where it is.** The property: `src/go2cs/convertedWith.go`. The target: `GoCheckConvertedWith` in `go.lib.targets`. Its
+guard: `TestTheBreakFloorNamesAProjectConvertedBelowIt` in repoguard, a row for each line of the table, one for a project
+written by hand, and one for a later release that does not raise the floor. A development stamp counts as its release
+and is not offered as a version to pin.
 
 <!-- Measured 2026-12-26, .NET SDK 10.0.405, 4 of 24 CPUs. The trait was read in src/go2cs/moduleConverter.go at the five
      nuget-1.26.* tags (0, 0, 0, 0, then 3 matches) and in the trees that the published 1.26.11.1 and 1.26.12.1 tools
