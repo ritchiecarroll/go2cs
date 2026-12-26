@@ -1,0 +1,4 @@
+Tls-jit-oldorder	1.26.12.1	C:/go2cs/scratch/p12612/w1/go1.26.12.1/bin/jit/PerfTlsHandshake/PerfTlsHandshake.exe	C:/go2cs/scratch/p12612/w1/go1.26.12.1/src/PerfTlsHandshake	GODEBUG=tlsdemote256ecc=0
+Tls-jit-oldorder	1.26.11.1	C:/go2cs/scratch/p12612/w1/go1.26.11.1/bin/jit/PerfTlsHandshake/PerfTlsHandshake.exe	C:/go2cs/scratch/p12612/w1/go1.26.11.1/src/PerfTlsHandshake	
+Tls-r2r-oldorder	1.26.12.1	C:/go2cs/scratch/p12612/w1/go1.26.12.1/bin/r2r/PerfTlsHandshake/PerfTlsHandshake.exe	C:/go2cs/scratch/p12612/w1/go1.26.12.1/src/PerfTlsHandshake	GODEBUG=tlsdemote256ecc=0
+Tls-r2r-oldorder	1.26.11.1	C:/go2cs/scratch/p12612/w1/go1.26.11.1/bin/r2r/PerfTlsHandshake/PerfTlsHandshake.exe	C:/go2cs/scratch/p12612/w1/go1.26.11.1/src/PerfTlsHandshake	
