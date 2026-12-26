@@ -1174,35 +1174,7 @@ send an address (`Bind`, `Connect`, `Sendto`, `SendmsgBuffers`) work, and so doe
      where RawSockaddr is admitted inline and RawSockaddrInet4 is not (its Addr is sliced and copied whole), so the view goes
      through GoReflect's interior walk. The cure is inline storage for arrays used that way. -->
 
-## <a id="on-linux-an-inherited-ignored-sigquit-stays-ignored"></a>On macOS, a program that a shell script starts with `&` ignores SIGQUIT {#on-linux-an-inherited-ignored-sigquit-stays-ignored}
-
-A shell script starts a command with `&` so that it ignores SIGINT and SIGQUIT. A Go program takes SIGQUIT back: `kill
--QUIT` prints the goroutine stacks and ends it with status 2. A converted program goes on ignoring SIGQUIT:
-
-```go
-package main
-
-import ("fmt"; "time")
-
-func main() { fmt.Println("up"); time.Sleep(8 * time.Second); fmt.Println("still here") }
-```
-
-With `prog & sleep 1; kill -QUIT $!; wait $!` in a script, Go ends after one second with status 2, and the converted
-program prints `still here` and ends with status 0. SIGINT is ignored by both, and a program started without `&` behaves
-as in Go.
-
-**On Linux** this works as in Go. With go2cs 1.26.12.1 or earlier it does not: re-convert with a later go2cs and build with its packages.
-
-**To avoid it**, put `set -m` before the command in the script, or handle the signal in the program with `signal.Notify(c,
-syscall.SIGQUIT)`. Both work.
-<!-- 2026-12-23, C1, linux-x64 at dbcca8e098 (the signal.Notify form at 6c4e43450c), each against the Go binary; found when
-     os/exec's TestWaitInterrupt/SIGQUIT waited for ever in a run started with `&`. Cause: .NET installs SIGINT, SIGQUIT and
-     SIGCONT at start-up and leaves one that is ignored alone; src/core/runtime/linux/signal_posix_impl.cs kept the ignore
-     until Notify for all three, and Go does so for SIGHUP and SIGINT only. macOS not run: its own file
-     (runtime/darwin/signal_posix_darwin_impl.cs) reads the same. Linux: 2026-12-26 (P1, claude/p1-jan-inherited-signals), the row
-     InheritedSignalDispositions equals Go, SIGQUIT included. -->
-
-## <a id="signals-that-net-keeps-do-not-reach-the-program"></a>SIGSEGV, SIGBUS, SIGFPE, SIGILL and SIGTRAP sent by another program do not reach a converted one; on macOS a few more do not {#signals-that-net-keeps-do-not-reach-the-program}
+## <a id="signals-that-net-keeps-do-not-reach-the-program"></a>SIGSEGV, SIGBUS, SIGFPE, SIGILL and SIGTRAP sent by another program do not reach a converted one {#signals-that-net-keeps-do-not-reach-the-program}
 
 **Symptom.** `kill -SEGV` on a Go program prints its goroutines and ends it with status 2, and `signal.Notify(c, syscall.SIGSEGV)`
 delivers the signal instead. A converted program does neither: the first SIGSEGV, SIGBUS, SIGFPE or SIGILL does nothing, the
@@ -1211,16 +1183,16 @@ affected: it panics as in Go.
 
 **Cause.** .NET handles these signals for the faults of the code it runs.
 
-**On macOS** the same holds for SIGABRT, and SIGALRM, SIGIO, SIGURG, SIGXCPU, SIGXFSZ, SIGVTALRM, SIGEMT, SIGSYS and SIGPIPE are not delivered to
-`signal.Notify`, and those that end a program by default end this one, where Go ignores them.
-
-**On Linux** all of those, and the real-time signals other than 34, work as in Go; .NET uses 34 itself. With go2cs 1.26.12.1 or earlier they do not, as on macOS: re-convert with a later
-go2cs and build with its packages.
+Every other signal works as in Go, but for the real-time signal 34 on Linux, which .NET uses itself. **With go2cs 1.26.12.1 or earlier** SIGABRT is
+like these five, and SIGALRM, SIGIO, SIGURG, SIGXCPU, SIGXFSZ, SIGVTALRM, SIGSYS, SIGPIPE, SIGEMT on macOS, and the real-time signals on Linux are not delivered
+to `signal.Notify`, and those that end a program by default end this one, where Go ignores them. Re-convert with a later go2cs and
+build with its packages.
 
 **To avoid it**, send the program a signal it can receive, such as SIGTERM, SIGQUIT or SIGUSR1.
 <!-- 2026-12-26 (P1, claude/p1-jan-inherited-signals): one program sends itself each signal from 1 to 64 in six states
      (nothing, Notify, Notify of all, Notify and Stop, Ignore, Ignore and Notify), linux/amd64, beside go1.26.12.
-     macOS is read in runtime/darwin/signal_posix_darwin_impl.cs, not run. -->
+     macOS: 2026-12-26 (P1, claude/p1-i14-macos-signals), the row UnixSignalState. SIGPIPE is left out of the change
+     there: Go's own handler drops the one of the kernel on macOS (golang.org/issue/33384), so a Notify never sees it. -->
 
 ## <a id="a-program-that-a-converted-one-starts-may-have-more-files-open-than-in-go"></a>A program that a converted one starts may have more files open than in Go {#a-program-that-a-converted-one-starts-may-have-more-files-open-than-in-go}
 
@@ -6460,45 +6432,6 @@ the counts, also when both counts are zero.
      a.wg.Wait return within 300 ms, Go still waits. A WaitGroup here holds a reference to its state, made at its
      first use (src/core/sync/waitgroup.cs, WaitGroupState). A copied Mutex and RWMutex are locks of their own, as in Go. -->
 
-## <a id="a-command-started-on-a-terminal-of-its-own-is-refused"></a>On macOS, a command started on a pseudo-terminal or as another user is refused {#a-command-started-on-a-terminal-of-its-own-is-refused}
-
-**Symptom.** `cmd.Start` returns `fork/exec /usr/bin/sh: posix_spawn seam: SysProcAttr.Setctty is not supported`, and
-nothing is started; `errors.Is(err, errors.ErrUnsupported)` is true. You meet it with `pty.Start` of
-`github.com/creack/pty`, and with what is built on it: terminal programs, and tests that drive a command through etcd's
-`expect` package or one like it.
-
-These fields of `syscall.SysProcAttr` are refused the same way, each by its name: `Credential` (a command run as another user),
-`Chroot`, `Ptrace`, `Setctty` and `Noctty`. `Setpgid` and `Setsid` work.
-
-**On Linux** they work. With go2cs 1.26.12.1 or earlier they are refused there too, as are `Pdeathsig`, `Cloneflags`, `Unshareflags`,
-the user and group ID mappings, `AmbientCaps` and `UseCgroupFD`: re-convert with a later go2cs and build with its packages.
-
-**Cause.** .NET cannot continue in a process made by `fork`, so go2cs starts commands with `posix_spawn`, which has no
-form of these requests. It refuses them rather than start the command without them. On Linux a later go2cs has the
-new process make Go's own system calls without any .NET code.
-
-**Workaround.** Start the command on the pseudo-terminal without making it the command's controlling terminal:
-
-```go
-f, err := pty.StartWithAttrs(cmd, size, &syscall.SysProcAttr{Setsid: true}) // not pty.StartWithSize(cmd, size)
-```
-
-The command then sees a terminal of that size, and reads and writes it as in Go. It has no controlling terminal, though: it cannot
-open `/dev/tty`, and a Ctrl-C written to `f` does not interrupt it. For the other fields on Linux with 1.26.12.1, let a system
-program make the change: `setpriv --reuid=65534 --regid=65534 --clear-groups cmd` for `Credential`, `setpriv --pdeathsig TERM cmd` for
-`Pdeathsig`, `unshare` for the namespaces. A module that calls `pty.Start` itself, as etcd's `expect` does, has no
-workaround but a change in its code.
-<!-- 2026-12-25 (P1, claude/p1-fri-two-entries; COORD 20261225T061044Z). The refusals: unsupportedSysProcAttrField in
-     src/core/syscall/linux/exec_unix.cs and src/core/syscall/darwin/exec_libc2_impl.cs, the same in 1.26.11.1.
-     Run on linux/amd64 against go run: creack/pty v1.1.18 with packages 1.26.11.1 and 1.26.12.1-ci.51720193366,
-     pty.StartWithSize refused, StartWithAttrs with no attributes and with Setsid equal to Go (size, input, end of
-     file), /dev/tty and Ctrl-C as said here; Credential, Chroot, Noctty, Pdeathsig, Cloneflags and Unshareflags refused,
-     Setpgid and Setsid right. macOS, Ptrace, the ID mappings, AmbientCaps and UseCgroupFD are read in the source, not
-     run. Found by the own tests of go.etcd.io/etcd/pkg/v3 v3.7.5: every test of expect that starts a command fails.
-     Linux: 2026-12-26 (P1, claude/p1-jan-child-attrs), the child makes its own system calls
-     (src/core/syscall/linux/exec_child_linux_impl.cs; DESIGN-linux-clone-stepper.md). Run on linux/amd64: the row
-     ChildProcessAttributes, and Go's own suites of syscall, os/exec and crypto/x509. arm64 has not run. -->
-
 ## <a id="issues-in-older-versions"></a>Issues in older versions {#issues-in-older-versions}
 
 These issues are fixed and affect only the releases each entry names.
@@ -6569,6 +6502,73 @@ should.
 <!-- 2026-12-22: cured, moved here from the open issues with its id; the entry's text is P1's
      (claude/p1-statement-known-issues), the walk (visitInit) came with claude/c2-shadow-literal-assign. Held by
      TestClosureInATypeSwitchGuardAssignsTheCapturedVariable and the ShadowInitializerAssign and ClauseFuncLiterals rows. -->
+
+## <a id="on-linux-an-inherited-ignored-sigquit-stays-ignored"></a>With go2cs 1.26.12.1 or earlier, a program that a shell script starts with `&` ignores SIGQUIT {#on-linux-an-inherited-ignored-sigquit-stays-ignored}
+
+A shell script starts a command with `&` so that it ignores SIGINT and SIGQUIT. A Go program takes SIGQUIT back: `kill
+-QUIT` prints the goroutine stacks and ends it with status 2. A converted program goes on ignoring SIGQUIT:
+
+```go
+package main
+
+import ("fmt"; "time")
+
+func main() { fmt.Println("up"); time.Sleep(8 * time.Second); fmt.Println("still here") }
+```
+
+With `prog & sleep 1; kill -QUIT $!; wait $!` in a script, Go ends after one second with status 2, and the converted
+program prints `still here` and ends with status 0. SIGINT is ignored by both, and a program started without `&` behaves
+as in Go.
+
+A later go2cs does as Go does: re-convert with it and build with its packages.
+
+**To avoid it**, put `set -m` before the command in the script, or handle the signal in the program with `signal.Notify(c,
+syscall.SIGQUIT)`. Both work.
+<!-- 2026-12-23, C1, linux-x64 at dbcca8e098 (the signal.Notify form at 6c4e43450c), each against the Go binary; found when
+     os/exec's TestWaitInterrupt/SIGQUIT waited for ever in a run started with `&`. Cause: .NET installs SIGINT, SIGQUIT and
+     SIGCONT at start-up and leaves one that is ignored alone; src/core/runtime/linux/signal_posix_impl.cs kept the ignore
+     until Notify for all three, and Go does so for SIGHUP and SIGINT only. macOS not run: its own file
+     (runtime/darwin/signal_posix_darwin_impl.cs) reads the same. Linux: 2026-12-26 (P1, claude/p1-jan-inherited-signals), the row
+     InheritedSignalDispositions equals Go, SIGQUIT included. macOS: 2026-12-26 (P1, claude/p1-i14-macos-signals), the row
+     UnixSignalState. -->
+
+## <a id="a-command-started-on-a-terminal-of-its-own-is-refused"></a>With go2cs 1.26.12.1 or earlier, a command started on a pseudo-terminal or as another user is refused {#a-command-started-on-a-terminal-of-its-own-is-refused}
+
+**Symptom.** `cmd.Start` returns `fork/exec /usr/bin/sh: posix_spawn seam: SysProcAttr.Setctty is not supported`, and
+nothing is started; `errors.Is(err, errors.ErrUnsupported)` is true. You meet it with `pty.Start` of
+`github.com/creack/pty`, and with what is built on it: terminal programs, and tests that drive a command through etcd's
+`expect` package or one like it.
+
+These fields of `syscall.SysProcAttr` are refused the same way, each by its name: `Credential` (a command run as another user),
+`Chroot`, `Ptrace`, `Setctty` and `Noctty`, and on Linux `Pdeathsig`, `Cloneflags`, `Unshareflags`, the user and group ID mappings,
+`AmbientCaps` and `UseCgroupFD` too. `Setpgid` and `Setsid` work.
+
+**Cause.** .NET cannot continue in a process made by `fork`, so go2cs starts commands with `posix_spawn`, which has no
+form of these requests. It refused them rather than start the command without them. In a later go2cs the new process makes Go's own
+system calls without any .NET code: re-convert with it and build with its packages.
+
+**Workaround.** Start the command on the pseudo-terminal without making it the command's controlling terminal:
+
+```go
+f, err := pty.StartWithAttrs(cmd, size, &syscall.SysProcAttr{Setsid: true}) // not pty.StartWithSize(cmd, size)
+```
+
+The command then sees a terminal of that size, and reads and writes it as in Go. It has no controlling terminal, though: it cannot
+open `/dev/tty`, and a Ctrl-C written to `f` does not interrupt it. For the other fields on Linux, let a system
+program make the change: `setpriv --reuid=65534 --regid=65534 --clear-groups cmd` for `Credential`, `setpriv --pdeathsig TERM cmd` for
+`Pdeathsig`, `unshare` for the namespaces. A module that calls `pty.Start` itself, as etcd's `expect` does, has no
+workaround but a change in its code.
+<!-- 2026-12-25 (P1, claude/p1-fri-two-entries; COORD 20261225T061044Z). The refusals: unsupportedSysProcAttrField in
+     src/core/syscall/linux/exec_unix.cs and src/core/syscall/darwin/exec_libc2_impl.cs, the same in 1.26.11.1.
+     Run on linux/amd64 against go run: creack/pty v1.1.18 with packages 1.26.11.1 and 1.26.12.1-ci.51720193366,
+     pty.StartWithSize refused, StartWithAttrs with no attributes and with Setsid equal to Go (size, input, end of
+     file), /dev/tty and Ctrl-C as said here; Credential, Chroot, Noctty, Pdeathsig, Cloneflags and Unshareflags refused,
+     Setpgid and Setsid right. macOS, Ptrace, the ID mappings, AmbientCaps and UseCgroupFD are read in the source, not
+     run. Found by the own tests of go.etcd.io/etcd/pkg/v3 v3.7.5: every test of expect that starts a command fails.
+     Linux: 2026-12-26 (P1, claude/p1-jan-child-attrs), the child makes its own system calls
+     (src/core/syscall/linux/exec_child_linux_impl.cs; DESIGN-linux-clone-stepper.md). Run on linux/amd64: the row
+     ChildProcessAttributes, and Go's own suites of syscall, os/exec and crypto/x509. arm64 has not run. macOS: 2026-12-26 (P1,
+     claude/p1-i14-macos-signals), src/core/syscall/darwin/exec_child_darwin_impl.cs and the row UnixChildAttributes. -->
 
 ## <a id="with-go2cs-126111-or-earlier-an-assignment-inside-a-new-variables-initializer-is-lost"></a>With go2cs 1.26.11.1 or earlier, an assignment inside a new variable's initializer is lost {#with-go2cs-126111-or-earlier-an-assignment-inside-a-new-variables-initializer-is-lost}
 

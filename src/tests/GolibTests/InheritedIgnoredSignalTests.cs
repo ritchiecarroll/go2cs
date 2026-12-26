@@ -245,9 +245,6 @@ public class InheritedIgnoredSignalTests
     public void SigquitInheritedIgnoredWithoutNotifyEndsTheProgram()
     {
         SkipOffUnix();
-        if (Darwin)
-            Assert.Inconclusive("the darwin bridge keeps an inherited SIG_IGN on SIGQUIT until Notify; Known issues says so");
-
         ChildResult child = RunChild(SIGQUIT, "QUIT", ignore: true, mode: "ignore");
         AssertPrecondition(child, inheritedIgnored: true, "SIGQUIT no-notify");
 

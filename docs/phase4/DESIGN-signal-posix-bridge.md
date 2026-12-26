@@ -200,5 +200,13 @@ CLR's, so a registration sees it, and the handler is put back after each one. An
 never gets there.
 
 **What is left.** SIGILL, SIGTRAP, SIGBUS, SIGFPE and SIGSEGV stay the CLR's, for the faults of its own code: the first one sent from outside
-is lost, or ends the process as an abort (SIGTRAP). The darwin bridge is unchanged and still
-has the first three differences.
+is lost, or ends the process as an abort (SIGTRAP).
+
+**The darwin flavour**, the same day (claude/p1-i14-macos-signals), follows the same three points in darwin's numbers, with SIGEMT and
+SIGINFO in the mapped set. It differs in two ways.
+
+1. SIGPIPE stays with the CLR's ignore. Go's handler drops the kernel's SIGPIPE on macOS (`sigfwdgo`, golang.org/issue/33384), so a `Notify`
+   never sees one there; a write to a broken standard output or error still ends the program, by the signal `runtime.sigpipe` sends itself.
+2. A child that must start with a signal ignored gets it from its parent: `signal_spawn` sets SIG_IGN for the time of the
+   `posix_spawn` call, since the stepper on macOS begins with `fork`, which copies the parent's page tables. The stepper serves the one signal that
+   cannot be ignored for a moment, SIGUSR1, by which the CLR suspends its threads.

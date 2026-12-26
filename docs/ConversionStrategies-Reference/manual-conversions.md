@@ -2153,7 +2153,7 @@ The .NET runtime breaks the invariant before user code runs: at startup on Linux
 
 Guarded by the `StdoutCloseEofBarrier` behavioral test, deliberately deadlock-shaped rather than timed: the child closes stdout and then blocks on stdin until the parent — who must first see the EOF — writes the release byte. A regression deadlocks both sides into the harness run-timeout instead of flaking on a threshold. The residual is documented in the golib file: `println` routes through `Console.Error`, whose on-demand duplicate of fd 2 would hold a *stderr* pipe the same way; no measured row needs stderr-close EOF propagation yet.
 
-## On Linux, a child with its own terminal, user or namespaces runs a list of system calls
+## A child with its own terminal, user or namespaces runs a list of system calls
 
 `syscall`'s Linux `forkExec` starts a child with `posix_spawn` (`syscall/linux/exec_unix.cs`), and `posix_spawn` has no form of most `SysProcAttr` fields: a controlling terminal, a credential, a root folder, namespaces with their ID maps, a cgroup, ptrace, a parent death signal. Go's child sets them itself, in Go code between `clone` and `execve`. No managed code can run there: the child has one thread of the CLR, whose locks and collector belong to the parent.
 
@@ -2163,7 +2163,9 @@ A command that sets none of these fields still starts through `posix_spawn`.
 
 The kernel sends the parent death signal when the *thread* that started the child ends. Go never ends an idle thread; golib does, after ten seconds, and then such a child would die while its parent is well. `GoroutineThreadState.KeepThread` keeps the thread of such a start. A goroutine that ends locked to its thread still ends it, and the child, as in Go.
 
-Guarded by the `ChildProcessAttributes` behavioral test (about thirty settings, each read back from inside the child, and the errors of those that must fail), `GoroutinePoolTests.KeptThread_OutlivesTheIdleTimeout`, and the suites of `syscall`, `os/exec` and `crypto/x509`. macOS has no such list: there the fields `posix_spawn` cannot express are refused by name.
+Guarded by the `ChildProcessAttributes` behavioral test (about thirty settings, each read back from inside the child, and the errors of those that must fail), `GoroutinePoolTests.KeptThread_OutlivesTheIdleTimeout`, and the suites of `syscall`, `os/exec` and `crypto/x509`.
+
+macOS does the same for its five fields, `Chroot`, `Credential`, `Ptrace`, `Setctty` and `Noctty` (`syscall/darwin/exec_child_darwin_impl.cs`), with one difference: its system calls have no stable numbers, so the list holds the addresses of libSystem's functions, `fork` first, as Go's own child calls them. Guarded by the `UnixChildAttributes` behavioral test, which runs on both systems.
 
 <a id="internalweakpointer--the-clr-already-has-weak-references-so-the-runtime-handle-becomes-one"></a>
 

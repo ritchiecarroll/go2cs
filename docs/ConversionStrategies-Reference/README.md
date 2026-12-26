@@ -571,7 +571,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [The runtime's CPU feature flags — `cpuinit`'s copy half](manual-conversions.md#the-runtimes-cpu-feature-flags--cpuinits-copy-half)
   - [Long-path awareness is process SETUP, and golib does what Go's `osinit` does](manual-conversions.md#long-path-awareness-is-process-setup-and-golib-does-what-gos-osinit-does)
   - [Linux standard-descriptor hygiene is process SETUP too — Go's close-of-stdout must release the pipe](manual-conversions.md#linux-standard-descriptor-hygiene-is-process-setup-too--gos-close-of-stdout-must-release-the-pipe)
-  - [On Linux, a child with its own terminal, user or namespaces runs a list of system calls](manual-conversions.md#on-linux-a-child-with-its-own-terminal-user-or-namespaces-runs-a-list-of-system-calls)
+  - [A child with its own terminal, user or namespaces runs a list of system calls](manual-conversions.md#a-child-with-its-own-terminal-user-or-namespaces-runs-a-list-of-system-calls)
   - [`weak.Pointer` — the CLR already has weak references, so the runtime handle becomes one](manual-conversions.md#weakpointer--the-clr-already-has-weak-references-so-the-runtime-handle-becomes-one)
   - [`unique.clone` — a raw-offset string walk the managed model cannot express, hand-owned after the `@string` window made it GC-fatal](manual-conversions.md#uniqueclone--a-raw-offset-string-walk-the-managed-model-cannot-express-hand-owned-after-the-string-window-made-it-gc-fatal)
   - [`internal/cpu.getGOAMD64level` — a BUILD constant, so the honest answer is the baseline](manual-conversions.md#internalcpugetgoamd64level--a-build-constant-so-the-honest-answer-is-the-baseline)
