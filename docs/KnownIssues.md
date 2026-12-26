@@ -3521,7 +3521,9 @@ Each shape fails at build time; none builds and then runs differently.
 
 **Symptom.** `func f[T any]() any { type ptr *int; return ptr(nil) }`: Go says that `f[int]()` and `f[string]()` hold values
 of two types, so they are not equal; the converted program says they are equal, and `%T` prints `main.ptr` where Go prints
-`main.ptr[int]`. Every other type declared in a generic function is a type of its own for each instantiation.
+`main.ptr[int]`. The same holds for two kinds of type with parameters of their own, when they name none of `f`'s: an interface,
+`type getter[E any] interface{ Get() E }`, and a struct with an embedded field that gives it a method over its parameter,
+`type wrap[K any] struct{ base[K] }` with `func (b base[K]) Key() K`. Every other type declared in a generic function is a type of its own for each instantiation.
 
 With go2cs 1.26.12.1 or earlier it is so for a type with parameters of its own too: `type box[K any] struct{ k K }` in `f`,
 with `%T` printing `main.box[int]` for Go's `main.box[int;int]`. Where such a type names a type parameter of `f`, the C# build

@@ -1128,6 +1128,8 @@ package scope under a function-prefixed name. Two Go type-identity rules ride th
 - **A local type with parameters of its own lists the function's first.** `type box[K any] struct{ k K }` in `boxOf[T any]`
   is `boxOf_box<T, K>`, and `box[int]{1}` is `new boxOf_box<T, nint>(1)`. Go writes the two groups with a semicolon between
   them, `main.box[string;int]`, so the stamp says how many come from the function: `[GoLocalName("box", Enclosing = 1)]`.
+  An interface, and a struct that has a promoted method over its own parameters, list only the function's parameters that
+  they name: the implement record of `getter[int]` or of `wrap[string]` could not name `T`.
   (Guarded by `LocalGenericTypeIdentity`.)
 - **A local type in a type argument prints with Go's number.** `%T` of `G[loc]{}` is `main.G[main.loc·1]`: Go numbers the
   defined types of the package's function bodies in file order, and writes the number only inside a type argument. The

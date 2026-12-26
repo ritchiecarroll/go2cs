@@ -24,7 +24,7 @@ partial struct @base<K> {
 
 internal static K Key<K>(this @base<K> b) { return b.k.ΔCopy(); }
 
-internal partial interface faces_getter<T, E> /*dyn*/ {
+internal partial interface faces_getter<E> /*dyn*/ {
     E Get();
 }
 
@@ -33,18 +33,16 @@ internal partial interface faces_both<T, E> /*dyn*/ {
 }
 
 internal static partial slice<any> faces<T>(T t) {
-    ref var g = ref heap<faces_getter<T, nint>>(out var Ꮡg);
-
-    g = new one(3);
+    faces_getter<nint> g = new one(3);
     ref var b = ref heap<faces_both<T, nint>>(out var Ꮡb);
 
     b = new twoжfaces_both<T>(Ꮡ(new two<T>(4, t.ΔCopy())));
     var (n, v) = b.Both();
     fmt.Println(g.Get(), n, (v).OrTypedNilOf());
-    var (_, ok) = ((any)new one(5))._<faces_getter<T, nint>>(ᐧ);
-    var (_, bad) = ((any)new one(5))._<faces_getter<T, @string>>(ᐧ);
+    var (_, ok) = ((any)new one(5))._<faces_getter<nint>>(ᐧ);
+    var (_, bad) = ((any)new one(5))._<faces_getter<@string>>(ᐧ);
     fmt.Println(ok, bad);
-    return [Ꮡg, Ꮡb, slice<faces_getter<T, nint>>([g]), new map<@string, faces_both<T, nint>>{}];
+    return [Ꮡb, slice<faces_both<T, nint>>([b]), new map<@string, faces_both<T, nint>>{}];
 }
 
 internal partial struct embeds_inner<T> /*dyn*/ {
@@ -64,6 +62,41 @@ internal static any embeds<T>(T t) {
     fmt.Println(w.Key(), w.k, (w.@in.t.ΔCopy()).OrTypedNilOf(), w.arr.Clone(), w.n);
     return w.ΔClone();
 }
+
+partial interface keyed<K> {
+    K Key();
+}
+
+partial interface words {
+    @string Key();
+}
+
+internal partial struct closed_wrap<K> /*dyn*/ {
+    /*embed*/ internal @base<K> @base;
+    internal nint n;
+}
+
+internal static partial void closed<T>(T t) {
+    keyed<@string> k = new closed_wrap<@string>(new @base<@string>("closed"), 1);
+    words w = new closed_wrapᴠwords(new closed_wrap<@string>(new @base<@string>("words"), 2));
+    var (_, ok) = ((any)new closed_wrap<nint>())._<words>(ᐧ);
+    fmt.Println(k.Key(), w.Key(), k._<keyed<@string>, closed_wrap<@string>>().n, ok);
+}
+
+internal partial struct tagged_tag<T, K> /*dyn*/ {
+    /*embed*/ internal label label;
+    internal K k;
+}
+
+internal static fmt.Stringer tagged<T>(T t) {
+    return new tagged_tag<T, nint>(new label("tag"), 4);
+}
+
+partial struct label {
+    internal @string s;
+}
+
+internal static @string String(this label l) { return l.s; }
 
 internal static @string name<T>(T v) { return fmt.Sprintf("%T"u8, new pair<T, slice<T>>(a: v.ΔCopy())); }
 
@@ -167,6 +200,9 @@ internal static void forms() {
     }
     var (e1, e2) = (embeds<nint>(1), embeds(2.5D));
     fmt.Printf("%T %T %v %v\n"u8, e1, e2, e1, AreEqual(e1, e2));
+    closed<nint>(1);
+    var (t1, t2) = (tagged<nint>(1), tagged((@string)"s"));
+    fmt.Printf("%T %T %v %v\n"u8, t1, t2, t1, AreEqual(t1, t2));
     var (c1, c2) = (closures<nint>(1), closures((@string)"s"));
     fmt.Printf("%T %T %v\n"u8, c1, c2, AreEqual(c1, c2));
     fmt.Printf("%T %T\n"u8, two2<nint, bool>(), two2<bool, nint>());

@@ -38,11 +38,14 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
-[assembly: GoImplement(typeof(two<>), typeof(faces_both<T, nint>), Pointer = true)]
+[assembly: GoImplement(typeof(tagged_tag<,>), typeof(fmt_package.Stringer))]
+[assembly: GoImplement(typeof(two<>), typeof(faces_both<go.golib.GoTypeParameter0, nint>), Pointer = true)]
+[assembly: GoImplement<closed_wrap<@string>, keyed<@string>>]
+[assembly: GoImplement<closed_wrap<@string>, words>(Closed = true)]
 [assembly: GoImplement<declared_getter, declared_type>]
 [assembly: GoImplement<declared_type, declared_getter>]
 [assembly: GoImplement<one, declared_type>]
-[assembly: GoImplement<one, faces_getter<T, nint>>]
+[assembly: GoImplement<one, faces_getter<nint>>]
 [assembly: GoImplement<one, getters_getter>]
 // </InterfaceImplementations>
 
@@ -51,7 +54,7 @@ using static go.main_package;
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
-[assembly: GoFieldAccess(typeof(withOuter_box<>))]
+[assembly: GoFieldAccess(typeof(withOuter_box<,>))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -61,7 +64,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("forms.go", "forms.cs", "AAsU7tgACQSCpqKCgoKCggANBoIAABCCgqbkooKKgpT2ggAKDoIADQqChpaC5oLoggAKDIKChIKCgoKmgoKCgrSCgoKCgoKCgoI=", "53-61:1")]
+[assembly: GoPositionMap("forms.go", "forms.cs", "AAsU7tgACQSChqKCgoKCggANBoIAABCCggAPEIKKgoL4ggAGEpTkooKKgpT2ggAKDoIADQqChpaC5oLoggAKDIKChIKCgoKmgoKCgrSCgoKCgoKCgoKCgoI=", "82-90:1")]
 [assembly: GoPositionMap("main.go", "main.cs", "ABAmggAICIKMgoKCggAOBoKMgoKCgpCSggAKCoLogoSUpKTmgoSUpoLmgqiCgoKCgoKCgoKUgoKClA==", "49-49:1")]
 // </GoSourcePositionMaps>
 
@@ -81,29 +84,34 @@ public static partial class main_package
     [GoLocalName("getter")] internal partial interface declared_getter {}
     internal partial interface declared_type {}
     [GoLocalName("both", Enclosing = 1)] internal partial interface faces_both<T, E> {}
-    [GoLocalName("getter", Enclosing = 1)] internal partial interface faces_getter<T, E> {}
+    [GoLocalName("getter")] internal partial interface faces_getter<E> {}
     [GoLocalName("getter")] internal partial interface getters_getter {}
+    internal partial interface keyed<K> {}
     [GoLocalName("iface", Enclosing = 1)] internal partial interface kinds_iface<T, E> {}
+    internal partial interface words {}
     [GoValueClone("k")] internal partial struct @base<K> {}
-    [GoLocalName("loc", Number = 12)] internal partial struct after_loc {}
+    [GoLocalName("loc", Number = 14)] internal partial struct after_loc {}
     [GoLocalName("box", Enclosing = 1)] [GoValueClone("k")] internal partial struct boxOf_box<T, K> {}
-    [GoLocalName("box", Enclosing = 1, Number = 5)] [GoValueClone("k", "t")] internal partial struct closures_box<T, K> {}
+    [GoLocalName("wrap")] [GoValueClone("@base")] internal partial struct closed_wrap<K> {}
+    [GoLocalName("box", Enclosing = 1, Number = 7)] [GoValueClone("k", "t")] internal partial struct closures_box<T, K> {}
     [GoLocalName("inner")] [GoValueClone("t")] internal partial struct embeds_inner<T> {}
     [GoLocalName("wrap", Enclosing = 1)] [GoValueClone("@base", "@in", "arr")] internal partial struct embeds_wrap<T, K> {}
     [GoValueClone("h")] internal partial struct holder<H> {}
     [GoLocalName("dict", Enclosing = 1)] internal partial struct kinds_dict<T, K, V> {}
-    [GoLocalName("list", Enclosing = 1, Number = 17)] internal partial struct kinds_list<T, E> {}
+    [GoLocalName("list", Enclosing = 1, Number = 19)] internal partial struct kinds_list<T, E> {}
     [GoLocalName("num", Enclosing = 1)] internal partial struct kinds_num<T, E> {}
+    internal partial struct label {}
     [GoLocalName("box", Enclosing = 1)] [GoValueClone("k")] internal partial struct local_box<H, K> {}
     internal partial struct one {}
     [GoValueClone("a", "b")] internal partial struct pair<A, B> {}
-    [GoLocalName("loc", Number = 9)] internal partial struct plainLocals_loc {}
-    [GoLocalName("loc", Number = 11)] internal partial struct plainLocals_locᴛ1 {}
-    [GoLocalName("unused", Number = 10)] internal partial struct plainLocals_unused {}
+    [GoLocalName("loc", Number = 11)] internal partial struct plainLocals_loc {}
+    [GoLocalName("loc", Number = 13)] internal partial struct plainLocals_locᴛ1 {}
+    [GoLocalName("unused", Number = 12)] internal partial struct plainLocals_unused {}
     [GoLocalName("box")] [GoValueClone("k")] internal partial struct plain_box<K> {}
     [GoLocalName("box", Enclosing = 1)] [GoValueClone("k")] internal partial struct self_box<T, K> {}
-    [GoLocalName("gen", Enclosing = 1, Number = 8)] [GoValueClone("l")] internal partial struct shadow_gen<T, K> {}
-    [GoLocalName("loc", Number = 7)] [GoValueClone("t")] internal partial struct shadow_loc<T> {}
+    [GoLocalName("gen", Enclosing = 1, Number = 10)] [GoValueClone("l")] internal partial struct shadow_gen<T, K> {}
+    [GoLocalName("loc", Number = 9)] [GoValueClone("t")] internal partial struct shadow_loc<T> {}
+    [GoLocalName("tag", Enclosing = 1)] [GoValueClone("k")] internal partial struct tagged_tag<T, K> {}
     [GoLocalName("box", Enclosing = 2)] [GoValueClone("k", "v")] internal partial struct two2_box<A, B, K, V> {}
     [GoValueClone("t")] internal partial struct two<T> {}
     [GoLocalName("box", Enclosing = 1)] [GoValueClone("k", "t")] internal partial struct withOuter_box<T, K> {}

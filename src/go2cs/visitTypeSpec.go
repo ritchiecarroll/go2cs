@@ -718,9 +718,8 @@ func (v *Visitor) liftLocalTypeDecl(name string, identType types.Type) (liftedNa
 	// resolves through liftedTypeMap and must name a bound type (`localSlice_ts<T>` for `type ts []T`), while the
 	// declaration keeps the bare name and writes the parameters itself (liftedDeclTypeParams). A local type that
 	// references none of the enclosing parameters registers the bare name, exactly as before.
+	// A generic one registers its bare name too: each use writes the arguments (localGenericOuterParams).
 	if identType != nil {
-		//
-		// A generic one registers its bare name too: each use writes the arguments (localGenericOuterParams).
 		v.liftedTypeMap[identType] = name
 
 		if !declaresTypeParams(identType) {

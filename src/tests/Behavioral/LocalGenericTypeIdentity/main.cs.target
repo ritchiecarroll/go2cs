@@ -42,7 +42,7 @@ internal partial struct kinds_num<T, E> /*num:nint*/;
 [GoLocalName("fn", Enclosing = 1)] internal delegate T kinds_fn<T, E>(E _);
 
 internal partial interface kinds_iface<T, E> /*dyn*/ {
-    E Get();
+    (E, T) Get();
 }
 
 internal static slice<any> kinds<T>() {

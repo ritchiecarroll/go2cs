@@ -11,6 +11,7 @@ package main
 import (
 	"fmt"
 	"go/types"
+	"slices"
 	"sort"
 )
 
@@ -89,9 +90,15 @@ func liftCapturedTypeParams(t types.Type) []*types.TypeParam {
 
 				// `box[int]`, with box declared in the generic function, is a type of its own for each instantiation of
 				// the function as well (localGenericOuterParams).
-				if functionLocalNamed(typ) {
-					for _, typeParam := range localTypeEnclosingParams(typ.Origin()) {
+				if origin := typ.Origin(); functionLocalNamed(typ) && !listsMentionedParamsOnly(origin) {
+					for _, typeParam := range localTypeEnclosingParams(origin) {
 						walk(typeParam)
+					}
+				} else if functionLocalNamed(typ) {
+					walk(origin.Underlying())
+
+					for i := range origin.TypeParams().Len() {
+						delete(found, origin.TypeParams().At(i))
 					}
 				}
 			} else if functionLocalNamed(typ) {
@@ -146,7 +153,7 @@ func liftCapturedTypeParams(t types.Type) []*types.TypeParam {
 // without type parameters gets none. Nor does a pointer type (`type ptr *int`), whose declaration has no generic form
 // (genericNamedPointerRefusal.go): the uses alone took the arguments (CS0308). A local type with parameters of its own
 // gets them too (localGenericOuterParams), unless one of its own has the name of an enclosing one, which its C#
-// declaration could not list twice.
+// declaration could not list twice. Some generic ones list only those that they mention (listsMentionedParamsOnly).
 func localTypeEnclosingParams(named *types.Named) []*types.TypeParam {
 	if _, isPointer := named.Underlying().(*types.Pointer); isPointer {
 		return nil
@@ -170,6 +177,11 @@ func localTypeEnclosingParams(named *types.Named) []*types.TypeParam {
 
 	sort.Slice(params, func(i, j int) bool { return params[i].Index() < params[j].Index() })
 
+	if len(params) > 0 && listsMentionedParamsOnly(named.Origin()) {
+		mentioned := liftCapturedTypeParams(named.Origin().Underlying())
+		params = slices.DeleteFunc(params, func(param *types.TypeParam) bool { return !slices.Contains(mentioned, param) })
+	}
+
 	for i := range named.TypeParams().Len() {
 		for _, param := range params {
 			if param.Obj().Name() == named.TypeParams().At(i).Obj().Name() {
@@ -179,6 +191,33 @@ func localTypeEnclosingParams(named *types.Named) []*types.TypeParam {
 	}
 
 	return params
+}
+
+// listsMentionedParamsOnly reports whether a function-local type with parameters of its own lists, of the enclosing
+// function's, only those that it mentions, since its implement records may have to name an instantiation, `getter[int]`,
+// and a record can name no T of the function. An interface does: a type without parameters implements `getter[int]` of
+// `type getter[E any] interface{ Get() E }`. So does a type with a promoted method over its own parameters: of
+// `type wrap[K any] struct{ base[K] }`, with `func (b base[K]) Key() K`, only `wrap[string]` has the method
+// `Key() string`. Such a type that mentions none of the function's parameters is one C# type for every instantiation of
+// the function (KnownIssues.md).
+func listsMentionedParamsOnly(origin *types.Named) bool {
+	if origin.TypeParams().Len() == 0 {
+		return false
+	}
+
+	if isInterfaceType(origin) {
+		return true
+	}
+
+	methods := types.NewMethodSet(types.NewPointer(origin))
+
+	for i := range methods.Len() {
+		if mentionsTypeParam(methods.At(i).Type(), map[types.Type]bool{}) {
+			return true
+		}
+	}
+
+	return false
 }
 
 // localGenericOuterParams returns the names of the enclosing function's type parameters that a function-local type with

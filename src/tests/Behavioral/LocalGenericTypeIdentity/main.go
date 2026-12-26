@@ -40,7 +40,7 @@ func kinds[T any]() []any {
 	type dict[K comparable, V any] map[K]V
 	type num[E any] int
 	type fn[E any] func(E) T
-	type iface[E any] interface{ Get() E }
+	type iface[E any] interface{ Get() (E, T) }
 	l := list[int]{1, 2}
 	l = append(l, 3)
 	d := dict[string, T]{}

@@ -30,7 +30,7 @@ func faces[T any](t T) []any {
 	_, ok := any(one{5}).(getter[int])
 	_, bad := any(one{5}).(getter[string])
 	fmt.Println(ok, bad)
-	return []any{&g, &b, []getter[int]{g}, map[string]both[int]{}}
+	return []any{&b, []both[int]{b}, map[string]both[int]{}}
 }
 
 func embeds[T any](t T) any {
@@ -46,6 +46,35 @@ func embeds[T any](t T) any {
 	fmt.Println(w.Key(), w.k, w.in.t, w.arr, w.n)
 	return w
 }
+
+type keyed[K any] interface{ Key() K }
+
+type words interface{ Key() string }
+
+// closed: only one instantiation of the local type has the method that the interface asks for.
+func closed[T any](t T) {
+	type wrap[K any] struct {
+		base[K]
+		n int
+	}
+	var k keyed[string] = wrap[string]{base[string]{"closed"}, 1}
+	var w words = wrap[string]{base[string]{"words"}, 2}
+	_, ok := any(wrap[int]{}).(words)
+	fmt.Println(k.Key(), w.Key(), k.(wrap[string]).n, ok)
+}
+
+// tagged: the promoted method is the same for every instantiation.
+func tagged[T any](t T) fmt.Stringer {
+	type tag[K any] struct {
+		label
+		k K
+	}
+	return tag[int]{label{"tag"}, 4}
+}
+
+type label struct{ s string }
+
+func (l label) String() string { return l.s }
 
 func name[T any](v T) string { return fmt.Sprintf("%T", pair[T, []T]{a: v}) }
 
@@ -118,6 +147,9 @@ func forms() {
 	}
 	e1, e2 := embeds(1), embeds(2.5)
 	fmt.Printf("%T %T %v %v\n", e1, e2, e1, e1 == e2)
+	closed(1)
+	t1, t2 := tagged(1), tagged("s")
+	fmt.Printf("%T %T %v %v\n", t1, t2, t1, t1 == t2)
 	c1, c2 := closures(1), closures("s")
 	fmt.Printf("%T %T %v\n", c1, c2, c1 == c2)
 	fmt.Printf("%T %T\n", two2[int, bool](), two2[bool, int]())

@@ -357,7 +357,8 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 			// A FUNCTION-LOCAL type of a generic function lifts over the parameters it mentions (localTypeArgs), which
 			// Go spells nowhere: `wrap{…}` is `localWrapped_wrap<T>{…}`, as open as `gval[T]{…}`. Recorded closed, it
 			// wrote `GoImplement<localWrapped_wrap<T>, …>` with T unbound (CS0246).
-			if !targetIsOpenGeneric && len(v.localTypeArgs(named)) > 0 {
+			// So is `box[int]{…}` of a local type with parameters of its own, `f_box<T, nint>` (localGenericOuterParams).
+			if !targetIsOpenGeneric && (len(v.localTypeArgs(named)) > 0 || len(v.localGenericOuterParams(named)) > 0) {
 				targetIsOpenGeneric = true
 			}
 		}
@@ -700,7 +701,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 	//     definition record has no adapter shape to land in;
 	//   - an interface over T (`Seq[T]`): the adapter would need a mapping from the interface's type
 	//     parameters to the struct's, which this record does not carry.
-	if targetIsOpenGeneric && recordable && !productionPointerImplemented && !typeContainsTypeParams(interfaceType) && len(v.localTypeArgs(interfaceType)) == 0 {
+	if targetIsOpenGeneric && recordable && !productionPointerImplemented && !typeContainsTypeParams(interfaceType) && len(v.localTypeArgs(interfaceType)) == 0 && len(v.localGenericOuterParams(interfaceType)) == 0 {
 		if recordName, ok := v.openGenericImplementRecordName(targetType, targetTypeName); ok {
 			if pointerTarget {
 				recordName = PointerPrefix + "<" + recordName + ">"
@@ -3149,6 +3150,12 @@ func (v *Visitor) openInterfaceRecordName(targetType, interfaceType types.Type, 
 		return "", nil, false
 	}
 
+	if outer := v.localGenericOuterParams(iface); len(outer) > 0 {
+		name, ok := v.openLocalInterfaceRecordName(target, iface, outer)
+
+		return name, nil, ok
+	}
+
 	open, unforwardable := openProxyConstraint(target, iface)
 
 	if unforwardable != "" {
@@ -3172,6 +3179,52 @@ func (v *Visitor) openInterfaceRecordName(targetType, interfaceType types.Type, 
 	name := convertToCSTypeName(v.getFullyQualifiedTypeName(placed, false))
 
 	return strings.ReplaceAll(name, proxyTypeParameterStandIn, proxyTypeParameterPlaceholder), nil, true
+}
+
+// openLocalInterfaceRecordName is openInterfaceRecordName for a generic interface declared in a generic function, whose C#
+// arguments are the function's parameters that it mentions (outer) and then its own: `&two[T]{…}` as `both[int]`, with
+// `type both[E any] interface{ Both() (E, T) }`, is `GoImplement(typeof(two<>), typeof(f_both<GoTypeParameter0, nint>))`.
+// The conversion already stands over the type's definition when the type's arguments are parameters of the function, each
+// once; it reports false for any other target.
+func (v *Visitor) openLocalInterfaceRecordName(target, iface *types.Named, outer []string) (string, bool) {
+	// A local target lists parameters of the function ahead of its own as well, and a carrier has witnesses among them.
+	if len(v.localGenericOuterParams(target)) > 0 || shapeWitnessArity(target.Origin().Obj()) != 0 {
+		return "", false
+	}
+
+	mapping := make(map[*types.TypeParam]types.Type, target.TypeArgs().Len())
+	standIns := make(map[string]string, target.TypeArgs().Len())
+
+	for i := range target.TypeArgs().Len() {
+		param, ok := types.Unalias(target.TypeArgs().At(i)).(*types.TypeParam)
+
+		if !ok || mapping[param] != nil {
+			return "", false
+		}
+
+		standIn := fmt.Sprintf("%s%d", proxyTypeParameterStandIn, i)
+		standIns[param.Obj().Name()] = standIn
+		mapping[param] = types.NewNamed(types.NewTypeName(param.Obj().Pos(), nil, standIn, nil), types.NewStruct(nil, nil), nil)
+	}
+
+	placed, ok := substituteTypeParams(iface, mapping).(*types.Named)
+
+	if !ok || mentionsTypeParam(placed, map[types.Type]bool{}) || !placeholderMeetsConstraints(iface, map[types.Type]bool{}) {
+		return "", false
+	}
+
+	arguments := make([]string, len(outer))
+
+	for i, name := range outer {
+		if arguments[i] = standIns[name]; arguments[i] == "" {
+			return "", false
+		}
+	}
+
+	name := v.getFullyQualifiedTypeName(placed, false)
+	name = strings.Replace(name, "["+strings.Join(outer, ", "), "["+strings.Join(arguments, ", "), 1)
+
+	return strings.ReplaceAll(convertToCSTypeName(name), proxyTypeParameterStandIn, proxyTypeParameterPlaceholder), true
 }
 
 // placeholderMeetsConstraints reports whether every generic type t names asks nothing of an argument that mentions a type
@@ -3241,7 +3294,7 @@ func constraintHasTerms(constraint *types.Interface) bool {
 // interfaceOverTypeParams reports whether an interface's C# name takes a type parameter of the function being converted:
 // it mentions one, or it is declared in a generic function, whose lift takes the function's own (localTypeArgs).
 func (v *Visitor) interfaceOverTypeParams(t types.Type) bool {
-	return mentionsTypeParam(t, map[types.Type]bool{}) || len(v.localTypeArgs(t)) > 0
+	return mentionsTypeParam(t, map[types.Type]bool{}) || len(v.localTypeArgs(t)) > 0 || len(v.localGenericOuterParams(t)) > 0
 }
 
 // recordGenericInterfaceImplementation records a generic type's definition as implementing a generic interface's
