@@ -166,3 +166,39 @@ an arm would test libc rather than this code.
 
 **The darwin flavour is the same rule** (C2's increment 9), with darwin's 18/21/22 and the same
 CLR-free boundary and residual, so the two read as one rule.
+
+## Amendment, 2026-12-26 (P1): every signal, inherited ignores, and what a child inherits
+
+**What was measured.** One program sends itself each signal from 1 to 64 in six states (nothing called; `Notify`; `Notify` of
+all; `Notify` then `Stop`; `Ignore`; `Ignore` then `Notify`), and a second one is started by a shell that ignores a signal
+(`trap '' N; exec prog`), each beside Go 1.26.12 on linux/amd64. Three things differed.
+
+1. **The mapped set was too small.** SIGALRM, SIGSTKFLT, SIGURG, SIGXCPU, SIGXFSZ, SIGVTALRM, SIGIO, SIGPWR, SIGSYS and the
+   real-time signals from 35 on were in no list. `Notify` of one was never answered, and most of them ended the process, where Go's
+   handler drops the signal or, for SIGSTKFLT and SIGSYS, prints the goroutines and exits with status 2. The positive cast serves
+   them like SIGUSR1. They are registered at start-up with the others.
+2. **An inherited ignore is kept for SIGHUP and SIGINT alone** (`sigInstallGoHandler`). The bridge kept it for every signal and
+   answered true from `signal.Ignored`. Now a program started with SIGQUIT ignored, as a script's `&` starts one, prints its goroutines on
+   `kill -QUIT`, and one started with SIGTERM ignored dies by SIGTERM. .NET puts back the disposition it found when a handler does not
+   cancel a signal, and that is SIG_IGN there, so the handler ends the process with `dieFromSignal` itself.
+3. **A child inherits what a Go parent ignores**, no more and no less: the residual of the Q64 amendment above, closed.
+   `signal_heldIgnored` answers, for each signal, whether a Go process in this state holds it at SIG_IGN; `syscall.childSignals` compares
+   that with the kernel's own answer. A signal ignored here and not in Go goes to its default through `POSIX_SPAWN_SETSIGDEF`.
+   `posix_spawn` cannot do the reverse, so a child that must start with a signal ignored takes the list of system calls of
+   [DESIGN-linux-clone-stepper.md](DESIGN-linux-clone-stepper.md), as does every child of a program under `nohup`.
+
+**SIGPIPE.** `Notify(SIGPIPE)` had nothing to deliver, because the CLR ignores the signal and .NET installs no handler over that. The
+loan `sigenable` makes for the start-up three (`armSignal`) now serves it too: the signal arrives for a write to any broken pipe
+or connection, and the write still answers EPIPE.
+
+**SIGCHLD** joins the class whose `Ignore` is the kernel's: under SIG_IGN the kernel reaps the children, and `cmd.Wait` answers `waitid: no
+child processes`, as in Go.
+
+**SIGABRT**, as systemd's watchdog sends it, was swallowed: the CLR's handler takes the signal for its own abort, sets the default
+and returns, so the first one did nothing and the second one ended the process. .NET's handler notes the signal before it calls the
+CLR's, so a registration sees it, and the handler is put back after each one. An abort of the CLR's own sets the default first and
+never gets there.
+
+**What is left.** SIGILL, SIGTRAP, SIGBUS, SIGFPE and SIGSEGV stay the CLR's, for the faults of its own code: the first one sent from outside
+is lost, or ends the process as an abort (SIGTRAP). The darwin bridge is unchanged and still
+has the first three differences.

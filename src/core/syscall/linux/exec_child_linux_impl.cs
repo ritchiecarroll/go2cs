@@ -751,21 +751,54 @@ private static unsafe void childCalls(childPlan child, IntPtr argv0, IntPtr argv
     child.Call(SYS_EXECVE, (uintptr)argv0, (uintptr)argv, (uintptr)envv);
 }
 
-// resetChildSignals is runtime_AfterForkInChild: the handlers of the parent go back to their default before any signal can
-// arrive, and the mask is empty, as posixSpawnForkExec leaves it. SIGPIPE is at SIG_IGN in every CLR process, whose child
-// starts with the default unless the program ignores it (exec_unix.cs says why).
-private static unsafe void resetChildSignals(childPlan child) {
-    const int NSIG = 64;
+// childSignals compares this process's signals with those of a Go process in the same state. exec resets a caught signal to its
+// default and keeps an ignored one, so a child inherits exactly the signals its parent ignores, and this process's differ from
+// Go's both ways: the CLR ignores SIGPIPE, and a signal that the program ignores may have a handler here that drops it.
+// It answers three sets, a signal's bit being its number less one: caught here; ignored here where Go's child starts with the
+// default; and ignored by Go but not here.
+internal static unsafe (uint64 caught, uint64 onlyIgnoredHere, uint64 ignoredByGo) childSignals() {
     // The kernel's sigaction begins with the handler; no processor's is longer.
-    byte* action = child.Buffer(64);
-    byte* standard = child.Buffer(64);
+    long* action = stackalloc long[8];
+    uint64 caught = 0, onlyIgnoredHere = 0, ignoredByGo = 0;
 
-    for (int sig = 1; sig <= NSIG; sig++) {
+    for (int sig = 1; sig <= 64; sig++) {
+        // libc keeps 32 and 33 for its threads. SIG_DFL is 0 and SIG_IGN is 1; SIGKILL and SIGSTOP have neither.
         var (_, _, err) = RawSyscall6(SYS_RT_SIGACTION, (uintptr)sig, 0, (uintptr)action, sizeof(long), 0, 0);
-        long handler = *(long*)action;
+        bool ignored = action[0] == 1;
+        bool held = Δruntime.signal_heldIgnored((uint32)sig);
+        uint64 bit = 1UL << (sig - 1);
 
-        // SIG_DFL is 0 and SIG_IGN is 1; SIGKILL and SIGSTOP have neither.
-        if (err == 0 && (handler > 1 || handler < 0 || (sig == (int)(nint)SIGPIPE && handler == 1 && !Δruntime.signal_ignored((uint32)sig)))) {
+        if (err != 0) {
+            continue;
+        }
+        if (action[0] != 0 && !ignored) {
+            caught |= bit;
+        }
+        if (ignored && !held && sig is not (32 or 33)) {
+            onlyIgnoredHere |= bit;
+        }
+        if (held && !ignored) {
+            ignoredByGo |= bit;
+        }
+    }
+
+    return (caught, onlyIgnoredHere, ignoredByGo);
+}
+
+// resetChildSignals is runtime_AfterForkInChild: the handlers of the parent go back to their default before any signal can
+// arrive, and the mask is empty, as posixSpawnForkExec leaves it.
+private static unsafe void resetChildSignals(childPlan child) {
+    var (caught, onlyIgnoredHere, ignoredByGo) = childSignals();
+    byte* standard = child.Buffer(64);
+    byte* ignore = child.Buffer(64);
+    *(long*)ignore = 1; // SIG_IGN
+
+    for (int sig = 1; sig <= 64; sig++) {
+        uint64 bit = 1UL << (sig - 1);
+
+        if ((ignoredByGo & bit) != 0) {
+            child.Call(SYS_RT_SIGACTION, (uintptr)sig, (uintptr)ignore, 0, sizeof(long));
+        } else if (((caught | onlyIgnoredHere) & bit) != 0) {
             child.Call(SYS_RT_SIGACTION, (uintptr)sig, (uintptr)standard, 0, sizeof(long));
         }
     }

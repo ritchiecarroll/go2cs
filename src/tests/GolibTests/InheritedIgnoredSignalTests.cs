@@ -83,7 +83,7 @@ public class InheritedIgnoredSignalTests
         string mode = Environment.GetEnvironmentVariable(ModeVariable)!;
 
         EnsureRuntimeInitialized();
-        Record(record, $"inherited_ignored={runtime.signal_ignored(sig)}");
+        Record(record, $"inherited_ignored={runtime.GoInheritedIgnoredProbe(sig)}");
 
         uint received = 0;
         using ManualResetEventSlim got = new();
@@ -239,6 +239,20 @@ public class InheritedIgnoredSignalTests
         Assert.AreEqual(SIGQUIT.ToString(), child.Get("delivered"),
             $"SIGQUIT is in .NET's start-up three; Notify must deliver it over an inherited SIG_IGN (exit {child.ExitCode}):\n{child.Output}");
         Assert.AreEqual("1", child.Get("survived"), "the child must survive a SIGQUIT it Notified for");
+    }
+
+    [TestMethod]
+    public void SigquitInheritedIgnoredWithoutNotifyEndsTheProgram()
+    {
+        SkipOffUnix();
+        if (Darwin)
+            Assert.Inconclusive("the darwin bridge keeps an inherited SIG_IGN on SIGQUIT until Notify; Known issues says so");
+
+        ChildResult child = RunChild(SIGQUIT, "QUIT", ignore: true, mode: "ignore");
+        AssertPrecondition(child, inheritedIgnored: true, "SIGQUIT no-notify");
+
+        Assert.AreEqual("(absent)", child.Get("survived"),
+            $"Go keeps an inherited SIG_IGN on SIGHUP and SIGINT only: SIGQUIT prints the goroutines and ends the program (exit {child.ExitCode}):\n{child.Output}");
     }
 
     [TestMethod]

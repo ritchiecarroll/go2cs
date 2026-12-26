@@ -62,6 +62,10 @@ using go;
 // _SigPanic/_SigThrow world), SIGPIPE (registers but does not deliver — .NET handles EPIPE
 // internally; probe-measured timeout), SIGPROF (sigenable's own guard), the real-time range, and
 // SIGKILL/SIGSTOP (uncatchable everywhere). Tests needing those stay the rt_sigaction disclosure.
+// 2026-12-26: the set was wider than that. SIGALRM, SIGSTKFLT, SIGURG, SIGXCPU, SIGXFSZ, SIGVTALRM, SIGIO, SIGPWR, SIGSYS and
+// the real-time signals from 35 on were in no list: a Notify of one was never answered, and the signal ended the process,
+// which Go's handler does not let it. The cast serves them all, and SIGPIPE takes the handler on loan (armSignal). What is
+// left: SIGILL, SIGTRAP, SIGBUS, SIGFPE and SIGSEGV, which the CLR holds for the faults of its own code.
 //
 // PLACEMENT. The three names are registered goosLinux in manualConversionFuncs (manualTypeOperations.go),
 // so a Linux -stdlib emission drops the auto bodies to placeholders and this file supplies them; the
@@ -74,8 +78,8 @@ using go;
 // the kernel's tty layer and an exec'd child consult the DISPOSITION, which a PosixSignalRegistration
 // does not carry. Without it a background-pgrp host under a controlling tty was STOPPED by SIGTTOU at
 // syscall.TestForeground's restore ioctl -- the mute class in a T-state costume: no handler, no
-// deadline, no results file. The CLR-owned signals keep the swallow model; the residual that leaves
-// (a child inheriting SIG_DFL for an Ignore'd CLR-owned signal) is stated at sigignore's else branch.
+// deadline, no results file. The CLR-owned signals keep the swallow model; a child still inherits an Ignore of one
+// (signal_heldIgnored).
 [module: GoManualConversion]
 
 #pragma warning disable CA1416 // PosixSignal.SIGCHLD/SIGCONT/SIGWINCH are unsupported on windows; this file compiles only into the linux flavour
@@ -120,14 +124,33 @@ partial class runtime_package
     // nohup/2 shape. sig.ignored cannot carry this fact through a Notify (signal_enable clears the
     // bit, correctly), so the handler's die decision consults the snapshot instead of re-dying on a
     // signal the process was born ignoring.
-    private static uint s_inheritedIgnoredMask;
+    private static ulong s_inheritedIgnoredMask;
+
+    // The signals a Notify caught last: set by sigenable, cleared by sigignore, and by sigdisable for a signal whose
+    // inherited SIG_IGN it restores. handlingSig cannot say this: sigdisable clears it here for every signal.
+    private static ulong s_notifiedMask;
+
+    // Go respects an inherited SIG_IGN for SIGHUP and SIGINT alone (sigInstallGoHandler): it installs its handler over
+    // that of any other signal at start-up, so a program started with SIGTERM ignored still dies by SIGTERM.
+    private static bool sigKeepsInheritedIgnore(uint32 sig) => sig is 1 or 2 && ((s_inheritedIgnoredMask >> (int)sig) & 1) != 0;
+
+    // The signals with _SigDefault in Go's table (SIGCONT, SIGTSTP, SIGTTIN, SIGTTOU), whose disposition initsig leaves as
+    // it is until a Notify.
+    private static bool sigUntouchedAtStartup(uint32 sig) => sig is 18 or 20 or 21 or 22;
+
+    // signal_heldIgnored reports whether a Go process in this state holds sig at SIG_IGN: exec keeps that disposition and
+    // resets every other one, so syscall gives a child exactly these. The bridge's own kernel disposition does not answer
+    // it: it swallows an ignored SIGHUP in a handler, and .NET ignores SIGPIPE.
+    public static bool signal_heldIgnored(uint32 sig) =>
+        signal_ignored(sig) ||
+        ((s_notifiedMask >> (int)sig) & 1) == 0 && ((s_inheritedIgnoredMask >> (int)sig) & 1) != 0 && (sigKeepsInheritedIgnore(sig) || sigUntouchedAtStartup(sig));
 
     // The signals this bridge itself set to the kernel SIG_IGN in sigignore (the CLR-FREE class
     // below). Consulted by installPosixSignal, which clears the disposition back to SIG_DFL before
     // .NET Creates a handler -- Create is a no-op over a live SIG_IGN -- so a Notify AFTER an Ignore
     // reinstalls delivery, as Go's does. Distinct from s_inheritedIgnoredMask, whose bits feed the
     // handler's die decision and are never cleared.
-    private static uint s_bridgeIgnoredMask;
+    private static ulong s_bridgeIgnoredMask;
 
     // .NET's START-UP THREE, and the handler the bridge borrows for them (2026-11-08).
     //
@@ -152,12 +175,14 @@ partial class runtime_package
     //   - sigdisable on an armed SIGINT puts the kernel SIG_IGN back: Go's sigdisable restores fwdSig for a
     //     signal it would not otherwise handle (sigInstallGoHandler is false only for SIGHUP and SIGINT).
     // A managed handler of our own is not an option: it would run managed code in signal context.
+    //
+    // 2026-12-26: the same loan serves every signal whose Create installed nothing, which the kernel's own disposition says
+    // (armSignal): SIGPIPE, which .NET sets to SIG_IGN at its start and then leaves alone, and SIGQUIT at start-up, which Go
+    // catches whatever the process inherited. A Go program that calls Notify(SIGPIPE) receives one for a write to any broken
+    // pipe or connection, and the write still answers EPIPE; with .NET's handler in place of its SIG_IGN, so does this one.
     private static bool sigNetDecidesAtStartup(uint32 sig) => sig == 2 || sig == 3 || sig == 18;
 
-    // The start-up signals sigenable has armed with the borrowed handler. Under s_sigPosixLock.
-    private static uint s_armedMask;
-
-    // Why the last arm was refused, or null. Read by GoSignalHandlerDonorProbe; never silent (see armStartupSignal).
+    // Why the last arm was refused, or null. Read by GoSignalHandlerDonorProbe; never silent (see armSignal).
     private static string? s_armRefusal;
 
     // The donors: signals the bridge registers eagerly that NEITHER the CLR's PAL owns (it may own SIGTERM, and
@@ -165,7 +190,7 @@ partial class runtime_package
     // Create is System.Native's SignalHandler, installed by InstallSignalHandler with SA_SIGINFO. Two must agree
     // before anything is installed, so a donor that was ignored, displaced or re-pointed refuses instead of
     // lending the wrong handler.
-    private static readonly int[] s_signalHandlerDonors = { 12, 28, 1 };   // SIGUSR2, SIGWINCH, SIGHUP
+    private static readonly int[] s_signalHandlerDonors = { 12, 28, 1, 24, 30 };   // SIGUSR2, SIGWINCH, SIGHUP, SIGXCPU, SIGPWR
 
     // glibc's linux-x64 struct sigaction: sa_handler at 0, sa_mask (128 bytes) at 8, sa_flags at 136,
     // sa_restorer at 144. SA_SIGINFO is 4.
@@ -235,13 +260,27 @@ partial class runtime_package
         }
     }
 
-    // armStartupSignal (under s_sigPosixLock) installs .NET's SignalHandler on a start-up signal that was born
-    // ignored, once. A refusal leaves the inherited SIG_IGN in place -- the signal is not delivered, but nothing
-    // dies of it -- and is NEVER silent: one stderr line names the signal and the donors' readings.
-    private static void armStartupSignal(uint32 sig)
+    // sigDisposition reads the kernel's handler of sig: SIG_DFL, SIG_IGN_HANDLER, or an address.
+    private static IntPtr sigDisposition(uint32 sig)
     {
-        uint bit = 1u << (int)sig;
-        if (!sigNetDecidesAtStartup(sig) || ((s_inheritedIgnoredMask >> (int)sig) & 1) == 0 || (s_armedMask & bit) != 0)
+        IntPtr old = Marshal.AllocHGlobal(SigactionBytes);
+        try
+        {
+            return sys_sigaction_read((int)sig, IntPtr.Zero, old) == 0 ? Marshal.ReadIntPtr(old) : SIG_DFL;
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(old);
+        }
+    }
+
+    // armSignal (under s_sigPosixLock) installs .NET's SignalHandler on a registered signal that .NET left without one.
+    // A refusal leaves the disposition as it is and is NEVER silent: one stderr line names the signal and the donors'
+    // readings.
+    private static void armSignal(uint32 sig)
+    {
+        IntPtr handler = sigDisposition(sig);
+        if (handler != SIG_DFL && handler != SIG_IGN_HANDLER)
             return;
 
         IntPtr donor = Marshal.AllocHGlobal(SigactionBytes);
@@ -250,18 +289,17 @@ partial class runtime_package
             if (!readAgreeingDonor(donor, out string detail))
             {
                 s_armRefusal = "signal " + sig + ": " + detail;
-                Console.Error.WriteLine("[go2cs] signal bridge: signal " + sig + " was inherited ignored and .NET installs no handler for it after start-up; Notify cannot deliver it (" + detail + ")");
+                Console.Error.WriteLine("[go2cs] signal bridge: signal " + sig + " is ignored and .NET installs no handler for it after start-up; Notify cannot deliver it (" + detail + ")");
                 return;
             }
 
             if (sys_sigaction_install((int)sig, donor, IntPtr.Zero) != 0)
             {
                 s_armRefusal = "signal " + sig + ": sigaction install failed";
-                Console.Error.WriteLine("[go2cs] signal bridge: signal " + sig + " was inherited ignored and installing .NET's handler for it failed; Notify cannot deliver it");
+                Console.Error.WriteLine("[go2cs] signal bridge: signal " + sig + " is ignored and installing .NET's handler for it failed; Notify cannot deliver it");
                 return;
             }
 
-            s_armedMask |= bit;
             s_armRefusal = null;
         }
         finally
@@ -269,6 +307,9 @@ partial class runtime_package
             Marshal.FreeHGlobal(donor);
         }
     }
+
+    // TEST SEAM: whether this process started with sig ignored. signal_ignored says so for SIGHUP and SIGINT alone, as in Go.
+    public static bool GoInheritedIgnoredProbe(uint32 sig) => ((s_inheritedIgnoredMask >> (int)sig) & 1) != 0;
 
     // TEST SEAM (GolibTests is outside runtime's InternalsVisibleTo grant): the donors' agreement on THIS
     // runtime, so a servicing change that moves or splits System.Native's SignalHandler reds a test rather than
@@ -310,6 +351,10 @@ partial class runtime_package
             case 21: return (PosixSignal)21;  // SIGTTIN, raw platform number
             case 22: return (PosixSignal)22;  // SIGTTOU, raw platform number
             case 28: return PosixSignal.SIGWINCH;
+
+            // By number: SIGABRT, SIGPIPE, SIGALRM, SIGSTKFLT, SIGURG, SIGXCPU, SIGXFSZ, SIGVTALRM, SIGIO, SIGPWR, SIGSYS, and the
+            // real-time signals after 34, which is .NET's own.
+            case 6 or 13 or 14 or 16 or (>= 23 and <= 26) or (>= 29 and <= 31) or (>= 35 and <= 64): return (PosixSignal)(int)sig;
             default: return null;
         }
     }
@@ -341,13 +386,13 @@ partial class runtime_package
     // precisely what os/exec's TestWaitInterrupt/SIGQUIT asserts (ps.Exited(), ExitCode() == 2,
     // and stderr containing a blank line followed by "goroutine ").
     //
-    // Scoped to SIGQUIT ALONE. Go's _SigThrow set also carries the synchronous faults
-    // (SIGILL/SIGABRT/SIGFPE/SIGSEGV/SIGBUS); those stay OUT because the CLR owns them, they are
+    // Scoped to SIGQUIT, SIGABRT, SIGSTKFLT and SIGSYS. Go's _SigThrow set also carries the synchronous faults
+    // (SIGILL/SIGFPE/SIGSEGV/SIGBUS); those stay OUT because the CLR owns them, they are
     // the residual this file's header already declares, and a PosixSignalRegistration cannot take
     // them from it. SIGQUIT is the member a program actually receives asynchronously.
     private static bool sigThrowsByDefault(uint32 sig)
     {
-        return (int)sig == 3;
+        return sig is 3 or 6 or 16 or 31;
     }
 
     // The report Go writes before exiting on an unwanted _SigThrow, in the TRUTHFUL HALF the
@@ -375,7 +420,7 @@ partial class runtime_package
             StringBuilder report = new();
 
             // Go's own text for this signal, then the BLANK line its traceback follows.
-            report.Append("SIGQUIT: quit\n\n");
+            report.Append(sigtable[(nint)sig].name.ToString()).Append("\n\n");
             report.Append("goroutine (signal handler) [running]:\n");
             appendGoFrames(report, new StackTrace(fNeedFileInfo: true));
 
@@ -429,16 +474,20 @@ partial class runtime_package
             return;
         }
         uint32 s = sig;
-        if ((((s_inheritedIgnoredMask | s_bridgeIgnoredMask) >> (int)sig) & 1) != 0 && !sigNetDecidesAtStartup(sig))
+        if ((((s_inheritedIgnoredMask | s_bridgeIgnoredMask) >> (int)sig) & 1) != 0 && !sigNetDecidesAtStartup(sig) && sig != _SIGPIPE)
         {
             sys_signal((int)sig, SIG_DFL);
         }
 
         // No longer ignored once a delivery handler exists. Only the BRIDGE bit is cleared: the
         // inherited bit is what the handler's die decision consults and must survive.
-        s_bridgeIgnoredMask &= ~(1u << (int)sig);
+        s_bridgeIgnoredMask &= ~(1UL << (int)sig);
         s_sigPosixRegs[key] = PosixSignalRegistration.Create(ps, ctx =>
         {
+            if (s == 6)
+            {
+                rearmAbort();
+            }
             if (sigsend(s))
             {
                 ctx.Cancel = true;      // wanted: delivered to the os/signal queue
@@ -447,7 +496,7 @@ partial class runtime_package
             {
                 ctx.Cancel = true;      // user- or inherited-ignored: swallow
             }
-            else if (sigThrowsByDefault(s) && ((s_inheritedIgnoredMask >> (int)s) & 1) == 0)
+            else if (sigThrowsByDefault(s))
             {
                 // Unwanted _SigThrow: Go does NOT die by this signal -- it reports and
                 // exits 2. Cancel=true because THIS process owns the death; letting the
@@ -456,9 +505,12 @@ partial class runtime_package
                 ctx.Cancel = true;
                 throwFromSignal(s);
             }
-            else if (sigDiesByDefault(s) && ((s_inheritedIgnoredMask >> (int)s) & 1) == 0)
+            else if (sigDiesByDefault(s) && !sigKeepsInheritedIgnore(s))
             {
-                ctx.Cancel = false;     // unwanted _SigKill: die by the signal, like Go
+                // Unwanted _SigKill: die by the signal, like Go. Not ctx.Cancel = false: .NET would put back the
+                // disposition it found, which is SIG_IGN for a SIGTERM that the process started with ignored.
+                ctx.Cancel = true;
+                dieFromSignal(s);
             }
             else
             {
@@ -467,6 +519,18 @@ partial class runtime_package
                 ctx.Cancel = true;
             }
         });
+    }
+
+    // SIGABRT sent from outside, as systemd's watchdog sends it. .NET's handler calls the CLR's own after noting the signal, and
+    // that one sets SIG_DFL and returns, taking the signal for its own abort: without this the next would end the process.
+    // An abort of the CLR's never gets here: it sets SIG_DFL first.
+    private static void rearmAbort()
+    {
+        lock (s_sigPosixLock)
+        {
+            if (((s_bridgeIgnoredMask >> 6) & 1) == 0)
+                armSignal(6);
+        }
     }
 
     // Seeds runtime.sig.ignored with the dispositions this process INHERITED, the way Go's initsig
@@ -483,11 +547,11 @@ partial class runtime_package
         IntPtr old = Marshal.AllocHGlobal(160);
         try
         {
-            // The classic asynchronous range. 9/19 are SIGKILL/SIGSTOP (their dispositions cannot
-            // differ from default); 32/33 are NPTL-reserved and not observable signals.
-            for (int signum = 1; signum <= 31; signum++)
+            // 9/19 are SIGKILL/SIGSTOP (their dispositions cannot differ from default); 32/33 are
+            // NPTL-reserved and not observable signals; 34 is the CLR's own.
+            for (int signum = 1; signum <= 64; signum++)
             {
-                if (signum == 9 || signum == 19)
+                if (signum is 9 or 19 or 32 or 33 or 34)
                     continue;
 
                 // SIGPIPE (13) is never seeded, for two reasons that agree. Go's own initsig seeds only
@@ -505,8 +569,15 @@ partial class runtime_package
 
                 if (Marshal.ReadIntPtr(old) == SIG_IGN_HANDLER)
                 {
-                    sigInitIgnored((uint32)signum);
-                    s_inheritedIgnoredMask |= 1u << signum;
+                    s_inheritedIgnoredMask |= 1UL << signum;
+
+                    if (sigKeepsInheritedIgnore((uint32)signum))
+                        sigInitIgnored((uint32)signum);
+
+                    // Go's handler ends the ignore of SIGCHLD, under which the kernel reaps every child and a wait
+                    // finds none. The bridge has no handler for it (below); its default lets a wait find the child.
+                    if (signum == 17)
+                        sys_signal(signum, SIG_DFL);
                 }
             }
         }
@@ -534,14 +605,22 @@ partial class runtime_package
             // still installs on demand through sigenable (os/exec's TestSIGCHLD is the measured
             // consumer). The suspected runtime-internal dispatch/reap race is noted for
             // upstream; the bridge simply declines to enter it for a signal that gains nothing.
-            foreach (uint32 sig in new uint32[] { 1, 2, 3, 10, 12, 15, 18, 28 })
+            // SIGURG (23) is absent for the same reason, SIGPIPE (13) because the CLR's own SIG_IGN swallows it, and
+            // the job-control three (20 to 22) because Go too leaves them alone until a Notify (sigUntouchedAtStartup).
+            // The kernel's default for the others is to end the process, which Go's handler does not.
+            foreach (uint32 sig in new uint32[] { 1, 2, 3, 6, 10, 12, 14, 15, 16, 18, 24, 25, 26, 28, 29, 30, 31 })
             {
-                PosixSignal? ps = MapPosixSignal(sig);
-                if (ps is not null)
-                {
-                    installPosixSignal(sig, ps.Value);
-                }
+                installPosixSignal(sig, MapPosixSignal(sig)!.Value);
             }
+
+            for (uint32 sig = 35; sig <= 64; sig++)
+            {
+                installPosixSignal(sig, MapPosixSignal(sig)!.Value);
+            }
+
+            // Go catches SIGQUIT whatever it inherited: `kill -QUIT` on a program a script started with `&` prints the
+            // goroutines. .NET installed nothing (sigNetDecidesAtStartup).
+            armSignal(3);
         }
     }
 
@@ -572,10 +651,11 @@ partial class runtime_package
             lock (s_sigPosixLock)
             {
                 atomic.Cas(ᏑhandlingSig.at<uint32>((nint)(sig)), 0, 1);
+                s_notifiedMask |= 1UL << (int)sig;
                 installPosixSignal(sig, ps.Value);
-                // Go's Notify installs over an inherited SIG_IGN; for .NET's start-up three only the
-                // borrowed handler can (see sigNetDecidesAtStartup). A no-op for every other signal.
-                armStartupSignal(sig);
+                // Go's Notify installs over an inherited SIG_IGN; for .NET's start-up three, and over its own
+                // SIG_IGN on SIGPIPE, only the borrowed handler can (see sigNetDecidesAtStartup).
+                armSignal(sig);
             }
         }
     }
@@ -608,11 +688,14 @@ partial class runtime_package
                 // inherited SIG_IGN on SIGHUP or SIGINT. SIGHUP's swallow already reads as that ignore
                 // (the handler consults the inherited bit); an ARMED SIGINT gets its kernel SIG_IGN back,
                 // and the next Notify re-arms it. SIGQUIT and SIGCONT keep the handler, as Go keeps its own.
-                uint bit = 1u << (int)sig;
-                if (sig == 2 && (s_armedMask & bit) != 0)
+                if (sigKeepsInheritedIgnore(sig))
                 {
-                    sys_signal((int)sig, SIG_IGN_HANDLER);
-                    s_armedMask &= ~bit;
+                    s_notifiedMask &= ~(1UL << (int)sig);
+
+                    if (sig == 2)
+                    {
+                        sys_signal((int)sig, SIG_IGN_HANDLER);
+                    }
                 }
             }
         }
@@ -640,6 +723,7 @@ partial class runtime_package
             lock (s_sigPosixLock)
             {
                 atomic.Store(ᏑhandlingSig.at<uint32>((nint)(sig)), 0);
+                s_notifiedMask &= ~(1UL << (int)sig);
 
                 if (sigIgnoreInstallsKernelDisposition(sig))
                 {
@@ -660,12 +744,12 @@ partial class runtime_package
                     }
 
                     sys_signal((int)sig, SIG_IGN_HANDLER);
-                    s_bridgeIgnoredMask |= 1u << (int)sig;
+                    s_bridgeIgnoredMask |= 1UL << (int)sig;
                 }
                 else
                 {
                     // TWO POPULATIONS REACH THIS BRANCH and only one is CLR-owned. Where the CLR really
-                    // does hold the signal -- SIGCHLD (reaping), SIGINT/SIGCONT/SIGWINCH (console) -- the
+                    // does hold the signal -- SIGINT/SIGCONT/SIGWINCH (console), SIGTERM -- the
                     // kernel SIG_IGN would clobber a live CLR handler, so the swallow model is kept: it is
                     // the DELIVERY observable os/signal's own suite asserts. SIGHUP ALSO LANDS HERE AND IS
                     // NOT CLR-OWNED -- its SigCgt bit is clear before any Console use, after Console init
@@ -682,9 +766,7 @@ partial class runtime_package
                     // BOTH mask bits at once (s_inheritedIgnoredMask under nohup, s_bridgeIgnoredMask after
                     // an explicit Ignore). installPosixSignal ORs them and clears only the bridge bit, which
                     // is what keeps TestNohup's nohup/2 survival path intact.
-                    // RESIDUAL, unchanged and stated rather than left implicit: a child of this process
-                    // inherits SIG_DFL, not SIG_IGN, for a signal handled here after an Ignore. No banked
-                    // test exercises it.
+                    // What exec would lose this way, a child's SIG_IGN, syscall gives it: signal_heldIgnored.
                     PosixSignal? ps = MapPosixSignal(sig);
                     if (ps is not null)
                     {
@@ -696,15 +778,16 @@ partial class runtime_package
     }
 
     // The signals whose Ignore installs the KERNEL SIG_IGN rather than the swallow-in-handler model:
-    // the user signals a child reads back across exec (SIGUSR1 10, SIGUSR2 12) and the job-control
-    // trio the tty layer consults at tcsetpgrp (SIGTSTP 20, SIGTTIN 21, SIGTTOU 22). Every one is
-    // CLR-FREE -- the CLR installs no handler of its own on them -- so SIG_IGN cannot clobber a live
-    // CLR install, unlike SIGCHLD (reaping) or SIGINT/SIGCONT/SIGWINCH (console). Go's Ignore is
+    // the user signals a child reads back across exec (SIGUSR1 10, SIGUSR2 12), the job-control
+    // trio the tty layer consults at tcsetpgrp (SIGTSTP 20, SIGTTIN 21, SIGTTOU 22), SIGCHLD (17), under whose
+    // SIG_IGN the kernel reaps every child and a wait answers ECHILD, and the signals the CLR has no use for.
+    // The CLR installs no handler of its own on them at its start, so SIG_IGN cannot clobber a live
+    // CLR install, unlike SIGINT/SIGCONT/SIGWINCH (console). Go's Ignore is
     // SIG_IGN for EVERY _SigNotify signal; the bridge narrows the kernel-disposition install to the
     // class it can serve without taking a signal away from the CLR, and states the residual for the
     // rest at sigignore's else branch.
     private static bool sigIgnoreInstallsKernelDisposition(uint32 sig)
-        => sig == 10 || sig == 12 || sig == 20 || sig == 21 || sig == 22;
+        => MapPosixSignal(sig) is not null && !(sig is 1 or 2 or 3 or 15 or 18 or 28);
 
     // The syscall numbers for Go's own raise (tgkill on the calling thread) and exit (exit_group),
     // through libc's syscall(2) as the rtsigprocmask seam does. They differ per arch (S3 site 3;

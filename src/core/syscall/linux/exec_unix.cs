@@ -34,7 +34,7 @@
 // posix_spawn_file_actions list (the same shift-up-then-dup2 plan Go runs as code, expressed as
 // data), pgid/sid ride posix_spawnattr, the child signal mask is reset to empty (exec itself
 // resets caught handlers to default; it KEEPS ignored ones, so SIGPIPE -- which the CLR ignores --
-// takes SETSIGDEF unless Go's model ignores it too), and
+// takes SETSIGDEF unless Go's model ignores it too, as childSignals decides for every signal), and
 // glibc's synchronous error reporting subsumes Go's status-pipe protocol — spawn and exec
 // failures return as errno from the call, so forkExecPipe/readlen and the child-status dance are
 // simply gone. A child that asks for a SysProcAttr field posix_spawn has no form of is started by
@@ -218,12 +218,14 @@ internal static (nint pid, error err) forkExec(@string argv0, slice<@string> arg
     }
 
     // Most of SysProcAttr has no form in posix_spawn. A child that asks for such a field runs Go's own list of system
-    // calls between clone and exec instead (exec_child_linux_impl.cs).
-    if (needsChildPlan(ref (sys).DerefOrNull())) {
+    // calls between clone and exec instead (exec_child_linux_impl.cs). So does the child of a program that ignores a signal
+    // this process has a handler for: posix_spawn can set a signal to its default and to nothing else.
+    var (_, onlyIgnoredHere, ignoredByGo) = childSignals();
+    if (needsChildPlan(ref (sys).DerefOrNull()) || ignoredByGo != 0) {
         return forkExecInChild(argv0, argv, ref attr, ref (sys).DerefOrNull());
     }
 
-    return posixSpawnForkExec(argv0, argv, ref attr, ref (sys).DerefOrNull());
+    return posixSpawnForkExec(argv0, argv, ref attr, ref (sys).DerefOrNull(), onlyIgnoredHere);
 }
 
 // Combination of fork and exec, careful to be thread safe.
@@ -473,7 +475,7 @@ internal static string? spawnCanonicalPath(string path) {
     }
 }
 
-internal static (nint pid, error err) posixSpawnForkExec(@string argv0, slice<@string> argv, ref ProcAttr attr, ref SysProcAttr sys) {
+internal static (nint pid, error err) posixSpawnForkExec(@string argv0, slice<@string> argv, ref ProcAttr attr, ref SysProcAttr sys, uint64 onlyIgnoredHere) {
     // glibc's opaque control blocks, driven only through their init/destroy/add functions —
     // never by layout knowledge. The allocations are generous over the real glibc sizes
     // (file_actions 80, spawnattr 336, sigset_t 128 on linux-x64).
@@ -591,7 +593,7 @@ internal static (nint pid, error err) posixSpawnForkExec(@string argv0, slice<@s
 
         // Attributes: an EMPTY child signal mask (exec itself resets caught handlers to default,
         // so the mask and any IGNORED disposition are the signal state that survives into the new
-        // image — an inherited CLR mask must not leak into a Go child; SIGPIPE's disposition follows
+        // image — an inherited CLR mask must not leak into a Go child; ignored signals follow
         // below), plus the billed pgid/sid requests.
         sigsetEmpty = System.Runtime.InteropServices.Marshal.AllocHGlobal(128);
         sigemptyset(sigsetEmpty);
@@ -600,16 +602,20 @@ internal static (nint pid, error err) posixSpawnForkExec(@string argv0, slice<@s
         if (rc != 0) {
             return (0, (Errno)(uintptr)rc);
         }
-        // SIGPIPE's disposition, which exec does NOT reset: it resets CAUGHT handlers and keeps
-        // IGNORED ones, and the CLR holds SIGPIPE at SIG_IGN in every living process (its own socket
-        // sends rely on it). A Go parent catches SIGPIPE, so its child starts at SIG_DFL -- unless the
-        // program called signal.Ignore(SIGPIPE), whose SIG_IGN the child then inherits. The runtime's
-        // own view decides: default in the child exactly when Go's model does not ignore SIGPIPE.
-        // Without this every child inherited the CLR's SIG_IGN (measured 2026-09-26).
-        if (!Δruntime.signal_ignored((uint32)(int)SIGPIPE)) {
+        // The signals ignored here and not in Go, which exec does NOT reset: it resets CAUGHT handlers
+        // and keeps IGNORED ones. SIGPIPE is one in every living process: the CLR holds it at SIG_IGN
+        // (its own socket sends rely on it). A Go parent catches SIGPIPE, so its child starts at SIG_DFL
+        // -- unless the program called signal.Ignore(SIGPIPE), whose SIG_IGN the child then inherits.
+        // Without this every child inherited the CLR's SIG_IGN (measured 2026-09-26). The others are
+        // signals this process itself started with ignored, which Go catches (childSignals).
+        if (onlyIgnoredHere != 0) {
             sigsetDefault = System.Runtime.InteropServices.Marshal.AllocHGlobal(128);
             sigemptyset(sigsetDefault);
-            sigaddset(sigsetDefault, (int)SIGPIPE);
+            for (int sig = 1; sig <= 64; sig++) {
+                if ((onlyIgnoredHere >> (sig - 1) & 1) != 0) {
+                    sigaddset(sigsetDefault, sig);
+                }
+            }
             flags |= POSIX_SPAWN_SETSIGDEF;
             rc = posix_spawnattr_setsigdefault(spawnAttr, sigsetDefault);
             if (rc != 0) {

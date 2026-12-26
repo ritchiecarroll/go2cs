@@ -552,6 +552,7 @@
     <Project Path="tests/Behavioral/InferredInterfaceArgument/InferredInterfaceArgument.csproj" />
     <Project Path="tests/Behavioral/InferredInterfaceArgument/seq/InferredInterfaceArgument.seq.csproj" />
     <Project Path="tests/Behavioral/IncDecIndexOrder/IncDecIndexOrder.csproj" />
+    <Project Path="tests/Behavioral/InheritedSignalDispositions/InheritedSignalDispositions.csproj" />
     <Project Path="tests/Behavioral/IntegerTypeParamSizes/IntegerTypeParamSizes.csproj" />
     <Project Path="tests/Behavioral/InterfaceAsTypeArgument/InterfaceAsTypeArgument.csproj" />
     <Project Path="tests/Behavioral/InterfaceAsTypeArgument/errsink/InterfaceAsTypeArgument.errsink.csproj" />
@@ -2025,6 +2026,7 @@
     <Project Path="tests/Behavioral/SelfConstraintValues/lib/SelfConstraintValues.lib.csproj" />
     <Project Path="tests/Behavioral/SelfConstraintValues/meet/SelfConstraintValues.meet.csproj" />
     <Project Path="tests/Behavioral/SelfRefGenerics/SelfRefGenerics.csproj" />
+    <Project Path="tests/Behavioral/SignalDeliveryByNumber/SignalDeliveryByNumber.csproj" />
     <Project Path="tests/Behavioral/SignedBigConstants/SignedBigConstants.csproj" />
     <Project Path="tests/Behavioral/SliceIntoTypeParameter/SliceIntoTypeParameter.csproj" />
     <Project Path="tests/Behavioral/SliceTypeParamConversion/SliceTypeParamConversion.csproj" />

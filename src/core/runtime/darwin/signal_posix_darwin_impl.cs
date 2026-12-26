@@ -236,6 +236,9 @@ partial class runtime_package
         s_armRefusal = null;
     }
 
+    // TEST SEAM: whether this process started with sig ignored.
+    public static bool GoInheritedIgnoredProbe(uint32 sig) => ((s_inheritedIgnoredMask >> (int)sig) & 1) != 0;
+
     // TEST SEAM (GolibTests is outside runtime's InternalsVisibleTo grant): the donors' agreement on THIS
     // runtime, and the last arm refusal, if any.
     public static (bool Agree, string Detail, string? LastRefusal) GoSignalHandlerDonorProbe()

@@ -1978,6 +1978,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckInferredInterfaceArgument() => CheckTarget("InferredInterfaceArgument");
 
     [TestMethod]
+    public void CheckInheritedSignalDispositions() => CheckTarget("InheritedSignalDispositions");
+
+    [TestMethod]
     public void CheckInitFrameNames() => CheckTarget("InitFrameNames");
 
     [TestMethod]
@@ -4055,6 +4058,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckSelfConstraintValues() => CheckTarget("SelfConstraintValues");
+
+    [TestMethod]
+    public void CheckSignalDeliveryByNumber() => CheckTarget("SignalDeliveryByNumber");
 
     [TestMethod]
     public void CheckSignedBigConstants() => CheckTarget("SignedBigConstants");

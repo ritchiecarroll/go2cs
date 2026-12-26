@@ -1,0 +1,77 @@
+namespace go;
+
+using fmt = fmt_package;
+using Δos = os_package;
+using exec = go.os.exec_package;
+using signal = go.os.signal_package;
+using strings = strings_package;
+using syscall = syscall_package;
+using time = time_package;
+using go.os;
+
+partial class main_package {
+
+internal static void child(@string name) {
+    foreach (var (_, sys) in range(slice<ж<syscall.SysProcAttr>>([default, Ꮡ(new syscall.SysProcAttr(Pdeathsig: syscall.SIGTERM))]))) {
+        var c = exec.Command("grep", "SigIgn", "/proc/self/status");
+        c.SysProcAttr = sys;
+        var (@out, err) = c.CombinedOutput();
+        fmt.Printf("%s: %s %v\n"u8, name, strings.Fields((@string)@out)[1], err);
+    }
+}
+
+internal static void startedIgnoring(syscall.Signal s) {
+    fmt.Println("ignored:", signal.Ignored(new syscall_SignalᴠSignal(s)));
+    child("child");
+
+    syscall.Kill(Δos.Getpid(), s);
+    time.Sleep(300 * time.Millisecond);
+    fmt.Println("alive");
+
+    var ch = new channel<Δos.Signal>(1);
+    signal.Notify(ch.AsSendOnly(), new syscall_SignalᴠSignal(s));
+    child("after Notify");
+    syscall.Kill(Δos.Getpid(), s);
+
+    var chᴛ1 = ch;
+    var selᴛ2 = time.After((time.Duration)(10000000000L));
+    switch (select(ᐸꟷ(chᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ2, ꓸꓸꓸ))) {
+    case 0 when chᴛ1.ꟷᐳ(out _): {
+        fmt.Println("delivered");
+        break;
+    }
+    case 1 when selᴛ2.ꟷᐳ(out _): {
+        fmt.Println("not delivered");
+        break;
+    }}
+
+    signal.Reset(new syscall_SignalᴠSignal(s));
+    child("after Reset");
+}
+
+internal static void main() {
+    if (len(Δos.Args) > 1) {
+        ref var s = ref heap(new nint(), out var Ꮡs);
+        fmt.Sscan(Δos.Args[1], Ꮡs);
+        startedIgnoring((syscall.Signal)s);
+        return;
+    }
+
+    child("plain");
+
+    var (me, _) = Δos.Executable();
+
+    foreach (var (_, s) in range(slice<syscall.Signal>([syscall.SIGHUP, syscall.SIGINT, syscall.SIGQUIT, syscall.SIGTERM, syscall.SIGUSR1, syscall.SIGCHLD, syscall.SIGTSTP, syscall.SIGWINCH]))) {
+        var (@out, err) = exec.Command("/bin/sh", "-c", fmt.Sprintf("trap '' %d; exec '%s' %d 2>/dev/null"u8, s, me, s)).Output();
+        fmt.Printf("== started with %v ignored: %v\n%s"u8, s, err, @out);
+    }
+
+    foreach (var (_, s) in range(slice<syscall.Signal>([syscall.SIGHUP, syscall.SIGINT, syscall.SIGTERM, syscall.SIGPIPE, syscall.SIGWINCH, syscall.SIGURG, syscall.SIGCHLD]))) {
+        signal.Ignore(new syscall_SignalᴠSignal(s));
+        child("Ignore "u8 + s.String());
+        signal.Reset(new syscall_SignalᴠSignal(s));
+        child("Reset "u8 + s.String());
+    }
+}
+
+} // end main_package

@@ -1174,7 +1174,7 @@ send an address (`Bind`, `Connect`, `Sendto`, `SendmsgBuffers`) work, and so doe
      where RawSockaddr is admitted inline and RawSockaddrInet4 is not (its Addr is sliced and copied whole), so the view goes
      through GoReflect's interior walk. The cure is inline storage for arrays used that way. -->
 
-## <a id="on-linux-an-inherited-ignored-sigquit-stays-ignored"></a>On Linux, a program that a shell script starts with `&` ignores SIGQUIT {#on-linux-an-inherited-ignored-sigquit-stays-ignored}
+## <a id="on-linux-an-inherited-ignored-sigquit-stays-ignored"></a>On macOS, a program that a shell script starts with `&` ignores SIGQUIT {#on-linux-an-inherited-ignored-sigquit-stays-ignored}
 
 A shell script starts a command with `&` so that it ignores SIGINT and SIGQUIT. A Go program takes SIGQUIT back: `kill
 -QUIT` prints the goroutine stacks and ends it with status 2. A converted program goes on ignoring SIGQUIT:
@@ -1191,12 +1191,36 @@ With `prog & sleep 1; kill -QUIT $!; wait $!` in a script, Go ends after one sec
 program prints `still here` and ends with status 0. SIGINT is ignored by both, and a program started without `&` behaves
 as in Go.
 
+**On Linux** this works as in Go. With go2cs 1.26.12.1 or earlier it does not: re-convert with a later go2cs and build with its packages.
+
 **To avoid it**, put `set -m` before the command in the script, or handle the signal in the program with `signal.Notify(c,
 syscall.SIGQUIT)`. Both work.
 <!-- 2026-12-23, C1, linux-x64 at dbcca8e098 (the signal.Notify form at 6c4e43450c), each against the Go binary; found when
      os/exec's TestWaitInterrupt/SIGQUIT waited for ever in a run started with `&`. Cause: .NET installs SIGINT, SIGQUIT and
-     SIGCONT at start-up and leaves one that is ignored alone; src/core/runtime/linux/signal_posix_impl.cs keeps the ignore
-     until Notify for all three, and Go does so for SIGHUP and SIGINT only. macOS not run. -->
+     SIGCONT at start-up and leaves one that is ignored alone; src/core/runtime/linux/signal_posix_impl.cs kept the ignore
+     until Notify for all three, and Go does so for SIGHUP and SIGINT only. macOS not run: its own file
+     (runtime/darwin/signal_posix_darwin_impl.cs) reads the same. Linux: 2026-12-26 (P1, claude/p1-jan-inherited-signals), the row
+     InheritedSignalDispositions equals Go, SIGQUIT included. -->
+
+## <a id="signals-that-net-keeps-do-not-reach-the-program"></a>SIGSEGV, SIGBUS, SIGFPE, SIGILL and SIGTRAP sent by another program do not reach a converted one; on macOS a few more do not {#signals-that-net-keeps-do-not-reach-the-program}
+
+**Symptom.** `kill -SEGV` on a Go program prints its goroutines and ends it with status 2, and `signal.Notify(c, syscall.SIGSEGV)`
+delivers the signal instead. A converted program does neither: the first SIGSEGV, SIGBUS, SIGFPE or SIGILL does nothing, the
+second one ends it, and SIGTRAP ends it at once with an abort of .NET. A nil dereference or a division by zero in the program itself is not
+affected: it panics as in Go.
+
+**Cause.** .NET handles these signals for the faults of the code it runs.
+
+**On macOS** the same holds for SIGABRT, and SIGALRM, SIGIO, SIGURG, SIGXCPU, SIGXFSZ, SIGVTALRM, SIGEMT, SIGSYS and SIGPIPE are not delivered to
+`signal.Notify`, and those that end a program by default end this one, where Go ignores them.
+
+**On Linux** all of those, and the real-time signals, work as in Go. With go2cs 1.26.12.1 or earlier they do not, as on macOS: re-convert with a later
+go2cs and build with its packages.
+
+**To avoid it**, send the program a signal it can receive, such as SIGTERM, SIGQUIT or SIGUSR1.
+<!-- 2026-12-26 (P1, claude/p1-jan-inherited-signals): one program sends itself each signal from 1 to 64 in six states
+     (nothing, Notify, Notify of all, Notify and Stop, Ignore, Ignore and Notify), linux/amd64, beside go1.26.12.
+     macOS is read in runtime/darwin/signal_posix_darwin_impl.cs, not run. -->
 
 ## <a id="goroutines-on-a-shared-pool-of-threads-mn-are-experimental-and-off-unless-you-build-and-run-for-them"></a>Goroutines on a shared pool of threads (M:N) are experimental, and off unless you build and run for them {#goroutines-on-a-shared-pool-of-threads-mn-are-experimental-and-off-unless-you-build-and-run-for-them}
 
