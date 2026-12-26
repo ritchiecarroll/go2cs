@@ -3235,6 +3235,7 @@ changes the announcement names.
 | 2916b65899 | Two calls whose results each spread into another call, in one statement, keep what stands to their left ahead of them. |
 | 51dff95b05 | A deferred or `go` call of sixteen arguments or more takes its receiver and arguments when the statement runs, and builds at any number. |
 | a5a2c3a143 | A `defer` or `go` statement runs a value receiver before an argument's spread call. |
+| 438428dbf1 | `defer s[i].Flush()` and `go s[i].Flush()`, `Flush` a pointer method promoted through an embedded struct, with a result or a variadic, use the element of the statement, not that of the time the call runs. |
 
 ### Generic code
 
