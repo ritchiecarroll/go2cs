@@ -1903,6 +1903,22 @@ A type parameter that stands for a pointer has such a literal where the element'
 
 **Explicit `[]E(x)` conversion of a `~[]E` type parameter.** The *explicit* twin of the assignability case above — Go that spells out the slice conversion (`reverse([]E(x))`, `x` of type `S ~[]E`) rather than relying on assignability — takes a different converter path. `isTypeConversion`'s `*ast.ArrayType` arm rejects it (a type parameter's `Underlying()` is its constraint *interface*, not `[]E`, so the identical-underlyings gate fails), and the general call assembly would render `slice<E>(x)` — the golib *array-only* builtin `slice<T>(T[])`, which the `ISlice<E>`-typed source `S` cannot satisfy (CS1503). The converter therefore intercepts this shape in the general call path (mirroring the sibling `string|[]byte`-union `[]byte(x)` special case at `convCallExpr.go`): when the conversion target is a slice-type literal and the sole argument is a `*types.TypeParam` with a `~[]E` slice core (`typeParamSliceCore` — the *same* recognizer the implicit path uses), it emits the SHARING `new slice<E>(x)` constructor, so explicit and implicit `~[]E`→`[]E` conversions land identically on the sharing ctor and preserve Go's slice-conversion aliasing. Genuine conversions are untouched: named-slice casts (`[]CaseRange(special)`) take the `isTypeConversion` cast path; string/nil sources are not type parameters; the `string|[]byte` union is handled by the block just above (`typeParamSliceCore` is nil for it). <!-- at the fix: output-neutral, every one of 1696 stdlib .cs files byte-identical across an old-vs-fixed reconvert, the behavioral corpus unchanged. --> (Guarded by the `ConstrainedSliceParamInPlace` behavioral test's `explicitReverseSeq` case — `reverse([]E(x))` over plain and named `~[]E` sources.)
 
+**S put where a field, an element or a channel holds `[]E`.** The same constructor converts it, so the field shares its
+backing with `s`. A map takes `AsMap()`:
+
+<!-- source: src/tests/Behavioral/TypeParamWideIndex/main.go:128 -->
+```go
+	return box[E]{v: s}, &box[E]{s}, pair[S, E]{slice: s, v: s[1:]}
+```
+
+<!-- source: src/tests/Behavioral/TypeParamWideIndex/main.cs.target:205 -->
+```csharp
+    return (new box<E>(v: new slice<E>(s)), Ꮡ(new box<E>(new slice<E>(s))), new pair<S, E>(Δslice: s, v: new slice<E>(builtin.subslice<S, E>(s, 1))));
+```
+
+`markSliceIntoTypeParamSlots` records these slots once per file, and `convExpr` converts the value there. (Guarded by
+`TypeParamWideIndex`.)
+
 **An untyped-int literal in a `~[]E`-locked type-parameter slot is cast to the resolved element type.** A bare untyped-integer literal passed where the parameter is the **element type parameter `E` of a sibling `~[]E`-constrained type parameter** — `Index[S ~[]E, E comparable](s S, v E)` called `Index(s, 2)`, or the variadic element of `Insert[S ~[]E, E any](s S, i int, v ...E)` called `Insert(b, len(b)-1, 0)` (the `slices` shape) — drives C# generic inference from the *literal's own C# type*. Go infers `E` from `S`'s core type (`[]int` → `E` = Go `int` → `nint`), but C# has **no analogue for `~[]E` core-type inference**: the emitted `where S : ISlice<E>` does not flow `S`'s concrete element to `E`, so C# infers `E` SOLELY from the value literal. A bare C# int literal is `System.Int32`, so `Index(s, 2)` with `s []int` would make C# infer `E=int`, and `slice<nint>` would then fail the `~[]int` constraint — `CS0315` (no boxing conversion `slice<nint>`→`ISlice<int>`), `CS0411` (inference failed), or `CS1503` (arg conversion). go/types has already resolved the literal to `E`'s instantiation (`Info.Types[lit].Type` — `int` for the `[]int` caller, `byte` for a `[]byte` caller, `int64`→`long`, `uint`→`nuint`, …), so `convCallExpr` emits the literal AT that C# type via the shared `castArgToType` plumbing: `Index(s, (nint)2)`, `Insert(b, len(b) - 1, (byte)0)`. The **sibling-lock gate** (`typeParamIsSliceElementOfSibling`) is what keeps the footprint minimal and correct: the cast fires ONLY when the parameter's type parameter is the slice-element of another type parameter's `~[]E` constraint — the one shape C# cannot infer. Everything C# already infers correctly is left with its bare literal: a **freely-inferred** type parameter (`First[T any](v ...T)` — `T=int32` satisfies `any`, and the value is identical), one **determined directly by another argument** (`setThrough[P *T, T any](p P, v T)` — C# infers `T` from the pointer), and an **explicitly-instantiated** call (`NewOption[nint](42)` — the type argument is already pinned). A resolved **`int32`/`rune`** kind is skipped even inside the gate (a bare int literal already IS `System.Int32` — the `[]int32` element case stays a plain literal), and a value `convBasicLit` already casts (`(nint)…L` for an out-of-int32 constant) is not double-wrapped (the `wholeExprIsCastOfType` skip in `convExprList`). The literal-constant test reuses `isUntypedNumericConstArg`, the same recognizer the `append`-element and narrow-int casts key off, so a *tightened* local const — already declared at its concrete type — is excluded. The whole `slices`-package `Index`/`Insert`/`Replace`/`Contains`-family value-argument seam depends on it.<!-- at the fix: cleared the entire CS0315 cluster in the slices test host (53 -> 40 residual errors, the remainder unrelated classes); zero drift on the behavioral corpus. --> (Guarded by the `GenericUntypedIntArg` behavioral test — `Index`/`appendAll` over `[]int`, a named `numbers []int`, `[]byte`, and `[]int32` element types with bare int-literal args; the `[]int32` case proves the no-cast arm.)
 
 **Range-over-func on named/generic Seq types, in the `foreach` form.** Most range-over-func loops convert to a call of the iterator ([A range-over-func loop converts to a call of its iterator](labels-and-loop-variables.md#a-range-over-func-loop-converts-to-a-call-of-its-iterator)); this rule is the emitted form of a loop that rule keeps. Such a `for v := range seq` (and the two-value `for k, v := range seq2`) on an `iter.Seq[E]`-shaped value emits through golib's yield-adapting `range()` overloads. Three pieces make the named/generic form work: detection unwraps the type's `Underlying()` (a defined or instantiated func type is a `Named`, not a bare `Signature`); a NAMED func type renders as a C# *delegate*, which has no conversion to the overloads' `Action<Func<…>>` parameter — its method GROUP does, so the emission appends `.Invoke`; and because C# cannot infer a type parameter from a method group's parameters, the element types are spelled out from the yield signature: `foreach (var v in range<nint>(count(3).Invoke))`. `break` inside the body ends the foreach, which cancels the adapter's producer — the yield function receives `false`, matching Go's semantics; a two-value `range<K, V>` overload adapts pair-yields onto the tuple machinery. An adjacent gate: a call's result being a generic instantiation adds explicit type arguments only for conversions and GENERIC callees (`NewOption<nint>(42)` — an untyped-const arg would infer C# `int` where Go infers `nint`), never for a plain function returning a generic named type (`countdown<nint>(5)` is CS0308). (Guarded by `RangeFuncLoweredCaptures` — `keptDefer` and `keptPark` range a named `Seq[V]` in the `foreach` form, values vs Go; the `GenericTypeInference` extensions — a generic `Seq[V]` ranged with `break` and a two-value `KVSeq[K, V]` — guard the same named types in the call form.)
@@ -2162,7 +2178,7 @@ internal/trace's `dataTable`:
   `E(100)` integer-type-param family above) and then narrows: `d.dense[(nint)(ConvertToUInt64<EI>(id))]`
   (an arithmetic index `id/8` is still `EI`, so it wraps the same way).
 
-An array reached through a pointer (`p[i]`, where `p` is a `*[5]int`) takes the same casts (`indexedStorageType`):
+An array reached through a pointer (`p[i]`, where `p` is a `*[5]int`) takes the same casts (`isIndexedStorage`):
 
 <!-- source: src/tests/Behavioral/ArrayPointerInt64Index/main.cs.target:31 -->
 ```csharp
@@ -2170,6 +2186,22 @@ An array reached through a pointer (`p[i]`, where `p` is a `*[5]int`) takes the 
 ```
 
 Guarded by: `ArrayPointerInt64Index` (output compared with Go).
+
+A value whose type is a type parameter over slices, arrays or strings (`S ~[]E`, `A ~[3]E`, `T ~string | ~[]byte`) takes
+them too. golib's `IArray<T>` and `IByteSeq<T>`, which the constraint names, have the `nint` indexer and the `ulong` one,
+which checks the index at its full value. A slice bound of a wide type takes the `(nint)` it takes over a plain slice:
+
+<!-- source: src/tests/Behavioral/TypeParamWideIndex/main.go:72 -->
+```go
+	return s[i], s[j], s[i:]
+```
+
+<!-- source: src/tests/Behavioral/TypeParamWideIndex/main.cs.target:96 -->
+```csharp
+    return (s[i], s[(nint)(j)], s.slice((nint)(i)));
+```
+
+Guarded by: `TypeParamWideIndex` (output compared with Go) and `GolibTests.UnsignedIndexOverTypeParameterTests`.
 
 A type parameter takes the same bridge wherever Go converts an integer to a size or an index: the length, capacity or
 size hint of `make` (a type parameter has no conversion to `nint`, so the call bound `slice<T>(T[])` and failed, CS1503),

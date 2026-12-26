@@ -4633,6 +4633,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckTypeParamUntypedConst() => CheckTarget("TypeParamUntypedConst");
 
     [TestMethod]
+    public void CheckTypeParamWideIndex() => CheckTarget("TypeParamWideIndex");
+
+    [TestMethod]
     public void CheckTypeSwitch() => CheckTarget("TypeSwitch");
 
     [TestMethod]

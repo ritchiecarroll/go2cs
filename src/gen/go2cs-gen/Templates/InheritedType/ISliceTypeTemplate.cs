@@ -38,7 +38,9 @@ internal static class ISliceTypeTemplate
 
                 {{structName}} global::go.golib.IGoByteSliceWrapper<{{structName}}>.FromBytes(slice<byte> value) => new {{structName}}(value);
 
-                byte IByteSeq<byte>.this[nint index] => m_value[index];{{(goMethods.Contains("Length") ? "\r\n\r\n        nint IByteSeq.Length => ((IArray)m_value).Length;" : "")}}
+                byte IByteSeq<byte>.this[nint index] => m_value[index];
+
+                byte IByteSeq<byte>.this[ulong index] => m_value[index];{{(goMethods.Contains("Length") ? "\r\n\r\n        nint IByteSeq.Length => ((IArray)m_value).Length;" : "")}}
 
                 global::System.ReadOnlySpan<byte> IByteSeq<byte>.{{EllipsisOperator}} => m_value.ToSpan();
 

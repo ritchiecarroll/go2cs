@@ -4630,6 +4630,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckTypeParamUntypedConst() => CheckTarget("TypeParamUntypedConst");
 
     [TestMethod]
+    public void CheckTypeParamWideIndex() => CheckTarget("TypeParamWideIndex");
+
+    [TestMethod]
     public void CheckTypeSwitch() => CheckTarget("TypeSwitch");
 
     [TestMethod]
