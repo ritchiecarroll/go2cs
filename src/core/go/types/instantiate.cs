@@ -371,7 +371,7 @@ internal static bool implements⁔(/*this*/ ж<Checker> Ꮡcheck, Type V, Type T
             // If V ∉ t.typ but V ∈ ~t.typ then remember this type
             // so we can suggest it as an alternative in the error
             // message.
-            if (Ꮡalt.ValueSlot == nil && !t.tilde && Identical(t.typ, t.typ.Underlying())) {
+            if (Ꮡalt.ValueSlot == nil && !t.tilde && ((t.typ.Underlying()) is var evalᴛ1 && Identical(t.typ, evalᴛ1))) {
                 ref var tt = ref heap<term>(t.Value, out var Ꮡtt);
                 tt.tilde = true;
                 if (Ꮡtt.includes(V)) {

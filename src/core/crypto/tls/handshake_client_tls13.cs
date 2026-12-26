@@ -761,7 +761,7 @@ internal static error readServerCertificate⁔(/*this*/ ref clientHandshakeState
     // See RFC 8446, Section 4.4.3.
     // We don't use hs.hello.supportedSignatureAlgorithms because it might
     // include PKCS#1 v1.5 and SHA-1 if the ClientHello also supported TLS 1.2.
-    if (!isSupportedSignatureAlgorithm(certVerify.signatureAlgorithm, supportedSignatureAlgorithms(c.vers)) || !isSupportedSignatureAlgorithm(certVerify.signatureAlgorithm, signatureSchemesForPublicKey(c.vers, c.peerCertificates[0].PublicKey))) {
+    if (!isSupportedSignatureAlgorithm(certVerify.signatureAlgorithm, supportedSignatureAlgorithms(c.vers)) || ((signatureSchemesForPublicKey(c.vers, c.peerCertificates[0].PublicKey)) is var evalᴛ2 && !isSupportedSignatureAlgorithm(certVerify.signatureAlgorithm, evalᴛ2))) {
         c.sendAlert(alertIllegalParameter);
         return errors.New(tlsCertificateUsedWithˢ);
     }

@@ -781,7 +781,7 @@ internal static bool blockUntilEmpty⁔(/*this*/ ж<cleanupQueue> Ꮡq, int64 ti
         @lock(Ꮡq.of(cleanupQueue.Ꮡlock));
         // The queue is empty when there's no work left to do *and* all the cleanup goroutines
         // are asleep. If they're not asleep, they may be actively working on a block.
-        if (Ꮡq.of(cleanupQueue.Ꮡflushed).Load() && Ꮡq.of(cleanupQueue.Ꮡfull).empty() && (uint32)q.sleeping.size == Ꮡq.of(cleanupQueue.Ꮡng).Load()) {
+        if (Ꮡq.of(cleanupQueue.Ꮡflushed).Load() && Ꮡq.of(cleanupQueue.Ꮡfull).empty() && ((Ꮡq.of(cleanupQueue.Ꮡng).Load()) is var evalᴛ1 && (uint32)q.sleeping.size == evalᴛ1)) {
             unlock(Ꮡq.of(cleanupQueue.Ꮡlock));
             return true;
         }

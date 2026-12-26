@@ -144,7 +144,7 @@ internal static @string Error⁔(/*this*/ HostnameError h) {
     var c = h.Certificate;
     nint maxNamesIncluded = 100;
 
-    if (!c.hasSANExtension() && matchHostnames(c.Subject.CommonName, splitHostname(h.Host))) {
+    if (!c.hasSANExtension() && ((splitHostname(h.Host)) is var evalᴛ1 && matchHostnames(c.Subject.CommonName, evalᴛ1))) {
         return x509CertificateReliesOnˢ;
     }
 

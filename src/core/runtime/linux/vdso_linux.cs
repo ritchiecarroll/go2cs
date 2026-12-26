@@ -201,7 +201,7 @@ internal static int32 vdsoFindVersion(ж<vdsoInfo> Ꮡinfo, ref vdsoVersionKey v
     for (;;) {
         if ((uint16)(def.vd_flags & (uint16)_VER_FLG_BASE) == 0) {
             var aux = @unsafe.Pointer.To<elfVerdaux>(add(@unsafe.Pointer.FromPinnedBox(def), (uintptr)def.vd_aux));
-            if (def.vd_hash == ver.verHash && ver.version == gostringnocopy(info.symstrings.at<byte>((ulong)(aux.vda_name)))) {
+            if (def.vd_hash == ver.verHash && ((gostringnocopy(info.symstrings.at<byte>((ulong)(aux.vda_name)))) is var evalᴛ1 && ver.version == evalᴛ1)) {
                 return (int32)((uint16)(def.vd_ndx & 0x7fff));
             }
         }

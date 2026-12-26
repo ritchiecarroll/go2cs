@@ -164,12 +164,12 @@ internal static slice<Spec> sortSpecs(ж<token.FileSet> fset, ref File f, ref Ge
     var importComments = new map<ж<ImportSpec>, slice<cgPos>>{};
     nint specIndex = 0;
     foreach (var (_, g) in range(comments)) {
-        while (specIndex + 1 < len(specs) && pos[specIndex + 1].Start <= g.Pos()) {
+        while (specIndex + 1 < len(specs) && ((g.Pos()) is var evalᴛ1 && pos[specIndex + 1].Start <= evalᴛ1)) {
             specIndex++;
         }
         bool left = default;
         // A block comment can appear before the first import spec.
-        if (specIndex == 0 && pos[specIndex].Start > g.Pos()) {
+        if (specIndex == 0 && ((g.Pos()) is var evalᴛ2 && pos[specIndex].Start > evalᴛ2)) {
             left = true;
         } else if (specIndex + 1 < len(specs) && // Or it can appear on the left of an import spec.
             lineAt(fset, pos[specIndex].Start) + 1 == lineAt(fset, g.Pos())) {

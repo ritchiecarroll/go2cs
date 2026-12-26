@@ -719,7 +719,7 @@ internal static (@unsafe.Pointer, ж<mspan>) newUserArenaChunk() {
     }
 
     if (debug.malloc) {
-        if (inittrace.active && inittrace.id == (~getg()).goid) {
+        if (inittrace.active && ((getg()) is var evalᴛ3 && inittrace.id == (~evalᴛ3).goid)) {
             // Init functions are executed sequentially in a single goroutine.
             inittrace.bytes += (uint64)userArenaChunkBytes;
         }
@@ -747,7 +747,7 @@ internal static (@unsafe.Pointer, ж<mspan>) newUserArenaChunk() {
 // distinguish when a span shouldn't be counted (since mSpanInUse might not be
 // enough).
 internal static bool isUnusedUserArenaChunk⁔(/*this*/ ref mspan s) {
-    return s.isUserArenaChunk && s.spanclass == makeSpanClass(0, true);
+    return s.isUserArenaChunk && ((makeSpanClass(0, true)) is var evalᴛ1 && s.spanclass == evalᴛ1);
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)

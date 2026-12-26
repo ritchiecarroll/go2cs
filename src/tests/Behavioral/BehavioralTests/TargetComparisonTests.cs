@@ -490,6 +490,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckCaptureModeValueParamUser() => CheckTarget("CaptureModeValueParamUser");
 
     [TestMethod]
+    public void CheckCaseAndPackageOperandOrder() => CheckTarget("CaseAndPackageOperandOrder");
+
+    [TestMethod]
     public void CheckCaseLabelFuncLiteral() => CheckTarget("CaseLabelFuncLiteral");
 
     [TestMethod]

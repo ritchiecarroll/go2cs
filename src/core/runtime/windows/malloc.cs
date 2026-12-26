@@ -1955,7 +1955,7 @@ internal static @unsafe.Pointer preMallocgcDebug(uintptr size, ж<_type> typ) {
         }
         return persistentalloc(size, align, Ꮡmemstats.Ꮡother_sys);
     }
-    if (inittrace.active && inittrace.id == (~getg()).goid) {
+    if (inittrace.active && ((getg()) is var evalᴛ1 && inittrace.id == (~evalᴛ1).goid)) {
         // Init functions are executed sequentially in a single goroutine.
         inittrace.allocs += 1;
     }
@@ -1963,7 +1963,7 @@ internal static @unsafe.Pointer preMallocgcDebug(uintptr size, ж<_type> typ) {
 }
 
 internal static void postMallocgcDebug(@unsafe.Pointer x, uintptr elemsize, ж<_type> typ) {
-    if (inittrace.active && inittrace.id == (~getg()).goid) {
+    if (inittrace.active && ((getg()) is var evalᴛ1 && inittrace.id == (~evalᴛ1).goid)) {
         // Init functions are executed sequentially in a single goroutine.
         inittrace.bytes += (uint64)elemsize;
     }
