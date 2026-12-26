@@ -118,7 +118,7 @@ public static partial class driver_package
     public partial interface Validator {}
     public partial interface ValueConverter {}
     public partial interface Valuer {}
-    [GoLocalName("Value")] public partial interface Valueᴅ {}
+    [GoLocalName("Value", Underlying = typeof(object))] public partial interface Valueᴅ {}
     public partial struct IsolationLevel {}
     [GoMemberRecord("Value", GoMemberFact.Descriptor, typeof(Valueᴅ))] public partial struct NamedValue {}
     public partial struct NotNull {}

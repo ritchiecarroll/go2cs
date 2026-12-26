@@ -22,4 +22,11 @@ namespace go;
 {
     /// <summary>The original Go source-local type name.</summary>
     public string Name { get; } = name;
+
+    /// <summary>
+    /// On the descriptor carrier of a defined type over an interface (<c>type Any interface{}</c>, <c>type Rd io.Reader</c>):
+    /// the C# type the converter writes for a variable of that Go type, <c>object</c> or the named interface. No value is ever
+    /// of the carrier, so reflection stores a value of this type for it (<see cref="GoReflect.StorageType"/>).
+    /// </summary>
+    public Type? Underlying { get; set; }
 }

@@ -304,6 +304,8 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 		// reports an alias's TARGET name, so a carrier there would invent a wrong name rather than fix
 		// one (`os.DirEntry`/`os.FileInfo` are that case, 19 descriptor positions in the corpus).
 		//
+		// It names the interface the alias stands for, which is what reflection stores for it (GoReflect.StorageType).
+		//
 		// It carries NO [GoType]: TypeGenerator keys on that attribute, and a carrier is not a Go type
 		// anything is emitted for. Measured — with all five go2cs-gen generators live in one
 		// compilation, a carrier draws zero generated output.
@@ -315,7 +317,13 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 		if definedOverInterface && !v.inFunction {
 			carrierAccess := getGoAccess(typeSpec.Name.Name)
 			carrierName := aliasName + DescriptorCarrierSuffix
-			localNameAttr := fmt.Sprintf("[GoLocalName(\"%s\")] ", typeSpec.Name.Name)
+			underlying := typeName
+
+			if strings.HasPrefix(underlying, RootNamespace+".") {
+				underlying = globalQualifyRooted(underlying)
+			}
+
+			localNameAttr := fmt.Sprintf("[GoLocalName(\"%s\", Underlying = typeof(%s))] ", typeSpec.Name.Name, underlying)
 
 			if v.typeAccessibilityAbsorbs(carrierName) {
 				v.recordTypeAccessibility("interface", carrierName, "", carrierAccess+" ", localNameAttr)

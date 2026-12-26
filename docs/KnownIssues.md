@@ -5071,29 +5071,6 @@ literal (`type RateLimiter interface{ TypedRateLimiter[any] }`), which is a real
      both in reflect's own tests (myiface, structFieldType); behavioral 3, all in this row; client-go 0.
      The pointer sentence is by reading (P3 NIT 2, 2026-12-14 21:29Z): `ж<X>` over the alias is `ж<I>`; not run. -->
 
-## <a id="reflect-new-of-a-field-whose-type-is-a-defined-empty-interface"></a>`reflect.New(field.Type)` takes no value when the field's type is `type Any interface{}` {#reflect-new-of-a-field-whose-type-is-a-defined-empty-interface}
-
-**Symptom.** For `type Any interface{}` and a struct field `A Any`, `reflect.New(field.Type).Elem().Set(v)`, with `field` the
-field's `reflect.StructField`, panics: `reflect.Set: value of type int is not assignable to type main.Any`. Go stores the
-value. Decoders and copiers that are written with `reflect` fill a field this way. The same type is refused in the same way by
-`Value.Convert`, and as the element, key or parameter of a type made from it, `reflect.MapOf`, `SliceOf`, `ArrayOf`, `ChanOf` or
-`FuncOf`. So is a type parameter's type, `reflect.TypeFor[T]()` in a generic function, with `T` such an interface. The type
-of a field `R Rd2`, for `type Rd2 Rd` with `Rd` an interface with methods, is refused too, and its `NumMethod()` is 0,
-**which is silent**.
-
-`encoding/json` works as in Go, for a field of type `Any`, `map[string]Any`, `[]Any`, `[2]Any` or `*Any`. So does storing in the
-field itself, `reflect.ValueOf(&t).Elem().Field(i).Set(v)`.
-
-**Cause.** go2cs keeps such a variable as a plain C# `object`, and gives the field a type of its own only to remember the name.
-`reflect` takes that type for an interface that nothing implements.
-
-**Workaround.** Declare the type as an alias, `type Any = interface{}`, or set the field itself.
-<!-- 2026-12-25 (G, claude/g-day-known-two; COORD's ruling, J198, the cure is January's). Measured at 1e78772c53 on windows/amd64 and
-     linux/amd64 beside go run (go1.26.12); 1.26.11.1 (nuget-1.26.11.1, ec3e170e4b) panics with the same text. Programs on
-     claude/g-probe-programs b1cf9a3bd7, src/tests/Probes/g/cases/reflect: j198-new-field, and cgscout-em3 for the constructors, the
-     type parameter and `type Rd2 Rd`. The alias, the direct Set and the json forms ran as in Go. The stand-in types are written
-     by visitTypeSpec.go. -->
-
 ## <a id="a-recover-in-a-literal-passed-to-a-deferred-literal-can-stop-the-panic"></a>A `recover` in a function literal passed to a deferred literal can stop the panic {#a-recover-in-a-literal-passed-to-a-deferred-literal-can-stop-the-panic}
 
 **Symptom.** In `defer func(g func()) { g() }(f)`, where `f` is a function literal that calls `recover`, that `recover`
@@ -7711,6 +7688,34 @@ for a tuple type the program only names as a func type's result, so the call fou
      Native AOT both print go run's 7 lines (rc 0, executable 143,834,704 bytes, IlcCompile 1,161 s). MakeFunc's
      one-result return (`outs.Length == 1 ? marshalled[0]`, which never reaches packResultTuple) is byte-identical at
      e0a8cebaf5d, so the workaround holds on the older packages by that code identity, not by a run on them. -->
+
+## <a id="reflect-new-of-a-field-whose-type-is-a-defined-empty-interface"></a>With go2cs 1.26.12.1 or earlier, `reflect.New(field.Type)` takes no value when the field's type is `type Any interface{}` {#reflect-new-of-a-field-whose-type-is-a-defined-empty-interface}
+
+**Symptom.** For `type Any interface{}` and a struct field `A Any`, `reflect.New(field.Type).Elem().Set(v)`, with `field` the
+field's `reflect.StructField`, panics: `reflect.Set: value of type int is not assignable to type main.Any`. Go stores the
+value. Decoders and copiers that are written with `reflect` fill a field this way. The same type is refused in the same way by
+`Value.Convert`, and as the element, key or parameter of a type made from it, `reflect.MapOf`, `SliceOf`, `ArrayOf`, `ChanOf` or
+`FuncOf`. So is a type parameter's type, `reflect.TypeFor[T]()` in a generic function, with `T` such an interface. The type
+of a field `R Rd2`, for `type Rd2 Rd` with `Rd` an interface with methods, is refused too, and its `NumMethod()` is 0,
+**which is silent**.
+
+`encoding/json` works as in Go, for a field of type `Any`, `map[string]Any`, `[]Any`, `[2]Any` or `*Any`. So does storing in the
+field itself, `reflect.ValueOf(&t).Elem().Field(i).Set(v)`.
+
+**Cause.** go2cs keeps such a variable as a plain C# `object`, and gives the field a type of its own only to remember the name.
+`reflect` took that type for an interface that nothing implements.
+
+**Fix.** Convert the package that declares the type again, with a later release, and build with the packages of that release.
+
+**Workaround.** Declare the type as an alias, `type Any = interface{}`, or set the field itself.
+<!-- 2026-12-25 (G, claude/g-day-known-two; COORD's ruling, J198, the cure is January's). Measured at 1e78772c53 on windows/amd64 and
+     linux/amd64 beside go run (go1.26.12); 1.26.11.1 (nuget-1.26.11.1, ec3e170e4b) panics with the same text. Programs on
+     claude/g-probe-programs b1cf9a3bd7, src/tests/Probes/g/cases/reflect: j198-new-field, and cgscout-em3 for the constructors, the
+     type parameter and `type Rd2 Rd`. The alias, the direct Set and the json forms ran as in Go. The stand-in types are written
+     by visitTypeSpec.go.
+     2026-12-26 (P1, claude/p1-i55-defined-empty-interface): the stand-in names the C# type it stands for
+     (GoLocalNameAttribute.Underlying), and golib stores that type (GoReflect.StorageType). Guards: the behavioral row
+     ReflectDefinedInterfaceType and GolibTests/DescriptorCarrierStorageTests.cs. -->
 
 ## <a id="with-the-go-126111-packages-or-earlier-under-native-aot-decoding-a-map-whose-values-are-structs-can-exit-2"></a>With the go.* 1.26.11.1 packages or earlier, under Native AOT, decoding a map whose values are structs can exit 2 {#with-the-go-126111-packages-or-earlier-under-native-aot-decoding-a-map-whose-values-are-structs-can-exit-2}
 

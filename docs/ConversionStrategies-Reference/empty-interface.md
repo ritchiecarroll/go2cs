@@ -10,7 +10,8 @@ A defined type over the empty interface holds every Go value, so it is emitted a
 `type I any` and the inline `type I interface{}`: the empty interface is `any`'s type set, whatever the RHS
 syntax. The declaration keeps its Go name wherever the converted code uses it, and an uninhabited
 descriptor carrier stamped `[GoLocalName]`, declared on the package's accessibility record in
-`package_info.cs`, keeps that name for reflection.
+`package_info.cs`, keeps that name for reflection. The stamp also names the C# type a value of the Go type has
+(`Underlying`): a `reflect.New`, `Convert` or `MakeSlice` of the described type stores that type, never the carrier.
 
 <!-- source: src/tests/Behavioral/NamedEmptyInterface/main.go:9, 13, 17 -->
 ```go
@@ -30,7 +31,7 @@ internal static I back(int8 n) { return n; }
 ```
 <!-- source: src/tests/Behavioral/NamedEmptyInterface/package_info.cs:70 -->
 ```csharp
-    [GoLocalName("I")] public partial interface Iᴅ {}
+    [GoLocalName("I", Underlying = typeof(object))] public partial interface Iᴅ {}
 ```
 
 Emitted as a nested C# interface instead, it holds nothing, because no primitive or converted struct

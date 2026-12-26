@@ -128,7 +128,7 @@ public static partial class json_package
     internal partial struct tagOptions {}
     internal partial struct unquotedValue {}
     public partial interface Marshaler {}
-    [GoLocalName("Token")] public partial interface Tokenᴅ {}
+    [GoLocalName("Token", Underlying = typeof(object))] public partial interface Tokenᴅ {}
     public partial interface Unmarshaler {}
     public partial interface isZeroer {}
     [GoBoxViews] public partial struct Decoder {}

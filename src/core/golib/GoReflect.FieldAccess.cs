@@ -768,7 +768,7 @@ public static partial class GoReflect
         if (containerBox is not IGoReflectBox box)
             throw new PanicException($"go2cs: reflect: ElementAliasBoxOfBox: {containerBox.GetType()} is not a pointer box");
 
-        return box.ReflectElementAt(index, elemType);
+        return box.ReflectElementAt(index, StorageType(elemType));
     }
 
     /// <summary>
@@ -786,6 +786,8 @@ public static partial class GoReflect
     // a mismatch, and a dispatch that silently ignored one would not.
     private static IGoReflectSequence sequenceOf(object container, Type elemType, string operation)
     {
+        elemType = StorageType(elemType);
+
         if (container is not IGoReflectSequence sequence || sequence.ReflectElementType != elemType)
             throw new PanicException($"go2cs: reflect: {operation}: unsupported container {container.GetType()} for element type {elemType}");
 
@@ -853,7 +855,7 @@ public static partial class GoReflect
             throw new PanicException($"go2cs: reflect: GrowSlice: no slice value to grow for element type {elemType}");
         }
 
-        if (container is not IGoReflectSlice slice || ((IGoReflectSequence)container).ReflectElementType != elemType)
+        if (container is not IGoReflectSlice slice || ((IGoReflectSequence)container).ReflectElementType != StorageType(elemType))
             throw new PanicException($"go2cs: reflect: GrowSlice: unsupported container {container.GetType()} for element type {elemType}");
 
         return slice.ReflectGrow(extra);
@@ -863,6 +865,9 @@ public static partial class GoReflect
     // program has), checked against the key and element types the caller names, as the generic helpers' casts did.
     private static IGoReflectMap mapOf(object map, Type keyType, Type elemType, string operation)
     {
+        keyType = StorageType(keyType);
+        elemType = StorageType(elemType);
+
         if (map is not IGoReflectMap typed || typed.ReflectKeyType != keyType || typed.ReflectElemType != elemType)
             throw new PanicException($"go2cs: reflect: {operation}: unsupported map {map.GetType()} for map[{keyType}]{elemType}");
 

@@ -94,6 +94,10 @@ public static Value MakeFunc(Type typ, Func<slice<Value>, slice<Value>> fn) {
     // largest single mismatch family in reflect's suite (measured 2026-08-31). The subtests report
     // as EMPTY rather than failed, because the parent throws before any of them produces a verdict,
     // which is why the family reads as absent rather than broken.
+    //
+    // The delegate is of the C# types a call passes: a parameter of a defined interface type is described by its carrier,
+    // and passed as the interface.
+    st = GoReflect.StorageType(st);
     System.Type returnType = st.GetMethod("Invoke")!.ReturnType;
     nint[]?[]? paramDims = Ꮡt.Value.funcParamDims;
     GoChanDir[]? inDirs = Ꮡt.Value.funcInChanDirs;
