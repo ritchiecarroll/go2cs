@@ -1469,7 +1469,8 @@ takes the linkname forwarder above, a body calling `global::go.golib.GoCpu.Cpuid
 (`GO2CS2011`) before any file is written: the body would answer another question. The table keys on the
 module path alone, so the standard library's vendored copy (`vendor/golang.org/x/sys/cpu`) is untouched.
 
-**Many modules carry a copy of the two functions under names of their own** (gmsm, decred's blake256, gobwas/ws). A
+**Some modules carry a copy of the two functions under names of their own** (wazero, gmsm, decred's blake256).
+Default tags leave most of these files out; with `-module-safe-tag=false` or with `-tags` of your own they are converted. A
 function of a module whose whole assembly body is x/sys/cpu's `cpuid` or `xgetbv`, instruction for instruction with only the
 argument names free, takes the same forwarder (`asmCpuInstructionBlocks`). A body that does anything else, or declares other
 types, keeps its stub, and a module that has the function in Go for other processors

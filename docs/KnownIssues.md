@@ -6477,15 +6477,14 @@ Two cases need no copy:
 ## <a id="a-module-whose-assembly-only-the-processor-selects-stops-at-its-first-call"></a>With go2cs 1.26.12.1 or earlier, a module whose assembly only the processor selects stops at its first call {#a-module-whose-assembly-only-the-processor-selects-stops-at-its-first-call}
 
 **Symptom.** The conversion warns with `GO2CS2012` that functions of a module have no Go body, the program builds, and it ends with
-`NotImplementedException` and `no implementation reached this compilation` as soon as one of them is called. In fzf, wazero
-and gmsm that is while the program starts, in `github.com/dchest/siphash` at the first hash.
+`NotImplementedException` and `no implementation reached this compilation` as soon as one of them is called. In fzf and
+wazero that is while the program starts, in `github.com/dchest/siphash` at the first hash.
 
 **Cause.** The functions are written in assembly, which go2cs does not convert. The module has them in Go too, in a file for
 the processors it has no assembly for (`//go:build !amd64`), and no `-tags` setting selects that file.
 
 **Fix.** Re-convert with a later go2cs, which takes the module's Go files for other processors
-([Build tags for a module](ConvertingAModule.md#build-tags-for-a-module)). It also gives a module's own copy of the functions that
-ask the processor for its features (`CPUID`, `XGETBV`) a body, which is what gmsm needs.
+([Build tags for a module](ConvertingAModule.md#build-tags-for-a-module)).
 
 **Workaround on 1.26.12.1.** Copy the module's folder, whose path is the `Dir` that `go list -m -json <module>` prints, into your
 project and make the files writable. In the copy, delete the `.s` files and the Go files that declare the functions without a
@@ -6493,7 +6492,10 @@ body, and delete the `//go:build` and `// +build` lines of the Go files that hav
 `hash_asm.go` and `hash_arm.go`, and the lines in `blocks.go`, `hash.go` and `hash128.go`. Point your module at the copy with
 `go mod edit -replace <module>=./<folder>`, check it with `go build ./...`, and convert again.
 <!-- 2026-12-26 (P1, claude/p1-jan-wazero-cpuid; J253). Measured on linux/amd64 beside go1.26.12, base a6dc9887b8: siphash v1.2.3
-     throws at its first hash and fzf v0.76.0's src/algo in its init. With the branch siphash equals Go. Held by
+     throws at its first hash, wazero v1.8.0 and fzf v0.76.0's src/algo in their init. With the branch these equal Go:
+     siphash (its own 8 tests too, -recurse -tests), wazero (runtime.NewRuntime, a module's function called), fzf's algo and
+     util beside ristretto's z/simd and lukechampine.com/blake3, petermattis/goid, zeebo/xxh3. gmsm v0.45.7 and decred's
+     blake256 v1.1.0 equal Go at the base already, by `purego`. The workaround was run on the base with siphash. Held by
      portableFiles_test.go and TestAsmCpuInstructionForwards. -->
 
 ## <a id="a-type-with-thousands-of-methods-takes-the-c-compiler-very-long"></a>With go2cs 1.26.11.1 or earlier, a type with thousands of methods takes the C# compiler very long {#a-type-with-thousands-of-methods-takes-the-c-compiler-very-long}

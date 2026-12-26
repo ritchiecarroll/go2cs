@@ -97,7 +97,7 @@ func (options Options) portableSelectionAt(dir string) *portableSelection {
 // from its portable files, test files and importers included: a file only the target selects maps to nil, and a file
 // only portableGoarch selects maps to its own text under a constraint every target meets, line for line. The go command
 // refuses an overlay beneath GOMODCACHE, which is why a dependency's files are chosen after the load instead
-// (selectPortableSyntax); a main module is never there (enterModuleCacheReleaseCopy).
+// (loadWithPortableFiles); a main module is never there (enterModuleCacheReleaseCopy).
 func portableOverlay(options Options) (map[string][]byte, error) {
 	overlay := map[string][]byte{}
 
