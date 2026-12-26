@@ -341,6 +341,7 @@ var golibChildNamespaces = nameSet(
 var golibBuiltinMembers = nameSet(
 	"AdaptInterface",
 	"AreEqual",
+	"ArrayToType",
 	"BoolToType",
 	"ByteSeqToType",
 	"ConvertNumeric",
