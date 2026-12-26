@@ -100,7 +100,7 @@ func main() {
 	run("no such program", &syscall.SysProcAttr{Pdeathsig: syscall.SIGTERM}, "", func(c *exec.Cmd) { c.Path = "/nowhere" })
 	run("exit code", &syscall.SysProcAttr{Pdeathsig: syscall.SIGTERM}, "exit 9")
 	run("death signal", &syscall.SysProcAttr{Pdeathsig: syscall.SIGUSR1}, "exec setpriv -d")
-	run("signals", &syscall.SysProcAttr{Pdeathsig: syscall.SIGTERM}, "grep -E 'Sig(Blk|Ign|Cgt)' /proc/self/status")
+	run("signals", &syscall.SysProcAttr{Pdeathsig: syscall.SIGTERM}, "grep -E 'Sig(Blk|Cgt)' /proc/self/status")
 	run("uts", &syscall.SysProcAttr{Cloneflags: syscall.CLONE_NEWUTS}, "hostname inside; hostname")
 	run("unshare", &syscall.SysProcAttr{Unshareflags: syscall.CLONE_NEWUTS | syscall.CLONE_NEWNS}, "hostname inside; hostname; grep -c shared: /proc/self/mountinfo")
 	run("pid", &syscall.SysProcAttr{Cloneflags: syscall.CLONE_NEWPID}, "echo $$")

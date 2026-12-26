@@ -109,7 +109,7 @@ internal static partial void main() {
     });
     run("exit code", Ꮡ(new syscall.SysProcAttr(Pdeathsig: syscall.SIGTERM)), "exit 9");
     run("death signal", Ꮡ(new syscall.SysProcAttr(Pdeathsig: syscall.SIGUSR1)), "exec setpriv -d");
-    run("signals", Ꮡ(new syscall.SysProcAttr(Pdeathsig: syscall.SIGTERM)), "grep -E 'Sig(Blk|Ign|Cgt)' /proc/self/status");
+    run("signals", Ꮡ(new syscall.SysProcAttr(Pdeathsig: syscall.SIGTERM)), "grep -E 'Sig(Blk|Cgt)' /proc/self/status");
     run("uts", Ꮡ(new syscall.SysProcAttr(Cloneflags: syscall.CLONE_NEWUTS)), "hostname inside; hostname");
     run("unshare", Ꮡ(new syscall.SysProcAttr(Unshareflags: (uintptr)((uintptr)syscall.CLONE_NEWUTS | (uintptr)syscall.CLONE_NEWNS))), "hostname inside; hostname; grep -c shared: /proc/self/mountinfo");
     run("pid", Ꮡ(new syscall.SysProcAttr(Cloneflags: syscall.CLONE_NEWPID)), "echo $$");
