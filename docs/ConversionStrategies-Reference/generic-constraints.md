@@ -100,7 +100,7 @@ constraint and not a slice, so every place that asks for a slice asks `isTypePar
 `append(s, v)` with `[S ~[]Shower]` converts each value as an `append` to a plain `[]Shower` does. A value of another type
 than the element's takes a cast, and a pointer or a constant what it takes for an interface anywhere else:
 
-<!-- source: src/tests/Behavioral/TypeParamSliceAppend/main.cs.target:85-92 -->
+<!-- source: src/tests/Behavioral/TypeParamSliceAppend/main.cs.target:87-94 -->
 ```csharp
 internal static S shows<S>(S s, Val v, ж<Ptr> p)
     where S : /* ~[]go2cs/TypeParamSliceAppend.Shower */ ISlice<Shower>, ISupportMake<S>, ISliceWrap<S, Shower>, new()
@@ -114,7 +114,8 @@ internal static S shows<S>(S s, Val v, ж<Ptr> p)
 
 C# learns nothing about the element from `S`: golib's `append` infers it from the values alone, so without the casts the
 result is a slice of the first value's type. `convCallExpr.go` reads the element from the parameter's core slice
-(`typeParamSliceCore`), and `castAppendValues` treats the parameter as it treats a defined slice type.
+(`typeParamSliceCore`), casts every constant to a number or string element, and leaves the rest to `castAppendValues`,
+which treats the parameter as it treats a defined slice type.
 (Guarded by `TypeParamSliceAppend`: constants, variables, pointers, funcs, nil, defined element types, values vs Go.)
 
 ## A type set of COMPOSITE terms lifts nothing — the union survives only as a comment

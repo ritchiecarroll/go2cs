@@ -3792,6 +3792,28 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				if tp, isTypeParam := types.Unalias(sliceType).(*types.TypeParam); isTypeParam {
 					sliceUnder = typeParamSliceCore(tp)
 					ok = sliceUnder != nil
+
+					// Without a cast a constant argument binds the ISlice overload with C#'s own literal type
+					// (`append(t, 70)`: T=int) and the result does not convert to S (CS0029); a string constant renders as
+					// a UTF-8 literal no overload infers from. Every argument go/types records a constant value for takes
+					// the element type: a literal, a named constant and a constant expression (`1<<3`, `k+1`) alike. A
+					// bare C# string goes to a defined string type through @string (castAppendValues).
+					if ok {
+						if elemBasic, isBasic := sliceUnder.Elem().Underlying().(*types.Basic); isBasic && elemBasic.Info()&(types.IsNumeric|types.IsString) != 0 {
+							_, definedElem := types.Unalias(sliceUnder.Elem()).(*types.Named)
+							elemCSType := convertToCSTypeName(v.getAliasQualifiedTypeName(sliceUnder.Elem(), false))
+
+							for i := 1; i < len(callExpr.Args); i++ {
+								if tv, ok := v.info.Types[callExpr.Args[i]]; ok && tv.Value != nil && !(definedElem && v.appendsBareString(callExpr.Args[i])) {
+									if callExprContext.castArgToType == nil {
+										callExprContext.castArgToType = make(map[int]string)
+									}
+
+									callExprContext.castArgToType[i] = elemCSType
+								}
+							}
+						}
+					}
 				}
 
 				if ok {

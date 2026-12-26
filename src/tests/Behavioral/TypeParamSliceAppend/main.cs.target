@@ -8,11 +8,13 @@ partial class main_package {
 
 partial struct Name /*@string*/;
 partial struct Num /*num:nint*/;
+partial struct Mark /*bool*/;
 partial struct Pair {
     public nint A, B;
 }
 partial struct Row /*[]nint*/;
 partial struct Named /*[]any*/;
+partial struct Texts /*[]@string*/;
 partial interface Strs<ΔT> {
     //  Type constraints: ~[]any
     // Derived operators: none
@@ -125,6 +127,17 @@ internal static S f32s<S>(S s)
 internal static S names<S>(S s)
     where S : /* ~[]go2cs/TypeParamSliceAppend.Name */ ISlice<Name>, ISupportMake<S>, ISliceWrap<S, Name>, new()
 { return append(s, (Name)("a"u8), (Name)((@string)""), (Name)(named), (Name)((@string)("b" + "c"))); }
+internal static S strs<S>(S s, @string t)
+    where S : /* ~[]string */ ISlice<@string>, ISupportMake<S>, ISliceWrap<S, @string>, new()
+{
+    return append(append(append(s, (@string)("p"u8), (@string)("q")), t, (@string)("r"), (@string)("")), (@string)("a"u8 + "b"u8), (@string)(named));
+}
+internal static S flags<S>(S s, nint n)
+    where S : /* ~[]bool */ ISlice<bool>, ISupportMake<S>, ISliceWrap<S, bool>, new()
+{ return append(s, true, n > 2, !(n > 2)); }
+internal static S marks<S>(S s, nint n)
+    where S : /* ~[]go2cs/TypeParamSliceAppend.Mark */ ISlice<Mark>, ISupportMake<S>, ISliceWrap<S, Mark>, new()
+{ return append(s, (Mark)(true), (Mark)(n > 2)); }
 internal static S arrays<S>(S s)
     where S : /* ~[][2]int */ ISlice<array<nint>>, ISupportMake<S>, ISliceWrap<S, array<nint>>, new()
 {
@@ -193,6 +206,7 @@ internal static void main() {
     fmt.Println(rs, rs[2] == nil);
     fmt.Println(ops(slice<Op>([]), [GoFunc("main.func2")] (nint xΔ2) => xΔ2 + 1)[0](4), ops(slice<Op>([]), default)[1](4));
     fmt.Println(nums(slice<Num>([]), 5), f32s(slice<float32>([])), names(slice<Name>([])), (arrays(GoReflect.WithElemDims(new array<nint>[]{}.slice(), 2))).OrTypedNil(2L));
+    fmt.Println(strs(slice<@string>([]), "t"), strs(new Texts(new @string[]{}.slice()), "t"), flags(slice<bool>([]), 3), marks(slice<Mark>([]), 1));
     fmt.Println(elems(slice<any>([]), (any)(@string)("e"u8)), elems(slice<@string>([]), (@string)"f"), constE(slice<float64>([]), 1.5D), constE(slice<Num>([]), (Num)2));
     fmt.Println(inExpr(slice<any>([(nint)1])));
     fmt.Println(slices.Contains(slice<any>([(@string)"z", (nint)1]), (any)((@string)"z")), slices.Index(slice<any>([(@string)"z", (nint)1, true]), (any)(true)), slices.Index(slice<any>([(@string)"z", (nint)1]), (any)((nint)1)), slices.Contains(slice<any>([(@string)"z"]), (any)((@string)"q")));

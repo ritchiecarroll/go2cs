@@ -8,9 +8,11 @@ import (
 
 type Name string
 type Num int
+type Mark bool
 type Pair struct{ A, B int }
 type Row []int
 type Named []any
+type Texts []string
 type Strs interface{ ~[]any }
 type Op func(int) int
 type Shower interface{ Show() string }
@@ -74,6 +76,11 @@ func ops[S ~[]Op](s S, f func(int) int) S { return append(s, f, func(x int) int 
 func nums[S ~[]Num](s S, n Num) S         { return append(s, 1, n, 1<<3) }
 func f32s[S ~[]float32](s S) S            { return append(s, 1, 2.5) }
 func names[S ~[]Name](s S) S              { return append(s, "a", "", named, "b"+"c") }
+func strs[S ~[]string](s S, t string) S {
+	return append(append(append(s, "p", "q"), t, "r", ""), "a"+"b", named)
+}
+func flags[S ~[]bool](s S, n int) S { return append(s, true, n > 2, !(n > 2)) }
+func marks[S ~[]Mark](s S, n int) S { return append(s, true, n > 2) }
 func arrays[S ~[][2]int](s S) S {
 	a := [2]int{1, 2}
 	s = append(s, a, a)
@@ -130,6 +137,7 @@ func main() {
 	fmt.Println(rs, rs[2] == nil)
 	fmt.Println(ops([]Op{}, func(x int) int { return x + 1 })[0](4), ops([]Op{}, nil)[1](4))
 	fmt.Println(nums([]Num{}, 5), f32s([]float32{}), names([]Name{}), arrays([][2]int{}))
+	fmt.Println(strs([]string{}, "t"), strs(Texts{}, "t"), flags([]bool{}, 3), marks([]Mark{}, 1))
 	fmt.Println(elems([]any{}, any("e")), elems([]string{}, "f"), constE([]float64{}, 1.5), constE([]Num{}, 2))
 	fmt.Println(inExpr([]any{1}))
 	fmt.Println(slices.Contains([]any{"z", 1}, "z"), slices.Index([]any{"z", 1, true}, true), slices.Index([]any{"z", 1}, 1), slices.Contains([]any{"z"}, "q"))
