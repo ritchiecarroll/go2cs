@@ -3429,51 +3429,6 @@ Tracked in [#116](https://github.com/ritchiecarroll/go2cs/issues/116).
      already declared `type LP lib.PA` as `partial class LP /*ж<nint>*/` through visitIdent's definedOverNamedPointer,
      written through; it left the refusal, and the row's LP line pins it. -->
 
-## <a id="a-slice-a-generic-function-builds-of-a-pointer-type-argument-is-not-found-by-a-type-assertion"></a>An assertion can miss a slice, map, func or pointer built of a generic function's pointer type argument {#a-slice-a-generic-function-builds-of-a-pointer-type-argument-is-not-found-by-a-type-assertion}
-
-**Symptom.** A generic function whose type parameter `T` has a method constraint, and that calls one of the methods, is
-given a pointer. An assertion to a type built of `T`, such as `[]T` or `*T`, answers false where Go's answers true, if
-the value was made outside such a function. So does an assertion outside the function for a value it made:
-
-```go
-func list[T namer](v T) any { fmt.Println(v.Name()); return []T{v} }
-
-ps, ok := list(&plain{"a"}).([]*plain) // Go: true, go2cs: false
-```
-
-An assertion to a generic interface over `T` misses in the same way, in a generic function of another package, and
-there the function need not call a method. With `type Outer[T Object] interface{ Out() T }` beside it in package
-`lib`, and `holdsPod` a type of the program whose `Out` returns a `*pod`:
-
-```go
-func Is[T Object](v any) bool { _, ok := v.(Outer[T]); return ok }
-
-lib.Is[*pod](holdsPod{}) // Go: true, go2cs: false
-```
-
-A type switch with `case Outer[T]` misses too. A value type argument, the same function declared in the package that
-calls it, and an interface whose parameter is `any` answer as Go does. go2cs 1.26.11.1 does not build this program
-(CS0311).
-
-**Cause.** A pointer is passed to such a function in a generated C# class that implements the constraint, so `[]T` holds
-that class there. An assertion to `T` itself, `x.(T)`, finds the pointer.
-
-**Workaround.** Return the slice as `[]T` rather than `any`, or write the function for the pointer's own type. For the
-generic interface, take the value as `Outer[T]` rather than `any`, or declare the function in the package that calls
-it.
-
-Tracked in [#85](https://github.com/ritchiecarroll/go2cs/issues/85).
-<!-- 2026-12-24 (P2, claude/p2-day-assert-to-type-param): found and the first workaround run beside Go with small programs
-     of the seat; 1.26.11.1 answers the same. json.Unmarshal(data, &v) and errors.As(err, &v) in such a function work, in
-     1.26.11.1 and here.
-     2026-12-25 (P3, claude/p3-ki-j304; COORD 20261225T105847Z; the cure is J304, January): the generic interface.
-     Found by the short look at the final packages. Run on linux/amd64, Release, three runs each beside go1.26.12, with
-     the converters of 90b6bccf64 and of 79df89493f and packages 1.26.12.1-ci.51720193366: the assertion and the type
-     switch (Go `true`, `outer`; go2cs `false`, `other`), also with a body that calls a method of T, a holder with
-     pointer methods, a pointer type of lib's own and a value held as `lib.Outer[*pod]`; the forms named as right;
-     both workarounds, which print Go's. 1.26.11.1: CS0311. The call is emitted as `lib.Is<podжObjectᴾ>(...)` and
-     the assertion as `v._<Outer<T>>(ᐧ)`. -->
-
 ## <a id="a-type-switch-on-a-type-parameter-given-through-a-func-result-takes-another-type"></a>A type switch on a type parameter that is given through a func's result takes another type {#a-type-switch-on-a-type-parameter-given-through-a-func-result-takes-another-type}
 
 **Symptom.** A generic function whose type parameter `E` has a method constraint, or `error`, gets `E` only from a func that
@@ -3519,31 +3474,6 @@ Tracked in [#91](https://github.com/ritchiecarroll/go2cs/issues/91).
      releases, where the body calls no method; where it calls one, 1.26.11.1 is wrong and a6dc9887b8 right. The three
      workarounds print Go's output at a6dc9887b8. By read: the call emits builtin.widen / widenResult
      (constraintOperations.go, funcResultProjectionLocal). -->
-
-## <a id="errors-as-panics-on-a-copy-of-a-type-parameters-value"></a>`errors.As` panics on a variable that starts as a copy of a type parameter's value {#errors-as-panics-on-a-copy-of-a-type-parameters-value}
-
-In a generic function with a method constraint, given a pointer, `errors.As` panics where its target is a variable declared
-from a value of the type parameter:
-
-```go
-func find[E failure](like E, err error) string {
-	e := like
-	if errors.As(err, &e) { // go2cs: panic
-		return e.Error()
-	}
-	return like.Error()
-}
-```
-
-The message is `errors: *target must be interface or implement error`, or, where the constraint embeds `error`,
-`reflectlite.Set: value of type *main.APIError is not assignable to type *main.APIError`. go2cs 1.26.11.1 panics on this
-program in the same way.
-
-**Workaround.** Declare the variable without the value: `var e E`.
-
-Tracked in [#110](https://github.com/ritchiecarroll/go2cs/issues/110).
-<!-- 2026-12-26 (P1): found beside the entry above. Run on linux/amd64, Debug, beside go1.26.12, at a6dc9887b8: both
-     constraints with `e := like` and with `var e E`; the first constraint also with 1.26.11.1. -->
 
 ## <a id="a-few-calls-that-give-another-packages-generic-a-value-type-do-not-build"></a>A few calls that give another package's generic a value type do not build {#a-few-calls-that-give-another-packages-generic-a-value-type-do-not-build}
 
@@ -8892,3 +8822,79 @@ new one. It then compared the element with itself, and a func that is not nil is
      TestUnstableRestore and TestUnstableNextSnapshot/1 compare a raftpb.Snapshot with its proto.Clone through
      require.Equal. Run on linux with packages 1.26.11.1 and 1.26.12.1-ci.51687992725: false in both, and proto.Equal
      true. Guard: behavioral row DeepEqual, the lines over infoAt and nans, red at 1e78772c53. -->
+
+## <a id="a-slice-a-generic-function-builds-of-a-pointer-type-argument-is-not-found-by-a-type-assertion"></a>With go2cs 1.26.12.1 or earlier, an assertion can miss a slice, map, func or pointer built of a generic function's pointer type argument {#a-slice-a-generic-function-builds-of-a-pointer-type-argument-is-not-found-by-a-type-assertion}
+
+**Symptom.** A generic function whose type parameter `T` has a method constraint, and that calls one of the methods, is
+given a pointer. An assertion to a type built of `T`, such as `[]T` or `*T`, answers false where Go's answers true, if
+the value was made outside such a function. So does an assertion outside the function for a value it made:
+
+```go
+func list[T namer](v T) any { fmt.Println(v.Name()); return []T{v} }
+
+ps, ok := list(&plain{"a"}).([]*plain) // Go: true, go2cs: false
+```
+
+An assertion to a generic interface over `T` misses in the same way, in a generic function of another package, and
+there the function need not call a method. With `type Outer[T Object] interface{ Out() T }` beside it in package
+`lib`, and `holdsPod` a type of the program whose `Out` returns a `*pod`:
+
+```go
+func Is[T Object](v any) bool { _, ok := v.(Outer[T]); return ok }
+
+lib.Is[*pod](holdsPod{}) // Go: true, go2cs: false
+```
+
+A type switch with `case Outer[T]` misses too. A value type argument, the same function declared in the package that
+calls it, and an interface whose parameter is `any` answer as Go does. go2cs 1.26.11.1 does not build this program
+(CS0311).
+
+**Cause.** A pointer was passed to such a function in a generated C# class that implements the constraint, so `[]T` held
+that class there. An assertion to `T` itself, `x.(T)`, found the pointer.
+
+**Fixed in the release after 1.26.12.1.**
+
+**Workaround on 1.26.12.1.** Return the slice as `[]T` rather than `any`, or write the function for the pointer's own type. For the
+generic interface, take the value as `Outer[T]` rather than `any`, or declare the function in the package that calls
+it.
+
+Tracked in [#85](https://github.com/ritchiecarroll/go2cs/issues/85).
+<!-- 2026-12-24 (P2, claude/p2-day-assert-to-type-param): found and the first workaround run beside Go with small programs
+     of the seat; 1.26.11.1 answers the same. json.Unmarshal(data, &v) and errors.As(err, &v) in such a function work, in
+     1.26.11.1 and here.
+     2026-12-25 (P3, claude/p3-ki-j304; COORD 20261225T105847Z; the cure is J304, January): the generic interface.
+     Found by the short look at the final packages. Run on linux/amd64, Release, three runs each beside go1.26.12, with
+     the converters of 90b6bccf64 and of 79df89493f and packages 1.26.12.1-ci.51720193366: the assertion and the type
+     switch (Go `true`, `outer`; go2cs `false`, `other`), also with a body that calls a method of T, a holder with
+     pointer methods, a pointer type of lib's own and a value held as `lib.Outer[*pod]`; the forms named as right;
+     both workarounds, which print Go's. 1.26.11.1: CS0311. The call is emitted as `lib.Is<podжObjectᴾ>(...)` and
+     the assertion as `v._<Outer<T>>(ᐧ)`.
+     Cured 2026-12-26 (C3, issue 85): row PointerArgumentContainers. -->
+
+## <a id="errors-as-panics-on-a-copy-of-a-type-parameters-value"></a>With go2cs 1.26.12.1 or earlier, `errors.As` panics on a variable that starts as a copy of a type parameter's value {#errors-as-panics-on-a-copy-of-a-type-parameters-value}
+
+In a generic function with a method constraint, given a pointer, `errors.As` panics where its target is a variable declared
+from a value of the type parameter:
+
+```go
+func find[E failure](like E, err error) string {
+	e := like
+	if errors.As(err, &e) { // go2cs: panic
+		return e.Error()
+	}
+	return like.Error()
+}
+```
+
+The message is `errors: *target must be interface or implement error`, or, where the constraint embeds `error`,
+`reflectlite.Set: value of type *main.APIError is not assignable to type *main.APIError`. go2cs 1.26.11.1 panics on this
+program in the same way.
+
+**Fixed in the release after 1.26.12.1.**
+
+**Workaround on 1.26.12.1.** Declare the variable without the value: `var e E`.
+
+Tracked in [#110](https://github.com/ritchiecarroll/go2cs/issues/110).
+<!-- 2026-12-26 (P1): found beside the entry above. Run on linux/amd64, Debug, beside go1.26.12, at a6dc9887b8: both
+     constraints with `e := like` and with `var e E`; the first constraint also with 1.26.11.1.
+     Cured 2026-12-26 (C3) with issue 85: row PointerArgumentContainers, find. -->

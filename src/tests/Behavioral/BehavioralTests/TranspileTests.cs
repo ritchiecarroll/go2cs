@@ -3355,6 +3355,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckPointerAliasForms() => CheckTarget("PointerAliasForms");
 
     [TestMethod]
+    public void CheckPointerArgumentContainers() => CheckTarget("PointerArgumentContainers");
+
+    [TestMethod]
     public void CheckPointerArrayRange() => CheckTarget("PointerArrayRange");
 
     [TestMethod]

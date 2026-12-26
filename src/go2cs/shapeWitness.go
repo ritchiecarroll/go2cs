@@ -753,9 +753,10 @@ func shapeWitnessZeroObserved(decl *ast.FuncDecl, info *types.Info, tp *types.Ty
 
 // shapeWitnessMakesContainer reports whether decl's body writes a slice, map or channel type of its type parameter tp
 // (`[]T{x}`, `make([]T, n)`, `map[T]bool{}`), declares a type that names tp, or shows a type that holds tp as an interface
-// (`fmt.Printf("%T", &x)`), or reads the memory of a T through package unsafe (`unsafe.Sizeof(x)`). A caller in another
-// package whose T cannot implement the constraint in C# passes the constraint's interface instead
-// (foreignGenericValueCall.go), and %T, a type switch, a zero element and Sizeof would all show that interface; with a
+// (`fmt.Printf("%T", &x)`), or asks for one in an assertion or a type switch (`a.(*T)`, `case Outer[T]:`), or reads the
+// memory of a T through package unsafe (`unsafe.Sizeof(x)`). A pointer passes such a function the constraint proxy, and a
+// caller in another package whose T cannot implement the constraint in C# passes the constraint's interface
+// (foreignGenericValueCall.go): the []T would be a slice of that type, which no assertion to Go's own type finds; with a
 // witness T stays the caller's own type. A generic function the body hands T to is read the same
 // way (`wrap(x)`, where wrap returns `[]E{x}`), in pkg, the package that declares decl, or in a package that one imports:
 // a conversion of decl's package and one of its importer's must agree.
@@ -791,6 +792,14 @@ func shapeWitnessMakesContainer(pkg *packages.Package, decl *ast.FuncDecl, tp *t
 			makes = names(t.Value)
 		case *ast.TypeSpec:
 			makes = typeNamesTypeParam(info, t.Type, tp.Obj())
+		case *ast.TypeAssertExpr:
+			makes = t.Type != nil && !names(t.Type) && typeNamesTypeParam(info, t.Type, tp.Obj())
+		case *ast.TypeSwitchStmt:
+			for _, clause := range t.Body.List {
+				for _, listed := range clause.(*ast.CaseClause).List {
+					makes = makes || !names(listed) && typeNamesTypeParam(info, listed, tp.Obj())
+				}
+			}
 		case *ast.CallExpr:
 			makes = foreignValueReadUnsafely(info, t, tp)
 		case *ast.Ident:
@@ -990,7 +999,7 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 	plain := map[types.Object]bool{}
 	library := pkg.Name != "main"
 
-	// makesContainer is each function of a library whose body makes a slice, map or channel of T.
+	// makesContainer is each function whose body makes a container of T (shapeWitnessMakesContainer).
 	makesContainer := map[types.Object]bool{}
 	writes := newSliceWriteAnalysis(pkg)
 
@@ -1056,7 +1065,7 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 						tps[i] = tp
 					}
 
-					if library && decl.Body != nil && shapeWitnessMakesContainer(pkg, decl, tp, map[*types.TypeParam]bool{}) {
+					if decl.Body != nil && shapeWitnessMakesContainer(pkg, decl, tp, map[*types.TypeParam]bool{}) {
 						tps[i] = tp
 						makesContainer[fn] = true
 					}
@@ -1079,7 +1088,8 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 					plain[fn] = true
 
 					for _, tp := range tps {
-						if !shapeWitnessSelfReferential(tp) || !shapeWitnessSelfPlain(sig, tp) || decl.Body != nil && shapeWitnessZeroObserved(decl, pkg.TypesInfo, tp) {
+						if !shapeWitnessSelfReferential(tp) || !shapeWitnessSelfPlain(sig, tp) || decl.Body != nil &&
+							(shapeWitnessZeroObserved(decl, pkg.TypesInfo, tp) || shapeWitnessMakesContainer(pkg, decl, tp, map[*types.TypeParam]bool{})) {
 							delete(plain, fn)
 						}
 					}
