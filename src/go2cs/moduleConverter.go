@@ -394,8 +394,14 @@ func (m *ModuleConverter) loadClosure(moduleDir string) (map[string]*packages.Pa
 func (m *ModuleConverter) classify(pkg *packages.Package) packageClass {
 	pkgPath := pkg.PkgPath
 
-	// Pseudo-packages (unsafe/builtin have no real source to convert; C is cgo) and test variants.
-	if pkgPath == "unsafe" || pkgPath == "builtin" || pkgPath == "C" || strings.HasSuffix(pkgPath, "_test") {
+	// Pseudo-packages: unsafe and builtin have no real source to convert, and C is cgo.
+	if pkgPath == "unsafe" || pkgPath == "builtin" || pkgPath == "C" {
+		return classSkip
+	}
+
+	// An external test variant, `p_test [p.test]`, is converted with the package it tests. ForTest says that it is one;
+	// the path alone does not, because a folder may end in _test too (client-go's kubernetes_test is its own package).
+	if pkg.ForTest != "" && pkgPath == pkg.ForTest+"_test" {
 		return classSkip
 	}
 

@@ -874,7 +874,18 @@ func hasUnexportedRival(source types.Type, met *types.Func) bool {
 // sameAssembly reports whether the types of pkg are compiled into the assembly of current, or into one that opens its
 // internals to it: the package itself, or the package an external test package tests.
 func sameAssembly(pkg, current *types.Package) bool {
-	return pkg == current || strings.TrimSuffix(pkg.Path(), "_test") == strings.TrimSuffix(current.Path(), "_test")
+	return pkg == current || testedPackagePath(pkg) == testedPackagePath(current)
+}
+
+// testedPackagePath is the path of the package that pkg tests when pkg is an external test package, and pkg's own path
+// when it is any other. The name decides, since Go ends an external test package's name and path in _test alike: a
+// folder may end in _test too, as pair_test, which holds a package pair of its own.
+func testedPackagePath(pkg *types.Package) string {
+	if strings.HasSuffix(pkg.Name(), "_test") {
+		return strings.TrimSuffix(pkg.Path(), "_test")
+	}
+
+	return pkg.Path()
 }
 
 // holderPromotes reports whether the assembly of holder's package has method, which holder promotes from an interface below an
