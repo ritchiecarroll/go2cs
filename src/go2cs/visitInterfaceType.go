@@ -221,8 +221,11 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 		// own `-tests`, both false, 0 in the five reflect-importer canaries' `-tests`.)
 		// A lift that closes over type parameters is never reused or registered by signature: its
 		// signature text names `T`/`V`, which mean something different in every generic declaration.
-		// The same holds for a generic interface declared in a function, whose parameters are its own.
-		if signatureType := v.getType(interfaceType, false); signatureType != nil && len(capturedTypeParams) == 0 && !declaresTypeParams(identType) && !witnessLift {
+		// Nor does `type near interface{ N() }` in a function reuse the lift of `interface{ N() }`, or lend it its own: a
+		// declared type is identical to no other.
+		_, declared := identType.(*types.Named)
+
+		if signatureType := v.getType(interfaceType, false); signatureType != nil && len(capturedTypeParams) == 0 && !declared && !witnessLift {
 			signature := liftSignature(signatureType)
 			existing := lookupDynamicTypeName(signature)
 			admissible := existing != "" && (v.inFunction || !liftNameNeedsPublicType(name) || liftDeclaredPublic(existing) || noPublicMemberNames(signatureType))
@@ -338,7 +341,10 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 		}
 
 		if t := v.getType(interfaceType, false); t != nil && shared {
-			registerDynamicTypeName(liftSignature(t), interfaceTypeName)
+			if !declared {
+				registerDynamicTypeName(liftSignature(t), interfaceTypeName)
+			}
+
 			access = publicMemberLiftAccess(t, interfaceTypeName, access)
 			recordLiftDeclaredPublic(interfaceTypeName, access)
 		}

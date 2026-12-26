@@ -92,7 +92,26 @@ func after() {
 	fmt.Printf("%T %v\n", base[loc]{}, base[loc]{})
 }
 
+func getters() any {
+	type getter interface{ Get() int }
+	return []getter{one{6}}
+}
+
+// declared: an interface type declared in a function is not the unnamed interface with its methods, nor one of the same name in
+// another function.
+func declared() {
+	_, unnamed := getters().([]interface{ Get() int })
+	type getter interface{ Get() int }
+	_, another := getters().([]getter)
+	var g interface{ Get() int } = one{7}
+	var h getter = g
+	_, back := any([]interface{ Get() int }{h}).([]getter)
+	fmt.Println(unnamed, another, back, h.Get(), h == g)
+	fmt.Printf("%T %T\n", getters(), []interface{ Get() int }{g})
+}
+
 func forms() {
+	declared()
 	x, y := faces(1), faces("s")
 	for i := range x {
 		fmt.Printf("%T %T %v\n", x[i], y[i], reflect.TypeOf(x[i]) == reflect.TypeOf(y[i]))

@@ -7721,6 +7721,15 @@ With `type loc struct{ n int }` declared inside `main`, `%T` of `G[loc]{}` print
      2026-12-26 (P1, claude/p1-i7-local-generic-type): the converter stamps the number on the type
      (localTypeNumbers.go, GoLocalNameAttribute.Number). Guard: the behavioral row LocalGenericTypeIdentity. -->
 
+## <a id="an-interface-type-declared-in-a-function-is-the-unnamed-interface-with-its-methods"></a>With go2cs 1.26.12.1 or earlier, an interface type declared in a function is the unnamed interface with its methods {#an-interface-type-declared-in-a-function-is-the-unnamed-interface-with-its-methods}
+
+With `type near interface{ N() }` declared inside a function, `any([]near{}).([]interface{ N() })` succeeds, where in Go it
+fails: a slice, map, pointer, channel or func of the declared type and one of the unnamed interface are different types. So are those of
+two functions that each declare such a type. **To avoid it**, declare the interface type at package level.
+<!-- 2026-12-26 (P1, claude/p1-i7-local-generic-type): the converter wrote one C# interface for all of them
+     (visitInterfaceType.go looked for an earlier lift of the same methods before it asked whether the type is declared).
+     Guard: the behavioral row LocalGenericTypeIdentity (forms.go, declared). -->
+
 ## <a id="with-the-go-126111-packages-or-earlier-under-native-aot-decoding-a-map-whose-values-are-structs-can-exit-2"></a>With the go.* 1.26.11.1 packages or earlier, under Native AOT, decoding a map whose values are structs can exit 2 {#with-the-go-126111-packages-or-earlier-under-native-aot-decoding-a-map-whose-values-are-structs-can-exit-2}
 
 **Symptom.** A Native AOT executable (`PublishAot`) that decodes into a map whose value or key type is a struct, or a
