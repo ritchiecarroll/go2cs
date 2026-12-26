@@ -53,4 +53,6 @@ func main() {
 	t := &lib.Table
 	*t = append(*t, 4)
 	fmt.Println("lazy slice:", len(lib.Table), lib.Table)
+
+	references()
 }

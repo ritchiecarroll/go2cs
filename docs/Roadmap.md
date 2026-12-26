@@ -759,7 +759,6 @@ issue on GitHub, where the work on it is followed. The order inside a group is n
 - [#66](https://github.com/ritchiecarroll/go2cs/issues/66): A copy of a used sync.WaitGroup shares its count ([entry](KnownIssues.md#a-copy-of-a-used-waitgroup-shares-its-count))
 - [#67](https://github.com/ritchiecarroll/go2cs/issues/67): Writes through unsafe slice, string and interface headers are lost (reflect.SliceHeader, eface) ([entry](KnownIssues.md#an-interfaces-type-and-data-words-through-unsafe-have-four-limits))
 - [#68](https://github.com/ritchiecarroll/go2cs/issues/68): Writes through (\*unsafe.Pointer)(unsafe.Pointer(&p)) are lost or panic ([entry](KnownIssues.md#unsafe-pointer-slot-write))
-- [#69](https://github.com/ritchiecarroll/go2cs/issues/69): The address of another package's pointer or interface variable is a copy (&otherpkg.ErrX) ([entry](KnownIssues.md#writes-through-the-address-of-another-packages-pointer-or-interface-variable-are-lost))
 - [#70](https://github.com/ritchiecarroll/go2cs/issues/70): A uintptr of a Go variable: the pointer made from it is not equal to the original, and it is wrong after a garbage collection ([entry](KnownIssues.md#a-pointer-made-from-a-number-kept-in-a-variable-is-not-equal-to-the-variables-own-pointer))
 - [#71](https://github.com/ritchiecarroll/go2cs/issues/71): Pointers to an array and to its first element are unequal as unsafe.Pointer ([entry](KnownIssues.md#a-pointer-to-an-arrays-first-element-compares-unequal-to-the-arrays-pointer))
 - [#72](https://github.com/ritchiecarroll/go2cs/issues/72): Field addresses minus the struct's address are not the field offsets in a struct that holds a pointer ([entry](KnownIssues.md#the-distance-between-two-addresses-in-a-struct-that-holds-a-pointer-can-be-wrong))
@@ -845,11 +844,8 @@ library and modules convert despite them; one matters to you only if your code u
 The first is described in [Limitations](Limitations.md#what-converts-but-doesnt-behave-exactly-like-go);
 the rest are tracked in `src/go2cs/ToDo.md`:
 
-- **The address of another package's pointer- or interface-typed variable**, such as `&otherpkg.ErrMissing`,
-  or of a variable whose storage lives somewhere else, such as `runtime.MemProfileRate`, points at a copy, so
-  writes through it are lost
-  ([Known issues](KnownIssues.md#writes-through-the-address-of-another-packages-pointer-or-interface-variable-are-lost)
-  gives the workaround).
+- **The address of a variable that another package pulls with a two-argument `//go:linkname`** points at a copy, so writes
+  through it are lost ([Limitations](Limitations.md#what-converts-but-doesnt-behave-exactly-like-go) gives the workaround).
 - **The remaining dynamic-struct implicit-cast checks** in the `AssignStmt`, `CompositeLit`,
   `IndexExpr`, `BinaryExpr`, `UnaryExpr`, `SelectorExpr`, `TypeSwitchStmt` and `ValueSpec` visitors.
 - **Complete comment conversion**, free-floating comments included, which depends on
