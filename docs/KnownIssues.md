@@ -2276,6 +2276,33 @@ and stores it, converted, after the rest of the statement, when `i` already has 
      with 1.26.11.1. The arm is visitAssignStmt.go's "A tuple element a call delivers as one func type" (b76806abac), and
      typeParamTupleElement beside it. The cure and its row TupleTargetOrder: claude/p5-day-tuple-target-order. -->
 
+## <a id="a-nil-pointer-from-a-call-with-several-results-can-become-a-nil-any"></a>A nil pointer from a call with several results can become a nil `any` {#a-nil-pointer-from-a-call-with-several-results-can-become-a-nil-any}
+
+**Symptom.** A call returns several results, one of them a nil pointer, and an assignment stores it in a variable of type `any`.
+Go keeps the pointer's type, so the `any` is not nil. In the converted program it is nil, and nothing reports it. With an `f`
+that returns a nil `*T` and an error:
+
+```go
+var x any
+var err error
+x, err = f()
+fmt.Println(x == nil) // Go: false; the converted program: true
+fmt.Printf("%T\n", x) // Go: *main.T; the converted program: <nil>
+```
+
+A nil func does the same. So do a field, an element or a map entry of type `any`, the two-value forms `x, ok = m[k]` and
+`x, ok = <-c`, and a loop that assigns an existing variable, `for _, x = range ps`. A pointer that is not nil is right. So are
+`x = one()`, `return f()`, `use(f())` and `var x, e any = f()`. go2cs 1.26.11.1 does the same, and is wrong for the last two as
+well.
+
+**Cause.** go2cs gives a nil pointer its type where the pointer becomes an `any`, and it does not do so for the results of a call
+that one assignment stores together.
+
+**Workaround.** Take the result in a variable of its own type, and then assign: `p, err := f()`, then `x = p`.
+<!-- 2026-12-26 (P5, J388; COORD's yes 20261226T173834Z). Run beside go run at 1.26.12 on linux/amd64, with the packages of the
+     release candidate and with 1.26.11.1: the forms named wrong, right and the workaround. The cure and its row NilIntoAnyTuples:
+     claude/p5-jan-tuple-call-order. -->
+
 ## <a id="two-goroutines-writing-one-map-are-not-always-caught"></a>Two goroutines writing one map are not always caught {#two-goroutines-writing-one-map-are-not-always-caught}
 
 **Symptom.** A program writes one map from two goroutines without a lock. Go usually stops it with `fatal error:
