@@ -108,7 +108,9 @@ untouched.
 - A func literal's body, which is another function.
 - A multi-value call. The calls in its arguments move (`a, b = f(x, g())` runs `g`, then reads `x`), and so do those in
   a comma-ok form's operands (`v, ok := m[k+g()]`); the call that is the whole right side stays (`operandOrderRoot`). A
-  statement with a multi-value call among its hoists keeps C#'s order.
+  statement with a multi-value call among its hoists keeps C#'s order. Where a target of the assignment reads something
+  the call can write (`p.a, p.b = f()`), the call's results go into tuple temps first and the targets' own calls move
+  ahead of it (`tupleResultsComeFirst`).
 
 One shape meets the multi-value spread instead: a call whose one argument is a multi-value call, `pick()(g())` or
 `mk().add(g())`. The spread hoists `g()`'s results into tuple temps ahead of the statement, so a callee or a receiver
@@ -286,7 +288,6 @@ of an earlier one.
   spread in one sequences inside its comparison instead);
 - package-level initializers, which have no statement prelude to write into;
 - a statement with a multi-value call among its hoists, such as `x := g + sum(two())`.
-- the left side of an assignment from a multi-value call: `p.a, p.b = f()` finds `p` before `f` runs, and Go after it.
 - a boxed value in a map literal beside a call that gc inlines: `map[string]any{"x": x, "b": b()}` holds the `x` from
   before `b` in the converted program, as it does in Go with inlining off (`-gcflags=-l`) or when `b` is not inlined.
 - a division or other operation that can panic: gc runs the statement's calls before it, and C# panics at its place.

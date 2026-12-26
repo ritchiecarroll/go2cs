@@ -40,7 +40,8 @@ import (
 //     the right operand stays one conditional unit (operandOrderPlan);
 //   - an element of a map literal, which moves with its literal, except that a multi-value spread in it opens it;
 //   - a func literal's body, which is another function;
-//   - a multi-value call, and a statement whose right side is one (a, b = f()) or a comma-ok form.
+//   - a multi-value call, and the whole right side of a, b = f() or of a comma-ok form. Where a target reads what the
+//     right side can write, its results go into tuple temps ahead of the assignment (tupleResultsComeFirst).
 //
 // A fail-safe backs the walk (operandOrderCovers): a statement holding a call, receive or early form before its last
 // hoist that the walk did not record keeps C#'s order, so a form the walk does not know never reorders two calls.

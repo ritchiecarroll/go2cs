@@ -264,10 +264,15 @@ func (v *Visitor) wrapInSliceTypeParam(tp types.Type, rendered string) string {
 	return fmt.Sprintf("%s.Wrap(%s)", convertToCSTypeName(v.getAliasQualifiedTypeName(tp, false)), rendered)
 }
 
-// typeParamTupleElement converts one element of a call's result tuple between a type parameter and its core type, either
-// way round, for a tuple that is assigned or returned as a whole: a C# tuple converts no such element. It returns ""
-// when the pair needs no conversion.
-func (v *Visitor) typeParamTupleElement(dst, src types.Type, name string) string {
+// convertedTupleElement converts one element of a result tuple that is assigned or returned as a whole, where a C# tuple
+// converts no such element: between a type parameter and its core type, either way round, and a bidirectional channel
+// into a directional one, which takes its direction (chanDirNarrowedValue). It returns "" when the pair needs no
+// conversion.
+func (v *Visitor) convertedTupleElement(dst, src types.Type, name string) string {
+	if narrowed := v.chanDirNarrowedValue(dst, src, name); narrowed != "" {
+		return narrowed
+	}
+
 	if tp := sliceTypeParam(dst, src); tp != nil {
 		return v.wrapInSliceTypeParam(tp, name)
 	}
