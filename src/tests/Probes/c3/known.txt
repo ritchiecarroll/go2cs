@@ -91,3 +91,4 @@ wide12 NOBUILD NOBUILD CS1003: Syntax error, '=' expected
 fy0 NOBUILD NOBUILD two interfaces of one name from two packages for one generic struct (CS1503), 1.26.11.1 too
 fy1 NOBUILD NOBUILD the same by value
 emk NOBUILD NOBUILD CS1501: a struct of another package with a pointer embed and an error, by value as an interface
+gs1 DIFF DIFF slices.Reverse and slices.SortFunc until the library is converted with the cure of issue 74
