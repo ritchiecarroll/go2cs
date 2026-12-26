@@ -791,6 +791,14 @@ func shapeWitnessMakesContainer(pkg *packages.Package, decl *ast.FuncDecl, tp *t
 			makes = names(t.Value)
 		case *ast.TypeSpec:
 			makes = typeNamesTypeParam(info, t.Type, tp.Obj())
+		case *ast.TypeAssertExpr:
+			makes = t.Type != nil && !names(t.Type) && typeNamesTypeParam(info, t.Type, tp.Obj())
+		case *ast.TypeSwitchStmt:
+			for _, clause := range t.Body.List {
+				for _, listed := range clause.(*ast.CaseClause).List {
+					makes = makes || !names(listed) && typeNamesTypeParam(info, listed, tp.Obj())
+				}
+			}
 		case *ast.CallExpr:
 			makes = foreignValueReadUnsafely(info, t, tp)
 		case *ast.Ident:
@@ -1056,7 +1064,7 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 						tps[i] = tp
 					}
 
-					if library && decl.Body != nil && shapeWitnessMakesContainer(pkg, decl, tp, map[*types.TypeParam]bool{}) {
+					if decl.Body != nil && shapeWitnessMakesContainer(pkg, decl, tp, map[*types.TypeParam]bool{}) {
 						tps[i] = tp
 						makesContainer[fn] = true
 					}
@@ -1079,7 +1087,8 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 					plain[fn] = true
 
 					for _, tp := range tps {
-						if !shapeWitnessSelfReferential(tp) || !shapeWitnessSelfPlain(sig, tp) || decl.Body != nil && shapeWitnessZeroObserved(decl, pkg.TypesInfo, tp) {
+						if !shapeWitnessSelfReferential(tp) || !shapeWitnessSelfPlain(sig, tp) || decl.Body != nil &&
+							(shapeWitnessZeroObserved(decl, pkg.TypesInfo, tp) || shapeWitnessMakesContainer(pkg, decl, tp, map[*types.TypeParam]bool{})) {
 							delete(plain, fn)
 						}
 					}
