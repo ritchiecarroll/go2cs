@@ -2492,15 +2492,6 @@ interface, name each conversion once in your package, and the assertions find it
      fmt.Println with a String method; both workarounds with 1.26.12.1's state only. The method does not build with
      1.26.11.1 (CS0122). `var _ lib.Mer = T{}` for the embedded pointer does not build (CS1620). -->
 
-## <a id="a-variadic-parameter-of-your-own-string-type-does-not-take-an-empty-string-after-the-first-value"></a>A variadic parameter of your own string type does not take an empty string or a constant expression after the first value {#a-variadic-parameter-of-your-own-string-type-does-not-take-an-empty-string-after-the-first-value}
-
-**Symptom.** With `type Name string` and `func all(v ...Name)`, `all("x", "")` and `all("x", "a"+"b")` do not build (CS1503, or
-CS0030 in a generic method). The first value may be either of them, and so may a single one. 1.26.11.1 fails in the same way.
-
-**Workaround.** Convert the value, `all("x", Name(""))`, or give it a name: `const none = ""` and then `all("x", none)`.
-<!-- 2026-12-23 (account A's reviewer): functions, methods, generic functions and generic methods, windows/amd64 at 35cdde844d
-     and at the tag nuget-1.26.11.1; the workarounds, a variable and a spread slice were run too. -->
-
 ## <a id="another-packages-struct-that-embeds-a-generic-struct-does-not-give-all-its-methods"></a>Another package's struct that embeds a generic struct does not give you all of its methods {#another-packages-struct-that-embeds-a-generic-struct-does-not-give-all-its-methods}
 
 **Symptom.** Package `lib` has `type Gen[T any] struct{ Name string; Val T }` with `func (g Gen[T]) Get() string`, and
@@ -8422,3 +8413,17 @@ new one. It then compared the element with itself, and a func that is not nil is
      TestUnstableRestore and TestUnstableNextSnapshot/1 compare a raftpb.Snapshot with its proto.Clone through
      require.Equal. Run on linux with packages 1.26.11.1 and 1.26.12.1-ci.51687992725: false in both, and proto.Equal
      true. Guard: behavioral row DeepEqual, the lines over infoAt and nans, red at 1e78772c53. -->
+
+## <a id="a-variadic-parameter-of-your-own-string-type-does-not-take-an-empty-string-after-the-first-value"></a>With go2cs 1.26.11.1 or earlier, a variadic parameter of your own string type does not take an empty string or a constant expression after the first value {#a-variadic-parameter-of-your-own-string-type-does-not-take-an-empty-string-after-the-first-value}
+
+**Symptom.** With `type Name string` and `func all(v ...Name)`, `all("x", "")` and `all("x", "a"+"b")` do not build (CS1503, or
+CS0030 in a generic method). The first value may be either of them, and so may a single one.
+
+**Fixed in go2cs 1.26.12.1.**
+
+**Workaround on 1.26.11.1 or earlier.** Convert the value, `all("x", Name(""))`, or give it a name: `const none = ""` and then `all("x", none)`.
+<!-- 2026-12-23 (account A's reviewer): functions, methods, generic functions and generic methods, windows/amd64 at 35cdde844d
+     and at the tag nuget-1.26.11.1; the workarounds, a variable and a spread slice were run too. -->
+<!-- 2026-12-26 (C1, claude/c1-i81-variadic-defined-string): moved here. The cure is 5993cc6b7d of 2026-12-24, which is in
+     1.26.12.1; the entry had stayed open. Nineteen lines of forms equal go run at 1.26.12 with 1.26.12.1-ci.51875726870 on
+     linux/amd64, and both forms above are CS1503 with the published 1.26.11.1. Guard: behavioral row JoinedLiteralNamedString. -->
