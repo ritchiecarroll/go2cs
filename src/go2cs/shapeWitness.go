@@ -751,6 +751,66 @@ func shapeWitnessZeroObserved(decl *ast.FuncDecl, info *types.Info, tp *types.Ty
 	})) > 0
 }
 
+// shapeWitnessTestsType reports whether decl's body tests a value against its type parameter tp in a way that sees what C#
+// passes for a pointer instead of the pointer. The address of a T handed to an interface parameter (`errors.As(err, &e)`)
+// shows the constraint proxy, which has no `error` of its own and is no pointer the callee can store. Where decl takes a
+// func that returns tp, a call projects that func to the constraint's interface (funcResultProjectionLocal), and a type
+// switch case or an assertion whose type names tp then accepts every value that has the methods.
+func shapeWitnessTestsType(decl *ast.FuncDecl, info *types.Info, sig *types.Signature, tp *types.TypeParam) bool {
+	returned, tests := false, false
+
+	for i := range sig.Params().Len() {
+		if fn, ok := sig.Params().At(i).Type().Underlying().(*types.Signature); ok {
+			for j := range fn.Results().Len() {
+				returned = returned || types.Unalias(fn.Results().At(j).Type()) == types.Type(tp)
+			}
+		}
+	}
+
+	names := func(expr ast.Expr) bool {
+		tv, ok := info.Types[expr]
+		return ok && tv.IsType() && typeMentionsTypeParam(tv.Type, tp, map[types.Type]bool{})
+	}
+
+	ast.Inspect(decl.Body, func(n ast.Node) bool {
+		switch x := n.(type) {
+		case *ast.TypeAssertExpr:
+			tests = tests || returned && x.Type != nil && names(x.Type)
+		case *ast.TypeSwitchStmt:
+			for _, clause := range x.Body.List {
+				tests = tests || returned && slices.ContainsFunc(clause.(*ast.CaseClause).List, names)
+			}
+		case *ast.CallExpr:
+			callee, ok := types.Unalias(info.TypeOf(x.Fun)).Underlying().(*types.Signature)
+
+			if !ok || info.Types[x.Fun].IsType() {
+				break
+			}
+
+			for i, arg := range x.Args {
+				addr, ok := ast.Unparen(arg).(*ast.UnaryExpr)
+
+				if !ok || addr.Op != token.AND || types.Unalias(info.TypeOf(addr.X)) != types.Type(tp) {
+					continue
+				}
+
+				last := callee.Params().Len() - 1
+				param := callee.Params().At(min(i, last)).Type()
+
+				if callee.Variadic() && i >= last && !x.Ellipsis.IsValid() {
+					param = param.(*types.Slice).Elem()
+				}
+
+				tests = tests || types.IsInterface(param)
+			}
+		}
+
+		return !tests
+	})
+
+	return tests
+}
+
 // shapeWitnessMakesContainer reports whether decl's body writes a slice, map or channel type of its type parameter tp
 // (`[]T{x}`, `make([]T, n)`, `map[T]bool{}`), declares a type that names tp, or shows a type that holds tp as an interface
 // (`fmt.Printf("%T", &x)`), or reads the memory of a T through package unsafe (`unsafe.Sizeof(x)`). A caller in another
@@ -1052,7 +1112,7 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 						continue
 					}
 
-					if decl.Body != nil && shapeWitnessZeroObserved(decl, pkg.TypesInfo, tp) {
+					if decl.Body != nil && (shapeWitnessZeroObserved(decl, pkg.TypesInfo, tp) || shapeWitnessTestsType(decl, pkg.TypesInfo, sig, tp)) {
 						tps[i] = tp
 					}
 
