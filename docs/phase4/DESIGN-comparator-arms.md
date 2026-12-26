@@ -9,6 +9,7 @@
 > - Go=FAIL / C#=pass is NEVER admitted.
 >
 > Amended by dated blocks, never rewritten. **Amended 2026-11-09 (§5): the mechanism is built; the first entry is held, its premise falsified by the 1.26.10.3 darwin read.**
+> **Amended 2026-12-26 (§6): three shapes for module tests are built.**
 
 ## 1. What the comparator admits today
 
@@ -218,3 +219,30 @@ classes were used.
 
 Layer 1's 14 production packages keep their amd64 selection, which is no change from today. The arm64-only Go test
 files stay Go-only rows, withdrawn as today (`targetArchExcluded`).
+
+## 6. Three more shapes for module tests (2026-12-26, C2; COORD rulings of the same day, 224606Z and 232808Z)
+
+testify and toml met three differences that no entry could state. Two are about a test's NAME and not its verdict, so
+they admit equal verdicts alone; the third is a verdict that follows from a disclosed child.
+
+**(c) A name that changes from run to run.** testify's `TestObjectsAreEqualValues` names a case with `time.Now()`. A
+`host-identity` entry carries `nameVaries` with `parent` and `pattern`. It pairs a row only if exactly one name under that
+parent matches on each side and the verdicts are equal. Refused: no match or two, on either side; unequal verdicts; the
+entry's own name already in use; a pattern that does not begin with 16 literal characters; any other pin beside it.
+
+**(d) Two fixed names.** toml's `TestDecodeTypes` names a case after `map[myiface]bool`, with `type myiface any`, and the
+converted program names the interface there (issue #151). A `runtime-capability` entry carries `nameVaries` with `parent`,
+`go` and `go2cs`, both names whole. Each must stand on its own side alone, and the verdicts must be equal.
+
+In both forms the pair is one row under the entry's own name, counted as disclosed and never as matched, and the record
+(`nameVaries`) and the proof page show both real names. Where the two sides report one and the same name, the entry is
+reported as orphaned. A pair does not excuse a converted host that exits nonzero.
+
+**(e) A parent that skips in Go.** testify's `TestRunSuite` skips after its subtests, and in C# it fails because a disclosed
+subtest failed. In Go too a failed subtest turns a skipping parent into a failing one. The roll-up of a passing parent now
+covers it: Go=skip / C#=fail is disclosed through the children, only if every child that differs is disclosed and the C#
+parent printed no line that `go test` did not print for it.
+
+Code: `src/go2cs/nameVariesDisclosure.go`, and `matchTerminalStatusesWithRecords`. Consumers: the module rows
+`github.com/stretchr/testify@v1.12.1` and `github.com/BurntSushi/toml@v1.6.0` under `src/tests/ModuleDisclosures`. No
+standard-library entry uses any of the three.
