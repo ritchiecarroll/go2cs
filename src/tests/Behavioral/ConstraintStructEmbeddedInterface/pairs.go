@@ -43,6 +43,21 @@ type viaAlias struct {
 	n int
 }
 
+// Embeds named with a C# keyword.
+type (
+	in     struct{ lib.Logged }
+	out    struct{ lib.Logger }
+	is     struct{ in }
+	params struct {
+		*out
+		hid
+	}
+	hid  struct{ x int }
+	lock interface{ Name() string }
+)
+
+func held[T lock](x T) string { return x.Name() }
+
 func pairs() {
 	it := func(s string) *lib.Log { return &lib.Log{N: s} }
 	attempt("gather", func() {
@@ -51,6 +66,15 @@ func pairs() {
 		fmt.Println(len(gather(nil, &a8{a1{it("g")}, lib.Low{N: 3}})), len(gather(nil, &g2[int]{g1[int]{it("h"), 1}, 2})), len(gather(nil, &nested{own{it("i")}})))
 		fmt.Println(len(gather(nil, a1{it("j")})), len(gather(nil, a6{lib.NewHid(it("k"))})), len(gather(nil, g2[int]{g1[int]{it("l"), 1}, 2})))
 		fmt.Println(len(gather(nil, &Namer{it("m")})), len(gather(nil, Namer{it("n")})), len(gather(nil, &viaAlias{it("o"), 1})))
+	})
+	attempt("keywords", func() {
+		fmt.Println(len(gather(nil, &is{in{lib.Logged{Logger: it("s")}}})), len(gather(nil, is{in{lib.Logged{Logger: it("t")}}})))
+		fmt.Println(len(gather(nil, &params{out: &out{it("u")}})), show(&is{in{lib.Logged{Logger: it("v")}}}), show(&params{out: &out{it("w")}}))
+		fmt.Println(held(&is{in{lib.Logged{Logger: it("v")}}}), held(&out{it("w")}), held(it("x")))
+		(&shelf[*is]{[]*is{{in{lib.Logged{Logger: it("x")}}}}}).print()
+		(&shelf[*params]{[]*params{{out: &out{it("y")}}}}).print()
+		logs([]*is{{in{lib.Logged{Logger: it("z")}}}})
+		logs([]*params{{out: &out{it("0")}}})
 	})
 	attempt("lib gather", func() {
 		fmt.Println(len(gather(nil, &lib.Logged{Logger: it("p")})), len(gather(nil, lib.Logged{Logger: it("q")})))

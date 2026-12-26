@@ -804,7 +804,7 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 		// so the element doubles as the dummy — except where the interface constrains itself (see
 		// constraintProxyFor). See constraintProxyArg / EmitConstraintProxy.
 		for key, proxy := range constraintProxies {
-			interfaceRef := qualifyLocalTypeRef(proxy[1])
+			interfaceRef := escapedLocalTypeRef(qualifyLocalTypeRef(proxy[1]))
 
 			// A generic element's record names definitions, which only typeof arguments can (genericElementProxy.go).
 			genericElement := strings.HasPrefix(proxy[0], openGenericImplementRecordPrefix)
@@ -813,7 +813,7 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 			if genericElement {
 				elementRef = openGenericTypeofRef(proxy[0])
 			} else {
-				elementRef = qualifyLocalTypeRef(proxy[0])
+				elementRef = escapedLocalTypeRef(qualifyLocalTypeRef(proxy[0]))
 			}
 
 			// The proxy CLASS is emitted per record into the assembly that CARRIES the record, and

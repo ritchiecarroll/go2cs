@@ -3929,6 +3929,10 @@ public class ImplementGenerator : ISourceGenerator
         return paths.Count == 0 ? null : paths;
     }
 
+    // An embed's path (`in`, `in.Value`) with each name that is a C# keyword escaped.
+    private static string EscapedPath(string path) =>
+        string.Join(".", path.Split('.').Select(EscapeCsKeyword));
+
     // The embed path from structType to the struct of ANOTHER assembly that holds member as a public instance method --
     // the member go2cs-gen wrote in that assembly for a method Go promotes through fields it does not export -- or null.
     // It walks as Go's promotion does, one depth at a time: a struct of this assembly is walked into (`Wrap struct{
@@ -3977,7 +3981,7 @@ public class ImplementGenerator : ISourceGenerator
 
                 foreach ((string name, INamedTypeSymbol embed) in WalkEmbeds(type))
                 {
-                    string embedPath = path.Length == 0 ? name : $"{path}.{name}";
+                    string embedPath = path.Length == 0 ? EscapedPath(name) : $"{path}.{EscapedPath(name)}";
 
                     if (GoMethodEntryDepth(embed, member) is int entryDepth)
                     {
@@ -4234,8 +4238,13 @@ public class ImplementGenerator : ISourceGenerator
 
             IEnumerable<string> members = GetEmbeddedInterfaceFieldMembers(type).SelectMany(field => field.Members);
 
+            // Behind a field this assembly cannot see: the methods of the Go interfaces that the other assembly's struct meets
+            // by a member of its own. A Go interface is nested in its package's class, apart from golib's error.
             if (!SymbolEqualityComparer.Default.Equals(type.ContainingAssembly, current) && PublicInstanceMethodNames(type) is { } own)
-                members = members.Concat(type.AllInterfaces.SelectMany(each => each.GetMembers().OfType<IMethodSymbol>()).Select(method => method.Name).Where(own.Contains));
+            {
+                members = members.Concat(type.AllInterfaces.Where(each => each.ContainingType is not null || each.Name == "error")
+                    .SelectMany(each => each.GetMembers().OfType<IMethodSymbol>()).Select(method => method.Name).Where(own.Contains));
+            }
 
             foreach (string member in members)
             {
@@ -4265,9 +4274,9 @@ public class ImplementGenerator : ISourceGenerator
 
             for (string rest = path; rest.Length > 0 && holder is not null;)
             {
-                (string hop, INamedTypeSymbol embed) = WalkEmbeds(holder).FirstOrDefault(each => rest == each.Path || rest.StartsWith($"{each.Path}.", StringComparison.Ordinal));
+                (string hop, holder) = WalkEmbeds(holder).Select(each => (EscapedPath(each.Path), each.Type))
+                    .FirstOrDefault(each => rest == each.Item1 || rest.StartsWith($"{each.Item1}.", StringComparison.Ordinal));
 
-                holder = embed;
                 rest = hop is null || rest.Length == hop.Length ? "" : rest[(hop.Length + 1)..];
             }
         }
