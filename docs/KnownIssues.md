@@ -5779,6 +5779,34 @@ Tracked in [#133](https://github.com/ritchiecarroll/go2cs/issues/133).
      1.26.11.1: both refuse; with the inner structs named both equal go run. With that one line of gh's C# corrected by hand
      all 894 projects build, and 37 commands against a local server equal Go's. -->
 
+## <a id="an-unnamed-struct-as-a-type-argument-or-beside-another-in-one-type-stops-the-conversion"></a>An unnamed struct as a type argument, or beside another one in one type, stops the conversion {#an-unnamed-struct-as-a-type-argument-or-beside-another-in-one-type-stops-the-conversion}
+
+**Symptom.** Converting a package fails when it writes an unnamed struct, or an unnamed interface, in one of these places. The
+converter reports that an unresolved dynamic type was emitted as raw Go source, names the file and line, and stops before the build:
+
+- as the type argument of a generic type that is a field, an embedded field, a parameter or a result:
+  `type Page struct{ Rows []Box[struct{ N int }] }`, `func f(b Box[struct{ N int }])`;
+- as the second unnamed struct in one written type, the key and the value of a map or two type arguments:
+  `m := map[struct{ A int }]struct{ B int }{}`, or a field `F Two[struct{ A int }, struct{ B int }]`. The map stops the
+  conversion as a variable, a field, a parameter, in `make`, in `new` and as a literal.
+
+A single unnamed struct in a map, slice, array, pointer or channel converts, and so does `type D map[struct{ A int }]struct{ B int }`.
+go2cs 1.26.11.1 stops in the same places.
+
+**Cause.** go2cs gives each unnamed struct a C# name where it converts the type that holds it. In these places it does not look
+inside the type arguments, or it stops at the first unnamed struct.
+
+**Workaround.** Name the types, `type row struct{ N int }` and `Rows []Box[row]`. Where the unnamed type has to stay, because
+another package's values are assigned to it, declare a package variable of each one: `var rowShape struct{ N int }`. The conversion
+then finds the name. The variable needs a name of its own; `var _ struct{ N int }` does not do.
+
+<!-- 2026-12-26 (P2, J395; COORD's yes 20261226T212118Z). 30 programs, one shape each, linux/amd64, converted at master
+     41428c7ddc: 27 refused, and the three others (the defined map, a field of a func type over such a map, a map with an unnamed
+     interface as its key) built with the published 1.26.12.1 and equal go run. Eight of the 27 with the converter of tag
+     nuget-1.26.11.1: refused too. Both workarounds built with 1.26.12.1 and equal go run, the map and the field. The cure of
+     #133 (claude/p2-i90-equal-inner-structs) does not change these. Places: the field loop of visitStructType.go, which does not
+     call liftDeclaredAnonStructTypeArgs, and extractStructType, which takes the first struct only. -->
+
 ## <a id="an-anonymous-struct-or-interface-over-a-type-parameter-is-refused"></a>An anonymous struct or interface over a type parameter, or inside a func type in a defined map, is refused or does not build {#an-anonymous-struct-or-interface-over-a-type-parameter-is-refused}
 
 **Symptom.** Converting a package with one of these shapes is refused by name (the converter reports that an unresolved
