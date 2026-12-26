@@ -974,7 +974,7 @@ does with what Go does before you rely on it.
 A converted `modernc.org/sqlite` program on Windows panics the first time it opens a database in WAL mode when
 libc was converted without a seed for its `largeInteger` type. A `-recurse` conversion of the
 sqlite module seeds libc by itself. With go2cs 1.26.11.1 or earlier, and for a libc converted on its own, the conversion needs
-`-inline-arrays=modernc.org/libc#largeInteger`. The panic names both delegate types:
+`"-inline-arrays=modernc.org/libc#largeInteger"`. The panic names both delegate types:
 
 ```text
 panic: go2cs: func cookie 0x... holds a
@@ -991,7 +991,7 @@ packages share one lift. A database that is never opened in WAL mode does not re
 
 **To avoid it**, convert the sqlite module and libc together (`-recurse`). That is enough:
 the run seeds libc's `largeInteger` because sqlite admits the same struct, and emits what the flag emits. With go2cs
-1.26.11.1 or earlier, also pass `-inline-arrays=modernc.org/libc#largeInteger`; the same value is harmless on other targets,
+1.26.11.1 or earlier, also pass `"-inline-arrays=modernc.org/libc#largeInteger"`; the same value is harmless on other targets,
 where libc declares no `largeInteger`. A libc converted on its own (as a separate package) is seeded by neither
 route, so it needs the flag on every release, or sqlite on Windows hits the panic again when built against it.
 
@@ -4406,7 +4406,7 @@ pebble v1's `internal/batchskl` in a program that also uses OpenTelemetry is one
 **Cause.** The file names go2cs's own namespace `go.arrays` from inside `namespace go`. The package `go.uber.org/atomic` becomes
 the namespace `go.go.uber.org`, and C# then looks for `arrays` in `go.go`.
 
-**Workaround.** Turn the rule off for the package: `-inline-arrays=-example.com/m/skl`. The example then builds and runs as in Go. A
+**Workaround.** Turn the rule off for the package: `"-inline-arrays=-example.com/m/skl"`. The example then builds and runs as in Go. A
 struct that C code or mapped memory fills still needs the rule.
 <!-- 2026-12-25 (P5, January): found in the hosted reading of go-ethereum v1.17.5 (run 51683018948). Program: a package skl with the
      conversion above and an atomic.Int64 of go.uber.org/atomic; linux/amd64, Release, packages of 1e78772c53 and of 1.26.11.1: both

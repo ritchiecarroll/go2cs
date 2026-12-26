@@ -216,7 +216,7 @@ Four steps take a Go program with third-party dependencies to a running .NET pro
 
 1. **Start from Go that builds.** Set `GOTOOLCHAIN=local`, so Go uses the release you have and does not download
    another, and run `go build ./...` in your module. The `go` line of its `go.mod` must not name a newer Go than the
-   one go2cs converts with: `go mod edit -go=1.26` lowers it.
+   one go2cs converts with: `go mod edit "-go=1.26"` lowers it (PowerShell needs the quotes).
    With no Go installed, the go2cs dotnet tool provides that release
    ([The Go it converts with](DotnetTool.md#the-go-it-converts-with)). A dependency that needs a newer Go has to be pinned to an older
    release first.
