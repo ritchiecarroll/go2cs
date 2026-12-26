@@ -1796,6 +1796,32 @@ so that element deconstructs into a temporary and is assigned, converted, after 
     t = (tᴛ1 is {} fnᴛ12 ? new Mapper(fnᴛ12) : null);
 ```
 
+That form is right for a plain variable. Any other target has operands of its own, which Go reads after the call and before
+the statement stores anything: `f[i], i = fn(4)` stores into the element that `i` named before the statement. So the call's
+results go into temporaries first, and the whole assignment follows, with the element converted on the right:
+
+<!-- source: src/tests/Behavioral/TupleTargetOrder/main.cs.target:82-83 -->
+```csharp
+    var (ᴛ1, ᴛ2) = fn(4);
+    (f[i], i) = ((ᴛ1 is {} fnᴛ1 ? new F(fnᴛ1) : null), ᴛ2);
+```
+
+A target that calls something itself is the exception, since Go makes the calls of a statement from left to right, and the
+target's comes first. There the call stays in the assignment. The pattern always matches; it only names the results:
+
+<!-- source: src/tests/Behavioral/TupleTargetOrder/main.cs.target:113-113 -->
+```csharp
+    (f[at("a", 2)], i) = fn(9) is var (ᴛ11, ᴛ12) ? ((ᴛ11 is {} fnᴛ12 ? new F(fnᴛ12) : null), ᴛ12) : default;
+```
+
+A type parameter's element and its core type, in either direction, take the same two forms.
+
+(Guarded by `TupleTargetOrder`, compared with Go: elements, fields, map entries and pointers, with a second target, a call
+among the operands or a call that replaces the object, in statements, `for`, `if` and `switch` clauses, the comma-ok forms
+and generic functions.)
+<!-- 2026-12-26 (P5, J384): the element once took the temporary for every target, so `f[i], i = fn(4)` stored into f[1], with
+     no error; 1.26.11.1, which assigned the C# tuple as it was, stored into f[0]. -->
+
 A deferred call through a defined-func-type value, `defer c("deferred")` with `c` a `Cleanup` (`type Cleanup
 func(string)`), hands the value to golib's `defer`, whose overloads take `Action<…>` and `Func<…>`, so the value
 converts to its underlying signature's delegate:

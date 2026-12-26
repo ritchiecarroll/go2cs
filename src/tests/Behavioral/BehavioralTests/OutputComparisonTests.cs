@@ -4469,6 +4469,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckTupleSpreadIntoCall() => CheckTarget("TupleSpreadIntoCall");
 
     [TestMethod]
+    public void CheckTupleTargetOrder() => CheckTarget("TupleTargetOrder");
+
+    [TestMethod]
     public void CheckTwinMapElemStore() => CheckTarget("TwinMapElemStore");
 
     [TestMethod]

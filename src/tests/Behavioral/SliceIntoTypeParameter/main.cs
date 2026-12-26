@@ -100,11 +100,11 @@ internal static error /*err*/ tuples<S, E>(source<E> s, ref S @out)
 {
     error err = default;
 
-    (var outᴛ1, err) = fetch(s, false);
-    @out = S.Wrap(outᴛ1);
+    var (ᴛ3, ᴛ4) = fetch(s, false);
+    (@out, err) = (S.Wrap(ᴛ3), ᴛ4);
     var byKey = new map<@string, S>{};
-    (var byKeyᴛ1, err) = fetch(s, false);
-    byKey["k"] = S.Wrap(byKeyᴛ1);
+    var (ᴛ5, ᴛ6) = fetch(s, false);
+    (byKey["k"], err) = (S.Wrap(ᴛ5), ᴛ6);
     S last = builtin.GoZero<S>();
     for (nint i = 0; i < 2; ) {
         i++;
@@ -118,8 +118,8 @@ internal static error /*err*/ tuples<S, E>(source<E> s, ref S @out)
 internal static (slice<E>, error) back<S, E>(S s)
     where S : /* ~[]E */ ISlice<E>, ISupportMake<S>, ISliceWrap<S, E>, new()
 {
-    var (ᴛ3, ᴛ4) = keep(s);
-    return (new slice<E>(ᴛ3), ᴛ4);
+    var (ᴛ7, ᴛ8) = keep(s);
+    return (new slice<E>(ᴛ7), ᴛ8);
 }
 
 internal static (S, error) keep<S>(S s) {

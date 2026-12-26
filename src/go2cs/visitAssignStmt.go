@@ -1631,6 +1631,10 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 		tupleInPlaceOK := v.hoistedDecls != nil && (tupleStatementPos || format.forInit || v.inForPost)
 		var tupleInPlaceAssigns []string
 
+		// The conversions of tuple elements whose target is not a plain variable, by element: they are applied within the
+		// right side, so the target's operands are evaluated ahead of every store (see tupleConverted below).
+		tupleElementConversions := map[int]func(string) string{}
+
 		// Go's partial redeclaration `a, b := f()` reuses any already-declared LHS variable and
 		// declares only the new ones. A single blanket `var` prefix would re-declare the reused
 		// variable (CS0136, and its earlier uses become "before declaration" CS0841), so for a
@@ -1947,14 +1951,26 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 			// A tuple element a call delivers as one func type, assigned to an existing variable of another
 			// (`ctx, cancel = context.WithTimeout(…)` with `var cancel func()`): C# tuple deconstruction converts
 			// no delegate, so the element deconstructs into a temporary and is assigned, converted, after the
-			// statement, as an in-place element is (funcConversion).
+			// statement, as an in-place element is (funcConversion). Go evaluates the operands of an index, a selector or
+			// an indirection on the left before it stores anything (`fs[i], i = next()`), so such a target stays in the
+			// tuple, and its element converts on the right (tupleElementConversions, below).
 			if tupleTemp == "" && lhsLen > 1 && rhsLen == 1 && tupleInPlaceOK {
 				if tuple, ok := v.info.TypeOf(assignStmt.Rhs[0]).(*types.Tuple); ok && i < tuple.Len() {
 					if lhsType := v.info.TypeOf(lhs); lhsType != nil {
 						targetName, isFunc := v.funcConversion(lhs, lhsType, nil, tuple.At(i).Type())
 
 						// A type parameter and its core type take the same route (typeParamTupleElement).
-						if isFunc || v.typeParamTupleElement(lhsType, tuple.At(i).Type(), "x") != "" {
+						converts := isFunc || v.typeParamTupleElement(lhsType, tuple.At(i).Type(), "x") != ""
+
+						if _, isIdent := ast.Unparen(lhs).(*ast.Ident); converts && !isIdent {
+							tupleElementConversions[i] = func(element string) string {
+								if isFunc {
+									return v.nilSafeDelegateCopy(targetName, element)
+								}
+
+								return v.typeParamTupleElement(lhsType, tuple.At(i).Type(), element)
+							}
+						} else if converts {
 							tupleTemp = v.getTempVarName(valueAssignTempRoot(lhs))
 
 							converted := v.typeParamTupleElement(lhsType, tuple.At(i).Type(), tupleTemp)
@@ -2033,7 +2049,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 
 		if rhsLen == 1 && lhsLen > 1 && v.hoistedDecls != nil {
 			if tuple, ok := v.getType(rhsExprs[0], false).(*types.Tuple); ok && tuple.Len() == lhsLen {
-				needsConversion := false
+				needsConversion := len(tupleElementConversions) > 0
 
 				for i := range tuple.Len() {
 					if !lhsTypeIsInterface[i] {
@@ -2072,10 +2088,20 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 					// function's switch temps, which share the spelling (tempNumbering.go).
 					tempNames := v.reserveStatementTemps(lhsLen)
 
-					v.hoistedDecls.WriteString(v.newline)
-					v.hoistedDecls.WriteString(v.indent(v.indentLevel))
-					v.hoistedDecls.WriteString(fmt.Sprintf("var (%s) = %s;", strings.Join(tempNames, ", "), callExpr))
-					v.hoistedDecls.WriteString(v.newline)
+					// The call runs first, then the targets' plain operands are read, then the stores happen, as in Go. A
+					// target that calls something itself (`names[at(i)], n = next()`) runs that call before the right
+					// side's, so there the call stays on the right, after the left side's operands:
+					// `(names[at(i)], n) = next() is var (ᴛ1, ᴛ2) ? (…, ᴛ2) : default`. The pattern always matches.
+					inPlace := slices.ContainsFunc(lhsExprs, v.exprHasCallOrReceive)
+
+					if inPlace {
+						result.WriteString(fmt.Sprintf("%s is var (%s) ? ", callExpr, strings.Join(tempNames, ", ")))
+					} else {
+						v.hoistedDecls.WriteString(v.newline)
+						v.hoistedDecls.WriteString(v.indent(v.indentLevel))
+						v.hoistedDecls.WriteString(fmt.Sprintf("var (%s) = %s;", strings.Join(tempNames, ", "), callExpr))
+						v.hoistedDecls.WriteString(v.newline)
+					}
 
 					result.WriteRune('(')
 
@@ -2091,6 +2117,9 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 						if lhsTypeIsInterface[i] && declared != nil && !types.Identical(declared, actual) && v.tupleElementNeedsInterfaceConversion(declared, actual) {
 							result.WriteString(v.convertToInterfaceType(declared, actual, tempNames[i]))
 							converted = true
+						} else if convert, ok := tupleElementConversions[i]; ok {
+							result.WriteString(convert(tempNames[i]))
+							converted = true
 						}
 
 						if !converted {
@@ -2099,6 +2128,11 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 					}
 
 					result.WriteRune(')')
+
+					if inPlace {
+						result.WriteString(" : default")
+					}
+
 					tupleConverted = true
 				}
 			}

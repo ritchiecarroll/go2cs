@@ -4540,6 +4540,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckTupleSpreadIntoCall() => CheckTarget("TupleSpreadIntoCall");
 
     [TestMethod]
+    public void CheckTupleTargetOrder() => CheckTarget("TupleTargetOrder");
+
+    [TestMethod]
     public void CheckTwinMapElemStore() => CheckTarget("TwinMapElemStore");
 
     [TestMethod]
