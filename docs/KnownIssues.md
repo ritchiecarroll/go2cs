@@ -2250,6 +2250,32 @@ With the element first, `a[0], a = 10, d`, the result is Go's. Workaround: write
      `(var aᴛ1, a[0]) = (d.Clone(), 10); a.Assign(aᴛ1);`, the whole value's in-place store after the tuple. Each form
      here was run beside go1.26.12: ten forms, eight wrong, the element-first one and the two-statement one as Go. -->
 
+## <a id="a-func-result-stored-beside-the-index-it-uses-can-land-in-another-element"></a>A func result stored in one statement with the index it uses can land in another element {#a-func-result-stored-beside-the-index-it-uses-can-land-in-another-element}
+
+**Symptom.** One statement stores the results of a call in an element of a slice and in the element's own index, and the
+func value lands in the wrong element. With `type F func() int`, `f` a `[]F` and `fn` returning `(func() int, int)`,
+`f[i], i = fn()` stores the func in the element the new `i` names. Go uses the old `i`. Nothing reports it. The same happens
+to a map entry, `m[k], k = fn()`, and to a field through a pointer, `p.f, p = next(p)`, where the func lands in the next object.
+go2cs 1.26.11.1 is right here.
+
+It takes both of these:
+
+- **The two func types differ.** The call returns a plain `func() int` and the element is of a defined type such as `F`, or
+  the other way round. In a generic function, a value of a type parameter `S ~[]E` stored in an element of type `[]E`, or the
+  other way round, does the same (go2cs 1.26.11.1 does not build that).
+- **Another target of the statement changes the index or the pointer** that the element is found by. The usual
+  `s.ctx, s.cancel = context.WithCancel(ctx)` is right. A call inside the target, `f[next()], n = fn()`, stores in the right
+  element, but `next` runs after `fn`, where Go runs it first.
+
+**Cause.** C# converts no element of a tuple from one delegate type to another. go2cs therefore takes the func into a temporary
+and stores it, converted, after the rest of the statement, when `i` already has its new value.
+
+**Workaround.** Assign to variables first, and then store: `g, n := fn()`, then `f[i] = g` and `i = n`.
+<!-- 2026-12-26 (P5, J384): COORD's ruling 20261226T133344Z, an entry in this release and the cure after it. Run beside go run at
+     1.26.12 on linux/amd64, and by COORD on Windows: the slice, map and field forms differ, silently; the same three as Go
+     with 1.26.11.1. The arm is visitAssignStmt.go's "A tuple element a call delivers as one func type" (b76806abac), and
+     typeParamTupleElement beside it. The cure and its row TupleTargetOrder: claude/p5-day-tuple-target-order. -->
+
 ## <a id="two-goroutines-writing-one-map-are-not-always-caught"></a>Two goroutines writing one map are not always caught {#two-goroutines-writing-one-map-are-not-always-caught}
 
 **Symptom.** A program writes one map from two goroutines without a lock. Go usually stops it with `fatal error:
