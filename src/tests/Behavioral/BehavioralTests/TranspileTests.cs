@@ -637,6 +637,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckComplexTypeParamConst() => CheckTarget("ComplexTypeParamConst");
 
     [TestMethod]
+    public void CheckComplexTypeParamConversion() => CheckTarget("ComplexTypeParamConversion");
+
+    [TestMethod]
     public void CheckCompositeElementStringConcat() => CheckTarget("CompositeElementStringConcat");
 
     [TestMethod]

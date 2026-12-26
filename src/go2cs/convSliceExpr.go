@@ -1018,6 +1018,19 @@ func typeParamChanCore(tp *types.TypeParam) *types.Chan {
 	return core
 }
 
+// typeParamIsComplex reports whether every term of the type parameter's constraint is a complex type.
+func typeParamIsComplex(tp *types.TypeParam) bool {
+	terms := typeParamTermTypes(tp)
+
+	for _, term := range terms {
+		if basic, ok := term.Underlying().(*types.Basic); !ok || basic.Info()&types.IsComplex == 0 {
+			return false
+		}
+	}
+
+	return len(terms) > 0
+}
+
 // typeChanCore returns t's channel core: its underlying channel, or a type parameter's channel core
 // (typeParamChanCore); nil for any other type.
 func typeChanCore(t types.Type) *types.Chan {

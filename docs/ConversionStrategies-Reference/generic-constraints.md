@@ -2050,6 +2050,18 @@ gc amd64's exactly, and the osx-x64 leg of the same run, the control, matched Go
 lowering but was not measured on a linux runner (that leg refuses behavioral stages). Corpus census: 23
 ConvertToType call sites in src/core, every argument an integer, so none rebinds; apicompat .3 -> cut clean. -->
 
+### A conversion out of a complex type parameter reads it at `complex128`
+`complex128(v)`, `complex64(v)`, `C64(v)` and `U(v)` with `T ~complex64 | ~complex128` go through golib's `ConvertToComplex128`, since C# casts nothing out of a type parameter (CS0030). `complex128` holds a `complex64` exactly, so what follows rounds as Go's own conversion does:
+
+<!-- source: src/tests/Behavioral/ComplexTypeParamConversion/main.cs.target:22, 50 -->
+```csharp
+{ return builtin.ConvertToComplex128(v); }
+…
+{ return builtin.ConvertToType<B>(builtin.ConvertToComplex128(v)); }
+```
+
+Guarded by `ComplexTypeParamConversion`, output-compared against `go run`.
+
 ### Any constant Go types as the parameter is materialized, once, at its top-most node
 
 Go gives an untyped constant the type of the type parameter it meets, not only as a binary operand: `return 1`
