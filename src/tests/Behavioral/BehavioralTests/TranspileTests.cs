@@ -511,6 +511,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckChanDirectionLiterals() => CheckTarget("ChanDirectionLiterals");
 
     [TestMethod]
+    public void CheckChanDirectionTuples() => CheckTarget("ChanDirectionTuples");
+
+    [TestMethod]
     public void CheckChanElemDims() => CheckTarget("ChanElemDims");
 
     [TestMethod]

@@ -514,6 +514,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckChanDirectionLiterals() => CheckTarget("ChanDirectionLiterals");
 
     [TestMethod]
+    public void CheckChanDirectionTuples() => CheckTarget("ChanDirectionTuples");
+
+    [TestMethod]
     public void CheckChanElemDims() => CheckTarget("ChanElemDims");
 
     [TestMethod]

@@ -1304,6 +1304,10 @@ func (v *Visitor) rangedFuncValue(rangeStmt *ast.RangeStmt, goExpr ast.Expr, tem
 		source = value
 	}
 
+	if narrowed := v.chanDirNarrowedValue(v.info.TypeOf(goExpr), source, temp); narrowed != "" {
+		return narrowed
+	}
+
 	return v.funcValueForResult(v.info.TypeOf(goExpr), source, temp)
 }
 

@@ -1959,8 +1959,8 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 					if lhsType := v.info.TypeOf(lhs); lhsType != nil {
 						targetName, isFunc := v.funcConversion(lhs, lhsType, nil, tuple.At(i).Type())
 
-						// A type parameter and its core type take the same route (typeParamTupleElement).
-						converts := isFunc || v.typeParamTupleElement(lhsType, tuple.At(i).Type(), "x") != ""
+						// A type parameter and its core type, and a channel that takes a direction, go the same way (convertedTupleElement).
+						converts := isFunc || v.convertedTupleElement(lhsType, tuple.At(i).Type(), "x") != ""
 
 						if _, isIdent := ast.Unparen(lhs).(*ast.Ident); converts && !isIdent {
 							tupleElementConversions[i] = func(element string) string {
@@ -1968,12 +1968,12 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 									return v.nilSafeDelegateCopy(targetName, element)
 								}
 
-								return v.typeParamTupleElement(lhsType, tuple.At(i).Type(), element)
+								return v.convertedTupleElement(lhsType, tuple.At(i).Type(), element)
 							}
 						} else if converts {
 							tupleTemp = v.getTempVarName(valueAssignTempRoot(lhs))
 
-							converted := v.typeParamTupleElement(lhsType, tuple.At(i).Type(), tupleTemp)
+							converted := v.convertedTupleElement(lhsType, tuple.At(i).Type(), tupleTemp)
 
 							if isFunc {
 								converted = v.nilSafeDelegateCopy(targetName, tupleTemp)
