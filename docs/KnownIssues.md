@@ -6302,37 +6302,6 @@ to keep it anonymous) in one package, and use that name in both.
      each still differs. The four matches Go refuses are so in one package too. Measured on linux/amd64 beside go run
      at 1.26.12. -->
 
-## <a id="a-method-value-off-a-dereferenced-pointer-receiver-does-not-build"></a>A method value off a dereferenced pointer receiver does not build {#a-method-value-off-a-dereferenced-pointer-receiver-does-not-build}
-
-Inside a method with a pointer receiver, a method value taken off the explicitly dereferenced receiver,
-`f := (*p).Set` where `Set` has a pointer receiver, does not build when the method uses `p` only through that
-dereference. go2cs gives such a method the value-receiver form (`this ref T p`), and the method value then asks for
-the receiver's pointer, which that form does not have (CS0411 on `p.nilcheck()`). A CALL off the dereferenced
-receiver fails the same way when the called method takes its receiver as a box: it stores the receiver
-(`(*p).Keep(v)`), returns it (`return (*p).Add(v)`), or the same call is parenthesized (`((*p).Keep)(v)`). A call
-of a method that takes its receiver by reference, `(*p).Set(1)`, is not affected, and neither is the same method
-value or call outside a method (`g := (*q).Set`, `(*q).Keep(v)`).
-
-Workaround: write the implicit form, `f := p.Set` or `p.Keep(v)`, or wrap the method value in a function literal
-(`f := func(v int) { (*p).Set(v) }`). Each converts, and runs as Go does.
-<!-- 2026-12-19 (H, claude/h-defined-embed-addr; the A review of item 4, SHOULD-FIX 2 "R4", via COORD 20261219T165727Z,
-     "If R4 is not small, it gets a KnownIssues entry plus a pin; say which"): R4 is not this seat's receiver-path
-     mechanism. It is the receiver-FORM choice: the method body reads p only through `(*p)`, so the method takes `this
-     ref T`, and the method value of `(*p).Set` emits `p.nilcheck().Set`. A plain struct's own pointer method shows it
-     as well as a promoted one (runs/dset/e2e5, e2e4), so the class is wider than promotion; e1e1c70955 and 1f0dc3eb2d
-     emit the same bytes. The candidate cure, rewriting every `(*x).M` method value to `x.M`, changes the emission of
-     every such value in the corpus (`q.nilcheck().Set` outside a method among them), a footprint this seat did not
-     measure, so it is listed rather than folded. Local forms and both workarounds verified end to end at 1f0dc3eb2d
-     (runs/dset/e2e7: 20 21 22 23, as go run). Pin: TestDerefReceiverMethodValueKnownIssuePinned
-     (src/go2cs/genericDefinedMethodValuePin_test.go). -->
-<!-- 2026-12-20 (H, the A review of the box-receiver cure d6e4614ae1, SHOULD-FIX via COORD 20261220T032235Z): widened
-     from the method value to the CALL of a box-receiver method off the dereferenced receiver, which fails the same way
-     (CS0411 on p.nilcheck()): `(*p).Keep(v)` where Keep stores its receiver, `return (*p).Add(v)` where Add returns it,
-     and `((*p).Keep)(v)`. Base e1e1c70955 emits the same bytes. The order fold (normalizeLoadSyntax) does not reach it:
-     no field is selected off the dereference, so it is the same receiver-FORM choice as the method value, not a path
-     rewrite. Measured at f1e5501526 (runs/dset/km): `p.nilcheck().Keep(v)` in a `this ref plain p` method, while
-     `p.Keep(v)` takes the box. Pinned by the same test. -->
-
 ## <a id="go-with-another-packages-pointer-method-on-a-field-or-an-embed-can-fail-to-build"></a>`go` with another package's pointer method, on a field or an embedded struct, can fail to build {#go-with-another-packages-pointer-method-on-a-field-or-an-embed-can-fail-to-build}
 
 **Symptom.** A `go` statement calls a pointer method of another package's struct, and the struct is a field of your own
@@ -8432,3 +8401,35 @@ embedded field (`f := l.inner.Set`), or wrap the call in a function literal (`f 
      alone; the silent forms were measured with the cure, beside go run at 1.26.12 on linux/amd64, wrong with
      1.26.12.1-ci.51875726870 and with the published 1.26.11.1. The pin named above is TestDefinedTypeMethodValueEntries now.
      Guard: behavioral row LocalDefinedPromotedMethods. -->
+
+## <a id="a-method-value-off-a-dereferenced-pointer-receiver-does-not-build"></a>With go2cs 1.26.12.1 or earlier, a method value off a dereferenced pointer receiver does not build {#a-method-value-off-a-dereferenced-pointer-receiver-does-not-build}
+
+**Symptom.** Inside a method with a pointer receiver, a method value taken off the explicitly dereferenced receiver,
+`f := (*p).Set` where `Set` has a pointer receiver, does not build when the method uses `p` only through that
+dereference (CS0411 on `p.nilcheck()`). A call off the dereferenced receiver fails the same way when the called method stores
+its receiver (`(*p).Keep(v)`) or returns it (`return (*p).Add(v)`), or is written in parentheses (`((*p).Keep)(v)`).
+
+**Fixed in the release after 1.26.12.1.**
+
+**Workaround on 1.26.12.1 or earlier.** Write the implicit form, `f := p.Set` or `p.Keep(v)`, or wrap the method value in a
+function literal (`f := func(v int) { (*p).Set(v) }`).
+<!-- 2026-12-19 (H, claude/h-defined-embed-addr; the A review of item 4, SHOULD-FIX 2 "R4", via COORD 20261219T165727Z,
+     "If R4 is not small, it gets a KnownIssues entry plus a pin; say which"): R4 is not this seat's receiver-path
+     mechanism. It is the receiver-FORM choice: the method body reads p only through `(*p)`, so the method takes `this
+     ref T`, and the method value of `(*p).Set` emits `p.nilcheck().Set`. A plain struct's own pointer method shows it
+     as well as a promoted one (runs/dset/e2e5, e2e4), so the class is wider than promotion; e1e1c70955 and 1f0dc3eb2d
+     emit the same bytes. The candidate cure, rewriting every `(*x).M` method value to `x.M`, changes the emission of
+     every such value in the corpus (`q.nilcheck().Set` outside a method among them), a footprint this seat did not
+     measure, so it is listed rather than folded. Local forms and both workarounds verified end to end at 1f0dc3eb2d
+     (runs/dset/e2e7: 20 21 22 23, as go run). Pin: TestDerefReceiverMethodValueKnownIssuePinned
+     (src/go2cs/genericDefinedMethodValuePin_test.go). -->
+<!-- 2026-12-20 (H, the A review of the box-receiver cure d6e4614ae1, SHOULD-FIX via COORD 20261220T032235Z): widened
+     from the method value to the CALL of a box-receiver method off the dereferenced receiver, which fails the same way
+     (CS0411 on p.nilcheck()): `(*p).Keep(v)` where Keep stores its receiver, `return (*p).Add(v)` where Add returns it,
+     and `((*p).Keep)(v)`. Base e1e1c70955 emits the same bytes. The order fold (normalizeLoadSyntax) does not reach it:
+     no field is selected off the dereference, so it is the same receiver-FORM choice as the method value, not a path
+     rewrite. Measured at f1e5501526 (runs/dset/km): `p.nilcheck().Keep(v)` in a `this ref plain p` method, while
+     `p.Keep(v)` takes the box. Pinned by the same test. -->
+<!-- 2026-12-26 (C1, claude/c1-i84-deref-receiver-method-value): cured, and moved here from the open entries. The method values of
+     the library keep their text: only the choice of the receiver form reads `(*p)` as p. The pin named above is
+     TestDerefReceiverTakesTheBoxForm now. Guard: behavioral row MethodValueDerefReceiver. -->

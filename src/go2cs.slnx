@@ -1457,6 +1457,7 @@
     <Project Path="tests/Behavioral/MethodTypeArrayLengths/MethodTypeArrayLengths.csproj" />
     <Project Path="tests/Behavioral/MethodTypeArrayLengths/lib/MethodTypeArrayLengths.lib.csproj" />
     <Project Path="tests/Behavioral/MethodValueBinding/MethodValueBinding.csproj" />
+    <Project Path="tests/Behavioral/MethodValueDerefReceiver/MethodValueDerefReceiver.csproj" />
     <Project Path="tests/Behavioral/MethodValueFmRecord/MethodValueFmRecord.csproj" />
     <Project Path="tests/Behavioral/MethodValueFuncNames/MethodValueFuncNames.csproj" />
     <Project Path="tests/Behavioral/MethodValueInClosure/MethodValueInClosure.csproj" />

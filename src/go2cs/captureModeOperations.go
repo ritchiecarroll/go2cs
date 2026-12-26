@@ -505,6 +505,30 @@ func returnForwardsReceiverThroughPrimary(result ast.Expr, recvObj types.Object,
 	return isFunc && isSelected(method)
 }
 
+// receiverOperand answers the identifier that a method selection's operand names: `p` itself, and the same variable written
+// `(p)`, `(*p)` or `(&(*p))`. Go selects a method of p through each of them, and each asks the enclosing method for the
+// receiver's box where `p.M` does.
+func receiverOperand(operand ast.Expr) (*ast.Ident, bool) {
+	for {
+		switch expr := ast.Unparen(operand).(type) {
+		case *ast.Ident:
+			return expr, true
+		case *ast.StarExpr:
+			operand = expr.X
+		case *ast.UnaryExpr:
+			star, isStar := ast.Unparen(expr.X).(*ast.StarExpr)
+
+			if expr.Op != token.AND || !isStar {
+				return nil, false
+			}
+
+			operand = star
+		default:
+			return nil, false
+		}
+	}
+}
+
 // bodyCallsMethodOnReceiverWhere reports whether the body contains a method CALL whose receiver
 // expression is the bare receiver ident and whose callee satisfies the predicate — the downward
 // fixpoint's probe, shaped after bodyCallsDirectBoxMethodOnReceiver but parameterized so it can
@@ -523,13 +547,13 @@ func bodyCallsMethodOnReceiverWhere(body *ast.BlockStmt, recvName string, info *
 			return true
 		}
 
-		selector, isSelector := call.Fun.(*ast.SelectorExpr)
+		selector, isSelector := ast.Unparen(call.Fun).(*ast.SelectorExpr)
 
 		if !isSelector {
 			return true
 		}
 
-		base, isIdent := selector.X.(*ast.Ident)
+		base, isIdent := receiverOperand(selector.X)
 
 		if !isIdent || base.Name != recvName {
 			return true
@@ -749,13 +773,13 @@ func bodyCallsDirectBoxMethodOnReceiver(body *ast.BlockStmt, recvName string, in
 			return true
 		}
 
-		selectorExpr, ok := callExpr.Fun.(*ast.SelectorExpr)
+		selectorExpr, ok := ast.Unparen(callExpr.Fun).(*ast.SelectorExpr)
 
 		if !ok {
 			return true
 		}
 
-		recvIdent, ok := selectorExpr.X.(*ast.Ident)
+		recvIdent, ok := receiverOperand(selectorExpr.X)
 
 		if !ok || recvIdent.Name != recvName {
 			return true
@@ -954,7 +978,7 @@ func bodyHasPointerMethodValueOnReceiver(body *ast.BlockStmt, recvName string, i
 
 	ast.Inspect(body, func(node ast.Node) bool {
 		if callExpr, ok := node.(*ast.CallExpr); ok {
-			calledFuns[callExpr.Fun] = true
+			calledFuns[ast.Unparen(callExpr.Fun)] = true
 		}
 
 		return true
@@ -985,7 +1009,7 @@ func bodyHasPointerMethodValueOnReceiver(body *ast.BlockStmt, recvName string, i
 			return true
 		}
 
-		if ident, ok := sel.X.(*ast.Ident); ok && ident.Name == recvName {
+		if ident, ok := receiverOperand(sel.X); ok && ident.Name == recvName {
 			found = true
 			return false
 		}
@@ -1193,7 +1217,7 @@ func bodyHasGoStmtBoxMethodGroupOnReceiver(body *ast.BlockStmt, recvName string,
 			return true
 		}
 
-		sel, ok := goStmt.Call.Fun.(*ast.SelectorExpr)
+		sel, ok := ast.Unparen(goStmt.Call.Fun).(*ast.SelectorExpr)
 
 		if !ok {
 			return true
@@ -1221,7 +1245,7 @@ func bodyHasGoStmtBoxMethodGroupOnReceiver(body *ast.BlockStmt, recvName string,
 			return true
 		}
 
-		if ident, ok := sel.X.(*ast.Ident); ok {
+		if ident, ok := receiverOperand(sel.X); ok {
 			found = ident.Name == recvName && (recv == nil || info.ObjectOf(ident) == recv)
 			return true
 		}

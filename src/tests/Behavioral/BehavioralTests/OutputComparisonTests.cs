@@ -2357,6 +2357,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckMethodValueBinding() => CheckTarget("MethodValueBinding");
 
     [TestMethod]
+    public void CheckMethodValueDerefReceiver() => CheckTarget("MethodValueDerefReceiver");
+
+    [TestMethod]
     public void CheckMethodValueFmRecord() => CheckTarget("MethodValueFmRecord");
 
     [TestMethod]
