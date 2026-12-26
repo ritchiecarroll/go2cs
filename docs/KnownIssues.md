@@ -7218,6 +7218,33 @@ one length, which is what Go calls a core type. Arrays of several lengths have n
      probe of the three silent forms, which printed [1 2 3 4] where Go prints [0 2 3 4]: both at 906f4ea721. The converter
      of nuget-1.26.11.1 was run on the probe and writes the same three copies, `Ꮡ(d[1])`. -->
 
+## <a id="with-go2cs-126121-a-string-literal-in-an-any-argument-of-a-constraints-method-may-not-build"></a>With go2cs 1.26.12.1, a string literal in an `any` argument of a constraint's method may not build {#with-go2cs-126121-a-string-literal-in-an-any-argument-of-a-constraints-method-may-not-build}
+
+**Symptom.** A generic function calls a method of its type parameter's constraint and passes a string literal where the method
+takes `any` or `...any`. Where the function also has a type built of the type parameter, such as `[]T`, the build fails with
+`GO2CS0004` and `GO2CS0005` at the literal:
+
+```go
+type logger interface{ Log(a ...any) }
+
+func add[T logger](xs []T, x T) []T {
+	x.Log("added", len(xs)) // GO2CS0005: "added" reaches the any slot of loggerΔshape<T>.Log
+	return append(xs, x)
+}
+```
+
+go2cs 1.26.11.1 refuses this function for a pointer type argument, for its result `[]T` (`GO2CS2005`).
+
+**Cause.** go2cs-gen turns a literal in an `any` argument into a Go string by intercepting the call. In such a function the call
+goes to a method of a generic type, which C# cannot intercept.
+
+**Fix.** Re-convert with a later release. The converter then writes the Go string into the call.
+
+**Workaround on 1.26.12.1.** Write `any("added")`, or name the text: `const added = "added"`.
+<!-- 2026-12-26 (P1, claude/p1-jan-witness-literal). The function above run beside go1.26.12 on linux/amd64, Debug, with
+     the converter and tree of a6dc9887b8: both diagnostics; both workarounds build and equal Go. With 1.26.11.1 the
+     package is refused at conversion. Guard: behavioral row WitnessAnyLiteral. -->
+
 ## <a id="with-go2cs-126111-or-earlier-go-toml-unmarshal-panics"></a>With go2cs 1.26.11.1 or earlier, go-toml's Unmarshal panics and reflect2 does not build {#with-go2cs-126111-or-earlier-go-toml-unmarshal-panics}
 
 **Symptom.** With `github.com/pelletier/go-toml/v2`, the TOML library `viper` and `gin` use, `toml.Unmarshal` of a
