@@ -4621,6 +4621,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckTypeParamPointerCoreNil() => CheckTarget("TypeParamPointerCoreNil");
 
     [TestMethod]
+    public void CheckTypeParamSliceAppend() => CheckTarget("TypeParamSliceAppend");
+
+    [TestMethod]
     public void CheckTypeParamSliceElementAddress() => CheckTarget("TypeParamSliceElementAddress");
 
     [TestMethod]

@@ -2527,17 +2527,6 @@ build (CS0102, "already contains a definition for 'T'"). 1.26.11.1 fails in the 
      itself declares builds with 1.26.12.1. Built on linux/amd64 beside go run at 1.26.12, the workaround too, and with the
      published 1.26.11.1. -->
 
-## <a id="append-of-another-type-to-a-type-parameters-slice-of-interfaces"></a>In a generic function, `append` of another type to a slice of interfaces does not build {#append-of-another-type-to-a-type-parameters-slice-of-interfaces}
-
-**Symptom.** `func more[S ~[]any](s S) S { return append(s, "x") }` does not build (CS0029 or CS1503). The slice's type is a
-type parameter, its elements are an interface, and the value is not of the interface's own type: a constant, or a `byte`
-variable. 1.26.11.1 fails in the same way.
-
-**Workaround.** Convert the value: `append(s, any("x"))`.
-<!-- 2026-12-23 (C4): as Go are a value of type any, an `error` appended to `S ~[]error`, a constant appended to `S ~[]int` or
-     `S ~[]string`, and `S ~[]E` with an E. Each form was built and run beside go run at 1.26.12 on linux/amd64, at 6711ac417e;
-     the failures and the workaround with the published 1.26.11.1 too. -->
-
 ## <a id="a-slice-type-parameter-indexed-by-a-wide-integer-or-put-in-a-literal"></a>In a generic function over `S ~[]E`, an index of a wide or unsigned type, or the slice in a literal, does not build {#a-slice-type-parameter-indexed-by-a-wide-integer-or-put-in-a-literal}
 
 **Symptom.** Two uses of a value whose type is a type parameter such as `S ~[]E` do not build. 1.26.11.1 fails in the same way.
@@ -8422,3 +8411,19 @@ new one. It then compared the element with itself, and a func that is not nil is
      TestUnstableRestore and TestUnstableNextSnapshot/1 compare a raftpb.Snapshot with its proto.Clone through
      require.Equal. Run on linux with packages 1.26.11.1 and 1.26.12.1-ci.51687992725: false in both, and proto.Equal
      true. Guard: behavioral row DeepEqual, the lines over infoAt and nans, red at 1e78772c53. -->
+
+## <a id="append-of-another-type-to-a-type-parameters-slice-of-interfaces"></a>With go2cs 1.26.12.1 or earlier, in a generic function, `append` of another type to a slice of interfaces does not build {#append-of-another-type-to-a-type-parameters-slice-of-interfaces}
+
+**Symptom.** `func more[S ~[]any](s S) S { return append(s, "x") }` does not build (CS0029 or CS1503). The slice's type is a
+type parameter, its elements are an interface, and the value is not of the interface's own type: a constant, a `byte`
+variable, a pointer. The same holds where the elements are a defined slice type and the value is a plain slice
+(`S ~[]Row`), and for two or more strings where they are a defined string type (`S ~[]Name`, `append(s, "a", "")`).
+
+**Fixed in the release after 1.26.12.1.**
+
+**Workaround on 1.26.12.1 or earlier.** Convert the value: `append(s, any("x"))`.
+<!-- 2026-12-23 (C4): as Go are a value of type any, an `error` appended to `S ~[]error`, a constant appended to `S ~[]int` or
+     `S ~[]string`, and `S ~[]E` with an E. Each form was built and run beside go run at 1.26.12 on linux/amd64, at 6711ac417e;
+     the failures and the workaround with the published 1.26.11.1 too. -->
+<!-- 2026-12-26 (C1, claude/c1-i71-append-interface-element): cured, and moved here from the open entries. The two further
+     forms were found with the cure's row, TypeParamSliceAppend, red with 1.26.12.1 (49 errors in the first program). -->

@@ -4547,6 +4547,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckTypeParamPointerCoreNil() => CheckTarget("TypeParamPointerCoreNil");
 
     [TestMethod]
+    public void CheckTypeParamSliceAppend() => CheckTarget("TypeParamSliceAppend");
+
+    [TestMethod]
     public void CheckTypeParamSliceElementAddress() => CheckTarget("TypeParamSliceElementAddress");
 
     [TestMethod]

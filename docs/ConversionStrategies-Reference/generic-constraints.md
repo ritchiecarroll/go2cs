@@ -95,6 +95,28 @@ constraint and not a slice, so every place that asks for a slice asks `isTypePar
 `Ꮡ(s[2])` would box a copy of the element: writes through the pointer were lost without a message.
 (Guarded by `TypeParamSliceElementAddress`, values vs Go.)<!-- 2026-12-24: std with its tests has no such address (0 of 17,861 uses over an index). -->
 
+### The values of an `append` to a type-parameter slice take the element's type
+
+`append(s, v)` with `[S ~[]Shower]` converts each value as an `append` to a plain `[]Shower` does. A value of another type
+than the element's takes a cast, and a pointer or a constant what it takes for an interface anywhere else:
+
+<!-- source: src/tests/Behavioral/TypeParamSliceAppend/main.cs.target:85-92 -->
+```csharp
+internal static S shows<S>(S s, Val v, ж<Ptr> p)
+    where S : /* ~[]go2cs/TypeParamSliceAppend.Shower */ ISlice<Shower>, ISupportMake<S>, ISliceWrap<S, Shower>, new()
+{
+    s = append(s, (Shower)(v));
+    s = append(s, (Shower)(new PtrжShower(p)), (Shower)(v));
+    s = append(s, (Shower)(new PtrжShower(Ꮡ(new Ptr(9)))), (Shower)(new Val(8)));
+    return append(s, (Shower)(default));
+}
+```
+
+C# learns nothing about the element from `S`: golib's `append` infers it from the values alone, so without the casts the
+result is a slice of the first value's type. `convCallExpr.go` reads the element from the parameter's core slice
+(`typeParamSliceCore`), and `castAppendValues` treats the parameter as it treats a defined slice type.
+(Guarded by `TypeParamSliceAppend`: constants, variables, pointers, funcs, nil, defined element types, values vs Go.)
+
 ## A type set of COMPOSITE terms lifts nothing — the union survives only as a comment
 
 The array-core entry above is one SHAPE of a wider rule; `runtime/pprof`'s
