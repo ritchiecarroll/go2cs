@@ -610,7 +610,7 @@ type Visitor struct {
 	funcLitHeapBoxParamNames hashset.HashSet[string]
 	// funcLitProxyParamTypes maps a function literal parameter's Go name to the CONSTRAINT-PROXY
 	// C# type it must be DECLARED as — for a literal passed to a generic call whose type argument
-	// resolved to a proxy (see constraintProxyLitParamTypes). Set transiently by convFuncLit around
+	// resolved to a proxy (see constraintProxyLitTypes). Set transiently by convFuncLit around
 	// exactly the signature-generation call, like funcLitHeapBoxParamNames beside it, and nil
 	// otherwise: the parameter then arrives under a synthesized name at the proxy type and the
 	// body prologue re-declares the Go name at its natural type. Same incoming-name-plus-prologue

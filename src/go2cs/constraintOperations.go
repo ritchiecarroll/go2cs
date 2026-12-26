@@ -2900,8 +2900,8 @@ func (v *Visitor) funcResultProjectionLocal(funIdent *ast.Ident, typeArgs *types
 	return arg, constraint, checkConstraint, true
 }
 
-// reachedAsFuncResultOnly is the reach of the delegate projection: every parameter of sig that mentions typeParam is exactly
-// `func() H`, at least one does, and no result mentions it.
+// reachedAsFuncResultOnly is the reach of the delegate projection: every parameter of sig that mentions typeParam is a
+// func that returns it (funcReturnsTypeParam), at least one does, and no result mentions it.
 func reachedAsFuncResultOnly(sig *types.Signature, typeParam *types.TypeParam) bool {
 	reached := false
 
@@ -2916,7 +2916,7 @@ func reachedAsFuncResultOnly(sig *types.Signature, typeParam *types.TypeParam) b
 			return false
 		}
 
-		if _, ok := funcResultPositionOf(paramType, typeParam); !ok {
+		if !funcReturnsTypeParam(paramType, typeParam) {
 			return false
 		}
 
@@ -3046,12 +3046,15 @@ func (v *Visitor) funcResultProjectionArgChecked(funIdent *ast.Ident, typeArgs *
 		return nil, nil, nil, false
 	}
 
-	// Which of the call's type parameters this func parameter projects through. The shape check
-	// lives in funcResultPositionOf, which accepts the Go constructor idiom `func(args…) (T, error)`
-	// and still refuses the two shapes that cannot be wrapped.
+	// Which of the call's type parameters this func parameter projects through (funcReturnsTypeParam). With two of them,
+	// `func() (A, B)`, the first one that projects answers here, and funcResultTupleWidening converts both.
 	for k := range typeParams.Len() {
-		if _, ok := funcResultPositionOf(paramSig, typeParams.At(k)); ok {
-			return v.funcResultProjectionChecked(funIdent, typeArgs, k)
+		if !funcReturnsTypeParam(paramSig, typeParams.At(k)) {
+			continue
+		}
+
+		if arg, constraint, checkConstraint, ok := v.funcResultProjectionChecked(funIdent, typeArgs, k); ok {
+			return arg, constraint, checkConstraint, true
 		}
 	}
 
@@ -3059,10 +3062,10 @@ func (v *Visitor) funcResultProjectionArgChecked(funIdent *ast.Ident, typeArgs *
 }
 
 // funcResultWidening is the argument a func-typed parameter `i` takes where its result projects through the pointer
-// adapter (funcResultProjectionArgChecked): `source`, the caller's delegate, widened per invocation. paramType is the
-// parameter's type, source the argument's rendering. A call passes its argument marker; a func value
-// (nonSelfConstraintProxyFuncValue.go) passes its lambda parameter, so the two make the same conversion.
-func (v *Visitor) funcResultWidening(funIdent *ast.Ident, typeArgs *types.TypeList, i int, paramType types.Type, source string) (string, bool) {
+// adapter (funcResultProjectionArgChecked): `source`, the caller's delegate, widened per invocation. source is the
+// argument's rendering. A call passes its argument marker; a func value (nonSelfConstraintProxyFuncValue.go) passes its
+// lambda parameter, so the two make the same conversion.
+func (v *Visitor) funcResultWidening(funIdent *ast.Ident, typeArgs *types.TypeList, i int, source string) (string, bool) {
 	ptr, constraint, checkConstraint, ok := v.funcResultProjectionArgChecked(funIdent, typeArgs, i)
 
 	if !ok {
@@ -3076,30 +3079,96 @@ func (v *Visitor) funcResultWidening(funIdent *ast.Ident, typeArgs *types.TypeLi
 		return "", false
 	}
 
-	// The Go CONSTRUCTOR idiom — `func(A) (T, error)` — takes golib's three-argument widen, so the first result is
-	// projected and the error passes through untouched. The niladic `Func<T>` overload cannot express that delegate
-	// position, and emitting it anyway is what produced crypto/mlkem's CS1526: the lambda matched no overload and the
-	// `new` expression was left without an argument list.
-	paramSig, isFunc := paramType.Underlying().(*types.Signature)
+	// The func's own parameter and result types, with the call's type arguments in them.
+	paramSig, isFunc := v.instantiatedFuncParameter(funIdent, i)
 
-	if isFunc && paramSig.Params().Len() == 1 && paramSig.Results().Len() == 2 {
-		return fmt.Sprintf("builtin.widen<%s, %s, %s>(%s, %s => %s)",
-			v.getCSharpTypeName(paramSig.Params().At(0).Type()),
-			v.getCSharpTypeName(ptr), v.getCSharpTypeName(constraint),
-			source, elemVar, wrapped), true
+	if !isFunc {
+		return "", false
 	}
 
-	if isFunc && paramSig.Params().Len() == 0 && paramSig.Results().Len() == 2 {
-		// The NILADIC constructor: `func() (T, error)`. It takes its own helper rather than an overload of `widen`,
-		// because `Func<T>` with `T=(X, error)` and `Func<(T, error)>` with `T=X` are the same closed type — mlkem
-		// reaches this position through `generateKey func() (D, error)` and it was CS0407 ×8 while only the
-		// one-argument form existed.
-		return fmt.Sprintf("builtin.widenResult<%s, %s>(%s, %s => %s)",
-			v.getCSharpTypeName(ptr), v.getCSharpTypeName(constraint), source, elemVar, wrapped), true
+	ptrName, constraintName := v.getCSharpTypeName(ptr), v.getCSharpTypeName(constraint)
+	params, results := paramSig.Params(), paramSig.Results()
+
+	// The Go CONSTRUCTOR idiom, `func() (T, error)` and `func(A) (T, error)`, has helpers of its own that pass the error
+	// through. The niladic one is no overload of `widen`: `Func<T>` with `T=(X, error)` and `Func<(T, error)>` with `T=X`
+	// are the same closed type (crypto/mlkem's `generateKey func() (D, error)`, CS0407).
+	if results.Len() == 2 && types.Identical(results.At(1).Type(), types.Universe.Lookup("error").Type()) && !paramSig.Variadic() {
+		switch params.Len() {
+		case 0:
+			return fmt.Sprintf("builtin.widenResult<%s, %s>(%s, %s => %s)", ptrName, constraintName, source, elemVar, wrapped), true
+		case 1:
+			return fmt.Sprintf("builtin.widen<%s, %s, %s>(%s, %s => %s)", v.getCSharpTypeName(params.At(0).Type()),
+				ptrName, constraintName, source, elemVar, wrapped), true
+		}
 	}
 
-	return fmt.Sprintf("builtin.widen<%s, %s>(%s, %s => %s)",
-		v.getCSharpTypeName(ptr), v.getCSharpTypeName(constraint), source, elemVar, wrapped), true
+	// Every other func converts its whole result, a tuple where there are several, through golib's helper for its number
+	// of parameters.
+	typeArgNames := make([]string, 0, params.Len()+2)
+
+	for p := range params.Len() {
+		paramType := params.At(p).Type()
+
+		if paramSig.Variadic() && p == params.Len()-1 {
+			paramType = paramType.Underlying().(*types.Slice).Elem()
+		}
+
+		typeArgNames = append(typeArgNames, v.getCSharpTypeName(paramType))
+	}
+
+	if results.Len() > 1 {
+		ptrName, constraintName, wrapped = v.funcResultTupleWidening(funIdent, typeArgs, i, results, elemVar)
+	}
+
+	helper := "widenResult"
+
+	if paramSig.Variadic() {
+		helper = "widenVariadicResult"
+	} else if params.Len() == 0 {
+		helper = "widen"
+	}
+
+	return fmt.Sprintf("builtin.%s<%s>(%s, %s => %s)", helper, strings.Join(append(typeArgNames, ptrName, constraintName), ", "),
+		source, elemVar, wrapped), true
+}
+
+// funcResultTupleWidening gives, for a func parameter with several results, the C# type of its results before and after the
+// conversion and the conversion of the tuple `tuple`. Each result that is a projected type parameter goes through its
+// adapter, the others pass through.
+func (v *Visitor) funcResultTupleWidening(funIdent *ast.Ident, typeArgs *types.TypeList, i int, results *types.Tuple, tuple string) (from, to, conversion string) {
+	declared := v.info.ObjectOf(funIdent).(*types.Func).Type().(*types.Signature).Params().At(i).Type().Underlying().(*types.Signature).Results()
+	fromNames, toNames, items := make([]string, results.Len()), make([]string, results.Len()), make([]string, results.Len())
+
+	for r := range results.Len() {
+		fromNames[r] = v.getCSharpTypeName(results.At(r).Type())
+		toNames[r], items[r] = fromNames[r], fmt.Sprintf("%s.Item%d", tuple, r+1)
+
+		typeParam, isTypeParam := types.Unalias(declared.At(r).Type()).(*types.TypeParam)
+
+		if !isTypeParam {
+			continue
+		}
+
+		if ptr, constraint, checkConstraint, ok := v.funcResultProjectionChecked(funIdent, typeArgs, typeParam.Index()); ok {
+			toNames[r] = v.getCSharpTypeName(constraint)
+			items[r] = v.convertToProjectedInterfaceType(constraint, checkConstraint, ptr, items[r])
+		}
+	}
+
+	return "(" + strings.Join(fromNames, ", ") + ")", "(" + strings.Join(toNames, ", ") + ")", "(" + strings.Join(items, ", ") + ")"
+}
+
+// instantiatedFuncParameter is the signature of the func that parameter `i` of a generic function takes at this call.
+func (v *Visitor) instantiatedFuncParameter(funIdent *ast.Ident, i int) (*types.Signature, bool) {
+	instance, ok := v.info.Instances[funIdent].Type.(*types.Signature)
+
+	if !ok || i >= instance.Params().Len() {
+		return nil, false
+	}
+
+	signature, ok := instance.Params().At(i).Type().Underlying().(*types.Signature)
+
+	return signature, ok
 }
 
 // funcResultProjection is funcResultProjectionChecked with the CHECKED constraint dropped — the form
@@ -3124,89 +3193,32 @@ func (v *Visitor) funcResultProjectionArg(funIdent *ast.Ident, typeArgs *types.T
 	return arg, constraint, ok
 }
 
-// funcResultProjectionResultIndex reports which RESULT of argument `i`'s func parameter carries the
-// projected type parameter. The emission needs it to convert that one result and pass the others
-// through: `func() H` is index 0, and the Go constructor idiom `func(args…) (H, error)` is also 0
-// with an `error` beside it — but the index is READ rather than assumed, because nothing in the
-// shape requires the type parameter to come first.
-func (v *Visitor) funcResultProjectionResultIndex(funIdent *ast.Ident, i int) (int, bool) {
-	typeParams := v.signatureTypeParams(funIdent)
-
-	if typeParams == nil {
-		return 0, false
-	}
-
-	sig, ok := v.info.ObjectOf(funIdent).(*types.Func).Type().(*types.Signature)
-
-	if !ok || i >= sig.Params().Len() {
-		return 0, false
-	}
-
-	paramSig, ok := sig.Params().At(i).Type().Underlying().(*types.Signature)
-
-	if !ok {
-		return 0, false
-	}
-
-	for k := range typeParams.Len() {
-		if position, ok := funcResultPositionOf(paramSig, typeParams.At(k)); ok {
-			return position, true
-		}
-	}
-
-	return 0, false
-}
-
-// funcResultPositionOf reports the INDEX of the result that IS `tp`, and whether exactly one result
-// is. It replaced isFuncResultOf, which required `func() tp` exactly — niladic, one result.
+// funcReturnsTypeParam reports whether `typ` is a func type of which a result IS `tp`, whatever the func's parameters and
+// its other results are: `func() T`, the constructor idiom `func(args…) (T, error)`, `func() (T, T)`.
 //
-// ⚠ Neither of those requirements bears on whether the RESULT projects, and together they refused the
-// Go CONSTRUCTOR idiom: crypto/mlkem reaches its type parameter through
-// `newEncapsulationKey func([]byte) (E, error)` and was refused on both clauses, so its four call
-// sites emitted an explicit type-argument list naming the boxes — CS0311 ×4, measured live at the
-// version tip. The parameter list is the caller's business; a trailing `error` is the idiom and
-// mentions no type parameter.
-//
-// The POSITION is returned rather than assumed to be 0, because the emission has to convert that one
-// result and pass the others through untouched.
-//
-// Two shapes are still refused, and both for a reason rather than a definition:
-//
-//	TWO results ARE tp    `func() (H, H)` — which one the adapter should wrap is not recoverable.
-//	a result MENTIONS tp  `func() ([]H, error)` — a slice of the box is not the box, and the
-//	                      element projection is a different mechanism with its own wrapping.
-func funcResultPositionOf(typ types.Type, tp *types.TypeParam) (int, bool) {
+// A result that only MENTIONS tp is refused, `func() ([]T, error)`: a slice of the box is not the box, and the element
+// projection is a different mechanism with its own wrapping. So is a parameter that mentions it, `func(T) T`: the callee
+// passes the interface there, and the caller's func takes the box.
+func funcReturnsTypeParam(typ types.Type, tp *types.TypeParam) bool {
 	sig, ok := typ.Underlying().(*types.Signature)
 
-	if !ok || sig.Results().Len() == 0 {
-		return 0, false
+	if !ok || typeMentionsTypeParam(sig.Params(), tp, map[types.Type]bool{}) {
+		return false
 	}
 
-	position := -1
+	found := false
 
 	for r := range sig.Results().Len() {
 		resultType := sig.Results().At(r).Type()
 
 		if result, isParam := types.Unalias(resultType).(*types.TypeParam); isParam && result == tp {
-			if position >= 0 {
-				return 0, false
-			}
-
-			position = r
-
-			continue
-		}
-
-		if typeMentionsTypeParam(resultType, tp, map[types.Type]bool{}) {
-			return 0, false
+			found = true
+		} else if typeMentionsTypeParam(resultType, tp, map[types.Type]bool{}) {
+			return false
 		}
 	}
 
-	if position < 0 {
-		return 0, false
-	}
-
-	return position, true
+	return found
 }
 
 // funcResultProjectableArg reports whether a type argument is a kind funcResultProjection can carry:
@@ -3393,7 +3405,7 @@ func (v *Visitor) callTypeArgProxy(funIdent *ast.Ident, typeParams *types.TypePa
 	return v.nonSelfConstraintProxyFor(funIdent, typeParams, typeArgs, p)
 }
 
-// constraintProxyLitParamTypes reports, for a FUNC-LITERAL argument at position `i` of a generic
+// constraintProxyLitTypes reports, for a FUNC-LITERAL argument at position `i` of a generic
 // FUNCTION call, the constraint-proxy C# type each of the literal's own parameters must be DECLARED
 // as — keyed by parameter index, empty when none.
 //
@@ -3422,29 +3434,32 @@ func (v *Visitor) callTypeArgProxy(funIdent *ast.Ident, typeParams *types.TypePa
 // no single assignment that could stand in the prologue, and a wrong guess would trade a clear
 // CS1678 for a wrong one. Such a shape does not occur in the corpus or in net/http; when one appears
 // it needs its own decision, not an extension of this one.
-func (v *Visitor) constraintProxyLitParamTypes(funIdent *ast.Ident, typeArgs *types.TypeList, i int) map[int]string {
+//
+// A RESULT that is the proxied type parameter (`func(T) T`, `func(T) (T, error)`) answers in results: a literal that
+// states its result type states the proxy there (CS8934), and its return statements convert.
+func (v *Visitor) constraintProxyLitTypes(funIdent *ast.Ident, typeArgs *types.TypeList, i int) (params, results map[int]string) {
 	typeParams := v.signatureTypeParams(funIdent)
 
 	if typeParams == nil || typeArgs == nil {
-		return nil
+		return nil, nil
 	}
 
 	funcObj, ok := v.info.ObjectOf(funIdent).(*types.Func)
 
 	if !ok {
-		return nil
+		return nil, nil
 	}
 
 	sig, ok := funcObj.Type().(*types.Signature)
 
 	if !ok || sig.Params() == nil || i >= sig.Params().Len() {
-		return nil
+		return nil, nil
 	}
 
 	paramSig, ok := sig.Params().At(i).Type().Underlying().(*types.Signature)
 
-	if !ok || paramSig.Params() == nil {
-		return nil
+	if !ok {
+		return nil, nil
 	}
 
 	proxyOf := map[*types.TypeParam]string{}
@@ -3456,24 +3471,44 @@ func (v *Visitor) constraintProxyLitParamTypes(funIdent *ast.Ident, typeArgs *ty
 	}
 
 	if len(proxyOf) == 0 {
-		return nil
+		return nil, nil
 	}
 
-	proxied := map[int]string{}
+	proxied := func(tuple *types.Tuple) map[int]string {
+		names := map[int]string{}
 
-	for p := range paramSig.Params().Len() {
-		if typeParam, ok := types.Unalias(paramSig.Params().At(p).Type()).(*types.TypeParam); ok {
-			if proxyName, ok := proxyOf[typeParam]; ok {
-				proxied[p] = proxyName
+		for p := range tuple.Len() {
+			if typeParam, ok := types.Unalias(tuple.At(p).Type()).(*types.TypeParam); ok {
+				if proxyName, ok := proxyOf[typeParam]; ok {
+					names[p] = proxyName
+				}
 			}
+		}
+
+		return names
+	}
+
+	return proxied(paramSig.Params()), proxied(paramSig.Results())
+}
+
+// proxiedResultSignature is the C# result type a func literal states where the results in proxied, by index, are constraint
+// proxies (constraintProxyLitTypes).
+func (v *Visitor) proxiedResultSignature(results *types.Tuple, proxied map[int]string) string {
+	names := make([]string, results.Len())
+
+	for r := range results.Len() {
+		if proxyName, ok := proxied[r]; ok {
+			names[r] = proxyName
+		} else {
+			names[r] = v.getCSharpTypeName(results.At(r).Type())
 		}
 	}
 
-	if len(proxied) == 0 {
-		return nil
+	if len(names) == 1 {
+		return names[0]
 	}
 
-	return proxied
+	return "(" + strings.Join(names, ", ") + ")"
 }
 
 // writtenInstantiationNeedsConstraint reports whether a call whose callee WRITES its type arguments, `lib.Walk[*item](xs)`,

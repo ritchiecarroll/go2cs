@@ -4754,58 +4754,6 @@ the interface forms, `size<key, holder<key>>`. A value type has no such form, an
 `size[*smallKey](pocket{k})`. That converts and runs as in Go.
 <!-- 2026-12-22, P3 030952Z (P3I4, N4, N7) on the fold ea90f4d0be. Pin: TestShapeWitnessConstraintOnlyInterfaceKnownIssue. -->
 
-## <a id="a-generic-function-given-a-func-that-returns-its-type-parameter-may-not-build-at-a-pointer"></a>A generic function given a func that returns its type parameter may not build at a pointer {#a-generic-function-given-a-func-that-returns-its-type-parameter-may-not-build-at-a-pointer}
-
-A generic function takes a func whose result is a type parameter, the constraint has a method, and the type argument is a
-pointer. The build fails with CS1503, `cannot convert from 'method group' to 'slice<...>'`:
-
-```go
-type Backend interface{ Name() string }
-
-func Wrap[B Backend](f func(n string) B) func(n string) Backend {
-	return func(n string) Backend { return f(n) }
-}
-
-func Create(n string) *Local { return &Local{n} } // *Local has the method Name
-
-f := Wrap(Create)
-```
-
-It depends on the func's parameters and results:
-
-| The func | Result |
-|:--|:--|
-| `func() B`, `func() (B, error)`, `func(n string) (B, error)` | builds |
-| `func(n string) B`, or several parameters with `(B, error)` | CS1503 |
-| `func(c C) (B, error)`, where `C` is a type parameter too | CS0246 on `C`; it builds when the call names its type arguments, `Wrap[*Local, string](Create)` |
-
-With a type argument that is not a pointer, the failing forms build too. The restic backup program has the form with
-several parameters, in its local and SFTP backends.
-
-**Workaround.** Give the function a func literal that returns the interface. It fits every form:
-
-```go
-f := Wrap(func(n string) Backend { return Create(n) })
-```
-
-Where the func returns an error too, return a plain `nil` with it, not the nil pointer:
-
-```go
-f := Wrap(func(n string) (Backend, error) {
-	l, err := Create(n)
-	if err != nil {
-		return nil, err
-	}
-	return l, nil
-})
-```
-<!-- 2026-12-25 (R, COORD 20261225T090126Z; the cure is row J299, January). Found with restic 0.20.0 without its Azure client,
-     internal/backend/local and sftp, limiter.WrapBackendConstructor(Create). Each form built and compared with go run on
-     windows/amd64, with the packages and the converter of 90b6bccf64 and with 1.26.11.1: the same results, but that
-     1.26.11.1 did not build the program of the first row (CS0266). By read: funcResultWidening (constraintOperations.go)
-     has a form for func() (B, error) and for func(A) (B, error), and writes A as declared; every other func gets the
-     two-argument builtin.widen, which fits func() B. The programs: branch claude/r-probe-programs. -->
-
 ## <a id="the-printed-type-of-an-anonymous-struct-can-leave-out-a-field-name"></a>The printed type of an anonymous struct can leave out a field name {#the-printed-type-of-an-anonymous-struct-can-leave-out-a-field-name}
 
 An anonymous struct has an ordinary field whose name is the name of its type. The struct's type prints without the field's
@@ -6448,6 +6396,63 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## <a id="a-generic-function-given-a-func-that-returns-its-type-parameter-may-not-build-at-a-pointer"></a>With go2cs 1.26.12.1 or earlier, a generic function given a func that returns its type parameter may not build at a pointer {#a-generic-function-given-a-func-that-returns-its-type-parameter-may-not-build-at-a-pointer}
+
+**Symptom.** A generic function takes a func whose result is a type parameter, the constraint has a method, and the type argument is a
+pointer. The build fails with CS1503, `cannot convert from 'method group' to 'slice<...>'`:
+
+```go
+type Backend interface{ Name() string }
+
+func Wrap[B Backend](f func(n string) B) func(n string) Backend {
+	return func(n string) Backend { return f(n) }
+}
+
+func Create(n string) *Local { return &Local{n} } // *Local has the method Name
+
+f := Wrap(Create)
+```
+
+It depends on the func's parameters and results:
+
+| The func | Result |
+|:--|:--|
+| `func() B`, `func() (B, error)`, `func(n string) (B, error)` | builds |
+| `func(n string) B`, or several parameters with `(B, error)` | CS1503 |
+| `func(c C) (B, error)`, where `C` is a type parameter too | CS0246 on `C`; it builds when the call names its type arguments, `Wrap[*Local, string](Create)` |
+
+With a type argument that is not a pointer, the failing forms build too. The restic backup program has the form with
+several parameters, in its local and SFTP backends.
+
+**Fix.** Fixed in the release after go2cs 1.26.12.1; convert again with it, and build with its packages.
+
+**Workaround on 1.26.12.1.** Give the function a func literal that returns the interface. It fits every form:
+
+```go
+f := Wrap(func(n string) Backend { return Create(n) })
+```
+
+Where the func returns an error too, return a plain `nil` with it, not the nil pointer:
+
+```go
+f := Wrap(func(n string) (Backend, error) {
+	l, err := Create(n)
+	if err != nil {
+		return nil, err
+	}
+	return l, nil
+})
+```
+<!-- 2026-12-25 (R, COORD 20261225T090126Z; the cure is row J299, January). Found with restic 0.20.0 without its Azure client,
+     internal/backend/local and sftp, limiter.WrapBackendConstructor(Create). Each form built and compared with go run on
+     windows/amd64, with the packages and the converter of 90b6bccf64 and with 1.26.11.1: the same results, but that
+     1.26.11.1 did not build the program of the first row (CS0266). By read: funcResultWidening (constraintOperations.go)
+     has a form for func() (B, error) and for func(A) (B, error), and writes A as declared; every other func gets the
+     two-argument builtin.widen, which fits func() B. The programs: branch claude/r-probe-programs.
+     Cured 2026-12-26 (P2, issue 157; draft 114): golib's widenResult has a form for every number of parameters, for a
+     variadic func, and for a func with several results; a func literal that takes and returns the type parameter
+     states the constraint proxy as its result. Guard: behavioral row FuncResultShapes. -->
 
 ## <a id="a-generic-function-with-the-constraint-error-does-not-take-a-pointer"></a>With go2cs 1.26.12.1 or earlier, a generic function with the constraint `error` does not take a pointer {#a-generic-function-with-the-constraint-error-does-not-take-a-pointer}
 

@@ -1519,6 +1519,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckFuncPointerNamedConversion() => CheckTarget("FuncPointerNamedConversion");
 
     [TestMethod]
+    public void CheckFuncResultShapes() => CheckTarget("FuncResultShapes");
+
+    [TestMethod]
     public void CheckFuncResultSpreadConversion() => CheckTarget("FuncResultSpreadConversion");
 
     [TestMethod]

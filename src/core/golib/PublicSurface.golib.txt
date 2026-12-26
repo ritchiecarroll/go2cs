@@ -380,6 +380,7 @@ TypeImplements
 TypeToBool
 widen
 widenResult
+widenVariadicResult
 wrapperRecv
 zero
 ж

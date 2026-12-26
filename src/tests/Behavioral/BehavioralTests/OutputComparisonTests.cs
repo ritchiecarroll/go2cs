@@ -1484,6 +1484,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckFuncPointerNamedConversion() => CheckTarget("FuncPointerNamedConversion");
 
     [TestMethod]
+    public void CheckFuncResultShapes() => CheckTarget("FuncResultShapes");
+
+    [TestMethod]
     public void CheckFuncResultSpreadConversion() => CheckTarget("FuncResultSpreadConversion");
 
     [TestMethod]
