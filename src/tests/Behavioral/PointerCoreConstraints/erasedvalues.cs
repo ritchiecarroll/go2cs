@@ -20,7 +20,7 @@ internal static void setVia<T>(ж<T> Ꮡp, T v)
 {
     ref var p = ref Ꮡp.DerefOrNull();
 
-    p = v.ΔCopy();
+    global::go.golib.GoValueAssign.CopyInto(ref p, v);
 }
 
 internal static (bool, bool, bool, bool) sameAndBox<T>(ж<T> v, ж<T> w)
@@ -57,7 +57,7 @@ internal static void storeVia<T>(ж<T> Ꮡp, T v)
 {
     ref var p = ref Ꮡp.DerefOrNull();
 
-    p = v.ΔCopy();
+    global::go.golib.GoValueAssign.CopyInto(ref p, v);
 }
 
 internal static void erasedValues() {

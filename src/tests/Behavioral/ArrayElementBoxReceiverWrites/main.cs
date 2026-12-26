@@ -370,11 +370,7 @@ internal static (nint, A) assignSwap<A, B, Aᴀ>(nint v)
     ref var a = ref heap(GoArrayZero.Of<A, Aᴀ>(), out var Ꮡa);
     (a[0][0], a[1][0]) = (1, 2);
     var p = Ꮡa.at<B>(1).at<nint>(2);
-    ref var aᴛ1 = ref a[1];
-    ref var aᴛ3 = ref a[0];
-    (var aᴛ2, var aᴛ4) = (a[0].ΔCopy(), a[1].ΔCopy());
-    global::go.golib.GoValueAssign.CopyInto(ref aᴛ1, aᴛ2);
-    global::go.golib.GoValueAssign.CopyInto(ref aᴛ3, aᴛ4);
+    global::go.golib.GoValueAssign.Swap(ref a[1], ref a[0]);
     p.Value = v;
     return (a[1][2], a.ΔCopy());
 }

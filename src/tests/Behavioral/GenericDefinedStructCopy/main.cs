@@ -22,7 +22,7 @@ partial struct Two<K, V> {
 partial struct Swap<V, K> /*Two<K, V>*/;
 
 public static T Get<T>(this Over<T> o) { return o.V.ΔCopy(); }
-public static void Set<T>(this ref Over<T> o, T v) { o.V = v.ΔCopy(); }
+public static void Set<T>(this ref Over<T> o, T v) { global::go.golib.GoValueAssign.CopyInto(ref o.V, v); }
 
 internal static Over<T> open<T>(ref A<T> a) { return ((Over<T>)(a)).ΔClone(); }
 internal static A<T> back<T>(ref Over<T> a) { return ((A<T>)(a)).ΔClone(); }

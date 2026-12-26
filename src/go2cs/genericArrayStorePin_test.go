@@ -16,35 +16,63 @@ import (
 
 const genericArrayStoreFixture = `package gas
 
+type Box[T any] struct{ V T }
+
 func set[T any](p *T, v T) { *p = v }
 
 func fill[T any](s []T, v T) { s[0] = v }
 
+func field[T any](b *Box[T], v T) { b.V = v }
+
+func whole[T any](b *Box[T], c Box[T]) { *b = c }
+
 func setArray[T ~[2]int](p *T, v T) { *p = v }
 
-func Use() (a [2]int) {
-	set(&a, [2]int{8, 9})
-	fill([][2]int{a}, a)
-	setArray(&a, [2]int{5, 5})
-	return
-}
+func swap[T any](s []T, i, j int) { s[i], s[j] = s[j], s[i] }
+
+func old[T any](p *T, v T) T { was := *p; *p = v; return was }
+
+func addressed[T any](v, w T, f func(*T)) T { x := v; f(&x); x = w; return x }
+
+func local[T any](v, w T) T { x := v; x = w; return x }
+
+func entry[T any](m map[int]T, v T) { m[1] = v }
+
+func number[T ~int | ~string](p *T, v T) { *p = v }
+
+func mixed[T any](s []T, v T) T { x := v; x, s[0] = s[0], x; return x }
 `
 
-// TestGenericArrayStoreReplacesTheStorage pins the emission behind the Known issues entry "A generic function that stores
-// an array leaves an earlier slice of it on the old values": a store through an unconstrained type parameter puts the new
-// value's storage in place, where one constrained to an array copies into the storage that is there, as Go does. When the
-// first two forms change, compare the entry's example with go run again, and retire the entry if Go's answer is given.
-func TestGenericArrayStoreReplacesTheStorage(t *testing.T) {
+// TestGenericArrayStoreWritesInPlace pins the stores of a generic body whose type argument may own array storage. One that
+// can write storage reached from outside the body (a pointer, a slice element, a field behind a pointer, an addressed
+// local) copies INTO it, so that a slice of the array taken before the call sees the new values, as in Go. A store into the
+// body's own local, and one into a map, keep the replacement: nothing names the inside of what they replace. A read that
+// lives across such a store keeps its copy.
+func TestGenericArrayStoreWritesInPlace(t *testing.T) {
 	emitted := readGenerated(t, filepath.Join(convertKnownIssueModule(t, "gas", map[string]string{"gas.go": genericArrayStoreFixture}), "gas.cs"))
 
+	const into, swap = "global::go.golib.GoValueAssign.CopyInto", "global::go.golib.GoValueAssign.Swap"
+
 	for _, want := range []string{
-		"set<T>(ref T p, T v) { p = v.ΔCopy(); }",
-		"fill<T>(slice<T> s, T v) { s[0] = v.ΔCopy(); }",
-		"{ global::go.golib.GoValueAssign.CopyInto(ref p, v); }",
+		"set<T>(ref T p, T v) { " + into + "(ref p, v); }",
+		"fill<T>(slice<T> s, T v) { " + into + "(ref s[0], v); }",
+		"field<T>(ref Box<T> b, T v) { " + into + "(ref b.V, v); }",
+		"whole<T>(ref Box<T> b, Box<T> c) { b.AssignFrom(c); }",
+		"{ " + into + "(ref p, v); }",
+		"swap<T>(slice<T> s, nint i, nint j) { " + swap + "(ref s[i], ref s[j]); }",
+		"var was = p.ΔCopy();",
+		into + "(ref x, w);",
+		"x = w;",
+		"m[1] = v.ΔCopy();",
+		"number<T>(ref T p, T v)",
 	} {
 		if !strings.Contains(emitted, want) {
 			t.Errorf("missing %s", want)
 		}
+	}
+
+	if number := emitted[strings.Index(emitted, " number<T>"):]; strings.Contains(number[:strings.Index(number, "}")], "GoValueAssign") {
+		t.Errorf("a type parameter with no array in its type set needs no in-place store")
 	}
 
 	if t.Failed() {

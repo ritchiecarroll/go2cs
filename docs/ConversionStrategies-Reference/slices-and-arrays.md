@@ -805,11 +805,27 @@ clone (`valueAssignMethod`): a concrete array takes `a[1].Assign(z)`, a struct h
 parameter's array takes golib's `GoValueAssign.CopyInto(ref a[1], z)`, a static call because a type argument declares no
 member to call on the location.
 
-A generic struct over any other type parameter, `hold[E any]`, is replaced by a copy, `x = y.ΔClone()`, as a value of the
-parameter itself is: its type argument may be an array, but the generic code has no slice of it and no pointer into it.
+A type parameter that is NOT constrained to an array may still be one (`T any` with `[2]int`), and so may a field of a
+generic struct. A store of such a value copies in place wherever code outside the function can reach the location: through a
+pointer, a slice element, a field behind either, or a local whose address was taken (`valueAssignMethodAt`,
+`storeReachesOutside`). The caller may hold a slice of that array from before the call:
+
+<!-- source: src/tests/Behavioral/GenericArrayStores/main.cs.target:19-21 -->
+```csharp
+internal static void set<T>(ref T p, T v) { global::go.golib.GoValueAssign.CopyInto(ref p, v); }
+internal static void swap<T>(ref T p, ref T q) { global::go.golib.GoValueAssign.Swap(ref p, ref q); }
+internal static void swapAt<T>(slice<T> s, nint i, nint j) { global::go.golib.GoValueAssign.Swap(ref s[i], ref s[j]); }
+```
+
+Both calls compile to the plain store and the plain swap for a type argument that owns no array storage. A swap is one call,
+because the tuple form would copy both values; an array of plain elements exchanges them and allocates nothing.
+
+A store into the function's own local, `x = y`, replaces the value by a copy instead, `x = y.ΔCopy()` or `x = y.ΔClone()`:
+the generic code has no slice of it and no pointer into it, and neither has anyone else.
 That matters to the copies generic code leaves out (`genericBindUnobservable`, `genericParamOnlyRead`): after `o := x`, a
 later `x = y` gives `x` a storage of its own, and `o` keeps its value. Where the assignment is made in place, it counts as a
-write into what `o` was copied from, and `o` takes the copy. (Guarded by `GenericBodyArrayCopies`, `wholeassign.go`.)
+write into what `o` was copied from, and `o` takes the copy: the analysis asks `valueAssignMethodAt` too, so the two cannot
+drift apart. (Guarded by `GenericArrayStores` and `GenericBodyArrayCopies`, `wholeassign.go`.)
 
 ## Array VALUE-COPY at every transfer site (range, composite, return, send, append) — DEEP for nested arrays
 

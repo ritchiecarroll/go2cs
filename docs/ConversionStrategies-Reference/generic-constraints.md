@@ -85,7 +85,7 @@ internal static void elem<S, E>(S s, E v)
     where S : /* ~[]E */ ISlice<E>, ISupportMake<S>, ISliceWrap<S, E>, new()
 {
     var p = Ꮡ(s, 2);
-    p.ValueSlot = v.ΔCopy();
+    global::go.golib.GoValueAssign.CopyInto(ref p.ValueSlot, v);
 }
 ```
 

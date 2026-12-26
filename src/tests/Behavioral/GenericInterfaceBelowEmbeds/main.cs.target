@@ -18,7 +18,7 @@ partial struct cell<T> {
 }
 
 internal static T Get<T>(this ref cell<T> c) { return c.v.ΔCopy(); }
-internal static void Set<T>(this ref cell<T> c, T v) { c.v = v.ΔCopy(); }
+internal static void Set<T>(this ref cell<T> c, T v) { global::go.golib.GoValueAssign.CopyInto(ref c.v, v); }
 
 partial struct tag {
     internal @string s;

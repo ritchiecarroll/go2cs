@@ -44,7 +44,7 @@ public partial interface Grow_T /*dyn*/ {
 public static slice<T> Grow<T>(slice<T> xs, T x) {
     x = x.ΔCopy();
 
-    xs[0] = x.ΔCopy();
+    global::go.golib.GoValueAssign.CopyInto(ref xs[0], x);
     return append(xs, x.ΔCopy());
 }
 

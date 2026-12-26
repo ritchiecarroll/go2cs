@@ -13,7 +13,7 @@ partial struct a<V> {
 }
 
 internal static V get<V>(this ref a<V> r) { return r.v.ΔCopy(); }
-internal static void set<V>(this ref a<V> r, V v) { r.v = v.ΔCopy(); }
+internal static void set<V>(this ref a<V> r, V v) { global::go.golib.GoValueAssign.CopyInto(ref r.v, v); }
 internal static V val<V>(this a<V> r) { return r.v.ΔCopy(); }
 
 internal static (V, error) two<V>(this a<V> r, V v) {

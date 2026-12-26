@@ -25,7 +25,7 @@ public static @string Show(@string s) { return "fn:"u8 + s; }
 
 internal static void Reset⁔<T>(/*this*/ ref box<T> b, T v)
     where T : fmt.Stringer
-{ b.v = v.ΔCopy(); }
+{ global::go.golib.GoValueAssign.CopyInto(ref b.v, v); }
 
 public static @string Reset() { return "reset"; }
 

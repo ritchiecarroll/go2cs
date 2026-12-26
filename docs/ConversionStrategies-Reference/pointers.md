@@ -360,7 +360,7 @@ A lowered parameter forwarded into another lowered position is `ref p` — it al
 
 <!-- source: src/tests/Behavioral/GenericReceiverFieldAddress/main.cs:11, 14-18 -->
 ```csharp
-internal static void setT<T>(ref T p, T val) { p = val.ΔCopy(); }
+internal static void setT<T>(ref T p, T val) { global::go.golib.GoValueAssign.CopyInto(ref p, val); }
 …
 public static void Set<T>(this ж<Box<T>> Ꮡb, T val) {
     ref var b = ref Ꮡb.DerefOrNull();

@@ -63,7 +63,7 @@ internal static E named<T, E>(T x, E e)
 {
     x = x.ΔCopy();
 
-    x[1] = e.ΔCopy();
+    global::go.golib.GoValueAssign.CopyInto(ref x[1], e);
     return x[0].ΔCopy();
 }
 

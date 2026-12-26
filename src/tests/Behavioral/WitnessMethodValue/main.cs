@@ -89,7 +89,9 @@ internal static void values<T, TΔslot>(this ж<keep<T, TΔslot>> Ꮡk, T other)
 
     var otherʗ2 = other.ΔReceiver();
     Funcꓸꓸꓸ<@string, nint, (@string, nint)> h = (@string p1, params ꓸꓸꓸnint p2) => TΔslot.Log(otherʗ2, p1, p2);
-    (k.slot, other) = (other, k.slot);
+    ref var kᴛ1 = ref k.slot;
+    (var kᴛ2, other) = (other, k.slot.ΔCopy());
+    global::go.golib.GoValueAssign.CopyInto(ref kᴛ1, kᴛ2);
     fmt.Println(f(), g(), TΔslot.Name(k.slot), TΔslot.Name(other));
     var (ᴛ1, ᴛ2) = h("-", 1, 2);
     fmt.Println(ᴛ1, ᴛ2);
@@ -116,7 +118,7 @@ internal static void values<T, TΔslot>(this ж<keep<T, TΔslot>> Ꮡk, T other)
     var recvʗ6 = k.all[0].ΔReceiver();
     var otherʗ5 = other.ΔReceiver();
     var list = slice<Func<@string>>([() => TΔslot.Name(recvʗ5), () => TΔslot.Name(recvʗ6), () => TΔslot.Name(otherʗ5)]);
-    k.all[0] = other.ΔCopy();
+    global::go.golib.GoValueAssign.CopyInto(ref k.all[0], other);
     foreach (var (_, name) in range(list)) {
         fmt.Print(name(), " ");
     }

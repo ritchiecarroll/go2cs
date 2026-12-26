@@ -17,7 +17,7 @@ internal static E derefOr<P, E>(P p, E d)
 
 internal static void setThrough<P, E>(P p, E v)
     where P : /* ~*E */ ICorePointer<P, E>
-{ p.ValueSlot = v.ΔCopy(); }
+{ global::go.golib.GoValueAssign.CopyInto(ref p.ValueSlot, v); }
 
 internal static void genericArm() {
     PT none = default;

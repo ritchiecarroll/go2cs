@@ -10,7 +10,7 @@ partial struct gval<T> {
 
 internal static T Get<T>(this gval<T> g) { return g.v.ΔCopy(); }
 
-internal static void Set<T>(this ref gval<T> g, T v) { g.v = v.ΔCopy(); }
+internal static void Set<T>(this ref gval<T> g, T v) { global::go.golib.GoValueAssign.CopyInto(ref g.v, v); }
 
 internal partial interface localIface_getter<T> /*dyn*/ {
     T Get();

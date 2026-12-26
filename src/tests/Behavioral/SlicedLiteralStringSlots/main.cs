@@ -14,7 +14,7 @@ partial struct box<T> {
     internal T v;
 }
 
-internal static void set<T>(this ref box<T> b, T v) { b.v = v.ΔCopy(); }
+internal static void set<T>(this ref box<T> b, T v) { global::go.golib.GoValueAssign.CopyInto(ref b.v, v); }
 
 partial interface sink {
     @string put(any _Δp0, @string _Δp1);

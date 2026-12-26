@@ -60,7 +60,7 @@ internal static void set<T>(ж<T> Ꮡtarget, T value)
 {
     ref var target = ref Ꮡtarget.DerefOrNull();
 
-    target = value.ΔCopy();
+    global::go.golib.GoValueAssign.CopyInto(ref target, value);
 }
 
 partial struct client {

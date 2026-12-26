@@ -50,9 +50,9 @@ internal static slice<S> positions<S, E>(slice<E> @in, channel<S> ch)
     (a, b) = (S.Wrap(@in), S.Wrap(@in));
     ch.ᐸꟷ(S.Wrap(@in));
     var inʗ1 = @in;
-    func([GoFunc("positions[...].func1")] S () => {
+    global::go.golib.GoValueAssign.CopyInto(ref func([GoFunc("positions[...].func1")] S () => {
         return S.Wrap(inʗ1);
-    })()[0] = @in[0].ΔCopy();
+    })()[0], @in[0]);
     var evalᴛ1 = ᐸꟷ(ch);
     return append(list, a, b, h.value, h.byKey["lit"], h.byKey["set"], evalᴛ1);
 }
@@ -145,7 +145,7 @@ internal static S share<S, E>(slice<E> @in, E e)
     where S : /* ~[]E */ ISlice<E>, ISupportMake<S>, ISliceWrap<S, E>, new()
 {
     S s = S.Wrap(@in);
-    @in[0] = e.ΔCopy();
+    global::go.golib.GoValueAssign.CopyInto(ref @in[0], e);
     return s;
 }
 

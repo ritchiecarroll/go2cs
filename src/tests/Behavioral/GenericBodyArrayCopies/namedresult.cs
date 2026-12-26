@@ -121,9 +121,7 @@ internal static partial P /*res*/ resultSwap<P>(P x, Func<P> mk)
 
     global::go.golib.GoValueAssign.CopyInto(ref res, x);
     var o = mk();
-    (var oᴛ1, var resᴛ1) = (res.ΔCopy(), o.ΔCopy());
-    global::go.golib.GoValueAssign.CopyInto(ref o, oᴛ1);
-    global::go.golib.GoValueAssign.CopyInto(ref res, resᴛ1);
+    global::go.golib.GoValueAssign.Swap(ref o, ref res);
     return res;
 }
 

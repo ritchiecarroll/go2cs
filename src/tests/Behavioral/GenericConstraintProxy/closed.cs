@@ -31,7 +31,7 @@ partial struct cell<E> {
     internal E e;
 }
 
-internal static void Set<E>(this ref cell<E> c, E v) { c.e = v.ΔCopy(); }
+internal static void Set<E>(this ref cell<E> c, E v) { global::go.golib.GoValueAssign.CopyInto(ref c.e, v); }
 
 internal static partial S fill<T, S>(S s, T v)
     where S : setter<T>

@@ -163,7 +163,7 @@ internal static T swap<T>(this ref box<T> b, T v, nint n) {
     var old = b.v.ΔCopy();
     nint w = park(n);
     b.n += w;
-    b.v = v.ΔCopy();
+    global::go.golib.GoValueAssign.CopyInto(ref b.v, v);
     return old;
 }
 

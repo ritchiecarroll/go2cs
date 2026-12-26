@@ -115,7 +115,8 @@ internal static class GoElementCopy
 
     /// <summary>
     /// Go's <c>a, b = b, a</c> of two elements of one slice. Elements that own array storage exchange their values and
-    /// keep their storage, which costs one copy to hold a's value; any other element type is a plain exchange.
+    /// keep their storage. An array of plain elements exchanges them one by one and allocates nothing (TryExchange); any
+    /// other owner costs one copy, to hold a's value. Every other element type is a plain exchange.
     /// </summary>
     internal static void Swap<T>(ref T a, ref T b)
     {
@@ -125,7 +126,7 @@ internal static class GoElementCopy
             return;
         }
 
-        if (Unsafe.AreSame(ref a, ref b))
+        if (Unsafe.AreSame(ref a, ref b) || ((IGoValueAssign<T>)a!).TryExchange(b))
             return;
 
         T held = Clone(a);

@@ -209,7 +209,8 @@ internal static (V, nint) probeP1<V>(slice<V> seq) {
     nint n = 0;
     var p = Ꮡv;
     [GoFunc("probeP1[...].func1")] void set(V x) {
-        (Ꮡv.ValueSlot, n) = (x.ΔCopy(), n + 1);
+        (var vᴛ1, n) = (x.ΔCopy(), n + 1);
+        global::go.golib.GoValueAssign.CopyInto(ref Ꮡv.ValueSlot, vᴛ1);
     }
     foreach (var (_, x) in range(seq)) {
         set(x);
