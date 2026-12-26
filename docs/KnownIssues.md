@@ -4746,25 +4746,6 @@ map element included. Any other target keeps C#'s `/=`, which takes .NET's opera
      `ref this` QuoAssign twin needs a struct constraint on a type parameter. P3's probe: `xs[next()] /= b` over a
      `T Cplx` emits `xs[next()] /= b;`. -->
 
-## <a id="a-float32-constant-written-with-a-shift-can-round-differently-from-go"></a>A float32 constant written with a shift can round differently from Go {#a-float32-constant-written-with-a-shift-can-round-differently-from-go}
-
-**Symptom.** A float32 constant expression of literals that includes a shift prints a slightly different value:
-`var s1 float32 = 0.1 * (1 << 3) * 0.3` prints `0.24000001` where Go prints `0.24`, and
-`float32(1 + 1.0/(1<<24) + 1.0/(1<<60))` prints `1` where Go prints `1.0000001`.
-
-**Cause.** Go evaluates a constant expression exactly and rounds the result to float32 once. go2cs folds literal
-constant arithmetic to that value where its operators are `+`, `-`, `*` and `/`
-([Constant Values](ConversionStrategies-Reference/constants.md)); an operand written as a shift leaves the
-expression as written, and C# computes it in float32, rounding at each step. The same expression without the shift
-(`0.1 * 8 * 0.3`) folds and prints `0.24`.
-
-**Workaround.** Write the shifted operand as its value (`8` for `1 << 3`).
-<!-- 2026-12-01, i9 (P3's read of 2f58bed471, item 5; COORD 20261201T093842Z and 150553Z). literalFloatConstFold.go's
-     isLiteralConstArithmetic admits + - * / only, identical at master and at nuget-1.26.11.1. Measured at the i9
-     deferred-consts tip with a built probe: C# 0.24000001 1 0.24 against Go 0.24 1.0000001 0.24. Pinned by
-     TestKnownIssueShiftInFloat32LiteralArithmeticPinned (knownIssuePins_test.go), which asserts today's emitted
-     `float32 s1 = 0.1F * (1 << 3) * 0.3F;`; a cure turns it red and retires this entry. -->
-
 ## <a id="a-float-that-does-not-fit-the-integer-type-converts-to-another-value-than-in-go"></a>A float that does not fit the integer type converts to another value than in Go {#a-float-that-does-not-fit-the-integer-type-converts-to-another-value-than-in-go}
 
 **Symptom.** `uint32(f)` with a negative `f`, or a conversion of a float that is too large, infinite or NaN, can give another
@@ -6598,6 +6579,25 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## <a id="a-float32-constant-written-with-a-shift-can-round-differently-from-go"></a>With go2cs 1.26.12.1 or earlier, a float32 constant written with a shift can round differently from Go {#a-float32-constant-written-with-a-shift-can-round-differently-from-go}
+
+**Symptom.** A float constant expression of literals that includes a shift or a remainder can have a slightly
+different value: `var s1 float32 = 0.1 * (1 << 3) * 0.3` prints `0.24000001` where Go prints `0.24`, and
+`float32(1 + 1.0/(1<<24) + 1.0/(1<<60))` prints `1` where Go prints `1.0000001`.
+
+**Cause.** Go evaluates a constant expression exactly and rounds the result once. go2cs wrote such an expression as it
+stands, and C# computes it one operation at a time and rounds at each step.
+
+**Fix.** Fixed in the release after 1.26.12.1; convert again with it.
+
+**Workaround on 1.26.12.1.** Write the shifted operand as its value (`8` for `1 << 3`).
+<!-- 2026-12-01, i9 (P3's read of 2f58bed471, item 5; COORD 20261201T093842Z and 150553Z): the shift alone. The fold
+     admitted + - * / only, identical at nuget-1.26.11.1. Measured at the i9 deferred-consts tip with a built probe:
+     C# 0.24000001 1 0.24 against Go 0.24 1.0000001 0.24, the last without a shift.
+     Cured 2026-12-26 (lane R, claude/r-i9-shift-float32-constant): literalFloatConstFold.go's isLiteralConst admits
+     Go's integer operators, and the expression folds where C#'s steps miss Go's value. Row LiteralFloatConstFold and
+     TestLiteralFloatConstWithIntegerOperationFolds hold it; the pin of the open entry is gone with it. -->
 
 ## <a id="a-type-with-thousands-of-methods-takes-the-c-compiler-very-long"></a>With go2cs 1.26.11.1 or earlier, a type with thousands of methods takes the C# compiler very long {#a-type-with-thousands-of-methods-takes-the-c-compiler-very-long}
 
