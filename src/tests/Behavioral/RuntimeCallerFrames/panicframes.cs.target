@@ -270,7 +270,7 @@ internal static partial void panicFrames() {
         m[(nint)1] = 1;
     });
     pkind("generic map", [GoFunc("panicFrames.func21")] () => {
-        pset(default, (@string)"k", 1);
+        pset<@string, nint>(default, (@string)"k", 1);
     });
     pkind("close", [GoFunc("panicFrames.func22")] () => {
         var c = new channel<nint>(0);
