@@ -57,6 +57,7 @@ namespace go;
 
 [GoPackage("main")]
 [GoTestMatchingConsoleOutput]
+[GoPlatformExclusive("linux")]
 public static partial class main_package
 {
     // C# nested types declared with no access modifier are always private, and the
