@@ -420,6 +420,7 @@
     <Project Path="tests/Behavioral/CallerLineLiteralArgs/CallerLineLiteralArgs.csproj" />
     <Project Path="tests/Behavioral/CallersBelowMain/CallersBelowMain.csproj" />
     <Project Path="tests/Behavioral/CaseLabelFuncLiteral/CaseLabelFuncLiteral.csproj" />
+    <Project Path="tests/Behavioral/ChildProcessAttributes/ChildProcessAttributes.csproj" />
     <Project Path="tests/Behavioral/ClauseFuncLiterals/ClauseFuncLiterals.csproj" />
     <Project Path="tests/Behavioral/ClosedChannelArrayElem/ClosedChannelArrayElem.csproj" />
     <Project Path="tests/Behavioral/ComplexConstCompare/ComplexConstCompare.csproj" />

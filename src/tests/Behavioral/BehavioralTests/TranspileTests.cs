@@ -532,6 +532,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckChannelSendToNil() => CheckTarget("ChannelSendToNil");
 
     [TestMethod]
+    public void CheckChildProcessAttributes() => CheckTarget("ChildProcessAttributes");
+
+    [TestMethod]
     public void CheckClauseFuncLiterals() => CheckTarget("ClauseFuncLiterals");
 
     [TestMethod]

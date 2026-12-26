@@ -41,6 +41,7 @@ namespace go;
 
 using errorspkg = errors_package;
 using Δruntime = runtime_package;
+using go.golib;
 using go.sync;
 using System;
 using System.Collections.Generic;
@@ -401,6 +402,11 @@ internal static unsafe (nint pid, error err) forkExecInChild(@string argv0, slic
 
             byte* savedMask = plan.Buffer(sizeof(long));
             childCalls(plan, argv0p, argvp, envvp, dir, ref attr, ref sys, nextfd, mapPipe, pidfd, savedMask);
+
+            // The child gets its death signal when this THREAD ends. Go keeps an idle thread; so must golib, this one.
+            if (sys.Pdeathsig != 0) {
+                GoroutineThreadState.KeepThread();
+            }
 
             // Kick off child.
             pid = plan.Run(pipe, savedMask);
