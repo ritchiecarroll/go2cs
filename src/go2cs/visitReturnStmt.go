@@ -469,7 +469,7 @@ func (v *Visitor) visitReturnStmt(returnStmt *ast.ReturnStmt) {
 						} else {
 							result.WriteString(v.convertToInterfaceType(declared, actual, tempNames[i]))
 						}
-					} else if targetName, ok := v.funcConversion(nil, declared, nil, actual); ok {
+					} else if targetName, ok := v.funcConversion(declared, nil, actual); ok {
 						result.WriteString(v.nilSafeDelegateCopy(targetName, tempNames[i]))
 					} else {
 						result.WriteString(tempNames[i])
@@ -896,7 +896,7 @@ func (v *Visitor) forwardedReturnNeedsConversion(result ast.Expr, resultParams *
 		// way round): C# converts a tuple element-wise only through implicit conversions, and two delegate types
 		// have none, CS0029. x/sync v0.11.0's errgroup returns context.WithCancelCause's (Context, CancelCauseFunc)
 		// as (context.Context, func(error)).
-		if _, ok := v.funcConversion(nil, declared, nil, actual); ok {
+		if _, ok := v.funcConversion(declared, nil, actual); ok {
 			return tuple, true
 		}
 

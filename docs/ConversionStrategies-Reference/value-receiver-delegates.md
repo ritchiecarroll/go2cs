@@ -586,7 +586,7 @@ arm. --> (Guarded by `ShortCircuitReceiverCopy`, which output-compares `&&` and 
 package-level initializer, a loop condition's left operand, and a nil receiver reached under `&&`.)
 
 ## A bare function value in `:=` takes its named delegate type, not `var`
-Go's short-declaration from a bare function value whose type is a **named** func type — text/template/parse's `state := lexText`, where `lexText` is `func(*lexer) stateFn` and `type stateFn func(*lexer) stateFn` (the classic self-referential state machine) — infers the local as the *unnamed* signature. The converter cannot emit `var state = lexText;` (a C# method group has no `var`-inferable delegate type — CS8917), and typing the local structurally as `Func<ж<lexer>, stateFn>` makes it a **distinct** C# delegate from the `stateFn` the method group produces and that each `state = state(l)` reassignment yields (CS0029). It declares the local with the matching package named delegate instead:
+Go's short-declaration from a bare function value whose type is a **named** func type — text/template/parse's `state := lexText`, where `lexText` is `func(*lexer) stateFn` and `type stateFn func(*lexer) stateFn` (the classic self-referential state machine) — infers the local as the *unnamed* signature. Declared with that type, `Func<ж<lexer>, stateFn>`, the local is a **distinct** C# delegate from the `stateFn` that each `state = state(l)` reassignment yields, and each reassignment needs a new delegate. A local that is only called, assigned, compared with `nil` or discarded cannot show which of the two types it has, so the converter declares it with the matching package named delegate:
 
 ```go
 state := lexText
@@ -602,7 +602,25 @@ while (state != nil) {
 }
 ```
 
-A `:=` from a method group whose signature matches no package named func type keeps the existing path. (Guarded by the `NamedFuncTypeStateMachine` behavioral test.)
+Any other use of the local can show its type: it is put in an interface, passed, returned, stored, or its address is taken. Such a local has Go's unnamed type, and its reassignments convert:
+
+```go
+st := lexStart
+fmt.Printf("%T %s\n", st, stateLocalName(st))
+for st != nil {
+    st = st(l)
+```
+<!-- source: src/tests/Behavioral/DefinedFuncTypeIdentity/statelocal.cs.target:47, 49-50 -->
+```csharp
+    var st = lexStart;
+    ...
+    while (st != nil) {
+        st = ((st(l)) is {} fnᴛ1 ? new Func<ж<lexer>, stateFn>(fnᴛ1) : null);
+```
+
+A `:=` from a method group whose signature matches no package named func type is `var` as well. (Guarded by the `NamedFuncTypeStateMachine` and `DefinedFuncTypeIdentity` behavioral tests.)
+<!-- R, 2026-12-26, issue 46: until then every such local took the named delegate, and `%T` and a type switch saw it.
+     stateFuncLocalType asks how the local is used. -->
 
 The named delegate is taken **only** for a signature that leads back to the type itself, as `stateFn`'s does (directly, or through another func type, as with `type ping func(*lexer) pong` and `type pong func(*lexer) ping`): one whose structural delegate would be a different C# type from the values reassigned into it. Any other signature is written structurally even when a package func type of that signature exists, **with methods or without**, and even when it names other func types (`type Middleware func(Handler) Handler` gives `Func<Handler, Handler>`), because Go gives the local the unnamed type and `%T`, a type switch and every assignment to the unnamed type see that type. With `type NF func() int` and a method on `NF`:
 

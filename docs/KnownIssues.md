@@ -2337,43 +2337,6 @@ damaged.
 **Workaround.** Guard a map that more than one goroutine writes with a `sync.Mutex`, or use `sync.Map`, as Go
 requires. To look for such races, run the Go program under `go run -race`.
 
-## <a id="a-self-referential-func-local-reports-the-named-type"></a>A local from a function of a self-referential func type reports the named type {#a-self-referential-func-local-reports-the-named-type}
-
-**Symptom.** A `:=` local takes a function or method value whose signature leads back to a package func type, as
-`st := lexStart` does beside `type stateFn func(*lexer) stateFn`, or `pp := pingStart` beside `type ping func(*lexer)
-pong` and `type pong func(*lexer) ping`. Go gives the local the unnamed func type. The converted program gives it the
-named one, so once the local is put in an interface it reports the wrong type: `fmt.Printf("%T", st)` prints
-`main.stateFn` where Go prints `func(*main.lexer) main.stateFn`, and `switch any(st).(type)` takes the `case stateFn`
-arm where Go takes `case func(*lexer) stateFn`. Nothing reports it.
-
-**Cause.** go2cs declares such a `:=` local with the named delegate so that a reassignment from a call through it
-(`st = st(l)`, which yields `stateFn`) needs no conversion. C# can write the unnamed type: an explicitly typed local
-is declared `Func<ж<lexer>, stateFn>` and each reassignment is converted, and that program reports Go's type. Any
-other `:=` signature gets the unnamed type, as Go gives it
-([Value-Receiver Delegates](ConversionStrategies-Reference/value-receiver-delegates.md)).
-
-**Workaround.** Declare the local with its type written out: `var st func(*lexer) stateFn = lexStart`, or
-`var pp func(*lexer) pong = pingStart`. Calls through the local and reassignments into it behave as in Go either
-way; only the `:=` local's dynamic type differs, so the symptom needs the local itself in an interface.
-<!-- C2, 2026-12-01. Found by P3 (163608Z NIT on claude/c2-methodvalue-local-type; probe c2mv2/pb), ruled a Known issue
-     entry on this branch by COORD 171322Z. Measured by C2 on a throwaway probe (deleted): go run printed
-     `func(*main.lexer) main.stateFn` / unnamed arm and `func(*main.lexer) main.pong` / unnamed arm; the converted
-     program, built for linux, printed `main.stateFn` / `case stateFn` and `main.ping` / `case ping`. Emission:
-     `stateFn st = lexStart;` and `ping pp = pingStart;`, the same before and after the method-value cure.
-     Pins: TestMethodlessFuncTypeNameNeverTypesALocal (methodlessFuncTypeLocal_test.go, `stateFn state = `) and, on
-     claude/c2-methodvalue-local-type, TestMethodValueLocalTakesTheUnnamedDelegate (`stateFn state = ` and
-     `ping pp = pingStart;`).
-     Workaround measured by C2 2026-12-01 (COORD 185318Z, after P3's 185456Z NIT), throwaway probes deleted: with the
-     explicit type, go run and the linux-built C# both print `func(*main.lexer) main.stateFn` / unnamed arm / 3, and
-     `func(*main.lexer) main.pong` / unnamed arm / 4. Emission: `Func<ж<lexer>, stateFn> st = lexStart;` and
-     `st = builtin.NilSafeDelegateConversion<Func<ж<lexer>, stateFn>, stateFn>(st(l));`, the same from the
-     converters at master 4e3850f0b8 and at 3c2da96457. An earlier note that this form made the conversion exit 1 was
-     the probe's environment: that run used the host's go 1.24.7 against the probe's `go 1.26` go.mod, and
-     the package load refused it ("go.mod requires go >= 1.26"). Rerun the same way, it fails the same way, and
-     under the 1.26.11 toolchain it converts with exit 0 on three converters.
-     The CS0029 that namedFuncTypeNameForSignature (typeNameResolution.go) cites for a structural local is the
-     conversion the typed form now carries, so a cure looks reachable; not measured. -->
-
 ## <a id="a-func-value-replaced-by-its-own-arguments"></a>A func variable called with arguments that replace it runs the old function {#a-func-value-replaced-by-its-own-arguments}
 
 **Symptom.** A call through a func variable, a func field or an element has an argument whose call assigns that same
@@ -6647,6 +6610,43 @@ should.
 <!-- 2026-12-22: cured, moved here from the open issues with its id; the entry's text is P1's
      (claude/p1-statement-known-issues), the walk (visitInit) came with claude/c2-shadow-literal-assign. Held by
      TestClosureInATypeSwitchGuardAssignsTheCapturedVariable and the ShadowInitializerAssign and ClauseFuncLiterals rows. -->
+
+## <a id="a-self-referential-func-local-reports-the-named-type"></a>With go2cs 1.26.12.1 or earlier, a local from a function of a self-referential func type reports the named type {#a-self-referential-func-local-reports-the-named-type}
+
+**Symptom.** A `:=` local takes a function or method value whose signature leads back to a package func type, as
+`st := lexStart` does beside `type stateFn func(*lexer) stateFn`, or `pp := pingStart` beside `type ping func(*lexer)
+pong` and `type pong func(*lexer) ping`. Go gives the local the unnamed func type. The converted program gives it the
+named one, so once the local is put in an interface it reports the wrong type: `fmt.Printf("%T", st)` prints
+`main.stateFn` where Go prints `func(*main.lexer) main.stateFn`, and `switch any(st).(type)` takes the `case stateFn`
+arm where Go takes `case func(*lexer) stateFn`. Nothing reports it. A program that returns such a local as
+`func(*lexer) stateFn`, puts it in a slice of that type or assigns a variable of that type to it does not build (`CS0029`).
+
+**Fix.** Fixed in the release after 1.26.12.1; convert again with it. A local that is only called, assigned and compared
+with `nil`, as in a state machine's loop, is still declared with the named type, which no use of it can show
+([Value-Receiver Delegates](ConversionStrategies-Reference/value-receiver-delegates.md)).
+
+**Workaround on 1.26.12.1.** Declare the local with its type written out: `var st func(*lexer) stateFn = lexStart`, or
+`var pp func(*lexer) pong = pingStart`. Calls through the local and reassignments into it behave as in Go either
+way; only the `:=` local's dynamic type differs, so the symptom needs the local itself in an interface.
+<!-- C2, 2026-12-01. Found by P3 (163608Z NIT on claude/c2-methodvalue-local-type; probe c2mv2/pb), ruled a Known issue
+     entry on this branch by COORD 171322Z. Measured by C2 on a throwaway probe (deleted): go run printed
+     `func(*main.lexer) main.stateFn` / unnamed arm and `func(*main.lexer) main.pong` / unnamed arm; the converted
+     program, built for linux, printed `main.stateFn` / `case stateFn` and `main.ping` / `case ping`. Emission:
+     `stateFn st = lexStart;` and `ping pp = pingStart;`, the same before and after the method-value cure.
+     Pins: TestMethodlessFuncTypeNameNeverTypesALocal (methodlessFuncTypeLocal_test.go, `stateFn state = `) and, on
+     claude/c2-methodvalue-local-type, TestMethodValueLocalTakesTheUnnamedDelegate (`stateFn state = ` and
+     `ping pp = pingStart;`).
+     Workaround measured by C2 2026-12-01 (COORD 185318Z, after P3's 185456Z NIT), throwaway probes deleted: with the
+     explicit type, go run and the linux-built C# both print `func(*main.lexer) main.stateFn` / unnamed arm / 3, and
+     `func(*main.lexer) main.pong` / unnamed arm / 4. Emission: `Func<ж<lexer>, stateFn> st = lexStart;` and
+     `st = builtin.NilSafeDelegateConversion<Func<ж<lexer>, stateFn>, stateFn>(st(l));`, the same from the
+     converters at master 4e3850f0b8 and at 3c2da96457. An earlier note that this form made the conversion exit 1 was
+     the probe's environment: that run used the host's go 1.24.7 against the probe's `go 1.26` go.mod, and
+     the package load refused it ("go.mod requires go >= 1.26"). Rerun the same way, it fails the same way, and
+     under the 1.26.11 toolchain it converts with exit 0 on three converters.
+     Cured 2026-12-26 (R, issue 46): stateFuncLocalType (typeNameResolution.go) keeps the named delegate only where
+     each use calls it, assigns it, compares it with nil or discards it. Guard: row
+     DefinedFuncTypeIdentity, statelocal.go. -->
 
 ## <a id="with-go2cs-126111-or-earlier-an-assignment-inside-a-new-variables-initializer-is-lost"></a>With go2cs 1.26.11.1 or earlier, an assignment inside a new variable's initializer is lost {#with-go2cs-126111-or-earlier-an-assignment-inside-a-new-variables-initializer-is-lost}
 

@@ -3171,13 +3171,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				// parameter is the written `func(ResponseWriter, *Request)` (CS1503). Go converts
 				// named→structural implicitly; C# needs the same delegate re-wrap, targeting the
 				// synthesized structural delegate: `new Action<ResponseWriter, ж<Request>>(handler)`.
-				// Two argument shapes render named: a value whose GO type is a named func type,
-				// and a `:=` local DECLARED from a method group,
-				// which the declaration emission types with the matching package named delegate
-				// (`HandlerFunc handler = Ꮡsc.Value.handler.ServeHTTP;` — see visitAssignStmt's
-				// methodGroupDelegateType) even though go/types keeps it structural. Method
-				// groups and func literals themselves convert natively and are excluded by both
-				// gates.
+				// Method groups and func literals convert natively.
 				//
 				// A generic callee's structural parameter can name its type parameters inside the signature
 				// (`count[T any](p func(T) bool, v T)`), which typeContainsTypeParams does not look into. The wrap
@@ -3205,21 +3199,10 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 							continue
 						}
 
-						argRendersNamedDelegate := false
-
 						if argNamed, ok := types.Unalias(argType).(*types.Named); ok {
 							if _, argIsSig := argNamed.Underlying().(*types.Signature); argIsSig {
-								argRendersNamedDelegate = true
+								v.recordDelegateArgWrap(callExprContext, j, structuralParamType, callExpr.Args[j], argType)
 							}
-						} else if argSig, ok := types.Unalias(argType).(*types.Signature); ok {
-							if argIdent, ok := callExpr.Args[j].(*ast.Ident); ok &&
-								v.namedFuncTypeNameForSignature(argSig) != "" && v.identDeclaredFromMethodGroup(argIdent) {
-								argRendersNamedDelegate = true
-							}
-						}
-
-						if argRendersNamedDelegate {
-							v.recordDelegateArgWrap(callExprContext, j, structuralParamType, callExpr.Args[j], argType)
 						}
 					}
 				}
@@ -4974,51 +4957,6 @@ func argumentParameterType(signature *types.Signature, i int, spread bool) types
 	}
 
 	return params.At(i).Type()
-}
-
-// identDeclaredFromMethodGroup reports whether ident resolves to a local whose `:=` declaration
-// initialized it from a bare function/method reference (a C# method group). Such a declaration is
-// emitted with the package named delegate matching its signature when one exists (visitAssignStmt's
-// methodGroupDelegateType via namedFuncTypeNameForSignature), so at a call site the local's C# type
-// is that NAMED delegate even though go/types reports the unnamed structural signature — the shape
-// that needs the delegate re-wrap at a structural func parameter. Scans only the current function's
-// body (the `:=` declaration and its uses share the function scope).
-func (v *Visitor) identDeclaredFromMethodGroup(ident *ast.Ident) bool {
-	obj := v.info.ObjectOf(ident)
-
-	if obj == nil || v.currentFuncDecl == nil || v.currentFuncDecl.Body == nil {
-		return false
-	}
-
-	found := false
-
-	ast.Inspect(v.currentFuncDecl.Body, func(node ast.Node) bool {
-		if found {
-			return false
-		}
-
-		assign, ok := node.(*ast.AssignStmt)
-
-		if !ok || assign.Tok != token.DEFINE || len(assign.Lhs) != len(assign.Rhs) {
-			return true
-		}
-
-		for i, lhs := range assign.Lhs {
-			lhsIdent, ok := lhs.(*ast.Ident)
-
-			if !ok || v.info.Defs[lhsIdent] != obj {
-				continue
-			}
-
-			found = v.exprIsMethodGroup(assign.Rhs[i])
-
-			return false
-		}
-
-		return true
-	})
-
-	return found
 }
 
 // pointerOperand returns a conversion operand that names a deref-aliased pointer PARAMETER as the bare

@@ -1950,8 +1950,8 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 			// statement, as an in-place element is (funcConversion).
 			if tupleTemp == "" && lhsLen > 1 && rhsLen == 1 && tupleInPlaceOK {
 				if tuple, ok := v.info.TypeOf(assignStmt.Rhs[0]).(*types.Tuple); ok && i < tuple.Len() {
-					if lhsType := v.info.TypeOf(lhs); lhsType != nil {
-						targetName, isFunc := v.funcConversion(lhs, lhsType, nil, tuple.At(i).Type())
+					if lhsType := v.assignedType(lhs); lhsType != nil {
+						targetName, isFunc := v.funcConversion(lhsType, nil, tuple.At(i).Type())
 
 						// A type parameter and its core type take the same route (typeParamTupleElement).
 						if isFunc || v.typeParamTupleElement(lhsType, tuple.At(i).Type(), "x") != "" {
@@ -2364,7 +2364,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 
 			// A func value reaching a slot of a different func type: a defined func type and its unnamed
 			// signature convert implicitly in Go (see funcValueForSlot).
-			rhsExpr = v.funcValueForTarget(lhs, v.info.TypeOf(lhs), rhs, rhsExpr)
+			rhsExpr = v.funcValueForSlot(v.assignedType(lhs), rhs, rhsExpr)
 
 			// A slice- or map-cored type parameter assigned to its core type (see coreTypeParamValue).
 			if materialized := v.coreTypeParamValue(v.info.TypeOf(lhs), v.info.TypeOf(rhs), rhsExpr); materialized != "" {
@@ -2908,7 +2908,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 
 					// `x, n := f, 1` with x declared before, of a func type f does not have: x is assigned, and f
 					// converts as an assignment statement converts it.
-					rhsExpr = v.funcValueForTarget(lhs, v.info.TypeOf(lhs), rhs, rhsExpr)
+					rhsExpr = v.funcValueForSlot(v.assignedType(lhs), rhs, rhsExpr)
 
 					// A GUARDED shift-assign (`lhs.RshAssign(`) takes the count widened to uint64.
 					if shiftAssignGuarded {
@@ -2977,19 +2977,17 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 						}
 					} else if !foldHeapInit {
 						// A `:=` declaration initialized from a bare function/method reference (a C#
-						// METHOD GROUP, e.g. `state := lexText`) cannot be typed with `var` — C# cannot
-						// infer a delegate type from a method group (CS8917). Go infers the local's type
-						// as the UNNAMED signature `func(*lexer) stateFn`; naming it structurally emits a
-						// `Func<…>` delegate that is a DISTINCT C# type from the `stateFn` delegate the
-						// method group produces and that later `state = state(l)` assignments yield
-						// (CS0029). When the signature matches a package named func type, declare the
-						// local with that named delegate so the method group binds and same-type
-						// reassignments stay interconvertible. See namedFuncTypeNameForSignature.
+						// METHOD GROUP) takes `var`: the group's natural type is the structural delegate of
+						// Go's unnamed signature. The local of a state machine, `state := lexText` and then
+						// `state = state(l)`, takes the named delegate its reassignments yield, where no use
+						// of it can tell (see stateFuncLocalType).
 						methodGroupDelegateType := ""
 
 						if !isDiscarded && !v.isReassignment(ident) && v.exprIsMethodGroup(rhs) {
 							if sig, ok := v.getExprType(rhs).(*types.Signature); ok {
-								methodGroupDelegateType = v.namedFuncTypeNameForSignature(sig)
+								if named := v.stateFuncLocalType(ident, sig); named != nil {
+									methodGroupDelegateType = getSanitizedIdentifier(named.Obj().Name())
+								}
 
 								// A VARIADIC signature with no named func type of its own cannot be
 								// left to `var` either: the RHS renders as a forwarding lambda whose
@@ -3090,7 +3088,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 
 					// A func value reaching a slot of a different func type: a defined func type and its unnamed
 					// signature convert implicitly in Go (see funcValueForSlot).
-					rhsExpr = v.funcValueForTarget(lhs, v.info.TypeOf(lhs), rhs, rhsExpr)
+					rhsExpr = v.funcValueForSlot(v.assignedType(lhs), rhs, rhsExpr)
 
 					// A slice- or map-cored type parameter assigned to its core type (see coreTypeParamValue).
 					if materialized := v.coreTypeParamValue(v.info.TypeOf(lhs), v.info.TypeOf(rhs), rhsExpr); materialized != "" {
