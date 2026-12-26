@@ -456,18 +456,96 @@ public class HeaderWriteThroughTests
     }
 
     [TestMethod]
-    public void AnElementOfAnotherElementTypeIsRefusedByName()
+    public void AnElementOfAnotherElementTypeIsViewedInPlace()
     {
-        // L3: Go would reinterpret the int array's memory as bytes; a managed int[] cannot back a []byte.
-        slice<int> ints = new slice<int>(new int[] { 1, 2, 3 });
+        // Go reads the int array's memory as bytes, and so does the slice: it shares the array in both directions.
+        slice<int> ints = new slice<int>(new int[] { 1, 0x01020304, 3 });
         ref slice<byte> alias = ref heap(default(slice<byte>), out ж<slice<byte>> Ꮡalias);
         ж<SliceHeader> hdr = Ꮡalias.Reinterpret<slice<byte>, SliceHeader>();
 
-        hdr.Value.Data = @unsafe.Pointer.FromPinnedBox(Ꮡ(ints, 0));
+        hdr.Value.Data = @unsafe.Pointer.FromPinnedBox(Ꮡ(ints, 1));
+        hdr.OnHeaderStore();
+        hdr.Value.Len = 4;
+        hdr.OnHeaderStore();
+        Assert.AreEqual(0, (int)len(alias), "Len is past Cap, so the variable keeps what it had");
+        hdr.Value.Cap = 8;
+        hdr.OnHeaderStore();
+
+        Assert.AreEqual(4, (int)len(alias));
+        Assert.AreEqual(8, (int)cap(alias), "to the array's end");
+        CollectionAssert.AreEqual(new byte[] { 4, 3, 2, 1 }, alias.ToArray());
+
+        alias[0] = 9;
+        Assert.AreEqual(0x01020309, ints[1], "a write through the slice reaches the array");
+        ints[1] = 7;
+        Assert.AreEqual((byte)7, alias[0], "and a write to the array is seen through the slice");
+    }
+
+    [TestMethod]
+    public void ANumberInAnArrayOfBytesIsViewedAsUint16s()
+    {
+        // fsnotify v1.5 to v1.9, backend_windows.go: the file's name, UTF-16 in the buffer ReadDirectoryChanges filled.
+        slice<byte> buffer = new slice<byte>(new byte[] { 0xFF, 0xFF, (byte)'a', 0, (byte)'.', 0, (byte)'t', 0 });
+        ref slice<ushort> name = ref heap(default(slice<ushort>), out ж<slice<ushort>> Ꮡname);
+        ж<NumberHeader> hdr = Ꮡname.Reinterpret<slice<ushort>, NumberHeader>();
+
+        StoreNumber(hdr, buffer);
+        hdr.Value.Len = 3;
+        hdr.OnHeaderStore();
+        hdr.Value.Cap = 3;
+        hdr.OnHeaderStore();
+
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
+
+        CollectionAssert.AreEqual(new ushort[] { 'a', '.', 't' }, name.ToArray());
+        name[0] = 'b';
+        Assert.AreEqual((byte)'b', buffer[2], "the slice shares the buffer");
+        buffer[4] = (byte)'!';
+        Assert.AreEqual((ushort)'!', name[1]);
+        Assert.AreEqual(3, (int)hdr.Value.Len, "the header reads the slice it built");
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        static void StoreNumber(ж<NumberHeader> hdr, slice<byte> buffer)
+        {
+            hdr.Value.Data = (uintptr)@unsafe.Pointer.FromPinnedBox(Ꮡ(buffer, 2));
+            hdr.OnHeaderStore();
+        }
+    }
+
+    [TestMethod]
+    public void AViewOfAnotherElementTypeEndsWithTheArray()
+    {
+        // 6 bytes from element 2 are 3 uint16s: a 4th is not the array's, so the store is held as one past an array of the
+        // slice's own type is, and the variable keeps its last slice.
+        slice<byte> buffer = new slice<byte>(new byte[8]);
+        ref slice<ushort> name = ref heap(default(slice<ushort>), out ж<slice<ushort>> Ꮡname);
+        ж<SliceHeader> hdr = Ꮡname.Reinterpret<slice<ushort>, SliceHeader>();
+
+        hdr.Value.Data = @unsafe.Pointer.FromPinnedBox(Ꮡ(buffer, 2));
+        hdr.OnHeaderStore();
+        hdr.Value.Cap = 4;
+        hdr.OnHeaderStore();
+        Assert.AreEqual(0, (int)cap(name));
+        hdr.Value.Cap = 3;
+        hdr.OnHeaderStore();
+        Assert.AreEqual(3, (int)cap(name));
+    }
+
+    [TestMethod]
+    public void AnElementReadAsReferencesIsRefusedByName()
+    {
+        // L3: a string is a reference here, so no bytes can be read as one.
+        slice<byte> buffer = new slice<byte>(new byte[64]);
+        ref slice<@string> alias = ref heap(default(slice<@string>), out ж<slice<@string>> Ꮡalias);
+        ж<SliceHeader> hdr = Ꮡalias.Reinterpret<slice<@string>, SliceHeader>();
+
+        hdr.Value.Data = @unsafe.Pointer.FromPinnedBox(Ꮡ(buffer, 0));
 
         PanicException refused = Assert.ThrowsException<PanicException>(hdr.OnHeaderStore);
         StringAssert.Contains(refused.Message, "slice header not committed");
-        StringAssert.Contains(refused.Message, "Int32[]", "the refusal names what the Data names");
+        StringAssert.Contains(refused.Message, "Byte[]", "the refusal names what the Data names");
         Assert.IsTrue(alias == nil);
     }
 
