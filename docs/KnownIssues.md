@@ -8442,5 +8442,5 @@ for the field's place under that name and not under Go's.
 **Fixed in the release after 1.26.12.1.**
 
 **Workaround on 1.26.12.1.** Give the field or the type parameter another name.
-<!-- 2026-12-26 (C1, claude/c1-i82-promoted-field-type-parameter): found while the entry above was cured. Run beside go run at
+<!-- 2026-12-26 (C1, claude/c1-i82-promoted-field-type-parameter): J393, found while the entry above was cured. Run beside go run at
      1.26.12 on linux/amd64 with 1.26.12.1-ci.51875726870; CS0102 with the published 1.26.11.1. Guards: the same row, and FieldPointerEqualityTests. -->
