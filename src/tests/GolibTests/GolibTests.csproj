@@ -423,6 +423,11 @@
          contract. The differential against BigInteger does, through the package's public element API. -->
     <ProjectReference Include="..\..\core\crypto\internal\fips140\nistec\fiat\crypto.internal.fips140.nistec.fiat.csproj" />
 
+    <!-- BigmodDifferentialTests: Nat.montgomeryMul (bigmod/nat_impl.cs) is hand-owned in place of Go's assembly rows,
+         and an RSA operation reaches it at the sizes of RSA only. The differential against BigInteger reaches the
+         edges, through the package's public API. -->
+    <ProjectReference Include="..\..\core\crypto\internal\fips140\bigmod\crypto.internal.fips140.bigmod.csproj" />
+
     <!-- TestExecutionOutputCapTests: same reason, one tier up. The hand-owned Phase-4 test HOST has
          no _test.go anywhere and no behavioral test can reach it — a converted suite exercises it
          only by being run, which is exactly the path a robustness guard must not depend on. -->

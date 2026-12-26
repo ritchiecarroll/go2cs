@@ -373,6 +373,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckBclTypeNameShadow() => CheckTarget("BclTypeNameShadow");
 
     [TestMethod]
+    public void CheckBigIntWordLoops() => CheckTarget("BigIntWordLoops");
+
+    [TestMethod]
     public void CheckBigUntypedConstComparison() => CheckTarget("BigUntypedConstComparison");
 
     [TestMethod]
@@ -4025,6 +4028,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckRootedUsingCapture() => CheckTarget("RootedUsingCapture");
+
+    [TestMethod]
+    public void CheckRsaDeterministicBytes() => CheckTarget("RsaDeterministicBytes");
 
     [TestMethod]
     public void CheckRuneLiteralContexts() => CheckTarget("RuneLiteralContexts");

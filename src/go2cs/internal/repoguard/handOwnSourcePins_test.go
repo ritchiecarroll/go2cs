@@ -22,7 +22,8 @@
 // smaller scale: the inliner stops after about 74 callees, leaving 590 calls per field multiply
 // (docs/phase4/DATA-p384-field.md). Then p256Mul and p256Square, whose converted bodies inline fully under
 // the JIT but keep 136 calls per field multiply under ReadyToRun, across the version bubble
-// (docs/phase4/DATA-p256-field.md).
+// (docs/phase4/DATA-p256-field.md). Then bigmod's Nat.montgomeryMul with its row, and math/big's six word
+// loops, which Go writes in assembly: the converted portable versions cost four to ten times as much.
 //
 // The pin is the SHA-256 of the function's source text, from the `func` keyword to its closing brace,
 // read from GOROOT at the version src/version.props pins. Doc comments are outside the span, so a
@@ -54,7 +55,7 @@ import (
 // handOwnSourcePin is one displaced Go function whose hand-owned body re-implements its algorithm.
 type handOwnSourcePin struct {
 	goFile   string // GOROOT/src-relative, slash-separated
-	funcName string
+	funcName string // a method is written Type.Method, for a pointer receiver as well
 	sha256   string // of the source text from `func` to the closing brace
 	handOwn  string // repository-relative hand-owned body
 	reverify string // what to re-run after re-deriving
@@ -103,10 +104,66 @@ var handOwnSourcePins = []handOwnSourcePin{
 		handOwn:  "src/core/crypto/internal/fips140/nistec/fiat/p256_field_impl.cs",
 		reverify: "GolibTests P256FieldDifferentialTests and the P256CurveBytes behavioral test",
 	},
+	{
+		goFile:   "crypto/internal/fips140/bigmod/nat.go",
+		funcName: "Nat.montgomeryMul",
+		sha256:   "783a73fb879985ece607ef73efb4da4134a560e4dde2dd387a3590e82d9345e5",
+		handOwn:  "src/core/crypto/internal/fips140/bigmod/nat_impl.cs",
+		reverify: "GolibTests BigmodDifferentialTests and the RsaDeterministicBytes behavioral test",
+	},
+	{
+		goFile:   "crypto/internal/fips140/bigmod/nat.go",
+		funcName: "addMulVVW",
+		sha256:   "04a3565f26429bf767b6c8b63d7aed2c827dd8b2b6f548bdca51c22d1ccfa8f0",
+		handOwn:  "src/core/crypto/internal/fips140/bigmod/nat_impl.cs",
+		reverify: "GolibTests BigmodDifferentialTests and the RsaDeterministicBytes behavioral test",
+	},
+	{
+		goFile:   "math/big/arith.go",
+		funcName: "addVV_g",
+		sha256:   "b263144c0e48c72cbb4b5237c14b534da4b886220b8d406ffc5350cab0be0725",
+		handOwn:  "src/core/math/big/arith_decl_impl.cs",
+		reverify: "math/big's own Go suite and the BigIntWordLoops behavioral test",
+	},
+	{
+		goFile:   "math/big/arith.go",
+		funcName: "subVV_g",
+		sha256:   "f91f1e5d31e58046d738ba96f1118b3d135f934d559ce8e3bf0aa0803fcca620",
+		handOwn:  "src/core/math/big/arith_decl_impl.cs",
+		reverify: "math/big's own Go suite and the BigIntWordLoops behavioral test",
+	},
+	{
+		goFile:   "math/big/arith.go",
+		funcName: "lshVU_g",
+		sha256:   "5ce0dc2cf6a0f321c6db46e08a08a20ffe0bcc3dc3f4753f48a943aa67f26082",
+		handOwn:  "src/core/math/big/arith_decl_impl.cs",
+		reverify: "math/big's own Go suite and the BigIntWordLoops behavioral test",
+	},
+	{
+		goFile:   "math/big/arith.go",
+		funcName: "rshVU_g",
+		sha256:   "f959745261a8c62c690a417c1c1cca8189c4bca923f85bc18438669433e98628",
+		handOwn:  "src/core/math/big/arith_decl_impl.cs",
+		reverify: "math/big's own Go suite and the BigIntWordLoops behavioral test",
+	},
+	{
+		goFile:   "math/big/arith.go",
+		funcName: "mulAddVWW_g",
+		sha256:   "ee209497f1d72a7a0d0e80c807515446ec08d3ea7b364cabe6a3b80fefcc484e",
+		handOwn:  "src/core/math/big/arith_decl_impl.cs",
+		reverify: "math/big's own Go suite and the BigIntWordLoops behavioral test",
+	},
+	{
+		goFile:   "math/big/arith.go",
+		funcName: "addMulVVWW_g",
+		sha256:   "80dd26cd2902df2e7066a5af1b93169c71728e1caa5444fb94769c19243bb2a0",
+		handOwn:  "src/core/math/big/arith_decl_impl.cs",
+		reverify: "math/big's own Go suite and the BigIntWordLoops behavioral test",
+	},
 }
 
 // funcSourceHash is the SHA-256 of funcName's declaration text in file, from `func` to its closing
-// brace, or "" when the file declares no such top-level function.
+// brace, or "" when the file declares no such top-level function or method.
 func funcSourceHash(file string, funcName string) (string, error) {
 	src, err := os.ReadFile(file)
 
@@ -124,7 +181,7 @@ func funcSourceHash(file string, funcName string) (string, error) {
 	for _, decl := range parsed.Decls {
 		fn, ok := decl.(*ast.FuncDecl)
 
-		if !ok || fn.Recv != nil || fn.Name.Name != funcName {
+		if !ok || pinnedFuncName(fn) != funcName {
 			continue
 		}
 
@@ -134,6 +191,25 @@ func funcSourceHash(file string, funcName string) (string, error) {
 	}
 
 	return "", nil
+}
+
+// pinnedFuncName is the name a pin gives fn: its own, after its receiver's type and a dot for a method.
+func pinnedFuncName(fn *ast.FuncDecl) string {
+	if fn.Recv == nil || len(fn.Recv.List) == 0 {
+		return fn.Name.Name
+	}
+
+	receiver := fn.Recv.List[0].Type
+
+	if star, ok := receiver.(*ast.StarExpr); ok {
+		receiver = star.X
+	}
+
+	if name, ok := receiver.(*ast.Ident); ok {
+		return name.Name + "." + fn.Name.Name
+	}
+
+	return ""
 }
 
 // scanHandOwnSourcePins reports every pin whose function is absent from goRoot or whose text changed.
@@ -226,7 +302,7 @@ func TestHandOwnSourcePinScannerFires(t *testing.T) {
 		}
 	}
 
-	original := "package pkg\n\n// Kept is documented.\nfunc Kept(a int) int {\n\treturn a + 1\n}\n\n// Changed is documented.\nfunc Changed(a int) int {\n\treturn a * 2\n}\n\n// Docs is documented.\nfunc Docs(a int) int {\n\treturn a - 1\n}\n\nfunc Gone() {}\n"
+	original := "package pkg\n\n// Kept is documented.\nfunc Kept(a int) int {\n\treturn a + 1\n}\n\n// Changed is documented.\nfunc Changed(a int) int {\n\treturn a * 2\n}\n\n// Docs is documented.\nfunc Docs(a int) int {\n\treturn a - 1\n}\n\nfunc Gone() {}\n\ntype T int\n\nfunc (t *T) Kept(a int) int {\n\treturn a / 5\n}\n"
 	write(original)
 
 	pinOf := func(name string) handOwnSourcePin {
@@ -239,7 +315,7 @@ func TestHandOwnSourcePinScannerFires(t *testing.T) {
 		return handOwnSourcePin{goFile: "pkg/f.go", funcName: name, sha256: sum, handOwn: "src/core/pkg/" + strings.ToLower(name) + "_impl.cs", reverify: "its test"}
 	}
 
-	pins := []handOwnSourcePin{pinOf("Kept"), pinOf("Changed"), pinOf("Docs"), pinOf("Gone")}
+	pins := []handOwnSourcePin{pinOf("Kept"), pinOf("Changed"), pinOf("Docs"), pinOf("Gone"), pinOf("T.Kept")}
 
 	if findings := scanHandOwnSourcePins(pins, goRoot, "go0.0.0"); len(findings) != 0 {
 		t.Fatalf("an unchanged GOROOT reported %d findings: %v", len(findings), findings)
@@ -249,22 +325,23 @@ func TestHandOwnSourcePinScannerFires(t *testing.T) {
 		"return a * 2", "return a * 3",
 		"// Docs is documented.", "// Docs is documented, and now longer.",
 		"func Gone() {}\n", "",
+		"return a / 5", "return a / 6",
 	).Replace(original))
 
 	findings := scanHandOwnSourcePins(pins, goRoot, "go0.0.1")
 	joined := strings.Join(findings, "\n")
 
-	if len(findings) != 2 {
-		t.Fatalf("want exactly the changed body and the missing function reported, got %d: %v", len(findings), findings)
+	if len(findings) != 3 {
+		t.Fatalf("want exactly the changed body, the missing function and the changed method reported, got %d: %v", len(findings), findings)
 	}
 
-	for _, want := range []string{"src/core/pkg/changed_impl.cs: func Changed in pkg/f.go changed at go0.0.1", "src/core/pkg/gone_impl.cs: func Gone is gone"} {
+	for _, want := range []string{"src/core/pkg/changed_impl.cs: func Changed in pkg/f.go changed at go0.0.1", "src/core/pkg/gone_impl.cs: func Gone is gone", "src/core/pkg/t.kept_impl.cs: func T.Kept in pkg/f.go changed at go0.0.1"} {
 		if !strings.Contains(joined, want) {
 			t.Errorf("findings do not name %q:\n%s", want, joined)
 		}
 	}
 
-	if strings.Contains(joined, "kept_impl.cs") || strings.Contains(joined, "docs_impl.cs") {
+	if strings.Contains(joined, "pkg/kept_impl.cs") || strings.Contains(joined, "docs_impl.cs") {
 		t.Errorf("an unchanged body or a doc-comment-only change was reported:\n%s", joined)
 	}
 }
