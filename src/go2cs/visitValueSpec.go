@@ -2017,6 +2017,10 @@ func (v *Visitor) typedTupleElementConversion(declared, actual types.Type, name 
 		return v.nilSafeDelegateCopy(targetName, name)
 	}
 
+	if narrowed := v.chanDirNarrowedValue(declared, actual, name); narrowed != "" {
+		return narrowed
+	}
+
 	return name
 }
 
