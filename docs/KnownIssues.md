@@ -792,7 +792,7 @@ too, and convert each where you read it: `(*uint16)(unsafe.Pointer(p.Name))`.
 
 ## <a id="unsafe-slice-outside-a-slice-or-array-of-its-element-type-is-refused-for-some-elements"></a>`unsafe.Slice` outside a slice or array of its element type is refused for some elements {#unsafe-slice-outside-a-slice-or-array-of-its-element-type-is-refused-for-some-elements}
 
-`unsafe.Slice(p, n)` with `n` above zero panics by name in six cases. Go returns a slice that shares the memory.
+`unsafe.Slice(p, n)` with `n` above zero panics by name in five cases. Go returns a slice that shares the memory.
 - `n` passes the end of the array or variable `p` points into: `length 6 passes the end of the Go array or variable
   ptr points into`. The case Go allows is an array of arrays, `var m [3][2]int32; unsafe.Slice(&m[0][0], 6)`: Go lays
   the rows end to end, and go2cs keeps each inner array in storage of its own. A `[][8]byte` read as `uint64` elements is
@@ -814,9 +814,6 @@ too, and convert each where you read it: `(*uint16)(unsafe.Pointer(p.Name))`.
 - The element holds a pointer, and `p` was made from a number: for `ptrs` a `[]*int`, `p := uintptr(unsafe.Pointer(&ptrs[0]))`
   and then `unsafe.Slice((**int)(unsafe.Pointer(p)), 3)` panics with `a Go value that holds pointers has no fixed address
   here, so its uintptr cannot be converted back`. Workaround: keep the `unsafe.Pointer`, or `unsafe.Slice(&ptrs[0], 3)`.
-- The element is an array, even one that holds no pointer: `var a [2]int; unsafe.Slice(&a, 1)` panics with
-  `elements that are arrays are viewed only in a Go slice or array of [?]int here` (go2cs names an array type without
-  its length).
 - `p` views the bytes of a value that holds a reference: `ptr names Go storage that no slice can share here`. A struct
   with a string, a slice or a pointer, and a pointer variable itself, are such values, and so is **a struct with an array
   field**, a common shape for a hash key (`struct{ a uint64; b uint32; c uint16; d [2]byte }`), that go2cs does not hold
@@ -6485,6 +6482,38 @@ those names in `os` and `syscall`.
 <!-- 2026-12-26 (P1, claude/p1-jan-arm64-noerror). x/sys v0.36.0, unix/asm_linux_arm64.s: the two functions issue SVC themselves,
      and only amd64's form was known (asmRawSyscallNoErrorBlocks, src/go2cs/asmTrampolines.go). Seen as the warning of a conversion
      for linux/arm64 at a6dc9887b8; held by TestAsmNoErrorBlocksForwardOnArm64. -->
+
+## <a id="unsafe-slice-of-arrays-panics"></a>With go2cs 1.26.12.1 or earlier, `unsafe.Slice` whose elements are arrays panics {#unsafe-slice-of-arrays-panics}
+
+**Symptom.** `unsafe.Slice((*[2]uintptr)(unsafe.Pointer(&words[0])), n)`, with `words` a `[]uintptr`, and `unsafe.Slice(&a, 1)`, with
+`a` an array variable, panic with `elements that are arrays are viewed only in a Go slice or array of [?]uintptr here` (go2cs names
+an array type without its length).
+
+**Fix.** Re-convert with a later go2cs. The slice then shares the storage as in Go: a store of one number or of a whole element
+reaches `words` or `a`, and theirs reach the slice. These still panic by name: an array of no elements; an `n` that passes the end
+of the storage the pointer is in, where the rows of an array of arrays are each a storage of their own; a defined array type over
+elements, `(*pair)(unsafe.Pointer(&words[0]))` with `type pair [2]uintptr`; and arrays over C memory, a number, or a struct that
+go2cs holds inline.
+
+**Workaround.** Make the slice of arrays and copy into it: `rows := make([][2]uintptr, n)` and
+`for i := range rows { copy(rows[i][:], words[2*i:]) }`. A store in `rows` does not reach `words`.
+<!-- 2026-12-26 (P1, claude/p1-jan-x-sys-auxv). It was refused because a store of a whole element did not reach the storage; since
+     DESIGN-array-reassign-in-place.md every such store writes in place. Guards: the row UnsafeSliceOfArrays, GolibTests
+     UnsafeSliceOneElementTests. Found in golang.org/x/sys/unix.Auxv. -->
+
+## <a id="unix-auxv-of-golang-org-x-sys-throws"></a>With go2cs 1.26.12.1 or earlier, `unix.Auxv` of `golang.org/x/sys` throws {#unix-auxv-of-golang-org-x-sys-throws}
+
+**Symptom.** A program that calls `unix.Auxv` ends with a `NotImplementedException` that names `runtime_getAuxv`. The conversion
+warns of that name with `GO2CS2012`, for a program that uses the module's `cpu` package too, which starts and runs.
+
+**Fix.** Re-convert with a later go2cs. On Linux the vector is the kernel's, read from `/proc/self/auxv`; on macOS and Windows it is
+empty, as Go's is.
+
+**Workaround.** Read `/proc/self/auxv`: pairs of machine words, a tag and its value, up to the tag 0.
+<!-- 2026-12-26 (P1, claude/p1-jan-x-sys-auxv). Found with the program src/tests/PackageTests/XSysCpuStart. The pull of
+     runtime.getAuxv was not in linknameForwardTargets (src/go2cs/visitFuncDecl.go), the hand-owned start of the runtime left the
+     vector empty (src/core/runtime/linux/os_linux_impl.cs), and unsafe.Slice refused arrays (the entry above).
+     Guards: XSysCpuStart (release-smoke arm X), GolibTests RuntimeBootstrapConstantsTests. Run on linux/amd64 only. -->
 
 ## <a id="rawsyscallnoerror-of-a-call-that-fails-gives-minus-one"></a>With go2cs 1.26.12.1 or earlier, `RawSyscallNoError` of `golang.org/x/sys/unix` gives another number for a call that fails {#rawsyscallnoerror-of-a-call-that-fails-gives-minus-one}
 

@@ -2610,6 +2610,10 @@ public static slice<T> Slice<T, TLen>(ж<T> ptr, TLen len) where TLen : System.N
     if (RootSlice(ptr, n, out window))
         return window;
 
+    // Elements that are arrays, over the storage of the array ptr points to.
+    if (ArrayElements(ptr, n, out window))
+        return window;
+
     // No window on a T[] — a heap box, a struct field, or a REINTERPRETING pointer over an element neither window above
     // takes: one of another size, or a pair the layout rule refuses.
     //
@@ -2633,10 +2637,7 @@ public static slice<T> Slice<T, TLen>(ж<T> ptr, TLen len) where TLen : System.N
     // holds a managed value inline. `unsafe.Slice(&x, 1)` with `x := &n`, and `unsafe.Slice((**int)(unsafe
     // .Pointer(&s[0])), n)` over a []PT with `type PT *int` (COORD 165611Z and 005734Z, the reviewer's RD6),
     // are refused by name instead. A zero length is Go's empty slice, which aliases nothing.
-    //
-    // A Go ARRAY element is refused with them, though Go's [2]int holds no reference: a go2cs array is a value over
-    // storage of its own, so a slice of one array beside the variable would share its elements and not the variable
-    // (s[0][1] = 9 would reach it, s[0] = a would not). The text says so (COORD 063714Z, NIT 2).
+    // An array of no elements is refused with them.
     if (System.Runtime.CompilerServices.RuntimeHelpers.IsReferenceOrContainsReferences<T>())
     {
         if (n == 0)
@@ -2654,6 +2655,32 @@ public static slice<T> Slice<T, TLen>(ж<T> ptr, TLen len) where TLen : System.N
         throw new PanicException((@string)$"go2cs: unsafe.Slice of {GoReflect.GoTypeName(typeof(T))}: ptr points into a struct that holds references, whose fields no slice can share here (a write through the slice would not reach the field)");
 
     return HeldSlice(ptr, n);
+}
+
+// unsafe.Slice whose elements are arrays, `unsafe.Slice((*[2]uintptr)(unsafe.Pointer(&words[0])), n)` or `unsafe.Slice(&a, 1)`: each
+// element is a window on the storage of the array ptr points to, and on what follows it there. A store of a whole element,
+// `s[0] = a`, a copy, an append within capacity, a clear or a swap writes into the element's storage (GoElementCopy,
+// IGoValueAssign), so it reaches that storage as in Go. False for a T that is no array, for an array of no elements, and for a
+// pointer whose array has no storage of its own: C memory, an array held inline in a struct, a number read as an array.
+private static bool ArrayElements<T>(ж<T> ptr, int n, out slice<T> window) {
+    window = default;
+
+    if (n == 0 || GoArrayShape<T>.Of is not { } shape || ptr.NativeAddress != 0)
+        return false;
+
+    if (((IGoReflectBox)ptr).ShareArrayElements() is not { Backing: not null, Length: > 0 } first)
+        return false;
+
+    if (first.Backing.Length - first.Low < (long)n * first.Length)
+        throw PastTheEnd<T>(n);
+
+    var arrays = new T[n];
+
+    for (int i = 0; i < n; i++)
+        arrays[i] = shape.FromElements(first with { Low = first.Low + i * first.Length });
+
+    window = new slice<T>(arrays);
+    return true;
 }
 
 // The window over the array of T that ptr's number names, or false. An array of strings or pointers has no address, and its

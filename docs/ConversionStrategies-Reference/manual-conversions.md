@@ -1415,6 +1415,11 @@ public static slice<byte> New(nint len, nint cap) {
 `typedmemmove` and the `mapassign_fast` family, are not forwarded and stay stubs. Guarded by the behavioral
 `RuntimeLinknamePull`.
 
+`runtime.getAuxv`, which `golang.org/x/sys` pulls for `unix.Auxv` and its `cpu` package, needs no bridge: it has an ordinary Go
+body. The vector it returns is filled at the runtime's start on Linux, from `/proc/self/auxv`
+(`core/runtime/linux/os_linux_impl.cs`), and is empty on macOS and Windows, as Go's is. Guarded by
+`src/tests/PackageTests/XSysCpuStart` and GolibTests' `RuntimeBootstrapConstantsTests`.<!-- 2026-12-26 -->
+
 **A pure-JMP ASSEMBLY TRAMPOLINE takes the same forwarder** (`asmTrampolines.go`).<!-- 2026-09-24 --> A bodyless
 function whose platform-selected `.s` block holds ONE instruction, a jump to a Go function, is Go's own
 statement that the two are one function under two names. golang.org/x/sys/unix builds `Syscall`,
