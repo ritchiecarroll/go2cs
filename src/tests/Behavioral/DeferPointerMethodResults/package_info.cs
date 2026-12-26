@@ -46,6 +46,8 @@ using static go.main_package;
 [assembly: GoFieldAccess(typeof(acc))]
 [assembly: GoFieldAccess(typeof(box<>))]
 [assembly: GoFieldAccess(typeof(holder))]
+[assembly: GoFieldAccess(typeof(link))]
+[assembly: GoFieldAccess(typeof(server))]
 
 // The go statements whose goroutine the converter proved cannot recurse, by the file, line and column of
 // their goǃ call: go2cs-gen starts each on golib's bounded stack reservation rather than the Go-scale default.
@@ -59,7 +61,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAs0gICigICigICkgoKC6oCApqCAgO6igoKClKCAgJSggICUooKClKCAgJSCgoKAgICCpoKCgJKCgpSggICUoICAlKKCgoKCpqCAgJSCpoKCgpSCgoKClIKCgpSClIKClIKClIKClIKUgpSCgoI=", "68-68:1;74-74:1", "", "", "136:23,141:15", "102:46,103:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAs2gICigICigICkgoKC6oCApqCAgO6igoKClKCAgJSggICUooKClKCAgJSCgoKAgICCpoKCgJKCgpSggICUoICAlKKCgoKCpqCAgJSCpoKCgpSCgoKClIKCgpSClIKClIKClIKClIKUgpSCgoKC", "69-69:1;75-75:1", "", "", "136:23,141:15", "102:46,103:9")]
+[assembly: GoPositionMap("promoted.go", "promoted.cs", "AAsUgICAoqCAooCAooCAABQggoKCgpKSkpKCgoKCgpSigpKSgoKCgoKCloKCkoKCkpKSkoKClIKCgoKSgoKCpJSCgoKC", "", "", "", "58:17,60:27,62:17,65:17,66:23,77:17,79:23,80:17,95:17,97:23,99:23,101:17,111:21,116:21")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -75,9 +78,14 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct @base {}
     internal partial struct acc {}
     internal partial struct box<T> {}
+    [GoBoxViews] internal partial struct conn {}
     [GoBoxViews] internal partial struct holder {}
+    [GoBoxViews] internal partial struct link {}
+    internal partial struct owner {}
+    [GoBoxViews] internal partial struct server {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

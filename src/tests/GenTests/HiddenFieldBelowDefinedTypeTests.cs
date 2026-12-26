@@ -128,7 +128,9 @@ public class HiddenFieldBelowDefinedTypeTests
                 .Concat(references),
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, allowUnsafe: true));
 
-        CSharpGeneratorDriver.Create(new TypeGenerator(), new RecvGenerator(), new ImplementGenerator())
+        // MemberRecordGenerator too: the /*embed*/ mark is a comment, which the lib image does not keep. What says there that a
+        // field is embedded is the [GoMemberRecord] this generator writes, as in every real library.
+        CSharpGeneratorDriver.Create(new TypeGenerator(), new RecvGenerator(), new MemberRecordGenerator(), new ImplementGenerator())
             .WithUpdatedParseOptions(s_options)
             .RunGeneratorsAndUpdateCompilation(compilation, out Compilation output, out _);
 

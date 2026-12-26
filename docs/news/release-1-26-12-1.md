@@ -2,8 +2,8 @@
 
 ![go2cs](../images/go2cs-small.png)
 
-> Full text of the December 26, 2026 announcement, condensed in the
-> [go2cs News Archive](../NEWS.md#december-26-2026--many-programs-that-gave-wrong-results-with-no-error-now-match-go-and-start-and-stop-as-go-programs-do).
+> Full text of the December 27, 2026 announcement, condensed in the
+> [go2cs News Archive](../NEWS.md#december-27-2026--many-programs-that-gave-wrong-results-with-no-error-now-match-go-and-start-and-stop-as-go-programs-do).
 
 <!-- 2026-12-04 (G), the .5 release docs seat (claude/g-dot5-release-docs on master b84fd81611, COORD dispatch
      20261204T074925Z and its steers): this page carries the release's full text. Its sections from "What changed" to
@@ -540,6 +540,11 @@ well-known modules.
   <!-- embeddedInterfaceMethodNeedsRecord (foreignUnexportedPromotionRefusal.go); go2cs-gen ForeignPromotions.Find and
        StructTypeTemplate.UnexportedElsewhere. Behavioral row UnexportedNameIdentity. COORD, 2026-12-22. -->
   <!-- go2cs-gen ImplementGenerator.GoSelectedEmbed. Behavioral row CrossPackageInterfaceDepth. COORD, 2026-12-22. -->
+- **The template node of `(index . 0).Name` answers for itself.** Through the `Node` interface, `Type` and `Position` of a
+  `*parse.ChainNode` of `text/template/parse` were those of the pipeline in the parentheses, or a nil dereference without
+  one, and `text/template` named the wrong column when a method called there failed.
+  <!-- Row 545 (3338b2b12b, R): ChainNode embeds NodeType and Pos and has an ordinary field Node of type Node. Run by P1 on linux/amd64,
+       2026-12-25, beside go1.26.12: wrong with the published 1.26.11.1, equal with 3338b2b12b. -->
 - **A method that two embedded types both have is promoted from neither, as in Go.** With
   `type T struct{ C; Decoder }`, where `Decoder` is an interface and `C` has its `Decode` too, `any(T{}).(Decoder)`
   succeeded where Go's fails, and `fmt` could print through a `String` that Go does not find. Calls written in the
@@ -1138,6 +1143,11 @@ These are for code that uses `reflect` or `unsafe`. Most of them gave another an
   keeps one, so a message and its `proto.Clone` were unequal, through testify's `require.Equal` too.
   <!-- Train 39, 5f95e81316 (row 542, claude/p1-jan-deepequal-pointers 1a437af5cb, P1, J262, found by the own tests of go.etcd.io/raft v3.7.0); row
        DeepEqual. The published 1.26.11.1 answers false (P1, linux, 2026-12-25). -->
+- **`reflect.DeepEqual` sees a changed `reflect.Value`, `atomic.Pointer` or `sync.Map`.** Two unlike ones were deeply equal, also inside a
+  struct, a slice or a map, and so were two `sync.WaitGroup`s, `sync.Pool`s and `weak.Pointer`s. A test that asserts with `DeepEqual` or
+  testify's `NotEqual` that a copy differs can pass now, and one that asserts that two `reflect.Value`s are equal can fail, as in Go.
+  <!-- claude/p1-day-deepequal-state (P1, J303, found by the own tests of traefik v3.7.16); row DeepEqual (state.go). The same in the
+       published 1.26.11.1. -->
 - **`reflect` keeps the direction of a channel type that is given by itself.** `reflect.TypeOf((*chan<- int)(nil)).Elem()` and
   `reflect.TypeFor[<-chan T]()` are one-way types, where they were two-way ones.
   <!-- Train 39, claude/c1-day-reflect-call-chan-dir d36201f135 (row 483, C1); row ReflectCallChanDir. Call and Set with a one-way channel
@@ -3156,6 +3166,8 @@ changes the announcement names.
 | 213e75691d | A deferred or spawned method of a type parameter's value, a store further down in its array and a range over a channel keep a copy. |
 | 287adb8e35 | A struct type declared in a function does not take over the unnamed struct with the same fields. |
 | fdff1433ea | A swap of two variables in generic code over an array type, and a copy of a named result, keep their values. |
+| d9a8249e7f | A constant `min` or `max` with an operand beyond its type, `var u uint8 = min(1000, 200)`, has its value; it was 0, or did not build. |
+| 66fdd20db5 | A local variable of an array alias, `type vec = [4]int`, whose address is taken or which a closure writes has its length; it was empty. |
 
 ### `reflect` and `unsafe`
 
@@ -3223,6 +3235,7 @@ changes the announcement names.
 | 2916b65899 | Two calls whose results each spread into another call, in one statement, keep what stands to their left ahead of them. |
 | 51dff95b05 | A deferred or `go` call of sixteen arguments or more takes its receiver and arguments when the statement runs, and builds at any number. |
 | a5a2c3a143 | A `defer` or `go` statement runs a value receiver before an argument's spread call. |
+| 438428dbf1 | `defer s[i].Flush()` and `go s[i].Flush()`, `Flush` a pointer method promoted through an embedded struct, with a result or a variadic, use the element of the statement, not that of the time the call runs. |
 
 ### Generic code
 
@@ -3372,6 +3385,8 @@ changes the announcement names.
 | 61937c67d5 | A struct without an array converts to and from a type parameter over struct types, as the Azure SDK does. |
 | 1047c9dba0 | A struct that embeds `testing.TB` builds, as a test double or ginkgo has it (broken only between releases). |
 | 9de62e9938 | A struct that embeds one struct of another package by two names, an alias and its own, builds. |
+| 667d55e5e1 | A method of an interface embedded one struct down, called through a pointer, `p.Who()` with `struct{ E; n Namer }` and `type E struct{ Namer }`, builds beside an ordinary field of that interface. |
+| dd456d534a | A deferred or spawned pointer method on a variable whose type is an alias, `type Buf = bytes.Buffer` with `defer b.Reset()`, builds. |
 
 ### Code that reads closer to Go
 

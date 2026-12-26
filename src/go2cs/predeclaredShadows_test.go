@@ -15,6 +15,7 @@ import (
 	"go/importer"
 	"go/token"
 	"go/types"
+	"strings"
 	"testing"
 )
 
@@ -74,6 +75,24 @@ func localType() any {
 	type nil struct{ nil int }
 	return nil{nil: 1}
 }
+
+type rows[T any] []T
+
+type table[K comparable, V any] map[K]V
+
+type nested[E any] rows[*E]
+
+type pair[A, B any] struct {
+	nil A
+	b   B
+}
+
+type rowsOf = rows[fields]
+
+func generic(nil int) (rows[fields], table[string, fields], table[fields, *fields], nested[fields], rows[pair[int, fields]], rowsOf, table[int, int]) {
+	return rows[fields]{{nil: nil}}, table[string, fields]{"k": {nil: nil}}, table[fields, *fields]{{nil: nil}: {nil: nil}},
+		nested[fields]{{nil: nil}}, rows[pair[int, fields]]{{nil: nil, b: fields{nil: nil}}}, rowsOf{{nil: nil}}, table[int, int]{nil: nil}
+}
 `
 
 const predeclaredShadowsWant = `package m
@@ -132,6 +151,24 @@ func localType() any {
 	type nil struct{ nil int }
 	return nil{nil: 1}
 }
+
+type rows[T any] []T
+
+type table[K comparable, V any] map[K]V
+
+type nested[E any] rows[*E]
+
+type pair[A, B any] struct {
+	nil A
+	b   B
+}
+
+type rowsOf = rows[fields]
+
+func generic(Δnil int) (rows[fields], table[string, fields], table[fields, *fields], nested[fields], rows[pair[int, fields]], rowsOf, table[int, int]) {
+	return rows[fields]{{nil: Δnil}}, table[string, fields]{"k": {nil: Δnil}}, table[fields, *fields]{{nil: Δnil}: {nil: Δnil}},
+		nested[fields]{{nil: Δnil}}, rows[pair[int, fields]]{{nil: Δnil, b: fields{nil: Δnil}}}, rowsOf{{nil: Δnil}}, table[int, int]{Δnil: Δnil}
+}
 `
 
 // A type parameter named like a predeclared identifier, and a function-level nil, are renamed with their own uses where
@@ -165,6 +202,46 @@ func TestPredeclaredShadowsAreRenamedWithTheirUses(t *testing.T) {
 
 	if _, err := config.Check("m", fset, []*ast.File{file}, nil); err != nil {
 		t.Errorf("the renamed file does not type-check: %v", err)
+	}
+}
+
+// Known issue (a field named nil, in a literal with its type left out inside another package's generic slice or map
+// type): the pass reads one directory, so the element of lib.List[rec] is not seen as a struct and its key is renamed
+// with the variable, which does not build (CS1739). The plain slice beside it is the control. A cure turns this red and
+// retires the entry.
+func TestKnownIssueForeignGenericElidedNilKeyIsRenamedPinned(t *testing.T) {
+	const source = `package m
+
+import "example.com/lib"
+
+type rec struct{ nil int }
+
+func f(nil int) (lib.List[rec], lib.Dict[string, rec], []rec) {
+	return lib.List[rec]{{nil: nil}}, lib.Dict[string, rec]{"k": {nil: nil}}, []rec{{nil: nil}}
+}
+`
+
+	fset := token.NewFileSet()
+	file, err := parseFileUnparenAddressOperands(fset, "m.go", []byte(source))
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var got bytes.Buffer
+
+	if err := format.Node(&got, fset, file); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, want := range []string{
+		"lib.List[rec]{{Δnil: Δnil}}",
+		`lib.Dict[string, rec]{"k": {Δnil: Δnil}}`,
+		"[]rec{{nil: Δnil}}",
+	} {
+		if !strings.Contains(got.String(), want) {
+			t.Errorf("%s is not in\n%s", want, got.String())
+		}
 	}
 }
 

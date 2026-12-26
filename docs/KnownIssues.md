@@ -458,10 +458,17 @@ two container types equal. Two things follow. A cure is planned for a later rele
   a directional channel is refused as the result, where Go and go2cs 1.26.11.1 return it. The type of a declared func is
   right.
 
-A struct field, and a variable set through a pointer to it, answer as in Go. A nil directional channel has nothing on it
-to ask: one that `reflect` reads from a slice or a map, or that a generic function receives as its `T` and converts to
-`any`, asserts and prints as `chan int`. Workarounds: for reading, ask the value again,
-`e = reflect.ValueOf(e.Interface())`, and its type and its answers are Go's. For a result of `MakeFunc`, take the type
+A struct field of a directional channel type, and a variable set through a pointer to it, answer as in Go; a field that
+holds one below a pointer or in a func type, `*<-chan int` or `func(<-chan int)`, prints it as `chan int`. A nil
+directional channel has nothing on it to ask: one that `reflect` reads from a slice, an array or a map, through a pointer
+or as a func's result, or that a generic function makes or receives as its `T` and converts to `any`, prints as `chan int`.
+As an interface value it equals a nil channel of each of the three directions, is found under each as a `map[any]` key, and
+asserts to each. So the answer is Go's where Go says yes, and wrong, with no error, where Go tells two nil channels apart: a
+type switch takes the first `case` of a channel type with that element, and a nil element of a `[]chan int` equals
+`any((<-chan int)(nil))`, as in go2cs 1.26.11.1. One place says no where Go says yes: a nil `<-chan int` that `reflect`
+reads from a field of a generic struct whose type is its `T` counts as a `chan int`. Workarounds: for reading, ask a
+channel that is not nil again, `e = reflect.ValueOf(e.Interface())`, and its type and its answers are Go's. In generic code
+compare the values themselves, `v == zero`, with `T` constrained by `comparable`. For a result of `MakeFunc`, take the type
 from a declared func, or return the plain `chan int`.
 <!-- 2026-12-21 (C2, claude/c2-chan-direction-literals), replacing i9's 2026-12-20 entry "A channel converted to one direction is
      still bidirectional to `reflect`": its sources, a conversion, a literal's field or element and a value sent, now carry
@@ -475,22 +482,32 @@ from a declared func, or return the plain `chan int`.
      44 calls of a matrix of 296 ran in 1.26.11.1 and in Go and panicked in 1.26.12.1-ci.51582481836; all 44 run again.
      Row ReflectCallChanDir. The same day, after COORD's reviewer ran 2,652 units: the type given as (*chan<- int)(nil) or
      TypeFor[chan<- int]() has its direction (ж<T>.NilBoxOfChan), MakeFunc's body gets its arguments in the parameters'
-     directions, and a deep copy through New(v.Type()).Elem().Set(v) runs. MakeFunc's result stays strict for reflect's TestMakeFuncInvalidReturnAssignments. -->
+     directions, and a deep copy through New(v.Type()).Elem().Set(v) runs. MakeFunc's result stays strict for reflect's TestMakeFuncInvalidReturnAssignments.
+     2026-12-25, COORD (J326): the equality of a nil one in generic code, from the A reviewer's 38 units beside 1.26.11.1,
+     which counted no direction in interface equality; reflect's DeepEqual and a struct field are Go's since row 549.
+     The same day, C2 and P5 (J333): such a nil channel carries a mark that its direction is not known (ChanCargo.Unknown, set
+     by reflect's withoutChanDir and golib's OrTypedNilOf), so what 1.26.11.1 answered right is right again; an assertion of
+     one to its own type panicked in between. Rows ChanDirectionAssert (generic.go) and ReflectChanDirection (elements.go). -->
 
 ## <a id="two-array-pointers-of-different-lengths-can-be-equal-in-an-interface"></a>Two array pointers of different lengths can be equal in an interface {#two-array-pointers-of-different-lengths-can-be-equal-in-an-interface}
 
 **Symptom.** Go never calls a `*[2]T` and a `*[4]T` equal in an interface, since they are two types. go2cs does, for two
-pointers to one place made through `unsafe.Pointer`, in two cases. **It is silent**, and a `map[any]` takes the two for
-one key. In the second, the converted pointer also has the other array's length, so `p[:]` is as long as that,
-and `*p = v` sets the elements past `v`'s to zero.
+pointers to one place made through `unsafe.Pointer`, in two cases, and for two nil pointers in a third. **It is silent**,
+and a `map[any]` takes the two for one key. In the second, the converted pointer also has the other array's length, so
+`p[:]` is as long as that, and `*p = v` sets the elements past `v`'s to zero.
 - The length passes the end of the slice: for `s` a slice of capacity 4, `(*[1 << 10]int)(unsafe.Pointer(&s[0]))` has the 4
   elements there are, and equals `(*[4]int)(s)`.
 - The conversion is in a generic function, `(*T)(p)` with `T` a `[2]int`.
+- Both pointers are nil, and generic code made one of them from its type parameter: with `func zero[T any]() any { var z T;
+  return z }`, `zero[*[2]int]() == any((*[3]int)(nil))` is true. So are `*new(T)`, `make([]T, 1)[0]`, a map miss, and a nil
+  `*E` with `E` a `[2]int`. A nil pointer that is passed to a generic function as its `T` is right.
 
-**Cause.** An array's length is not part of its .NET type, so a pointer has the length of the storage it names.
+**Cause.** An array's length is not part of its .NET type, so a pointer has the length of the storage it names, and a nil
+one that generic code makes has none.
 
 **Workaround.** Compare the pointers in their own types, or key the map by a struct that holds the length too. For the
-shorter array, slice the longer one: `(*[2]string)(s[:2])`.
+shorter array, slice the longer one: `(*[2]string)(s[:2])`. For the nil pointers, give the array a name: with
+`type Pair [2]int`, a nil `*Pair` equals no other pointer type's nil.
 <!-- 2026-12-22, claude/g-array-pointer-identity-fold. The account-A reviewer found the one-level form, which the seat had made
      true and this fold makes false again (ж<T>.PointeeArrayLength). Measured on windows/amd64 with a converted probe of 21
      pairs against go run, and with i9's 158 pairs (154 equal; the 4 left are the generic case). The first and third were so
@@ -500,6 +517,8 @@ shorter array, slice the longer one: `(*[2]string)(s[:2])`.
 <!-- 2026-12-23 (C4, truth pass): the case of elements that hold pointers is cured: `(*[2]string)(unsafe.Pointer(&s))` has
      its own length and is unequal. An array of arrays viewed at another length is refused by name when it is read.
      Measured on linux/amd64 beside go run at 1.26.12. -->
+<!-- 2026-12-25 (C4, J337): the third case. In 1.26.11.1 two nil array pointers of any lengths were equal, but for the zero
+     value beside one that was passed in, which is the regression: 3 of 9,145 random questions. Measured on linux/amd64. -->
 
 ## <a id="a-pointer-to-an-array-over-the-bytes-of-another-value-is-refused"></a>A pointer to an array over the bytes of another value is refused {#a-pointer-to-an-array-over-the-bytes-of-another-value-is-refused}
 
@@ -2383,6 +2402,35 @@ the interface sits behind an unexported embed, see also
      workarounds were built and run beside go run at 1.26.12, windows/amd64, with the packages of 1e78772c53 and with
      1.26.11.1; the workarounds hold for 1.26.12.1 only. -->
 
+## <a id="an-assertion-misses-a-method-through-another-packages-hidden-embedded-interface"></a>An assertion misses a method that comes through another package's unexported embedded interface {#an-assertion-misses-a-method-through-another-packages-hidden-embedded-interface}
+
+**Symptom.** Package `lib` has a struct with an unexported interface in it, and an exported interface with the same method:
+
+```go
+type wer interface{ W() string }
+type Wer interface{ W() string }
+type K struct {
+	wer
+	N int
+}
+```
+
+Your struct embeds it, `type T struct{ lib.K }`. In Go a T has the method `W`. Here `t.W()` is right, but
+`_, ok := any(t).(lib.Wer)` sets `ok` to false, **with no message**, for `t` and for `&t`, and a type switch takes its
+`default`. `fmt` asks in the same way: where the method is `String` or `Error`, `fmt.Println(t)` prints the fields. An
+assertion on the `lib.K` itself is right.
+
+The same happens by value, and not for `&t`, where `lib`'s struct embeds a pointer to a struct that has the method:
+`type J struct{ *Ptr; N int }` and `type T struct{ lib.J }`. go2cs 1.26.11.1 fails in the same ways.
+
+**Workaround.** Declare the method on your struct: `func (t T) W() string { return t.K.W() }`. Or, for the unexported
+interface, name each conversion once in your package, and the assertions find it: `var _ lib.Wer = T{}` for the value and
+`var _ lib.Wer = (*T)(nil)` for the pointer. For the embedded pointer, the method, or put `&t` in the `any`.
+<!-- 2026-12-25 (P6, J317; January). Found by a look at row 545 with random programs. Run on linux/amd64 beside go1.26.12
+     with the converter of 094c687c2f and with 1.26.11.1: the value and the pointer, an assertion, a type switch and
+     fmt.Println with a String method; both workarounds with 1.26.12.1's state only. The method does not build with
+     1.26.11.1 (CS0122). `var _ lib.Mer = T{}` for the embedded pointer does not build (CS1620). -->
+
 ## <a id="a-variadic-parameter-of-your-own-string-type-does-not-take-an-empty-string-after-the-first-value"></a>A variadic parameter of your own string type does not take an empty string or a constant expression after the first value {#a-variadic-parameter-of-your-own-string-type-does-not-take-an-empty-string-after-the-first-value}
 
 **Symptom.** With `type Name string` and `func all(v ...Name)`, `all("x", "")` and `all("x", "a"+"b")` do not build (CS1503, or
@@ -2527,6 +2575,85 @@ struct, or nothing, in place of the interface.
      alias of another package's struct prints Go's on the final packages and does not build with 1.26.11.1 (CS1929).
      The emission of the wrong line is `new viaAliasжnamer(Ꮡa)`; the cause was not read. -->
 
+## <a id="a-struct-that-embeds-a-pointer-to-an-alias-can-answer-with-a-deeper-embeds-method"></a>A struct that embeds a pointer to an alias can answer with a deeper embed's method {#a-struct-that-embeds-a-pointer-to-an-alias-can-answer-with-a-deeper-embeds-method}
+
+**Symptom.** A struct embeds a pointer to an alias of a struct (`*intBox`, where `type intBox = box[int]`), another
+pointer, and a struct that has a method of the same name one level further down. The struct's value, held as an
+interface, calls the method further down, where Go calls the alias's. Nothing reports it. go2cs 1.26.11.1
+does the same, for a pointer to the struct too:
+
+```go
+type namer interface{ Name() string }
+
+type base struct{}
+
+func (base) Name() string { return "base" }
+
+type mid struct{ base }
+type empty struct{}
+
+type box[T any] struct{ V T }
+
+func (*box[T]) Name() string { return "box" }
+
+type intBox = box[int]
+
+type outer struct {
+    mid
+    *empty
+    *intBox
+}
+
+v := outer{intBox: &intBox{}}
+var n namer = v
+fmt.Println(n.Name()) // Go: box, go2cs: base
+```
+
+It takes all three embeds; the alias can be of a struct without type parameters too. It is the same through
+`any(v).(namer)` and in a generic function called with `v`. A pointer to the struct, held as the interface, and the direct
+call `v.Name()` answer as Go does.
+
+**Workaround.** Embed the type by its own name, `*box[int]` in place of `*intBox`.
+<!-- 2026-12-25 (P5; COORD 20261225T185503Z; the cure is J323, January). Found by a generator of structs with fields named as their
+     types (claude/p5-probe-programs-2, generators/exn.py), reduced to the program above. Run on linux/amd64, Release, beside
+     go1.26.12, with the converter of 094c687c2f and the packages of run 51720193366, and with 1.26.11.1: the program, the pointer,
+     the generic call, the workaround; an alias of a struct without type parameters and of one with value receivers (wrong too); two
+     of the three embeds, the third as an ordinary field, mid by pointer, empty by value, and the method on the struct itself (all
+     right). Cause not read. -->
+
+## <a id="two-embeds-with-one-method-implement-the-interface-if-one-is-another-packages-func-type"></a>Two embeds with the same method implement the interface if one is another package's func type {#two-embeds-with-one-method-implement-the-interface-if-one-is-another-packages-func-type}
+
+**Symptom.** A struct embeds two types that both have a method `Name`. Go promotes neither, so the struct does not
+implement an interface with `Name`. If one of the two is a func type of another package, an assertion on the converted struct
+succeeds, and the method of the first of the two embeds is called. Nothing reports it:
+
+```go
+// package lib: type Func func() int, with the method Name
+
+type local struct{}
+
+func (local) Name() string { return "local" }
+
+type both struct {
+    local
+    lib.Func
+}
+
+_, ok := any(both{}).(interface{ Name() string })
+fmt.Println(ok) // Go: false, go2cs: true
+```
+
+A pointer to the struct and a generic func type of another package are the same. An embedded struct, map, slice, array,
+channel, string or number type of another package answers as Go does, and so does a func type of your own package.
+go2cs 1.26.11.1 does not build such a struct.
+
+**Workaround.** Embed a func type of your own that calls the other's method: `type myFunc lib.Func` with
+`func (f myFunc) Name() string { return lib.Func(f).Name() }`.
+<!-- 2026-12-25 (P5; COORD 20261225T185503Z; the cure is J324, January). Found and run as the entry above; 1.26.11.1 stops with
+     CS0149. Fourteen structs of two embeds with one method: a func type, a generic func type, either order, and a func type beside
+     a map type of the same package are wrong; a map, slice, array, chan, string, int, a pointer to a struct, time.Duration beside a
+     String method, and the workaround are right. Cause not read. -->
+
 ## <a id="t-of-a-generic-type-over-a-function-local-type-leaves-out-gos-number"></a>`%T` of a generic type over a function-local type leaves out Go's number {#t-of-a-generic-type-over-a-function-local-type-leaves-out-gos-number}
 
 With `type loc struct{ n int }` declared inside `main`, `%T` of `G[loc]{}` prints `main.G[main.loc]`, where Go prints
@@ -2581,8 +2708,8 @@ as one taking the interface as a parameter that Go does not inline, prints the w
 <!-- P4, 2026-12-16, class N of the client-go unit-test scout (COORD 161940Z ruling 3, option c; revised COORD
      204548Z after the reviewer measured that a //go:noinline callee taking the interface prints panicwrap in Go 3 of 3,
      so the nil-pointer text needs the call devirtualized inside one function). All three routes follow the rule:
-     route 1, go2cs-gen ImplementGenerator's pointer adapter (ImplementGenerator.cs:1195 (`ValueMethodRecvCall`), and
-     :1307 (`ValueMethodRecvCall`) for a struct of another package, fold 2 after the reviewer's MUST-FIX 235126Z);
+     route 1, go2cs-gen ImplementGenerator's pointer adapter (ImplementGenerator.cs:1197 (`ValueMethodRecvCall`), and
+     :1309 (`ValueMethodRecvCall`) for a struct of another package, fold 2 after the reviewer's MUST-FIX 235126Z);
      route 2, InterfaceShellEmitter's typed shell; route 3, golib GoShellBinding.Invoke (the Native AOT tier); and
      golib error<T>. Measured with go1.26.12, 3 runs each: NilPointerValueReceiverCall's conversion and call in one
      closure prints the nil-pointer text under Go, so that arm prints only that the panic is a runtime.Error.
@@ -3139,106 +3266,34 @@ only calls the methods. Otherwise, give the function a type of your own package:
      The same day, P3's read of that seat (20261223T043450Z, points 4 and 5): the two interface arguments above, built on
      linux with P2's converter, and both ways round the second one compared with Go. -->
 
-## <a id="a-generic-struct-whose-constraint-has-an-unsafe-pointer-in-a-method-does-not-build"></a>A generic struct whose constraint has an `unsafe.Pointer` in a method does not build {#a-generic-struct-whose-constraint-has-an-unsafe-pointer-in-a-method-does-not-build}
+## <a id="an-interface-method-that-writes-an-unnamed-struct-out-does-not-build-in-every-package"></a>An interface method that writes an unnamed struct out can fail to build in another package {#an-interface-method-that-writes-an-unnamed-struct-out-does-not-build-in-every-package}
 
-**Symptom.** The build stops with CS0246 in `package_info.cs`, "The type or namespace name 'unsafe' could not be found".
-The Go program has a generic struct whose constraint is an interface with a method that takes or returns an
-`unsafe.Pointer`, also inside a slice, map or func type:
+**Symptom.** Package `lib` has an interface with a method that writes an unnamed struct out:
 
 ```go
-type Memory interface { View(p unsafe.Pointer) int32 }
-
-type Holder[T Memory] struct { v T }
+type Face interface{ Get() struct{ A int } }
 ```
 
-It happens in two cases:
+Two uses of it in another package do not build:
 
-- The generic struct is in a package that is not `main`, whatever its type argument is. go2cs 1.26.11.1 builds this one
-  where the type argument is a value type or the interface itself.
-- The type argument is a pointer (`Holder[*mapped]`). go2cs 1.26.11.1 refuses this one with GO2CS2005.
+- A type of that package that has the method is given to the interface: `func (x impl) Get() struct{ A int }` and
+  `var f lib.Face = impl{5}` (CS0029).
+- A generic struct of that package, `type Box[T lib.Face] struct{ V T }`, with a pointer as its type argument,
+  `Box[*lib.P]` (CS1056, "Unexpected character '«'", in `package_info.cs`). go2cs 1.26.11.1 refuses this one with GO2CS2005.
 
-A generic function with such a constraint builds.
+A type of `lib` itself builds in the interface, in a generic function and, by value, in `Box`.
 
-**Cause.** go2cs writes a declaration for the constraint into `package_info.cs`, and names the pointer there by the
-short name `unsafe` that only the converted source files define.
+**Cause.** Each package gives an unnamed struct a C# type of its own, and the two packages do not use the same one here.
 
-**Workaround.** Give the pointer a name of its own in the package of the interface, and use that in the methods:
-
-```go
-type Ptr unsafe.Pointer
-
-type Memory interface { View(p Ptr) int32 }
-```
-
-The types that have the method change with it, and a caller writes `h.v.View(Ptr(p))`. Where the interface is not yours to
-change, take the constraint off the struct, `type Holder[T any] struct { v T }`, and ask for the interface where the method
-is called: `any(h.v).(Memory).View(p)`.
-<!-- 2026-12-25 (P6, claude/p6-ki-witness-unsafe-pointer; COORD 20261225T070608Z; the cure is J289, on
-     claude/p6-witness-unsafe-pointer). Run on linux/amd64 beside go1.26.12 with packages 1.26.11.1 and
-     1.26.12.1-ci.51720193366: the struct in a library with the interface in its own or in another package, and in main;
-     a value type, the interface and a pointer as the type argument; the pointer alone, in a slice, map and func
-     type and as a result; generic functions. Both workarounds run with a pointer and the interface as arguments and equal
-     Go. The declaration is the shape witness (shapeWitnessDeclType,
-     src/go2cs/shapeWitness.go). Found by the look at J283, which had the same fault for func and map types. -->
-
-## <a id="a-generic-struct-whose-constraint-names-an-alias-of-an-unnamed-type-of-a-package-it-does-not-import-does-not-build"></a>A generic struct whose constraint names an alias of an unnamed type, from a package it does not import, does not build {#a-generic-struct-whose-constraint-names-an-alias-of-an-unnamed-type-of-a-package-it-does-not-import-does-not-build}
-
-**Symptom.** The build stops with CS1056 in `package_info.cs`, "Unexpected character '«'". The Go program has three
-packages. One declares an alias of an unnamed struct. The second has an interface with a method that takes or returns
-that alias. The third has a generic struct with that interface as its constraint, and does not import the first:
-
-```go
-// package c
-type Un = struct{ A int }
-
-// package a, which imports c
-type Face interface{ Get() c.Un }
-
-// package b, which imports a and not c
-type Box[T a.Face] struct{ V T }
-
-func (x Box[T]) Run() int { return x.V.Get().A }
-```
-
-It does not matter whether the type argument is a value type (`b.Box[impl]`) or a pointer. go2cs 1.26.11.1 builds this
-program with a value type, and refuses a pointer with GO2CS2005. The same happens where the alias is inside a slice,
-map, pointer or func type (`All() []c.Un`, `Each(f func(c.Un) bool) int`), and where it is an alias of an unnamed
-interface with a method (`type In = interface{ M() int }`). go2cs 1.26.11.1 builds those with a value type too.
-
-These build: the alias declared in the package of the interface, the generic struct in a package that imports the
-package of the alias, and a generic function with such a constraint.
-
-The build stops in the same way where the method writes the unnamed struct out, `Get() struct{ A int }`, and the generic
-struct is in another package than the interface. go2cs 1.26.11.1 does not build that program either (CS0029).
-
-**Cause.** go2cs writes a declaration for the constraint into `package_info.cs` of the package of the generic struct. It
-writes an alias of a package that is not imported there as the type the alias stands for, and that declaration has no C#
-name for an unnamed struct or interface.
-
-**Workaround.** Import the package of the alias in the package of the generic struct. A blank import is enough:
-
-```go
-// package b
-import _ "example.com/app/c"
-```
-
-Or declare the struct as a type of its own in place of the alias, `type Un struct{ A int }`. It is then another type
-than the unnamed struct, and a value of it is converted where the unnamed struct is wanted: `struct{ A int }(u)`. Do the
-same for the method that writes the unnamed struct out. Or take the constraint off the generic struct,
-`type Box[T any] struct{ V T }`, and ask for the interface where the method is called: `any(x.V).(a.Face).Get()`.
-<!-- 2026-12-25 (P3, claude/p3-ki-j291; COORD 20261225T081351Z; the cure is J291, January, with J289 and J290: a
-     witness that cannot be spelled is not declared, and the site goes the way of 1.26.11.1). Run on linux/amd64,
-     Release, three runs each beside go1.26.12, with the converter of ffbaf0ab3b and packages
-     1.26.12.1-ci.51720193366, and with the converter and packages of 1.26.11.1: the alias as a result, inside a func
-     type, a slice and a map to a pointer;
-     an alias of an unnamed interface; a value type and a pointer as the type argument; the alias in the package of the
-     interface; the generic struct in a package that imports the alias's package, and in main; a generic function; the
-     struct written out. The blank import run with a value type, a pointer and the interface as arguments, and for the
-     slice, map and interface forms with a value type; the defined type with all three, also for the struct written
-     out; the constraint taken off with a value type and a pointer. All equal Go. The declaration is the
-     shape witness (shapeWitnessDeclType, src/go2cs/shapeWitness.go); the alias is written out by
-     isUnpublishedForeignAlias (src/go2cs/typeNameResolution.go), new with the cure of J283. Found by the look at
-     J283. -->
+**Workaround.** In the package of the interface, give the struct a name with an alias, and use that in the method and in the
+types that have it: `type Un = struct{ A int }`, `Get() Un`, and `func (x impl) Get() lib.Un` in the other package. It
+stays the same type for Go, so callers do not change.
+<!-- 2026-12-25 (P6, with the cure of J289 and J291, whose two entries this one replaces: an `unsafe.Pointer` and an alias
+     of an unnamed type in a constraint of a generic struct build now, row WitnessFuncMapTypes). What is left of J291's entry
+     is this form, which 1.26.11.1 does not build either. Run on linux/amd64 beside go1.26.12 with the cure and with the
+     converter and packages of 1.26.11.1: the type in main and in lib; the interface, a generic function and a generic struct;
+     a value and a pointer. The workaround run with a value and a pointer in the interface and in the generic struct; with
+     1.26.11.1 with a value, because it refuses the pointer. -->
 
 ## <a id="constraints-that-mix-methods-with-types-can-fail-to-build"></a>Constraints that mix methods with types can fail to build {#constraints-that-mix-methods-with-types-can-fail-to-build}
 
@@ -3520,42 +3575,65 @@ constrain the function with it, or move one of the two functions to a package of
      CS0535 x4 with both carriers in one test package. The recursive conversion reproduces it with the carriers in a
      main package: package_info.cs declares apiꓸObjectΔshape once, with a/api's method alone. -->
 
-## <a id="two-packages-of-one-name-one-under-another-name-can-fail-to-build"></a>Two packages of one name used by one package, one of them under another name, can fail to build {#two-packages-of-one-name-one-under-another-name-can-fail-to-build}
+## <a id="two-packages-of-one-name-one-under-another-name-can-fail-to-build"></a>Two packages of one name used by one package, one of them under another name or by a dot import, can fail to build {#two-packages-of-one-name-one-under-another-name-can-fail-to-build}
 
-**Symptom.** The build stops with CS0426, "The type name 'Handler' does not exist in the type 'stats_package'", in
-`package_info.cs` and in a generated file. Go builds the program, and so does go2cs 1.26.11.1. One package of the
-program uses two packages of one name, `one/stats` and `two/stats`, in three files:
+**Symptom.** The build stops with CS0030, "Cannot convert type 'go.app.one.stats_package.Rec' to
+'go.app.lib_package.LR'", or with CS1503 in `package_info.cs`. Go builds the program, and so does go2cs 1.26.11.1.
+One package of the program uses two packages of one name, `one/stats` and `two/stats`. Two forms are known. The
+first has three files:
 
 ```go
 // a.go
-import "example.com/app/one/stats"
+import two "example.com/app/two/stats"
 
-type Tagger struct{ h stats.Handler }
+type A2 = two.Fixed
 
-func (t Tagger) With(h stats.Handler) (stats.Handler, bool) { return h, t.h == nil }
+// b.go, which imports neither; mk.NewRec returns a Rec of one/stats
+type LR struct{ N int }
 
-// b.go, which imports neither; mk.NewFixed returns a Fixed of two/stats
-type local int
+func B() int { return LR(mk.NewRec()).N }
 
-func C() int { return int(local(mk.NewFixed())) }
+// c.go, which imports neither
+type TT struct{}
 
-// c.go
-import st2 "example.com/app/two/stats"
-
-func D() int { return st2.Fixed(3).Count() }
+func (TT) Use(x A2) (A2, error) { return x + 1, nil }
 ```
 
-It takes all three: a method whose signature names a type of the first package, a file that converts a value of the
-second package's type and does not import that package, and a file that imports the second package under another
-name. Without `b.go`, or without `c.go`, the program builds.
+It takes all three: an alias of a type of the second package, which is imported under another name; a method whose
+signature names that alias, in a file that does not import the second package; and a file that converts a struct of
+the first package and does not import that package. Without `c.go`, or with `Use` as a plain function, the program
+builds. The second form has two files, and a dot import:
 
-**Cause.** go2cs writes one `package_info.cs` for a package. It holds a line for the conversion in `b.go` and, from
-go2cs 1.26.12.1, a line with the signature of `With`. Each names its type through the package's name, `stats`, and the
-file gives that name to one package only, here the second. Where two files import the two packages under one name,
-go2cs writes both types with their full names.
+```go
+// a.go
+import . "example.com/app/two/stats"
 
-**Workaround.** Import the second package under its own name in `c.go`, `import "example.com/app/two/stats"`. Or
-import the first package under another name in `a.go`, `import one "example.com/app/one/stats"`.
+type S struct{ n int }
+
+func (s *S) Take(r Rec) Rec { r.N += s.n; return r }
+
+// b.go
+import "example.com/app/one/stats"
+
+type P struct{}
+
+func (P) Pick(r stats.Rec) stats.Fixed { return stats.Fixed(r.N) }
+```
+
+It takes both methods: with `Take` or with `Pick` as a plain function the program builds.
+
+**Cause.** go2cs writes one `package_info.cs` for a package. It holds a line for the conversion in `b.go` of the
+first form and, from go2cs 1.26.12.1, a line with the signature of each method. Each names its types through the
+package's name, `stats`, and the file gives that name to one package only. Where two files import the two packages
+under one name, or one file imports one of them under another name while a second file imports the other by its
+name, go2cs writes both types with their full names. In the first form here no file gives the name `stats` to either
+package, and in the second the dot import gives the second package no name at all, so go2cs does not see that
+`stats` stands for two packages.
+
+**Workaround.** For the first form, import the first package in `b.go`, `import "example.com/app/one/stats"`, and
+name its type there, `var r stats.Rec = mk.NewRec()`; or write the conversion field by field, `LR{N: mk.NewRec().N}`.
+For the second form, import the first package under another name in `b.go`, `import one "example.com/app/one/stats"`;
+or import the second package by its name in `a.go` in place of the dot import.
 <!-- 2026-12-25 (P3, claude/p3-ki-j300; COORD 20261225T102905Z; the cure is J300, January). Found by the short look at
      the final packages, cut from a larger program of mine. Run on linux/amd64, Release, three runs each beside
      go1.26.12, with the converters of 90b6bccf64 and of 79df89493f and packages 1.26.12.1-ci.51720193366, and with the
@@ -3566,6 +3644,21 @@ import the first package under another name in `a.go`, `import one "example.com/
      has `using stats = go.<module>.two.stats_package;` twice and writes `stats.Handler` in the forwarder; with the
      first workaround it writes `global::go.<module>.one.stats_package.Handler`. The three files were in a package
      other than main; main was not run. -->
+<!-- 2026-12-25 (P3, claude/p3-j300; COORD 20261225T173023Z, the January round; base 094c687c2f). The three-file
+     program this entry first described (the comment above) builds with this commit and is in the row
+     SameNamedPackageAliases, package tags. The entry now describes the two forms the cure does not reach. Run on
+     linux/amd64, Release, three runs each beside go1.26.12, with the converter of 094c687c2f and of this commit and
+     packages 1.26.12.1-ci.51720193366 (go2cs-gen of 3338b2b12b), and with the converter and packages of 1.26.11.1.
+     First form: CS0030 x1 in b.cs at 094c687c2f and with this commit, the emission identical; 1.26.11.1 prints Go's.
+     package_info.cs has `using stats = go.<module>.two.stats_package;`, the alias record of A2, the record
+     `GoImplicitConv<stats.Rec, LR>` and the forwarder of Use; 1.26.11.1 wrote `using stats = ...one.stats_package`.
+     The same without c.go, and with Use as a plain function: Go's on all three arms. Second form: CS1503 in
+     lib/package_info.cs (the forwarder of Take says `stats.Rec`; the file gives stats to one/stats) and CS1929 in
+     a.cs, the same at both; 1.26.11.1 prints Go's. With Take as a plain function, and with Pick as one: Go's on all
+     three arms. Two more shapes of this family fail in 1.26.11.1 too and are not this entry: two same-named packages
+     that no file of the package imports, reached from two files; a dot import of one where the name is given to the
+     two by other files. The four workarounds print Go's with this commit. The files were in a package other than
+     main; main was not run. Pinned by TestKnownIssueSameNamedPackagesNamedByNoImportStayUnrootedPinned. -->
 
 ## <a id="a-package-whose-folder-name-ends-in-test-is-left-out-of-a-modules-conversion"></a>A package whose folder name ends in `_test` is left out of a module's conversion {#a-package-whose-folder-name-ends-in-test-is-left-out-of-a-modules-conversion}
 
@@ -3670,42 +3763,6 @@ and `array<byte>`.
 `var t T; for i := range a { t[i] = a[i] }`. Both build and give Go's values.
 <!-- 2026-12-24, C1, COORD's order of 12:46Z. Measured at 4fa527aad2 (CS1503, CS0030) and with the published 1.26.11.1
      (CS1955, CS0030), linux-x64; the workaround beside go run on go1.26.12, for a named and an unnamed array. -->
-
-## <a id="a-variable-of-an-array-alias-that-is-addressed-or-used-in-a-function-literal-has-length-0"></a>A variable of an array alias that is addressed, or used in a function literal, has length 0 {#a-variable-of-an-array-alias-that-is-addressed-or-used-in-a-function-literal-has-length-0}
-
-**Symptom.** With an alias of an array type (`type vec = [4]int`, with the `=`), a local `var v vec` has no elements when
-the function takes its address (`&v`, `&v[i]`) or uses it in a function literal. **Nothing reports it**: `v` prints as `[]`,
-compares unequal to `vec{}`, a `range` over it runs no pass, `copy(v[:], b)` copies nothing, and `v = vec{1, 2, 3, 4}` inside
-the literal is lost. Reading or writing an element panics with `index out of range [1] with length 0`.
-
-```go
-type vec = [4]int
-
-func set(p *vec) { p[1] = 5 }
-
-func main() {
-	var v vec
-	set(&v) // panics; in Go, v is [0 5 0 0]
-}
-```
-
-A named result `(v vec)` whose address is taken has it too, and so has an alias of another package or an alias of such an
-alias. go2cs 1.26.11.1 does the same.
-
-These are right: a package variable, a struct's field, an element, `new(vec)`, a parameter, a local that is neither addressed
-nor used in a function literal, and a defined type (`type vec [4]int`, without the `=`).
-
-**Cause.** A variable that is addressed or captured lives in a box. The converter gives the box's array its length only when
-the type is written out as `[4]int`; under the alias's name it makes an empty one.
-
-**Workaround.** Give the variable its value: `v := vec{}`, or write the type out: `var v [4]int`. For a named result, begin the
-function with `v = vec{}`.
-<!-- 2026-12-25 (H, January J277): met in zeebo/blake3 v0.2.4 (`type chainVector = [64]uint32`), which caddy uses. Four programs
-     of 22, 21, 5 and 3 shapes beside go run on go1.26.12, windows/amd64, Release, packages of 1e78772c53 and (all but the second)
-     of 1.26.11.1: the shapes above, equal in both. Place: heapTypeDecl, src/go2cs/escapeAnalysisOperations.go, whose array
-     form asks for a type name that begins with "[". COORD, the same day: of some 15,000 cached packages of public modules blake3
-     alone has such a variable; pebble v2, wazero, gnark-crypto and circl have results of an array alias that they slice or hand on,
-     and those shapes equal go run. -->
 
 ## <a id="slices-grow-on-a-nil-slice-of-an-unnamed-array-type-gives-elements-of-length-0"></a>`slices.Grow` on a nil slice of an unnamed array type gives elements of length 0 {#slices-grow-on-a-nil-slice-of-an-unnamed-array-type-gives-elements-of-length-0}
 
@@ -4043,6 +4100,96 @@ to `any` itself rather than through a type parameter. To send a nil slice of arr
      prints `[4]int`, and a live P2(&a) and a nil P answer 4. Census 0: no std package or test file and no atlas module
      declares a defined type over a named pointer-to-array, so it is disclosed rather than cured. Pin:
      TestDefinedTypeOverNamedPointerToArrayCarriesNoDims (a planted stamp in visitIdent turns it red). -->
+
+## <a id="two-reflecttype-values-of-one-go-type-differ-where-one-does-not-know-an-arrays-length"></a>Two `reflect.Type` values of one Go type differ where one does not know an array's length {#two-reflecttype-values-of-one-go-type-differ-where-one-does-not-know-an-arrays-length}
+
+**Symptom.** `reflect.TypeOf(v) == want` is false, `AssignableTo` is false, and a `map[reflect.Type]…` has no entry, with no
+error, where `v` is one of these:
+
+- a nil pointer, map or channel with an unnamed array in its type (`*[3]string`) that `reflect` read out of a slice or a map;
+  a pointer or a channel also out of a struct field;
+- any nil value with such a type, a slice `[][3]int` too, that a generic function of your own turned into an `any`;
+- an array of pointers to unnamed arrays whose first element is nil.
+
+```go
+type Row struct{ Name *[3]string }
+
+v := reflect.ValueOf(Row{}).Field(0).Interface()
+fmt.Println(reflect.TypeOf(v), reflect.TypeOf(v) == reflect.TypeFor[*[3]string]())
+// Go: *[3]string true    go2cs: *[?]string false
+
+a, b := [2]*[3]string{}, [2]*[3]string{new([3]string)}
+fmt.Println(reflect.TypeOf(a) == reflect.TypeOf(b)) // Go: true    go2cs: false
+```
+
+go2cs 1.26.11.1 answered true here: it knew the length in neither type, and so it also answered true for `*[3]string` and
+`*[4]string`.
+
+**`reflect.DeepEqual` is right for two of these values of one type**: a length that one side does not know is no difference. So
+it is also true where the two types differ in that length only, `*[3]string` and `*[4]string`, and both values are nil or
+empty: a pointer, a slice, a map, a channel, or a slice of nil pointers. Go says false, and so did go2cs 1.26.11.1 for part of
+them. Where the lengths are known, and for arrays with elements, it compares them as Go does.
+
+**Cause.** As in the entry above, a C# type does not say an array's length. A type takes it from a live array or from the
+place in the program that made it, and these values have neither. The type prints with a `?` for the length.
+
+**Workaround.** Ask for the declared type and not for the type of the value: `reflect.ValueOf(r).Field(0).Type()` in place of
+`reflect.TypeOf(v)`, and `reflect.TypeFor[[2]*[3]string]()` for the array. A type assertion or a type switch, `v.(*[3]string)`,
+accepts the value too, but it also accepts it as a `*[4]string`. A slice that is not nil, `[][3]int{}`, has its type everywhere.
+<!-- 2026-12-25, P6 (J335). Found with random programs: 40 and 60 ways to make a value of a random type, compared with ==, as
+     map[any] keys, by DeepEqual, type switch, assertion and TypeOf, beside go run on go1.26.12 and the published 1.26.11.1,
+     linux-x64. DeepEqual was false too until the same change (sameType in src/core/reflect/deepequal_impl.cs); guard: the
+     behavioral row DeepEqual, lengths.go. Its price, from the A reviewer's 50 lines: 22 pairs of one type repaired, and the
+     same 22 with another length true as well; 1.26.11.1 answered false for both in 13 of them and true for both in 7.
+     The symptoms and each workaround were run there and with 1.26.11.1. For the array,
+     the length comes from the first element alone: ArrayDimsOfValue, src/core/golib/GoReflect.TypeLayout.cs. -->
+
+## <a id="an-empty-map-made-under-an-alias-or-a-longer-type-written-in-typefor-is-not-the-type-the-other-side-answers"></a>An empty map made under an alias, or a longer type written in `TypeFor`, is not the type the other side answers {#an-empty-map-made-under-an-alias-or-a-longer-type-written-in-typefor-is-not-the-type-the-other-side-answers}
+
+**Symptom.** `reflect.TypeOf(v) == reflect.TypeFor[T]()` is false for a `v` of type `T`, `AssignableTo` is false, and a
+`map[reflect.Type]…` has no entry, with no error, where one of the two does not know an array's length:
+
+- `v` is an empty map that a literal or a `make` made under the name of an alias, with an unnamed array as its key or its element:
+  `Set{}` and `make(Set)` for `type Set = map[[16]byte]bool`, and `Sizes{}` for `type Sizes = map[string][2]int`;
+- `T` is a map written out with one more length inside than its first key or its first element: another map with an array key
+  (`map[[3]int]map[[2]byte]string`, `map[string][5]map[[8]byte]int`) or a defined array type (`map[[3]int]quad` and
+  `map[string][2]quad` for `type quad [4]int32`);
+- `T` is a slice or a channel of a map with an array key: `[]map[[2]int]string`, `chan map[[2]int]string`;
+- `T` is an array of a defined array type, or of a map with an array key: `[2]quad`, `[2]map[[2]int]string`, and a pointer to one.
+
+```go
+type Set = map[[16]byte]bool
+
+names := map[reflect.Type]string{reflect.TypeFor[Set](): "a set"}
+fmt.Println(reflect.TypeOf(Set{}) == reflect.TypeFor[Set](), names[reflect.TypeOf(Set{})])
+// Go: true a set    go2cs: false
+
+t := reflect.TypeFor[[]map[[2]int]string]()
+fmt.Println(t, t == reflect.TypeOf([]map[[2]int]string{}))
+// Go: []map[[2]int]string true    go2cs: []map[[?]int]string false
+```
+
+The side that does not know the length prints a `?` for it, and panics where the length is read: `reflect.TypeOf(Set{}).Key().Len()`,
+`t.Elem().Key().Len()`, and `AssignableTo` with `reflect.TypeFor[[2]quad]()`. A map that has an entry is right, and so is a nil one
+of an alias. `reflect.DeepEqual` is not affected.
+
+go2cs 1.26.11.1 answered true for all but the arrays: it knew the length on neither side, printed `map[[]uint8]bool`, and gave 0 for
+it. For the arrays it answered as go2cs does now.
+
+**Cause.** As in the two entries above, a C# type does not say an array's length, so the place in the program that names the type
+records it. An alias's name at a literal or a `make` records none. `TypeFor` leaves a type out where it has no place for one
+of the lengths, and a value of the type records those it can.
+
+**Workaround.** Give the map a type of its own in place of the alias, or in place of the map inside: `type Set map[[16]byte]bool`,
+`type M map[[2]int]string` with `[]M`, `chan M`, `[2]M` and `map[[3]int]M`. Where the alias has to stay, write the type out where the
+empty map is made, `map[[16]byte]bool{}`. In place of `TypeFor`, ask an empty value for its type, `reflect.TypeOf([2]quad{})` or
+`reflect.TypeOf(map[[3]int]quad{})`: it is the type of every other value made so.
+<!-- 2026-12-25, P5 (J343, J344 and two notes of J348), COORD 20261225T224655Z: page now, cure in January (branch
+     claude/p5-day-alias-map-lengths). J343: withMapDims in src/go2cs/convSliceExpr.go took the record from `new map<` alone, and an
+     alias writes `new Set(`. The other three: typeForCarriesArrayDims in src/go2cs/typeForArrayDims.go. The cure was held back
+     because it makes `reflect.TypeOf(v) == reflect.TypeFor[T]()` false inside a generic function that gets an alias's empty map,
+     true today since neither side knows the length. Each line here, with the workarounds, was run beside go run on go1.26.12 and
+     beside the published 1.26.11.1, linux-x64: 41 pairs of a value and a TypeFor, 199 lines. -->
 
 ## <a id="a-same-type-array-view-of-a-struct-field-has-three-limits"></a>A same-type array view of a struct field has two limits {#a-same-type-array-view-of-a-struct-field-has-three-limits}
 
@@ -4659,6 +4806,28 @@ f := Wrap(func(n string) (Backend, error) {
      has a form for func() (B, error) and for func(A) (B, error), and writes A as declared; every other func gets the
      two-argument builtin.widen, which fits func() B. The programs: branch claude/r-probe-programs. -->
 
+## <a id="the-printed-type-of-an-anonymous-struct-can-leave-out-a-field-name"></a>The printed type of an anonymous struct can leave out a field name {#the-printed-type-of-an-anonymous-struct-can-leave-out-a-field-name}
+
+An anonymous struct has an ordinary field whose name is the name of its type. The struct's type prints without the field's
+name, as if the field were embedded:
+
+```go
+type Inner struct{ B int }
+
+v := struct{ Inner Inner }{Inner{2}}
+fmt.Printf("%T\n", v) // Go: struct { Inner main.Inner }; go2cs: struct { main.Inner }
+```
+
+The same happens with a pointer, `Inner *Inner`, and with a field of any named type, an interface among them. It is the text
+only: `%T`, `%#v`, the `String` method of the `reflect.Type`, and a panic's message that names the type. The field's `Name`
+and `Anonymous`, the JSON of the value, type assertions and comparisons are as in Go, and so is a struct type with a name.
+
+**Workaround.** Declare the struct type under a name of its own, or give the field another name.
+<!-- 2026-12-25 (R, COORD 20261225T160101Z and 161341Z; the cure is row J310, January). P1's find (154858Z). Six forms of an
+     anonymous struct compared with go run on windows/amd64, the packages of run 51720193366 with the generator of row 545, and
+     1.26.11.1: the same six texts are wrong in both; Name, Anonymous, Type, json.Marshal, json.Unmarshal and %+v are as in Go.
+     1.26.11.1 also took struct{ Inner Inner } for struct{ Inner } in a type assertion; that is right now. -->
+
 ## <a id="a-generic-function-with-the-constraint-error-does-not-take-a-pointer"></a>A generic function with the constraint `error` does not take a pointer {#a-generic-function-with-the-constraint-error-does-not-take-a-pointer}
 
 **Symptom.** A generic function whose constraint is the built-in `error`, `func show[T error](e T) string`, fails to
@@ -5060,19 +5229,21 @@ build (`GO2CS1003`, `unknown field Δnil`). Write the element's type: `list[rec]
 <!-- 2026-12-23 (C4, truth pass): a local `iota`, variable or constant, builds and is right in the seven forms tried, Go's
      test/const8.go among them. Measured on linux/amd64 beside go run at 1.26.12. -->
 
-## <a id="a-field-named-nil-in-a-literal-with-its-type-left-out-inside-a-generic-slice-or-map-does-not-build"></a>A field named `nil`, in a literal with its type left out inside a generic slice or map type, does not build {#a-field-named-nil-in-a-literal-with-its-type-left-out-inside-a-generic-slice-or-map-does-not-build}
+## <a id="a-field-named-nil-in-a-literal-with-its-type-left-out-inside-a-generic-slice-or-map-does-not-build"></a>A field named `nil`, in a literal with its type left out inside another package's generic slice or map type, does not build {#a-field-named-nil-in-a-literal-with-its-type-left-out-inside-a-generic-slice-or-map-does-not-build}
 
 **Symptom.** The build stops with CS1739, "The best overload for 'rec' does not have a parameter named 'Δnil'". Go
 builds the program, and so does go2cs 1.26.11.1:
 
 ```go
-type rec struct{ nil int }
+// package lib
+type List[T any] []T
 
-type list[T any] []T
+// package main
+type rec struct{ nil int }
 
 func main() {
 	nil := 3
-	a := list[rec]{
+	a := lib.List[rec]{
 		{nil: nil},
 	}
 	fmt.Println(a[0].nil)
@@ -5080,16 +5251,18 @@ func main() {
 ```
 
 It takes all of these: a struct field named `nil`, a variable named `nil` where the literal stands, a slice or map
-type with a type parameter (`list[rec]`, `list[*rec]`, `dict[string, rec]` over
-`type dict[K comparable, V any] map[K]V`), and an element whose type is left out. These build: the same element in
-a `[]rec` or a `map[string]rec`, the element `{nil: 3}` with no variable of that name, and fields named `len`, `size`
-or `new` beside variables of those names.
+type with a type parameter that another package declares (`lib.List[rec]`, `lib.Dict[string, rec]` over
+`type Dict[K comparable, V any] map[K]V`), and an element whose type is left out. These build: the same element in
+a generic type that the package itself declares (`list[rec]`, `list[*rec]`, `dict[string, rec]`), in a `[]rec` or a
+`map[string]rec`, the element `{nil: 3}` with no variable of that name, and fields named `len`, `size` or `new`
+beside variables of those names.
 
-**Cause.** A variable named `nil` has another name in C#, `Δnil`. In such an element go2cs writes the field's name
-as it writes the variable's: `new(Δnil: Δnil)`.
+**Cause.** A variable named `nil` has another name in C#, `Δnil`. go2cs gives it that name before it has read the
+other package, so it cannot see that the element is a struct, and writes the field's name as it writes the
+variable's: `new(Δnil: Δnil)`.
 
-**Workaround.** Write the element's type: `list[rec]{rec{nil: nil}}`, `list[*rec]{&rec{nil: nil}}`,
-`dict[string, rec]{"k": rec{nil: nil}}`. Or give the variable another name.
+**Workaround.** Write the element's type: `lib.List[rec]{rec{nil: nil}}`,
+`lib.Dict[string, rec]{"k": rec{nil: nil}}`. Or give the variable another name.
 <!-- 2026-12-25 (P3, claude/p3-ki-j300; COORD 20261225T102905Z; the cure is J301, January). Found by the short look at
      the final packages, cut from a larger program of mine. Run on linux/amd64, Release, three runs each beside
      go1.26.12, with the converters of 90b6bccf64 and of 79df89493f and packages 1.26.12.1-ci.51720193366, and with the
@@ -5097,6 +5270,15 @@ as it writes the variable's: `new(Δnil: Δnil)`.
      (CS1739; 1.26.11.1 prints Go's); the map and the pointer element (CS1739 x2; 1.26.11.1 prints Go's); the plain
      slice, map and slice of pointers, the literal with no variable named nil, and the fields named len, size and
      new, which print Go's; both workarounds for the three generic forms, which print Go's on the final packages. -->
+<!-- 2026-12-25 (P3, claude/p3-j301, COORD 20261225T173023Z: the cure of J301 for the package's own generic types). Until
+     this commit the entry named every generic slice or map type; the same element in `list[rec]`, `list[*rec]` and
+     `dict[string, rec]` of the package failed the same way at 094c687c2f and builds now (PredeclaredNameShadows,
+     genericKeys). Left is another package's generic type. Run on linux/amd64, Release, three runs each beside
+     go1.26.12, packages 1.26.12.1-ci.51720193366: the program above with the map form beside it, CS1739 x2 with the
+     converter of 094c687c2f and with this commit's, and the conversion says GO2CS1003, "unknown field Δnil in struct
+     literal of type rec", and goes on; converter and packages of 1.26.11.1 print Go's. Both workarounds, and the
+     element in a function whose variable has another name, print Go's on the three. Pinned by
+     TestKnownIssueForeignGenericElidedNilKeyIsRenamedPinned, which a cure turns red. -->
 
 ## <a id="alias-anonymous-struct-type-argument"></a>An alias of a generic type instantiated with an anonymous struct is refused {#alias-anonymous-struct-type-argument}
 
@@ -5291,44 +5473,39 @@ slice (`[]map[[2]int]bool{}`), which carry the lengths, or name the type (`type 
 
 ## <a id="reflect-pointerto-of-a-type-that-holds-a-map-with-an-array-key-is-not-the-type-of-its-pointer"></a>`reflect.PointerTo` of a type that holds a map with an array key is not the type of its pointer {#reflect-pointerto-of-a-type-that-holds-a-map-with-an-array-key-is-not-the-type-of-its-pointer}
 
-**Symptom.** For a defined type that is, or whose elements reach, a map with an unnamed array key
-(`type Sum map[[2]int]string`, `type Sums []map[[2]int]string`), a pointer, slice or channel type that `reflect` builds
-is not equal to the same type taken from a value, with no error:
+**Symptom.** For an unnamed map type with an array key, a slice of one, or a generic defined type that gets its array from a type
+argument (`type Table[K comparable] map[K]string` as `Table[[2]int]`), a pointer, slice or channel type that `reflect` builds is
+often not equal to the same type taken from a value, with no error:
 
 ```go
-t := reflect.TypeOf(Sums{})
-reflect.PointerTo(t) == reflect.TypeOf((*Sums)(nil))  // false, true in Go
-reflect.New(t).Type() == reflect.TypeOf(&Sums{})      // false, true in Go
-reflect.SliceOf(t) == reflect.TypeOf([]Sums{})        // false, true in Go
+t := reflect.TypeOf([]map[[2]int]string{})
+reflect.PointerTo(t) == reflect.TypeOf((*[]map[[2]int]string)(nil))  // false, true in Go
 ```
 
-`reflect.ChanOf` answers in the same way. So a `map[reflect.Type]` registry filled with `reflect.TypeOf((*Sums)(nil))` finds
-nothing when it is asked for `reflect.PointerTo(t)` or `reflect.New(t).Type()`. The values are right: assigning them, a type
-assertion to `*Sums`, `Elem()`, `AssignableTo` and `encoding/gob`'s own registry work as in Go. A struct with such a field is not
-concerned, and neither is a map whose key is a named array. go2cs 1.26.11.1 answered as Go does for `Sums` and for a nil or empty
-`Sum`; for a `Sum` with an entry it missed most of these comparisons and some that are right now, such as
-`reflect.TypeOf((*Sum)(nil)).Elem() == reflect.TypeOf(m)`.
+So a `map[reflect.Type]` registry filled with the type of a typed nil pointer can find nothing when it is asked for
+`reflect.PointerTo(t)` or `reflect.New(t).Type()`, most often when the value reached `reflect` through a type parameter. The values
+are right: assigning them and `encoding/gob`'s own registry work as in Go. A struct with such a field is not concerned, and neither
+is a map whose key is a named array.
 
-The unnamed types `map[[2]int]string` and `[]map[[2]int]string` miss some of these comparisons too, most of them when the value
-reached `reflect` through a type parameter.
-
-A defined channel type with a direction misses the same four comparisons, in go2cs 1.26.11.1 too: with `type Done <-chan struct{}`,
-`reflect.PointerTo(reflect.TypeOf(Done(nil))) == reflect.TypeOf((*Done)(nil))` is false.
+A defined type that is not generic answers as in Go (`type Sum map[[2]int]string`, `type Sums []map[[2]int]string`), and so does a
+defined channel type with a direction (`type Done <-chan struct{}`). go2cs 1.26.11.1 missed these comparisons for `Done`, and most of
+them for a `Sum` with an entry.
 
 **Cause.** C# spells every Go `[N]T` as one `array<T>`, so the key's length travels beside the type. The types `reflect` builds
-bring the key's length of `Sums` along, a typed nil or an address does not, and `reflect` takes the two for different types,
-although `Sums` itself states the length.
+bring it along, a typed nil or an address does not, and `reflect` takes the two for different types. A defined type that is not
+generic states the length itself, and `reflect` uses that one.
 
 **Workaround.** Name the key type: with `type Pair [2]int`, `map[Pair]string` answers as in Go everywhere. Or compare and
-register the element types: `reflect.New(t).Type().Elem() == reflect.TypeOf(&v).Elem()` is right.
+register the element types: `reflect.New(t).Type().Elem() == reflect.TypeOf(&v).Elem()` is right for a defined type that is not generic.
 <!-- 2026-12-25 (P5), COORD 20261225T040925Z: page now, cure in January (J275, branch claude/p5-key-lengths-past-name: synthType
      cuts key lengths past a named element that states them, as GoReflect.OwnArrayDims cuts array lengths). Measured on
      linux/amd64 beside go run at 1.26.12, Release, with the packages of release-smoke run 51687992725 (1e78772c53) and with
      1.26.11.1: Sum, Sums and a defined channel miss PointerTo, New, SliceOf and ChanOf now; ArrayOf, MapOf, the struct, the named key,
      gob and the element comparison are right. COORD's program of 135 lines: 23 went from right to wrong, 16 from wrong to right.
-     The channel types: 2026-12-25 (P5), a program of 24 channel types, packages of run 51720193366 (90b6bccf64) and of 1.26.11.1:
-     PointerTo, New, SliceOf and ChanOf false in both for every defined type with a direction, Elem() and ArrayOf right. Cured on
-     the same January branch. -->
+     2026-12-25 (P5, J275): narrowed with the cure, GoReflect.OwnKeyDims in abi.synthType, row ReflectPointerToKeyedMap.
+     Measured at the cure beside go run at 1.26.12, linux/amd64, Release: Sum, Sums, a defined channel of one right in all
+     comparisons; Gen[T], Table[K] and the unnamed map and slice still miss them. The channel types: GoReflect.OwnChanDirs, row
+     ReflectPointerToKeyedMap (channels.go); a program of 24 types missed 18 of them with the packages of 1.26.12.1, none at the cure. -->
 
 ## <a id="reflection-refuses-the-length-of-a-func-types-array-result-without-a-func-value"></a>Reflection refuses the length of a func type's array result without a func value {#reflection-refuses-the-length-of-a-func-types-array-result-without-a-func-value}
 
@@ -6052,6 +6229,47 @@ Workaround: write the implicit form, `f := p.Set` or `p.Keep(v)`, or wrap the me
      rewrite. Measured at f1e5501526 (runs/dset/km): `p.nilcheck().Keep(v)` in a `this ref plain p` method, while
      `p.Keep(v)` takes the box. Pinned by the same test. -->
 
+## <a id="go-with-another-packages-pointer-method-on-a-field-or-an-embed-can-fail-to-build"></a>`go` with another package's pointer method, on a field or an embedded struct, can fail to build {#go-with-another-packages-pointer-method-on-a-field-or-an-embed-can-fail-to-build}
+
+**Symptom.** A `go` statement calls a pointer method of another package's struct, and the struct is a field of your own
+struct, or embedded in it by value. The conversion passes and the build stops with GO2CS0010, "lands on a goǃ call whose
+goroutine function cannot be read as returning a value or not here". go2cs 1.26.11.1 does the same:
+
+```go
+// package lib: type Pump struct{ N int }, with the method func (p *Pump) Stop() { p.N++ }
+
+type Station struct{ P lib.Pump }
+type Line struct{ lib.Pump }
+
+func run(s *Station, l *Line) {
+    go s.P.Stop() // GO2CS0010
+    go l.Stop()   // GO2CS0010
+}
+```
+
+It is the same for a local, a parameter or a package variable in place of the pointer, for a field of a field, for an
+element of an array field, with arguments, and for `p := &s.P; go p.Stop()`. It takes a method without a result that go2cs can
+prove does not recurse, as most short methods are. Not affected are a field that is a pointer (`P *lib.Pump`), an element of a
+slice, a variable of the type itself, a method that returns a value, a method of your own package, and `defer`.
+
+**Workaround.** Put the call in a function literal, and give it the arguments that must be read now:
+
+```go
+go func() { s.P.Stop() }()
+go func(n int) { s.P.StopAfter(n) }(n)
+```
+<!-- 2026-12-26 (P6, COORD 20261225T234514Z; the cure is J364, January). Built and run on linux/amd64, Release, beside go1.26.12,
+     with the converter of 8ac818ac80 and with 1.26.11.1, 35 spellings, the same lines red in both. Red:
+     h.P.Stop() for h a pointer, a pointer receiver, a local, a parameter and a package variable; StopN(5); h.O.In.Stop();
+     h.I.P.Stop() with I an unnamed struct; h.A[i].Stop(); an embed by value, h.Stop() and h.Pump.Stop(); (*lib.Pump).Stop(&h.P);
+     p := &h.P; go p.Stop(). Right: the literal in all of them, `var p *lib.Pump = &h.P; go p.Stop()`, `f := h.P.Stop; go f()`
+     (CS1503 with 1.26.11.1), a method that go2cs does not prove (one that prints), Halt() bool. Cause:
+     BoundedGoroutineInterceptorGenerator reads the method group `h.ᏑP.Stop` in a compilation without the field's box property,
+     which a sibling generator adds, and then looks for methods of that name in scope (MethodsNamedReturnValue). There are none
+     when the type is another package's. So a method of the calling package with the same name and no result hides the fault,
+     and one with a result changes the message ("0 unmarked rungs could bind"). The converter knows whether the method has a
+     result; the record could carry it. -->
+
 ## <a id="address-of-a-field-behind-an-embedded-pointer-in-an-array-element"></a>The address of a field behind an embedded pointer, in an element of a local array, does not build {#address-of-a-field-behind-an-embedded-pointer-in-an-array-element}
 
 **Symptom.** For `type Base struct{ n int }`, `type Mid struct{ *Base }`, `type Item struct{ mid Mid }` and a local variable
@@ -6190,8 +6408,8 @@ After `a.Add(1)` and `b := a`, a call of `b.Done()` ends `a.Wait()`, with no err
 `a.Wait()` keeps waiting. The same holds when a struct with a `WaitGroup` in it is copied. Go's documentation says that
 a `WaitGroup` must not be copied after its first use, and `go vet` reports such a copy.
 
-Two comparisons also differ. `==` on two used `WaitGroup`s, or on two structs that hold one, is false where Go compares
-the counts, also when both counts are zero. `reflect.DeepEqual` is true for two whose counts differ.
+A comparison also differs. `==` on two used `WaitGroup`s, or on two structs that hold one, is false where Go compares
+the counts, also when both counts are zero.
 
 **Workaround.** Do not copy a `WaitGroup` that has been used: pass a pointer to it. Compare the fields you mean.
 <!-- 2026-12-23 (C5), linux/amd64, 906f4ea721 and the published 1.26.11.1 alike, beside go1.26.12: the struct copy's Done lets
@@ -6230,50 +6448,6 @@ workaround but a change in its code.
      file), /dev/tty and Ctrl-C as said here; Credential, Chroot, Noctty, Pdeathsig, Cloneflags and Unshareflags refused,
      Setpgid and Setsid right. macOS, Ptrace, the ID mappings, AmbientCaps and UseCgroupFD are read in the source, not
      run. Found by the own tests of go.etcd.io/etcd/pkg/v3 v3.7.5: every test of expect that starts a command fails. -->
-
-## <a id="a-unix-socket-in-the-module-stops-its-converted-tests"></a>A unix socket in the module's folder stops its converted tests {#a-unix-socket-in-the-module-stops-its-converted-tests}
-
-**Symptom.** `go2cs -tests` reports `Go="pass" C#=""` for every test of a package, and the test host's output is
-`System.IO.IOException: staging module example.com/m failed: ... did not complete (No such device or address : '.../left.sock')`.
-The file it names is a unix socket in the module's folder. Every package that runs while the socket is there fails this way.
-
-A Go test left it there. go2cs runs the module's Go tests too, in the module's own folder, and a test that listens on a
-socket in its package's folder leaves the file behind when it is stopped before it cleans up.
-
-**Cause.** Each converted test host works on a copy of the module, and the copy opens every file. A socket cannot be
-opened, and the host stops rather than run its tests on half a copy. go2cs 1.26.11.1 ran them on the half it had.
-
-**Workaround.** Delete the socket and run again. If a Go test leaves it on every run, have that test make its socket in
-`t.TempDir()`, or convert a copy of the module without that test file.
-<!-- 2026-12-25 (P1, claude/p1-fri-two-entries; COORD 20261225T061044Z; the cure is J284). CopyModuleTree and
-     TryStageModule in src/core/testing/PackageAncestry.cs. Run on linux/amd64 with a module of two packages, one of whose
-     Go tests leaves a socket (src/tests/Probes/p1/programs/sock on claude/p1-probe-programs), and
-     `-tests -recurse -test-action all`: at 90b6bccf64 both packages fail so; without the test file, and with t.TempDir(),
-     both are validated. 1.26.11.1 with go1.26.11: both validated with the socket there. Met first in
-     go.etcd.io/etcd/pkg/v3 v3.7.5, whose proxy tests leave sockets when they are stopped at the time limit. -->
-
-## <a id="reflectdeepequal-does-not-see-a-changed-reflectvalue-atomicpointer-or-syncmap"></a>`reflect.DeepEqual` does not see a changed `reflect.Value`, `atomic.Pointer` or `sync.Map` {#reflectdeepequal-does-not-see-a-changed-reflectvalue-atomicpointer-or-syncmap}
-
-**Symptom.** `reflect.DeepEqual` is true where Go answers false, for two values of these types, also inside a struct, a
-slice or a map:
-
-- two `reflect.Value`s of one type, whatever they hold: `reflect.DeepEqual(reflect.ValueOf(1), reflect.ValueOf(2))`;
-- two `atomic.Pointer`s to different variables that hold equal values;
-- two `sync.Map`s or `sync.WaitGroup`s, whatever is in them, and two `sync.Pool`s without a `New`;
-- two weak pointers, `weak.Make(p)` and `weak.Make(q)`.
-
-A test that asserts that two `reflect.Value`s are not equal fails this way. Earlier versions answer the same.
-
-**Cause.** `DeepEqual` compares a struct field by field. The C# versions of these types keep their value in an object that
-is not one of Go's fields, so no field differs.
-
-**Workaround.** Compare two `reflect.Value`s, or two weak pointers, with `==`; two `atomic.Pointer`s with
-`p.Load() == q.Load()`; and two `sync.Map`s by a `Range` over one that looks each key up in the other, and their counts.
-<!-- 2026-12-25 (P1, J303, COORD's yes 20261225T102925Z). Found by traefik v3.7.16's own test TestDeepCopy
-     (pkg/config/dynamic), which asserts NotEqual of two reflect.Values. Run on linux/amd64 beside go1.26.12, with the
-     packages of the final commit 90b6bccf64 (1.26.12.1-ci.51720193366): the same wrong answers as with the published
-     1.26.11.1; every workaround run there equals Go. The cure and its row (DeepEqual, state.go) are on
-     claude/p1-jan-deepequal-state. -->
 
 ## <a id="issues-in-older-versions"></a>Issues in older versions {#issues-in-older-versions}
 
@@ -7648,6 +7822,36 @@ earlier versions: take the receiver, or the key, into a variable first.
 <!-- 2026-12-24 (C4, claude/c4-day-defer-receiver-order; COORD's reviewers found the first and the last form). The deferred
      callee was planned as a method value, whose receiver copy a go or defer statement never writes (operandOrderPlan). -->
 
+## <a id="with-go2cs-126111-or-earlier-a-deferred-method-of-an-embedded-struct-can-read-its-index-too-late"></a>With go2cs 1.26.11.1 or earlier, a deferred method of an embedded struct can read its index too late {#with-go2cs-126111-or-earlier-a-deferred-method-of-an-embedded-struct-can-read-its-index-too-late}
+
+**Symptom.** In `defer s[i].Flush()`, `Flush` is a pointer method that comes from a struct embedded by value in the element's
+type, and it returns a value or takes `...` arguments. The converted program reads `s`, `i` or a pointer in front of
+`Flush` when the function returns, where Go reads them at the `defer`. If `i` has changed by then, another element is
+flushed. The same with `go`. Nothing reports it:
+
+```go
+type Buf struct{ name string }
+
+func (b *Buf) Flush() error { fmt.Println("flush", b.name); return nil }
+
+type File struct{ Buf }
+
+s := []File{File{Buf{"a"}}, File{Buf{"b"}}}
+i := 0
+defer s[i].Flush() // Go: flush a, go2cs 1.26.11.1: flush b
+i = 1
+```
+
+**Fix.** Fixed in go2cs 1.26.12.1; convert again with it.
+
+**Workaround on 1.26.11.1.** Take the element's address into a variable of its own first: `p := &s[i]`, then
+`defer p.Flush()`.
+<!-- 2026-12-26 (P6, J356). Cured by claude/p6-defer-late-element: promotedReceiverSnapshot in src/go2cs/visitDeferStmt.go saves the
+     embed's box at the statement; row DeferPointerMethodResults (promoted.go). Built with 1.26.11.1, linux/amd64: `defer s[i].Flush()`,
+     `defer s[i].Log()` and `defer s[i].Log("x")` with Log(a ...string) name b where go run names a, and so does `defer p.Flush()` with p
+     assigned after it; the workaround, and a loop that counts i with its own `:=` (one i for each round), equal go run. A method
+     without a result and without `...` was always right. -->
+
 ## <a id="bool-operations-on-a-bool-type-parameter-do-not-compile"></a>With go2cs 1.26.11.1 or earlier, bool operations on a bool type parameter do not compile, and a comparison with a constant is wrong {#bool-operations-on-a-bool-type-parameter-do-not-compile}
 
 **Symptom.** In a generic function whose type parameter is constrained to bool or a defined bool type (`[T ~bool]`),
@@ -8042,6 +8246,34 @@ of the performance suite but the TLS handshake published this way; that one fail
      private and printed 97,161 "will always throw" lines against the 56,190 above. The same program on 1.26.10.1
      writes a 2.67 GB object and links (338.5 MB image). The default recipe stalls on that leg as well, so the
      performance re-baseline's 1.24 TLS AOT cell reads n/a with this reason. -->
+
+## <a id="with-go2cs-126111-or-earlier-reflectdeepequal-does-not-see-a-changed-reflectvalue-atomicpointer-or-syncmap"></a>With go2cs 1.26.11.1 or earlier, `reflect.DeepEqual` does not see a changed `reflect.Value`, `atomic.Pointer` or `sync.Map` {#with-go2cs-126111-or-earlier-reflectdeepequal-does-not-see-a-changed-reflectvalue-atomicpointer-or-syncmap}
+
+**Symptom.** `reflect.DeepEqual` is true where Go answers false, for two values of these types, also inside a struct, a
+slice or a map:
+
+- two `reflect.Value`s of one type, whatever they hold: `reflect.DeepEqual(reflect.ValueOf(1), reflect.ValueOf(2))`;
+- two `atomic.Pointer`s to different variables that hold equal values;
+- two `sync.Map`s or `sync.WaitGroup`s, whatever is in them, and two `sync.Pool`s without a `New`;
+- two weak pointers, `weak.Make(p)` and `weak.Make(q)`.
+
+A test that asserts that two `reflect.Value`s are not equal fails this way.
+
+**Cause.** `DeepEqual` compares a struct field by field. The C# versions of these types keep their value in an object that
+is not one of Go's fields, so no field differed.
+
+**Fixed in go2cs 1.26.12.1**: `DeepEqual` asks these types, and each answers as a comparison of Go's own fields does. One
+difference is left: two `reflect.Value`s of equal content are deeply equal, as in earlier versions, also where each has a
+copy of its own in Go and Go answers false. `reflect.DeepEqual(reflect.ValueOf(n), reflect.ValueOf(n))` for an `n` of 300
+that is no constant is such a pair, and so are two calls of `reflect.ValueOf(s).Field(0)` for a struct `s` of two fields.
+
+**Workaround.** Compare two `reflect.Value`s, or two weak pointers, with `==`; two `atomic.Pointer`s with
+`p.Load() == q.Load()`; and two `sync.Map`s by a `Range` over one that looks each key up in the other, and their counts.
+<!-- 2026-12-25 (P1, J303, COORD's yes 20261225T102925Z). Found by traefik v3.7.16's own test TestDeepCopy
+     (pkg/config/dynamic), which asserts NotEqual of two reflect.Values. Run on linux/amd64 beside go1.26.12, with the
+     packages of the final commit 90b6bccf64 (1.26.12.1-ci.51720193366): the same wrong answers as with the published
+     1.26.11.1; every workaround run there equals Go. Fixed by claude/p1-day-deepequal-state;
+     guard: behavioral row DeepEqual, state.go, nine lines red with those packages. -->
 
 ## <a id="with-go2cs-126111-or-earlier-reflectdeepequal-of-two-pointers-to-one-element-can-be-false"></a>With go2cs 1.26.11.1 or earlier, `reflect.DeepEqual` of two pointers to one element can be false {#with-go2cs-126111-or-earlier-reflectdeepequal-of-two-pointers-to-one-element-can-be-false}
 

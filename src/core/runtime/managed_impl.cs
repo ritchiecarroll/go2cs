@@ -4671,7 +4671,7 @@ partial class runtime_package
                 // range-over-func seq's coro) answers its live stack only.
                 if (GoFrame.SequenceFromTop(sequencesMet++) is ({ } panic, long activation) && !GoFrame.SplicesRefused)
                 {
-                    foreach (uintptr spliced in splicePanic(panic, activation, frames, i, out owner))
+                    foreach (uintptr spliced in splicePanic(panic, activation, frames, i, remainingSkip + len(pc) - count, out owner))
                     {
                         if (remainingSkip > 0)
                         {
@@ -5008,7 +5008,9 @@ partial class runtime_package
     private const int MakeSliceLenLine = 112;
     private const int MakeSliceCapLine = 114;
 
-    private static List<uintptr> splicePanic(PanicException panic, long activation, StackFrame[] live, int runIndex, out uintptr? ownerFrame)
+    // wanted: how many frames the caller still takes, skipped ones included. A deferred function that asks for its caller while a
+    // panic leaves a deep recursion needs one, and every level below it is in the site.
+    private static List<uintptr> splicePanic(PanicException panic, long activation, StackFrame[] live, int runIndex, nint wanted, out uintptr? ownerFrame)
     {
         System.Reflection.MethodBase? owner = null;
         ownerFrame = null;
@@ -5051,20 +5053,32 @@ partial class runtime_package
                 if (site.Count == 0 || site[^1].GetMethod() != owner)
                     return [];
 
-                ownerFrame = internCallerFrame(owner!, site[^1], returnAddress: !isFaultingFrame(site[^1], raw), callee: rawCalleeOf(site[^1], raw));
-                site.RemoveAt(site.Count - 1);
+                int last = Array.LastIndexOf(raw, site[^1]);
 
-                foreach (StackFrame siteFrame in site)
-                    spliced.Add(internCallerFrame(siteFrame.GetMethod()!, siteFrame, returnAddress: !isFaultingFrame(siteFrame, raw), callee: rawCalleeOf(siteFrame, raw)));
+                ownerFrame = internCallerFrame(owner!, site[^1], returnAddress: !isFaultingFrame(site[^1], raw), callee: rawCalleeOf(site[^1], raw, ref last));
+                site.RemoveAt(site.Count - 1);
+                addSite(site, raw);
 
                 return spliced;
             }
 
-            foreach (StackFrame siteFrame in site)
-                spliced.Add(internCallerFrame(siteFrame.GetMethod()!, siteFrame, returnAddress: !isFaultingFrame(siteFrame, raw), callee: rawCalleeOf(siteFrame, raw)));
+            addSite(site, raw);
         }
 
         return spliced;
+
+        void addSite(List<StackFrame> site, StackFrame[] raw)
+        {
+            int at = 0;
+
+            foreach (StackFrame siteFrame in site)
+            {
+                if (spliced.Count >= wanted)
+                    return;
+
+                spliced.Add(internCallerFrame(siteFrame.GetMethod()!, siteFrame, returnAddress: !isFaultingFrame(siteFrame, raw), callee: rawCalleeOf(siteFrame, raw, ref at)));
+            }
+        }
     }
 
     // One link of a panic chain judged by the rules splicePanic and the crash traceback share: the link's Go site
@@ -5518,12 +5532,14 @@ partial class runtime_package
     }
 
     // The method of the raw frame directly inside `siteFrame` in `raw` (the frame it is suspended calling),
-    // or null when `siteFrame` is the innermost or is not in `raw`.
-    private static System.Reflection.MethodBase? rawCalleeOf(StackFrame siteFrame, StackFrame[] raw)
+    // or null when `siteFrame` is the innermost or is not in `raw`. The search starts at `at` and leaves it at the frame: a
+    // site's frames stand in raw's order, so all of them are found in one pass, however deep the panic was.
+    private static System.Reflection.MethodBase? rawCalleeOf(StackFrame siteFrame, StackFrame[] raw, ref int at)
     {
-        int index = Array.IndexOf(raw, siteFrame);
+        while (at < raw.Length && !ReferenceEquals(raw[at], siteFrame))
+            at++;
 
-        return index > 0 ? raw[index - 1].GetMethod() : null;
+        return at > 0 && at < raw.Length ? raw[at - 1].GetMethod() : null;
     }
 
     // Whether a panic site's frame is the exception's TOP frame -- the faulting instruction (a throw, a

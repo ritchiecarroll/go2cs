@@ -10,6 +10,7 @@
 // importing type aliases at a namespace level.
 
 // <ImportedTypeAliases>
+global using geomꓸPoint = go.WitnessFuncMapTypes.geom_package.Pointᴛ1;
 // </ImportedTypeAliases>
 
 using go;
@@ -36,11 +37,16 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<go.WitnessFuncMapTypes.mem_package.Moving, go.WitnessFuncMapTypes.store_package.Surface>(Pointer = true)]
 [assembly: GoImplement<strings_package.Reader, io_package.Reader>(Pointer = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
 // </ImplicitConversions>
+
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(go.WitnessFuncMapTypes.mem_package.Moving))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -50,7 +56,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AB82woKC/JSCgqaCpoKCgqaCgpSCgoKCgpSClIKCkpCSgoaGlIKCgramgoKCgoKCyIKClIKCgoI=", "28-31:1;44-44:1;54-54:1;62-62:2;70-70:3;72-74:4;75-77:5;78-78:6;81-84:7;83-83:7.1;86-86:8;92-96:1")]
+[assembly: GoPositionMap("main.go", "main.cs", "ACI6woKC/JSCgqaCpoKCgqaCgpSCgoKCgpSClIKCkpCSgoaGlJSCkpSCgramgoKCgoKCyIKCgpKSkqaCgoKUgoKCgg==", "30-33:1;46-46:1;56-56:1;64-64:2;72-72:3;74-76:4;77-79:5;80-80:6;85-87:7;88-91:8;90-90:8.1;93-93:9;99-103:1")]
 // </GoSourcePositionMaps>
 
 namespace go;

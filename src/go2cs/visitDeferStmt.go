@@ -376,8 +376,9 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 				recvArg = head
 				callExpr = fmt.Sprintf("%s%d%s", TempVarMarker, 0, callExpr[len(head):])
 			} else if dot := strings.LastIndex(head, "."); dot > 0 && isPlainIdentifier(head[dot+1:]) {
-				recvArg = head[:dot]
-				callExpr = fmt.Sprintf("%s%d%s", TempVarMarker, 0, callExpr[dot:])
+				if recvArg = v.promotedReceiverSnapshot(deferStmt.Call, head[:dot]); recvArg != "" {
+					callExpr = fmt.Sprintf("%s%d%s", TempVarMarker, 0, callExpr[dot:])
+				}
 			}
 		}
 
@@ -797,12 +798,14 @@ func (v *Visitor) pointerReceiverBoxMethodGroup(fun ast.Expr, allowResults bool)
 	// `Ꮡ(value)` copy — then bind the method; the ж<T> overload forms a valid delegate captured at
 	// defer time. Restricted to a NAMED value type (its RecvGenerator box overload exists) matching
 	// the pointee exactly (a promoted/embedded method has no box extension on this type) -- except a defined type over
-	// a named struct, whose promoted methods are entries of its own (definedTypePromotedForwarders.go).
-	if !types.Identical(recvPtr.Elem(), recvType) && !v.promotedEntryReceiver(recvType, funcObj) {
+	// a named struct, whose promoted methods are entries of its own (definedTypePromotedForwarders.go), and a value whose
+	// box forwards the method past an embed hidden from here (boxForwardsPastHiddenEmbed).
+	if !types.Identical(recvPtr.Elem(), recvType) && !v.promotedEntryReceiver(recvType, funcObj) && !v.boxForwardsPastHiddenEmbed(selectorExpr) {
 		return ""
 	}
 
-	if _, ok := recvType.(*types.Named); !ok {
+	// An alias is the type it names: `type Buf = bytes.Buffer`, `defer b.Reset()`.
+	if _, ok := types.Unalias(recvType).(*types.Named); !ok {
 		return ""
 	}
 
@@ -813,6 +816,23 @@ func (v *Visitor) pointerReceiverBoxMethodGroup(fun ast.Expr, allowResults bool)
 	}
 
 	return addr + methodSel
+}
+
+// boxForwardsPastHiddenEmbed reports whether a pointer-receiver method is promoted to a VALUE receiver through value
+// embeds only, one of them another package's unexported struct: `defer c.Close()` with `var c low.Conn`,
+// `type Conn struct{ base }` and Close on *base. No walk can name `base` from here, so the plain call has no hop to end
+// on, and its group binds the `ref` forwarder of the struct (`Ꮡc.Value.Close`: CS1113, and CS1503 with arguments). The
+// struct's box has a forwarder too, which the method value `c.Close` binds: `Ꮡc.Close`.
+func (v *Visitor) boxForwardsPastHiddenEmbed(selectorExpr *ast.SelectorExpr) bool {
+	sel := v.info.Selections[selectorExpr]
+
+	if sel == nil || sel.Kind() != types.MethodVal {
+		return false
+	}
+
+	path, crossesPointer := promotedPath(sel)
+
+	return !crossesPointer && firstForeignUnexportedHop(v.pkg, path) >= 0
 }
 
 // pointerPromotedBoxGroup binds a pointer-receiver method PROMOTED through an embedded pointer to that pointer's box:
@@ -1108,7 +1128,8 @@ type lateReceiver struct {
 // (`defer v[i].Close()` on a `[N]conn`): Go evaluates `&v[i]` there, so the call sees a later write to the
 // element through that address. Nil for every other callee: a value receiver is deferCalleeValueReceiverMethod's,
 // an identifier is copied by the capture hoist, and an addressed receiver keeps its existing emission when its
-// box has no method extension (a method promoted through an embedded field) or the address would bind a copy
+// box has no method extension (a method promoted through an embedded field, unless that field is hidden from here:
+// boxForwardsPastHiddenEmbed) or the address would bind a copy
 // (another package's variable, the documented cross-package limitation).
 func (v *Visitor) deferGoLateReceiver(call *ast.CallExpr) *lateReceiver {
 	selectorExpr, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr)
@@ -1182,11 +1203,63 @@ func (v *Visitor) deferGoLateReceiver(call *ast.CallExpr) *lateReceiver {
 		return &lateReceiver{sig: sig, x: selectorExpr.X}
 	}
 
-	if _, named := xType.(*types.Named); !named || !types.Identical(recvPtr.Elem(), xType) || v.rootedInOtherPackage(selectorExpr.X) {
+	if v.promotedThroughValueEmbeds(selectorExpr) {
+		return &lateReceiver{sig: sig, x: selectorExpr.X}
+	}
+
+	if _, named := types.Unalias(xType).(*types.Named); !named || !types.Identical(recvPtr.Elem(), xType) && !v.boxForwardsPastHiddenEmbed(selectorExpr) || v.rootedInOtherPackage(selectorExpr.X) {
 		return nil
 	}
 
 	return &lateReceiver{sig: sig, x: selectorExpr.X, addressed: true}
+}
+
+// promotedThroughValueEmbeds reports whether a pointer-receiver method is promoted to a VALUE receiver expression, not a
+// plain identifier, through value embeds that can all be named from here: `defer s[i].Flush()` with
+// `type conn struct{ base }` and Flush on *base. The call is written on the embed's own box,
+// `Ꮡ(s, i).of(conn.Ꮡbase).Flush()`, so that box is the receiver the thunk saves at the statement, where Go evaluates
+// `&s[i].base`.
+func (v *Visitor) promotedThroughValueEmbeds(selectorExpr *ast.SelectorExpr) bool {
+	if _, isIdent := ast.Unparen(selectorExpr.X).(*ast.Ident); isIdent || v.rootedInOtherPackage(selectorExpr.X) {
+		return false
+	}
+
+	sig := methodValueSignature(v.info.Selections[selectorExpr])
+
+	if sig == nil {
+		return false
+	}
+
+	if _, isPtrRecv := types.Unalias(sig.Recv().Type()).(*types.Pointer); !isPtrRecv {
+		return false
+	}
+
+	path, crossesPointer := promotedPath(v.info.Selections[selectorExpr])
+
+	return len(path) > 0 && !crossesPointer && firstForeignUnexportedHop(v.pkg, path) < 0
+}
+
+// promotedReceiverSnapshot is the text of a deferred or spawned call's receiver the thunk saves as its `ᴛ0`, given the text
+// the call is made on. A promotedThroughValueEmbeds call is made on the embed's box, `….of(conn.Ꮡbase)`, which is what Go
+// saves. Written any other way (`(~c).Flush()` for `(*c).Flush()`, `pa.at<conn>(i).Flush()` through a pointer to an
+// array) it is saved as the method value `x.M` binds it, the address of x (methodValueReceiverAddress), and "" says that
+// this address is a copy's, which would take the method's writes. Any other receiver is saved as it is written.
+func (v *Visitor) promotedReceiverSnapshot(call *ast.CallExpr, receiver string) string {
+	selectorExpr, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr)
+
+	if !ok || !v.promotedThroughValueEmbeds(selectorExpr) {
+		return receiver
+	}
+
+	if view := strings.LastIndex(receiver, ".of("); view > 0 && strings.HasSuffix(receiver, ")") && strings.Count(receiver[view:], "(") == strings.Count(receiver[view:], ")") {
+		return receiver
+	}
+
+	if address := v.methodValueReceiverAddress(selectorExpr); !receiverAddressIsCopyBox(address, false) {
+		return address
+	}
+
+	return ""
 }
 
 // recvIsPointerOrInterface reports whether a method's receiver is the VALUE of a receiver variable of type xType: an

@@ -1112,7 +1112,9 @@ time (so the same slice/pointer is deeply equal to itself even holding NaN or a 
 (C# `==` on `double` — NaN ≠ NaN, like Go); funcs never deeply equal unless both nil. Cycle detection
 mirrors Go's `hard()` step on managed identity: (pointer box | map `Dictionary` | slice backing array
 + `Low`) pairs in a reference-identity set, added before recursing so in-progress checks are assumed
-true — self-referential structures terminate.
+true — self-referential structures terminate. A hand-written struct whose state is not in its Go fields
+(`reflect.Value`, `atomic.Pointer`, `sync.Map`, `sync.WaitGroup`, `sync.Pool`, `weak.Pointer`) implements golib's
+`IGoDeepEquatable` and answers for itself, since the walk over its fields would find no difference.
 
 **Two defects the guard could not see, one of them the guard itself.**<!-- history: 2026-07-26 --> The recursion read
 the Value's raw `boxed` field, but an **ADDRESSABLE** Value — a slice element, an array element, a
@@ -3848,7 +3850,7 @@ no marker — so it reported non-variadic and `In(1)` handed back the raw tail t
 ``func(string, Span`1)`` in the releases whose tail was a `Span<T>`. A `variadic<T>` parameter cannot
 arise any other way in converted code (Go has no such type, and the converter emits one only for a
 variadic tail), so testing for it subsumes the name test rather than widening it.
-<!-- the shape test: src/core/golib/GoReflect.TypeLayout.cs:2053 `tail.GetGenericTypeDefinition() == typeof(variadic<>);` (wall E moved it from Span<>). -->
+<!-- the shape test: src/core/golib/GoReflect.TypeLayout.cs:2129 `tail.GetGenericTypeDefinition() == typeof(variadic<>);` (wall E moved it from Span<>). -->
 
 Every defined func type, with or without methods, is its own delegate and keeps its name: `%T`,
 `Name()` and `String()` answer `main.F`, `"F"` and `"main.F"` for `type F func(string) error`. Until
@@ -4800,7 +4802,7 @@ levels. Anything the IL cannot prove keeps the frames the trace has, and an impl
 nil dereference) inside an inlinee is not covered, since a statement cannot say which instruction faulted. Nothing
 is emitted for this and nothing runs off the panic path. Guarded by GolibTests' `PanicFramesInlinedPanicTests`,
 including the controls where the IL names no single callee.
-<!-- src/core/runtime/managed_impl.cs:5902 (`INLINED PANIC SITES`), :5910 (`NEVER A GUESS. A frame is added only when the IL proves which one`);
+<!-- src/core/runtime/managed_impl.cs:5918 (`INLINED PANIC SITES`), :5926 (`NEVER A GUESS. A frame is added only when the IL proves which one`);
      src/tests/GolibTests/PanicFramesInlinedPanicTests.cs:14 (`AN EXPLICIT PANIC RAISED INSIDE A GO FUNCTION THE JIT INLINED`). -->
 
 ## `runtime.Stack(all: true)` enumerates every goroutine, and each one names the wait it is parked on
@@ -5583,7 +5585,7 @@ exactly what the descriptor's **dims cargo** already carries for every declared 
 construction is the `(managed type, dims)` pair `abi.TypeOf` reaches from a live `[n]T` value. The hand-own
 `reflect/value_impl.cs` builds it, beside its sibling constructor `PointerTo`:
 
-<!-- source: src/core/reflect/value_impl.cs:4342-4364 -->
+<!-- source: src/core/reflect/value_impl.cs:4418-4440 -->
 ```csharp
 public static Type ArrayOf(nint length, Type elem) {
     if (length < 0) {
@@ -5724,7 +5726,7 @@ twice, in two contexts, the lift with the ordinal-least assembly-qualified name 
 result does not depend on load order; `==` between those two lifts already splits (the cross-context
 anonymous-lift identity split). Under trimming the index roots nothing: a lift the trimmer removed has no
 values and is not a candidate, so minting is the right answer for it.
-<!-- 2026-12-09, R-STRUCTOF-EQ (P4). src/core/reflect/value_impl.cs:4800 `SynthesizeStructType(synth, pkgpath, programStructOfShape)`;
+<!-- 2026-12-09, R-STRUCTOF-EQ (P4). src/core/reflect/value_impl.cs:4876 `SynthesizeStructType(synth, pkgpath, programStructOfShape)`;
      the resolver overload in src/core/golib/GoStructSynthesis.cs. Until this seat the list below opened with
      "1. Interning is StructOf-local": the lift and the minted type were different CLR types, so == was false
      where Go answers true, while AssignableTo, ConvertibleTo, Convert and assignment already behaved. -->

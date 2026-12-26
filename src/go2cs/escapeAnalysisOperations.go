@@ -15,6 +15,7 @@ import (
 	"go/types"
 	"os"
 	"runtime/debug"
+	"strconv"
 	"strings"
 	"sync"
 )
@@ -2472,12 +2473,24 @@ func (v *Visitor) convertToHeapTypeDecl(ident *ast.Ident, createNew bool) string
 		}
 	}
 
+	// An ALIAS of an array type (`type vec = [4]int`) prints its own name, so the array branch above does not see it,
+	// and `new vec()` would box an array of length 0. It takes the arguments the written-out type takes there.
+	ctorArgs := ""
+
+	if array, isArray := types.Unalias(identType).(*types.Array); isArray {
+		ctorArgs = v.arrayZeroValueArgs(strconv.FormatInt(array.Len(), 10), array)
+	}
+
 	if v.options.preferVarDecl {
 		if createNew {
-			return fmt.Sprintf("ref var %s = ref %s(new %s(), out var %s%s);", varName, v.heapIntrinsicName(), csTypeName, AddressPrefix, csIDName)
+			return fmt.Sprintf("ref var %s = ref %s(new %s(%s), out var %s%s);", varName, v.heapIntrinsicName(), csTypeName, ctorArgs, AddressPrefix, csIDName)
 		}
 
 		return fmt.Sprintf("ref var %s = ref %s<%s>(out var %s%s%s);", varName, v.heapIntrinsicName(), csTypeName, AddressPrefix, csIDName, dimsArgs)
+	}
+
+	if createNew && ctorArgs != "" {
+		return fmt.Sprintf("ref %s %s = ref %s(new %s(%s), out %s<%s> %s%s);", csTypeName, varName, v.heapIntrinsicName(), csTypeName, ctorArgs, PointerPrefix, csTypeName, AddressPrefix, csIDName)
 	}
 
 	if createNew {

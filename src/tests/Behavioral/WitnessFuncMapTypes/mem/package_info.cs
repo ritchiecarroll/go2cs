@@ -10,6 +10,12 @@
 // importing type aliases at a namespace level.
 
 // <ImportedTypeAliases>
+global using altꓸSame = go.WitnessFuncMapTypes.geom_package.Pointᴛ1;
+global using altꓸSpot = go.WitnessFuncMapTypes.geom_package.Pointᴛ1;
+global using geomꓸMark = go.WitnessFuncMapTypes.geom_package.markᴛ1;
+global using geomꓸPath = go.slice<go.WitnessFuncMapTypes.geom_package.Pathᴛ1>;
+global using geomꓸPoint = go.WitnessFuncMapTypes.geom_package.Pointᴛ1;
+global using geomꓸShape = go.WitnessFuncMapTypes.geom_package.Shapeᴛ1;
 using fs = go.io.fs_package;
 using io = go.io_package;
 using store = go.WitnessFuncMapTypes.store_package;
@@ -43,6 +49,7 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<go.WitnessFuncMapTypes.mem_package.Plane, go.WitnessFuncMapTypes.geom_package.Shapeᴛ1>]
 [assembly: GoImplement<strings_package.Reader, io_package.Reader>(Pointer = true)]
 // </InterfaceImplementations>
 
@@ -57,7 +64,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("mem.go", "mem.cs", "ABIglJSCgoKmgqaUlIKmgqaClILKlIKmgqaCppSCgqamgoKC6oK2goKUgqaC", "35-35:1;44-47:1;76-76:1;88-97:1")]
+[assembly: GoPositionMap("mem.go", "mem.cs", "ABYmlJSCgoKmgqaUlIKmgqaClILKlIKmgqaCppSCgqamgoK2goKC6oK2goKUgqaCAAgOlJSCppSgpIKmgoKmppSUoOiCgoI=", "38-38:1;47-50:1;84-84:1;96-105:1")]
 // </GoSourcePositionMaps>
 
 namespace go.WitnessFuncMapTypes;
@@ -67,6 +74,7 @@ using fs = go.io.fs_package;
 using io = go.io_package;
 using store = go.WitnessFuncMapTypes.store_package;
 using time = go.time_package;
+using ꓸꓸꓸstring = variadic<@string>;
 
 [GoPackage("mem")]
 public static partial class mem_package
@@ -80,6 +88,8 @@ public static partial class mem_package
     // <TypeAccessibility>
     public partial struct Ints {}
     public partial struct Mem {}
+    public partial struct Moving {}
+    public partial struct Plane {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -108,6 +118,8 @@ public static partial class mem_package
 // <MethodHolders>
 [GoMethodHost(typeof(mem_package.Ints)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class memᴛInts;
 [GoMethodHost(typeof(mem_package.Mem)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class memᴛMem;
+[GoMethodHost(typeof(mem_package.Moving)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class memᴛMoving;
+[GoMethodHost(typeof(mem_package.Plane)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class memᴛPlane;
 // </MethodHolders>
 
 // A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
@@ -135,6 +147,22 @@ partial class memᴛMem {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Files(this ref Mem m, Func<fs.File, io.Reader, fs.FileMode, @string> fn) => mem_package.Files⁔(ref m, fn);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Stat(this ref Mem m, Func<@string, fs.FileInfo, bool> fn) => mem_package.Stat⁔(ref m, fn);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static int64 Size(this ref Mem m, fs.FileInfo info) => mem_package.Size⁔(ref m, info);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static int32 Peek(this ref Mem m, unsafe_package.Pointer p, Funcꓸꓸꓸ<unsafe_package.Pointer, map<@string, unsafe_package.Pointer>> fn) => mem_package.Peek⁔(ref m, p, fn);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<store.Info> Nest(this ref Mem m, Func<Func<store.Info, slice<store.Info>>, map<@string, fs.FileMode>, slice<fs.FileMode>, Func<store.Info>> fn) => mem_package.Nest⁔(ref m, fn);
+}
+partial class memᴛMoving {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static altꓸSpot Move(this ref Moving m, geomꓸPoint by) => mem_package.Move⁔(ref m, by);
+}
+partial class memᴛPlane {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Area(this Plane p) => mem_package.Area⁔(p);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static geomꓸPoint At(this Plane p) => mem_package.At⁔(p);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static altꓸSpot Move(this Plane p, geomꓸPoint by) => mem_package.Move⁔(p, by);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static altꓸSame Turn(this Plane p, altꓸSame q) => mem_package.Turn⁔(p, q);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Grow(this Plane p, ж<geomꓸPoint> Ꮡq) => mem_package.Grow⁔(p, Ꮡq);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static map<@string, slice<geomꓸPoint>> Corners(this Plane p) => mem_package.Corners⁔(p);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Each(this Plane p, Func<geomꓸPoint, geomꓸShape, bool> fn) => mem_package.Each⁔(p, fn);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static geomꓸShape Shape(this Plane p) => mem_package.Shape⁔(p);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static geomꓸPath Path(this Plane p) => mem_package.Path⁔(p);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static geomꓸMark Mark(this Plane p, params ꓸꓸꓸstring namesʗp) => mem_package.Mark⁔(p, namesʗp);
 }
 // </MethodForwarders>

@@ -922,6 +922,11 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 							valExpr := v.convInterfaceDeclValue(valueSpec.Values[i], ifaceDeclType, emptyIfaceDeclType, context)
 							// A func value reaching a package var of another func type, as the in-function branch converts it.
 							valExpr = v.funcValueForSlot(def.Type(), valueSpec.Values[i], valExpr)
+
+							if narrowedChan := v.chanDirNarrowedValue(def.Type(), v.info.TypeOf(valueSpec.Values[i]), valExpr); narrowedChan != "" {
+								valExpr = narrowedChan
+							}
+
 							v.inLazyInitializer = false
 							v.globalDeclHoist = savedGlobalHoist
 
@@ -982,6 +987,12 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 						// signature convert implicitly in Go (x/text secure/precis: `IgnoreCase Option = ignoreCase`), and
 						// the in-function branch above converts it the same way (funcValueForSlot).
 						valExpr = v.funcValueForSlot(def.Type(), valueSpec.Values[i], valExpr)
+
+						// `var done <-chan T = ch` narrows a package var as it does a local (see the in-function branch).
+						if narrowedChan := v.chanDirNarrowedValue(def.Type(), v.info.TypeOf(valueSpec.Values[i]), valExpr); narrowedChan != "" {
+							valExpr = narrowedChan
+						}
+
 						endSpreadOrder()
 						v.indentLevel = savedIndentLevel
 						v.globalDeclHoist = savedGlobalHoist

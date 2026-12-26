@@ -1070,6 +1070,35 @@ the extension lookup reads the usings. Guarded by the `WitnessForeignMethodHost`
 `ObjectMeta`, output-compared against `go run`; red at master with CS1929 and CS1061), whose `events` package has
 the two shadowing imports.
 
+### A shape witness names another package's unnamed type by the lift that package publishes
+
+A witness spells the constraint's method signatures in `package_info.cs`, for a constraint of any package. A signature can
+name an alias of an unnamed struct or interface (`type Point = struct{ X, Y int }`) from a package that the witness's own
+package does not import. The converted source files of that package name such a type by its alias, a `using` that
+`package_info.cs` does not have, and the type written out has no C# name. So the witness names the C# type that the
+alias's package declares for it, `Pointᴛ1`, from the global root:
+
+<!-- source: src/tests/Behavioral/WitnessFuncMapTypes/store/store.go:47-50 -->
+```go
+type Surface interface {
+	At() geom.Point
+	Move(by geom.Point) alt.Spot
+	Turn(p alt.Same) alt.Same
+```
+
+The generic struct `type Held[S store.Surface] struct{ Surface S }` is in package `loc`, which imports `store` only. Its
+witness declares `static abstract go.WitnessFuncMapTypes.geom_package.Pointᴛ1 At(T self);`. An alias of an alias, and a second
+package's alias of the same struct (`alt.Same`), name the one lift that the first package published, which go2cs reads from
+the lift and alias records in the `package_info.cs` of the packages the program imports. An `unsafe.Pointer` in a signature is
+`unsafe_package.Pointer` in the witness, for the same reason. An unnamed struct that the interface writes out itself has no
+such alias, and is a [known issue](../KnownIssues.md#an-interface-method-that-writes-an-unnamed-struct-out-does-not-build-in-every-package).
+
+Guarded by the `WitnessFuncMapTypes` behavioral test (packages `geom`, `alt`, `store` and `loc`; a value, a pointer and the
+interface as the type argument, values against Go).
+<!-- 2026-12-25, P6 (J289 and J291; COORD 20261225T173005Z). Before it the first form stopped with CS1056 and the second with
+     CS0246; 1.26.11.1 built both with a value type and refused a pointer (GO2CS2005). shapeWitnessAliasTarget and
+     shapeWitnessLift, src/go2cs/shapeWitness.go. -->
+
 ### A pointer as the type argument of a constraint at that pointer, `f[T I[T]]`
 
 A pair witness has one name for each pointer and interface, so it needs one set of type arguments for the interface. The
@@ -1818,12 +1847,12 @@ generic, so C# infers `T` from the arguments as emitted, and a bare integer lite
 converter therefore casts each untyped-constant argument to the call's type wherever the bare form
 would infer a different `T`:
 
-<!-- source: src/tests/Behavioral/MinMaxBuiltin/main.go:143-144 -->
+<!-- source: src/tests/Behavioral/MinMaxBuiltin/main.go:144-145 -->
 ```go
 x := max(u8, 1)
 x += 100
 ```
-<!-- source: src/tests/Behavioral/MinMaxBuiltin/main.cs.target:96-97 -->
+<!-- source: src/tests/Behavioral/MinMaxBuiltin/main.cs.target:97-98 -->
 ```csharp
 var x = max(u8, (uint8)1);
 x += 100;
@@ -5029,6 +5058,37 @@ A variable, constant or type switch guard named `nil` inside a function is renam
 declaration included. The rename happens where the file is parsed, beside the one above (`namePredeclaredShadows`), and
 follows the parser's own scopes, so a field, a method or a use outside the declaration keeps its name. (Guarded by
 `PredeclaredNameShadows`, output-compared against `go run`, and `TestPredeclaredShadowsAreRenamedWithTheirUses`.)
+
+The key of a struct literal names a field, so it keeps its name beside a variable named `nil`. The pass runs before the
+types are known, so it reads a literal's type from the syntax: written out, a name the package declares, or, for an element
+whose type is left out, the element type of the literal around it. Where the literal around it has a generic type that the
+package declares, the type arguments stand for that type's parameters: over `type keyedMap[K comparable, V any] map[K]V`,
+the values of `keyedMap[string, keyed]` are read as `keyed`. A key of a map whose key type is not a struct stays the
+variable: `keyedMap[int, string]{nil: "x"}` in the same function is emitted with `{[Δnil] = "x"}`.
+
+```go
+func genericKeys(nil int) string {
+	…
+	byName := keyedMap[string, keyed]{"k": {nil: nil + 2}}
+	…
+}
+```
+
+<!-- source: src/tests/Behavioral/PredeclaredNameShadows/nils.cs.target:88-100 -->
+```csharp
+internal static @string genericKeys(nint Δnil) {
+    …
+    var byName = new keyedMap<@string, keyed>(new map<@string, keyed>{["k"] = new(nil: Δnil + 2)});
+    …
+}
+```
+
+A generic slice or map type that another package declares is not read, and an element there with its type left out
+does not build: see
+[Known issues](../KnownIssues.md#a-field-named-nil-in-a-literal-with-its-type-left-out-inside-a-generic-slice-or-map-does-not-build).
+(Guarded by `PredeclaredNameShadows`'s `genericKeys` and the same unit test.)
+<!-- 2026-12-25 (P3, J301, COORD 20261225T173023Z): at 094c687c2f the element of `list[rec]{ {nil: nil} }` was written
+     `new(Δnil: Δnil)` (CS1739), which 1.26.11.1 had right. -->
 
 ---
 

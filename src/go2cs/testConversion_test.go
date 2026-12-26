@@ -15,6 +15,7 @@ import (
 	"go/build"
 	"go/token"
 	"go/types"
+	"net"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -1562,6 +1563,38 @@ func TestFixtureDirectoriesStagePackageShape(t *testing.T) {
 	}
 	if strings.Contains(string(data), "new string[]\r\n        {\r\n        }") || strings.Count(string(data), "new string[]") != 1 {
 		t.Fatalf("a package with no subdirectories must emit ONE array:\n%s", data)
+	}
+}
+
+// A unix socket that a stopped test left in testdata, its own or a nested package's, is no fixture (J284): it cannot be
+// read, and `go test` runs beside it.
+func TestFixturePathsPassByASocket(t *testing.T) {
+	dir, err := os.MkdirTemp("", "g2") // short: a socket's path holds about 100 bytes
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer os.RemoveAll(dir)
+
+	writeFile(t, filepath.Join(dir, "a.go"), "package a\n")
+	writeFile(t, filepath.Join(dir, "testdata", "z.txt"), "z\n")
+	writeFile(t, filepath.Join(dir, "sub", "testdata", "z.txt"), "z\n")
+	for _, at := range []string{"testdata", "sub/testdata"} {
+		ln, err := net.Listen("unix", filepath.Join(dir, at, "left"))
+		if err != nil {
+			t.Skip(err)
+		}
+		defer ln.Close()
+	}
+
+	paths, err := testFixturePaths(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := strings.Join(paths, " "), "a.go sub/testdata/z.txt testdata/z.txt"; got != want {
+		t.Errorf("testFixturePaths = %s, want %s", got, want)
+	}
+	if _, err := testInputDigest(dir, dir, Options{targetPlatform: "linux/amd64"}, "rev", nil); err != nil {
+		t.Errorf("testInputDigest: %v", err)
 	}
 }
 

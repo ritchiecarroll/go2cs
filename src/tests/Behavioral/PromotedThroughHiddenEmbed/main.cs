@@ -101,6 +101,8 @@ internal static void main() {
     fmt.Println(ᴛ3, ᴛ4, ᴛ5);
     var (ᴛ6, ᴛ7, ᴛ8, ᴛ9) = asInterface("if");
     fmt.Println(ᴛ6, ᴛ7, ᴛ8, ᴛ9);
+    deferredCalls();
+    aliasedCalls();
 }
 
 } // end main_package

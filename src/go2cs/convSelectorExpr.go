@@ -924,18 +924,28 @@ func methodExpressionLambdaParams(sig *types.Signature) (params, args []string) 
 	return params, args
 }
 
+// crossPackagePromotedPath is the path of embeds the rendered receiver of a crossPackageValuePromotion names, nil for any
+// other selector. The walk stops at the first unexported embed of another package and calls the member go2cs-gen gives the
+// struct it stops at (hiddenEmbedPromotion.go): `o.Value.Handle.N()`, never into lib's hidden `holder`.
+func (v *Visitor) crossPackagePromotedPath(selectorExpr *ast.SelectorExpr) []*types.Var {
+	path := crossPackageValuePromotion(v.info.Selections[selectorExpr], v.pkg)
+
+	if path == nil {
+		return nil
+	}
+
+	return v.pathBeforeHiddenEmbed(path)
+}
+
 // crossPackagePromotedReceiver applies crossPackagePromotionHop to a selector's rendered receiver when the selector is a
 // crossPackageValuePromotion; the rendering is returned unchanged otherwise.
 func (v *Visitor) crossPackagePromotedReceiver(selectorExpr *ast.SelectorExpr, rendered string) string {
-	path := crossPackageValuePromotion(v.info.Selections[selectorExpr], v.pkg)
+	path := v.crossPackagePromotedPath(selectorExpr)
 
 	if path == nil {
 		return rendered
 	}
 
-	// The walk stops at the first unexported embed of another package and calls the member go2cs-gen gives the struct
-	// it stops at (hiddenEmbedPromotion.go): `o.Value.Handle.N()`, never into lib's hidden `holder`.
-	path = v.pathBeforeHiddenEmbed(path)
 	xType := v.info.TypeOf(selectorExpr.X)
 	_, xIsPtr := types.Unalias(xType).Underlying().(*types.Pointer)
 
@@ -3376,7 +3386,15 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 								// source never takes the address of does not have (CS0103; PromotedUnexportedEmbedChain's
 								// a[0] arm, run 44748721390). A direct-ж target has no `ref` forwarder and keeps the box.
 								if _, xIsPtr := v.info.TypeOf(selectorExpr.X).Underlying().(*types.Pointer); !xIsPtr && !v.selectorTargetIsDirectBoxMethod(selectorExpr) {
-									return v.aliasResolvedSelector(selectorExpr, fmt.Sprintf("%s.%s", v.convExpr(selectorExpr.X, nil), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))))
+									value := v.convExpr(selectorExpr.X, nil)
+
+									// A field of a pointer to an UNNAMED struct is no ref: `(~o).F` reads a copy (CS1510).
+									// The field's own box binds the outer type's box forwarder: `o.of(main_o.ᏑF).Close()`.
+									if strings.HasPrefix(value, "("+PointerDerefOp) && v.fieldThroughUnnamedStructPointer(selectorExpr.X) {
+										value = v.convUnaryExpr(&ast.UnaryExpr{Op: token.AND, X: selectorExpr.X}, DefaultUnaryExprContext())
+									}
+
+									return v.aliasResolvedSelector(selectorExpr, fmt.Sprintf("%s.%s", value, v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))))
 								}
 
 								if ofIndex := strings.LastIndex(fieldAddr, ".of("); ofIndex != -1 && strings.HasSuffix(fieldAddr, ")") {
@@ -4164,6 +4182,26 @@ func methodValueSignature(sel *types.Selection) *types.Signature {
 	}
 
 	return sig
+}
+
+// fieldThroughUnnamedStructPointer reports whether expr is a field, or a field of a field, of what a pointer to an
+// unnamed struct points to: `o.F` with `o := &struct{ F low.Conn }{}`. A named struct has generated accessors on its box,
+// which give the field by reference; an unnamed one is read through the box's value.
+func (v *Visitor) fieldThroughUnnamedStructPointer(expr ast.Expr) bool {
+	for {
+		field, ok := ast.Unparen(expr).(*ast.SelectorExpr)
+
+		if !ok {
+			return false
+		}
+
+		if ptr, isPtr := types.Unalias(v.info.TypeOf(field.X)).(*types.Pointer); isPtr {
+			_, isStruct := types.Unalias(ptr.Elem()).(*types.Struct)
+			return isStruct
+		}
+
+		expr = field.X
+	}
 }
 
 // promotedPathCrossingPointer returns the embedded fields a promoted selection walks, when the receiver expression is a

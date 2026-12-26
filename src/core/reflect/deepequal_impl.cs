@@ -20,6 +20,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using abi = go.@internal.abi_package;
 
 // Hand-finished conversion (the reflection bridge — Phase 4, DeepEqual). Go's deepValueEqual keys its
 // cycle-detection `visited` map on the values' internal data words (v.ptr / v.pointer()) — raw eface
@@ -117,7 +118,7 @@ public static bool DeepEqual(any x, any y) {
     }
     var v1 = ValueOf(x);
     var v2 = ValueOf(y);
-    if (!AreEqual(v1.Type(), v2.Type())) {
+    if (!sameType(v1, v2)) {
         return false;
     }
     visitSet visited = default;
@@ -137,11 +138,34 @@ internal static bool deepValueEqual(Value v1, Value v2, map<visit, bool> visited
     return deepValueEqualBoxed(v1, v2, ref inProgress);
 }
 
+// Whether two values have one Go type. A C# type does not say an array's length ([2]int and [3]int are both array<nint>),
+// so a descriptor carries it, and a value without a live array to measure can reach reflection without it: a nil *[3]string
+// read from a struct field through reflect, or boxed by generic code, says *[?]string, where the same nil read directly says
+// *[3]string. The two descriptors differ, and DeepEqual answered false for one value. A length that ONE side does not know
+// tells nothing, so it is no difference; two known lengths that differ still are.
+private static bool sameType(Value v1, Value v2) {
+    if (AreEqual(v1.Type(), v2.Type())) {
+        return true;
+    }
+    ref var t1 = ref v1.Type().common().Value;
+    ref var t2 = ref v2.Type().common().Value;
+    return t1.sysType is not null && t1.sysType == t2.sysType && lengthsAgree(t1.arrayDims, t2.arrayDims) && lengthsAgree(t1.keyDims, t2.keyDims) &&
+        abi.descriptorDimsKey(null, t1.funcParamDims, t1.chanDirChain, null, t1.funcInChanDirs, t1.funcOutChanDirs, t1.funcSig) ==
+        abi.descriptorDimsKey(null, t2.funcParamDims, t2.chanDirChain, null, t2.funcInChanDirs, t2.funcOutChanDirs, t2.funcSig);
+}
+
+// Whether two lists of array lengths, outermost first, agree as far as both know them. The lengths a descriptor does not
+// know are the ones its list leaves off at the end.
+private static bool lengthsAgree(nint[]? dims1, nint[]? dims2) {
+    int known = Math.Min(dims1?.Length ?? 0, dims2?.Length ?? 0);
+    return dims1.AsSpan(0, known).SequenceEqual(dims2.AsSpan(0, known));
+}
+
 private static bool deepValueEqualBoxed(Value v1, Value v2, ref visitSet visited) {
     if (!v1.IsValid() || !v2.IsValid()) {
         return v1.IsValid() == v2.IsValid();
     }
-    if (!AreEqual(v1.Type(), v2.Type())) {
+    if (!sameType(v1, v2)) {
         return false;
     }
     // The LIVE value, never the raw `boxed` field: an ADDRESSABLE Value — a slice element, an array
@@ -279,6 +303,11 @@ private static bool deepValueEqualBoxed(Value v1, Value v2, ref visitSet visited
         return deepValueEqualBoxed(v1.Elem(), v2.Elem(), ref visited);
     }
     if (kind == Struct) {
+        // A hand-written type whose state is not in its Go fields answers for itself: the walk below would find
+        // no field that differs. reflect.Value is one of them, sync.Map another.
+        if (live1 is IGoDeepEquatable state && live2 is not null) {
+            return state.GoDeepEquals(live2);
+        }
         for ((nint i, nint n) = (0, v1.NumField()); i < n; i++) {
             if (!deepValueEqualBoxed(v1.Field(i), v2.Field(i), ref visited)) {
                 return false;
@@ -370,6 +399,10 @@ private static bool deepValueEqualBoxed(Value v1, Value v2, ref visitSet visited
     }
     if (kind == Complex64 || kind == Complex128) {
         return v1.Complex() == v2.Complex();
+    }
+    if (kind == Chan) {
+        // Go compares the two as interface values here. Their types are equal already, so what is left is the identity.
+        return v1.Pointer() == v2.Pointer();
     }
     { /* default: */
         // Can't do better than this: normal equality suffices.

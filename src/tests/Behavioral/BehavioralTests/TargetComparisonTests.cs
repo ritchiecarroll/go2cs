@@ -250,6 +250,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckApproxStringMethodConstraintImport() => CheckTarget("ApproxStringMethodConstraintImport");
 
     [TestMethod]
+    public void CheckArrayAliasBox() => CheckTarget("ArrayAliasBox");
+
+    [TestMethod]
     public void CheckArrayAliasScalarField() => CheckTarget("ArrayAliasScalarField");
 
     [TestMethod]
@@ -2746,6 +2749,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckNamedResultLambdaInfer() => CheckTarget("NamedResultLambdaInfer");
 
     [TestMethod]
+    public void CheckNamedInterfaceField() => CheckTarget("NamedInterfaceField");
+
+    [TestMethod]
     public void CheckNamedResultReadAfterReturn() => CheckTarget("NamedResultReadAfterReturn");
 
     [TestMethod]
@@ -2819,6 +2825,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckNamedStringZeroValue() => CheckTarget("NamedStringZeroValue");
+
+    [TestMethod]
+    public void CheckNamedStructField() => CheckTarget("NamedStructField");
 
     [TestMethod]
     public void CheckNamedTypeBitwiseConst() => CheckTarget("NamedTypeBitwiseConst");
@@ -3746,6 +3755,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckReflectFieldByNameFunc() => CheckTarget("ReflectFieldByNameFunc");
+
+    [TestMethod]
+    public void CheckReflectPointerToKeyedMap() => CheckTarget("ReflectPointerToKeyedMap");
 
     [TestMethod]
     public void CheckReflectStructOfUnexported() => CheckTarget("ReflectStructOfUnexported");

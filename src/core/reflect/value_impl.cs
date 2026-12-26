@@ -94,7 +94,7 @@ partial class reflect_package {
 // plus, when the Value is ADDRESSABLE (flagAddr), the ж<T> box it ALIASES: every read goes
 // through the box lazily (a write through another alias of the same box — poser.As's direct
 // `x.Value = …` — must be visible to a later Interface() read), and Set writes through it.
-partial struct Value {
+partial struct Value : IGoDeepEquatable {
     [GoReflectCompanion] internal object? boxed;
     [GoReflectCompanion] internal object? addrBox;
 
@@ -117,21 +117,71 @@ partial struct Value {
     // compares their identity the way Go compares the address. The generated memberwise pair saw
     // only typ_, ptr and flag, so every two Values of one type and flag were equal and hashed alike
     // (mapstructure's map[reflect.Value]struct{} of a map's keys held ONE key). It steps aside for
-    // this declaration (TypeGenerator.DeclaresOwnEquality).
+    // this declaration (TypeGenerator.DeclaresOwnEquality). Two slots are compared as pointers are: each
+    // Index(i) of a slice makes a box of its own over the one element.
     //
     // Stated limitation: Go converts an integer below 256 to an interface through its static
     // staticuint64s table, so reflect.ValueOf(5) == reflect.ValueOf(5) is true in Go; two managed
     // boxings are two identities, so it is false here. No measured consumer.
     public bool Equals(Value other) =>
-        typ_ == other.typ_ && ptr == other.ptr && flag == other.flag &&
-        ReferenceEquals(addrBox, other.addrBox) &&
+        typ_ == other.typ_ && ptr == other.ptr && GoFlag == other.GoFlag &&
+        Equals(addrBox, other.addrBox) &&
         (addrBox is not null || ReferenceEquals(Identity, other.Identity) || (PointerShapedDatum && Equals(boxed, other.boxed)));
+
+    // DeepEqual of two Values compares the same three words: the type and the data are addresses to it. In Go one
+    // address stands for every use of one constant, for each of the small numbers, for the empty string, the nil
+    // slice and the zero value, and two managed boxings of one of these are two identities: values of the same words
+    // are equal here. Stated limitation: they are not in Go when each was computed, as in ValueOf(n) == ValueOf(n)
+    // for an int n of 300.
+    bool IGoDeepEquatable.GoDeepEquals(object other) => other is Value value && (Equals(value) ||
+        typ_ != nil && typ_ == value.typ_ && ptr == value.ptr && GoFlag == value.GoFlag &&
+        addrBox is null && value.addrBox is null && SameWords(this, value));
+
+    // SameWords tells whether two values of one type can be one constant, or one place read twice: the same bits, with no
+    // pointer followed. v.Field(0) of a struct that is not addressable boxes its slice anew for each call, so two slices are
+    // so as nil or as one window of one array, and two interfaces as nil or as one box.
+    private static bool SameWords(Value x, Value y) {
+        var kind = x.Kind();
+
+        if (kind == String)
+            return x.String() == y.String();
+
+        if (kind == Slice)
+            return x.IsNil() ? y.IsNil() : !y.IsNil() && x.Pointer() == y.Pointer() && x.Len() == y.Len() && x.Cap() == y.Cap();
+
+        if (kind == Interface)
+            return x.IsNil() ? y.IsNil() : ReferenceEquals(x.live, y.live);
+
+        if (kind == Struct) {
+            for (nint i = 0; i < x.NumField(); i++) {
+                if (!SameWords(x.Field(i), y.Field(i)))
+                    return false;
+            }
+
+            return true;
+        }
+
+        if (kind == Array) {
+            for (nint i = 0; i < x.Len(); i++) {
+                if (!SameWords(x.Index(i), y.Index(i)))
+                    return false;
+            }
+
+            return true;
+        }
+
+        return Equals(x.live, y.live);
+    }
+
+    // The flag as Go has it. flagChanDirUnknown is the bridge's own note, and the way a Value was read decides on it: without
+    // the mask reflect.ValueOf(m).MapIndex(k) == reflect.ValueOf(m[k]) was false for a map of channels.
+    private uintptr GoFlag => (uintptr)flag & ~(uintptr)flagChanDirUnknown;
 
     public override int GetHashCode() => global::go.golib.HashCode.Combine(
         typ_,
         ptr,
-        flag,
-        System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(addrBox),
+        GoFlag,
+        addrBox?.GetHashCode() ?? 0,
         addrBox is not null ? 0 : PointerShapedDatum ? boxed?.GetHashCode() ?? 0 : System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(Identity));
 
     // The object whose identity stands for Go's data word: the shell the value arrived in, or else
@@ -205,6 +255,19 @@ internal static Value makeTypedValue(object? boxed, System.Type staticType, nint
     var t = abi.synthType(staticType, arrayDims, null, chanDirChain, keyDims);
     var v = new Value(t, default!, ((flag)(uintptr)(uint8)GoReflect.KindOf(staticType)) | ((flag)(inheritRO & flagRO)));
     v.boxed = boxed;
+    return v;
+}
+
+// Set on a Value of an unnamed channel type whose direction the bridge does not know. It lies in the bits of a method's
+// number, which only a Value with flagMethod has, and never a channel.
+internal static readonly flag flagChanDirUnknown = (flag)(uintptr)(1U << 30);
+
+// withoutChanDir marks a Value read out of an element, a pointee or a func result, if it is a channel: the container's
+// managed type says channel<T>, and neither it nor its descriptor says which direction Go's type has.
+internal static Value withoutChanDir(Value v) {
+    if (v.typ_ != nil && v.kind() == Chan && v.typ_.Value.chanDirChain is not { Length: > 0 } && !GoReflect.HasGoName(v.typ_.Value.sysType)) {
+        v.flag |= flagChanDirUnknown;
+    }
     return v;
 }
 
@@ -349,6 +412,19 @@ internal static any /*i*/ packInterfaceValue(Value v) {
         if (v.typ_ != nil && (v.typ_.Value.arrayDims is { Length: > 0 } || v.typ_.Value.keyDims is { Length: > 0 }) &&
             cur is ISlice { IsNil: true } or IMap { IsNil: true }) {
             return GoReflect.NilContainerBoxOfDims(cur, v.typ_.Value.arrayDims, v.typ_.Value.keyDims);
+        }
+        // A channel read out of a `<-chan T` slot that nothing was stored in (var w struct{ Done <-chan T }) names its
+        // direction in v's type only. Go's eface holds the type, and interface equality compares it (channel<T>.GoEquals), so
+        // the value takes the direction along: without it v.Interface() == any((<-chan T)(nil)) read false.
+        if (cur is IChannel { Direction: GoChanDir.Unstamped } channel && v.typ_ != nil && v.typ_.Value.chanDirChain is { Length: > 0 } chain &&
+            !ChanCargo.SameDirections(channel.Cargo?.DirChain, chain)) {
+            return GoReflect.WithChanCargo(cur, ChanCargo.Of(chain, channel.Cargo?.ElemDims));
+        }
+        // A nil channel read out of a []<-chan T has no direction in v's type either: its slice's managed type names none
+        // (withoutChanDir). It goes into the interface as a nil channel of ANY direction, so that comparing it with
+        // any((<-chan T)(nil)), and asserting it to <-chan T, answer as Go does. Go's answer for the other two is false.
+        if ((flag)(v.flag & flagChanDirUnknown) != 0 && cur is IChannel { Direction: GoChanDir.Unstamped } unstamped && isNilGoValue(cur)) {
+            return GoReflect.WithChanCargo(cur, ChanCargo.Unknown(unstamped.Cargo));
         }
         return cur;
     }
@@ -668,7 +744,7 @@ public static Value Index(this Value v, nint i) {
         var elem = makeTypedValue(null, elemType, v.typ_ == nil ? null : v.typ_.Value.arrayDims, ro);
         elem.flag |= flagAddr | flagIndir;
         elem.addrBox = GoReflect.ElementAliasBoxOfValue(liveSlice, elemType, i);
-        return elem;
+        return withoutChanDir(elem);
     }
     if (k == Array && elemType is not null) {
         object? liveArr = v.live;
@@ -678,7 +754,7 @@ public static Value Index(this Value v, nint i) {
             if ((nuint)i >= (nuint)inline.Length) {
                 throw panic("reflect: array index out of range");
             }
-            return makeTypedValue(inline[i], elemType, v.typ_.Value.arrayDims is { Length: > 1 } inlineDims ? inlineDims[1..] : null, ro);
+            return withoutChanDir(makeTypedValue(inline[i], elemType, v.typ_.Value.arrayDims is { Length: > 1 } inlineDims ? inlineDims[1..] : null, ro));
         }
         if (liveArr is not IArray arr || (nuint)i >= (nuint)arr.Length) {
             throw panic("reflect: array index out of range");
@@ -690,9 +766,9 @@ public static Value Index(this Value v, nint i) {
             var elem = makeTypedValue(null, elemType, elemDims, ro);
             elem.flag |= flagAddr | flagIndir;
             elem.addrBox = GoReflect.ElementAliasBoxOfBox(v.addrBox, elemType, i);
-            return elem;
+            return withoutChanDir(elem);
         }
-        return makeTypedValue(arr[i], elemType, elemDims, ro);
+        return withoutChanDir(makeTypedValue(arr[i], elemType, elemDims, ro));
     }
     // A STRING indexes to its i'th BYTE as a uint8 Value — never addressable (Go's strings are
     // immutable, so its own arm sets flagIndir but no flagAddr) and typed by the byte type rather
@@ -1265,7 +1341,7 @@ public static Value Elem(this Value v) {
         // `type sPtr *s` makes Elem() the same addressable value Go has for the *s it converts from
         // (see GoReflect.AddressBoxOf for the three readers that depend on it).
         elem.addrBox = GoReflect.AddressBoxOf(cur);
-        return elem;
+        return withoutChanDir(elem);
     }
     throw panic(Ꮡ(new ValueError("reflect.Value.Elem", v.kind())));
 }
@@ -1980,7 +2056,7 @@ public static Value MapIndex(this Value v, Value key) {
     // Typed by the map's DECLARED element type, inheriting BOTH operands' read-only bits (Go's
     // `fl := (v.flag | key.flag).ro()`) — the same slot rule MapIter.Value follows, so a lookup and
     // a range over one map agree. The element's array lengths ride along (mapEntryDims).
-    return makeTypedValue(e, elemType, mapEntryDims(v).elemDims, (flag)(v.flag | key.flag));
+    return withoutChanDir(makeTypedValue(e, elemType, mapEntryDims(v).elemDims, (flag)(v.flag | key.flag)));
 }
 
 // ==== Phase-3 write-back: Set, Zero, methodName ====
@@ -2893,11 +2969,11 @@ internal static GoChanDir[]? callChanDirs(Value v, Delegate del, System.Type[] i
 internal static slice<Value> callResults(object? result, System.Type[] outs) {
     var ret = new slice<Value>(outs.Length);
     if (outs.Length == 1) {
-        ret[0] = makeTypedValue(result, outs[0], null, default);
+        ret[0] = withoutChanDir(makeTypedValue(result, outs[0], null, default));
     } else if (outs.Length > 1) {
         var tuple = (System.Runtime.CompilerServices.ITuple)result!;
         for (nint i = 0; i < outs.Length; i++) {
-            ret[i] = makeTypedValue(tuple[(int)i], outs[i], null, default);
+            ret[i] = withoutChanDir(makeTypedValue(tuple[(int)i], outs[i], null, default));
         }
     }
     return ret;
@@ -3101,7 +3177,7 @@ internal static @string methodName() {
     if (key is IArray and not ISlice || key is IGoValueClone) {
         key = ((ICloneable)key).Clone();
     }
-    return iter.mapKeyType is null ? makeReflectValue(key) : makeTypedValue(key, iter.mapKeyType, iter.mapKeyDims, iter.mapRO);
+    return iter.mapKeyType is null ? makeReflectValue(key) : withoutChanDir(makeTypedValue(key, iter.mapKeyType, iter.mapKeyDims, iter.mapRO));
 }
 
 // Value returns the value of the iterator's current map entry, typed by the map's declared value
@@ -3110,7 +3186,7 @@ internal static @string methodName() {
     iter.mustBeStarted("MapIter.Value");
     object? cur = iter.mapEnum?.Current;
     object? value = cur?.GetType().GetProperty("Value")?.GetValue(cur);
-    return iter.mapValueType is null ? makeReflectValue(value) : makeTypedValue(value, iter.mapValueType, iter.mapValueDims, iter.mapRO);
+    return iter.mapValueType is null ? makeReflectValue(value) : withoutChanDir(makeTypedValue(value, iter.mapValueType, iter.mapValueDims, iter.mapRO));
 }
 
 // Reset modifies iter to iterate over v — Go's own contract, including Reset(Value{}) detaching the
@@ -3998,7 +4074,7 @@ public static (nint chosen, Value recv, bool recvOK) Select(slice<SelectCase> ca
     if (recvElem[(int)opWinner] is {} elemType) {
         nint[]? dims = arrayDimsOfReflectType(cases[chosen].Chan.Type());
         object? boxed = recvOk ? recvValue : GoReflect.ZeroValueOf(elemType, dims);
-        return (chosen, makeTypedValue(boxed, elemType, dims, (flag)0), recvOk);
+        return (chosen, withoutChanDir(makeTypedValue(boxed, elemType, dims, (flag)0)), recvOk);
     }
     return (chosen, new Value(nil), false);
 }
@@ -4025,7 +4101,7 @@ internal static (Value val, bool ok) recv(this Value v, bool nb) {
     // from the channel's type.
     nint[]? dims = arrayDimsOfReflectType(v.Type());
     object? boxed = ok ? received : GoReflect.ZeroValueOf(elem, dims);
-    return (makeTypedValue(boxed, elem, dims, (flag)0), ok);
+    return (withoutChanDir(makeTypedValue(boxed, elem, dims, (flag)0)), ok);
 }
 
 // send sends x on a channel Value, blocking unless nb. x is assigned to the channel's element type

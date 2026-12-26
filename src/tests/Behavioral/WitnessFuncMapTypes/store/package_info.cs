@@ -10,6 +10,12 @@
 // importing type aliases at a namespace level.
 
 // <ImportedTypeAliases>
+global using altꓸSame = go.WitnessFuncMapTypes.geom_package.Pointᴛ1;
+global using altꓸSpot = go.WitnessFuncMapTypes.geom_package.Pointᴛ1;
+global using geomꓸMark = go.WitnessFuncMapTypes.geom_package.markᴛ1;
+global using geomꓸPath = go.slice<go.WitnessFuncMapTypes.geom_package.Pathᴛ1>;
+global using geomꓸPoint = go.WitnessFuncMapTypes.geom_package.Pointᴛ1;
+global using geomꓸShape = go.WitnessFuncMapTypes.geom_package.Shapeᴛ1;
 // </ImportedTypeAliases>
 
 using go;
@@ -65,6 +71,7 @@ public static partial class store_package
     // <TypeAccessibility>
     public partial interface Backend {}
     public partial interface Codec<E> {}
+    public partial interface Surface {}
     public partial struct Info {}
     // </TypeAccessibility>
 

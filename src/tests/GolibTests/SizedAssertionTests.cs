@@ -64,6 +64,28 @@ public class SizedAssertionTests
         Assert.IsFalse(Three()._<array<nint>>(ᐧ, new nint[] { 2 }).Item2);
     }
 
+    // `v.(T)` in a generic function that also takes an unnamed array: T is a defined type with an array inside, and its
+    // companion states no lengths. The failure is a runtime error that names the type.
+    [TestMethod]
+    public void AFailureWithoutLengthsNamesADefinedTypeThatHoldsAnArray()
+    {
+        nint[] none = [];
+        object five = (nint)5;
+
+        foreach (Action assertion in new Action[]
+                 {
+                     () => five._<sizedAssertRows>(none),
+                     () => five._<object, sizedAssertRows>(none),
+                     () => five._<sizedAssertRows>(none, none),
+                     () => five._<object, sizedAssertRows>(none, none)
+                 })
+        {
+            PanicException failure = Assert.ThrowsException<PanicException>(assertion);
+            StringAssert.Contains(failure.Message, "interface conversion: interface {} is int, not ");
+            StringAssert.Contains(failure.Message, "sizedAssertRows");
+        }
+    }
+
     [TestMethod]
     public void AnInterfaceAdapterIsUnwrapped()
     {
@@ -145,3 +167,7 @@ public class SizedAssertionTests
         Assert.IsTrue(parameter._<Action<object>>(ᐧ).Item2);
     }
 }
+
+// `type sizedAssertRows [][3]int` as the converter writes it: the length is stamped on the type.
+[GoType("[]array<nint>"), GoArrayDims(3)]
+internal partial struct sizedAssertRows;

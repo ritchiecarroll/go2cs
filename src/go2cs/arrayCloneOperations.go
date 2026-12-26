@@ -791,12 +791,20 @@ func (v *Visitor) methodValueReceiverCopy(selectorExpr *ast.SelectorExpr, saved 
 //
 // A method promoted through a pointer (`defer pv.show()`, pv a *AV embedding AC) renders over the box, which has the
 // promoted method but no ΔClone, so the copy is taken of the dereferenced struct: `(~pvʗ1).ΔClone()`.
+//
+// A method promoted from another package's struct is called on that struct (crossPackagePromotedReceiver), so the receiver
+// saved is `rʗ1.Time` and the copy is one of its type. The outer struct's clone was put on it, which `time.Time` has not
+// (CS1061 for `defer r.Year()` over `struct{ id [2]int; time.Time }`).
 func (v *Visitor) deferGoReceiverCopy(call *ast.CallExpr, recvArg string) string {
 	selectorExpr, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr)
 
 	// The callee's own rendering has a type parameter's copy already (convSelectorExpr, deferGoCallSelector).
 	if !ok || v.methodValueReceiverCopyType(selectorExpr) == nil || strings.HasSuffix(recvArg, "."+ValueCopyMethod+"()") {
 		return recvArg
+	}
+
+	if path := v.crossPackagePromotedPath(selectorExpr); len(path) > 0 {
+		return appendValueClone(recvArg, promotionDeref(path[len(path)-1].Type()))
 	}
 
 	if selection := v.info.Selections[selectorExpr]; selection != nil && len(selection.Index()) > 1 {

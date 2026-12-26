@@ -99,4 +99,7 @@ func main() {
 	arr := [3]int{1, 2, 3}
 	pairs := [][2]int{{1, 2}, {3, 4}}
 	fmt.Println("kept:", keyed, arr, pairs, len(pairs[1]))
+
+	keyedLiterals()
+	keyedNamed()
 }

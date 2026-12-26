@@ -27,6 +27,7 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("7374727563747b4620547d", "sameZero_i")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -43,8 +44,10 @@ using static go.main_package;
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(counters))]
 [assembly: GoFieldAccess(typeof(guarded))]
 [assembly: GoFieldAccess(typeof(info))]
+[assembly: GoFieldAccess(typeof(mark))]
 [assembly: GoFieldAccess(typeof(node))]
 [assembly: GoFieldAccess(typeof(point))]
 
@@ -56,7 +59,9 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ADZ0xAAPGoSCgoKCgpaCgoKCmIKCgpaCgoKCmIKCgoKCgoKCgpaCgoKCgoKCgoKWgoKCgoKCgpaCmoKCgoKCgoKCgoKCloKCgoKCgpiCgoKCgoKCgoKCgoKCAAEQgoKSgoKCgoKSgoKCAAIQgoKCgoKCgoKCgoKGgpIAARKCgoKCgoKCgoKYgoKCgoKCmIKCgpqCgoKagpqCgoKCgoKCmIKCgoKCgoKCgoKS", "192-192:1;198-198:2;202-202:3;225-225:4;301-301:5")]
+[assembly: GoPositionMap("lengths.go", "lengths.cs", "ABAegoLqgoKClJSqgoKCgpSCgoKCgpSCgpKSlIKCgpSUgpSUgoKCgoKCgoKCgoKCgoKCgpSCgoI=", "", "", "60=DeepEqual/3/4/1,DeepEqual/4/4/1;65=DeepEqual/3/4/1,DeepEqual/4/4/1;90=SliceOf/1/1/1,Zero/1/2/1,Interface/1/2/1,DeepEqual/3/4/1,TypeFor/1/1/2,MapOf/1/1/2,Zero/2/2/2,Interface/2/2/2,DeepEqual/4/4/2")]
+[assembly: GoPositionMap("main.go", "main.cs", "ADZ0xAAPGoSCgoKCgpaCgoKCmIKCgpaCgoKCmIKCgoKCgoKCgpaCgoKCgoKCgoKWgoKCgoKCgpaCmoKCgoKCgoKCgoKCloKCgoKCgpiCgoKCgoKCgoKCgoKCAAEQgoKSgoKCgoKSgoKCAAIQgoKCgoKCgoKCgoKGgpIAARKCgoKCgoKCgoKYgoKCgoKCmIKCgpqCgoKagpqCgoKCgoKCmIKCgoKCgoKCgoKSlII=", "192-192:1;198-198:2;202-202:3;225-225:4;301-301:5")]
+[assembly: GoPositionMap("state.go", "state.cs", "ABs2grKCgoKCgoKCgoKCgpSUkoKCgoKCgoKCgoKClJKCgoKClJKCgoKCgoKClJKCgoKClIIACRiCkqKCgoKCgoKogpKCgoKClIKCgg==", "79-79:1")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -73,11 +78,14 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct charData {}
+    [GoBoxViews] internal partial struct counters {}
     [GoBoxViews] internal partial struct guarded {}
     internal partial struct hooks {}
     [GoBoxViews] internal partial struct info {}
     internal partial struct infoPtr {}
+    internal partial struct listHolder {}
     [GoBoxViews] internal partial struct main_hold {}
+    internal partial struct mark {}
     internal partial struct message {}
     internal partial struct myByte {}
     internal partial struct myBytes {}
@@ -88,7 +96,11 @@ public static partial class main_package
     internal partial struct node {}
     internal partial struct point {}
     internal partial struct recur {}
+    internal partial struct rowHolder {}
+    [GoValueClone("F")] internal partial struct sameZero_i<T> {}
+    internal partial struct valueHolder {}
     internal partial struct wrap {}
+    internal partial struct Δrecord {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -100,7 +112,11 @@ public static partial class main_package
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     [GoInit] internal static void initᴛᴛimportꓸmath() => builtin.initPackage(typeof(math_package));
+    [GoInit] internal static void initᴛᴛimportꓸos() => builtin.initPackage(typeof(os_package));
     [GoInit] internal static void initᴛᴛimportꓸreflect() => builtin.initPackage(typeof(reflect_package));
+    [GoInit] internal static void initᴛᴛimportꓸstrings() => builtin.initPackage(typeof(strings_package));
     [GoInit] internal static void initᴛᴛimportꓸsync() => builtin.initPackage(typeof(sync_package));
+    [GoInit] internal static void initᴛᴛimportꓸsyncꓸatomic() => builtin.initPackage(typeof(go.sync.atomic_package));
+    [GoInit] internal static void initᴛᴛimportꓸweak() => builtin.initPackage(typeof(weak_package));
     // </ImportInitializers>
 }

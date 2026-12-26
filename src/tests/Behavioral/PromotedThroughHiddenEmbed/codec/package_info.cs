@@ -59,11 +59,14 @@ using System.Runtime.CompilerServices;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("codec.go", "codec.cs", "AB4ygoKClKaCgriC2ICQogAJDpSUlg==")]
+[assembly: GoPositionMap("conn.go", "conn.cs", "AA8UgICigICigICAooCAgKKggKKAgICkgoKCgg==")]
+[assembly: GoPositionMap("stamp.go", "stamp.cs", "AAsQkqCigICi")]
 // </GoSourcePositionMaps>
 
 namespace go.PromotedThroughHiddenEmbed;
 
 using static go.PromotedThroughHiddenEmbed.codec_package;
+using ꓸꓸꓸnint = variadic<nint>;
 
 [GoPackage("codec")]
 public static partial class codec_package
@@ -77,12 +80,16 @@ public static partial class codec_package
     // <TypeAccessibility>
     internal partial interface decoderI {}
     internal partial interface encoderI {}
+    internal partial struct @base {}
     internal partial struct decHolder {}
     internal partial struct decImpl {}
     internal partial struct encImpl {}
+    public partial struct Conn {}
     public partial struct Decoder {}
     public partial struct Encoder {}
     public partial struct Handle {}
+    [GoValueClone("Items")] public partial struct Pool<T> {}
+    public partial struct Stamp {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -104,6 +111,8 @@ public static partial class codec_package
 
 // <MethodHolders>
 [GoMethodHost(typeof(codec_package.Decoder)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class codecᴛDecoder;
+[GoMethodHost(typeof(codec_package.Stamp)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class codecᴛStamp;
+[GoMethodHost(typeof(codec_package.@base)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class codecᴛbase;
 [GoMethodHost(typeof(codec_package.decImpl)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class codecᴛdecImpl;
 [GoMethodHost(typeof(codec_package.encImpl)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class codecᴛencImpl;
 // </MethodHolders>
@@ -115,6 +124,21 @@ public static partial class codec_package
 // <MethodForwarders>
 partial class codecᴛDecoder {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Bytes(this ref Decoder d) => codec_package.Bytes⁔(ref d);
+}
+partial class codecᴛStamp {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Show(this Stamp s) => codec_package.Show⁔(s);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Many(this Stamp s, params ꓸꓸꓸnint nʗp) => codec_package.Many⁔(s, nʗp);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Next(this Stamp s, nint n) => codec_package.Next⁔(s, n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Send(this Stamp s, channel<@string> c) => codec_package.Send⁔(s, c);
+}
+partial class codecᴛbase {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void Close(this ref @base b) => codec_package.Close⁔(ref b);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void Log(this ref @base b, @string s) => codec_package.Log⁔(ref b, s);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Flush(this ref @base b) => codec_package.Flush⁔(ref b);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint Add(this ref @base b, nint n) => codec_package.Add⁔(ref b, n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void Many(this ref @base b, params ꓸꓸꓸnint nʗp) => codec_package.Many⁔(ref b, nʗp);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void Run(this ref @base b, channel<bool> done) => codec_package.Run⁔(ref b, done);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Send(this ref @base b, @string s, channel<bool> done) => codec_package.Send⁔(ref b, s, done);
 }
 partial class codecᴛdecImpl {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Decode(this ref decImpl d, any v) => codec_package.Decode⁔(ref d, v);

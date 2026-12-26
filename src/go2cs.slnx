@@ -567,8 +567,13 @@
     <Project Path="tests/Behavioral/MethodExprArguments/MethodExprArguments.csproj" />
     <Project Path="tests/Behavioral/NamedConstComparedType/NamedConstComparedType.csproj" />
     <Project Path="tests/Behavioral/NamedFuncTupleResult/NamedFuncTupleResult.csproj" />
+    <Project Path="tests/Behavioral/NamedInterfaceField/NamedInterfaceField.csproj" />
+    <Project Path="tests/Behavioral/NamedInterfaceField/base/NamedInterfaceField.base.csproj" />
+    <Project Path="tests/Behavioral/NamedInterfaceField/lib/NamedInterfaceField.lib.csproj" />
     <Project Path="tests/Behavioral/NamedResultReadAfterReturn/NamedResultReadAfterReturn.csproj" />
     <Project Path="tests/Behavioral/NamedResultReadByDefer/NamedResultReadByDefer.csproj" />
+    <Project Path="tests/Behavioral/NamedStructField/NamedStructField.csproj" />
+    <Project Path="tests/Behavioral/NamedStructField/lib/NamedStructField.lib.csproj" />
     <Project Path="tests/Behavioral/NegativeConstOperand/NegativeConstOperand.csproj" />
     <Project Path="tests/Behavioral/NestedMapElementUpdate/NestedMapElementUpdate.csproj" />
     <Project Path="tests/Behavioral/NestedMapStore/NestedMapStore.csproj" />
@@ -676,6 +681,8 @@
     <Project Path="tests/Behavioral/ByteSliceStringVerbs/ByteSliceStringVerbs.csproj" />
     <Project Path="tests/Behavioral/ByteTableStringConst/ByteTableStringConst.csproj" />
     <Project Path="tests/Behavioral/ByteTableStringVar/ByteTableStringVar.csproj" />
+    <Project Path="tests/Behavioral/ArrayAliasBox/ArrayAliasBox.csproj" />
+    <Project Path="tests/Behavioral/ArrayAliasBox/lib/ArrayAliasBox.lib.csproj" />
     <Project Path="tests/Behavioral/ArrayAliasScalarField/ArrayAliasScalarField.csproj" />
     <Project Path="tests/Behavioral/ArrayCastDerefClone/ArrayCastDerefClone.csproj" />
     <Project Path="tests/Behavioral/ArrayCopyAliasSites/ArrayCopyAliasSites.csproj" />
@@ -1944,6 +1951,7 @@
     <Project Path="tests/Behavioral/ReflectNilArrayDimsThroughContainers/ReflectNilArrayDimsThroughContainers.csproj" />
     <Project Path="tests/Behavioral/ReflectNilMapKey/ReflectNilMapKey.csproj" />
     <Project Path="tests/Behavioral/ReflectNilSliceDims/ReflectNilSliceDims.csproj" />
+    <Project Path="tests/Behavioral/ReflectPointerToKeyedMap/ReflectPointerToKeyedMap.csproj" />
     <Project Path="tests/Behavioral/ReflectPointerWordView/ReflectPointerWordView.csproj" />
     <Project Path="tests/Behavioral/ReflectShellAccessors/ReflectShellAccessors.csproj" />
     <Project Path="tests/Behavioral/ReflectShellAccessors/typelib/ReflectShellAccessors.typelib.csproj" />
@@ -2043,6 +2051,8 @@
     <Project Path="tests/Behavioral/SameNamedPackageAliases/b/util/SameNamedPackageAliases.b.util.csproj" />
     <Project Path="tests/Behavioral/SameNamedPackageAliases/c/util/SameNamedPackageAliases.c.util.csproj" />
     <Project Path="tests/Behavioral/SameNamedPackageAliases/flags/SameNamedPackageAliases.flags.csproj" />
+    <Project Path="tests/Behavioral/SameNamedPackageAliases/mk/SameNamedPackageAliases.mk.csproj" />
+    <Project Path="tests/Behavioral/SameNamedPackageAliases/tags/SameNamedPackageAliases.tags.csproj" />
     <Project Path="tests/Behavioral/SameNameWrapperHiddenMethod/SameNameWrapperHiddenMethod.csproj" />
     <Project Path="tests/Behavioral/SameNameWrapperHiddenMethod/embedded/SameNameWrapperHiddenMethod.embedded.csproj" />
     <Project Path="tests/Behavioral/SameNameWrapperHiddenMethod/noop/SameNameWrapperHiddenMethod.noop.csproj" />
@@ -2485,6 +2495,8 @@
     <Project Path="tests/Behavioral/WitnessForeignConstraintAppend/fmt/WitnessForeignConstraintAppend.fmt.csproj" />
     <Project Path="tests/Behavioral/WitnessForeignConstraintAppend/keys/WitnessForeignConstraintAppend.keys.csproj" />
     <Project Path="tests/Behavioral/WitnessFuncMapTypes/WitnessFuncMapTypes.csproj" />
+    <Project Path="tests/Behavioral/WitnessFuncMapTypes/alt/WitnessFuncMapTypes.alt.csproj" />
+    <Project Path="tests/Behavioral/WitnessFuncMapTypes/geom/WitnessFuncMapTypes.geom.csproj" />
     <Project Path="tests/Behavioral/WitnessFuncMapTypes/loc/WitnessFuncMapTypes.loc.csproj" />
     <Project Path="tests/Behavioral/WitnessFuncMapTypes/mem/WitnessFuncMapTypes.mem.csproj" />
     <Project Path="tests/Behavioral/WitnessFuncMapTypes/store/WitnessFuncMapTypes.store.csproj" />
