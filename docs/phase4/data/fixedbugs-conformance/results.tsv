@@ -1,0 +1,447 @@
+program	result	class	reason
+issue1304	equal		
+issue2615	equal		
+issue4066	equal		
+issue4085b	equal		
+issue4167	equal		
+issue4313	equal		
+issue4316	equal		
+issue4353	equal		
+issue4396a	equal		
+issue4396b	equal		
+issue4448	equal		
+issue4495	equal		
+issue4518	equal		
+issue4562	stops	open	the line of a nil dereference in a switch tag
+issue4585	equal		
+issue4618	stops	out	counts allocations
+issue4620	equal		
+issue4667	stops	out	counts allocations
+issue4748	equal		
+issue4752	equal		
+issue4785	equal		
+issue5056	equal		
+issue5244	equal		
+issue5373	equal		
+issue5493	stops	out	waits for finalizers
+issue5515	equal		
+issue5607	equal		
+issue5704	equal		
+issue5753	equal		
+issue5793	equal		
+issue5809	equal		
+issue5820	equal		
+issue5856	equal		
+issue5963	equal		
+issue6055	equal		
+issue6269	equal		
+issue6866	equal		
+issue6899	equal		
+issue6902	equal		
+issue7044	equal		
+issue7050	equal		
+issue7083	equal		
+issue7419	equal		
+issue7550	equal		
+issue7690	equal		
+issue7740	equal		
+issue7863	equal		
+issue7944	equal		
+issue7995	equal		
+issue8004	equal		
+issue8011	equal		
+issue8036	equal		
+issue8039	equal		
+issue8047	equal		
+issue8047b	equal		
+issue8048	equal		
+issue8132	equal		
+issue8139	equal		
+issue8155	equal		
+issue8158	equal		
+issue8325	equal		
+issue8336	equal		
+issue8347	equal		
+issue8606	equal		
+issue8613	equal		
+issue8620	equal		
+issue8947	equal		
+issue8961	equal		
+issue9006	equal		
+issue9110	equal		
+issue9321	equal		
+issue9355	go fails		
+issue9604	equal		
+issue9691	equal		
+issue9738	equal		
+issue9862_run	equal		
+issue10135	equal		
+issue10253	equal		
+issue10320	equal		
+issue10332	equal		
+issue10353	equal		
+issue10486	equal		
+issue10925	equal		
+issue11256	equal		
+issue11286	equal		
+issue11326b	stops	open	constants with an exponent of hundreds of millions: BigInteger.Parse refuses the text
+issue11369	equal		
+issue11771	equal		
+issue11945	equal		
+issue11987	equal		
+issue12108	equal		
+issue12133	equal		
+issue12226	equal		
+issue12577	equal		
+issue12621	equal		
+issue13160	equal		
+issue13162	equal		
+issue13169	equal		
+issue13171	equal		
+issue13268	equal		
+issue13684	equal		
+issue14553	equal		
+issue14591	equal		
+issue14636	equal		
+issue14646	equal		
+issue14651	equal		
+issue14725	equal		
+issue15039	equal		
+issue15042	equal		
+issue15175	equal		
+issue15252	equal		
+issue15277	differs	out	measures the heap
+issue15281	differs	out	measures the heap
+issue15303	equal		
+issue15329	equal		
+issue15439	equal		
+issue15528	equal		
+issue15550	equal		
+issue15902	equal		
+issue15975	equal		
+issue15992	equal		
+issue16016	equal		
+issue16037_run	equal		
+issue16095	equal		
+issue16130	equal		
+issue16249	equal		
+issue16331	equal		
+issue16515	equal		
+issue16760	equal		
+issue16870	equal		
+issue16948	equal		
+issue16985	equal		
+issue17039	equal		
+issue17381	stops	out	reads a func value's code address through unsafe
+issue17640	equal		
+issue17752	equal		
+issue18149	stops	known	//line names another file (issue 54)
+issue18410	equal		
+issue18595	equal		
+issue18636	equal		
+issue18661	equal		
+issue18725	equal		
+issue18808	equal		
+issue18906	equal		
+issue18994	equal		
+issue19040	equal		
+issue19078	equal		
+issue19113	equal		
+issue19182	equal		
+issue19201	equal		
+issue19246	equal		
+issue19275	equal		
+issue19359	equal		
+issue19658	equal		run alone: Go took 34 s, over the 60 s limit in the list run
+issue19710	equal		
+issue19799	equal		
+issue19911	equal		
+issue20029	equal		
+issue20530	equal		
+issue20811	equal		
+issue21048	equal		
+issue21221	equal		
+issue21317	go fails		
+issue21576	equal		
+issue21687	equal		
+issue21808	equal		
+issue21879	equal		
+issue21887	equal		
+issue21963	equal		
+issue22083	stops	open	the line of a call whose result is thrown away
+issue22326	equal		
+issue22605	equal		
+issue22660	equal		
+issue22662	stops	known	//line names another file (issue 54)
+issue22662b	equal		
+issue22683	equal		
+issue22781	equal		
+issue22881	differs	known	an assignment that panics part way (issue 76)
+issue23017	stops	known	an assignment that panics part way (issue 76)
+issue23188	equal		
+issue23305	equal		
+issue23489	equal		
+issue23522	equal		
+issue23536	equal		
+issue23545	equal		
+issue23546	equal		
+issue23719	equal		
+issue23734	equal		
+issue23812	equal		
+issue23814	equal		
+issue23837	equal		
+issue24419	equal		
+issue24449	equal		
+issue24488	equal		
+issue24491a	stops	out	keeps an object alive through a uintptr
+issue24491b	stops	out	keeps an object alive through a uintptr
+issue24503	equal		
+issue24547	equal		
+issue24763	equal		
+issue24799	equal		
+issue24817	equal		
+issue24937	equal		
+issue25322	equal		
+issue25776	equal		
+issue25897a	equal		
+issue25897b	equal		
+issue26094	equal		
+issue26097	equal		
+issue26116	equal		
+issue26153	equal		
+issue26248	equal		
+issue26335	equal		
+issue26407	equal		
+issue26411	equal		
+issue26426	equal		
+issue26438	equal		
+issue26495	equal		
+issue27201	stops	open	runtime.Stack writes no +0x offset after the line, which the test looks for
+issue27278	equal		
+issue27289	equal		
+issue27518a	equal		
+issue27518b	stops	out	watches a finalizer
+issue27695	equal		
+issue27695b	equal		
+issue27695c	equal		
+issue27718	equal		
+issue27829	equal		
+issue27961	equal		
+issue28390	equal		
+issue28688	equal		
+issue28748	equal		
+issue28797	equal		
+issue29013a	equal		
+issue29013b	equal		
+issue29190	stops	open	append past the largest length: the panic text differs, both panic
+issue29264	does not build	open	100 nested slices: the C# compiler does not come back
+issue29304	equal		
+issue29312	does not build	open	100 nested slices: the C# compiler does not come back
+issue29362	equal		
+issue29362b	equal		
+issue29402	equal		
+issue29504	stops	open	lines set by /*line*/ inside one expression
+issue29735	equal		
+issue29943	equal		
+issue30041	equal		
+issue30116	equal		
+issue30116u	differs	open	a uint64 slice bound past 2^63: the panic text shows it negative, both panic
+issue30243	equal		
+issue30476	equal		
+issue30566a	equal		
+issue30566b	equal		
+issue30606	equal		
+issue30606b	equal		
+issue30709	equal		
+issue30956	equal		
+issue30977	equal		
+issue31419	equal		
+issue31546	equal		
+issue31782	equal		
+issue31987	equal		
+issue32175	equal		
+issue32187	equal		
+issue32288	equal		
+issue32477	stops	out	watches a finalizer
+issue32560	equal		
+issue32680	equal		
+issue33062	equal		
+issue33275_run	equal		
+issue33555	equal		
+issue33724	equal		
+issue34123	stops	open	the line of a store through a nil pointer: two lines early
+issue34395	equal		
+issue34968	go does not build it		
+issue35027	equal		
+issue35073a	equal		
+issue35576	equal		
+issue36437	equal		
+issue37716	equal		
+issue37753	equal		
+issue37975	equal		
+issue38496	equal		
+issue39505b	equal		
+issue39541	equal		
+issue39651	equal		
+issue40152	equal		
+issue40367	equal		
+issue40629	equal		
+issue40917	equal		
+issue40954	go does not build it		
+issue41239	equal		
+issue41780	equal		
+issue41872	equal		
+issue42032	go does not build it		
+issue42076	go does not build it		
+issue42703	equal		
+issue42876	equal		
+issue43111	equal		
+issue43292	equal		
+issue43444	equal		
+issue43480	equal		
+issue43570	equal		
+issue43619	equal		
+issue43835	stops	known	an assignment that panics part way (issue 76)
+issue43908	equal		
+issue43942	equal		
+issue44823	equal		
+issue44830	equal		
+issue45045	stops	out	watches finalizers behind a string header written field by field
+issue45175	equal		
+issue45242	equal		
+issue45851	equal		
+issue46304	equal		
+issue46725	stops	out	waits for a finalizer
+issue46903	go does not build it		
+issue46938	equal		
+issue47227	go does not build it		
+issue47771	equal		
+issue47928	go fails		
+issue48289	equal		
+issue48357	equal		
+issue48473	equal		
+issue48476	equal		
+issue48536	equal		
+issue48898	equal		
+issue49100	equal		
+issue49100b	equal		
+issue49110	equal		
+issue49145	equal		
+issue49512	equal		
+issue49665	equal		
+issue50190	stops	known	two unnamed structs that embed local aliases of one name compare equal (issue 48)
+issue50671	equal		
+issue50672	equal		
+issue50854	equal		
+issue51101	equal		
+issue51401	equal		
+issue51733	go does not build it		
+issue51913	equal		
+issue52072	equal		
+issue52127	equal		
+issue52438	equal		
+issue52612	equal		
+issue52788	equal		
+issue52788a	equal		
+issue52953	equal		
+issue53137	equal		
+issue53309	equal		
+issue53600	equal		
+issue53619	equal		
+issue53635	equal		
+issue53653	equal		
+issue53702	equal		
+issue54220	equal		
+issue54343	equal		
+issue54348	equal		
+issue54467	equal		
+issue54542	equal		
+issue54632	equal		
+issue54959	equal		
+issue55122	equal		
+issue55122b	equal		
+issue56990	does not build	open	calls testing.Main
+issue57184	equal		
+issue57309	equal		
+issue57823	stops	out	watches a finalizer
+issue58300	equal		
+issue58300b	equal		
+issue58671	equal		
+issue59293	equal		
+issue59334	equal		
+issue59338	equal		
+issue59367	equal		
+issue59404part2	equal		
+issue59411	equal		
+issue59572	equal		
+issue59680	equal		
+issue60601	equal		
+issue62203	equal		
+issue62360	equal		
+issue63657	equal		
+issue64565	equal		
+issue64715	equal		
+issue65417	equal		
+issue65962	equal		
+issue66066	equal		
+issue66066b	equal		
+issue66261	equal		
+issue66575	equal		
+issue66585	equal		
+issue67160	equal		
+issue67190	equal		
+issue67255	equal		
+issue68227	equal		
+issue68322	equal		
+issue68415	equal		
+issue68525	equal		
+issue68809	equal		
+issue68816	equal		
+issue69434	equal		
+issue69507	equal		
+issue70156	equal		
+issue70189	equal		
+issue70481	equal		
+issue71675	equal		
+issue71759	equal		
+issue71857	equal		
+issue71932	equal		
+issue72063	refused	known	GO2CS2025, a func type in a constraint (issue 141)
+issue72844	equal		
+issue72860	equal		
+issue73476	equal		
+issue73748a	equal		
+issue73748b	equal		
+issue73888	equal		
+issue73888b	equal		
+issue73916	equal		
+issue73916b	equal		
+issue73917	equal		
+issue73920	equal		
+issue74379	equal		
+issue74379b	equal		
+issue74379c	equal		
+issue74935	equal		
+issue75327	equal		
+issue75569	equal		
+issue76008	equal		
+issue76709	equal		
+issue77613	equal		
+issue77779	equal		
+issue78404	equal		
+issue78641	equal		
+issue79182	equal		
+issue79186	equal		
+issue79909	equal		
+issue80004	equal		
+issue80127	equal		
+issue80188	equal		
+issue80517_1	equal		
+issue80517_2	equal		
+issue80517_3	equal		
+issue80577	equal		
+issue81612	equal		
+issue81863	equal		
+issue81990	equal		
+issue82825	equal		
+issue83036	equal		
