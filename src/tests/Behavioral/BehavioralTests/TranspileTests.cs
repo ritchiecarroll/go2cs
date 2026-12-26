@@ -4501,6 +4501,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckTestingInProgram() => CheckTarget("TestingInProgram");
 
     [TestMethod]
+    public void CheckTestingTBAssert() => CheckTarget("TestingTBAssert");
+
+    [TestMethod]
     public void CheckTestingStructZeroLiteral() => CheckTarget("TestingStructZeroLiteral");
 
     [TestMethod]

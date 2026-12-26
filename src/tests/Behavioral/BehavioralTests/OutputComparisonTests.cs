@@ -4430,6 +4430,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckTestingInProgram() => CheckTarget("TestingInProgram");
 
     [TestMethod]
+    public void CheckTestingTBAssert() => CheckTarget("TestingTBAssert");
+
+    [TestMethod]
     public void CheckTestingStructZeroLiteral() => CheckTarget("TestingStructZeroLiteral");
 
     [TestMethod]

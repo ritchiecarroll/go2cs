@@ -6599,6 +6599,39 @@ These issues are fixed and affect only the releases each entry names.
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
 
+## <a id="a-testing-t-asked-for-testing-tb-at-run-time-answers-no"></a>With go2cs 1.26.12.1 or earlier, a `*testing.T` in an `any` asked for a `testing.TB` answers no {#a-testing-t-asked-for-testing-tb-at-run-time-answers-no}
+
+**Symptom.** `tb, ok := v.(testing.TB)`, where `v` is an `any` that holds a `*testing.T`, `*testing.B` or `*testing.F`, gives `ok` false,
+and a type switch does not take its `testing.TB` case. Go answers true. The same goes for a pointer to a struct that embeds a `testing.TB`.
+The answer is right where the program also passes that type to a `testing.TB` parameter or variable, as `helper(t)` does.
+With 1.26.12.1, an interface of the program's own that embeds `testing.TB` answers no in every case; 1.26.11.1 answers that one as Go does.
+
+**Cause.** `testing` is written by hand in go2cs, and its `TB` had no code for a type that the converter had not seen in a conversion to it.
+In 1.26.12.1, `TB` also has Go's unexported method `private`, which `T`, `B` and `F` lacked.
+
+**Fix.** Fixed in the release after go2cs 1.26.12.1; build with its packages.
+
+**Workaround on 1.26.12.1.** Name the type in the switch or the assertion, `v.(*testing.T)`, or ask for an interface with the methods you
+use, `v.(interface{ Helper(); Errorf(string, ...any) })`.
+<!-- 2026-12-26 (P2, J389). Run on linux/amd64 beside go1.26.12 with the published 1.26.11.1 and 1.26.12.1: *T, *B, *F, a struct that
+     embeds TB, *T, or nothing, each asked for TB, for an interface that embeds TB, and for one with Run too. The change of 1.26.12.1 is
+     b0cf25273a, which gave TB its private(). Cure: [GoType] on TB, so go2cs-gen writes its shell, and private on T, B and F.
+     Guard: behavioral row TestingTBAssert. -->
+
+## <a id="a-struct-that-holds-a-testing-t-by-value-does-not-build"></a>With go2cs 1.26.12.1 or earlier, a struct that holds a `testing.T` by value does not build {#a-struct-that-holds-a-testing-t-by-value-does-not-build}
+
+**Symptom.** `type mockT struct{ testing.T }`, or a struct with a field of type `testing.T`, `testing.B`, `testing.M` or another struct
+type of `testing`, stops the C# build with `CS0019`, "Operator '==' cannot be applied to operands of type 'testing_package.T'".
+
+**Cause.** The generated code compares structs field by field, and the hand-written structs of `testing` had no `==`.
+
+**Fix.** Fixed in the release after go2cs 1.26.12.1; build with its packages.
+
+**Workaround on 1.26.12.1.** Hold a pointer: `type mockT struct{ *testing.T }`, made with `mockT{&testing.T{}}`.
+<!-- 2026-12-26 (P2, beside J389). Run on linux/amd64 beside go1.26.12: CS0019 with the published 1.26.12.1, the same and CS0117 with
+     1.26.11.1; the workaround is the case holdsPointer of the guard. Cure: [GoType] on the structs of src/core/testing/testing.cs. Guard:
+     behavioral row TestingTBAssert, which also holds that comparing two of them in interfaces panics as in Go. -->
+
 ## <a id="a-type-with-thousands-of-methods-takes-the-c-compiler-very-long"></a>With go2cs 1.26.11.1 or earlier, a type with thousands of methods takes the C# compiler very long {#a-type-with-thousands-of-methods-takes-the-c-compiler-very-long}
 
 **Symptom.** The build of a converted module seems to hang on one project, with the C# compiler busy on one processor core

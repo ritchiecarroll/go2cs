@@ -57,14 +57,11 @@ namespace go;
 [GoPackage("testing")]
 public static partial class testing_package
 {
-    public struct T
+    // [GoType] gives each struct of this file, and TB, what go2cs-gen writes for a converted type: constructors, `==`, a field's
+    // box, and for TB the class that answers `x.(testing.TB)` for a type no record names.
+    [GoType] public partial struct T
     {
         internal TestExecution? Execution;
-
-        // The zero-value constructor go2cs-gen gives every converted struct, which a package-level
-        // zero value binds (`new StaticBox<T>(new T(nil))`). These hand-owned structs have no generator
-        // behind them, so each declares it by hand. An empty literal `&testing.T{}` reads `new T()`.
-        public T(NilType _) { }
 
         // A DETACHED T -- `new(testing.T)`, `&testing.T{}`, never handed to a test -- is a legal Go
         // value: testify's assert tests pass one to every assertion and read Failed afterwards. Go's
@@ -74,11 +71,14 @@ public static partial class testing_package
         internal bool DetachedFailed;
         internal bool DetachedSkipped;
 
+        // Go's T holds funcs, so comparing two of them in interfaces panics. This field says so here.
+        internal Action? Uncomparable;
+
         internal readonly TestExecution RequiredExecution =>
             Execution ?? throw new InvalidOperationException("testing.T is not attached to a running test");
     }
 
-    public struct M
+    [GoType] public partial struct M
     {
         internal TestRunner? Runner;
 
@@ -87,7 +87,8 @@ public static partial class testing_package
         internal int NumRun;
         internal bool AfterDone;
 
-        public M(NilType _) { }
+        // Go's M holds funcs, so comparing two of them in interfaces panics. This field says so here.
+        internal Action? Uncomparable;
     }
 
     /// <summary>
@@ -95,18 +96,10 @@ public static partial class testing_package
     /// built by hand wherever a test runs a list of its own through <see cref="RunTests"/> (testify's
     /// suite tests).
     /// </summary>
-    public struct InternalTest
+    [GoType] public partial struct InternalTest
     {
         public @string Name;
         public Action<ж<T>> F;
-
-        public InternalTest(NilType _) { F = default!; }
-
-        public InternalTest(@string Name = default, Action<ж<T>> F = default!)
-        {
-            this.Name = Name;
-            this.F = F;
-        }
     }
 
     /// <summary>
@@ -114,100 +107,53 @@ public static partial class testing_package
     /// built by hand where a package runs a table of its own benchmarks through <c>b.Run</c> (go-sqlite3's
     /// BenchmarkSuite).
     /// </summary>
-    public struct InternalBenchmark
+    [GoType] public partial struct InternalBenchmark
     {
         public @string Name;
         public Action<ж<B>> F;
-
-        public InternalBenchmark(NilType _) { F = default!; }
-
-        public InternalBenchmark(@string Name = default, Action<ж<B>> F = default!)
-        {
-            this.Name = Name;
-            this.F = F;
-        }
     }
 
     /// <summary>
     /// Go's InternalFuzzTarget: a fuzz test and its name, as <see cref="MainStart"/> takes it.
     /// </summary>
-    public struct InternalFuzzTarget
+    [GoType] public partial struct InternalFuzzTarget
     {
         public @string Name;
         public Action<ж<F>> Fn;
-
-        public InternalFuzzTarget(NilType _) { Fn = default!; }
-
-        public InternalFuzzTarget(@string Name = default, Action<ж<F>> Fn = default!)
-        {
-            this.Name = Name;
-            this.Fn = Fn;
-        }
     }
 
     /// <summary>
     /// Go's InternalExample: an example function, its name and the output its comment states.
     /// </summary>
-    public struct InternalExample
+    [GoType] public partial struct InternalExample
     {
         public @string Name;
         public Action F;
         public @string Output;
         public bool Unordered;
-
-        public InternalExample(NilType _) { F = default!; }
-
-        public InternalExample(@string Name = default, Action F = default!, @string Output = default, bool Unordered = default)
-        {
-            this.Name = Name;
-            this.F = F;
-            this.Output = Output;
-            this.Unordered = Unordered;
-        }
     }
 
     /// <summary>
     /// Go's CoverBlock: the coverage data of one basic block.
     /// </summary>
-    public struct CoverBlock
+    [GoType] public partial struct CoverBlock
     {
         public uint Line0; // Line number for block start.
         public ushort Col0;  // Column number for block start.
         public uint Line1; // Line number for block end.
         public ushort Col1;  // Column number for block end.
         public ushort Stmts; // Number of statements included in this block.
-
-        public CoverBlock(NilType _) { }
-
-        public CoverBlock(uint Line0 = default, ushort Col0 = default, uint Line1 = default, ushort Col1 = default, ushort Stmts = default)
-        {
-            this.Line0 = Line0;
-            this.Col0 = Col0;
-            this.Line1 = Line1;
-            this.Col1 = Col1;
-            this.Stmts = Stmts;
-        }
     }
 
     /// <summary>
     /// Go's Cover: the coverage counters a test binary handed to <see cref="RegisterCover"/> before Go 1.20.
     /// </summary>
-    public struct Cover
+    [GoType] public partial struct Cover
     {
         public @string Mode;
         public map<@string, slice<uint>> Counters;
         public map<@string, slice<CoverBlock>> Blocks;
         public @string CoveredPackages;
-
-        public Cover(NilType _) { }
-
-        public Cover(@string Mode = default, map<@string, slice<uint>> Counters = default!, map<@string, slice<CoverBlock>> Blocks = default!, @string CoveredPackages = default)
-        {
-            this.Mode = Mode;
-            this.Counters = Counters;
-            this.Blocks = Blocks;
-            this.CoveredPackages = CoveredPackages;
-        }
     }
 
     /// <summary>
@@ -358,7 +304,7 @@ public static partial class testing_package
     /// <c>*testing.B</c> forwards to the compile-only no-ops below, which is sound only because
     /// benchmarks are never registered or run (Phase 4D).
     /// </remarks>
-    public interface TB
+    [GoType] public partial interface TB
     {
         // Go 1.26 adds ArtifactDir and Go 1.25 Attr, at the head of TB in Go's own order
         // (testing.go's `type TB interface`); Output, from 1.25, closes it, after Context.
@@ -391,7 +337,8 @@ public static partial class testing_package
         context_package.Context Context();
         io_package.Writer Output();
 
-        // Go's unexported method, which keeps other packages from implementing TB but by embedding one.
+        // Go's unexported method, which keeps other packages from implementing TB but by embedding one. T, B and F have
+        // it below, as Go's common does. The empty body is for a package built when TB did not declare it.
         void @private() { }
     }
 
@@ -409,7 +356,7 @@ public static partial class testing_package
     /// unicode's TestCalibrate does), so a b.N loop inside such a closure iterates the measured
     /// count rather than zero times.
     /// </summary>
-    public struct B
+    [GoType] public partial struct B
     {
         public nint N;
 
@@ -419,12 +366,13 @@ public static partial class testing_package
         // for each one without the driver having to reset it.
         internal nint LoopIteration;
 
-        public B(NilType _) { }
-
         // A B is never run here, so every B is a detached one; Go's zero B (measured on go1.24.13)
         // records Error/Fail in Failed and Goexits on FailNow/Fatal/SkipNow, like a zero T.
         internal bool DetachedFailed;
         internal bool DetachedSkipped;
+
+        // Go's B holds funcs, so comparing two of them in interfaces panics. This field says so here.
+        internal Action? Uncomparable;
     }
 
     /// <summary>
@@ -436,7 +384,7 @@ public static partial class testing_package
     /// does at <see cref="Deadline"/> and at <see cref="Elapsed"/> below (one tree, and
     /// testing.csproj references core\time like any other consumer).
     /// </summary>
-    public struct BenchmarkResult
+    [GoType] public partial struct BenchmarkResult
     {
         public nint N;
         public long Nanoseconds;
@@ -517,9 +465,8 @@ public static partial class testing_package
     /// reports false so the loop it drives would iterate zero times; RunParallel never invokes
     /// the body at all, since benchmarks are not executed by the bootstrap host.
     /// </summary>
-    public struct PB
+    [GoType] public partial struct PB
     {
-        public PB(NilType _) { }
     }
 
     /// <summary>
@@ -534,14 +481,20 @@ public static partial class testing_package
     /// embedded common, plus its own Add and Fuzz — so the compiled shape never drifts as more
     /// fuzz targets convert (the same rule TB above is declared under).
     /// </summary>
-    public struct F
+    [GoType] public partial struct F
     {
-        public F(NilType _) { }
-
         // As for B: every F is detached, and Go's zero F behaves like a zero T.
         internal bool DetachedFailed;
         internal bool DetachedSkipped;
+
+        // Go's F holds funcs, so comparing two of them in interfaces panics. This field says so here.
+        internal Action? Uncomparable;
     }
+
+    // Go's common.private: with it a *T, *B or *F asked for a testing.TB at run time answers yes.
+    internal static void @private(this ж<T> _) { }
+    internal static void @private(this ж<B> _) { }
+    internal static void @private(this ж<F> _) { }
 
     // THE API FRAMES THE HOST'S WALKS COUNT carry [MethodImpl(NoInlining)]: Log, Logf, Error, Errorf, Fatal,
     // Fatalf, Skip, Skipf, Helper, Attr, Cleanup and Run. TestExecution.FramesPastHost skips exactly ONE API
