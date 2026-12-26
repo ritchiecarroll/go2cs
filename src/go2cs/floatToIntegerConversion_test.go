@@ -46,6 +46,10 @@ func shadowed(f float64) int {
 	return int(trunc)
 }
 
+func grouped(f float64, i int) (int, int64, time.Duration) {
+	return int((f + 1)), int64((f + 1) * (f - 1)), time.Duration(float64(i) * f)
+}
+
 func others[T ~int | ~float64](n int, f float32, v T) (int64, float64, int, uint8, T) {
 	return int64(n), float64(f), int(v), uint8(2.0), T(f)
 }
@@ -55,6 +59,7 @@ func main() {
 	sources(1, 2, 3, 4)
 	targets(1)
 	shadowed(1)
+	grouped(1, 2)
 	others[int](1, 2, 3)
 }
 `)
@@ -64,6 +69,7 @@ func main() {
 		"return (trunc<int64>(c), trunc<uint8>(r), trunc<uint16>(h), trunc<nuint>(t));",
 		"return ((level)trunc<int32>(c), (stage)trunc<int32>(c), (time.Duration)trunc<int64>(c), (step)trunc<int64>(c), (index<@string>)trunc<uint16>(c));",
 		"return builtin.trunc<nint>(trunc);",
+		"return (trunc<nint>(f + 1D), trunc<int64>((f + 1D) * (f - 1D)), (time.Duration)trunc<int64>((float64)i * f));",
 	} {
 		if !strings.Contains(mainCs, want) {
 			t.Errorf("missing %q in\n%s", want, mainCs)

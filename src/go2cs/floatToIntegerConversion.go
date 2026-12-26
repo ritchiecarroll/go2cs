@@ -47,6 +47,10 @@ func (v *Visitor) floatToIntegerConversion(callExpr *ast.CallExpr, arg ast.Expr,
 		return "", false
 	}
 
+	if wrappedWhole(expr) {
+		expr = expr[1 : len(expr)-1]
+	}
+
 	if _, ok := target.(*types.Named); ok {
 		return fmt.Sprintf("((%s)%s<%s>(%s))", targetTypeName, v.golibCall("trunc"), v.getCSharpTypeName(integer), expr), true
 	}
