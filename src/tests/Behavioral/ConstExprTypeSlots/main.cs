@@ -26,7 +26,7 @@ partial struct Box<T> {
     internal T v;
 }
 
-public static void Set<T>(this ref Box<T> b, T v) { global::go.golib.GoValueAssign.CopyInto(ref b.v, v); }
+public static void Set<T>(this ref Box<T> b, T v) { assign(ref b.v, v); }
 
 internal static @string gen<T>(T v) {
     v = v.ΔCopy();

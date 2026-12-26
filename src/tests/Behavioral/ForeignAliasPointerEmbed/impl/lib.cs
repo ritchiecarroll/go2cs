@@ -8,7 +8,7 @@ partial struct Box<T> {
 
 internal static T Get⁔<T>(/*this*/ ref Box<T> b) { return b.V.ΔCopy(); }
 
-internal static void Set⁔<T>(/*this*/ ref Box<T> b, T v) { global::go.golib.GoValueAssign.CopyInto(ref b.V, v); }
+internal static void Set⁔<T>(/*this*/ ref Box<T> b, T v) { assign(ref b.V, v); }
 
 internal static ж<Box<T>> Self⁔<T>(/*this*/ ж<Box<T>> Ꮡb) { return Ꮡb; }
 

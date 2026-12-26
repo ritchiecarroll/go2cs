@@ -194,7 +194,7 @@ internal static (T r, ж<T> p) generic<T, Tᴀ>(T t)
     ref var r = ref heap(GoArrayZero.Of<T, Tᴀ>(), out var Ꮡr);
     ж<T> p = default;
 
-    global::go.golib.GoValueAssign.CopyInto(ref r, t);
+    assign(ref r, t);
     p = Ꮡr;
     return (r.ΔCopy(), p);
 }
@@ -224,7 +224,7 @@ internal static (T r, ж<T> p) genericDeferred<T, Tᴀ>(T t)
 
     defer([GoFunc("genericDeferred[...].func1")] () => {
     }, ref ᒐ);
-    global::go.golib.GoValueAssign.CopyInto(ref r, t);
+    assign(ref r, t);
     p = Ꮡr;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (Ꮡr.ValueSlot.ΔCopy(), p); }
 
@@ -236,7 +236,7 @@ internal static (T r, slice<nint> s) genericSliced<T, Tᴀ>(T t)
     slice<nint> s = default;
     t = t.ΔCopy();
 
-    global::go.golib.GoValueAssign.CopyInto(ref r, t);
+    assign(ref r, t);
     s = r[..];
     return (r.ΔCopy(), s);
 }

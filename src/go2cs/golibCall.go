@@ -27,8 +27,8 @@ import (
 // Two remedies, by kind of name:
 //   - the plumbing intrinsics no Go program writes (tmpstring, nonnil, trySelect, ConvertToType, …)
 //     are always spelled `builtin.<name>` at their emission sites, so no declaration can capture them;
-//   - the intrinsics that ARE Go builtins (len, append, make, copy, panic, recover) and heap, quo and
-//     rem keep the bare spelling every converted file reads, and golibCall qualifies them only where a
+//   - the intrinsics that ARE Go builtins (len, append, make, copy, panic, recover) and heap, quo,
+//     rem, assign and swap keep the bare spelling every converted file reads, and golibCall qualifies them only where a
 //     Go declaration would bind first.
 //
 // Names that need neither: the golib names in `reserved` (identifierNaming.go), which a Go declaration

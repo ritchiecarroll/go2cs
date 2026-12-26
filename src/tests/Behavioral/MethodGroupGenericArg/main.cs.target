@@ -52,7 +52,7 @@ internal static void reverse<S, E>(S s)
     where S : /* ~[]E */ ISlice<E>, ISupportMake<S>, ISliceWrap<S, E>, new()
 {
     for ((nint i, nint j) = (0, len(s) - 1); i < j; (i, j) = (i + 1, j - 1)) {
-        global::go.golib.GoValueAssign.Swap(ref s[i], ref s[j]);
+        swap(ref s[i], ref s[j]);
     }
 }
 

@@ -41,7 +41,7 @@ partial struct pair<T> {
 }
 
 internal static T bump<T>(ref pair<T> p, T v) {
-    global::go.golib.GoValueAssign.CopyInto(ref p.First, v);
+    assign(ref p.First, v);
     p.Count++;
     return p.First.ΔCopy();
 }

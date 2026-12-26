@@ -120,7 +120,7 @@ func (plan *lastingResultReturn) open(v *Visitor, result *strings.Builder) (afte
 			return ""
 		}
 
-		result.WriteString(valueAssignOpen(plan.methods[0], plan.targets[0]))
+		result.WriteString(v.valueAssignOpen(plan.methods[0], plan.targets[0]))
 		return ")"
 	}
 
@@ -132,7 +132,7 @@ func (plan *lastingResultReturn) open(v *Visitor, result *strings.Builder) (afte
 		if plan.methods[i] != "" {
 			temp := v.reserveStatementTemps(1)[0]
 			targets[i] = "var " + temp
-			plan.methods[i] = " " + valueAssignCall(plan.methods[i], target, temp) + ";"
+			plan.methods[i] = " " + v.valueAssignCall(plan.methods[i], target, temp) + ";"
 		}
 	}
 

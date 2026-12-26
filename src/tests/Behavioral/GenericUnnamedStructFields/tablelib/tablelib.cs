@@ -20,7 +20,7 @@ internal static void Add⁔<K, V>(/*this*/ ref Table<K, V> t, K k, V v) {
     v = v.ΔCopy();
 
     t.Rows = append(t.Rows, new Table_Rows<K, V>(k.ΔCopy(), v.ΔCopy()));
-    global::go.golib.GoValueAssign.CopyInto(ref t.Last.Val, v);
+    assign(ref t.Last.Val, v);
 }
 
 } // end tablelib_package

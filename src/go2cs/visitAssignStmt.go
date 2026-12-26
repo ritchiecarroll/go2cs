@@ -1882,7 +1882,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 				lhsExpr = v.valueAssignTarget(lhs, v.info.TypeOf(lhs), lhsExpr)
 
 				if v.valueAssignMethodAt(lhs) == typeParamValueAssign {
-					lhsExpr = typeParamValueAssign + "(ref " + lhsExpr
+					lhsExpr = v.golibCall(typeParamValueAssign) + "(ref " + lhsExpr
 				}
 			}
 
@@ -1916,7 +1916,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 				}
 
 				tupleTemp = v.getTempVarName(root)
-				tupleInPlaceAssigns = append(tupleInPlaceAssigns, valueAssignCall(v.valueAssignMethodAt(lhs), target, tupleTemp))
+				tupleInPlaceAssigns = append(tupleInPlaceAssigns, v.valueAssignCall(v.valueAssignMethodAt(lhs), target, tupleTemp))
 
 				if tupleInForPost {
 					if v.hoistedDecls.Len() == 0 {
@@ -2794,7 +2794,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 				}
 
 				if inPlace {
-					result.WriteString(valueAssignOpen(v.valueAssignMethodAt(lhs), target))
+					result.WriteString(v.valueAssignOpen(v.valueAssignMethodAt(lhs), target))
 				} else {
 					result.WriteString(target + operator)
 				}
@@ -2897,7 +2897,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 					inPlace := v.valueAssignInPlace(assignStmt, lhs)
 
 					if inPlace {
-						result.WriteString(valueAssignOpen(v.valueAssignMethodAt(lhs), target))
+						result.WriteString(v.valueAssignOpen(v.valueAssignMethodAt(lhs), target))
 					} else {
 						result.WriteString(target + operator)
 					}

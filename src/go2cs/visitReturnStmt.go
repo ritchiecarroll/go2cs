@@ -319,7 +319,7 @@ func (v *Visitor) visitReturnStmt(returnStmt *ast.ReturnStmt) {
 
 				temp := v.getTempVarName(strings.TrimPrefix(v.namedReturnNames[i], "@"))
 				lhs[i] = "var " + temp
-				inPlaceAssigns = append(inPlaceAssigns, valueAssignCall(inPlaceMethods[i], target, temp)+";")
+				inPlaceAssigns = append(inPlaceAssigns, v.valueAssignCall(inPlaceMethods[i], target, temp)+";")
 			}
 
 			result.WriteString("(" + strings.Join(lhs, ", ") + ") = ")
@@ -327,7 +327,7 @@ func (v *Visitor) visitReturnStmt(returnStmt *ast.ReturnStmt) {
 			if inPlaceMethods[0] != "" {
 				singleInPlace = true
 				copiesInPlace = true
-				result.WriteString(valueAssignOpen(inPlaceMethods[0], assignTargets[0]))
+				result.WriteString(v.valueAssignOpen(inPlaceMethods[0], assignTargets[0]))
 			} else {
 				result.WriteString(assignTargets[0] + " = ")
 			}

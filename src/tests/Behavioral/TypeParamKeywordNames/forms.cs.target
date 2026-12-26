@@ -27,7 +27,11 @@ internal static pair<Δevent, string_> swap⁔<string_, Δevent>(/*this*/ pair<s
 internal static ж<pair<string_, Δevent>> set⁔<string_, Δevent>(/*this*/ ж<pair<string_, Δevent>> Ꮡp, string_ a, Δevent b) {
     ref var p = ref Ꮡp.DerefOrNull();
 
-    (p.a, p.b) = (a.ΔCopy(), b.ΔCopy());
+    ref var pᴛ1 = ref p.a;
+    ref var pᴛ3 = ref p.b;
+    (var pᴛ2, var pᴛ4) = (a.ΔCopy(), b.ΔCopy());
+    assign(ref pᴛ1, pᴛ2);
+    assign(ref pᴛ3, pᴛ4);
     return Ꮡp;
 }
 

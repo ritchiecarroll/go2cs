@@ -10,7 +10,7 @@ partial struct Box<T> {
 }
 
 internal static T Get⁔<T>(/*this*/ Box<T> b) { return b.V.ΔCopy(); }
-internal static void Set⁔<T>(/*this*/ ref Box<T> b, T v) { global::go.golib.GoValueAssign.CopyInto(ref b.V, v); }
+internal static void Set⁔<T>(/*this*/ ref Box<T> b, T v) { assign(ref b.V, v); }
 
 public static Box<T> NewBox<T>(T v) { return new Box<T>(V: v.ΔCopy()); }
 // type Alias[T any] = Box[T]

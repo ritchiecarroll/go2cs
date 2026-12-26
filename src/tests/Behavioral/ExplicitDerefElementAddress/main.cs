@@ -135,7 +135,7 @@ internal static ж<T> core<A, T>(ж<A> p, T v)
     where A : /* ~[2]T */ IArray<T>, new()
 {
     var e = p.at<T>(1);
-    global::go.golib.GoValueAssign.CopyInto(ref e.ValueSlot, v);
+    assign(ref e.ValueSlot, v);
     return e;
 }
 
@@ -145,15 +145,15 @@ internal static ж<T> corePointer<P, T>(P p, T v)
     v = v.ΔCopy();
 
     var e = (p?.Box).at<array<T>>(1).at<T>(0);
-    global::go.golib.GoValueAssign.CopyInto(ref e.ValueSlot, v);
+    assign(ref e.ValueSlot, v);
     var row = (p?.Box).at<array<T>>(0);
-    global::go.golib.GoValueAssign.CopyInto(ref row.Value[1], v);
+    assign(ref row.Value[1], v);
     return e;
 }
 
 internal static ж<T> elem<T>(/*[2][2]*/ ж<array<array<T>>> p, T v) {
     var e = p.at<array<T>>(0).at<T>(0);
-    global::go.golib.GoValueAssign.CopyInto(ref e.ValueSlot, v);
+    assign(ref e.ValueSlot, v);
     return e;
 }
 

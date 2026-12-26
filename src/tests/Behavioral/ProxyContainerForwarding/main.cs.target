@@ -51,7 +51,7 @@ public static void Rename<N>(N n, Func<N, N> rename)
     var kids = n.Children();
 
     foreach (var i in range(len(kids))) {
-        global::go.golib.GoValueAssign.CopyInto(ref kids[i], rename(kids[i]));
+        assign(ref kids[i], rename(kids[i]));
     }
 }
 

@@ -5928,7 +5928,7 @@ func reverseSeq[S ~[]E, E any](x S) {
 ```csharp
 internal static void reverse<E>(slice<E> s) {
     for ((nint i, nint j) = (0, len(s) - 1); i < j; (i, j) = (i + 1, j - 1)) {
-        global::go.golib.GoValueAssign.Swap(ref s[i], ref s[j]);
+        swap(ref s[i], ref s[j]);
     }
 }
 

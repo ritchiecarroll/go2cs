@@ -150,20 +150,20 @@ partial struct box<T> {
     internal nint n;
 }
 
-internal static T val<T>(this box<T> b, nint n) {
+internal static T val⁔<T>(/*this*/ box<T> b, nint n) {
     b = b.ΔClone();
 
     park(n);
     return b.v.ΔCopy();
 }
 
-internal static T swap<T>(this ref box<T> b, T v, nint n) {
+internal static T swap⁔<T>(/*this*/ ref box<T> b, T v, nint n) {
     v = v.ΔCopy();
 
     var old = b.v.ΔCopy();
     nint w = park(n);
     b.n += w;
-    global::go.golib.GoValueAssign.CopyInto(ref b.v, v);
+    assign(ref b.v, v);
     return old;
 }
 

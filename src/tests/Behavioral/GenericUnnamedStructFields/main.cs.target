@@ -31,7 +31,7 @@ public static void Push<T>(this ref Queue<T> q, T v) {
     v = v.ΔCopy();
 
     q.items = append(q.items, new Queue_items<T>(v.ΔCopy(), len(q.items) + 1));
-    global::go.golib.GoValueAssign.CopyInto(ref q.last.v, v);
+    assign(ref q.last.v, v);
     q.last.AssignFrom(new Queue_last<T>(v.ΔCopy()));
 }
 
@@ -86,8 +86,8 @@ public static void Put<K, V>(this ref Cache<K, V> c, K k, V v) {
     e.hits++;
     c.entries[k] = e.ΔClone();
     c.head = Ꮡ(new Cache_head<K, V>(k.ΔCopy(), v.ΔCopy()));
-    global::go.golib.GoValueAssign.CopyInto(ref c.pair[1].v, v);
-    global::go.golib.GoValueAssign.CopyInto(ref c.deep.inner.k, k);
+    assign(ref c.pair[1].v, v);
+    assign(ref c.deep.inner.k, k);
     c.deep.n++;
     c.plain.n += 2;
 }
@@ -108,7 +108,7 @@ partial struct Holder<A, B> {
 
 internal static T swap<T>(ref Holder<@string, T> h, T x) {
     var old = h.F.ΔClone();
-    global::go.golib.GoValueAssign.CopyInto(ref h.F.X, x);
+    assign(ref h.F.X, x);
     return old.X.ΔCopy();
 }
 
@@ -175,7 +175,7 @@ public static void Put<A, B>(this ref Pair<A, B> p, A k, B v) {
         p.S.s = new Set<A>(new map<A, bool>{});
     }
     p.S.s[k] = true;
-    global::go.golib.GoValueAssign.CopyInto(ref p.arr.a[1], v);
+    assign(ref p.arr.a[1], v);
     p.fn.f = [GoFunc("(*Pair[...]).Put.func1")] (B _Δp0) => k.ΔCopy();
     var first = p.E[0].ΔClone();
     first.ΔV = v.ΔCopy();

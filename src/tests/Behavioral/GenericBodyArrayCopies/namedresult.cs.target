@@ -12,7 +12,7 @@ internal static (P res, nint first) resultElem<P, Pᴀ>(P x)
     nint first = default;
     x = x.ΔCopy();
 
-    global::go.golib.GoValueAssign.CopyInto(ref res, x);
+    assign(ref res, x);
     var v = res.ΔCopy();
     v[0] = 9;
     first = v[0];
@@ -29,9 +29,9 @@ internal static P /*res*/ resultWhole<P, Pᴀ>(P x, P y)
     x = x.ΔCopy();
     y = y.ΔCopy();
 
-    global::go.golib.GoValueAssign.CopyInto(ref res, x);
+    assign(ref res, x);
     var v = res.ΔCopy();
-    global::go.golib.GoValueAssign.CopyInto(ref v, y);
+    assign(ref v, y);
     _ = v;
     return res;
 }
@@ -44,7 +44,7 @@ internal static P /*res*/ resultRecovered<P>(P x)
     defer([GoFunc("resultRecovered[...].func1")] () => {
         recover();
     }, ref ᒐ);
-    global::go.golib.GoValueAssign.CopyInto(ref res, x);
+    assign(ref res, x);
     var v = res.ΔCopy();
     v[0] = 9;
     throw panic(v[0]);
@@ -57,7 +57,7 @@ internal static (P res, any box) resultBoxed<P>(P x, P y)
     any box = default;
     x = x.ΔCopy();
 
-    global::go.golib.GoValueAssign.CopyInto(ref res, x);
+    assign(ref res, x);
     box = res.ΔCopy();
     if (x[0] > 0) {
         res[1] = 8;
@@ -71,7 +71,7 @@ internal static P /*res*/ resultReturned<P>(P x)
     P res = default!;
     x = x.ΔCopy();
 
-    global::go.golib.GoValueAssign.CopyInto(ref res, x);
+    assign(ref res, x);
     var v = res.ΔCopy();
     v[0] = 9;
     return v;
@@ -84,7 +84,7 @@ internal static P resultLiteral<P>(P x)
 
     return func([GoFunc("resultLiteral[...].func1")] P () => {
         P res = default!;
-        global::go.golib.GoValueAssign.CopyInto(ref res, x);
+        assign(ref res, x);
         var v = res.ΔCopy();
         v[0] = 9;
         return res;
@@ -119,9 +119,9 @@ internal static partial P /*res*/ resultSwap<P>(P x, Func<P> mk)
     P res = default!;
     x = x.ΔCopy();
 
-    global::go.golib.GoValueAssign.CopyInto(ref res, x);
+    assign(ref res, x);
     var o = mk();
-    global::go.golib.GoValueAssign.Swap(ref o, ref res);
+    swap(ref o, ref res);
     return res;
 }
 

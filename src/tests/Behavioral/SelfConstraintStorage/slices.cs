@@ -23,7 +23,7 @@ internal static void sortAll<T, TΔLesser>(slice<T> s)
 {
     foreach (var i in range(len(s))) {
         for (nint j = i; j > 0 && TΔLesser.Less(s[j], s[j - 1]); j--) {
-            global::go.golib.GoValueAssign.Swap(ref s[j], ref s[j - 1]);
+            swap(ref s[j], ref s[j - 1]);
         }
     }
 }

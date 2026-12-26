@@ -64,7 +64,7 @@ using System.Runtime.CompilerServices;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("containers.go", "containers.cs", "ABMokqD+goC2ogAMCIKKiIKCooKSgoKCkpiUgqCSyqKilKaCysKClKaippCUgoKUAAgSsoKCgpSCgqaCgpSUAAgM+JCCwoKU1oKCkpKClIKCgoKCgoKCgoKCgpSCgpSkkpKCkoKAkoKC", "29-29:1;51-60:1;63-63:2;114-118:1;153-153:1;154-154:2;164-169:3;175-175:4", "", "71=Invoke/1/1/3", "", "146:53,147:9")]
-[assembly: GoPositionMap("forms.go", "forms.cs", "AAoWlLD+lKKCqNKCgoKCooKClJSigpSCgoKClISClIKUgqaCpKSklIKU/tKClAAIDpSigoKUAAwWlLKCguqUwoKigqYADByUgoKCgpQAChLCgpSCpqKCgpSSugAJDICApKKClKaCgpKCgoKCgoKCgoKCgoCAgIKCkIKCgoKCgoI=", "33-39:1;173-173:1;179-179:1;195-195:1;195-195:2;199-199:3;201-201:4;203-203:5;208-210:6;215-215:7;215-215:8")]
+[assembly: GoPositionMap("forms.go", "forms.cs", "AAoWlLD+lKLCqNKCgoKCooKClJSigpSCgoKClISClIKUgqaCpKSklIKU/tKClAAIDpSigoKUAAwWlLKCguqUwoKigqYADByUgoKCgpQAChLCgpSCpqKCgpSSugAJDICApKKClKaCgpKCgoKCgoKCgoKCgoCAgIKCkIKCgoKCgoI=", "33-39:1;173-173:1;179-179:1;195-195:1;195-195:2;199-199:3;201-201:4;203-203:5;208-210:6;215-215:7;215-215:8")]
 [assembly: GoPositionMap("main.go", "main.cs", "ABUwooKC2pSUooKCgoCSpqCk0pTSlOKU4pTClOKU4pQACwKksNSCgpSCgoKSgoKCgoKCgpKSgoKC", "40-40:1;76-76:1")]
 // </GoSourcePositionMaps>
 

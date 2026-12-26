@@ -10,7 +10,7 @@ partial struct Box<T> {
 }
 
 public static T Get<T>(this Box<T> b) { return b.Val.ΔCopy(); }
-public static void Set<T>(this ref Box<T> b, T v) { global::go.golib.GoValueAssign.CopyInto(ref b.Val, v); }
+public static void Set<T>(this ref Box<T> b, T v) { assign(ref b.Val, v); }
 public static slice<T> With<T>(this Box<T> b, T o) { return [b.Val.ΔCopy(), o.ΔCopy()]; }
 
 partial interface Getter<T> {

@@ -18,7 +18,7 @@ type Row struct {
 type Pair [2]int
 
 func set[T any](p *T, v T)           { *p = v }
-func swap[T any](p, q *T)            { *p, *q = *q, *p }
+func exchange[T any](p, q *T)        { *p, *q = *q, *p }
 func swapAt[T any](s []T, i, j int)  { s[i], s[j] = s[j], s[i] }
 func rotate[T any](a, b, c *T)       { *a, *b, *c = *b, *c, *a }
 func setAt[T any](s []T, i int, v T) { s[i] = v }
@@ -141,9 +141,9 @@ func main() {
 
 	set(&a, [2]int{8, 9})
 	fmt.Println("set:", a, av, *ae)
-	swap(&a, &b)
+	exchange(&a, &b)
 	fmt.Println("swap:", a, b, av, bv)
-	swap(&a, &a)
+	exchange(&a, &a)
 	fmt.Println("swap with itself:", a, av)
 	rotate(&a, &b, &c)
 	fmt.Println("rotate:", a, b, c, av, bv, cv)
@@ -229,6 +229,6 @@ func main() {
 
 	words, one, two := []string{"b", "c", "a"}, 1, 2
 	sortBy(words, func(x, y string) bool { return x < y })
-	swap(&one, &two)
+	exchange(&one, &two)
 	fmt.Println("no array:", words, one, two)
 }

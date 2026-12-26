@@ -31,7 +31,7 @@ internal static void setThrough<T>(ж<T> Ꮡp, T v)
 {
     ref var p = ref Ꮡp.DerefOrNull();
 
-    global::go.golib.GoValueAssign.CopyInto(ref p, v);
+    assign(ref p, v);
 }
 
 internal static ж<T> cloneRev<T>(ж<T> Ꮡp)
@@ -68,7 +68,7 @@ internal static void aliasWrite<T>(ж<T> p, T v)
     /* where P : *T (erased: P renders as ж<T>) */
 {
     var q = p;
-    global::go.golib.GoValueAssign.CopyInto(ref q.ValueSlot, v);
+    assign(ref q.ValueSlot, v);
 }
 
 internal static T orZero<T>(ж<T> Ꮡp)

@@ -7,7 +7,7 @@ partial struct Box<V> {
 }
 
 internal static V Get⁔<V>(/*this*/ ref Box<V> b) { return b.ΔV.ΔCopy(); }
-internal static void Set⁔<V>(/*this*/ ref Box<V> b, V v) { global::go.golib.GoValueAssign.CopyInto(ref b.ΔV, v); }
+internal static void Set⁔<V>(/*this*/ ref Box<V> b, V v) { assign(ref b.ΔV, v); }
 internal static V Val⁔<V>(/*this*/ Box<V> b) { return b.ΔV.ΔCopy(); }
 
 internal static slice<V> Many⁔<V>(/*this*/ Box<V> b, params variadic<V> vʗp) {

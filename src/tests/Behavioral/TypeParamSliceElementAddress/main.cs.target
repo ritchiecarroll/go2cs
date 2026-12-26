@@ -18,14 +18,14 @@ internal static void elem<S, E>(S s, E v)
     where S : /* ~[]E */ ISlice<E>, ISupportMake<S>, ISliceWrap<S, E>, new()
 {
     var p = Ꮡ(s, 2);
-    global::go.golib.GoValueAssign.CopyInto(ref p.ValueSlot, v);
+    assign(ref p.ValueSlot, v);
 }
 
 internal static ж<E> elemU<S, E>(S s, uint8 i, E v)
     where S : /* ~[]E */ ISlice<E>, ISupportMake<S>, ISliceWrap<S, E>, new()
 {
     var p = Ꮡ(s, i);
-    global::go.golib.GoValueAssign.CopyInto(ref p.ValueSlot, v);
+    assign(ref p.ValueSlot, v);
     return p;
 }
 
@@ -38,7 +38,7 @@ internal static void arg<S, E>(S s, E v)
     set(ref (Ꮡ(builtin.subslice<S, E>(s, 1), 0)).DerefOrNull(), v);
 }
 
-internal static void set<E>(ref E p, E v) { global::go.golib.GoValueAssign.CopyInto(ref p, v); }
+internal static void set<E>(ref E p, E v) { assign(ref p, v); }
 
 internal static bool same<S, E>(S s)
     where S : /* ~[]E */ ISlice<E>, ISupportMake<S>, ISliceWrap<S, E>, new()
@@ -124,7 +124,7 @@ internal static void nested<S, T, E>(S s, E v)
     where T : /* ~[]E */ ISlice<E>, ISupportMake<T>, ISliceWrap<T, E>, new()
 {
     var p = Ꮡ(s[1], 0);
-    global::go.golib.GoValueAssign.CopyInto(ref p.ValueSlot, v);
+    assign(ref p.ValueSlot, v);
     var q = Ꮡ(s, 0);
     q.ValueSlot = builtin.subslice<T, E>((q.ValueSlot), 0, 1);
 }
@@ -135,7 +135,7 @@ internal static void pp<S, E>(ж<S> Ꮡs, E v)
     ref var s = ref Ꮡs.DerefOrNull();
 
     var p = Ꮡ((s), 1);
-    global::go.golib.GoValueAssign.CopyInto(ref p.ValueSlot, v);
+    assign(ref p.ValueSlot, v);
 }
 
 partial struct holder<S, E>
@@ -168,10 +168,10 @@ internal static void clos<S, E>(S s, E v)
     v = v.ΔCopy();
 
     func([GoFunc("clos[...].func1")] () => {
-        global::go.golib.GoValueAssign.CopyInto(ref Ꮡ(s, 3).ValueSlot, v);
+        assign(ref Ꮡ(s, 3).ValueSlot, v);
     })();
     defer([GoFunc("clos[...].func2")] (ж<E> p) => {
-        global::go.golib.GoValueAssign.CopyInto(ref p.ValueSlot, v);
+        assign(ref p.ValueSlot, v);
     }, Ꮡ(s, 4), ref ᒐ);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 

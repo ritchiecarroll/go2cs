@@ -26,7 +26,7 @@ public static @string Describe<T>(this Box<T> b, @string prefix) {
     return fmt.Sprint(prefix, (b.v.ΔCopy()).OrTypedNilOf());
 }
 
-public static void Set<T>(this ref Box<T> b, T v) { global::go.golib.GoValueAssign.CopyInto(ref b.v, v); }
+public static void Set<T>(this ref Box<T> b, T v) { assign(ref b.v, v); }
 
 partial struct Pair<K, V> {
     internal K k;
@@ -46,7 +46,7 @@ public static V /*old*/ Swap<K, V>(this ref Pair<K, V> p, V v) {
 
     ref var pᴛ1 = ref p.v;
     (old, var pᴛ2) = (p.v.ΔCopy(), v.ΔCopy());
-    global::go.golib.GoValueAssign.CopyInto(ref pᴛ1, pᴛ2);
+    assign(ref pᴛ1, pᴛ2);
     return old;
 }
 

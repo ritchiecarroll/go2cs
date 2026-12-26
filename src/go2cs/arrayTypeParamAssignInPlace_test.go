@@ -11,7 +11,7 @@
 // names it. A concrete array takes golib's in-place `a[1].Assign(z)` (valueAssignInPlace); a type parameter whose core
 // type is an array took the swap `a[1] = z.ΔCopy();`, which REPLACED the row's storage and left everything taken from it
 // on the old one -- a silent stale pointer. It now takes golib's in-place copy for a location known only as a type
-// argument, `GoValueAssign.CopyInto(ref a[1], z)`, for a row, a whole array, a literal, a swap and a compound use alike,
+// argument, `assign(ref a[1], z)`, for a row, a whole array, a literal, a swap and a compound use alike,
 // and at every site that emits an in-place copy: a parenthesised or call-dereferenced target, a redeclaring `:=`, a range
 // variable, a named result (one, and one of several) and a select receive. A generic struct holding the type parameter's
 // array, assigned whole inside a generic body, takes its generated AssignFrom as the concrete struct does. The address of
@@ -224,7 +224,7 @@ func main() {
 	_ = pair(z)
 }
 `)
-	const copyInto = "global::go.golib.GoValueAssign.CopyInto("
+	const copyInto = "assign("
 
 	arms := []struct {
 		function string
@@ -234,7 +234,7 @@ func main() {
 		{"faRow", []string{copyInto + "ref a[1], z);"}, []string{"a[1] = z"}},
 		{"faLit", []string{copyInto + "ref a[1], new B{});"}, []string{"a[1] = new B{}"}},
 		// The swap is one call, which exchanges the elements and leaves both rows where they are (typeParamSwap).
-		{"faSwap", []string{"global::go.golib.GoValueAssign.Swap(ref a[1], ref a[0]);"}, []string{"(a[1], a[0]) = (a[0], a[1]);", "ΔCopy()"}},
+		{"faSwap", []string{"swap(ref a[1], ref a[0]);"}, []string{"(a[1], a[0]) = (a[0], a[1]);", "ΔCopy()"}},
 		{"faSlice", []string{copyInto + "ref a[1], z);"}, []string{"a[1] = z"}},
 		{"faAdd", []string{copyInto + "ref a[1], z);"}, []string{"a[1] = z"}},
 		{"faWhole", []string{copyInto + "ref a, z);"}, []string{"a = z"}},

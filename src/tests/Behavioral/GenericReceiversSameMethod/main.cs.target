@@ -52,7 +52,7 @@ internal static void visit<V>(this ж<two<V>> Ꮡt, /*func([3])*/ Action<array<V
 internal static /*[2]*/ array<V> both<V>(this ref one<V> o, V v) {
     v = v.ΔCopy();
 
-    global::go.golib.GoValueAssign.CopyInto(ref o.v, v);
+    assign(ref o.v, v);
     return array<V>([o.v.ΔCopy(), v.ΔCopy()]);
 }
 
@@ -86,7 +86,7 @@ internal static V arrays<V>(this ж<one<V>> Ꮡo, /*[2]*/ array<V> a) { GoFrame 
 
     o.mu.Lock();
     /* defer o.mu.Unlock() */ ᒐd1 = true;
-    global::go.golib.GoValueAssign.CopyInto(ref o.v, a[1]);
+    assign(ref o.v, a[1]);
     return a[0].ΔCopy();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡo.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
@@ -96,14 +96,14 @@ internal static V arrays<V>(this ж<two<V>> Ꮡt, /*[3]*/ array<V> a) { GoFrame 
 
     t.mu.Lock();
     /* defer t.mu.Unlock() */ ᒐd1 = true;
-    global::go.golib.GoValueAssign.CopyInto(ref t.m[0].v, a[2]);
+    assign(ref t.m[0].v, a[2]);
     return a[0].ΔCopy();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡt.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
 internal static V mixed<V>(this ref one<V> o, /*[2]*/ array<V> a) {
     a = a.Clone();
 
-    global::go.golib.GoValueAssign.CopyInto(ref o.v, a[1]);
+    assign(ref o.v, a[1]);
     return a[0].ΔCopy();
 }
 
@@ -113,7 +113,7 @@ internal static V mixed<V>(this ж<two<V>> Ꮡt, /*[3]*/ array<V> a) { GoFrame �
 
     t.mu.Lock();
     /* defer t.mu.Unlock() */ ᒐd1 = true;
-    global::go.golib.GoValueAssign.CopyInto(ref t.m[0].v, a[2]);
+    assign(ref t.m[0].v, a[2]);
     return a[0].ΔCopy();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡt.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
@@ -129,7 +129,7 @@ internal static V byValue<V>(this ж<two<V>> Ꮡt, /*[3]*/ array<V> a) { GoFrame
 
     t.mu.Lock();
     /* defer t.mu.Unlock() */ ᒐd1 = true;
-    global::go.golib.GoValueAssign.CopyInto(ref t.m[0].v, a[2]);
+    assign(ref t.m[0].v, a[2]);
     return a[0].ΔCopy();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡt.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
@@ -138,7 +138,7 @@ internal static V next<V>(this ж<one<V>> Ꮡo, /*<-*/channel<V> c) { GoFrame �
 
     o.mu.Lock();
     /* defer o.mu.Unlock() */ ᒐd1 = true;
-    global::go.golib.GoValueAssign.CopyInto(ref o.v, ᐸꟷ(c));
+    assign(ref o.v, ᐸꟷ(c));
     return o.v.ΔCopy();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡo.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
@@ -147,7 +147,7 @@ internal static V next<V>(this ж<two<V>> Ꮡt, channel<V> c) { GoFrame ᒐ = de
 
     t.mu.Lock();
     /* defer t.mu.Unlock() */ ᒐd1 = true;
-    global::go.golib.GoValueAssign.CopyInto(ref t.m[1].v, ᐸꟷ(c));
+    assign(ref t.m[1].v, ᐸꟷ(c));
     return t.m[1].v.ΔCopy();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡt.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
@@ -197,21 +197,21 @@ public static /*[3]*/ array<V> Box<V>(this ж<Two<V>> Ꮡt, channel<V> c, /*[3]*
 public static /*[2]*/ array<V> Ref<V>(this ref One<V> o, /*<-*/channel<V> c, /*[2]*/ array<V> a, /*func([4])*/ Action<array<V>> f) {
     a = a.Clone();
 
-    global::go.golib.GoValueAssign.CopyInto(ref o.v, a[0]);
+    assign(ref o.v, a[0]);
     return a.Clone();
 }
 
 public static /*[3]*/ array<V> Ref<V>(this ref Two<V> t, channel/*<-*/<V> c, /*[3]*/ array<V> a, /*func([5])*/ Action<array<V>> f) {
     a = a.Clone();
 
-    global::go.golib.GoValueAssign.CopyInto(ref t.v, a[0]);
+    assign(ref t.v, a[0]);
     return a.Clone();
 }
 
 public static (/*<-*/channel<V>, /*[2]*/ array<V>) Mix<V>(this ref One<V> o, /*<-*/channel<V> c, /*[2]*/ array<V> a, /*func([4])*/ Action<array<V>> f) {
     a = a.Clone();
 
-    global::go.golib.GoValueAssign.CopyInto(ref o.v, a[0]);
+    assign(ref o.v, a[0]);
     return (c, a.Clone());
 }
 
@@ -291,7 +291,7 @@ public static /*[3]*/ array<V> Far<V>(this ж<Two<V>> Ꮡt, channel<V> c, ж<One
 public static /*[6]*/ array<V> Own<V>(this ref One<V> o, /*[2]*/ array<V> a, /*func([4])*/ Action<array<V>> f) {
     a = a.Clone();
 
-    global::go.golib.GoValueAssign.CopyInto(ref o.v, a[0]);
+    assign(ref o.v, a[0]);
     return new V[]{}.array(6);
 }
 
