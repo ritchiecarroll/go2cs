@@ -2642,6 +2642,8 @@ writing through the pointer is right. go2cs 1.26.11.1 does not build such a stru
 for the field's place under that name and not under Go's.
 
 **Workaround.** Give the field or the type parameter another name.
+
+Tracked in [#171](https://github.com/ritchiecarroll/go2cs/issues/171).
 <!-- 2026-12-26 (C1, J393): run beside go run at 1.26.12 on linux/amd64 with 1.26.12.1-ci.51875726870; CS0102 with the published
      1.26.11.1. The cure is on claude/c1-i82-promoted-field-type-parameter. -->
 
@@ -4902,6 +4904,8 @@ A map, a channel and a pointer are right, and so is a `switch` outside generic c
 **Cause.** The label is compared through the function that compares values, for which two slices without elements are equal.
 
 **Workaround.** Write `if s == nil`.
+
+Tracked in [#172](https://github.com/ritchiecarroll/go2cs/issues/172).
 <!-- 2026-12-26 (C1, J396): run beside go run at 1.26.12 on linux/amd64 with 1.26.12.1-ci.51875726870 and with the published 1.26.11.1.
      The cure is on claude/c1-i78-mixed-nil-compare. -->
 
@@ -6986,6 +6990,8 @@ does. The second is no in every case. go2cs 1.26.11.1 gave the right answer in t
 1.26.12.1, `TB` also has Go's unexported method `private`, which the hand-written `T`, `B` and `F` lack.
 
 **Workaround.** Name the type, `v.(*testing.T)`, or ask for the methods you use, `v.(interface{ Helper(); Errorf(string, ...any) })`.
+
+Tracked in [#170](https://github.com/ritchiecarroll/go2cs/issues/170).
 <!-- 2026-12-26 (P2, J389; COORD 20261226T200357Z). Run on linux/amd64 beside go1.26.12 with the published tools and packages: the program
      prints false false with 1.26.12.1 and false true with 1.26.11.1, and both forms of the workaround answer true with each. *T, *B and
      *F, each with and without a conversion to TB in the program, were run with 1.26.12.1. The change of 1.26.12.1 is b0cf25273a, which
