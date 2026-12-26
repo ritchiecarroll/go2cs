@@ -121,6 +121,19 @@ func (m *ModuleConverter) addTestOnlyPackages(moduleDir string, closure map[stri
 		Env:        m.closureLoaderEnv(),
 	}
 
+	// Of a main module converted from its portable files, the tests that go with them (portableFiles.go).
+	var err error
+
+	if cfg.Overlay, err = portableLoaderOverlay(m.options); err != nil {
+		return fmt.Errorf("reading the module's portable files: %w", err)
+	}
+
+	production := map[string]bool{}
+
+	for pkgPath := range closure {
+		production[pkgPath] = true
+	}
+
 	roots, err := packages.Load(cfg, "./...")
 
 	if err != nil {
@@ -171,6 +184,10 @@ func (m *ModuleConverter) addTestOnlyPackages(moduleDir string, closure map[stri
 
 	for _, root := range roots {
 		visit(root)
+	}
+
+	if err := m.selectTestPortableFiles(closure, production); err != nil {
+		return err
 	}
 
 	// Each tested package's test closure: every import path its test variants (`p [p.test]`, `p_test [p.test]`)

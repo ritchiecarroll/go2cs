@@ -292,9 +292,21 @@ Each tag selects a fallback a library ships for something converted code cannot 
   CPU detection when the package loads; with `noasm` it uses its pure-Go version, which reports no CPU
   features, and libraries built on it, such as github.com/zeebo/xxh3, take their portable code paths.
 
-When a module is validated, Go's own `go test` run uses the same tags, so both sides are compared on the same
-code (with `-tests` they are `purego,math_big_pure_go,safe,noasm`, the standard library's two tags first). An
-explicit `-tags` replaces the default entirely. To convert the files a plain `go build` selects instead, pass
+No tag reaches assembly that a library ties to the processor alone, with one file for `amd64` and another, in Go, for
+`!amd64`. When a module would keep such functions without a body, go2cs converts it from the files Go selects for a
+processor the module has no assembly for, and says so:
+
+```text
+Module github.com/dchest/siphash: its portable Go files convert in place of its assembly: github.com/dchest/siphash (Hash, Hash128, blocks, finalize, once)
+```
+
+It does so only where those files compile, hold a body for every function and export the same names with the same types,
+so the rest of the program converts as before. `runtime.GOARCH` stays the real one. Where a module does not pass, the run
+says why and names each function that stays without a body (`warning GO2CS2012`).
+
+When a module is validated, Go's own `go test` run uses the same tags and the same files, so both sides are compared on
+the same code (with `-tests` the tags are `purego,math_big_pure_go,safe,noasm`, the standard library's two first). An
+explicit `-tags` replaces the default tags entirely. To convert the files a plain `go build` selects instead, pass
 `-module-safe-tag=false`.
 
 ## Validate a converted module's tests

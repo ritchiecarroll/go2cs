@@ -13063,8 +13063,10 @@ in .NET's own layout, so golib refuses that arithmetic rather than read the wron
 this usually ship a fallback for builds tagged `safe`, so with the tag the fallback is what converts. A
 `-recurse` run prints the tags it applies at its start. When a module is validated, Go's own `go test` run
 gets the same tags, so the two sides compile the same files. The tag `appengine`, which some libraries read
-the same way as `safe`, is not added, because it also changes unrelated behavior. `-module-safe-tag=false`
-turns all three off. See
+the same way as `safe`, is not added, because it also changes unrelated behavior. A library that ties its assembly
+to the processor alone, with no tag to deselect it, converts from the Go files it ships for other processors, if they
+offer the same API ([Reference](ConversionStrategies-Reference/package-conversion.md#a-module-whose-assembly-no-tag-reaches-converts-from-its-portable-go-files)).
+`-module-safe-tag=false` turns all of this off. See
 [Reference → Default build tags](ConversionStrategies-Reference/package-conversion.md#default-build-tags-purego-for-the-standard-library-safe-purego-and-noasm-for-modules).
 
 **Full detail:** [Reference → The standard-library conversion applies `-tags purego`](ConversionStrategies-Reference/purego.md#the-standard-library-conversion-applies--tags-purego) — why the tag is on by default and the alternatives weighed, how `-tests` shares it, the `math/big` fallback tag, the three outcomes with more packages named, and the `crypto/elliptic` gating in full.
@@ -13395,7 +13397,7 @@ func healthy() {
 The converter prints one warning for the package, then converts every function in it. This is the
 line that prints the warning:
 
-<!-- source: src/go2cs/conversionDriver.go:269 -->
+<!-- source: src/go2cs/conversionDriver.go:293 -->
 ```go
 log.Print(remapCopiedPaths(fmt.Sprintf("WARNING: %s did not fully type-check; converting best-effort — code depending on the following is emitted untyped: %v", pkg.PkgPath, pkg.Errors)))
 ```

@@ -1498,7 +1498,7 @@ A build tag decides which Go files a build compiles, so the tags a conversion ap
 * **`purego` for the standard library** (with `math_big_pure_go`, the same switch under math/big's older spelling). Go binds its hottest crypto, hash and big-number routines to `.s` assembly, and C# has no way to run assembly. These tags select Go's own portable implementations instead. They apply to `-stdlib` and to every `-tests` run. [The standard-library conversion applies `-tags purego`](purego.md#the-standard-library-conversion-applies--tags-purego) covers them in full.
 * **`safe`, `purego` and `noasm` for modules.** A `-recurse` conversion applies all three, in every reference mode (local references, `-recurse=module`, `-recurse=nuget`), and prints them at the start of the run. `-module-safe-tag=false` turns all three off.
   * `safe`: some libraries do pointer arithmetic into the runtime's private layout: testify's internal copy of spew adds a computed byte offset to a `reflect.Value` to reach its private flag word. Converted code keeps those values in .NET's own layout, so golib refuses that arithmetic with a panic rather than reading the wrong memory. Such libraries ship a fallback for builds tagged `safe`, so with the tag the fallback is what converts. The cost is the fallback's own: spew cannot print unexported fields, so testify's assertion messages show less of a struct than a default Go build would. The standard library uses the tag nowhere, so it changes nothing there.
-  * `purego` and `noasm`: the module-side twin of the standard library's `purego`. Libraries name their pure-Go fallback for hand-written assembly with one or the other, and an assembly path converts only to declarations that throw when called. klauspost/cpuid/v2 v2.2.10 gates its x86 and arm64 CPU detection on `!noasm` (`purego` alone does not deselect it) and calls it from its package `init`, so without `noasm` every converted program importing it (zeebo/xxh3 does) failed before `main`. With `noasm` it selects `detect_ref.go`, which reports no CPU features, and xxh3 takes its portable path. A file gated on architecture alone, as xxh3's own `accum_stubs_amd64.go` is, is not reached by any tag: its declarations still convert to stubs, and only code that calls them throws (xxh3's tests force its vector paths on, so they do).
+  * `purego` and `noasm`: the module-side twin of the standard library's `purego`. Libraries name their pure-Go fallback for hand-written assembly with one or the other, and an assembly path converts only to declarations that throw when called. klauspost/cpuid/v2 v2.2.10 gates its x86 and arm64 CPU detection on `!noasm` (`purego` alone does not deselect it) and calls it from its package `init`, so without `noasm` every converted program importing it (zeebo/xxh3 does) failed before `main`. With `noasm` it selects `detect_ref.go`, which reports no CPU features, and xxh3 takes its portable path. A file gated on architecture alone is not reached by any tag; [the next section](#a-module-whose-assembly-no-tag-reaches-converts-from-its-portable-go-files) covers it.
   * With `-tests` the two sets are joined, standard library first and each tag once: `purego,math_big_pure_go,safe,noasm`.
 
 **The Go baseline uses the same tags.** When `-tests` validates a package, the `go test` run that produces Go's verdicts is given exactly the tags the conversion used (`oracleTestArgs` reads the one resolved set). Both sides therefore compile the same files, and a verdict compares like with like. A module's proof pages and its `MODULE.md` state the tags their verdicts were read under.
@@ -1508,6 +1508,40 @@ A build tag decides which Go files a build compiles, so the tags a conversion ap
 **An explicit `-tags` replaces every default**, `-tags=` included, so a caller can always choose the exact set.
 
 Guarded by `TestResolveBuildTags` (the default for each mode, the switch, and the explicit override), `TestDefaultModuleBuildTagsContent` (exactly `safe`, `purego`, `noasm`, never `appengine`), `TestRecurseDefaultTagsSelectThePureFallback` and `TestRecurseExplicitTagsReplaceTheDefault` (a real `-recurse` conversion of a module with an asm path behind `!noasm` and a pure fallback: the default converts the fallback, `-tags safe` the asm path, and both runs announce their tags), `TestOracleTestArgsCarryResolvedBuildTags`, and the proof-page tests for the build-tags sentence.
+
+## A module whose assembly no tag reaches converts from its portable Go files
+
+A library that ships assembly for some processors ships the same functions in Go for the others. Behind `!purego` or `!noasm` the default tags pick the Go version. Gated on the architecture alone, they cannot:
+
+```go
+//go:build amd64
+
+package algo
+
+func indexByteTwo(s []byte, b1, b2 byte) int // in assembly
+```
+
+```go
+//go:build !arm64 && !amd64
+
+package algo
+
+func indexByteTwo(s []byte, b1, b2 byte) int { /* the same in Go */ }
+```
+
+A `-recurse` conversion therefore looks for modules that would keep an assembly stub, and selects such a module's files with a `GOARCH` that no file name and no constraint carries: `_amd64` files and `amd64` constraints are out, their `!amd64` twins are in. The operating system, the tags and the Go version stay the target's, and `runtime.GOARCH` still reports the target's processor.
+
+* **It is checked, not assumed.** Every package whose files change is type-checked from the portable ones and must keep no stub, and its exported API (names, types, fields and methods of exported types, values of constants) must be the one the target's own files give. So an importer converts the same either way.
+* **The unit is the module.** wazero chooses its interpreter over its machine-code compiler in a package that holds no assembly itself, so all of the module's packages change together. If one of them does not pass, only the packages that keep stubs and pass by themselves change, and the run prints the reason for each that keeps the target's files.
+* **What the portable files import joins the conversion**, and a package only the replaced files imported leaves it.
+* **With `-tests`**, `go test` runs over the same files through an `-overlay`, so both sides test the same code.
+* **`-module-safe-tag=false`** turns it off with the three tags. The standard library is not part of it: `purego` covers it.
+
+The cost is speed: the program runs the module's portable code instead of code as fast as its assembly.
+
+Code that generates machine code itself has no portable form, and a module that offers it beside an interpreter gives the interpreter: `wazero.NewRuntime` returns the interpreter's runtime, as it does in Go on a processor wazero has no compiler for.
+
+Guarded by `src/go2cs/portableFiles_test.go`.
 
 ## An import forces the imported package's `init` to run
 

@@ -132,6 +132,58 @@ func TestModuleAssemblyGivesWayToPortableFiles(t *testing.T) {
 	}
 }
 
+// A module only the app's tests import is read for its portable files too, and what those import converts with it; the
+// tests that go with the app's own portable files are the ones that count.
+func TestTestOnlyModuleGivesWayToPortableFiles(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	if testing.Short() {
+		t.Skip("integration test: loads the fixture module via go/packages")
+	}
+
+	files := portableFixture()
+	files["app/main.go"] = "package main\n\nfunc main() { println(half(4)) }\n"
+	files["app/half_amd64.go"] = "package main\n\nfunc half(x uint64) uint64\n"
+	files["app/half_amd64.s"] = strings.ReplaceAll(portableAsm, "count", "half")
+	files["app/half_others.go"] = "//go:build !amd64\n\npackage main\n\nfunc half(x uint64) uint64 { return x / 2 }\n"
+	files["app/half_others_test.go"] = "//go:build !amd64\n\npackage main\n\nimport (\n\t\"testing\"\n\n\t\"example.com/asmlib\"\n)\n\n" +
+		"func TestHalf(t *testing.T) {\n\tif half(4) != 2 || asmlib.Count(7) != 3 {\n\t\tt.Fatal()\n\t}\n}\n"
+
+	root := t.TempDir()
+
+	for name, content := range files {
+		writeModuleFile(t, filepath.Join(root, filepath.FromSlash(name)), content)
+	}
+
+	options := Options{goRoot: build.Default.GOROOT, goPath: build.Default.GOPATH, go2csPath: filepath.Join(root, "runtime"),
+		recurseOutputRoot: filepath.Join(root, "out"), recurse: true, portableModuleFiles: true, targetPlatform: "linux/amd64", indentSpaces: 4}
+
+	if options.goRoot == "" {
+		options.goRoot = runtime.GOROOT()
+	}
+
+	build.Default.GOROOT = options.goRoot
+	converter := NewModuleConverter(options)
+	converter.includeTestClosure = true
+
+	var err error
+	stdout := captureRecurseTagStdout(t, func() { err = converter.ConvertModule(filepath.Join(root, "app")) })
+
+	if err != nil {
+		t.Fatalf("ConvertModule: %v", err)
+	}
+
+	for _, pkgPath := range []string{"example.com/app", "example.com/asmlib/internal/bits", "example.com/asmlib"} {
+		if converter.options.portableFiles[pkgPath] == nil {
+			t.Errorf("%s must convert from its portable files:\n%s", pkgPath, stdout)
+		}
+	}
+
+	if !converter.graph.Contains("example.com/asmlib/internal/slow") {
+		t.Errorf("a package only a test module's portable files import must convert")
+	}
+}
+
 // -module-safe-tag=false asks for the files a plain go build selects.
 func TestModuleAssemblyStaysWhenAskedTo(t *testing.T) {
 	out, stdout, stderr := convertPortableFixture(t, portableFixture(), func(options *Options) { options.portableModuleFiles = false })

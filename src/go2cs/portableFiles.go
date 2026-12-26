@@ -329,22 +329,8 @@ func asmStubsOf(pkgPath, dir string, files []string, options Options) ([]string,
 // (m.options.portableFiles), and gives the closure those packages' portable imports, so the convert-set and its order
 // follow the files that convert. A package only the portable files import joins the closure.
 func (m *ModuleConverter) selectPortableFiles(closure map[string]*packages.Package) error {
-	if !m.options.portableModuleFiles {
-		return nil
-	}
-
-	modules := map[string][]*packages.Package{}
-
-	for _, pkg := range closure {
-		if class := m.classify(pkg); pkg.Module != nil && len(pkg.GoFiles) > 0 && (class == classApp || class == classThirdParty) {
-			modules[pkg.Module.Path] = append(modules[pkg.Module.Path], pkg)
-		}
-	}
-
-	for _, path := range slices.Sorted(maps.Keys(modules)) {
-		if err := m.selectModulePortableFiles(path, modules[path], closure); err != nil {
-			return err
-		}
+	if err := m.selectModulesPortableFiles(closure, nil); err != nil {
+		return err
 	}
 
 	// A package only the replaced files imported converts for nobody.
@@ -355,6 +341,63 @@ func (m *ModuleConverter) selectPortableFiles(closure map[string]*packages.Packa
 			if !reached[pkgPath] {
 				delete(closure, pkgPath)
 			}
+		}
+	}
+
+	return nil
+}
+
+// selectTestPortableFiles is selectPortableFiles for the packages that only the module's tests brought into the closure
+// after production, whose packages are named: their modules are read again, and what the choice adds converts too.
+func (m *ModuleConverter) selectTestPortableFiles(closure map[string]*packages.Package, production map[string]bool) error {
+	joined := map[string]bool{}
+
+	for pkgPath, pkg := range closure {
+		if !production[pkgPath] && pkg.Module != nil {
+			joined[pkg.Module.Path] = true
+		}
+	}
+
+	if len(joined) == 0 {
+		return nil
+	}
+
+	before := maps.Clone(closure)
+
+	if err := m.selectModulesPortableFiles(closure, joined); err != nil {
+		return err
+	}
+
+	for pkgPath, pkg := range closure {
+		if class := m.classify(pkg); before[pkgPath] == nil && (class == classApp || class == classThirdParty) {
+			m.addToConvertSet(pkg)
+		}
+	}
+
+	return nil
+}
+
+// selectModulesPortableFiles chooses for the closure's modules, or for the named ones alone.
+func (m *ModuleConverter) selectModulesPortableFiles(closure map[string]*packages.Package, named map[string]bool) error {
+	if !m.options.portableModuleFiles {
+		return nil
+	}
+
+	modules := map[string][]*packages.Package{}
+
+	for _, pkg := range closure {
+		class := m.classify(pkg)
+
+		if pkg.Module == nil || len(pkg.GoFiles) == 0 || (class != classApp && class != classThirdParty) || (named != nil && !named[pkg.Module.Path]) {
+			continue
+		}
+
+		modules[pkg.Module.Path] = append(modules[pkg.Module.Path], pkg)
+	}
+
+	for _, path := range slices.Sorted(maps.Keys(modules)) {
+		if err := m.selectModulePortableFiles(path, modules[path], closure); err != nil {
+			return err
 		}
 	}
 

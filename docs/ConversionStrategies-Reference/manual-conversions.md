@@ -1469,6 +1469,12 @@ takes the linkname forwarder above, a body calling `global::go.golib.GoCpu.Cpuid
 (`GO2CS2011`) before any file is written: the body would answer another question. The table keys on the
 module path alone, so the standard library's vendored copy (`vendor/golang.org/x/sys/cpu`) is untouched.
 
+**Many modules carry a copy of the two functions under names of their own** (gmsm, decred's blake256, gobwas/ws). A
+function of a module whose whole assembly body is x/sys/cpu's `cpuid` or `xgetbv`, instruction for instruction with only the
+argument names free, takes the same forwarder (`asmCpuInstructionBlocks`). A body that does anything else, or declares other
+types, keeps its stub, and a module that has the function in Go for other processors
+[converts from those files](package-conversion.md#a-module-whose-assembly-no-tag-reaches-converts-from-its-portable-go-files).
+
 **A stub that stays is named.** Any bodyless function of a module outside GOROOT that nothing forwards
 (assembly, or a `//go:linkname` pull go2cs does not forward) keeps its throwing stub, and the conversion
 reports it as `GO2CS2012`, a warning naming the function. A program that never calls it is unaffected.
@@ -1478,7 +1484,7 @@ run on any target to check it.
 
 **Guarded by:**
 - the converter's `TestAsmForwardBodiesEmission` (both forwards, the stub kept, the warning naming only the
-  stub) and `TestAsmForwardSignatureIsRefusedBySite`;
+  stub), `TestAsmForwardSignatureIsRefusedBySite` and `TestAsmCpuInstructionForwards`;
 - GolibTests' `GoCpuTests` (the CPUID leaves against `X86Base.CpuId`, the synthesised XCR0 bit by bit).
 
 ## A cross-package `//go:linkname` PUSH resolves per recorded disposition — forwarder or announced panic
