@@ -542,7 +542,7 @@ func renderValidationProofPage(provenance proofPageProvenance, comparison testCo
 		if len(comparison.NameVaries) > 0 {
 			fmt.Fprintf(&page, "A disclosed divergence is a specific Go assertion %s — never\n", claim)
 			page.WriteString("a tolerance, and never a test skipped to make a row pass. Each one is pinned, by the exact text of its\n")
-			page.WriteString("failure or by the form of its changing name, in the package's\n")
+			page.WriteString("failure or by its two names, in the package's\n")
 		} else if hasPlatformSkip || hasGoSkip {
 			fmt.Fprintf(&page, "A disclosed divergence is a specific Go assertion %s — never\n", claim)
 			page.WriteString("a tolerance, and never a test skipped to make a row pass. Each one is pinned by exact signature in the package's\n")
@@ -675,6 +675,13 @@ func renderValidationProofPage(provenance proofPageProvenance, comparison testCo
 
 		// A pair of varying names: both names, so a reader sees what was compared with what.
 		for _, pair := range comparison.NameVaries {
+			if pair.Fixed {
+				fmt.Fprintf(&page, "\n%s is **one subtest with two names**: go2cs names it differently, for the reason above. Each\n"+
+					"name stands on its own side alone, and both runs report **%s**:\n\n- `go test`: %s\n- go2cs: %s\n",
+					proofCodeSpan(pair.Name), pair.Verdict, proofCodeSpan(pair.Go), proofCodeSpan(pair.CSharp))
+				continue
+			}
+
 			fmt.Fprintf(&page, "\n%s is **one subtest with two names**: its name changes from run to run, so the two runs name it\n"+
 				"differently. Exactly one name of each side has the form the disclosure states, and both runs report\n"+
 				"**%s**:\n\n- `go test`: %s\n- go2cs: %s\n", proofCodeSpan(pair.Name), pair.Verdict, proofCodeSpan(pair.Go), proofCodeSpan(pair.CSharp))

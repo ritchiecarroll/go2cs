@@ -15,6 +15,11 @@
 // is counted as disclosed and never as matched, and the record and the proof page carry both real names. Everything else
 // is refused by name and leaves both rows where they were, one-sided, for the ordinary comparison to name as well.
 //
+// A second form of the field holds two FIXED names and no pattern, for a subtest that go2cs names differently on every run
+// (COORD ruling 2026-12-26): toml's TestDecodeTypes names a case after map[myiface]bool, with `type myiface any`, and the
+// converted program names the interface there (Known issues: Reflection names the interface, not a defined type over it).
+// Each name must stand on its own side ALONE.
+//
 // The address tokens of pairAddressVariantNames are the same case with a pattern that is safe to hold for every package. A
 // name with a time in it has none, so this one is written down by hand, for one test.
 
@@ -31,20 +36,26 @@ import (
 // that pairs whatever happens to be left over on the two sides.
 const nameVariesLiteralFloor = 16
 
-// variedName is a disclosure's nameVaries field. Pattern is matched against the WHOLE rest of the name after "<parent>/",
-// so a subtest of the varying one never matches.
+// variedName is a disclosure's nameVaries field, in one of two forms. Pattern is matched against the WHOLE rest of the name
+// after "<parent>/", so a subtest of the varying one never matches. Go and Go2cs are the two sides' fixed names, whole.
 type variedName struct {
 	Parent  string `json:"parent"`
-	Pattern string `json:"pattern"`
+	Pattern string `json:"pattern,omitempty"`
+	Go      string `json:"go,omitempty"`
+	Go2cs   string `json:"go2cs,omitempty"`
 }
 
+// fixed reports whether the rule holds two fixed names.
+func (rule *variedName) fixed() bool { return rule.Go != "" || rule.Go2cs != "" }
+
 // variedNamePair is one pair as the comparison record publishes it: the entry's stable name, the two names that were
-// paired, and the verdict they share.
+// paired, and the verdict they share. Fixed marks the form with two fixed names.
 type variedNamePair struct {
 	Name    string `json:"name"`
 	Go      string `json:"go"`
 	CSharp  string `json:"csharp"`
 	Verdict string `json:"verdict"`
+	Fixed   bool   `json:"fixed,omitempty"`
 }
 
 // expression is the pattern bound to the whole rest of a name.
@@ -83,19 +94,25 @@ func nameVariesRefusal(disclosure testDisclosure) error {
 		return fmt.Errorf("disclosure %s is not under its parent %s: its name is the stable name of the pair", disclosure.Name, rule.Parent)
 	}
 
-	pattern, err := regexp.Compile(rule.Pattern)
+	if rule.fixed() {
+		if err := fixedNamesRefusal(disclosure); err != nil {
+			return err
+		}
+	} else {
+		pattern, err := regexp.Compile(rule.Pattern)
 
-	if err != nil {
-		return fmt.Errorf("disclosure %s: the nameVaries pattern does not parse: %w", disclosure.Name, err)
-	}
+		if err != nil {
+			return fmt.Errorf("disclosure %s: the nameVaries pattern does not parse: %w", disclosure.Name, err)
+		}
 
-	if prefix, _ := pattern.LiteralPrefix(); len(prefix) < nameVariesLiteralFloor {
-		return fmt.Errorf("disclosure %s: the nameVaries pattern must begin with at least %d literal characters, and %q begins with %q",
-			disclosure.Name, nameVariesLiteralFloor, rule.Pattern, prefix)
-	}
+		if prefix, _ := pattern.LiteralPrefix(); len(prefix) < nameVariesLiteralFloor {
+			return fmt.Errorf("disclosure %s: the nameVaries pattern must begin with at least %d literal characters, and %q begins with %q",
+				disclosure.Name, nameVariesLiteralFloor, rule.Pattern, prefix)
+		}
 
-	if disclosure.Class != hostIdentityClass {
-		return fmt.Errorf("disclosure %s carries nameVaries on class %q; only %s may say that a name is the run's own", disclosure.Name, disclosure.Class, hostIdentityClass)
+		if disclosure.Class != hostIdentityClass {
+			return fmt.Errorf("disclosure %s carries nameVaries on class %q; only %s may say that a name is the run's own", disclosure.Name, disclosure.Class, hostIdentityClass)
+		}
 	}
 
 	// The field says that two names are one test, and nothing about its verdict, which must be equal. Any other pin beside
@@ -107,6 +124,52 @@ func nameVariesRefusal(disclosure testDisclosure) error {
 	}
 
 	return nil
+}
+
+// fixedNamesRefusal holds the form with two fixed names to its own rules: both names, under the parent, not equal, with no
+// pattern beside them, on the class that says what the converted program cannot do.
+func fixedNamesRefusal(disclosure testDisclosure) error {
+	rule := disclosure.NameVaries
+
+	if rule.Pattern != "" {
+		return fmt.Errorf("disclosure %s: nameVaries has a pattern beside fixed names; it takes one or the other", disclosure.Name)
+	}
+
+	for _, name := range []string{rule.Go, rule.Go2cs} {
+		if !strings.HasPrefix(name, rule.Parent+"/") {
+			return fmt.Errorf("disclosure %s: nameVaries needs both fixed names, whole and under %s; got %q", disclosure.Name, rule.Parent, name)
+		}
+	}
+
+	if rule.Go == rule.Go2cs {
+		return fmt.Errorf("disclosure %s: the two fixed names of nameVaries are equal", disclosure.Name)
+	}
+
+	if disclosure.Class != runtimeCapabilityClass {
+		return fmt.Errorf("disclosure %s carries two fixed names on class %q; only %s may say that go2cs names a test differently", disclosure.Name, disclosure.Class, runtimeCapabilityClass)
+	}
+
+	return nil
+}
+
+// fixedNames returns the fixed names a rule pairs in these results, or why it does not. Both names are "" with no reason
+// where go2cs now reports Go's name: nothing differs, and the entry is stale.
+func (rule *variedName) fixedNames(goResults, csResults map[string]string) (goName, csName, reason string) {
+	_, goHasGo := goResults[rule.Go]
+	_, goHasGo2cs := goResults[rule.Go2cs]
+	_, csHasGo := csResults[rule.Go]
+	_, csHasGo2cs := csResults[rule.Go2cs]
+
+	switch {
+	case goHasGo && csHasGo && goHasGo2cs == csHasGo2cs:
+		return "", "", ""
+	case !goHasGo || !csHasGo2cs:
+		return "", "", fmt.Sprintf("%s of go test and %s of go2cs must both be there", rule.Go, rule.Go2cs)
+	case goHasGo2cs || csHasGo:
+		return "", "", fmt.Sprintf("each fixed name must stand on its own side alone, and %s or %s is on both", rule.Go, rule.Go2cs)
+	}
+
+	return rule.Go, rule.Go2cs, ""
 }
 
 // pairVaryingNames applies every nameVaries entry to the two result maps, in the entries' name order. A pair moves to the
@@ -138,21 +201,32 @@ func pairVaryingNames(disclosures map[string]testDisclosure, goResults, csResult
 			refusals = append(refusals, fmt.Sprintf("%s: nameVaries pairs nothing: ", name)+fmt.Sprintf(format, args...))
 		}
 
-		pattern, err := rule.expression()
+		var goName, csName string
 
-		if err != nil {
-			refuse("%v", err)
-			continue
+		if rule.fixed() {
+			var reason string
+
+			if goName, csName, reason = rule.fixedNames(goResults, csResults); reason != "" {
+				refuse("%s", reason)
+				continue
+			}
+		} else {
+			pattern, err := rule.expression()
+
+			if err != nil {
+				refuse("%v", err)
+				continue
+			}
+
+			goNames, csNames := rule.matching(pattern, goResults), rule.matching(pattern, csResults)
+
+			if len(goNames) != 1 || len(csNames) != 1 {
+				refuse("%q matches %d name(s) of go test and %d of go2cs under %s, and a pair is one of each", rule.Pattern, len(goNames), len(csNames), rule.Parent)
+				continue
+			}
+
+			goName, csName = goNames[0], csNames[0]
 		}
-
-		goNames, csNames := rule.matching(pattern, goResults), rule.matching(pattern, csResults)
-
-		if len(goNames) != 1 || len(csNames) != 1 {
-			refuse("%q matches %d name(s) of go test and %d of go2cs under %s, and a pair is one of each", rule.Pattern, len(goNames), len(csNames), rule.Parent)
-			continue
-		}
-
-		goName, csName := goNames[0], csNames[0]
 
 		// The name did not vary: an ordinary match, and orphanedDisclosures reports the entry.
 		if goName == csName {
@@ -174,7 +248,7 @@ func pairVaryingNames(disclosures map[string]testDisclosure, goResults, csResult
 			continue
 		}
 
-		pairs = append(pairs, variedNamePair{Name: name, Go: goName, CSharp: csName, Verdict: goResults[goName]})
+		pairs = append(pairs, variedNamePair{Name: name, Go: goName, CSharp: csName, Verdict: goResults[goName], Fixed: rule.fixed()})
 		rekeyTestRow(goResults, goName, name)
 		rekeyTestRow(goOutputs, goName, name)
 		rekeyTestRow(csResults, csName, name)
@@ -197,6 +271,13 @@ func rekeyTestRow[T any](rows map[string]T, from, to string) {
 // name for the test. It reads the FINAL maps, where a live pair stands under the entry's own name and its pattern
 // matches nothing.
 func nameVariesOrphaned(disclosure testDisclosure, goResults, csResults map[string]string) bool {
+	if disclosure.NameVaries.fixed() {
+		_, onGo := goResults[disclosure.NameVaries.Go]
+		_, onCSharp := csResults[disclosure.NameVaries.Go]
+
+		return onGo && onCSharp
+	}
+
 	pattern, err := disclosure.NameVaries.expression()
 
 	if err != nil {

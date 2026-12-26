@@ -187,3 +187,79 @@ func TestNameVariesOnTheProofPage(t *testing.T) {
 		t.Error("the page says the CLR cannot satisfy a test that passes on both sides")
 	}
 }
+
+const (
+	fixedParent = "TestDecodeTypes"
+	fixedStable = fixedParent + "/*map[myiface]bool"
+	fixedGo     = fixedParent + "/*map[toml.myiface]bool"
+	fixedGo2cs  = fixedParent + "/*map[interface_{}]bool#01"
+)
+
+func fixedEntry() map[string]testDisclosure {
+	return map[string]testDisclosure{fixedStable: {Name: fixedStable, Class: runtimeCapabilityClass, Reason: "reflection names the interface",
+		NameVaries: &variedName{Parent: fixedParent, Go: fixedGo, Go2cs: fixedGo2cs}}}
+}
+
+func TestNameVariesWithTwoFixedNames(t *testing.T) {
+	const other = fixedParent + "/*map[interface_{}]bool"
+
+	for _, arm := range []struct {
+		name                 string
+		goResults, csResults map[string]string
+		pairs                int
+		orphans              int
+		want                 string
+	}{
+		{"each on its own side", map[string]string{fixedParent: "pass", other: "pass", fixedGo: "pass"},
+			map[string]string{fixedParent: "pass", other: "pass", fixedGo2cs: "pass"}, 1, 0, ""},
+		{"unequal verdicts", map[string]string{fixedParent: "pass", fixedGo: "pass"}, map[string]string{fixedParent: "fail", fixedGo2cs: "fail"}, 0, 0, "the verdicts differ"},
+		{"go2cs's name is missing", map[string]string{fixedParent: "pass", fixedGo: "pass"}, map[string]string{fixedParent: "pass"}, 0, 0, "must both be there"},
+		{"Go's name is missing", map[string]string{fixedParent: "pass"}, map[string]string{fixedParent: "pass", fixedGo2cs: "pass"}, 0, 0, "must both be there"},
+		{"go2cs has both names", map[string]string{fixedParent: "pass", fixedGo: "pass"},
+			map[string]string{fixedParent: "pass", fixedGo: "pass", fixedGo2cs: "pass"}, 0, 1, "on its own side alone"},
+		{"go test has both names", map[string]string{fixedParent: "pass", fixedGo: "pass", fixedGo2cs: "pass"},
+			map[string]string{fixedParent: "pass", fixedGo2cs: "pass"}, 0, 0, "on its own side alone"},
+		{"go2cs reports Go's name now", map[string]string{fixedParent: "pass", fixedGo: "pass"}, map[string]string{fixedParent: "pass", fixedGo: "pass"}, 0, 1, ""},
+		{"the parent did not run", map[string]string{"TestElse": "pass"}, map[string]string{"TestElse": "pass"}, 0, 0, ""},
+	} {
+		t.Run(arm.name, func(t *testing.T) {
+			pairs, reds := runVaried(arm.goResults, arm.csResults, fixedEntry())
+			text := strings.Join(reds, "\n")
+
+			if len(pairs) != arm.pairs || (arm.want == "") != (len(reds) == 0) || !strings.Contains(text, arm.want) {
+				t.Errorf("pairs %+v, reds %v; want %d pair(s) and a refusal with %q", pairs, reds, arm.pairs, arm.want)
+			}
+			if orphans := orphanedDisclosures(fixedEntry(), arm.goResults, arm.csResults, "linux"); len(orphans) != arm.orphans {
+				t.Errorf("orphans %v, want %d", orphans, arm.orphans)
+			}
+		})
+	}
+}
+
+func TestNameVariesFixedNamesManifestRefusals(t *testing.T) {
+	good := `"name":"T/a","class":"runtime-capability","reason":"r","nameVaries":{"parent":"T","go":"T/x","go2cs":"T/y"}`
+
+	for _, arm := range []struct{ name, entry, want string }{
+		{"a good entry", good, ""},
+		{"one name", strings.Replace(good, `,"go2cs":"T/y"`, "", 1), "needs both fixed names"},
+		{"a name outside the parent", strings.Replace(good, `"T/y"`, `"U/y"`, 1), "needs both fixed names"},
+		{"equal names", strings.Replace(good, `"T/y"`, `"T/x"`, 1), "are equal"},
+		{"a pattern beside them", strings.Replace(good, `"go":`, `"pattern":"0123456789abcdefg","go":`, 1), "one or the other"},
+		{"another class", strings.Replace(good, "runtime-capability", "host-identity", 1), "only runtime-capability"},
+		{"a signature beside them", good + `,"signature":"anything"`, "carries another pin"},
+	} {
+		t.Run(arm.name, func(t *testing.T) {
+			dir := t.TempDir()
+			if err := os.WriteFile(filepath.Join(dir, testDisclosureFileName), []byte(`{"schemaVersion":1,"disclosures":[{`+arm.entry+`}]}`), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			_, _, err := readTestDisclosureManifest(dir)
+			switch {
+			case arm.want == "" && err != nil:
+				t.Errorf("refused: %v", err)
+			case arm.want != "" && (err == nil || !strings.Contains(err.Error(), arm.want)):
+				t.Errorf("err = %v, want it to say %q", err, arm.want)
+			}
+		})
+	}
+}
