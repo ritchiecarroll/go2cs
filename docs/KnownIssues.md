@@ -2682,39 +2682,6 @@ call `v.Name()` answer as Go does.
      of the three embeds, the third as an ordinary field, mid by pointer, empty by value, and the method on the struct itself (all
      right). Cause not read. -->
 
-## <a id="two-embeds-with-one-method-implement-the-interface-if-one-is-another-packages-func-type"></a>Two embeds with the same method implement the interface if one is another package's func type {#two-embeds-with-one-method-implement-the-interface-if-one-is-another-packages-func-type}
-
-**Symptom.** A struct embeds two types that both have a method `Name`. Go promotes neither, so the struct does not
-implement an interface with `Name`. If one of the two is a func type of another package, an assertion on the converted struct
-succeeds, and the method of the first of the two embeds is called. Nothing reports it:
-
-```go
-// package lib: type Func func() int, with the method Name
-
-type local struct{}
-
-func (local) Name() string { return "local" }
-
-type both struct {
-    local
-    lib.Func
-}
-
-_, ok := any(both{}).(interface{ Name() string })
-fmt.Println(ok) // Go: false, go2cs: true
-```
-
-A pointer to the struct and a generic func type of another package are the same. An embedded struct, map, slice, array,
-channel, string or number type of another package answers as Go does, and so does a func type of your own package.
-go2cs 1.26.11.1 does not build such a struct.
-
-**Workaround.** Embed a func type of your own that calls the other's method: `type myFunc lib.Func` with
-`func (f myFunc) Name() string { return lib.Func(f).Name() }`.
-<!-- 2026-12-25 (P5; COORD 20261225T185503Z; the cure is J324, January). Found and run as the entry above; 1.26.11.1 stops with
-     CS0149. Fourteen structs of two embeds with one method: a func type, a generic func type, either order, and a func type beside
-     a map type of the same package are wrong; a map, slice, array, chan, string, int, a pointer to a struct, time.Duration beside a
-     String method, and the workaround are right. Cause not read. -->
-
 ## <a id="t-of-a-generic-type-over-a-function-local-type-leaves-out-gos-number"></a>`%T` of a generic type over a function-local type leaves out Go's number {#t-of-a-generic-type-over-a-function-local-type-leaves-out-gos-number}
 
 With `type loc struct{ n int }` declared inside `main`, `%T` of `G[loc]{}` prints `main.G[main.loc]`, where Go prints
@@ -7711,6 +7678,44 @@ for a tuple type the program only names as a func type's result, so the call fou
      Native AOT both print go run's 7 lines (rc 0, executable 143,834,704 bytes, IlcCompile 1,161 s). MakeFunc's
      one-result return (`outs.Length == 1 ? marshalled[0]`, which never reaches packResultTuple) is byte-identical at
      e0a8cebaf5d, so the workaround holds on the older packages by that code identity, not by a run on them. -->
+
+## <a id="two-embeds-with-one-method-implement-the-interface-if-one-is-another-packages-func-type"></a>With go2cs 1.26.12.1, two embeds with the same method implement the interface if one is another package's func type {#two-embeds-with-one-method-implement-the-interface-if-one-is-another-packages-func-type}
+
+**Symptom.** A struct embeds two types that both have a method `Name`. Go promotes neither, so the struct does not
+implement an interface with `Name`. If one of the two is a func type of another package, an assertion on the converted struct
+succeeds, and the method of the first of the two embeds is called. Nothing reports it:
+
+```go
+// package lib: type Func func() int, with the method Name
+
+type local struct{}
+
+func (local) Name() string { return "local" }
+
+type both struct {
+    local
+    lib.Func
+}
+
+_, ok := any(both{}).(interface{ Name() string })
+fmt.Println(ok) // Go: false, go2cs 1.26.12.1: true
+```
+
+A pointer to the struct and a generic func type of another package are the same. An embedded struct, map, slice, array,
+channel, string or number type of another package answer as Go does, and so does a func type of your own package.
+go2cs 1.26.11.1 does not build such a struct.
+
+**Fix.** Build with the packages of a later release.
+
+**Workaround.** Embed a func type of your own that calls the other's method: `type myFunc lib.Func` with
+`func (f myFunc) Name() string { return lib.Func(f).Name() }`.
+<!-- 2026-12-25 (P5; COORD 20261225T185503Z; the cure is J324, January). Found and run as the entry above; 1.26.11.1 stops with
+     CS0149. Fourteen structs of two embeds with one method: a func type, a generic func type, either order, and a func type beside
+     a map type of the same package are wrong; a map, slice, array, chan, string, int, a pointer to a struct, time.Duration beside a
+     String method, and the workaround are right. Cause not read.
+     2026-12-26 (P1, claude/p1-i46-embedded-func-method): the generator ranks the methods of another package's embed beside this
+     package's (StructTypeTemplate.ForeignMethodsBelow) and looked the embed up as a struct; a defined func type is a delegate.
+     Guards: behavioral row EmbeddedFuncTypePromotion (tie.go), GenTests EmbeddedFuncTypePromotionTests. -->
 
 ## <a id="with-the-go-126111-packages-or-earlier-under-native-aot-decoding-a-map-whose-values-are-structs-can-exit-2"></a>With the go.* 1.26.11.1 packages or earlier, under Native AOT, decoding a map whose values are structs can exit 2 {#with-the-go-126111-packages-or-earlier-under-native-aot-decoding-a-map-whose-values-are-structs-can-exit-2}
 

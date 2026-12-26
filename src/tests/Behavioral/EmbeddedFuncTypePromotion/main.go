@@ -142,4 +142,5 @@ func main() {
 	fmt.Println(ppp.Ping(), "|", ppp.Process("y"))
 
 	generics()
+	ties()
 }
