@@ -48,7 +48,8 @@ import (
 // The unit is the module, not the package: wazero chooses its interpreter over its machine-code compiler in a
 // package that holds no assembly itself (config_unsupported.go). When some package of the module does not pass
 // (golang.org/x/sys/unix has no portable form), only the packages that keep stubs and pass change. A module without
-// stubs is never read again, and the standard library is out of it: `purego` covers that.
+// stubs is never read again, and the standard library is out of it: `purego` covers that. `-module-safe-tag=false`, which
+// asks for the files a plain `go build` selects, turns it off.
 
 // portableGoarch is the GOARCH portable files are selected with: no processor, so no file and no constraint names it.
 const portableGoarch = "go2cs_portable"
@@ -328,6 +329,10 @@ func asmStubsOf(pkgPath, dir string, files []string, options Options) ([]string,
 // (m.options.portableFiles), and gives the closure those packages' portable imports, so the convert-set and its order
 // follow the files that convert. A package only the portable files import joins the closure.
 func (m *ModuleConverter) selectPortableFiles(closure map[string]*packages.Package) error {
+	if !m.options.portableModuleFiles {
+		return nil
+	}
+
 	modules := map[string][]*packages.Package{}
 
 	for _, pkg := range closure {

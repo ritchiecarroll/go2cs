@@ -48,7 +48,7 @@ func portableFixture() map[string]string {
 
 // convertPortableFixture converts app/ of the files for linux/amd64 and answers the output root, what the run printed
 // and what it warned.
-func convertPortableFixture(t *testing.T, files map[string]string) (out string, stdout string, stderr string) {
+func convertPortableFixture(t *testing.T, files map[string]string, change ...func(*Options)) (out string, stdout string, stderr string) {
 	t.Helper()
 	isolateConverterPathGlobals(t)
 
@@ -73,10 +73,15 @@ func convertPortableFixture(t *testing.T, files map[string]string) (out string, 
 		goPath:              build.Default.GOPATH,
 		go2csPath:           filepath.Join(root, "out"),
 		recurse:             true,
+		portableModuleFiles: true,
 		targetPlatform:      "linux/amd64",
 		indentSpaces:        4,
 		preferVarDecl:       true,
 		useChannelOperators: true,
+	}
+
+	for _, apply := range change {
+		apply(&options)
 	}
 
 	build.Default.GOROOT = options.goRoot
@@ -124,6 +129,19 @@ func TestModuleAssemblyGivesWayToPortableFiles(t *testing.T) {
 
 	if want := "Module example.com/asmlib: its portable Go files convert in place of its assembly: example.com/asmlib/internal/bits (count)"; !strings.Contains(stdout, want) {
 		t.Errorf("the run must say %q:\n%s", want, stdout)
+	}
+}
+
+// -module-safe-tag=false asks for the files a plain go build selects.
+func TestModuleAssemblyStaysWhenAskedTo(t *testing.T) {
+	out, stdout, stderr := convertPortableFixture(t, portableFixture(), func(options *Options) { options.portableModuleFiles = false })
+
+	if !converted(out, "pkg", "example.com", "asmlib", "internal", "bits", "count_amd64.cs") {
+		t.Errorf("the target's own file must convert")
+	}
+
+	if strings.Contains(stdout, "portable Go files") || !strings.Contains(stderr, diagnosticAsmStubUnforwarded) {
+		t.Errorf("the stub must stay and be named:\n%s\n%s", stdout, stderr)
 	}
 }
 

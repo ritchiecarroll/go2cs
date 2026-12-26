@@ -44,6 +44,7 @@ type Options struct {
 	recurseOutputRoot   string                        // -recurse: writable root for generated src\ + pkg\ trees; defaults to go2csPath
 	mainModulePath      string                        // -recurse: import path of the app (main) module; routes its packages to src\, deps to pkg\
 	mainModuleDir       string                        // -recurse: DIRECTORY of the app (main) module; the context a module-cache package is loaded from (see processConversion)
+	portableModuleFiles bool                          // -recurse: a module that keeps assembly stubs may convert from its portable files (-module-safe-tag)
 	portableFiles       map[string]*portableSelection // -recurse: the packages that convert from their portable files, by import path (portableFiles.go)
 	packageImportPath   string                        // -recurse: import path of the ONE package being converted right now; set per package by convertAll, not from the command line
 	moduleOnly          bool                          // -recurse=module: convert the input module's OWN packages only; the third-party closure is referenced (into pkg\) but not converted
