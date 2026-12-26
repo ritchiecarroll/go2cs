@@ -140,7 +140,7 @@ func rawNoError(trap, a1, a2, a3 uintptr) (r1, r2 uintptr)
 
 // Shape 4: the REAL x/sys/unix raw-SYSCALL NoError blocks: SyscallNoError (bracketed by
 // entersyscall/exitsyscall) forwards to syscall.Syscall, RawSyscallNoError to syscall.RawSyscall, each
-// dropping the target's errno.
+// giving the kernel's raw answer for a call that fails.
 func SyscallNoError(trap, a1, a2, a3 uintptr) (r1, r2 uintptr)
 
 func RawSyscallNoError(trap, a1, a2, a3 uintptr) (r1, r2 uintptr)
@@ -233,7 +233,7 @@ TEXT ·derefAlias(SB),NOSPLIT,$0-16
 	JMP	·deref(SB)
 `
 
-// asmTrampolineFixtureArm64 holds the REAL arm64 blocks (golang.org/x/sys v0.36.0, unix/asm_linux_arm64.s:20 and :42),
+// asmTrampolineFixtureArm64 holds the REAL arm64 blocks (golang.org/x/sys v0.36.0, unix/asm_linux_arm64.s:18 and :39),
 // and one that sets R3 to its third argument, which is no such block.
 const asmTrampolineFixtureArm64 = `#include "textflag.h"
 
@@ -391,14 +391,14 @@ func TestAsmTrampolinesForwardByShape(t *testing.T) {
 		"localAlias": {
 			"return local(x);",
 		},
-		// The raw-SYSCALL NoError blocks forward with the target's errno dropped.
+		// The raw-SYSCALL NoError blocks forward with the target's errno folded into the raw answer: -errno, and DX's a3.
 		"SyscallNoError": {
 			"var (ᴛ1, ᴛ2, ᴛ3) = syscall.Syscall((uintptr)trap, (uintptr)a1, (uintptr)a2, (uintptr)a3);",
-			"return ((uintptr)(uintptr)ᴛ1, (uintptr)(uintptr)ᴛ2);",
+			"return (uintptr)ᴛ3 == 0 ? ((uintptr)(uintptr)ᴛ1, (uintptr)(uintptr)ᴛ2) : ((uintptr)0 - (uintptr)ᴛ3, a3);",
 		},
 		"RawSyscallNoError": {
 			"var (ᴛ1, ᴛ2, ᴛ3) = syscall.RawSyscall((uintptr)trap, (uintptr)a1, (uintptr)a2, (uintptr)a3);",
-			"return ((uintptr)(uintptr)ᴛ1, (uintptr)(uintptr)ᴛ2);",
+			"return (uintptr)ᴛ3 == 0 ? ((uintptr)(uintptr)ᴛ1, (uintptr)(uintptr)ᴛ2) : ((uintptr)0 - (uintptr)ᴛ3, a3);",
 		},
 		// The authorized jump to the unexported syscall.gettimeofday, bridged field by field: copied in,
 		// called, copied back, and a nil pointer passes a nil box. A nested line carries its own extra
@@ -471,8 +471,8 @@ func TestAsmNoErrorBlocksForwardOnArm64(t *testing.T) {
 		"SyscallNoError":    "= syscall.Syscall((uintptr)trap, (uintptr)a1, (uintptr)a2, (uintptr)a3);",
 		"RawSyscallNoError": "= syscall.RawSyscall((uintptr)trap, (uintptr)a1, (uintptr)a2, (uintptr)a3);",
 	} {
-		if body := emittedFunction(t, arm64, name); !strings.Contains(body, call) || !strings.Contains(body, "return ((uintptr)(uintptr)ᴛ1, (uintptr)(uintptr)ᴛ2);") {
-			t.Errorf("%s must forward with the errno dropped:\n%s", name, body)
+		if body := emittedFunction(t, arm64, name); !strings.Contains(body, call) || !strings.Contains(body, "return (uintptr)ᴛ3 == 0 ? ((uintptr)(uintptr)ᴛ1, (uintptr)(uintptr)ᴛ2) : ((uintptr)0 - (uintptr)ᴛ3, a2);") {
+			t.Errorf("%s must forward with the errno folded into the raw answer, -errno and R1's a2:\n%s", name, body)
 		}
 	}
 

@@ -13,6 +13,7 @@ import (
 	"go/build"
 	"go/token"
 	"go/types"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -64,8 +65,9 @@ import (
 // (Getpid, Getuid, Umask, ...). Their stub threw NotImplementedException past Go's recover, so unix.Getpid()
 // killed the process. A block matching one of asmRawSyscallNoErrorBlocks EXACTLY forwards to the syscall
 // package's Syscall (the form bracketed by entersyscall/exitsyscall) or RawSyscall (the form without),
-// and the forwarder drops the target's trailing errno. That is faithful for these calls, because the
-// kernel cannot fail them; a failing call would return -1 in r1 here where the assembly returns -errno.
+// and the forwarder folds the target's trailing errno back into the kernel's raw answer: a program can call the two
+// with any number, and for a call that fails the assembly returns -errno in r1 and, in r2, the argument that the second
+// result register still holds (a3 in DX on amd64, a2 in R1 on arm64), where Syscall returns -1 and 0.
 //
 // A block whose body is anything else, or a block containing a preprocessor conditional, is not a
 // forwarder and keeps its stub.
@@ -98,15 +100,15 @@ var asmJumpForwardTargets = map[string]string{
 }
 
 // asmRawSyscallNoErrorBlocks are the exact instruction sequences of x/sys/unix's raw-SYSCALL NoError
-// blocks (golang.org/x/sys v0.25.0, unix/asm_linux_amd64.s:22 and :43, and unix/asm_linux_arm64.s), whitespace-normalized,
-// each mapped to the syscall-package function with the same effect. An instruction names its processor, so a block of one
+// blocks (golang.org/x/sys v0.36.0, unix/asm_linux_amd64.s:22 and :43, unix/asm_linux_arm64.s:18 and :39), whitespace-normalized,
+// each mapped to the syscall-package function that makes the call. An instruction names its processor, so a block of one
 // cannot match in the other's build. The sequence must match in full: a
 // block that loads its arguments differently, or does anything else, is not this shape.
-var asmRawSyscallNoErrorBlocks = map[string]string{
-	asmRawSyscallNoErrorBlock("CALL", asmRawSyscallNoErrorCore):    "syscall.Syscall",
-	asmRawSyscallNoErrorBlock("", asmRawSyscallNoErrorCore):        "syscall.RawSyscall",
-	asmRawSyscallNoErrorBlock("BL", asmRawSyscallNoErrorCoreArm64): "syscall.Syscall",
-	asmRawSyscallNoErrorBlock("", asmRawSyscallNoErrorCoreArm64):   "syscall.RawSyscall",
+var asmRawSyscallNoErrorBlocks = map[string]asmIndexEntry{
+	asmRawSyscallNoErrorBlock("CALL", asmRawSyscallNoErrorCore):    {target: "syscall.Syscall", r2OnError: 3},
+	asmRawSyscallNoErrorBlock("", asmRawSyscallNoErrorCore):        {target: "syscall.RawSyscall", r2OnError: 3},
+	asmRawSyscallNoErrorBlock("BL", asmRawSyscallNoErrorCoreArm64): {target: "syscall.Syscall", r2OnError: 2},
+	asmRawSyscallNoErrorBlock("", asmRawSyscallNoErrorCoreArm64):   {target: "syscall.RawSyscall", r2OnError: 2},
 }
 
 // asmRawSyscallNoErrorBlock builds one NoError block's instruction sequence, joined by newlines: the
@@ -159,11 +161,11 @@ var asmRawSyscallNoErrorCoreArm64 = []string{
 }
 
 // asmForward is what writeLinknameForwarder needs beyond the target's name to call a trampoline's target:
-// how many trailing target results the local signature does not carry (a NoError block drops errno),
+// for a NoError block, which carries no errno, the parameter it returns as r2 when the call fails (asmIndexEntry), else 0,
 // and the parameters bridged across layout-identical structs.
 type asmForward struct {
-	dropResults int
-	bridges     map[int]asmPointerBridge
+	r2OnError int
+	bridges   map[int]asmPointerBridge
 }
 
 // asmPointerBridge describes one pointer parameter whose local and target pointee structs are different
@@ -185,10 +187,11 @@ var (
 )
 
 // asmIndexEntry is one forwardable block: its target as `<import path>.<func>` (an empty import path for
-// a jump within the same package), and whether it is a raw-SYSCALL NoError block rather than a jump.
+// a jump within the same package), and for a raw-SYSCALL NoError block rather than a jump the position of the parameter
+// that the second result register still holds after a call that fails (a2 is 2, a3 is 3; a jump has 0).
 type asmIndexEntry struct {
-	target  string
-	noError bool
+	target    string
+	r2OnError int
 }
 
 // funcAsmTrampolineForward recognizes a bodyless package-level function implemented by a forwardable
@@ -239,12 +242,12 @@ func (v *Visitor) funcAsmTrampolineForward(funcDecl *ast.FuncDecl) (alias string
 	switch {
 	case localSig == nil || targetSig == nil:
 		return "", "", asmForward{}, false
-	case entry.noError:
+	case entry.r2OnError > 0:
 		if !noErrorSignaturesMatch(localSig, targetSig) {
 			return "", "", asmForward{}, false
 		}
 
-		forward.dropResults = targetSig.Results().Len() - localSig.Results().Len()
+		forward.r2OnError = entry.r2OnError
 	case !types.Identical(localSig, targetSig):
 		bridges, bridged := v.layoutBridges(localSig, targetSig)
 
@@ -465,9 +468,7 @@ func asmTrampolineIndex(sourceDir string, targetPlatform string, buildTags []str
 			index[name] = asmIndexEntry{target: target}
 		}
 
-		for name, target := range parseAsmRawSyscallNoError(content) {
-			index[name] = asmIndexEntry{target: target, noError: true}
-		}
+		maps.Copy(index, parseAsmRawSyscallNoError(content))
 	}
 
 	return index
@@ -666,13 +667,13 @@ func parseAsmTrampolines(source string) map[string]string {
 }
 
 // parseAsmRawSyscallNoError returns every TEXT block of assembly source that is EXACTLY one of
-// asmRawSyscallNoErrorBlocks, as the local function name mapped to the syscall function it forwards to.
-func parseAsmRawSyscallNoError(source string) map[string]string {
-	result := map[string]string{}
+// asmRawSyscallNoErrorBlocks, as the local function name mapped to its entry.
+func parseAsmRawSyscallNoError(source string) map[string]asmIndexEntry {
+	result := map[string]asmIndexEntry{}
 
 	for _, block := range asmBlocks(source) {
-		if target, matched := asmRawSyscallNoErrorBlocks[strings.Join(block.instructions, "\n")]; matched {
-			result[block.name] = target
+		if entry, matched := asmRawSyscallNoErrorBlocks[strings.Join(block.instructions, "\n")]; matched {
+			result[block.name] = entry
 		}
 	}
 
