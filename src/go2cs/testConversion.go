@@ -9073,6 +9073,10 @@ type testComparison struct {
 	// which leaves every record that pairs nothing byte-identical to before.
 	AddressPairs *addressPairCounts `json:"addressPairs,omitempty"`
 
+	// NameVaries publishes each pair a nameVaries disclosure made: two names, one of each side, compared as one row under
+	// the entry's name (nameVariesDisclosure.go). Absent when there is none.
+	NameVaries []variedNamePair `json:"nameVaries,omitempty"`
+
 	// DisclosedRecords publishes, for every disclosed test whose C# terminal event carried a record
 	// list, the records OUTSIDE its signature. A record-count pin catches an extra or a missing
 	// record but not a substitution at an unchanged count, so those records are printed at every
@@ -9722,6 +9726,15 @@ func orphanedDisclosures(disclosures map[string]testDisclosure, goResults, csRes
 	var out []orphanedDisclosure
 
 	for name, disclosure := range disclosures {
+		// A live nameVaries pair passes on both sides by its own terms. The entry is stale when the name did not vary.
+		if disclosure.NameVaries != nil {
+			if nameVariesOrphaned(disclosure, goResults, csResults) {
+				out = append(out, orphanedDisclosure{Name: name, Class: disclosure.classLabel(), Go: "pass", CSharp: "pass", GOOS: goos})
+			}
+
+			continue
+		}
+
 		if csResults[name] != "pass" {
 			continue
 		}
@@ -9883,6 +9896,11 @@ type testDisclosure struct {
 	// text, a fail, or a skip on both sides stays what it was. Refused without a GoSkipSignature.
 	// pass/pass is such an entry's healthy reading, so orphanedDisclosures does not report it.
 	SkipEitherSide bool `json:"skipEitherSide,omitempty"`
+
+	// NameVaries says that this subtest's name changes from run to run, so that the two sides' names for it are paired
+	// under this entry's Name (nameVariesDisclosure.go). It stands alone on a host-identity entry: the two verdicts
+	// must be equal, and there is no failure for a signature to pin.
+	NameVaries *variedName `json:"nameVaries,omitempty"`
 
 	// Want, Reading and Plan carry the DEFERRED class's contract (see deferredClass below). They
 	// are what makes a deferred entry a commitment rather than an excuse, and the loader refuses a
@@ -10293,6 +10311,9 @@ func readTestDisclosureManifest(outputPath string) (map[string]testDisclosure, [
 		if err := goSkipSignatureRefusal(disclosure); err != nil {
 			return nil, nil, err
 		}
+		if err := nameVariesRefusal(disclosure); err != nil {
+			return nil, nil, err
+		}
 
 		// The signature requirement is CLASS-AWARE, and hostFatalClass is the one exemption: its
 		// test is withdrawn from both command lines and produces no verdict on either side, so
@@ -10310,8 +10331,8 @@ func readTestDisclosureManifest(outputPath string) (map[string]testDisclosure, [
 			if disclosure.Name == "" || disclosure.Class == "" || disclosure.Reason == "" {
 				return nil, nil, fmt.Errorf("disclosure entries require name, class, and reason: %+v", disclosure)
 			}
-			if disclosure.Signature == "" && disclosure.Class != hostFatalClass && disclosure.GoSkipSignature == "" {
-				return nil, nil, fmt.Errorf("disclosure entries require a signature except for %s or beside a goSkipSignature: %+v", hostFatalClass, disclosure)
+			if disclosure.Signature == "" && disclosure.Class != hostFatalClass && disclosure.GoSkipSignature == "" && disclosure.NameVaries == nil {
+				return nil, nil, fmt.Errorf("disclosure entries require a signature except for %s or beside a goSkipSignature or nameVaries: %+v", hostFatalClass, disclosure)
 			}
 		}
 
@@ -11993,6 +12014,7 @@ func compareGoAndConvertedTests(inputPath, outputPath, testProject, packagePath 
 		}
 	}
 	addressPairs := pairAddressVariantNames(goResults, csResults, csOutputs, csRecords, testRunOrder(goOutput), testRunOrder(csOutput))
+	variedPairs, variedRefusals := pairVaryingNames(disclosures, goResults, csResults, csOutputs, csRecords, goOutputs)
 
 	names := make([]string, 0, len(goResults)+len(csResults))
 	seen := hashset.HashSet[string]{}
@@ -12055,6 +12077,7 @@ func compareGoAndConvertedTests(inputPath, outputPath, testProject, packagePath 
 	}
 
 	mismatches, skipped, disclosed, withdrawn := matchTerminalStatusesWithRecords(names, goResults, csResults, disclosures, csOutputs, csRecords, goOutputs)
+	mismatches = append(variedRefusals, mismatches...)
 	mismatches = labelAbandonedTests(mismatches, terminalAbandonedTests(csOutput), options.testDeadline)
 	if len(mismatches) > 0 {
 		result.Matched = false
@@ -12085,6 +12108,14 @@ func compareGoAndConvertedTests(inputPath, outputPath, testProject, packagePath 
 		if disclosure.Records == 0 {
 			result.UnpinnedDisclosures = append(result.UnpinnedDisclosures, name)
 		}
+	}
+
+	// A pair of varying names is disclosed with both names. It is kept out of the local `disclosed` list, which excuses a
+	// nonzero exit of the converted host below: two equal verdicts excuse nothing.
+	result.NameVaries = variedPairs
+	for _, pair := range variedPairs {
+		result.Disclosed = append(result.Disclosed, fmt.Sprintf("%s (%s): go test's name %s, go2cs's name %s, both %s: %s",
+			pair.Name, disclosures[pair.Name].classLabel(), pair.Go, pair.CSharp, pair.Verdict, disclosures[pair.Name].reasonLabel()))
 	}
 
 	// Withdrawn rows leave the comparison record the way capability-gated rows do: removed from
