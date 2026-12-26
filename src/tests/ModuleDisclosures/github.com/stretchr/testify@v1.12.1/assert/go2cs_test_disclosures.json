@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "disclosures": [
+    {
+      "name": "TestObjectsAreEqualValues/ObjectsAreEqualValues(now, now.In(time.Local))",
+      "class": "host-identity",
+      "reason": "the test names each case after its two values, and one of them is time.Now(). So the name holds the time of the run, and no two runs, of Go or of go2cs, give the case the same name.",
+      "nameVaries": {
+        "parent": "TestObjectsAreEqualValues",
+        "pattern": "ObjectsAreEqualValues\\(time\\.Date\\(.*\\),_time\\.Date\\(.*\\)\\)"
+      }
+    }
+  ]
+}

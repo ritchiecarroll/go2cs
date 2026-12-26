@@ -179,10 +179,14 @@ Say "tools    go $goVer, dotnet $dotnetVer, pwsh $($PSVersionTable.PSVersion)"
 $SRC = (go mod download -json $Module | ConvertFrom-Json).Dir
 if (-not $SRC -or -not (Test-Path -LiteralPath $SRC)) { Refuse "go mod download $Module gave no module directory" }
 Say "SRC      the module cache directory of $Module"
-# RaisedRequirement: the module is converted, tested and packed from a copy with these requirements raised. The copy keeps
-# the module cache's layout, which is where the converter reads the module's version for its disclosures.
+$disclosures = @('-module-disclosures', (Join-Path $T 'src/tests/ModuleDisclosures'))
+# RaisedRequirement: the module is converted, tested and packed from a copy with these requirements raised. The copy is in
+# a folder of the module's own name, not NAME@VERSION: zap's tests look for zap/config_test.go in a caller's path, and
+# four fail in Go itself in the module cache. Such a folder names no version, so no disclosure can be read for it.
 if ($row.RaisedRequirement) {
-    $copy = Join-Path $Work "source/$modPath@$goVersion"
+    if (Test-Path -LiteralPath (Join-Path $T "src/tests/ModuleDisclosures/$modPath@$goVersion")) { Refuse "$Module has disclosures and a raised requirement: a copy of a module names no version to read them for" }
+    $disclosures = @()
+    $copy = Join-Path $Work "source/$modPath"
     New-Item -ItemType Directory -Force -Path (Split-Path $copy) | Out-Null
     Copy-Item -LiteralPath $SRC -Destination $copy -Recurse
     if (-not $IsWindows) { chmod -R u+w $copy } else { Get-ChildItem -LiteralPath $copy -Recurse -File | ForEach-Object { $_.IsReadOnly = $false } }
@@ -240,8 +244,7 @@ try {
         Say "1.2-1.3  not run: $noGoTests"
     } else {
         # 1.2 and 1.3: the proof, and the prediction.
-        $vrArgs = @('-recurse', '-tests', '-test-action', 'all', '-platforms', $Platform, '-go2cspath', (Join-Path $T 'src'),
-            '-module-disclosures', (Join-Path $T 'src/tests/ModuleDisclosures'))
+        $vrArgs = @('-recurse', '-tests', '-test-action', 'all', '-platforms', $Platform, '-go2cspath', (Join-Path $T 'src')) + $disclosures
         if ($TestTimeout) { $vrArgs += @('-test-timeout', $TestTimeout) }
         $rc = Invoke-Watched 'VR' ($vrArgs + @($SRC, $VR)) (Join-Path $Work 'VR')
         if ($rc) { $failures.Add("1.2: -tests exited $rc (a tested package that did not validate is named in MODULE.md)") }

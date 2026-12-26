@@ -235,7 +235,7 @@
         ExcludePackage    = @('github.com/BurntSushi/toml/ossfuzz', 'github.com/BurntSushi/toml/internal/toml-test')
         ConversionReadme  = ''
         Kit               = 'claude/c2-nugetgo-new-toml'
-        Expect            = @{ 'github.com/BurntSushi/toml' = @(1175, 0) }
+        Expect            = @{ 'github.com/BurntSushi/toml' = @(1174, 1) }
     }
     'gopkg.in/yaml.v3@v3.0.1' = @{
         RepositoryUrl     = 'https://github.com/ritchiecarroll/gopkg-yaml-v3-cs'
@@ -298,5 +298,25 @@
         ThirdPartyPackage = @('filippo.io/edwards25519=nugetgo.filippo.io.edwards25519@1.2.0')
         # Read beside MySQL 8.4.13 (os-matrix stage nugetgo-repack, run 52022013820).
         Expect            = @{ 'github.com/go-sql-driver/mysql' = @(397, 0) }
+    }
+    'github.com/stretchr/testify@v1.12.1' = @{
+        RepositoryUrl     = 'https://github.com/ritchiecarroll/testify-cs'
+        Upstream          = 'Mat Ryer, Tyler Bunnell and contributors'
+        UpstreamPublishes = $false
+        LicenseSpdx       = 'MIT'
+        ExcludePackage    = @()
+        ConversionReadme  = ''
+        Kit               = 'claude/c2-nugetgo-new-testify'
+        ThirdPartyPackage = @('github.com/stretchr/objx=nugetgo.github.com.stretchr.objx@0.5.3', 'go.yaml.in/yaml/v3=nugetgo.go.yaml.in.yaml.v3@3.0.5')
+        Expect            = @{
+            'github.com/stretchr/testify' = @(1, 0)
+            'github.com/stretchr/testify/assert' = @(588, 1)
+            'github.com/stretchr/testify/assert/internal/unsafetests' = @(1, 0)
+            'github.com/stretchr/testify/internal/difflib' = @(11, 0)
+            'github.com/stretchr/testify/internal/spew' = @(10, 0)
+            'github.com/stretchr/testify/mock' = @(119, 0)
+            'github.com/stretchr/testify/require' = @(116, 0)
+            'github.com/stretchr/testify/suite' = @(59, 4)
+        }
     }
 }

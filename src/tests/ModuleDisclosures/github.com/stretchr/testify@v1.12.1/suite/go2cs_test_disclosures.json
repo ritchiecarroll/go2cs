@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "disclosures": [
+    {
+      "name": "TestRunSuite/TestSubtest/first",
+      "class": "runtime-capability",
+      "signature": "Should not be: &testing.T{",
+      "reason": "the test asserts that a suite's *testing.T and its subtest's are not equal, and testify compares by reflect.DeepEqual. The two are different values, but go2cs's testing.T is written by hand and shows reflection the same three fields for both, so they compare equal. The fault is in the package go.testing and not in testify: a release of go.testing that cures it cures it for everyone who has this package. Until then assert.NotEqual on two *testing.T reports a failure that Go does not."
+    },
+    {
+      "name": "TestRunSuite/TestSubtest/second",
+      "class": "runtime-capability",
+      "signature": "Should not be: &testing.T{",
+      "reason": "the test asserts that a suite's *testing.T and its subtest's are not equal, and testify compares by reflect.DeepEqual. The two are different values, but go2cs's testing.T is written by hand and shows reflection the same three fields for both, so they compare equal. The fault is in the package go.testing and not in testify: a release of go.testing that cures it cures it for everyone who has this package. Until then assert.NotEqual on two *testing.T reports a failure that Go does not."
+    }
+  ]
+}
