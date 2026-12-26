@@ -24,7 +24,7 @@ partial struct cell<T> {
 internal static ж<cell<T>> set<T>(this ж<cell<T>> Ꮡc, T v) {
     ref var c = ref Ꮡc.DerefOrNull();
 
-    global::go.golib.GoValueAssign.CopyInto(ref c.v, v);
+    assign(ref c.v, v);
     return Ꮡc;
 }
 
@@ -45,7 +45,7 @@ internal static S grow<S, T>(S s, T v)
 { return append(s, v.ΔCopy()); }
 
 internal static T through<T>(ref T p, T v) {
-    global::go.golib.GoValueAssign.CopyInto(ref p, v);
+    assign(ref p, v);
     return p.ΔCopy();
 }
 

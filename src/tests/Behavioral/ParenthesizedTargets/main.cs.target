@@ -15,7 +15,7 @@ internal static void swap(ref nint a, ref nint b) { (a, b) = ((b), (a)); }
 
 internal static void swapPlain(ref nint a, ref nint b) { (a, b) = (b, a); }
 
-internal static void swapAny<T>(ref T a, ref T b) { global::go.golib.GoValueAssign.Swap(ref a, ref b); }
+internal static void swapAny<T>(ref T a, ref T b) { builtin.swap(ref a, ref b); }
 
 internal static (nint, nint) pair() { return (7, 8); }
 

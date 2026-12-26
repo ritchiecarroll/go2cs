@@ -114,7 +114,7 @@ internal static partial (T, T) storeApart<T, Tᴀ>(T v, Action<ж<T>> change)
 
     var p = GoArrayZero.New<T, Tᴀ>();
     fmt.Print("");
-    global::go.golib.GoValueAssign.CopyInto(ref p.ValueSlot, v);
+    assign(ref p.ValueSlot, v);
     change(p);
     return (v, p.ValueSlot.ΔCopy());
 }

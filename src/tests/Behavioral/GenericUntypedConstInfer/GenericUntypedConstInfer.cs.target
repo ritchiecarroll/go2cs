@@ -118,7 +118,7 @@ partial struct keeper<P> {
 internal static P keep<P>(this ref keeper<P> k, P p) {
     p = p.ΔCopy();
 
-    global::go.golib.GoValueAssign.CopyInto(ref k.kept, p);
+    assign(ref k.kept, p);
     return p;
 }
 

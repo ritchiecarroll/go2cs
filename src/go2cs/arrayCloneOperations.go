@@ -389,17 +389,17 @@ func holdsTypeParamArray(t types.Type, seen map[types.Type]bool) bool {
 
 // typeParamValueAssign is golib's in-place copy for a location known only as a type argument, the member
 // valueAssignMethod answers for a type parameter whose core type is an array. A type argument declares no member to call
-// on the location, so the copy is a static call that takes the location by ref, `CopyInto(ref a[1], z)`, where a concrete
+// on the location, so the copy is a call that takes the location by ref, `assign(ref a[1], z)`, where a concrete
 // array takes `a[1].Assign(z)`. The swap it replaces, `a[1] = z.ΔCopy();`, gave the row a new storage and left a pointer
 // or a slice taken from it beforehand on the old one.
-const typeParamValueAssign = "global::go.golib.GoValueAssign.CopyInto"
+const typeParamValueAssign = "assign"
 
 // typeParamValueSwap is golib's swap of two locations known only as a type argument: the C# swap for a type argument that
 // owns no array storage, and an exchange of the elements for one that does, so that each array stays where it is.
-const typeParamValueSwap = "global::go.golib.GoValueAssign.Swap"
+const typeParamValueSwap = "swap"
 
 // typeParamSwap renders a statement that swaps two locations which both take the in-place copy of a type parameter's value
-// (`s[i], s[j] = s[j], s[i]`, `*p, *q = *q, *p`) as one call: `GoValueAssign.Swap(ref s[i], ref s[j]);`. The tuple form
+// (`s[i], s[j] = s[j], s[i]`, `*p, *q = *q, *p`) as one call: `swap(ref s[i], ref s[j]);`. The tuple form
 // needs two `ref` locals, two temporaries and two copies for it. Any other shape, a clause of a for statement included,
 // keeps the tuple form.
 func (v *Visitor) typeParamSwap(assignStmt *ast.AssignStmt, format FormattingContext) (string, bool) {
@@ -423,22 +423,22 @@ func (v *Visitor) typeParamSwap(assignStmt *ast.AssignStmt, format FormattingCon
 		targets[i] = v.valueAssignTarget(lhs, v.info.TypeOf(lhs), v.convExpr(lhs, []ExprContext{indexContext, starContext}))
 	}
 
-	return fmt.Sprintf("%s(ref %s, ref %s);", typeParamValueSwap, targets[0], targets[1]), true
+	return fmt.Sprintf("%s(ref %s, ref %s);", v.golibCall(typeParamValueSwap), targets[0], targets[1]), true
 }
 
 // valueAssignOpen renders an in-place copy into target up to its source operand: `target.Assign(`, or
-// `GoValueAssign.CopyInto(ref target, ` for a type parameter's array. The caller writes the source and the `)`.
-func valueAssignOpen(method, target string) string {
+// `assign(ref target, ` for a type parameter's value, a function of golib's builtin (golibCall qualifies it beside a Go name). The caller writes the source and the `)`.
+func (v *Visitor) valueAssignOpen(method, target string) string {
 	if method == typeParamValueAssign {
-		return method + "(ref " + target + ", "
+		return v.golibCall(method) + "(ref " + target + ", "
 	}
 
 	return target + "." + method + "("
 }
 
 // valueAssignCall renders the whole in-place copy of source into target (valueAssignOpen).
-func valueAssignCall(method, target, source string) string {
-	return valueAssignOpen(method, target) + source + ")"
+func (v *Visitor) valueAssignCall(method, target, source string) string {
+	return v.valueAssignOpen(method, target) + source + ")"
 }
 
 // valueAssignTarget is the rendered location an in-place copy is called on. `*p = R` for a pointer to an UNNAMED array

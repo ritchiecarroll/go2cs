@@ -43,7 +43,7 @@ internal static Func<E, E, E> Merge⁔<K, E, L, LΔSemilattice>(/*this*/ ref Map
 
 internal static void Replace⁔<K, E, L, LΔSemilattice>(/*this*/ ref MapLattice<K, E, L, LΔSemilattice> m, L l)
     where LΔSemilattice : struct, SemilatticeΔshape<L, E>
-{ global::go.golib.GoValueAssign.CopyInto(ref m.l, l); }
+{ assign(ref m.l, l); }
 
 partial struct Highest {
 }

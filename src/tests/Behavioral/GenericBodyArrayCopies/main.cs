@@ -18,7 +18,7 @@ partial struct Box<T> {
 }
 
 public static T Get<T>(this Box<T> b) { return b.v.ΔCopy(); }
-public static void Set<T>(this ref Box<T> b, T v) { global::go.golib.GoValueAssign.CopyInto(ref b.v, v); }
+public static void Set<T>(this ref Box<T> b, T v) { assign(ref b.v, v); }
 
 public static Box<T> Copy<T>(this Box<T> b) {
     b = b.ΔClone();
@@ -40,9 +40,9 @@ internal static T first<T>(slice<T> s) {
     return x;
 }
 
-internal static void store<T>(ref T dst, T v) { global::go.golib.GoValueAssign.CopyInto(ref dst, v); }
+internal static void store<T>(ref T dst, T v) { assign(ref dst, v); }
 
-internal static void dup<T>(slice<T> s) { global::go.golib.GoValueAssign.CopyInto(ref s[1], s[0]); }
+internal static void dup<T>(slice<T> s) { assign(ref s[1], s[0]); }
 
 public static ж<T> Ptr<T>(T vʗp) {
     ref var v = ref heap(vʗp.ΔCopy(), out var Ꮡv);
@@ -196,7 +196,7 @@ partial struct setter<T> {
     internal T v;
 }
 
-internal static void set<T>(this ref setter<T> r, T x, nint _) { global::go.golib.GoValueAssign.CopyInto(ref r.v, x); }
+internal static void set<T>(this ref setter<T> r, T x, nint _) { assign(ref r.v, x); }
 
 internal static partial T laterArg<T>(T x, Func<nint> m) {
     x = x.ΔCopy();
@@ -457,7 +457,7 @@ internal static T clausePrev<T, Tᴀ>(T start)
 
     T prev = GoArrayZero.Of<T, Tᴀ>();
     for (var b = start.ΔCopy(); b[0] < 3; b[0]++) {
-        global::go.golib.GoValueAssign.CopyInto(ref prev, b);
+        assign(ref prev, b);
     }
     return prev;
 }

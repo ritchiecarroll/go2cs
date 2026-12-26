@@ -207,7 +207,7 @@ internal static (T, bool) first<T>(slice<T> xs, T want, Func<T> next) {
     ref var cur = ref heap<T>(xs[0].ΔCopy(), out var Ꮡcur);
     [GoFunc("first[...].func1")] bool matches() => AreEqual(Ꮡcur.ValueSlot, want);
     (var curᴛ1, var matched) = (next(), matches());
-    global::go.golib.GoValueAssign.CopyInto(ref cur, curᴛ1);
+    assign(ref cur, curᴛ1);
     return (cur.ΔCopy(), matched);
 }
 
@@ -448,9 +448,9 @@ internal static void arrayCores<A>(A arrʗp, A next, A last)
 
     var (view, p) = (arr[..], Ꮡarr.at<byte>(2));
     (var arrᴛ1, var c) = (next.ΔCopy(), view[1]);
-    global::go.golib.GoValueAssign.CopyInto(ref arr, arrᴛ1);
+    assign(ref arr, arrᴛ1);
     (var arrᴛ2, var d) = (last.ΔCopy(), p.Value);
-    global::go.golib.GoValueAssign.CopyInto(ref arr, arrᴛ2);
+    assign(ref arr, arrᴛ2);
     fmt.Println("array type parameter", (@string)(arr[..]), (@string)c, (@string)d);
 }
 

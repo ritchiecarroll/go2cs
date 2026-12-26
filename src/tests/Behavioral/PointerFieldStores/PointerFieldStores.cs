@@ -19,9 +19,9 @@ partial struct T {
     internal slice<ж<T>> s;
 }
 
-internal static void setT<X>(ref X p, X v) { global::go.golib.GoValueAssign.CopyInto(ref p, v); }
+internal static void setT<X>(ref X p, X v) { assign(ref p, v); }
 internal static void appT<X>(ref slice<X> p, X v) { p = append(p, v.ΔCopy()); }
-internal static void swapT<X>(ref X p, ref X q) { global::go.golib.GoValueAssign.Swap(ref p, ref q); }
+internal static void swapT<X>(ref X p, ref X q) { swap(ref p, ref q); }
 
 internal static void set(ж<ж<int32>> pʗp, ж<int32> v) {
     ref var p = ref heap(pʗp, out var Ꮡp);

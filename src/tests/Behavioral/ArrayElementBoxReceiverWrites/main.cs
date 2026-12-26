@@ -343,7 +343,7 @@ internal static nint assignRow<A, B, Aᴀ, Bᴀ>(nint v)
     ref var a = ref heap(GoArrayZero.Of<A, Aᴀ>(), out var Ꮡa);
     B z = GoArrayZero.Of<B, Bᴀ>();
     var p = Ꮡa.at<B>(1).at<nint>(2);
-    global::go.golib.GoValueAssign.CopyInto(ref a[1], z);
+    assign(ref a[1], z);
     p.Value = v;
     return a[1][2];
 }
@@ -357,7 +357,7 @@ internal static nint assignLit<A, B, Aᴀ>(nint v)
 {
     ref var a = ref heap(GoArrayZero.Of<A, Aᴀ>(), out var Ꮡa);
     var p = Ꮡa.at<B>(1).at<nint>(2);
-    global::go.golib.GoValueAssign.CopyInto(ref a[1], new B{});
+    assign(ref a[1], new B{});
     p.Value = v;
     return a[1][2];
 }
@@ -370,7 +370,7 @@ internal static (nint, A) assignSwap<A, B, Aᴀ>(nint v)
     ref var a = ref heap(GoArrayZero.Of<A, Aᴀ>(), out var Ꮡa);
     (a[0][0], a[1][0]) = (1, 2);
     var p = Ꮡa.at<B>(1).at<nint>(2);
-    global::go.golib.GoValueAssign.Swap(ref a[1], ref a[0]);
+    swap(ref a[1], ref a[0]);
     p.Value = v;
     return (a[1][2], a.ΔCopy());
 }
@@ -384,7 +384,7 @@ internal static nint assignSlice<A, B, Aᴀ, Bᴀ>(nint v)
     A a = GoArrayZero.Of<A, Aᴀ>();
     B z = GoArrayZero.Of<B, Bᴀ>();
     var s = a[1][..];
-    global::go.golib.GoValueAssign.CopyInto(ref a[1], z);
+    assign(ref a[1], z);
     s[2] = v;
     return a[1][2];
 }
@@ -399,7 +399,7 @@ internal static nint assignAdd<A, B, Aᴀ, Bᴀ>(nint v)
     B z = GoArrayZero.Of<B, Bᴀ>();
     z[2] = 700;
     var p = Ꮡa.at<B>(1).at<nint>(2);
-    global::go.golib.GoValueAssign.CopyInto(ref a[1], z);
+    assign(ref a[1], z);
     p.Value += v;
     return a[1][2];
 }
@@ -411,7 +411,7 @@ internal static nint assignWhole<A, Aᴀ>(nint v)
     ref var a = ref heap(GoArrayZero.Of<A, Aᴀ>(), out var Ꮡa);
     A z = GoArrayZero.Of<A, Aᴀ>();
     var p = Ꮡa.at<outer>(1).of(outer.Ꮡv);
-    global::go.golib.GoValueAssign.CopyInto(ref a, z);
+    assign(ref a, z);
     p.Value = v;
     return a[1].v;
 }
@@ -434,7 +434,7 @@ internal static nint assignParen<A, B, Aᴀ, Bᴀ>(nint v)
     ref var a = ref heap(GoArrayZero.Of<A, Aᴀ>(), out var Ꮡa);
     B z = GoArrayZero.Of<B, Bᴀ>();
     var p = Ꮡa.at<B>(1).at<nint>(2);
-    global::go.golib.GoValueAssign.CopyInto(ref a[1], z);
+    assign(ref a[1], z);
     p.Value = v;
     return a[1][2];
 }
@@ -445,7 +445,7 @@ internal static (nint, nint) assignRedeclare<B, Bᴀ>(B z, nint v)
 {
     ref var row = ref heap(GoArrayZero.Of<B, Bᴀ>(), out var Ꮡrow);
     var p = Ꮡrow.at<nint>(2);
-    global::go.golib.GoValueAssign.CopyInto(ref row, z);
+    assign(ref row, z);
     nint n = 1;
     p.Value = v;
     return (row[2], n);
@@ -461,7 +461,7 @@ internal static nint assignRange<A, B, Bᴀ>(A a, nint v)
     nint i = default;
     foreach (var (iᴛ1, vᴛ1) in range(a)) {
         i = iᴛ1;
-        global::go.golib.GoValueAssign.CopyInto(ref row, vᴛ1);
+        assign(ref row, vᴛ1);
 
         _ = i;
     }
@@ -481,7 +481,7 @@ internal static B /*r*/ namedOne<B, Bᴀ>(B z, nint v)
     defer([GoFunc("namedOne[...].func1")] () => {
         pʗ1.Value = v;
     }, ref ᒐ);
-    global::go.golib.GoValueAssign.CopyInto(ref r, z);
+    assign(ref r, z);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return Ꮡr.ValueSlot.ΔCopy(); }
 
 internal static (B r, nint n) namedTwo<B, Bᴀ>(B z, nint v)
@@ -496,7 +496,7 @@ internal static (B r, nint n) namedTwo<B, Bᴀ>(B z, nint v)
     defer([GoFunc("namedTwo[...].func1")] () => {
         pʗ1.Value = v;
     }, ref ᒐ);
-    (var rᴛ1, n) = (z, 2); global::go.golib.GoValueAssign.CopyInto(ref r, rᴛ1);
+    (var rᴛ1, n) = (z, 2); assign(ref r, rᴛ1);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (Ꮡr.ValueSlot.ΔCopy(), n); }
 
 internal static nint assignSelect<B, Bᴀ>(channel<B> ch, nint v)
@@ -508,7 +508,7 @@ internal static nint assignSelect<B, Bᴀ>(channel<B> ch, nint v)
     var chᴛ1 = ch;
     switch (select(ᐸꟷ(chᴛ1, ꓸꓸꓸ))) {
     case 0 when chᴛ1.ꟷᐳ(out var rowᴛ1): {
-        global::go.golib.GoValueAssign.CopyInto(ref row, rowᴛ1);
+        assign(ref row, rowᴛ1);
         break;
     }}
     p.Value = v;

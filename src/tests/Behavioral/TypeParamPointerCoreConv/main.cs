@@ -273,7 +273,7 @@ internal static (T, bool) setPair<T>(T t)
 {
     ref var a = ref heap(builtin.GoZero<T>(), out var Ꮡa);
     var p = Ꮡa;
-    global::go.golib.GoValueAssign.CopyInto(ref p.ValueSlot, t);
+    assign(ref p.ValueSlot, t);
     var q = @new<T>();
     return (p.ValueSlot.ΔCopy(), !AreEqual(p, q) && p != nil);
 }

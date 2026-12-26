@@ -28,7 +28,7 @@ func whole[T any](b *Box[T], c Box[T]) { *b = c }
 
 func setArray[T ~[2]int](p *T, v T) { *p = v }
 
-func swap[T any](s []T, i, j int) { s[i], s[j] = s[j], s[i] }
+func exchange[T any](s []T, i, j int) { s[i], s[j] = s[j], s[i] }
 
 func old[T any](p *T, v T) T { was := *p; *p = v; return was }
 
@@ -51,7 +51,7 @@ func mixed[T any](s []T, v T) T { x := v; x, s[0] = s[0], x; return x }
 func TestGenericArrayStoreWritesInPlace(t *testing.T) {
 	emitted := readGenerated(t, filepath.Join(convertKnownIssueModule(t, "gas", map[string]string{"gas.go": genericArrayStoreFixture}), "gas.cs"))
 
-	const into, swap = "global::go.golib.GoValueAssign.CopyInto", "global::go.golib.GoValueAssign.Swap"
+	const into, swap = "assign", "swap"
 
 	for _, want := range []string{
 		"set<T>(ref T p, T v) { " + into + "(ref p, v); }",
@@ -59,7 +59,7 @@ func TestGenericArrayStoreWritesInPlace(t *testing.T) {
 		"field<T>(ref Box<T> b, T v) { " + into + "(ref b.V, v); }",
 		"whole<T>(ref Box<T> b, Box<T> c) { b.AssignFrom(c); }",
 		"{ " + into + "(ref p, v); }",
-		"swap<T>(slice<T> s, nint i, nint j) { " + swap + "(ref s[i], ref s[j]); }",
+		"exchange<T>(slice<T> s, nint i, nint j) { " + swap + "(ref s[i], ref s[j]); }",
 		"var was = p.ΔCopy();",
 		into + "(ref x, w);",
 		"x = w;",
@@ -71,8 +71,47 @@ func TestGenericArrayStoreWritesInPlace(t *testing.T) {
 		}
 	}
 
-	if number := emitted[strings.Index(emitted, " number<T>"):]; strings.Contains(number[:strings.Index(number, "}")], "GoValueAssign") {
+	if number := emitted[strings.Index(emitted, " number<T>"):]; strings.Contains(number[:strings.Index(number, "}")], "assign(") {
 		t.Errorf("a type parameter with no array in its type set needs no in-place store")
+	}
+
+	if t.Failed() {
+		t.Log(emitted)
+	}
+}
+
+const genericArrayStoreNamesFixture = `package main
+
+type heap[T any] struct{ s []T }
+
+func (h *heap[T]) swap(i, j int) { h.s[i], h.s[j] = h.s[j], h.s[i] }
+
+func set[T any](p *T, assign T) { *p = assign }
+
+func put[T any](p *T, v T) { *p = v }
+
+func main() {
+	h := heap[[2]int]{s: make([][2]int, 2)}
+	h.swap(0, 1)
+	set(&h.s[0], h.s[1])
+	put(&h.s[1], h.s[0])
+}
+`
+
+// TestGenericArrayStoreCallsGolibBesideGosNames holds golib's swap and assign apart from the program's own. A parameter of
+// the name binds first, so the call is qualified there (golibCall). A method of the name would too, as a member of the
+// package class of main; its body takes the suffix form instead, since both names are golib's (golibBuiltinMembers).
+func TestGenericArrayStoreCallsGolibBesideGosNames(t *testing.T) {
+	emitted := readGenerated(t, filepath.Join(convertKnownIssueModule(t, "gasn", map[string]string{"main.go": genericArrayStoreNamesFixture}), "main.cs"))
+
+	for _, want := range []string{
+		"void swap⁔<T>(/*this*/ ref heap<T> h, nint i, nint j) { swap(ref h.s[i], ref h.s[j]); }",
+		"builtin.assign(ref p, assign);",
+		"put<T>(ref T p, T v) { assign(ref p, v); }",
+	} {
+		if !strings.Contains(emitted, want) {
+			t.Errorf("missing %s", want)
+		}
 	}
 
 	if t.Failed() {

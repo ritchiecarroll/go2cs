@@ -87,7 +87,7 @@ internal static (T, bool) askArr<T>(any a) {
         T z = builtin.GoZero<T>();
         return (z, false);
     }
-    global::go.golib.GoValueAssign.CopyInto(ref p.Value.A[1], (~p).A[0]);
+    assign(ref p.Value.A[1], (~p).A[0]);
     var q = p.Value.ΔClone();
     q.A[0] = q.A[1].ΔCopy();
     return ((~p).A[1].ΔCopy(), true);

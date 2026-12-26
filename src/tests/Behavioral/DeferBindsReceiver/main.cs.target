@@ -253,7 +253,7 @@ internal static void use<T, TΔcloser>(this ж<box<T, TΔcloser>> Ꮡb, T next)
 
     TΔcloser.Close(b.c);
     defer(ᴛ0 => TΔcloser.Close(ᴛ0), Ꮡb.Value.c.ΔReceiver(), ref ᒐ);
-    global::go.golib.GoValueAssign.CopyInto(ref b.c, next);
+    assign(ref b.c, next);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static partial void spawn<T, TΔcloser>(this ref box<T, TΔcloser> b, T next, channel<bool> done)
@@ -263,7 +263,7 @@ internal static partial void spawn<T, TΔcloser>(this ref box<T, TΔcloser> b, T
 
     var gate = new channel<bool>(0);
     goǃ((ᴛ0, ᴛ1, ᴛ2) => TΔcloser.Pass(ᴛ0, ᴛ1, ᴛ2), b.c.ΔReceiver(), gate, done);
-    global::go.golib.GoValueAssign.CopyInto(ref b.c, next);
+    assign(ref b.c, next);
     gate.ᐸꟷ(true);
     ᐸꟷ(done);
 }

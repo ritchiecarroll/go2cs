@@ -32,7 +32,7 @@ internal static partial (T, @string, error) Get<T>(this ref once<T> c) {
         c.done = true;
         ref var cᴛ1 = ref c.result.Value;
         (var cᴛ2, c.result.Etag, c.result.Err) = c.data.Get();
-        global::go.golib.GoValueAssign.CopyInto(ref cᴛ1, cᴛ2);
+        assign(ref cᴛ1, cᴛ2);
     }
     return (c.result.Value.ΔCopy(), c.result.Etag, c.result.Err);
 }
@@ -51,7 +51,7 @@ internal static (V, @string, error) Get<T, V>(this ref listMerger<T, V> c) {
     foreach (var (i, d) in range(c.delegates)) {
         ref var resultsᴛ1 = ref results[i].Value;
         (var resultsᴛ2, results[i].Etag, results[i].Err) = d.Get();
-        global::go.golib.GoValueAssign.CopyInto(ref resultsᴛ1, resultsᴛ2);
+        assign(ref resultsᴛ1, resultsᴛ2);
     }
     return c.mergeFn(results);
 }

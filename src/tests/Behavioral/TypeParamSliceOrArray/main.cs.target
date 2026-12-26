@@ -63,7 +63,7 @@ internal static E named<T, E>(T x, E e)
 {
     x = x.ΔCopy();
 
-    global::go.golib.GoValueAssign.CopyInto(ref x[1], e);
+    assign(ref x[1], e);
     return x[0].ΔCopy();
 }
 
@@ -127,7 +127,7 @@ internal static (T, T) assigned<T>(T xʗp, T y)
     ref var x = ref heap(xʗp.ΔCopy(), out var Ꮡx);
 
     var p = Ꮡx.at<nint>(0);
-    global::go.golib.GoValueAssign.CopyInto(ref x, y);
+    assign(ref x, y);
     y[0] = 8;
     p.Value += 1;
     return (x.ΔCopy(), y);

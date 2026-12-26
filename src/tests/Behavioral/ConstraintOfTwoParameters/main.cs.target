@@ -64,7 +64,7 @@ internal static partial T add<T, K, TΔPairing>(this ref cell<T, K, TΔPairing> 
     k = k.ΔCopy();
 
     c.past = append(c.past, c.v.ΔCopy());
-    global::go.golib.GoValueAssign.CopyInto(ref c.v, TΔPairing.With(c.v, k));
+    assign(ref c.v, TΔPairing.With(c.v, k));
     return c.v.ΔCopy();
 }
 

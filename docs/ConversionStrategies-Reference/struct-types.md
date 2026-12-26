@@ -273,7 +273,7 @@ partial struct Queue<T> {
 }
 …
     q.items = append(q.items, new Queue_items<T>(v.ΔCopy(), len(q.items) + 1));
-    global::go.golib.GoValueAssign.CopyInto(ref q.last.v, v);
+    assign(ref q.last.v, v);
     q.last.AssignFrom(new Queue_last<T>(v.ΔCopy()));
 ```
 

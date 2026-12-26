@@ -39,7 +39,7 @@ partial struct holder<T> {
     internal T v;
 }
 
-internal static void Set⁔<T>(/*this*/ ref holder<T> h, T v) { global::go.golib.GoValueAssign.CopyInto(ref h.v, v); }
+internal static void Set⁔<T>(/*this*/ ref holder<T> h, T v) { assign(ref h.v, v); }
 
 internal static T Value⁔<T>(/*this*/ holder<T> h) { return h.v.ΔCopy(); }
 

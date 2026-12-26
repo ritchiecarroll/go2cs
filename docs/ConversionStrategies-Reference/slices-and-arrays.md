@@ -802,7 +802,7 @@ returns, channel sends, append elements — are covered by the follow-up section
 
 An assignment into an EXISTING location whose type owns array storage copies in place instead of swapping in a
 clone (`valueAssignMethod`): a concrete array takes `a[1].Assign(z)`, a struct holding one `h.AssignFrom(k)`, and a type
-parameter's array takes golib's `GoValueAssign.CopyInto(ref a[1], z)`, a static call because a type argument declares no
+parameter's array takes golib's `assign(ref a[1], z)`, a function because a type argument declares no
 member to call on the location.
 
 A type parameter that is NOT constrained to an array may still be one (`T any` with `[2]int`), and so may a field of a
@@ -812,9 +812,9 @@ pointer, a slice element, a field behind either, or a local whose address was ta
 
 <!-- source: src/tests/Behavioral/GenericArrayStores/main.cs.target:19-21 -->
 ```csharp
-internal static void set<T>(ref T p, T v) { global::go.golib.GoValueAssign.CopyInto(ref p, v); }
-internal static void swap<T>(ref T p, ref T q) { global::go.golib.GoValueAssign.Swap(ref p, ref q); }
-internal static void swapAt<T>(slice<T> s, nint i, nint j) { global::go.golib.GoValueAssign.Swap(ref s[i], ref s[j]); }
+internal static void set<T>(ref T p, T v) { assign(ref p, v); }
+internal static void exchange<T>(ref T p, ref T q) { swap(ref p, ref q); }
+internal static void swapAt<T>(slice<T> s, nint i, nint j) { swap(ref s[i], ref s[j]); }
 ```
 
 Both calls compile to the plain store and the plain swap for a type argument that owns no array storage. A swap is one call,

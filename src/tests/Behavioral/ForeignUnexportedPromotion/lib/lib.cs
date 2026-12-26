@@ -178,7 +178,7 @@ internal static any get⁔<T>(/*this*/ Box<T> b) { return (b.Value.ΔCopy()).OrT
 
 internal static bool set⁔<T>(/*this*/ ref Box<T> b, any v) {
     var (value, ok) = v._<T>(ᐧ);
-    global::go.golib.GoValueAssign.CopyInto(ref b.Value, value);
+    assign(ref b.Value, value);
     return ok;
 }
 
