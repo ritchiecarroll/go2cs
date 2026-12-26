@@ -68,7 +68,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoLocalName("box")] internal partial interface boxᴅ {}
+    [GoLocalName("box", Underlying = typeof(object))] internal partial interface boxᴅ {}
     internal partial struct arrayPointer {}
     internal partial struct chanOfArray {}
     internal partial struct fail {}

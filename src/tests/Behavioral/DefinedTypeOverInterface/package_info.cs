@@ -69,9 +69,9 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct point {}
-    [GoLocalName("Named")] public partial interface Namedᴅ {}
+    [GoLocalName("Named", Underlying = typeof(go.main_package.Stringer))] public partial interface Namedᴅ {}
     public partial interface Stringer {}
-    [GoLocalName("Token")] public partial interface Tokenᴅ {}
+    [GoLocalName("Token", Underlying = typeof(object))] public partial interface Tokenᴅ {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

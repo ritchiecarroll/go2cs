@@ -1940,6 +1940,11 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 		return "", strings.Join(constraintNames, "")
 	}
 
+	// A type declared in a generic function lists that function's parameters first (`f_box<T, K>`), as its uses name them.
+	if named != nil {
+		emittedNames = append(v.localGenericOuterParams(named), emittedNames...)
+	}
+
 	return fmt.Sprintf("<%s>", strings.Join(emittedNames, ", ")), strings.Join(constraintNames, "")
 }
 
@@ -2657,7 +2662,9 @@ func (v *Visitor) namedHasConstraintProxy(named *types.Named) bool {
 // assertion or a conversion). Gated to the proxy case, as the composite-literal re-render is, so nothing else changes.
 func (v *Visitor) proxiedTypeInstantiation(instantiation ast.Expr) (string, bool) {
 	if tv, ok := v.info.Types[instantiation]; ok && tv.IsType() {
-		if named, ok := types.Unalias(tv.Type).(*types.Named); ok && v.namedRendersResolved(named) {
+		// `box[int]` of a type declared in a generic function takes the function's arguments as well, which no index
+		// expression writes.
+		if named, ok := types.Unalias(tv.Type).(*types.Named); ok && (v.namedRendersResolved(named) || len(v.localGenericOuterParams(named)) > 0) {
 			return convertToCSTypeName(v.getAliasQualifiedTypeName(named, false)), true
 		}
 	}

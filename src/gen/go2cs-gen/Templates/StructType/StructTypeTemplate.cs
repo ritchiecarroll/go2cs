@@ -2701,7 +2701,8 @@ internal class StructTypeTemplate : TemplateBase
             return;
         }
 
-        if (Context.FindUnderlyingStructSymbol(typeName) is not { ContainingType: INamedTypeSymbol packageClass } embed)
+        // A defined func type is a delegate: its methods sit in its package's classes as a struct's do.
+        if ((Context.FindUnderlyingStructSymbol(typeName) ?? Context.FindEmbeddedDelegateSymbol(typeName)) is not { ContainingType: INamedTypeSymbol packageClass } embed)
             return;
 
         if (GetGoPackageIdentity(packageClass) is not { } embedPackage || embedPackage == EnclosingGoPackageIdentity)
@@ -2736,6 +2737,10 @@ internal class StructTypeTemplate : TemplateBase
             if (GetScope(GetSimpleName(name)) == "public")
                 record(name, depth + below, 2);
         }
+
+        // A delegate embeds nothing, and its own instance members (Invoke) are .NET's.
+        if (embed.TypeKind == TypeKind.Delegate)
+            return;
 
         RankForeignInterfaces(embed, depth + 1, new HashSet<INamedTypeSymbol>(SymbolEqualityComparer.Default), interfaceMethods);
 

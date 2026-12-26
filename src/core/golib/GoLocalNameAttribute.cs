@@ -22,4 +22,24 @@ namespace go;
 {
     /// <summary>The original Go source-local type name.</summary>
     public string Name { get; } = name;
+
+    /// <summary>
+    /// How many of the C# type's leading type parameters are the enclosing generic function's, for a type that has
+    /// parameters of its own. Go writes those arguments before a semicolon: <c>type box[K any] struct{}</c> in
+    /// <c>func f[T any]()</c> is <c>f_box&lt;T, K&gt;</c> here and <c>main.box[string;int]</c> in Go.
+    /// </summary>
+    public int Enclosing { get; init; }
+
+    /// <summary>
+    /// The number Go writes after the type's name where it is a type argument, <c>main.G[main.loc·1]</c>, or 0 where the
+    /// converted package never uses the type as one.
+    /// </summary>
+    public int Number { get; init; }
+
+    /// <summary>
+    /// On the descriptor carrier of a defined type over an interface (<c>type Any interface{}</c>, <c>type Rd io.Reader</c>):
+    /// the C# type the converter writes for a variable of that Go type, <c>object</c> or the named interface. No value is ever
+    /// of the carrier, so reflection stores a value of this type for it (<see cref="GoReflect.StorageType"/>).
+    /// </summary>
+    public Type? Underlying { get; set; }
 }

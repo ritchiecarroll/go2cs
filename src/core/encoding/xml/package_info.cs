@@ -114,7 +114,7 @@ public static partial class xml_package
     public partial interface Marshaler {}
     public partial interface MarshalerAttr {}
     public partial interface TokenReader {}
-    [GoLocalName("Token")] public partial interface Tokenᴅ {}
+    [GoLocalName("Token", Underlying = typeof(object))] public partial interface Tokenᴅ {}
     public partial interface Unmarshaler {}
     public partial interface UnmarshalerAttr {}
     [GoBoxViews] public partial struct Attr {}

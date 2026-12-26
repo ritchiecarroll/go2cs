@@ -54,6 +54,7 @@ internal static void main() {
     fmt.Println(counts[new box<@string>("k")], counts[new box<@string>("j")], len(counts));
 
     blankFields();
+    blankZeros();
 }
 
 } // end main_package

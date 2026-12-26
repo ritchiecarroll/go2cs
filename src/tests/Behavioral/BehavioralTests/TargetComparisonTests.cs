@@ -2221,6 +2221,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckLocalFunctionEmission() => CheckTarget("LocalFunctionEmission");
 
     [TestMethod]
+    public void CheckLocalGenericTypeIdentity() => CheckTarget("LocalGenericTypeIdentity");
+
+    [TestMethod]
     public void CheckLocalGenericTypes() => CheckTarget("LocalGenericTypes");
 
     [TestMethod]
@@ -3752,6 +3755,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckReexecArgv0Token() => CheckTarget("ReexecArgv0Token");
+
+    [TestMethod]
+    public void CheckReflectDefinedInterfaceType() => CheckTarget("ReflectDefinedInterfaceType");
 
     [TestMethod]
     public void CheckReflectFieldByNameFunc() => CheckTarget("ReflectFieldByNameFunc");

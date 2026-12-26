@@ -296,6 +296,15 @@ public static partial class GoReflect
         /// </summary>
         internal readonly bool IsTwin;
 
+        /// <summary>
+        /// Whether the field is blank (<c>_</c>) and is an array, or a struct that holds one. The converter declares a
+        /// variable of a struct whose only arrays are blank as C# <c>default</c>, since a Go program cannot read a blank
+        /// field, and <c>default</c> leaves such an array without its elements. <c>fmt</c> and <c>reflect.DeepEqual</c>
+        /// read the field through reflect, so a read there builds the zero Go has (<see cref="Read"/>,
+        /// <see cref="FieldAliasBox"/>).
+        /// </summary>
+        internal readonly bool IsBlankOverArray;
+
         internal GoFieldInfo(string name, Type type, nint[]? arrayDims, FieldInfo[] path, bool[] boxHop, string tag = "", bool embedded = false, GoChanDir chanDir = GoChanDir.Unstamped, nint[]? keyDims = null, Type? descriptorSelf = null, ChanCargo? chanCargo = null, bool alignmentCarrier = false, bool twin = false)
         {
             IsInlineArray = InlineArrayLength(type) > 0;
@@ -313,6 +322,7 @@ public static partial class GoReflect
             Embedded = embedded;
             Path = path;
             BoxHop = boxHop;
+            IsBlankOverArray = name == "_" && !IsInlineArray && !alignmentCarrier && KindOf(type) is Array or Struct;
         }
 
         /// <summary>Reads this field's value from a live struct instance (path-following, boxed).</summary>
@@ -336,7 +346,10 @@ public static partial class GoReflect
             }
 
             // A twin's C# field holds the cell; the Go field is the generic struct it stores.
-            return IsTwin && current is not null ? GoTwin.Rebox(current, Type) : current;
+            if (IsTwin && current is not null)
+                return GoTwin.Rebox(current, Type);
+
+            return IsBlankOverArray && holdsUnsizedArray(current) ? ZeroValueOf(Type, ArrayDims) : current;
         }
     }
 
@@ -619,7 +632,7 @@ public static partial class GoReflect
             throw inlineFieldPanic(field);
 
         if (fieldBoxFromTable(parentBox, field) is { } tabled)
-            return tabled;
+            return field.IsBlankOverArray ? withBlankZero(tabled, field) : tabled;
 
         // Only a hand-written struct of golib or of a package reaches this line. Emitting the accessor would end a Native
         // AOT program with a .NET exception that a Go recover does not take.
@@ -632,9 +645,42 @@ public static partial class GoReflect
         Type boxType = parentBox.GetType();
         Delegate accessor = s_fieldAccessors.GetOrAdd((boxType, fieldPathKey(field)), _ => buildFieldAccessor(boxType, field));
 
-        return s_fieldBoxMakers.GetOrAdd(field.Type, static ft =>
+        object box = s_fieldBoxMakers.GetOrAdd(field.Type, static ft =>
             typeof(GoReflect).GetMethod(nameof(makeFieldBox), BindingFlags.NonPublic | BindingFlags.Static)!
                 .MakeGenericMethod(ft).CreateDelegate<Func<object, Delegate, object>>())(parentBox, accessor);
+
+        return field.IsBlankOverArray ? withBlankZero(box, field) : box;
+    }
+
+    // The addressable half of GoFieldInfo.IsBlankOverArray: the box stands for the field's own storage, so the zero is
+    // stored there. Two goroutines that print one variable may both store it, and both store the same value.
+    private static object withBlankZero(object box, GoFieldInfo field)
+    {
+        if (holdsUnsizedArray(ReadPointerSlot(box)))
+            WritePointerSlot(box, ZeroValueOf(field.Type, field.ArrayDims));
+
+        return box;
+    }
+
+    // Whether a value of an array or struct type is, or holds below its own fields, an array no constructor sized.
+    private static bool holdsUnsizedArray(object? value)
+    {
+        if (value is IUnsizedArray { IsUnsized: true })
+            return true;
+
+        if (value is null || value is IArray || KindOf(value.GetType()) != Struct)
+            return false;
+
+        foreach (GoFieldInfo field in GoFields(value.GetType()))
+        {
+            if (field.IsInlineArray || field.IsAlignmentCarrier || field.IsTwin || field.IsBlankOverArray)
+                continue;
+
+            if (KindOf(field.Type) is Array or Struct && holdsUnsizedArray(field.Read(value)))
+                return true;
+        }
+
+        return false;
     }
 
     // A struct's generated field-box table, per pointee type: its zero value is the source (the same route GoTypeOps takes to
@@ -768,7 +814,7 @@ public static partial class GoReflect
         if (containerBox is not IGoReflectBox box)
             throw new PanicException($"go2cs: reflect: ElementAliasBoxOfBox: {containerBox.GetType()} is not a pointer box");
 
-        return box.ReflectElementAt(index, elemType);
+        return box.ReflectElementAt(index, StorageType(elemType));
     }
 
     /// <summary>
@@ -786,6 +832,8 @@ public static partial class GoReflect
     // a mismatch, and a dispatch that silently ignored one would not.
     private static IGoReflectSequence sequenceOf(object container, Type elemType, string operation)
     {
+        elemType = StorageType(elemType);
+
         if (container is not IGoReflectSequence sequence || sequence.ReflectElementType != elemType)
             throw new PanicException($"go2cs: reflect: {operation}: unsupported container {container.GetType()} for element type {elemType}");
 
@@ -853,7 +901,7 @@ public static partial class GoReflect
             throw new PanicException($"go2cs: reflect: GrowSlice: no slice value to grow for element type {elemType}");
         }
 
-        if (container is not IGoReflectSlice slice || ((IGoReflectSequence)container).ReflectElementType != elemType)
+        if (container is not IGoReflectSlice slice || ((IGoReflectSequence)container).ReflectElementType != StorageType(elemType))
             throw new PanicException($"go2cs: reflect: GrowSlice: unsupported container {container.GetType()} for element type {elemType}");
 
         return slice.ReflectGrow(extra);
@@ -863,6 +911,9 @@ public static partial class GoReflect
     // program has), checked against the key and element types the caller names, as the generic helpers' casts did.
     private static IGoReflectMap mapOf(object map, Type keyType, Type elemType, string operation)
     {
+        keyType = StorageType(keyType);
+        elemType = StorageType(elemType);
+
         if (map is not IGoReflectMap typed || typed.ReflectKeyType != keyType || typed.ReflectElemType != elemType)
             throw new PanicException($"go2cs: reflect: {operation}: unsupported map {map.GetType()} for map[{keyType}]{elemType}");
 

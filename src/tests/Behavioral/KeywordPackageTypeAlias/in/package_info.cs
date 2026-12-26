@@ -80,7 +80,7 @@ public static partial class in_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoLocalName("Any")] public partial interface Anyᴅ {}
+    [GoLocalName("Any", Underlying = typeof(object))] public partial interface Anyᴅ {}
     public partial interface Iᴛ1 {}
     public partial struct Aᴛ1 {}
     public partial struct Bᴛ1 {}

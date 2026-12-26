@@ -70,7 +70,7 @@ public static partial class main_package
     // <TypeAccessibility>
     [GoMemberRecord("EmptyInterface", GoMemberFact.Descriptor, typeof(EmptyInterfaceᴅ))] internal partial struct main_xs {}
     internal partial struct name {}
-    [GoLocalName("EmptyInterface")] public partial interface EmptyInterfaceᴅ {}
+    [GoLocalName("EmptyInterface", Underlying = typeof(object))] public partial interface EmptyInterfaceᴅ {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
