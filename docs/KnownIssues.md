@@ -7822,6 +7822,36 @@ earlier versions: take the receiver, or the key, into a variable first.
 <!-- 2026-12-24 (C4, claude/c4-day-defer-receiver-order; COORD's reviewers found the first and the last form). The deferred
      callee was planned as a method value, whose receiver copy a go or defer statement never writes (operandOrderPlan). -->
 
+## <a id="with-go2cs-126111-or-earlier-a-deferred-method-of-an-embedded-struct-can-read-its-index-too-late"></a>With go2cs 1.26.11.1 or earlier, a deferred method of an embedded struct can read its index too late {#with-go2cs-126111-or-earlier-a-deferred-method-of-an-embedded-struct-can-read-its-index-too-late}
+
+**Symptom.** In `defer s[i].Flush()`, `Flush` is a pointer method that comes from a struct embedded by value in the element's
+type, and it returns a value or takes `...` arguments. The converted program reads `s`, `i` or a pointer in front of
+`Flush` when the function returns, where Go reads them at the `defer`. If `i` has changed by then, another element is
+flushed. The same with `go`. Nothing reports it:
+
+```go
+type Buf struct{ name string }
+
+func (b *Buf) Flush() error { fmt.Println("flush", b.name); return nil }
+
+type File struct{ Buf }
+
+s := []File{File{Buf{"a"}}, File{Buf{"b"}}}
+i := 0
+defer s[i].Flush() // Go: flush a, go2cs 1.26.11.1: flush b
+i = 1
+```
+
+**Fix.** Fixed in go2cs 1.26.12.1; convert again with it.
+
+**Workaround on 1.26.11.1.** Take the element's address into a variable of its own first: `p := &s[i]`, then
+`defer p.Flush()`.
+<!-- 2026-12-26 (P6, J356). Cured by claude/p6-defer-late-element: promotedReceiverSnapshot in src/go2cs/visitDeferStmt.go saves the
+     embed's box at the statement; row DeferPointerMethodResults (promoted.go). Built with 1.26.11.1, linux/amd64: `defer s[i].Flush()`,
+     `defer s[i].Log()` and `defer s[i].Log("x")` with Log(a ...string) name b where go run names a, and so does `defer p.Flush()` with p
+     assigned after it; the workaround, and a loop that counts i with its own `:=` (one i for each round), equal go run. A method
+     without a result and without `...` was always right. -->
+
 ## <a id="bool-operations-on-a-bool-type-parameter-do-not-compile"></a>With go2cs 1.26.11.1 or earlier, bool operations on a bool type parameter do not compile, and a comparison with a constant is wrong {#bool-operations-on-a-bool-type-parameter-do-not-compile}
 
 **Symptom.** In a generic function whose type parameter is constrained to bool or a defined bool type (`[T ~bool]`),
