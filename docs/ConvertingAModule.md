@@ -427,6 +427,12 @@ or a `-p:go2csPath` build global if the runtime root later moves. That props als
 converted for (the host, unless `-platforms` names another); a conversion by go2cs 1.26.11.1 or earlier records none
 and needs the flags above.
 
+The output folder of a converted library holds that library's assembly alone, and a program's holds everything it
+needs. If something takes a library from its output folder instead of referencing its project, build it with
+`-p:GoCopyReferencesToLibraryOutput=true`, and the assemblies it references are copied beside it.
+<!-- src/core/golib/buildTransitive/go.lib.output.targets. .NET's default copies them for every library, which filled 9 GB
+     beside 175 MB for a build of most of the standard library (P1, 2026-12-26, linux-x64). -->
+
 ## Mapping modules to NuGet packages
 
 With `-recurse=nuget`, go2cs asks the [nugetgo.net](https://nugetgo.net) registry whether someone has already

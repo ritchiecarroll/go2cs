@@ -149,6 +149,10 @@ from git (tracked files only, so no `bin`/`obj` can hide a skipped restore) and 
   writes only its targets, so the platform default is the one deploy-core recorded; `dotnet build` and `dotnet run`
   with no flags build the program and print what `go run` prints.
 
+After the DEFAULT and the IN-PLACE build it also reads the build folder of each library, the fixture's `greet` package
+and those of the standard library: each holds its own assembly and no copy of what it references (golib's
+`go.lib.output.targets`).
+
 ```text
 pwsh src/tests/PackageTests/LocalRefsPlatform/test-local-refs-platform.ps1 [-Converter <go2cs>] [-Repository <clone>]
 ```

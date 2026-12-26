@@ -282,6 +282,11 @@ $propsContent = @'
   <PropertyGroup>
     <go2csPath>$(MSBuildThisFileDirectory)</go2csPath>
   </PropertyGroup>
+
+  <!-- A library's output holds the library alone, without a copy of everything it references. In the repository
+       src/Directory.Build.targets imports this file; a deploy root has no such file, so its props does. -->
+  <Import Project="$(MSBuildThisFileDirectory)core/golib/buildTransitive/go.lib.output.targets"
+          Condition="'$(GoLibOutputTargetsImported)' != 'true' and Exists('$(MSBuildThisFileDirectory)core/golib/buildTransitive/go.lib.output.targets')" />
 '@ + $platformLines + @'
 
 </Project>

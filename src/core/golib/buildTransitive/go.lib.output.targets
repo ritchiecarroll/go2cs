@@ -1,0 +1,40 @@
+<Project>
+  <!--
+    go.lib.output.targets - Gbtc
+    Copyright © 2026 The go2cs Authors. All rights reserved.
+
+    Use of this source code is governed by an MIT-style license
+    that can be found in the LICENSE file.
+  -->
+
+  <!--
+    A LIBRARY'S OUTPUT HOLDS THE LIBRARY ALONE. By default .NET copies every project that a library references, and what
+    those reference, into the library's own output. A Go module has many packages and each of them reaches most of the
+    standard library, so each package's output held a copy of nearly all of it: a build of the 105 packages of Go's
+    documentation examples filled more than 8 GB with copies, and a build of the standard library itself 9 GB beside
+    175 MB of its own assemblies. The copies are written, compared and never read: a program, a test host and a publish
+    take each assembly from the project that builds it.
+
+    Libraries only. An executable's output is complete, as before, and so is every publish. A library that another build
+    takes FROM ITS OUTPUT FOLDER, not by a project or package reference, needs its dependencies beside it: set
+    GoCopyReferencesToLibraryOutput=true for it, in the project or on the command line.
+
+    TWO importers: the repository's src/Directory.Build.targets (every converted project of the tree) and the
+    Directory.Build.targets that `go2cs -recurse` generates. NOT go.lib.targets: a package consumer's own C# library
+    keeps .NET's default, and packages are not copied into a library's output to begin with. The guard property keeps a
+    second import inert.
+  -->
+  <PropertyGroup>
+    <GoLibOutputTargetsImported>true</GoLibOutputTargetsImported>
+  </PropertyGroup>
+
+  <!-- ReferenceCopyLocalPaths is what ResolveAssemblyReferences found to copy; every later step (the copy, the incremental
+       clean, the list a referencing project asks for) reads it after this. -->
+  <Target Name="GoLibraryOutputHoldsTheLibraryAlone"
+          AfterTargets="ResolveAssemblyReferences"
+          Condition="'$(OutputType)' == 'Library' and '$(GoCopyReferencesToLibraryOutput)' != 'true'">
+    <ItemGroup>
+      <ReferenceCopyLocalPaths Remove="@(ReferenceCopyLocalPaths)" />
+    </ItemGroup>
+  </Target>
+</Project>
