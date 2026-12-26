@@ -265,7 +265,61 @@ func (v *Visitor) valueAssignInPlace(assignStmt *ast.AssignStmt, lhs ast.Expr) b
 		return false
 	}
 
-	return valueAssignMethod(v.info.TypeOf(lhs)) != ""
+	return v.valueAssignMethodAt(lhs) != ""
+}
+
+// valueAssignMethodAt is valueAssignMethod for the store into one location. In a generic body it answers, besides, for a
+// value that owns array storage only through its type argument (`*p = v`, `s[i] = v`, `b.V = v` with an unconstrained T,
+// `*b = c` with a generic struct over one), where the store can write storage that code outside the body reaches
+// (storeReachesOutside). That code may hold a slice of the array, or a pointer to an element, taken before the call, and
+// in Go it sees the new values. A store into the body's own unaddressed local keeps the replacement: nothing names the
+// inside of such a local, since no code can slice or index a T. genericWindowNodeWrites asks this function too, so the
+// copies a generic body leaves out never count on a replacement that is now a write.
+func (v *Visitor) valueAssignMethodAt(lhs ast.Expr) string {
+	t := v.info.TypeOf(lhs)
+
+	if method := valueAssignMethod(t); method != "" || t == nil || !v.storeReachesOutside(lhs) {
+		return method
+	}
+
+	if typeParam, isTypeParam := types.Unalias(t).(*types.TypeParam); isTypeParam {
+		if constraintAdmitsCloneNeeding(typeParam.Constraint(), map[types.Type]bool{}) {
+			return typeParamValueAssign
+		}
+
+		return ""
+	}
+
+	if _, isStruct := t.Underlying().(*types.Struct); isStruct && typeMayNeedValueClone(t) {
+		if declaresGoMethod(t, "AssignFrom") {
+			return "ΔAssignFrom"
+		}
+
+		return "AssignFrom"
+	}
+
+	return ""
+}
+
+// storeReachesOutside reports whether a store into target can write storage that code outside the current function
+// reaches: anything storeRootedInOwnLocal does not find in the function's own locals, and a local whose address is taken.
+func (v *Visitor) storeReachesOutside(target ast.Expr) bool {
+	if !v.storeRootedInOwnLocal(target) {
+		return true
+	}
+
+	for {
+		switch t := ast.Unparen(target).(type) {
+		case *ast.Ident:
+			return t.Name != "_" && v.isHeapBoxedExpr(t)
+		case *ast.IndexExpr:
+			target = t.X
+		case *ast.SelectorExpr:
+			target = t.X
+		default:
+			return true
+		}
+	}
 }
 
 // valueAssignMethod is the in-place copy's member on t, or "" when t owns no array storage. An array (direct, aliased
@@ -342,6 +396,38 @@ func holdsTypeParamArray(t types.Type, seen map[types.Type]bool) bool {
 // array takes `a[1].Assign(z)`. The swap it replaces, `a[1] = z.ΔCopy();`, gave the row a new storage and left a pointer
 // or a slice taken from it beforehand on the old one.
 const typeParamValueAssign = "global::go.golib.GoValueAssign.CopyInto"
+
+// typeParamValueSwap is golib's swap of two locations known only as a type argument: the C# swap for a type argument that
+// owns no array storage, and an exchange of the elements for one that does, so that each array stays where it is.
+const typeParamValueSwap = "global::go.golib.GoValueAssign.Swap"
+
+// typeParamSwap renders a statement that swaps two locations which both take the in-place copy of a type parameter's value
+// (`s[i], s[j] = s[j], s[i]`, `*p, *q = *q, *p`) as one call: `GoValueAssign.Swap(ref s[i], ref s[j]);`. The tuple form
+// needs two `ref` locals, two temporaries and two copies for it. Any other shape, a clause of a for statement included,
+// keeps the tuple form.
+func (v *Visitor) typeParamSwap(assignStmt *ast.AssignStmt, format FormattingContext) (string, bool) {
+	if !v.assignIsPermutation || len(assignStmt.Lhs) != 2 || !format.useNewLine || !format.includeSemiColon || v.hoistedDecls == nil ||
+		types.ExprString(assignStmt.Lhs[0]) != types.ExprString(assignStmt.Rhs[1]) {
+		return "", false
+	}
+
+	targets := make([]string, 2)
+
+	for i, lhs := range assignStmt.Lhs {
+		if !v.valueAssignInPlace(assignStmt, lhs) || v.valueAssignMethodAt(lhs) != typeParamValueAssign {
+			return "", false
+		}
+
+		starContext := DefaultStarExprContext()
+		starContext.inLhsAssign = true
+		indexContext := DefaultIndexExprContext()
+		indexContext.isAssignmentTarget = true
+
+		targets[i] = v.valueAssignTarget(lhs, v.info.TypeOf(lhs), v.convExpr(lhs, []ExprContext{indexContext, starContext}))
+	}
+
+	return fmt.Sprintf("%s(ref %s, ref %s);", typeParamValueSwap, targets[0], targets[1]), true
+}
 
 // valueAssignOpen renders an in-place copy into target up to its source operand: `target.Assign(`, or
 // `GoValueAssign.CopyInto(ref target, ` for a type parameter's array. The caller writes the source and the `)`.
@@ -1671,7 +1757,7 @@ func (v *Visitor) genericWindowNodeWrites(n ast.Node, window readWindow, typePar
 
 		// An assignment made in place (valueAssignMethod) writes the storage its variable has, which a local bound from
 		// that variable shares while its copy is left out: `o := x; x = y`, with x a generic struct.
-		return typeParamElements && valueAssignMethod(v.getExprType(target)) != ""
+		return typeParamElements && v.valueAssignMethodAt(target) != ""
 	}
 
 	switch node := n.(type) {
@@ -2254,7 +2340,7 @@ func (v *Visitor) bindingAssignsInPlace(body *ast.BlockStmt, ident *ast.Ident) b
 
 			if other == ident {
 				declares = true
-			} else if v.info.Uses[other] != nil && valueAssignMethod(v.info.Uses[other].Type()) != "" {
+			} else if v.info.Uses[other] != nil && v.valueAssignMethodAt(other) != "" {
 				assigns = true
 			}
 		}

@@ -4,6 +4,8 @@
 // Use of this source code is governed by an MIT-style license
 // that can be found in the LICENSE file.
 
+using System.Runtime.CompilerServices;
+
 namespace go.golib;
 
 /// <summary>
@@ -68,17 +70,44 @@ public static class GoValueAssign
 
     /// <summary>
     /// Go's <c>dest = source</c> for a location known only as a type argument (a generic struct's
-    /// type-parameter field): in place where <typeparamref name="T"/> can take it, as <see cref="Into{T}"/>
-    /// does, a copy of its own where it owns array storage otherwise, and a plain assignment for every other T.
+    /// type-parameter field, and the stores of a generic body, <c>*p = v</c>, <c>s[i] = v</c>): in place where
+    /// <typeparamref name="T"/> can take it, as <see cref="Into{T}"/> does, a copy of its own where it owns array
+    /// storage otherwise, and a plain assignment for every other T.
     /// </summary>
+    /// <remarks>The first tests are ΔCopy's (array.cs), which the JIT and Native AOT both fold: such a T pays nothing.</remarks>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void CopyInto<T>(ref T dest, in T source)
     {
-        if (!typeof(T).IsValueType || !global::go.array<T>.ElementNeedsDeepCopy)
-        {
+        if (!OwnsArrayStorage<T>())
             dest = source;
+        else
+            CopyArraysInto(ref dest, source);
+    }
+
+    /// <summary>
+    /// Go's <c>a, b = b, a</c> for two locations known only as a type argument: the values trade places, and where
+    /// <typeparamref name="T"/> owns array storage each location keeps its own, so that a slice or a pointer taken from
+    /// one before the swap still names that one after it.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void Swap<T>(ref T a, ref T b)
+    {
+        if (!OwnsArrayStorage<T>())
+        {
+            (a, b) = (b, a);
             return;
         }
 
-        dest = global::go.array<T>.ElementAssignsInPlace ? ((IGoValueAssign<T>)dest!).AssignedFrom(source) : Copy(source);
+        T held = Copy(a);
+        CopyArraysInto(ref a, b);
+        CopyArraysInto(ref b, held);
     }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static bool OwnsArrayStorage<T>() =>
+        RuntimeHelpers.IsReferenceOrContainsReferences<T>() && typeof(T).IsValueType && typeof(T) != typeof(@string) &&
+        global::go.array<T>.ElementNeedsDeepCopy;
+
+    private static void CopyArraysInto<T>(ref T dest, in T source) =>
+        dest = global::go.array<T>.ElementAssignsInPlace ? ((IGoValueAssign<T>)dest!).AssignedFrom(source) : Copy(source);
 }
