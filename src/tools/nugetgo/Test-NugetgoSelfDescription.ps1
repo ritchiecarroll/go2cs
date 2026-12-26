@@ -63,6 +63,15 @@ try {
     $reqs = @(Get-NugetgoThirdPartyRequires -RecurseRoot $root -Libraries @($rootLib, $subLib) -ThirdPartyPackage @($depPackage))
     Check 'one require per referenced MODULE (two packages of one dependency module)' ($reqs.Count -eq 1) "got $($reqs.Count): $($reqs | Out-String)"
     Check 'the require carries the locked module version, the id and the package version' ($reqs.Count -eq 1 -and $reqs[0].Module -ceq 'example.com/dep' -and $reqs[0].Version -ceq 'v0.2.0' -and $reqs[0].NuGetId -ceq 'nugetgo.example.com.dep' -and $reqs[0].PackageVersion -ceq '0.2.0') ($reqs | Out-String)
+    # The version named is the version compiled (COORD ruling 2026-12-26): its revisions and rehearsals are, another one is not.
+    foreach ($version in '0.2.0', '0.2.0.3', '0.2.0-int.1', '0.2.0.3-int.1') {
+        $why = Refusal { Get-NugetgoThirdPartyRequires -RecurseRoot $root -Libraries @($rootLib) -ThirdPartyPackage @("example.com/dep=nugetgo.example.com.dep@$version") }
+        Check "v0.2.0 was compiled and the package is ${version}: accepted" (-not "$why".Trim()) "got '$why'"
+    }
+    foreach ($version in '0.2.1', '0.20.0', '0.3.0', '1.0.0', '0.2.0-beta') {
+        $why = Refusal { Get-NugetgoThirdPartyRequires -RecurseRoot $root -Libraries @($rootLib) -ThirdPartyPackage @("example.com/dep=nugetgo.example.com.dep@$version") }
+        Check "v0.2.0 was compiled and the package is ${version}: refused, naming both" ("$why" -like "*example.com/dep v0.2.0*nugetgo.example.com.dep ${version}:*") "got '$why'"
+    }
     $none = @(Get-NugetgoThirdPartyRequires -RecurseRoot $root -Libraries @($plainLib) -ThirdPartyPackage @())
     Check 'a module with no third-party reference requires nothing' ($none.Count -eq 0) "got $($none.Count)"
 
@@ -75,7 +84,7 @@ try {
     foreach ($id in @('gopher.example.com.dep', 'Example.go.Dep', 'go-x.dep', 'go')) {
         $why = $null
         # @( ) around the try: its output unrolls a one-element array to the bare object, which has no .Count in Windows PowerShell 5.1.
-        $accepted = @(try { @(Get-NugetgoThirdPartyRequires -RecurseRoot $root -Libraries @($rootLib) -ThirdPartyPackage @("example.com/dep=$id@1.0.0")) } catch { $why = $_.Exception.Message; @() })
+        $accepted = @(try { @(Get-NugetgoThirdPartyRequires -RecurseRoot $root -Libraries @($rootLib) -ThirdPartyPackage @("example.com/dep=$id@0.2.0")) } catch { $why = $_.Exception.Message; @() })
         Check "-ThirdPartyPackage id '$id' does not take the go. prefix: accepted" ($accepted.Count -eq 1 -and $accepted[0].NuGetId -ceq $id) "got $($accepted.Count) require(s), refusal '$why'"
     }
     $why = Refusal { Get-NugetgoThirdPartyRequires -RecurseRoot $root -Libraries @($rootLib) -ThirdPartyPackage @('example.com/dep=go.example.com.dep') }

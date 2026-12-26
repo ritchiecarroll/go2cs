@@ -275,6 +275,8 @@ if (-not $LicenseFile) {
 }
 if (-not (Test-Path -LiteralPath $LicenseFile -PathType Leaf)) { Refuse "no upstream license file at $LicenseFile" }
 $licenseName = Split-Path -Leaf $LicenseFile
+$notices = @(Find-NugetgoModuleNotices -ModuleDir $moduleCacheDir)
+if ($notices.Count) { Write-Host "  notice: $((@($notices | ForEach-Object { Split-Path -Leaf $_ })) -join ', '), carried beside $licenseName" }
 if (-not $LicenseSpdx) { Refuse '-LicenseSpdx is required: the README names the upstream license as an SPDX expression (for example MIT or BSD-3-Clause), stated by the caller, never inferred' }
 if (-not (Test-NugetgoSpdx $LicenseSpdx)) { Refuse "-LicenseSpdx '$LicenseSpdx' is not an SPDX expression (identifiers joined by AND, OR or WITH)" }
 # A license that asks each modified file to state that it was changed (Apache-2.0 section 4(b)): every converted file
@@ -613,6 +615,7 @@ $packDir = Join-Path (Join-Path $Scratch 'pack') $id.Id
 if (Test-Path $packDir) { Remove-Item -Recurse -Force $packDir }
 New-Item -ItemType Directory -Force $packDir | Out-Null
 Copy-Item -LiteralPath $LicenseFile (Join-Path $packDir $licenseName)
+foreach ($notice in $notices) { Copy-Item -LiteralPath $notice $packDir }
 Copy-Item -LiteralPath $packageIcon.Path (Join-Path $packDir $packageIcon.Name)
 [System.IO.File]::WriteAllText((Join-Path $packDir 'README.md'), $readme, (New-Object System.Text.UTF8Encoding($false)))
 # VALIDATION.md = the ruled two sentences as its header, then the proof page itself, unchanged below them.
@@ -623,6 +626,7 @@ $cgoStatement = if ($Cgo) { Get-NugetgoCgoStatement -PackageId $id.Id } else { $
     ("> $description`n`n" + $(if ($flavorDisclosure) { "> $flavorDisclosure`n`n" } else { '' }) + $(if ($cgoStatement) { "> $cgoStatement`n`n" } else { '' }) + $proofSummary +
         $(if ($proofMode.SampleRows) { "`n" + (New-NugetgoSampleBehaviorSection -ModulePath $ModulePath -GoVersion $GoVersion -Rows $behaviorRows) } else { '' })), (New-Object System.Text.UTF8Encoding($false)))
 $esc = { param($s) [System.Security.SecurityElement]::Escape($s) }
+$noticeItems = ($notices | ForEach-Object { "    <None Include=`"$(& $esc (Split-Path -Leaf $_))`" Pack=`"true`" PackagePath=`"`" />" }) -join "`n"
 
 # S2: go2cs/source-metadata.txt, written by the converter's own Go package so its consumer is known to read it.
 $converterDir = Join-Path (Split-Path (Split-Path $PSScriptRoot)) 'go2cs'
@@ -697,6 +701,7 @@ $pkgRefs
   </ItemGroup>
   <ItemGroup>
     <None Include="$(& $esc $licenseName)" Pack="true" PackagePath="" />
+$noticeItems
     <None Include="README.md" Pack="true" PackagePath="" />
     <None Include="$(& $esc $packageIcon.Name)" Pack="true" PackagePath="" />
     <None Include="VALIDATION.md" Pack="true" PackagePath="" />
@@ -836,6 +841,11 @@ Write-Host "    pages: $((@($entries | Where-Object { $_ -like '*.md' })) -join 
 Write-Host "    icon: $($md.icon)"
 if ($md.id -ne $id.Id -or $md.version -ne $packageVersion) { throw "read-back identity $($md.id) $($md.version) is not $($id.Id) $packageVersion" }
 if ($md.description -cne $description -or $md.releaseNotes -cne $description) { throw 'the read-back description or release notes are not the ruled text' }
+$legalDir = Join-Path $Scratch 'read-back-legal'
+if (Test-Path $legalDir) { Remove-Item -Recurse -Force $legalDir }
+[void]@(Expand-NugetgoLegalFiles -Nupkg $nupkg -Folder $legalDir)
+$uncarried = @(Find-NugetgoUncarriedFiles -Files (@($LicenseFile) + $notices) -Folder $legalDir)
+if ($uncarried.Count) { Remove-Item -Force -LiteralPath $nupkg; throw "the package does not carry the module's license and NOTICE files: $($uncarried -join '; ')" }
 if ($md.copyright -cne $copyright) { throw "the read-back copyright '$($md.copyright)' is not the upstream license file's Copyright lines '$copyright'" }
 # Every free-text value reaches the nuspec intact: the generated project MSBuild-escapes each, so a '$(...)', '@(...)' or
 # '%XX' inside one is text, never an expansion or an escape MSBuild would decode.

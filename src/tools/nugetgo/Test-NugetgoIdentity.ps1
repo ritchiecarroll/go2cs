@@ -141,6 +141,36 @@ try {
     New-Item -ItemType Directory -Force (Join-Path $none 'LICENSE') | Out-Null   # a DIRECTORY named LICENSE is not a license file
     $r = Find-NugetgoModuleLicense -ModuleDir $none
     Check 'a module shipping no license file: refused by name' ($null -eq $r.Name -and $r.Reason -like "*no license file in $none*" -and $r.Reason -like '*COPYING.txt*') "got Name '$($r.Name)' Reason '$($r.Reason)'"
+
+    # NOTICE (Apache-2.0 section 4(d); COORD ruling 2026-12-26): found, packed, and carried by the conversion repository.
+    $up = New-Item -ItemType Directory -Force (Join-Path $licenseRoot 'upstream')
+    foreach ($name in 'LICENSE', 'Notice.txt', 'NOTICE', 'notice.go') { Set-Content -LiteralPath (Join-Path $up $name) -Value "upstream $name" }
+    $found = @(Find-NugetgoModuleNotices -ModuleDir $up)
+    Check 'a module''s NOTICE files: found as the directory spells them, a Go file is none' ((@($found | ForEach-Object { Split-Path -Leaf $_ }) -join ',') -ceq 'NOTICE,Notice.txt') "got $($found -join ', ')"
+    Check 'a module without one: none, and no error' (@(Find-NugetgoModuleNotices -ModuleDir $mdOnly).Count -eq 0) 'found one'
+    $legal = @((Join-Path $up 'LICENSE')) + $found
+    $nupkg = Join-Path $licenseRoot 'fixture.nupkg'
+    $stage = New-Item -ItemType Directory -Force (Join-Path $licenseRoot 'stage')
+    Set-Content -LiteralPath (Join-Path $stage 'fixture.nuspec') -Value '<package><metadata><license type="file">LICENSE</license></metadata></package>'
+    Set-Content -LiteralPath (Join-Path $stage 'README.md') -Value 'page'
+    foreach ($file in $legal) { Copy-Item -LiteralPath $file $stage }
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    [System.IO.Compression.ZipFile]::CreateFromDirectory($stage, $nupkg)
+    $read = Join-Path $licenseRoot 'read'
+    $files = @(Expand-NugetgoLegalFiles -Nupkg $nupkg -Folder $read)
+    Check 'a package''s legal files: the license its nuspec names and its NOTICE files, nothing else' ($files.Count -eq 3 -and @(Find-NugetgoUncarriedFiles -Files $legal -Folder $read).Count -eq 0) "read $($files -join ', ')"
+    $assert = Join-Path $PSScriptRoot 'Assert-NugetgoConversionRepository.ps1'
+    $shell = (Get-Process -Id $PID).Path
+    $repo = New-Item -ItemType Directory -Force (Join-Path $licenseRoot 'repo')
+    foreach ($file in $legal) { Copy-Item -LiteralPath $file $repo }
+    $said = "$(& $shell -NoProfile -File $assert -Package $nupkg -Folder $repo)"
+    Check 'a conversion repository that carries them all is accepted' ($LASTEXITCODE -eq 0 -and $said -like 'OK *') "exit ${LASTEXITCODE}: $said"
+    Remove-Item -LiteralPath (Join-Path $repo 'NOTICE')
+    $said = "$(& $shell -NoProfile -File $assert -Package $nupkg -Folder $repo)"
+    Check 'a conversion repository without the NOTICE is refused by name' ($LASTEXITCODE -eq 1 -and $said -like '*REFUSED*NOTICE is missing*') "exit ${LASTEXITCODE}: $said"
+    Set-Content -LiteralPath (Join-Path $repo 'NOTICE') -Value 'another text'
+    $said = "$(& $shell -NoProfile -File $assert -Package $nupkg -Folder $repo)"
+    Check 'a conversion repository with another NOTICE is refused by name' ($LASTEXITCODE -eq 1 -and $said -like '*REFUSED*NOTICE is not the upstream file*') "exit ${LASTEXITCODE}: $said"
 }
 finally { Remove-Item -Recurse -Force -LiteralPath $licenseRoot -ErrorAction SilentlyContinue }
 
@@ -151,6 +181,9 @@ Check 'nugetgo-pack.ps1 packs the license under its own name' ($pack.Contains('<
     $pack.Contains('<None Include="$(& $esc $licenseName)" Pack="true" PackagePath="" />') -and -not $pack.Contains('<None Include="LICENSE" Pack="true"')) 'the pack project still names LICENSE literally'
 
 Write-Host 'B6 -- the packed assemblies'' copyright (owner ruling 2026-10-04: the upstream holder)'
+Check 'nugetgo-pack.ps1 packs the module''s NOTICE files and reads the package back against the upstream files' (
+    $pack.Contains('$notices = @(Find-NugetgoModuleNotices -ModuleDir $moduleCacheDir)') -and $pack.Contains("`n`$noticeItems`n") -and
+    $pack.Contains('Find-NugetgoUncarriedFiles -Files (@($LicenseFile) + $notices) -Folder $legalDir')) 'the pack does not carry or does not check a NOTICE'
 # Every expected value is a LITERAL. The license texts are the fixture modules' own Copyright lines.
 $scaffold = 'go2cs scaffolding: Copyright (c) 2018-2026 The go2cs Authors'
 $copyRoot = Join-Path ([System.IO.Path]::GetTempPath()) ('nugetgo-copyright-' + [guid]::NewGuid().ToString('N'))
@@ -268,6 +301,13 @@ try {
     Set-Content -LiteralPath (Join-Path $lib 'obj/AssemblyInfo.cs') -Value '// generated'
     $missing = @(Find-NugetgoFilesWithoutProvenance -ProjectFiles @(Get-Item -LiteralPath $project))
     Check 'every converted file carries the notice: nothing missing (package_info.cs and obj/ are not conversions)' ($missing.Count -eq 0) "missing $($missing -join ', ')"
+    Set-Content -LiteralPath (Join-Path $lib 'package_init.cs') -Value "// Code generated by go2cs. DO NOT EDIT.`nnamespace go.example.com.mod;"
+    $missing = @(Find-NugetgoFilesWithoutProvenance -ProjectFiles @(Get-Item -LiteralPath $project))
+    Check 'package_init.cs, which go2cs writes itself, is no conversion' ($missing.Count -eq 0) "missing $($missing -join ', ')"
+    Set-Content -LiteralPath (Join-Path $lib 'package_init.cs') -Value 'namespace go.example.com.mod;'
+    $missing = @(Find-NugetgoFilesWithoutProvenance -ProjectFiles @(Get-Item -LiteralPath $project))
+    Check 'a conversion of a Go file package_init.go is one, and is named without the notice' ($missing.Count -eq 1 -and $missing[0] -eq (Join-Path $lib 'package_init.cs')) "missing $($missing -join ', ')"
+    Remove-Item -LiteralPath (Join-Path $lib 'package_init.cs')
     Set-Content -LiteralPath (Join-Path $lib 'b.cs') -Value 'namespace go.example.com.mod;'
     $missing = @(Find-NugetgoFilesWithoutProvenance -ProjectFiles @(Get-Item -LiteralPath $project))
     Check 'a converted file without the notice is named' ($missing.Count -eq 1 -and $missing[0] -eq (Join-Path $lib 'b.cs')) "missing $($missing -join ', ')"
