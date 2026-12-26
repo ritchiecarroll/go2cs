@@ -4624,6 +4624,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckTypeParamPointerCoreNil() => CheckTarget("TypeParamPointerCoreNil");
 
     [TestMethod]
+    public void CheckTypeParamSliceAppend() => CheckTarget("TypeParamSliceAppend");
+
+    [TestMethod]
     public void CheckTypeParamSliceElementAddress() => CheckTarget("TypeParamSliceElementAddress");
 
     [TestMethod]
