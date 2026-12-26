@@ -624,8 +624,9 @@ public class FieldAccessGenerator : ISourceGenerator
             // A promoted field named like the struct itself is selected as `ΔName` (convSelectorExpr's typeCollidingFieldName,
             // the spelling of the struct's own promoted member, since CS0542 forbids the bare one): x/net's ipv4/ipv6
             // `p.PacketConn` over `payloadHandler{net.PacketConn}` reads `p.ΔPacketConn` through the box, so the box is
-            // given that name. The hops still read each embedded struct's own field by its own name.
-            string promotedName = name == type.Name ? ShadowVarMarker + name : name;
+            // given that name. So is one named like a type parameter of the struct (CS0102 there). The hops still read each
+            // embedded struct's own field by its own name.
+            string promotedName = name == type.Name || type.TypeParameters.Any(parameter => parameter.Name == name) ? ShadowVarMarker + name : name;
 
             // An unresolved type in a FOREIGN declaration is an assembly this compilation does not reference (seat #45); one
             // in this compilation's source is another generator's same-run type, rooted at the package class (TypeName), as

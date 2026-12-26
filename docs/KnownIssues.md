@@ -2517,16 +2517,6 @@ receiver, such as `f := m.Tag`, does not build either (CS1061).
      nuget-1.26.11.1 beside go1.26.12, the workarounds and the forms that build too. Found by the generator of embeds over
      three packages: 43 of its 48 selectors that do not build are of this kind. For the release after 1.26.12.1. -->
 
-## <a id="a-generic-struct-that-promotes-a-field-named-like-its-type-parameter"></a>A generic struct that promotes a field named like its type parameter does not build {#a-generic-struct-that-promotes-a-field-named-like-its-type-parameter}
-
-**Symptom.** `type Text struct{ T string }` and `type Pair[T any] struct { Held T; Text }`: the converted project does not
-build (CS0102, "already contains a definition for 'T'"). 1.26.11.1 fails in the same way.
-
-**Workaround.** Give the type parameter another name: `type Pair[E any] struct { Held E; Text }`.
-<!-- 2026-12-23 (C4, claude/c4-forwarder-depth, from the reading of claude/r-sealed-two-depths): a field T that the struct
-     itself declares builds with 1.26.12.1. Built on linux/amd64 beside go run at 1.26.12, the workaround too, and with the
-     published 1.26.11.1. -->
-
 ## <a id="append-of-another-type-to-a-type-parameters-slice-of-interfaces"></a>In a generic function, `append` of another type to a slice of interfaces does not build {#append-of-another-type-to-a-type-parameters-slice-of-interfaces}
 
 **Symptom.** `func more[S ~[]any](s S) S { return append(s, "x") }` does not build (CS0029 or CS1503). The slice's type is a
@@ -8422,3 +8412,35 @@ new one. It then compared the element with itself, and a func that is not nil is
      TestUnstableRestore and TestUnstableNextSnapshot/1 compare a raftpb.Snapshot with its proto.Clone through
      require.Equal. Run on linux with packages 1.26.11.1 and 1.26.12.1-ci.51687992725: false in both, and proto.Equal
      true. Guard: behavioral row DeepEqual, the lines over infoAt and nans, red at 1e78772c53. -->
+
+## <a id="a-generic-struct-that-promotes-a-field-named-like-its-type-parameter"></a>With go2cs 1.26.12.1 or earlier, a generic struct that promotes a field named like its type parameter does not build {#a-generic-struct-that-promotes-a-field-named-like-its-type-parameter}
+
+**Symptom.** `type Text struct{ T string }` and `type Pair[T any] struct { Held T; Text }`: the converted project does not
+build (CS0102, "already contains a definition for 'T'"). The address of a promoted field with the name of the struct itself,
+`&n.Node` with `type Node struct{ Inner }` and a field `Node` in `Inner`, does not build either (CS0117).
+
+**Fixed in the release after 1.26.12.1.**
+
+**Workaround on 1.26.12.1 or earlier.** Give the type parameter another name: `type Pair[E any] struct { Held E; Text }`. For
+the address, name the embedded struct: `&n.Inner.Node`.
+<!-- 2026-12-23 (C4, claude/c4-forwarder-depth, from the reading of claude/r-sealed-two-depths): a field T that the struct
+     itself declares builds with 1.26.12.1. Built on linux/amd64 beside go run at 1.26.12, the workaround too, and with the
+     published 1.26.11.1. -->
+<!-- 2026-12-26 (C1, claude/c1-i82-promoted-field-type-parameter): cured, and moved here from the open entries. The address
+     form was found with the cure. Guard: behavioral row PromotedFieldTypeParameter, red with 1.26.12.1. -->
+
+## <a id="the-address-of-a-field-named-like-its-structs-type-parameter-has-no-place"></a>With go2cs 1.26.12.1, the address of a field named like its struct's type parameter has no place in the struct {#the-address-of-a-field-named-like-its-structs-type-parameter-has-no-place}
+
+**Symptom.** With `type Own[T any] struct { n int; T T }` and `type Out struct{ Own[string] }`, `&u.T == &u.Own.T` is false where
+Go answers true, a map keyed by one of the pointers does not find the other, and
+`uintptr(unsafe.Pointer(&o.T)) - uintptr(unsafe.Pointer(&o))` is a large number where Go has 8. Nothing reports it. Reading and
+writing through the pointer is right. go2cs 1.26.11.1 does not build such a struct.
+
+**Cause.** The field is `ΔT` in C#, because a C# type cannot have a member with the name of its type parameter. go2cs looked
+for the field's place under that name and not under Go's.
+
+**Fixed in the release after 1.26.12.1.**
+
+**Workaround on 1.26.12.1.** Give the field or the type parameter another name.
+<!-- 2026-12-26 (C1, claude/c1-i82-promoted-field-type-parameter): found while the entry above was cured. Run beside go run at
+     1.26.12 on linux/amd64 with 1.26.12.1-ci.51875726870; CS0102 with the published 1.26.11.1. Guards: the same row, and FieldPointerEqualityTests. -->

@@ -556,14 +556,14 @@ internal class StructTypeTemplate : TemplateBase
             // member, so promotion must skip it — reflect's makeFuncImpl declares `fn` while
             // embedding makeFuncCtxt, whose `fn` would otherwise emit a duplicate accessor
             // (CS0102) and a duplicate Ꮡfn reference (CS0111).
-            // An own field that has the enclosing TYPE's name is declared Δ-led (CS0542), and shadows by its Go name.
+            // An own field that has the name of the enclosing TYPE or of its type parameter is declared Δ-led (CS0542,
+            // CS0102), and shadows by its Go name.
             HashSet<string> declaredMemberNames = new(StructMembers.Select(m => GetSimpleName(m.memberName)));
 
-            if (DeclaresOwnTypeNameField)
-                declaredMemberNames.Add(NonGenericStructName);
+            declaredMemberNames.UnionWith(ReservedMemberNames.Where(DeclaresRenamedField));
 
             // Go's depth-aware AMBIGUITY rule for promoted fields: see PromotesField.
-            bool promotes(string simpleName, int depth) => PromotesField(simpleName, depth);
+            bool promotes(string memberName, string? goName, int depth) => PromotesField(PromotionKey(memberName, goName), depth);
 
             foreach ((string promotedStructType, string promotedMemberName, _, _, _) in promotedStructs)
             {
@@ -582,7 +582,7 @@ internal class StructTypeTemplate : TemplateBase
                     if (declaredMemberNames.Contains(GetSimpleName(memberName)))
                         continue;
 
-                    if (!promotes(GetSimpleName(memberName), depth) || HiddenByMethod(promotedStructType, memberName, depth))
+                    if (!promotes(memberName, goName, depth) || HiddenByMethod(promotedStructType, memberName, depth))
                         continue;
 
                     // Scope derives from the MEMBER name (its exportedness), matching the box-field
@@ -594,14 +594,11 @@ internal class StructTypeTemplate : TemplateBase
                     // A promoted-field accessor whose name equals the ENCLOSING type name is CS0542
                     // (a member cannot share its type's name) — debug/gosym's `type Func struct{ *Sym }`
                     // where `Sym` has a field `Func *Func`, so the promoted `Sym.Func` lands as a `Func`
-                    // accessor inside `Func`. Δ-prefix the accessor NAME (the field ACCESS on the right
-                    // keeps the original name), matching the ΔGoType/Δslice collision-rename precedent.
-                    // The promoted field is read directly on the embedded struct (`sym.Func`), never via
-                    // the outer value, so no converter reference needs coordinating; a package that DID
-                    // read `outer.Func` would surface CS1061 in the gate.
-                    // Like the Ꮡ-prefixed accessors below, the Δ-prefixed NAME composes on the
-                    // UNESCAPED member name — `Δ@base` is invalid ('@' only leads).
-                    string accessorName = GetSimpleName(memberName) == NonGenericStructName ? $"{ShadowVarMarker}{GetUnsanitizedIdentifier(memberName)}" : memberName;
+                    // accessor inside `Func` — and one named like a TYPE PARAMETER of the enclosing type is
+                    // CS0102: `type Pair[T any] struct{ Text }`, where Text has a field T. Δ-prefix the
+                    // accessor NAME, as the converter does at each use (`p.ΔT`, `Ꮡp.of(Pair<nint>.ᏑΔT)`). The
+                    // field ACCESS on the right takes the name the embed has it at (NameInEmbed).
+                    string accessorName = PromotedName(memberName);
                     string promotedType = SubstituteTypeParameters(typeName, typeArgMap);
 
                     // A depth-1 member that is a readonly zero-size field of the embed answers the shared slot
@@ -613,7 +610,7 @@ internal class StructTypeTemplate : TemplateBase
                     // promoting deepTok through `struct{ deepTok }`).
                     string promotedTarget = depth == 1 && IsReadOnlyZeroSizeMemberOf(promotedStructType, memberName) || ReadOnlyZeroSizeMembers.Contains(promotedMemberName)
                         ? ZeroSizeSlotRef(promotedType)
-                        : $"ref {TwinFields.RefTo(AccessorHop(EmbedHop(promotedStructType, promotedMemberName)), memberName, depth == 1 ? TwinsOf(promotedStructType) : null)}";
+                        : $"ref {TwinFields.RefTo(AccessorHop(EmbedHop(promotedStructType, promotedMemberName)), NameInEmbed(promotedStructType, memberName, depth), depth == 1 ? TwinsOf(promotedStructType) : null)}";
 
                     // A method this struct declares hides the field: `v.Kind` is the method, and a property would bind first in a
                     // method value. The reference below stays, for a type defined over this one, which does not have the method.
@@ -643,7 +640,7 @@ internal class StructTypeTemplate : TemplateBase
                         continue;
 
                     // Cross-embed ambiguity — see the depth-aware counting pass above.
-                    if (!promotes(GetSimpleName(memberName), depth) || HiddenByMethod(promotedStructType, memberName, depth))
+                    if (!promotes(memberName, goName, depth) || HiddenByMethod(promotedStructType, memberName, depth))
                         continue;
 
                     // The Ꮡ-prefixed accessor NAME must use the unescaped member name — a C#-keyword
@@ -659,7 +656,8 @@ internal class StructTypeTemplate : TemplateBase
                     // promoted-struct MEMBER access strips its type arguments (the property is
                     // `node`, not `node<K, V>` — internal/concurrent's entry[K,V]).
                     string promotedFieldType = SubstituteTypeParameters(typeName, typeArgMap);
-                    string accessorRef = $"{AddressPrefix}{GetUnsanitizedIdentifier(memberName)}";
+                    string accessorRef = $"{AddressPrefix}{GetUnsanitizedIdentifier(PromotedName(memberName))}";
+                    string embedRef = $"{AddressPrefix}{GetUnsanitizedIdentifier(NameInEmbed(promotedStructType, memberName, depth))}";
 
                     // A promotion that crosses an EMBEDDED POINTER names storage in ANOTHER
                     // allocation — Go's `f.pfd` for `type File struct{ *file }` IS `f.file.pfd` —
@@ -676,18 +674,18 @@ internal class StructTypeTemplate : TemplateBase
                     // it keeps the plain `ref` form, unless the path to the field crosses an embedded
                     // pointer further down (`Handler{ Session }`, `Session{ *Conn }`, `&h.n`): the value
                     // embed's own accessor is then the pointer-returning shape, and this one forwards it.
-                    string? pointerEmbedInnerType = PointerEmbedInnerType(promotedStructType, promotedMemberName, accessorRef);
+                    string? pointerEmbedInnerType = PointerEmbedInnerType(promotedStructType, promotedMemberName, embedRef);
 
                     string? fieldBox =
-                        pointerEmbedInnerType is not null ? $"instance.{promotedMemberName}.of({pointerEmbedInnerType}.{accessorRef})" :
-                        crossesPointer && !IsPointerHop(promotedStructType) ? $"{promotedStructType}.{accessorRef}(ref instance.{promotedMemberName})" :
+                        pointerEmbedInnerType is not null ? $"instance.{promotedMemberName}.of({pointerEmbedInnerType}.{embedRef})" :
+                        crossesPointer && !IsPointerHop(promotedStructType) ? $"{promotedStructType}.{embedRef}(ref instance.{promotedMemberName})" :
                         null;
 
                     // A depth-1 readonly zero-size member answers the shared slot, as the ref property above.
                     // Through a readonly zero-size embed of this struct too, as the accessor above.
                     string promotedRefTarget = depth == 1 && IsReadOnlyZeroSizeMemberOf(promotedStructType, memberName) || ReadOnlyZeroSizeMembers.Contains(promotedMemberName)
                         ? ZeroSizeSlotRef(promotedFieldType)
-                        : $"ref {TwinFields.RefTo($"instance.{EmbedHop(promotedStructType, promotedMemberName)}", memberName, depth == 1 ? TwinsOf(promotedStructType) : null)}";
+                        : $"ref {TwinFields.RefTo($"instance.{EmbedHop(promotedStructType, promotedMemberName)}", NameInEmbed(promotedStructType, memberName, depth), depth == 1 ? TwinsOf(promotedStructType) : null)}";
 
                     result.Append(fieldBox is null
                         ? $"\r\n{TypeElemIndent}{typeScope} static ref {promotedFieldType} {accessorRef}(ref {StructName} instance) => {promotedRefTarget};"
@@ -700,19 +698,49 @@ internal class StructTypeTemplate : TemplateBase
         }
     }
 
-    // Whether this struct declares a field that has the struct's own name, `type C struct { A; C string }`: the converter
-    // declares it `ΔC`, since a member cannot share its type's name (CS0542). In Go it shadows a `C` promoted from A, whose
-    // accessor would be a second `ΔC` (CS0102, the tests of k8s.io/apimachinery/pkg/runtime). A Go field spelled `ΔC`
-    // carries a [GoName] stamp and shadows nothing here.
-    private bool DeclaresOwnTypeNameField
-    {
-        get
-        {
-            string renamed = $"{ShadowVarMarker}{NonGenericStructName}";
+    // The names no member of this struct can have in C#: its type's own (CS0542) and its type parameters' (CS0102). The
+    // converter writes a field with such a Go name Δ-led, declared or promoted (convSelectorExpr.go, fieldCollidesWithTypeParam).
+    private HashSet<string> ReservedMemberNames => m_reservedMemberNames ??= [NonGenericStructName, .. ParseTopLevelTypeArguments(StructName)];
 
-            return !GoNameMembers.ContainsKey(renamed) && StructMembers.Any(member => GetSimpleName(member.memberName) == renamed);
-        }
+    private HashSet<string>? m_reservedMemberNames;
+
+    // The name this struct declares a promoted field at.
+    private string PromotedName(string memberName) =>
+        ReservedMemberNames.Contains(GetSimpleName(memberName)) ? $"{ShadowVarMarker}{GetUnsanitizedIdentifier(memberName)}" : memberName;
+
+    // The name the direct embed promotedStructType has a field at that it promotes itself (depth past 1): its own accessor,
+    // which took the rename where the name is the embed's or one of its type parameters'.
+    private string NameInEmbed(string promotedStructType, string memberName, int depth)
+    {
+        if (depth == 1)
+            return memberName;
+
+        string embed = UnboxedEmbedType(promotedStructType);
+        string name = GetSimpleName(memberName);
+
+        if (name != GetSimpleName(embed, true) && !EmbedTypeParameters(embed).Contains(name))
+            return memberName;
+
+        return $"{ShadowVarMarker}{GetUnsanitizedIdentifier(memberName)}";
     }
+
+    private IEnumerable<string> EmbedTypeParameters(string embed) =>
+        ParseTopLevelTypeArguments(embed).Count == 0 ? [] :
+        Context.GetStructDeclaration(embed).Item1?.TypeParameterList?.Parameters.Select(parameter => parameter.Identifier.Text) ??
+        Context.FindUnderlyingStructSymbol(embed)?.OriginalDefinition.TypeParameters.Select(parameter => parameter.Name) ?? [];
+
+    // Whether this struct declares a field that has one of its reserved names, `type C struct { A; C string }`: the converter
+    // declares it `ΔC`. In Go it shadows a `C` promoted from A, whose accessor would be a second `ΔC` (CS0102, the tests of
+    // k8s.io/apimachinery/pkg/runtime). A Go field spelled `ΔC` carries a [GoName] stamp and shadows nothing here.
+    private bool DeclaresRenamedField(string reservedName)
+    {
+        string renamed = $"{ShadowVarMarker}{reservedName}";
+
+        return !GoNameMembers.ContainsKey(renamed) && StructMembers.Any(member => GetSimpleName(member.memberName) == renamed);
+    }
+
+    // The name promoted fields compete under, the Go one: `ΔT`, a T renamed in its own struct, meets another embed's `T`.
+    private static string PromotionKey(string memberName, string? goName) => goName ?? GoName(GetSimpleName(memberName));
 
     // Go's AMBIGUITY rule for a PROMOTED FIELD, shared by the field accessors (PromotedStructDeclarations) and the
     // one-hop descent of a promoted box-receiver method (PromotedStructReceivers), which names the outer type's
@@ -726,7 +754,7 @@ internal class StructTypeTemplate : TemplateBase
     // count dropped BOTH, orphaning the converter's bare `fa.Cpu` (CS1061 x4).
     private Dictionary<string, (int minDepth, int count)>? m_promotedFieldDepths;
 
-    private bool PromotesField(string simpleName, int depth)
+    private bool PromotesField(string promotionKey, int depth)
     {
         if (m_promotedFieldDepths is null)
         {
@@ -734,9 +762,9 @@ internal class StructTypeTemplate : TemplateBase
 
             foreach ((string promotedStructType, _, _, _, _) in StructMembers.Where(item => item.isPromotedStruct))
             {
-                foreach ((_, string memberName, int memberDepth, _, _) in GetPromotedStructMembers(promotedStructType))
+                foreach ((_, string memberName, int memberDepth, string? goName, _) in GetPromotedStructMembers(promotedStructType))
                 {
-                    string name = GetSimpleName(memberName);
+                    string name = PromotionKey(memberName, goName);
 
                     if (!m_promotedFieldDepths.TryGetValue(name, out (int minDepth, int count) seen) || memberDepth < seen.minDepth)
                         m_promotedFieldDepths[name] = (memberDepth, 1);
@@ -746,7 +774,7 @@ internal class StructTypeTemplate : TemplateBase
             }
         }
 
-        return m_promotedFieldDepths.TryGetValue(simpleName, out (int minDepth, int count) entry) && entry.minDepth == depth && entry.count == 1;
+        return m_promotedFieldDepths.TryGetValue(promotionKey, out (int minDepth, int count) entry) && entry.minDepth == depth && entry.count == 1;
     }
 
     // The Go methods declared on this struct.
@@ -779,13 +807,13 @@ internal class StructTypeTemplate : TemplateBase
         if (simpleName == "_" || StructMembers.Any(member => GetSimpleName(member.memberName) == simpleName))
             return false;
 
-        if (simpleName == NonGenericStructName && DeclaresOwnTypeNameField)
+        if (ReservedMemberNames.Contains(simpleName) && DeclaresRenamedField(simpleName))
             return false;
 
-        if (!PromotesField(simpleName, memberDepth) || HiddenByMethod(promotedStructType, memberName, memberDepth))
+        if (!PromotesField(PromotionKey(memberName, null), memberDepth) || HiddenByMethod(promotedStructType, memberName, memberDepth))
             return false;
 
-        if (PointerEmbedInnerType(promotedStructType, promotedMemberName, $"{AddressPrefix}{GetUnsanitizedIdentifier(memberName)}") is not null)
+        if (PointerEmbedInnerType(promotedStructType, promotedMemberName, $"{AddressPrefix}{GetUnsanitizedIdentifier(NameInEmbed(promotedStructType, memberName, memberDepth))}") is not null)
             return false;
 
         return !(memberDepth == 1 && IsReadOnlyZeroSizeMemberOf(promotedStructType, memberName) || ReadOnlyZeroSizeMembers.Contains(promotedMemberName));
@@ -899,7 +927,7 @@ internal class StructTypeTemplate : TemplateBase
                 // type's own generated promotion when it exists.
                 foreach ((string fieldTypeName, string fieldName, string? fieldGoName, int below, bool behindMethod) in getMetadataStructFields(typeName))
                 {
-                    collected.Add((SubstituteTypeParameters(fieldTypeName, substitution), fieldName, depth + below, fieldGoName, pointerEmbed is null ? MetadataAccessorReturnsBox(typeName, fieldName) : crosses(fieldName)));
+                    collected.Add((SubstituteTypeParameters(fieldTypeName, substitution), fieldName, depth + below, fieldGoName, pointerEmbed is null ? MetadataAccessorReturnsBox(typeName, NameInEmbed(typeName, fieldName, below + 1)) : crosses(fieldName)));
 
                     if (behindMethod && !asDefinition || hidden.Contains(FieldKey(fieldName)))
                         m_methodHidden.Add((structTypeName, FieldKey(fieldName), depth + below));
@@ -1728,7 +1756,7 @@ internal class StructTypeTemplate : TemplateBase
                     // the accessor reference loop above emits it: unshadowed, unambiguous at its depth, and
                     // not a zero-size shared slot.
                     string embedBox = method.PromotedDepth > 1 && method.ViaField is { } deepField && EmitsPromotedFieldReference(promotedStructType, promotedMemberName, deepField, method.PromotedDepth - 1)
-                        ? GetUnsanitizedIdentifier(deepField)
+                        ? GetUnsanitizedIdentifier(PromotedName(deepField))
                         : GetUnsanitizedIdentifier(promotedMemberName);
                     string shimScope = GetStampedScope(method.GoName, GetSimpleName(method.Name)) == "public" ? methodScope : "internal";
                     string shimReceiver = ReceiverName(method.Parameters);
