@@ -183,7 +183,43 @@ public class HelperSandboxContainmentTests
             child.WaitForExit();
         }
 
-        Assert.IsTrue(ParentProcesses.Ancestors().Any(), "this process was started by one that still runs");
+        // The whole walk, up to the system's own processes, which belong to another user where this one is not root.
+        (int id, string directory)[] ancestors = ParentProcesses.Ancestors().ToArray();
+        Assert.IsTrue(ancestors.Length > 0, "this process was started by one that still runs");
+        Assert.IsTrue(ancestors.All(ancestor => Path.IsPathFullyQualified(ancestor.directory)), "an ancestor without a directory");
+    }
+
+    // A host that was killed leaves its marker on unix. A later host with the same process id, as in a container, has
+    // to write its own: its helpers would take the earlier run's directory. Another live host's marker stays.
+    [TestMethod]
+    public void AHostReplacesAMarkerThatHasItsOwnProcessId()
+    {
+        string home = Directory.CreateTempSubdirectory("g2cs-marker-").FullName;
+
+        try
+        {
+            string marker = Path.Combine(home, ".go2cs-test-sandbox");
+            string earlier = Directory.CreateDirectory(Path.Combine(home, "earlier")).FullName;
+            string current = Directory.CreateDirectory(Path.Combine(home, "current")).FullName;
+            using Process self = Process.GetCurrentProcess();
+            File.WriteAllText(marker, $"{self.Id}\n{self.ProcessName}\n{earlier}\n");
+
+            using (IDisposable? published = TestHost.PublishSandboxMarkerFile(current, home))
+            {
+                Assert.IsNotNull(published, "the earlier run's marker was left in place");
+                Assert.AreEqual(current, TestHost.InheritedSandboxFromParent([(self.Id, home)]));
+            }
+
+            using Process parent = Process.GetProcessById(ParentProcesses.ParentOf(self.Id));
+            string foreign = $"{parent.Id}\n{parent.ProcessName}\n{earlier}\n";
+            File.WriteAllText(marker, foreign);
+            Assert.IsNull(TestHost.PublishSandboxMarkerFile(current, home), "another live host's marker was replaced");
+            Assert.AreEqual(foreign, File.ReadAllText(marker));
+        }
+        finally
+        {
+            Directory.Delete(home, recursive: true);
+        }
     }
 
     // THE SAME CLASS, ONE PACKAGE OVER: PackageAncestry's staged-toolchain composer starts a `go` child that

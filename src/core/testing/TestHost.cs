@@ -288,7 +288,7 @@ public static class TestHost
         if (!helperReExec)
         {
             PublishSandboxMarker(runRoot);
-            sandboxMarkerFile = PublishSandboxMarkerFile(runRoot);
+            sandboxMarkerFile = PublishSandboxMarkerFile(runRoot, AppContext.BaseDirectory);
         }
 
         options.ResolveOutputPaths(previousDirectory);
@@ -827,12 +827,15 @@ public static class TestHost
     /// declining to publish — a run without this file simply behaves as every run did before it
     /// existed. The one exception is a marker whose owner is demonstrably gone, which is reclaimed
     /// exactly the way <c>PackageAncestry</c> reclaims an abandoned sandbox, so a stranded file on a
-    /// platform without kernel-backed delete cannot disable the transport forever.
+    /// platform without kernel-backed delete cannot disable the transport forever. A marker that names THIS process's
+    /// own id is such a file as well: an earlier run that was killed had the same id, as in a container, where ids are
+    /// small and the first process has the same one each time. Left alone, it would send this run's helpers to the
+    /// earlier run's directory.
     /// </para>
     /// </remarks>
-    private static IDisposable? PublishSandboxMarkerFile(string runRoot)
+    internal static IDisposable? PublishSandboxMarkerFile(string runRoot, string directory)
     {
-        string marker = Path.Combine(AppContext.BaseDirectory, SandboxMarkerFileName);
+        string marker = Path.Combine(directory, SandboxMarkerFileName);
 
         try
         {
@@ -841,7 +844,8 @@ public static class TestHost
             if (stream is null && !MarkerOwnerIsLive(marker))
             {
                 // Only a marker whose owner is provably gone is cleared, and only then is the
-                // create retried — once. Everything uncertain leaves the file alone.
+                // create retried — once. Everything uncertain leaves the file alone. A process that
+                // runs one host after another has released its own marker by now.
                 File.Delete(marker);
                 stream = TryCreateMarker(marker, runRoot);
             }
@@ -1006,7 +1010,8 @@ public static class TestHost
     }
 
     private static bool MarkerOwnerIsLive(string marker) =>
-        TryReadMarker(marker, out int ownerId, out string ownerName, out _) && OwnerIsLive(ownerId, ownerName);
+        TryReadMarker(marker, out int ownerId, out string ownerName, out _) && ownerId != Environment.ProcessId &&
+        OwnerIsLive(ownerId, ownerName);
 
     // The process NAME is compared alongside the id for the reason PackageAncestry gives: a recycled
     // PID must not be able to vouch for a run that has ended. Uncertainty answers false here —

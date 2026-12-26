@@ -8435,7 +8435,7 @@ it must not prepare another one. It learned that from an environment variable, o
 such a copy has neither.
 
 **Fix.** Fixed in the release after 1.26.12.1: the copy also looks at the process that started it. Convert the tests
-again with it.
+again with it. A test program started as `dotnet name.dll`, not as its own executable, still needs the workaround.
 
 **Workaround on 1.26.12.1.** Add the variable `GO2CS_TEST_SANDBOX` of the test's own environment to the one the copy is
 started with; with `testscript`, in `Params.Setup`: `env.Setenv("GO2CS_TEST_SANDBOX", os.Getenv("GO2CS_TEST_SANDBOX"))`.

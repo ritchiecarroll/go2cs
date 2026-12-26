@@ -28,8 +28,9 @@ internal static partial class ParentProcesses
     private const int MaxDepth = 16;
 
     /// <summary>
-    /// This process's ancestors, the nearest first, each with the directory of its executable. The walk ends at a
-    /// process that cannot be read, or that started after its child: the system gives a dead parent's id to a new one.
+    /// This process's ancestors, the nearest first, each with the directory of its executable. One whose executable
+    /// cannot be read, such as another user's process, is left out. The walk ends at a process that cannot be read at
+    /// all, or that started after its child: the system gives a dead parent's id to a new one.
     /// </summary>
     public static IEnumerable<(int id, string directory)> Ancestors()
     {
@@ -46,7 +47,8 @@ internal static partial class ParentProcesses
             if (id <= 0 || !TryDescribe(id, ref started, out string directory))
                 yield break;
 
-            yield return (id, directory);
+            if (directory.Length > 0)
+                yield return (id, directory);
         }
     }
 
@@ -65,7 +67,7 @@ internal static partial class ParentProcesses
             directory = Path.GetDirectoryName(process.MainModule?.FileName) ?? "";
             return true;
         }
-        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or Win32Exception or NotSupportedException)
+        catch (Exception ex) when (IsUnreadable(ex))
         {
             return false;
         }
@@ -78,12 +80,16 @@ internal static partial class ParentProcesses
         {
             return OperatingSystem.IsWindows() ? WindowsParentOf(id) : OperatingSystem.IsMacOS() ? DarwinParentOf(id) : LinuxParentOf(id);
         }
-        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or Win32Exception or IOException or
-            UnauthorizedAccessException or DllNotFoundException or EntryPointNotFoundException)
+        catch (Exception ex) when (IsUnreadable(ex))
         {
             return 0;
         }
     }
+
+    // What .NET and the calls below throw for a process that has ended or belongs to another user.
+    private static bool IsUnreadable(Exception ex) =>
+        ex is ArgumentException or InvalidOperationException or Win32Exception or NotSupportedException or IOException or
+            UnauthorizedAccessException or DllNotFoundException or EntryPointNotFoundException;
 
     private static int WindowsParentOf(int id)
     {
