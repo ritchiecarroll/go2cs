@@ -718,7 +718,7 @@ var options = []Option{
 			"and nothing else in the package changes. Use it for a type that another package converts whole and " +
 			"passes back by value. A `-recurse` conversion of `modernc.org/sqlite` for Windows derives the seed " +
 			"`modernc.org/libc#largeInteger` itself; converting `modernc.org/libc` on its own for Windows needs " +
-			"`-inline-arrays=modernc.org/libc#largeInteger` ([known " +
+			"`\"-inline-arrays=modernc.org/libc#largeInteger\"` ([known " +
 			"issue](KnownIssues.md#converting-modernc-sqlite-for-windows-needs-a-seed-for-libcs-largeinteger)).<!-- " +
 			"2026-11-23 .5 docs pass (P1): the derived seed landed in merge 00b0dc37dd (KnownIssues.md, same pass); " +
 			"1.26.11.1 still needs the flag for the -recurse conversion too, as that entry says. --> A name the " +

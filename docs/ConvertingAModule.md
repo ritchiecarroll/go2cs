@@ -39,13 +39,14 @@ a genuine dependency graph:
 mkdir colordemo
 cd colordemo
 go mod init example.com/colordemo
-go mod edit -go=1.26
+go mod edit "-go=1.26"
 ```
 
 `go mod init` can write the version of the Go you have installed into `go.mod`, and go2cs refuses a module whose `go`
-line names a newer Go than the one it converts with. The last command sets that line to Go 1.26.
+line names a newer Go than the one it converts with. The last command sets that line to Go 1.26; without the
+quotes, PowerShell splits its argument at the dot. <!-- H, 2026-12-26, go2cs 1.26.12.1: unquoted, PowerShell 7.6.7 and 5.1 pass `-go=1` and `.26`, and go refuses it. -->
 <!-- C5, 2026-12-21, linux-x64, Go 1.27.5: `go mod init` wrote `go 1.27.5` and the conversion was refused; with
-     `go mod edit -go=1.26` steps 1-4 passed (5 of 5 packages, build 0 warnings, run output as expected). -->
+     `go mod edit -go=1.26` (bash) steps 1-4 passed (5 of 5 packages, build 0 warnings, run output as expected). -->
 
 Create `main.go` with this content (`go mod tidy` needs a real source file — with none present it
 reports `warning: "all" matched no packages`):

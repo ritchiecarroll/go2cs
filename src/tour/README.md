@@ -104,10 +104,10 @@ cd src/tour
 go run . -no-open
 ```
 
-Useful options:
+Useful options (PowerShell needs the quotes where they are shown):
 
-- `-addr=127.0.0.1:4000`: address for Tour of go2cs
-- `-tour-addr=127.0.0.1:3999`: private address for the upstream Tour
+- `"-addr=127.0.0.1:4000"`: address for Tour of go2cs
+- `"-tour-addr=127.0.0.1:3999"`: private address for the upstream Tour
 - `-repo=/path/to/go2cs`: explicit repository root
 - `-runtime=core|deployed|nuget`: initial .NET runtime source (see *.NET
   runtime sources* below for the default order)

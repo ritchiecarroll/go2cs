@@ -944,7 +944,7 @@ everywhere in translated C. At this release's tree, modernc.org/sqlite v1.62.0 a
 with no package refused, on Windows x64 and on Linux x64. A converted program that creates a database file, writes
 and reads it back in SQLite's default journal mode and then in WAL mode, and removes it, prints exactly what the
 native Go program prints, on Windows x64 and on Linux x64. On Windows the conversion needs one extra value,
-`-inline-arrays=modernc.org/libc#largeInteger`, without which the first database opened in WAL mode panics
+`"-inline-arrays=modernc.org/libc#largeInteger"`, without which the first database opened in WAL mode panics
 ([Known issues](KnownIssues.md#converting-modernc-sqlite-for-windows-needs-a-seed-for-libcs-largeinteger)). The
 converted C# of both programs, for Windows x64 and Linux x64, is published with the recipe that reproduces it in
 [sqlite-cs](https://github.com/ritchiecarroll/sqlite-cs). These shapes now convert and run as in Go:
