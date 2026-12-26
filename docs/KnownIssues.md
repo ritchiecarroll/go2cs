@@ -6229,6 +6229,47 @@ Workaround: write the implicit form, `f := p.Set` or `p.Keep(v)`, or wrap the me
      rewrite. Measured at f1e5501526 (runs/dset/km): `p.nilcheck().Keep(v)` in a `this ref plain p` method, while
      `p.Keep(v)` takes the box. Pinned by the same test. -->
 
+## <a id="go-with-another-packages-pointer-method-on-a-field-or-an-embed-can-fail-to-build"></a>`go` with another package's pointer method, on a field or an embedded struct, can fail to build {#go-with-another-packages-pointer-method-on-a-field-or-an-embed-can-fail-to-build}
+
+**Symptom.** A `go` statement calls a pointer method of another package's struct, and the struct is a field of your own
+struct, or embedded in it by value. The conversion passes and the build stops with GO2CS0010, "lands on a goǃ call whose
+goroutine function cannot be read as returning a value or not here". go2cs 1.26.11.1 does the same:
+
+```go
+// package lib: type Pump struct{ N int }, with the method func (p *Pump) Stop() { p.N++ }
+
+type Station struct{ P lib.Pump }
+type Line struct{ lib.Pump }
+
+func run(s *Station, l *Line) {
+    go s.P.Stop() // GO2CS0010
+    go l.Stop()   // GO2CS0010
+}
+```
+
+It is the same for a local, a parameter or a package variable in place of the pointer, for a field of a field, for an
+element of an array field, with arguments, and for `p := &s.P; go p.Stop()`. It takes a method without a result that go2cs can
+prove does not recurse, as most short methods are. Not affected are a field that is a pointer (`P *lib.Pump`), an element of a
+slice, a variable of the type itself, a method that returns a value, a method of your own package, and `defer`.
+
+**Workaround.** Put the call in a function literal, and give it the arguments that must be read now:
+
+```go
+go func() { s.P.Stop() }()
+go func(n int) { s.P.StopAfter(n) }(n)
+```
+<!-- 2026-12-26 (P6, COORD 20261225T234514Z; the cure is J364, January). Built and run on linux/amd64, Release, beside go1.26.12,
+     with the converter of 8ac818ac80 and with 1.26.11.1, 35 spellings, the same lines red in both. Red:
+     h.P.Stop() for h a pointer, a pointer receiver, a local, a parameter and a package variable; StopN(5); h.O.In.Stop();
+     h.I.P.Stop() with I an unnamed struct; h.A[i].Stop(); an embed by value, h.Stop() and h.Pump.Stop(); (*lib.Pump).Stop(&h.P);
+     p := &h.P; go p.Stop(). Right: the literal in all of them, `var p *lib.Pump = &h.P; go p.Stop()`, `f := h.P.Stop; go f()`
+     (CS1503 with 1.26.11.1), a method that go2cs does not prove (one that prints), Halt() bool. Cause:
+     BoundedGoroutineInterceptorGenerator reads the method group `h.ᏑP.Stop` in a compilation without the field's box property,
+     which a sibling generator adds, and then looks for methods of that name in scope (MethodsNamedReturnValue). There are none
+     when the type is another package's. So a method of the calling package with the same name and no result hides the fault,
+     and one with a result changes the message ("0 unmarked rungs could bind"). The converter knows whether the method has a
+     result; the record could carry it. -->
+
 ## <a id="address-of-a-field-behind-an-embedded-pointer-in-an-array-element"></a>The address of a field behind an embedded pointer, in an element of a local array, does not build {#address-of-a-field-behind-an-embedded-pointer-in-an-array-element}
 
 **Symptom.** For `type Base struct{ n int }`, `type Mid struct{ *Base }`, `type Item struct{ mid Mid }` and a local variable
