@@ -71,7 +71,8 @@ public static partial class testing_package
         internal bool DetachedFailed;
         internal bool DetachedSkipped;
 
-        // Go's T holds funcs, so comparing two of them in interfaces panics. This field says so here.
+        // Go's T holds funcs, so comparing two of them in interfaces panics. This field says so here. A running T has a
+        // value in it: reflect.DeepEqual calls two funcs equal only when both are nil.
         internal Action? Uncomparable;
 
         internal readonly TestExecution RequiredExecution =>
