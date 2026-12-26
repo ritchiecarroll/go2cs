@@ -16,6 +16,7 @@ import (
 	"go/types"
 	"math"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -733,50 +734,146 @@ func (v *Visitor) unaliasedSliceViewRefusal(sliceExpr *ast.SliceExpr, conversion
 // predicate below reads one population. A term that is itself an INTERFACE, written in a union (`interface{
 // Integer | Float }`, golang.org/x/exp/constraints' spelling) or embedded alone (`interface{ Ints }`), gives its
 // own terms, recursively; an embedded interface with none (a method set, `comparable`) gives nothing. The type
-// set of several embedded elements is their intersection, and a predicate that holds for every term listed here
-// holds for that intersection too. A UNION with an unrestricted term (`any | string`) admits every type, so it gives
-// nothing either: a predicate answered from the terms beside the `any` would refuse what Go takes.
+// set of several embedded elements is their INTERSECTION: `interface{ ~complex128 | ~string; Cplx }` holds the complex
+// type alone. A UNION with an unrestricted term (`any | string`) admits every type, so it gives nothing either: a
+// predicate answered from the terms beside the `any` would refuse what Go takes.
 func constraintTermTypes(iface *types.Interface) []types.Type {
-	return appendConstraintTermTypes(nil, iface, 0)
+	terms := constraintTerms(iface, 0)
+	result := make([]types.Type, 0, len(terms))
+
+	for _, term := range terms {
+		result = append(result, term.typ)
+	}
+
+	return result
 }
 
-func appendConstraintTermTypes(terms []types.Type, iface *types.Interface, depth int) []types.Type {
+// constraintTerm is one type of a type set, `~T` where tilde is set.
+type constraintTerm struct {
+	typ   types.Type
+	tilde bool
+}
+
+func constraintTerms(iface *types.Interface, depth int) []constraintTerm {
 	if depth > 16 {
-		return terms
+		return nil
 	}
 
-	termsOf := func(t types.Type) []types.Type {
+	termsOf := func(t types.Type, tilde bool) []constraintTerm {
 		if inner, ok := t.Underlying().(*types.Interface); ok {
-			return appendConstraintTermTypes(nil, inner, depth+1)
+			return constraintTerms(inner, depth+1)
 		}
 
-		return []types.Type{t}
+		return []constraintTerm{{t, tilde}}
 	}
 
+	var terms []constraintTerm
+
 	for i := range iface.NumEmbeddeds() {
+		var element []constraintTerm
+
 		switch et := iface.EmbeddedType(i).(type) {
 		case *types.Union:
-			var union []types.Type
-
 			for j := range et.Len() {
 				// An interface in a union has no methods (the spec forbids it), so one without terms is `any`.
-				term := termsOf(et.Term(j).Type())
+				term := termsOf(et.Term(j).Type(), et.Term(j).Tilde())
 
 				if len(term) == 0 {
-					union = nil
+					element = nil
 					break
 				}
 
-				union = append(union, term...)
+				element = append(element, term...)
 			}
-
-			terms = append(terms, union...)
 		default:
-			terms = append(terms, termsOf(et)...)
+			element = termsOf(et, false)
+		}
+
+		if len(terms) == 0 {
+			terms = element
+		} else if len(element) > 0 {
+			terms = intersectConstraintTerms(terms, element)
 		}
 	}
 
 	return terms
+}
+
+// narrowedConstraintTerms is the terms of an interface that several of its lines restrict together, nil for any other.
+func narrowedConstraintTerms(iface *types.Interface) []constraintTerm {
+	restricting := 0
+
+	for i := range iface.NumEmbeddeds() {
+		if len(constraintTerms(types.NewInterfaceType(nil, []types.Type{iface.EmbeddedType(i)}), 0)) > 0 {
+			restricting++
+		}
+	}
+
+	if restricting < 2 {
+		return nil
+	}
+
+	return constraintTerms(iface, 0)
+}
+
+// constraintNarrowedTo is the interface of the embedded elements an interface literal lists up to and including last, nil where
+// no two of them restrict one another.
+func (v *Visitor) constraintNarrowedTo(interfaceType *ast.InterfaceType, last *ast.Field) *types.Interface {
+	iface, ok := v.info.TypeOf(interfaceType).(*types.Interface)
+
+	if !ok {
+		return nil
+	}
+
+	var elements []types.Type
+
+	for _, field := range interfaceType.Methods.List {
+		if len(field.Names) > 0 {
+			continue
+		}
+
+		if len(elements) == iface.NumEmbeddeds() {
+			return nil
+		}
+
+		elements = append(elements, iface.EmbeddedType(len(elements)))
+
+		if field == last {
+			break
+		}
+	}
+
+	if narrowed := types.NewInterfaceType(nil, elements); narrowedConstraintTerms(narrowed) != nil {
+		return narrowed
+	}
+
+	return nil
+}
+
+// intersectConstraintTerms is the types both lists admit: `~T` and `T` have T in common, `~T` and `~T` the whole `~T`. Two
+// lists with nothing in common are a type set no type argument meets, so the function is never called; they stay side by
+// side, for no terms at all would read as a constraint that admits every type.
+func intersectConstraintTerms(left, right []constraintTerm) []constraintTerm {
+	var common []constraintTerm
+
+	for _, l := range left {
+		for _, r := range right {
+			switch {
+			case types.Identical(l.typ, r.typ):
+				common = append(common, constraintTerm{l.typ, l.tilde && r.tilde})
+			case l.tilde && !r.tilde && types.Identical(l.typ.Underlying(), r.typ.Underlying()):
+				common = append(common, r)
+			case r.tilde && !l.tilde && types.Identical(l.typ.Underlying(), r.typ.Underlying()):
+				common = append(common, l)
+			}
+		}
+	}
+
+	if len(common) == 0 {
+		return append(slices.Clone(left), right...)
+	}
+
+	return common
 }
 
 // typeParamTermTypes is constraintTermTypes over a type parameter's constraint; nil when it has none.

@@ -793,6 +793,7 @@
     <Project Path="tests/Behavioral/ConstraintFuncValue/ConstraintFuncValue.csproj" />
     <Project Path="tests/Behavioral/ConstraintFuncValue/lib/ConstraintFuncValue.lib.csproj" />
     <Project Path="tests/Behavioral/ConstraintFuncValue/other/ConstraintFuncValue.other.csproj" />
+    <Project Path="tests/Behavioral/ConstraintIntersection/ConstraintIntersection.csproj" />
     <Project Path="tests/Behavioral/ConstraintOfTwoParameters/ConstraintOfTwoParameters.csproj" />
     <Project Path="tests/Behavioral/ConstraintOfTwoParameters/lib/ConstraintOfTwoParameters.lib.csproj" />
     <Project Path="tests/Behavioral/ConstraintProxyEmbeddedInterface/ConstraintProxyEmbeddedInterface.csproj" />

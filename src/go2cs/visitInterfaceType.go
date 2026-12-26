@@ -494,6 +494,12 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 				result.WriteString(fmt.Sprintf("%s//  Type constraints: %s%s", innerIndent, constraintText, v.newline))
 				typeConstraints.UnionWithSet(v.getConstraintTypeSetFromExpr(method.Type))
 				operatorSets = getOperatorSet(typeConstraints)
+
+				// Lines that restrict one another leave the operators of the types they have in common.
+				if narrowed := v.constraintNarrowedTo(interfaceType, method); narrowed != nil {
+					operatorSets = getOperatorSet(v.getConstraintTypeSetFromType(narrowed))
+				}
+
 				result.WriteString(fmt.Sprintf("%s// Derived operators: %s%s", innerIndent, getOperatorSetAsString(operatorSets), v.newline))
 
 				// If type constraint constains any methods, add it to the inherited interfaces
