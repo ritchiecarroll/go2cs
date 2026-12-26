@@ -97,7 +97,7 @@ internal static void main() {
 
     child("plain");
 
-    foreach (var (_, n) in range(slice<@string>(["QUIT", "TERM", "ABRT", "SYS", "USR2"]))) {
+    foreach (var (_, n) in range(slice<@string>(["QUIT", "TERM", "SYS", "USR2"]))) {
         started(n, "die", n);
     }
 

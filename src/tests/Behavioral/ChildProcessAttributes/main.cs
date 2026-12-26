@@ -130,7 +130,7 @@ internal static partial void main() {
         ref var sig = ref heap(new syscall.Signal(), out var Ꮡsig);
         sig = vᴛ1;
 
-        var (p, err) = Δos.StartProcess("/bin/sh", ["sh", "-c", "exec >&4; ls /proc/$$/fd | tr '\\n' ' '; echo; echo in: $(cat <&0 2>&1 | head -c 9 | wc -c)"], Ꮡ(new Δos.ProcAttr(
+        var (p, err) = Δos.StartProcess("/bin/sh", ["sh", "-c", "exec >&4; for f in 0 1 2 3 4 5 6 7 8 9; do [ -e /proc/$$/fd/$f ] && printf \"$f \"; done; echo; echo in: $(cat <&0 2>&1 | head -c 9 | wc -c)"], Ꮡ(new Δos.ProcAttr(
             Files: [default, default, Δos.Stderr, r, w, s],
             Sys: Ꮡ(new syscall.SysProcAttr(Pdeathsig: sig)))));
         if (err != nil) {

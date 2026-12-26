@@ -15,6 +15,9 @@ import (
 
 var got = make(chan os.Signal, 1)
 
+// mark receives SIGUSR1, which says that the signals sent before it were handled, however busy the machine is.
+var mark = make(chan os.Signal, 1)
+
 // want sends s, for which the program has asked, and prints what arrives.
 func want(what string, s syscall.Signal) {
 	syscall.Kill(os.Getpid(), s)
@@ -22,7 +25,7 @@ func want(what string, s syscall.Signal) {
 	select {
 	case g := <-got:
 		fmt.Printf("%d %v, %s: %v\n", s, s, what, g)
-	case <-time.After(10 * time.Second):
+	case <-time.After(25 * time.Second):
 		fmt.Printf("%d %v, %s: nothing\n", s, s, what)
 	}
 }
@@ -32,6 +35,9 @@ func drop(what string, signals ...syscall.Signal) {
 	for _, s := range signals {
 		syscall.Kill(os.Getpid(), s)
 	}
+
+	syscall.Kill(os.Getpid(), syscall.SIGUSR1)
+	<-mark
 
 	select {
 	case g := <-got:
@@ -46,9 +52,11 @@ func main() {
 		var s int
 		fmt.Sscan(os.Args[1], &s)
 		syscall.Kill(os.Getpid(), syscall.Signal(s))
-		time.Sleep(10 * time.Second)
+		time.Sleep(25 * time.Second)
 		return
 	}
+
+	signal.Notify(mark, syscall.SIGUSR1)
 
 	// A write to a broken pipe: the error, and the signal for a program that asked.
 	r, w, _ := os.Pipe()

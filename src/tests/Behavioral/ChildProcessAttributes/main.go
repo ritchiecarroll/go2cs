@@ -116,10 +116,10 @@ func main() {
 	run("pidfd", &syscall.SysProcAttr{PidFD: &pidfd, Pdeathsig: syscall.SIGTERM}, "echo")
 	fmt.Println(pidfd > 2)
 
-	// More files than the three, in an order that crosses.
+	// More files than the three, in an order that crosses. The shell lists its own: a pipe to another program would add its ends.
 	r, w, _ := os.Pipe()
 	for _, sig := range []syscall.Signal{0, syscall.SIGTERM} {
-		p, err := os.StartProcess("/bin/sh", []string{"sh", "-c", "exec >&4; ls /proc/$$/fd | tr '\\n' ' '; echo; echo in: $(cat <&0 2>&1 | head -c 9 | wc -c)"}, &os.ProcAttr{
+		p, err := os.StartProcess("/bin/sh", []string{"sh", "-c", "exec >&4; for f in 0 1 2 3 4 5 6 7 8 9; do [ -e /proc/$$/fd/$f ] && printf \"$f \"; done; echo; echo in: $(cat <&0 2>&1 | head -c 9 | wc -c)"}, &os.ProcAttr{
 			Files: []*os.File{nil, nil, os.Stderr, r, w, s},
 			Sys:   &syscall.SysProcAttr{Pdeathsig: sig}})
 		if err != nil {

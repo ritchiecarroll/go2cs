@@ -1183,7 +1183,9 @@ affected: it panics as in Go.
 
 **Cause.** .NET handles these signals for the faults of the code it runs.
 
-Every other signal works as in Go, but for the real-time signal 34 on Linux, which .NET uses itself. **With go2cs 1.26.12.1 or earlier** SIGABRT is
+Every other signal works as in Go, but for the real-time signal 34 on Linux, which .NET uses itself, and for one
+case: a program that was started with SIGABRT ignored, as after `trap '' ABRT` in a shell, is ended by that signal, where Go
+prints its goroutines and ends with status 2. **With go2cs 1.26.12.1 or earlier** SIGABRT is
 like these five, and SIGALRM, SIGIO, SIGURG, SIGXCPU, SIGXFSZ, SIGVTALRM, SIGSYS, SIGPIPE, SIGEMT on macOS, and the real-time signals on Linux are not delivered
 to `signal.Notify`, and those that end a program by default end this one, where Go ignores them. Re-convert with a later go2cs and
 build with its packages.

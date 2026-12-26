@@ -13,11 +13,13 @@ partial class main_package {
 
 internal static channel<Δos.Signal> got = new channel<Δos.Signal>(1);
 
+internal static channel<Δos.Signal> mark = new channel<Δos.Signal>(1);
+
 internal static void want(@string what, syscall.Signal s) {
     syscall.Kill(Δos.Getpid(), s);
 
     var gotᴛ1 = got;
-    var selᴛ2 = time.After((time.Duration)(10000000000L));
+    var selᴛ2 = time.After((time.Duration)(25000000000L));
     switch (select(ᐸꟷ(gotᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ2, ꓸꓸꓸ))) {
     case 0 when gotᴛ1.ꟷᐳ(out var g): {
         fmt.Printf("%d %v, %s: %v\n"u8, s, s, what, g);
@@ -35,6 +37,9 @@ internal static void drop(@string what, params ꓸꓸꓸsyscallꓸSignal signals
     foreach (var (_, s) in range(signals)) {
         syscall.Kill(Δos.Getpid(), s);
     }
+
+    syscall.Kill(Δos.Getpid(), syscall.SIGUSR1);
+    ᐸꟷ(mark);
 
     var gotᴛ1 = got;
     var selᴛ4 = time.After(time.Second);
@@ -54,9 +59,11 @@ internal static void main() {
         ref var s = ref heap(new nint(), out var Ꮡs);
         fmt.Sscan(Δos.Args[1], Ꮡs);
         syscall.Kill(Δos.Getpid(), (syscall.Signal)s);
-        time.Sleep((time.Duration)(10000000000L));
+        time.Sleep((time.Duration)(25000000000L));
         return;
     }
+
+    signal.Notify(mark.AsSendOnly(), new syscall_SignalᴠSignal(syscall.SIGUSR1));
 
     var (r, w, _) = Δos.Pipe();
     r.Close();

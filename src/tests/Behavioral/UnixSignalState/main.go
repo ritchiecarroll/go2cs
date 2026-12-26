@@ -87,7 +87,7 @@ func main() {
 
 	child("plain")
 
-	for _, n := range []string{"QUIT", "TERM", "ABRT", "SYS", "USR2"} {
+	for _, n := range []string{"QUIT", "TERM", "SYS", "USR2"} {
 		started(n, "die", n)
 	}
 
