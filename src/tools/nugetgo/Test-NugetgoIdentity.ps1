@@ -160,7 +160,9 @@ try {
     $files = @(Expand-NugetgoLegalFiles -Nupkg $nupkg -Folder $read)
     Check 'a package''s legal files: the license its nuspec names and its NOTICE files, nothing else' ($files.Count -eq 3 -and @(Find-NugetgoUncarriedFiles -Files $legal -Folder $read).Count -eq 0) "read $($files -join ', ')"
     $assert = Join-Path $PSScriptRoot 'Assert-NugetgoConversionRepository.ps1'
-    $shell = (Get-Process -Id $PID).Path
+    # This PowerShell, by its home (Get-Process names the dotnet host where pwsh runs as a dotnet tool).
+    $shell = Join-Path $PSHOME $(if ($PSVersionTable.PSEdition -ne 'Core') { 'powershell.exe' } elseif ($IsWindows) { 'pwsh.exe' } else { 'pwsh' })
+    if (-not (Test-Path -LiteralPath $shell -PathType Leaf)) { $shell = (Get-Command pwsh -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source }
     $repo = New-Item -ItemType Directory -Force (Join-Path $licenseRoot 'repo')
     foreach ($file in $legal) { Copy-Item -LiteralPath $file $repo }
     $said = "$(& $shell -NoProfile -File $assert -Package $nupkg -Folder $repo)"
@@ -182,7 +184,7 @@ Check 'nugetgo-pack.ps1 packs the license under its own name' ($pack.Contains('<
 
 Write-Host 'B6 -- the packed assemblies'' copyright (owner ruling 2026-10-04: the upstream holder)'
 Check 'nugetgo-pack.ps1 packs the module''s NOTICE files and reads the package back against the upstream files' (
-    $pack.Contains('$notices = @(Find-NugetgoModuleNotices -ModuleDir $moduleCacheDir)') -and $pack.Contains("`n`$noticeItems`n") -and
+    $pack.Contains('$notices = @(Find-NugetgoModuleNotices -ModuleDir $moduleCacheDir)') -and $pack -match '(?m)^\$noticeItems\r?$' -and
     $pack.Contains('Find-NugetgoUncarriedFiles -Files (@($LicenseFile) + $notices) -Folder $legalDir')) 'the pack does not carry or does not check a NOTICE'
 # Every expected value is a LITERAL. The license texts are the fixture modules' own Copyright lines.
 $scaffold = 'go2cs scaffolding: Copyright (c) 2018-2026 The go2cs Authors'
