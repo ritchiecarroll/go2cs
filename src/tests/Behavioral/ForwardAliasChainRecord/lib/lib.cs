@@ -17,7 +17,7 @@ public partial struct Tsqlite3_vtab_cursorᴛ1 /*dyn*/ {
 
 public static Sqlite3_vtab_cursor Open(int32 n) { return new Sqlite3_vtab_cursor(FpVtab: 7, FnRef: n); }
 
-partial interface Tvisitorᴛ1 /*dyn*/ {
+public partial interface Tvisitorᴛ1 /*dyn*/ {
     int32 Visit(int32 n);
 }
 

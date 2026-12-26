@@ -28,6 +28,7 @@ using static go.ForeignAnonStructAliasElemAddress.stdio_package;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("7374727563747b465f7074722075696e747074723b20465f636e7420696e7433323b20465f5f6363676f5f70616431205b345d627974653b20465f666c616720696e7433327d", "X_iobufᴛ1")]
+[assembly: GoDynamicTypeLift("7374727563747b465f7074722075696e747074723b20465f636e7420696e7433323b20465f5f6363676f5f70616431205b345d75696e74383b20465f666c616720696e7433327d", "X_iobufᴛ1")]
 [assembly: GoTypeAlias("FILE", "go.ForeignAnonStructAliasElemAddress.stdio_package.X_iobufᴛ1")]
 [assembly: GoTypeAlias("X_iobuf", "go.ForeignAnonStructAliasElemAddress.stdio_package.X_iobufᴛ1")]
 // </ExportedTypeAliases>

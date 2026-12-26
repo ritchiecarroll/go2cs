@@ -7,7 +7,7 @@ partial class rf_package {
 
 partial struct FullName /*@string*/;
 
-partial struct Methodsᴛ1 /*dyn*/ {
+public partial struct Methodsᴛ1 /*dyn*/ {
     public Func<unmarshalInput, nint> Unmarshal;
 }
 

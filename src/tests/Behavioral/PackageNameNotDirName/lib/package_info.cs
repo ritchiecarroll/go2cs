@@ -28,6 +28,7 @@ using static go.PackageNameNotDirName.lib.sqlite3_package;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("7374727563747b466275737954696d656f757420696e7433323b2046614462205b325d696e7436343b2046726f7773205061636b6167654e616d654e6f744469724e616d652f6c69622e53716c697465335f696e7436347d", "Tdbᴛ1")]
+[assembly: GoDynamicTypeLift("7374727563747b466275737954696d656f757420696e7433323b2046614462205b325d696e7436343b2046726f777320696e7436347d", "Tdbᴛ1")]
 [assembly: GoTypeAlias("Sqlite3_int64", "long")]
 [assembly: GoTypeAlias("Tdb", "go.PackageNameNotDirName.lib.sqlite3_package.Tdbᴛ1")]
 // </ExportedTypeAliases>

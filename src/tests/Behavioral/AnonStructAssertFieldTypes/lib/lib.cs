@@ -2,7 +2,7 @@ namespace go.AnonStructAssertFieldTypes;
 
 partial class lib_package {
 
-internal partial struct Exported_type /*dyn*/ {
+public partial struct Exported_type /*dyn*/ {
     public nint X, Y;
 }
 
@@ -15,11 +15,11 @@ internal partial struct Unexported_type /*dyn*/ {
 
 public static any Unexported() { return new Unexported_type(1, 2); }
 
-internal partial struct NilPointer_type_Next /*dyn*/ {
+public partial struct NilPointer_type_Next /*dyn*/ {
     public nint Val;
 }
 
-internal partial struct NilPointer_type /*dyn*/ {
+public partial struct NilPointer_type /*dyn*/ {
     public nint Val;
     public ж<NilPointer_type_Next> Next;
 }
@@ -61,7 +61,7 @@ public partial interface Interface_v /*dyn*/ {
     nint Heft();
 }
 
-internal partial struct Interface_type /*dyn*/ {
+public partial struct Interface_type /*dyn*/ {
     public Interface_v V;
 }
 
@@ -86,12 +86,12 @@ public static bool Drop(any x) {
     return ok;
 }
 
-internal partial interface Signatures_type_V /*dyn*/ {
+public partial interface Signatures_type_V /*dyn*/ {
     [return: GoSigDims("func()([4])")] array<byte> Digest([GoArrayDims(2)] array<byte> _);
     void Notify(channel/*<-*/<nint> _);
 }
 
-internal partial struct Signatures_type /*dyn*/ {
+public partial struct Signatures_type /*dyn*/ {
     public Signatures_type_V V;
 }
 

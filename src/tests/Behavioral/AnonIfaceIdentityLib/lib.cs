@@ -9,7 +9,7 @@ partial interface Finder {
     (@string, error) FindByNumber(nint n);
 }
 
-partial interface Options_Resolver /*dyn*/ {
+public partial interface Options_Resolver /*dyn*/ {
     (nint, error) FindByName(@string name);
     (@string, error) FindByNumber(nint n);
 }

@@ -110,22 +110,22 @@ internal static @string classify(any v) {
     case null: {
         return "nil";
     }
-    case slice<ask_type> x: {
+    case {} Δx when Δx._<slice<ask_type>>(out var x): {
         return fmt.Sprint("slice ", len(x), x[0].N);
     }
-    case map<@string, ask_type> _:
-    case map<ask_typeᴛ1, ask_type> _: {
+    case {} ᴛ0 when ᴛ0._<map<@string, ask_type>>(out var _):
+    case {} ᴛ1 when ᴛ1._<map<ask_typeᴛ1, ask_type>>(out var _): {
         var x = v;
         return fmt.Sprintf("maps %v"u8, x);
     }
-    case slice<ж<ask_type>> x: {
+    case {} Δx when Δx._<slice<ж<ask_type>>>(out var x): {
         x[0].Value.N++;
         return fmt.Sprint("pointers ", (~x[0]).N);
     }
-    case slice<ask_typeᴛ4> x: {
+    case {} Δx when Δx._<slice<ask_typeᴛ4>>(out var x): {
         return "interfaces "u8 + x[0].Name();
     }
-    case map<@string, ask_typeᴛ4> x: {
+    case {} Δx when Δx._<map<@string, ask_typeᴛ4>>(out var x): {
         return "interface map "u8 + x["a"].Name();
     }
     case {} Δx when Δx._ᶠ<Func<ask_type, ask_typeᴛ2>>(out var x): {
@@ -232,34 +232,34 @@ public partial struct declared_typeᴛ8 /*dyn*/ {
 
 internal static @string declared(any v) {
     switch (v.type()) {
-    case slice<declared_type> x: {
+    case {} Δx when Δx._<slice<declared_type>>(out var x): {
         return fmt.Sprint("generic field ", x[0].Row);
     }
-    case slice<declared_typeᴛ1> x: {
+    case {} Δx when Δx._<slice<declared_typeᴛ1>>(out var x): {
         return "generic interface field "u8 + x[0].Label();
     }
-    case slice<declared_typeᴛ2> x: {
+    case {} Δx when Δx._<slice<declared_typeᴛ2>>(out var x): {
         return fmt.Sprint("nested field ", x[0].Deep);
     }
-    case slice<declared_typeᴛ3> x: {
+    case {} Δx when Δx._<slice<declared_typeᴛ3>>(out var x): {
         return fmt.Sprint("unexported generic's field ", x[0].Low);
     }
-    case slice<declared_typeᴛ4> x: {
+    case {} Δx when Δx._<slice<declared_typeᴛ4>>(out var x): {
         return fmt.Sprint("generic slice ", x[0].Listed);
     }
-    case slice<declared_typeᴛ5> x: {
+    case {} Δx when Δx._<slice<declared_typeᴛ5>>(out var x): {
         return fmt.Sprint("type argument ", x[0].Arg);
     }
-    case slice<declared_typeᴛ6> x: {
+    case {} Δx when Δx._<slice<declared_typeᴛ6>>(out var x): {
         return fmt.Sprint("func result ", x[0].Result);
     }
-    case slice<declared_typeᴛ7> x: {
+    case {} Δx when Δx._<slice<declared_typeᴛ7>>(out var x): {
         return fmt.Sprint("method result ", x[0].Method);
     }
     case map<@string, Holder_Plain> x: {
         return fmt.Sprint("plain field ", x["a"].Plain.n);
     }
-    case slice<declared_typeᴛ8> x: {
+    case {} Δx when Δx._<slice<declared_typeᴛ8>>(out var x): {
         return fmt.Sprint("func variable ", x[0].Var);
     }}
     return "other";

@@ -47,7 +47,7 @@ partial struct Grid {
 partial struct GridOver /*Grid*/;
 partial struct GridOver2 /*GridOver*/;
 
-partial struct Nest_In /*dyn*/ {
+public partial struct Nest_In /*dyn*/ {
     public nint A, B;
 }
 

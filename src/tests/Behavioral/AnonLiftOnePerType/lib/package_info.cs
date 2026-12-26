@@ -30,6 +30,7 @@ using System.Runtime.CompilerServices;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("696e746572666163657b41282920696e743b2042282920696e747d", "With_R0")]
 [assembly: GoDynamicTypeLift("696e746572666163657b416e6f6e4c6966744f6e65506572547970652f6c69622e4f7074696f6e3b20416e6f6e4c6966744f6e65506572547970652f6c69622e4f746865727d", "With_R0")]
 [assembly: GoDynamicTypeLift("7374727563747b5820696e743b205920696e747d", "Pair_R0")]
 // </ExportedTypeAliases>

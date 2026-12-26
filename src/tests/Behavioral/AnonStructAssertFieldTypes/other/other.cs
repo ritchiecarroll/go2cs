@@ -2,7 +2,7 @@ namespace go.AnonStructAssertFieldTypes;
 
 partial class other_package {
 
-internal partial interface Heft_type_V /*dyn*/ {
+public partial interface Heft_type_V /*dyn*/ {
     nint Heft();
 }
 
@@ -31,7 +31,7 @@ public static bool Drop(any x) {
     return ok;
 }
 
-internal partial interface Signatures_type_V /*dyn*/ {
+public partial interface Signatures_type_V /*dyn*/ {
     [return: GoSigDims("func()([4])")] array<byte> Digest([GoArrayDims(2)] array<byte> _Δp0);
     void Notify(channel/*<-*/<nint> _Δp0);
 }
@@ -40,7 +40,7 @@ internal partial struct Signatures_type /*dyn*/ {
     public Signatures_type_V V;
 }
 
-internal partial interface Signatures_typeᴛ1_V /*dyn*/ {
+public partial interface Signatures_typeᴛ1_V /*dyn*/ {
     [return: GoSigDims("func()([4])")] array<byte> Digest([GoArrayDims(3)] array<byte> _Δp0);
     void Notify(channel/*<-*/<nint> _Δp0);
 }
@@ -49,7 +49,7 @@ internal partial struct Signatures_typeᴛ1 /*dyn*/ {
     public Signatures_typeᴛ1_V V;
 }
 
-internal partial interface Signatures_typeᴛ2_V /*dyn*/ {
+public partial interface Signatures_typeᴛ2_V /*dyn*/ {
     [return: GoSigDims("func()([5])")] array<byte> Digest([GoArrayDims(2)] array<byte> _Δp0);
     void Notify(channel/*<-*/<nint> _Δp0);
 }
@@ -58,7 +58,7 @@ internal partial struct Signatures_typeᴛ2 /*dyn*/ {
     public Signatures_typeᴛ2_V V;
 }
 
-internal partial interface Signatures_typeᴛ3_V /*dyn*/ {
+public partial interface Signatures_typeᴛ3_V /*dyn*/ {
     [return: GoSigDims("func()([4])")] array<byte> Digest([GoArrayDims(2)] array<byte> _Δp0);
     void Notify(channel<nint> _Δp0);
 }

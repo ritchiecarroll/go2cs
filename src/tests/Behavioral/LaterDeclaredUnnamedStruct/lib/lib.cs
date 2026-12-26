@@ -18,7 +18,7 @@ internal static @string Name⁔(/*this*/ Item i) { return "lib item"; }
 internal static nint Size⁔(/*this*/ Item i) { return i.N; }
 
 
-partial struct Pairᴛ1 /*dyn*/ {
+public partial struct Pairᴛ1 /*dyn*/ {
     /*embed*/ public Namer Namer;
     /*embed*/ public Sizer Sizer;
 }

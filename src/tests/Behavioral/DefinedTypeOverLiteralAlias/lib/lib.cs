@@ -12,7 +12,7 @@ using io;
 
 partial class lib_package {
 
-partial interface IAᴛ1 /*dyn*/ {
+public partial interface IAᴛ1 /*dyn*/ {
     bool IsDir();
 }
 

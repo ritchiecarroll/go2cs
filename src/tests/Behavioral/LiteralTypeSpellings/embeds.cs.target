@@ -46,7 +46,7 @@ internal static void embedSpellings() {
     fmt.Println(ok);
 
     switch (c.type()) {
-    case slice<take_ms>: {
+    case {} ᴛ0 when ᴛ0._<slice<take_ms>>(out var _): {
         fmt.Println("embeds");
         break;
     }

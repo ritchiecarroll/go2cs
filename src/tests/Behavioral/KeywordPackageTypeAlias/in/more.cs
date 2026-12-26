@@ -18,7 +18,7 @@ internal static @string Kind⁔(/*this*/ E e) { return "e"; }
 
 partial struct Kind /*num:nint*/;
 
-partial interface Iᴛ1 /*dyn*/ {
+public partial interface Iᴛ1 /*dyn*/ {
     @string Kind();
 }
 

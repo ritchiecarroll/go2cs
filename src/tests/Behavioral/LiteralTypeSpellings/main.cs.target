@@ -29,16 +29,16 @@ internal partial struct kind_type /*dyn*/ {
 
 internal static @string kind(any v) {
     switch (v.type()) {
-    case slice<kind_type> vΔ1: {
+    case {} ΔvΔ1 when ΔvΔ1._<slice<kind_type>>(out var vΔ1): {
         return fmt.Sprint("slice ", len(vΔ1));
     }
-    case map<@string, kind_type> vΔ1: {
+    case {} ΔvΔ1 when ΔvΔ1._<map<@string, kind_type>>(out var vΔ1): {
         return fmt.Sprint("map ", vΔ1["k"].A);
     }
-    case ж<kind_type> vΔ1: {
+    case {} ΔvΔ1 when ΔvΔ1._<ж<kind_type>>(out var vΔ1): {
         return fmt.Sprint("pointer ", (~vΔ1).A);
     }
-    case slice<take_ms> vΔ1: {
+    case {} ΔvΔ1 when ΔvΔ1._<slice<take_ms>>(out var vΔ1): {
         return "interfaces";
     }}
     return "other";

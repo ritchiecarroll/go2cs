@@ -31,8 +31,15 @@ using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("696e746572666163657b446967657374285b325d6279746529205b345d627974653b204e6f74696679286368616e3c2d20696e74297d", "Signatures_type_V")]
+[assembly: GoDynamicTypeLift("696e746572666163657b446967657374285b325d75696e743829205b345d75696e74383b204e6f74696679286368616e3c2d20696e74297d", "Signatures_type_V")]
 [assembly: GoDynamicTypeLift("696e746572666163657b48656674282920696e747d", "Interface_v")]
 [assembly: GoDynamicTypeLift("696e746572666163657b64726f7028297d", "UnexportedMethod_type_V")]
+[assembly: GoDynamicTypeLift("7374727563747b5620696e746572666163657b446967657374285b325d6279746529205b345d627974653b204e6f74696679286368616e3c2d20696e74297d7d", "Signatures_type")]
+[assembly: GoDynamicTypeLift("7374727563747b5620696e746572666163657b446967657374285b325d75696e743829205b345d75696e74383b204e6f74696679286368616e3c2d20696e74297d7d", "Signatures_type")]
+[assembly: GoDynamicTypeLift("7374727563747b5620696e746572666163657b48656674282920696e747d7d", "Interface_type")]
+[assembly: GoDynamicTypeLift("7374727563747b56616c20696e743b204e657874202a7374727563747b56616c20696e747d7d", "NilPointer_type")]
+[assembly: GoDynamicTypeLift("7374727563747b56616c20696e747d", "NilPointer_type_Next")]
+[assembly: GoDynamicTypeLift("7374727563747b5820696e743b205920696e747d", "Exported_type")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -72,20 +79,20 @@ public static partial class lib_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial interface Signatures_type_V {}
     internal partial interface UnexportedMethod_type_V {}
     internal partial struct Drop_type {}
-    internal partial struct Exported_type {}
-    internal partial struct Interface_type {}
     internal partial struct IsUnexported_type {}
     internal partial struct NilPointerUnexported_type {}
     internal partial struct NilPointerUnexported_type_Next {}
-    internal partial struct NilPointer_type {}
-    internal partial struct NilPointer_type_Next {}
-    internal partial struct Signatures_type {}
     internal partial struct UnexportedMethod_type {}
     internal partial struct Unexported_type {}
     public partial interface Interface_v {}
+    public partial interface Signatures_type_V {}
+    public partial struct Exported_type {}
+    public partial struct Interface_type {}
+    public partial struct NilPointer_type {}
+    public partial struct NilPointer_type_Next {}
+    public partial struct Signatures_type {}
     public partial struct Stone {}
     // </TypeAccessibility>
 

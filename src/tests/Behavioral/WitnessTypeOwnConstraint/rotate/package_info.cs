@@ -31,6 +31,7 @@ using System.Runtime.CompilerServices;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("696e746572666163657b48616e646c6528737472696e6729206572726f723b204f757470757428696e74297d", "Rotating_H")]
 [assembly: GoDynamicTypeLift("696e746572666163657b5769746e657373547970654f776e436f6e73747261696e742f6170692e48616e646c65723b205769746e657373547970654f776e436f6e73747261696e742f6170692e4f75747075747465727d", "Rotating_H")]
 [assembly: GoInlineConstraintLift("NewRotating", 0, "NewRotating_H")]
 [assembly: GoInlineConstraintLift("Rotating", 0, "Rotating_H")]

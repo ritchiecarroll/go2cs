@@ -61,7 +61,7 @@ internal static @string askSwitch(any a) {
     case {} ᴛ0 when ᴛ0._<askSwitch_type>(out var _): {
         return "val";
     }
-    case ж<askSwitch_type>: {
+    case {} ᴛ0 when ᴛ0._<ж<askSwitch_type>>(out var _): {
         return "ptr";
     }}
 

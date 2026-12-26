@@ -9,7 +9,7 @@ public partial struct t__WIDL_name_00000003ᴛ1 /*dyn*/ {
     public int32 FhInproc;
 }
 
-partial struct TuserHPALETTEᴛ1 /*dyn*/ {
+public partial struct TuserHPALETTEᴛ1 /*dyn*/ {
     public int32 FfContext;
     public t__WIDL_name_00000003 Fu;
 }

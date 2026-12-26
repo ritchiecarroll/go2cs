@@ -7,7 +7,7 @@ partial class stdio_package {
 
 public static UntypedInt X_IOB_ENTRIES => 3;
 
-partial struct X_iobufᴛ1 /*dyn*/ {
+public partial struct X_iobufᴛ1 /*dyn*/ {
     public uintptr F_ptr;
     public int32 F_cnt;
     public array<byte> F__ccgo_pad1 = new(4);

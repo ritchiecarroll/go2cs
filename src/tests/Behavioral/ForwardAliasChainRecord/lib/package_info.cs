@@ -30,6 +30,7 @@ using System.Runtime.CompilerServices;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("696e746572666163657b566973697428696e7433322920696e7433327d", "Tvisitorᴛ1")]
 [assembly: GoDynamicTypeLift("696e746572666163657b5669736974286e20696e7433322920696e7433327d", "Tvisitorᴛ1")]
 [assembly: GoDynamicTypeLift("7374727563747b4670567461622075696e747074723b20466e52656620696e7433327d", "Tsqlite3_vtab_cursorᴛ1")]
 [assembly: GoTypeAlias("Cursor", "go.ForwardAliasChainRecord.lib_package.Tsqlite3_vtab_cursorᴛ1")]

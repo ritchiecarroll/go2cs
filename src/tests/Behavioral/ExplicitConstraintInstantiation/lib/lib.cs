@@ -20,7 +20,7 @@ public static partial @string One<T>(T x)
     where T : Namer
 { return "one:"u8 + x.Name(); }
 
-internal partial struct helper_v /*dyn*/ {
+public partial struct helper_v /*dyn*/ {
     public nint Q;
 }
 
@@ -29,11 +29,7 @@ internal static nint helper() {
     return v.Q;
 }
 
-public partial struct Shared_R0 /*dyn*/ {
-    public nint Q;
-}
-
-public static Shared_R0 Shared() { return new Shared_R0(helper() + 1); }
+public static helper_v Shared() { return new helper_v(helper() + 1); }
 
 public partial struct hidden {
     public nint H;

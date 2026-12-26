@@ -8,15 +8,15 @@ namespace go.WitnessFuncMapTypes;
 
 partial class geom_package {
 
-partial struct Pointᴛ1 /*dyn*/ {
+public partial struct Pointᴛ1 /*dyn*/ {
     public nint X, Y;
 }
 
-partial interface Shapeᴛ1 /*dyn*/ {
+public partial interface Shapeᴛ1 /*dyn*/ {
     nint Area();
 }
 
-partial struct Pathᴛ1 /*dyn*/ {
+public partial struct Pathᴛ1 /*dyn*/ {
     public nint Step;
 }
 

@@ -27,6 +27,7 @@ using static go.ForeignAnonInterfaceAliasAlias.inner_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("696e746572666163657b4d657373616765282920737472696e673b2053657428737472696e672920737472696e677d", "Pairᴛ1")]
 [assembly: GoDynamicTypeLift("696e746572666163657b4d657373616765282920737472696e677d", "Messagerᴛ1")]
 [assembly: GoDynamicTypeLift("696e746572666163657b536574287320737472696e672920286f6c6420737472696e67293b20466f726569676e416e6f6e496e74657266616365416c696173416c6961732f696e6e65722e4d657373616765727d", "Pairᴛ1")]
 [assembly: GoTypeAlias("Messager", "go.ForeignAnonInterfaceAliasAlias.inner_package.Messagerᴛ1")]

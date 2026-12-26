@@ -27,6 +27,7 @@ using static go.TypeSwitchInterfaceAliasCase.lib_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("696e746572666163657b4572726f72282920737472696e673b2054656d706f72617279282920626f6f6c7d", "Temporaryᴛ1")]
 [assembly: GoDynamicTypeLift("696e746572666163657b4d657373616765282920737472696e677d", "Messagerᴛ1")]
 [assembly: GoDynamicTypeLift("696e746572666163657b54656d706f72617279282920626f6f6c3b206572726f727d", "Temporaryᴛ1")]
 [assembly: GoTypeAlias("Messager", "go.TypeSwitchInterfaceAliasCase.lib_package.Messagerᴛ1")]

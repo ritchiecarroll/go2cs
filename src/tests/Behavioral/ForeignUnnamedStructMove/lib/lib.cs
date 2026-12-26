@@ -4,7 +4,7 @@ using fmt = fmt_package;
 
 partial class lib_package {
 
-partial struct Span_Start /*dyn*/ {
+public partial struct Span_Start /*dyn*/ {
     public nint Line, Column;
 }
 
@@ -29,7 +29,7 @@ public static ref Span_Start Last => ref ((StaticBox<Span_Start>)ᏑLast).ValueS
 
 public static Span_Start Origin() { return new Span_Start(7, 8); }
 
-partial struct Row_Data /*dyn*/ {
+public partial struct Row_Data /*dyn*/ {
     public array<nint> Cells = new(2);
     public slice<@string> Tags;
 }

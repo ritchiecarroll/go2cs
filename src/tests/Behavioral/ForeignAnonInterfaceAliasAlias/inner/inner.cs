@@ -6,11 +6,11 @@ namespace go.ForeignAnonInterfaceAliasAlias;
 
 partial class inner_package {
 
-partial interface Messagerᴛ1 /*dyn*/ {
+public partial interface Messagerᴛ1 /*dyn*/ {
     @string Message();
 }
 
-partial interface Pairᴛ1 /*dyn*/ :
+public partial interface Pairᴛ1 /*dyn*/ :
     Messager
 {
     @string /*old*/ Set(@string s);

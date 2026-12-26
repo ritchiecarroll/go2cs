@@ -5,11 +5,11 @@ namespace go.TypeSwitchInterfaceAliasCase;
 
 partial class lib_package {
 
-partial interface Messagerᴛ1 /*dyn*/ {
+public partial interface Messagerᴛ1 /*dyn*/ {
     @string Message();
 }
 
-partial interface Temporaryᴛ1 /*dyn*/ :
+public partial interface Temporaryᴛ1 /*dyn*/ :
     error
 {
     bool Temporary();

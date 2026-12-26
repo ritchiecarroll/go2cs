@@ -30,7 +30,11 @@ using static go.AnonStructAssertFieldTypes.other_package;
 [assembly: GoDynamicTypeLift("696e746572666163657b446967657374285b325d6279746529205b345d627974653b204e6f74696679286368616e20696e74297d", "Signatures_typeᴛ3_V")]
 [assembly: GoDynamicTypeLift("696e746572666163657b446967657374285b325d6279746529205b345d627974653b204e6f74696679286368616e3c2d20696e74297d", "Signatures_type_V")]
 [assembly: GoDynamicTypeLift("696e746572666163657b446967657374285b325d6279746529205b355d627974653b204e6f74696679286368616e3c2d20696e74297d", "Signatures_typeᴛ2_V")]
+[assembly: GoDynamicTypeLift("696e746572666163657b446967657374285b325d75696e743829205b345d75696e74383b204e6f74696679286368616e20696e74297d", "Signatures_typeᴛ3_V")]
+[assembly: GoDynamicTypeLift("696e746572666163657b446967657374285b325d75696e743829205b345d75696e74383b204e6f74696679286368616e3c2d20696e74297d", "Signatures_type_V")]
+[assembly: GoDynamicTypeLift("696e746572666163657b446967657374285b325d75696e743829205b355d75696e74383b204e6f74696679286368616e3c2d20696e74297d", "Signatures_typeᴛ2_V")]
 [assembly: GoDynamicTypeLift("696e746572666163657b446967657374285b335d6279746529205b345d627974653b204e6f74696679286368616e3c2d20696e74297d", "Signatures_typeᴛ1_V")]
+[assembly: GoDynamicTypeLift("696e746572666163657b446967657374285b335d75696e743829205b345d75696e74383b204e6f74696679286368616e3c2d20696e74297d", "Signatures_typeᴛ1_V")]
 [assembly: GoDynamicTypeLift("696e746572666163657b48656674282920696e747d", "Heft_type_V")]
 [assembly: GoDynamicTypeLift("696e746572666163657b64726f7028297d", "Drop_type_V")]
 // </ExportedTypeAliases>
@@ -71,17 +75,17 @@ public static partial class other_package
 
     // <TypeAccessibility>
     internal partial interface Drop_type_V {}
-    internal partial interface Heft_type_V {}
-    internal partial interface Signatures_type_V {}
-    internal partial interface Signatures_typeᴛ1_V {}
-    internal partial interface Signatures_typeᴛ2_V {}
-    internal partial interface Signatures_typeᴛ3_V {}
     internal partial struct Drop_type {}
     internal partial struct Heft_type {}
     internal partial struct Signatures_type {}
     internal partial struct Signatures_typeᴛ1 {}
     internal partial struct Signatures_typeᴛ2 {}
     internal partial struct Signatures_typeᴛ3 {}
+    public partial interface Heft_type_V {}
+    public partial interface Signatures_type_V {}
+    public partial interface Signatures_typeᴛ1_V {}
+    public partial interface Signatures_typeᴛ2_V {}
+    public partial interface Signatures_typeᴛ3_V {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

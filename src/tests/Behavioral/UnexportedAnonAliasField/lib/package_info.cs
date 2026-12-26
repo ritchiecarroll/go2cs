@@ -28,6 +28,7 @@ using static go.UnexportedAnonAliasField.lib_package;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("7374727563747b4666436f6e7465787420696e7433323b20467520556e6578706f72746564416e6f6e416c6961734669656c642f6c69622e745f5f5749444c5f6e616d655f30303030303030337d", "TuserHPALETTEᴛ1")]
+[assembly: GoDynamicTypeLift("7374727563747b4666436f6e7465787420696e7433323b204675207374727563747b4668496e70726f6320696e7433327d7d", "TuserHPALETTEᴛ1")]
 [assembly: GoDynamicTypeLift("7374727563747b4668496e70726f6320696e7433327d", "t__WIDL_name_00000003ᴛ1")]
 [assembly: GoTypeAlias("TuserHPALETTE", "go.UnexportedAnonAliasField.lib_package.TuserHPALETTEᴛ1")]
 // </ExportedTypeAliases>

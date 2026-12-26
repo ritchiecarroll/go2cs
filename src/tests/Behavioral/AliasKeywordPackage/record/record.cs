@@ -7,7 +7,7 @@ partial class record_package {
 
 partial struct Entry /*num:nint*/;
 
-partial struct Pageᴛ1 /*dyn*/ {
+public partial struct Pageᴛ1 /*dyn*/ {
     public Entry First;
 }
 

@@ -82,13 +82,13 @@ internal partial struct b3_typeᴛ2 /*dyn*/ {
 
 internal static @string b3(any a) {
     switch (a.type()) {
-    case ж<b3_type>: {
+    case {} ᴛ0 when ᴛ0._<ж<b3_type>>(out var _): {
         return "z";
     }
-    case ж<b3_typeᴛ1>: {
+    case {} ᴛ0 when ᴛ0._<ж<b3_typeᴛ1>>(out var _): {
         return "zs";
     }
-    case ж<b3_typeᴛ2>: {
+    case {} ᴛ0 when ᴛ0._<ж<b3_typeᴛ2>>(out var _): {
         return "tag";
     }}
 
