@@ -148,20 +148,45 @@ func (v *Visitor) tupleResultsComeFirst(targets, values []ast.Expr) bool {
 			continue
 		}
 
-		if isIface, isEmpty := isInterface(declared); isIface {
-			if !isEmpty && v.tupleElementNeedsInterfaceConversion(declared, actual) {
+		if isIface, isEmpty := isInterface(declared); isIface && !isEmpty {
+			if v.tupleElementNeedsInterfaceConversion(declared, actual) {
 				return true
 			}
 
 			continue
 		}
 
-		if _, isFunc := v.funcConversion(target, declared, nil, actual); isFunc || v.convertedTupleElement(declared, actual, "x") != "" {
+		if v.tupleElementConverts(target, declared, actual) {
 			return true
 		}
 	}
 
 	return false
+}
+
+// tupleElementConverts reports whether one result of a multi-value expression, of type actual, converts where it is
+// stored into target, of type declared: into a func of another type, between a type parameter and its core type, into a
+// channel that gains a direction, or into the empty interface, where a nil pointer or func keeps its type (`x, err =
+// f()` with an x of type any and an f that returns a nil *T: Go's x is not nil). C# tuple deconstruction does none.
+func (v *Visitor) tupleElementConverts(target ast.Expr, declared, actual types.Type) bool {
+	if _, isFunc := v.funcConversion(target, declared, nil, actual); isFunc {
+		return true
+	}
+
+	return v.convertedTupleElement(declared, actual, "x") != "" || isEmptyInterfaceTarget(declared) && v.spreadResultForParam(declared, actual, "x") != "x"
+}
+
+// convertTupleElement renders the conversion that tupleElementConverts reports, of the result that name holds.
+func (v *Visitor) convertTupleElement(target ast.Expr, declared, actual types.Type, name string) string {
+	if targetName, isFunc := v.funcConversion(target, declared, nil, actual); isFunc {
+		return v.nilSafeDelegateCopy(targetName, name)
+	}
+
+	if converted := v.convertedTupleElement(declared, actual, name); converted != "" {
+		return converted
+	}
+
+	return v.spreadResultForParam(declared, actual, name)
 }
 
 func (v *Visitor) cloneValueCopy(lhs ast.Expr, rhs ast.Expr, rhsExpr string) string {
@@ -2039,29 +2064,18 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 			if tupleTemp == "" && lhsLen > 1 && rhsLen == 1 && tupleInPlaceOK {
 				if tuple, ok := v.info.TypeOf(assignStmt.Rhs[0]).(*types.Tuple); ok && i < tuple.Len() {
 					if lhsType := v.info.TypeOf(lhs); lhsType != nil {
-						targetName, isFunc := v.funcConversion(lhs, lhsType, nil, tuple.At(i).Type())
-
-						// A type parameter and its core type, and a channel that takes a direction, go the same way (convertedTupleElement).
-						converts := isFunc || v.convertedTupleElement(lhsType, tuple.At(i).Type(), "x") != ""
+						// A type parameter and its core type, a channel that takes a direction and a nil pointer into `any` go
+						// the same way (tupleElementConverts).
+						converts := v.tupleElementConverts(lhs, lhsType, tuple.At(i).Type())
 
 						if converts && !tupleOfVariables {
 							tupleElementConversions[i] = func(element string) string {
-								if isFunc {
-									return v.nilSafeDelegateCopy(targetName, element)
-								}
-
-								return v.convertedTupleElement(lhsType, tuple.At(i).Type(), element)
+								return v.convertTupleElement(lhs, lhsType, tuple.At(i).Type(), element)
 							}
 						} else if converts {
 							tupleTemp = v.getTempVarName(valueAssignTempRoot(lhs))
 
-							converted := v.convertedTupleElement(lhsType, tuple.At(i).Type(), tupleTemp)
-
-							if isFunc {
-								converted = v.nilSafeDelegateCopy(targetName, tupleTemp)
-							}
-
-							tupleInPlaceAssigns = append(tupleInPlaceAssigns, fmt.Sprintf("%s = %s", lhsExpr, converted))
+							tupleInPlaceAssigns = append(tupleInPlaceAssigns, fmt.Sprintf("%s = %s", lhsExpr, v.convertTupleElement(lhs, lhsType, tuple.At(i).Type(), tupleTemp)))
 
 							if tupleInForPost {
 								if v.hoistedDecls.Len() == 0 {

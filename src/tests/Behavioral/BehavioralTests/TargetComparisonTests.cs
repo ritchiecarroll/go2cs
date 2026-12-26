@@ -3013,6 +3013,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckNilFuncTypeSwitch() => CheckTarget("NilFuncTypeSwitch");
 
     [TestMethod]
+    public void CheckNilIntoAnyTuples() => CheckTarget("NilIntoAnyTuples");
+
+    [TestMethod]
     public void CheckNilMapKey() => CheckTarget("NilMapKey");
 
     [TestMethod]

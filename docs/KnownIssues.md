@@ -2247,59 +2247,6 @@ With the element first, `a[0], a = 10, d`, the result is Go's. Workaround: write
      `(var aᴛ1, a[0]) = (d.Clone(), 10); a.Assign(aᴛ1);`, the whole value's in-place store after the tuple. Each form
      here was run beside go1.26.12: ten forms, eight wrong, the element-first one and the two-statement one as Go. -->
 
-## <a id="a-func-result-stored-beside-the-index-it-uses-can-land-in-another-element"></a>A func result stored in one statement with the index it uses can land in another element {#a-func-result-stored-beside-the-index-it-uses-can-land-in-another-element}
-
-**Symptom.** One statement stores the results of a call in an element of a slice and in the element's own index, and the
-func value lands in the wrong element. With `type F func() int`, `f` a `[]F` and `fn` returning `(func() int, int)`,
-`f[i], i = fn()` stores the func in the element the new `i` names. Go uses the old `i`. Nothing reports it. The same happens
-to a map entry, `m[k], k = fn()`, and to a field through a pointer, `p.f, p = next(p)`, where the func lands in the next object.
-go2cs 1.26.11.1 is right here.
-
-It takes both of these:
-
-- **The two func types differ.** The call returns a plain `func() int` and the element is of a defined type such as `F`, or
-  the other way round. In a generic function, a value of a type parameter `S ~[]E` stored in an element of type `[]E`, or the
-  other way round, does the same (go2cs 1.26.11.1 does not build that).
-- **Another target of the statement changes the index or the pointer** that the element is found by. The usual
-  `s.ctx, s.cancel = context.WithCancel(ctx)` is right. A call inside the target, `f[next()], n = fn()`, stores in the right
-  element, but `next` runs after `fn`, where Go runs it first.
-
-**Cause.** C# converts no element of a tuple from one delegate type to another. go2cs therefore takes the func into a temporary
-and stores it, converted, after the rest of the statement, when `i` already has its new value.
-
-**Workaround.** Assign to variables first, and then store: `g, n := fn()`, then `f[i] = g` and `i = n`.
-<!-- 2026-12-26 (P5, J384): COORD's ruling 20261226T133344Z, an entry in this release and the cure after it. Run beside go run at
-     1.26.12 on linux/amd64, and by COORD on Windows: the slice, map and field forms differ, silently; the same three as Go
-     with 1.26.11.1. The arm is visitAssignStmt.go's "A tuple element a call delivers as one func type" (b76806abac), and
-     typeParamTupleElement beside it. The cure and its row TupleTargetOrder: claude/p5-day-tuple-target-order. -->
-
-## <a id="a-nil-pointer-from-a-call-with-several-results-can-become-a-nil-any"></a>A nil pointer from a call with several results can become a nil `any` {#a-nil-pointer-from-a-call-with-several-results-can-become-a-nil-any}
-
-**Symptom.** A call returns several results, one of them a nil pointer, and an assignment stores it in a variable of type `any`.
-Go keeps the pointer's type, so the `any` is not nil. In the converted program it is nil, and nothing reports it. With an `f`
-that returns a nil `*T` and an error:
-
-```go
-var x any
-var err error
-x, err = f()
-fmt.Println(x == nil) // Go: false; the converted program: true
-fmt.Printf("%T\n", x) // Go: *main.T; the converted program: <nil>
-```
-
-A nil func does the same. So do a field, an element or a map entry of type `any`, the two-value forms `x, ok = m[k]` and
-`x, ok = <-c`, and a loop that assigns an existing variable, `for _, x = range ps`. A pointer that is not nil is right. So are
-`x = one()`, `return f()`, `use(f())` and `var x, e any = f()`. go2cs 1.26.11.1 does the same, and is wrong for the last two as
-well.
-
-**Cause.** go2cs gives a nil pointer its type where the pointer becomes an `any`, and it does not do so for the results of a call
-that one assignment stores together.
-
-**Workaround.** Take the result in a variable of its own type, and then assign: `p, err := f()`, then `x = p`.
-<!-- 2026-12-26 (P5, J388; COORD's yes 20261226T173834Z). Run beside go run at 1.26.12 on linux/amd64, with the packages of the
-     release candidate and with 1.26.11.1: the forms named wrong, right and the workaround. The cure and its row NilIntoAnyTuples:
-     claude/p5-jan-tuple-call-order. -->
-
 ## <a id="two-goroutines-writing-one-map-are-not-always-caught"></a>Two goroutines writing one map are not always caught {#two-goroutines-writing-one-map-are-not-always-caught}
 
 **Symptom.** A program writes one map from two goroutines without a lock. Go usually stops it with `fatal error:
@@ -8432,6 +8379,66 @@ of its left side first.
 **Fixed in the release after 1.26.12.1**: where the call can change something the left side reads, its results go into
 variables first.
 
-**Workaround.** Take the results into variables yourself: `a, b := f()`, then `p.a, p.b = a, b`.
+**Workaround on 1.26.12.1 or earlier.** Take the results into variables yourself: `a, b := f()`, then `p.a, p.b = a, b`.
 <!-- 2026-12-26 (P5, claude/p5-jan-tuple-call-order): moved here from the list of "In a few statement forms, a variable read
      beside a call can see its value from before the call". Guard: behavioral row TupleTargetOrder, calls.go. -->
+
+## <a id="a-func-result-stored-beside-the-index-it-uses-can-land-in-another-element"></a>With go2cs 1.26.12.1, a func result stored in one statement with the index it uses can land in another element {#a-func-result-stored-beside-the-index-it-uses-can-land-in-another-element}
+
+**Symptom.** One statement stores the results of a call in an element of a slice and in the element's own index, and the
+func value lands in the wrong element. With `type F func() int`, `f` a `[]F` and `fn` returning `(func() int, int)`,
+`f[i], i = fn()` stores the func in the element the new `i` names. Go uses the old `i`. Nothing reports it. The same happens
+to a map entry, `m[k], k = fn()`, and to a field through a pointer, `p.f, p = next(p)`, where the func lands in the next object.
+go2cs 1.26.11.1 is right here.
+
+It takes both of these:
+
+- **The two func types differ.** The call returns a plain `func() int` and the element is of a defined type such as `F`, or
+  the other way round. In a generic function, a value of a type parameter `S ~[]E` stored in an element of type `[]E`, or the
+  other way round, does the same (go2cs 1.26.11.1 does not build that).
+- **Another target of the statement changes the index or the pointer** that the element is found by. The usual
+  `s.ctx, s.cancel = context.WithCancel(ctx)` is right. A call inside the target, `f[next()], n = fn()`, stores in the right
+  element, but `next` runs after `fn`, where Go runs it first.
+
+**Cause.** C# converts no element of a tuple from one delegate type to another. go2cs therefore takes the func into a temporary
+and stores it, converted, after the rest of the statement, when `i` already has its new value.
+
+**Fixed in the release after 1.26.12.1.** A call inside a target runs before the call on the right side, as in Go.
+
+**Workaround on 1.26.12.1.** Assign to variables first, and then store: `g, n := fn()`, then `f[i] = g` and `i = n`.
+<!-- 2026-12-26 (P5, J384): COORD's ruling 20261226T133344Z, an entry in 1.26.12.1 and the cure after it. Run beside go run at
+     1.26.12 on linux/amd64, and by COORD on Windows: the slice, map and field forms differ, silently; the same three as Go
+     with 1.26.11.1. The arm is visitAssignStmt.go's "A tuple element a call delivers as one func type" (b76806abac), and
+     typeParamTupleElement beside it. The cure and its row TupleTargetOrder: claude/p5-day-tuple-target-order. -->
+
+## <a id="a-nil-pointer-from-a-call-with-several-results-can-become-a-nil-any"></a>With go2cs 1.26.12.1 or earlier, a nil pointer from a call with several results can become a nil `any` {#a-nil-pointer-from-a-call-with-several-results-can-become-a-nil-any}
+
+**Symptom.** A call returns several results, one of them a nil pointer, and an assignment stores it in a variable of type `any`.
+Go keeps the pointer's type, so the `any` is not nil. In the converted program it is nil, and nothing reports it. With an `f`
+that returns a nil `*T` and an error:
+
+```go
+var x any
+var err error
+x, err = f()
+fmt.Println(x == nil) // Go: false; the converted program: true
+fmt.Printf("%T\n", x) // Go: *main.T; the converted program: <nil>
+```
+
+A nil func does the same. So do a field, an element or a map entry of type `any`, the two-value forms `x, ok = m[k]` and
+`x, ok = <-c`, and a loop that assigns an existing variable, `for _, x = range ps`. A pointer that is not nil is right. So are
+`x = one()`, `return f()`, `use(f())` and `var x, e any = f()`. go2cs 1.26.11.1 does the same, and is wrong for the last two as
+well.
+
+A loop that assigns a pointer to an existing variable of another interface type, `for _, s = range ps` with `var s fmt.Stringer`,
+does not build (`CS0266`).
+
+**Cause.** go2cs gave a nil pointer its type where the pointer becomes an `any`, and did not do so for the results of a call that
+one assignment stores together.
+
+**Fixed in the release after 1.26.12.1.**
+
+**Workaround on 1.26.12.1 or earlier.** Take the result in a variable of its own type, and then assign: `p, err := f()`, then `x = p`.
+<!-- 2026-12-26 (P5, J388; COORD's yes 20261226T173834Z). Run beside go run at 1.26.12 on linux/amd64, with the packages of the
+     release candidate and with 1.26.11.1: the forms named wrong, right and the workaround. The cure and its row NilIntoAnyTuples:
+     claude/p5-jan-tuple-call-order. -->

@@ -3010,6 +3010,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckNilFuncTypeSwitch() => CheckTarget("NilFuncTypeSwitch");
 
     [TestMethod]
+    public void CheckNilIntoAnyTuples() => CheckTarget("NilIntoAnyTuples");
+
+    [TestMethod]
     public void CheckNilMapKey() => CheckTarget("NilMapKey");
 
     [TestMethod]
