@@ -747,6 +747,96 @@ showing Go values the way a Go developer expects. Its feasibility is tested firs
 a commitment yet.
 <!-- The plan: [IDE mode](PLAN-ide-mode.md) (internal record, unlinked 2026-10-26, OQ-1). -->
 
+## Known issues that take longer
+
+**In short.** These entries of [Known issues](KnownIssues.md) need a design, or a change in more than one place. Each has an
+issue on GitHub, where the work on it is followed. The order inside a group is not a plan, and none has a date.
+
+**Another result than Go, with no error**
+
+- [#64](https://github.com/ritchiecarroll/go2cs/issues/64): A portable build run on another platform keeps the build platform's constants (os.O\_CREATE is 512 on Linux) ([entry](KnownIssues.md#platforms-the-packages-do-not-ship))
+- [#65](https://github.com/ritchiecarroll/go2cs/issues/65): fmt.Println and %+v of a sync.Mutex, sync.Once, sync.WaitGroup, sync.Pool or sync.Map show other fields than Go ([entry](KnownIssues.md#printing-a-sync-type-shows-other-fields-than-go))
+- [#66](https://github.com/ritchiecarroll/go2cs/issues/66): A copy of a used sync.WaitGroup shares its count ([entry](KnownIssues.md#a-copy-of-a-used-waitgroup-shares-its-count))
+- [#67](https://github.com/ritchiecarroll/go2cs/issues/67): Writes through unsafe slice, string and interface headers are lost (reflect.SliceHeader, eface) ([entry](KnownIssues.md#an-interfaces-type-and-data-words-through-unsafe-have-four-limits))
+- [#68](https://github.com/ritchiecarroll/go2cs/issues/68): Writes through (\*unsafe.Pointer)(unsafe.Pointer(&p)) are lost or panic ([entry](KnownIssues.md#unsafe-pointer-slot-write))
+- [#69](https://github.com/ritchiecarroll/go2cs/issues/69): The address of another package's pointer or interface variable is a copy (&otherpkg.ErrX) ([entry](KnownIssues.md#writes-through-the-address-of-another-packages-pointer-or-interface-variable-are-lost))
+- [#70](https://github.com/ritchiecarroll/go2cs/issues/70): A uintptr of a Go variable: the pointer made from it is not equal to the original, and it is wrong after a garbage collection ([entry](KnownIssues.md#a-pointer-made-from-a-number-kept-in-a-variable-is-not-equal-to-the-variables-own-pointer))
+- [#71](https://github.com/ritchiecarroll/go2cs/issues/71): Pointers to an array and to its first element are unequal as unsafe.Pointer ([entry](KnownIssues.md#a-pointer-to-an-arrays-first-element-compares-unequal-to-the-arrays-pointer))
+- [#72](https://github.com/ritchiecarroll/go2cs/issues/72): Field addresses minus the struct's address are not the field offsets in a struct that holds a pointer ([entry](KnownIssues.md#the-distance-between-two-addresses-in-a-struct-that-holds-a-pointer-can-be-wrong))
+- [#73](https://github.com/ritchiecarroll/go2cs/issues/73): reflect loses the direction of a channel inside a slice, map or array type (\<-chan int reads as chan int) ([entry](KnownIssues.md#reflect-loses-the-direction-of-a-channel-inside-a-container))
+- [#74](https://github.com/ritchiecarroll/go2cs/issues/74): A slice of an array keeps the old values after a generic function stores into the array (slices.SortFunc, slices.Reverse) ([entry](KnownIssues.md#a-generic-function-that-stores-an-array-leaves-an-earlier-slice-of-it-on-the-old-values))
+- [#75](https://github.com/ritchiecarroll/go2cs/issues/75): Statement evaluation order: a variable read beside a call that changes it has its old value ([entry](KnownIssues.md#operand-order-limits))
+- [#76](https://github.com/ritchiecarroll/go2cs/issues/76): Variables have other values than in Go after an assignment that panicked and was recovered ([entry](KnownIssues.md#a-multiple-assignment-that-panics-can-leave-other-values-than-in-go))
+- [#77](https://github.com/ritchiecarroll/go2cs/issues/77): recover() stops a panic it should not, or returns nil when it should stop it ([entry](KnownIssues.md#a-recover-in-a-literal-passed-to-a-deferred-literal-can-stop-the-panic))
+- [#78](https://github.com/ritchiecarroll/go2cs/issues/78): runtime.Caller names the enclosing function inside a range-over-func loop with a defer ([entry](KnownIssues.md#inside-a-range-over-func-loop-kept-as-a-foreach-runtimecaller-names-the-enclosing-function))
+- [#79](https://github.com/ritchiecarroll/go2cs/issues/79): Anonymous structs of two packages are two types to reflect and type assertions ([entry](KnownIssues.md#the-same-anonymous-struct-written-in-two-functions-compares-unequal-in-an-interface))
+- [#80](https://github.com/ritchiecarroll/go2cs/issues/80): A generic function that takes a \[\]\*T as \[\]N does not see writes to the slice during the call ([entry](KnownIssues.md#a-generic-callee-can-miss-a-write-made-to-a-widened-slice-during-the-call))
+- [#81](https://github.com/ritchiecarroll/go2cs/issues/81): reflect2.TypeByName returns nil for every type ([entry](KnownIssues.md#go-toml-json-iterator-and-reflect2-stop-with-a-named-refusal))
+- [#82](https://github.com/ritchiecarroll/go2cs/issues/82): reflect.Value.UnsafeAddr is not equal to uintptr(unsafe.Pointer(&x)) ([entry](KnownIssues.md#reflect-unsafeaddr-is-another-number-than-the-uintptr-of-the-pointer))
+- [#83](https://github.com/ritchiecarroll/go2cs/issues/83): A type assertion misses a method that another package's struct also has from an embedded interface ([entry](KnownIssues.md#an-assertion-misses-a-method-beside-another-packages-struct-that-has-it-from-an-interface))
+- [#84](https://github.com/ritchiecarroll/go2cs/issues/84): a.(\*struct{ X int }) and a.(\[\]struct{ X int }) are false for a value that another package made ([entry](KnownIssues.md#an-unnamed-struct-behind-a-pointer-that-another-packages-function-makes-is-another-type))
+- [#85](https://github.com/ritchiecarroll/go2cs/issues/85): list(&x).(\[\]\*T) is false: a slice, map or pointer that a generic function builds of a pointer type argument ([entry](KnownIssues.md#a-slice-a-generic-function-builds-of-a-pointer-type-argument-is-not-found-by-a-type-assertion))
+- [#86](https://github.com/ritchiecarroll/go2cs/issues/86): A nil pointer dereference whose value is not used does not panic: \_ = \*p as an early nil check ([entry](KnownIssues.md#a-nil-pointer-dereference-whose-value-is-not-used-does-not-panic))
+- [#87](https://github.com/ritchiecarroll/go2cs/issues/87): An assertion misses a method that comes through another package's unexported embedded interface ([entry](KnownIssues.md#an-assertion-misses-a-method-through-another-packages-hidden-embedded-interface))
+- [#88](https://github.com/ritchiecarroll/go2cs/issues/88): A struct that embeds a pointer to an alias calls a deeper embed's method through an interface ([entry](KnownIssues.md#a-struct-that-embeds-a-pointer-to-an-alias-can-answer-with-a-deeper-embeds-method))
+- [#89](https://github.com/ritchiecarroll/go2cs/issues/89): Two embeds with the same method implement the interface when one is another package's func type ([entry](KnownIssues.md#two-embeds-with-one-method-implement-the-interface-if-one-is-another-packages-func-type))
+- [#90](https://github.com/ritchiecarroll/go2cs/issues/90): reflect.TypeOf(v) == reflect.TypeFor\[T\]() is false where one side does not know an array's length ([entry](KnownIssues.md#two-reflecttype-values-of-one-go-type-differ-where-one-does-not-know-an-arrays-length))
+- [#91](https://github.com/ritchiecarroll/go2cs/issues/91): case E: takes every type with the constraint's methods when E is given through a func's result ([entry](KnownIssues.md#a-type-switch-on-a-type-parameter-given-through-a-func-result-takes-another-type))
+
+**A panic, a hang or an exit where Go goes on**
+
+- [#99](https://github.com/ritchiecarroll/go2cs/issues/99): etcd's server stops at its start: unsafe.Slice: length 10737418240 exceeds the maximum slice length ([entry](KnownIssues.md#mapping-over-2-gb))
+- [#100](https://github.com/ritchiecarroll/go2cs/issues/100): x/sys/unix Getsockname, Accept and Recvfrom panic on Linux: "field RawSockaddr.Data is a Go array held inline" ([entry](KnownIssues.md#on-linux-reading-a-socket-address-through-golang-org-x-sys-panics))
+- [#101](https://github.com/ritchiecarroll/go2cs/issues/101): Pointer arithmetic from an array to the next field, or over a matrix, panics (unsafe.Add, unsafe.Slice) ([entry](KnownIssues.md#a-pointer-moved-from-an-array-to-the-field-beside-it-cannot-be-read-or-written))
+- [#102](https://github.com/ritchiecarroll/go2cs/issues/102): An array pointer over bytes or C memory cannot be read: "has no array\<T\> to dereference" ([entry](KnownIssues.md#a-pointer-to-an-array-over-the-bytes-of-another-value-is-refused))
+- [#103](https://github.com/ritchiecarroll/go2cs/issues/103): A \[\]\*A read as \[\]\*B, or a map as another map type, through unsafe.Pointer panics ([entry](KnownIssues.md#a-slice-of-pointers-or-a-map-read-as-one-of-another-type-is-refused))
+- [#104](https://github.com/ritchiecarroll/go2cs/issues/104): \[N\]T as a type argument loses its length: panics "has no length in C#" and "the length of \[?\]int is not known" ([entry](KnownIssues.md#the-zero-value-of-a-type-parameter-whose-type-argument-is-an-array))
+- [#105](https://github.com/ritchiecarroll/go2cs/issues/105): A package variable whose initializer starts a goroutine and waits for it hangs ([entry](KnownIssues.md#package-initialization-outside-the-standard-library))
+- [#106](https://github.com/ritchiecarroll/go2cs/issues/106): A few arm64 standard-library members throw when called ([entry](KnownIssues.md#on-linux-arm64-15-standard-library-members-throw-when-called))
+- [#107](https://github.com/ritchiecarroll/go2cs/issues/107): Windows: var p \*T filled by a system call cannot be read (AccessViolationException; wincred, go-keyring) ([entry](KnownIssues.md#a-pointer-variable-that-a-windows-call-fills-with-an-address-cannot-be-read))
+- [#108](https://github.com/ritchiecarroll/go2cs/issues/108): posix\_spawn seam: SysProcAttr.Setctty is not supported (creack/pty, etcd's expect), and Credential, Chroot, Pdeathsig ([entry](KnownIssues.md#a-command-started-on-a-terminal-of-its-own-is-refused))
+- [#109](https://github.com/ritchiecarroll/go2cs/issues/109): Windows: fsnotify v1.9 or older panics at its first event (slice header not committed) ([entry](KnownIssues.md#on-windows-fsnotify-v19-or-older-stops-at-its-first-event))
+- [#110](https://github.com/ritchiecarroll/go2cs/issues/110): errors.As panics on a variable that starts as a copy of a type parameter's value ([entry](KnownIssues.md#errors-as-panics-on-a-copy-of-a-type-parameters-value))
+
+**The conversion refuses it, or the C# does not build**
+
+- [#139](https://github.com/ritchiecarroll/go2cs/issues/139): CS0411 / CS1929 / CS1061: o.Get() on another package's struct that embeds a generic struct (type Outer struct{ Gen\[string\] }) ([entry](KnownIssues.md#another-packages-struct-that-embeds-a-generic-struct-does-not-give-all-its-methods))
+- [#140](https://github.com/ritchiecarroll/go2cs/issues/140): NETSDK1004 or MSB4018 on Linux and macOS: a C# project that references a local go2cs conversion ([entry](KnownIssues.md#a-c-project-that-references-a-local-conversion-can-build-the-standard-library-twice))
+- [#141](https://github.com/ritchiecarroll/go2cs/issues/141): GO2CS2025: a constraint with a func type beside a method or another type is refused ([entry](KnownIssues.md#func-type-parameter-refused))
+- [#142](https://github.com/ritchiecarroll/go2cs/issues/142): GO2CS2013: pointer-method constraints (\[T any, PT interface{ \*T; M() }\]) are refused in a few uses (antlr4-go, atlas) ([entry](KnownIssues.md#three-uses-of-the-pointer-method-constraint-idiom-are-refused))
+- [#143](https://github.com/ritchiecarroll/go2cs/issues/143): CS0315 / CS0311 / CS0535: time.Duration and other packages' value types as type arguments under a method constraint ([entry](KnownIssues.md#a-few-calls-that-give-another-packages-generic-a-value-type-do-not-build))
+- [#144](https://github.com/ritchiecarroll/go2cs/issues/144): CS0695 / CS0246: a generic struct under a generic constraint whose methods do not use its type parameter ([entry](KnownIssues.md#a-generic-struct-used-for-a-constraint-whose-methods-leave-out-its-type-parameter-may-not-build))
+- [#145](https://github.com/ritchiecarroll/go2cs/issues/145): CS1003 / CS0030: T{X: 5}, and conversions of a type parameter over a struct to an unnamed struct or one with an array ([entry](KnownIssues.md#a-struct-literal-or-conversion-of-a-type-parameter-does-not-build))
+- [#146](https://github.com/ritchiecarroll/go2cs/issues/146): Anonymous structs and local types in generic functions do not build (CS0246, CS0234, CS0029) ([entry](KnownIssues.md#a-few-generic-shapes-declared-inside-a-function-do-not-build))
+- [#147](https://github.com/ritchiecarroll/go2cs/issues/147): CS0246 / CS0266: returning a value as a generic interface from a generic function ([entry](KnownIssues.md#a-few-values-returned-as-a-generic-interface-in-a-generic-function-do-not-build))
+- [#148](https://github.com/ritchiecarroll/go2cs/issues/148): Methods promoted through another package's unexported embed do not build or are refused (GO2CS2016, GO2CS2026, GO2CS0003, CS1061) ([entry](KnownIssues.md#another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused))
+- [#149](https://github.com/ritchiecarroll/go2cs/issues/149): GO2CS2021: a struct that reaches itself through a generic type is refused ([entry](KnownIssues.md#struct-load-cycle-refused))
+- [#150](https://github.com/ritchiecarroll/go2cs/issues/150): GO2CS2022: a generic named pointer type (type G\[T any\] \*T) is refused ([entry](KnownIssues.md#generic-named-pointer-refused))
+- [#151](https://github.com/ritchiecarroll/go2cs/issues/151): GO2CS2024: a generic type defined over a named interface is refused, and reflect names the interface ([entry](KnownIssues.md#generic-defined-interface-refused))
+- [#152](https://github.com/ritchiecarroll/go2cs/issues/152): CS0121 / CS0019 / CS0314: constraints that mix a method with cmp.Ordered, \*T or comparable ([entry](KnownIssues.md#constraints-that-mix-methods-with-types-can-fail-to-build))
+- [#153](https://github.com/ritchiecarroll/go2cs/issues/153): CS1503 / CS0030: \[4\]byte(t) and T(a) for a type parameter T ~\[4\]byte ([entry](KnownIssues.md#a-conversion-between-a-type-parameter-and-its-array-type-does-not-build))
+- [#154](https://github.com/ritchiecarroll/go2cs/issues/154): CS0527: a constraint that is an array type with no tilde, interface{ \[4\]byte } ([entry](KnownIssues.md#a-constraint-that-is-an-array-type-with-no-tilde-does-not-build))
+- [#155](https://github.com/ritchiecarroll/go2cs/issues/155): Modules that do not convert or build yet: the MCP go-sdk, goccy/go-json, golang-set v2, bun ([entry](KnownIssues.md#some-widely-used-modules-do-not-convert-yet))
+- [#156](https://github.com/ritchiecarroll/go2cs/issues/156): Three shapes of sigs.k8s.io/controller-runtime do not build (CS0103, CS1929, CS0234) ([entry](KnownIssues.md#three-shapes-that-controller-runtime-uses-do-not-build))
+- [#157](https://github.com/ritchiecarroll/go2cs/issues/157): CS1503 'method group': Wrap(Create) for func Wrap\[B Backend\](f func(n string) B), with a pointer (restic) ([entry](KnownIssues.md#a-generic-function-given-a-func-that-returns-its-type-parameter-may-not-build-at-a-pointer))
+- [#158](https://github.com/ritchiecarroll/go2cs/issues/158): CS0029 or CS1056 '«': another package's interface method that writes an unnamed struct out ([entry](KnownIssues.md#an-interface-method-that-writes-an-unnamed-struct-out-does-not-build-in-every-package))
+
+**Native AOT**
+
+- [#160](https://github.com/ritchiecarroll/go2cs/issues/160): Native AOT: x.(lib.Sealed) panics for a pointer to a generic struct (an interface with an unexported method) ([entry](KnownIssues.md#under-native-aot-an-assertion-to-another-packages-sealed-interface-can-panic-for-a-pointer-to-a-generic-struct))
+- [#161](https://github.com/ritchiecarroll/go2cs/issues/161): Native AOT on Windows: "compileCallback: no native code for callback type" at the start (syscall.NewCallback in an init, modernc.org/sqlite) ([entry](KnownIssues.md#package-initialization-outside-the-standard-library))
+- [#162](https://github.com/ritchiecarroll/go2cs/issues/162): Native AOT: json.Unmarshal in a generic function, reflect.New and json-iterator panic for a map\[string\]\[\]T of your own type ([entry](KnownIssues.md#under-native-aot-a-generic-decode-reflectnew-and-json-iterator-can-panic-for-a-slice-of-your-own-type))
+- [#163](https://github.com/ritchiecarroll/go2cs/issues/163): Native AOT: reflect.New, MakeSlice, MakeChan, MakeMap and MakeFunc panic for types built at run time ([entry](KnownIssues.md#under-native-aot-reflect-new-makechan-and-makemap-can-exit-for-a-type-built-at-run-time))
+- [#164](https://github.com/ritchiecarroll/go2cs/issues/164): Native AOT publish is slow and the executable is large ([entry](KnownIssues.md#a-native-aot-publish-of-a-program-that-references-the-packages-is-slow-and-large))
+
+**Goroutines and threads**
+
+- [#165](https://github.com/ritchiecarroll/go2cs/issues/165): Thousands of goroutines end the program: "Failed to create RW mapping for RX memory", or OutOfMemoryException on macOS ([entry](KnownIssues.md#on-linux-a-program-with-more-than-about-16000-goroutines-alive-ends))
+
+**Performance**
+
+- [#168](https://github.com/ritchiecarroll/go2cs/issues/168): The first TLS handshake in a process is slow ([entry](KnownIssues.md#the-first-tls-handshake-in-a-process-is-slow))
+
 ## Open converter items
 
 **In short.** Known, smaller gaps in the converter, none of them scheduled. The validated standard
