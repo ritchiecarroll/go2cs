@@ -1,6 +1,6 @@
 # DATA — performance at go.\* 1.26.12.1 against 1.26.11.1, and the three proof repositories
 
-> **State: EXECUTED 2026-12-26, the Native AOT column still to come.** Point-in-time measurements for one release, by the protocol of
+> **State: EXECUTED 2026-12-26, the Native AOT images of 1.26.11.1 still to come.** Point-in-time measurements for one release, by the protocol of
 > [`../PLAN-perf-rebaseline.md`](../PLAN-perf-rebaseline.md). `docs/Performance.md` is written from sections 2 to 4, and the
 > three proof repositories' `PERFORMANCE.md` from section 5. Sections are appended and superseded, never overwritten.
 >
@@ -32,6 +32,7 @@
 | 1 | 14:19 to 15:05 | the suite, both legs, JIT and ReadyToRun | on mains (Windows event log: no change of source since 12-23); its own process census failed, so "no other build" is the operator's word | Fib −2.06% [−5.74, +1.32]; Sieve 52.4, 72.2, 72.2 ms | at most 0.91% |
 | 2 | 15:27 to 16:16 | doubtful rows, TLS cause, proof repositories | mains, 0 build processes, at both ends | Fib −1.64% [−5.96, +1.01]; Sieve −1.02% [−5.01, +1.38] | at most 0.64% |
 | extra | 16:16 to 16:21 | Channel with 41 runs, TLS with the old order | 0 build processes at the end | Fib 113.6, 115.1 ms; Sieve 50.7, 51.2 ms | not run |
+| 3 | 16:48 to 16:55 | the Native AOT column; String and IfaceShellChurn again | mains, 0 build processes, at both ends | Fib −0.44% [−3.93, +2.53]; Sieve +19.46% [+15.83, +24.39] | at most 1.08% |
 
 **The Sieve control moved in window 1**, 52 to 72 ms between its start and its middle, and stayed there. It is a Go binary
 that allocates 10 MB arrays; Fib did not move. The two legs alternate run by run, so a shift reaches both alike; an absolute
@@ -64,9 +65,68 @@ Iface and RefLower. Milliseconds; Startup is wall time. The runner's tables with
 | RefLower | 240.5 | 499.9 | 526.4 | 239.7 | 503.0 | 526.8 | −0.6% | −0.1% |
 | TlsHandshake | 189.4 | 1,636.0 | 1,673.1 | 126.2 | 1,098.5 | 1,095.1 | +48.9% | +52.8% |
 
-## 3. The Native AOT column
+## 3. Window 3: the Native AOT column
 
-Not timed yet. The images are built on a second machine from the sources of window 1.
+The images were compiled on a second machine (Windows, SDK 10.0.400, ILC 10.0.11) from the converted sources of window 1,
+one program at a time, by `dotnet publish -c Release -r win-x64 -p:PublishAot=true`: the template's defaults, so method body
+folding is off. Each file's SHA-256 was checked on the laptop before anything was timed (`aot-manifest.tsv`). Go is window
+1's own binaries, timed again in this window. Milliseconds, median.
+
+| Benchmark | Go | Native AOT | ratio | min..max | runs | image, bytes | publish, s |
+|:--|--:|--:|--:|--:|--:|--:|--:|
+| Startup | 24.0 | 203.8 | 8.48× | 198.0..217.0 | 11 | 186,764,288 | 355 |
+| Fib | 115.4 | 179.4 | 1.55× | 174.6..571.3 | 5 | 186,764,800 | 391 |
+| Sieve | 51.3 | 130.0 | 2.53× | 129.9..131.1 | 5 | 186,765,312 | 334 |
+| MatMul | 119.5 | 211.8 | 1.77× | 208.9..214.1 | 5 | 186,766,336 | 326 |
+| String | 103.2 | 1,055.6 | 10.23× | 1,054.7..1,069.8 | 5 | 186,766,336 | 352 |
+| StringView | 9.9 | 19.4 | 1.96× | 19.1..20.0 | 5 | 186,765,312 | 332 |
+| StringMatch | 170.6 | 1,296.9 | 7.60× | 1,281.4..1,310.9 | 5 | 188,882,432 | 337 |
+| Map | 659.8 | 282.3 | 0.43× | 280.0..294.0 | 5 | 186,764,800 | 308 |
+| Sort | 135.7 | 279.1 | 2.06× | 274.5..313.3 | 11 | 187,867,648 | 333 |
+| Channel | 42.2 | 115.4 | 2.73× | 106.3..122.0 | 11 | 186,766,336 | 332 |
+| IfaceCall | 180.8 | 347.7 | 1.92× | 339.7..350.5 | 11 | 187,155,456 | 310 |
+| Iface | 84.7 | 422.8 | 4.99× | 417.9..429.7 | 11 | 187,429,376 | 317 |
+| IfaceShell | 22.2 | 734.3 | 33.08× | 733.1..761.4 | 5 | 186,984,960 | 315 |
+| IfaceShellChurn | 35.8 | 1,248.3 | 34.82× | 1,240.8..1,259.9 | 5 | 186,981,376 | 331 |
+| DeferPanic | 70.0 | 575.5 | 8.22× | 564.8..630.1 | 5 | 186,877,440 | 334 |
+| FieldView | 42.4 | 1,114.9 | 26.33× | 1,102.7..1,140.8 | 11 | 187,267,584 | 319 |
+| FuncConv | 82.4 | 939.1 | 11.40× | 933.3..969.1 | 5 | 187,069,952 | 313 |
+| RefLower | 242.1 | 635.5 | 2.62× | 630.1..643.5 | 11 | 186,869,248 | 338 |
+| TlsHandshake | 187.2 | 2,309.0 | 12.34× | 2,291.9..2,320.7 | 5 | 320,532,992 | 729 |
+
+- **DeferPanic** was timed at 16:56, after the window: the timing tool compared its three `elapsed_ns.<part>` lines, which
+  differ from run to run, as output and refused it. With those lines skipped, as the runner does, the output is equal to Go's.
+  No build ran.
+- **The Sieve control jumps** between about 51 and 70 ms in windows 1 and 3, for one and the same Go binary (medians here, first and last: 51.4 to 61.4 ms).
+  Fib and the same-binary comparison hold, so the window stands; Go's own Sieve time, and the ratios over it, carry that jump.
+- **Against 1.26.10.2** (2026-11-04/05, another session, folded images): Sieve 295.0 to 130.0 ms, MatMul 726.8 to 211.8, Sort
+  543.6 to 279.1, FieldView 2,347.1 to 1,114.9, IfaceCall 559.6 to 347.7; Startup 158.8 to 203.8, slower.
+
+**Peak working set**, MB (2^20 bytes), median of 5 further runs of the binaries of windows 1 and 3 (`w3-mem.tsv`), taken after
+the window. Native AOT is above the JIT on every row, where it was below on every row of the Go 1.23.1 table. No cause was
+looked for: a January item.
+
+| Benchmark | Go | JIT | ReadyToRun | Native AOT |
+|:--|--:|--:|--:|--:|
+| Startup | 2.6 | 64.1 | 51.4 | 81.5 |
+| Fib | 5.6 | 64.3 | 51.5 | 82.1 |
+| Sieve | 35.3 | 83.8 | 71.6 | 92.3 |
+| MatMul | 10.3 | 70.5 | 58.0 | 88.3 |
+| String | 5.5 | 72.9 | 61.1 | 90.8 |
+| StringView | 5.5 | 64.2 | 51.5 | 83.1 |
+| StringMatch | 5.5 | 64.5 | 56.4 | 83.7 |
+| Map | 101.6 | 181.0 | 168.8 | 193.9 |
+| Sort | 21.7 | 80.1 | 71.5 | 97.8 |
+| Channel | 5.6 | 69.3 | 60.6 | 87.6 |
+| IfaceCall | 5.6 | 64.6 | 52.3 | 83.4 |
+| Iface | 5.6 | 64.6 | 52.6 | 83.5 |
+| IfaceShell | 5.6 | 76.4 | 67.0 | 92.7 |
+| IfaceShellChurn | 11.6 | 77.1 | 67.3 | 95.5 |
+| DeferPanic | 5.5 | 77.6 | 70.0 | 90.9 |
+| FieldView | 5.5 | 73.7 | 64.3 | 91.1 |
+| FuncConv | 10.2 | 83.6 | 71.0 | 224.8 |
+| RefLower | 5.5 | 64.4 | 55.7 | 83.3 |
+| TlsHandshake | 13.7 | 121.9 | 119.4 | 212.0 |
 
 ## 4. Window 2 and the extra run: the rows in doubt
 
@@ -82,6 +142,10 @@ Not timed yet. The images are built on a second machine from the sources of wind
 | Channel, ReadyToRun, extra run | 92.6 | 106.4 | **+14.8% [+6.5, +28.6]** | 41 |
 | TlsHandshake, JIT, new leg with `tlsdemote256ecc=0` | 1,095.0 | 1,164.7 | **+6.4% [+5.0, +7.5]** | 15 |
 | TlsHandshake, ReadyToRun, the same | 1,097.3 | 1,178.2 | **+7.4% [+6.6, +7.9]** | 15 |
+| String, JIT | 993.7 | 296.7 | −70.1% [−74.4, −15.5] | 11 |
+| String, ReadyToRun | 1,273.2 | 266.3 | −79.1% [−79.4, −78.8] | 11 |
+| IfaceShellChurn, JIT | 970.7 | 870.0 | −10.4% [−12.5, +0.4] | 11 |
+| IfaceShellChurn, ReadyToRun | 1,010.6 | 944.9 | −6.5% [−13.0, −1.9] | 11 |
 
 **The cause of the TlsHandshake row**, 11 runs each: Go 1.26.11 125.3 ms; Go 1.26.12 188.4; Go 1.26.12 with
 `GODEBUG=tlsdemote256ecc=0` 125.7. Converted under the JIT: 1,636.6, and 1,170.3 with the same setting. In go1.26.12

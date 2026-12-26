@@ -1,0 +1,11 @@
+program	arm	round	wall_ms	inner_ms	peak_bytes
+PerfDeferPanic	go	0	97.422	70.681	5795840
+PerfDeferPanic	1.26.12.1	0	776.806	571.730	95260672
+PerfDeferPanic	1.26.12.1	1	776.282	575.468	95272960
+PerfDeferPanic	go	1	93.856	60.647	5902336
+PerfDeferPanic	go	2	93.331	62.544	5804032
+PerfDeferPanic	1.26.12.1	2	771.773	564.845	95277056
+PerfDeferPanic	1.26.12.1	3	828.903	630.100	95268864
+PerfDeferPanic	go	3	95.312	70.037	5804032
+PerfDeferPanic	go	4	97.158	76.984	5808128
+PerfDeferPanic	1.26.12.1	4	819.184	605.898	98979840

@@ -1,0 +1,11 @@
+program	arm	round	wall_ms	inner_ms	peak_bytes
+PerfStringView	go	0	33.731	9.901	5791744
+PerfStringView	1.26.12.1	0	225.914	19.406	87179264
+PerfStringView	1.26.12.1	1	223.333	19.222	86118400
+PerfStringView	go	1	34.819	9.894	5832704
+PerfStringView	go	2	37.537	10.455	5726208
+PerfStringView	1.26.12.1	2	221.955	19.710	87187456
+PerfStringView	1.26.12.1	3	219.484	19.056	87183360
+PerfStringView	go	3	36.063	9.737	5738496
+PerfStringView	go	4	36.906	9.604	4796416
+PerfStringView	1.26.12.1	4	223.380	20.003	87314432
