@@ -96,6 +96,14 @@ func swNone[E error](f func() (E, error), x any) string {
 	return fmt.Sprint("no ", ok)
 }
 
+// callOne and callTwo test nothing: a call projects their funcs, also where it writes the type arguments.
+func callOne[E failure](f func() E) string { return f().Error() }
+
+func callTwo[E failure, C any](f func(c C) (E, error), c C) string {
+	e, _ := f(c)
+	return e.Error()
+}
+
 func newAPI() (*APIError, error) { return &APIError{"c"}, nil }
 
 func main() {
@@ -114,4 +122,8 @@ func main() {
 		fmt.Println(swErr(mk, err), "|", swErr(mkc, err), "|", swNone(newAPI, err))
 	}
 	fmt.Println(swErr(mk, any(v)), "|", swNone(newAPI, v))
+	fmt.Println(sw[*APIError](mk, &other{}), "|", swNone[*APIError](newAPI, v), "|", callOne[*APIError](mk))
+	fmt.Println(callTwo[*APIError, string](func(m string) (*APIError, error) { return &APIError{m}, nil }, "two"))
+	one := callOne[*APIError]
+	fmt.Println(one(mk))
 }

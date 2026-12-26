@@ -6859,6 +6859,8 @@ In such a function `_, ok := x.(E)` is true for `&other{}` too, where the functi
 with an `e` of type `E` finds another error type, and `%T` of a zero `E` prints `<nil>`. go2cs 1.26.11.1 differs in the type
 switch alone: there `case E:` takes no value at all, not even the `*APIError`.
 
+With the type argument written out, `kind[*APIError](newAPI, x)`, the call does not build, in either release (CS1503).
+
 **Cause.** C# does not convert a func that returns `*APIError` to one that returns the constraint's interface, so the call
 hands the function a func that does, and `E` is the interface inside the function.
 

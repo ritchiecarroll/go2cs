@@ -36,6 +36,7 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<APIError, failure>(Pointer = true)]
 [assembly: GoImplement<code, emb>]
 [assembly: GoImplement<code, failure>]
 [assembly: GoImplement<other, error>(Pointer = true)]
@@ -52,7 +53,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABEiyLiUoqSklKaipJSCpqKCgpT6ooKClKbCgoKUpqKCgpSooqSUqIKClKSmlIKCgoKClIKCgoKCgpQ=", "102-102:1;103-103:2;104-104:3")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABEiyLiUoqSklKaipJSCpqKCgpT6ooKClKbCgoKUpqKCgpSooqSUqIKClKSokJSigqbEgoKCgoKUgoKCgoKClIKCgoI=", "110-110:1;111-111:2;112-112:3;126-126:4")]
 // </GoSourcePositionMaps>
 
 namespace go;

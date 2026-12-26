@@ -2275,6 +2275,8 @@ parameter would then accept every type that has the methods, so it takes the sha
 (`shapeWitnessTestsType`): a type switch case or an assertion whose type names the type parameter, and
 the address of a variable of the type parameter passed to an interface parameter, as in `errors.As(err, &e)`. The last holds
 for every such function, since `errors.As` can store no pointer in the constraint proxy a value argument is passed in.
+A call that writes its type arguments, `one[*APIError](mk)`, names the constraint in C# where the func is projected, as the
+inferred call binds it.
 (Guarded by `TypeParamValueTests`, compared with Go.)
 
 A callee that may write the slice or keep it takes the shape witness instead, when it needs its constraint (it calls

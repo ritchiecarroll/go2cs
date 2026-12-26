@@ -120,7 +120,21 @@ internal static @string swNone<E>(Func<(E, error)> f, any x) {
     return fmt.Sprint("no ", ok);
 }
 
+internal static partial @string callOne<E>(Func<E> f)
+    where E : failure
+{ return f().Error(); }
+
+internal static partial @string callTwo<E, C>(Func<C, (E, error)> f, C c)
+    where E : failure
+{
+    var (e, _) = f(c);
+    return e.Error();
+}
+
 internal static (ж<APIError>, error) newAPI() { return (Ꮡ(new APIError("c")), default); }
+
+// Hoisted @string literals (single allocation; Go keeps these in RODATA)
+private static readonly @string twoˢ = "two"u8;
 
 internal static void main() {
     var mk = [GoFunc("main.func1")] () => Ꮡ(new APIError("x"));
@@ -138,6 +152,10 @@ internal static void main() {
         fmt.Println(swErr<ж<APIError>, APIErrorжerrorΔshape>(mk, err), "|", swErr<code, errorΔshapeOf<code>>(mkc, err), "|", swNone<ж<APIError>>(newAPI, err));
     }
     fmt.Println(swErr<ж<APIError>, APIErrorжerrorΔshape>(mk, (any)v.OrTypedNil()), "|", swNone<ж<APIError>>(newAPI, v.OrTypedNil()));
+    fmt.Println(sw<ж<APIError>, APIErrorжfailureΔshape>(mk, Ꮡ(new other())), "|", swNone<ж<APIError>>(newAPI, v.OrTypedNil()), "|", callOne<failure>(builtin.widen<ж<APIError>, failure>(mk, elemᴛ0 => new APIErrorжfailure(elemᴛ0))));
+    fmt.Println(callTwo<failure, @string>(builtin.widen<@string, ж<APIError>, failure>([GoFunc("main.func4")] (@string m) => (Ꮡ(new APIError(m)), default), elemᴛ0 => new APIErrorжfailure(elemᴛ0)), twoˢ));
+    var one = global::go.golib.GoFuncValue.Of<Func<Func<ж<APIError>>, @string>>("go2cs/TypeParamValueTests.callOne[*go2cs/TypeParamValueTests.APIError]", [GoWrapper("callOne[...]")] (Func<ж<APIError>> ᴛ0) => callOne<failure>(builtin.widen<ж<APIError>, failure>(ᴛ0, elemᴛ0 => new APIErrorжfailure(elemᴛ0))));
+    fmt.Println(one(mk));
 }
 
 } // end main_package

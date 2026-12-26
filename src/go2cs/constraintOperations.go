@@ -3477,7 +3477,8 @@ func (v *Visitor) constraintProxyLitParamTypes(funIdent *ast.Ident, typeArgs *ty
 }
 
 // writtenInstantiationNeedsConstraint reports whether a call whose callee WRITES its type arguments, `lib.Walk[*item](xs)`,
-// names a pointer the callee reaches only inside []T parameters (sliceOnlyConstraintTypeArg): the written box fails the
+// names a pointer the callee reaches only inside []T parameters (sliceOnlyConstraintTypeArg) or as a func parameter's
+// result (funcResultProjection), where the argument is projected to the constraint: the written box fails the
 // emitted clause (CS0311), so the call renders its arguments from renderedTypeArgs, as the inferred call binds them. An
 // inferred call keeps C#'s inference over the widened argument and is not asked.
 func (v *Visitor) writtenInstantiationNeedsConstraint(callExpr *ast.CallExpr, funIdent *ast.Ident, typeArgs *types.TypeList) bool {
@@ -3493,6 +3494,10 @@ func (v *Visitor) writtenInstantiationNeedsConstraint(callExpr *ast.CallExpr, fu
 
 	for i := range typeArgs.Len() {
 		if _, ok := v.sliceOnlyConstraintTypeArg(funIdent, typeArgs, i); ok {
+			return true
+		}
+
+		if _, _, ok := v.funcResultProjection(funIdent, typeArgs, i); ok {
 			return true
 		}
 	}
