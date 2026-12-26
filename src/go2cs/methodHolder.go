@@ -245,8 +245,16 @@ func methodsMayStayInPackageClass(origin *types.Named) bool {
 		// A defined type over another struct takes a Go method set entry for each method that struct promotes, and the
 		// converter writes it beside the type as it writes a declared method (emitDefinedTypePromotedForwarders), so an
 		// entry is counted as one: `type D B` whose embed promotes Elem, in a package that declares a type Elem, keeps
-		// its holder, or the entry and go2cs-gen's receiver overload of it hide the type (CS0102).
-		if base := definedTypeDeclaringStruct(origin, nil); base != nil && base != origin && origin.TypeParams().Len() == 0 {
+		// its holder, or the entry and go2cs-gen's receiver overload of it hide the type (CS0102). A type declared in a
+		// function body is counted as defined over another whether it is or not: its own struct has no entries, and the
+		// question is only where they would stand.
+		if origin.Obj().Parent() != scope {
+			for i := range methodSet.Len() {
+				if fn, isFunc := methodSet.At(i).Obj().(*types.Func); isFunc && clashes(fn.Name()) {
+					return false
+				}
+			}
+		} else if base := definedTypeDeclaringStruct(origin, nil); base != nil && base != origin && origin.TypeParams().Len() == 0 {
 			for i := range methodSet.Len() {
 				fn, isFunc := methodSet.At(i).Obj().(*types.Func)
 
@@ -320,6 +328,9 @@ func (v *Visitor) methodHolderClass(named *types.Named, method types.Object) (ho
 		// A shape-witness carrier's C# arity counts its witness parameters too, less the erased pointer-method
 		// positions they replace (shapeWitnessArityDelta).
 		typeofTarget += "<" + strings.Repeat(",", typeParams.Len()-1+shapeWitnessArityDelta(named.Origin().Obj())) + ">"
+	} else if _, arguments, isGeneric := strings.Cut(v.liftedTypeMap[named], "<"); isGeneric {
+		// A type declared in a generic function binds the function's parameters it uses (localTypeUsedTypeParams).
+		typeofTarget += "<" + strings.Repeat(",", strings.Count(arguments, ",")) + ">"
 	}
 
 	holder = strings.TrimSuffix(v.fileClassName, PackageSuffix) + TempVarMarker + bare
