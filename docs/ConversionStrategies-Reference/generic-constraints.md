@@ -2259,7 +2259,10 @@ walkList-style, values vs Go — and by `TestSliceWideningVerdictPerShape`, one 
 per refused write.)
 
 A callee that calls no method through its type parameter drops the C# clause, so its call passes the caller's slice as
-it is (`lib.Zero(ps)` for `func Zero[T Namer](xs []T) any { var z T; return z }`).
+it is (`lib.Zero(ps)` for `func Zero[T Namer](xs []T) any { var z T; return z }`). A func that returns the type parameter is
+passed as it is too, and the pointer is the type argument (`lib.Zero(mk)` for `func Zero[E Failure](f func() E) string`), so `%T`,
+`reflect.TypeFor[E]`, `x.(E)` and `errors.As` see the pointer's type, not the constraint. (Guarded by
+`UnneededConstraintFuncResult`, compared with Go.)
 
 A callee that may write the slice or keep it takes the shape witness instead, when it needs its constraint (it calls
 a method through the type parameter, or names a generic type over it) and a witness can carry that constraint: a

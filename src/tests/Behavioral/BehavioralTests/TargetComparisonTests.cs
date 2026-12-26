@@ -4762,6 +4762,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckUnnamedParams() => CheckTarget("UnnamedParams");
 
     [TestMethod]
+    public void CheckUnneededConstraintFuncResult() => CheckTarget("UnneededConstraintFuncResult");
+
+    [TestMethod]
     public void CheckUnrelatedInstantiationsLoad() => CheckTarget("UnrelatedInstantiationsLoad");
 
     [TestMethod]

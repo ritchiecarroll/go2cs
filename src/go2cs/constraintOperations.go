@@ -2802,6 +2802,11 @@ func (v *Visitor) funcResultProjectionLocal(funIdent *ast.Ident, typeArgs *types
 		return nil, nil, nil, false
 	}
 
+	// With no C# clause on the type parameter the argument itself binds, and is what Go's %T and reflection name.
+	if !v.methodSetConstraintNeeded(funcObj.Origin(), k) {
+		return nil, nil, nil, false
+	}
+
 	// The form the GO-level Implements test is asked about: the constraint closed over the call's own
 	// TYPE ARGUMENTS. It diverges from `constraint` only when a sibling's projection is substituted
 	// below, and the two must not be confused — see the note at the second Instantiate.
@@ -2832,7 +2837,7 @@ func (v *Visitor) funcResultProjectionLocal(funIdent *ast.Ident, typeArgs *types
 					// exists to avoid, and C# then fails the nominal bound exactly as before.
 					if projected, ok := v.siblingProjectedConstraint(funIdent, typeArgs, index); ok {
 						arg = projected
-					} else if funcResultProjectableArg(arg) {
+					} else if funcResultProjectableArg(arg) && v.methodSetConstraintNeeded(funcObj.Origin(), index) {
 						// ⚠ THE HALF-STATE, refused: the sibling's argument is the shape a
 						// projection would carry (a boxed pointer or an interface) and it did NOT
 						// project, so closing over it would name the box inside this constraint —
@@ -2840,7 +2845,8 @@ func (v *Visitor) funcResultProjectionLocal(funIdent *ast.Ident, typeArgs *types
 						// exactly as the unprojected argument did. A refusal leaves the row failing
 						// to compile; a box-closed constraint would compile against the wrong bound.
 						// A sibling whose argument is concrete (`keyed[int]`) is not this case and
-						// closes over the concrete type as it always has.
+						// closes over the concrete type as it always has, and so does one with no C# clause, which
+						// binds its box.
 						return nil, nil, nil, false
 					}
 				}
