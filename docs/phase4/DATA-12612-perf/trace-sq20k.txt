@@ -1,0 +1,40 @@
+process Process(23932) pid 23932 traced span 30222 ms (session 30230 ms)
+GC: 3948 collections, pause total 7302 ms, max pause 7.1 ms, allocated 32.26 GB, peak heap 15 MB, gen2 1
+GC pause share of the traced span: 24.2%
+JIT: 0 methods compiled, 0 ms compiling (thread time)
+AllocationTick bytes: 30.75 GB over 192 types; top 25 by bytes:
+   39.0%      12293 MB  Pointer
+   18.7%       5886 MB  go.uintptr[]
+    6.8%       2132 MB  go.NativeBox`1[System.Byte]
+    4.5%       1411 MB  go.NativeBox`1[go.modernc.org.sqlite.lib.sqlite3_package+TMemPageᴛ1]
+    4.4%       1377 MB  go.NativeBox`1[System.UInt64]
+    2.8%        868 MB  go.NativeBox`1[go.modernc.org.sqlite.lib.sqlite3_package+TBtCursorᴛ1]
+    2.4%        767 MB  go.NativeBox`1[go.modernc.org.sqlite.lib.sqlite3_package+TMemᴛ1]
+    2.0%        623 MB  go.NativeBox`1[go.modernc.org.sqlite.lib.sqlite3_package+TVdbeCursorᴛ1]
+    1.9%        588 MB  go.NativeBox`1[go.modernc.org.sqlite.lib.sqlite3_package+TOpᴛ1]
+    1.8%        580 MB  go.NativeBox`1[go.uintptr]
+    1.2%        365 MB  go.NativeBox`1[System.UInt32]
+    1.1%        354 MB  go.NativeBox`1[go.modernc.org.sqlite.lib.sqlite3_package+TVdbeᴛ1]
+    1.1%        335 MB  go.NativeBox`1[System.Int64]
+    0.9%        284 MB  System.Action
+    0.8%        261 MB  System.Action`1[System.IntPtr]
+    0.8%        248 MB  go.NativeBox`1[go.modernc.org.sqlite.lib.sqlite3_package+TDbPageᴛ1]
+    0.7%        214 MB  go.NativeBox`1[go.modernc.org.sqlite.lib.sqlite3_package+TPgHdr1ᴛ1]
+    0.6%        182 MB  go.NativeBox`1[go.modernc.org.sqlite.lib.sqlite3_package+TCellInfoᴛ1]
+    0.6%        176 MB  go.NativeBox`1[go.modernc.org.sqlite.lib.sqlite3_package+Tsqlite3_contextᴛ1]
+    0.5%        165 MB  go.NativeBox`1[go.modernc.org.sqlite.lib.sqlite3_package+TPCache1ᴛ1]
+    0.5%        164 MB  go.NativeBox`1[go.modernc.org.sqlite.lib.sqlite3_package+mutex]
+    0.5%        160 MB  go.NativeBox`1[System.UInt16]
+    0.5%        156 MB  go.NativeBox`1[go.modernc.org.sqlite.lib.sqlite3_package+Tsqlite3ᴛ1]
+    0.5%        143 MB  go.NativeBox`1[go.modernc.org.sqlite.lib.sqlite3_package+TPCacheᴛ1]
+    0.5%        142 MB  go.NativeBox`1[System.Int32]
+    0.4%        117 MB  <>c__DisplayClass287_0`1[System.IntPtr]
+    0.3%        108 MB  go.NativeBox`1[go.modernc.org.sqlite.lib.sqlite3_package+TPGroupᴛ1]
+    0.3%        100 MB  go.NativeBox`1[go.modernc.org.sqlite.lib.sqlite3_package+TPagerᴛ1]
+    0.3%         91 MB  go.NativeBox`1[go.modernc.org.sqlite.lib.sqlite3_package+TBtSharedᴛ1]
+    0.3%         83 MB  go.NativeBox`1[go.modernc.org.sqlite.lib.sqlite3_package+TSumCtxᴛ1]
+    0.3%         82 MB  go.StandardBox`1[System.UInt32]
+    0.3%         82 MB  go.NativeBox`1[go.modernc.org.sqlite.lib.sqlite3_package+TVdbeSorterᴛ1]
+    0.2%         74 MB  go.NativeBox`1[System.SByte]
+    0.2%         70 MB  go.StandardBox`1[System.Int32]
+    0.2%         61 MB  go.NativeBox`1[go.modernc.org.sqlite.lib.sqlite3_package+TSorterRecordᴛ1]
