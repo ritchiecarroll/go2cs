@@ -6438,15 +6438,6 @@ Or use the value that is read, `sink = n.v` for a package variable `sink`, which
      NilType). Go's line: net/http client.go, "panic early if c is nil"; the converted client.cs has `_ = c;`
      there. -->
 
-## <a id="blank-array-field-prints-empty"></a>A blank field that holds an array prints empty in a `var` declaration {#blank-array-field-prints-empty}
-
-`var x T` for `type T struct{ a int; _ [2]int }` prints `{0 []}` where Go prints `{0 [0 0]}`, when every field of `T`
-that holds an array is blank. `T{}`, `new(T)` and a literal with fields print as in Go. Only printing and `reflect` show it: a
-program cannot read a blank field, and `==` leaves it out.
-<!-- 2026-12-22 (lane R, claude/r-promoted-field-address; COORD 20261222T070525Z ruled it a line here): the converter
-     declares such a variable as `default`, which runs no field initializer; the generator's constructors build the
-     field. Behavioral row GenericStructEquality (blank.go) holds the constructed forms. -->
-
 ## <a id="printing-a-sync-type-shows-other-fields-than-go"></a>Printing a `sync` type, or a struct that holds one, shows other fields than Go {#printing-a-sync-type-shows-other-fields-than-go}
 
 `fmt.Println` of a struct that holds a `sync.Mutex` prints another text than Go, with no error, and so do `%v`, `%+v` and
@@ -7728,6 +7719,22 @@ go2cs 1.26.11.1 does not build such a struct.
      2026-12-26 (P1, claude/p1-i46-embedded-func-method): the generator ranks the methods of another package's embed beside this
      package's (StructTypeTemplate.ForeignMethodsBelow) and looked the embed up as a struct; a defined func type is a delegate.
      Guards: behavioral row EmbeddedFuncTypePromotion (tie.go), GenTests EmbeddedFuncTypePromotionTests. -->
+
+## <a id="blank-array-field-prints-empty"></a>With go2cs 1.26.12.1 or earlier, a blank field that holds an array prints empty in a `var` declaration {#blank-array-field-prints-empty}
+
+**Symptom.** `var x T` for `type T struct{ a int; _ [2]int }` prints `{0 []}` where Go prints `{0 [0 0]}`, when every
+field of `T` that holds an array is blank. A named result of type `T` prints the same, and so does a field of type `T` in
+another struct, `struct{ p T }{}`; `reflect` gives that array the length 0. `T{}`, `new(T)`, an element of a slice, an array or a
+map and a literal with fields print as in Go, and `==` and `reflect.DeepEqual` answer as in Go.
+
+**Fix.** Build with the packages of a later release.
+
+**Workaround.** Write `x := T{}` for `var x T`.
+<!-- 2026-12-22 (lane R, claude/r-promoted-field-address; COORD 20261222T070525Z ruled it a line here): the converter
+     declares such a variable as `default`, which runs no field initializer; the generator's constructors build the
+     field. Behavioral row GenericStructEquality (blank.go) holds the constructed forms.
+     2026-12-26 (P1, claude/p1-i13-blank-array-field): golib's projection of the field builds the zero when reflect reads it
+     (GoReflect.FieldAccess.cs, IsBlankOverArray); the emitted code is the same. Guard: the row's blankzero.go. -->
 
 ## <a id="with-the-go-126111-packages-or-earlier-under-native-aot-decoding-a-map-whose-values-are-structs-can-exit-2"></a>With the go.* 1.26.11.1 packages or earlier, under Native AOT, decoding a map whose values are structs can exit 2 {#with-the-go-126111-packages-or-earlier-under-native-aot-decoding-a-map-whose-values-are-structs-can-exit-2}
 
