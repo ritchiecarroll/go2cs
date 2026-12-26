@@ -49,13 +49,13 @@ internal static partial bool holds<T>(T a, any v)
     return a.Len() > 0 && AreEqual(v, ((any)(a).OrTypedNilOf()));
 }
 
-internal static partial nint store<T>(T aʗp, T b)
-    where T : lener
+internal static partial nint store<T, TΔlener>(T aʗp, T b)
+    where TΔlener : struct, lenerΔshape<T>
 {
     ref var a = ref heap(aʗp.ΔCopy(), out var Ꮡa);
 
     set(Ꮡa, b);
-    return a.Len();
+    return TΔlener.Len(a);
 }
 
 internal static void set<T>(any target, T b) {
@@ -93,7 +93,7 @@ internal static void asserted() {
     fmt.Println(lenOf<length>((length)6), lenOf<length>(three.OrTypedNil()), lenOf<sizedжlenerᴾ>((length)6), lib.LenOf<length, lib.LenerΔshapeDyn<length>>((length)7));
     fmt.Println(kind<sizedжlenerᴾ>(three.OrTypedNil()), kind<sizedжlenerᴾ>(o.OrTypedNil()), kind<sizedжlenerᴾ>(default), kind<sizedжlenerᴾ>((nint)3), kind<lener>(three.OrTypedNil()));
     fmt.Println(holds<sizedжlenerᴾ>(three, three.OrTypedNil()), holds<sizedжlenerᴾ>(three, o.OrTypedNil()), holds<sizedжlenerᴾ>(three, Ꮡ(new sized(3))));
-    fmt.Println(store<sizedжlenerᴾ>(three, Ꮡ(new sized(5))));
+    fmt.Println(store<ж<sized>, sizedжlenerΔshape>(three, Ꮡ(new sized(5))));
 
     var (found, ok) = find<ж<sized>>(three.OrTypedNil());
     found.n = 4;
