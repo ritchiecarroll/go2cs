@@ -1127,6 +1127,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckEnvironBlockWalk() => CheckTarget("EnvironBlockWalk");
 
     [TestMethod]
+    public void CheckEqualInnerUnnamedStructs() => CheckTarget("EqualInnerUnnamedStructs");
+
+    [TestMethod]
     public void CheckErasedConversionOperand() => CheckTarget("ErasedConversionOperand");
 
     [TestMethod]

@@ -5430,29 +5430,6 @@ dynamic-type gate catches the raw text and refuses the package by name, so nothi
      TestKnownIssueAliasAnonStructTypeArgumentRefusedPinned (aliasAnonStructArgPin_test.go), which asserts the refusal
      and its control; a cure turns it red and retires this entry. -->
 
-## <a id="two-local-structs-with-equal-unnamed-structs-inside-can-stop-the-conversion"></a>Two local structs with equal unnamed structs inside can stop the conversion {#two-local-structs-with-equal-unnamed-structs-inside-can-stop-the-conversion}
-
-**Symptom.** Converting a package fails when one function declares two variables of unnamed struct types that differ outside
-and hold equal unnamed structs two levels down, and takes the address of a field in there through the second one. The converter
-reports that an unresolved dynamic type was emitted as raw Go source, names the file and line, and the project does not build:
-
-```go
-var a struct{ Removed struct{ Item struct{ node } } }
-var b struct{ Added struct{ Item struct{ node } } }
-return &b.Added.Item.node
-```
-
-The GitHub command line `gh` 2.100.0 has one such place, in `pkg/cmd/discussion/client`. go2cs 1.26.11.1 stops there too.
-
-**Cause.** go2cs gives each unnamed struct a C# name. The second variable shares the name of the first one's inner struct, and
-the structs inside that one are not found under it.
-
-**Workaround.** Name the inner structs: `type item struct{ node }`, `type holder struct{ Item item }`, and then
-`var a struct{ Removed holder }` and `var b struct{ Added holder }`.
-<!-- 2026-12-25 (H, January): gh's editDiscussionLabels, and a program of the shape above, windows/amd64, packages of 1e78772c53 and of
-     1.26.11.1: both refuse; with the inner structs named both equal go run. With that one line of gh's C# corrected by hand
-     all 894 projects build, and 37 commands against a local server equal Go's. -->
-
 ## <a id="an-anonymous-struct-or-interface-over-a-type-parameter-is-refused"></a>An anonymous struct or interface over a type parameter, or inside a func type in a defined map, is refused or does not build {#an-anonymous-struct-or-interface-over-a-type-parameter-is-refused}
 
 **Symptom.** Converting a package with one of these shapes fails, or the package converts and does not build:
@@ -6598,6 +6575,33 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## <a id="two-local-structs-with-equal-unnamed-structs-inside-can-stop-the-conversion"></a>With go2cs 1.26.12.1 or earlier, two local structs with equal unnamed structs inside can stop the conversion {#two-local-structs-with-equal-unnamed-structs-inside-can-stop-the-conversion}
+
+**Symptom.** Converting a package fails when one function declares two variables of unnamed struct types that differ outside
+and hold equal unnamed structs two levels down, and takes the address of a field in there through the second one. The converter
+reports that an unresolved dynamic type was emitted as raw Go source, names the file and line, and the project does not build:
+
+```go
+var a struct{ Removed struct{ Item struct{ node } } }
+var b struct{ Added struct{ Item struct{ node } } }
+return &b.Added.Item.node
+```
+
+The GitHub command line `gh` 2.100.0 has one such place, in `pkg/cmd/discussion/client`. go2cs 1.26.11.1 stops there too.
+
+**Cause.** go2cs gives each unnamed struct a C# name. The second variable shares the name of the first one's inner struct, and
+the structs inside that one are not found under it.
+
+**Fix.** Fixed in the release after go2cs 1.26.12.1; convert again with it.
+
+**Workaround on 1.26.12.1.** Name the inner structs: `type item struct{ node }`, `type holder struct{ Item item }`, and then
+`var a struct{ Removed holder }` and `var b struct{ Added holder }`.
+<!-- 2026-12-25 (H, January): gh's editDiscussionLabels, and a program of the shape above, windows/amd64, packages of 1e78772c53 and of
+     1.26.11.1: both refuse; with the inner structs named both equal go run. With that one line of gh's C# corrected by hand
+     all 894 projects build, and 37 commands against a local server equal Go's.
+     Cured 2026-12-26 (P2, issue 133; draft 90): the converter finds the inner lift by its text within the function. Guard: behavioral
+     row EqualInnerUnnamedStructs, which also holds a type declaration whose struct repeats a package variable's. -->
 
 ## <a id="a-type-with-thousands-of-methods-takes-the-c-compiler-very-long"></a>With go2cs 1.26.11.1 or earlier, a type with thousands of methods takes the C# compiler very long {#a-type-with-thousands-of-methods-takes-the-c-compiler-very-long}
 

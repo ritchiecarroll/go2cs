@@ -131,13 +131,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 		}
 
 		if isAnonStruct && structSignatureType != nil && genericLift == nil {
-			liftScope := ""
-
-			if v.inFunction {
-				liftScope = v.currentFuncName
-			}
-
-			anonLiftKey = liftScope + "\x00" + liftSignature(structSignatureType)
+			anonLiftKey = v.anonStructLiftKey(structSignatureType)
 
 			if existing, ok := v.liftedAnonStructNames[anonLiftKey]; ok {
 				// A lift out of a generic function is used by its CONSTRUCTED spelling, as the minting site
@@ -152,6 +146,8 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 				}
 
 				v.liftedTypeMap[structSignatureType] = existing
+				// What is inside this literal is not visited: it takes its names here.
+				v.nameStructsInside(structSignatureType, false)
 
 				return existing
 			}
@@ -268,6 +264,8 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 
 					v.liftedTypeMap[structSignatureType] = marker
 					v.liftedAnonStructNames[anonLiftKey] = marker
+					// What is inside this literal is not visited: it takes its names here.
+					v.nameStructsInside(structSignatureType, true)
 
 					return marker
 				}
@@ -283,6 +281,8 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 
 				v.liftedTypeMap[structSignatureType] = existing
 				v.liftedAnonStructNames[anonLiftKey] = existing
+				// What is inside this literal is not visited: it takes its names here.
+				v.nameStructsInside(structSignatureType, false)
 
 				return existing
 			}
