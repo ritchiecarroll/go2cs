@@ -804,7 +804,7 @@ func (v *Visitor) pointerReceiverBoxMethodGroup(fun ast.Expr, allowResults bool)
 		return ""
 	}
 
-	// An alias is the type it names: `type Mutex = sync.Mutex`, `defer mu.Unlock()`.
+	// An alias is the type it names: `type Buf = bytes.Buffer`, `defer b.Reset()`.
 	if _, ok := types.Unalias(recvType).(*types.Named); !ok {
 		return ""
 	}
