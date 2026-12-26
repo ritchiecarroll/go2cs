@@ -3322,6 +3322,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckPerLoopAnonStructRangeLift() => CheckTarget("PerLoopAnonStructRangeLift");
 
     [TestMethod]
+    public void CheckPhantomConstraintPointer() => CheckTarget("PhantomConstraintPointer");
+
+    [TestMethod]
     public void CheckPhase5Breakpoint() => CheckTarget("Phase5Breakpoint");
 
     [TestMethod]
