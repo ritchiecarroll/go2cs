@@ -199,12 +199,23 @@ function Get-NugetgoTestOnlyPackages {
     $tested = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::Ordinal)
     $saved = @{ GOOS = $env:GOOS; GOARCH = $env:GOARCH; GOFLAGS = $env:GOFLAGS }
 
+    # go list writes what a module's go.mod or go.sum leaves out. It gets copies to write (-modfile keeps go.sum beside its
+    # go.mod), since the module may be a read-only module-cache directory: yaml.v3 v3.0.1, which ships no go.sum, was refused.
+    $scratch = Join-Path ([System.IO.Path]::GetTempPath()) ('nugetgo-golist-' + [guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Path $scratch | Out-Null
+    foreach ($file in 'go.mod', 'go.sum') {
+        $own = Join-Path $ModuleDir $file
+        if (Test-Path -LiteralPath $own) { [System.IO.File]::WriteAllBytes((Join-Path $scratch $file), [System.IO.File]::ReadAllBytes($own)) }
+    }
+    # A module with no go.mod of its own (pkg/errors) has nothing to write to, and go list reads it as it stands.
+    $modFile = @(if (Test-Path -LiteralPath (Join-Path $scratch 'go.mod')) { "-modfile=$(Join-Path $scratch 'go.mod')" })
+
     Push-Location -LiteralPath $ModuleDir
     try {
         foreach ($platform in $Platforms) {
             $goos, $goarch = $platform -split '/', 2
             $env:GOOS = $goos; $env:GOARCH = $goarch; $env:GOFLAGS = '-mod=mod'
-            $lines = @(& go list -e -f '{{.ImportPath}}|{{.Name}}|{{join .Imports ","}}|{{len .GoFiles}}|{{len .TestGoFiles}}|{{len .XTestGoFiles}}' ./... 2>$null)
+            $lines = @(& go list @modFile -e -f '{{.ImportPath}}|{{.Name}}|{{join .Imports ","}}|{{len .GoFiles}}|{{len .TestGoFiles}}|{{len .XTestGoFiles}}' ./... 2>$null)
             if ($LASTEXITCODE -ne 0) { throw "REFUSED: go list could not read $ModuleDir for $platform ($LASTEXITCODE)" }
 
             $imports = @{}
@@ -231,6 +242,7 @@ function Get-NugetgoTestOnlyPackages {
     }
     finally {
         Pop-Location
+        Remove-Item -LiteralPath $scratch -Recurse -Force
         foreach ($k in $saved.Keys) { if ($null -eq $saved[$k]) { Remove-Item "Env:$k" -ErrorAction SilentlyContinue } else { Set-Item "Env:$k" $saved[$k] } }
     }
 

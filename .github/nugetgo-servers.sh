@@ -51,6 +51,8 @@ SQL
     setenv MYSQL_TEST_PASS secret
     setenv MYSQL_TEST_ADDR 127.0.0.1:3306
     setenv MYSQL_TEST_CONCURRENT 1
+    # TestDSNReformat's loc=Local case fails in Go itself where the local zone is UTC, as the runner's is (run 52022013820).
+    setenv TZ Europe/Berlin
     ;;
 *)
     say "server   none: $module has no server arm"

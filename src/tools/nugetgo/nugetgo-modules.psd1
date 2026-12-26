@@ -280,8 +280,11 @@
         ExcludePackage    = @()
         ConversionReadme  = ''
         Kit               = 'claude/c2-nugetgo-new-pq'
-        # Read beside a PostgreSQL server (os-matrix stage nugetgo-repack). Empty until the first reading, which it fails.
-        Expect            = @{}
+        # Read beside PostgreSQL 18.7 (os-matrix stage nugetgo-repack, run 52022010558).
+        Expect            = @{
+            'github.com/lib/pq' = @(821, 1); 'github.com/lib/pq/hstore' = @(6, 0); 'github.com/lib/pq/internal/pqsql' = @(24, 0)
+            'github.com/lib/pq/internal/pqtest' = @(2, 0); 'github.com/lib/pq/internal/pqtime' = @(64, 0); 'github.com/lib/pq/internal/pqutil' = @(18, 0)
+        }
     }
     'github.com/go-sql-driver/mysql@v1.10.0' = @{
         RepositoryUrl     = 'https://github.com/ritchiecarroll/mysql-cs'
@@ -293,7 +296,7 @@
         ConversionReadme  = ''
         Kit               = 'claude/c2-nugetgo-new-mysql'
         ThirdPartyPackage = @('filippo.io/edwards25519=nugetgo.filippo.io.edwards25519@1.2.0')
-        # Read beside a MySQL server (os-matrix stage nugetgo-repack). Empty until the first reading, which it fails.
-        Expect            = @{}
+        # Read beside MySQL 8.4.13 (os-matrix stage nugetgo-repack, run 52022013820).
+        Expect            = @{ 'github.com/go-sql-driver/mysql' = @(397, 0) }
     }
 }
