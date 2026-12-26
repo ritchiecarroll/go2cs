@@ -2,8 +2,8 @@
 
 ![go2cs](../images/go2cs-small.png)
 
-> Full text of the December 27, 2026 announcement, condensed in the
-> [go2cs News Archive](../NEWS.md#december-27-2026--many-programs-that-gave-wrong-results-with-no-error-now-match-go-and-start-and-stop-as-go-programs-do).
+> Full text of the December 26, 2026 announcement, condensed in the
+> [go2cs News Archive](../NEWS.md#december-26-2026--many-programs-that-gave-wrong-results-with-no-error-now-match-go-and-start-and-stop-as-go-programs-do).
 
 <!-- 2026-12-04 (G), the .5 release docs seat (claude/g-dot5-release-docs on master b84fd81611, COORD dispatch
      20261204T074925Z and its steers): this page carries the release's full text. Its sections from "What changed" to
@@ -2673,6 +2673,13 @@ does not build or behaves otherwise:
   See [Known issues](../KnownIssues.md#the-zero-value-of-a-type-parameter-whose-type-argument-is-an-array).
   <!-- 2026-12-04 (G): train 22, merge f22961960c (claude/p6-array-type-arg-zero b3c1c074f0); DiagnosticCodes.md row
        GO2CS2019 at b84fd81611; KnownIssues.md "The panic and the warning are new". -->
+- **A `case` of a type parameter can take another type.** In a generic function whose type parameter `E` has methods and is
+  given only through a func that returns it, `func kind[E failure](f func() E, x any)`, with a pointer type as `E`, `case E:`
+  in a type switch now takes every value that has those methods, with no message. In 1.26.11.1 it took no value, not even
+  one of its own type. Go takes only `E`. [Known issues](../KnownIssues.md#a-type-switch-on-a-type-parameter-given-through-a-func-result-takes-another-type)
+  has three workarounds.
+  <!-- 2026-12-26 (P1, claude/p1-day-func-result-switch-note 58e97c9e28); run again on Windows by COORD with the converter of the
+       release and with 1.26.11.1, beside go1.26.12. The cure is planned for the next release. -->
 - **Warning `GO2CS0022` for C# that reaches into a Go `internal` package.** A converted Go `internal` or vendored
   package's assembly records the root that may use it, and hand-written C# outside that root that names one of its
   types gets the warning, where Go would refuse the import.
