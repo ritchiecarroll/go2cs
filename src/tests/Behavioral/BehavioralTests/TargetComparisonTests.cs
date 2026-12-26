@@ -4594,6 +4594,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckTypeParamArrayLengths() => CheckTarget("TypeParamArrayLengths");
 
     [TestMethod]
+    public void CheckTypeParamArrayLit() => CheckTarget("TypeParamArrayLit");
+
+    [TestMethod]
     public void CheckTypeParamArraySlice() => CheckTarget("TypeParamArraySlice");
 
     [TestMethod]

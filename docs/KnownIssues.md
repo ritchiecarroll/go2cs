@@ -3608,8 +3608,7 @@ struct that holds an array (`type S struct{ id [3]int }`): its constructor knows
 zero values of generic code too, the elements of `make([]T, n)` included.
 
 These forms are not covered yet and build a length-0 array silently: a failed type assertion to the type parameter in a method or an exported function, a composite literal that leaves a type-parameter field out, also
-where it resets a value that was filled (`*o = Option[T]{}` in a `Take` method, `s[i] = Option[T]{}` to clear a slot), an empty composite literal of the type
-parameter itself (`a := A{}` with `[A ~[2]T]`, whose first index then panics with `index out of range`), and, in a
+where it resets a value that was filled (`*o = Option[T]{}` in a `Take` method, `s[i] = Option[T]{}` to clear a slot), and, in a
 method of a generic type or an exported generic function of a package another imports, an element that nothing assigned:
 
 - of `make([]T, n)`, and of `make([]T, n, c)` past its length, which a re-slice shows;
@@ -3828,26 +3827,6 @@ C# type of its own, so every one of these forms is exact.
 <!-- 2026-12-23 (C4, truth pass): in plain code a receive from a closed channel, `make`, a nil or empty slice or map, a
      nil pointer and `[][][3]int{nil}` now refuse another length; the bullets name what is left. Measured on linux/amd64
      beside go run at 1.26.12. -->
-
-## <a id="a-composite-literal-of-a-type-parameter-array-does-not-build"></a>A composite literal with elements, of a type parameter whose core type is an array, does not build {#a-composite-literal-of-a-type-parameter-array-does-not-build}
-
-**Symptom.** In a generic function with `[A ~[2]T]` or `[A ~[2]byte]`, a composite literal of `A` that lists elements,
-such as `A{1, 2}`, `A{'x', 'y'}` or `A{ {v}, {v + 1} }`, converts to a C# collection initializer on `A`, and the build fails with CS1929 and
-CS1950: `A` has no `Add` method.
-
-**Cause.** `A` renders as a type parameter constrained to `IArray<T>`, which has no `Add` for a collection
-initializer to call. A composite literal of a named or unnamed array type converts through its own constructor; a
-type parameter has none. With no elements, `A{}` builds but holds a length-0 array for an unnamed array type argument
-(see [the zero value of a type parameter whose type argument is an array](#the-zero-value-of-a-type-parameter-whose-type-argument-is-an-array)).
-
-**Workaround.** Declare the zero value and assign the elements: `var a A; a[0], a[1] = 1, 2`. It builds, and gives
-Go's values for a named or an unnamed array type argument.
-<!-- 2026-12-21, H (claude/h-array-elem-followups), COORD 000202Z item 5 after A's review of the element-address seat:
-     measured at the follow-ups cure converter. Probes runs/aef/p11b (A{ {v}, {v + 1} }) and p11c (A{1, 2}): CS1929 and
-     CS1950 x2 at the literal; p11a (a := A{}, unnamed [2]outer): index out of range [1] with length 0, Go 1; p11d
-     (var w wrap[A], unnamed): the zero-value refusal panic, Go 3; p11e: both right with named type arguments; p11f:
-     the var-then-assign workaround matches Go for both literal shapes and for A{}. The zero-value entry above gains the
-     wrap[A] form (p11d) in its first item and A{} (p11a) in its list of silent length-0 forms. -->
 
 ## <a id="a-conversion-between-a-type-parameter-and-its-array-type-does-not-build"></a>A conversion between a type parameter and its array type does not build {#a-conversion-between-a-type-parameter-and-its-array-type-does-not-build}
 
@@ -8522,3 +8501,25 @@ function literal (`f := func(v int) { (*p).Set(v) }`).
 <!-- 2026-12-26 (C1, claude/c1-i84-deref-receiver-method-value): cured, and moved here from the open entries. The method values of
      the library keep their text: only the choice of the receiver form reads `(*p)` as p. The pin named above is
      TestDerefReceiverTakesTheBoxForm now. Guard: behavioral row MethodValueDerefReceiver. -->
+
+## <a id="a-composite-literal-of-a-type-parameter-array-does-not-build"></a>With go2cs 1.26.12.1 or earlier, a composite literal of a type parameter whose core type is an array does not build, or is empty {#a-composite-literal-of-a-type-parameter-array-does-not-build}
+
+**Symptom.** In a generic function with `[A ~[2]T]` or `[A ~[2]byte]`, a composite literal of `A` that lists elements,
+such as `A{1, 2}`, `A{'x', 'y'}` or `A{ {v}, {v + 1} }`, does not build (CS1929 and CS1950, or CS1003 with keys).
+
+`A{}` builds. Where the type argument is an unnamed array it has length 0, in silence, until an index panics with
+`index out of range`.
+
+**Fixed in the release after 1.26.12.1.**
+
+**Workaround on 1.26.12.1 or earlier.** Declare the zero value and assign the elements: `var a A; a[0], a[1] = 1, 2`. It builds,
+and gives Go's values for a named or an unnamed array type argument.
+<!-- 2026-12-21, H (claude/h-array-elem-followups), COORD 000202Z item 5 after A's review of the element-address seat:
+     measured at the follow-ups cure converter. Probes runs/aef/p11b (A{ {v}, {v + 1} }) and p11c (A{1, 2}): CS1929 and
+     CS1950 x2 at the literal; p11a (a := A{}, unnamed [2]outer): index out of range [1] with length 0, Go 1; p11d
+     (var w wrap[A], unnamed): the zero-value refusal panic, Go 3; p11e: both right with named type arguments; p11f:
+     the var-then-assign workaround matches Go for both literal shapes and for A{}. The zero-value entry above gains the
+     wrap[A] form (p11d) in its first item and A{} (p11a) in its list of silent length-0 forms. -->
+<!-- 2026-12-26 (C1, claude/c1-i76-type-parameter-array-literal): cured, and moved here from the open entries, with A{} from the list
+     of silent length-0 forms. The literal is written as the core type's, which has the constraint's length. Guard: behavioral
+     row TypeParamArrayLit, red with 1.26.12.1. -->

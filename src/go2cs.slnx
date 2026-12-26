@@ -2253,6 +2253,7 @@
     <Project Path="tests/Behavioral/TypeConversion/TypeConversion.csproj" />
     <Project Path="tests/Behavioral/TypeConversionInterfaceParam/TypeConversionInterfaceParam.csproj" />
     <Project Path="tests/Behavioral/TypeParamArrayLengths/TypeParamArrayLengths.csproj" />
+    <Project Path="tests/Behavioral/TypeParamArrayLit/TypeParamArrayLit.csproj" />
     <Project Path="tests/Behavioral/TypeParamCaseLabel/TypeParamCaseLabel.csproj" />
     <Project Path="tests/Behavioral/TypeParamCompositeLit/TypeParamCompositeLit.csproj" />
     <Project Path="tests/Behavioral/TypeParamCoreAssign/TypeParamCoreAssign.csproj" />
