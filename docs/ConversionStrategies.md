@@ -12573,7 +12573,7 @@ signatures match or differ only in pointer parameters to structs with the same f
 forwarder copies across. Inside the standard library, hand-written files cover that assembly. `x/sys/unix`'s
 `SyscallNoError` and `RawSyscallNoError` are not jumps, since they make the system call themselves, but
 when their assembly matches the known instruction sequence exactly they forward to `syscall`'s `Syscall`
-or `RawSyscall` too, dropping its error result: they serve calls that cannot fail, such as `Getpid`.
+or `RawSyscall` too, giving a failed call's error as the kernel does, `-errno` in the first result.
 <!-- src/go2cs/asmTrampolines.go:41 (`differ ONLY in pointer parameters`),
      :62-68 (`RAW-SYSCALL NoError BLOCKS`). -->
 
