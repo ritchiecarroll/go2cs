@@ -1021,7 +1021,7 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
             return (array<E>)(object)new array<uintptr>([type, data]);
 
         slice<E> view = Window<E>(p!, 0, length, length, length, ViewUse.ArrayLoad);
-        array<E> value = new array<E>((int)length);
+        array<E> value = new array<E>((nint)length);
 
         copy(value[..], view);
         GC.KeepAlive(p);
@@ -1256,6 +1256,9 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (count == 0)
             return new slice<E>(Array.Empty<E>());
 
+        if (GoSliceLimit.LongerThanAnySpan(count))
+            throw RuntimeErrorPanic.RuntimeRaised($"go2cs: {ViewForm<E>(lo, count, length, use)}: length {count} exceeds the maximum slice length of this runtime");
+
         fixed (E* source = &unaliased.Value)
             return new slice<E>(new ReadOnlySpan<E>(source + lo, (int)count));
     }
@@ -1276,9 +1279,6 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         // (unsafe.Slice's exemption). Its capacity is its length.
         if (GoSliceLimit.IsZeroSize<E>() && GoSliceLimit.LongerThanAnySpan(count))
             return new slice<E>((nint)count);
-
-        if (GoSliceLimit.LongerThanAnySpan(count))
-            throw RuntimeErrorPanic.RuntimeRaised($"go2cs: {ViewForm<E>(lo, count, length, use)}: length {count} exceeds the maximum slice length of this runtime");
 
         // V3 at once, and with no box: a number that carries nothing and that no Go value was ever registered at.
         if (p.m_retainedSource is null && ManagedPointerTokens.IsNeverRegistered((nuint)p.Value.Value) && !Q44RegistryCensus.Enabled)
@@ -1394,9 +1394,6 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
 
         if (NativeStructMarshal.CgoValueDecodeRefusal(typeof(E)) is { } reason)
             throw new PanicException((@string)$"go2cs: {form}: {GoReflect.GoTypeName(typeof(E))} cannot be viewed in C memory: {reason}");
-
-        if (GoSliceLimit.LongerThanAnySpan(count))
-            throw RuntimeErrorPanic.RuntimeRaised($"go2cs: {form}: length {count} exceeds the maximum slice length of this runtime");
 
         nuint number = (nuint)p.Value.Value;
         object? kept = NativeDerivation.Kept(p.m_retainedSource);
@@ -2487,11 +2484,11 @@ private static int SpanLength<T, TLen>(TLen len, string function) where TLen : S
 }
 
 public static slice<T> Slice<T, TLen>(ж<T> ptr, TLen len) where TLen : System.Numerics.IBinaryInteger<TLen> {
-    // Go's len is of any integer type (the `IntegerType` constraint); reduce it to int.
-    int n = SpanLength<T, TLen>(len, "unsafe.Slice");
-
-    if (n < 0)
+    // Go's len is of any integer type (the `IntegerType` constraint). One that is no Go int is refused as Go refuses it.
+    if (TLen.IsNegative(len) || len > TLen.CreateSaturating(nint.MaxValue))
         throw go.golib.RuntimeErrorPanic.ErrorString("unsafe.Slice: len out of range");
+
+    nint n = nint.CreateTruncating(len);
 
     if (ptr == nil)
     {
@@ -2503,10 +2500,18 @@ public static slice<T> Slice<T, TLen>(ж<T> ptr, TLen len) where TLen : System.N
         throw go.golib.RuntimeErrorPanic.ErrorString("unsafe.Slice: ptr is nil and len is not zero");
     }
 
-    // A zero-size element has no storage to span, so a length beyond any managed span is still a
-    // valid Go slice (GoSliceLimit's exemption): it is the storage-free make, never a copy of n elements.
-    if (GoSliceLimit.IsZeroSize<T>() && GoSliceLimit.LongerThanAnySpan(n))
-        return new slice<T>((nint)n);
+    if (GoSliceLimit.LongerThanAnySpan(n))
+    {
+        // A zero-size element has no storage to span: it is the storage-free make, never a copy of n elements.
+        if (GoSliceLimit.IsZeroSize<T>())
+            return new slice<T>(n);
+
+        // Go's own bound: n elements from ptr on that pass the end of the address space.
+        nuint size = (nuint)System.Runtime.CompilerServices.Unsafe.SizeOf<T>();
+
+        if ((nuint)n > (nuint.MaxValue - (ptr.IsNative ? ptr.NativeAddress : 0)) / size)
+            throw go.golib.RuntimeErrorPanic.ErrorString("unsafe.Slice: len out of range");
+    }
 
     // A pointer that ALIASES a GENUINELY NATIVE address yields a NATIVE-BACKED slice over that
     // memory — Go's unsafe.Slice semantics exactly: writes reach the memory, element addresses
@@ -2589,25 +2594,32 @@ public static slice<T> Slice<T, TLen>(ж<T> ptr, TLen len) where TLen : System.N
     // reach the original backing. The snapshot below silently swallowed them — crypto/subtle's
     // xorBytes rebuilds dst/x/y from `&dst[0]` and writes every XOR result through dst, so XORBytes
     // wrote NOTHING (its whole test matrix compared dst against its untouched 0xdd fill).
-    if (ElementWindow.TryGet(ptr, n, out slice<T> window))
+    //
+    // No Go array has more elements than a span, so a longer slice is one over the BYTES of one, or none (HeldSlice).
+    if (GoSliceLimit.LongerThanAnySpan(n))
+        return HeldSlice(ptr, n);
+
+    int count = (int)n;
+
+    if (ElementWindow.TryGet(ptr, count, out slice<T> window))
         return window;
 
     // The same pointer read as another element type of one size, `unsafe.Slice((*B)(unsafe.Pointer(&s[i])), n)`: the
     // window over s's array, read as B where the layout rule lets it be (ReinterpretWindow).
-    if (ReinterpretWindow.TryGet(ptr, n, out window))
+    if (ReinterpretWindow.TryGet(ptr, count, out window))
         return window;
 
     // A pointer to an ARRAY of T, read as a pointer to its first element: `unsafe.Slice((*byte)(unsafe.Pointer(&a)), 4)`
     // with a a [4]byte, a defined array, or a window on a slice. The slice is a window on the array's own storage.
-    if (ArrayWindow(ptr, n, out window))
+    if (ArrayWindow(ptr, count, out window))
         return window;
 
     // A number field of a struct that holds references, and its bytes: the object is held by a pin that does not refuse it.
-    if (FieldSlice(ptr, n, out window))
+    if (FieldSlice(ptr, count, out window))
         return window;
 
     // The bytes of a variable or an element, `unsafe.Slice((*byte)(unsafe.Pointer(&k)), 8)`: asked of k's own box.
-    if (RootSlice(ptr, n, out window))
+    if (RootSlice(ptr, count, out window))
         return window;
 
     // No window on a T[] — a heap box, a struct field, or a REINTERPRETING pointer over an element neither window above
@@ -2729,13 +2741,13 @@ private static bool RootSlice<T>(ж<T> ptr, int n, out slice<T> window) {
 // is (Aliased, V2). It shares the storage, or it is refused by name. The copy this replaces lost every write through the
 // slice without a panic, and read whatever object followed when n passed the storage's end:
 // `unsafe.Slice(&m[0][0], 6)` over a [3][2]int32, whose rows Go lays end to end and go2cs keeps in separate arrays.
-private static slice<T> HeldSlice<T>(ж<T> ptr, int n) {
+private static slice<T> HeldSlice<T>(ж<T> ptr, nint n) {
     if (n == 0)
         return new slice<T>(System.Array.Empty<T>());
 
     // A zero-size element has no storage to share: the slice is its length (GoSliceLimit's exemption, at any length).
     if (GoSliceLimit.IsZeroSize<T>())
-        return new slice<T>((nint)n);
+        return new slice<T>(n);
 
     object? holder = null;
     nuint address = 0;
@@ -2798,7 +2810,7 @@ private static bool HeldObjectOf(object pointer, object? derivedFrom, out nuint 
     return NativeDerivation.HeldSource(derivedFrom) is { } origin && HeldObject(origin, out first, out end);
 }
 
-private static PanicException PastTheEnd<T>(int n) =>
+private static PanicException PastTheEnd<T>(nint n) =>
     new((@string)$"go2cs: unsafe.Slice of {GoReflect.GoTypeName(typeof(T))}: length {n} passes the end of the Go array or variable ptr points into (go2cs keeps an array inside another array or a struct in storage of its own)");
 
 // Whether T is a Go pointer, ж<E>: a pure type query, decided once per T.
@@ -3027,7 +3039,7 @@ public static class ArrayPointer<T> {
             return field.Load();
 
         slice<T> window = view.slice();
-        array<T> value = new array<T>((int)window.Length);
+        array<T> value = new array<T>(window.Length);
 
         copy(value[..], window);
 

@@ -1424,7 +1424,8 @@ Tracked in [#44](https://github.com/ritchiecarroll/go2cs/issues/44).
 
 A Go slice, array or string is backed by one .NET array, and a .NET array holds at most `Array.MaxLength` elements,
 2,147,483,591. Go on a 64-bit machine allows more. The limit counts elements, not bytes, so a slice of larger elements
-can pass 2 GB in total; a `[]byte` or a string cannot.
+can pass 2 GB in total; a `[]byte` or a string cannot. A slice over memory that is not Go's, a mapped file or memory that C
+code gives, has no .NET array and can be longer.
 
 - A `make` with a longer length or capacity panics with Go's own recoverable message, `makeslice: len out of range`
   or `makeslice: cap out of range`, and an `append` that would grow a slice past the limit panics with
@@ -1433,20 +1434,25 @@ can pass 2 GB in total; a `[]byte` or a string cannot.
   that long panic with a message that names the limit.
 - Joining strings into one longer than the limit is not checked: it ends the program with a .NET
   `OutOfMemoryException` or `OverflowException`, which `recover` cannot catch.
-- `unsafe.Slice` or `unsafe.String` with a longer length panics with
-  `unsafe.Slice: length N exceeds the maximum slice length of this runtime` (or `unsafe.String: …`), even over memory
-  the program never reads that far into. x/crypto/ssh's test `TestWriteExtendedNoInfiniteLoopOnLargeWrite` views
-  2^32 bytes over a small buffer this way, so it fails here and passes in Go.
+- `unsafe.Slice` with a longer length over a Go array panics with `go2cs: unsafe.Slice of uint8: length N passes the end of
+  the Go array or variable ptr points into`, even where the program never reads that far. x/crypto/ssh's test
+  `TestWriteExtendedNoInfiniteLoopOnLargeWrite` views 2^32 bytes over a small buffer this way, so it fails here and passes
+  in Go.
+- A longer slice over a mapped file is read, written, copied, searched, hashed and passed to `os.File` as in Go. What makes one
+  Go value of all its bytes stops: `string(b)` and `bytes.Equal` panic with `go2cs: a slice of N elements over mapped memory was
+  given whole to an operation that takes at most 2147483591 at once`, `unsafe.String` with `unsafe.String: length N exceeds the
+  maximum slice length of this runtime`, and `bytes.Clone` with `growslice: len out of range`. Give them a part of the slice at a
+  time, `b[i:j]`.
 
 Most programs that meet it hold a whole large file, or a decompressor's whole output, in one `[]byte`. **To avoid
 it**, work in chunks, or stream through an `io.Reader` and `io.Writer`.
 <!-- 2026-11-30 (P6, COORD 164349Z; the owner asked for a Known issues entry). Found by H's zstd first reading: the
      package's own tests matched 51 of 52, the other one meeting this limit (mailbox 20261130, H -> COORD, zstd FIRST
      READING). Read at master 4e3850f0b8. make:
-     src/core/golib/slice.cs:785 `if (length < 0 || length > Array.MaxLength)`
-     and :788 `if (capacity > Array.MaxLength)`, after the zero-size exemption at
-     :762 `if (GoZeroSizeFacts<T>.IsZeroSize)`. append: :2148 `if (neededLength > Array.MaxLength)`.
-     A zero-size slice read as a span: :1221 `if (m_length > Array.MaxLength)`. String concatenation:
+     src/core/golib/slice.cs:774 `if (length < 0 || length > Array.MaxLength)`
+     and :777 `if (capacity > Array.MaxLength)`, after the zero-size exemption at
+     :751 `if (GoZeroSizeFacts<T>.IsZeroSize)`. append: :2165 `if ((nuint)neededLength > (nuint)Array.MaxLength)`.
+     A zero-size slice read as a span: :1241 `if (count > Array.MaxLength)`. String concatenation:
      src/core/golib/string.cs:857 `byte[] bytes = AllocationCounter.NewArray<byte>(sa.Length + sb.Length);`
      with no length check, and RuntimeErrorPanic.TryAsPanic adopts neither OutOfMemoryException nor
      OverflowException. A string is one byte[], so a []byte/string conversion cannot pass the limit.
@@ -1455,37 +1461,8 @@ it**, work in chunks, or stream through an `io.Reader` and `io.Writer`.
      recorded here measured). unsafe.cs SpanLength refuses any length above int.MaxValue or the managed-span limit for
      unsafe.Slice and unsafe.String alike. Measured on x/crypto ssh's own tests through `-tests -test-action compare`
      with the seat's fix: the one miss was this test, C# panic "unsafe.Slice: length 4294967296 exceeds the maximum
-     slice length of this runtime", Go pass (channel_test.go, `unsafe.Slice(&backing[0], int(1<<32))`). -->
-
-## <a id="mapping-over-2-gb"></a>A mapped file of more than about 2 GB is refused, as etcd's server asks for by default {#mapping-over-2-gb}
-
-**Symptom.** A program that maps a file into one `[]byte` of 2,147,483,592 bytes or more panics at the mapping, on the
-[limit of a slice](#slice-element-ceiling):
-
-```
-panic: unsafe.Slice: length 10737418240 exceeds the maximum slice length of this runtime
-```
-
-- **etcd's server** maps 10 GB at its start, so it stops there. **Start it with a quota**, `--quota-backend-bytes=970000000`
-  or less. With a quota of 1,000,000,000 bytes it maps 2 GB and stops too.
-- **bbolt** maps in steps of 1 GB from that size on, so it opens a database of up to 1 GB and not a larger one. Keep the
-  database below 1 GB, or divide the data over several files. `InitialMmapSize` must not be above 1 GB either.
-
-**Pointers to a longer array.** Such code often holds the mapping as a pointer to an array of a size that no file has,
-`data := (*[0xFFFFFFFFFFFF]byte)(unsafe.Pointer(&b[0]))`. The address `&data[i]` is right, and what is read or written
-through it too. A slice of that pointer, `data[i:j]`, and an element read as a value, `x := data[i]`, panic with a message
-that names the array's length. **Write** `unsafe.Slice(&data[i], j-i)` for the slice and `p := &data[i]; x := *p` for the
-value, or give the array a length below 2,147,483,591.
-
-Tracked in [#99](https://github.com/ritchiecarroll/go2cs/issues/99).
-<!-- 2026-12-23 (P1, the release hunt on etcd server/v3 v3.7.5 and bbolt v1.5.1; COORD 20261223T225522Z asked for the entry).
-     Measured on linux/amd64 with golib and unsafe at 14da7f0cfd: etcd healthy with the quota 970000000, the panic with
-     1000000000 (etcd maps the quota and a tenth, bbolt's DB.mmapSize rounds up to 1 GB steps above 1 GB) and without the
-     flag; bbolt opens with InitialMmapSize 1<<30 and not with 1<<30 + 1. The array forms by a probe against go run: `&d[i]`,
-     `*p` and unsafe.Slice(&d[i], 8) as Go; `d[i:j]`, `d[i:j:k]` "native-backed slice: length 281474976710655 exceeds the
-     2147483591-element window"; `d[i]` as a value "has no array<T> to dereference" (its advice, `p[:]`, is refused for this
-     length). GolibTests AnElementOfAnArrayLongerThanASpanIsTakenAtItsAddress. -->
-
+     slice length of this runtime", Go pass (channel_test.go, `unsafe.Slice(&backing[0], int(1<<32))`). Since 2026-12-27 (P2, issue 99)
+     unsafe.Slice takes such a length over memory that is not Go's, and the text over a small Go buffer is the one above. -->
 
 ## <a id="a-project-converted-with-an-earlier-release-takes-newer-go-packages"></a>A project converted with an earlier release takes newer go.* packages and does not build {#a-project-converted-with-an-earlier-release-takes-newer-go-packages}
 
@@ -7269,6 +7246,47 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## <a id="mapping-over-2-gb"></a>With go2cs 1.26.12.1 or earlier, a mapped file of more than about 2 GB is refused, as etcd's server asks for by default {#mapping-over-2-gb}
+
+**Symptom.** A program that maps a file into one `[]byte` of 2,147,483,592 bytes or more panics at the mapping, on the
+[limit of a slice](#slice-element-ceiling):
+
+```
+panic: unsafe.Slice: length 10737418240 exceeds the maximum slice length of this runtime
+```
+
+**Fix.** Fixed in the release after go2cs 1.26.12.1; convert again with it, and build with its packages. A few operations still take
+no more than 2,147,483,591 bytes [at once](#slice-element-ceiling).
+
+**Workaround on 1.26.12.1.**
+
+- **etcd's server** maps 10 GB at its start, so it stops there. **Start it with a quota**, `--quota-backend-bytes=970000000`
+  or less. With a quota of 1,000,000,000 bytes it maps 2 GB and stops too.
+- **bbolt** maps in steps of 1 GB from that size on, so it opens a database of up to 1 GB and not a larger one. Keep the
+  database below 1 GB, or divide the data over several files. `InitialMmapSize` must not be above 1 GB either.
+
+**Pointers to a longer array.** Such code often holds the mapping as a pointer to an array of a size that no file has,
+`data := (*[0xFFFFFFFFFFFF]byte)(unsafe.Pointer(&b[0]))`. The address `&data[i]` is right, and what is read or written
+through it too. A slice of that pointer, `data[i:j]`, and an element read as a value, `x := data[i]`, panic with a message
+that names the array's length. **Write** `unsafe.Slice(&data[i], j-i)` for the slice and `p := &data[i]; x := *p` for the
+value, or give the array a length below 2,147,483,591.
+
+Tracked in [#99](https://github.com/ritchiecarroll/go2cs/issues/99).
+<!-- 2026-12-23 (P1, the release hunt on etcd server/v3 v3.7.5 and bbolt v1.5.1; COORD 20261223T225522Z asked for the entry).
+     Measured on linux/amd64 with golib and unsafe at 14da7f0cfd: etcd healthy with the quota 970000000, the panic with
+     1000000000 (etcd maps the quota and a tenth, bbolt's DB.mmapSize rounds up to 1 GB steps above 1 GB) and without the
+     flag; bbolt opens with InitialMmapSize 1<<30 and not with 1<<30 + 1. The array forms by a probe against go run: `&d[i]`,
+     `*p` and unsafe.Slice(&d[i], 8) as Go; `d[i:j]`, `d[i:j:k]` "native-backed slice: length 281474976710655 exceeds the
+     2147483591-element window"; `d[i]` as a value "has no array<T> to dereference" (its advice, `p[:]`, is refused for this
+     length). GolibTests AnElementOfAnArrayLongerThanASpanIsTakenAtItsAddress.
+     Cured 2026-12-27 (P2, issue 99, draft 56): slice<T>'s native window is as long as Go's, an operation over it that needs a span
+     goes in pieces, and the converter reads an element of an array longer than any here at its address. Measured on linux/amd64:
+     bbolt v1.5.1 with InitialMmapSize 10 GB, and an embedded etcd server v3.6.10 with its default quota, print what Go prints.
+     Held by the behavioral rows MappedOverTwoGB and MappedCopyOverTwoGB and by GolibTests NativeWindowSpanCeilingTests. The list of
+     what still stops is from a program over a mapping of 5 GB: bytes.Equal, string, unsafe.String and bytes.Clone panicked with
+     these texts; sha256, sha1, md5, sha512, adler32, crc64, maphash, slices.Equal, os.File.Write, bytes.Reader and reflect gave
+     Go's results. -->
 
 ## <a id="a-type-with-thousands-of-methods-takes-the-c-compiler-very-long"></a>With go2cs 1.26.11.1 or earlier, a type with thousands of methods takes the C# compiler very long {#a-type-with-thousands-of-methods-takes-the-c-compiler-very-long}
 

@@ -778,8 +778,13 @@ public static partial class GoReflect
     /// </summary>
     public static object ElementAliasBoxOfValue(object containerValue, Type elemType, nint index)
     {
-        return sequenceOf(containerValue, elemType, nameof(ElementAliasBoxOfValue)).ReflectElementAlias((int)index);
+        return ElementAliasAt(sequenceOf(containerValue, elemType, nameof(ElementAliasBoxOfValue)), index);
     }
+
+    // An element box's index is an Int32. Past it there is only a native window, whose element is the first of a window
+    // that starts there.
+    internal static object ElementAliasAt(IGoReflectSequence sequence, nint index) =>
+        index <= int.MaxValue ? sequence.ReflectElementAlias((int)index) : ((IGoReflectSequence)sequence.ReflectWindow(index, index + 1)).ReflectElementAlias(0);
 
     // The sequence face of a container value (trim stage 3a: IArray<T>'s default members, compiled for every sequence
     // the program has), checked against the element type the caller names: the bridge's generic helpers failed a cast on

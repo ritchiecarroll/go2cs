@@ -155,8 +155,18 @@ partial class runtime_package
         {
             unsafe
             {
-                int n = checked((int)size.Value);
-                return new ReadOnlySpan<byte>((void*)left, n).SequenceEqual(new ReadOnlySpan<byte>((void*)right, n));
+                // One span holds at most Int32.MaxValue bytes, and memory of the platform can be longer.
+                const nuint Piece = 1 << 30;
+                nuint done = 0;
+
+                for (; size.Value - done > Piece; done += Piece)
+                {
+                    if (!new ReadOnlySpan<byte>((byte*)left + done, (int)Piece).SequenceEqual(new ReadOnlySpan<byte>((byte*)right + done, (int)Piece)))
+                        return false;
+                }
+
+                int rest = (int)(size.Value - done);
+                return new ReadOnlySpan<byte>((byte*)left + done, rest).SequenceEqual(new ReadOnlySpan<byte>((byte*)right + done, rest));
             }
         }
 
@@ -189,7 +199,7 @@ partial class runtime_package
         {
             unsafe
             {
-                new Span<byte>((void*)address, checked((int)n.Value)).Clear();
+                System.Runtime.InteropServices.NativeMemory.Clear((void*)address, n.Value);
             }
 
             // THE CLEAR DOOR (18.5 finding 5): a cleared word of Go memory drops its entries, or a deleted indirect map key

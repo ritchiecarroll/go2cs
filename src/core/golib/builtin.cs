@@ -1068,7 +1068,7 @@ public static partial class builtin
             // (Go permits overlap in copy) transfers correctly.
             if (src is ISlice<T1> same)
             {
-                GoElementCopy.CopyInto<T1>(same.ToSpan()[..(int)min], dst.ToSpan()[..(int)min]);
+                CopyElements<T1>(same, dst, min);
             }
             else
             {
@@ -1091,7 +1091,7 @@ public static partial class builtin
         nint min = Min(dst.Length, src.Length);
 
         if (min > 0 && !ZeroSizeCopy<T, T>())
-            GoElementCopy.CopyInto<T>(src.ToSpan()[..(int)min], dst.ToSpan()[..(int)min]);
+            GoElementCopy.CopyInto<T>(src.ToSpan()[..(int)min], dst.SpanOf(min));
 
         return min;
     }
@@ -1104,7 +1104,7 @@ public static partial class builtin
         nint min = Min(dst.Length, src.Length);
 
         if (min > 0 && !ZeroSizeCopy<T, T>())
-            GoElementCopy.CopyInto<T>(src.ToSpan()[..(int)min], dst.ToSpan()[..(int)min]);
+            GoElementCopy.CopyInto<T>(src.ToSpan()[..(int)min], SpanOf(dst, min));
 
         return min;
     }
@@ -1152,9 +1152,16 @@ public static partial class builtin
                 if (dst.IsNativeStructWindow)
                     throw go.slice<T1>.StructWindowRefusal("copy into");
 
-                Span<T2> source = src.IsNativeStructWindow ? src.NativeStructValues() : src.ToSpan();
+                // More elements than a span holds: both sides are native windows, which alone are that long.
+                if (GoSliceLimit.LongerThanAnySpan(min) && !src.IsNativeStructWindow)
+                {
+                    go.slice<T1>.MoveNative(dst, Unsafe.As<slice<T2>, slice<T1>>(ref Unsafe.AsRef(in src)), min);
+                    return min;
+                }
 
-                GoElementCopy.CopyInto<T1>(Unsafe.As<Span<T2>, Span<T1>>(ref source)[..(int)min], dst.ToSpan()[..(int)min]);
+                Span<T2> source = src.IsNativeStructWindow ? src.NativeStructValues().AsSpan(0, (int)min) : src.SpanOf(min);
+
+                GoElementCopy.CopyInto<T1>(Unsafe.As<Span<T2>, Span<T1>>(ref source), dst.SpanOf(min));
             }
             else if (typeof(T1).IsAssignableFrom(typeof(T2)))
             {
@@ -1166,10 +1173,10 @@ public static partial class builtin
                     // object, and the spans read/write the mapping itself (slice.ToSpan is the
                     // design's discriminant-once point). The generic parameters are unconstrained,
                     // which is what rules out the single AsBytes block copy here.
-                    Span<T2> source = src.ToSpan();
-                    Span<T1> destination = dst.ToSpan();
+                    Span<T2> source = src.SpanOf(min);
+                    Span<T1> destination = dst.SpanOf(min);
 
-                    for (int i = 0; i < (int)min; i++)
+                    for (int i = 0; i < source.Length; i++)
                         destination[i] = Unsafe.As<T2, T1>(ref source[i]);
                 }
                 else
@@ -1267,7 +1274,7 @@ public static partial class builtin
         nint min = Min(dst.Length, (nint)src.Length);
 
         if (min > 0)
-            src.Bytes[..(int)min].CopyTo(dst.ToSpan());
+            src.Bytes[..(int)min].CopyTo(dst.SpanOf(min));
 
         return min;
     }
@@ -1293,7 +1300,7 @@ public static partial class builtin
         {
             if (src is ISlice<T1> same)
             {
-                GoElementCopy.CopyInto<T1>(same.ToSpan()[..(int)min], dst.ToSpan()[..(int)min]);
+                CopyElements<T1>(same, dst, min);
             }
             else
             {
@@ -1337,6 +1344,32 @@ public static partial class builtin
         return GoZeroSizeFacts<T1>.IsZeroSize && GoZeroSizeFacts<T2>.IsZeroSize;
     }
 
+    // The slice<T> a view longer than any span is over: a native window (a mapped file), under its own name or a defined
+    // type's. False for every other view, whose length a span has.
+    private static bool LongWindow<T>(IArray<T> view, out slice<T> window)
+    {
+        bool isLong = GoSliceLimit.LongerThanAnySpan(view.Length);
+        window = isLong ? new slice<T>((ISlice<T>)view) : default;
+        return isLong;
+    }
+
+    // The span over the first `count` elements of a view, which may be longer than a span itself.
+    internal static Span<T> SpanOf<T>(IArray<T> view, nint count) =>
+        LongWindow(view, out slice<T> window) ? window.SpanOf(count) : view.ToSpan()[..(int)count];
+
+    // copy's transfer between two views of one element type.
+    internal static void CopyElements<T>(IArray<T> src, IArray<T> dst, nint count)
+    {
+        if (GoSliceLimit.LongerThanAnySpan(count))
+            go.slice<T>.MoveNative(new slice<T>((ISlice<T>)dst), new slice<T>((ISlice<T>)src), count);
+        else
+            GoElementCopy.CopyInto<T>(SpanOf(src, count), SpanOf(dst, count));
+    }
+
+    // &x[i] past the Int32 index an element box has: only a native window is that long, and its elements have addresses.
+    internal static ж<T> FarElement<T>(IArray<T> view, nint index) =>
+        Ꮡ(new slice<T>((ISlice<T>)view), index);
+
     private static T ConvertElement<T>(object element)
     {
         object converted = TypeExtensions.ConvertToType((IConvertible)element);
@@ -1358,7 +1391,7 @@ public static partial class builtin
         nint min = Min(dst.Length, (nint)src.Length);
 
         if (min > 0)
-            src.Bytes[..(int)min].CopyTo(dst.ToSpan());
+            src.Bytes[..(int)min].CopyTo(SpanOf(dst, min));
 
         return min;
     }
@@ -1421,7 +1454,10 @@ public static partial class builtin
         if (GoZeroSizeFacts<T>.IsZeroSize)
             return;
 
-        clear(slice.ToSpan());
+        if (LongWindow(slice, out slice<T> window))
+            window.ClearNative(0);
+        else
+            clear(slice.ToSpan());
     }
 
     /// <summary>
@@ -1542,12 +1578,13 @@ public static partial class builtin
     /// <summary>
     /// <c>make([]T, n)</c> written as the operand of an append spread: <c>append(x, make([]T, n)...)</c>
     /// is emitted <c>appendꓸꓸꓸ(x, makeꓸꓸꓸ&lt;T&gt;(n))</c> -- the spread glyph rides on make as it rides on
-    /// append -- and allocates at most once, as in Go (REC-C §B). The length is validated exactly as
-    /// the slice constructor validates a make's, so a bad length panics with Go's own message.
+    /// append -- and allocates at most once, as in Go (REC-C §B). A negative length panics with Go's own message
+    /// (extendslice). Any other is a matter of the growth, since no make is allocated: a mapped file has room for more
+    /// elements than a .NET array can have.
     /// </summary>
     public static ZeroElements<T> makeꓸꓸꓸ<T>(nint length)
     {
-        if (length < 0 || (!GoZeroSizeFacts<T>.IsZeroSize && length > Array.MaxLength))
+        if (length < 0)
             throw RuntimeErrorPanic.MakeSliceLenOutOfRange();
 
         return new ZeroElements<T>(length);
@@ -1604,7 +1641,10 @@ public static partial class builtin
         if (slice.IsNativeStructWindow)
             throw go.slice<T>.StructWindowRefusal("clear");
 
-        clear(slice.ToSpan());
+        if (GoSliceLimit.LongerThanAnySpan(slice.Length))
+            slice.ClearNative(0);
+        else
+            clear(slice.ToSpan());
     }
 
     /// <summary>
@@ -2744,6 +2784,9 @@ public static partial class builtin
                 return NativeSliceAnchors<T>.SourceAt(root, address) ?? new NativeBox<T>(address, retainedSource: root);
             }
         }
+
+        if (index > int.MaxValue)
+            return FarElement(target, index);
 
         // The caller's boxing temp, exactly as in the int overload above.
         AllocationCounter.Count();
@@ -4305,7 +4348,7 @@ public static partial class builtin
     /// </remarks>
     [EditorBrowsable(EditorBrowsableState.Never)] public static array<T> array<T>(nint length, T[] source)
     {
-        return source.array((int)length);
+        return source.array(checked((int)length));
     }
 
     /// <summary>

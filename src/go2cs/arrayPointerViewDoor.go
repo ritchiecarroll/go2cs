@@ -211,17 +211,11 @@ func (v *Visitor) arrayPointerViewDoor(sliceExpr *ast.SliceExpr) (string, bool) 
 			v.castWideIntegerToNint(sliceExpr.High), view.length), true
 	}
 
-	// The open form away from copy is the whole array from lo. N is a constant, so an array no slice can hold is
-	// known here: the door refuses it by name at run time, and this says so at conversion time.
-	if view.length > maxManagedSliceLength {
-		v.showWarning("the open slice %s of an array of %d elements has no slice this runtime can hold: it is refused by name at run time (it is aliased only as a direct argument of copy)",
-			v.getPrintedNode(sliceExpr), view.length)
-	}
-
+	// The open form away from copy is the whole array from lo.
 	return fmt.Sprintf("@unsafe.Pointer.View<%s>(%s, %s, %d)", view.elem, operand, low, view.length), true
 }
 
-// maxManagedSliceLength is .NET's Array.MaxLength, the longest span: what golib's GoSliceLimit refuses past.
+// maxManagedSliceLength is .NET's Array.MaxLength, the most elements an array<T> or a span can have (golib's GoSliceLimit).
 const maxManagedSliceLength = 0x7FFFFFC7
 
 // arrayPointerCopyDoor renders a builtin copy whose destination or source is the OPEN form of an array's view,
