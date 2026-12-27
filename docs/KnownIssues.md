@@ -9415,8 +9415,9 @@ In the generic function the test is `if any(s) == nil`.
 ## <a id="a-nil-pointer-dereference-whose-value-is-not-used-does-not-panic"></a>With go2cs 1.26.12.2 or earlier, a nil pointer dereference whose value is not used does not panic {#a-nil-pointer-dereference-whose-value-is-not-used-does-not-panic}
 
 **Symptom.** Go panics wherever a nil pointer is dereferenced, also where the program does nothing with the value. The
-converted program did not panic in the two cases below, and nothing reported it. Every dereference whose value the
-program uses panicked as in Go, with Go's text.
+converted program did not panic in the two cases below, and nothing reported it. A dereference whose value the program
+uses panicked as in Go, with Go's text, except in
+[the next entry](#a-nil-pointer-to-a-value-that-may-be-nil-is-read-and-written).
 
 A read that is thrown away: `_ = *p`, `_ = p.v`, or `x := p.v` with `_ = x`, where `p` is a parameter or a method's
 receiver. Go programs write this as a nil check ahead of a side effect, and `net/http` does so in `Client.do`:
@@ -9458,3 +9459,35 @@ Tracked in [#86](https://github.com/ritchiecarroll/go2cs/issues/86).
      2026-12-26, cured by claude/p5-i12-i43-nil-dereference: the read is written with its check, `_ = builtin.nonnil(ref n);`
      (src/go2cs/discardedDereference.go), and the box of a nil pointer refuses a field's address
      (src/core/golib/ж.Views.cs). Guard: behavioral row NilDereferenceOfUnusedValue. -->
+
+## <a id="a-nil-pointer-to-a-value-that-may-be-nil-is-read-and-written"></a>With go2cs 1.26.12.2 or earlier, a nil pointer to a slice, a map or a type parameter's type can be read and written {#a-nil-pointer-to-a-value-that-may-be-nil-is-read-and-written}
+
+**Symptom.** Go panics where a nil pointer is read or written. The converted program went on, with no error, where both
+of these held:
+
+- the pointer points to a slice, a map, a channel, a func, an interface or another pointer, or to a type parameter's
+  type: `*p` with `p *[]int`, or with `p *T` or `p P` in `func load[P ~*T, T any](p P) T { return *p }`;
+- the nil came from the word `nil`: `load[*int](nil)`, `p := (*[]int)(nil)`, or an interface that such a pointer was
+  put in.
+
+A read gave the zero value. A store was kept, and a later read through **any** nil pointer of the same type gave the
+stored value:
+
+```go
+p := (*[]int)(nil)
+*p = []int{7}          // Go panics here
+
+q := (*[]int)(nil)
+fmt.Println(*q)        // the converted program printed [7]
+```
+
+A pointer variable that was never set (`var p *[]int`), a field left out of a literal and a function that returns `nil`
+panicked as in Go. So did a parameter `p *[]int` that its function only reads or writes through.
+
+**Fixed in the release after 1.26.12.2.** On an older release compare the pointer with nil before you use it.
+<!-- 2026-12-27, J473 (the A reviewer's reading of 096168d705, COORD 20261227T130619Z: `_ = *p` through a type parameter
+     with a pointer core). Its cause was wider than a value nothing takes: the converter writes `p.ValueSlot` for these
+     values, and StandardBox.ValueSlot had no nil test, so the one nil object of a type (NilBox) gave its own storage.
+     The row's file slots.go beside go1.26.12 on linux/amd64, Debug: 28 of 37 arms wrong before, none after.
+     Cured by claude/p5-nil-pointer-slot: ValueSlot refuses the nil pointer (src/core/golib/ж.StandardBox.cs).
+     Guard: behavioral row NilPointerPanic, slots.go. -->

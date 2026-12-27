@@ -5749,6 +5749,11 @@ The address of a field dereferences too: at `x := &p.w` a nil `p` panics, whethe
 itself refuses, at `var x = p.Ꮡw;`, both for a nil variable and for the box that stands for the word `nil` or for a nil
 embedded pointer.
 
+A value that may be nil itself (a slice, a map, a pointer, a func) or that is of a type parameter's type is read and
+written through `ValueSlot`: `*p = x` is `p.ValueSlot = x;`. `ValueSlot` takes the value as it is, nil or not, and
+refuses the nil pointer itself. That one is a single object for all nil pointers of a type, so it has no slot to give:
+a store into it would be read back through every other nil pointer. (Guarded by `NilPointerPanic`, slots.go.)
+
 Guarded by: `NilDereferenceOfUnusedValue`, `NilEmbeddedPointerAddress`, `TestADiscardedDereferenceChecksItsPointer`,
 `TestAnUnusedMethodValueChecksItsInterface`.
 

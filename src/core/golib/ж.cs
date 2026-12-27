@@ -127,16 +127,16 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     public abstract ref T Value { get; }
 
     /// <summary>
-    /// Gets a reference to the value slot WITHOUT the nil-pointer-dereference check that
-    /// <see cref="Value"/> performs — identical to <see cref="Value"/> except it never throws.
+    /// Gets a reference to the value slot, whatever it holds: where <see cref="Value"/> also panics for a value that is
+    /// null, this panics for the nil pointer alone.
     /// </summary>
     /// <remarks>
-    /// Used only where this box is a real heap allocation (created via <c>Ꮡ</c> / <c>heap</c>)
-    /// AND its value is a <em>reference</em> type that may legitimately be null — there
-    /// <c>.Value</c> would be a read of the held value, not a dereference of this box, and must
-    /// not panic (Go: <c>*(&amp;p)</c> where <c>p</c> is a nil <c>*T</c>/slice/map yields the nil
-    /// value). Returns the <em>real</em> slot — reads and writes both persist. A genuine
-    /// nil-pointer dereference (<c>~Ꮡp</c>) still routes through the strict <see cref="Value"/>.
+    /// The converter writes it for a dereference <c>*p</c> whose value may legitimately be null: a value of a
+    /// <em>reference</em> type (a pointer, slice, map, func, channel or interface), or one of a type parameter's type.
+    /// There <c>.Value</c> would test the held value as well, and Go does not: <c>*(&amp;p)</c>, where <c>p</c> is a nil
+    /// <c>*T</c>, slice or map, yields the nil value. Returns the <em>real</em> slot — reads and writes both persist.
+    /// The nil pointer has no slot: it is one box for the whole process, so a store into its storage would be read back
+    /// through every other nil <c>*T</c>.
     /// </remarks>
     public abstract ref T ValueSlot { get; }
 
@@ -1053,9 +1053,9 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     // ---- reflect's object-form slot pair (GoReflect.ReadPointerSlot / WritePointerSlot; trim stage 3a) ----
     //
     // The same bodies the reflect bridge closed over T with MakeGenericMethod; as members of the box they are compiled
-    // for every ж<T> the program has, which Native AOT requires.
+    // for every ж<T> the program has, which Native AOT requires. A nil pointer reads as the zero value (GoReflect.ReadPointerSlot).
 
-    object? IGoReflectBox.ReadBoxSlot() => ValueSlot;
+    object? IGoReflectBox.ReadBoxSlot() => IsNilPointer ? default(T) : ValueSlot;
 
     // The pointee for reflect's pointer conversion between two names of one array type (GoReflect.TryConvertPointer):
     // a named array's lazily filled backing is published into this box's own storage first, through the gate the

@@ -130,7 +130,7 @@ namespace go;
 
     /// <inheritdoc/>
     public override ref T ValueSlot =>
-        ref m_slot is null ? ref m_val! : ref MemoryMarshal.GetArrayDataReference(m_slot);
+        ref m_isNull ? ref nilPointerSlot() : ref m_slot is null ? ref m_val! : ref MemoryMarshal.GetArrayDataReference(m_slot);
 
     // The value-peeking IsNull, standard-kind only (see the base's doc): a real heap box whose
     // reference-typed value is null answers nil for DEREFERENCE guards. s_valueCanBeNull folds at
@@ -250,6 +250,9 @@ namespace go;
 
     // FieldInfo access for the contracts IL builder (ж.Contracts.cs) — the fields the split moved
     // here from the old single-class box; the builder targets THIS type now.
+
+    // ValueSlot of the nil pointer, which has none. Kept out of the property so that the property stays small.
+    private static ref T nilPointerSlot() => throw RuntimeErrorPanic.NilPointerDereference();
 }
 
 /// <summary>
