@@ -5933,8 +5933,9 @@ func (v *Visitor) shapeWitnessKeptClause(origin types.Object, i int, selection m
 }
 
 // shapeWitnessHandsToKeptClause reports whether decl hands its type parameter tp to a generic whose C# clause stays there
-// whatever this package selects: an interface's (`func Arg[W wrap[T], T Word]` over `type wrap[T Value] interface{ … }`), or
-// one of another package that is not called with the interface form. The witnessed value has no such interface.
+// whatever this package selects: one of another package that is not called with the interface form, or an unexported
+// interface's here (`func Arg[W wrap[T], T Word]` over `type wrap[T Value] interface{ … }`). An exported interface drops its
+// clause where another package's pointer would be refused, as the selection does (shapeWitnessRefusedAcross).
 func (v *Visitor) shapeWitnessHandsToKeptClause(pkg *packages.Package, decl *ast.FuncDecl, tp *types.TypeParam) bool {
 	found, saved := false, v.pkg
 	v.pkg = pkg.Types
@@ -5963,7 +5964,7 @@ func (v *Visitor) shapeWitnessHandsToKeptClause(pkg *packages.Package, decl *ast
 		for i := range instance.TypeArgs.Len() {
 			if types.Unalias(instance.TypeArgs.At(i)) == types.Type(tp) && interfaceForm[i] == nil {
 				_, kept := v.shapeWitnessKeptClause(origin, i, nil)
-				found = found || kept
+				found = found || kept && !shapeWitnessInterfaceDropsClause(pkg, origin, i)
 			}
 		}
 
@@ -5971,6 +5972,19 @@ func (v *Visitor) shapeWitnessHandsToKeptClause(pkg *packages.Package, decl *ast
 	})
 
 	return found
+}
+
+// shapeWitnessInterfaceDropsClause reports whether origin is an exported interface of pkg whose parameter i the selection
+// takes from the declaration alone.
+func shapeWitnessInterfaceDropsClause(pkg *packages.Package, origin types.Object, i int) bool {
+	named, ok := types.Unalias(origin.Type()).(*types.Named)
+
+	if !ok || origin.Pkg() != pkg.Types || !origin.Exported() || named.TypeParams().Len() <= i {
+		return false
+	}
+
+	tp := named.TypeParams().At(i)
+	return (shapeWitnessConstraint(tp) || shapeWitnessForeignConstraint(tp)) && shapeWitnessRefusedAcross(map[int]*types.TypeParam{i: tp})
 }
 
 // shapeWitnessNameable reports whether package pkg's assembly can NAME the type obj declares, so a pair witness for it can
