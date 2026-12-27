@@ -851,47 +851,6 @@ Tracked in [#107](https://github.com/ritchiecarroll/go2cs/issues/107).
      1e78772c53 and of 1.26.11.1, equal in both: the pointer variable fails in both forms, the uintptr with a plain T and the
      uintptr with uintptr fields equal go run, the uintptr with a pointer-holding T is refused by name. -->
 
-## <a id="a-windows-callback-that-takes-a-pointer-gets-a-wrong-one"></a>A Windows callback that takes a pointer gets a wrong one {#a-windows-callback-that-takes-a-pointer-gets-a-wrong-one}
-
-**Symptom.** On Windows, a func given to `syscall.NewCallback`, or to `NewCallback` of `golang.org/x/sys/windows`, has a parameter
-that is a pointer: `*uint16`, a pointer to a struct, or `unsafe.Pointer`. Go hands it the address that Windows passed:
-
-```go
-cb := syscall.NewCallback(func(name *uint16) uintptr {
-	if name == nil {
-		return 1 // Go does not come here, C# does
-	}
-	fmt.Println(*name)
-	return 1
-})
-enumSystemLocales.Call(cb, 1)
-```
-
-The program builds. A comparison with `nil` can give the wrong answer with no error, as here. Any other use of the parameter
-stops the program with "Fatal error. System.AccessViolationException", which `recover` cannot catch. A parameter of another
-kind, such as `uintptr`, `int32` or `windows.Handle`, is right.
-
-**Cause.** A Go pointer is an object in C#. The code that passes a callback's arguments on takes the address from Windows for a
-reference to such an object, which it is not.
-
-**Workaround.** Declare the parameter as `uintptr` and make the pointer inside:
-
-```go
-cb := syscall.NewCallback(func(arg uintptr) uintptr {
-	name := (*uint16)(unsafe.Pointer(arg))
-	fmt.Println(*name)
-	return 1
-})
-```
-
-<!-- 2026-12-27 (H, J416, COORD 20261227T011954Z; found while curing issue 161). Old: run on windows/amd64 beside go1.26.12 with the
-     published go2cs 1.26.11.1 and 1.26.12.1 and their packages, and with master d8482508bf, all three the same. Three
-     programs, exit 0 in Go: func(name *uint16) from EnumSystemLocalesW, where `name != nil` reads false and `*name` ends the
-     program; func(f uintptr, q *pair) from EnumTimeFormatsEx, whose q is a Go struct passed as the LPARAM: `q != nil` reads
-     true and `q.a` ends it; the same with q an unsafe.Pointer, where the comparison with nil ends it. The workaround equals
-     Go in a program with the first two, on all three. The cause is goCallbackFromWord in syscall_windows_callback_impl.cs:
-     Unsafe.ReadUnaligned<T> of the native word with T a class. -->
-
 ## <a id="unsafe-slice-outside-a-slice-or-array-of-its-element-type-is-refused-for-some-elements"></a>`unsafe.Slice` outside a slice or array of its element type is refused for some elements {#unsafe-slice-outside-a-slice-or-array-of-its-element-type-is-refused-for-some-elements}
 
 `unsafe.Slice(p, n)` with `n` above zero panics by name in six cases. Go returns a slice that shares the memory.
