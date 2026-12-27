@@ -29,7 +29,7 @@ public class GoTypeRegistrationTests
 {
     private const string Path = @"C:\go2cs\src\core\ctest\ctest.cs";
 
-    // One of every kind the TypeGenerator generates for, two hand-written structs it generates nothing for and must
+    // One of every kind the TypeGenerator generates for, three hand-written structs it generates nothing for and must
     // register (golib reads the fields of a pointer's type, whoever wrote it), plus two it must NOT register (a nested type
     // and a descriptor carrier are not Go types).
     private const string Package =
@@ -78,6 +78,10 @@ public class GoTypeRegistrationTests
             public partial struct Mirror { public int Signo; private int pad; }
 
             private struct Handle<T> { internal nint Value; }
+
+            private readonly record struct Key(nint Method, int Offset);
+
+            private record Note(string Text);
         }
         """;
 
@@ -93,7 +97,8 @@ public class GoTypeRegistrationTests
         ("Marked", golib::go.GoTypeRegistry.WrapperMembers),
         ("Outer", golib::go.GoTypeRegistry.StructMembers),
         ("Mirror", golib::go.GoTypeRegistry.StructMembers),
-        ("Handle`1", golib::go.GoTypeRegistry.StructMembers)
+        ("Handle`1", golib::go.GoTypeRegistry.StructMembers),
+        ("Key", golib::go.GoTypeRegistry.StructMembers)
     ];
 
     private static IEnumerable<MetadataReference> References()

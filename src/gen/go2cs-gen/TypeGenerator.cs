@@ -869,9 +869,9 @@ public class TypeGenerator : ISourceGenerator
         // The structs nothing is generated for: a hand-written mirror of a kernel or Windows record, a handle, a key. A
         // pointer to one is golib's ж<T>, which reads the fields of T, and a trimmed Native AOT program had lost those of
         // internal/syscall/unix's SiginfoChild: every os/exec start on Linux ended the program.
-        foreach (StructDeclarationSyntax packageStruct in goTypeFinder.PackageStructs)
+        foreach (TypeDeclarationSyntax packageStruct in goTypeFinder.PackageStructs)
         {
-            if (context.Compilation.GetSemanticModel(packageStruct.SyntaxTree).GetDeclaredSymbol(packageStruct) is not { } structSymbol || !registeredTypes.Add(structSymbol))
+            if (context.Compilation.GetSemanticModel(packageStruct.SyntaxTree).GetDeclaredSymbol(packageStruct) is not INamedTypeSymbol structSymbol || !registeredTypes.Add(structSymbol))
                 continue;
 
             string packageClassName = packageStruct.GetParentClassName();
