@@ -2932,9 +2932,10 @@ Tracked in [#114](https://github.com/ritchiecarroll/go2cs/issues/114).
 
 **Symptom.** Two uses of a value whose type is a type parameter such as `S ~[]E` do not build. 1.26.11.1 fails in the same way.
 
-- An index or a slice bound that is an `int64`, `uint`, `uint32`, `uint64` or `uintptr`, or of a type defined over one of them:
-  `func at[S ~[]E, E any](s S, i uint64) E { return s[i] }`, `s[i] = e` and `s[1:i]` (CS1503). An `int` and the integers of
-  8 and 16 bits build, and so does `int32`.
+- An index that is an `int64`, `uint`, `uint32`, `uint64` or `uintptr`, or of a type defined over one of them:
+  `func at[S ~[]E, E any](s S, i uint64) E { return s[i] }` and `s[i] = e` (CS1503). An `int` and the integers of
+  8 and 16 bits build, and so does `int32`. With go2cs 1.26.12.2 or earlier a slice bound of these types, `s[1:i]`, does
+  not build either.
 - The value as an element of a literal whose element or field is the slice type written out: `box[E]{v: s}` with a field
   `v []E`, `[][]E{s}`, `map[int][]E{1: s}` (CS1503 or CS0029). An assignment, an argument and a `return` build.
 
@@ -2945,7 +2946,9 @@ Tracked in [#128](https://github.com/ritchiecarroll/go2cs/issues/128).
 <!-- 2026-12-24 (P2, claude/p2-day-generic-slice-note), found in pgregory.net/rapid 1.3.0. Thirteen index types, each read, set
      and sliced, and nine places for the slice, built on linux/amd64 beside go run at 1.26.12, at e4bcd6b25e and with the
      published 1.26.11.1: the same failures. Both workarounds, over six index types and seven places, build and print Go's
-     text in both. An `int(i)` of a value past the length panics as an index does. The cure is J240, January. -->
+     text in both. An `int(i)` of a value past the length panics as an index does. The cure is J240, January.
+     2026-12-27 (P1): slice bounds cured with #187, rows of arrOf and arrInt in UnsignedSliceBounds; the index and the literal
+     are left. -->
 
 ## <a id="an-unnamed-interface-that-embeds-another-and-one-that-writes-its-methods-out-are-two-types"></a>An unnamed interface that embeds another, and one that writes its methods out, are two types {#an-unnamed-interface-that-embeds-another-and-one-that-writes-its-methods-out-are-two-types}
 
@@ -7848,7 +7851,8 @@ These issues are fixed and affect only the releases each entry names.
 `s[:h]`, `s[h:]`, `s[0:1:h]` and `"abc"[h:]` with `var h uint64 = 1<<63 + 5` panic as in Go, with another text:
 `slice bounds out of range [:-9223372036854775803]` where Go says
 `slice bounds out of range [:9223372036854775813] with capacity 3`. The same for a `uint` and a `uintptr`. The panic is a
-`runtime.Error` in both, and no bound that Go accepts is refused.
+`runtime.Error` in both, and no bound that Go accepts is refused. In a generic function over `S ~[]E` the text of `s[a:]`
+and `s[:b]` has a place too many as well, for a bound of any type: `[-3::]` where Go says `[-3:]`.
 
 **Fix.** Convert the module again with a later release. **Workaround.** Do not compare the text; `recover` and a test for
 `runtime.Error` work.

@@ -9,6 +9,7 @@ import (
 )
 
 type idx uint64
+type off int64
 
 func try(what string, f func()) {
 	defer func() { fmt.Println(what, recover()) }()
@@ -32,6 +33,12 @@ func seq[S ~[]byte | ~string, T uint64 | uintptr](s S, lo, hi T) int { return le
 func arr[E any, S ~[]E](s S, hi uint64) S { return s[:hi] }
 
 func arr3[E any, S ~[]E](s S, lo uintptr, max uint64) S { return s[lo:2:max] }
+
+func arrOf[E any, S ~[]E](s S, lo idx, hi off) []S { return []S{s[lo:], s[:hi], s[lo:hi], s[lo:2:hi]} }
+
+func arrInt[E any, S ~[]E, N ~int64 | ~uint64](s S, a int64, b uint32, c N) []S {
+	return []S{s[a:], s[:b], s[c:]}
+}
 
 func ptr[P ~*[3]int](p P, hi uint) []int { return p[:hi] }
 
@@ -94,6 +101,13 @@ func main() {
 	try("arr lo", func() { _ = arr3(nn, p, 3) })
 	try("arr max", func() { _ = arr3(nn, 1, h) })
 	try("arr3 ok", func() { x := arr3(nn, 1, 2); fmt.Println(x, cap(x)) })
+	try("arr defined", func() { fmt.Println(arrOf(nn, 1, 3)) })
+	try("arr defined lo", func() { arrOf(nn, i, 3) })
+	try("arr defined hi", func() { arrOf(nn, 1, -3) })
+	try("arr integers", func() { fmt.Println(arrInt(nn, 1, 2, idx(3)), arrInt(nn, 0, 0, off(0))) })
+	try("arr integer lo", func() { arrInt(nn, n, 2, i) })
+	try("arr of a type parameter", func() { arrInt(nn, 1, 2, i) })
+	try("arr of a signed type parameter", func() { arrInt(nn, 1, 2, off(-7)) })
 	try("gen int", func() { _ = gen(s, -4) })
 	try("gen idx", func() { _ = gen(s, i) })
 	three := [3]int{1, 2, 3}

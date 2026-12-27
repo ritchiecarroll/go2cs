@@ -118,15 +118,15 @@ func (v *Visitor) convSliceExpr(sliceExpr *ast.SliceExpr) string {
 			low, high, max := "0", "", ""
 
 			if sliceExpr.Low != nil {
-				low = v.convExpr(sliceExpr.Low, nil)
+				low = v.sliceBoundOperand(sliceExpr.Low)
 			}
 
 			if sliceExpr.High != nil {
-				high = v.convExpr(sliceExpr.High, nil)
+				high = v.sliceBoundOperand(sliceExpr.High)
 			}
 
 			if sliceExpr.Max != nil {
-				max = v.convExpr(sliceExpr.Max, nil)
+				max = v.sliceBoundOperand(sliceExpr.Max)
 			}
 
 			elemType := convertToCSTypeName(v.getAliasQualifiedTypeName(sliceType.Elem(), false))

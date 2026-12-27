@@ -1454,7 +1454,7 @@ public static partial class builtin
     {
         slice<T> window = new(s);
 
-        return S.Wrap(window.Reslice(low, window.Length, window.Capacity));
+        return S.Wrap(window.Reslice(low, window.Length));
     }
 
     /// <summary>
@@ -1470,9 +1470,8 @@ public static partial class builtin
     {
         slice<T> window = new(s);
 
-        // Reslice, not the `slice()` extension: the extension carries golib's own -1 defaulting
-        // convention, which would re-open the collision this overload pair closes.
-        return S.Wrap(window.Reslice(low, high, window.Capacity));
+        // The two bounds alone: with the capacity as a third one a panic names three, as for `s[low:high:max]`.
+        return S.Wrap(window.Reslice(low, high));
     }
 
     /// <summary>
