@@ -513,6 +513,9 @@
     <Project Path="tests/Behavioral/ForeignDefinedPairConversion/lib/ForeignDefinedPairConversion.lib.csproj" />
     <Project Path="tests/Behavioral/ForeignDefinedPairConversion/other/ForeignDefinedPairConversion.other.csproj" />
     <Project Path="tests/Behavioral/ForeignDefinedPairConversion/third/ForeignDefinedPairConversion.third.csproj" />
+    <Project Path="tests/Behavioral/ForeignGenericEmbedMethods/ForeignGenericEmbedMethods.csproj" />
+    <Project Path="tests/Behavioral/ForeignGenericEmbedMethods/lib/ForeignGenericEmbedMethods.lib.csproj" />
+    <Project Path="tests/Behavioral/ForeignGenericEmbedMethods/mid/ForeignGenericEmbedMethods.mid.csproj" />
     <Project Path="tests/Behavioral/ForeignPairStructConversion/ForeignPairStructConversion.csproj" />
     <Project Path="tests/Behavioral/ForeignPairStructConversion/lib/ForeignPairStructConversion.lib.csproj" />
     <Project Path="tests/Behavioral/ForeignPairStructConversion/other/ForeignPairStructConversion.other.csproj" />
