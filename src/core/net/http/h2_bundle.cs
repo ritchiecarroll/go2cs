@@ -8417,7 +8417,7 @@ internal static (ж<Response>, error) RoundTripOpt⁔(/*this*/ ж<http2Transport
                     }
                     var backoff = (float64)(((nuint)1).Lsh(((nuint)retry - 1)));
                     backoff += backoff * (0.1D * mathrand.Float64());
-                    var d = time.Second * ((time.Duration)(int64)backoff);
+                    var d = time.Second * ((time.Duration)trunc<int64>(backoff));
                     var tm = time.NewTimer(d);
                     var selᴛ40 = tm.C;
                     var selᴛ41 = req.Context().Done();

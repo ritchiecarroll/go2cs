@@ -347,7 +347,7 @@ internal static void readValue⁔(/*this*/ ж<reader> Ꮡr, ж<ast.GenDecl> Ꮡd
     // determine values list with which to associate the Value for this decl
     var values = Ꮡr.Ꮡvalues;
     const float64 threshold = 0.75;
-    if (domName != ""u8 && r.isVisible(domName) && domFreq >= (nint)((float64)len(decl.Specs) * threshold)) {
+    if (domName != ""u8 && r.isVisible(domName) && domFreq >= trunc<nint>((float64)len(decl.Specs) * threshold)) {
         // typed entries are sufficiently frequent
         var typ = r.lookupType(domName); if (typ != nil) {
             values = typ.Ꮡvalues; // associate with that type

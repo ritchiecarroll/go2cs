@@ -1900,7 +1900,7 @@ public static (Duration, error) ParseDuration(@string s) {
         if (f > 0) {
             // float64 is needed to be nanosecond accurate for fractions of hours.
             // v >= 0 && (f*unit/scale) <= 3.6e+12 (ns/h, h is the largest unit)
-            v += (uint64)((float64)f * ((float64)unit / scale));
+            v += trunc<uint64>((float64)f * ((float64)unit / scale));
             if (v > (uint64)1 << 63) {
                 // overflow
                 return (0, new parseDurationErrorжerror(Ꮡ(new parseDurationError("invalid duration", orig))));

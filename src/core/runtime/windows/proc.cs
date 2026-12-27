@@ -4631,7 +4631,7 @@ internal static void gdestroy(ж<g> Ꮡgp) {
         // better information to pacing if the application is
         // rapidly creating an exiting goroutines.
         var assistWorkPerByte = ᏑgcController.ᏑassistWorkPerByte.Load();
-        var scanCredit = (int64)(assistWorkPerByte * (float64)gp.gcAssistBytes);
+        var scanCredit = trunc<int64>(assistWorkPerByte * (float64)gp.gcAssistBytes);
         ᏑgcController.ᏑbgScanCredit.Add(scanCredit);
         gp.gcAssistBytes = 0;
     }

@@ -225,7 +225,7 @@ internal static (Trace, error) parse⁔(/*this*/ ж<parser> Ꮡp) { GoFrame ᒐ 
         var freq = 1e9D / (float64)p.ticksPerSec;
         for (nint i = 0; i < events.Len(); i++) {
             var ev = events.Ptr(i);
-            ev.Ts = (Timestamp)(int64)((float64)(ev.Ts - minTs) * freq);
+            ev.Ts = (Timestamp)trunc<int64>((float64)(ev.Ts - minTs) * freq);
             // Move timers and syscalls to separate fake Ps.
             if (p.timerGoids[ev.G] && ev.Type == EvGoUnblock) {
                 ev.P = TimerP;

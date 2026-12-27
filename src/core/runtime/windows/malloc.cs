@@ -2484,7 +2484,7 @@ internal static int32 fastexprand(nint mean) {
         qlog = 0D;
     }
     const float64 minusLog2 = -0.6931471805599453; // -ln(2)
-    return (int32)(qlog * (minusLog2 * (float64)mean)) + 1;
+    return trunc<int32>(qlog * (minusLog2 * (float64)mean)) + 1;
 }
 
 partial struct persistentAlloc {
