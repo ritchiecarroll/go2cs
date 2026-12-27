@@ -10057,3 +10057,40 @@ new one. It then compared the element with itself, and a func that is not nil is
      TestUnstableRestore and TestUnstableNextSnapshot/1 compare a raftpb.Snapshot with its proto.Clone through
      require.Equal. Run on linux with packages 1.26.11.1 and 1.26.12.1-ci.51687992725: false in both, and proto.Equal
      true. Guard: behavioral row DeepEqual, the lines over infoAt and nans, red at 1e78772c53. -->
+
+## <a id="a-range-loop-a-select-or-a-blank-target-can-run-in-another-order"></a>With go2cs 1.26.12.2 or earlier, a range loop, a `select` or an assignment with a blank target can store into another element or run its calls in another order {#a-range-loop-a-select-or-a-blank-target-can-run-in-another-order}
+
+**Symptom.** Three forms of an assignment did not keep Go's order, with no error.
+
+A range clause, or a `select` case that receives, assigns an element that exists, a call picks the element, and the call
+changes a variable that the rest of the target reads. Go runs the call first. The converted program read the variable
+first, and stored into another element:
+
+```go
+func (c *counter) next() int { c.n++; return c.n }
+
+for c.rows[c.n][c.next()] = range 3 { // Go stores into rows[1][1], rows[2][2], rows[3][3]
+}
+```
+
+`for i, x[i] = range seq`, where `seq` is a function, was wrong too, with or without a call: Go stores `i` before it reads
+the index, and the converted program after it. Such a loop over a slice, an array, a string or a map was right.
+
+An assignment with a blank target beside another, `_, a[left()] = right(), 1` or `a[0], _ = 4, sum(a)`. Go runs `left`,
+then `right`, and stores last. The converted program finished one target after the other: `right` ran before `left`, and
+`sum` read the new `a[0]`. With two other targets a store went astray: `_, i, s[i] = 1, 2, 3` stored into `s[2]`, where Go
+stores into the element `i` named before. Without the blank, and in `_, x = f()`, the order was right. As the last clause of
+a `for`, such an assignment did not compile (CS1003).
+
+**Fixed in the release after 1.26.12.2.** On an older release assign in the loop's body, `for v := range 3 {
+c.rows[c.n][c.next()] = v }`, and give a blank target's value a statement of its own.
+<!-- J491, 2026-12-27 (P5, found beside issue 76; the blank target by C4; COORD 20261227T171654Z, T175131Z, T180008Z). The
+     body's copy, and the `out` slot of a select's case, were one C# expression. Cured by claude/p5-range-target-order:
+     src/go2cs/rangeTargetOrder.go makes the clause define variables and the body assign the targets. The pair over a
+     function was one tuple assignment, and is two statements now, as in cmd/compile/internal/rangefunc/rewrite.go.
+     An assignment with a blank target was one statement per target, and is one tuple assignment now, as it is without
+     the blank (src/go2cs/visitAssignStmt.go).
+     The row beside go1.26.12 on linux/amd64: with the converter and the packages of 1.26.12.1, Release, 46 of its 71
+     lines are wrong, 41 without an error of any kind; with the cure, Debug, none. blank.go, without its for loop, on
+     the same two: 19 lines wrong, all without an error; with the cure, none.
+     Guards: behavioral rows RangeAssignPairOrder, targets.go, and AssignmentStoreOrder, blank.go. -->

@@ -759,7 +759,7 @@ src/tests/Behavioral/VariadicPackPassThrough/VariadicPackPassThrough.go:11 `for 
 `for i, x[i] = range y` assigns two targets that already exist. Go assigns them as one statement, `i, x[i] = key, value`:
 it evaluates the index before it stores `i`, so each value goes to the index the previous iteration left. A C# `foreach`
 variable is read-only, so the loop iterates two temps and the body stores them, one statement each. Where the value's
-target reads the key's, or runs a call that may, the value is stored first:
+target reads the key's, the value is stored first:
 
 ```go
 for i, a[i%3] = range []int{10, 20, 30} {
@@ -772,8 +772,34 @@ foreach (var (iᴛ1, vᴛ1) in range(slice<nint>([10, 20, 30]))) {
 ```
 
 Every other pair keeps the written order, `for k, v = range m` among them. So does a range over a function, for which the
-Go compiler itself stores the key before it evaluates the value's target (`rangeValueStoredFirst`,
-`rangeAssignOrder.go`; behavioral test `RangeAssignPairOrder`).
+Go compiler itself stores the key before it evaluates the value's target: converted to a call of its iterator, its body
+opens with one assignment for each (`rangeValueStoredFirst`, `rangeAssignOrder.go`; behavioral test
+`RangeAssignPairOrder`).
+
+## A range clause or a `select` receive whose target holds a call assigns it in the body
+
+Go evaluates such a target as an assignment's: its calls run, then its variables are read. In `for s[i][f()] = range x`,
+where `f` changes `i`, each value goes to the row `f` left. C# reads `s[i]` first. So the clause is rewritten on the
+syntax tree, before any analysis, to define variables of its own, and the body opens with the assignment, which is
+converted as any other is, its calls ahead of it:
+
+```go
+for c.s[at][f(1)] = range 3 {
+}
+```
+<!-- source: src/tests/Behavioral/RangeAssignPairOrder/targets.cs:88-91 -->
+```csharp
+foreach (var keyᴛ1 in range(3)) {
+    var evalᴛ1 = f(1);
+    c.s[at][evalᴛ1] = keyᴛ1;
+}
+```
+
+A pair is one assignment, as Go's compiler makes it, `(c.s[at][evalᴛ10], c.s[at][evalᴛ11]) = (keyᴛ9, valueᴛ2);`, and two
+over a function. A `select` case is rewritten the same way, `case s[i][f()], ok = <-ch:` to a case that receives into two
+variables and opens with their assignment. A target with no call keeps the direct form, and so does one whose only
+calls are conversions, constants, `len`, `cap`, `min` and `max` (`rangeTargetOrder.go`; behavioral test
+`RangeAssignPairOrder`, `targets.go`).
 
 ## A blank scalar range variable never emits as `_`
 A `range` with no iteration variable (or an explicit blank) over a **scalar-yield** source — a channel, an integer (Go 1.22 `for range n`), a single-value yield function in the `foreach` form, or a slice or array (whose index-only range also lowers to `range(len(x))`) — needs a C# `foreach` iteration variable, and that variable must **not** be named `_`: in a scalar `foreach` position C# declares a genuine read-only variable *named* `_` (only tuple-deconstruction `_` is a discard), which shadows the discard idiom for the entire loop body. Any Go blank assignment inside the body (`_ = f(x)` — evaluate and discard) then resolves to that variable and becomes an illegal write to a `foreach` iteration variable (**CS1656**; first hit: `encoding/binary`'s `BenchmarkSize`, `for range b.N { _ = Size(data) }`). The converter emits a marked temp instead:
@@ -1419,7 +1445,7 @@ func keptDefer() (out []int) {
 	return
 }
 ```
-<!-- source: src/tests/Behavioral/RangeFuncLoweredCaptures/main.cs.target:361-369 -->
+<!-- source: src/tests/Behavioral/RangeFuncLoweredCaptures/main.cs.target:362-370 -->
 ```csharp
 internal static slice<nint> /*out*/ keptDefer() { slice<nint> @out = default; GoFrame ᒐ = default; try {
     // range over func on a coroutine: defer in body
@@ -1474,7 +1500,7 @@ The emitted form of a kept loop (`.Invoke`, the spelled-out type arguments) is i
 too, `foreach (var x in range<nint>(one, loopᴛ1))`, because C# infers none from a method group (CS0453 without them). A loop
 that assigns variables that exist (`for last = range seq`) iterates a temp and copies it in, as a loop over a slice does:
 
-<!-- source: src/tests/Behavioral/RangeFuncAssignVars/main.cs.target:36-38 -->
+<!-- source: src/tests/Behavioral/RangeFuncAssignVars/main.cs.target:37-39 -->
 ```csharp
     var loopᴛ1 = new golib.RangeFuncLoop();
     try { foreach (var iᴛ1 in range<nint>(seq, loopᴛ1)) {

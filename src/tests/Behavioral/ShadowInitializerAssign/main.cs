@@ -281,8 +281,7 @@ internal static void targets() {
             Ꮡpr.ValueSlot = Ꮡ(new rec(Ꮡpr.ValueSlot.n + 1, Ꮡpr.ValueSlot.s));
         });
         nint iΔ1 = run([GoFunc("targets.func4")] () => {
-            i = 3;
-            _ = 4;
+            (i, _) = (3, 4);
         });
         fmt.Println("targets:", rΔ1, mΔ1, prΔ1, iΔ1);
     }

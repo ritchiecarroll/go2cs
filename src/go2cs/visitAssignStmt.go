@@ -1597,7 +1597,10 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 	// actual hazard (defineStoresEarly: a later RHS names a written target, or runs code that can reach it) so
 	// drift stays minimal. An element `var` cannot type (an int, a string, an unsafe.Pointer or a function
 	// value) takes its explicit type from the per-element declared prefix below.
-	parallelHazard := rhsLen == lhsLen && reassignedCount > 0 && reassignedCount < lhsLen && v.defineStoresEarly(lhsExprs, rhsExprs)
+	//
+	// An assignment with a blank target beside another (`_, a[next()] = first(), 1`) takes the tuple form too. Go runs
+	// the calls of the targets first, then the values, then stores; one statement per target ran first before next.
+	parallelHazard := rhsLen == lhsLen && reassignedCount > 0 && reassignedCount < lhsLen && (assignStmt.Tok == token.ASSIGN || v.defineStoresEarly(lhsExprs, rhsExprs))
 
 	// An all-new parallel define whose right-hand side holds a FUNCTION VALUE -- a func literal, a method group, a
 	// method value or a generic func instantiation -- cannot take the tuple form either: those render as a C#
@@ -1725,7 +1728,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 			ident := getIdentifier(lhsExprs[i])
 			context := DefaultIdentContext()
 
-			if (!v.isPointer(ident) || v.identIsParameter(ident)) && i < rhsLen {
+			if ident != nil && !isDiscardedVar(ident.Name) && (!v.isPointer(ident) || v.identIsParameter(ident)) && i < rhsLen {
 				// If rhs is a address of expression, we need to convert identifier to its pointer variable.
 				// NOT when the LHS is an INTERFACE local: `r = &rb` with `var r ResourceBody` converts
 				// the RHS through the pointer-interface adapter (the adapter IS the interface value), so
@@ -2369,6 +2372,13 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 			// A slice- or map-cored type parameter assigned to its core type (see coreTypeParamValue).
 			if materialized := v.coreTypeParamValue(v.info.TypeOf(lhs), v.info.TypeOf(rhs), rhsExpr); materialized != "" {
 				rhsExpr = materialized
+			}
+
+			// A func value a blank target drops has no C# type of its own (discardTargetTypeName).
+			if ident != nil && isDiscardedVar(ident.Name) {
+				if discardCastType := v.discardTargetTypeName(rhs); discardCastType != "" {
+					rhsExpr = castOf(discardCastType, v.nonNilMethodValue(rhs, rhsExpr))
+				}
 			}
 
 			// Narrow-integer arithmetic RHS assigned to a narrow LHS needs a cast back to the LHS

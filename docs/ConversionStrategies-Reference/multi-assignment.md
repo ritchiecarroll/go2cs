@@ -46,7 +46,7 @@ The swap recognition above routes a *pure*-reassignment parallel assignment (eve
 
 The converter detects this read-after-write **hazard** (`lhsReusedInLaterRhs`: a written target's `types.Object` appears in a strictly *later* RHS element) and routes the mixed assignment through the same deconstruction path, where C# evaluates the entire right-hand tuple before deconstructing. It is scoped to the actual hazard, so a hazard-free mixed `:=` (`m, n := m+1, 100`) keeps its minimal sequential form. A newly-declared **int/uint** element takes its *explicit* type rather than `var` — `(a, b, nint c) = (b, a, a + b)` — because `var` would infer C# 32-bit `int` from a literal/int32 RHS instead of the Go-`int`-target `nint`; a `string`, an `unsafe.Pointer` and a function value take theirs for the same reason. Like the swap bug this was invisible to compilation and surfaced only at runtime: it made strconv's shortest-float formatting round down, failing `math`'s `TestFloatMinMax` (`4e-324` vs Go's `5e-324`). (Guarded by the `ParallelAssignmentHazard` behavioral test — reassigned + newly-declared parallel forms whose later RHS re-reads a written target, output-compared vs `go run`; the pre-fix converter diverges. It is also what makes `math`'s Go test suite validate — see [Phase 4](../RoadmapHistory.md#phase-4--convert-and-run-go-package-tests).)
 
-A later right-hand side can also reach a written target without naming it. In `x, y := next(), next()`, where `next` is a closure over the reused `x`, storing `x` before the second call loses the first result: Go prints `1 2`, and one statement per target printed `2 2`. So the same deconstruction is written when a later right-hand side holds a call or a receive and other code can reach the target: a function literal captures it, its address is taken, or it is a named result (`defineStoresEarly`, `assignStoreOrder.go`). A blank target counts as a target here too (`n, _ = 5, get()`). The same holds with no call at all when the later right-hand side reads through a pointer or a slice and one can lead to the target: `x, a := 2, *p`, where `p` is `&x`, gives `a` the old `x`. The pointer or the slice can also lead to a part of the target, a field or an array element (`p := &n.val`, `s := n.arr[:]`). An `append` and a `copy` count as such a read, and as a write: `append(s[:1], v)` stores in the array that `s` views. In a generic function, a type parameter counts as a slice or as a pointer to an array when a type of its constraint is one (`S ~[]byte`).
+A later right-hand side can also reach a written target without naming it. In `x, y := next(), next()`, where `next` is a closure over the reused `x`, storing `x` before the second call loses the first result: Go prints `1 2`, and one statement per target printed `2 2`. So the same deconstruction is written when a later right-hand side holds a call or a receive and other code can reach the target: a function literal captures it, its address is taken, or it is a named result (`defineStoresEarly`, `assignStoreOrder.go`). The same holds with no call at all when the later right-hand side reads through a pointer or a slice and one can lead to the target: `x, a := 2, *p`, where `p` is `&x`, gives `a` the old `x`. The pointer or the slice can also lead to a part of the target, a field or an array element (`p := &n.val`, `s := n.arr[:]`). An `append` and a `copy` count as such a read, and as a write: `append(s[:1], v)` stores in the array that `s` views. In a generic function, a type parameter counts as a slice or as a pointer to an array when a type of its constraint is one (`S ~[]byte`).
 
 <!-- source: src/tests/Behavioral/AssignmentStoreOrder/main.go:22 -->
 ```go
@@ -56,6 +56,22 @@ A later right-hand side can also reach a written target without naming it. In `x
 ```csharp
     (x, nint y) = (next(), next());
 ```
+
+An **assignment with a blank target** beside another is always one deconstruction, as it is without the blank. Go runs the
+calls of the targets first, then the values, then the stores; one statement per target finished each before the next, so
+`right` ran before `left` here:
+
+<!-- source: src/tests/Behavioral/AssignmentStoreOrder/blank.go:52 -->
+```go
+	_, a[say("left", 1)] = say("right", 5), 1
+```
+<!-- source: src/tests/Behavioral/AssignmentStoreOrder/blank.cs.target:84 -->
+```csharp
+    (_, a[say("left", 1)]) = (say("right", 5), 1);
+```
+
+A func value that the blank drops is cast to its delegate type, since C# infers none for a discard. An assignment whose
+targets are all blank stays one statement per value. (Guarded by `AssignmentStoreOrder`, blank.go.)
 
 Go's **partial redeclaration** — `a, b := f()` where `a` already exists in the same scope — reuses `a` (assigns it) and declares only the new names. A blanket `var (a, b)` would re-declare the reused variable, so the converter emits `var` per *newly-declared* element only:
 

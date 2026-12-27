@@ -1200,12 +1200,12 @@ fmt.Println("chosen:", m["chosen"])
 var readyᴛ1 = ready;
 var idleᴛ1 = idle;
 switch (select(ᐸꟷ(readyᴛ1, ꓸꓸꓸ), ᐸꟷ(idleᴛ1, ꓸꓸꓸ))) {
-case 0 when readyᴛ1.ꟷᐳ(out var mᴛ4): {
-    m[key("chosen")] = mᴛ4;
+case 0 when readyᴛ1.ꟷᐳ(out var valueᴛ1): {
+    m[key("chosen")] = valueᴛ1;
     break;
 }
-case 1 when idleᴛ1.ꟷᐳ(out var mᴛ5): {
-    m[key("not chosen")] = mᴛ5;
+case 1 when idleᴛ1.ꟷᐳ(out var valueᴛ2): {
+    m[key("not chosen")] = valueᴛ2;
     break;
 }}
 fmt.Println("chosen:", m["chosen"]);
@@ -1213,7 +1213,8 @@ fmt.Println("chosen:", m["chosen"]);
 
 The comma-ok form (`case m[k], ok = <-ch:`) binds the temp and keeps `out ok`, and a closed channel stores the zero
 value, as Go does. Every other target (a variable, a field, a slice element, a pointer's target) is a C# variable
-and keeps the direct `out` binding, unless its type differs from the received one (next section).
+and keeps the direct `out` binding, unless its type differs from the received one (next section) or the target holds a
+call, `case a[i][next()] = <-ch:`. Such a target is stored in the clause body, as a key that is a call is above.
 
 The store is the map's assignment, never the read form. A map whose element is an array reads through an indexer that
 takes a zero-value factory (so a missing key yields a fresh array), and that indexer has no setter; the store uses the
