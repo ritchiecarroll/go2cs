@@ -30,6 +30,15 @@ func run(name string, attr *syscall.SysProcAttr, script string, change ...func(*
 	fmt.Printf("%s: %v %v %q\n", name, err, errors.Is(err, errors.ErrUnsupported), out.String())
 }
 
+// onTerminal is run with a terminal of the child's own as its input. On macOS the end of a session leader shuts its terminal
+// for every process that has it open, so the next child needs another one.
+func onTerminal(name string, attr *syscall.SysProcAttr, script string) {
+	m, s := pty()
+	run(name, attr, script, func(c *exec.Cmd) { c.Stdin = s })
+	s.Close()
+	m.Close()
+}
+
 func ioctl(fd, req uintptr, p unsafe.Pointer) {
 	if _, _, e := syscall.Syscall(syscall.SYS_IOCTL, fd, req, uintptr(p)); e != 0 {
 		panic(e)
@@ -67,28 +76,37 @@ func main() {
 	// program itself was started with the interrupt ignored.
 	signal.Notify(make(chan os.Signal, 1), os.Interrupt)
 
-	m, s := pty()
-	tty := func(c *exec.Cmd) { c.Stdin = s }
 	who := `test $(ps -o pgid= -p $$) = $$ && echo leader; if (: < /dev/tty) 2>/dev/null; then echo has terminal; else echo no terminal; fi`
-	run("setsid", &syscall.SysProcAttr{Setsid: true}, who, tty)
-	run("setctty", &syscall.SysProcAttr{Setsid: true, Setctty: true}, who, tty)
-	run("setctty of a pipe", &syscall.SysProcAttr{Setsid: true, Setctty: true, Ctty: 1}, who, tty)
-	run("setctty without setsid", &syscall.SysProcAttr{Setctty: true}, who, tty)
-	run("setctty and foreground", &syscall.SysProcAttr{Setctty: true, Foreground: true}, who, tty)
-	run("setctty of no file", &syscall.SysProcAttr{Setctty: true, Ctty: 9}, who, tty)
+	onTerminal("setsid", &syscall.SysProcAttr{Setsid: true}, who)
+	onTerminal("setctty", &syscall.SysProcAttr{Setsid: true, Setctty: true}, who)
+	onTerminal("setctty of a pipe", &syscall.SysProcAttr{Setsid: true, Setctty: true, Ctty: 1}, who)
+	onTerminal("setctty without setsid", &syscall.SysProcAttr{Setctty: true}, who)
+	onTerminal("setctty and foreground", &syscall.SysProcAttr{Setctty: true, Foreground: true}, who)
+	onTerminal("setctty of no file", &syscall.SysProcAttr{Setctty: true, Ctty: 9}, who)
 	run("noctty", &syscall.SysProcAttr{Noctty: true}, who)
 
+	// Its text is read before Wait: on macOS a session leader does not end until its terminal's text is read.
+	m, s := pty()
+	b := make([]byte, 100)
+	readTo := func(end string) string {
+		var text []byte
+		for !strings.Contains(string(text), end) {
+			n, err := m.Read(b)
+			text = append(text, b[:n]...)
+			if err != nil {
+				return fmt.Sprintf("%s (%v)", text, err)
+			}
+		}
+		return string(text)
+	}
 	c := exec.Command("/bin/sh", "-c", "trap 'echo interrupted; exit 7' INT; echo ready; while :; do sleep 0.05; done")
 	c.Stdin, c.Stdout, c.Stderr = s, s, s
 	c.SysProcAttr = &syscall.SysProcAttr{Setsid: true, Setctty: true}
 	fmt.Println("start", c.Start())
-	b := make([]byte, 100)
-	n, _ := m.Read(b)
-	fmt.Printf("%q\n", b[:n])
+	fmt.Printf("%q\n", readTo("ready\r\n"))
 	m.Write([]byte{3})
+	fmt.Printf("%q\n", readTo("interrupted\r\n"))
 	fmt.Println("wait", c.Wait())
-	n, _ = m.Read(b)
-	fmt.Printf("%q\n", b[:n])
 
 	me := &syscall.Credential{Uid: uint32(os.Getuid()), Gid: uint32(os.Getgid()), NoSetGroups: true}
 	same := fmt.Sprintf("test $(id -u) = %d && test $(id -g) = %d && echo same", me.Uid, me.Gid)
@@ -106,8 +124,9 @@ func main() {
 
 	// More files than the three, in an order that crosses.
 	r, w, _ := os.Pipe()
+	null, _ := os.Open(os.DevNull)
 	p, err := os.StartProcess("/bin/sh", []string{"sh", "-c", "exec >&4; echo x >&2 || echo no error output; cat || echo no input; echo done"}, &os.ProcAttr{
-		Files: []*os.File{nil, w, nil, r, w, s},
+		Files: []*os.File{nil, w, nil, r, w, null},
 		Sys:   &syscall.SysProcAttr{Credential: me}})
 	if err != nil {
 		fmt.Println(err)
@@ -116,6 +135,7 @@ func main() {
 		w.Close()
 		out := make([]byte, 0, 100)
 		for err == nil {
+			var n int
 			n, err = r.Read(b)
 			out = append(out, b[:n]...)
 		}

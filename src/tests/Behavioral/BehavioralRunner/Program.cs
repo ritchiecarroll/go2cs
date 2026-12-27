@@ -1276,7 +1276,7 @@ namespace BehavioralRunner
                     string side = TimedOut(cs) && TimedOut(go) ? "both" : TimedOut(cs) ? "C#" : "Go";
 
                     results[p].Phases[Phase.Output] = Status.Timeout;
-                    results[p].Messages.Add($"run NOT MEASURED: timed out after {Seconds(s_runTimeoutMs)} ({side} side); raise --run-timeout");
+                    results[p].Messages.Add($"run NOT MEASURED: timed out after {Seconds(s_runTimeoutMs)} ({side} side); raise --run-timeout. {HowFar("C#", cs)}; {HowFar("Go", go)}");
                     timeouts++;
                     continue;
                 }
@@ -2017,6 +2017,17 @@ namespace BehavioralRunner
             int index = text.IndexOf('\n');
 
             return (index < 0 ? text : text[..index]).TrimEnd('\r');
+        }
+
+        // How far a run came, for one that did not end: its last line of output names the place where it waits.
+        private static string HowFar(string side, ProcResult run)
+        {
+            string[] lines = run.StdOut.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+            string last = lines.Length == 0 ? "no output" : $"{lines.Length} lines, the last \"{Truncate(lines[^1].TrimEnd('\r'))}\"";
+
+            return TimedOut(run)
+                ? $"{side} did not end: {last}"
+                : $"{side} ended with exit code {run.ExitCode}: {last}, stderr \"{Truncate(StdErrSummary(run.StdErr))}\"";
         }
 
         // The first line that differs, from both sides: a run whose output varies cannot be asked again for what it printed.
