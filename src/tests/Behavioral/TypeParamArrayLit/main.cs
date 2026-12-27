@@ -111,7 +111,7 @@ partial struct holder<A, T>
 
 internal static void set⁔<A, T>(/*this*/ ref holder<A, T> h, T x, T y)
     where A : /* ~[2]T */ IArray<T>, new()
-{ global::go.golib.GoValueAssign.CopyInto(ref h.v, builtin.ArrayToType<A, T>(array<T>([x.ΔCopy(), y.ΔCopy()]))); }
+{ assign(ref h.v, builtin.ArrayToType<A, T>(array<T>([x.ΔCopy(), y.ΔCopy()]))); }
 internal static A make⁔<A, T>(/*this*/ holder<A, T> h, T x)
     where A : /* ~[2]T */ IArray<T>, new()
 { return builtin.ArrayToType<A, T>(array<T>([x.ΔCopy(), x.ΔCopy()])); }
@@ -202,7 +202,7 @@ internal static A lit<A, T>(this nest<A, T> _, T x)
 
 internal static void clear⁔<A, T>(/*this*/ ref holder<A, T> h)
     where A : /* ~[2]T */ IArray<T>, new()
-{ global::go.golib.GoValueAssign.CopyInto(ref h.v, builtin.ArrayToType<A, T>(new T[]{}.array(2))); }
+{ assign(ref h.v, builtin.ArrayToType<A, T>(new T[]{}.array(2))); }
 
 internal static A reset⁔<A, T>(/*this*/ ref holder<A, T> h, ж<A> Ꮡp, slice<A> s, A a)
     where A : /* ~[2]T */ IArray<T>, new()
@@ -213,9 +213,9 @@ internal static A reset⁔<A, T>(/*this*/ ref holder<A, T> h, ж<A> Ꮡp, slice<
     ref var pᴛ1 = ref p;
     ref var sᴛ1 = ref s[0];
     (var pᴛ2, var sᴛ2) = (builtin.ArrayToType<A, T>(new T[]{}.array(2)), builtin.ArrayToType<A, T>(new T[]{}.array(2)));
-    global::go.golib.GoValueAssign.CopyInto(ref pᴛ1, pᴛ2);
-    global::go.golib.GoValueAssign.CopyInto(ref sᴛ1, sᴛ2);
-    global::go.golib.GoValueAssign.CopyInto(ref a, builtin.ArrayToType<A, T>(new T[]{}.array(2)));
+    assign(ref pᴛ1, pᴛ2);
+    assign(ref sᴛ1, sᴛ2);
+    assign(ref a, builtin.ArrayToType<A, T>(new T[]{}.array(2)));
     return a;
 }
 
