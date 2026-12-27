@@ -691,6 +691,17 @@ internal class StructTypeTemplate : TemplateBase
                         ? $"\r\n{TypeElemIndent}{typeScope} static ref {promotedFieldType} {accessorRef}(ref {StructName} instance) => {promotedRefTarget};"
                         : $"\r\n{TypeElemIndent}{typeScope} static {PointerPrefix}<{promotedFieldType}> {accessorRef}(ref {StructName} instance) => {fieldBox};");
                     PromotedFieldReferences.Add((promotedFieldType, accessorRef, typeScope, fieldBox is not null));
+
+                    // Through 1.26.12.1 the reference to a promoted field with the struct's own name was declared without the
+                    // rename (debug/gosym's `Func.ᏑFunc`). It is public API of the packages published with it, so it stays.
+                    if (typeScope == "public" && GetSimpleName(memberName) == NonGenericStructName)
+                    {
+                        string published = $"{AddressPrefix}{GetUnsanitizedIdentifier(memberName)}";
+
+                        result.Append(fieldBox is null
+                            ? $"\r\n{TypeElemIndent}[{HiddenAttribute}] public static ref {promotedFieldType} {published}(ref {StructName} instance) => ref {accessorRef}(ref instance);"
+                            : $"\r\n{TypeElemIndent}[{HiddenAttribute}] public static {PointerPrefix}<{promotedFieldType}> {published}(ref {StructName} instance) => {accessorRef}(ref instance);");
+                    }
                 }
             }
 

@@ -11,7 +11,7 @@ namespace go;
 public static partial class builtin
 {
     /// <summary>
-    /// Go's <c>M(m)</c> with <c>M ~map[K]V</c>, for a value of the parameter's core map type: <paramref name="value"/> as an
+    /// Go's <c>M(m)</c> with <c>M ~map[K]V</c>, for a value of the parameter's core map type: <paramref name="literal"/> as an
     /// <typeparamref name="M"/> that SHARES its entries. A map literal of the parameter's own type, <c>M{"a": v}</c>, is a
     /// literal of the core type given to it. The way back is <see cref="IMap{TKey, TValue}.AsMap"/>.
     /// </summary>
@@ -20,12 +20,12 @@ public static partial class builtin
     /// it is defined over, so the two have one layout. Converted code calls it; a program written in C# has no use for it.
     /// </remarks>
     [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
-    public static M MapToType<M, TKey, TValue>(map<TKey, TValue> value) where M : IMap<TKey, TValue>, ISupportMake<M>, new() where TKey : notnull
+    public static M MapToType<M, TKey, TValue>(map<TKey, TValue> literal) where M : IMap<TKey, TValue>, ISupportMake<M>, new() where TKey : notnull
     {
         if (typeof(M) == typeof(map<TKey, TValue>))
-            return (M)(object)value;
+            return (M)(object)literal;
 
-        return ViewAsWrapper<map<TKey, TValue>, M>(ref value);
+        return ViewAsWrapper<map<TKey, TValue>, M>(ref literal);
     }
 
     /// <summary>
