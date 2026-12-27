@@ -691,6 +691,10 @@ or of two elements, is as in Go.
 **Cause.** .NET may move `x`. `UnsafeAddr` gives a number that go2cs makes for the variable, so that a pointer made from
 it, also after adding an offset, still finds `x`. `uintptr(unsafe.Pointer(&x))` gives the place where `x` is.
 
+This stays as it is. The number `UnsafeAddr` gives belongs to `x` for as long as `x` lives, and a program that marks what it has
+visited by that number relies on it. The place belongs to `x` only until a garbage collection moves it: with the place in its
+stead, more than 2,000 of 6,000 values that were all in use got a number that another one had been given.
+
 **Workaround.** Compare pointers, `v.Addr().UnsafePointer() == unsafe.Pointer(&x)`, and use `unsafe.Pointer` as the key of such a
 map. Where the numbers are needed, take both sides from `UnsafeAddr`.
 
@@ -698,7 +702,10 @@ Tracked in [#82](https://github.com/ritchiecarroll/go2cs/issues/82).
 <!-- 2026-12-25 (i9, claude/i9-day-reflect-unsafe; COORD's order, J255, the cure is January's). Converted with the packages of
      1e78772c53 (ci.51687992725) and with 1.26.11.1, win-x64 JIT, beside go run (go1.26.12): ten kinds of x, each with
      UnsafeAddr, Addr().Pointer() and the two pointer comparisons, three distances, the map and both workarounds. reflect's value_impl.cs UnsafeAddr
-     answers the order token on purpose, for go-cmp's NewAt over UnsafeAddr plus an offset. -->
+     answers the order token on purpose, for go-cmp's NewAt over UnsafeAddr plus an offset.
+     2026-12-27 (C3, issue 82): the address was built and measured where the whole allocation holds no reference (the equality
+     held, and NewAt was taught to resolve an address plus an offset), and left for the reason above: 6,000 live []struct,
+     the first element of each asked, a collection every 500; with the token 0. Guard: row ReflectUnsafeAddrDeref, "one number each". -->
 
 ## <a id="a-nil-unsafe-pointer-variable-panics-in-a-closure-when-its-address-is-taken"></a>A nil `unsafe.Pointer` variable whose address is taken panics when a closure uses it {#a-nil-unsafe-pointer-variable-panics-in-a-closure-when-its-address-is-taken}
 
@@ -766,8 +773,9 @@ right for as long as `a` is in use. Here it stays right while the program still 
 collection can even fall between the two halves of `*(*uintptr)(unsafe.Pointer(uintptr(unsafe.Pointer(p))))` when other
 goroutines allocate: of 800,000 such stores in eight goroutines, one to three were lost.
 
-Two numbers of one variable can differ for the same reason, taken before and after a collection, even in one expression. Code
-that orders two locks by such numbers, or keys a map by one, sees it.
+Two numbers of one variable can differ for the same reason, taken before and after a collection, even in one expression, and
+two variables that are both in use can have had one number in turn. Code that orders two locks by such numbers, or keys a map
+by one, sees it.
 
 **Cause.** The .NET garbage collector moves objects, and Go's does not move the heap. A `uintptr` is a number alone and does not
 follow the variable. Go's own rules do not allow a `uintptr` kept in a variable to be converted back, and `go vet` reports
@@ -6474,6 +6482,10 @@ of reflect2's functions do not: `TypeByName` and `TypeByPackageName` return nil 
 
 **Cause.** They read the table of a program's types that Go links into it, through `reflect.typelinks`. .NET has no such
 table, so the call answers an empty one.
+
+This stays as it is. A table made from what .NET knows of the program would also name types that Go's linker leaves out, those
+the program never puts into an interface, so a name that Go does not find would be found. In a Native AOT build it would lack
+the types that the trimmer has removed, so a name that Go finds would still be missing there.
 
 **Workaround.** Take the type from a value, `reflect2.TypeOf(T{})`, and keep your own map where you need to find it by
 name.
