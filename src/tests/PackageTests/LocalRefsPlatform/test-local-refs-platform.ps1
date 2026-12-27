@@ -27,6 +27,8 @@
                  warns that they are out of date, names the folder and deletes nothing. With the folder deleted, as the
                  warning says, the next build writes the library alone, without a warning, and what loads the library from
                  there is told that the reference is missing.
+      PUBLISH    `dotnet publish` of the library itself writes what the library references too, and the library loads from
+                 there; its build folder still holds the library alone.
       NOT PASSED ON  a program with DisableTransitiveProjectReferences=true that references the library alone: its build
                  takes what the library references from where that is built, and the program runs.
       TWIN       a module that brings golang.org/x/net/dns/dnsmessage beside net, which imports the standard library's own
@@ -186,6 +188,16 @@ try {
             if ($code -eq 0 -and $before -eq 'GOOD DAY' -and $told -and $had -gt 1 -and $kept -eq $had -and -not $toldAgain -and $left -eq 1 -and $after -match 'Could not load file or assembly') {
                 $verdicts += "PASS (OLD COPIES): the build names the folder and deletes nothing; with the folder deleted it holds the library alone"
             } else { $verdicts += "FAIL (OLD COPIES): build exited $code; before '$before', $had assemblies, warned: $([bool] $told), $kept kept; folder deleted: $left, warned: $([bool] $toldAgain), after '$after'" }
+
+            # PUBLISH: under an output root a library is not publishable unless asked for.
+            $published = Join-Path $work 'published'
+            $code = Invoke-Logged (Join-Path $work 'publish.log') { & dotnet publish $greet -c Debug -nologo -v:m -p:IsPublishable=true -o $published }
+            $left = @(Get-ChildItem $env:GREET_FOLDER -Filter *.dll).Count
+            $env:GREET_FOLDER = $published
+            $after = & pwsh -NoProfile -Command $load
+            $holds = @(Get-ChildItem $published -Filter *.dll -ErrorAction SilentlyContinue).Count
+            if ($code -eq 0 -and $after -eq 'GOOD EVENING' -and $holds -eq $had -and $left -eq 1) { $verdicts += "PASS (PUBLISH): the library's publish holds $holds assemblies, and the library loads from there; its build folder holds itself alone" }
+            else { $verdicts += "FAIL (PUBLISH): dotnet publish exited $code and wrote $holds assemblies, want $had; loaded: '$after'; the build folder holds $left" }
 
             # NOT PASSED ON
             $alone = Join-Path $app 'alone'
