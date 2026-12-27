@@ -30,4 +30,5 @@ func main() {
 	}
 	_, isTracer := any(t).(embedded.Tracer)
 	fmt.Println(isTracer, sdk.Checks())
+	fmt.Println(sdk.Hidden())
 }
