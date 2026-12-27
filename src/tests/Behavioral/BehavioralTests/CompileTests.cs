@@ -4102,6 +4102,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckRuntimeLinknamePull() => CheckTarget("RuntimeLinknamePull");
 
     [TestMethod]
+    public void CheckSealedInterfaceBesideOwnMethod() => CheckTarget("SealedInterfaceBesideOwnMethod");
+
+    [TestMethod]
     public void CheckSealedMarkerGenericPointer() => CheckTarget("SealedMarkerGenericPointer");
 
     [TestMethod]

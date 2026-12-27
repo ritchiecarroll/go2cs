@@ -4105,6 +4105,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckRuntimeLinknamePull() => CheckTarget("RuntimeLinknamePull");
 
     [TestMethod]
+    public void CheckSealedInterfaceBesideOwnMethod() => CheckTarget("SealedInterfaceBesideOwnMethod");
+
+    [TestMethod]
     public void CheckSealedMarkerGenericPointer() => CheckTarget("SealedMarkerGenericPointer");
 
     [TestMethod]

@@ -2045,6 +2045,11 @@
     <Project Path="tests/Behavioral/RuneLiteralContexts/RuneLiteralContexts.csproj" />
     <Project Path="tests/Behavioral/RuntimeCallerFrames/RuntimeCallerFrames.csproj" />
     <Project Path="tests/Behavioral/RuntimeLinknamePull/RuntimeLinknamePull.csproj" />
+    <Project Path="tests/Behavioral/SealedInterfaceBesideOwnMethod/SealedInterfaceBesideOwnMethod.csproj" />
+    <Project Path="tests/Behavioral/SealedInterfaceBesideOwnMethod/ask/SealedInterfaceBesideOwnMethod.ask.csproj" />
+    <Project Path="tests/Behavioral/SealedInterfaceBesideOwnMethod/emb/SealedInterfaceBesideOwnMethod.emb.csproj" />
+    <Project Path="tests/Behavioral/SealedInterfaceBesideOwnMethod/trace/SealedInterfaceBesideOwnMethod.trace.csproj" />
+    <Project Path="tests/Behavioral/SealedInterfaceBesideOwnMethod/wide/SealedInterfaceBesideOwnMethod.wide.csproj" />
     <Project Path="tests/Behavioral/SealedMarkerGenericPointer/SealedMarkerGenericPointer.csproj" />
     <Project Path="tests/Behavioral/SealedMarkerGenericPointer/lib/SealedMarkerGenericPointer.lib.csproj" />
     <Project Path="tests/Behavioral/SealedRivalSignature/SealedRivalSignature.csproj" />
