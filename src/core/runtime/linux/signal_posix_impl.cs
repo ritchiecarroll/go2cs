@@ -66,6 +66,8 @@ using go;
 // the real-time signals from 35 on were in no list: a Notify of one was never answered, and the signal ended the process,
 // which Go's handler does not let it. The cast serves them all, and SIGPIPE takes the handler on loan (armSignal). What is
 // left: SIGILL, SIGTRAP, SIGBUS, SIGFPE and SIGSEGV, which the CLR holds for the faults of its own code.
+// One difference: Go drops a SIGPIPE from kill when the process started with SIGPIPE ignored and the thread that takes it runs
+// no goroutine (sigfwdgo), so most of them, and one of a write never. .NET does not say which thread took it: all arrive here.
 //
 // PLACEMENT. The three names are registered goosLinux in manualConversionFuncs (manualTypeOperations.go),
 // so a Linux -stdlib emission drops the auto bodies to placeholders and this file supplies them; the

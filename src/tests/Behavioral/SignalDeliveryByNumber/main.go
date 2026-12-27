@@ -74,7 +74,12 @@ func main() {
 
 	for _, s := range signals {
 		signal.Notify(got, s)
-		want("Notify", s)
+
+		// Go drops a SIGPIPE from kill if the process started with SIGPIPE ignored, as under the test runner, and the thread that
+		// takes it runs no goroutine (sigfwdgo). The one of a write, above, always arrives.
+		if s != syscall.SIGPIPE {
+			want("Notify", s)
+		}
 	}
 
 	signal.Notify(got, syscall.SIGPROF)

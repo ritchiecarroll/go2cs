@@ -80,7 +80,10 @@ internal static void main() {
 
     foreach (var (_, s) in range(signals)) {
         signal.Notify(got.AsSendOnly(), new syscall_SignalᴠSignal(s));
-        want("Notify", s);
+
+        if (s != syscall.SIGPIPE) {
+            want("Notify", s);
+        }
     }
 
     signal.Notify(got.AsSendOnly(), new syscall_SignalᴠSignal(syscall.SIGPROF));
