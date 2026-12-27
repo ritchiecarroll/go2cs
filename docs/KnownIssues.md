@@ -7716,6 +7716,30 @@ declared function or method, a parameter that is not a pointer, and the address 
      through unsafe, in a package variable's literal, and in a literal called at once, deferred or started by go: each lost. The
      workaround equals Go. addressTakenPointerParams boxes such a parameter of a declaration only. -->
 
+## <a id="reflects-slice-and-bytes-of-an-array-over-part-of-a-buffer-return-a-copy"></a>`reflect.Value.Slice` of an array over part of a buffer returns a copy {#reflects-slice-and-bytes-of-an-array-over-part-of-a-buffer-return-a-copy}
+
+**Symptom.** A write through `Slice` or `Bytes` of a `reflect.Value` does not reach the buffer, when the value is an array that a pointer
+conversion laid over part of a slice or of a larger array. **Nothing reports it.** For the program below Go prints `7`, and go2cs
+prints `0`:
+
+```go
+func main() {
+	buf := make([]byte, 64)
+	v := reflect.ValueOf((*[8]byte)(buf[40:])).Elem()
+	v.Slice(2, 5).Index(0).SetUint(7)
+	fmt.Println(buf[42])
+}
+```
+
+It is the same with `(*[8]byte)(unsafe.Pointer(&buf[40]))`, with `&buf[0]`, and with other element types. Reading is right, and so are
+`v.Index(2).SetUint(7)`, `v.Set`, `reflect.Copy`, an array that covers the whole buffer, an element of an array of arrays, and the same code
+without `reflect`.
+
+**Workaround.** Give `reflect` a slice, not the array: `reflect.ValueOf(buf[40:48]).Slice(2, 5)`.
+<!-- 2026-12-27 (J462, found by the A reviewer; P6's program, COORD 20261227T104952Z). The same with 1.26.11.1 and 1.26.12.1, run on
+     linux-x64 beside go run of the same Go release (1.26.11.1 with the released converter and packages): 17 forms, 8 of them lost.
+     Value.Slice takes the window from arrayStorage's array, a copy for a view; Index stores through the pointer. -->
+
 ## <a id="issues-in-older-versions"></a>Issues in older versions {#issues-in-older-versions}
 
 These issues are fixed and affect only the releases each entry names.
