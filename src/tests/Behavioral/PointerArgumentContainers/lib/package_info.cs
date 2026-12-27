@@ -30,6 +30,7 @@ using static go.PointerArgumentContainers.lib_package;
 [assembly: GoDynamicTypeLift("696e746572666163657b4e616d65282920737472696e677d", "Hold_T")]
 [assembly: GoInlineConstraintLift("Func", 0, "Func_T")]
 [assembly: GoInlineConstraintLift("Hold", 0, "Hold_T")]
+[assembly: GoInlineConstraintLift("Min", 1, "Min_E")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -53,6 +54,7 @@ using static go.PointerArgumentContainers.lib_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("lib.go", "lib.cs", "AAgKwoKigoKUgqbkwOLAAAoKoICiopSk", "19-19:1")]
+[assembly: GoPositionMap("siblings.go", "siblings.cs", "AAgOsICi0oKUlNKClIKUsoKksICi0ICi0KKwgsKClAAKCrKCooKmlLKCgqb6sIA=", "22-22:1")]
 // </GoSourcePositionMaps>
 
 namespace go.PointerArgumentContainers;
@@ -70,8 +72,12 @@ public static partial class lib_package
     public partial interface Eq<T> {}
     public partial interface Func_T {}
     public partial interface Hold_T {}
+    public partial interface Lesser<T> {}
+    public partial interface Min_E<E> {}
     public partial interface Named {}
     public partial interface Outer<T> {}
+    public partial interface SliceOf<E> {}
+    public partial struct List<T> {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -81,6 +87,7 @@ public static partial class lib_package
     // item of the project guarantees.
 
     // <ImportInitializers>
+    [GoInit] internal static void initᴛᴛimportꓸsort() => builtin.initPackage(typeof(sort_package));
     // </ImportInitializers>
 
     // A generic declaration under a non-self method-set constraint can take a SHAPE WITNESS: its type
@@ -92,6 +99,8 @@ public static partial class lib_package
     public interface EqΔshape<TΔself, T> { static abstract bool Equal(TΔself self, T p0); }
     public interface Func_TΔshape<T> { static abstract @string Name(T self); }
     public interface Hold_TΔshape<T> { static abstract @string Name(T self); }
+    public interface LesserΔshape<TΔself, T> { static abstract bool Less(TΔself self, T p0); }
+    public interface Min_EΔshape<T, E> { static abstract bool Less(T self, E p0); }
     public interface NamedΔshape<T> { static abstract @string Name(T self); }
     public readonly partial struct EqΔshapeDyn<TΔself, T> : EqΔshape<TΔself, T> { static global::System.Func<TΔself, T, bool> ᴛEqual; public static bool Equal(TΔself self, T p0) => global::go.golib.GoShapeWitness.Bind(ref ᴛEqual, typeof(TΔself), "Equal")(self, p0); }
     public readonly partial struct EqΔshapeOf<TΔself, T> : EqΔshape<TΔself, T> where TΔself : Eq<T> { public static bool Equal(TΔself self, T p0) => self.Equal(p0); }
@@ -99,6 +108,10 @@ public static partial class lib_package
     public readonly partial struct Func_TΔshapeOf<T> : Func_TΔshape<T> where T : Func_T { public static @string Name(T self) => self.Name(); }
     public readonly partial struct Hold_TΔshapeDyn<T> : Hold_TΔshape<T> { static global::System.Func<T, @string> ᴛName; public static @string Name(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛName, typeof(T), "Name")(self); }
     public readonly partial struct Hold_TΔshapeOf<T> : Hold_TΔshape<T> where T : Hold_T { public static @string Name(T self) => self.Name(); }
+    public readonly partial struct LesserΔshapeDyn<TΔself, T> : LesserΔshape<TΔself, T> { static global::System.Func<TΔself, T, bool> ᴛLess; public static bool Less(TΔself self, T p0) => global::go.golib.GoShapeWitness.Bind(ref ᴛLess, typeof(TΔself), "Less")(self, p0); }
+    public readonly partial struct LesserΔshapeOf<TΔself, T> : LesserΔshape<TΔself, T> where TΔself : Lesser<T> { public static bool Less(TΔself self, T p0) => self.Less(p0); }
+    public readonly partial struct Min_EΔshapeDyn<T, E> : Min_EΔshape<T, E> { static global::System.Func<T, E, bool> ᴛLess; public static bool Less(T self, E p0) => global::go.golib.GoShapeWitness.Bind(ref ᴛLess, typeof(T), "Less")(self, p0); }
+    public readonly partial struct Min_EΔshapeOf<T, E> : Min_EΔshape<T, E> where T : Min_E<E> { public static bool Less(T self, E p0) => self.Less(p0); }
     public readonly partial struct NamedΔshapeDyn<T> : NamedΔshape<T> { static global::System.Func<T, @string> ᴛName; public static @string Name(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛName, typeof(T), "Name")(self); }
     public readonly partial struct NamedΔshapeOf<T> : NamedΔshape<T> where T : Named { public static @string Name(T self) => self.Name(); }
     // </ShapeWitnesses>

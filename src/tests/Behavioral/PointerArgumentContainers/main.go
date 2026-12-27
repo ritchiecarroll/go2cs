@@ -161,4 +161,6 @@ func main() {
 	is[func(*p) string]("Func", lib.Func(x))
 	fmt.Println(find(&apiError{1}, fmt.Errorf("wrapped: %w", &apiError{7})), find(&apiError{1}, errors.New("other")))
 	fmt.Println(lib.Is[*p](holds{}), lib.Which[*p](holds{}), lib.Is[*p](x), lib.Which[*p](x))
+
+	siblings()
 }
