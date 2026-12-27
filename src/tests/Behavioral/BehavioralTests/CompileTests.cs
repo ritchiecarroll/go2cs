@@ -232,6 +232,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckAppendSpareArrayElements() => CheckTarget("AppendSpareArrayElements");
 
     [TestMethod]
+    public void CheckAppendSpreadDefinedSlice() => CheckTarget("AppendSpreadDefinedSlice");
+
+    [TestMethod]
     public void CheckAppendUntypedConst() => CheckTarget("AppendUntypedConst");
 
     [TestMethod]
