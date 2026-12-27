@@ -242,11 +242,11 @@ public partial class StringLiteralCacheTests
 
         Assert.IsTrue(displaced.Length > 10, $"{displaced.Length} literals are displaced: the test shows nothing");
 
-        // The table grows for a literal in constant use, not for each one displaced.
+        // The table changes for a literal in constant use, not for each one displaced.
         foreach (string literal in displaced)
             cache.Backing(literal);
 
-        Assert.AreEqual(slots, cache.Slots.Length, "one use of each displaced literal grew the table");
+        Assert.IsTrue(displaced.All(literal => !cache.IsAtItsPlace(literal)), "one use of a displaced literal gave it a place");
 
         string hot = displaced[0];
 
@@ -254,12 +254,34 @@ public partial class StringLiteralCacheTests
             Assert.AreSame(before[Array.IndexOf(s_unevenLiterals, hot)], cache.Backing(hot), $"use {i} answers another value");
 
         Assert.IsTrue(cache.IsAtItsPlace(hot), "a literal used 20,000 times still lies behind another one");
-        Assert.AreEqual(count, cache.Count, "a larger table holds the same literals");
-        Assert.IsTrue(settled.Count(literal => !cache.IsAtItsPlace(literal)) <= 1, "more than one literal lost its place");
+        Assert.AreEqual(slots, cache.Slots.Length, "one literal in constant use grew the table");
+        Assert.AreEqual(count, cache.Count, "a new table holds the same literals");
+        Assert.AreEqual(1, settled.Count(literal => !cache.IsAtItsPlace(literal)), "how many literals lost their place");
 
-        // It ends: every literal in constant use, one after another, and the table keeps to its limit.
-        for (int round = 0; round < 2; round++)
+        for (int i = 0; i < s_unevenLiterals.Length; i++)
+            Assert.AreSame(before[i], cache.Backing(s_unevenLiterals[i]), $"{s_unevenLiterals[i]} is not found after the exchange");
+
+        // Two in constant use that want one place: the table grows until each has its own, or to its limit.
+        string rival = s_unevenLiterals.First(literal => literal != hot && cache.Place(literal) == cache.Place(hot));
+
+        for (int i = 0; i < 20_000; i++)
         {
+            cache.Backing(rival);
+            cache.Backing(hot);
+        }
+
+        Assert.IsTrue(cache.IsAtItsPlace(rival) && cache.IsAtItsPlace(hot) || !StringLiteralCache.MayGrow(cache.Slots.Length, count),
+            "of two literals in constant use one has no place, and the table could still grow");
+        Assert.IsTrue(cache.Slots.Length > slots, "two literals in constant use had one place, and the table did not grow");
+
+        // It ends: every literal in constant use, one after another, round after round, until a round writes no new table.
+        Array? last = null;
+        int rounds = 0;
+
+        while (last != cache.Slots && rounds++ < 10)
+        {
+            last = cache.Slots;
+
             foreach (string literal in s_unevenLiterals)
             {
                 for (int i = 0; i < 4_100; i++)
@@ -267,10 +289,31 @@ public partial class StringLiteralCacheTests
             }
         }
 
-        Assert.IsTrue(cache.Slots.Length < 32 * count, $"{cache.Slots.Length} slots for {count} literals");
+        Assert.IsTrue(cache.Slots.Length <= 16 * count, $"{cache.Slots.Length} slots for {count} literals");
+        Assert.AreSame(last, cache.Slots, "ten rounds of the same uses, and each wrote another table");
 
         for (int i = 0; i < s_unevenLiterals.Length; i++)
             Assert.AreSame(before[i], cache.Backing(s_unevenLiterals[i]), $"{s_unevenLiterals[i]} changed its value");
+    }
+
+    [TestMethod]
+    public void TheTableOfAProgramWithManyLiteralsStaysSmall()
+    {
+        // 24 bytes a slot: what literals in constant use may make of the table, whatever the program holds.
+        foreach (int literals in new[] { 1, 100, 455, 5_000, 40_000, 1_000_000 })
+        {
+            int slots = 256;
+
+            while (slots < literals * 2)
+                slots *= 2;
+
+            int least = slots;
+
+            while (StringLiteralCache.MayGrow(slots, literals))
+                slots *= 2;
+
+            Assert.IsTrue(slots == least || slots * 24L <= 4 << 20 && slots <= literals * 16, $"{literals} literals: {slots} slots");
+        }
     }
 
     // golib a second time, in a context of its own: a cache that starts empty.
@@ -295,9 +338,11 @@ public partial class StringLiteralCacheTests
 
         public object Backing(string literal) => m_bytes.GetValue(m_get.Invoke(null, [literal]))!;
 
+        public int Place(string literal) => (int)m_index.Invoke(null, [literal, 64 - System.Numerics.BitOperations.Log2((uint)Slots.Length)])!;
+
         public bool IsAtItsPlace(string literal)
         {
-            object slot = Slots.GetValue((int)m_index.Invoke(null, [literal, 64 - System.Numerics.BitOperations.Log2((uint)Slots.Length)])!)!;
+            object slot = Slots.GetValue(Place(literal))!;
 
             return ReferenceEquals(slot.GetType().GetField("Key")!.GetValue(slot), literal);
         }
@@ -319,7 +364,9 @@ public partial class StringLiteralCacheTests
         AssertOrdered(source, "int shift = Volatile.Read(ref s_shift);", "GetArrayDataReference(s_slots)", "the hit path acquires s_shift before it reads s_slots");
         AssertOrdered(source, "Volatile.Write(ref s_slots, grown);", "Volatile.Write(ref s_shift, 64 - log2);", "a grow publishes s_slots before s_shift");
         Assert.AreEqual(1, Count(source, "Volatile.Write(ref s_shift"), "s_shift is written in one place");
-        Assert.AreEqual(1, Count(source, "Volatile.Write(ref s_slots"), "s_slots is written in one place");
+        Assert.AreEqual(1, Count(source, "Volatile.Write(ref s_slots, grown)"), "a larger table is published in one place");
+        Assert.AreEqual(1, Count(source, "Slot[] swapped = (Slot[])slots.Clone();"), "the other table that is published has as many slots");
+        Assert.AreEqual(2, Count(source, "Volatile.Write(ref s_slots"), "s_slots is written in two places");
 
         static void AssertOrdered(string text, string first, string second, string why)
         {
