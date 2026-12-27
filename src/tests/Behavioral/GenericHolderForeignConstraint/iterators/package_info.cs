@@ -54,6 +54,7 @@ using System.Runtime.CompilerServices;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("iterators.go", "iterators.cs", "AA4aooKmooKmlKaQAAgQoqaQlJA=")]
+[assembly: GoPositionMap("reader.go", "reader.cs", "ABIe0pSCpqailLQ=")]
 // </GoSourcePositionMaps>
 
 namespace go.GenericHolderForeignConstraint;
@@ -71,6 +72,8 @@ public static partial class iterators_package
     // via declarations below.
 
     // <TypeAccessibility>
+    public partial interface Reader<R, E> {}
+    public partial interface Walker<T> {}
     public partial struct Iterator<T> {}
     [GoValueClone("key")] public partial struct Window<K, T> {}
     // </TypeAccessibility>

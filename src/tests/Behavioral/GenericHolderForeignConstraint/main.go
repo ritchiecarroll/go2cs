@@ -29,4 +29,5 @@ func main() {
 
 	named := iterators.NewWindow("k", "hello")
 	fmt.Println("named window:", named.Key(), named.Len())
+	readers()
 }
