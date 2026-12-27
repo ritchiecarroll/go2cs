@@ -247,7 +247,9 @@ func stripLocalTypeQualifier(name string, localTypePrefix string) string {
 	for _, prefix := range prefixes {
 		if strings.Contains(name, prefix+".") {
 			matched = true
-			break
+
+			// A rooted spelling loses its root with the class: `global::` is no name's prefix on its own.
+			name = strings.ReplaceAll(name, "global::"+prefix+".", prefix+".")
 		}
 	}
 

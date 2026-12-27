@@ -133,6 +133,26 @@ public class RecompiledSuiteConversionTests
         Assert.AreEqual(0, errors.Length, $"both casts must compile: {Text(errors)}");
     }
 
+    // A record between a type and itself, in two spellings, has no operator (J441, CS0555).
+    [TestMethod]
+    public void ATypeHasNoConversionToItself()
+    {
+        (GeneratorRunResult run, Diagnostic[] errors) = Run(
+            Suite("    internal static nint Own(chk_package.Named value) => value.V;"),
+            """
+            using go;
+
+            [assembly: GoImplicitConv<go.chk_package.Named, global::go.chk_package.Named>]
+
+            namespace go;
+
+            public static partial class chk_package { }
+            """);
+
+        Assert.AreEqual(0, run.GeneratedSources.Length, "no operator converts a type to itself");
+        Assert.AreEqual(0, errors.Length, Text(errors));
+    }
+
     // The control: a pair of the package's own, recorded in its own file, is named by its simple name as ever.
     [TestMethod]
     public void APairOfOneClassKeepsItsSimpleNames()

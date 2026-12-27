@@ -127,6 +127,11 @@ public class ImplicitConvGenerator : ISourceGenerator
             bool indirect = bool.Parse(arguments.FirstOrDefault(arg => arg.name.Equals("Indirect")).value?.Trim() ?? "false");
             string? valueType = arguments.FirstOrDefault(arg => arg.name.Equals("ValueType")).value?.Trim();
 
+            // A record can name one type in two spellings (`GoImplicitConv<Lit_V, chk.Lit_V>`, in a recompiled test suite that
+            // writes out an unnamed struct its package has lifted). A type needs no conversion to itself (CS0555).
+            if (SymbolEqualityComparer.Default.Equals(sourceType, targetType))
+                continue;
+
             List<(string typeName, string memberName)> structMembers;
             bool foreignStructTarget = false;
             string? genericHost = null;

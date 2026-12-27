@@ -86,6 +86,16 @@ func (v *Visitor) recompiledWithTests(named *types.Named) bool {
 	return v.options.testExternalVariant && v.options.testProductionPath == "" && named.Obj().Pkg().Path() == v.options.testPackagePath
 }
 
+// recompiledClassQualifier returns the class of the package under test, with its dot, for an external test package that is
+// compiled together with that package's own sources, and "" for every other conversion.
+func (o Options) recompiledClassQualifier() string {
+	if !o.testExternalVariant || o.testProductionPath != "" || o.testPackageName == "" {
+		return ""
+	}
+
+	return "global::" + packageNamespace + "." + getSanitizedImport(o.testPackageName+PackageSuffix) + "."
+}
+
 // foreignPairFunctionCall calls the function go2cs-gen writes for the pair, and records the pair for it.
 func (v *Visitor) foreignPairFunctionCall(target, source *types.Named, operand func() string) (string, bool) {
 	functionName, ok := v.foreignPairFunctionName(target)
