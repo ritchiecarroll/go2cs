@@ -76,7 +76,8 @@ public static void TestDialGoogle(ж<testing.T> t) {
     }
 
     error err = default;
-    (dialGoogleTests[1].addrs, dialGoogleTests[2].addrs, err) = googleLiteralAddrs();
+    var (ᴛ1, ᴛ2, ᴛ3) = googleLiteralAddrs();
+    (dialGoogleTests[1].addrs, dialGoogleTests[2].addrs, err) = (ᴛ1, ᴛ2, ᴛ3);
     if (err != nil) {
         t.Error(err);
     }

@@ -194,7 +194,7 @@ internal static void runSubTestUserArenaNew<S>(ж<testing.T> t, ж<S> value, boo
             x = (ж<S>)nil;
             arena.New(Ꮡx);
             var s = x._<ж<S>>();
-            s.ValueSlot = value.ValueSlot.ΔCopy();
+            assign(ref s.ValueSlot, value.ValueSlot);
             arenaValues = append(arenaValuesᴷ, arenaValues, s);
         }
         // Check integrity of allocated data.
