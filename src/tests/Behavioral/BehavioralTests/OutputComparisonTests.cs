@@ -4277,6 +4277,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckSliceNilVsEmpty() => CheckTarget("SliceNilVsEmpty");
 
     [TestMethod]
+    public void CheckSliceOfATypeWithoutAName() => CheckTarget("SliceOfATypeWithoutAName");
+
+    [TestMethod]
     public void CheckSliceOfArrayTypeName() => CheckTarget("SliceOfArrayTypeName");
 
     [TestMethod]

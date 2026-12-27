@@ -9,7 +9,9 @@
 package main
 
 import (
-	"slices"
+	"maps"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -121,21 +123,19 @@ func TestBoth(t *testing.T) {
 	}
 }
 
-// TestShapeWitnessGivesWayToAnAliasConstraint: no witness is written for an alias of an interface without a name, so a function
-// that hands its []T to one under such a constraint, or takes one itself and hands it to a function under an ordinary one,
-// keeps its C# constraint, and so do the functions joined to it by the hand-over. #80 selected them, and the package was
-// refused (GO2CS2013), which 1.26.12.1 converted: row AliasConstraintHandedOn. A function beside them is selected as before.
-func TestShapeWitnessGivesWayToAnAliasConstraint(t *testing.T) {
-	pkg := loadShapeWitnessFixture(t, "aliased", `package aliased
+// TestShapeWitnessOfAnAliasConstraint: an alias of an interface without a name is a constraint like any other. Its witness has
+// the alias's name, through an alias of it too, and an alias with type parameters has a generic one, with no witness that names
+// the alias as an interface of C#. And a function of a program takes a witness for values alone where C# has no clause for
+// the hand-over: Spelled has Messager's method and does not embed it (CS0314). Plain and its callee need none.
+func TestShapeWitnessOfAnAliasConstraint(t *testing.T) {
+	pkg := loadShapeWitnessFixture(t, "aliased", `package main
 
 type Messager = interface{ Message() string }
+type Again = Messager
+type Holder[T any] = interface{ Get() T }
 type Named interface{ Message() string }
-type Wide = interface {
+type Wide interface {
 	Named
-	ID() int
-}
-type Entity interface {
-	Messager
 	ID() int
 }
 type Spelled interface {
@@ -143,32 +143,155 @@ type Spelled interface {
 	ID() int
 }
 
-func Join[S Messager](xs []S) string { return xs[0].Message() }
-func List[E Entity](xs []E) string   { return Join(xs) }
-func Two[E Entity](xs []E) string    { return List(xs) }
+type val struct{ n int }
 
-func names[S Named](xs []S) string { return xs[0].Message() }
-func Under[E Wide](xs []E) string  { return names(xs) }
+func (v val) Message() string { return "" }
+func (v val) ID() int         { return v.n }
+func (v val) Get() int        { return v.n }
 
-// Written embeds nothing: its old form does not build (CS0314), so it stays selected, and is refused by name.
-func Written[E Spelled](xs []E) string { return Join(xs) }
+func Join[S Messager](xs []S) string    { return xs[0].Message() }
+func Twice[S Again](xs []S) string      { return Join(xs) }
+func Written[E Spelled](xs []E) string  { return Join(xs) }
+func Sum[T any, H Holder[T]](hs []H) T  { return hs[0].Get() }
+func One[H Holder[int]](h H) int        { return Sum([]H{h}) }
 
-func Beside[E Entity](xs []E) string { return first(xs) }
-func first[E Entity](xs []E) string  { return xs[0].Message() }
+func Plain[E Wide](xs []E) string   { return named(xs) }
+func named[S Named](xs []S) string  { return xs[0].Message() }
 
-// Kept returns the slice's own type, which asks for a witness on another ground: it does not give way.
-func Kept[E Entity](xs []E) map[int]E { return map[int]E{len(Join(xs)): xs[0]} }
+func main() {
+	vs := []val{{1}}
+	_, _, _, _ = Written(vs), Twice(vs), One(vs[0]), Plain(vs)
+	_ = Sum([]*val{{2}})
+	_ = Twice([]*val{{3}})
+}
 `)
 
-	var selected []string
+	selection := computeShapeWitnessSelection(pkg)
+	views := map[string]string{}
 
-	for object := range computeShapeWitnessSelection(pkg) {
-		selected = append(selected, object.Name())
+	for object, decl := range selection {
+		for _, tp := range decl.tps {
+			views[object.Name()] = shapeWitnessNamedConstraint(tp).Obj().Name()
+		}
 	}
 
-	slices.Sort(selected)
+	if want := map[string]string{"Join": "Messager", "Twice": "Messager", "Written": "Spelled", "Sum": "Holder", "One": "Holder"}; !maps.Equal(views, want) {
+		t.Errorf("selected with the witnesses %v, want %v", views, want)
+	}
+}
 
-	if want := []string{"Beside", "Kept", "Written", "first"}; !slices.Equal(selected, want) {
-		t.Errorf("selected %v, want %v", selected, want)
+// TestShapeWitnessesOfAForeignAlias: another package names an alias's witnesses by the package and the alias, and never by the
+// using directive it has for the alias itself (`libꓸMessager`), which is no name of lib's (CS0246).
+func TestShapeWitnessesOfAForeignAlias(t *testing.T) {
+	root := t.TempDir()
+
+	writeModuleFiles(t, root, map[string]string{
+		"go.mod":     "module example.com/app\n\ngo 1.24\n",
+		"lib/lib.go": "package lib\n\ntype Messager = interface{ Message() string }\ntype Holder[T any] = interface{ Get() T }\n\nfunc Join[S Messager](xs []S) string { return xs[0].Message() }\nfunc Get[T any, H Holder[T]](hs []H) T { return hs[0].Get() }\n",
+		"main.go":    "package main\n\nimport \"example.com/app/lib\"\n\ntype item struct{ n int }\n\nfunc (i *item) Message() string { return \"\" }\nfunc (i *item) Get() int { return i.n }\n\nfunc pass[M lib.Messager](xs []M) string { return lib.Join(xs) }\n\nfunc main() {\n\tis := []*item{{1}}\n\tprintln(lib.Join(is), pass(is), lib.Get(is))\n}\n",
+	})
+
+	out := t.TempDir()
+
+	if output, exit := runCLIExit(t, root, "-recurse=module", "-go2cspath", t.TempDir(), ".", out); exit != 0 {
+		t.Fatalf("exit %d; want the module converted\n%s", exit, output)
+	}
+
+	base := filepath.Join(out, "src", "example.com", "app")
+	emitted := map[string]string{}
+
+	for _, file := range []string{"main.cs", "lib/package_info.cs"} {
+		contents, err := os.ReadFile(filepath.Join(base, filepath.FromSlash(file)))
+
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		emitted[file] = string(contents)
+	}
+
+	for file, wants := range map[string][]string{
+		"main.cs":             {"lib.Join<ж<item>, lib.MessagerΔshapeDyn<ж<item>>>(", "struct, lib.MessagerΔshape<M>", "lib.HolderΔshapeDyn<ж<item>, nint>"},
+		"lib/package_info.cs": {"interface MessagerΔshape<T>", "struct MessagerΔshapeOf<T>", "interface HolderΔshape<TΔself, T>", "struct HolderΔshapeDyn<TΔself, T>"},
+	} {
+		for _, want := range wants {
+			if !strings.Contains(emitted[file], want) {
+				t.Errorf("%s lacks %q:\n%s", file, want, emitted[file])
+			}
+		}
+	}
+
+	if strings.Contains(emitted["main.cs"], "libꓸMessagerΔ") || strings.Contains(emitted["lib/package_info.cs"], "HolderΔshapeOf") {
+		t.Errorf("a witness is named by the using directive, or names a generic alias as an interface:\n%s\n%s", emitted["main.cs"], emitted["lib/package_info.cs"])
+	}
+}
+
+// TestShapeWitnessesOfTypesWithoutAName: a slice whose elements the caller cannot name in Go converts as one of a named type
+// does: another package's unexported type, by pointer and by value, and a struct without a name, by both. The package was
+// refused (GO2CS2013) by the first form of issue 80's cure, and 1.26.12.1 converted it (row SliceOfATypeWithoutAName).
+func TestShapeWitnessesOfTypesWithoutAName(t *testing.T) {
+	root := t.TempDir()
+
+	writeModuleFiles(t, root, map[string]string{
+		"go.mod":       "module example.com/app\n\ngo 1.24\n",
+		"lib/lib.go":   "package lib\n\ntype Namer interface{ Name() string }\n\ntype plain struct{ n string }\n\nfunc (p *plain) Name() string { return p.n }\n\ntype small int\n\nfunc (s small) Name() string { return \"\" }\n\nfunc Plains() []*plain { return nil }\nfunc Smalls() []small { return nil }\n\nfunc Join[T Namer](s []T) string { return s[0].Name() }\n\ntype Sealed interface {\n\tName() string\n\tsealed()\n}\ntype Close = interface {\n\tName() string\n\tsealed()\n}\n\nfunc Closes() []Close { return nil }\nfunc Place() []interface {\n\tName() string\n\tsealed()\n} {\n\treturn nil\n}\n\nfunc Seal[T Sealed](s []T) string { return s[0].Name() }\nfunc Shut[T Close](s []T) string { return s[0].Name() }\n",
+		"other/lib.go": "package lib\n\ntype Meta struct{}\n\nfunc (*Meta) Name() string { return \"\" }\n",
+		"more/lib.go":  "package lib\n\ntype Meta struct{}\n\nfunc (*Meta) Name() string { return \"\" }\n",
+		"main.go":      "package main\n\nimport (\n\t\"example.com/app/lib\"\n\tmore \"example.com/app/more\"\n\tother \"example.com/app/other\"\n)\n\ntype Named interface{ Name() string }\n\nfunc own[T Named](s []T) string { return s[0].Name() }\n\nfunc main() {\n\tprintln(lib.Join(lib.Plains()), lib.Join(lib.Smalls()))\n\tprintln(lib.Join([]struct{ lib.Namer }{}), lib.Join([]*struct{ lib.Namer }{}))\n\tprintln(own([]*other.Meta{}), own([]*more.Meta{}))\n\tprintln(lib.Seal([]struct{ lib.Sealed }{}), lib.Seal([]*struct{ lib.Sealed }{}), lib.Shut(lib.Closes()))\n}\n",
+	})
+
+	out := t.TempDir()
+
+	if output, exit := runCLIExit(t, root, "-recurse=module", "-go2cspath", t.TempDir(), ".", out); exit != 0 {
+		t.Fatalf("exit %d; want the module converted\n%s", exit, output)
+	}
+
+	contents, err := os.ReadFile(filepath.Join(out, "src", "example.com", "app", "main.cs"))
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	emitted := string(contents)
+
+	for _, want := range []string{"lib.Join<ж<lib.plain>, lib.NamerΔshapeDyn<ж<lib.plain>>>(", "lib.Join<lib.small, lib.NamerΔshape", "own<ж<other.Meta>, ", "own<ж<more.Meta>, "} {
+		if !strings.Contains(emitted, want) {
+			t.Errorf("main.cs lacks %q:\n%s", want, emitted)
+		}
+	}
+
+	for _, want := range []string{"SealedΔshapeOf<", "SealedΔshapeDyn<ж<", "lib.CloseΔshapeDyn<"} {
+		if !strings.Contains(emitted, want) {
+			t.Errorf("main.cs lacks %q, a witness of a constraint with an unexported method:\n%s", want, emitted)
+		}
+	}
+
+	if count := strings.Count(emitted, "NamedΔshapeDyn<ж<"); count != 1 || strings.Contains(emitted, "widen<") {
+		t.Errorf("%d of the two types of one name take the dynamic witness, want 1, and no slice is copied:\n%s", count, emitted)
+	}
+}
+
+// TestASliceOfAnotherPackagesUnnamedSealedInterfaceIsRefused: an interface with an unexported method that another package writes in
+// place has no name here, in Go or in C#, so a witness of a slice of it cannot be spelled. The call is refused by name
+// (docs/KnownIssues.md), and the same call inside that package converts.
+func TestASliceOfAnotherPackagesUnnamedSealedInterfaceIsRefused(t *testing.T) {
+	module := t.TempDir()
+
+	writeModuleFiles(t, module, map[string]string{
+		"go.mod":     "module example.com/app\n\ngo 1.24\n",
+		"lib/lib.go": "package lib\n\ntype Sealed = interface {\n\tName() string\n\tsealed()\n}\n\nfunc Place() []interface {\n\tName() string\n\tsealed()\n} {\n\treturn nil\n}\n\nfunc Join[T Sealed](s []T) string { return s[0].Name() }\n\nfunc Inner() string { return Join(Place()) }\n",
+		"main.go":    "package main\n\nimport \"example.com/app/lib\"\n\nfunc main() { println(lib.Join(lib.Place()), lib.Inner()) }\n",
+	})
+
+	output, exit := runCLIExit(t, module, "-recurse=module", "-go2cspath", t.TempDir(), ".", t.TempDir())
+
+	if exit == 0 {
+		t.Errorf("exit 0; want nonzero, since a package was refused\n%s", output)
+	}
+
+	for _, want := range []string{"main.go(5,27): error GO2CS2013", "satisfies Sealed only structurally, and Sealed has an unexported method", "1 site(s)"} {
+		if !strings.Contains(output, want) {
+			t.Errorf("output does not contain %q\n%s", want, output)
+		}
 	}
 }
