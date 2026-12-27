@@ -235,7 +235,8 @@ To ship the app, `dotnet publish -c Release -r <runtime>` produces a self-contai
 program ([Tuning converted code](Tuning.md#choosing-a-deployment) compares it with the JIT and Native AOT). A converted project trims in partial mode: the .NET framework is trimmed, while golib, the
 converted packages and the app itself are kept whole, so the members they reach by reflection survive the
 publish. A project may set its own `TrimMode`. The publish prints IL2104 trim warnings, and the program still runs
-([Limitations](Limitations.md#what-works-but-costs-you-something) says what they mean).
+([Limitations](Limitations.md#what-works-but-costs-you-something) says what they mean). If you add C# code of your own that
+uses `System.Text.Json`, it needs [one property](ConsumingGoFromCSharp.md#good-to-know) in the project.
 
 _Expected output:_
 
