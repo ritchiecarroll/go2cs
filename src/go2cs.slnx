@@ -289,6 +289,8 @@
     <Project Path="tests/Behavioral/AdapterOfSameNamePackage/client/AdapterOfSameNamePackage.client.csproj" />
     <Project Path="tests/Behavioral/AdapterOfSameNamePackage/kem/crypto/AdapterOfSameNamePackage.kem.crypto.csproj" />
     <Project Path="tests/Behavioral/AdapterOfSameNamePackage/smithy/http/AdapterOfSameNamePackage.smithy.http.csproj" />
+    <Project Path="tests/Behavioral/AliasConstraintHandedOn/AliasConstraintHandedOn.csproj" />
+    <Project Path="tests/Behavioral/AliasConstraintHandedOn/lib/AliasConstraintHandedOn.lib.csproj" />
     <Project Path="tests/Behavioral/AliasOverHiddenWitness/AliasOverHiddenWitness.csproj" />
     <Project Path="tests/Behavioral/AliasOverHiddenWitness/lib/AliasOverHiddenWitness.lib.csproj" />
     <Project Path="tests/Behavioral/AliasPromotedCollidingField/AliasPromotedCollidingField.csproj" />
@@ -557,6 +559,8 @@
     <Project Path="tests/Behavioral/GenericLocalTypeNames/GenericLocalTypeNames.csproj" />
     <Project Path="tests/Behavioral/GenericPointerToLiteralAssert/GenericPointerToLiteralAssert.csproj" />
     <Project Path="tests/Behavioral/GenericPointerToLiteralAssert/lib/GenericPointerToLiteralAssert.lib.csproj" />
+    <Project Path="tests/Behavioral/GenericStructOfAForeignEmbed/GenericStructOfAForeignEmbed.csproj" />
+    <Project Path="tests/Behavioral/GenericStructOfAForeignEmbed/lib/GenericStructOfAForeignEmbed.lib.csproj" />
     <Project Path="tests/Behavioral/GenericUnsafeLayout/GenericUnsafeLayout.csproj" />
     <Project Path="tests/Behavioral/GoTestProgramShapes/GoTestProgramShapes.csproj" />
     <Project Path="tests/Behavioral/GenericStringConstConcatArg/GenericStringConstConcatArg.csproj" />
@@ -2134,6 +2138,8 @@
     <Project Path="tests/Behavioral/ShadowedStdlibImportAlias/errors/ShadowedStdlibImportAlias.errors.csproj" />
     <Project Path="tests/Behavioral/SliceElementArrayAddress/SliceElementArrayAddress.csproj" />
     <Project Path="tests/Behavioral/SlicedLiteralStringSlots/SlicedLiteralStringSlots.csproj" />
+    <Project Path="tests/Behavioral/SlicesOfPointersToGenerics/SlicesOfPointersToGenerics.csproj" />
+    <Project Path="tests/Behavioral/SlicesOfPointersToGenerics/lib/SlicesOfPointersToGenerics.lib.csproj" />
     <Project Path="tests/Behavioral/SparseArrayIfaceElem/SparseArrayIfaceElem.csproj" />
     <Project Path="tests/Behavioral/SparseArrayNamedIntKey/SparseArrayNamedIntKey.csproj" />
     <Project Path="tests/Behavioral/ShadowedAssignTargetShapes/ShadowedAssignTargetShapes.csproj" />

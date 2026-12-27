@@ -1741,7 +1741,7 @@ So does a type parameter whose own constraint does not name the callee's: it has
 func Written[S interface{ String() string }](s S) string { return lib.Name(s) }
 ```
 
-<!-- source: src/tests/Behavioral/ForeignValueTypeConstraint/lib/hand/hand.cs:77-79 -->
+<!-- source: src/tests/Behavioral/ForeignValueTypeConstraint/lib/hand/hand.cs:79-81 -->
 ```csharp
 public static partial @string Written<S>(S s)
     where S : Written_S
@@ -2329,56 +2329,61 @@ interface-typed and interface-inheriting instantiations then satisfy the constra
 (`Stmt : Node` is emitted inheritance).
 
 A **pointer** instantiation (`walkList(v, n.Names)` with `N=*Ident`) cannot: the `ж<Ident>` box
-does not implement the interface — its generated pointer adapter does. The call site (the last line
-below) projects the slice element-wise through the adapter, instantiating `N` as the interface itself:
+does not implement the interface — its generated pointer adapter does. Where `N` stands alone in the signature, the call
+passes such an adapter. A `[]N` parameter is the caller's `[]*Ident`, so `N` has to be the pointer itself: the function
+takes a [shape witness](#the-pointer-method-idiom-t-any-pt-interface-t-m--erases-pt-and-calls-its-methods-through-a-shape-witness), through which its body calls the methods and converts to the interface:
 
 <!-- source: src/core/go/ast/walk.cs:18-58 -->
 ```csharp
-internal static void walkList<N>(Visitor v, slice<N> list)
-    where N : Node
+internal static void walkList<N, NΔNode>(Visitor v, slice<N> list)
+    where NΔNode : struct, NodeΔshape<N>
 {
     foreach (var (_, vᴛ1) in range(list)) {
         var node = vᴛ1.ΔCopy();
 
-        Walk(v, node);
+        Walk(v, ((any)(node).OrTypedNilOf())?._<Node>());
     }
 }
 …
-walkList(v, builtin.widen<ж<Ident>, Node>(n.Names, elemᴛ1 => new IdentжNode(elemᴛ1)));
+        walkList<ж<Ident>, IdentжNodeΔshape>(v, n.Names);
+```
+
+The callee has the caller's slice: a write that either makes to it, during the call or after, is seen by the other, as in Go.
+A function that takes the witness names it at every call, for an interface or a value as well
+(`walkList<Expr, NodeΔshapeOf<Expr>>(v, n.Elts)`). An unexported function, or one of a program, takes it where a pointer
+reaches it in its package; an exported one of a library always, so its C# arity does not depend on who calls it.
+<!-- 2026-12-27 (C3, issue 80). Until then the call widened the slice, an element-wise copy of adapters, and refused a callee that
+     could show the difference (GO2CS2006); what it could not see converted and was wrong with no message. The design of
+     2026-12-16 for a view in golib (claude/c1-widen-view-design) is not needed: a view would have made the proxy a struct. -->
+
+**One constraint keeps the copy**: an alias of an interface that has no name (`type Messager = interface{ Message() string }`).
+The interface gets its C# name only while its file is written, too late for a witness to be named after it. The functions that
+hand their type parameter to such a function, or take it from one, keep the copy with it, since a witness on one side alone
+could not be handed on (`settleShapeWitnessSelection`; row `AliasConstraintHandedOn`). That holds where one constraint embeds the
+other. Where it writes the same methods out instead, the hand-over is refused with `GO2CS2013`. In a copy the call projects the
+slice through the adapter:
+
+<!-- source: src/tests/Behavioral/ConstraintAliases/aliaspointer.go:58 -->
+```go
+fmt.Println(list([]*note{a, b}), list([]word{"p", "q"}))
 ```
 
 golib's `widen<T, TWide>(slice<T>, Func<T, TWide>)` copies the slice element by element into a new
 backing array. Each element is an adapter over the original box, so method calls through the
-projected slice act on the real objects. The new slice does not share the caller's backing array, so
-the callee's writes to the slice itself — an element assignment, an `append` into its capacity, a sort
-— would land on the copy. (A callee whose body does not need the constraint, such as
-`func reverse[N Namer](xs []N) { slices.Reverse(xs) }`, has its clause elided: `N` binds the pointer type itself and
-the caller's slice is passed as it is, so nothing below applies to it.) go2cs therefore converts the call only when the callee is proven to read the
-slice and nothing more: ranging over it, `len`, `cap`, a `nil` comparison, reading an element, using it
-as `copy`'s source or `append`'s spread source, or handing it to a declared function that is itself
+projected slice act on the real objects. The new slice does not share the caller's backing array, so go2cs converts such a call
+only when the callee is proven to read the slice and nothing more: ranging over it, `len`, `cap`, a `nil` comparison, reading an
+element, using it as `copy`'s source or `append`'s spread source, or handing it to a declared function that is itself
 proven to read it. Any other use refuses the package before a file is written, with
 [`GO2CS2006`](../DiagnosticCodes.md) naming the call and the callee's first unproven use
-(`sliceWideningWriteRefusals.go`). A read must also happen during the call: the copy does not see the
-caller's later writes, which Go's callee would. So a read inside a closure that may run after the call
-returns (one not called where it is written), or inside a `go` statement, is refused too
-(`func Later[T Namer](xs ...T) func() string { return func() string { return xs[0].Name() } }`), and so
-is a widened call that a `defer` or `go` statement runs, whose copy is made when the statement runs
-(`defer Print(items...)`). A deferred call converts when it reaches the widening through a closure
-(`defer func() { Print(items...) }()`), which widens when it runs. The callee may also not make a call that can run
-code its caller supplies and then read the slice again (`Apply(items, func() { items[0] = z })`): a write that code
-makes to the caller's slice would not reach the copy. Every call counts except a declared function, a method of a
-concrete type, and a method of the slice's own element type, called on an element or through a local that only
-ever holds one. The check over-approximates: it refuses a call that writes nothing, and a `defer f()` that runs
-after every read. Reads of only `len` or `cap`, and reads inside the call's own arguments, are exempt, and so is a
-closure that is never called. What the check cannot see, a callback handed on to a declared function or a write
-through an element's method or a package variable, is a [known issue](../KnownIssues.md#a-generic-callee-can-miss-a-write-made-to-a-widened-slice-during-the-call). `convertToInterfaceType` supplies the adapter reference and the
-`GoImplement` recording, exactly as at scalar `*T→iface` call sites. A constraint that names another type parameter is
-closed over the call's type arguments (`walkAll[T any, M mover[T]](ms []M, v T)` widens to `mover<item>`), and one
-written in place takes its lifted name, in the callee's package. (Guarded by
-`ExplicitConstraintInstantiation` for those two forms, and by `GenericInterfaceConstraint` — pointer, interface, and embedded-interface instantiations of a
-method-set-constrained generic, calling a constraint method on the parameter and widening
-walkList-style, values vs Go — and by `TestSliceWideningVerdictPerShape`, one call per proven read and
-per refused write.)
+(`sliceWideningWriteRefusals.go`). A read inside a closure that may run after the call returns, or inside a `go` statement, is
+refused too, and so are a widened call that a `defer` or `go` statement runs and a callee that makes a call that can run code
+its caller supplies and then reads the slice again. The check over-approximates: it refuses a call that writes nothing, and a
+`defer f()` that runs after every read. What it cannot see, a callback handed on to a declared function or a write
+through an element's method or a package variable, is a [known issue](../KnownIssues.md#a-generic-callee-can-miss-a-write-made-to-a-widened-slice-during-the-call).
+
+(Guarded by `SlicesOfPointersToGenerics`, `ExplicitConstraintInstantiation`, `GenericInterfaceConstraint` and
+`NonSelfConstraintSliceArg`, output-compared with Go; `TestASliceOfPointersGoesInAsItIs`; and for the copy by
+`TestSliceWideningVerdictPerShape`, one call per proven read and per refused write.)
 
 A callee that calls no method through its type parameter drops the C# clause, so its call passes the caller's slice as
 it is (`lib.Zero(ps)` for `func Zero[T Namer](xs []T) any { var z T; return z }`). A func that returns the type parameter is
@@ -2414,12 +2419,9 @@ A func that also takes the type parameter, `func(b B) B`, is not projected: the 
 constraint proxy, and a func literal states the proxy where Go has the pointer, as a parameter and as a result. (Guarded by
 `FuncResultShapes`, compared with Go.)
 
-A callee that may write the slice or keep it takes the shape witness instead, when it needs its constraint (it calls
-a method through the type parameter, or names a generic type over it) and a witness can carry that constraint: a
-named interface of the callee's own package, or of any package for an exported generic of a package other than
-`main`. Its type parameter stays the element itself, the declaration gains a witness parameter, and the
-call passes the caller's slice as it is, so a write either side makes later is seen by the other, as in Go. zap's
-`Objects` is the shape: it converts its values to a slice type and keeps that in the field it returns.
+The witness carries a constraint that is a named interface of the callee's own package, or of any package for an exported
+generic of a package other than `main`. A callee that keeps the slice is served as one that reads it: zap's
+`Objects` converts its values to a slice type and keeps that in the field it returns.
 
 <!-- source: src/tests/Behavioral/WitnessRetainedSlice/lib/lib.go:19-21 -->
 ```go
@@ -2445,8 +2447,7 @@ with `Clone() CloneableMap[K, V]` under `V Cloneable[V]`), every package takes t
 that declares it included: `lib.CloneableΔshapeDyn<lib.CloneableMap<@string, nint>, lib.CloneableMap<@string, nint>>`. A
 package that declares the constraint itself names its own dynamic witness for another package's value in the same way.
 (Guarded by `ShapeWitnessForeignElement`, `SelfConstraintValues`, `GenericHomePairs` and `GenericValueHomeWitness`, values
-vs Go.) A callee proven to read the slice keeps the copy above, which nothing can tell apart
-from the caller's slice. (Guarded by `WitnessRetainedSlice` — a kept slice of pointers and of values from another
+vs Go.) (Guarded by `WitnessRetainedSlice` — a kept slice of pointers and of values from another
 package, and a kept slice in one package, each written after the call, values vs Go.)
 
 An **anonymous inline** constraint carrying methods — `func Show[T interface{ Name() string }]`,
@@ -2722,7 +2723,8 @@ value stored by value and by pointer, and a type assertion back, output-compared
 <!-- 2026-11-30, P2 hunt 3c shape B: the value partial forwarded to a Get the struct did not declare (CS1929),
 and the converter warned that the promotion could not be recorded. -->
 
-A generic function used as a VALUE has no call site to convert at, so it is written as the call. Where a pointer
+A generic function used as a VALUE has no call site to convert at. One that takes a shape witness is named with it, and its
+method group is the value (`names`, `mix` and `walk` below). Another is written as the call: where a pointer
 type argument would take the constraint proxy, the element-wise widening or the func-result projection at a call,
 `lib.One[*item]` (or an inferred `var f func(*item) string = lib.One`, or `apply(lib.One, x)`) is a lambda with Go's
 parameter types whose body makes the call the converter makes for `lib.One(x)`:
@@ -2731,16 +2733,15 @@ parameter types whose body makes the call the converter makes for `lib.One(x)`:
 ```csharp
     var one = global::go.golib.GoFuncValue.Of<Func<ж<item>, @string>>("ConstraintFuncValue/lib.One[*ConstraintFuncValue.item]", [GoWrapper("One[...]", "ConstraintFuncValue/lib")] (ж<item> ᴛ0) => lib.One<itemжNamerᴾ>(ᴛ0));
     var pick = global::go.golib.GoFuncValue.Of<Func<ж<item>, ж<item>, ж<item>>>("ConstraintFuncValue/lib.Pick[*ConstraintFuncValue.item]", [GoWrapper("Pick[...]", "ConstraintFuncValue/lib")] (ж<item> ᴛ0, ж<item> ᴛ1) => ((ж<item>)(lib.Pick<itemжNamerᴾ>(ᴛ0, ᴛ1))));
-    Funcꓸꓸꓸ<ж<item>, @string> names = global::go.golib.GoFuncValue.Of<Funcꓸꓸꓸ<ж<item>, @string>>("ConstraintFuncValue/lib.Names[*ConstraintFuncValue.item]", [GoWrapper("Names[...]", "ConstraintFuncValue/lib")] (variadic<ж<item>> ᴛ0) => lib.Names<itemжNamerᴾ>(builtin.widen<ж<item>, itemжNamerᴾ>(ᴛ0.slice(), elemᴛ0 => new itemжNamerᴾ(elemᴛ0)).ꓸꓸꓸ));
-    Funcꓸꓸꓸ<ж<item>, ж<item>, @string> mix = global::go.golib.GoFuncValue.Of<Funcꓸꓸꓸ<ж<item>, ж<item>, @string>>("ConstraintFuncValue/lib.Mix[*ConstraintFuncValue.item]", [GoWrapper("Mix[...]", "ConstraintFuncValue/lib")] (ж<item> ᴛ0, variadic<ж<item>> ᴛ1) => lib.Mix<itemжNamerᴾ>(ᴛ0, builtin.widen<ж<item>, itemжNamerᴾ>(ᴛ1.slice(), elemᴛ1 => new itemжNamerᴾ(elemᴛ1)).ꓸꓸꓸ));
-    var walk = global::go.golib.GoFuncValue.Of<Func<slice<ж<item>>, @string>>("ConstraintFuncValue/lib.Walk[*ConstraintFuncValue.item]", [GoWrapper("Walk[...]", "ConstraintFuncValue/lib")] (slice<ж<item>> ᴛ0) => lib.Walk<lib.Namer>(builtin.widen<ж<item>, lib.Namer>(ᴛ0, elemᴛ0 => new itemжNamer(elemᴛ0))));
+    Funcꓸꓸꓸ<ж<item>, @string> names = lib.Names<ж<item>, lib.NamerΔshapeDyn<ж<item>>>;
+    Funcꓸꓸꓸ<ж<item>, ж<item>, @string> mix = lib.Mix<ж<item>, lib.NamerΔshapeDyn<ж<item>>>;
+    var walk = lib.Walk<ж<item>, lib.NamerΔshapeDyn<ж<item>>>;
     var mk = global::go.golib.GoFuncValue.Of<Func<Func<ж<item>>, @string>>("ConstraintFuncValue/lib.Make[*ConstraintFuncValue.item]", [GoWrapper("Make[...]", "ConstraintFuncValue/lib")] (Func<ж<item>> ᴛ0) => lib.Make<lib.Namer>(builtin.widen<ж<item>, lib.Namer>(ᴛ0, elemᴛ0 => new itemжNamer(elemᴛ0))));
 ```
 
 The written instantiation, `lib.One<ж<item>>`, fails the constraint (CS0311), and the proxied one's method group does
 not convert to the delegate (CS0123). The parameters are typed so the lambda is valid where nothing gives it a target
-type (`var`). A `...T` parameter widens the pack's own slice (`variadic<T>.slice()`): the caller's slice for a spread,
-nil for no arguments, as at a call. Every widening is a copy, so `GO2CS2006` examines the callee of a func value as it
+type (`var`). Where such a value still widens a slice, `GO2CS2006` examines its callee as it
 does for a call (`reverse used as a func value receives its ns argument as []N at every call through it; …`).
 (Guarded by `ConstraintFuncValue`, two packages, output-compared against `go run`, and
 `TestSliceWideningFuncValueWriteRefused`.)
@@ -2807,10 +2808,9 @@ non-self constraint and in a third under a self-referential one, and the embedde
      route applies and records nothing, since its options are zero and it would have cached an empty record set for the
      interface's package. With the probe and no wrapper, the value emitted `smaller<ж<third_ranked>>` (CS8917 x2). -->
 
-A written instantiation follows the same routes as an inferred call. When the callee reaches the type parameter only
-inside `[]N`, the call passes the constraint as the type argument and widens the slice element-wise, as the inferred
-call does; a `nil` argument passes `default` with no widening. When the callee reaches the type parameter directly, the
-type argument is the proxy:
+A written instantiation follows the same routes as an inferred call. When the callee has a `[]N` parameter, the type
+arguments are the pointer and its witness, and the slice is passed as it is; a `nil` argument passes `default`. When the
+callee reaches the type parameter directly, the type argument is the proxy:
 
 <!-- source: src/tests/Behavioral/ExplicitConstraintInstantiation/ExplicitConstraintInstantiation.go:33-38 -->
 ```go
@@ -2823,9 +2823,9 @@ type argument is the proxy:
 ```
 <!-- source: src/tests/Behavioral/ExplicitConstraintInstantiation/ExplicitConstraintInstantiation.cs.target:47-51 -->
 ```csharp
-    fmt.Println(lib.Walk<lib.Namer>(default));
-    fmt.Println(lib.Walk<lib.Namer>(builtin.widen<ж<item>, lib.Namer>(xs, elemᴛ0 => new itemжNamer(elemᴛ0))));
-    fmt.Println(lib.Walk(builtin.widen<ж<item>, lib.Namer>(xs, elemᴛ0 => new itemжNamer(elemᴛ0))));
+    fmt.Println(lib.Walk<ж<item>, lib.NamerΔshapeDyn<ж<item>>>(default));
+    fmt.Println(lib.Walk<ж<item>, lib.NamerΔshapeDyn<ж<item>>>(xs));
+    fmt.Println(lib.Walk<ж<item>, lib.NamerΔshapeDyn<ж<item>>>(xs));
 
     fmt.Println(lib.One<itemжNamerᴾ>(xs[0]));
 ```
@@ -3319,8 +3319,8 @@ for the last item), and by the
 converter's `TestShapeWitnessContainerSelection`.
 <!-- 2026-12-26 (C3, issues 85 and 110). The rule was there for a library's functions, for the interface another package's
      value takes (foreignGenericValueCall.go). It holds for a program's functions too, and for assertions and
-     self-referential constraints. No file of the standard library changes: 569 of the 571 packages of the tree with
-     generic code convert to the same text, the other two are rows. The last item: C3, J410 and J411 of the review, 2026-12-27. -->
+     self-referential constraints. 569 of the 571 packages of the test rows with
+     generic code convert to the same text, and so do the library's 24 with a method constraint on a type parameter. The last item: C3, J410 and J411 of the review, 2026-12-27. -->
 
 ### A self-referential constraint takes a shape witness where a T is held
 
@@ -3472,33 +3472,27 @@ and array results are output-compared with Go; `RefusalDowngradeProxy` holds the
 Item 4 above moves a METHOD GROUP's T-boundary into a lambda body, because a method-group conversion
 will not apply the user-defined conversion. A func literal meets the same wall one position further
 in and cannot take that remedy — it already *is* the lambda, and it renders its own parameter list
-from the Go signature. At `T = itemжNamedᴾ`, the proxy a constraint that does not name `T` takes
-(`join[T Named](xs []T, cmp func(a, b T) int)`), a `func(a, b *item) int` argument would emit
+from the Go signature. At `T = itemжNamedᴾ`, a constraint proxy, a `func(a, b *item) int` argument would emit
 `(ж<item> a, ж<item> b) => …` against a delegate requiring `Func<itemжNamedᴾ, itemжNamedᴾ, nint>`, and
 **C# applies no user-defined conversion at a parameter DECLARATION**: CS1678 + CS1661, one pair per
-call site. A function whose own constraint names `T` takes a
-[shape witness](#a-self-referential-constraint-takes-a-shape-witness-where-a-t-is-held) for such a parameter instead,
-and its literal is the plain one.<!-- net/http's `run[T TBRun[T]](t T, f func(t T, mode testMode), opts ...any)` was
-the first case, 48 of its 81 body diagnostics; it takes the witness since 2026-12-22. -->
-
-The remedy is the same principle: **move the conversion to a position C# performs it.** The parameter
-is declared at the proxy under a synthesized name and the body opens with the natural-typed alias, through the proxy's
-own implicit operator:
+call site. A function that takes a [shape witness](#a-self-referential-constraint-takes-a-shape-witness-where-a-t-is-held) has
+the pointer itself for `T`, and its literal is the plain one:<!-- net/http's `run[T TBRun[T]](t T, f func(t T, mode testMode), opts ...any)` was
+the first case, 48 of its 81 body diagnostics; it takes the witness since 2026-12-22, and a function with a []T since 2026-12-27. -->
 
 <!-- source: src/tests/Behavioral/NonSelfConstraintSliceArg/main.go:103 -->
 ```go
 fmt.Println("literal:", join(items, func(a, b *item) int { return strings.Compare(b.n, a.n) }))
 ```
-<!-- source: src/tests/Behavioral/NonSelfConstraintSliceArg/main.cs.target:140-144 -->
+<!-- source: src/tests/Behavioral/NonSelfConstraintSliceArg/main.cs.target:140 -->
 ```csharp
-fmt.Println("literal:", join<itemжNamedᴾ>(builtin.widen<ж<item>, itemжNamedᴾ>(items, elemᴛ0 => new itemжNamedᴾ(elemᴛ0)), [GoFunc("main.func1")] (itemжNamedᴾ aΔp, itemжNamedᴾ bΔp) => {
-    var a = (ж<item>)aΔp;
-    var b = (ж<item>)bΔp;
-    return strings.Compare(b.n, a.n);
-}));
+fmt.Println("literal:", join<ж<item>, itemжNamedΔshape>(items, [GoFunc("main.func1")] (ж<item> a, ж<item> b) => strings.Compare(b.n, a.n)));
 ```
 
-Everything after that line is the body exactly as it would have been emitted, so no member access,
+Where a proxy is left, the remedy is the same principle: **move the conversion to a position C# performs it.** The parameter
+is declared at the proxy under a synthesized name and the body opens with the natural-typed alias, through the proxy's
+own implicit operator: `(itemжNamedᴾ aΔp, itemжNamedᴾ bΔp) => { var a = (ж<item>)aΔp; var b = (ж<item>)bΔp; … }`.
+
+Everything after those lines is the body exactly as it would have been emitted, so no member access,
 capture, or nested literal inside it renders differently. Declaring the parameter at the proxy and
 letting the body use it *directly* would not work: the forwarders are explicit interface
 implementations, reachable through a type parameter's constraint but not by member lookup on the

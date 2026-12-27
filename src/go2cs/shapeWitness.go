@@ -616,14 +616,12 @@ func shapeWitnessRefusedAcross(tps map[int]*types.TypeParam) bool {
 }
 
 // shapeWitnessAliasingReach reports whether t, a parameter or result of the signature, carries the type parameter where
-// today's routes refuse it. A plain []T PARAMETER is class B's position and does not count.
-func shapeWitnessAliasingReach(t types.Type, tp *types.TypeParam, isParam bool) bool {
+// the proxy or the interface form would be of another type than the caller's. A []T parameter is one (issue 80): the caller's
+// slice was widened, an element-wise copy that saw no write made to the slice during the call, and it was refused where the
+// body could show the difference (GO2CS2006). With a witness T is the pointer, and the slice goes in as it is.
+func shapeWitnessAliasingReach(t types.Type, tp *types.TypeParam) bool {
 	switch x := types.Unalias(t).(type) {
 	case *types.Slice:
-		if elem, ok := types.Unalias(x.Elem()).(*types.TypeParam); ok && elem == tp && isParam {
-			return false
-		}
-
 		return typeMentionsTypeParam(x.Elem(), tp, map[types.Type]bool{})
 	case *types.Map, *types.Chan, *types.Pointer, *types.Array, *types.Struct:
 		return typeMentionsTypeParam(x, tp, map[types.Type]bool{})
@@ -712,14 +710,6 @@ func shapeWitnessUnplaced(sig *types.Signature, tp *types.TypeParam) bool {
 	sibling, placed := siblingHolding(sig, tp)
 
 	return sibling != nil && !placed
-}
-
-// shapeWitnessSliceKept reports whether parameter j of fn is a plain []T over tp that fn's body may write or keep (zap's
-// Objects, which converts its values to a slice type and stores it): class B's element-wise copy would lose Go's
-// aliasing there, and GO2CS2006 refuses it, so the position is witnessed instead and the caller's slice binds as it is.
-// A body proven read-only for the slice keeps class B's copy, which no write can tell apart.
-func shapeWitnessSliceKept(writes *sliceWriteAnalysis, fn *types.Func, j int, tp *types.TypeParam) bool {
-	return typeParamIsSliceParameter(fn.Type().(*types.Signature).Params().At(j).Type(), tp) && writes.sliceArgWrite(fn, j) != ""
 }
 
 // shapeWitnessZeroObserved reports whether decl's body makes a zero value of tp and uses a value of tp as a method
@@ -1117,11 +1107,218 @@ func computeShapeWitnessSelection(pkg *packages.Package) map[types.Object]*shape
 // computeShapeWitnessSelectionFiles is the selection over the files include admits (all, for nil): the -tests variant
 // asks it once with every file and once with production's files alone, so the two can be compared (finding 6).
 func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.File) bool) map[types.Object]*shapeWitnessDecl {
-	selected := map[types.Object]*shapeWitnessDecl{}
+	selected, _ := settleShapeWitnessSelection(pkg, include)
+
+	return selected
+}
+
+// settleShapeWitnessSelection is the selection, and the type parameters that a []T parameter alone would have selected and
+// does not: WITHHELD.
+//
+// A function whose T is selected has no C# clause for it, so a body that hands T on to a generic that keeps a nominal clause
+// cannot be written, and a function that hands its T to a selected one needs a witness of its own (conflicts). An alias of
+// an interface without a name, which no witness is written for, is one on either side. Before issue 80 a []T parameter
+// selected nothing, and such a function had its clause and was given the slice widened. It keeps that form, and so does every
+// function its T comes from or goes to, which would otherwise hand it a witnessed T, or need one of it.
+//
+// They give way where that form builds: where each constraint leads to the next by its C# bases (keepsItsClauses). A
+// constraint that writes the methods out in place of embedding the other's interface never built so (CS0314), and such a
+// function is refused by name (GO2CS2013), as one is that has another ground for its witness.
+//
+// In a -tests variant, production's declarations are compiled already: they take what production's own files settle, and a
+// function of the tests gives way to them.
+func settleShapeWitnessSelection(pkg *packages.Package, include func(*ast.File) bool) (selected map[types.Object]*shapeWitnessDecl, withheld map[*types.TypeParam]bool) {
+	withheld = map[*types.TypeParam]bool{}
 
 	if pkg == nil || pkg.TypesInfo == nil {
-		return selected
+		return map[types.Object]*shapeWitnessDecl{}, withheld
 	}
+
+	settled := func(types.Object) bool { return false }
+
+	if include == nil && pkg.Fset != nil {
+		isTestFile := func(pos token.Pos) bool {
+			return strings.HasSuffix(pkg.Fset.Position(pos).Filename, "_test.go")
+		}
+
+		if slices.ContainsFunc(pkg.Syntax, func(file *ast.File) bool { return isTestFile(file.Pos()) }) {
+			_, withheld = settleShapeWitnessSelection(pkg, func(file *ast.File) bool { return !isTestFile(file.Pos()) })
+			settled = func(object types.Object) bool { return !isTestFile(object.Pos()) }
+		}
+	}
+
+	for {
+		pass := selectShapeWitnesses(pkg, include, withheld)
+		handovers := pass.handovers()
+		gaveWay := false
+
+		for _, conflict := range pass.conflicts(handovers) {
+			joined := pass.connected(conflict)
+
+			if !pass.keepsItsClauses(joined, handovers) {
+				continue
+			}
+
+			for object := range joined {
+				if settled(object) {
+					continue
+				}
+
+				for _, tp := range pass.bySlice[object] {
+					gaveWay = gaveWay || !withheld[tp]
+					withheld[tp] = true
+				}
+			}
+		}
+
+		if !gaveWay {
+			shapeWitnessComputeFamilies(pkg, pass.files, pass.selected)
+
+			return pass.selected, withheld
+		}
+	}
+}
+
+// shapeWitnessPass is one computation of the selection: the declarations it keeps, the ones that hand their type parameter
+// to each (forwarders), and the positions of each that a []T parameter alone selects.
+type shapeWitnessPass struct {
+	pkg        *packages.Package
+	files      []*ast.File
+	visitor    *Visitor
+	selected   map[types.Object]*shapeWitnessDecl
+	forwarders map[types.Object][]types.Object
+	bySlice    map[types.Object]map[int]*types.TypeParam
+}
+
+// shapeWitnessHandover is one place where a selected declaration hands a selected type parameter of its own, as it is, to a
+// generic whose position has a method-set constraint in C#.
+type shapeWitnessHandover struct {
+	owner     types.Object
+	from      types.Type // the constraint of the owner's type parameter
+	to        types.Type // the constraint it meets, in the instantiation's type arguments
+	witnessed bool       // whether the target takes a witness there, or a value of the interface, in place of its constraint
+}
+
+// handovers is every hand-over of the pass's selected declarations.
+func (pass *shapeWitnessPass) handovers() []shapeWitnessHandover {
+	var handovers []shapeWitnessHandover
+
+	for _, file := range pass.files {
+		for _, decl := range file.Decls {
+			for _, scope := range shapeWitnessClosureScopes(pass.pkg, decl) {
+				owner := pass.selected[scope.owner]
+
+				if owner == nil {
+					continue
+				}
+
+				owned := func(tp *types.TypeParam) bool { return shapeWitnessOwnsTypeParam(owner, scope.own, tp) }
+
+				ast.Inspect(scope.node, func(n ast.Node) bool {
+					ident, ok := n.(*ast.Ident)
+
+					if !ok {
+						return true
+					}
+
+					instance, ok := pass.pkg.TypesInfo.Instances[ident]
+					origin := shapeWitnessOrigin(pass.pkg.TypesInfo, ident)
+
+					if !ok || instance.TypeArgs == nil || origin == nil || origin.Pkg() == nil {
+						return true
+					}
+
+					target := pass.selected[origin]
+					var interfaceForm map[int]types.Type
+
+					if origin.Pkg().Path() != pass.pkg.Types.Path() {
+						target = shapeWitnessForeignSelected(origin)
+
+						if fn, isFunc := origin.(*types.Func); isFunc {
+							interfaceForm = pass.visitor.foreignValuePositionsIn(fn, instance, owned)
+						}
+					}
+
+					for i := range instance.TypeArgs.Len() {
+						tp, isTypeParam := types.Unalias(instance.TypeArgs.At(i)).(*types.TypeParam)
+
+						if !isTypeParam || !owned(tp) {
+							continue
+						}
+
+						if to, kept := pass.visitor.nominalClause(origin, i, instance.TypeArgs); kept {
+							handovers = append(handovers, shapeWitnessHandover{
+								owner: scope.owner, from: tp.Constraint(), to: to, witnessed: target != nil && target.tps[i] != nil || interfaceForm[i] != nil,
+							})
+						}
+					}
+
+					return true
+				})
+			}
+		}
+	}
+
+	return handovers
+}
+
+// conflicts is each selected declaration of the pass that cannot be written with a witness: one that hands a selected type
+// parameter of its own to a generic which keeps its C# clause there, and one that is selected because it hands its type
+// parameter to a selected generic, and whose own constraint has no name for a witness. refuseShapeWitnessSites refuses them
+// as "keeps its C# constraint" and "forwards a witness for ... where ... is required".
+func (pass *shapeWitnessPass) conflicts(handovers []shapeWitnessHandover) []types.Object {
+	var owners []types.Object
+
+	for _, handover := range handovers {
+		if !handover.witnessed {
+			owners = appendUniqueObject(owners, handover.owner)
+		}
+	}
+
+	for object, decl := range pass.selected {
+		for _, tp := range decl.tps {
+			if shapeWitnessNamedConstraint(tp) == nil {
+				owners = appendUniqueObject(owners, object)
+			}
+		}
+	}
+
+	return owners
+}
+
+// keepsItsClauses reports whether the joined declarations build with the C# constraints that a witness takes the place of:
+// each hand-over of theirs leads from the one constraint to the other by its C# bases.
+func (pass *shapeWitnessPass) keepsItsClauses(joined map[types.Object]bool, handovers []shapeWitnessHandover) bool {
+	return !slices.ContainsFunc(handovers, func(handover shapeWitnessHandover) bool {
+		return joined[handover.owner] && !interfaceHasCSBase(handover.from, handover.to, 0)
+	})
+}
+
+// connected is the declarations of the pass that from is joined to by handing a type parameter on, in either direction.
+func (pass *shapeWitnessPass) connected(from types.Object) map[types.Object]bool {
+	reached := map[types.Object]bool{from: true}
+
+	for grown := true; grown; {
+		grown = false
+
+		for target, owners := range pass.forwarders {
+			for _, owner := range owners {
+				if reached[target] != reached[owner] {
+					reached[target], reached[owner] = true, true
+					grown = true
+				}
+			}
+		}
+	}
+
+	return reached
+}
+
+// selectShapeWitnesses is one pass of the selection, without the type parameters withheld names where only a []T parameter
+// selects them.
+func selectShapeWitnesses(pkg *packages.Package, include func(*ast.File) bool, withheld map[*types.TypeParam]bool) *shapeWitnessPass {
+	selected := map[types.Object]*shapeWitnessDecl{}
+	bySlice := map[types.Object]map[int]*types.TypeParam{}
 
 	var files []*ast.File
 
@@ -1147,10 +1344,10 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 
 	// makesContainer is each function whose body makes a container of T (shapeWitnessMakesContainer).
 	makesContainer := map[types.Object]bool{}
-	writes := newSliceWriteAnalysis(pkg)
 
 	// A value type argument no C# clause admits selects the generic it instantiates (shapeWitnessValuePair.go).
 	valueDemand := shapeWitnessValueDemand(pkg, files)
+	var writes *sliceWriteAnalysis
 
 	// Declaration-level selection.
 	for _, file := range files {
@@ -1220,14 +1417,45 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 						tps[i] = tp
 					}
 
-					for j := range sig.Params().Len() {
-						if shapeWitnessAliasingReach(sig.Params().At(j).Type(), tp, true) || shapeWitnessSliceKept(writes, fn, j, tp) {
+					for j := range sig.Results().Len() {
+						if shapeWitnessAliasingReach(sig.Results().At(j).Type(), tp) {
 							tps[i] = tp
 						}
 					}
 
-					for j := range sig.Results().Len() {
-						if shapeWitnessAliasingReach(sig.Results().At(j).Type(), tp, false) {
+					takesSlice := false
+
+					for j := range sig.Params().Len() {
+						if t := sig.Params().At(j).Type(); typeParamIsSliceParameter(t, tp) {
+							takesSlice = true
+						} else if shapeWitnessAliasingReach(t, tp) {
+							tps[i] = tp
+						}
+					}
+
+					if !takesSlice || tps[i] != nil {
+						continue
+					}
+
+					if !withheld[tp] {
+						tps[i] = tp
+
+						if bySlice[fn] == nil {
+							bySlice[fn] = map[int]*types.TypeParam{}
+						}
+
+						bySlice[fn][i] = tp
+						continue
+					}
+
+					// Withheld, it is selected as before issue 80: where the body may write the slice or keep it, which the
+					// widened copy would lose (GO2CS2006).
+					if writes == nil {
+						writes = newSliceWriteAnalysis(pkg)
+					}
+
+					for j := range sig.Params().Len() {
+						if typeParamIsSliceParameter(sig.Params().At(j).Type(), tp) && writes.sliceArgWrite(fn, j) != "" {
 							tps[i] = tp
 						}
 					}
@@ -1236,6 +1464,7 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 				for i, tp := range tps {
 					if _, pointerMethod := pointerMethodCore(tp); !pointerMethod && shapeWitnessUnplaced(sig, tp) {
 						delete(tps, i)
+						delete(bySlice[fn], i)
 					}
 				}
 
@@ -1646,9 +1875,7 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 		}
 	}
 
-	shapeWitnessComputeFamilies(pkg, files, selected)
-
-	return selected
+	return &shapeWitnessPass{pkg: pkg, files: files, visitor: v, selected: selected, forwarders: forwarders, bySlice: bySlice}
 }
 
 // shapeWitnessComputeFamilies gives each kept carrier the witness families its own T is forwarded into besides its own
@@ -3134,24 +3361,85 @@ func (v *Visitor) shapeWitnessForeignArg(arg types.Type, iface *types.Named, ifa
 	return witness(ShapeWitnessDynSuffix), ""
 }
 
-// shapeWitnessUnheldPromotion says which method of ifaceType the dynamic witness cannot bind for arg, or "": a generic
-// type's generated method set does not hold a method the type promotes from another package's struct. A constraint with an
-// unexported method needs no set, since its witness calls every method through the constraint (shapeWitnessDynDecl).
+// shapeWitnessUnheldPromotion says which method of ifaceType the dynamic witness cannot bind for arg, or "": one that a
+// generic type promotes from another package's struct, where go2cs-gen writes no forwarder for it into the type's method set.
+// It writes none where an interface behind another package's struct holds the name too, at a depth that struct's assembly does
+// not say (CrossDeclaredWinners' hidden floors). And a pointer method that a VALUE has through a pointer inside the other
+// package's struct has no form over the value (CS1620). A constraint with an unexported method needs no set, since its witness
+// calls every method through the constraint (shapeWitnessDynDecl).
 func shapeWitnessUnheldPromotion(arg types.Type, elem *types.Named, ifaceType *types.Interface) string {
 	if elem.TypeArgs().Len() == 0 || shapeWitnessUnboundMethod(ifaceType) {
 		return ""
 	}
 
+	home := elem.Obj().Pkg()
+	_, isPointer := types.Unalias(arg).(*types.Pointer)
+
 	for method := range ifaceType.Methods() {
 		object, index, _ := types.LookupFieldOrMethod(arg, true, method.Pkg(), method.Name())
 
-		if object != nil && len(index) > 1 && object.Pkg() != elem.Obj().Pkg() && !shapeWitnessHeldInterfaceMethod(elem, object, index) {
+		if object == nil || len(index) < 2 || object.Pkg() == home || shapeWitnessHeldInterfaceMethod(elem, object, index) {
+			continue
+		}
+
+		path := embedPathFields(elem, index[:len(index)-1])
+
+		throughForeignPointer := !isPointer && hasPointerReceiver(object) && slices.ContainsFunc(path, func(embed *types.Var) bool {
+			_, pointer := types.Unalias(embed.Type()).(*types.Pointer)
+			return pointer && embed.Pkg() != home
+		})
+
+		if throughForeignPointer || interfaceBehindForeignEmbed(elem, home, method, path[len(path)-1], map[types.Type]bool{}) {
 			return fmt.Sprintf("the generic type %s has the method %s only from an embed of package %s, which its generated method set does not hold, so no witness of another package binds it; declare the method on %s itself",
 				elem.Obj().Name(), method.Name(), object.Pkg().Path(), elem.Obj().Name())
 		}
 	}
 
 	return ""
+}
+
+func hasPointerReceiver(method types.Object) bool {
+	fn, ok := method.(*types.Func)
+
+	if !ok || fn.Signature().Recv() == nil {
+		return false
+	}
+
+	_, pointer := types.Unalias(fn.Signature().Recv().Type()).(*types.Pointer)
+
+	return pointer
+}
+
+// interfaceBehindForeignEmbed reports whether a struct of another package than home, at any depth below owner's embeds, embeds an
+// interface that has method, other than through selected, the field that Go selects the method from.
+func interfaceBehindForeignEmbed(owner types.Type, home *types.Package, method *types.Func, selected *types.Var, seen map[types.Type]bool) bool {
+	structType, ok := derefStructUnderlying(owner)
+
+	if !ok || seen[owner] {
+		return false
+	}
+
+	seen[owner] = true
+
+	for field := range structType.Fields() {
+		if !field.Embedded() {
+			continue
+		}
+
+		if !types.IsInterface(field.Type()) {
+			if interfaceBehindForeignEmbed(field.Type(), home, method, selected, seen) {
+				return true
+			}
+
+			continue
+		}
+
+		if object, _, _ := types.LookupFieldOrMethod(field.Type(), true, method.Pkg(), method.Name()); object != nil && field.Pkg() != home && field != selected {
+			return true
+		}
+	}
+
+	return false
 }
 
 // shapeWitnessHeldInterfaceMethod reports whether elem's generated method set holds a method Go promotes from an interface
@@ -6014,6 +6302,12 @@ func (v *Visitor) shapeWitnessKeptClause(origin types.Object, i int, selection m
 		return nil, false
 	}
 
+	return v.nominalClause(origin, i, nil)
+}
+
+// nominalClause is the method-set constraint that position i of the generic origin names is written with in C#, where no
+// witness takes its place: in the type arguments of an instantiation, or as it is declared for nil.
+func (v *Visitor) nominalClause(origin types.Object, i int, typeArgs *types.TypeList) (types.Type, bool) {
 	var typeParams *types.TypeParamList
 	fn, isFunc := origin.(*types.Func)
 
@@ -6038,6 +6332,10 @@ func (v *Visitor) shapeWitnessKeptClause(origin types.Object, i int, selection m
 
 	if isFunc && !v.methodSetConstraintNeeded(fn, i) {
 		return nil, false
+	}
+
+	if typeArgs != nil {
+		constraint = shapeWitnessInstantiatedConstraint(typeParams.At(i), typeArgs)
 	}
 
 	return constraint, true

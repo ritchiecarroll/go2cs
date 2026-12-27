@@ -59,7 +59,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("hand.go", "hand.cs", "AB0myAAJBqgACAbIlIKmlOaQlMCkwAAIBKimkJSQ2O6QlJAABxDApsA=")]
+[assembly: GoPositionMap("hand.go", "hand.cs", "AB0myAAJBqgACAbolIKmlOaQlNCkwAAIBKimoJSQ2O6QlJAABxDApsA=")]
 // </GoSourcePositionMaps>
 
 namespace go.ForeignValueTypeConstraint.lib;
@@ -107,7 +107,10 @@ public static partial class hand_package
     // one witness per (pointer, constraint) pair are declared once here, so every use names the same type.
 
     // <ShapeWitnesses>
+    public interface Pointers_PTΔshape<TΔself, T> { static abstract @string String(TΔself self); }
     public interface stringishΔshape<T> { static abstract @string String(T self); }
+    public readonly partial struct Pointers_PTΔshapeDyn<TΔself, T> : Pointers_PTΔshape<TΔself, T> { static global::System.Func<TΔself, @string> ᴛString; public static @string String(TΔself self) => global::go.golib.GoShapeWitness.Bind(ref ᴛString, typeof(TΔself), "String")(self); }
+    public readonly partial struct Pointers_PTΔshapeOf<TΔself, T> : Pointers_PTΔshape<TΔself, T> where TΔself : Pointers_PT<T> { public static @string String(TΔself self) => self.String(); }
     public readonly partial struct stringishΔshapeDyn<T> : stringishΔshape<T> { static global::System.Func<T, @string> ᴛString; public static @string String(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛString, typeof(T), "String")(self); }
     public readonly partial struct stringishΔshapeOf<T> : stringishΔshape<T> where T : stringish { public static @string String(T self) => self.String(); }
     // </ShapeWitnesses>
