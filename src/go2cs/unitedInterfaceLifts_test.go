@@ -58,7 +58,8 @@ func convertLiftProgram(t *testing.T, name, program string) string {
 
 // `interface{ mover }` and `interface{ M(any) }` are one type in Go, and each had a lift, since the first has mover as its C#
 // base: a slice of one was not a slice of the other. The package declares one lift with the bases of all its spellings. A
-// spelling that embeds a function's own interface keeps its lift, and an interface spelled one way is as it was.
+// spelling that embeds a function's own interface keeps its lift, beside the one of the spelling without the embed, and an
+// interface spelled one way is as it was.
 func TestAnInterfaceSpelledWithDifferentEmbedsHasOneLift(t *testing.T) {
 	mainCs := convertLiftProgram(t, "united", `package main
 
@@ -97,11 +98,12 @@ func main() {
 	}
 
 	want := map[string]string{
-		"take_R0":    "mover |",
-		"readers_R0": "io.Reader |new (nint, error) Read(slice<byte> p);",
-		"once_type":  "fmt.Stringer |",
-		"local_type": "local_near |",
-		"local_near": " |void N();",
+		"take_R0":      "mover |",
+		"readers_R0":   "io.Reader |new (nint, error) Read(slice<byte> p);",
+		"once_type":    "fmt.Stringer |",
+		"local_type":   "local_near |",
+		"local_near":   " |void N();",
+		"local_typeᴛ1": " |void N();",
 	}
 
 	for name, text := range want {
