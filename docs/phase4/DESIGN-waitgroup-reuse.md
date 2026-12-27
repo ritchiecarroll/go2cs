@@ -280,3 +280,85 @@ listed, so it does not step the generation forward again) and U7 (the plain wait
 `reused` forced false in the plain path: U2 red by name ("waiter 0 panicked: it returned normally"), U4 red by name,
 U7 red by name ("the plain waiter panicked: it returned normally"), U6 green, and U1 reads `returned=100 panicked=0`.
 (3) The same in the twin's read: U6 red by name ("16 of 16 returned normally"), U2 and every in-process row green.
+
+## 9. 2026-12-27: Go's own fields and Go's own code (issue 66)
+
+COORD's ruling 20261227T084917Z: choice A of R's page of the same day, for the release after 1.26.12.2. G reads this section
+before any code of the WaitGroup itself. The bubble record (9.3) does not wait for that read and is on this branch.
+
+### 9.1 What is wrong
+
+The count lives in `WaitGroupState`, an object the first use makes, and the struct holds a reference to it. So a copy of a
+used `WaitGroup` counts for the original (`b := a; b.Done()` ends `a.Wait()`), `==` compares references and not counts, and a
+print shows an address. Go keeps all of it in the value: `state` (the count, the number of waiters, the bubble flag) and `sema`.
+
+### 9.2 The change
+
+`sync/waitgroup.cs` becomes the converter's own output for Go's `waitgroup.go`, which is kept beside it today as
+`waitgroup.cs.auto`. This is what `sync.RWMutex` got in b34e691366. The struct is Go's sixteen bytes; `Add`, `Done`, `Wait` and
+`Go` are Go's lines. Waiting goes through `runtime_SemacquireWaitGroup` and `runtime_Semrelease`, both already bodied over golib's
+`RuntimeSemaphore`, whose table is keyed by the pointer to the semaphore word.
+
+`WaitGroupState`, `Gate`, `Generation`, the waiter list, `wgAddBubble`, the hand-written spin and the `DeepEqual` case go. What
+stays hand-written is `Waitꞏtwin`, in a companion file.
+
+Three things follow without a line of their own:
+
+- The two `Add`-side misuse panics that section 6 names as unreachable become reachable, in Go's window.
+- The position limit of section 6 ends: the converter writes this file's position record, so a traceback names Go's lines.
+- A copy taken while a goroutine waits behaves as in Go. The copy has the waiter count but another `sema` address, so its
+  `Done` releases a permit nobody waits for.
+
+### 9.3 The bubble record (on this branch, with its tests)
+
+Go keeps "which bubble does this WaitGroup belong to" on the heap object, as a special at the pointer's offset. We kept it on
+`WaitGroupState`. It is now golib's `SyncTestAssociations`, and `internal/synctest`'s `associate`, `disassociate` and
+`isAssociated`, which refused until now, forward to it. Go's code can then call them as written.
+
+- **Key**: the allocation (`ReferentObject`) and the place in it (`PointerOrderToken`, the allocation's number plus the Go
+  offset). It is the same for every pointer to one variable. A copy, or the element of a grown slice, is another place.
+- **It does not keep its WaitGroup alive.** The table is a `ConditionalWeakTable`, and a record is two numbers. A record that held
+  the pointer would leak: `unsafe.Pointer(p)` pins the storage through the pointer's box, so a boxed pointer into a slice's array,
+  held by a record of that array, would keep both for the life of the process.
+- **It does not die before its variable, and outlives its bubble.** The record holds the bubble's number, as Go's does. A second
+  bubble is told "multiple synctest bubbles" also when the first has ended.
+- **Never associated**, as in Go, where there is no heap span: nil, a package-level variable, C memory, the zero-size base.
+
+`SyncTestAssociationsTests` has a row for each. Red arm: with a strong table in place of the weak one,
+`ARecordDoesNotKeepItsVariableAlive` fails by name ("variable 0 was kept"); restored byte-identical.
+
+### 9.4 The twin
+
+`Waitꞏtwin(this ж<WaitGroup>)` keeps its frozen signature. Its body becomes Go's `Wait` with one line changed: an awaitable
+acquire in place of `runtime_SemacquireWaitGroup`. That acquire is new in `RuntimeSemaphore`: it queues a waiter that carries a
+`GoParkSlot` where a plain one carries an event, and `Release` readies the goroutine and then wakes whichever it finds. The rules
+of `waitParkedAsync` move with it unchanged: the scope ends in the catch and after the await, never in a finally, and a refused
+park takes its waiter out of the queue. A woken twin that finds the permit taken queues again, as a plain waiter does.
+
+### 9.5 The cost, before a seat is asked
+
+The table of section 8, old against new on one box in both orders, one and 64 waiters, close and asleep. A plain waiter of
+`RuntimeSemaphore` sleeps on a `ManualResetEventSlim` of its own, which spins by default. So the 7 to 9 times of section 8 are not
+expected, and the serial re-take of `Gate` that cost 64 sleeping waiters 8 percent has no counterpart. Expected against it: `Add`
+that reaches zero releases waiter by waiter through the table, and a parked waiter allocates its queue entry and event. **A loss
+of more than a tenth in any shape goes to COORD with the numbers before the seat.**
+
+### 9.6 Rows and gates
+
+- A behavioral row, red on the released converter: a copy after `Add`, a struct copy, `==` of used and unused groups, `%+v`, a copy
+  taken while a goroutine waits, and a WaitGroup in a slice that grows.
+- The rows of section 4, the twin's and the bubble's stay and must pass; those that read `WaitGroupState` or `wgAddBubble` are
+  rewritten against `state` and `sema`, and each rewritten row is shown red once.
+- Go's own `sync` and `internal/synctest` suites.
+- C3's lifetime programs over the table: a WaitGroup in a slice that grows, in a struct that is copied before its first use, and
+  collected while a bubble still names it.
+- The twin rows under one and under four processors.
+- GolibTests whole, the converter's suite, the check of all goldens, and the library build on the three systems.
+
+### 9.7 Questions for G
+
+1. The awaitable acquire in `RuntimeSemaphore` (9.4), or a second waiter list for twins as today?
+2. `Release` is called once per waiter, as in Go. Is a `Release(s, n)` that takes the bucket's lock once worth having if the
+   64-waiter shape loses, or is that for the numbers to say first?
+3. The fatal of two bubbles was read at `wgAddBubble`, because the process exits on it. With Go's code there is no such method. A
+   child process per fatal, or is `SyncTestAssociations`' own answer enough beside one child row for each of the two texts?
