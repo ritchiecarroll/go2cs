@@ -19,22 +19,22 @@ public static S Pick<S>(bool first, S a, S b) {
     return b;
 }
 
-public static @string Join<S, SΔStringer>(slice<S> ss)
-    where SΔStringer : struct, fmtꓸStringerΔshape<S>
+public static @string Join<S>(slice<S> ss)
+    where S : fmt.Stringer
 {
     var parts = slice<@string>([]);
     foreach (var (_, s) in range(ss)) {
-        parts = append(parts, SΔStringer.String(s));
+        parts = append(parts, s.String());
     }
     return strings.Join(parts, ",");
 }
 
-public static @string Variadic<S, SΔStringer>(params variadic<S> ssʗp)
-    where SΔStringer : struct, fmtꓸStringerΔshape<S>
+public static @string Variadic<S>(params variadic<S> ssʗp)
+    where S : fmt.Stringer
 {
     var ss = ssʗp.slice();
 
-    return Join<S, SΔStringer>(ss);
+    return Join(ss);
 }
 
 public static (S, S, @string) Both<S>(S a, S b)

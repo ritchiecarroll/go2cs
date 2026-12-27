@@ -4,7 +4,7 @@
     <OutputType>Exe</OutputType>
     <TargetFramework Condition="'$(TargetFramework)'==''">net10.0</TargetFramework>
     <RootNamespace>go</RootNamespace>
-    <AssemblyName>SlicesOfPointersToGenerics</AssemblyName>
+    <AssemblyName>ChildProcessNulInText</AssemblyName>
     <Product>go2cs</Product>
     <Description>$(AssemblyName) ($(TargetFramework) - $(Configuration))</Description>
     <AssemblyTitle>$(Description)</AssemblyTitle>
@@ -186,19 +186,17 @@
   <ItemGroup>
     <ProjectReference Include="$(go2csPath)core/golib/golib.csproj" />
 
-    <ProjectReference Include="$(go2csPath)core/bytes/bytes.csproj" />
     <ProjectReference Include="$(go2csPath)core/errors/errors.csproj" />
     <ProjectReference Include="$(go2csPath)core/fmt/fmt.csproj" />
-    <ProjectReference Include="$(go2csPath)core/go/ast/go.ast.csproj" />
-    <ProjectReference Include="$(go2csPath)core/go/parser/go.parser.csproj" />
-    <ProjectReference Include="$(go2csPath)core/net/netip/net.netip.csproj" />
-    <ProjectReference Include="$(go2csPath)core/time/time.csproj" />
-    <ProjectReference Include="lib/SlicesOfPointersToGenerics.lib.csproj" />
+    <ProjectReference Include="$(go2csPath)core/os/exec/os.exec.csproj" />
+    <ProjectReference Include="$(go2csPath)core/os/os.csproj" />
+    <ProjectReference Include="$(go2csPath)core/strings/strings.csproj" />
+    <ProjectReference Include="$(go2csPath)core/syscall/syscall.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <AssemblyAttribute Include="go.GoModInfoAttribute">
-      <_Parameter1>path&#9;SlicesOfPointersToGenerics&#10;mod&#9;SlicesOfPointersToGenerics&#9;(devel)&#9;&#10;</_Parameter1>
+      <_Parameter1>path&#9;go2cs/ChildProcessNulInText&#10;mod&#9;go2cs/ChildProcessNulInText&#9;(devel)&#9;&#10;</_Parameter1>
     </AssemblyAttribute>
   </ItemGroup>
 

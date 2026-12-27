@@ -541,6 +541,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckChannelSendToNil() => CheckTarget("ChannelSendToNil");
 
     [TestMethod]
+    public void CheckChildProcessNulInText() => CheckTarget("ChildProcessNulInText");
+
+    [TestMethod]
     public void CheckClauseFuncLiterals() => CheckTarget("ClauseFuncLiterals");
 
     [TestMethod]
@@ -4352,9 +4355,6 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckSlicedLiteralStringSlots() => CheckTarget("SlicedLiteralStringSlots");
-
-    [TestMethod]
-    public void CheckSlicesOfPointersToGenerics() => CheckTarget("SlicesOfPointersToGenerics");
 
     [TestMethod]
     public void CheckSockaddrRoundTrip() => CheckTarget("SockaddrRoundTrip");

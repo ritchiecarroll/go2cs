@@ -3354,8 +3354,8 @@ build with CS0315 or CS0311, where the generic function is in another package. T
 also calls a method of the constraint:
 
 - Its signature puts the type parameter inside a func type: `func each[S fmt.Stringer](f func(S), s S)`.
-- Up to go2cs 1.26.12.1, its body gives another generic a type built from the type parameter: `slices.Contains(ks, k)` or
-  `slices.Index(ks, k)` with `ks` a `[]K`.
+- Its body gives another generic a type built from the type parameter: `slices.Contains(ks, k)` or `slices.Index(ks, k)`
+  with `ks` a `[]K`.
 - Its body takes a method expression from the type parameter: `f := K.String`.
 - Its body has a type switch with the type parameter as a case: `switch v.(type) { case K: }`.
 - Its body calls a helper of a third package that declares a zero value of the type parameter: `util.Zero[K]()`.
@@ -6304,28 +6304,51 @@ Tracked in [#81](https://github.com/ritchiecarroll/go2cs/issues/81).
      v0.37.0 list json-iterator as an indirect dependency, whose run-time reach is not measured, so the entry does
      not name them. The scheduled cures are P5's T34 items; the W1 text is amended when they land. -->
 
-## <a id="a-generic-callee-can-miss-a-write-made-to-a-widened-slice-during-the-call"></a>A generic function whose constraint is an alias can miss a write made to a `[]*T` during the call {#a-generic-callee-can-miss-a-write-made-to-a-widened-slice-during-the-call}
+## <a id="a-generic-callee-can-miss-a-write-made-to-a-widened-slice-during-the-call"></a>A generic callee can miss a write made to a widened `[]*T` during the call {#a-generic-callee-can-miss-a-write-made-to-a-widened-slice-during-the-call}
 
-**Symptom.** A generic function whose type parameter `N` is constrained by an alias of an interface that has no
-name (`type Messager = interface{ Message() string }`) calls a method on `N`, declares a `[]N` or `...N` parameter, and
-is called with a `[]*T`. During the call something writes an element of the caller's slice, and the function then reads
-that element: Go reads the new element, the converted program the old one, with no diagnostic.
+**Symptom.** A generic function that calls a method on `N` declares a `[]N` or `...N` parameter, `N` constrained, and
+is called with a `[]*T`. During the call something writes an element of the caller's slice, and the callee then reads
+that element: Go reads the new element, the converted program the old one, so its output differs from Go's, with no
+diagnostic. go2cs refuses the call by name ([`GO2CS2006`](DiagnosticCodes.md)) where the callee keeps the slice past
+the call, or itself makes a call that can run code its caller supplies and then reads the slice again: a call through
+any func value (a parameter, a local, a struct field, a map element, a value of a `~func` type parameter), or a call
+of a method of an interface or of a type parameter other than the slice's own element type. These writes it does not
+see, and the program converts and differs:
+- a callback the callee hands to a declared function, which calls it. `go/ast`'s `walkList(v, list)`: `Walk` calls
+  `v.Visit`, so a visitor that replaces `n.List[i]` mid-walk is not seen by the rest of the walk;
+- a func value held by a concrete type whose method the callee calls: with `func (o Opts) Run() { o.F() }`, a
+  callee that calls `o.Run()` runs the caller's `F`;
+- a write made by an element's own method, or through a package variable that holds the caller's slice by any
+  declared function the callee calls; and another goroutine writing it while the callee waits.
 
-go2cs refuses the call by name ([`GO2CS2006`](DiagnosticCodes.md)) where the function writes the slice, keeps it past
-the call, or itself makes a call that can run code its caller supplies and then reads the slice again. These writes it does not
-see: one by a callback that the function hands on to a declared function, one by a func value held by a concrete type whose method
-the function calls, one by an element's own method or through a package variable, and one by another goroutine. The refusal
-also takes in some calls that cannot differ from Go.
+The refusal also over-approximates, so some calls that cannot differ from Go are refused: a call that writes
+nothing, a deferred call (`defer f()`) that runs after every read, and a call through a func value whose code is in
+fact known. Copying the slice explicitly before the call converts all of these.
 
-**Cause.** go2cs passes such an argument as an element-wise copy. Each element of the copy is an adapter over the caller's
-pointer, so a method call reaches the same object, but the copy is a new slice.
+**Cause.** go2cs passes such an argument as an element-wise copy (`builtin.widen`). Each element of the copy is an
+adapter over the caller's pointer, so a method call reaches the same object, but the copy is a new slice, and a write
+to the caller's slice after the copy is made does not reach it.
 
-**Workaround.** Give the interface a name: `type Messager interface{ Message() string }`, without the `=`. The
-function then has the caller's slice, as under every other constraint with methods.
+**Workaround.** Declare the parameter as `[]*T`, so the caller's slice is passed as it is, or copy the slice
+explicitly before the call, so that in Go too the write does not reach what the callee reads.
 
-Tracked in [#179](https://github.com/ritchiecarroll/go2cs/issues/179).
-<!-- 2026-12-27 (C3, issues 80 and 179): what is left of the entry below, "With go2cs 1.26.12.1 or earlier, a generic function
-     can miss a write". The alias's interface gets its C# name (Messagerᴛ1) while its file is written, after the witnesses are chosen. -->
+Tracked in [#80](https://github.com/ritchiecarroll/go2cs/issues/80).
+<!-- 2026-12-16 (C1, cut A fold, COORD 20261216T191243Z ruling (b), 20261216T195622Z direct): measured at a07c4dd647 with a probe whose callee
+     calls a func parameter that writes items[0] (Apply(items, f), ApplyV(f, items...)): Go printed z, the converted
+     program x. The callback that the callee itself calls is now refused by name (callbackBeforeRead,
+     sliceWideningWriteRefusals.go); the cases above are what that check cannot see.
+     2026-12-16 (C1, COORD 20261216T213034Z ruling, 20261216T220401Z arm A + (i)): the predicate is inverted. A
+     reviewer close-check of 52f8283b0a found nine call shapes that still converted where Go prints z (g := f; g(),
+     g := v.Visit; g(), (f)(), o.F(), range over funcs, m["k"](), v.(Visitor).Visit(), Visitor.Visit(v), a ~func
+     type parameter). Now any call that is not a declared function or a concrete method refuses, except the element
+     type's own methods (including through a local only ever assigned one), a closure used only as `_ = h`, len/cap
+     reads, and reads in the call's own arguments. Fold (COORD 20261217T010818Z): a method promoted from an
+     interface embedded in a concrete struct (w.Visit() with type Wrap struct{ Visitor }) and a local reassigned by a
+     range clause (for _, f = range fs) refuse now; both converted silently at 2dde99f010. Census before the cut, on the final predicate: std 5 targets 4 sites
+     0 refused, client-go 0 sites, behavioral 16 sites 0 refused. Census of the reach, before the
+     cut: std on 5 targets has 4 widened sites, all go/ast walkList, each reachable through Walk's v.Visit; client-go
+     tools/cache has none. The cure, a view in golib in place of the copy, is queued after T38 as a design-first
+     seat. -->
 
 ## <a id="a-generic-function-value-over-an-anonymous-struct-is-two-functions-across-packages"></a>A generic function value over an anonymous struct is two functions across packages {#a-generic-function-value-over-an-anonymous-struct-is-two-functions-across-packages}
 
@@ -6665,6 +6688,20 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## <a id="on-linux-a-nul-in-a-childs-name-arguments-environment-or-directory-cuts-the-text-off"></a>With go2cs 1.26.12.1 or earlier, on Linux a NUL in a child's name, arguments, environment or directory cuts the text off {#on-linux-a-nul-in-a-childs-name-arguments-environment-or-directory-cuts-the-text-off}
+
+**Symptom.** On Linux, `os.StartProcess`, `exec.Cmd` and `syscall.ForkExec` start a program whose name, argument, environment
+entry or directory holds a NUL byte. The system ends the text at the NUL, so the child gets less than the program passed: the
+argument `"a\x00b"` arrives as `a`, and the directory `"/\x00x"` is `/`. Go starts nothing and answers `invalid argument`. A
+program that checks a text and then passes it on can start something else than what it checked. Two cases were refused as in Go: a
+NUL in `exec.Cmd`'s environment, and one in the directory when no `SysProcAttr` is set.
+
+Windows and macOS refuse the text as Go does. Fixed in 1.26.12.2. Workaround on earlier versions: refuse a text for which
+`strings.IndexByte(s, 0) >= 0` before it goes to a child.
+<!-- 2026-12-27 (G, J458; cured by P1): forkExec of src/core/syscall/linux/exec_unix.cs, a hand-written file, had none of the checks
+     Go's forkExec makes with BytePtrFromString and SlicePtrFromStrings; the macOS file has them. Red before the cure on linux/amd64,
+     and in the published 1.26.12.1 (G): row ChildProcessNulInText. -->
 
 ## <a id="a-pointer-to-a-struct-that-embeds-an-alias-of-a-struct-can-skip-that-structs-own-method"></a>With go2cs 1.26.12.1 or earlier, a pointer to a struct that embeds an alias of a struct can skip that struct's own method {#a-pointer-to-a-struct-that-embeds-an-alias-of-a-struct-can-skip-that-structs-own-method}
 
@@ -9803,45 +9840,6 @@ converts and is right.
 **Workaround on 1.26.12.1.** Write the slice's type without a parameter of its own: `func First[E Namer](s []E) []E`.
 <!-- 2026-12-27 (C3, on J410 and J411 of the review of claude/c3-containers-of-pointer-type-args). Run beside go run on
      linux/amd64 at 5540164f97, red, and with the cure, equal. Guard: row PointerArgumentContainers, siblings.go. -->
-
-## <a id="with-go2cs-126121-or-earlier-a-generic-function-can-miss-a-write-made-to-a-slice-during-the-call"></a>With go2cs 1.26.12.1 or earlier, a generic function can miss a write made to a `[]*T` during the call {#with-go2cs-126121-or-earlier-a-generic-function-can-miss-a-write-made-to-a-slice-during-the-call}
-
-**Symptom.** A generic function that calls a method on `N` declares a `[]N` or `...N` parameter, `N` constrained by an
-interface with methods (`error` among them), and is called with a `[]*T`. During the call something writes an element of the caller's slice, and the function then reads
-that element: Go reads the new element, the converted program the old one, with no diagnostic. A visitor that replaces
-`n.List[i]` during `ast.Walk` is one case; a callback handed on to another function, a write by an element's own method,
-through a package variable or by another goroutine are others. Where go2cs sees that the function can show the difference, it
-refuses the call with [`GO2CS2006`](DiagnosticCodes.md).
-
-**Cause.** The function was given a copy of the slice, made of adapters over the caller's pointers. It has the caller's slice now.
-
-**Fixed in the release after 1.26.12.1**, but for a constraint that is an alias of an unnamed interface
-([Known issues](#a-generic-callee-can-miss-a-write-made-to-a-widened-slice-during-the-call)). Re-convert your own code with it, and take its `go.*` packages for `ast.Walk`. A program that was
-converted with 1.26.12.1 or earlier stops with `CS0305` against a library converted with the new release where it calls such a
-function of the library: convert the program again.
-
-**Workaround on 1.26.12.1.** Declare the parameter as `[]*T`, so the caller's slice is passed as it is, or copy the slice
-explicitly before the call, so that in Go too the write does not reach what the function reads.
-
-Tracked in [#80](https://github.com/ritchiecarroll/go2cs/issues/80).
-<!-- 2026-12-16 (C1, cut A fold, COORD 20261216T191243Z ruling (b), 20261216T195622Z direct): measured at a07c4dd647 with a probe whose callee
-     calls a func parameter that writes items[0] (Apply(items, f), ApplyV(f, items...)): Go printed z, the converted
-     program x. The callback that the callee itself calls is now refused by name (callbackBeforeRead,
-     sliceWideningWriteRefusals.go); the cases above are what that check cannot see.
-     2026-12-16 (C1, COORD 20261216T213034Z ruling, 20261216T220401Z arm A + (i)): the predicate is inverted. A
-     reviewer close-check of 52f8283b0a found nine call shapes that still converted where Go prints z (g := f; g(),
-     g := v.Visit; g(), (f)(), o.F(), range over funcs, m["k"](), v.(Visitor).Visit(), Visitor.Visit(v), a ~func
-     type parameter). Now any call that is not a declared function or a concrete method refuses, except the element
-     type's own methods (including through a local only ever assigned one), a closure used only as `_ = h`, len/cap
-     reads, and reads in the call's own arguments. Fold (COORD 20261217T010818Z): a method promoted from an
-     interface embedded in a concrete struct (w.Visit() with type Wrap struct{ Visitor }) and a local reassigned by a
-     range clause (for _, f = range fs) refuse now; both converted silently at 2dde99f010. Census before the cut, on the final predicate: std 5 targets 4 sites
-     0 refused, client-go 0 sites, behavioral 16 sites 0 refused. Census of the reach, before the
-     cut: std on 5 targets has 4 widened sites, all go/ast walkList, each reachable through Walk's v.Visit; client-go
-     tools/cache has none. The cure, a view in golib in place of the copy, is queued after T38 as a design-first
-     seat.
-     2026-12-27 (C3, issue 80): cured, the function takes a shape witness. Guard: row SlicesOfPointersToGenerics. A function over
-     1,000 pointers takes 1.3 us and took 17.8; ast.Walk over 300 functions 0.94 ms and took 0.72 (linux-x64, Release JIT). -->
 
 ## <a id="a-maps-type-descriptor-read-from-its-first-fields-address-panics"></a>With the go.* 1.26.12.1 packages or earlier, a map's type descriptor, read from its first field's address, panics {#a-maps-type-descriptor-read-from-its-first-fields-address-panics}
 

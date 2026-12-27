@@ -13,7 +13,7 @@
 // </ImportedTypeAliases>
 
 using go;
-using static go.SlicesOfPointersToGenerics.lib_package;
+using static go.main_package;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -41,6 +41,10 @@ using static go.SlicesOfPointersToGenerics.lib_package;
 // <ImplicitConversions>
 // </ImplicitConversions>
 
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(go.os.exec_package.Cmd))]
+
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
 // can name the GO file and line a frame was converted from rather than the emitted C# one.
@@ -49,15 +53,14 @@ using static go.SlicesOfPointersToGenerics.lib_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("errors.go", "errors.cs", "yMKClKbCgg==")]
-[assembly: GoPositionMap("lib.go", "lib.cs", "AAgKoICiwICiwqKUgpSUooKClJTCgpQ=")]
-[assembly: GoPositionMap("values.go", "values.cs", "AAwcwKLAgKLCgpSU0oKUlKKCgpQ=")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA4igoKmgpS0tNqigpSCpqiigqaCgoKmlIKmgpSCgoKCgpaUgoKUgoKUgoKWgoKCloKCgg==")]
 // </GoSourcePositionMaps>
 
-namespace go.SlicesOfPointersToGenerics;
+namespace go;
 
-[GoPackage("lib")]
-public static partial class lib_package
+[GoPackage("main")]
+[GoTestMatchingConsoleOutput]
+public static partial class main_package
 {
     // C# nested types declared with no access modifier are always private, and the
     // Go type declarations in this package's converted sources are deliberately
@@ -66,8 +69,6 @@ public static partial class lib_package
     // via declarations below.
 
     // <TypeAccessibility>
-    public partial interface Keyed {}
-    public partial interface Namer {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -77,28 +78,11 @@ public static partial class lib_package
     // item of the project guarantees.
 
     // <ImportInitializers>
+    [GoInit] internal static void initᴛᴛimportꓸerrors() => builtin.initPackage(typeof(errors_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
-    [GoInit] internal static void initᴛᴛimportꓸslices() => builtin.initPackage(typeof(slices_package));
+    [GoInit] internal static void initᴛᴛimportꓸos() => builtin.initPackage(typeof(os_package));
+    [GoInit] internal static void initᴛᴛimportꓸosꓸexec() => builtin.initPackage(typeof(go.os.exec_package));
     [GoInit] internal static void initᴛᴛimportꓸstrings() => builtin.initPackage(typeof(strings_package));
+    [GoInit] internal static void initᴛᴛimportꓸsyscall() => builtin.initPackage(typeof(syscall_package));
     // </ImportInitializers>
-
-    // A generic declaration under a non-self method-set constraint can take a SHAPE WITNESS: its type
-    // parameter stays the Go type itself, and a method call through it goes through a witness struct.
-    // Each constraint's witness interface, its generic witness for a type that implements it in C#, and
-    // one witness per (pointer, constraint) pair are declared once here, so every use names the same type.
-
-    // <ShapeWitnesses>
-    public interface KeyedΔshape<T> { static abstract @string String(T self); }
-    public interface NamerΔshape<T> { static abstract @string Name(T self); }
-    public interface errorΔshape<T> { static abstract @string Error(T self); }
-    public interface fmtꓸStringerΔshape<T> { static abstract @string String(T self); }
-    public readonly partial struct KeyedΔshapeDyn<T> : KeyedΔshape<T> { static global::System.Func<T, @string> ᴛString; public static @string String(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛString, typeof(T), "String")(self); }
-    public readonly partial struct KeyedΔshapeOf<T> : KeyedΔshape<T> where T : Keyed { public static @string String(T self) => self.String(); }
-    public readonly partial struct NamerΔshapeDyn<T> : NamerΔshape<T> { static global::System.Func<T, @string> ᴛName; public static @string Name(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛName, typeof(T), "Name")(self); }
-    public readonly partial struct NamerΔshapeOf<T> : NamerΔshape<T> where T : Namer { public static @string Name(T self) => self.Name(); }
-    public readonly partial struct errorΔshapeDyn<T> : errorΔshape<T> { static global::System.Func<T, @string> ᴛError; public static @string Error(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛError, typeof(T), "Error")(self); }
-    public readonly partial struct errorΔshapeOf<T> : errorΔshape<T> where T : error { public static @string Error(T self) => self.Error(); }
-    public readonly partial struct fmtꓸStringerΔshapeDyn<T> : fmtꓸStringerΔshape<T> { static global::System.Func<T, @string> ᴛString; public static @string String(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛString, typeof(T), "String")(self); }
-    public readonly partial struct fmtꓸStringerΔshapeOf<T> : fmtꓸStringerΔshape<T> where T : fmt_package.Stringer { public static @string String(T self) => self.String(); }
-    // </ShapeWitnesses>
 }

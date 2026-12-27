@@ -36,6 +36,7 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement(typeof(go.GenericHomePairs.lib_package.Pair<,>), typeof(go.GenericHomePairs.lib_package.Keyed<,>), InterfaceArguments = new[] { 1, 0 })]
 [assembly: GoImplement(typeof(go.GenericHomePairs.lib_package.Seq<>), typeof(go.GenericHomePairs.lib_package.Both<>))]
 [assembly: GoImplement(typeof(go.GenericHomePairs.lib_package.Seq<>), typeof(go.GenericHomePairs.lib_package.Lister<>))]
 [assembly: GoImplement(typeof(go.GenericHomePairs.lib_package.Tag<>), typeof(go.GenericHomePairs.lib_package.Plain))]
