@@ -193,7 +193,7 @@ var reserved = hashset.NewHashSet([]string{
 	"GoImplicitConvAttribute", "GoPackage", "GoPackageAttribute", "GoRecv", "GoRecvAttribute",
 	"GoName", "GoNameAttribute", "GoTestMatchingConsoleOutput", "GoTestMatchingConsoleOutputAttribute", "GoTag", "GoTagAttribute",
 	"GoTypeAlias", "GoTypeAliasAttribute", "GoType", "GoTypeAttribute", "GoBigConst", "go\u01C3",
-	"IArray", "IChannel", "IMap", "ISlice", "ISupportMake", "make\u01C3", "ManagedPointerTokens", "MemberwiseClone", "NilType",
+	"IArray", "IChannel", "IMap", "ISlice", "ISupportMake", "m_value", "make\u01C3", "ManagedPointerTokens", "MemberwiseClone", "NilType",
 	"PanicException", "PrintPointer", "ReferenceEquals", "slice", "sstring", "ToString", "ToUTF8Bytes", "TryCastAsInteger", "type",
 	"UntypedInt", "UntypedFloat", "UntypedComplex",
 	PointerPrefix, TrueMarker, OverloadDiscriminator, EllipsisOperator,

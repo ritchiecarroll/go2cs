@@ -7858,6 +7858,16 @@ These issues are fixed and affect only the releases each entry names.
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
 
+## <a id="a-type-named-view-m_value-or-materializevalue-does-not-build"></a>With go2cs 1.26.12.2 or earlier, some defined types named `view`, `m_value` or `materializeValue` do not build {#a-type-named-view-m_value-or-materializevalue-does-not-build}
+
+go2cs writes private members of these names into the C# type of a defined type, and a C# member may not have the name of
+its type (CS0542). `view` does not build over a named array (`type grid [4]int`, `type view grid`), `materializeValue`
+over an array, and `m_value` over anything but a struct or a func type. Every other use of the three names builds.
+
+**Workaround.** Give the type another name.
+<!-- 2026-12-27 (P1, J463): 42 names, each over ten kinds of type, converted at f44c9bc1fa and built on linux/amd64: these
+     are all that do not build. Row TypeNamedAsWrapperMember; GenTests NamedWrapperValueMemberTests. -->
+
 ## <a id="a-type-with-thousands-of-methods-takes-the-c-compiler-very-long"></a>With go2cs 1.26.11.1 or earlier, a type with thousands of methods takes the C# compiler very long {#a-type-with-thousands-of-methods-takes-the-c-compiler-very-long}
 
 **Symptom.** The build of a converted module seems to hang on one project, with the C# compiler busy on one processor core

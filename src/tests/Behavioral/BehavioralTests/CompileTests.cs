@@ -4573,6 +4573,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckTypeInference() => CheckTarget("TypeInference");
 
     [TestMethod]
+    public void CheckTypeNamedAsWrapperMember() => CheckTarget("TypeNamedAsWrapperMember");
+
+    [TestMethod]
     public void CheckTypeNamedSystem() => CheckTarget("TypeNamedSystem");
 
     [TestMethod]

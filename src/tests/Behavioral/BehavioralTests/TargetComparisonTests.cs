@@ -4576,6 +4576,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckTypeInference() => CheckTarget("TypeInference");
 
     [TestMethod]
+    public void CheckTypeNamedAsWrapperMember() => CheckTarget("TypeNamedAsWrapperMember");
+
+    [TestMethod]
     public void CheckTypeNamedSystem() => CheckTarget("TypeNamedSystem");
 
     [TestMethod]
