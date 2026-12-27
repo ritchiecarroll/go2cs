@@ -790,7 +790,7 @@ public static partial class GoReflect
         if (containerBox is not IGoReflectBox box)
             throw new PanicException($"go2cs: reflect: ElementAliasBoxOfBox: {containerBox.GetType()} is not a pointer box");
 
-        return box.ReflectElementAt(index, elemType);
+        return box.ReflectElementAt(index, s_carriersInUse ? StoredTypeOf(elemType) : elemType);
     }
 
     /// <summary>
@@ -810,12 +810,15 @@ public static partial class GoReflect
         return sequenceOf(containerValue, elemType, nameof(ElementAliasBoxOfValue)).ReflectElementAlias((int)index);
     }
 
+    // Whether a container's own type argument is the one the caller names, or what stores a value of it (StoredTypeOf).
+    private static bool stores(Type held, Type named) => held == named || s_carriersInUse && held == StoredTypeOf(named);
+
     // The sequence face of a container value (trim stage 3a: IArray<T>'s default members, compiled for every sequence
     // the program has), checked against the element type the caller names: the bridge's generic helpers failed a cast on
     // a mismatch, and a dispatch that silently ignored one would not.
     private static IGoReflectSequence sequenceOf(object container, Type elemType, string operation)
     {
-        if (container is not IGoReflectSequence sequence || sequence.ReflectElementType != elemType)
+        if (container is not IGoReflectSequence sequence || !stores(sequence.ReflectElementType, elemType))
             throw new PanicException($"go2cs: reflect: {operation}: unsupported container {container.GetType()} for element type {elemType}");
 
         return sequence;
@@ -882,7 +885,7 @@ public static partial class GoReflect
             throw new PanicException($"go2cs: reflect: GrowSlice: no slice value to grow for element type {elemType}");
         }
 
-        if (container is not IGoReflectSlice slice || ((IGoReflectSequence)container).ReflectElementType != elemType)
+        if (container is not IGoReflectSlice slice || !stores(((IGoReflectSequence)container).ReflectElementType, elemType))
             throw new PanicException($"go2cs: reflect: GrowSlice: unsupported container {container.GetType()} for element type {elemType}");
 
         return slice.ReflectGrow(extra);
@@ -892,7 +895,7 @@ public static partial class GoReflect
     // program has), checked against the key and element types the caller names, as the generic helpers' casts did.
     private static IGoReflectMap mapOf(object map, Type keyType, Type elemType, string operation)
     {
-        if (map is not IGoReflectMap typed || typed.ReflectKeyType != keyType || typed.ReflectElemType != elemType)
+        if (map is not IGoReflectMap typed || !stores(typed.ReflectKeyType, keyType) || !stores(typed.ReflectElemType, elemType))
             throw new PanicException($"go2cs: reflect: {operation}: unsupported map {map.GetType()} for map[{keyType}]{elemType}");
 
         return typed;

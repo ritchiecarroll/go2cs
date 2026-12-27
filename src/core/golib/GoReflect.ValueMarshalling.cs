@@ -918,7 +918,7 @@ public static partial class GoReflect
     {
         // The container type's own static Make, through ISupportMake<T>'s default member (trim stage 3c-2a), asked of a zero
         // value of the type: the member reads nothing of it.
-        return s_containerMakers.GetOrAdd(containerType, static ct =>
+        return s_containerMakers.GetOrAdd(StoredTypeOf(containerType), static ct =>
             uninitializedFace<IGoReflectMake>(ct, nameof(MakeContainer))).ReflectMake(p1, p2);
     }
 

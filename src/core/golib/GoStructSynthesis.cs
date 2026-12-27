@@ -447,7 +447,7 @@ namespace go;
             Type stored = GoReflect.StoredTypeOf(field.Type);
             FieldBuilder fb = tb.DefineField(clrFieldName(field, ref blanks), stored, FieldAttributes.Public);
 
-            if (stored != field.Type && field.Type.IsInterface)
+            if (stored != field.Type)
                 fb.SetCustomAttribute(new CustomAttributeBuilder(s_goDescriptorTypeCtor, [], [s_goDescriptorTypeSelf], [field.Type]));
 
             // The empty interface, which is object, has no method to promote.

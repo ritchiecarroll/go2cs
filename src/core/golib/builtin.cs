@@ -3701,7 +3701,7 @@ public static partial class builtin
                 return true;
             }
         }
-        else if (target is not null and not IGoAdapter and not NilFuncValue)
+        else if (target is not null and not IGoAdapter and not NilFuncValue and not NamedTypeValue)
         {
             if (target is T direct)
             {
@@ -3808,6 +3808,20 @@ public static partial class builtin
 
             if (AssertFacts<T>.IsInterface && TryAdaptNilFunc<T>(nilFunc.Type, out value))
                 return true;
+
+            if (GoReflect.IsBuiltOverCarrier(nilFunc.Type) && GoReflect.StoredTypeOf(nilFunc.Type) == typeOfT)
+                throw NamedTypeValue.Undecided(nilFunc.Type, typeOfT);
+
+            value = default!;
+            return false;
+        }
+
+        // A value of a type that reflect built over a defined interface type. No such type has a name or a method, so
+        // the one type that it can be asserted to is its own, and that is not told from the type that stores it.
+        if (target is NamedTypeValue named)
+        {
+            if (named.Value is T)
+                throw named.Undecided();
 
             value = default!;
             return false;
@@ -4674,6 +4688,15 @@ public static partial class builtin
         // comparability gate as any other func value: Go panics comparing two of one func type, nil or not.
         Type leftType = equalityDynamicType(left), rightType = equalityDynamicType(right);
 
+        // A value of a type that reflect built over a defined interface type (NamedTypeValue), against one of the type that
+        // stores it, which the program may have declared under either name: the assertion's refusal holds here too.
+        if (leftType != rightType && (left as NamedTypeValue ?? right as NamedTypeValue) is { } named)
+        {
+            object other = ReferenceEquals(named, left) ? right : left;
+
+            return other is not NamedTypeValue && GoReflect.StoredTypeOf(named.Type) == GoReflect.GoDynamicTypeOf(other) ? throw named.Undecided() : false;
+        }
+
         // Two lifts of one anonymous struct type are one Go type (GoReflect.AnonymousStructs.cs), as the assertion has it.
         bool twoLifts = leftType != rightType;
 
@@ -4696,7 +4719,10 @@ public static partial class builtin
         // found none. The converter emits AreEqual only for a comparison Go's own type checker
         // admitted, so a panic raised here is a panic Go raises too.
         if (!isComparableType(leftType))
-            throw RuntimeErrorPanic.ComparingUncomparableType(uncomparableTypeName(leftType, left));
+            throw RuntimeErrorPanic.ComparingUncomparableType(uncomparableTypeName(leftType, left is NamedTypeValue uncomparable ? uncomparable.Value : left));
+
+        if (left is NamedTypeValue leftNamed && right is NamedTypeValue rightNamed)
+            return AreEqual(leftNamed.Value, rightNamed.Value);
 
         if (twoLifts)
             return GoReflect.AnonymousStructsEqual(left, right);
@@ -4799,6 +4825,7 @@ public static partial class builtin
     private static Type equalityDynamicType(object value) => value switch
     {
         NilFuncValue nilFunc => nilFunc.Type,
+        NamedTypeValue named => named.Type,
         IValueAdapter { Value: null } shell => GoReflect.ValueAdapterWrappedType(shell.GetType()) ?? shell.GetType(),
         _ => value.GetType()
     };

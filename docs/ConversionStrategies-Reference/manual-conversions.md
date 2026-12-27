@@ -5634,7 +5634,7 @@ public static Type ArrayOf(nint length, Type elem) {
     if (length < 0) {
         throw panic("reflect: negative length passed to ArrayOf");
     }
-    System.Type? st = storedTypeOfReflectType(elem);
+    System.Type? st = sysTypeOfReflectType(elem);
     …
     nint[]? elemDims = arrayDimsOfReflectType(elem);
     nint[] dims = new nint[1 + (elemDims is null ? 0 : elemDims.Length)];
