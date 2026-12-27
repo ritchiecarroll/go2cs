@@ -2173,6 +2173,18 @@ same process are faster but still slower than Go's. A request over TLS with a sh
 second, can time out on its first attempt. A test that sets one can fail when it runs first or alone and pass after
 another TLS test.
 
+Other code costs more on its first run too, because .NET compiles it then. Two client-go tests meet this:
+`TestReconnectBrokenTCP`, whose first TLS request takes about a second against a one-second timeout (Go takes 5 ms),
+and `TestDeduping` in `util/workqueue`, which has a race of its own that is nanoseconds wide in Go and a few
+milliseconds wide on a first pass, so it fails now and then.
+
+<!-- 2026-12-27 lane P4, linux/amd64, tool and packages 1.26.12.1, go1.26.12. Probe (httptest TLS server,
+     ts.Client()): first request 1,101 ms HTTP/2, 884 ms HTTP/1.1, Go 5 ms; second handshake about 50 ms, Go 3 ms.
+     TestReconnectBrokenTCP fails 3 of 3 run alone in every JIT mode tried. TestDeduping: waitingLoop reads the clock,
+     then calls NewTimer, and a fake-clock Step between the two leaves a timer that never fires; go test fails at the
+     same line with a 20 ms sleep put there. The converted window read 4 to 10 ms on the first two passes, 0.07 ms
+     after. No cure in go2cs (COORD 2026-12-27). -->
+
 Tracked in [#168](https://github.com/ritchiecarroll/go2cs/issues/168).
 
 ## <a id="pinning-one-buffer-element-in-a-loop-is-slow"></a>Pinning the address of one buffer element in a loop is slow {#pinning-one-buffer-element-in-a-loop-is-slow}
