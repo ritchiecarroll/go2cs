@@ -152,7 +152,7 @@ and `GoTargetArch` (`amd64` or `arm64`) pick the platform build of each package.
 targets the standard library is laid out for: `windows/amd64`, `linux/amd64`, `darwin/amd64`, `linux/arm64` or
 `darwin/arm64`. `GoCopyReferencesToLibraryOutput` (off) copies everything a converted library references into the
 library's output folder, as .NET does by default
-([ConvertingAModule.md](ConvertingAModule.md#what-a-librarys-output-folder-holds)).
+([ConvertingAModule.md](ConvertingAModule.md#less-disk-for-a-build)).
 
 Other properties go.lib sets are internal and can change.
 
