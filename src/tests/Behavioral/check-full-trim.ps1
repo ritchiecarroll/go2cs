@@ -1,24 +1,28 @@
 #Requires -Version 7
 <#
 .SYNOPSIS
-    FULL-TRIM: publish the behavioral programs a full trim can break, with TrimMode=full, and compare each with Go.
+    FULL-TRIM: publish the behavioral programs a full trim can break, with TrimMode=full, and compare each with Go. With
+    -Mode go-only, the same reading of the trim every program gets by default.
 
 .DESCRIPTION
-    go.lib and every converted project publish with TrimMode=partial: the trimmer removes unused .NET framework code and
-    keeps golib and the converted packages whole. A full trim also removes from those, so a Go method or a struct field that is
-    reached only by reflection can disappear, and a program can then print something else than Go with no error. The
-    behavioral suite builds and never publishes, so nothing read that. This script does; it is a reading, not a gate a
-    seat has to pass.
+    go.lib and every converted project publish with TrimMode=partial: the trimmer removes unused code from the .NET framework
+    and from golib and the go.* packages, which carry the IsTrimmable mark, and keeps the program's own code and every other
+    library whole. That is -Mode go-only. A full trim also removes from those (-Mode full, the default of this script). Either
+    way a Go method or a struct field that is reached only by reflection can disappear, and a program can then print something
+    else than Go with no error. The behavioral suite builds and never publishes, so nothing read that. This script does; it
+    is a reading, not a gate a seat has to pass.
 
     WHICH PROGRAMS. A project of src/tests/Behavioral whose Go files import reflect, an encoding/ package or a template
     package, or that print with %v or %T and declare a String, Error, Format or GoString method (the one shape known to
     have broken: docs/PLAN-golib-full-trim.md section 9.12, a named type printed as 17). A program marked for another
     platform, or one the suite does not compare with Go, is skipped and listed by name.
 
-    PER PROGRAM, two publishes with TrimMode=full: `jit` (self-contained, ILLink) and `native` (Native AOT). Each is run
+    PER PROGRAM, two publishes with the mode's trim: `jit` (self-contained, ILLink) and `native` (Native AOT). Each is run
     and compared as BehavioralRunner compares: exit code, all of stdout, the first line of stderr. A difference is run
     again on both sides, up to three times; agreement on a later try is GREEN-ON-RERUN, listed by name. An arm that stays
-    red is published once more with today's TrimMode=partial: red there too means the full trim is not the cause.
+    red is published once more with TrimMode=partial and GoTrimPackages=false, which keeps golib and the go.* packages
+    whole: red there too means that trimming converted code is not the cause. That publish is the same in both modes. A plain
+    partial trim cannot be the comparison: since the packages carry the mark it IS the go-only trim.
 
     RESULTS ARE WRITTEN AS THEY COME: one line per arm, appended to results.tsv the moment it is known, so a job that is
     stopped still says what it read. No program starts after -DeadlineMinutes. A program of the plan with no line is
@@ -28,8 +32,11 @@
     (GoTypeRegistry.StructMembers), which must go RED, restores the file byte for byte, and publishes it again, which must
     go GREEN. A run whose proof fails is red whatever its other rows say.
 
-    EXIT 0 only when nothing is red because of the full trim, everything was measured, and the proof, if asked for, held.
-    A program that is red under the partial trim too is listed and does not fail the run.
+    EXIT 0 only when nothing is red because of the trim, everything was measured, and the proof, if asked for, held.
+    A program that is red with the packages whole too is listed and does not fail the run.
+
+.PARAMETER Mode
+    full (default): TrimMode=full. go-only: TrimMode=partial, the default of a converted project.
 
 .PARAMETER Shard
     i/n: run the i-th of n parts of the plan (every n-th program, in ordinal name order). Default 1/1.
@@ -53,6 +60,7 @@
     pwsh ./check-full-trim.ps1 -Only DeepEqual,LocalTypeLift -OutDir D:/scratch/trim
 #>
 param(
+    [ValidateSet('full', 'go-only')] [string] $Mode = 'full',
     [string] $Shard = '1/1',
     [string] $Only,
     [string] $OutDir,
@@ -74,6 +82,8 @@ $behavioral = $PSScriptRoot
 $src = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $fullArms = @('jit', 'native')
 $proofArms = @('proof-red', 'proof-green')
+$modeTrim = if ($Mode -eq 'full') { 'full' } else { 'partial' }
+$modeName = if ($Mode -eq 'full') { 'the full trim' } else { 'the go-only trim' }
 
 # ---------------------------------------------------------------------------------------------------------------------
 # The plan: Name, Why, Skip. Read from the tree, so a program added tomorrow is in tomorrow's plan.
@@ -133,10 +143,10 @@ function Get-Summary([object[]] $Plan, [object[]] $Rows, [bool] $WantProof) {
                 continue
             }
             if ($r.State -ne 'RED') { $unread += "$($p.Name) ${arm}: $($r.State) $($r.Detail)"; continue }
-            $c = $last["$($p.Name)|$arm-partial"]
+            $c = $last["$($p.Name)|$arm-whole"]
             if ($c -and $c.State -in 'GREEN', 'GREEN-ON-RERUN') { $trim += "$($p.Name) ${arm}: $($r.Detail)" }
             elseif ($c -and $c.State -eq 'RED') { $both += "$($p.Name) ${arm}: $($r.Detail)" }
-            else { $unread += "$($p.Name) ${arm}: RED, and no partial-trim reading says why ($($r.Detail))" }
+            else { $unread += "$($p.Name) ${arm}: RED, and no reading with the packages whole says why ($($r.Detail))" }
         }
         if (-not $reached) { $missing += $p.Name }
     }
@@ -151,8 +161,8 @@ function Get-Summary([object[]] $Plan, [object[]] $Rows, [bool] $WantProof) {
     $ok = $trim.Count -eq 0 -and $unread.Count -eq 0 -and $missing.Count -eq 0 -and $run.Count -gt 0 -and -not $proof.StartsWith('FAILED')
     $skipped = @($Plan | Where-Object { $_.Skip })
     $lines = @(
-        "$(if ($ok) { 'PASS' } else { 'NOT PASSED' }): $($run.Count) programs to run; green with a full trim: $($green['jit']) jit, $($green['native']) native"
-        "red because of the full trim: $($trim.Count); red with the partial trim too: $($both.Count); not measured: $($unread.Count); not reached: $($missing.Count); skipped: $($skipped.Count)"
+        "$(if ($ok) { 'PASS' } else { 'NOT PASSED' }): $($run.Count) programs to run; green with ${modeName}: $($green['jit']) jit, $($green['native']) native"
+        "red because of ${modeName}: $($trim.Count); red with the packages whole too: $($both.Count); not measured: $($unread.Count); not reached: $($missing.Count); skipped: $($skipped.Count)"
         if ($WantProof) { "proof that the comparison can fail: $proof" }
         $trim | ForEach-Object { "TRIM         $_" }
         $unread | ForEach-Object { "NOT MEASURED $_" }
@@ -179,10 +189,10 @@ if ($SelfTest) {
     Check 'a program with one of its two arms is not reached' (Plan 'A') @($g[0]) $false $false 'NOT REACHED  A'
     Check 'no rows at all is not green' (Plan 'A') @() $false $false 'not reached: 1'
     Check 'an empty plan is not green' @() @() $false $false 'NOT PASSED'
-    Check 'red in full, green in partial: the trim' (Plan 'A') @($g[0], (Row 'A' 'native' 'RED' 'stdout'), (Row 'A' 'native-partial' 'GREEN')) $false $false 'TRIM         A native: stdout'
-    Check 'red in both: not the trim, and listed' (Plan 'A') @($g[0], (Row 'A' 'native' 'RED' 'stdout'), (Row 'A' 'native-partial' 'RED')) $false $true 'NOT THE TRIM A native: stdout'
-    Check 'red with no partial reading is not measured' (Plan 'A') @($g[0], (Row 'A' 'native' 'RED' 'stdout')) $false $false 'NOT MEASURED A native: RED'
-    Check 'a partial publish that timed out answers nothing' (Plan 'A') @($g[0], (Row 'A' 'native' 'RED' 'x'), (Row 'A' 'native-partial' 'TIMEOUT')) $false $false 'NOT MEASURED A native: RED'
+    Check 'red in the trim, green with the packages whole: the trim' (Plan 'A') @($g[0], (Row 'A' 'native' 'RED' 'stdout'), (Row 'A' 'native-whole' 'GREEN')) $false $false 'TRIM         A native: stdout'
+    Check 'red in both: not the trim, and listed' (Plan 'A') @($g[0], (Row 'A' 'native' 'RED' 'stdout'), (Row 'A' 'native-whole' 'RED')) $false $true 'NOT THE TRIM A native: stdout'
+    Check 'red with no reading of the packages whole is not measured' (Plan 'A') @($g[0], (Row 'A' 'native' 'RED' 'stdout')) $false $false 'NOT MEASURED A native: RED'
+    Check 'a publish with the packages whole that timed out answers nothing' (Plan 'A') @($g[0], (Row 'A' 'native' 'RED' 'x'), (Row 'A' 'native-whole' 'TIMEOUT')) $false $false 'NOT MEASURED A native: RED'
     Check 'a timeout is not measured' (Plan 'A') @($g[0], (Row 'A' 'native' 'TIMEOUT' 'publish')) $false $false 'NOT MEASURED A native: TIMEOUT publish'
     Check 'green on a rerun is green, and named' (Plan 'A') @($g[0], (Row 'A' 'native' 'GREEN-ON-RERUN')) $false $true 'ON A RERUN   A native'
     Check 'a later attempt replaces an earlier one' (Plan 'A') @((Row 'A' 'jit' 'TIMEOUT'), $g[0], $g[1]) $false $true 'PASS'
@@ -307,13 +317,18 @@ function Write-Row([string] $Program, [string] $Arm, [string] $State, [double] $
 # Publishes one arm, runs it, compares it, writes its row and returns the state. TrimMode reaches the build as a global
 # property, which wins over the project's own partial; Native AOT is asked for by project name (src/Directory.Build.targets,
 # GoAotFor), because a global PublishAot reaches the netstandard2.0 generator project and fails it.
-function Measure-Arm([string] $Name, [string] $Arm, [string] $GoExe, [bool] $Native, [string] $TrimMode) {
+function Measure-Arm([string] $Name, [string] $Arm, [string] $GoExe, [bool] $Native, [bool] $Whole) {
     $dir = Join-Path $behavioral $Name
     $out = Join-Path $work "$Name-$Arm"
     $log = Join-Path $OutDir "$Name-$Arm.log"
     $arguments = @('publish', (Join-Path $dir "$Name.csproj"), '-c', 'Release', '-r', $rid, "-m:$MaxCpu", '-nologo', '-o', $out,
-        '-p:UseSharedCompilation=false', "-p:go2csPath=$($src.Replace('\', '/'))/", "-p:TrimMode=$TrimMode") +
+        '-p:UseSharedCompilation=false', "-p:go2csPath=$($src.Replace('\', '/'))/", "-p:TrimMode=$(if ($Whole) { 'partial' } else { $modeTrim })") +
+        $(if ($Whole) { '-p:GoTrimPackages=false' }) +
         $(if ($Native) { "-p:GoAotFor=$Name", '-p:IlcFoldIdenticalMethodBodies=false', '-p:NativeDebugSymbols=false' } else { '--self-contained', 'true' })
+    # ILLink runs again only when a file it reads is newer than its last output, and a property is not a file. So after the
+    # trimmed publish this one would take over the trimmed assemblies and read that program a second time (run 52024785469,
+    # DefinedPointerStorageReinterpret: 96.2 MB in both arms).
+    if ($Whole) { Remove-Output $Name }
     $watch = [System.Diagnostics.Stopwatch]::StartNew()
     $left = [int] (($DeadlineMinutes + 20) * 60 - $started.Elapsed.TotalSeconds)
     $p = Invoke-Process 'dotnet' $arguments $dir ([Math]::Max(60, [Math]::Min($PublishTimeoutMinutes * 60, $left)))
@@ -370,11 +385,11 @@ try {
         if (-not $goExe) { throw "no Go side for the proof program $ProofProgram" }
         try {
             [System.IO.File]::WriteAllBytes($marks, $utf8.GetBytes([regex]::Replace($text, $pattern, '$1 DynamicallyAccessedMemberTypes.None;')))
-            [void] (Measure-Arm $ProofProgram 'proof-red' $goExe $true 'full')
+            [void] (Measure-Arm $ProofProgram 'proof-red' $goExe $true $false)
         }
         finally { [System.IO.File]::WriteAllBytes($marks, $original) }
         Remove-Output $ProofProgram
-        [void] (Measure-Arm $ProofProgram 'proof-green' $goExe $true 'full')
+        [void] (Measure-Arm $ProofProgram 'proof-green' $goExe $true $false)
         Remove-Output $ProofProgram
     }
 
@@ -384,7 +399,7 @@ try {
         if (-not $goExe) { continue }
         foreach ($arm in $fullArms) {
             $native = $arm -eq 'native'
-            if ((Measure-Arm $p.Name $arm $goExe $native 'full') -eq 'RED') { [void] (Measure-Arm $p.Name "$arm-partial" $goExe $native 'partial') }
+            if ((Measure-Arm $p.Name $arm $goExe $native $false) -eq 'RED') { [void] (Measure-Arm $p.Name "$arm-whole" $goExe $native $true) }
         }
         Remove-Output $p.Name
         Remove-Item -LiteralPath $goExe -Force -ErrorAction SilentlyContinue

@@ -46,7 +46,9 @@ func TestFullTrimStageIsWired(t *testing.T) {
 		{"a shard writes into the folder uploaded with its attempt number", `(?m)^\s+\$dir = Join-Path \$PWD 'artifacts/bf-shard'\s*$`},
 		{"the first shard proves the comparison can fail", `(?m)^\s+if \(\$env:BF_SHARD -eq '1'\) \{ \$arguments \+= '-ProveRed' \}\s*$`},
 		{"the verdict job proves its own script first", `(?m)^\s+& pwsh -NoProfile -File src/tests/Behavioral/check-full-trim\.ps1 -SelfTest\s*$`},
-		{"the verdict job reads every shard against the plan", `(?m)^\s+& pwsh -NoProfile -File src/tests/Behavioral/check-full-trim\.ps1 -Merge trim -Goos windows -Goarch amd64 `},
+		{"the verdict job reads every shard against the plan", `(?m)^\s+& pwsh -NoProfile -File src/tests/Behavioral/check-full-trim\.ps1 -Mode \$env:TRIM_MODE -Merge trim -Goos \$env:TRIM_GOOS -Goarch \$env:TRIM_GOARCH `},
+		{"a shard publishes with the trim the run asked for", `(?m)^\s+\$arguments = @\('-Mode', \$env:TRIM_MODE, `},
+		{"the filter names the trim, and nothing else", `(?m)^\s+if \(\$filter -cnotin '', 'full', 'go-only'\) \{ throw `},
 	} {
 		if !regexp.MustCompile(want.pattern).MatchString(workflow) {
 			t.Errorf(".github/workflows/os-matrix.yml: %s -- no line matches %s", want.what, want.pattern)
