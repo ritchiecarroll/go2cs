@@ -7,6 +7,13 @@
      its highlights (GoCorpusMigration.md, the release ritual, item 1). Each bullet names its source in an HTML comment
      beside it, and says what was wrong, since which release, and what is right now. -->
 
+- SEAT claude/c2-i97-library-default-is-the-host — **On Linux and macOS, a C# project of your own can reference a locally converted
+  module with no platform named.** The build stopped with NETSDK1004, or built each standard-library project twice, unless
+  you passed `-p:GoTargetOS` and `-p:GoTargetArch`. The local standard library now builds for the machine it is built on
+  where nothing is named. If you build `src/core` of a go2cs clone on Linux or macOS and want its Windows flavor, which a
+  plain build gave you until now, pass `-p:GoTargetOS=windows`. Convert your modules again with this release to have the
+  new behavior. The `go.*` packages from nuget.org are not affected.
+  <!-- Issue 140 (COORD 20261227T072503Z). src/core/GoHostTarget.props; moduleConverter.go recurseTargetPlatformLines. -->
 - HOP coord/hop-1.26.12 — **The standard library moves to Go 1.26.12**, Go's December 2026 security release. The
   converted `mime`, `mime/multipart`, `net/http`, `net/http/httputil`, `crypto/tls`, `net`, `time` and `internal/poll`
   carry Go's fixes, and media-type parsing now lives in a new package, `internal/mediatype`, as it does in Go.

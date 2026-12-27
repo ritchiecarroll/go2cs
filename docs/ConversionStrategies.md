@@ -1083,12 +1083,13 @@ Linux and macOS on amd64, and for Linux and macOS on arm64. Files whose C# diffe
 `windows/`, `linux/` and `darwin/` subfolders, and a package whose C# also differs by architecture adds folders
 such as `amd64/`, `linux-amd64/`, `linux-arm64/` and `darwin-arm64/`. For example, `os` keeps `dir_windows.cs` in `os/windows/` and `dirent_linux.cs` in
 `os/linux/`.
-<!-- the multi-target run: docs/ConversionStrategies-Reference/package-conversion.md:696 (`-platforms windows/amd64,linux/amd64,darwin/amd64,linux/arm64,darwin/arm64`)
+<!-- the multi-target run: docs/ConversionStrategies-Reference/package-conversion.md:700 (`-platforms windows/amd64,linux/amd64,darwin/amd64,linux/arm64,darwin/arm64`)
      2026-11-30 (visitor docs fixes, Reviewer C): darwin/arm64 joined the universe (src/go2cs/platformLattice.go:48
      `platformUniverse`; src/core/runtime/darwin-arm64, src/core/syscall/darwin-arm64). -->
 
-The project compiles its flat files plus the one folder named by the `GoTargetOS` build property. It
-defaults to `windows`; a build sets another target with, for example, `-p:GoTargetOS=linux`. A package
+The project compiles its flat files plus the one folder named by the `GoTargetOS` build property. With nothing
+named, a build takes the operating system of the machine it runs on; another target is set with, for example,
+`-p:GoTargetOS=linux`. The `windows` below stands only where no file above the project has set one. A package
 with OS subfolders keeps a `package_info.cs` in each one, and the project compiles the chosen target's
 copy first. The `Exists` conditions let one project file serve both layouts:
 

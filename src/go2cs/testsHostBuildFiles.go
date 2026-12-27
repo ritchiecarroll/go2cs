@@ -59,8 +59,8 @@ func writeTestsHostBuildFiles(inputPath, outputPath string, options Options) {
 }
 
 // writePackageBuildFiles gives a plain package conversion (no -tests, no -recurse) written outside every go2cs root
-// the same two files, for the same platform reason: every L3 package of the standard library takes windows/amd64 when
-// GoTargetOS/GoTargetArch are unset, so a package converted on linux and built there by hand (the README's Usage line)
+// the same two files, for the same platform reason: every L3 package of the standard library took windows/amd64 when
+// GoTargetOS/GoTargetArch were unset (the building machine's own target since issue 140), so a package converted on linux and built there by hand (the README's Usage line)
 // compiled the windows runtime and died at start on kernel32.dll (the .5 visitor walkthrough, 2026-11-29). Two
 // differences from a test host's: no module root (only a test host stages its module), and the go2csPath pin only when
 // the configured root is a go2cs root, so a conversion with no root configured leaves -p:go2csPath the knob it was.
@@ -165,7 +165,7 @@ func writeOutputBuildFiles(outputPath string, options Options, marker string, pi
 	hint := "A hand build of the test host, or an IDE, needs go2csPath set: add -p:go2csPath=<go2cs root>/."
 
 	if marker == packageBuildFileMarker {
-		hint = "A build here takes the windows flavour of the standard library unless told the target: add -p:GoTargetOS=<goos> -p:GoTargetArch=<goarch>."
+		hint = "A build here takes this machine's own flavour of the standard library unless told the target: add -p:GoTargetOS=<goos> -p:GoTargetArch=<goarch> for another."
 	}
 
 	writeTestsHostBuildFile(filepath.Join(outputPath, "Directory.Build.props"), propsLines, hint)
