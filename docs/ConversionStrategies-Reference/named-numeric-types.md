@@ -451,8 +451,8 @@ A function-local `two32` whose every use is `uint64` would instead be declared a
 ([Constant Values](constants.md#constant-values), *function-local untyped constants tighten*).
 <!-- src/tests/Behavioral/UntypedConstArithmetic/main.cs.target:7 (`internal static UntypedInt two32 => /* 1 << 32 */ 4294967296;`) and :14 (`fmt.Println(a * (uint64)two32 + b);`). -->
 
-A constant too large for `int64`/`uint64` (or `float64`) is emitted as `GoBigConst` (=
-`System.Numerics.BigInteger`), which has **no** implicit operator with the built-in numeric types.
+An integer constant too large for `int64`/`uint64` is emitted as `GoBigConst` (=
+`System.Numerics.BigInteger`; one past `float64` is [a comment](constants.md#a-constant-past-float64-is-a-comment)), which has **no** implicit operator with the built-in numeric types.
 Unlike an `UntypedInt`/`UntypedFloat` wrapper, that makes a bare reference a hard error in *every*
 concrete numeric context, not merely a resolution hazard in arithmetic — so the cast belongs to the
 **reference itself** (`bigIntegerConstMaterialization`), applied wherever go/types records a

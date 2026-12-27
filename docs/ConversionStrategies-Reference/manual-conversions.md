@@ -4810,7 +4810,9 @@ frames itself, in Go's shape (`<pkg>.<Func>()` then a tab-indented `<file>:<line
 `go.<a>.<b>_package` → `<a>/<b>` (Go names a package by its import path, which the namespace mirrors)
 and a closure's `<Outer>b__N` on its display class → `Outer.funcN`, Go's own spelling for a function
 literal. A frame that is **not** converted Go code — golib, the BCL, the test host — keeps its .NET
-name rather than being given an invented Go one, and Go's `+0x<offset>` PC deltas are omitted.
+name rather than being given an invented Go one. Go ends each position with the call's offset in its
+function's machine code (`main.go:28 +0x1d`), and so does `Stack`: the offset is the one into the code the
+.NET JIT compiler made, so the number is not Go's. As in Go, an inlined frame has none.
 
 **Frames that already unwound.** Go keeps a panicking goroutine's frames physically on the stack until
 the panic completes, so a `debug.Stack()` inside a deferred function shows the panic site; a CLR
@@ -5249,6 +5251,23 @@ exact line numbers of the `Printf`/`Println` calls inside `log_test.go` — and 
 satisfies it. Without it, `log`'s `Lshortfile` prefix reads `log_test.cs:67: hello 23 world`
 where Go produces `log_test.go:63: …`; that is not a disclosure candidate, because unlike
 `alloc-profile` or `codegen-liveness` it was satisfiable at a layer go2cs owns.
+
+**A `//line` or `/*line*/` comment gives the file and the line, as in Go.** goyacc and other generators write them, so that
+an error names the grammar and not the generated parser. Such a comment can name another file or a smaller line, and then two
+places of one Go file have one line. The record of such a file therefore has the lines of the file as it stands on disk, plus
+one for each such comment above the place, and its ninth argument says what Go reports for them. For a file `main.go` with
+`//line gram.y:10` on its line 5 and `/*line :3:1*/` in the middle of its line 8:
+
+<!-- illustration: not converter output -->
+```csharp
+[assembly: go.GoPositionMap("main.go", "main.cs", "AA0q…", "", "", "11=at/1/1/1", "", "", "1=0:1,7=1:10,10=1:3\ngram.y")]
+```
+
+From line 7 of the record on, Go reports file 1, `gram.y`, from its line 10 up; from line 10 on, `gram.y` from line 3 up. File
+0 is `main.go` itself. The name is reported as the comment has it, so `gram.y` stays without a folder, and a comment without
+a name, `//line :7`, gives `??`. A file whose comments name no file and never go back, such as every file without one, has
+the lines Go reports in its record and no ninth argument. In a file that imports `"C"`, the comments that cmd/cgo writes to
+name the file itself do not count. (`lineCommentPositions.go`; guarded by the `LineComments` behavioral test.)
 
 A hand-owned (`[module: GoManualConversion]`) file is not converter output, so it gets no generated record and its
 frames report their `.cs` positions. The one exception is a goroutine's creator: each hand-owned file that starts a

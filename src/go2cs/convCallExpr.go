@@ -3564,7 +3564,9 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 
 			if elementType != nil {
 				for i, arg := range callExpr.Args {
-					folded[i] = v.foldedComplexArgument(arg, elementType.Kind() == types.Float32)
+					if folded[i] = v.foldedConstPart(arg, isFloat32Type(elementType)); folded[i] == "" {
+						folded[i] = v.foldedComplexArgument(arg, isFloat32Type(elementType))
+					}
 				}
 			}
 

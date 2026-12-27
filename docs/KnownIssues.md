@@ -1555,21 +1555,6 @@ it**, work in chunks, or stream through an `io.Reader` and `io.Writer`.
      with the seat's fix: the one miss was this test, C# panic "unsafe.Slice: length 4294967296 exceeds the maximum
      slice length of this runtime", Go pass (channel_test.go, `unsafe.Slice(&backing[0], int(1<<32))`). -->
 
-## <a id="a-slice-bound-of-a-uint64-past-the-largest-int-is-named-as-a-negative-number"></a>A slice bound held in a `uint64` past the largest `int` is named as a negative number {#a-slice-bound-of-a-uint64-past-the-largest-int-is-named-as-a-negative-number}
-
-**Symptom.** `s[:h]`, `s[h:]`, `s[0:1:h]` and `"abc"[h:]` with `var h uint64 = 1<<63 + 5` panic as in Go, with another text:
-`slice bounds out of range [:-9223372036854775803]` where Go says
-`slice bounds out of range [:9223372036854775813] with capacity 3`. An index, `s[h]`, has Go's text.
-
-**Cause.** The bound is converted to `int` before it is checked, so the check sees a negative number. The panic is a
-`runtime.Error` in both, and no bound that Go accepts is refused.
-
-**Workaround.** Do not compare the text; `recover` and a test for `runtime.Error` work.
-
-Tracked in [#187](https://github.com/ritchiecarroll/go2cs/issues/187).
-<!-- 2026-12-26 (R): from Go's test/fixedbugs (docs/phase4/DATA-fixedbugs-conformance-2026-12-23.md); measured at 41428c7ddc,
-     windows/amd64, JIT. -->
-
 ## <a id="mapping-over-2-gb"></a>A mapped file of more than about 2 GB is refused, as etcd's server asks for by default {#mapping-over-2-gb}
 
 **Symptom.** A program that maps a file into one `[]byte` of 2,147,483,592 bytes or more panics at the mapping, on the
@@ -2177,6 +2162,12 @@ panics, it can leave out the method and name its caller.
      only (docs/phase4/DATA-fixedbugs-conformance-2026-12-23.md). Measured in a small program at 41428c7ddc, windows/amd64, JIT,
      Release: line 57 for Go's 59 (the store) and 63 for 65 (a load); a Debug build answers Go's lines. -->
 
+An index, a division or a nil dereference that panics on a later line of its statement is reported at the statement's first
+line, in every build. The same holds for one behind a `/*line*/` comment inside an expression: Go reports the comment's file
+and line there. Calls in these places have Go's position.
+<!-- 2026-12-27 (P1): `_ = id(1) +`, `id(2) +`, `a[id(5)]` on three lines, and the three operations behind a comment, linux/amd64,
+     Debug, with the cure of issues 188 and 54. -->
+
 Converted Go tests are not affected. The test assembly go2cs writes for a package's tests is
 compiled without optimization, so `t.Logf`, testify's failure locations and every other line read from test code match
 Go, while the package under test stays optimized. To build a test assembly optimized, for a benchmark run, set the
@@ -2206,20 +2197,6 @@ on `win-x64` the file name it reports is empty too. A program that prints `filep
 name matches Go. No publish setting brings the position back: .NET 10's Native AOT compiler has no option for it, and
 a program published with its debug symbols reports the same. Neither route above applies to a Native AOT program, so
 for Go's lines run the program under the JIT with one of them.
-
-## <a id="a-line-comment-inside-one-expression-does-not-change-the-line-that-is-reported"></a>A `/*line*/` comment inside one expression does not change the line that is reported {#a-line-comment-inside-one-expression-does-not-change-the-line-that-is-reported}
-
-**Symptom.** Go's `/*line file.go:99:1*/` comment gives the code after it another position, also in the middle of an
-expression. In a converted program `runtime.Caller` and a panic's traceback report the statement's own line for a call that
-stands behind such a comment inside one expression: 71 where Go reports 99.
-
-**Cause.** The runtime maps each C# line to one Go line, so a position that changes within a line has no place.
-
-**Workaround.** Put the comment, or a `//line` comment, before the statement. Generated code, which is where these comments
-are found, does so.
-
-Tracked in [#188](https://github.com/ritchiecarroll/go2cs/issues/188).
-<!-- 2026-12-26 (R): Go's test/fixedbugs/issue29504.go; measured in a small program at 41428c7ddc, windows/amd64, JIT. -->
 
 ## <a id="converted-tests-that-check-collection"></a>A converted test that checks an object was collected can fail {#converted-tests-that-check-collection}
 
@@ -2310,21 +2287,6 @@ functions are not affected; a library it calls, built optimized, can be.
 **Workaround.** The routes in
 [the entry on optimized code above](#in-optimized-code-runtimecaller-can-report-an-earlier-line-of-the-calling-function),
 building without optimization or running with `DOTNET_JITMinOpts=1`, keep these frames too, at the cost it states.
-
-## <a id="runtime-stack-leaves-out-the-offset-after-the-line"></a>`runtime.Stack` leaves out the offset after the line {#runtime-stack-leaves-out-the-offset-after-the-line}
-
-**Symptom.** Go ends each position in the text of `runtime.Stack` and `debug.Stack` with the offset of the call in its
-function: `main.go:28 +0x1d`. A converted program writes `main.go:28`. Code that takes a line apart at ` +0x`, and requires
-it, does not find the position.
-
-**Cause.** The offset is one into Go's machine code, which a converted program does not have.
-
-**Workaround.** Take the line apart at the last `:`, and cut at a space if there is one. `runtime.Callers` with
-`runtime.CallersFrames` gives the file and the line without any text.
-
-Tracked in [#189](https://github.com/ritchiecarroll/go2cs/issues/189).
-<!-- 2026-12-26 (R): from Go's test/fixedbugs (docs/phase4/DATA-fixedbugs-conformance-2026-12-23.md); measured at 41428c7ddc,
-     windows/amd64, JIT. -->
 
 ## <a id="leak-checkers-that-read-goroutine-dumps"></a>A leak checker that reads goroutine dumps, such as goleak, fails {#leak-checkers-that-read-goroutine-dumps}
 
@@ -3964,20 +3926,6 @@ Tracked in [#102](https://github.com/ritchiecarroll/go2cs/issues/102).
      Guards: behavioral ArrayViewParameter (output-compared, red at 2fee9c02ae: panic at permute's call), converter
      TestArrayViewParameterReadsThroughItsBox. -->
 
-## <a id="a-type-of-about-100-nested-slices-keeps-the-c-compiler-busy-without-end"></a>A type of about 100 nested slices keeps the C# compiler busy without end {#a-type-of-about-100-nested-slices-keeps-the-c-compiler-busy-without-end}
-
-**Symptom.** The build of a program with a type of about 100 nested slices, `[][][]…[]int`, does not come back: the C#
-compiler keeps one processor core busy and writes nothing.
-
-**Cause.** Each slice is a generic type of the one inside it, and the C# compiler's work grows out of bounds with that depth.
-
-**Workaround.** Give inner parts of the type names of their own, `type row [][]int`: 100 levels in four named types of 25
-build at once.
-
-Tracked in [#190](https://github.com/ritchiecarroll/go2cs/issues/190).
-<!-- 2026-12-23 (R): from Go's test/fixedbugs, two programs (docs/phase4/DATA-fixedbugs-conformance-2026-12-23.md). Not run
-     again since, and the depth at which it begins was not looked for. The four named types: 2026-12-27, windows/amd64. -->
-
 ## <a id="a-non-literal-array-stored-into-another-packages-inline-array-does-not-compile"></a>A non-literal array stored into another package's inline array does not compile {#a-non-literal-array-stored-into-another-packages-inline-array-does-not-compile}
 
 **Symptom.** A converted package fails to build (CS1929 on `Assign`) when it stores an array value other than a
@@ -4089,24 +4037,6 @@ Tracked in [#51](https://github.com/ritchiecarroll/go2cs/issues/51).
      complexCompoundAssign declines a type parameter's target that isSideEffectFreeLvalue rejects, because the
      `ref this` QuoAssign twin needs a struct constraint on a type parameter. P3's probe: `xs[next()] /= b` over a
      `T Cplx` emits `xs[next()] /= b;`. -->
-
-## <a id="a-constant-past-float64-that-is-not-whole-or-is-very-large-ends-the-program"></a>An untyped constant past `float64` that is not whole, or is very large, ends the program {#a-constant-past-float64-that-is-not-whole-or-is-very-large-ends-the-program}
-
-**Symptom.** Go computes with constants larger than any `float64`, as long as the value that is stored fits. A converted program
-that declares such a constant, `const n = 1e1300` or `const n = 1e400 / 3`, builds, and ends where the declaration stands with
-`System.FormatException: The value could not be parsed.` `recover` does not catch it.
-
-**Cause.** go2cs writes a constant that no C# number holds as text that the program reads into a .NET `BigInteger`. That
-takes whole numbers in decimal, and Go's text for a constant that is not whole, or past about `1e1230`, is a hexadecimal
-fraction. Whole constants below that, `1e400` or `1 << 500`, and constants closer to zero than a `float64` can be work.
-
-**Workaround.** Write the value of the expression that uses the constant: `x := 10.0` for `x := n / d` with `n = 1e1300` and
-`d = 1e1299`.
-
-Tracked in [#191](https://github.com/ritchiecarroll/go2cs/issues/191).
-<!-- 2026-12-26 (R): from Go's test/fixedbugs (docs/phase4/DATA-fixedbugs-conformance-2026-12-23.md, 1e646456992). Measured
-     2026-12-27 at 41428c7ddc, windows/amd64, JIT: 1e400/1e399, 1e1200/1e1199, 1e-10001 and 1<<500 equal Go; 1e1300 and
-     1e400/3 end the program. go/constant leaves its exact fractions past 4096 bits (its maxExp), about 1e1233. -->
 
 ## <a id="a-type-parameter-with-the-name-of-its-own-type-does-not-build"></a>A type parameter with the name of its own type does not build {#a-type-parameter-with-the-name-of-its-own-type-does-not-build}
 
@@ -5218,17 +5148,6 @@ Tracked in [#79](https://github.com/ritchiecarroll/go2cs/issues/79).
      each still differs. The four matches Go refuses are so in one package too. Measured on linux/amd64 beside go run
      at 1.26.12. -->
 
-## <a id="line-comment-names-another-file"></a>After a `//line` comment, `runtime.Caller` reports the real file with the comment's line number {#line-comment-names-another-file}
-
-Go's `//line gram.y:123` comment, which code generators such as goyacc write, renames the lines after it: a
-`runtime.Caller`, a stack trace or a panic there reads `gram.y:123`. The converted program takes the line number from the
-comment and keeps the name of the Go file it was converted from, `parser.go:123`. The program itself runs as in Go. Read
-the number against the file the comment names.
-
-Tracked in [#54](https://github.com/ritchiecarroll/go2cs/issues/54).
-<!-- 2026-12-22 (lane R; COORD 20261222T092610Z ruled it one line here): Go's test/fixedbugs/issue18149.go and
-     issue22662.go, at c166309560. The position map records one Go file per converted file. -->
-
 ## <a id="blank-array-field-prints-empty"></a>A blank field that holds an array prints empty in a `var` declaration {#blank-array-field-prints-empty}
 
 `var x T` for `type T struct{ a int; _ [2]int }` prints `{0 []}` where Go prints `{0 [0 0]}`, when every field of `T`
@@ -5307,6 +5226,19 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## <a id="a-slice-bound-of-a-uint64-past-the-largest-int-is-named-as-a-negative-number"></a>With go2cs 1.26.12.2 or earlier, a slice bound held in a `uint64` past the largest `int` is named as a negative number {#a-slice-bound-of-a-uint64-past-the-largest-int-is-named-as-a-negative-number}
+
+`s[:h]`, `s[h:]`, `s[0:1:h]` and `"abc"[h:]` with `var h uint64 = 1<<63 + 5` panic as in Go, with another text:
+`slice bounds out of range [:-9223372036854775803]` where Go says
+`slice bounds out of range [:9223372036854775813] with capacity 3`. The same for a `uint` and a `uintptr`. The panic is a
+`runtime.Error` in both, and no bound that Go accepts is refused. In a generic function over `S ~[]E` the text of `s[a:]`
+and `s[:b]` has a place too many as well, for a bound of any type: `[-3::]` where Go says `[-3:]`.
+
+**Fix.** Convert the module again with a later release. **Workaround.** Do not compare the text; `recover` and a test for
+`runtime.Error` work.
+<!-- 2026-12-26 (R): from Go's test/fixedbugs (docs/phase4/DATA-fixedbugs-conformance-2026-12-23.md); measured at 41428c7ddc,
+     windows/amd64, JIT. 2026-12-27 (P1): cured with golib's SliceBound; row UnsignedSliceBounds. -->
 
 ## <a id="a-pointer-made-from-the-number-of-a-slice-reads-zero"></a>With go2cs 1.26.12.2 or earlier, a pointer made from `reflect.Value.Pointer` of a slice or a string does not reach the elements {#a-pointer-made-from-the-number-of-a-slice-reads-zero}
 
@@ -6167,6 +6099,81 @@ Tracked in [#128](https://github.com/ritchiecarroll/go2cs/issues/128).
      Cured 2026-12-26 (P2, issue 128, draft 85): golib's IArray<T> and IByteSeq<T> have the unsigned indexer their implementers
      had, the converter casts an index over a type parameter as it does over a slice, and a literal or a send converts the value.
      Held by TypeParamWideIndex and UnsignedIndexOverTypeParameterTests. -->
+
+## <a id="a-type-named-view-m_value-or-materializevalue-does-not-build"></a>With go2cs 1.26.12.2 or earlier, some defined types named `view`, `m_value` or `materializeValue` do not build {#a-type-named-view-m_value-or-materializevalue-does-not-build}
+
+go2cs writes private members of these names into the C# type of a defined type, and a C# member may not have the name of
+its type (CS0542). `view` does not build over a named array (`type grid [4]int`, `type view grid`), `materializeValue`
+over an array, and `m_value` over anything but a struct or a func type. Every other use of the three names builds.
+
+**Workaround.** Give the type another name.
+<!-- 2026-12-27 (P1, J463): 42 names, each over ten kinds of type, converted at f44c9bc1fa and built on linux/amd64: these
+     are all that do not build. Row TypeNamedAsWrapperMember; GenTests NamedWrapperValueMemberTests. -->
+
+## <a id="a-type-of-about-100-nested-slices-keeps-the-c-compiler-busy-without-end"></a>With go2cs 1.26.12.2 or earlier, a literal of more than 63 nested slices keeps the C# compiler busy without end {#a-type-of-about-100-nested-slices-keeps-the-c-compiler-busy-without-end}
+
+The build of a program converted with these versions does not come back when it has a composite literal of slices nested more
+than 63 deep, `[][][]…[]int` with a literal in each literal: the C# compiler keeps one processor core busy and writes nothing.
+The type alone, without the literal, builds. go2cs writes the inner literals as C# collection expressions without a type, and it
+is those that the compiler does not come back from. Later versions name the type again every 32 levels.
+
+**Workaround.** Give inner parts of the type names of their own, `type row [][]int`: 100 levels in four named types of 25
+build at once.
+<!-- 2026-12-23 (R): from Go's test/fixedbugs, two programs (docs/phase4/DATA-fixedbugs-conformance-2026-12-23.md). Not run
+     again since, and the depth at which it begins was not looked for. The four named types: 2026-12-27, windows/amd64.
+     2026-12-27 (P1): issue29264.go and issue29312.go. csc of .NET SDK 10.0.404 alone, against golib, linux/amd64:
+     `slice<…>([[…42…]])` of depth 63 1.3 s, of depth 66 and more not done after 15 s (100: 60 s); 251 levels with the type named
+     every 32nd 2.6 s; the type alone, 100 deep, 1 s. Cured in collectionExpressionTargets.go; row NestedSliceLiterals. -->
+
+## <a id="a-line-comment-inside-one-expression-does-not-change-the-line-that-is-reported"></a>With go2cs 1.26.12.2 or earlier, a `/*line*/` comment inside one expression can leave the reported line as it was {#a-line-comment-inside-one-expression-does-not-change-the-line-that-is-reported}
+
+Go's `/*line file.go:9:1*/` comment gives the code after it another position, also in the middle of an expression. In a
+program converted with these versions `runtime.Caller` and a panic's traceback report the statement's own line for a call that
+stands behind such a comment, unless the comment names a greater line than the statement's. Later versions report the
+comment's file and line for the call.
+
+**Workaround.** Put the comment, or a `//line` comment, before the statement. Generated code, which is where these comments
+are found, does so.
+<!-- 2026-12-26 (R): Go's test/fixedbugs/issue29504.go; measured in a small program at 41428c7ddc, windows/amd64, JIT.
+     2026-12-27 (P1): cured with the entry below in lineCommentPositions.go; row LineComments. -->
+
+## <a id="line-comment-names-another-file"></a>With go2cs 1.26.12.2 or earlier, `runtime.Caller` reports the real file with the comment's line number after a `//line` comment {#line-comment-names-another-file}
+
+Go's `//line gram.y:123` comment, which code generators such as goyacc write, renames the lines after it: a
+`runtime.Caller`, a stack trace or a panic there reads `gram.y:123`. A program converted with these versions takes the line
+number from the comment and keeps the name of the Go file it was converted from, `parser.go:123`. The program itself runs as
+in Go. Later versions report the name the comment gives, as Go does. Read the number against the file the comment names.
+<!-- 2026-12-22 (lane R; COORD 20261222T092610Z ruled it one line here): Go's test/fixedbugs/issue18149.go and
+     issue22662.go, at c166309560. The position map recorded one Go file per converted file.
+     2026-12-27 (P1): cured in lineCommentPositions.go; row LineComments. -->
+
+## <a id="a-constant-past-float64-that-is-not-whole-or-is-very-large-ends-the-program"></a>With go2cs 1.26.12.2 or earlier, an untyped constant past `float64` that is not whole, or is very large, ends the program {#a-constant-past-float64-that-is-not-whole-or-is-very-large-ends-the-program}
+
+Go computes with constants larger than any `float64`, as long as the value that is stored fits. A program converted with these
+versions that declares such a constant, `const n = 1e1300` or `const n = 1e400 / 3`, builds, and ends where the declaration
+stands with `System.FormatException: The value could not be parsed.` `recover` does not catch it. Whole constants below about
+`1e1230`, and constants closer to zero than a `float64` can be, work. Later versions leave a comment where the declaration
+stands, and write each expression that uses the constant as its value.
+
+**Workaround.** Write the value of the expression that uses the constant: `x := 10.0` for `x := n / d` with `n = 1e1300` and
+`d = 1e1299`.
+<!-- 2026-12-26 (R): from Go's test/fixedbugs (docs/phase4/DATA-fixedbugs-conformance-2026-12-23.md, 1e646456992). Measured
+     2026-12-27 at 41428c7ddc, windows/amd64, JIT: 1e400/1e399, 1e1200/1e1199, 1e-10001 and 1<<500 equal Go; 1e1300 and
+     1e400/3 end the program. go/constant leaves its exact fractions past 4096 bits (its maxExp), about 1e1233.
+     2026-12-27 (P1): the declaration was GoBigConst.Parse of go/constant's text, 0x.…p+4319 or 1000…/3. Cured in
+     constPastFloat64.go; row ConstantsPastFloat64. -->
+
+## <a id="runtime-stack-leaves-out-the-offset-after-the-line"></a>With go2cs 1.26.12.2 or earlier, `runtime.Stack` leaves out the offset after the line {#runtime-stack-leaves-out-the-offset-after-the-line}
+
+Go ends each position in the text of `runtime.Stack`, `debug.Stack` and a crash with the offset of the call in its function:
+`main.go:28 +0x1d`. These versions write `main.go:28`, so code that takes a line apart at ` +0x`, and requires it, does not find
+the position. Later versions write the offset of the call in the .NET code of the function: it is there wherever Go has one, but the
+number is not Go's.
+
+**Workaround.** Take the line apart at the last `:`, and cut at a space if there is one. `runtime.Callers` with
+`runtime.CallersFrames` gives the file and the line without any text.
+<!-- 2026-12-26 (R): from Go's test/fixedbugs (docs/phase4/DATA-fixedbugs-conformance-2026-12-23.md); measured at 41428c7ddc,
+     windows/amd64, JIT. 2026-12-27 (P1): cured in appendPosition of src/core/runtime/managed_impl.cs; row StackPositionOffsets. -->
 
 ## <a id="a-type-named-error-or-string-can-fail-to-build"></a>With go2cs 1.26.12.2 or earlier, a type named `error` or `string` can fail to build {#a-type-named-error-or-string-can-fail-to-build}
 

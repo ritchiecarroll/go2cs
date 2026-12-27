@@ -1620,8 +1620,8 @@ internal static slice<uint64> allocateStack⁔(/*this*/ ref parser p, uint64 siz
     if ((uint64)len(@out) < size) {
         @out = new slice<uint64>(1024 * 128);
     }
-    p.stacksData = @out.slice((nint)(size));
-    return @out.slice(0, (nint)(size), (nint)(size));
+    p.stacksData = @out.slice(size);
+    return @out.slice(0, size, size);
 }
 
 internal static STWReason STWReason⁔(/*this*/ ref Trace tr, uint64 kindID) {

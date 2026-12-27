@@ -313,8 +313,8 @@ internal static error addCPUData⁔(/*this*/ ref profileBuilder b, slice<uint64>
             return fmt.Errorf("mismatched profile records and tags"u8);
         }
         var count = data[2];
-        var stk = data.slice(3, (nint)(data[0]));
-        data = data.slice((nint)(data[0]));
+        var stk = data.slice(3, data[0]);
+        data = data.slice(data[0]);
         @unsafe.Pointer tag = tags[0];
         tags = tags[1..];
 

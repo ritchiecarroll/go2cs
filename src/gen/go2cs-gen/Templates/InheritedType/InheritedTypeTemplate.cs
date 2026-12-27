@@ -360,7 +360,7 @@ internal class InheritedTypeTemplate : TemplateBase
         // the converter emits `b.Value[i] = v` inside the wrapper's pointer-receiver methods, and a
         // plain by-value `m_value` would lazily allocate on the returned temp — silently dropping
         // every write on virgin storage (the pallocBits fill-loop shape).
-        _ => UnderlyingArrayElementType is null ? "m_value" : "view"
+        _ => UnderlyingArrayElementType is null ? "m_value" : "view‿"
     };
 
     private string Value => TypeClass switch
@@ -485,7 +485,8 @@ internal class InheritedTypeTemplate : TemplateBase
     // read of a named array paid it: crypto/internal/fips140/nistec's fiat `p256Mul` reads 24 limbs of
     // its [4]uint64 wrappers per multiply. Now the getter is the reference load and the null test,
     // marked AggressiveInlining, and the first touch, which allocates and publishes exactly as above,
-    // is `materializeValue`, marked NoInlining so its body never counts against a caller's budget.
+    // is `materialize‿` (U+203F, which no Go type's name can hold: CS0542), marked NoInlining so its body never counts
+    // against a caller's budget.
     // The lazy backing's constructor arguments: the length alone when `default(element)` is already
     // the element's Go zero value, and the length plus a construction lambda when it is not. golib's
     // `array<T>(nint length, Func<T> elementFactory)` overload is the same one the CONVERTER's
@@ -504,11 +505,11 @@ internal class InheritedTypeTemplate : TemplateBase
                       public {{TypeName}} {{ValueMember}}
                       {
                           [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-                          get => m_value is { } value ? value.Value : materializeValue();
+                          get => m_value is { } value ? value.Value : materialize‿();
                       }
 
                       [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-                      private {{TypeName}} materializeValue()
+                      private {{TypeName}} materialize‿()
                       {
                           {{ValueFieldType}} created = new {{ValueFieldType}}(new {{TypeName}}({{LazyBackingArguments}}));
                           return (global::System.Threading.Interlocked.CompareExchange(ref m_value, created, null) ?? created).Value;
@@ -566,7 +567,7 @@ internal class InheritedTypeTemplate : TemplateBase
                 // Handle conversions between 'array<{{UnderlyingArrayElementType}}>' and struct '{{ObjectName}}'
                 public static implicit operator {{ObjectName}}(array<{{UnderlyingArrayElementType}}> value) => new {{ObjectName}}(({{TypeName}})value);
 
-                public static implicit operator array<{{UnderlyingArrayElementType}}>({{ObjectName}} value) => (array<{{UnderlyingArrayElementType}}>)value.view;
+                public static implicit operator array<{{UnderlyingArrayElementType}}>({{ObjectName}} value) => (array<{{UnderlyingArrayElementType}}>)value.view‿;
         """;
 
     private string UnderlyingConversionOperators => TypeName is "any" or "object" || OmitUnderlyingConversionOperators ? "" :
@@ -753,6 +754,11 @@ internal class InheritedTypeTemplate : TemplateBase
                 public {{ObjectName}} slice(nint low) => new {{ObjectName}}({{Value}}.slice(low));
 
                 public {{ObjectName}} slice(nint low, nint high) => new {{ObjectName}}({{Value}}.slice(low, high));
+
+                // The same for an unsigned bound: SliceBound keeps the number Go's panic names.
+                [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public {{ObjectName}} slice(global::go.golib.SliceBound low) => new {{ObjectName}}({{Value}}.slice(low));
+
+                [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public {{ObjectName}} slice(global::go.golib.SliceBound low, global::go.golib.SliceBound high) => new {{ObjectName}}({{Value}}.slice(low, high));
 
                 {{StringClaimed("Length", $"public nint Length => {Value}.Length;", $"nint IByteSeq.Length => {Value}.Length;")}}
 

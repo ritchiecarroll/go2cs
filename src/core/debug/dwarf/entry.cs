@@ -50,7 +50,7 @@ internal static (abbrevTable, error) parseAbbrev⁔(/*this*/ ж<Data> Ꮡd, uint
     if (off > (uint64)len(data)) {
         data = default;
     } else {
-        data = data.slice((nint)(off));
+        data = data.slice(off);
     }
     ref var b = ref heap<buf>(makeBuf(Ꮡd, new unknownFormat(), abbrevˢ, 0, data), out var Ꮡb);
 

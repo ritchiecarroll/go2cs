@@ -97,8 +97,8 @@
 //     recovered for the case that matters: while a panic is in flight, golib's snapshot of the
 //     panic's origin is appended below the live frames — where Go's traceback also shows them,
 //     since a deferred call runs on top of gopanic. Frames that are not converted Go code (golib,
-//     the BCL, the test host) keep their .NET names rather than being given invented Go ones, and
-//     Go's `+0x<offset>` PC deltas are omitted.
+//     the BCL, the test host) keep their .NET names rather than being given invented Go ones. Go's
+//     `+0x<offset>` PC delta is the call's offset in the machine code the JIT made.
 //   - Stack(all=true) enumerates EVERY live goroutine — golib's registry, in goid order, as Go
 //     dumps them — with a truthful header per goroutine: the id the registry minted, and the wait
 //     reason the park accounting recorded (Go's own waitReasonStrings; see golib's WaitReason).
@@ -262,7 +262,7 @@ partial class runtime_package
 
         // A panic a deferred call raised while an older one was handled: its own frames, then Go's `panic(...)`, above
         // the older panic's, which PanicTrace already holds (crashChainPrefix). Any other panic prints as it always has.
-        List<(string name, string file, int line, bool inlined)>? prefix = crashChainPrefix(panic);
+        List<(string name, string file, int line, bool inlined, int offset)>? prefix = crashChainPrefix(panic);
 
         // The whole traceback where golib recorded every stretch of it (crashExtendedSite). Otherwise the origin's frames,
         // and under them the frames below its first deferring frame, where the crash can still see them (crashTail). Above
@@ -365,14 +365,14 @@ partial class runtime_package
     // activation on one thread, the ownership splicePanic checks against the Run it walks. Any link that fails leaves the
     // report exactly as it was: a frame may still be missing, but none is wrong. Go's printer hides the runtime fault
     // frames (panicmem, sigpanic, panicdivide, panicwrap) in a crash, so only the `panic` lines are added.
-    private static List<(string name, string file, int line, bool inlined)>? crashChainPrefix(PanicException panic)
+    private static List<(string name, string file, int line, bool inlined, int offset)>? crashChainPrefix(PanicException panic)
     {
         if (panic.Beneath is null || panic.SiteOwner == 0 || panic.SiteOwnerThread is null)
             return null;
 
         long owner = panic.SiteOwner;
         object thread = panic.SiteOwnerThread;
-        List<(string name, string file, int line, bool inlined)> prefix = [];
+        List<(string name, string file, int line, bool inlined, int offset)> prefix = [];
         HashSet<PanicException> visited = new(ReferenceEqualityComparer.Instance);
         PanicException link = panic;
 
@@ -385,7 +385,10 @@ partial class runtime_package
                 return null;
 
             prefix.AddRange(collectGoFrames(accepted.site, link));
-            prefix.Add(("panic", rootFrameFile("runtime/panic.go"), GopanicCallsDeferredLine, false));
+
+            // The link ends at the Run, so the Run is the last of its raw frames: the call whose place the line names.
+            prefix.Add(("panic", rootFrameFile("runtime/panic.go"), GopanicCallsDeferredLine, false,
+                accepted.raw is [.., StackFrame run] ? run.GetNativeOffset() : 0));
             link = beneath;
         }
 
@@ -2141,7 +2144,7 @@ partial class runtime_package
     // and for a host-entered thread, exactly as Go prints none for goroutine 1.
     //
     // The position is resolved HERE, at print time, from the IL offset captured at the `go`
-    // statement (Goroutine.CreatorILOffset), through the same PDB reader and the same Go position
+    // statement (Goroutine.CreatorOffset), through the same PDB reader and the same Go position
     // map every frame line reads (goCreatorPosition). Where no position can be named (no portable
     // PDB beside the assembly or embedded, as under native AOT) the line is Go's own spelling for an
     // unknown PC, `?:0` (funcline1), rather than omitted: a created-by with no line beneath it is a
@@ -2156,9 +2159,10 @@ partial class runtime_package
         if (goroutine.ParentId != 0)
             trace.Append(" in goroutine ").Append(goroutine.ParentId);
 
-        (string file, int line) = goCreatorPosition(creator, goroutine.CreatorILOffset);
+        (string file, int line) = goCreatorPosition(creator, goroutine.CreatorOffset.IL);
 
-        trace.Append("\n\t").Append(file).Append(':').Append(line).Append('\n');
+        trace.Append('\n');
+        appendPosition(trace, file, line, line > 0 ? goroutine.CreatorOffset.Native : 0);
     }
 
     // The `go` statement's position: the sequence point at or before the captured IL offset in the
@@ -2335,9 +2339,9 @@ partial class runtime_package
     // The live frames of the calling goroutine as the lines Go prints, with each running panic's frames where Go's stack
     // holds them. The Run frames pair with golib's sequences as captureCallers pairs them. inFlight is set to null when its
     // frames were placed, and is left for the caller to print otherwise.
-    private static List<(string name, string file, int line, bool inlined)> collectLiveFrames(StackFrame[] live, ref PanicException? inFlight)
+    private static List<(string name, string file, int line, bool inlined, int offset)> collectLiveFrames(StackFrame[] live, ref PanicException? inFlight)
     {
-        List<(string name, string file, int line, bool inlined)> printed = [];
+        List<(string name, string file, int line, bool inlined, int offset)> printed = [];
         int start = 0, sequencesMet = 0;
 
         for (int i = 0; i < live.Length; i++)
@@ -2362,7 +2366,7 @@ partial class runtime_package
     // splicePanic for a printed stack: the lines from the gopanic that runs the deferred call to the deferring function, and in
     // below the index of the live frame that follows it, or null when a link is refused. Go's printer hides the runtime frames
     // between `panic(...)` and the site, so a panic raised through one that is not modelled is placed as well.
-    private static List<(string name, string file, int line, bool inlined)>? splicePanicLines(PanicException panic, long activation, StackFrame[] live, int runIndex, out int below)
+    private static List<(string name, string file, int line, bool inlined, int offset)>? splicePanicLines(PanicException panic, long activation, StackFrame[] live, int runIndex, out int below)
     {
         below = runIndex + 1;
 
@@ -2373,7 +2377,7 @@ partial class runtime_package
             return null;
 
         System.Reflection.MethodBase? owner = live[below++].GetMethod();
-        List<(string name, string file, int line, bool inlined)> lines = [];
+        List<(string name, string file, int line, bool inlined, int offset)> lines = [];
         HashSet<PanicException> visited = new(ReferenceEqualityComparer.Instance);
 
         for (PanicException? link = panic; link is not null; link = link.Beneath)
@@ -2382,7 +2386,7 @@ partial class runtime_package
                 spliceableSite(link, printed: true) is not { } accepted)
                 return null;
 
-            lines.Add(("panic", rootFrameFile("runtime/panic.go"), GopanicCallsDeferredLine, false));
+            lines.Add(("panic", rootFrameFile("runtime/panic.go"), GopanicCallsDeferredLine, false, live[runIndex].GetNativeOffset()));
             lines.AddRange(collectGoFrames(accepted.raw, link, asCallers: true));
 
             if (!link.SiteEndsAtRun)
@@ -2412,10 +2416,10 @@ partial class runtime_package
     // frame's IL offset can fall short of its call (see goCallOffset), and is moved to it.
     // asCallers positions each frame as runtime.Callers does for the same stack: every frame but one that faulted is at the
     // call it made, which the frame above it names; above is the frame above the first of them.
-    private static List<(string name, string file, int line, bool inlined)> collectGoFrames(IEnumerable<StackFrame> frames, PanicException? site, bool atCalls = false, bool asCallers = false, StackFrame? above = null)
+    private static List<(string name, string file, int line, bool inlined, int offset)> collectGoFrames(IEnumerable<StackFrame> frames, PanicException? site, bool atCalls = false, bool asCallers = false, StackFrame? above = null)
     {
         System.Reflection.MethodBase? callee = above?.GetMethod();
-        List<(string name, string file, int line, bool inlined)> printed = [];
+        List<(string name, string file, int line, bool inlined, int offset)> printed = [];
         bool calledGo = false;
         bool first = true;
 
@@ -2433,7 +2437,7 @@ partial class runtime_package
                 foreach ((System.Reflection.MethodBase inlinedMethod, int ilOffset) in inlined)
                 {
                     (string inlinedFile, int inlinedLine) = goILPosition(inlinedMethod, ilOffset);
-                    printed.Add((goFrameName(inlinedMethod, ilOffset, out _), inlinedFile, inlinedLine, true));
+                    printed.Add((goFrameName(inlinedMethod, ilOffset, out _), inlinedFile, inlinedLine, true, 0));
                 }
 
                 calledGo = true;
@@ -2462,7 +2466,7 @@ partial class runtime_package
             else
             {
                 if (stackRootOf(method) is GoStackRootAttribute root)
-                    printed.Add((root.Function, rootFrameFile(root.File), root.Line, false));
+                    printed.Add((root.Function, rootFrameFile(root.File), root.Line, false, frame.GetNativeOffset()));
 
                 continue;
             }
@@ -2479,7 +2483,7 @@ partial class runtime_package
                 : atCalls
                     ? goILPosition(method, goCallOffset(method, frame.GetILOffset()))
                     : goFramePosition(method, frame);
-            printed.Add((frameName, file, line, false));
+            printed.Add((frameName, file, line, false, frame.GetNativeOffset()));
         }
 
         return printed;
@@ -2489,7 +2493,7 @@ partial class runtime_package
         callerFrameRecord(pc) is { } record ? (record.File, (int)record.Line) : (string.Empty, 0);
 
     // appendGoFrames' second half: prints the lines, with Go's elision.
-    private static void printGoFrames(StringBuilder trace, List<(string name, string file, int line, bool inlined)> printed)
+    private static void printGoFrames(StringBuilder trace, List<(string name, string file, int line, bool inlined, int offset)> printed)
     {
         // Go's elision (traceback1): a stack deeper than tracebackInnerFrames + tracebackOuterFrames
         // prints its innermost and outermost frames and one line counting the ones between.
@@ -2506,12 +2510,25 @@ partial class runtime_package
             }
 
             // Go prints an inlined frame's call as `(...)`: its arguments are not on the stack.
-            (string name, string file, int line, bool inlined) = printed[i];
+            (string name, string file, int line, bool inlined, int offset) = printed[i];
             trace.Append(name).Append(inlined ? "(...)\n" : "()\n");
 
             if (!string.IsNullOrEmpty(file))
-                trace.Append('\t').Append(file).Append(':').Append(line).Append('\n');
+                appendPosition(trace, file, line, offset);
         }
+    }
+
+    // A position's line, `\t<file>:<line> +0x<offset>`. The offset is the call's in its function's machine code, as Go's
+    // is, and so another number than Go's; readers of a traceback take the line apart at ` +0x`. Go prints none for an
+    // inlined frame, and neither does this for a frame whose offset is not known.
+    private static void appendPosition(StringBuilder trace, string file, int line, int offset)
+    {
+        trace.Append('\t').Append(file).Append(':').Append(line);
+
+        if (offset > 0)
+            trace.Append(" +0x").Append(offset.ToString("x"));
+
+        trace.Append('\n');
     }
 
     // `go.sync_test_package.onceFuncPanic` -> `sync_test.onceFuncPanic`;
@@ -3498,9 +3515,8 @@ partial class runtime_package
     private static (string file, int line) goILPosition(System.Reflection.MethodBase method, int ilOffset)
     {
         (string? csFile, int csLine) = ilOffset >= 0 ? methodSourcePosition(method, ilOffset) : (null, 0);
-        (string file, int line) = goSourcePosition(method, csFile, csLine);
 
-        return (file, line + goCallLineDelta(method, csFile, csLine, ilOffset));
+        return goSourcePosition(method, csFile, csLine, goCallLineDelta(method, csFile, csLine, ilOffset));
     }
 
     // THE CALL'S OWN LINE inside a multi-line statement. Go answers a caller's line with the line of the
@@ -3573,8 +3589,9 @@ partial class runtime_package
             : target.Name.TrimStart('Δ');
 
     // The mapping itself, from a C# position however it was read: a live frame's file info, or a PDB
-    // sequence point read at print time (goCreatorPosition).
-    private static (string file, int line) goSourcePosition(System.Reflection.MethodBase method, string? csFile, int csLine)
+    // sequence point read at print time (goCreatorPosition). callDelta is the place of the frame's call in its statement
+    // (goCallLineDelta).
+    private static (string file, int line) goSourcePosition(System.Reflection.MethodBase method, string? csFile, int csLine, int callDelta = 0)
     {
         string csPath = goSourcePath(csFile);
 
@@ -3593,7 +3610,7 @@ partial class runtime_package
         if (goLine <= 0)
             return (csPath, csLine);
 
-        return (record.ResolveGoFile(csPath), goLine);
+        return record.ReportedPosition(csPath, goLine + callDelta);
     }
 
     // A file no Go source stands behind: go2cs-gen's output, and the converter's package_init.cs and package_info.cs.
@@ -3643,7 +3660,7 @@ partial class runtime_package
             foreach (object attribute in assembly.GetCustomAttributes(typeof(GoPositionMapAttribute), false))
             {
                 if (attribute is GoPositionMapAttribute map && map.CsFile.Length > 0)
-                    records[map.CsFile] = new GoPositionMapRecord(map.GoFile, map.Table, map.FuncLits, map.MethodValues, map.Calls, map.Thunks, map.Closures);
+                    records[map.CsFile] = new GoPositionMapRecord(map.GoFile, map.Table, map.FuncLits, map.MethodValues, map.Calls, map.Thunks, map.Closures, map.LineComments);
             }
         }
         catch (Exception)
@@ -3792,7 +3809,7 @@ partial class runtime_package
 
     // One converted file's recorded position map.
     private sealed class GoPositionMapRecord(string goFile, string table, string funcLits = "", string methodValues = "", string calls = "", string thunks = "",
-        string closures = "")
+        string closures = "", string lineComments = "")
     {
         private Dictionary<int, string[]>? m_methodValues;
 
@@ -3987,6 +4004,54 @@ partial class runtime_package
         public string ResolveGoFile(string csPath)
         {
             return m_resolvedGoFile ??= remapModuleSource(resolveRecordedGoFile(goFile, csPath, defaultGOROOT.ToString()), GoModuleSourceRemap);
+        }
+
+        // One stretch of the Go file between two line comments (GoPositionMapAttribute.LineComments).
+        private readonly record struct LineCommentSpan(int RecordLine, int File, int GoLine);
+
+        private (LineCommentSpan[] Spans, string[] Files)? m_lineComments;
+
+        // ReportedPosition answers the file and the line Go reports for a line of this record. They are the record's file and
+        // that line itself, except in a file whose line comments name a file or go back.
+        public (string file, int line) ReportedPosition(string csPath, int recordLine)
+        {
+            if (lineComments.Length == 0)
+                return (ResolveGoFile(csPath), recordLine);
+
+            (LineCommentSpan[] spans, string[] files) = m_lineComments ??= decodeLineComments();
+            int index = Array.FindLastIndex(spans, span => span.RecordLine <= recordLine);
+
+            // Without its list the record's line is no line of any file.
+            if (index < 0)
+                return (ResolveGoFile(csPath), 0);
+
+            LineCommentSpan found = spans[index];
+            string file = found.File == 0 ? ResolveGoFile(csPath) : files[found.File].Length == 0 ? "??" : files[found.File];
+
+            return (file, found.GoLine + recordLine - found.RecordLine);
+        }
+
+        // The spans, empty when an entry is malformed, and the files by their number (0 is unused).
+        private (LineCommentSpan[], string[]) decodeLineComments()
+        {
+            string[] lines = lineComments.Split('\n');
+            List<LineCommentSpan> spans = [];
+
+            foreach (string entry in lines[0].Split(','))
+            {
+                int equals = entry.IndexOf('='), colon = entry.IndexOf(':');
+
+                if (equals <= 0 || colon <= equals || !int.TryParse(entry.AsSpan(0, equals), out int recordLine) ||
+                    !int.TryParse(entry.AsSpan(equals + 1, colon - equals - 1), out int file) || file < 0 || file >= lines.Length ||
+                    !int.TryParse(entry.AsSpan(colon + 1), out int goLine))
+                {
+                    return ([], lines);
+                }
+
+                spans.Add(new LineCommentSpan(recordLine, file, goLine));
+            }
+
+            return (spans.ToArray(), lines);
         }
 
         // GoLineFor answers the Go line the given emitted C# line was converted for — a PREDECESSOR
@@ -4545,15 +4610,17 @@ partial class runtime_package
                     // A parked twin (item 7d): the stamp's line in MoveNext's own file, mapped to Go as any line is. The
                     // call's own line inside a multi-line statement (goCallLineDelta) needs IL, so it is the statement's.
                     (string? csFile, _) = methodSourcePosition(Method);
-                    (File, Line) = goSourcePosition(Method, csFile, StampedCsLine);
+                    int callDelta = 0;
 
                     // A call on a later line of its statement: Go's line for it, from the position map's per-call table.
                     if (StampedCall != 0 && StampedCallee is { } callee && goSourcePath(csFile) is { Length: > 0 } csPath &&
                         goPositionMapRecord(Method, csPath) is { } record && record.HasCallsAt(StampedCsLine) &&
                         record.CallLineDelta(StampedCsLine, callee, StampedCall >> 16, StampedCall & 0xFFFF) is { } delta)
                     {
-                        Line += delta;
+                        callDelta = delta;
                     }
+
+                    (File, Line) = goSourcePosition(Method, csFile, StampedCsLine, callDelta);
                 }
                 else
                 {
@@ -6809,6 +6876,9 @@ partial class runtime_package
                 {
                     startLine = record.FunctionStartFor(csLine);
                 }
+
+                if (startLine > 0)
+                    startLine = record.ReportedPosition(goSourcePath(csFile), startLine).line;
             }
         }
 
@@ -6914,7 +6984,7 @@ partial class runtime_package
 
         int goLine = record.GoLineFor(csLine);
 
-        return goLine <= 0 ? (csPath, csLine) : (record.ResolveGoFile(csPath), goLine);
+        return goLine <= 0 ? (csPath, csLine) : record.ReportedPosition(csPath, goLine);
     }
 
     // ------- FuncForPC / Func.Name / Func.Entry / Func.FileLine: a *Func recovered from a token -------

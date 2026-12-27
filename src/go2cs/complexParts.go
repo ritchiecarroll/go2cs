@@ -29,6 +29,10 @@ func (v *Visitor) constantComplexPart(name string, callExpr *ast.CallExpr) (stri
 
 	arg := callExpr.Args[0]
 
+	if folded := v.foldedConstPart(callExpr, isFloat32Type(v.info.TypeOf(callExpr))); folded != "" {
+		return folded, true
+	}
+
 	if !v.containsUntypedNamedConstRef(arg) && v.rendersAsComplex(arg) {
 		return "", false
 	}

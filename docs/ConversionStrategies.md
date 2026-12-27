@@ -4756,11 +4756,11 @@ as the `0` it means.
 
 **A three-index slice calls `.slice(low, high, max)`.** A C# range has no capacity bound, so
 `h := base[1:3:4]` becomes `var h = @base.slice(1, 3, 4);`. Go requires the high and max bounds, and an
-omitted low bound is written as the `0` it means, so `arr[:n:n]` starts at 0. `.slice` takes Go's `int`
-(`nint`), so an `int` bound passes as is. Here `n` is a `uintptr`, so it is cast to `nint`:
-`arr.slice(0, (nint)(n), (nint)(n))`.
+omitted low bound is written as the `0` it means, so `arr[:n:n]` starts at 0:
+`arr.slice(0, n, n)`. An `int`, `uint`, `uint64` or `uintptr` bound passes as is. `.slice` checks it at its full
+value and names it as Go does when it is out of range.
 <!-- source: src/tests/Behavioral/SliceAliasing/main.go:51 and src/tests/Behavioral/SliceAliasing/main.cs.target:40; src/tests/Behavioral/Slice3IndexWideBound/main.go:19 and src/tests/Behavioral/Slice3IndexWideBound/main.cs.target:13 -->
-<!-- A three-index bound is cast only when it is wide or unsigned (uint, uint32, uint64, uintptr, int64): src/go2cs/convSliceExpr.go:588 `func (v *Visitor) castWideIntegerToNint(expr ast.Expr) string {`. `arr[:n:n]` over a `uintptr` n: Slice3IndexWideBound/main.cs.target:12 `var a = arr.slice(0, (nint)(n), (nint)(n));`; a `nint` bound passes uncast, main.cs.target:20 `var e = arr.slice(0, k, k);`, and so does `len(anys)`, src/tests/Behavioral/AppendUntypedConst/main.cs.target:32 `anys = append(anys.slice(0, len(anys), len(anys)), (any)(data));`. The method: src/core/golib/slice.cs:2229 `public static slice<T> slice<T>(this in slice<T> slice, nint low, nint high, nint max)`. -->
+<!-- A bound is cast to nint only when it is a uint32 or an int64: src/go2cs/convSliceExpr.go `func (v *Visitor) sliceBoundOperand(expr ast.Expr) string {`. `arr[:n:n]` over a `uintptr` n: Slice3IndexWideBound/main.cs.target `var a = arr.slice(0, n, n);`, over golib's SliceBound (src/core/golib/SliceBound.cs); a `nint` bound passes uncast, main.cs.target:20 `var e = arr.slice(0, k, k);`, and so does `len(anys)`, src/tests/Behavioral/AppendUntypedConst/main.cs.target:32 `anys = append(anys.slice(0, len(anys), len(anys)), (any)(data));`. The method: src/core/golib/slice.cs:2229 `public static slice<T> slice<T>(this in slice<T> slice, nint low, nint high, nint max)`. -->
 
 **A nil slice is the default value.** `var zero []byte` becomes `slice<byte> zero = default;`, and
 `zero == nil` stays `zero == nil`, which binds `slice<T>`'s `operator ==(slice<T>, NilType)`. `default` is

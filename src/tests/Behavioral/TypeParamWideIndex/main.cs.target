@@ -40,7 +40,7 @@ internal static void store<S, E>(S s, E e, int64 a, nuint b, uint32 c, uintptr d
 internal static void windows<S, E>(S s, int64 a, nuint b, uint32 c, uintptr d, i64 f, uptr g, uint64 h, word k)
     where S : /* ~[]E */ ISlice<E>, ISupportMake<S>, ISliceWrap<S, E>, new()
 {
-    fmt.Println(builtin.subslice<S, E>(s, (nint)(a)), builtin.subslice<S, E>(s, 0, (nint)(b)), builtin.subslice<S, E>(s, 1, (nint)(c)), builtin.subslice<S, E>(s, (nint)(d)), builtin.subslice<S, E>(s, 0, (nint)(f)), builtin.subslice<S, E>(s, (nint)(g)), builtin.subslice3<S, E>(s, 0, (nint)(h), 3), builtin.subslice3<S, E>(s, 0, (nint)(b), (nint)(h)), builtin.subslice<S, E>(s, (nint)(k)), builtin.subslice<S, E>(s, (nint)(a), (nint)(h)));
+    fmt.Println(builtin.subslice<S, E>(s, (nint)(a)), builtin.subslice<S, E>(s, 0, b), builtin.subslice<S, E>(s, 1, (nint)(c)), builtin.subslice<S, E>(s, d), builtin.subslice<S, E>(s, 0, (nint)(f)), builtin.subslice<S, E>(s, (uint64)(g)), builtin.subslice3<S, E>(s, 0, h, 3), builtin.subslice3<S, E>(s, 0, b, h), builtin.subslice<S, E>(s, (uint64)(k)), builtin.subslice<S, E>(s, (nint)(a), h));
 }
 
 internal static void update<S, E>(S s, uint64 i, int64 j)
@@ -63,7 +63,7 @@ internal static (E, S) byKind<S, E, I>(S s, I i)
     where S : /* ~[]E */ ISlice<E>, ISupportMake<S>, ISliceWrap<S, E>, new()
     where I : /* ~int64 | ~uint8 | ~uint64 */ IAdditionOperators<I, I, I>, ISubtractionOperators<I, I, I>, IMultiplyOperators<I, I, I>, IDivisionOperators<I, I, I>, IIncrementOperators<I>, IDecrementOperators<I>, IUnaryNegationOperators<I, I>, IModulusOperators<I, I, I>, IBitwiseOperators<I, I, I>, IShiftOperators<I, int, I>, IEqualityOperators<I, I, bool>, IComparisonOperators<I, I, bool>, new()
 {
-    return (s[(nint)(builtin.ConvertToUInt64<I>(i))].ΔCopy(), builtin.subslice<S, E>(s, (nint)(builtin.ConvertToUInt64<I>(i))));
+    return (s[(nint)(builtin.ConvertToUInt64<I>(i))].ΔCopy(), builtin.subslice<S, E>(s, global::go.golib.SliceBound.Of(i)));
 }
 
 internal static (E, E) @fixed<A, E>(A a, uint64 i, int64 j)
@@ -87,19 +87,19 @@ internal static nint behind<A>(ref A a, uint64 i, int64 j)
 internal static void either<T>(T s, int64 a, nuint b, uint32 c, uintptr d, uint64 e, i64 f, uptr g)
     where T : /* ~string | ~[]byte */ IByteSeq<T, byte>, new()
 {
-    fmt.Println(s[(nint)(a)], s[b], s[c], s[d], s[e], s[(nint)(f)], s[g], len(s.slice((nint)(a))), len(s.slice(0, (nint)(b))), len(s.slice((nint)(c), (nint)(d))), len(s.slice((nint)(e))), len(s.slice((nint)(f), (nint)(g))));
+    fmt.Println(s[(nint)(a)], s[b], s[c], s[d], s[e], s[(nint)(f)], s[g], len(s.slice((nint)(a))), len(s.slice(0, b)), len(s.slice((nint)(c), d)), len(s.slice(e)), len(s.slice((nint)(f), (uint64)(g))));
 }
 
 internal static (byte, byte, T) letters<T>(T s, uint64 i, int64 j)
     where T : /* ~string */ IByteSeq<T, byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 {
-    return (s[i], s[(nint)(j)], s.slice((nint)(i)));
+    return (s[i], s[(nint)(j)], s.slice(i));
 }
 
 internal static (byte, byte, T) octets<T>(T s, uint64 i, int64 j)
     where T : /* ~[]byte */ ISlice<byte>, ISupportMake<T>, ISliceWrap<T, byte>, new()
 {
-    return (s[i], s[(nint)(j)], builtin.subslice<T, byte>(s, (nint)(j), (nint)(i)));
+    return (s[i], s[(nint)(j)], builtin.subslice<T, byte>(s, (nint)(j), i));
 }
 
 internal static (E, E) nested<S, E>(slice<S> s, uint64 i, uint64 j, int64 k)

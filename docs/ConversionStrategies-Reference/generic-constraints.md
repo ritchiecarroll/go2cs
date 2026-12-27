@@ -2317,7 +2317,8 @@ Guarded by: `ArrayPointerInt64Index` (output compared with Go).
 
 A value whose type is a type parameter over slices, arrays or strings (`S ~[]E`, `A ~[3]E`, `T ~string | ~[]byte`) takes
 them too. golib's `IArray<T>` and `IByteSeq<T>`, which the constraint names, have the `nint` indexer and the `ulong` one,
-which checks the index at its full value. A slice bound of a wide type takes the `(nint)` it takes over a plain slice:
+which checks the index at its full value. A bound is written as over a plain slice: a signed one of a wide type takes the
+`(nint)`, and a `uint`, `uint64` or `uintptr` stands as it is:
 
 <!-- source: src/tests/Behavioral/TypeParamWideIndex/main.go:72 -->
 ```go
@@ -2326,7 +2327,7 @@ which checks the index at its full value. A slice bound of a wide type takes the
 
 <!-- source: src/tests/Behavioral/TypeParamWideIndex/main.cs.target:96 -->
 ```csharp
-    return (s[i], s[(nint)(j)], s.slice((nint)(i)));
+    return (s[i], s[(nint)(j)], s.slice(i));
 ```
 
 Guarded by: `TypeParamWideIndex` (output compared with Go) and `GolibTests.UnsignedIndexOverTypeParameterTests`.

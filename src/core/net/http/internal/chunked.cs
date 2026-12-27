@@ -139,7 +139,7 @@ internal static (nint n, error err) Read⁔(/*this*/ ref chunkedReader cr, slice
         }
         var rbuf = b;
         if ((uint64)len(rbuf) > cr.n) {
-            rbuf = rbuf.slice(0, (nint)(cr.n));
+            rbuf = rbuf.slice(0, cr.n);
         }
         nint n0 = default;
         (n0, cr.err) = cr.r.Read(rbuf);

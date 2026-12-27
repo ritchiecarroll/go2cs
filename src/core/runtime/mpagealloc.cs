@@ -530,7 +530,7 @@ internal static void update⁔(/*this*/ ref pageAlloc p, uintptr @base, uintptr 
 
         // Update the summaries for chunks in between, which are
         // either totally allocated or freed.
-        var whole = p.summary[len(p.summary) - 1].slice((nint)(sc + 1), (nint)(ec));
+        var whole = p.summary[len(p.summary) - 1].slice((uint64)(sc + 1), (uint64)(ec));
         if (alloc) {
             clear(whole);
         } else {

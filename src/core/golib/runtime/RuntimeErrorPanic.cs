@@ -526,6 +526,66 @@ namespace go.golib;
         return SliceBounds3(low, high, max, length, BoundsSlice3Alen);
     }
 
+    // An UNSIGNED bound at or above 2^63 (SliceBound.PastInt), the only bound whose text is not a signed number: Go's
+    // goPanicSlice…U, boundsError{x, signed: false, y, code}. Such a bound is out of range over every value, so these are
+    // called only when a check fails, and answer the first one in Go's order as SliceBounds2 and SliceBounds3 do. The
+    // partner y has passed the check before it, so it is never one of them.
+    private static PanicException SliceBoundsErrorU(SliceBound x, int64 y, byte code)
+    {
+        if (!x.PastInt)
+            return SliceBoundsError(x.Value, y, code);
+
+        uint64 bound = unchecked((uint64)x.Value);
+
+        return new PanicException(BoundsErrorValue?.Invoke(x.Value, y, false, code) ?? new runtime_package.boundsError(SliceBoundsOutOfRangeMessage + code switch
+        {
+            BoundsSliceAlen => $"[:{bound}] with length {y}",
+            BoundsSliceAcap => $"[:{bound}] with capacity {y}",
+            BoundsSliceB => $"[{bound}:{y}]",
+            BoundsSlice3Alen => $"[::{bound}] with length {y}",
+            BoundsSlice3Acap => $"[::{bound}] with capacity {y}",
+            BoundsSlice3B => $"[:{bound}:{y}]",
+            _ => $"[{bound}:{y}:]"
+        })) { RuntimeThrowText = "slice bounds out of range", FaultKind = PanicFaultKind.Bounds };
+    }
+
+    private static PanicException SliceBounds2U(SliceBound low, SliceBound high, int64 bound, byte codeA)
+    {
+        return (uint64)high.Value > (uint64)bound ? SliceBoundsErrorU(high, bound, codeA) : SliceBoundsErrorU(low, high.Value, BoundsSliceB);
+    }
+
+    private static PanicException SliceBounds3U(SliceBound low, SliceBound high, SliceBound max, int64 bound, byte codeA)
+    {
+        if ((uint64)max.Value > (uint64)bound)
+            return SliceBoundsErrorU(max, bound, codeA);
+
+        return (uint64)high.Value > (uint64)max.Value ? SliceBoundsErrorU(high, max.Value, BoundsSlice3B) : SliceBoundsErrorU(low, high.Value, BoundsSlice3C);
+    }
+
+    /// <summary>Go's panic for <c>s[low:high]</c> over a slice where a bound is an unsigned value.</summary>
+    public static PanicException SliceBoundsOutOfRangeU(SliceBound low, SliceBound high, int64 capacity)
+    {
+        return SliceBounds2U(low, high, capacity, BoundsSliceAcap);
+    }
+
+    /// <summary>Go's panic for <c>s[low:high:max]</c> over a slice where a bound is an unsigned value.</summary>
+    public static PanicException SliceBoundsOutOfRangeU(SliceBound low, SliceBound high, SliceBound max, int64 capacity)
+    {
+        return SliceBounds3U(low, high, max, capacity, BoundsSlice3Acap);
+    }
+
+    /// <summary>Go's panic for <c>a[low:high]</c> over an array or a string where a bound is an unsigned value.</summary>
+    public static PanicException LengthSliceBoundsOutOfRangeU(SliceBound low, SliceBound high, int64 length)
+    {
+        return SliceBounds2U(low, high, length, BoundsSliceAlen);
+    }
+
+    /// <summary>Go's panic for <c>a[low:high:max]</c> over an array where a bound is an unsigned value.</summary>
+    public static PanicException LengthSliceBoundsOutOfRangeU(SliceBound low, SliceBound high, SliceBound max, int64 length)
+    {
+        return SliceBounds3U(low, high, max, length, BoundsSlice3Alen);
+    }
+
     private const string ArrayConversionLengthMessage = $"{RuntimeErrorMessage}cannot convert slice with length {{0}} to array or pointer to array with length {{1}}";
 
     /// <summary>

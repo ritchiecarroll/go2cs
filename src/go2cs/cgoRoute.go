@@ -100,6 +100,9 @@ var (
 	// member holding the export's thunk address, and _Cgo_ptr to its own member (cgo Phase 5, E2).
 	cgoRouteFuncValues map[string]string
 
+	// cgoRouteLineComments holds the line comments of each tree cmd/cgo rewrote, which cgoDropDirectiveComments took off it.
+	cgoRouteLineComments map[*ast.File][]*ast.Comment
+
 	// cgoRouteExportFuncs holds the Go name of each function an //export calls (cgo Phase 5): ref lowering keeps their
 	// boxed signature, which the thunk calls (X5-cgo-export).
 	cgoRouteExportFuncs map[string]bool
@@ -261,8 +264,9 @@ func cgoDropPlumbingImport(file *ast.File) {
 // cgoDropDirectiveComments removes cmd/cgo's own comments from a tree it rewrote: its generated-file header, which
 // describes the Go file and not the C#, and its //line and /*line*/ directives, which place each rewritten name back at
 // its source position and are not the source's comments. Position lookups already applied them (N3), so the comments
-// carry nothing a converted file should show, and -comments would otherwise write every one.
-func cgoDropDirectiveComments(file *ast.File) {
+// carry nothing a converted file should show, and -comments would otherwise write every one. It answers the comments it
+// removed, for the position map (lineCommentSpans).
+func cgoDropDirectiveComments(file *ast.File) (dropped []*ast.Comment) {
 	emptied := map[*ast.CommentGroup]bool{}
 	var groups []*ast.CommentGroup
 
@@ -272,6 +276,8 @@ func cgoDropDirectiveComments(file *ast.File) {
 		for _, comment := range group.List {
 			if comment.Text != cgoGeneratedHeader && !strings.HasPrefix(comment.Text, "//line ") && !strings.HasPrefix(comment.Text, "/*line ") {
 				kept = append(kept, comment)
+			} else {
+				dropped = append(dropped, comment)
 			}
 		}
 
@@ -287,7 +293,7 @@ func cgoDropDirectiveComments(file *ast.File) {
 	file.Comments = groups
 
 	if len(emptied) == 0 {
-		return
+		return dropped
 	}
 
 	// A doc or line comment that held only directives is no comment at all.
@@ -321,6 +327,8 @@ func cgoDropDirectiveComments(file *ast.File) {
 
 		return true
 	})
+
+	return dropped
 }
 
 // cgoFileHasComment reports whether any comment line of a file is one the predicate admits.
@@ -1432,9 +1440,11 @@ func planCgoRoute(pkg *packages.Package, options Options, load cgoLoad) (*cgoRou
 		side:      side,
 	}
 
+	cgoRouteLineComments = map[*ast.File][]*ast.Comment{}
+
 	for _, source := range sources {
 		if source.output != "" {
-			cgoDropDirectiveComments(source.file)
+			cgoRouteLineComments[source.file] = cgoDropDirectiveComments(source.file)
 			cgoDropPlumbingImport(source.file)
 		}
 	}

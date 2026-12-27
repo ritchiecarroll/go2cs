@@ -48,6 +48,30 @@ public static partial class builtin
         return count;
     }
 
+    /// <summary>The copy into an inline array's window where a bound is an unsigned value.</summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static nint copy<TArray, T>(ref TArray dst, SliceBound low, SliceBound high, slice<T> src) where TArray : struct
+    {
+        RequireInlineArrayBounds<TArray, T>(low, high);
+
+        return copy(ref dst, low.Value, high.Value, src);
+    }
+
+    /// <summary>The copy out of an inline array's window where a bound is an unsigned value.</summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static nint copy<T, TArray>(slice<T> dst, ref TArray src, SliceBound low, SliceBound high) where TArray : struct
+    {
+        RequireInlineArrayBounds<TArray, T>(low, high);
+
+        return copy(dst, ref src, low.Value, high.Value);
+    }
+
+    private static void RequireInlineArrayBounds<TArray, T>(SliceBound low, SliceBound high) where TArray : struct
+    {
+        if (low.PastInt | high.PastInt)
+            throw RuntimeErrorPanic.LengthSliceBoundsOutOfRangeU(low, high, InlineArrayShape<TArray, T>.Length);
+    }
+
     // The window [low:high] of an inline array's storage, checked as Go checks a slice of an array: 0 <= low <= high <=
     // len, else Go's own bounds panic.
     private static Span<T> InlineArrayWindow<TArray, T>(ref TArray array, nint low, nint high) where TArray : struct

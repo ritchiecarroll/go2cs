@@ -8,6 +8,7 @@
 // ReSharper disable InconsistentNaming
 
 using System;
+using go.golib;
 
 namespace go;
 
@@ -52,4 +53,30 @@ public partial interface IArray<T>
         ISlice<T> view => new slice<T>(view).slice(low, high, max),
         _ => throw new PanicException($"go2cs: IArray<T> slice: unsupported container {GetType()}")
     };
+
+    // The three forms for an unsigned bound: SliceBound keeps the number Go's panic names, over the array's length or
+    // the slice's capacity.
+    slice<T> slice(SliceBound low)
+    {
+        if (low.PastInt)
+            throw RuntimeErrorPanic.LengthSliceBoundsOutOfRangeU(low, Length, Length);
+
+        return slice(low.Value);
+    }
+
+    slice<T> slice(SliceBound low, SliceBound high)
+    {
+        if (low.PastInt | high.PastInt)
+            throw this is ISlice s ? RuntimeErrorPanic.SliceBoundsOutOfRangeU(low, high, s.Capacity) : RuntimeErrorPanic.LengthSliceBoundsOutOfRangeU(low, high, Length);
+
+        return slice(low.Value, high.Value);
+    }
+
+    slice<T> slice(SliceBound low, SliceBound high, SliceBound max)
+    {
+        if (low.PastInt | high.PastInt | max.PastInt)
+            throw this is ISlice s ? RuntimeErrorPanic.SliceBoundsOutOfRangeU(low, high, max, s.Capacity) : RuntimeErrorPanic.LengthSliceBoundsOutOfRangeU(low, high, max, Length);
+
+        return slice(low.Value, high.Value, max.Value);
+    }
 }

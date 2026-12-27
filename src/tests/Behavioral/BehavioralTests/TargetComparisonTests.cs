@@ -682,6 +682,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckConstantOperandKinds() => CheckTarget("ConstantOperandKinds");
 
     [TestMethod]
+    public void CheckConstantsPastFloat64() => CheckTarget("ConstantsPastFloat64");
+
+    [TestMethod]
     public void CheckConstComplementFloatContext() => CheckTarget("ConstComplementFloatContext");
 
     [TestMethod]
@@ -2293,6 +2296,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckLiftedLocalTypes() => CheckTarget("LiftedLocalTypes");
 
     [TestMethod]
+    public void CheckLineComments() => CheckTarget("LineComments");
+
+    [TestMethod]
     public void CheckLineMarkerDeferEndTC0() => CheckTarget("LineMarkerDeferEndTC0");
 
     [TestMethod]
@@ -3068,6 +3074,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckNestedSelectRecvTarget() => CheckTarget("NestedSelectRecvTarget");
+
+    [TestMethod]
+    public void CheckNestedSliceLiterals() => CheckTarget("NestedSliceLiterals");
 
     [TestMethod]
     public void CheckNestedStructLiftConversion() => CheckTarget("NestedStructLiftConversion");
@@ -4507,6 +4516,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckStackAppendBackingStore() => CheckTarget("StackAppendBackingStore");
 
     [TestMethod]
+    public void CheckStackPositionOffsets() => CheckTarget("StackPositionOffsets");
+
+    [TestMethod]
     public void CheckStatLayoutTruth() => CheckTarget("StatLayoutTruth");
 
     [TestMethod]
@@ -4769,6 +4781,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckTypeInference() => CheckTarget("TypeInference");
+
+    [TestMethod]
+    public void CheckTypeNamedAsWrapperMember() => CheckTarget("TypeNamedAsWrapperMember");
 
     [TestMethod]
     public void CheckTypeNamedSystem() => CheckTarget("TypeNamedSystem");
@@ -5108,6 +5123,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckUnsignedNamedNumeric() => CheckTarget("UnsignedNamedNumeric");
+
+    [TestMethod]
+    public void CheckUnsignedSliceBounds() => CheckTarget("UnsignedSliceBounds");
 
     [TestMethod]
     public void CheckUntypedConstAppendAny() => CheckTarget("UntypedConstAppendAny");

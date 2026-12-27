@@ -93,9 +93,9 @@ internal static void XORKeyStreamAt⁔(/*this*/ ж<CTR> Ꮡc, slice<byte> dst, s
         // We have a partial block at the beginning.
         ref var @in = ref heap(new array<byte>(16), out var Ꮡin);
         ref var @out = ref heap(new array<byte>(16), out var Ꮡout);
-        copy(@in.slice((nint)(blockOffset)), src);
+        copy(@in.slice(blockOffset), src);
         ctrBlocks1(ref builtin.nonnil(ref c).b, Ꮡout, Ꮡin, ivlo, ivhi);
-        nint n = copy(dst, @out.slice((nint)(blockOffset)));
+        nint n = copy(dst, @out.slice(blockOffset));
         src = src.slice(n);
         dst = dst.slice(n);
         (ivlo, ivhi) = add128(ivlo, ivhi, 1);

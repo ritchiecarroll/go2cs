@@ -296,7 +296,7 @@ func (v *Visitor) arrayPointerElementRefDoor(indexExpr *ast.IndexExpr) (string, 
 	if !packageElementLocations[indexExpr] {
 		if view, ok := v.arrayPointerViewOfBase(indexExpr.X); ok && view.length == 2 && types.Unalias(view.elemGo) == types.Typ[types.Uintptr] {
 			if operand, ok := v.arrayPointerViewOperand(view); ok {
-				return fmt.Sprintf("@unsafe.Pointer.ElementValue(%s, %s, 2)", operand, v.castWideIntegerToNint(indexExpr.Index)), true
+				return fmt.Sprintf("@unsafe.Pointer.ElementValue(%s, %s, 2)", operand, v.fullValueIndexOperand(indexExpr.Index)), true
 			}
 		}
 	}
@@ -328,7 +328,7 @@ func (v *Visitor) arrayPointerIndexDoor(indexExpr *ast.IndexExpr, door string) (
 		return "", false
 	}
 
-	return fmt.Sprintf("@unsafe.Pointer.%s<%s>(%s, %s, %d)", door, view.elem, operand, v.castWideIntegerToNint(indexExpr.Index), view.length), true
+	return fmt.Sprintf("@unsafe.Pointer.%s<%s>(%s, %s, %d)", door, view.elem, operand, v.fullValueIndexOperand(indexExpr.Index), view.length), true
 }
 
 // arrayPointerLoadOf reads star as `*(*A)(p)` used for its value.
