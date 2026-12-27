@@ -118,8 +118,7 @@ internal static (ж<ж<node>> pos, ж<node> parent) locate⁔(/*this*/ ж<tree> 
     ж<node> parent = default;
     ref var t = ref Ꮡt.DerefOrNull();
 
-    pos = Ꮡt.Ꮡroot;
-    var x = t.root;
+    (pos, var x) = (Ꮡt.Ꮡroot, t.root);
     while (x != nil) {
         nint sign = compareKey(k, x.key);
         if (sign < 0) {

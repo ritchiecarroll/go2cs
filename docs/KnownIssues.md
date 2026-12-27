@@ -2190,15 +2190,12 @@ Go holds the old one. A `return m["k"], f()` of a function literal does the same
 **Symptom.** An assignment panics part way, and the program recovers and then reads one of its targets, or returns one as
 a named result. It can find another value there than in Go, and nothing reports it. An assignment that does not panic is
 right, but for the one that has a whole value and then a part of it as its targets, `s, s.A = t, 9`
-([its own entry](#an-assignment-of-a-whole-array-and-one-of-its-elements)). There are three forms, with `x` a slice of three elements:
+([its own entry](#an-assignment-of-a-whole-array-and-one-of-its-elements)). There are two forms, with `x` a slice of three elements:
 
 - **A target panics.** In `x[1], x[3] = 4, 5` Go stores `x[1]` and then panics, so `x[1]` is 4. In the converted program
-  `x[1]` keeps its old value. `v, x[3] = f()`, where `f` returns two results, loses the store to `v` in the same way, and so
-  does a store through a nil pointer, `total, p.x = 9, 1`. A store to a nil map is right.
-- **A later value panics.** In `n, v := 2, x[9]`, where `n` already exists, Go panics before it stores anything, so `n` keeps
-  its old value. In the converted program `n` is 2. It is the same where the later value is a division by zero, a failed
-  type assertion `i.(string)` or a read through a nil pointer, and for `n, _ = 2, x[9]`. A target can also be a slice
-  element, a field or a map element: after `m[0], _ = 1, *p` with `p` nil, `m` has an entry that Go does not add.
+  `x[1]` keeps its old value, and so does `total` in `total, p.x = 9, 1` with `p` nil. A store to a nil map is right. In
+  `v, x[3] = f()`, where `f` returns two results, the converted program can panic before it calls `f`: then `v` keeps its old
+  value, and what `f` does is missing.
 - **One target that panics.** In `x[k] = bump()` with `k` past the end, `p.x = bump()` through a nil pointer and
   `*p = bump()` through a nil `*int`, Go calls `bump` first and then panics on the target. The converted program can panic
   before the call, and then what `bump` does is missing. Where the right side panics as well, `x[k] = 7 / zero`, the
@@ -2206,11 +2203,13 @@ right, but for the one that has a whole value and then a part of it as its targe
 
 **Cause.** Go evaluates the right side first, and then stores the targets from left to right. go2cs writes the first form
 as one C# assignment, which finds the location of every target before it stores any of them. That form stays because a swap,
-`a[i], a[j] = a[j], a[i]`, reads as it does in Go. It can write the second form as one statement per target, so `n` is
-stored before `x[9]` is read. In the third, C# finds the target before it evaluates the right side.
+`a[i], a[j] = a[j], a[i]`, reads as it does in Go. In the second, C# finds the target before it evaluates the right side.
 
 **Workaround.** Use separate statements in the Go: `x[1] = 4` and then `x[3] = 5`; `a, b := f()`, then `v = a` and
-`x[3] = b`; `v := x[9]` and then `n = 2`; `r := bump()` and then `x[k] = r`.
+`x[3] = b`; `r := bump()` and then `x[k] = r`.
+
+go2cs 1.26.12.2 or earlier also differs where
+[a later value panics](#a-later-value-that-panics-leaves-an-earlier-target-stored), `n, v := 2, x[9]`.
 <!-- 2026-12-22, P1, from P3's verdict on claude/p1-order-and-address (its note 1, COORD 20261222T215026Z): the second
      form's list. Run beside go run at that seat's tip, linux: a named result reads 7 for Go's 1 with an index, 10/zero,
      i.(string), *p and p.v; a captured x, _ = 7, s[k] the same; a package variable with i.(string) and _ reads 9 for 1.
@@ -8422,3 +8421,31 @@ new one. It then compared the element with itself, and a func that is not nil is
      TestUnstableRestore and TestUnstableNextSnapshot/1 compare a raftpb.Snapshot with its proto.Clone through
      require.Equal. Run on linux with packages 1.26.11.1 and 1.26.12.1-ci.51687992725: false in both, and proto.Equal
      true. Guard: behavioral row DeepEqual, the lines over infoAt and nans, red at 1e78772c53. -->
+
+## <a id="a-later-value-that-panics-leaves-an-earlier-target-stored"></a>With go2cs 1.26.12.2 or earlier, an assignment whose later value panics leaves an earlier target stored {#a-later-value-that-panics-leaves-an-earlier-target-stored}
+
+**Symptom.** In `n, v := 2, x[9]`, where `n` already exists and `x` has three elements, Go panics before it stores
+anything, so `n` keeps its old value. In the converted program `n` was 2, and a deferred function, or the caller of a
+function with the result `n`, saw that. Nothing reported it. It was the same where the later value is a division by zero,
+a failed type assertion `i.(string)` or a read through a nil pointer, and for `n, _ = 2, x[9]`. A target could also be a
+slice element, a field or a map element: after `m[0], _ = 1, *p` with `p` nil, `m` had an entry that Go does not add. And
+in `m[0], _ = 1, f()` the function `f` found the new `m[0]`, where in Go it finds the old one. An assignment in which
+every target takes a value, `n, v = 2, x[9]`, was right.
+
+**Cause.** go2cs wrote these as one statement per target, so `n` was stored before `x[9]` was read.
+
+**Fixed in the release after 1.26.12.2**: where the order can be seen, the statement is one C# assignment. On an older
+release use two statements, `v := x[9]` and then `n = 2`.
+<!-- 2026-12-26 (P5, claude/p5-i33-later-value-panics). Until that branch this was the second form of
+     #a-multiple-assignment-that-panics-can-leave-other-values-than-in-go, whose first and third forms stay; the measurements
+     of 2026-12-22 and 12-23 in that entry's comment are of this form too. A program of 203 lines beside go run at 1.26.12 on
+     linux/amd64: 45 lines differ with the converter of 41428c7ddc and 47 with 1.26.11.1, 0 with the cure. Guard: behavioral row LaterValuePanics. -->
+
+## <a id="a-blank-target-in-the-header-of-a-for"></a>With go2cs 1.26.12.2 or earlier, a blank target in the header of a `for` does not compile {#a-blank-target-in-the-header-of-a-for}
+
+`for n, _ = 2, k; n < 4; n++ {` with `=` was written as `for (n = 2;_ = k; n < 4; n++)`, which has one semicolon too
+many, and the C# compiler reported CS1003. The last clause, `n, _ = n+1, k`, did the same. `:=` compiled.
+
+**Fixed in the release after 1.26.12.2.** On an older release leave the blank target out.
+<!-- 2026-12-26 (P5, claude/p5-i33-later-value-panics). Found with the program of the entry above; the same with 1.26.11.1.
+     Guard: behavioral row LaterValuePanics, the function clauses. -->

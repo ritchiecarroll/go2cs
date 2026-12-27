@@ -2858,9 +2858,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 					result.WriteRune(')')
 				}
 
-				if format.includeSemiColon || i < lhsLen-1 {
-					result.WriteRune(';')
-				}
+				result.WriteString(v.assignSeparator(format, i == lhsLen-1))
 			} else {
 				if v.isReassignment(ident) {
 					target := signedAssignTarget
@@ -2930,9 +2928,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 						result.WriteRune(')')
 					}
 
-					if format.includeSemiColon || i < lhsLen-1 {
-						result.WriteRune(';')
-					}
+					result.WriteString(v.assignSeparator(format, i == lhsLen-1))
 
 					result.WriteString(reAlias)
 				} else {
@@ -3120,9 +3116,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 						result.WriteString(value)
 					}
 
-					if format.includeSemiColon || i < lhsLen-1 {
-						result.WriteRune(';')
-					}
+					result.WriteString(v.assignSeparator(format, i == lhsLen-1))
 				}
 			}
 		}

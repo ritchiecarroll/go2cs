@@ -2126,6 +2126,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckLaterDeclaredUnnamedStruct() => CheckTarget("LaterDeclaredUnnamedStruct");
 
     [TestMethod]
+    public void CheckLaterValuePanics() => CheckTarget("LaterValuePanics");
+
+    [TestMethod]
     public void CheckLazyPackageVars() => CheckTarget("LazyPackageVars");
 
     [TestMethod]
