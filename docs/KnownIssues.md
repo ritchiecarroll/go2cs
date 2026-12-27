@@ -3014,8 +3014,8 @@ as one taking the interface as a parameter that Go does not inline, prints the w
 <!-- P4, 2026-12-16, class N of the client-go unit-test scout (COORD 161940Z ruling 3, option c; revised COORD
      204548Z after the reviewer measured that a //go:noinline callee taking the interface prints panicwrap in Go 3 of 3,
      so the nil-pointer text needs the call devirtualized inside one function). All three routes follow the rule:
-     route 1, go2cs-gen ImplementGenerator's pointer adapter (ImplementGenerator.cs:1197 (`ValueMethodRecvCall`), and
-     :1309 (`ValueMethodRecvCall`) for a struct of another package, fold 2 after the reviewer's MUST-FIX 235126Z);
+     route 1, go2cs-gen ImplementGenerator's pointer adapter (ImplementGenerator.cs:1200 (`ValueMethodRecvCall`), and
+     :1312 (`ValueMethodRecvCall`) for a struct of another package, fold 2 after the reviewer's MUST-FIX 235126Z);
      route 2, InterfaceShellEmitter's typed shell; route 3, golib GoShellBinding.Invoke (the Native AOT tier); and
      golib error<T>. Measured with go1.26.12, 3 runs each: NilPointerValueReceiverCall's conversion and call in one
      closure prints the nil-pointer text under Go, so that arm prints only that the panic is a runtime.Error.
@@ -6268,78 +6268,6 @@ Tracked in [#104](https://github.com/ritchiecarroll/go2cs/issues/104).
      struct field of `type HashFunc func([]byte) [32]byte` was not the type of its value (true in 1.26.11.1), since a
      value's descriptor had the length and the field's had none. The unnamed half has the same difference. -->
 
-## <a id="under-native-aot-a-type-assertion-can-panic-for-a-method-a-generic-struct-promotes"></a>Under Native AOT, a type assertion can panic for a method a generic struct promotes from an embedded field {#under-native-aot-a-type-assertion-can-panic-for-a-method-a-generic-struct-promotes}
-
-**Symptom.** In a Native AOT executable (`PublishAot`), take a generic struct that embeds a type with methods:
-
-```go
-type cache[K comparable, V any] struct {
-	sync.Mutex
-	M map[K]V
-}
-```
-
-Asking such a value at run time for one of the promoted methods panics: `any(&c).(sync.Locker)`, a type switch with that
-case, `reflect.Type.Implements`, or `reflect.Value.MethodByName("Lock")`. The panic reads "go2cs: cannot close method Lock
-of main.cache[string,int] over its type arguments: the type has no generated method source (IGoMethodSource) and this
-runtime cannot generate code", and `recover` can catch it. An embedded interface gives the same panic for an interface
-that is not the embedded one but asks for one of its methods. An assertion panics also where Go answers false, when the
-interface asks for a promoted method by name but with another signature. Calling `c.Lock()`, giving `&c` to a
-`sync.Locker` variable, and assertions to interfaces that ask for other methods work.
-
-`fmt` and `encoding/json` make such assertions themselves. `fmt.Println(&c)` and `json.Marshal(&c)` work for the struct
-above, because `sync.Mutex` has none of the methods they ask for. They panic when the embedded type has one, as
-`time.Time` has:
-
-```go
-type timed[T any] struct {
-	time.Time
-	Value T
-}
-```
-
-For a `timed[string]`, `fmt.Println` panics for the method `Format`, `json.Marshal` for `MarshalJSON` and
-`json.Unmarshal` for `UnmarshalJSON`. Under the JIT, and so with the default publish, all of it works.
-
-**Cause.** A .NET method of a generic type must be compiled for each type it is used with. For Native AOT, go2cs writes a
-table of these methods beside each generic struct. The methods that Go promotes from an embedded field are written by
-another step and are missing from that table. A struct that is not generic is not affected.
-
-**Workaround.** Use one of these:
-- Declare the promoted methods on the generic struct yourself, each calling the embedded field's. Declare every one that
-  the code or package asks for: for `timed`, `MarshalJSON` and `UnmarshalJSON` are enough for `encoding/json`, but
-  `fmt` needs `Format` as well as `String`.
-
-  ```go
-  func (t timed[T]) Format(layout string) string      { return t.Time.Format(layout) }
-  func (t timed[T]) String() string                   { return t.Time.String() }
-  func (t timed[T]) MarshalJSON() ([]byte, error)     { return t.Time.MarshalJSON() }
-  func (t *timed[T]) UnmarshalJSON(data []byte) error { return t.Time.UnmarshalJSON(data) }
-  ```
-
-- Pass the embedded field instead of the struct: `fmt.Println(v.Time)`, `json.Marshal(v.Time)`.
-- Convert the value to the interface in the code that knows its type (`var l sync.Locker = &c`) and call the methods
-  through that interface. This does not help with `fmt` or `encoding/json`, which ask the value again.
-- Use a struct without type parameters, or publish without Native AOT.
-
-Tracked in [#159](https://github.com/ritchiecarroll/go2cs/issues/159).
-<!-- 2026-12-23 (i9), found by the Native AOT pass: row GenericInterfaceBelowEmbeds. Measured at this
-     branch with one scratch program, 46 cases, one per process, against go1.26.12: the JIT is right in all; Native AOT
-     win-x64, and the JIT with RuntimeFeature.IsDynamicCodeSupported=false, stop in the same 5, each an assertion,
-     Implements or MethodByName that asks for the promoted method. A 47th, the workaround with sync.Locker, passes on
-     both JIT arms. Before this cure, which is
-     golib's (the refused method stays in the candidate list, open, and only its use refuses), any read of the method set
-     refused: 21 of 29 cases stopped at 3103e696db, fmt.Println and json.Marshal of the cache above among them. The declared
-     method is measured for an interface with one method. The cause: go2cs-gen MethodSource sees the converter's methods, not
-     the promoted ones ImplementGenerator writes. The cure in the generator is planned after 1.26.12.1 (COORD).
-     The time.Time part and the workarounds: one scratch program at 49aa7c3c2f, 32 cases, each struct a type of its own,
-     go1.26.12 and win-x64; the JIT is right in all. Native AOT stops in the 6 cases of the plain struct (Println of the
-     value and of its pointer, Marshal, Unmarshal, an assertion to fmt.Formatter, which Go answers false, and one to
-     fmt.Stringer), in Println and Marshal with only String declared, in Println with only the JSON pair declared, and in
-     json.Marshal(json.Marshaler(v)), json.Unmarshal(data, json.Unmarshaler(&v)) and Println(fmt.Stringer(v)). It is
-     right with all four declared (7 cases), with the JSON pair for encoding/json, with the field passed, with a named
-     field, with a struct that is not generic, and for String called through the converted interface. -->
-
 ## <a id="under-native-aot-an-assertion-to-another-packages-sealed-interface-can-panic-for-a-pointer-to-a-generic-struct"></a>Under Native AOT, an assertion to another package's interface with an unexported method can panic for a pointer to a generic struct {#under-native-aot-an-assertion-to-another-packages-sealed-interface-can-panic-for-a-pointer-to-a-generic-struct}
 
 **Symptom.** Package `lib` has a type `V` with an unexported method and an interface `Sealed` that asks for it. Your
@@ -7237,6 +7165,90 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## <a id="under-native-aot-a-type-assertion-can-panic-for-a-method-a-generic-struct-promotes"></a>With go2cs 1.26.12.1 or earlier, under Native AOT, a type assertion can panic for a method a generic struct promotes from an embedded field {#under-native-aot-a-type-assertion-can-panic-for-a-method-a-generic-struct-promotes}
+
+**Symptom.** In a Native AOT executable (`PublishAot`), take a generic struct that embeds a type with methods:
+
+```go
+type cache[K comparable, V any] struct {
+	sync.Mutex
+	M map[K]V
+}
+```
+
+Asking such a value at run time for one of the promoted methods panics: `any(&c).(sync.Locker)`, a type switch with that
+case, `reflect.Type.Implements`, or `reflect.Value.MethodByName("Lock")`. The panic reads "go2cs: cannot close method Lock
+of main.cache[string,int] over its type arguments: the type has no generated method source (IGoMethodSource) and this
+runtime cannot generate code", and `recover` can catch it. An embedded interface gives the same panic for an interface
+that is not the embedded one but asks for one of its methods. An assertion panics also where Go answers false, when the
+interface asks for a promoted method by name but with another signature. Calling `c.Lock()`, giving `&c` to a
+`sync.Locker` variable, and assertions to interfaces that ask for other methods work.
+
+`fmt` and `encoding/json` make such assertions themselves. `fmt.Println(&c)` and `json.Marshal(&c)` work for the struct
+above, because `sync.Mutex` has none of the methods they ask for. They panic when the embedded type has one, as
+`time.Time` has:
+
+```go
+type timed[T any] struct {
+	time.Time
+	Value T
+}
+```
+
+For a `timed[string]`, `fmt.Println` panics for the method `Format`, `json.Marshal` for `MarshalJSON` and
+`json.Unmarshal` for `UnmarshalJSON`. Under the JIT, and so with the default publish, all of it works.
+
+**Cause.** A .NET method of a generic type must be compiled for each type it is used with. For Native AOT, go2cs writes a
+table of these methods beside each generic struct. The methods that Go promotes from an embedded field are written by
+another step and were missing from that table. A struct that is not generic is not affected.
+
+**Fix.** Fixed in the release after go2cs 1.26.12.1, whose table has the promoted methods too. Convert again and build with
+its packages.
+
+**Workaround on 1.26.12.1.** Use one of these:
+- Declare the promoted methods on the generic struct yourself, each calling the embedded field's. Declare every one that
+  the code or package asks for: for `timed`, `MarshalJSON` and `UnmarshalJSON` are enough for `encoding/json`, but
+  `fmt` needs `Format` as well as `String`.
+
+  ```go
+  func (t timed[T]) Format(layout string) string      { return t.Time.Format(layout) }
+  func (t timed[T]) String() string                   { return t.Time.String() }
+  func (t timed[T]) MarshalJSON() ([]byte, error)     { return t.Time.MarshalJSON() }
+  func (t *timed[T]) UnmarshalJSON(data []byte) error { return t.Time.UnmarshalJSON(data) }
+  ```
+
+- Pass the embedded field instead of the struct: `fmt.Println(v.Time)`, `json.Marshal(v.Time)`.
+- Convert the value to the interface in the code that knows its type (`var l sync.Locker = &c`) and call the methods
+  through that interface. This does not help with `fmt` or `encoding/json`, which ask the value again.
+- Use a struct without type parameters, or publish without Native AOT.
+
+Tracked in [#159](https://github.com/ritchiecarroll/go2cs/issues/159).
+<!-- 2026-12-23 (i9), found by the Native AOT pass: row GenericInterfaceBelowEmbeds. Measured at this
+     branch with one scratch program, 46 cases, one per process, against go1.26.12: the JIT is right in all; Native AOT
+     win-x64, and the JIT with RuntimeFeature.IsDynamicCodeSupported=false, stop in the same 5, each an assertion,
+     Implements or MethodByName that asks for the promoted method. A 47th, the workaround with sync.Locker, passes on
+     both JIT arms. Before this cure, which is
+     golib's (the refused method stays in the candidate list, open, and only its use refuses), any read of the method set
+     refused: 21 of 29 cases stopped at 3103e696db, fmt.Println and json.Marshal of the cache above among them. The declared
+     method is measured for an interface with one method. The cause: go2cs-gen MethodSource sees the converter's methods, not
+     the promoted ones ImplementGenerator writes. The cure in the generator is planned after 1.26.12.1 (COORD).
+     The time.Time part and the workarounds: one scratch program at 49aa7c3c2f, 32 cases, each struct a type of its own,
+     go1.26.12 and win-x64; the JIT is right in all. Native AOT stops in the 6 cases of the plain struct (Println of the
+     value and of its pointer, Marshal, Unmarshal, an assertion to fmt.Formatter, which Go answers false, and one to
+     fmt.Stringer), in Println and Marshal with only String declared, in Println with only the JSON pair declared, and in
+     json.Marshal(json.Marshaler(v)), json.Unmarshal(data, json.Unmarshaler(&v)) and Println(fmt.Stringer(v)). It is
+     right with all four declared (7 cases), with the JSON pair for encoding/json, with the field passed, with a named
+     field, with a struct that is not generic, and for String called through the converted interface.
+     2026-12-26 (H, claude/h-i116-promoted-method-source): cured in go2cs-gen, whose MethodSource now reads the promoted
+     forwarders MethodSet reads (MethodSet.Forwarders); a method promoted from an embedded INTERFACE is ImplementGenerator's,
+     and its class answers for it through golib's IGoPromotedMethodSource. Moved here from the open issues with its id.
+     Held by GenTests' AMethodPromotedFromAnEmbeddedFieldIsInTheSource and AMethodPromotedFromAnEmbeddedInterfaceIsInItsClasssSource
+     and GolibTests' AMethodPromotedFromAnEmbeddedInterfaceClosesWithoutDynamicCode. The row EmbeddedGenericPromotion, and
+     a scratch program of 17 cases (an embedded sync.Mutex and time.Time, an embedded pointer, error and io.Reader, a
+     reader two embeds down, a generic interface embedded, a struct that embeds both kinds) equal go run on the JIT and with
+     RuntimeFeature.IsDynamicCodeSupported=false on it, where the row and 13 of the first 14 cases stopped before. No
+     Native AOT build was made for it. -->
 
 ## <a id="a-type-with-thousands-of-methods-takes-the-c-compiler-very-long"></a>With go2cs 1.26.11.1 or earlier, a type with thousands of methods takes the C# compiler very long {#a-type-with-thousands-of-methods-takes-the-c-compiler-very-long}
 

@@ -243,7 +243,10 @@ internal class InterfaceImplTemplate : TemplateBase
             string pointerForms = PointerFormMethods;
 
             if (pointerForms.Length == 0 || !StructIsPublic)
-                return $"\r\n\r\ninternal static class {className}\r\n{{{twins}{pointerForms}\r\n}}";
+            {
+                PromotedMethodSourceHost = PromotedMethodSource.Length > 0 ? $"global::{PackageNamespace}.{className}" : null;
+                return $"\r\n\r\ninternal static class {className}\r\n{{{twins}{pointerForms}{PromotedMethodSource}\r\n}}";
+            }
 
             // A public class is a promoted method host, tier-2 generated plumbing (docs/PublicSurface.md), marked as the
             // type generator marks its own promoted host (StructTypeTemplate): its NAME is hidden from IntelliSense, while
@@ -286,14 +289,9 @@ internal class InterfaceImplTemplate : TemplateBase
 
             StringBuilder result = new();
 
-            foreach (MethodInfo method in PromotedMethods ?? Methods)
+            foreach (MethodInfo method in PromotedEntries)
             {
                 string simpleMethodName = GetSimpleName(method.Name);
-
-                // One with a record is another package's method. Beside another of that name it gets no entry.
-                if (method.NameHasRival || Overrides.Contains(method.ForwardMemberName(simpleMethodName)))
-                    continue;
-
                 string receiver = $"recv{TempVarMarker}";
 
                 // The twins live in a SIBLING class (see PromotedTwinsClass), so the struct —
@@ -318,6 +316,47 @@ internal class InterfaceImplTemplate : TemplateBase
             }
 
             return result.ToString();
+        }
+    }
+
+    // The methods the entries are written for. One with a record is another package's method. Beside another of that name
+    // it gets no entry.
+    private IEnumerable<MethodInfo> PromotedEntries =>
+        (PromotedMethods ?? Methods).Where(method => !method.NameHasRival && !Overrides.Contains(method.ForwardMemberName(GetSimpleName(method.Name))));
+
+    // The class of promoted methods, fully qualified, when it holds a method source (PromotedMethodSource): set by Generate.
+    public string? PromotedMethodSourceHost { get; private set; }
+
+    // The entries of a GENERIC struct, each closed over the type arguments of the instantiation that asks: the same table
+    // MethodSource writes for the struct's other methods, in the class that holds the entries. The struct's generated part
+    // calls it (ImplementGenerator, IGoPromotedMethodSource), so Native AOT compiles the entries for each instantiation.
+    private string PromotedMethodSource
+    {
+        get
+        {
+            if (StructTypeParameters.Length == 0)
+                return "";
+
+            StringBuilder delegates = new(), arms = new();
+            int index = 0;
+
+            foreach (MethodInfo method in PromotedEntries.Where(method => method.GetGenericSignature().Length == 0))
+            {
+                string typedParameters = method.GetTypedParameters(false, callable: true);
+                string name = GetSimpleName(method.Name);
+
+                delegates.Append($"\r\n    private delegate {method.ReturnType} {TempVarMarker}GoMethod{index}<{StructTypeParameters}>({PackageName}_package.{StructName} recv{TempVarMarker}");
+                delegates.Append($"{(string.IsNullOrEmpty(typedParameters) ? "" : $", {typedParameters}")}){StructConstraintClause};");
+                arms.Append($"\r\n        \"{name.TrimStart('@')}\" => (({TempVarMarker}GoMethod{index}<{StructTypeParameters}>){EscapeCsKeyword(name)}<{StructTypeParameters}>).Method,");
+                index++;
+            }
+
+            if (index == 0)
+                return "";
+
+            return $"\r\n\r\n    // The entries above, closed over the struct's type arguments:{delegates}\r\n\r\n" +
+                $"    internal static global::System.Reflection.MethodInfo? {TempVarMarker}GoMethod<{StructTypeParameters}>(string name){StructConstraintClause} => name switch\r\n    {{" +
+                $"{arms}\r\n        _ => null\r\n    }};";
         }
     }
 
