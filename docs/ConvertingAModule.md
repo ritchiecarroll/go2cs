@@ -442,10 +442,9 @@ each of them reaches most of the standard library, so a build of a large module 
 reads. `dotnet build -p:GoCopyReferencesToLibraryOutput=false` leaves them out: the output folder of a converted library then
 holds that library's assembly alone, and a program's holds everything it needs, as before.
 
-The switch is for a tree **whose modules bring no `golang.org/x` packages of their own**. The standard library holds a copy of
-some of them (`golang.org/x/net`, `x/text`, `x/crypto` and `x/sys`). Where a module requires them too, the test program of
-`go2cs -tests` finds the standard library's copy only through the copied files, and without them it ends at its start with a
-`FileNotFoundException` that names `go.vendor.golang.org.x...`. Programs without tests are not affected.
+A test project that go2cs 1.26.12.2 or earlier converted needs the copies where the module requires `golang.org/x` packages
+that the standard library also holds a copy of (`golang.org/x/net`, `x/text`, `x/crypto` and `x/sys`): with the switch its
+program ends at its start with a `FileNotFoundException` that names `go.vendor.golang.org.x...`. Convert the module again.
 
 With the switch:
 

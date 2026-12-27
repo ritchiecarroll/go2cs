@@ -150,16 +150,15 @@ from git (tracked files only, so no `bin`/`obj` can hide a skipped restore) and 
   with no flags build the program and print what `go run` prints.
 
 With no flags a library's build folder holds .NET's copies of what it references, and the DEFAULT and the IN-PLACE arm
-check it. TWIN is about a program that needs them: a second fixture, `vendored`, brings its own
-`golang.org/x/net/dns/dnsmessage` (a local `replace`, so nothing is downloaded) beside `net`, which imports the standard
-library's copy of that package. The program and its `-tests` host run and pass. The host's project names one package for one
-import path, the module's, and gets the other from the copies.
+check it.
 
-Three arms read the switch `GoCopyReferencesToLibraryOutput=false` (golib's `go.lib.output.targets`), which leaves the copies
+Four arms read the switch `GoCopyReferencesToLibraryOutput=false` (golib's `go.lib.output.targets`), which leaves the copies
 out. OUTPUT, for both trees: built from deleted folders, each library's folder holds its own assembly and no copy, and the
 program runs. OLD COPIES: where a build without the switch left copies in a library's folder and one is out of date, the build
 warns, names the folder and deletes nothing. NOT PASSED ON: a program with `DisableTransitiveProjectReferences=true` gets a
-warning that names what it will miss.
+warning that names what it will miss. TWIN: a second fixture, `vendored`, brings its own `golang.org/x/net/dns/dnsmessage`
+(a local `replace`, so nothing is downloaded) beside `net`, which imports the standard library's copy of that package. The
+program and its `-tests` host run and pass without the copies: the host's project names both packages.
 
 ```text
 pwsh src/tests/PackageTests/LocalRefsPlatform/test-local-refs-platform.ps1 [-Converter <go2cs>] [-Repository <clone>]

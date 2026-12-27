@@ -12827,20 +12827,33 @@ func disclosedClassList(disclosed []string, disclosures map[string]testDisclosur
 // testDependencyClosureImports returns every import path in the union of the packages' transitive import graphs:
 // the dependency closure Go links into the test binary. The package under test, its external test package and
 // `testing` (a fixed reference) are left out, and so is cgo's pseudo-package "C", which has no project.
+//
+// One import path can name two packages of the closure: net/http imports the standard library's own copy of
+// golang.org/x/net/http2/hpack by the path that a module's golang.org/x/net has. Go links both. The module's package has the
+// path here, as in importPackageDirs (outranksVendoredRemap), and the standard library's is named beside it by the path of
+// its folder, vendor/golang.org/x/net/http2/hpack.
 func testDependencyClosureImports(pkgs []*packages.Package, productionPkgPath string) []string {
 	seen := map[string]bool{}
+	walked := map[*packages.Package]bool{}
+	vendored := map[string]string{}
 
 	var walk func(p *packages.Package)
 
 	walk = func(p *packages.Package) {
 		for importPath, imported := range p.Imports {
-			if seen[importPath] {
+			if imported == nil {
+				seen[importPath] = true
 				continue
 			}
 
-			seen[importPath] = true
+			if imported.PkgPath == "vendor/"+importPath {
+				vendored[importPath] = imported.PkgPath
+			} else {
+				seen[importPath] = true
+			}
 
-			if imported != nil {
+			if !walked[imported] {
+				walked[imported] = true
 				walk(imported)
 			}
 		}
@@ -12849,6 +12862,14 @@ func testDependencyClosureImports(pkgs []*packages.Package, productionPkgPath st
 	for _, p := range pkgs {
 		if p != nil {
 			walk(p)
+		}
+	}
+
+	for importPath, folderPath := range vendored {
+		if seen[importPath] || importPath == productionPkgPath {
+			seen[folderPath] = true
+		} else {
+			seen[importPath] = true
 		}
 	}
 

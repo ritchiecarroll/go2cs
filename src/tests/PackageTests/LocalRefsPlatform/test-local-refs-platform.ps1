@@ -22,13 +22,13 @@
                  go run's.
       COPIES     the DEFAULT and the IN-PLACE build, with no flags, leave .NET's copies beside a library, as a project
                  without go2cs's build files does.
-      TWIN       a module that brings golang.org/x/net/dns/dnsmessage beside net, which imports the standard library's own
-                 copy of that package: with no flags the program and its -tests host run and pass. The host's project names
-                 the module's package alone, and has the standard library's from the copies (J475).
-      The switch, GoCopyReferencesToLibraryOutput=false, is read by three more:
+      The switch, GoCopyReferencesToLibraryOutput=false, is read by four more:
       OUTPUT     with the folders of the DEFAULT or the IN-PLACE build deleted and the switch given, the output folder of
                  each library, the converted one and those of the standard library, holds that library's assembly and no
                  copy of what it references; the program's own folder holds them all, and it runs from there.
+      TWIN       a module that brings golang.org/x/net/dns/dnsmessage beside net, which imports the standard library's own
+                 copy of that package: with the switch the program and its -tests host run and pass, since the host's
+                 project names both packages (J475).
       OLD COPIES a library's output folder that holds copies from a build without the switch, and a reference that
                  changed since: the next build with it warns that they are out of date, names the folder and deletes
                  nothing. With the folder deleted, as the warning says, the next build writes the library alone, without
@@ -239,6 +239,7 @@ try {
     }
 
     # TWIN: the module's golang.org/x/net/dns/dnsmessage beside net, which imports the standard library's own copy.
+    # Built without .NET's copies, which would hide a reference that the test project lacks.
     $twin = Join-Path $work 'twin'
     Copy-Item -Recurse (Join-Path $PSScriptRoot 'vendored') $twin
     Push-Location $twin
@@ -248,12 +249,12 @@ try {
         $twinTree = Join-Path $work 'twin-converted'
         $code = Invoke-Logged (Join-Path $work 'twin-convert.log') { & $Converter -recurse -tests -go2cspath $runtimeRoot . $twinTree }
         $twinApp = Join-Path $twinTree 'src/example.com/vendoredtwin/example.com.vendoredtwin'
-        if ($code -eq 0) { $code = Invoke-Logged (Join-Path $work 'twin-build.log') { & dotnet build "$twinApp.csproj" -c Debug -nologo -v:m } }
+        if ($code -eq 0) { $code = Invoke-Logged (Join-Path $work 'twin-build.log') { & dotnet build "$twinApp.csproj" -c Debug -nologo -v:m $libraryAlone } }
 
         # The program runs before its tests are built: both build into one folder, and a build of the tests leaves the
         # program's executable starting the test host.
         $actual = (& dotnet run --project "$twinApp.csproj" -c Debug --no-build 2>&1 | ForEach-Object { "$_" }) -join "`n"
-        if ($code -eq 0) { $code = Invoke-Logged (Join-Path $work 'twin-tests-build.log') { & dotnet build "$twinApp.tests.csproj" -c Debug -nologo -v:m } }
+        if ($code -eq 0) { $code = Invoke-Logged (Join-Path $work 'twin-tests-build.log') { & dotnet build "$twinApp.tests.csproj" -c Debug -nologo -v:m $libraryAlone } }
         if ($code -ne 0) {
             $verdicts += "FAIL (TWIN): the conversion or a build exited $code$(Get-FirstError (Join-Path $work 'twin-tests-build.log'))"
         } else {
@@ -261,7 +262,7 @@ try {
             $testsCode = Invoke-Logged (Join-Path $work 'twin-tests.log') { & dotnet run --project "$twinApp.tests.csproj" -c Debug --no-build -- '-test.v' }
             Remove-Item Env:GO2CS_MODULE_ROOT
             $passed = Select-String -Path (Join-Path $work 'twin-tests.log') -SimpleMatch 'PASS: TestTwin' -Quiet
-            if ($actual -eq $want -and $testsCode -eq 0 -and $passed) { $verdicts += "PASS (TWIN): no flags, the program and its test host run with both packages of one import path" }
+            if ($actual -eq $want -and $testsCode -eq 0 -and $passed) { $verdicts += "PASS (TWIN): with $libraryAlone the program and its test host run with both packages of one import path" }
             else { $verdicts += "FAIL (TWIN): the program printed '$actual', want '$want'; the test host exited $testsCode$(if ($line = Select-String -Path (Join-Path $work 'twin-tests.log') -Pattern 'FileNotFoundException' | Select-Object -First 1) { ": $($line.Line.Trim())" })" }
         }
     } finally { Pop-Location }

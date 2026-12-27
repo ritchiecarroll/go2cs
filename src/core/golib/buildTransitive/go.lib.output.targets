@@ -15,9 +15,9 @@
     what it references filled 5.6 GB, and 121 MB without the copies. Nearly all of them are written, compared and never read:
     a program and a publish take each assembly from the project that builds it.
 
-    NOT THE DEFAULT, since one kind of program does need the copies: the test program of a package whose module brings
-    golang.org/x packages that the standard library also holds a copy of (golang.org/x/net beside net/http). Its project
-    names the module's package and leaves out the standard library's own (go.vendor.golang.org.x...), which only the
+    NOT THE DEFAULT, since a test project that go2cs 1.26.12.2 or earlier converted can need the copies: where the module
+    brings golang.org/x packages that the standard library also holds a copy of (golang.org/x/net beside net/http), that
+    project names the module's package and leaves out the standard library's own (go.vendor.golang.org.x...), which only the
     copies then bring along. Without them it ends at its start with a FileNotFoundException.
 
     Libraries only. An executable's output is complete, as before, and so is every publish. A library that another build
