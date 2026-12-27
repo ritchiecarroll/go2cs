@@ -1650,12 +1650,19 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 func shapeWitnessComputeFamilies(pkg *packages.Package, files []*ast.File, selected map[types.Object]*shapeWitnessDecl) {
 	shapeWitnessComputeNamed(pkg, files, selected)
 
+	// In a -tests variant, what production alone declares (production's own selection, over its files, asks nothing).
+	var production map[*types.TypeName]bool
+
+	if len(files) == len(pkg.Syntax) {
+		production = shapeWitnessProductionDeclaredInterfaces(pkg)
+	}
+
 	for changed := true; changed; {
 		changed = false
 
 		shapeWitnessForwards(pkg, files, selected, func(owner *shapeWitnessDecl, j int, target *shapeWitnessDecl, i int, typeArgs *types.TypeList) {
 			for _, family := range shapeWitnessFamilies(target, i, typeArgs) {
-				if shapeWitnessSatisfies(pkg.Types, owner.tps[j], family) {
+				if shapeWitnessSatisfies(pkg.Types, owner.tps[j], family) && !shapeWitnessBaseIsTestsOwn(production, owner.tps[j], family.constraint) {
 					continue
 				}
 
@@ -1683,6 +1690,15 @@ func shapeWitnessComputeFamilies(pkg *packages.Package, files []*ast.File, selec
 			sort.SliceStable(decl.extras[j], func(a, b int) bool { return decl.extras[j][a].key < decl.extras[j][b].key })
 		}
 	}
+}
+
+// shapeWitnessBaseIsTestsOwn reports whether tp's constraint has its witness interface in production's assembly, and the
+// interface it embeds has one only in the tests' own: production's cannot inherit it (shapeWitnessBases), so a forward to
+// it takes a witness parameter of its own.
+func shapeWitnessBaseIsTestsOwn(production map[*types.TypeName]bool, tp *types.TypeParam, embedded *types.Named) bool {
+	iface := shapeWitnessNamedConstraint(tp)
+
+	return iface != nil && production[iface.Origin().Obj()] && !production[embedded.Origin().Obj()]
 }
 
 // shapeWitnessComputeNamed marks each selected position whose witness becomes part of a generic type's C# name
@@ -3580,21 +3596,53 @@ func (v *Visitor) shapeWitnessMethods(named *types.Named) (own []*types.Func, ba
 	return own, bases, redeclared
 }
 
-// shapeWitnessBases is the interfaces that the witness interface of an interface inherits: the ones it embeds that its own
-// package declares.
+// shapeWitnessBases is the interfaces that the witness interface of an interface inherits: the ones it embeds whose
+// witness interfaces this package declares, its own and another package's (shapeWitnessMintsInterface). A forward to a
+// narrower constraint counts on them (shapeWitnessSatisfies reads shapeWitnessEmbeds, which sees through every embedded
+// interface), so one that this package declares no witness for gives the ones it embeds itself: net.Error gives error.
+//
+// In a -tests variant, production's witness interfaces inherit production's alone. One of the tests' own that embeds a
+// production interface takes beside it the bases which that interface could not.
 func (v *Visitor) shapeWitnessBases(named *types.Named) []*types.Named {
-	it := named.Underlying().(*types.Interface)
 	bases := []*types.Named{}
+	inProduction := shapeWitnessProductionInterfaces[named.Origin().Obj()]
 
-	for i := range it.NumEmbeddeds() {
-		embedded, ok := types.Unalias(it.EmbeddedType(i)).(*types.Named)
+	var collect func(iface *types.Named, testsOnly bool)
 
-		if !ok || !types.IsInterface(embedded) || embedded.Obj().Pkg() == nil || embedded.Obj().Pkg().Path() != v.pkg.Path() {
-			continue
+	collect = func(iface *types.Named, testsOnly bool) {
+		it, ok := iface.Underlying().(*types.Interface)
+
+		if !ok {
+			return
 		}
 
-		bases = append(bases, embedded)
+		for i := range it.NumEmbeddeds() {
+			embedded, ok := types.Unalias(it.EmbeddedType(i)).(*types.Named)
+
+			if !ok || !types.IsInterface(embedded) || slices.ContainsFunc(bases, func(base *types.Named) bool { return types.Identical(base, embedded) }) {
+				continue
+			}
+
+			production := shapeWitnessProductionInterfaces[embedded.Origin().Obj()]
+			pkg := embedded.Obj().Pkg()
+			declared := pkg != nil && pkg.Path() == v.pkg.Path() || v.shapeWitnessMintsInterface(embedded)
+
+			if !declared || inProduction && !production {
+				collect(embedded, testsOnly)
+				continue
+			}
+
+			if !testsOnly || !production {
+				bases = append(bases, embedded)
+			}
+
+			if production && !inProduction {
+				collect(embedded, true)
+			}
+		}
 	}
+
+	collect(named, false)
 
 	return bases
 }

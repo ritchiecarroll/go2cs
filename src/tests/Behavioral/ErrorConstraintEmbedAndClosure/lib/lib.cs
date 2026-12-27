@@ -52,7 +52,8 @@ public static (E, bool) Named<E>(Func<E> f, any x) {
     ref var e = ref heap(builtin.GoZero<E>(), out var Ꮡe);
     bool ok = default;
     func([GoFunc("Named[...].func1")] () => {
-        (Ꮡe.ValueSlot, ok) = x._<E>(ᐧ);
+        (var eᴛ1, ok) = x._<E>(ᐧ);
+        assign(ref Ꮡe.ValueSlot, eᴛ1);
     })();
     return (e.ΔCopy(), ok);
 }

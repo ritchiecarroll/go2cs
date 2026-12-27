@@ -43,7 +43,7 @@ partial struct keyed<A, T, TΔPair>
     internal slice<T> xs;
 }
 
-internal static slice<A> /*r*/ swap<A, T, TΔPair>(this ref keyed<A, T, TΔPair> k, A a)
+internal static slice<A> /*r*/ swap⁔<A, T, TΔPair>(/*this*/ ref keyed<A, T, TΔPair> k, A a)
     where TΔPair : struct, libꓸPairΔshape<T, A>
 {
     slice<A> r = default;

@@ -52,7 +52,7 @@ public static void Rev<T, TΔNamer>(params variadic<T> xsʗp)
     var xs = xsʗp.slice();
 
     for ((nint i, nint j) = (0, len(xs) - 1); i < j; (i, j) = (i + 1, j - 1)) {
-        (xs[i], xs[j]) = (xs[j], xs[i]);
+        swap(ref xs[i], ref xs[j]);
     }
     _ = TΔNamer.Name(xs[0]);
 }

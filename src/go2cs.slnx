@@ -2566,6 +2566,9 @@
     <Project Path="tests/Behavioral/WitnessMethodValue/flow/WitnessMethodValue.flow.csproj" />
     <Project Path="tests/Behavioral/WitnessNamedPointerMethod/WitnessNamedPointerMethod.csproj" />
     <Project Path="tests/Behavioral/WitnessNamedPointerMethod/lib/WitnessNamedPointerMethod.lib.csproj" />
+    <Project Path="tests/Behavioral/WitnessOfAForeignEmbed/WitnessOfAForeignEmbed.csproj" />
+    <Project Path="tests/Behavioral/WitnessOfAForeignEmbed/deep/WitnessOfAForeignEmbed.deep.csproj" />
+    <Project Path="tests/Behavioral/WitnessOfAForeignEmbed/lib/WitnessOfAForeignEmbed.lib.csproj" />
     <Project Path="tests/Behavioral/WitnessOperatorClause/WitnessOperatorClause.csproj" />
     <Project Path="tests/Behavioral/WitnessOperatorClause/store/WitnessOperatorClause.store.csproj" />
     <Project Path="tests/Behavioral/WitnessRetainedSlice/WitnessRetainedSlice.csproj" />
