@@ -5764,35 +5764,6 @@ Tracked in [#93](https://github.com/ritchiecarroll/go2cs/issues/93).
      which runtime.GOROOT() falls back to); `go build -trimpath` records none and prints the converted program's
      error, `UTC unknown time zone Europe/Berlin`. That control is the cause: the fallback, not the zone lookup. -->
 
-## <a id="generic-element-named-like-a-net-generic-type"></a>A generic element named like a .NET generic type is ambiguous {#generic-element-named-like-a-net-generic-type}
-
-**Symptom.** A test project fails to build with CS0104 (an ambiguous reference) when an internal `_test.go` file
-declares a named slice, array, map, channel or pointer type whose element is a generic type of the package under
-test named like a generic type of System.Collections.Generic or System.Numerics: production `type List[T any]
-struct{...}` and, in the test file, `type lists []List[int]`. The same holds for `Stack`, `Queue`, `Dictionary` and
-`Vector`.
-
-**Cause.** The generated part for the named type spells an element from the production package in full only when the
-element's name is not generic. A generic name keeps its spelling, and the part's own `using
-System.Collections.Generic;` and the project's `global using System.Numerics;` bring in a type of the same name and
-arity at the same level as the production package. A non-generic name (`type DecimalSlice []Decimal`) is spelled in
-full and builds.
-
-**Workaround.** Give the generic type a name that System.Collections.Generic and System.Numerics do not declare
-(`ItemList` for `List`).
-
-Tracked in [#123](https://github.com/ritchiecarroll/go2cs/issues/123).
-
-<!-- 2026-12-09, P4 seat 5 fold (P3 000534Z SHOULD-FIX 2): QualifyOtherPackageClassNames' regex skips a name followed
-     by `<`, so the rule in ConversionStrategies-Reference/source-generators.md ("A wrapper spells an element from
-     another package class in full") stops at generic names; P3 read the tie from TemplateBase.cs's usings and the
-     project's global usings. Census at Go 1.26.11 (internal _test.go named slice, array, map, chan or pointer types
-     instantiating a generic production type of the same package; positive-controlled on a planted List[int]): std 0
-     (894 dirs), module cache 0 (3570 dirs, toolchain copies skipped), so none named like a .NET generic type
-     either. Pinned by GenTests
-     KnownIssueAGenericElementNamedLikeADotNetGenericTypeIsAmbiguous (TestClassSystemNameElementTests.cs), which
-     asserts the CS0104 on List<>; a cure turns it red and retires this entry. -->
-
 ## <a id="a-program-that-imports-runtime-cgo-and-has-no-c-code-does-not-restore"></a>A program that imports `runtime/cgo` and has no C code does not restore {#a-program-that-imports-runtime-cgo-and-has-no-c-code-does-not-restore}
 
 **Symptom.** A Go program without `import "C"` uses `cgo.NewHandle` to pass a Go value as a number. It converts, and `dotnet build`
@@ -5836,33 +5807,6 @@ Tracked in [#132](https://github.com/ritchiecarroll/go2cs/issues/132).
 <!-- 2026-12-25 (P5, January): same reading. Seventeen shapes over a package params, linux/amd64, packages of 1e78772c53: three
      lines lack the @ (a package variable and a struct's field calling the promoted method, the address of a promoted field of a
      parameter); with the import renamed the program of eight shapes builds and equals go run. -->
-
-## <a id="a-type-named-error-or-string-can-fail-to-build"></a>A type named `error` or `string` can fail to build {#a-type-named-error-or-string-can-fail-to-build}
-
-**Symptom.** A package that declares its own type under one of two predeclared names converts, and its C# project does
-not build:
-
-- `type error interface{ Fail() string }`, when a type of the package is used as that `error`: CS0104, `'error' is an
-  ambiguous reference`, in `package_info.cs`;
-- `type string []byte`, or any other defined type over a byte slice named `string`: CS0539, `TryGetString` in the
-  type's generated part.
-
-**Cause.** The runtime library has types of the same names. `package_info.cs` names the interface outside the package's
-class, where both are in scope, and the generated part of a byte-slice type writes `@string` for the Go string where the
-package's own type is nearer.
-
-**Workaround.** Give the type another name (`failure`, `text`). A type parameter, a local variable or a type switch
-guard may take a predeclared name, with one exception: beside a local variable named `nil`, a literal of a generic container
-that leaves out the type of a struct element and sets the struct's own field named `nil`, `list[rec]{0: {nil: 1}}`, does not
-build (`GO2CS1003`, `unknown field Δnil`). Write the element's type: `list[rec]{rec{nil: 1}}`.
-
-Tracked in [#123](https://github.com/ritchiecarroll/go2cs/issues/123).
-
-<!-- 2026-12-22, H (claude/h-odd-names), COORD's list from a reviewer's syntax hunt at 3f7dca663b, shapes 4 and 5;
-     reproduced at f006e61039 with one program each. The four other shapes of the list are cured by the same branch
-     (PredeclaredNameShadows). -->
-<!-- 2026-12-23 (C4, truth pass): a local `iota`, variable or constant, builds and is right in the seven forms tried, Go's
-     test/const8.go among them. Measured on linux/amd64 beside go run at 1.26.12. -->
 
 ## <a id="a-field-named-nil-in-a-literal-with-its-type-left-out-inside-a-generic-slice-or-map-does-not-build"></a>A field named `nil`, in a literal with its type left out inside another package's generic slice or map type, does not build {#a-field-named-nil-in-a-literal-with-its-type-left-out-inside-a-generic-slice-or-map-does-not-build}
 
@@ -7231,6 +7175,62 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## <a id="a-type-named-error-or-string-can-fail-to-build"></a>With go2cs 1.26.12.1 or earlier, a type named `error` or `string` can fail to build {#a-type-named-error-or-string-can-fail-to-build}
+
+**Symptom.** A package that declares its own type or alias under a predeclared name converts, and its C# project does not
+build. Most such names are affected (`string`, `error`, `bool`, `byte`, `uintptr` and the sized number types):
+
+- `type error interface{ Fail() string }`, when a type of the package is used as that `error`: CS0104, `'error' is an
+  ambiguous reference`, in `package_info.cs`;
+- `type string []byte`: CS0539, `TryGetString` in the type's generated part, and CS0030 at a conversion of a literal,
+  `string("abc")`;
+- `type int64 = int8`: CS1537, the alias appeared previously.
+
+**Cause.** The runtime library or the project has the same names, and the package's type is written with them. The converter
+renames such a type now (`Δstring`), as it does one named `any` or `rune`; `%T` and reflection keep Go's name.
+
+Fixed on master after go2cs 1.26.12.1, in the converter: convert the module again.
+
+**Workaround on 1.26.12.1.** Give the type another name (`failure`, `text`).
+
+<!-- 2026-12-22, H (claude/h-odd-names), COORD's list from a reviewer's syntax hunt at 3f7dca663b, shapes 4 and 5;
+     reproduced at f006e61039 with one program each. The four other shapes of the list are cured by the same branch
+     (PredeclaredNameShadows). -->
+<!-- 2026-12-23 (C4, truth pass): a local `iota`, variable or constant, builds and is right in the seven forms tried, Go's
+     test/const8.go among them. Measured on linux/amd64 beside go run at 1.26.12. -->
+<!-- 2026-12-27 (C4, claude/c4-fix-names-of-golib; issue 123): row PredeclaredTypeNames; ten random programs with their types
+     renamed to predeclared names, none of which built before. -->
+
+## <a id="generic-element-named-like-a-net-generic-type"></a>With go2cs 1.26.12.1 or earlier, a generic element named like a .NET generic type is ambiguous {#generic-element-named-like-a-net-generic-type}
+
+**Symptom.** A test project fails to build with CS0104 (an ambiguous reference) when an internal `_test.go` file
+declares a named slice, array, map, channel or pointer type whose element is a generic type of the package under
+test named like a generic type of System.Collections.Generic or System.Numerics: production `type List[T any]
+struct{...}` and, in the test file, `type lists []List[int]`. The same holds for `Stack`, `Queue`, `Dictionary` and
+`Vector`.
+
+**Cause.** The generated part for the named type spells an element from the production package in full only when the
+element's name is not generic. A generic name keeps its spelling, and the part's own `using
+System.Collections.Generic;` and the project's `global using System.Numerics;` bring in a type of the same name and
+arity at the same level as the production package. A non-generic name (`type DecimalSlice []Decimal`) is spelled in
+full and builds.
+
+Fixed on master after go2cs 1.26.12.1, in the packages: converted code need not be converted again.
+
+**Workaround on 1.26.12.1.** Give the generic type a name that System.Collections.Generic and System.Numerics do not declare
+(`ItemList` for `List`).
+
+
+<!-- 2026-12-09, P4 seat 5 fold (P3 000534Z SHOULD-FIX 2): QualifyOtherPackageClassNames' regex skips a name followed
+     by `<`, so the rule in ConversionStrategies-Reference/source-generators.md ("A wrapper spells an element from
+     another package class in full") stops at generic names; P3 read the tie from TemplateBase.cs's usings and the
+     project's global usings. Census at Go 1.26.11 (internal _test.go named slice, array, map, chan or pointer types
+     instantiating a generic production type of the same package; positive-controlled on a planted List[int]): std 0
+     (894 dirs), module cache 0 (3570 dirs, toolchain copies skipped), so none named like a .NET generic type
+     either. -->
+<!-- 2026-12-27 (C4, claude/c4-fix-names-of-golib; issue 123): the lookup takes a generic name at its number of type arguments.
+     GenTests ATestClassWrapperOverAProductionGenericNamedLikeADotNetGenericCompiles. -->
 
 ## <a id="a-struct-that-embeds-two-pointers-and-another-packages-type-may-not-convert-to-an-interface"></a>With go2cs 1.26.12.1 or earlier, a struct that embeds two pointers and another package's type may not convert to an interface {#a-struct-that-embeds-two-pointers-and-another-packages-type-may-not-convert-to-an-interface}
 
