@@ -7247,7 +7247,7 @@ These issues are fixed and affect only the releases each entry names.
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
 
-## <a id="mapping-over-2-gb"></a>With go2cs 1.26.12.1 or earlier, a mapped file of more than about 2 GB is refused, as etcd's server asks for by default {#mapping-over-2-gb}
+## <a id="mapping-over-2-gb"></a>With go2cs 1.26.12.2 or earlier, a mapped file of more than about 2 GB is refused, as etcd's server asks for by default {#mapping-over-2-gb}
 
 **Symptom.** A program that maps a file into one `[]byte` of 2,147,483,592 bytes or more panics at the mapping, on the
 [limit of a slice](#slice-element-ceiling):
@@ -7256,10 +7256,10 @@ These issues are fixed and affect only the releases each entry names.
 panic: unsafe.Slice: length 10737418240 exceeds the maximum slice length of this runtime
 ```
 
-**Fix.** Fixed in the release after go2cs 1.26.12.1; convert again with it, and build with its packages. A few operations still take
+**Fix.** Fixed in the release after go2cs 1.26.12.2; convert again with it, and build with its packages. A few operations still take
 no more than 2,147,483,591 bytes [at once](#slice-element-ceiling).
 
-**Workaround on 1.26.12.1.**
+**Workaround.**
 
 - **etcd's server** maps 10 GB at its start, so it stops there. **Start it with a quota**, `--quota-backend-bytes=970000000`
   or less. With a quota of 1,000,000,000 bytes it maps 2 GB and stops too.
