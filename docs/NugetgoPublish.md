@@ -109,6 +109,20 @@ Its sample program is committed at `T` under `src/tests/ModuleBehavior/M@V/`: `m
 `-Packs release -BehaviorProofDir <rows>`. Step 4's `-provenance` applies to it as to any module (mousetrap is
 Apache-2.0).
 
+**A dependency that is published at a higher version than the module asks for** (COORD ruling 2026-12-26: zap asks for
+multierr v1.10.0, and the package is v1.11.0). The row's `RaisedRequirement` names the dependency and the version.
+`Invoke-NugetgoRepack.ps1` then works from a copy of the module in which that one line of `go.mod` is raised: the tests, `PR`
+and every platform's flavor in the pack (`-ModuleSource`), which refuses a copy that differs in anything but `go.mod` and
+`go.sum`. The package's page and the conversion README say so. Without it the pack refuses: it compares the version each
+package was compiled against with the version `-ThirdPartyPackage` names.
+
+**A module whose tests need a server** (COORD ruling 2026-12-26: lib/pq, go-sql-driver/mysql). No server is installed on a
+lane's machine. The hosted stage `nugetgo-repack` ([CIMatrix.md](CIMatrix.md)) starts it and runs `Invoke-NugetgoRepack.ps1`
+beside it; its artifact holds the kit's parts. The page names the server.
+
+**A count is what a run reads, and a test that fails in Go too is matched.** Where some do, the page says how many, and why
+(COORD ruling 2026-12-26: pkg/errors, gorilla/websocket).
+
 ## 2. Pack (lane, at `T`)
 
 Two packs from the same two roots: the rehearsal for int.nugettest.org, and the release candidate. Neither is signed

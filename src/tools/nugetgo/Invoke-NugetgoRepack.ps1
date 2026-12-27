@@ -343,6 +343,7 @@ try {
         $packArgs += if (-not $noGoTests) { @('-ValidationDir', (Join-Path $VR "validation/$modPath")) }
                      elseif ($pack -eq 'int1') { @('-UnvalidatedReason', $noGoTests) }
                      else { @('-BehaviorProofDir', $BehaviorProofDir) }
+        if ($row.RaisedRequirement) { $packArgs += @('-ModuleSource', $SRC) }
         if ($row.UpstreamPublishes) { $packArgs += '-UpstreamPublishes' }
         # A license with no Copyright line (cobra): the row states the holder, one of the module's source-header lines.
         if ($row.Copyright) { $packArgs += @('-Copyright', $row.Copyright) }

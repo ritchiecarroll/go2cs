@@ -153,6 +153,9 @@ param(
     [switch]$Release,
     # A local go.* closure, a folder feed built from the tree (see LocalClosure above).
     [string]$LocalClosure,
+    # The module's source when it is not the module cache's: the driver's copy with a requirement raised (RaisedRequirement in
+    # nugetgo-modules.psd1). Every flavor is converted from it, so each is compiled against the version the package names.
+    [string]$ModuleSource,
     [string[]]$ExistingIds = @(),
     [string[]]$ThirdPartyPackage = @(),
     # Library packages of the module left out of the pack, by import path (a package holding the module's own test fixtures).
@@ -233,6 +236,12 @@ foreach ($p in $projects) {
 # The module's own source in the module cache, where the test-only packages, the license file and the package synopsis
 # are read. The cache spells each uppercase letter of the path as '!' and its lowercase (golang.org/x/mod/module.EscapePath).
 $moduleCacheDir = Join-Path (& go env GOMODCACHE).Trim() ([regex]::Replace("$ModulePath@$GoVersion", '[A-Z]', { '!' + $args[0].Value.ToLowerInvariant() }))
+if ($ModuleSource) {
+    $changed = @(Compare-NugetgoModuleCopy -Copy $ModuleSource -ModuleDir $moduleCacheDir)
+    if ($changed.Count) { Refuse "-ModuleSource differs from $ModulePath@$GoVersion in more than go.mod and go.sum: $($changed -join ', ')" }
+    $moduleCacheDir = (Resolve-Path -LiteralPath $ModuleSource).Path
+    Write-Host "  module source: a copy, its go.mod and go.sum alone changed"
+}
 if (-not (Test-Path -LiteralPath $moduleCacheDir -PathType Container)) { Refuse "no module source at $moduleCacheDir, where the pack reads which packages are test-only (go mod download $ModulePath@$GoVersion)" }
 # A test-only internal package -- imported only from _test.go files, or by nothing -- is left out on every platform the
 # go.* release ships; one with Go tests of its own is packed, its proof row kept (COORD ruling 2026-10-13).

@@ -284,4 +284,24 @@ function Set-NugetgoRaisedRequirement {
     return $old
 }
 
-Export-ModuleMember -Function Split-NugetgoListArgument, Get-NugetgoPackedPackages, Get-NugetgoThirdPartyRequires, Select-NugetgoPackedLibraries, Get-NugetgoTestOnlyPackages, Set-NugetgoRaisedRequirement
+# The files of a module copy that are not the module's own: missing, added, or with other bytes. go.mod and go.sum are left
+# out, which a raised requirement changes (Set-NugetgoRaisedRequirement checks those).
+function Compare-NugetgoModuleCopy {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$Copy, [Parameter(Mandatory)][string]$ModuleDir)
+    $read = {
+        param($root)
+        $root = (Resolve-Path -LiteralPath $root).Path
+        $files = @{}
+        foreach ($file in Get-ChildItem -LiteralPath $root -Recurse -File -Force) {
+            $name = [System.IO.Path]::GetRelativePath($root, $file.FullName) -replace '\\', '/'
+            if ($name -cnotin 'go.mod', 'go.sum') { $files[$name] = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash }
+        }
+        $files
+    }
+    $mine = & $read $Copy
+    $own = & $read $ModuleDir
+    @(@($mine.Keys) + @($own.Keys) | Sort-Object -Unique -CaseSensitive | Where-Object { $mine[$_] -cne $own[$_] })
+}
+
+Export-ModuleMember -Function Split-NugetgoListArgument, Get-NugetgoPackedPackages, Get-NugetgoThirdPartyRequires, Select-NugetgoPackedLibraries, Get-NugetgoTestOnlyPackages, Set-NugetgoRaisedRequirement, Compare-NugetgoModuleCopy
