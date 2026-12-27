@@ -3821,26 +3821,6 @@ Tracked in [#135](https://github.com/ritchiecarroll/go2cs/issues/135).
      two by other files. The four workarounds print Go's with this commit. The files were in a package other than
      main; main was not run. Pinned by TestKnownIssueSameNamedPackagesNamedByNoImportStayUnrootedPinned. -->
 
-## <a id="a-test-package-that-converts-the-packages-struct-to-its-own-may-not-build"></a>A `_test` package that converts one of the package's structs to its own struct may not build {#a-test-package-that-converts-the-packages-struct-to-its-own-may-not-build}
-
-**Symptom.** With `-tests`, the test project of a package does not build: error `CS0246` in a generated file, naming a
-struct of the package under test. The package's tests are in a `_test` package that converts between that struct and a
-struct of its own, such as `m := mine(chk.Named{N: "x"})` or `chk.Named(m)`.
-
-**Cause.** go2cs writes a C# conversion operator for the two structs. For some suites the test project compiles the
-package's own source files too, and then the operator names the package's struct without its package, which does not
-resolve in the test package's class. When the test project references the package's assembly instead, the operator has
-the full name and builds.
-
-**Workaround.** Copy the fields: `m := mine{N: v.N}`.
-
-Tracked in [#118](https://github.com/ritchiecarroll/go2cs/issues/118).
-<!-- 2026-12-22 (C2), present at f2016d7b96. src/gen/go2cs-gen/ImplicitConvGenerator.cs qualifies an operand by comparing
-     ContainingAssembly (the foreign-source and foreign-target arms); a recompiled external suite holds chk_package and
-     chk_test_package in one assembly. Measured: one probe module of three tests, CS0246 x2 with the base converter and with
-     claude/c2-external-only-witness; the conversion alone in the suite, without the recompile, builds and passes. The
-     cure's place is the CgoName step, which already names a C type through its class. -->
-
 ## <a id="some-assertions-to-a-type-that-holds-an-array-ignore-its-length"></a>Some assertions to a type that holds an array ignore its length {#some-assertions-to-a-type-that-holds-an-array-ignore-its-length}
 
 **Symptom.** An assertion or a type-switch case succeeds for an array of another length, where Go's fails. **Nothing
@@ -10754,3 +10734,25 @@ one below it, did not build either, nor did one to an alias with such a name of 
      and looked for the symbol of an embed by the name with the @. Run on linux/amd64 with 1.26.12.1: red, and the same program
      with the names `inn` and `evt` equal to Go's. Guards: the row EmbedKeywordFieldName, and GenTests
      AnAliasNamedLikeAKeywordIsFoundToo. -->
+
+## <a id="a-test-package-that-converts-the-packages-struct-to-its-own-may-not-build"></a>With go2cs 1.26.12.2 or earlier, a `_test` package that converts one of the package's structs to its own struct may not build {#a-test-package-that-converts-the-packages-struct-to-its-own-may-not-build}
+
+**Symptom.** With `-tests`, the test project of a package did not build. The package's tests were in a `_test` package that
+converted between a struct of the package under test and a struct of its own, such as `m := mine(chk.Named{N: "x"})` or
+`chk.Named(m)`. The error was `CS0246` in a generated file, naming the package's struct, or `CS0555` where the two structs had one
+name. A conversion between two structs of the package under test, `chk.Twin(chk.Named{})`, stopped it with `CS0103`.
+
+**Cause.** It took a suite whose test project compiles the package's own source files too. The test project then has two package
+classes, and the C# conversion operator named the package's struct without its class.
+
+**Workaround.** Copy the fields: `m := mine{N: v.N}`.
+
+**Fixed in the release after 1.26.12.2.** Convert again with that release.
+<!-- Issue 118 (C2, claude/c2-i75-test-package-conversion, 2026-12-27); first written 2026-12-22 (C2) at f2016d7b96.
+     ImplicitConvGenerator told a type of another package by its assembly, and a recompiled external suite holds chk_package and
+     chk_test_package in one. NameInHost names a type through its class where that is not the host's, as it did for C types; a
+     host is declared in its own class; and the key that drops a repeated record carries the class. The converter called the function
+     go2cs-gen writes for two foreign structs, which it does not write for two types of one assembly. Run on linux/amd64: a
+     module with 11 tests over structs of one, two and nested fields, the same name on both sides, generic, func, slice and map
+     types, and a third package's struct: does not build at 77a69fd688, 11 of 11 with the cure. Guards: GenTests
+     RecompiledSuiteConversionTests, and TestARecompiledSuiteConvertsThePackagesStructsByACast. -->
