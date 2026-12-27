@@ -6457,6 +6457,21 @@ Tracked in [#174](https://github.com/ritchiecarroll/go2cs/issues/174).
      #133 (claude/p2-i90-equal-inner-structs) does not change these. Places: the field loop of visitStructType.go, which does not
      call liftDeclaredAnonStructTypeArgs, and extractStructType, which takes the first struct only. -->
 
+## <a id="recurse-leaves-out-a-package-in-a-directory-whose-name-ends-in-test"></a>`-recurse` leaves out a package in a directory whose name ends in `_test` {#recurse-leaves-out-a-package-in-a-directory-whose-name-ends-in-test}
+
+**Symptom.** `go2cs -recurse` leaves out a package whose directory name ends in `_test`, such as client-go's `kubernetes_test`, and
+**does not say so**. With `-tests`, its tests do not run. Where the directory holds ordinary code, a package that imports it does not
+build (CS0234).
+
+**Cause.** go2cs takes the import path for Go's own external test variant of another package, which ends the same way.
+
+**Workaround.** Rename the directory.
+
+Tracked in [#199](https://github.com/ritchiecarroll/go2cs/issues/199).
+<!-- 2026-12-27 (J454), found by P4 with client-go. Read by C2 at 074d3795f1 and with the published 1.26.12.1, linux/amd64: four suites of
+     seven ran, and the program that imports such a package stopped with CS0234. A package with only tests in a directory of any
+     other name is right. ModuleConverter.classify. -->
+
 ## <a id="an-anonymous-struct-or-interface-over-a-type-parameter-is-refused"></a>An anonymous struct or interface over a type parameter, or inside a func type in a defined map, is refused or does not build {#an-anonymous-struct-or-interface-over-a-type-parameter-is-refused}
 
 **Symptom.** Converting a package with one of these shapes is refused by name (the converter reports that an unresolved
@@ -6472,6 +6487,9 @@ dynamic type was emitted as raw Go source, names the file and line, and stops be
 - a defined map whose value is a func type returning an anonymous struct:
   `type FN map[string]func(int) struct{ Y int }`.
 
+A call that passes a defined struct for a parameter written as such a struct, `show(p)` with `func show[T any](v struct{ x, y T })`
+and `type pt struct{ x, y int }`, stops the C# build with CS1503; so does a result assigned to a `pt` (CS0029).
+
 **Cause.** go2cs gives an anonymous struct or interface a C# name of its own (a lift). A defined map's or a
 conversion's lift is a non-generic type, so a literal that names a type parameter is left as Go text, and the
 converter's dynamic-type gate refuses the package by name rather than emit a type over an unbound `T`. No lift is
@@ -6479,9 +6497,11 @@ made for an anonymous struct inside a func type.
 
 **Workaround.** Declare the struct or interface at package level as a named generic type (`type entry[T any]
 struct{ V T }`, `type getter[T any] interface{ Get() T }`) and use the name in place of the literal; for the func
-type, name its result (`type result struct{ Y int }`).
+type, name its result (`type result struct{ Y int }`). With `type pair[T any] struct{ x, y T }` the call is `show(pair[int](p))`.
 
 Tracked in [#146](https://github.com/ritchiecarroll/go2cs/issues/146).
+<!-- 2026-12-27 (C2, J451): the call with a defined struct, read with the published 1.26.12.1, linux/amd64; the workaround, for a call, a
+     result and defer, equals Go. The pointer and slice forms of such a parameter do not build with an unnamed struct either. -->
 
 <!-- 2026-12-16, P6 item D fold (P3 SEAT READ D 015045Z SHOULD-FIX 1 and 2; COORD 015456Z: keep the refusal for a
      literal that mentions a type parameter, pin both shapes, disclose the older equal-emission CS0246 sites, pin and
@@ -7757,6 +7777,8 @@ declared function or method, a parameter that is not a pointer, and the address 
 **Cause.** `&p` makes a pointer to a copy of the parameter there.
 
 **Workaround.** Take the address of a local variable: `first := head`, then `&first`, and use `first` from there on.
+
+Tracked in [#197](https://github.com/ritchiecarroll/go2cs/issues/197).
 <!-- 2026-12-27 (P6, J460; COORD 20261227T103609Z). The same with 1.26.11.1 and 1.26.12.1, run on linux-x64 beside go run of the same Go
      release (1.26.11.1 with the released converter and packages): stored in the literal, by a function it calls, by a literal inside it,
      through unsafe, in a package variable's literal, and in a literal called at once, deferred or started by go: each lost. The
@@ -7782,6 +7804,8 @@ It is the same with `(*[8]byte)(unsafe.Pointer(&buf[40]))`, with `&buf[0]`, and 
 without `reflect`.
 
 **Workaround.** Give `reflect` a slice, not the array: `reflect.ValueOf(buf[40:48]).Slice(2, 5)`.
+
+Tracked in [#198](https://github.com/ritchiecarroll/go2cs/issues/198).
 <!-- 2026-12-27 (J462, found by the A reviewer; P6's program, COORD 20261227T104952Z). The same with 1.26.11.1 and 1.26.12.1, run on
      linux-x64 beside go run of the same Go release (1.26.11.1 with the released converter and packages): 17 forms, 8 of them lost.
      Value.Slice takes the window from arrayStorage's array, a copy for a view; Index stores through the pointer. -->
