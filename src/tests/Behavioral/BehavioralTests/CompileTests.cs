@@ -1768,6 +1768,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckGenericStructInterfaceRecord() => CheckTarget("GenericStructInterfaceRecord");
 
     [TestMethod]
+    public void CheckGenericStructOfAForeignEmbed() => CheckTarget("GenericStructOfAForeignEmbed");
+
+    [TestMethod]
     public void CheckGenericTypeAlias() => CheckTarget("GenericTypeAlias");
 
     [TestMethod]

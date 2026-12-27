@@ -556,6 +556,8 @@
     <Project Path="tests/Behavioral/GenericLocalTypeNames/GenericLocalTypeNames.csproj" />
     <Project Path="tests/Behavioral/GenericPointerToLiteralAssert/GenericPointerToLiteralAssert.csproj" />
     <Project Path="tests/Behavioral/GenericPointerToLiteralAssert/lib/GenericPointerToLiteralAssert.lib.csproj" />
+    <Project Path="tests/Behavioral/GenericStructOfAForeignEmbed/GenericStructOfAForeignEmbed.csproj" />
+    <Project Path="tests/Behavioral/GenericStructOfAForeignEmbed/lib/GenericStructOfAForeignEmbed.lib.csproj" />
     <Project Path="tests/Behavioral/GenericUnsafeLayout/GenericUnsafeLayout.csproj" />
     <Project Path="tests/Behavioral/GoTestProgramShapes/GoTestProgramShapes.csproj" />
     <Project Path="tests/Behavioral/GenericStringConstConcatArg/GenericStringConstConcatArg.csproj" />

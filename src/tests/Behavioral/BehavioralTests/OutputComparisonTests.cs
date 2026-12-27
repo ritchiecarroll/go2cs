@@ -1733,6 +1733,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckGenericStructInterfaceRecord() => CheckTarget("GenericStructInterfaceRecord");
 
     [TestMethod]
+    public void CheckGenericStructOfAForeignEmbed() => CheckTarget("GenericStructOfAForeignEmbed");
+
+    [TestMethod]
     public void CheckGenericTypeAlias() => CheckTarget("GenericTypeAlias");
 
     [TestMethod]
