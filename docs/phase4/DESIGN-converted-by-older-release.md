@@ -27,6 +27,9 @@ separates the two: 1.26.12.1 writes `TreatAsLocalProperty="PublishAot"` in the g
 | no record, generated targets file with that line | 1.26.12.1 |
 | no `GoInputDigest`, or a targets file go2cs did not generate | unknown: no check |
 
+A project without the record is judged by the nearest generated targets file, so one that 1.26.12.1 converted, copied
+below a tree that 1.26.11.1 wrote, is named as too old. The build stops with the text and its way out.
+
 **The check.** Yes, in `go.lib.targets` beside `GO2CS3002`, as its own code, `GO2CS3005`. An old project restores the
 newest go.lib, so the check reaches it with nothing to change in the project. It compares with the same
 `$(GoBreakFloor)`, runs before the C# compiler, and becomes a warning under the same `GoAllowBelowBreakFloor=true`. Text:

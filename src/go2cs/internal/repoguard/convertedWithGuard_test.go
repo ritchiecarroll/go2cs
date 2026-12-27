@@ -58,6 +58,11 @@ func TestTheBreakFloorNamesAProjectConvertedBelowIt(t *testing.T) {
 	floor := release(part(3), part(4))
 	below := release(part(3)-1, 9)
 	later := release(part(3), part(4)+1)
+	belowByNumber := m[1] + ".9.1.1"
+
+	if part(2) <= 9 || belowByNumber <= floor {
+		t.Fatalf("%s must be below the floor %s by number and above it by text", belowByNumber, floor)
+	}
 
 	const (
 		digest = "    <GoInputDigest>sha256-00</GoInputDigest>\n"
@@ -90,6 +95,9 @@ func TestTheBreakFloorNamesAProjectConvertedBelowIt(t *testing.T) {
 			text: "app was converted with go2cs " + below + ", below " + floor + ","},
 		{name: "a record below the floor names the version to pin", properties: with(below), tree: newTree, kind: "error",
 			text: "or build with -p:GoStdLibVersion=" + below + "."},
+		// Below the floor by number and above it by text: the one row a comparison of the two as text would let through.
+		{name: "a record below the floor by number and not by text", properties: with(belowByNumber), tree: newTree, kind: "error",
+			text: "app was converted with go2cs " + belowByNumber + ", below " + floor + ","},
 		{name: "a record at the floor", properties: with(floor), tree: newTree},
 		{name: "a record above the floor", properties: with(later), tree: newTree},
 		// The floor decides, not the release: go.* moved on without raising it, and nobody is stopped.
