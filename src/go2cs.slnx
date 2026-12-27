@@ -1105,6 +1105,8 @@
     <Project Path="tests/Behavioral/FuncPointerIdentity/FuncPointerIdentity.csproj" />
     <Project Path="tests/Behavioral/FuncPointerIdentity/other/FuncPointerIdentity.other.csproj" />
     <Project Path="tests/Behavioral/FuncPointerNamedConversion/FuncPointerNamedConversion.csproj" />
+    <Project Path="tests/Behavioral/FuncResultShapes/FuncResultShapes.csproj" />
+    <Project Path="tests/Behavioral/FuncResultShapes/lib/FuncResultShapes.lib.csproj" />
     <Project Path="tests/Behavioral/FuncResultSpreadConversion/FuncResultSpreadConversion.csproj" />
     <Project Path="tests/Behavioral/FuncTypeNilConversion/FuncTypeNilConversion.csproj" />
     <Project Path="tests/Behavioral/FuncTypeVerbs/FuncTypeVerbs.csproj" />

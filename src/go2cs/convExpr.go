@@ -163,8 +163,10 @@ type CallExprContext struct {
 	// each of that literal's own parameters must be DECLARED as (keyed by the literal's parameter
 	// index). The sibling above serves a method-group argument at the same delegate position; this
 	// serves the literal, which renders its own parameter list and so needs the proxy applied one
-	// position further in. See constraintProxyLitParamTypes.
+	// position further in. See constraintProxyLitTypes.
 	proxyLitParamTypes map[int]map[int]string
+	// proxyLitResultTypes is the same for the literal's results.
+	proxyLitResultTypes map[int]map[int]string
 	// cloneArrayArg appends the strongly-typed `.Clone()` to the indexed element — a POSITIONAL
 	// composite-literal element that reads an ARRAY value out of existing storage (Go copies the
 	// array into the composite's slot; the emitted struct copy would alias its backing — see
@@ -393,8 +395,10 @@ type LambdaContext struct {
 	// type that parameter must be DECLARED as — set for a func LITERAL argument of a generic call
 	// whose type argument resolved to a proxy. convFuncLit declares those parameters at the proxy
 	// under synthesized names and opens the body with the natural-typed alias. See
-	// constraintProxyLitParamTypes.
+	// constraintProxyLitTypes.
 	proxyParamTypes map[int]string
+	// proxyResultTypes names, by result index, the constraint proxy a result type the literal states must be.
+	proxyResultTypes map[int]string
 }
 
 func DefaultLambdaContext() LambdaContext {

@@ -2626,7 +2626,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			if paramHasArg && (replacementArgs == nil || len(replacementArgs[i]) == 0) {
 				if funIdent := getCallFunIdent(callExpr.Fun); funIdent != nil {
 					if instance, ok := v.info.Instances[funIdent]; ok && instance.TypeArgs != nil {
-						if widened, ok := v.funcResultWidening(funIdent, instance.TypeArgs, i, params.At(i).Type(), DynamicCastArgMarker); ok {
+						if widened, ok := v.funcResultWidening(funIdent, instance.TypeArgs, i, DynamicCastArgMarker); ok {
 							if replacementArgs == nil {
 								replacementArgs = make([]string, params.Len())
 							}
@@ -2652,7 +2652,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			// net/http's 81. It is marked here and carried to convFuncLit, which declares those
 			// parameters at the proxy under synthesized names and opens the body with the natural-
 			// typed alias — the conversion moved to a position C# performs it, leaving the body
-			// itself byte-for-byte what it was. See constraintProxyLitParamTypes.
+			// itself byte-for-byte what it was. See constraintProxyLitTypes.
 			if paramHasArg {
 				if funIdent := getCallFunIdent(callExpr.Fun); funIdent != nil {
 					if instance, ok := v.info.Instances[funIdent]; ok && instance.TypeArgs != nil {
@@ -2666,12 +2666,14 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 									callExprContext.wrapArgWithLambda[i] = params
 								}
 							}
-						} else if proxied := v.constraintProxyLitParamTypes(funIdent, instance.TypeArgs, i); proxied != nil {
+						} else if params, results := v.constraintProxyLitTypes(funIdent, instance.TypeArgs, i); len(params)+len(results) > 0 {
 							if callExprContext.proxyLitParamTypes == nil {
 								callExprContext.proxyLitParamTypes = make(map[int]map[int]string)
+								callExprContext.proxyLitResultTypes = make(map[int]map[int]string)
 							}
 
-							callExprContext.proxyLitParamTypes[i] = proxied
+							callExprContext.proxyLitParamTypes[i] = params
+							callExprContext.proxyLitResultTypes[i] = results
 						}
 					}
 				}

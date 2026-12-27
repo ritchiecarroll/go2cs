@@ -2396,6 +2396,24 @@ A call that writes its type arguments, `one[*APIError](mk)`, names the constrain
 inferred call binds it.
 (Guarded by `TypeParamValueTests`, compared with Go.)
 
+The func may have any parameters and any other results. golib has a helper for each number of parameters
+(`builtin.widenResult`, and `widenVariadicResult` for a variadic func), and where Go's func has several results the
+helper converts the tuple, item by item. A nil func stays nil.
+
+<!-- source: src/tests/Behavioral/FuncResultShapes/main.go:151 -->
+```go
+	b, ok := withBool(func(n string) (*Local, bool) { return &Local{n}, true })
+```
+
+<!-- source: src/tests/Behavioral/FuncResultShapes/main.cs:227 -->
+```csharp
+    (b, var ok) = withBool(builtin.widenResult<@string, (ж<Local>, bool), (Backend, bool)>([GoFunc("results.func2")] (ж<Local>, bool) (@string n) => (Ꮡ(new Local(n)), true), elemᴛ0 => (new LocalжBackend(elemᴛ0.Item1), elemᴛ0.Item2)));
+```
+
+A func that also takes the type parameter, `func(b B) B`, is not projected: the function's type argument is then the
+constraint proxy, and a func literal states the proxy where Go has the pointer, as a parameter and as a result. (Guarded by
+`FuncResultShapes`, compared with Go.)
+
 A callee that may write the slice or keep it takes the shape witness instead, when it needs its constraint (it calls
 a method through the type parameter, or names a generic type over it) and a witness can carry that constraint: a
 named interface of the callee's own package, or of any package for an exported generic of a package other than

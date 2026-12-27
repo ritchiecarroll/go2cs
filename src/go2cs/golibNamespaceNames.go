@@ -436,6 +436,7 @@ var golibBuiltinMembers = nameSet(
 	"trySelect",
 	"widen",
 	"widenResult",
+	"widenVariadicResult",
 	"wrapperRecv",
 	"zero",
 	"ж",

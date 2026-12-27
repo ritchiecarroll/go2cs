@@ -1111,7 +1111,7 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 		}
 	}
 
-	// A CONSTRAINT-PROXY parameter (see constraintProxyLitParamTypes) arrives under its synthesized
+	// A CONSTRAINT-PROXY parameter (see constraintProxyLitTypes) arrives under its synthesized
 	// name AT the proxy type, because C# applies no user-defined conversion at a parameter
 	// declaration. The literal's first statements re-declare the Go name at its natural type, which
 	// IS a position C# performs the conversion — the proxy's own `implicit operator ж<T>(proxy)`.
@@ -1793,6 +1793,11 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 			if hasReturn && (!hasFullyTypedArm || !hasExactFullyTypedArm || mixedIntConflict || hasConvertedForward || hasUnconvertibleLiteral) {
 				returnTypePrefix = v.generateResultSignature(litSig) + " "
 			}
+		}
+
+		// A result that is a constraint proxy's type parameter: the delegate returns the proxy, so a stated type is the proxy.
+		if returnTypePrefix != "" && len(context.proxyResultTypes) > 0 {
+			returnTypePrefix = v.proxiedResultSignature(litSig.Results(), context.proxyResultTypes) + " "
 		}
 
 		// A deferred closure's lambda is marked where its first sequence point lands, so its file's record lists it.
